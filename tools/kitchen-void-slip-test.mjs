@@ -91,10 +91,11 @@ console.log('\n■ Seulement quand l’annulation est faite');
   const fn = extractFunction(caisse, 'cancelCaisseLineImmediately');
   const at = (s) => fn.indexOf(s);
   const call = at('printKitchenVoid(tableId, line, voidRequestId');
-  ok(call > at("if (!Array.isArray(data.remainingLines)) throw"), 'printed only after the server returned the remaining lines');
-  ok(call > at('if (data && data.alertSent)') && fn.slice(at('if (data && data.alertSent)'), at('if (!Array.isArray(data.remainingLines))')).indexOf('printKitchenVoid') < 0, 'not while the cancellation waits for the kitchen');
+  const answered = at('if (!data.reopened && !Array.isArray(data.remainingLines)) throw');
+  ok(answered > 0 && call > answered, 'printed only after the server returned the remaining lines');
+  ok(call > at('if (data && data.alertSent)') && fn.slice(at('if (data && data.alertSent)'), answered).indexOf('printKitchenVoid') < 0, 'not while the cancellation waits for the kitchen');
   ok(fn.slice(at('} catch (err) {')).split('/* Local demo')[0].indexOf('printKitchenVoid') < 0, 'not when the cancellation failed');
-  ok(at('const voidRequestId = line.cancelRequestId;') > 0 && at('const voidRequestId = line.cancelRequestId;') < at('currentOrder().patchLine(line, {}, ["cancelRequestId"]);\n          toast(`${line.name} annulé en cuisine`)'), 'keyed by the request id, read before it is cleared');
+  ok(at('const voidRequestId = line.cancelRequestId,') > 0 && at('const voidRequestId = line.cancelRequestId,') < at('currentOrder().patchLine(line, {}, ["cancelRequestId"]);\n          toast('), 'keyed by the request id, read before it is cleared');
 }
 
 console.log('\n■ Une table entière annulée');
@@ -192,9 +193,38 @@ console.log('\n■ Une table annulée ailleurs (application serveur, autre caiss
   c.printTableVoid('6', 'ses-t6');
   ok(jobs.length === 1 && jobs[0].plan[0].id.startsWith('void-ord-'), 'and when the queue answered first, the till does not print a second slip');
 
-  const ingest = fs.readFileSync(path.join(ROOT, 'assets/caisse-kitchen/orderpro-ingest.js'), 'utf8');
-  ok(/if \(o\.status === 'rejected'\) \{\s*if \(known\) \{ if \(typeof printRemoteVoid === 'function'\) printRemoteVoid\(known, o\); retireRejectedKitchenTicket\(known\); \}/.test(ingest),
-    'the queue poll prints before it retires a rejected ticket');
+  /* 24 déc. 2026 : commande de téléphone acceptée puis annulée à la même caisse, sans hub
+     d'impression : le bon était sorti ici, ANNULÉ ne sortait nulle part. */
+  jobs.length = 0;
+  c = fresh();
+  c.window.KiwiKitchenPrint.printedHere = (id) => id === 'ord-131';
+  c.printRemoteVoid(ticket(), { id: 'ord-131', status: 'rejected' });
+  ok(jobs.length === 1 && jobs[0].opts.remote === false, 'the till the ticket came out of prints ANNULÉ itself, hub or not');
+  ok(jobs[0].opts.voided === true, 'and the queue knows it is a cancellation');
+  delete c.window.KiwiKitchenPrint.printedHere;
+
+  /* Une visite, deux tickets : le premier annulé par la file, puis toute la table à la caisse. */
+  jobs.length = 0;
+  c = fresh();
+  c.tableOrders = { 6: [{ id: 'coca', name: 'Coca-Cola', qty: 1, price: 15, sent: true, station: 'bar', canonicalOrderId: 'ord-131' },
+    { id: 'the', name: 'Thé', qty: 1, price: 12, sent: true, station: 'bar', canonicalOrderId: 'ord-132' }] };
+  c.printRemoteVoid(ticket(), { id: 'ord-131' });
+  c.printTableVoid('6', 'ses-t6');
+  ok(jobs.length === 2 && jobs[1].plan[0].payload.items.map((i) => i.name).join() === 'Thé', 'a ticket cancelled earlier does not silence the rest of the table, nor come out twice');
+
+  /* 24 déc. 2026 : la liste des refus du serveur passe avant la ligne « rejected », et retirait le
+     ticket sans rien imprimer : table annulée au téléphone du serveur, cuisine jamais prévenue. */
+  jobs.length = 0;
+  c = fresh();
+  Object.assign(c, { kdsOrders: [ticket({ num: 131 }), ticket({ opId: 'ord-140', opNum: 140, num: 140, table: '7', session: 'ses-t7' })], tableOrders: {}, vrapEditingNum: null, caisseTableId: (t) => t, tr: (m) => m, ticketNo: (t) => '#' + t.num,
+    toast: () => {}, updateKdsCount: () => {}, kdsPaint: () => {}, renderVrapBoard: () => {}, tableSettlement: () => ({ project: () => {} }) });
+  c.opTickets = new Map(c.kdsOrders.map((t) => [t.opId, t]));
+  vm.runInContext(extractFunction(caisse, 'retireRejectedKitchenTicket'), c);
+  const heard = vm.runInContext("kitchenPaper.bury([{ id: 'ord-131' }])", c);
+  ok(heard === true && c.kdsOrders.length === 1 && c.kdsOrders[0].opId === 'ord-140', 'the refused ticket leaves the kitchen, the other stays');
+  ok(jobs.length === 1 && jobs[0].plan.every((j) => j.id.startsWith('void-ord-131:') && /^ANNULÉ/.test(j.payload.title)), 'and its ANNULÉ comes out');
+  c.retireRejectedKitchenTicket(c.kdsOrders[0]);
+  ok(jobs.length === 1, 'a ticket this till retires itself prints nothing here: the gesture already did');
 }
 
 console.log('\n■ Sur le papier');

@@ -496,9 +496,9 @@ const _BQX_INV = {
     catB: 'Catégorie B', archived: 'Archivé', noCat: 'Divers', complete: 'Complets', out: 'Rupture',
     colorFilter: 'Filtrer par couleur', color: 'Couleur', seeAll: 'Tout voir',
     kNoCost: ' · au prix de vente, coûts non saisis', kPotential: ' · potentiel {v} {cur}',
-    import: 'Importer un CSV', export: 'Exporter en CSV', templates: 'Modèles de rayons', nfc: 'Tags NFC', moves: 'Mouvements de stock', cntTitle: '{who} a transmis un inventaire physique', cntSub: '{n} articles comptés · écart net {d} · à valider', cntOpen: 'Examiner',
+    import: 'Importer un CSV', export: 'Exporter en CSV', templates: 'Modèles de rayons', nfc: 'Tags NFC', moves: 'Mouvements de stock', cntTitle: '{who} a transmis un inventaire physique', cntSub: (n, gap) => `${n} ${n > 1 ? 'articles comptés' : 'article compté'} · ${gap} · à valider`, cntMiss: (p) => `il manque ${p}`, cntMore: (p) => `${p} en trop`, cntSame: 'aucun écart', cntOpen: 'Examiner',
     kProducts: 'Produits', kValue: 'Valeur du stock', kRestock: 'À réassortir', kShelves: 'Rayons', kShelvesSub: 'Gérés dans Catégories',
-    kFilterOn: 'Filtre actif · toucher pour tout revoir', kLowOut: '{low} stock bas · {out} en rupture', kNone: 'Rien sous 5 pièces',
+    kFilterOn: 'Filtre actif · toucher pour tout revoir', kLowOut: '{low} stock bas · {out} en rupture', kNone: 'Aucun article sous son seuil d’alerte', kOutVar: (n) => (n > 1 ? `${n} variantes épuisées` : '1 variante épuisée'),
     search: 'Rechercher un produit, un rayon, un code-barres', searchAria: 'Rechercher dans l’inventaire',
     view: 'Affichage', grid: 'Grille', list: 'Liste', done: 'Terminer', select: 'Sélectionner',
     moreAria: 'Plus d’actions', more: 'Plus', newProduct: 'Nouveau produit', scan: 'Scanner', scanHint: 'Carton, facture, reçu ou article : Kiwi lit la photo', all: 'Tous', archivedPill: 'Archivés',
@@ -549,9 +549,9 @@ const _BQX_INV = {
     catB: 'Category B', archived: 'Archived', noCat: 'Other', complete: 'Complete', out: 'Out of stock',
     colorFilter: 'Filter by colour', color: 'Colour', seeAll: 'Show all',
     kNoCost: ' · at selling price, no costs entered', kPotential: ' · {v} {cur} at selling price',
-    import: 'Import a CSV', export: 'Export as CSV', templates: 'Shelf templates', nfc: 'NFC tags', moves: 'Stock movements', cntTitle: '{who} submitted a physical count', cntSub: '{n} items counted · net gap {d} · awaiting your review', cntOpen: 'Review',
+    import: 'Import a CSV', export: 'Export as CSV', templates: 'Shelf templates', nfc: 'NFC tags', moves: 'Stock movements', cntTitle: '{who} submitted a physical count', cntSub: (n, gap) => `${n} ${n === 1 ? 'item' : 'items'} counted · ${gap} · awaiting your review`, cntMiss: (p) => `${p} missing`, cntMore: (p) => `${p} extra`, cntSame: 'no difference', cntOpen: 'Review',
     kProducts: 'Products', kValue: 'Stock value', kRestock: 'To restock', kShelves: 'Shelves', kShelvesSub: 'Managed in Categories',
-    kFilterOn: 'Filter on · tap to see everything', kLowOut: '{low} low · {out} out of stock', kNone: 'Nothing under 5 pieces',
+    kFilterOn: 'Filter on · tap to see everything', kLowOut: '{low} low · {out} out of stock', kNone: 'No item below its alert level', kOutVar: (n) => `${n} ${n === 1 ? 'variant' : 'variants'} sold out`,
     search: 'Search a product, a shelf, a barcode', searchAria: 'Search the inventory',
     view: 'View', grid: 'Grid', list: 'List', done: 'Done', select: 'Select',
     moreAria: 'More actions', more: 'More', newProduct: 'New product', scan: 'Scan', scanHint: 'Carton, invoice, receipt or item: Kiwi reads the photo', all: 'All', archivedPill: 'Archived',
@@ -602,9 +602,9 @@ const _BQX_INV = {
     catB: 'الفئة B', archived: 'مؤرشف', noCat: 'متفرقات', complete: 'مكتملة', out: 'نفد',
     colorFilter: 'تصفية حسب اللون', color: 'اللون', seeAll: 'عرض الكل',
     kNoCost: ' · بسعر البيع، التكاليف غير مُدخلة', kPotential: ' · {v} {cur} بسعر البيع',
-    import: 'استيراد ملف CSV', export: 'تصدير بصيغة CSV', templates: 'نماذج الأقسام', nfc: 'وسوم NFC', moves: 'حركات المخزون', cntTitle: 'أرسل {who} جرداً فعلياً', cntSub: 'أصناف معدودة: {n} · الفرق الصافي {d} · في انتظار مراجعتك', cntOpen: 'مراجعة',
+    import: 'استيراد ملف CSV', export: 'تصدير بصيغة CSV', templates: 'نماذج الأقسام', nfc: 'وسوم NFC', moves: 'حركات المخزون', cntTitle: 'أرسل {who} جرداً فعلياً', cntSub: (n, gap) => `أصناف معدودة: ${n} · ${gap} · في انتظار مراجعتك`, cntMiss: (p) => `ناقص: ${p}`, cntMore: (p) => `زائد: ${p}`, cntSame: 'لا فرق', cntOpen: 'مراجعة',
     kProducts: 'المنتجات', kValue: 'قيمة المخزون', kRestock: 'لإعادة التزويد', kShelves: 'الأقسام', kShelvesSub: 'تُدار في الفئات',
-    kFilterOn: 'التصفية مفعّلة · المس لرؤية الكل', kLowOut: 'منخفض: {low} · نفد: {out}', kNone: 'لا شيء تحت 5 قطع',
+    kFilterOn: 'التصفية مفعّلة · المس لرؤية الكل', kLowOut: 'منخفض: {low} · نفد: {out}', kNone: 'لا منتج تحت حدّ التنبيه', kOutVar: (n) => `متغيّرات نافدة: ${n}`,
     search: 'ابحث عن منتج أو قسم أو رمز شريطي', searchAria: 'البحث في الجرد',
     view: 'العرض', grid: 'شبكة', list: 'قائمة', done: 'إنهاء', select: 'تحديد',
     moreAria: 'إجراءات أخرى', more: 'المزيد', newProduct: 'منتج جديد', scan: 'مسح', scanHint: 'كرتون أو فاتورة أو إيصال أو منتج: يقرأ Kiwi الصورة', all: 'الكل', archivedPill: 'المؤرشفة',
@@ -750,6 +750,7 @@ let _bqxTill; function _bqxThumb(p) {   // sans photo à soi, la photo que la ca
 function _bqxLedgerGap(productId) {
   return (CAT().listVariants(productId) || []).reduce((n, v) => n + Math.min(0, Number(v.ledgerStock ?? v.stock) || 0), 0);
 }
+const _bqxHave = (v) => Math.round(Number(v && (v.ledgerStock ?? v.stock)) || 0);   // une taille, sous zéro compris
 function _bqxStockTag(stock, gap, low) {
   const t = _bqxInvT();
   /* Owner, 23/11/2026 : le compte se lit signé, −1 comme l'ancienne caisse
@@ -1046,7 +1047,7 @@ function _renderInventory() {
         <div class="kx-kpi"><div class="l">${_esc(t.kValue)}</div><div class="v">${k.shown}<span class="u">${_esc(t.cur)}</span></div><div class="d">${_esc(_bqxShT().pieces(st.totalStock) + k.note)}</div></div>
         <button type="button" class="kx-kpi bqx-kpi-btn${need ? ' warn' : ''}${_bqxLowOnly ? ' is-on' : ''}" data-action="bqx-low" aria-pressed="${_bqxLowOnly}"${need ? '' : ' disabled'}>
           <div class="l">${_esc(t.kRestock)}</div><div class="v">${need}</div>
-          <div class="d">${_esc(need ? (_bqxLowOnly ? t.kFilterOn : _bqxPfFill(t.kLowOut, { low: st.low, out: st.ruptures })) : t.kNone)}</div></button>
+          <div class="d">${_esc(_bqxLowOnly ? t.kFilterOn : (need ? _bqxPfFill(t.kLowOut, { low: st.low, out: st.ruptures }) : t.kNone) + (st.sizesOut > st.ruptures ? ' · ' + t.kOutVar(st.sizesOut) : ''))}</div></button>
         <div class="kx-kpi"><div class="l">${_esc(t.kShelves)}</div><div class="v">${st.categories + (noCatN ? 1 : 0)}</div><div class="d">${_esc(t.kShelvesSub)}</div></div>
       </div>
 
@@ -1100,8 +1101,9 @@ function _renderInventory() {
    deux établissements ne lit pas l'autre. Boutique réelle seulement. */
 const _bqxCnt = { at: 0, rows: [] };
 const _bqxCountsPaint = () => {
-  const box = document.getElementById('bqx-counts'); if (!box) return; const t = _bqxInvT();
-  box.innerHTML = _bqxCnt.rows.map((c) => `<div class="kpg-card bqx-count" data-zone="notice"><div class="bqx-count-t"><b>${_esc(_bqxPfFill(t.cntTitle, { who: c.employeeName || '·' }))}</b><div>${_esc(_bqxPfFill(t.cntSub, { n: c.totalLines || 0, d: (c.totalDiff > 0 ? '+' : '') + (c.totalDiff || 0) }))}</div></div><button type="button" class="kb sm" data-action="stock-count-detail" data-count-id="${_esc(c.id)}" data-merchant="${_esc(c.merchant || _bqxVenue())}">${_esc(t.cntOpen)}</button></div>`).join('');
+  const box = document.getElementById('bqx-counts'); if (!box) return; const t = _bqxInvT(), pcs = _bqxShT().pieces;
+  const gap = (c) => [c.missing ? t.cntMiss(pcs(c.missing)) : '', c.extra ? t.cntMore(pcs(c.extra)) : ''].filter(Boolean).join(' · ') || t.cntSame;
+  box.innerHTML = _bqxCnt.rows.map((c) => `<div class="kpg-card bqx-count" data-zone="notice"><div class="bqx-count-t"><b>${_esc(_bqxPfFill(t.cntTitle, { who: c.employeeName || '·' }))}</b><div>${_esc(t.cntSub(c.totalLines || 0, gap(c)))}</div></div><button type="button" class="kb sm" data-action="stock-count-detail" data-count-id="${_esc(c.id)}" data-merchant="${_esc(c.merchant || _bqxVenue())}">${_esc(t.cntOpen)}</button></div>`).join('');
 };
 const _bqxCountsLoad = (force) => {
   _bqxCountsPaint();
@@ -1307,7 +1309,7 @@ const _arVariants = (n) => _bqxArCount(n, 'متغيّر واحد', 'متغيّر
 const _BQX_SH = {
   fr: {
     close: 'Fermer', fixStock: 'Corriger le stock', edit: 'Modifier le produit', delete: 'Supprimer', cancel: 'Annuler',
-    notFound: 'Produit introuvable.', noCat: 'Divers', cur: 'MAD', inStock: '{n} en stock',
+    notFound: 'Produit introuvable.', noCat: 'Divers', cur: 'MAD', lowAt: 'alerte à {n}', inStock: '{n} en stock',
     tPrice: 'Prix de vente', costGap: 'Coût {cost} MAD · écart {gap} MAD', costOver: 'Coût {cost} MAD, au-dessus du prix',
     costNone: 'Coût d’achat non renseigné',
     tStock: 'En stock', noVariant: 'Aucune variante',
@@ -1323,7 +1325,7 @@ const _BQX_SH = {
     printAll: (n) => (n > 1 ? `Imprimer les ${n} étiquettes` : 'Imprimer l’étiquette'),
     printNone: 'Aucune étiquette à imprimer',
     out: 'Épuisée', bcGenerated: 'Généré', bcImported: 'Importé', bcNone: 'Aucun code-barres',
-    actLabel: 'Étiquette', actGen: 'Générer un code', actReg: 'Code existant', actDel: 'Supprimer la variante',
+    actLabel: 'Étiquette', actGen: 'Générer un code', actReg: 'Lier un code existant', actDel: 'Supprimer la variante',
     actDelOf: 'Supprimer la variante {v}', actColor: 'Changer la couleur',
     stockOf: 'Stock de {v}', minus: 'Retirer une pièce', plus: 'Ajouter une pièce', less: 'Moins', more: 'Plus',
     stockEmpty: 'Indiquez un nombre de pièces, 0 si aucune.', stockBad: 'Un nombre entier de pièces, 0 ou plus.',
@@ -1383,7 +1385,7 @@ const _BQX_SH = {
   },
   en: {
     close: 'Close', fixStock: 'Correct the stock', edit: 'Edit product', delete: 'Delete', cancel: 'Cancel',
-    notFound: 'Product not found.', noCat: 'Other', cur: 'MAD', inStock: '{n} in stock',
+    notFound: 'Product not found.', noCat: 'Other', cur: 'MAD', lowAt: 'alert at {n}', inStock: '{n} in stock',
     tPrice: 'Selling price', costGap: 'Cost {cost} MAD · gap {gap} MAD', costOver: 'Cost {cost} MAD, above the price',
     costNone: 'Purchase cost not entered',
     tStock: 'In stock', noVariant: 'No variants',
@@ -1399,7 +1401,7 @@ const _BQX_SH = {
     printAll: (n) => (n === 1 ? 'Print the label' : `Print the ${n} labels`),
     printNone: 'No labels to print',
     out: 'Sold out', bcGenerated: 'Generated', bcImported: 'Imported', bcNone: 'No barcode',
-    actLabel: 'Label', actGen: 'Generate a code', actReg: 'Existing code', actDel: 'Delete the variant',
+    actLabel: 'Label', actGen: 'Generate a code', actReg: 'Link an existing code', actDel: 'Delete the variant',
     actDelOf: 'Delete the variant {v}', actColor: 'Change the colour',
     stockOf: 'Stock of {v}', minus: 'Remove one piece', plus: 'Add one piece', less: 'Fewer', more: 'More',
     stockEmpty: 'Enter a number of pieces, 0 if none.', stockBad: 'A whole number of pieces, 0 or more.',
@@ -1459,7 +1461,7 @@ const _BQX_SH = {
   },
   ar: {
     close: 'إغلاق', fixStock: 'تصحيح المخزون', edit: 'تعديل المنتج', delete: 'حذف', cancel: 'إلغاء',
-    notFound: 'المنتج غير موجود.', noCat: 'متفرقات', cur: 'درهم', inStock: '{n} في المخزون',
+    notFound: 'المنتج غير موجود.', noCat: 'متفرقات', cur: 'درهم', lowAt: 'تنبيه عند {n}', inStock: '{n} في المخزون',
     tPrice: 'سعر البيع', costGap: 'التكلفة {cost} درهم · الفرق {gap} درهم', costOver: 'التكلفة {cost} درهم، أعلى من السعر',
     costNone: 'تكلفة الشراء غير مُدخلة',
     tStock: 'في المخزون', noVariant: 'لا متغيّرات',
@@ -1475,7 +1477,7 @@ const _BQX_SH = {
     printAll: (n) => (n === 1 ? 'طباعة الملصق' : `طباعة الملصقات (${n})`),
     printNone: 'لا ملصقات للطباعة',
     out: 'نفد', bcGenerated: 'مولَّد', bcImported: 'مستورد', bcNone: 'بدون رمز شريطي',
-    actLabel: 'ملصق', actGen: 'توليد رمز', actReg: 'رمز موجود', actDel: 'حذف المتغيّر',
+    actLabel: 'ملصق', actGen: 'توليد رمز', actReg: 'ربط رمز موجود', actDel: 'حذف المتغيّر',
     actDelOf: 'حذف المتغيّر {v}', actColor: 'تغيير اللون',
     stockOf: 'مخزون {v}', minus: 'إنقاص قطعة', plus: 'إضافة قطعة', less: 'أقل', more: 'أكثر',
     stockEmpty: 'أدخل عدد القطع، 0 إن لم توجد.', stockBad: 'عدد صحيح من القطع، 0 أو أكثر.',
@@ -1648,7 +1650,7 @@ function _bqxShCss() {
 function _variantRow(v, kind) {
   const t = _bqxShT();
   const primary = (v.barcodes || []).find((b) => b.primary) || (v.barcodes || [])[0];
-  const stock = Math.max(0, +v.stock || 0);
+  const stock = _bqxHave(v);
   const shown = _bqxShownColor(v);
   const note = _bqxVarNote(v);
   const kc = window.KiwiColors;
@@ -1661,17 +1663,17 @@ function _variantRow(v, kind) {
     ? `<button data-activation=write type="button" class="bqx-vr-act" data-action="bqx-var-print" data-arg="${id}">${_bqxIc('print')}<span>${_esc(t.actLabel)}</span></button>`
     : `<button type="button" class="bqx-vr-act" data-action="bqx-var-gen" data-arg="${id}">${_bqxIc('add')}<span>${_esc(t.actGen)}</span></button>`;
   const of = _esc(_bqxPfFill(t.stockOf, { v: label }));
-  return `<li class="bqx-vr${stock ? '' : ' is-out'}" data-vid="${id}">
+  return `<li class="bqx-vr${stock > 0 ? '' : ' is-out'}" data-vid="${id}">
     <div class="bqx-vr-main">
       <div class="bqx-ccell">
         <button type="button" class="bqx-cbtn" data-action="bqx-var-color" data-arg="${id}" title="${_esc(t.actColor)}">${kc ? kc.swatch(shown) : ''}<span>${_esc(_bqxColorName(shown))}</span></button>
         ${note ? `<em class="bqx-csrc">${_esc(note)}</em>` : ''}
       </div>
       <span class="bqx-vr-size">${_esc(v.size)}</span>
-      ${stock ? '' : `<span class="bqx-vr-out">${_esc(t.out)}</span>`}
+      ${stock > 0 ? '' : `<span class="bqx-vr-out">${_esc(t.out)}</span>`}
       <span class="bqx-stk" role="group" aria-label="${of}">
-        <button type="button" data-action="bqx-var-dec" data-arg="${id}" aria-label="${_esc(t.minus)}"${stock ? '' : ' disabled'}>${_bqxIc('remove', 16)}</button>
-        <input type="text" inputmode="numeric" autocomplete="off" value="${stock}" data-var-stock="${id}" aria-label="${of}" />
+        <button type="button" data-action="bqx-var-dec" data-arg="${id}" aria-label="${_esc(t.minus)}"${stock > 0 ? '' : ' disabled'}>${_bqxIc('remove', 16)}</button>
+        <input type="text" inputmode="numeric" autocomplete="off" dir="ltr" value="${stock}" data-var-stock="${id}" aria-label="${of}" />
         <button type="button" data-action="bqx-var-inc" data-arg="${id}" aria-label="${_esc(t.plus)}">${_bqxIc('add', 16)}</button>
       </span>
     </div>
@@ -1688,10 +1690,10 @@ function _variantRow(v, kind) {
 }
 
 /* QUEL REGISTRE CET ÉCRAN LIT.
- * « maison » écrit ses mouvements des deux côtés, tableau de bord compris.
- * « boutique » n'en écrit que depuis sa caisse — vente, retour, échange — et
- * rien ici ne pose de crochet : le module est nommé à chaque LECTURE, ce qui
- * laisse `moduleType` et le catalogue exactement où ils sont. */
+ * « maison » et « boutique » écrivent des deux côtés, caisse et tableau de bord
+ * (maison-stock-movements.js se branche tout seul), et le serveur ajoute les
+ * siens. Le module est nommé à chaque LECTURE : ouvrir cet écran ne touche ni à
+ * `moduleType` ni au catalogue. */
 const _mzTrade = () => {
   try {
     const T = window.KiwiStoreTemplates;
@@ -1715,14 +1717,15 @@ function _bqxHistoryHtml(pid) {
   const M = window.KiwiMaisonStock;
   if (!_mzReadable()) return '';
   const rows = M.productHistory(pid, 20, _mzModule());
+  const t = _mzT();
   if (!rows.length) {
-    return `<div class="mzs-hist"><h4>Historique du stock</h4><div class="mzs-sub">Aucun mouvement enregistré pour ce produit.</div></div>`;
+    return `<div class="mzs-hist"><h4>${t.hist}</h4><div class="mzs-sub">${t.histNone}</div></div>`;
   }
   return `
     <div class="mzs-hist">
-      <h4>Historique du stock</h4>
+      <h4>${t.hist}</h4>
       <div class="mzs-wrap" style="max-height:280px;margin-top:0;">${_mzTableHtml(rows, { hideProduct: true })}</div>
-      <div style="margin-top:8px;"><button class="kb ghost xs" data-action="bqx-prod-movements" data-arg="${pid}">Voir tous les mouvements</button></div>
+      <div style="margin-top:8px;"><button class="kb ghost xs" data-action="bqx-prod-movements" data-arg="${pid}">${t.histAll}</button></div>
     </div>`;
 }
 
@@ -1786,10 +1789,10 @@ function _bqxProductBody(pid) {
 const _bqxSrcHtml = (pid) => (import(new URL('assets/boutique-sourcing.js?v=3', document.baseURI).href).catch(() => {}), `<div data-bqs-slot="${_esc(pid)}"></div>`);   // fournisseurs en concurrence : assets/boutique-sourcing.js, chargé à la première fiche, remplit la place
 function _bqxSheetSub(data) {
   const t = _bqxShT();
-  return `${data.category ? data.category.name : t.noCat} · ${_bqxPrice(data.product.priceMAD)} ${t.cur} · ${_bqxPfFill(t.inStock, { n: data.stock })}`;
+  return `${data.category ? data.category.name : t.noCat} · ${_bqxPrice(data.product.priceMAD)} ${t.cur} · ${_bqxPfFill(t.inStock, { n: data.stock })} · ${_bqxPfFill(t.lowAt, { n: CAT().lowAt(data.product) })}`;
 }
 
-let _bqxSzMod = null, _bqxSzView = null; const _bqxSz = () => (_bqxSzMod ? Promise.resolve(_bqxSzMod) : import(new URL('assets/boutique-sizes.js?v=42', document.baseURI).href).then((m) => (_bqxSzMod = m)));
+let _bqxSzMod = null, _bqxSzView = null; const _bqxSz = () => (_bqxSzMod ? Promise.resolve(_bqxSzMod) : import(new URL('assets/boutique-sizes.js?v=48', document.baseURI).href).then((m) => (_bqxSzMod = m)));
 function _bqxOpenProduct(pid, target, drawerOnly) {
   const t = _bqxShT();
   const data = CAT().getProduct(pid);
@@ -1852,7 +1855,12 @@ function _bqxMountDrawer(pid) {
 }
 
 function _bqxRefreshDrawer() {
-  if (_bqxSzView && _bqxSzView.alive()) { _bqxSzView.refresh(); return; }
+  if (_bqxSzView && _bqxSzView.alive()) {
+    _bqxSzView.refresh();
+    /* La ligne du registre s'écrit juste après le changement : l'historique se relit au tour suivant, sans perdre où l'on en était. */
+    setTimeout(() => { const h = _bqxDrawerPid && document.querySelector('.bqx-pf-modal .mzs-hist'), y = h && (h.querySelector('.mzs-wrap') || h).scrollTop; if (!h) return; h.outerHTML = _bqxHistoryHtml(_bqxDrawerPid); const w = document.querySelector('.bqx-pf-modal .mzs-wrap'); if (w) w.scrollTop = y; }, 0);
+    return;
+  }
   if (!_bqxDrawerPid) return;
   const back = document.querySelector('.kiwi-drawer-backdrop');
   if (!back) return;
@@ -1889,7 +1897,37 @@ let _mzFilter = { type: '', categoryId: '', days: 0, q: '', productId: '' };
 
 
 const _mzDate = (ts) => new Date(ts).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
-const _mzSource = (s) => (s === 'caisse' ? 'Caisse' : s === 'dashboard' ? 'Tableau de bord' : s === 'import' ? 'Import' : (s || '·'));
+/* Les mots de la page et de l'historique d'une fiche. Le type et la source, eux,
+ * arrivent déjà dits dans la langue (maison-stock-movements.js). */
+const _MZ_PG = {
+  fr: { title: 'Mouvements de stock', csv: 'Exporter CSV', add: 'Nouveau mouvement', find: 'Produit, catégorie, type, référence…', all: 'Tout', days: '{n} jours', year: '12 mois', types: 'Tous les types', cats: 'Toutes catégories', one: 'Produit filtré · tout voir',
+    kpi: ['Mouvements', 'Entrées', 'Sorties', 'Solde'], sub: ['tout l’historique', 'pièces reçues, retournées, corrigées', 'ventes, pertes, transferts', 'variation nette sur la période'], last: '{n} derniers jours',
+    cols: { p: 'Produit', v: 'Variante', d: 'Date', t: 'Type', q: 'Qté', ba: 'Avant → après', e: 'Employé', s: 'Source', r: 'Référence · note' }, wait: 'en attente de synchro', none: 'Aucun mouvement', noneD: 'Rien sur cette période avec ces filtres.',
+    foot: 'Chaque changement de stock laisse une ligne ici, qu’il vienne de la caisse, du tableau de bord ou d’une commande en ligne. Les corrections plus anciennes faites au tableau de bord n’y figurent pas.',
+    footM: 'Un stock ne peut pas bouger sans mouvement : ventes et remboursements de la caisse s’écrivent ici tout seuls, et les saisies manuelles demandent un code responsable au comptoir.',
+    csvHead: 'date;produit;variante;categorie;type;sens;quantite;avant;apres;employe;source;fournisseur;reference;note', csvIn: 'entree', csvOut: 'sortie', csvOne: '1 ligne au format CSV.', csvMany: '{n} lignes au format CSV.',
+    hist: 'Historique du stock', histNone: 'Aucun mouvement enregistré pour ce produit.', histAll: 'Voir tous les mouvements' },
+  en: { title: 'Stock movements', csv: 'Export CSV', add: 'New movement', find: 'Product, category, type, reference…', all: 'All', days: '{n} days', year: '12 months', types: 'All types', cats: 'All categories', one: 'One product shown · see all',
+    kpi: ['Movements', 'In', 'Out', 'Balance'], sub: ['all history', 'units received, returned, corrected', 'sales, losses, transfers', 'net change over the period'], last: 'last {n} days',
+    cols: { p: 'Product', v: 'Variant', d: 'Date', t: 'Type', q: 'Qty', ba: 'Before → after', e: 'Employee', s: 'Source', r: 'Reference · note' }, wait: 'waiting to sync', none: 'No movement', noneD: 'Nothing in this period with these filters.',
+    foot: 'Every stock change leaves a line here, whether it comes from the till, the dashboard or an online order. Older corrections made on the dashboard are not listed.',
+    footM: 'Stock cannot move without a line: sales and refunds from the till are written here on their own, and manual entries need a manager’s code at the counter.',
+    csvHead: 'date;product;variant;category;type;direction;quantity;before;after;employee;source;supplier;reference;note', csvIn: 'in', csvOut: 'out', csvOne: '1 line as CSV.', csvMany: '{n} lines as CSV.',
+    hist: 'Stock history', histNone: 'No movement recorded for this product.', histAll: 'See all movements' },
+  ar: { title: 'حركات المخزون', csv: 'تصدير CSV', add: 'حركة جديدة', find: 'المنتج، الفئة، النوع، المرجع…', all: 'الكل', week: 'آخر 7 أيام', days: 'آخر {n} يومًا', year: 'آخر 12 شهرًا', types: 'كل الأنواع', cats: 'كل الفئات', one: 'منتج واحد معروض · عرض الكل',
+    kpi: ['الحركات', 'الوارد', 'الصادر', 'الرصيد'], sub: ['كل السجل', 'قطع مستلمة أو مرجعة أو مصححة', 'مبيعات وخسائر وتحويلات', 'صافي التغيّر خلال الفترة'], last: 'آخر {n} يومًا',
+    cols: { p: 'المنتج', v: 'المتغيّر', d: 'التاريخ', t: 'النوع', q: 'الكمية', ba: 'قبل ← بعد', e: 'الموظف', s: 'المصدر', r: 'المرجع · ملاحظة' }, wait: 'في انتظار المزامنة', none: 'لا توجد أي حركة', noneD: 'لا شيء في هذه الفترة بهذه المرشّحات.',
+    foot: 'كل تغيير في المخزون يترك سطرًا هنا، سواء جاء من الصندوق أو من لوحة القيادة أو من طلب عبر الإنترنت. التصحيحات الأقدم التي تمت من لوحة القيادة لا تظهر هنا.',
+    footM: 'لا يتحرك المخزون دون سطر هنا: مبيعات الصندوق واسترداداته تُسجَّل تلقائيًا، والإدخال اليدوي عند الصندوق يتطلب رمز مسؤول.',
+    csvHead: 'التاريخ;المنتج;المتغيّر;الفئة;النوع;الاتجاه;الكمية;قبل;بعد;الموظف;المصدر;المورّد;المرجع;ملاحظة', csvIn: 'وارد', csvOut: 'صادر', csvOne: 'سطر واحد بصيغة CSV.', csvMany: '{n} سطر بصيغة CSV.',
+    hist: 'سجل المخزون', histNone: 'لا توجد أي حركة مسجلة لهذا المنتج.', histAll: 'عرض كل الحركات' },
+};
+const _mzT = () => _MZ_PG[(window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang()) || 'fr'] || _MZ_PG.fr;
+/* Un nombre signé se lit de gauche à droite, en arabe aussi ; « avant → après »
+ * suit le sens de la page, flèche comprise. Laissés au navigateur, ils disaient
+ * « 9 → 6 » d'un stock qui montait. */
+const _mzLtr = (s) => `<bdi dir="ltr">${_esc(String(s).replace(/-/g, '−'))}</bdi>`;
+const _mzFlow = (a, b) => (_mzT() === _MZ_PG.ar ? `${_mzLtr(a)} ← ${_mzLtr(b)}` : _mzLtr(`${a} → ${b}`));
 
 function _mzRows() {
   const M = MZS();
@@ -1902,20 +1940,21 @@ function _mzRows() {
 
 function _mzTableHtml(rows, opts) {
   opts = opts || {};
+  const t = _mzT();
   if (!rows.length) {
-    return `<div class="kx-empty"><h3>Aucun mouvement</h3><p>Rien sur cette période avec ces filtres.</p></div>`;
+    return `<div class="kx-empty"><h3>${t.none}</h3><p>${t.noneD}</p></div>`;
   }
-  const lb = { d: 'Date', p: opts.hideProduct ? 'Variante' : 'Produit', t: 'Type', q: 'Qté', ba: 'Avant → après', e: 'Employé', s: 'Source', r: 'Référence · note' };
+  const lb = Object.assign({}, t.cols, opts.hideProduct ? { p: t.cols.v } : null);
   const body = rows.map((m) => `
     <tr>
       ${opts.hideProduct ? '' : `<td data-l="${lb.p}"><strong>${_esc(m.product || '·')}</strong>${m.variant ? `<div class="mzs-sub">${_esc(m.variant)}</div>` : ''}</td>`}
       ${opts.hideProduct ? `<td data-l="${lb.p}">${_esc(m.variant || '·')}</td>` : ''}
-      <td class="mzs-ba">${_esc(_mzDate(m.at))}${m.pending ? '<div class="mzs-pend">en attente de synchro</div>' : ''}</td>
+      <td class="mzs-ba">${_esc(_mzDate(m.at))}${m.pending ? `<div class="mzs-pend">${t.wait}</div>` : ''}</td>
       <td><span class="kpg-badge ${m.dir > 0 ? 'good' : 'bad'}">${_esc(m.typeLabel)}</span></td>
-      <td class="mzs-qty k ${m.dir > 0 ? 'mzs-in' : 'mzs-out'}" data-l="${lb.q}">${Math.abs(m.qty) ? (m.dir > 0 ? '+' : '−') : ''}${Math.abs(m.qty)}</td>
-      <td class="mzs-ba" data-l="${lb.ba}">${m.before == null ? '·' : `${m.before} → ${m.after}`}</td>
-      <td class="mzs-hide-s${m.actor ? '' : ' z'}">${_esc(m.actor || '')}</td>
-      <td class="mzs-hide-s mzs-sub">${_esc(_mzSource(m.source))}${m.supplier ? ` · ${_esc(m.supplier)}` : ''}</td>
+      <td class="mzs-qty k ${m.dir > 0 ? 'mzs-in' : 'mzs-out'}" data-l="${lb.q}">${_mzLtr((m.qty ? (m.dir > 0 ? '+' : '−') : '') + Math.abs(m.qty))}</td>
+      <td class="mzs-ba" data-l="${lb.ba}">${m.before == null ? '·' : _mzFlow(m.before, m.after)}</td>
+      <td class="mzs-hide-s${m.actor ? '' : ' z'}">${_esc(m.actor || '')}${m.aside ? `<div class="mzs-sub">${_esc(m.aside)}</div>` : ''}</td>
+      <td class="mzs-hide-s mzs-sub">${_esc(m.sourceLabel || '·')}${m.supplier ? ` · ${_esc(m.supplier)}` : ''}</td>
       <td class="mzs-hide-s mzs-sub${m.ref || m.note ? '' : ' z'}" data-l="${lb.r}">${_esc(m.ref || '')}${m.note ? `<div>${_esc(m.note)}</div>` : ''}</td>
     </tr>`).join('');
   return `
@@ -1936,30 +1975,29 @@ function _mzRenderPage() {
   const fac = M.facets(_mzModule(), _mzModule() === 'boutique');
   const cats = (CAT() && CAT().listCategories()) || [];
   const opt = (v, label, cur) => `<option value="${_esc(v)}"${String(cur) === String(v) ? ' selected' : ''}>${_esc(label)}</option>`;
+  const t = _mzT(), nDays = (s, n) => (n === 7 && t.week) || s.replace('{n}', n), net = tot.entries - tot.exits;
   window.Kiwi.appPage('stock-movements', {
-    title: 'Mouvements de stock',
+    title: t.title,
     subtitle: _bqxShop(),
-    actions: `<button data-activation=money class="kb" data-action="mz-export">${_ICN.upload}Exporter CSV</button>${_mzModule() === 'boutique' ? '' : `<button data-activation=write class="kb atlas" data-action="mz-new">${_ICN.plus}Nouveau mouvement</button>`}`,
+    actions: `<button data-activation=money class="kb" data-action="mz-export">${_ICN.upload}${t.csv}</button>${_mzModule() === 'boutique' ? '' : `<button data-activation=write class="kb atlas" data-action="mz-new">${_ICN.plus}${t.add}</button>`}`,
     body: `
       <div class="kpg-toolbar" data-zone="toolbar">
-        <label class="kpg-search">${_ICN.search}<input type="search" data-mz-search placeholder="Produit, catégorie, type, référence…" value="${_esc(_mzFilter.q)}" autocomplete="off" /></label>
-        <select data-mz="days">${[['0', 'Tout'], ['7', '7 jours'], ['30', '30 jours'], ['90', '90 jours'], ['365', '12 mois']].map(([v, l]) => opt(v, l, _mzFilter.days)).join('')}</select>
-        <select data-mz="type">${opt('', 'Tous les types', _mzFilter.type)}${M.types().filter((t) => fac.types.indexOf(t.id) >= 0 || !fac.types.length).map((t) => opt(t.id, (t.dir > 0 ? '↑ ' : '↓ ') + t.label, _mzFilter.type)).join('')}</select>
-        <select data-mz="categoryId">${opt('', 'Toutes catégories', _mzFilter.categoryId)}${cats.map((c) => opt(c.id, c.name, _mzFilter.categoryId)).join('')}</select>
-        ${_mzFilter.productId ? `<button class="kb sm" data-action="mz-clear-product">Produit filtré · tout voir</button>` : ''}
+        <label class="kpg-search">${_ICN.search}<input type="search" data-mz-search placeholder="${t.find}" value="${_esc(_mzFilter.q)}" autocomplete="off" /></label>
+        <select data-mz="days">${[['0', t.all], ['7', nDays(t.days, 7)], ['30', nDays(t.days, 30)], ['90', nDays(t.days, 90)], ['365', t.year]].map(([v, l]) => opt(v, l, _mzFilter.days)).join('')}</select>
+        <select data-mz="type">${opt('', t.types, _mzFilter.type)}${M.types().filter((x) => fac.types.indexOf(x.id) >= 0 || !fac.types.length).map((x) => opt(x.id, (x.dir > 0 ? '↑ ' : '↓ ') + x.label, _mzFilter.type)).join('')}</select>
+        <select data-mz="categoryId">${opt('', t.cats, _mzFilter.categoryId)}${cats.map((c) => opt(c.id, c.name, _mzFilter.categoryId)).join('')}</select>
+        ${_mzFilter.productId ? `<button class="kb sm" data-action="mz-clear-product">${t.one}</button>` : ''}
       </div>
 
       <div class="kx-kpi-strip" data-zone="figures">
-        <div class="kx-kpi"><div class="l">Mouvements</div><div class="v">${tot.count}</div><div class="d">${_mzFilter.days ? `${_mzFilter.days} derniers jours` : 'tout l’historique'}</div></div>
-        <div class="kx-kpi"><div class="l">Entrées</div><div class="v">${tot.entries ? '+' : ''}${tot.entries}</div><div class="d">pièces reçues, retournées, corrigées</div></div>
-        <div class="kx-kpi"><div class="l">Sorties</div><div class="v">${tot.exits ? '−' : ''}${tot.exits}</div><div class="d">ventes, pertes, transferts</div></div>
-        <div class="kx-kpi"><div class="l">Solde</div><div class="v">${tot.entries === tot.exits ? '' : tot.entries > tot.exits ? '+' : '−'}${Math.abs(tot.entries - tot.exits)}</div><div class="d">variation nette sur la période</div></div>
+        <div class="kx-kpi"><div class="l">${t.kpi[0]}</div><div class="v">${tot.count}</div><div class="d">${_mzFilter.days ? nDays(t.last, _mzFilter.days) : t.sub[0]}</div></div>
+        <div class="kx-kpi"><div class="l">${t.kpi[1]}</div><div class="v">${_mzLtr((tot.entries ? '+' : '') + tot.entries)}</div><div class="d">${t.sub[1]}</div></div>
+        <div class="kx-kpi"><div class="l">${t.kpi[2]}</div><div class="v">${_mzLtr((tot.exits ? '−' : '') + tot.exits)}</div><div class="d">${t.sub[2]}</div></div>
+        <div class="kx-kpi"><div class="l">${t.kpi[3]}</div><div class="v">${_mzLtr((net ? (net > 0 ? '+' : '−') : '') + Math.abs(net))}</div><div class="d">${t.sub[3]}</div></div>
       </div>
 
       <div data-zone="content"><section class="kpg-card mzs-card" id="mz-table">${_mzTableHtml(rows)}</section></div>
-      <div data-zone="foot"><p class="mzs-note">${_mzModule() === 'boutique'
-          ? `Ces lignes viennent de la caisse : ventes, retours et échanges s'y écrivent tout seuls. Les changements de stock faits ici, au tableau de bord — un ±1 sur une fiche, un import CSV, un comptage — n'y figurent pas, et rien de cet écran ne touche au stock.`
-          : `Un stock ne peut pas bouger sans mouvement : ventes et remboursements de la caisse s'écrivent ici tout seuls, et les saisies manuelles demandent un code responsable au comptoir.`}</p></div>
+      <div data-zone="foot"><p class="mzs-note">${_mzModule() === 'boutique' ? t.foot : t.footM}</p></div>
     `,
   });
   setTimeout(() => {
@@ -1981,9 +2019,8 @@ function _mzRenderPage() {
   }, 0);
 }
 
-/* enable() pose window.KiwiStockJournal sur le catalogue : dès lors, chaque
- * modification de stock faite au tableau de bord écrirait au registre. Pour la
- * boutique c'est hors sujet · on lit, et le module voyage avec la lecture. */
+/* Ouvrir la page ne fait que lire. Le registre d'une boutique est déjà branché
+ * (maison-stock-movements.js, au chargement) ; celui d'une maison l'est ici aussi. */
 handlers['nav-stock-movements'] = () => {
   if (!_bqxReady() || !MZS()) { toast(dt("inventory.movementsUnavailable", "Mouvements de stock indisponibles"), { desc: dt("inventory.reloadRegister", "Le registre n’est pas chargé, rechargez la page."), type: 'warn' }); return; }
   if (_mzModule() !== 'boutique') MZS().enable();
@@ -1994,23 +2031,22 @@ handlers['nav-stock-movements'] = () => {
 };
 handlers['mz-clear-product'] = () => { _mzFilter.productId = ''; _mzRenderPage(); };
 handlers['mz-export'] = () => {
-  const rows = _mzRows();
-  const head = ['date', 'produit', 'variante', 'categorie', 'type', 'sens', 'quantite', 'avant', 'apres', 'employe', 'source', 'fournisseur', 'reference', 'note'];
+  const rows = _mzRows(), t = _mzT();
   const cell = (c) => {
     let v = String(c == null ? '' : c);
-    if (/^[\t\r ]*[=+\-@]/.test(v)) v = "'" + v;
+    if (/^[\t\r ]*[=+\-@]/.test(v) && !/^-\d+([.,]\d+)?$/.test(v)) v = "'" + v;
     return /[",;\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
   };
-  const csv = [head.join(',')].concat(rows.map((m) => [
+  const csv = [t.csvHead].concat(rows.map((m) => [
     new Date(m.at).toISOString(), m.product, m.variant, m.category, m.typeLabel,
-    m.dir > 0 ? 'entree' : 'sortie', Math.abs(m.qty), m.before == null ? '' : m.before,
-    m.after == null ? '' : m.after, m.actor, _mzSource(m.source), m.supplier, m.ref, m.note,
-  ].map(cell).join(','))).join('\n');
+    m.dir > 0 ? t.csvIn : t.csvOut, Math.abs(m.qty), m.before == null ? '' : m.before,
+    m.after == null ? '' : m.after, m.actor, m.sourceLabel || '', m.supplier, m.ref, [m.aside, m.note].filter(Boolean).join(' · '),
+  ].map(cell).join(';'))).join('\n');
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }));   // la marque et le « ; » qu'attend Excel
   a.download = 'mouvements-stock.csv';
   document.body.appendChild(a); a.click(); a.remove();
-  toast(dt("inventory.exported", "Mouvements exportés"), { desc: `${rows.length} ligne(s) au format CSV.`, type: 'success' });
+  toast(dt("inventory.exported", "Mouvements exportés"), { desc: rows.length === 1 ? t.csvOne : t.csvMany.replace('{n}', rows.length), type: 'success' });
 };
 
 /* ── La saisie manuelle, au tableau de bord ───────────────────────────────
@@ -2071,12 +2107,12 @@ const _MZ_MV = {
     secItem: 'السلعة', product: 'المنتج', variant: 'المتغيّر', inStock: '{n} في المخزون',
     noVariant: 'لا يملك هذا المنتج أي متغيّر بعد. أضف متغيّراً من بطاقته.', noProduct: 'لا يوجد أي منتج في الكتالوج بعد.',
     qty: 'الكمية', less: 'قطعة أقل', more: 'قطعة أكثر', qtyErr: 'أدخل كمية صحيحة، 1 على الأقل.',
-    after: 'المخزون: {before} → {after}', shortOne: 'لا توجد في المخزون إلا قطعة واحدة.', shortMany: 'لا توجد في المخزون إلا {n} قطع.', shortNone: 'لا توجد أي قطعة من هذا المتغيّر في المخزون.',
+    after: 'المخزون: \u2066{before}\u2069 ← \u2066{after}\u2069', shortOne: 'لا توجد في المخزون إلا قطعة واحدة.', shortMany: 'لا توجد في المخزون إلا {n} قطع.', shortNone: 'لا توجد أي قطعة من هذا المتغيّر في المخزون.',
     secTrace: 'التوثيق', supplier: 'المورّد', phSupplier: 'اسم المورّد', ref: 'المرجع', phRef: 'وصل التسليم، تذكرة…',
     note: 'ملاحظة', optional: 'اختياري',
     cancel: 'إلغاء', save: 'تسجيل الحركة',
     denied: 'لا يسمح ملفك بهذه الحركة.', failed: 'تعذّر تسجيل الحركة. أعد المحاولة.',
-    done: 'تم تسجيل الحركة', doneDesc: 'المخزون {before} → {after}.',
+    done: 'تم تسجيل الحركة', doneDesc: 'المخزون: \u2066{before}\u2069 ← \u2066{after}\u2069.',
   },
 };
 function _mzMvT() {
@@ -2223,7 +2259,7 @@ function _mzManualModal(preset) {
     const v = variant(), n = qty();
     out.classList.remove('is-short');
     if (!v || !(n > 0)) { out.textContent = ''; return; }
-    const before = Math.max(0, +v.stock || 0);
+    const before = _bqxHave(v);
     if (dir() < 0 && n > before) { out.classList.add('is-short'); out.textContent = shortMsg(before); return; }
     out.textContent = fill(t.after, { before, after: before + dir() * n });
   };
@@ -2243,7 +2279,7 @@ function _mzManualModal(preset) {
     if (!q('product')) return;
     const pid = q('product').value;
     const vs = cat.listVariants(pid) || [];
-    q('variant').innerHTML = vs.map((v) => `<option value="${_esc(v.id)}">${_esc([v.size, _bqxColorName(_bqxShownColor(v))].filter(Boolean).join(' · '))} · ${_esc(fill(t.inStock, { n: v.stock }))}</option>`).join('');
+    q('variant').innerHTML = vs.map((v) => `<option value="${_esc(v.id)}">${_esc([v.size, _bqxColorName(_bqxShownColor(v))].filter(Boolean).join(' · '))} · ${_esc(fill(t.inStock, { n: _bqxHave(v) }))}</option>`).join('');
     if (preset.variantId && vs.some((v) => v.id === preset.variantId)) q('variant').value = preset.variantId;
     root.querySelector('[data-mzm-variant-wrap]').hidden = !vs.length;
     root.querySelector('[data-mzm-qty-wrap]').hidden = !vs.length;
@@ -2823,7 +2859,7 @@ function _orderProOn() {
    one photo or one video, as before; up to 5 photos with Kiwi Commerce, the
    first one being the till's. Loaded before the sheet opens (_bqxPfOpen). */
 let _bqxMedia = null, _bqxMediaMod = null;
-const _bqxMediaLoad = () => (_bqxMediaMod ? Promise.resolve(_bqxMediaMod) : import(new URL('assets/pages-pro/product-media.js?v=6', document.baseURI).href).then((m) => (_bqxMediaMod = m)));
+const _bqxMediaLoad = () => (_bqxMediaMod ? Promise.resolve(_bqxMediaMod) : import(new URL('assets/pages-pro/product-media.js?v=7', document.baseURI).href).then((m) => (_bqxMediaMod = m)));
 
 /* ── Fiche produit · création et modification ────────────────────────────────
  * One form for both gestures, in FR, EN and AR. 2026-10-12, what it replaced:
@@ -2850,7 +2886,8 @@ const _BQX_PF = {
     kindsOther: { tu: ['Pièce unique', 'Sans taille'], taille: ['Formats', 'S · M · L'], pointure: ['Pointure', 'Pointures'] },
     price: 'Prix de vente', priceErr: 'Indiquez le prix de vente.', priceZero: 'Le prix de vente doit être supérieur à 0.',
     moneyBad: 'Écrivez un montant, par exemple 149,90.', costErr: 'Indiquez ce que vous avez payé la pièce : sans le coût d’achat, Kiwi ne calcule ni votre marge ni la valeur de votre stock.',
-    cost: 'Coût d’achat', optional: 'facultatif',
+    cost: 'Coût d’achat', optional: 'facultatif', secStock: 'Stock', low: 'Alerte stock bas', lowErr: 'Écrivez un nombre entier à partir de 1, ou laissez vide.',
+    lowHint: 'Kiwi vous prévient quand il en reste ce nombre ou moins au total, puis quand il n’en reste plus. Laissé vide : {n}.',
     gap: 'Prix moins coût : {gap} MAD, soit {pct} % du prix de vente.',
     gapNeg: 'Le coût dépasse le prix de vente de {gap} MAD.',
     gapNone: 'Ajoutez le coût d’achat pour voir l’écart avec le prix de vente.',
@@ -2877,7 +2914,8 @@ const _BQX_PF = {
     kindsOther: { tu: ['Single piece', 'No size'], taille: ['Formats', 'S · M · L'], pointure: ['Shoe size', 'Shoe sizes'] },
     price: 'Selling price', priceErr: 'Enter the selling price.', priceZero: 'The selling price must be above 0.',
     moneyBad: 'Enter an amount, for example 149.90.', costErr: 'Enter what you paid for one piece: without the purchase cost, Kiwi can work out neither your margin nor your stock value.',
-    cost: 'Purchase cost', optional: 'optional',
+    cost: 'Purchase cost', optional: 'optional', secStock: 'Stock', low: 'Low-stock alert', lowErr: 'Enter a whole number from 1, or leave it empty.',
+    lowHint: 'Kiwi tells you when this many or fewer are left in total, then when none are left. Left empty: {n}.',
     gap: 'Price minus cost: {gap} MAD, {pct}% of the selling price.',
     gapNeg: 'The cost is {gap} MAD above the selling price.',
     gapNone: 'Add the purchase cost to see the gap with the selling price.',
@@ -2904,7 +2942,8 @@ const _BQX_PF = {
     kindsOther: { tu: ['قطعة واحدة', 'بدون مقاس'], taille: ['أحجام', 'S · M · L'], pointure: ['مقاس الحذاء', 'مقاسات الأحذية'] },
     price: 'سعر البيع', priceErr: 'أدخل سعر البيع.', priceZero: 'يجب أن يكون سعر البيع أكبر من 0.',
     moneyBad: 'أدخل مبلغاً، مثلاً 149,90.', costErr: 'أدخل ما دفعته مقابل القطعة: بدون تكلفة الشراء لا يحسب Kiwi هامش ربحك ولا قيمة مخزونك.',
-    cost: 'تكلفة الشراء', optional: 'اختياري',
+    cost: 'تكلفة الشراء', optional: 'اختياري', secStock: 'المخزون', low: 'تنبيه نقص المخزون', lowErr: 'أدخل عدداً صحيحاً ابتداءً من 1، أو اترك الخانة فارغة.',
+    lowHint: 'ينبّهك Kiwi عندما يبقى هذا العدد أو أقل في المجموع، ثم عند نفاد المخزون. إن تُرك فارغاً: {n}.',
     gap: 'السعر ناقص التكلفة: {gap} درهم، أي {pct}٪ من سعر البيع.',
     gapNeg: 'التكلفة تتجاوز سعر البيع بـ {gap} درهم.',
     gapNone: 'أضف تكلفة الشراء لترى الفرق مع سعر البيع.',
@@ -3043,6 +3082,11 @@ function _bqxPfCss() {
  * n'en a qu'un. Il ne saurait pas quoi y mettre, et le remplirait au hasard.
  * La valeur DÉJÀ posée reste en base et ressort le jour où il ouvre le second
  * (voir le `undefined` à l'enregistrement). */
+/* « Fixez un seuil par article » : la fiche du produit ne le demandait nulle part (25 déc. 2026). */
+function _bqxLowField(p) {
+  const t = _bqxPfT(), n = CAT().lowAt({});
+  return `<section class="bqx-pf-sec"><h4>${_esc(t.secStock)}</h4><label class="bqx-pf-f"><span class="bqx-pf-l">${_esc(t.low)}<span class="bqx-pf-tag">${_esc(t.optional)}</span></span><input class="bqx-pf-in" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="${n}" value="${p.reorderLevel >= 1 ? Math.floor(p.reorderLevel) : ''}" data-bqx-low aria-describedby="bqx-pf-e-low" /><span class="bqx-pf-hint">${_esc(_bqxPfFill(t.lowHint, { n }))}</span><span class="bqx-pf-err" id="bqx-pf-e-low" data-bqx-pf-err="low" hidden>${_esc(t.lowErr)}</span></label></section>`;
+}
 function _bqxSkuField(sku) {
   if (_bqxSoleStore()) return '';
   const t = _bqxPfT();
@@ -3175,7 +3219,7 @@ function _bqxPfBody(p, catSel) {
           </div>
           <p class="bqx-pf-gap" data-bqx-pf-gap aria-live="polite"></p>
           ${p ? _bqxSkuField(p.sku) : ''}
-        </section>
+        </section>${p ? _bqxLowField(p) : ''}
         ${(!p && boutique && _bqxSzMod) ? _bqxSzMod.totalFieldHtml(_bqxPfLang(), kindSel) + (_bqxSzMod.codeFieldHtml ? _bqxSzMod.codeFieldHtml(_bqxPfLang(), kindSel) : '') : ''}${p ? _bqxAbField(p) : _bqxAbField(null)}
       </div>
       <aside class="bqx-pf-side">
@@ -3213,13 +3257,15 @@ function _bqxPfRead(b) {
   _bqxPfMark(b, 'price', !!priceMsg, priceMsg);
   const costMsg = cost.bad ? t.moneyBad : !(cost.n > 0) ? t.costErr : '';   // exigé (owner, 26 nov. 2026) ; les anciens sans coût : boutique-cost-nudge.js
   _bqxPfMark(b, 'cost', !!costMsg, costMsg);
-  if (!name || priceMsg || costMsg || (b.__kbsNameTaken && b.__kbsNameTaken())) return null;
+  const lowIn = b.querySelector('[data-bqx-low]'), low = lowIn ? _bqxMoneyIn(lowIn.value) : { empty: true }, lowBad = !low.empty && !(low.n >= 1 && Number.isInteger(low.n));
+  _bqxPfMark(b, 'low', lowBad);
+  if (!name || priceMsg || costMsg || lowBad || (b.__kbsNameTaken && b.__kbsNameTaken())) return null;
   /* No card checked = the product carries a kind this trade does not list
      (retail-scan writes « unite »). Left as it is, never rewritten to the
      first card: the old select did exactly that on every save. */
   const kind = b.querySelector('[data-bqx-kind]:checked');
   return {
-    name, priceMAD: price.n, cost: cost.empty ? 0 : cost.n,
+    name, priceMAD: price.n, cost: cost.empty ? 0 : cost.n, ...(lowIn ? { reorderLevel: low.n || 0 } : {}),
     categoryId: b.querySelector('[data-bqx-cat]').value || null,
     kind: kind ? kind.value : undefined, ...(b.__kiwiTillPhoto || {}),
   };
@@ -3273,7 +3319,7 @@ function _bqxPfWire(b, p) {
 
   nameIn.addEventListener('input', () => { _bqxPfMark(b, 'name', false); paintCard(); });
   priceIn.addEventListener('input', () => { _bqxPfMark(b, 'price', false); paintCard(); paintGap(); });
-  costIn.addEventListener('input', () => { _bqxPfMark(b, 'cost', false); paintGap(); });
+  costIn.addEventListener('input', () => { _bqxPfMark(b, 'cost', false); paintGap(); }); q('[data-bqx-low]')?.addEventListener('input', () => _bqxPfMark(b, 'low', false));
   catIn.addEventListener('change', paintCard);
   /* Entrée enregistre, comme le bouton du pied. */
   b.querySelector('[data-bqx-pf]').addEventListener('keydown', (e) => {
@@ -3284,7 +3330,7 @@ function _bqxPfWire(b, p) {
   });
 
   if (_bqxSzMod) { _bqxSzMod.wireTotal(b, _bqxPfLang()); if (_bqxSzMod.wireCode) _bqxSzMod.wireCode(b, CAT(), _bqxPfLang()); } _bqxWireAb(b); import(new URL('assets/retail-icon-picker.js?v=12', document.baseURI).href).then((m) => m.mountTillPhoto(b, p, { lang: _bqxPfLang(), trade: _bqxCopy().trade, media: () => !!(_bqxMedia && _bqxMedia.has()), photoInput })).catch(() => {});   // la photo de la caisse
-  _bqxMedia = _bqxMediaMod ? _bqxMediaMod.mountMedia(b, p, { lang: _bqxPfLang(), orderPro: _orderProOn, tillReads: () => _bqxTillReads(), onPaint: paintCard, editor: () => import(new URL('assets/pages-pro/photo-editor.js?v=2', document.baseURI).href) }) : null;
+  _bqxMedia = _bqxMediaMod ? _bqxMediaMod.mountMedia(b, p, { lang: _bqxPfLang(), orderPro: _orderProOn, tillReads: () => _bqxTillReads(), onPaint: paintCard, editor: () => import(new URL('assets/pages-pro/photo-editor.js?v=3', document.baseURI).href) }) : null;
   if (_bqxMedia) _bqxMedia.paint(); else paintCard();
   paintGap();
 }
@@ -3312,7 +3358,7 @@ function _bqxPfOpen(p) {
   if (!b) return;
   b.classList.add('bqx-pf-modal');
   _bqxSz().then((m) => { if (b.isConnected && m.wireNameCheck) b.__kbsNameTaken = m.wireNameCheck(b.querySelector('[data-bqx-name]'), CAT(), _bqxPfLang(), p ? p.id : undefined); }).catch(() => {});   // un nom déjà dans l'inventaire
-  _bqxPfWire(b, p); _bqxPfDraft = null; const _dTok = (_bqxPfOpen.n = (_bqxPfOpen.n || 0) + 1); if (!p) import(new URL('assets/boutique-drafts.js?v=3', document.baseURI).href).then((m) => { if (_dTok === _bqxPfOpen.n && b.isConnected) _bqxPfDraft = m.rememberForm(b, 'new-product:dash:' + (_bqxVenue() || 'local'), _bqxPfLang()); }).catch(() => {});   // fermée par erreur, la saisie revient (chaque boutique la sienne)
+  _bqxPfWire(b, p); _bqxPfDraft = null; const _dTok = (_bqxPfOpen.n = (_bqxPfOpen.n || 0) + 1); if (!p) import(new URL('assets/boutique-drafts.js?v=4', document.baseURI).href).then((m) => { if (_dTok === _bqxPfOpen.n && b.isConnected) _bqxPfDraft = m.rememberForm(b, 'new-product:dash:' + (_bqxVenue() || 'local'), _bqxPfLang()); }).catch(() => {});   // fermée par erreur, la saisie revient (chaque boutique la sienne)
   if (!p) setTimeout(() => { const i = b.querySelector('[data-bqx-name]'); if (i) i.focus(); }, 60);
 }
 /* The open product form, not just the first backdrop on the page. */
@@ -3383,7 +3429,7 @@ handlers['bqx-prod-edit-save'] = (_el, arg) => {
     categoryId: f.categoryId,
     kind: f.kind, art: f.art, artPicked: f.artPicked,
     priceMAD: f.priceMAD,
-    cost: f.cost,
+    cost: f.cost, reorderLevel: f.reorderLevel,
     ...(_bqxMedia ? _bqxMedia.value() : {}),   // photo, video ; ⚠ PHOTO_RULE : + les photos 2 à 5 avec la boutique en ligne
     /* Le champ n'est affiché qu'aux comptes multi-magasins. `undefined` quand il
        est absent, jamais '' : updateProduct ne touche que les clés fournies, et

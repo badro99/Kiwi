@@ -50,7 +50,7 @@
         })).filter(o => o.group && o.label);
         const line = {
           id: l.id || '', uid: l.uid || '', name: l.name || '', qty: l.qty || 1,
-          unitPrice: Math.max(0, +l.price || +l.unitPrice || 0),
+          unitPrice: Math.max(0, +l.price || +l.unitPrice || 0), ...(l.promo && l.promo.id ? { promo: l.promo } : {}),
           options: optionChoices.map(o => o.label).join(' · '), optionChoices,
           visuals: typeof kitchenVisuals === 'function' && l.opts ? kitchenVisuals(l) : optVisuals(l.opts), note: (l.note || '').trim(),
           ...(typeof lineStations === 'function' ? lineStations(l, true) : { station: l.station || kdsStationFor(menuLineFind(x => x.id === l.id)) }),
@@ -179,7 +179,7 @@
        distante la voie en entier. */
     function tooLongForKitchen(r) {
       toast('Bon trop long pour la cuisine · ' + (r.sent || '') + ' articles, maximum '
-        + (r.max || 60) + ' · envoie-le en deux fois', 'danger');
+        + (r.max || 60) + ' · envoyez-le en deux fois', 'danger');
     }
     function relayToKitchen(order) {
       try {
@@ -277,8 +277,6 @@
      * salle revient à vide (annulation, table disparue). */
     function backToSalle(keepId) {
       if (selectedId) setCaisseTableLock(selectedId, 'release');
-      const vrapTitle = $('.main-head[data-mode-section="vrap"] .main-title');
-      if (vrapTitle) vrapTitle.innerHTML = 'À emporter<em>· vente au comptoir</em>';
       mode = 'salle';
       document.body.dataset.mode = 'salle';
       $$('.mode-pill').forEach(p =>
@@ -373,7 +371,7 @@
         cancelOpenTable(id, who);
         return;
       }
-      await postCaisseCancellation({ merchant: currentMerchantSlug(),
+      const told = localTickets.length > 0 || canonicalOrdersForTable(id).some(entry => entry.order.status !== 'pending'); await postCaisseCancellation({ merchant: currentMerchantSlug(),
         cancelTable: { table: id, expectedSession }, actorProof: (who && who.actorProof) || '' }); if (typeof printTableVoid === 'function') printTableVoid(id, expectedSession);   /* bon ANNULÉ (kitchen-table-void.js) */
       canonicalOrdersForTable(id).forEach(entry => {
         entry.order.status = 'rejected'; entry.order.paid = false;
@@ -389,14 +387,14 @@
       const t = tables[id];
       if (t) {
         tableSettlement().project(t, { status: 'khawya' }); tableSettlement().project(t, { covers: 0 }); resetTableTimer(t);
-        tableSettlement().project(t, {}, ['orderNo']); tableSettlement().project(t, {}, ['server']); tableSettlement().project(t, {}, ['discount']);
+        tableSettlement().project(t, {}, ['orderNo']); tableSettlement().project(t, {}, ['server', 'client']); tableSettlement().project(t, {}, ['discount']);
       }
       releasePhoneTable(id, 'cancelled', true, (who && who.actorProof) || '', true);
       try { persistShift(); publishServiceFloor(); } catch (_) {}
       refreshTableNode(id);
       if (selectedId === id) selectedId = null;
       backToSalle();
-      toast(`Table ${id} annulée · cuisine prévenue · table libérée`);
+      toast(told ? `Table ${id} annulée · cuisine prévenue · table libérée` : `Table ${id} annulée · table libérée`);
     }
 
     /* Cancel an open table from Salle without touching a kitchen order. Salle
@@ -413,7 +411,7 @@
         tableSettlement().project(t, { covers: 0 });
         resetTableTimer(t);
         tableSettlement().project(t, {}, ['discount']);
-        tableSettlement().project(t, {}, ['orderNo']);
+        tableSettlement().project(t, {}, ['orderNo', 'client']);
       }
       /* Force the event when this caisse missed the local phone-seat badge.
          orderpro-inbox.js safely falls back to closing by table number. */
@@ -444,7 +442,7 @@
           : `Table ${id}`);
         return;
       }
-      /* Pas de table sous la main ? On sort quand même. Refuser ici était le
+      let opened = '';   /* Pas de table sous la main ? On sort quand même. Refuser ici était le
          cœur du blocage : la dernière issue ne faisait rien. */
       if (selectedId) {
         if ((!who || !who.name) && ((tableOrders[selectedId] || []).length || phonePending.has(tableKey(selectedId)) || canonicalOrdersForTable(selectedId).length)) {   // une table vide se rend sans code
@@ -453,12 +451,12 @@
           requireTillOperator(`Annuler la table ${target}`, actor => { if (selectedId === target) cancelNewOrder(actor); });
           return;
         }
-        currentOrder().removeTable(selectedId);
+        if (!(tableOrders[selectedId] || []).length) opened = selectedId; currentOrder().removeTable(selectedId);
         const t = tables[selectedId];
         /* La table peut avoir disparu sous nos pieds · setupRealSalle() efface
            et reconstruit `tables` dès que le patron touche son plan depuis son
            téléphone. Ce n'est pas une raison pour rester coincé. */
-        if (t) { tableSettlement().project(t, { status: 'khawya' }); resetTableTimer(t); tableSettlement().project(t, {}, ['discount']); }
+        if (t) { tableSettlement().project(t, { status: 'khawya' }, ['client']); resetTableTimer(t); tableSettlement().project(t, {}, ['discount']); }
         /* La table est rendue sans encaissement. Sans ça, le téléphone resterait
            « assis » à une table redevenue libre et pourrait continuer à commander
            · le trou exact que la session existe pour boucher. */
@@ -468,7 +466,7 @@
         selectedId = null;
       }
       backToSalle();
-      toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Commande annulée · table remise à zéro'));
+      toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(opened ? `Table ${opened} libre · aucune commande` : 'Commande annulée · table remise à zéro'));
     }
 
     /* ═══════ ROUVRIR LA COMMANDE D'UNE MESA INSTALLÉE ═══════════════════════
@@ -495,6 +493,7 @@
       if (!tableOrders[id]) currentOrder().replaceTable(id, []);
       selectedId = id;
       markSelectedTable(id);
+      if (typeof takeawayPark === 'function') takeawayPark();
       currentOrder().replaceCart([]);
       setMode('order');
       const n = tableSentCount(id);
@@ -673,6 +672,7 @@
     function kdsNowHM() { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
     function kdsEnsureFormulaParents(o) {
       if (!o || !Array.isArray(o.items)) return [];
+      if (typeof kitchenLinesReady === 'function') kitchenLinesReady(o);
       const missing = new Map();
       o.items.forEach((item) => {
         if (!item || item.kind !== 'formula-part' || !item.formulaUid) return;
@@ -741,7 +741,7 @@
         }));
         const visualHtml = visuals.length ? `<span class="kit-visuals">${visuals.map(v => `<span class="kit-visual">${v.emoji ? `<span class="kit-visual-emoji">${kdsEsc(v.emoji)}</span>` : ''}<span>${kdsEsc(v.name)}</span></span>`).join('')}</span>` : '';
         const hasRec = kdsHasRecipe(i.n);
-        return `<li class="kit-item${off ? ' kit-item-off' : ''}${hasRec ? ' has-recipe' : ''}"${hasRec ? ` data-kit-recipe="${kdsEsc(i.n)}"` : ''}><span class="kit-q">${i.q}</span><span class="kit-nm">${kdsEsc(i.n)}${visualHtml}${note ? `<span class="kit-inote">${KDS_SVG.note}<span>${kdsEsc(note)}</span></span>` : ''}</span>${hasRec ? KDS_SVG.book : ''}</li>`;
+        return `<li class="kit-item${off ? ' kit-item-off' : ''}${hasRec ? ' has-recipe' : ''}"${hasRec ? ` data-kit-recipe="${kdsEsc(i.n)}"` : ''}><span class="kit-q">${i.q}</span><span class="kit-nm">${i.plus && typeof counterTr === 'function' ? `<b>${kdsEsc(counterTr('En plus'))}</b> · ` : ''}${kdsEsc(i.n)}${visualHtml}${note ? `<span class="kit-inote">${KDS_SVG.note}<span>${kdsEsc(note)}</span></span>` : ''}</span>${hasRec ? KDS_SVG.book : ''}</li>`;
       }).join('');
       /* Un bon prêt se rappelle depuis la vue agrandie (l'historique y mène) :
          « Prête » tapé par erreur au coup de feu ne doit pas faire disparaître
@@ -935,9 +935,9 @@
       const items = (typeof kdsShown === 'function' ? kdsShown(kdsEnsureFormulaParents(o)) : kdsEnsureFormulaParents(o)).map(i => ({
         qty: String(i.q || 1),
         name: i.n,
-        tag: i.kind === 'formula-part' ? (i.formulaName || '') : '',
+        tag: i.kind === 'formula-part' ? [i.formulaName, i.slotLabel].filter(Boolean).join(' · ') : '', plus: i.plus && !i.stationReady && typeof counterTr === 'function' ? counterTr('En plus') : '', done: i.stationReady === true,
         mods: (Array.isArray(i.visuals) ? i.visuals : []).filter(v => v && (v.name || v.label || v.cn)).map(v => String(v.name || v.label || v.cn)),
-        note: String(i.note || '').trim(),
+        note: String(i.note || '').replace(i.kind === 'formula-part' ? /^\[[^\]]*\](?: · )?/ : '', '').trim(),   /* « [Menu midi · Plat] » : déjà dit au-dessus du plat */
         off: kdsActiveStation !== 'all' && !i.stations.includes(kdsActiveStation),
         recipe: kdsHasRecipe(i.n),
       }));
@@ -987,7 +987,7 @@
       });
       if (o.items.length && o.items.every(i => i.stationAccepted === true)) o.status = 'cooking';
       kdsPaint();
-      opPush(o, 'cooking', station ? { station } : {});
+      opTell(o, 'cooking', { station });
     }
     function kdsReady(num) {
       const o = kdsOrders.find(x => x.num === num);
@@ -1005,9 +1005,9 @@
       if (o.status === 'ready' && o.type === 'takeaway') renderVrapBoard();
       // Le client apprend que c'est prêt sur son propre téléphone, sans avoir
       // rien à rafraîchir : c'est tout l'intérêt d'avoir posé la commande là.
-      opPush(o, 'ready', station ? { station } : {});
+      opTell(o, 'ready', { station });
       toast(station && o.status !== 'ready'
-        ? `${kdsStations().find(s => s.id === station)?.name || (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Poste')} · ${ticketNo(o)} prêt`
+        ? `${kdsStations().find(s => s.id === station)?.name || (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Poste')} · bon ${ticketNo(o)} prêt`
         : `Commande ${ticketNo(o)} prête`);
     }
 
@@ -1036,6 +1036,7 @@
       kdsPaint();
       if (o.type === 'takeaway') renderVrapBoard();
       toast(`${ticketNo(o)} rappelée en cuisine`);
+      if (opUntell(o, 'ready', station)) { o.recallPendingUntil = 0; return; }   /* « prêt » jamais parti : rien à défaire là-bas */
       Promise.resolve(opPush(o, 'recall', station ? { station } : {})).then((j) => {
         o.recallPendingUntil = 0;
         if (j && j.ok) {
@@ -1293,7 +1294,7 @@
         const KP = window.KiwiPrinter;
         const sentAt = order.sentAt instanceof Date ? order.sentAt : new Date(order.sentAt || Date.now());
         const jobAt = new Date((options && options.createdAt) || sentAt);
-        const time = pad2HO(sentAt.getHours()) + ':' + pad2HO(sentAt.getMinutes());
+        const time = pad2HO(sentAt.getHours()) + ':' + pad2HO(sentAt.getMinutes()), now = new Date();
         /* Le numéro de table voyage déjà dans les trois chemins restaurant :
            caisse locale (`sendTableToKitchen`), application employé et lien
            NFC/OrderPro (`opIngest`). Il était perdu seulement à la dernière
@@ -1324,11 +1325,11 @@
           createdAt: jobAt.getTime(),
           station: sid,
           payload: {
-            title: ((options && options.voided) ? 'ANNULÉ · ' : order.course === 'suite' ? ((typeof courseTicketPrefix === 'function' && courseTicketPrefix(order)) || 'SUITE · ') : '') + String(names[sid] || 'Cuisine').toUpperCase(),
+            title: ((options && options.voided) ? 'ANNULÉ · ' : (options && options.head) ? options.head : order.course === 'suite' ? ((typeof courseTicketPrefix === 'function' && courseTicketPrefix(order)) || 'SUITE · ') : '') + String(names[sid] || 'Cuisine').toUpperCase(),
             station: sid,
             table: (typeof dlvTicketHead === 'function' && dlvTicketHead(order)) || tableLabel,
             order: order.opNum != null ? '#' + order.opNum : order.num != null ? '#' + (order.provisionalNumber ? 'L' : '') + order.num : '', time: time,   /* hors ligne « #L128 », comme ticketNo : le compteur local nu reprenait un numéro déjà donné par le serveur (nuit de service, deux bons #128) */
-            items: byStation.get(sid), ...(typeof counterTicketFields === 'function' ? counterTicketFields(order) : {}),
+            items: byStation.get(sid), ...(typeof counterTicketFields === 'function' ? counterTicketFields(order) : {}), ...(options && options.force ? { reprint: 'RÉIMPRIMÉ ' + pad2HO(now.getHours()) + ':' + pad2HO(now.getMinutes()) } : {}),   // ressorti à la main : la cuisine lit que ce n'est pas un second plat
             following: (!(options && options.voided) && Array.isArray(order.following) && order.following.length)
               ? (typeof courseFollowingPaper === 'function' ? courseFollowingPaper(order.following, sid, fallback, kitchenPaperItems) : kitchenPaperItems(order.following, sid, fallback).map(i => ({ qty: i.qty, name: i.name })))
               : undefined,
@@ -1343,7 +1344,7 @@
              comme un doublon (#0063). */
           return KiwiKitchenPrint.enqueue(plan, {
             remote: options && options.remote,
-            force: !!(options && options.force),
+            force: !!(options && options.force), voided: !!(options && options.voided),
           });
         }
         // Without the hub's durable dispatcher, remote tickets must wait for
@@ -1374,9 +1375,9 @@
         kitchenDispatchedAt: Date.now(),
         paid: false, pickedUp: false, pickedUpAt: null, total, delivery: typeof dlvTag === 'function' ? dlvTag() : undefined,
       };
-      if (typeof counterStampOrder === 'function') counterStampOrder(order); kdsOrders.push(order); /* commentaire, sur place / à emporter */
+      if (typeof counterStampOrder === 'function') counterStampOrder(order); if (typeof takeawayBill === 'function') takeawayBill(order, source); kdsOrders.push(order); /* commentaire, sur place / à emporter */
       /* The client on the note follows it onto the board (sale-client.js). */
-      try { if (window.KiwiCaisseSaleClient && window.KiwiCaisseSaleClient.carry) window.KiwiCaisseSaleClient.carry(order); } catch (_) {}
+      try { if (window.KiwiCaisseSaleClient && window.KiwiCaisseSaleClient.carry) window.KiwiCaisseSaleClient.carry(order); } catch (_) {} if (typeof takeawayKeepDiscount === 'function') takeawayKeepDiscount(order);
       /* Print only after the permanent queue number has had its first chance to land on the same object used by Caisse, KDS and the receipt. */
       /* Keep the allocation promise on the order. finalizeTender() awaits this
          exact field before freezing the sale, receipt and report row. The old
@@ -1393,8 +1394,8 @@
 
     function sendToKitchen(course) {   /* course : un service à réclamer (addition 2027, caisse/courses.js) ; un clic passe un événement */
       if (mode === 'order' && selectedId && typeof course !== 'number') {
-        validateOrder(selectedId);
-        return;
+        if (tableFreshQty(selectedId) || !(tableOrders[selectedId] || []).some(l => l.orderProPending)) return validateOrder(selectedId);
+        backToSalle(selectedId);   /* rien de tapé ici, mais la commande d'un client attend : ce bouton l'accepte */
       }
       if ((mode === 'salle' || typeof course === 'number') && selectedId) {
         /* Rien de neuf, mais une suite qui attend : ce bouton s'appelle alors
@@ -1415,7 +1416,7 @@
         return;
       }
       const list = (cart && cart.length) ? cart : [];
-      if (!list.length) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoute des articles d\'abord')); return; }
+      if (!list.length) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoutez des articles d\'abord')); return; }
 
       if (vrapEditingNum != null) {
         const o = kdsOrders.find(x => x.num === vrapEditingNum);
@@ -1423,19 +1424,18 @@
           saveVrapEdits();
           if (o.status === 'held') {
             dispatchHeldTakeaway(o, false, true);
-            clearCart();
+            currentOrder().setEditing(null); clearCart();   /* posée : le plat qu'un autre poste y ajoute ne tombe plus sur une note vide (25 déc. 2026) */
             setVrapView('board');
             toast(`Commande ${ticketNo(o)} envoyée en cuisine · paiement en attente`);
             return;
           }
-          const items = kitchenItemsFromLines(cart);
-          printKitchenTickets(o, items);
+          if (typeof sendTakeawayMore === 'function' && !sendTakeawayMore(o)) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Rien de neuf à envoyer')); return; }
           try { persistShift(); } catch (_) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Journal caisse non enregistré · stockage local à vérifier, gardez cette page ouverte'), 6500); }
           updateKdsCount();
           if (kdsEl.classList.contains('is-open')) kdsPaint();
-          clearCart();
+          currentOrder().setEditing(null); clearCart();
           setVrapView('board');
-          toast(`Commande #${ticketNo(o)} mise à jour en cuisine`);
+          toast(`Commande ${ticketNo(o)} mise à jour en cuisine`);
           return;
         }
       }
@@ -1453,11 +1453,12 @@
       const board = $('#vrap-board'), builder = $('#vrap-builder');
       if (board)   board.hidden   = v !== 'board';
       if (builder) builder.hidden = v !== 'builder';
+      const title = mode === 'vrap' && $('.main-head[data-mode-section="vrap"] .main-title'); if (title) title.innerHTML = 'À emporter<em>· vente au comptoir</em>';   // le titre d'une commande rouverte (« Commande OPD-5 ») ne reste pas sur la suivante
       const back = $('#vrap-back-board');
       if (back) back.style.display = (v === 'builder' && mode === 'vrap') ? '' : 'none';
       const meta = $('.main-head[data-mode-section="vrap"] .vrap-meta');
       if (meta) meta.style.display = (v === 'builder') ? '' : 'none';
-      if (v === 'board') { if (typeof dlvEnd === 'function') dlvEnd(true); renderVrapBoard(); }
+      if (v === 'board') { if (typeof dlvEnd === 'function') dlvEnd(true); if (typeof tillOnlineRefresh === 'function') tillOnlineRefresh(); renderVrapBoard(); }
     }
     function vrapElapsed(o) {
       const min = Math.max(0, Math.floor((Date.now() - o.sentAt.getTime()) / 60000));
@@ -1490,7 +1491,7 @@
     }
     function vrapOrderCard(o) {
       const ready = o.status === 'ready';
-      const counterSale = vrapIsCounterSale(o);
+      const counterSale = vrapIsCounterSale(o), due = typeof takeawayDue === 'function' ? takeawayDue(o) : o.total;
       const savedSplit = savedTakeawaySplitFor(o);
       const splitRemaining = savedSplit ? splitRemainingTotal(savedSplit) : null;
       /* Readiness is an ORDER state, not a merchant or printer capability.
@@ -1500,7 +1501,8 @@
       const readyBtn = (!ready && o.status !== 'held' && !counterSale)
         ? `<button class="vrap-act vrap-act-ready" data-vrap-ready="${o.num}" title="Prévenir le client que la commande est prête">Marquer prêt</button>`
         : '';
-      const sendBtn = o.status === 'held'
+      const extra = !o.paid && typeof takeawayFresh === 'function' ? takeawayFresh(o) : [];   /* ajoutés à une commande déjà partie (caisse-takeaway-more.js) */
+      const sendBtn = o.status === 'held' || extra.length
         ? `<button class="vrap-act vrap-act-send" data-vrap-send="${o.num}">Envoyer en cuisine</button>`
         : '';
       const cancelBtn = o.opId
@@ -1508,7 +1510,7 @@
         : '';
       let action = '';
       if (!o.paid) {
-        action = `<div class="vrap-order-acts">${cancelBtn}${sendBtn}${readyBtn}<button class="vrap-act vrap-act-pay">${savedSplit ? 'Reprendre le split · ' : 'Encaisser · '}${fmtMAD(splitRemaining != null ? splitRemaining : o.total)}</button></div>`;
+        action = `<div class="vrap-order-acts">${cancelBtn}${sendBtn}${readyBtn}<button class="vrap-act vrap-act-pay">${savedSplit ? 'Reprendre le partage · ' : 'Encaisser · '}${fmtMAD(splitRemaining != null ? splitRemaining : due)}</button></div>`;
       } else if (!o.pickedUp) {
         if (!counterSale) {
           /* Do not offer handover while the card still says "En préparation".
@@ -1521,15 +1523,15 @@
            alone must not fabricate a customer handover. */
         if (o.opId) action += `<button class="vrap-act vrap-act-archive" data-vrap-archive="${o.num}">Retirer du suivi</button>`;
       }
-      const notes = o.items.filter(i => !i.side && (i.note || '').trim())
-        .map(i => `<div class="vrap-order-note"><i data-lucide="pencil-line"></i> <strong>${kdsEsc(i.n)}</strong> · ${kdsEsc(i.note)}</div>`)
+      const noteOf = i => String((i.kind === 'formula-part' ? i.cmt : i.note) || '').trim(), notes = o.items.filter(i => !i.side && noteOf(i))
+        .map(i => `<div class="vrap-order-note"><i data-lucide="pencil-line"></i> <strong>${kdsEsc(i.n)}</strong> · ${kdsEsc(noteOf(i))}</div>`)
         .join('');
       const paidDetails = o.paid && vrapSelectedPaidNum === o.num
         ? `<div class="vrap-order-details"><strong>Commande payée · ${kdsEsc(new Date(o.sentAt).toLocaleString('fr-FR'))}</strong>
             ${o.pickedUp ? 'Remise au client.' : 'En attente de remise. « Retirer du suivi » ne modifie ni le paiement ni les ventes.'}</div>` : '';
       return `<div class="vrap-order${ready ? ' is-ready' : ''}${o.paid ? ' is-paid' : ' is-open'}" data-vrap-num="${o.num}">
         <div class="vrap-order-head">
-          <span class="vrap-order-num">${ticketNo(o)}${o.delivery && typeof dlvBadge === 'function' ? dlvBadge(o) : ''}${typeof mallCardTag === 'function' ? mallCardTag(o) : ''}</span>
+          <span class="vrap-order-num">${ticketNo(o)}${o.delivery && typeof dlvBadge === 'function' ? dlvBadge(o) : ''}${typeof mallCardTag === 'function' ? mallCardTag(o) : ''}${typeof takeawayWho === 'function' ? takeawayWho(o) : ''}</span>
           <span class="vrap-order-time"><i data-lucide="clock"></i> ${vrapElapsed(o)}</span>
         </div>
         <div class="vrap-order-badges">
@@ -1542,13 +1544,13 @@
                laissé croire au comptoir que le travail était lancé. */
             : o.status === 'held' ? 'En attente de paiement'
             : 'En préparation'}</span>
-          <span class="vrap-badge ${o.paid ? 'p-paid' : 'p-unpaid'}">${o.paid ? 'Payé' : savedSplit ? `Partiel · reste ${fmtMAD(splitRemaining)}` : 'Non payé'}</span>${typeof mallCardTag === 'function' ? mallCardTag(o, 'badge') : ''}
+          <span class="vrap-badge ${o.paid ? 'p-paid' : 'p-unpaid'}">${o.paid ? 'Payé' : savedSplit ? `Partiel · reste ${fmtMAD(splitRemaining)}` : 'Non payé'}</span>${typeof mallCardTag === 'function' ? mallCardTag(o, 'badge') : ''}${typeof takeawayCutBadge === 'function' ? takeawayCutBadge(o) : ''}
         </div>
-        <div class="vrap-order-items">${vrapItemsLine(o)}</div>
+        <div class="vrap-order-items">${vrapItemsLine(o)}</div>${extra.length ? takeawayFreshLine(o) : ''}
         ${notes}
         ${paidDetails}
         <div class="vrap-order-foot">
-          <span class="vrap-order-total">${fmtMAD(o.total)}</span>
+          <span class="vrap-order-total">${fmtMAD(due)}</span>
           ${action}
         </div>
       </div>`;
@@ -1575,7 +1577,7 @@
         <span class="vrap-hrow-num">${ticketNo(o)}${o.delivery && typeof dlvBadge === 'function' ? dlvBadge(o) : ''}</span>
         <span class="vrap-hrow-items">${vrapItemsLine(o)}</span>
         <span class="vrap-hrow-total">${fmtMAD(o.total)}</span>
-        <span class="vrap-hrow-done"><i data-lucide="check"></i> ${ts ? 'Remise à ' + kdsEsc(vrapHandoverTime(ts)) : 'Remise · heure inconnue'}</span>
+        <span class="vrap-hrow-done"><i data-lucide="check"></i> ${ts ? (o.paid && o.status !== 'ready' && vrapIsCounterSale(o) ? 'Payée à ' : 'Servie à ') + kdsEsc(vrapHandoverTime(ts)) : 'Servie · heure inconnue'}</span>
       </div>`;
     }
 
@@ -1608,6 +1610,7 @@
       const e = (expiredOrders || []).find(x => x && String(x.id) === String(id));
       if (!e || !(e.lines || []).length) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Expirée introuvable')); return; }
       if (mode !== 'vrap') setMode('vrap');
+      if (typeof takeawayPark === 'function') takeawayPark();
       vrapResumedExpiredId = String(id);
       dismissExpired(id);
       currentOrder().setEditing(null);
@@ -1629,14 +1632,14 @@
       renderMenu();
       renderCart();
       renderVrapBoard();
-      toast(`N°${e.number} reprise · vérifie et encaisse`);
+      toast(`N°${e.number} reprise · vérifiez et encaissez`);
     }
 
     function renderVrapBoard() {
       const body = $('#vrap-board-body');
       if (!body) return;
-      const orders = kdsOrders.filter(o => o.type === 'takeaway');
-      const active = orders.filter(o => !o.pickedUp)
+      const orders = kdsOrders.filter(o => o.type === 'takeaway'), online = typeof tillOnlineShows === 'function' ? tillOnlineShows : () => false;   // une commande n'a qu'une carte : celle de « Commandes en ligne », juste au-dessus (24 déc. 2026)
+      const active = orders.filter(o => !o.pickedUp && !online(o))
         .sort((a, b) => ((b.status === 'ready') - (a.status === 'ready')) || (b.num - a.num));
       const today = vrapHistoryDay(Date.now());
       const done = orders.filter(o => o.pickedUp && vrapHandoverTimestamp(o.pickedUpTs)
@@ -1647,15 +1650,15 @@
       const undated = orders.filter(o => o.pickedUp && !vrapHandoverTimestamp(o.pickedUpTs))
         .sort((a, b) => b.num - a.num);
 
-      const cntEl = $('#vrap-board-count');
+      const cntEl = $('#vrap-board-count'), above = online(), drafts = typeof takeawayDraftCards === 'function' ? takeawayDraftCards() : '';
       if (cntEl) cntEl.textContent = active.length
-        ? `${active.length} commande${active.length > 1 ? 's' : ''} en cours · ${done.length} servie${done.length > 1 ? 's' : ''}`
-        : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Aucune commande en cours');
+        ? `${active.length} commande${active.length > 1 ? 's' : ''} en cours${above ? ' au comptoir' : ''} · ${done.length} servie${done.length > 1 ? 's' : ''}`
+        : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(above ? 'Aucune commande en cours au comptoir' : 'Aucune commande en cours');
 
-      let html = `<div class="vrap-section"><div class="vrap-section-label">En cours</div>`;
-      html += active.length
-        ? `<div class="vrap-orders">${active.map(vrapOrderCard).join('')}</div>`
-        : `<div class="vrap-empty"><i data-lucide="package"></i><span>Aucune commande à emporter, clique « Nouvelle commande » pour démarrer.</span></div>`;
+      let html = `<div class="vrap-section"${above && !active.length && !drafts ? ' hidden' : ''}><div class="vrap-section-label">En cours</div>`;
+      html += active.length || drafts
+        ? `<div class="vrap-orders">${drafts}${active.map(vrapOrderCard).join('')}</div>`
+        : `<div class="vrap-empty"><i data-lucide="package"></i><span>Aucune commande à emporter, touchez « Nouvelle commande » pour commencer.</span></div>`;
       html += `</div>`;
       /* ── LES EXPIRÉES ─────────────────────────────────────────────────
        * Refus récents du serveur (TTL ou comptoir), lecture seule. Sans
@@ -1664,7 +1667,7 @@
        * lignes et son total, et « Reprendre » la recharge dans le panier
        * comme une vente neuve — le client repart avec son sac, pas avec
        * une excuse. */
-      const expList = (expiredOrders || []).filter(e => e && e.id);
+      const expList = (expiredOrders || []).filter(e => e && e.id && (e.lines || []).length);
       if (expList.length) {
         html += `<div class="vrap-section"><div class="vrap-section-label">Expirées · à reprendre (${expList.length})</div>`
           + `<div class="vrap-hrows">${expList.map(expiredRow).join('')}</div></div>`;
@@ -1697,14 +1700,15 @@
         return { q: c.qty, n: c.name, p: c.price, note: (c.note || '').trim(),
           kind: c.kind || (orig && orig.kind) || '', formulaUid: c.formulaUid || (orig && orig.formulaUid) || '',   // sa formule d'abord, le nom à défaut (Pasta Corner #94, 5 déc. : 3 plats sur le 1er)
           formulaChoices: Array.isArray(c.formulaChoices) ? c.formulaChoices.map(choice => ({ ...choice })) : [],
-          stations: orig ? orig.stations : c.id === 'libre' ? kdsStations().map(s => s.id) : [kdsStationFor(m)] }; // article libre : chaque poste
+          stations: orig ? orig.stations : c.id === 'libre' ? kdsStations().map(s => s.id) : [kdsStationFor(m)], ...(typeof takeawayBillLine === 'function' ? { line: takeawayBillLine(c) } : {}) }; // article libre : chaque poste
       });
     }
 
     function saveVrapBillItems(o, items) {
-      if (!o) return;
+      if (!o) return; if (typeof dlvKeepFees === 'function') items = dlvKeepFees(o, items);
       if (!Array.isArray(o.billItems)) { o.items = typeof keepKitchenSides === 'function' ? keepKitchenSides(o.items, items) : items; return; }
-      o.billItems = items; let dish = null;
+      o.billItems = items; let dish = null; if (o.status !== 'held' && items.some(i => i.line)) return;   /* déjà partie : la cuisine suit ses propres plats (caisse-takeaway-more.js) */
+      if (o.asked && typeof takeawayHeldItems === 'function') { o.items = takeawayHeldItems(o); return; }
       o.items.forEach((kitchenItem) => {
         if (kitchenItem.side) { if (dish) kitchenItem.q = dish.q; return; } if (kitchenItem.kind !== 'formula-part') dish = kitchenItem;
         const billed = kitchenItem.formulaUid
@@ -1745,7 +1749,7 @@
           const by = who && who.name ? ` · ${who.name}` : '';
           toast(`Commande ${label} annulée${by}`);
         }).catch((error) => {
-          toast(`Commande ${label} conservée · ${error.message || (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('annulation non transmise')}`);
+          toast(`Commande ${label} conservée · ${tillWhy(error)}`);
         });
       };
       if (authorizedWho) { proceed(authorizedWho); return true; }
@@ -1764,7 +1768,7 @@
       if (vrapEditingNum != null) {
         const o = kdsOrders.find(x => x.num === vrapEditingNum);
         if (o) {
-          o.paid  = true;
+          o.paid  = true; delete o.discount;
           /* Split parts are tenders against the original order. The working
              cart can reflect the last resumed slice, so currentTotal() is not
              authoritative at finalisation; keep the saved gross/net order
@@ -1777,7 +1781,7 @@
              client vient d'annoncer son numéro et de payer, donc elle part en
              cuisine MAINTENANT, et pas avant. C'est ce que le paiement protège
              · on ne prépare rien pour quelqu'un qui n'est jamais venu. */
-          dispatchHeldTakeaway(o, true, true);
+          if (!dispatchHeldTakeaway(o, true, true) && typeof sendTakeawayMore === 'function') sendTakeawayMore(o);
           /* Already-sent orders are no longer `held`, so dispatchHeldTakeaway
              correctly does nothing. Payment still has to cross the server
              boundary; the queue endpoint accepts this same-state paid stamp
@@ -1806,7 +1810,7 @@
           }
           if (o.opId) {
             const remoteStatus = o.pickedUp ? 'served' : (o.status === 'ready' ? 'ready' : 'accepted');
-            opPush(o, remoteStatus, { paid: true });
+            opTell(o, remoteStatus, { paid: true });
           }
           /* Une table hors plan payée au comptoir : sa visite se ferme comme
              celle d'une table du plan (markPaid › releasePhoneTable), sans quoi
@@ -1838,7 +1842,7 @@
              Persist again at the money boundary so closing the success modal,
              refreshing, or a PWA takeover cannot resurrect an unpaid card. */
           try { persistShift(); } catch (_) {}
-          toast(`Commande ${ticketNo(o)} encaissée · ${fmtMAD(o.total)}`);
+          if (!(typeof dlvIsPlatform === 'function' && dlvIsPlatform())) toast(`Commande ${ticketNo(o)} encaissée · ${fmtMAD(o.total)}`);   // la plateforme : delivery.js le dit, avec son nom
         }
         currentOrder().setEditing(null);
         clearCart();
@@ -1853,9 +1857,11 @@
       const o = kdsOrders.find(x => x.num === num);
       if (!o || o.paid) return;
       if (mode !== 'vrap') setMode('vrap');
+      const same = vrapEditingNum === num, cut = same ? vrapDiscount : o.discount || null; if (!same && typeof takeawayPark === 'function') takeawayPark();   // la commande tapée attend son tour, la remise suit la sienne
       currentOrder().setEditing(num);
-      currentOrder().setDiscount(null);
+      currentOrder().setDiscount(cut); if (typeof takeawayAdopt === 'function') takeawayAdopt(o);
       currentOrder().replaceCart(vrapFinancialItems(o).map(i => {
+        if (i.line) return { ...i.line, qty: i.q, price: i.p != null ? i.p : i.line.price, formulaChoices: (i.formulaChoices || []).map(choice => ({ ...choice })) };   /* sa ligne : options, identifiant, « envoyé » */
         const m = menuLineFind(x => x.name === i.n);
         return {
           uid:   newLineUid(),
@@ -1872,7 +1878,7 @@
       const vrapTitle = $('.main-head[data-mode-section="vrap"] .main-title');
       if (vrapTitle) {
         vrapTitle.innerHTML = `Commande <strong style="color:var(--forest)">${ticketNo(o)}</strong>
-          <span class="order-mode-badge"><i data-lucide="package"></i> à emporter</span>`;
+          <span class="order-mode-badge"><i data-lucide="package"></i> ${o.delivery && typeof dlvName === 'function' ? kdsEsc(dlvName(o.delivery.id)) : 'à emporter'}</span>`;
       }
       renderMenu();
       renderCart();
@@ -1889,7 +1895,7 @@
         return;
       }
       const list = (cart && cart.length) ? cart : [];
-      if (!list.length) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoute des articles d\'abord')); return; }
+      if (!list.length) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoutez des articles d\'abord')); return; }
       const gross = list.reduce((s, l) => s + l.price * l.qty, 0);
       remiseState.target  = 'vrap';
       remiseState.tableId = null;
@@ -1932,9 +1938,9 @@
       kdsPaint();
       renderVrapBoard();
       // Le client apprend que sa commande est prête sur son téléphone (OrderPro)
-      opPush(o, 'ready');
+      opTell(o, 'ready');
       try { persistShift(); } catch (_) {}
-      toast(o.pager && typeof mallPagerLabel === 'function' ? `Commande ${ticketNo(o)} prête · ${mallPagerLabel(o.pager)}` : `Commande ${ticketNo(o)} prête · client notifié`);
+      toast(o.pager && typeof mallPagerLabel === 'function' ? `Commande ${ticketNo(o)} prête · ${mallPagerLabel(o.pager)}` : `Commande ${ticketNo(o)} prête · ${navigator.onLine === false ? 'le client sera prévenu au retour du réseau' : 'client notifié'}`);
     }
 
     function vrapHandover(num) {
@@ -1953,7 +1959,7 @@
          le remerciement et ne peut plus commander · pour un retrait au
          comptoir, il n'y a pas d'addition à encaisser plus tard qui viendrait
          fermer la session à sa place. */
-      opPush(o, 'served');
+      opTell(o, 'served');
       /* La remise est un état persisté (`kdsOrders` part dans le blob de
          service) : sans écriture ici, un F5 dans les secondes qui suivent
          ressuscitait une commande déjà donnée au client, prête à être remise
@@ -1967,7 +1973,7 @@
       const o = kdsOrders.find(x => x.num === num);
       if (!o || !o.opId || !o.paid || o.pickedUp) return;
       const label = ticketNo(o);
-      if (vrapArchivePaid.confirmed !== num) { (globalThis.window?.KiwiCaisseLang?.ask ? globalThis.window.KiwiCaisseLang.ask : (m) => Promise.resolve(window.confirm((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(m))))((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(`Retirer ${label} du suivi à emporter ?\n\nLa vente et le paiement restent enregistrés. Cette action ne signifie PAS « remise au client ». Elle ne crée aucune transaction aujourd'hui.`), { danger: true }).then((yes) => { if (!yes) return; vrapArchivePaid.confirmed = num; try { vrapArchivePaid(num); } finally { vrapArchivePaid.confirmed = null; } }); return; }
+      if (vrapArchivePaid.confirmed !== num) { (globalThis.window?.KiwiCaisseLang?.ask ? globalThis.window.KiwiCaisseLang.ask : (m) => Promise.resolve(window.confirm((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(m))))((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(`Retirer ${label} du suivi à emporter ?\n\nLa vente et le paiement restent enregistrés. La commande n'est pas marquée comme remise au client.`), { danger: true, confirm: 'Retirer', cancel: 'Garder' }).then((yes) => { if (!yes) return; vrapArchivePaid.confirmed = num; try { vrapArchivePaid(num); } finally { vrapArchivePaid.confirmed = null; } }); return; }
       window.KiwiAuthAct?.({ kind: 'untrack_order', key: 'act.untrack_order', args: { order: label } });
       requireTillOperator(`Retirer ${label} du suivi`, (who) => {
         Promise.resolve(opPush(o, 'archived', { actorProof: who && who.actorProof || '' })).then((result) => {
@@ -2074,17 +2080,15 @@
             localKitchenAction: true,
           }));
         }
-        try {
-          if (window.KiwiOrderInbox && KiwiOrderInbox.setStatus) {
-            KiwiOrderInbox.setStatus(id, 'accepted', { server, paid: paid === true });
-          }
-        } catch (_) {}
+        const ticket = opTickets.get(id);
+        if (ticket) opTell(ticket, 'accepted', { server, paid: paid === true });
+        else opPush({ opId: id }, 'accepted', { server, paid: paid === true });
       });
       return ids.length;
     }
 
     function dispatchHeldTakeaway(o, paid, localKitchenAction) {
-      if (!o || o.status !== 'held') return false;
+      if (!o || o.status !== 'held') return false; const told = typeof takeawayHeldSend === 'function' ? takeawayHeldSend(o) : null;   /* changée au comptoir : dit avant de l'accepter */
       o.status = 'new';
       o.sentAt = new Date();
       if (!o.kitchenDispatchedAt) {
@@ -2096,7 +2100,7 @@
           sourceId: o.opId || '', createdAt: o.kitchenDispatchedAt,
         });
       }
-      opPush(o, 'accepted', { paid: paid === true });
+      opTell(o, 'accepted', { paid: paid === true }, told);
       updateKdsCount();
       if (kdsEl.classList.contains('is-open')) kdsPaint();
       try { persistShift(); } catch (_) {}
@@ -2147,12 +2151,12 @@
       if (mode === 'vrap') {
         if (vrapEditingNum != null) {
           const existing = kdsOrders.find(x => x && x.num === vrapEditingNum);
-          if (existing) dispatchHeldTakeaway(existing, true, true);
+          if (existing) { if (typeof saveVrapEdits === 'function') saveVrapEdits(); if (!dispatchHeldTakeaway(existing, true, true) && typeof sendTakeawayMore === 'function') sendTakeawayMore(existing); }
           return existing || null;
         }
         if (cart && cart.length) {
           const created = createTakeawayKitchenOrder(cart);
-          if (created) currentOrder().setEditing(created.num);
+          if (created) { currentOrder().setEditing(created.num); if (typeof takeawayAllSent === 'function') takeawayAllSent(created); }
           return created;
         }
         return null;
@@ -2369,7 +2373,7 @@
           formulaExtra: l.kind === 'formula-part' ? Math.max(0, +l.formulaExtra || 0) : undefined,
           sent: true, orderProLine: marker, orderSession: String(o.session || ''),
           caisseRecovered: o.channel === 'caisse',
-          orderProPending: o.status === 'pending',
+          orderProPending: o.status === 'pending', orderProAt: Number(o.created_ts) || 0,
           voidPending: !!l.voidAlert,
         });
         changed = true;
@@ -2381,7 +2385,7 @@
       if (changed) {
         if ((tableOrders[id] || []).length) startTableTimer(id, o.created_ts);
         refreshTableNode(id);
-        if (selectedId === id && mode === 'salle') renderRightPanel(id);
+        if (selectedId === id) mode === 'order' ? renderOrderPanel(id) : mode === 'salle' && renderRightPanel(id);
         try { persistShift(); } catch (_) {}
       }
       return changed;
@@ -2390,8 +2394,9 @@
     /* Une commande du serveur → un ticket d'ici. Idempotent : le sondage repasse
        toutes les six secondes sur les mêmes lignes, et il ne doit jamais en
        naître un deuxième ticket. */
-    function retireRejectedKitchenTicket(ticket) {
+    function retireRejectedKitchenTicket(ticket, heard) {
       if (!ticket || !ticket.opId) return false;
+      if (heard && typeof printRemoteVoid === 'function') printRemoteVoid(ticket, heard);   /* annulée ailleurs : bon ANNULÉ (kitchen-table-void.js) */
       const index = kdsOrders.indexOf(ticket);
       let retired = false;
       // This is a live-work projection, not the financial ledger. The server's
@@ -2418,7 +2423,7 @@
             !String(line.orderProLine || '').startsWith(String(ticket.opId) + ':')));
           if (tableOrders[id].length !== before) {
             refreshTableNode(id);
-            if (selectedId === id && mode === 'salle') renderRightPanel(id);
+            if (selectedId === id) mode === 'order' ? renderOrderPanel(id) : mode === 'salle' && renderRightPanel(id);
             try { persistShift(); } catch (_) {}
           }
         }
@@ -2448,7 +2453,7 @@
         const formulaNote = formulaTag ? `[${formulaTag}]` : '';
         const ownVisuals = Array.isArray(l.visuals) ? l.visuals : [];
         return {
-          q: l.qty || 1, n: l.name || '', p: l.unitPrice || 0, uid: String(l.uid || ''),
+          q: l.qty || 1, n: l.name || '', p: l.unitPrice || 0, uid: String(l.uid || ''), ...(l.more ? { plus: true } : {}),
           kind: l.kind || '', formulaUid: l.formulaUid || '', slotLabel: l.slotLabel || '', formulaName: l.formulaName || '',
           formulaExtra: l.kind === 'formula-part' ? Math.max(0, +l.formulaExtra || 0) : 0,
           note: [formulaNote, ownVisuals.length ? '' : l.options, l.note].filter(Boolean).join(' · '),
@@ -2564,7 +2569,7 @@
          l'affiche, l'écran cuisine l'ignore (kdsGroup ne connaît que
          new/cooking/ready), et le paiement le promeut. */
       if (o.status === 'rejected') {
-        if (known) { if (typeof printRemoteVoid === 'function') printRemoteVoid(known, o); retireRejectedKitchenTicket(known); }   /* bon ANNULÉ (kitchen-table-void.js) */
+        if (known) retireRejectedKitchenTicket(known, o);
         opTickets.delete(o.id);
         return;
       }
@@ -2586,7 +2591,7 @@
         if (o.session) known.session = String(o.session);
       }
       if (!known) {
-        if (o.mode === 'table' && o.status === 'pending') return;   // la pastille suffit
+        if (o.mode === 'table' && (o.status === 'pending' || !kitchenRows.length)) return;   // la pastille suffit ; vidé, il n'y a rien à préparer
         const isTakeaway = o.mode !== 'table';
         const t = {
           num: ++kdsOrderSeq,
@@ -2613,15 +2618,15 @@
                 total: Math.max(0, +part.formulaExtra || 0) * Math.max(1, +part.qty || +l.qty || 1),
               })) : [],
             stations: [(l.station && kdsStations().some(s => s.id === l.station))
-              ? l.station : kdsStationForName(l.name)],
+              ? l.station : kdsStationForName(l.name)], uid: String(l.uid || ''), ...(isTakeaway && typeof takeawayQueueLine === 'function' ? { line: takeawayQueueLine(l, o.id, o.status !== 'pending') } : {}),
           })),
           sentAt: new Date(o.created_ts || Date.now()),
           paid: !!o.paid, pickedUp: o.status === 'served',
           pickedUpTs: o.status === 'served' ? vrapHandoverTimestamp(o.served_ts) : null,
           pickedUpAt: o.status === 'served' ? vrapHandoverTime(vrapHandoverTimestamp(o.served_ts)) : null,
-          total: o.total || 0,
+          total: o.total || 0, heardTs: Number(o.updated_ts) || 0,
         };
-        if (typeof counterFromQueue === 'function') counterFromQueue(t, o.lines); if (typeof courseFromQueue === 'function') courseFromQueue(t, o, kdsStationForName); kdsOrders.push(t); /* commentaire et service d'un autre écran */
+        if (t.status === 'held' && typeof takeawayAsked === 'function') t.asked = takeawayAsked(o.lines); if (typeof counterFromQueue === 'function') counterFromQueue(t, o.lines); if (typeof courseFromQueue === 'function') courseFromQueue(t, o, kdsStationForName); kdsOrders.push(t); /* commentaire et service d'un autre écran */
         opTickets.set(o.id, t);
         /* Un seul poste, choisi comme hub d'impression, reçoit les bons saisis
            sur le téléphone serveur, une autre caisse ou OrderPro. Les bons en
@@ -2649,18 +2654,8 @@
         if (o.number != null && String(o.number).trim()) known.opNum = o.number;
       }
 
-      /* « + » du serveur sur un plat envoyé : facturé, jamais cuisiné (audit du 26 nov.). Les lignes suivent la file par uid (par rang avant l'uid), seul l'écart s'imprime. */
-      if (o.channel !== 'caisse' && !known.relayLines && Array.isArray(o.lines) && Array.isArray(known.items) && /^(accepted|ready|served)$/.test(o.status)) {
-        const added = [], next = [];
-        kitchenRows.forEach((line, i) => {
-          const q = Math.max(0, +(line && line.qty) || 0), uid = String((line && line.uid) || ''), item = (uid && known.items.find(it => it.uid === uid)) || (known.items[i] && !known.items[i].uid ? known.items[i] : null);
-          if (!q) return; if (!item) { next.push(opKdsItem(line)); added.push({ ...next[next.length - 1] }); return; }
-          if (q > item.q) added.push({ ...item, q: q - item.q, stationReady: false, stationAccepted: false });
-          Object.assign(item, { q, uid: item.uid || uid }); next.push(item);
-        });
-        known.items = next;
-        if (added.length && known.status !== 'held') printKitchenTickets(known, added, { remote: o.localKitchenAction === true ? false : (o.mode === 'table' && o.session && o.server ? 'connected' : true), sourceId: o.id, createdAt: o.updated_ts || Date.now() });
-      }
+      /* Plat en plus, plat annulé, note changée (audit du 26 nov., puis 24 déc.) : la carte et le papier suivent la file (kitchen-table-void.js). Vidé, le ticket part. */
+      if (typeof followTicketLines === 'function' && followTicketLines(known, o, kitchenRows, opKdsItem)) { retireRejectedKitchenTicket(known); return; }
       /* Partial KDS readiness is stored on the canonical order lines. Pull it
          back into the local ticket so bar and kitchen tablets immediately see
          each other's progress without completing the entire order. */
@@ -2672,7 +2667,8 @@
       const recallSeen = Number(known.recallSeen) || 0;
       const recallInFlight = (Number(known.recallPendingUntil) || 0) > Date.now();
       const staleAfterRecall = recallInFlight
-        || (recallSeen > 0 && recalledAt < recallSeen && (Number(o.updated_ts) || 0) < recallSeen);
+        || (recallSeen > 0 && recalledAt < recallSeen && (Number(o.updated_ts) || 0) < recallSeen)
+        || (typeof takeawayMoreWaits === 'function' && takeawayMoreWaits(known, kitchenRows)) || (Number(o.updated_ts) || 0) < (Number(known.moreTs) || 0);   /* un plat en plus d'ici, pas encore dans ce relevé */
       if (!staleAfterRecall) {
         kitchenRows.filter(line => line && (Number(line.qty) || 0) > 0).forEach((line, index) => {
           const item = known.items && ((line.uid && known.items.find(it => it.uid === String(line.uid))) || known.items[index]);
@@ -2705,8 +2701,8 @@
            pas par ici : `known.status` est déjà à 'ready' quand le sondage
            revient, donc pas de double annonce.) */
         try {
-          toast(known.table ? `Table ${known.table} · ${ticketNo(known)} prête`
-                            : `${ticketNo(known)} prête`);
+          toast(known.table ? `Table ${known.table} · commande ${ticketNo(known)} prête`
+                            : `Commande ${ticketNo(known)} prête`);
         } catch (_) {}
       }
       if (o.status === 'served') {
@@ -2735,12 +2731,10 @@
          timbre en idempotent (branche `replayed`), donc on le repousse à
          chaque sondage tant que le serveur le nie : ça s'arrête tout seul dès
          qu'il l'accuse. Jamais sur une refusée — une décision humaine ne se
-         rejoue pas en boucle. */
-      if (known.paid && !o.paid && o.status !== 'rejected'
-          && (o.status === 'pending' || o.status === 'accepted' || o.status === 'ready' || o.status === 'served')) {
-        try {
-          opPush(known, o.status === 'ready' ? 'ready' : (o.status === 'served' ? 'served' : 'accepted'), { paid: true });
-        } catch (_) {}
+         rejoue pas en boucle. Une vente au comptoir est remise EN étant payée : les deux dans le même message, sinon la cuisine la croit
+         partie et perd son bon. Ce qui attend dans `untold` (caisse-takeaway-more.js) le dit déjà. */
+      if (known.paid && !o.paid && !(known.untold || []).length && /^(pending|accepted|ready|served)$/.test(o.status)) {
+        try { opPush(known, known.type === 'takeaway' && known.pickedUp ? 'served' : (o.status === 'pending' ? 'accepted' : o.status), { paid: true }); } catch (_) {}
       }
       if (o.server && !known.server) known.server = o.server;
     }

@@ -4,7 +4,8 @@
  *   · assets/caisse/returns.js : le montant des articles choisis, au prorata de
  *     la remise, le reste déjà rendu, les lignes du reçu au centime ;
  *   · functions/api/sale/refund.js › refundedLines : jamais plus que le vendu ;
- *   · functions/api/_recipe-refunds.js : les rapports lisent ces articles-là ;
+ *   · functions/api/_recipe-refunds.js : les rapports lisent ces articles-là, avec
+ *     leur prix et leur famille (« Harira · 0 plat · 25 MAD », 24 déc. 2026) ;
  *   · counter-flow.js › cashierDiscountOn et applyRemise : éteint par défaut. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -66,6 +67,26 @@ const enrich = async (extra) => {
 const exact = await enrich({ refundedLines: [{ i: 'c', n: 'Coca', q: 1 }] }), share = await enrich({});
 ok(exact.length === 1 && exact[0].itemId === 'c' && exact[0].qty === 1, 'reports see the one can that came back');
 ok(share.length === 2, 'an older refund keeps its share of every line');
+ok(exact[0].total === 10 && share.every((l) => l.share === true) && Math.abs(share[0].qty - 2 / 3) < 1e-9, 'a returned item carries its price; a bare amount says no dish came back');
+
+/* ── le rapport journalier : la caisse et le patron, la même journée ─────── */
+const day = vm.createContext({ window: { addEventListener() {} }, localStorage: { getItem: () => null, setItem() {}, removeItem() {}, length: 0, key: () => null }, Date, Intl, Math, JSON, Number, String, Array, Object, RegExp, console });
+day.window.window = day.window; vm.runInContext(read('assets/day-report.js'), day);
+const DR = day.window.KiwiDayReport, noon = DR.dayBounds('2026-12-20', 'm').from + 6 * 3600e3;
+const ticket = { id: 't', amount: 24, lines: [{ name: 'Coca', itemId: 'c', cat: 'Boissons', qty: 2, total: 20 }, { name: 'Sprite', itemId: 's', cat: 'Boissons', qty: 1, total: 10 }] };
+const listed = (refundLines, amount) => DR.build({ day: '2026-12-20', store: { slug: 'm', type: 'restaurant' }, sales: [{ ...ticket, ts: noon, method: 'cash' }, { id: 'r', kind: 'refund', ts: noon + 6e4, amount: -amount, method: 'cash', lines: refundLines }] })
+  .categories.flatMap((c) => c.products.map((p) => `${p.name} ${p.qty} ${p.total}`)).join(' | ');
+const back = async (extra, cents) => {
+  const env = { DB: { prepare: () => ({ bind: () => ({ all: async () => ({ results: [{ refund_id: 'r', impact: JSON.stringify({ ...impact, ...extra }),
+    original_lines: JSON.stringify([{ i: 'c', n: 'Coca', q: 2, t: 20, c: 'Boissons' }, { i: 's', n: 'Sprite', q: 1, t: 10, c: 'Boissons' }]) }] }) }) }) } };
+  const rows = [{ id: 'r', amountCents: -cents }]; await enrichRecipeRefunds(env, 'm', rows); return rows[0].lines;
+};
+const till = pick(ticket, { 1: 1 });
+ok(till.amount === 8 && till.lines[0].total === 8 && listed(till.lines, 8) === 'Coca 2 20', 'the till: a dish sold and given back leaves the list with its money, discount or not');
+ok(listed(await back({ refundedLines: [{ i: 's', n: 'Sprite', q: 1 }] }, 800), 8) === 'Coca 2 20', 'the owner reads the same list');
+ok(listed(await back({ refundedLines: [{ i: 'c', n: 'Coca', q: 1 }] }, 800), 8) === 'Coca 1 10 | Sprite 1 10', 'one can of two');
+ok(listed(await back({}, 800), 8) === 'Coca 2 20 | Sprite 1 10', 'a bare amount takes no dish off the list');
+ok(listed(await back({ allocations: [{ amountCents: 2400 }] }, 2400), 24) === '', 'a whole ticket given back leaves nothing');
 
 /* ── remise sans code ──────────────────────────────────────────────────── */
 const DISC = read('assets/caisse/discounts.js');

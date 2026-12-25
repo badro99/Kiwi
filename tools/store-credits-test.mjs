@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { foldedCode, onRequestGet, onRequestPost } from '../functions/api/store-credits.js';
+import { askedCode, foldedCode, onRequestGet, onRequestPost } from '../functions/api/store-credits.js';
 import { makeSession, managerRefundProof, SESS_COOKIE, tillToken, TILL_COOKIE } from '../functions/auth/_lib.js';
 
 const MERCHANT = 'maison-credit-test';
@@ -158,7 +158,18 @@ sqlite.prepare(`INSERT INTO store_credits (id, merchant, code, customer_id, cust
   amount_cents, balance_cents, status, expires_ts, reason, issued_by, last_event_id, created_ts, updated_ts)
   VALUES ('legacy-credit', ?, ?, '', 'Porteur', 'sale-origin-1', '0042', 100, 100, 'active', ?, 'Retour', 'Caisse', 'legacy', ?, ?)`)
   .run(MERCHANT, legacy, Date.now() + 86400000, Date.now(), Date.now());
-for (const typed of ['av-07oug9e0r065x6', 'AV-070UG9E0R065X6', ' av 07OUG9EOR065X6 ']) {
+const giftCode = 'CC-2KD258F64VS8';   // sold on one till, scanned on another that has never heard of it (25 Dec 2026)
+sqlite.prepare(`INSERT INTO store_credits (id, merchant, code, customer_id, customer_name, original_sale_id, original_ref,
+  amount_cents, balance_cents, status, expires_ts, reason, issued_by, last_event_id, created_ts, updated_ts)
+  VALUES ('gift:other-till', ?, ?, '', 'Porteur', 'gift:other-till', 'cash', 20000, 20000, 'active', ?, 'Carte cadeau', 'Sara', 'gift', ?, ?)`)
+  .run(MERCHANT, giftCode, Date.now() + 86400000, Date.now(), Date.now());
+for (const typed of ['CC2KD258F64VS8', 'cc-2kd258f64vs8', 'cc62kd258f64vs8', ' CC 2KD258 F64VS8 ']) {
+  const found = await onRequestGet({ request: new Request(`https://kiwi.test/api/store-credits?merchant=${MERCHANT}&code=${encodeURIComponent(typed)}`, { headers: { cookie } }), env });
+  const body = await found.json();
+  ok(found.status === 200 && body.credits.length === 1 && body.credits[0].code === giftCode, `a gift card scanned as « ${typed.trim()} » is found: the hyphen, or the « 6 » an AZERTY scanner types for it, does not matter`);
+}
+ok(askedCode('CC-62KD258F64VS8') === 'CC2KD258F64VS8' && askedCode('CC-6KD258F64VS8') === 'CC6KD258F64VS8', 'a « 6 » that belongs to the code stays: only the sign too many goes');
+for (const typed of ['av-07oug9e0r065x6', 'AV-070UG9E0R065X6', ' av 07OUG9EOR065X6 ', 'AV07OUG9E0R065X6', 'av607oug9e0r065x6']) {
   const found = await onRequestGet({ request: new Request(`https://kiwi.test/api/store-credits?merchant=${MERCHANT}&code=${encodeURIComponent(typed)}`, { headers: { cookie } }), env });
   const body = await found.json();
   ok(found.status === 200 && body.credits.length === 1 && body.credits[0].code === legacy, `a printed code typed as « ${typed.trim()} » still finds the credit`);

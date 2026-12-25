@@ -17,6 +17,7 @@ import { serviceDay } from '../functions/api/print/_watch.js';
 import { businessDate } from '../functions/api/_business-day.js';
 import { reviewDay } from '../functions/api/_z-review.js';
 import { teamChecked } from '../functions/api/_team-check.js';
+import { closeChecked, alertCloseGap } from '../functions/api/_close-gap-alert.js';
 
 let n = 0;
 const ok = async (name, fn) => { await fn(); n++; console.log('  ✓ ' + name); };
@@ -84,6 +85,12 @@ function full() {
   q(`INSERT INTO kitchen_voids (id, merchant, order_id, table_no, item_name, qty, price, status, created_ts) VALUES ('k1','shop','o','4','Tajine',2,85,'approved',?)`, now - 900e3);
   q(`INSERT INTO kitchen_voids (id, merchant, order_id, table_no, item_name, qty, price, status, created_ts) VALUES ('k2','shop','o','4','Thé',1,15,'rejected',?)`, now - 900e3);
   q(`INSERT INTO payment_refunds (id, merchant, reference, number, amount_cents, created_ts) VALUES ('r1','shop','ref','N1',2500,?)`, now - 7200e3);
+  /* 24 Dec 2026: an out-of-rules discount was written down and only Kiwi's own console showed it. */
+  const flag = (sale, action, ts, m = 'shop') => q(`INSERT INTO sale_audit (merchant, sale_id, action, reason, ts) VALUES (?, ?, ?, 'x', ?)`, m, sale, action, ts);
+  flag('s5', 'discount-policy', now - 500e3); flag('s5', 'price-list-policy', now - 400e3); flag('s4', 'discount-policy', now - 3 * DAY); flag('s1', 'basket-flag', now - 500e3); flag('zz', 'discount-policy', now - 500e3, 'other');
+  const right = (change) => q(`INSERT INTO staff_permission_audit (merchant, ts, actor, actor_label, subject, subject_label, change) VALUES ('shop', ?, 'a', 'a', 'a', 'a', ?)`, now - 300e3, JSON.stringify(change));
+  right({ kind: 'unauthorized', permission: 'sales.discount', ref: 's5', percent: 40 }); right({ kind: 'unauthorized', permission: 'sales.discount', ref: 's2', percent: 30 });
+  right({ kind: 'unauthorized', permission: 'sales.void', ref: 's1' }); right({ kind: 'granted', permission: 'sales.discount', ref: 's1' });
   return { D1: d1(db), db };
 }
 const byKind = (items) => Object.fromEntries(items.map((x) => [x.kind, x]));
@@ -115,6 +122,7 @@ await ok('every source the server knows, on the real schema', async () => {
   assert.equal(k.voids.cents, 15050);
   assert.equal(k['kitchen-voids'].n, 2, 'two dishes'); assert.equal(k['kitchen-voids'].cents, 17000);
   assert.equal(k.refunds.n, 1); assert.equal(k.refunds.cents, 2500);
+  assert.deepEqual([k.discounts.n, k.discounts.cents, k.discounts.severity], [2, 10050, 'info'], 'two sales outside the owner’s rules today, each counted once');
   const sev = items.map((x) => x.severity);
   assert.ok(sev.lastIndexOf('action') < sev.indexOf('info'), 'things to handle come first');
   for (const it of items) assert.ok(it.id && it.id.startsWith(it.kind + ':'), 'stable id ' + it.kind);
@@ -143,6 +151,44 @@ await ok('a closing to check rings once, only when closed, and « C’est vérif
   grow(1400); assert.ok(!(await gaps()).some((x) => x.day === '2026-11-28'), 'within 5 MAD: quiet');
   grow(9000); assert.ok((await gaps()).some((x) => x.day === '2026-11-28'), 'a bigger gap is news');
   assert.equal((await notificationsFor(D1, 'other', now)).items.some((x) => x.kind === 'z-gap'), false);
+});
+/* 25 Dec 2026: the bell said closing gaps would appear there, and money missing from a drawer never did. */
+await ok('a drawer closed short, over or uncounted is in the bell for three days, until « C’est vérifié »', async () => {
+  const { D1, db } = full(), who = (id, m, name, role) => db.prepare('INSERT INTO staff_pins (id, merchant, name, role, pin, created_ts) VALUES (?, ?, ?, ?, ?, 1)').run(id, m, name, role, 'sealed-' + id);
+  who('st1', 'shop', 'Sara', 'cashier'); who('own', 'shop', 'Nadia', 'owner');
+  const close = (id, ts, expected, counted, actor = 'st1', reason = null, m = 'shop') => db.prepare(`INSERT INTO cash_session_events (id, merchant, session_id, terminal_id, event_type, expected_cents, counted_cents, gap_cents, gap_reason, actor_id, opened_ts, occurred_ts)
+    VALUES (?, ?, 's', 't', 'close', ?, ?, ?, ?, ?, 1, ?)`).run(id, m, expected, counted, counted == null ? null : counted - expected, reason, actor, ts);
+  close('c1', now - 3600e3, 57250, 52250, 'st1', 'change'); close('c2', now - 7200e3, 40000, 41000); close('c3', now - 60e3, 40000, 40099);
+  close('c4', now - 4 * DAY, 40000, 30000); close('c5', now - 1800e3, 30000, null); close('c6', now - 1700e3, 30000, null, 'own'); close('c7', now - 60e3, 40000, 30000, 'st1', null, 'other');
+  /* What the server saw when the closing came in: who a code proved, and when. The row itself only holds what the till declares. */
+  const seen = (ref, byId, by, gapCents = -1000) => alertCloseGap({ DB: D1 }, 'shop', { ref, byId, by, gapCents, expectedCents: 30000, countedCents: gapCents == null ? null : 29000, at: now });
+  for (const [ref, id, name, gap] of [['c1', 'st1', 'Sara'], ['c2', 'st1', 'Sara'], ['c5', 'st1', 'Sara', null], ['c6', 'own', 'Nadia', null]]) await seen(ref, id, name, gap);
+  const lines = async () => (await notificationsFor(D1, 'shop', now)).items.filter((x) => x.kind === 'close-gap');
+  const [un, short, over, ...rest] = await lines();
+  assert.deepEqual([un.ref, short.ref, over.ref, rest.length], ['c5', 'c1', 'c2', 0], 'newest first; coins, an old closing, the owner who does not count and another shop stay out');
+  assert.deepEqual([short.cents, short.expected, short.counted, short.by, short.reason, short.nav], [-5000, 57250, 52250, 'Sara', 'change', { action: 'nav-rapport', arg: '2026-12-01' }]);
+  assert.deepEqual([un.cents, un.counted], [null, null], 'an uncounted drawer is not a gap of zero');
+  const said = (l, it) => feed(l).itemHtml(it, now).replace(/<[^>]+>/g, ' ').replace(/[\s\u00a0\u202f]+/g, ' ');
+  assert.match(said('fr', short), /Il manque 50 MAD à la clôture Attendu 572,50 MAD, compté 522,50 MAD\. Clôture faite par Sara\. Motif : erreur de monnaie rendue\./);
+  assert.match(said('en', over), /Till closed 10 MAD over Expected 400 MAD, counted 410 MAD\. Closed by Sara\./);
+  assert.match(said('fr', un), /Caisse fermée sans compter Attendu 300 MAD\. Personne n’a compté le tiroir\./);
+  for (const l of ['fr', 'en', 'ar']) for (const it of [un, short, over]) { const h = feed(l).itemHtml(it, now); assert.ok(h.includes(`data-notif-ok="close:${it.ref}"`) && h.includes('data-notif-arg="2026-12-01"') && !/—|\{\w+\}|undefined|null/.test(h), l + ' ' + it.ref); }
+  await reviewDay(D1, 'shop', '2026-11-30', 'owner', now);
+  assert.equal((await closeChecked(D1, 'shop', 'c7', 'owner', now)).ok, false, 'another shop’s closing'); assert.equal((await closeChecked(D1, 'shop', 'c1") --', 'owner', now)).ok, false);
+  assert.deepEqual(await closeChecked(D1, 'shop', 'c1', 'owner', now), { ok: true, close: 'c1' }); await closeChecked(D1, 'shop', 'c5', 'operator', now);
+  assert.deepEqual((await lines()).map((x) => x.ref), ['c2'], 'checked ones are gone, the other stays');
+  assert.ok(!(await notificationsFor(D1, 'shop', now)).items.some((x) => x.kind === 'z-gap' && x.day === '2026-11-30'), 'and the day checked before stays checked');
+  /* A till declares the owner's identifier, an odd identifier for the closing, or an old date: none of them hides it. */
+  close('c8', now - 900e3, 30000, null, 'own'); close('constructor', now - 800e3, 40000, 20000); close('c9', now - 10 * DAY, 40000, 20000);
+  assert.deepEqual((await lines()).map((x) => x.ref + ':' + x.by), ['constructor:', 'c8:', 'c2:Sara'], 'an owner nobody proved is no excuse, and no name is written that no code proved');
+  assert.doesNotMatch(said('fr', (await lines())[1]), /Clôture faite par/);
+  await seen('c9', '', '');
+  assert.deepEqual((await lines()).map((x) => x.ref), ['constructor', 'c8', 'c2', 'c9'], 'received today, dated ten days ago: a till back from being offline is heard');
+  for (let i = 0; i < 14; i++) { close('own-' + i, now - i * 1000, 30000, null, 'own'); await seen('own-' + i, 'own', 'Nadia', null); }
+  assert.deepEqual((await lines()).map((x) => x.ref), ['constructor', 'c8', 'c2', 'c9'], 'fourteen closings that need nothing do not push out the ones that do');
+  await closeChecked(D1, 'shop', 'constructor', 'owner', now); assert.deepEqual((await lines()).map((x) => x.ref), ['c8', 'c2', 'c9']);
+  await closeChecked(D1, 'shop', 'c8', 'owner', now + 40 * DAY);
+  assert.deepEqual(Object.keys(JSON.parse(db.prepare("SELECT data FROM store_docs WHERE merchant = 'shop' AND feature = 'z-reviewed'").get().data).closes), ['c8'], 'what was checked more than thirty days ago leaves the document');
 });
 await ok('the incident words match what the print watch writes', () => {
   const src = fs.readFileSync('functions/api/print/_watch.js', 'utf8');
@@ -212,7 +258,7 @@ await ok('the drawer says it in three languages, with the right plural and the w
     assert.ok(h.includes(many) && h.includes(view) && h.includes('data-notif-go="nav-terminaux"'), lang);
     assert.equal(F.itemHtml({ kind: 'unknown-kind', n: 3 }, now), '', 'an unknown kind from a newer server shows nothing');
     for (const [kind, extra] of [['print-incident', { sub: 'offline' }], ['print-incident', { sub: 'stuck' }], ['print-incident', { sub: 'direct' }], ['till-offline', { label: 'Caisse' }], ['web-orders', { oldest: now - 3600e3 }],
-      ['orders-pending', {}], ['approvals', {}], ['z-gap', { day: '2026-11-30', cents: 6000, reported: 56000, server: 50000, missing: 2 }], ['bookings', {}], ['voids', { cents: 15050 }], ['kitchen-voids', { cents: 17000 }], ['refunds', { cents: 2500 }]]) {
+      ['orders-pending', {}], ['approvals', {}], ['z-gap', { day: '2026-11-30', cents: 6000, reported: 56000, server: 50000, missing: 2 }], ['bookings', {}], ['voids', { cents: 15050 }], ['kitchen-voids', { cents: 17000 }], ['refunds', { cents: 2500 }], ['discounts', { cents: 9000 }]]) {
       const html = F.itemHtml({ kind, n: 1, at: now - 600e3, ...extra }, now);
       assert.ok(html.includes('class="notif'), lang + ' ' + kind);
       assert.ok(!/—|\{\w+\}|undefined|NaN/.test(html), lang + ' ' + kind + ' reads clean: ' + html);

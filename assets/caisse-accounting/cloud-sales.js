@@ -9,7 +9,7 @@
       const entry = {
         id: String(sale.id), serverSaleId: String(sale.id),
         amountCents: sale.amountCents, time: new Date(Number(sale.ts) || Date.now()),
-        label: String(sale.orderRef || sale.label || 'Vente'), amount: money(sale.amount),
+        label: String((/^Table /.test(sale.label || '') && sale.label) || sale.orderRef || sale.label || 'Vente'), amount: money(sale.amount),
         method: String(sale.method || 'cash'), ref: String(sale.receiptRef || sale.ref || sale.id),
         /* /api/feed joint tip_cents (hors montant) : une vente pourboirée sur un
            autre poste gardait 0 de pourboire ici, au Z comme au tiroir. */

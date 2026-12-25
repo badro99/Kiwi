@@ -156,7 +156,7 @@ html[data-caisse-theme="dark"] #pos-epicerie .ep-btn.primary:hover { background:
 .ep-scan-btn {
   display: inline-flex; align-items: center; gap: 9px; flex-shrink: 0;
   padding: 13px 18px; border-radius: 13px;
-  background: var(--forest); color: #fff;
+  background: var(--forest); color: var(--on-atlas, #fff);
   font-size: 14px; font-weight: 600; letter-spacing: -0.005em;
   box-shadow: 0 6px 18px -6px rgba(31,93,60,0.45);
   transition: background 150ms, transform 150ms;
@@ -324,7 +324,7 @@ html[data-caisse-theme="dark"] #pos-epicerie .ep-btn.primary:hover { background:
   display: flex; align-items: center; justify-content: center; gap: 9px;
   padding: 15px;
   border-radius: 13px;
-  background: var(--forest); color: #fff;
+  background: var(--forest); color: var(--on-atlas, #fff);
   font-size: 14.5px; font-weight: 600; letter-spacing: -0.005em;
   box-shadow: 0 6px 18px -6px rgba(31,93,60,0.45);
   transition: background 150ms, transform 150ms, box-shadow 150ms, opacity 150ms;
@@ -401,7 +401,7 @@ html[data-caisse-theme="dark"] #pos-epicerie .ep-btn.primary:hover { background:
 }
 .ep-btn svg { width: 16px; height: 16px; }
 .ep-btn:active { transform: scale(0.98); }
-.ep-btn.primary { background: var(--forest); color: #fff; flex: 2; box-shadow: 0 5px 16px -6px rgba(31,93,60,0.45); }
+.ep-btn.primary { background: var(--forest); color: var(--on-atlas, #fff); flex: 2; box-shadow: 0 5px 16px -6px rgba(31,93,60,0.45); }
 .ep-btn.primary:hover { background: var(--forest-deep); }
 .ep-btn.secondary { background: var(--paper-elev); border: 1px solid var(--line); color: var(--ink-2); flex: 1; }
 .ep-btn.secondary:hover { border-color: var(--ink-4); color: var(--ink); }
@@ -659,7 +659,7 @@ html[data-caisse-theme="dark"] #pos-epicerie .ep-btn.primary:hover { background:
 .ep-stk-add svg { width: 16px; height: 16px; }
 .ep-stk-add:hover { background: #dff0e7; }
 .ep-stk-add:active { transform: scale(0.92); }
-.ep-stk.queued .ep-stk-add { background: var(--forest); border-color: var(--forest); color: #fff; }
+.ep-stk.queued .ep-stk-add { background: var(--forest); border-color: var(--forest); color: var(--on-atlas, #fff); }
 
 /* réassort panel (grossiste run) */
 .ep-reassort {

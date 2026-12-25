@@ -58,6 +58,8 @@ const movementsRt = new Function('movementMilli',
   'const resolveInventoryUnitScope = async () => ({ scoped: false, allowed: true, permitsMovementLocation: () => true, effectiveMovementLocation: (loc) => loc || \'principal\', storageLocations: () => [], projectLocation: (l) => l, metadata: () => ({}) });\n' +
   'const scopeSql = () => ({ clause: \'\', values: [] });\n' +
   'const poke = async () => {};\n' +   /* l'annonce en direct (functions/api/_live.js) : jamais une condition de l'écriture */
+  /* L'auteur d'une ligne de boutique (functions/api/_stock-author.js) : ici tout est restaurant et patron. */
+  'const stockAuthor = async () => \'\'; const tellsCatalog = () => false; const toldByCatalog = async () => new Map(); const signLine = () => {}; const tellLine = () => {}; const honestType = () => {}; const SERVER_LINE = /^sv[0-9a-f]{8}-/;\n' +
   movementsSrc
     .split('\n')
     .filter((l) => !/^import\s/.test(l))
@@ -178,7 +180,7 @@ function makeShared() {
           movRows.set(row.id, row);
           return { meta: { changes: 1 } };
         }
-        if (/SELECT srv_ts AS cursor FROM inventory_movements WHERE id = \? AND merchant = \?/.test(s)) {
+        if (/SELECT srv_ts AS cursor, actor, meta FROM inventory_movements WHERE id = \? AND merchant = \?/.test(s)) {
           const row = movRows.get(args[0]);
           return (row && row.merchant === args[1]) ? { cursor: row.srv_ts } : null;
         }

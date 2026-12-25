@@ -66,7 +66,8 @@ function validParts(raw) {
 /* Pure: rows → per-day buckets. Exported for the parity test. */
 /* `atSale` : chiffre d'affaires « à la vente » (merchant_config.features.revenueAtSale,
    même règle que assets/sales-history.js saleValue) : une vente vaut son ticket,
-   avoir et compte client compris, et un « Règlement acompte » n'est pas une vente. */
+   avoir et compte client compris, et ni un « Règlement acompte » ni une « Carte
+   cadeau » vendue n'est une vente. */
 export function summarize(rows, from, to, cutoff, zone, atSale = false) {
   const days = new Map();
   for (let d = businessDate(from, cutoff, zone), guard = 0; guard <= MAX_SPAN_DAYS + 2; d = addBusinessDays(d, 1), guard++) {
@@ -86,7 +87,7 @@ export function summarize(rows, from, to, cutoff, zone, atSale = false) {
     const bucket = days.get(businessDate(ts, cutoff, zone));
     if (!bucket) continue;
     /* À la vente, « Livraison reçue » règle un ticket déjà compté (audit du 26 nov.). */
-    if (atSale && /^(Règlement acompte|Livraison re[çc]ue)/.test(String(row.label || ''))) continue;
+    if (atSale && /^(Règlement acompte|Livraison re[çc]ue|Carte cadeau CC-)/.test(String(row.label || ''))) continue;
     /* Un chèque rejeté puis réglé : ses lignes d'ajustement ne sont ni une vente ni un remboursement. */
     /* À l'argent reçu, elles bougent le chiffre (rejet puis encaissement = la
        vente une fois) ; à la vente, la vente a déjà tout compté. */

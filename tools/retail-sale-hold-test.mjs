@@ -127,7 +127,7 @@ const payload = (id) => ({ id, amount: 120, method: 'cash', ref: 'BQ-' + id, tim
 
 for (const [name, src] of [['boutique', boutique], ['maison', maison]]) {
   ok((src.match(/KiwiLive\.postSale\(/g) || []).length === 1, `${name}: the only direct postSale call is inside bqPost`);
-  ok((src.match(/(?<!function )bqPost\((?:sale|rec), /g) || []).length === 3, `${name}: the sale, the exchange difference and the deposit payment all go through bqPost`);
+  ok((src.match(/(?<!function )bqPost\((?:sale|rec), /g) || []).length === (name === 'boutique' ? 4 : 3), `${name}: the sale, the exchange difference, the deposit payment${name === 'boutique' ? ' and the gift card sold' : ''} all go through bqPost`);
   ok(/mount\._heldTimer = setInterval\(/.test(src) && /addEventListener\('online', \(\) => \{ refresh\(\); try \{ bqReplayHeld\(\)/.test(src),
     `${name}: held sales go out again at start-up, every minute, and when the network returns`);
 }

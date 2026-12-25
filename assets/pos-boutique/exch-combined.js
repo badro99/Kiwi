@@ -16,11 +16,11 @@
  * l'avoir est émis AVANT que le stock bouge, la valeur reprise est ce que la
  * cliente a payé (paid-share), et chaque pièce rendue revient au stock par son
  * propre mouvement. */
-import { $, $$, esc, fmtMAD, icons, artOf, colorDot, colorLabel, renderExchNote, renderGrid, rayonOf } from './sales.js?v=445';
-import { state, root, P, toast, findSale, saleClient, openVeil, closeVeil, issueAvoir, stableCreditIssueId, creditErrorDetail, recordReturn, refreshOps, persistStock, stockAdd, persistDay, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, merchantSlug, lineUnit, SALES, switchView } from '../pos-boutique.js?v=552';
-import { openPay, openVoucher, paidAmount, markLineReturned } from './checkout.js?v=445';
+import { $, $$, esc, fmtMAD, icons, artOf, colorDot, colorLabel, renderExchNote, renderGrid, rayonOf, openSheet } from './sales.js?v=511';
+import { state, root, P, toast, findSale, saleClient, openVeil, closeVeil, issueAvoir, stableCreditIssueId, creditErrorDetail, recordReturn, refreshOps, persistStock, stockAdd, persistDay, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, merchantSlug, lineUnit, SALES, switchView } from '../pos-boutique.js?v=622';
+import { openPay, openVoucher, paidAmount, markLineReturned } from './checkout.js?v=511';
 import { ticketOwner } from './ticket-owner.js?v=10';
-import { tillDate } from './till-clock.js?v=2';
+import { tillDate } from './till-clock.js?v=2'; import { sameArticle } from '../exchange-queue.js?v=2';
 const M = globalThis.KiwiMoney;
 
 /* L'écran d'échange en EN et AR : FR -> [EN, AR], trous {x} remplis par tr(clé, valeurs). */
@@ -96,15 +96,28 @@ export function startCombined(ret, sale, qtyOf) {
   const returns = Array.from(ret.picks).sort((a, b) => a - b).map((idx) => ({ idx, qty: qtyOf(idx) }));
   ticketOwner.startReturn(state, { saleId: ret.saleId, combined: true, returns, picks: [], motif: ret.motif || '' });
   switchView('vente');
-  const n = returns.reduce((t, r) => t + r.qty, 0);
+  const n = returns.reduce((t, r) => t + r.qty, 0), ln = sale.lines[returns[0].idx];
+  const same = n === 1 && sameArticle(ret.motif, ln, P[ln.pid], variantStock);
+  if (same) { openSheet(ln.pid, same); return; }   // « Taille » ou « Couleur » : la fiche du même article, tout de suite
   toast(tr(n > 1 ? 'Échange {id}, {n} pièces rendues, choisissez les articles qui partent' : 'Échange {id}, {n} pièce rendue, choisissez les articles qui partent', { id: sale.id, n }));
 }
 
 function returnedValue(sale, ex) {
   return ex.returns.reduce((t, r) => t + M.toCents(paidAmount(sale, sale.lines[r.idx], r.qty)), 0);
 }
-function pickedValue(ex) {
-  return ex.picks.reduce((t, p) => t + M.toCents(lineUnit({ pid: p.pid, remise: 0 })), 0);
+/* Le prix de chaque pièce qui part, en centimes. Le même article dans une autre
+   taille ou couleur garde le prix payé pour la pièce rendue : la cliente change
+   de taille, elle ne rachète pas sa remise (comme l'échange en livraison,
+   functions/api/ozon/exchange.js). Les autres suivent le prix d'une vente. */
+function pickCents(sale, ex) {
+  const back = ex.returns.flatMap((r) => {
+    const ln = sale.lines[r.idx], upTo = (n) => (n ? M.toCents(paidAmount(sale, ln, n)) : 0);
+    return Array.from({ length: r.qty }, (_, i) => ({ pid: ln.pid, cents: upTo(i + 1) - upTo(i) }));
+  });
+  return ex.picks.map((p) => {
+    const k = back.findIndex((b) => b.pid === p.pid);
+    return k < 0 ? M.toCents(lineUnit({ pid: p.pid, remise: 0 })) : back.splice(k, 1)[0].cents;
+  });
 }
 
 /* Le bandeau de la grille pendant l'échange groupé. */
@@ -151,7 +164,7 @@ export function openCombined() {
   if (!sale) return;
   const c = saleClient(sale);
   const backCents = returnedValue(sale, ex);
-  const outCents = pickedValue(ex);
+  const outEach = pickCents(sale, ex), outCents = outEach.reduce((a, b) => a + b, 0);
   const diffCents = outCents - backCents;
   const diff = M.toMad(diffCents);
   const none = !ex.picks.length;
@@ -170,7 +183,7 @@ export function openCombined() {
     return `<div class="bq-exch-row is-new">
         <span class="bq-line-art">${artOf(p)}</span>
         <span class="mid"><b>${esc(p.name)}</b><span>${tr('part')} · ${esc(pk.size)} · ${colorDot(pk.color)} ${esc(colorLabel(pk.color))} · <button type="button" class="bq-cx-del" data-bq-cx-del="${i}">${tr('Retirer')}</button></span></span>
-        <span class="amt">+${fmtMAD(lineUnit({ pid: pk.pid, remise: 0 }))}</span>
+        <span class="amt">+${fmtMAD(M.toMad(outEach[i]))}</span>
       </div>`;
   }).join('');
   el.innerHTML = `
@@ -223,7 +236,7 @@ function settle(sale, ex, diffCents, el) {
   const stockRef = `exch-${newSaleId()}`;
   const moveRef = String(sale.id || '');
   const moveActor = STAFF && STAFF.caissiere ? STAFF.caissiere.name : '';
-  const picks = ex.picks.slice();
+  const picks = ex.picks.slice(), units = pickCents(sale, ex);
   const returns = ex.returns.slice();
   const idxs = returns.map((r) => r.idx);
   const quantities = new Map(returns.map((r) => [r.idx, r.qty]));
@@ -246,11 +259,12 @@ function settle(sale, ex, diffCents, el) {
     if (issue) return Promise.resolve({ ok: false, issue });
     if (IS_DEMO || state.offline || !cat || !cat.reserveSale) return Promise.resolve({ ok: false, offline: true });
     try { window.KiwiMaisonStock?.enable('boutique'); } catch (_) {}
-    return cat.reserveSale(stockRef, picks.map((pk) => ({ pid: pk.pid, size: pk.size, color: colorKey(pk.pid, pk.color), qty: 1, price: lineUnit({ pid: pk.pid, remise: 0 }) })));
+    return cat.reserveSale(stockRef, picks.map((pk, i) => ({ pid: pk.pid, size: pk.size, color: colorKey(pk.pid, pk.color), qty: 1, price: M.toMad(units[i]) })));
   };
   const refused = (reservation) => {
     if (go) go.disabled = false;
     if (reservation.issue) showStockIssue(reservation.issue);
+    else if (reservation.reason === 'catalog-stale') { openCombined(); toast(tr('Le prix a changé'), 6000, 'warn', tr('La différence est recalculée, vérifiez-la avant de confirmer.')); }
     else toast(tr('Échange suspendu'), 6000, 'warn', tr('Impossible de réserver les articles choisis.'));
   };
 
@@ -292,7 +306,6 @@ function settle(sale, ex, diffCents, el) {
     /* La part encaissée se répartit sur les pièces qui partent, au prorata de
        leur prix : le dashboard voit quels articles sont sortis, et la somme des
        lignes vaut exactement la différence. */
-    const units = picks.map((pk) => M.toCents(lineUnit({ pid: pk.pid, remise: 0 })));
     const tot = units.reduce((a, b) => a + b, 0) || 1;
     let left = diffCents;
     const shares = units.map((u, i) => { const s = i === units.length - 1 ? left : Math.round(diffCents * u / tot); left -= s; return s; });

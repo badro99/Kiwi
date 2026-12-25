@@ -75,7 +75,7 @@
       if (!lane) return;
       var list = view[k] || [];
       var empty = view.empty || '';
-      var sig = JSON.stringify([empty, list]);
+      var sig = JSON.stringify([doc.documentElement.lang, empty, list]);   /* an empty lane says its line in the new language too */
       if (sigs[k] === sig) return;
       sigs[k] = sig;
       if (empty) lane.setAttribute('empty', empty); else lane.removeAttribute('empty');

@@ -23,14 +23,16 @@ import { __test as catalogFns } from '../catalog.js';
 import { loadParts, packCatalog, runCatalogWrite } from '../_catalog-parts.js';
 import { saleMoveId, reversalMoveId } from './_move-ids.js';
 import { poke } from '../_live.js';
+import { writeStockLines, saidLabel } from '../_stock-lines.js';
 
 const str = (v, n) => String(v == null ? '' : v).slice(0, n);
 const CANCELLABLE = "('pending','accepted','ready')";
 
 /* Rend, ligne par ligne, ce que la commande avait retiré.
  *   wanted : null (tout ce qui reste) ou Map(idLigne → quantité demandée)
- *   kind   : 'cancel' | 'refund' (+ refundId) */
-export async function restockShopifyOrder(env, merchant, ref, wanted, kind, refundId = '') {
+ *   kind   : 'cancel' | 'refund' (+ refundId)
+ *   name   : le numéro que le commerçant lit (« #1042 »), pour l'historique du stock */
+export async function restockShopifyOrder(env, merchant, ref, wanted, kind, refundId = '', name = '') {
   const shopRef = `shopify:${ref}`.slice(0, 64);
   for (let attempt = 0; attempt < 4; attempt++) {
     let row;
@@ -86,7 +88,12 @@ export async function restockShopifyOrder(env, merchant, ref, wanted, kind, refu
     const write = await runCatalogWrite(env.DB, merchant, packed, env.DB.prepare(
       'UPDATE catalogs SET data = ?, rev = ?, updated_ts = ? WHERE merchant = ? AND rev = ?'
     ).bind(packed.head, Number(row.rev || 0) + 1, Date.now(), merchant, Number(row.rev || 0)), row.split).catch(() => null);
-    if (write && write.meta && Number(write.meta.changes) === 1) { await poke(env, merchant, 'catalog'); return { done: true, restored, skipped }; }
+    if (write && write.meta && Number(write.meta.changes) === 1) {
+      await poke(env, merchant, 'catalog');
+      const label = name || await saidLabel(env, merchant, deducted[0].id);
+      await writeStockLines(env, merchant, data, mine.filter((m) => /^s[xr]-/.test(String(m.id))), { say: () => ({ ref: shopRef, label, actor: 'Shopify' }) });
+      return { done: true, restored, skipped };
+    }
   }
   return { done: false };
 }
@@ -183,7 +190,7 @@ export async function reverseShopifyOrder(env, merchant, topic, payload) {
 
   const stock = wanted && !wanted.size
     ? { done: true, restored: 0, skipped: 0 }
-    : await restockShopifyOrder(env, merchant, ref, wanted, refund ? 'refund' : 'cancel', refundId);
+    : await restockShopifyOrder(env, merchant, ref, wanted, refund ? 'refund' : 'cancel', refundId, refund ? '' : str(payload.name, 40));
   if (!stock.done) return { done: false };
 
   let order = null;

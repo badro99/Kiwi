@@ -15,6 +15,8 @@ import {
 } from './_lib.js';
 import { operatorActor, namedOperatorId } from '../../auth/_lib.js';
 import { poke } from '../_live.js';
+import { stockAuthor } from '../_stock-author.js';
+import { writeStockLines } from '../_stock-lines.js';
 
 const n = (v) => Math.max(0, Number(v) || 0);
 const clean = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
@@ -278,7 +280,7 @@ async function refreshMapping(env, merchant) {
   return { ...preview(result, candidates, cat.data), catalog: cat };
 }
 
-async function importSelected(env, merchant, rawIds) {
+async function importSelected(env, merchant, rawIds, actor) {
   const ids = [...new Set((Array.isArray(rawIds) ? rawIds : []).map((id) => clean(id, 120)).filter(Boolean))].slice(0, 100);
   if (!ids.length) throw new Error('import-selection-required');
   const connection = await connectionFor(env, merchant);
@@ -303,6 +305,9 @@ async function importSelected(env, merchant, rawIds) {
         .bind(merchant, packed.head, next, now), false);
     if (write && write.meta && Number(write.meta.changes) === 1) {
       await poke(env, merchant, 'catalog');
+      /* Les pièces que l'import fait apparaître ont une origine : « Stock initial ». */
+      const born = imported.data.variants.filter((v) => v && v.baseAt === now && v.base > 0).map((v) => ({ id: 'ini-' + v.id, vid: v.id, d: v.base, at: now }));
+      await writeStockLines(env, merchant, imported.data, born, { say: () => ({ ref: 'shopify', label: 'Shopify', actor }) });
       const mapped = await refreshMapping(env, merchant);
       return { imported: imported.variants, createdProducts: imported.products, inactive: true, preview: mapped };
     }
@@ -436,7 +441,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     }
 
     if (action === 'import-selected') {
-      const imported = await importSelected(env, merchant, body && body.variantIds);
+      const imported = await importSelected(env, merchant, body && body.variantIds, await stockAuthor(request, env, merchant, body));
       return json({ ok: true, action, imported: imported.imported, createdProducts: imported.createdProducts, inactive: imported.inactive, preview: previewPayload(imported.preview), ...(await health(env, merchant)) });
     }
 

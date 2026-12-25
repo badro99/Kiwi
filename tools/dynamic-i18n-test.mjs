@@ -21,9 +21,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = path.join(ROOT, 'tools/dynamic-i18n-baseline.json');
 // employeePick(fr, en, ar) is the waiter app's explicit per-language choice.
 // ui(key) reads UI_I18N (menu workspace, menu scan; menu-i18n-test proves every
-// key has EN/AR); ozonLabel(fr) is the Ozon module's FR/EN/AR table; dlvT(key) is the
+// key has EN/AR); ct(key) reads the stock table (assets/stock/strings.js, FR/EN/AR, held by
+// stock-count-history-language-test); ozonLabel(fr) is the Ozon module's FR/EN/AR table; dlvT(key) is the
 // caisse delivery module's FR/EN/AR table (DLV_T, assets/caisse/delivery.js).
-const translated = /^(?:t|tr|courseTr|dt|mt|ui|translate|translateCore|i18n|L|text|formatMessage|employeePick|ozonLabel|kkt|kt|dlvT|counterTr)$/; // counterTr : KiwiCaisseLang.tr (caisse/counter-flow.js) ; kkt, kt : KiwiKit.t par clé (caisse-kitchen.js, pos-boutique/me-menu.js) ; courseTr : KiwiCaisseLang.tr (caisse/courses.js)
+const translated = /^(?:t|tr|courseTr|dt|mt|ui|translate|translateCore|i18n|L|text|formatMessage|employeePick|ozonLabel|kkt|kt|ct|dlvT|counterTr)$/; // counterTr : KiwiCaisseLang.tr (caisse/counter-flow.js) ; kkt, kt : KiwiKit.t par clé (caisse-kitchen.js, pos-boutique/me-menu.js) ; courseTr : KiwiCaisseLang.tr (caisse/courses.js)
 // An icon helper takes a Material Symbols name (« storefront », « lock »), never text a person reads.
 const iconCall = /^(?:icon|materialIcon|itSvg|logoHTML)$/; // logoHTML(platformId) draws a delivery platform's logo (assets/delivery.js)
 // Kiwi AI writes every word through w(key) (assets/kiwi-ai/ui/words*.mjs: French, English and Arabic side by side, one line per key).
@@ -38,7 +39,7 @@ function words(s, html) {
 }
 export function scan(source, filename = 'fixture.js') {
   const tree = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
-  const bindings = new Map();
+  const bindings = new Map(), kitWord = filename.startsWith('assets/kit/');   // th(key) is the kit's own esc(t(key)) (assets/kit/core.js): a word per language, never a literal
   function index(n) {
     if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) {
       const list = bindings.get(n.name.text) || []; list.push(n.initializer); bindings.set(n.name.text, list);
@@ -92,6 +93,7 @@ export function scan(source, filename = 'fixture.js') {
       if (iconCall.test(name(n.expression)) || /^(?:window\.)?KiwiIcon\.svg$/.test(n.expression.getText(tree))) return false; // KiwiIcon.svg(name): a Material glyph, markup only
       // el.getAttribute('data-name') shows the attribute's value, never its name.
       if (name(n.expression) === 'getAttribute') return false;
+      if (kitWord && name(n.expression) === 'th') return false;
       if (translated.test(name(n.expression)) || kiwiAi.test(filename) && name(n.expression) === 'w' || /^(?:window\.)?(?:KiwiStrings|KiwiCaisseLang|KiwiServeurLang|KiwiCaisseStrings)\./.test(n.expression.getText(tree))) return false;
       return n.arguments.some(a => raw(a, html, seen));
     }

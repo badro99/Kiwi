@@ -994,7 +994,7 @@
     }
   `;
 
-  function openMemberModal(memberId) {
+  function openMemberModal(memberId, called) {
     const T = t();
     const venue = window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant', name: 'Votre établissement' };
     const venueType = teamKey(venue);
@@ -1004,7 +1004,7 @@
     if (editing && !existing) return;
     const m = existing || {
       id: 'mem-' + Math.random().toString(36).slice(2, 9),
-      firstName: '', lastName: '', email: '', phone: '',
+      firstName: String(called || '').trim().split(/\s+/)[0], lastName: String(called || '').trim().split(/\s+/).slice(1).join(' '), email: '', phone: '',
       password: makeCode(getMembers(venueType)),
       /* Nothing chosen on their behalf: a member saved without touching the
          role was filed as the catalogue's first post (« Chef de cuisine »). */
@@ -1215,7 +1215,7 @@
     });
   };
 
-  handlers['kt-add-member']  = () => openMemberModal(null);
+  handlers['kt-add-member']  = (_el, who) => openMemberModal(null, who && who.name);   // { name } : payé à la caisse sans fiche (till-newcomers.js)
   handlers['kt-employee-app'] = () => {
     let slug = '';
     try { slug = teamSlug() || window.KiwiConfig?.storeSlug?.() || ''; } catch (_) {}

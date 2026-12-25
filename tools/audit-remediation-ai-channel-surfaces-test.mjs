@@ -128,7 +128,7 @@ queueDb.exec(`CREATE TABLE accounts(id TEXT PRIMARY KEY, business TEXT, status T
   CREATE TABLE operators(id TEXT PRIMARY KEY);
   CREATE TABLE orders(id TEXT PRIMARY KEY, merchant TEXT, number INTEGER, mode TEXT, table_no TEXT, total REAL, lines TEXT,
     status TEXT, created_ts INTEGER, updated_ts INTEGER, channel TEXT, ext_ref TEXT, customer TEXT, session_id TEXT,
-    server_name TEXT, paid_ts INTEGER, server TEXT, menu_rev INTEGER, priced_ts INTEGER, client_ref TEXT);
+    server_name TEXT, paid_ts INTEGER, cancel_ts INTEGER, server TEXT, menu_rev INTEGER, priced_ts INTEGER, client_ref TEXT);
   INSERT INTO accounts VALUES ('audit-owner', 'Audit', 'active', 0);
   INSERT INTO merchant_config VALUES ('audit', 'audit-owner', 'active');`);
 const oldOrder = Date.now() - 60 * 60 * 1000;

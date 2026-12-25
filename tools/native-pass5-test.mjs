@@ -57,7 +57,7 @@ ok(/\.kt-shpop\{position:fixed!important/.test(css), 'the shift editor is a bott
 ok(/pointer: coarse/.test(team), 'the shift editor does not raise the keyboard on open');
 
 // #0113 · phone assigns servers, the floor plan stays on larger screens
-ok(/function pdsOpenPhoneAssign\(/.test(pagesPro) && /if \(pdsPhoneWanted\(\)\) \{ pdsOpenPhoneAssign\(state, v\); return; \}/.test(pagesPro), 'the tables page opens server assignment on a phone');
+ok(/function pdsOpenPhoneAssign\(/.test(pagesPro) && /if \(pdsPhoneWanted\(\)\) \{ pdsOpenPhoneAssign\(state, v, read\); return; \}/.test(pagesPro), 'the tables page opens server assignment on a phone');
 ok(/state\.tables\.find\(o => String\(o\.id\) === tid\)/.test(pagesPro), 'tapping a table toggles the table itself, not a lookup wrapper');
 ok(!/<section class="pdsp-srv/.test(pagesPro), 'server rows are not <section>, which global page styles inflate');
 

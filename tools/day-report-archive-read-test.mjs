@@ -82,7 +82,7 @@ const FULL = { day: '2025-11-03', total: 1840, closedCount: 1, categories: [{ na
   const dash = fs.readFileSync(path.join(ROOT, 'assets/day-report-dash.js'), 'utf8');
   const resolve = dash.slice(dash.indexOf('function resolve(day)'), dash.indexOf('if (archivedDay(day))', dash.indexOf('function resolve(day)')));
   ok(/if \(!snap \|\| snap\.detailTrimmed\) snap = d\.archive \? d\.archive\.fill\(d\.storeSlug\(\), day, snap,/.test(resolve), 'resolve() takes the archived day when the local copy is missing or trimmed');
-  ok(/fill\([^\n]*function \(\) \{ if \(current === day[^}]*render\(day\)/.test(resolve), 'and redraws that same day when it arrives');
+  ok(/fill\([^\n]*function \(\) \{ if \(current === day[^}]*render\(\)/.test(resolve), 'and redraws that same day when it arrives');
   const startup = fs.readFileSync(path.join(ROOT, 'assets/pages/dashboard-startup.js'), 'utf8');
   ok(/'assets\/day-report-archive\.js\?v=\d+'/.test(startup), 'the dashboard loads the archive module');
 }

@@ -1,4 +1,4 @@
-import { posMeMenu } from '../pos-boutique/me-menu.js?v=7';
+import { posMeMenu } from '../pos-boutique/me-menu.js?v=8';
 /* La caisse MAISON (art de table) sous la peau 2027 (kiwiSkin2027:till).
  * Copie de assets/pos-boutique/kit-2027.js, préfixe mz- : la maison est un
  * fork de la boutique, donc mêmes écrans, mêmes places (propriétaire,
@@ -252,7 +252,7 @@ function mzKitMorePaint() {
   mzSide.setAttribute('value', mzRailValue(cur));
 }
 
-function mzKitRail(root, $, icons, on, who, staff) {
+function mzKitRail(root, $, icons, on, who, staff, redrawTicket) {
   if (!root || !on || !customElements.get('k-rail')) return false;
   const nav = $('#mz-nav', root);
   const rail = root.querySelector('.mz-rail');
@@ -366,7 +366,8 @@ function mzKitRail(root, $, icons, on, who, staff) {
     root, lockSel: '#mz-lock',
     who: () => { const c = typeof staff === 'function' ? staff() : null; return { name: (c && c.name) || mzWho, role: (c && c.role) || '' }; },
     beforeOpen: close,
-    repaint: () => { mzKitRailPaint(); icons(); },
+    /* Nouvelle langue : Clients, Remise et Encaisser sont des pièces du kit, le balayage des textes ne les voit pas. */
+    repaint: () => { mzKitRailPaint(); if (redrawTicket) redrawTicket(); icons(); },
     anchor: () => (mzRail && mzRail.shadowRoot && mzRail.shadowRoot.querySelector('[data-r="cashier"]')) || null,
   });
   mzMeMenu = meMenu;

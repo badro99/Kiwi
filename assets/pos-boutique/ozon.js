@@ -13,7 +13,7 @@
  * La clé API Ozon ne passe jamais par cette caisse : elle se règle au tableau de
  * bord et reste chiffrée sur le serveur. Sans compte Ozon relié, rien de ce
  * fichier ne s'affiche. */
-import { customerFeeMAD } from './delivery-card.js?v=12';
+import { customerFeeMAD } from './delivery-card.js?v=13';
 const PHRASES = {
   'Envoyer avec Ozon Express': ['Send with Ozon Express', 'إرسال عبر أوزون إكسبريس'],
   'Envoyer avec Ozon': ['Send with Ozon', 'إرسال عبر أوزون'],
@@ -274,16 +274,16 @@ function css() {
     '.ozs-err{font-size:13px;color:var(--danger,#C94A3A);}',
     '.ozs-acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;position:sticky;bottom:-22px;margin:0 -22px -22px;padding:12px 22px 22px;background:var(--paper,#F7F5F0);}',
     '.ozs-links~.ozs-acts{position:static;margin:0;padding:0;}',
-    '.ozs-btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line,#E2DDD2);background:var(--paper-elev,#FFFDFA);font:inherit;font-size:14px;font-weight:600;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;}',
-    '.ozs-btn.go{background:var(--atlas,#0B6E4F);border-color:var(--atlas,#0B6E4F);color:var(--paper,#F7F5F0);}',
-    '.ozs-btn[disabled]{opacity:.45;cursor:default;}',
+    '.ozs-btn{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--k-surface-2,#EFECE5);font:inherit;font-size:15px;font-weight:600;color:var(--k-ink-1,#0A0F0D);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;}',
+    '.ozs-btn.go{background:var(--k-accent,var(--atlas,#0B6E4F));color:var(--k-on-accent,#FFFDFA);}',
+    '.ozs-btn[disabled]{background:var(--k-surface-3,#E4E0D6);color:var(--k-ink-3,#666B65);cursor:default;}',
     '.ozs-links{display:flex;flex-direction:column;gap:8px;}',
     '.ozs-line{flex-direction:column;align-items:stretch;gap:8px;}',
     '.ozs-lt{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;}',
     '.ozs-code{display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:0;font:inherit;font-weight:600;color:inherit;cursor:copy;}',
     '.ozs-code code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;font-weight:500;letter-spacing:0;}',
     '.ozs-code svg{width:14px;height:14px;opacity:.55;}',
-    '.ozs-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:11px;}',
+    '.ozs-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:12px;}',
     '.ozs-steps span{display:flex;flex-direction:column;gap:4px;color:var(--ink-3,#6F6C65);}',
     '.ozs-steps span i{height:4px;border-radius:2px;background:color-mix(in srgb,var(--ink,#0A0F0D) 10%,transparent);}',
     '.ozs-steps span.on{color:var(--ink-2,#3D4441);}',
@@ -291,7 +291,7 @@ function css() {
     '.ozs-steps span.stop{color:var(--danger,#C94A3A);font-weight:600;}',
     '.ozs-steps span.stop i{background:var(--danger,#C94A3A);}',
     '.ozs-line.is-bad .ozs-steps span:not(.stop){color:var(--ink-2,#3D4441);}',
-    '.ozs-wa{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;background:var(--paper-elev,#FFFDFA);border:1px solid var(--line,#E2DDD2);color:var(--atlas,#0B6E4F);font-size:13px;font-weight:600;text-decoration:none;}',
+    '.ozs-wa{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;background:var(--paper-elev,#FFFDFA);border:1px solid var(--line,#E2DDD2);color:var(--atlas,#0B6E4F);font-size:13px;font-weight:600;text-decoration:none;}',
     '.ozs-wa svg{width:16px;height:16px;}',
     '.ozs-board{display:flex;flex-direction:column;gap:14px;padding:16px 18px;border-radius:16px;background:var(--paper-elev,#FFFDFA);border:1px solid var(--line,#E2DDD2);margin:0 0 12px;}',
     '.ozs-owe{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;}',

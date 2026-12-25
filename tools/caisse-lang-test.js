@@ -179,6 +179,13 @@ check(wrapped(L.bidi('10-20 MAD'), '10-20 MAD'), 'une fourchette de prix aussi')
 /* … mais un tiret qui n'est PAS collé à un chiffre reste dehors : c'est de la
    ponctuation, et l'îlot ne doit pas avaler la moitié de la phrase. */
 check(L.bidi('3 - 4').indexOf(LRI + '3 - 4' + PDI) < 0, 'un tiret entouré d\'espaces n\'est pas un lien');
+/* Un nom qui porte un nombre est un seul mot : isolé à part, le nombre passait devant (« 24 Boutique », 25 déc. 2026). */
+for (const nom of ['Boutique 24', 'Coca 33cl', "Levi's 501", '7up', 'TEST KIWI nuit 2a5810', 'Café Atlas 2 · Fès', 'Coque S24', 'Ticket MM-1208']) check(L.bidi(nom) === nom, '« ' + nom + ' » reste d\'un seul tenant');
+check(L.bidi('Coca 33cl · 12 MAD') === 'Coca 33cl · ' + LRI + '12 MAD' + PDI, '… et son prix garde son îlot');
+check(L.bidi('11:00 → 19:00') === LRI + '11:00' + PDI + ' ← ' + LRI + '19:00' + PDI, 'une plage d’heures se lit vers la gauche, sa flèche aussi');
+check(wrapped(L.bidi('Abaya Nour 690 MAD'), '690 MAD'), 'un montant après un nom aussi');
+check(wrapped(L.bidi('Abaya Nour 3 قطع'), '3'), 'une quantité que suit un mot arabe aussi');
+check(wrapped(L.bidi('5 kg'), '5 kg') && wrapped(L.bidi('1,5 L'), '1,5 L'), 'une mesure garde son unité');
 /* Idempotence : le balayage repasse à chaque rendu de la caisse — une vente,
    un scan, un changement de rayon. S'il ré-isolait ce qu'il a déjà isolé, le
    nœud grossirait d'un caractère invisible à chaque frappe. */
@@ -217,13 +224,17 @@ const IDENTICAL_OK = new Set(['Table', 'Pack', 'Bluetooth', 'Scan', 'Promotions'
   // La maison (2026-12-01).
   'Fragile', 'Fragile ({n})', 'Format',
   // La vue Vendus de la boutique, la cuisine du restaurant (2026-10-21).
-  'Dates', 'Table {n}', 'navigation', 'Date',
+  'Dates', 'Table {n}', 'table {n}', 'ticket {n}', 'navigation', 'Date',
   // La fiche cliente complète de la caisse maison (2026-11-20).
   'total', 'points', 'VIP',
   // « Ventes par vendeur » à la clôture boutique (2026-11-21).
   'ticket', 'tickets', 'commission',
   // Le nom de la messagerie, onglet Clients et WhatsApp de la caisse (2026-12-02).
-  'WhatsApp']);
+  'WhatsApp',
+  // Les métiers qui portent le même nom en anglais (2026-12-25).
+  'Manager', 'Barista', 'Visual merchandiser',
+  // Le filtre du comptage physique (2026-12-25).
+  'Collection']);
 const lazy = enKeys.filter((k) => EN[k] === k && !IDENTICAL_OK.has(k));
 check(!lazy.length, `aucune traduction anglaise oubliée${lazy.length ? ' — ' + lazy.slice(0, 5).join(', ') : ''}`);
 /* Une paire mal tapée (['Ready'] sans l'arabe, ou une chaîne vide) fusionne
@@ -236,7 +247,7 @@ check(enKeys.length >= 100, `le dictionnaire couvre le comptoir (${enKeys.length
 
 /* La caisse restaurant du téléphone (app native) : ce qu'un serveur touche en
    premier ne doit plus rester en français sur un appareil réglé en anglais. */
-for (const fr of ['À emporter', 'Tout', 'Plan de salle', 'Libre', 'Envoyer en cuisine', 'Payer en espèces', 'Pourboire', 'Confirmer', 'Nouvelle table', 'Ouvrir la table', 'Combien de couverts?', "Liste d'attente", 'Vider la commande']) {
+for (const fr of ['À emporter', 'Tout', 'Plan de salle', 'Libre', 'Envoyer en cuisine', 'Payer en espèces', 'Pourboire', 'Confirmer', 'Nouvelle table', 'Ouvrir la table', 'Combien de couverts ?', "Liste d'attente", 'Vider la commande']) {
   check(EN[fr] && EN[fr] !== fr && AR[fr], `caisse restaurant traduite : « ${fr} »`);
 }
 /* Annuler ou rouvrir une vente depuis « Réimprimer » (pos-reprint.js) : la
@@ -251,7 +262,7 @@ check(EN['En cours'] === 'In progress', '« En cours » se lit « In progress »
    et ses boutons de suivi aussi. */
 for (const fr of ['Commande payée', 'Remise au client.', 'En attente de remise. « Retirer du suivi » ne modifie ni le paiement ni les ventes.',
   'Retirer du suivi', 'Remettre au client', 'Marquer prêt', 'Prévenir le client que la commande est prête', 'En attente de paiement',
-  'Reprendre le split', 'Partiel']) {
+  'Reprendre le partage', 'Partiel']) {
   check(EN[fr] && EN[fr] !== fr && AR[fr], `carte à emporter traduite : « ${fr} »`);
 }
 L.set('en');
@@ -312,7 +323,7 @@ check(L.tr('Robe Rouge 2024') === 'Robe Rouge 2024', 'un nom d\'article avec un 
 /* La caisse restaurant (2026-10-21) : passation, remise, tiroir, cuisine,
    Stock & appro, équipe et disponibilité du menu restaient en français. */
 for (const fr of ['Passation de caisse', 'Poste ouvert à', 'Fond du poste', 'Espèces comptées dans le tiroir', "Écart avec l'attendu",
-  'Caissier entrant', 'Recompte les espèces', 'Ouvrir le tiroir sans vente', 'Autorisation manager', 'Pourcentage de remise',
+  'Caissier entrant', 'Recomptez les espèces', 'Ouvrir le tiroir sans vente', 'Autorisation manager', 'Pourcentage de remise',
   'Appliquer la remise', 'Client habitué', "Prêtes aujourd'hui", 'Stock & appro', 'Réceptionner du stock', 'Alertes stock',
   "Message à toute l'équipe", 'Donner une pause', 'Masquez immédiatement les articles épuisés', 'Disponibilité du menu',
   'Jusqu’à la fin du service', 'Tout est disponible']) {
@@ -320,7 +331,7 @@ for (const fr of ['Passation de caisse', 'Poste ouvert à', 'Fond du poste', 'Es
 }
 L.set('en');
 for (const [fr, en] of [
-  ['Othmane N. termine son poste, compte le tiroir.', 'Othmane N. is ending the shift and counts the drawer.'],
+  ['Othmane N. termine son poste et compte le tiroir.', 'Othmane N. is ending the shift and counts the drawer.'],
   ['File de préparation · mise à jour en direct', 'Prep queue · live updates'],
   ['Prête 13:46', 'Ready 13:46'],
   ['En service depuis 08:12 · 4 tables actives', 'On shift since 08:12 · 4 active tables'],
@@ -363,7 +374,7 @@ for (const [fr, en] of [
   let rendered;
   const savedCreate = document.createElement;
   document.createElement = () => (rendered = Object.assign(el(), { querySelector: () => ({}) }));
-  const ctx = { window, document, esc: s => String(s), fmtMAD: n => String(n), icons() {}, bqFinishClose() {}, bqPrintReport() {}, zCloseTotals: (pair, net, fmt) => String(fmt(net)) };
+  const ctx = { window, document, esc: s => String(s), fmtMAD: n => String(n), icons() {}, bqFinishClose() {}, bqPrintReport() {}, bqKitSkin: () => false, bqSellerDay() {}, zCloseTotals: (pair, net, fmt) => String(fmt(net)) };
   vm.createContext(ctx);
   vm.runInContext(declaration(require('./pos-retail-test-source.cjs').inlineRegister(fs.readFileSync('assets/pos-boutique.js', 'utf8')).replace(/^(?:import .*;\n)+/, ''), 'bqShowPostClose'), ctx);   /* the register day lives in pos-boutique/register.js: read back in place */
   for (const [lang, title, skip] of [['fr','Journée clôturée','Continuer sans imprimer'], ['en','Day closed','Continue without printing'], ['ar','تم إغلاق اليوم','المتابعة دون طباعة']]) {

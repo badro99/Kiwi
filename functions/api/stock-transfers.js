@@ -11,9 +11,9 @@
 //            l'écart). Seule la boutique destinataire confirme.
 // Un transfert ouvert depuis 3 jours est `overdue` (« non reçu »).
 //
-// `by` est le nom du caissier DÉCLARÉ par la caisse, au même titre que le
-// caissier d'une vente : une indication, pas une preuve. Ce que le serveur
-// vérifie, c'est la boutique (caisse appairée ou session du compte) : elle seule
+// `by` est la personne que le serveur reconnaît (la preuve de la caisse, sinon la
+// session : _stock-author.js) ; à défaut, le nom DÉCLARÉ par la caisse, une
+// indication et pas une preuve. Ce que le serveur vérifie toujours, c'est la boutique (caisse appairée ou session du compte) : elle seule
 // peut faire partir son stock, et seule la destinataire peut confirmer.
 //
 // Les transferts vivent dans le store_doc `stock-transfers` de la boutique qui
@@ -30,6 +30,8 @@ import { __test as catalogRules } from './catalog.js';
 import { loadParts, packCatalog, partStatements, catalogContains } from './_catalog-parts.js';
 import { sessionGuard } from './_permissions.js';
 import { poke } from './_live.js';
+import { stockAuthor } from './_stock-author.js';
+import { writeStockLines } from './_stock-lines.js';
 
 const { sanitize } = catalogRules;
 const FEATURE = 'stock-transfers';
@@ -121,6 +123,15 @@ async function commit(env, cat, catMerchant, docMerchant, docRev, nextDoc, first
   return moved;
 }
 
+/* La ligne datée de chaque pièce partie ou arrivée, dans la boutique qui la voit
+ * bouger. `first` : l'identifiant du premier mouvement de ce geste (…-o0, …-r2-0). */
+function tell(env, merchant, cat, first, id, by, shop) {
+  if (!cat || !first) return 0;
+  const of = first.replace(/\d+$/, '');
+  return writeStockLines(env, merchant, cat.data, cat.data.moves.filter((m) => m && String(m.id).startsWith(of)),
+    { say: () => ({ ref: id, label: shop, actor: by }) });
+}
+
 async function send(env, merchant, family, body) {
   const to = str(body.to, 64);
   if (!to || to === merchant || !family.members.includes(to)) return bad('not-in-family', 403);
@@ -156,7 +167,10 @@ async function send(env, merchant, family, body) {
     const transfer = { id, ref, from: merchant, to, at: now, by, status: 'en-route', lines,
       events: [{ at: now, kind: 'envoi', by }] };
     const next = { v: 1, list: trim([transfer].concat(doc.list)) };
-    if (await commit(env, cat, merchant, merchant, rev, next, first)) return json({ ok: true, transfer: view(transfer, names, now) });
+    if (await commit(env, cat, merchant, merchant, rev, next, first)) {
+      await tell(env, merchant, cat, first, id, by, names[to]);
+      return json({ ok: true, transfer: view(transfer, names, now) });
+    }
   }
   return bad('contention', 409);
 }
@@ -229,7 +243,10 @@ async function receive(env, merchant, family, body) {
     t.events = (t.events || []).concat([{ at: now, kind: mode, by,
       lines: [...arrive].map(([vid, qty]) => ({ vid, qty })).concat([...missing].map(([vid, qty]) => ({ vid, qty, missing: true }))) }]);
     const next = { v: 1, list: trim(doc.list.map((x) => (x.id === id ? t : x))) };
-    if (await commit(env, cat, merchant, from, rev, next, first)) return json({ ok: true, transfer: view(t, names, now) });
+    if (await commit(env, cat, merchant, from, rev, next, first)) {
+      await tell(env, merchant, cat, first, id, by, names[from]);
+      return json({ ok: true, transfer: view(t, names, now) });
+    }
   }
   return bad('contention', 409);
 }
@@ -270,6 +287,8 @@ export async function onRequestPost(context) {
   { const denied = await sessionGuard(request, env, merchant, 'stock.receive'); if (denied) return denied; } // droits par personne (_permissions.js), sur CE merchant
   const family = await catalogFamily(env, merchant);
   if (!family) return bad('not-in-family', 403);
+  const known = await stockAuthor(request, env, merchant, body);
+  if (known && !(known === 'Propriétaire' && body.by)) body.by = known;
   try {
     if (body.action === 'send') return await send(env, merchant, family, body);
     if (body.action === 'receive') return await receive(env, merchant, family, body);

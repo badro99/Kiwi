@@ -95,7 +95,7 @@ try {
     check(/Tickets non imprimés · 4/.test(text) && /Voir les tickets non imprimés \(4\)/.test(text), `the alert names what failed (« ${text} »)`);
 
     t.step('« Voir » opens the list');
-    await clickable(page, '#caisse-print-recovery [data-view]');
+    await clickable(page, '#caisse-print-recovery [data-view]'); await sleep(450);   // the alert ignores a finger that was already on its way
     await page.click('#caisse-print-recovery [data-view]');
     await page.waitForSelector('#kpr-unprinted .kpr-relay-row button', { visible: true, timeout: 15000 });
     const panel = await page.evaluate(() => {
@@ -119,7 +119,7 @@ try {
     check(/Voir les tickets non imprimés \(1\)/.test(text) && /Ticket non imprimé/.test(text), `after closing, the alert counts what the list still holds (« ${text} »)`);
 
     t.step('reprint the last one');
-    await clickable(page, '#caisse-print-recovery [data-view]');
+    await clickable(page, '#caisse-print-recovery [data-view]'); await sleep(450);   // the alert ignores a finger that was already on its way
     await page.click('#caisse-print-recovery [data-view]');
     await page.waitForSelector('#kpr-unprinted .kpr-relay-row button', { visible: true, timeout: 15000 });
     await page.click('#kpr-unprinted .kpr-relay-row button');

@@ -301,10 +301,8 @@
     });
   }
   function ownerName(o) { return names[o] || o || TEXT[lang()].fallback; }
-  function say(key, o) {
-    var t = TEXT[lang()];
-    return esc(t[key]).split('{a}').join('<b>' + esc(ownerName(o)) + '</b>');
-  }
+  function named(text, o) { return esc(text).split('{a}').join('<b>' + esc(ownerName(o)) + '</b>'); }
+  function say(key, o) { return named(TEXT[lang()][key], o); }
   function sayPlain(key, o) { return TEXT[lang()][key].split('{a}').join(ownerName(o)); }
   function icon(name) {
     try { if (window.KiwiIcon && window.KiwiIcon.svg) return window.KiwiIcon.svg(name, 28, 'tt-ic'); } catch (_) {}
@@ -623,7 +621,7 @@
     ownEl.innerHTML =
       '<div class="tt-card">' + icon(failed ? 'link' : 'storefront') +
         '<h1>' + esc(failed ? T.ownFail : T.ownTitle) + '</h1>' +
-        '<p>' + say(failed ? 'ownFailBody' : 'ownBody', venue.merchant) + '</p>' +
+        '<p>' + named(failed ? T.ownFailBody : T.ownBody, venue.merchant) + '</p>' +
         (failed ? '<button type="button" data-tt-own>' + esc(T.ownRetry) + '</button>' : '') +
       '</div>';
     var retry = ownEl.querySelector('[data-tt-own]');

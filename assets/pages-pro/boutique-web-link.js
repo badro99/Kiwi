@@ -507,7 +507,7 @@
       const out = await save((links) => { links[piece.slug] = { p: p.id, v: vs.length === 1 ? '' : v, n: Math.min(MAX_LOT, Math.max(1, st.lot)) }; });
       st.busy = false;
       if (!out.ok) { saveFailed(out); rerender(); return; }
-      toast(L('Pièce reliée', 'Piece linked', 'تم ربط القطعة'), { type: 'success', desc: piece.name + ' → ' + (patch.name || p.name) });
+      toast(L('Pièce reliée', 'Piece linked', 'تم ربط القطعة'), { type: 'success', desc: piece.name + L(' → ', ' → ', ' ← ') + (patch.name || p.name) });
       const next = st.filter === 'todo' ? nextTodo() : st.cur;
       st.cur = next; resetPick(); rerender();
     } catch (e) {

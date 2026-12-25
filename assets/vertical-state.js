@@ -250,7 +250,7 @@
       '.vc-chs{display:flex;flex-wrap:wrap;gap:7px}' +
       '.vc-ch{display:inline-flex;align-items:baseline;gap:7px;padding:9px 13px;border-radius:10px;border:1px solid rgba(10,15,13,.16);background:#fff;color:var(--ink,#0A0F0D);font:600 13px/1 var(--sans,Inter Tight,sans-serif);cursor:pointer}' +
       '.vc-ch small{font:500 11px/1 var(--sans,Inter Tight,sans-serif);color:rgba(10,15,13,.6)}' +
-      '.vc-ch.on{background:var(--atlas,#0B6E4F);border-color:var(--atlas,#0B6E4F);color:#fff}.vc-ch.on small{color:rgba(255,255,255,.8)}' +
+      '.vc-ch.on{background:var(--atlas,#0B6E4F);border-color:var(--atlas,#0B6E4F);color:var(--on-atlas, #fff)}.vc-ch.on small{color:rgba(255,255,255,.8)}' +
       '.vc-veil{position:fixed;inset:0;z-index:10040;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,15,13,.55)}' +
       '.vc-sheet{width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--paper,#F7F5F0);color:var(--ink,#0A0F0D);border-radius:18px;padding:22px;box-shadow:0 24px 70px rgba(5,59,44,.35)}' +
       '.vc-sheet-h{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:6px}' +
@@ -259,12 +259,12 @@
       '.vc-err{margin:10px 0 0;padding:9px 12px;border-radius:9px;background:rgba(194,74,46,.1);color:#9a2f16;font:600 12.5px/1.3 var(--sans,Inter Tight,sans-serif)}.vc-err[hidden]{display:none}' +
       '.vc-sheet-f{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}' +
       '.vc-b1,.vc-b2{padding:13px 20px;border-radius:11px;font:600 14px/1 var(--sans,Inter Tight,sans-serif);cursor:pointer;border:1px solid transparent}' +
-      '.vc-b1{background:var(--atlas,#0B6E4F);color:#fff}.vc-b2{background:transparent;border-color:rgba(10,15,13,.2);color:var(--ink,#0A0F0D)}' +
+      '.vc-b1{background:var(--atlas,#0B6E4F);color:var(--on-atlas, #fff)}.vc-b2{background:transparent;border-color:rgba(10,15,13,.2);color:var(--ink,#0A0F0D)}' +
       '.vc-note{margin:12px 2px 0;font:400 12px/1.45 var(--sans,Inter Tight,sans-serif);color:rgba(10,15,13,.6)}' +
       '.vc-free{margin:14px 0;padding:14px;border:1px dashed rgba(10,15,13,.28);border-radius:12px;background:rgba(11,110,79,.05)}' +
       '.vc-free b{display:block;font:600 14px/1.3 var(--sans,Inter Tight,sans-serif);margin-bottom:4px}.vc-free p{margin:0 0 10px;font:400 12.5px/1.45 var(--sans,Inter Tight,sans-serif);color:rgba(10,15,13,.7)}' +
       '.vc-free-row{display:flex;gap:8px;flex-wrap:wrap}.vc-free input{flex:1 1 130px;min-width:0;padding:10px 12px;border-radius:9px;border:1px solid rgba(10,15,13,.2);font:500 14px/1 var(--sans,Inter Tight,sans-serif);background:#fff}' +
-      '.vc-free button{padding:10px 16px;border-radius:9px;border:0;background:var(--atlas,#0B6E4F);color:#fff;font:600 13px/1 var(--sans,Inter Tight,sans-serif);cursor:pointer}';
+      '.vc-free button{padding:10px 16px;border-radius:9px;border:0;background:var(--atlas,#0B6E4F);color:var(--on-atlas, #fff);font:600 13px/1 var(--sans,Inter Tight,sans-serif);cursor:pointer}';
     document.head.appendChild(st);
   }
   /* « Pas de carte » : une carte vide ne se remplit pas de prix de démo. Le bloc

@@ -31,6 +31,7 @@
   const LX = (lg, fr, en, ar) => (lg === 'en' ? en : lg === 'ar' ? ar : fr);
   const L = (fr, en, ar) => LX(lang(), fr, en, ar);
   const pl = (n, one, many) => (Number(n) === 1 ? one : many);
+  const plFr = (n, one, many) => (Math.abs(Number(n)) < 2 ? one : many);   // « 0 chèque » : le français garde le singulier jusqu'à 2
   const arPl = (n, one, two, few, many) => (n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? few : many);
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   /* Un seul format pour toute la page (cartes, fiche, bandeau, bordereau) : « 1 500,00 ». */
@@ -56,8 +57,8 @@
     try { return !!(window.KiwiEnv && window.KiwiEnv.isReal && window.KiwiEnv.isReal()); } catch (_) { return false; }
   };
   const shopName = () => { try { const v = window.KiwiVenue && window.KiwiVenue.getCurrentVenueData && window.KiwiVenue.getCurrentVenueData(); return (v && v.name) ? String(v.name) : ''; } catch (_) { return ''; } };
-  const daysTxt = (n) => L(pl(n, `${n} jour`, `${n} jours`), pl(n, `${n} day`, `${n} days`), arPl(n, 'نهار واحد', 'جوج أيام', `${n} أيام`, `${n} يوم`));
-  const countTxt = (n) => L(pl(n, `${n} chèque`, `${n} chèques`), pl(n, `${n} cheque`, `${n} cheques`), arPl(n, 'شيك واحد', 'جوج شيكات', `${n} شيكات`, `${n} شيك`));
+  const daysTxt = (n) => L(plFr(n, `${n} jour`, `${n} jours`), pl(n, `${n} day`, `${n} days`), arPl(n, 'نهار واحد', 'جوج أيام', `${n} أيام`, `${n} يوم`));
+  const countTxt = (n) => L(plFr(n, `${n} chèque`, `${n} chèques`), pl(n, `${n} cheque`, `${n} cheques`), arPl(n, 'شيك واحد', 'جوج شيكات', `${n} شيكات`, `${n} شيك`));
 
   /* Material Symbols, Outlined 400 (assets/icons/material/), tels quels. */
   const P = {

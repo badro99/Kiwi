@@ -184,6 +184,38 @@ ctx.window.Kiwi.handlers['nav-rapport']();
 assert.ok(dashPage && dashPage.body,'dashboard resolver rendered the open report');
 assert.match(dashPage.body,/175(?:[.,]00)?\s*MAD/,'open dashboard resolver keeps net 175');
 assert.doesNotMatch(dashPage.body,/Fermé par|Wrong current cashier/,'open dashboard resolver omits closed actor');
+/* Deux caisses, l'une fermée sans compter, l'autre encore ouverte (24 déc. 2026). La page disait
+ * « Journée clôturée » en vert et « non compté » pour le tiroir qui tournait encore. */
+{
+  const kept=[ctx.window.KiwiSales,ctx.window.KiwiRefunds], on='2026-09-15', at=h=>Date.parse(on+'T'+h+':00Z');
+  const rows=[{id:'x',amount:149.5,ts:at('10:30'),method:'cash'},{id:'y',amount:120,ts:at('10:43'),method:'cash'}];
+  ctx.window.KiwiSales={list:()=>rows};ctx.window.KiwiRefunds={list:()=>[]};
+  R.save(R.build({day:on,store,sales:rows.slice(0,1),session:{sessionId:'t1',terminalId:'A',openedAt:at('10:28'),openedBy:'Nadia',openingFloat:500}}),{reopen:false,note:'en cours'});
+  R.save(R.build({day:on,store,sales:rows,session:{sessionId:'t2',terminalId:'B',openedAt:at('10:42'),closedAt:at('10:56'),openingFloat:300,closedBy:'Sara',otherTillCash:149.5}}));
+  const show=()=>{dashPage=null;ctx.window.Kiwi.handlers['nav-rapport']();return dashPage.body.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');};
+  R.today=()=>on;R.lastClosedDay=()=>'2026-09-14';show();
+  assert.match(dashPage.subtitle,/14 septembre/,'while the sales are still loading, yesterday is not yet known to be empty');
+  ctx.window.KiwiLive={status:()=>({on:true,backfillComplete:true})};
+  let page=show();
+  assert.match(dashPage.subtitle,/15 septembre/,'a yesterday without a sale opens on today, when today has some');
+  assert.match(page,/Une caisse encore ouverte/,'the badge names the till nobody closed');
+  assert.doesNotMatch(page,/Journée clôturée/,'the day is not said closed while a till is open');
+  assert.match(page,/Ouverture \d\d:28 · Dernière vente \d\d:43/,'the day runs from the first opening; no closing time yet');
+  assert.match(page,/Tiroir-caisse \d\d:28 · encore ouverte · Nadia [^]*?Attendu en caisse 649,50 MAD Compté pas encore compté/,'the open drawer is said open, its count still to come');
+  assert.match(page,/Tiroir-caisse \d\d:42 · \d\d:56 · Sara [^]*?Attendu en caisse 420 MAD Compté non compté/,'the closed one says nobody counted it');
+  R.today=()=>'2026-09-16';R.lastClosedDay=()=>on;page=show();
+  assert.match(page,/Une caisse non clôturée/,'the next day, the badge says it was left unclosed');
+  assert.match(page,/Tiroir-caisse \d\d:28 · non clôturée · Nadia/);
+  assert.doesNotMatch(page,/encore ouverte|pas encore/,'nothing pretends to know that till is open now');
+  R.save(R.build({day:on,store,sales:rows,session:{sessionId:'t1',terminalId:'A',openedAt:at('10:28'),closedAt:at('18:05'),openedBy:'Nadia',closedBy:'Nadia',openingFloat:500,countedCash:649.5,otherTillCash:120}}));
+  page=show();
+  assert.match(page,/Journée clôturée/,'once every till is closed, so is the day');
+  assert.match(page,/Ouverture \d\d:28 · Fermeture \d\d:05/,'from the first opening to the last closing');
+  R.today=()=>on;R.lastClosedDay=()=>'2026-09-14';
+  ctx.window.location={hash:'#/rapport?r=hier'};show();ctx.window.location={hash:''};show();
+  assert.match(dashPage.subtitle,/14 septembre/,'a day somebody chose stays');
+  [ctx.window.KiwiSales,ctx.window.KiwiRefunds]=kept;R.today=()=>day;R.lastClosedDay=()=>day;ctx.window.KiwiLive={status:()=>({on:false,backfillComplete:false})};
+}
 /* « Réglé en avoir » is read from the feed's credit parts on a boutique; issued
  * credit notes come from the till's snapshot. A credit-only ticket is a ticket. */
 const avoirDay=R.build({day,store:{slug:'qa-drawers',name:'QA',type:'boutique'},session:{avoirs:{issued:380,issuedCount:1,used:30,usedCount:1}},sales:[

@@ -145,7 +145,7 @@ try {
     await click(page, `[data-bsm-line="${ids.s}"] [data-bsm-inc]`);
     await click(page, `[data-bsm-line="${ids.s}"] [data-bsm-inc]`);
     const sum = await text(page, '#bsm-sum');
-    check(/2 article\(s\) · 4 pièce\(s\)/.test(sum), `the footer counts the lines (${sum})`);
+    check(/^4 pièces$/.test(sum.trim()), `the footer counts the pieces (${sum})`);
     const after = await page.$eval(`[data-bsm-line="${ids.s}"] .bsm-after`, (e) => e.textContent.replace(/\s+/g, ' ').trim());
     check(/5$/.test(after), `S shows its stock after the movement: 2 + 3 = 5 (${after})`);
     await page.type('#bsm-sup', 'Atelier Fès');

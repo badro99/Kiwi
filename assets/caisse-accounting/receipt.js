@@ -44,9 +44,9 @@
         label: entry.label, pager: entry.pager || 0,   /* bipeur d'un restaurant de centre commercial (counter-flow.js) */
         cashier: entry.cashier || (currentCashier && currentCashier.name) || '',
         lines: Array.isArray(entry.lines) ? entry.lines.map(l => (l && +l.offered > 0 ? Object.assign({}, l, { name: l.name + ' · ' + (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Offert') }) : l)) : [],
-        total: Math.abs(entry.amount),
+        total: Math.abs(entry.amount), discount: isRefund ? 0 : (Number(entry.discountAmountCents) || 0) / 100,   /* « Sous-total, Remise, Total » : bornée aux lignes par caisse/deals.js */
         tip: isRefund ? 0 : (entry.tip || 0),
-        method: entry.method,
+        method: entry.method, received: entry.cash ? entry.cash.received : null, change: entry.cash ? entry.cash.change : null,
         kind: isRefund ? 'refund' : 'sale',
         of: entry.refundOf || '',
         reason: entry.reason || '',
@@ -57,13 +57,13 @@
       if (!storeIsReal()) Object.assign(o, demoIdentity());
       return o;
     }
-    /* Figer le ticket avec la vente. Ne jette jamais : un encaissement réussi ne
-       peut pas échouer parce que le reçu n'a pas pu se composer. */
-    function attachReceipt(entry) {
+    /* Figer le ticket avec la vente ; puis, `won` donné (les points de cette vente), son client et sa carte. Ne jette jamais : un encaissement réussi n'échoue pas pour un reçu. */
+    function attachReceipt(entry, won) {
       try {
         const K = window.KiwiReceipt;
         if (!K) return;
-        entry.rc = K.snapshot(K.build(receiptSaleFrom(entry), receiptOpts()));
+        if (won != null) K.ext.client(entry, won);
+        else entry.rc = Object.assign(K.snapshot(K.build(receiptSaleFrom(entry), receiptOpts())), entry.rc && entry.rc.customer ? { customer: entry.rc.customer } : null);
       } catch (_) {}
     }
     function reconcileReceiptOrderNumber(order, entry) {
@@ -165,22 +165,12 @@
         if (H && H.openDrawer) Promise.resolve(H.openDrawer()).catch(() => {});
       } catch (_) {}
     }
-    /* Envoyer le ticket au client. « Envoyé · SMS / WhatsApp » n'envoyait rien.
-       On ouvre un vrai brouillon WhatsApp, que le caissier valide · même geste
-       que la boutique. Sans numéro connu, wa.me ouvre le sélecteur de contact. */
+    /* Envoyer le ticket au client : un vrai brouillon WhatsApp, que la caisse valide, le même texte
+       que la boutique (assets/receipt-whatsapp.js). Sans numéro connu, WhatsApp demande à qui. */
     function sendSaleTicket(entry) {
-      if (!entry) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Aucun ticket à envoyer')); return; }
-      const doc = receiptDocFor(entry, {});
-      let txt = '';
-      try { txt = (doc && window.KiwiReceipt && window.KiwiReceipt.text) ? window.KiwiReceipt.text(doc) : ''; } catch (_) {}
-      if (!txt) {
-        txt = [storeName(), '', 'Ticket ' + (entry.ref || ''), fmtMAD(Math.abs(entry.amount)), 'Merci !']
-          .filter(Boolean).join('\n');
-      }
-      try {
-        window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Brouillon WhatsApp ouvert'));
-      } catch (_) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Envoi indisponible sur cet appareil')); }
+      const wa = window.KiwiReceipt?.ext?.wa, doc = entry && receiptDocFor(entry, {});
+      if (!wa || !doc) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Aucun ticket à envoyer')); return; }
+      wa.send(doc, { clientId: entry.clientId });   // la conversation du client de cette vente, pas le carnet d'adresses
     }
 
     /* Patch the static header labels (top bar, clock-in card, floor-plan) so a real
@@ -191,8 +181,7 @@
       const nm = storeName() || 'Ma caisse', city = storeCity();
       const top = document.getElementById('topbar-store'); if (top) top.textContent = [nm, city].filter(Boolean).join(' · ');
       const sub = document.getElementById('greet-sub');   if (sub) sub.textContent = nm + ' · service ouvert';
-      const role = document.querySelector('.clockin-role'); if (role) role.textContent = 'Caissier · ' + nm;
-      const foot = document.querySelector('.clockin-foot'); if (foot) foot.textContent = city || nm;
+      const foot = document.querySelector('.clockin-foot'); if (foot) foot.textContent = city;   // le nom du commerce est déjà sous « Bonjour »
       document.querySelectorAll('.plan-room-label').forEach((el) => {
         const em = el.querySelector('em'); el.textContent = nm + ' '; if (em) el.appendChild(em);
       });
@@ -207,11 +196,14 @@
       // tickets and filed the shift under it, whoever had actually signed in.
       const me = window.KiwiStaff || null;
       const cashName = (me && me.name) || (staff && staff[0] && staff[0].name) || 'Caissier';
-      const cashRole = (me && me.role) || (staff && staff[0] && staff[0].role) || 'Caissier';
+      /* « owner », « cashier » : des clés du serveur, jamais montrées telles quelles (staff-roles.js). */
+      const job = (raw) => (raw && window.KiwiRoles ? window.KiwiRoles.label(raw) : raw) || 'Caissier';
+      const cashRole = job((me && me.role) || (staff && staff[0] && staff[0].role));
+      const role = document.querySelector('.clockin-role'); if (role) role.textContent = cashRole + ' · ' + nm;
       currentCashier = { id: String((me && me.id) || 'me'), name: cashName, role: cashRole };
       if (Array.isArray(CASHIER_ROSTER)) {
         CASHIER_ROSTER.length = 0;
-        (staff || []).forEach((s, i) => CASHIER_ROSTER.push({ id: 'staff' + i, name: s.name || 'Caissier', role: s.role || 'Caissier' }));
+        (staff || []).forEach((s, i) => CASHIER_ROSTER.push({ id: 'staff' + i, name: s.name || 'Caissier', role: job(s.role) }));
         /* La passation exclut le caissier sortant par son IDENTIFIANT. Sur un vrai
            magasin, le roster est reconstruit en 'staff0..N' alors que le caissier
            en poste garde l'id fictif 'me' : il se retrouvait donc proposé comme
@@ -376,12 +368,12 @@
         + `<div class="rct-barcode" aria-hidden="true">${bars}</div>`
         + `<div class="rct-barcode-num">${entry.ref}</div>`;
 
-      if (window.lucide) lucide.createIcons();
     }
     function openReceipt(entry) {
       if (!entry) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ticket introuvable')); return; }
       receiptEntry = entry;
       renderReceipt(entry);
+      const wa = $('#receipt-wa'); if (wa) wa.onclick = () => { closeReceipt(); sendSaleTicket(entry); };
       $('#receipt-modal').classList.add('is-open');
       $('#receipt-body').scrollTop = 0;
     }

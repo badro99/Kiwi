@@ -589,9 +589,9 @@
     }
     const rewardDiscount = (reward, clientId, base, units) => {
       if (!reward || reward.clientId !== clientId) return 0;
-      if (reward.kind !== 'percent') return reward.kind === 'free' && units.length ? Math.min.apply(null, units) : 0;
-      const amount = Math.max(0, +base || 0), percent = Math.min(100, Math.max(0, +reward.value || 0));
-      return Math.min(amount, Math.round(amount * percent + 1e-9) / 100); // wave Q: nearest centime, every trade
+      const amount = Math.max(0, +base || 0), value = Math.max(0, +reward.value || 0), due = reward.kind === 'free' ? units.filter((u) => u > 0) : []; // an article already given is not the gift
+      if (reward.kind !== 'percent') return reward.kind === 'amount' ? Math.min(amount, Math.round(value * 100) / 100) : due.length ? Math.min.apply(null, due) : 0; // « 50 MAD »; a gift without a figure takes nothing off
+      return Math.min(amount, Math.round(amount * Math.min(100, value) + 1e-9) / 100); // wave Q: nearest centime, every trade
     }
     return { loyaltyOn, pointsFor, foldName, plainName, wordMatcher, qualifyingQty, stampsFor, refundFor, rewardDiscount };
   })();
@@ -612,11 +612,11 @@
     var saleRef = String(opts.saleRef || '');
     var eventKey = String(opts.eventRef || opts.saleId || saleRef).replace(/[^A-Za-z0-9:._-]/g, '').slice(0, 96);
     var ref = eventKey ? ('purchase:' + id + ':' + eventKey) : '';
-    /* A browser callback can be replayed after a slow payment close.  Refuse
-     * the duplicate before changing local totals; the API applies the same
-     * idempotency rule once the event reaches D1. */
-    if ((ref && purchaseRead(book).some(function (event) { return event.ref === ref; }))
-        || (saleRef && Array.isArray(rec.history) && rec.history.some(function (row) { return row && row.ref === saleRef; }))) {
+    /* A browser callback can be replayed after a slow payment close: refuse the duplicate before changing local totals
+     * (the API does the same once the event reaches D1). The number names a sale within a few hours only: a restaurant's
+     * start again every morning, and a regular served as « 10 » two days running lost the second visit (25 Dec 2026). */
+    var at = +opts.createdAt || 0, same = function (row) { return !!(row && row.ref === saleRef && !(at && row.ts && Math.abs(row.ts - at) > 6 * 3600000)); };
+    if ((ref && purchaseRead(book).some(function (event) { return event.ref === ref; })) || (saleRef && Array.isArray(rec.history) && rec.history.some(same))) {
       return { client: rec, rewardReady: false, replayed: true };
     }
     rec.visits = (rec.visits || 0) + 1;
@@ -631,9 +631,7 @@
         var key = String(item && (item.id || item.itemId || item.pid) || ''); var row = { name: String(item && item.name || '').slice(0, 120), qty: clientQuantity(item && item.qty), total: money(item && item.total) }; if (key) row.id = key.slice(0, 80); if (item && item.unit) row.unit = String(item.unit).slice(0, 24); return row;
       }),
     };
-    rec.history = [detail].concat(rec.history.filter(function (row) {
-      return !(detail.ref && row && row.ref === detail.ref);
-    }));
+    rec.history = [detail].concat(rec.history);
     var rewardReady = false;
     var delta = { points: 0, stamps: 0, visits: 1, spend: amount };
     if (!loyaltyOn(book)) {
@@ -725,15 +723,17 @@
     var ref = (reservation && reservation.ref) || redemptionRef(id), seen = rec.rewardRefs || [];
     if (seen.indexOf(ref) !== -1 || redemptionRead(book).some(function (e) { return e.ref === ref; })) return rec;
     var cfg = config(book);
+    /* La vente a déjà donné cette remise et la carte ici n'a plus de quoi (une autre caisse, une autre note) : rien à retirer, mais le serveur l'apprend. Il tranche, garde la trace d'un refus, et la caisse le dit. */
+    var short = function () { if (reservation && !reservation.accepted) redemptionAdd(book, { ref: ref, clientId: id, points: 0, stamps: 0, created: now() }); return rec; };
     var pointsDelta = 0, stampsDelta = 0, gs = giftRules && giftRules.giftsOf(cfg, rec, redemptionRead(book)), step = gs && gs.steps.filter(function (s) { return s.at === (giftRules.giftAt(ref) || gs.cycle); })[0];
-    if (gs) { if (!(reservation && reservation.accepted) && !(step && step.pending > 0)) return rec; rec.giftRefs = (rec.giftRefs || []).concat([ref]); } else if (cfg.model === 'amount') { // carte à paliers : rien ne brûle, le ref est le cadeau
+    if (gs) { if (!(reservation && reservation.accepted) && !(step && step.pending > 0)) return short(); rec.giftRefs = (rec.giftRefs || []).concat([ref]); } else if (cfg.model === 'amount') { // carte à paliers : rien ne brûle, le ref est le cadeau
       var thr = (cfg.amount && cfg.amount.threshold) || 100;
-      if ((rec.points || 0) < thr) return rec;
+      if ((rec.points || 0) < thr) return short();
       pointsDelta = thr;
       rec.points -= pointsDelta;
     } else {
       var target = (cfg.model === 'product' ? (cfg.product && cfg.product.target) : (cfg.visit && cfg.visit.target)) || 10;
-      if ((rec.stamps || 0) < target) return rec;
+      if ((rec.stamps || 0) < target) return short();
       stampsDelta = target;
       rec.stamps -= stampsDelta;
     }

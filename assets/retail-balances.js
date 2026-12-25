@@ -203,7 +203,7 @@
     const tr = text => (opts.tr ? opts.tr(text) : text);
     const name = id => (opts.customerName ? opts.customerName(id) : id) || id;
     panel.innerHTML = `<div class="kiwi-retail-balances"><header class="krb-head"><div class="krb-titles">
-      <span class="krb-eyebrow">PAIEMENTS ÉCHELONNÉS</span><h1>Acomptes</h1>
+      <span class="krb-eyebrow">Paiements échelonnés</span><h1>Acomptes</h1>
       <p>Retrouvez une cliente et encaissez ce qu’elle doit. Chaque paiement compte le jour où il est reçu.</p>
       </div><div class="krb-total" data-krb-total hidden></div></header><label class="krb-search"><span>Cliente ou numéro de ticket</span>
         <span class="krb-field"><i data-icon="search"></i><input type="search" aria-label="Chercher une cliente ou un ticket"

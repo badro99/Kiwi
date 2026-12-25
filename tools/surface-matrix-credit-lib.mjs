@@ -57,6 +57,26 @@ export async function openFloat(page, amount = 300) {
   }
   await page.waitForSelector('#bq-clockin', { hidden: true, timeout: 20000 });
 }
+/* The boutique's closing (24 Dec 2026). « Fin de service » opens the kit's count sheet; « Voir le détail de la
+   journée » leads to the shipped window with all its lines. Maison, and a till without the kit, open it directly. */
+export async function closeDetail(page, p = 'bq') {
+  const shown = `#${p}-cloture.is-open #bqclo-count`;
+  await page.waitForFunction((s) => !!document.querySelector(s) || !!document.querySelector('k-sheet[open] k-cash-count')?.shadowRoot?.querySelector('[data-w="day"]'), { timeout: 15000 }, shown);
+  if (!(await page.$(shown))) { await new Promise((r) => setTimeout(r, 400)); await page.click('k-sheet[open] k-cash-count >>> [data-w="day"]'); }
+  await page.waitForSelector(shown, { timeout: 15000 });
+  /* the count sheet takes 0.3 s to leave, and catches taps until then */
+  await page.waitForFunction((s) => { const top = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !!top && !!top.closest(s); }, { timeout: 5000 }, `#${p}-cloture`);
+}
+/* The Z that follows: the kit's sheet, or the shipped one. zTap presses its « print » or « done » button. */
+export async function zShown(page, p = 'bq') {
+  await page.waitForFunction((id) => !!document.querySelector(`#${id}-zsheet.is-open`) || !!document.querySelector('k-sheet[open] .k-z'), { timeout: 15000 }, p);
+}
+export async function zTap(page, what, p = 'bq') {
+  await zShown(page, p);
+  if (await page.$(`#${p}-zsheet.is-open`)) return click(page, what === 'print' ? '#bqzs-print' : '#bqzs-skip');
+  await new Promise((r) => setTimeout(r, 400));
+  await page.click(`k-sheet[open] [data-z="${what}"]`);
+}
 /* The restaurant till's opening (#clockin-btn): the 2027 kit counts the float
    on its count sheet, typed on the keypad; the shipped screen offered chips. */
 export async function openServiceFloat(page, amount = 300) {

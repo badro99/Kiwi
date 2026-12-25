@@ -576,13 +576,21 @@
          leur ligne parce que leur libellé porte leur code. */
       var byLabel = {};
       sale.pay.forEach(function (p) {
-        var label = methodLabel(p && (p.label || p.method || p.m), T);
+        /* Un avoir ou une carte cadeau : le mot dans la langue du ticket, le code, et ce
+           qui reste dessus. La cliente repartait avec « Avoir CC-… » sans savoir combien. */
+        var credit = !!(p && p.m === 'avoir' && p.code), gift = credit && /^CC-/.test(p.code);
+        var label = credit ? methodLabel(gift ? 'cartecadeau' : 'avoir', T) + ' ' + str(p.code, 24) : methodLabel(p && (p.label || p.method || p.m), T);
         var cents = Math.round(Math.abs(num(p && p.amount)) * 100);
         if (byLabel[label]) { byLabel[label].cents += cents; return; }
         byLabel[label] = { label: label, cents: cents };
+        if (credit && p.left != null) { byLabel[label].left = Math.round(Math.abs(num(p.left)) * 100); byLabel[label].leftLabel = gift ? T.leftGift : T.leftCredit; }
         pay.push(byLabel[label]);
       });
-      pay = pay.slice(0, 6).map(function (p) { return { label: p.label, amount: p.cents / 100 }; });
+      pay = pay.slice(0, 6).map(function (p) {
+        var line = { label: p.label, amount: p.cents / 100 };
+        if (p.left != null) { line.left = p.left / 100; line.leftLabel = p.leftLabel; }
+        return line;
+      });
     } else if (sale.method) {
       pay = [{ label: methodLabel(sale.method, T), amount: total + tip }];
     }
@@ -592,7 +600,7 @@
       lang: L, second: cfg.print.second || '',
       paper: opts.paper || cfg.print.paper,
       density: cfg.print.density,
-      decimals: decimalsFor(cfg.print.decimals, [total, subtotal, discount, tip].concat(lines.map(function (l) { return l.total; }))),
+      decimals: decimalsFor(cfg.print.decimals, [total, subtotal, discount, tip].concat(lines.map(function (l) { return l.total; }), lines.map(function (l) { return l.unit || 0; }), pay.map(function (p) { return p.amount; }), pay.map(function (p) { return p.left || 0; }), [num(sale.received), num(sale.change)])),   /* « 73 × 2 » pour 145, « Rendu 23 » pour 22,50 : l'unité et la monnaie gardent leurs centimes */
       kind: refund ? 'refund' : 'sale',
       shop: shopBlock(biz, cfg),
       welcome: cfg.msg.welcome,
@@ -783,9 +791,10 @@
     var c = sale.customer;
     if (!c || (!c.name && !c.phone)) return null;
     var o = { name: str(c.name, 60), phone: str(c.phone, 30), owed: num(c.owed) > 0 ? Math.round(num(c.owed) * 100) / 100 : 0 };   /* owed : tout ce que la cliente doit (boutique, maison), sous son nom */
-    if (cfg.show.loyalty && (c.points != null || c.loyalty)) {
+    if (cfg.show.loyalty && (c.points != null || c.loyalty || c.of)) {
       o.loyalty = c.loyalty ? str(c.loyalty, 60) : null;
-      if (c.points != null) { o.points = Math.round(num(c.points)); if (num(c.earned) > 0) o.earned = Math.round(num(c.earned)); if (c.toGo != null && num(c.toGo) >= 0) o.toGo = Math.round(num(c.toGo)); }   /* ce ticket, et le reste jusqu'à la récompense */
+      if (num(c.of) > 0) { o.stamps = Math.round(num(c.stamps)); o.of = Math.round(num(c.of)); if (c.toGo === 0) o.toGo = 0; }   /* carte à tampons : « 4/10 » */
+      else if (c.points != null) { o.points = Math.round(num(c.points)); if (num(c.earned) > 0) o.earned = Math.round(num(c.earned)); if (c.toGo != null && num(c.toGo) >= 0) o.toGo = Math.round(num(c.toGo)); }   /* ce ticket, et le reste jusqu'à la récompense */
     }
     return o;
   }
@@ -798,9 +807,9 @@
   }   /* La ligne « réseaux » qui porte un @compte (« Instagram & TikTok @mabs.outfitters ») devient un petit encart : « Suivez-nous · Instagram & TikTok », puis le compte en grand (Mabs, 28 nov. 2026). Sans @, elle reste une ligne libre. */ var socialOf = function (s, T, ic) { ic = String(ic || ''); var pick = ic && ic !== 'none' ? ic.split(',').filter(Boolean) : null; var m = String(s || '').match(/@[A-Za-z0-9._]{2,30}/); if (!m && !(pick && ext.social)) return null; var rest = String(s || '').replace(m ? m[0] : '', ' ').replace(/\s+/g, ' ').replace(/^[\s:·|•,–-]+|[\s:·|•,–-]+$/g, '').trim(); var p = ext.social && ic !== 'none' ? ext.social.parse(rest) : { names: [], left: rest }; return { handle: m ? m[0].replace(/\.+$/, '') : '', names: ext.social ? (pick || p.names) : [], label: (T.follow || 'Suivez-nous') + (p.left ? ' · ' + p.left : '') }; };   /* logos Facebook/Instagram/TikTok : receipt-social.js */
 
   var METHODS = {
-    fr: { cash: 'Espèces', card: 'Carte bancaire', tap: 'Sans contact', qr: 'QR', wallet: 'Virement', avoir: 'Avoir', mixed: 'Mixte' },
-    en: { cash: 'Cash', card: 'Card', tap: 'Contactless', qr: 'QR', wallet: 'Transfer', avoir: 'Credit note', mixed: 'Split' },
-    ar: { cash: 'نقداً', card: 'بطاقة', tap: 'بدون تلامس', qr: 'QR', wallet: 'تحويل', avoir: 'رصيد', mixed: 'مختلط' },
+    fr: { cheque: 'Chèque', delivery: 'À payer à la livraison', account: 'Sur le compte client', platform: 'Plateforme de livraison', offered: 'Offert', link: 'Lien de paiement', room: 'Note de chambre', cash: 'Espèces', card: 'Carte bancaire', tap: 'Sans contact', qr: 'QR', wallet: 'Virement', avoir: 'Avoir', gift: 'Carte cadeau', mixed: 'Mixte' },
+    en: { cheque: 'Cheque', delivery: 'To pay on delivery', account: 'On account', platform: 'Delivery platform', offered: 'On the house', link: 'Payment link', room: 'Room bill', cash: 'Cash', card: 'Card', tap: 'Contactless', qr: 'QR', wallet: 'Transfer', avoir: 'Credit note', gift: 'Gift card', mixed: 'Split' },
+    ar: { cheque: 'شيك', delivery: 'الأداء عند التسليم', account: 'على حساب الزبون', platform: 'منصة التوصيل', offered: 'مجاني', link: 'رابط الدفع', room: 'حساب الغرفة', cash: 'نقداً', card: 'بطاقة', tap: 'بدون تلامس', qr: 'QR', wallet: 'تحويل', avoir: 'رصيد', gift: 'بطاقة هدية', mixed: 'مختلط' },
   };
   function methodLabel(m, T) {
     /* Les accents TOMBENT avant la comparaison. Sans le NFD, « espèces » se
@@ -810,16 +819,16 @@
      * ne l'aplatit pas, ça la mutile. */
     var k = String(m == null ? '' : m).normalize('NFD').replace(/[̀-ͯ]/g, '')
       .toLowerCase().replace(/[^a-z]/g, '');
-    var map = { especes: 'cash', espece: 'cash', cash: 'cash', liquide: 'cash', carte: 'card', card: 'card', cb: 'card', tpe: 'card', tap: 'tap', qr: 'qr', virement: 'wallet', wallet: 'wallet', transfer: 'wallet', avoir: 'avoir', mixte: 'mixed', mixed: 'mixed' };
+    var map = { cheque: 'cheque', check: 'cheque', livraison: 'delivery', delivery: 'delivery', compte: 'account', account: 'account', debt: 'account', platform: 'platform', plateforme: 'platform', complimentary: 'offered', offert: 'offered', offerte: 'offered', link: 'link', lien: 'link', room: 'room', chambre: 'room', credit: 'avoir', split: 'mixed', especes: 'cash', espece: 'cash', cash: 'cash', liquide: 'cash', carte: 'card', card: 'card', cb: 'card', tpe: 'card', tap: 'tap', qr: 'qr', virement: 'wallet', wallet: 'wallet', transfer: 'wallet', avoir: 'avoir', cartecadeau: 'gift', mixte: 'mixed', mixed: 'mixed' };
     var hit = map[k];
     return hit ? (METHODS[T.__lang] || (ext.country && ext.country.methods(T.__lang)) || METHODS.fr)[hit] : str(m, 40);
   }
 
   /* ═══════════════════ les mots ═══════════════════ */
   var DICT = {
-    fr: { __lang: 'fr', follow: 'Suivez-nous', pager: 'BIPEUR', article: 'Article', receipt: 'REÇU', refund: 'REMBOURSEMENT', no: 'N°', date: 'Date', time: 'Heure', cashier: 'Caissier', terminal: 'Terminal', client: 'Client', owed: 'Total dû', points: 'Points', toGo: 'Encore {n} points pour la récompense', ready: 'Récompense prête pour la prochaine visite', subtotal: 'Sous-total', discount: 'Remise', promo: 'Promotion', saved: 'Vous avez économisé', ht: 'Total HT', vat: 'TVA', total: 'TOTAL', totalRefund: 'TOTAL REMBOURSÉ', tip: 'Pourboire', paid: 'Payé', received: 'Reçu', change: 'Rendu', origin: 'Ticket d’origine', reason: 'Motif', thanks: 'Merci de votre visite', copy: 'DUPLICATA', report: 'RAPPORT DE VENTES', period: 'Période', count: 'Ventes', avg: 'Panier moyen', ref: 'Réf.', share: 'part', takeaway: 'À emporter', card: 'Votre carte fidélité : scannez' },
-    en: { __lang: 'en', follow: 'Follow us', pager: 'PAGER', article: 'Item', receipt: 'RECEIPT', refund: 'REFUND', no: 'No.', date: 'Date', time: 'Time', cashier: 'Cashier', terminal: 'Terminal', client: 'Customer', owed: 'Balance due', points: 'Points', toGo: '{n} more points to your reward', ready: 'Reward ready for your next visit', subtotal: 'Subtotal', discount: 'Discount', promo: 'Promotion', saved: 'You saved', ht: 'Net', vat: 'VAT', total: 'TOTAL', totalRefund: 'TOTAL REFUNDED', tip: 'Tip', paid: 'Paid', received: 'Received', change: 'Change', origin: 'Original receipt', reason: 'Reason', thanks: 'Thank you for your visit', copy: 'DUPLICATE', report: 'SALES REPORT', period: 'Period', count: 'Sales', avg: 'Average basket', ref: 'Ref.', share: 'share', takeaway: 'Takeaway', card: 'Your loyalty card: scan me' },
-    ar: { __lang: 'ar', follow: 'تابعونا', pager: 'جهاز النداء', article: 'منتج', receipt: 'وصل', refund: 'استرجاع', no: 'رقم', date: 'التاريخ', time: 'الساعة', cashier: 'الصندوق', terminal: 'الجهاز', client: 'الزبون', owed: 'المبلغ المستحق', points: 'نقاط', toGo: 'تبقى {n} نقطة للمكافأة', ready: 'مكافأتكم جاهزة في الزيارة القادمة', subtotal: 'المجموع الفرعي', discount: 'تخفيض', promo: 'عرض', saved: 'وفّرت', ht: 'المجموع دون ض.ق.م', vat: 'ض.ق.م', total: 'المجموع', totalRefund: 'المبلغ المسترجع', tip: 'إكرامية', paid: 'المدفوع', received: 'المستلم', change: 'الباقي', origin: 'الوصل الأصلي', reason: 'السبب', thanks: 'شكراً على زيارتكم', copy: 'نسخة', report: 'تقرير المبيعات', period: 'الفترة', count: 'عدد المبيعات', avg: 'معدل السلة', ref: 'مرجع', share: 'جزء', takeaway: 'للأخذ', card: 'بطاقة الوفاء ديالك: سكاني' },
+    fr: { __lang: 'fr', follow: 'Suivez-nous', pager: 'BIPEUR', article: 'Article', receipt: 'REÇU', refund: 'REMBOURSEMENT', no: 'N°', date: 'Date', time: 'Heure', cashier: 'Caissier', terminal: 'Terminal', client: 'Client', owed: 'Total dû', points: 'Points', stampCard: 'Carte fidélité', toGo: 'Encore {n} points pour la récompense', ready: 'Récompense prête pour la prochaine visite', subtotal: 'Sous-total', discount: 'Remise', promo: 'Promotion', saved: 'Vous avez économisé', ht: 'Total HT', vat: 'TVA', total: 'TOTAL', totalRefund: 'TOTAL REMBOURSÉ', tip: 'Pourboire', paid: 'Payé', received: 'Reçu', change: 'Rendu', origin: 'Ticket d’origine', reason: 'Motif', thanks: 'Merci de votre visite', copy: 'DUPLICATA', report: 'RAPPORT DE VENTES', period: 'Période', count: 'Ventes', avg: 'Panier moyen', ref: 'Réf.', share: 'part', takeaway: 'À emporter', card: 'Votre carte fidélité : scannez', leftCredit: 'Reste sur l’avoir', leftGift: 'Reste sur la carte', deposit: 'ACOMPTE', depositEnd: 'SOLDE DE L’ACOMPTE', billTotal: 'Total de la note', paidSoFar: 'Payé à ce jour', leftToPay: 'Reste à régler', heldUntil: 'Pièce gardée jusqu’au' },
+    en: { __lang: 'en', follow: 'Follow us', pager: 'PAGER', article: 'Item', receipt: 'RECEIPT', refund: 'REFUND', no: 'No.', date: 'Date', time: 'Time', cashier: 'Cashier', terminal: 'Terminal', client: 'Customer', owed: 'Balance due', points: 'Points', stampCard: 'Loyalty card', toGo: '{n} more points to your reward', ready: 'Reward ready for your next visit', subtotal: 'Subtotal', discount: 'Discount', promo: 'Promotion', saved: 'You saved', ht: 'Net', vat: 'VAT', total: 'TOTAL', totalRefund: 'TOTAL REFUNDED', tip: 'Tip', paid: 'Paid', received: 'Received', change: 'Change', origin: 'Original receipt', reason: 'Reason', thanks: 'Thank you for your visit', copy: 'DUPLICATE', report: 'SALES REPORT', period: 'Period', count: 'Sales', avg: 'Average basket', ref: 'Ref.', share: 'share', takeaway: 'Takeaway', card: 'Your loyalty card: scan me', leftCredit: 'Left on the credit note', leftGift: 'Left on the card', deposit: 'DEPOSIT', depositEnd: 'DEPOSIT BALANCE', billTotal: 'Bill total', paidSoFar: 'Paid so far', leftToPay: 'Left to pay', heldUntil: 'Item held until' },
+    ar: { __lang: 'ar', follow: 'تابعونا', pager: 'جهاز النداء', article: 'منتج', receipt: 'وصل', refund: 'استرجاع', no: 'رقم', date: 'التاريخ', time: 'الساعة', cashier: 'الصندوق', terminal: 'الجهاز', client: 'الزبون', owed: 'المبلغ المستحق', points: 'نقاط', stampCard: 'بطاقة الوفاء', toGo: 'تبقى {n} نقطة للمكافأة', ready: 'مكافأتكم جاهزة في الزيارة القادمة', subtotal: 'المجموع الفرعي', discount: 'تخفيض', promo: 'عرض', saved: 'وفّرت', ht: 'المجموع دون ض.ق.م', vat: 'ض.ق.م', total: 'المجموع', totalRefund: 'المبلغ المسترجع', tip: 'إكرامية', paid: 'المدفوع', received: 'المستلم', change: 'الباقي', origin: 'الوصل الأصلي', reason: 'السبب', thanks: 'شكراً على زيارتكم', copy: 'نسخة', report: 'تقرير المبيعات', period: 'الفترة', count: 'عدد المبيعات', avg: 'معدل السلة', ref: 'مرجع', share: 'جزء', takeaway: 'للأخذ', card: 'بطاقة الوفاء ديالك: سكاني', leftCredit: 'المتبقي في الرصيد', leftGift: 'المتبقي في البطاقة', deposit: 'عربون', depositEnd: 'باقي العربون', billTotal: 'مجموع الفاتورة', paidSoFar: 'المدفوع إلى الآن', leftToPay: 'الباقي للأداء', heldUntil: 'القطعة محجوزة حتى' },
   };
   function dict(l) { return DICT[l] || (ext.country && ext.country.dict(l)) || DICT.fr; }
 
@@ -929,7 +938,7 @@
     doc.shop.legal.forEach(function (l) { b.line(l); });
     if (doc.welcome) b.feed(1).line(doc.welcome);
     if (refund) b.feed(1).size(2, 2).line(T.refund).size(1, 1); else if (T.__lang === 'es' && !doc.summary) b.feed(1).bold(true).line(T.receipt).bold(false);   // Espagne : « FACTURA SIMPLIFICADA »
-    if (doc.acompte) b.feed(1).line(doc.acompte.remaining > 0 ? 'ACOMPTE' : 'SOLDE DE L’ACOMPTE');
+    if (doc.acompte) b.feed(1).line(doc.acompte.remaining > 0 ? T.deposit : T.depositEnd);
     /* Le bandeau du récapitulatif. En gras et en grand, pour la même raison que
        celui du remboursement : ce papier ne doit pas pouvoir passer pour un
        ticket de vente. */
@@ -969,6 +978,7 @@
     if (doc.customer) {
       row(T.client, doc.customer.name || doc.customer.phone); if (doc.customer.owed > 0) row('  ' + T.owed, moneyMAD(doc.customer.owed, doc));
       if (doc.customer.points != null) row('  ' + T.points, String(doc.customer.points) + (doc.customer.earned ? ' (+' + doc.customer.earned + ')' : ''));
+      if (doc.customer.of) row('  ' + T.stampCard, doc.customer.stamps + '/' + doc.customer.of);
       if (doc.customer.loyalty) b.line('  ' + doc.customer.loyalty); if (doc.customer.toGo != null) b.line('  ' + (doc.customer.toGo > 0 ? T.toGo.replace('{n}', doc.customer.toGo) : T.ready));
     }
     if (doc.refund && doc.refund.of) row(T.origin, doc.refund.of);
@@ -1027,12 +1037,16 @@
     if (!refund && (t.promo + t.discount) > 0) {
       b.align('center').line(T.saved + ' ' + moneyMAD(t.promo + t.discount, doc)).align('left');
     }
-    doc.pay.forEach(function (p) { row(p.label, moneyMAD(p.amount, doc)); });
+    doc.pay.forEach(function (p) {
+      var paid = moneyMAD(p.amount, doc);
+      if (p.label.length + paid.length + 1 > cols - 2) { b.line(' ' + p.label); row('', paid); } else row(p.label, paid);   /* rouleau étroit : le code du bon reste entier */
+      if (p.left != null) row('  ' + p.leftLabel, moneyMAD(p.left, doc), true);
+    });
     if (doc.acompte) {
-      if (!doc.acompte.brief) row('Total de la note', moneyMAD(doc.acompte.total, doc));
-      if (!doc.acompte.brief) row('Payé à ce jour', moneyMAD(doc.acompte.paid, doc));
-      if (!(doc.acompte.brief >= 2)) row('Reste à régler', moneyMAD(doc.acompte.remaining, doc), true);
-      if (doc.acompte.until && doc.acompte.remaining > 0) row('Pièce gardée jusqu’au', doc.acompte.until);
+      if (!doc.acompte.brief) row(T.billTotal, moneyMAD(doc.acompte.total, doc));
+      if (!doc.acompte.brief) row(T.paidSoFar, moneyMAD(doc.acompte.paid, doc));
+      if (!(doc.acompte.brief >= 2)) row(T.leftToPay, moneyMAD(doc.acompte.remaining, doc), true);
+      if (doc.acompte.until && doc.acompte.remaining > 0) row(T.heldUntil, doc.acompte.until);
     }
     if (doc.cash) { row(T.received, moneyMAD(doc.cash.received, doc)); row(T.change, moneyMAD(doc.cash.change, doc)); }
     if (doc.ticketCode) b.feed(1).barcode(doc.ticketCode, { format: 'code128', height: 56, module: doc.paper === '58' || doc.paper === '57' || doc.paper === '44' ? 1 : 2 }); if (doc.cardUrl) b.feed(1).align('center').line(T.card).qr(doc.cardUrl, { module: cols >= 40 ? 6 : 4 }).align('left');
@@ -1111,7 +1125,7 @@
     doc.shop.legal.forEach(function (l) { P('kr-c kr-xs', l); });
     if (doc.welcome) P('kr-c kr-welcome', doc.welcome);
     if (refund) P('kr-banner', T.refund); else if (T.__lang === 'es' && !doc.summary) P('kr-banner', T.receipt);
-    if (doc.acompte) P('kr-banner', doc.acompte.remaining > 0 ? 'ACOMPTE' : 'SOLDE DE L’ACOMPTE');
+    if (doc.acompte) P('kr-banner', doc.acompte.remaining > 0 ? T.deposit : T.depositEnd);
     if (doc.summary) P('kr-banner', doc.summary.title);
     if (doc.copy) P('kr-c kr-copy', '·' + doc.copy + '·');  var X = doc.gift ? ext.gift : (doc.prebill ? ext.prebill : null); if (X) return X.html(doc, out, { T: T, P: P, Rh: Rh, code: code, esc: esc, credit: PLATFORM_CREDIT });
 
@@ -1146,6 +1160,7 @@
     if (doc.customer) {
       R(T.client, doc.customer.name || doc.customer.phone); if (doc.customer.owed > 0) R(T.owed, moneyMAD(doc.customer.owed, doc), 'kr-owed');
       if (doc.customer.points != null) R(T.points, String(doc.customer.points) + (doc.customer.earned ? ' (+' + doc.customer.earned + ')' : ''));
+      if (doc.customer.of) R(T.stampCard, doc.customer.stamps + '/' + doc.customer.of);
       if (doc.customer.loyalty) P('kr-sm', doc.customer.loyalty); if (doc.customer.toGo != null) P('kr-sm', doc.customer.toGo > 0 ? T.toGo.replace('{n}', doc.customer.toGo) : T.ready);
     }
     if (doc.refund && doc.refund.of) Rh(T.origin, code(doc.refund.of));
@@ -1198,12 +1213,12 @@
     if (t.tip > 0) R(T.tip, moneyMAD(t.tip, doc));
     R(refund ? T.totalRefund : T.total, (refund ? '- ' : '') + moneyMAD(t.total + t.tip, doc), 'kr-total');
     if (!refund && (t.promo + t.discount) > 0) P('kr-saved', T.saved + ' ' + moneyMAD(t.promo + t.discount, doc));
-    doc.pay.forEach(function (p) { R(p.label, moneyMAD(p.amount, doc)); });
+    doc.pay.forEach(function (p) { R(p.label, moneyMAD(p.amount, doc)); if (p.left != null) R(p.leftLabel, moneyMAD(p.left, doc)); });
     if (doc.acompte) {
-      if (!doc.acompte.brief) R('Total de la note', moneyMAD(doc.acompte.total, doc));
-      if (!doc.acompte.brief) R('Payé à ce jour', moneyMAD(doc.acompte.paid, doc));
-      if (!(doc.acompte.brief >= 2)) R('Reste à régler', moneyMAD(doc.acompte.remaining, doc), 'kr-total');
-      if (doc.acompte.until && doc.acompte.remaining > 0) R('Pièce gardée jusqu’au', doc.acompte.until);
+      if (!doc.acompte.brief) R(T.billTotal, moneyMAD(doc.acompte.total, doc));
+      if (!doc.acompte.brief) R(T.paidSoFar, moneyMAD(doc.acompte.paid, doc));
+      if (!(doc.acompte.brief >= 2)) R(T.leftToPay, moneyMAD(doc.acompte.remaining, doc), 'kr-total');
+      if (doc.acompte.until && doc.acompte.remaining > 0) R(T.heldUntil, doc.acompte.until);
     }
     if (doc.cash) { R(T.received, moneyMAD(doc.cash.received, doc)); R(T.change, moneyMAD(doc.cash.change, doc)); }
     if (doc.ticketCode && window.KiwiBarcode && window.KiwiBarcode.svg) out.push('<div class="kr-c kr-tcode">' + window.KiwiBarcode.svg(doc.ticketCode, { format: 'code128', height: 44 }) + '</div>'); if (doc.cardUrl && QR_SVG.test(String(doc.cardSvg || ''))) out.push('<div class="kr-c kr-card-qr">' + doc.cardSvg + '<div class="kr-xs">' + esc(T.card) + '</div></div>');
@@ -1271,7 +1286,7 @@
   }
 
   /* ═══════════════════ SORTIE 3 · texte brut ═══════════════════
-   * Pour un reçu envoyé par WhatsApp / e-mail, et pour les tests. */
+   * Pour les tests et l'assistant ; le reçu WhatsApp a sa propre mise en forme (receipt-whatsapp.js). */
   function text(doc) {
     var cols = 40, T = doc.T || dict(doc.lang), out = [];
     var row = function (l, r) {
@@ -1284,7 +1299,7 @@
     doc.shop.contact.forEach(function (c) { out.push(c); });
     doc.shop.legal.forEach(function (l) { out.push(l); });
     if (doc.kind === 'refund') out.push(T.refund); else if (T.__lang === 'es' && !doc.summary) out.push(T.receipt);
-    if (doc.acompte) out.push(doc.acompte.remaining > 0 ? 'ACOMPTE' : 'SOLDE DE L’ACOMPTE');
+    if (doc.acompte) out.push(doc.acompte.remaining > 0 ? T.deposit : T.depositEnd);
     if (doc.summary) out.push(doc.summary.title);
     if (doc.copy) out.push('·' + doc.copy + '·');  var X = doc.gift ? ext.gift : (doc.prebill ? ext.prebill : null); if (X) return X.text(doc, out, { T: T, cols: cols, row: row });
     out.push(new Array(cols + 1).join('-'));
@@ -1311,12 +1326,12 @@
     var refunded = doc.kind === 'refund';
     out.push(row(refunded ? T.totalRefund : T.total,
       (refunded ? '- ' : '') + moneyMAD(doc.totals.total + doc.totals.tip, doc)));
-    doc.pay.forEach(function (p) { out.push(row(p.label, moneyMAD(p.amount, doc))); });
+    doc.pay.forEach(function (p) { out.push(row(p.label, moneyMAD(p.amount, doc))); if (p.left != null) out.push(row('  ' + p.leftLabel, moneyMAD(p.left, doc))); });
     if (doc.acompte) {
-      if (!doc.acompte.brief) out.push(row('Total de la note', moneyMAD(doc.acompte.total, doc)));
-      if (!doc.acompte.brief) out.push(row('Payé à ce jour', moneyMAD(doc.acompte.paid, doc)));
-      if (!(doc.acompte.brief >= 2)) out.push(row('Reste à régler', moneyMAD(doc.acompte.remaining, doc)));
-      if (doc.acompte.until && doc.acompte.remaining > 0) out.push(row('Pièce gardée jusqu’au', doc.acompte.until));
+      if (!doc.acompte.brief) out.push(row(T.billTotal, moneyMAD(doc.acompte.total, doc)));
+      if (!doc.acompte.brief) out.push(row(T.paidSoFar, moneyMAD(doc.acompte.paid, doc)));
+      if (!(doc.acompte.brief >= 2)) out.push(row(T.leftToPay, moneyMAD(doc.acompte.remaining, doc)));
+      if (doc.acompte.until && doc.acompte.remaining > 0) out.push(row(T.heldUntil, doc.acompte.until));
     }
     /* Reçu / Rendu. Le thermique (escpos) et l'écran (html) les portaient déjà ;
        cette sortie-ci les oubliait, et c'est elle qui part à l'imprimante
@@ -1528,7 +1543,8 @@
       d.shop.logo = cfg.look.logoOn ? cfg.look.logo : '';
     }
     d.lines = d.lines || [];
-    d.pay = d.pay || [];
+    /* Un ticket figé avant le 25 déc. 2026 a pu garder le code brut (« platform ») : il est nommé ici, un libellé déjà écrit ne bouge pas. */
+    d.pay = (d.pay || []).map(function (p) { return p && p.label ? Object.assign({}, p, { label: methodLabel(p.label, d.T) }) : p; });
     d.totals = d.totals || { subtotal: 0, discount: 0, promo: 0, promoLabel: '', tip: 0, total: 0, vat: null };
     // Un reçu réimprimé depuis une version antérieure n'a pas ces champs : sans
     // ce repli, la ligne « Promotion » afficherait `undefined` sur un duplicata.

@@ -152,12 +152,19 @@
      appartient lui aussi à l'îlot. « 1985-04-12 » découpé en trois morceaux se
      relisait « -12-041985 » sur la date de naissance d'une fiche cliente. Un
      tiret suivi d'une espace, lui, reste dehors : c'est une ponctuation. La barre aussi : « 5/8 » en deux îlots se lisait « 8/5 » (chambres, pièces prêtes). */
-  var AMOUNT = /(?:\b[A-Za-z]{1,8}-?)?[-\u2212+]?\d(?:[\d\s\u202f\u00a0.,:]|[-/](?=\d))*(?:-[A-Z]{1,4}(?![A-Za-z]))?(?:MAD|DH|dh|%|pts|h(?:\d\d)?(?![A-Za-z]))?/g;
+  var AMOUNT = /(?:\b[A-Za-z]{1,8}-?)?[-\u2212+]?\d(?:[\d\s\u202f\u00a0.,:]|[-/](?=\d))*(?:-[A-Z]{1,4}(?![A-Za-z]))?(?:MAD|DH|dh|%|pts|(?:h(?:\d\d)?|kg|g|cl|ml|[lL]|cm|mm|min)(?![A-Za-z]))?/g;
+  /* Un nom qui porte un nombre (« Boutique 24 », « Coca 33cl », « Levi's 501 ») est déjà un seul mot latin : isolé à part, le
+     nombre passait devant lui (« 24 Boutique », l'enseigne en tête du menu, 25 déc. 2026). Un montant, un nombre suivi d'arabe
+     (« Abaya Nour 3 قطع ») gardent leur îlot. */
+  var NAMED = /[A-Za-z\u00c0-\u024f][ \u00a0\u202f'’.&-]*$/, NOT_NAMED = /^[-\u2212+]|(?:MAD|DH|dh|%|pts)$/, THEN_ARABIC = /^\s*[\u0600-\u06ff]/;
   function isolate(s) {
     /* On repart toujours d'un texte nu. Le balayage rejoue à chaque rendu de la
        caisse — une vente, un scan, un changement de rayon — et empiler les
        marques ferait grossir le nœud d'un caractère invisible par frappe. */
     if (s.indexOf(LRI) >= 0 || s.indexOf(PDI) >= 0) s = s.replace(/[\u2066\u2069]/g, '');
+    /* « 11:00 → 19:00 », « Table 3 → Rania » se lisent de droite à gauche : la flèche se retourne avec eux, seule dans son nœud aussi
+       (« Addition 200 » → « 180 »). En tête de phrase, c'est un retour (« → رجوع ») : elle reste. */
+    if (s.indexOf('←') < 0) s = s.replace(/(\S\s*)→/g, '$1←').replace(/^(\s*)→(\s*)$/, '$1←$2');
     /* Un signe EN T\u00caTE s\u00e9par\u00e9 par une espace (\u00ab + 5 848 MAD \u00bb, \u00ab \u2212 8 MAD \u00bb :
        c'est ainsi que la cl\u00f4ture \u00e9crit ses lignes de tiroir et ses \u00e9carts)
        appartient au montant. Laiss\u00e9 dehors, il passait de l'autre c\u00f4t\u00e9 du
@@ -165,8 +172,9 @@
        \u00ab 3 - 4 \u00bb reste une ponctuation. */
     var lead = /^([-\u2212+][ \u00a0\u202f])(?=\d)/.exec(s);
     if (lead) s = s.slice(lead[1].length);
-    var out = s.replace(AMOUNT, function (m0) {
-      var core = m0.replace(/\s+$/, '');       // l'espace de fin reste dehors
+    var out = s.replace(AMOUNT, function (m0, at) {
+      var core = m0.replace(/\s+$/, ''), after = s.slice(at + core.length);       // l'espace de fin reste dehors
+      if (!NOT_NAMED.test(core) && !THEN_ARABIC.test(after) && (/^[A-Za-z\u00c0-\u024f]/.test(after) || NAMED.test(s.slice(0, at)))) return m0;
       return core ? LRI + core + PDI + m0.slice(core.length) : m0;
     });
     if (lead) out = out.charAt(0) === LRI ? LRI + lead[1] + out.slice(1) : lead[1] + out;
@@ -245,6 +253,11 @@
 
     // 1 · segments séparés par « · » — la ponctuation maison de la caisse.
     if (core.indexOf(' · ') >= 0) {
+      /* Une phrase du dictionnaire qui porte elle-même « · » (« Commande {x}
+         envoyée en cuisine · paiement en attente ») passe avant ses morceaux :
+         traduits un par un, ils disent parfois autre chose, ou à moitié. */
+      var whole = translateSegment(core, d, true);
+      if (whole != null) return whole;
       var any = false;
       var parts = core.split(' · ').map(function (seg) {
         var s2 = translateSegment(seg, d);
@@ -256,24 +269,22 @@
     return translateSegment(core, d);
   }
 
-  /* Un segment, éventuellement précédé d'un nombre : « 3 articles »,
-     « 12 400 pts ». Le nombre reste tel quel — il n'a pas de traduction, et le
-     toucher casserait les milliers. */
-  function translateSegment(seg, d) {
+  /* Le gabarit à trous. La caisse écrit « Se termine dans 3 jours », « Il en
+     reste 5 ou moins », « 20 articles concernés » — le nombre est au milieu,
+     donc aucune clé fixe ne peut les attraper. On remplace chaque nombre par
+     {n}, on cherche le gabarit, et on remet les nombres dans l'ordre.
+     Le sens de la phrase peut déplacer le trou d'une langue à l'autre, c'est
+     exactement pourquoi la traduction porte ses propres {n}. */
+  function translateSegment(seg, d, whole) {
     if (d[seg]) return d[seg];
-
-    /* Le gabarit à trous. La caisse écrit « Se termine dans 3 jours », « Il en
-       reste 5 ou moins », « 20 articles concernés » — le nombre est au milieu,
-       donc aucune clé fixe ne peut les attraper. On remplace chaque nombre par
-       {n}, on cherche le gabarit, et on remet les nombres dans l'ordre.
-       Le sens de la phrase peut déplacer le trou d'une langue à l'autre, c'est
-       exactement pourquoi la traduction porte ses propres {n}. */
-    var nums = [];
+    var nums = [], i = 0;
     var tpl = seg.replace(NUM, function (m0) { nums.push(m0); return '{n}'; });
-    if (nums.length && d[tpl]) {
-      var i = 0;
-      return d[tpl].replace(/\{n\}/g, function () { return nums[i] != null ? nums[i++] : ''; });
-    }
+    if (nums.length && d[tpl]) return d[tpl].replace(/\{n\}/g, function () { return nums[i] != null ? nums[i++] : ''; });
+    if (whole) return translateHole(seg, d, true);   // la phrase entière, avant ses morceaux séparés par « · »
+
+    /* Un segment, éventuellement précédé d'un nombre : « 3 articles »,
+       « 12 400 pts ». Le nombre reste tel quel — il n'a pas de traduction, et le
+       toucher casserait les milliers. */
 
     // Repli : un nombre EN TÊTE suivi d'un mot connu (« 2 articles »).
     var m = /^([\d][\d\s\u202f\u00a0.,]*)\s(.+)$/.exec(seg);
@@ -305,7 +316,7 @@
      un nombre (« {x} émis, {n} MAD ») — deviennent une expression régulière,
      compilée une fois par langue. Le nombre suit la même définition que le
      gabarit {n} ordinaire ; la donnée garde ses lettres telles quelles. */
-  var RX = '\u0000rx';
+  var RX = '\u0000rx', DOT = '\u0000dot';   // DOT : les gabarits qui portent eux-mêmes « · »
   var NUM_SRC = '(\\d[\\d\\s\\u202f\\u00a0.,]*\\d|\\d)';
   function escRx(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
   function holeIndex(d) {
@@ -318,7 +329,10 @@
       if (at < 0) return;
       var multi = k.indexOf('{x}', at + 3) >= 0;
       var pre = k.slice(0, at), suf = k.slice(at + 3);
-      if (multi || at === 0 || k.indexOf('{n}') >= 0) {
+      var dot = k.indexOf(' · ') >= 0;
+      /* Un premier mot collé à la donnée (« N°{x} reprise ») n'est pas un mot
+         d'ancrage : dans la phrase écrite, il se lit « N°3 ». */
+      if (multi || dot || at === 0 || k.indexOf('{n}') >= 0 || !/\s/.test(pre)) {
         /* Sans mot d'ancrage, la fin doit être une vraie phrase : une virgule
            ou une espace, puis sept caractères au moins hors nombres. Sinon
            chaque nom d'article deviendrait candidat. */
@@ -329,7 +343,7 @@
           if (part === '{n}') { order.push('n'); return NUM_SRC; }
           return escRx(part);
         }).join('');
-        (idx[RX] = idx[RX] || []).push({ rx: new RegExp('^' + src + '$'), order: order, key: k, pre: k.split(/\{[nx]\}/)[0], suf: k.split(/\{[nx]\}/).pop(), digits: k.indexOf('{n}') >= 0 });
+        (idx[dot ? DOT : RX] = idx[dot ? DOT : RX] || []).push({ rx: new RegExp('^' + src + '$'), order: order, key: k, pre: k.split(/\{[nx]\}/)[0], suf: k.split(/\{[nx]\}/).pop(), digits: k.indexOf('{n}') >= 0 });
         return;
       }
       var w = pre.split(/\s/)[0];
@@ -337,11 +351,14 @@
     });
     // Le gabarit le plus long d'abord : « Imprimante du poste {x} » avant « Imprimante {x} ».
     Object.keys(idx).forEach(function (w) {
-      if (w === RX) idx[w].sort(function (a, b) { return b.key.length - a.key.length; });
+      if (w === RX || w === DOT) idx[w].sort(function (a, b) { return b.key.length - a.key.length; });
       else idx[w].sort(function (a, b) { return (b.pre.length + b.suf.length) - (a.pre.length + a.suf.length); });
     });
     return (holes[cacheKey] = idx);
   }
+  /* « Paiement non enregistré » n'est pas « {x} enregistré » : avalée par le trou,
+     la négation disparaissait et la caisse annonçait le contraire. */
+  var NEGATED = /(?:^|\s)(?:non|pas|jamais)$|(?:^|\s)n(?:e\s|['’]).*\splus$|^(?:aucune?|rien)(?:\s|$)/i;
   function fillHole(d, key, x) {
     /* Le trou garde la donnée telle quelle, sauf si c'est une date entière
        (« dernière vente 20 oct. ») : ses jetons de jour et de mois suivent. */
@@ -353,18 +370,19 @@
     if (xd == null) xd = translateCore(x);
     return d[key].replace('{x}', xd != null ? xd : x);
   }
-  function translateHole(seg, d) {
+  function translateHole(seg, d, whole) {
     var idx = holeIndex(d);
-    var list = idx[seg.split(/\s/)[0]];
+    var list = whole ? null : idx[seg.split(/\s/)[0]];
     if (list) {
       for (var i = 0; i < list.length; i++) {
         var t = list[i];
         if (seg.length > t.pre.length + t.suf.length && seg.startsWith(t.pre) && seg.endsWith(t.suf)) {
-          return fillHole(d, t.key, seg.slice(t.pre.length, seg.length - t.suf.length));
+          var data = seg.slice(t.pre.length, seg.length - t.suf.length);
+          if (!NEGATED.test(data)) return fillHole(d, t.key, data);
         }
       }
     }
-    var rxs = idx[RX];
+    var rxs = idx[whole ? DOT : RX];
     if (!rxs) return null;
     var hasDigit = /\d/.test(seg);
     for (var j = 0; j < rxs.length; j++) {
@@ -375,6 +393,7 @@
       if (!m) continue;
       var xs = [], nums = [];
       for (var g = 0; g < r.order.length; g++) { if (r.order[g] === 'x') xs.push(m[g + 1]); else nums.push(m[g + 1]); }
+      if (xs.some(function (x) { return NEGATED.test(x); })) continue;
       var q = 0;
       var out = xs.length === 1 ? fillHole(d, r.key, xs[0]) : d[r.key].replace(/\{x\}/g, function () {
         var value = xs[q++];
@@ -493,7 +512,7 @@
       try { localStorage.setItem(KEY, id); } catch (_) {}
       if (!asked) asked = new Promise(function (done) {
         var tag = document.createElement('script');
-        tag.src = 'assets/caisse-lang-words.js?v=5';
+        tag.src = 'assets/caisse-lang-words.js?v=51';
         tag.onload = tag.onerror = function () { asked = true; set(wanted); asked = null; done(); };
         document.head.appendChild(tag);
       });
@@ -506,6 +525,8 @@
     watch();                 // crée l'observateur au premier changement de langue
     run(document.body);      // balaye, puis se remet à l'écoute si on n'est pas en français
     paintPickers();
+    /* Le signal du tableau de bord : les pièces du kit relisent leur sens, le repère des onglets suit la page retournée. */
+    try { window.dispatchEvent(new CustomEvent('kiwi:langchange', { detail: { lang: cur } })); } catch (_) {}
     subs.forEach(function (fn) { try { fn(cur); } catch (_) {} });
   }
 
@@ -590,7 +611,7 @@
       '  cursor:pointer;text-align:center;line-height:1.1;',
       '  transition:background 180ms ease,color 180ms ease;}',
       '.kcl-it:hover{color:rgba(255,255,255,.85);}',
-      '.kcl-it.on{background:var(--atlas,#0B6E4F);color:#fff;',
+      '.kcl-it.on{background:var(--atlas,#0B6E4F);color:var(--on-atlas, #fff);',
       '  box-shadow:0 1px 6px -2px rgba(11,110,79,.8);}',
       '.kcl-it[lang="ar"]{font-size:14px;line-height:.95;}',
       /* Rail clair (certains métiers) : la même pastille, en négatif. */

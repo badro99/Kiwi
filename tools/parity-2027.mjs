@@ -108,6 +108,10 @@ const MENU = (label, sheet) => ({ off: [S(label)], on: [S('^Plus$'), { alt: [S(l
    2026-11-30), which presses the same plan table. */
 const T = (id, optional) => ({ alt: [{ sel: `.cplan-tbl[data-table="${id}"]` }, { sel: `.kq-table[data-for="${id}"]` }], optional });
 const DINE_OPEN = [S('^Salle$'), T('T7'), S('^2$'), S('^Ouvrir la table$')];
+/* The till opens on the counter menu. In 2027 the tab of the page you are on goes
+   back to the list of orders (d3644ed2b: the « ← » link scrolled away with the
+   menu), so the new order starts there, as it does from the floor. */
+const TAKE_OPEN = { off: [S('^À emporter$')], on: [S('^À emporter$'), S('^Nouvelle commande$')] };
 const FLOWS = [
   { name: 'dine-in · open a table, order two dishes, send to the kitchen',
     steps: [...DINE_OPEN, S('Harira'), S('Zaalouk'), S('^Envoyer')] },
@@ -120,25 +124,25 @@ const FLOWS = [
     steps: [...DINE_OPEN, S('Harira'), S('Zaalouk'), S('^Envoyer'), T('T7', true),
       { off: [{ sel: '[data-table-void]' }], on: [{ sel: 'li[data-line]' }, S('^−$|^-$|Retirer|Moins|Annuler')] }] },
   { name: 'takeaway · two dishes, send to the kitchen before paying',
-    steps: [S('^À emporter$'), S('Harira'), S('Zaalouk'), S('^Envoyer en cuisine|^Envoyer')] },
+    steps: [TAKE_OPEN, S('Harira'), S('Zaalouk'), S('^Envoyer en cuisine|^Envoyer')] },
   { name: 'takeaway · one dish, pay cash',
-    steps: [S('^À emporter$'), S('Harira'), CASH] },
+    steps: [TAKE_OPEN, S('Harira'), CASH] },
   /* the shipped card button is an icon (aria-label « Payer par carte · F3 »): tap it by id */
   { name: 'takeaway · one dish, pay by card',
-    steps: [S('^À emporter$'), S('Harira'), { off: [{ sel: '#pay-card' }, { text: '^Confirmer|^Valider|^Payé', optional: true }], on: [S('^Encaisser'), S('^Carte'), S('^Valider|^Confirmer|^Payé')] }] },
+    steps: [TAKE_OPEN, S('Harira'), { off: [{ sel: '#pay-card' }, { text: '^Confirmer|^Valider|^Payé', optional: true }], on: [S('^Encaisser'), S('^Carte'), S('^Valider|^Confirmer|^Payé')] }] },
   { name: 'takeaway · remove a dish before paying',
-    steps: [S('^À emporter$'), S('Harira'), S('Zaalouk'), { off: [{ sel: '.menu-item .step-btn[data-step="dec"]' }], on: [{ sel: 'li[data-line]' }, S('^−$|^-$|Retirer|Moins')] }] },
+    steps: [TAKE_OPEN, S('Harira'), S('Zaalouk'), { off: [{ sel: '.menu-item .step-btn[data-step="dec"]' }], on: [{ sel: 'li[data-line]' }, S('^−$|^-$|Retirer|Moins')] }] },
   { name: 'takeaway · 10 % goodwill discount (asks for a manager code)',
-    steps: [S('^À emporter$'), S('Harira'), S('Zaalouk'), { off: [S('^Réduction')], on: [S('^Remise')] }, S('^10 %$'), S('^Geste commercial$'),
+    steps: [TAKE_OPEN, S('Harira'), S('Zaalouk'), { off: [S('^Réduction')], on: [S('^Remise')] }, S('^10 %$'), S('^Geste commercial$'),
       { off: [S('^Appliquer la remise')], on: [S('^Appliquer')] }] },
   { name: 'takeaway · split in two equal shares, pay share 1 cash',
-    steps: [S('^À emporter$'), S('Harira'), S('Zaalouk'),
-      { off: [S('^Partager'), S('^Lancer le split'), S('^Espèces$'), { text: '^Exact$', optional: true }, { text: '^Confirmer$|^Valider', optional: true }],
+    steps: [TAKE_OPEN, S('Harira'), S('Zaalouk'),
+      { off: [S('^Partager'), S('^Lancer le (?:partage|split)'), S('^Espèces$'), { text: '^Exact$', optional: true }, { text: '^Confirmer$|^Valider', optional: true }],
         on: [S('^Diviser'), S('^Encaisser la part 1'), S('^Espèces$'), S('^Exact$'), S('^Valider en espèces')] }] },
   { name: 'takeaway · send, then pay that order from the board',
-    steps: [S('^À emporter$'), S('Harira'), S('^Envoyer'), S('^Encaisser · 35'), CASH] },
+    steps: [TAKE_OPEN, S('Harira'), S('^Envoyer'), S('^Encaisser · 35'), { off: CASH.off, on: CASH.on.slice(1) }] },   // 2027 : la carte ouvre le paiement, un seul « Encaisser »
   { name: 'takeaway · 10 % tip, pay cash',
-    steps: [S('^À emporter$'), S('Harira'), S('Zaalouk'),
+    steps: [TAKE_OPEN, S('Harira'), S('Zaalouk'),
       { off: [S('^Encaisser'), S('^10 %$'), S('^Exact$'), S('^Confirmer$|^Valider')], on: [S('^Encaisser'), S('^Pourboire'), S('^10 %'), S('^Espèces$'), S('^Exact$'), S('^Valider en espèces')] }] },
   { name: 'dine-in · move a sent table to another table',
     steps: [...DINE_OPEN, S('Harira'), S('^Envoyer'), { ...T('T7'), optional: true },

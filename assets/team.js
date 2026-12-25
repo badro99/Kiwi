@@ -1,6 +1,6 @@
-import {} from './team/styles.js?v=9';
+import {} from './team/styles.js?v=14';
 import {} from './team/access-rules.js?v=14';
-import {} from './team/member-state.js?v=23';
+import {} from './team/member-state.js?v=24';
 import {} from './team/venue-scope.js?v=7';
 import {} from './team/invitations.js?v=9';
 import {} from './team/roster-list.js?v=11';
@@ -770,8 +770,9 @@ import {} from './team/leaving.js?v=4';
        venue and period on screen (first open, store switch, cloud pull). */
     { const root = memberState.current(); restorePeriodLock(root, root.periodKind || 'week', buildPeriod(root.periodKind || 'week')); }
     if (pageMode === 'payroll') {
-      const payrollNav = document.querySelector('.sidebar nav a[data-nav="payroll"]');
-      if (!payrollNav?.classList.contains('active') && document.body.classList.contains('page-genpage')) {
+      /* Quittée (un autre établissement choisi, par exemple), la page Planning ne se rouvre
+         pas d'elle-même à la prochaine nouvelle de l'équipe. */
+      if (!teamOnScreen()) {
         deactivateTeam();
         return;
       }

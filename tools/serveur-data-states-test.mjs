@@ -331,7 +331,7 @@ function payer({ fetch, offline = false }) {
     AbortController, setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout,
     fetch, JSON, Math, Number, Date: PaymentDate, String, Array, Object, Error, Promise,
   });
-  vm.runInContext(deadlineVmSource(fn('    async function markTablePaid(') + '\n' + serveurSource.functions(['svSetTable', 'svPaySeen', 'svBillMoved'])), ctx);
+  vm.runInContext(deadlineVmSource(serveurSource.core('    const svSaleLabel', '\n') + '\n' + fn('    async function markTablePaid(') + '\n' + serveurSource.functions(['svSetTable', 'svPaySeen', 'svBillMoved'])), ctx);
   return { ctx, t, toasts, timers };
 }
 {
@@ -368,7 +368,7 @@ function payer({ fetch, offline = false }) {
 }
 {
   /* Une part d'addition partagée, hors ligne. */
-  const src = serveurSource.functions(['markSplitPartPaid']);
+  const src = serveurSource.core('    const svSaleLabel', '\n') + '\n' + serveurSource.functions(['markSplitPartPaid']);
   const toasts = [];
   let fetched = 0;
   const ctx = vm.createContext({

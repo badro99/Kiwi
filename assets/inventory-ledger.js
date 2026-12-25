@@ -90,6 +90,77 @@
   /* Les motifs qu'une caisse écrit sans autorisation : la même liste que
    * AUTOMATIC_REASONS dans functions/api/inventory/movements.js. */
   var AUTOMATIC = { 'sale': 1, 'sale-reversal': 1 };
+  /* LA LIGNE D'UNE BOUTIQUE SUIT SON CATALOGUE.
+   * Elle raconte un stock que le catalogue a déjà bougé (maison-stock-
+   * movements.js). La caisse n'a donc pas de code à donner : le serveur vérifie
+   * que ce mouvement est bien dans le catalogue reçu (functions/api/
+   * _stock-author.js). Or le catalogue part 900 ms après le geste. Jusque-là la
+   * ligne attend dans la file sans retenir les ventes derrière elle. `asked` :
+   * celles pour qui un responsable tape son code, c'est son nom qu'elles
+   * porteront (hold / release). */
+  var DIRTY = 'kiwiCatalogDirty:v1:';   // posé par boutique-catalog-parts.js tant que le serveur n'a pas dit oui
+  var UNDONE = 'Annulation · autorisation refusée';
+  var EARLY_MAX = 6;
+  var asked = new Set();
+  var early = new Map();   // id → { n: réponses « pas encore », at: prochain essai }
+  var soonTimer = 0, soonN = 0;
+  function tells(r) {
+    var m = r && r.meta && r.meta.module;
+    return !!r && !AUTOMATIC[r.reason] && String(r.id).indexOf('mz-') === 0 && (m === 'boutique' || m === 'maison');
+  }
+  /* Quatre essais rapprochés après un geste, puis le tour régulier. */
+  function soon() {
+    if (soonTimer || soonN >= 4) return;
+    soonN++;
+    soonTimer = setTimeout(function () { soonTimer = 0; sync(); }, 2500 * soonN) || 1;
+  }
+  function waiting(d, m) {
+    var out = new Set(asked);
+    if (!d.queued.some(function (id) { return String(id).indexOf('mz-') === 0; })) return out;
+    var now = Date.now(), unsent = false;
+    var rows = new Map(d.rows.map(function (r) { return [r.id, r]; }));
+    /* Au tableau de bord, la session du patron suffit : rien à attendre. */
+    try { unsent = !window.KiwiDashboardBoot && !!localStorage.getItem(DIRTY + m); } catch (_) {}
+    d.queued.forEach(function (id) {
+      var e = early.get(id);
+      if ((e && e.at > now) || (unsent && tells(rows.get(id)))) out.add(id);
+    });
+    if (out.size > asked.size) soon();
+    return out;
+  }
+  /* « Pas encore dans le catalogue reçu » : on réessaie, de plus en plus loin. */
+  function postpone(ids) {
+    var out = new Set();
+    (ids || []).forEach(function (id) {
+      var n = ((early.get(id) || {}).n || 0) + 1;
+      if (n > EARLY_MAX) { early.delete(id); return; }
+      early.set(id, { n: n, at: Date.now() + Math.min(120000, 2000 * Math.pow(3, n - 1)) });
+      out.add(id);
+    });
+    if (out.size) soon();
+    return out;
+  }
+  function hold(ids) { (ids || []).forEach(function (id) { asked.add(id); }); }
+  /* `why` : le responsable n'a pas dit oui et la marchandise est revenue à sa
+   * place. La ligne et son contre-mouvement s'annulent : ils restent ici. */
+  function release(ids, why) {
+    ids = ids || []; ids.forEach(function (id) { asked.delete(id); });
+    if (!why || !ids.length || !real() || !merchant()) return;
+    var d = read(); setAside(d, ids, why); write(d);
+  }
+  /* Les lignes que l'ancienne règle avait mises de côté (« un code, sinon rien »)
+   * repartent une fois. Pas celles d'un geste refusé puis défait. */
+  function retell(d) {
+    if (d.retold) return;
+    d.retold = 1;
+    var back = d.rows.filter(function (r) { return r.blocked && tells(r) && (r.refused || 'reason-forbidden') === 'reason-forbidden'; });
+    back.filter(function (r) { return r.note === UNDONE; }).forEach(function (u) {
+      var at = back.indexOf(u), of = -1;
+      for (var i = 0; i < at; i++) if (back[i].variantId === u.variantId && back[i].qty === -u.qty) of = i;
+      back.splice(at, 1); if (of >= 0) back.splice(of, 1);
+    });
+    back.forEach(function (r) { r.blocked = 0; r.refused = ''; if (d.queued.indexOf(r.id) < 0) d.queued.push(r.id); });
+  }
   var cachedKey = '';
   var cachedRaw = null;
   var cachedDoc = null;
@@ -297,6 +368,7 @@
     var d = read();
     if (d.rows.some(function (r) { return r.id === m.id; })) return m;
     d.rows.push(m); d.queued.push(m.id); write(d);
+    if (tells(m)) soonN = 0;
     setTimeout(sync, 0);
     return m;
   }
@@ -329,6 +401,7 @@
     if (typeof rows === 'function') rows(append);
     else rows.forEach(append);
     if (changed) {
+      if (results.some(tells)) soonN = 0;
       write(d, true);
       setTimeout(sync, 0);
       if (health.storageError) return null;
@@ -349,7 +422,7 @@
         /* Le serveur l'a acceptée (une sortie autorisée par code responsable,
          * maison-stock-movements.js pushApproved) : le refus que la file a pu
          * recevoir en l'envoyant sans code, juste avant, ne vaut plus. */
-        var had = byId.get(m.id); had.cursor = m.cursor; had.blocked = 0; had.refused = '';
+        var had = byId.get(m.id); had.cursor = m.cursor; had.blocked = 0; had.refused = ''; if (m.actor) had.actor = m.actor;
       }
       d.queued = d.queued.filter(function (id) { return id !== m.id; });
       /* Le curseur de lecture n'avance pas ici : il ne bouge qu'avec pull().
@@ -453,10 +526,17 @@
     }
     return fetch(url, opts);
   }
+  /* Qui tient la caisse, prouvé par son code : la même preuve que ses ventes. */
+  function sellerProof() {
+    try { return String((JSON.parse(sessionStorage.getItem('kiwiTillStaff') || 'null') || {}).sellerProof || ''); } catch (_) { return ''; }
+  }
   function post(m, movements) {
+    var body = { merchant: m, movements: movements, terminalId: terminalId() };
+    var proof = movements.some(tells) ? sellerProof() : '';
+    if (proof) body.seller = { proof: proof };
     return timed('/api/inventory/movements', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin', body: JSON.stringify({ merchant: m, movements: movements, terminalId: terminalId() }),
+      credentials: 'same-origin', body: JSON.stringify(body),
     });
   }
   async function refusal(res) {
@@ -465,8 +545,15 @@
   function settle(d, body) {
     retainScope(d, body.scope);
     var cursors = new Map((body.accepted || []).map(function (x) { return [x.id, +x.cursor || 0]; }));
-    d.rows.forEach(function (r) { if (cursors.has(r.id)) r.cursor = cursors.get(r.id); });
+    var signed = new Map((body.accepted || []).filter(function (x) { return x.actor || x.unproven || x.late; }).map(function (x) { return [x.id, x]; }));
+    d.rows.forEach(function (r) {
+      if (cursors.has(r.id)) r.cursor = cursors.get(r.id);
+      var s = signed.get(r.id); if (!s) return;
+      if (s.actor) r.actor = String(s.actor).slice(0, 100);   // le nom que le serveur garde
+      if ((s.unproven || s.late) && r.meta) r.meta = Object.assign({}, r.meta, s.unproven ? { unproven: 1 } : {}, s.late ? { late: 1 } : {});
+    });
     d.queued = d.queued.filter(function (id) { return !cursors.has(id); });
+    cursors.forEach(function (_, id) { early.delete(id); });
     if (cursors.size) health.lastAcknowledgedAt = Date.now();
   }
   /* Une ligne mise de côté reste au stock local et à l'historique ; elle sort
@@ -487,7 +574,8 @@
   var ROW_REFUSAL = { 400: 1, 409: 1, 422: 1 };
   async function push(d, m, round) {
     round = round || 0;
-    var ids = d.queued.slice(0, 200);
+    var wait = waiting(d, m);
+    var ids = (wait.size ? d.queued.filter(function (id) { return !wait.has(id); }) : d.queued).slice(0, 200);
     if (!ids.length) return d;
     var set = new Set(ids);
     var movements = d.rows.filter(function (r) { return set.has(r.id); });
@@ -511,8 +599,12 @@
     if (res.status === 403) {
       var refused = await refusal(res);
       if (refused.error === 'reason-forbidden') {
-        var held = movements.filter(function (r) { return !AUTOMATIC[r.reason]; });
-        setAside(d, (held.length ? held : movements).map(function (r) { return r.id; }), 'reason-forbidden');
+        /* Le serveur nomme les lignes qui attendent un code, et parmi elles
+         * (`later`) celles dont le mouvement n'est pas encore arrivé. */
+        var notYet = postpone((refused.later || []).filter(function (id) { return set.has(id); }));
+        var mustAsk = new Set(refused.ids || []);
+        var held = movements.filter(function (r) { return !notYet.has(r.id) && (mustAsk.size ? mustAsk.has(r.id) : !AUTOMATIC[r.reason]); });
+        if (held.length || !notYet.size) setAside(d, (held.length ? held : movements).map(function (r) { return r.id; }), 'reason-forbidden');
         return round < 4 ? push(d, m, round + 1) : d;
       }
       health.lastError = String(refused.error || 'http-403').slice(0, 96);
@@ -536,6 +628,7 @@
         var one = await post(m, [movements[i]]);
         if (one.ok) { settle(d, await one.json()); continue; }
         var alone = await refusal(one);
+        if (one.status === 403 && postpone(alone.later).size) continue;
         if (ROW_REFUSAL[one.status] || (one.status === 403 && alone.error === 'reason-forbidden')) {
           setAside(d, [movements[i].id], alone.error || ('http-' + one.status));
           continue;
@@ -585,7 +678,7 @@
     var m = merchant(); if (syncing || !real() || !m || !online) return false;
     syncing = true; health.lastAttemptAt = Date.now();
     try {
-      var d = read(); d = await push(d, m); d = await pull(d, m);
+      var d = read(); retell(d); d = await push(d, m); d = await pull(d, m);
       /* Le réseau a pris du temps : le commerce affiché peut avoir changé, ou un
        * autre onglet avoir écrit. write() vise la clé du commerce ACTUEL : y
        * poser ce registre mettait le stock de la boutique A chez la B. On
@@ -697,13 +790,17 @@
     } catch (_) { return 0; }
   }
 
+  /* « count:4a7d…c91f2b » se dit « C91F2B » : les six derniers signes, les mêmes à la
+   * caisse de l'employé et dans la liste du propriétaire. */
+  function shortRef(id) { return String(id == null ? '' : id).split(':').pop().replace(/[^a-z0-9]/gi, '').slice(-6).toUpperCase(); }
+
   window.KiwiInventory = {
-    isReal: real, merchant: merchant, terminalId: terminalId, unitId: unitId, locationId: locationId,
-    add: add, addMany: addMany, acknowledge: acknowledge, reverse: reverse,
+    shortRef: shortRef, isReal: real, merchant: merchant, terminalId: terminalId, unitId: unitId, locationId: locationId,
+    add: add, addMany: addMany, acknowledge: acknowledge, reverse: reverse, hold: hold, release: release,
     ensureOpening: ensureOpening, balance: balance, snapshot: snapshot, history: history, between: between,
     sync: sync, pace: pace, pending: function () { return read().queued.length; }, status: status,
     synced: function () { return !!read().synced; }, refused: refused, approveRefused: approveRefused,
     subscribe: function (fn) { subs.add(fn); return function () { subs.delete(fn); }; },
-    relieveStorage: relieveStorage,
+    relieveStorage: relieveStorage, sellerProof: sellerProof,
   };
 }());

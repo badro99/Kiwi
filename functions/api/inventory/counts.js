@@ -17,6 +17,8 @@ import { resolveInventoryUnitScope, scopeSql } from './_unit-scope.js';
 import { lossReason } from '../_cost-variance.js';
 import { sessionGuard } from '../_permissions.js';
 import { poke } from '../_live.js';
+import { stockAuthor } from '../_stock-author.js';
+import { countMoveId, writeStockLines } from '../_stock-lines.js';
 
 const str = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 const num = (v) => Number.isFinite(Number(v)) ? Number(v) : 0;
@@ -243,7 +245,9 @@ export async function onRequestGet({ request, env }) {
                         employee_id, employee_name, employee_role, submitted_at,
                         reviewed_at, reviewer_id, reviewer_name, review_decision, review_note,
                         applied_at, total_lines, total_counted, total_system, total_diff,
-                        total_variance_cost_mad, abs_variance_cost_mad, created_ts, updated_ts
+                        total_variance_cost_mad, abs_variance_cost_mad, created_ts, updated_ts,
+                        (SELECT SUM(MAX(0, -json_extract(l.value, '$.diff'))) FROM json_each(CASE WHEN status = 'submitted' THEN lines_json ELSE '[]' END) l) AS missing,
+                        (SELECT SUM(MAX(0, json_extract(l.value, '$.diff'))) FROM json_each(CASE WHEN status = 'submitted' THEN lines_json ELSE '[]' END) l) AS extra
                    FROM inventory_counts
                   WHERE merchant = ?${storeFilter.clause} AND submitted_at >= ? AND submitted_at <= ?`;
     const args = [merchant, ...storeFilter.values, since, until];
@@ -281,6 +285,9 @@ export async function onRequestGet({ request, env }) {
       totalDiff: row.total_diff,
       totalVarianceCostMAD: row.total_variance_cost_mad,
       absVarianceCostMAD: row.abs_variance_cost_mad,
+      /* À valider : une pièce manquante et une en trop font un écart net de 0, et le
+         message du propriétaire disait que tout allait bien. Les deux se disent. */
+      ...(row.status === 'submitted' ? { missing: Math.round(num(row.missing) * 1000) / 1000, extra: Math.round(num(row.extra) * 1000) / 1000 } : {}),
       createdTs: row.created_ts,
       updatedTs: row.updated_ts
     }));
@@ -355,7 +362,10 @@ export async function onRequestPost({ request, env }) {
     }
 
     const reviewerId = str(body.reviewerId || body.actorId, 80);
-    const reviewerName = str(body.reviewerName || body.actor || 'Propriétaire', 100);
+    /* Le nom que le serveur connaît (le code tapé au tableau de bord) passe devant
+     * celui que la page déclare. « Propriétaire » seul n'apprend rien de plus. */
+    const known = await stockAuthor(request, env, merchant, body);
+    const reviewerName = known && known !== 'Propriétaire' ? known : str(body.reviewerName || body.actor || 'Propriétaire', 100);
     const reviewNote = str(body.reviewNote || body.note, 500);
     const nowMs = Date.now();
 
@@ -473,22 +483,27 @@ export async function onRequestPost({ request, env }) {
         catch (_) { return json({ error: 'catalog-unreadable' }, 503); }
         if (!Array.isArray(catalog.moves)) catalog.moves = [];
         const seen = new Set(catalog.moves.map(m => m && m.id).filter(Boolean));
-        lines.forEach(line => {
+        const baseAt = new Map((catalog.variants || []).filter(Boolean).map(v => [v.id, num(v.baseAt || v.stockAt)]));
+        const counted = new Map();
+        for (const line of lines) {
           const diff = num(line.diff);
-          if (!diff || !line.variantId) return;
-          const movId = `cnt-${countId}-${line.variantId}`;
-          if (seen.has(movId)) return;
+          if (!diff || !line.variantId) continue;
+          counted.set(line.variantId, line);
+          const long = `cnt-${countId}-${line.variantId}`, movId = await countMoveId(countId, line.variantId);
+          if (seen.has(movId) || seen.has(long) || seen.has(long.slice(0, 64))) continue;
           seen.add(movId);
           catalog.moves.push({
             id: movId,
             vid: line.variantId,
             d: Math.round(diff),
-            at: nowMs,
+            /* Jamais plus vieux que le socle : un appareil à l'heure avancée
+             * faisait ignorer l'écart qu'on venait de valider. */
+            at: Math.max(nowMs, (baseAt.get(line.variantId) || 0) + 1),
             why: 'inventaire',
             actor: reviewerName,
             ref: countId
           });
-        });
+        }
         const prevRev = num(catRow.rev) || 0;
         let applied = null;
         try {
@@ -500,6 +515,14 @@ export async function onRequestPost({ request, env }) {
         if (!applied || !applied.meta || !applied.meta.changes) {
           return json({ error: 'catalog-conflict' }, 409);
         }
+        /* Le stock a bougé : sa ligne datée, qui a compté, qui a validé, pourquoi. */
+        await writeStockLines(env, merchant, catalog, catalog.moves.filter(m => m && m.ref === countId && /^cnt-/.test(m.id)), {
+          module: row.engine,
+          say: (m) => {
+            const line = counted.get(m.vid) || {};
+            return { ref: countId, note: line.explanation || line.note || '', actor: reviewerName, by: row.employee_name, lossReason: lossReason(line.reason) };
+          },
+        });
       }
     }
 
@@ -615,7 +638,9 @@ export async function onRequestPost({ request, env }) {
           if (!slot || (num(m.at) || 0) <= slot.at) return;
           slot.n += num(m.d) || 0;
         });
-        derived.forEach((slot, id) => boutiqueStockMap.set(id, Math.max(0, Math.round(slot.n))));
+        /* Sous zéro compris : coupé à 0, un comptage de 5 sur un compte à −1
+         * ajoutait 5 et laissait 4 en rayon (25 déc. 2026). */
+        derived.forEach((slot, id) => boutiqueStockMap.set(id, Math.round(slot.n)));
       }
     } catch (_) {}
   }

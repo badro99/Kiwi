@@ -22,6 +22,30 @@ KiwiOrderMenu.orderProParts.run('boutique', function (scope) {
        variants:[{id,productId,colorId,size,stock,barcodes:[{code}|"code"]}],
        colors:[{id,label,hex}] }
    ═══════════════════════════════════════════════════════════════════════ */
+/* GENERATED SHARED KiwiSizeOrder BEGIN */
+/* Copy of functions/api/_rules-size-order.js made by tools/build-shared-rules.mjs. Edit the source, then run the tool. */
+var KiwiSizeOrder = (function () {
+  /* L'ordre où l'on lit des tailles : taille unique, XS, S, M, 3XL ; puis les nombres (37 avant 37,5 avant 38,
+     6 mois avant 2 ans) ; puis le reste, dans l'ordre où il a été créé. Une taille ajoutée après coup se range à sa
+     place partout : fenêtre des tailles, étiquettes, fiche de vente, page du client (25 déc. 2026). */
+  function sizeRank(size) {
+    const s = String(size).trim().toUpperCase();
+    if (s === 'TU') return 0;
+    const letter = /^(?:(\d)X|(X*))([SL])\b|^M\b/.exec(s);
+    if (letter) {
+      const x = letter[1] ? Number(letter[1]) : (letter[2] || '').length;
+      return letter[3] === 'S' ? 10 - x : letter[3] === 'L' ? 12 + x : 11;
+    }
+    const number = /^\d+(?:[.,]\d+)?/.exec(s);
+    return number ? 100 + Number(number[0].replace(',', '.')) * (/ANS?\b|YEARS?\b/.test(s) ? 12 : 1) : 1e6;
+  }
+  function sortSizes(list) {
+    return list.slice().sort((a, b) => sizeRank(a) - sizeRank(b)
+      || (sizeRank(a) < 1e6 ? String(a).localeCompare(String(b), 'fr', { numeric: true }) : 0));
+  }
+  return { sizeRank, sortSizes };
+})();
+/* GENERATED SHARED KiwiSizeOrder END */
 const BQ = { products: [], byId: new Map(), byCode: new Map(), colors: new Map(), filter: '' };
 
 function bootBoutique(data) {
@@ -129,8 +153,8 @@ function openBoutiqueItem(id) {
     if (v.size) bySize.set(v.size, (bySize.get(v.size) || 0) + v.stock);
     if (v.colorId) byColor.set(v.colorId, (byColor.get(v.colorId) || 0) + v.stock);
   }
-  const sizeChips = [...bySize.entries()].map(([size, n]) => {
-    const cls = n <= 0 ? 'is-out' : (n <= 2 ? 'is-low' : '');
+  const sizeChips = KiwiSizeOrder.sortSizes([...bySize.keys()]).map((size) => {
+    const n = bySize.get(size), cls = n <= 0 ? 'is-out' : (n <= 2 ? 'is-low' : '');
     return `<span class="bq-chip ${cls}">${escapeHtml(size)} <b>${n}</b></span>`;
   }).join('');
   const colorChips = [...byColor.entries()].map(([cid, n]) => {

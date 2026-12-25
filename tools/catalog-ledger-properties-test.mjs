@@ -7,7 +7,9 @@ import { deadlineVmSource, deadlineVmContext } from './deadline-vm-source.mjs';
 // un article de boutique (stock.js, ledgerOpeningFor). La propriété vérifie donc
 // que chaque livre converge, sur deux appareils et le serveur, vers le stock
 // attendu à l'unité, qu'un rejeu ne compte jamais deux fois, et qu'un geste
-// dans un livre ne déplace jamais l'autre.
+// dans un livre ne déplace jamais l'autre. Une exception voulue : l'écart d'un
+// comptage de boutique validé par le patron laisse sa ligne datée au registre
+// (functions/api/_stock-lines.js), du même nombre de pièces, une seule fois.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -135,7 +137,8 @@ async function play(ops) {
       const ledger = remote.balances.filter(row => row.itemId === 'p' + i).reduce((sum, row) => sum + row.qty, 0);
       assert.equal(ledger, want.ledger[i], label + ' : registre serveur p' + i);
       assert.equal(device.I.balance('p' + i), want.ledger[i], label + ' : registre navigateur p' + i);
-      assert.equal(device.C.productStock('p' + i), want.catalog[i], label + ' : catalogue p' + i);
+      // Le compte réel peut passer sous zéro (une vente « quand même ») ; l'écran montre 0.
+      assert.equal(device.C.productStock('p' + i), Math.max(0, want.catalog[i]), label + ' : catalogue p' + i);
     }
   }
   await sync(); await agree('état initial');
@@ -149,6 +152,7 @@ async function play(ops) {
       const id = 'count-' + index;
       await call('counts', 'POST', { action: 'submit', id, engine: op.surface === 'catalog' ? 'boutique' : 'ledger', lines: [{ itemId: pid, variantId: vid, countedQty: op.qty }] });
       await call('counts', 'POST', { action: 'review', id, decision: 'approved' });
+      if (op.surface === 'catalog') want.ledger[op.product] += op.qty - want.catalog[op.product];   // l'écart, raconté
       want[op.surface][op.product] = op.qty;
     } else if (op.kind === 'delete-restore') {
       // Le produit propose la restauration d'une archive ; la suppression
@@ -171,10 +175,8 @@ async function play(ops) {
     } else if (op.kind !== 'replay') {
       const delta = op.kind === 'sale' ? -qty : op.kind === 'manual' ? op.qty - 2 : op.qty;
       if (delta) {
-        // Le catalogue ne descend pas sous zéro (règle boutique) ; le registre,
-        // lui, garde un solde négatif plutôt que de perdre un mouvement.
-        want[op.surface][op.product] = op.surface === 'catalog'
-          ? Math.max(0, want.catalog[op.product] + delta) : want.ledger[op.product] + delta;
+        // Les deux livres gardent un solde négatif plutôt que de perdre un mouvement.
+        want[op.surface][op.product] += delta;
         device.w.navigator.onLine = false;
         if (op.surface === 'catalog') {
           device.C.adjustStock(vid, delta, { sale: 'vente', return: 'retour', manual: 'ajust', receipt: 'reception' }[op.kind]);

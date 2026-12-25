@@ -220,18 +220,17 @@
       'pair.aria': "Appairer l'écran cuisine",
       'pair.sub': document.documentElement.classList.contains('kiwi-native')
         ? "Sur la caisse, ouvrez Écran cuisine puis touchez « Relier une tablette » (ou créez le code au tableau de bord). Tapez ici les six chiffres, ou scannez le QR."
-        : "Sur la caisse, ouvre Écran cuisine puis touche « Relier une tablette » (ou crée le code au tableau de bord). Tape ici les six chiffres, ou scanne le QR.",
+        : "Sur la caisse, ouvrez Écran cuisine puis touchez « Relier une tablette » (ou créez le code au tableau de bord). Tapez ici les six chiffres, ou scannez le QR.",
       'pair.clear': 'Effacer',
       'pair.ok': 'Valider',
-      'pair.err.attempts': document.documentElement.classList.contains('kiwi-native') ? 'Trop d’essais. Réessayez dans un quart d’heure.' : 'Trop d’essais. Réessaie dans un quart d’heure.',
+      'pair.err.attempts': document.documentElement.classList.contains('kiwi-native') ? 'Trop d’essais. Réessayez dans un quart d’heure.' : 'Trop d’essais. Réessayez dans un quart d’heure.',
       'pair.err.code': 'Code invalide ou expiré.', 'pair.err.caisse': 'Ce code ouvre une caisse. Pour cet écran, créez un code « Écran cuisine ».', 'pair.err.serveur': 'Ce code ouvre l’app serveur. Pour cet écran, créez un code « Écran cuisine ».',
-      'pair.err.incomplete': document.documentElement.classList.contains('kiwi-native') ? 'Écran incomplet. Relancez l’application.' : 'Écran incomplet. Recharge la page.',
-      'pair.err.commit': document.documentElement.classList.contains('kiwi-native') ? 'Appairage impossible. Relancez l’application.' : 'Appairage impossible. Recharge la page.',
-      'pair.err.net': document.documentElement.classList.contains('kiwi-native') ? 'Connexion impossible. Vérifiez le Wi-Fi.' : 'Connexion impossible. Vérifie le wifi.',
+      'pair.err.incomplete': document.documentElement.classList.contains('kiwi-native') ? 'Écran incomplet. Relancez l’application.' : 'Écran incomplet. Rechargez la page.',
+      'pair.err.commit': document.documentElement.classList.contains('kiwi-native') ? 'Appairage impossible. Relancez l’application.' : 'Appairage impossible. Rechargez la page.',
+      'pair.err.net': document.documentElement.classList.contains('kiwi-native') ? 'Connexion impossible. Vérifiez le Wi-Fi.' : 'Connexion impossible. Vérifiez le wifi.',
       'link.wait': 'Connexion…',
       'link.up': 'En ligne',
       'link.down': 'Hors ligne',
-      'link.down.since': 'Hors ligne · dernière synchro {t}',
       'stale.since': 'Hors ligne. Bons tels qu’au dernier contact avec le serveur, à {t}.',
       'stale.snapshot': 'Bons de la dernière synchro, à {t}. Mise à jour en cours…',
       'stale.never': 'Le serveur ne répond pas. Aucun bon reçu pour l’instant.',
@@ -262,6 +261,7 @@
       'chip.takeout': 'À emporter',
       'chip.suite': 'Suite',
       'tk.following': 'À suivre',
+      'tk.more': 'En plus',
       'act.take': 'Je prends',
       'act.ready': 'Prête',
       'act.served': 'Remise au serveur',
@@ -295,7 +295,6 @@
       'link.wait': 'Connecting…',
       'link.up': 'Online',
       'link.down': 'Offline',
-      'link.down.since': 'Offline · last sync {t}',
       'stale.since': 'Offline. Tickets as of the last contact with the server, at {t}.',
       'stale.snapshot': 'Tickets from the last sync, at {t}. Updating…',
       'stale.never': 'The server is not answering. No tickets received yet.',
@@ -326,6 +325,7 @@
       'chip.takeout': 'Takeaway',
       'chip.suite': 'Next course',
       'tk.following': 'To follow',
+      'tk.more': 'Extra',
       'act.take': 'I’ve got it',
       'act.ready': 'Ready',
       'act.served': 'Handed over',
@@ -357,7 +357,6 @@
       'link.wait': 'جارٍ الاتصال…',
       'link.up': 'متصل',
       'link.down': 'غير متصل',
-      'link.down.since': 'غير متصل · آخر مزامنة {t}',
       'stale.since': 'غير متصل. الطلبات كما كانت عند آخر اتصال بالخادم، الساعة {t}.',
       'stale.snapshot': 'طلبات آخر مزامنة، الساعة {t}. جارٍ التحديث…',
       'stale.never': 'الخادم لا يستجيب. لم تصل أي طلبات بعد.',
@@ -388,6 +387,7 @@
       'chip.takeout': 'للأخذ',
       'chip.suite': 'الطبق التالي',
       'tk.following': 'يتبع',
+      'tk.more': 'إضافي',
       'act.take': 'أتكفّل به',
       'act.ready': 'جاهز',
       'act.served': 'سُلّم للنادل',
@@ -840,7 +840,7 @@
         if (Array.isArray(o.lines)) o.lines = KiwiKitchenSides.openSides(o.lines);   // un choix servi par un autre poste a sa ligne
         /* Un bon `pending` appartient encore au comptoir : la cuisine ne doit
            pas lancer un plat que le caissier va peut-être refuser. */
-        if (o.status === 'pending' || o.status === 'rejected' || o.status === 'archived') {
+        if (o.status === 'pending' || o.status === 'rejected' || o.status === 'archived' || (Array.isArray(o.lines) && !o.lines.length)) {   /* chaque plat annulé : plus rien à préparer */
           delete S.orders[o.id]; delete S.cooking[o.id]; return;
         }
         // A served but unpaid dish can still carry a kitchen cancellation
@@ -851,7 +851,15 @@
         }
         /* Défense locale complémentaire à la borne de la file serveur. */
         if (o.created_ts && (clockNow() - o.created_ts) > STALE_MS) { delete S.orders[o.id]; return; }
-        if (!S.seen[o.id] && o.status === 'accepted') { if (!firstPass) fresh++; S.seen[o.id] = 1; }
+        var had = !!S.seen[o.id];
+        if (!had && o.status === 'accepted') { if (!firstPass) fresh++; S.seen[o.id] = 1; }
+        /* Un plat ajouté au comptoir à une commande déjà sur l'écran sonne lui aussi. */
+        (Array.isArray(o.lines) ? o.lines : []).forEach(function (l) {
+          var plus = l && l.more ? o.id + '+' + l.more : '';
+          if (!plus || S.seen[plus]) return;
+          S.seen[plus] = 1;
+          if (had && !firstPass && o.status === 'accepted') fresh++;
+        });
         if (Array.isArray(o.lines)) {
           o.lines.forEach(function (l) {
             if (l && l.voidAlert && l.voidAlert.id && !S.seenVoids[l.voidAlert.id]) {
@@ -994,12 +1002,11 @@
     $('link-txt').textContent = linkText();
     paintStatus();
   }
-  /* « Hors ligne » seul ne dit pas depuis quand l'écran est figé. */
+  /* Depuis quand l'écran est figé se lit dans le bandeau (stale.since). Répétée ici, l'heure
+     poussait les boutons du haut hors de l'écran sur une tablette. */
   function linkText() {
     if (S.live === null || S.live === undefined) return T('link.wait');
-    if (S.live) return T('link.up');
-    var at = S.lastOkAt || S.snapshotAt;
-    return at ? T('link.down.since').replace('{t}', hm(at)) : T('link.down');
+    return T(S.live ? 'link.up' : 'link.down');
   }
   /* Le bandeau sous les postes, et le compteur des gestes en attente. Ni l'un
      ni l'autre ne porte de bouton : ils peuvent se réécrire sous le doigt. */
@@ -1170,6 +1177,7 @@
       var formulaTag = l.kind === 'formula-part'
         ? '<span class="tk-formula-tag">' + esc((l.formulaName ? l.formulaName + (l.slotLabel ? ' · ' + l.slotLabel : '') : (l.slotLabel || 'Formule'))) + '</span>'
         : '';
+      if (l.more) formulaTag = '<span class="tk-formula-tag">' + T('tk.more') + '</span>' + formulaTag;
       return '<li class="' + (off ? 'off' : '') + '"><span class="tk-q">' + esc(String(Number(l.qty) || 1)) + '×</span>'
         + '<span class="tk-n">' + formulaTag + esc(l.name) + kdsTr(l.name) + visualHtml + (note ? '<span class="tk-note">' + esc(note) + '</span>' : '') + '</span></li>';
     }).join('');
@@ -1280,7 +1288,8 @@
     var count = function (id) {
       return Object.keys(S.orders).filter(function (k) {
         var o = S.orders[k];
-        if (id === 'all') return o.status !== 'ready';
+        if (o.status === 'ready') return false;   // prête en entier : plus rien à faire, à aucun poste
+        if (id === 'all') return true;
         var lines = (o.lines || []).filter(function (l) { return l.station === id; });
         return lines.length > 0 && !lines.every(function (l) { return l.stationReady === true; });
       }).length;
@@ -1342,6 +1351,7 @@
         name: l.name,
         tr: tr && tr !== src ? tr : '',
         tag: l.kind === 'formula-part' ? (l.formulaName ? l.formulaName + (l.slotLabel ? ' · ' + l.slotLabel : '') : (l.slotLabel || 'Formule')) : '',
+        plus: l.more && !l.stationReady ? T('tk.more') : '', done: l.stationReady === true,
         mods: mods,
         note: String(l.note || '').trim(),
         off: S.station !== 'all' && l.station !== S.station

@@ -23,8 +23,13 @@ ok("closeRightPanel calls backToSalle when mode === order",
 const setModeIdx = CAISSE.indexOf("function setMode(newMode)");
 const setModeFn = setModeIdx !== -1 ? CAISSE.slice(setModeIdx, setModeIdx + 4000) : "";
 ok("setMode exists", !!setModeFn);
+/* since 24 Dec 2026 the half-typed takeaway order is set aside (caisse/counter-flow.js) rather than erased: the cart is empty all the same */
+const parkSource = fs.readFileSync(path.join(ROOT, "assets/caisse/counter-flow.js"), "utf8");
 ok("setMode clears cart in order mode",
-  /else if \(newMode === .order.\)\s*\{\s*currentOrder\(\)\.replaceCart\(\[\]\);/.test(setModeFn));
+  /else if \(newMode === .order.\)\s*\{\s*if \(typeof takeawayPark === .function.\) takeawayPark\(\); else currentOrder\(\)\.replaceCart\(\[\]\);/.test(setModeFn));
+ok("setting the takeaway order aside keeps a copy first, then empties the cart",
+  /function takeawayPark\(\) \{[^}]*const was = takeawayCopy\(\);\s*if \(was\) takeawayWaiting\.push\(was\);\s*takeawayEmpty\(\);/.test(parkSource)
+  && /function takeawayEmpty\(\) \{[^}]*own\.replaceCart\(\[\]\)/.test(parkSource));
 ok("setMode releases table lock and clears selectedId in vrap mode",
   /if \(selectedId\) \{\s*setCaisseTableLock\(selectedId, .release.\);\s*selectedId = null;\s*\}/.test(setModeFn));
 
@@ -62,8 +67,6 @@ ok("resumeTableOrder clears cart before order mode",
 const sendToKitchenIdx = CAISSE.indexOf("function sendToKitchen(");   // sendToKitchen(course) depuis le service par plats (29 nov.)
 const sendToKitchenFn = sendToKitchenIdx !== -1 ? CAISSE.slice(sendToKitchenIdx, sendToKitchenIdx + 3200) : "";
 ok("sendToKitchen exists", !!sendToKitchenFn);
-ok("sendToKitchen never copies tableOrders into takeaway list",
-  !/tableOrders\[selectedId\]/.test(sendToKitchenFn));
 ok("sendToKitchen exits order mode cleanly if selectedId missing",
   /if \(mode === .order. && !selectedId\)\s*\{\s*backToSalle\(\);/.test(sendToKitchenFn));
 
@@ -91,7 +94,7 @@ ok("recordSale always sets entry.table on table settlements",
 {
   const vm = require('node:vm'), strict = require('node:assert/strict');
   const calls = [];
-  const ctx = vm.createContext({ mode: 'order', selectedId: '2', cart: [{ qty: 2 }],
+  const ctx = vm.createContext({ mode: 'order', selectedId: '2', cart: [{ qty: 2 }], typed: 2, tableFreshQty: () => ctx.typed, tableOrders: { 2: [{ qty: 1 }] },
     vrapEditingNum: null, validateOrder: id => calls.push('table:' + id),
     backToSalle: () => calls.push('salle'), toast() {},
     createTakeawayKitchenOrder: lines => { calls.push('takeaway:' + lines[0].qty); return { num: 1 }; },
@@ -99,6 +102,14 @@ ok("recordSale always sets entry.table on table settlements",
     clearCart: () => calls.push('clear'), setVrapView: () => calls.push('board') });
   vm.runInContext(caisseTestSource.declarations('sendToKitchen'), ctx);
   ctx.sendToKitchen(); strict.deepEqual(calls, ['table:2'], 'run: table send never dispatches takeaway cart');
+  /* Nothing typed on this page, but a guest's order waits on the bill: the same button accepts it, from the floor. */
+  calls.length = 0; ctx.typed = 0; ctx.tableOrders[2][0].orderProPending = true;
+  ctx.backToSalle = (keep) => { calls.push(keep ? 'salle:' + keep : 'salle'); ctx.mode = 'salle'; };
+  ctx.tableSuiteOnly = () => false; ctx.courseMenuOn = () => false; ctx.renderRightPanel = () => {};
+  ctx.dispatchTableUnsentToKitchen = (id) => { calls.push('kitchen:' + id); return { remote: 1, local: 0 }; };
+  ctx.sendToKitchen(); strict.deepEqual(calls, ['salle:2', 'kitchen:2'], 'run: a waiting guest order is accepted from the open order page');
+  calls.length = 0; ctx.mode = 'order'; ctx.typed = 1; ctx.sendToKitchen();
+  strict.deepEqual(calls, ['table:2'], 'run: typed dishes go first, the waiting order stays to accept');
   calls.length = 0; ctx.selectedId = null; ctx.sendToKitchen();
   strict.deepEqual(calls, ['salle'], 'run: orphan order returns to floor');
   calls.length = 0; ctx.mode = 'vrap'; ctx.sendToKitchen();

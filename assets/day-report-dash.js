@@ -96,11 +96,19 @@
     drawer:    { fr: 'Tiroir-caisse', en: 'Cash drawer', ar: 'درج النقد' },
     opening:   { fr: "Fond d'ouverture", en: 'Opening float', ar: 'رصيد الافتتاح' },
     cashIn:    { fr: 'Espèces encaissées', en: 'Cash taken', ar: 'النقد المقبوض' },
+    cashBack:  { fr: 'Remboursé en espèces, déjà déduit', en: 'Refunded in cash, already deducted', ar: 'مُرجَع نقدًا، مخصوم مسبقًا' },
     cashTips:  { fr: 'Pourboires espèces', en: 'Cash tips', ar: 'إكراميات نقدية' },
     expected:  { fr: 'Attendu en caisse', en: 'Expected in drawer', ar: 'المتوقع في الدرج' },
     counted:   { fr: 'Compté', en: 'Counted', ar: 'المحسوب' },
     ecart:     { fr: 'Écart', en: 'Difference', ar: 'الفرق' },
     notCount:  { fr: 'non compté', en: 'not counted', ar: 'غير محسوب' },
+    stillOpen: { fr: 'encore ouverte', en: 'still open', ar: 'ما زال مفتوحًا' },
+    leftOpen:  { fr: 'non clôturée', en: 'not closed', ar: 'لم يُقفل' },
+    notYet:    { fr: 'pas encore compté', en: 'not counted yet', ar: 'لم يُعدّ بعد' },
+    openTill:  { fr: 'Une caisse encore ouverte', en: 'One till still open', ar: 'صندوق ما زال مفتوحًا' },
+    openTills: { fr: '{n} caisses encore ouvertes', en: '{n} tills still open', ar: 'صناديق ما زالت مفتوحة: {n}' },
+    leftTill:  { fr: 'Une caisse non clôturée', en: 'One till not closed', ar: 'صندوق لم يُقفل' },
+    leftTills: { fr: '{n} caisses non clôturées', en: '{n} tills not closed', ar: 'صناديق لم تُقفل: {n}' },
     adjust:    { fr: 'Ajustements', en: 'Adjustments', ar: 'التعديلات' },
     refunds:   { fr: 'Remboursements', en: 'Refunds', ar: 'المبالغ المستردة' },
     discounts: { fr: 'Remises accordées', en: 'Discounts given', ar: 'التخفيضات' },
@@ -179,9 +187,12 @@
     var l = LANG();
     return (DAYS[l] || DAYS.fr)[d.getDay()] + ' ' + d.getDate() + ' ' + (MONTHS[l] || MONTHS.fr)[d.getMonth()];
   }
-  function weekdayName(day) {
-    var d = dayDate(day); if (!d) return '';
-    return (DAYS[LANG()] || DAYS.fr)[d.getDay()];
+  /* Le service d'un tiroir : ses heures, le jour où il a été ouvert quand ce n'est
+     pas celui du rapport, et ce qu'il est resté : « encore ouverte » aujourd'hui,
+     « non clôturée » un jour passé (elle a pu être fermée depuis). */
+  function drawerHours(w, day, many) {
+    var on = DR().businessDay(w.openedAt);
+    return [(on && on !== day ? shortLabel(on) + ' ' : '') + hm(w.openedAt), w.closedAt ? hm(w.closedAt) : many ? T(day === DR().today() ? L.stillOpen : L.leftOpen) : ''];
   }
 
   /* ─────────────────────────── les styles ─────────────────────────── */
@@ -263,7 +274,7 @@
 
   /* ─────────────────────── résoudre la journée ─────────────────────── */
 
-  var current = null;   /* la journée à l'écran */
+  var current = null, picked = null;   /* la journée à l'écran, et celle que quelqu'un a choisie */
 
   /* L'index du catalogue coûte une traversée de tous les catalogues chargés.
      Un rendu résout jusqu'à trois journées (celle à l'écran, la référence de
@@ -385,7 +396,7 @@
   function resolve(day) {
     var d = DR(); if (!d) return null;
     var snap = null; try { snap = d.load(day); } catch (_) {}
-    if (!snap || snap.detailTrimmed) snap = d.archive ? d.archive.fill(d.storeSlug(), day, snap, function () { if (current === day && document.querySelector('.dash-genpage [data-kdr]')) render(day); }) : snap;   /* journée élaguée : relue dans l'archive (scorecard 91) */
+    if (!snap || snap.detailTrimmed) snap = d.archive ? d.archive.fill(d.storeSlug(), day, snap, function () { if (current === day && document.querySelector('.dash-genpage [data-kdr]')) render(); }) : snap;   /* journée élaguée : relue dans l'archive (scorecard 91) */
     if (archivedDay(day)) return (apartHere() ? null : snap) || historicalReport(day);
     if (snap && !feedIsAuthoritative(day) && !snapMissesSales(snap, day)) return snap;
     var built = null, opts = { day: day, sales: dashSales(), session: snap ? sessionOf(snap) : {},
@@ -487,23 +498,29 @@
       return {
         net: +snap.net || 0, gross: +snap.gross || 0, txns: +snap.txns || 0,
         has: !!(snap.txns || (snap.refunds && snap.refunds.count)),
-        closed: isClosed(snap),
+        closed: dayState(snap).closed,
       };
     }
     var f = feedTotals(day) || { net: 0, gross: 0, txns: 0 };
     return {
       net: f.net, gross: f.gross, txns: f.txns, has: f.txns > 0,
-      closed: snap ? isClosed(snap) : false,
+      closed: dayState(snap).closed,
     };
   }
 
   /* Une journée est close quand la caisse a posé une heure de fermeture. Les
      archives écrites avant que `closed` n'existe n'ont que `closedAt` et
      `closedCount` — on les lit aussi, sinon tout l'historique déjà classé
-     s'afficherait « non clôturée » à jamais. */
-  function isClosed(r) {
-    if (!r || r.live) return false;
-    return r.closed === false ? false : !!(r.closedAt || r.closed);
+     s'afficherait « non clôturée » à jamais.
+     Fermer une caisse ne clôt pas la journée tant qu'une autre tourne : son
+     argent n'est compté par personne, et la pastille le dit. */
+  function dayState(r) {
+    var closed = !!r && !r.live && r.closed !== false && !!(r.closedAt || r.closed);
+    var now = !!r && r.day === DR().today(), n = 0, words = L.closed;
+    if (closed && DR().drawerSessions) n = DR().drawerSessions(r).filter(function (w) { return !w.closedAt; }).length;
+    if (n) words = now ? (n > 1 ? L.openTills : L.openTill) : (n > 1 ? L.leftTills : L.leftTill);
+    if (!closed) words = now ? L.inProg : L.notClosed;
+    return { closed: closed, open: n, label: T(words).replace('{n}', n), tone: now ? (n ? 'neutral' : 'good') : closed && !n ? 'good' : 'warn' };
   }
 
   /* Le dernier jour qui contient quelque chose, à partir de `before` inclus.
@@ -553,13 +570,13 @@
      information, c'est un artefact de division. */
   /* Le même delta en chiffres, pour l'en-tête du rapport sur le kit (§12). */
   function deltaModel(now, base, baseDay, hasBase) {
-    var note = T(L.vsPrev).replace('{d}', weekdayName(baseDay));
+    var note = T(L.vsPrev).replace('{d}', shortLabel(baseDay).split(' ')[0]);
     if (!hasBase || !base) return { value: null, note: note, none: T(L.noBase) };
     var pct = Math.round(((now - base) / Math.abs(base)) * 100);
     return { value: pct, text: (pct > 0 ? '+' : pct < 0 ? '−' : '') + Math.abs(pct) + ' %', note: note };
   }
   function delta(now, base, baseDay, hasBase) {
-    var name = weekdayName(baseDay);
+    var name = shortLabel(baseDay).split(' ')[0];
     if (!hasBase || !base) {
       return '<div class="d">' + esc(T(L.vsPrev).replace('{d}', name)) + ' · ' + esc(T(L.noBase)) + '</div>';
     }
@@ -695,16 +712,16 @@
   }
 
   if (window.KiwiSalesSummary?.subscribe) window.KiwiSalesSummary.subscribe(function () {
-    if (current && archivedDay(current) && document.querySelector('.dash-genpage [data-kdr]')) render(current);
+    if (current && archivedDay(current) && document.querySelector('.dash-genpage [data-kdr]')) render();
   });
   function render(day) {
     ensureStyles();
     idxMemo = null;
     var d = DR();
     if (!d || !window.Kiwi || !window.Kiwi.appPage) return;
-    var last = d.lastClosedDay();
-    current = day || current || last;
-    var todayD = d.today();
+    var last = d.lastClosedDay(), todayD = d.today();
+    picked = day || picked;   /* sans choix : hier, sauf un hier sans vente quand aujourd'hui en a */
+    current = picked || (feedIsAuthoritative(last) && !totalsFor(last).has && totalsFor(todayD).has ? todayD : last);
     var r = resolve(current);
     r = splitBoutique(current, r) || r;   /* boutique : magasin ici, livraisons dans leur section */
     /* Le rapport est une PIÈCE D'ARCHIVE : il s'intitule avec le magasin qu'il
@@ -723,15 +740,14 @@
     /* ── la barre de navigation ── */
     var isToday = current === todayD;
     var rel = isToday ? T(L.today) : (current === last ? T(L.yesterday) : '');
-    var closed = isClosed(r);
+    var state = dayState(r), closed = state.closed;
     var hasSales = !!(r && (r.txns || (r.refunds && r.refunds.count)));
     var ico = function (n) { return '<i data-icon="' + n + '" aria-hidden="true"></i>'; };
     var monthBtn = '<button type="button" class="kb kmr-month-btn" data-kdr="month">' + ico('calendar_month') + '<span>' + esc(T({fr:'Rapport de fin de mois',en:'End of Month Report',ar:'تقرير نهاية الشهر'})) + '</span></button>';
     var nav = '<div class="kpg-toolbar" data-zone="toolbar"><div data-kdr-day-selector></div>';
     var acts = monthBtn;
     if (hasSales && !r.historical) {
-      var chipTxt = closed ? T(L.closed) : (isToday ? T(L.inProg) : T(L.notClosed));
-      nav += '<span class="kpg-badge ' + (closed || isToday ? 'good' : 'warn') + '">' + esc(chipTxt) + '</span>';
+      nav += '<span class="kpg-badge ' + state.tone + '">' + esc(state.label) + '</span>';
       var moreBtns = '<button type="button" class="kb" data-kdr="csv">' + ico('download') + '<span>' + esc(T(L.csv)) + '</span></button>' + monthBtn;
       acts = (window.Kiwi.pageMore ? window.Kiwi.pageMore(moreBtns) : moreBtns)
         + '<button data-activation=write type="button" class="kb" data-kdr="print">' + ico('print') + '<span>' + esc(T(L.print)) + '</span></button>';
@@ -785,15 +801,19 @@
        écrivait celle de la première vente sous « Ouverture » (11:48 pour un
        service ouvert la veille à 23:50). On nomme ce qu'on montre. */
     var openedKnown = r.openedAt && r.openedKnown !== false;
-    if (openedKnown) push(T(L.openedAt), hm(r.openedAt));
+    /* Plusieurs services : la journée va de la première ouverture à la dernière
+       fermeture, et c'est chaque tiroir, plus bas, qui dit par qui il a été tenu. */
+    var tills = r.live || !d.drawerSessions ? [] : d.drawerSessions(r), many = tills.length > 1;
+    var shut = !many ? r.closedAt : state.open ? 0 : Math.max.apply(null, tills.map(function (w) { return w.closedAt; }));
+    if (openedKnown || many) push(T(L.openedAt), drawerHours(many ? tills[0] : r, r.day)[0]);
     else push(T(L.firstSale), hm(r.firstSaleAt || r.openedAt));
     /* L'astérisque muet d'avant (« 19:42 * ») ne disait pas ce qu'il marquait.
        Une journée non clôturée n'a pas d'heure de fermeture — elle a une
        dernière vente, et c'est ce mot-là qu'on écrit. */
-    if (r.closedAt) push(T(L.closedAt), hm(r.closedAt));
+    if (shut) push(T(L.closedAt), hm(shut));
     else if (r.lastSaleAt) push(T(L.lastSale), hm(r.lastSaleAt));
-    push(T(L.openedBy), r.openedBy);
-    if (r.closedAt) push(T(L.closedBy), r.closedBy);
+    if (!many) push(T(L.openedBy), r.openedBy);
+    if (!many && r.closedAt) push(T(L.closedBy), r.closedBy);
     var idLine = idCells.join(' · ');
 
     /* ── les quatre chiffres, chacun avec sa référence ── */
@@ -831,7 +851,7 @@
     /* Les avoirs, comme sur le Z de la caisse : ni l'un ni l'autre n'est de l'argent encaissé,
        mais un ticket réglé en avoir a fait sortir de la marchandise. */
     var av = r.avoirs || {};
-    if (av.issued || av.used) acompteBlock += '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(T({fr:'Avoirs',en:'Credit notes',ar:'سندات الاسترجاع'})) + '</span></div>'
+    if (av.issued || av.used || av.gifts) acompteBlock += '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(T(av.gifts ? {fr:'Avoirs et cartes cadeaux',en:'Credit notes and gift cards',ar:'سندات الاسترجاع وبطاقات الهدايا'} : {fr:'Avoirs',en:'Credit notes',ar:'سندات الاسترجاع'})) + '</span></div>' + (av.gifts ? row(T({fr:'Cartes cadeaux vendues',en:'Gift cards sold',ar:'بطاقات هدايا مبيعة'}) + ' (' + (av.giftsCount || 0) + ')', money(av.gifts) + ' ' + CUR()) : '')
       + (av.issued ? row(T({fr:'Avoirs émis',en:'Credit notes issued',ar:'سندات استرجاع صادرة'}) + ' (' + (av.issuedCount || 0) + ')', money(av.issued) + ' ' + CUR()) : '')
       + (av.used ? row(T({fr:'Réglé en avoir',en:'Paid with credit note',ar:'مدفوع بسند استرجاع'}) + ' (' + (av.usedCount || 0) + ')', money(av.used) + ' ' + CUR()) : '') + '</div>';
 
@@ -842,12 +862,12 @@
       cashBlock = '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(T(L.drawer)) + '</span></div>'
         + '<div class="kdr-note">' + esc(T(L.noDrawer)) + '</div></div>';
     } else {
-      var drawers = d.drawerSessions ? d.drawerSessions(r) : [];
+      var drawers = tills;
       if (!drawers.length) drawers = [{ cash: cash, openedAt: r.openedAt, closedAt: r.closedAt }];
       cashBlock = drawers.map(function (drawer) {
       var cash = drawer.cash || {};
       var cr = row(T(L.opening), money(cash.opening) + ' ' + CUR());
-      cr += row(T(L.cashIn), '+ ' + money(cash.sales) + ' ' + CUR()) + (DZ && DZ.cash && drawers.length === 1 ? row(DZ.drawerLabel, money(DZ.cash) + ' ' + CUR()) : '');
+      cr += row(T(L.cashIn), '+ ' + money(cash.sales) + ' ' + CUR()) + (cash.refunds > 0 ? row(T(L.cashBack), money(cash.refunds) + ' ' + CUR(), 'sub') : '') + (DZ && DZ.cash && drawers.length === 1 ? row(DZ.drawerLabel, money(DZ.cash) + ' ' + CUR()) : '');
       if (cash.tips) cr += row(T(L.cashTips), '+ ' + money(cash.tips) + ' ' + CUR());
       (cash.movements || []).forEach(function (m) {
         cr += row(m.reason || (m.type === 'in' ? '↑' : '↓'), (m.type === 'in' ? '+ ' : '− ') + money(m.amount) + ' ' + CUR(), 'sub');
@@ -856,12 +876,12 @@
       cr += cash.counted != null
         ? row(T(L.counted), money(cash.counted) + ' ' + CUR())
           + row(T(L.ecart), ((cash.ecart > 0 ? '+ ' : cash.ecart < 0 ? '− ' : '') + money(Math.abs(cash.ecart)) + ' ' + CUR()))
-        : row(T(L.counted), T(L.notCount));
+        : row(T(L.counted), T(drawer.closedAt || r.day !== DR().today() ? L.notCount : L.notYet));
       /* Les mouvements hors ventes se disent même quand il n'y en a pas : « rien
          n'est sorti du tiroir » est une information, une section absente non. */
       if (!(cash.movements || []).length) cr += '<div class="kdr-note">' + esc(T(L.movesNone)) + '</div>';
       return '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(T(L.drawer)) + '</span><em>'
-        + esc(hm(drawer.openedAt) + (drawer.closedAt ? ' · ' + hm(drawer.closedAt) : '')) + '</em></div>' + cr + '</div>';
+        + esc(drawerHours(drawer, r.day, many).filter(Boolean).join(' · ')) + (many && (drawer.closedBy || drawer.openedBy) ? ' · <bdi>' + esc(drawer.closedBy || drawer.openedBy) + '</bdi>' : '') + '</em></div>' + cr + '</div>';
       }).join('') + (window.KiwiDayReportConflicts ? window.KiwiDayReportConflicts.html(r, { LANG: LANG, esc: esc, hm: hm, money: money, CUR: CUR, row: row }) : '');
     }
 
@@ -897,7 +917,7 @@
       /* Le même compte que le Z de la caisse : les pièces vendues (brut), et à part celles rendues. */
       var sold = r.items != null ? r.items : r.categories.reduce(function (n, c) { return n + (+c.qty || 0); }, 0);
       var itemRows = row(T({fr:'Articles vendus',en:'Items sold',ar:'المنتجات المباعة'}), qty(Math.round(sold * 100) / 100), 'total')
-        + (r.itemsReturned ? row(T({fr:'Articles rendus',en:'Items returned',ar:'المنتجات المرتجعة'}), '− ' + qty(r.itemsReturned)) : '');
+        + (r.itemsReturned ? row(T({fr:'Articles rendus ou échangés',en:'Items returned or exchanged',ar:'المنتجات المرتجعة أو المستبدلة'}), qty(r.itemsReturned)) : '');
       catBlock = '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(V.cats.charAt(0).toUpperCase() + V.cats.slice(1)) + '</span><em>'
         + esc(String(r.categories.length)) + '</em></div>' + cats + cover + itemRows + '</div>';
     } else {
@@ -963,7 +983,7 @@
     bind(page, r);
     kitPublish({
       day: current, dayLabel: dayLabel(current), rel: rel,
-      status: closed ? T(L.closed) : (isToday ? T(L.inProg) : T(L.notClosed)),
+      status: state.label,
       netLabel: T(L.net), netText: money(r.net), unit: 'MAD', netDelta: deltaModel(r.net, base.net, baseDay, base.has),
       tiles: [
         { key: 'txns', label: T(L.txns), value: String(r.txns), delta: deltaModel(r.txns, base.txns, baseDay, base.has) },
@@ -1011,7 +1031,7 @@
         var dl = report && !apartHere() && report.deliverySplit;
         var first = printReport(report, dl ? { title: T({ fr: 'Rapport Z · hors livraisons', en: 'Z report · excluding deliveries', ar: 'تقرير Z · بدون التوصيلات' }).toUpperCase() } : null);
         if (dl) Promise.resolve(first).then(function () { printReport(dl, { title: T({ fr: 'Rapport Z · livraisons', en: 'Z report · deliveries', ar: 'تقرير Z · التوصيلات' }).toUpperCase(),
-          netLabel: T({ fr: 'Net livraisons', en: 'Deliveries net', ar: 'صافي التوصيلات' }).toUpperCase(), noDrawer: true, copy: isClosed(report) ? '' : 'PROVISOIRE' }); });
+          netLabel: T({ fr: 'Net livraisons', en: 'Deliveries net', ar: 'صافي التوصيلات' }).toUpperCase(), noDrawer: true, copy: dayState(report).closed ? '' : 'PROVISOIRE' }); });
         return;
       }
       if (a === 'csv') {   /* l'export garde la journée entière */
@@ -1028,12 +1048,12 @@
     var d = DR(); var V = d ? d.vocab() : { items: 'articles', cat: 'catégorie' };
     var st = storeInfo();
     return window.KiwiPrinter.printDayReport(Object.assign({
-      report: r,
+      report: r, desk: true,
       shop: st.name || (r.store && r.store.name) || 'Kiwi',
       address: st.location || (r.store && r.store.location) || '',
       title: T(L.title).toUpperCase(),
       dateLabel: dayLabel(r.day),
-      copy: isClosed(r) ? '' : 'PROVISOIRE',
+      copy: dayState(r).closed ? '' : 'PROVISOIRE',
       openedLabel: r.openedAt && r.openedKnown !== false ? hm(r.openedAt) : '',
       closedLabel: r.closedAt ? hm(r.closedAt) : '',
       detailTitle: String(V.cats || 'catégories').toUpperCase(),
@@ -1041,7 +1061,7 @@
       netLabel: T(L.net).toUpperCase(),
       unitWord: V.items,
       unitWordOne: V.item,
-      notCounted: T(L.notCount),
+      notCounted: T(r.closedAt || r.day !== DR().today() ? L.notCount : L.notYet),
       methodLabels: METHODS[LANG()] || METHODS.fr,
       fmt: money,
     }, extra || {}));
@@ -1058,13 +1078,13 @@
     var q = function (arr) {
       return arr.map(function (v) {
         var s = String(v == null ? '' : v);
-        if (/^[\t\r ]*[=+\-@]/.test(s)) s = "'" + s;
+        if (/^[\t\r ]*[=+\-@]/.test(s) && !/^-\d+([.,]\d+)?$/.test(s)) s = "'" + s;
         return '"' + s.replace(/"/g, '""') + '"';
       }).join(',');
     };
     var out = [];
     out.push(q([T(L.title), st.name || (r.store && r.store.name) || '', dayLabel(r.day)]));
-    out.push(q([isClosed(r) ? T(L.closed) : T(L.notClosed)]));
+    out.push(q([dayState(r).label]));
     out.push('');
     out.push(q([T(L.net), raw2(r.net), 'MAD']));
     out.push(q([T(L.gross), raw2(r.gross), 'MAD']));
@@ -1085,14 +1105,15 @@
       drawers.forEach(function (drawer) {
       var cash = drawer.cash;
       out.push('');
-      out.push(q([T(L.drawer), 'MAD', hm(drawer.openedAt), hm(drawer.closedAt)]));
+      out.push(q([T(L.drawer), 'MAD'].concat(drawerHours(drawer, r.day, drawers.length > 1), drawer.closedBy || drawer.openedBy || [])));
       out.push(q([T(L.opening), raw2(cash.opening)]));
       out.push(q([T(L.cashIn), raw2(cash.sales)]));
+      if (cash.refunds > 0) out.push(q([T(L.cashBack), raw2(cash.refunds)]));
       (cash.movements || []).forEach(function (m) {
         out.push(q([m.reason || m.type, (m.type === 'out' ? '-' : '') + raw2(m.amount)]));
       });
       out.push(q([T(L.expected), raw2(cash.expected)]));
-      out.push(q([T(L.counted), cash.counted == null ? T(L.notCount) : raw2(cash.counted)]));
+      out.push(q([T(L.counted), cash.counted == null ? T(drawer.closedAt || r.day !== DR().today() ? L.notCount : L.notYet) : raw2(cash.counted)]));
       if (cash.counted != null) out.push(q([T(L.ecart), raw2(cash.ecart)]));
       });
     }
@@ -1132,10 +1153,10 @@
   function install() {
     var K = window.Kiwi;
     if (!K || !K.handlers) return false;
-    K.handlers['nav-' + NAV] = function () {
+    K.handlers['nav-' + NAV] = function (_el, day) {   /* la cloche ouvre la journée de la clôture dont elle parle */
       var d = DR(), m = /^#\/([^?]*)\?(?:.*&)?r=([^&]*)/.exec(String((window.location && window.location.hash) || ''));
       var r = d && m && m[1] === NAV ? m[2] : '';
-      render(r === 'aujourdhui' ? d.today() : r === 'hier' ? d.lastClosedDay() : null);
+      render(d && /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= d.today() ? day : r === 'aujourdhui' ? d.today() : r === 'hier' ? d.lastClosedDay() : null);
     };
     return true;
   }
@@ -1153,18 +1174,18 @@
   window.addEventListener('load', function () {
     if (window.KiwiDayReport && window.KiwiDayReport.subscribe) {
       window.KiwiDayReport.subscribe(function () {
-        if (document.querySelector('.dash-genpage [data-kdr]')) render(current);
+        if (document.querySelector('.dash-genpage [data-kdr]')) render();
       });
     }
     if (window.KiwiSales && window.KiwiSales.subscribe) {
       window.KiwiSales.subscribe(function () {
-        if (document.querySelector('.dash-genpage [data-kdr]')) render(current);
+        if (document.querySelector('.dash-genpage [data-kdr]')) render();
       });
     }
     /* Changement d'établissement : le rapport suit le magasin à l'écran. */
     if (window.KiwiVenue && window.KiwiVenue.subscribe) {
       window.KiwiVenue.subscribe(function () {
-        current = null;
+        current = picked = null;
         if (document.querySelector('.dash-genpage [data-kdr]')) render(null);
       });
     }

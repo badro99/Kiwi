@@ -53,6 +53,9 @@ async function visit(tr, { hold = null, lost = null, phone = true, real = false 
   await page.setViewport(phone ? { width: 390, height: 844, isMobile: true, hasTouch: true } : { width: 1280, height: 860 });
   await page.evaluateOnNewDocument((account) => {
     try { localStorage.setItem('kiwiLang', 'fr'); localStorage.setItem('kiwiSkipOnboard', '1'); if (account) { localStorage.setItem('kiwiDemos', '0'); localStorage.setItem('kiwiOnboarded', '1'); } } catch (_) {}
+    /* L'après-midi, toujours : avant la première vente du jour, la démo n'a pas de panier moyen et sa carte montre « · ». */
+    const Real = Date, now = new Real(), ahead = new Real(now.getFullYear(), now.getMonth(), now.getDate(), 15).getTime() - now.getTime();
+    window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + ahead); } static now() { return Real.now() + ahead; } };
     const seen = window.__seen = { pages: [], ran: [], loads: 0, opening: null };
     window.addEventListener('load', () => { seen.nativeLoad = performance.now(); });
     document.addEventListener('DOMContentLoaded', () => {

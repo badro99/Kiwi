@@ -36,7 +36,7 @@
         const major = function (n) { return n / 100; }
         const ledgerFigures = function (journal, cashMovements, sinceMs) {
               const hasSince = typeof sinceMs === 'number' && Number.isFinite(sinceMs);
-              let revenueC = 0, cardC = 0, cashC = 0, tipsC = 0, cashTipsC = 0, txns = 0;
+              let revenueC = 0, cardC = 0, cashC = 0, cashBackC = 0, tipsC = 0, cashTipsC = 0, txns = 0;   // cashBackC : rendu en espèces par CE tiroir, déjà déduit de cashC
               for (const e of journal) {
                 if (!e || e.voided) continue;
                 if (e.kind === 'refund' && e.refundSyncStatus === 'rejected'
@@ -51,7 +51,7 @@
                    a 20 MAD refund display 2 transactions and a 40 MAD average basket. */
                 if ((e.amount > 0 || e.kind === 'complimentary') && e.kind !== 'refund') txns++;
                 revenueC += minor(e.amount);
-                if (e.method === 'cash') cashC += minor(e.amount); else if (e.method !== 'platform' && e.method !== 'acompte') cardC += minor(e.amount);   // une plateforme a encaissé, un acompte de réservation reçu avant : ni espèces ni carte
+                if (e.method === 'cash') { cashC += minor(e.amount); if (e.kind === 'refund' && e.otherTill !== true) cashBackC -= minor(e.amount); } else if (e.method !== 'platform' && e.method !== 'acompte') cardC += minor(e.amount);   // une plateforme a encaissé, un acompte de réservation reçu avant : ni espèces ni carte
                 const tip = e.tip || 0;
                 tipsC += minor(tip);
                 if (e.method === 'cash') cashTipsC += minor(tip);
@@ -68,7 +68,7 @@
               return {
                 revenue: major(revenueC),
                 card: major(cardC),
-                cash: major(cashC),
+                cash: major(cashC), cashBack: major(cashBackC),
                 tips: major(tipsC),
                 cashTips: major(cashTipsC),
                 txns,
@@ -84,12 +84,12 @@
               };
         }
         const reportFigures = function (rows) {
-          var grossC = 0, refundC = 0, refundN = 0, txns = 0;
+          var grossC = 0, refundC = 0, refundN = 0, cashBackC = 0, txns = 0;
           var methodsC = Object.create(null), tipsC = 0, cashTipsC = 0;
           rows.forEach(function (s) {
               var isRefund = s.kind === 'refund' || s.amount < 0;
               var magC = minor(Math.abs(s.amount)), tipC = minor(s.tip);
-              if (isRefund) { refundC += magC; refundN++; }
+              if (isRefund) { refundC += magC; refundN++; if ((s.method || 'cash') === 'cash' && s.otherTill !== true) cashBackC += magC; }
               else { grossC += minor(s.amount); txns++; }
               var m = s.method || 'cash';
               var tenderParts = !isRefund && s.parts && s.parts.length ? s.parts : null;
@@ -103,7 +103,7 @@
           });
           var methods = Object.create(null); for (var k in methodsC) methods[k] = major(methodsC[k]);
           return { gross: major(grossC), net: major(grossC - refundC), txns: txns,
-            refunds: { count: refundN, amount: major(refundC) }, methods: methods,
+            refunds: { count: refundN, amount: major(refundC) }, cashBack: major(cashBackC), methods: methods,
             tips: major(tipsC), cashTips: major(cashTipsC) };
         }
         const expectedCash = function (opening, cash, tips, movesIn, movesOut, gap) {
@@ -173,13 +173,13 @@
       }
 
       const voidMapById = new Map();
-      const voidMapByRef = new Map();
+      const voidMapByRef = new Map(), voidIdByRef = new Map();
       if (Array.isArray(voidEvents)) {
         voidEvents.forEach((ev) => {
           if (!ev) return;
           const vts = ev.voidTs != null ? Number(ev.voidTs) : (ev.vts != null ? Number(ev.vts) : null);
           if (ev.id) voidMapById.set(String(ev.id), vts);
-          if (ev.ref) voidMapByRef.set(String(ev.ref), vts);
+          if (ev.ref) { voidMapByRef.set(String(ev.ref), vts); voidIdByRef.set(String(ev.ref), String(ev.id || '')); }
         });
       }
 
@@ -241,6 +241,10 @@
 
           // Bare table numbers or table sales with non-fiscal refs MUST NEVER be matched by ref
           allowRefMatch = !isBareTable && (!isTableSale || (!isTableSeat && isFormattedFiscal(entryRef)));
+          /* Même référence, deux ventes (25 déc. 2026) : une part annulée puis réglée de nouveau garde « 11 · Part 1 ». Réglée dans
+             la minute, elle sortait du journal à son tour et le Z comptait ses espèces en moins. Quand le serveur nomme la vente
+             annulée et que celle-ci a son propre numéro, seul le numéro décide. */
+          if (e.serverSaleId && voidIdByRef.get(entryRef)) allowRefMatch = false;
 
           if (hit(entryRef)) {
             refHitInFeed = true;

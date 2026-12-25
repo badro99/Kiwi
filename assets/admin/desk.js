@@ -279,7 +279,7 @@
       return;
     }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    var k = e.key.toLowerCase(), S = state(), list = visible(S), i = list.findIndex(function (x) { return String(x.id) === S.shown; });
+    var k = String(e.key || '').toLowerCase(), S = state(), list = visible(S), i = list.findIndex(function (x) { return String(x.id) === S.shown; });
     if (k === 'escape' && phone.matches && S.sel) { back(); return; }
     if (k === 'r') { var box = parts.detail.querySelector('textarea'); if (box) { e.preventDefault(); box.focus(); } return; }
     if ((k !== 'j' && k !== 'k') || !list.length) return;

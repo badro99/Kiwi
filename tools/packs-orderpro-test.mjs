@@ -173,7 +173,7 @@ function boot(lang) {
 const fakeEnv = (menu) => ({ DB: { prepare: () => ({ bind: () => ({ first: async () => ({ data: JSON.stringify(menu), updated_ts: 1 }) }) }) } });
 const group = (dom, key) => dom.sheet().children.find((g) => g.dataset.opt === key);
 const chip = (dom, key, choice) => group(dom, key).children.find((c) => c.dataset.choice === choice);
-const addDisabled = (dom) => dom.node('#custom-add-btn').disabled;
+const addDisabled = (dom) => dom.node('#custom-add-btn').getAttribute('aria-disabled') === 'true';
 
 /* ── 1. The rule copy in orderpro-menu.js is the server's rule ───────────── */
 {
@@ -280,10 +280,18 @@ for (const lang of ['fr', 'en', 'ar']) {
   ok(app.guest && app.guest._test && typeof app.guest._test.unitPriceOf === 'function', lang + ': the guest bridge is loaded');
   eq(app.guest._test.unitPriceOf(bene, lines[0].options), 128, lang + ': a reordered pack line keeps its +50');
 
-  /* Re-open to edit (menu-changed): the sheet starts clean, pack off. */
+  /* Re-open to edit (menu-changed): the guest's own picks are still there, minus what the carte dropped. */
   const key = [...api.cart.keys()][0];
   api.openCustomizer(bene, 1, key);
-  ok(group(dom, 'pk_brunch').children[0].getAttribute('aria-checked') === 'false' && group(dom, 'st_hot').hidden, lang + ': re-opened sheet starts with the pack off');
+  ok(group(dom, 'pk_brunch').children[0].getAttribute('aria-checked') === 'true' && !group(dom, 'st_hot').hidden, lang + ': the re-opened sheet keeps the pack the guest took');
+  ok(!addDisabled(dom), lang + ': every step is still answered');
+  api.closeCustomizer();
+  const lesser = { ...bene, options: bene.options.map((o) => o.key === 'st_hot' ? { ...o, choices: o.choices.filter((c) => c.id !== 'sc_cap') } : o) };
+  api.openCustomizer(lesser, 1, key);
+  ok(addDisabled(dom), lang + ': the drink that ran out must be answered again, the other steps are kept');
+  api.closeCustomizer();
+  api.openCustomizer(bene, 1);
+  ok(group(dom, 'pk_brunch').children[0].getAttribute('aria-checked') === 'false' && group(dom, 'st_hot').hidden, lang + ': the same dish opened from the menu still starts with nothing taken');
   api.closeCustomizer();
 }
 

@@ -120,7 +120,7 @@
       'KIWI · RAPPORT JOURNALIER DÉTAILLÉ': 'KIWI · DETAILED DAILY REPORT', 'Établissement': 'Establishment', 'Journée': 'Day', 'Statut': 'Status',
       'Clôturée': 'Closed', 'Provisoire': 'Provisional', 'Généré le': 'Generated on', 'Source clôture': 'Closing source', 'caisse': 'till',
       'SYNTHÈSE': 'SUMMARY', 'Indicateur': 'Indicator', 'Valeur': 'Value', 'Unité': 'Unit', 'Ouverture': 'Opening', 'Fermeture': 'Closing',
-      'Ouvert par': 'Opened by', 'Fermé par': 'Closed by', 'Non renseigné': 'Not provided', 'Net après remboursements': 'Net after refunds',
+      'Ouvert par': 'Opened by', 'Fermé par': 'Closed by', 'Non renseigné': 'Not provided', 'Non compté': 'Not counted', 'Pas encore compté': 'Not counted yet', 'encore ouverte': 'still open', 'non clôturée': 'not closed', 'Net après remboursements': 'Net after refunds',
       'Ventes avant remboursements': 'Sales before refunds', 'Créances': 'Receivables', 'Transactions': 'Transactions', 'Ticket moyen': 'Average ticket',
       'Couverture du détail produit': 'Product detail coverage',
       'VENTES DÉTAILLÉES': 'DETAILED SALES', 'Heure': 'Time', 'Référence': 'Reference', 'Montant (MAD)': 'Amount (MAD)', 'Paiement': 'Payment',
@@ -128,7 +128,7 @@
       'Détail des tickets indisponible dans le grand livre pour cette journée. Les agrégats de clôture restent disponibles.': 'Ticket detail is not available in the ledger for this day. Closing totals remain available.',
       'CONTRÔLE': 'CHECK', 'Grand livre': 'Ledger', 'Clôture': 'Closing', 'Écart': 'Variance', 'Rapproché': 'Reconciled', 'À vérifier': 'To verify',
       'PAIEMENTS & TIROIR': 'PAYMENTS & CASH DRAWER', 'Valeur (MAD)': 'Value (MAD)', 'Détail': 'Detail', 'Service': 'Service',
-      'Fond d’ouverture': 'Opening float', 'Espèces encaissées': 'Cash collected', 'Attendu': 'Expected', 'Compté': 'Counted', 'Mouvement': 'Movement',
+      'Fond d’ouverture': 'Opening float', 'Espèces encaissées': 'Cash collected', 'Remboursé en espèces, déjà déduit': 'Refunded in cash, already deducted', 'Attendu': 'Expected', 'Compté': 'Counted', 'Mouvement': 'Movement',
       'ARTICLES VENDUS': 'ITEMS SOLD', 'Catégorie': 'Category', 'CA brut (MAD)': 'Gross revenue (MAD)', 'Aucun détail produit disponible.': 'No product detail available.',
       'Non classé': 'Uncategorised',
       'MATIÈRES UTILISÉES': 'MATERIALS USED', 'Matière': 'Material', 'Identifiant stock': 'Stock ID', 'Quantité': 'Quantity', 'Coût mesuré (MAD)': 'Measured cost (MAD)',
@@ -154,7 +154,7 @@
       'KIWI · RAPPORT JOURNALIER DÉTAILLÉ': 'KIWI · التقرير اليومي المفصّل', 'Établissement': 'المؤسسة', 'Journée': 'اليوم', 'Statut': 'الحالة',
       'Clôturée': 'مغلقة', 'Provisoire': 'مؤقتة', 'Généré le': 'تاريخ الإنشاء', 'Source clôture': 'مصدر الإقفال', 'caisse': 'الصندوق',
       'SYNTHÈSE': 'الملخص', 'Indicateur': 'المؤشر', 'Valeur': 'القيمة', 'Unité': 'الوحدة', 'Ouverture': 'الافتتاح', 'Fermeture': 'الإغلاق',
-      'Ouvert par': 'فُتح بواسطة', 'Fermé par': 'أُغلق بواسطة', 'Non renseigné': 'غير مُدخل', 'Net après remboursements': 'الصافي بعد المبالغ المستردة',
+      'Ouvert par': 'فُتح بواسطة', 'Fermé par': 'أُغلق بواسطة', 'Non renseigné': 'غير مُدخل', 'Non compté': 'غير محسوب', 'Pas encore compté': 'لم يُعدّ بعد', 'encore ouverte': 'ما زال مفتوحًا', 'non clôturée': 'لم يُقفل', 'Net après remboursements': 'الصافي بعد المبالغ المستردة',
       'Ventes avant remboursements': 'المبيعات قبل المبالغ المستردة', 'Créances': 'المستحقات', 'Transactions': 'المعاملات', 'Ticket moyen': 'متوسط التذكرة',
       'Couverture du détail produit': 'تغطية تفاصيل المنتجات',
       'VENTES DÉTAILLÉES': 'المبيعات بالتفصيل', 'Heure': 'الوقت', 'Référence': 'المرجع', 'Montant (MAD)': 'المبلغ (MAD)', 'Paiement': 'الدفع',
@@ -162,7 +162,7 @@
       'Détail des tickets indisponible dans le grand livre pour cette journée. Les agrégats de clôture restent disponibles.': 'تفاصيل التذاكر غير متاحة في دفتر الأستاذ لهذا اليوم. تبقى مجاميع الإقفال متاحة.',
       'CONTRÔLE': 'مراقبة', 'Grand livre': 'دفتر الأستاذ', 'Clôture': 'الإقفال', 'Écart': 'الفارق', 'Rapproché': 'مطابق', 'À vérifier': 'للتحقق',
       'PAIEMENTS & TIROIR': 'المدفوعات والصندوق', 'Valeur (MAD)': 'القيمة (MAD)', 'Détail': 'التفاصيل', 'Service': 'الخدمة',
-      'Fond d’ouverture': 'رصيد الافتتاح', 'Espèces encaissées': 'النقد المقبوض', 'Attendu': 'المتوقع', 'Compté': 'المعدود', 'Mouvement': 'حركة',
+      'Fond d’ouverture': 'رصيد الافتتاح', 'Espèces encaissées': 'النقد المقبوض', 'Remboursé en espèces, déjà déduit': 'مُرجَع نقدًا، مخصوم مسبقًا', 'Attendu': 'المتوقع', 'Compté': 'المعدود', 'Mouvement': 'حركة',
       'ARTICLES VENDUS': 'المنتجات المباعة', 'Catégorie': 'الفئة', 'CA brut (MAD)': 'رقم المعاملات الإجمالي (MAD)', 'Aucun détail produit disponible.': 'لا تتوفر تفاصيل المنتجات.',
       'Non classé': 'غير مصنف',
       'MATIÈRES UTILISÉES': 'المواد المستعملة', 'Matière': 'المادة', 'Identifiant stock': 'معرّف المخزون', 'Quantité': 'الكمية', 'Coût mesuré (MAD)': 'التكلفة المقيسة (MAD)',
@@ -219,7 +219,7 @@
     return row.map(function (v) {
       var s = String(v == null ? '' : v);
       /* A customer/product name is untrusted spreadsheet input. */
-      if (/^[\t\r ]*[=+\-@]/.test(s)) s = "'" + s;
+      if (/^[\t\r ]*[=+\-@]/.test(s) && !/^-\d+([.,]\d+)?$/.test(s)) s = "'" + s;   // « -22.5 » est un nombre : écrit en texte, le tableur l'oubliait dans sa somme
       return '"' + s.replace(/"/g, '""') + '"';
     }).join(',');
   }
@@ -271,18 +271,24 @@
     } catch (_) {}
     return { mad:null, src:null };
   }
+  /* Un remboursement retire ce qu'il rend : le plat, et l'argent au prix où il avait été payé. Une somme
+   * rendue sans article choisi (share) retire l'argent, jamais une part de plat. */
+  function isBack(s) { return s.kind === 'refund' || s.amount < 0; }
+  /* Le grand livre contient les remboursements : il se compare au net du rapport, pas au brut. */
+  function closedNet(report) { return num(report.net != null ? report.net : report.gross); }
+  function named(s) { return s.lines.filter(function (l) { return l.share !== true; }); }
   function products(report, sales) {
     var by = Object.create(null);
     sales.forEach(function (s) {
-      var basketTotal=s.lines.reduce(function(sum,l){return sum+lineTotal(l);},0);
+      var back=isBack(s), sign=back?-1:1, basketTotal=s.lines.reduce(function(sum,l){return sum+lineTotal(l);},0);
       /* A ticket-level discount belongs to every line pro rata.  Reporting
        * catalogue totals here would overstate product revenue and every margin
        * derived from it. */
-      var revenueScale=basketTotal>0&&s.amount>=0?Math.min(1,s.amount/basketTotal):1;
+      var revenueScale=basketTotal>0?Math.min(1,Math.abs(s.amount)/basketTotal):1;
       s.lines.forEach(function (l) {
         var name = lineName(l), id = lineId(l), key = id || ('name:' + norm(name));
         var p = by[key] || (by[key] = { id:id, name:name, cat:lineCat(l), qty:0, revenue:0, cost:0, costKnown:true, costSrc:'' });
-        var qty = lineQty(l), total = lineTotal(l)*revenueScale, c = costOf(l);
+        var qty = back && l.share === true ? 0 : sign*lineQty(l), total = sign*lineTotal(l)*revenueScale, c = costOf(l);
         p.qty += qty; p.revenue += total;
         if (c.mad == null) p.costKnown = false;
         else { p.cost += num(c.mad) * qty; p.costSrc = c.src || p.costSrc; }
@@ -298,6 +304,7 @@
       }); });
     }
     return Object.keys(by).map(function (k) { var p=by[k]; p.qty=r2(p.qty); p.revenue=r2(p.revenue); p.cost=r2(p.cost); return p; })
+      .filter(function (p) { return p.qty || p.revenue; })   // vendu puis rendu en entier : rien à dire
       .sort(function (a,b) { return b.revenue-a.revenue; });
   }
   function recipeIdFor(l, d) {
@@ -309,7 +316,8 @@
     var d = costDoc(), by = Object.create(null), covered = 0, eligible = 0;
     var ingByStock = Object.create(null);
     (d.ingredients || []).forEach(function (x) { if (x) ingByStock[String(x.stockId || String(x.id || '').replace(/^stock:/,''))] = x; });
-    sales.forEach(function (s) { s.lines.forEach(function (l) {
+    /* Un plat remboursé a été cuisiné : le stock ne revient pas, ses matières restent utilisées une fois. */
+    sales.forEach(function (s) { if (!isBack(s)) s.lines.forEach(function (l) {
       /* Match the stock-consumption ledger: labour, tips, taxes and payment
        * lines cannot consume ingredients and must not lower recipe coverage. */
       if (['service','tip','tax','payment','class','pt'].indexOf(lineKind(l)) >= 0) return;
@@ -368,9 +376,16 @@
     return {openedAt:report&&report.openedAt,closedAt:report&&report.closedAt,openedBy:report&&report.openedBy,closedBy:report&&report.closedBy,openingFloat:c.opening,cashMovements:c.movements||[],countedCash:c.counted,discounts:report&&report.discounts&&report.discounts.amount,discountsCount:report&&report.discounts&&report.discounts.count,cancels:report&&report.cancels,handovers:report&&report.handovers||[],avoirs:report&&report.avoirs||null,itemsReturned:report&&report.itemsReturned};
   }
   function reportDrawers(report) {
+    /* Service en cours : la caisse n'a pas encore envoyé son tiroir. Fond et attendu sont inconnus, pas à zéro. */
+    if(report.live)return[{openedAt:report.openedAt,cash:Object.assign({},report.cash,{opening:null,expected:null})}];
     var d=window.KiwiDayReport;
     var rows=d&&d.drawerSessions?d.drawerSessions(report):report.drawerSessions||[];
     return rows.length?rows:[{openedAt:report.openedAt,closedAt:report.closedAt,cash:report.cash||{}}];
+  }
+  /* Une caisse que personne n'a encore fermée n'est pas une caisse « non renseignée ». Un jour passé, on dit ce qu'il en était ce jour-là. */
+  function drawerState(drawer, report) {
+    var now = report.day === window.KiwiDayReport.today(report.store && report.store.slug);
+    return {until: drawer.closedAt ? hm(drawer.closedAt, report) : report.live ? '' : now ? 'encore ouverte' : 'non clôturée', count: drawer.closedAt || !now ? 'Non compté' : 'Pas encore compté'};
   }
   function reportClosures(report) {
     var d=window.KiwiDayReport;
@@ -402,8 +417,8 @@
     out.push(q([c('Source clôture'),c(report.source||'caisse')]));
     if(chosen.summary){section(out,c('SYNTHÈSE'),[c('Indicateur'),c('Valeur'),c('Unité')]);[[c('Ouverture'),hm(report.openedAt||report.firstSaleAt, report),''],[c('Fermeture'),hm(report.closedAt, report),''],[c('Ouvert par'),report.openedBy||c('Non renseigné'),''],[c('Fermé par'),report.closedBy||c('Non renseigné'),''],[c('Net après remboursements'),raw(report.net),'MAD'],[c('Ventes avant remboursements'),raw(report.gross),'MAD'],[c('Créances'),raw(report.receivable),'MAD'],[c('Transactions'),report.txns,''],[c('Ticket moyen'),raw(report.basket),'MAD'],[c('Couverture du détail produit'),num(report.coverage),'%']].forEach(function(x){out.push(q(x));});}
     if(chosen.summary&&window.KiwiDayReportVat){out.push('');window.KiwiDayReportVat.csvRows(report.vat,uiLang()).forEach(function(x,i){out.push(q(i===0?['## '+x[0]].concat(x.slice(1)):x));});}
-    if(chosen.sales){section(out,c('VENTES DÉTAILLÉES'),[c('Heure'),c('Référence'),c('Montant (MAD)'),c('Paiement'),c('Canal'),c('Encaisseur'),c('Libellé'),c('Article'),c('Qté'),c('Total ligne (MAD)')]);if(!ctx.sales.length)out.push(q([c('Détail des tickets indisponible dans le grand livre pour cette journée. Les agrégats de clôture restent disponibles.')]));ctx.sales.forEach(function(s){if(!s.lines.length)out.push(q([hm(s.ts, report),s.ref,raw(s.amount),s.method,s.channel,s.cashier,s.label,'','','']));else s.lines.forEach(function(l,i){out.push(q([i?'':hm(s.ts, report),i?'':s.ref,i?'':raw(s.amount),i?'':s.method,i?'':s.channel,i?'':s.cashier,i?'':s.label,cDefault(lineName(l)),raw(lineQty(l)),raw(lineTotal(l))]));});});var ledgerTotal=r2(ctx.sales.reduce(function(sum,s){return sum+num(s.amount);},0)),gap=r2(ledgerTotal-num(report.gross));out.push(q([c('CONTRÔLE'),c('Grand livre'),raw(ledgerTotal),c('Clôture'),raw(report.gross),c('Écart'),raw(gap),gap===0?c('Rapproché'):c('À vérifier'),'','']));}
-    if(chosen.payments){section(out,c('PAIEMENTS & TIROIR'),[c('Indicateur'),c('Valeur (MAD)'),c('Détail')]);Object.keys(report.methods||{}).forEach(function(k){out.push(q([c('Paiement')+' · '+k,raw(report.methods[k]),'']));});reportDrawers(report).forEach(function(drawer){var cash=drawer.cash||{},scope=c('Service')+' '+hm(drawer.openedAt, report)+(drawer.closedAt?' · '+hm(drawer.closedAt, report):'');[['Fond d’ouverture',cash.opening],['Espèces encaissées',cash.sales],['Attendu',cash.expected],['Compté',cash.counted],['Écart',cash.ecart]].forEach(function(x){out.push(q([c(x[0]),x[1]==null?c('Non renseigné'):raw(x[1]),scope]));});(cash.movements||[]).forEach(function(m){out.push(q([c('Mouvement')+' · '+(m.reason||m.type),raw((m.type==='out'?-1:1)*num(m.amount)),scope+(m.note?' · '+m.note:'')]));});});}
+    if(chosen.sales){section(out,c('VENTES DÉTAILLÉES'),[c('Heure'),c('Référence'),c('Montant (MAD)'),c('Paiement'),c('Canal'),c('Encaisseur'),c('Libellé'),c('Article'),c('Qté'),c('Total ligne (MAD)')]);if(!ctx.sales.length)out.push(q([c('Détail des tickets indisponible dans le grand livre pour cette journée. Les agrégats de clôture restent disponibles.')]));ctx.sales.forEach(function(s){var ls=named(s),sg=isBack(s)?-1:1;if(!ls.length)out.push(q([hm(s.ts, report),s.ref,raw(s.amount),s.method,s.channel,s.cashier,s.label,'','','']));else ls.forEach(function(l,i){out.push(q([i?'':hm(s.ts, report),i?'':s.ref,i?'':raw(s.amount),i?'':s.method,i?'':s.channel,i?'':s.cashier,i?'':s.label,cDefault(lineName(l)),raw(sg*lineQty(l)),raw(sg*lineTotal(l))]));});});var ledgerTotal=r2(ctx.sales.reduce(function(sum,s){return sum+num(s.amount);},0)),gap=r2(ledgerTotal-closedNet(report));out.push(q([c('CONTRÔLE'),c('Grand livre'),raw(ledgerTotal),c('Clôture'),raw(closedNet(report)),c('Écart'),raw(gap),gap===0?c('Rapproché'):c('À vérifier'),'','']));}
+    if(chosen.payments){section(out,c('PAIEMENTS & TIROIR'),[c('Indicateur'),c('Valeur (MAD)'),c('Détail')]);Object.keys(report.methods||{}).forEach(function(k){out.push(q([c('Paiement')+' · '+k,raw(report.methods[k]),'']));});reportDrawers(report).forEach(function(drawer){var cash=drawer.cash||{},state=drawerState(drawer,report),scope=c('Service')+' '+hm(drawer.openedAt, report)+(state.until?' · '+c(state.until):'');[['Fond d’ouverture',cash.opening],['Espèces encaissées',cash.sales]].concat(cash.refunds>0?[['Remboursé en espèces, déjà déduit',cash.refunds]]:[],[['Attendu',cash.expected],['Compté',cash.counted,state.count],['Écart',cash.ecart]]).forEach(function(x){out.push(q([c(x[0]),x[1]==null?c(x[2]||'Non renseigné'):raw(x[1]),scope]));});(cash.movements||[]).forEach(function(m){out.push(q([c('Mouvement')+' · '+(m.reason||m.type),raw((m.type==='out'?-1:1)*num(m.amount)),scope+(m.note?' · '+m.note:'')]));});});}
     if(chosen.products){section(out,c('ARTICLES VENDUS'),[c('Catégorie'),c('Article'),c('Qté'),c('CA brut (MAD)')]);if(!ctx.products.length)out.push(q([c('Aucun détail produit disponible.')]));ctx.products.forEach(function(p){out.push(q([cDefault(p.cat),cDefault(p.name),raw(p.qty),raw(p.revenue)]));});}
     if(chosen.materials){section(out,c('MATIÈRES UTILISÉES'),[c('Matière'),c('Identifiant stock'),c('Quantité'),c('Unité'),c('Coût mesuré (MAD)'),c('Produits concernés')]);out.push(q([c('Couverture des lignes avec fiche technique'),ctx.materials.eligible?Math.round(ctx.materials.covered/ctx.materials.eligible*100)+' %':c('Non mesurable')]));if(!ctx.materials.rows.length)out.push(q([c('Aucune matière dérivable : aucune fiche technique complète reliée aux ventes détaillées.')]));ctx.materials.rows.forEach(function(m){out.push(q([m.name,m.id,raw(m.qty),m.unit,m.costKnown?raw(m.cost):c('Coût non configuré'),Object.keys(m.recipes).join(' · ')]));});}
     if(chosen.margins){section(out,c('MARGES PAR ARTICLE'),[c('Article'),c('Qté'),c('CA brut (MAD)'),c('CA net HT (MAD)'),c('Coût (MAD)'),c('Marge (MAD)'),c('Marge (%)'),c('Source coût')]);var knownRevenue=0,totalRevenue=0;ctx.products.forEach(function(p){totalRevenue+=p.revenue;var net=p.revenue;try{if(window.KiwiCost&&window.KiwiCost.netOf)net=window.KiwiCost.netOf(p.revenue,window.KiwiCost.basis&&window.KiwiCost.basis());}catch(_){}var profit=p.costKnown?r2(net-p.cost):null,pct=p.costKnown&&net>0?r2(profit/net*100):null;if(p.costKnown)knownRevenue+=p.revenue;out.push(q([cDefault(p.name),raw(p.qty),raw(p.revenue),raw(net),p.costKnown?raw(p.cost):c('Non chiffré'),profit==null?c('Non chiffré'):raw(profit),pct==null?c('Non chiffré'):raw(pct),p.costSrc?c(p.costSrc):c('Non configuré')]));});out.push(q([c('Couverture du chiffrage'),'','',totalRevenue?Math.round(knownRevenue/totalRevenue*100)+' %':c('Non mesurable')]));}
@@ -434,14 +449,14 @@
     }
     if(chosen.summary&&window.KiwiDayReportVat){var vt=window.KiwiDayReportVat.tableRows(report.vat,uiLang());sectionHtml(vt.title,'COMPTABILITÉ',(vt.headers.length?table(vt.headers,vt.rows):'')+(vt.note?'<div class="kr-empty">'+esc(vt.note)+'</div>':''));}
     if(chosen.sales){
-      var ledgerTotal=r2(ctx.sales.reduce(function(sum,s){return sum+num(s.amount);},0)),gap=r2(ledgerTotal-num(report.gross));
-      var saleRowsHtml=ctx.sales.map(function(s){return [hm(s.ts, report),s.ref||'·',s.lines.map(function(l){return lineQty(l)+' × '+lineName(l);}).join(' · ')||s.label||'·',s.method||'·',s.channel||'·',s.cashier||'·',money(s.amount)];});
-      sectionHtml('Ventes détaillées','GRAND LIVRE',table(['Heure','Ticket','Contenu','Paiement','Canal','Encaisseur','Total'],saleRowsHtml,'kr-sales')+'<div class="kr-check '+(gap===0?'ok':'warn')+'"><b>'+(gap===0?'✓ Rapproché':'! Écart à vérifier')+'</b><span>Grand livre '+money(ledgerTotal)+' · clôture '+money(report.gross)+' · écart '+money(gap)+'</span></div>');
+      var ledgerTotal=r2(ctx.sales.reduce(function(sum,s){return sum+num(s.amount);},0)),gap=r2(ledgerTotal-closedNet(report));
+      var saleRowsHtml=ctx.sales.map(function(s){return [hm(s.ts, report),s.ref||'·',(isBack(s)?[s.label||'Remboursement']:[]).concat(named(s).map(function(l){return lineQty(l)+' × '+lineName(l);})).join(' · ')||s.label||'·',s.method||'·',s.channel||'·',s.cashier||'·',money(s.amount)];});
+      sectionHtml('Ventes détaillées','GRAND LIVRE',table(['Heure','Ticket','Contenu','Paiement','Canal','Encaisseur','Total'],saleRowsHtml,'kr-sales')+'<div class="kr-check '+(gap===0?'ok':'warn')+'"><b>'+(gap===0?'✓ Rapproché':'! Écart à vérifier')+'</b><span>Grand livre '+money(ledgerTotal)+' · clôture '+money(closedNet(report))+' · écart '+money(gap)+'</span></div>');
     }
     if(chosen.payments){
       var pay=Object.keys(report.methods||{}).map(function(k){return [k,money(report.methods[k])];});
-      reportDrawers(report).forEach(function(drawer){var cash=drawer.cash||{};pay.push(['Service '+hm(drawer.openedAt, report)+(drawer.closedAt?' · '+hm(drawer.closedAt, report):''),'']);
-      [['Fond d’ouverture',cash.opening],['Espèces encaissées',cash.sales],['Attendu en caisse',cash.expected],['Compté',cash.counted],['Écart',cash.ecart]].forEach(function(x){pay.push([x[0],x[1]==null?'Non renseigné':money(x[1])]);});});
+      reportDrawers(report).forEach(function(drawer){var cash=drawer.cash||{},state=drawerState(drawer,report);pay.push(['Service '+hm(drawer.openedAt, report)+(state.until?' · '+state.until:''),'']);
+      [['Fond d’ouverture',cash.opening],['Espèces encaissées',cash.sales]].concat(cash.refunds>0?[['Remboursé en espèces, déjà déduit',cash.refunds]]:[],[['Attendu en caisse',cash.expected],['Compté',cash.counted,state.count],['Écart',cash.ecart]]).forEach(function(x){pay.push([x[0],x[1]==null?(x[2]||'Non renseigné'):money(x[1])]);});});
       sectionHtml('Paiements & tiroir-caisse','ENCAISSEMENT',table(['Indicateur','Montant'],pay));
     }
     if(chosen.products)sectionHtml('Articles vendus','PERFORMANCE PRODUIT',table(['Catégorie','Article','Quantité','Chiffre d’affaires'],ctx.products.map(function(p){return[p.cat,p.name,raw(p.qty),money(p.revenue)];})));

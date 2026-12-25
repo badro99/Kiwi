@@ -533,7 +533,7 @@ function svMoneyText(amount) {
     }
 
     /* ---------- Toast ---------- */
-    function toast(msg, ms = 1800) {
+    function toast(msg, ms = 1800) { if (typeof ms !== 'number') ms = 3200;   /* un ton passé à la place de la durée : le message partait en un clin d'œil */
       const el = document.createElement('div');
       el.className = 'toast';
       el.textContent = typeof employeeTranslation === 'function' ? employeeTranslation(String(msg)) : msg;
@@ -1807,7 +1807,7 @@ function clockOut() {
       const d = new Date(time);
       const diffSec = Math.max(0, Math.floor((now - time) / 1000));
       const diffMin = Math.floor(diffSec / 60);
-      const lang = (window.employeeLang && employeeLang()) || 'fr';
+      const lang = employeeLanguage || 'fr';
 
       if (diffMin <= 59) {
         if (lang === 'ar') {
@@ -1828,7 +1828,7 @@ function clockOut() {
     }
 
     function notificationOrigin(type) {
-      const lang = (window.employeeLang && employeeLang()) || 'fr';
+      const lang = employeeLanguage || 'fr';
       const origins = {
         ready: { fr: 'Cuisine', en: 'Kitchen', ar: 'المطبخ' },
         orderpro: { fr: 'OrderPro', en: 'OrderPro', ar: 'أوردر برو' },
@@ -2073,7 +2073,7 @@ function clockOut() {
                      : wrap                            ? (employeeLanguage === 'en' ? 'Next week' : employeeLanguage === 'ar' ? 'الأسبوع القادم' : 'Semaine prochaine')
                      :                                  dafrFull[nextIdx];
         dayEl.textContent = `${prefix} · ${dafrFull[nextIdx]}`;
-        timeEl.textContent = `${s.in} → ${s.out}`;
+        timeEl.textContent = `${s.in} ${employeeLanguage === 'ar' ? '←' : '→'} ${s.out}`;
         if (wrapEl) wrapEl.style.display = '';
       } else if (wrapEl) {
         wrapEl.style.display = 'none';

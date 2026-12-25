@@ -1,13 +1,13 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, isConsignedProduct, findSale, P, toast, ticketTotals, ticketCount, isOfflineRef, STAFF, assignTicketNumber, freshTicket, renderBadges, checkout, lineUnit, linePromo, merchantSlug, stockAdd, sizesOf, pieceUnitPrice, promoForLine, ticketClient, firstFree, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, IS_DEMO, AVOIRS, creditRequest, creditFromServer, SALES, switchView, firstName, ensureStockJournal, rebuildCatalog, renderAll, BY_EAN } from '../pos-maison.js?v=380';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, isConsignedProduct, findSale, P, toast, ticketTotals, ticketCount, isOfflineRef, STAFF, assignTicketNumber, freshTicket, renderBadges, checkout, lineUnit, linePromo, merchantSlug, stockAdd, sizesOf, pieceUnitPrice, promoForLine, ticketClient, firstFree, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, IS_DEMO, AVOIRS, creditRequest, creditFromServer, SALES, isToday, switchView, firstName, ensureStockJournal, rebuildCatalog, renderAll, BY_EAN } from '../pos-maison.js?v=427';
 import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
-import { bqReal, openExchSummary, openVoucher, catDB, openScannerTest, normScan } from './checkout.js?v=292';
-import { invSetModal, offerRegister } from './inventory.js?v=292';
-import '../money-cents.js?v=8';
+import { bqReal, openExchSummary, openVoucher, catDB, openScannerTest, normScan } from './checkout.js?v=337';
+import { invSetModal, offerRegister } from './inventory.js?v=337';
+import '../money-cents.js?v=8'; import { cardLine, clientReward, rewardHint, rewardCost, toggleReward } from '../retail-reward.js?v=4';
 import { photoImg } from '../retail-photos.js?v=8'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
-import { mzKitTicketFoot, mzSellSearch, mzSkinOn, mzClientLabel } from './kit-2027.js?v=25'; import { openTickets } from '../retail-open-tickets.js?v=3';
+import { mzKitTicketFoot, mzSellSearch, mzSkinOn, mzClientLabel } from './kit-2027.js?v=28'; import { openTickets } from '../retail-open-tickets.js?v=9';
 import { mzTicketRemise, mzItemBargain, mzTr as tr, ensureCss as mzRemCss } from './ticket-remise.js?v=11';
-import { mzPageGrid } from './grid-pager.js?v=1'; import { mzOpenFiche } from './client-fiche.js?v=10'; import { oversellOk } from '../pos-boutique/oversell.js?v=5';
-import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsEmpty } from './client-view.js?v=5';
+import { mzPageGrid } from './grid-pager.js?v=1'; import { mzOpenFiche } from './client-fiche.js?v=11'; import { oversellOk } from '../pos-boutique/oversell.js?v=5';
+import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsEmpty } from './client-view.js?v=6';
 
 
   /* ───────────────────────── helpers ───────────────────────── */
@@ -189,28 +189,8 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
     const c = window.KiwiClients && window.KiwiClients.get(id);
     return c ? fromKiwi(c) : null;
   }
-  /* Fidélité — la récompense de CE client, lue sur le programme réel du magasin
-     (KiwiClients.config). « Prête » = la carte est pleine / le seuil de points est
-     atteint. Le type se déduit du modèle : amount → une remise en % sur le ticket
-     (boutique « −10 % ») ; visit/product → un article offert (carte à tampons).
-     Renvoie null pour la démo (pas de KiwiClients) et pour la cliente de passage. */
-  function clReward(id) {
-    if (isDemoStore() || !window.KiwiClients || !id || id === 'passage') return null;
-    const raw = window.KiwiClients.get(id);
-    if (!raw) return null;
-    const cfg = (window.KiwiClients.config && window.KiwiClients.config()) || {};
-    const ready = window.KiwiClients.progress ? window.KiwiClients.progress(raw, cfg) >= 1 : false;
-    let kind = 'percent', value = 10, label = '−10 %';
-    if (cfg.model === 'amount') {
-      const txt = (cfg.amount && cfg.amount.reward) || '−10 %';
-      const m = String(txt).match(/(\d+)\s*%/);
-      kind = 'percent'; value = m ? +m[1] : 10; label = txt;
-    } else {
-      const txt = (cfg.model === 'product' ? (cfg.product && cfg.product.reward) : (cfg.visit && cfg.visit.reward)) || '1 offert';
-      kind = 'free'; label = txt;
-    }
-    return { ready: ready, kind: kind, value: value, label: label };
-  }
+  /* La récompense de CETTE cliente (../retail-reward.js) ; rien en démo ni pour la cliente de passage. */
+  function clReward(id) { return isDemoStore() ? null : clientReward(id); }
 
   /* ═══════════════════════ VENTE — grille par rayon / marque / motif ═══════════════════════ */
   /* La grille montre le RAYON : ce qui peut se vendre. Un catalogue repris
@@ -430,7 +410,7 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
     if (!c) return `<button class="mz-tk-row" id="mz-tk-client"><i data-lucide="user-plus"></i>
         <span class="l"><b>Attacher une cliente</b><span>Téléphone d'abord, points et taille suivent</span></span>
         <span class="edit">Chercher</span></button>`;
-    const sub = [esc(c.phone) || '·', c.points + ' pts', c.taille && c.taille !== 'TU' ? 'taille ' + esc(c.taille) : ''].filter(Boolean).join(' · ');
+    const sub = [esc(c.phone) || '·', esc(cardLine(c)), c.taille && c.taille !== 'TU' ? 'taille ' + esc(c.taille) : ''].filter(Boolean).join(' · ');
     return `<button class="mz-tk-row is-set" id="mz-tk-client"><i data-lucide="user-check"></i>
       <span class="l"><b>${esc(c.name)}</b><span>${sub}</span></span>
       ${c.vip ? '<span class="mz-vip-chip">VIP</span>' : ''}
@@ -446,14 +426,14 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
     if (!t.client || t.client === 'passage') return '';
     if (t.reward && t.reward.clientId === t.client) {
       return `<button class="mz-reward-row is-on" id="mz-reward-toggle"><i data-lucide="gift"></i>
-        <span class="l"><b>Récompense appliquée · ${esc(t.reward.label)}</b><span>Points débités à l'encaissement</span></span>
-        <span class="edit">Annuler</span></button>`;
+        <span class="l"><b>${tr('Récompense appliquée')} · ${esc(tr(t.reward.label))}</b><span>${rewardCost(t.reward)}</span></span>
+        <span class="edit">${tr('Annuler')}</span></button>`;
     }
     const rw = clReward(t.client);
     if (rw && rw.ready) {
       return `<button class="mz-reward-row" id="mz-reward-toggle"><i data-lucide="gift"></i>
-        <span class="l"><b>Récompense prête · ${esc(rw.label)}</b><span>${rw.kind === 'percent' ? 'Remise fidélité sur ce ticket' : 'Un article offert sur ce ticket'}</span></span>
-        <span class="edit">Utiliser</span></button>`;
+        <span class="l"><b>${tr('Récompense prête')} · ${esc(tr(rw.label))}</b><span>${rewardHint(rw)}</span></span>
+        <span class="edit">${tr('Utiliser')}</span></button>`;
     }
     return '';
   }
@@ -473,14 +453,16 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
       blank: () => ({ lines: [], client: null, remiseAuth: false, giftWrap: false, delivery: null }),
       describe: (tk) => { const c = tk.client && tk.client !== 'passage' ? clById(tk.client) : null; return { name: c ? c.name : '', total: ticketTotals(tk).total, count: ticketCount(tk), items: tk.lines.map((ln) => ((P[ln.pid] && P[ln.pid].name) || '') + (ln.size && !/^(TU|U|UNI|UNIQUE)$/i.test(ln.size) ? ' ' + ln.size : '')) }; },
       release: (lines) => lines.forEach((ln) => releaseStock(ln.pid, ln.size, +ln.qty || 0, ln.isPiece)),
-      hold: (lines) => lines.forEach((ln) => { if (P[ln.pid]) holdStock(ln.pid, ln.size, +ln.qty || 0, ln.isPiece); }),
-      after: () => { if (state.view !== 'vente') switchView('vente'); renderTicket(); renderGrid(); renderBadges(); icons(); },
-      toast,
+      /* page rechargée (same) : le dépareillé est resté compté sur la tablette, seuls les sets ouverts (units) se reprennent */
+      hold: (lines, same) => lines.forEach((ln) => { if (!P[ln.pid]) return; if (same) stockAdd(ln.pid, ln.size, -(ln.units != null ? +ln.units : +ln.qty || 0)); else holdStock(ln.pid, ln.size, +ln.qty || 0, ln.isPiece); }),
+      giveBack: (lines) => lines.forEach((ln) => { const p = P[ln.pid]; if (p && sellsLoose(p, ln.isPiece)) setLoose(ln.pid, ln.size, looseOf(ln.pid, ln.size) + (+ln.qty || 0) - (+ln.units || 0) * piecesPerSet(p)); }),
+      after: (still) => { if (!still && state.view !== 'vente') switchView('vente'); renderTicket(); renderGrid(); renderBadges(); icons(); },
+      toast, today: isToday, sold: (kept) => !!kept.syncId && SALES.some((s) => s && s.syncId === kept.syncId), known: (ln) => !!P[ln.pid],
       onChange: () => { if (root && state.view === 'vente') { renderTicket(); icons(); } },
   }));
 
   function renderTicket() {
-    const t = state.ticket;
+    const t = state.ticket; try { holdDesk().draft(); } catch (_) {}   // la copie du ticket sur l'appareil (../retail-open-tickets.js) ne doit jamais empêcher de vendre
     const { promo, remise, reward, total } = ticketTotals(t);
     const count = ticketCount(t);
     const el = $('#mz-ticket', root);
@@ -538,18 +520,7 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
     $('#mz-tk-client', el).onclick = openClientModal;
     if (window.KiwiWalletTill) { window.KiwiWalletTill.on('maison', (rec) => { const c = clById(rec.id); if (!c || !state.ticket) return; state.ticket.client = c.id; if (state.view !== 'vente') switchView('vente'); toast(`${c.name} · ${c.points} pts`); renderTicket(); icons(); }); window.KiwiWalletTill.chip($('#mz-tk-client', el), t.client && t.client !== 'passage' && clById(t.client), { wide: true }); }   /* carte Wallet : scan et QR de caisse (assets/wallet-till.js) */
     const rwBtn = $('#mz-reward-toggle', el);
-    if (rwBtn) rwBtn.onclick = () => {
-      if (t.reward && t.reward.clientId === t.client) {
-        t.reward = null;
-        toast('Récompense retirée du ticket');
-      } else {
-        const rw = clReward(t.client);
-        if (!rw || !rw.ready) { toast('Pas encore de récompense pour cette cliente'); return; }
-        t.reward = { clientId: t.client, kind: rw.kind, value: rw.value, label: rw.label };
-        toast('Récompense appliquée', rw.label);
-      }
-      renderTicket(); icons();
-    };
+    if (rwBtn) rwBtn.onclick = () => { toggleReward(t, (rw) => { t.reward = rw; }, () => ticketTotals(t).reward, toast); renderTicket(); icons(); };
     const remBtn = $('#mz-tk-remise', el);
     if (remBtn) remBtn.onclick = () => openTicketRemise();
     $('#mz-validate', el).onclick = checkout;
@@ -1102,11 +1073,11 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
       const phonePrefill = isDigits ? (q || '').trim() : '';
       el.innerHTML = `
         <button class="mz-modal-x" data-mz-close aria-label="Fermer"><i data-icon="close"></i></button>
-        <h3 class="modal-title">${holder ? 'À qui inscrire l’avoir ?' : 'Cliente'}</h3>
-        <p class="modal-subtle">${holder ? 'Une fiche garde l’avoir au nom de la cliente, même si elle perd son bon. Rechercher par nom ou téléphone, ou créer sa fiche.' : 'Rechercher par nom ou par numéro de téléphone.'}</p>
+        <h3 class="modal-title">${mode === 'create' ? 'Nouvelle cliente' : holder ? 'À qui inscrire l’avoir ?' : 'Cliente'}</h3>
+        ${mode === 'create' ? '' : `<p class="modal-subtle">${holder ? 'Une fiche garde l’avoir au nom de la cliente, même si elle perd son bon. Rechercher par nom ou téléphone, ou créer sa fiche.' : 'Rechercher par nom ou par numéro de téléphone.'}</p>
         <div class="mz-phone-in"><i data-lucide="search"></i>
           <input id="mz-cl-q" type="text" enterkeyhint="search" autocorrect="off" autocapitalize="words" placeholder="Nom ou 06…" value="${esc(q || '')}" autocomplete="off" />
-        </div>
+        </div>`}
         ${mode === 'search' ? `
           <div class="mz-cl-results">
             ${hits.map((c) => {
@@ -1117,7 +1088,7 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
                   <span class="mz-cl-name">${esc(c.name)} ${c.vip ? '<span class="mz-vip-chip">VIP</span>' : ''}</span>
                   <span class="mz-cl-sub">${esc(c.phone) || '·'}${c.taille ? ' · taille ' + esc(c.taille) : ''}</span>
                 </span>
-                <span class="mz-cl-right"><b>${esc(c.points)} pts</b>${av ? `<span class="av">avoir ${fmtMAD(av.balance)}</span>` : `${esc(c.achats)} achat${c.achats > 1 ? 's' : ''}`}</span>
+                <span class="mz-cl-right"><b>${esc(cardLine(c))}</b>${av ? `<span class="av">avoir ${fmtMAD(av.balance)}</span>` : `${esc(c.achats)} achat${c.achats > 1 ? 's' : ''}`}</span>
               </button>`;
             }).join('') || `<div class="mz-empty">Aucune fiche pour « ${esc(q)} »</div>`}
           </div>
@@ -1126,14 +1097,14 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
             <button class="mz-btn ghost" id="mz-cl-guest">${holder ? 'Continuer sans fiche (bon au porteur)' : 'Cliente de passage, sans fiche'}</button>
           </div>` : `
           <div class="mz-cl-form">
-            <input class="mz-in" id="mz-cl-name" placeholder="Nom et prénom" value="${esc(namePrefill)}" />
-            <input class="mz-in" id="mz-cl-tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="06… / +212… (optionnel)" value="${esc(phonePrefill)}" />
+            <input class="mz-in" id="mz-cl-name" autocapitalize="words" autocomplete="off" aria-label="Nom et prénom" placeholder="Nom et prénom" value="${esc(namePrefill)}" />
+            <input class="mz-in" id="mz-cl-tel" type="tel" inputmode="tel" autocomplete="off" aria-label="Téléphone" placeholder="06… / +212… (optionnel)" value="${esc(phonePrefill)}" />
             <div class="mz-sheet-foot" style="margin-top:4px;">
               <button class="mz-btn secondary" id="mz-cl-back">Retour</button>
               <button class="mz-btn primary" id="mz-cl-create"><i data-lucide="check"></i>Créer la fiche</button>
             </div>
           </div>`}`;
-      $('#mz-cl-q', el).oninput = (e) => { render(e.target.value); icons(); const i = $('#mz-cl-q', el); i.focus(); moveCaretEnd(i); };
+      if (mode === 'search') $('#mz-cl-q', el).oninput = (e) => { render(e.target.value); icons(); const i = $('#mz-cl-q', el); i.focus(); moveCaretEnd(i); };
       $$('[data-mz-close]', el).forEach((b) => { b.onclick = () => (holder ? pickHolder(undefined) : closeVeil('#mz-client-veil')); });
       $$('[data-mz-cl]', el).forEach((b) => {
         b.onclick = () => {
@@ -1142,13 +1113,13 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
           if (holder) { pickHolder(c); return; }
           state.ticket.client = c.id;
           closeVeil('#mz-client-veil');
-          const tt = [c.taille && c.taille !== 'TU' ? 'taille ' + c.taille : '', c.points + ' pts'].filter(Boolean).join(', ');
+          const tt = [c.taille && c.taille !== 'TU' ? 'taille ' + c.taille : '', cardLine(c)].filter(Boolean).join(', ');
           toast(`${c.name}${tt ? ' · ' + tt : ''}${clAvoirOf(c) ? ', un avoir actif' : ''}`);
           renderTicket(); icons();
         };
       });
       const newBtn = $('#mz-cl-new', el);
-      if (newBtn) newBtn.onclick = () => { mode = 'create'; render(q); icons(); };
+      if (newBtn) newBtn.onclick = () => { mode = 'create'; render(q); icons(); $(namePrefill ? '#mz-cl-tel' : '#mz-cl-name', el).focus(); };
       const guest = $('#mz-cl-guest', el);
       if (guest) guest.onclick = () => {
         if (holder) { pickHolder(null); return; }
@@ -1212,7 +1183,7 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
                   </span>
                 </span>
                 <span class="mz-clcard-stats">
-                  <span class="mz-mini ok"><i data-lucide="star"></i>${esc(c.points)} pts</span>
+                  ${cardLine(c) ? `<span class="mz-mini ok"><i data-lucide="star"></i>${esc(cardLine(c))}</span>` : ''}
                   ${c.taille && c.taille !== 'TU' ? `<span class="mz-mini"><i data-lucide="ruler"></i>taille ${esc(c.taille)}</span>` : ''}
                   <span class="mz-mini"><i data-lucide="receipt"></i>${esc(c.achats)} achat${c.achats > 1 ? 's' : ''}</span>
                   ${av ? `<span class="mz-mini warn"><i data-lucide="ticket"></i>avoir ${fmtMAD(av.balance)}</span>` : ''}${mzClientsMoney(c, fmtMAD)}
@@ -2214,7 +2185,7 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
        The item would land on a ticket that is already being charged and leave
        with the customer uncharged: refuse, exactly as pos-boutique does. */
     if (root && $$('.modal-veil.is-open', root).length) {
-      toast('Terminez la fenêtre ouverte avant de scanner');
+      toast('Terminez la fenêtre ouverte avant de scanner', undefined, 'warn');
       return;
     }
     if (window.KiwiWalletTill && window.KiwiWalletTill.take(raw)) return;
@@ -2223,8 +2194,8 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
     const hit = window.KiwiBoutiqueCatalog ? window.KiwiBoutiqueCatalog.resolveScan(code) : null;
     const pid = hit ? hit.pid : BY_EAN[code];
     if (!pid || !P[pid]) {
-      toast(`Code ${code} inconnu, enregistrez-le sur un article`);
-      offerRegister(code);
+      toast(`Code ${code} inconnu, enregistrez-le sur un article`, undefined, 'warn');
+      offerRegister(code, commitEan);
       return;
     }
     const p = P[pid];

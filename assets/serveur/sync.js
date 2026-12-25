@@ -247,7 +247,7 @@ function ingestServiceOrders(data, asked) {
          already stored in service-events but has no KDS/order counterpart. */
       Object.keys(tableOrders).forEach((table) => svShedReadLines(table, asked));
       Object.keys(tables).forEach((table) => reconcileCanonicalServiceBill(table));
-      svWhenIdle('all', () => { try { renderAll(); } catch (_) {} }); import('./open-table-follow.mjs?v=2').then((m) => m.followOpenTable()).catch(() => {});   // la salle sous le doigt, puis l'écran de table ouvert (fermé ailleurs, addition changée)
+      svWhenIdle('all', () => { try { renderAll(); } catch (_) {} }); import('./open-table-follow.mjs?v=4').then((m) => { m.releaseVoidedShares(data.sessions); m.followOpenTable(); }).catch(() => {});   // la salle sous le doigt, puis l'écran de table ouvert (fermé ailleurs, addition changée)
     }
 
 function reconcileCanonicalServiceBill(table) {
@@ -587,7 +587,7 @@ function svDrainPendingBatches() {
             /* Le lot rejoué est en cuisine : si plus rien n'attend, le drapeau « non envoyée » tombe aussi (sinon « Lancer » restait affiché sans rien à envoyer). */
             if (!(tableOrders[id] || []).some((l) => (+l.qty || 0) > (+l.sentQty || 0))) svLinesSent(id);
             if (activeTableId === id) renderTableDetail();
-            toast('Commande en attente envoyée · cuisine', 'ok');
+            toast('Commande en attente envoyée · cuisine', 3200);
           }).catch(() => {});
         } catch (_) {}
       });

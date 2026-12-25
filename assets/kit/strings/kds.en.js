@@ -35,7 +35,7 @@
   "kds.input.bump": "Bump bar",
   "kds.input.readonly": "Read-only wall",
   "kds.compressed": "{n, plural, one {{n} item} other {{n} items}}",
-  "kds.newer_open": "Show newer orders",
+  "kds.newer_open": "Newer orders",
   "kds.no_preparing": "Nothing cooking",
   "kds.no_ready": "The pass is clear",
   "kds.loading": "Loading orders",

@@ -100,11 +100,56 @@ await wait();
 ok('le registre de déduplication reste intact pour le chemin automatique',
   printed.length === 3);
 
-/* 5 · Le câblage : la caisse doit transmettre `force` à la file. C'est la
- *     moitié qui manquait · elle le construisait puis le jetait. */
-ok('la caisse transmet la demande de réimpression à la file',
-  /KiwiKitchenPrint\.enqueue\(plan, \{[\s\S]{0,160}?force: !!\(options && options\.force\),/.test(caisse));
-ok('le bouton « imprimer le bon » demande bien une réimpression forcée',
-  /printKitchenTickets\(local, local\.items \|\| \[\], \{ remote: false, force: true \}\)/.test(caisse));
+/* 5 · Le câblage, par le vrai printKitchenTickets : la caisse transmet `force` à
+ *     la file (elle le construisait puis le jetait), et le second papier dit qu'il
+ *     en est un. Identique au premier, la cuisine refaisait le plat (24 déc. 2026). */
+const till = vm.createContext({
+  window: app, KiwiKitchenPrint: app.KiwiKitchenPrint, Date, Map, Array, String, Object, Number, Promise,
+  pad2HO: (n) => String(n).padStart(2, '0'), toast() {}, kdsStationFor: () => 'cuisson', kdsStations: () => [{ id: 'cuisson', name: 'Cuisson' }],
+  kitchenPaperItems: (items) => items.map((i) => ({ qty: i.q, name: i.n })), counterTicketFields: () => ({ service: 'À EMPORTER' }),
+});
+vm.runInContext(caisseTestSource.declarations('printKitchenTickets'), till);
+const pro = { opId: 'opd-5', opNum: 5, num: 88, type: 'takeaway', sentAt: new Date() }, dishes = [{ n: 'Harira', q: 1 }];
+printed.length = 0;
+till.printKitchenTickets(pro, dishes, { remote: false });
+till.printKitchenTickets(pro, dishes, { remote: false });
+await wait();
+ok('le bon de la commande sort une fois, sans marque', printed.length === 1 && !('reprint' in printed[0]));
+till.printKitchenTickets(pro, dishes, { remote: false, force: true });
+await wait();
+ok('ressorti à la main, il part vraiment et porte « RÉIMPRIMÉ » avec l’heure, sous le même numéro',
+  printed.length === 2 && /^RÉIMPRIMÉ \d\d:\d\d$/.test(printed[1].reprint) && printed[1].order === '#5' && printed[1].time === printed[0].time);
+/* La file jette un bon de plus d'une demi-heure : juste pour ce qui y attend tout
+ * seul, faux pour un papier qu'on vient de demander (24 déc. 2026). */
+const old = { opId: 'opd-4', opNum: 4, num: 87, type: 'takeaway', sentAt: new Date(Date.now() - 85 * 60000) };
+printed.length = 0;
+till.printKitchenTickets(old, dishes, { remote: false });
+await wait();
+ok('le bon automatique d’une commande vieille de 85 minutes ne part pas en cuisine', printed.length === 0);
+till.printKitchenTickets(old, dishes, { remote: false, force: true });
+await wait();
+ok('redemandé à la main, il sort, avec l’heure de la commande et celle de la réimpression',
+  printed.length === 1 && printed[0].order === '#4' && /^RÉIMPRIMÉ/.test(printed[0].reprint) && printed[0].time !== printed[0].reprint.slice(-5));
+printed.unshift({ ...printed[0], reprint: undefined });
+const paper = vm.createContext({ Uint8Array, TextEncoder });
+paper.window = paper;
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/escpos.js'), 'utf8'), paper);
+const words = (o) => Buffer.from(paper.KiwiEscPos.kitchenTicket(o)).toString('latin1');
+ok('le papier le dit en grand sur 80 mm comme sur 58 mm, une seule fois ; le premier bon ne dit rien',
+  ['80', '58'].every((size) => (words({ ...printed[1], paper: size }).match(/IMPRIM.? \d\d:\d\d/g) || []).length === 1)
+  && !/IMPRIM/.test(words(printed[0])));
+/* Le bouton « Imprimer le bon » : une réimpression forcée, et une phrase vraie. Sans
+ * imprimante connectée il disait « envoyée » alors que le bon attendait dans la file. */
+const press = (printerReady) => {
+  const said = [], asked = [];
+  const till = vm.createContext({ opTickets: new Map([['o1', { items: [{ q: 1, n: 'Pizza' }] }]]), printKitchenTickets: (order, items, options) => asked.push(options), toast: (m) => said.push(m), tr: (m) => m,
+    KiwiKitchenPrint: { status: () => ({ printerReady }) } });
+  till.window = till;
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/kitchen-table-void.js'), 'utf8'), till);
+  vm.runInContext("kitchenPaper.printOrder('o1')", till);
+  return { asked: asked[0], said: said[0] };
+};
+ok('le bouton « imprimer le bon » demande bien une réimpression forcée', press(true).asked.force === true && press(true).asked.remote === false);
+ok('il ne dit « envoyée » que si l’imprimante est là', press(true).said === 'Impression du bon envoyée' && /^Imprimante non connectée/.test(press(false).said));
 
 console.log(`\nkitchen-reprint-test: ${passed} controls passed\n`);

@@ -46,7 +46,7 @@ function renderTableDetail() {
       const t = tables[id];
       const order = ensureTableOrder(id);
       if (!serviceReopenedBillsAvailable) {
-        $('#td-table-name').textContent = `${id} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
+        $('#td-table-name').textContent = `${svTable(id)} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
         $('#td-table-meta').textContent = 'Vérification des notes indisponible';
         $('#td-body').innerHTML = '<div class="td-pending-banner"><div class="td-pending-copy"><strong>Vérification indisponible</strong><span>La caisse peut encaisser. Le serveur ne peut pas confirmer ici qu’une note rouverte est encore due.</span></div></div>';
         $('#td-footer').innerHTML = '<button class="td-btn ghost" disabled>Vérification en cours · encaisser au comptoir</button>';
@@ -58,7 +58,7 @@ function renderTableDetail() {
          * kitchen rows remain paid on the closed visit, so show the due part
          * without offering a misleading zero-MAD employee payment or a second
          * kitchen send. The cashier owns this split until it is settled. */
-        $('#td-table-name').textContent = `${id} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
+        $('#td-table-name').textContent = `${svTable(id)} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
         $('#td-table-meta').textContent = 'Note rouverte · règlement au comptoir';
         const pill = $('#td-status-pill');
         pill.dataset.status = 'bgha-ykhlass';
@@ -69,7 +69,7 @@ function renderTableDetail() {
           <span class="td-item-price">${fmtMAD(line.total)}</span></div>`).join('');
         $('#td-body').innerHTML = `<div class="td-pending-banner"><div class="td-pending-copy">
           <strong>Note ${esc(reopened.ref || '')} rouverte en caisse</strong>
-          <span>Partie à régler : ${fmtMAD(reopened.amountCents / 100)}. Les autres parties déjà payées restent réglées.</span>
+          <span>${reopened.part === false ? `Total à régler : ${fmtMAD(reopened.amountCents / 100)}` : `Partie à régler : ${fmtMAD(reopened.amountCents / 100)}. Les autres parties déjà payées restent réglées.`}</span>
           </div></div><div class="td-order-list">${lines}</div>`;
         $('#td-footer').innerHTML = '<button class="td-btn ghost" disabled>Encaisser cette note au comptoir</button>';
         lucide.createIcons();
@@ -104,7 +104,7 @@ function renderTableDetail() {
         </div>
       ` : '';
 
-      $('#td-table-name').textContent = `${id} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
+      $('#td-table-name').textContent = `${svTable(id)} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
       $('#td-table-meta').textContent = (t.status === 'khawya' || t.status === 'khlass')
         ? employeeTranslation(statusLabel[t.status])
         : `${employeeTranslation(statusLabel[t.status])} · ${employeeMinuteCount(t.elapsed)}`;
@@ -175,8 +175,6 @@ function renderTableDetail() {
         body.innerHTML = pendingBannerHtml + `
           <div class="td-order-list">${itemsHTML}</div>
           <div class="td-summary">
-            <div class="td-row"><span>Sous-total</span><span class="mono">${fmtMAD(total)}</span></div>
-            <div class="td-row"><span>Service (compris)</span><span class="mono">0 MAD</span></div>
             <div class="td-total-row">
               <span class="lbl">Total</span>
               <span class="val">${fmtMAD(total)}</span>
@@ -270,11 +268,11 @@ function renderTableDetailSplit(id) {
       const remainingAmt = (split.totalCents - Math.round(paidTotal * 100)) / 100;
       const pct = Math.round((split.paidCount / split.parts.length) * 100);
 
-      $('#td-table-name').textContent = `${id} · ${t.covers} couvert${t.covers > 1 ? 's' : ''}`;
-      $('#td-table-meta').textContent = `Split en cours · ${split.paidCount}/${split.parts.length} réglées`;
+      $('#td-table-name').textContent = `${svTable(id)} · ${employeeCoverCount(t.covers || t.seats || 0)}`;
+      $('#td-table-meta').textContent = `Partage en cours · ${split.paidCount}/${split.parts.length} réglées`;
       const pill = $('#td-status-pill');
       pill.dataset.status = 'ka-tkhdam';
-      pill.textContent = `Split ${split.paidCount}/${split.parts.length}`;
+      pill.textContent = `Partage ${split.paidCount}/${split.parts.length}`;
 
       // Body: split banner with progress + read-only order
       const order = ensureTableOrder(id);
@@ -294,7 +292,7 @@ function renderTableDetailSplit(id) {
           <div class="td-split-banner-row">
             <div class="td-split-banner-icon"><i data-lucide="split"></i></div>
             <div class="td-split-banner-text">
-              <div class="td-split-banner-title">Split en cours · ${split.paidCount}/${split.parts.length}</div>
+              <div class="td-split-banner-title">Partage en cours · ${split.paidCount}/${split.parts.length}</div>
               <div class="td-split-banner-sub">${fmtMAD(paidTotal)} réglés / ${fmtMAD(split.totalCents / 100)} · reste ${fmtMAD(remainingAmt)}</div>
             </div>
           </div>
@@ -308,10 +306,10 @@ function renderTableDetailSplit(id) {
       // Footer: primary Continuer + cancel
       $('#td-footer').innerHTML = `
         <button class="td-btn primary lancer-btn" data-action="resume-split">
-          <i data-lucide="play"></i> Continuer le split · ${remaining} part${remaining > 1 ? 's' : ''}
+          <i data-lucide="play"></i> Continuer le partage · ${remaining} part${remaining > 1 ? 's' : ''}
         </button>
         <button class="td-btn danger sm" data-action="cancel-split">
-          <i data-lucide="x"></i> Annuler le split
+          <i data-lucide="x"></i> Annuler le partage
         </button>
       `;
       lucide.createIcons();
@@ -440,7 +438,7 @@ async function changeOrderQty(tableId, uid, delta) {
       try {
       const order = tableOrders[tableId];
       if (!order) return;
-      const line = order.find(l => l.uid === uid);
+      const offers = window.KiwiMenuPromos && window.KiwiMenuPromos.deals, tapped = order.find(l => l.uid === uid), line = delta < 0 && offers && offers.instead ? offers.instead(order, tapped) : tapped;   // « 2 pour 1 » : l'unité qui laisse l'offre juste (caisse/deals.js)
       if (!line) return;
       if (line.voidPending && delta < 0) { toast('Annulation déjà en attente de la cuisine'); return; }
       if (line.kind === 'formula-part') return;
@@ -511,6 +509,7 @@ async function changeOrderQty(tableId, uid, delta) {
       }
 
       if (delta > 0) {
+        if (offers && offers.covers && offers.covers(line.id) && !line.kind && !(line.opts || []).length && !(line.note || '').trim()) { addToTableOrder(tableId, line.id); renderTableDetail(); return; }   // une offre court : un tour neuf, au prix de l'offre, à lancer
         const targetQty = line.qty + delta;
         if (!SV_DEMO) {
           const res = await send(targetQty, {});
@@ -526,7 +525,7 @@ async function changeOrderQty(tableId, uid, delta) {
               uid: data.appendedLine.uid || newLineUid(),
               id: line.id,
               name: line.name,
-              price: line.price,
+              price: Number.isFinite(+data.appendedLine.unitPrice) ? +data.appendedLine.unitPrice : line.price,   // « + » sur le plat offert : le nouveau se paie
               qty: data.appendedLine.qty || delta,
               opts: line.opts || [],
               note: '',

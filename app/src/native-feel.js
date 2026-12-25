@@ -154,21 +154,11 @@
     paidTimer = setTimeout(function () { box.classList.remove('is-in'); box.classList.add('is-out'); }, 1100);
   });
 
-  /* The change to hand back joins the paid moment (kiwi:sale-change, from
-     assets/caisse/till-frame.js once a whole bill is paid in cash): the toast
-     that said it was pushed out at once by « Ticket non imprimé » on a phone
-     (final phone audit, 2026-12-02). The moment then stays 3.5 s. */
+  /* The change to hand back is written into this same box by the page
+     (assets/caisse-phone.js), which keeps it until the next touch: only the
+     one-second timer above has to stop. */
   window.addEventListener('kiwi:sale-change', function (event) {
-    var change = Number(event && event.detail && event.detail.change);
-    var box = document.querySelector('.kiwi-paid');
-    if (!(change > 0) || !box || !box.classList.contains('is-in')) return;
-    var line = box.querySelector('.kiwi-paid-change');
-    if (!line) { line = document.createElement('span'); line.className = 'kiwi-paid-change'; box.appendChild(line); }
-    var lang = String(document.documentElement.lang || 'fr'), amt;
-    try { amt = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(change); } catch (_) { amt = change.toFixed(2); }
-    line.textContent = (lang.indexOf('ar') === 0 ? 'الباقي للزبون ' : lang.indexOf('en') === 0 ? 'Change due ' : 'Monnaie à rendre ') + amt + ' MAD';
-    clearTimeout(paidTimer);
-    paidTimer = setTimeout(function () { box.classList.remove('is-in'); box.classList.add('is-out'); }, 3500);
+    if (Number(event && event.detail && event.detail.change) > 0) clearTimeout(paidTimer);
   });
 
   /* 6 · Honest sync on the till. The web till's sync line (#kiwi-net,

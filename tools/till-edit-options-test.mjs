@@ -19,7 +19,7 @@ ok(/\(b\.plain \|\| !l\.editOptions \? '' : C\.button\.render\(\{ label: t\('bil
 // Behaviour: the real tillKitLine / tillKitCanEditOptions, on a menu where only the tacos has options.
 const lineSrc = frame.slice(frame.indexOf('    function tillKitLine('), frame.indexOf('    const tillKitDiscount'));
 const menu = [{ id: 'tacos', name: 'Tacos Double', price: 55, groups: ['sauce'] }, { id: 'coca', name: 'Coca', price: 12 }];
-const fctx = vm.createContext({ menuItems: menu, itemOptGroups: (it) => it.groups || [], optText: (o) => o.map((x) => x.c).join(', '), lineName: (l) => l.name });
+const fctx = vm.createContext({ mode: 'salle', menuItems: menu, itemOptGroups: (it) => it.groups || [], optText: (o) => o.map((x) => x.c).join(', '), lineName: (l) => l.name });
 vm.runInContext(`${lineSrc}\nthis.line = tillKitLine; this.can = tillKitCanEditOptions;`, fctx);
 ok(fctx.line({ id: 'tacos', name: 'Tacos Double', qty: 1, price: 55 }, 0).editOptions === true
   && fctx.line({ id: 'tacos', name: 'Tacos Double', qty: 1, price: 55, sent: true }, 0).editOptions === false

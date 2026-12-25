@@ -9,7 +9,10 @@
  * avec chaque avance datée et son motif ; le mois précédent se lit, le suivant
  * est fermé sur le mois en cours ; la fiche d'un employé porte sa section ;
  * rien pour un gérant (403) ni hors d'une vraie session ; la bande revient
- * quand team.js redessine la page. */
+ * quand team.js redessine la page ; les premiers jours du mois, celle du mois
+ * d'avant. La page d'ici est un décor à la forme du gabarit : la vraie page
+ * Équipe est jouée dans tools/owner-team-browser-test.mjs. L'ancien décor gardait
+ * un bloc disparu le 18 décembre et a laissé la bande muette en ligne. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -59,7 +62,7 @@ const page = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><link r
   window.KiwiVenue = { getVenue: () => 'v1' };
   window.KiwiStore = { slugFor: () => 'mabs-test' };
   window.drawTeam = () => {
-    document.querySelector('[data-equipe-root]').innerHTML = '<div class="eq-head"><b>Équipe</b></div><div class="eq-filters"><button>Profils</button></div><div data-kt-grid-host><p>Achraf · Ikram · Touaiba</p></div>';
+    document.querySelector('[data-equipe-root]').innerHTML = '<div class="genpage-head"><b>Équipe</b></div><div class="kpg-tabs" data-zone="tabs"><button>Profils</button></div><div class="kx-kpi-strip" data-zone="figures"></div><div data-kt-grid-host><p>Achraf · Ikram · Touaiba</p></div>';
   };
   window.Kiwi = { modal({ title, body, foot }) {
     const back = document.createElement('div'); back.className = 'kiwi-backdrop';
@@ -116,12 +119,12 @@ await T.run('la bande du mois, le détail par employé, le mois précédent', as
   const ctx = await browser.createBrowserContext();
   t.defer(() => ctx.close());
   const p = await open(t, ctx);
-  await p.waitForSelector('[data-kt-adv-strip] .kt-adv-sum');
+  await p.waitForSelector('[data-kt-adv-strip] .kb');
   const strip = await text(p, '[data-kt-adv-strip]');
   assert.match(strip, /Avances de caisse/);
   assert.match(strip, /4\s?320 MAD/, strip);
   assert.match(strip, /4 personnes · 11 avances/, strip);
-  assert.ok(await p.$eval('[data-kt-adv-strip]', (el) => el.previousElementSibling.classList.contains('eq-filters')), 'right under the tabs');
+  assert.ok(await p.$eval('[data-kt-adv-strip]', (el) => el.previousElementSibling.classList.contains('kpg-tabs') && el.nextElementSibling.classList.contains('kx-kpi-strip')), 'under the tabs, above the figures');
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'equipe-bande.png'), clip: { x: 0, y: 0, width: 1100, height: 200 } });
 
   await p.click('[data-kt-adv-open]');
@@ -166,9 +169,9 @@ await T.run('la bande revient quand team.js redessine la page', async (t) => {
   const ctx = await browser.createBrowserContext();
   t.defer(() => ctx.close());
   const p = await open(t, ctx);
-  await p.waitForSelector('[data-kt-adv-strip] .kt-adv-sum');
+  await p.waitForSelector('[data-kt-adv-strip] .kb');
   await p.evaluate(() => window.drawTeam());
-  await p.waitForSelector('[data-kt-adv-strip] .kt-adv-sum');
+  await p.waitForSelector('[data-kt-adv-strip] .kb');
   assert.equal(await p.$$eval('[data-kt-adv-strip]', (els) => els.length), 1);
   assert.deepEqual(p.errors, []);
 });
@@ -188,11 +191,37 @@ await T.run('un gérant (403) ou une démo : rien', async (t) => {
   assert.equal((await q.evaluate(() => window.calls)).length, 0, 'no request outside a real session');
 });
 
+await T.run('début de mois : les avances du mois d’avant ; aucune avance : aucun avis', async (t) => {
+  const ctx = await browser.createBrowserContext();
+  t.defer(() => ctx.close());
+  const p = await open(t, ctx, `DATA['${MONTH}'].members = {}; DATA['${MONTH}'].others = [];`);
+  await p.waitForSelector('[data-kt-adv-strip] .kb');
+  assert.match(await text(p, '[data-kt-adv-strip]'), /50 MAD\s*1 personne · 1 avance/);
+  await p.click('[data-kt-adv-open]');
+  await p.waitForSelector('[data-kt-adv-sheet] .kt-adv-row');
+  assert.deepEqual(await p.$$eval('[data-kt-adv-sheet] .kt-adv-row summary .n', (els) => els.map((e) => e.textContent)), ['Ikram'], 'the detail opens on that month');
+  const q = await open(t, ctx, `for (const m in DATA) { DATA[m].members = {}; DATA[m].others = []; }`);
+  await q.waitForFunction(() => window.calls.length === 2);
+  await new Promise((r) => setTimeout(r, 150));
+  assert.equal(await q.$('[data-kt-adv-strip]'), null);
+});
+
+await T.run('refusée avant le code du patron, la bande vient dès qu’il est tapé', async (t) => {
+  const ctx = await browser.createBrowserContext();
+  t.defer(() => ctx.close());
+  const p = await open(t, ctx, () => { window.httpStatus = 401; });
+  await p.waitForFunction(() => window.calls.length === 1);
+  await new Promise((r) => setTimeout(r, 150));
+  assert.equal(await p.$('[data-kt-adv-strip]'), null);
+  await p.evaluate(() => { window.httpStatus = 200; window.dispatchEvent(new Event('kiwi:server-unlocked')); });
+  await p.waitForSelector('[data-kt-adv-strip] .kb');
+});
+
 await T.run('en arabe et sur téléphone, sans débordement', async (t) => {
   const ctx = await browser.createBrowserContext();
   t.defer(() => ctx.close());
   const p = await open(t, ctx, () => { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; }, 380);
-  await p.waitForSelector('[data-kt-adv-strip] .kt-adv-sum');
+  await p.waitForSelector('[data-kt-adv-strip] .kb');
   assert.match(await text(p, '[data-kt-adv-strip]'), /تسبيقات الصندوق/);
   assert.match(await text(p, '[data-kt-adv-strip]'), /درهم/);
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll');

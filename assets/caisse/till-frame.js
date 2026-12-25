@@ -72,7 +72,10 @@
           online.id = 'kit-online';
           online.hidden = true;
           vrapBoard.insertBefore(online, vrapBoard.firstChild);
-          window.KiwiTillOnline.mount(online, { onPaint: () => { if (tillKitOn()) window.KiwiTillFrame.paint({ rail: tillKitRail() }); } });
+          window.KiwiTillOnline.mount(online, { onPaint: () => { if (tillKitOn()) window.KiwiTillFrame.paint({ rail: tillKitRail() }); tillOnlineMoved(); },
+            onPay: tillKitPayCard, due: (o) => { const k = opTickets.get(o.id), s = savedTakeawaySplitFor(k); return s ? splitRemainingTotal(s) : k && k.discount && typeof takeawayDue === 'function' ? takeawayDue(k) : null; },
+            /* « Voir » sur l'annonce d'une commande : le plan pour une table (vrai : la caisse y est), sinon l'onglet À emporter. Une commande en cours de saisie garde son garde-fou. */
+            seen: (o) => { const table = o.mode === 'table' ? caisseTableId(o.table) : ''; return mode === 'vrap' ? !table && vrapView === 'board' : !!selectedId && table === selectedId; }, onSee: (o) => { const floor = o.mode === 'table' && !!caisseTableId(o.table); tillKitRailSelect(floor ? 'floor' : 'takeaway'); if (!floor && mode === 'vrap') setVrapView('board'); return floor && mode === 'salle'; } });
           const oldChip = document.getElementById('kop-chip');
           if (oldChip) oldChip.remove();
         }
@@ -110,16 +113,17 @@
     }
     function tillKitLine(l, i) {
       const mods = [];
-      if (l.opts && l.opts.length) mods.push(optText(l.opts));
+      if (l.opts && l.opts.length) mods.push(optText(l.opts)); else if (mode === 'vrap' && l.options) mods.push(String(l.options));   /* choisi sur un téléphone */
       if ((l.note || '').trim()) mods.push(l.note.trim());
-      const sent = !!l.sent;
+      const sent = !!l.sent, waiting = sent && !!l.orderProPending;   /* commandé sur un téléphone, pas encore accepté : jamais « Envoyé » */
       const deal = globalThis.KiwiCaisseDeals ? globalThis.KiwiCaisseDeals.line(l) : null;   /* « 2 pour 1 », « −20 % » : la pastille sous le plat, le prix d'avant barré */
       if (deal && deal.badge) mods.push(deal.badge);
       return { id: String(l.uid || 'l' + i), qty: l.qty, name: lineName(l), mods, ...(deal ? { was: deal.was, tag: deal.tag } : {}),
-        price: l.total != null ? l.total : l.price * l.qty, sent, sentAt: '', sentQty: sent ? l.qty : 0,
+        price: l.total != null ? l.total : l.price * l.qty, sent, waiting, sentAt: waiting ? tillKitClock(l.orderProAt) : '', sentQty: sent ? l.qty : 0,
         editOptions: !sent && tillKitCanEditOptions(l), offer: tillKitOffer(l),
         comment: sent || l.kind === 'formula-part' ? null : { label: (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr((l.note || '').trim() ? 'Modifier le commentaire' : 'Commentaire du plat') } };   /* imprimé sous ce plat (counter-flow.js) */
     }
+    const tillKitClock = (v) => { const d = v ? new Date(v) : null; return d && !isNaN(d) ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : ''; };
     /* « À suivre » sur une ligne pas encore envoyée (caisse-kitchen.js, toggleLineHold) ; au service par plats, la ligne choisit son service à la place (courses.js). */
     function tillKitHold(l, order) {
       if (!l || !l.uid || l.sent || courseMenuOn()) return {};
@@ -164,17 +168,40 @@
       if (mode === 'vrap') return vrapEditingNum != null ? null : pairSuggestHtml(cart, 'cart', true);
       return mode === 'order' && selectedId ? pairSuggestHtml(tableOrders[selectedId] || [], 'table:' + selectedId, true) : null;
     }
+    /* « Envoyé à » + the time the table's first ticket left for the kitchen. */
+    function tillKitSentAt(id) {
+      const at = (typeof kdsOrders !== 'undefined' ? kdsOrders : [])
+        .filter((o) => o && String(o.table) === String(id) && o.sentAt).map((o) => +new Date(o.sentAt)).filter(Boolean);
+      return at.length ? tillKitClock(Math.min(...at)) : '';
+    }
+    /* Une commande de téléphone n'a qu'une carte : tant que « Commandes en
+       ligne » la montre, « En cours » dessous ne la répète pas. Sans argument :
+       ce bloc montre-t-il quelque chose ? */
+    function tillOnlineShows(o) {
+      const T = window.KiwiTillOnline, ids = T && T.shown ? T.shown() : {};
+      return o ? !!(o.opId && ids[o.opId]) : Object.keys(ids).length > 0;
+    }
+    function tillOnlineRefresh() { if (window.KiwiTillOnline && window.KiwiTillOnline.active()) window.KiwiTillOnline.paint(); }
+    function tillOnlineMoved() {
+      const ids = Object.keys(window.KiwiTillOnline.shown()).sort().join(' ');
+      if (ids === tillOnlineMoved.ids) return;
+      tillOnlineMoved.ids = ids;
+      if (mode === 'vrap' && vrapView === 'board') renderVrapBoard();
+    }
     function tillKitBill() {
-      const empty = { title: '', meta: '', lines: [], total: 0 };
-      if ($('#rp-active').hidden) return empty;
+      /* Rien d'ouvert : dire quoi toucher ici (une table, une commande), pas « un plat » qui n'est pas à l'écran. */
+      const empty = { title: '', meta: '', lines: [], total: 0, emptyKey: mode === 'salle' ? 'bill.empty.table' : mode === 'vrap' && vrapView === 'board' ? 'bill.empty.order' : '' };
+      if ($('#rp-active').hidden) return Object.assign(empty, typeof dlvBill === 'function' ? dlvBill() : null);   // « Envoyer · Glovo » dès l'addition vide
       /* Le volet livré se traduit un instant APRÈS ce rendu (caisse-lang
          observe le DOM) : l'addition du kit restait « À emporter » en arabe.
          On passe donc le texte au traducteur ici. Le total, que l'addition
          montre déjà en bas, au format du kit, n'est pas répété dans l'en-tête
          (« 1 article · 45 MAD » sous « Total 45,00 MAD »). */
       const lang = window.KiwiCaisseLang, tr = (x) => (lang && lang.tr ? lang.tr(x) : x);
-      const title = tr($('#rp-table').textContent || '');
+      let title = tr($('#rp-table').textContent || '');
       let meta = tr($('#rp-substatus').textContent || '').replace(/\s*·\s*[^·]*MAD[^·]*$/, '');
+      /* « Table 2 » en titre, les couverts avec l'état dessous (spec §10.23). */
+      if (mode !== 'vrap' && title.indexOf(' · ') > 0) { meta = [title.slice(title.indexOf(' · ') + 3), meta].filter(Boolean).join(' · '); title = title.slice(0, title.indexOf(' · ')); }
       /* Le client attaché à cette note (depuis sa fiche ou le sélecteur) :
          le volet livré l'affiche sur son bouton, l'addition du kit dans son
          en-tête. */
@@ -190,29 +217,29 @@
            held): its lines are sent, as the shipped panel treats them. */
         const open = vrapEditingNum != null ? kdsOrders.find((x) => x && x.num === vrapEditingNum) : null;
         const wasSent = !!(open && open.status !== 'held' && open.sentAt);
-        const at = wasSent ? new Date(open.sentAt) : null;
-        const sentAt = at ? String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0') : '';
-        const vrapLine = (l, i) => Object.assign(tillKitLine(l, i), wasSent ? { sent: true, sentAt, sentQty: 0 } : {});
-        return tillKitSplitRest({ title, meta, lines: cart.map(vrapLine), discount: tillKitDiscount(vrapDiscount, disc),
-          total: Math.max(0, gross - disc), sendOnPay: true, sendLabel: tillKitShippedSend(), more: tillKitOverflowRows().length > 0, comment: counterCommentView(), pair: tillKitPair(), ...loyalty });
+        const sentAt = wasSent ? tillKitClock(open.sentAt) : '';
+        const vrapLine = (l, i) => Object.assign(tillKitLine(l, i), wasSent && (l.sent || l.kind === 'fee') ? { sent: true, sentAt, sentQty: 0 } : {});
+        return tillKitSplitRest({ title, meta, emptyKey: empty.emptyKey, lines: cart.map(vrapLine), discount: tillKitDiscount(vrapDiscount, disc),
+          total: Math.max(0, gross - disc), sendOnPay: true, sendLabel: tillKitShippedSend(), more: tillKitOverflowRows().length > 0, comment: counterCommentView(), pair: tillKitPair(), ...loyalty, ...(typeof dlvBill === 'function' ? dlvBill() : null) });
       }
       if (mode === 'order' && selectedId) {
         const order = tableOrders[selectedId] || [];
         const fresh = order.filter((l) => l && !l.sent && !lineHeld(l, order)).length;   /* « Envoyer · n » compte ce qui part : un plat « À suivre » reste */
-        const bill = { title, meta, lines: order.map((l, i) => Object.assign(tillKitLine(l, i), tillKitHold(l, order))), total: order.reduce((s, l) => s + l.price * l.qty, 0), more: tillKitOverflowRows().length > 0, comment: counterCommentView(), pair: tillKitPair(), ...(fresh ? { sendCount: fresh } : {}), ...loyalty };
+        const sentAt = tillKitSentAt(selectedId);
+        /* La remise, les parts déjà réglées et ce qu'un autre appareil a pris en sortent, comme devant le plan de salle : cet écran
+           disait « Encaisser 140,50 » pour 126,45 dus (25 déc. 2026). */
+        const gross = order.reduce((s, l) => s + l.price * l.qty, 0), disc = discountAmountFor(selectedId, gross);
+        const bill = tillKitSplitRest({ title, meta, lines: order.map((l, i) => Object.assign(tillKitLine(l, i), l.sent && !l.orderProPending ? { sentAt } : {}, tillKitHold(l, order))), discount: tillKitDiscount((tables[selectedId] || {}).discount, disc), total: Math.max(0, gross - disc), more: tillKitOverflowRows().length > 0, comment: counterCommentView(), pair: tillKitPair(), ...(fresh ? { sendCount: fresh } : order.some((l) => l && l.orderProPending) ? { accept: tr('Accepter · envoyer en cuisine') } : {}), ...loyalty });
+        if (typeof tillKitPaidElsewhere === 'function') tillKitPaidElsewhere(bill, selectedId);
         return typeof courseDecorate === 'function' ? courseDecorate(bill, selectedId) : bill;   /* service par plats (caisse/courses.js) */
       }
       if (selectedId && tables[selectedId]) {
         const lines = generateOrder(selectedId, tables[selectedId]);
         const gross = lines.reduce((s, l) => s + l.total, 0);
         const disc = discountAmountFor(selectedId, gross);
-        /* « Envoyé à » + the time the table's first ticket left for the kitchen. */
-        const at = (typeof kdsOrders !== 'undefined' ? kdsOrders : [])
-          .filter((o) => o && String(o.table) === String(selectedId) && o.sentAt).map((o) => +new Date(o.sentAt)).filter(Boolean);
-        const first = at.length ? new Date(Math.min(...at)) : null;
-        const sentAt = first ? String(first.getHours()).padStart(2, '0') + ':' + String(first.getMinutes()).padStart(2, '0') : '';
-        const bill = tillKitSplitRest({ title, meta, lines: lines.map((l, i) => Object.assign(tillKitLine(l, i), l.sent ? { sentAt } : {})), discount: tillKitDiscount(tables[selectedId].discount, disc),
-          total: Math.max(0, gross - disc), sendOnPay: true, sendLabel: tillKitShippedSend(), addLabel: tillKitShippedLabel('#rp-add-items'), more: tillKitOverflowRows().length > 0, comment: counterCommentView(), ...loyalty });
+        const sentAt = tillKitSentAt(selectedId), sendLabel = tillKitShippedSend();
+        const bill = tillKitSplitRest({ title, meta, lines: lines.map((l, i) => Object.assign(tillKitLine(l, i), l.sent && !l.orderProPending ? { sentAt } : {})), discount: tillKitDiscount(tables[selectedId].discount, disc),
+          total: Math.max(0, gross - disc), sendOnPay: true, sendLabel, accept: lines.some((l) => l.orderProPending) ? sendLabel : '', addLabel: tillKitShippedLabel('#rp-add-items'), more: tillKitOverflowRows().length > 0, comment: counterCommentView(), ...loyalty });
         if (typeof tillKitPaidElsewhere === 'function') tillKitPaidElsewhere(bill, selectedId);   /* une part prise sur l'autre caisse (caisse/two-tills.js) */
         return typeof courseDecorate === 'function' ? courseDecorate(bill, selectedId) : bill;
       }
@@ -399,11 +426,11 @@
           return entry;
         };
       }
-      tenderInFlight = true;
+      tenderInFlight = true; tillKitCash = kind === 'cash' && got > total ? { received: got, change: money(got - total) } : null;   // « Reçu 200, Rendu 47 » sur le ticket
       let settled;
       try { settled = await finalizeTender(method, share ? null : currentTotal()); }
-      catch (_) { tenderInFlight = false; pay.notRecorded(); toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Encaissement à vérifier dans le journal avant de réessayer')); return; }
-      tenderInFlight = false;
+      catch (_) { tenderInFlight = false; tillKitCash = null; pay.notRecorded(); toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Encaissement à vérifier dans le journal avant de réessayer')); return; }
+      tenderInFlight = false; tillKitCash = null;
       if (settled === 'reward-refused') { tillKitPayRefresh(); return; }
       if (settled === 'bill-moved') { tillKitBillMoved(); return; }
       if (share && !share.paid) { pay.notRecorded(); return; }   // markSplitPartPaid a dit pourquoi
@@ -424,10 +451,10 @@
       if (kind === 'cash') {
         /* markSplitPartPaid ouvre déjà le tiroir d'une part payée en espèces. */
         if (!share) openCashDrawer();
-        if (change > 0) toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Monnaie à rendre') + ' : ' + fmtMAD(change));
+        if (change > 0 && share) toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Monnaie à rendre') + ' : ' + fmtMAD(change));
         /* Une addition entière quitte l'écran de paiement tout de suite : la
-           monnaie à rendre rejoint le moment payé, où la toast suivante
-           (« Ticket non imprimé ») ne peut plus la cacher (audit téléphone, 2 déc.). */
+           monnaie à rendre s'affiche en grand et reste jusqu'au geste suivant
+           (caisse-phone.js), au lieu d'un message de trois secondes et demie. */
         if (change > 0 && !share) { try { window.dispatchEvent(new CustomEvent('kiwi:sale-change', { detail: { change: change } })); } catch (_) {} }
       }
       if (sale) printSaleTicket(sale);
@@ -504,6 +531,13 @@
        so after one share was paid and another table visited, the paid share
        was forgotten and the next one was refused (« Répartition différente du
        solde »). The saved split is the truth, as on the shipped window. */
+    /* « Encaisser » sur la carte d'une commande à emporter ouvre la commande et
+       son paiement : il fallait toucher « Encaisser » deux fois, sur la carte
+       puis sous la note. Toucher la carte l'ouvre seulement. Un partage
+       commencé s'ouvre de lui-même (openVrapOrder). */
+    function tillKitPayCard() {
+      if (tillKitOn() && mode === 'vrap' && vrapEditingNum != null && cart.length && !tillKitSplitStarted()) tillKitAct('pay');
+    }
     function tillKitSplitStarted() {
       const saved = tillKitSavedSplit();   /* synced with the bill first: it may reset the flow */
       if (tillKitFlowHere() && (splitState.flow.paidCount > 0 || saved)) return splitState.flow.paidCount < splitState.flow.parts.length;
@@ -561,10 +595,7 @@
       if (!splitState.flow) return null;
       const map = {};
       if (splitState.splitMode === 'egal' || splitState.splitMode === 'montant') { for (let i = 1; i <= plan.n; i++) map[i] = i - 1; }
-      else {
-        let k = 0;
-        for (let c = 1; c <= plan.n; c++) if (splitState.perConvive[c] && Object.keys(splitState.perConvive[c]).length) map[c] = k++;
-      }
+      else splitState.flow.parts.forEach((p, i) => { if (p.convive) map[p.convive] = i; });   /* un convive qui n'a que de l'offert n'a pas de part : les compter tous décalait les suivantes */
       saveSplitFlow();   /* set up is saved at once: leaving, another table or a reload keeps it */
       return map;
     }
@@ -607,6 +638,12 @@
       tillKitOpenSplit();
       tillKitPaint();
     }
+    /* Une part vient de redevenir à régler (releaseVoidedShares) : le volet ouvert et le total se relisent. */
+    function tillKitSplitChanged() {
+      const sp = window.KiwiTillFrame.pane && window.KiwiTillFrame.pane('split');
+      if (sp && !sp.hidden && !tillKitShare && !tenderInFlight && tillKitFlowHere()) tillKitLockedSplit();
+      tillKitPaint();
+    }
     function tillKitAfterShare() {
       tillKitShare = null;
       cashAmountOverride = null;
@@ -641,7 +678,7 @@
     function tillKitOpenDiscount() {
       const tg = tillKitDiscountTarget();
       if (!tg || !(tg.gross > 0)) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Addition vide')); return; }
-      if (tg.tableId && typeof tableSplits !== 'undefined' && tableSplits.has(tg.tableId)) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr("Termine le split d'abord")); return; }
+      if (tg.tableId && typeof tableSplits !== 'undefined' && tableSplits.has(tg.tableId)) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr("Terminez le partage d'abord")); return; }
       const P = window.KiwiDiscountPolicy;
       try { if (P && P.refresh) P.refresh(true); } catch (_) {}
       const pane = window.KiwiTillFrame.openPane('discount', { bill: { total: money(tg.gross) }, policy: {
@@ -663,8 +700,14 @@
       tillKitPaint();
     }
     function tillKitApplyDiscount(v) {
-      const tg = tillKitDiscountTarget();
+      const tg = tillKitDiscountTarget(), P = window.KiwiDiscountPolicy;
       if (!tg) return;
+      /* Le propriétaire a changé la liste pendant que la fenêtre était ouverte : elle se
+         rouvre à jour. Elle se fermait sur « rechargez la remise », rien n'était appliqué. */
+      if (v.mode !== 'amount' && v.reason !== 'preset' && P?.configured?.() && !P.allowed(Number(v.value))) {
+        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ce taux n’est plus proposé · choisissez dans la liste à jour'), 4200, 'warn');
+        tillKitOpenDiscount(); return;
+      }
       Object.assign(remiseState, { target: tg.target, tableId: tg.tableId, gross: tg.gross,
         kind: v.mode === 'amount' ? 'amount' : 'pct', value: Number(v.value) || 0, reason: (v.reason === 'preset' && v.presetName) || TILL_KIT_REASON[v.reason] || 'Autre' });
       window.KiwiTillFrame.closePane('discount');
@@ -934,6 +977,7 @@
     function tillKitRailSelect(id) {
       if (id === 'more') { tillKitToggleMore(); window.KiwiTillFrame.paint({ rail: tillKitRail() }); return; }
       if (id && id.indexOf('m:') === 0) { tillKitSetMore(false); tillKitMore(id.slice(2)); return; }
+      const here = !tillKitMoreOpen && !document.querySelector('.kds-screen.is-open') && !tillKitClientsOpen() && !window.KiwiTillFrame.paying();   // rien par-dessus : on est vraiment sur cette page
       tillKitSetMore(false);
       closeSideScreens();
       /* Another destination leaves the payment, as its back button does: the
@@ -953,6 +997,10 @@
       if (kdsOpen) closeKds();
       if (id === 'delivery' && typeof dlvOpen === 'function') { dlvOpen(); tillKitPaint(); return; }
       const pill = { floor: 'salle', takeaway: 'vrap', waiting: 'waitlist' }[id];
+      /* Déjà sur la carte d'une commande à emporter : le même bouton ramène au
+         tableau des commandes, comme « ← Commandes à emporter », qui défile avec la carte. */
+      const back = here && id === 'takeaway' && mode === 'vrap' && vrapView !== 'board' && !(typeof dlvCur === 'function' && dlvCur()) && $('#vrap-back-board');
+      if (back) { back.click(); tillKitPaint(); return; }
       const el = pill && tillKitLive('.mode-pill[data-mode="' + pill + '"]');
       if (el) el.click();
       tillKitPaint();
@@ -1250,9 +1298,11 @@
         case 'step':
         case 'remove': {
           if (!line) return;
-          const delta = verb === 'remove' ? (value.anchor ? -line.qty : -1) : (value.dir > 0 ? 1 : -1); if (delta > 0 && +line.offered > 0) { if (mode === 'vrap') addToCart(line.id); else if (mode === 'order' && selectedId) addToTableOrder(selectedId, line.id); } /* + sur un article offert : une unité payante, jamais un second cadeau sans accord */
+          const delta = verb === 'remove' ? (value.anchor ? -line.qty : -1) : (value.dir > 0 ? 1 : -1); if (delta > 0 && +line.offered > 0) { if (mode === 'vrap') addToCart(line.id); else if (selectedId) addToTableOrder(selectedId, line.id); } /* + sur un article offert : une unité payante, jamais un second cadeau sans accord */
           else if (mode === 'vrap') changeCartLineQty(line.uid, delta);
-          else if (mode === 'order' && selectedId) changeTableOrderLineQty(selectedId, line.uid, delta);
+          else if (selectedId) changeTableOrderLineQty(selectedId, line.uid, delta);
+          /* Devant le plan de salle aussi : le + y était dessiné et ne faisait rien (25 déc. 2026). */
+          if (mode === 'salle' && selectedId) { renderRightPanel(selectedId); tillKitPaint(); }
           return;
         }
         case 'void':

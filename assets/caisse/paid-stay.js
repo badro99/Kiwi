@@ -41,7 +41,7 @@
     function freePaidTable(id) {
       const t = tables[id];
       if (!t) return;
-      tableSettlement().project(t, { status: 'khawya' }, ['discount', 'orderNo', 'paidAt']);
+      tableSettlement().project(t, { status: 'khawya' }, ['discount', 'client', 'orderNo', 'paidAt']);
       delete orders[id];
       currentOrder().removeTable(id);
       refreshTableNode(id);
@@ -120,6 +120,13 @@
        sous elle (le bon garde la visite que le serveur a répondue). Le reste
        (la tournée de la nouvelle tablée, ce qui n'est pas encore parti) reste.
        Rend true si l'addition a changé. */
+    /* Un plat d'une note rouverte, tel que le serveur le retrouve (_queue-reopened.js) : la vente
+       annulée et la visite en cours. Une table ordinaire n'a rien à dire. */
+    function reopenedNote(tableId, line) {
+      const t = tables[tableId], sale = typeof line.reopenedBill === 'string' ? line.reopenedBill : (line.reopenedBill && t && t.reopenedBill) || '';
+      return sale ? { sale: String(sale), session: String(line.orderSession || (t && t.timerSession) || '') } : undefined;
+    }
+
     function dropClosedVisitLines(id, closed) {
       const visit = String((closed && closed.id) || ''), bill = tableOrders[id] || [];
       if (!visit || !bill.length || String((closed && closed.closed_by) || '') === 'empty') return false;
@@ -132,7 +139,11 @@
          partait avec celle de 9 h 11 (Browse, table 6, 18 déc. 2026). */
       const alive = (t) => { if (t && !t.paid && String(t.session || '') !== visit && String(caisseTableId(t.table)) === String(id) && Array.isArray(t.relayLines)) t.relayLines.forEach((l) => { if (l && l.uid) sentUnder.delete(String(l.uid)); }); };
       try { opTickets.forEach(alive); kdsOrders.forEach(alive); } catch (_) {}
-      const kept = bill.filter((l) => !(l && l.sent && (String(l.orderSession || '') === visit || (!l.orderProLine && sentUnder.has(String(l.uid || ''))))));
+      /* Une ligne qui dit sa visite ne se juge que sur elle : une note rouverte
+         garde ses numéros d'origine, et sa première visite est close et payée.
+         Le sondage suivant vidait la note que le manager venait de rouvrir. */
+      const kept = bill.filter((l) => !(l && l.sent && (l.orderSession ? String(l.orderSession) === visit
+        : (!l.orderProLine && sentUnder.has(String(l.uid || ''))))));
       if (kept.length === bill.length) return false;
       currentOrder().replaceTable(id, kept);
       refreshTableNode(id);

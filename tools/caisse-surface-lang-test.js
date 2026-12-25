@@ -292,7 +292,8 @@ check(tr('en', 'Rapproché · 1 234,50 MAD').endsWith('1 234,50 MAD'), 'un monta
 check(/\.kpr-head\{[^}]*display:flex/.test(pb) && !/\.kpr-x\{[^}]*float:/.test(pb), 'en arabe, la croix du dialogue passe à gauche (la tête est une rangée flex, qui se retourne seule)');
 check(!/margin-left:2px/.test(between(pb, 'function injectCss()', 'function openSetup(', 'printer-bridge.js · injectCss')), 'le dialogue n\'a plus de marge physique à gauche');
 check(/\.clo-row\.is-sub \.clo-row-label \{ padding-inline-start: 14px;/.test(html), 'les sous-lignes de la clôture s\'indentent du côté où l\'on lit');
-check(/\[lang="ar"\] \.clo-eyebrow, \[lang="ar"\] \.clo-drawer-title \{ letter-spacing: 0; \}/.test(html), 'pas d\'espacement des lettres sur l\'arabe de la clôture');
+const spaced = [...html.matchAll(/([^{}]*\.clo-(?:eyebrow|title|meta|row|drawer|btn|note)[^{}]*)\{([^}]*)\}/g)].filter(([, , body]) => /letter-spacing:\s*-?\.?\d*\.?\d*[1-9]/.test(body)).map(([, sel]) => sel.trim().split('\n').pop().trim());
+check(/\.clo-eyebrow\s*\{/.test(html) && !spaced.length, 'pas d\'espacement des lettres sur l\'arabe de la clôture' + (spaced.length ? ' : ' + spaced.join(' | ') : ''));
 check(/vocab\(undefined, carteLang\(\)\)/.test(html), 'le Z compte « plats » ou « dishes » selon la langue de la caisse');
 check(/KH\.summary\(Date\.now\(\), undefined, carteLang\(\)\)/.test(html), 'l\'ouverture hors horaires dit les horaires dans la langue de la caisse');
 

@@ -22,8 +22,6 @@ export async function closeVisit(ctx) {
   if (closeSession || closeTable) {
     if (closeSession && !SESSION_ID.test(closeSession)) return json({ error: 'bad-session' }, 400);
     const expectedSession = closeTable ? String((b && (b.expectedSession || b.expectedSessionId)) || '').trim() : '';
-    const expectedRevision = closeTable && b && b.expectedRevision != null
-      ? Number(b.expectedRevision) : null;
     if (closeTable && !SESSION_ID.test(expectedSession)) {
       return json({ error: 'session-required', retry: true }, 409);
     }
@@ -54,11 +52,9 @@ export async function closeVisit(ctx) {
           `SELECT id, seen_ts FROM table_sessions
              WHERE id = ? AND merchant = ? AND table_no = ? AND mode = 'table' AND status = 'open'`
         ).bind(expectedSession, merchant, closeTable).first();
+        /* Rien d'autre à comparer : l'`expectedRevision` que l'écran envoie est l'heure du dernier signe
+           de vie du téléphone du client, elle change toute seule (voir sameVisit, _queue-tables.js). */
         if (!targetSession) return json({ error: 'stale-table-visit', retry: true }, 409);
-        if (expectedRevision != null && Number(targetSession.seen_ts) !== expectedRevision) {
-          return json({ error: 'stale-table-visit', retry: true, sessionId: targetSession.id,
-            revision: Number(targetSession.seen_ts) || 0 }, 409);
-        }
       }
       const pending = closeSession
         ? await env.DB.prepare(
@@ -131,9 +127,9 @@ export async function closeVisit(ctx) {
           ).bind(now, why, pinActor?.id || '', pinActor?.name || '', closeSession, merchant).run()
         : await env.DB.prepare(
             `UPDATE table_sessions SET status = 'closed', closed_ts = ?, closed_by = ?, closed_actor_id = ?, closed_actor_name = ?
-              WHERE id = ? AND merchant = ? AND table_no = ? AND status = 'open'${expectedRevision != null ? ' AND seen_ts = ?' : ''}`
+              WHERE id = ? AND merchant = ? AND table_no = ? AND status = 'open'`
           ).bind(now, why, pinActor?.id || employee?.member?.id || '', pinActor?.name || (employee ? employeeName(employee.member) : ''),
-            expectedSession, merchant, closeTable, ...(expectedRevision != null ? [expectedRevision] : [])).run();
+            expectedSession, merchant, closeTable).run();
       closed = (res && res.meta && res.meta.changes) || 0;
     } catch (_) { return json({ error: 'closure-write-failed' }, 503); }
     if (!closeSession && !closed) return json({ error: 'stale-table-visit', retry: true }, 409);

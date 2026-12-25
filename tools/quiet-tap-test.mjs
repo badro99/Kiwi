@@ -12,6 +12,7 @@ import vm from 'node:vm';
 const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const ENV = '/* Shared read admission.' + read('assets/kiwi-env.js').split('/* Shared read admission.')[1];
 const T0 = Date.UTC(2026, 11, 24, 12, 0, 0);
+const QUIET = 40 * 60000;   // un écran allumé ou touché reste en direct une demi-heure (kiwi-env.js › ACTIVE_MS) : le calme ne vient qu'après
 
 function till(pollMode = 'quiet') {
   let now = T0, seq = 0;
@@ -64,7 +65,7 @@ function till(pollMode = 'quiet') {
 {
   const t = till();
   t.window.KiwiPoll.hint('quiet');
-  await t.advance(20 * 60000);
+  await t.advance(QUIET);
   let before = t.count();
   await t.fire('pointerdown'); await t.advance(1000);
   assert.equal(t.count() - before, 6, 'the first tap after a quiet period reads everything once');
@@ -79,7 +80,7 @@ function till(pollMode = 'quiet') {
 {
   const t = till();
   t.window.KiwiPoll.hint('quiet');
-  await t.advance(20 * 60000);
+  await t.advance(QUIET);
   await t.fire('pointerdown'); await t.advance(1000);
   for (let i = 0; i < 6; i += 1) { await t.advance(40000); await t.fire('pointerdown'); assert.equal(t.window.KiwiPoll.mode(), 'live', 'still live after ' + (i + 1) + ' taps 40 s apart'); }
   const alive = t.count();
@@ -92,7 +93,7 @@ function till(pollMode = 'quiet') {
 {
   const t = till();
   t.window.KiwiPoll.hint('quiet');
-  await t.advance(20 * 60000);
+  await t.advance(QUIET);
   await t.fire('pointerdown'); await t.advance(1000);
   await t.advance(45 * 60000);
   assert.equal(t.window.KiwiPoll.mode(), 'quiet', 'untouched for three quarters of an hour, the till is quiet again');
@@ -106,7 +107,7 @@ function till(pollMode = 'quiet') {
 {
   const t = till();
   t.window.KiwiPoll.hint('quiet');
-  await t.advance(20 * 60000);
+  await t.advance(QUIET);
   await t.fire('pointerdown'); await t.advance(1000);
   const before = t.count();
   for (let i = 0; i < 3; i += 1) { await t.window.fetch('/api/sale', { method: 'POST' }); await t.fire('kiwi:sale-paid'); await t.advance(2000); }

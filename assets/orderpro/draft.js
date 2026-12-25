@@ -56,6 +56,13 @@ KiwiOrderMenu.orderProParts.run('draft', function () {
       }) || null;
     }
 
+    /* Un choix déjà pris que la carte ne propose plus : un supplément épuisé, une étape de formule finie. */
+    function lostChoice(item, selections) {
+      const offered = item && item.options || [];
+      return Object.keys(selections || {}).some((key) => [].concat(selections[key] || []).filter(Boolean)
+        .some((id) => !offered.some((opt) => opt.key === key && opt.choices.some((c) => c.id === id))));
+    }
+
 // extract:validation:end
 // extract:payload:start
       const makeLinesPayload = ref => linesCopy.flatMap((l, lineIndex) => {
@@ -162,7 +169,7 @@ KiwiOrderMenu.orderProParts.run('draft', function () {
       cart.get(key).qty += 1;
 // extract:incDraftLine:end
     }
-      return Object.freeze({ lineKey, totals, initialCustomizerSelections, unansweredRequiredOption, makeLinesPayload, customizerUnitPrice, selectChoice, addDraftLine, decDraftLine, incDraftLine });
+      return Object.freeze({ lineKey, totals, initialCustomizerSelections, unansweredRequiredOption, lostChoice, makeLinesPayload, customizerUnitPrice, selectChoice, addDraftLine, decDraftLine, incDraftLine });
     }
   }
   return Object.freeze({ create });

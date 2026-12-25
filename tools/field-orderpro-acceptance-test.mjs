@@ -20,7 +20,8 @@ function slice(source, start, end) {
   assert.ok(a >= 0 && b > a, 'production slice exists: ' + start);
   return source.slice(a, b);
 }
-const sendSource = slice(phoneSource, '    async function sendOrder()', '    /* Table mode gets');
+const sendSource = phoneSource.slice(phoneSource.indexOf('    const dishRow = '), phoneSource.indexOf('    /* ============ toast'))
+  + slice(phoneSource, '    async function sendOrder(again)', '    /* Table mode gets');
 const sessionSource = slice(phoneSource, '    const SESSION = {', '    /* Le service est fini');
 const closedSource = slice(phoneSource, '    function onSessionClosed()', '    /* ═══════════════════════════════════════════════════════════════════════\n       LE DIRECT');
 const settledSource = slice(caisseSource, '    function locallySettledVisit(id, session)', '    /* Libérer la table côté téléphone');
@@ -91,7 +92,7 @@ function phone(table, storage = new Map()) {
   function node(selector) {
     if (!nodes.has(selector)) {
       const classes = new Set();
-      nodes.set(selector, { textContent: '', classList: {
+      nodes.set(selector, { textContent: '', setAttribute() {}, classList: {
         contains: key => classes.has(key), add: key => classes.add(key), remove: key => classes.delete(key),
       } });
     }
@@ -113,18 +114,19 @@ function phone(table, storage = new Map()) {
     },
     LIVE: { start() {}, stop() {} }, $: node, t: key => key, cur: () => 'MAD',
     gotoScreen: screen => screens.push(screen), refreshCartUI() {}, closeCart() {}, watchTableOrder() {},
-    showToast: message => toasts.push(message), bootState() {},
+    showToast: message => toasts.push(message), bootState() {}, escapeHtml: text => text, money: n => n + ' MAD',
     itemOf: id => id === 'formula' ? { options: [
       { key: 'pasta', formulaSlotId: 'pasta', label: 'Pâtes', type: 'single' },
       { key: 'sauce', formulaSlotId: 'sauce', label: 'Sauce', type: 'single' },
     ] } : { options: [] },
     nameOf: id => menu.items.find(item => item.id === id)?.name || '',
-    totals: () => ({ total: 50 }), describeOptionChoices: () => [], describeOptionVisuals: () => [], groupLabel: key => key,
+    totals: () => ({ total: [...context.cart.values()].reduce((sum, l) => sum + l.qty * l.unitPrice, 0) }), describeOptionChoices: () => [], describeOptions: () => '', describeOptionVisuals: () => [], groupLabel: key => key,
   });
   vm.runInContext(caisseTestSource.withSettlement(sentSource + sessionSource + closedSource + sendSource + '\nglobalThis.production = { SESSION, sendOrder };'), context);
   return { context, storage, screens, requests, toasts, ...context.production,
     loseResponse() { loseNextResponse = true; },
-    add(id = 'dish', options = {}, qty = 1) { context.cart.set(id, { id, options, qty, note: '', unitPrice: 50 }); },
+    /* Le prix que ce téléphone affiche : celui de la carte, étape payante comprise. Le serveur refuse une commande plus chère que ce qui était lu. */
+    add(id = 'dish', options = {}, qty = 1) { context.cart.set(id, { id, options, qty, note: '', unitPrice: id === 'formula' ? 40 + (options.sauce ? 12 : 0) : 50 }); },
   };
 }
 function till(table, session) {
@@ -157,6 +159,18 @@ await check('#1 / multi-phone: real sendOrder -> API -> authenticated queue -> c
   orders.forEach(t.attach); orders.forEach(t.attach);
   assert.equal(t.context.tableOrders['1'].length, 3);
   assert.equal(t.context.tableOrders['1'].reduce((n,l) => n + l.price * l.qty, 0), 300);
+});
+await check('a price that rose since the guest read it is refused with the new total and writes nothing; equal, lower, or unsaid goes through', async () => {
+  const p = phone('17'); await p.SESSION.open('table', '17');
+  const written = () => db.prepare('SELECT COUNT(*) n FROM orders').get().n;
+  const send = (ref, shown) => post(order, { mode: 'table', table: '17', session: p.SESSION.id, ref, lines: [{ id: 'dish', qty: 2 }], ...(shown == null ? {} : { shown }) });
+  const n = written(), no = await send('shown-ref-00000001', 99.99);
+  assert.deepEqual([no.http, no.error, no.total], [409, 'price-changed', 100]);
+  assert.equal(written(), n, 'nothing written');
+  const yes = await send('shown-ref-00000001', 100); assert.equal(yes.ok, true); assert.equal(yes.total, 100);
+  const again = await send('shown-ref-00000001', 50); assert.equal(again.id, yes.id, 'the same order sent twice stays the first one, whatever it says it read');
+  for (const [ref, shown] of [['shown-ref-00000002', 120], ['shown-ref-00000003', null], ['shown-ref-00000004', 'abc']]) assert.equal((await send(ref, shown)).total, 100, 'read ' + shown);
+  assert.equal(written(), n + 4);
 });
 await check('#16: formula names, included choice and optional empty stage survive actual send and caisse import', async () => {
   const p = phone('2'); await p.SESSION.open('table', '2');

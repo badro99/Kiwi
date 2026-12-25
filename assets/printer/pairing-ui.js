@@ -74,7 +74,7 @@
       '.kpr-sub{margin:0;color:var(--ink,#0A0F0D);opacity:.62;font-size:.84rem;line-height:1.45;}' +
       '.kpr-ic{flex:none;display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(11,110,79,.1);color:var(--atlas,#0B6E4F);}' +
       '.kpr-ic svg{width:21px;height:21px;}' +
-      '.kpr-head .kpr-ic{width:44px;height:44px;border-radius:14px;background:var(--atlas,#0B6E4F);color:#fff;}' +
+      '.kpr-head .kpr-ic{width:44px;height:44px;border-radius:14px;background:var(--atlas,#0B6E4F);color:var(--on-atlas, #fff);}' +
       '.kpr-head .kpr-ic svg{width:24px;height:24px;}' +
       '@media (max-width:560px){.kpr-head .kpr-ic{display:none;}#kpr-card h2{font-size:1.1rem;}.kpr-sub{font-size:.8rem;}}' +
       /* Chaque façon de brancher l'imprimante est une carte : nom, une ligne
@@ -111,7 +111,7 @@
       '.kpr-status a{color:inherit;font-weight:700;text-underline-offset:3px;}' +
       '.kpr-status button.kpr-recheck{background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:0;margin-inline-start:2px;}' +
       '.kpr-field{margin:0 0 13px;}' +
-      '.kpr-field label{display:block;font-size:.72rem;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--riad,#053B2C);margin:0 0 6px;}' +
+      '.kpr-field label{display:block;font-size:.72rem;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--riad-ink, var(--riad,#053B2C));margin:0 0 6px;}' +
       '.kpr-field input,.kpr-field select{width:100%;font:inherit;padding:11px 13px;border:1.5px solid rgba(0,0,0,.12);border-radius:11px;background:var(--surface);color:var(--ink,#0A0F0D);}' +
       '.kpr-field input:focus,.kpr-field select:focus{outline:none;border-color:var(--atlas,#0B6E4F);box-shadow:0 0 0 4px rgba(11,110,79,.13);}' +
       '.kpr-two{display:flex;gap:12px;}.kpr-two>*{flex:1;}' +
@@ -119,17 +119,17 @@
       '.kpr-btn{flex:1;font:inherit;font-weight:650;min-height:48px;padding:12px;border-radius:14px;cursor:pointer;border:0;}' +
       '.kpr-test{background:rgba(11,110,79,.09);border:0;color:var(--atlas,#0B6E4F);}' +
       '.kpr-test:disabled{opacity:.45;cursor:default;}' +
-      '.kpr-save{background:var(--atlas,#0B6E4F);color:#fff;}' +
+      '.kpr-save{background:var(--atlas,#0B6E4F);color:var(--on-atlas, #fff);}' +
       '.kpr-save:hover{filter:brightness(1.06);}' +
       '.kpr-browser{width:100%;margin-top:10px;background:none;border:1.5px solid rgba(0,0,0,.14);color:var(--ink,#0A0F0D);opacity:.85;}' +
       '.kpr-browser:hover{opacity:1;border-color:rgba(0,0,0,.28);}' +
       '.kpr-quick{display:flex;gap:10px;margin:0 0 16px;}' +
       '.kpr-quick .kpr-btn{flex:1;width:auto;margin:0;}' +
-      '.kpr-quick .kpr-browser{background:var(--atlas,#0B6E4F);color:#fff;border:0;opacity:1;}' +
+      '.kpr-quick .kpr-browser{background:var(--atlas,#0B6E4F);color:var(--on-atlas, #fff);border:0;opacity:1;}' +
       '.kpr-hub{display:flex;align-items:flex-start;gap:12px;padding:13px 14px;border:0;border-radius:14px;background:rgba(11,110,79,.06);cursor:pointer;}' +
       '.kpr-hub input{width:19px;height:19px;margin:1px 0 0;accent-color:var(--atlas,#0B6E4F);flex:none;}' +
       '.kpr-hub span{display:grid;gap:3px;line-height:1.35;}.kpr-hub b{font-size:.88rem;}.kpr-hub small{font-size:.76rem;opacity:.68;}' +
-      '.kpr-btc{width:100%;font:inherit;font-weight:650;min-height:48px;padding:12px 14px;border-radius:14px;cursor:pointer;border:0;background:var(--atlas,#0B6E4F);color:#fff;}' +
+      '.kpr-btc{width:100%;font:inherit;font-weight:650;min-height:48px;padding:12px 14px;border-radius:14px;cursor:pointer;border:0;background:var(--atlas,#0B6E4F);color:var(--on-atlas, #fff);}' +
       '.kpr-btc:active,.kpr-btn:active{transform:scale(.985);}' +
       '.kpr-btc:hover{filter:brightness(1.06);}.kpr-btc:disabled{opacity:.5;cursor:default;}' +
       '#kpr-card .kpr-adv>summary h3{font-size:.92rem;}' +
@@ -148,7 +148,7 @@
       '.kpr-st-add{margin:0 0 12px;}' +
       '.kpr-st-hdr>div{flex:1 1 220px;min-width:0;}' +
       '.kpr-st-sub{font-size:.84rem;color:var(--ink,#0A0F0D);opacity:.68;margin:2px 0 0;line-height:1.4;}' +
-      '.kpr-st-add-btn{background:var(--atlas,#0B6E4F);color:#fff;padding:8px 14px;border-radius:10px;font-size:.82rem;font-weight:600;white-space:nowrap;border:0;cursor:pointer;flex:none;}' +
+      '.kpr-st-add-btn{background:var(--atlas,#0B6E4F);color:var(--on-atlas, #fff);padding:8px 14px;border-radius:10px;font-size:.82rem;font-weight:600;white-space:nowrap;border:0;cursor:pointer;flex:none;}' +
       '.kpr-st-add-btn:hover{filter:brightness(1.06);}' +
       '.kpr-profile-card{background:rgba(11,110,79,.06);border:1.5px solid rgba(11,110,79,.22);border-radius:14px;padding:16px;margin:12px 0 16px;}' +
       '.kpr-profile-card h4{margin:0 0 12px;font-size:.95rem;font-weight:700;color:var(--ink,#0A0F0D);}' +
@@ -398,8 +398,9 @@
       var el = $('#kpr-hub-status');
       if (!el || !window.KiwiKitchenPrint) return;
       var s = KiwiKitchenPrint.status();
-      el.textContent = tr(s.pending
-        ? (s.pending > 1 ? s.pending + ' tickets en attente · nouvelle tentative automatique' : s.pending + ' ticket en attente · nouvelle tentative automatique')
+      var n = s.pending - s.uncertain;   // sans réponse de l'imprimante : l'alerte de la caisse pose la question, rien n'est réessayé seul
+      el.textContent = tr(n > 0
+        ? (n > 1 ? n + ' tickets en attente · nouvelle tentative automatique' : n + ' ticket en attente · nouvelle tentative automatique')
         : (s.hub ? (s.printerReady ? 'Prêt · aucune impression en attente' : 'Hub actif · connectez une imprimante') : 'Les commandes de ce poste continuent à s’imprimer localement.'));
     }
     var hub = $('#kpr-hub');

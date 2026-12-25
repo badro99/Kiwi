@@ -19,7 +19,7 @@
       if (!newTableId) return;
       $('#new-table-modal').classList.remove('is-open');
       const t = tables[newTableId];
-      tableSettlement().project(t, { covers: newTableCovers });
+      tableSettlement().project(t, { covers: newTableCovers }, ['client']);
       t.size    = newTableCovers >= 5 ? 6 : (newTableCovers <= 2 ? 2 : 4);
       tableSettlement().project(t, { status: 'ka-yaklo' });
       resetTableTimer(t);
@@ -58,7 +58,7 @@
 
     function confirmWaitlistAdd() {
       const name = ($('#wl-name').value || '').trim();
-      if (!name) { $('#wl-name').focus(); toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoute un nom')); return; }
+      if (!name) { $('#wl-name').focus(); toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoutez un nom')); return; }
       waitlist.push({ id: ++wlSeq, name, size: wlDraft.size, pref: wlDraft.pref, addedAt: Date.now(), phone: String(($('#wl-phone') || {}).value || '').trim().slice(0, 24) });
       $('#waitlist-modal').classList.remove('is-open');
       renderWaitlist(); document.dispatchEvent(new CustomEvent('kiwi-waitlist-change'));
@@ -158,7 +158,7 @@
       const t = tables[tableId];
       if (t && t.status === 'khawya') {  // occupy the chosen table on the floor
         tableSettlement().project(t, { status: 'a-commander' });    // seated · server still needs to take the order
-        tableSettlement().project(t, { covers: e.size }, ['discount']);   // comme confirmNewTable : rien de la table d'avant
+        tableSettlement().project(t, { covers: e.size }, ['discount', 'client']);   // comme confirmNewTable : rien de la table d'avant
         resetTableTimer(t); tableSplits.delete(tableId); delete tableClosedAt[tableKey(tableId)];
         delete orders[tableId];       // drop any cached/fabricated order
         currentOrder().replaceTable(tableId, []);    // fresh table, ready to take their order

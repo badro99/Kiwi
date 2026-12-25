@@ -598,13 +598,13 @@
  * ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
-  var SETTLE = /^Règlement acompte/;
+  var SETTLE = /^Règlement acompte/, GIFT = /^Carte cadeau CC-/;
   var c = function (n) { var x = Math.round((+n || 0) * 100); return isFinite(x) ? x : 0; };
   var r2 = function (cents) { return Math.round(cents) / 100; };
 
   /* Les lignes normalisées de build() (day-report.js · normSale). */
   function figures(rows) {
-    var f = { paidC: 0, avoirC: 0, compteC: 0, n: 0, retAvoirC: 0, retAvoirN: 0, retOtherC: 0, retOtherN: 0, settleC: 0, settleN: 0 };
+    var f = { paidC: 0, avoirC: 0, compteC: 0, n: 0, retAvoirC: 0, retAvoirN: 0, retOtherC: 0, retOtherN: 0, settleC: 0, settleN: 0, giftC: 0, giftN: 0 };
     (rows || []).forEach(function (s) {
       if (!s) return;
       if (s.kind === 'refund' || s.amount < 0) {
@@ -613,6 +613,7 @@
         return;
       }
       if (SETTLE.test(String(s.label || ''))) { f.settleC += c(s.amount); f.settleN++; return; }
+      if (GIFT.test(String(s.label || ''))) { f.giftC += c(s.amount); f.giftN++; return; }
       f.paidC += c(s.amount); f.avoirC += Math.max(0, +s.creditCents || 0); f.compteC += Math.max(0, +s.compteCents || 0); f.n++;
     });
     f.soldC = f.paidC + f.avoirC + f.compteC;
@@ -626,7 +627,7 @@
     var f = figures(rows);
     report.sale = { sold: r2(f.soldC), paid: r2(f.paidC), avoir: r2(f.avoirC), compte: r2(f.compteC), count: f.n,
       returnsAvoir: { count: f.retAvoirN, amount: r2(f.retAvoirC) }, returnsOther: { count: f.retOtherN, amount: r2(f.retOtherC) },
-      settlements: { count: f.settleN, amount: r2(f.settleC) }, ca: r2(f.caC) };
+      settlements: { count: f.settleN, amount: r2(f.settleC) }, ...(f.giftN ? { giftCards: { count: f.giftN, amount: r2(f.giftC) } } : {}), ca: r2(f.caC) };
     report.gross = r2(f.soldC);
     report.net = r2(f.caC);
     report.txns = f.n;
@@ -650,6 +651,8 @@
     retOther: { fr: 'Remboursements', en: 'Refunds', ar: 'المبالغ المستردة' },
     ca: { fr: 'Chiffre d’affaires', en: 'Revenue', ar: 'رقم المعاملات' },
     settle: { fr: 'Règlements de comptes clients', en: 'Customer account payments', ar: 'تسديدات حسابات الزبائن' },
+    gift: { fr: 'Cartes cadeaux vendues', en: 'Gift cards sold', ar: 'بطاقات هدايا مبيعة' },
+    giftNote: { fr: 'Encaissées ce jour, comptées le jour où la carte paie des articles : hors chiffre d’affaires.', en: 'Collected today, counted on the day the card pays for items: not in revenue.', ar: 'حُصّلت اليوم وتُحتسب يوم تدفع البطاقة ثمن السلع: خارج رقم المعاملات.' },
     settleNote: { fr: 'Encaissés ce jour, déjà comptés le jour de la vente : hors chiffre d’affaires.', en: 'Collected today, already counted on the day of sale: not in revenue.', ar: 'حُصّلت اليوم وسبق احتسابها يوم البيع: خارج رقم المعاملات.' },
   };
   function T(k, lang) { var o = TXT[k]; return o[lang] || o.fr; }
@@ -670,6 +673,7 @@
     var body = lines(sale).map(function (x) { return ui.row(T(x[0], L) + (x[2] ? ' (' + x[2] + ')' : ''), m(x[1]), x[3] || undefined); }).join('');
     if (sale.settlements && sale.settlements.count) body += ui.row(T('settle', L) + ' (' + sale.settlements.count + ')', m(sale.settlements.amount), 'sub')
       + '<div class="kdr-note">' + ui.esc(T('settleNote', L)) + '</div>';
+    if (sale.giftCards) body += ui.row(T('gift', L) + ' (' + sale.giftCards.count + ')', m(sale.giftCards.amount), 'sub') + '<div class="kdr-note">' + ui.esc(T('giftNote', L)) + '</div>';
     return '<div class="kdr-sec" data-kdr-sale><div class="kdr-h"><span>' + ui.esc(T('title', L)) + '</span><em>' + ui.esc(m(sale.ca)) + '</em></div>' + body + '</div>';
   }
 
@@ -678,6 +682,7 @@
     if (!sale) return [];
     var out = [[T('title', L), 'MAD']].concat(lines(sale).map(function (x) { return [T(x[0], L) + (x[2] ? ' (' + x[2] + ')' : ''), x[1].toFixed(2)]; }));
     if (sale.settlements && sale.settlements.count) out.push([T('settle', L) + ' (' + sale.settlements.count + ')', sale.settlements.amount.toFixed(2)]);
+    if (sale.giftCards) out.push([T('gift', L) + ' (' + sale.giftCards.count + ')', sale.giftCards.amount.toFixed(2)]);
     return out;
   }
 

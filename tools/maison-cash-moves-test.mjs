@@ -65,27 +65,27 @@ eq(report.cash.ecart, 0, 'a drawer that paid its expenses closes without a gap')
 /* ── le câblage de la caisse maison ── */
 const RAW = fs.readFileSync(path.join(ROOT, 'assets/pos-maison.js'), 'utf8');
 const MAISON = maisonSource(RAW);
-ok(/IS_DEMO \? '' : '<button class="mz-lock" id="mz-cash-move"/.test(MAISON) && /\$\('#mz-cash-move', root\)[^;]*;\s*if \(cashMove\) cashMove\.addEventListener\('click', \(\) => \{ if \(bqShift\) mzCashMoveFor\(\{ shift: \(\) => bqShift, save: bqShiftPersist, cashToday: \(\) => bqDayTotals\('store'\)\.cash, real: pvReal, emit: bqCashEvent/.test(MAISON),
-  'a real store has a « Mouvement de caisse » button (the demo till has no drawer, so none) wired to the sheet, with the shift, the day cash and the reconciliation channel');
+ok(/IS_DEMO \? '' : '<button class="mz-lock" id="mz-cash-move"/.test(MAISON) && /\$\('#mz-cash-move', root\)[^;]*;\s*if \(cashMove\) cashMove\.addEventListener\('click', \(\) => \{ if \(bqShift\) mzCashMoveFor\(\{ shift: \(\) => bqShift, save: bqShiftPersist, cashToday: \(\) => bqDayTotals\('store'\)\.cashHere, real: pvReal, emit: bqCashEvent/.test(MAISON),
+  'a real store has a « Mouvement de caisse » button (the demo till has no drawer, so none) wired to the sheet, with the shift, the cash of THIS drawer and the reconciliation channel');
 ok(/moves: Array\.isArray\(s\.moves\) \? s\.moves : \[\]/.test(MAISON), 'a reload keeps the movements of the open shift');
 ok(/cashMovements: only === 'delivery' \? \[\] : mzReportMoves\(bqShift\)/.test(MAISON)
-  && /bqCloExpected = Math\.round\(\(\(bqShift \? bqShift\.float : 0\) \+ t\.cash \+ mv\.movesIn - mv\.movesOut\) \* 100\) \/ 100/.test(MAISON)
+  && /bqCloExpected = Math\.round\(\(\(bqShift \? bqShift\.float : 0\) \+ t\.cashHere \+ mv\.movesIn - mv\.movesOut\) \* 100\) \/ 100/.test(MAISON)
   && /'Sorties de caisse', '− ' \+ fmtMAD\(mv\.movesOut\)/.test(MAISON),
-  'the store Z carries the movements (the delivery Z has no drawer) and the closing sheet expects float + cash + in − out, like the Z, with a cash-outs line');
+  'the store Z carries the movements (the delivery Z has no drawer) and the closing sheet expects float + the cash of this drawer + in − out, like the Z, with a cash-outs line');
 /* ── la caisse boutique, branchée sur la même feuille (26 nov. 2026) ──
    Santos, Amira Boutique, Elham Brand : une dépense payée dans le tiroir
    passait pour un écart, le Z ne portait que les ouvertures sans vente. */
 const BQ = retailSource.inlineRegister(fs.readFileSync(path.join(ROOT, 'assets/pos-boutique.js'), 'utf8'));
 const KIT = fs.readFileSync(path.join(ROOT, 'assets/pos-boutique/kit-2027.js'), 'utf8');
 ok(BQ.includes(`from './pos-maison/cash-moves.js?v=${RAW.match(/pos-maison\/cash-moves\.js\?v=(\d+)/)[1]}'`), 'pos-boutique imports the module at the same stamp as Maison');
-ok(/IS_DEMO \? '' : '<button class="bq-lock" id="bq-cash-move"/.test(BQ) && /\$\('#bq-cash-move', root\); if \(cashMove\) cashMove\.addEventListener\('click', \(\) => \{ if \(bqShift\) mzCashMoveFor\(\{ shift: \(\) => bqShift, save: bqShiftPersist, cashToday: \(\) => bqDayTotals\('store'\)\.cash \+ zDrawerCash\(salesToday\(\)\), real: pvReal, emit: bqCashEvent/.test(BQ),
-  'boutique: a real store has the button, wired with the shift, the day cash (courier cash included) and the reconciliation channel');
+ok(/IS_DEMO \? '' : '<button class="bq-lock" id="bq-cash-move"/.test(BQ) && /\$\('#bq-cash-move', root\); if \(cashMove\) cashMove\.addEventListener\('click', \(\) => \{ if \(bqShift\) mzCashMoveFor\(\{ shift: \(\) => bqShift, save: bqShiftPersist, cashToday: \(\) => bqDayTotals\('store'\)\.cashHere \+ zDrawerCash\(salesToday\(\)\), real: pvReal, emit: bqCashEvent/.test(BQ),
+  'boutique: a real store has the button, wired with the shift, the cash of this drawer (courier cash included) and the reconciliation channel');
 ok(/dayAt: \+s\.dayAt \|\| 0, moves: Array\.isArray\(s\.moves\) \? s\.moves : \[\]/.test(BQ), 'boutique: a reload keeps the movements of the open shift');
 ok(/cashMovements: zDrawerMoves\(salesToday\(\), only\)\.concat\(only === 'delivery' \? \[\] : mzReportMoves\(bqShift\)\)/.test(BQ),
   'boutique: the store Z carries courier cash and the movements; the delivery Z has no drawer');
-ok(/bqCloExpected = Math\.round\(\(\(bqShift \? bqShift\.float : 0\) \+ t\.cash \+ zDrawerCash\(salesToday\(\)\) \+ mv\.movesIn - mv\.movesOut\) \* 100\) \/ 100/.test(BQ)
+ok(/bqCloExpected = Math\.round\(\(\(bqShift \? bqShift\.float : 0\) \+ t\.cashHere \+ zDrawerCash\(salesToday\(\)\) \+ mv\.movesIn - mv\.movesOut\) \* 100\) \/ 100/.test(BQ)
   && /'Sorties de caisse', '− ' \+ fmtMAD\(mv\.movesOut\)/.test(BQ) && /'Entrées de caisse', '\+ ' \+ fmtMAD\(mv\.movesIn\)/.test(BQ),
-  'boutique: the closing sheet expects float + cash + courier cash + in − out and shows both lines');
+  'boutique: the closing sheet expects float + the cash of this drawer + courier cash + in − out and shows both lines');
 ok(/\['#bq-cash-move', 'payments'\]/.test(KIT) && /\['#bq-cash-move', 1\]/.test(KIT), 'boutique 2027: the button has its icon and sits in Service next to « Ouvrir le tiroir »');
 /* ── la feuille, exécutée (cash-moves.js) dans un DOM minimal ── */
 const { mzCashMoveFor } = await import('../assets/pos-maison/cash-moves.js');
@@ -132,7 +132,7 @@ ok(!w.shift.moves.length && w.toasts.includes('Code manager ou propriétaire req
 w = till({ real: false, gate: 'missing' }); w.amount.value = '40'; w.click('[data-mzcm-confirm]');
 eq(w.shift.moves.map((m) => [m.amount, m.by]), [[40, 'Caissière']], 'the demo till records without a code, under the cashier');
 w = till(); w.amount.value = '0'; w.click('[data-mzcm-confirm]');
-ok(!w.shift.moves.length && w.toasts.includes('Saisis un montant'), 'a zero amount is refused');
+ok(!w.shift.moves.length && w.toasts.includes('Saisissez un montant'), 'a zero amount is refused');
 w = till({ off: true });
 ok(!w.sheet && w.toasts.includes('Mouvements de caisse désactivés pour cet établissement'), 'the operator switch (cash-move off) keeps the sheet closed');
 delete globalThis.document; delete globalThis.window;

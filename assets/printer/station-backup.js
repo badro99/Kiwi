@@ -159,18 +159,22 @@
     upload(m, cfg);
   }
 
+  var foundFor = '';   // deux lectures peuvent se croiser (chargement, appairage) : une seule retrouve, une seule le dit
+  function lost(m) { return ls(PREFIX + m) == null && ls('kiwiStationPrinters') == null; }
   function boot() {
     var m = merchant(), P = window.KiwiPrinter;
     if (!m || !P || typeof P.getStationConfig !== 'function' || typeof fetch !== 'function') return;
-    var missing = ls(PREFIX + m) == null && ls('kiwiStationPrinters') == null;
+    var missing = lost(m);
     read(m).then(function (doc) {
       if (merchant() !== m) return;   // la caisse a changé de commerce pendant la lecture : rien de l'ancien
       if (doc === FAILED) { flush(); return; }
       var saved = doc && doc.data ? clean(doc.data) : null;
+      if (missing && foundFor === m && !lost(m)) return;
       if (missing && full(saved) && typeof P.setStationConfig === 'function') {
+        foundFor = m;
         restoring = true;
         try { P.setStationConfig(saved); } finally { restoring = false; }
-        toast(tr('Routage des imprimantes restauré depuis le serveur'));
+        toast(tr('Imprimantes de la boutique retrouvées'));
         return;
       }
       if (pendingFor(m)) { flush(); return; }
@@ -181,5 +185,7 @@
 
   window.addEventListener('kiwi:station-printers-config', onSaved);
   window.KiwiStationBackup = { boot: boot, upload: upload, flush: flush, status: status };
-  setTimeout(boot, 1500);
+  /* Une caisse neuve ou rappairée n'attend pas : sa première vente doit déjà sortir sur papier. */
+  try { document.addEventListener('kiwi-paired', function () { setTimeout(boot, 0); }); } catch (_) {}
+  setTimeout(boot, merchant() && lost(merchant()) ? 0 : 1500);
 })();

@@ -59,22 +59,27 @@ function device({ real = true, ticket = async () => new Response(JSON.stringify(
 }
 const GUARD = '/* Shared read admission.' + read('assets/kiwi-env.js').split('/* Shared read admission.')[1].split('/* Groupe des milliers')[0];
 const LINE = read('assets/live-socket.js');
+const REST = 31 * 60000;
 
 console.log('La ligne directe');
 {
   const d = device(); d.run(GUARD); d.run(LINE);
+  await d.pass(REST);   // un écran qu'on vient d'allumer reste en direct une demi-heure
   d.window.KiwiPoll.hint('quiet');
   d.window.KiwiLiveSocket.on('shop', 'dashboard', () => {}); await d.settle();
   same(d.sockets.length, 1, 'un magasin au rythme calme ouvre la ligne');
   d.sockets[0].onopen(); await d.pass(500);
-  await d.window.fetch('/api/feed?merchant=shop');
+  await d.window.fetch('/api/feed?merchant=shop'); await d.window.fetch('/api/feed?merchant=shop');
+  same(d.hits.filter((u) => /feed/.test(u)).length, 2, 'la ligne qui s\'ouvre laisse une minute pour relire ce qu\'elle a pu manquer');
+  await d.pass(61000); d.hits.length = 0;
   await assert.rejects(d.window.fetch('/api/feed?merchant=shop'), 'le calme tient tant que rien ne bouge');
   d.say('sales'); await d.pass(500);
   same(d.window.KiwiPoll.mode(), 'live', 'une annonce lève le calme');
   same([...d.wakes.at(-1).features], ['sales'], 'et le réveil dit ce qui a bougé');
   await d.window.fetch('/api/feed?merchant=shop');
-  same(d.hits.filter((u) => /feed/.test(u)).length, 2, 'la relecture qu\'elle demande part vraiment (refusée dix minutes avant)');
-  d.window.KiwiPoll.hint('quiet'); await d.settle();
+  same(d.hits.filter((u) => /feed/.test(u)).length, 1, 'la relecture qu\'elle demande part vraiment (refusée dix minutes avant)');
+  same(d.window.KiwiPoll.mode(), 'live', 'et la boutique qui vient de bouger reste en direct');
+  d.sockets[0].onmessage({ data: 'pong' }); await d.pass(REST); d.window.KiwiPoll.hint('quiet'); await d.settle();
   same(d.sockets[0].open, true, 'le calme qui revient ne ferme pas la ligne');
   d.sockets[0].onmessage({ data: 'pong' }); await d.pass(500);
   same(d.window.KiwiPoll.mode(), 'quiet', 'un battement de la ligne n\'est pas une annonce');

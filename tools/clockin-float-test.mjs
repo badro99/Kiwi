@@ -41,7 +41,7 @@ const b = html.indexOf('    /* Clôture cash-count écart */', a);
 assert.ok(a > 0 && b > a);
 const block = caisseTestSource.declarations('floatMemKey','syncFloatGate','readFloatInput','rememberFloat','markFloatChip','showFloatCustom','restoreFloat') + '\n' + html.slice(a, b);
 
-function world({ real, saved, operator = false }) {
+function world({ real, saved, operator = false, open = null }) {
   const mk = (extra) => Object.assign({ hidden: false, disabled: false, dataset: {}, attrs: {}, listeners: {}, classes: new Set(),
     addEventListener(ev, fn) { this.listeners[ev] = fn; }, setAttribute(k, v) { this.attrs[k] = v; },
     classList: null, focus() {}, select() {}, blur() {} }, extra);
@@ -59,7 +59,7 @@ function world({ real, saved, operator = false }) {
     $$: () => chipNodes,
     localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } },
     storePaired: () => null, storeIsReal: () => real, operatorCaisseRequested: () => operator,
-    openingFloat: 500,
+    openingFloat: 500, shiftOpenedAt: open,
   };
   vm.createContext(ctx);
   vm.runInContext(`${block}\nthis.__get = () => ({ openingFloat, floatChosen });`, ctx);
@@ -115,6 +115,11 @@ for (const real of [false, true]) {
 ok('support mode (resuming an open service) keeps the button usable', () => {
   const w = world({ real: true, operator: true });
   assert.equal(w.els.btn.disabled, false);
+});
+ok('a service already open keeps its counted float when the till is paired again', () => {
+  const w = world({ real: true, saved: 750, open: new Date() });
+  w.ctx.openingFloat = 500; vm.runInContext('restoreFloat()', w.ctx);
+  assert.equal(w.state().openingFloat, 500);
 });
 ok('openService refuses to open on a demo too without a chosen float', () => {
   const m = /function openService\(\) \{[\s\S]*?\n    \}\n/.exec(html);

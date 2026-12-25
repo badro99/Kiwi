@@ -43,9 +43,13 @@ export function mountOddBox(bar, d) {
   const btn = document.createElement('button');
   btn.type = 'button'; btn.id = 'bq-sell-odd'; btn.className = 'bq-sell-odd';
   btn.innerHTML = '<i data-icon="sell"></i><span></span>';
-  btn.querySelector('span').textContent = tr('Sans étiquette');
-  btn.title = tr('Vendre une pièce sans étiquette à un prix choisi');
-  btn.setAttribute('aria-label', tr('Sans étiquette'));   // le libellé se cache sur un téléphone étroit
+  const say = () => {
+    btn.querySelector('span').textContent = tr('Sans étiquette');
+    btn.title = tr('Vendre une pièce sans étiquette à un prix choisi');
+    btn.setAttribute('aria-label', tr('Sans étiquette'));   // le libellé se cache sur un téléphone étroit
+  };
+  say();
+  window.KiwiCaisseLang?.subscribe?.(say);   // posé une seule fois : la barre ne se redessine pas quand la langue change
   bar.appendChild(btn);
   injectCss();
   btn.addEventListener('click', () => open(d, tr));
@@ -131,28 +135,28 @@ function injectCss() {
   const s = document.createElement('style');
   s.id = 'odd-box-css';
   s.textContent = `
-  .bq-sell-odd{display:inline-flex;align-items:center;gap:6px;flex:none;height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(11,110,79,.28);background:rgba(11,110,79,.08);color:var(--atlas,#0B6E4F);font:600 13px/1 var(--sans,inherit);cursor:pointer;white-space:nowrap}
+  .bq-sell-odd{display:inline-flex;align-items:center;gap:6px;flex:none;position:relative;height:36px;padding:0 12px;border-radius:999px;border:0;background:var(--k-accent-tint,#E2EFE8);color:var(--k-accent-ink,#0B6E4F);font:600 13px/1 var(--sans,inherit);cursor:pointer;white-space:nowrap}
+  .bq-sell-odd::after{content:"";position:absolute;inset:-4px 0}
   .bq-sell-odd i,.bq-sell-odd svg{width:18px;height:18px}
   .bq-sell-odd:active{transform:scale(.97)}
   .odd-box{display:flex;flex-direction:column;gap:14px;min-width:min(380px,86vw)}
   .odd-head{display:flex;gap:12px;align-items:flex-start;padding-right:36px}
-  .odd-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(11,110,79,.10);color:var(--atlas,#0B6E4F)}
+  .odd-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--k-accent-tint,#E2EFE8);color:var(--k-accent-ink,#0B6E4F)}
   .odd-ic i,.odd-ic svg{width:22px;height:22px}
   .odd-head .modal-title{margin:0 0 4px}
-  .odd-sub{margin:0;font-size:12.5px;line-height:1.45;color:var(--n-500,#6b716e)}
-  .odd-amount{display:flex;align-items:baseline;justify-content:center;gap:8px;padding:14px 12px;border-radius:14px;background:var(--surface,rgba(10,15,13,.04))}
-  .odd-amount b{font-size:40px;font-weight:600;letter-spacing:-.02em;font-feature-settings:"tnum" 1;color:var(--ink,#0A0F0D)}
-  .odd-amount span{font-size:15px;font-weight:600;color:var(--n-500,#6b716e)}
+  .odd-sub{margin:0;font-size:13px;line-height:1.45;color:var(--k-ink-2,#454B47)}
+  .odd-amount{display:flex;align-items:baseline;justify-content:center;gap:8px;padding:14px 12px;border-radius:14px;background:var(--k-surface-2,#EFECE5)}
+  .odd-amount b{font-size:40px;font-weight:600;letter-spacing:-.02em;font-feature-settings:"tnum" 1;color:var(--k-ink-1,#0A0F0D)}
+  .odd-amount span{font-size:15px;font-weight:600;color:var(--k-ink-2,#454B47)}
   .odd-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .odd-pad button{height:52px;border-radius:12px;border:1px solid var(--n-200,rgba(10,15,13,.12));background:var(--card,transparent);color:var(--ink,#0A0F0D);font:600 20px/1 var(--sans,inherit);font-feature-settings:"tnum" 1;cursor:pointer;display:grid;place-items:center;touch-action:manipulation}
-  .odd-pad button:active{background:rgba(11,110,79,.10)}
+  .odd-pad button{height:52px;border-radius:12px;border:0;background:var(--k-surface-2,#EFECE5);color:var(--k-ink-1,#0A0F0D);font:600 20px/1 var(--sans,inherit);font-feature-settings:"tnum" 1;cursor:pointer;display:grid;place-items:center;touch-action:manipulation}
+  .odd-pad button:active{background:var(--k-surface-3,#E4E0D6)}
   .odd-pad button i,.odd-pad button svg{width:22px;height:22px}
-  .odd-name{height:44px;border-radius:12px;border:1px solid var(--n-200,rgba(10,15,13,.12));padding:0 14px;font:500 15px/1 var(--sans,inherit);background:var(--card,transparent);color:var(--ink,#0A0F0D)}
+  .odd-name{height:44px;border-radius:12px;border:1px solid var(--k-line-strong,#8C877C);padding:0 14px;font:500 15px/1 var(--sans,inherit);background:var(--k-surface-1,#FFFDFA);color:var(--k-ink-1,#0A0F0D)}
   .odd-rayons{display:flex;flex-wrap:wrap;gap:6px}
-  .odd-chip{height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--n-200,rgba(10,15,13,.12));background:transparent;color:var(--ink,#0A0F0D);font:500 13px/1 var(--sans,inherit);cursor:pointer}
-  .odd-chip.on{background:var(--atlas,#0B6E4F);border-color:var(--atlas,#0B6E4F);color:var(--paper,#F7F5F0)}
+  .odd-chip{height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--k-surface-2,#EFECE5);color:var(--k-ink-1,#0A0F0D);font:500 14px/1 var(--sans,inherit);cursor:pointer}
+  .odd-chip.on{background:var(--k-accent,#0B6E4F);color:var(--k-on-accent,#FFFDFA)}
   .odd-add{height:50px;font-size:15px}
-  .odd-add[disabled]{opacity:.5}
   @media (max-width:430px){.bq-sell-odd{padding:0 10px}.bq-sell-odd span{display:none}}`;
   document.head.appendChild(s);
 }

@@ -101,7 +101,7 @@
         const KP = window.KiwiPrinter;
         const sentAt = order.sentAt instanceof Date ? order.sentAt : new Date(order.sentAt || Date.now());
         const jobAt = new Date((options && options.createdAt) || sentAt);
-        const time = pad2HO(sentAt.getHours()) + ':' + pad2HO(sentAt.getMinutes());
+        const time = pad2HO(sentAt.getHours()) + ':' + pad2HO(sentAt.getMinutes()), now = new Date();
         /* Le numéro de table voyage déjà dans les trois chemins restaurant :
            caisse locale (`sendTableToKitchen`), application employé et lien
            NFC/OrderPro (`opIngest`). Il était perdu seulement à la dernière
@@ -132,11 +132,11 @@
           createdAt: jobAt.getTime(),
           station: sid,
           payload: {
-            title: ((options && options.voided) ? 'ANNULÉ · ' : order.course === 'suite' ? ((typeof courseTicketPrefix === 'function' && courseTicketPrefix(order)) || 'SUITE · ') : '') + String(names[sid] || 'Cuisine').toUpperCase(),
+            title: ((options && options.voided) ? 'ANNULÉ · ' : (options && options.head) ? options.head : order.course === 'suite' ? ((typeof courseTicketPrefix === 'function' && courseTicketPrefix(order)) || 'SUITE · ') : '') + String(names[sid] || 'Cuisine').toUpperCase(),
             station: sid,
             table: (typeof dlvTicketHead === 'function' && dlvTicketHead(order)) || tableLabel,
             order: order.opNum != null ? '#' + order.opNum : order.num != null ? '#' + (order.provisionalNumber ? 'L' : '') + order.num : '', time: time,   /* hors ligne « #L128 », comme ticketNo : le compteur local nu reprenait un numéro déjà donné par le serveur (nuit de service, deux bons #128) */
-            items: byStation.get(sid), ...(typeof counterTicketFields === 'function' ? counterTicketFields(order) : {}),
+            items: byStation.get(sid), ...(typeof counterTicketFields === 'function' ? counterTicketFields(order) : {}), ...(options && options.force ? { reprint: 'RÉIMPRIMÉ ' + pad2HO(now.getHours()) + ':' + pad2HO(now.getMinutes()) } : {}),   // ressorti à la main : la cuisine lit que ce n'est pas un second plat
             following: (!(options && options.voided) && Array.isArray(order.following) && order.following.length)
               ? (typeof courseFollowingPaper === 'function' ? courseFollowingPaper(order.following, sid, fallback, kitchenPaperItems) : kitchenPaperItems(order.following, sid, fallback).map(i => ({ qty: i.qty, name: i.name })))
               : undefined,
@@ -151,7 +151,7 @@
              comme un doublon (#0063). */
           return KiwiKitchenPrint.enqueue(plan, {
             remote: options && options.remote,
-            force: !!(options && options.force),
+            force: !!(options && options.force), voided: !!(options && options.voided),
           });
         }
         // Without the hub's durable dispatcher, remote tickets must wait for
@@ -182,9 +182,9 @@
         kitchenDispatchedAt: Date.now(),
         paid: false, pickedUp: false, pickedUpAt: null, total, delivery: typeof dlvTag === 'function' ? dlvTag() : undefined,
       };
-      if (typeof counterStampOrder === 'function') counterStampOrder(order); kdsOrders.push(order); /* commentaire, sur place / à emporter */
+      if (typeof counterStampOrder === 'function') counterStampOrder(order); if (typeof takeawayBill === 'function') takeawayBill(order, source); kdsOrders.push(order); /* commentaire, sur place / à emporter */
       /* The client on the note follows it onto the board (sale-client.js). */
-      try { if (window.KiwiCaisseSaleClient && window.KiwiCaisseSaleClient.carry) window.KiwiCaisseSaleClient.carry(order); } catch (_) {}
+      try { if (window.KiwiCaisseSaleClient && window.KiwiCaisseSaleClient.carry) window.KiwiCaisseSaleClient.carry(order); } catch (_) {} if (typeof takeawayKeepDiscount === 'function') takeawayKeepDiscount(order);
       /* Print only after the permanent queue number has had its first chance to land on the same object used by Caisse, KDS and the receipt. */
       /* Keep the allocation promise on the order. finalizeTender() awaits this
          exact field before freezing the sale, receipt and report row. The old
@@ -201,8 +201,8 @@
 
     function sendToKitchen(course) {   /* course : un service à réclamer (addition 2027, caisse/courses.js) ; un clic passe un événement */
       if (mode === 'order' && selectedId && typeof course !== 'number') {
-        validateOrder(selectedId);
-        return;
+        if (tableFreshQty(selectedId) || !(tableOrders[selectedId] || []).some(l => l.orderProPending)) return validateOrder(selectedId);
+        backToSalle(selectedId);   /* rien de tapé ici, mais la commande d'un client attend : ce bouton l'accepte */
       }
       if ((mode === 'salle' || typeof course === 'number') && selectedId) {
         /* Rien de neuf, mais une suite qui attend : ce bouton s'appelle alors
@@ -223,7 +223,7 @@
         return;
       }
       const list = (cart && cart.length) ? cart : [];
-      if (!list.length) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoute des articles d\'abord')); return; }
+      if (!list.length) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoutez des articles d\'abord')); return; }
 
       if (vrapEditingNum != null) {
         const o = kdsOrders.find(x => x.num === vrapEditingNum);
@@ -231,19 +231,18 @@
           saveVrapEdits();
           if (o.status === 'held') {
             dispatchHeldTakeaway(o, false, true);
-            clearCart();
+            currentOrder().setEditing(null); clearCart();   /* posée : le plat qu'un autre poste y ajoute ne tombe plus sur une note vide (25 déc. 2026) */
             setVrapView('board');
             toast(`Commande ${ticketNo(o)} envoyée en cuisine · paiement en attente`);
             return;
           }
-          const items = kitchenItemsFromLines(cart);
-          printKitchenTickets(o, items);
+          if (typeof sendTakeawayMore === 'function' && !sendTakeawayMore(o)) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Rien de neuf à envoyer')); return; }
           try { persistShift(); } catch (_) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Journal caisse non enregistré · stockage local à vérifier, gardez cette page ouverte'), 6500); }
           updateKdsCount();
           if (kdsEl.classList.contains('is-open')) kdsPaint();
-          clearCart();
+          currentOrder().setEditing(null); clearCart();
           setVrapView('board');
-          toast(`Commande #${ticketNo(o)} mise à jour en cuisine`);
+          toast(`Commande ${ticketNo(o)} mise à jour en cuisine`);
           return;
         }
       }

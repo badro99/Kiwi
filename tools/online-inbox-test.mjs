@@ -154,7 +154,7 @@ try {
       hidden: box.hidden,
       head: box.querySelector('.k-on__hd') && box.querySelector('.k-on__hd').textContent,
       groups: [...box.querySelectorAll('.k-on__gh')].map((e) => e.textContent),
-      cards: [...box.querySelectorAll('.k-oc')].map((c) => ({ id: c.dataset.order, acts: [...c.querySelectorAll('.k-oc__ac k-button')].map((b) => b.dataset.a) })),
+      cards: [...box.querySelectorAll('.k-oc')].map((c) => ({ id: c.dataset.order, acts: [...c.querySelectorAll('.k-oc__ac k-button')].map((b) => b.dataset.a), print: !!c.querySelector('k-button[data-a="print"]'), paid: !!c.querySelector('.k-oc__pd') })),
       table: !!box.querySelector('.k-oc[data-order="o-2"] button[data-a="table"]'),
       floorTable: !!box.querySelector('.k-oc[data-order="o-7"]'),
       planHas4: window.KiwiCaisseKitchen.onFloor(4), planHasZ9: window.KiwiCaisseKitchen.onFloor('Z9'),
@@ -164,8 +164,11 @@ try {
   check(JSON.stringify(s.groups) === JSON.stringify([await t('online.to_accept', { n: 2 }), await t('online.in_kitchen', { n: 1 }), await t('online.ready', { n: 1 })]),
     'groups in order: to_accept · 2, in_kitchen · 1, ready · 1');
   const acts = Object.fromEntries(s.cards.map((c) => [c.id, c.acts.join(',')]));
-  check(acts['o-1'] === 'reject,accept,pay' && acts['o-3'] === 'cancel,ready,pay' && acts['o-4'] === 'cancel,served',
+  check(acts['o-1'] === 'reject,accept,pay' && acts['o-3'] === 'cancel,ready,pay' && acts['o-4'] === 'served',
     `card actions by group (pending: ${acts['o-1']} · accepted: ${acts['o-3']} · ready, paid: ${acts['o-4']})`);
+  const card = Object.fromEntries(s.cards.map((c) => [c.id, c]));
+  check(card['o-4'].paid && !card['o-3'].paid, 'a paid order says so, and offers neither cancel nor payment (the server refuses both)');
+  check(!card['o-1'].print && card['o-3'].print && card['o-4'].print, 'the kitchen ticket is printed again only once accepted: accepting prints it');
   check(s.table, 'a table order\'s place is a button to its table');
   check(s.planHas4 && !s.planHasZ9 && !s.floorTable, 'a table order on the floor plan (table 4) is not in the Takeaway list; one on a table the plan does not know (Z9) keeps its card');
 
@@ -253,6 +256,71 @@ try {
   await sleep(100);
   w = await page.evaluate(() => window.__bridge);
   check(w.checkout.includes('o-6') && w.print.includes('o-6'), 'Take payment and Print go through the till\'s own bridge (checkoutOrder, printOrder)');
+
+  /* One order, one card: it says everything, and the till's own list leaves it to this section.
+   * The poll sends what changed: the orders of the cases above leave through cancelledTickets. */
+  const only = (list) => page.evaluate((orders) => {
+    window.__feed.orders = orders;
+    window.__feed.cancelledTickets = Object.keys(window.KiwiOrderInbox.orders()).filter((id) => !orders.some((o) => o.id === id)).map((id) => ({ id }));
+    return window.KiwiOrderInbox.refresh();
+  }, list);
+  await only([order('o-8', 18, 'accepted', {
+    total: 160,
+    lines: [
+      { name: 'TEST KIWI · Burger', qty: 2, options: 'Cheddar · Bien cuit', note: 'sans oignon' },
+      { name: 'Menu midi', kind: 'formula', formulaUid: 'f1', qty: 1 },
+      { name: 'Soupe', kind: 'formula-part', formulaUid: 'f1', qty: 1, options: 'Grande' },
+      { name: 'Limonade', kind: 'formula-part', formulaUid: 'f1', qty: 1 },
+    ],
+    customer: { name: 'TEST KIWI', phone: '0600000000', address: '12 rue du Test', note: 'Sonner deux fois' },
+  })]);
+  await sleep(200);
+  s = await page.evaluate(() => {
+    const c = document.querySelector('#kit-online .k-oc[data-order="o-8"]'), all = (q) => [...c.querySelectorAll(q)].map((e) => e.textContent.replace(/\s+/g, ' ').trim());
+    return { dishes: all('.k-oc__ln')[0], asks: all('.k-oc__nt'), customer: all('.k-oc__cu'), shown: Object.keys(window.KiwiTillOnline.shown()) };
+  });
+  check(s.dishes === '2× TEST KIWI · Burger · 1× Menu midi', `the dishes, a formula once (${s.dishes})`);
+  check(JSON.stringify(s.asks) === JSON.stringify(['TEST KIWI · Burger · Cheddar · Bien cuit · sans oignon', 'Menu midi · Soupe (Grande), Limonade']),
+    `what the customer asked for, dish by dish: options, note, a formula's dishes (${JSON.stringify(s.asks)})`);
+  check(JSON.stringify(s.customer) === JSON.stringify(['TEST KIWI · 0600000000', '12 rue du Test', 'Sonner deux fois']), `the customer, the address and their note, each on its line (${JSON.stringify(s.customer)})`);
+  check(JSON.stringify(s.shown) === '["o-8"]', `the section says which orders it shows (${JSON.stringify(s.shown)})`);
+  const board = () => page.evaluate(() => ({
+    nums: [...document.querySelectorAll('#vrap-board-body .vrap-order')].map((e) => e.dataset.vrapNum), count: document.getElementById('vrap-board-count').textContent,
+    empty: (() => { const x = document.querySelector('#vrap-board-body .vrap-empty'); return !!x && !x.closest('.vrap-section').hidden; })(),
+  }));
+  const local = (num, extra) => ({ num, type: 'takeaway', status: 'new', sentAt: new Date(), paid: false, pickedUp: false, total: 40, items: [{ q: 1, n: 'TEST KIWI · Thé', p: 40, stations: [] }], billItems: null, ...extra });
+  /* The till starts on its demo's orders: judge only the two this case brings. */
+  await page.evaluate((a, b) => { kdsOrders.length = 0; [a, b].forEach((o) => { o.sentAt = new Date(o.sentAt); kdsOrders.push(o); }); opTickets.set('o-8', kdsOrders[0]); setMode('vrap'); setVrapView('board'); },
+    local(901, { opId: 'o-8', opNum: 18, opChannel: 'kiwi', total: 160 }), local(902, {}));
+  let b = await board();
+  check(JSON.stringify(b.nums) === '["902"]' && b.count.startsWith('1 commande en cours au comptoir'), `an order shown above is not repeated under « En cours » (${b.nums} · ${b.count})`);
+  await page.evaluate(() => { kdsOrders.pop(); renderVrapBoard(); });
+  b = await board();
+  check(!b.nums.length && !b.empty && b.count === 'Aucune commande en cours au comptoir', 'nothing else to serve: no « Aucune commande… touchez Nouvelle commande » under a waiting order');
+  /* The till knows the order before the section does (or the section is off): its card must exist somewhere. */
+  await only([]);
+  await sleep(200);
+  b = await board();
+  check(JSON.stringify(b.nums) === '["901"]' && b.count.startsWith('1 commande en cours ·'), `an order the section does not show keeps its card below (${b.nums} · ${b.count})`);
+
+  /* A bill split at the till: what is left, not the whole order again. */
+  await page.evaluate(() => { vrapSplits.set('n901', { id: 'x', total: 160, parts: [{ amount: 60, base: 60, paid: true }, { amount: 100, base: 100, paid: false }] }); });
+  await only([order('o-8', 18, 'accepted', { total: 160 })]);
+  await sleep(200);
+  s = await page.evaluate(() => document.querySelector('#kit-online .k-oc[data-order="o-8"] k-button[data-a="pay"]').getAttribute('label'));
+  check(s === await t('bill.take_payment', { amount: await page.evaluate(() => window.KiwiKit.money(100, 2)) }), `a share already paid: the button says what is left (${s})`);
+
+  /* The bill beside the pages names what there is to touch on THIS page. */
+  const empty = () => page.evaluate(() => [...document.querySelector('k-bill').shadowRoot.querySelectorAll('*')].filter((e) => !e.children.length).map((e) => e.textContent.trim()).filter(Boolean).join(' | '));
+  await page.evaluate(() => { setMode('vrap'); setVrapView('board'); });
+  await sleep(150);
+  check((await empty()).includes(await t('bill.empty.none')) && (await empty()).includes(await t('bill.empty.order')), 'on the board, the empty bill says to touch an order');
+  await page.evaluate(() => setVrapView('builder'));
+  await sleep(150);
+  check((await empty()).includes(await t('bill.empty.body')), 'on the order page, it says to touch a dish');
+  await page.evaluate(() => setMode('salle'));
+  await sleep(150);
+  check((await empty()).includes(await t('bill.empty.none')) && (await empty()).includes(await t('bill.empty.table')), 'on the floor, it says to touch a table');
   check(errors.length === 0, 'no page error' + (errors.length ? ' · ' + errors.join(' | ') : ''));
 } finally {
   await browser.close().catch(() => {});

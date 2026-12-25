@@ -183,6 +183,7 @@ html[data-skin-2027="ordering"] .service-bar { padding-bottom: var(--k-space-2);
 html[data-skin-2027="ordering"] .menu-tabs,
 html[data-skin-2027="ordering"] .menu-subtabs { padding-bottom: var(--k-space-3); }
 html[data-skin-2027="ordering"] .service-pill,
+html[data-skin-2027="ordering"] .order-pill,
 html[data-skin-2027="ordering"] .table-badge,
 html[data-skin-2027="ordering"] .menu-tab {
   min-height: 44px;
@@ -204,6 +205,9 @@ html[data-skin-2027="ordering"] .menu-tab {
 html[data-skin-2027="ordering"] .service-pill svg,
 html[data-skin-2027="ordering"] .table-badge svg { width: 18px; height: 18px; }
 html[data-skin-2027="ordering"] .table-badge { background: var(--k-accent-tint); border-color: transparent; color: var(--k-accent-ink); font-weight: var(--k-fw-callout-strong); }
+html[data-skin-2027="ordering"] .order-pill { gap: var(--k-space-2); background: var(--k-surface-1); border: 1px solid var(--k-line-strong); color: var(--k-ink-1); }
+html[data-skin-2027="ordering"] .order-pill bdi { color: var(--k-accent-ink); font-weight: var(--k-fw-callout-strong); }
+html[data-skin-2027="ordering"] .order-pill.is-ready, html[data-skin-2027="ordering"] .order-pill.is-ready bdi { background: var(--k-accent); border-color: transparent; color: var(--k-on-accent); }
 html[data-skin-2027="ordering"] .menu-tab.is-active,
 html[data-skin-2027="ordering"] .service-pill.is-pulled {
   background: var(--k-select);
@@ -214,6 +218,7 @@ html[data-skin-2027="ordering"] .service-pill.is-pulled {
 }
 html[data-skin-2027="ordering"] .menu-tab:focus-visible,
 html[data-skin-2027="ordering"] .service-pill:focus-visible,
+html[data-skin-2027="ordering"] .order-pill:focus-visible,
 html[data-skin-2027="ordering"] .dish-add:focus-visible,
 html[data-skin-2027="ordering"] .option-chip:focus-visible { outline: var(--k-focus-w) solid var(--k-focus); outline-offset: 2px; }
 
@@ -361,7 +366,7 @@ html[data-skin-2027="ordering"] .send-btn {
    middle: margin-left: 0 undid margin-inline-start: auto in French). */
 html[data-skin-2027="ordering"] .custom-add-btn { flex: 1 1 auto; justify-content: center; padding-inline: var(--k-space-6); margin: 0; }
 html[data-skin-2027="ordering"] .custom-footer { gap: var(--k-space-4); padding-top: var(--k-space-4); }
-html[data-skin-2027="ordering"] .custom-add-btn:disabled,
+html[data-skin-2027="ordering"] .custom-add-btn[aria-disabled="true"],
 html[data-skin-2027="ordering"] .send-btn:disabled { background: var(--k-surface-3); color: var(--k-ink-3); opacity: 1; }
 html[data-skin-2027="ordering"] .custom-price-value { font-size: var(--k-fs-heading); font-weight: 600; }
 
@@ -417,15 +422,13 @@ html[data-skin-2027="ordering"] .screen-table .table-top { padding-inline-start:
 html[data-skin-2027="ordering"] .screen-table { justify-content: space-between; padding-bottom: calc(var(--safe-bottom) + var(--k-space-2)); }
 html[data-skin-2027="ordering"] .numpad { direction: ltr; }
 html[data-skin-2027="ordering"] .num-key:not(.key-empty) { box-shadow: none; border-color: var(--k-line); background: var(--k-surface-1); }
-html[data-skin-2027="ordering"] .continue-btn,
-html[data-skin-2027="ordering"] .cashier-confirm-btn {
+html[data-skin-2027="ordering"] .continue-btn {
   min-height: 56px;
   border-radius: 999px;
   font-size: var(--k-fs-body);
 }
 html[data-skin-2027="ordering"] .continue-btn { background: var(--k-surface-3); color: var(--k-ink-3); opacity: 1; }
-html[data-skin-2027="ordering"] .continue-btn.is-ready,
-html[data-skin-2027="ordering"] .cashier-confirm-btn { background: var(--k-accent); color: var(--k-on-accent); }
+html[data-skin-2027="ordering"] .continue-btn.is-ready { background: var(--k-accent); color: var(--k-on-accent); }
 
 @media (min-width: 768px) {
   /* The toast speaks for the menu, so it stays over the menu, not the pane. */

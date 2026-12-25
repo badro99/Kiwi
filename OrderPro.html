@@ -32,7 +32,7 @@
        Off, nothing below loads. On, a browser below the guest
        minimum goes to the basic page (functions/order/basic.js); any other gets
        the kit's tokens and assets/kit/ordering.css, and stays light, as shipped. -->
-  <script src="assets/kit/haptics.js?v=18"></script>
+  <script src="assets/kit/haptics.js?v=20"></script>
   <script>
     (function (d, q) {
       var on = false;
@@ -47,7 +47,7 @@
         var go = function () { var c = d.getElementById('k-cloak'); if (c) c.remove(); };
         d.addEventListener('DOMContentLoaded', function () { requestAnimationFrame(function () { requestAnimationFrame(go); }); }); setTimeout(go, 500); })(document);
       d.documentElement.setAttribute('data-theme', 'light');
-      d.write('<link rel="stylesheet" href="assets/kit/tokens-2027.css?v=5"><link rel="stylesheet" href="assets/kit/ordering.css?v=10"><link rel="stylesheet" href="assets/kit/ordering-moments.css?v=3">');
+      d.write('<link rel="stylesheet" href="assets/kit/tokens-2027.css?v=5"><link rel="stylesheet" href="assets/kit/ordering.css?v=12"><link rel="stylesheet" href="assets/kit/ordering-moments.css?v=4">');
     })(document, location.search);
   </script>
   <title>OrderPro</title>
@@ -61,12 +61,12 @@
        chargement. Non épinglé = ce qu'unpkg publie demain s'exécute sur le
        terminal de paiement du commerçant et sur le téléphone du client, sans
        relecture. Le fichier était déjà vendu dans assets/. -->
-  <script src="assets/material-icons.ordering.js?v=9" data-full="assets/material-icons.js?v=10" defer></script>
+  <script src="assets/material-icons.ordering.js?v=10" data-full="assets/material-icons.js?v=10" defer></script>
 
-  <link rel="stylesheet" href="assets/orderpro-page.css?v=13" />
-  <link rel="stylesheet" href="assets/orderpro-page-success.css?v=3" />
-  <link rel="stylesheet" href="assets/orderpro-page-sheets.css?v=5" />
-  <link rel="stylesheet" href="assets/orderpro-page-boot.css?v=2" />
+  <link rel="stylesheet" href="assets/orderpro-page.css?v=16" />
+  <link rel="stylesheet" href="assets/orderpro-page-success.css?v=9" />
+  <link rel="stylesheet" href="assets/orderpro-page-sheets.css?v=11" />
+  <link rel="stylesheet" href="assets/orderpro-page-boot.css?v=5" />
 </head>
 
 <body>
@@ -192,6 +192,7 @@
           <i data-icon="restaurant"></i>
           <span id="menu-badge-text">Table,</span>
         </span>
+        <button class="order-pill" type="button" id="order-pill" hidden></button>
         <button class="service-pill" type="button" data-service="call-server">
           <i data-icon="notifications_active"></i>
           <span data-i18n="service_call">Appeler l’équipe</span>
@@ -225,7 +226,7 @@
     <!-- ============ SUCCESS (order sent to kitchen) ============ -->
     <section class="screen screen-success" id="screen-success">
       <div class="success-top">
-        <div class="success-check"><i data-icon="check"></i></div>
+        <div class="success-check"><i data-icon="check"></i><i data-icon="close"></i></div>
         <h1 class="success-title"><span data-i18n="success_title_a">Commande envoyée</span><br/><em data-i18n="success_title_em">à l’équipe.</em></h1>
         <div class="success-eta"><span data-i18n="success_eta_pre">Table</span> <span id="success-table"></span> <span data-i18n="success_eta_mid">·</span> <em data-i18n="success_eta_em">En attente de la caisse</em></div>
         <div class="success-recap">
@@ -250,7 +251,7 @@
       </div>
 
       <div class="cashier-mid">
-        <div class="cashier-number"><span class="hash">#</span><span id="cashier-number-digits">000</span></div>
+        <div class="cashier-number" dir="ltr"><span class="hash">#</span><span id="cashier-number-digits">000</span></div>
         <p class="cashier-instruction"><span data-i18n="cashier_instr_pre">Présentez ce numéro à la</span> <em data-i18n="cashier_instr_em">caisse</em> <span data-i18n="cashier_instr_post">pour régler.</span></p>
 
         <div class="cashier-recap">
@@ -264,11 +265,9 @@
       </div>
 
       <div class="cashier-bottom">
-        <button class="cashier-confirm-btn" type="button" id="cashier-confirm-btn">
-          <i data-icon="check"></i>
-          <span data-i18n="cashier_confirm">Paiement confirmé à la caisse</span>
-        </button>
-        <p class="cashier-hint" data-i18n="cashier_hint">Le caissier valide votre paiement. Une fois validé, vous pouvez sortir, on vous prévient quand c'est prêt.</p>
+        <p class="take-state" data-i18n="prep_waiting">En attente de la caisse</p>
+        <p class="cashier-hint" data-i18n="cashier_hint">Gardez cette page ouverte : elle avance toute seule et sonne dès que c'est prêt.</p>
+        <button class="take-more" type="button" data-take-more data-i18n="take_more">Commander autre chose</button>
       </div>
     </section>
 
@@ -276,25 +275,19 @@
     <section class="screen screen-preparing" id="screen-preparing">
       <div class="prep-top">
         <div class="brand-mark">Établissement<i aria-hidden="true"></i></div>
-        <div class="cashier-eyebrow"><span data-i18n="prep_eyebrow_pre">commande #</span><span id="prep-number">000</span></div>
+        <div class="cashier-eyebrow" data-i18n="cashier_eyebrow">à emporter</div>
       </div>
 
       <div class="prep-mid">
         <div class="prep-ring" aria-hidden="true"><i data-icon="restaurant"></i></div>
         <h1 class="prep-title"><span data-i18n="prep_title_pre">En préparation</span> <em data-i18n="prep_title_em">en cuisine.</em></h1>
-        <div class="prep-eta-row">
-          <div class="prep-eta"><span data-i18n="prep_ready_in">Prêt dans</span> <strong id="prep-eta">8 s</strong></div>
-          <div class="prep-bar" aria-hidden="true"><div class="prep-bar-fill" id="prep-bar-fill"></div></div>
-        </div>
-        <div class="prep-perm" id="prep-perm">
-          <span class="perm-icon"><i data-icon="notifications"></i></span>
-          <span class="perm-body" id="prep-perm-body">Recevez une notification quand c'est prêt, gardez votre téléphone à côté.</span>
-          <button class="prep-perm-btn" type="button" id="prep-perm-btn" data-i18n="prep_perm_btn">Activer</button>
-        </div>
+        <div class="cashier-number is-prep" dir="ltr"><span class="hash">#</span><span id="prep-number">000</span></div>
+        <div class="prep-bar" aria-hidden="true"><div class="prep-bar-fill" id="prep-bar-fill"></div></div>
       </div>
 
       <div class="prep-bottom">
-        <p class="prep-note"><span data-i18n="prep_note_pre">Vous pouvez attendre</span> <em data-i18n="prep_note_em">où vous voulez</em><span data-i18n="prep_note_post">. Une notification vous prévient dès que c'est prêt, avec un son tant que cette page est ouverte.</span></p>
+        <p class="prep-note"><span data-i18n="prep_note_pre">Vous pouvez attendre</span> <em data-i18n="prep_note_em">où vous voulez</em><span data-i18n="prep_note_post">. Gardez cette page ouverte : elle sonne dès que c'est prêt.</span></p>
+        <button class="take-more" type="button" data-take-more data-i18n="take_more">Commander autre chose</button>
       </div>
     </section>
 
@@ -303,12 +296,13 @@
       <div class="ready-top">
         <div class="ready-pulse" aria-hidden="true"><i data-icon="shopping_bag"></i></div>
         <h1 class="ready-title"><span data-i18n="ready_title_a">Votre commande est</span> <em data-i18n="ready_title_em">prête.</em></h1>
-        <div class="ready-sub"><bdi dir="ltr">#<span id="ready-number">000</span></bdi><span data-i18n="ready_loc_post"></span></div>
+        <div class="cashier-number is-prep" dir="ltr"><span class="hash">#</span><span id="ready-number">000</span></div>
+        <p class="ready-where" data-i18n="ready_cta">À récupérer au comptoir</p>
       </div>
       <div class="ready-bottom">
-        <button class="ready-cta" type="button" id="ready-cta">
-          <i data-icon="arrow_forward"></i>
-          <span data-i18n="ready_cta">Récupérer au comptoir</span>
+        <button class="ready-cta" type="button" data-take-more>
+          <i data-icon="add"></i>
+          <span data-i18n="take_more">Commander autre chose</span>
         </button>
       </div>
     </section>
@@ -321,13 +315,12 @@
          reposer le téléphone sur le tag, ce qui suppose d'être revenu. -->
     <section class="screen screen-thanks" id="screen-thanks">
       <div class="ready-top">
-        <div class="ready-pulse is-calm" aria-hidden="true"><i data-icon="check"></i></div>
-        <h1 class="ready-title"><span data-i18n="thanks_title_a">Merci de votre</span> <em data-i18n="thanks_title_em">visite.</em></h1>
+        <div class="ready-pulse is-calm" id="thanks-mark" aria-hidden="true"><i data-icon="check"></i></div>
+        <h1 class="ready-title"><span id="thanks-title" data-i18n="thanks_title_a">Merci de votre</span> <em id="thanks-title-em" data-i18n="thanks_title_em">visite.</em></h1>
         <div class="ready-sub" id="thanks-sub" data-i18n="thanks_sub">Votre addition est réglée. À très bientôt.</div>
       </div>
       <div class="ready-bottom">
         <button class="thanks-reorder-btn" id="thanks-reorder-btn" type="button" data-i18n="thanks_reorder">Commander à nouveau</button>
-        <div class="thanks-note" data-i18n="thanks_again">Pour commander à nouveau, approchez votre téléphone du tag.</div>
         <a class="kiwi-credit" data-credit-lang="fr" href="https://kiwi-os.com/fr/fonctionnalites/orderpro/" target="_blank" rel="noopener" lang="fr">Menu et caisse Kiwi</a><a class="kiwi-credit" data-credit-lang="en" href="https://kiwi-os.com/en/features/orderpro/" target="_blank" rel="noopener" lang="en">Menu and till by Kiwi</a><a class="kiwi-credit" data-credit-lang="ar" href="https://kiwi-os.com/ar/features/orderpro/" target="_blank" rel="noopener" lang="ar" dir="rtl">المنيو والكاشير من Kiwi</a>
       </div>
     </section>
@@ -389,7 +382,7 @@
 
     <!-- ============ Toast ============ -->
     <div class="toast" id="toast" aria-live="polite">
-      <i data-icon="check"></i>
+      <i data-icon="check"></i><i data-icon="info"></i>
       <span id="toast-text">Ajouté</span>
     </div>
 
@@ -523,6 +516,7 @@
           <span data-i18n="bill_total">Total, pourboire compris</span>
           <span class="val" id="bill-total-value">0 MAD</span>
         </div>
+        <p class="bill-split" id="bill-split" role="status" hidden></p>
         <button class="bill-confirm-btn" type="button" id="bill-confirm-btn">
           <i data-icon="room_service"></i>
           <span data-i18n="bill_confirm">Demander l'addition</span>
@@ -564,7 +558,10 @@
             <button class="split-chip" type="button" data-egal-count="4">4</button>
             <button class="split-chip" type="button" data-egal-count="5">5</button>
             <button class="split-chip" type="button" data-egal-count="6">6</button>
+            <button class="split-chip" type="button" data-egal-count="7">7</button>
             <button class="split-chip" type="button" data-egal-count="8">8</button>
+            <button class="split-chip" type="button" data-egal-count="9">9</button>
+            <button class="split-chip" type="button" data-egal-count="10">10</button>
           </div>
 
           <div class="split-summary">
@@ -591,6 +588,9 @@
             <button class="split-chip is-active" type="button" data-article-count="3">3</button>
             <button class="split-chip" type="button" data-article-count="4">4</button>
             <button class="split-chip" type="button" data-article-count="5">5</button>
+            <button class="split-chip" type="button" data-article-count="6">6</button>
+            <button class="split-chip" type="button" data-article-count="7">7</button>
+            <button class="split-chip" type="button" data-article-count="8">8</button>
           </div>
 
           <div class="split-section-label" data-i18n="split_select_person">Sélectionnez la personne</div>
@@ -640,13 +640,13 @@
   <template id="orderpro-lazy">
     <script data-lazy="hours" src="assets/hours.js?v=10"></script>
     <script data-lazy="menu-i18n" src="assets/menu-i18n.js?v=12"></script>
-    <script data-lazy="ui-langs" src="assets/order-ui-langs.js?v=2"></script>
+    <script data-lazy="ui-langs" src="assets/order-ui-langs.js?v=3"></script>
     <script data-lazy="demo" src="assets/orderpro-demo.js?v=4"></script>
-    <script data-lazy="guest" src="assets/orderpro-guest.js?v=13"></script>
-    <script data-lazy="boutique" src="assets/orderpro-boutique.js?v=6"></script>
+    <script data-lazy="guest" src="assets/orderpro-guest.js?v=15"></script>
+    <script data-lazy="boutique" src="assets/orderpro-boutique.js?v=7"></script>
   </template>
-  <script src="assets/orderpro-menu.js?v=13"></script>
-  <script src="assets/orderpro-page.js?v=56"></script>
+  <script src="assets/orderpro-menu.js?v=16"></script>
+  <script src="assets/orderpro-page.js?v=72"></script>
   <!-- La lentille du kit sur les onglets du menu, chargée après la page : le premier affichage n'attend pas l'animation. -->
   <script>window.addEventListener('load', function () { ['assets/kit/lens.js?v=2', 'assets/liquid-lens.js?v=16'].forEach(function (src) { var s = document.createElement('script'); s.src = src; s.async = false; document.head.appendChild(s); }); });</script>
 </body>

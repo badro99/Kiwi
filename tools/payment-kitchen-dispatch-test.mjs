@@ -32,6 +32,7 @@ const takeawayHarness = new Function(`
   const updateKdsCount = () => {};
   const kdsPaint = () => {};
   const persistShift = () => {};
+  ${caisseTestSource.declarations('opTell', 'sayUntold')}
   ${extractFunction('dispatchHeldTakeaway')}
   const order = { num: 8, opId: 'op-takeout-8', status: 'held', items: [{ q: 1, n: 'Pasta' }] };
   const first = dispatchHeldTakeaway(order, true, true);
@@ -105,18 +106,20 @@ const tableHarness = new Function(`
     setStatus: (id, status, extra) => statuses.push({ id, status, extra }),
   };
   const window = { KiwiOrderInbox };
-  const serverNameFor = () => 'Sara';
+  const serverNameFor = () => 'Sara', opTickets = new Map();
   const opIngest = (order) => {
     ingested.push(order);
+    if (order.id === 'op-table-a') opTickets.set(order.id, { opId: order.id });   // l'autre n'a pas encore son ticket ici
     tableOrders.T4.forEach(line => {
       if (line.orderProLine.startsWith(order.id + ':')) line.orderProPending = false;
     });
   };
+  ${caisseTestSource.declarations('opPush', 'opTell', 'sayUntold')}
   ${extractFunction('orderProPendingIdsForTable')}
   ${extractFunction('dispatchPendingOrderProAtTable')}
   const first = dispatchPendingOrderProAtTable('T4', false);
   const second = dispatchPendingOrderProAtTable('T4', false);
-  return { first, second, ingested, statuses };
+  return { first, second, ingested, statuses, untold: opTickets.get('op-table-a').untold };
 `)();
 
 assert.equal(tableHarness.first, 2, 'two pending table orders are dispatched independently');
@@ -128,6 +131,7 @@ assert.ok(tableHarness.ingested.every(x => x.localKitchenAction === true),
   'table acceptance is classified as a local operator print action');
 assert.deepEqual(tableHarness.statuses.map(x => x.id), ['op-table-a', 'op-table-b'],
   'each acceptance is acknowledged to the server once');
+assert.deepEqual(tableHarness.untold.map(x => x.status), ['accepted'], 'an acceptance the server did not answer is kept, to be said again');
 
 // A cashier-only table may already have a ticket in the kitchen. Its relay
 // must finish before a later cash tender records the visit, even when this
@@ -160,8 +164,27 @@ assert.match(source, /function dispatchTableUnsentToKitchen\(tableId, paid, fire
   'a paid table sends every dish, including those held « à suivre »');
 assert.match(source, /confirmAccepted\(order\)[\s\S]{0,500}?opIngest\(Object\.assign/,
   'successful OrderPro acceptance returns through the idempotent ingestion bridge');
-assert.match(source, /data-vrap-send[\s\S]{0,500}?dispatchHeldTakeaway\(order, false, true\)/,
-  'an unpaid OrderPro takeaway exposes a separate kitchen action that keeps it unpaid');
+{
+  /* « Envoyer en cuisine » sur la carte : le vrai bouton du tableau, une commande à payer plus tard. */
+  const board = new Function(`
+    const order = { num: 9, opId: 'op-takeout-9', status: 'held', paid: false, items: [{ q: 1, n: 'Pasta' }] };
+    const kdsOrders = [order], prints = [], pushes = [], says = [], window = {};
+    const kdsEl = { classList: { contains: () => false } }, updateKdsCount = () => {}, kdsPaint = () => {}, persistShift = () => {}, renderVrapBoard = () => {};
+    const printKitchenTickets = (o, items, options) => prints.push(options), opPush = (o, status, extra) => pushes.push([status, !!(extra && extra.paid)]);
+    const toast = said => says.push(said), ticketNo = () => 'OPD-9', counterTr = s => s, sendTakeawayMore = () => 0;
+    ${caisseTestSource.declarations('opTell', 'sayUntold', 'takeawayCardTap')}
+    ${extractFunction('dispatchHeldTakeaway')}
+    const tap = name => takeawayCardTap({ target: { closest: sel => (sel === '[data-vrap-' + name + ']' ? { dataset: { vrapSend: '9' } } : null) } });
+    return { sent: tap('send'), again: tap('send'), other: tap('cancel'), order, prints, pushes, says };
+  `)();
+  assert.equal(board.sent && board.again, true, 'the board button is handled, once sent too');
+  assert.equal(board.other, false, 'a button of another kind is left to its own handler');
+  assert.equal(board.order.status, 'new', 'an unpaid OrderPro takeaway goes to the kitchen from its card');
+  assert.equal(board.order.paid, false, 'and stays to be paid');
+  assert.deepEqual(board.pushes, [['accepted', false]], 'the server hears « accepted », never « paid »');
+  assert.equal(board.prints.length, 1, 'one kitchen slip');
+  assert.deepEqual(board.says, ['Commande OPD-9 envoyée en cuisine · paiement en attente'], 'and the till says the payment is still to come');
+}
 /* La garde n'admet qu'un seul discriminant en plus de l'état : la provenance.
  * Une vente encaissée au comptoir n'a personne à prévenir ; une commande
  * OrderPro, si — et toujours indépendamment du commerçant ou du KDS, ce que

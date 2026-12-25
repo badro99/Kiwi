@@ -116,7 +116,6 @@
         "confirmCashMove",
         "confirmNewTable",
         "confirmWaitlistAdd",
-        "dispatchHeldTakeaway",
         "dispatchUnsentKitchenBeforePayment",
         "doPrintDayReport",
         "drawerExpected",
@@ -142,6 +141,7 @@
         "kdsRepaintStations",
         "kdsSeed",
         "kdsStationFor",
+        "kitchenPaper",
         "kkt",
         "lastSaleEntry",
         "lineHeld",
@@ -172,6 +172,7 @@
         "paidReceiptForCurrentTable",
         "paintHeldSales",
         "phoneSessionOf",
+        "plusSentLine",
         "printItemSales",
         "printKitchenTickets",
         "printLiveReport",
@@ -206,7 +207,6 @@
         "reprintLastTicket",
         "restoreFloat",
         "resumeTableOrder",
-        "retireRejectedKitchenTicket",
         "retryHeldSales",
         "rollupLedger",
         "routeAccessPin",
@@ -237,6 +237,8 @@
         "tableOrderMinusMenu",
         "tableSentCount",
         "tableSettlement",
+        "takeawayCardTap",
+        "tellUntold",
         "ticketNo",
         "toast",
         "toggleLineHold",
@@ -245,12 +247,9 @@
         "updateEcart",
         "updateKdsCount",
         "validateOrder",
-        "vrapArchivePaid",
-        "vrapFinancialItems",
-        "vrapHandover",
-        "vrapMarkReady"
+        "vrapFinancialItems"
       ],
-      "coupling": 210
+      "coupling": 209
     },
     "assets/pages-pro.js": {
       "owner": "pages",
@@ -470,7 +469,6 @@
         "KiwiPairs",
         "KiwiPlatform",
         "KiwiRoles",
-        "KiwiServeurLang",
         "KiwiServiceRequests",
         "KiwiTeamPin",
         "KiwiZoneLaw",
@@ -478,7 +476,7 @@
         "fetch",
         "lucide"
       ],
-      "coupling": 15
+      "coupling": 14
     },
     "assets/stock.js": {
       "owner": "stock",
@@ -496,6 +494,7 @@
         "KiwiI18n",
         "KiwiInventory",
         "KiwiInventoryConsumption",
+        "KiwiMaisonStock",
         "KiwiMenuNutrition",
         "KiwiMenuStore",
         "KiwiNumber",
@@ -506,7 +505,7 @@
         "KiwiVenue",
         "fetch"
       ],
-      "coupling": 22
+      "coupling": 23
     },
     "assets/caisse/table-settlement.js": {
       "owner": "table-settlement",
@@ -900,7 +899,6 @@
   },
   "order": [
     "dashboard.html:assets/dashboard-extra.js:KiwiDateRange:assets/dateRange.js",
-    "dashboard.html:assets/depenses.js:KiwiVenue:assets/venues.js",
     "dashboard.html:assets/merchant-config.js:KiwiHours:assets/hours.js",
     "dashboard.html:assets/merchant-health.js:KiwiCloudDoc:assets/cloud-doc.js",
     "dashboard.html:assets/merchant-health.js:KiwiVenue:assets/venues.js",
@@ -929,8 +927,7 @@
     "kiwi-caisse.html:assets/sold-insights.js:KiwiLive:assets/live-link.js",
     "kiwi-caisse.html:assets/till-tenant.js:KiwiCaisseLang:assets/caisse-lang.js",
     "kiwi-caisse.html:assets/till-tenant.js:KiwiIcon:assets/material-icons.js",
-    "kiwi-caisse.html:kiwi-caisse.html#inline-6:KiwiCaisseRefresh:assets/caisse-refresh.js",
-    "kiwi-serveur.html:assets/serveur-app.js:KiwiMenuI18n:assets/menu-i18n.js"
+    "kiwi-caisse.html:kiwi-caisse.html#inline-6:KiwiCaisseRefresh:assets/caisse-refresh.js"
   ],
   "units": {
     "venues": {

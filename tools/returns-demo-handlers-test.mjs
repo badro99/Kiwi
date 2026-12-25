@@ -15,8 +15,10 @@ import vm from 'node:vm';
 
 const page = fs.readFileSync(new URL('../assets/pages-pro/boutique-promos-returns.js', import.meta.url), 'utf8');
 const guard = fs.readFileSync(new URL('../assets/production-action-guard.js', import.meta.url), 'utf8');
-// Read-only or genuinely backed by the store-credit API: they never promise an unmade payment.
-const backed = new Set(['nav-returns', 'ret-detail', 'ret-policy-jump', 'ret-export', 'credit-adjust', 'credit-adjust-confirm', 'credit-cancel']);
+/* Read-only, or genuinely backed by a server: they never promise an unmade payment. ret-policy-save writes the
+ * shop's own return window (assets/pages-pro/returns-policy.js); the guard kept refusing it to real shops until
+ * 24 Dec 2026, tools/owner-doors-browser-test.mjs plays it on the real page. */
+const backed = new Set(['nav-returns', 'ret-detail', 'ret-policy-jump', 'ret-policy-save', 'ret-export', 'credit-adjust', 'credit-adjust-confirm', 'credit-cancel']);
 
 function run(real) {
   const handlers = {}, toasts = [], modals = [];
@@ -33,7 +35,7 @@ function run(real) {
 
 const real = run(true);
 const demoKeys = Object.keys(real.handlers).filter((k) => !backed.has(k));
-assert.ok(demoKeys.length >= 8, 'the page registers its demonstration gestures: ' + demoKeys.join(' '));
+assert.ok(demoKeys.length >= 7, 'the page registers its demonstration gestures: ' + demoKeys.join(' '));
 for (const key of demoKeys) {
   real.toasts.length = 0; real.modals.length = 0;
   const out = real.handlers[key]('R-1', 'R-1');

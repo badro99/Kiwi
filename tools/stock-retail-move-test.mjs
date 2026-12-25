@@ -14,7 +14,7 @@ function makeCatalog(initial) {
   const C = {
     said, variants, calls,
     batch: (run) => run(),
-    listVariants: () => variants.map((v) => ({ id: v.id, stock: v.stock })),
+    listVariants: () => variants.map((v) => ({ id: v.id, stock: v.stock, ledgerStock: v.ledger })),
     addVariant: (d) => { const v = { id: 'v' + variants.length, productId: d.productId, ledger: d.stock || 0, get stock() { return Math.max(0, this.ledger); } }; variants.push(v); return v; },
     adjustStock: (id, d, why, extra) => {
       calls.push([id, d, why, extra]);
@@ -25,10 +25,10 @@ function makeCatalog(initial) {
   return C;
 }
 const stateSrc = read('assets/stock/state.js');
-function owner(C) {
+function owner(C, shown = 0) {
   const window = {};
   vm.runInNewContext(stateSrc, { window, Date, Math, Object, Array, String, Number, TextEncoder });
-  return window.KiwiStockState(() => ({ currentStockFor: () => 0, retailCatalog: () => C, retailSetProductStock() {}, stShowReal: () => false, stockLocationId: () => 'p', stockUnitId: () => 'u' }));
+  return window.KiwiStockState(() => ({ currentStockFor: () => shown, retailCatalog: () => C, retailSetProductStock() {}, stShowReal: () => false, stockLocationId: () => 'p', stockUnitId: () => 'u' }));
 }
 const item = { id: 'p', retail: true };
 
@@ -48,12 +48,24 @@ const item = { id: 'p', retail: true };
 // Écriture refusée : null, pas de succès affiché.
 { const C = makeCatalog([4]); C.adjustStock = () => null; assert.equal(owner(C).moveRetailStock(item, 1, 'receipt'), null); }
 
+/* Un comptage dit « il y en a N en tout » : une taille sous zéro ne garde pas
+   son trou derrière ce chiffre (25 déc. 2026 : 5 comptées en laissaient 4). */
+{ const C = makeCatalog([-1, 3]); owner(C, 3).countStock(item, 5, 'cpt-1');
+  assert.deepEqual(C.variants.map((v) => v.ledger), [0, 5], 'le trou remonte à 0, puis l’écart');
+  assert.deepEqual(C.calls.map((c) => [c[1], c[2], c[3].ref]), [[1, 'count', 'cpt-1'], [2, 'count', 'cpt-1']], 'deux lignes, le même comptage'); }
+{ const C = makeCatalog([-2]); owner(C, 0).countStock(item, 0, 'cpt-2'); assert.equal(C.variants[0].ledger, 0, 'compter 0 sur −2 donne 0'); }
+{ const C = makeCatalog([-1, 3]); owner(C, 3).countStock(item, 2.5, 'cpt-3'); assert.equal(C.variants[0].ledger, -1, 'une quantité refusée ne touche rien'); }
+{ const C = makeCatalog([4, 2]); owner(C, 6).countStock(item, 6, 'cpt-4'); assert.equal(C.calls.length, 0, 'compte juste : aucune ligne'); }
+
 // retailSetProductStock : plus d'arrondi silencieux.
 { const decl = split.declaration(read("assets/stock.js"), "retailSetProductStock");
   const C = makeCatalog([4]);
-  const set = vm.runInNewContext(decl + ';retailSetProductStock', { retailCatalog: () => C, Math, Number });
+  const setOn = (c) => vm.runInNewContext(decl + ';retailSetProductStock', { retailCatalog: () => c, stockState: owner(c), Math, Number }), set = setOn(C);
   assert.equal(set('p', 2.6, 'comptage'), false); assert.equal(C.variants[0].ledger, 4, 'nothing rounded, nothing written'); assert.equal(C.said.length, 1);
-  assert.equal(set('p', 7, 'comptage'), true); assert.equal(C.variants[0].ledger, 7); }
+  assert.equal(set('p', 7, 'comptage'), true); assert.equal(C.variants[0].ledger, 7);
+  const D = makeCatalog([-1, 3]);
+  assert.equal(setOn(D)('p', 3, 'comptage'), true); assert.equal(D.calls.length, 0, 'fiche enregistrée sans toucher au chiffre : rien ne bouge');
+  assert.equal(setOn(D)('p', 5, 'comptage'), true); assert.equal(D.variants.reduce((s, v) => s + v.ledger, 0), 5, '5 affichées, 5 au registre'); }
 // Fiche « Inventaire boutique » du tableau de bord : le compte signé, −3 comme l'ancienne caisse (owner, 23/11/2026).
 { const src = read('assets/pages-pro-boutique.js');
   const dict = split.declaration(src, '_BQX_INV');

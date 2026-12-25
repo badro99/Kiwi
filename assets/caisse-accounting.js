@@ -71,7 +71,7 @@
         const major = function (n) { return n / 100; }
         const ledgerFigures = function (journal, cashMovements, sinceMs) {
               const hasSince = typeof sinceMs === 'number' && Number.isFinite(sinceMs);
-              let revenueC = 0, cardC = 0, cashC = 0, tipsC = 0, cashTipsC = 0, txns = 0;
+              let revenueC = 0, cardC = 0, cashC = 0, cashBackC = 0, tipsC = 0, cashTipsC = 0, txns = 0;   // cashBackC : rendu en espèces par CE tiroir, déjà déduit de cashC
               for (const e of journal) {
                 if (!e || e.voided) continue;
                 if (e.kind === 'refund' && e.refundSyncStatus === 'rejected'
@@ -86,7 +86,7 @@
                    a 20 MAD refund display 2 transactions and a 40 MAD average basket. */
                 if ((e.amount > 0 || e.kind === 'complimentary') && e.kind !== 'refund') txns++;
                 revenueC += minor(e.amount);
-                if (e.method === 'cash') cashC += minor(e.amount); else if (e.method !== 'platform' && e.method !== 'acompte') cardC += minor(e.amount);   // une plateforme a encaissé, un acompte de réservation reçu avant : ni espèces ni carte
+                if (e.method === 'cash') { cashC += minor(e.amount); if (e.kind === 'refund' && e.otherTill !== true) cashBackC -= minor(e.amount); } else if (e.method !== 'platform' && e.method !== 'acompte') cardC += minor(e.amount);   // une plateforme a encaissé, un acompte de réservation reçu avant : ni espèces ni carte
                 const tip = e.tip || 0;
                 tipsC += minor(tip);
                 if (e.method === 'cash') cashTipsC += minor(tip);
@@ -103,7 +103,7 @@
               return {
                 revenue: major(revenueC),
                 card: major(cardC),
-                cash: major(cashC),
+                cash: major(cashC), cashBack: major(cashBackC),
                 tips: major(tipsC),
                 cashTips: major(cashTipsC),
                 txns,
@@ -119,12 +119,12 @@
               };
         }
         const reportFigures = function (rows) {
-          var grossC = 0, refundC = 0, refundN = 0, txns = 0;
+          var grossC = 0, refundC = 0, refundN = 0, cashBackC = 0, txns = 0;
           var methodsC = Object.create(null), tipsC = 0, cashTipsC = 0;
           rows.forEach(function (s) {
               var isRefund = s.kind === 'refund' || s.amount < 0;
               var magC = minor(Math.abs(s.amount)), tipC = minor(s.tip);
-              if (isRefund) { refundC += magC; refundN++; }
+              if (isRefund) { refundC += magC; refundN++; if ((s.method || 'cash') === 'cash' && s.otherTill !== true) cashBackC += magC; }
               else { grossC += minor(s.amount); txns++; }
               var m = s.method || 'cash';
               var tenderParts = !isRefund && s.parts && s.parts.length ? s.parts : null;
@@ -138,7 +138,7 @@
           });
           var methods = Object.create(null); for (var k in methodsC) methods[k] = major(methodsC[k]);
           return { gross: major(grossC), net: major(grossC - refundC), txns: txns,
-            refunds: { count: refundN, amount: major(refundC) }, methods: methods,
+            refunds: { count: refundN, amount: major(refundC) }, cashBack: major(cashBackC), methods: methods,
             tips: major(tipsC), cashTips: major(cashTipsC) };
         }
         const expectedCash = function (opening, cash, tips, movesIn, movesOut, gap) {
@@ -208,13 +208,13 @@
       }
 
       const voidMapById = new Map();
-      const voidMapByRef = new Map();
+      const voidMapByRef = new Map(), voidIdByRef = new Map();
       if (Array.isArray(voidEvents)) {
         voidEvents.forEach((ev) => {
           if (!ev) return;
           const vts = ev.voidTs != null ? Number(ev.voidTs) : (ev.vts != null ? Number(ev.vts) : null);
           if (ev.id) voidMapById.set(String(ev.id), vts);
-          if (ev.ref) voidMapByRef.set(String(ev.ref), vts);
+          if (ev.ref) { voidMapByRef.set(String(ev.ref), vts); voidIdByRef.set(String(ev.ref), String(ev.id || '')); }
         });
       }
 
@@ -276,6 +276,10 @@
 
           // Bare table numbers or table sales with non-fiscal refs MUST NEVER be matched by ref
           allowRefMatch = !isBareTable && (!isTableSale || (!isTableSeat && isFormattedFiscal(entryRef)));
+          /* Même référence, deux ventes (25 déc. 2026) : une part annulée puis réglée de nouveau garde « 11 · Part 1 ». Réglée dans
+             la minute, elle sortait du journal à son tour et le Z comptait ses espèces en moins. Quand le serveur nomme la vente
+             annulée et que celle-ci a son propre numéro, seul le numéro décide. */
+          if (e.serverSaleId && voidIdByRef.get(entryRef)) allowRefMatch = false;
 
           if (hit(entryRef)) {
             refHitInFeed = true;
@@ -717,7 +721,7 @@
         ref: vrapOrder ? ticketNo(vrapOrder)
           : (settlementTable ? (tables[settlementTable]?.reopenRef || settledOrderLabel(settlementTable)) : genRef()),
         tip: money(tip),
-        cashier: currentCashier.name,
+        cashier: currentCashier.name, ...(typeof tillKitCash === 'object' && tillKitCash ? { cash: tillKitCash } : null),
       };
       if (complimentary) {
         entry.kind = 'complimentary';
@@ -910,7 +914,7 @@
       const entry = {
         id: String(sale.id), serverSaleId: String(sale.id),
         amountCents: sale.amountCents, time: new Date(Number(sale.ts) || Date.now()),
-        label: String(sale.orderRef || sale.label || 'Vente'), amount: money(sale.amount),
+        label: String((/^Table /.test(sale.label || '') && sale.label) || sale.orderRef || sale.label || 'Vente'), amount: money(sale.amount),
         method: String(sale.method || 'cash'), ref: String(sale.receiptRef || sale.ref || sale.id),
         /* /api/feed joint tip_cents (hors montant) : une vente pourboirée sur un
            autre poste gardait 0 de pourboire ici, au Z comme au tiroir. */
@@ -1165,13 +1169,10 @@
       const btn = $('#rp-client');
       if (!btn) return;
       if (saleClient && saleClient.ctx && saleClient.ctx !== saleContextKey()) saleClient = null;
-      /* A takeaway sent to the kitchen keeps its client: reopening it from
-         the board to take payment brings the card back (partner, 27 Oct 2026:
-         the visit was never credited once the order had gone to the kitchen). */
-      if (!saleClient) {
-        const o = window.KiwiCaisseSaleClient.orderFor();
-        if (o && o.client && o.client.id && !o.paid) saleClient = { id: o.client.id, name: o.client.name || 'Client', phone: '', ctx: saleContextKey() };
-      }
+      /* The note keeps its client: a takeaway sent to the kitchen (partner, 27 Oct 2026: the visit was never
+         credited once the order had gone), one being typed, a table looked at again (25 Dec 2026). */
+      const own = saleClient ? null : window.KiwiCaisseSaleClient.kept();
+      if (own) saleClient = { id: own.id, name: own.name || 'Client', phone: '', ctx: saleContextKey() };
       btn.hidden = !clientsOn();
       const lab = $('#rp-client-label');
       const x = $('#rp-client-clear');
@@ -1193,24 +1194,25 @@
     }
 
     function creditSaleToClient(entry) {
-      if (!saleClient || !clientsOn()) return;
-      const id = saleClient.name, cid = saleClient.id;
-      const paidOrder = window.KiwiCaisseSaleClient.orderFor(saleClient.ctx);
-      if (paidOrder) delete paidOrder.client;
+      const own = window.KiwiCaisseSaleClient, who = saleClient && saleClient.ctx === saleContextKey() ? saleClient : own.kept();   /* le client de CETTE note : une commande envoyée sans payer laissait sa cliente à la personne suivante (25 déc. 2026) */
+      if (!who || !clientsOn()) return;
+      const id = who.name, cid = entry.clientId = who.id;
+      own.pin(null);
       saleClient = null;                       // une note = un passage
       try {
-        /* #0168 · the client page shows what was eaten, on which ticket and
-           how it was paid, the same history the boutique already fills. */
+        const had = Number((window.KiwiClients.get?.(cid) || {}).points) || 0;
+        /* #0168 · the client page shows what was eaten, on which ticket and how it was paid, like the boutique. */
         const res = window.KiwiClients.recordPurchase(cid, {
           amount: entry.amount, method: entry.method, saleRef: entry.ref,
           saleId: entry.id, eventRef: entry.id, createdAt: +entry.time,
           items: (entry.lines || []).map(l => (l.itemId ? { name: l.name, qty: l.qty, total: l.total, id: l.itemId } : { name: l.name, qty: l.qty, total: l.total })),
         });
-        /* A reward given on this note burns the card now that the sale and
-           its visit exist (assets/caisse-loyalty-reward.js). */
-        try { if (window.KiwiSaleReward) window.KiwiSaleReward.settle(cid); } catch (_) {}
+        const won = res && res.client && !res.replayed ? (Number(res.client.points) || 0) - had : 0;
+        /* A reward given on this note burns the card now that the sale and its visit exist (assets/caisse-loyalty-reward.js). */
+        try { if (window.KiwiSaleReward && window.KiwiSaleReward.settle(cid) === false) res.rewardReady = false; } catch (_) {}   // celle de cette note vient d'être donnée, aucune autre n'attend
+        attachReceipt(entry, won);
         renderSaleClient();
-        if (!res) return;
+        if (!res || res.replayed) return;
         toast(res.rewardReady
           ? `${id} · récompense atteinte`
           : `${id} · passage enregistré`);
@@ -1247,6 +1249,8 @@
       const nw = $('#cl-new'); if (nw) nw.hidden = !clNewMode;
       const ls = $('#cl-list'); if (ls) ls.hidden = clNewMode;
       const sr = $('#cl-search'); if (sr) sr.hidden = clNewMode;
+      /* « Salma » cherchée, personne trouvé, « Nouveau client » : le nom ou le numéro tapé passe dans la fiche (la boutique le fait déjà). */
+      const typed = sr ? sr.value.trim() : ''; ['#cl-new-name', '#cl-new-phone'].forEach((s, i) => { const b = $(s); if (!b) return; if (!clNewMode) b.value = ''; else if (typed && !b.value && +/^[+\d][\d\s().-]*$/.test(typed) === i) b.value = typed; });
       const cl = $('#cl-confirm-label'); if (cl) cl.textContent = clNewMode ? (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Enregistrer') : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Nouveau client');
     }
     function openClientModal() {
@@ -1257,7 +1261,6 @@
       const cs = $('#cl-new-consent'); if (cs) cs.checked = false;
       clPaint();
       clientModal.classList.add('is-open');
-      if (window.lucide) lucide.createIcons();
       // Pas de focus auto : sur tablette le clavier couvrait la liste. La recherche reste au toucher.
     }
     function closeClientModal() { clientModal.classList.remove('is-open'); }
@@ -1277,7 +1280,15 @@
       /* A note to put the client on: À emporter always has one, the floor
          only once a table is open. */
       available() { try { return clientsOn() && (mode === 'vrap' || !!selectedId); } catch (_) { return false; } },
-      current() { return saleClient && saleClient.ctx === saleContextKey() ? saleClient.id : null; },
+      current() { return saleClient && saleClient.ctx === saleContextKey() ? saleClient.id : (this.kept() || {}).id || null; },
+      /* The client the note itself keeps: its table, its board order, or the takeaway being typed (caisse-takeaway-more.js). */
+      kept() {
+        try {
+          const key = saleContextKey(), note = key === 'vrap:new' ? takeawayDraft : key.startsWith('table:') ? tables[key.slice(6)] : this.orderFor(key);
+          if (key === 'vrap:new' && !cart.length) takeawayDraft.client = null;   // une note vide n'a plus de client
+          return note && !note.paid && note.client && note.client.id ? note.client : null;
+        } catch (_) { return null; }
+      },
       /* The board order behind a note (the one in progress by default). */
       orderFor(ctx) {
         try {
@@ -1285,20 +1296,24 @@
           return m ? kdsOrders.find(x => x && x.num === Number(m[1])) || null : null;
         } catch (_) { return null; }
       },
-      /* The client on a board order is kept on the order itself. */
+      /* The client is kept on the note itself. */
       pin(rec) {
-        const o = this.orderFor();
-        if (!o) return;
-        if (rec) o.client = { id: rec.id, name: rec.name || 'Client' };
-        else delete o.client;
+        const key = saleContextKey(), c = rec ? { id: rec.id, name: rec.name || 'Client' } : null, o = this.orderFor(key);
+        try {
+          if (o) { if (c) o.client = c; else delete o.client; }
+          else if (key === 'vrap:new') takeawayDraft.client = c;
+          else if (tables[key.slice(6)]) tableSettlement().project(tables[key.slice(6)], c ? { client: c } : {}, c ? [] : ['client']);
+          if (c) persistShift();
+        } catch (_) {}
       },
       /* A new takeaway becomes board order N (sent to the kitchen, or sent
          on the way to payment): its client and reward follow it. */
       carry(order) {
-        if (!order || order.num == null || !saleClient || saleClient.ctx !== 'vrap:new') return;
-        const to = 'vrap:' + order.num;
-        order.client = { id: saleClient.id, name: saleClient.name };
-        saleClient = Object.assign({}, saleClient, { ctx: to });
+        const who = saleContextKey() === 'vrap:new' && (saleClient && saleClient.ctx === 'vrap:new' ? saleClient : this.kept()), to = 'vrap:' + (order && order.num);
+        if (!who || !order || order.num == null) return;
+        order.client = { id: who.id, name: who.name };
+        saleClient = Object.assign({ phone: '' }, who, { ctx: to });
+        try { takeawayDraft.client = null; } catch (_) {}
         try { if (window.KiwiSaleReward && window.KiwiSaleReward.rekey) window.KiwiSaleReward.rekey('vrap:new', to); } catch (_) {}
       },
       note() { try { return ($('#rp-table').textContent || '').trim(); } catch (_) { return ''; } },
@@ -1394,9 +1409,9 @@
         label: entry.label, pager: entry.pager || 0,   /* bipeur d'un restaurant de centre commercial (counter-flow.js) */
         cashier: entry.cashier || (currentCashier && currentCashier.name) || '',
         lines: Array.isArray(entry.lines) ? entry.lines.map(l => (l && +l.offered > 0 ? Object.assign({}, l, { name: l.name + ' · ' + (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Offert') }) : l)) : [],
-        total: Math.abs(entry.amount),
+        total: Math.abs(entry.amount), discount: isRefund ? 0 : (Number(entry.discountAmountCents) || 0) / 100,   /* « Sous-total, Remise, Total » : bornée aux lignes par caisse/deals.js */
         tip: isRefund ? 0 : (entry.tip || 0),
-        method: entry.method,
+        method: entry.method, received: entry.cash ? entry.cash.received : null, change: entry.cash ? entry.cash.change : null,
         kind: isRefund ? 'refund' : 'sale',
         of: entry.refundOf || '',
         reason: entry.reason || '',
@@ -1407,13 +1422,13 @@
       if (!storeIsReal()) Object.assign(o, demoIdentity());
       return o;
     }
-    /* Figer le ticket avec la vente. Ne jette jamais : un encaissement réussi ne
-       peut pas échouer parce que le reçu n'a pas pu se composer. */
-    function attachReceipt(entry) {
+    /* Figer le ticket avec la vente ; puis, `won` donné (les points de cette vente), son client et sa carte. Ne jette jamais : un encaissement réussi n'échoue pas pour un reçu. */
+    function attachReceipt(entry, won) {
       try {
         const K = window.KiwiReceipt;
         if (!K) return;
-        entry.rc = K.snapshot(K.build(receiptSaleFrom(entry), receiptOpts()));
+        if (won != null) K.ext.client(entry, won);
+        else entry.rc = Object.assign(K.snapshot(K.build(receiptSaleFrom(entry), receiptOpts())), entry.rc && entry.rc.customer ? { customer: entry.rc.customer } : null);
       } catch (_) {}
     }
     function reconcileReceiptOrderNumber(order, entry) {
@@ -1515,22 +1530,12 @@
         if (H && H.openDrawer) Promise.resolve(H.openDrawer()).catch(() => {});
       } catch (_) {}
     }
-    /* Envoyer le ticket au client. « Envoyé · SMS / WhatsApp » n'envoyait rien.
-       On ouvre un vrai brouillon WhatsApp, que le caissier valide · même geste
-       que la boutique. Sans numéro connu, wa.me ouvre le sélecteur de contact. */
+    /* Envoyer le ticket au client : un vrai brouillon WhatsApp, que la caisse valide, le même texte
+       que la boutique (assets/receipt-whatsapp.js). Sans numéro connu, WhatsApp demande à qui. */
     function sendSaleTicket(entry) {
-      if (!entry) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Aucun ticket à envoyer')); return; }
-      const doc = receiptDocFor(entry, {});
-      let txt = '';
-      try { txt = (doc && window.KiwiReceipt && window.KiwiReceipt.text) ? window.KiwiReceipt.text(doc) : ''; } catch (_) {}
-      if (!txt) {
-        txt = [storeName(), '', 'Ticket ' + (entry.ref || ''), fmtMAD(Math.abs(entry.amount)), 'Merci !']
-          .filter(Boolean).join('\n');
-      }
-      try {
-        window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Brouillon WhatsApp ouvert'));
-      } catch (_) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Envoi indisponible sur cet appareil')); }
+      const wa = window.KiwiReceipt?.ext?.wa, doc = entry && receiptDocFor(entry, {});
+      if (!wa || !doc) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Aucun ticket à envoyer')); return; }
+      wa.send(doc, { clientId: entry.clientId });   // la conversation du client de cette vente, pas le carnet d'adresses
     }
 
     /* Patch the static header labels (top bar, clock-in card, floor-plan) so a real
@@ -1541,8 +1546,7 @@
       const nm = storeName() || 'Ma caisse', city = storeCity();
       const top = document.getElementById('topbar-store'); if (top) top.textContent = [nm, city].filter(Boolean).join(' · ');
       const sub = document.getElementById('greet-sub');   if (sub) sub.textContent = nm + ' · service ouvert';
-      const role = document.querySelector('.clockin-role'); if (role) role.textContent = 'Caissier · ' + nm;
-      const foot = document.querySelector('.clockin-foot'); if (foot) foot.textContent = city || nm;
+      const foot = document.querySelector('.clockin-foot'); if (foot) foot.textContent = city;   // le nom du commerce est déjà sous « Bonjour »
       document.querySelectorAll('.plan-room-label').forEach((el) => {
         const em = el.querySelector('em'); el.textContent = nm + ' '; if (em) el.appendChild(em);
       });
@@ -1557,11 +1561,14 @@
       // tickets and filed the shift under it, whoever had actually signed in.
       const me = window.KiwiStaff || null;
       const cashName = (me && me.name) || (staff && staff[0] && staff[0].name) || 'Caissier';
-      const cashRole = (me && me.role) || (staff && staff[0] && staff[0].role) || 'Caissier';
+      /* « owner », « cashier » : des clés du serveur, jamais montrées telles quelles (staff-roles.js). */
+      const job = (raw) => (raw && window.KiwiRoles ? window.KiwiRoles.label(raw) : raw) || 'Caissier';
+      const cashRole = job((me && me.role) || (staff && staff[0] && staff[0].role));
+      const role = document.querySelector('.clockin-role'); if (role) role.textContent = cashRole + ' · ' + nm;
       currentCashier = { id: String((me && me.id) || 'me'), name: cashName, role: cashRole };
       if (Array.isArray(CASHIER_ROSTER)) {
         CASHIER_ROSTER.length = 0;
-        (staff || []).forEach((s, i) => CASHIER_ROSTER.push({ id: 'staff' + i, name: s.name || 'Caissier', role: s.role || 'Caissier' }));
+        (staff || []).forEach((s, i) => CASHIER_ROSTER.push({ id: 'staff' + i, name: s.name || 'Caissier', role: job(s.role) }));
         /* La passation exclut le caissier sortant par son IDENTIFIANT. Sur un vrai
            magasin, le roster est reconstruit en 'staff0..N' alors que le caissier
            en poste garde l'id fictif 'me' : il se retrouvait donc proposé comme
@@ -1726,12 +1733,12 @@
         + `<div class="rct-barcode" aria-hidden="true">${bars}</div>`
         + `<div class="rct-barcode-num">${entry.ref}</div>`;
 
-      if (window.lucide) lucide.createIcons();
     }
     function openReceipt(entry) {
       if (!entry) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ticket introuvable')); return; }
       receiptEntry = entry;
       renderReceipt(entry);
+      const wa = $('#receipt-wa'); if (wa) wa.onclick = () => { closeReceipt(); sendSaleTicket(entry); };
       $('#receipt-modal').classList.add('is-open');
       $('#receipt-body').scrollTop = 0;
     }
@@ -1782,7 +1789,6 @@
       if (sub) sub.textContent = reasonText || '';
       try { window.KiwiCaisseLang?.apply?.(veil); } catch (_) {}
       veil.classList.add('is-open');
-      if (window.lucide) lucide.createIcons();
       const shut = () => veil.classList.remove('is-open');
       $('#hg-cancel').onclick = shut;
       $('#hg-confirm').onclick = () => {
@@ -1833,7 +1839,6 @@
       const btn       = document.getElementById('clockin-btn');
       const clockinEl = document.getElementById('clockin-screen');
       if (btn) btn.classList.add('is-confirmed');
-      if (window.lucide) lucide.createIcons();
 
       // Open the cashier's shift. The DEMO opens mid-service (~2h of seeded sales);
       // a REAL / paired store opens a fresh shift with an EMPTY ledger (0 sales,
@@ -1988,7 +1993,6 @@
          laissait passer une image en français. */
       try { window.KiwiCaisseLang?.apply?.($('#cloture-modal')); } catch (_) {}
       $('#cloture-modal').classList.add('is-open');
-      if (window.lucide) lucide.createIcons();
     }
     /* ── UNE ADDITION OUVERTE NE TRAVERSE PAS LA CLÔTURE EN SILENCE ──────────
        Vu en production le 14 octobre : quatre commandes envoyées en cuisine
@@ -2084,7 +2088,7 @@
       clotureExpected = drawerExpected();
       const dLines = [
         ["Fond d'ouverture",   fmtMAD(openingFloat),    ''],
-        ['Espèces encaissées', '+ ' + fmtMAD(tot.cash), ''],
+        ['Espèces encaissées', '+ ' + fmtMAD(tot.cash), ''], ...(tot.cashBack > 0 ? [['Remboursé en espèces, déjà déduit', fmtMAD(tot.cashBack), 'is-sub']] : []),
       ];
       if (typeof otherTillCashCents === 'function' && otherTillCashCents() > 0) dLines.push(["Espèces de l'autre caisse (son tiroir)", '− ' + fmtMAD(otherTillCashCents() / 100), '']);
       if (tot.cashTips > 0) dLines.push(['Pourboires espèces', '+ ' + fmtMAD(tot.cashTips), '']);
@@ -2359,7 +2363,7 @@
     }
     /* kiwiSkin2027:till · le rapport Z sur le kit (étape 4 (14), §18.9). Son
        numéro : les clôtures du classeur de ce commerce (closedCount, partagé
-       par KiwiCloudDoc), celle-ci comprise ; 1 sur la démo. */
+       par cloud-doc.js), celle-ci comprise ; 1 sur la démo. */
     function tillKitZNumber() {
       let n = 0;
       try { (window.KiwiDayReport.list() || []).forEach((d) => { n += Number(d && d.closedCount) || 0; }); } catch (_) {}
@@ -2369,7 +2373,7 @@
       closedReport = report;
       if (tillKitOn() && window.KiwiTillZ && window.KiwiTillZ.open({
         report, n: tillKitZNumber(),
-        onPrint: () => doPrintDayReport(report, ''),
+        onPrint: (again) => doPrintDayReport(report, again ? 'DUPLICATA' : ''),
         onDone: finishClose,
       })) return;
       const veil = $('#zsheet-modal');
@@ -2398,7 +2402,6 @@
       $('#zs-reprint').hidden = true;
       try { window.KiwiCaisseLang?.apply?.(veil); } catch (_) {}
       veil.classList.add('is-open');
-      if (window.lucide) lucide.createIcons();
     }
     function finishClose() {
       window.KiwiServiceRequests?.reset();
@@ -2430,7 +2433,7 @@
       const counted = countedRaw === '' ? NaN : Number(countedRaw);
       if (!Number.isFinite(counted) || counted < 0 ||
           Math.abs(counted * 100 - Math.round(counted * 100)) > 0.000001) {
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisissez les espèces comptées (0 si le tiroir est vide)'));
+        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisissez les espèces comptées (0 si le tiroir est vide)'), 'warn');
         countInput?.focus();
         return;
       }
@@ -2439,7 +2442,7 @@
       const cardZ = cardRaw === '' ? NaN : Number(cardRaw);
       if (!Number.isFinite(cardZ) || cardZ < 0 ||
           Math.abs(cardZ * 100 - Math.round(cardZ * 100)) > 0.000001) {
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisissez le total carte du Z terminal (0 si aucune carte)'));
+        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisissez le total carte du Z terminal (0 si aucune carte)'), 'warn');
         cardInput?.focus();
         return;
       }
@@ -2449,7 +2452,7 @@
         try { $('#clo-open-box').scrollIntoView({ block: 'center' }); } catch (_) {}
         toast(openBills.length === 1
           ? `Table ${openBills[0].id} encore ouverte · encaissez-la, annulez-la ou cochez « Fermer quand même »`
-          : `${openBills.length} tables encore ouvertes · encaissez-les, annulez-les ou cochez « Fermer quand même »`);
+          : `${openBills.length} tables encore ouvertes · encaissez-les, annulez-les ou cochez « Fermer quand même »`, 'warn');
         return;
       }
       terminalCardTotal = money(cardZ);
@@ -2482,8 +2485,9 @@
         /* Reconcile BEFORE freezing the Z. The synchronous write-ahead copy in
            Live Link survives the reload below, while flush starts delivery now. */
         reconcileJournalSales();
-        reconciliation = await closeStepWithin(syncSettledBusinessDay({ timeoutMs: 8000 }),
-          { ok: false, complete: false, count: 0, reason: 'feed-timeout' });
+        /* et ce que l'autre caisse a déjà classé : sans lui, ce rapport remplacerait sa matinée (day-report.js › joinDay) */
+        [reconciliation] = await Promise.all([closeStepWithin(syncSettledBusinessDay({ timeoutMs: 8000 }),
+          { ok: false, complete: false, count: 0, reason: 'feed-timeout' }), window.KiwiDayReport?.pull?.(8000)]);
       } catch (_) {} try { if (typeof recoverLostCashMovements === 'function') await closeStepWithin(recoverLostCashMovements(), 0); } catch (_) {}   // sorties perdues, avant de figer l'attendu
       try {
         const zAt = Date.now(); shiftZ = buildDayReport(counted, zAt, true); report = buildDayReport(counted, zAt);   // shiftZ : le Z imprimé, ce service seul ; report : la journée, pour le classeur du tableau de bord
@@ -2735,7 +2739,6 @@
              + `<span class="jr-entry-reprint" data-jr-print="${escTeam(e.id || '')}" role="button" tabindex="0" aria-label="Réimprimer le ticket ${escTeam(e.ref)}"><i data-lucide="printer"></i></span>`
              + `</button>`;
       }).join('');
-      if (window.lucide) lucide.createIcons();
     }
 
     /* Le chef d'orchestre. Les autres modules appellent renderJournal() quand une
@@ -2793,7 +2796,6 @@
       }
       foot.innerHTML = html;
       foot.hidden = !has;
-      if (window.lucide) lucide.createIcons();
     }
 
     /* Le ticket « ventes par article ». Il se sort EN PLEIN SERVICE · c'est tout
@@ -2863,7 +2865,7 @@
         const major = function (n) { return n / 100; }
         const ledgerFigures = function (journal, cashMovements, sinceMs) {
               const hasSince = typeof sinceMs === 'number' && Number.isFinite(sinceMs);
-              let revenueC = 0, cardC = 0, cashC = 0, tipsC = 0, cashTipsC = 0, txns = 0;
+              let revenueC = 0, cardC = 0, cashC = 0, cashBackC = 0, tipsC = 0, cashTipsC = 0, txns = 0;   // cashBackC : rendu en espèces par CE tiroir, déjà déduit de cashC
               for (const e of journal) {
                 if (!e || e.voided) continue;
                 if (e.kind === 'refund' && e.refundSyncStatus === 'rejected'
@@ -2878,7 +2880,7 @@
                    a 20 MAD refund display 2 transactions and a 40 MAD average basket. */
                 if ((e.amount > 0 || e.kind === 'complimentary') && e.kind !== 'refund') txns++;
                 revenueC += minor(e.amount);
-                if (e.method === 'cash') cashC += minor(e.amount); else if (e.method !== 'platform' && e.method !== 'acompte') cardC += minor(e.amount);   // une plateforme a encaissé, un acompte de réservation reçu avant : ni espèces ni carte
+                if (e.method === 'cash') { cashC += minor(e.amount); if (e.kind === 'refund' && e.otherTill !== true) cashBackC -= minor(e.amount); } else if (e.method !== 'platform' && e.method !== 'acompte') cardC += minor(e.amount);   // une plateforme a encaissé, un acompte de réservation reçu avant : ni espèces ni carte
                 const tip = e.tip || 0;
                 tipsC += minor(tip);
                 if (e.method === 'cash') cashTipsC += minor(tip);
@@ -2895,7 +2897,7 @@
               return {
                 revenue: major(revenueC),
                 card: major(cardC),
-                cash: major(cashC),
+                cash: major(cashC), cashBack: major(cashBackC),
                 tips: major(tipsC),
                 cashTips: major(cashTipsC),
                 txns,
@@ -2911,12 +2913,12 @@
               };
         }
         const reportFigures = function (rows) {
-          var grossC = 0, refundC = 0, refundN = 0, txns = 0;
+          var grossC = 0, refundC = 0, refundN = 0, cashBackC = 0, txns = 0;
           var methodsC = Object.create(null), tipsC = 0, cashTipsC = 0;
           rows.forEach(function (s) {
               var isRefund = s.kind === 'refund' || s.amount < 0;
               var magC = minor(Math.abs(s.amount)), tipC = minor(s.tip);
-              if (isRefund) { refundC += magC; refundN++; }
+              if (isRefund) { refundC += magC; refundN++; if ((s.method || 'cash') === 'cash' && s.otherTill !== true) cashBackC += magC; }
               else { grossC += minor(s.amount); txns++; }
               var m = s.method || 'cash';
               var tenderParts = !isRefund && s.parts && s.parts.length ? s.parts : null;
@@ -2930,7 +2932,7 @@
           });
           var methods = Object.create(null); for (var k in methodsC) methods[k] = major(methodsC[k]);
           return { gross: major(grossC), net: major(grossC - refundC), txns: txns,
-            refunds: { count: refundN, amount: major(refundC) }, methods: methods,
+            refunds: { count: refundN, amount: major(refundC) }, cashBack: major(cashBackC), methods: methods,
             tips: major(tipsC), cashTips: major(cashTipsC) };
         }
         const expectedCash = function (opening, cash, tips, movesIn, movesOut, gap) {
@@ -2986,7 +2988,7 @@
       ).join('');
       updateCmCustomVisibility();
       /* Une sortie se classe à la caisse, même grille que Dépenses (assets/till-categories.js) ; sans le module (hors ligne, jamais chargé), les motifs d'avant. */
-      renderCmReasons.cats = null; if (cmType === 'out') (renderCmReasons.mod || (renderCmReasons.mod = import('./till-categories.js?v=5').catch(() => null))).then((m) => { if (m && cmType === 'out' && $('#cash-move-modal').classList.contains('is-open')) { renderCmReasons.cats = m.mountPicker($('#cm-reasons'), { idPrefix: 'cm', amountInput: $('#cm-amount') }); cmReason = ''; updateCmCustomVisibility(); } });
+      renderCmReasons.cats = null; if (cmType === 'out') (renderCmReasons.mod || (renderCmReasons.mod = import('./till-categories.js?v=7').catch(() => null))).then((m) => { if (m && cmType === 'out' && $('#cash-move-modal').classList.contains('is-open')) { renderCmReasons.cats = m.mountPicker($('#cm-reasons'), { idPrefix: 'cm', amountInput: $('#cm-amount') }); cmReason = ''; updateCmCustomVisibility(); } });
     }
     function renderCmList() {
       const list = $('#cm-list');
@@ -3009,7 +3011,6 @@
           + `<span class="cm-row-amt cm-row-amt--${m.type}">${sign}${fmtMAD(m.amount)}</span>`
           + `</div>`;
       }).join('');
-      if (window.lucide) lucide.createIcons();
     }
     function openCashMove() {
       if (isFeatureOff('cash-move') || isFeatureOff('cashMove')) {
@@ -3030,7 +3031,6 @@
       renderCmList();
       $('#cm-current').textContent = fmtMAD(drawerExpected());
       $('#cash-move-modal').classList.add('is-open');
-      if (window.lucide) lucide.createIcons();
       setTimeout(() => { const a = $('#cm-amount'); if (a) a.focus(); }, 60);
     }
     function closeCashMove() { $('#cash-move-modal').classList.remove('is-open'); }
@@ -3040,7 +3040,7 @@
          le fond de caisse dérivait d'un demi-dirham par mouvement, en silence,
          et l'écart de passation en fin de service accusait le compteur. */
       const amount = money(parseFloat($('#cm-amount').value) || 0);
-      if (amount <= 0) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisis un montant')); return; }
+      if (amount <= 0) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisissez un montant')); return; }
       const customInput = $('#cm-custom-input');
       const customVal = (customInput && customInput.value ? customInput.value.trim() : '');
       if (cmReason === 'Autre' && !customVal) {
@@ -3068,7 +3068,7 @@
           actorId: actorId, openedAt: shiftOpenedAt.getTime(), occurredAt: Date.now()
         });
         refreshOpenReconciliationModals();
-        toast(`${cmType === 'in' ? (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Entrée') : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Sortie')} de caisse · ${fmtMAD(amount)} (${actorName})`);
+        toast(`${cmType === 'in' ? 'Entrée de caisse' : 'Sortie de caisse'} · ${fmtMAD(amount)} (${actorName})`);
         closeCashMove();
       });
     }
@@ -3160,7 +3160,7 @@
       /* Rien n'est présélectionné, sur aucun commerce, démo comprise. Le dernier
          fond n'est qu'un raccourci proposé · c'est un contact du caissier qui
          l'engage. */
-      if (!floatChosen) {
+      if (!floatChosen && !shiftOpenedAt) {   // service ouvert : le fond est compté, le ré-appairage n'y touche pas
         openingFloat = 0; markFloatChip(null); showFloatCustom(false);
         if (floatLast) {
           if (hasSaved) {

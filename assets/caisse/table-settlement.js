@@ -4,7 +4,7 @@
  */
 function createTableSettlement(tables = {}, tableLines = {}, readBill = null, lineOwner = null) {
   const fields = ['status', 'covers', 'elapsed', 'orderStartedAt', 'timerSession', 'orderNo',
-    'server', 'discount', 'reopenRef', 'reopenSessionId', 'reopenedBill', 'settlement'];
+    'server', 'discount', 'client', 'reopenRef', 'reopenSessionId', 'reopenedBill', 'settlement'];
   const privateState = new WeakMap();
   const operations = new Set(), payments = new Set();
   const copy = value => value === null || typeof value !== 'object' ? value : JSON.parse(JSON.stringify(value));
@@ -102,7 +102,7 @@ function createTableSettlement(tables = {}, tableLines = {}, readBill = null, li
     const a = account(ref);
     if (balance(a) !== 0) throw new Error('Solde non réglé');
     a.closed = true;
-    project(ref, { status: 'khlass' }, ['discount', 'reopenedBill', 'reopenRef', 'reopenSessionId', 'orderNo']);
+    project(ref, { status: 'khlass' }, ['discount', 'client', 'reopenedBill', 'reopenRef', 'reopenSessionId', 'orderNo']);
     return snapshot(ref);
   };
   const reopen = (ref, input) => {
@@ -153,6 +153,16 @@ function createTableSettlement(tables = {}, tableLines = {}, readBill = null, li
     project(ref, { status: 'bgha-ykhlass', timerSession: input.session });
     return snapshot(ref);
   };
+  /* Une part encaissée puis annulée, table encore ouverte : son argent est rendu,
+     le solde la redemande. La visite, l'addition et sa répartition ne bougent pas. */
+  const refund = (ref, input) => {
+    const a = account(ref), payment = a.entries.find(e => e.kind === 'payment' && e.id === String(input.paymentId));
+    if (!input.id) throw new Error('Identifiant de tentative requis');
+    if (a.closed || !payment || a.entries.some(e => e.kind === 'refund' && e.paymentId === payment.id)) return snapshot(ref);
+    a.entries.push({ id: String(input.id), kind: 'refund', paymentId: payment.id, amountCents: payment.amountCents,
+      tipCents: payment.tipCents, origin: payment.origin });
+    return snapshot(ref);
+  };
   const move = (from, to, input, merge) => {
     if (String(from) === String(to)) throw new Error('Tables identiques');
     let a = account(from), b = account(to);
@@ -181,17 +191,17 @@ function createTableSettlement(tables = {}, tableLines = {}, readBill = null, li
     b.lines = (merge ? b.lines : []).concat(copy(a.lines));
     b.allocations = merge ? [] : a.allocations.slice();
     a.totalCents = 0; a.lines = []; a.entries = []; a.allocations = [];
-    project(to, merge ? { covers: (target.covers || 0) + (source.covers || 0) }
+    project(to, merge ? { covers: (target.covers || 0) + (source.covers || 0), client: target.client || source.client }
       : { status: source.status, covers: source.covers, elapsed: source.elapsed,
         orderStartedAt: source.orderStartedAt, timerSession: source.timerSession,
-        server: source.server, orderNo: source.orderNo, discount: source.discount });
+        server: source.server, orderNo: source.orderNo, discount: source.discount, client: source.client });
     lineOwner.replaceTable(to, merge ? (tableLines[to] || []).concat(tableLines[from] || []) : (tableLines[from] || []));
     lineOwner.removeTable(from);
     project(from, { status: 'khawya', covers: 0, elapsed: 0 },
-      ['orderStartedAt', 'timerSession', 'orderNo', 'server', 'discount']);
+      ['orderStartedAt', 'timerSession', 'orderNo', 'server', 'discount', 'client']);
     return snapshot(to);
   };
-  const api = Object.freeze({ project, bill, open, addPayment, allocateSplit, settle, reopen,
+  const api = Object.freeze({ project, bill, open, addPayment, allocateSplit, settle, reopen, refund,
     transfer: (from, to, input) => move(from, to, input, false),
     merge: (from, to, input) => move(from, to, input, true), snapshot,
     balance: ref => balance(account(ref)) });

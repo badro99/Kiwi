@@ -61,7 +61,7 @@ ok(g && /expire/.test(g), 'a customer order still warns of its expiry');
 
 /* ── La caisse 2027 : le même bandeau, dans le kit ── */
 const online = read('assets/kit/till-online.js');
-ok(/function arrived\(n, floor, waiter\)/.test(online) && /online\.waiter_sub/.test(online), 'the 2027 till names the waiter too');
+ok(/function arrived\(n, floor, waiter, order\)/.test(online) && /online\.waiter_sub/.test(online), 'the 2027 till names the waiter too');
 ['fr', 'en', 'ar'].forEach((l) => {
   const g = {};
   vm.runInNewContext(read(`assets/kit/strings/till.${l}.js`), { window: g, globalThis: g, self: g });
@@ -69,7 +69,7 @@ ok(/function arrived\(n, floor, waiter\)/.test(online) && /online\.waiter_sub/.t
   ok(String(S['online.waiter_sub'] || '').includes('{who}') && S['online.waiter_sub_anon'] && S['online.waiter_wait'] && S['online.waiter_sub'] !== S['online.arrived_sub'],
     `kit strings (${l}) carry the waiter arrival, named, and the recall`);
 });
-ok(/KiwiTillOnline\.arrived\(n, floorOnly, waiter\)/.test(inbox), 'the inbox passes the waiter to the 2027 till');
+ok(/KiwiTillOnline\.arrived\(n, floorOnly, waiter, order\)/.test(inbox), 'the inbox passes the waiter to the 2027 till');
 
 /* ── Le téléphone du serveur ── */
 /* Toute l'app, remise dans l'ordre d'origine : le noyau et ses parties. */

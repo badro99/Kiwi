@@ -717,7 +717,7 @@
     }).join('') : '<div class="briefing-empty"><div class="hai-rec-title">' + esc(t.empty) + '</div><div class="hai-rec-obs">' + esc(t.emptyNote) + '</div></div>';
     var failed = current() && current().unavailable || [];
     if (failed.length) {
-      var warning = '<div role="alert">' + esc(t.analysisFailed) + ' · ' + esc(failed.map(function (name) { var index = RULES.findIndex(function (rule) { return rule.name === name; }); return t.ruleNames[index] || t.analysisFailed; }).join(', ')) + ' <button type="button" data-briefing-analysis-retry>' + esc(t.retryAnalysis) + '</button></div>';
+      var warning = '<div role="alert">' + esc(t.analysisFailed) + ' · ' + esc(failed.map(function (name) { return ruleName(t, name) || t.analysisFailed; }).join(', ')) + ' <button type="button" data-briefing-analysis-retry>' + esc(t.retryAnalysis) + '</button></div>';
       body = warning + (lines.length ? body : '');
     }
     var day = dayLabel();
@@ -733,15 +733,21 @@
     return '';
   }
   function canHandle(raw) { return !!mode(raw); }
+  /* Le nom d'une analyse, par sa règle (« lowStockRule ») ou par la sorte de sa ligne (« low-stock »). RULES porte une
+     règle de plus que ruleNames (la baisse des ventes vue du service) : par le rang, un stock en panne s'annonçait « Marge ». */
+  function ruleName(t, key) {
+    key = String(key || '').replace(/-([a-z])/g, function (_, c) { return c.toUpperCase(); });
+    return t.ruleNames[['salesDrop', 'lowStock', 'marginErosion', 'planningGap', 'cancellationRate', 'discountShare', 'cashGap', 'lateOrders', 'weather'].findIndex(function (k) { return key.indexOf(k) === 0; })];
+  }
   function reply(raw, opts) {
     var t = tr(opts && opts.lang), wanted = mode(raw);
     if (!isReal()) return { text: t.demo };
     if (wanted === 'coverage') return { text: t.coverage, stats: [{ l: t.coveredLabel, v: t.covered, h: '' }, { l: t.waitingLabel, v: t.waiting, h: '' }] };
     var lines = activeLines((opts && opts.role) || tier());
     var failed = current() && current().unavailable || [];
-    if (failed.length) return { text: t.analysisFailed + ' · ' + failed.map(function (name) { var index = RULES.findIndex(function (rule) { return rule.name === name; }); return t.ruleNames[index] || t.analysisFailed; }).join(', ') };
+    if (failed.length) return { text: t.analysisFailed + ' · ' + failed.map(function (name) { return ruleName(t, name) || t.analysisFailed; }).join(', ') };
     if (!lines.length) return { text: '<b>' + esc(t.empty) + '</b> ' + esc(t.emptyNote) };
-    return { text: '<b>' + esc(t.title) + '</b>', stats: lines.map(function (line) { return { l: esc(line.kind || t.title), v: esc(lineText(line, opts && opts.lang)), h: esc(evidenceText(line, opts && opts.lang)) }; }) };
+    return { text: '<b>' + esc(t.title) + '</b>', stats: lines.map(function (line) { return { l: esc(ruleName(t, line.kind) || t.title), v: esc(lineText(line, opts && opts.lang)), h: esc(evidenceText(line, opts && opts.lang)) }; }) };
   }
 
   function retryCloud() { return save(); }

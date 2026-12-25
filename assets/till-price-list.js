@@ -25,6 +25,11 @@
  *   saleFields()      { priceListId, priceListApproval } à joindre à la vente
  *   receiptLabel()    « Tarif · Gros » pour le reçu, '' au principal
  *   reset()           retour au principal (ticket suivant)
+ *   held()            le tarif du ticket à garder avec lui (null au principal)
+ *   shared(x)         le même sans l'accord du responsable, pour la liste que lisent les autres caisses
+ *   rehold(x, ask)    le lui rendre ; ask : un tarif qui baisse les prix redemande le code si l'accord a
+ *                     plus de quatre heures, vient d'une autre caisse, ou n'a jamais été nécessaire avant
+ *   nameIn(x)         « Tarif · Gros » pour un tarif gardé, '' s'il n'existe plus
  *   subscribe(fn)     appelée à chaque changement de tarif ou de copie
  *   chipHtml()        le bouton du ticket ; open() la feuille de choix
  */
@@ -34,6 +39,7 @@
 
   var MAIN = 'main';
   var REFRESH_MS = 5 * 60000;
+  var PROOF_MS = 4 * 3600000;   // l'accord d'un responsable vaut quatre heures (functions/api/_price-list-sale.js)
   var listeners = [];
   var snap = { lists: [], prices: {}, free: {}, clients: {}, at: 0 };
   var lastP = null;          // la copie du catalogue vue par apply() : pour savoir si un tarif est plus bas
@@ -150,7 +156,7 @@
     ask(L('Tarif', 'Price list', 'التسعيرة') + ' · ' + title, function () {
       var mgr = null;
       try { mgr = window.KiwiCaissePairing && window.KiwiCaissePairing.lastManager(); } catch (_) {}
-      set({ id: id, why: why, approval: (mgr && mgr.approval) || '', approvedBy: (mgr && mgr.name) || '', clientId: sel.clientId });
+      set({ id: id, why: why, approval: (mgr && mgr.approval) || '', approvedBy: (mgr && mgr.name) || '', clientId: sel.clientId, at: Date.now() });
       done(true);
     }, { kind: 'price-list', listId: id }, { onCancel: function () { done(false); } });
   }
@@ -192,6 +198,19 @@
     return c.isMain ? '' : L('Tarif', 'Price list', 'التسعيرة') + ' · ' + c.name;
   }
   function reset() { set({ id: MAIN, why: 'main', approval: '', approvedBy: '', clientId: '' }); }
+  function held() { return sel.id === MAIN ? null : Object.assign({}, sel); }
+  function shared(was) { var c = Object.assign({}, was); delete c.approval; return c; }
+  function nameIn(was) { var l = was && byId(was.id); return l ? L('Tarif', 'Price list', 'التسعيرة') + ' · ' + nameOf(l) : ''; }
+  function rehold(was, ask) {
+    var list = was && byId(was.id);
+    if (!list || list.isMain) { reset(); return; }
+    if (ask && lowers(was.id) && (was.approval == null || Date.now() - (+was.at || 0) > PROOF_MS)) {
+      set({ id: MAIN, why: 'main', approval: '', approvedBy: '', clientId: was.clientId || '' });
+      approve(was.id, was.why, nameOf(list), function () {});
+      return;
+    }
+    set(Object.assign({}, was));
+  }
 
   /* ── le bouton du ticket et la feuille de choix ── */
   function css() {
@@ -199,7 +218,7 @@
     var style = document.createElement('style');
     style.id = 'tpl-css';
     style.textContent = '.tpl-chip{display:inline-flex;align-items:center;gap:6px;margin:6px 0 0;padding:5px 10px;border-radius:999px;border:1px solid var(--line,rgba(10,15,13,.14));background:transparent;color:var(--ink,#0A0F0D);font:500 12.5px/1.2 "Inter Tight",system-ui,sans-serif;cursor:pointer}'
-      + '.tpl-chip.is-on{border-color:var(--atlas,#0B6E4F);background:rgba(11,110,79,.08);color:var(--riad,#053B2C)}'
+      + '.tpl-chip.is-on{border-color:var(--atlas,#0B6E4F);background:rgba(11,110,79,.08);color:var(--riad-ink, var(--riad,#053B2C))}'
       + '.tpl-chip svg{width:15px;height:15px;fill:currentColor;flex:none}'
       + '.tpl-chip small{color:var(--ink-3,#5d6662);font-weight:400}'
       + '.tpl-veil{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:rgba(10,15,13,.42);padding:16px}'
@@ -275,7 +294,7 @@
 
   window.KiwiTillPriceList = {
     apply: apply, priceFor: priceFor, current: current, onCustomer: onCustomer, choose: choose,
-    saleFields: saleFields, receiptLabel: receiptLabel, reset: reset, refresh: refresh,
+    saleFields: saleFields, receiptLabel: receiptLabel, reset: reset, held: held, shared: shared, rehold: rehold, nameIn: nameIn, refresh: refresh,
     subscribe: function (fn) { if (typeof fn === 'function' && listeners.indexOf(fn) < 0) listeners.push(fn); },
     lists: function () { return [mainList()].concat(others()).map(function (l) { return Object.assign({}, l, { name: nameOf(l) }); }); },
     freshness: freshness,

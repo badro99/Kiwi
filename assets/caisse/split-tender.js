@@ -70,11 +70,12 @@
         let key = l.name;
         if (itemTotals[key] && minor(itemTotals[key].unitPrice) !== minor(unitPrice)) key = `${l.name} · ${fmtMADcents(unitPrice)}`;
         const itemId = l.itemId || l.id || '';
-        const identity = JSON.stringify([l.name, minor(unitPrice), itemId]);
+        const identity = JSON.stringify([l.name, minor(unitPrice), itemId, +l.offered || 0]);
         if (groups.has(identity)) key = groups.get(identity);
         else { while (itemTotals[key]) key += ' ·'; groups.set(identity, key); }
         if (!itemTotals[key]) {
-          itemTotals[key] = { totalQty: 0, unitPrice, itemId: l.itemId || l.id || '', baseName: l.baseName || (key !== l.name ? l.name : '') };
+          itemTotals[key] = { totalQty: 0, unitPrice, itemId: l.itemId || l.id || '', baseName: l.baseName || (key !== l.name ? l.name : ''),
+            gift: +l.offered > 0 ? { offered: +l.offered, offeredBy: String(l.offeredBy || '') } : null };   /* un article offert garde sa valeur dans chaque part */
         }
         itemTotals[key].totalQty += l.qty;
         lineKeys.push(key);
@@ -98,7 +99,8 @@
       if (isVrap) {
         lines = cart.map(c => ({ name: lineLabel(c), baseName: c.baseName || c.name,
           itemId: c.id || '', qty: c.qty, total: c.price * c.qty, promo: c.promo || null,
-          kind: c.kind, formulaUid: c.formulaUid }));   /* une formule et ses composants restent liés au partage */
+          kind: c.kind, formulaUid: c.formulaUid,   /* une formule et ses composants restent liés au partage */
+          ...(+c.offered > 0 ? { offered: c.offered, offeredBy: c.offeredBy || '' } : null) }));
         covers = 2;
         sourceLabel = vrapSourceLabel(null, vrapEditingNum);
       } else {
@@ -191,7 +193,7 @@
 
       if (splitState.splitMode === 'egal') {
         $('#split-launch').disabled = false;
-        $('#split-launch').textContent = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Lancer le split');
+        $('#split-launch').textContent = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Lancer le partage');
         $('#split-launch').title = '';
         renderPartsChips();
         renderTipChips();
@@ -306,7 +308,7 @@
       if (rest) rest.textContent = alloc.rest > 0 ? fmtMADcents(major(alloc.rest)) : '−' + fmtMADcents(major(-alloc.rest));
       const launch = $('#split-launch');
       launch.disabled = !alloc.ok;
-      launch.textContent = alloc.ok ? tr('Lancer le split') : tr(alloc.message);
+      launch.textContent = alloc.ok ? tr('Lancer le partage') : tr(alloc.message);
       launch.title = alloc.ok ? '' : tr(alloc.message);
     }
 
@@ -575,7 +577,7 @@
             /* Chaque part porte le plat ENTIER à 1/N du prix pour que son reçu
                se lise bien. Le journal, le rapport Z et le stock, eux, doivent
                compter 1/N de plat par part : voir recordSale(). */
-            shareDen: splitState.numParts,
+            shareDen: splitState.numParts, ...info.gift,
           };
         });
         /* Le total de chaque ligne se partage au centime : 47,50 en trois faisait
@@ -610,21 +612,19 @@
                 name: `${name} · ${pct} %`, baseName: info.baseName || '',
                 qty: info.totalQty, unit: shareUnitPrice, price: shareUnitPrice,
                 total: lineShares[k][i], cat: lineCat(info.itemId || null, name),
-                itemId: info.itemId || '', shareDen: 1 / fraction,
+                itemId: info.itemId || '', shareDen: 1 / fraction, ...info.gift,
               };
             }),
           });
         });
       } else {
-        const n = splitState.numConvives;
+        const n = splitState.numConvives, free = [];
 
         for (let c = 1; c <= n; c++) {
           const cart = splitState.perConvive[c] || {};
           const amt = Object.entries(cart).reduce((s, [name, qty]) => {
             return s + qty * (splitState.itemTotals[name]?.unitPrice || 0);
           }, 0);
-
-          if (amt < 0.01) continue; // skip empty convives
 
           const items = Object.entries(cart)
             .map(([name, qty]) => qty > 1 ? `${qty}× ${name}` : name)
@@ -638,12 +638,13 @@
               price: unitPrice,
               total: money(qty * unitPrice),
               cat: lineCat(info.itemId || null, name),
-              itemId: info.itemId || '',
+              itemId: info.itemId || '', ...info.gift,
             };
           });
+          if (amt < 0.01) { free.push(...assignedLines); continue; } // rien à payer : ses plats offerts vont sur la première part (vente et stock)
           const partLines = assignedLines;
           parts.push({
-            weight: amt,
+            weight: amt, convive: c,
             label: items || 'Part équilibrée',
             /* Chaque part garde ses lignes pour que le ticket imprimé du
                convive liste ses articles, pas juste un montant. */
@@ -651,6 +652,7 @@
             paid: false, payMethod: null,
           });
         }
+        if (free.length && parts.length) parts[0].lines.push(...free);
         const weights = parts.map(p => p.weight);
         const bases = shareWeighted(splitState.total, weights);
         const tips = shareWeighted(tipTotal, weights);

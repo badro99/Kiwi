@@ -1,4 +1,4 @@
-/* Kiwi · Maison — MOUVEMENTS DE STOCK
+/* Kiwi · Boutique et Maison · MOUVEMENTS DE STOCK
  * ═══════════════════════════════════════════════════════════════════════════
  * Le catalogue boutique (assets/boutique-catalog.js) sait déjà COMBIEN il reste :
  * un socle plus des mouvements, fusionnés entre appareils. Ce qu'il ne sait pas
@@ -23,9 +23,12 @@
  * sans laisser d'écriture — c'est le crochet `window.KiwiStockJournal`, pas la
  * discipline des appelants, qui le garantit.
  *
- * Rien de tout cela ne s'allume ailleurs : le journal ne s'enregistre que pour
- * le métier « maison ». Restaurant, hôtel et les autres boutiques gardent
- * exactement le comportement qu'ils avaient. */
+ * Le journal s'allume tout seul pour les deux métiers dont le stock EST ce
+ * catalogue, « maison » et « boutique » : au chargement (autoAttach), et à la
+ * caisse dès qu'elle ouvre son magasin (pos-boutique.js › mount, pos-maison.js).
+ * Il ne s'allumait en boutique qu'à la première vente de la journée : trois
+ * pièces reçues avant elle entraient au stock sans date ni auteur (25 déc.
+ * 2026). Restaurant, hôtel et pressing n'écrivent rien ici. */
 (function () {
   'use strict';
 
@@ -64,11 +67,13 @@
     { id: 'transfert-out',  dir: -1, reason: 'transfer-out',    why: 'transf-out', label: 'Transfert envoyé',     manual: true },
     { id: 'correction-out', dir: -1, reason: 'manual',          why: 'corr-',     label: 'Correction · sortie',   manual: true },
     { id: 'comptage-out',   dir: -1, reason: 'count',           why: 'comptage',  label: 'Comptage · écart négatif' },
+    { id: 'retrait',        dir: -1, reason: 'manual',          why: 'retrait',   label: 'Supprimé du catalogue' },   // une taille supprimée emporte ses pièces (boutique-catalog-parts.js › tomb)
   ];
   /* Display language: the French `label` above is the captured original; EN and
    * AR come from this table. `label` becomes a live getter so every reader
    * (list rows, search haystack, the manager prompt) follows the current language. */
-  var lang = function () { try { return (window.KiwiI18n && KiwiI18n.getLang && KiwiI18n.getLang()) || 'fr'; } catch (_) { return 'fr'; } };
+  /* Le tableau de bord a KiwiI18n ; la caisse écrit sa langue sur la page (caisse-lang.js). */
+  var lang = function () { try { return (window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang()) || String(document.documentElement.lang || 'fr').slice(0, 2); } catch (_) { return 'fr'; } };
   function tx(fr, en, ar) { var l = lang(); return l === 'en' ? en : l === 'ar' ? ar : fr; }
   var LABELS_I18N = {
     'initial':        ['Opening stock', 'المخزون الافتتاحي'],
@@ -89,6 +94,7 @@
     'transfert-out':  ['Transfer sent', 'تحويل مرسل'],
     'correction-out': ['Correction · out', 'تصحيح · إخراج'],
     'comptage-out':   ['Stocktake · shortfall', 'الجرد · عجز'],
+    'retrait':        ['Removed from the catalogue', 'حُذف من الكتالوج'],
   };
   TYPES.forEach(function (t) {
     var fr = t.label, tr = LABELS_I18N[t.id];
@@ -115,14 +121,26 @@
   function typeById(id) { return BY_ID[String(id || '')] || null; }
   function types() { return TYPES.slice(); }
 
+  /* Les mêmes gestes sous un autre mot : la page Stock passe au catalogue le
+   * motif du registre serveur (assets/stock/state.js), le serveur les siens
+   * (comptage approuvé, transfert), l'encaissement au scan le sien. Sans eux,
+   * une perte déclarée au tableau de bord se lisait « Correction ». */
+  var ALIAS = {
+    receipt: 'reception', 'return': 'retour', 'supplier-return': 'retour-fourn', loss: 'perte', expiry: 'perte', gift: 'echantillon',
+    'staff-meal': 'usage-interne', count: 'comptage', inventaire: 'comptage', 'vente-scan': 'vente',
+  };
+
   /* Le type d'un mouvement venu du catalogue : le motif d'abord (« vente »,
    * « reception »…), le SENS ensuite. Un motif inconnu reste une correction —
    * jamais une vente, qui mentirait sur la recette. */
   function typeForMove(why, delta) {
     var w = String(why || '').split(' ')[0];
-    var t = BY_WHY[w];
+    w = ALIAS[w] || w;
+    if (w === 'transfert') return delta > 0 ? BY_ID['transfert-in'] : BY_ID['transfert-out'];
+    var t = BY_WHY[w] || BY_ID[w];
     if (t && (delta === 0 || (delta > 0) === (t.dir > 0))) return t;
     if (w === 'comptage') return delta > 0 ? BY_ID['comptage-in'] : BY_ID['comptage-out'];
+    if (w === 'reception' && delta < 0) return BY_ID['retour-fourn'];
     return delta > 0 ? BY_ID['correction-in'] : BY_ID['correction-out'];
   }
 
@@ -199,6 +217,7 @@
     if (entry.size) meta.size = String(entry.size).slice(0, 24);
     if (entry.color) meta.color = String(entry.color).slice(0, 40);
     if (entry.supplier) meta.supplier = String(entry.supplier).slice(0, 80);
+    if (entry.wasteReason) meta.wasteReason = String(entry.wasteReason).slice(0, 24);
     return meta;
   }
 
@@ -222,7 +241,7 @@
     var t = change.type ? typeById(change.type) : null;
     if (!t) t = typeForMove(change.why, delta);
     var occurred = Math.max(1, Math.round(+change.at || Date.now()));
-    return L.add({
+    var row = {
       id: ledgerId(change.id || ('cat-' + occurred + '-' + v.id)),
       itemId: v.productId, variantId: v.id,
       qty: delta, reason: t.reason,
@@ -232,13 +251,28 @@
       note: String(change.note || '').slice(0, 500),
       actor: String(change.actor || '').slice(0, 100),
       occurredTs: occurred,
+      reversalOf: change.reversalOf || '',
       meta: metaFor({
+        wasteReason: change.wasteReason,
         type: t.id, before: change.before, after: change.after,
         source: change.source || (onDashboard() ? 'dashboard' : 'caisse'),
         product: p ? p.name : '', categoryId: p ? p.categoryId : '', category: c ? c.name : '',
         variant: variantLabel(v), size: v.size, color: v.colorLabel, supplier: change.supplier,
       }),
-    });
+    };
+    if (gathered) { gathered.push(row); return row; }
+    return L.add(row);
+  }
+
+  /* UN GESTE GROUPÉ ÉCRIT SES LIGNES D'UN COUP. Le registre de l'appareil se
+   * réécrit en entier à chaque ligne : l'import de deux mille articles aurait figé
+   * la page. Le catalogue dit quand un lot commence et finit (batch()). */
+  var gathered = null;
+  function gather(on) {
+    var rows = gathered, L = LEDGER();
+    gathered = on ? (rows || []) : null;
+    if (on || !rows || !rows.length || !L) return;
+    if (!L.addMany(rows)) rows.forEach(function (r) { L.add(r); });
   }
 
   /* ── LE GESTE MÉTIER ──────────────────────────────────────────────────────
@@ -265,13 +299,19 @@
     if (!may(t.id)) return { ok: false, reason: 'non-autorise' };
     var v = findVariant(cat, opts);
     if (!v) return { ok: false, reason: 'variante-introuvable' };
-    var before = Math.max(0, +v.stock || 0);
-    if (t.dir < 0 && before < qty) return { ok: false, reason: 'stock-insuffisant', before: before };
+    /* Le vrai compte, sous zéro compris (une pièce vendue « quand même ») : la
+     * page disait « 0 → 3 » pour une réception qui menait de −1 à 2.
+     * `negative` · une perte constatée s'enregistre même quand le stock affiché
+     * ne la couvre pas : la pièce est cassée, le compte passe à −1 et se voit. */
+    var before = Math.round(+(v.ledgerStock == null ? v.stock : v.ledgerStock) || 0);
+    if (!opts.negative && t.dir < 0 && Math.max(0, before) < qty) return { ok: false, reason: 'stock-insuffisant', before: Math.max(0, before) };
     pending = {
       type: t.id, note: opts.note || '', supplier: opts.supplier || '',
       source: opts.source || (onDashboard() ? 'dashboard' : 'caisse'),
-      actor: opts.actor || actorName(), refType: t.id,
+      actor: opts.actor || actorName(), refType: opts.refType || t.id,
+      wasteReason: opts.wasteReason || '', reversalOf: opts.reversalOf || '',
     };
+    if (opts.negative) { pending.before = before; pending.after = before + t.dir * qty; }
     lastRow = null;
     try {
       cat.adjustStock(v.id, t.dir * qty, t.why, { actor: pending.actor, ref: opts.ref || '' });
@@ -279,8 +319,33 @@
     return { ok: true, before: before, after: before + t.dir * qty, type: t.id, row: lastRow };
   }
 
+  /* Le même geste depuis un écran qui n'a pas branché le registre (le journal
+   * des pertes du tableau de bord) : branché le temps d'une ligne, puis remis
+   * comme il était, pour que la page produits garde son comportement. */
+  function recordOnce(vertical, opts) {
+    var journal = window.KiwiStockJournal, was = moduleType;
+    enable(vertical);
+    try { return record(opts); }
+    finally { window.KiwiStockJournal = journal; moduleType = was; }
+  }
+
   /* Ce que le geste en cours veut dire, le temps d'un aller-retour dans le
    * catalogue. Le crochet est synchrone : il lit ceci et le repose aussitôt. */
+  /* D'où vient le mouvement. « livraison » et « en-ligne » : le serveur les écrit
+   * lui-même (functions/api/_stock-lines.js). */
+  var SOURCES = {
+    caisse: ['Caisse', 'Till', 'الصندوق'], dashboard: ['Tableau de bord', 'Dashboard', 'لوحة القيادة'],
+    import: ['Import', 'Import', 'استيراد'], livraison: ['Livraison', 'Delivery', 'التوصيل'], 'en-ligne': ['En ligne', 'Online', 'عبر الإنترنت'],
+  };
+  function sourceLabel(id) { var s = SOURCES[id]; return s ? tx(s[0], s[1], s[2]) : String(id || ''); }
+  /* Sous le nom de l'employé : qui a compté quand un autre a validé, si ce nom est
+   * celui que la caisse a écrit sans que le serveur ait pu le vérifier, et si la
+   * ligne est arrivée après un comptage plus récent (functions/api/_stock-author.js). */
+  function asideOf(by, actor, meta) {
+    return [by && by !== actor ? tx('Compté par ', 'Counted by ', 'قام بالجرد: ') + by : '',
+      meta.late ? tx('Reçue en retard, non vérifiée', 'Arrived late, not verified', 'وصلت متأخرة ولم يُتحقَّق منها')
+        : meta.unproven ? tx('Nom non vérifié', 'Name not verified', 'اسم غير مؤكَّد') : ''].filter(Boolean).join(' · ');
+  }
   var pending = null;
   var lastRow = null;   // la ligne de registre que le dernier geste vient d'écrire
 
@@ -291,6 +356,10 @@
   function decorate(row) {
     var meta = (row && row.meta) || {};
     var t = typeById(meta.type) || typeForMove('', +row.qty || 0);
+    /* La référence qu'une personne peut lire : le ticket, la commande, l'autre
+     * boutique. Le numéro interne d'un comptage ou d'une commande ne dit rien. */
+    var ref = String(meta.refLabel || row.refId || '');
+    if (!meta.refLabel && /^(?:count:|cnt[_-]|trf[_-]|shopify:|workspace:|manual-count-|import-)|^[0-9a-f]{8}-[0-9a-f]{4}-/.test(ref)) ref = '';
     return {
       id: row.id, at: +row.occurredTs || 0, qty: +row.qty || 0,
       type: t ? t.id : 'correction-in', typeLabel: t ? t.label : '—',
@@ -301,8 +370,11 @@
       categoryId: meta.categoryId || '', category: meta.category || '',
       variantId: row.variantId, variant: meta.variant || '',
       size: meta.size || '', color: meta.color || '',
-      actor: row.actor || '', source: meta.source || '', supplier: meta.supplier || '',
-      ref: row.refId || '', note: row.note || '', reason: row.reason,
+      actor: row.actor || '', source: meta.source || '', sourceLabel: sourceLabel(meta.source), supplier: meta.supplier || '',
+      ref: ref, note: row.note || '', reason: row.reason,
+      by: meta.by || '',              // qui a compté ; `actor` est qui a validé
+      unproven: !!meta.unproven,      // un nom que la caisse a écrit et que le serveur n'a pas pu vérifier
+      aside: asideOf(meta.by, row.actor, meta),
       pending: !(+row.cursor > 0),
       refused: !!row.blocked,   // le serveur l'a refusée : elle ne quittera jamais cet appareil
     };
@@ -381,7 +453,10 @@
 
   /* ── BRANCHEMENT ──────────────────────────────────────────────────────────
    * Le catalogue n'appelle ce journal que s'il est posé. On ne le pose que pour
-   * « maison » : les autres métiers gardent leur comportement au bit près. */
+   * « maison » et « boutique » : les autres métiers gardent leur comportement. */
+  function isBoutique() {
+    try { return String((window.KiwiStoreTemplates && window.KiwiStoreTemplates.currentTrade && window.KiwiStoreTemplates.currentTrade()) || '').trim().toLowerCase() === 'boutique'; } catch (_) { return false; }
+  }
   function isMaison() {
     try {
       if (window.KiwiStoreTemplates && window.KiwiStoreTemplates.currentTrade
@@ -397,7 +472,7 @@
   function attach() {
     if (window.KiwiStockJournal && window.KiwiStockJournal.__maison) return true;
     window.KiwiStockJournal = {
-      __maison: true,
+      __maison: true, gather: gather,
       /* Appelé par assets/boutique-catalog.js APRÈS que le stock a bougé. */
       record: function (change) {
         try {
@@ -406,8 +481,12 @@
               type: pending.type, note: change.note || pending.note,
               supplier: pending.supplier, source: pending.source,
               actor: change.actor || pending.actor, refType: pending.refType,
-            });
+              wasteReason: pending.wasteReason, reversalOf: pending.reversalOf,
+            }, pending.before == null ? null : { before: pending.before, after: pending.after });
           }
+          /* Un geste sans nom est celui de la personne en poste. Au tableau de
+             bord, c'est le serveur qui la connaît (_stock-author.js). */
+          if (!change.actor) change = Object.assign({}, change, { actor: actorName() });
           /* `record()` lit cette ligne juste après son adjustStock : c'est elle
              que requestManual fait autoriser puis envoie. Rendue sans être
              retenue, le comptoir ne demandait jamais le code responsable et
@@ -425,7 +504,7 @@
   }
   /* Un tableau de bord peut passer d'une boutique (qui a branché le registre en
      « boutique ») à une Maison : le registre doit alors reparler « maison ». */
-  function autoAttach() { if (isMaison()) { moduleType = 'maison'; attach(); } }
+  function autoAttach() { if (isMaison() || isBoutique()) { moduleType = isMaison() ? 'maison' : 'boutique'; attach(); } }
 
   /* ── LE COMPTOIR QUI DÉCLARE UNE CASSE ────────────────────────────────────
    * La file du registre (inventory-ledger.js) poste sans autorisation : un motif
@@ -456,7 +535,7 @@
         var acc = res.j.accepted || [];
         L.acknowledge(rows.map(function (x, i) {
           var a = acc.find(function (y) { return y && y.id === x.id; }) || acc[i];
-          return Object.assign({}, x, { cursor: a ? a.cursor : 1 });
+          return Object.assign({}, x, { cursor: a ? a.cursor : 1, actor: (a && a.actor) || x.actor });
         }));
         return { ok: true };
       })
@@ -469,13 +548,13 @@
    * elle était, avec un contre-mouvement qui se raconte lui aussi. */
   function undo(result, typeId) {
     var t = typeById(typeId);
-    if (!result || !result.ok || !t) return;
-    var back = t.dir > 0 ? (t.entry ? 'correction-out' : 'correction-out') : 'correction-in';
-    record({
-      variantId: result.row && result.row.variantId, type: back,
-      qty: Math.abs(result.after - result.before),
+    if (!result || !result.ok || !t) return '';
+    var r = record({
+      variantId: result.row && result.row.variantId, type: t.dir > 0 ? 'correction-out' : 'correction-in',
+      qty: Math.abs(result.after - result.before), reversalOf: (result.row && result.row.id) || '',
       note: 'Annulation · autorisation refusée', source: 'caisse',
     });
+    return (r.row && r.row.id) || '';
   }
 
   function requestManual(opts) {
@@ -487,15 +566,26 @@
     var t = typeById(opts.type);
     return approve(t.label + ' · ' + Math.abs(res.after - res.before) + tx(' pièce(s)', ' piece(s)', ' قطعة'),
       (res.row && (res.row.name || res.row.label)) || t.label, [res.row],
-      function () { undo(res, opts.type); },
+      function () { return [undo(res, opts.type)]; },
       function (who) { return Object.assign({}, res, { approvedBy: who }); });
   }
 
   /* Le code responsable, une fois, pour les lignes `rows` déjà écrites au
    * catalogue. Refusé, pavé refermé ou serveur qui dit non : `back()` remet la
    * marchandise où elle était. On surveille la fermeture du pavé plutôt qu'un
-   * délai fixe — le responsable prend le temps qu'il prend. */
+   * délai fixe — le responsable prend le temps qu'il prend. Pendant ce temps la
+   * file les retient : parties seules, elles porteraient le nom du caissier.
+   * Un non laisse la paire ici, elle s'annule. Une panne la laisse partir :
+   * la première ligne a pu arriver, son annulation doit la suivre. */
   function approve(label, item, rows, back, done) {
+    var L = LEDGER(), ids = rows.map(function (r) { return r.id; });
+    if (L && L.hold) L.hold(ids);
+    function cancel(reason) {
+      var undone = (back() || []).filter(Boolean);
+      var said = /^(?:non-autorise|reason-forbidden|permission-denied)$/.test(reason);
+      if (L && L.release) L.release(ids.concat(undone), said ? 'non-autorise' : '');
+      return { ok: false, reason: reason };
+    }
     return new Promise(function (resolve) {
       var settled = false;
       if (window.KiwiAuthAct) window.KiwiAuthAct({ kind: 'stock_adjust', key: 'act.stock_adjust', args: { item: item } });
@@ -504,16 +594,17 @@
         var mgr = null;
         try { mgr = window.KiwiCaissePairing && window.KiwiCaissePairing.lastManager(); } catch (_) {}
         pushApproved(rows, (mgr && mgr.approval) || '').then(function (out) {
-          if (!out.ok) { back(); resolve({ ok: false, reason: out.reason }); return; }
+          if (!out.ok) { resolve(cancel(out.reason)); return; }
+          if (L && L.release) L.release(ids);
           resolve(done((mgr && mgr.name) || ''));
         });
-      }, { kind: 'inventory', movementIds: rows.map(function (r) { return r.id; }) });
+      }, { kind: 'inventory', movementIds: ids });
       var watch = setInterval(function () {
         if (settled) { clearInterval(watch); return; }
         var modal = document.getElementById('manager-modal');
         if (modal && modal.classList.contains('is-open')) return;
         clearInterval(watch);
-        settled = true; back(); resolve({ ok: false, reason: 'non-autorise' });
+        settled = true; resolve(cancel('non-autorise'));
       }, 400);
     });
   }
@@ -558,16 +649,16 @@
     var label = (one ? typeById(list[0].type).label : tx('Mouvement de stock', 'Stock movement', 'حركة مخزون'))
       + ' · ' + pieces + tx(' pièce(s)', ' piece(s)', ' قطعة');
     return approve(label, label, rows,
-      function () { done.forEach(function (x) { undo(x.res, x.type); }); },
+      function () { return done.map(function (x) { return undo(x.res, x.type); }); },
       function (who) { return Object.assign({}, out, { approvedBy: who }); });
   }
 
   window.KiwiMaisonStock = {
     types: types, typeById: typeById, typeForMove: typeForMove,
-    record: record, requestManual: requestManual, requestManualBatch: requestManualBatch, pushApproved: pushApproved,
+    record: record, recordOnce: recordOnce, requestManual: requestManual, requestManualBatch: requestManualBatch, pushApproved: pushApproved,
     needsApproval: needsApproval, list: list, all: all, productHistory: productHistory,
     facets: facets, totals: totals, may: may, actorName: actorName,
-    enable: enable, isMaison: isMaison, _decorate: decorate, _fromCatalog: fromCatalog,
+    enable: enable, isMaison: isMaison, variantLabel: variantLabel, _decorate: decorate, _fromCatalog: fromCatalog,
   };
 
   autoAttach();

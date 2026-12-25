@@ -78,8 +78,8 @@ ok('clearing a variant’s stock field no longer saves 0', () => {
   assert.match(mount, /if \(r\.n == null\) \{ inp\.value = was; say\(r\.empty \? t\.stockEmpty : t\.stockBad\); return; \}/);
   assert.match(mount, /if \(String\(r\.n\) !== was\) CAT\(\)\.setStock\(id, r\.n, 'saisie'\);/);
 });
-ok('« − » stops at zero, in the row and in the handler', () => {
-  assert.match(fnSrc('_variantRow'), /data-action="bqx-var-dec"[^>]*\$\{stock \? '' : ' disabled'\}/);
+ok('« − » stops at zero and below, in the row and in the handler', () => {
+  assert.match(fnSrc('_variantRow'), /data-action="bqx-var-dec"[^>]*\$\{stock > 0 \? '' : ' disabled'\}/);
   assert.match(between("handlers['bqx-var-dec']", "handlers['bqx-var-del']"), /if \(!hit \|\| !\(\+hit\.v\.stock > 0\)\) return;/);
 });
 

@@ -50,8 +50,13 @@ async function usableSale(env, merchant, saleId, now) {
   if (!RANDOM_SALE_ID.test(saleId)) return { error: 'receipt-unusable' };
   const sale = await env.DB.prepare('SELECT id, ref, amount, amount_cents, method, ts, void_ts, lines FROM sales WHERE id = ? AND merchant = ?').bind(saleId, merchant).first();
   if (!sale || sale.void_ts != null || !(sale.ts > now - RECEIPT_LIFE) || sale.ts > now + 3600_000) return { error: 'receipt-unusable' };
-  const used = await env.DB.prepare('SELECT 1 AS x FROM client_purchase_events WHERE merchant = ? AND (ref = ? OR (sale_ref <> \'\' AND sale_ref = ?)) LIMIT 1')
-    .bind(merchant, sale.id, String(sale.ref || '')).first();
+  /* The till credits « purchase:<client>:<its sale id> », and this sale's id ends with
+     the same 32 random characters. Never the ticket number: a restaurant's start again
+     every morning and a boutique's every January, so one « 1042 » credited to anyone
+     made every later receipt 1042 « already used » (25 Dec 2026). */
+  const used = await env.DB.prepare(`SELECT 1 AS x FROM client_purchase_events WHERE merchant = ? AND (ref = ?
+      OR (srv_ts >= ? AND substr(ref, 1, 9) = 'purchase:' AND substr(ref, -32) = ?)) LIMIT 1`)
+    .bind(merchant, sale.id, Number(sale.ts) - 3600_000, sale.id.slice(-32)).first();
   const claimed = await env.DB.prepare('SELECT 1 AS x FROM wallet_claims WHERE merchant = ? AND sale_id = ?').bind(merchant, sale.id).first();
   return used || claimed ? { already: true } : { sale };
 }
@@ -66,7 +71,7 @@ async function creditSale(env, merchant, sale, clientId, now) {
   let items = [];
   try { items = (JSON.parse(sale.lines || '[]') || []).map((l) => ({ name: l.n, qty: l.q, total: l.t })); } catch (_) {}
   let r = null;
-  try { r = await applyPurchase(env, merchant, { clientId, ref: sale.id, saleRef: String(sale.ref || ''), amount: cents / 100, method: sale.method, items }); } catch (_) {}
+  try { r = await applyPurchase(env, merchant, { clientId, ref: `purchase:${clientId}:${sale.id}`, saleRef: String(sale.ref || ''), amount: cents / 100, method: sale.method, items }); } catch (_) {}
   if (r && r.ok) return 'credited';
   await releaseClaim(env.DB, merchant, sale.id).catch(() => {});
   return 'failed';

@@ -45,7 +45,7 @@ await test('a free initial supplier receipt has no numeric percentage',()=>{
 await test('free previous supplier price has unavailable percent and localized cards', () => {
   for (const lang of ['fr','en','ar']) {
     let api, hist=[];
-    const window={KiwiStockInternal:{install:(_,factory)=>api=factory({stOverlayRaw:()=>({subcategories:[{id:'s',name:'Rice',unit:'kg'}]}),stOverlayScope:()=>'',t:k=>window.KiwiStockStrings[lang][k],esc:String,kit:()=>catalogKit(),svg:()=>'',fmtMad:String,fmtPct:String})},KiwiInventory:{history:()=>hist},KiwiRestaurantRecipes:{all:()=>({r:{name:'Recipe',ingredients:[{stockId:'s',qty:1,unit:'kg'}]}})}};
+    const window={KiwiStockInternal:{install:(_,factory)=>api=factory({stOverlayRaw:()=>({subcategories:[{id:'s',name:'Rice',unit:'kg'}]}),stOverlayScope:()=>'',t:k=>window.KiwiStockStrings[lang][k],ctUnit:String,esc:String,kit:()=>catalogKit(),svg:()=>'',fmtMad:String,fmtPct:String})},KiwiInventory:{history:()=>hist},KiwiRestaurantRecipes:{all:()=>({r:{name:'Recipe',ingredients:[{stockId:'s',qty:1,unit:'kg'}]}})}};
     vm.runInNewContext(read('assets/stock/strings.js'),{window});
     vm.runInNewContext(read('assets/stock/purchasing.js'),{window});
     assert.ok(api.renderRealSupplierPriceChanges().includes(window.KiwiStockStrings[lang].priceStableBody));

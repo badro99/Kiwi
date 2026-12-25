@@ -652,7 +652,7 @@
       '#kbl-choose h3{margin:0 0 4px;font-size:1.12rem;}' +
       '#kbl-choose p{margin:0 0 16px;font-size:.9rem;opacity:.65;line-height:1.5;}' +
       '.kbl-cbtn{width:100%;font:inherit;font-weight:700;padding:14px;border-radius:12px;cursor:pointer;border:0;margin:0 0 10px;}' +
-      '.kbl-cbtn.print{background:var(--atlas,#0B6E4F);color:#fff;}.kbl-cbtn.print:hover{filter:brightness(1.06);}' +
+      '.kbl-cbtn.print{background:var(--atlas,#0B6E4F);color:var(--on-atlas, #fff);}.kbl-cbtn.print:hover{filter:brightness(1.06);}' +
       '.kbl-cbtn.pdf{background:var(--surface);border:1.5px solid var(--atlas,#0B6E4F);color:var(--atlas,#0B6E4F);}' +
       '.kbl-cbtn.cancel{background:none;color:var(--ink,#0A0F0D);opacity:.55;margin:2px 0 0;padding:6px;font-weight:600;}' +
       '#kbl-choose .kbl-chint{margin:12px 0 0;font-size:.78rem;opacity:.6;}';

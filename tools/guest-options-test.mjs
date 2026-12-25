@@ -117,21 +117,20 @@ for (const { file, gate } of FORKS) {
     assert.equal(ctx.gate(ITEMS.sandwich, { pain: 'wrap', extras: [] }).key, 'extras');
     assert.equal(ctx.gate(ITEMS.sandwich, { pain: 'wrap', extras: ['miel'] }), null);
   });
-  ok('« Ajouter » est réellement disabled tant qu\'un groupe obligatoire est vide', () => {
+  ok('« Ajouter » est annoncé inactif tant qu\'un groupe obligatoire est vide, et l\'appui passe : c\'est lui qui montre le choix manquant', () => {
     ctx.sync(ITEMS.sandwich, { pain: '', extras: [] });
-    assert.equal(button.disabled, true);
+    assert.equal(button.disabled, false, 'un bouton disabled avalerait l\'appui');
     assert.equal(button.attrs['aria-disabled'], 'true');
     ctx.sync(ITEMS.sandwich, { pain: 'wrap', extras: ['miel'] });
-    assert.equal(button.disabled, false);
     assert.equal(button.attrs['aria-disabled'], 'false');
     ctx.sync(ITEMS.espresso, { sucre: '' });
-    assert.equal(button.disabled, false, 'tout facultatif : Ajouter reste actif');
+    assert.equal(button.attrs['aria-disabled'], 'false', 'tout facultatif : Ajouter reste actif');
   });
   ok('le source ne saute plus les défauts et ne présélectionne plus rien', () => {
     assert.ok(!/skip defaults/.test(HTML), 'plus de « skip defaults »');
     assert.ok(!/sel === opt\.default/.test(HTML), 'plus de comparaison au défaut');
     assert.ok(!/opt\.default \|\|/.test(HTML), 'plus de présélection par défaut');
-    assert.match(HTML, /\.custom-add-btn:disabled/, 'style désactivé présent');
+    assert.match(HTML, /\.custom-add-btn\[aria-disabled="true"\]/, 'style inactif présent');
   });
 }
 

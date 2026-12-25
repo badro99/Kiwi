@@ -25,6 +25,20 @@
     if(board&&(board.length||unpriced))return board;
     try{const a=JSON.parse(localStorage.getItem(catalogKey())||'[]');return Array.isArray(a)?a:[];}catch(_){return[];}
   }
+  /* Le ticket en cours tient sur la tablette : l'app recharge la caisse au retour
+     de vingt minutes d'absence. Chaque dessin le recopie, un ticket vide l'efface ;
+     il revient au montage, sous douze heures, dans ce commerce seulement. */
+  const cartKey=()=>`kiwi:posAutre:cart:${merchant()}`;
+  let cartOf='';
+  function keepCart(){
+    if(!paired().merchant||cartOf!==merchant())return;
+    try{if(cart.length)localStorage.setItem(cartKey(),JSON.stringify({at:Date.now(),cart}));else localStorage.removeItem(cartKey());}catch(_){try{localStorage.removeItem(cartKey());}catch(_){}}
+  }
+  function takeCart(){
+    if(!paired().merchant||cartOf===merchant())return;
+    cartOf=merchant();cart=[];
+    try{const d=JSON.parse(localStorage.getItem(cartKey())||'null');if(d&&Date.now()-d.at<12*3600e3&&Array.isArray(d.cart))cart=d.cart.filter(x=>x&&x.name&&+x.price>0);}catch(_){}
+  }
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt=n=>{try{return(window.KiwiNumber?.format((+n||0), {maximumFractionDigits:2}) ?? (+n||0).toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {maximumFractionDigits:2}));}catch(_){return String(+n||0);}};
   const roundMoney=n=>Math.round((+n||0)*100)/100;
@@ -156,6 +170,7 @@
     if(verb==='pay'){kitPay();return;}
   }
   function mount(el){
+    takeCart();
     if(kitAvailable())return mountKit(el);
     root=el;
     const p=paired();
@@ -179,6 +194,7 @@
   }
   function catalogDashboardOnly(){window.KiwiCaisseToast?.('Articles et prix se gèrent dans le tableau de bord.');}
   function render(){
+    keepCart();
     if(kit)return kitPaint();
     const host=root.querySelector('[data-ot-main]');
     if(view==='day')return renderDay(host);

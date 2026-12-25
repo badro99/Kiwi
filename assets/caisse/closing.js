@@ -14,7 +14,8 @@
        (#clo-count, #clo-card-z) et appelle closeRegister() : rapport, Z,
        événement de caisse et fin de poste restent les livrés. Le motif part
        avec l'événement de clôture (gapReason, cash_session_events.gap_reason).
-       « Saisir le total » rouvre la fenêtre livrée, déjà remplie. */
+       Billet par billet ou le total tapé : les deux se font dans la feuille.
+       « Voir le détail de la journée » rouvre la fenêtre livrée, déjà remplie. */
     /* closeGapReason et tillKitCount sont déclarés avec registerClosed, plus bas,
        là où closeRegisterSteps() les lit. */
     function tillKitOpenCount() {
@@ -25,18 +26,23 @@
       const sheet = document.createElement('k-sheet');
       sheet.setAttribute('size', 'count');
       const cc = document.createElement('k-cash-count');
-      cc.setAttribute('mode', 'close');
+      cc.setAttribute('mode', 'close'); cc.setAttribute('start', 'notes');
       sheet.appendChild(cc);
       document.body.appendChild(sheet);
       tillKitCount = { sheet, cc };
+      /* comme tapé : l'écart et le rapprochement de la fenêtre se recalculent (« À saisir » restait écrit à côté du montant) */
+      const put = (id, n) => { const el = $(id); el.value = String(n); el.dispatchEvent(new Event('input', { bubbles: true })); };
       sheet.addEventListener('kiwi:action', (e) => {
         const d = e.detail || {};
         if (d.action === 'k.sheet.close') { sheet.removeAttribute('open'); return; }
-        if (d.action === 'k.cash-count.enter-total') { sheet.removeAttribute('open'); $('#cloture-modal').classList.add('is-open'); return; }
-        if (d.action !== 'k.cash-count.close') return;
         const v = d.value || {};
-        $('#clo-count').value = String(v.counted);
-        $('#clo-card-z').value = String(v.cardTotal == null ? clotureCardExpected : v.cardTotal);
+        if (d.action === 'k.cash-count.day') {
+          sheet.removeAttribute('open'); $('#cloture-modal').classList.add('is-open');
+          if (v.counted != null) put('#clo-count', v.counted);
+          return;
+        }
+        if (d.action !== 'k.cash-count.close') return;
+        put('#clo-count', v.counted); put('#clo-card-z', v.cardTotal == null ? clotureCardExpected : v.cardTotal);
         closeGapReason = v.reason || null;
         sheet.removeAttribute('open');
         /* La clôture tourne encore quelques secondes (synchro du jour, Z) :
@@ -55,8 +61,8 @@
          Jon's Burgers, 12 déc. 2026 : une passation à −23,20 faisait afficher
          4 121,40 ici et 4 098,20 dans le mouvement de caisse. */
       const otherTill = typeof otherTillCashCents === 'function' ? otherTillCashCents() / 100 : 0;
-      cc.count = { opening: openingFloat, cashSales: Math.round((tot.cash - otherTill) * 100) / 100, cashTips: tot.cashTips, cashIn: tot.movesIn, cashOut: tot.movesOut, refundsCash: 0,
-        handoverGap: typeof handoverGapCents === 'function' ? handoverGapCents() / 100 : 0 };
+      cc.count = { opening: openingFloat, cashSales: Math.round((tot.cash - otherTill) * 100) / 100, cashTips: tot.cashTips, cashIn: tot.movesIn, cashOut: tot.movesOut, refundsCash: tot.cashBack,
+        handoverGap: typeof handoverGapCents === 'function' ? handoverGapCents() / 100 : 0, day: true };
       sheet.setAttribute('open', '');
       return true;
     }

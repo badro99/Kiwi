@@ -44,7 +44,6 @@
       if (sub) sub.textContent = reasonText || '';
       try { window.KiwiCaisseLang?.apply?.(veil); } catch (_) {}
       veil.classList.add('is-open');
-      if (window.lucide) lucide.createIcons();
       const shut = () => veil.classList.remove('is-open');
       $('#hg-cancel').onclick = shut;
       $('#hg-confirm').onclick = () => {
@@ -95,7 +94,6 @@
       const btn       = document.getElementById('clockin-btn');
       const clockinEl = document.getElementById('clockin-screen');
       if (btn) btn.classList.add('is-confirmed');
-      if (window.lucide) lucide.createIcons();
 
       // Open the cashier's shift. The DEMO opens mid-service (~2h of seeded sales);
       // a REAL / paired store opens a fresh shift with an EMPTY ledger (0 sales,

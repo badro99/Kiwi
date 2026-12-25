@@ -270,7 +270,7 @@
         const q = picks[x.i], cents = k === chosen.length - 1 ? rest : Math.min(rest, Math.round(x.unitCents * q));
         rest -= cents;
         const total = cents / 100, part = q / x.qty, full = +x.line.total || 0;
-        const out = Object.assign({}, x.line, { qty: q, total, unit: money(total / q), price: money(total / q) });
+        const out = Object.assign({}, x.line, { qty: q, total, unit: money(total / q), price: money(total / q), soldTotal: money(full * part) });   // soldTotal : au prix du ticket, ce que le rapport retire
         if (Array.isArray(x.line.formulaChoices)) out.formulaChoices = x.line.formulaChoices.map((c) => Object.assign({}, c, {
           qty: Math.round((+c.qty || 1) * part * 1000) / 1000, total: full > 0 ? money((+c.total || 0) * total / full) : 0 }));
         return out;
@@ -397,7 +397,7 @@
       refundState.reason = reason;
       clampRefundAmount();
       const amount = refundState.amount;
-      if (amount <= 0) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisis un montant')); return; }
+      if (amount <= 0) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisissez un montant')); return; }
       const basket = refundBasket(orig, amount);
       const refundLocalId = 'refund-' + Date.now() + '-' + journal.length;
       const originalSaleId = String(orig.serverSaleId || window.KiwiLive?.moneyId?.(orig) || '');
@@ -463,6 +463,9 @@
         if ($('#journal-drawer').classList.contains('is-open')) renderJournal();
         refreshOpenReconciliationModals();
         closeRefund();
+        /* Comme une vente : l'argent sort du tiroir, le client repart avec son reçu. */
+        if (entry.method === 'cash') openCashDrawer();
+        printSaleTicket(entry);
         if (window.KiwiEnv?.isReal?.() && (!refundQueued || refundQueued.ok === false)) {
           toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Remboursement enregistré ici · synchronisation à reprendre'));
         } else toast('Remboursement · −' + fmtMAD(amount));

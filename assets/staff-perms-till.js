@@ -213,17 +213,34 @@
     if (!s || s.offline || typeof s.shiftProof !== 'string' || s.shiftProof.indexOf('ks1.') !== 0 || offline()) return '';
     return s.shiftProof;
   }
-  function shiftApprove(access, authContext, opts, approve, fallback) {
+  /* Ce que le pavé protégeait aussi : le doigt qui glisse. Sans code à taper, « Annuler la
+     table », à une ligne de « Fusionner », effaçait l'addition d'un seul geste (24 déc. 2026). */
+  function sureAsk(act) {
+    var L = window.KiwiCaisseLang, a = (act && act.args) || {};
+    var ask = L && L.ask || (typeof window.confirm === 'function' && function (m) { return Promise.resolve(window.confirm(m)); });
+    if (!act || !L || !ask) return null;
+    var say = {
+      cancel_table: ['Annuler la table ' + a.table + ' ?', 'Tous ses articles sont retirés et la table redevient libre.', 'Annuler la table', 'Garder la table'],
+      cancel_order: ['Annuler la commande ' + a.order + ' ?', 'Elle est retirée de la caisse et de la cuisine.', 'Annuler la commande', 'Garder la commande'],
+      reject_online: ['Refuser la commande ' + a.order + ' ?', 'Le client en est prévenu tout de suite.', 'Refuser', 'Retour'],
+    }[act.kind];
+    return say ? ask(L.tr(say[0]) + '\n\n' + L.tr(say[1]), { danger: true, confirm: say[2], cancel: say[3] }) : null;
+  }
+  function shiftApprove(access, authContext, opts, approve, fallback, act) {
     var code = shiftCode(), P = window.KiwiCaissePairing;
     if (!code || !P || (opts && opts.incoming) || typeof approve !== 'function' || typeof fallback !== 'function') return false;
     var till = access === 'till', ask = till ? P.authorizeTill : P.authorizeManager;
     if (typeof ask !== 'function') return false;
     var second = till ? { needsServer: !!(opts && opts.needsServer), action: authContext || { kind: 'till-op' } } : (authContext || { kind: 'manager-op' });   // la preuve ne vaut que pour un geste nommé
-    Promise.resolve(ask.call(P, code, second)).then(function (ok) {
-      var who = ok === true ? (till ? (P.lastOperator() || P.lastManager()) : P.lastManager()) : null;
-      if (!who || (opts && typeof opts.validate === 'function' && opts.validate(who))) { fallback(); return; }
-      approve(Object.assign({}, who, { viaShift: true }));
-    }, function () { fallback(); });
+    var prove = function () {
+      Promise.resolve(ask.call(P, code, second)).then(function (ok) {
+        var who = ok === true ? (till ? (P.lastOperator() || P.lastManager()) : P.lastManager()) : null;
+        if (!who || (opts && typeof opts.validate === 'function' && opts.validate(who))) { fallback(); return; }
+        approve(Object.assign({}, who, { viaShift: true }));
+      }, function () { fallback(); });
+    }, sure = sureAsk(act);
+    if (!sure) prove();
+    else sure.then(function (yes) { if (yes) prove(); else if (opts && typeof opts.onCancel === 'function') opts.onCancel(); });
     return true;
   }
   /* Le tiroir sans vente (« Ouvrir le tiroir »), règle du patron, 21 déc. 2026 :

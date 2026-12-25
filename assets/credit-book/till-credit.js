@@ -157,10 +157,10 @@ function sheet(html) {
  * dans sa tête (mêmes adresses, déjà dans le cache hors ligne de kiwi-sw.js),
  * dans le même ordre. tokens-2027.css ne déclare que des --k-* : rien de la
  * caisse classique ne change. */
-const KIT_SCRIPTS = ['assets/kit/strings/kit.fr.js?v=3', 'assets/kit/strings/kit.en.js?v=3', 'assets/kit/strings/kit.ar.js?v=4',
-  'assets/kit/strings.js?v=2', 'assets/kit/format.js?v=3', 'assets/kit/core.js?v=7', 'assets/kit/overlays.js?v=7', 'assets/kit/pin.js?v=8'];
+const KIT_SCRIPTS = ['assets/kit/strings/kit.fr.js?v=6', 'assets/kit/strings/kit.en.js?v=6', 'assets/kit/strings/kit.ar.js?v=7',
+  'assets/kit/strings.js?v=2', 'assets/kit/format.js?v=3', 'assets/kit/core.js?v=7', 'assets/kit/overlays.js?v=9', 'assets/kit/pin.js?v=8'];
 const KIT_TOKENS = 'assets/kit/tokens-2027.css?v=5';
-const KIT_SPRITE = 'assets/icons/material/sprite.till.svg?v=20';
+const KIT_SPRITE = 'assets/icons/material/sprite.till.svg?v=22';
 const kitReady = () => !!(window.customElements && customElements.get('k-pin-pad') && customElements.get('k-sheet'));
 let kitLoading = null;
 export function ensureKit() {

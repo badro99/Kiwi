@@ -44,7 +44,6 @@
          laissait passer une image en français. */
       try { window.KiwiCaisseLang?.apply?.($('#cloture-modal')); } catch (_) {}
       $('#cloture-modal').classList.add('is-open');
-      if (window.lucide) lucide.createIcons();
     }
     /* ── UNE ADDITION OUVERTE NE TRAVERSE PAS LA CLÔTURE EN SILENCE ──────────
        Vu en production le 14 octobre : quatre commandes envoyées en cuisine
@@ -140,7 +139,7 @@
       clotureExpected = drawerExpected();
       const dLines = [
         ["Fond d'ouverture",   fmtMAD(openingFloat),    ''],
-        ['Espèces encaissées', '+ ' + fmtMAD(tot.cash), ''],
+        ['Espèces encaissées', '+ ' + fmtMAD(tot.cash), ''], ...(tot.cashBack > 0 ? [['Remboursé en espèces, déjà déduit', fmtMAD(tot.cashBack), 'is-sub']] : []),
       ];
       if (typeof otherTillCashCents === 'function' && otherTillCashCents() > 0) dLines.push(["Espèces de l'autre caisse (son tiroir)", '− ' + fmtMAD(otherTillCashCents() / 100), '']);
       if (tot.cashTips > 0) dLines.push(['Pourboires espèces', '+ ' + fmtMAD(tot.cashTips), '']);
@@ -415,7 +414,7 @@
     }
     /* kiwiSkin2027:till · le rapport Z sur le kit (étape 4 (14), §18.9). Son
        numéro : les clôtures du classeur de ce commerce (closedCount, partagé
-       par KiwiCloudDoc), celle-ci comprise ; 1 sur la démo. */
+       par cloud-doc.js), celle-ci comprise ; 1 sur la démo. */
     function tillKitZNumber() {
       let n = 0;
       try { (window.KiwiDayReport.list() || []).forEach((d) => { n += Number(d && d.closedCount) || 0; }); } catch (_) {}
@@ -425,7 +424,7 @@
       closedReport = report;
       if (tillKitOn() && window.KiwiTillZ && window.KiwiTillZ.open({
         report, n: tillKitZNumber(),
-        onPrint: () => doPrintDayReport(report, ''),
+        onPrint: (again) => doPrintDayReport(report, again ? 'DUPLICATA' : ''),
         onDone: finishClose,
       })) return;
       const veil = $('#zsheet-modal');
@@ -454,7 +453,6 @@
       $('#zs-reprint').hidden = true;
       try { window.KiwiCaisseLang?.apply?.(veil); } catch (_) {}
       veil.classList.add('is-open');
-      if (window.lucide) lucide.createIcons();
     }
     function finishClose() {
       window.KiwiServiceRequests?.reset();
@@ -486,7 +484,7 @@
       const counted = countedRaw === '' ? NaN : Number(countedRaw);
       if (!Number.isFinite(counted) || counted < 0 ||
           Math.abs(counted * 100 - Math.round(counted * 100)) > 0.000001) {
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisissez les espèces comptées (0 si le tiroir est vide)'));
+        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisissez les espèces comptées (0 si le tiroir est vide)'), 'warn');
         countInput?.focus();
         return;
       }
@@ -495,7 +493,7 @@
       const cardZ = cardRaw === '' ? NaN : Number(cardRaw);
       if (!Number.isFinite(cardZ) || cardZ < 0 ||
           Math.abs(cardZ * 100 - Math.round(cardZ * 100)) > 0.000001) {
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisissez le total carte du Z terminal (0 si aucune carte)'));
+        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisissez le total carte du Z terminal (0 si aucune carte)'), 'warn');
         cardInput?.focus();
         return;
       }
@@ -505,7 +503,7 @@
         try { $('#clo-open-box').scrollIntoView({ block: 'center' }); } catch (_) {}
         toast(openBills.length === 1
           ? `Table ${openBills[0].id} encore ouverte · encaissez-la, annulez-la ou cochez « Fermer quand même »`
-          : `${openBills.length} tables encore ouvertes · encaissez-les, annulez-les ou cochez « Fermer quand même »`);
+          : `${openBills.length} tables encore ouvertes · encaissez-les, annulez-les ou cochez « Fermer quand même »`, 'warn');
         return;
       }
       terminalCardTotal = money(cardZ);
@@ -538,8 +536,9 @@
         /* Reconcile BEFORE freezing the Z. The synchronous write-ahead copy in
            Live Link survives the reload below, while flush starts delivery now. */
         reconcileJournalSales();
-        reconciliation = await closeStepWithin(syncSettledBusinessDay({ timeoutMs: 8000 }),
-          { ok: false, complete: false, count: 0, reason: 'feed-timeout' });
+        /* et ce que l'autre caisse a déjà classé : sans lui, ce rapport remplacerait sa matinée (day-report.js › joinDay) */
+        [reconciliation] = await Promise.all([closeStepWithin(syncSettledBusinessDay({ timeoutMs: 8000 }),
+          { ok: false, complete: false, count: 0, reason: 'feed-timeout' }), window.KiwiDayReport?.pull?.(8000)]);
       } catch (_) {} try { if (typeof recoverLostCashMovements === 'function') await closeStepWithin(recoverLostCashMovements(), 0); } catch (_) {}   // sorties perdues, avant de figer l'attendu
       try {
         const zAt = Date.now(); shiftZ = buildDayReport(counted, zAt, true); report = buildDayReport(counted, zAt);   // shiftZ : le Z imprimé, ce service seul ; report : la journée, pour le classeur du tableau de bord

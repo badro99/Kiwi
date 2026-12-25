@@ -9,8 +9,8 @@
  * renforcé. Si la caissière a déjà rempli la livraison sur le ticket, la fiche
  * s'ouvre préremplie avec. Le créneau et l'emballage voyagent dans le
  * commentaire, pour que le livreur et la page Livraisons les voient. */
-import { bqDeliveryCard } from '../pos-boutique/delivery-card.js?v=12';
-import { bqLivraisons } from '../pos-boutique/livraisons.js?v=29';
+import { bqDeliveryCard } from '../pos-boutique/delivery-card.js?v=13';
+import { bqLivraisons } from '../pos-boutique/livraisons.js?v=31';
 
 const PHRASES = {
   'Livraison fragile': ['Fragile delivery', 'توصيل هش'],
@@ -57,13 +57,13 @@ function fragileRow(esc, d) {
 function css() {
   if (document.getElementById('mzdc-css')) return;
   const style = document.createElement('style');
-  s.id = 'mzdc-css';
-  s.textContent = [
+  style.id = 'mzdc-css';
+  style.textContent = [
     '.mzdc-fragile select{width:100%;box-sizing:border-box;min-height:46px;padding:10px 12px;border:1px solid var(--line,#E2DDD2);border-radius:10px;background:var(--paper-elev,#FFFDFA);font:inherit;font-size:16px;color:inherit;}',
     '.mzdc-fragile .mzdc-wrap{display:flex;align-items:center;gap:8px;font-weight:500;margin-top:4px;}',
     '.mzdc-fragile .mzdc-wrap input{width:20px;height:20px;min-height:0;accent-color:var(--atlas,#0B6E4F);}',
   ].join('\n');
-  document.head.appendChild(s);
+  document.head.appendChild(style);
 }
 
 /* o : { amount, fmtMAD, esc, icons, closeBtns, prev, ticket, client, back, done(card, fragile) } */

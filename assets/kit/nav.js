@@ -12,7 +12,8 @@
  *
  * One selection style everywhere: the lens of assets/kit/lens.js, painted
  * --k-select with a line-strong edge. Choose fires once per change, on the
- * confirmed tap (§15.1); choosing the selected option fires nothing.
+ * confirmed tap (§15.1); choosing the selected option fires nothing, unless
+ * the host sets `again` on the element (its page has a level below it).
  * ═══════════════════════════════════════════════════════════════════════════ */
 (function (root) {
   'use strict';
@@ -198,7 +199,13 @@
       /* The press that showed the label HUD is not also a tap. */
       if (el.__hudShown) { el.__hudShown = false; e.preventDefault(); return; }
       var id = a.getAttribute('data-id');
-      if (id === el.value) { if (a.tagName === 'A') e.preventDefault(); return; }
+      if (id === el.value) {
+        if (a.tagName === 'A') e.preventDefault();
+        /* `again`: the host has pages under a destination (the till's order page
+           is under « Salle »), so a tap on the lit item goes back to its top. */
+        if (el.flag('again')) el.emit('select', id, { gestureId: gid, again: true });
+        return;
+      }
       K.haptic('Choose', gid, { trigger: 'tap' });
       if (!el.flag('links')) e.preventDefault();
       el.setAttribute('value', id);
@@ -452,6 +459,8 @@
       '@media (pointer:fine){.sb{width:248px}}.sb.col{width:72px;padding-inline:14px}' +
       '.sb.flush{width:100%;min-height:0;padding:0;background-color:transparent}' +
       '.trk{position:relative;display:flex;flex-direction:column;gap:2px}' +
+      /* Plus, sur une tablette couchée : sans ces 2 px, « Fin de service » tient à l'écran. */
+      '@media (max-height:860px){.sb.flush .trk{gap:0}}' +
       '.lens{border-radius:var(--k-r-2);' + LENS_PAINT + ';opacity:0}' +
       '.sec{margin:16px 12px 4px}' +
       '.it{position:relative;z-index:1;display:flex;align-items:center;gap:12px;min-height:44px;padding-inline:12px;border-radius:var(--k-r-2);color:var(--k-ink-1)}' +

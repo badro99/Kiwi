@@ -369,7 +369,7 @@
           if (tenderInFlight || !billZeroPriced()) { resolve(false); return; }
           zeroPricedApprover = String((who && who.id) || currentCashier?.id || 'manager').replace(/[^A-Za-z0-9:_-]/g, '').slice(0, 96) || 'manager';
           settleComplimentary(tr).then(resolve, () => resolve(false));
-        }, null, { onCancel: () => resolve(false) });
+        }, null, { act: { kind: 'generic', key: 'act.free_meal' }, onCancel: () => resolve(false) });
       });
     }
     function updateRendu() {

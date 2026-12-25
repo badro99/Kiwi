@@ -267,11 +267,16 @@
    pane width (kit.css 360/432, native-runtime.css docked min(320px,40vw)). */
 @media (min-width: 1000px) {
   html[data-k-till] #toast-stack { inset-inline: auto; inset-inline-start: calc((100vw - 360px) / 2 + 44px - min(195px, 50vw - 16px)); transform: none; }
+  html[data-k-till] k-toast { inset-inline: 88px 360px; }
 }
 @media (min-width: 1180px) {
   html[data-k-till] #toast-stack { inset-inline: auto; inset-inline-start: calc((100vw - 432px) / 2 + 44px - min(195px, 50vw - 16px)); transform: none; }
+  html[data-k-till] k-toast { inset-inline: 88px 432px; }
 }
 html[data-k-till] body.kiwi-native-docked #toast-stack { inset-inline: auto; inset-inline-start: calc((100vw - min(320px, 40vw)) / 2 + 44px - min(195px, 50vw - 16px)); transform: none; }
+html[data-k-till] body.kiwi-native-docked k-toast { inset-inline: 88px min(320px, 40vw); }
+/* The kit's notice keeps its place; the stack stands above it, never on it. */
+k-toast[on] ~ #toast-stack { bottom: calc(max(24px, var(--kiwi-safe-bottom, env(safe-area-inset-bottom))) + 72px); }
 
 /* Équipe rows: message / pause / end-pause were 32 px squares on the iPad
    (QA, 2026-12-02); the phone already had 40. A touch target is 44. */

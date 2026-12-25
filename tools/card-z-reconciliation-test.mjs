@@ -230,9 +230,9 @@ function runShipped(file, names, scope) {
     document: { addEventListener() {}, createElement: () => ({ style: {} }), querySelector: () => null, getElementById: () => null },
     localStorage: { getItem: () => null, setItem() {} } });
   if (prevRuntime == null) delete process.env.KIWI_PRINTER_RUNTIME; else process.env.KIWI_PRINTER_RUNTIME = prevRuntime;
-  const zOf = (card) => ({ report: { methods: { card: 150 }, cardReconciliation: card }, paper: '80' });
-  const escText = (card) => Buffer.from(escCtx.window.KiwiEscPos.dayReport(zOf(card))).toString('latin1').replace(/\s+/g, ' ');
-  const drvText = (card) => drvWin.KiwiPrinter.dayReportHTML(zOf(card)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const zOf = (card, more = {}) => ({ report: { methods: { card: 150 }, cardReconciliation: card, ...more }, paper: '80' });
+  const escText = (card, more) => Buffer.from(escCtx.window.KiwiEscPos.dayReport(zOf(card, more))).toString('latin1').replace(/\s+/g, ' ');
+  const drvText = (card, more) => drvWin.KiwiPrinter.dayReportHTML(zOf(card, more)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   for (const [name, printZ] of [['ESC/POS', escText], ['system-driver', drvText]]) {
     const higher = printZ({ kiwi: 150, terminal: 170, gap: 20 });
     ok(/RAPPROCHEMENT CARTE/.test(higher) && /Z terminal 170/.test(higher) && /RÉSULTAT TERMINAL \+ 20/.test(higher),
@@ -240,6 +240,12 @@ function runShipped(file, names, scope) {
     ok(/RÉSULTAT KIWI \+ 30/.test(printZ({ kiwi: 150, terminal: 120, gap: -30 })), name + ' Z names the Kiwi side');
     ok(/RÉSULTAT RAPPROCHÉ/.test(printZ({ kiwi: 150, terminal: 150, gap: 0 })), name + ' Z says a match');
     ok(/Z terminal non saisi/.test(printZ({ kiwi: 150 })) && !/RÉSULTAT/.test(printZ({ kiwi: 150 })), name + ' Z never invents a result without a terminal total');
+    ok(!/RAPPROCHEMENT CARTE|non saisi/.test(printZ({ kiwi: 0 }, { methods: { cash: 80, card: 0 } })) && /RAPPROCHEMENT CARTE/.test(printZ({ kiwi: 0, terminal: 40, gap: 40 }, { methods: { card: 0 } })),
+      name + ' Z stays silent on the card when nothing was paid by card, and speaks as soon as the terminal has a total');
+    /* deux caisses, ou un second service : le total du jour est celui du magasin, le tiroir celui de ce service */
+    const drawer = (cash) => printZ({ kiwi: 0 }, { methods: { cash: 270 }, cash });
+    ok(/Espèces encaissées \+ 120(?:\.00)? MAD 150(?:\.00)? MAD hors de ce service/.test(drawer({ opening: 300, sales: 120, expected: 420 })) && !/hors de ce service/.test(drawer({ opening: 0, sales: 270, expected: 270 })),
+      name + ' Z says the cash taken outside this drawer\'s service');
   }
 }
 ok(!caisse.includes('terminalCardTotal = window.KiwiHardware'),

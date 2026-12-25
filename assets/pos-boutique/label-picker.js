@@ -14,7 +14,7 @@
  * Couleur par couleur (propriétaire, 25 nov.) : les lignes et le tirage
  * suivent boutique-sizes.js › colourOrder, et chaque couleur a son bouton
  * « Imprimer cette couleur » qui laisse la fenêtre ouverte pour la suivante. */
-import * as SZ from '../boutique-sizes.js?v=42';
+import * as SZ from '../boutique-sizes.js?v=48';
 
 const MAX = 999;
 const PHRASES = {
@@ -24,7 +24,8 @@ const PHRASES = {
   'Aucune': ['None', 'لا شيء'],
   '{n} en stock': ['{n} in stock', '{n} في المخزون'],
   'Toute la couleur': ['Whole colour', 'اللون كاملاً'],
-  'Imprimer {n} étiquette(s)': ['Print {n} label(s)', 'طباعة {n} ملصق'],
+  'Imprimer 1 étiquette': ['Print 1 label', 'طباعة ملصق واحد'],
+  'Imprimer {n} étiquettes': ['Print {n} labels', 'طباعة الملصقات ({n})'],
   'Aucune étiquette choisie': ['No label chosen', 'لم يُختر أي ملصق'],
   'Sans code-barres : générez-le sur la fiche de l’article.': ['No barcode: generate it on the item sheet.', 'بدون رمز شريطي: أنشئه في بطاقة المنتج.'],
   'Aucune taille n’a de code-barres.': ['No size has a barcode.', 'لا يوجد رمز شريطي لأي مقاس.'],
@@ -105,7 +106,7 @@ export function openLabelPicker(o) {
     const n = total();
     const go = veil.querySelector('[data-blp-go]');
     go.disabled = !n;
-    go.textContent = n ? ui('Imprimer {n} étiquette(s)', { n }) : tr('Aucune étiquette choisie');
+    go.textContent = n === 1 ? tr('Imprimer 1 étiquette') : n ? ui('Imprimer {n} étiquettes', { n }) : tr('Aucune étiquette choisie');
   };
   const paintCounts = () => {
     veil.querySelectorAll('[data-blp-n]').forEach((inp) => { if (document.activeElement !== inp) inp.value = String(count.get(inp.dataset.blpN) || 0); });

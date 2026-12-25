@@ -41,6 +41,11 @@
  * Inventer ces deux reprises aurait été plus impressionnant à l'écran et faux
  * en base.
  *
+ * Les AVOIRS et les CARTES CADEAUX, eux, suivent la vente comme à la caisse
+ * (sale/cancel.js) : l'avoir qui l'a payée retrouve son argent, la carte vendue ne
+ * marche plus, et une carte déjà entamée retient sa vente. La remise d'une telle
+ * vente est refusée : cet argent a pu être redépensé depuis.
+ *
  * ── JAMAIS UN AUTRE ÉTABLISSEMENT ───────────────────────────────────────────
  * Chaque requête est bornée par « WHERE merchant = ? », et les identifiants
  * demandés qui ne ressortent pas de cette lecture sont refusés en bloc plutôt
@@ -57,6 +62,9 @@ import { voidSaleLoyalty, restoreSaleLoyalty, nextSrvTs } from '../clients.js';
 import { ensureEmployeeLoyaltyEvents } from '../employee-clients.js';
 import { SPEND_CENTS_SQL } from '../_spend-cents.js';
 import { reverseSaleStock } from '../_sale-stock-reversal.js';
+import { giftCardOfSale, giftHold, giftRefusal, giftVoid, isGiftSale } from '../_gift-cards.js';
+import { balanceMovedByVoid, creditsIssuedCents, creditsToGiveBack, voidCreditBackStatements } from '../_store-credit-ledger.js';
+import { creditExpiry } from '../store-credits.js';
 
 /* Les motifs. Fermés côté serveur : un journal dont le motif est du texte libre
    se remplit de « test », « ok », « rien » et ne répond plus à la question qu'on
@@ -378,6 +386,16 @@ async function impactFor(env, merchant, rows, selectedCount = rows.length, linke
     }
   });
 
+  /* Ce que la vente a fait aux avoirs. Illisible, on se tait ici : le geste, lui, refusera. */
+  for (const r of rows) if (!r.void_ts && !(Number(r.amountCents) < 0)) try {
+    if (isGiftSale(r)) warnings.push({ code: 'gift-card', sale: r.id, label: 'C’est la vente d’une carte cadeau : la carte ne marchera plus.' });
+    for (const back of await creditsToGiveBack(env, merchant, r.id)) warnings.push({ code: 'credit-back', sale: r.id,
+      label: (back.cents / 100).toFixed(2).replace('.', ',') + ' MAD reviennent sur l’avoir qui a payé cette vente.' });
+    const issued = await creditsIssuedCents(env, merchant, r.id);
+    if (issued > 0) blockers.push({ code: 'credit-issued', sale: r.id,
+      label: 'Un avoir de ' + (issued / 100).toFixed(2).replace('.', ',') + ' MAD a été remis sur cette vente et reste utilisable · annulez-le d’abord dans « Avoirs ».' });
+  } catch (_) { /* pas de registre des avoirs → rien à signaler */ }
+
   /* Le carnet clients existe-t-il chez ce commerçant ? S'il existe, la caisse a
      pu créditer une fiche au moment de l'encaissement — et aucune colonne ne
      relie les deux. On le signale avec le montant, plutôt que de deviner. */
@@ -500,6 +518,19 @@ export async function onRequestPost(context) {
     } catch (_) { return json({ error: 'room-charge-unavailable', migrationRequired: true }, 503); }
   }
 
+  const cards = new Map();
+  try {
+    for (const r of rows) {
+      if (action === 'restore') {
+        if (r.void_ts && await balanceMovedByVoid(env, merchant, r.id)) return json({ error: 'credit-restore-unsupported', sale: r.id }, 409);
+        continue;
+      }
+      const card = await giftCardOfSale(env, merchant, r), no = giftRefusal(card);
+      if (no) return json({ error: no, sale: r.id }, 409);
+      if (card) cards.set(r.id, card);
+    }
+  } catch (_) { return json({ error: 'store-credit-unavailable', retry: true }, 503); }
+
   const impact = await impactFor(env, merchant, rows, selectedRows.length, linkedRefunds);
   /* Les blocages, eux, sont des risques que l'opérateur PEUT assumer : on
      refuse, on renvoie les conséquences, et la console les montre. `force`
@@ -521,6 +552,15 @@ export async function onRequestPost(context) {
   const employeeEvents = action === 'void' || rows.some((r) => r.void_ts);
   if (employeeEvents) await ensureEmployeeLoyaltyEvents(env);
   const srv = employeeEvents ? await nextSrvTs(env, merchant) : 0;
+  const balances = [];   // après les ventes : ne valent que si CETTE sortie a eu lieu (void_ts = ts)
+  if (action === 'void') try {
+    const until = await creditExpiry(env, merchant, ts);
+    for (const r of rows) {
+      const card = cards.get(r.id);
+      if (card) { stmts.push(giftHold(env, merchant, r.id, card, ts)); balances.push(...giftVoid(env, merchant, r.id, card, ts, actor.label).statements); }
+      if (!(Number(r.amountCents) < 0)) balances.push(...await voidCreditBackStatements(env, merchant, r.id, ts, actor.label, until, true));
+    }
+  } catch (_) { return json({ error: 'store-credit-unavailable', retry: true }, 503); }
 
   rows.forEach((r) => {
     if (action === 'void') {
@@ -581,9 +621,13 @@ export async function onRequestPost(context) {
   });
 
   try {
-    await env.DB.batch(stmts);
+    await env.DB.batch([...stmts, ...balances]);
   } catch (e) {
     if (isMissingVoidColumn(e)) return json({ error: 'migration-needed' }, 503);
+    for (const r of rows) if (cards.has(r.id)) {   // une caisse a dépensé la carte entre-temps : tout le lot est resté en place
+      const no = giftRefusal(await giftCardOfSale(env, merchant, r).catch(() => null));
+      if (no) return json({ error: no, sale: r.id }, 409);
+    }
     return json({ error: 'update-failed', detail: String(e && e.message || e) }, 500);
   }
 

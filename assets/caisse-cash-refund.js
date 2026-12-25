@@ -47,7 +47,7 @@
       + '#cm-refund-pick{display:none;margin:0 0 12px}#cash-move-modal.cm-refunding #cm-refund-pick{display:block}'
       + '.cm-rf-list{display:flex;flex-direction:column;gap:6px;max-height:210px;overflow:auto}'
       + '.cm-rf-row{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:var(--r-lg,12px);background:var(--paper-mute);color:var(--ink-2,inherit);font-size:13px;text-align:start}'
-      + '.cm-rf-row.is-active,.cm-rf-row.is-active .cm-row-reason,.cm-rf-row.is-active .cm-row-amt{background:var(--forest);color:#fff}.cm-rf-row .cm-row-reason{flex:1;min-width:0}'
+      + '.cm-rf-row.is-active,.cm-rf-row.is-active .cm-row-reason,.cm-rf-row.is-active .cm-row-amt{background:var(--forest);color:var(--on-atlas, #fff)}.cm-rf-row .cm-row-reason{flex:1;min-width:0}'
       + '.cm-rf-row .cm-row-time{color:inherit;opacity:.7}.cm-rf-empty{font-size:12.5px;color:var(--ink-4);padding:6px 2px}'
       + '.cm-row-was{text-decoration:line-through;opacity:.55;font-weight:500;margin-inline-end:6px}'
       + '.cm-row-tag{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;background:rgba(63,182,122,.14);color:var(--forest);font-size:11px;font-weight:600}';
@@ -121,7 +121,7 @@
     const g = ledger(), o = g.outs.find(x => x.id === picked);
     if (!o) { toast(L().choose); return; }
     const amount = money(parseFloat(document.getElementById('cm-amount').value) || 0), left = g.left(o);
-    if (amount <= 0) { toast(tr('Saisis un montant')); return; }
+    if (amount <= 0) { toast(tr('Saisissez un montant')); return; }
     if (c(amount) > left) { toast(L().max + ' · ' + fmtMAD(left / 100)); document.getElementById('cm-amount').value = String(left / 100); return; }
     const reason = (PREFIX + (o.reason || 'Autre')).slice(0, 80);
     window.KiwiAuthAct?.({ kind: 'cash_in', key: 'act.cash_in', args: { amount: fmtMAD(amount) }, amountCents: c(amount), move: 'in' });

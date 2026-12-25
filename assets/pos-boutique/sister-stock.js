@@ -40,13 +40,13 @@ function css() {
   const style = document.createElement('style');
   style.id = 'bqs-css';
   style.textContent = `
-  .bqs-sw{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:rgba(11,110,79,.08);margin-left:auto;margin-right:12px;align-self:center}
+  .bqs-sw{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--k-surface-2,rgba(11,110,79,.08));margin-left:auto;margin-right:12px;align-self:center}
   .bqs-sw button{border:0;background:transparent;font:inherit;font-size:14px;font-weight:600;padding:8px 16px;border-radius:999px;cursor:pointer;color:inherit;min-height:40px}
-  .bqs-sw button.on{background:var(--atlas,#0B6E4F);color:var(--paper,#F7F5F0)}
+  .bqs-sw button.on{background:var(--k-select,#FFFDFA);box-shadow:inset 0 0 0 var(--k-select-edge-w,1.5px) var(--k-line-strong,#8C877C);color:var(--k-ink-1,#0A0F0D)}
   .bqi.bqs-away>:not(.bq-head):not(.bqs-view){display:none!important}
   .bqi.bqs-away #bqi-new,.bqi.bqs-away .bqi-dashboard-only,.bqi.bqs-away .bq-head-sub{display:none!important}
   .bqs-view{padding:0 22px 22px}
-  .bqs-ro{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0;padding:12px 14px;border-radius:12px;background:rgba(11,110,79,.08);color:var(--riad,#053B2C);font-size:14px}
+  .bqs-ro{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0;padding:12px 14px;border-radius:12px;background:rgba(11,110,79,.08);color:var(--riad-ink, var(--riad,#053B2C));font-size:14px}
   .bqs-ro b{font-weight:700}
   .bqs-ro .bqs-at{margin-left:auto;opacity:.75}
   .bqs-ro button{border:1px solid rgba(5,59,44,.25);background:transparent;border-radius:999px;padding:6px 12px;font:inherit;cursor:pointer;color:inherit}
@@ -55,7 +55,7 @@ function css() {
   .bqs-row .n b{display:block;font-weight:600}
   .bqs-row .n span{font-size:13px;opacity:.7}
   .bqs-row .t{font-weight:700;font-variant-numeric:tabular-nums}
-  .bqs-row .t.zero{color:#b4412f}
+  .bqs-row .t.zero{color:var(--k-danger,#b4412f)}
   .bqs-row .p{opacity:.8;font-variant-numeric:tabular-nums}
   .bqs-sz{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
   .bqs-sz span{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:8px;background:rgba(10,15,13,.05);font-size:13px;font-variant-numeric:tabular-nums}

@@ -197,7 +197,7 @@ export async function onRequestGet(context) {
   try {
     // merchant dans le WHERE : une session devinée chez A ne se lit pas via B.
     row = await env.DB.prepare(
-      `SELECT status, table_no, mode, closed_by, opened_ts
+      `SELECT status, table_no, mode, closed_by, opened_ts, seen_ts
          FROM table_sessions WHERE id = ? AND merchant = ?`
     ).bind(id, merchant).first();
   } catch (_) { /* table absente → traitée comme close ci-dessous */ }
@@ -210,7 +210,9 @@ export async function onRequestGet(context) {
   const now = Date.now();
   const stale = (now - (row.opened_ts || 0)) >= SESSION_MAX_MS
     && !await hasOpenOrders(env, merchant, id);
-  if (row.status === 'open' && !stale) {
+  /* Une marque par minute suffit : ceux qui la lisent comptent en dizaines de minutes, et le
+   * téléphone repasse ici toutes les quatre secondes. */
+  if (row.status === 'open' && !stale && now - (Number(row.seen_ts) || 0) >= 60 * 1000) {
     try {
       await env.DB.prepare('UPDATE table_sessions SET seen_ts = ? WHERE id = ?').bind(now, id).run();
     } catch (_) {}

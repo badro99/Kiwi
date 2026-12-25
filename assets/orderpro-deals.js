@@ -190,6 +190,7 @@
     } else if (oldSave) oldSave.remove();
     if (rows.length) {
       setText(doc.getElementById('cart-grand'), money(grand));
+      doc.getElementById('cart-grand').setAttribute('data-total', grand);
       setText(doc.getElementById('cart-total'), money(grand));
     }
   }

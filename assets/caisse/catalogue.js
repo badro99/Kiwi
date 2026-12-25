@@ -29,13 +29,11 @@
     /* ---------- Live clock ---------- */
     function tickClock() {
       const now = new Date();
-      /* The register shows the time of the device it runs on, wherever it is.
-         Never cache a numeric UTC offset: the IANA zone follows winter/summer
-         and Ramadan changes. KiwiDayReport resolves the device zone on a paired
-         till, so the clock and the Z boundary agree. */
-      const zone = window.KiwiDayReport?.timezone?.(currentMerchantSlug())
-        || (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (_) { return ''; } })()
-        || 'Africa/Casablanca';
+      /* The register shows the shop's time, the one its Z closes on, wherever the
+         device was bought. Never cache a numeric UTC offset: the IANA zone follows
+         winter/summer and Ramadan changes. Until KiwiDayReport is loaded (0,3 s) it
+         says Casablanca, its own default: the device's zone flashed a wrong hour. */
+      const zone = window.KiwiDayReport?.timezone?.(currentMerchantSlug()) || 'Africa/Casablanca';
       const t = new (globalThis.KiwiZoneLaw?.DateTimeFormat || Intl.DateTimeFormat)('fr-FR', {
         timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
       }).format(now);
@@ -50,7 +48,7 @@
       /* Appelée chaque seconde : le même texte réécrit réveillait la page (et 490 styles) toute la journée. */
       const put = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
       put($('#clock-time'), t); put($('#topbar-clock'), t); put($('#ci-time'), t);
-      put($('#clock-date'), dateStr); put($('#ci-date'), dateStr);
+      put($('#clock-date'), dateStr); put($('#ci-date'), dateStr.charAt(0).toUpperCase() + dateStr.slice(1));
     }
     
     function serverInitials(s) { return String(s.name || '?').split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase(); }
@@ -172,8 +170,8 @@
         return liveLines.map(l => ({ id: l.id, uid: l.uid, qty: l.qty, name: lineLabel(l), baseName: l.baseName || l.name,
           price: l.price, total: l.price * l.qty, note: l.note || '', opts: l.opts, optSig: l.optSig, sent: !!l.sent,
           held: lineHeld(l, liveLines),
-          orderProPending: !!l.orderProPending, voidPending: !!l.voidPending,
-          kind: l.kind, formulaUid: l.formulaUid,
+          orderProPending: !!l.orderProPending, orderProAt: l.orderProAt || 0, voidPending: !!l.voidPending,
+          kind: l.kind, formulaUid: l.formulaUid, ...(+l.offered > 0 ? { offered: l.offered, offeredBy: l.offeredBy || '' } : null),
           formulaName: l.formulaName, slotLabel: l.slotLabel, promo: l.promo || null }));
       }
       // A legacy transfer can still leave an intact generated bill beside an
@@ -415,8 +413,8 @@
     
 
     /* Réduction amount for the À emporter cart, clamped to the gross. */
-    function vrapDiscountAmount(gross) {
-      const d = vrapDiscount;
+    function vrapDiscountAmount(gross, of) {
+      const d = of || vrapDiscount;
       if (!d) return 0;
       const amt = d.kind === 'pct'
         ? Math.round(minor(gross) * (d.value || 0) / 100 + 1e-9) / 100 /* centimes entiers : 5 % de 43 871,10 vaut 2 193,555 */
@@ -750,7 +748,7 @@
 
     /* « Code promo » : une promotion à code ne s'applique jamais seule ; le serveur vérifie le code tapé (GET /api/menu?code=), il vaut pour CETTE note. */
     const codeBill = () => (mode === 'vrap' ? 'vrap' : String(selectedId || '')), billLines = () => (mode === 'vrap' ? cart : (selectedId && tableOrders[selectedId]) || []);
-    const codesHere = () => { if (!billLines().length) carteState.codePromos = []; return carteState.codeBill === codeBill() ? (carteState.codePromos || []) : []; }; // une note vide oublie son code
+    const codesHere = () => { if (carteState.codeBill === codeBill() && !billLines().length) carteState.codePromos = []; return carteState.codeBill === codeBill() ? (carteState.codePromos || []) : []; }; // une note vide oublie son code
     const setCodePromos = (list, removed) => {
       carteState.codePromos = list; carteState.codeBill = codeBill();
       const next = billLines().map((l) => {
@@ -794,7 +792,7 @@
          Les empiler enverrait un seul café en cuisine, et le second client
          attendrait une boisson que personne n'a commencée. */
       const priced = promoPrice(item, item.price + extra);
-      const line = cart.find(c => c.id === item.id && !(c.note || '').trim() && !c.kind && !c.offered && (c.optSig || '') === sig
+      const line = cart.find(c => c.id === item.id && !(c.note || '').trim() && !c.kind && !c.offered && !c.sent && !c.canonicalUid && (c.optSig || '') === sig
         && promoKey(c.promo) === promoKey(priced.promo));
       if (line) currentOrder().patchLine(line, { qty: +line.qty + 1 });
       else currentOrder().append(cart, Object.assign({ uid: newLineUid(), id: item.id, name: item.name, price: priced.price,
@@ -1125,11 +1123,11 @@
        * annuler, la ligne se retire comme dans un panier neuf. */
       const editing = vrapEditingNum != null
         ? kdsOrders.find(x => x && x.num === vrapEditingNum) : null;
-      if (delta < 0 && editing && editing.opId && editing.status !== 'held') {
-        cancelCaisseLineImmediately(null, line, { orderId: editing.opId, cart: true });
+      if (delta < 0 && line.sent && editing && editing.status !== 'held' && (editing.opId || !storeIsReal())) {
+        cancelCaisseLineImmediately(null, line, { orderId: editing.opId || '', cart: true });
         return;
       }
-      currentOrder().replaceCart(applyGroupedLineQtyDelta(cart, line, delta));
+      if (delta > 0 && (line.sent || line.canonicalUid) && typeof plusSentLine === 'function') plusSentLine(cart, line, () => addToCart(line.id)); else { const step = (lines, l) => applyGroupedLineQtyDelta(lines, l, delta), offers = delta < 0 && window.KiwiMenuPromos && window.KiwiMenuPromos.deals; currentOrder().replaceCart(offers && offers.less ? offers.less(cart, line, step) : step(cart, line)); }   /* « 2 pour 1 » : caisse/deals.js */
       renderMenu();
       renderCart();
     }
@@ -1137,7 +1135,7 @@
     /* Menu-card − · removes one unit of a dish (the plain line, else the last).
        Never a formula's included item (0 MAD) : it leaves with its formula. */
     function cartMinusMenu(itemId) {
-      const lines = cart.filter(c => c.id === itemId && c.kind !== 'formula-part');
+      const own = cart.filter(c => c.id === itemId && c.kind !== 'formula-part'), lines = own.some(c => !c.sent) ? own.filter(c => !c.sent) : own;   /* d'abord ce qui n'est pas parti */
       const line = lines.find(c => !(c.note || '').trim()) || lines[lines.length - 1];
       if (line) changeCartLineQty(line.uid, -1);
     }
@@ -1149,7 +1147,7 @@
       }
       currentOrder().replaceCart([]);
       currentOrder().setDiscount(null);
-      carteState.codePromos = [];
+      carteState.codePromos = []; if (typeof takeawayForget === 'function') takeawayForget();
       renderMenu();
       renderCart();
       if (typeof renderVrapBoard === 'function') renderVrapBoard();
@@ -1195,7 +1193,7 @@
     function renderCart() {
       // The five-second shift snapshot is too late when iOS kills a backgrounded app.
       // Record every draft change before painting the receipt.
-      if (document.documentElement.classList.contains('kiwi-native')) { try { persistShift(); } catch (_) {} }
+      if (document.documentElement.classList.contains('kiwi-native')) { try { persistShift(); } catch (_) {} } if (typeof takeawayCartPainted === 'function') takeawayCartPainted();
       const gross = cart.reduce((s, l) => s + l.price * l.qty, 0);
       const itemCount = cart.reduce((s, l) => s + l.qty, 0);
 
@@ -1223,7 +1221,7 @@
       const tt = $('#rp-table-tools'); if (tt) tt.hidden = true;
 
       // Header
-      $('#rp-table').textContent = editing ? `À emporter · #${ticketNoOf(vrapEditingNum)}` : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('À emporter');
+      const own = typeof dlvCur === 'function' && dlvCur(), head = own ? dlvName(own.id) : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('À emporter'); $('#rp-table').textContent = editing ? `${head} · #${ticketNoOf(vrapEditingNum)}` : head;
       const sub = $('#rp-substatus');
       sub.dataset.flag = 'ka-yaklo';
       sub.textContent = editing
@@ -1275,7 +1273,7 @@
          être encaissée, mais elle reste `held` tant que personne ne l'a envoyée.
          Les deux gestes doivent donc rester visibles et indépendants. */
       const editingOrder = editing ? kdsOrders.find(x => x && x.num === vrapEditingNum) : null;
-      $('#rp-send-kitchen').hidden = (editing && !(editingOrder && editingOrder.status === 'held')) || (typeof counterHidesSend === 'function' && counterHidesSend(editing, editingOrder)); /* « Encaisser envoie en cuisine » (Paramètres) */
+      $('#rp-send-kitchen').hidden = (editing && !(editingOrder && (editingOrder.status === 'held' || cart.some(l => !l.sent && l.kind !== 'fee')))) || (typeof counterHidesSend === 'function' && counterHidesSend(editing, editingOrder)); /* « Encaisser envoie en cuisine » (Paramètres) */
       if (discAmt > 0 && window.lucide) lucide.createIcons();
     }
 

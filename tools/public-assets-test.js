@@ -125,7 +125,10 @@ for (const page of ['OrderPro.html']) {
   ok(`${page} échappe les noms dans le panier`,
     html.includes('${escapeHtml(nameOf(line.id))}') && !html.includes('<span class="label">${nameOf(line.id)}</span>'));
   ok(`${page} échappe les noms dans l’addition`,
-    html.includes('${l.qty}× ${escapeHtml(nameOf(l.id))}') && !html.includes('${l.qty}× ${nameOf(l.id)}'));
+    html.includes('${l.qty}× ${escapeHtml(nameOf(l.id))}')
+      /* dishRow : le même texte sans balise. Dans une page il passe par escapeHtml, sinon c'est un message (textContent). */
+      && (html.match(/\bdishRow\(/g) || []).length === (html.match(/escapeHtml\(dishRow\(/g) || []).length
+      && html.split('${l.qty}× ${nameOf(l.id)}').length === 2 && html.includes('const dishRow = l => `${l.qty}× ${nameOf(l.id)}`;'));
   ok(`${page} échappe les noms dans le partage par article`,
     html.includes('<span class="name">${escapeHtml(nameOf(line.id))}</span>'));
 }

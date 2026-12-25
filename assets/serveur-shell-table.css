@@ -108,14 +108,7 @@
       box-shadow: var(--shadow-1), var(--rim);
       display: flex; flex-direction: column; gap: 6px;
     }
-    .td-row {
-      display: flex; justify-content: space-between; align-items: baseline;
-      font-size: 13px; color: var(--ink-3);
-    }
     .td-total-row {
-      padding-top: 8px;
-      margin-top: 4px;
-      border-top: 1px solid var(--line);
       display: flex; justify-content: space-between; align-items: baseline;
     }
     .td-total-row .lbl {

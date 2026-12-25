@@ -17,9 +17,12 @@
  *   · les filtres de période et de type rendent le sous-ensemble attendu ;
  *   · LE CONTRÔLE QUI COMPTE · lire ne pose aucun crochet et n'écrit nulle
  *     part : `window.KiwiStockJournal` reste absent, le catalogue ne reçoit ni
- *     `adjustStock` ni `setStock`, et aucune ligne n'apparaît au registre.
- *     Au tableau de bord boutique, personne ne pose ce crochet aujourd'hui ·
- *     le poser ferait écrire des lignes à des magasins qui tournent.
+ *     `adjustStock` ni `setStock`, et aucune ligne n'apparaît au registre ;
+ *   · la page du tableau de bord se lit dans les trois langues, « 6 → 9 » dans
+ *     le bon sens en arabe aussi, avec qui a compté et qui a validé.
+ * Depuis le 25 décembre 2026 le registre se branche seul au tableau de bord
+ * d'une boutique (maison-stock-movements.js) : un ±1 sur une fiche ou un import y
+ * laisse sa ligne. Ouvrir la page, elle, ne fait toujours que lire.
  * ═══════════════════════════════════════════════════════════════════════════ */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -189,8 +192,56 @@ ok('la saisie manuelle n\'est pas rendue pour la boutique',
   /_mzModule\(\) === 'boutique' \? '' : `<button[^`]*data-action="mz-new"/.test(src));
 ok('le bouton des mouvements s\'affiche pour les deux métiers qui ont un registre',
   /_mzReadable\(\) \? `<button type="button" data-action="nav-stock-movements">/.test(src));
-ok('le pied de page boutique ne promet pas un historique exhaustif',
-  /n'y figurent pas, et rien de cet écran ne touche au stock/.test(src));
+
+/* ── V ter · la vraie page, peinte dans les trois langues ────────────────── */
+{
+  const { win: w2, cat: c2, MZ: M2 } = boot('boutique');
+  let lang = 'fr';
+  w2.KiwiI18n = { getLang: () => lang };
+  const shelf = c2.addCategory('Robes').id;
+  const dress = c2.addProduct({ name: 'Robe Lina', categoryId: shelf, priceMAD: 300, cost: 100, kind: 'taille' });
+  const v38 = c2.addVariant({ productId: dress.id, colorId: 'bleu', colorLabel: 'Bleu', size: '38', stock: 6 });
+  c2.adjustStock(v38.id, 3, 'reception', { actor: 'Sara Test' });
+  /* Deux lignes comme le serveur les rend : un comptage validé par un autre, une correction au nom non vérifié. */
+  w2.KiwiInventory.acknowledge([
+    { id: 'sv0-cnt-a', itemId: dress.id, variantId: v38.id, qty: -4, reason: 'count', cursor: 7, actor: 'Nadia', note: 'Vol probable', occurredTs: Date.now(),
+      meta: { module: 'boutique', type: 'comptage-out', before: 9, after: 5, source: 'dashboard', product: 'Robe Lina', by: 'Sara Test' } },
+    { id: 'mz-b', itemId: dress.id, variantId: v38.id, qty: -2, reason: 'sale', cursor: 8, actor: 'Karim', occurredTs: Date.now(), refId: 'shopify:991',
+      meta: { module: 'boutique', type: 'vente', before: 5, after: 3, source: 'en-ligne', product: 'Robe Lina', refLabel: '#1042', unproven: 1 } },
+  ]);
+  const block = src.slice(src.indexOf('const MZS ='), src.indexOf("handlers['mz-clear-product']"));
+  let page = null;
+  w2.Kiwi = { appPage: (id, o) => { page = o; } };
+  const box = {
+    window: w2, handlers: {}, setTimeout() {}, Promise, Object, Math, Date, String, parseInt,
+    _esc: (x) => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;'), _ICN: {}, CAT: () => c2,
+    _bqxShop: () => 'Boutique', _bqxReady: () => true, toast() {}, dt: (k, f) => f, localStorage: w2.localStorage,
+    document: { getElementById: () => null, activeElement: null, querySelector: () => null },
+  };
+  vm.runInNewContext(mzHelpers + block + '\nglobalThis.__words = _MZ_PG;', box);
+  const paint = (l) => { lang = l; box.handlers['nav-stock-movements'](); return page.title + page.actions + page.body; };
+  const flat = (o) => Object.values(o).flatMap((v) => (typeof v === 'string' ? [v] : flat(v)));
+  const fr = paint('fr'), en = paint('en'), ar = paint('ar');
+  ok('la page dit que chaque changement laisse une ligne, et ce qui manque encore',
+    /Chaque changement de stock laisse une ligne ici/.test(fr) && /Les corrections plus anciennes faites au tableau de bord n’y figurent pas/.test(fr));
+  ok('aucun tiret cadratin dans la page', !/\u2014/.test(fr + en + ar));
+  const french = flat(box.__words.fr).filter((x) => x.length > 4 && !/^Source$|^Type$|^Date$/.test(x));
+  for (const [l, html] of [['en', en], ['ar', ar]]) {
+    const left = french.filter((x) => html.includes(x.replace('{n}', '30')));
+    ok(`la page ${l} n'a plus un mot de la page française`, !left.length, left.join(' | '));
+    ok(`la page ${l} a les mêmes mots que la française`, flat(box.__words[l]).filter(Boolean).length >= flat(box.__words.fr).length);
+  }
+  ok('« +3 » se lit de gauche à droite, même en arabe', [fr, ar].every((h) => h.includes('<bdi dir="ltr">+3</bdi>') && h.includes('<bdi dir="ltr">−4</bdi>')));
+  ok('« 6 → 9 » suit le sens de la page, flèche comprise',
+    fr.includes('<bdi dir="ltr">6 → 9</bdi>') && ar.includes('<bdi dir="ltr">6</bdi> ← <bdi dir="ltr">9</bdi>') && !/\d\s*→/.test(ar));
+  ok('un comptage nomme qui a compté sous qui a validé',
+    /Nadia<div class="mzs-sub">Compté par Sara Test<\/div>/.test(fr) && /Nadia<div class="mzs-sub">Counted by Sara Test<\/div>/.test(en));
+  ok('un nom que le serveur n\'a pas pu vérifier le dit', /Karim<div class="mzs-sub">Nom non vérifié<\/div>/.test(fr) && /Karim<div class="mzs-sub">اسم غير مؤكَّد<\/div>/.test(ar));
+  ok('une commande en ligne se lit par son numéro, jamais par son identifiant',
+    fr.includes('#1042') && !fr.includes('shopify:') && fr.includes('En ligne') && ar.includes('عبر الإنترنت'));
+  ok('la page ouverte n\'a rien écrit', c2.variantStock(dress.id, '38', 'bleu') === 9 && M2.list({ module: 'boutique' }).length === 4,
+    `${c2.variantStock(dress.id, '38', 'bleu')} pièces, ${M2.list({ module: 'boutique' }).length} lignes`);
+}
 
 /* ── V bis · LE MIROIR : la caisse et le tableau de bord montrent la même chose ──
  * Propriétaire, 2026-10-28 : « they need to be a mirror of each other ». Les

@@ -323,10 +323,11 @@ function renderStock() {
        * l'article sous le seuil. Même source, même seuil, plus de contradiction. */
       const low = __state.realLowStock();
       if (low && low.rows.length) {
+        const qty = (n, unit) => __state.escTxt((low.source === 'restaurant' && window.KiwiRestaurantStock?.text?.(n, unit)) || `${n} ${unit || ''}`);   // « 12,5 kg », « 3 bottes », dans la langue de la page
         el['inner' + 'HTML'] =
           `<div class="block-head" style="margin-bottom:6px;"><div>` +
           `<div class="t">${__state.STOCK_TITLE_STR[lang] || __state.STOCK_TITLE_STR.fr}</div>` +
-          `<div class="s">${(__state.STOCK_SUB_STR[lang] || __state.STOCK_SUB_STR.fr)(low.rows.length)}</div>` +
+          `<div class="s">${(__state.STOCK_SUB_STR[lang] || __state.STOCK_SUB_STR.fr)(low.total ?? low.rows.length)}</div>` +
           `</div></div>` +
           low.rows.map((r) => {
             const dead = r.stock === 0;
@@ -340,8 +341,8 @@ function renderStock() {
               `${!dead && r.cover != null ? ` · <span data-stock-cover style="color:${r.cover < 2 ? 'var(--danger)' : 'inherit'};">${(COVER_STR[lang] || COVER_STR.fr)(r.cover)}</span>` : ''}</div>` +
               `</div>` +
               `<div style="text-align:right;font-family:var(--mono);color:${dead ? 'var(--danger)' : 'var(--ink)'};">` +
-              `<div style="font-size:14px;font-weight:600;">${r.stock} ${__state.escTxt(r.unit || '')}</div>` +
-              `${r.suggested ? `<div style="font-size:11px;color:var(--n-500);">+${r.suggested} ${__state.escTxt(r.unit)}${r.cost ? ` · ${__state.frInt(r.suggested * r.cost)} ${__state.curUnit()}` : ''}</div>` : ''}</div>` +
+              `<div style="font-size:14px;font-weight:600;">${qty(r.stock, r.unit)}</div>` +
+              `${r.suggested ? `<div style="font-size:11px;color:var(--n-500);">+${qty(r.suggested, r.unit)}${r.cost ? ` · ${__state.frInt(r.suggested * r.cost)} ${__state.curUnit()}` : ''}</div>` : ''}</div>` +
               `</div>`;
           }).join('');
         el['inner' + 'HTML'] += `<a href="#" data-action="nav-stock" style="display:block;margin-top:12px;text-align:center;font-size:12.5px;color:var(--atlas);font-weight:600;">${lang === 'en' ? 'Open inventory & purchasing →' : lang === 'ar' ? 'فتح المخزون والمشتريات ←' : 'Ouvrir Stock & approvisionnement →'}</a>`;
@@ -553,7 +554,7 @@ function realLowStock() {
         const items = window.KiwiRestaurantStock.items() || [];
         if (!items.length) return null;
         const configured = items.filter((it) => Number(it.reorderLevel) > 0);
-        const rows = configured.map((it) => {
+        const all = configured.map((it) => {
           const stock = Number(it.currentStock) || 0; // Montrer aussi le déficit réel.
           const threshold = Math.max(0, Number(it.reorderLevel) || 0);
           const par = Math.max(threshold, Number(it.parLevel) || threshold);
@@ -562,9 +563,8 @@ function realLowStock() {
             unit: it.unit || 'unité', cost: Math.max(0, Number(it.costPerUnit) || 0),
             cover: daysOfCover(stock, Number(it.theoreticalUsage) || 0, 7) };
         }).filter((r) => r.stock < r.threshold)
-          .sort((a, b) => (a.stock / a.threshold) - (b.stock / b.threshold))
-          .slice(0, 5);
-        return { rows, tracked: items.length, configured: configured.length, source: 'restaurant' };
+          .sort((a, b) => (a.stock / a.threshold) - (b.stock / b.threshold));
+        return { rows: all.slice(0, 5), total: all.length, tracked: items.length, configured: configured.length, source: 'restaurant' };
       }
       if (type === 'boutique') {
         const cat = window.KiwiBoutiqueCatalog;
@@ -574,9 +574,10 @@ function realLowStock() {
         const prods = cat.listProducts() || [];
         if (!prods.length) return null;
         const sold = soldByItem(14);
-        const rows = prods.map((p) => { const stock = cat.productStock(p.id); return { id: p.id, name: p.name, stock, threshold: __state.LOW_STOCK_SEUIL, cover: daysOfCover(stock, sold.get(String(p.id)) || 0, 14) }; })
-          .filter((r) => r.stock <= __state.LOW_STOCK_SEUIL).sort((a, b) => a.stock - b.stock).slice(0, 5);
-        return { rows, tracked: prods.length, configured: prods.length, source: 'boutique' };
+        /* Le seuil est celui de l'article (son « Alerte stock bas »), 5 à défaut : la règle de l'Inventaire et de la page Stock. */
+        const all = prods.map((p) => { const stock = cat.productStock(p.id); return { id: p.id, name: p.name, stock, threshold: cat.lowAt?.(p) || __state.LOW_STOCK_SEUIL, cover: daysOfCover(stock, sold.get(String(p.id)) || 0, 14) }; })
+          .filter((r) => r.stock <= r.threshold).sort((a, b) => a.stock - b.stock);
+        return { rows: all.slice(0, 5), total: all.length, tracked: prods.length, configured: prods.length, source: 'boutique' };
       }
     } catch (_) { return null; }
     return null;

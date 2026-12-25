@@ -21,7 +21,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
-import { openFloat, moreAct } from './surface-matrix-credit-lib.mjs';
+import { openFloat, moreAct, closeDetail, zShown } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -105,7 +105,7 @@ try {
 
     t.step('close counting float − 150');
     await moreAct(page, '#bq-close-day');
-    await page.waitForSelector('#bq-cloture.is-open #bqclo-count', { timeout: 15000 });
+    await closeDetail(page);
     const clo = await page.$eval('#bq-cloture', (e) => e.innerText.replace(/\s+/g, ' '));
     check(/Sorties de caisse − 150 MAD/.test(clo) && new RegExp('Attendu en caisse ' + (float - 150) + ' MAD').test(clo), `the closing sheet shows the cash-out and expects float − 150 (« ${clo.slice(clo.indexOf('Fond'), clo.indexOf('Espèces comptées'))}»)`);
     check(/Sorties de caisse − 150 MAD Espèces du jour [−-]\s?150 MAD Attendu en caisse/.test(clo), 'the closing sheet gives the day cash without the float (sales − cash-out), before the drawer total');
@@ -113,7 +113,7 @@ try {
     const expected = Math.round((float - 150) * 100) / 100;
     await page.$eval('#bqclo-count', (e, v) => { e.value = String(v); e.dispatchEvent(new Event('input', { bubbles: true })); }, expected);
     await page.click('#bqclo-close');
-    await page.waitForSelector('#bq-zsheet.is-open', { timeout: 15000 });
+    await zShown(page);
     const gaps = await page.evaluate((m) => (window.KiwiCloseFollowUp ? window.KiwiCloseFollowUp.pending(m) : []), shop.merchant);
     check(gaps.length === 0, `counting float − 150 closes without a gap (${JSON.stringify(gaps.map((g) => g.gapCents))})`);
   });

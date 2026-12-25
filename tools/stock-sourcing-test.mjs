@@ -166,7 +166,7 @@ const tomates = { id: 'tom', name: 'Tomates', unit: 'kg', costPerUnit: 0, suppli
         <div class="st-md-list">OLD-SUPPLIERS</div>
       </div>
       <div class="st-md-section">
-        <div class="st-md-section-t">Historique des mouvements</div>
+        <div class="st-md-section-t" data-st-mv-history>Historique des mouvements</div>
         <div class="st-md-list">MOVES</div>
       </div>`;
   const html = api.detail(nascarpon, legacy);

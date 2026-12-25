@@ -9,12 +9,12 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
     /* ---------- Server / staff data ---------- */
     /* status: 'on' (3la khidma) | 'pause' (en pause) | 'off' (clocked out) */
     const servers = {
-      YA: { id: 'YA', name: 'Yassir A.',  color: '#3FB67A', status: 'on',    breakStart: null, since: '08:12' },
+      YA: { id: 'YA', name: 'Yassir A.',  color: '#0E805C', status: 'on',    breakStart: null, since: '08:12' },
       ME: { id: 'ME', name: 'Mehdi K.',   color: '#1F5D3C', status: 'pause', breakStart: Date.now() - 8 * 60 * 1000, since: '08:00' },
-      KA: { id: 'KA', name: 'Karim B.',   color: '#D49F2E', status: 'on',    breakStart: null, since: '08:30' },
+      KA: { id: 'KA', name: 'Karim B.',   color: '#8A6210', status: 'on',    breakStart: null, since: '08:30' },
       SO: { id: 'SO', name: 'Sofia L.',   color: '#7A5BC9', status: 'on',    breakStart: null, since: '11:00' },
       HA: { id: 'HA', name: 'Hamza T.',   color: '#B85245', status: 'off',   breakStart: null, since: '·' },
-    };const ROSTER_PALETTE = ['#3FB67A', '#1F5D3C', '#D49F2E', '#2B5C68', '#7A5BC9', '#B26B0F', '#4F7560', '#B85245'];
+    };const ROSTER_PALETTE = ['#0E805C', '#1F5D3C', '#8A6210', '#2B5C68', '#7A5BC9', '#B26B0F', '#4F7560', '#B85245'];
     let liveTeamMerchant = '';
     let liveTeamBusy = false;
     let liveTeamTimer = null;/* This poll ran every second, all day, on every till: the largest single
@@ -390,7 +390,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
            elle se valide ou s'annule, jamais par inadvertance. */
         if (mode === 'order') {
           if (orderInProgressCount() > 0) {
-            toast(tr('Valide ou annule la commande d\'abord'));
+            toast(tr('Validez ou annulez la commande d\'abord'), 'warn');
             return;
           }
           cancelNewOrder();
@@ -710,7 +710,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
        son montant, enregistrée par markSplitPartPaid comme au livré. Une part
        vide par article n'existe pas au livré : tillKitShareMap relie le numéro
        de part du kit à la part livrée. */
-    let tillKitShare = null, tillKitShareMap = null, tillKitSplitKey = '';/* La remise dans le volet (étape 4 (4), §10.31). <k-discount> choisit le
+    let tillKitShare = null, tillKitShareMap = null, tillKitSplitKey = '', tillKitCash = null;/* La remise dans le volet (étape 4 (4), §10.31). <k-discount> choisit le
        mode, la valeur et le motif ; remiseState reçoit le même état que la
        fenêtre livrée et applyRemise() fait le reste : politique des
        pourcentages, accord du responsable (requireManager), plafond au
@@ -783,7 +783,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
       showEmpty = tillKitAfter(showEmpty);
       setMode = tillKitAfter(setMode);
       openKds = tillKitAfter(openKds);
-      closeKds = tillKitAfter(closeKds);
+      closeKds = tillKitAfter(closeKds); setVrapView = tillKitAfter(setVrapView);
       const persistShiftShipped = persistShift;
       persistShift = function () {
         const r = persistShiftShipped.apply(this, arguments);
@@ -830,7 +830,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
         }
         if (wlSeating) {  // choosing a table for a waitlist party
           if (t.status === 'khawya') seatPartyAt(id);
-          else toast(tr('Table occupée, choisis une table libre'));
+          else toast(tr('Table occupée, choisissez une table libre'));
           return;
         }
         if (t.status === 'khawya')  { openNewTableModal(id); return; }
@@ -990,6 +990,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
 
       // The full bill follows the same one-tap rule as the compact bill.
       const voidBtn = e.target.closest('.or-item-void-btn[data-review-action="void"]');
+      if (voidBtn && mode === 'vrap') { const row = voidBtn.closest('[data-review-uid]'); closeOrderReviewModal(); if (row) changeCartLineQty(row.dataset.reviewUid, -1); return; }
       if (voidBtn && selectedId) {
         const row = voidBtn.closest('[data-review-uid]');
         const line = row && (tableOrders[selectedId] || []).find(item => item.uid === row.dataset.reviewUid);
@@ -1063,8 +1064,8 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
     /* ---------- Right panel actions ---------- */
     $('#rp-close').addEventListener('click', () => {
       if (mode === 'vrap') {
-        // Clear the working cart entirely
-        clearCart();
+        // Clear the working cart entirely, « Reprendre » pendant douze secondes
+        takeawayWipe();
         return;
       }
       /* LA CROIX, EN MODE COMMANDE. Elle tombait jusqu'ici dans closeRightPanel()
@@ -1075,7 +1076,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
          les jette pas d'un doigt distrait · le panneau reste, et le serveur
          tranche lui-même entre envoyer et annuler. */
       if (mode === 'order') {
-        if (orderInProgressCount() > 0) { toast(tr('Valide ou annule la commande d\'abord')); return; }
+        if (orderInProgressCount() > 0) { toast(tr('Validez ou annulez la commande d\'abord'), 'warn'); return; }
         cancelNewOrder();
         return;
       }
@@ -1169,7 +1170,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
               window.KiwiAuthAct?.({ kind: 'cancel_table', key: 'act.cancel_table', args: { table: tid } });
               requireTillOperator(`Annuler la table ${tid} et prévenir la cuisine`, async (who) => {
                 try { await cancelSentTable(tid, who); }
-                catch (err) { toast(tr(`Table ${tid} conservée · ${err.message || 'annulation non transmise'}`)); }
+                catch (err) { toast(tr(`Table ${tid} conservée · ${tillWhy(err)}`)); }
               }, tableCancelNeedsServer(tid) ? TILL_NEEDS_SERVER : undefined);
               return;
             }
@@ -1200,7 +1201,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
               try {
                 await cancelSentTable(tid, who);
               } catch (err) {
-                toast(tr(`Table ${tid} conservée · ${err.message || 'annulation non transmise'}`));
+                toast(tr(`Table ${tid} conservée · ${tillWhy(err)}`));
               }
             }, tableCancelNeedsServer(tid) ? TILL_NEEDS_SERVER : undefined);
           }
@@ -1332,7 +1333,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
     });
     $('#pay-charge-order').addEventListener('click', () => {
       if (!selectedId) return;
-      if (tableHasOpenSplit(selectedId)) { toast(tr('Un split est en cours sur cette table : reprenez-le depuis l\'addition')); return; }
+      if (tableHasOpenSplit(selectedId)) { toast(tr('Un partage est en cours sur cette table : reprenez-le depuis l\'addition')); return; }
       if (orderInProgressCount() > 0) validateOrder(selectedId);
       if (currentTotal() > 0) openCashModal();
       else settleOfferedBill();
@@ -1755,6 +1756,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
           (e && e.detail && e.detail.ids) || [],
           (e && e.detail && e.detail.voidEvents) || []
         );
+        releaseVoidedShares();
       } catch (_) {}
     });
     /* Le sondage qui a précédé cet écouteur ne se rejouera pas tout seul. */
@@ -1837,7 +1839,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
     });
     $('#cl-cancel').addEventListener('click', () => { if (clNewMode) { clNewMode = false; clPaint(); } else closeClientModal(); });
     $('#cl-confirm').addEventListener('click', () => {
-      if (!clNewMode) { clNewMode = true; clPaint(); setTimeout(() => { try { $('#cl-new-name').focus(); } catch (_) {} }, 80); return; }
+      if (!clNewMode) { clNewMode = true; clPaint(); setTimeout(() => { try { $($('#cl-new-name').value ? '#cl-new-phone' : '#cl-new-name').focus(); } catch (_) {} }, 80); return; }
       const name = ($('#cl-new-name').value || '').trim();
       const phone = ($('#cl-new-phone').value || '').trim();
       /* Un carnet de noms sans numéro ne sert à rien le jour où le patron veut
@@ -2250,7 +2252,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
         return;
       }
       if (v === 'forgot') {
-        toast(tr('SOS · contacte le manager'));
+        toast(tr('SOS · contactez le manager'));
         return;
       }
       if (pinBuffer.length >= 4) return;
@@ -2413,7 +2415,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
     });
     $('#msg-send').addEventListener('click', async () => {
       const text = $('#msg-input').value.trim();
-      if (!text) { toast(tr('Écris un message d\'abord')); return; }
+      if (!text) { toast(tr('Écrivez un message d\'abord')); return; }
       const sentTo = activeServerCount();
       const target = msgTargetId === 'ALL'
         ? `équipe (${sentTo} serveur${sentTo > 1 ? 's' : ''} en service)`
@@ -2468,7 +2470,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
         refreshTableNode(splitState.tableId);
       }
       $('#split-modal').classList.remove('is-open');
-      toast(tr('Split en pause · reprends quand tu veux'));
+      toast(tr('Partage en pause · reprenez quand vous voulez'));
       if (selectedId === splitState.tableId) renderRightPanel(selectedId);
     });
     const _origMarkPaid = markSplitPartPaid;
@@ -2509,6 +2511,12 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
     window.KiwiRestaurantReopen = {
       originalTable(entry) {
         return String(entry?.reopenSnapshot?.table || '').trim();
+      },
+      /* Une part d'un partage en cours : la table sert encore, il n'y a rien à rouvrir.
+         « Annuler la vente » rend l'argent et la part redevient à régler. */
+      visitOpen(entry) {
+        const flow = String(entry?.reopenSnapshot?.split?.id || '');
+        return !!flow && Array.from(tableSplits.values()).some(s => s && String(s.id) === flow && splitPaidCount(s) < s.parts.length);
       },
       freeTables(original) {
         return Object.keys(tables).filter(id => {
@@ -2559,13 +2567,14 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
              d'origine reviennent avec la ligne. */
           const restored = { id: line.id != null && line.id !== '' ? line.id : 'reopen-' + index,
             name: String(line.baseName || line.name || 'Article'), qty,
-            price: Number(line.total || 0) / qty, sent: true, reopenedBill: true };
+            price: Number(line.total || 0) / qty, sent: true, reopenedBill: saleId || true, orderSession: String(result.sessionId) };
           if (line.uid) restored.uid = line.uid;
           if (line.note) restored.note = line.note;
           if (Array.isArray(line.opts) && line.opts.length) restored.opts = JSON.parse(JSON.stringify(line.opts));
           if (line.optSig) restored.optSig = line.optSig;
           ['kind', 'formulaUid', 'formulaName', 'slotLabel'].forEach(key => { if (line[key]) restored[key] = line[key]; });
           if (line.promo && typeof line.promo === 'object') restored.promo = JSON.parse(JSON.stringify(line.promo));
+          if (+line.offered > 0) Object.assign(restored, { offered: +line.offered, offeredBy: String(line.offeredBy || '') });   /* « Offert », et son prix à remettre */
           return restored;
         }));
         if (snap.split && Array.isArray(snap.split.parts)) {
@@ -2601,7 +2610,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
           refreshTableNode(splitState.tableId);
         }
         $('#split-modal').classList.remove('is-open');
-        toast(tr('Split en pause · reprends quand tu veux'));
+        toast(tr('Partage en pause · reprenez quand vous voulez'));
         if (selectedId === splitState.tableId) renderRightPanel(selectedId);
       }
     }, true);const remiseModal = $('#remise-modal');
@@ -2828,7 +2837,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
       }
       if (e.target.closest('#ho-verify-confirm')) {
         const inc = handoverState.incoming;
-        if (!inc) { toast(tr('Choisis le caissier entrant')); return; }
+        if (!inc) { toast(tr('Choisissez le caissier entrant')); return; }
         /* Le caissier ENTRANT confirme, personne d'autre : le pavé le dit, et un
            « oui » du serveur pour une autre personne est refusé sur le pavé.
            Sur un vrai commerce la preuve de l'acteur ne vient que du serveur. */
@@ -2870,7 +2879,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
         } else if (selectedId) {
           openRemiseModal(selectedId);
         } else {
-          toast(tr('Sélectionne une table'));
+          toast(tr('Sélectionnez une table'));
         }
       } else if (name === 'edit-discount') {
         if (mode === 'vrap') {
@@ -2897,11 +2906,11 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
           /* Deleting the flow here kept the paid tenders in the ledger but put
              the full bill back on screen, so the remainder could be charged a
              second time. Once money has entered, the split must be completed. */
-          toast(tr('Split déjà encaissé en partie · termine les parts restantes'));
+          toast(tr('Addition déjà encaissée en partie · terminez les parts restantes'));
           return;
         }
         const splitTable = selectedId;
-        (window.KiwiCaisseLang && window.KiwiCaisseLang.ask ? window.KiwiCaisseLang.ask : (m) => Promise.resolve(window.confirm(tr(m))))(tr('Annuler le split en cours ?'), { danger: true }).then((yes) => {
+        (window.KiwiCaisseLang && window.KiwiCaisseLang.ask ? window.KiwiCaisseLang.ask : (m) => Promise.resolve(window.confirm(tr(m))))(tr("Annuler le partage ?") + '\n\n' + tr("L'addition redevient entière, aucune part n'a été encaissée."), { danger: true, confirm: 'Annuler le partage', cancel: 'Garder le partage' }).then((yes) => {
           if (!yes || !tableSplits.has(splitTable)) return;
           tableSplits.delete(splitTable);
           const t = tables[splitTable];
@@ -2910,15 +2919,18 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
             refreshTableNode(splitTable);
           }
           renderRightPanel(splitTable);
-          toast(tr('Split annulé'));
+          toast(tr('Partage annulé'));
         });
       }
     });
     /* ---------- Bootstrap menu (vente rapida) ---------- */
     /* La carte du commerçant, avant le premier rendu : le miroir local d'abord
        · instantané, et il marche hors ligne · puis le serveur, qui repeindra si
-       le patron a changé quelque chose depuis. */
+       le patron a changé quelque chose depuis. Un second passage quand les scripts
+       différés sont là (menu-promos.js, menu-i18n.js) : une carte inchangée n'est
+       jamais repeinte, et la caisse restait sans offres ni traductions. */
     try { rebuildCarte(); } catch (_) {}
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { try { rebuildCarte(); } catch (_) {} }, { once: true });
     renderCatPills();
     renderMenu();
     updateTeamCount();
@@ -3303,33 +3315,18 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
     let vrapSelectedPaidNum = null;
     $('#vrap-board').addEventListener('click', (e) => {
       if (e.target.closest('#vrap-new-order')) {
-        // Start a fresh order · drop any edit state and the working cart
-        currentOrder().setEditing(null);
-        clearCart();
+        // Start a fresh order · the one being typed waits on the board, an open one keeps its additions
+        takeawayPark(); clearCart();
         setVrapView('builder');
         if (window.lucide) lucide.createIcons();
         return;
       }
-      const rdy = e.target.closest('[data-vrap-ready]');
-      if (rdy) { vrapMarkReady(Number(rdy.dataset.vrapReady)); return; }
+      if (takeawayCardTap(e)) return;   /* prête, envoyer, remettre, retirer du suivi (caisse-takeaway-more.js) */
       const cancel = e.target.closest('[data-vrap-cancel]');
       if (cancel) {
         cancelOrderProTakeaway(kdsOrders.find(x => x && x.num === Number(cancel.dataset.vrapCancel)));
         return;
       }
-      const send = e.target.closest('[data-vrap-send]');
-      if (send) {
-        const order = kdsOrders.find(x => x && x.num === Number(send.dataset.vrapSend));
-        if (order && dispatchHeldTakeaway(order, false, true)) {
-          renderVrapBoard();
-          toast(tr(`Commande ${ticketNo(order)} envoyée en cuisine · paiement en attente`));
-        }
-        return;
-      }
-      const ho = e.target.closest('[data-vrap-handover]');
-      if (ho) { vrapHandover(Number(ho.dataset.vrapHandover)); return; }
-      const archive = e.target.closest('[data-vrap-archive]');
-      if (archive) { vrapArchivePaid(Number(archive.dataset.vrapArchive)); return; }
       const exp = e.target.closest('[data-exp-reprendre]');
       if (exp) { reprendreExpired(exp.dataset.expReprendre); return; }
       const dismiss = e.target.closest('[data-exp-dismiss]');
@@ -3410,21 +3407,9 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
          * jamais en silence. Un refus autoritaire retire aussi une commande
          * déjà connue en préparation ; il ne réécrit jamais son paiement. */
         try {
-          const dead = new Set((expired || []).map(e => e && String(e.id || '')));
-          if (dead.size) {
-            for (let i = kdsOrders.length - 1; i >= 0; i--) {
-              const t = kdsOrders[i];
-              if (!t || !t.opId || !dead.has(String(t.opId))) continue;
-              const gone = (expired || []).find(e => e && String(e.id || '') === String(t.opId));
-              retireRejectedKitchenTicket(t);
-              try { toast(tr(`${ticketNo(t)} refusée ou annulée · retirée de la cuisine`)); } catch (_) {}
-              void gone;
-              touched = true;
-            }
-            if (touched) { try { persistShift(); } catch (_) {} }
-          }
+          if (kitchenPaper.bury(expired)) { touched = true; try { persistShift(); } catch (_) {} }   /* kitchen-table-void.js */
           const freshExpired = (Array.isArray(expired) ? expired.slice(0, 50) : [])
-            .filter(e => e && e.id && !dismissedExpiredIds.has(String(e.id)));
+            .filter(e => e && e.id && !e.cancelled && !dismissedExpiredIds.has(String(e.id)));   // annulée exprès : pas « à reprendre »
           if (JSON.stringify(freshExpired.map(e => e && e.id)) !== JSON.stringify(expiredOrders.map(e => e && e.id))) {
             expiredOrders = freshExpired;
             touched = true;
@@ -3486,6 +3471,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
            attachOrderProTable can then reject a stale order from an earlier
            visit to the same physical table. */
         const seatsChanged = !sameMap(seats, phoneSeats, (a, b) => a.session === b.session);
+        const paidThere = (m) => (selectedId != null && (m.get(tableKey(selectedId)) || {}).creditCents) || 0, creditMoved = paidThere(seats) !== paidThere(phoneSeats);   // une part prise ou annulée ailleurs
         phoneSeats.clear(); seats.forEach((v, k) => phoneSeats.set(k, v));
         /* Session closure is the durable settlement fact. It wins even when
            the shared floor document is busy and misses its best-effort close. */
@@ -3506,12 +3492,12 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
           delete orders[id];
           currentOrder().removeTable(id);
           tableSettlement().project(tables[id], {}, ['discount']);
-          tableSettlement().project(tables[id], {}, next ? ['orderNo', 'timerSession'] : ['orderNo']);
+          tableSettlement().project(tables[id], {}, next ? ['orderNo', 'timerSession', 'client'] : ['orderNo', 'client']);
           if (selectedId === id) closeRightPanel();
           refreshTableNode(id);
           touched = true;
         });
-        (delta || []).forEach(o => { opIngest(o); touched = true; });
+        (delta || []).forEach(o => { opIngest(o); touched = true; }); tellUntold(all);   /* ce que la file n'a pas entendu (caisse-takeaway-more.js) */
 
         /* ── LA SECONDE CHANCE ────────────────────────────────────────────
          * `delta` ne présente une commande qu'UNE fois : c'est le curseur
@@ -3567,6 +3553,8 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
         phonePending.clear(); pend.forEach((v, k) => phonePending.set(k, v));
 
         if (changed) { storeIsReal() ? renderRealGrid() : renderSalle(); }
+        /* L'addition ouverte suit : la part annulée ici, prise au téléphone, restait déduite (70,25 demandés pour 140,50). */
+        if (creditMoved && mode !== 'vrap' && tables[selectedId]) mode === 'order' ? renderOrderPanel(selectedId) : renderRightPanel(selectedId);
         if (touched) {
           updateKdsCount();
           if (kdsEl.classList.contains('is-open')) kdsPaint();
@@ -3649,30 +3637,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
         toast(tr('Commande introuvable dans la caisse'));
         return false;
       },
-      printOrder(orderId) {
-        const local = opTickets.get(orderId);
-        if (local) {
-          printKitchenTickets(local, local.items || [], { remote: false, force: true });
-          toast(tr('Impression du bon envoyée'));
-          return true;
-        }
-        let remote = null;
-        try {
-          const orders = window.KiwiOrderInbox && KiwiOrderInbox.orders && KiwiOrderInbox.orders();
-          remote = orders && orders[orderId];
-        } catch (_) {}
-        if (remote) {
-          opIngest(Object.assign({}, remote, { localKitchenAction: true }));
-          const created = opTickets.get(orderId);
-          if (created) {
-            printKitchenTickets(created, created.items || [], { remote: false, force: true });
-            toast(tr('Impression du bon envoyée'));
-            return true;
-          }
-        }
-        toast(tr('Commande introuvable pour impression'));
-        return false;
-      },
+      printOrder: (orderId) => kitchenPaper.printOrder(orderId),
       sessionOf: phoneSessionOf,
       serverFor: serverNameFor,
       /* La table est au plan de salle : sa commande en ligne y vit (orderpro-inbox.js groups). */
@@ -3838,7 +3803,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
       let alreadyFailed = '';
       try { alreadyFailed = sessionStorage.getItem(RESTORE_FAIL_FLAG) || ''; } catch (_) {}
       if (alreadyFailed && alreadyFailed === restoreStamp) {
-        setTimeout(() => toast(tr('Service non restauré · il est conservé, préviens le support'), 'danger'), 800);
+        setTimeout(() => toast(tr('Service non restauré · il est conservé, prévenez le support'), 'danger'), 800);
         return;
       }
       try {
@@ -3860,8 +3825,8 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
         try { sessionStorage.setItem(RESTORE_FAIL_FLAG, restoreStamp); flagged = true; } catch (_) {}
         if (flagged) { try { location.reload(); return; } catch (_) {} }
         setTimeout(() => toast(tr(stashed
-          ? 'Service non restauré · il est conservé, préviens le support'
-          : 'Service non restauré · préviens le support'), 'danger'), 800);
+          ? 'Service non restauré · il est conservé, prévenez le support'
+          : 'Service non restauré · prévenez le support'), 'danger'), 800);
       }
     })();
     /* Autosave · covers refresh, tab close and crashes.

@@ -20,7 +20,7 @@ for (const action of ['fair', 'optimize', 'template-save', 'template-apply', 'co
   assert.equal((team.match(new RegExp(`data-action="kt-plan-${action}"`, 'g')) || []).length, 1, `${action} stays wired exactly once`);
 }
 assert.match(team, /pending\.length\+opportunityClaims \? `<button[^`]*kt-plan-requests/, 'requests action only appears when work exists');
-assert.match(team, /<details class="kt-plan-tools">/, 'secondary controls live in a collapsed, labelled tools area');
+assert.match(team, /<details class="kt-plan-tools"\$\{document\.querySelector/, 'secondary controls live in a collapsed, labelled tools area');
 assert.match(team, /data-action="kt-plan-clear"[\s\S]*data-action="kt-plan-apply"/, 'period maintenance remains available but is demoted');
 assert.match(team, /handlers\['kt-plan-clear'\][\s\S]{0,1400}duration: 10000, action: removed\.length \? \{ label: undoLabel, onClick/, 'clearing a period offers « Annuler » for ten seconds');
 assert.match(fs.readFileSync(new URL('../assets/planning/clear-undo.js', import.meta.url), 'utf8'), /if \(row\[d\] === undefined\) \{ row\[d\] = v;/, 'undo never overwrites a shift typed since (tools/planning-clear-undo-test.mjs runs it)');
@@ -63,7 +63,7 @@ assert.match(team, /function applyLiveTeam\(\)\s*\{\s*if \(teamIsBeingEdited\(\)
 assert.match(team, /if \(live\.liveTeamPendingRender\) applyLiveTeam\(\);/,'the deferred repaint is flushed when the editor closes');
 assert.match(team, /if \(touched\) persistTeams\(\);/, 'unchanged pointed hours do not write to localStorage every second');
 assert.match(team, /<div class="kpg-toolbar" data-zone="toolbar">\$\{periodPillsHtml\(T\)\}\$\{periodNavigatorHtml\(T, period\)\}<\/div>/, 'the period controls sit in the one page toolbar, which wraps by itself');
-assert.match(team, /<details class="kt-plan-tools">/, 'advanced tools stay folded under one summary');
+assert.match(team, /<details class="kt-plan-tools"\$\{document\.querySelector/, 'advanced tools stay folded under one summary');
 assert.match(team, /<div class="kx-kpi-strip" data-zone="figures">/, 'the planning figures are the shared strip, which folds by itself on a phone');
 assert.match(team, /data-kpg-exempt tabindex="0" role="region"/, 'only the week grid is exempt from the template, as a labelled scroll region');
 /* Ce contrôle porte sur la cohérence, pas sur un numéro. Épingler `?v=8`

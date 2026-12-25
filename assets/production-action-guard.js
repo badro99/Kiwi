@@ -5,7 +5,9 @@
   'use strict';
 
   const GUARDED = new Set([
-    'ret-approve', 'ret-refuse', 'ret-exchange', 'ret-block', 'ret-policy-save',
+    'ret-approve', 'ret-refuse', 'ret-exchange', 'ret-block',
+    /* 'ret-policy-save' est parti le 24 déc. 2026 : sur un vrai compte il enregistre
+     * la fenêtre de retour (pages-pro/returns-policy.js) et ce garde l'en empêchait. */
     'ret-refund-original', 'ret-refund-credit', 'ret-refund-whatsapp',
     'appt-export', 'appt-auto-toggle', 'appt-cancel-confirm',
     'svc-export', 'svc-season', 'svc-season-edit', 'svc-ai-action',

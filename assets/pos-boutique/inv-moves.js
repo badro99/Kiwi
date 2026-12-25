@@ -1,7 +1,7 @@
 /* La caisse boutique · « Mouvements de stock », en LECTURE (propriétaire,
  * validé 2026-10-27, lancé 2026-10-28).
  *
- * Aujourd'hui la caisse ne montrait les mouvements que produit par produit,
+ * La caisse ne montrait les mouvements que produit par produit,
  * dans la fiche article. Ici, la vue d'ensemble : tuiles, recherche, période,
  * type, catégorie, et la table (date, produit, type, quantité, avant → après,
  * employé, source, référence). La même lecture que la page du tableau de bord
@@ -22,10 +22,19 @@ const MODULE = 'boutique';
 const MAX_ROWS = 300;
 /* Ce que caisse-lang ne traduit pas encore (même forme que livraisons.js). */
 const PHRASES = {
-  "Tableau de bord": ["Dashboard","لوحة القيادة"],
+  "Produit": ["Product","المنتج"],
+  "Qté": ["Qty","الكمية"],
+  "Avant → après": ["Before → after","قبل ← بعد"],
+  "Employé": ["Employee","الموظف"],
+  "Source": ["Source","المصدر"],
+  "Référence": ["Reference","المرجع"],
+  "Tout": ["All","الكل"],
+  "7 jours": ["7 days","7 أيام"],
+  "30 jours": ["30 days","30 يومًا"],
+  "90 jours": ["90 days","90 يومًا"],
+  "12 mois": ["12 months","12 شهرًا"],
   "Retour": ["Back","رجوع"],
   "Nouveau mouvement": ["New movement","حركة جديدة"],
-  "Import": ["Import","استيراد"],
   "Aucun mouvement trouvé": ["No movements found","لم يتم العثور على أي حركة"],
   "Changez la période ou les filtres.": ["Change the period or the filters.","غيّر الفترة أو عوامل التصفية."],
   "En attente de synchro": ["Waiting to sync","في انتظار المزامنة"],
@@ -45,7 +54,7 @@ const PHRASES = {
   "Type de mouvement": ["Movement type","نوع الحركة"],
   "Tous les types": ["All types","كل الأنواع"],
   "Toutes catégories": ["All categories","كل الفئات"],
-  "Les ventes, retours et échanges de la caisse s’écrivent ici automatiquement. Les modifications de stock faites au tableau de bord n’y figurent pas.": ["Till sales, returns and exchanges are written here automatically. Stock changes made on the dashboard do not appear here.","تُسجَّل هنا مبيعات الصندوق ومرتجعاته وعمليات الاستبدال تلقائياً. تعديلات المخزون من لوحة القيادة لا تظهر هنا."],
+  "Chaque changement de stock laisse une ligne ici, qu’il vienne d’une caisse, du tableau de bord ou d’une commande en ligne. Les corrections plus anciennes faites au tableau de bord n’y figurent pas.": ["Every stock change leaves a line here, whether it comes from a till, the dashboard or an online order. Older corrections made on the dashboard are not listed.","كل تغيير في المخزون يترك سطرًا هنا، سواء جاء من صندوق أو من لوحة القيادة أو من طلب عبر الإنترنت. التصحيحات الأقدم التي تمت من لوحة القيادة لا تظهر هنا."],
 };
 const tr = (s) => {
   const C = window.KiwiCaisseLang;
@@ -58,12 +67,10 @@ const tr = (s) => {
 const f = { q: '', days: 0, type: '', cat: '' };
 const IO = { in: 'in', out: 'out', flat: '' };   // classes de couleur des tuiles   // le dernier filtre, le temps de la session
 
-function source(s) {
-  if (s === 'caisse') return tr('Caisse');
-  if (s === 'dashboard') return tr('Tableau de bord');
-  if (s === 'import') return tr('Import');
-  return s || '·';
-}
+/* « +3 » se lit de gauche à droite, en arabe aussi ; « avant → après » suit le sens
+ * de la page, flèche comprise. */
+const ltr = (s) => '<bdi dir="ltr">' + String(s).replace(/-/g, '−') + '</bdi>';
+const flow = (a, b) => (/←/.test(tr('Avant → après')) ? ltr(a) + ' ← ' + ltr(b) : ltr(a + ' → ' + b));
 function rowsFor(MZ) {
   const q = { module: MODULE, shared: true, q: f.q, type: f.type, categoryId: f.cat };
   if (f.days) q.from = Date.now() - f.days * 86400000;
@@ -84,10 +91,10 @@ function table(rows, esc) {
       + '<td class="bqm-mut">' + esc(when(m.at)) + (m.pending ? '<small>' + esc(tr('En attente de synchro')) + '</small>' : '') + '</td>'
       + '<td><b>' + esc(m.product || '·') + '</b>' + (m.variant ? '<small>' + esc(m.variant) + '</small>' : '') + '</td>'
       + '<td><span class="bqm-chip ' + io + '">' + esc(tr(m.typeLabel || 'Mouvement')) + '</span></td>'
-      + '<td class="bqm-qty ' + io + '">' + (m.dir > 0 ? '+' : '−') + Math.abs(m.qty) + '</td>'
-      + '<td class="bqm-mut">' + (m.before == null ? '·' : esc(m.before + ' → ' + m.after)) + '</td>'
-      + '<td>' + esc(m.actor || '·') + '</td>'
-      + '<td class="bqm-mut">' + esc(source(m.source)) + '</td>'
+      + '<td class="bqm-qty ' + io + '">' + ltr((m.dir > 0 ? '+' : '−') + Math.abs(m.qty)) + '</td>'
+      + '<td class="bqm-mut">' + (m.before == null ? '·' : flow(esc(m.before), esc(m.after))) + '</td>'
+      + '<td>' + esc(m.actor || '·') + (m.aside ? '<small>' + esc(m.aside) + '</small>' : '') + '</td>'
+      + '<td class="bqm-mut">' + esc(m.sourceLabel || '·') + '</td>'
       + '<td class="bqm-mut">' + esc(m.ref || '·') + (m.note ? '<small>' + esc(m.note) + '</small>' : '') + '</td>'
       + '</tr>';
   }).join('');
@@ -102,9 +109,9 @@ function paint(el, MZ, d) {
   const tile = (l, v, cls, s) => '<div class="bqm-kpi"><span>' + d.esc(l) + '</span><b class="' + cls + '">' + v + '</b><small>' + d.esc(s) + '</small></div>';
   const kp = el.querySelector('#bqm-kpis');
   if (kp) kp.innerHTML = tile(tr('Mouvements'), t.count, IO.flat, f.days ? tr('{n} derniers jours').replace('{n}', String(f.days)) : tr('Tout l’historique'))
-    + tile(tr('Entrées'), '+' + t.entries, IO.in, tr('Pièces ajoutées'))
-    + tile(tr('Sorties'), '−' + t.exits, IO.out, tr('Pièces sorties'))
-    + tile(tr('Solde'), (bal >= 0 ? '+' : '−') + Math.abs(bal), IO.flat, tr('Variation nette'));
+    + tile(tr('Entrées'), ltr('+' + t.entries), IO.in, tr('Pièces ajoutées'))
+    + tile(tr('Sorties'), ltr('−' + t.exits), IO.out, tr('Pièces sorties'))
+    + tile(tr('Solde'), ltr((bal >= 0 ? '+' : '−') + Math.abs(bal)), IO.flat, tr('Variation nette'));
   const res = el.querySelector('#bqm-res');
   if (res) res.innerHTML = table(rows, d.esc);
   d.icons();
@@ -184,7 +191,7 @@ export function openMoves(d) {
     + '<select id="bqm-cat" aria-label="' + esc(tr('Catégorie')) + '">' + opt('', tr('Toutes catégories'), f.cat) + cats.map((c) => opt(c.id, c.name, f.cat)).join('') + '</select>'
     + '</div>'
     + '<div id="bqm-res"></div>'
-    + '<div class="bqm-foot"><i data-icon="info"></i><span>' + esc(tr('Les ventes, retours et échanges de la caisse s’écrivent ici automatiquement. Les modifications de stock faites au tableau de bord n’y figurent pas.')) + '</span></div>'
+    + '<div class="bqm-foot"><i data-icon="info"></i><span>' + esc(tr('Chaque changement de stock laisse une ligne ici, qu’il vienne d’une caisse, du tableau de bord ou d’une commande en ligne. Les corrections plus anciennes faites au tableau de bord n’y figurent pas.')) + '</span></div>'
     + '</div>';
   d.setModal(html, (el) => {
     el.style.width = 'min(1120px, 96vw)';

@@ -18,10 +18,10 @@
  * Kiwi.handlers['nav-expenses'], rendu par Kiwi.appPage comme les autres
  * pages pleines. Logique pure dans engine.js, rendu dans view.js, fiche dans
  * sheet.js, mots dans strings.js, style dans style.js. */
-import * as E from './engine.js?v=12';
+import * as E from './engine.js?v=13';
 import { tr } from './strings.js?v=6';
 import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel } from './view.js?v=10';
-import { openSheet, shrinkPhoto } from './sheet.js?v=17';
+import { openSheet, shrinkPhoto } from './sheet.js?v=19';
 import { ensureStyle } from './style.js?v=8';
 
 const ZONE = 'Africa/Casablanca';
@@ -148,6 +148,7 @@ function render(opts) {
   }
 }
 
+const shopType = () => window.KiwiVenue?.getVenueType?.() || '';
 /* L'établissement, puis le mois et ce qu'il contient : des faits, pas une devise. */
 function contextLine(view) {
   const n = view.rows.length;
@@ -250,11 +251,11 @@ function openRow(id) {
     return;
   }
   if (r.source === 'till' && r.guessed) {
-    openSheet({ mode: 'complete', row: r, today: businessToday(), suppliers: suppliers() }, callbacks);
+    openSheet({ shopType: shopType(), mode: 'complete', row: r, today: businessToday(), suppliers: suppliers() }, callbacks);
     return;
   }
   const stored = doc().list.find((x) => x.id === id) || r;
-  openSheet({ mode: 'edit', row: stored, today: businessToday(), suppliers: suppliers(), receiptUrl: stored.receiptKey ? receiptUrl(id) : '' }, callbacks);
+  openSheet({ shopType: shopType(), mode: 'edit', row: stored, today: businessToday(), suppliers: suppliers(), receiptUrl: stored.receiptKey ? receiptUrl(id) : '' }, callbacks);
 }
 
 /* « Garder les catégories devinées » : chaque retrait que le motif a classé
@@ -296,7 +297,7 @@ function exportCsv() {
 async function scanFile(file) {
   let photo = '';
   try { photo = await shrinkPhoto(file); } catch (_) { photo = ''; }
-  const sheet = openSheet({ mode: 'add', today: businessToday(), suppliers: suppliers(), photo, reading: true }, callbacks);
+  const sheet = openSheet({ shopType: shopType(), mode: 'add', today: businessToday(), suppliers: suppliers(), photo, reading: true }, callbacks);
   if (!photo) { sheet.scanFailed('read'); return; }
   try {
     const r = await fetch('/api/ai/expense-ocr', {
@@ -322,7 +323,7 @@ function bind(host) {
         loadSummary(S.month);
         render({ enter: true });
       } else if (act === 'add') {
-        openSheet({ mode: 'add', today: businessToday(), suppliers: suppliers() }, callbacks);
+        openSheet({ shopType: shopType(), mode: 'add', today: businessToday(), suppliers: suppliers() }, callbacks);
       } else if (act === 'scan') {
         const f = host.querySelector('[data-xp-file]');
         if (f) f.click();
@@ -391,14 +392,14 @@ function fromDocument(ent, extra) {
   const dup = E.docDuplicate(doc().list, ent);
   if (dup) {
     try { window.Kiwi.toast(tr('docAlready'), { type: 'info' }); } catch (_) {}
-    openSheet({ mode: 'edit', row: dup, today, suppliers: suppliers(), receiptUrl: dup.receiptKey ? receiptUrl(dup.id) : '' }, callbacks);
+    openSheet({ shopType: shopType(), mode: 'edit', row: dup, today, suppliers: suppliers(), receiptUrl: dup.receiptKey ? receiptUrl(dup.id) : '' }, callbacks);
     return { doneLabel: tr('docAdded') };
   }
   const photo = extra && /^data:image\/jpeg;base64,/.test(String(extra.photo || '')) ? extra.photo : '';
   return new Promise((resolve) => {
     let saved = false;
     const sheet = openSheet({
-      mode: 'add', today, suppliers: suppliers(), photo,
+      shopType: shopType(), mode: 'add', today, suppliers: suppliers(), photo,
       row: { vatCents: p.vatCents, method: p.method, note: p.ref ? tr('docNote', { n: p.ref }) : '' },
     }, { ...callbacks, onSave(row, x) { saved = true; callbacks.onSave(row, x); resolve({ doneLabel: tr('docAdded') }); } });
     sheet.applyScan({ amount: p.amountCents / 100, supplier: p.supplier, date: p.date, category: p.category });

@@ -291,7 +291,7 @@
       fix: { recipes: 'Compléter les recettes', count: 'Compter le stock', charges: 'Régler les commissions', pack: 'Régler les emballages', team: 'Ouvrir Paie & planning', expenses: 'Ouvrir Dépenses' },
       kpi: {
         foodTheo: 'Coût matière théorique', foodReal: 'Coût matière réel', prime: 'Prime cost', primeSub: 'matière et personnel',
-        primeTheo: 'sur le coût théorique', basket: 'Panier moyen', tickets: 'Tickets', be: 'Seuil de rentabilité',
+        primeTheo: 'sur le coût théorique', primeOver: 'les ventes ne couvrent pas encore la matière et le personnel', basket: 'Panier moyen', tickets: 'Tickets', be: 'Seuil de rentabilité',
         beOf: '{a} sur {b} ce mois-ci', beNoCosts: 'saisissez vos charges', beTooFew: 'trop peu chiffré', beNoSales: 'pas assez de ventes', beNegative: 'non atteignable',
       },
       chTitle: 'Par canal', chSub: 'Le personnel et les charges fixes ne sont pas répartis par canal : ils comptent seulement au total.',
@@ -360,7 +360,7 @@
       fix: { recipes: 'Complete recipes', count: 'Count stock', charges: 'Set commissions', pack: 'Set packaging', team: 'Open Payroll & schedule', expenses: 'Open Expenses' },
       kpi: {
         foodTheo: 'Theoretical food cost', foodReal: 'Actual food cost', prime: 'Prime cost', primeSub: 'food and labour',
-        primeTheo: 'on theoretical cost', basket: 'Average ticket', tickets: 'Tickets', be: 'Break-even',
+        primeTheo: 'on theoretical cost', primeOver: 'sales do not cover food and labour yet', basket: 'Average ticket', tickets: 'Tickets', be: 'Break-even',
         beOf: '{a} of {b} this month', beNoCosts: 'enter your costs', beTooFew: 'too few costs', beNoSales: 'not enough sales', beNegative: 'out of reach',
       },
       chTitle: 'By channel', chSub: 'Staff and fixed costs are not split by channel: they only count in the total.',
@@ -429,7 +429,7 @@
       fix: { recipes: 'إكمال الوصفات', count: 'جرد المخزون', charges: 'ضبط العمولات', pack: 'ضبط التغليف', team: 'فتح الأجور والتخطيط', expenses: 'فتح المصاريف' },
       kpi: {
         foodTheo: 'تكلفة المواد النظرية', foodReal: 'تكلفة المواد الفعلية', prime: 'التكلفة الأساسية', primeSub: 'المواد واليد العاملة',
-        primeTheo: 'على التكلفة النظرية', basket: 'متوسط التذكرة', tickets: 'التذاكر', be: 'عتبة المردودية',
+        primeTheo: 'على التكلفة النظرية', primeOver: 'المبيعات لا تغطي بعد المواد واليد العاملة', basket: 'متوسط التذكرة', tickets: 'التذاكر', be: 'عتبة المردودية',
         beOf: '{a} من {b} هذا الشهر', beNoCosts: 'أدخل مصاريفك', beTooFew: 'تكاليف غير كافية', beNoSales: 'مبيعات غير كافية', beNegative: 'غير قابلة للبلوغ',
       },
       chTitle: 'حسب القناة', chSub: 'المستخدمون والمصاريف الثابتة لا توزع حسب القناة: تُحتسب في المجموع فقط.',
@@ -474,6 +474,8 @@
   const madTxt = (v) => signed(Math.round(num(v))) + ' MAD';
   const cashTxt = (v) => { const x = r2(v); return signed(x, Number.isInteger(x) ? 0 : 2) + ' MAD'; };
   const pctTxt = (v) => (v == null ? '·' : signed(Math.round(num(v) * 10) / 10, 1) + ' %');
+  /* La première vente du jour face aux salaires de la journée : « 1 269 % » est juste et ne dit rien. */
+  const costPct = (v) => (num(v) > 100 ? '> 100 %' : pctTxt(v));
 
   const State = { range: '', open: new Set(), cv: new Map(), be: null, beAt: 0, timer: 0 };
   const PERIODS = ['aujourdhui', 'hier', 'septJours', 'trenteJours', 'moisDernier', 'trimestre', 'annee'];
@@ -695,7 +697,7 @@
         return `<button type="button" class="${cls}" data-mr-row="${r.key}" aria-expanded="${open}">`
           + `<span class="l">${esc(pre + t('rows.' + r.key))}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`
           + `<span class="v${v.na ? ' is-na' : ''}">${v.na ? esc(v.txt) : bdi(v.txt)}</span>`
-          + `<span class="p">${r.pct == null ? '' : bdi(pctTxt(r.pct))}</span>`
+          + `<span class="p">${r.pct == null ? '' : bdi((r.kind === 'minus' ? costPct : pctTxt)(r.pct))}</span>`
           + CHEVRON + `<span class="st-bar" aria-hidden="true"><i style="width:${width.toFixed(1)}%"></i></span></button>`
           + `<div class="mr-why" data-mr-why="${r.key}"${open ? '' : ' hidden'}>${w2.text.map((x) => `<p>${x}</p>`).join('')}${w2.fix || ''}</div>`;
       }).join('')
@@ -713,7 +715,7 @@
     out.push(k.foodReal == null ? tile(t('kpi.foodReal'), naOf(k.foodRealState), '', true)
       : tile(t('kpi.foodReal'), pctTxt(k.foodReal), esc(k.foodRealState === 'declared' ? t('declaredOnly') : t('ofHT'))));
     out.push(k.prime == null ? tile(t('kpi.prime'), naOf(k.primeState), esc(t('kpi.primeSub')), true)
-      : tile(t('kpi.prime'), pctTxt(k.prime), esc(k.primeBasis === 'theo' ? t('kpi.primeTheo') : t('kpi.primeSub'))));
+      : tile(t('kpi.prime'), costPct(k.prime), esc(t(k.prime > 100 ? 'kpi.primeOver' : k.primeBasis === 'theo' ? 'kpi.primeTheo' : 'kpi.primeSub'))));
     out.push(k.basket == null ? tile(t('kpi.basket'), '·', '', true) : tile(t('kpi.basket'), madTxt(k.basket), esc(ticketsTxt(k.tickets))));
     const be = k.breakEven;
     if (!be || be.need == null) {

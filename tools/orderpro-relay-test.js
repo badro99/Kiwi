@@ -157,7 +157,7 @@ async function get(fn, qs, headers = {}) {
   const caissePage = caisseTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-caisse.html'), 'utf8'));
   const kitchenPage = cuisineSource();
   ok('OrderPro affiche OPD sur le retrait',
-    /orderNumber\s*=\s*'OPD-'\s*\+\s*String\(res\.number/.test(orderProPage));
+    /function takeoutRef\(o\) \{ return 'OPD-' \+ \(\(o && o\.number\)/.test(orderProPage) && /orderNumber = takeoutRef\(o\);/.test(orderProPage));
   ok('la caisse distingue OP et OPD selon le mode OrderPro',
     /o\.opChannel\s*===\s*'kiwi'[\s\S]{0,320}'OPD-'\s*:\s*'OP-'/.test(caissePage));
   ok('la caisse donne aux commandes employé les initiales du serveur, pas OP',
@@ -174,7 +174,7 @@ async function get(fn, qs, headers = {}) {
   ok('l\'écran cuisine affiche les initiales sur un ticket employé',
     /var employeePrefix = serverInitials\(o\.server\);[\s\S]{0,100}employeePrefix \+ '-' \+ n/.test(kitchenPage));
   ok('le paiement employé envoie la référence commande au journal de caisse',
-    /const orderRef = serviceTableOrderRef\(id\);[\s\S]{0,3200}label: orderRef,[\s\S]{0,80}ref: orderRef/.test(
+    /const orderRef = serviceTableOrderRef\(id\);[\s\S]{0,3200}label: svSaleLabel\(id, orderRef\),[\s\S]{0,80}ref: orderRef/.test(
       serveurTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-serveur.html'), 'utf8'))));
   /* Le QR public est OrderPro depuis l'étape 3c (kiwi-order.html redirige
      vers lui) : ces garanties portent donc sur son code. */
@@ -184,10 +184,10 @@ async function get(fn, qs, headers = {}) {
   ok('le QR public joint la session à chaque commande à table',
     /table: orderMode === 'table' \? tableNumber : '',\s*session: SESSION\.id \|\| '',/.test(orderProPage));
   ok('le QR public sonde la révocation de sa session',
-    /const s = await NET\.sessionStatus\(SESSION\.id\);[\s\S]{0,300}s && s\.ok && s\.status !== 'open'[\s\S]{0,200}SESSION\.markClosed\(s\.closedBy\)/.test(orderProPage));
+    /const s = await NET\.sessionStatus\(SESSION\.id\);[\s\S]{0,300}s && s\.ok && s\.status !== 'open'[\s\S]{0,700}SESSION\.markClosed\(s\.closedBy\)/.test(orderProPage));
   ok('le QR ne montre pas un faux succès après un refus serveur',
     /let res = await NET\.placeOrder\(\{[\s\S]{0,1200}if \(!res \|\| !res\.ok\) \{/.test(orderProPage)
-      && /if \(err === 'service-closed'\) \{ showToast\(t\('order_closed'\)\); return; \}/.test(orderProPage));
+      && /if \(err === 'service-closed'\) \{ showToast\(t\('order_closed'\)\); reloadMenu\(\); return; \}/.test(orderProPage));
 
   /* ═══ 3b. TÉLÉPHONE · ni déconnexion fantôme ni rescan empoisonné ════════
    * Un identifiant gardé d'une visite fermée faisait répondre « fermée » à
@@ -226,7 +226,7 @@ async function get(fn, qs, headers = {}) {
     /known\.paid && !o\.paid/.test(caissePage)
       && /opPush\(known,[\s\S]{0,160}\{\s*paid:\s*true\s*\}\)/.test(caissePage));
   ok('…mais jamais sur une commande refusée',
-    /o\.status !== 'rejected'[\s\S]{0,280}paid:\s*true/.test(caissePage));
+    /known\.paid && !o\.paid[^\n]*\/\^\(pending\|accepted\|ready\|served\)\$\/\.test\(o\.status\)[\s\S]{0,280}paid:\s*true/.test(caissePage));
   ok('la caisse enterre ses tickets en attente quand le serveur les dit refusés',
     /retireRejectedKitchenTicket/.test(caissePage)
       && /o\.status === 'rejected'/.test(caissePage)
@@ -557,6 +557,25 @@ async function get(fn, qs, headers = {}) {
     && handoverSession.closed_actor_id === 'pin-orderpro-relay' && handoverSession.closed_actor_name === 'Nadia');
   r = await post(placeOrder, { merchant: SLUG, mode: 'takeout', session: tkSess, lines: [line('i1')] });
   ok('…donc on ne commande plus depuis le trottoir', r.status === 409 && r.body.error === 'session-closed');
+
+  /* Deux commandes d'un même téléphone partagent la visite. Remettre la première
+     fermait tout : la seconde répondait 409 pour toujours, sac en main. */
+  const duo = (await post(openSession, { merchant: SLUG, mode: 'takeout' })).body.session;
+  const duoIds = [];
+  for (const item of ['i1', 'i2']) {
+    const o = await post(placeOrder, { merchant: SLUG, mode: 'takeout', session: duo, lines: [line(item)] });
+    duoIds.push(o.body.id);
+    await post(queuePost, { merchant: SLUG, id: o.body.id, status: 'accepted' }, asStaff);
+    await post(queuePost, { merchant: SLUG, id: o.body.id, status: 'ready' }, asStaff);
+  }
+  r = await post(queuePost, { merchant: SLUG, id: duoIds[0], status: 'served' }, asStaff);
+  let visit = (await get(readSession, 'merchant=' + SLUG + '&session=' + duo)).body;
+  ok('deux commandes à emporter, la première remise : la visite reste ouverte pour l’autre',
+    r.status === 200 && visit.status === 'open');
+  r = await post(queuePost, { merchant: SLUG, id: duoIds[1], status: 'served' }, asStaff);
+  visit = (await get(readSession, 'merchant=' + SLUG + '&session=' + duo)).body;
+  ok('…la seconde se remet aussi, et la visite se ferme avec elle',
+    r.status === 200 && visit.status === 'closed' && visit.closedBy === 'takeout-handover');
 
   const tblSess = (await post(openSession, { merchant: SLUG, mode: 'table', table: '21' })).body.session;
   let tb = await post(placeOrder, { merchant: SLUG, mode: 'table', table: '21', session: tblSess, lines: [line('i2')] });

@@ -250,7 +250,7 @@
 
   /* ── <k-bill state> .bill ──────────────────────────────────────────────────
      bill: { title, meta, lines:[{id, qty, name, mods:[], price, sent, sentAt,
-             sentQty, editOptions}], discount:{label, amount}, service:{label, amount},
+             sentQty, waiting, editOptions}], accept, discount:{label, amount}, service:{label, amount},
              total, sendOnPay, paying, plain, client:{label, on}, reward }
      client: the host's « Client & fidélité » for this note (label, and on once
      a customer is attached: name and card progress). reward: the ready
@@ -295,8 +295,11 @@
     render: function () {
       var b = this.bill || {}, st = this.str('state'), self = this;
       var lines = b.lines || [];
-      var unsent = lines.filter(function (l) { return !l.sent; });
-      var sent = lines.filter(function (l) { return l.sent; });
+      /* .waiting: ordered from a phone and not accepted yet. Its own group, first,
+         and never under « Envoyé » (a new cashier thought the kitchen had it). */
+      var asked = lines.filter(function (l) { return l.waiting; });
+      var unsent = lines.filter(function (l) { return !l.sent && !l.waiting; });
+      var sent = lines.filter(function (l) { return l.sent && !l.waiting; });
       var paying = !!b.paying;
       var head = '<header class="hd"><div class="ht"><h2 class="k-title ti">' + esc(b.title || '') + '</h2>' +
         (b.meta ? '<p class="k-foot k-ink2 mt">' + esc(b.meta) + '</p>' : '') + '</div>' +
@@ -307,7 +310,13 @@
         (b.more ? C.button.render({ variant: 'icon', icon: 'more_horiz', label: t('action.more'), id: 'mo', attrs: ' data-w="overflow" aria-haspopup="true"' }) : '')) + '</header>';
       var body;
       if (st === 'loading') body = '<div class="sk"><span class="k-skel"></span><span class="k-skel"></span><span class="k-skel"></span></div>';
-      else if (!lines.length) body = '<div class="em"><p class="k-heading">' + th('bill.empty.title') + '</p><p class="k-foot k-ink2">' + th(b.emptyKey === 'bill.empty.item' ? 'bill.empty.item' : 'bill.empty.body') + '</p></div>';
+      else if (!lines.length) {
+        /* No bill open (the floor, the takeaway orders): what to tap there. */
+        var none = b.emptyKey === 'bill.empty.table' || b.emptyKey === 'bill.empty.order';
+        body = '<div class="em"><p class="k-heading">' + (none ? th('bill.empty.none') : th('bill.empty.title')) + '</p><p class="k-foot k-ink2">' +
+          (b.emptyKey === 'bill.empty.table' ? th('bill.empty.table') : b.emptyKey === 'bill.empty.order' ? th('bill.empty.order')
+            : b.emptyKey === 'bill.empty.item' ? th('bill.empty.item') : th('bill.empty.body')) + '</p></div>';
+      }
       else {
         var row = function (l) {
           var open = self.__sel === l.id && !paying;
@@ -352,12 +361,14 @@
            the lines grouped by course, each with its state, and the next
            waiting course's « Réclamer » (k.bill.course-fire, anchor data-n). */
         var byCourse = !b.plain && Array.isArray(b.courses) && b.courses.length ? b.courses.map(function (c) {
-          var mine = lines.filter(function (l) { return (c.uids || []).indexOf(l.id) >= 0; });
+          var mine = lines.filter(function (l) { return !l.waiting && (c.uids || []).indexOf(l.id) >= 0; });
           return mine.length ? '<p class="k-foot gh' + (c.state && c.fire ? ' ns' : '') + '">' + esc(c.label) + (c.state ? ' · ' + esc(c.state) : '') + '</p><ul class="ls">' + mine.map(row).join('') + '</ul>' +
             (c.fire ? '<div class="gh">' + C.button.render({ label: c.fire, icon: 'send', size: 'S', id: 'cf-' + c.n, attrs: ' data-w="course-fire" data-n="' + esc(c.n) + '"', disabled: paying }) + '</div>' : '') : '';
         }).join('') : '';
-        body = byCourse ? byCourse : b.plain ? '<ul class="ls">' + lines.map(row).join('') + '</ul>' : (unsent.length ? '<p class="k-foot gh ns">' + th('bill.not_sent', { n: unsent.length }) + '</p><ul class="ls">' + unsent.map(row).join('') + '</ul>' : '') +
-          (sent.length ? '<p class="k-foot k-ink2 gh">' + th('bill.sent_at', { time: (sent[0] && sent[0].sentAt) || '' }) + '</p><ul class="ls">' + sent.map(row).join('') + '</ul>' : '');
+        var part1 = function (cls, head, list) { return list.length ? '<p class="k-foot gh ' + cls + '">' + head + '</p><ul class="ls">' + list.map(row).join('') + '</ul>' : ''; };
+        var timed = function (list, key, plainKey) { var at = list.length && list[0].sentAt; return at ? th(key, { time: at }) : th(plainKey, { n: list.length }); };   /* no time known: the count, never « à » nothing */
+        body = b.plain ? '<ul class="ls">' + lines.map(row).join('') + '</ul>' : part1('ns', timed(asked, 'bill.to_accept', 'online.to_accept'), asked) +
+          (byCourse || part1('ns', th('bill.not_sent', { n: unsent.length }), unsent) + part1('k-ink2', timed(sent, 'bill.sent_at', 'online.in_kitchen'), sent));
       }
       /* The host's order comment for the kitchen (allergies, special requests),
          Jon's Burgers 26 Nov 2026: .comment {label, text, add, edit}, words
@@ -378,10 +389,12 @@
       var part = function (p) { return p && cents(p.amount) ? '<div class="pt k-body" data-k-part><span class="k-ink2">' + esc(p.label) + '</span><span class="k-num">' + numHtml(K.fmt() ? K.fmt().signedMoney(p.amount, 2) : p.amount) + '</span></div>' : ''; };
       /* sendCount: what « Envoyer » really sends when the page holds courses back. */
       var nSend = b.sendCount != null ? b.sendCount : unsent.length;
-      var sendFirst = nSend && !b.sendOnPay && !b.plain;
+      /* b.accept: the host's words for « Accepter · envoyer en cuisine » while a
+         guest's order waits. It takes the main place and « Encaisser » steps aside. */
+      var sendFirst = !b.plain && (b.accept || (nSend && !b.sendOnPay));
       var primary = sendFirst
-        ? C.button.render({ variant: 'primary', size: 'L', full: true, label: t('bill.send', { n: nSend }), id: 'pri', attrs: ' data-w="send"', disabled: paying })
-        : C.button.render({ variant: 'primary', size: 'L', full: true, label: t('bill.take_payment', { amount: money(b.total || 0) }), id: 'pri', attrs: ' data-w="pay"', disabled: !lines.length || paying });
+        ? C.button.render({ variant: 'primary', size: 'L', full: true, label: b.accept || t('bill.send', { n: nSend }), id: 'pri', attrs: ' data-w="send"', disabled: paying })
+        : C.button.render({ variant: 'primary', size: 'L', full: true, label: b.payLabel || t('bill.take_payment', { amount: money(b.total || 0) }), id: 'pri', attrs: ' data-w="pay"', disabled: !lines.length || paying });
       /* client.act: the loyalty card's own gesture beside the row, 'scan' (read
          the customer's card with the camera) or 'card' (give the attached
          customer their card on their phone). A sibling, never nested. */
@@ -399,8 +412,10 @@
         icon('redeem', 20, 'ci') + '<span class="cn">' + esc(b.reward) + '</span>' + icon('chevron_right', 20, 'k-ink2') + '</button>' : '';
       var foot = '<footer class="ft">' + cl + rw + part(b.promos) + part(b.discount) + part(b.service) + part(b.split) +
         '<div class="tot"><span class="k-body k-ink2">' + th('bill.total') + '</span><span class="k-title k-num" data-k-total>' + numHtml(money(b.total || 0)) + '</span></div>' +
-        (b.plain ? '' : '<div class="sec2">' + C.button.render({ label: t('bill.split'), id: 'sp', attrs: ' data-w="split"', disabled: !lines.length || paying }) +
-        C.button.render({ label: t('bill.discount'), id: 'dc', attrs: ' data-w="discount"', disabled: !lines.length || paying }) +
+        /* payLabel: someone else pays this bill (« Envoyer · Glovo »): nothing to split, discount or take here. */
+        (b.plain || (b.payLabel && !b.sendLabel) ? '' : '<div class="sec2">' + (b.payLabel ? '' : C.button.render({ label: t('bill.split'), id: 'sp', attrs: ' data-w="split"', disabled: !lines.length || paying }) +
+        C.button.render({ label: t('bill.discount'), id: 'dc', attrs: ' data-w="discount"', disabled: !lines.length || paying })) +
+        (b.accept ? C.button.render({ label: t('bill.take_payment', { amount: money(b.total || 0) }), id: 'py', attrs: ' data-w="pay"', disabled: !lines.length || paying }) : '') +
         // The host's own send-to-kitchen, when the bill is paid later (takeaway, next course).
         (b.sendLabel && !sendFirst ? C.button.render({ label: b.sendLabel, icon: 'send', id: 'sk', attrs: ' data-w="send"', disabled: paying }) : '') +
         (b.addLabel ? C.button.render({ label: b.addLabel, icon: 'add', id: 'ai', attrs: ' data-w="add-items"', disabled: paying }) : '') + '</div>') +
@@ -762,8 +777,16 @@
       '.nt{display:flex;align-items:center;gap:6px;margin:0;max-width:272px}.nt.wn{color:var(--k-warning);font-weight:var(--k-fw-footnote-strong)}'
   });
 
-  /* ── <k-cash-count mode tolerance> .count {opening, cashSales, refundsCash,
-     cashTips, cashIn, cashOut, handoverGap, lastFloat} .cardKiwi ─────────────
+  /* ── <k-cash-count mode tolerance start optional> .count {opening, cashSales, refundsCash,
+     cashTips, cashDeliveries, cashIn, cashOut, handoverGap, lastFloat, meta, day} .cardKiwi ─────────────
+     start="total" (the boutique's close, 2026-12-24): the drawer's total is
+     typed first, as an opening does; note by note stays one tap away.
+     start="notes" (the restaurant's close): the notes first, the typed total
+     one tap away. Without it « enter-total » is left to the host.
+     optional: the count and the card total may both be left out, and the
+     button says so (« Continuer sans compter »): a close never waits.
+     count.day: a link to the day in detail, emitted as k.cash-count.day.
+     A line the shop does not have (no tips, no deliveries) is not drawn.
      handoverGap: the signed gaps of the shift's handovers, carried into the
      expected cash like the movement sheet, the close and the Z do. 
      cardKiwi, when the host sets it on a close: after the cash, a second step
@@ -779,18 +802,23 @@
       this.__n = {}; this.__sel = null; this.__any = false; this.__reason = null; this.__stage = 'cash'; this.__card = '';
       /* An opening types its total on the keypad (owner, 2026-10-16): counting
          the drawer note by note is the second way in, not the first. */
-      this.__amt = ''; this.__detail = false;
+      this.__amt = ''; this.__detail = null; this.__calm = true;
       /* On a phone the keypad stays at the sheet's foot: « Suivant » walked the
          highlight under it from the fourth row on (audit 10). Scroll just enough. */
       function reveal() {
         var on = R.querySelector('.dr.on'), kp = R.querySelector('.kp');
         if (!on || !kp || getComputedStyle(kp).position !== 'sticky') return;
         var over = on.getBoundingClientRect().bottom - kp.getBoundingClientRect().top + 8;
-        if (over <= 0) return;
+        if (over > 0) scrolls(function (n) { n.scrollTop += over; });
+      }
+      /* The sheet (or page) that scrolls around the count. */
+      function scrolls(fn) {
         for (var n = self; n; n = n.parentNode && n.parentNode.host ? n.parentNode.host : (n.assignedSlot || n.parentNode)) {
-          if (n.nodeType === 1 && n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY)) { n.scrollTop += over; return; }
+          if (n.nodeType === 1 && n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY)) { fn(n); return; }
         }
       }
+      /* Another view starts at its title: on a phone it opened scrolled halfway down. */
+      function turn() { self.render(); scrolls(function (n) { n.scrollTop = 0; }); }
       K.tap(R, '[data-denom]', function (el) {
         self.__sel = el.getAttribute('data-denom');
         self.__typed = false;
@@ -809,7 +837,7 @@
           self.__amt = ra.text;
           self.__total = ra.text === '' ? null : C.keypad.value(ra.text);
           self.__any = ra.text !== '';
-          self.render(); return;
+          self.settle(); self.render(); return;
         }
         var all = NOTES.concat(COINS).map(String);
         if (self.__sel == null) self.__sel = all[0];
@@ -830,28 +858,41 @@
       C.button.bind(R, function (el, g) {
         if (el.getAttribute('data-w') === 'commit') {
           var closing = self.str('mode', 'close') !== 'open';
-          if (closing && self.__stage === 'cash' && self.cardKiwi != null) { self.__stage = 'card'; self.render(); return; }
+          if (closing && self.__stage === 'cash' && self.cardKiwi != null) { self.__stage = 'card'; turn(); return; }
           self.__gid = g;
-          self.emit(closing ? 'close' : 'open', null, { counts: self.__n, counted: self.counted(), difference: self.diff(),
-            reason: self.outside() ? self.__reason : null, cardTotal: self.__stage === 'card' ? C.keypad.value(self.__card) : null, gestureId: g });
-        } else if (el.getAttribute('data-w') === 'card-back') { self.__stage = 'cash'; self.render();
+          self.emit(closing ? 'close' : 'open', null, { counts: self.__n, counted: self.__any || !self.lax() ? self.counted() : null, difference: self.diff(),
+            reason: self.outside() ? self.__reason : null, cardTotal: self.__stage === 'card' && !self.unchecked() ? C.keypad.value(self.__card) : null, gestureId: g });
+        } else if (el.getAttribute('data-w') === 'card-back') { self.__stage = 'cash'; turn();
         } else if (el.getAttribute('data-w') === 'enter-total') {
           /* On an opening the kit holds both ways itself; on a close the host
              still opens its shipped total box. */
-          if (self.str('mode', 'close') === 'open') {
+          if (self.typesTotal()) {
             /* What was counted comes back as the typed figure, editable. */
             var c = self.counted();
             self.__amt = self.__any && c ? String(c) : '';
             self.__total = self.__amt === '' ? null : c;
-            self.__detail = false; self.render(); return;
+            self.__detail = false; turn(); return;
           }
           self.emit('enter-total', null, { gestureId: g });
-        } else if (el.getAttribute('data-w') === 'by-denom') { self.__detail = true; self.render(); }
+        } else if (el.getAttribute('data-w') === 'by-denom') { self.__detail = true; turn();
+        } else if (el.getAttribute('data-w') === 'day') { self.emit('day', null, { counted: self.__any ? self.counted() : null, gestureId: g }); }
       }, '[data-w]');
     },
     c: function () { return this.__count || (this.__count = {}); },
-    /* The opening's first screen: one amount on the keypad, no rows. */
-    totalMode: function () { return this.str('mode', 'close') === 'open' && !this.__detail; },
+    /* An opening, and a close that asked for it, type one amount on the
+       keypad first: no rows. */
+    typesTotal: function () { return this.str('mode', 'close') === 'open' || this.str('start', '') !== ''; },
+    totalMode: function () { return this.typesTotal() && !(this.__detail == null ? this.str('start', '') === 'notes' : this.__detail); },
+    lax: function () { return this.str('mode', 'close') !== 'open' && this.hasAttribute('optional'); },
+    /* A card total nobody typed while Kiwi took cards: not checked, never « 0 ». */
+    unchecked: function () { return this.lax() && this.__card === '' && cents(this.cardKiwi) !== 0; },
+    /* The reasons wait for the last key: a figure half typed is always far
+       from the expected one, and the chips jumped in and out at each digit. */
+    settle: function () {
+      var self = this;
+      this.__calm = false; clearTimeout(this.__st);
+      this.__st = setTimeout(function () { self.__calm = true; if (self.isConnected && self.__stage === 'cash' && self.totalMode()) self.render(); }, 700);
+    },
     counted: function () {
       if (this.__total != null) return this.__total;
       var n = this.__n, c = 0;
@@ -860,7 +901,7 @@
     },
     expected: function () {
       var s = this.c();
-      return fromCents(cents(s.opening) + cents(s.cashSales) + cents(s.cashTips) + cents(s.cashIn) - cents(s.cashOut) + cents(s.handoverGap));
+      return fromCents(cents(s.opening) + cents(s.cashSales) + cents(s.cashTips) + cents(s.cashDeliveries) + cents(s.cashIn) - cents(s.cashOut) + cents(s.handoverGap));
     },
     diff: function () { return fromCents(cents(this.counted()) - cents(this.expected())); },
     tol: function () { return Number(this.str('tolerance', '20')) || 20; },
@@ -872,11 +913,37 @@
       var open = this.str('mode', 'close') === 'open';
       K.haptic(open ? 'Commit' : 'Paid', this.__gid || K.gid('count'), { trigger: 'local-record' });
     },
+    /* What should be in the drawer, line by line. */
+    drawer: function (always) {
+      var s = this.c();
+      var part = function (key, v, sign) {   /* no sign: always said (float, sales); an in, an out or a tip of 0 says nothing and hid the coins */
+        return sign && !cents(v) ? '' : '<div class="sl" data-k-part><span class="k-body k-ink2">' + th(key) + '</span><span class="k-body k-num">' + numHtml((sign || '') + money(v)) + '</span></div>';
+      };
+      return part('count.opening_float', s.opening || 0) + (cents(s.cashSales) ? part('count.cash_sales', s.cashSales, '+ ') : part('count.cash_sales', 0)) +
+        (s.refundsCash ? '<p class="k-foot k-ink2 sub">' + th('count.cash_refunds_sub', { amount: money(s.refundsCash) }) + '</p>' : '') +
+        part('count.cash_tips', s.cashTips, '+ ') + part('count.delivery_cash', s.cashDeliveries, '+ ') +
+        part('count.cash_in', s.cashIn, '+ ') + part('count.cash_out', s.cashOut, '− ') +
+        (cents(s.handoverGap) ? part('count.handover_gap', Math.abs(s.handoverGap), s.handoverGap < 0 ? '− ' : '+ ') : '') +
+        '<div class="sl ex"' + (this.__any || always ? '' : ' style="visibility:hidden"') + '><span class="k-body">' + th('count.expected') + '</span><span class="k-heading k-num" data-k-total>' + numHtml(money(this.expected())) + '</span></div>';
+    },
+    gapTone: function () { var a = Math.abs(this.diff()), tol = this.tol(); return !this.__any || a <= tol ? 'neutral' : (a > 5 * tol ? 'danger' : 'warning'); },
+    reasons: function () {
+      return this.outside() ? '<div class="rs" data-reasons><p class="k-callout rq">' + th('count.reason') + '</p>' +
+        C.chip.group({ options: GAP_REASONS.map(function (r) { return { value: r[0], label: t(r[1]) }; }), value: this.__reason, label: t('count.reason') }) + '</div>' : '';
+    },
+    dayLink: function () { return this.c().day ? C.button.render({ variant: 'plain', label: t('count.day_detail'), id: 'dy', attrs: ' data-w="day"' }) : ''; },
+    /* « Clôturer » only where it closes: with the card step still to come, the
+       button continues. */
+    commitBtn: function (ready, why) {
+      var on = this.cardKiwi != null && this.__stage === 'cash', lax = this.lax() && !ready;
+      return C.button.render({ variant: lax ? 'secondary' : 'primary', size: 'L', full: true, id: 'cm', attrs: ' data-w="commit"',
+        label: t(lax ? (this.__stage === 'card' ? 'count.close_unchecked' : on ? 'count.skip' : 'count.close_uncounted') : on ? 'count.continue' : 'count.close'),
+        disabled: !ready && !lax, reason: !ready && !lax ? why : '' });
+    },
     render: function () {
       var self = this, s = this.c(), open = this.str('mode', 'close') === 'open', f = F();
-      var tol = this.tol();
       if (this.__stage === 'card') { this.renderCard(); return; }
-      if (this.totalMode()) { this.renderTotal(); return; }
+      if (this.totalMode()) { if (open) this.renderTotal(); else this.renderTotalClose(); return; }
       var row = function (d) {
         var n = self.__n[d] || 0, sub = fromCents(Math.round(d * 100) * n), lab = money(d);
         var on = String(d) === self.__sel;
@@ -890,36 +957,31 @@
       else {
         var d = this.diff();
         fig = f ? f.signedMoney(d, 2) : String(d); figLabel = t('count.difference');
-        var a = Math.abs(d);
-        tone = a <= tol ? 'neutral' : (a > 5 * tol ? 'danger' : 'warning');
+        tone = this.gapTone();
       }
-      var part = function (key, v, sign, extra) {
-        return '<div class="sl' + (extra || '') + '" data-k-part><span class="k-body k-ink2">' + th(key) + '</span><span class="k-body k-num">' + numHtml((sign || '') + money(v)) + '</span></div>';
-      };
-      var summary = open ? '' : part('count.opening_float', s.opening) + part('count.cash_sales', s.cashSales, '+ ') +
-        (s.refundsCash ? '<p class="k-foot k-ink2 sub">' + th('count.cash_refunds_sub', { amount: money(s.refundsCash) }) + '</p>' : '') +
-        part('count.cash_tips', s.cashTips, '+ ') + part('count.cash_in', s.cashIn, '+ ') + part('count.cash_out', s.cashOut, '− ') +
-        (cents(s.handoverGap) ? part('count.handover_gap', Math.abs(s.handoverGap), s.handoverGap < 0 ? '− ' : '+ ') : '') +
-        '<div class="sl ex"' + (this.__any ? '' : ' style="visibility:hidden"') + '><span class="k-body">' + th('count.expected') + '</span><span class="k-heading k-num" data-k-total>' + numHtml(money(this.expected())) + '</span></div>' +
+      var summary = open ? '' : this.drawer(false) +
         /* Counted is read against Expected, never added into it: no data-k-part. */
         (this.__any ? '<div class="sl"><span class="k-body k-ink2">' + th('count.counted') + '</span><span class="k-body k-num">' + numHtml(money(this.counted())) + '</span></div>' : '');
-      var outside = this.outside();
-      /* An opening may start on an empty drawer (owner, 2026-11-27): 0 MAD is a float. */
-      var canCommit = this.__any || open;
-      var why = !this.__any && !open ? t('count.close_hint') : '';
-      var reasons = outside ? '<div class="rs" data-reasons><p class="k-callout rq">' + th('count.reason') + '</p>' +
-        C.chip.group({ options: GAP_REASONS.map(function (r) { return { value: r[0], label: t(r[1]) }; }), value: this.__reason, label: t('count.reason') }) + '</div>' : '';
+      var reasons = this.reasons();
       this.shadowRoot.innerHTML = '<div class="cc"><div class="col">' +
         '<h2 class="k-heading ti">' + th('count.title') + '</h2>' +
-        '<div class="fig" data-tone="' + tone + '"><span class="k-foot k-ink2">' + esc(figLabel) + '</span><span class="k-display k-num" data-key-figure>' + numHtml(fig) + '</span></div>' + reasons +
+        '<div class="fig" data-tone="' + tone + '"><span class="k-foot k-ink2">' + esc(figLabel) + '</span><span class="k-display k-num" data-key-figure>' + numHtml(fig) + '</span></div>' +
         (open && s.lastFloat ? C.chip.group({ options: [{ value: 'same', label: t('count.same_as_last', { amount: money(s.lastFloat) }), ariaLabel: t('count.same_as_last_a11y', { amount: money(s.lastFloat) }) }], mode: 'multi' }) : '') +
-        '<div data-k-group><p class="k-foot k-ink2 sh">' + th('count.notes') + '</p><ul class="dl">' + NOTES.map(row).join('') + '</ul>' +
+        /* The other way in stands at the head of the list: it was after the eleven rows, out of sight. */
+        '<div data-k-group><div class="hr"><p class="k-foot k-ink2 sh">' + th('count.notes') + '</p>' + C.button.render({ variant: 'plain', label: t(open ? 'count.back_to_total' : 'count.enter_total'), id: 'et', attrs: ' data-w="enter-total"' }) + '</div><ul class="dl">' + NOTES.map(row).join('') + '</ul>' +
         '<p class="k-foot k-ink2 sh">' + th('count.coins') + '</p><ul class="dl">' + COINS.map(row).join('') + '</ul></div>' +
-        '<div class="alt">' + C.button.render({ variant: 'plain', label: t(open ? 'count.back_to_total' : 'count.enter_total'), id: 'et', attrs: ' data-w="enter-total"' }) + '</div>' +
         '<div class="sum">' + summary + '</div></div>' +
-        '<div class="kp">' + C.keypad.render({ next: true, label: t('count.title') }) +
-        C.button.render({ variant: 'primary', size: 'L', full: true, id: 'cm', attrs: ' data-w="commit"', label: t(open ? 'count.open' : 'count.close'), disabled: !canCommit, reason: !canCommit ? why : '' }) +
-        '</div></div>';
+        this.side(C.keypad.render({ next: true, label: t('count.title') }) +
+        /* An opening may start on an empty drawer (owner, 2026-11-27): 0 MAD is a float. */
+        (open ? C.button.render({ variant: 'primary', size: 'L', full: true, id: 'cm', attrs: ' data-w="commit"', label: t('count.open') }) : this.commitBtn(this.__any, t('count.close_hint'))), reasons, open ? '' : this.dayLink()) +
+        '</div>';
+    },
+    /* The keypad's column: the keys, the button, then what may be needed next
+       (why there is a gap, the other way to count, the day in detail). It all
+       comes UNDER the button: the first digit used to open the reasons above
+       the notes and push every row 190px down, under the finger. */
+    side: function (keys, reasons, links) {
+      return '<div class="sd"><div class="kp">' + keys + '</div>' + reasons + (links ? '<div class="alt">' + links + '</div>' : '') + '</div>';
     },
     /* The opening float, typed (owner, 2026-10-16). The drawer's amount is one
        figure on the keypad; the last float is a chip; counting note by note is
@@ -939,24 +1001,41 @@
           label: t('count.open'), disabled: !canOpen, reason: !canOpen ? t('count.open_hint') : '' }) +
         '</div></div>';
     },
+    /* The close that types its total: the amount leads, the gap under it, and
+       the drawer's lines say where the expected figure comes from. */
+    renderTotalClose: function () {
+      var s = this.c(), f = F(), d = this.diff(), lines = this.drawer(true), hint = this.lax() ? 'count.total_hint' : '';
+      /* The column keeps the room of the reasons: the window is centred, and growing moved the keypad. */
+      var room = 390 + 28 * (lines.match(/data-k-part/g) || []).length;
+      this.shadowRoot.innerHTML = '<div class="cc cc--t"><div class="col" style="--room:' + room + 'px">' +
+        '<h2 class="k-heading ti">' + th('count.title') + '</h2>' + (s.meta ? '<p class="k-callout k-ink2 me">' + esc(s.meta) + '</p>' : '') +
+        '<div class="fig"><span class="k-foot k-ink2">' + th('count.cash_counted') + '</span>' +
+        '<span class="k-display k-num' + (this.__any ? '' : ' k-ink3') + '" data-key-figure>' + numHtml(money(this.counted())) + '</span></div>' +
+        '<p class="k-body gp" data-tone="' + this.gapTone() + '" aria-live="polite">' + (this.__any || hint ? '<span class="k-ink2">' + th(this.__any ? 'count.difference' : hint) + '</span>' : '') +
+        (this.__any ? ' <span class="k-num" data-gap>' + numHtml(f ? f.signedMoney(d, 2) : String(d)) + '</span>' : '') + '</p>' +
+        (this.__calm ? this.reasons() : '') +
+        '<div class="sum sum--t">' + lines + '</div></div>' +
+        this.side(C.keypad.render({ label: t('count.cash_counted') }) + this.commitBtn(this.__any, t('count.close_hint')), '',
+          C.button.render({ variant: 'plain', label: t('count.by_denomination'), id: 'bd', attrs: ' data-w="by-denom"' }) + this.dayLink()) + '</div>';
+    },
     /* The card step: the terminal's Z total typed beside Kiwi's own. */
     renderCard: function () {
-      var f = F(), typed = C.keypad.value(this.__card), kiwi = Number(this.cardKiwi) || 0, has = this.__card !== '';
+      var f = F(), typed = C.keypad.value(this.__card), kiwi = Number(this.cardKiwi) || 0, typedIt = this.__card !== '', has = typedIt || !cents(kiwi);   /* no card sale in Kiwi: 0 is already the answer, « Clôturer » is ready */
       var cd = fromCents(cents(typed) - cents(kiwi));
       this.shadowRoot.innerHTML = '<div class="cc"><div class="col">' +
         '<div class="hd">' + C.button.render({ variant: 'icon', icon: 'chevron_left', label: t('action.back'), id: 'cb', attrs: ' data-w="card-back"' }) +
         '<h2 class="k-heading ti">' + th('count.card_title') + '</h2></div>' +
-        '<div class="fig"><span class="k-foot k-ink2">' + th('count.card_title') + '</span><span class="k-display k-num" data-key-figure>' + numHtml(money(typed)) + '</span></div>' +
-        '<p class="k-body">' + th('count.card_kiwi', { amount: money(kiwi) }) + '</p>' +
-        (has ? '<p class="k-body"><span class="k-ink2">' + th('count.difference') + '</span> <span class="k-num">' + numHtml(f ? f.signedMoney(cd, 2) : String(cd)) + '</span></p>' : '') +
-        '</div>' +   /* the hint is the disabled button's reason, under it: printed twice before (audit 6) */
-        '<div class="kp">' + C.keypad.render({ label: t('count.card_title') }) +
-        C.button.render({ variant: 'primary', size: 'L', full: true, id: 'cm', attrs: ' data-w="commit"', label: t('count.close'), disabled: !has, reason: !has ? t('count.card_hint') : '' }) +
-        '</div></div>';
+        '<div class="fig"><span class="k-display k-num' + (typedIt ? '' : ' k-ink3') + '" data-key-figure>' + numHtml(money(typed)) + '</span></div>' +   /* the title is the figure's label: it was printed twice */
+        /* The gap keeps its line before the first key; until then it holds the
+           hint, unless the disabled button already says it (audit 6). */
+        '<p class="k-body gp" aria-live="polite">' + (typedIt ? '<span class="k-ink2">' + th('count.difference') + '</span> <span class="k-num">' + numHtml(f ? f.signedMoney(cd, 2) : String(cd)) + '</span>'
+          : this.lax() ? '<span class="k-ink2">' + th('count.card_hint') + '</span>' : '') + '</p>' +
+        '<p class="k-body cw">' + th('count.card_kiwi', { amount: money(kiwi) }) + '</p></div>' +
+        '<div class="kp">' + C.keypad.render({ label: t('count.card_title') }) + this.commitBtn(has, t('count.card_hint')) + '</div></div>';
     }
   });
   K.define('k-cash-count', KCashCount, {
-    attrs: ['mode', 'tolerance'], props: ['count', 'cardKiwi'],
+    attrs: ['mode', 'tolerance', 'start', 'optional'], props: ['count', 'cardKiwi'],
     css: C.button.css + C.chip.css + C.keypad.css + ':host{display:block}' +
       '.cc{display:grid;grid-template-columns:minmax(0,360px) 288px;gap:24px}' +
       '@media (max-width:719px){.cc{grid-template-columns:minmax(0,1fr)}}' +
@@ -984,10 +1063,22 @@
          1 400 px of rows, and the sticky summary hung mid-sheet with rows scrolling
          under it. The keypad stays at the foot, over the sheet's 24 px end padding;
          the summary ends the list. */
-      '@media (max-width:719px) and (min-height:501px){.sum{position:static}.kp{top:auto;bottom:-24px;z-index:1;align-self:stretch;margin-block-end:-24px;padding-block:12px 24px;background-color:var(--k-surface-1);box-shadow:0 -1px 0 var(--k-line)}}' +
+      '@media (max-width:719px) and (min-height:501px){.sum{position:static}.kp{top:auto;bottom:-24px;z-index:1;align-self:stretch;margin-block-end:-24px;padding-block:12px 24px;background-color:var(--k-surface-1);box-shadow:0 -1px 0 var(--k-line)}' +
+      /* The disabled button's reason sits in that padding: in the flow, it lifted the keys 22px and dropped them at the first digit. */
+      '.kp .k-btn__why{position:absolute;inset-inline:0;bottom:3px}}' +
       /* The typed opening: no rows, so the column breathes and the keypad leads. */
       '.cc--t{align-items:start}.cc--t .fig{margin-block-end:8px}.hint{margin:0 0 16px;max-width:30ch}' +
       '.alt{margin-block-start:16px;margin-inline-start:-4px}.cc--t .alt{margin-block-start:24px}' +
+      /* The keypad's column of a count: sticky as one block, links centred under the button. */
+      '.sd{display:flex;flex-direction:column;gap:12px;align-self:start;position:sticky;top:0}.sd>.rs,.sd>.alt{margin:0}.sd>.kp{position:static;align-self:stretch}.hr{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-block:-4px -8px}.hr .sh{margin:0}.sd>.alt>.k-btnw{align-items:center}' +
+      /* More rows under the totals: they fade out instead of stopping dead on a line. */
+      '.sum:not(.sum--t)::before{content:"";position:absolute;inset-inline:0;bottom:100%;height:20px;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--k-surface-1))}[data-k-group]{padding-block-end:20px}' +
+      '@media (min-width:720px){.cc--t>.col[style]{min-height:var(--room)}}' +
+      /* Upright phone: the rows, the totals, then the reasons and the links; the keypad stays at the foot. */
+      '@media (max-width:719px) and (min-height:501px){.sd{display:contents}.sd>.rs{order:1}.sd>.alt{order:2}.sd>.alt>.k-btnw{align-items:flex-start}.sd>.kp{order:3;position:sticky}.sum:not(.sum--t)::before{display:none}}' +
+      /* The typed close: the gap keeps its line before the first key, so nothing moves under the thumb. */
+      '.me{margin:-4px 0 12px}.gp{margin:0 0 12px;min-height:26px;max-width:32ch}.gp[data-tone="warning"] .k-num{color:var(--k-warning)}.gp[data-tone="danger"] .k-num{color:var(--k-danger)}' +
+      '.k-display.k-ink3{color:var(--k-ink-3)}.sum--t{position:static;padding-block:12px 0}.cw{margin:0}' +
       /* The wrapper is a column flex box: without this the plain button
          stretches and its label reads as centred. */
       '.alt .k-btnw{align-items:flex-start}'

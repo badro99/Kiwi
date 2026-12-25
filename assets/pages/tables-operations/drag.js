@@ -113,7 +113,7 @@ function pdsAttachDrag(el, id, state, T, root, refresh, selection) {
       const env = root.querySelector(`[data-pds-group="${t.group}"]`);
       if (env) groupPeers.push({ n: env, rot: null });
     }
-    el.setPointerCapture(ev.pointerId);
+    try { el.setPointerCapture(ev.pointerId); } catch (_) { dragging = false; return; }   // doigt déjà levé : rien à glisser
     el.classList.add('is-dragging');
     ev.preventDefault();
   });
@@ -255,7 +255,7 @@ function pdsAttachElDrag(el, id, state, T, root, refresh) {
     startX = ev.clientX; startY = ev.clientY;
     origX = elObj.x; origY = elObj.y;
     dragK = pdsK(root);   /* screen px → logical units, see pdsK() */
-    el.setPointerCapture(ev.pointerId);
+    try { el.setPointerCapture(ev.pointerId); } catch (_) { dragging = false; return; }   // doigt déjà levé : rien à glisser
     el.classList.add('is-dragging');
     ev.preventDefault();
   });
@@ -328,7 +328,7 @@ function pdsAttachChipDrag(chip, sid, state, T, root, refresh) {
     if (ev.target && ev.target.closest && ev.target.closest('[data-pds-action]')) return;
     dragging = true;
     startX = ev.clientX; startY = ev.clientY;
-    chip.setPointerCapture(ev.pointerId);
+    try { chip.setPointerCapture(ev.pointerId); } catch (_) { dragging = false; return; }
     /* Build a floating ghost following the cursor */
     ghost = chip.cloneNode(true);
     ghost.classList.add('pds-chip-ghost');

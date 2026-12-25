@@ -20,7 +20,14 @@
  *      and in a `<use href="...sprite.<surface>.svg#id">` that exists in that
  *      sprite; they load no icon web font and no Google Fonts icon link;
  *   5. the spec's preview draws only vendored icons, and the symbols it embeds
- *      are the vendored glyphs byte for byte.
+ *      are the vendored glyphs byte for byte;
+ *   6. a row the tills hand to a kit list (`icon: 'monitor'`) names an icon the
+ *      till's own sprite holds: absent, it is drawn as an empty square, with no
+ *      error (« Écran client », 24 Dec 2026);
+ *   7. a till screen draws its icons with <i data-icon="…">, never with an
+ *      <img> of the vendored file: a picture cannot take the text's colour, so
+ *      it stays black on the dark till (« Avance », « Virement », « Chèque »,
+ *      24 Dec 2026).
  *
  *   node tools/icon-vendored-test.mjs
  */
@@ -36,6 +43,9 @@ const sprite = require('./build-icon-sprite.js');
 const pageSource = require('./page-test-source.cjs');
 const REAL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ICONS = 'assets/icons/material';
+const TILL_ROWS = ['assets/caisse/till-frame.js', 'assets/pos-boutique/me-menu.js', 'assets/pos-boutique/kit-2027.js', 'assets/pos-maison/kit-2027.js'];
+
+const TILL_SCREENS = /^assets\/(?:pos-|caisse|retail-|kit\/|credit-book\/|printer|serveur|order-queue|exch)/;
 
 const read = (root, rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 const exists = (root, rel) => fs.existsSync(path.join(root, rel));
@@ -65,7 +75,7 @@ function checkName(root, key, where, problems) {
 
 function audit(root) {
   const problems = [];
-  const stats = { files: 0, variants: 0, sprites: 0, symbols: 0, kitFiles: 0, previewNames: 0 };
+  const stats = { files: 0, variants: 0, sprites: 0, symbols: 0, kitFiles: 0, previewNames: 0, rows: 0, screens: 0 };
   const dir = path.join(root, ICONS);
 
   /* 1 · the vendored files */
@@ -147,6 +157,26 @@ function audit(root) {
       if (g.markup && g.markup !== s[2]) problems.push(`${prev}: its embedded "${s[1]}" differs from ${ICONS}/${s[1]}.svg`);
     }
   }
+
+  /* 6 · the rows the tills hand to the kit */
+  const tillSprite = `${ICONS}/sprite.till.svg`;
+  if (exists(root, tillSprite)) {
+    const held = new Set([...read(root, tillSprite).matchAll(/<symbol\b[^>]*\bid="([^"]+)"/g)].map((m) => m[1]));
+    for (const rel of TILL_ROWS.filter((f) => exists(root, f))) {
+      const text = read(root, rel), map = /_ICON = \{([^}]*)\}/.exec(text);
+      const names = [...text.matchAll(/\bicon: '([a-z][a-z0-9_]*)'/g), ...(map ? map[1].matchAll(/: '([a-z][a-z0-9_]*)'/g) : [])].map((m) => m[1]);
+      stats.rows += names.length;
+      for (const name of new Set(names)) if (!held.has(name)) problems.push(`${rel}: a row draws "${name}", which ${tillSprite} does not hold: add it to ${sprite.MANIFEST} (till) and run node tools/build-icon-sprite.js till`);
+    }
+  }
+
+  /* 7 · an icon that cannot take the screen's colour */
+  for (const file of walk(path.join(root, 'assets'), /\.m?js$/)) {
+    const rel = path.relative(root, file);
+    if (!TILL_SCREENS.test(rel)) continue;
+    stats.screens++;
+    for (const m of fs.readFileSync(file, 'utf8').matchAll(/<img[^>]{0,200}?icons\/material\/([a-z0-9_]+)[a-z0-9_.]*\.svg/g)) problems.push(`${rel}: draws "${m[1]}" as an <img>, black on the dark till: write <i data-icon="${m[1]}"></i>`);
+  }
   return { problems, stats };
 }
 
@@ -161,6 +191,9 @@ ok(real.stats.sprites > 0, `${real.stats.sprites} sprite(s), ${real.stats.symbol
 ok(true, `the manifest names only vendored icons`);
 ok(true, `${real.stats.kitFiles} kit file(s) name only vendored icons${real.stats.kitFiles ? '' : ' (assets/kit/ does not exist yet: stage 2)'}`);
 ok(real.stats.previewNames > 0, `the preview draws ${real.stats.previewNames} icons, all vendored, its embedded symbols byte for byte`);
+ok(real.stats.rows > 20, `the ${real.stats.rows} icons the tills hand to the kit's rows are all in their sprite`);
+
+ok(real.stats.screens > 100, `no till screen (${real.stats.screens} files) loads an icon as a picture: each one takes the colour of the text beside it`);
 
 /* ── Broken trees: the test must be seen to fail ── */
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kiwi-icons-'));
@@ -233,6 +266,17 @@ const build = (root) => { const b = sprite.build(root); for (const s of Object.v
 {
   const r = fixture('dangling-use', (root) => { build(root); write(root, 'assets/kit/u.js', 'x = \'<use href="/assets/icons/material/sprite.demo.svg?v=1#nothing_here"/>\''); });
   ok(r.problems.some((p) => /#nothing_here/.test(p)), 'a <use> that points at a symbol the sprite does not hold fails');
+}
+{
+  const r = fixture('blank-row', (root) => {
+    write(root, sprite.MANIFEST, JSON.stringify({ surfaces: { till: { icons: ['close'], scan: [] } } })); build(root);
+    write(root, 'assets/pos-boutique/me-menu.js', "rows.push({ id: 'x', icon: 'close' }, { id: 'y', icon: 'add' });");
+  });
+  ok(r.problems.length === 1 && /draws "add"/.test(r.problems[0]), 'a till row whose icon its sprite does not hold fails');
+}
+{
+  const r = fixture('picture', (root) => { build(root); write(root, 'assets/pos-boutique/checkout.js', 'x = `<span class="ic"><img src="assets/icons/material/add.svg" alt=""></span>`'); });
+  ok(r.problems.length === 1 && /draws "add" as an <img>/.test(r.problems[0]), 'a till icon loaded as a picture fails');
 }
 fs.rmSync(tmp, { recursive: true, force: true });
 

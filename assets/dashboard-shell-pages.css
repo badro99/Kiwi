@@ -50,8 +50,6 @@
 
   /* ── Filter pill rows ─────────────────────────────────────────────────── */
 
-  /* ── Section card ─────────────────────────────────────────────────────── */
-  .eq-section { background: var(--surface); border: 1px solid var(--n-200); border-radius: 14px; padding: 22px 24px; margin-bottom: 14px; }
   @keyframes eq-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
 
   /* ── Avatars ──────────────────────────────────────────────────────────── */
@@ -79,13 +77,10 @@
   .eq-cta-gradient:hover { transform: translateY(-1px); box-shadow: 0 9px 22px -6px rgba(11,110,79,0.5); }
   .eq-cta-gradient:disabled { opacity: 0.75; cursor: default; transform: none; box-shadow: none; }
 
-  /* ── Fusion-mode surface overrides (mirrors the .block / .kpi-m pattern) ─ */
-  body.fusion-mode .eq-section { background: rgba(255,255,255,0.03) !important; }
-
   /* ═══════════════════════════════════════════════════════════════════════
    * MENU INTELLIGENCE · 5-tab menu page (body.page-menu)
    * Token-based throughout; a small fusion-mode override block flips the
-   * #fff surfaces, mirroring the .block / .eq-section pattern.
+   * #fff surfaces, mirroring the .block pattern.
    * ═══════════════════════════════════════════════════════════════════════ */
 
   /* ── View visibility gate ─────────────────────────────────────────────── */
@@ -160,5 +155,5 @@
    * Severity tokens: ok = --success/atlas · warn = --warning · crit = --danger
    * ───────────────────────────────────────────────────────────────────── */
 
-  /* ── Fusion-mode surface overrides (mirrors .block / .eq-section) ──────── */
+  /* ── Fusion-mode surface overrides (mirrors .block) ────────────────────── */
 

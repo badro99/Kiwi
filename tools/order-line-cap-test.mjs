@@ -104,7 +104,7 @@ new Function('toast', caisse.slice(
 ok('le message dit combien d’articles et quel est le plafond',
   said.length === 1 && /73/.test(said[0][0]) && /60/.test(said[0][0]));
 ok('il dit quoi faire, pas seulement que ça a raté',
-  /envoie-le en deux fois/.test(said[0][0]));
+  /envoyez-le en deux fois/.test(said[0][0]));
 ok('et il se voit · c’est une alerte, pas une information de plus',
   said[0][1] === 'danger');
 

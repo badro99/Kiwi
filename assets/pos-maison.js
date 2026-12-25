@@ -1,13 +1,13 @@
-import { $, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, pad2, fmtHM, DAYS, icons, renderTicket, looseOf, camSupported, $$, commitEan, openCamScan, renderCats, holdStock, renderGrid, renderExchNote, renderCasse, renderScan, renderSuppliers, renderClientes, fmtDT, esc, updateRegistryContribution, useKiwiCl, fmtDay, wireSellSearch, openClientModal } from './pos-maison/sales.js?v=292';
-import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=7';
-import { rewardDiscount as loyaltyRewardDiscount } from './loyalty-rules.js?v=18'; import { giftTicket } from './pos-boutique/gift-ticket.js?v=6';
+import { $, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, pad2, fmtHM, DAYS, icons, renderTicket, looseOf, camSupported, $$, commitEan, openCamScan, renderCats, holdStock, renderGrid, renderExchNote, renderCasse, renderScan, renderSuppliers, renderClientes, fmtDT, esc, updateRegistryContribution, useKiwiCl, fmtDay, wireSellSearch, openClientModal } from './pos-maison/sales.js?v=337';
+import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=8';
+import { rewardDiscount as loyaltyRewardDiscount } from './loyalty-rules.js?v=19'; import { rewardFits, dropEmptyReward } from './retail-reward.js?v=4'; import { sayGone } from './retail-open-tickets.js?v=9'; import { giftTicket } from './pos-boutique/gift-ticket.js?v=6';
 import { tillNow } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3';
-import { lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay } from './pos-maison/checkout.js?v=292';
-import { intake, renderMovements, renderInventaire } from './pos-maison/inventory.js?v=292';
-import { zIsDelivery, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals } from './pos-boutique/z-split.js?v=10'; import { mzLivraisons } from './pos-maison/delivery.js?v=35'; import { relancesView, openOne } from './pos-boutique/relances.js?v=20'; import { webOrdersWatch } from './pos-boutique/web-orders.js?v=3';
-import { mzKitRail, mzKitRailPaint, mzKitReady, mzKitFloat } from './pos-maison/kit-2027.js?v=25'; import { mzCashMoveFor, mzMoveTotals, mzReportMoves } from './pos-maison/cash-moves.js?v=11'; import { mzSettle } from './pos-maison/catalog-settle.js?v=1'; import { mzSaleDiscount } from './pos-maison/sale-discount.js?v=3'; import { cardCheckHtml, cardCheckWire, cardCheckValue } from './pos-boutique/card-check.js?v=2';
+import { lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay } from './pos-maison/checkout.js?v=337';
+import { intake, renderMovements, renderInventaire } from './pos-maison/inventory.js?v=337';
+import { zFresh, zElsewhere, zFloorFrom, zWholeDay, zCounted, zIsDelivery, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals } from './pos-boutique/z-split.js?v=12'; import { mzLivraisons } from './pos-maison/delivery.js?v=38'; import { relancesView, openOne } from './pos-boutique/relances.js?v=20'; import { webOrdersWatch } from './pos-boutique/web-orders.js?v=4';
+import { mzKitRail, mzKitRailPaint, mzKitReady, mzKitFloat } from './pos-maison/kit-2027.js?v=28'; import { mzCashMoveFor, mzMoveTotals, mzReportMoves } from './pos-maison/cash-moves.js?v=14'; import { mzSettle } from './pos-maison/catalog-settle.js?v=1'; import { mzSaleDiscount } from './pos-maison/sale-discount.js?v=3'; import { cardCheckHtml, cardCheckWire, cardCheckValue } from './pos-boutique/card-check.js?v=2';
 import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=5'; import { outsideWindow } from './pos-boutique/return-window.js?v=12';
-import { mzRegister } from './pos-maison/register.js?v=3';
+import { mzRegister } from './pos-maison/register.js?v=6';
 // ticket cadeau, à l'encaissement et dans Réimprimer (God mode › giftReceipt)
 
   'use strict';
@@ -90,15 +90,16 @@ import { mzRegister } from './pos-maison/register.js?v=3';
      variante et la douchette parlent tous l’inventaire en direct. La baisse de
      stock à la vente reste en mémoire (démo) ; la saisie de stock et la création
      de produits se font dans la vue Inventaire et persistent dans la base. */
-  let RAYONS = [], P = {}, BY_EAN = {};
+  let RAYONS = [], P = {}, WAS = {}, BY_EAN = {};   // WAS : P d'avant, pour nommer un article qui vient de disparaître
   function rebuildCatalog() {
+    WAS = P;
     if (!window.KiwiBoutiqueCatalog) { RAYONS = []; P = {}; BY_EAN = {}; return; }
     const c = window.KiwiBoutiqueCatalog.compat();
     RAYONS = c.RAYONS; P = c.P; BY_EAN = c.BY_EAN;
   }
   rebuildCatalog();
 
-  const sizesOf   = (p) => Object.keys(p.sizes);
+  const sizesOf   = (p) => { const k = Object.keys(p.sizes); return p.sizeList && p.sizeList.length === k.length ? p.sizeList : k; };   // rangées ; un objet, lui, met 38 avant 37,5
   const stockOf   = (p) => sizesOf(p).reduce((s, k) => s + p.sizes[k], 0);
   const stockAdd  = (pid, size, d) => { P[pid].sizes[size] = Math.max(0, (P[pid].sizes[size] || 0) + d); };
   /* Persist a COMMITTED stock movement (real vente / retour / échange) to the SHARED
@@ -442,7 +443,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
     return new Promise((resolve, reject) => {
       const refuse = (code) => { const error = new Error(code); error.code = code; reject(error); };
       if (typeof window.requireManager !== 'function') { refuse('manager-required'); return; }
-      try { if (window.KiwiAuthAct) window.KiwiAuthAct({ kind: 'refund', key: 'act.refund', args: { amount: fmtMAD(amount) } }); } catch (_) {}
+      try { if (window.KiwiAuthAct) window.KiwiAuthAct({ kind: 'refund', key: 'act.credit_note', args: { amount: fmtMAD(amount) } }); } catch (_) {}
       window.requireManager(`Avoir ${fmtMAD(amount)} · ticket ${originalSaleId}`,
         (manager) => resolve((manager && manager.approval) || ''),
         { kind: 'refund', refundId: requestId, originalSaleId, amountCents: Math.round(amount * 100), refundMethod: 'avoir', windowOverride: outsideWindow((findSale(originalSaleId) || {}).at, businessDateKey) },
@@ -848,15 +849,16 @@ import { mzRegister } from './pos-maison/register.js?v=3';
       let added = 0;
       ((data && data.sales) || []).forEach((row) => {
         const ref = String(row.ref || '');
+        if (row.otherTill === true) SALES.forEach((s) => { if (s && s.remote && !s.otherTill && s.id === ref) { s.otherTill = true; added++; } });
         if (!ref || SALES.some((s) => s && s.id === ref)) return;
         const lines = (Array.isArray(row.lines) ? row.lines : []).map(remoteLine).filter(Boolean);
         if (!lines.length) return; // sans article identifiable, aucun échange honnête à proposer
         SALES.push({
           id: ref, serverId: String(row.id || ''), at: new Date(Number(row.ts) || Date.now()),
-          clientId: null, by: 'Caisse', kind: 'vente', methods: srvMethod(row.method), lines,
+          clientId: null, by: row.seller || 'Caisse', kind: 'vente', methods: srvMethod(row.method), lines,
           total: lines.reduce((sum, l) => sum + l.unit * l.qty, 0),
           receivedAmount: Number(row.amountCents != null ? row.amountCents / 100 : row.amount) || 0,
-          remote: true,
+          remote: true, ...(row.otherTill === true ? { otherTill: true } : {}),
         });
         added++;
       });
@@ -868,6 +870,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
       return added;
     }).catch(() => 0);
   }
+  const freshSales = zFresh(() => syncReturnSales());   /* ce que l'autre caisse vient de vendre */
   const state = {
     view: 'vente',
     rayon: 'tous',
@@ -1220,8 +1223,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
     return claimTicketNumber().then((n) => {
       /* The ticket object, not merely state.ticket, is captured. A reset while
          the request is in flight cannot put the old response on the new cart. */
-      ticket.num = n;
-      ticket.period = ticketPeriod();
+      if (!ticket.num) { ticket.num = n; ticket.period = ticketPeriod(); }   // un ticket retrouvé après un rechargement garde le sien
       ticket.numbering = false;
       ticket.numError = false;
       if (state.ticket === ticket && root) { renderTicket(); icons(); }
@@ -1355,7 +1357,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
      Attachée au client via clientId : si on détache/change la cliente, elle cesse
      de s'appliquer d'elle-même, sans avoir à la retirer partout à la main. */
   function rewardDiscount(t, base) {
-    return loyaltyRewardDiscount(t.reward, t.client, base, t.lines.map(lineUnit));
+    return loyaltyRewardDiscount(t.reward, t.client, base, (t.reward && t.reward.names ? t.lines.filter((ln) => rewardFits(t.reward, ln.pid, P[ln.pid])) : t.lines).map(lineUnit));
   }
   /* Trois baisses, trois lignes séparées, jamais une seule « remise » fourre-tout :
      la promotion est une décision du magasin, la remise un geste de la gérante,
@@ -1398,14 +1400,11 @@ import { mzRegister } from './pos-maison/register.js?v=3';
   const isConsigned = (ln) => { const p = P[ln.pid]; return depotOn() && !!p && p.ownership === 'consignment'; };
   const isConsignedProduct = (p) => depotOn() && !!p && p.ownership === 'consignment';
   const consignedOf = (lines) => (lines || []).reduce((s, ln) => s + (isConsigned(ln) ? Math.round(lineTotal(ln) * 100) : 0), 0) / 100;
+  const lineShelf = (ln) => shelf(ln.customPrice != null ? ln.customPrice : (P[ln.pid] ? P[ln.pid].price : 0));   // le prix du rayon, avant toute baisse
   function ticketTotals(t) {
     /* Tout en centimes entiers, puis redivisé : 249,90 + 0,10 fait 250, pas 249,99999. */
     const c = (v) => Math.round(v * 100);
-    const sub = t.lines.reduce((s, ln) => {
-      const p = P[ln.pid];
-      const orig = shelf((ln.customPrice != null) ? ln.customPrice : (p ? p.price : 0));
-      return s + c(orig) * ln.qty;
-    }, 0) / 100;
+    const sub = t.lines.reduce((s, ln) => s + c(lineShelf(ln)) * ln.qty, 0) / 100;
     const afterPromo = t.lines.reduce((s, ln) => s + c(lineBase(ln)) * ln.qty, 0) / 100;
     const afterLines = t.lines.reduce((s, ln) => s + c(lineTotal(ln)), 0) / 100;
     const reward = c(rewardDiscount(t, afterLines)) / 100;
@@ -1605,7 +1604,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
       window.KiwiPosDispatch.lock();
     });
     const closeDay = $('#mz-close-day', root);
-    if (closeDay) closeDay.addEventListener('click', bqOpenCloture); const drawerB = $('#mz-open-drawer', root); if (drawerB) drawerB.addEventListener('click', () => mzOpenDrawerNoSale({ real: pvReal, record: (m) => bqCashEvent('movement', m), toast })); const cancelSaleB = $('#mz-cancel-sale', root); if (cancelSaleB) cancelSaleB.addEventListener('click', () => switchView('echanges')); const cashMove = $('#mz-cash-move', root); if (cashMove) cashMove.addEventListener('click', () => { if (bqShift) mzCashMoveFor({ shift: () => bqShift, save: bqShiftPersist, cashToday: () => bqDayTotals('store').cash, real: pvReal, emit: bqCashEvent, name: () => (STAFF.caissiere && STAFF.caissiere.name) || '', fmt: fmtMAD, toast }); });
+    if (closeDay) closeDay.addEventListener('click', bqOpenCloture); const drawerB = $('#mz-open-drawer', root); if (drawerB) drawerB.addEventListener('click', () => mzOpenDrawerNoSale({ real: pvReal, record: (m) => bqCashEvent('movement', m), toast })); const cancelSaleB = $('#mz-cancel-sale', root); if (cancelSaleB) cancelSaleB.addEventListener('click', () => switchView('echanges')); const cashMove = $('#mz-cash-move', root); if (cashMove) cashMove.addEventListener('click', () => { if (bqShift) mzCashMoveFor({ shift: () => bqShift, save: bqShiftPersist, cashToday: () => bqDayTotals('store').cashHere, real: pvReal, emit: bqCashEvent, name: () => (STAFF.caissiere && STAFF.caissiere.name) || '', fmt: fmtMAD, toast }); });
     if (window.KiwiShiftNudge) window.KiwiShiftNudge.check({ host: root, scope: 'maison@' + merchantSlug(),
       openedAt: () => bqShift && bqShift.openedAt, open: bqOpenCloture, isBusy: () => state.checkoutBusy });
     $('#mz-net', root).addEventListener('click', toggleOffline);
@@ -1692,6 +1691,8 @@ import { mzRegister } from './pos-maison/register.js?v=3';
     }
     rebuildCatalog();
     injectInvCss();
+    /* Langue choisie en pleine page : ce qui s'écrit déjà traduit (tr) se redit, comme sur la caisse du restaurant. */
+    { const lang = globalThis.window?.KiwiCaisseLang; if (!mount._langBound && lang?.subscribe) { mount._langBound = true; lang.subscribe(() => { if (!root || intake.open) return; renderAll(); if (state.view !== 'vente') renderView(state.view); icons(); }); } }
     if (window.KiwiBoutiqueCatalog && !mount._subbed) {
       mount._subbed = true;
       settleCatalog = mzSettle(() => refreshAfterCatalog(), window);
@@ -1738,7 +1739,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
     if (!mount._voidsBound) {
       mount._voidsBound = true;
       document.addEventListener('kiwi-sales-voided', (e) => {
-        try { reconcileVoids((e && e.detail && e.detail.refs) || [], !!(e && e.detail && e.detail.source === 'live-link')); } catch (_) {}
+        try { if (reconcileVoids((e && e.detail && e.detail.refs) || [], !!(e && e.detail && e.detail.source === 'live-link')) && !IS_DEMO) void refreshRemoteAvoirs(); } catch (_) {}   // une vente payée en avoir le recrédite
       });
     }
     try {
@@ -1764,7 +1765,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
 
     /* Une vraie boutique ouvre son poste comme la caisse restaurant : fond
        d'ouverture d'abord, la vente ensuite. La démo entre directement. */
-    mzKitRail(root, $, icons, mzKitReady(), (STAFF.caissiere && STAFF.caissiere.name) || '', () => STAFF.caissiere);   // peau 2027 : le rail de la boutique
+    mzKitRail(root, $, icons, mzKitReady(), (STAFF.caissiere && STAFF.caissiere.name) || '', () => STAFF.caissiere, renderTicket);   // peau 2027 : le rail de la boutique
     bqMaybeOpenScreen();
   }
 
@@ -1784,7 +1785,10 @@ import { mzRegister } from './pos-maison/register.js?v=3';
     picks.forEach((ln) => holdStock(ln.pid, ln.size, ln.qty, ln.isPiece));
   }
   /* Drop ticket lines whose product vanished from the catalogue. */
-  function pruneTicket() { if (state.ticket) state.ticket.lines = state.ticket.lines.filter((ln) => P[ln.pid]); }
+  function pruneTicket() {
+    const gone = state.ticket ? state.ticket.lines.filter((ln) => !P[ln.pid]) : [], tr = (s) => (globalThis.window?.KiwiCaisseLang || { tr: (x) => x }).tr(s); if (!gone.length) return;
+    state.ticket.lines = state.ticket.lines.filter((ln) => P[ln.pid]); sayGone(gone.map((ln) => (WAS[ln.pid] || {}).name || tr('Article')), toast, tr);
+  }
   let settleCatalog = () => refreshAfterCatalog();
   function refreshAfterCatalog() {
     if (!root) return;
@@ -1835,7 +1839,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
     if (view === 'casse') renderCasse();
     if (view === 'inventaire') renderInventaire();
     if (view === 'fournisseurs') renderSuppliers();
-    if (view === 'echanges') renderEchanges(opts);
+    if (view === 'echanges') { renderEchanges(opts); void freshSales(); }
     if (view === 'vendus') {
       const panel = $('[data-mz-panel="vendus"]', root);
       if (window.KiwiSoldInsights) window.KiwiSoldInsights.renderTill(panel);
@@ -1955,6 +1959,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
       return;
     }
     const tot = ticketTotals(t);
+    if (dropEmptyReward(t, tot.reward, (rw) => { t.reward = rw; }, toast)) { renderTicket(); icons(); return; }
     const total = tot.total;
     const c = ticketClient();
     const RS = window.KiwiRepeatSale, repeatSig = RS ? RS.signature(t.lines.map(ln => Object.assign({}, ln, { unit: lineUnit(ln) })), total) : '';
@@ -1969,7 +1974,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
       lines: t.lines.map((ln) => ({
         qty: ln.qty,
         name: (P[ln.pid] ? P[ln.pid].name : 'Article') + (ln.size && ln.size !== 'TU' ? ' ' + ln.size : '') + (ln.isPiece ? ' (À la pièce)' : ''),
-        amount: lineUnit(ln) * ln.qty,
+        amount: lineUnit(ln) * ln.qty, full: Math.round(lineShelf(ln) * 100) * ln.qty / 100,
         ref: ln.pid,
         barcode: (P[ln.pid] && P[ln.pid].barcode) || '',
         marque: ln.marque || (P[ln.pid] && P[ln.pid].marque) || '',
@@ -1983,7 +1988,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
       }, 0),
       promo: tot.promo ? { amount: tot.promo, label: promoLabelForTicket(t) } : null,
       discount: tot.remise + tot.reward,
-      customer: c ? { name: c.name, phone: c.phone, points: (window.KiwiClients && window.KiwiClients.loyaltyOn && !window.KiwiClients.loyaltyOn()) ? null : c.points, loyalty: (t.reward && t.reward.clientId === t.client) ? t.reward.label : '' } : null,
+      customer: c ? { id: c.id, name: c.name, phone: c.phone, points: c.points, loyalty: (t.reward && t.reward.clientId === t.client) ? t.reward.label : '' } : null,
       waName: c ? firstName(c.name) : null, waPhone: c ? c.phone : null,
       onPaid: (parts, paymentContext) => {
         const isAcompte = !!(paymentContext && paymentContext.partial);
@@ -2014,7 +2019,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
           delivery: t.delivery ? Object.assign({}, t.delivery) : null,
           lines: t.lines.map((ln) => ({
             pid: ln.pid, size: ln.size, color: ln.color, qty: ln.qty, remise: ln.remise, agreed: +ln.agreed > 0 ? +ln.agreed : null, promo: linePromo(ln),
-            unit: lineUnit(ln), returned: false, note: '', format: ln.format, isPiece: ln.isPiece,
+            unit: lineUnit(ln), ...(lineShelf(ln) > lineUnit(ln) ? { was: lineShelf(ln) } : {}), returned: false, note: '', format: ln.format, isPiece: ln.isPiece,
             marque: ln.marque, motif: ln.motif, fragile: ln.fragile, registryId: ln.registryId,
             name: (P[ln.pid] && P[ln.pid].name) || ln.name || 'Article',
             category: rayonOf(ln.pid) || '',
@@ -2139,7 +2144,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
             bqPost(sale, payload);
           }
         } catch (_) {}
-        let ptsLine = '';
+        let ptsLine = '', rcLoyalty = null;   /* ce que CE ticket a crédité, pour le reçu (receipt-doc.js › withLoyalty) */
         if (c) {
           // Persist the purchase to the SHARED client book (spend + points + visit)
           // so the owner's dashboard client directory + loyalty reflect it — a real
@@ -2151,7 +2156,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
           const ptsBefore = Number(c.points) || 0;
           if (useKiwiCl() && window.KiwiClients && window.KiwiClients.recordPurchase && c.id) {
             try { const res = window.KiwiClients.recordPurchase(c.id, {
-              amount: receivedNow, method: sale.methods, saleRef: sale.id, saleId: sale.syncId, eventRef: sale.syncId, createdAt: +sale.at,
+              amount: Math.max(0, receivedNow - parts.filter((x) => x.m === 'avoir').reduce((sum, x) => sum + (+x.amount || 0), 0)), method: sale.methods, saleRef: sale.id, /* argent neuf seulement, comme la boutique et le serveur : l'avoir a déjà gagné ses points */ saleId: sale.syncId, eventRef: sale.syncId, createdAt: +sale.at,
               items: sale.lines.map((ln) => ({ name: (P[ln.pid] && P[ln.pid].name) || ln.name || 'Article', qty: ln.qty, total: ln.unit * ln.qty, id: ln.pid || '' })),
             }); if (res && res.client && !res.replayed) pts = Math.max(0, (Number(res.client.points) || 0) - ptsBefore); } catch (_) {}
             // La récompense est portée : on retire le seuil (KiwiClients.redeem),
@@ -2165,7 +2170,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
             const cfg = window.KiwiClients && window.KiwiClients.config ? window.KiwiClients.config() : null;
             pts = cfg && cfg.model === 'amount' ? Math.floor(receivedNow * ((cfg.amount && cfg.amount.perMad) || 1) + 1e-6) : 0;
           }
-          c.points = ptsBefore + pts;
+          c.points = ptsBefore + pts; rcLoyalty = { points: c.points, earned: pts };
           c.achats += 1;
           ptsLine = (pts ? ` · +${pts} pts pour ${firstName(c.name)}` : '') + (rewardUsed ? ` · récompense ${t.reward.label}` : '');
         }
@@ -2176,7 +2181,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
         renderTicket(); renderGrid(); renderBadges(); icons();
         const delivery = parts.some((x) => x.m === 'livraison');
         if (!delivery) window.dispatchEvent(new CustomEvent('kiwi:client-paid', { detail: { total, change: (parts.find((x) => x.m === 'espèces') || {}).rendu } }));
-        return { ref: sale.id, sale, delivery, line: delivery
+        return { ref: sale.id, sale, delivery, loyalty: rcLoyalty, line: delivery
           ? `Vente ${sale.id} en livraison, ${fmtMAD(total)} à recevoir${ptsLine}`
           : `Vente ${sale.id} encaissée, ${fmtMAD(total)}${ptsLine}` };
       },
@@ -2285,7 +2290,7 @@ import { mzRegister } from './pos-maison/register.js?v=3';
     get mzKitReady() { return mzKitReady; }, get mzMoveTotals() { return mzMoveTotals; }, get mzReportMoves() { return mzReportMoves; },
     get pad2() { return pad2; }, get pvPaired() { return pvPaired; }, get rayonOf() { return rayonOf; }, get salesToday() { return salesToday; },
     get tillNow() { return tillNow; }, get toast() { return toast; }, get zCloseTotals() { return zCloseTotals; },
-    get zDeliveryRows() { return zDeliveryRows; }, get zIsDelivery() { return zIsDelivery; }, get zPair() { return zPair; },
+    get freshSales() { return freshSales; }, get zElsewhere() { return zElsewhere; }, get zFloorFrom() { return zFloorFrom; }, get zWholeDay() { return zWholeDay; }, get zCounted() { return zCounted; }, get zDeliveryRows() { return zDeliveryRows; }, get zIsDelivery() { return zIsDelivery; }, get zPair() { return zPair; },
     get zPrintPair() { return zPrintPair; }, get zSalesFor() { return zSalesFor; }, get zSentParts() { return zSentParts; },
     get zSplitParts() { return zSplitParts; }, get zStoreHead() { return zStoreHead; }, get zTicketOpts() { return zTicketOpts; },
   });
@@ -2332,18 +2337,18 @@ import { mzRegister } from './pos-maison/register.js?v=3';
         const lines = (s.lines || []).map((ln) => ({
           name: lineName(ln),
           qty: ln.qty,
-          total: Math.round((+ln.unit || 0) * ln.qty * 100) / 100,
+          total: Math.round(((s.kind !== 'acompte' && +ln.was) || +ln.unit || 0) * ln.qty * 100) / 100,   // le prix du rayon, la remise suit
         }));
         const pieces = lines.reduce((n, l) => n + l.qty, 0);
-        const head = lines[0];
+        const head = lines[0], who = saleClient(s) || s.delivery || {};
         return {
           ts: (s.at instanceof Date ? s.at : new Date(s.at)).getTime(),
           total: s.total,
-          ref: s.id, saleId: reprintSaleId(s),   // l'id serveur : pos-reprint.js fusionne sur lui, jamais sur un numéro court qu'il prendrait pour une table
+          ref: s.id, saleId: reprintSaleId(s), phone: who.phone || '', who: who.name || '',   // l'id serveur : pos-reprint.js fusionne sur lui, jamais sur un numéro court qu'il prendrait pour une table
           label: !head ? 'Vente'
             : (lines.length > 1 ? head.name + ' +' + (pieces - head.qty) + ' art.' : head.name),
           raw: s.methods,
-          rc: s.rc || null,
+          discount: s.kind === 'acompte' ? 0 : s.discount, promo: s.kind === 'acompte' ? 0 : s.promoOff, rc: s.rc || null,
           lines: lines,
         };
       }));
@@ -2363,4 +2368,4 @@ import { mzRegister } from './pos-maison/register.js?v=3';
     idle: () => !(state.ticket && ((state.ticket.lines || []).length || (state.ticket.client && state.ticket.client !== 'passage'))) && !state.exchange && !state.ret,
   });
 
-export { AVOIRS, BY_EAN, CL, CLIENTES, IS_DEMO, P, RAYONS, RETAIN_DAYS, SALES, STAFF, _bqKey, activeAvoirs, assignTicketNumber, avoirExpired, bqMoney, bqPaymentMethod, bqPaymentParts, bqPost, bqSaveProvisional, businessDateKey, checkout, closeVeil, creditErrorDetail, creditFromServer, creditIntent, creditRequest, depotOn, ensureOriginalSale, ensureStockJournal, findSale, firstFree, firstName, freshTicket, headSubVente, initials, isConsignedProduct, isOfflineRef, issueAvoir, lineDeal, linePromo, lineUnit, merchantSlug, newSaleId, nextStandaloneTicketNumber, openVeil, originalSalePayload, payExistingBalance, persistAvoirs, persistDay, persistStock, pieceUnitPrice, promoFor, promoForLine, pruneTicket, pvPaired, pvReal, queueIfOffline, rebuildCatalog, recordReturn, refreshOps, refreshRemoteAvoirs, renderAll, renderBadges, root, saleClient, salesToday, shiftDateKey, sizeWord, sizesOf, stableCreditIssueId, stableRefundId, state, stockAdd, stockOf, switchView, ticketClient, ticketCount, ticketTotals, toast, whenLabel };
+export { AVOIRS, BY_EAN, CL, CLIENTES, IS_DEMO, P, RAYONS, RETAIN_DAYS, SALES, STAFF, _bqKey, activeAvoirs, assignTicketNumber, avoirExpired, bqMoney, bqPaymentMethod, bqPaymentParts, bqPost, bqSaveProvisional, businessDateKey, checkout, closeVeil, creditErrorDetail, creditFromServer, creditIntent, creditRequest, depotOn, ensureOriginalSale, ensureStockJournal, findSale, firstFree, firstName, freshTicket, headSubVente, initials, isConsignedProduct, isOfflineRef, isToday, issueAvoir, lineDeal, linePromo, lineUnit, merchantSlug, newSaleId, nextStandaloneTicketNumber, openVeil, originalSalePayload, payExistingBalance, persistAvoirs, persistDay, persistStock, pieceUnitPrice, promoFor, promoForLine, pruneTicket, pvPaired, pvReal, queueIfOffline, rebuildCatalog, recordReturn, refreshOps, refreshRemoteAvoirs, renderAll, renderBadges, root, saleClient, salesToday, shiftDateKey, sizeWord, sizesOf, stableCreditIssueId, stableRefundId, state, stockAdd, stockOf, switchView, ticketClient, ticketCount, ticketTotals, toast, whenLabel };

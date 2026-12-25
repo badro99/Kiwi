@@ -175,7 +175,7 @@ section('Right-panel and takeaway-board display paths');
     num: 7, status: 'ready', paid: false, pickedUp: false, total: 60,
     items: [{ q: 1, n: 'Plat' }],
   });
-  ok(html.includes('Partiel · reste 25.00 MAD') && html.includes('Reprendre le split · 25.00 MAD') && html.includes('60.00 MAD'),
+  ok(html.includes('Partiel · reste 25.00 MAD') && html.includes('Reprendre le partage · 25.00 MAD') && html.includes('60.00 MAD'),
     'takeaway board shows partial remainder while retaining the original 60 MAD order total');
 }
 

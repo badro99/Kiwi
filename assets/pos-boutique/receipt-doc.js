@@ -24,14 +24,18 @@ function receiptDocInput(opts, parts, cashier, owed) {   /* owed : { merchant, c
     label: (opts.priceList && opts.priceList.label) || '',
     ts: (opts.sale && opts.sale.at) || Date.now(),
     cashier,
-    lines: (opts.lines || []).map((l) => ({ qty: l.qty, name: l.name, total: l.amount, ref: l.ref, barcode: l.barcode })),
+    /* `full`, le prix du rayon : la ligne disait déjà le prix remisé, et la remise se lisait une
+       seconde fois sous un sous-total que les lignes n'atteignaient pas (25 déc. 2026). */
+    lines: (opts.lines || []).map((l) => ({ qty: l.qty, name: l.name, total: l.full != null ? l.full : l.amount, ref: l.ref, barcode: l.barcode })),
     subtotal: opts.subtotal,
     promo: opts.promo || null,
     discount: opts.discount,
-    total: opts.amount,
-    acompte: opts.acompte || null,
+    /* TOTAL : celui de la vente, comme à la maison. Une robe à 450 avec 100 d'acompte disait « TOTAL 100 »,
+       un achat sur le compte client « TOTAL 0 ». Ce qui est payé et ce qui reste suivent. */
+    total: opts.acompte && !opts.balanceExisting ? opts.acompte.total : opts.amount,
+    acompte: opts.acompte ? Object.assign({}, opts.acompte, { brief: opts.balanceExisting ? 0 : (parts || []).some((x) => x.m === 'compte') ? 2 : 1 }) : null,
     customer: withLoyalty((owed && globalThis.window?.KiwiRetailBalances?.receiptCustomer?.(opts, owed)) || opts.customer || null, opts.rcLoyalty),
-    pay: (parts || []).map((x) => ({ label: x.m === 'avoir' ? ('Avoir ' + (x.code || '')) : x.m, amount: x.amount })),
+    pay: (parts || []).map((x) => (x.m === 'avoir' ? { m: 'avoir', code: x.code || '', amount: x.amount, left: x.left } : { label: x.m, amount: x.amount })),
     /* Le « reçu » du ticket, c'est ce que la main du client a posé sur le
        comptoir — donc la PART espèces plus le rendu, pas le total de la
        vente. Avec un paiement partagé (moitié carte, moitié espèces), le
@@ -44,35 +48,37 @@ function receiptDocInput(opts, parts, cashier, owed) {   /* owed : { merchant, c
   };
 }
 
-/* Ce que le ticket a rapporté (onPaid › loyalty : le solde APRÈS la vente et
-   les points de CE ticket) et ce qui manque pour la récompense, quand le
-   programme compte en points. Sans réponse du carnet, le reçu garde le solde
-   tel qu'il était : rien n'est deviné. Une récompense prise sur ce ticket
-   n'envoie rien (le solde vient d'être entamé ailleurs). */
+/* La carte de la cliente APRÈS la vente, telle que le carnet la connaît : ses points et
+   ceux de CE ticket (onPaid › loyalty), ou ses cases remplies, et la récompense prête
+   (pos-sale.js › cardState). Un magasin sans programme n'imprime que le nom. Fiche
+   introuvable (démo) : le solde que la caisse a sous la main, rien n'est deviné. */
 function withLoyalty(customer, l) {
-  if (!customer || !l || !Number.isFinite(+l.points)) return customer;
-  const out = Object.assign({}, customer, { points: +l.points, earned: Math.max(0, +l.earned || 0) });
+  if (!customer) return customer;
+  const W = globalThis.window || {}, K = W.KiwiClients, earned = l && Number.isFinite(+l.points) ? Math.max(0, +l.earned || 0) : 0;
+  let rec = null, card = null;
+  try { rec = K && customer.id && W.KiwiPosSale.cardState ? K.get(customer.id) : null; card = rec && W.KiwiPosSale.cardState(rec, null, earned); } catch (_) { rec = null; }
+  if (rec) return Object.assign({}, customer, { points: null }, card);
+  if (!l || !Number.isFinite(+l.points)) return customer;
+  const out = Object.assign({}, customer, { points: +l.points, earned });
   try {
-    const K = globalThis.window?.KiwiClients, cfg = K && K.config ? K.config() : null;
-    const on = K && K.loyaltyOn ? K.loyaltyOn() : !!cfg;
+    const cfg = K && K.config ? K.config() : null, on = K && K.loyaltyOn ? K.loyaltyOn() : !!cfg;
     if (on && cfg && cfg.model === 'amount') out.toGo = Math.max(0, ((cfg.amount && +cfg.amount.threshold) || 100) - out.points);
   } catch (_) {}
   return out;
 }
 
-/* Les lignes que le reçu WhatsApp place entre les articles et le TOTAL :
-   sous-total, promotion nommée, remise. Sans elles, les articles dépassaient
-   le total et la cliente ne lisait que le mode de paiement. Rien quand la
-   vente n'a ni remise ni promotion. */
-function waReceiptTotals(opts, fmt, tr) {
-  const promo = Math.abs(+(opts.promo && opts.promo.amount) || 0);
-  const off = Math.abs(+opts.discount || 0);
-  if (!(promo > 0) && !(off > 0)) return [];
-  const rows = [];
-  if (opts.subtotal != null) rows.push(`${tr('checkout.sous.total', 'Sous-total')} ${fmt(opts.subtotal)}`);
-  if (promo > 0) rows.push(`${(opts.promo && opts.promo.label) || tr('checkout.promotion', 'Promotion')} −${fmt(promo)}`);
-  if (off > 0) rows.push(`${tr('checkout.remise', 'Remise')} −${fmt(off)}`);
-  return rows;
+/* Un avoir et une carte cadeau se paient pareil : un code, un solde, le même
+   registre. La caissière et la cliente, elles, ne les appellent pas pareil. */
+const isGiftCode = (code) => /^CC/i.test(String(code || ''));
+const creditWord = (code, tr) => (isGiftCode(code) ? tr('checkout.carte.cadeau', 'Carte cadeau') : tr('checkout.avoir', 'Avoir'));
+/* Ce qui reste dessus après la vente (checkout.js › commit le pose sur la part). */
+const creditLeft = (part, fmt, tr) => (part && part.left != null ? tr('checkout.credit.left', 'reste {n}', { n: fmt(part.left) }) : '');
+
+/* La maison : le même ticket, avec les mots de règlement choisis par Vogue Home (4 déc. 2026). */
+function maisonDocInput(opts, parts, cashier, owed) {
+  return Object.assign(receiptDocInput(opts, parts, cashier, owed), {
+      pay: (parts || []).map((x, _i, all) => ({ label: x.m === 'avoir' ? ((all.length === 1 ? 'Règlement par avoir ' : 'Réglé par avoir ') + (x.code || '')).trim() : x.m === 'compte' ? 'Règlement par acompte' : x.m, amount: x.amount })),   /* « Règlement par acompte » quand c'est en compte, « Règlement par avoir » quand l'avoir paie tout, sinon chaque part */
+  });
 }
 
-export { receiptPrinterReady, receiptDocInput, waReceiptTotals, withLoyalty };
+export { receiptPrinterReady, receiptDocInput, maisonDocInput, withLoyalty, isGiftCode, creditWord, creditLeft };

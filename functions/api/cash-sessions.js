@@ -4,9 +4,11 @@ import {
   TERMINAL_COOKIE, terminalToken, terminalCookie, tillEpoch
 } from '../auth/_lib.js';
 import { flagUnauthorized, provenActor } from './_permissions.js';
+import { OWNER_ACTOR_ID } from './_owner-approvals.js';
 import { CASH_CATEGORIES } from './_cash-category.js';
 import { readPayee, postSupplierCash } from './_till-payee.js';
 import { alertCloseGap, GAP_ALERT_MIN_CENTS } from './_close-gap-alert.js';
+import { endQuiet } from './_poll-mode.js';
 
 const EVENT_TYPES = new Set(['open', 'movement', 'handover', 'close']);
 const MOVEMENT_KINDS = new Set(['in', 'out', 'no-sale']);
@@ -147,7 +149,9 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const badPayee = !!(payee && payee.error);
   if (!id || !EVENT_TYPES.has(eventType) || !actorId || badMoney || badGap || badMovement || badGapReason || badCategory || badPayee
       || (eventType === 'handover' && !counterpartyActorId)
-      || (eventType === 'close' && (expected == null || counted == null || gap == null))
+      /* Une clôture sans comptage se dit telle quelle : ni compté, ni écart.
+         L'un sans l'autre reste refusé. */
+      || (eventType === 'close' && (expected == null || (counted == null) !== (gap == null)))
       || !Number.isInteger(openedAt) || !Number.isInteger(occurredAt)
       || openedAt <= 0 || occurredAt < openedAt || occurredAt > Date.now() + 600000) {
     return json({ error: 'invalid-event' }, 422);
@@ -303,10 +307,14 @@ export async function onRequestPost({ request, env, waitUntil }) {
           reason: stored.reason, occurredAt: Number(stored.at) || occurredAt, by: (proven && proven.name) || '' });
       }
     }
-    if (eventType === 'close' && fresh && gapFinal != null && Math.abs(gapFinal) >= GAP_ALERT_MIN_CENTS) {
+    if (eventType === 'close' && fresh && (counted == null || (gapFinal != null && Math.abs(gapFinal) >= GAP_ALERT_MIN_CENTS))) {   // sans comptage : _close-gap-alert.js › uncountedMatters
       const alert = alertCloseGap(env, merchant, { gapCents: gapFinal, expectedCents: expectedFinal, countedCents: counted,
-        by: (proven && proven.name) || '', reason: gapReason, terminalId, at: occurredAt, ref: id }).catch(() => null);
+        by: (proven && proven.name) || '', byId: (proven && proven.id) || '', byOwner: !!(proven && proven.id === OWNER_ACTOR_ID), reason: gapReason, terminalId, at: occurredAt, ref: id }).catch(() => null);
       if (typeof waitUntil === 'function') waitUntil(alert); else await alert;
+    }
+    if (eventType === 'open' && fresh) {
+      const lift = endQuiet(env, merchant);
+      if (typeof waitUntil === 'function') waitUntil(lift); else await lift;
     }
     const response = json({ ok: true, id }, 201);
     if (bootstrapTerminal) {

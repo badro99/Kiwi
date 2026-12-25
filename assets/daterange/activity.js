@@ -93,7 +93,7 @@ function renderFeed() {
              * but not which network. Never substitute a Visa/MC mark here. */
             cmi:  `<i data-lucide="credit-card" aria-hidden="true"></i>`,
           };
-          const chipInner = ICONS[r.method] || '';
+          const chipInner = r.icon ? `<i data-icon="${r.icon}" width="15" height="15" aria-hidden="true"></i>` : (ICONS[r.method] || '');
 
           /* Table promoted to a circular badge so the row scans as
            * "seat → person → amount" instead of running text together. */
@@ -324,14 +324,25 @@ function buildCustomFeed(venue) {
      * dominant tender, the owner could not tell cash from card on their own
      * feed. */
     const ML = {
-      fr: { cash: 'Espèces', card: 'Carte bancaire', tap: 'Kiwi Tap', qr: 'QR Kiwi Wallet', wallet: 'Kiwi Wallet', link: 'Lien de paiement', transfer: 'Virement / Versement', cheque: 'Chèque', split: 'Paiement partagé', credit: 'Crédit client', delivery: 'Livraison · à recevoir', sub: 'Vente encaissée', deliverySub: 'Vente enregistrée · non encaissée' },
-      en: { cash: 'Cash', card: 'Bank card', tap: 'Kiwi Tap', qr: 'QR Kiwi Wallet', wallet: 'Kiwi Wallet', link: 'Payment link', transfer: 'Bank transfer', cheque: 'Cheque', split: 'Split payment', credit: 'Customer credit', delivery: 'Delivery · receivable', sub: 'Sale recorded', deliverySub: 'Sale recorded · unpaid' },
-      ar: { cash: 'نقدًا', card: 'بطاقة بنكية', tap: 'Kiwi Tap', qr: 'QR Kiwi Wallet', wallet: 'Kiwi Wallet', link: 'رابط الدفع', transfer: 'تحويل بنكي', cheque: 'شيك', split: 'دفع مقسّم', credit: 'دين العميل', delivery: 'توصيل · مبلغ مستحق', sub: 'عملية بيع مسجّلة', deliverySub: 'بيع مسجّل · غير محصّل' },
+      fr: { cash: 'Espèces', card: 'Carte bancaire', tap: 'Kiwi Tap', qr: 'QR Kiwi Wallet', wallet: 'Kiwi Wallet', link: 'Lien de paiement', transfer: 'Virement / Versement', cheque: 'Chèque', split: 'Paiement partagé', credit: 'Crédit client', delivery: 'Livraison · à recevoir', sub: 'Vente encaissée', deliverySub: 'Vente enregistrée · non encaissée',
+        avoir: 'Avoir ou carte cadeau', avoirSub: 'Vente réglée', compte: 'Compte client', platform: 'Plateforme de livraison', platformSub: 'Réglée par la plateforme', complimentary: 'Offert', giftSub: 'Rien à encaisser', room: 'Note de chambre', other: 'Autre moyen' },
+      en: { cash: 'Cash', card: 'Bank card', tap: 'Kiwi Tap', qr: 'QR Kiwi Wallet', wallet: 'Kiwi Wallet', link: 'Payment link', transfer: 'Bank transfer', cheque: 'Cheque', split: 'Split payment', credit: 'Customer credit', delivery: 'Delivery · receivable', sub: 'Sale recorded', deliverySub: 'Sale recorded · unpaid',
+        avoir: 'Store credit or gift card', avoirSub: 'Sale paid', compte: 'Customer account', platform: 'Delivery platform', platformSub: 'Paid through the platform', complimentary: 'On the house', giftSub: 'Nothing to collect', room: 'Room bill', other: 'Another method' },
+      ar: { cash: 'نقدًا', card: 'بطاقة بنكية', tap: 'Kiwi Tap', qr: 'QR Kiwi Wallet', wallet: 'Kiwi Wallet', link: 'رابط الدفع', transfer: 'تحويل بنكي', cheque: 'شيك', split: 'دفع مقسّم', credit: 'دين العميل', delivery: 'توصيل · مبلغ مستحق', sub: 'عملية بيع مسجّلة', deliverySub: 'بيع مسجّل · غير محصّل',
+        avoir: 'رصيد أو بطاقة هدية', avoirSub: 'بيع مؤدّى', compte: 'حساب العميل', platform: 'منصة توصيل', platformSub: 'مؤدّى عبر المنصة', complimentary: 'مجاني', giftSub: 'لا شيء للتحصيل', room: 'حساب الغرفة', other: 'طريقة أخرى' },
     };
     /* Chip art per method. The till records the TENDER, never the card network,
      * so a card sale gets the neutral card chip — printing a Visa or Mastercard
      * mark here would invent a fact the sale does not carry. */
     const ICON_FOR = { cash: 'cash', card: 'cmi', tap: 'tap', qr: 'qr', wallet: 'qr', link: 'qr', transfer: 'qr', cheque: 'qr', split: 'cmi', credit: 'qr', delivery: 'qr' };
+    /* Le cadre neutre (celui du QR) avec le bon dessin : un code QR posé à côté de « Livraison » ou « Chèque » disait un paiement qui n'a pas eu lieu. */
+    const SIGN_FOR = { transfer: 'receipt', cheque: 'receipt', credit: 'redeem', delivery: 'local_shipping', platform: 'local_shipping', complimentary: 'redeem', compte: 'receipt', room: 'receipt' };
+    /* Un « crédit » est un avoir ou une carte cadeau qui PAIE en boutique, à la maison et au restaurant ; ailleurs (épicerie, pharmacie…) c'est la dette du client. */
+    const creditPays = /^(boutique|maison|restaurant|cafe|café)$/.test(String(window.KiwiVenue?.getVenueType?.() || '').toLowerCase());
+    /* Le nom de la plateforme chez ce commerçant (assets/delivery.js) : 595 commandes Glovo, Kooul et Yassir se lisaient « Carte bancaire ». */
+    const channels = { channels: [], isChannel: null, labelOf: null };
+    try { document.dispatchEvent(new CustomEvent('kiwi-sales-channels', { detail: channels })); } catch (_) { /* pas encore chargé : l'identifiant du canal suffit */ }
+    const platformName = (ch) => { const id = String(ch || '').toLowerCase().replace(/^pf(?=[a-z])/, ''); return (channels.labelOf && channels.labelOf(ch)) || (id && id !== 'refund' ? id.charAt(0).toUpperCase() + id.slice(1) : ''); };
     const L = ML[lang] || ML.fr;
     const num = (n) => window.KiwiNumber?.number(Math.abs(n || 0), 2) ?? new Intl.NumberFormat(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {minimumFractionDigits:2,maximumFractionDigits:2}).format(Math.abs(n || 0));
     /* A delivery (or customer credit) is stored at 0 MAD: no money came in that
@@ -349,21 +360,22 @@ function buildCustomFeed(venue) {
       try { t = new Date(s.ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: (globalThis.KiwiZoneLaw?.effectiveZone(window.KiwiDayReport?.timezone?.(), s.ts) || window.KiwiDayReport?.timezone?.() || undefined) }); }
       catch (_) { const d = new Date(s.ts); t = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
       const isRefund = s.kind === 'refund' || Number(s.amount) < 0;
-      const toReceive = !isRefund && (s.method === 'delivery' || s.method === 'credit');
-      const shown = toReceive ? Math.max(Math.abs(+s.amount || 0), owedOf(s)) : Math.abs(s.amount || 0);
+      const byAvoir = !isRefund && s.method === 'credit' && creditPays;
+      const toReceive = !isRefund && !byAvoir && (s.method === 'delivery' || s.method === 'compte' || s.method === 'credit');
+      const shown = toReceive || byAvoir ? Math.max(Math.abs(+s.amount || 0), owedOf(s)) : Math.abs(s.amount || 0);
       const items = (Array.isArray(s.lines) ? s.lines : []).filter((l) => l && l.name).map((l) => {
         const qty = Math.max(1, +l.qty || 1);
         return { name: l.name, qty, price: (+l.total || 0) / qty };
       });
       return {
         t,
-        method: ICON_FOR[s.method] || 'cmi',
-        primary: isRefund ? (lang === 'en' ? 'Refund' : lang === 'ar' ? 'استرداد' : 'Remboursement') : (L[s.method] || L.card),
+        method: ICON_FOR[s.method] || 'qr', icon: ICON_FOR[s.method] && !SIGN_FOR[s.method] ? '' : SIGN_FOR[s.method] || 'receipt',
+        primary: isRefund ? (lang === 'en' ? 'Refund' : lang === 'ar' ? 'استرداد' : 'Remboursement') : byAvoir ? L.avoir : s.method === 'platform' ? platformName(s.channel) || L.platform : (L[s.method] || L.other),
         /* The "who/what" column. On a boutique the useful identifier is the item,
          * which the sale now carries — a row reading "Chemise en lin" is what the
          * owner needs to find the original sale when that customer returns. Falls
          * back to the generic subtitle only when the till sent no label. */
-        sub: isRefund ? (s.ref || '') : ((s.method === 'delivery' || s.method === 'credit') ? L.deliverySub : L.sub), flag: '', ctx: [s.label || '', String(s.seller || s.server || s.actor || '').trim()].filter(Boolean).join(' · '),
+        sub: isRefund ? (s.ref || '') : (toReceive ? L.deliverySub : byAvoir ? L.avoirSub : s.method === 'platform' ? L.platformSub : s.method === 'complimentary' ? L.giftSub : L.sub), flag: '', ctx: [s.label || '', String(s.seller || s.server || s.actor || '').trim()].filter(Boolean).join(' · '),
         server: String(s.seller || s.server || s.actor || '').trim(),   // qui a encaissé / remboursé, lu par le tiroir de détail
         // Amount ONLY — the row template appends its own <span class="cur">MAD</span>,
         // so spelling the unit here too printed "450,00 MADMAD" on every real sale.
@@ -371,7 +383,7 @@ function buildCustomFeed(venue) {
         /* Detail drawer: the basket and its total; a delivery reads « à recevoir ». */
         items, subtotal: num(shown), total: num(shown), tva: num(0), tvaRate: 0, toReceive,
         tip: '·', neg: isRefund, isNew: i === 0,
-        saleId: String(s.id || ''),
+        sale: String(s.cursor || s.saleId || s.id || s.ts || ''),   // la vraie vente derrière la rangée : sa fiche la relit (assets/sale-sheet.js)
         ref: String(s.ref || s.receiptRef || s.id || '').trim(),
         receiptNo: String(s.ref || s.receiptRef || '').trim(),
       };

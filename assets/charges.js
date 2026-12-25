@@ -42,6 +42,7 @@
   const subs = new Set();
   const notify = (what) => subs.forEach((fn) => { try { fn(what); } catch (_) {} });
   store.subscribe(() => notify());
+  window.addEventListener('kiwi-team-changed', () => notify());   // un salaire arrivé ou modifié : le résultat et la marge le comptent tout de suite
   /* Emballages comptés au stock (KiwiCost.packaging) : le calcul pur reçoit
    * leur coût par vente et par plat, jamais le document des coûts. */
   const packStock = () => {

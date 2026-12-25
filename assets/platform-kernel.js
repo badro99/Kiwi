@@ -215,3 +215,38 @@
     search: { register:registerSearch, query:search },
   };
 })();
+
+/* La virgule compte partout (24 décembre 2026). Un appareil réglé en anglais refuse « , » dans un champ nombre : la
+ * caissière tape 527,5, la case garde 5275, et la clôture annonce 4 747,50 MAD d'écart qui n'existent pas. Ici la
+ * virgule tapée (ou collée avec un montant) devient le point, que tous les navigateurs acceptent. Sur un appareil qui
+ * écrit ses nombres avec une virgule, on le laisse faire ; s'il l'a refusée quand même, on la remet et on s'en souvient.
+ */
+(function (root) {
+  const doc = root.document;
+  if (!doc || !doc.addEventListener) return;
+  const COMMA = /[,\u066B]/;
+  let native = false;
+  try { native = COMMA.test(new Intl.NumberFormat(root.navigator.language).format(1.5)); } catch (_) {}
+  const put = (text) => { try { return doc.execCommand('insertText', false, text); } catch (_) { return false; } };
+  /** « 1 234,50 », « 1.234,50 » et « 1,234.50 » donnent tous 1234.50. */
+  const plain = (text) => {
+    const t = String(text).replace(/[\s\u00A0\u202F]/g, '').replace(/\u066B/g, ',');
+    const cut = Math.max(t.lastIndexOf(','), t.lastIndexOf('.'));
+    return cut < 0 ? t : t.slice(0, cut).replace(/[.,]/g, '') + '.' + t.slice(cut + 1);
+  };
+  doc.addEventListener('beforeinput', (e) => {
+    const el = e.composedPath ? e.composedPath()[0] : e.target, data = e.data || '';
+    if (!el || el.tagName !== 'INPUT' || el.type !== 'number' || !COMMA.test(data)) return;
+    if (data.length > 1) { e.preventDefault(); put(plain(data)); return; }
+    if (e.inputType !== 'insertText') return;
+    if (!native) { e.preventDefault(); put('.'); return; }
+    let taken = false;
+    const seen = () => { taken = true; };
+    el.addEventListener('input', seen, { once: true });
+    setTimeout(() => {
+      el.removeEventListener('input', seen);
+      if (taken || doc.activeElement === null) return;
+      native = false; put('.');
+    }, 0);
+  }, true);
+})(globalThis);

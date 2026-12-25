@@ -28,21 +28,20 @@ for (const page of GUEST_PAGES) {
   const bad = FORBIDDEN.filter((re) => re.test(src)).map(String);
   ok(!bad.length, `${page} promises no vibration${bad.length ? ' (' + bad.join(', ') + ')' : ''}`);
   ok(!/navigator\.vibrate/.test(src), `${page} calls no navigator.vibrate`);
-  ok(/Notification\.permission === 'granted'/.test(src) && /playChime\(\)/.test(src), `${page} keeps its chime and its system notification`);
+  ok(/playChime\(\)/.test(src), `${page} keeps its chime`);
+  /* No push behind the page: a phone would never show the notification it asked for. */
+  ok(!/\bNotification\b|notif_ready|prep_perm/.test(src), `${page} offers no notification it cannot send`);
 }
 
 const PINS = [
-  ['OrderPro.html', 'EN prep_note_post', ". A notification tells you the moment it's ready, with a chime while this page is open."],
-  ['OrderPro.html', 'FR prep_note_post', ". Une notification vous prévient dès que c'est prêt, avec un son tant que cette page est ouverte."],
-  ['OrderPro.html', 'AR prep_note_post', '. غادي يوصلك إشعار ملي يكون واجد، مع صوت إلا كانت هاد الصفحة محلولة.'],
-  ['OrderPro.html', 'EN prep_perm_denied', 'Notifications are off. Keep this page open and it will chime when your order is ready.'],
-  ['OrderPro.html', 'FR prep_perm_denied', "Notifications désactivées. Gardez cette page ouverte : elle sonnera quand votre commande sera prête."],
-  ['OrderPro.html', 'AR prep_perm_denied', 'الإشعارات مسدودة. خلّي هاد الصفحة محلولة وغادي تصوّت ملي تكون الطلبية واجدة.'],
+  ['OrderPro.html', 'EN prep_note_post', ". Keep this page open: it chimes the moment it's ready."],
+  ['OrderPro.html', 'FR prep_note_post', ". Gardez cette page ouverte : elle sonne dès que c'est prêt."],
+  ['OrderPro.html', 'AR prep_note_post', '. خلّي هاد الصفحة محلولة: كتصوّت ملي يكون واجد.'],
 ];
 for (const [page, label, text] of PINS) ok(read(page).includes(text), `${page} · ${label} is the §9.6 copy`);
 
 /* The HTML default (FR) is the same sentence as the FR dictionary entry. */
-ok(read('OrderPro.html').includes('data-i18n="prep_note_post">. Une notification vous prévient dès que c\'est prêt, avec un son tant que cette page est ouverte.</span>'), 'OrderPro.html · the HTML default matches the FR entry');
+ok(read('OrderPro.html').includes('data-i18n="prep_note_post">. Gardez cette page ouverte : elle sonne dès que c\'est prêt.</span>'), 'OrderPro.html · the HTML default matches the FR entry');
 for (const page of GUEST_PAGES) ok(!/—/.test(PINS.filter((p) => p[0] === page).map((p) => p[2]).join('')), `${page} · the rewritten copy has no em dash`);
 
 console.log('\n' + (failures ? `guest-copy-test: ${failures} FAILED, ${passed} passed` : `guest-copy-test: ${passed} controls passed`));

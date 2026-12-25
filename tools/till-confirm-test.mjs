@@ -30,15 +30,18 @@ function dom() {
   return { document, listeners, find: (cls) => body.all().filter((e) => e.className.split(' ').includes(cls)), body };
 }
 
-/* Shell order: caisse-hardware.js is parsed before caisse-lang.js; the question attaches once the page is read. */
-{
-  const d = dom(); d.document.readyState = 'loading';
+/* Shell order: caisse-hardware.js runs before caisse-lang.js; the question attaches once that one has run.
+ * Both are « defer »: they run on a page already read ('interactive'), and the timer of the first one fires
+ * before the second one starts. Until 24 Dec 2026 only 'loading' was heard, so no real till ever had the
+ * question: the browser's grey box came up instead. */
+for (const state of ['loading', 'interactive']) {
+  const d = dom(); d.document.readyState = state;
   const window = { __kiwiNativeRuntime: null, confirm: null };
-  vm.runInNewContext(source, { window, navigator: {}, localStorage: { getItem: () => null }, document: d.document, setTimeout: () => assert.fail('no timer while the page is loading') });
+  vm.runInNewContext(source, { window, navigator: {}, localStorage: { getItem: () => null }, document: d.document, setTimeout: (f) => f() });
   window.KiwiCaisseLang = { tr: (s) => s };
-  assert.equal(typeof d.listeners.DOMContentLoaded, 'function', 'a loading page attaches on DOMContentLoaded');
+  assert.equal(typeof d.listeners.DOMContentLoaded, 'function', state + ' : a page still loading attaches on DOMContentLoaded');
   d.listeners.DOMContentLoaded();
-  assert.equal(typeof window.KiwiCaisseLang.ask, 'function', 'once caisse-lang.js has run, the question hangs on it');
+  assert.equal(typeof window.KiwiCaisseLang.ask, 'function', state + ' : once caisse-lang.js has run, the question hangs on it');
 }
 function boot({ withDom = true, native = null, systemConfirm = null } = {}) {
   const d = dom();
@@ -62,6 +65,8 @@ function boot({ withDom = true, native = null, systemConfirm = null } = {}) {
   assert.equal(d.find('kiwi-ask-title')[0].textContent, 'Retirer T12 du suivi ?', 'the first paragraph is the title');
   assert.equal(d.find('kiwi-ask-body')[0].textContent, 'La vente reste enregistrée.', 'the rest is the explanation');
   const [no, yes] = d.find('kiwi-ask-btn');
+  yes.onclick({ detail: 1 }); await Promise.resolve();
+  assert.equal(result, undefined, 'the second tap of a double tap lands on the fresh question: it does not answer');
   assert.equal(yes.textContent, 'Retirer'); assert.match(yes.className, /is-danger/);
   assert.equal(d.document.activeElement, no, 'the safe button has the focus: Enter erases nothing');
   d.listeners.keydown({ key: 'Tab', shiftKey: false, preventDefault() {} });
@@ -70,7 +75,7 @@ function boot({ withDom = true, native = null, systemConfirm = null } = {}) {
   assert.equal(d.document.activeElement, opener, 'the focus returns to the opener');
 }
 for (const [how, act] of [['Annuler', (d) => d.find('kiwi-ask-btn')[0].onclick()], ['Échap', (d) => d.listeners.keydown({ key: 'Escape', preventDefault() {}, stopPropagation() {} })], ['a click beside the card', (d) => d.find('kiwi-ask')[0].listeners.click({ target: d.find('kiwi-ask')[0] })]]) {
-  const { ask, d } = boot(); let result; ask('Annuler le split en cours ?').then((v) => { result = v; });
+  const { ask, d } = boot(); let result; ask('Annuler le partage ?').then((v) => { result = v; });
   act(d); await Promise.resolve();
   assert.equal(result, false, how + ' answers false'); assert.equal(d.find('kiwi-ask').length, 0);
 }

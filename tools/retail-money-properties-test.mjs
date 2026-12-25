@@ -135,6 +135,13 @@ for(const vertical of ['boutique','maison']){
    assert.equal(C(c.caToday()),want);const z=Array.from(c.bqZJournal('test-shop')).filter(r=>!r.voided);assert.equal(sum(z.map(r=>C(r.amount))),want);assert.equal(z.length,paid.length);
    const day=c.bqDayTotals();assert.equal(C(day.moneyIn),want);assert.equal(day.txns,live.length);assert.equal(C(day.delivery),sum(live.filter(r=>r.method==='livraison').map(r=>r.cents)));
  }));
+ // Two tills in one shop: the day's total is the shop's, the drawer only holds what THIS till took since it opened.
+ if(vertical==='boutique'||vertical==='maison') await strict(vertical+' the drawer expects only the cash this till took, the day keeps the whole shop',fc.property(fc.array(fc.record({cents:positive,method:fc.constantFrom('espèces','carte'),from:fc.constantFrom('here','other','before')}),{maxLength:40}),rows=>{
+   const opened=TS-60000;c.AVOIRS=[];c.bqShift={openedAt:opened};
+   c.SALES=rows.map((r,i)=>({id:'s'+i,syncId:'sync'+i,at:new Date(r.from==='before'?opened-60000:TS),total:r.cents/100,parts:[{m:r.method,amount:r.cents/100}],lines:[],...(r.from==='here'?{}:{remote:true}),...(r.from==='other'?{otherTill:true}:{})}));
+   const day=c.bqDayTotals(),cash=rows.filter(r=>r.method==='espèces');c.bqShift=null;
+   assert.equal(C(day.cash),sum(cash.map(r=>r.cents)));assert.equal(C(day.cashHere),sum(cash.filter(r=>r.from==='here').map(r=>r.cents)));
+ }));
  // Boutique Z prints two tickets: the shop (no livraison) and the livraisons. Together they are the day; cash never leaves the shop ticket.
  if(vertical==='boutique'||vertical==='maison') await strict(vertical+' Z splits into shop and livraison tickets that add up to the day',fc.property(fc.array(fc.array(fc.record({cents:positive,method:fc.constantFrom('espèces','carte','virement','avoir','livraison')}),{minLength:1,maxLength:3}),{maxLength:40}),sales=>{
    c.AVOIRS=[];c.SALES=sales.map((parts,i)=>({id:'s'+i,syncId:'sync'+i,at:new Date(TS),total:sum(parts.map(p=>p.cents))/100,parts:parts.map(p=>({m:p.method,amount:p.cents/100})),lines:[{pid:'p',qty:1}],discount:1}));

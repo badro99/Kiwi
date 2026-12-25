@@ -35,7 +35,8 @@ const DLV_T = {
   feeLess: { fr: 'Baisser les frais de {n}', en: 'Lower the fee by {n}', ar: 'خفض الرسوم بـ {n}' },
   feeMore: { fr: 'Augmenter les frais de {n}', en: 'Raise the fee by {n}', ar: 'رفع الرسوم بـ {n}' },
   leave: { fr: 'Quitter la livraison', en: 'Leave delivery', ar: 'الخروج من التوصيل' },
-  sent: { fr: '{n} · commande envoyée en cuisine', en: '{n} · order sent to the kitchen', ar: '{n} · أُرسل الطلب إلى المطبخ' },
+  sent: { fr: '{n} · commande {o}envoyée en cuisine', en: '{n} · order {o}sent to the kitchen', ar: '{n} · أُرسل الطلب {o}إلى المطبخ' },
+  noPrice: { fr: 'Aucun plat n’a encore de prix {n}. Ils se règlent dans le tableau de bord : Menu › Livraison.', en: 'No dish has a {n} price yet. Set them in the dashboard: Menu › Delivery.', ar: 'لا يوجد أي طبق بسعر {n} بعد. تُضبط الأسعار في لوحة القيادة: القائمة › التوصيل.' },
   check: { fr: 'Encaissement à vérifier dans le journal avant de réessayer', en: 'Check the journal before trying again', ar: 'تحقق من السجل قبل إعادة المحاولة' },
   handover: { fr: 'Remis au livreur', en: 'Handed to rider', ar: 'سُلّم للسائق' },
   platform: { fr: 'Plateforme', en: 'Platform', ar: 'منصة' },
@@ -43,7 +44,7 @@ const DLV_T = {
   paidBy: { fr: 'Payée par {n}', en: 'Paid by {n}', ar: 'دفعت {n}' },
   cash: { fr: 'Espèces', en: 'Cash', ar: 'نقدًا' },
   cashIn: { fr: 'dans le tiroir', en: 'in the drawer', ar: 'في الدرج' },
-  sentCash: { fr: '{n} · espèces au tiroir, commande envoyée en cuisine', en: '{n} · cash in the drawer, order sent to the kitchen', ar: '{n} · نقدًا في الدرج، أُرسل الطلب إلى المطبخ' },
+  sentCash: { fr: '{n} · espèces au tiroir, commande {o}envoyée en cuisine', en: '{n} · cash in the drawer, order {o}sent to the kitchen', ar: '{n} · نقدًا في الدرج، أُرسل الطلب {o}إلى المطبخ' },
 };
 function dlvLang() {
   try { const l = window.KiwiCaisseLang ? window.KiwiCaisseLang.get() : localStorage.getItem('kiwiCaisseLang'); return l === 'en' || l === 'ar' ? l : 'fr'; } catch (_) { return 'fr'; }
@@ -153,6 +154,15 @@ function dlvFeeLines(o) {
   const have = base.some((i) => i && i.kind === 'fee');
   return have ? [] : [{ n: dlvT('fee'), p: fee, q: 1, kind: 'fee' }];
 }
+/* Une commande maison modifiée puis enregistrée : les frais retournent sur la
+   commande, jamais parmi les plats. Sans poste de cuisine, leur ligne arrêtait
+   l'écran de toute la cuisine. Rend les plats seuls. */
+function dlvKeepFees(o, items) {
+  if (!o || !o.delivery) return items;
+  const fee = items.reduce((sum, i) => sum + (dlvKitchenLine(i) ? 0 : (+i.p || 0) * (+i.q || 0)), 0);
+  if (fee !== (+o.delivery.fee || 0)) o.delivery = Object.assign({}, o.delivery, { fee });
+  return items.filter(dlvKitchenLine);
+}
 function dlvMethod(method) { return dlvIsPlatform() && !dlvCashPay ? 'platform' : method; }
 /* La vente : son canal est l'option (« glovo », « livraison »), son libellé dit
    la plateforme et son numéro, comme la tablette du livreur. */
@@ -198,12 +208,16 @@ function dlvStart(id) {
   const D = dlvApi(), opt = D && D.option(id);
   if (!opt) return;
   if (typeof isFeatureOff === 'function' && isFeatureOff('vrap')) return;
-  dlvCtx = null;
   /* Le chemin livré vers « À emporter » (il ferme ce qui doit l'être et garde
      une commande de table en cours) : on ne réinvente pas la transition. */
+  const typing = mode === 'vrap' && vrapView === 'builder';
   if (mode !== 'vrap') { const v = document.querySelector('.mode-pill[data-mode="vrap"]'); if (v) v.click(); }
   if (mode !== 'vrap') return;
+  /* Une commande laissée au tableau y reste ; ce qu'on tapait à l'instant se reprend d'un geste, une commande ouverte garde ses ajouts. */
+  if (!typing && typeof takeawayPark === 'function') takeawayPark(); else if (typeof saveVrapEdits === 'function') saveVrapEdits();
+  const was = typeof takeawayCopy === 'function' ? takeawayCopy() : null;
   currentOrder().setEditing(null);
+  dlvCtx = null;
   clearCart();
   dlvCtx = { id, ref: '' };
   setVrapView('builder');
@@ -214,16 +228,19 @@ function dlvStart(id) {
   /* Le numéro de la plateforme prend le curseur ; les frais maison attendent qu'on les touche. */
   const input = document.querySelector('.kdl-band input:not(.kdl-fee-in)');
   if (input && !window.matchMedia('(pointer: coarse)').matches) input.focus();
+  if (was) takeawayWiped(was);
 }
 /* `quiet` : appelé par le retour au tableau (après l'envoi ou la flèche
-   retour) ; la note a déjà été vidée ou rangée par son propre chemin. */
+   retour) ; la note a déjà été vidée ou rangée par son propre chemin. Des plats
+   encore tapés gardent leur plateforme : la commande attend au tableau. */
 function dlvEnd(quiet) {
-  if (!dlvCtx && quiet) { dlvPaint(); return; }
-  const had = !!dlvCtx;
+  if (quiet && (!dlvCtx || (vrapEditingNum == null && (cart || []).length))) { dlvPaint(); return; }
+  const had = !!dlvCtx, typed = !quiet && had && vrapEditingNum == null, was = typed && typeof takeawayCopy === 'function' ? takeawayCopy() : null;
   dlvCtx = null;
-  if (!quiet && had && vrapEditingNum == null) clearCart();
+  if (typed) clearCart();
   if (!quiet && had) setVrapView('board');
   dlvRepaint();
+  if (was) takeawayWiped(was);
 }
 function dlvRepaint() {
   try { renderMenu(); } catch (_) {}
@@ -255,7 +272,8 @@ async function dlvSend(pay) {
   dlvCashPay = false;
   if (settled === 'complete') {
     if (cash) { try { if (typeof openCashDrawer === 'function') openCashDrawer(); } catch (_) {} }
-    toast(dlvT(cash ? 'sentCash' : 'sent', { n: name }));
+    const sale = journal.find((s) => s && s.id === lastSaleId);
+    toast(dlvT(cash ? 'sentCash' : 'sent', { n: name, o: sale && sale.ref ? '#' + sale.ref + ' ' : '' }));
   }
   dlvRepaint();
 }
@@ -279,6 +297,24 @@ document.addEventListener('click', (e) => {
   e.stopImmediatePropagation();
   dlvSend();
 }, true);
+/* L'addition du kit 2027 sur une commande de plateforme : son grand bouton dit « Envoyer · Glovo »,
+   sans « Diviser » ni « Remise » (ce n'est pas la caisse qui encaisse). « Envoyer en cuisine »
+   reste quand le livreur peut payer en espèces : la commande part, elle se règle à son arrivée. */
+function dlvBill() {
+  const c = dlvCur(), P = window.KiwiDelivery && window.KiwiDelivery.pay;
+  if (!c || dlvIsHouse(c)) return null;
+  const bill = { payLabel: dlvT('send', { n: dlvName(c.id) }) };
+  if (!(P && P.cashOn && P.cashOn(c.id))) bill.sendLabel = '';
+  return bill;
+}
+/* Le titre de la page : « Livraison · Glovo », pas « À emporter · vente au comptoir ». Une commande rouverte garde le sien. */
+function dlvTitle() {
+  const c = vrapView === 'builder' && !dlvOpenOrder() && dlvCur();
+  const el = c && document.querySelector('.main-head[data-mode-section="vrap"] .main-title');
+  if (!el) return;
+  const words = dlvIsHouse(c) ? [dlvName(c.id), ''] : [dlvT('pill'), '· ' + dlvName(c.id)];
+  if (el.textContent !== words.join('')) el.innerHTML = dlvEsc(words[0]) + (words[1] ? '<em>' + dlvEsc(words[1]) + '</em>' : '');
+}
 /* Le kit 2027 : son « Encaisser » passe par ici. Vrai = c'est réglé. */
 function dlvPay() {
   if (!dlvIsPlatform()) return false;
@@ -339,6 +375,7 @@ function dlvCSS() {
     + '.kdl-fee-u{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--k-ink-2,#5b635f)}'
     + '.kdl-fee-v:focus-within{box-shadow:0 0 0 2px color-mix(in srgb,var(--kdl-c,#0B6E4F) 45%,transparent)}'
     + '@media (max-width:520px){.kdl-fee-l{display:none}}'
+    + '.kdl-none{margin:0 0 12px;font-size:15px;line-height:1.4;color:var(--k-warning,#9A6700);text-wrap:pretty}'
     + '.kdl-band-dup{font-size:12px;color:var(--k-warning,#9A6700);white-space:nowrap}'
     + '.kdl-band-x{flex:none;width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer}.kdl-band-x svg{width:20px;height:20px}'
     + '.menu-item.is-dlv-off{opacity:.38;filter:grayscale(1)}'
@@ -386,6 +423,8 @@ function dlvBand() {
   const builder = document.getElementById('vrap-builder');
   let band = builder && builder.querySelector('.kdl-band');
   const c = dlvCur(), D = dlvApi();
+  const none = builder && builder.querySelector('.kdl-none'), bare = !!c && !!D && !dlvIsHouse(c) && !D.priced(c.id);
+  if (none && !bare) none.remove();
   if (!builder || !c || !D) { if (band) band.remove(); return; }
   const opt = D.option(c.id) || { id: c.id, name: dlvName(c.id), color: '' };
   if (!band) {
@@ -417,6 +456,11 @@ function dlvBand() {
       + (dlvIsHouse(c) ? dlvFeeHTML() : '<input type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="16" aria-label="' + dlvEsc(dlvT('ref', { n: opt.name })) + '" placeholder="' + dlvEsc(dlvT('ref', { n: opt.name })) + '">')
       + '<span class="kdl-band-dup" hidden></span>'
       + (dlvOpenOrder() ? '' : '<button type="button" class="kdl-band-x" aria-label="' + dlvEsc(dlvT('leave')) + '" title="' + dlvEsc(dlvT('leave')) + '">' + DLV_X + '</button>');
+  }
+  /* Une plateforme allumée sans aucun prix grise toute la carte : dire où ils se mettent. */
+  if (bare) {
+    const p = none || band.insertAdjacentElement('afterend', Object.assign(document.createElement('p'), { className: 'kdl-none' })), say = dlvT('noPrice', { n: opt.name });
+    if (p.textContent !== say) p.textContent = say;
   }
   const input = band.querySelector('input:not(.kdl-fee-in)');
   if (input && document.activeElement !== input) input.value = c.ref || '';
@@ -482,7 +526,7 @@ function dlvDup(band) {
 }
 function dlvPaint() {
   dlvCSS();
-  if (dlvCtx && mode !== 'vrap') dlvCtx = null;
+  if (dlvCtx && mode !== 'vrap' && !(cart || []).length) dlvCtx = null;   // une commande tapée garde sa plateforme pendant un tour en salle
   const pill = dlvPill();
   const c = dlvCur();
   if (pill) {
@@ -492,6 +536,7 @@ function dlvPaint() {
     else if (vrap && mode === 'vrap') vrap.setAttribute('aria-pressed', 'true');
   }
   dlvBand();
+  dlvTitle();
   const platform = dlvIsPlatform();
   document.body.classList.toggle('kdl-platform', platform);
   const lbl = document.querySelector('#pay-charge .pay-charge-lbl');
@@ -515,14 +560,16 @@ function dlvRailItem() {
    balises <script>, il se charge donc d'ici. */
 function dlvBoot() {
   const D = dlvApi();
-  if (D && D.subscribe) D.subscribe(() => { if (!dlvOn() && dlvCtx) dlvEnd(false); else dlvPaint(); try { if (typeof tillKitPaint === 'function') tillKitPaint(); } catch (_) {} });
-  dlvPaint();
+  if (D && D.subscribe) D.subscribe(() => { if (!dlvOn() && dlvCtx && !(cart || []).length) dlvEnd(false); else dlvPaint(); try { if (typeof tillKitPaint === 'function') tillKitPaint(); } catch (_) {} });
+  if (dlvCtx) dlvRepaint(); else dlvPaint();   // une commande de plateforme reprise après un rechargement
   /* Le panneau livré se repeint par ses propres chemins (choix d'une commande,
      retour au tableau) : on suit le mode et la commande ouverte. */
   const sync = () => { try { dlvPaint(); } catch (_) {} };
+  let wasVrap = false;
+  document.addEventListener('click', () => { wasVrap = mode === 'vrap'; }, true);
   document.addEventListener('click', (e) => {
-    /* « À emporter » touché pendant une livraison : on revient au comptoir. */
-    if (dlvCtx && e.target && e.target.closest && e.target.closest('.mode-pill[data-mode="vrap"]')) { dlvEnd(false); return; }
+    /* « À emporter » touché pendant une livraison : on revient au comptoir. En revenant de la salle, elle reprend. */
+    if (dlvCtx && wasVrap && e.target && e.target.closest && e.target.closest('.mode-pill[data-mode="vrap"]')) { dlvEnd(false); return; }
     setTimeout(sync, 0);
   });
   document.addEventListener('kiwi-config', sync);
@@ -532,7 +579,7 @@ function dlvBoot() {
 document.addEventListener('DOMContentLoaded', () => {
   if (dlvApi()) { dlvBoot(); return; }
   const s = document.createElement('script');
-  s.src = 'assets/delivery.js?v=25';
+  s.src = 'assets/delivery.js?v=26';
   s.onload = dlvBoot;
   document.head.appendChild(s);
 });

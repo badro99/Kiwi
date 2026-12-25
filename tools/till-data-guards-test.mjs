@@ -180,11 +180,13 @@ await test('restaurant: what another device collected is not a discount', () => 
   const split = run(80, 10000); assert.equal(split.grossAmountCents, 10000); assert.equal(split.discountAmountCents, 2000);
   assert.equal(run(100, 10000), null, 'the whole rest paid: no discount at all');
 });
-await test('restaurant: « other till » survives a reload', () => {
+await test('restaurant: « other till », the sale’s client (its WhatsApp receipt) and its platform (« Glovo ») survive a reload', () => {
   const revive = shippedFunction(read('assets/caisse/offline.js'), 'reviveJournalEntry', { Date, Array, String, Number, Math, money: (n) => n, JSON, Object });
   const row = { id: 's', time: 1, label: 'T1', amount: 10, method: 'cash', ref: '1' };
-  assert.equal(revive({ ...row, otherTill: true }).otherTill, true);
-  assert.equal('otherTill' in revive(row), false);
+  const kept = { otherTill: true, clientId: 'c1', delivery: { id: 'glovo', ref: 'A1' } };
+  const back = (sale) => { const e = revive(sale); return JSON.stringify(Object.fromEntries(Object.keys(kept).filter((k) => k in e).map((k) => [k, e[k]]))); };
+  assert.equal(back({ ...row, ...kept }), JSON.stringify(kept));
+  assert.equal(back(row), '{}');
 });
 await test('restaurant: a table lock names the person and this device', () => {
   const src = read('assets/caisse-floor/bill-panel.js') + read('assets/caisse/two-tills.js'); const sent = [];

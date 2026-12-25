@@ -10,7 +10,8 @@
 //     (_sales-scope.js) ;
 //   · `c`, le montant en centimes (amount_cents, sinon amount × 100) ; une
 //     boutique en « chiffre d'affaires à la vente » (features.revenueAtSale)
-//     compte son ticket entier et laisse de côté les « Règlement acompte »,
+//     compte son ticket entier et laisse de côté l'argent qui n'est pas une
+//     vente (« Règlement acompte », « Livraison reçue », « Carte cadeau »),
 //     exactement comme /api/sales-summary ;
 //   · `site`, l'index de la boutique, et `pd` : 'c' pour la période, 'p' pour
 //     la période de comparaison, NULL sinon (la ligne est écartée).
@@ -59,7 +60,7 @@ export function baseCte(scope) {
   const cents = `CASE WHEN rf = 1 THEN -MAX(-b, COALESCE(${audit('COALESCE(a.amount_cents, a.amount * 100)')}, 0))`
     + (atSale.length ? ` WHEN site IN (${atSale.join(',')}) THEN MAX(b, ${parts})` : '') + ' ELSE b END';
   const acompte = atSale.length
-    ? ` AND NOT (site IN (${atSale.join(',')}) AND COALESCE(label, '') LIKE 'Règlement acompte%')` : '';
+    ? ` AND NOT (site IN (${atSale.join(',')}) AND (COALESCE(label, '') LIKE 'Règlement acompte%' OR label LIKE 'Livraison re_ue%' OR label LIKE 'Carte cadeau CC-%'))` : '';
   const pd = scope.sites.map((s, i) => `WHEN site = ${i} AND ts >= ${int(s.cur.from)} AND ts < ${int(s.cur.to)} THEN 'c' `
     + `WHEN site = ${i} AND ts >= ${int(s.prev.from)} AND ts < ${int(s.prev.to)} THEN 'p'`).join(' ');
   const sql = `WITH r AS (

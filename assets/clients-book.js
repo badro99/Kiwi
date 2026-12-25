@@ -155,7 +155,7 @@
       '#kcb-root .kx-tab.on{background:var(--surface);color:var(--ink,#0A0F0D);box-shadow:0 1px 2px rgba(0,0,0,.05);}',
       '#kcb-root .kx-tabs[data-kw-lens] .kx-tab.on{background:transparent;box-shadow:none;}',  /* liquid-lens.js carries the fill */
       '#kcb-root .kx-tab b{font-weight:600;color:var(--n-500,#6f6c65);margin-inline-start:5px;font-variant-numeric:tabular-nums;}',
-      '#kcb-root .kcb-add{display:inline-flex;align-items:center;gap:8px;background:var(--atlas,#0B6E4F);color:#fff;border:0;border-radius:12px;height:44px;padding:0 18px;font-family:inherit;font-size:.92rem;font-weight:600;line-height:1;cursor:pointer;white-space:nowrap;touch-action:manipulation;}',
+      '#kcb-root .kcb-add{display:inline-flex;align-items:center;gap:8px;background:var(--atlas,#0B6E4F);color:var(--on-atlas, #fff);border:0;border-radius:12px;height:44px;padding:0 18px;font-family:inherit;font-size:.92rem;font-weight:600;line-height:1;cursor:pointer;white-space:nowrap;touch-action:manipulation;}',
       '#kcb-root .kcb-add svg{width:18px;height:18px;}',
       '#kcb-root .kcb-list{background:var(--surface);border:1px solid var(--n-200,#dedbd5);border-radius:18px;overflow:hidden;}',
       '#kcb-root .kcb-list:has(.kcb-empty){background:transparent;border:0;}',
@@ -173,8 +173,8 @@
       '.kcb-row:hover{background:color-mix(in srgb,var(--atlas,#0B6E4F) 5%,transparent);}',
       '.kcb-row:focus-visible{outline:2px solid var(--atlas,#0B6E4F);outline-offset:-2px;}',
       '.kcb-who{display:flex;align-items:center;gap:12px;min-width:0;}',
-      '.kcb-av{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-size:1rem;color:#fff;background:var(--atlas,#0B6E4F);}',
-      '.kcb-row .kcb-av{width:36px;height:36px;font-size:.8rem;color:var(--riad,#053B2C);background:color-mix(in srgb,var(--atlas,#0B6E4F) 13%,var(--surface,#fff));}',
+      '.kcb-av{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-size:1rem;color:var(--on-atlas, #fff);background:var(--atlas,#0B6E4F);}',
+      '.kcb-row .kcb-av{width:36px;height:36px;font-size:.8rem;color:var(--riad-ink, var(--riad,#053B2C));background:color-mix(in srgb,var(--atlas,#0B6E4F) 13%,var(--surface,#fff));}',
       /* Two lines, never cut at seven letters: at 1024 px the one-line ellipsis
          showed « Fatima-Z… » and hid the avoir chip that rides on the name. */
       '.kcb-row .kcb-nm{font-weight:600;font-size:.95rem;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;}',
@@ -249,7 +249,7 @@
       '.kcb-consent span{font-size:.82rem;color:rgba(10,15,13,.7);line-height:1.45;}',
       '.kcb-actions{display:flex;gap:10px;margin-top:20px;}',
       '.kcb-btn{flex:1;padding:14px;border-radius:12px;font-family:inherit;font-size:.95rem;font-weight:600;line-height:1;cursor:pointer;border:1px solid transparent;}',
-      '.kcb-btn.primary{background:var(--atlas,#0B6E4F);color:#fff;}',
+      '.kcb-btn.primary{background:var(--atlas,#0B6E4F);color:var(--on-atlas, #fff);}',
       '.kcb-btn.ghost{background:var(--surface);border-color:rgba(10,15,13,.14);color:var(--ink,#0A0F0D);}',
       '.kcb-btn.danger{background:var(--surface);border-color:rgba(192,73,47,.4);color:#C0492F;flex:none;width:52px;display:grid;place-items:center;}',
       '.kcb-btn.danger svg{width:18px;height:18px;}',
@@ -278,7 +278,7 @@
       '.kcb-note .acts{display:flex;gap:8px;margin-top:10px;}.kcb-note .acts .kcb-btn{flex:1;}',
       '.kcb-link{border:0;background:none;padding:0 2px;min-height:32px;font:inherit;font-size:.82rem;font-weight:600;color:var(--atlas,#0B6E4F);cursor:pointer;}',
       '.kcb-recrow input{flex:1;min-width:0;box-sizing:border-box;padding:13px 14px;border:1px solid rgba(10,15,13,.14);border-radius:12px;font-size:1.05rem;background:var(--surface);font-variant-numeric:tabular-nums;}',
-      '.kcb-big{flex:none;background:var(--atlas,#0B6E4F);color:#fff;border:0;border-radius:12px;padding:14px 20px;font-family:inherit;font-size:1rem;font-weight:600;line-height:1;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;}',
+      '.kcb-big{flex:none;background:var(--atlas,#0B6E4F);color:var(--on-atlas, #fff);border:0;border-radius:12px;padding:14px 20px;font-family:inherit;font-size:1rem;font-weight:600;line-height:1;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;}',
       '.kcb-big svg{width:18px;height:18px;}',
       /* dark */
       ':is(html[data-theme="dark"],html[data-caisse-theme="dark"]) #kcb-root{background:#0d1512;color:#eafff3;border-color:rgba(255,255,255,.07);}',
@@ -910,7 +910,7 @@
       // L'unité dans son propre nœud : « visites » se traduit, « cafés » (mot du
       // commerçant) traverse — le balayage ne voit qu'un mot à la fois.
       var gifts = KC.gifts ? KC.gifts(c, cfg) : null; progTxt = gifts ? esc(gifts.pos) + ' / ' + esc(gifts.next ? gifts.next.at : gifts.cycle) + ' <span>' + esc(unit) + 's</span>' + (gifts.next ? ' · ' + esc(gifts.next.label) : '') : esc(c.stamps || 0) + ' / ' + esc(target) + ' <span>' + esc(unit) + (target > 1 ? 's' : '') + '</span>'; // carte à paliers : la place sur la carte et le cadeau qui vient
-      recordBlock = '<div class="kcb-record">' + (cfg.model === 'product' ? '<select id="kcb-product" aria-label="' + esc(tr('Article')) + '"><option value="">' + esc(tr('Sélectionne un article')) + '</option>' + products.map(function (p, i) { return '<option value="' + i + '">' + esc(p.name) + (p.id ? ' · ' + esc(p.id) : '') + '</option>'; }).join('') + '</select>' : '') + '<div class="rl">Ajouter un tampon</div><div class="kcb-recrow">' +
+      recordBlock = '<div class="kcb-record">' + (cfg.model === 'product' ? '<select id="kcb-product" aria-label="' + esc(tr('Article')) + '"><option value="">' + esc(tr('Sélectionnez un article')) + '</option>' + products.map(function (p, i) { return '<option value="' + i + '">' + esc(p.name) + (p.id ? ' · ' + esc(p.id) : '') + '</option>'; }).join('') + '</select>' : '') + '<div class="rl">Ajouter un tampon</div><div class="kcb-recrow">' +
         '<button class="kcb-big" id="kcb-rec" style="flex:1;justify-content:center">' + ICON.plus + '+ 1 <span>' + esc(unit) + '</span></button></div></div>';
     }
     var infoRows = [];
@@ -1055,7 +1055,7 @@
         if (amt <= 0) { toast('Saisissez un montant'); inp.focus(); return; }
       }
       var pick = sh.querySelector('#kcb-product'), product = pick && pick.value !== '' ? products[Number(pick.value)] : null;
-      if (cfg.model === 'product' && !product) { toast(tr('Sélectionne un article')); return; } var res = KC.recordPurchase(c.id, { amount: amt, visit: 1, items: product ? [{ id: product.id, name: product.name, qty: 1, total: 0, unit: product.unit }] : [] });
+      if (cfg.model === 'product' && !product) { toast(tr('Sélectionnez un article')); return; } var res = KC.recordPurchase(c.id, { amount: amt, visit: 1, items: product ? [{ id: product.id, name: product.name, qty: 1, total: 0, unit: product.unit }] : [] });
       renderList(); ensureChip();
       openDetail(c.id); // re-render with new totals
       toast('Achat enregistré', res && res.rewardReady ? '🎁 Récompense atteinte !' : (amt ? fmt(amt) + ' MAD' : '+1 tampon'));

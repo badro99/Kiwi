@@ -1,4 +1,4 @@
-import { posMeMenu } from './me-menu.js?v=7';
+import { posMeMenu } from './me-menu.js?v=8';
 /* La caisse boutique sous la peau 2027 (kiwiSkin2027:till) : le rail du kit et
  * le fond d'ouverture compté sur le kit. Sorti de pos-boutique.js tel quel ;
  * drapeau éteint ou éléments du kit absents, rien ici ne s'exécute. */
@@ -38,6 +38,35 @@ function bqKitOpenSheet(screen, cc, onCounted, memKey) {
   cc.count = { lastFloat: Number.isFinite(last) && last > 0 ? last : null };
   sheet.setAttribute('open', '');
   return true;
+}
+
+/* La clôture sur le kit (24 décembre 2026), dans l'ordre de l'ouverture : le
+   total du tiroir se tape d'abord (billet par billet reste à une touche),
+   l'écart et son motif suivent, puis le total carte du terminal les jours où
+   Kiwi en a pris. Rien n'est obligatoire : une clôture n'attend jamais. La
+   fenêtre livrée (#bq-cloture) garde le détail de la journée et la clôture
+   elle-même ; register.js lui rend les montants et presse son bouton.
+   Rend l'élément de comptage, dont committed() joue le retour de la clôture. */
+let bqCountSheet = null;
+function bqKitCloseSheet({ count, cardKiwi, onDay, onClose }) {
+  if (bqCountSheet) { try { bqCountSheet.remove(); } catch (_) {} }
+  const sheet = document.createElement('k-sheet'), cc = document.createElement('k-cash-count');
+  sheet.setAttribute('size', 'count');
+  cc.setAttribute('mode', 'close'); cc.setAttribute('start', 'total'); cc.setAttribute('optional', '');
+  sheet.appendChild(cc);
+  document.body.appendChild(sheet);
+  bqCountSheet = sheet;
+  sheet.addEventListener('kiwi:action', (e) => {
+    const d = e.detail || {}, v = d.value || {};
+    if (d.action !== 'k.sheet.close' && d.action !== 'k.cash-count.day' && d.action !== 'k.cash-count.close') return;
+    sheet.removeAttribute('open');
+    if (d.action === 'k.cash-count.day') onDay(v.counted);
+    else if (d.action === 'k.cash-count.close') onClose(v);
+  });
+  if (cardKiwi > 0) cc.cardKiwi = cardKiwi;   /* aucune carte ce jour-là : une carte tapée en espèces se verrait déjà dans l'écart du tiroir */
+  cc.count = count;
+  sheet.setAttribute('open', '');
+  return cc;
 }
 
 /* Le rail du kit (§10.20) : quatre destinations et Plus, comme la caisse
@@ -90,6 +119,7 @@ const BQ_MORE_ICONS = [
   ['#bq-open-drawer', 'point_of_sale'],
   ['#bq-cash-move', 'payments'],
   ['#bq-gift-card', 'redeem'],
+  ['#bq-gros', 'sell'],
   ['#bq-close-day', 'power_settings_new'],
   ['.kx-attendance-code', 'key'],
   ['.kx-reprint', 'receipt'],
@@ -167,6 +197,7 @@ const BQ_MORE_ORDER = [
   ['#bq-open-drawer', 1],
   ['#bq-cash-move', 1],
   ['#bq-gift-card', 1],
+  ['#bq-gros', 1],
   ['.kx-reprint, [data-bq-act="reprint"]', 2],
   ['.kx-attendance-code, [data-bq-act="clock"]', 3],
   ['#bq-close-day, [data-bq-act="endshift"]', 9],
@@ -227,7 +258,7 @@ function bqKitMorePaint() {
   bqSide.setAttribute('value', (cur && cur.dataset.bqView) || 'vente');
 }
 
-function bqKitRail(root, $, icons, on, who, staff) {
+function bqKitRail(root, $, icons, on, who, staff, redrawTicket) {
   if (!root || !on || !customElements.get('k-rail')) return false;
   const nav = $('#bq-nav', root);
   const rail = root.querySelector('.bq-rail');
@@ -341,7 +372,8 @@ function bqKitRail(root, $, icons, on, who, staff) {
     root, lockSel: '#bq-lock',
     who: () => { const c = typeof staff === 'function' ? staff() : null; return { name: (c && c.name) || bqWho, role: (c && c.role) || '' }; },
     beforeOpen: close,
-    repaint: () => { bqKitRailPaint(); icons(); },
+    /* Nouvelle langue : Clients, Remise et Encaisser sont des pièces du kit, le balayage des textes ne les voit pas. */
+    repaint: () => { bqKitRailPaint(); if (redrawTicket) redrawTicket(); icons(); },
     anchor: () => (bqRail && bqRail.shadowRoot && bqRail.shadowRoot.querySelector('[data-r="cashier"]')) || null,
   });
   bqMeMenu = meMenu;
@@ -600,4 +632,4 @@ function bqKitSellScroll(sell) {
   return true;
 }
 
-export { bqKitRail, bqKitRailPaint, bqKitOpenSheet, bqKitTicketFoot, bqKitScanBar, bqKitSellScroll };
+export { bqKitRail, bqKitRailPaint, bqKitOpenSheet, bqKitCloseSheet, bqKitTicketFoot, bqKitScanBar, bqKitSellScroll };

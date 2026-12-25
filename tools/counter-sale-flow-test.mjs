@@ -142,7 +142,7 @@ await check('the server still accepts served straight from accepted', () => {
 await check('removing a cooking takeaway line uses the audited one-tap cancellation', () => {
   /* Le défaut : `changeCartLineQty` retirait la ligne du panier sans rien dire.
    * La brigade continuait de préparer un plat sorti de l'addition. */
-  assert.match(caisse, /if \(delta < 0 && editing && editing\.opId && editing\.status !== 'held'\) \{\s*\n\s*cancelCaisseLineImmediately\(null, line, \{ orderId: editing\.opId, cart: true \}\);/);
+  assert.match(caisse, /if \(delta < 0 && line\.sent && editing && editing\.status !== 'held' && \(editing\.opId \|\| !storeIsReal\(\)\)\) \{\s*\n\s*cancelCaisseLineImmediately\(null, line, \{ orderId: editing\.opId \|\| '', cart: true \}\);/);
   /* `held` = pas encore payée donc pas encore partie en cuisine : rien à
    * annuler, la ligne se retire comme dans un panier neuf. */
   assert.match(caisse, /editing\.status !== 'held'/);
@@ -150,7 +150,7 @@ await check('removing a cooking takeaway line uses the audited one-tap cancellat
 
 await check('a takeaway void names its order, since it has no table', () => {
   assert.match(caisse, /\.\.\.\(scope\.orderId \|\| line\.canonicalOrderId \|\| owner\?\.id \? \{ orderId: scope\.orderId \|\| line\.canonicalOrderId \|\| owner\.id \} : \{\}\)/);
-  assert.match(caisse, /\.\.\.\(tableId \? \{ table: tableId \} : \{\}\)/);
+  assert.match(caisse, /\.\.\.\(tableId \? \{ table: tableId, reopened: reopenedNote\(tableId, line\) \} : \{\}\)/);
   /* Le serveur sait déjà viser une commande par son id — rien de neuf côté API. */
   const queue = queueTestSource();
   assert.match(queue, /if \(b\.voidLine\.orderId\) \{/);

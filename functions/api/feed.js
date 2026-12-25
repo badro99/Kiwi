@@ -681,21 +681,32 @@ export async function onRequestGet({ request, env }) {
       if (devices.length) {
         const times = [...byOther.values()].map((v) => v.ts);
         const SKEW = 600000;   // deux horloges de tablette ; la nuit simulée en décale une de 4 min
-        const ev = await env.DB.prepare(`SELECT terminal_id, session_id, event_type, occurred_ts FROM cash_session_events
-            WHERE merchant = ? AND event_type IN ('open', 'close') AND terminal_id IN (${devices.map(() => '?').join(',')})
-              AND occurred_ts BETWEEN ? AND ?`)
-          .bind(merchant, ...devices, Math.min(...times) - 2 * 86400000, Math.max(...times) + SKEW).all();
         const spans = new Map();   // device → [{ from, to }]
-        const open = new Map();
-        (ev.results || []).sort((a, b) => Number(a.occurred_ts) - Number(b.occurred_ts)).forEach((e) => {
-          const key = e.terminal_id + '\u0000' + e.session_id;
-          if (e.event_type === 'open') open.set(key, { device: e.terminal_id, from: Number(e.occurred_ts), to: Infinity });
-          else if (open.has(key)) open.get(key).to = Number(e.occurred_ts);
-        });
-        for (const span of open.values()) (spans.get(span.device) || spans.set(span.device, []).get(span.device)).push(span);
+        const held = (o) => (spans.get(o.device) || []).some((x) => o.ts >= x.from - SKEW && o.ts <= x.to + SKEW);
+        /* Deux jours suffisent à une caisse fermée chaque soir. Une boutique
+           laisse la sienne ouverte des semaines (27 jours vus en décembre 2026) :
+           son ouverture était hors de vue, et ses espèces restaient attendues
+           dans le tiroir de l'autre. On ne remonte plus loin que pour ces
+           appareils-là. */
+        for (const back of [2, 60]) {
+          const left = back === 2 ? devices : [...new Set([...byOther.values()].filter((o) => !held(o)).map((o) => o.device))].slice(0, 50);
+          if (!left.length) break;
+          const ev = await env.DB.prepare(`SELECT terminal_id, session_id, event_type, occurred_ts FROM cash_session_events
+              WHERE merchant = ? AND event_type IN ('open', 'close') AND terminal_id IN (${left.map(() => '?').join(',')})
+                AND occurred_ts BETWEEN ? AND ?`)
+            .bind(merchant, ...left, Math.min(...times) - back * 86400000, Math.max(...times) + SKEW).all();
+          const open = new Map();
+          (ev.results || []).sort((a, b) => Number(a.occurred_ts) - Number(b.occurred_ts)).forEach((e) => {
+            const key = e.terminal_id + '\u0000' + e.session_id;
+            if (e.event_type === 'open') open.set(key, { device: e.terminal_id, from: Number(e.occurred_ts), to: Infinity });
+            else if (open.has(key)) open.get(key).to = Number(e.occurred_ts);
+          });
+          left.forEach((device) => spans.delete(device));
+          for (const span of open.values()) (spans.get(span.device) || spans.set(span.device, []).get(span.device)).push(span);
+        }
         rows.forEach((sale) => {
           const o = sale && byOther.get(String(sale.id));
-          if (o && (spans.get(o.device) || []).some((x) => o.ts >= x.from - SKEW && o.ts <= x.to + SKEW)) sale.otherTill = true;
+          if (o && held(o)) sale.otherTill = true;
         });
       }
     } catch (_) { /* Sans l'auteur, la caisse garde l'ancien compte : tout le magasin. */ }

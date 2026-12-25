@@ -13,8 +13,17 @@ const MODULE = 'maison';
 const MAX_ROWS = 300;
 /* Ce que caisse-lang ne traduit pas encore (même forme que livraisons.js). */
 const PHRASES = {
-  "Tableau de bord": ["Dashboard","لوحة القيادة"],
-  "Import": ["Import","استيراد"],
+  "Produit": ["Product","المنتج"],
+  "Qté": ["Qty","الكمية"],
+  "Avant → après": ["Before → after","قبل ← بعد"],
+  "Employé": ["Employee","الموظف"],
+  "Source": ["Source","المصدر"],
+  "Référence": ["Reference","المرجع"],
+  "Tout": ["All","الكل"],
+  "7 jours": ["7 days","7 أيام"],
+  "30 jours": ["30 days","30 يومًا"],
+  "90 jours": ["90 days","90 يومًا"],
+  "12 mois": ["12 months","12 شهرًا"],
   "Aucun mouvement trouvé": ["No movements found","لم يتم العثور على أي حركة"],
   "Changez la période ou les filtres.": ["Change the period or the filters.","غيّر الفترة أو عوامل التصفية."],
   "En attente de synchro": ["Waiting to sync","في انتظار المزامنة"],
@@ -48,12 +57,10 @@ const tr = (s) => {
 const f = { q: '', days: 0, type: '', cat: '' };
 const IO = { in: 'in', out: 'out', flat: '' };   // classes de couleur des tuiles   // le dernier filtre, le temps de la session
 
-function source(s) {
-  if (s === 'caisse') return tr('Caisse');
-  if (s === 'dashboard') return tr('Tableau de bord');
-  if (s === 'import') return tr('Import');
-  return s || '·';
-}
+/* « +3 » se lit de gauche à droite, en arabe aussi ; « avant → après » suit le sens
+ * de la page, flèche comprise. */
+const ltr = (s) => '<bdi dir="ltr">' + String(s).replace(/-/g, '−') + '</bdi>';
+const flow = (a, b) => (/←/.test(tr('Avant → après')) ? ltr(a) + ' ← ' + ltr(b) : ltr(a + ' → ' + b));
 function rowsFor(MZ) {
   const q = { module: MODULE, q: f.q, type: f.type, categoryId: f.cat };
   if (f.days) q.from = Date.now() - f.days * 86400000;
@@ -74,10 +81,10 @@ function table(rows, esc) {
       + '<td class="mzmv-mut">' + esc(when(m.at)) + (m.pending ? '<small>' + esc(tr('En attente de synchro')) + '</small>' : '') + '</td>'
       + '<td><b>' + esc(m.product || '·') + '</b>' + (m.variant ? '<small>' + esc(m.variant) + '</small>' : '') + '</td>'
       + '<td><span class="mzmv-chip ' + io + '">' + esc(tr(m.typeLabel || 'Mouvement')) + '</span></td>'
-      + '<td class="mzmv-qty ' + io + '">' + (m.dir > 0 ? '+' : '−') + Math.abs(m.qty) + '</td>'
-      + '<td class="mzmv-mut">' + (m.before == null ? '·' : esc(m.before + ' → ' + m.after)) + '</td>'
-      + '<td>' + esc(m.actor || '·') + '</td>'
-      + '<td class="mzmv-mut">' + esc(source(m.source)) + '</td>'
+      + '<td class="mzmv-qty ' + io + '">' + ltr((m.dir > 0 ? '+' : '−') + Math.abs(m.qty)) + '</td>'
+      + '<td class="mzmv-mut">' + (m.before == null ? '·' : flow(esc(m.before), esc(m.after))) + '</td>'
+      + '<td>' + esc(m.actor || '·') + (m.aside ? '<small>' + esc(m.aside) + '</small>' : '') + '</td>'
+      + '<td class="mzmv-mut">' + esc(m.sourceLabel || '·') + '</td>'
       + '<td class="mzmv-mut">' + esc(m.ref || '·') + (m.note ? '<small>' + esc(m.note) + '</small>' : '') + '</td>'
       + '</tr>';
   }).join('');
@@ -92,9 +99,9 @@ function paint(el, MZ, d) {
   const tile = (l, v, cls, s) => '<div class="mzmv-kpi"><span>' + d.esc(l) + '</span><b class="' + cls + '">' + v + '</b><small>' + d.esc(s) + '</small></div>';
   const kp = el.querySelector('#mzmv-kpis');
   if (kp) kp.innerHTML = tile(tr('Mouvements'), t.count, IO.flat, f.days ? tr('{n} derniers jours').replace('{n}', String(f.days)) : tr('Tout l’historique'))
-    + tile(tr('Entrées'), '+' + t.entries, IO.in, tr('Pièces ajoutées'))
-    + tile(tr('Sorties'), '−' + t.exits, IO.out, tr('Pièces sorties'))
-    + tile(tr('Solde'), (bal >= 0 ? '+' : '−') + Math.abs(bal), IO.flat, tr('Variation nette'));
+    + tile(tr('Entrées'), ltr('+' + t.entries), IO.in, tr('Pièces ajoutées'))
+    + tile(tr('Sorties'), ltr('−' + t.exits), IO.out, tr('Pièces sorties'))
+    + tile(tr('Solde'), ltr((bal >= 0 ? '+' : '−') + Math.abs(bal)), IO.flat, tr('Variation nette'));
   const res = el.querySelector('#mzmv-res');
   if (res) res.innerHTML = table(rows, d.esc);
   d.icons();

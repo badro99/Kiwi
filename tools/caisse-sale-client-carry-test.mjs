@@ -119,4 +119,39 @@ test('a table note is never carried, a paid order never brings its client back',
   assert.equal(u.ctx.saleClient, null);
 });
 
+/* 25 Dec 2026: the client lives on the note until it is paid. */
+const shared = (t) => {
+  t.ctx.takeawayDraft = { client: null }; t.ctx.cart = [{ name: 'Harira' }]; t.ctx.tables = { T4: {}, T5: {} }; t.ctx.persistShift = () => { t.saved = (t.saved || 0) + 1; };
+  t.ctx.tableSettlement = () => ({ project: (o, patch, gone) => { Object.assign(o, patch); gone.forEach((k) => delete o[k]); } });
+  return t;
+};
+
+test('the next person at the counter is not credited to the client of the order just sent', () => {
+  const t = shared(till());
+  t.api.attachClient(rec);
+  const order = { num: 53, paid: false };
+  t.ctx.kdsOrders.push(order); t.SC.carry(order);
+  t.api.creditSaleToClient({ amount: 68, method: 'cash', ref: 'r', id: 's2', time: new Date(), lines: [] });
+  assert.deepEqual(t.calls.purchases, []);
+  assert.equal(order.client.id, 'c1', 'the order that waits keeps its client');
+});
+
+test('a look at another note, or a reload, and the typed order still has its client', () => {
+  const t = shared(till());
+  t.api.attachClient(rec); assert.equal(t.ctx.takeawayDraft.client.id, 'c1'); assert.equal(t.saved, 1, 'written at once');
+  t.ctx.mode = 'salle'; t.api.renderSaleClient(); assert.equal(t.ctx.saleClient, null);
+  t.ctx.mode = 'vrap'; t.api.renderSaleClient(); assert.equal(t.ctx.saleClient.id, 'c1');
+  t.ctx.cart = []; t.ctx.saleClient = null; t.api.renderSaleClient(); assert.equal(t.ctx.saleClient, null, 'an empty note has no client');
+});
+
+test('a table keeps its client until it is paid, and only that table', () => {
+  const t = shared(till());
+  t.ctx.mode = 'salle'; t.ctx.selectedId = 'T4'; t.api.attachClient(rec);
+  t.ctx.selectedId = 'T5'; t.api.renderSaleClient(); assert.equal(t.ctx.saleClient, null);
+  t.ctx.selectedId = 'T4'; t.api.renderSaleClient(); assert.equal(t.SC.current(), 'c1');
+  t.api.creditSaleToClient({ amount: 140.5, method: 'cash', ref: 'r', id: 's3', time: new Date(), lines: [] });
+  assert.deepEqual(t.calls.purchases, [['c1', 140.5]]); assert.equal(t.ctx.tables.T4.client, undefined);
+  t.api.renderSaleClient(); assert.equal(t.ctx.saleClient, null);
+});
+
 console.log(`caisse-sale-client-carry: ${n} cases`);

@@ -255,7 +255,7 @@
     }
     .rp-expand-btn:hover {
       background: var(--forest);
-      color: #FFFFFF;
+      color: var(--on-atlas, #FFFFFF);
       border-color: var(--forest);
       transform: translateY(-1px);
     }
@@ -268,7 +268,7 @@
     }
     html[data-caisse-theme="dark"] .rp-expand-btn:hover {
       background: var(--forest, #0B6E4F);
-      color: #FFFFFF;
+      color: var(--on-atlas, #FFFFFF);
       border-color: var(--forest, #0B6E4F);
     }
 

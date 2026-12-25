@@ -33,13 +33,10 @@
       const btn = $('#rp-client');
       if (!btn) return;
       if (saleClient && saleClient.ctx && saleClient.ctx !== saleContextKey()) saleClient = null;
-      /* A takeaway sent to the kitchen keeps its client: reopening it from
-         the board to take payment brings the card back (partner, 27 Oct 2026:
-         the visit was never credited once the order had gone to the kitchen). */
-      if (!saleClient) {
-        const o = window.KiwiCaisseSaleClient.orderFor();
-        if (o && o.client && o.client.id && !o.paid) saleClient = { id: o.client.id, name: o.client.name || 'Client', phone: '', ctx: saleContextKey() };
-      }
+      /* The note keeps its client: a takeaway sent to the kitchen (partner, 27 Oct 2026: the visit was never
+         credited once the order had gone), one being typed, a table looked at again (25 Dec 2026). */
+      const own = saleClient ? null : window.KiwiCaisseSaleClient.kept();
+      if (own) saleClient = { id: own.id, name: own.name || 'Client', phone: '', ctx: saleContextKey() };
       btn.hidden = !clientsOn();
       const lab = $('#rp-client-label');
       const x = $('#rp-client-clear');
@@ -61,24 +58,25 @@
     }
 
     function creditSaleToClient(entry) {
-      if (!saleClient || !clientsOn()) return;
-      const id = saleClient.name, cid = saleClient.id;
-      const paidOrder = window.KiwiCaisseSaleClient.orderFor(saleClient.ctx);
-      if (paidOrder) delete paidOrder.client;
+      const own = window.KiwiCaisseSaleClient, who = saleClient && saleClient.ctx === saleContextKey() ? saleClient : own.kept();   /* le client de CETTE note : une commande envoyée sans payer laissait sa cliente à la personne suivante (25 déc. 2026) */
+      if (!who || !clientsOn()) return;
+      const id = who.name, cid = entry.clientId = who.id;
+      own.pin(null);
       saleClient = null;                       // une note = un passage
       try {
-        /* #0168 · the client page shows what was eaten, on which ticket and
-           how it was paid, the same history the boutique already fills. */
+        const had = Number((window.KiwiClients.get?.(cid) || {}).points) || 0;
+        /* #0168 · the client page shows what was eaten, on which ticket and how it was paid, like the boutique. */
         const res = window.KiwiClients.recordPurchase(cid, {
           amount: entry.amount, method: entry.method, saleRef: entry.ref,
           saleId: entry.id, eventRef: entry.id, createdAt: +entry.time,
           items: (entry.lines || []).map(l => (l.itemId ? { name: l.name, qty: l.qty, total: l.total, id: l.itemId } : { name: l.name, qty: l.qty, total: l.total })),
         });
-        /* A reward given on this note burns the card now that the sale and
-           its visit exist (assets/caisse-loyalty-reward.js). */
-        try { if (window.KiwiSaleReward) window.KiwiSaleReward.settle(cid); } catch (_) {}
+        const won = res && res.client && !res.replayed ? (Number(res.client.points) || 0) - had : 0;
+        /* A reward given on this note burns the card now that the sale and its visit exist (assets/caisse-loyalty-reward.js). */
+        try { if (window.KiwiSaleReward && window.KiwiSaleReward.settle(cid) === false) res.rewardReady = false; } catch (_) {}   // celle de cette note vient d'être donnée, aucune autre n'attend
+        attachReceipt(entry, won);
         renderSaleClient();
-        if (!res) return;
+        if (!res || res.replayed) return;
         toast(res.rewardReady
           ? `${id} · récompense atteinte`
           : `${id} · passage enregistré`);
@@ -115,6 +113,8 @@
       const nw = $('#cl-new'); if (nw) nw.hidden = !clNewMode;
       const ls = $('#cl-list'); if (ls) ls.hidden = clNewMode;
       const sr = $('#cl-search'); if (sr) sr.hidden = clNewMode;
+      /* « Salma » cherchée, personne trouvé, « Nouveau client » : le nom ou le numéro tapé passe dans la fiche (la boutique le fait déjà). */
+      const typed = sr ? sr.value.trim() : ''; ['#cl-new-name', '#cl-new-phone'].forEach((s, i) => { const b = $(s); if (!b) return; if (!clNewMode) b.value = ''; else if (typed && !b.value && +/^[+\d][\d\s().-]*$/.test(typed) === i) b.value = typed; });
       const cl = $('#cl-confirm-label'); if (cl) cl.textContent = clNewMode ? (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Enregistrer') : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Nouveau client');
     }
     function openClientModal() {
@@ -125,7 +125,6 @@
       const cs = $('#cl-new-consent'); if (cs) cs.checked = false;
       clPaint();
       clientModal.classList.add('is-open');
-      if (window.lucide) lucide.createIcons();
       // Pas de focus auto : sur tablette le clavier couvrait la liste. La recherche reste au toucher.
     }
     function closeClientModal() { clientModal.classList.remove('is-open'); }
@@ -145,7 +144,15 @@
       /* A note to put the client on: À emporter always has one, the floor
          only once a table is open. */
       available() { try { return clientsOn() && (mode === 'vrap' || !!selectedId); } catch (_) { return false; } },
-      current() { return saleClient && saleClient.ctx === saleContextKey() ? saleClient.id : null; },
+      current() { return saleClient && saleClient.ctx === saleContextKey() ? saleClient.id : (this.kept() || {}).id || null; },
+      /* The client the note itself keeps: its table, its board order, or the takeaway being typed (caisse-takeaway-more.js). */
+      kept() {
+        try {
+          const key = saleContextKey(), note = key === 'vrap:new' ? takeawayDraft : key.startsWith('table:') ? tables[key.slice(6)] : this.orderFor(key);
+          if (key === 'vrap:new' && !cart.length) takeawayDraft.client = null;   // une note vide n'a plus de client
+          return note && !note.paid && note.client && note.client.id ? note.client : null;
+        } catch (_) { return null; }
+      },
       /* The board order behind a note (the one in progress by default). */
       orderFor(ctx) {
         try {
@@ -153,20 +160,24 @@
           return m ? kdsOrders.find(x => x && x.num === Number(m[1])) || null : null;
         } catch (_) { return null; }
       },
-      /* The client on a board order is kept on the order itself. */
+      /* The client is kept on the note itself. */
       pin(rec) {
-        const o = this.orderFor();
-        if (!o) return;
-        if (rec) o.client = { id: rec.id, name: rec.name || 'Client' };
-        else delete o.client;
+        const key = saleContextKey(), c = rec ? { id: rec.id, name: rec.name || 'Client' } : null, o = this.orderFor(key);
+        try {
+          if (o) { if (c) o.client = c; else delete o.client; }
+          else if (key === 'vrap:new') takeawayDraft.client = c;
+          else if (tables[key.slice(6)]) tableSettlement().project(tables[key.slice(6)], c ? { client: c } : {}, c ? [] : ['client']);
+          if (c) persistShift();
+        } catch (_) {}
       },
       /* A new takeaway becomes board order N (sent to the kitchen, or sent
          on the way to payment): its client and reward follow it. */
       carry(order) {
-        if (!order || order.num == null || !saleClient || saleClient.ctx !== 'vrap:new') return;
-        const to = 'vrap:' + order.num;
-        order.client = { id: saleClient.id, name: saleClient.name };
-        saleClient = Object.assign({}, saleClient, { ctx: to });
+        const who = saleContextKey() === 'vrap:new' && (saleClient && saleClient.ctx === 'vrap:new' ? saleClient : this.kept()), to = 'vrap:' + (order && order.num);
+        if (!who || !order || order.num == null) return;
+        order.client = { id: who.id, name: who.name };
+        saleClient = Object.assign({ phone: '' }, who, { ctx: to });
+        try { takeawayDraft.client = null; } catch (_) {}
         try { if (window.KiwiSaleReward && window.KiwiSaleReward.rekey) window.KiwiSaleReward.rekey('vrap:new', to); } catch (_) {}
       },
       note() { try { return ($('#rp-table').textContent || '').trim(); } catch (_) { return ''; } },

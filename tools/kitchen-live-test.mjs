@@ -20,11 +20,11 @@ let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; console.log('  ✓ ' + m); };
 
 function load(isReal, slug) {
-  const handlers = {};
-  const ctx = { window: { Kiwi: { handlers }, KiwiEnv: { isReal: () => isReal }, KiwiClients: { bookId: () => slug } }, document: { getElementById: () => null, head: { appendChild() {} } }, console };
+  const handlers = {}, opened = [];
+  const ctx = { window: { Kiwi: { handlers, fullpage: (o) => { opened.push(o); return { el: null }; } }, KiwiEnv: { isReal: () => isReal }, KiwiClients: { bookId: () => slug } }, document: { getElementById: () => null, createElement: () => ({}), head: { appendChild() {} } }, console };
   ctx.window.window = ctx.window;
   vm.runInNewContext(src, ctx);
-  return { api: ctx.window.KiwiKitchenLive, handlers };
+  return { api: ctx.window.KiwiKitchenLive, handlers, opened };
 }
 const { api, handlers } = load(false, 'cafe-test');
 const NOW = 1_800_000_000_000;
@@ -45,7 +45,7 @@ ok(api.columns(null).cooking.length === 0 && api.columns({ ok: true }).ready.len
 
 ok(typeof handlers['kds-live'] === 'function' && handlers['kds-live']() === null, 'demo session: kds-live answers null, the demo board keeps its place');
 const realNoSlug = load(true, '');
-ok(realNoSlug.handlers['kds-live']() === null, 'real session without a store slug: no live board (nothing to read)');
+ok(!!realNoSlug.handlers['kds-live']() && realNoSlug.opened.length === 1, 'real session without a store slug: the live page opens (it says it cannot read), never the demo board');
 ok(/role=kitchen/.test(src) && /\/api\/order\/queue/.test(src) && !/method:\s*'POST'/.test(src), 'reads /api/order/queue with role=kitchen (no till heartbeat) and never POSTs');
 ok(!src.includes('—'), 'no em dash in the copy');
 
@@ -57,4 +57,26 @@ ok(at > 0 && /handlers\['kds-live'\] && handlers\['kds-live'\]\(\); if \(live\) 
 const loader = fs.readFileSync(path.join(root, 'assets/pages/dashboard-loader.js'), 'utf8');
 const shell = fs.readFileSync(path.join(root, 'dashboard.html'), 'utf8');
 ok(/kitchenLive: \{ dependencies: \[\], scripts: \['assets\/kitchen-live\.js\?v=\d+'\] \}/.test(loader) && /load\('kitchenLive'\)/.test(loader) && !shell.includes('assets/kitchen-live.js'), 'loaded after page load by the dashboard loader, not a shell script tag');
+
+/* « Cuisine » ouverte avant que le module soit là, ou sans réseau (25 déc. 2026) : un vrai restaurant voyait la cuisine de
+   démonstration, des commandes inventées. Le vrai chargeur, un document dont on tient les scripts. */
+async function early(isReal, arrives) {
+  const asked = [], said = [], opened = [];
+  /* nav-kds comme restaurant-stations.js l'écrit : la vraie file si elle répond, sinon le tableau de démonstration. */
+  const handlers = { 'nav-kds': () => handlers['kds-live']() || opened.push('démo') };
+  const window = { Kiwi: { handlers, toast: (m) => said.push(m), fullpage: () => { opened.push('vraie file'); return { el: null }; } }, KiwiEnv: { isReal: () => isReal }, KiwiClients: { bookId: () => 'cafe-test' }, addEventListener() {} };
+  const document = { baseURI: 'https://kiwi.test/dashboard.html', addEventListener() {}, dispatchEvent() {}, querySelector: () => null, getElementById: () => null,
+    createElement: () => ({ remove() {} }), head: { appendChild(node) { if (node.src) asked.push(node); } } };
+  const world = vm.createContext({ window, document, URL, Map, Set, Promise, Event: class {}, setTimeout: () => 0, console });
+  vm.runInContext(loader, world);
+  const answer = handlers['nav-kds']();
+  for (let i = 0; i < 6 && !asked.length; i++) await null;
+  if (arrives) { vm.runInContext(src, world); asked[0].onload(); } else asked[0].onerror();
+  await answer;
+  return { asked: asked.map((s) => s.src.split('?')[0]).join(), said, opened: opened.join() };
+}
+const soon = await early(true, true), cut = await early(true, false), demo = await early(false, true);
+ok(soon.asked === 'assets/kitchen-live.js' && soon.opened === 'vraie file' && !soon.said.length, 'a real owner who taps before the module is there waits for the real kitchen');
+ok(cut.opened === '' && cut.said.length === 1 && /Chargement impossible/.test(cut.said[0]), 'without network the page says it cannot load, no invented order');
+ok(demo.opened === 'démo' && !demo.said.length, 'the demo still opens its own board');
 console.log(`kitchen-live: ${n} passed`);

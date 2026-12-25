@@ -1,18 +1,18 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=552'; import { tillPriceList as tpl } from './price-list.js?v=3';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, isToday, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=622'; import { tillPriceList as tpl } from './price-list.js?v=7';
 import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
-import { bqReal, openExchSummary, openVoucher, openScannerTest, normScan } from './checkout.js?v=445';
-import { offerRegister } from './inventory.js?v=445';
-import { ticketOwner } from './ticket-owner.js?v=10';
+import { bqBon, bqReal, openExchSummary, openVoucher, openScannerTest, normScan, paidAmount } from './checkout.js?v=511'; import { bonCode } from './ticket-scan.js?v=3';
+import { offerRegister } from './inventory.js?v=511';
+import { ticketOwner } from './ticket-owner.js?v=10'; import { keptPrice } from '../exchange-queue.js?v=2';
 import { ticketRemise } from './ticket-remise.js?v=13';
 import { agreedUnit, maxPct } from './bargain.js?v=3';
 import { mountBargain } from './bargain-ui.js?v=4';
-import { bqKitTicketFoot } from './kit-2027.js?v=38'; import { openTickets } from '../retail-open-tickets.js?v=3'; import { lineGestures } from './line-gestures.js?v=2';
-import { sellSearch } from './search.js?v=34'; import { isLowStock } from './inv-tools.js?v=39';
-import '../money-cents.js?v=8';
+import { bqKitTicketFoot } from './kit-2027.js?v=43'; import { openTickets } from '../retail-open-tickets.js?v=9'; import { lineGestures } from './line-gestures.js?v=5';
+import { sellSearch } from './search.js?v=39'; import { isLowStock } from './inv-tools.js?v=44';
+import '../money-cents.js?v=8'; import { cardLine, clientReward, rewardHint, rewardCost, toggleReward } from '../retail-reward.js?v=4';
 import { photoImg } from '../retail-photos.js?v=8'; import { PAGE, shown, shelf as pageShelf, shelfHtml, shelfAdd, follow } from '../retail-pages.js?v=1'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
-import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=7'; import { oversellOk } from './oversell.js?v=5';
+import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=8'; import { oversellOk } from './oversell.js?v=5'; import { oddInject } from './odd-box.js?v=8';
 let CX_NOTE = null;   // l'échange groupé, chargé à part (pas d'import statique : cycle)
-import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {});
+import('./exch-combined.js?v=273').then((m) => { CX_NOTE = m; }).catch(() => {});
 
 
   /* ───────────────────────── helpers ───────────────────────── */
@@ -192,28 +192,8 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
     const c = window.KiwiClients && window.KiwiClients.get(id);
     return c ? fromKiwi(c) : null;
   }
-  /* Fidélité — la récompense de CE client, lue sur le programme réel du magasin
-     (KiwiClients.config). « Prête » = la carte est pleine / le seuil de points est
-     atteint. Le type se déduit du modèle : amount → une remise en % sur le ticket
-     (boutique « −10 % ») ; visit/product → un article offert (carte à tampons).
-     Renvoie null pour la démo (pas de KiwiClients) et pour la cliente de passage. */
-  function clReward(id) {
-    if (isDemoStore() || !window.KiwiClients || !id || id === 'passage') return null;
-    const raw = window.KiwiClients.get(id);
-    if (!raw) return null;
-    const cfg = (window.KiwiClients.config && window.KiwiClients.config()) || {};
-    const ready = window.KiwiClients.progress ? window.KiwiClients.progress(raw, cfg) >= 1 : false;
-    let kind = 'percent', value = 10, label = '−10 %';
-    if (cfg.model === 'amount') {
-      const txt = (cfg.amount && cfg.amount.reward) || '−10 %';
-      const m = String(txt).match(/(\d+(?:[.,]\d+)?)\s*%/);
-      kind = 'percent'; value = m ? +m[1].replace(',', '.') : 10; label = txt;
-    } else {
-      const txt = (cfg.model === 'product' ? (cfg.product && cfg.product.reward) : (cfg.visit && cfg.visit.reward)) || '1 offert';
-      kind = 'free'; label = txt;
-    }
-    return { ready: ready, kind: kind, value: value, label: label };
-  }
+  /* La récompense de CETTE cliente (../retail-reward.js) ; rien en démo ni pour la cliente de passage. */
+  function clReward(id) { return isDemoStore() ? null : clientReward(id); }
 
   /* ═══════════════════════ VENTE — grille par rayon ═══════════════════════ */
   function renderCats() {
@@ -354,7 +334,7 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
     if (!c) return `<button class="bq-tk-row" id="bq-tk-client"><i data-lucide="user-plus"></i>
         <span class="l"><b>Attacher une cliente</b><span>Téléphone d'abord, points et taille suivent</span></span>
         <span class="edit">Chercher</span></button>`;
-    const sub = [esc(c.phone) || '·', c.points + ' pts', c.taille ? 'taille ' + esc(c.taille) : ''].filter(Boolean).join(' · ');
+    const sub = [esc(c.phone) || '·', esc(cardLine(c)), c.taille ? 'taille ' + esc(c.taille) : ''].filter(Boolean).join(' · ');
     /* #105 · l'avoir de la cliente reste sous les yeux tant qu'elle est sur le
        ticket, pas seulement dans un toast qui s'efface au bout de deux secondes. */
     const av = clAvoirTotal(c);
@@ -373,14 +353,14 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
     if (!t.client || t.client === 'passage') return '';
     if (t.reward && t.reward.clientId === t.client) {
       return `<button class="bq-reward-row is-on" id="bq-reward-toggle"><i data-lucide="gift"></i>
-        <span class="l"><b>Récompense appliquée · ${esc(t.reward.label)}</b><span>Points débités à l'encaissement</span></span>
-        <span class="edit">Annuler</span></button>`;
+        <span class="l"><b>${tr('Récompense appliquée')} · ${esc(tr(t.reward.label))}</b><span>${rewardCost(t.reward)}</span></span>
+        <span class="edit">${tr('Annuler')}</span></button>`;
     }
     const rw = clReward(t.client);
     if (rw && rw.ready) {
       return `<button class="bq-reward-row" id="bq-reward-toggle"><i data-lucide="gift"></i>
-        <span class="l"><b>Récompense prête · ${esc(rw.label)}</b><span>${rw.kind === 'percent' ? 'Remise fidélité sur ce ticket' : 'Un article offert sur ce ticket'}</span></span>
-        <span class="edit">Utiliser</span></button>`;
+        <span class="l"><b>${tr('Récompense prête')} · ${esc(tr(rw.label))}</b><span>${rewardHint(rw)}</span></span>
+        <span class="edit">${tr('Utiliser')}</span></button>`;
     }
     return '';
   }
@@ -399,13 +379,15 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
       describe: (tk) => { const c = tk.client && tk.client !== 'passage' ? clById(tk.client) : null; return { name: c ? c.name : '', total: ticketTotals(tk).total, count: ticketCount(tk), items: tk.lines.map((ln) => ((P[ln.pid] && P[ln.pid].name) || '') + (ln.size && !/^(TU|U|UNI|UNIQUE)$/i.test(ln.size) ? ' ' + ln.size : '')) }; },
       release: (lines) => lines.forEach((ln) => stockAdd(ln.pid, ln.size, +ln.qty || 0)),
       hold: (lines) => lines.forEach((ln) => { if (P[ln.pid]) stockAdd(ln.pid, ln.size, -(+ln.qty || 0)); }),
-      after: () => { if (state.view !== 'vente') switchView('vente'); renderTicket(); renderGrid(); renderBadges(); icons(); },
-      toast,
+      after: (still) => { if (!still && state.view !== 'vente') switchView('vente'); renderTicket(); renderGrid(); renderBadges(); icons(); },
+      toast, today: isToday, sold: (kept) => !!kept.syncId && SALES.some((s) => s && s.syncId === kept.syncId),
+      known: (ln) => { oddInject(P, { lines: [ln] }); return !!P[ln.pid]; },   // une pièce « sans étiquette » porte sa description avec elle
+      price: { read: () => (tpl() ? tpl().held() : null), write: (x, ask) => { if (tpl()) tpl().rehold(x, ask); }, share: (x) => tpl().shared(x), name: (x) => (tpl() ? tpl().nameIn(x) : '') },
       onChange: () => { if (root && state.view === 'vente') { renderTicket(); icons(); } },
   }));
 
   function renderTicket() {
-    const t = state.ticket;
+    const t = state.ticket; try { holdDesk().draft(); } catch (_) {}   // la copie du ticket sur l'appareil (../retail-open-tickets.js) ne doit jamais empêcher de vendre
     const { promo, remise, reward, total } = ticketTotals(t);
     const count = ticketCount(t);
     /* Le numéro se tire à l'encaissement : « prêt » veut dire qu'une série
@@ -467,18 +449,7 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
     $('#bq-tk-client', el).onclick = openClientModal;
     if (window.KiwiWalletTill) { window.KiwiWalletTill.on('boutique', (rec) => { const c = clById(rec.id); if (!c || !state.ticket) return; ticketOwner.setCustomer(state.ticket, c.id); if (state.view !== 'vente') switchView('vente'); toast(`${c.name} · ${c.points} ${tr('pts')}`); renderTicket(); icons(); }); window.KiwiWalletTill.chip($('#bq-tk-client', el), t.client && t.client !== 'passage' && clById(t.client), { wide: true }); }   /* carte Wallet : scan et QR de caisse (assets/wallet-till.js) */
     const rwBtn = $('#bq-reward-toggle', el);
-    if (rwBtn) rwBtn.onclick = () => {
-      if (t.reward && t.reward.clientId === t.client) {
-        ticketOwner.applyReward(t, null);
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Récompense retirée du ticket'));
-      } else {
-        const rw = clReward(t.client);
-        if (!rw || !rw.ready) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Pas encore de récompense pour cette cliente')); return; }
-        ticketOwner.applyReward(t, { clientId: t.client, kind: rw.kind, value: rw.value, label: rw.label });
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Récompense appliquée'), rw.label);
-      }
-      renderTicket(); icons();
-    };
+    if (rwBtn) rwBtn.onclick = () => { toggleReward(t, (rw) => ticketOwner.applyReward(t, rw), () => ticketTotals(t).reward, toast); renderTicket(); icons(); };
     $('#bq-validate', el).onclick = checkout;
     const tkRem = $('#bq-tk-remise', el); if (tkRem) tkRem.onclick = () => openTicketRemise();
     if (!t.lines.length) { try { window.KiwiPairs && KiwiPairs.reset('ticket'); } catch (_) {} }
@@ -638,7 +609,8 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
        sien à partir du prix catalogue : en promotion elle annonçait donc un
        prix, et le ticket en affichait un autre deux secondes plus tard. */
     const shPromo = promoFor(sheet.pid);
-    const shBase = shPromo ? shPromo.price : shelf(p.price);
+    const kept = sheet.exchange && state.exchange ? keptPrice(state.exchange, findSale(state.exchange.saleId), p.id, (ln) => paidAmount(findSale(state.exchange.saleId), ln, 1)) : null;
+    const shBase = kept != null ? kept : shPromo ? shPromo.price : shelf(p.price);
     const unit = sheetUnit(shBase);
     const available = availableStock(p.id, sheet.size, sheet.color, sheet.tk);
     const canAdd = available >= sheet.qty;
@@ -650,10 +622,10 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
         <span class="bq-sheet-title"><h3>${esc(p.name)}</h3><span class="sub">${esc((RAYONS.find((r) => r.id === p.rayon) || { label: 'Divers' }).label)}${p.flag ? ` · ${esc(p.flag)}` : ''}${p.ean ? ` · ${esc(p.ean)}` : ''}</span></span>
         <span class="bq-sheet-price">
           <span class="val" id="bq-sheet-total">${fmtMAD(unit * sheet.qty)}</span>
-          <span class="per ${(sheet.remise || sheet.agreed) ? 'rem' : ''}" id="bq-sheet-per">${sheetPer(unit)}</span>
+          <span class="per ${(sheet.remise || sheet.agreed) ? 'rem' : ''}" id="bq-sheet-per">${kept != null ? esc(tr('Prix payé gardé')) : sheetPer(unit)}</span>
         </span>
       </div>
-      ${shPromo ? `
+      ${shPromo && kept == null ? `
       <div class="bq-sheet-promo">
         <i data-lucide="tag"></i>
         <span class="l"><b>${esc(shPromo.promo.name)}</b><span>${esc(shPromo.badge)} · ${fmtMAD(shPromo.price)} au lieu de ${fmtMAD(shPromo.was)}</span></span>
@@ -731,7 +703,7 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
     const refreshPrice = () => {
       const u = sheetUnit(shBase);
       $('#bq-sheet-total', el).textContent = fmtMAD(u * sheet.qty);
-      $('#bq-sheet-per', el).textContent = sheetPer(u);
+      $('#bq-sheet-per', el).textContent = kept != null ? tr('Prix payé gardé') : sheetPer(u);
       $('#bq-sheet-per', el).classList.toggle('rem', !!(sheet.remise || sheet.agreed));
       const addB = $('#bq-sheet-add', el);
       if (addB && !sheet.exchange) addB.disabled = !sheet.bok;   // hors stock : addToTicket demande un second appui
@@ -817,7 +789,7 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
   function openApprove(pct, onOk, auth) {
     const me = (STAFF && STAFF.caissiere) || {};
     markRemiseAuth(pct, me.name, me.role, auth);
-    toast(`Remise ${auth ? auth.label : `−${pct} %`}`);
+    toast(auth ? auth.label : `Remise −${pct} %`);
     onOk();
   }
 
@@ -879,7 +851,7 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
   }
 
   function openClientModal(opts) {   // `holder` (retail-avance.js › askAvoirHolder) : le choix dit à qui l'avoir est inscrit, pas qui est sur le ticket
-    const holder = opts && typeof opts.onPick === 'function' ? opts : null, el = $('#bq-clientm', root), veil = $('#bq-client-veil', root);
+    const holder = opts && typeof opts.onPick === 'function' ? opts : null, avoir = holder && !holder.forTicket, el = $('#bq-clientm', root), veil = $('#bq-client-veil', root);
     if (veil) veil.style.zIndex = holder ? '2147482000' : '';   /* au-dessus de l'échange ouvert ; pickHolder(undefined) = fermée sans choix, rien n'est émis */
     let settledHolder = false; const pickHolder = (c) => { if (settledHolder) return; settledHolder = true; if (veil) veil.style.zIndex = ''; closeVeil('#bq-client-veil'); if (c === undefined) { if (holder.onCancel) holder.onCancel(); } else holder.onPick(c); };
     let mode = 'search';
@@ -903,11 +875,11 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
       const phonePrefill = isDigits ? (q || '').trim() : '';
       el.innerHTML = `
         <button class="bq-modal-x" data-bq-close aria-label="${esc(tr("Fermer"))}"><i data-lucide="x"></i></button>
-        <h3 class="modal-title">${esc(tr(holder ? "À qui inscrire l’avoir ?" : "Cliente"))}</h3>
-        <p class="modal-subtle">${esc(tr(holder ? "Une fiche garde l’avoir au nom de la cliente, même si elle perd son bon. Rechercher par nom ou téléphone, ou créer sa fiche." : "Rechercher par nom ou par numéro de téléphone."))}</p>
+        <h3 class="modal-title">${esc(tr(mode === 'create' ? "Nouvelle cliente" : avoir ? "À qui inscrire l’avoir ?" : "Cliente"))}</h3>
+        ${mode === 'create' ? '' : `<p class="modal-subtle">${esc(tr(avoir ? "Une fiche garde l’avoir au nom de la cliente, même si elle perd son bon. Rechercher par nom ou téléphone, ou créer sa fiche." : "Rechercher par nom ou par numéro de téléphone."))}</p>
         <div class="bq-phone-in"><i data-lucide="search"></i>
           <input id="bq-cl-q" type="text" enterkeyhint="search" autocorrect="off" autocapitalize="words" placeholder="${esc(tr("Nom ou 06…"))}" value="${esc(q || '')}" autocomplete="off" />
-        </div>
+        </div>`}
         ${mode === 'search' ? `
           <div class="bq-cl-results">
             ${hits.map((c) => {
@@ -918,23 +890,23 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
                   <span class="bq-cl-name">${esc(c.name)} ${c.vip ? '<span class="bq-vip-chip">VIP</span>' : ''}</span>
                   <span class="bq-cl-sub">${esc(c.phone) || '·'}${c.taille ? ' · ' + esc(tr('taille')) + ' ' + esc(c.taille) : ''}</span>
                 </span>
-                <span class="bq-cl-right"><b>${esc(c.points)} ${esc(tr("pts"))}</b>${esc(c.achats)} ${esc(tr(c.achats > 1 ? 'achats' : 'achat'))}${av ? `<span class="av"><i data-lucide="ticket"></i>${esc(tr("Avoir"))} ${fmtMAD(av.balance)}</span>` : ''}</span>
+                <span class="bq-cl-right"><b>${esc(cardLine(c))}</b>${esc(c.achats)} ${esc(tr(c.achats > 1 ? 'achats' : 'achat'))}${av ? `<span class="av"><i data-lucide="ticket"></i>${esc(tr("Avoir"))} ${fmtMAD(av.balance)}</span>` : ''}</span>
               </button>`;
             }).join('') || `<div class="bq-empty">${q.trim() ? esc(tr('Aucune fiche pour « {q} »').replace('{q}', q)) : esc(tr('Tapez un nom ou un numéro de téléphone'))}</div>`}
           </div>
           <button class="bq-cl-new" id="bq-cl-new"><i data-lucide="user-plus"></i>${esc(tr("Nouvelle cliente"))}${q && !hits.length ? ` · « ${esc(q)} »` : ''}</button>
           <div class="bq-sheet-foot" style="margin-top:10px;">
-            <button class="bq-btn ghost" id="bq-cl-guest">${esc(tr(holder ? "Continuer sans fiche (bon au porteur)" : "Cliente de passage, sans fiche"))}</button>
+            <button class="bq-btn ghost" id="bq-cl-guest"${holder && !avoir ? ' hidden' : ''}>${esc(tr(avoir ? "Continuer sans fiche (bon au porteur)" : "Cliente de passage, sans fiche"))}</button>
           </div>` : `
           <div class="bq-cl-form">
-            <input class="bq-in" id="bq-cl-name" placeholder="${esc(tr("Nom et prénom"))}" value="${esc(namePrefill)}" />
-            <input class="bq-in" id="bq-cl-tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="${esc(tr("06… / +212… (optionnel)"))}" value="${esc(phonePrefill)}" />
+            <input class="bq-in" id="bq-cl-name" autocapitalize="words" autocomplete="off" aria-label="${esc(tr("Nom et prénom"))}" placeholder="${esc(tr("Nom et prénom"))}" value="${esc(namePrefill)}" />
+            <input class="bq-in" id="bq-cl-tel" type="tel" inputmode="tel" autocomplete="off" aria-label="${esc(tr("Téléphone"))}" placeholder="${esc(tr("06… / +212… (optionnel)"))}" value="${esc(phonePrefill)}" />
             <div class="bq-sheet-foot" style="margin-top:4px;">
               <button class="bq-btn secondary" id="bq-cl-back">${esc(tr("Retour"))}</button>
               <button class="bq-btn primary" id="bq-cl-create"><i data-lucide="check"></i>${esc(tr("Créer la fiche"))}</button>
             </div>
           </div>`}`;
-      $('#bq-cl-q', el).oninput = (e) => { render(e.target.value); icons(); const i = $('#bq-cl-q', el); i.focus(); moveCaretEnd(i); };
+      if (mode === 'search') $('#bq-cl-q', el).oninput = (e) => { render(e.target.value); icons(); const i = $('#bq-cl-q', el); i.focus(); moveCaretEnd(i); };
       $$('[data-bq-close]', el).forEach((b) => { b.onclick = () => (holder ? pickHolder(undefined) : closeVeil('#bq-client-veil')); });
       $$('[data-bq-cl]', el).forEach((b) => {
         b.onclick = () => {
@@ -943,13 +915,13 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
           if (holder) { pickHolder(c); return; }
           ticketOwner.setCustomer(state.ticket, c.id);
           closeVeil('#bq-client-veil');
-          const tt = [c.taille ? tr('taille') + ' ' + c.taille : '', c.points + ' ' + tr('pts')].filter(Boolean).join(', ');
+          const tt = [c.taille ? tr('taille') + ' ' + c.taille : '', cardLine(c)].filter(Boolean).join(', ');
           toast(`${c.name}${tt ? ' · ' + tt : ''}${clAvoirOf(c) ? ', ' + tr('un avoir actif') : ''}`);
           renderTicket(); icons();
         };
       });
       const newBtn = $('#bq-cl-new', el);
-      if (newBtn) newBtn.onclick = () => { mode = 'create'; render(q); icons(); };
+      if (newBtn) newBtn.onclick = () => { mode = 'create'; render(q); icons(); $(namePrefill ? '#bq-cl-tel' : '#bq-cl-name', el).focus(); };
       const guest = $('#bq-cl-guest', el);
       if (guest) guest.onclick = () => { if (holder) { pickHolder(null); return; }   // « sans fiche » : bon au porteur
         ticketOwner.setCustomer(state.ticket, 'passage');
@@ -1012,7 +984,7 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
                   </span>
                 </span>
                 <span class="bq-clcard-stats">
-                  <span class="bq-mini ok"><i data-lucide="star"></i>${esc(c.points)} pts</span>
+                  ${cardLine(c) ? `<span class="bq-mini ok"><i data-lucide="star"></i>${esc(cardLine(c))}</span>` : ''}
                   <span class="bq-mini"><i data-lucide="ruler"></i>taille ${esc(c.taille)}</span>
                   <span class="bq-mini"><i data-lucide="receipt"></i>${esc(c.achats)} achat${c.achats > 1 ? 's' : ''}</span>
                   ${av ? `<span class="bq-mini warn"><i data-lucide="ticket"></i>avoir ${fmtMAD(av.balance)}</span>` : ''}
@@ -1347,8 +1319,9 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
      supermarket lane. Resolves EAN-13 or any old/alphanumeric code registered on
      an article. Unknown → offer to register it on a product (no reprint). */
   function commitEan(raw) {
+    const bon = bonCode(raw); if (bon && bqBon(bon)) return;   /* un bon lu par l'appareil photo ou tapé n'est pas un article inconnu */
     if (state.checkoutBusy || (root && $$('.modal-veil.is-open', root).length)) {
-      toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Terminez la fenêtre ouverte avant de scanner'));
+      toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Terminez la fenêtre ouverte avant de scanner'), undefined, 'warn');
       return;
     }
     if (window.KiwiWalletTill && window.KiwiWalletTill.take(raw)) return;
@@ -1357,8 +1330,8 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
     const hit = window.KiwiBoutiqueCatalog ? window.KiwiBoutiqueCatalog.resolveScan(code) : null;
     const pid = hit ? hit.pid : BY_EAN[code];
     if (!pid || !P[pid]) {
-      toast(`Code ${code} inconnu, enregistrez-le sur un article`);
-      offerRegister(code);
+      toast(`Code ${code} inconnu, enregistrez-le sur un article`, undefined, 'warn');
+      offerRegister(code, commitEan);
       return;
     }
     const p = P[pid];
@@ -1437,4 +1410,4 @@ import('./exch-combined.js?v=207').then((m) => { CX_NOTE = m; }).catch(() => {})
       lookupScan(code);
     }, 620);
   }
-export { tr, $, $$, DAYS, KC, MIN, artOf, barcode, camSupported, clById, clientList, colorDot, colorLabel, commitEan, esc, openClientModal, fmtDT, fmtDay, fmtDayY, fmtHM, fmtValidUntil, fmtMAD, iconPickerHtml, icons, isDemoStore, lens, lookupScan, moveCaretEnd, openCamScan, pad2, wireSellSearch, rayonOf, renderCats, renderClientes, renderExchNote, renderGrid, renderScan, renderTicket, shelf, useKiwiCl, variantColor, variantSource, wireIconPicker };
+export { tr, $, $$, DAYS, KC, MIN, artOf, barcode, camSupported, clById, clientList, colorDot, colorLabel, commitEan, esc, openClientModal, openSheet, fmtDT, fmtDay, fmtDayY, fmtHM, fmtValidUntil, fmtMAD, iconPickerHtml, icons, isDemoStore, lens, lookupScan, moveCaretEnd, openCamScan, pad2, wireSellSearch, rayonOf, renderCats, renderClientes, renderExchNote, renderGrid, renderScan, renderTicket, shelf, useKiwiCl, variantColor, variantSource, wireIconPicker };

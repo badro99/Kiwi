@@ -255,7 +255,7 @@
       ':host([detent="medium"]) .panel{height:50dvh}:host([detent="large"]) .panel{height:calc(100dvh - var(--kiwi-safe-top, env(safe-area-inset-top,0px)) - 12px)}' +
       '.grab{display:flex;justify-content:center;padding-block-start:8px;touch-action:none}' +
       '.grab span{width:36px;height:5px;border-radius:3px;background-color:var(--k-ink-3);opacity:.4}' +
-      '.hd{display:flex;align-items:center;gap:8px;min-height:56px;padding-inline:20px 8px;touch-action:none}' +
+      '.hd{display:flex;align-items:center;gap:8px;min-height:56px;padding-inline:20px 8px;padding-block:6px;touch-action:none}' +   /* a title on two lines never touches the edge */
       '.ti{flex:1;margin:0}' +
       '.x{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:var(--k-ink-1)}.x:active{background-color:var(--k-surface-2)}' +
       '.bd{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-inline:20px;padding-block-end:calc(24px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom,0px)));-webkit-overflow-scrolling:touch}' +
@@ -427,6 +427,7 @@
       var box = reg.firstChild;
       if (!this.__showing) animate(box, { transform: 'translateY(0)', opacity: 1 }, { from: { transform: 'translateY(16px)', opacity: 0 }, dur: 'dur3' });
       this.__showing = true;
+      this.setAttribute('on', '');   /* the delivered stack makes room for it (caisse-skin.css) */
       this.__left = o.action ? ((M() && M().DUR.toastAction) || 8000) : ((M() && M().DUR.toast) || 4000);
       if (o.action && root.__kiwiVoiceOver) this.__left = Infinity;
       this.pause(false);
@@ -446,7 +447,7 @@
       var reg = this.$('.reg'), box = reg && reg.firstChild, self = this;
       if (!box) return;
       var a = animate(box, { opacity: 0 }, { dur: 'dur2', curve: 'exit' });
-      (a.finished || Promise.resolve()).catch(function () {}).then(function () { if (!self.__showing) reg.innerHTML = ''; });
+      (a.finished || Promise.resolve()).catch(function () {}).then(function () { if (!self.__showing) { reg.innerHTML = ''; self.removeAttribute('on'); } });
     }
   });
   K.define('k-toast', KToast, {
@@ -461,7 +462,7 @@
   root.KiwiToast = {
     show: function (o) {
       var el = doc.querySelector('k-toast');
-      if (!el) { el = doc.createElement('k-toast'); doc.body.appendChild(el); }
+      if (!el) { el = doc.createElement('k-toast'); doc.body.insertBefore(el, doc.querySelector('body > #toast-stack')); }
       el.show(o || {});
       return el;
     },

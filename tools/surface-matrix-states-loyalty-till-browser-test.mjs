@@ -145,7 +145,7 @@ async function open(t, locale, viewport) {
     assert.match(await billText('[data-client]'), new RegExp('Nora ' + id));
     // Arabic isolates the digits (U+2066…2069); the words are what is checked.
     assert.equal((await billText('[data-reward] .cn')).replace(/[\u2066-\u2069]/g, ''),
-      await page.evaluate(() => window.KiwiCaisseLang.tr('Récompense prête') + ' · 1 offert'));
+      await page.evaluate(() => window.KiwiCaisseLang.tr('Récompense prête') + ' · ' + window.KiwiCaisseLang.tr('1 offert')));
     assert.equal(await page.evaluate(() => currentTotal()), 40);
     await click(page, 'k-bill >>> [data-reward]');
     await page.waitForFunction(() => !!(vrapDiscount && vrapDiscount.reward));

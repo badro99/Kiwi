@@ -238,8 +238,26 @@ const failSoftResult = await KP1.printKitchen({ title: 'CUISINE', items: [{ name
 ok('When station printer fails, printKitchen falls back to caisse printer profile',
   dispatchedToBridge.some(req => req.body.printerName === 'EPSON-CAISSE'));
 
-ok('Fail-soft fallback informs cashier with French toast notification',
-  typeof lastToast === 'string' && lastToast.includes('indisponible') && lastToast.includes('caisse'));
+ok('Fail-soft fallback tells the cashier where the paper came out and what to do with it',
+  lastToast === 'Bon sorti à la caisse · CUISINE · imprimante injoignable, apportez-y le bon');
+
+/* 24 Dec 2026: the notice used to leave BEFORE the counter paper, on every order of the service. */
+lastToast = null;
+await KP1.printKitchen({ title: 'CUISINE', items: [{ name: 'Tajine', qty: 1 }] }, { station: 'cuisson' });
+ok('The same station is announced once a minute, not on every order', lastToast === null);
+
+KP1.setStationConfig({
+  profiles: [
+    { id: 'p_caisse_down', name: 'Caisse', type: 'ip', ip: '192.168.1.99', port: 9100, paper: '80' },
+    { id: 'p_offline_bar', name: 'Bar Offline', type: 'ip', ip: '192.168.1.99', port: 9100, paper: '80' },
+  ],
+  bindings: { caisse: 'p_caisse_down', bar: 'p_offline_bar' },
+});
+lastToast = null;
+const nothingOut = await KP1.printKitchen({ title: 'BAR', items: [{ name: 'Jus', qty: 1 }] }, { station: 'bar' });
+ok('Nothing printed anywhere: the till never says the paper came out at the counter',
+  nothingOut && nothingOut.ok === false && !/sorti/.test(lastToast || ''));
+KP1.setStationConfig(brokenStationConfig);
 
 ok('Fail-soft fallback resolves successfully and never throws or blocks sale',
   failSoftResult && failSoftResult.ok === true && failSoftResult.fallback === true);

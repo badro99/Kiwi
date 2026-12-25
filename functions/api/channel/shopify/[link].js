@@ -47,6 +47,7 @@ import { bookShopifySale, reverseShopifySale } from '../../shopify/_book-sale.js
 import { saleMoveId } from '../../shopify/_move-ids.js';
 import { shopifyApp, shopPermanentDomain, verifyWebhookHmac } from '../../shopify/_lib.js';
 import { poke } from '../../_live.js';
+import { writeStockLines } from '../../_stock-lines.js';
 import { Countries, merchantCountry } from '../../_country.js';   // la devise attendue suit le pays du commerce
 
 const MAX_LINES = 60;
@@ -307,6 +308,8 @@ async function applyShopifyOrderStock(env, merchant, order) {
     ).bind(packed.head, next, Date.now(), merchant, Number(row.rev || 0)), row.split).catch(() => null);
     if (write && write.meta && Number(write.meta.changes) === 1) {
       await poke(env, merchant, 'catalog');   // la vente en ligne sort du stock de la caisse tout de suite
+      const said = { ref: `shopify:${ref}`.slice(0, 64), label: str(order.name, 40), actor: 'Shopify' };
+      await writeStockLines(env, merchant, data, data.moves.filter((m) => m && m.ref === said.ref && existing.has(String(m.id))), { say: () => said });
       return { applied, unmatched, short };
     }
   }

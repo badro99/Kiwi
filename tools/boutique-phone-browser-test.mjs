@@ -73,6 +73,8 @@ async function till(t, viewport = PHONE, query = '') {
 /* Un toucher au centre de l'élément, comme un doigt. */
 async function tap(page, sel) {
   await page.waitForSelector(sel, { visible: true, timeout: 5000 });
+  /* un doigt fait d'abord défiler : une cible sous le bord n'est pas touchable */
+  await page.$eval(sel, (e) => { const b = e.getBoundingClientRect(); if (b.bottom > innerHeight || b.top < 0) e.scrollIntoView({ block: 'center' }); });
   const box = await (await page.$(sel)).boundingBox();
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
 }

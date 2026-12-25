@@ -217,6 +217,7 @@
     ['uid', 'baseName', 'note', 'optSig', 'kind', 'formulaUid', 'formulaName', 'slotLabel'].forEach(function (key) { if (line[key]) saved[key] = String(line[key]); });
     if (Array.isArray(line.opts) && line.opts.length) saved.opts = JSON.parse(JSON.stringify(line.opts));
     if (line.promo && typeof line.promo === 'object') saved.promo = JSON.parse(JSON.stringify(line.promo));
+    if (+line.offered > 0) { saved.offered = money(+line.offered); saved.offeredBy = String(line.offeredBy || ''); }   /* un article offert le reste sur la note rouverte */
     return saved;
   }
   function foldLines(lines) {
@@ -378,7 +379,7 @@
     var KC = window.KiwiClients, gs = KC && KC.gifts ? KC.gifts(c, cfg) : null;
     if (gs) {
       var step = gs.pending[0] || gs.steps.filter(function (s) { return gs.next && s.at === gs.next.at; })[0] || gs.steps[0];
-      out.ready = !!gs.pending[0]; out.label = step.label; out.at = step.at; out.names = step.names.slice();
+      out.ready = !!gs.pending[0]; out.label = step.label; out.at = step.at; out.names = step.names.slice(); out.ids = (step.ids || []).slice();
       if (step.kind === 'discount') {
         var gp = out.label.match(/(\d+(?:[.,]\d+)?)\s*%/), gm = out.label.match(/(\d+(?:[.,]\d+)?)\s*(?:MAD|DH|dh|درهم)/);
         if (gp) { out.kind = 'percent'; out.value = Number(gp[1].replace(',', '.')); }
@@ -395,6 +396,19 @@
     out.label = String((product ? (cfg.product && cfg.product.reward) : (cfg.visit && cfg.visit.reward)) || '1 offert');
     out.item = product ? String((cfg.product && cfg.product.item) || '') : '';
     return out;
+  }
+  /* OÙ EN EST LA CARTE, pour le reçu : le solde de points, ou les cases remplies, et ce
+   * qui manque. null sans programme : le ticket disait « Points 0 » à la cliente d'une
+   * carte à tampons, et à celle d'un magasin sans fidélité (25 déc. 2026). */
+  function cardState(c, cfg, earned) {
+    var KC = window.KiwiClients, rw = rewardRead(c, cfg || (KC && KC.config ? KC.config() : null));
+    if (!rw) return null;
+    var n = function (v) { return Math.max(0, Math.floor(Number(v) || 0)); };
+    if (rw.points) return { points: n(c.points), earned: n(earned), toGo: Math.max(0, rw.points - n(c.points)) };
+    var gs = KC && KC.gifts ? KC.gifts(c, cfg || KC.config()) : null, of = gs ? gs.cycle : rw.stamps;
+    var full = { stamps: gs ? gs.pos || (rw.ready ? of : 0) : Math.min(n(c.stamps), of), of: of };
+    if (rw.ready) full.toGo = 0;
+    return full;
   }
   /* QUI DONNE LA REMISE. Boutique, maison, librairie et la caisse restaurant la
      posent sur leur ticket ; la fiche client ne doit pas offrir un second bouton
@@ -1064,7 +1078,7 @@
     refMatcher: matcher, cleanLine: cleanLine,
     attachClient: attachClient, attachedClient: attachedClient,
     readyReward: readyReward, armReward: armReward, armedReward: armedReward,
-    rewardRead: rewardRead, rewardTillOwns: rewardTillOwns, rewardOnSale: rewardOnSale,
+    rewardRead: rewardRead, cardState: cardState, rewardTillOwns: rewardTillOwns, rewardOnSale: rewardOnSale,
     ingest: ingest, sync: sync, activate: activate, deactivate: deactivate,
     replayHeld: replayHeld, heldCount: heldCount,
   };

@@ -1,7 +1,7 @@
 .origin-move {
   position: fixed; inset-inline: 1rem; bottom: 1rem; z-index: 2147483000;
   max-width: 38rem; margin-inline: auto; padding: 1rem 1.25rem;
-  background: var(--surface, var(--paper, #F7F5F0)); color: var(--ink, #0A0F0D);
+  background: var(--vx-overlay-bg, var(--surface, var(--paper, #F7F5F0))); color: var(--ink, #0A0F0D);
   border: 1px solid var(--atlas, #0B6E4F); border-radius: 1rem;
   box-shadow: 0 4px 24px #053b2c26; font: 400 14px/1.5 var(--font-body, 'Inter Tight', sans-serif);
   font-style: normal;

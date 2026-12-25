@@ -25,6 +25,22 @@ export async function serveurValidationOn(env, merchant) {
   } catch (_) { return false; }
 }
 
+/* Ce que la table a commandé et pas encore payé. Une offre compte les tours
+ * (décision du 2 déc. 2026, assets/caisse/deals.js) : un thé à 20 h et un à
+ * 20 h 30 font le « 2 pour 1 ». Le téléphone du serveur l'annonçait, le serveur
+ * facturait les deux. Lu seulement quand la carte a une offre en cours. */
+async function earlierRounds(env, merchant, table) {
+  if (!table) return [];
+  try {
+    const rows = await env.DB.prepare(
+      `SELECT o.lines FROM orders o JOIN table_sessions s ON s.id = o.session_id AND s.merchant = o.merchant
+        WHERE o.merchant = ? AND s.table_no = ? AND s.mode = 'table' AND s.status = 'open'
+          AND o.paid_ts IS NULL AND o.status <> 'rejected' ORDER BY o.created_ts LIMIT 40`
+    ).bind(merchant, table).all();
+    return (rows.results || []).flatMap((r) => storedOrderLines(r));
+  } catch (_) { return []; }
+}
+
 export async function createFloorTicket(ctx) {
   const { context, env, b, merchant, now } = ctx;
   /* ── La commande prise EN SALLE ────────────────────────────────────────────
@@ -78,7 +94,7 @@ export async function createFloorTicket(ctx) {
     if (!rawLines.length) return json({ error: 'empty-order' }, 400);
     if (rawLines.length > MAX_LINES) return json({ error: 'too-many-lines' }, 400);
 
-    const priced = await priceOrder(env, merchant, rawLines);
+    const priced = await priceOrder(env, merchant, rawLines, { held: () => earlierRounds(env, merchant, table) });
     /* Rien de publié en face. On le DIT — le patron publie sa carte depuis le
      * tableau de bord et la salle repart — au lieu de reprendre les prix de la
      * tablette, ce qui ferait diverger le ticket cuisine du rapport du soir. */
@@ -111,7 +127,8 @@ export async function createFloorTicket(ctx) {
     });
     const floorFollowing = mode === 'table' ? cleanFollowing(b.following) : [];
     const total = priced.total;
-    if (total <= 0 || total > MAX_TOTAL) return json({ error: 'bad-total' }, 400);
+    /* Un tour qui n'est que le plat offert vaut 0. */
+    if ((total <= 0 && !priced.lines.some((l) => l.promo)) || total > MAX_TOTAL) return json({ error: 'bad-total' }, 400);
 
     const server = String((b && b.server) || '').trim().slice(0, 40);
     const today = startOfDay(now, await merchantZone(env, merchant));
@@ -253,12 +270,18 @@ export async function createFloorTicket(ctx) {
  * module ESM (le build Cloudflare échouait avant même de déployer). */
 const MAX_QTY = 99;
 
-function cleanLines(raw) {
+export function cleanLines(raw) {
   const out = [];
   /* Les postes en plus du principal (_rules-kitchen-sides.js), sans drapeau : le bon arrive neuf. */
   const also = (x) => {
     const ids = [...new Set((x && Array.isArray(x.also) ? x.also.slice(0, 8) : []).map((a) => String((a && a.station) || '').slice(0, 40)))].filter((id) => id && id !== x.station);
     return ids.length ? { also: ids.map((station) => ({ station })) } : {};
+  };
+  /* « 2 pour 1 », « −20 % » : le prix est déjà remisé, la marque dit pourquoi aux autres écrans, et compte au tour suivant. */
+  const promoOf = (x) => {
+    const p = x.promo, before = Math.round((Number(p && p.before) || 0) * 100) / 100;
+    return p && p.id && before > (Number(x.unitPrice) || 0) ? { promo: { id: String(p.id).slice(0, 40), name: String(p.name || '').slice(0, 60),
+      badge: String(p.badge || '').slice(0, 24), before, ...(p.deal === true ? { deal: true } : {}) } } : {};
   };
   if (!Array.isArray(raw)) return out;
   for (const l of raw.slice(0, MAX_LINES)) {
@@ -271,6 +294,7 @@ function cleanLines(raw) {
       /* Centimes conservés : arrondir au dirham transformait un 14,50 MAD du
        * comptoir en 15 sur le bon de cuisine et sur le total de la commande. */
       unitPrice: Math.max(0, Math.round((Number(l.unitPrice) || 0) * 100) / 100),
+      ...promoOf(l),
       note: String(l.note || '').slice(0, 200),
       visuals: (Array.isArray(l.visuals) ? l.visuals.slice(0, 12) : [])
         .map((v) => ({
@@ -336,7 +360,7 @@ function cleanFollowing(raw) {
  * 36, assets/kitchen-relay.js) : il porte l'ordre des gestes d'UNE caisse, sans
  * dépendre de l'heure d'arrivée au serveur ni d'un écart d'horloge. Une forme
  * d'identifiant inconnue n'est jamais comparée. */
-function idMintedAt(id) {
+export function idMintedAt(id) {
   const m = /^ord-([0-9a-z]{8,9})-/.exec(String(id || ''));
   const ms = m ? parseInt(m[1], 36) : 0;
   return ms > 1.5e12 && ms < 4e12 ? ms : 0;

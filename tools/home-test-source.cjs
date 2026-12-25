@@ -60,6 +60,41 @@ const SINCE = [
       if (ts >= from && ts < to) days.add(merchantDayKey(ts, slug));
     });
 `],
+  /* 25 déc. 2026 · une vraie rangée de l'accueil nomme le vrai moyen de paiement (plateforme, compte client, offert, avoir)
+   * et mène à sa vente (sale-sheet-test.mjs) : [maintenant, à la découpe]. */
+  ["          const chipInner = r.icon ? `<i data-icon=\"${r.icon}\" width=\"15\" height=\"15\" aria-hidden=\"true\"></i>` : (ICONS[r.method] || '');\n",
+   "          const chipInner = ICONS[r.method] || '';\n"],
+  ["credit: 'Crédit client', delivery: 'Livraison · à recevoir', sub: 'Vente encaissée', deliverySub: 'Vente enregistrée · non encaissée',\n        avoir: 'Avoir ou carte cadeau', avoirSub: 'Vente réglée', compte: 'Compte client', platform: 'Plateforme de livraison', platformSub: 'Réglée par la plateforme', complimentary: 'Offert', giftSub: 'Rien à encaisser', room: 'Note de chambre', other: 'Autre moyen' },",
+   "credit: 'Crédit client', delivery: 'Livraison · à recevoir', sub: 'Vente encaissée', deliverySub: 'Vente enregistrée · non encaissée' },"],
+  ["credit: 'Customer credit', delivery: 'Delivery · receivable', sub: 'Sale recorded', deliverySub: 'Sale recorded · unpaid',\n        avoir: 'Store credit or gift card', avoirSub: 'Sale paid', compte: 'Customer account', platform: 'Delivery platform', platformSub: 'Paid through the platform', complimentary: 'On the house', giftSub: 'Nothing to collect', room: 'Room bill', other: 'Another method' },",
+   "credit: 'Customer credit', delivery: 'Delivery · receivable', sub: 'Sale recorded', deliverySub: 'Sale recorded · unpaid' },"],
+  ["credit: 'دين العميل', delivery: 'توصيل · مبلغ مستحق', sub: 'عملية بيع مسجّلة', deliverySub: 'بيع مسجّل · غير محصّل',\n        avoir: 'رصيد أو بطاقة هدية', avoirSub: 'بيع مؤدّى', compte: 'حساب العميل', platform: 'منصة توصيل', platformSub: 'مؤدّى عبر المنصة', complimentary: 'مجاني', giftSub: 'لا شيء للتحصيل', room: 'حساب الغرفة', other: 'طريقة أخرى' },",
+   "credit: 'دين العميل', delivery: 'توصيل · مبلغ مستحق', sub: 'عملية بيع مسجّلة', deliverySub: 'بيع مسجّل · غير محصّل' },"],
+  ["transfer: 'qr', cheque: 'qr', split: 'cmi', credit: 'qr', delivery: 'qr' };\n    /* Le cadre neutre (celui du QR) avec le bon dessin : un code QR posé à côté de « Livraison » ou « Chèque » disait un paiement qui n'a pas eu lieu. */\n    const SIGN_FOR = { transfer: 'receipt', cheque: 'receipt', credit: 'redeem', delivery: 'local_shipping', platform: 'local_shipping', complimentary: 'redeem', compte: 'receipt', room: 'receipt' };\n    /* Un « crédit » est un avoir ou une carte cadeau qui PAIE en boutique, à la maison et au restaurant ; ailleurs (épicerie, pharmacie…) c'est la dette du client. */\n    const creditPays = /^(boutique|maison|restaurant|cafe|café)$/.test(String(window.KiwiVenue?.getVenueType?.() || '').toLowerCase());\n    /* Le nom de la plateforme chez ce commerçant (assets/delivery.js) : 595 commandes Glovo, Kooul et Yassir se lisaient « Carte bancaire ». */\n    const channels = { channels: [], isChannel: null, labelOf: null };\n    try { document.dispatchEvent(new CustomEvent('kiwi-sales-channels', { detail: channels })); } catch (_) { /* pas encore chargé : l'identifiant du canal suffit */ }\n    const platformName = (ch) => { const id = String(ch || '').toLowerCase().replace(/^pf(?=[a-z])/, ''); return (channels.labelOf && channels.labelOf(ch)) || (id && id !== 'refund' ? id.charAt(0).toUpperCase() + id.slice(1) : ''); };\n",
+   "transfer: 'qr', cheque: 'qr', split: 'cmi', credit: 'qr', delivery: 'qr' };\n"],
+  ["      const byAvoir = !isRefund && s.method === 'credit' && creditPays;\n      const toReceive = !isRefund && !byAvoir && (s.method === 'delivery' || s.method === 'compte' || s.method === 'credit');\n      const shown = toReceive || byAvoir ? Math.max(",
+   "      const toReceive = !isRefund && (s.method === 'delivery' || s.method === 'credit');\n      const shown = toReceive ? Math.max("],
+  ["        method: ICON_FOR[s.method] || 'qr', icon: ICON_FOR[s.method] && !SIGN_FOR[s.method] ? '' : SIGN_FOR[s.method] || 'receipt',\n        primary: isRefund ? (lang === 'en' ? 'Refund' : lang === 'ar' ? 'استرداد' : 'Remboursement') : byAvoir ? L.avoir : s.method === 'platform' ? platformName(s.channel) || L.platform : (L[s.method] || L.other),\n",
+   "        method: ICON_FOR[s.method] || 'cmi',\n        primary: isRefund ? (lang === 'en' ? 'Refund' : lang === 'ar' ? 'استرداد' : 'Remboursement') : (L[s.method] || L.card),\n"],
+  ["(toReceive ? L.deliverySub : byAvoir ? L.avoirSub : s.method === 'platform' ? L.platformSub : s.method === 'complimentary' ? L.giftSub : L.sub), flag:",
+   "((s.method === 'delivery' || s.method === 'credit') ? L.deliverySub : L.sub), flag:"],
+  ["        sale: String(s.cursor || s.saleId || s.id || s.ts || ''),   // la vraie vente derrière la rangée : sa fiche la relit (assets/sale-sheet.js)\n",
+   "        saleId: String(s.id || ''),\n"],
+  /* 25 déc. 2026 · les flèches suivent le sens de lecture (arabic-arrows-test.mjs) : dateRange.js, même jour. */
+  ["ar: 'إدارة القائمة ←' }", "ar: 'إدارة القائمة →' }"],
+  /* 25 déc. 2026 · la carte du stock : le seuil de chaque article, le vrai nombre d'articles bas, les décimales de la langue. */
+  ["        const qty = (n, unit) => __state.escTxt((low.source === 'restaurant' && window.KiwiRestaurantStock?.text?.(n, unit)) || `${n} ${unit || ''}`);   // « 12,5 kg », « 3 bottes », dans la langue de la page\n",
+   ""],
+  ["          `<div class=\"s\">${(__state.STOCK_SUB_STR[lang] || __state.STOCK_SUB_STR.fr)(low.total ?? low.rows.length)}</div>` +\n",
+   "          `<div class=\"s\">${(__state.STOCK_SUB_STR[lang] || __state.STOCK_SUB_STR.fr)(low.rows.length)}</div>` +\n"],
+  ["              `<div style=\"font-size:14px;font-weight:600;\">${qty(r.stock, r.unit)}</div>` +\n              `${r.suggested ? `<div style=\"font-size:11px;color:var(--n-500);\">+${qty(r.suggested, r.unit)}${r.cost ? ` · ${__state.frInt(r.suggested * r.cost)} ${__state.curUnit()}` : ''}</div>` : ''}</div>` +\n",
+   "              `<div style=\"font-size:14px;font-weight:600;\">${r.stock} ${__state.escTxt(r.unit || '')}</div>` +\n              `${r.suggested ? `<div style=\"font-size:11px;color:var(--n-500);\">+${r.suggested} ${__state.escTxt(r.unit)}${r.cost ? ` · ${__state.frInt(r.suggested * r.cost)} ${__state.curUnit()}` : ''}</div>` : ''}</div>` +\n"],
+  ["        const all = configured.map((it) => {\n",
+   "        const rows = configured.map((it) => {\n"],
+  ["          .sort((a, b) => (a.stock / a.threshold) - (b.stock / b.threshold));\n        return { rows: all.slice(0, 5), total: all.length, tracked: items.length, configured: configured.length, source: 'restaurant' };\n",
+   "          .sort((a, b) => (a.stock / a.threshold) - (b.stock / b.threshold))\n          .slice(0, 5);\n        return { rows, tracked: items.length, configured: configured.length, source: 'restaurant' };\n"],
+  ["        /* Le seuil est celui de l'article (son « Alerte stock bas »), 5 à défaut : la règle de l'Inventaire et de la page Stock. */\n        const all = prods.map((p) => { const stock = cat.productStock(p.id); return { id: p.id, name: p.name, stock, threshold: cat.lowAt?.(p) || __state.LOW_STOCK_SEUIL, cover: daysOfCover(stock, sold.get(String(p.id)) || 0, 14) }; })\n          .filter((r) => r.stock <= r.threshold).sort((a, b) => a.stock - b.stock);\n        return { rows: all.slice(0, 5), total: all.length, tracked: prods.length, configured: prods.length, source: 'boutique' };\n",
+   "        const rows = prods.map((p) => { const stock = cat.productStock(p.id); return { id: p.id, name: p.name, stock, threshold: __state.LOW_STOCK_SEUIL, cover: daysOfCover(stock, sold.get(String(p.id)) || 0, 14) }; })\n          .filter((r) => r.stock <= __state.LOW_STOCK_SEUIL).sort((a, b) => a.stock - b.stock).slice(0, 5);\n        return { rows, tracked: prods.length, configured: prods.length, source: 'boutique' };\n"],
 ];
 function normalize(text) {
   /* Le fichier d'avant la découpe n'avait pas __state (core-split-test.mjs) : les deux écritures. */

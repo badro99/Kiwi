@@ -337,6 +337,54 @@ try {
     check(saved?.start === '10:00' && saved?.end === '16:45' && cell.includes('10:00') && cell.includes('16:45'), `a click on a cell still edits the shift (${JSON.stringify((sch.shifts[mid] || {})[day] || null)} → ${cell})`);
     check(page.errors.length === 0, 'no page error' + (page.errors.length ? ' · ' + page.errors.join(' | ') : ''));
   });
+
+  /* Restaurant du midi et du soir, sur une petite tablette : les deux services se
+     suivaient en une phrase coupée, « 14:45 » côtoyait « 11h30 », un nom long
+     passait par-dessus la colonne du lundi (24 décembre 2026). */
+  await S.run('small tablet 1024 · lunch and dinner, a long name', async (tr) => {
+    const ctx = await browser.createBrowserContext(); tr.defer(() => ctx.close());
+    // coverage: surface=dashboard-payroll locale=fr viewport=tablet
+    const page = await open(tr, ctx, { width: 1024, height: 768 });
+    const redraw = async (periods, dir) => {
+      await page.evaluate((ps, way) => {
+        const v = window.KiwiVenue?.getCurrentVenueObj?.() || {}, week = {};
+        for (const d of ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']) week[d] = { open: ps.length > 0, periods: ps };
+        window.KiwiHours.set({ v: 1, week, exceptions: [], overrides: [] }, v.id || v.slug);
+        const mid = document.querySelector('.kt-plan-table [data-kt-cell]').getAttribute('data-kt-cell').split('|')[0];
+        for (const list of Object.values(window.__kiwiTeamV2.byVenue)) for (const m of list) if (m.id === mid) { m.firstName = 'Salma'; m.lastName = 'Benabdeljalil El Idrissi'; }
+        document.documentElement.dir = way;
+        document.querySelector('.sidebar nav a[data-nav="accueil"]').click();
+      }, periods, dir);
+      await sleep(500);
+      await page.evaluate(() => document.querySelector('.sidebar nav a[data-nav="payroll"]').click());
+      await page.waitForFunction(() => !!document.querySelector('.dash-genpage .dash-equipe .kt-plan-table tbody tr'), { timeout: 30000 });
+      await sleep(600);
+      return page.evaluate(() => {
+        const table = document.querySelector('.dash-genpage .kt-plan-table'), text = (el) => (el ? el.textContent : '').replace(/\s+/g, ' ').trim();
+        const inside = (el, box) => { const r = el.getBoundingClientRect(), b = box.getBoundingClientRect(); return r.left >= b.left - 0.5 && r.right <= b.right + 0.5; };
+        const name = table.querySelector('.kt-h-member .n'), first = table.querySelector('tbody .kt-plan-cell').getBoundingClientRect(), n = name.getBoundingClientRect();
+        const range = document.createRange(); range.setStart(name.firstChild, 0); range.setEnd(name.firstChild, 5); const start = range.getBoundingClientRect();
+        return {
+          heads: [...table.querySelectorAll('thead .kt-day-hours')].map((h) => [...h.querySelectorAll('bdi')].map(text)),
+          headsInside: [...table.querySelectorAll('thead .kt-day-hours')].every((h) => inside(h, h.closest('th')) && h.scrollWidth <= h.clientWidth + 1),
+          name: text(name), clear: n.right <= first.left + 0.5 || n.left >= first.right - 0.5,
+          startShown: start.width > 0 && start.left >= n.left - 0.5 && start.right <= n.right + 0.5, full: name.title,
+          notice: text(document.querySelector('.dash-genpage [data-zone="notice"]')),
+        };
+      });
+    };
+    tr.step('two services every day');
+    for (const dir of ['ltr', 'rtl']) {
+      const d = await redraw([{ from: '11:30', to: '14:45' }, { from: '19:00', to: '23:00' }], dir);
+      check(d.heads.length === 7 && d.heads.every((h) => h.join(' / ') === '11h30–14h45 / 19–23h'), `${dir}: each service on its own line, every time written the same way (${d.heads[0]})`);
+      check(d.headsInside, `${dir}: the hours stay inside their day`);
+      check(d.name === 'Salma Benabdeljalil El Idrissi' && d.clear && d.startShown && d.full === d.name, `${dir}: a long name stops before the first day, its beginning shows, the whole name is one hover away`);
+    }
+    tr.step('opening hours never entered');
+    const none = await redraw([], 'ltr');
+    check(none.heads.length === 0 && /jours d’ouverture/.test(none.notice), `missing hours are said once, above the table (${none.notice.slice(0, 60)}…)`);
+    check(page.errors.length === 0, 'no page error' + (page.errors.length ? ' · ' + page.errors.join(' | ') : ''));
+  });
 } finally {
   await browser.close().catch(() => {});
   server.closeAllConnections();

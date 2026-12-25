@@ -170,7 +170,7 @@ export async function pollQueue({ env, url, merchant, role, service }) {
         ORDER BY closed_ts DESC LIMIT 200`   /* les 200 plus RÉCENTES : passé 200 tablées réglées, la fermeture de la dernière minute tombait de la liste (tools/queue-closed-visits-test.mjs) */
     ).bind(merchant, now - 12 * 60 * 60 * 1000);
   const recentRejections = () => env.DB.prepare(
-      `SELECT id, number, mode, table_no, total, lines, created_ts, updated_ts FROM orders
+      `SELECT id, number, mode, table_no, total, lines, created_ts, updated_ts, cancel_ts FROM orders
         WHERE merchant = ? AND status = 'rejected'
           AND (server_name IS NULL OR server_name <> 'dismissed')
           AND updated_ts > ?
@@ -373,7 +373,8 @@ export async function pollQueue({ env, url, merchant, role, service }) {
    * sees an occupied table with an empty bill and is offered a 0-MAD payment.
    * Never graft the old paid order onto this visit: split parts that remain
    * paid would become payable twice. */
-  const reopenedBills = service ? await reopenedFloorBills(env, merchant, sessions, now) : [];
+  const reopenedRead = service ? await reopenedFloorBills(env, merchant, sessions, now) : [];
+  const reopenedBills = service && service.reopenedLines ? await service.reopenedLines.current(env, merchant, reopenedRead) : reopenedRead;   // moins les plats retirés depuis
 
   /* Ce qui a déjà été encaissé sur une visite ouverte sans solder de commande
    * (parts d'une addition partagée, acomptes d'une table fusionnée ici). Le
@@ -382,12 +383,13 @@ export async function pollQueue({ env, url, merchant, role, service }) {
    * Une caisse le reçoit aussi (6 déc. 2026, deux caisses sur une table) :
    * la part réglée sur l'autre caisse quitte son addition (caisse/two-tills.js). */
   if ((service || tillRole) && sessions.length) {
-    let credits;
+    let credits, voided;
     if (batch) {
-      try { credits = await pollCredits(env.DB, merchant, sessions); } catch (_) {}
+      try { ({ credits, voided } = await pollCredits(env.DB, merchant, sessions)); } catch (_) {}
     }
     if (!credits) credits = await visitCredits(env, merchant, sessions.map((s) => s.id));
     if (credits) sessions.forEach((s) => { if (credits.has(String(s.id))) s.creditCents = credits.get(String(s.id)); });
+    if (service && voided) sessions.forEach((s) => { if (voided.has(String(s.id))) s.voided = voided.get(String(s.id)); });   // la part annulée à la caisse redevient à régler (serveur/open-table-follow.mjs)
   }
 
   /* ── CE QUE LE TTL A TUÉ, LA CAISSE DOIT LE VOIR ──────────────────────────
@@ -433,6 +435,7 @@ export async function pollQueue({ env, url, merchant, role, service }) {
          * immediately after removing it, which repeated the cancellation
          * toast forever and left its exact lines on the table bill. */
         status: 'rejected',
+        cancelled: Number(r.cancel_ts) > 0 || undefined, // quelqu'un l'a annulée : rien à reprendre
         created_ts: r.created_ts, updated_ts: r.updated_ts,
       };
     });

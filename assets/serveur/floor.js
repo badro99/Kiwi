@@ -81,7 +81,7 @@ function tableCardHTML(id, t, opts = {}) {
       if (pendingOrder) {
         line2 = `Commande OrderPro à valider · ${fmtMAD(pendingOrder.total)}`;
       } else if (split) {
-        line2 = `Split en cours · ${split.paidCount}/${split.parts.length} réglées`;
+        line2 = `Partage en cours · ${split.paidCount}/${split.parts.length} réglées`;
       } else if (t.status === 'khawya')      line2 = employeeTranslation('Disponible');
       else if (t.status === 'khlass')        line2 = employeeTranslation('Réglée') + (t.paidAt ? ' · ' + employeeMinuteCount(Math.max(0, Math.round((Date.now() - t.paidAt) / 60000))) : '');
       else                                    line2 = `${statusTxt} · ${employeeMinuteCount(t.elapsed)}`;
@@ -105,7 +105,7 @@ function tableCardHTML(id, t, opts = {}) {
           ${lockChip}
           <div class="tc-num">${esc(id)}</div>
           <div class="tc-info">
-            <div class="tc-line1">${esc(id)} · ${employeeCoverCount(t.covers || t.seats || 0)} ${orderProBadge} ${serverChip} ${urgentDot}</div>
+            <div class="tc-line1">${esc(svTable(id))} · ${employeeCoverCount(t.covers || t.seats || 0)} ${orderProBadge} ${serverChip} ${urgentDot}</div>
             <div class="tc-line2">${line2}</div>
           </div>
           <div class="tc-right">

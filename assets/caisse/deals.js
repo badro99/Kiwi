@@ -11,6 +11,11 @@
  *                          applyDeals, the rule OrderPro and the server use).
  *                          A sent line is frozen: the kitchen has it, but its
  *                          units still count toward the next round's offer.
+ *   instead(lines, line)   the unit a « − » on a sent dish cancels: same dish,
+ *                          choices and note, the one that keeps the offer right
+ *   cancelled(lines)       once it left: a dish given free whose paid one is
+ *                          gone is charged again
+ *   less(lines, line, step)  both, around a « − » the server has not heard of yet
  *   card(id)               {was, badge} for a menu tile
  *   line(l)                {was, tag, badge} for a bill line
  *   saved(lines)           what the bill's promotions take off
@@ -45,7 +50,7 @@
 
   /* ── the bill ── */
   /* local: the waiter app, where only its own draft (sourceLocal) is its to price; a row back from the till is canonical. */
-  var mine = function (l, local) { return !!(l && l.uid && !l.sent && !(+l.sentQty > 0) && !(local && l.sourceLocal !== true)); };
+  var mine = function (l, local) { return !!(l && l.uid && !l.sent && !l.canonicalUid && !(+l.sentQty > 0) && !(local && l.sourceLocal !== true)); };
   var dish = function (l) { return !!(l && l.uid) && !l.kind && !(+l.offered > 0) && !!byId[String(l.id)] && !byId[String(l.id)].formula; };
   var open = function (l, local) { return mine(l, local) && dish(l); };
   var counted = function (l, local) { return dish(l) && !mine(l, local) && !l.voided && !l.cancelled && !(+l.qty <= 0); };
@@ -123,6 +128,60 @@
     });
   }
 
+  /* ── a cancellation ──
+     « 2 pour 1 », then the paid one leaves: the bill kept the free one, alone, at 0.
+     The right number of gifts is the engine's: `get` for each full group of buy + get.
+     Only sent lines: settle() prices the others again on the same change. */
+  var gift = function (l, d) { return !!(l.promo && l.promo.deal && (!d || String(l.promo.id) === String(d.id))); };
+  var units = function (list) { return list.reduce(function (n, l) { return n + (Number(l.qty) || 0); }, 0); };
+  var due = function (n, d) { return Math.floor(n / (d.buy + d.get)) * d.get; };
+  function under(lines, d) {
+    return lines.filter(function (l) {
+      return counted(l, false) && !l.voidPending && (gift(l, d)
+        || (!gift(l) && P().dealCovers(d, { itemId: String(l.id), catId: String(byId[String(l.id)].catId || '') })));
+    });
+  }
+  function unitToCancel(lines, line) {
+    var key = function (l) { return [l.id, l.optSig || '', l.options || '', String(l.note || '').trim()].join('|'); };
+    var twins = lines.filter(function (l) { return counted(l, false) && !l.voidPending && key(l) === key(line); });
+    var free = twins.filter(function (l) { return gift(l); })[0], full = twins.filter(function (l) { return !gift(l); })[0];
+    var d = free && full && deals.filter(function (x) { return gift(free, x); })[0];
+    if (!d) return line;
+    var busy = twins.filter(function (l) { return l.voidBusy; })[0];   /* a double tap must not take both */
+    if (busy) return busy;
+    var on = under(lines, d), tooMany = units(on.filter(function (l) { return gift(l, d); })) > due(units(on) - 1, d);
+    return tooMany === gift(line) ? line : tooMany ? free : full;
+  }
+  /* A new list: the till hands out its bill read-only (catalogue.js › createCurrentOrder). */
+  function chargeAlone(lines) {
+    var out = lines.slice();
+    deals.forEach(function (d) {
+      var on = under(out, d), given = on.filter(function (l) { return gift(l, d); }), over = units(given) - due(units(on), d);
+      given.sort(function (a, b) { return (+b.promo.before || 0) - (+a.promo.before || 0); }).forEach(function (l) {
+        if (over < 1 || +l.qty > over) return;
+        over -= +l.qty;
+        /* the server still says 0: giftAwareLine (caisse/discounts.js) keeps ours */
+        var paid = Object.assign({}, l, { price: money(l.promo.before), repriced: [l.repriced ? l.repriced[0] : money(l.price), money(l.promo.before)] });
+        delete paid.promo; delete paid.dealFull; delete paid.dealOf;
+        out[out.indexOf(l)] = paid;
+      });
+    });
+    return out;
+  }
+  /* An offer never stands in the way of a cancellation. */
+  function instead(lines, line) {
+    if (!line || !Array.isArray(lines) || !P() || !P().dealCovers || !counted(line, false)) return line;
+    try { return unitToCancel(lines, line); } catch (e) { if (root.console) console.warn('caisse-deals', e); return line; }
+  }
+  function cancelled(lines) {
+    if (!Array.isArray(lines) || !P() || !P().dealCovers) return lines;
+    try { return chargeAlone(lines); } catch (e) { if (root.console) console.warn('caisse-deals', e); return lines; }
+  }
+
+  /* « − » before the kitchen has it, on a dish the server already priced (an order from a
+     customer's phone): the same two rules around the till's own step. */
+  function less(lines, line, step) { return cancelled(step(lines, instead(lines, line))); }
+
   /* ── what the till draws ── */
   function card(id) {
     var it = menu && byId[String(id)];
@@ -166,6 +225,12 @@
   /* ── the receipt ── */
   function receipt(sale) {
     if (!sale || !Array.isArray(sale.lines) || sale.kind === 'refund' || sale.promo) return sale;
+    /* La remise accordée se lit sur le papier. Avant, les lignes faisaient 160 et le total 144, sans un mot. On n'imprime
+       que ce qui manque entre les lignes et le total : un plat offert est déjà écrit à 0, il ne compte pas deux fois. */
+    if (sale.discount) {
+      var cents = sale.lines.reduce(function (s, l) { return s + Math.round((Number(l && l.total) || 0) * 100); }, 0);
+      sale.discount = Math.max(0, Math.min(Math.round(sale.discount * 100), cents - Math.round(sale.total * 100))) / 100;
+    }
     var off = 0, pl = paperLang();
     sale.lines = sale.lines.map(function (l) {
       var full = l && l.promo && Number(l.promo.full);
@@ -181,7 +246,7 @@
     return sale;
   }
 
-  root.KiwiCaisseDeals = { use: use, settle: settle, card: card, covers: covers, tileHTML: tileHTML, line: line, saved: saved, bill: bill, receipt: receipt };
+  root.KiwiCaisseDeals = { use: use, settle: settle, instead: instead, cancelled: cancelled, less: less, card: card, covers: covers, tileHTML: tileHTML, line: line, saved: saved, bill: bill, receipt: receipt };
   /* The till catalogue and the waiter app reach it through the promotions they
      already read (KiwiMenuPromos.deals), not through a global of their own.
      menu-promos.js is a deferred script: attach now if it ran, else once the

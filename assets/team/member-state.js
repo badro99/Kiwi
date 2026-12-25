@@ -487,6 +487,7 @@
         persistTeams();                       // ce que le serveur a confirmé quitte le disque
         if (!rosterHasUnresolved(applied.members) && heldPush) { heldPush = false; c.push(0, true); }
         if (pageActive) { try { render(); } catch (_) {} }
+        if (res.redacted) rereadOpen();
         return !res.redacted;   // l'équipe réduite (verrou, session expirée) n'est pas la fiche entière : l'éditeur ne s'ouvre pas dessus
       })
       .catch((error) => { teamReadTimedOut(error); return false; });
@@ -495,6 +496,17 @@
   function teamCloudBind() {
     const c = teamCloudInit();
     if (c) return Promise.resolve().then(() => c.bind()).then(() => hydrateCodes()).then((ok) => { if (ok) publishPins({ auto: true }); }).catch(() => { heldPush = true; retryHydrate(); teamReadTimedOut({ code: 'timeout' }); });
+  }
+
+  /* Lue sous le verrou, l'équipe arrive sans salaires, e-mails ni codes. Elle se relit dès que le
+   * code est tapé : sur un téléphone neuf, Équipe, la paie et la marge restaient « non renseigné »
+   * jusqu'à la première modification (25 déc. 2026). Une seule fois, session expirée comprise. */
+  let openWait = false, openReads = 0;
+  function rereadOpen() {
+    const again = () => { openWait = false; hydrateCodes().then((ok) => { if (!ok) return; publishPins({ auto: true }); try { window.dispatchEvent(new Event('kiwi-team-changed')); } catch (_) {} }); };
+    if (openWait) return;
+    if (document.documentElement.hasAttribute('data-kiwi-locked')) { openWait = true; window.addEventListener('kiwi:writes-open', again, { once: true }); }
+    else if (!openReads++) again();
   }
 
   function teamCloudPush() {

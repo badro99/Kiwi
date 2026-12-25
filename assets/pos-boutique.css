@@ -326,7 +326,7 @@
 .bq-reward-row .l b { display: block; font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bq-reward-row .l span { display: block; font-size: 11px; color: var(--ink-3); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bq-reward-row .edit { font-size: 11px; color: var(--forest); font-weight: 700; flex-shrink: 0; }
-.bq-reward-row.is-on { background: var(--forest); border-color: var(--forest); color: #fff; }
+.bq-reward-row.is-on { background: var(--forest); border-color: var(--forest); color: var(--on-atlas, #FFFDFA); }
 .bq-reward-row.is-on svg,
 .bq-reward-row.is-on .edit { color: var(--mint, #7DF2B0); }
 .bq-reward-row.is-on .l span { color: rgba(255,255,255,0.72); }
@@ -411,7 +411,7 @@
   display: flex; align-items: center; justify-content: center; gap: 9px;
   padding: 15px;
   border-radius: 13px;
-  background: var(--forest); color: #fff;
+  background: var(--forest); color: var(--on-atlas, #FFFDFA);
   font-size: 14.5px; font-weight: 600; letter-spacing: -0.005em;
   box-shadow: 0 6px 18px -6px rgba(31,93,60,0.45);
   transition: background 150ms, transform 150ms, box-shadow 150ms, opacity 150ms;
@@ -429,10 +429,10 @@
 .bq-sheet-art .bq-product-photo { width: 100%; height: 100%; }
 .bq-sheet-title { flex: 1; min-width: 0; }
 .bq-sheet-title h3 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.015em; }
-.bq-sheet-title .sub { font-size: 11.5px; color: var(--ink-3); margin-top: 2px; }
+.bq-sheet-title .sub { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
 .bq-sheet-price { text-align: end; flex-shrink: 0; }
 .bq-sheet-price .val { font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--forest); letter-spacing: -0.02em; }
-.bq-sheet-price .per { font-size: 10.5px; color: var(--ink-3); }
+.bq-sheet-price .per { font-size: 12px; color: var(--ink-3); }
 .bq-sheet-price .per.rem { color: var(--bq-warn); font-weight: 600; }
 
 .bq-f { margin-bottom: 13px; }
@@ -531,9 +531,9 @@
   font-size: 13.5px; font-weight: 600; letter-spacing: -0.005em;
   transition: background 140ms, color 140ms, transform 140ms, border-color 140ms;
 }
-.bq-btn svg { width: 16px; height: 16px; }
+.bq-btn svg { flex: none; width: 16px; height: 16px; }
 .bq-btn:active { transform: scale(0.98); }
-.bq-btn.primary { background: var(--forest); color: #fff; flex: 2; box-shadow: 0 5px 16px -6px rgba(31,93,60,0.45); }
+.bq-btn.primary { background: var(--forest); color: var(--on-atlas, #FFFDFA); flex: 2; box-shadow: 0 5px 16px -6px rgba(31,93,60,0.45); }
 .bq-btn.primary:hover { background: var(--forest-deep); }
 .bq-btn.secondary { background: var(--paper-elev); border: 1px solid var(--line); color: var(--ink-2); flex: 1; }
 .bq-btn.secondary:hover { border-color: var(--ink-4); color: var(--ink); }
@@ -541,7 +541,7 @@
 .bq-btn.ghost:hover { color: var(--ink); background: var(--paper-mute); }
 .bq-btn:disabled { opacity: 0.35; cursor: default; }
 .bq-btn.is-busy { cursor: wait; opacity: .78; }
-.bq-btn.is-done { background: var(--forest); color: #fff; }
+.bq-btn.is-done { background: var(--forest); color: var(--on-atlas, #FFFDFA); }
 .bq-btn-spinner { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: bq-btn-spin 650ms linear infinite; }
 @keyframes bq-btn-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .bq-btn-spinner { animation-duration: 1.8s; } }
@@ -609,7 +609,7 @@
 .bq-cl-name { font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
 .bq-vip-chip {
   font-size: 9.5px; font-weight: 700; letter-spacing: 0.05em;
-  color: #fff; background: var(--forest);
+  color: var(--on-atlas, #FFFDFA); background: var(--forest);
   padding: 2.5px 7px; border-radius: 999px; flex-shrink: 0;
 }
 .bq-cl-sub { font-size: 11px; color: var(--ink-3); margin-top: 2px; font-family: var(--mono); }
@@ -1048,11 +1048,15 @@ button.bq-pill.ok {
   width: min(330px, 100%);
   position: relative;
 }
-.bq-avoir::before {
-  content: ""; position: absolute; top: 50%; left: -8px; transform: translateY(-50%);
-  width: 14px; height: 14px; border-radius: 50%;
-  background: var(--paper); border: 1.5px solid var(--ink);
+/* Les deux encoches d'un bon à détacher, mordues dans le papier. */
+.bq-avoir::before, .bq-avoir::after {
+  content: ""; position: absolute; top: 50%; inset-inline-start: -9.5px; transform: translateY(-50%); box-sizing: border-box;
+  width: 16px; height: 16px; border-radius: 50%; clip-path: inset(0 0 0 8px);
+  background: var(--paper-elev); border: 1.5px solid var(--ink);
 }
+.bq-avoir::after { inset-inline: auto -9.5px; clip-path: inset(0 8px 0 0); }
+[dir="rtl"] .bq-avoir::before { clip-path: inset(0 8px 0 0); }
+[dir="rtl"] .bq-avoir::after { clip-path: inset(0 0 0 8px); }
 .bq-avoir .c { text-align: center; }
 .bq-avoir .b { font-weight: 700; }
 .bq-avoir .lg { font-size: 13px; }
@@ -1140,7 +1144,7 @@ button.bq-pill.ok {
   transition: background .16s ease, border-color .16s ease, color .16s ease;
 }
 .bq-split-c:hover { border-color: var(--forest); color: var(--forest); }
-.bq-split-c.is-on { background: var(--forest); border-color: var(--forest); color: #fff; }
+.bq-split-c.is-on { background: var(--forest); border-color: var(--forest); color: var(--on-atlas, #FFFDFA); }
 .bq-split-in {
   width: 92px; border: 1px solid var(--line); border-radius: 999px;
   padding: 5px 11px; font-size: 12px; color: var(--ink);
@@ -1284,7 +1288,7 @@ body.is-pos .clockin-screen.bq-clockin { display: flex !important; }
 .bq-card-promo {
   position: absolute; top: 8px; inset-inline-end: 8px;
   font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.02em;
-  color: #fff; background: var(--atlas);
+  color: var(--on-atlas, #FFFDFA); background: var(--atlas);
   padding: 3px 7px; border-radius: 999px;
   box-shadow: 0 1px 4px rgba(11, 110, 79, 0.32);
 }
@@ -1443,7 +1447,7 @@ body.is-pos .clockin-screen.bq-clockin { display: flex !important; }
 }
 .bq-prc-scope svg { width: 18px; height: 18px; color: var(--ink-3); }
 .bq-prc-scope:hover { border-color: var(--ink-4); }
-.bq-prc-scope.on { background: var(--atlas); border-color: var(--atlas); color: #fff; }
+.bq-prc-scope.on { background: var(--atlas); border-color: var(--atlas); color: var(--on-atlas, #FFFDFA); }
 .bq-prc-scope.on svg { color: #fff; }
 
 .bq-prc-scopebody { margin-top: 10px; display: flex; flex-direction: column; gap: 9px; }
@@ -1513,7 +1517,7 @@ body.is-pos .clockin-screen.bq-clockin { display: flex !important; }
   .bq-prc-prev { position: static; }
 }
 .bq-cat.is-promo { color: var(--forest); border-color: var(--mint-edge); }
-.bq-cat.is-promo.on { background: var(--atlas); border-color: var(--atlas); color: #fff; }
+.bq-cat.is-promo.on { background: var(--atlas); border-color: var(--atlas); color: var(--on-atlas, #FFFDFA); }
 .bq-look-price s { color: var(--ink-4); font-weight: 400; margin-inline-end: 4px; }
 
 /* ── le tirage d'étiquettes d'une promotion ── */

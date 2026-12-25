@@ -112,7 +112,7 @@ function serveurShiftReport() {
       servicePaymentTally = kgRecordPayment;
 
       /* --- helpers --- */
-      const kgNum = n => new Intl.NumberFormat(employeeLocale(), { useGrouping: true }).format(Math.round(n || 0));
+      const kgNum = (n, cents) => new Intl.NumberFormat(employeeLocale(), { useGrouping: true, minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: 2 }).format(cents ? +n || 0 : Math.round(n || 0));
       function kgFmtDur(min) {
         const h = Math.floor(min / 60), m = min % 60;
         if (employeeLanguage === 'ar') return h > 0 ? (h + ' س ' + String(m).padStart(2, '0') + ' د') : (m + ' د');
@@ -337,7 +337,7 @@ function serveurShiftReport() {
         const rows = [
           ['Tables servies',          String(snap.served),                            false],
           ['Tables réglées',          String(snap.paid),                              false],
-          ['Revenu encaissé',         kgNum(snap.revenue) + ' MAD',                   true ],
+          ['Revenu encaissé',         kgNum(snap.revenue, Math.round((+snap.revenue || 0) * 100) % 100) + ' MAD', true ],
           ['Ticket moyen',            kgNum(snap.ticket) + ' MAD',                    true ],
           ['Durée du service',        kgFmtDur(snap.durMin),                          false],
           ['Vitesse moyenne / table', (snap.speed != null ? snap.speed + employeePick(' mn', ' min', ' د') : '·'), false],

@@ -57,7 +57,7 @@
     ar: { same: 'نفس العميل', samePick: 'اختر ملفي نفس الشخص', sameGo: 'قارن', sameCancel: 'إلغاء', auditCancel: 'إلغاء', auditProgress: 'الأحداث المحملة', auditLimit: 'السجل كبير جداً. اتصل بالمسؤول للحصول على تصدير كامل.', auditPartial: 'توقف التصدير بعد حفظ ملفات عددها {n}. أعد التصدير للمتابعة من حيث توقف.', auditPart: 'الجزء {n}', auditDone: 'اكتمل التصدير. عدد الملفات: {n}.', mergeUncertain: 'نتيجة الدمج غير مؤكدة. حدّث الملفات قبل إعادة المحاولة.', merge: 'دمج', mergePick: 'الملف المراد دمجه في هذا الملف', mergeConfirm: 'تأكيد الدمج', mergeExplain: 'ستجمع الزيارات والمبالغ مع احتساب كل عملية شراء محددة مرة واحدة. ستجمع النقاط والأختام والملاحظات والوسوم. يحتفظ هذا الملف ببيانات الاتصال إلا إذا كانت فارغة. ستنقل قسائم الرصيد إلى هذا الملف مع الاحتفاظ بأرصدتها وتواريخ صلاحيتها. سيستمر المعرف القديم في العمل. لا يمكن التراجع عن هذه العملية.', mergeError: 'تعذر الدمج. تحقق من صلاحيات المالك أو المدير وأعد المحاولة.', mergeDone: 'تم دمج الملفين', title: 'العملاء', sub: 'الدفتر الكامل · جهات الاتصال والوفاء والموافقة.',
       search: 'ابحث بالاسم أو الهاتف أو البريد…', export: 'تصدير (CSV)', program: 'برنامج الوفاء', retention: 'الاحتفاظ', book: 'الدفتر', newClient: '+ عميل جديد', total: 'عميل', withEmail: 'ببريد', withPhone: 'بهاتف', consented: 'قابلون للتواصل',
       seg: { all: 'الكل', owes: 'عليهم باقي', avoir: 'لديهم رصيد', once: 'شراء واحد', reg: 'دائمون', vip: 'كبار', new: 'جدد', win: 'خاملون' },
-      sortBy: 'ترتيب', sorts: { spend: 'الأكثر إنفاقًا', recent: 'آخر زيارة', visits: 'الأكثر شراءً', owes: 'أكبر باقٍ مستحق', name: 'الاسم أ → ي', birthday: 'أقرب عيد ميلاد' }, owesTag: 'عليه', avoirTag: 'رصيد', owesRow: 'باقٍ مستحق', avoirRow: 'رصيد متاح',
+      sortBy: 'ترتيب', sorts: { spend: 'الأكثر إنفاقًا', recent: 'آخر زيارة', visits: 'الأكثر شراءً', owes: 'أكبر باقٍ مستحق', name: 'الاسم أ ← ي', birthday: 'أقرب عيد ميلاد' }, owesTag: 'عليه', avoirTag: 'رصيد', owesRow: 'باقٍ مستحق', avoirRow: 'رصيد متاح',
       th: { name: 'العميل', contact: 'جهة الاتصال', phone: 'الهاتف', email: 'البريد', city: 'المدينة', visits: 'الزيارات', spend: 'الإنفاق', points: 'النقاط', seg: 'الفئة', last: 'آخر زيارة' },
       tag: { reg: 'دائم', vip: 'كبير', new: 'جديد', win: 'خامل' }, none: '·', empty: 'لا يوجد عملاء بعد · أنشئ أول بطاقة بزر «عميل جديد».',
       ago: function (d) { return d == null ? '·' : d === 0 ? 'اليوم' : 'منذ ' + d + ' ي'; }, never: 'لم يأتِ إلى الصندوق بعد', close: 'إغلاق',
@@ -426,7 +426,7 @@
     q.addEventListener('input', function () { state.q = q.value; rerenderTable(); });
     root.querySelector('#cd-sort').addEventListener('change', function (e) { state.sort = e.target.value; rerenderTable(); });
     var bookMerchant = data.real && window.KiwiClients && KiwiClients.bookId ? KiwiClients.bookId() : '';
-    import('./client-filters.js?v=5').then(function (lib) {
+    import('./client-filters.js?v=6').then(function (lib) {
       filtersLib = lib;
       return bookMerchant ? lib.loadClientMoney(bookMerchant) : null;
     }).then(function (m) {

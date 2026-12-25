@@ -20,7 +20,7 @@
   'use strict';
 
   var POLL_MS = 6000;
-  var state = { orders: {}, sessions: [], closedSessions: [], expired: [], since: 0, open: false, timer: null, seen: {}, expiryWarned: {}, updating: {} };
+  var state = { orders: {}, sessions: [], closedSessions: [], expired: [], since: 0, open: false, timer: null, seen: {}, expiryWarned: {}, updating: {}, accepting: {} };
 
   function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   /* Le client règle 17,50 MAD (la carte accepte les centimes) : la carte de
@@ -59,7 +59,7 @@
     if (m === stateMerchant) return;
     stateMerchant = m;
     state.orders = {}; state.sessions = []; state.closedSessions = []; state.expired = [];
-    state.since = 0; state.seen = {}; state.expiryWarned = {}; state.updating = {};
+    state.since = 0; state.seen = {}; state.expiryWarned = {}; state.updating = {}; state.accepting = {};
   }
 
   var ICON = {
@@ -74,7 +74,7 @@
     s.id = 'kop-css';
     s.textContent = [
       '#kop-chip{position:fixed;right:18px;bottom:82px;z-index:930;display:inline-flex;align-items:center;gap:9px;',
-      'background:var(--atlas,#0B6E4F);color:#fff;border:0;border-radius:999px;padding:12px 18px 12px 15px;',
+      'background:var(--atlas,#0B6E4F);color:var(--on-atlas, #fff);border:0;border-radius:999px;padding:12px 18px 12px 15px;',
       'font:600 .9rem/1 "Inter Tight",Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 26px rgba(11,110,79,.34);',
       'transition:transform .15s,box-shadow .15s;}',
       '#kop-chip:hover{transform:translateY(-1px);box-shadow:0 12px 30px rgba(11,110,79,.42);}',
@@ -116,7 +116,7 @@
       '#kop-root .kop-opt-badge{display:inline-block;background:rgba(11,110,79,.09);color:var(--atlas,#0B6E4F);font-size:.74rem;font-weight:600;padding:1px 6px;border-radius:4px;vertical-align:middle;margin-left:4px;}',
       '#kop-root .kop-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px;}',
       '#kop-root .kop-btn{flex:1;border:0;border-radius:11px;padding:12px;font:600 .92rem/1 inherit;cursor:pointer;}',
-      '#kop-root .kop-btn.go{background:var(--atlas,#0B6E4F);color:#fff;}',
+      '#kop-root .kop-btn.go{background:var(--atlas,#0B6E4F);color:var(--on-atlas, #fff);}',
       '#kop-root .kop-btn.send{background:var(--mint-soft,#E6FBEF);color:var(--riad,#053B2C);border:1px solid rgba(11,110,79,.22);}',
       '#kop-root .kop-btn.ghost{background:var(--surface);border:1px solid rgba(10,15,13,.14);color:rgba(10,15,13,.65);}',
       '#kop-root .kop-btn.ghost:hover{color:var(--danger,#b0402f);border-color:var(--danger,#b0402f);}',
@@ -171,14 +171,14 @@
         if (merchant() !== m) return -1;   // le commerce a changé pendant la requête
         state.since = j.now || state.since;
         if (Number(j.serverNow) > 0) state.skew = Number(j.serverNow) - Date.now();   // l'horloge du serveur, pour comparer ses heures aux fermetures locales
-        var fresh = 0, freshFloor = 0, freshWaiter = 0, waiterName = '';
+        var fresh = 0, freshFloor = 0, freshWaiter = 0, waiterName = '', lastFresh = null;
         var delta = j.orders || [];
         var cancelled = Array.isArray(j.cancelledTickets) ? j.cancelledTickets : [];
         cancelled.forEach(function (ticket) {
           if (ticket && ticket.id) delete state.orders[ticket.id];
         });
         delta.forEach(function (o) {
-          if (!state.seen[o.id] && o.status === 'pending') { fresh++; if (onFloor(o)) freshFloor++; if (o.staff || o.channel === 'serveur') { freshWaiter++; waiterName = o.server || waiterName; } state.seen[o.id] = 1; }
+          if (!state.seen[o.id] && o.status === 'pending') { fresh++; lastFresh = o; if (onFloor(o)) freshFloor++; if (o.staff || o.channel === 'serveur') { freshWaiter++; waiterName = o.server || waiterName; } state.seen[o.id] = 1; }
           if (o.status === 'archived') delete state.orders[o.id];
           else state.orders[o.id] = o;
         });
@@ -194,7 +194,7 @@
           return Object.assign({}, ticket, { status: 'rejected' });
         });
         bridge(delta.concat(terminal));
-        if (fresh) announce(fresh, freshFloor === fresh, freshWaiter === fresh ? waiterName : null);
+        if (fresh) announce(fresh, freshFloor === fresh, freshWaiter === fresh ? waiterName : null, fresh === 1 ? lastFresh : null);
         warnExpiring();
         warnDegraded(j.degraded);
         verifyCloses();
@@ -217,9 +217,17 @@
    * depuis un fichier séparé — et la caisse expose maintenant la porte.
    * Absente (autre page, ancienne version), on ne fait rien : le panneau
    * continue de fonctionner seul, exactement comme avant. */
+  /* Acceptée ICI : le bon sort d'ici, même quand l'écho de la file arrive avant la réponse
+   * (réseau lent, réponse perdue). L'écho passait pour une commande acceptée ailleurs, et sans
+   * poste d'impression choisi le bon ne sortait jamais, sans un mot (24 déc. 2026). La file
+   * d'impression dédoublonne par commande : les deux chemins n'en font qu'un papier. */
+  function ours(o) {
+    return o && o.status === 'accepted' && state.accepting[o.id] ? Object.assign({}, o, { localKitchenAction: true }) : o;
+  }
   function bridge(delta) {
     try {
       if (!window.KiwiCaisseKitchen) return;
+      delta = (delta || []).map(ours);
       var all = Object.keys(state.orders).map(function (k) { return state.orders[k]; });
       window.KiwiCaisseKitchen.ingest(delta, all, state.sessions, state.closedSessions, state.expired, state.skew == null ? undefined : Date.now() + state.skew);
     } catch (_) {}
@@ -248,12 +256,14 @@
     if (needsTillActor && !window.KiwiAuthorizeTillAction) return Promise.resolve(null);
     if (needsTillActor && window.KiwiAuthorizeTillAction) {
       return new Promise(function (resolve) {
-        var action = 'Annuler la commande';
+        var o = state.orders[id], fresh = !!o && o.status === 'pending', ref = { order: o && o.number != null ? orderRef(o) : String(id) };
+        var action = fresh ? 'Refuser la commande' : 'Annuler la commande';
         /* Rejeter une commande en ligne est une écriture serveur sans file
          * d'attente : hors connexion le pavé ne prend aucun code (il dit que
-         * rien n'a changé), et fermé sans approbation il rend la main au bouton. */
-        var o = state.orders[id];
-        if (window.KiwiAuthAct) window.KiwiAuthAct({ kind: 'reject_online', key: 'act.reject_online', args: { order: o && o.number != null ? 'N°' + o.number : String(id) } });
+         * rien n'a changé), et fermé sans approbation il rend la main au bouton.
+         * Refuser une commande neuve et annuler un bon déjà en cuisine sont deux
+         * gestes : le second suit le droit « retirer un article envoyé », comme au serveur. */
+        if (window.KiwiAuthAct) window.KiwiAuthAct(fresh ? { kind: 'reject_online', key: 'act.reject_online', args: ref } : { kind: 'cancel_order', key: 'act.cancel_order', args: ref });
         window.KiwiAuthorizeTillAction(action, function (who) {
           resolve(setStatus(id, status, Object.assign({}, extra, { actorProof: who && who.actorProof || '', pinAuthorized: true })));
         }, {
@@ -266,6 +276,7 @@
      * the server confirms it. Mutating `prev` here made rollback impossible:
      * it was the same object already stored in state.orders. */
     state.updating[id] = true;
+    if (status === 'accepted') state.accepting[id] = true;
     paint();
     var body = { merchant: m, id: id, status: status };
     // Le serveur affecté à la table, posé au moment de l'acceptation, et le
@@ -277,7 +288,7 @@
     if (extra && extra.station) body.station = extra.station;
     function warnUnconfirmed(httpStatus) {
       if (status === 'rejected') return; // the refusal button shows its own detailed error
-      if (extra && extra.quiet) return;  // the 2027 till's card says it itself (till-online.js)
+      if (extra && (extra.quiet || (extra.retried && httpStatus !== 403))) return;  // the 2027 till's card says it itself (till-online.js) ; `retried` : redit tout seul à la prochaine lecture (orderpro-ingest.js)
       try {
         var stack = document.getElementById('toast-stack');
         if (!stack) return;
@@ -318,6 +329,7 @@
             if (j.status) current.status = j.status;
             if (Array.isArray(j.lines)) current.lines = j.lines;
             if (extra && extra.paid) current.paid = true;
+            if (status === 'served' && !current.served_ts) current.served_ts = Date.now();   // remise ici, à l'instant : l'historique dit l'heure sans attendre la prochaine lecture
             if (status === 'rejected' || status === 'archived') delete state.orders[id];
           }
           /* `pending` n'est pas encore un bon de cuisine. Le papier ne doit
@@ -334,6 +346,7 @@
           bridge(current ? [current] : []);
           return j;
         }
+        if (j && j.httpStatus >= 400 && j.httpStatus < 500) delete state.accepting[id];   // refusé net : ce n'est pas nous qui l'avons acceptée
         /* Failure leaves the card untouched. A concurrent poll may already
          * have received a newer server state; never restore a stale object. */
         warnUnconfirmed(j && j.httpStatus);
@@ -504,7 +517,7 @@
   /* ── attention: a new order must not be missable on a busy counter ────── */
   /* `waiter` : le nom du serveur quand TOUTES les nouvelles commandes viennent
    * d'un téléphone de serveur (features.serveurValidation) ; null sinon. */
-  function announce(n, floorOnly, waiter) {
+  function announce(n, floorOnly, waiter, order) {
     var kit = kitOnline();
     var chip = document.getElementById('kop-chip');
     if (chip) { chip.classList.add('is-new'); setTimeout(function () { chip.classList.remove('is-new'); }, 6000); }
@@ -532,7 +545,7 @@
     } catch (_) {}
     /* The 2027 till draws the arrival itself: its toast, the Takeaway badge's
      * pop and ring (till-online.js). The sound above stays the same. */
-    if (kit) { try { window.KiwiTillOnline.arrived(n, floorOnly, waiter); } catch (_) {} return; }
+    if (kit) { try { window.KiwiTillOnline.arrived(n, floorOnly, waiter, order); } catch (_) {} return; }
     try {
       var stack = document.getElementById('toast-stack');
       if (stack) {
@@ -981,6 +994,12 @@
    * dès qu'un bon de salle arrive (functions/api/order/queue.js, poke). */
   var HUB_POLL_BY_MERCHANT = { browse: 3000 };
   function hubPollMs() { return HUB_POLL_BY_MERCHANT[merchant()] || POLL_MS; }
+  /* Sans socket, rien ne prévient la caisse : une commande passée au téléphone
+   * attendait la prochaine relève, 2 min au calme, 5 min quand la caisse venait
+   * d'être ouverte (24 déc. 2026). Service ouvert et Order Pro actif : 15 s au
+   * plus, même derrière le code. Socket ouverte, les longues pauses restent. */
+  var NO_SOCKET_MS = 15000;
+  function poll(name) { try { return !!window.KiwiPoll?.[name]?.(); } catch (_) { return false; } }
   function pollInbox() {
     if (state.timer) clearTimeout(state.timer);
     state.timer = null;
@@ -994,10 +1013,8 @@
       });
       var hub = printHub();
       pollDelay = hub ? hubPollMs() : pending || next !== pollSignature ? POLL_MS : Math.min(120000, pollDelay * 2);
-      var gate = document.getElementById('pin-screen');
-      var closed = document.getElementById('clockin-screen');
-      var locked = function (el) { return el && el.style.display !== 'none'; };
-      if (!pending && !hub && (locked(gate) || locked(closed))) pollDelay = 300000;
+      if (!poll('pushed') && poll('tillOpen') && orderProOn()) pollDelay = Math.min(pollDelay, NO_SOCKET_MS);
+      else if (!pending && !hub && poll('tillAsleep')) pollDelay = 300000;
       pollSignature = next;
     }).catch(function () { pollDelay = Math.min(printHub() ? 30000 : 120000, pollDelay * 2); }).then(function () {
       polling = false;
@@ -1337,6 +1354,7 @@
       return list('pending').filter(onFloor).length;
     },
     ref: orderRef,
+    lineNote: cleanLineNote,
     glovoHtml: glovoHtml,
     glovoBar: glovoBar,
   };

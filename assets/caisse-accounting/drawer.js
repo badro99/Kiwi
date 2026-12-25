@@ -16,7 +16,7 @@
         const major = function (n) { return n / 100; }
         const ledgerFigures = function (journal, cashMovements, sinceMs) {
               const hasSince = typeof sinceMs === 'number' && Number.isFinite(sinceMs);
-              let revenueC = 0, cardC = 0, cashC = 0, tipsC = 0, cashTipsC = 0, txns = 0;
+              let revenueC = 0, cardC = 0, cashC = 0, cashBackC = 0, tipsC = 0, cashTipsC = 0, txns = 0;   // cashBackC : rendu en espèces par CE tiroir, déjà déduit de cashC
               for (const e of journal) {
                 if (!e || e.voided) continue;
                 if (e.kind === 'refund' && e.refundSyncStatus === 'rejected'
@@ -31,7 +31,7 @@
                    a 20 MAD refund display 2 transactions and a 40 MAD average basket. */
                 if ((e.amount > 0 || e.kind === 'complimentary') && e.kind !== 'refund') txns++;
                 revenueC += minor(e.amount);
-                if (e.method === 'cash') cashC += minor(e.amount); else if (e.method !== 'platform' && e.method !== 'acompte') cardC += minor(e.amount);   // une plateforme a encaissé, un acompte de réservation reçu avant : ni espèces ni carte
+                if (e.method === 'cash') { cashC += minor(e.amount); if (e.kind === 'refund' && e.otherTill !== true) cashBackC -= minor(e.amount); } else if (e.method !== 'platform' && e.method !== 'acompte') cardC += minor(e.amount);   // une plateforme a encaissé, un acompte de réservation reçu avant : ni espèces ni carte
                 const tip = e.tip || 0;
                 tipsC += minor(tip);
                 if (e.method === 'cash') cashTipsC += minor(tip);
@@ -48,7 +48,7 @@
               return {
                 revenue: major(revenueC),
                 card: major(cardC),
-                cash: major(cashC),
+                cash: major(cashC), cashBack: major(cashBackC),
                 tips: major(tipsC),
                 cashTips: major(cashTipsC),
                 txns,
@@ -64,12 +64,12 @@
               };
         }
         const reportFigures = function (rows) {
-          var grossC = 0, refundC = 0, refundN = 0, txns = 0;
+          var grossC = 0, refundC = 0, refundN = 0, cashBackC = 0, txns = 0;
           var methodsC = Object.create(null), tipsC = 0, cashTipsC = 0;
           rows.forEach(function (s) {
               var isRefund = s.kind === 'refund' || s.amount < 0;
               var magC = minor(Math.abs(s.amount)), tipC = minor(s.tip);
-              if (isRefund) { refundC += magC; refundN++; }
+              if (isRefund) { refundC += magC; refundN++; if ((s.method || 'cash') === 'cash' && s.otherTill !== true) cashBackC += magC; }
               else { grossC += minor(s.amount); txns++; }
               var m = s.method || 'cash';
               var tenderParts = !isRefund && s.parts && s.parts.length ? s.parts : null;
@@ -83,7 +83,7 @@
           });
           var methods = Object.create(null); for (var k in methodsC) methods[k] = major(methodsC[k]);
           return { gross: major(grossC), net: major(grossC - refundC), txns: txns,
-            refunds: { count: refundN, amount: major(refundC) }, methods: methods,
+            refunds: { count: refundN, amount: major(refundC) }, cashBack: major(cashBackC), methods: methods,
             tips: major(tipsC), cashTips: major(cashTipsC) };
         }
         const expectedCash = function (opening, cash, tips, movesIn, movesOut, gap) {
@@ -139,7 +139,7 @@
       ).join('');
       updateCmCustomVisibility();
       /* Une sortie se classe à la caisse, même grille que Dépenses (assets/till-categories.js) ; sans le module (hors ligne, jamais chargé), les motifs d'avant. */
-      renderCmReasons.cats = null; if (cmType === 'out') (renderCmReasons.mod || (renderCmReasons.mod = import('./till-categories.js?v=5').catch(() => null))).then((m) => { if (m && cmType === 'out' && $('#cash-move-modal').classList.contains('is-open')) { renderCmReasons.cats = m.mountPicker($('#cm-reasons'), { idPrefix: 'cm', amountInput: $('#cm-amount') }); cmReason = ''; updateCmCustomVisibility(); } });
+      renderCmReasons.cats = null; if (cmType === 'out') (renderCmReasons.mod || (renderCmReasons.mod = import('./till-categories.js?v=7').catch(() => null))).then((m) => { if (m && cmType === 'out' && $('#cash-move-modal').classList.contains('is-open')) { renderCmReasons.cats = m.mountPicker($('#cm-reasons'), { idPrefix: 'cm', amountInput: $('#cm-amount') }); cmReason = ''; updateCmCustomVisibility(); } });
     }
     function renderCmList() {
       const list = $('#cm-list');
@@ -162,7 +162,6 @@
           + `<span class="cm-row-amt cm-row-amt--${m.type}">${sign}${fmtMAD(m.amount)}</span>`
           + `</div>`;
       }).join('');
-      if (window.lucide) lucide.createIcons();
     }
     function openCashMove() {
       if (isFeatureOff('cash-move') || isFeatureOff('cashMove')) {
@@ -183,7 +182,6 @@
       renderCmList();
       $('#cm-current').textContent = fmtMAD(drawerExpected());
       $('#cash-move-modal').classList.add('is-open');
-      if (window.lucide) lucide.createIcons();
       setTimeout(() => { const a = $('#cm-amount'); if (a) a.focus(); }, 60);
     }
     function closeCashMove() { $('#cash-move-modal').classList.remove('is-open'); }
@@ -193,7 +191,7 @@
          le fond de caisse dérivait d'un demi-dirham par mouvement, en silence,
          et l'écart de passation en fin de service accusait le compteur. */
       const amount = money(parseFloat($('#cm-amount').value) || 0);
-      if (amount <= 0) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisis un montant')); return; }
+      if (amount <= 0) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Saisissez un montant')); return; }
       const customInput = $('#cm-custom-input');
       const customVal = (customInput && customInput.value ? customInput.value.trim() : '');
       if (cmReason === 'Autre' && !customVal) {
@@ -221,7 +219,7 @@
           actorId: actorId, openedAt: shiftOpenedAt.getTime(), occurredAt: Date.now()
         });
         refreshOpenReconciliationModals();
-        toast(`${cmType === 'in' ? (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Entrée') : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Sortie')} de caisse · ${fmtMAD(amount)} (${actorName})`);
+        toast(`${cmType === 'in' ? 'Entrée de caisse' : 'Sortie de caisse'} · ${fmtMAD(amount)} (${actorName})`);
         closeCashMove();
       });
     }
@@ -313,7 +311,7 @@
       /* Rien n'est présélectionné, sur aucun commerce, démo comprise. Le dernier
          fond n'est qu'un raccourci proposé · c'est un contact du caissier qui
          l'engage. */
-      if (!floatChosen) {
+      if (!floatChosen && !shiftOpenedAt) {   // service ouvert : le fond est compté, le ré-appairage n'y touche pas
         openingFloat = 0; markFloatChip(null); showFloatCustom(false);
         if (floatLast) {
           if (hasSaved) {

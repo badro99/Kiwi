@@ -734,7 +734,7 @@ ar: {
    *    drawer/modal — the button visibly worked, so the toast is just noise.
    *    Inert/stub buttons open nothing, so they still get their one toast.
    *  · Pass { force: true } for a toast that must always show. */
-  function toast(title, {desc = '', type = 'success', duration = 3600, action = null, force = false} = {}) {
+  function toast(title, {desc = '', type = 'success', duration = 3600, action = null, force = false} = {}) { type = { warning: 'warn', error: 'danger' }[type] || type;   /* 200 appels disaient « warning » ou « error », sans style ni annonce : un refus passait pour une simple note */
     if (type === 'success' && document.documentElement.hasAttribute('data-kiwi-unkept')) return;   // venue-store.js : l'écriture vient d'être refusée, son alerte parle
     const baseline = window.__kiwiOverlayBaseline || 0;
     const fromClick = (performance.now() - (window.__kiwiClickTs || -1e9)) < 1000;
@@ -746,7 +746,7 @@ ar: {
       c.querySelectorAll('.kiwi-toast').forEach(el => el.remove());  // max one
       const t = document.createElement('div');
       const s = GENERAL_STR[kiwiLang()] || GENERAL_STR.fr;
-      duration = Math.max(2200, Number(duration) || 3600);
+      duration = Math.max(type === 'danger' || type === 'warn' ? 6000 : 2200, Number(duration) || 3600);
       t.className = `kiwi-toast ${type}`;
       t.style.setProperty('--toast-duration', duration + 'ms');
       if (type === 'danger') t.setAttribute('role', 'alert');
@@ -1875,7 +1875,7 @@ ar: {
 
   /* ─── Keyboard shortcuts ─── */
   document.addEventListener('keydown', (e) => {
-    const k = e.key.toLowerCase();
+    const k = String(e.key || '').toLowerCase();   // le remplissage automatique du navigateur envoie un keydown sans touche
     if ((e.metaKey || e.ctrlKey) && k === 'k') { e.preventDefault(); commandPalette(); }
     if ((e.metaKey || e.ctrlKey) && k === 'j') { e.preventDefault(); commandPalette(); }
     /* `e.target` peut être `document` et non un élément — le menu mobile ferme
@@ -2113,7 +2113,7 @@ ar: {
      * still a class change, and calm-repaint reads a class change on a parent
      * as a NAVIGATION: every repaint of Planning/Équipe replayed the page fade
      * (Jon's Burgers, 26 nov. 2026). */
-    [...b.classList].forEach((c) => { if (c.indexOf('page-') === 0 && c !== want) b.classList.remove(c); });
+    [...b.classList].forEach((c) => { if (c.indexOf('page-') === 0 && c !== want) b.classList.remove(c); }); if (name !== 'genpage') document.querySelector('.dash-genpage')?.remove();   // tout de suite : au changement d'établissement, son module la repeignait avant l'observateur
     if (want && !b.classList.contains(want)) b.classList.add(want);
   }
 

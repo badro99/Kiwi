@@ -126,8 +126,7 @@ ${slice('adoptLegacySharedCatalogue')}
     MAISON.indexOf('function bqFinishClose()'));
   ok(closeBody.indexOf("bqCashEvent('close'") < closeBody.indexOf('bqShift = null'),
     'la clôture est émise avant l\'effacement du poste (sinon: sans session ni ouverture)');
-  ok(/gapCents: bqCents\(countedCash\) - bqCents\(bqCloExpected\)/.test(closeBody),
-    'l\'écart annoncé est exactement compté − attendu (le serveur refuse toute autre valeur)');
+  ok(/zCounted\(counted, bqCloExpected, bqCents\)/.test(closeBody), 'la clôture maison passe par la règle commune du compté (z-split.js › zCounted)');
 
   // Le contrat du serveur, vérifié champ par champ sur l'événement construit.
   const slice = (name) => {
@@ -192,7 +191,15 @@ ${slice('bqCashEvent')}
   const closeB = BOUTIQUE.slice(BOUTIQUE.indexOf('function bqCloseRegister()'), BOUTIQUE.indexOf('function bqFinishClose()'));
   ok(closeB.indexOf("bqCashEvent('close'") >= 0 && closeB.indexOf("bqCashEvent('close'") < closeB.indexOf('bqShift = null'),
     'boutique : la clôture est émise avant l\'effacement du poste');
-  ok(/gapCents: bqCents\(countedCash\) - bqCents\(bqCloExpected\)/.test(closeB), 'boutique : écart = compté − attendu');
+  ok(/zCounted\(counted, bqCloExpected, bqCents\)/.test(closeB), 'boutique : la clôture passe par la même règle');
+  /* La règle, exécutée : l'écart est exactement compté − attendu (le serveur refuse
+     toute autre valeur), et un comptage laissé vide ne devient jamais un tiroir juste. */
+  const Z = new Function(fs.readFileSync(path.join(ROOT, 'assets/pos-boutique/z-split.js'), 'utf8').replace(/^export \{[^}]*\};?\s*$/m, '') + '\nreturn { zCounted };')();
+  const cents = (v) => Math.round((+v || 0) * 100);
+  const typed = Z.zCounted(1245.5, 1250.5, cents), empty = Z.zCounted(null, 1250.5, cents), zero = Z.zCounted(0, 1250.5, cents);
+  ok(typed.countedCents === 124550 && typed.gapCents === -500 && typed.expectedCents === 125050, 'compté 1 245,50 sur 1 250,50 : écart de −500 centimes');
+  ok(empty.countedCents === null && empty.gapCents === null && empty.expectedCents === 125050, 'rien de compté : ni compté, ni écart, l\'attendu reste');
+  ok(zero.countedCents === 0 && zero.gapCents === -125050, 'un tiroir compté vide (0) est un vrai comptage');
   for (const [till, src] of [['maison', MAISON], ['boutique', BOUTIQUE]])
     ok(!/s\.code/.test(fn(src, 'bqActorId')), `${till} : l'acteur n'est jamais un code de caisse`);
   /* bqAnnounceOpen exécuté : une fois, pas deux ; réessayé si l'envoi échoue. */

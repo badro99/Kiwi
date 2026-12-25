@@ -575,12 +575,12 @@ KiwiOrderMenu.orderProParts.run('guest', function (scope) {
         document.body.appendChild(ta); ta.select(); done = document.execCommand('copy'); ta.remove();
       } catch (_) {}
     }
-    showToast(done ? t('gx_wifi_copied') : w.password);
+    showToast(done ? t('gx_wifi_copied') : w.password, done);
   }
   async function request(action, chip) {
     if (chip) chip.classList.add('is-sent');
     if (await sendServiceRequest(action)) {
-      showToast(t('gx_req_sent') + ' ' + tableNumber);
+      showToast(t('gx_req_sent') + ' ' + tableNumber, true);
       setTimeout(closeSheets, 500);
     }
     if (chip) setTimeout(() => chip.classList.remove('is-sent'), 4000);
@@ -644,7 +644,7 @@ KiwiOrderMenu.orderProParts.run('guest', function (scope) {
     refreshCartUI();
     if (!added) { showToast(t('gx_reorder_none')); return; }
     closeBill();
-    showToast(added === 1 ? t('gx_reorder_done_1') : fill(t('gx_reorder_done'), { n: added }));
+    showToast(added === 1 ? t('gx_reorder_done_1') : fill(t('gx_reorder_done'), { n: added }), true);
     gotoScreen('screen-menu');
     openCart();
   }
@@ -755,7 +755,7 @@ KiwiOrderMenu.orderProParts.run('guest', function (scope) {
   /* ── Merci : l'avis ─────────────────────────────────────────────────────── */
   function renderThanks() {
     const el = document.getElementById('gx-thanks-review');
-    const url = guest() && guest().review;
+    const url = SESSION.paidEnd() && guest() && guest().review;   // pas d'avis demandé après une commande annulée
     if (!el) return;
     el.innerHTML = url ? `<a class="gx-btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><i data-icon="star"></i>${esc(t('gx_review'))}</a>` : '';
     el.hidden = !url;
@@ -1077,7 +1077,7 @@ KiwiOrderMenu.orderProParts.run('guest', function (scope) {
     dietAllows,
     afterMenu,
     onLang() { if (!document.getElementById('screen-home')) return; load(); },
-    onClosed() { renderThanks(); },
+    onClosed() { closeSheets(); renderThanks(); },
     _test: { makeSudoku, okAt, solve, unitPriceOf, whatsappText, estimate, dietAllows, nickOk, G, Q, MEM, SUDO },
   };
 })();

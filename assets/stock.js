@@ -323,12 +323,21 @@
     Object.assign(stStockOverrides, s.stockOv || {});
   }
 
+  /* Qui lit ce stock hors de sa page le fait venir, une fois par commerce : l'accueil (« Stock à recommander »),
+     le point du matin, la cloche, le coût des recettes. Sur un appareil neuf, ils disaient « Aucune alerte » tant
+     que personne n'avait ouvert la page Stock. Une boutique a son catalogue, qui se lit déjà tout seul. */
+  let stWantedSlug = '';
+  const stWanted = () => {
+    try {
+      const s = stShowReal() && !isRetailStock() ? window.KiwiCloudDoc.slugFor(currentVenueId()) : '';
+      if (s && s !== stWantedSlug) { stWantedSlug = s; setTimeout(() => { try { stCloudBind(); } catch (_) {} }, 0); }
+    } catch (_) {}
+    stEnsureOverlay();
+  };
+
   /* Premier contact avec ce magasin dans cette page : on récupère d'abord ce
    * qu'un ANCIEN identifiant de venue aurait laissé orphelin sur ce navigateur,
-   * puis on lit la copie serveur. Appelé depuis showPage() — le stock n'a aucun
-   * consommateur en arrière-plan, contrairement à l'équipe dont les codes
-   * alimentent la caisse, donc il n'y a rien à hydrater tant que personne ne
-   * regarde. */
+   * puis on lit la copie serveur. Appelé depuis showPage() et stWanted(). */
   function stCloudBind() {
     if (!window.KiwiCloudDoc || !stShowReal()) return;
     const vid = currentVenueId();
@@ -403,14 +412,17 @@
   const fmtUnit = (q, u) => {
     const v = Math.round((+q || 0) * 1000) / 1000;
     const dec = (String(v).split('.')[1] || '').length;
-    return `${fmtNum(v, dec)} ${u}`;
+    /* « 30 bottes », « 3 bocaux », « 2 sacs de 5 kg », mais « 30 kg » : le premier mot entier prend sa marque ; « 15 pieces » et « 5 قطع » ailleurs. */
+    return `${fmtNum(v, dec)} ${lang() !== 'fr' ? ctUnit(u, v) : String(u || '').replace(/^[a-zà-ÿ]{3,}(?= |$)/i, (w) => ctUnit(w, v))}`;
   };
   const unitApi = () => window.KiwiRestaurantUnits;
   const stockUnit = (value) => unitApi()?.normalize?.(value) || 'unité';
   const normalizeStockItem = (item) => ({ ...(item || {}), unit: stockUnit(item?.unit) });
   const stockUnitOptions = (value) => {
     const selected = stockUnit(value);
-    return (unitApi()?.list?.() || []).map((unit) => `<option value="${esc(unit.id)}"${unit.id === selected ? ' selected' : ''}>${esc(unit.label)}</option>`).join('');
+    const long = { mg: ['Milligram (mg)', 'ملغرام (ملغ)'], g: ['Gram (g)', 'غرام (غ)'], kg: ['Kilogram (kg)', 'كيلوغرام (كغ)'], ml: ['Millilitre (ml)', 'ملليلتر (مل)'], cl: ['Centilitre (cl)', 'سنتيلتر (سل)'], L: ['Litre (L)', 'لتر (ل)'] };
+    const label = (unit) => (lang() === 'fr' ? unit.label : long[unit.id] ? long[unit.id][lang() === 'ar' ? 1 : 0] : ctUnit(unit.id).replace(/^[a-z]/, (c) => c.toUpperCase()));
+    return (unitApi()?.list?.() || []).map((unit) => `<option value="${esc(unit.id)}"${unit.id === selected ? ' selected' : ''}>${esc(label(unit))}</option>`).join('');
   };
   const fmtPct = (n, dec = 1) => `${n > 0 ? '+' : ''}${fmtNum(n, dec)} %`;
   const fmtDateShort = (iso) => {
@@ -482,6 +494,7 @@
     }
     let delta = wanted - variants.reduce((sum, v) => sum + (+v.stock || 0), 0);
     if (!delta) return true;
+    stockState.fillHoles(C, productId, reason || 'ajust');   // une taille sous zéro remonte d'abord à 0
     if (delta > 0) return C.adjustStock(variants[0].id, delta, reason || 'ajust') != null;
     let remove = -delta;
     variants.slice().sort((a, b) => (+b.stock || 0) - (+a.stock || 0)).forEach((v) => {
@@ -545,12 +558,19 @@
     const C = retailCatalog();
     if (C) {
       const suppliers = new Map((retailProcurementDoc().suppliers || []).map((s) => [String(s.id), s]));
+      const sold = new Map(), since = Date.now() - 14 * 864e5;   // pièces vendues, comme la carte « Stock à recommander » (daterange/cards.js)
+      try {
+        (window.KiwiSales?.list?.(currentVenueId()) || []).forEach((s) => {
+          if (!(+s.ts >= since) || (/^Livraison re[çc]ue/i.test(s.label || '') && !/^(delivery|livraison)$/i.test(s.method || ''))) return;
+          (s.lines || []).forEach((l) => { if (l?.itemId) sold.set(String(l.itemId), (sold.get(String(l.itemId)) || 0) + Math.max(0, +l.qty || 0)); });
+        });
+      } catch (_) {}
       return (C.listProducts() || []).map((p) => ({
         id: p.id, name: p.name, category: p.categoryId || '_uncat', unit: 'pièce',
         supplier: suppliers.get(String(p.supplierId || ''))?.name || '', supplierId: p.supplierId || '',
         stockGap: (C.listVariants?.(p.id) || []).reduce((n, v) => n + Math.min(0, +(v.ledgerStock ?? v.stock) || 0), 0), currentStock: C.productStock(p.id), parLevel: Math.max(0, +p.parLevel || 0),
         reorderLevel: Math.max(0, +p.reorderLevel || 0), lowAt: C.lowAt?.(p) || 0, costPerUnit: Math.max(0, +p.cost || 0),
-        priceMAD: Math.max(0, +p.priceMAD || 0), usageThisWeek: 0, theoreticalUsage: 0,
+        priceMAD: Math.max(0, +p.priceMAD || 0), usageThisWeek: (sold.get(String(p.id)) || 0) / 2, theoreticalUsage: 0,
         lastDelivery: null, deliveryFrequency: '·', retail: true,
       }));
     }
@@ -633,22 +653,26 @@
    * explicit positive reorder threshold and durable ledger history; an absent
    * snapshot is never interpreted as zero stock. */
   function briefingStockItems() {
+    stWanted();
     return getInv().map((it) => {
       const threshold = Number(it && it.reorderLevel);
       let history = [], balance = null;
       try {
-        if (window.KiwiInventory?.history && window.KiwiInventory?.balance) {
+        if (it.retail) { history = [it]; balance = it.currentStock; }   // boutique : le catalogue tient le compte par taille, le registre n'a pas de ligne au nom de l'article
+        else if (window.KiwiInventory?.history && window.KiwiInventory?.balance) {
           const locationId = stockLocationId();
           history = window.KiwiInventory.history(it.id, { locationId }) || [];
           if (history.length) balance = window.KiwiInventory.balance(it.id, { locationId });
         }
       } catch (_) { history = []; balance = null; }
+      const tracked = history.length > 0 && Number.isFinite(threshold) && threshold > 0;
       return {
-        id: String(it.id || ''), name: String(it.name || ''), unit: String(it.unit || ''),
+        id: String(it.id || ''), name: String(it.name || ''), unit: String(it.unit || ''), retail: !!it.retail,
+        status: tracked ? stockAlertState(it, balance).status : '', left: tracked ? fmtUnit(Math.max(0, +balance || 0), it.unit) : '',
         balance: Number.isFinite(+balance) ? +balance : null,
         threshold: Number.isFinite(threshold) && threshold > 0 ? threshold : null,
         par: Number.isFinite(+it.parLevel) && +it.parLevel > 0 ? +it.parLevel : null,
-        supplier: String(it.supplier || ''), tracked: history.length > 0 && Number.isFinite(threshold) && threshold > 0
+        supplier: String(it.supplier || ''), tracked
       };
     });
   }
@@ -693,7 +717,7 @@
   };
   const variance = (it) => {
     const theoretical = theoreticalUsageFor(it);
-    return theoretical > 0 ? ((it.usageThisWeek - theoretical) / theoretical) * 100 : 0;
+    return theoretical > 0 ? ((it.usageThisWeek - theoretical) / theoretical) * 100 : null;   // sans recette, aucun écart à annoncer : « 0,0 % » disait « tout va bien »
   };
   const daysOfStock = (it) => {
     const rate = it.usageThisWeek / 7;
@@ -856,7 +880,7 @@
       const add = own ? own.main : btn('stock-add-supplier', 'add', t('addSupCta'), true);
       return window.Kiwi.pageMore(scan + item() + (own ? own.more : '') + tools) + (own ? own.side : '') + add;
     }
-    if (stCurrentTab === 'orders') return window.Kiwi.pageMore(item() + tools) + scan + btn(stShowReal() && !isRetailStock() ? 'supplier-new-po' : 'stock-new-order', 'add', t('ordNew'), true);
+    if (stCurrentTab === 'orders') return window.Kiwi.pageMore(item() + tools) + scan + btn('stock-new-order', 'add', t('ordNew'), true);
     if (stCurrentTab === 'items' && stItemSubView === 'waste') return window.Kiwi.pageMore(scan + item() + tools) + btn('stock-export-waste-csv', 'download', ct('exportCsv')) + btn('stock-open-declare-waste', 'delete', ct('declareBtn'), true);
     if (stCurrentTab === 'items' && stItemSubView === 'counts') return window.Kiwi.pageMore(scan + item() + tools) + btn('stock-export-counts-csv', 'download', ct('exportCsv')) + btn('stock-physical-count', 'add', ct('newCount'), true);
     const cat = stCurrentTab === 'items' ? btn('stock-add-cat', 'add', t('addCatPillTitle')) + (allCategories().some((c) => c.id === stCatFilter) ? btn('stock-manage-cat', 'edit', t('manageCatTitle'), false, ` data-cat="${esc(stCatFilter)}"`) : '') : '';
@@ -996,27 +1020,18 @@
       // Journal des pertes
       wasteSearchPh: 'Chercher un article, employé, note…', wasteSearchAria: 'Recherche journal des pertes',
       declareBtn: 'Déclarer une perte', reasonAll: 'Tous motifs',
-      rsPerime: 'Périmé', rsCasse: 'Casse', rsAvarie: 'Avarié / Abîmé', rsAvarieShort: 'Avarié', rsOffert: 'Offert',
+      rsPerime: 'Périmé', rsCasse: 'Casse', rsAvarie: 'Abîmé', rsOffert: 'Offert',
       rsStaff: 'Repas équipe', rsVol: 'Vol', optVol: 'Vol', rsOther: 'Autre perte', rsLoss: 'Perte', rsReversal: 'Annulation',
-      kpiLostValue: 'Valeur perdue', kpiLostRecords: (n) => `${n} déclarations de pertes`,
-      kpiLostVolume: 'Volume perdu', kpiLostVolumeSub: 'unités / kg sorties',
+      kpiLostValue: 'Valeur perdue', kpiLostRecords: (n) => `${n} perte${n > 1 ? 's' : ''} déclarée${n > 1 ? 's' : ''}`,
+      kpiLostWhy: 'Motif principal', kpiLostWhyNone: 'Aucune perte sur la période',
       thQty: 'Quantité', thUnit: 'Unité', thReason: 'Motif', thNote: 'Note',
       lot: (id) => `Lot: ${id}`, cancelLossTitle: 'Annuler cette perte', cancel: 'Annuler',
       wasteEmpty: 'Aucune perte enregistrée sur cette période.',
-      wasteFoot: (n, v) => `Total : ${n} lignes de pertes · Valeur cumulée : <b>${v}</b>`,
+      wasteFoot: (n, v) => `Total : ${n} perte${n > 1 ? 's' : ''} · Valeur cumulée : <b>${v}</b>`,
       moveNotFound: 'Mouvement introuvable',
       cancelLossConfirm: (q) => `Annuler la perte de ${q} pour cet article ? Un contre-mouvement sera écrit dans le registre.`,
       lossCancelledToast: 'Perte annulée · contre-mouvement enregistré',
-      keepLoss: 'Garder la perte', lossCancelFailed: 'La perte n’a pas pu être annulée. Rien n’a changé dans le registre.',
-      // Déclarer une perte
-      declareTitle: 'Déclarer une perte de stock',
-      declareSub: 'Déduction immédiate du registre et traçabilité dans le journal des pertes.',
-      declareItem: 'Article concerné', declareQty: 'Quantité perdue', declareReason: 'Motif de la perte',
-      optPerime: 'Péremption / DLC dépassée', optCasse: 'Casse / Détérioration', optAvarie: 'Avarie / Défaut',
-      optOffert: 'Geste commercial / Offert', optStaff: 'Repas employé / équipe', optOther: 'Autre motif',
-      declareNote: 'Justification / Note (optionnelle)', declareNotePh: 'Ex: DLC au 21/08, bocal brisé à la mise en rayon…',
-      declareSave: 'Enregistrer la perte', qtyInvalid: 'Précisez une quantité valide',
-      lossSavedToast: 'Perte enregistrée et déduite du stock',
+      lossCancelled: 'Annulée', keepLoss: 'Garder la perte', lossCancelFailed: 'La perte n’a pas pu être annulée. Rien n’a changé dans le registre.',
       // Historique des inventaires
       tabList: 'Liste des inventaires', tabRollup: 'Écarts récurrents (Analyse)', newCount: 'Nouvel inventaire',
       countSearchPh: 'Chercher un inventaire, employé, magasin…', countSearchAria: 'Recherche inventaires',
@@ -1035,8 +1050,8 @@
       rollByStore: 'Synthèse par établissement', thVenue: 'Établissement', thNet: 'Écart net', thAbs: 'Écart absolu',
       // Revue propriétaire
       countNotFound: 'Inventaire introuvable',
-      dTitle: (id) => `Inventaire #${id}`,
-      dDesc: (store, who, date, time) => `${store} · Soumis par ${who} le ${date} à ${time}`,
+      dTitle: (date) => `Inventaire du ${date}`,
+      dDesc: (store, who, time, ref) => `${store} · Transmis par ${who} à ${time} · Réf. ${ref}`,
       dPending: 'À valider par le propriétaire', dApplied: 'Validé & appliqué',
       dLines: (n) => `${n} article${n > 1 ? 's' : ''} compté${n > 1 ? 's' : ''}`,
       dTotal: 'Écart total en valeur :', dReviewNote: 'Note de revue :', dBy: (name) => `(par ${name})`,
@@ -1050,7 +1065,7 @@
       storeMain: 'Magasin principal', storeRegister: 'Caisse Principale',
       roleOwner: 'Propriétaire', roleAdmin: 'Admin', roleManager: 'Manager', roleCashier: 'Caissier', roleServer: 'Serveur', roleEmployee: 'Employé',
       replacedBy: (id) => `Remplacé par ${id}`, unitDefault: 'unité',
-      wasteNoteDeclared: (r) => `Déclaration perte · ${r}`, wasteNoteCancelled: (ref) => `Annulation perte ${ref}`,
+      wasteNoteDeclared: (r) => `Déclaration perte · ${r}`, wasteNoteCancelled: 'Perte annulée',
       // Exports
       csvCounts: ['ID_Inventaire', 'Date', 'Magasin', 'Employe', 'Role', 'Statut', 'Nb_Lignes', 'Ecart_Net_MAD', 'Ecart_Abs_MAD', 'Validateur', 'Decision', 'Note_Revue'],
       csvWaste: ['Date', 'Article', 'Quantite', 'Unite', 'Motif', 'Valeur_MAD', 'Employe', 'Note', 'ID_Mouvement'],
@@ -1062,10 +1077,10 @@
       thDate: 'Date & time', thItem: 'Item', thEmployee: 'Employee', thActions: 'Actions', thValueMad: 'Value MAD',
       wasteSearchPh: 'Search an item, employee or note…', wasteSearchAria: 'Search the waste journal',
       declareBtn: 'Record a loss', reasonAll: 'All reasons',
-      rsPerime: 'Expired', rsCasse: 'Breakage', rsAvarie: 'Damaged', rsAvarieShort: 'Damaged', rsOffert: 'Given away',
+      rsPerime: 'Expired', rsCasse: 'Breakage', rsAvarie: 'Damaged', rsOffert: 'Given away',
       rsStaff: 'Staff meal', rsVol: 'Theft', optVol: 'Theft', rsOther: 'Other loss', rsLoss: 'Loss', rsReversal: 'Cancellation',
       kpiLostValue: 'Value lost', kpiLostRecords: (n) => `${n} loss record${n === 1 ? '' : 's'}`,
-      kpiLostVolume: 'Volume lost', kpiLostVolumeSub: 'units / kg removed',
+      kpiLostWhy: 'Main reason', kpiLostWhyNone: 'No loss in this period',
       thQty: 'Quantity', thUnit: 'Unit', thReason: 'Reason', thNote: 'Note',
       lot: (id) => `Lot: ${id}`, cancelLossTitle: 'Cancel this loss', cancel: 'Cancel',
       wasteEmpty: 'No loss recorded in this period.',
@@ -1073,15 +1088,7 @@
       moveNotFound: 'Movement not found',
       cancelLossConfirm: (q) => `Cancel the loss of ${q} for this item? A reversing movement will be written to the ledger.`,
       lossCancelledToast: 'Loss cancelled · reversing movement recorded',
-      keepLoss: 'Keep the loss', lossCancelFailed: 'The loss could not be cancelled. Nothing changed in the ledger.',
-      declareTitle: 'Record a stock loss',
-      declareSub: 'Deducted from the ledger at once and traced in the waste journal.',
-      declareItem: 'Item concerned', declareQty: 'Quantity lost', declareReason: 'Reason for the loss',
-      optPerime: 'Expired / past use-by date', optCasse: 'Breakage / deterioration', optAvarie: 'Damage / defect',
-      optOffert: 'Goodwill gesture / given away', optStaff: 'Staff meal', optOther: 'Other reason',
-      declareNote: 'Justification / note (optional)', declareNotePh: 'E.g. use-by 21/08, jar broken while shelving…',
-      declareSave: 'Record the loss', qtyInvalid: 'Enter a valid quantity',
-      lossSavedToast: 'Loss recorded and deducted from stock',
+      lossCancelled: 'Cancelled', keepLoss: 'Keep the loss', lossCancelFailed: 'The loss could not be cancelled. Nothing changed in the ledger.',
       tabList: 'Count list', tabRollup: 'Recurring variances (analysis)', newCount: 'New count',
       countSearchPh: 'Search a count, employee or store…', countSearchAria: 'Search counts',
       statusAll: 'All statuses', statusPending: (n) => `To review (${n})`, statusApplied: 'Approved', statusRejected: 'Rejected',
@@ -1098,8 +1105,8 @@
       thCountsN: 'Counts', thAbsCum: 'Cumulative absolute variance', rollNoCount: 'No counts yet.',
       rollByStore: 'Summary by location', thVenue: 'Location', thNet: 'Net variance', thAbs: 'Absolute variance',
       countNotFound: 'Count not found',
-      dTitle: (id) => `Count #${id}`,
-      dDesc: (store, who, date, time) => `${store} · Submitted by ${who} on ${date} at ${time}`,
+      dTitle: (date) => `Stock count, ${date}`,
+      dDesc: (store, who, time, ref) => `${store} · Sent by ${who} at ${time} · Ref. ${ref}`,
       dPending: 'Awaiting owner review', dApplied: 'Approved and applied',
       dLines: (n) => `${n} item${n === 1 ? '' : 's'} counted`,
       dTotal: 'Total variance in value:', dReviewNote: 'Review note:', dBy: (name) => `(by ${name})`,
@@ -1112,7 +1119,7 @@
       storeMain: 'Main store', storeRegister: 'Main register',
       roleOwner: 'Owner', roleAdmin: 'Admin', roleManager: 'Manager', roleCashier: 'Cashier', roleServer: 'Server', roleEmployee: 'Employee',
       replacedBy: (id) => `Replaced by ${id}`, unitDefault: 'unit',
-      wasteNoteDeclared: (r) => `Loss declared · ${r}`, wasteNoteCancelled: (ref) => `Loss cancelled ${ref}`,
+      wasteNoteDeclared: (r) => `Loss declared · ${r}`, wasteNoteCancelled: 'Loss cancelled',
       csvCounts: ['Count_ID', 'Date', 'Store', 'Employee', 'Role', 'Status', 'Lines', 'Net_Variance_MAD', 'Abs_Variance_MAD', 'Reviewer', 'Decision', 'Review_Note'],
       csvWaste: ['Date', 'Item', 'Quantity', 'Unit', 'Reason', 'Value_MAD', 'Employee', 'Note', 'Movement_ID'],
       csvCountsFile: 'count-history', csvWasteFile: 'waste-journal',
@@ -1123,10 +1130,10 @@
       thDate: 'التاريخ والوقت', thItem: 'المنتج', thEmployee: 'الموظف', thActions: 'إجراءات', thValueMad: 'القيمة بالدرهم',
       wasteSearchPh: 'ابحث عن منتج أو موظف أو ملاحظة…', wasteSearchAria: 'البحث في سجل الهدر',
       declareBtn: 'تسجيل خسارة', reasonAll: 'كل الأسباب',
-      rsPerime: 'منتهي الصلاحية', rsCasse: 'كسر', rsAvarie: 'تالف', rsAvarieShort: 'تالف', rsOffert: 'هدية',
+      rsPerime: 'منتهي الصلاحية', rsCasse: 'كسر', rsAvarie: 'تالف', rsOffert: 'هدية',
       rsStaff: 'وجبة الفريق', rsVol: 'سرقة', optVol: 'سرقة', rsOther: 'خسارة أخرى', rsLoss: 'خسارة', rsReversal: 'إلغاء',
       kpiLostValue: 'إجمالي القيمة المفقودة', kpiLostRecords: (n) => `عدد التصريحات: ${n}`,
-      kpiLostVolume: 'حجم المنتجات المفقودة', kpiLostVolumeSub: 'وحدات أو كيلوغرامات خرجت من المخزون',
+      kpiLostWhy: 'السبب الأول', kpiLostWhyNone: 'لا خسائر في هذه الفترة',
       thQty: 'الكمية', thUnit: 'الوحدة', thReason: 'السبب', thNote: 'ملاحظة',
       lot: (id) => `الدفعة: ${id}`, cancelLossTitle: 'إلغاء هذه الخسارة', cancel: 'إلغاء',
       wasteEmpty: 'لا توجد خسائر مسجلة في هذه الفترة.',
@@ -1134,15 +1141,7 @@
       moveNotFound: 'الحركة غير موجودة',
       cancelLossConfirm: (q) => `إلغاء خسارة ${q} لهذا المنتج؟ ستُكتب حركة عكسية في السجل.`,
       lossCancelledToast: 'أُلغيت الخسارة · سُجّلت حركة عكسية',
-      keepLoss: 'الإبقاء على الخسارة', lossCancelFailed: 'تعذّر إلغاء الخسارة. لم يتغير شيء في السجل.',
-      declareTitle: 'تسجيل خسارة في المخزون',
-      declareSub: 'تُخصم فورًا من السجل وتبقى قابلة للتتبع في سجل الهدر.',
-      declareItem: 'المنتج المعني', declareQty: 'الكمية المفقودة', declareReason: 'سبب الخسارة',
-      optPerime: 'انتهاء الصلاحية', optCasse: 'كسر أو تلف', optAvarie: 'عطب أو عيب',
-      optOffert: 'مجاملة تجارية أو هدية', optStaff: 'وجبة الموظفين أو الفريق', optOther: 'سبب آخر',
-      declareNote: 'المبرر أو ملاحظة (اختياري)', declareNotePh: 'مثال: تنتهي الصلاحية في 21/08، برطمان انكسر أثناء الترتيب…',
-      declareSave: 'تسجيل الخسارة', qtyInvalid: 'أدخل كمية صحيحة',
-      lossSavedToast: 'سُجّلت الخسارة وخُصمت من المخزون',
+      lossCancelled: 'ملغاة', keepLoss: 'الإبقاء على الخسارة', lossCancelFailed: 'تعذّر إلغاء الخسارة. لم يتغير شيء في السجل.',
       tabList: 'قائمة عمليات الجرد', tabRollup: 'الفروق المتكررة (تحليل)', newCount: 'جرد جديد',
       countSearchPh: 'ابحث عن جرد أو موظف أو متجر…', countSearchAria: 'البحث في عمليات الجرد',
       statusAll: 'كل الحالات', statusPending: (n) => `للمراجعة (${n})`, statusApplied: 'المقبولة', statusRejected: 'المرفوضة',
@@ -1159,8 +1158,8 @@
       thCountsN: 'عمليات الجرد', thAbsCum: 'الفرق المطلق التراكمي', rollNoCount: 'لا توجد عمليات عد.',
       rollByStore: 'ملخص حسب المؤسسة', thVenue: 'المؤسسة', thNet: 'صافي الفرق', thAbs: 'الفرق المطلق',
       countNotFound: 'الجرد غير موجود',
-      dTitle: (id) => `الجرد رقم ${id}`,
-      dDesc: (store, who, date, time) => `${store} · أرسله ${who} في ${date} على الساعة ${time}`,
+      dTitle: (date) => `جرد يوم ${date}`,
+      dDesc: (store, who, time, ref) => `${store} · أرسله ${who} على الساعة ${time} · المرجع ${ref}`,
       dPending: 'في انتظار مراجعة المالك', dApplied: 'مقبول ومُطبَّق',
       dLines: (n) => `المنتجات المعدودة: ${n}`,
       dTotal: 'إجمالي الفرق بالقيمة:', dReviewNote: 'ملاحظة المراجعة:', dBy: (name) => `(بواسطة ${name})`,
@@ -1173,7 +1172,7 @@
       storeMain: 'المتجر الرئيسي', storeRegister: 'الصندوق الرئيسي',
       roleOwner: 'المالك', roleAdmin: 'مسؤول', roleManager: 'مدير', roleCashier: 'أمين الصندوق', roleServer: 'نادل', roleEmployee: 'موظف',
       replacedBy: (id) => `استُبدل بالجرد ${id}`, unitDefault: 'وحدة',
-      wasteNoteDeclared: (r) => `تصريح بخسارة · ${r}`, wasteNoteCancelled: (ref) => `إلغاء خسارة ${ref}`,
+      wasteNoteDeclared: (r) => `تصريح بخسارة · ${r}`, wasteNoteCancelled: 'خسارة مُلغاة',
       csvCounts: ['معرّف الجرد', 'التاريخ', 'المتجر', 'الموظف', 'الدور', 'الحالة', 'عدد الأسطر', 'صافي الفرق بالدرهم', 'الفرق المطلق بالدرهم', 'المراجع', 'القرار', 'ملاحظة المراجعة'],
       csvWaste: ['التاريخ', 'المنتج', 'الكمية', 'الوحدة', 'السبب', 'القيمة بالدرهم', 'الموظف', 'ملاحظة', 'معرّف الحركة'],
       csvCountsFile: 'سجل-الجرد', csvWasteFile: 'سجل-الهدر',
@@ -1228,7 +1227,7 @@
   function ctReviewNote(note) {
     const s = String(note == null ? '' : note);
     const m = /^Remplacé par (.+)$/.exec(s);
-    return m ? ct('replacedBy', m[1]) : s;
+    return m ? ct('replacedBy', window.KiwiInventory?.shortRef?.(m[1]) || m[1]) : s;
   }
   /* Motif d'une ligne du journal ; un code inconnu (« waste », …) se lit « Perte ». */
   function ctReason(code, isReversal) {
@@ -1239,27 +1238,27 @@
   /* Notes générées par Kiwi (déclaration, annulation) ; une note saisie reste telle quelle. */
   function ctWasteNote(note) {
     const s = String(note == null ? '' : note);
-    let m = /^Déclaration perte · (\S+)$/.exec(s);
+    const m = /^Déclaration perte · (\S+)$/.exec(s);
     if (m) return ct('wasteNoteDeclared', ctReason(m[1]));
-    m = /^Annulation perte (\S+)$/.exec(s);
-    return m ? ct('wasteNoteCancelled', m[1]) : s;
+    return /^Annulation perte \S+$/.test(s) ? ct('wasteNoteCancelled') : s;
   }
   /* Unités canoniques de restaurant-units.js ; sous l'arabe « كغ » comme le
-     reste de la page, sous l'anglais les symboles restent des symboles. */
-  function ctUnit(unit) {
-    const s = String(unit == null ? '' : unit);
-    if (s === 'unité') return ct('unitDefault');
-    const l = lang();
-    if (l !== 'en' && l !== 'ar') return s;
+     reste de la page, sous l'anglais les symboles restent des symboles. `n` accorde le
+     mot (« 0 pièce, 5 pièces », « 0 pieces, 1 piece », « 5 قطع ») ; kg ou L ne bougent pas. */
+  function ctUnit(unit, n) {
+    const s = String(unit == null ? '' : unit), l = lang(), q = n == null || s.length < 3 ? 1 : Math.abs(Number(n));
+    if (l !== 'en' && l !== 'ar') return !(q >= 2) || /[sxz]$/.test(s) ? s : /al$/.test(s) ? s.slice(0, -1) + 'ux' : s + (/eau$/.test(s) ? 'x' : 's');
     const U = {
-      mg: [s, 'ملغ'], g: [s, 'غ'], kg: [s, 'كغ'], ml: [s, 'مل'], cl: [s, 'سل'], L: [s, 'ل'],
+      'pièce': ['piece', 'قطعة'], mg: [s, 'ملغ'], g: [s, 'غ'], kg: [s, 'كغ'], ml: [s, 'مل'], cl: [s, 'سل'], L: [s, 'ل'],
       douzaine: ['dozen', 'دزينة'], lot: ['lot', 'دفعة'], paquet: ['pack', 'رزمة'], sachet: ['sachet', 'كيس صغير'],
       sac: ['bag', 'كيس'], 'boîte': ['box', 'علبة'], carton: ['carton', 'كرتونة'], barquette: ['tray', 'علبة تغليف'],
       bouteille: ['bottle', 'قنينة'], canette: ['can', 'علبة معدنية'], bocal: ['jar', 'برطمان'], pot: ['pot', 'وعاء'],
       bidon: ['jerrycan', 'جالون'], seau: ['bucket', 'سطل'], 'fût': ['keg', 'برميل'], bac: ['tub', 'حوض'],
       botte: ['bunch', 'حزمة'], caisse: ['crate', 'صندوق'], plateau: ['tray', 'صينية'], rouleau: ['roll', 'لفافة'],
     }[s];
-    return U ? U[l === 'en' ? 0 : 1] : s;
+    const w = s === 'unité' ? ct('unitDefault') : U ? U[l === 'en' ? 0 : 1] : '';
+    if (!w || l === 'ar') return q >= 3 && q <= 10 ? { 'قطعة': 'قطع', 'وحدة': 'وحدات', 'دزينة': 'دزينات', 'دفعة': 'دفعات', 'رزمة': 'رزم', 'كيس صغير': 'أكياس صغيرة', 'كيس': 'أكياس', 'علبة': 'علب', 'كرتونة': 'كراتين', 'علبة تغليف': 'علب تغليف', 'قنينة': 'قناني', 'علبة معدنية': 'علب معدنية', 'برطمان': 'برطمانات', 'وعاء': 'أوعية', 'جالون': 'جالونات', 'سطل': 'أسطل', 'برميل': 'براميل', 'حوض': 'أحواض', 'حزمة': 'حزم', 'صندوق': 'صناديق', 'صينية': 'صواني', 'لفافة': 'لفائف' }[w] || w || s : w || s;
+    return q === 1 || w === 'dozen' ? w : w + (/(x|ch)$/.test(w) ? 'es' : 's');
   }
 
   function getWasteMovements(...args) { return stockParts.loss.getWasteMovements.apply(this, args); }
@@ -1268,35 +1267,12 @@
 
   function exportWasteCsv(...args) { return stockParts.loss.exportWasteCsv.apply(this, args); }
 
-  function cancelWasteMovement(movementId) {
-    if (!movementId || !window.KiwiInventory) return;
-    const history = window.KiwiInventory.history() || [];
-    const m = history.find(r => r.id === movementId);
-    if (!m) { window.Kiwi?.toast?.(ct('moveNotFound'), { type: 'warn' }); return; }
-    /* La question passe par la fenêtre partagée (Kiwi.modal), comme l'achat et
-       la réception : traduite, focus dedans puis rendu au bouton d'origine,
-       Échap, la croix ou le fond ferment sans rien écrire. Le focus part sur
-       « Garder la perte » : le choix sûr est celui par défaut. Plus de boîte
-       native (confirm). Sans Kiwi.modal, rien n'est écrit. */
-    const K = window.Kiwi;
-    if (!K || typeof K.modal !== 'function') return;
-    const md = K.modal({
-      title: ct('cancelLossTitle'),
-      width: 480,
-      body: `<p style="margin:0; color:var(--n-700); line-height:1.55;">${esc(ct('cancelLossConfirm', ctNum(Math.abs(m.qty))))}</p>`,
-      foot: `<button class="st-btn" type="button" data-dismiss data-autofocus data-stock-loss-keep>${esc(ct('keepLoss'))}</button><button class="st-btn primary" type="button" data-stock-loss-reverse>${esc(ct('cancelLossTitle'))}</button>`,
-    });
-    md?.el?.querySelector('[data-stock-loss-reverse]')?.addEventListener('click', () => {
-      md.close();
-      const rev = window.KiwiInventory.reverse(m, 'manual', `Annulation perte ${m.refId || m.id}`);
-      if (!rev) { window.Kiwi?.toast?.(ct('lossCancelFailed'), { type: 'warn' }); return; }
-      window.KiwiInventory.sync();
-      window.Kiwi?.toast?.(ct('lossCancelledToast'), { type: 'success' });
-      if (stPageActive) render();
-    });
-  }
+  function cancelledLosses(...args) { return stockParts.lossForm.cancelledLosses.apply(this, args); }
+  function lossReasons(...args) { return stockParts.lossForm.lossReasons.apply(this, args); }
 
-  function openDeclareWasteModal(...args) { return stockParts.loss.openDeclareWasteModal.apply(this, args); }
+  function cancelWasteMovement(...args) { return stockParts.lossForm.cancelWasteMovement.apply(this, args); }
+
+  function openDeclareWasteModal(...args) { return stockParts.lossForm.openDeclareWasteModal.apply(this, args); }
 
   /* ═══════════════════════════════════════════════════════════════════════
    * HISTORIQUE DES INVENTAIRES PHYSIQUES & REVUE PROPRIÉTAIRE
@@ -1385,7 +1361,7 @@
         case 'par':     av = a.parLevel; bv = b.parLevel; break;
         case 'variance':av = variance(a); bv = variance(b); break;
         case 'value':   av = currentStockFor(a) * a.costPerUnit; bv = currentStockFor(b) * b.costPerUnit; break;
-        case 'days':    av = daysOfStock(a); bv = daysOfStock(b); break;
+        case 'days':    av = daysOfStock(a) ?? 1e9; bv = daysOfStock(b) ?? 1e9; break;
         case 'status':  av = ['out','low','ok'].indexOf(statusOf(a)); bv = ['out','low','ok'].indexOf(statusOf(b)); break;
         case 'name':
         default:        av = a.name.toLowerCase(); bv = b.name.toLowerCase(); break;
@@ -1417,16 +1393,16 @@
   function renderItemRow(it) {
     const cur = currentStockFor(it);
     const v = variance(it);
-    const days = daysOfStock(it);
+    const days = daysOfStock(it) ?? 999;   // consommation inconnue : rien, pas « 0 j » en rouge
     const theoretical = theoreticalUsageFor(it);
     const varTip = t('varTip', fmtUnit(it.usageThisWeek, it.unit), fmtUnit(theoretical, it.unit), fmtMad(Math.abs(v) / 100 * theoretical * it.costPerUnit));
     const act = (action, icon, label, write) => `<button${write ? ' data-activation=write' : ''} class="kb-icon sm" type="button" data-action="${action}" data-item-id="${esc(it.id)}" title="${esc(label)}" aria-label="${esc(label)} · ${esc(it.name)}">${kit().ic(icon)}</button>`;
     return `<tr class="st-row-in">
-        <td><b>${esc(it.name)}</b><small>${esc(fmtMad(it.costPerUnit))} / ${esc(it.unit)}</small><small class="st-mid">${esc(catLabel(it.category))} · ${esc(it.supplier.split(' · ')[0])}</small></td>
+        <td><b>${esc(it.name)}</b><small>${esc(fmtMad(it.costPerUnit))} / ${esc(ctUnit(it.unit))}</small><small class="st-mid">${esc(catLabel(it.category))} · ${esc(it.supplier.split(' · ')[0])}</small></td>
         <td class="s">${esc(catLabel(it.category))}</td>
         <td data-l="${esc(t('colStock'))}"><b>${esc(fmtUnit(Math.max(0, cur), it.unit))}</b>${levelBar(it)}</td>
-        <td data-l="${esc(t('colPar'))}">${esc(fmtUnit(it.parLevel, it.unit))}<small>min ${esc(fmtUnit(it.reorderLevel, it.unit))}</small></td>
-        <td class="n${Math.abs(v) > 15 ? ' bad' : Math.abs(v) > 5 ? ' warn' : ''}" data-l="${esc(t('colVar'))}" title="${esc(varTip)}">${esc(fmtPct(v))}</td>
+        <td data-l="${esc(t('colPar'))}">${esc(fmtUnit(it.parLevel, it.unit))}<small>${esc(t('colMin'))} ${esc(fmtUnit(it.lowAt || it.reorderLevel, it.unit))}</small></td>
+        <td class="n${v == null ? ' z' : Math.abs(v) > 15 ? ' bad' : Math.abs(v) > 5 ? ' warn' : ''}" data-l="${esc(t('colVar'))}"${v == null ? '></td>' : ` title="${esc(varTip)}">${esc(fmtPct(v))}</td>`}
         <td class="n k">${esc(fmtMad(cur * it.costPerUnit))}</td>
         <td data-l="${esc(t('colSupplier'))}">${esc(it.supplier.split(' · ')[0])}<small>${esc(actualLastDelivery(it) ? fmtDateShort(actualLastDelivery(it)) : '')}</small></td>
         <td class="n${days >= 7 ? '' : days >= 3 ? ' warn' : ' bad'}${days >= 999 ? ' z' : ''}" data-l="${esc(t('colDays'))}">${days >= 999 ? '' : esc(t('dayShort', Math.round(days)))}</td>
@@ -1443,7 +1419,7 @@
     const cur = currentStockFor(it);
     return `<button type="button" class="st-tile" data-action="stock-item-detail" data-item-id="${esc(it.id)}">
         <span class="st-tile-t"><b>${esc(it.name)}</b><small>${esc(catLabel(it.category))}</small></span>
-        <span class="st-tile-v"><b>${esc(fmtNum(Math.max(0, cur), Number.isInteger(cur) ? 0 : 1))} <i>${esc(it.unit)}</i></b>${statusBadge(it)}</span>
+        <span class="st-tile-v"><b>${esc(fmtNum(Math.max(0, cur), Number.isInteger(cur) ? 0 : 1))} <i>${esc(ctUnit(it.unit, cur))}</i></b>${statusBadge(it)}</span>
         ${levelBar(it)}
         <span class="st-tile-m"><span>${esc(t('par'))} ${esc(fmtUnit(it.parLevel, it.unit))}</span><span>${esc(fmtMad(cur * it.costPerUnit))}</span></span>
       </button>`;
@@ -2013,7 +1989,7 @@
       if (isPhone(contact)) {
         location.href = 'tel:' + phoneDigits(contact);
       } else {
-        window.Kiwi.toast('Pas de numéro · modifiez le fournisseur', { type: 'warn' });
+        window.Kiwi.toast(t('supNoPhone'), { type: 'warn' });
         const sup = getSup().find(s => s.id === supId || s.name === name);
         if (sup) openEditSupplier(sup.id);
       }
@@ -2026,7 +2002,7 @@
         const text = `Bonjour ${name}, `;
         window.open(`https://wa.me/${waDigits(contact)}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
       } else {
-        window.Kiwi.toast('Pas de numéro · modifiez le fournisseur', { type: 'warn' });
+        window.Kiwi.toast(t('supNoPhone'), { type: 'warn' });
         const sup = getSup().find(s => s.id === supId || s.name === name);
         if (sup) openEditSupplier(sup.id);
       }
@@ -2037,9 +2013,9 @@
     H['stock-delete-supplier'] = (el) => confirmDeleteSupplier(el.dataset.supplierId);
 
     // Orders
-    /* « + Nouvelle commande » answered an info toast. It now asks which item,
-       then opens the same quick order as the alert cards. */
-    H['stock-new-order'] = () => openOrderPicker();
+    /* « Nouvelle commande » : un restaurant choisit parmi ses articles, tous fournisseurs (stock/orders.js) ;
+       une boutique garde le choix d'un article puis la commande rapide des alertes. */
+    H['stock-new-order'] = () => (stockParts.orders?.forRestaurant() ? stockParts.orders.open() : openOrderPicker());
     H['stock-ord-detail'] = (el) => window.Kiwi.toast(t('ordDetailToast', el.dataset.orderId), { type: 'info', desc: t('ordDetailDesc') });
     H['stock-ord-edit'] = (el) => window.Kiwi.toast(t('ordEditToast', el.dataset.orderId), { type: 'info' });
     H['stock-ord-cancel'] = (el) => window.Kiwi.toast(t('ordCancelToast', el.dataset.orderId), { type: 'warn' });
@@ -2064,7 +2040,7 @@
     };
 
     // Calendar
-    H['stock-day-detail'] = (el) => openDayDetail(el.dataset.day, el.dataset.dayName);
+    H['stock-day-detail'] = (el) => openDayDetail(el.dataset.day, el.dataset.dayName, el.dataset.date);
 
     Object.keys(H).filter(name => name === 'nav-stock' || name.startsWith('stock-'))
       .forEach(name => { H[name] = stockHandler(H[name]); });
@@ -2186,6 +2162,8 @@
     get rerenderTabBody() { return rerenderTabBody; },
     get openMark86() { return openMark86; },
     get renderAiCard() { return renderAiCard; },
+    get cancelledLosses() { return cancelledLosses; },
+    get lossReasons() { return lossReasons; },
     get ct() { return ct; },
     get ctMad() { return ctMad; },
     get ctNum() { return ctNum; },
@@ -2212,6 +2190,8 @@
     get nutritionKeys() { return nutritionKeys; },
     get allergenKeys() { return allergenKeys; },
     get ciqualPromise() { return ciqualPromise; }, set ciqualPromise(value) { ciqualPromise = value; },
+    get stockOrders() { return stockParts.orders; }, get stockPics() { return stockParts.purchasing.stockPics; },
+    realOrders() { return stShowReal() ? stockParts.orders : null; },   // la démo garde ses livraisons d'exemple
   };
   window.KiwiStockInternal = {
     install(name, factory) { stockParts[name] = factory(stockScope); },
@@ -2219,16 +2199,18 @@
   /* URLs littérales : tools/stamps.js les découvre et remonte au chargeur. */
   const stockUrls = [
     'assets/stock/import.js?v=5',
-    'assets/stock/movements.js?v=3',
-    'assets/stock/overview.js?v=5',
-    'assets/stock/alerts.js?v=10',
-    'assets/stock/loss.js?v=6',
-    'assets/stock/counts.js?v=14',
-    'assets/stock/purchasing.js?v=21',
-    'assets/stock/intake.js?v=24',
+    'assets/stock/movements.js?v=8',
+    'assets/stock/overview.js?v=7',
+    'assets/stock/alerts.js?v=13',
+    'assets/stock/loss.js?v=9',
+    'assets/stock/loss-form.js?v=6',
+    'assets/stock/counts.js?v=16',
+    'assets/stock/purchasing.js?v=25',
+    'assets/stock/intake.js?v=25',
     'assets/stock/photo.js?v=2',
-    'assets/stock/sourcing.js?v=10',
-    'assets/stock/catalog.js?v=15',
+    'assets/stock/sourcing.js?v=11',
+    'assets/stock/orders.js?v=4',
+    'assets/stock/catalog.js?v=19',
     'assets/stock/suppliers.js?v=8',
     'assets/stock/forecast.js?v=3',
   ];
@@ -2265,8 +2247,9 @@
    * inventory the Stock page renders, including edits and physical counts;
    * no demo inventory is copied into a real restaurant. */
   window.KiwiRestaurantStock = {
+    text: fmtUnit,   // « 3 bottes », « 14,8 kg », « 5 قطع » : l'accueil écrit une quantité comme cette page
     items: () => {
-      stEnsureOverlay();
+      stWanted();
       const rows = getInv().map((it) => ({ ...it, currentStock: currentStockFor(it) }));
       const recipeUsage = window.KiwiRestaurantRecipes?.theoreticalUsageMap
         ? window.KiwiRestaurantRecipes.theoreticalUsageMap(currentVenueId(), 7, rows)
@@ -2280,7 +2263,7 @@
      * inventory to resolve units and costs, and it is what computes that usage
      * in the first place: enriching the rows it consumes would recurse. */
     rows: () => {
-      stEnsureOverlay();
+      stWanted();
       return getInv().map((it) => ({ ...it, currentStock: currentStockFor(it) }));
     },
     theoreticalUsage: (stockId) => {

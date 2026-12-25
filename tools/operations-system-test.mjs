@@ -1144,6 +1144,32 @@ const nosyTill = await get(tillCookie, `?merchant=${MERCHANT}&view=audit`);
 ok(nosyTill.status === 403 && nosyTill.data.error === 'owner-session-required',
   'the audit is an owner read — a pairing cookie cannot audit the journal it writes into');
 
+/* ── Une commande au poids, et un registre de décisions qui ne liste que des décisions ── */
+{
+  const weigh = await post(ownerCookie, proc('op:po-kilo-0001', 'create-po', { supplier: 'Ferme Test', lines: [
+    { sku: 'طماطم', label: 'Tomates', unit: 'kg', qty: 2.5, unitPrice: 6.2 }, { sku: 'نعناع', label: 'Menthe', unit: 'KG', qty: 0.75, unitPrice: 10 }] }));
+  const po = weigh.data.command.result.number;
+  ok(weigh.data.command.status === 'draft' && weigh.data.command.result.totalCents === 2300, 'an order by weight takes 2,5 kg and 750 g, and totals them to the centime');
+  const pieces = await post(ownerCookie, proc('op:po-kilo-0002', 'create-po', { supplier: 'Ferme Test', lines: [{ sku: 'OEUF', unit: 'pièce', qty: 2.5, unitPrice: 1 }] }));
+  ok(pieces.data.command.lastError === 'invalid-quantity', 'half a piece is still refused');
+  const grains = await post(ownerCookie, proc('op:po-kilo-0003', 'create-po', { supplier: 'Ferme Test', lines: [{ sku: 'SEL', unit: 'kg', qty: 1.2345, unitPrice: 1 }] }));
+  ok(grains.data.command.lastError === 'invalid-quantity', 'below the gram there is nothing to weigh');
+  await post(ownerCookie, confirmed(proc('op:po-kilo-send', 'submit-po', { po })));
+  const some = await post(ownerCookie, proc('op:po-kilo-get1', 'receive-po', { po, lines: [{ sku: 'طماطم', qty: 1.1 }, { sku: 'نعناع', qty: 0.75 }] }));
+  ok(some.data.command.result.status === 'partial' && some.data.command.result.outstandingUnits === 1.4, 'a weighed delivery says exactly what is still owed, 1,4 kg');
+  ok(db.prepare("SELECT COUNT(*) AS n FROM inventory_movements WHERE merchant = ? AND ref_id = ? AND reason = 'receipt'").get(MERCHANT, po).n === 2, 'two references written in Arabic are two movements, never one');
+  const over = await post(ownerCookie, proc('op:po-kilo-get2', 'receive-po', { po, lines: [{ sku: 'طماطم', qty: 1.401 }] }));
+  ok(over.data.command.lastError === 'exceeds-ordered', 'one gram too many is still too many');
+  const rest = await post(ownerCookie, proc('op:po-kilo-get3', 'receive-po', { po, lines: [{ sku: 'طماطم', qty: 1.4 }] }));
+  ok(rest.data.command.result.status === 'received' && poLine(po, 'طماطم').received_qty === 2.5 && poStock(po, 'receipt') === 3250, 'the rest closes the order, with 3,250 kg in stock');
+  const back = await post(ownerCookie, confirmed(proc('op:po-kilo-back', 'supplier-return', { po, lines: [{ sku: 'طماطم', qty: 0.4 }] })));
+  ok(back.data.command.status === 'completed' && poLine(po, 'طماطم').returned_qty === 0.4 && poStock(po, 'supplier-return') === -400, '400 g go back to the supplier');
+
+  const register = await get(ownerCookie, `?merchant=${MERCHANT}&limit=200`), beats = await get(ownerCookie, `?merchant=${MERCHANT}&limit=200&domain=device`);
+  ok(register.data.commands.length > 0 && !register.data.commands.some((c) => c.action === 'heartbeat'), 'the register of decisions does not list the devices saying they are alive');
+  ok(beats.data.commands.some((c) => c.action === 'heartbeat'), 'asked by its own name, that signal is still there');
+}
+
 /* ── Browser: the client contract, simulated ──────────────────────────────── */
 
 const registrations = {};
@@ -1391,6 +1417,15 @@ ok(/\/assets\/operations\.js\?v=\d+/.test(sw) && /\/assets\/operations-ui\.js\?v
   tenant = 'third-store';
   const stray = await O.whoami(true);
   ok(stray && stray.role === '' && O.allowed('device', 'ack-alert') === false, 'an answer about a different store grants nothing on this one');
+  /* Le tableau de bord demande avant que le code soit tapé : « personne » ne se retient pas, et le code accepté redemande. */
+  let open = false;
+  ctx.fetch = async (url) => (whoCalls++, { ok: true, status: 200, json: async () => (String(url).includes('whoami')
+    ? { ok: true, merchant: tenant, kind: open ? 'owner' : '', role: open ? 'owner' : '' } : { ok: true, command: { status: 'draft' } }) });
+  tenant = 'locked-store';
+  ok(await O.whoami(true) === null && O.actor() === null, 'an answer given to a locked dashboard is not kept as a role');
+  await assert.rejects(O.create('procurement', 'create-po', {}), /permission-denied/, 'still locked: refused'); n++;
+  open = true;
+  ok((await O.create('procurement', 'create-po', {})).ok === true && O.actor().role === 'owner', 'code accepted: the role is asked again before refusing the owner');
 }
 
 console.log(`\n✓ Kiwi Operations — ${n} controls`);

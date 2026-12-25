@@ -203,7 +203,7 @@ html[data-skin-2027="ordering"] .success-recap {
   backdrop-filter: none;
 }
 html[data-skin-2027="ordering"] .success-recap .recap-title { font-size: var(--k-fs-footnote); margin-bottom: var(--k-space-2); }
-html[data-skin-2027="ordering"] .success-note, html[data-skin-2027="ordering"] .thanks-note {
+html[data-skin-2027="ordering"] .success-note {
   font-size: var(--k-fs-footnote);
   line-height: var(--k-lh-footnote);
   color: color-mix(in srgb, var(--k-on-accent) 80%, transparent);
@@ -223,9 +223,10 @@ html[data-skin-2027="ordering"] .success-cta, html[data-skin-2027="ordering"] .r
   transition: transform var(--k-dur-2) var(--k-glide);
 }
 html[data-skin-2027="ordering"] :is(.success-cta, .ready-cta) svg { width: 20px; height: 20px; }
-html[data-skin-2027="ordering"] :is(.success-cta, .ready-cta, .thanks-reorder-btn, .cashier-confirm-btn, .prep-perm-btn):focus-visible { outline: var(--k-focus-w) solid var(--k-on-accent); outline-offset: 2px; }
+html[data-skin-2027="ordering"] :is(.success-cta, .ready-cta, .thanks-reorder-btn):focus-visible { outline: var(--k-focus-w) solid var(--k-on-accent); outline-offset: 2px; }
 html[data-skin-2027="ordering"] .ready-pulse { background: color-mix(in srgb, var(--k-on-accent) 16%, transparent); }
 html[data-skin-2027="ordering"] .ready-top { gap: var(--k-space-8); }
+html[data-skin-2027="ordering"] .ready-where { font-size: var(--k-fs-heading); line-height: var(--k-lh-heading); font-weight: var(--k-fw-body-strong); }
 /* Reduced motion parks the two rings out of sight: frozen mid-swell, the
    outer one cut through the title. */
 @media (prefers-reduced-motion: reduce) {
@@ -240,6 +241,8 @@ html[data-skin-2027="ordering"] .screen-cashier, html[data-skin-2027="ordering"]
 html[data-skin-2027="ordering"] .cashier-mid { gap: var(--k-space-4); }
 html[data-skin-2027="ordering"] .cashier-number { color: var(--k-accent-ink); font-weight: var(--k-fw-display); }
 html[data-skin-2027="ordering"] .cashier-number .hash { color: var(--k-ink-3); opacity: 1; font-weight: var(--k-fw-body); }
+html[data-skin-2027="ordering"] .screen-ready .cashier-number, html[data-skin-2027="ordering"] .screen-ready .cashier-number .hash { color: var(--k-on-accent); }
+html[data-skin-2027="ordering"] .screen-ready .ready-top { gap: var(--k-space-6); }
 html[data-skin-2027="ordering"] .cashier-instruction, html[data-skin-2027="ordering"] .prep-title {
   font-size: var(--k-fs-heading);
   line-height: var(--k-lh-heading);
@@ -248,7 +251,7 @@ html[data-skin-2027="ordering"] .cashier-instruction, html[data-skin-2027="order
   max-width: 320px;
 }
 html[data-skin-2027="ordering"] :is(.cashier-instruction, .prep-title, .prep-note) em { color: var(--k-accent-ink); }
-html[data-skin-2027="ordering"] .cashier-recap, html[data-skin-2027="ordering"] .prep-perm {
+html[data-skin-2027="ordering"] .cashier-recap {
   max-width: 320px;
   padding: var(--k-space-4);
   border-radius: var(--k-r-3);
@@ -261,37 +264,31 @@ html[data-skin-2027="ordering"] .cashier-recap-title { font-size: var(--k-fs-foo
 html[data-skin-2027="ordering"] .cashier-recap-items { font-size: var(--k-fs-callout); line-height: var(--k-lh-callout); color: var(--k-ink-1); }
 html[data-skin-2027="ordering"] .cashier-recap-total { margin-top: var(--k-space-3); padding-top: var(--k-space-3); border-top-color: var(--k-line); align-items: center; font-size: var(--k-fs-callout); color: var(--k-ink-2); }
 html[data-skin-2027="ordering"] .cashier-recap-total strong { font-size: var(--k-fs-heading); font-weight: var(--k-fw-heading); color: var(--k-ink-1); }
-html[data-skin-2027="ordering"] .cashier-bottom { gap: var(--k-space-3); padding-bottom: var(--k-space-2); }
-html[data-skin-2027="ordering"] .cashier-confirm-btn { font-weight: var(--k-fw-body-strong); transition: transform var(--k-dur-2) var(--k-glide); }
-html[data-skin-2027="ordering"] .cashier-confirm-btn svg { width: 20px; height: 20px; }
+html[data-skin-2027="ordering"] .cashier-bottom, html[data-skin-2027="ordering"] .prep-bottom { gap: var(--k-space-3); padding-bottom: var(--k-space-2); }
+html[data-skin-2027="ordering"] .take-state { font-size: var(--k-fs-body); font-weight: var(--k-fw-body-strong); color: var(--k-ink-1); }
+html[data-skin-2027="ordering"] .take-state::before { background: var(--k-accent); }
+html[data-skin-2027="ordering"] .take-more {
+  border-color: var(--k-line);
+  background: var(--k-surface-1);
+  color: var(--k-accent-ink);
+  font-family: var(--k-font);
+  font-size: var(--k-fs-body);
+  font-weight: var(--k-fw-body-strong);
+  transition: transform var(--k-dur-2) var(--k-glide);
+}
+html[data-skin-2027="ordering"] .take-more:focus-visible { outline: var(--k-focus-w) solid var(--k-focus); outline-offset: 2px; }
 html[data-skin-2027="ordering"] .cashier-hint, html[data-skin-2027="ordering"] .prep-note { font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote); color: var(--k-ink-2); }
-html[data-skin-2027="ordering"] .prep-bottom { padding-bottom: var(--k-space-4); }
 html[data-skin-2027="ordering"] .prep-ring { background: var(--k-accent-tint); border-color: var(--k-line); color: var(--k-accent-ink); }
 html[data-skin-2027="ordering"] .prep-ring::before { border-top-color: var(--k-accent); }
 html[data-skin-2027="ordering"] .prep-ring svg { color: var(--k-accent-ink); }
-html[data-skin-2027="ordering"] .prep-eta { font-size: var(--k-fs-callout); color: var(--k-ink-2); }
-html[data-skin-2027="ordering"] .prep-eta strong { font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); color: var(--k-ink-1); margin-inline-start: var(--k-space-1); margin-left: 0; }
 html[data-skin-2027="ordering"] .prep-bar { height: var(--k-space-1); background: var(--k-surface-3); }
 html[data-skin-2027="ordering"] .prep-bar-fill { background: var(--k-accent); }
-html[data-skin-2027="ordering"] .prep-perm { gap: var(--k-space-3); font-size: var(--k-fs-footnote); line-height: var(--k-lh-footnote); color: var(--k-ink-2); }
-html[data-skin-2027="ordering"] .prep-perm .perm-icon { width: var(--k-space-8); height: var(--k-space-8); flex-basis: var(--k-space-8); background: var(--k-accent-tint); color: var(--k-accent-ink); }
-html[data-skin-2027="ordering"] .prep-perm .perm-icon svg { width: 20px; height: 20px; }
-html[data-skin-2027="ordering"] .prep-perm-btn {
-  min-height: 44px;
-  padding-inline: var(--k-space-4);
-  border: 1px solid var(--k-line);
-  background: var(--k-surface-1);
-  color: var(--k-accent-ink);
-  font-size: var(--k-fs-callout);
-  font-weight: var(--k-fw-callout-strong);
-}
-html[data-skin-2027="ordering"] .prep-perm.is-granted { background: var(--k-accent-tint); border-color: transparent; color: var(--k-accent-ink); }
-html[data-skin-2027="ordering"] .prep-perm.is-granted .perm-icon { background: var(--k-accent); color: var(--k-on-accent); }
+@media (prefers-reduced-motion: reduce) { html[data-skin-2027="ordering"] .take-state::before { animation: none; } }
 
 /* ── Pressed, the same everywhere (§10.1): a small settle, no spring. ──── */
-html[data-skin-2027="ordering"] .back-affordance:active, html[data-skin-2027="ordering"] .mode-card:active, html[data-skin-2027="ordering"] .success-cta:active, html[data-skin-2027="ordering"] .ready-cta:active, html[data-skin-2027="ordering"] .thanks-reorder-btn:active, html[data-skin-2027="ordering"] .cashier-confirm-btn:active, html[data-skin-2027="ordering"] .boot-retry:active { transform: scale(0.98); }
+html[data-skin-2027="ordering"] .back-affordance:active, html[data-skin-2027="ordering"] .mode-card:active, html[data-skin-2027="ordering"] .success-cta:active, html[data-skin-2027="ordering"] .ready-cta:active, html[data-skin-2027="ordering"] .thanks-reorder-btn:active, html[data-skin-2027="ordering"] .take-more:active, html[data-skin-2027="ordering"] .boot-retry:active { transform: scale(0.98); }
 @media (prefers-reduced-motion: reduce) {
-  html[data-skin-2027="ordering"] .back-affordance, html[data-skin-2027="ordering"] .mode-card, html[data-skin-2027="ordering"] .success-cta, html[data-skin-2027="ordering"] .ready-cta, html[data-skin-2027="ordering"] .thanks-reorder-btn, html[data-skin-2027="ordering"] .cashier-confirm-btn, html[data-skin-2027="ordering"] .boot-retry { transition: none; }
+  html[data-skin-2027="ordering"] .back-affordance, html[data-skin-2027="ordering"] .mode-card, html[data-skin-2027="ordering"] .success-cta, html[data-skin-2027="ordering"] .ready-cta, html[data-skin-2027="ordering"] .thanks-reorder-btn, html[data-skin-2027="ordering"] .take-more, html[data-skin-2027="ordering"] .boot-retry { transition: none; }
 }
 
 /* ── The menu's two rails on a phone: a pill cut by the screen's edge read

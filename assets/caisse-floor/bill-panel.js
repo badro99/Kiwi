@@ -1,18 +1,19 @@
 
     /* ---------- Toast ---------- */
-    function toast(msg, ms = 3200, kind = '', desc = '') {
-      const lower = String(msg || '').toLowerCase();
-      if (!kind) kind = /refus|erreur|illisible|impossible|requis/.test(lower) ? 'danger' : /d'abord|attention|d\u00e9j\u00e0|scannez/.test(lower) ? 'warn' : 'success';
+    function toast(msg, ms = 3200, kind = '', desc = '') {   /* un texte à la place de la durée est un ton (« danger ») ou l'explication : pris pour des millisecondes, le message partait en un clin d'œil */
+      if (typeof ms === 'string') { if (/^(ok|info|warn|danger|success)$/.test(ms)) kind = kind || ms.replace('ok', 'success'); else desc = desc || ms; ms = 6000; }
+      const t = `${msg || ''} ${desc || ''}`.toLowerCase();   // sans ton donné, on le lit dans les mots, dans les trois langues
+      if (!kind) kind = /refus|erreur|illisible|impossible|requis|échou|non (émis|enregistr|imprim|envoy|restaur)|fail|error|could not|تعذ|فشل|خطأ|رفض/.test(t) ? 'danger' : /d'abord|d’abord|attention|déjà|scannez|indisponible|injoignable|introuvable|suspendu|inutilisable|à (vérifier|rapprocher|régulariser)|paiement commencé|first|already|unavailable|unreachable|not found|suspended|غير متاح|غير متصل|أولاً|بالفعل|معلّق/.test(t) ? 'warn' : 'success';
       if (window.KiwiCaisseLang) { msg = window.KiwiCaisseLang.tr(msg); if (desc) desc = window.KiwiCaisseLang.tr(desc); }
       const el = document.createElement('div');
       el.className = `toast is-${kind}`;
       el.setAttribute('role', kind === 'danger' ? 'alert' : 'status');
       const copy = document.createElement('span'); copy.className = 'toast-copy';
       const title = document.createElement('span'); title.className = 'toast-title'; title.textContent = msg;
-      copy.appendChild(title);
-      if (desc) { const detail = document.createElement('span'); detail.className = 'toast-desc'; detail.textContent = desc; copy.appendChild(detail); }
+      copy.appendChild(title); if (desc) { const detail = document.createElement('span'); detail.className = 'toast-desc'; detail.textContent = desc; copy.appendChild(detail); }
       el.appendChild(copy);
-      $('#toast-stack').appendChild(el);
+      const stack = $('#toast-stack'), place = () => stack.classList.toggle('over', !!document.querySelector('.modal-veil.is-open, .kiwi-ask')); stack.appendChild(el); requestAnimationFrame(place);   /* une fenêtre est ouverte : en haut, ses boutons sont en bas */
+      if (!toast.follows) { toast.follows = true; document.addEventListener('click', () => { if (stack.childElementCount) setTimeout(place, 60); }, true); }   /* le message était là avant elle : « sur le ticket » couvrait le dernier moyen de paiement */
       setTimeout(() => { el.classList.add('fade'); }, ms);
       setTimeout(() => { el.remove(); }, ms + 280);
       try { window.dispatchEvent(new CustomEvent('kiwi:toast', { detail: { title: String(msg || ''), desc: String(desc || ''), type: kind } })); } catch (_) {}
@@ -37,13 +38,13 @@
     }
 
     function renderRightPanel(id) {
-      const t = tables[id];
+      const t = tables[id]; if (!t) return;   // la table vient d'être retirée du plan sur un autre écran
       const lines = generateOrder(id, t);
       const total = lines.reduce((sum, l) => sum + l.total, 0);
       // La note change → la fiche client attachée suit (ou se détache).
       try { renderSaleClient(); } catch (_) {}
 
-      $('#rp-table').textContent = `${id} · ${t.covers} couvert${t.covers > 1 ? 's' : ''}`;
+      $('#rp-table').textContent = `Table ${id} · ${t.covers} couvert${t.covers > 1 ? 's' : ''}`;
 
       const subEl = $('#rp-substatus');
       const flag = t.status === 'bgha-ykhlass' ? 'bgha-ykhlass' : (t.status === 'a-commander' ? 'a-commander' : 'ka-yaklo');
@@ -352,7 +353,7 @@
           delete orders[id]; // clear order
           currentOrder().removeTable(id); // clear cashier-built order
           tableSettlement().project(tables[id], {}, ['discount']); // clear remise · table reset
-          tableSettlement().project(tables[id], {}, ['orderNo']); // next party gets its own order number
+          tableSettlement().project(tables[id], {}, ['orderNo', 'client']); // next party gets its own order number
           refreshTableNode(id);
           try { persistShift(); } catch (_) {}
         }

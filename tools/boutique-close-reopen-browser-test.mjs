@@ -22,7 +22,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
-import { openFloat, moreAct, encaisserSel } from './surface-matrix-credit-lib.mjs';
+import { openFloat, moreAct, encaisserSel, closeDetail, zTap } from './surface-matrix-credit-lib.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -115,16 +115,14 @@ try {
     const head = () => text(page, `#${T.p}-today`).then(nbsp);
     const openClose = async () => {
       await moreAct(page, `#${T.p}-close-day`); await sleep(300);   // Fin de service lives in the 2027 drawer
-      await page.waitForSelector(`#${T.p}-cloture.is-open #bqclo-count`, { timeout: 15000 });
+      await closeDetail(page, T.p);
       return nbsp(await text(page, `#${T.p}-cloture`));
     };
     const closeTill = async (how) => {
       const clo = await openClose();
       await page.click('#bqclo-close');
-      await page.waitForSelector(`#${T.p}-zsheet.is-open`, { timeout: 15000 });
-      await click(page, how === 'print' ? '#bqzs-print' : '#bqzs-skip');
-      if (how === 'print') { await sleep(1500); await click(page, '#bqzs-skip'); }
-      await page.waitForNavigation({ waitUntil: 'load', timeout: 20000 });
+      if (how === 'print') { await zTap(page, 'print', T.p); await sleep(1500); }
+      await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 20000 }), zTap(page, 'done', T.p)]);
       return clo;
     };
     const dayReport = () => page.evaluate((slug) => { const DR = window.KiwiDayReport; const r = DR.load(DR.businessDay(Date.now()), slug);

@@ -32,6 +32,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 html[data-skin-2027="till"] #pos-boutique {
+  --bq-warn: var(--k-warning); --bq-warn-bg: var(--k-warning-tint); --bq-ok-bg: var(--k-accent-tint);
   background-color: var(--k-bg);
   color: var(--k-ink-1);
   font-family: var(--k-font);
@@ -57,7 +58,7 @@ html[data-skin-2027="till"] #pos-boutique .bq-card-price:not(._), html[data-skin
    restent, parce qu'elles sont alors le seul moyen de saisir le fond. */
 html[data-skin-2027="till"] #bq-clockin.bq-float-kit .clockin-float:not(.k-shown) { display: none; }
 html[data-skin-2027="till"] #bq-clockin { background-color: var(--k-bg); color: var(--k-ink-1); font-family: var(--k-font); }
-html[data-skin-2027="till"] #bq-clockin .clockin-brand img { content: url("kiwi-newlogo.svg"); height: 32px; }
+html[data-skin-2027="till"] #bq-clockin .clockin-brand img { height: 32px; } /* le logo clair ou sombre : caisse-shell-payment.css */
 html[data-skin-2027="till"] #bq-clockin .clockin-tagline, html[data-skin-2027="till"] #bq-clockin .clockin-role, html[data-skin-2027="till"] #bq-clockin .clockin-date { color: var(--k-ink-3); font-family: var(--k-font); }
 html[data-skin-2027="till"] #bq-clockin .clockin-greet em { font-family: var(--k-font); color: var(--k-accent-ink); }
 html[data-skin-2027="till"] #bq-clockin .clockin-clock { font-family: var(--k-font); font-variant-numeric: tabular-nums; color: var(--k-ink-1); }
@@ -293,6 +294,7 @@ html[data-skin-2027="till"] #pos-boutique .bq-btn {
 html[data-skin-2027="till"] #pos-boutique .bq-btn.primary, html[data-skin-2027="till"] #pos-boutique .bq-btn.is-done {
   background-color: var(--k-accent); color: var(--k-on-accent); box-shadow: var(--k-shadow-1);
 }
+html[data-skin-2027="till"] #pos-boutique .bq-btn:disabled { opacity: 1; background-color: var(--k-surface-3); color: var(--k-ink-3); box-shadow: none; }
 html[data-skin-2027="till"] #pos-boutique .bq-chip {
   min-height: 36px; border-radius: 999px;
   background-color: var(--k-surface-2); color: var(--k-ink-2); border-color: var(--k-line);
@@ -619,17 +621,15 @@ html[data-skin-2027="till"] #pos-boutique .bqx-scanbox:has(input:focus-visible) 
 html[data-skin-2027="till"] #pos-boutique .bqx-head { padding-inline-end: 64px; }
 
 /* Fiche article en lecture (prix et tailles gérés au tableau de bord) :
-   le × se posait sur « Modifier dans le tableau de bord », « 8 en stock »
-   répétait le sous-titre dans une boîte seule, et chaque ligne laissait sa
+   le × se posait sur « Modifier dans le tableau de bord », et chaque ligne laissait sa
    moitié droite vide (la colonne des boutons n'existe qu'en modification). */
 html[data-skin-2027="till"] #pos-boutique .bqi-modh { padding-inline-end: 64px; }
-html[data-skin-2027="till"] #pos-boutique .kbs-top:has(> span:only-child) { display: none; }
 html[data-skin-2027="till"] #pos-boutique .kbs-row:has(> span:last-child:empty) { grid-template-columns: 64px minmax(0, 1fr); }
 html[data-skin-2027="till"] #pos-boutique .kbs-row > span:last-child:empty { display: none; }
 html[data-skin-2027="till"] #pos-boutique .kbs-row:has(> span:last-child:empty) .kbs-mid { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 html[data-skin-2027="till"] #pos-boutique .kbs-row:has(> span:last-child:empty) .kbs-have { font-size: 13px; font-weight: 600; color: var(--k-ink-1); }
 html[data-skin-2027="till"] #pos-boutique .kbs-row:has(> span:last-child:empty) .kbs-have.is-out { color: var(--k-danger); }
-html[data-skin-2027="till"] #pos-boutique .kbs:has(> .kbs-top > span:only-child) .kbs-colhead { margin-top: 12px; }
+html[data-skin-2027="till"] #pos-boutique .kbs > .kbs-colhead:first-child { margin-top: 12px; }
 
 /* Échanges & avoirs : l'en-tête court sur toute la page, les tickets
    tenaient dans une colonne de 720 px au milieu ; rien n'était aligné. Sur
@@ -642,6 +642,16 @@ html[data-skin-2027="till"] #pos-boutique .kbs:has(> .kbs-top > span:only-child)
   html[data-skin-2027="till"] #pos-boutique .bq-ret-inner > * { margin: 0; }
   html[data-skin-2027="till"] #pos-boutique .bq-ret-inner > :not(.bq-sale) { grid-column: 1 / -1; }
 }
+
+/* Le motif du retour se lit à gauche, sur toute la largeur de la carte (la marge
+   automatique du mot « Date » le poussait à droite, dans un bloc rentré). */
+html[data-skin-2027="till"] #pos-boutique .bq-sale .bq-ret-bar { margin-inline: 0; }
+html[data-skin-2027="till"] #pos-boutique :is(.bq-sale, .bq-ret-inner) .bq-ret-bar-lbl { flex: 1 0 100%; margin-inline-start: 0; }
+html[data-skin-2027="till"] #pos-boutique .bq-exch-cancel { min-height: 44px; padding-inline: 14px; font-size: 13px; }
+/* 24 déc. 2026 · rien sous 12 px dans une vente rendue : le moyen de paiement était à 10, l'heure et « Voir » à 11. */
+html[data-skin-2027="till"] #pos-boutique .bq-pill { font-size: 12px; }
+html[data-skin-2027="till"] #pos-boutique .bq-sale-when { font-size: 13px; }
+html[data-skin-2027="till"] #pos-boutique .bq-favoir .see { font-size: 13px; }
 
 /* Vendus : la bande de chiffres touchait la carte du dessous, et la période
    choisie se peignait en noir d'encre, seule pastille noire de la caisse. */
@@ -696,7 +706,11 @@ html[data-skin-2027="till"] #pos-boutique .bq-cat.on .bq-cat-ct {
   font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout);
 }
 html[data-skin-2027="till"] #pos-boutique .bq-cat.on .bq-cat-ct { color: var(--k-ink-2); }
-html[data-skin-2027="till"] #pos-boutique .bq-prc-scope.on svg { color: var(--k-accent-ink); }
+html[data-skin-2027="till"] #pos-boutique .bq-prc-scope.on svg, html[data-skin-2027="till"] #pos-boutique .bq-reward-row.is-on svg, html[data-skin-2027="till"] #pos-boutique .bq-reward-row.is-on .edit { color: var(--k-accent-ink); }
+/* La récompense de fidélité : « Annuler » était menthe sur papier, illisible (25 déc. 2026) ; ce qu'elle
+   donne se lit en entier, sur deux lignes plutôt que coupé par « … ». */
+html[data-skin-2027="till"] #pos-boutique .bq-reward-row .l b, html[data-skin-2027="till"] #pos-boutique .bq-reward-row .l span, html[data-skin-2027="till"] #pos-boutique .bq-reward-row .edit { font-size: var(--k-fs-footnote); }
+html[data-skin-2027="till"] #pos-boutique .bq-reward-row .l b { white-space: normal; }
 html[data-skin-2027="till"] #pos-boutique .bq-reward-row.is-on .l span,
 html[data-skin-2027="till"] #pos-boutique .bq-seg-it.on small { color: var(--k-ink-2); opacity: 1; }
 /* La piste d'un segment (taille, mode de remise) : le fond du kit. */

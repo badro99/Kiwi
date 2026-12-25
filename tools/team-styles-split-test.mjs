@@ -14,7 +14,9 @@ const original = gunzipSync(fs.readFileSync('tools/fixtures/team-styles/original
  * table and avatar rules. The changed hunks are [now, then] pairs in the team-owners since-template fixture, undone here
  * so the frozen original stays untouched. */
 const template = JSON.parse(read('tools/fixtures/team-owners/since-template.json'));
-const undo = (key, text) => (template[key] || []).reduce((acc, [now, then]) => { assert.equal(acc.split(now).length, 2, key + ': one template change'); return acc.replace(now, () => then); }, text);
+/* A version stamp inside a pair moves on every bump: it is not a change of the pair (same rule as since-template.cjs). */
+const anyStamp = (now) => new RegExp(now.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\?v=\d+/g, '\\?v=\\d+'), 'g');
+const undo = (key, text) => (template[key] || []).reduce((acc, [now, then]) => { assert.equal((acc.match(anyStamp(now)) || []).length, 1, key + ': one template change'); return acc.replace(anyStamp(now), () => then); }, text);
 const body = original.slice(map.start, map.end), source = undo('raw:assets/team/styles.js', read('assets/team/styles.js'));
 assert.equal(hash(original), map.sha256);
 assert.equal(hash(body), map.bodyHash);

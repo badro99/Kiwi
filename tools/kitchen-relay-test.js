@@ -282,14 +282,14 @@ const SW = fs.readFileSync(path.join(ROOT, 'kiwi-sw.js'), 'utf8');
   ok('la caisse charge le relais', /assets\/kitchen-relay\.js/.test(CAISSE));
   ok('…puis une file papier durable et dédupliquée',
     /assets\/kitchen-print-queue\.js/.test(CAISSE)
-      && /DONE_PREFIX/.test(PRINT_QUEUE) && /function retryNow\(\)/.test(PRINT_QUEUE));
+      && /DONE_PREFIX/.test(PRINT_QUEUE) && /function retryNow\(/.test(PRINT_QUEUE));
   ok('une mesa envoyée en cuisine part sur le réseau',
     /function sendTableToKitchen[\s\S]{0,4200}?relayToKitchen\(order\)/.test(CAISSE));
   ok('une vente à emporter aussi',
-    /* 2000 : la commande porte sa livraison (plateforme, numéro, frais) AVANT
+    /* 2400 : la commande porte sa livraison (plateforme, numéro, frais) AVANT
        d'être relayée, et ces lignes vivent entre les deux. */
-    /function createTakeawayKitchenOrder\(lines\)[\s\S]{0,2000}?relayToKitchen\(order\)/.test(CAISSE)
-      && /function sendToKitchen\((?:course)?\)[\s\S]{0,3200}?createTakeawayKitchenOrder\(cart\)/.test(CAISSE));   /* 3200 : le service par plats (29 nov.) passe avant la vente à emporter */
+    /function createTakeawayKitchenOrder\(lines\)[\s\S]{0,2400}?relayToKitchen\(order\)/.test(CAISSE)
+      && /function sendToKitchen\((?:course)?\)[\s\S]{0,3600}?createTakeawayKitchenOrder\(cart\)/.test(CAISSE));   /* 3600 : le service par plats (29 nov.) passe avant la vente à emporter */
   const relayFn = (CAISSE.match(/function relayToKitchen\(order\)\s*\{[\s\S]{0,4200}?\n {4}\}/) || [''])[0];
   ok('le bon porte le poste de chaque ligne', /station: \(i\.stations && i\.stations\[0\]\)/.test(relayFn));
   /* Sans cette inscription, le sondage retrouverait notre propre bon six
@@ -341,7 +341,7 @@ const SW = fs.readFileSync(path.join(ROOT, 'kiwi-sw.js'), 'utf8');
       && /stationReady: l\.stationReady === true/.test(CAISSE));
   ok('la caisse conserve la progression accepter par poste',
     /stationAccepted: l\.stationAccepted === true/.test(CAISSE)
-      && /opPush\(o, 'cooking', station \? \{ station \} : \{\}\)/.test(CAISSE));
+      && /opTell\(o, 'cooking', \{ station \}\)/.test(CAISSE));
 
   ok('le relais rejoue les envois perdus', /function schedule\(\)/.test(RELAY) && /RETRY_MS/.test(RELAY));
   ok('un refus de fond n’est pas rejoué indéfiniment',

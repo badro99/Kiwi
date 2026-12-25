@@ -336,11 +336,16 @@
     var m = merchant();
     if (!m || !ticket || !ticket.id) return Promise.resolve({ ok: false, skipped: true });
     var lines = (ticket.lines || []).filter(function (l) { return l && l.name; });
-    if (!lines.length) return Promise.resolve({ ok: false, skipped: true });
-    return post({
+    /* Un plat en plus sur une commande à emporter déjà partie (_queue-more.js) :
+     * `more` la nomme, `keep` dit ce qu'il reste des lignes d'un téléphone. */
+    var keep = ticket.more && Array.isArray(ticket.keep) ? ticket.keep.slice(0, 60) : undefined;
+    if (!lines.length && !keep) return Promise.resolve({ ok: false, skipped: true });
+    var body = {
       merchant: m,
       create: {
         id: ticket.id,
+        more: ticket.more || undefined,
+        keep: keep,
         mode: ticket.mode === 'takeout' ? 'takeout' : 'table',
         table: ticket.table || '',
         server: ticket.server || '',
@@ -356,8 +361,16 @@
         course: ticket.course === 'suite' ? 'suite' : undefined,
         following: Array.isArray(ticket.following) && ticket.following.length ? ticket.following.slice(0, 40) : undefined,
       },
-    }, false);
+    };
+    /* La commande attend encore le réseau : le serveur ne la connaît pas, son
+     * plat en plus attend derrière elle, dans l'ordre. */
+    if (ticket.more && readQ().some(function (x) { return x && x.create && (x.create.id === ticket.more || x.create.more === ticket.more); })) {
+      var queued = enqueue(body);
+      return Promise.resolve({ ok: false, retryLater: true, queued: queued === true, full: queued === 'full' || undefined, offline: true });
+    }
+    return post(body, false);
   }
+  function waiting(id) { return readQ().some(function (x) { return x && x.create && x.create.id === id; }); }
 
   /* ── Le passe ne doit jamais attendre une réponse qui ne vient pas ────────
    * Le relevé et les gestes de la cuisine n'avaient aucun délai. Une seule
@@ -573,6 +586,7 @@
     now: serverNow,
     hm: hm,
     pending: pending,
+    waiting: waiting,
     timeoutMs: KITCHEN_TIMEOUT_MS,
     voidLine: voidLine,
     ackVoid: ackVoid,

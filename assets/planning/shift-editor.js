@@ -1,7 +1,7 @@
 /* Planning shift-editor. Exports: closeShiftPop, planCellHtml, planDaysHtml, shiftCellInner, shiftCellTitle.
- * Reads injected helpers: AVATAR_COLORS, HHMM_RE, addDays, applyLiveTeam, buildPeriod, compactPeriods, dateLocale, esc, fmtDur, fmtHours, fmtPay, fromISO, getMembers, getShifts, handlers, hourlyPayFor, initials, isRated, jobName, live, memberFullName, normShift, payCents, saveCustomTeams, shiftHours, shiftIsNextDay, shiftMinutes, t, teamKey, toISO, toast, trLang, visibleDays.
+ * Reads injected helpers: AVATAR_COLORS, HHMM_RE, addDays, applyLiveTeam, buildPeriod, compactPeriods, dateLocale, esc, fmtDur, fmtHours, fmtPay, fromISO, getMembers, getShifts, handlers, hourlyPayFor, initials, isRated, jobName, live, memberFullName, normShift, payCents, planPane, saveCustomTeams, shiftHours, shiftIsNextDay, shiftMinutes, t, teamKey, toISO, toast, trLang, visibleDays.
  * Reads window: KiwiVenue, __kiwiTeamV2, addEventListener, innerHeight, innerWidth, matchMedia, removeEventListener. Mutable UI state is private to this factory. */
-export function createShiftEditor({ AVATAR_COLORS, HHMM_RE, addDays, applyLiveTeam, buildPeriod, compactPeriods, dateLocale, esc, fmtDur, fmtHours, fmtPay, fromISO, getMembers, getShifts, handlers, hourlyPayFor, initials, isRated, jobName, live, memberFullName, normShift, payCents, saveCustomTeams, shiftHours, shiftIsNextDay, shiftMinutes, t, teamKey, toISO, toast, trLang, visibleDays }) {
+export function createShiftEditor({ AVATAR_COLORS, HHMM_RE, addDays, applyLiveTeam, buildPeriod, compactPeriods, dateLocale, esc, fmtDur, fmtHours, fmtPay, fromISO, getMembers, getShifts, handlers, hourlyPayFor, initials, isRated, jobName, live, memberFullName, normShift, payCents, planPane, saveCustomTeams, shiftHours, shiftIsNextDay, shiftMinutes, t, teamKey, toISO, toast, trLang, visibleDays }) {
   let shiftPop = null;
 
   const currentVenueKey = () => teamKey(window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' });
@@ -196,6 +196,7 @@ export function createShiftEditor({ AVATAR_COLORS, HHMM_RE, addDays, applyLiveTe
       days.forEach((d) => { writeShift(mid, d, val); paintShiftCell(mid, d); });
       updateShiftTotals();
       refreshNextDayLegend();
+      refreshSummary();
       saveCustomTeams();
       closeShiftPop();
       if ($week.checked && days.length > 1) toast(T.plWeekApplied(days.length), { type: 'success' });
@@ -234,6 +235,26 @@ export function createShiftEditor({ AVATAR_COLORS, HHMM_RE, addDays, applyLiveTe
     if (shiftPop && shiftPop.mid === mid && shiftPop.day === day) { closeShiftPop(); return; }
     openShiftPop(el, mid, day);
   };
+
+  /* Ce qui se lit au-dessus de la grille (chiffres, état du brouillon, alertes) suit la case qu'on
+   * vient de remplir : la page annonçait encore « Rien de planifié pour l'instant » après une semaine
+   * entière. On recalcule le volet et on n'échange que ces quatre blocs, la grille reste en place. */
+  let summaryTurn = 0;
+  function refreshSummary() {
+    const turn = ++summaryTurn;
+    setTimeout(() => {
+      const host = planHost(), table = host && host.querySelector('.kt-plan-table');
+      if (!table || turn !== summaryTurn) return;
+      const fresh = document.createElement('template');
+      fresh.innerHTML = planPane(table.querySelectorAll('thead .kt-h-totalhead').length > 1);
+      ['.kx-kpi-strip', '.kpg-card-head .kpg-chips', '.kt-plan-status', '.kt-plan-issues'].forEach((sel) => {
+        const now = host.querySelector(sel), next = fresh.content.querySelector(sel);
+        if (now && next) now.replaceWith(next);
+        else if (now) now.remove();
+        else if (next) host.querySelector('.kt-plan-hint')?.insertAdjacentElement('afterend', next);
+      });
+    }, 120);   // les icônes se dessinent seules (material-icons.js observe la page)
+  }
 
   /* Totaux du planning recalculés en place — jumeau de updateHourTotals(). */
   function updateShiftTotals() {

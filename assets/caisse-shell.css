@@ -54,7 +54,7 @@
 
       --sans:  "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
       --serif: "Inter Tight", "Times New Roman", serif;
-      --mono:  Arial, Helvetica, sans-serif;
+      --mono:  "Kiwi Arabic", Arial, Helvetica, sans-serif;
 
       --r-md: 10px;
       --r-lg: 12px;
@@ -129,6 +129,17 @@
          blanche dans les deux thèmes et se détache nettement du charbon. */
       color-scheme: dark;
     }
+    /* 24 déc. 2026 · de nuit, l'accent est celui du kit. --atlas n'avait aucune valeur de nuit : ce qui s'écrit avec
+       (« Sans étiquette », les liens des fenêtres de la boutique) restait vert foncé sur noir, et --forest portait du
+       blanc à 2,5. Posé sur body : c'est là que --k-* suit le réglage de la caisse, et pas seulement l'appareil.
+       --on-atlas = l'encre posée SUR ces verts, --riad-ink = le vert profond employé comme texte ; de jour ni l'un ni
+       l'autre n'existe, chaque règle garde sa valeur. Les gris --n-300 à --n-800 n'avaient pas de nuit non plus : 190
+       petits textes gris foncé sur noir. Le papier (reçu, bon, étiquette) garde ses couleurs de jour : print-paper.css. */
+    html[data-caisse-theme="dark"] body, html[data-caisse-theme="dark"] .vx-screen, html[data-caisse-theme="dark"] .px-screen {
+      --atlas: var(--k-accent, #17B98A); --forest: var(--k-accent, #17B98A); --on-atlas: var(--k-on-accent, #04140D); --riad-ink: var(--k-accent-ink, #5FD9A3);
+      --n-100: var(--k-surface-2, #1C2220); --n-300: var(--k-line-strong, #5C645F); --n-400: var(--k-ink-3, #848B85); --n-500: var(--k-ink-2, #B3B9B4);
+      --n-600: var(--k-ink-2, #B3B9B4); --n-700: var(--k-ink-1, #F2F0EA); --n-800: var(--k-ink-1, #F2F0EA);
+    }
 
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
@@ -168,7 +179,7 @@
       display: none;
       height: 40px;
       background: var(--forest);
-      color: #fff;
+      color: var(--on-atlas, #fff);
       align-items: center;
       padding: 0 16px;
       font-size: 11px;
@@ -582,7 +593,10 @@
       gap: 14px; flex-wrap: wrap; row-gap: 10px;
       padding: 18px 24px 14px;
     }
-    .main-head[hidden] { display: none; }
+    /* Ce que le code éteint ne se voit pas : le display d'une classe battait le [hidden] du navigateur (« Libérer la table » sur une table libre, 24 déc. 2026). */
+    [hidden] { display: none !important; }
+    /* Chrome peint en bleu la croix qui vide un champ de recherche : la seule touche bleue des caisses. */
+    input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1); cursor: pointer; }
     .main-title { font-size: 16px; font-weight: 600; color: var(--ink); white-space: nowrap; }
     .main-title .demo-badge {
       display: inline-flex; align-items: center; vertical-align: 2px;

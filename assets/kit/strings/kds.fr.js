@@ -35,7 +35,7 @@
   "kds.input.bump": "Clavier de rappel",
   "kds.input.readonly": "Écran mural en lecture seule",
   "kds.compressed": "{n, plural, one {{n} article} many {{n} articles} other {{n} articles}}",
-  "kds.newer_open": "Voir les commandes plus récentes",
+  "kds.newer_open": "Commandes plus récentes",
   "kds.no_preparing": "Aucun plat en cours",
   "kds.no_ready": "Le passe est vide",
   "kds.loading": "Chargement des bons",

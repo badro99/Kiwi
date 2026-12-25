@@ -1,6 +1,6 @@
 {
   "file": "assets/venues.js",
-  "sha256": "adee48d6169249c9871154fd21affb4505ed05771b924e9e30e8bf58fb437a37",
+  "sha256": "07647c59dc465721a36d1ada56ea088b1ee006c7e437c2cb7567f58ef2645ca4",
   "parts": [
     "assets/venues/data.js",
     "assets/venues/helpers.js"

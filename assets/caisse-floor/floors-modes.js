@@ -192,7 +192,7 @@
         };
         if (hasLiveVisit && previous) {
           if (+previous.covers > 0) rebuilt.covers = +previous.covers;
-          ['orderStartedAt', 'timerSession', 'orderNo', 'discount', 'reopenRef', 'reopenSessionId', 'reopenedBill', 'settlement'].forEach((field) => {
+          ['orderStartedAt', 'timerSession', 'orderNo', 'discount', 'client', 'reopenRef', 'reopenSessionId', 'reopenedBill', 'settlement'].forEach((field) => {
             if (previous[field] != null) rebuilt[field] = previous[field];
           });
         }
@@ -311,7 +311,7 @@
 
       // Reset right panel · persist any À emporter edit, drop the edit state
       if (vrapEditingNum != null) { saveVrapEdits(); currentOrder().setEditing(null); currentOrder().replaceCart([]); }
-      currentOrder().setDiscount(null);
+      if (!cart.length) currentOrder().setDiscount(null);
       // Changer de mode change de note : la fiche client attachée se relâche.
       try { renderSaleClient(); } catch (_) {}
       if (newMode === 'salle') {
@@ -319,7 +319,7 @@
         if (selectedId) renderRightPanel(selectedId);
         else showEmpty();
       } else if (newMode === 'order') {
-        currentOrder().replaceCart([]);
+        if (typeof takeawayPark === 'function') takeawayPark(); else currentOrder().replaceCart([]);
         setVrapView('builder');
         renderOrderPanel(selectedId);
       } else if (newMode === 'waitlist') {
@@ -327,7 +327,7 @@
         renderWaitlist();  // the right addition panel is hidden via body[data-mode] CSS
       } else {
         if (selectedId) { setCaisseTableLock(selectedId, 'release'); selectedId = null; }
-        setVrapView('board');
+        setVrapView(typeof takeawayBack === 'function' && takeawayBack() ? 'builder' : 'board');
         showPayButtons(false);
         renderCart();
       }

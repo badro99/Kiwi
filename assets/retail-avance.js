@@ -146,7 +146,7 @@ export const heldUntilText = (until) => Number(until) > 0 && !isNoExpiry(until) 
 export function accountOptionHtml(show, customerId, amountText, cls) {
   if (!show) return '';
   return `<button class="${cls}-pay-opt" data-${cls}-m="compte">
-    <span class="ic"><img src="assets/icons/material/account_balance_wallet.svg" alt=""></span>
+    <span class="ic"><i data-icon="account_balance_wallet"></i></span>
     <span class="l"><b>${tr('Compte client')}</b><span>${customerId ? tr('Tout le ticket à régler plus tard, suivi dans Acomptes') : tr('Choisir d’abord la cliente sur le ticket')}</span></span>
     <span class="amt">${amountText}</span>
   </button>`;
@@ -176,7 +176,7 @@ export function accountStep(el, s) {
 export function avanceOptionHtml(show, customerId, cls) {
   if (!show) return '';
   return `<button class="${cls}-pay-opt" data-${cls}-m="avance">
-    <span class="ic"><img src="assets/icons/material/pending_actions.svg" alt=""></span>
+    <span class="ic"><i data-icon="pending_actions"></i></span>
     <span class="l"><b>${tr('Avance')}</b><span>${customerId ? tr('La cliente verse une partie, la pièce est gardée à son nom') : tr('Choisir d’abord la cliente sur le ticket')}</span></span>
   </button>`;
 }

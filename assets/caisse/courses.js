@@ -195,6 +195,15 @@
         return visuals.some(v => v.station) ? { ...l, visuals, opts: l.opts.filter(o => kitchenVisuals({ ...l, opts: [o] }).every(v => !v.station || v.stay)) } : l;
       }));
     }
+    /* Un service repris peut contenir des lignes d'une version précédente : des
+       frais parmi les plats, un plat sans poste. Une seule suffisait à arrêter
+       l'écran de toute la cuisine : elles sont remises en ordre avant lecture. */
+    function kitchenLinesReady(o) {
+      if (o.items.some(i => !i || i.kind === 'fee')) o.items = o.items.filter(i => i && i.kind !== 'fee');
+      o.items.forEach((i) => {
+        if (!Array.isArray(i.stations) || !i.stations.length) i.stations = [kdsStationFor(menuLineFind(m => m.name === i.n))];
+      });
+    }
     /* Ce qu'un poste (ou « Toutes ») affiche d'un bon : chaque plat une seule fois. */
     function kdsShown(items, station) { return KiwiKitchenSides.stationLines(items, station == null ? kdsActiveStation : station, i => i.stations[0]); }
     /* Une commande à emporter rouverte : chaque plat garde ses choix du bar, dans sa nouvelle quantité. */

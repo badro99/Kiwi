@@ -433,7 +433,9 @@ function pdsWriteLocal(state, noStamp) {
       var vid = (window.KiwiVenue && window.KiwiVenue.getVenue && window.KiwiVenue.getVenue()) || '';
       var transients = (window.KiwiVenue && window.KiwiVenue.TRANSIENT_IDS) || PDS_TRANSIENT_IDS;
       if (transients.indexOf(vid) >= 0 && !key) return;
-      var slug = vd.slug || (window.KiwiVenue && window.KiwiVenue.slugOf && window.KiwiVenue.slugOf(vid)) || _bqxSlug(vd.name);
+      var slug = vd.slug || (window.KiwiVenue && window.KiwiVenue.slugOf && window.KiwiVenue.slugOf(vid)) 
+        /* même règle que _bqxSlug (pages-pro-boutique.js), que cette page n'a pas : sans elle le miroir s'arrêtait */
+        || String(vd.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'client';
       if (slug) localStorage.setItem(PDS_LS_KEY + ':slug:' + slug, json);
     }
   } catch (e) {}
@@ -696,8 +698,8 @@ function pdsPhoneBody(state, P, openSid) {
   const empty = (icon, text) => `<div class="kx-empty"><div class="ico">${pdsIcon(icon)}</div><h3>${pdsEsc(text.split('. ')[0])}</h3><p>${pdsEsc(text.split('. ').slice(1).join('. '))}</p></div>`;
   let html = `<div class="kpg-notice" data-zone="notice"><div>${pdsEsc(P.note)}</div></div>
     <div class="kx-kpi-strip cols-2" data-zone="figures">
-      <div class="kx-kpi"><div class="l">${pdsEsc(T.kpiTables)}</div><div class="v" data-pdsp-tables>${state.tables.length}</div></div>
-      <div class="kx-kpi"><div class="l">${pdsEsc(P.unassigned)}</div><div class="v" data-pdsp-free>${free}</div></div>
+      <div class="kx-kpi"><div class="l">${pdsEsc(T.kpiTables)}</div><div class="v" data-pdsp-tables>${P.wait ? '·' : state.tables.length}</div></div>
+      <div class="kx-kpi"><div class="l">${pdsEsc(P.unassigned)}</div><div class="v" data-pdsp-free>${P.wait ? '·' : free}</div></div>
     </div>
     <div data-zone="content">${pdsPhoneLive(state)}`;
   if (!state.tables.length) return html + empty('table_restaurant', P.noTables) + '</div>';

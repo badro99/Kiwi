@@ -132,6 +132,6 @@
    * d'autres pages, un emballage posé d'ici serait écrasé ou bouclerait. */
   /* Lu, jamais créé : window.Kiwi appartient à interactive.js (tools/ownership-test.mjs). */
   const K = window.Kiwi;
-  if (K && K.handlers) K.handlers['kds-live'] = () => (real() && slug() ? open() : null);
+  if (K && K.handlers) K.handlers['kds-live'] = () => (real() ? open() : null);   /* sans magasin connu, la page dit qu'elle ne peut pas lire : jamais la démo */
   window.KiwiKitchenLive = Object.freeze({ columns, open });
 })();

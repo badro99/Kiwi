@@ -654,7 +654,7 @@ for (const test of [
   'current-order-source-test.mjs',
   'current-order-properties-test.mjs',
   'table-settlement-properties-test.mjs',
-  'restaurant-reopen-test.mjs',
+  'restaurant-reopen-test.mjs', 'reopened-line-void-test.mjs', 'takeaway-more-test.mjs', 'takeaway-typed-order-test.mjs', 'takeaway-board-browser-test.mjs', 'takeaway-typed-order-browser-test.mjs',
   'restaurant-reopen-fidelity-test.mjs',
   'restaurant-reopen-ui-test.mjs',
   'restaurant-reopen-browser-test.mjs',
@@ -676,7 +676,7 @@ for (const test of [
      du journal… » sans bandeau. */
   'identity-me-timeout-test.mjs',
   'z-alert-copy-test.mjs',
-  'z-reconciliation-client-test.mjs', 'z-cross-cutoff-client-test.mjs', 'queue-closed-visits-test.mjs', 'queue-poll-parity-test.mjs', 'close-declared-paid-test.mjs', 'close-pending-order-test.mjs', 'till-shared-paths-test.mjs', 'till-refused-read-test.mjs', 'till-pay-next-bill-browser-test.mjs', 'till-pay-late-dish-browser-test.mjs', 'till-own-drawer-test.mjs', 'day-report-burst-test.mjs', 'serveur-open-race-test.mjs', 'service-events-stale-close-test.mjs', 'service-events-parity-test.mjs', 'serveur-lancer-nothing-test.mjs', 'serveur-order-ref-test.mjs',
+  'z-reconciliation-client-test.mjs', 'z-cross-cutoff-client-test.mjs', 'queue-closed-visits-test.mjs', 'queue-poll-parity-test.mjs', 'share-cancelled-elsewhere-test.mjs', 'till-bill-due-test.mjs', 'close-declared-paid-test.mjs', 'close-pending-order-test.mjs', 'till-shared-paths-test.mjs', 'till-refused-read-test.mjs', 'till-pay-next-bill-browser-test.mjs', 'till-pay-late-dish-browser-test.mjs', 'till-own-drawer-test.mjs', 'day-report-burst-test.mjs', 'serveur-open-race-test.mjs', 'service-events-stale-close-test.mjs', 'service-events-parity-test.mjs', 'serveur-lancer-nothing-test.mjs', 'serveur-order-ref-test.mjs',
   'retail-z-reconciliation-test.mjs',
   'retail-basket-cents-test.mjs',
   'retail-sale-hold-test.mjs',
@@ -1516,7 +1516,7 @@ section('Whole-project regressions');
     'loyalty-reserve-test.mjs',
     /* Une vente, une récompense : la référence porte la vente, et les douze
        comptoirs qui encaissent par KiwiPosSale la donnent sans geste à la main. */
-    'loyalty-one-sale-one-reward-test.mjs',
+    'loyalty-one-sale-one-reward-test.mjs', 'daily-order-number-loyalty-test.mjs', 'retail-loyalty-reward-test.mjs',   /* n° de ticket du jour ; la récompense écrite est celle donnée */
     'repeat-sale-guard-test.mjs',
     'shift-age-nudge-test.mjs',
     'audit-remediation-dashboard-test.mjs',
@@ -1535,7 +1535,7 @@ section('Whole-project regressions');
     'month-report-api-test.mjs',
     'month-report-browser-test.mjs',
     'day-report-paired-scope-test.mjs',
-    'day-report-multi-service-test.mjs',
+    'day-report-multi-service-test.mjs', 'two-tills-day-report-test.mjs', 'till-messages-language-test.mjs',
     'card-z-reconciliation-test.mjs',
     'sale-replay-visit-binding-test.mjs',
     'operating-day-drawers-test.mjs',
@@ -1572,7 +1572,7 @@ section('Whole-project regressions');
     'feed-changes-test.mjs',
     'sales-window-test.mjs',
     'sales-summary-test.mjs',
-    'sales-history-parity-test.mjs', 'revenue-at-sale-test.mjs',
+    'sales-history-parity-test.mjs', 'revenue-at-sale-test.mjs', 'gift-card-money-test.mjs', 'store-credit-till-id-test.mjs', 'sale-sheet-test.mjs',
     'sales-summary-store-test.mjs', 'seller-commissions-test.mjs', 'home-top-sellers-resilience-test.mjs', 'employee-commission-test.mjs', 'sales-summary-early-test.mjs',
     'sales-reconcile-test.mjs', 'reports-test.mjs',
     'sales-trim-test.mjs',
@@ -1766,11 +1766,11 @@ section('Whole-project regressions');
     'boutique-operator-entry-browser-test.mjs', 'caisse-operator-entry-browser-test.mjs', 'caisse-operator-reload-browser-test.mjs',
     'till-inventory-access-test.mjs', 'till-inventory-right-test.mjs',
     /* Un carton réparti sur ses tailles en un geste : comme les ventes de la boutique, égal, saisie rapide « M3 L5 XL2 », le reste sur la dernière taille (propriétaire, 29 oct.). */
-    'boutique-size-split-test.mjs', 'boutique-total-optional-test.mjs', 'boutique-exact-colors-test.mjs',
+    'boutique-size-split-test.mjs', 'boutique-own-sizes-test.mjs', 'open-ticket-draft-test.mjs', 'arabic-arrows-test.mjs', 'boutique-total-optional-test.mjs', 'boutique-exact-colors-test.mjs',
     'boutique-size-split-browser-test.mjs', 'boutique-drafts-browser-test.mjs', 'smart-inventory-browser-test.mjs', 'boutique-wholesale-browser-test.mjs', 'boutique-name-taken-browser-test.mjs', 'boutique-size-minus-browser-test.mjs', 'boutique-own-codes-browser-test.mjs', 'maison-size-codes-browser-test.mjs', 'scanned-line-remise-browser-test.mjs', 'odd-box-browser-test.mjs',
     /* Après une réception, les étiquettes ne sortent que pour les nouvelles pièces, même fiche rouverte (Santos, 31 oct.). */
     'boutique-label-receipt-test.mjs',
-    'maison-till-stock-journal-test.mjs',
+    'maison-till-stock-journal-test.mjs', 'shop-stock-witness-test.mjs',
     'maison-ticket-offline-test.mjs', 'maison-counter-truth-test.mjs', 'maison-cash-moves-test.mjs', 'maison-drawer-test.mjs', 'maison-avoir-sheet-test.mjs', 'gift-exchange-core-test.mjs', 'maison-grid-pager-test.mjs', 'maison-catalog-settle-test.mjs', 'maison-client-fiche-test.mjs', 'maison-sale-discount-test.mjs', 'boutique-sale-discount-test.mjs',
     'stock-costing-migration-test.mjs', 'stock-category-management-test.mjs',
     'pairing-resolver-test.mjs',
@@ -2113,7 +2113,7 @@ section('Whole-project regressions');
     'retail-acompte-browser-test.mjs',
     'z-refund-total-coherence-test.mjs',
     'caisse-boot-restore-guard-test.mjs',
-    'close-register-durability-test.mjs', 'close-followup-test.mjs', 'close-followup-browser-test.mjs', 'boutique-cash-move-browser-test.mjs', 'till-cross-tab-pairing-browser-test.mjs', 'boutique-close-reopen-browser-test.mjs', 'close-hours-browser-test.mjs', 'print-recovery-view-browser-test.mjs', 'boutique-stock-move-browser-test.mjs',
+    'close-register-durability-test.mjs', 'close-followup-test.mjs', 'close-followup-browser-test.mjs', 'boutique-cash-move-browser-test.mjs', 'till-cross-tab-pairing-browser-test.mjs', 'boutique-close-reopen-browser-test.mjs', 'close-hours-browser-test.mjs', 'print-recovery-view-browser-test.mjs', 'boutique-stock-move-browser-test.mjs', 'stock-loss-browser-test.mjs', 'till-money-browser-test.mjs', 'till-printer-off-browser-test.mjs', 'owner-doors-browser-test.mjs', 'owner-team-browser-test.mjs', 'hidden-stays-hidden-browser-test.mjs', 'till-first-minute-browser-test.mjs', 'guest-order-journey-browser-test.mjs', 'share-cancelled-browser-test.mjs', 'boutique-closing-browser-test.mjs', 'two-tills-day-browser-test.mjs',
     'kitchen-ticket-wrap-test.mjs',
     'escpos-arabic-browser-test.mjs', 'caisse-keys-browser-test.mjs',
     'escpos-unsupported-test.mjs',
@@ -2215,10 +2215,10 @@ section('Whole-project regressions');
        qui l'applique dans priceOrder, puis la caisse, Serveur et l'onglet
        « Promotions » du tableau de bord, en vrais clics sur la démo. */
     'promo-rules-properties-test.mjs', 'wave-p-money-test.mjs',
-    'menu-promos-test.mjs', 'menu-deals-test.mjs', 'menu-deals-server-test.mjs', 'caisse-deals-receipt-test.mjs', 'orders-method-labels-test.mjs', 'orders-clock-test.mjs', 'reports-promotions-test.mjs', 'reports-formulas-test.mjs', 'delivery-platforms-test.mjs',
+    'menu-promos-test.mjs', 'menu-deals-test.mjs', 'menu-deals-server-test.mjs', 'table-deals-rounds-test.mjs', 'caisse-deals-cancel-test.mjs', 'caisse-deals-receipt-test.mjs', 'orders-method-labels-test.mjs', 'orders-clock-test.mjs', 'reports-promotions-test.mjs', 'reports-formulas-test.mjs', 'delivery-platforms-test.mjs',
     'menu-promos-server-test.mjs',
     'menu-promos-browser-test.mjs', 'promos-studio-browser-test.mjs', 'caisse-deals-browser-test.mjs', 'serveur-deals-browser-test.mjs',
-    'menu-promos-properties-test.mjs', 'formula-extra-drink-browser-test.mjs', 'jon-requests-browser-test.mjs', 'mall-hand-now-browser-test.mjs', 'account-stores-everywhere-browser-test.mjs', 'jon-feedback-browser-test.mjs', 'split-bill-browser-test.mjs', 'waiter-orders-off-inbox-test.mjs', 'empty-visit-release-test.mjs', 'empty-visit-till-browser-test.mjs', 'paid-stay-new-round-browser-test.mjs', 'outbox-stale-lock-test.mjs', 'storage-reconnect-test.mjs', 'till-verify-hiccup-test.mjs', 'stuck-guard-test.mjs', 'vision-size-run-test.mjs', 'agent-size-run-test.mjs', 'agent-size-run-browser-test.mjs', 'agent-bidi-browser-test.mjs', 'agent-doc-error-browser-test.mjs', 'ai-retired-model-test.mjs', 'inventory-scan-browser-test.mjs', 'calm-rerender-browser-test.mjs', 'keep-typing-browser-test.mjs', 'page-left-gone-browser-test.mjs', 'count-typing-browser-test.mjs', 'stock-render-pass-browser-test.mjs', 'till-reservation-arrival-test.mjs', 'till-reservations-browser-test.mjs', 'margin-steps-test.mjs', 'margin-steps-view-test.mjs', 'margin-packaging-browser-test.mjs', 'packaging-setup-browser-test.mjs', 'reports-margin-test.mjs', 'reports-kitchen-test.mjs', 'reports-catalog-cost-test.mjs', 'reports-recipe-cost-test.mjs', 'reports-money-test.mjs', 'reports-money-view-test.mjs', 'reports-capital-test.mjs', 'margin-math-test.mjs', 'margin-math-browser-test.mjs', 'till-salle-taps-browser-test.mjs', 'serveur-toast-tap-browser-test.mjs', 'serveur-tap-under-poll-browser-test.mjs', 'serveur-stale-visit-payment-test.mjs', 'serveur-sent-line-edit-test.mjs', 'serveur-install-button-browser-test.mjs', 'serveur-hung-request-browser-test.mjs', 'serveur-lost-answer-browser-test.mjs', 'serveur-woken-phone-browser-test.mjs', 'serveur-phone-lifecycle-browser-test.mjs', 'serveur-notice-language-browser-test.mjs', 'serveur-move-pending-browser-test.mjs', 'serveur-reopened-payment-browser-test.mjs', 'serveur-pay-sheet-bill-browser-test.mjs', 'serveur-sent-lines-stay-browser-test.mjs', 'serveur-merge-pending-browser-test.mjs', 'serveur-service-continuity-browser-test.mjs', 'serveur-demo-pay-sheets-browser-test.mjs', 'serveur-accepted-edit-retry-browser-test.mjs', 'employee-punch-real-route-browser-test.mjs',
+    'menu-promos-properties-test.mjs', 'formula-extra-drink-browser-test.mjs', 'jon-requests-browser-test.mjs', 'mall-hand-now-browser-test.mjs', 'account-stores-everywhere-browser-test.mjs', 'jon-feedback-browser-test.mjs', 'split-bill-browser-test.mjs', 'waiter-orders-off-inbox-test.mjs', 'empty-visit-release-test.mjs', 'empty-visit-till-browser-test.mjs', 'paid-stay-new-round-browser-test.mjs', 'outbox-stale-lock-test.mjs', 'storage-reconnect-test.mjs', 'till-verify-hiccup-test.mjs', 'stuck-guard-test.mjs', 'vision-size-run-test.mjs', 'agent-size-run-test.mjs', 'agent-size-run-browser-test.mjs', 'agent-bidi-browser-test.mjs', 'agent-doc-error-browser-test.mjs', 'ai-retired-model-test.mjs', 'inventory-scan-browser-test.mjs', 'calm-rerender-browser-test.mjs', 'keep-typing-browser-test.mjs', 'page-left-gone-browser-test.mjs', 'shop-switch-home-browser-test.mjs', 'till-delivery-order-browser-test.mjs', 'dashboard-first-sale-browser-test.mjs', 'dashboard-first-visit-browser-test.mjs', 'guest-menu-moves-browser-test.mjs', 'count-typing-browser-test.mjs', 'count-scan-browser-test.mjs', 'boutique-own-sizes-browser-test.mjs', 'basket-reload-browser-test.mjs', 'stock-render-pass-browser-test.mjs', 'till-reservation-arrival-test.mjs', 'till-reservations-browser-test.mjs', 'margin-steps-test.mjs', 'margin-steps-view-test.mjs', 'margin-packaging-browser-test.mjs', 'packaging-setup-browser-test.mjs', 'reports-margin-test.mjs', 'reports-kitchen-test.mjs', 'reports-catalog-cost-test.mjs', 'reports-recipe-cost-test.mjs', 'reports-money-test.mjs', 'reports-money-view-test.mjs', 'reports-capital-test.mjs', 'margin-math-test.mjs', 'margin-math-browser-test.mjs', 'till-salle-taps-browser-test.mjs', 'serveur-toast-tap-browser-test.mjs', 'serveur-tap-under-poll-browser-test.mjs', 'serveur-stale-visit-payment-test.mjs', 'serveur-sent-line-edit-test.mjs', 'serveur-install-button-browser-test.mjs', 'serveur-hung-request-browser-test.mjs', 'serveur-lost-answer-browser-test.mjs', 'serveur-woken-phone-browser-test.mjs', 'serveur-phone-lifecycle-browser-test.mjs', 'serveur-notice-language-browser-test.mjs', 'serveur-move-pending-browser-test.mjs', 'serveur-reopened-payment-browser-test.mjs', 'serveur-pay-sheet-bill-browser-test.mjs', 'serveur-sent-lines-stay-browser-test.mjs', 'serveur-merge-pending-browser-test.mjs', 'serveur-service-continuity-browser-test.mjs', 'serveur-demo-pay-sheets-browser-test.mjs', 'serveur-accepted-edit-retry-browser-test.mjs', 'employee-punch-real-route-browser-test.mjs',
     'caisse-pay-subtitle-test.mjs', 'marge-reelle-test.mjs',
     /* Le fil d'Ariane du tableau de bord : une seule peinture (Kiwi.breadcrumb),
        « Home » / « الرئيسية » sur chaque page, et un changement de langue page
@@ -2237,7 +2237,7 @@ section('Whole-project regressions');
     'boutique-product-form-test.mjs',
     'stock-movement-modal-test.mjs',
     'stock-movement-neutral-colour-test.mjs',
-    'stock-item-form-test.mjs', 'stock-sourcing-test.mjs', 'boutique-sourcing-test.mjs',
+    'stock-item-form-test.mjs', 'stock-form-untouched-test.mjs', 'stock-item-history-language-test.mjs', 'low-stock-alert-test.mjs', 'stock-sourcing-test.mjs', 'boutique-sourcing-test.mjs',
     'boutique-product-sheet-test.mjs',
     'boutique-inventory-i18n-test.mjs',
     'color-palette-language-test.mjs',
@@ -2338,7 +2338,7 @@ section('Whole-project regressions');
     'stock-alert-truth-test.mjs', 'sweep2-invoice-language-test.mjs', 'sweep2-kds-material-test.mjs',
     'caisse-frozen-cost-test.mjs',
     'lock-caisse-link-test.mjs',
-    'lock-caisse-handoff-test.mjs', 'till-direct-open-browser-test.mjs', 'page-stays-left-browser-test.mjs', 'merge-notice-test.mjs', 'stock-shop-browser-test.mjs',
+    'lock-caisse-handoff-test.mjs', 'till-direct-open-browser-test.mjs', 'page-stays-left-browser-test.mjs', 'merge-notice-test.mjs', 'stock-shop-browser-test.mjs', 'low-stock-journey-browser-test.mjs', 'till-scan-browser-test.mjs', 'till-language-switch-browser-test.mjs', 'sale-sheet-browser-test.mjs', 'gift-card-two-tills-browser-test.mjs',
     'till-role-parity-test.mjs', 'commis-floor-test.mjs',
     'operator-roster-route-test.mjs',
     'overheads-test.mjs',
@@ -2991,7 +2991,7 @@ section('Kiwi 2027 · une seule app de commande client');
 section('Kiwi 2027 · le cœur de la caisse sur le kit');
 {
   const gates = [
-    ['till-frame-browser-test.mjs', 'till-frame-browser-test'], ['till-card-scan-browser-test.mjs', 'till-card-scan-browser-test'], ['open-tickets-browser-test.mjs', 'open-tickets-browser-test'], ['till-photo-pick-browser-test.mjs', 'till-photo-pick-browser-test'], ['till-line-gestures-browser-test.mjs', 'till-line-gestures-browser-test'],
+    ['till-frame-browser-test.mjs', 'till-frame-browser-test'], ['till-card-scan-browser-test.mjs', 'till-card-scan-browser-test'], ['open-tickets-browser-test.mjs', 'open-tickets-browser-test'], ['till-order-after-lock-browser-test.mjs', 'till-order-after-lock-browser-test'], ['till-photo-pick-browser-test.mjs', 'till-photo-pick-browser-test'], ['till-line-gestures-browser-test.mjs', 'till-line-gestures-browser-test'],
     ['pay-height-test.mjs', 'pay-height-test'],
     ['components-sum-test.mjs', 'components-sum-test'],
     ['discount-reasons-test.mjs', 'discount-reasons-test'],

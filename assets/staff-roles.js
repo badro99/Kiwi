@@ -128,7 +128,7 @@
   /* Machine tokens other surfaces store. They must never be shown as-is — a
    * badge reading "STAFF" or "OWNER" is not a job. Everything else a human typed
    * is left exactly as they typed it (see label). */
-  var TOKENS = { owner:'Propriétaire', staff:'Équipe', admin:'Manager' };
+  var TOKENS = { owner:'Propriétaire', staff:'Équipe', admin:'Manager', cashier:'Caissier' };
 
   /* Expand an id or a machine token; otherwise show the words as written.
    * Deliberately NOT idOf(): that resolves "Coiffeuse" to the coiffeur role for

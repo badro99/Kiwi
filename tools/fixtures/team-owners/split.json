@@ -404,7 +404,7 @@
           "sha256": "fd855bb6a8244f2e51148e1a0cd6494feab595506d117da726b9c6f44af44c3e",
           "live": [
             22713,
-            2105
+            2145
           ]
         },
         {
@@ -415,8 +415,8 @@
           "replacement": "  function teamCloudBind(...args) { return memberState.teamCloudBind(...args); }\n",
           "sha256": "28d9433bf50d147268da4b02174c36eadb25b7db45271f4fc5f4fb744abfbcc7",
           "live": [
-            24819,
-            293
+            24859,
+            1081
           ]
         },
         {
@@ -427,7 +427,7 @@
           "replacement": "  function teamCloudPush(...args) { return memberState.teamCloudPush(...args); }\n",
           "sha256": "b8c2572dc8193af718b5ee1c30c0037f95f82629a03d8f462962d22b8a4e8bfe",
           "live": [
-            25113,
+            25941,
             85
           ]
         },
@@ -439,7 +439,7 @@
           "replacement": "  function ensureVenueData(...args) { return memberState.ensureVenueData(...args); }\n",
           "sha256": "0ca64d00b799180f01e9eb4794b789fe9584b45eceb067b75ff59ad1b064dc2f",
           "live": [
-            25199,
+            26027,
             1854
           ]
         },
@@ -451,7 +451,7 @@
           "replacement": "  function getMembers(...args) { return memberState.getMembers(...args); }\n",
           "sha256": "8098ad1188994d9f908907b67df5a243c7264f892f55935fc7226c36d06bc0db",
           "live": [
-            27054,
+            27882,
             2514
           ]
         },
@@ -463,7 +463,7 @@
           "replacement": "  function getHours(...args) { return memberState.getHours(...args); }\n",
           "sha256": "5e78e80966244c390c84c802a652689db07310f76683611eaab3e38331fa42e4",
           "live": [
-            29569,
+            30397,
             93
           ]
         },
@@ -475,7 +475,7 @@
           "replacement": "  const periodOffsets = memberState.periodOffsets;",
           "sha256": "c1c4f223211a22923ad2e0b1c10719424ec211500e65c94ebf5626789703c2f5",
           "live": [
-            29663,
+            30491,
             1581
           ]
         }

@@ -12,8 +12,8 @@
  *    comme celle de la Vente (search.js). Elle ne savait lire qu'un code
  *    complet : un nom tapé partait en « code inconnu » vers la reprise de
  *    stock. La douchette garde son chemin livré (Entrée sur un code). */
-import { bqKitScanBar } from './kit-2027.js?v=38';
-import { searchArticles } from './search.js?v=34';
+import { bqKitScanBar } from './kit-2027.js?v=43';
+import { searchArticles } from './search.js?v=39';
 
 /* « Stock bas », une règle pour toute la caisse boutique (1er déc. 2026) :
    le reorderLevel de l'article s'il en a un, sinon 5, le défaut de la

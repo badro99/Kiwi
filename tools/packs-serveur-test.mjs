@@ -117,7 +117,7 @@ const ctx = vm.createContext({
   svReadPending: () => null, svWritePending: (_t, p) => { ctx.sent = p; }, svCourseAsk: () => undefined, svSlug: () => '',
 });
 vm.runInContext([
-  serveurSource.core('    const fmtMAD', '    const fmtMADcents'),
+  serveurSource.core('    const madFormat', '    const fmtMADcents'),
   serveurSource.core('    const itemHasOptions', '    /* small inline sliders glyph'),
   serveurSource.core('    const esc = ', '    /* Ce que le serveur sait déjà'),
   serveurSource.functions(['svApplyCarte', 'optsFromSel', 'optsSummary', 'svPacks', 'svPackQuestions', 'svDishGroups', 'svPackTaken',

@@ -56,7 +56,7 @@
       if (!line) return;
       /* Déjà transmis : le − retire immédiatement une unité et prévient la cuisine. */
       if (line.sent) {
-        if (delta < 0) cancelCaisseLineImmediately(tableId, line);
+        if (delta < 0) cancelCaisseLineImmediately(tableId, line); else if (typeof plusSentLine === 'function') { plusSentLine(tableOrders[tableId], line, () => addToTableOrder(tableId, line.id)); startTableTimer(tableId); renderMenu(); renderOrderPanel(tableId); }   /* une unité de plus, à envoyer (caisse-takeaway-more.js) */
         return;
       }
       currentOrder().replaceTable(tableId, applyGroupedLineQtyDelta(tableOrders[tableId], line, delta));
@@ -107,7 +107,7 @@
       const sc = $('#rp-split-card'); if (sc) sc.hidden = true;
       const tt = $('#rp-table-tools'); if (tt) tt.hidden = true;
 
-      $('#rp-table').textContent = `${tableId} · ${t.covers} couvert${t.covers > 1 ? 's' : ''}`;
+      $('#rp-table').textContent = `Table ${tableId} · ${t.covers} couvert${t.covers > 1 ? 's' : ''}`;
       /* Ce qui est DÉJÀ parti, et ce qui reste à envoyer. La distinction est le
          cœur d'un ajout : le serveur rouvre une mesa avec quatre plats en
          cuisine et doit voir, sans compter, que seuls les deux derniers
@@ -122,7 +122,7 @@
       sub.textContent = order.length === 0
         ? (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Nouvelle table, en attente de commande')
         : orderProPendingQty > 0
-          ? `${orderProPendingQty} OrderPro à accepter · ${fmtMAD(total)}`
+          ? `${orderProPendingQty} article${orderProPendingQty > 1 ? 's' : ''} à accepter · ${fmtMAD(total)}`
         : sentQty > 0
           ? `${sentQty} en cuisine · ${fresh} à envoyer${heldTxt} · ${fmtMAD(total)}`
           : `${itemCount} article${itemCount > 1 ? 's' : ''}${heldTxt} · ${fmtMAD(total)}`;
@@ -143,7 +143,7 @@
             </div>`}
             <span class="rp-item-name">${lineName(l)}${(l.opts && l.opts.length) ? `<i class="rp-item-opts">${kdsEsc(optText(l.opts))}</i>` : ''}${promoTag(l)}</span>
             ${offerPrice(l)}
-            <span class="rp-sent-mark">${KDS_SVG.check}${l.orderProPending ? 'OrderPro · à accepter' : 'En cuisine'}</span>
+            <span class="rp-sent-mark">${KDS_SVG.check}${l.orderProPending ? 'À accepter' : 'En cuisine'}</span>
             ${(l.note || '').trim() ? `<span class="rp-item-noteline">Note cuisine · ${kdsEsc(l.note)}</span>` : ''}
           </div>` : `
           <div class="rp-item rp-item--cart" data-order-uid="${l.uid}">

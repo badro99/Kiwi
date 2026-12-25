@@ -82,6 +82,16 @@ export function voidDispatch(env, merchant, now) {
   return { pendingVoidResponse, dispatchPendingVoid };
 }
 
+/* Une commande que la caisse n'a pas encore acceptée et dont le dernier plat
+ * vient de partir n'attend plus rien : elle se ferme comme un refus. Elle
+ * restait sinon « à accepter » sans rien à accepter, la pastille allumée au
+ * comptoir et le client devant « en attente de la caisse ». Une fois acceptée à
+ * une table, son état ne change pas : chaque plat retiré a déjà eu son bon
+ * « annulé », et la visite continue. Une commande à emporter n'a pas de visite :
+ * vidée, elle restait en cuisine et au tableau du comptoir, « à encaisser 0 ». */
+const closesEmpty = (order, lines) => (!lines.length && (order.status === 'pending'
+  || (!String(order.table_no || '').trim() && (order.status === 'accepted' || order.status === 'ready'))) ? ", status = 'rejected'" : '');
+
 export async function voidLine(ctx) {
   const { env, b, merchant, now, employee, pairedTill, pinActor, ownerApprovals } = ctx;
   const { pendingVoidResponse, dispatchPendingVoid } = voidDispatch(env, merchant, now);
@@ -114,6 +124,9 @@ export async function voidLine(ctx) {
     const isWaste = b.voidLine.isWaste ? 1 : 0;
     const actor = String(pinActor?.name || (pairedTill ? 'Caisse' : '')
       || b.voidLine.actor || (employee && employeeName(employee.member)) || 'Serveur').trim().slice(0, 40);
+    /* Un plat d'une note rouverte en caisse : { sale, session } (_reopened-lines.js, passé par queue.js). */
+    const note = ctx.reopenedLines, reopened = immediate && note && b.voidLine.reopened && typeof b.voidLine.reopened === 'object'
+      ? { sale: String(b.voidLine.reopened.sale || '').slice(0, 96), session: String(b.voidLine.reopened.session || '').slice(0, 64) } : null;
 
     if (!lineId) return json({ error: 'line-id-required' }, 400);
     /* Le téléphone donne aussi son identifiant (« annuler 1 » est un delta) :
@@ -121,17 +134,34 @@ export async function voidLine(ctx) {
      * seconde unité. Le même identifiant rend la première réponse. */
     if (requestId) {
       const replay = await env.DB.prepare(
-        `SELECT v.status, o.id, o.table_no, o.lines, o.total FROM kitchen_voids v
+        `SELECT v.status, o.id, o.table_no, o.lines, o.total, o.status AS order_status FROM kitchen_voids v
          JOIN orders o ON o.id = v.order_id AND o.merchant = v.merchant
          WHERE v.id = ? AND v.merchant = ?` + (immediate ? ` AND v.status = 'approved'` : '')
       ).bind(requestId, merchant).first();
+      if (reopened && (replay || await env.DB.prepare('SELECT 1 FROM kitchen_voids WHERE id = ? AND merchant = ?').bind(requestId, merchant).first())) {
+        return json({ ok: true, replayed: true, reopened: true, directVoid: true, orderId: replay?.id || '', table, orderStatus: replay?.order_status || '' });
+      }
       if (replay) return json({ ok: true, replayed: true, orderId: replay.id, table: replay.table_no, total: replay.total,
-        remainingLines: storedOrderLines(replay), ...(replay.status === 'approved' ? { directVoid: true } : { tier: 2, alertSent: true }) });
+        remainingLines: storedOrderLines(replay), orderStatus: replay.order_status, ...(replay.status === 'approved' ? { directVoid: true } : { tier: 2, alertSent: true }) });
     }
 
     // Trouver la commande active
     let targetOrder = null;
-    if (b.voidLine.orderId) {
+    if (reopened) {
+      const hit = await note.find(env, merchant, { saleId: reopened.sale, sessionId: reopened.session, lineId,
+        itemId: fallbackItemId, name: String(b.voidLine.name || '') });
+      if (hit.error) return json({ error: hit.error }, hit.status);
+      if (hit.sold) {
+        const refused = ctx.voidSentRefusal ? await ctx.voidSentRefusal(env, merchant, employee, pinActor) : null;
+        if (refused) return refused;
+        /* L'accord du patron vaut pour une ligne de commande : ici il n'y en a pas. */
+        if (pinActor && pinActor.id === 'owner-approval') return json({ error: 'owner-approval-invalid' }, 403);
+        const done = await note.voidSold(env, merchant, hit.sold, { id: requestId, sessionId: reopened.session, table, qty: qtyToVoid, reason, isWaste, actor, now });
+        return done ? json({ ok: true, tier: 1, action: 'voided', voidId: requestId, directVoid: true, reopened: true, orderId: '', orderStatus: '', table, itemName: hit.sold.name, qty: qtyToVoid })
+          : json({ error: 'line-not-on-order' }, 409);
+      }
+      targetOrder = hit.order;
+    } else if (b.voidLine.orderId) {
       targetOrder = await env.DB.prepare(
         `SELECT id, table_no, total, lines, status, updated_ts, number FROM orders
          WHERE id = ? AND merchant = ? AND paid_ts IS NULL AND status <> 'rejected'`
@@ -158,7 +188,8 @@ export async function voidLine(ctx) {
     }
 
     if (!targetOrder) return json({ error: 'order-not-found' }, 404);
-    if (table && normTable(targetOrder.table_no) !== table) return json({ error: 'wrong-table' }, 409);
+    // A reopened bill may have come back on another table than the one that ordered.
+    if (!reopened && table && normTable(targetOrder.table_no) !== table) return json({ error: 'wrong-table' }, 409);
 
     let lines = [];
     try { lines = JSON.parse(targetOrder.lines) || []; } catch (_) { lines = []; }
@@ -183,7 +214,7 @@ export async function voidLine(ctx) {
     const ownerProof = !!(pinActor && pinActor.id === 'owner-approval');
     const approvalId = String(b.voidLine.ownerApproval || '');
     if (ownerProof && (!A || !approvalId)) return json({ error: 'owner-approval-invalid' }, 403);
-    if (A && A.gate) {
+    if (A && A.gate && !(reopened && !ownerProof)) {   // note rouverte : l'annulation de la vente entière a déjà passé cette règle (sale/cancel.js)
       const gate = await A.gate(env, merchant, { kind: 'void-sent', ref: A.voidRef(targetOrder.id, lineId), askRef: lineId,
         amountCents: A.lineCents(targetLine), approvalId,   // la ligne entière : annuler une unité à la fois ne passe pas sous le seuil
         viaCode: !!(immediate && pinActor && !ownerProof) });
@@ -231,8 +262,8 @@ export async function voidLine(ctx) {
       const newTotal = lines.reduce((s, l) => s + ((Number(l.unitPrice ?? l.price) || 0) * (Number(l.qty) || 0)), 0);
       const nextTs = Math.max(now, (Number(targetOrder.updated_ts) || 0) + 1);
 
-      const guard = `id = ? AND merchant = ? AND paid_ts IS NULL AND status <> 'rejected' AND updated_ts = ? AND lines = ?`;
-      const guardArgs = [targetOrder.id, merchant, targetOrder.updated_ts, targetOrder.lines];
+      const guard = `id = ? AND merchant = ? AND ${reopened ? "EXISTS (SELECT 1 FROM table_sessions s WHERE s.id = ? AND s.merchant = orders.merchant AND s.status = 'open')" : 'paid_ts IS NULL'} AND status <> 'rejected' AND updated_ts = ? AND lines = ?`;
+      const guardArgs = [targetOrder.id, merchant, ...(reopened ? [reopened.session] : []), targetOrder.updated_ts, targetOrder.lines];
       const statements = [];
       // Audit and bill change share a transaction and the same revision guard.
       // A racing payment or cancellation must leave both untouched.
@@ -246,7 +277,7 @@ export async function voidLine(ctx) {
            * still enforce `table_no NOT NULL`. A takeaway deliberately has no
            * table, so persist the canonical empty table marker instead of NULL.
            * Newer schemas accept either value, keeping this backward-compatible. */
-          vId, merchant, targetOrder.id, targetOrder.table_no || '', affLine.id || affLine.uid || lineId,
+          vId, merchant, targetOrder.id, (reopened && table) || targetOrder.table_no || '', affLine.id || affLine.uid || lineId,
           affLine.name || lineId, directVoidQty.get(affLine) || qtyToVoid, affLine.unitPrice ?? affLine.price ?? 0,
           reason, isWaste, actor, now, ...guardArgs));
       }
@@ -254,7 +285,7 @@ export async function voidLine(ctx) {
         `UPDATE kitchen_voids SET status = 'rejected' WHERE id = ? AND merchant = ? AND status = 'pending'
          AND EXISTS (SELECT 1 FROM orders WHERE ${guard})`, pendingId, merchant, ...guardArgs));
       statements.push(statement(env,
-        `UPDATE orders SET lines = ?, total = ?, updated_ts = ? WHERE ${guard}`,
+        `UPDATE orders SET lines = ?, total = ?, updated_ts = ?${closesEmpty(targetOrder, lines)} WHERE ${guard}`,
         JSON.stringify(lines), newTotal, nextTs, ...guardArgs));
       try {
         const result = await atomicStatements(env, statements);
@@ -269,14 +300,16 @@ export async function voidLine(ctx) {
         action: 'voided',
         voidId,
         directVoid: true,
+        ...(reopened ? { reopened: true } : {}),
         orderId: targetOrder.id,
+        orderStatus: targetOrder.status,   // « pending » : la cuisine n'a encore rien reçu, la caisse n'imprime pas d'annulation
         table: targetOrder.table_no,
         itemId: targetLine.id || lineId,
         itemName: targetLine.name || lineId,
         qty: qtyToVoid,
         isWaste: isWaste,
         remainingLines: lines,
-        total: newTotal,
+        total: newTotal, updatedTs: nextTs,
       });
     } else {
       return pendingVoidResponse(await dispatchPendingVoid(targetOrder, affectedLines, lines, qtyToVoid, isWaste, actor, reason, requestId.slice(4)));
@@ -391,6 +424,7 @@ export async function editLine(ctx) {
       if (seenTs && seenTs !== Number(order.updated_ts)) return json({ error: 'order-changed', retry: true, orderId: order.id }, 409);
       const newLine = { ...line, uid: 'ln-' + crypto.randomUUID().slice(0, 8), qty: qtyDelta,
         ...freshSides(line), stationAccepted: false, stationReady: false, voidAlert: null, ...(requestId ? { editReq: requestId } : {}) };
+      if (line.promo && line.promo.deal) { newLine.unitPrice = Number(line.promo.before) || 0; delete newLine.promo; }   // « + » sur le plat offert n'en offre pas un autre
       const next = [...all, newLine];
       const total = next.reduce((s, l) => s + ((Number(l.unitPrice ?? l.price) || 0) * (Number(l.qty) || 0)), 0);
       const updatedTs = Math.max(now, (Number(order.updated_ts) || 0) + 1);
@@ -401,7 +435,8 @@ export async function editLine(ctx) {
       return json({ ok: true, tier: 1, action: 'appended', orderId: order.id, table: order.table_no,
         appendedLine: newLine, remainingLines: next, total, updatedTs });
     };
-    if (isCooking) return acceptedEdit(targetOrder, lines, targetLine, affectedLines);
+    const onTheHouse = qtyDelta > 0 && !!(targetLine.promo && targetLine.promo.deal);   // même pas commencé, le plat offert ne passe pas à deux
+    if (isCooking || onTheHouse) return acceptedEdit(targetOrder, lines, targetLine, affectedLines);
 
     // ── Branche pré-acceptation avec CAS sur updated_ts ─────────────────────
     let draftLines = lines.map(l => ({ ...l }));
@@ -416,7 +451,7 @@ export async function editLine(ctx) {
     const nextTs = Math.max(now, (Number(targetOrder.updated_ts) || 0) + 1);
 
     const casResult = await env.DB.prepare(
-      `UPDATE orders SET lines = ?, total = ?, updated_ts = ? WHERE id = ? AND merchant = ? AND paid_ts IS NULL AND updated_ts = ?`
+      `UPDATE orders SET lines = ?, total = ?, updated_ts = ?${closesEmpty(targetOrder, draftLines)} WHERE id = ? AND merchant = ? AND paid_ts IS NULL AND updated_ts = ?`
     ).bind(JSON.stringify(draftLines), newTotal, nextTs, targetOrder.id, merchant, targetOrder.updated_ts).run();
 
     const changes = Number((casResult && (casResult.meta && casResult.meta.changes != null ? casResult.meta.changes : casResult.changes)) || 0);
@@ -450,7 +485,7 @@ export async function editLine(ctx) {
       const freshTotal = freshLines.reduce((s, l) => s + ((Number(l.unitPrice ?? l.price) || 0) * (Number(l.qty) || 0)), 0);
       const freshNextTs = Math.max(now, (Number(freshOrder.updated_ts) || 0) + 1);
       const freshWrite = await env.DB.prepare(
-        `UPDATE orders SET lines = ?, total = ?, updated_ts = ? WHERE id = ? AND merchant = ? AND paid_ts IS NULL AND updated_ts = ?`
+        `UPDATE orders SET lines = ?, total = ?, updated_ts = ?${closesEmpty(freshOrder, freshLines)} WHERE id = ? AND merchant = ? AND paid_ts IS NULL AND updated_ts = ?`
       ).bind(JSON.stringify(freshLines), freshTotal, freshNextTs, freshOrder.id, merchant, freshOrder.updated_ts).run();
       if (!Number(freshWrite?.meta?.changes)) return json({ error: 'concurrent-update', retry: true }, 409);
 

@@ -11,6 +11,8 @@
  *     The native app already draws a check, the amount and « Encaissé » on
  *     kiwi:sale-paid (app/src/native-feel.js §5); the browser on a phone now
  *     draws the same one. In the app this stays silent, the app draws it.
+ *     The change to hand back is drawn here for every screen size and for the
+ *     app too, and stays until the next touch (changeMoment, below).
  *
  *  2. The bill sheet folds back. On a phone the bill is a sheet over the
  *     menu. Once the sale is paid, or the order it showed has closed (sent
@@ -38,7 +40,7 @@
     var lang = String(doc.documentElement.lang || 'fr');
     return lang.indexOf('ar') === 0 ? 'تم الدفع' : lang.indexOf('en') === 0 ? 'Paid' : 'Encaissé';
   }
-  function paidMoment(total) {
+  function paidBox() {
     var box = doc.querySelector('.kiwi-paid');
     if (!box) {
       box = doc.createElement('div');
@@ -48,38 +50,71 @@
       box.innerHTML = '<span class="kiwi-paid-check" aria-hidden="true"><i></i></span><b class="kiwi-paid-amount"></b><span class="kiwi-paid-label"></span>';
       doc.body.appendChild(box);
     }
-    var amount, F = window.KiwiFormat;
-    try { amount = F && F.money ? F.money(total, 2) : new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(total) + ' MAD'; }
-    catch (_) { amount = total.toFixed(2) + ' MAD'; }
-    box.querySelector('.kiwi-paid-amount').textContent = amount;
-    box.querySelector('.kiwi-paid-label').textContent = paidLabel();
-    var oldChange = box.querySelector('.kiwi-paid-change'); if (oldChange) oldChange.remove();
+    return box;
+  }
+  function mad(n) {
+    var F = window.KiwiFormat;
+    try { return F && F.money ? F.money(n, 2) : new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + ' MAD'; }
+    catch (_) { return n.toFixed(2) + ' MAD'; }
+  }
+  function enter(box) {
     box.classList.remove('is-in', 'is-out');
     void box.offsetWidth;
     box.classList.add('is-in');
+  }
+  function leave() {
     clearTimeout(paidTimer);
-    paidTimer = setTimeout(function () { box.classList.remove('is-in'); box.classList.add('is-out'); }, 1100);
+    held = 0;
+    var box = doc.querySelector('.kiwi-paid.is-in');
+    if (box) { box.classList.remove('is-in'); box.classList.add('is-out'); }
+  }
+  function paidMoment(total) {
+    var box = paidBox();
+    box.querySelector('.kiwi-paid-amount').textContent = mad(total);
+    box.querySelector('.kiwi-paid-label').textContent = paidLabel();
+    var oldChange = box.querySelector('.kiwi-paid-change'); if (oldChange) oldChange.remove();
+    enter(box);
+    clearTimeout(paidTimer);
+    paidTimer = setTimeout(leave, 1100);
   }
 
-  function changeLabel(change) {
-    var lang = String(doc.documentElement.lang || 'fr'), amt;
-    try { amt = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(change); } catch (_) { amt = change.toFixed(2); }
-    return (lang.indexOf('ar') === 0 ? 'الباقي للزبون ' : lang.indexOf('en') === 0 ? 'Change due ' : 'Monnaie à rendre ') + amt + ' MAD';
+  /* 1 bis · The change to hand back. It was a toast that left after 3.5 s on
+     a tablet, and nothing at all in the boutique: gone while the cashier was
+     still counting the coins (24 Dec 2026). It is the big number now, on
+     every screen size and in the app, and it stays until the next touch or
+     key (a scan is a key). It never takes that tap: the next order starts
+     under it. */
+  var held = 0, sold = { total: 0, at: 0 };
+  function changeWord() {
+    var lang = String(doc.documentElement.lang || 'fr');
+    return lang.indexOf('ar') === 0 ? 'الباقي للزبون' : lang.indexOf('en') === 0 ? 'Change due' : 'Monnaie à rendre';
   }
-  /* The change to hand back joins the paid moment (kiwi:sale-change, from
-     assets/caisse/till-frame.js once a whole bill is paid in cash): the toast
-     that said it was pushed out at once by « Ticket non imprimé » on a phone
-     (final phone audit, 2026-12-02). The moment then stays 3.5 s. */
-  window.addEventListener('kiwi:sale-change', function (event) {
-    if (inApp()) return;
-    var change = Number(event && event.detail && event.detail.change);
-    var box = doc.querySelector('.kiwi-paid');
-    if (!(change > 0) || !box || !box.classList.contains('is-in')) return;
-    var line = box.querySelector('.kiwi-paid-change');
+  function changeMoment(change, total) {
+    var box = paidBox(), line = box.querySelector('.kiwi-paid-change');
     if (!line) { line = doc.createElement('span'); line.className = 'kiwi-paid-change'; box.appendChild(line); }
-    line.textContent = changeLabel(change);
+    line.innerHTML = '<span></span> <b dir="ltr"></b>';
+    line.firstChild.textContent = changeWord();
+    line.lastChild.textContent = mad(change);
+    box.querySelector('.kiwi-paid-amount').textContent = total > 0 ? mad(total) : '';
+    box.querySelector('.kiwi-paid-label').textContent = paidLabel();
+    box.classList.add('has-change');
+    if (!box.classList.contains('is-in')) enter(box);
     clearTimeout(paidTimer);
-    paidTimer = setTimeout(function () { box.classList.remove('is-in'); box.classList.add('is-out'); }, 3500);
+    held = Date.now();
+    paidTimer = setTimeout(leave, 90000);
+  }
+  /* The tap that validated the payment, or its double, does not close it. */
+  function nextGesture() { if (held && Date.now() - held > 700) leave(); }
+  doc.addEventListener('pointerdown', nextGesture, true);
+  doc.addEventListener('keydown', nextGesture, true);
+  window.addEventListener('kiwi:sale-change', function (event) {
+    var change = Number(event && event.detail && event.detail.change);
+    if (change > 0 && doc.body) changeMoment(change, Date.now() - sold.at < 15000 ? sold.total : 0);
+  });
+  /* Maison and grocery say the total and the change together. */
+  window.addEventListener('kiwi:client-paid', function (event) {
+    var d = (event && event.detail) || {};
+    if (Number(d.change) > 0.004 && doc.body) changeMoment(Number(d.change), Number(d.total) || 0);
   });
 
   /* 2 · The bill sheet folds back. */
@@ -88,9 +123,13 @@
   }
 
   window.addEventListener('kiwi:sale-paid', function (event) {
-    if (!phone()) return;
     var detail = (event && event.detail) || {};
     var total = Number(detail.total);
+    sold = { total: total > 0 ? total : 0, at: Date.now() };
+    if (held && !inApp()) leave();
+    held = 0;
+    var last = doc.querySelector('.kiwi-paid.has-change'); if (last) last.classList.remove('has-change');
+    if (!phone()) return;
     if (total > 0 && doc.body && !inApp()) paidMoment(total);
     setTimeout(foldSheet, 250);
   });

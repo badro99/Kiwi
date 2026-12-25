@@ -857,8 +857,11 @@ async function purchaseStockCursor(env, merchant) {
 
 async function purchaseStockStatement(env, row, order, line, move, direction) {
   const at = now();
-  const id = `po:${row.id}:${direction}:${line.sku}`.replace(/[^A-Za-z0-9:._-]/g, '').slice(0, 80);
-  const qtyMilli = move.qty * 1000 * (direction === 'return' ? -1 : 1);
+  /* Une référence longue ou écrite en arabe passe par son empreinte : coupée ou vidée, deux lignes
+     du même bon portaient le même identifiant et la seconde n'entrait pas en stock. */
+  const tail = /^[A-Za-z0-9._-]{1,24}$/.test(line.sku) ? line.sku : (await seal([line.sku])).slice(0, 24);
+  const id = `po:${row.id}:${direction}:${tail}`.replace(/[^A-Za-z0-9:._-]/g, '').slice(0, 80);
+  const qtyMilli = Math.round(move.qty * 1000) * (direction === 'return' ? -1 : 1);
   const reason = direction === 'return' ? 'supplier-return' : 'receipt';
   const meta = JSON.stringify({ supplier: clean(order.supplier, 160), po: clean(order.number, 40), sku: clean(line.sku, 60) });
   const payloadHash = await seal([id, row.merchant, line.item_id || line.sku, line.variant_id || '', line.location_id || 'principal', qtyMilli, reason, line.unit_cents, order.number]);
@@ -876,8 +879,13 @@ async function purchaseStockStatement(env, row, order, line, move, direction) {
     clean(row.actor_label, 100) || 'Propriétaire', at, cursor, meta, payloadHash, at);
 }
 
-/* Les quantités sont des entiers : une demi-bouteille commandée n'existe pas,
-   et un flottant finirait par rendre « tout reçu » indécidable. */
+/* Une demi-bouteille commandée n'existe pas ; 2,5 kg de viande, si. Ce qui se compte est entier, ce
+   qui se pèse ou se verse va au gramme (trois décimales, comme qty_milli au registre), et chaque
+   somme est ré-arrondie : « tout reçu » reste décidable. */
+const PO_MEASURE = /^(kg|kilos?|g|gr|grammes?|l|litres?|cl|ml|m|m²|m2|كغ|كيلو|غ|لتر|ل)$/i;
+const qty3 = (n) => Math.round(Number(n) * 1000) / 1000;
+const poQtyOk = (qty, unit) => Number.isFinite(qty) && qty > 0 && qty <= 1000000
+  && (Number.isInteger(qty) || (qty3(qty) === qty && PO_MEASURE.test(clean(unit, 24))));
 function poLines(payload) {
   const raw = payload && Array.isArray(payload.lines) ? payload.lines : null;
   if (!raw || !raw.length) return /** @type {const} */ ({ error: 'no-lines' });
@@ -891,7 +899,7 @@ function poLines(payload) {
     if (seen.has(sku)) return /** @type {const} */ ({ error: 'duplicate-sku' });
     seen.add(sku);
     const qty = Number(item.qty);
-    if (!Number.isSafeInteger(qty) || qty <= 0 || qty > 1000000) return /** @type {const} */ ({ error: 'invalid-quantity' });
+    if (!poQtyOk(qty, item.unit)) return /** @type {const} */ ({ error: 'invalid-quantity' });
     const unitCents = cents(item.unitPrice != null ? item.unitPrice : item.unit_price);
     if (!Number.isFinite(unitCents) || unitCents < 0) return /** @type {const} */ ({ error: 'invalid-price' });
     lines.push({
@@ -956,7 +964,7 @@ function movement(payload) {
     if (seen.has(sku)) return /** @type {const} */ ({ error: 'duplicate-sku' });
     seen.add(sku);
     const qty = Number(item.qty);
-    if (!Number.isSafeInteger(qty) || qty <= 0 || qty > 1000000) return /** @type {const} */ ({ error: 'invalid-quantity' });
+    if (!Number.isFinite(qty) || qty <= 0 || qty > 1000000 || qty3(qty) !== qty) return /** @type {const} */ ({ error: 'invalid-quantity' });
     moves.push({ sku, qty });
   }
   return { moves };
@@ -982,7 +990,7 @@ async function procurement(env, row, payload) {
     if (payload && payload.expectedDate && !expected) return fail('invalid-date');
     const read = poLines(payload);
     if (read.error) return fail(read.error);
-    const total = read.lines.reduce((sum, line) => sum + line.qty * line.unitCents, 0);
+    const total = read.lines.reduce((sum, line) => sum + Math.round(line.qty * line.unitCents), 0);
     if (!Number.isSafeInteger(total)) return fail('invalid-price');
     const currency = clean((payload && payload.currency) || 'MAD', 3).toUpperCase();
     const written = await writePurchaseOrder(env, {
@@ -995,7 +1003,7 @@ async function procurement(env, row, payload) {
     return update(env, row, 'draft', 'kiwi-procurement', {
       number: written.number, seq: written.seq, status: 'draft', supplier, supplierId: linked.id, currency,
       expectedDate: expected, totalCents: total, lines: read.lines.length,
-      units: read.lines.reduce((sum, line) => sum + line.qty, 0),
+      units: qty3(read.lines.reduce((sum, line) => sum + line.qty, 0)),
     }, '');
   }
 
@@ -1033,7 +1041,7 @@ async function procurement(env, row, payload) {
   }
 
   const rows = await env.DB.prepare(
-    'SELECT sku, label, item_id, variant_id, location_id, qty, unit_cents, received_qty, returned_qty FROM purchase_order_lines WHERE merchant = ? AND number = ? ORDER BY line_no'
+    'SELECT sku, label, item_id, variant_id, location_id, unit, qty, unit_cents, received_qty, returned_qty FROM purchase_order_lines WHERE merchant = ? AND number = ? ORDER BY line_no'
   ).bind(merchant, number).all();
   const book = new Map((rows && rows.results || []).map((line) => [String(line.sku), line]));
 
@@ -1047,8 +1055,9 @@ async function procurement(env, row, payload) {
     for (const move of read.moves) {
       const line = book.get(move.sku);
       if (!line) return fail('line-not-found');
-      if (Number(line.received_qty || 0) + move.qty > Number(line.qty)) return fail('exceeds-ordered');
-      receivedCents += move.qty * Number(line.unit_cents || 0);
+      if (!poQtyOk(move.qty, line.unit)) return fail('invalid-quantity');
+      if (qty3(Number(line.received_qty || 0) + move.qty) > Number(line.qty)) return fail('exceeds-ordered');
+      receivedCents += Math.round(move.qty * Number(line.unit_cents || 0));
     }
     /* Rapprochement à trois voies : si le fournisseur joint sa facture, elle
        doit valoir exactement ce qui entre en stock, sinon rien n'est reçu. */
@@ -1061,15 +1070,15 @@ async function procurement(env, row, payload) {
       const line = book.get(move.sku);
       statements.push(await purchaseStockStatement(env, row, order, line, move, 'receipt'));
       statements.push(env.DB.prepare(
-        'UPDATE purchase_order_lines SET received_qty = received_qty + ? WHERE merchant = ? AND number = ? AND sku = ?'
+        'UPDATE purchase_order_lines SET received_qty = ROUND(received_qty + ?, 3) WHERE merchant = ? AND number = ? AND sku = ?'
       ).bind(move.qty, merchant, number, move.sku));
-      line.received_qty = Number(line.received_qty || 0) + move.qty;
+      line.received_qty = qty3(Number(line.received_qty || 0) + move.qty);
     }
     let outstanding = 0;
     let receivedUnits = 0;
     book.forEach((line) => {
-      outstanding += Number(line.qty) - Number(line.received_qty || 0);
-      receivedUnits += Number(line.received_qty || 0);
+      outstanding = qty3(outstanding + Number(line.qty) - Number(line.received_qty || 0));
+      receivedUnits = qty3(receivedUnits + Number(line.received_qty || 0));
     });
     const status = outstanding > 0 ? 'partial' : 'received';
     statements.push(env.DB.prepare(
@@ -1094,9 +1103,10 @@ async function procurement(env, row, payload) {
   for (const move of read.moves) {
     const line = book.get(move.sku);
     if (!line) return fail('line-not-found');
-    const held = Number(line.received_qty || 0) - Number(line.returned_qty || 0);
+    if (!poQtyOk(move.qty, line.unit)) return fail('invalid-quantity');
+    const held = qty3(Number(line.received_qty || 0) - Number(line.returned_qty || 0));
     if (move.qty > held) return fail('exceeds-received');
-    creditCents += move.qty * Number(line.unit_cents || 0);
+    creditCents += Math.round(move.qty * Number(line.unit_cents || 0));
   }
   await ensurePurchaseStock(env);
   const statements = [];
@@ -1104,15 +1114,15 @@ async function procurement(env, row, payload) {
     const line = book.get(move.sku);
     statements.push(await purchaseStockStatement(env, row, order, line, move, 'return'));
     statements.push(env.DB.prepare(
-      'UPDATE purchase_order_lines SET returned_qty = returned_qty + ? WHERE merchant = ? AND number = ? AND sku = ?'
+      'UPDATE purchase_order_lines SET returned_qty = ROUND(returned_qty + ?, 3) WHERE merchant = ? AND number = ? AND sku = ?'
     ).bind(move.qty, merchant, number, move.sku));
-    line.returned_qty = Number(line.returned_qty || 0) + move.qty;
+    line.returned_qty = qty3(Number(line.returned_qty || 0) + move.qty);
   }
   let heldUnits = 0;
   let returnedUnits = 0;
   book.forEach((line) => {
-    heldUnits += Number(line.received_qty || 0) - Number(line.returned_qty || 0);
-    returnedUnits += Number(line.returned_qty || 0);
+    heldUnits = qty3(heldUnits + Number(line.received_qty || 0) - Number(line.returned_qty || 0));
+    returnedUnits = qty3(returnedUnits + Number(line.returned_qty || 0));
   });
   statements.push(env.DB.prepare(
     'UPDATE purchase_orders SET updated_ts = ? WHERE merchant = ? AND number = ?'
@@ -2213,7 +2223,7 @@ export async function onRequestGet({ request, env }) {
         number: order.number, supplier: clean(order.supplier, 160), supplierId: clean(order.supplier_id, 80), currency: clean(order.currency, 3),
         status: clean(order.status, 20), expectedDate: clean(order.expected_date, 10),
         totalCents: Number(order.total_cents || 0), invoicedCents: Number(order.invoiced_cents || 0),
-        updatedAt: Number(order.updated_ts || 0), lines: byNumber.get(order.number) || [],
+        createdAt: Number(order.created_ts || 0), updatedAt: Number(order.updated_ts || 0), lines: byNumber.get(order.number) || [],
       })) });
     } catch (_) { return json({ error: 'db' }, 503); }
   }
@@ -2383,6 +2393,8 @@ export async function onRequestGet({ request, env }) {
   const limit = Math.max(1, Math.min(200, Number(url.searchParams.get('limit')) || 50));
   const filters = ['merchant = ?']; const values = [merchant];
   if (domain) { filters.push('domain = ?'); values.push(domain); }
+  /* Les signes de vie des appareils ne sont pas des décisions : ils remplissaient le registre du patron. */
+  else filters.push("NOT (domain = 'device' AND action = 'heartbeat')");
   if (status) { filters.push('status = ?'); values.push(status); }
   try {
     const rows = await env.DB.prepare(

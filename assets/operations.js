@@ -43,6 +43,12 @@
          forcément celui demandé : une réponse sur un autre magasin ne confère
          aucun rôle sur celui-ci (repli sur le rôle local, comme avant). */
       var same = clean(data.merchant, 120) === merchant;
+      /* « Je ne sais pas qui vous êtes » n'est pas un rôle.  Le tableau de bord
+         pose la question avant que le code soit tapé, et le serveur répond alors
+         sans rôle : gardée jusqu'à la fermeture de la page, cette réponse
+         refusait au patron factures, bons de commande et bulletins (du 6 au
+         24 décembre 2026).  On ne la retient pas ; le code accepté redemande. */
+      if (same && !clean(data.kind, 20)) { actor = null; actorMiss = { merchant: merchant, at: Date.now() }; return null; }
       actor = { merchant: merchant, kind: same ? clean(data.kind, 20) : '', role: same ? clean(data.role, 40).toLowerCase() : '' };
       signal({ type: 'actor', actor: actor });
       return actor;
@@ -255,6 +261,7 @@
   }
   async function create(domain, action, payload, opts) {
     opts = opts || {}; domain = clean(domain, 32).toLowerCase(); action = clean(action, 48).toLowerCase();
+    if (!allowed(domain, action) && !actorFresh()) await whoami(true);   /* rôle encore inconnu : on le demande avant de refuser */
     if (!allowed(domain, action)) { var denied = new Error('permission-denied'); denied.code = 'permission-denied'; throw denied; }
     var id = clean(opts.id || token('op'), 128);
     var command = {
@@ -434,6 +441,10 @@
      client ouvert en vue opérateur. */
   setTimeout(function () { whoami().catch(function () {}); }, 0);
   try { document.addEventListener('kiwi-paired', function () { whoami(true); }); } catch (_) {}
+  /* Le code vient d'être accepté : la réponse d'avant ne valait que pour la porte fermée. */
+  ['kiwi:server-unlocked', 'kiwi:dashboard-unlocked', 'kiwi:shop-open'].forEach(function (name) {
+    window.addEventListener(name, function () { if (!actorFresh()) whoami(true).catch(function () {}); });
+  });
   setInterval(function () { if (navigator.onLine !== false) flush(); }, 60000);
   setTimeout(function () {
     flush();

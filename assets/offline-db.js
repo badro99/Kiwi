@@ -98,31 +98,51 @@
    * entière, idempotente par son id, donc rejouer est sûr. Une base qui n'a
    * jamais pu s'ouvrir réessaie aussi, au plus toutes les 30 s. */
   var LOST = /server lost|DatabaseClosed|InvalidState|connection is closing|UnknownError|TimeoutError|timed out|backing store|Database deleted/i;
-  var reopenedAt = 0;
-  function reopen() {
+  var reopenedAt = 0, epoch = 0, reopening = null;
+  /* UNE SEULE REPRISE À LA FOIS (iPad, 18-22 déc. 2026). Au réveil, la lecture
+   * de la file, son compte et la fermeture de table échouent ensemble : chaque
+   * appel fermait la base que l'autre venait de rouvrir, et le dernier servi
+   * recevait « Database has been closed ». `seen` est la connexion dont l'appel
+   * s'est servi : si elle a été remplacée depuis, il rejoue sans la refermer. */
+  function reopen(seen) {
     if (!db) return Promise.resolve(false);
+    if (reopening) return reopening;
+    if (seen !== undefined && seen !== epoch && !openError) return Promise.resolve(true);
     reopenedAt = now();
+    epoch++;
     try { db.close(); } catch (_) {}
-    readyPromise = db.open().then(function () { openError = null; return true; })
-      .catch(function (err) { openError = err || new Error('IndexedDB could not be opened'); return false; });
+    reopening = readyPromise = db.open().then(function () { openError = null; return true; })
+      .catch(function (err) { openError = err || new Error('IndexedDB could not be opened'); return false; })
+      .then(function (ok) { reopening = null; return ok; });
     return readyPromise;
   }
+  function lost(err) {
+    return LOST.test(String((err && err.name) || '') + ' ' + String((err && err.message) || err || ''));
+  }
   function guarded(run) {
+    var seen = epoch;
     function attempt() {
       return ready().then(function (ok) {
         if (!ok) throw openError || new Error('Offline database unavailable');
+        seen = epoch;
         return run();
       });
     }
-    return attempt().catch(function (err) {
-      var text = String((err && err.name) || '') + ' ' + String((err && err.message) || err || '');
+    function again(err) {
       var neverOpened = !!db && openError && now() - reopenedAt > 30000;
-      if (!db || !(LOST.test(text) || neverOpened)) throw err;
-      return reopen().then(function (ok) {
+      if (!db || !(lost(err) || neverOpened)) throw err;
+      return reopen(seen).then(function (ok) {
         if (!ok) throw err;
         signal({ type: 'reconnected' });
         return attempt();
       });
+    }
+    /* Le service IndexedDB de l'iPad redémarre parfois après la page : une base
+     * rouverte trop tôt est refusée une seconde fois. Un dernier essai, une
+     * demi-seconde plus tard, puis l'appelant prend son chemin de secours. */
+    return attempt().catch(again).catch(function (err) {
+      if (!db || !lost(err)) throw err;
+      return new Promise(function (resolve) { setTimeout(resolve, 500); }).then(function () { return again(err); });
     });
   }
 

@@ -1,8 +1,9 @@
 /* caisse-shell, file 6 of 9, linked right after caisse-shell-payment.css. The map is at the top of caisse-shell.css. */
-    /* Clôture de caisse · end-of-service report */
+    /* Clôture de caisse · end-of-service report. Les couleurs sont celles du kit
+       (tokens-2027.css) : cette fiche noire était la dernière de l'ancienne caisse. */
     .cloture-veil {
       position: fixed; inset: 0;
-      background: rgba(6, 10, 8, 0.74);
+      background: var(--k-scrim, rgba(10, 15, 13, .32));
       display: none; align-items: center; justify-content: center;
       z-index: 300; padding: max(20px, calc(8px + var(--kiwi-safe-top, env(safe-area-inset-top, 0px)))) 20px max(20px, calc(8px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px))));
       animation: fade-in 220ms ease-out;
@@ -21,21 +22,21 @@
     .opt-card { text-align: start; }
     .opt-groups { display: flex; flex-direction: column; gap: 16px; margin: 18px 0 6px;
       max-height: min(46vh, 420px); overflow-y: auto; }
-    .opt-g-h { font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
-      color: rgba(255,255,255,.55); margin-bottom: 9px; display: flex; align-items: center; gap: 8px; }
-    .opt-g-h .req { font-style: normal; font-family: var(--mono); font-size: 9px; letter-spacing: .06em;
-      color: var(--mint); border: 1px solid rgba(125,242,176,.35); border-radius: 999px; padding: 2px 7px; }
+    .opt-g-h { font-size: 13px; font-weight: 600;
+      color: var(--k-ink-2, #454B47); margin-bottom: 9px; display: flex; align-items: center; gap: 8px; }
+    .opt-g-h .req { font-style: normal; font-size: 12px; font-weight: 500;
+      color: var(--k-accent-ink, #0B6E4F); background: var(--k-accent-tint, #E2EFE8); border-radius: 999px; padding: 2px 8px; }
     .opt-g-c { display: flex; flex-wrap: wrap; gap: 8px; }
     .opt-c { display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
-      border: 1px solid rgba(255,255,255,.18); border-radius: 11px; padding: 0 15px;
-      background: rgba(255,255,255,.05); color: rgba(255,255,255,.86);
-      font: inherit; font-size: 14px; cursor: pointer; transition: background 120ms, border-color 120ms; }
-    .opt-c:hover { background: rgba(255,255,255,.1); }
-    .opt-c.on { background: var(--mint); border-color: var(--mint); color: var(--riad); font-weight: 600; }
+      border-radius: 999px; padding: 0 16px;
+      background: var(--k-surface-2, #EFECE5); color: var(--k-ink-1, #0A0F0D);
+      font: inherit; font-size: 15px; cursor: pointer; transition: background 120ms; }
+    .opt-c:hover { background: var(--k-surface-3, #E4E0D6); }
+    .opt-c.on { background: var(--k-accent, #0B6E4F); color: var(--k-on-accent, #FFFDFA); font-weight: 600; }
     .opt-c b { font-weight: 500; font-size: 12px; opacity: .8; }
     /* Ce qui manque, dit avant le bouton et non après : on lit la raison au
        moment où l'on cherche pourquoi « Ajouter » ne répond pas. */
-    .opt-miss { font-size: 12.5px; color: var(--mint); margin: 12px 0 2px; }
+    .opt-miss { font-size: 13px; color: var(--k-warning, #8A5300); margin: 12px 0 2px; }
     .clo-btn.primary[disabled] { opacity: .4; pointer-events: none; }
     /* Les choix, sous le nom, dans le panier · plus petits que le plat : c'est
        une précision sur la ligne, pas une deuxième ligne. */
@@ -46,106 +47,96 @@
     .rp-item-promo { display: block; font-size: 11.5px; line-height: 1.35; color: var(--forest); font-weight: 500; }
     .rp-item-promo s { color: var(--ink-3); font-weight: 400; margin-inline-start: 4px; }
     .cloture-card {
-      width: 520px; max-width: calc(100vw - 64px);
-      max-height: calc(100vh - 64px); overflow-y: auto;
-      background: var(--ink-bg);
-      border-radius: var(--r-2xl);
-      border: 1px solid rgba(255,255,255,0.06);
-      box-shadow: 0 40px 90px rgba(0,0,0,0.6);
-      padding: 24px 30px 20px;
-      color: var(--paper-cream);
+      width: 540px; max-width: calc(100vw - 32px);
+      max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); overflow-y: auto; overscroll-behavior: contain;
+      background: var(--k-surface-1, #FFFDFA);
+      border-radius: 28px;
+      box-shadow: var(--k-shadow-3, 0 -16px 48px rgba(10, 15, 13, .12));
+      padding: 28px 32px 24px;
+      color: var(--k-ink-1, #0A0F0D);
       animation: pop-in 260ms cubic-bezier(0.32, 0.72, 0, 1);
     }
-    .clo-eyebrow { font-size: 11px; font-weight: 600; color: var(--mint); text-transform: uppercase; letter-spacing: 0.14em; }
-    .clo-title {
-      font-family: var(--serif); font-weight: 400;
-      font-size: 33px; line-height: 1; color: #fff; margin-top: 8px;
-    }
-    .clo-meta { font-size: 12px; color: rgba(247,245,240,0.5); margin-top: 7px; }
-    .clo-rows { margin-top: 15px; }
+    @media (max-width: 480px) { .cloture-card { padding: 24px 20px 20px; border-radius: 24px; } }
+    .clo-eyebrow { font-size: 13px; font-weight: 500; color: var(--k-ink-2, #454B47); }
+    .clo-title { font-size: 28px; font-weight: 600; line-height: 1.15; margin-top: 4px; }
+    .clo-meta { font-size: 13px; line-height: 1.4; color: var(--k-ink-2, #454B47); margin-top: 6px; }
+    .clo-rows { margin-top: 16px; }
     .clo-row {
       display: flex; align-items: baseline; justify-content: space-between;
-      padding: 6px 0;
-      border-bottom: 1px solid rgba(247,245,240,0.08);
+      padding: 7px 0; gap: 16px;
+      border-bottom: 1px solid var(--k-line, #E2DDD2);
       opacity: 0; transform: translateY(8px);
       animation: clo-row-in 380ms cubic-bezier(0.32, 0.72, 0, 1) both;
     }
     @keyframes clo-row-in { to { opacity: 1; transform: translateY(0); } }
-    .clo-row.is-sub .clo-row-label { padding-inline-start: 14px; color: rgba(247,245,240,0.42); }
-    .clo-row.is-sub .clo-row-value { color: rgba(247,245,240,0.78); font-weight: 500; }
-    .clo-row-label { font-size: 13px; color: rgba(247,245,240,0.62); }
-    .clo-row-value { font-size: 16px; font-weight: 700; color: #fff; font-feature-settings: "tnum" 1; }
-    .clo-row-value.mono { font-family: var(--mono); font-weight: 500; }
+    .clo-drawer-line.is-sub span:first-child, .clo-row.is-sub .clo-row-label { padding-inline-start: 14px; color: var(--k-ink-3, #666B65); }
+    .clo-row.is-sub .clo-row-value { color: var(--k-ink-2, #454B47); font-weight: 500; }
+    .clo-row-label { font-size: 15px; color: var(--k-ink-2, #454B47); }
+    .clo-row-value { font-size: 16px; font-weight: 600; color: var(--k-ink-1, #0A0F0D); font-feature-settings: "tnum" 1; white-space: nowrap; }
+    .clo-row-value.mono { font-weight: 500; }
     .clo-row.is-total { border-bottom: 0; padding-top: 14px; }
-    .clo-row.is-total .clo-row-label { font-size: 14px; color: #fff; font-weight: 600; }
-    .clo-row.is-total .clo-row-value { font-size: 22px; color: var(--mint); }
+    .clo-row.is-total .clo-row-label { font-size: 15px; color: var(--k-ink-1, #0A0F0D); font-weight: 600; }
+    .clo-row.is-total .clo-row-value { font-size: 22px; font-weight: 600; }
     /* Clôture boutique : un titre par bloc, la caisse hors livraisons puis les livraisons. */
     .clo-row.is-head { border-bottom: 0; padding-top: 16px; }
-    .clo-row.is-head .clo-row-label { font-size: 12px; font-weight: 600; color: var(--mint); letter-spacing: 0.04em; }
+    .clo-row.is-head .clo-row-label { font-size: 13px; font-weight: 600; color: var(--k-accent-ink, #0B6E4F); }
     .clo-drawer-box {
       margin-top: 12px; padding: 12px 16px;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.07);
-      border-radius: 14px;
+      background: var(--k-surface-2, #EFECE5);
+      border: 1px solid transparent;
+      border-radius: 20px;
       opacity: 0; animation: clo-row-in 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
     }
     .clo-card-box { animation-duration: 440ms; }
     .clo-card-help {
-      margin: 2px 0 0; font-size: 11px; line-height: 1.4;
-      color: rgba(247,245,240,0.4);
+      margin: 2px 0 0; font-size: 13px; line-height: 1.4;
+      color: var(--k-ink-2, #454B47);
     }
-    .clo-drawer-title { font-size: 10px; font-weight: 600; color: rgba(247,245,240,0.45); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
-    /* En arabe : l'espacement des capitales coupe la liaison des lettres, et le
-       titre en --serif n'a pas de glyphes arabes (il tombait sur un Times de
-       repli). On reprend la pile sans empattement, qui passe par IBM Plex Sans
-       Arabic quand la caisse est en arabe (tokens.css). */
-    [lang="ar"] .clo-eyebrow, [lang="ar"] .clo-drawer-title { letter-spacing: 0; }
-    [lang="ar"] .clo-title { font-family: var(--sans); }
-    .clo-drawer-line { display: flex; justify-content: space-between; font-size: 13px; color: rgba(247,245,240,0.62); padding: 4px 0; }
-    .clo-drawer-line .mono { font-family: var(--mono); color: var(--paper-cream); }
-    .clo-drawer-line.is-total { border-top: 1px solid rgba(255,255,255,0.08); margin-top: 6px; padding-top: 9px; }
-    .clo-drawer-line.is-total span:first-child { font-weight: 600; color: #fff; }
-    .clo-drawer-line.is-total .mono { font-weight: 700; color: var(--mint); font-size: 15px; }
+    .clo-drawer-title { font-size: 13px; font-weight: 600; color: var(--k-ink-1, #0A0F0D); margin-bottom: 6px; }
+    .clo-drawer-line { display: flex; justify-content: space-between; gap: 16px; font-size: 15px; color: var(--k-ink-2, #454B47); padding: 4px 0; }
+    .clo-drawer-line .mono { color: var(--k-ink-1, #0A0F0D); font-feature-settings: "tnum" 1; white-space: nowrap; }
+    .clo-drawer-line.is-total { border-top: 1px solid var(--k-line, #E2DDD2); margin-top: 6px; padding-top: 9px; }
+    .clo-drawer-line.is-total span:first-child { font-weight: 600; color: var(--k-ink-1, #0A0F0D); }
+    .clo-drawer-line.is-total .mono { font-weight: 600; font-size: 17px; }
     .clo-highlight {
       margin-top: 12px; padding: 12px 16px;
-      background: linear-gradient(135deg, rgba(63,182,122,0.2), rgba(125,242,176,0.08));
-      border: 1px solid rgba(125,242,176,0.25);
-      border-radius: 14px;
+      background: var(--k-accent-tint, #E2EFE8);
+      border-radius: 20px;
       display: flex; gap: 12px; align-items: center;
       opacity: 0; animation: clo-row-in 460ms cubic-bezier(0.32, 0.72, 0, 1) both;
     }
     .clo-highlight-icon {
       width: 32px; height: 32px; border-radius: 50%;
-      background: var(--emerald); color: #06281A;
+      background: var(--k-accent, #0B6E4F); color: var(--k-on-accent, #FFFDFA);
       display: inline-flex; align-items: center; justify-content: center;
       flex: 0 0 32px;
     }
     .clo-highlight-icon svg { width: 16px; height: 16px; }
-    .clo-highlight-text { font-size: 13.5px; color: #fff; line-height: 1.4; }
-    .clo-highlight-text em { font-family: var(--serif); }
+    .clo-highlight-text { font-size: 15px; line-height: 1.4; }
+    .clo-highlight-text em { font-weight: 600; }
     /* Les additions encore ouvertes au moment de fermer : la clôture efface le
        poste, donc ce qu'elles contiennent. Même boîte que le tiroir, bord
        --warning, jamais une nouvelle couleur. */
     .clo-open-box { border-color: var(--warning); }
     .clo-open-box[hidden] { display: none; }
-    .clo-open-help { margin: 4px 0 6px; font-size: 12px; line-height: 1.4; color: rgba(247,245,240,0.7); }
-    .clo-open-ack { display: flex; gap: 9px; align-items: flex-start; margin-top: 8px; font-size: 12.5px; line-height: 1.35; color: #fff; cursor: pointer; }
+    .clo-open-help { margin: 4px 0 6px; font-size: 13px; line-height: 1.4; color: var(--k-ink-2, #454B47); }
+    .clo-open-ack { display: flex; gap: 9px; align-items: flex-start; margin-top: 8px; font-size: 13px; line-height: 1.35; cursor: pointer; }
     .clo-open-ack input { width: 18px; height: 18px; margin: 0; flex: 0 0 18px; accent-color: var(--warning); }
-    .clo-actions { margin-top: 16px; display: flex; gap: 9px; }
+    .clo-actions { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 12px; }
     .clo-btn {
-      flex: 1; height: 46px; border-radius: 14px;
-      font-size: 14.5px; font-weight: 600;
+      flex: 1 1 200px; min-height: 52px; padding: 8px 16px; border-radius: 26px;
+      font-size: 15px; font-weight: 600; line-height: 1.2;
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       transition: transform 80ms ease, background 150ms ease;
     }
     .clo-btn:active { transform: scale(0.985); }
     .clo-btn svg { width: 16px; height: 16px; }
-    .clo-btn.primary { background: var(--emerald); color: #06281A; }
-    .clo-btn.secondary { background: rgba(255,255,255,0.07); color: var(--paper-cream); border: 1px solid rgba(255,255,255,0.1); }
-    .clo-btn.secondary:hover { background: rgba(255,255,255,0.11); }
-    .clo-foot { text-align: center; margin-top: 9px; }
-    .clo-foot button { font-size: 12px; color: rgba(247,245,240,0.45); transition: color 150ms; }
-    .clo-foot button:hover { color: var(--paper-cream); }
+    .clo-btn.primary { background: var(--k-accent, #0B6E4F); color: var(--k-on-accent, #FFFDFA); }
+    .clo-btn.secondary { background: var(--k-surface-2, #EFECE5); color: var(--k-ink-1, #0A0F0D); }
+    .clo-btn.secondary:hover { background: var(--k-surface-3, #E4E0D6); }
+    .clo-foot { text-align: center; margin-top: 8px; }
+    .clo-foot button { min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 500; color: var(--k-accent-ink, #0B6E4F); }
+    .clo-foot button:hover { color: var(--k-accent-pressed, #08573E); }
 
     /* ---- L'écran d'après-clôture. Plus étroit que la clôture elle-même : il
        ne porte qu'un chiffre et un choix, pas un tableau. ---- */
@@ -153,16 +144,16 @@
     .zs-card .clo-actions { justify-content: center; }
     .zs-card .clo-btn { flex: 1; justify-content: center; }
     .zs-total {
-      font-size: 42px; line-height: 1; color: #fff;
+      font-size: 40px; font-weight: 600; line-height: 1.1;
       margin-top: 14px; letter-spacing: -0.02em;
     }
     .zs-split { display: grid; gap: 12px; margin-top: 14px; }
-    .zs-split-label { font-size: 12px; color: rgba(247,245,240,0.55); }
+    .zs-split-label { font-size: 13px; color: var(--k-ink-2, #454B47); }
     .zs-split .zs-total { font-size: 32px; margin-top: 4px; }
     .zs-note {
       margin-top: 14px; padding-top: 13px;
-      border-top: 1px solid rgba(255,255,255,0.07);
-      font-size: 11.5px; line-height: 1.5; color: rgba(247,245,240,0.4);
+      border-top: 1px solid var(--k-line, #E2DDD2);
+      font-size: 13px; line-height: 1.5; color: var(--k-ink-2, #454B47);
     }
 
     /* ===========================================================
@@ -209,14 +200,15 @@
     .jr-search input::-webkit-search-decoration, .jr-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
     .jr-filters { display: flex; gap: 6px; }
     .jr-search[hidden], .jr-filters[hidden] { display: none; } /* sinon display:flex l'emporte sur [hidden] */
+    /* 25 px de haut sur la tablette : le doigt visait à côté (audit du 25 déc. 2026). */
     .jr-chip {
-      padding: 5px 13px; border-radius: 999px;
-      font-size: 12px; font-weight: 500;
+      display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px;
+      font-size: 14px; font-weight: 500;
       background: var(--paper-mute); color: var(--ink-3);
       transition: background 150ms, color 150ms;
     }
     .jr-chip:hover { background: var(--line-soft); }
-    .jr-chip.is-active { background: var(--forest); color: #fff; } html[data-caisse-theme="dark"] .jr-chip.is-active { color: #0A0F0D; } /* nuit : --forest s'éclaircit (#17B98A), le blanc y tombait à 2,5:1 */
+    .jr-chip.is-active { background: var(--forest); color: var(--on-atlas, #fff); } html[data-caisse-theme="dark"] .jr-chip.is-active { color: #0A0F0D; } /* nuit : --forest s'éclaircit (#17B98A), le blanc y tombait à 2,5:1 */
 
     /* ---- Rapport du jour · les trois onglets et leurs blocs ---- */
     .rp-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -296,7 +288,7 @@
       cursor: pointer; transition: background 150ms, border-color 150ms;
     }
     .rp-btn:hover { background: var(--paper-mute); border-color: var(--forest); }
-    .rp-btn.primary { background: var(--forest); border-color: var(--forest); color: #fff; }
+    .rp-btn.primary { background: var(--forest); border-color: var(--forest); color: var(--on-atlas, #fff); }
     .rp-btn.primary:hover { filter: brightness(1.08); }
     .rp-btn svg { width: 15px; height: 15px; }
 
@@ -333,19 +325,17 @@
       font-size: 14px; font-weight: 700; color: var(--ink);
       font-feature-settings: "tnum" 1; flex: 0 0 auto;
     }
-    .jr-entry-reprint {
-      flex: 0 0 auto; width: 22px;
+    /* Facture et réimpression : deux gestes voisins, la même main. L'une était un gros trait noir
+       sans style, l'autre un petit gris caché jusqu'au survol, qu'une tablette n'a pas. */
+    .jr-entry-invoice, .jr-entry-reprint {
+      flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%;
       display: inline-flex; align-items: center; justify-content: center;
-      color: var(--ink-4); opacity: 0;
-      transition: opacity 140ms;
+      color: var(--ink-3); transition: background 140ms, color 140ms;
     }
-    .jr-entry:hover .jr-entry-reprint, .jr-entry-reprint:focus-visible { opacity: 1; }
-    /* A touch screen has no hover: the reprint control was invisible on every
-       tablet and phone till. Show it, with a finger-sized target. */
-    @media (hover: none) {
-      .jr-entry-reprint { opacity: 1; width: 36px; min-height: 36px; margin-inline-end: -7px; }
-    }
-    .jr-entry-reprint svg { width: 14px; height: 14px; }
+    .jr-entry-invoice { margin-inline-end: -10px; }
+    .jr-entry-reprint { margin-inline-end: -7px; }
+    .jr-entry-invoice:hover, .jr-entry-reprint:hover, .jr-entry-invoice:focus-visible, .jr-entry-reprint:focus-visible { background: var(--paper-mute); color: var(--ink); }
+    .jr-entry-invoice svg, .jr-entry-reprint svg { width: 18px; height: 18px; }
     .jr-entry--fresh { animation: jr-fresh 1700ms ease; }
     @keyframes jr-fresh {
       0%   { background: rgba(125,242,176,0.5); }
@@ -369,15 +359,18 @@
     }
     .cm-type-btn svg { width: 15px; height: 15px; }
     .cm-type-btn.is-active { background: var(--ink-bg); color: #fff; } html[data-caisse-theme="dark"] .cm-type-btn.is-active { background: var(--forest); color: #0A0F0D; }
-    .cm-reasons { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 14px; }
+    html[data-skin-2027="till"] .cm-type { gap: 0; padding: 4px; border-radius: 999px; background: var(--k-surface-2); }
+    html[data-skin-2027="till"] .cm-type-btn { border-radius: 999px; background: none; color: var(--k-ink-2); }
+    html[data-skin-2027="till"] .cm-type-btn.is-active { background: var(--k-select, var(--k-surface-1)); color: var(--k-ink-1); box-shadow: var(--k-shadow-1); }
+    .cm-reasons { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
     .cm-reason {
-      padding: 7px 13px; border-radius: 999px;
-      font-size: 12px; font-weight: 500;
+      min-height: 44px; padding: 8px 16px; border-radius: 999px;
+      font-size: 14px; font-weight: 500;
       background: var(--paper-mute); color: var(--ink-3);
       transition: background 150ms, color 150ms;
     }
     .cm-reason:hover { background: var(--line-soft); }
-    .cm-reason.is-active { background: var(--forest); color: #fff; }
+    .cm-reason.is-active { background: var(--forest); color: var(--on-atlas, #fff); }
     .cm-custom-wrap {
       display: flex; flex-direction: column; gap: 6px;
       margin: 0 0 14px;
@@ -398,8 +391,7 @@
     }
     .cm-list-wrap { margin-top: 18px; border-top: 1px solid var(--line-soft); padding-top: 14px; }
     .cm-list-label {
-      font-size: 10.5px; color: var(--ink-4);
-      text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;
+      font-size: 13px; font-weight: 600; color: var(--n-500); margin-bottom: 8px;
     }
     .cm-list { display: flex; flex-direction: column; gap: 2px; max-height: 158px; overflow-y: auto; }
     .cm-row { display: flex; align-items: center; gap: 10px; padding: 7px 4px; font-size: 12.5px; }
@@ -424,29 +416,29 @@
     .clo-count-row {
       display: flex; align-items: center; justify-content: space-between;
       gap: 12px; margin-top: 10px; padding-top: 10px;
-      border-top: 1px solid rgba(255,255,255,0.08);
+      border-top: 1px solid var(--k-line, #E2DDD2);
     }
-    .clo-count-row label { font-size: 13px; color: rgba(247,245,240,0.62); }
+    .clo-count-row label { font-size: 15px; color: var(--k-ink-1, #0A0F0D); }
     .clo-count-input {
-      width: 124px; text-align: end;
-      padding: 8px 11px; border-radius: 9px;
-      font-family: var(--mono); font-size: 14px; font-weight: 600; color: #fff;
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.14);
-      font-feature-settings: "tnum" 1;
+      width: 140px; min-height: 44px; text-align: end;
+      padding: 8px 14px; border-radius: 12px;
+      font-size: 17px; font-weight: 600; color: var(--k-ink-1, #0A0F0D);
+      background: var(--k-surface-1, #FFFDFA);
+      border: 1px solid var(--k-line-strong, #8C877C);
+      font-feature-settings: "tnum" 1; appearance: textfield;
     }
+    .clo-count-input::-webkit-inner-spin-button { appearance: none; margin: 0; }
     .clo-count-input:focus {
-      outline: none; border-color: var(--mint);
-      box-shadow: 0 0 0 3px rgba(125,242,176,0.16);
+      outline: 2px solid var(--k-focus, #0B6E4F); outline-offset: 1px; border-color: transparent;
     }
     .clo-ecart-line {
-      display: flex; justify-content: space-between;
-      font-size: 13px; padding: 9px 0 2px;
+      display: flex; justify-content: space-between; gap: 16px;
+      font-size: 15px; padding: 9px 0 2px;
     }
-    .clo-ecart-line > span:first-child { color: rgba(247,245,240,0.62); }
-    .clo-ecart-line .mono { font-family: var(--mono); color: rgba(247,245,240,0.5); font-weight: 600; }
-    .clo-ecart-line.is-ok .mono  { color: var(--mint); }
-    .clo-ecart-line.is-off .mono { color: #E5B567; }
+    .clo-ecart-line > span:first-child { color: var(--k-ink-2, #454B47); }
+    .clo-ecart-line .mono { color: var(--k-ink-2, #454B47); font-weight: 600; font-feature-settings: "tnum" 1; }
+    .clo-ecart-line.is-ok .mono  { color: var(--k-accent-ink, #0B6E4F); }
+    .clo-ecart-line.is-off .mono { color: var(--k-warning, #8A5300); }
 
     /* ===========================================================
        SERVER AVATARS ON TABLE CARDS
@@ -562,9 +554,8 @@
     .drawer-body::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
 
     .team-section-label {
-      font-size: 10.5px; color: var(--ink-4);
-      text-transform: uppercase; letter-spacing: 0.08em;
-      margin: 12px 0 10px; font-weight: 500;
+      font-size: 13px; font-weight: 600; color: var(--n-500);
+      margin: 12px 0 10px;
     }
     .team-section-label:first-child { margin-top: 0; }
 

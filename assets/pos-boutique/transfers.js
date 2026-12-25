@@ -269,7 +269,8 @@ export function bqTransfers(root, d) {
 
   function post(body, okMsg) {
     st.busy = true; paint();
-    return api('POST', { ...body, by: (typeof d.by === 'function' ? d.by() : '') || '' }).then(({ status, j }) => {
+    const proof = window.KiwiInventory?.sellerProof?.();   // le serveur signe la ligne de stock avec la personne qu'il reconnaît
+    return api('POST', { ...body, by: (typeof d.by === 'function' ? d.by() : '') || '', ...(proof ? { seller: { proof } } : {}) }).then(({ status, j }) => {
       st.busy = false;
       if (status === 200 && j && j.ok) {
         d.toast(okMsg, 3500, LEVEL.success);

@@ -21,7 +21,9 @@ const stack = { appendChild(el) { nodes.set(el.id, el); } };
 const document = { body: stack, getElementById: id => id === 'toast-stack' ? stack : nodes.get(id), createElement: () => fakeEl((el) => nodes.delete(el.id)) };
 const window = { addEventListener: (name, fn) => { listeners[name] = fn; }, KiwiCaisseLang: { tr: s => 'translated:' + s }, KiwiPrinter: { openSetup: opts => opens.push(opts) },
   KiwiKitchenPrint: { reprintUnprinted: (ids) => { reprints.push(ids); return Promise.resolve(reprintAnswer); } } };
-vm.runInNewContext(source, { window, document, setTimeout: () => 0 });
+let time = 1e12, step = 1000;   // a second goes by between two gestures
+const Date = { now: () => (time += step) };
+vm.runInNewContext(source, { window, document, Date, setTimeout: () => 0 });
 listeners['kiwi:kitchen-print-unprinted']({ detail: { count: 2, ids: ['pj_a', 'pj_b'], labels: 'Table 4 · #12, Table 9' } });
 let entry = nodes.get('caisse-print-recovery');
 assert.equal(view(entry).textContent, 'translated:Voir les tickets non imprimés (2)');
@@ -59,6 +61,30 @@ listeners['kiwi:receipt-print']({ detail: { ok: false, id: 'R-1' } });
 assert.equal(again(nodes.get('caisse-print-recovery')).hidden, true, 'no kitchen ticket, no kitchen Reprint');
 listeners['kiwi:receipt-print']({ detail: { ok: true, id: 'R-1' } });
 assert.equal(nodes.size, 0);
+/* One alert, the most pressing first: a paper nobody confirmed, then one that waits for its printer (24 Dec 2026). */
+{
+  const note = (entry) => entry.querySelector('[data-note]').textContent, settled = [], tried = [];
+  let papers = [];
+  Object.assign(window.KiwiKitchenPrint, { papers: () => papers, settleUnsure: (out) => settled.push(out), retryNow: (only) => { tried.push(only); return Promise.resolve(); } });
+  const status = (list) => { papers = list; listeners['kiwi:kitchen-print-status']({ detail: { waiting: list.filter((p) => p.state === 'waiting').length, uncertain: list.filter((p) => p.state === 'unsure').length } }); return nodes.get('caisse-print-recovery'); };
+  const receipt = { id: 'R-9:original', type: 'receipt', ref: 'R-9', state: 'waiting', error: 'printer-unreachable', label: '' };
+  listeners['kiwi:receipt-print']({ detail: { ok: false, id: 'R-9' } });
+  let e = status([receipt]);
+  assert.equal(text(e), 'translated:Reçu en attente', 'a queued receipt is said once, not also as an unprinted ticket');
+  assert.match(note(e), /ne répond pas\. Vérifiez qu’elle est allumée/);
+  again(e).click();
+  assert.deepEqual(tried, ['waiting'], 'Try again resends only what the printer never took');
+  assert.equal(again(e).textContent, 'translated:Nouvel essai…');
+  e = status([{ id: 'k1', type: 'kitchen', ref: '', state: 'unsure', error: 'bridge-timeout', label: 'Table 4 · #12' }, receipt]);
+  assert.equal(text(e), 'translated:Le papier est-il sorti ?');
+  assert.match(note(e), /^Table 4 · #12 · /);
+  view(e).click(); again(e).click();
+  assert.deepEqual(settled, [false, true], '« Non » sends it again, « Oui » closes it');
+  step = 0; e = status([receipt]); again(e).click(); step = 1000;
+  assert.equal(tried.length, 1, 'a finger already on its way to the previous question presses nothing');
+  status([]);
+  assert.equal(nodes.size, 0, 'everything came out: the alert leaves');
+}
 assert.match(fs.readFileSync('assets/printer-bridge.js', 'utf8'), /assets\/caisse-print-recovery.js/);
 console.log('PASS caisse failure entry is translated, counted and opens existing UI');
 // The first failed receipt loads and opens the entry without an extra shell tag.

@@ -48,6 +48,8 @@
       'z-gap': ['Clôture du {day} à vérifier', '{n} clôtures à vérifier', 'Compté en caisse : {reported}. Enregistré dans Kiwi : {server}. Différence : {amount}.',
         'Les deux totaux sont égaux ({reported}), mais une vente n’a pas le même montant ou le même moyen de paiement des deux côtés.',
         'Ventes pas encore reçues : {missing}. Ouvrez la caisse avec internet, elle les renvoie toute seule.'],
+      'close-gap': ['Il manque {amount} à la clôture', '{amount} en trop à la clôture', 'Caisse fermée sans compter', 'Attendu {expected}, compté {counted}.', 'Attendu {expected}. Personne n’a compté le tiroir.', 'Clôture faite par {by}.', 'Motif : {reason}.'],
+      'close-why': { counting: 'erreur de comptage', change: 'erreur de monnaie rendue', unrecorded: 'vente ou sortie non saisie', other: 'autre' }, 'close-view': 'Voir le rapport',
       'z-view': 'Voir les ventes du jour', 'z-ok': 'C’est vérifié', 'z-busy': 'Enregistrement…',
       'z-done': 'Clôture du {day} vérifiée', 'z-doneD': 'Cette alerte ne reviendra pas, sauf si l’écart augmente.',
       'z-fail': 'Non enregistré', 'z-failD': 'Le serveur n’a pas répondu. Réessayez dans un instant.',
@@ -55,12 +57,14 @@
       'team-view': 'Ouvrir l’équipe', 'team-done': 'Équipe vérifiée', 'team-doneD': 'Cette alerte ne reviendra pas.',
       contracts: ['{n} contrat à suivre', '{n} contrats à suivre', 'Le plus proche se termine dans {days} jours (CDD ou stage) : renouvelez ou préparez le départ.', 'Un contrat est terminé depuis {days} jours et la personne est encore dans l’équipe.', 'Le plus proche se termine aujourd’hui (CDD ou stage).'],
       bookings: ['{n} nouvelle réservation', '{n} nouvelles réservations', 'Arrivées ces dernières 24 heures.'],
+      'stock-low': ['{n} article en stock bas', '{n} articles en stock bas', 'épuisé', ' et {n} autre', ' et {n} autres'],
       'stock-price': ['{n} prix en hausse à la réception', '{n} prix en hausse à la réception', 'Reçu à la caisse plus de 20 % au-dessus du dernier prix, ces 7 derniers jours.'],
       'stock-orders-todo': ['{n} commande fournisseur à envoyer', '{n} commandes fournisseur à envoyer', 'Préparé à la caisse. À vous de transmettre au fournisseur.'],
       'stock-orders': ['{n} commande fournisseur envoyée de la caisse', '{n} commandes fournisseur envoyées de la caisse', 'Ces dernières 24 heures, dans Stock › Commandes.'],
       voids: ['{n} vente annulée', '{n} ventes annulées', '{amount} au total, sur 24 heures.'],
       'kitchen-voids': ['{n} plat annulé en cuisine', '{n} plats annulés en cuisine', '{amount} au total, sur 24 heures.'],
       refunds: ['{n} remboursement', '{n} remboursements', '{amount} rendus, sur 24 heures.'],
+      discounts: ['{n} remise hors de vos règles', '{n} remises hors de vos règles', '{amount} de ventes concernées, sur 24 heures.'],
       phone: 'Alertes sur ce téléphone', phoneD: 'Commandes fournisseur, écarts de caisse et total d’hier, même app fermée.',
     },
     en: {
@@ -85,6 +89,8 @@
       'z-gap': ['Closing of {day} to check', '{n} closings to check', 'Counted at the till: {reported}. Recorded in Kiwi: {server}. Difference: {amount}.',
         'Both totals are equal ({reported}), but one sale has a different amount or payment method on each side.',
         'Sales not received yet: {missing}. Open the till with internet, it sends them again by itself.'],
+      'close-gap': ['Till closed {amount} short', 'Till closed {amount} over', 'Till closed without a count', 'Expected {expected}, counted {counted}.', 'Expected {expected}. Nobody counted the drawer.', 'Closed by {by}.', 'Reason: {reason}.'],
+      'close-why': { counting: 'counting error', change: 'wrong change given', unrecorded: 'sale or cash out not entered', other: 'other' }, 'close-view': 'View the report',
       'z-view': 'View the day’s sales', 'z-ok': 'All checked', 'z-busy': 'Saving…',
       'z-done': 'Closing of {day} checked', 'z-doneD': 'This alert will not come back, unless the gap grows.',
       'z-fail': 'Not saved', 'z-failD': 'The server did not answer. Try again in a moment.',
@@ -92,12 +98,14 @@
       'team-view': 'Open the team', 'team-done': 'Team checked', 'team-doneD': 'This alert will not come back.',
       contracts: ['{n} contract to follow up', '{n} contracts to follow up', 'The nearest ends in {days} days (fixed-term or internship): renew it or plan the departure.', 'A contract ended {days} days ago and the person is still on the team.', 'The nearest ends today (fixed-term or internship).'],
       bookings: ['{n} new booking', '{n} new bookings', 'Received in the last 24 hours.'],
+      'stock-low': ['{n} item low in stock', '{n} items low in stock', 'sold out', ' and {n} more', ' and {n} more'],
       'stock-price': ['{n} price up at delivery', '{n} prices up at delivery', 'Received at the till more than 20% above the last price, in the last 7 days.'],
       'stock-orders-todo': ['{n} supplier order to send', '{n} supplier orders to send', 'Prepared at the till. It is up to you to send it to the supplier.'],
       'stock-orders': ['{n} supplier order sent from the till', '{n} supplier orders sent from the till', 'In the last 24 hours, under Stock › Orders.'],
       voids: ['{n} sale cancelled', '{n} sales cancelled', '{amount} in total, over 24 hours.'],
       'kitchen-voids': ['{n} dish cancelled in the kitchen', '{n} dishes cancelled in the kitchen', '{amount} in total, over 24 hours.'],
       refunds: ['{n} refund', '{n} refunds', '{amount} returned, over 24 hours.'],
+      discounts: ['{n} discount outside your rules', '{n} discounts outside your rules', '{amount} of sales concerned, over 24 hours.'],
       phone: 'Alerts on this phone', phoneD: 'Supplier orders, till differences and yesterday’s total, even with the app closed.',
     },
     ar: {
@@ -122,6 +130,8 @@
       'z-gap': ['إغلاق {day} للتحقق', '{n} إغلاقات للتحقق', 'المحسوب في الصندوق: {reported}. المسجل في Kiwi: {server}. الفرق: {amount}.',
         'المجموعان متساويان ({reported})، لكن مبلغ إحدى المبيعات أو طريقة دفعها مختلفة بين الجهتين.',
         'مبيعات لم تصل بعد: {missing}. افتح الصندوق مع الإنترنت وسيعيد إرسالها تلقائيا.'],
+      'close-gap': ['نقص {amount} عند إقفال الصندوق', 'زيادة {amount} عند إقفال الصندوق', 'أُقفل الصندوق دون عدّ', 'المتوقع {expected}، المعدود {counted}.', 'المتوقع {expected}. لم يَعُدّ أحد نقود الصندوق.', 'أقفله {by}.', 'السبب: {reason}.'],
+      'close-why': { counting: 'خطأ في العدّ', change: 'خطأ في ردّ الباقي', unrecorded: 'بيع أو سحب لم يُسجَّل', other: 'سبب آخر' }, 'close-view': 'عرض التقرير',
       'z-view': 'عرض مبيعات اليوم', 'z-ok': 'تم التحقق', 'z-busy': 'جارٍ الحفظ…',
       'z-done': 'تم التحقق من إغلاق {day}', 'z-doneD': 'لن يعود هذا التنبيه إلا إذا زاد الفرق.',
       'z-fail': 'لم يتم الحفظ', 'z-failD': 'لم يستجب الخادم. أعد المحاولة بعد قليل.',
@@ -129,21 +139,23 @@
       'team-view': 'فتح الفريق', 'team-done': 'تم التحقق من الفريق', 'team-doneD': 'لن يعود هذا التنبيه.',
       contracts: ['{n} عقد للمتابعة', '{n} عقود للمتابعة', 'أقرب عقد ينتهي قريبا، الأيام المتبقية: {days} (عقد محدد المدة أو تدريب). جدّده أو حضّر المغادرة.', 'انتهى عقد، والأيام التي مرّت على نهايته: {days}، وما زال الشخص ضمن الفريق.', 'أقرب عقد ينتهي اليوم (عقد محدد المدة أو تدريب).'],
       bookings: ['{n} حجز جديد', '{n} حجوزات جديدة', 'وصلت خلال آخر 24 ساعة.'],
+      'stock-low': ['مخزون منخفض: {n}', 'مخزون منخفض: {n}', 'نفد', ' و{n} غيرها', ' و{n} غيرها'],
       'stock-price': ['{n} ثمن مرتفع عند الاستلام', '{n} أثمان مرتفعة عند الاستلام', 'استُلم في الصندوق بأكثر من 20 % فوق آخر ثمن، خلال آخر 7 أيام.'],
       'stock-orders-todo': ['{n} طلب مورد للإرسال', '{n} طلبات موردين للإرسال', 'أُعدّ في الصندوق: عليك إرساله إلى المورد.'],
       'stock-orders': ['{n} طلب مورد أُرسل من الصندوق', '{n} طلبات موردين أُرسلت من الصندوق', 'خلال آخر 24 ساعة، في المخزون › الطلبات.'],
       voids: ['{n} عملية بيع ملغاة', '{n} عمليات بيع ملغاة', 'المجموع {amount} خلال 24 ساعة.'],
       'kitchen-voids': ['{n} طبق ملغى في المطبخ', '{n} أطباق ملغاة في المطبخ', 'المجموع {amount} خلال 24 ساعة.'],
       refunds: ['{n} استرجاع', '{n} استرجاعات', 'تم إرجاع {amount} خلال 24 ساعة.'],
+      discounts: ['{n} تخفيض خارج قواعدك', '{n} تخفيضات خارج قواعدك', 'مبيعات بقيمة {amount} خلال 24 ساعة.'],
       phone: 'تنبيهات على هذا الهاتف', phoneD: 'طلبات الموردين وفروق الصندوق ومجموع الأمس، حتى والتطبيق مغلق.',
     },
   };
   /* lu par un lecteur d'écran, invisible à l'œil (le tableau de bord n'a pas de classe pour ça) */
   const SR = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
   const ICON = { 'print-incident': 'print', 'print-failed': 'print', 'till-offline': 'wifi_off', 'web-orders': 'shopping_bag',
-    'orders-pending': 'receipt_long', approvals: 'gavel', 'z-gap': 'warning', contracts: 'assignment', 'team-check': 'assignment',
-    bookings: 'event_available', voids: 'block', 'kitchen-voids': 'restaurant', refunds: 'undo',
-    'stock-price': 'trending_up', 'stock-orders': 'local_shipping', 'stock-orders-todo': 'shopping_cart' };
+    'orders-pending': 'receipt_long', approvals: 'gavel', 'z-gap': 'warning', 'close-gap': 'payments', contracts: 'assignment', 'team-check': 'assignment',
+    bookings: 'event_available', voids: 'block', 'kitchen-voids': 'restaurant', refunds: 'undo', discounts: 'percent',
+    'stock-low': 'inventory_2', 'stock-price': 'trending_up', 'stock-orders': 'local_shipping', 'stock-orders-todo': 'shopping_cart' };
   const POLL_MS = 120000;
   const lang = () => { try { return (window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang()) || 'fr'; } catch (_) { return 'fr'; } };
   const S = () => T[lang()] || T.fr;
@@ -153,7 +165,8 @@
     try { const m = window.KiwiLive && window.KiwiLive.merchant && window.KiwiLive.merchant(); if (m) return String(m); } catch (_) {}
     try { return (window.KiwiClients && window.KiwiClients.bookId && window.KiwiClients.bookId()) || ''; } catch (_) { return ''; }
   };
-  const money = (cents) => { try { return (window.KiwiNumber && window.KiwiNumber.money(cents / 100)) || Math.round(cents / 100) + ' MAD'; } catch (_) { return Math.round(cents / 100) + ' MAD'; } };
+  /* Comme sur le ticket : 572,50 reste 572,50, et 300 reste 300. */
+  const money = (cents) => { try { return window.KiwiNumber.amount(cents / 100) + ' MAD'; } catch (_) { return (cents % 100 ? (cents / 100).toFixed(2).replace('.', ',') : cents / 100) + ' MAD'; } };
   const icon = (n) => (window.KiwiIcon && window.KiwiIcon.svg ? window.KiwiIcon.svg(n, 18) : '');
   const real = () => { try { return !!(window.KiwiEnv && window.KiwiEnv.isReal && window.KiwiEnv.isReal()); } catch (_) { return false; } };
   const localeTag = () => (lang() === 'en' ? 'en-GB' : lang() === 'ar' ? 'ar-MA' : 'fr-FR');
@@ -183,6 +196,15 @@
     const s = S(), w = s[it.kind];
     if (!w) return null;
     if (it.kind === 'print-incident') { const p = w[it.sub]; return p ? { title: p[0], desc: p[1] } : null; }
+    if (it.kind === 'close-gap') {
+      const cents = Number(it.cents) || 0, uncounted = it.counted == null, why = s['close-why'][it.reason];
+      const v = { amount: money(Math.abs(cents)), expected: money(it.expected || 0), counted: money(it.counted || 0), by: it.by, reason: why };
+      return { title: fill(uncounted ? w[2] : cents < 0 ? w[0] : w[1], v), desc: [uncounted ? w[4] : w[3], it.by && w[5], why && w[6]].filter(Boolean).map((x) => fill(x, v)).join(' ') };
+    }
+    if (it.kind === 'stock-low') {
+      const more = it.n - it.items.length, list = it.items.map((x) => x.name + ' (' + (x.status === 'out' ? w[2] : x.left) + ')').join(lang() === 'ar' ? '، ' : ', ');
+      return { title: fill(it.n === 1 ? w[0] : w[1], it), desc: list + (more > 0 ? fill(more === 1 ? w[3] : w[4], { n: more }) : '') + '.' };
+    }
     const n = Number(it.n) || 0;
     const v = { n, amount: money(it.cents || 0), day: it.day ? dayLabel(it.day) : '', label: it.label || '' };
     let title = fill(n === 1 ? w[0] : w[1], v), desc = fill(w[2], v);
@@ -207,8 +229,8 @@
     /* « Voir » seulement si la page existe ici (un espace chargé plus tard n'a pas encore son handler). */
     const H = window.Kiwi && window.Kiwi.handlers;
     const go = it.nav && it.nav.action && (!H || typeof H[it.nav.action] === 'function')
-      ? `<button type="button" class="kb ghost" style="margin-top:10px;min-height:44px" data-notif-go="${esc(it.nav.action)}"${it.nav.arg ? ` data-notif-arg="${esc(it.nav.arg)}"` : ''}>${esc(it.kind === 'z-gap' ? S()['z-view'] : it.kind === 'team-check' ? S()['team-view'] : S().open)}</button>` : '';
-    const ok = it.kind === 'z-gap' && it.day ? okHtml(it.day) : it.kind === 'team-check' ? okHtml(it.kind) : '';
+      ? `<button type="button" class="kb ghost" style="margin-top:10px;min-height:44px" data-notif-go="${esc(it.nav.action)}"${it.nav.arg ? ` data-notif-arg="${esc(it.nav.arg)}"` : ''}>${esc(it.kind === 'z-gap' ? S()['z-view'] : it.kind === 'close-gap' ? S()['close-view'] : it.kind === 'team-check' ? S()['team-view'] : S().open)}</button>` : '';
+    const ok = it.kind === 'z-gap' && it.day ? okHtml(it.day) : it.kind === 'close-gap' && it.ref ? okHtml('close:' + it.ref) : it.kind === 'team-check' ? okHtml(it.kind) : '';
     const tone = it.severity === 'action' ? ' style="background:color-mix(in srgb, var(--warn-ink) 14%, var(--surface));color:var(--warn-ink)"' : '';
     return `<div class="notif${unread ? ' unread' : ''}" role="listitem" data-notif-kind="${esc(it.kind)}" data-notif-id="${esc(it.id || it.kind)}">`
       + `<div class="n-ico" aria-hidden="true"${tone}>${icon(ICON[it.kind] || 'notifications')}</div>`
@@ -254,6 +276,24 @@
     const seen = Math.max(Number(state.seenAt) || 0, localSeen());
     return state.items.filter((it) => Number(it.at) > seen && (S()[it.kind])).length;
   }
+  /* Stock bas : les articles dont le patron a fixé le seuil, lus dans la page déjà chargée (stock.js) :
+     aucune requête, aucun calcul au serveur. Une alerte, c'est un article ET son niveau : passer de bas à
+     épuisé redevient non lu, comme la pastille de la caisse (pos-boutique/inv-tools.js). L'heure est celle
+     où cet appareil l'a vu. */
+  function stockLow(m, now) {
+    let kept; try { kept = window.KiwiStockBriefing.items().filter((i) => i.tracked); } catch (_) { return []; }
+    if (!kept.length) return [];   // aucun seuil, ou un stock pas encore arrivé : la mémoire de cet appareil reste
+    const low = kept.filter((i) => i.status === 'low' || i.status === 'out');
+    const key = 'kiwi:notif-stock:v1:' + m, ids = low.map((i) => i.id + ':' + i.status);
+    let was = {}; try { was = JSON.parse(localStorage.getItem(key)) || {}; } catch (_) {}
+    const seen = new Set(Array.isArray(was.ids) ? was.ids : []);
+    const news = low.some((i) => !seen.has(i.id + ':' + i.status) && !seen.has(i.id + ':out'));
+    const at = news || !(Number(was.at) > 0) ? now : Number(was.at);
+    if (news || ids.length !== seen.size || ids.some((id) => !seen.has(id))) { try { localStorage.setItem(key, JSON.stringify({ ids, at })); } catch (_) {} }
+    if (!low.length) return [];
+    low.sort((a, b) => (a.status === 'out' ? 0 : 1) - (b.status === 'out' ? 0 : 1) || a.balance / a.threshold - b.balance / b.threshold);
+    return [{ id: 'stock-low', kind: 'stock-low', severity: 'action', n: low.length, items: low.slice(0, 3), at, nav: { action: 'nav-stock' } }];
+  }
   async function read(force) {
     const m = slug();
     if (!m) return { error: 'no-merchant' };
@@ -266,7 +306,7 @@
         if (r.status === 401 || r.status === 403) return { error: 'denied' };
         const b = r.ok ? await r.json() : null;
         if (b && b.ok && Array.isArray(b.items) && m === slug()) {
-          last = { items: b.items, seenAt: Math.max(Number(b.seenAt) || 0, localSeen()), now: Number(b.now) || Date.now() };
+          last = { items: b.items.concat(stockLow(m, Number(b.now) || Date.now())), seenAt: Math.max(Number(b.seenAt) || 0, localSeen()), now: Number(b.now) || Date.now() };
           lastAt = Date.now();
           ring(last, m);
           return last;
@@ -280,7 +320,7 @@
   async function review(day) {
     try {
       const r = await fetch('/api/notifications', { method: 'POST', credentials: 'same-origin', cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ merchant: slug(), ...(day === 'team-check' ? { teamChecked: true } : { reviewed: day }) }) });
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ merchant: slug(), ...(day === 'team-check' ? { teamChecked: true } : day.startsWith('close:') ? { closeChecked: day.slice(6) } : { reviewed: day }) }) });
       const b = r.ok ? await r.json() : null;
       return !!(b && b.ok);
     } catch (_) { return false; }
@@ -342,13 +382,13 @@
      la référence : ouvrir le tableau de bord ne sonne jamais. On demande le son
      par un évènement ; sans kiwi-chime.js, rien ne sonne et rien ne casse. */
   const RING = { 'web-orders': 'order', 'orders-pending': 'order', bookings: 'booking',
-    'print-incident': 'alert', 'print-failed': 'alert', 'till-offline': 'alert', approvals: 'alert', 'z-gap': 'alert', 'stock-orders-todo': 'order' };
+    'print-incident': 'alert', 'print-failed': 'alert', 'till-offline': 'alert', approvals: 'alert', 'z-gap': 'alert', 'close-gap': 'alert', 'stock-orders-todo': 'order' };
   let heardAt = 0, heardFor = '';
   function chime(kind) {
     try { document.dispatchEvent(new CustomEvent('kiwi:chime', { detail: { kind }, cancelable: true })); } catch (_) {}
   }
   function ring(state, m) {
-    const items = state.items.filter((it) => it && Number(it.at) > 0);
+    const items = state.items.filter((it) => it && Number(it.at) > 0 && it.kind !== 'stock-low');   // muette : son heure, celle de cet appareil, ne doit pas couvrir une alarme du serveur
     const newest = items.reduce((n, it) => Math.max(n, Number(it.at)), 0);
     if (heardFor !== m || !heardAt) { heardFor = m; heardAt = Math.max(newest, Number(state.now) || 0); return; }
     const fresh = items.filter((it) => Number(it.at) > heardAt && Number(it.at) > Number(state.seenAt || 0) && RING[it.kind]);
@@ -383,7 +423,7 @@
   }
   /* Une alerte du téléphone touchée (app/ios, kiwi-push-open) : la page dont elle parle. L'app la
      redit plusieurs fois, la page peut ne pas être prête : le jeton évite d'ouvrir deux fois. */
-  const PUSH_NAV = { 'stock-orders': ['nav-stock', 'orders'] };
+  const PUSH_NAV = { 'stock-orders': ['nav-stock', 'orders'], 'close-gap': ['notif-feed-open'] };
   let pushTok = '';
   document.addEventListener('kiwi-push-open', (e) => {
     const d = (e && e.detail) || {}, nav = PUSH_NAV[d.nav];
@@ -447,8 +487,8 @@
         ok.disabled = true; ok.textContent = s['z-busy'];
         review(day).then((saved) => {
           const toast = window.Kiwi && window.Kiwi.toast;
-          const p = day === 'team-check' ? 'team' : 'z';
-          if (toast) toast(fill(saved ? s[p + '-done'] : s['z-fail'], { day: p === 'z' ? dayLabel(day) : '' }), { type: saved ? 'success' : 'warn', desc: saved ? s[p + '-doneD'] : s['z-failD'] });
+          const close = day.startsWith('close:') && ((last && last.items) || []).find((it) => it.ref === day.slice(6)), p = day === 'team-check' ? 'team' : 'z';
+          if (toast) toast(fill(saved ? s[p + '-done'] : s['z-fail'], { day: p === 'z' ? dayLabel(close ? close.day : day) : '' }), { type: saved ? 'success' : 'warn', desc: saved ? s[(close ? 'team' : p) + '-doneD'] : s['z-failD'] });
           if (!saved) { ok.disabled = false; ok.textContent = label; return; }
           if (o.zNotif && zDayOf(o.zNotif) === day) o.zNotif = '';
           try { window.KiwiZReconciliation.showDashboard(); } catch (_) {}
@@ -487,6 +527,13 @@
     const boot = window.KiwiDashboardBoot;
     if (boot && typeof boot.whenUnlocked === 'function') boot.whenUnlocked(() => later(1500));
     else window.addEventListener('kiwi:dashboard-unlocked', () => later(1500));
+    /* Le stock arrive après la première lecture (appareil neuf) ou change ici : sa ligne et la pastille suivent, sans relire le serveur. */
+    let shelf = 0;
+    window.addEventListener('kiwi-stock-changed', () => { clearTimeout(shelf); shelf = setTimeout(() => {
+      if (!last || lastMerchant !== slug()) return;
+      last = { ...last, items: last.items.filter((it) => it.kind !== 'stock-low').concat(stockLow(lastMerchant, last.now + Date.now() - lastAt)) };
+      count = unreadOf(last); paintBadge();
+    }, 400); });
     document.addEventListener('kiwi-identity', () => later(800));
     document.addEventListener('kiwi-config', () => later(800));
     try { watchBells(); } catch (_) {}

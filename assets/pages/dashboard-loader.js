@@ -42,21 +42,21 @@
     /* Paramètres → « Annuaire Kiwi »: the opt-in sheet, fetched on first open. */
     directory: { dependencies: [], scripts: ['assets/directory-optin.js?v=2'] },
     /* « Dépenses » (interrupteur par commerçant) : un module ES, ouvert au premier clic. */
-    expenses: { dependencies: [], scripts: ['assets/expenses/index.js?v=31'], module: true },
+    expenses: { dependencies: [], scripts: ['assets/expenses/index.js?v=34'], module: true },
     /* « Marge réelle » (restaurant, café) : la cascade CA → résultat net, au premier clic. */
-    marge: { dependencies: [], scripts: ['assets/marge-reelle.js?v=5'] },
+    marge: { dependencies: [], scripts: ['assets/marge-reelle.js?v=6'] },
     /* Intégrations → Glovo : le panneau du patron (adresses, carte, fermeture), au premier clic. */
     glovo: { dependencies: [], scripts: ['assets/channel-glovo.js?v=1'] },
     /* Programme de fidélité → « Carte Wallet » : la section se pose dans la fenêtre ouverte. */
     wallet: { dependencies: [], scripts: ['assets/wallet-dashboard.js?v=17', 'assets/loyalty-performance.js?v=1'] },
     /* « Ajouter Karim ? » : les noms tapés à la caisse, proposés au patron après le chargement (le module attend et se tait hors d'une vraie session). */
-    tillNewcomers: { dependencies: [], scripts: ['assets/till-newcomers.js?v=3'] },
+    tillNewcomers: { dependencies: [], scripts: ['assets/till-newcomers.js?v=5'] },
     /* « G » puis une lettre, et la section « Aller à » de l'aide « ? ». */
     goto: { dependencies: [], scripts: ['assets/shortcuts-goto.js?v=3'] },
     /* Cuisine › la vraie file en lecture seule pour un vrai restaurant (la démo garde son tableau). */
     /* Réservations › acompte reçu et confirmation WhatsApp : attend la page et ne touche à rien avant. */
     reservationsDeposit: { dependencies: [], scripts: ['assets/reservations-deposit.js?v=7'] },
-    kitchenLive: { dependencies: [], scripts: ['assets/kitchen-live.js?v=5'] },
+    kitchenLive: { dependencies: [], scripts: ['assets/kitchen-live.js?v=6'] },
     dayShare: { dependencies: [], scripts: ['assets/day-report-share.js?v=2'] },
     kpiDrill: { dependencies: [], scripts: ['assets/kpi-drill.js?v=2'] },
     /* La ligne directe : une vente ou un mouvement de stock s'affiche en une seconde. Attend le code, se tait en démo. */
@@ -162,6 +162,15 @@
       }, unavailable);
     };
     H['nav-marge'] = stub;
+  }
+  /* « Cuisine » ouverte avant que kitchen-live.js soit là, ou sans réseau : on l'attend, ou on le dit. restaurant-stations.js
+     montrait sinon à un vrai patron sa cuisine de démonstration, des commandes inventées. Le module seul sait si la session
+     est vraie : il répond null pour la démo, qui retrouve alors son tableau. */
+  if (!H['kds-live']) {
+    const stub = () => load('kitchenLive').then(() => {
+      if (H['kds-live'] !== stub) return H['kds-live']() || H['nav-kds']();
+    }, unavailable);
+    H['kds-live'] = stub;
   }
   /* « Ajouter aux dépenses » sur une facture de l'assistant : même chargement. */
   if (!H['expense-from-doc']) {

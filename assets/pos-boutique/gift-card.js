@@ -1,16 +1,20 @@
 /* Caisse boutique · « Carte cadeau ». La cliente paie maintenant une somme
  * qu'une autre personne dépensera plus tard.
  *
- * Ce n'est pas une vente : aucun article ne sort, aucun chiffre d'affaires ne
- * naît. Le registre des avoirs inscrit une dette (action « gift » de
- * /api/store-credits, functions/api/_gift-cards.js) et la carte se dépense
- * ensuite comme n'importe quel avoir, au paiement, par son code. C'est là, et
- * seulement là, que l'argent devient du chiffre d'affaires.
+ * Aucun article ne sort. Le registre des avoirs inscrit une dette (action
+ * « gift » de /api/store-credits, functions/api/_gift-cards.js) et la carte se
+ * dépense ensuite comme n'importe quel avoir, au paiement, par son code.
  *
- *   · Payée en espèces, la somme entre au tiroir : un mouvement d'entrée
- *     « Carte cadeau » au poste, que la clôture attend et que le rapprochement
- *     voit (KiwiCashSessions, `movement`, catégorie gift-card). Payée par carte
- *     ou virement, le tiroir ne bouge pas.
+ *   · L'ARGENT COMPTE LE JOUR OÙ IL ENTRE, une seule fois, comme un acompte :
+ *     une ligne « Carte cadeau » au journal de la caisse et au serveur, dans
+ *     son moyen (espèces, carte, virement). Dépensée, la carte vaut 0, comme un
+ *     avoir. Jusqu'au 25 décembre 2026 la vente de la carte attendait d'être
+ *     dépensée pour compter, et la dépense valait déjà 0 : ces dirhams
+ *     n'entraient jamais dans le chiffre, et une carte réglée au TPE manquait
+ *     au Z. Un commerce « à la vente » (revenueAtSale) compte, lui, les
+ *     articles le jour où la carte les paie, et laisse cette ligne de côté.
+ *   · Payée en espèces, la somme est au tiroir du poste avec les ventes ;
+ *     la clôture l'attend et la nomme (« Cartes cadeaux vendues »).
  *   · Les espèces demandent une caisse ouverte (sinon l'argent n'aurait pas de
  *     poste où entrer). Carte et virement, non.
  *   · Créer une dette demande l'accord d'un responsable, comme un avoir : son
@@ -21,7 +25,7 @@
  *   · La carte s'imprime sur le papier du bon d'avoir, titrée « CARTE CADEAU »
  *     (KiwiReceipt.printVoucher, `gift: true`).
  *   · En démo, rien ne part au registre : un code d'exemple s'affiche.
- * tools/gift-card-sheet-browser-test.mjs, tools/gift-card-test.mjs */
+ * tools/gift-card-sheet-browser-test.mjs, tools/gift-card-test.mjs, tools/gift-card-money-test.mjs */
 
 export const GIFT_PRESETS = [100, 200, 300, 500];
 export const GIFT_MIN = 10;
@@ -64,16 +68,30 @@ export function giftApproval(amountCents, requestId, fmt) {
   });
 }
 
-/* Le mouvement d'entrée d'une carte payée en espèces. Son id suit la carte :
-   une carte rejouée n'entre pas deux fois au tiroir. */
-export function giftCashMove(credit, amount, by) {
-  return { id: 'gift-' + String(credit.id || credit.code), ts: Date.now(), type: 'in', amount,
-    reason: tr('Carte cadeau') + ' ' + String(credit.code || ''), by: String(by || '').slice(0, 80), category: 'gift-card' };
+/* L'argent d'une carte vendue, comme la caisse range un règlement : un moyen,
+   aucun article. Son id suit la carte : rejouée, elle ne compte pas deux fois,
+   et le serveur retrouve la carte depuis cette ligne (_gift-cards.js ›
+   giftCardOfSale). Le code vaut de l'argent : seules ses quatre dernières
+   lettres servent de numéro. */
+const JOURNAL = { cash: 'espèces', card: 'carte', transfer: 'virement' };
+export function giftSale(credit, amount, method, by, at) {
+  const m = JOURNAL[method] || 'espèces';
+  return { id: 'CC-' + String(credit.code || '').slice(-4), syncId: 'sale-' + String(credit.id || credit.code || '').replace(/^gift:/, ''),
+    tenderVersion: 2, at: new Date(at), clientId: null, by: String(by || '').slice(0, 80), kind: 'carte-cadeau',
+    methods: m, parts: [{ m, amount }], lines: [], total: amount };
+}
+/* La même, comme /api/sale la reçoit. Le libellé porte le « CC- » de la carte :
+   une vente ordinaire a le nom de son premier article, et une boutique peut
+   tenir un article « Carte cadeau » à son catalogue. */
+export function giftSalePost(sale, method) {
+  const amountCents = cents(sale.total);
+  return { id: sale.syncId, amount: sale.total, amountCents, method, paymentParts: [{ method, amountCents }], ticketAmountCents: amountCents,
+    label: 'Carte cadeau ' + sale.id, ref: sale.id, time: sale.at, channel: 'counter' };
 }
 
-/* t = { shift(), save(), real(), emit(kind, extra) = bqCashEvent, name() caissière,
- *       fmt(MAD), toast(msg), request(body) = creditRequest, intent(prefix),
- *       refresh() relit les avoirs } */
+/* t = { shift(), real(), name() caissière, now(), sold(vente, envoi) la range au
+ *       journal et l'envoie, fmt(MAD), toast(msg), request(body) = creditRequest,
+ *       intent(prefix), refresh() relit les avoirs } */
 export function bqGiftCardFor(t) {
   let veil = document.getElementById('bq-gift-card-sheet');
   if (!veil) {
@@ -91,7 +109,7 @@ export function bqGiftCardFor(t) {
     veil.innerHTML = `
       <div class="modal">
         <h3 class="modal-title">${escHtml(tr('Carte cadeau'))}</h3>
-        <p class="modal-subtle">${escHtml(tr('Encaissée maintenant, dépensée plus tard comme un avoir. Ce n’est pas une vente.'))}</p>
+        <p class="modal-subtle">${escHtml(tr('Encaissée maintenant, dépensée plus tard, en une ou plusieurs fois.'))}</p>
         <div class="cm-reasons">${GIFT_PRESETS.map((v) => `<button type="button" class="cm-reason${cents(v) === cents(amount) ? ' is-active' : ''}" data-gc-preset="${v}">${escHtml(t.fmt(v))}</button>`).join('')}</div>
         <div class="cash-input-row" style="margin:10px 0;">
           <label class="cash-input-label" for="gc-amount">${escHtml(tr('Montant'))}</label>
@@ -157,14 +175,9 @@ export function bqGiftCardFor(t) {
     }
     busy = false;
     if (!credit || !credit.code) { paintForm(); t.toast(giftErrorText('')); return; }
-    if (method === 'cash' && t.real()) {
-      const s = t.shift();
-      const move = giftCashMove(credit, cents(amount) / 100, t.name());
-      if (s && !(Array.isArray(s.moves) && s.moves.some((m) => m && m.id === move.id))) {
-        s.moves = (Array.isArray(s.moves) ? s.moves : []).concat([move]);
-        t.save();
-        try { t.emit('movement', { movementKind: 'in', movementAmountCents: cents(move.amount), movementReason: move.reason, movementCategory: 'gift-card' }); } catch (_) {}
-      }
+    if (t.real()) {
+      const sale = giftSale(credit, cents(amount) / 100, method, t.name(), t.now());
+      t.sold(sale, giftSalePost(sale, method));
     }
     pending = null; sold = credit;
     try { t.refresh(); } catch (_) {}

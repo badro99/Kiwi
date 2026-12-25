@@ -131,10 +131,12 @@ for (const language of ['fr', 'en', 'ar']) for (const shared of [false, true]) {
     document: { readyState: 'loading', addEventListener() {} }, lang: () => language });
   if (shared) vm.runInContext(readFileSync(path.join(ROOT, 'assets/i18n.js'), 'utf8'), c);
   const start = STOCK.indexOf('  const localeFor');
-  vm.runInContext(STOCK.slice(start, STOCK.indexOf('  const unitApi', start)) +
+  const unit = STOCK.indexOf('  function ctUnit(unit, n) {');
+  vm.runInContext(STOCK.slice(start, STOCK.indexOf('  const unitApi', start)) + STOCK.slice(unit, STOCK.indexOf('\n  }\n', unit) + 5) +
     '\nthis.money = fmtMad; this.quantity = fmtUnit;', c);
+  const kg = language === 'ar' ? 'كغ' : 'kg';
   const locale = language === 'en' ? 'en-US' : 'fr-FR';
-  const parse = text => Number(text.replace(/ (MAD|kg)$/, '').replace(/[\u202f\u00a0 ]/g, '')
+  const parse = text => Number(text.replace(/ (MAD|kg|كغ)$/, '').replace(/[\u202f\u00a0 ]/g, '')
     .replace(language === 'en' ? /,/g : /\./g, '').replace(',', '.'));
   const options = { seed: 20261026, numRuns: 1000 };
   ok(`centimes exacts et dirhams entiers ${language}, service=${shared}`, () => {
@@ -151,8 +153,14 @@ for (const language of ['fr', 'en', 'ar']) for (const shared of [false, true]) {
       const display = c.quantity(milli / 1000, 'kg');
       assert.equal(parse(display), milli / 1000);
       assert.equal(display, new Intl.NumberFormat(locale, {
-        maximumFractionDigits: 3 }).format(milli / 1000).replace(shared ? /\u202f/g : /$^/, '\u00a0') + ' kg');
+        maximumFractionDigits: 3 }).format(milli / 1000).replace(shared ? /\u202f/g : /$^/, '\u00a0') + ' ' + kg);
     }), { ...options, examples: [[12250], [1251], [100001], [12000], [0]] });
+  });
+  /* La page Stock écrivait « 20 pièce » en anglais et en arabe (25 déc. 2026). */
+  ok(`l’unité suit la langue ${language}, service=${shared}`, () => {
+    const want = { fr: ['0 pièce', '1 pièce', '5 pièces', '20 pièces', '2 bottes', '3 sacs de 5 kg', '4 bocaux', '2 seaux'], en: ['0 pieces', '1 piece', '5 pieces', '20 pieces', '2 bunches', '3 sac de 5 kg', '4 jars', '2 buckets'], ar: ['0 قطعة', '1 قطعة', '5 قطع', '20 قطعة', '2 حزمة', '3 sac de 5 kg', '4 برطمانات', '2 سطل'] }[language];
+    const seen = [[0, 'pièce'], [1, 'pièce'], [5, 'pièce'], [20, 'pièce'], [2, 'botte'], [3, 'sac de 5 kg'], [4, 'bocal'], [2, 'seau']].map(([n, u]) => c.quantity(n, u));
+    assert.deepEqual(seen, want);
   });
 }
 

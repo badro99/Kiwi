@@ -46,6 +46,9 @@
     
 
     /* opts (all optional):
+         act         · { kind, key, args }, the words on the pad when the caller
+                       did not announce them with KiwiAuthAct. Kind 'generic'
+                       changes no right.
          needsServer · the act's effect is a server write with no outbox (it
                        cannot be replayed later). Offline, no code is taken: the
                        pad opens in its needs-a-connection state, and a code the
@@ -81,7 +84,7 @@
       /* ownerOnly (le tiroir sans vente, 21 déc.) : le propriétaire en poste passe sans pavé, toute autre
          personne tape son code à chaque fois (assets/staff-perms-till.js › ownerGate). Sans le module : le pavé. */
       if (opts && opts.ownerOnly) opts = Object.assign({ noShift: true }, window.KiwiCaissePairing?.ownerGate?.(), opts);
-      const act = nextAuthAct && Date.now() - nextAuthAct.at < 1000 ? nextAuthAct.act : null;
+      const act = (opts && opts.act) || (nextAuthAct && Date.now() - nextAuthAct.at < 1000 ? nextAuthAct.act : null);
       nextAuthAct = null;
       const asked = { onApprove, authContext, opts };
       /* Droits par personne (assets/staff-perms-till.js) : l'acte dit quel droit il
@@ -108,7 +111,7 @@
       }, () => {
         nextAuthAct = act ? { act, at: Date.now() } : null;
         openAuthorization(actionLabel, asked.onApprove, access, asked.authContext, Object.assign({}, asked.opts, { noShift: true }));
-      })) return;
+      }, act)) return;
       /* kiwiSkin2027:till · the approval on the kit's pad (assets/kit/till-pin.js).
          Every approval, at both levels, joins the authorization log with the
          identity, the verdict and, for a verdict read from a row, provenAt. */
@@ -207,7 +210,7 @@
           }
           if (!valid) {
             mgrModal.classList.add('is-error');
-            toast((mgrAccess === 'till' ? (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Code caisse') : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Code manager')) + ' incorrect ou impossible à vérifier');
+            toast(mgrAccess === 'till' ? 'Code caisse incorrect ou impossible à vérifier' : 'Code manager incorrect ou impossible à vérifier');
             setTimeout(() => {
               mgrModal.classList.remove('is-error');
               mgrBuffer = ''; mgrBusy = false; renderMgrDots();

@@ -9,6 +9,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { employeeToken, EMPLOYEE_COOKIE } from '../functions/auth/_lib.js';
 import * as queue from '../functions/api/order/queue.js';
+import * as guestSession from '../functions/api/order/session.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const AUTH_SECRET = 'test-secret-table-transfer-merge';
@@ -281,6 +282,46 @@ const raceWinner = [raceA, raceB].find((result) => result.status === 200);
 check('concurrent loser leaves no second transfer side effect', Number(raceAudit.n) === 1 && ['11', '12'].includes(raceSession.table_no)
   && raceWinner && raceOrder.table_no === raceWinner.data.toTable && raceOrder.session_id === 'ses-race',
   JSON.stringify({ raceSession, raceAudit, raceOrder }));
+
+// G. The guest's phone says « still here » while the menu is open, and that sign
+// of life is written on the visit. It is not a change to the table: whatever the
+// till read a moment earlier stays true (6 moves out of 8 were refused, 24 déc. 2026).
+db._db.exec('DELETE FROM table_sessions');
+const seated = Date.now() - 5 * 60 * 1000;
+const seat = (id, table) => exec(`INSERT INTO table_sessions (id, merchant, table_no, mode, status, opened_ts, seen_ts)
+      VALUES (?, ?, ?, 'table', 'open', ?, ?)`, id, MERCHANT, table, seated, seated);
+const seenOf = (id) => db._db.prepare('SELECT seen_ts FROM table_sessions WHERE id = ?').get(id).seen_ts;
+const visitOf = (id) => db._db.prepare('SELECT table_no, status, closed_by FROM table_sessions WHERE id = ?').get(id);
+const phoneStillHere = (id) => guestSession.onRequestGet({ env,
+  request: new Request(`https://kiwi-os.com/api/order/session?merchant=${MERCHANT}&session=${id}`) });
+seat('tsx-1111111111111111111111', '1');
+seat('tsx-2222222222222222222222', '3');
+await phoneStillHere('tsx-1111111111111111111111');
+check('the phone does write its sign of life on the visit', seenOf('tsx-1111111111111111111111') > seated);
+const read = { expectedSession: 'tsx-1111111111111111111111', expectedRevision: seated };
+const moved = await postQueue({ merchant: MERCHANT, transferTable: { from: '1', to: '2', covers: 2, ...read } }, employeeCookie);
+check('a table moves while its guest has the menu open', moved.status === 200 && visitOf('tsx-1111111111111111111111').table_no === '2', JSON.stringify(moved.data));
+const merged = await postQueue({ merchant: MERCHANT, mergeTables: { source: '2', target: '3', ...read } }, employeeCookie);
+check('a table merges while its guest has the menu open', merged.status === 200 && visitOf('tsx-1111111111111111111111').closed_by === 'merged-into-3', JSON.stringify(merged.data));
+await phoneStillHere('tsx-2222222222222222222222');
+const freed = await postQueue({ merchant: MERCHANT, closeTable: '3', closedBy: 'service', expectedSession: 'tsx-2222222222222222222222', expectedRevision: seated }, employeeCookie);
+check('a table is freed while its guest has the menu open', freed.status === 200 && visitOf('tsx-2222222222222222222222').status === 'closed', JSON.stringify(freed.data));
+const before = seenOf('tsx-2222222222222222222222');
+seat('tsx-3333333333333333333333', '1');
+await phoneStillHere('tsx-3333333333333333333333');
+const fresh = seenOf('tsx-3333333333333333333333');
+await phoneStillHere('tsx-3333333333333333333333');
+check('and it is written once a minute, not at every beat', seenOf('tsx-3333333333333333333333') === fresh && seenOf('tsx-2222222222222222222222') === before);
+// The guests who sat down since are another visit: that one is still refused.
+for (const [name, body] of [
+  ['moved', { transferTable: { from: '1', to: '2', covers: 2, ...read } }],
+  ['merged', { mergeTables: { source: '1', target: '3', ...read } }],
+  ['freed', { closeTable: '1', closedBy: 'service', ...read }],
+]) {
+  const other = await postQueue({ merchant: MERCHANT, ...body }, employeeCookie);
+  check(`another visit is never ${name} in place of the one on screen`, other.status === 409 && visitOf('tsx-3333333333333333333333').status === 'open' && visitOf('tsx-3333333333333333333333').table_no === '1',
+    JSON.stringify([other.status, other.data]));
+}
 
 
 console.log(failures ? `\n✗ ${failures} failure(s)\n` : `\n✓ All table transfer & merge behavioural checks green.\n`);

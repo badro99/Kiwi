@@ -178,7 +178,7 @@ try {
     t.step('le serveur rouvre la table et l’encaissement');
     await h.tap(page, '.table-card[data-table="6"]');
     const banner = await page.waitForSelector('#td-footer [data-action="resume-split"]', { visible: true, timeout: 6000 }).then(() => true).catch(() => false);
-    check(banner, 'la table montre « Split en cours » et « Continuer le split », pas un nouvel encaissement · '
+    check(banner, 'la table montre « Partage en cours » et « Continuer le partage », pas un nouvel encaissement · '
       + await page.evaluate(() => document.getElementById('td-footer')?.textContent.replace(/\s+/g, ' ').trim()));
     await h.tap(page, '#td-footer [data-action="resume-split"]');
     const resumed = await page.waitForSelector('#split-modal.is-open .split-part-btn[data-pay-part="1"]', { visible: true, timeout: 6000 }).then(() => true).catch(() => false);

@@ -52,7 +52,7 @@
       phonePending.delete(fromKey);
       phonePending.set(toKey, pending + (merge ? (phonePending.get(toKey) || 0) : 0));
       (tableOrders[to] || []).forEach(line => {
-        if (line.orderProLine) currentOrder().patchLine(line, { ["orderSession"]: session });
+        if (line.orderProLine || line.orderSession) currentOrder().patchLine(line, { ["orderSession"]: session });
       });
       // Acknowledged movement changes location/visit, never acceptance or payment.
       try {
@@ -95,10 +95,10 @@
         const t = tables[id];
         const isSel = id === ctrfSelectedToId;
         return `
-          <div class="trf-target-card ${isSel ? 'is-selected' : ''}" data-ctrf-to="${id}">
-            <div class="trf-tname">${id}</div>
-            <div class="trf-tmeta">${t.covers || 2} pl. · Libre</div>
-          </div>
+          <button type="button" class="trf-target-card ${isSel ? 'is-selected' : ''}" data-ctrf-to="${id}" aria-pressed="${isSel}">
+            <span class="trf-tname">${id}</span>
+            <span class="trf-tmeta">${t.covers || 2} pl. · Libre</span>
+          </button>
         `;
       }).join('');
     }
@@ -139,9 +139,9 @@
           transferData = data;
         } catch (err) {
           if (confirmBtn) confirmBtn.disabled = false;
-          const tr = (s) => (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(s);
-          toast(tr('Déplacement impossible') + ' : ' + tr(['source-session-required', 'stale-table-visit'].includes(err.message)
-            ? 'visite à actualiser · synchronisez puis réessayez' : err.message === 'target-table-occupied' ? 'La table de destination est occupée.' : err.message === 'table-operation-conflict' ? 'La table a changé. Actualisez puis réessayez.' : 'Vérifiez la connexion puis réessayez.'));
+          window.KiwiOrderInbox?.refresh?.(); const tr = (s) => (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(s);   // les visites sont relues tout de suite : le second essai part juste
+          toast(tr('Déplacement impossible') + ' : ' + tr(/^(?:source-session-required|stale-table-visit|table-operation-conflict)$/.test(err.message)
+            ? 'la table vient de changer, réessayez dans un instant' : err.message === 'target-table-occupied' ? 'la table choisie est déjà occupée' : 'vérifiez la connexion, puis réessayez'), 'danger');
           return;
         }
       }
@@ -178,10 +178,9 @@
       {
         const moved = transferData && Number.isFinite(+transferData.ordersMoved) ? +transferData.ordersMoved : null;
         const left = transferData && Number.isFinite(+transferData.paidLeftBehind) ? +transferData.paidLeftBehind : 0;
-        let msg = `Table ${from} déplacée vers Table ${to}`;
-        if (moved !== null) msg += ` · ${moved} ligne${moved > 1 ? 's' : ''}`;
-        if (left > 0) msg += ` · ${left} réglée${left > 1 ? 's' : ''} reste${left > 1 ? 'nt' : ''} sur ${from}`;
-        toast(msg);
+        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(`Table ${from} déplacée vers la table ${to}`
+          + (moved > 0 ? ` · ${moved} commande${moved > 1 ? 's' : ''}` : '')
+          + (left > 0 ? ` · ${left} déjà réglée${left > 1 ? 's' : ''}, restée${left > 1 ? 's' : ''} à la table ${from}` : '')));
       }
     }
 
@@ -214,10 +213,10 @@
         const t = tables[id];
         const isSel = id === cmrgSelectedTargetId;
         return `
-          <div class="trf-target-card ${isSel ? 'is-selected' : ''}" data-cmrg-target="${id}">
-            <div class="trf-tname">${id}</div>
-            <div class="trf-tmeta">${t.covers || 2} cvts · ${({ 'khawya': 'Libre', 'a-commander': 'À commander', 'ka-yaklo': 'En cours', 'bgha-ykhlass': 'Addition', 'khlass': 'Réglée' })[t.status] || t.status}</div>
-          </div>
+          <button type="button" class="trf-target-card ${isSel ? 'is-selected' : ''}" data-cmrg-target="${id}" aria-pressed="${isSel}">
+            <span class="trf-tname">${id}</span>
+            <span class="trf-tmeta">${t.covers || 2} cvts · ${({ 'khawya': 'Libre', 'a-commander': 'À commander', 'ka-yaklo': 'En cours', 'bgha-ykhlass': 'Addition', 'khlass': 'Réglée' })[t.status] || t.status}</span>
+          </button>
         `;
       }).join('');
     }
@@ -239,7 +238,7 @@
          is settled rather than lose the record of what was paid. */
       if ([source, target].some((id) => { const sp = liveTableSplit(id); return sp && splitPaidCount(sp) > 0; })) {
         if (confirmBtn) confirmBtn.disabled = false;
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Un split déjà encaissé est en cours : terminez-le avant de fusionner'));
+        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Un partage déjà encaissé est en cours : terminez-le avant de fusionner'));
         return;
       }
 
@@ -267,9 +266,9 @@
           mergeData = data;
         } catch (err) {
           if (confirmBtn) confirmBtn.disabled = false;
-          const tr = (s) => (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(s);
-          toast(tr('Fusion impossible') + ' : ' + tr(['source-session-required', 'stale-table-visit'].includes(err.message)
-            ? 'visite à actualiser · synchronisez puis réessayez' : err.message === 'target-table-occupied' ? 'La table de destination est occupée.' : err.message === 'table-operation-conflict' ? 'La table a changé. Actualisez puis réessayez.' : 'Vérifiez la connexion puis réessayez.'));
+          window.KiwiOrderInbox?.refresh?.(); const tr = (s) => (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(s);
+          toast(tr('Fusion impossible') + ' : ' + tr(/^(?:source-session-required|stale-table-visit|table-operation-conflict)$/.test(err.message)
+            ? 'la table vient de changer, réessayez dans un instant' : err.message === 'target-table-occupied' ? 'la table choisie est déjà occupée' : 'vérifiez la connexion, puis réessayez'), 'danger');
           return;
         }
       }
@@ -316,9 +315,8 @@
       {
         const moved = mergeData && Number.isFinite(+mergeData.ordersMerged) ? +mergeData.ordersMerged : null;
         const left = mergeData && Number.isFinite(+mergeData.paidLeftBehind) ? +mergeData.paidLeftBehind : 0;
-        let msg = `Table ${source} fusionnée dans Table ${target}`;
-        if (moved !== null) msg += ` · ${moved} ligne${moved > 1 ? 's' : ''}`;
-        if (left > 0) msg += ` · ${left} réglée${left > 1 ? 's' : ''} reste${left > 1 ? 'nt' : ''} sur ${source}`;
-        toast(msg);
+        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(`Table ${source} fusionnée avec la table ${target}`
+          + (moved > 0 ? ` · ${moved} commande${moved > 1 ? 's' : ''}` : '')
+          + (left > 0 ? ` · ${left} déjà réglée${left > 1 ? 's' : ''}, restée${left > 1 ? 's' : ''} à la table ${source}` : '')));
       }
     }

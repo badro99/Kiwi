@@ -103,14 +103,11 @@
     };
   }
 
-  /* Size presets per garment kind. `taille` = clothing, `pointure` = shoes,
-     `tu` = one-size accessory. Products may add custom sizes freely. */
-  const SIZE_PRESETS = {
-    taille:   ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
-    pointure: ['36', '37', '38', '39', '40', '41', '42', '43', '44', '45'],
-    tu:       ['TU'],
-  };
+  /* Size presets: `taille` = clothing, `pointure` = shoes, `tu` = one-size accessory. Products may add custom sizes freely. */
+  const SIZE_PRESETS = { taille: ['XS', 'S', 'M', 'L', 'XL', 'XXL'], pointure: ['36', '37', '38', '39', '40', '41', '42', '43', '44', '45'], tu: ['TU'] };
   function sizePresets(kind) { return (SIZE_PRESETS[kind] || SIZE_PRESETS.taille).slice(); }
+  /* L'ordre où l'on lit des tailles (functions/api/_rules-size-order.js) ; sans le rayon, l'ordre où elles ont été créées. */
+  const SIZES = (window.__kiwiBoutiqueCatalogParts || {}).sizes || null, sortSizes = (list) => (SIZES ? SIZES.sortSizes(list) : list.slice());
 
   /* ───────────────── demo seed (mirrors the caisse RAYONS) ─────────────────
      Self-contained so the catalog works in the dashboard too (where the caisse
@@ -362,10 +359,10 @@
    * en mémoire. */
   let batchDepth = 0, batchDirty = false;
   function batch(fn) {
-    batchDepth++;
+    if (!batchDepth++) journal.gather(true);
     try { return fn(); }
     finally {
-      batchDepth--;
+      if (!--batchDepth) journal.gather(false);
       if (batchDepth === 0 && batchDirty) {
         batchDirty = false;
         if (Array.isArray(db.moves) && db.moves.length > MOVE_MAX) { compact(db); materialize(db); }
@@ -1005,9 +1002,9 @@
   function setStock(id, n, why) { if (!wholeQuantity(n)) return null; const v = varById(id); if (v) { setAbsolute(v, n, why); commit(); } return v; }
   function adjustStock(id, d, why, extra) { if (!wholeQuantity(d)) return null; const v = varById(id); if (v) { move(v, d, why || 'ajust', extra); commit(); } return v; }
   function deleteVariant(id) {
-    db.variants = db.variants.filter((v) => v.id !== id);
+    tomb(id); db.variants = db.variants.filter((v) => v.id !== id);
     if (Array.isArray(db.moves)) db.moves = db.moves.filter((m) => !m || m.vid !== id);
-    tomb(id); dropIndex(); commit();
+    dropIndex(); commit();
   }
 
   /* ─────────── les trois gestes d'inventaire, jamais confondus ───────────
@@ -1055,10 +1052,10 @@
     if (!wholeQuantity(qty)) return { ok: false, reason: 'quantite' };
     const n = Number(qty);
     if (!Number.isFinite(n) || n <= 0) return { ok: false, reason: 'quantite' };
-    const before = v.stock || 0;
+    const held = () => Math.round(+(v.ledgerStock ?? v.stock) || 0), before = held();   // sous zéro compris
     move(v, n, 'reception');   // une réception est un événement : elle s'additionne
     commit();
-    return { ok: true, added: n, before, stock: v.stock };
+    return { ok: true, added: n, before, stock: held() };
   }
 
   /* ─────────── les déclinaisons qui attendent encore leur code-barres ───────────
@@ -1210,10 +1207,10 @@
        étaient présentées à 4 050 MAD, soit 2,25× de trop. Repli sur le prix de
        vente quand aucun coût n'est saisi — mieux vaut trop haut que zéro, et
        `costed` dit au rendu s'il peut se fier à la base coût. */
-    let totalStock = 0, stockValue = 0, stockCost = 0, stockCostKnown = 0, ruptures = 0, low = 0, costed = 0;
+    let totalStock = 0, stockValue = 0, stockCost = 0, stockCostKnown = 0, ruptures = 0, sizesOut = 0, low = 0, costed = 0;
     const byProd = groupVariants();
     products.forEach((p) => {
-      const s = (byProd[p.id] || []).reduce((acc, v) => acc + (v.stock || 0), 0);
+      const s = (byProd[p.id] || []).reduce((acc, v) => { if (!(v.stock > 0)) sizesOut++; return acc + (v.stock || 0); }, 0);
       const price = p.priceMAD || 0;
       const cost = +p.cost || 0;
       totalStock += s;
@@ -1225,7 +1222,7 @@
       if (cost > 0) { costed++; stockCostKnown += s * cost; }
       if (s === 0) ruptures++; else if (s <= lowAt(p)) low++;
     });
-    return { products: products.length, variants: db.variants.length, totalStock, stockValue, stockCost, stockCostKnown, costed, ruptures, low, categories: db.categories.length };
+    return { products: products.length, variants: db.variants.length, totalStock, stockValue, stockCost, stockCostKnown, costed, ruptures, sizesOut, low, categories: db.categories.length };
   }
 
   // Reconstruct the caisse's { RAYONS, P, BY_EAN } shape from the DB so
@@ -1264,7 +1261,7 @@
         fragile: !!p.fragile,
         ownership: p.ownership === 'consignment' ? 'consignment' : 'outright',
         consignor: p.consignor || '',
-        ean: primaryV ? primaryBarcode(primaryV) : '', sizes, colors: colorSet.length ? colorSet : ['gris'],
+        ean: primaryV ? primaryBarcode(primaryV) : '', sizes, sizeList: sortSizes(Object.keys(sizes)), colors: colorSet.length ? colorSet : ['gris'],
         rayon: p.categoryId, _variants: vs,
         /* Deux champs que la vente ne dessine pas mais dont les PROMOTIONS ont
            besoin (assets/promos.js) : `createdAt` porte la cible « tout ce qui
@@ -1347,7 +1344,7 @@
       db.products.filter((p) => !p.archived && p.motif).forEach((p) => seen.add(p.motif));
       return Array.from(seen).sort();
     },
-    sizePresets,
+    sizePresets, sortSizes,
     // categories
     listCategories: () => (load(), listCategories()), addCategory: (...a) => (load(), addCategory(...a)),
     renameCategory: (...a) => (load(), renameCategory(...a)), setCategoryColor: (...a) => (load(), setCategoryColor(...a)), /* Sous-catégorie (inventaire intelligent) : un seul niveau. Une mère n'a pas de mère ; une catégorie qui a des filles n'en devient pas une. '' la remet au premier niveau. */ setCategoryParent: (id, parentId) => { load(); const c = catById(id), m = parentId ? catById(parentId) : null; if (!c || (parentId && (!m || m.id === c.id || m.parentId || db.categories.some((x) => x.parentId === c.id)))) return null; const b = snap(c); c.parentId = m ? m.id : ''; touch('categories', c, b); commit(); return c; },
@@ -1372,7 +1369,7 @@
     productStock: (id) => (load(), productStock(id)),
     variantStock: (id, size, color) => (load(), variantStock(id, size, color)),
     adjustVariantStock: (id, size, color, delta, opts) => (load(), adjustVariantStock(id, size, color, delta, opts)),
-    reserveSale: (ref, lines) => reserveSale(ref, lines),
+    reserveSale: (ref, lines) => (load(), reserveSale(ref, (lines || []).map((l) => ({ ...l, price: (prodById(l.pid) || {}).priceMAD || 0 })))),   // le serveur compare ce prix au sien pour repérer une caisse en retard : celui du CATALOGUE, pas celui qu'on encaisse (promotion, tarif, prix payé gardé à l'échange : refusés jusqu'ici, sans un mot)
     confirmSale: (ref, shown) => (load(), confirmSale(ref, shown)),
     releaseSale: (ref) => (load(), releaseSale(ref)),
     // variants

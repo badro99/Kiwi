@@ -830,7 +830,7 @@
       '.rtx-products{display:flex;flex-direction:column;gap:5px;min-width:0}.rtx-product{display:flex;justify-content:space-between;gap:14px;font-size:14px;color:var(--ink)}' +
       '.rtx-identity{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:2px}.rtx-ref{font-size:12px;font-weight:600;color:var(--ink)}.rtx-source{font-size:12px;color:var(--n-500)}' +
       '.rtx-product-name{overflow:hidden;text-overflow:ellipsis}.rtx-product-amount{font-size:12px;white-space:nowrap;color:var(--n-500)}' +
-      '.rtx-products-missing{font-size:13px;color:var(--n-500)}' +
+      '.rtx-products-missing{font-size:13px;color:var(--n-500)}.rtx-products[data-sale]{cursor:pointer;border-radius:8px}.rtx-products[data-sale]:focus-visible{outline:2px solid var(--atlas);outline-offset:4px}' +
       '.rtx-a{font-variant-numeric:tabular-nums;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}' +
       '.rtx-cur{font-size:12px;color:var(--n-500)}' +
       '.rtx-actions{display:flex;align-items:center;gap:6px;margin-inline-start:4px}' +
@@ -967,11 +967,18 @@
       ...r, amount: -Math.abs(+r.amount || 0), kind: 'refund', origin: 'caisse',
     }));
     const ML = {
-      fr: { cash: 'Espèces', card: 'Carte', tap: 'Kiwi Tap', qr: 'QR Wallet', wallet: 'Kiwi Wallet', link: 'Lien', split: 'Partagée', transfer: 'Virement', cheque: 'Chèque', acompte: 'Acompte réservation', delivery: 'Livraison', credit: 'Avoir', avoir: 'Avoir', unknown: 'Non renseigné' },
-      en: { cash: 'Cash', card: 'Card', tap: 'Kiwi Tap', qr: 'QR Wallet', wallet: 'Kiwi Wallet', link: 'Link', split: 'Split', transfer: 'Transfer', cheque: 'Cheque', acompte: 'Booking deposit', delivery: 'Delivery', credit: 'Store credit', avoir: 'Store credit', unknown: 'Not recorded' },
-      ar: { cash: 'نقدًا', card: 'بطاقة', tap: 'Kiwi Tap', qr: 'QR Wallet', wallet: 'Kiwi Wallet', link: 'رابط', split: 'مقسّمة', transfer: 'تحويل', cheque: 'شيك', acompte: 'عربون الحجز', delivery: 'توصيل', credit: 'رصيد المتجر', avoir: 'رصيد المتجر', unknown: 'غير مسجّل' },
+      fr: { cash: 'Espèces', card: 'Carte', tap: 'Kiwi Tap', qr: 'QR Wallet', wallet: 'Kiwi Wallet', link: 'Lien', split: 'Partagée', transfer: 'Virement', cheque: 'Chèque', acompte: 'Acompte réservation', delivery: 'Livraison', credit: 'Avoir ou carte cadeau', avoir: 'Avoir', compte: 'Compte client', platform: 'Plateforme', complimentary: 'Offert', room: 'Note de chambre', unknown: 'Non renseigné' },
+      en: { cash: 'Cash', card: 'Card', tap: 'Kiwi Tap', qr: 'QR Wallet', wallet: 'Kiwi Wallet', link: 'Link', split: 'Split', transfer: 'Transfer', cheque: 'Cheque', acompte: 'Booking deposit', delivery: 'Delivery', credit: 'Store credit or gift card', avoir: 'Store credit', compte: 'Customer account', platform: 'Platform', complimentary: 'On the house', room: 'Room bill', unknown: 'Not recorded' },
+      ar: { cash: 'نقدًا', card: 'بطاقة', tap: 'Kiwi Tap', qr: 'QR Wallet', wallet: 'Kiwi Wallet', link: 'رابط', split: 'مقسّمة', transfer: 'تحويل', cheque: 'شيك', acompte: 'عربون الحجز', delivery: 'توصيل', credit: 'رصيد أو بطاقة هدية', avoir: 'رصيد المتجر', compte: 'حساب العميل', platform: 'منصة', complimentary: 'مجاني', room: 'حساب الغرفة', unknown: 'غير مسجّل' },
     };
-    const L = ML[lang] || ML.fr;
+    /* Un « crédit » est un avoir ou une carte cadeau qui paie, sauf dans les commerces à carnet (épicerie, pharmacie…) : là, c'est la dette du client. */
+    const creditPays = /^(boutique|maison|restaurant|cafe|café)$/.test(String(KV?.getVenueType?.() || vd.type || '').toLowerCase());
+    const L = creditPays ? ML[lang] || ML.fr : { ...(ML[lang] || ML.fr), credit: T({ fr: 'Crédit client', en: 'Customer credit', ar: 'دين العميل' }) };
+    /* Une vente sans article dit ce qu'elle a encaissé : la caisse l'écrit dans son libellé. */
+    const soldWhat = (label) => /^Carte cadeau CC-/.test(label) ? T({ fr: 'Carte cadeau vendue', en: 'Gift card sold', ar: 'بيع بطاقة هدية' })
+      : /^Règlement acompte/.test(label) ? T({ fr: 'Règlement d’un acompte', en: 'Deposit settled', ar: 'تسوية عربون' })
+      : /^Différence échange/.test(label) ? T({ fr: 'Différence d’un échange', en: 'Exchange difference', ar: 'فرق استبدال' })
+      : /^Livraison reçue/.test(label) ? T({ fr: 'Livraison encaissée', en: 'Delivery collected', ar: 'تحصيل توصيل' }) : '';
     const SUM = { fr: { n: 'ventes', one: 'vente', total: 'Total' }, en: { n: 'sales', one: 'sale', total: 'Total' }, ar: { n: 'مبيعات', one: 'بيع', total: 'المجموع' } }[lang] || { n: 'ventes', one: 'vente', total: 'Total' };
     /* Au centime, deux chiffres dès qu'il y a des centimes : 34,90 et non 34,9
        (la caisse et le reçu écrivent 34,90). Un montant rond reste « 120 ». */
@@ -1100,7 +1107,7 @@
       const d = new Date(s.ts || Date.now());
       const hh = rowClock.format(d);
       const when = hh;
-      const m = isRefund ? T({ fr: 'Remboursement', en: 'Refund', ar: 'استرداد' }) : (salesParts(s) ? salesMethodKeys(s).map((k) => L[k] || k).join(' + ') : (L[salesMethodKey(s)] || methodLabels[chanKey(s)] || L.unknown))
+      const m = isRefund ? T({ fr: 'Remboursement', en: 'Refund', ar: 'استرداد' }) : (salesParts(s) ? salesMethodKeys(s).map((k) => L[k] || k).join(' + ') : ((salesMethodKey(s) === 'platform' && methodLabels[chanKey(s)]) || L[salesMethodKey(s)] || methodLabels[chanKey(s)] || L.unknown))
         + (!isRefund && refundedOf.get(String(s.saleId || s.id)) ? ' · ' + T({ fr: 'Remboursé', en: 'Refunded', ar: 'مسترد' }) : '');
       const ref = String(s.ref || s.label || '').trim();
       const origin = String(s.origin || (ref ? 'caisse' : '')).toLowerCase();
@@ -1129,7 +1136,9 @@
         return `<div class="rtx-product"><span class="rtx-product-name">${qty} × ${escS(l.name)}</span>${Number.isFinite(lineAmount) ? `<span class="rtx-product-amount">${fmt(lineAmount)} MAD</span>` : ''}</div>`;
       }).join('') : `<span class="rtx-products-missing">${escS(isRefund
         ? T({ fr: 'Montant rendu au client', en: 'Amount returned to customer', ar: 'المبلغ المعاد إلى العميل' })
-        : T({ fr: 'Détail produit indisponible', en: 'Product detail unavailable', ar: 'تفاصيل المنتج غير متوفرة' }))}</span>`;
+        : soldWhat(String(s.label || '')) || T({ fr: 'Détail produit indisponible', en: 'Product detail unavailable', ar: 'تفاصيل المنتج غير متوفرة' }))}</span>`;
+      /* Toucher la vente ouvre sa fiche (assets/sale-sheet.js) : la lire en entier, envoyer le reçu, l'annuler. */
+      const opens = isRefund || !s.cursor ? '' : ` role="button" tabindex="0" data-action="open-order" data-sale="${escS(s.cursor)}" title="${escS(T({ fr: 'Voir la vente', en: 'See the sale', ar: 'عرض البيعة' }))}"`;
       const saleId = String(s.saleId || s.id || '').trim();
       const hasId = !!saleId;
       const cachedInv = hasId && window.KiwiInvoice?.getCachedInvoices?.()[saleId];
@@ -1151,7 +1160,7 @@
       return `<div class="rtx-row${i === 0 ? ' is-new' : ''}${isRefund ? ' is-refund' : ''}${!isRefund && refundedOf.get(String(s.saleId || s.id)) ? ' is-refunded' : ''}">` +
         `<span class="rtx-t">${when}</span>` +
         `<span class="rtx-m">${escS(m)}</span>` +
-        `<span class="rtx-products">${identity}${products}${isRefund ? `<details class="rtx-detail"><summary>${escS(T({ fr: 'Détails du remboursement', en: 'Refund details', ar: 'تفاصيل الاسترداد' }))}</summary><p>${escS(s.originalRef || s.originalSaleId || T({ fr: 'Ticket d’origine non enregistré', en: 'Original receipt not recorded', ar: 'الإيصال الأصلي غير مسجل' }))}</p><p>${escS(s.actor || s.actorId || T({ fr: 'Identité non enregistrée', en: 'Identity not recorded', ar: 'الهوية غير مسجلة' }))} · ${escS(s.reason || T({ fr: 'Motif non enregistré', en: 'Reason not recorded', ar: 'السبب غير مسجل' }))}</p><p>${escS(d.toLocaleString(lang))} · ${escS(L[salesMethodKey(s)] || L.unknown)}</p></details>` : ''}</span>` +
+        `<span class="rtx-products"${opens}>${identity}${products}${isRefund ? `<details class="rtx-detail"><summary>${escS(T({ fr: 'Détails du remboursement', en: 'Refund details', ar: 'تفاصيل الاسترداد' }))}</summary><p>${escS(s.originalRef || s.originalSaleId || T({ fr: 'Ticket d’origine non enregistré', en: 'Original receipt not recorded', ar: 'الإيصال الأصلي غير مسجل' }))}</p><p>${escS(s.actor || s.actorId || T({ fr: 'Identité non enregistrée', en: 'Identity not recorded', ar: 'الهوية غير مسجلة' }))} · ${escS(s.reason || T({ fr: 'Motif non enregistré', en: 'Reason not recorded', ar: 'السبب غير مسجل' }))}</p><p>${escS(d.toLocaleString(lang))} · ${escS(L[salesMethodKey(s)] || L.unknown)}</p></details>` : ''}</span>` +
         `<span class="rtx-a">${fmt(s.amount)}<span class="rtx-cur"> MAD</span></span>` +
         invoiceActions +
         `</div>`;
@@ -1353,7 +1362,7 @@
       try { if (H && H['nav-transactions']) H['nav-transactions'](); } catch (_) {}
     });
     document.addEventListener('kiwi-sales-voided', (e) => {
-      const isSync = e && e.detail && e.detail.source === 'live-link';
+      const isSync = e && e.detail && /^(live-link|sale-sheet)$/.test(e.detail.source);   // le flux, ou la fiche d'une vente : le serveur et la caisse rendent le stock
       const sig = JSON.stringify((e && e.detail && e.detail.refs) || []);
       if (sig === cancelAuditVoidSig) return;
       cancelAuditVoidSig = sig;

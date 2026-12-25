@@ -639,8 +639,8 @@ console.log('--- Test 9: Signed Handover Gap Reconciles Final Z ---');
 console.log('--- Test 10: Handover Compares the Card Terminal (TPE) With Kiwi ---');
 {
   /* Propriétaire, 22 nov. 2026 : la passation compare aussi la carte, pas
-     seulement le tiroir. Le TPE cumule depuis son dernier Z (le début de la
-     journée), donc Kiwi compare la carte de toute la journée, pas du poste. */
+     seulement le tiroir. Le TPE cumule depuis son dernier Z (la clôture
+     précédente), donc Kiwi compare la carte de tout le service, pas du poste. */
   const openTime = new Date('2026-09-07T10:00:00Z');
   const journal = [
     { id: 'c1', time: new Date('2026-09-07T10:10:00Z'), amount: 120, method: 'card' },
@@ -652,7 +652,7 @@ console.log('--- Test 10: Handover Compares the Card Terminal (TPE) With Kiwi --
     posteOpenedAt: new Date('2026-09-07T11:00:00Z'), journal,
   });
   env.renderHandoverCount(false);
-  ok(env.handoverState.cardKiwi === 370, 'Kiwi card total covers the whole day (120 + 250), not only the poste');
+  ok(env.handoverState.cardKiwi === 370, 'Kiwi card total covers the whole service (120 + 250), not only the poste');
   ok(/Cartes encaissées/.test(env.$('#ho-card').innerHTML) && /370/.test(env.$('#ho-card').innerHTML),
     'The handover shows Kiwi card total next to a terminal field');
   ok(env.$('#ho-card-ecart-val').textContent === 'À saisir', 'Nothing typed: the result waits');
@@ -686,6 +686,12 @@ console.log('--- Test 10: Handover Compares the Card Terminal (TPE) With Kiwi --
   ok(env2.handovers[0].cardTerminal === null && env2.handovers[0].cardGap === null
     && !/Total carte du terminal/.test(env2.$('#ho-slip').innerHTML),
     'Terminal left empty: unverified, no card lines on the slip');
+
+  /* Second service du jour : les 900 MAD de cartes du premier sont partis avec son Z. */
+  const env3 = createCaisseEnvironment({ openingFloat: 500, posteOpeningFloat: 500, shiftOpenedAt: openTime, posteOpenedAt: openTime, journal });
+  env3.buildDayReport = (counted, closedAt, shiftOnly) => ({ methods: { card: shiftOnly ? 370 : 1270 } });
+  env3.renderHandoverCount(false);
+  ok(env3.handoverState.cardKiwi === 370, 'A second service never asks for the cards closed with the first Z');
 
   const dr = fs.readFileSync(path.join(ROOT, 'assets/day-report.js'), 'utf8');
   ok(/ecart: num\(h\.ecart\), cardGap:/.test(dr), 'The day report keeps each handover card gap');

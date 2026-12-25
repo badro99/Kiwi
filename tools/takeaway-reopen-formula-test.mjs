@@ -68,7 +68,7 @@ const c = {
   currentOrder: () => ({ setEditing() {}, setDiscount() {}, replaceCart(lines) { c.cart = lines; } }),
 };
 vm.createContext(c);
-vm.runInContext('var newLineUid = () => "ln" + (++lineSeq);\n'
+vm.runInContext('var vrapEditingNum = null, vrapDiscount = null; var newLineUid = () => "ln" + (++lineSeq);\n'
   + ['vrapFinancialItems', 'openVrapOrder', 'vrapCartItems'].map((n) => fn(kitchen, n)).join('\n')
   + '\n' + ['formulaPartSupplement', 'receiptLinesFromOrder'].map((n) => fn(receipts, n)).join('\n'), c);
 
@@ -125,4 +125,38 @@ assert.deepEqual(c.receiptLinesFromOrder(broken).filter((l) => l.kind === 'formu
 const orphan = cart.map((l, k) => (k === 6 ? Object.assign({}, l, { formulaUid: 'ln404' }) : l));
 assert.equal(c.receiptLinesFromOrder(orphan).filter((l) => l.kind === 'formula')[1].formulaChoices.length, 4, 'the orphan part stays on its plate');
 pass('shared or unknown plate ids fall back to line order: each plate keeps its choices');
+/* Restaurant, 11 Dec 2026: 18 crashes of the kitchen screen in one evening
+ * (« i.stations.includes »). A house delivery reopened or paid at the till put
+ * its fee line among the dishes, with no station: every station tab then threw,
+ * for every order on the board. The fee lives on the order; a line without a
+ * station (a service restored from an older version) finds one before it is read. */
+const delivery = read('assets/caisse/delivery.js');
+Object.assign(c, {
+  kdsStations: () => [{ id: 'st_81' }, { id: 'bar' }], kdsStationFor: (m) => (m && m.name === 'Citronnade' ? 'bar' : 'st_81'),
+  itemStations: () => ({ also: [] }), dlvT: () => 'Livraison', counterFlow: undefined,
+});
+menu.push({ id: 'it_90', name: 'Citronnade', price: 20 });
+vm.runInContext([...['keepKitchenSides', 'kitchenLinesReady'].map((n) => fn(read('assets/caisse/courses.js'), n)), ...['dlvKitchenLine', 'dlvFeeLines', 'dlvKeepFees'].map((n) => fn(delivery, n)),
+  ...['saveVrapBillItems', 'saveVrapEdits', 'kdsEnsureFormulaParents', 'kdsMatches', 'kdsViewStatus'].map((n) => fn(kitchen, n))].join('\n')
+  + '\nvar vrapEditingNum = 96;', c);
+const home = { num: 96, type: 'takeaway', paid: false, status: 'cooking', total: 90, delivery: { id: 'maison', name: 'Livraison', ref: '', fee: 15 },
+  items: [{ q: 1, n: 'Penne', p: 55, stations: ['st_81'] }, { q: 1, n: 'Citronnade', p: 20, stations: ['bar'] }] };
+c.kdsOrders.push(home);
+c.openVrapOrder(96);
+assert.deepEqual(c.cart.map((l) => l.kind || l.name), ['Penne', 'Citronnade', 'fee'], 'the reopened bill shows its delivery fee');
+c.saveVrapEdits();
+assert.deepEqual(home.items.map((i) => i.n + ' ' + i.stations), ['Penne st_81', 'Citronnade bar'], 'the fee is never a dish');
+assert.equal(home.total, 90, 'the order still totals its fee');
+for (const sid of ['all', 'st_81', 'bar']) assert.equal(typeof c.kdsViewStatus(home, sid), 'string', 'the « ' + sid + ' » tab opens');
+c.openVrapOrder(96);
+assert.equal(c.cart.filter((l) => l.kind === 'fee').length, 1, 'reopened again, the fee is there once');
+c.cart.find((l) => l.kind === 'fee').price = 25; c.saveVrapEdits();
+assert.equal(c.vrapFinancialItems(home).find((i) => i.kind === 'fee').p, 25, 'a fee changed on the bill stays changed');
+c.cart = c.cart.filter((l) => l.kind !== 'fee'); c.saveVrapEdits();
+assert.equal(c.vrapFinancialItems(home).some((i) => i.kind === 'fee'), false, 'a fee taken off the bill stays off');
+pass('a reopened delivery keeps its fee on the bill and out of the kitchen');
+const old = { num: 97, type: 'takeaway', status: 'new', items: [{ q: 1, n: 'Citronnade', p: 20 }, { q: 1, n: 'Livraison', p: 15, kind: 'fee' }, null] };
+assert.equal(c.kdsMatches(old, 'bar'), true); assert.equal(c.kdsMatches(old, 'st_81'), false);
+assert.deepEqual(old.items.map((i) => i.n), ['Citronnade'], 'an older service keeps its dishes, without the fee');
+pass('a service saved by an older version no longer stops the kitchen screen');
 console.log('✓ takeaway-reopen-formula · ' + checks + ' checks');

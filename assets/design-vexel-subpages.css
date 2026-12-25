@@ -22,7 +22,6 @@
 
 /* H1 · Neutral sub-page panels — the full card recipe. */
 body.design-vexel[data-vexel-mode] .p-hero:not(._), body.design-vexel[data-vexel-mode] .p-card:not(._), body.design-vexel[data-vexel-mode] .team-mem:not(._),
-body.design-vexel[data-vexel-mode] .eq-section:not(._),
 body.design-vexel[data-vexel-mode] .cf-card:not(._), body.design-vexel[data-vexel-mode] .cf-z-history:not(._), body.design-vexel[data-vexel-mode] .kdr-id:not(._), body.design-vexel[data-vexel-mode] .kdr-cat:not(._),
 body.design-vexel[data-vexel-mode] .resv-section:not(._), body.design-vexel[data-vexel-mode] .resv-builder:not(._),
 body.design-vexel[data-vexel-mode] .sh-section:not(._), body.design-vexel[data-vexel-mode] .sh-tip-cfg:not(._), body.design-vexel[data-vexel-mode] .sh-lvs:not(._), body.design-vexel[data-vexel-mode] .wk:not(._), body.design-vexel[data-vexel-mode] .dep-card:not(._),
@@ -92,7 +91,6 @@ body.design-vexel[data-vexel-mode="dark"] {
 }
 
 body.design-vexel[data-vexel-mode] .p-hero:not(._):hover, body.design-vexel[data-vexel-mode] .p-card:not(._):hover, body.design-vexel[data-vexel-mode] .team-mem:not(._):hover,
-body.design-vexel[data-vexel-mode] .eq-section:not(._):hover,
 body.design-vexel[data-vexel-mode] .cf-card:not(._):hover, body.design-vexel[data-vexel-mode] .cf-z-history:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-id:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-cat:not(._):hover,
 body.design-vexel[data-vexel-mode] .resv-section:not(._):hover, body.design-vexel[data-vexel-mode] .resv-builder:not(._):hover,
 body.design-vexel[data-vexel-mode] .sh-section:not(._):hover, body.design-vexel[data-vexel-mode] .sh-tip-cfg:not(._):hover, body.design-vexel[data-vexel-mode] .sh-lvs:not(._):hover, body.design-vexel[data-vexel-mode] .wk:not(._):hover, body.design-vexel[data-vexel-mode] .dep-card:not(._):hover,
@@ -115,7 +113,6 @@ body.design-vexel[data-vexel-mode] .st-alert:not(._):hover {
 /* Tier 1 alone brightens its fill on hover — tier 2 keeps whatever colour
  * it painted, which is the whole reason the tiers are split. */
 body.design-vexel[data-vexel-mode] .p-hero:not(._):hover, body.design-vexel[data-vexel-mode] .p-card:not(._):hover, body.design-vexel[data-vexel-mode] .team-mem:not(._):hover,
-body.design-vexel[data-vexel-mode] .eq-section:not(._):hover,
 body.design-vexel[data-vexel-mode] .cf-card:not(._):hover, body.design-vexel[data-vexel-mode] .cf-z-history:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-id:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-cat:not(._):hover,
 body.design-vexel[data-vexel-mode] .resv-section:not(._):hover, body.design-vexel[data-vexel-mode] .resv-builder:not(._):hover,
 body.design-vexel[data-vexel-mode] .sh-section:not(._):hover, body.design-vexel[data-vexel-mode] .sh-tip-cfg:not(._):hover, body.design-vexel[data-vexel-mode] .sh-lvs:not(._):hover, body.design-vexel[data-vexel-mode] .wk:not(._):hover, body.design-vexel[data-vexel-mode] .dep-card:not(._):hover,
@@ -147,7 +144,7 @@ body.design-vexel[data-vexel-mode="dark"]:is(.page-genpage, .page-equipe, .page-
 body.design-vexel[data-vexel-mode="dark"] .kiwi-drawer,
 body.design-vexel[data-vexel-mode="dark"] .dash-genpage, body.design-vexel[data-vexel-mode="dark"] .dash-equipe,
 body.design-vexel[data-vexel-mode="dark"] .p-hero, body.design-vexel[data-vexel-mode="dark"] .p-card,
-body.design-vexel[data-vexel-mode="dark"] .eq-section, body.design-vexel[data-vexel-mode="dark"] .cf-card,
+body.design-vexel[data-vexel-mode="dark"] .cf-card,
 body.design-vexel[data-vexel-mode="dark"] .resv-section, body.design-vexel[data-vexel-mode="dark"] .sh-section, body.design-vexel[data-vexel-mode="dark"] .dep-card,
 body.design-vexel[data-vexel-mode="dark"] .cd-tblwrap, body.design-vexel[data-vexel-mode="dark"] .cd-kpi,
 body.design-vexel[data-vexel-mode="dark"] .kt-plan-wrap, body.design-vexel[data-vexel-mode="dark"] .kt-h-tablewrap, body.design-vexel[data-vexel-mode="dark"] .kdr-cat {
@@ -247,7 +244,6 @@ body.design-vexel[data-vexel-mode] .kit-order:hover {
   }
 
   body.design-vexel[data-vexel-mode] .p-hero:not(._), body.design-vexel[data-vexel-mode] .p-card:not(._), body.design-vexel[data-vexel-mode] .team-mem:not(._),
-  body.design-vexel[data-vexel-mode] .eq-section:not(._),
   body.design-vexel[data-vexel-mode] .cf-card:not(._), body.design-vexel[data-vexel-mode] .cf-z-history:not(._), body.design-vexel[data-vexel-mode] .kdr-id:not(._), body.design-vexel[data-vexel-mode] .kdr-cat:not(._),
   body.design-vexel[data-vexel-mode] .resv-section:not(._), body.design-vexel[data-vexel-mode] .resv-builder:not(._),
   body.design-vexel[data-vexel-mode] .sh-section:not(._), body.design-vexel[data-vexel-mode] .sh-tip-cfg:not(._), body.design-vexel[data-vexel-mode] .sh-lvs:not(._), body.design-vexel[data-vexel-mode] .wk:not(._), body.design-vexel[data-vexel-mode] .dep-card:not(._),
@@ -259,7 +255,6 @@ body.design-vexel[data-vexel-mode] .kit-order:hover {
     transition: none;
   }
   body.design-vexel[data-vexel-mode] .p-hero:not(._):hover, body.design-vexel[data-vexel-mode] .p-card:not(._):hover, body.design-vexel[data-vexel-mode] .team-mem:not(._):hover,
-  body.design-vexel[data-vexel-mode] .eq-section:not(._):hover,
   body.design-vexel[data-vexel-mode] .cf-card:not(._):hover, body.design-vexel[data-vexel-mode] .cf-z-history:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-id:not(._):hover, body.design-vexel[data-vexel-mode] .kdr-cat:not(._):hover,
   body.design-vexel[data-vexel-mode] .resv-section:not(._):hover, body.design-vexel[data-vexel-mode] .resv-builder:not(._):hover,
   body.design-vexel[data-vexel-mode] .sh-section:not(._):hover, body.design-vexel[data-vexel-mode] .sh-tip-cfg:not(._):hover, body.design-vexel[data-vexel-mode] .sh-lvs:not(._):hover, body.design-vexel[data-vexel-mode] .wk:not(._):hover, body.design-vexel[data-vexel-mode] .dep-card:not(._):hover,
@@ -894,7 +889,7 @@ body.design-vexel[data-vexel-mode] .vexel-client-foot span {
   margin: 0;
   color: var(--n-500);
   font-size: 12px;
-  white-space: nowrap;
+  line-height: 1.35; /* sur deux lignes s'il le faut : « No customers seen in this period » sortait de la carte */
 }
 
 body.design-vexel[data-vexel-mode] .vexel-client-foot small {

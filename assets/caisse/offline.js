@@ -231,6 +231,7 @@
             delete orders[id];
             currentOrder().removeTable(id);
             tableSettlement().project(tables[id], {}, ['discount']);
+            tableSettlement().project(tables[id], {}, ['client']);
             if (selectedId === id) closeRightPanel();
           }
           refreshTableNode(id);
@@ -345,6 +346,7 @@
           cart: cart,
           vrapDiscount: vrapDiscount,
           vrapEditingNum: vrapEditingNum,
+          vrapTyped: typeof takeawayKeep === 'function' ? takeawayKeep() : undefined,   // le client, le commentaire… de la commande tapée
           /* Le board cuisine, chez un VRAI commerçant seulement. Les lignes
              envoyées portent un drapeau `sent` qui, lui, était déjà persisté :
              sans le board en face, un simple rechargement au comptoir effaçait
@@ -529,6 +531,7 @@
       if (e.tip)             entry.tip      = e.tip;       // pourboire
       if (e.lines)           entry.lines    = e.lines;     // itemised receipt
       if (e.cashier)         entry.cashier  = e.cashier;   // ringing cashier
+      if (e.clientId)        entry.clientId = String(e.clientId).slice(0, 96);   // sa cliente : le reçu WhatsApp part à son numéro
       /* Journal-only recovery must replay the payment as it was captured.
          Do not infer a visit, split or discount from today's mutable order;
          legacy receipts keep absent metadata absent. The API validates it. */
@@ -557,6 +560,7 @@
       if (e.cashHandedOutAt) entry.cashHandedOutAt = Number(e.cashHandedOutAt) || 0;
       if (e.refundRecoveryRequestedAt) entry.refundRecoveryRequestedAt = Number(e.refundRecoveryRequestedAt) || 0;
       if (e.channel)         entry.channel  = e.channel;   // dining / takeaway / OrderPro
+      if (e.delivery && e.delivery.id) entry.delivery = { id: String(e.delivery.id), ref: String(e.delivery.ref || '') };   // « Glovo », sinon « Plateforme »
       if (e.origin)          entry.origin   = e.origin;    // caisse / employee / OrderPro
       /* Le reçu figé au moment de la vente. Cette boucle recopie champ par
          champ (elle ne fait pas Object.assign), donc tout ce qui n'est pas
@@ -579,6 +583,9 @@
          clôture. Depuis que la saisie libre accepte 0, il faut le distinguer
          d'une valeur absente. */
       openingFloat  = (Number.isFinite(d.openingFloat) && d.openingFloat >= 0) ? d.openingFloat : 500;
+      /* Tant qu'il n'y a pas eu de passation, le fond du poste EST le fond d'ouverture : un
+         instantané où un ré-appairage l'avait remis à zéro retrouve ici le montant compté. */
+      if (!(d.handovers || []).length && Number.isFinite(d.posteOpeningFloat) && d.posteOpeningFloat >= 0) openingFloat = d.posteOpeningFloat;
       terminalCardTotal = (d.terminalCardTotal !== null && d.terminalCardTotal !== undefined &&
         Number.isFinite(Number(d.terminalCardTotal)) && Number(d.terminalCardTotal) >= 0)
         ? money(Number(d.terminalCardTotal)) : null;
@@ -663,7 +670,7 @@
         tableSettlement().project(tables[id], { status: 'khawya' });
         tableSettlement().project(tables[id], { covers: 0 });
         resetTableTimer(tables[id]);
-        tableSettlement().project(tables[id], {}, ['orderNo']);
+        tableSettlement().project(tables[id], {}, ['orderNo', 'client']);
         tableSettlement().project(tables[id], {}, ['discount']);
         currentOrder().removeTable(id);
         delete orders[id];
@@ -688,6 +695,7 @@
       if (Array.isArray(d.cart)) currentOrder().replaceCart(d.cart);
       currentOrder().setDiscount(d.vrapDiscount || null);
       currentOrder().setEditing(d.vrapEditingNum != null ? d.vrapEditingNum : null);
+      if (typeof takeawayRestore === 'function') takeawayRestore(d);
       /* Le board cuisine. `sentAt` revient en texte du JSON alors que tout
          l'écran cuisine calcule un âge dessus (kdsElapsed lit .getTime()) :
          sans cette reprise en Date, la première peinture jetterait. */
@@ -702,9 +710,33 @@
         updateKdsCount();
       }
     }
+    /* UN REFUS DU SERVEUR SE LIT COMME UNE PHRASE, jamais comme son code (« Article conservé ·
+       order-not-found »). Les messages écrits par la caisse elle-même portent un « · » : ils passent tels quels. */
+    const TILL_WHY = {
+      'operator-proof-required': 'code manager requis, rechargez la caisse',
+      'permission-denied': 'votre rôle ne le permet pas, demandez au responsable',
+      'order-not-found': 'commande introuvable, elle a peut-être déjà été réglée',
+      'not-found': 'commande introuvable, elle a peut-être déjà été réglée',
+      'line-not-on-order': 'ce plat n’est plus sur l’addition',
+      'visit-closed': 'cette table a déjà été réglée ou libérée',
+      'stale-table-visit': 'cette table vient de changer, réessayez',
+      'wrong-table': 'cette table vient de changer, réessayez',
+      'partially-paid-requires-refund': 'une part est déjà payée, annulez d’abord ce paiement',
+      'pending-kitchen-approval': 'la cuisine n’a pas encore répondu',
+      'owner-approval-required': 'l’accord du patron est nécessaire',
+      'owner-approval-invalid': 'l’accord du patron a expiré, refaites la demande',
+    };
+    function tillWhy(err) {
+      const raw = String((err && err.message) || ''), tr = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr;
+      if (TILL_WHY[raw]) return tr(TILL_WHY[raw]);
+      if (raw.includes(' · ')) return tr(raw);
+      if (err instanceof TypeError) return tr('pas de connexion, réessayez');
+      if (/^(?:concurrent-update|order-changed|bad-transition|unsupported-order-state|table-operation-conflict|ambiguous-line)$/.test(raw)) return tr('cette commande vient de changer, réessayez');
+      return tr('le serveur n’a pas pu enregistrer, réessayez');
+    }
     function signalTillServiceReady() {
       window.KiwiTillServiceReady = currentMerchantSlug();
-      document.dispatchEvent(new CustomEvent('kiwi:caisse-service-ready'));
+      document.dispatchEvent(new CustomEvent('kiwi:caisse-service-ready', { detail: { openedAt: shiftOpenedAt ? +shiftOpenedAt : 0 } }));
     }
 
     function enterShellDirectly() {

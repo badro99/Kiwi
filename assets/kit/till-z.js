@@ -3,14 +3,19 @@
  * (spec §18.9 "Z report"; stage 4). Loaded only when the till's flag is on;
  * with it off the till keeps its post-close sheet (#zsheet-modal).
  *
- *   KiwiTillZ.open({report, n, onPrint, onDone})
+ *   KiwiTillZ.open({report, n, delivery, onPrint, onDone, mount})
  *     report   the shipped day report the close just saved (buildDayReport)
  *     n        the Z number
- *     onPrint  the shipped print (doPrintDayReport); resolves {ok}
+ *     delivery the boutique's second ticket: {sold, due, got} (deliveries sent
+ *              today, what they still owe, what couriers brought back)
+ *     onPrint  the shipped print (doPrintDayReport); resolves {ok}. Its
+ *              argument is true once a copy came out: the next is a DUPLICATA
  *     onDone   the shipped end of the close (finishClose)
+ *     mount    fills the block under the figures (sales by seller)
  *
  * It draws only what the shipped report knows: sales by method (summing to
- * the total), refunds, cancelled sales, discounts, tips apart from sales, the
+ * the total), refunds, cancelled sales, discounts, tips apart from sales, a
+ * boutique's returned pieces, credit notes, deposits and deliveries, the
  * cash summary and who closed. A section with nothing in it is not drawn.
  * Voided items and VAT by rate are not in the shipped report and are not
  * drawn (stage 4's open items). The sheet cannot be dismissed: Done ends the
@@ -28,7 +33,7 @@
   var num = function (n) { var f = F(); return f ? f.num(n) : String(n); };
   var cents = function (n) { return Math.round((Number(n) || 0) * 100); };
 
-  var METHOD = { cash: 'pay.cash', card: 'z.method.card', credit: 'z.method.account', delivery: 'z.method.account' };
+  var METHOD = { cash: 'pay.cash', card: 'z.method.card', transfer: 'z.method.transfer', cheque: 'z.method.cheque', credit: 'z.method.account', delivery: 'z.method.account' };
   /* Une plateforme de livraison (assets/delivery.js) a encaissé pour le
      restaurant : elle a sa ligne à son nom (« Glovo : 4 000 MAD »), jamais
      fondue dans la carte ni dans « autre ». Le rapport la range sous l'id du
@@ -43,7 +48,7 @@
       var key = METHOD[m] || 'z.method.other';
       acc[key] = (acc[key] || 0) + cents(methods[m]);
     });
-    return ['pay.cash', 'z.method.card', 'z.method.account', 'z.method.other']
+    return ['pay.cash', 'z.method.card', 'z.method.transfer', 'z.method.cheque', 'z.method.account', 'z.method.other']
       .filter(function (k) { return acc[k]; })
       .map(function (k) { return { label: t(k), cents: acc[k] }; })
       .concat(own.sort(function (a, b) { return b.cents - a.cents; }));
@@ -58,7 +63,28 @@
   }
   function counted(n, amount) { return money(amount) + ' (' + num(n) + ')'; }
 
-  function body(r) {
+  /* What a boutique adds to its day: the pieces that came back beside the ones
+     that left, credit notes both ways, deposits, and the parcels on the road. A
+     shop with none of it sees none of it. */
+  function shop(r, dl) {
+    var line = function (k, v) { return row(t(k), v); };
+    var html = '', back = Number(r.itemsReturned) || 0, av = r.avoirs || {}, ac = r.acomptes || {};
+    if (dl && (dl.sold || cents(dl.due) || cents(dl.got))) {
+      html += section(t('z.deliveries'), line('z.deliveries_sold', num(dl.sold || 0)) +
+        (cents(dl.due) ? line('z.deliveries_due', money(dl.due)) : '') + (cents(dl.got) ? line('z.deliveries_in', money(dl.got)) : ''));
+    }
+    if (back) html += section(t('z.items'), line('z.items_sold', num(Number(r.items) || 0)) + line('z.items_back', num(back)));
+    if (cents(av.issued) || cents(av.used)) {
+      html += section(t('z.credit_notes'), (cents(av.issued) ? line('z.credit_issued', counted(av.issuedCount || 0, av.issued)) : '') +
+        (cents(av.used) ? line('z.credit_used', counted(av.usedCount || 0, av.used)) : ''));
+    }
+    if (cents(ac.received) || cents(ac.outstanding)) {
+      html += section(t('z.deposits'), (cents(ac.received) ? line('z.deposits_in', money(ac.received)) : '') + (cents(ac.outstanding) ? line('z.deposits_due', money(ac.outstanding)) : ''));
+    }
+    return html;
+  }
+
+  function body(r, dl) {
     var html = '';
     var cut = Number(r.cutoff);
     if (!(cut >= 0 && cut <= 12)) cut = 5;
@@ -81,8 +107,9 @@
         '<li class="k-z__r k-z__t"><span>' + esc(DZ.totalLabel) + '</span><span class="k-num">' + esc(money(DZ.total)) + '</span></li>' +
         '<li class="k-z__r k-z__t"><span>' + esc(DZ.dayLabel) + '</span><span class="k-num">' + esc(money(DZ.day)) + '</span></li>');
     }
+    html += shop(r, dl);
     var ref = r.refunds || {};
-    if (ref.count) html += section(t('z.refunds'), row(t('bill.total'), counted(ref.count, ref.amount)));
+    if (ref.count) html += section(t('z.refunds'), row(t('z.refunds_taken_off'), counted(ref.count, ref.amount)));
     if (r.cancels) html += section(t('z.cancelled'), row(t('bill.total'), num(r.cancels)));
     var dis = r.discounts || {};
     if (dis.count || dis.amount) html += section(t('z.discounts'), row(t('bill.total'), counted(dis.count || 0, dis.amount)));
@@ -95,8 +122,12 @@
     }
     if (c.expected != null) {
       var sign = function (n, s) { return s + money(Math.abs(Number(n) || 0)); };
+      /* The day's cash is the shop's, the drawer's is this service's: what another till, or an earlier service, took is said here. */
+      var away = cents((r.methods || {}).cash) - cents(c.sales);
       var lines = row(t('count.opening_float'), money(c.opening)) +
         row(t('count.cash_sales'), sign(c.sales, '+ ')) +
+        (c.refunds > 0 ? '<li class="k-z__r k-z__sub k-foot k-ink2"><span>' + esc(t('count.cash_refunds_sub', { amount: money(c.refunds) })) + '</span></li>' : '') +
+        (away > 0 ? '<li class="k-z__r k-z__sub k-foot k-ink2"><span>' + esc(t('count.elsewhere_sub', { amount: money(away / 100) })) + '</span></li>' : '') +
         (DZ && DZ.cash ? row(DZ.drawerLabel, money(DZ.cash), 'k-z__sub') : '') +
         (cashTips ? row(t('count.cash_tips'), sign(c.tips, '+ ')) : '') +
         (c.movesIn ? row(t('count.cash_in'), sign(c.movesIn, '+ ')) : '') +
@@ -106,7 +137,7 @@
         lines += '<li class="k-z__r"><span>' + esc(t('count.counted')) + '</span><span class="k-num">' + esc(money(c.counted)) + '</span></li>';
         var d = Number(c.ecart) || 0;
         lines += '<li class="k-z__r k-z__t"><span>' + esc(t('count.difference')) + '</span><span class="k-num">' + esc(f && f.signedMoney ? f.signedMoney(d, 2) : money(d)) + '</span></li>';
-      }
+      } else if (r.closedAt) lines += '<li class="k-z__r"><span>' + esc(t('count.counted')) + '</span><span class="k-ink2">' + esc(t('z.not_counted')) + '</span></li>';   /* fermée sans compter : le dire, comme le papier */
       html += section(t('z.cash'), lines);
     }
     if (r.closedBy && r.closedAt) html += '<p class="k-foot k-ink2 k-z__by">' + esc(t('z.closed_by', { name: r.closedBy + '\u200e', time: f ? f.time(r.closedAt) : '' })) + '</p>';
@@ -125,12 +156,14 @@
     var nStr = String(o.n == null ? '' : o.n);
     if (/^\d+$/.test(nStr)) nStr = ('0000' + nStr).slice(-Math.max(4, nStr.length));
     sheet.setAttribute('heading', t('z.title', { n: nStr }));
-    sheet.innerHTML = '<div class="k-z">' + body(r) + '</div>' +
+    sheet.innerHTML = '<div class="k-z">' + body(r, o.delivery) + '</div>' + (typeof o.mount === 'function' ? '<div data-z-more></div>' : '') +
       '<div slot="footer" class="k-z__ft">' +
       '<k-button variant="secondary" size="L" label="' + esc(t('z.print')) + '" data-z="print"></k-button>' +
       '<k-button variant="primary" size="L" label="' + esc(t('action.done')) + '" data-z="done"></k-button></div>';
     doc.body.appendChild(sheet);
     current = sheet;
+    if (typeof o.mount === 'function') o.mount(sheet.querySelector('[data-z-more]'));
+    var printed = false;
     sheet.addEventListener('kiwi:action', function (e) {
       var d = e.detail || {};
       if (d.action !== 'k.button.press') return;
@@ -140,7 +173,7 @@
       if (w === 'print') {
         if (typeof o.onPrint !== 'function') return;
         el.setAttribute('loading', '');
-        Promise.resolve(o.onPrint()).then(function () { el.removeAttribute('loading'); }, function () { el.removeAttribute('loading'); });
+        Promise.resolve(o.onPrint(printed)).then(function (res) { if (res && res.ok) printed = true; el.removeAttribute('loading'); }, function () { el.removeAttribute('loading'); });
       } else if (w === 'done') {
         if (typeof o.onDone === 'function') o.onDone();
       }

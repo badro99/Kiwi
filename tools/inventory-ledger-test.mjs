@@ -82,9 +82,9 @@ const customFeedBlock = dateRangeCode.slice(
 ok('buildCustomFeed propage ref et receiptNo',
   /^\s*ref:\s*String\(s\.ref/m.test(customFeedBlock) && /^\s*receiptNo:\s*String\(s\.ref/m.test(customFeedBlock));
 
-const interactiveCode = read('assets/interactive.js');
-ok('le tiroir de commande dispatche la référence de commande',
-  /^\s*const targetRef = String\(o\.ref \|\| o\.receiptNo/m.test(interactiveCode));
+const sheetCode = read('assets/sale-sheet.js');
+ok('la fiche de vente annonce l’annulation avec la référence de la vente, une fois le serveur d’accord',
+  /post\(sale\)\.then\(\(done\) => \{\s*box\.close\(\);\s*apply\(sale\);/.test(sheetCode) && /'kiwi-sales-voided', \{ detail: \{ refs: \[String\(sale\.ref \|\| sale\.saleId\)\]/.test(sheetCode));
 
 const pagesProCode = pagesProSource();
 ok('pages-pro reverse le stock sur kiwi-sales-voided et alerte si non recrédité',

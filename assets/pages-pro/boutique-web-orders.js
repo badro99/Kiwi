@@ -786,7 +786,7 @@
     if (window.KiwiWebLink || webLinkLoading) return;
     webLinkLoading = new Promise((resolve) => {
       const s = document.createElement('script');
-      s.src = 'assets/pages-pro/boutique-web-link.js?v=6';
+      s.src = 'assets/pages-pro/boutique-web-link.js?v=7';
       s.onload = () => { if (state.tab === 'link') render(); resolve(); };
       s.onerror = () => { webLinkLoading = null; toast(L('L’onglet Relier ne s’ouvre pas. Réessayez.', 'The Link tab did not open. Try again.', 'تعذّر فتح تبويب الربط. أعد المحاولة.'), { type: 'error' }); resolve(); };
       document.head.appendChild(s);

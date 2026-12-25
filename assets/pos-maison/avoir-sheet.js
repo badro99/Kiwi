@@ -255,10 +255,10 @@ export function mzAvoirSheet(el, ctx) {
     if (!raw) { input.focus(); return; }
     if (v.mode === 'search' && !/\d/.test(raw)) { if (v.list.length) say(tr('Choisissez un avoir dans la liste.')); return; }
     busy = true; form.classList.add('is-busy'); say('');
-    let av = null;
-    try { av = await ctx.lookup(raw.replace(/^AV(?!-)/, 'AV-')); } catch (_) { av = null; }
+    let av = null, mute = false;   // le registre n'a pas répondu : ce n'est pas « aucun avoir avec ce code »
+    try { av = await ctx.lookup(raw.replace(/^AV(?!-)/, 'AV-')); } catch (_) { mute = true; }
     busy = false; form.classList.remove('is-busy');
-    const why = refusal(av, { expired: ctx.expired, active: ctx.active, untilOf: ctx.untilOf });
+    const why = mute ? tr('Pas de réponse du réseau : ce code n’a pas pu être vérifié. Réessayez.') : refusal(av, { expired: ctx.expired, active: ctx.active, untilOf: ctx.untilOf });
     if (why) { say(why); paint(); input.focus(); input.select(); return; }
     picked = av.code; query = av.code; input.value = av.code;
     paint();

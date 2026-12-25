@@ -47,7 +47,7 @@ ok(rows[0].category === 'decor' && rows[0].costPerUnit === 125 && rows[0].suppli
 ok(bridge.categories()[0].label === 'Décoration', 'category filters come from the actual Maison catalogue');
 ok(bridge.suppliers()[0].name === 'Atelier Amira' && bridge.suppliers()[0].location === 'Tanger', 'supplier list comes from KiwiProcurement');
 ok(!source.includes("if (stShowReal()) {\n      return `\n      <div class=\"st-section\">\n        <div class=\"st-section-head\" style=\"justify-content:space-between;\">\n          <div style=\"display:flex; align-items:center; gap:10px;\">\n            <h3>${esc(t('ordTitle'))}</h3>"), 'real order tab is no longer an unconditional empty placeholder');
-ok(source.includes("retailCatalog().updateProduct(existing.id") && source.includes("retailCatalog().archiveProduct(it.id, true)"), 'stock edits and removals write the shared Maison catalogue');
+ok(source.includes("const shop = isEdit && existing.retail ? retailCatalog() : null;") && source.includes("shop.updateProduct(existing.id") && source.includes("retailCatalog().archiveProduct(it.id, true)"), 'stock edits and removals write the shared Maison catalogue');
 ok(source.includes("window.KiwiProcurement.updateSupplier(existing.id") && source.includes("window.KiwiProcurement.addSupplier"), 'supplier edits and additions write the shared procurement store');
 
 console.log(`\n✓ ${checks} retail stock/source controls passed`);

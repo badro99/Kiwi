@@ -289,8 +289,9 @@ try {
     await sleep(700);   // the screen slides in; a tap during the slide lands beside the button
     await page.tap('[data-add="the"]');
     await page.waitForFunction(() => document.getElementById('cart-count').textContent === '1', { timeout: 3000 });
-    const btn = await page.$eval('#send-btn', (b) => ({ disabled: b.disabled, title: b.getAttribute('title') || '' }));
-    check(btn.disabled && /heures d'ouverture/.test(btn.title), 'a dish in the cart, and the send button stays disabled, saying why');
+    /* The reason is written above the grey button: a tooltip never shows on a phone. */
+    const btn = await page.evaluate(() => ({ disabled: document.getElementById('send-btn').disabled, why: (document.getElementById('kh-closed-cart') || {}).textContent || '' }));
+    check(btn.disabled && /Fermé en ce moment/.test(btn.why) && /heures d'ouverture/.test(btn.why), `a dish in the cart, and the send button stays disabled, saying why (${btn.why})`);
     check(page.seen.includes('/assets/hours.js') && !page.seen.includes('/assets/menu-i18n.js'), 'the hours helper loads, the language ones do not');
     check(page.errors.length === 0, 'no page error' + (page.errors.length ? ': ' + page.errors.join(' | ') : ''));
   });

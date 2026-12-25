@@ -25,7 +25,7 @@ ok(/uid: l\.uid[\s\S]{0,180}sent: !!l\.sent/.test(caisse), 'bill projection pres
 ok(/data-table-void/.test(caisse) && /cancelCaisseLineImmediately\(selectedId, line\)/.test(caisse), 'sent bill line exposes the audited one-tap kitchen cancellation');
 const oneTapCancel = caisse.slice(caisse.indexOf('async function cancelCaisseLineImmediately('),
   caisse.indexOf('    /* ---- table order management ---- */'));
-ok(oneTapCancel.includes("reason: 'item_cancelled'") && /requireManager\(`Annuler \$\{line\.name\}/.test(oneTapCancel)
+ok(oneTapCancel.includes("reason: 'item_cancelled'") && /requireManager\([^)\n]*`Annuler \$\{line\.name\}/.test(oneTapCancel)
   && /actorProof: scope\.who\.actorProof/.test(oneTapCancel) && !/actor: 'Caisse'/.test(oneTapCancel),
   'one-item cancellation asks for no reason but a manager code, and is written under that person\'s name (Browse, 21 nov. 2026)');
 ok(/const sent = sendTableToKitchen\(tableId\);[\s\S]{0,700}if \(selectedId === tableId\) renderRightPanel\(tableId\);/.test(caisse),
@@ -137,7 +137,7 @@ assert.ok(launchSplitSource.includes('function launchSplitFlow'));
 
 const cancelSource = caisse.slice(caisse.indexOf('    async function cancelSentTable(id, who) {'),
   caisse.indexOf('    /* Cancel an open table from Salle'));
-const retireSource = caisse.slice(caisse.indexOf('    function retireRejectedKitchenTicket(ticket) {'),
+const retireSource = caisse.slice(caisse.indexOf('    function retireRejectedKitchenTicket(ticket, heard) {'),
   caisse.indexOf('    function canRecoverCaisseTable(o) {'));
 assert.ok(cancelSource.includes('async function cancelSentTable') && retireSource.includes('function retireRejectedKitchenTicket'));
 const ticket = { opId: 'ord-table-13', num: 154, type: 'dineIn', table: 'T13', status: 'new', paid: false,

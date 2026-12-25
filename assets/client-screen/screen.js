@@ -12,11 +12,12 @@
   var chan = window.BroadcastChannel ? new BroadcastChannel('kiwi-client-screen') : null;
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
-  /* « 1 234,50 MAD » : le nombre porte le poids, l'unité reste petite. */
+  /* « 1 234,50 MAD » : le nombre porte le poids, l'unité reste petite. En arabe « درهم » aussi, à gauche du nombre :
+     non reconnue, elle s'écrivait aussi grand que le total et coupait son premier chiffre. */
   function amount(cls, s) {
-    var m = /^(.*?)[\s\u00a0\u202f]*(MAD)$/.exec(String(s || '')), n = el('span', 'amt ' + (cls || ''));
-    n.dir = 'ltr';
-    n.appendChild(el('b', '', m ? m[1] : s)); if (m) n.appendChild(el('i', '', m[2]));
+    var m = /^(.*?)[\s\u00a0\u202f]*(MAD|درهم)$/.exec(String(s || '')), n = el('span', 'amt ' + (cls || '')), b = el('b', '', m ? m[1] : s);
+    n.dir = m && m[2] !== 'MAD' ? 'rtl' : 'ltr'; b.dir = 'ltr';
+    n.appendChild(b); if (m) n.appendChild(el('i', '', m[2]));
     return n;
   }
   function brand() {

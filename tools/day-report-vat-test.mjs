@@ -156,7 +156,8 @@ ok(/TVA PAR TAUX/.test(zText) && /TVA 20 %\s+10\.00 MAD/.test(zText) && /TVA 10 
 const zLines = V.ticketBlock(report.vat, 'fr', (n) => fmt(n) + ' MAD');
 ok(zLines.lines.length === report.vat.rows.length * 2 + 1, 'le bloc du ticket : deux lignes par taux et le total');
 const bridgeSrc = read('assets/printer-bridge.js');
-ok(/ticketBlock\(r\.vat, o\.lang, money\)/.test(bridgeSrc), 'le ticket du pilote système imprime le même bloc');
+const shared = printCtx.window.KiwiEscPos.vatBlock(report, { lang: 'fr' }, (n) => fmt(n) + ' MAD');
+ok(JSON.stringify(shared) === JSON.stringify(zLines) && /KiwiEscPos\.vatBlock\(r, o, money\)/.test(bridgeSrc), 'le ticket du pilote système imprime le même bloc');
 const noVat = Buffer.from(printCtx.window.KiwiEscPos.dayReport({ paper: '80', shop: 'QA', title: 'Z', fmt, methodLabels: {}, report: Object.assign({}, report, { vat: null }) })).toString('latin1');
 ok(!/TVA PAR TAUX/.test(noVat), 'un Z sans ventilation s’imprime comme avant');
 

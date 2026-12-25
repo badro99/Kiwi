@@ -72,7 +72,7 @@ ok('les pastilles de mode existent toujours', !!pillHandler);
 ok('une mesa VIDE peut être quittée par les pastilles',
   /orderInProgressCount\(\)\s*>\s*0/.test(pillHandler) && /cancelNewOrder\(\)/.test(pillHandler));
 ok('une commande COMMENCÉE garde son garde-fou',
-  /Valide ou annule la commande d\\?'abord/.test(pillHandler));
+  /Validez ou annulez la commande d\\?'abord/.test(pillHandler));
 
 // Annuler doit réussir même sans mesa — c'était la dernière issue, et elle
 // partait en `return` silencieux.
@@ -178,7 +178,7 @@ const sendFn = (CAISSE.match(/function sendTableToKitchen\(tableId, opts\)\s*\{[
 ok('sendTableToKitchen n’envoie que les lignes non parties', /!l\.sent/.test(sendFn));
 ok('sendTableToKitchen marque les lignes envoyées', /currentOrder\(\)\.patchLine\(l, \{ \["sent"\]: true \}\)/.test(sendFn));
 
-const retireRejectedFn = (CAISSE.match(/function retireRejectedKitchenTicket\(ticket\)\s*\{[\s\S]{0,1800}?\n    \}/) || [''])[0];
+const retireRejectedFn = (CAISSE.match(/function retireRejectedKitchenTicket\(ticket(?:, heard)?\)\s*\{[\s\S]{0,1800}?\n    \}/) || [''])[0];
 ok('un ticket rejeté retire aussi son pont de ligne OrderPro de la table',
   /orderProLine/.test(retireRejectedFn) && /ticket\.opId/.test(retireRejectedFn));
 

@@ -210,10 +210,11 @@
               unit: 'pièce',
               /* Le coût vit sur le PRODUIT, jamais sur la déclinaison. */
               unitCost: Number(p.cost || 0),
-              /* `v.stock` est le stock matérialisé (socle + mouvements) — le
-                 même nombre que la grille et les ruptures. `v.base` est le
-                 socle seul : il aurait ignoré toutes les ventes du jour. */
-              systemQty: Number(v.stock || 0),
+              /* Le compte matérialisé (socle + mouvements), sous zéro compris :
+                 `v.stock` s'arrête à 0. Une taille vendue « quand même », comptée
+                 5, donnait « avant 0, écart +5 » : approuvée, elle retombait à 4.
+                 `v.base` est le socle seul : il ignore les ventes du jour. */
+              systemQty: Math.round(Number(v.ledgerStock ?? v.stock) || 0),
               countedQty: 0,
               counted: false,
               explanation: '',
@@ -270,8 +271,111 @@
     blindMode: true,
     step: 'counting', // 'counting' | 'review' | 'submitted'
     submittedCountId: null,
-    intentId: null
+    intentId: null,
+    recent: [], shown: 120
   };
+
+  /* La douchette. La caisse prête la sienne le temps du comptage ({ arm, disarm }, codes déjà remis en
+     chiffres) : un code lu compte une pièce, où que soit le curseur. Sans elle, le premier scan ouvrait la
+     fiche de l'article DERRIÈRE la fenêtre, les suivants étaient refusés, et un scan pendant qu'une
+     quantité avait le curseur s'écrivait dans la quantité (25 déc. 2026). */
+  let scanPort = null;
+  let before = null, lastTyped = 0;   // ce que disait la case avant la rafale du lecteur
+  let searchTimer = 0, moreIO = null;
+  const PAGE = 120;                   // cartes peintes d'un coup ; la suite arrive en descendant
+  const say = (msg, tone) => { try { if (window.toast) window.toast(msg, tone); } catch (_) {} };
+  const boxEl = () => document.getElementById('sk-modal-box');
+  const onScreen = () => !!(countState.isOpen && document.querySelector('#sk-modal.is-open [data-cnt-close]'));
+  const cardOf = (it) => { const f = boxEl() && boxEl().querySelector(`.kcnt-card [data-cnt-input="${CSS.escape(it.key)}"]`); return f ? f.closest('.kcnt-card') : null; };
+
+  function itemOfCode(code) {
+    const c = String(code || '').trim(), low = c.toLowerCase();
+    if (!c) return null;
+    let id = '';
+    /* Une taille peut porter plusieurs codes (le nôtre et celui du fournisseur) : le catalogue les connaît tous. */
+    try { const hit = usesCatalog(countState.engine) && window.KiwiBoutiqueCatalog.findByBarcode(c); id = (hit && hit.variant && hit.variant.id) || ''; } catch (_) {}
+    return countState.items.find((i) => (id && i.variantId === id) || (i.barcode && i.barcode.toLowerCase() === low) || (i.sku && String(i.sku).toLowerCase() === low)) || null;
+  }
+
+  function takeCode(raw) {
+    if (!onScreen()) { if (scanPort) scanPort.disarm(takeCode); return; }
+    clearTimeout(searchTimer);
+    const at = document.activeElement, field = document.getElementById('pos-cnt-search-input');
+    if (before && at && at.dataset && at.dataset.cntInput === before.key && Date.now() - lastTyped < 400) {   // les chiffres tombés dans une quantité : elle reprend sa valeur
+      const was = countState.items.find((i) => i.key === before.key);
+      if (was) { was.countedQty = before.qty; was.counted = before.counted; paintCard(was); saveDraft(); }
+    }
+    before = null;
+    if (countState.step !== 'counting') {
+      const noted = at && at.dataset && at.dataset.cntNote ? countState.items.find((i) => i.key === at.dataset.cntNote) : null;
+      if (noted) { noted.explanation = at.value; saveDraft(); }
+      if (countState.step === 'review') say('Revenez au comptage pour scanner un article', 'warn');
+      return;
+    }
+    const it = itemOfCode(raw);
+    countState.search = field ? field.value : '';
+    if (!it) { say(`Code inconnu : ${String(raw).slice(0, 40)}`, 'warn'); return; }
+    it.countedQty = (it.counted ? it.countedQty : 0) + 1;
+    it.counted = true;
+    countState.recent = [it.key].concat(countState.recent.filter((k) => k !== it.key));
+    saveDraft();
+    if (countState.search || !bringUp(it)) { countState.search = ''; countState.top = true; renderModal(); }
+    if (field && at === field) document.getElementById('pos-cnt-search-input')?.focus();
+    /* La carte en tête suffit : des messages empilés par un lecteur rapide la cachaient. */
+    if (!cardOf(it)) say(`+1 ${[it.productName, it.color, it.size].filter(Boolean).join(' · ')}`);
+  }
+
+  /* L'article scanné passe en tête, sa quantité à jour : c'est la confirmation. */
+  function bringUp(it) {
+    const grid = boxEl() && boxEl().querySelector('.kcnt-grid');
+    if (!grid || grid.querySelector('.kcnt-empty')) return false;
+    let card = cardOf(it);
+    if (!card) { const t = document.createElement('template'); t.innerHTML = kitCard(it).trim(); card = t.content.firstElementChild; }
+    grid.querySelectorAll('.is-last').forEach((c) => c.classList.remove('is-last'));
+    card.classList.add('is-last');
+    grid.prepend(card);
+    paintCard(it);
+    grid.parentNode.scrollTop = 0;
+    return true;
+  }
+  /* Une pièce comptée ne change que SA carte : 1 400 tailles redessinées à chaque toucher, c'était une
+     à deux secondes sur une tablette. */
+  function paintCard(it) {
+    const card = cardOf(it);
+    if (!card) return false;
+    const field = card.querySelector('[data-cnt-input]'), unit = card.querySelector('.kcnt-step small');
+    const value = it.counted ? String(it.countedQty) : '';
+    if (field.value !== value || (field.validity && field.validity.badInput)) field.value = value;
+    if (unit) unit.textContent = unitOf(it, it.countedQty);
+    markCard(card, it);
+    return true;
+  }
+  function markCard(card, it) {
+    card.classList.toggle('is-counted', it.counted);
+    const mark = card.querySelector('.kcnt-tick');
+    if (mark && !!mark.firstElementChild !== !!it.counted) mark.innerHTML = it.counted ? '<i data-icon="check"></i>' : '';
+    followCount();
+  }
+  function watchMore(filtered) {
+    if (moreIO) { moreIO.disconnect(); moreIO = null; }
+    const box = boxEl(), mark = box && box.querySelector('[data-cnt-more]');
+    if (!mark) return;
+    const grid = box.querySelector('.kcnt-grid');
+    const add = () => {
+      const next = filtered.slice(countState.shown, countState.shown + PAGE).filter((i) => !cardOf(i));
+      countState.shown += PAGE;
+      mark.insertAdjacentHTML('beforebegin', next.map(kitCard).join(''));
+      if (countState.shown >= filtered.length) mark.remove();
+      return mark.isConnected;
+    };
+    if (!window.IntersectionObserver) { while (add()); return; }
+    const io = moreIO = new IntersectionObserver((seen) => {
+      if (moreIO !== io || !seen.some((e) => e.isIntersecting)) return;
+      io.unobserve(mark);
+      if (add()) io.observe(mark);
+    }, { root: grid.parentNode, rootMargin: '900px 0px' });
+    io.observe(mark);
+  }
 
   function newCountIntentId() {
     try { if (window.crypto && window.crypto.randomUUID) return 'count:' + window.crypto.randomUUID(); } catch (_) {}
@@ -312,9 +416,27 @@
     const letter = String(it.productName || '?').trim().charAt(0).toUpperCase();
     return `<span class="kcnt-mono">${esc(letter)}</span>`;
   }
+  /* « 1 pièce », « 5 pièces » ; un symbole (kg, L) ne s'accorde pas. */
+  function unitOf(it, n) {
+    const s = String(it.unit || '');
+    return !(Math.abs(Number(n)) >= 2) || s.length < 3 || /[sxz]$/.test(s) ? s : /al$/.test(s) ? s.slice(0, -1) + 'ux' : s + (/eau$/.test(s) ? 'x' : 's');
+  }
+  /* « C91F2B », comme dans la liste du propriétaire (stock/counts.js › ctRef). */
+  function refOf(id) { return window.KiwiInventory?.shortRef?.(id) || String(id || ''); }
   function kitMeta(it) {
     const variant = [it.color, it.size].filter(Boolean).join(' · ');
     return `${variant ? `<span class="kcnt-chip">${esc(variant)}</span>` : ''}${it.sku ? `<span class="kcnt-code">${esc(it.sku)}</span>` : ''}`;
+  }
+  function kitCard(it) {
+    return `<div class="kcnt-card${it.counted ? ' is-counted' : ''}${countState.recent[0] === it.key ? ' is-last' : ''}">
+        <button type="button" class="kcnt-ph" data-cnt-step="${esc(it.key)}" data-step="1" aria-label="Compter un ${esc(it.productName)} de plus">${kitThumb(it)}<span class="kcnt-tick">${it.counted ? '<i data-icon="check"></i>' : ''}</span></button>
+        <div class="kcnt-info"><b title="${esc(it.productName)}">${esc(it.productName)}</b><span>${kitMeta(it)}</span></div>
+        <div class="kcnt-step">
+          <button type="button" data-cnt-step="${esc(it.key)}" data-step="-1" aria-label="Retirer un"><i data-icon="remove"></i></button>
+          <label><input type="number" min="0" step="any" inputmode="decimal" data-cnt-input="${esc(it.key)}" value="${it.counted ? it.countedQty : ''}" placeholder="–" aria-label="Quantité comptée · ${esc(it.productName)}"><small>${esc(unitOf(it, it.countedQty))}</small></label>
+          <button type="button" data-cnt-step="${esc(it.key)}" data-step="1" aria-label="Ajouter un"><i data-icon="add"></i></button>
+        </div>
+      </div>`;
   }
   function kitModalHtml(v) {
     kitCss();
@@ -336,16 +458,17 @@
         <button type="button" class="kcnt-x" data-cnt-close aria-label="Fermer le comptage"><i data-icon="close"></i></button>
         <span class="kcnt-done-ic"><i data-icon="check"></i></span>
         <h3>Inventaire transmis</h3>
-        <p>Votre comptage (${v.countedCount} article${v.countedCount > 1 ? 's' : ''}) est enregistré sous la référence <b class="kcnt-code">${esc(countState.submittedCountId)}</b>.</p>
+        <p>Votre comptage (${v.countedCount} article${v.countedCount > 1 ? 's' : ''}) est enregistré, référence <b class="kcnt-code">${esc(refOf(countState.submittedCountId))}</b></p>
         <div class="kcnt-done-card"><b>Le stock ne bouge pas encore</b><span>Il sera ajusté quand le propriétaire aura validé cet inventaire depuis son tableau de bord.</span></div>
         <button type="button" class="kcnt-btn primary" id="pos-cnt-finish-btn">Retour à la caisse</button>
       </div>`;
     }
     if (step === 'review') {
-      const rows = v.items.filter((i) => i.counted).map((it) => `<div class="kcnt-rv${hasGap(it) ? ' has-gap' : ''}">
+      /* Les écarts d'abord : c'est d'eux qu'on demande la raison, pas des 300 lignes conformes. */
+      const rows = v.items.filter((i) => i.counted).sort((a, b) => hasGap(b) - hasGap(a)).map((it) => `<div class="kcnt-rv${hasGap(it) ? ' has-gap' : ''}">
           <span class="kcnt-rv-ph">${kitThumb(it)}</span>
           <div class="kcnt-info"><b>${esc(it.productName)}</b><span>${kitMeta(it)}</span></div>
-          <div class="kcnt-qty">${it.countedQty}<small>${esc(it.unit)}</small></div>
+          <div class="kcnt-qty">${it.countedQty}<small>${esc(unitOf(it, it.countedQty))}</small></div>
           ${hasGap(it) ? `<div class="kcnt-gap">
             <span class="kcnt-gap-tag">Écart avec le système</span>
             <select data-cnt-reason="${esc(it.key)}" aria-label="Motif de l’écart" data-kiwi-native-select>
@@ -374,15 +497,7 @@
         return `<label class="kcnt-dim${countState.dimensions[field] ? ' on' : ''}"><span>${label}</span>
           <select data-cnt-dimension="${field}" data-kiwi-native-select><option value="">Tous</option>${values.map((val) => `<option value="${esc(val)}"${countState.dimensions[field] === val ? ' selected' : ''}>${esc(val)}</option>`).join('')}</select></label>`;
       }).join('');
-    const cards = v.filtered.length ? v.filtered.map((it) => `<div class="kcnt-card${it.counted ? ' is-counted' : ''}">
-        <button type="button" class="kcnt-ph" data-cnt-step="${esc(it.key)}" data-step="1" aria-label="Compter un ${esc(it.productName)} de plus">${kitThumb(it)}<span class="kcnt-tick">${it.counted ? '<i data-icon="check"></i>' : ''}</span></button>
-        <div class="kcnt-info"><b title="${esc(it.productName)}">${esc(it.productName)}</b><span>${kitMeta(it)}</span></div>
-        <div class="kcnt-step">
-          <button type="button" data-cnt-step="${esc(it.key)}" data-step="-1" aria-label="Retirer un"><i data-icon="remove"></i></button>
-          <label><input type="number" min="0" step="any" inputmode="decimal" data-cnt-input="${esc(it.key)}" value="${it.counted ? it.countedQty : ''}" placeholder="–" aria-label="Quantité comptée · ${esc(it.productName)}"><small>${esc(it.unit)}</small></label>
-          <button type="button" data-cnt-step="${esc(it.key)}" data-step="1" aria-label="Ajouter un"><i data-icon="add"></i></button>
-        </div>
-      </div>`).join('') : `<div class="kcnt-empty"><i data-icon="search"></i><b>Aucun article</b><span>${countState.search ? 'Rien ne correspond à cette recherche.' : countState.filter === 'counted' ? 'Rien n’est encore compté.' : 'Tout est compté.'}</span></div>`;
+    const cards = v.filtered.length ? v.filtered.slice(0, countState.shown).map(kitCard).join('') + (v.filtered.length > countState.shown ? '<div data-cnt-more aria-hidden="true" style="height:1px"></div>' : '') : `<div class="kcnt-empty"><i data-icon="search"></i><b>Aucun article</b><span>${countState.search ? 'Rien ne correspond à cette recherche.' : countState.filter === 'counted' ? 'Rien n’est encore compté.' : 'Tout est compté.'}</span></div>`;
     const saved = countState.draftSavedAt
       ? `Brouillon sauvé à ${new Date(countState.draftSavedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
       : 'Le brouillon reste sur cette caisse, même hors ligne';
@@ -445,6 +560,7 @@ ${S} .kcnt-list{scrollbar-width:thin;scrollbar-color:var(--k-line-strong) transp
 ${S} .kcnt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:12px}
 ${S} .kcnt-card{position:relative;display:flex;flex-direction:column;gap:10px;padding:10px 10px 10px;border-radius:var(--k-r-3);background-color:var(--k-surface-1);box-shadow:var(--k-shadow-1),inset 0 0 0 2px transparent;transition:box-shadow var(--k-dur-3) var(--k-glide)}
 ${S} .kcnt-card.is-counted{box-shadow:var(--k-shadow-1),inset 0 0 0 2px var(--k-accent)}
+${S} .kcnt-card.is-last{box-shadow:0 0 0 4px var(--k-accent-tint),inset 0 0 0 2px var(--k-accent)}
 ${S} .kcnt-ph{position:relative;display:grid;place-items:center;height:116px;padding:0;border:0;border-radius:var(--k-r-2);background-color:var(--k-surface-2);cursor:pointer;touch-action:manipulation;overflow:hidden;transition:transform var(--k-dur-4) var(--k-spring)}
 ${S} .kcnt-ph:active{transform:scale(.97);transition-duration:var(--k-dur-1)}
 ${S} .kcnt-ph img{width:88px;height:88px;object-fit:contain;pointer-events:none}
@@ -457,7 +573,7 @@ ${S} .kcnt-info{min-width:0;padding:0 4px}
 ${S} .kcnt-info b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.5em;font-size:var(--k-fs-callout);font-weight:var(--k-fw-callout-strong);line-height:1.25;color:var(--k-ink-1)}
 ${S} .kcnt-info > span{display:flex;align-items:center;gap:6px;margin-top:6px;min-width:0;font-size:var(--k-fs-footnote);color:var(--k-ink-3);white-space:nowrap;overflow:hidden}
 ${S} .kcnt-chip{flex:none;padding:2px 8px;border-radius:999px;background-color:var(--k-surface-2);color:var(--k-ink-2);font-weight:var(--k-fw-footnote-strong)}
-${S} .kcnt-code{min-width:0;overflow:hidden;text-overflow:ellipsis;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;letter-spacing:0;color:var(--k-ink-3)}
+${S} .kcnt-code{min-width:0;overflow:hidden;text-overflow:ellipsis;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;letter-spacing:0;color:var(--k-ink-3)}
 ${S} .kcnt-step{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:4px;margin-top:auto;padding:4px;border-radius:var(--k-r-2);background-color:var(--k-surface-2)}
 ${S} .kcnt-step button{height:44px;display:grid;place-items:center;border:0;border-radius:calc(var(--k-r-2) - 4px);background-color:var(--k-surface-1);color:var(--k-ink-1);cursor:pointer;touch-action:manipulation;transition:transform var(--k-dur-4) var(--k-spring)}
 ${S} .kcnt-step button:active{transform:scale(.94);transition-duration:var(--k-dur-1)}
@@ -500,6 +616,8 @@ ${S} .kcnt-gap{grid-column:2/-1;display:grid;grid-template-columns:auto minmax(0
 ${S} .kcnt-gap-tag{padding:4px 10px;border-radius:999px;background-color:var(--k-warning-tint);color:var(--k-warning);font-size:var(--k-fs-footnote);font-weight:var(--k-fw-footnote-strong);white-space:nowrap}
 ${S} .kcnt-gap select, .kcnt-gap input{min-height:44px;padding:0 12px;border:0;border-radius:calc(var(--k-r-2) - 2px);background-color:var(--k-surface-2);color:var(--k-ink-1);font-size:var(--k-fs-callout)}
 ${S} .kcnt-gap select{-webkit-appearance:none;appearance:none;padding-inline-end:40px;background:var(--k-surface-2) ${CHEV} no-repeat right 10px center/22px 22px}
+html[dir="rtl"]${S.slice(4)} .kcnt-gap select{background-position:left 10px center}
+html[dir="rtl"]${S.slice(4)} .kcnt-dim select{padding:0 2px 0 30px;background-position:left 6px center}
 ${S} .kcnt-gap :is(select,input):focus{outline:0;box-shadow:0 0 0 var(--k-focus-w) var(--k-focus)}
 ${S} .kcnt-done{position:relative;align-items:center;justify-content:center;text-align:center;padding:48px 32px 32px}
 ${S} .kcnt-done > .kcnt-x{position:absolute;top:16px;inset-inline-end:16px}
@@ -535,6 +653,11 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
       return true;
     });
 
+    if (countState.recent.length) {   // ce qu'on vient de scanner reste en tête
+      const at = new Map(countState.recent.map((k, n) => [k, n])), rank = (i) => (at.has(i.key) ? at.get(i.key) : 1e9);
+      filtered.sort((a, b) => rank(a) - rank(b));
+    }
+
     const countedCount = items.filter(i => i.counted).length;
     const gaps = items.filter(hasGap).length;
     /* Le propriétaire a renvoyé un inventaire avec une question : elle reste
@@ -553,7 +676,7 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
           <div style="width:64px;height:64px;border-radius:50%;background:#ecfdf5;color:#059669;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:32px;">✓</div>
           <h2 style="font-size:22px;font-weight:700;margin-bottom:8px;">Inventaire physique transmis</h2>
           <p style="font-size:14px;color:var(--n-600);max-width:480px;margin:0 auto 20px;">
-            Votre comptage (${countedCount} article${countedCount > 1 ? 's' : ''}) a été enregistré sous la référence <b>${esc(countState.submittedCountId)}</b>.
+            Votre comptage (${countedCount} article${countedCount > 1 ? 's' : ''}) est enregistré, référence <b>${esc(refOf(countState.submittedCountId))}</b>.
           </p>
           <div style="background:var(--paper-soft);border:1px solid var(--n-200);border-radius:12px;padding:16px;max-width:440px;margin:0 auto 24px;text-align:left;font-size:13px;">
             <div style="font-weight:600;margin-bottom:4px;color:var(--n-800);">La revue est le seul chemin d'écriture</div>
@@ -593,7 +716,7 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
                         ${it.sku ? `<div style="font-size:11px;color:var(--n-500);">Réf: ${esc(it.sku)}</div>` : ''}
                       </td>
                       <td style="text-align:center;font-weight:700;font-size:16px;color:var(--atlas);">
-                        ${it.countedQty} ${esc(it.unit)}
+                        ${it.countedQty} ${esc(unitOf(it, it.countedQty))}
                       </td>
                       <td>
                         ${hasGap(it) ? `
@@ -722,7 +845,8 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
     const kit = kitOn();
     const html = kit ? kitModalHtml({ cashier, items, filtered, countedCount, totalCount, pct, gaps }) : modalHtml;
     const prevList = document.querySelector('#sk-modal-box .kcnt-list, #sk-modal-box .sk-tbl-wrap');
-    const keepScroll = prevList ? prevList.scrollTop : 0;
+    const keepScroll = prevList && !countState.top ? prevList.scrollTop : 0;
+    countState.top = false;
     // Render inside caisse modal
     if (typeof window.openSkModal === 'function') {
       window.openSkModal(html);
@@ -742,6 +866,7 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
     if (nextList && keepScroll) nextList.scrollTop = keepScroll;
     if (window.lucide) lucide.createIcons();
     wireEvents();
+    watchMore(filtered);
   }
 
   /* La seule sortie du comptage. `window.closeSkModal` n'a JAMAIS existé :
@@ -755,6 +880,9 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
      brouillon avant : fermer ne doit jamais coûter une saisie. */
   function closeCount() {
     try { saveDraft(); } catch (_) {}
+    if (scanPort) { scanPort.disarm(takeCode); scanPort = null; }
+    clearTimeout(searchTimer);
+    countState.isOpen = false;
     if (escHandler) { document.removeEventListener('keydown', escHandler, true); escHandler = null; }
     const kbox = document.getElementById('sk-modal-box');
     if (kbox) kbox.classList.remove('kcnt-box');
@@ -769,27 +897,23 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
   function wireEvents() {
     const searchInput = document.getElementById('pos-cnt-search-input');
     if (searchInput) {
-      searchInput.addEventListener('input', (e) => {
-        countState.search = e.target.value;
+      const redraw = () => {
+        countState.search = searchInput.value; countState.shown = PAGE; countState.top = true;
         renderModal();
         const nextInput = document.getElementById('pos-cnt-search-input');
         if (nextInput) { nextInput.focus(); nextInput.setSelectionRange(nextInput.value.length, nextInput.value.length); }
-      });
-      // Barcode Enter detection
+      };
+      /* La liste suit la frappe, une fois le doigt posé : un code scanné, c'est treize touches d'un coup. */
+      searchInput.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { if (onScreen()) redraw(); }, 130); });
       searchInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          const barcode = searchInput.value.trim().toLowerCase();
-          if (barcode) {
-            const match = countState.items.find(i => (i.barcode && i.barcode.toLowerCase() === barcode) || (i.sku && i.sku.toLowerCase() === barcode));
-            if (match) {
-              match.countedQty = (match.counted ? match.countedQty : 0) + 1;
-              match.counted = true;
-              countState.search = '';
-              renderModal();
-              if (window.toast) toast(`+1 ${match.productName}`);
-            }
-          }
-        }
+        if (e.key !== 'Enter' || e.defaultPrevented) return;   // la douchette de la caisse l'a déjà pris
+        const typed = searchInput.value.trim();
+        if (!typed) return;
+        clearTimeout(searchTimer);
+        if (itemOfCode(typed)) { takeCode(typed); return; }
+        if (!/^\d[\w-]{5,}$/.test(typed)) { redraw(); return; }
+        say(`Code inconnu : ${typed.slice(0, 40)}`, 'warn');
+        searchInput.select();   // le prochain scan remplace ce code au lieu de s'y coller
       });
     }
 
@@ -810,7 +934,7 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
       }
       const filterBtn = e.target.closest('[data-cnt-filter]');
       if (filterBtn) {
-        countState.filter = filterBtn.dataset.cntFilter;
+        countState.filter = filterBtn.dataset.cntFilter; countState.shown = PAGE; countState.top = true;
         renderModal();
         return;
       }
@@ -830,7 +954,7 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
           item.countedQty = Math.max(0, (item.counted ? item.countedQty : 0) + step);
           item.counted = true;
           saveDraft();
-          renderModal();
+          if (!paintCard(item)) renderModal();
         }
         return;
       }
@@ -867,7 +991,7 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
       }
       const dimension = e.target.closest('[data-cnt-dimension]');
       if (dimension) {
-        countState.dimensions[dimension.dataset.cntDimension] = dimension.value;
+        countState.dimensions[dimension.dataset.cntDimension] = dimension.value; countState.shown = PAGE; countState.top = true;
         renderModal();
         return;
       }
@@ -876,6 +1000,9 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
         const key = cntInput.dataset.cntInput;
         const item = countState.items.find(i => i.key === key);
         if (item) {
+          const now = Date.now();
+          if (now - lastTyped > 80) before = { key, qty: item.countedQty, counted: item.counted };   // un lecteur tape plus vite qu'une main
+          lastTyped = now;
           const val = parseFloat(cntInput.value);
           if (!isNaN(val)) {
             item.countedQty = Math.max(0, val);
@@ -885,8 +1012,7 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
           }
           /* Peau 2027 : la rangée passe au vert dès la frappe, sans redessiner (le curseur reste). */
           const card = cntInput.closest('.kcnt-card');
-          if (card) { card.classList.toggle('is-counted', item.counted); const mark = card.querySelector('.kcnt-tick'); if (mark) mark.innerHTML = item.counted ? '<i data-icon="check"></i>' : ''; }
-          followCount();
+          if (card) markCard(card, item); else followCount();
           saveDraft();
         }
         return;
@@ -993,9 +1119,10 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
     }
 
     // Keep the frozen review and intent for a retry; no durable submission was made.
-    countState.submitError = 'Envoi impossible · le comptage reste en revue et n’est pas enregistré. Réessaie quand la connexion est rétablie.';
+    const kept = saveDraft();
+    countState.submitError = kept ? 'Envoi impossible. Votre comptage est gardé sur cette caisse : réessayez dès que la connexion revient.' : 'Envoi impossible. Gardez cette fenêtre ouverte et réessayez dès que la connexion revient.';
     renderModal();
-    if (window.toast) toast('Inventaire non transmis · réessaie');
+    if (window.toast) toast('Inventaire non transmis · réessayez');
   }
 
   function open(opts) {
@@ -1008,6 +1135,8 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
       items,
       filter: 'all',
       search: '',
+      recent: [],
+      shown: PAGE,
       dimensions: { category: '', brand: '', collection: '', supplier: '', locationId: '' },
       blindMode: true,
       step: 'counting',
@@ -1020,7 +1149,10 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
       correctionNote: String((opts && opts.correctionNote) || '').slice(0, 500),
       draftSavedAt: draft && Number(draft.savedAt) || 0
     };
+    if (scanPort) scanPort.disarm(takeCode);
+    scanPort = (opts && opts.scan) || null;
     renderModal();
+    if (scanPort) scanPort.arm(takeCode);
   }
 
   /* Un comptage sans fenêtre, pour un écran qui dessine le sien : mêmes articles, même

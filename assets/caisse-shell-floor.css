@@ -83,7 +83,7 @@
     .wl-pos {
       flex: 0 0 auto;
       width: 30px; height: 30px; border-radius: 50%;
-      background: var(--forest); color: #fff;
+      background: var(--forest); color: var(--on-atlas, #fff);
       display: inline-flex; align-items: center; justify-content: center;
       font-family: var(--mono); font-size: 13px; font-weight: 600;
     }
@@ -138,7 +138,7 @@
     }
     .wl-pref-chip svg { width: 14px; height: 14px; }
     .wl-pref-chip:hover { background: var(--wash); }
-    .wl-pref-chip.is-active { background: var(--forest); color: #fff; }
+    .wl-pref-chip.is-active { background: var(--forest); color: var(--on-atlas, #fff); }
     /* hide the addition panel in waitlist mode · the list spans full width */
     body[data-mode="waitlist"] .rightpanel { display: none; }
     /* waitlist · seating on the Plan de salle */

@@ -287,7 +287,7 @@
     }
 
     /* ---------- Toast ---------- */
-    function toast(msg, ms = 1800) {
+    function toast(msg, ms = 1800) { if (typeof ms !== 'number') ms = 3200;   /* un ton passé à la place de la durée : le message partait en un clin d'œil */
       const el = document.createElement('div');
       el.className = 'toast';
       el.textContent = typeof employeeTranslation === 'function' ? employeeTranslation(String(msg)) : msg;

@@ -1294,7 +1294,7 @@ window.KiwiStockInternal.install('intake', (S) => {
       })).filter((line) => line.itemId && line.qty > 0);
 
       if (!supplier || !lines.length) {
-        window.Kiwi.toast?.('Indiquez le fournisseur et au moins une ligne reçue.', { type: 'warning' });
+        window.Kiwi.toast?.(t('recvNeed'), { type: 'warning' });
         return;
       }
 
@@ -1388,7 +1388,7 @@ window.KiwiStockInternal.install('intake', (S) => {
         } catch (_) {}
       }
       closeTopModal();
-      window.Kiwi.toast?.(`${lines.length} ligne${lines.length > 1 ? 's' : ''} reçue${lines.length > 1 ? 's' : ''} et ajoutée${lines.length > 1 ? 's' : ''} au stock.`, { type: 'success', duration: 3800 });
+      window.Kiwi.toast?.(t('recvDone', lines.length), { type: 'success', duration: 3800 });
       if (S.stPageActive) render();
     });
   }

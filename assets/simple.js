@@ -260,7 +260,7 @@
 
         <div class="simple-section">
           <div class="h">Jour par jour</div>
-          ${real && !realSales.length ? `<div class="simple-tx-empty" style="color:var(--n-500); font-size:13.5px; padding:14px 4px;">Pas encore d'historique. Tes ventes s'afficheront ici jour par jour.</div>` : `<div class="flousi-week">
+          ${real && !realSales.length ? `<div class="simple-tx-empty" style="color:var(--n-500); font-size:13.5px; padding:14px 4px;">Pas encore d'historique. Vos ventes s'afficheront ici jour par jour.</div>` : `<div class="flousi-week">
             ${days.map(d => `
               <div class="flousi-day">
                 <div class="date">${d.date}<span class="sub">${d.sub}${d.pending ? ' · en cours' : ' · reçu'}</span></div>
@@ -409,7 +409,7 @@
     if (routes[action] && handlers[routes[action]]) { handlers[routes[action]](); return; }
 
     if (action === 'refund') {
-      toast('Choisis un paiement à rembourser', { type: 'info', desc: 'Dans la liste des derniers paiements ci-dessous.' });
+      toast('Choisissez un paiement à rembourser', { type: 'info', desc: 'Dans la liste des derniers paiements ci-dessous.' });
       return;
     }
     if (action === 'transfer') {
@@ -417,7 +417,7 @@
       return;
     }
     if (action === 'share-comptable') {
-      toast(isReal() ? 'Rapport envoyé à ton comptable' : 'Rapport envoyé à Mehdi Alami', { type: 'success', desc: 'PDF signé · totaux de la semaine.' });
+      toast(isReal() ? 'Rapport envoyé à votre comptable' : 'Rapport envoyé à Mehdi Alami', { type: 'success', desc: 'PDF signé · totaux de la semaine.' });
       return;
     }
     if (action === 'support') {
@@ -439,7 +439,7 @@
     }
     if (action === 'pro-toggle') {
       setMode('pro');
-      toast('Mode avancé activé', { type: 'info', desc: 'Tu peux revenir en mode simple à tout moment.' });
+      toast('Mode avancé activé', { type: 'info', desc: 'Vous pouvez revenir en mode simple à tout moment.' });
       return;
     }
   }

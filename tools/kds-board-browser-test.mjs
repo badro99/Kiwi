@@ -292,6 +292,15 @@ try {
     await tap(page, 'new', id, 'start');
     assert.ok(await until(() => failedBumps > 0), 'the station write actually failed');
     assert.ok(!JSON.parse(row(id).lines).some(l => l.stationAccepted), 'offline must not acknowledge a server write');
+    if (width >= 744) {   // a phone's bar scrolls, a tablet's never does
+      await page.waitForFunction(() => !document.getElementById('sync-pending').hidden, { timeout: 15000 });
+      assert.deepEqual(await page.evaluate(() => {
+        const box = [...document.querySelectorAll('.top > *')].filter((e) => e.getClientRects().length && !e.classList.contains('spacer')).map((e) => e.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+        const title = document.querySelector('.brand b').getBoundingClientRect(), brand = document.querySelector('.brand').getBoundingClientRect();
+        return { on: box.filter((b, i) => i && b.left < box[i - 1].right - 0.5).length, out: box.filter((b) => b.left < 0 || b.right > innerWidth).length,
+          cut: title.top < brand.bottom - 2 && (title.left < brand.left - 0.5 || title.right > brand.right + 0.5) };
+      }), { on: 0, out: 0, cut: false }, 'offline, the top bar keeps every button on the screen and prints nothing on top of anything');
+    }
     disconnected = false;
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     await page.waitForFunction(() => !document.querySelector('.link.down'), { timeout: 20000 });
@@ -322,6 +331,9 @@ try {
       answer(); await sleep(600);
       const moved = await two.evaluate(() => window.__moved);
       check(moved < 0.02, `nothing moves under the brigade (layout shift ${moved.toFixed(4)})`);
+      const empty = () => two.$eval('#s-cook k-lane', (l) => l.shadowRoot.textContent.trim());
+      const before = await empty(); await two.click('#lang'); await sleep(400);
+      check(before && await empty() !== before, 'an empty column says its line in the language just chosen');
       await two.close();
     } finally { answer(); menuHold = null; }
   });
@@ -432,8 +444,10 @@ try {
     check(st.shown > 0 && st.shown < 7, `the lane shows ${st.shown} of 7`);
     check(new RegExp('\\+' + (7 - st.shown) + ' plus récentes').test(st.newer), `the newer card counts the rest (${st.newer})`);
     check(st.scroll && st.fits, 'nothing scrolls and nothing spills past the lane');
-    const nw = await page.evaluateHandle(() => document.querySelector('#s-new k-lane').shadowRoot.querySelector('[data-w="newer"]'));
-    await nw.asElement().click();
+    for (let i = 0, hit = false; i < 3 && !hit; i++) {   // the lane may redraw once when its type lands: take the button that is there now
+      const nw = await page.evaluateHandle(() => document.querySelector('#s-new k-lane').shadowRoot.querySelector('[data-w="newer"]'));
+      hit = await nw.asElement().click().then(() => true, (e) => { if (i === 2) throw e; return false; });
+    }
     await page.waitForFunction(() => { const s = document.querySelector('k-sheet'); const l = s && s.querySelector('k-lane'); return s && s.hasAttribute('open') && l && l.hasAttribute('data-shown'); }, { timeout: 5000 });
     await sleep(500);   /* the sheet's entrance (§14) */
     const inSheet = await page.evaluate(() => Array.from(document.querySelector('k-sheet k-lane').shadowRoot.querySelectorAll('[data-t]')).map((a) => a.getAttribute('data-t')));

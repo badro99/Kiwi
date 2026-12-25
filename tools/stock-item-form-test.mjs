@@ -55,7 +55,10 @@ ok('a stored quantity is shown back with the language’s decimal mark', () => {
 console.log('nothing invented');
 ok('a new article’s stock is the number typed, required, and never the par level', () => {
   assert.ok(!src.includes('(existing ? currentStockFor(existing) : parLevel)'));
-  assert.match(form, /const currentStock = nCur\.empty \? \(existing \? currentStockFor\(existing\) : 0\) : nCur\.n;/);
+  /* 25 déc. 2026 : le stock n'est écrit que si le champ a changé. Une vente passée pendant que la fiche était ouverte
+     était défaite par « Enregistrer » (stock-form-untouched-test.mjs joue la scène). */
+  assert.match(form, /const kept = isEdit && \(nCur\.empty \|\| String\(q\('\[data-stock-add-current\]'\)\?\.value\)\.trim\(\) === shown\);/);
+  assert.match(form, /const currentStock = kept \? currentStockFor\(existing\) : nCur\.n \|\| 0;/);
   assert.match(form, /mark\('current', nCur\.bad \? t\('itemNumBad'\) : \(nCur\.empty && !isEdit\) \? t\('itemStockErr'\) : ''\);/);
 });
 ok('the 40 % reorder rule is spelled out under the field before saving', () => {

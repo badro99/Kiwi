@@ -28,12 +28,39 @@ const seen = { table: null, visit: '', sig: '' };
 
 function forget() { seen.table = null; seen.visit = ''; seen.sig = ''; }
 
+/* UNE PART ANNULÉE À LA CAISSE REDEVIENT À RÉGLER (25 déc. 2026). La part encaissée ici restait « Réglé » pour toujours : son
+   argent rendu au client, le serveur n'encaissait que l'autre moitié. Le serveur nomme les ventes annulées d'une visite
+   ouverte (`voided`, functions/api/order/_queue-poll-batch.js) : la part qui porte ce numéro se rouvre, et le prochain
+   paiement prend un numéro NEUF, l'ancien étant celui d'une vente annulée. Rejouable : une part rouverte n'a plus de vente. */
+export function releaseVoidedShares(sessions) {
+  (sessions || []).forEach((session) => {
+    const gone = new Set(((session && session.voided) || []).map(String));
+    const id = gone.size ? serviceTableId(session.table) : '';
+    const split = id && tableSplits.get(id);
+    if (!split || (split.visit && String(split.visit) !== String(session.id))) return;
+    const back = split.parts.map((p, i) => i).filter((i) => split.parts[i].paid && gone.has(String(split.parts[i].saleId)));
+    if (!back.length) return;
+    back.forEach((i) => {
+      Object.assign(split.parts[i], { paid: false, payMethod: null, saleId: null });
+      employeePaymentRefForget(id + ':split:' + i);
+    });
+    split.paidCount = split.parts.filter((p) => p.paid).length;
+    saveSplitFlow({ tableId: id, splitMode: split.mode, totalCents: split.totalCents, flow: split });
+    if (splitState.flow && splitState.flow.parts === split.parts) { splitState.flow.paidCount = split.paidCount; renderSplitFlow(); }
+    const n = back.map((i) => i + 1).join(', '), t = svTable(id);
+    toast(employeePick(`${t} · part ${n} annulée à la caisse, à encaisser de nouveau`, `${t} · share ${n} cancelled at the till, collect it again`,
+      `${t} · أُلغي الجزء ${n} في الصندوق، يجب تحصيله من جديد`), 6000);
+  });
+}
+
 function shownState(id) {
   const t = tables[id] || {};
   const lines = (tableOrders[id] || [])
     .map((l) => [l.uid, l.name, l.qty, l.sentQty, l.price, l.note || ''].join(':')).join('|');
+  /* Une note rouverte se lit par son montant et ses plats : un plat retiré en caisse laissait ici l'ancien total. */
+  const bill = serviceReopenedBills.get(id);
   return [t.status, t.covers, lines, serviceVisitCredit.get(id) || 0,
-    serviceReopenedBillsAvailable ? 1 : 0, serviceReopenedBills.has(id) ? 1 : 0, tableSplits.has(id) ? 1 : 0].join('#');
+    serviceReopenedBillsAvailable ? 1 : 0, bill ? JSON.stringify([bill.saleId, bill.amountCents, bill.lines]) : 0, tableSplits.has(id) ? 1 + tableSplits.get(id).paidCount : 0].join('#');
 }
 
 export function followOpenTable() {

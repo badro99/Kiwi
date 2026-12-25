@@ -26,8 +26,6 @@
      * salle revient à vide (annulation, table disparue). */
     function backToSalle(keepId) {
       if (selectedId) setCaisseTableLock(selectedId, 'release');
-      const vrapTitle = $('.main-head[data-mode-section="vrap"] .main-title');
-      if (vrapTitle) vrapTitle.innerHTML = 'À emporter<em>· vente au comptoir</em>';
       mode = 'salle';
       document.body.dataset.mode = 'salle';
       $$('.mode-pill').forEach(p =>
@@ -122,7 +120,7 @@
         cancelOpenTable(id, who);
         return;
       }
-      await postCaisseCancellation({ merchant: currentMerchantSlug(),
+      const told = localTickets.length > 0 || canonicalOrdersForTable(id).some(entry => entry.order.status !== 'pending'); await postCaisseCancellation({ merchant: currentMerchantSlug(),
         cancelTable: { table: id, expectedSession }, actorProof: (who && who.actorProof) || '' }); if (typeof printTableVoid === 'function') printTableVoid(id, expectedSession);   /* bon ANNULÉ (kitchen-table-void.js) */
       canonicalOrdersForTable(id).forEach(entry => {
         entry.order.status = 'rejected'; entry.order.paid = false;
@@ -138,14 +136,14 @@
       const t = tables[id];
       if (t) {
         tableSettlement().project(t, { status: 'khawya' }); tableSettlement().project(t, { covers: 0 }); resetTableTimer(t);
-        tableSettlement().project(t, {}, ['orderNo']); tableSettlement().project(t, {}, ['server']); tableSettlement().project(t, {}, ['discount']);
+        tableSettlement().project(t, {}, ['orderNo']); tableSettlement().project(t, {}, ['server', 'client']); tableSettlement().project(t, {}, ['discount']);
       }
       releasePhoneTable(id, 'cancelled', true, (who && who.actorProof) || '', true);
       try { persistShift(); publishServiceFloor(); } catch (_) {}
       refreshTableNode(id);
       if (selectedId === id) selectedId = null;
       backToSalle();
-      toast(`Table ${id} annulée · cuisine prévenue · table libérée`);
+      toast(told ? `Table ${id} annulée · cuisine prévenue · table libérée` : `Table ${id} annulée · table libérée`);
     }
 
     /* Cancel an open table from Salle without touching a kitchen order. Salle
@@ -162,7 +160,7 @@
         tableSettlement().project(t, { covers: 0 });
         resetTableTimer(t);
         tableSettlement().project(t, {}, ['discount']);
-        tableSettlement().project(t, {}, ['orderNo']);
+        tableSettlement().project(t, {}, ['orderNo', 'client']);
       }
       /* Force the event when this caisse missed the local phone-seat badge.
          orderpro-inbox.js safely falls back to closing by table number. */
@@ -193,7 +191,7 @@
           : `Table ${id}`);
         return;
       }
-      /* Pas de table sous la main ? On sort quand même. Refuser ici était le
+      let opened = '';   /* Pas de table sous la main ? On sort quand même. Refuser ici était le
          cœur du blocage : la dernière issue ne faisait rien. */
       if (selectedId) {
         if ((!who || !who.name) && ((tableOrders[selectedId] || []).length || phonePending.has(tableKey(selectedId)) || canonicalOrdersForTable(selectedId).length)) {   // une table vide se rend sans code
@@ -202,12 +200,12 @@
           requireTillOperator(`Annuler la table ${target}`, actor => { if (selectedId === target) cancelNewOrder(actor); });
           return;
         }
-        currentOrder().removeTable(selectedId);
+        if (!(tableOrders[selectedId] || []).length) opened = selectedId; currentOrder().removeTable(selectedId);
         const t = tables[selectedId];
         /* La table peut avoir disparu sous nos pieds · setupRealSalle() efface
            et reconstruit `tables` dès que le patron touche son plan depuis son
            téléphone. Ce n'est pas une raison pour rester coincé. */
-        if (t) { tableSettlement().project(t, { status: 'khawya' }); resetTableTimer(t); tableSettlement().project(t, {}, ['discount']); }
+        if (t) { tableSettlement().project(t, { status: 'khawya' }, ['client']); resetTableTimer(t); tableSettlement().project(t, {}, ['discount']); }
         /* La table est rendue sans encaissement. Sans ça, le téléphone resterait
            « assis » à une table redevenue libre et pourrait continuer à commander
            · le trou exact que la session existe pour boucher. */
@@ -217,7 +215,7 @@
         selectedId = null;
       }
       backToSalle();
-      toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Commande annulée · table remise à zéro'));
+      toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(opened ? `Table ${opened} libre · aucune commande` : 'Commande annulée · table remise à zéro'));
     }
 
     /* ═══════ ROUVRIR LA COMMANDE D'UNE MESA INSTALLÉE ═══════════════════════
@@ -244,6 +242,7 @@
       if (!tableOrders[id]) currentOrder().replaceTable(id, []);
       selectedId = id;
       markSelectedTable(id);
+      if (typeof takeawayPark === 'function') takeawayPark();
       currentOrder().replaceCart([]);
       setMode('order');
       const n = tableSentCount(id);

@@ -39,6 +39,7 @@ async function exchange(pay) {
     bqPaymentMethod: () => 'cash', bqPaymentParts: (parts) => parts, headSubVente: () => '' });
   const $0 = c.$; c.$ = (sel, r) => (sel === '#bq-today' ? { textContent: '' } : $0(sel, r));
   c.KiwiLive = Object.assign(c.KiwiLive || {}, { isOn: () => true });
+  c.bqActorId = () => 'st_sara';
   c.bqPost = (rec, payload) => posted.push(payload);
   let sheet = null;
   c.openPay = (opts) => { sheet = opts; };
@@ -80,6 +81,7 @@ await check('the server receives 150 with gross 169 and a 19 MAD commercial disc
   assert.equal(p.grossAmountCents, 16900);
   assert.equal(p.discountAmountCents, 1900);
   assert.equal(p.discountReason, 'commercial');
+  assert.equal(p.actorId, 'st_sara', 'the person at the pad, never « till » (25 Dec 2026)');
   assert.equal(p.grossAmountCents - p.discountAmountCents, Math.round(p.amount * 100), 'gross − discount = amount received');
   assert.equal(p.lines[0].total, 150);
   assert.equal(p.agreedMaxPercent, 6, '19 off a 350 piece is 5,4 %, sent as 6 % like a negotiated sale price');

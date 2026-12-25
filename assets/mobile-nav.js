@@ -202,7 +202,7 @@
     tabbar.insertAdjacentHTML('beforeend', `
       <div class="kw-capsule">
         <span class="kw-tab-pill" aria-hidden="true"></span>
-        <button class="kw-tab on" data-kw-tab="accueil" type="button">
+        <button class="kw-tab on" data-kw-tab="accueil" aria-current="page" type="button">
           ${I.home}<span class="kw-tab-l" data-i18n="dash.sidebar.home">Accueil</span>
         </button>
         <button class="kw-tab" data-kw-tab="commandes" type="button">
@@ -266,14 +266,20 @@
     requestAnimationFrame(() => movePill(true));
 
     function setActive(key) {
-      tabs.forEach((t) => t.classList.toggle('on', t.dataset.kwTab === key));
+      tabs.forEach((t) => {
+        const on = t.dataset.kwTab === key;
+        t.classList.toggle('on', on);
+        if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
+      });
       movePill();
     }
     /* The bar says where the page is. It went back to « Accueil » one second after « Commandes »
-     * opened, as soon as anything was added to <body>. */
+     * opened, as soon as anything was added to <body>. A page of the menu (Stock, Équipe, Dépenses…)
+     * lights « Menu »: the bar said « Accueil » on every one of them. */
     const covered = () => document.querySelector('.kiwi-drawer-backdrop, .kiwi-backdrop');
     function lightCurrent() {
-      const key = window.Kiwi && window.Kiwi.activePage === 'transactions' ? 'commandes' : 'accueil';
+      const page = (window.Kiwi && window.Kiwi.activePage) || 'accueil';
+      const key = page === 'transactions' ? 'commandes' : page === 'accueil' ? 'accueil' : 'menu';
       if (!covered() && !tabbar.querySelector('.kw-tab.on[data-kw-tab="' + key + '"]')) setActive(key);
     }
     document.addEventListener('kiwi:page', lightCurrent);
@@ -288,7 +294,7 @@
       const c = orders && orders.querySelector('.count');
       const v = c ? c.textContent.trim() : '';
       if (badge.textContent !== v) badge.textContent = v;
-      badge.hidden = !v;
+      badge.hidden = !v || v === '0';   // une bulle « 0 » n'annonce rien
     }
     syncBadge();
     if (orders) new MutationObserver(syncBadge).observe(orders, { childList: true, characterData: true, subtree: true });

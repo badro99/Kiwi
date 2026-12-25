@@ -6,9 +6,11 @@
  * attendre la paie pour le voir.
  *
  * Ici, sans toucher à team.js :
- *   - une bande sous les onglets de l'onglet Profils : le total du mois et le
- *     nombre de personnes, « Voir le détail » ouvre la liste par employé, mois
- *     par mois, chaque avance datée avec son motif ;
+ *   - un avis sous les onglets de l'onglet Profils (gabarit de page, zone
+ *     « notice ») : le total du mois et le nombre de personnes, ou celui du mois
+ *     d'avant tant que le nouveau n'a rien ; « Voir le détail » ouvre la liste par
+ *     employé, mois par mois, chaque avance datée avec son motif. Aucun avis
+ *     quand personne n'a rien reçu ;
  *   - une section « Avances de caisse » dans la fiche d'un employé.
  *
  * Les chiffres viennent de GET /api/till-payees?advances=AAAA-MM (patron
@@ -114,17 +116,6 @@
   };
 
   const CSS = `
-    .kt-adv-strip { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 12px 16px; border: 1px solid var(--n-200); border-radius: 14px; background: color-mix(in srgb, var(--paper) 55%, #fff); }
-    body[data-vexel-mode="dark"] .kt-adv-strip { background: #151C18; }
-    .kt-adv-ic { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--atlas); background: color-mix(in srgb, var(--atlas) 10%, transparent); }
-    .kt-adv-txt { min-width: 0; flex: 1; }
-    .kt-adv-t { font: 600 13.5px var(--sans); color: var(--ink); }
-    .kt-adv-t span { font-weight: 500; color: var(--n-500); }
-    .kt-adv-s { margin-top: 2px; font-size: 12.5px; color: var(--n-500); }
-    .kt-adv-sum { flex: none; font: 600 18px var(--sans); letter-spacing: -0.01em; color: var(--ink); font-variant-numeric: tabular-nums; }
-    .kt-adv-btn { flex: none; height: 34px; padding: 0 14px; border: 1px solid var(--n-200); border-radius: 999px; background: transparent; font: 600 12.5px var(--sans); color: var(--atlas); cursor: pointer; }
-    .kt-adv-btn:hover { border-color: var(--atlas); }
-    @media (max-width: 640px) { .kt-adv-strip { flex-wrap: wrap; } .kt-adv-sum { order: 3; } .kt-adv-btn { order: 4; margin-inline-start: auto; } }
     .kt-adv-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
     .kt-adv-nav b { font: 600 14px var(--sans); color: var(--ink); text-transform: capitalize; }
     .kt-adv-arrow { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--n-200); border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; }
@@ -174,38 +165,39 @@
   let stripSeq = 0;
   async function paintStrip(root) {
     if (!root || !root.querySelector('[data-kt-grid-host]')) return;
-    const anchor = root.querySelector('.eq-filters');
-    if (!anchor) return;
-    let strip = root.querySelector('[data-kt-adv-strip]');
     const seq = ++stripSeq;
     let d = null;
-    try { d = await load(thisMonth()); } catch (_) { d = null; }
-    if (seq !== stripSeq || !d) { if (!d && strip) strip.remove(); return; }
-    style();
-    const t = sums(d), s = S();
-    const html = `<span class="kt-adv-ic">${icon('payments', 20)}</span>
-      <div class="kt-adv-txt">
-        <div class="kt-adv-t">${esc(s.title)} <span>· ${esc(monthLabel(d.month))}</span></div>
-        <div class="kt-adv-s">${t.cents > 0 ? esc(plural(s.people, t.people) + ' · ' + plural(s.times, t.count)) : esc(s.none)}</div>
-      </div>
-      ${t.cents > 0 ? `<div class="kt-adv-sum">${esc(mad(t.cents))}</div>` : ''}
-      <button type="button" class="kt-adv-btn" data-kt-adv-open>${esc(s.detail)}</button>`;
-    if (!root.contains(anchor)) return;
+    try {
+      d = await load(thisMonth());
+      /* The first days of a month are when last month's pay is prepared. */
+      if (d && !(sums(d).cents > 0)) d = await load(shift(thisMonth(), -1));
+    } catch (_) { d = null; }
+    if (seq !== stripSeq) return;
+    let strip = root.querySelector('[data-kt-adv-strip]');
+    const t = d ? sums(d) : null;
+    if (!t || !(t.cents > 0)) { if (strip) strip.remove(); return; }
+    const s = S();
     if (!strip) {
+      /* After the tabs, before the figures. Never tied to one class name again: when the
+         19 December template renamed the tabs, this notice vanished without a word. */
+      const anchor = root.querySelector('.kpg-tabs') || root.firstElementChild;
       strip = document.createElement('div');
-      strip.className = 'kt-adv-strip';
+      strip.className = 'kpg-notice';
+      strip.setAttribute('data-zone', 'notice');
       strip.setAttribute('data-kt-adv-strip', '');
       anchor.insertAdjacentElement('afterend', strip);
     }
-    strip.innerHTML = html;
+    strip.innerHTML = `${icon('payments', 20)}<div><b>${esc(s.title)} · ${esc(monthLabel(d.month))} · <bdi style="white-space:nowrap">${esc(mad(t.cents))}</bdi></b>
+      <p>${esc(plural(s.people, t.people) + ' · ' + plural(s.times, t.count))}</p></div>
+      <button type="button" class="kb sm" data-kt-adv-open="${esc(d.month)}">${esc(s.detail)}</button>`;
   }
 
   /* ── The sheet: every employee, month by month ── */
-  function openSheet() {
+  function openSheet(from) {
     const Kiwi = window.Kiwi;
     if (!Kiwi || typeof Kiwi.modal !== 'function') return;
     style();
-    let month = thisMonth();
+    let month = from || thisMonth();
     const mdl = Kiwi.modal({ title: S().sheet, width: 620, body: '<div data-kt-adv-sheet></div>', foot: `<button class="kb ghost" type="button" data-dismiss>${esc(S().close)}</button>` });
     const host = mdl.el.querySelector('[data-kt-adv-sheet]');
     const draw = async () => {
@@ -270,7 +262,8 @@
 
   /* ── Wiring ── */
   document.addEventListener('click', (e) => {
-    if (e.target.closest('[data-kt-adv-open]')) openSheet();
+    const b = e.target.closest('[data-kt-adv-open]');
+    if (b) openSheet(b.getAttribute('data-kt-adv-open'));
   });
   const watchRoot = () => {
     const root = document.querySelector('[data-equipe-root]');
@@ -286,11 +279,13 @@
     }
   }).observe(document.body || document.documentElement, { childList: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchRoot, { once: true }); else watchRoot();
-  /* An advance given since the page opened: reread when the owner comes back. */
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return;
+  const reread = () => {
     cache.clear();
     const root = document.querySelector('[data-equipe-root]');
     if (root && !root.hidden) paintStrip(root);
-  });
+  };
+  /* An advance given since the page opened: reread when the owner comes back. */
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reread(); });
+  /* Refused before the dashboard code was typed is not refused for good. */
+  for (const unlocked of ['kiwi:server-unlocked', 'kiwi:dashboard-unlocked']) window.addEventListener(unlocked, () => { denied = false; reread(); });
 })();

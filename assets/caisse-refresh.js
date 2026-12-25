@@ -252,11 +252,8 @@ try { (function () {
     if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
     Promise.resolve(run()).then(function (out) {
       autoDelay = out && ((out.changed || []).length || out.orders > 0) ? 30000 : Math.min(pushed() ? 300000 : 120000, autoDelay * 2);
-      var locked = ['pin-screen', 'clockin-screen'].some(function (id) {
-        var el = document.getElementById(id);
-        return el && el.style.display !== 'none';
-      });
-      if (locked || window.KiwiTillServiceReady === false) autoDelay = 300000;
+      var asleep = window.KiwiPoll && window.KiwiPoll.tillAsleep && window.KiwiPoll.tillAsleep();
+      if (asleep || window.KiwiTillServiceReady === false) autoDelay = 300000;
     }).catch(function () { autoDelay = Math.min(120000, autoDelay * 2); }).then(scheduleAutoRefresh);
   }
   function wakeAutoRefresh() {

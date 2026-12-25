@@ -418,7 +418,7 @@
   display: flex; align-items: center; justify-content: center; gap: 9px;
   padding: 15px;
   border-radius: 13px;
-  background: var(--forest); color: #fff;
+  background: var(--forest); color: var(--on-atlas, #fff);
   font-size: 14.5px; font-weight: 600; letter-spacing: -0.005em;
   box-shadow: 0 6px 18px -6px rgba(31,93,60,0.45);
   transition: background 150ms, transform 150ms, box-shadow 150ms, opacity 150ms;
@@ -537,7 +537,7 @@
 }
 .cf-btn svg { width: 16px; height: 16px; }
 .cf-btn:active { transform: scale(0.98); }
-.cf-btn.primary { background: var(--forest); color: #fff; flex: 2; box-shadow: 0 5px 16px -6px rgba(31,93,60,0.45); }
+.cf-btn.primary { background: var(--forest); color: var(--on-atlas, #fff); flex: 2; box-shadow: 0 5px 16px -6px rgba(31,93,60,0.45); }
 .cf-btn.primary:hover { background: var(--forest-deep); }
 .cf-btn.secondary { background: var(--paper-elev); border: 1px solid var(--line); color: var(--ink-2); flex: 1; }
 .cf-btn.secondary:hover { border-color: var(--ink-4); color: var(--ink); }
@@ -668,7 +668,7 @@
   width: 100%; margin-top: 14px;
   display: flex; align-items: center; justify-content: center; gap: 8px;
   padding: 12px;
-  background: var(--forest); color: #fff; border-radius: 12px;
+  background: var(--forest); color: var(--on-atlas, #fff); border-radius: 12px;
   font-size: 13px; font-weight: 600;
   box-shadow: 0 5px 16px -6px rgba(31,93,60,0.45);
   transition: background 140ms, transform 140ms;
@@ -779,7 +779,7 @@
 .cf-tip-stepper b { font-family: var(--mono); font-size: 13px; font-weight: 700; min-width: 50px; text-align: center; }
 .cf-tip-presets { display: flex; gap: 7px; margin: 12px 0 2px; }
 .cf-tip-presets .cash-preset { flex: 1; }
-.cf-tip-presets .cash-preset.on { background: var(--forest); color: #fff; }
+.cf-tip-presets .cash-preset.on { background: var(--forest); color: var(--on-atlas, #fff); }
 
 /* ═══════════════ FIN DE JOURNÉE ═══════════════ */
 .cf-day { flex: 1; min-width: 0; overflow-y: auto; }

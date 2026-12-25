@@ -259,7 +259,7 @@
   display: flex; align-items: center; justify-content: center; gap: 9px;
   padding: 15px;
   border-radius: 13px;
-  background: var(--forest); color: #fff;
+  background: var(--forest); color: var(--on-atlas, #fff);
   font-size: 14.5px; font-weight: 600; letter-spacing: -0.005em;
   box-shadow: 0 6px 18px -6px rgba(31,93,60,0.45);
   transition: background 150ms, transform 150ms, box-shadow 150ms, opacity 150ms;
@@ -387,7 +387,7 @@
 }
 .pz-btn svg { width: 16px; height: 16px; }
 .pz-btn:active { transform: scale(0.98); }
-.pz-btn.primary { background: var(--forest); color: #fff; flex: 2; box-shadow: 0 5px 16px -6px rgba(31,93,60,0.45); }
+.pz-btn.primary { background: var(--forest); color: var(--on-atlas, #fff); flex: 2; box-shadow: 0 5px 16px -6px rgba(31,93,60,0.45); }
 .pz-btn.primary:hover { background: var(--forest-deep); }
 .pz-btn.secondary { background: var(--paper-elev); border: 1px solid var(--line); color: var(--ink-2); flex: 1; }
 .pz-btn.secondary:hover { border-color: var(--ink-4); color: var(--ink); }
@@ -565,7 +565,7 @@
 .pz-sortir {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 8px 13px; border-radius: 10px;
-  background: var(--forest); color: #fff;
+  background: var(--forest); color: var(--on-atlas, #fff);
   font-size: 11.5px; font-weight: 600;
   box-shadow: 0 4px 12px -4px rgba(31,93,60,0.5);
   transition: background 130ms, transform 130ms;

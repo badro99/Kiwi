@@ -181,7 +181,6 @@
              + `<span class="jr-entry-reprint" data-jr-print="${escTeam(e.id || '')}" role="button" tabindex="0" aria-label="Réimprimer le ticket ${escTeam(e.ref)}"><i data-lucide="printer"></i></span>`
              + `</button>`;
       }).join('');
-      if (window.lucide) lucide.createIcons();
     }
 
     /* Le chef d'orchestre. Les autres modules appellent renderJournal() quand une
@@ -239,7 +238,6 @@
       }
       foot.innerHTML = html;
       foot.hidden = !has;
-      if (window.lucide) lucide.createIcons();
     }
 
     /* Le ticket « ventes par article ». Il se sort EN PLEIN SERVICE · c'est tout

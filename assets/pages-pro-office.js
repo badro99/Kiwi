@@ -1515,7 +1515,7 @@ handlers['nav-equipe'] = () => {
           const remainingMins = isActive ? Math.round((m.shift[1] - nowHours()) * 60) : 0;
           const totalMins     = (m.shift[1] - m.shift[0]) * 60;
           const progressPct   = isActive ? Math.round((durationMins / totalMins) * 100) : (m._status === 'clocked-out' ? 100 : 0);
-          const shiftLabel = `${formatTimeHr(m.shift[0])} → ${formatTimeHr(m.shift[1] >= 24 ? m.shift[1] - 24 : m.shift[1])}`;
+          const shiftLabel = `${formatTimeHr(m.shift[0])} ${document.dir === 'rtl' ? '←' : '→'} ${formatTimeHr(m.shift[1] >= 24 ? m.shift[1] - 24 : m.shift[1])}`;
           const teamLabel  = m.team === 'matin' ? 'Équipe matin' : 'Équipe soir';
 
           if (isActive) {
@@ -2338,8 +2338,8 @@ handlers['rotate-secret']   = () => {
 };
 // add-member / member-detail / edit-perms are now registered inside
 // nav-equipe's handler so they can close over the live team state.
-handlers['payslip-pdf'] = (el, id) => import('./planning/pay-statement.js?v=43').then(m => m.openPayStatement(window.Kiwi.__teamCore, id));
-handlers['generate-payslips'] = () => import('./planning/pay-statement.js?v=43').then(m => m.openPayStatement(window.Kiwi.__teamCore, '*'));
+handlers['payslip-pdf'] = (el, id) => import('./planning/pay-statement.js?v=45').then(m => m.openPayStatement(window.Kiwi.__teamCore, id));
+handlers['generate-payslips'] = () => import('./planning/pay-statement.js?v=45').then(m => m.openPayStatement(window.Kiwi.__teamCore, '*'));
 handlers['export-dgi']      = () => toast('Export DGI', { type: 'info', desc: 'Export au format attendu par la DGI : bientôt disponible.' });
 handlers['all-leaves']      = () => toast('Toutes les demandes de congé', { type: 'info', desc: 'Filtrez par employé, statut ou période.' });
 handlers['leave-approve']   = () => toast('Demande approuvée', { type: 'success', desc: 'Pensez à prévenir le salarié : la notification automatique arrive bientôt.' });

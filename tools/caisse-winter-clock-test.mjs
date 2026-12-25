@@ -37,5 +37,9 @@ assert.equal(fields.get('#clock-time').textContent, '03:30', 'spring jump uses t
 nativeLocale = true;
 context.tickClock();
 assert.equal(fields.get('#clock-date').textContent, 'Sunday 22 March', 'native date follows the device language without changing the business clock');
+/* 25 Dec 2026: the first tick runs before the daily report is loaded. A till bought abroad showed its own zone for 0.3 s, then the shop's. */
+context.window.KiwiDayReport = undefined; context.Intl = { DateTimeFormat: function (l, o) { return o ? new Intl.DateTimeFormat(l, o) : { resolvedOptions: () => ({ timeZone: 'America/New_York' }) }; } };
+context.tickClock();
+assert.equal(fields.get('#clock-time').textContent, '03:30', 'before the report is loaded: the shop hour, not the device zone');
 assert.equal(businessDate(businessBoundary('2026-02-15')), '2026-02-15');
 console.log('✓ till clock follows Casablanca winter/spring transitions and the 05:00 Z boundary');

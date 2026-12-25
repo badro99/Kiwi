@@ -31,6 +31,7 @@
     bottom: auto;
     align-items: flex-start;
   }
+  html k-toast[on] ~ #toast-stack { top: calc(80px + var(--kiwi-safe-top, env(safe-area-inset-top, 0px))); bottom: auto; }
 
   /* ── Dialogs: a sheet from the bottom edge, over the tab capsule ─────── */
   html body .modal-veil {
@@ -294,6 +295,16 @@
   html body .vx-root .bq-split-c, html body .vx-root .mz-split-c { position: relative; }
   html body .vx-root :is(.bq-line-right, .mz-line-right) button::after { content: ''; position: absolute; inset: -6px; }
   html body .vx-root .bq-split-c::after, html body .vx-root .mz-split-c::after { content: ''; position: absolute; inset: -7px 0; }
+  /* Paying on a phone held upright: « Montant… » fell on a line of its own
+     and each way to pay repeated the amount written large above it, so
+     « Code d'avoir » and « Compte client » sat under the fold. The chips keep
+     to one line and the amount is said once (a credit note keeps its own):
+     every way to pay is on the screen. */
+  html body #pos-boutique .modal.bq-pay .bq-split, html body #pos-maison .modal.mz-pay .mz-split { gap: 6px; }
+  html body #pos-boutique .modal.bq-pay .bq-split-c, html body #pos-maison .modal.mz-pay .mz-split-c { padding-inline: 8px; flex: 1 1 auto; white-space: nowrap; }
+  html body #pos-boutique .modal.bq-pay .bq-split-in, html body #pos-maison .modal.mz-pay .mz-split-in { flex: 1 0 100%; }
+  html body #pos-boutique .modal.bq-pay .bq-pay-opt, html body #pos-maison .modal.mz-pay .mz-pay-opt { min-height: 60px; padding-block: 8px; }
+  html body .vx-root .modal:is(.bq-pay, .mz-pay) :is(.bq-pay-opt, .mz-pay-opt):not([data-bq-m="avoir"], [data-mz-m="avoir"]) .amt { display: none; }
 
   /* Kitchen screen: the station strip had 209px beside « Historique », one
      chip and a half. On a phone the history button keeps its icon and count,
@@ -471,8 +482,13 @@ html[data-skin-2027] :is(#bq-tk-lines, #mz-tk-lines)[id] {
 .kiwi-paid-amount{font:600 28px/1 "Inter Tight",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kiwi-paid-label{font:500 14px/1.2 "Inter Tight",sans-serif;color:rgba(247,245,240,.72)}
 html[dir="rtl"] .kiwi-paid-label{font-family:"IBM Plex Sans Arabic","Inter Tight",sans-serif}
-/* The change to hand back, after a cash bill (kiwi:sale-change). */
-.kiwi-paid-change{margin-top:4px;padding:8px 14px;border-radius:14px;background:rgba(125,242,176,.14);color:#7DF2B0;font:600 17px/1.2 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* The change to hand back (kiwi:sale-change): the big number, the total steps back to one line under it. */
+.kiwi-paid.has-change{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:baseline;gap:12px 6px;min-width:min(300px,calc(100vw - 32px));padding:24px 32px 22px}
+.kiwi-paid.has-change .kiwi-paid-check{grid-column:1/-1;justify-self:center;width:44px;height:44px}
+.kiwi-paid.has-change .kiwi-paid-label{order:2;justify-self:end;font-size:16px}
+.kiwi-paid.has-change .kiwi-paid-amount{order:3;justify-self:start;font-size:16px;font-weight:500;letter-spacing:0;color:rgba(247,245,240,.72)}
+.kiwi-paid-change{display:flex;flex-direction:column;align-items:center;gap:8px;grid-column:1/-1;order:1;color:#7DF2B0;font:500 17px/1.2 "Inter Tight",sans-serif;white-space:nowrap}
+.kiwi-paid-change b{font:600 clamp(40px,11vw,52px)/1 "Inter Tight",sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 html[dir="rtl"] .kiwi-paid-change{font-family:"IBM Plex Sans Arabic","Inter Tight",sans-serif}
 @media(prefers-reduced-motion:reduce){.kiwi-paid,.kiwi-paid.is-in,.kiwi-paid.is-out{transform:translate(-50%,-50%);transition:opacity .2s ease}.kiwi-paid.is-in .kiwi-paid-check i{animation:none}}
 #kpr-ov > #kpr-card { max-height: min(92vh, calc(100dvh - max(20px, var(--kiwi-safe-top, env(safe-area-inset-top, 0px))) - max(20px, var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px))))); } /* the printer sheet stays between the status bar and the home indicator (safe-area audit, 2026-12-01) */

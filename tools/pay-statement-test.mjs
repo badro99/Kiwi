@@ -48,7 +48,7 @@ for (const lang of ['fr', 'en', 'ar']) {
   const html = statementHtml(core, r.venue, period, rows);
   assert.ok(html.includes('RP-20261005-statementa'), 'la référence figure sur le relevé');
   assert.ok(html.includes('&lt;A&gt;') && !html.includes('<A>'), 'employee content is escaped');
-  assert.ok(html.includes('2026-10-05') && html.includes('2026-10-11'));
+  assert.ok(html.includes({ fr:'Du 5 octobre au 11 octobre 2026', en:'5 October to 11 October 2026', ar:'من 5 أكتوبر إلى 11 أكتوبر 2026' }[lang]), 'the period reads as people say it');
   assert.ok(html.includes(({fr:'ne remplace pas le bulletin de paie officiel', en:'does not replace the official payslip', ar:'لا تعوض بيان الأجر الرسمي'})[lang]));
   assert.ok(html.includes('CNSS') && html.includes('AMO') && html.includes('IR'));
   assert.equal((html.match(/<article>/g) || []).length, 2, 'batch includes every chosen employee');

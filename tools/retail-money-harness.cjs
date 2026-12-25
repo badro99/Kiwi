@@ -61,7 +61,7 @@ function world(vertical) {
     giftTicket:()=>null,
     // « La cliente paie » under an exchange difference (pos-boutique/exch-cut.js): a browser edge; tests drive its onPay.
     mountExchCut:(host,o)=>{c.__exchCut=o;},_bqKey:null,cutFields:require('../assets/pos-boutique/exch-cut.js').cutFields,
-    retainDays:()=>7,windowDays:()=>7,outsideWindow:()=>false,ozonConnected:()=>false,ozonCities:()=>[],clById:id=>({id,name:'Test'}),
+    RETURN_LOG:[],bqShift:null,retainDays:()=>7,windowDays:()=>7,outsideWindow:()=>false,ozonConnected:()=>false,ozonCities:()=>[],clById:id=>({id,name:'Test'}),
   });c.window=c;c.KiwiLive={saleIdFor:({id})=>id};
   // The real shared modules of the till (exports stripped), not stubs: the paid-share allocation and the till clock.
   const moduleSource=f=>fs.readFileSync(path.join(ROOT,f),'utf8').replace(/^export /gm,'');
@@ -69,6 +69,8 @@ function world(vertical) {
   vm.runInContext(moduleSource('assets/pos-boutique/till-clock.js')+'\nObject.assign(globalThis,{tillNow,tillDate});',c);
   // « Corriger le paiement » relu à chaque lecture du serveur (pos-boutique/method-fix.js, tools/sale-method-till-test.mjs): the real one.
   vm.runInContext(moduleSource('assets/pos-boutique/method-fix.js')+'\nObject.assign(globalThis,{applySaleMethods});',c);
+  // The loyalty reward of both shop tills (assets/retail-reward.js), the real one: an import the harness strips.
+  vm.runInContext('(()=>{const wordMatcher=(w)=>KiwiLoyaltyRules.wordMatcher(w);'+moduleSource('assets/retail-reward.js').replace(/^import .*$/gm,'')+'\nObject.assign(globalThis,{rewardFits,dropEmptyReward});})();',c);
   c.readDayRows=async()=>null;
   // The maison credit sheet (pos-maison/avoir-sheet.js) is a browser edge like the delivery card: its real
   // refusal rule and code cleaning run here, and a valid code reaches the real ctx.lookup → ctx.apply of checkout.js.
@@ -80,10 +82,11 @@ function world(vertical) {
   load(c,`assets/pos-${vertical}/sales.js`,['shelf']);
   if(vertical==='boutique')load(c,core,['pvPaired','pvReal','canonicalPid']);
   if(vertical==='boutique')vm.runInContext(source('assets/pos-boutique/pack-out.js').replace('export function','function')+'\nglobalThis.packOut=packOut;',c);   // the import the harness strips
-  if(vertical==='boutique'||vertical==='maison')load(c,'assets/pos-boutique/z-split.js',['zIsDelivery','zSplitParts','zSalesFor','zSentParts','zHoldsStock','zIsCollection','zRowKind','zAway','zCollected','zDrawerCash','zDrawerMoves','zDrawerRows']);
-  load(c,core,['lineBase','lineUnit','lineTotal','rewardDiscount',...(vertical==='maison'?['isConsigned','consignedOf']:[]),'ticketTotals',
+  if(vertical==='boutique'||vertical==='maison')load(c,'assets/pos-boutique/z-split.js',['zElsewhere','zFloorFrom','zCounted','zFresh','zIsDelivery','zSplitParts','zSalesFor','zSentParts','zHoldsStock','zIsCollection','zRowKind','zAway','zCollected','zDrawerCash','zDrawerMoves','zDrawerRows']);
+  load(c,core,['lineBase','lineUnit','lineTotal','rewardDiscount',...(vertical==='maison'?['isConsigned','consignedOf','lineShelf']:[]),'ticketTotals',
     'RETAIN_DAYS','srvMethod','remoteLine',...(vertical==='boutique'?['retDayKey','retShiftDay','remoteMoney']:[]),'syncReturnSales','bqLineTotals','bqFoldBasket','BQ_SRV_METHOD','bqPaymentParts','bqPaymentMethod','originalSalePayload',
     'businessDayKey','isToday','bqClosedFloor','inService','salesToday','notCashedOf',...(vertical==='maison'?['cashedOf']:[]),'caToday','bqMoneyParts','bqDayTotals','bqZJournal']);
+  load(c,'assets/pos-boutique/receipt-doc.js',['isGiftCode','creditWord','creditLeft']); vm.runInContext('(()=>{'+source('assets/pos-boutique/ticket-scan.js').replace(/^export /gm,'')+'\nglobalThis.bonCode=bonCode;})();',c);   // a voucher or a gift card: same register, its own word
   load(c,checkout,['lineReturnedQty','lineAvailableQty','pickedQty','markLineReturned','paidAmount','paidUnit','doAvoir','openExchSummary','openPay',...(vertical==='boutique'?['recordDeliveryCash']:[])]);
   const api={c,prefix,nodes,storage,timers,events,panel,exchange,$,$$};
   api.start=(amount,extra={})=>{api.receipts=[];timers.length=0;c.openPay({title:'Test',subtitle:'Test',amount,customerId:'customer',sale:{id:'sale'},

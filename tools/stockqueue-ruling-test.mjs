@@ -37,7 +37,7 @@ assert.match(row,/class="bqi-stock rupture">−1</,'owner 23/11/2026: the till i
 const source=read('assets/stock.js');
 for(const name of ['renderItemRow','renderItemCard']){
  const fn=[split.declaration(source,name),...['statusBadge','levelBar'].map(n=>source.slice(source.indexOf(`  const ${n} = `),source.indexOf('\n  };',source.indexOf(`  const ${n} = `))+5))].join(';\n');
- const html=vm.runInNewContext(fn+';'+name, {kit:()=>catalogKit(),currentStockFor:()=>-3,statusOf:()=> 'out',t:k=>k,esc:String,fmtUnit:String,fmtNum:String,fmtMad:String,catLabel:String,variance:()=>0,daysOfStock:()=>0,theoreticalUsageFor:()=>0,svg:()=>'',fmtPct:String,actualLastDelivery:()=>null})({id:'p',name:'Product',supplier:'Supplier',unit:'u',costPerUnit:1,parLevel:10});
+ const html=vm.runInNewContext(fn+';'+name, {kit:()=>catalogKit(),currentStockFor:()=>-3,statusOf:()=> 'out',t:k=>k,esc:String,fmtUnit:String,ctUnit:String,fmtNum:String,fmtMad:String,catLabel:String,variance:()=>0,daysOfStock:()=>0,theoreticalUsageFor:()=>0,svg:()=>'',fmtPct:String,actualLastDelivery:()=>null})({id:'p',name:'Product',supplier:'Supplier',unit:'u',costPerUnit:1,parLevel:10});
  assert.match(html,/stockGap.*−3/,name+' shows gap');
  assert.doesNotMatch(html,/class="st-(?:cell-stock|card-stock)">-3|<b>-3<\/b>/,name+' clamps shelf quantity');
 }

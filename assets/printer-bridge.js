@@ -427,23 +427,24 @@
     if (!window.KiwiEscPos) return Promise.resolve({ ok: false, reason: 'no-encoder' });
     var target = resolveStationTarget('caisse', options && options.merchant);
     var paper = (target && target.paper) || withPaper(o).paper;
-    var bytes = window.KiwiEscPos.receipt(Object.assign({}, o, { paper: paper }));
-    var refused = refuseUnsupported(bytes);
-    if (refused) return refused;
-    if (target) {
-      return printBytesToTarget(bytes, target).then(function (res) {
-        if (res && (res.ok || res.uncertain)) return res;
-        return printBytes(bytes);
-      }, function () {
-        return printBytes(bytes);
-      });
-    }
-    return printBytes(bytes);
+    return printAtCounter(window.KiwiEscPos.receipt(Object.assign({}, o, { paper: paper })), target);
   }
 
-  /* La caisse n'a PAS window.Kiwi.toast (vérifié sur prod) : l'avis de repli
-   * doit se suffire à lui-même, sinon il est muet sur la seule surface où il
-   * compte · le comptoir qui doit savoir qu'un bon cuisine est sorti chez lui. */
+  /* Le papier du comptoir : l'imprimante du poste « caisse » d'abord, puis celle de l'appareil. Reçu et rapport Z passent
+     tous les deux par ici. Le Z partait avant sans regarder les postes : sur une caisse qui imprime par le relais de la
+     boutique (iPad, tablette), rien ne sortait du comptoir (24 décembre 2026). */
+  function printAtCounter(bytes, target) {
+    var refused = refuseUnsupported(bytes);
+    if (refused) return refused;
+    if (!target) return printBytes(bytes);
+    return printBytesToTarget(bytes, target).then(function (res) {
+      return res && (res.ok || res.uncertain) ? res : printBytes(bytes);
+    }, function () { return printBytes(bytes); });
+  }
+
+  /* L'avis de repli prend le message de la caisse (KiwiCaisseToast), celui du
+   * tableau de bord ensuite, et se suffit à lui-même là où il n'y a ni l'un ni
+   * l'autre · le comptoir doit savoir qu'un bon cuisine est sorti chez lui. */
   /* Ce module écrit en français et laisse la caisse traduire : son balayage
    * (assets/caisse-lang.js) relit tout ce qui entre dans la page, mais après
    * coup. Une question peinte à la volée (« Dissocier ce pont ? ») passe donc
@@ -458,8 +459,10 @@
     } catch (_) { return fr; }
   }
 
-  function fallbackNotice(msg) {
+  function fallbackNotice(msg, desc) {
     try {
+      if (window.KiwiCaisseToast) { window.KiwiCaisseToast(msg, 6000, 'warn', desc); return; }
+      if (desc) msg += ' · ' + desc;
       if (window.Kiwi && window.Kiwi.toast) { window.Kiwi.toast(msg); return; }
       var el = document.createElement('div');
       el.textContent = msg;
@@ -484,24 +487,31 @@
        confondrait avec le dépôt qui vient d'échouer. */
     var ref = (options && options.clientRef) || '';
     if (target) {
-      /* Le poste n'a pas imprimé : son bon sort à la caisse. On ne l'annonce qu'une fois sorti (imprimantes
-         toutes éteintes, la caisse jurait « imprimé » à chaque essai, 25 déc. 2026), et un envoi coupé en
-         route n'est jamais refait : il a pu sortir. */
+      /* Le poste n'a pas imprimé : son bon sort à la caisse. L'avis ne part qu'une fois le papier accepté là-bas
+         (24 et 25 déc. 2026 : il l'annonçait d'avance, à chaque essai, même quand rien ne sortait nulle part), et un
+         envoi coupé en route n'est jamais refait : il a pu sortir. S'il ne sort pas, la file le dit elle-même. */
       var known = function (r) { return !!(r && (r.ok || r.uncertain)); };
-      var atTheTill = function (why) {
+      var toCounter = function (why) {
         var told = function (r) {
-          if (r && r.ok) fallbackNotice('Imprimante ' + ((o && o.title) || stationId || 'cuisine') + ' indisponible · ticket imprimé à la caisse');
+          if (r && r.ok) counterNotice((o && o.title) || stationId || '');
           return known(r) ? Object.assign({}, r, { fallback: true, originalReason: why }) : r;
         };
         var byDefault = function () { return printBytes(bytes).then(told); };
-        return printBytesToTarget(bytes, resolveStationTarget('caisse', options && options.merchant), ref ? ref + '.fb' : '')
+        return printBytesToTarget(bytes, resolveStationTarget('caisse', options && options.merchant) || null, ref ? ref + '.fb' : '')
           .then(function (r) { return known(r) ? told(r) : byDefault(); }, byDefault);
       };
       return printBytesToTarget(bytes, target, ref).then(function (res) {
-        return known(res) ? res : atTheTill(res && res.reason);
-      }, function (err) { return atTheTill(err && err.message); });
+        return known(res) ? res : toCounter(res && res.reason);
+      }, function (err) { return toCounter(err && err.message); });
     }
     return printBytes(bytes);
+  }
+  /* Une fois par poste et par minute : en service, chaque commande redirait la même chose. */
+  var counterSaid = {};
+  function counterNotice(station) {
+    if (Date.now() - (counterSaid[station] || 0) < 60000) return;
+    counterSaid[station] = Date.now();
+    fallbackNotice(say('Bon sorti à la caisse'), (station ? station + ' · ' : '') + say('imprimante injoignable, apportez-y le bon'));
   }
 
   function printLabels(labels) {
@@ -639,6 +649,8 @@
        tiroir, et qu'un Z muet là-dessus ne se relit pas. */
     if (r.avoirs && r.avoirs.used) R('Réglé en avoir (' + (r.avoirs.usedCount || 0) + ')', money(r.avoirs.used));
     if (r.avoirs && r.avoirs.issued) R('Avoirs émis (' + (r.avoirs.issuedCount || 0) + ')', money(r.avoirs.issued));
+    if (+r.itemsReturned > 0) R('Pièces rendues ou échangées', String(+r.itemsReturned));
+    if (r.avoirs && r.avoirs.gifts) R('Cartes cadeaux vendues (' + (r.avoirs.giftsCount || 0) + ')', money(r.avoirs.gifts));
     if (r.acomptes && r.acomptes.received) R('Acomptes reçus', money(r.acomptes.received));
     if (r.acomptes && r.acomptes.outstanding) R('Soldes restant à régler', money(r.acomptes.outstanding));
     if (r.cancels) R('Annulations', String(r.cancels));
@@ -673,7 +685,7 @@
       return '<div class="kpr-ticket">' + out.join('') + '</div>';
     }
 
-    var vatBlock = r.vat && window.KiwiDayReportVat ? window.KiwiDayReportVat.ticketBlock(r.vat, o.lang, money) : null;
+    var vatBlock = window.KiwiEscPos && window.KiwiEscPos.vatBlock ? window.KiwiEscPos.vatBlock(r, o, money) : null;
     if (vatBlock) {
       rule();
       out.push('<div class="kpr-c kpr-b">' + esc(vatBlock.title) + '</div>');
@@ -687,6 +699,9 @@
     out.push('<div class="kpr-c kpr-b">' + esc(o.drawerTitle || 'TIROIR-CAISSE') + '</div>');
     R("Fond d'ouverture", money(cash.opening));
     R('Espèces encaissées', '+ ' + money(cash.sales));
+    if (cash.refunds > 0) R('  après ' + money(cash.refunds) + ' remboursés', '');
+    var away = Math.round((+(r.methods || {}).cash || 0) * 100) - Math.round((+cash.sales || 0) * 100);   /* même ligne que le Z thermique (escpos.js) */
+    if (away > 0) R('  ' + money(away / 100) + ' hors de ce service', '');
     if (DZ && DZ.cash) R('  ' + DZ.drawerLabel, money(DZ.cash));
     if (cash.tips) R('Pourboires espèces', '+ ' + money(cash.tips));
     (cash.movements || []).forEach(function (m) {
@@ -705,10 +720,11 @@
       R('Compté', o.notCounted || 'non compté');
     }
 
-    var card = r.cardReconciliation || {};
+    var card = r.cardReconciliation || {}, kiwiCard = card.kiwi != null ? card.kiwi : (r.methods && r.methods.card);
+    if (card.terminal != null || Math.round((+kiwiCard || 0) * 100)) {   /* comme le Z thermique : sans carte, pas de bloc */
     rule();
     out.push('<div class="kpr-c kpr-b">' + esc(o.cardTitle || 'RAPPROCHEMENT CARTE') + '</div>');
-    R('Kiwi', money(card.kiwi != null ? card.kiwi : (r.methods && r.methods.card)));
+    R('Kiwi', money(kiwiCard));
     if (card.terminal == null) {
       R('Z terminal', o.notEntered || 'non saisi');
     } else {
@@ -716,6 +732,7 @@
       var cg = +card.gap || 0;
       R('RÉSULTAT', cg === 0 ? (o.cardMatched || 'RAPPROCHÉ')
         : (cg > 0 ? 'TERMINAL + ' : 'KIWI + ') + money(Math.abs(cg)), 'kpr-b');
+    }
     }
     }
 
@@ -904,7 +921,8 @@
    * l'écran de clôture puisse le nommer honnêtement au lieu d'un « envoyé à
    * l'imprimante » qui n'engage rien. */
   function printDayReport(o) {
-    o = withPaper(o || {});
+    var till = o && o.desk ? null : resolveStationTarget('caisse');   // `desk` : le tableau de bord imprime chez lui
+    o = Object.assign({}, till && till.paper ? { paper: till.paper } : null, o); withPaper(o);
     if (dayBatch) { dayBatch.items.push(o); return dayBatch.done; }
     return printDayReportList([o]);
   }
@@ -922,7 +940,7 @@
     var all = new Uint8Array(size), at = 0, lost = 0;
     parts.forEach(function (b) { all.set(b, at); at += b.length; lost += +b.unsupportedLines || 0; });
     if (lost) all.unsupportedLines = lost;
-    return printBytes(all).then(function (res) {
+    return printAtCounter(all, list[0].desk ? null : resolveStationTarget('caisse')).then(function (res) {
       if (res && res.ok) return res;
       return browserDayReports(list);
     }, function () { return browserDayReports(list); });
@@ -1007,7 +1025,7 @@
     if (pairingLoad) return pairingLoad;
     pairingLoad = new Promise(function (resolve, reject) {
       var script = document.createElement('script');
-      script.src = '/assets/printer/pairing-ui.js?v=20';
+      script.src = '/assets/printer/pairing-ui.js?v=22';
       function failed() {
         pairingLoad = null;
         script.remove();
@@ -1027,7 +1045,7 @@
     if (langLoad) return langLoad;
     langLoad = new Promise(function (resolve) {
       var script = document.createElement('script');
-      script.src = '/assets/printer/pairing-lang.js?v=33';
+      script.src = '/assets/printer/pairing-lang.js?v=38';
       script.onload = function () { resolve(); };
       script.onerror = function () { langLoad = null; script.remove(); resolve(); };
       document.head.appendChild(script);
@@ -1100,15 +1118,16 @@
 /* Recovery entry is loaded at the first failed job, without another shell slot. */
 (function () {
   var loading = null;
-  ['kiwi:kitchen-print-unprinted', 'kiwi:kitchen-print-recovery', 'kiwi:receipt-print'].forEach(function (name) {
+  ['kiwi:kitchen-print-unprinted', 'kiwi:kitchen-print-recovery', 'kiwi:receipt-print', 'kiwi:kitchen-print-status'].forEach(function (name) {
     window.addEventListener(name, function (event) {
       if (!window.KiwiCaisseLang) return;
       if (document.getElementById('caisse-print-recovery-script')) return;
       if (!event.detail) return;
       if (name === 'kiwi:receipt-print') { if (event.detail.ok !== false) return; }
+      else if (name === 'kiwi:kitchen-print-status') { if (!event.detail.uncertain && !event.detail.waiting) return; }
       else if (!(event.detail.count || event.detail.recoverable)) return;
       if (!loading) loading = new Promise(function (resolve) {
-        var script = document.createElement('script'); script.src = '/assets/caisse-print-recovery.js?v=12';
+        var script = document.createElement('script'); script.src = '/assets/caisse-print-recovery.js?v=15';
         script.onload = function () { script.id = 'caisse-print-recovery-script'; resolve(); };
         script.onerror = function () { loading = null; script.remove(); };
         document.head.appendChild(script);

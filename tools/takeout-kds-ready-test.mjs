@@ -50,14 +50,7 @@ check('Remettre au client is offered only after the ready action disappears',
 // 3. vrapMarkReady function exists and updates status to ready + pushes to OrderPro
 check('vrapMarkReady function is defined', CAISSE.includes('function vrapMarkReady('));
 check('vrapMarkReady sets o.status = \'ready\'', /function vrapMarkReady[\s\S]{0,400}o\.status = 'ready'/.test(CAISSE));
-check('vrapMarkReady calls opPush(o, \'ready\')', /function vrapMarkReady[\s\S]{0,400}opPush\(o,\s*'ready'\)/.test(CAISSE));
-
-// 4. vrapHandover ensures status is ready before serving and calls opPush(o, 'served')
-check('vrapHandover calls opPush(o, \'served\')', /function vrapHandover[\s\S]{0,1000}opPush\(o,\s*'served'\)/.test(CAISSE));
-
-// 5. Board click handler handles data-vrap-ready
-check('vrap-board click handler delegates data-vrap-ready to vrapMarkReady',
-  /e\.target\.closest\('\[data-vrap-ready\]'\)[\s\S]{0,100}vrapMarkReady/.test(CAISSE));
+// 4, 5. « prêt », « remis » et le bouton de la carte : joués pour de vrai plus bas (8 bis).
 
 // 6. CSS styling for .vrap-act.vrap-act-ready exists
 check('.vrap-act.vrap-act-ready CSS is defined',
@@ -128,18 +121,19 @@ check('Encaisser occupies its own full-width action row',
   const { createRequire } = await import('node:module');
   const strict = await import('node:assert/strict');
   const { declarations } = createRequire(import.meta.url)('./caisse-test-source.cjs');
-  const order = { num: 42, status: 'new', items: [{ stationReady: false }] };
+  const order = { num: 42, opId: 'op-42', status: 'new', items: [{ stationReady: false }] };
   const pushes = []; let saves = 0;
-  const ctx = vm.createContext({ kdsOrders: [order], kdsNowHM: () => '12:00',
+  const ctx = vm.createContext({ kdsOrders: [order], navigator: { onLine: true }, kdsNowHM: () => '12:00',
     kdsPaint() {}, renderVrapBoard() {}, opPush: (o, status) => pushes.push(status),
     persistShift: () => saves++, toast() {}, ticketNo: o => String(o.num), vrapHandoverTime: () => '12:01' });
-  vm.runInContext(declarations('vrapMarkReady', 'vrapHandover'), ctx);
+  vm.runInContext(declarations('vrapMarkReady', 'vrapHandover', 'takeawayCardTap', 'opTell', 'sayUntold'), ctx);
+  const tap = (name, key) => ctx.takeawayCardTap({ target: { closest: sel => (sel === `[data-vrap-${name}]` ? { dataset: { [key]: '42' } } : null) } });
   ctx.vrapMarkReady(999); strict.equal(pushes.length, 0);
-  ctx.vrapMarkReady(42);
+  strict.equal(tap('ready', 'vrapReady'), true, 'run: the card button marks the order ready');
   strict.equal(order.status, 'ready'); strict.equal(order.items[0].stationReady, true);
   strict.equal(order.readyAt, '12:00'); strict.equal(saves, 1);
   ctx.vrapMarkReady(42); strict.equal(pushes.length, 1, 'run: readiness is idempotent');
-  ctx.vrapHandover(42); strict.equal(order.pickedUp, true); strict.equal(saves, 2);
+  strict.equal(tap('handover', 'vrapHandover'), true); strict.equal(order.pickedUp, true); strict.equal(saves, 2);
   strict.deepEqual(pushes, ['ready', 'served']);
   ctx.vrapHandover(42); strict.equal(pushes.length, 2, 'run: handover is idempotent');
 }

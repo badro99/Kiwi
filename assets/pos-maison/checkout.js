@@ -1,14 +1,14 @@
-import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=380';
-import { exchangeQueue, nextExchange, exchStartToast } from '../exchange-queue.js?v=1';
-import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=292';
-import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=292';
-import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=123';
-import { paidCents } from '../pos-boutique/paid-share.js?v=2';
+import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=427';
+import { exchangeQueue, nextExchange, exchStartToast } from '../exchange-queue.js?v=2';
+import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=337';
+import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=337';
+import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=168';
+import { paidCents } from '../pos-boutique/paid-share.js?v=2'; import { bonCode, useBon } from '../pos-boutique/ticket-scan.js?v=3'; import { maisonDocInput } from '../pos-boutique/receipt-doc.js?v=11';
 import '../money-cents.js?v=8';
-import { mzDeliveryCard } from './delivery.js?v=35';
+import { mzDeliveryCard } from './delivery.js?v=38';
 import { mzKickForCash } from './drawer.js?v=5';
-import { mzAvoirSheet, codeKey } from './avoir-sheet.js?v=10';
-import { retailModes, heldUntilText, avanceOptionHtml, avanceStep, dropOffMethods } from '../retail-avance.js?v=7'; import { walletCard } from '../wallet-link.js?v=1';
+import { mzAvoirSheet, codeKey } from './avoir-sheet.js?v=11';
+import { retailModes, heldUntilText, avanceOptionHtml, avanceStep, dropOffMethods } from '../retail-avance.js?v=8'; import { walletCard } from '../wallet-link.js?v=1';
 const mt = (x) => (globalThis.window?.KiwiCaisseLang || { tr: (y) => y }).tr(x);   /* « Compte client » et l'acompte, dans la langue de la caisse */
 /* Un chèque reçu rejoint le portefeuille, comme en boutique (même module) ; absent, il s'encaisse comme avant. */
 let CQ = null;
@@ -564,7 +564,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       </div>`;
     openVeil('#mz-avoir-veil');
     icons();
-    $$('[data-mz-close]', el).forEach((b) => { b.onclick = () => closeVeil('#mz-avoir-veil'); }); const avNow = $('#mz-av-now', el); if (avNow) avNow.onclick = () => { state.useAvoir = av.code; closeVeil('#mz-avoir-veil'); switchView('vente'); const go = $('#mz-validate:not([disabled])', root); if (go) go.click(); else toast(av.code, (globalThis.window?.KiwiCaisseLang || { tr: (x) => x }).tr('Ajoutez les articles, l’avoir se déduit à l’encaissement.')); };   /* « Utiliser maintenant » : le bon sans douchette */
+    $$('[data-mz-close]', el).forEach((b) => { b.onclick = () => closeVeil('#mz-avoir-veil'); }); const avNow = $('#mz-av-now', el); if (avNow) avNow.onclick = () => { closeVeil('#mz-avoir-veil'); mzBon(av.code); };   /* « Utiliser maintenant » : le bon sans douchette */
     $('#mz-av-print', el).onclick = () => {
       /* Le même papier que le reçu (thermique, file durable), plus l'impression
          système qui le transformait en PDF. Code-barres Code 128 scannable. */
@@ -598,7 +598,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
      * same loose-aware stock, same per-kind promo conversion) — never a set.
      * The return side stays the frozen amount actually paid (ln.unit). */
     const newIsPiece = !!ln.isPiece;
-    const newEff = lineDeal({ pid: newPid, isPiece: newIsPiece, customPrice: newIsPiece ? pieceUnitPrice(newP) : undefined }).price;
+    const newEff = newPid === ln.pid ? paidUnit(sale, ln) : lineDeal({ pid: newPid, isPiece: newIsPiece, customPrice: newIsPiece ? pieceUnitPrice(newP) : undefined }).price;   // autre taille ou couleur du même article : le prix payé reste
     const diff = Math.round((newEff - paidUnit(sale, ln)) * 100) / 100;
     const c = saleClient(sale);
     const el = $('#mz-exchm', root);
@@ -791,6 +791,8 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
     } catch (_) { return false; }
   }
 
+  /* Ce que KiwiReceipt.build reçoit pour une vente de la maison : le ticket imprimé et le reçu WhatsApp. */
+  const docInput = (opts, parts) => maisonDocInput(opts, parts, (STAFF && STAFF.caissiere && STAFF.caissiere.name) || '', { merchant: merchantSlug(), clById });   // le ticket, sur papier et sur WhatsApp
   function printReceiptNow(opts, parts, printOpts) {
     printOpts = printOpts || {};
     const isGift = !!printOpts.gift;
@@ -824,9 +826,9 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
            résout aussi sur `{ok:false}`. On lit le résultat. */
         KP.printReceipt(giftDoc).then(
           (r) => toast(r && r.ok === false
-            ? ('Échec impression ticket cadeau : ' + ((r && r.reason) || 'inconnu'))
+            ? 'Échec impression ticket cadeau · vérifiez l\'imprimante'
             : 'Ticket cadeau imprimé'),
-          (e) => toast('Échec impression ticket cadeau : ' + ((e && e.message) || 'erreur'))
+          () => toast('Échec impression ticket cadeau · vérifiez l\'imprimante')
         );
         return;
       }
@@ -876,24 +878,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
 
     const K = window.KiwiReceipt;
     if (K) {
-      const doc = K.build({
-        ref: opts.ref || '',
-        ts: (opts.sale && opts.sale.at) || Date.now(),
-        cashier: (STAFF && STAFF.caissiere && STAFF.caissiere.name) || '',
-        lines: (opts.lines || []).map((l) => ({ qty: l.qty, name: l.name, total: l.amount, ref: l.ref, barcode: l.barcode })),
-        subtotal: opts.subtotal,
-        promo: opts.promo || null,
-        discount: opts.discount,
-        total: opts.acompte && !opts.balanceExisting ? opts.acompte.total : opts.amount,   /* le TOTAL est celui de la vente, jamais 0 : un ticket en compte client ou en acompte porte ce que la cliente a acheté (Vogue Home, 4 déc.) */
-        acompte: opts.acompte ? Object.assign({}, opts.acompte, { brief: opts.balanceExisting ? 0 : (parts || []).some((x) => x.m === 'compte') ? 2 : 1 }) : null,
-        customer: (window.KiwiRetailBalances?.receiptCustomer?.(opts, { merchant: merchantSlug(), clById })) || opts.customer || null,   /* « Total dû » sous le nom (retail-balances.js) */
-        pay: (parts || []).map((x, _i, all) => ({ label: x.m === 'avoir' ? ((all.length === 1 ? 'Règlement par avoir ' : 'Réglé par avoir ') + (x.code || '')).trim() : x.m === 'compte' ? 'Règlement par acompte' : x.m, amount: x.amount })),   /* « Règlement par acompte » quand c'est en compte, « Règlement par avoir » quand l'avoir paie tout, sinon chaque part */
-        received: (function () {
-          const c = (parts || []).find((x) => x.m === 'espèces' && x.rendu > 0);
-          return c ? (+c.amount || 0) + (+c.rendu || 0) : null;
-        })(),
-        change: (parts || []).reduce((r, x) => r || x.rendu || 0, 0) || null,
-      }, walletCard(opts.sale));   /* le QR de la carte Wallet si personne n'est sur la vente */
+      const doc = K.build(docInput(opts, parts), walletCard(opts.sale));   /* le QR de la carte Wallet si personne n'est sur la vente */
       try {
         if (opts.sale) { opts.sale.rc = K.snapshot(doc); persistDay(); }
       } catch (_) {}
@@ -955,8 +940,8 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
     KP.printReceipt(doc).then(
       (r) => toast(r && r.ok
         ? ('Reçu imprimé · ' + (r.via === 'bluetooth' ? 'Bluetooth' : r.via === 'usb' ? 'USB' : 'réseau'))
-        : ('Impression échouée : ' + ((r && r.reason) || 'inconnu'))),
-      (e) => toast('Impression échouée : ' + ((e && e.message) || 'erreur'))
+        : 'Impression échouée · vérifiez l\'imprimante'),
+      () => toast('Impression échouée · vérifiez l\'imprimante')
     );
   }
 
@@ -1076,12 +1061,12 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
           </button>
           ${avanceOptionHtml(opts.allowAccount !== undefined && !opts.balanceExisting && retailModes('maison').avance && !settled.length && !avoirPart && due() > 0.009, opts.customerId, 'mz')}
           <button class="mz-pay-opt" data-mz-m="virement">
-            <span class="ic"><img src="assets/icons/material/account_balance.svg" alt=""></span>
+            <span class="ic"><i data-icon="account_balance"></i></span>
             <span class="l"><b>Virement / Versement</b><span>Confirmer uniquement après réception en banque</span></span>
             <span class="amt">${fmtMAD(portion())}</span>
           </button>
           <button class="mz-pay-opt" data-mz-m="cheque">
-            <span class="ic"><img src="assets/icons/material/receipt_long.svg" alt=""></span>
+            <span class="ic"><i data-icon="receipt_long"></i></span>
             <span class="l"><b>Chèque</b><span>Confirmer après réception du chèque</span></span>
             <span class="amt">${fmtMAD(portion())}</span>
           </button>
@@ -1092,7 +1077,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
           </button>
           ${opts.allowAccount && retailModes('maison').credit && !settled.length && !avoirPart ? `
           <button class="mz-pay-opt" data-mz-m="compte">
-            <span class="ic"><img src="assets/icons/material/account_balance_wallet.svg" alt=""></span>
+            <span class="ic"><i data-icon="account_balance_wallet"></i></span>
             <span class="l"><b>Compte client</b><span>${opts.customerId ? 'Tout le ticket à régler plus tard, suivi dans Acomptes' : 'Choisir d’abord la cliente sur le ticket'}</span></span>
             <span class="amt">${fmtMAD(due())}</span>
           </button>` : ''}
@@ -1197,8 +1182,8 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       expired: avoirExpired, active: (av) => activeAvoirs().includes(av) && !appliedAvoirCodes().includes(av.code),
       lookup: async (code) => {
         let av = AVOIRS.find((item) => codeKey(item.code) === codeKey(code));
-        /* un bon émis par l'autre caisse : on le demande au registre */
-        if (!av && !IS_DEMO) {
+        /* le solde se lit au registre au moment de payer : vente annulée au tableau de bord, bon entamé sur l'autre caisse ; hors réseau, la copie locale */
+        if (!IS_DEMO) {
           try {
             const data = await creditRequest(null, '&code=' + encodeURIComponent(code));
             const row = data.credits && data.credits[0];
@@ -1208,7 +1193,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
               if (old >= 0) AVOIRS.splice(old, 1, av); else AVOIRS.unshift(av);
               persistAvoirs();
             }
-          } catch (_) {}
+          } catch (e) { if (!av) throw e; }
         }
         return av || null;
       },
@@ -1330,7 +1315,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       icons(); closeBtns();
       $('#mz-account-back', el).onclick = stepMethods;
       /* Plafond, note, « paiera le … », garde du double appui : assets/credit-book/till-credit.js accountCheckout. */
-      $('#mz-account-ok', el).onclick = (e) => { const btn = e.currentTarget; import('../credit-book/till-credit.js?v=17').then((C) => C.accountCheckout(btn, { merchant: merchantSlug(), source: 'client', customer: opts.customerId, name: who ? who.name : '', amountCents: Math.round(opts.amount * 100), toast: (t, d) => toast(t, undefined, undefined, d || undefined), demo: IS_DEMO }, async () => { await commit('account'); return committed; }), () => commit('account')); };
+      $('#mz-account-ok', el).onclick = (e) => { const btn = e.currentTarget; import('../credit-book/till-credit.js?v=23').then((C) => C.accountCheckout(btn, { merchant: merchantSlug(), source: 'client', customer: opts.customerId, name: who ? who.name : '', amountCents: Math.round(opts.amount * 100), toast: (t, d) => toast(t, undefined, undefined, d || undefined), demo: IS_DEMO }, async () => { await commit('account'); return committed; }), () => commit('account')); };
     };
 
     const commit = async (partial) => {
@@ -1384,7 +1369,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
         stepMethods();
         return;
       }
-      const res = opts.onPaid(parts, { partial: !!partial, paidNow, onAccount }) || {};
+      const res = opts.onPaid(parts, { partial: !!partial, paidNow, onAccount }) || {}; opts.rcLoyalty = res.loyalty || null;
       if (res.error) { committed = false; stepMethods(); return; }
       if (res.sale) opts.sale = res.sale;
       if (CQ && res.sale) { const cid = opts.customerId || res.sale.clientId || ''; CQ.chequeRecord(parts, res.sales || [res.sale], { slug: merchantSlug(), by: STAFF.caissiere.name, client: (clById(cid) || {}).name || '', clientId: cid, demo: IS_DEMO, toast }); }
@@ -1399,9 +1384,10 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
         opts.title = onAccount ? mt('Compte client') : partial ? mt('Acompte') : mt('Solde de l’acompte');
       }
       if (opts.gift) opts.gift.print(opts); if (res.delivery || parts.some((x) => x.m === 'livraison')) stepSuccess(parts, res);
-      else { closeVeil('#mz-pay-veil'); const go = () => printReceiptNow(opts, parts, { auto: true }), RB = window.KiwiRetailBalances; (opts.customerId && !IS_DEMO && RB && RB.listWithStatus ? Promise.race([RB.listWithStatus(merchantSlug(), '').catch(() => null), new Promise((r) => setTimeout(r, 2500))]) : Promise.resolve()).then(go, go); }   /* le « Total dû » sur TOUS les tickets de la cliente : on relit ce qu'elle doit avant d'imprimer (2,5 s au plus) */
+      else { closeVeil('#mz-pay-veil'); const go = () => { printReceiptNow(opts, parts, { auto: true }); waReceipt('offer', parts); }, RB = window.KiwiRetailBalances; (opts.customerId && !IS_DEMO && RB && RB.listWithStatus ? Promise.race([RB.listWithStatus(merchantSlug(), '').catch(() => null), new Promise((r) => setTimeout(r, 2500))]) : Promise.resolve()).then(go, go); }   /* le « Total dû » sur TOUS les tickets de la cliente : on relit ce qu'elle doit avant d'imprimer (2,5 s au plus) */
     };
 
+    const waReceipt = (how, parts) => window.KiwiReceipt?.ext?.wa?.sale(how, opts, parts, docInput(opts, parts));
     const stepSuccess = (parts, res) => {
       const cash = parts.find((x) => x.m === 'espèces');
       const delivery = parts.some((x) => x.m === 'livraison') || (opts.sale && !!opts.sale.delivery);
@@ -1430,26 +1416,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       $('#mz-pay-gift', el).onclick = () => printReceiptNow(opts, parts, { gift: true });
       const delNoteBtn = $('#mz-pay-del-note', el);
       if (delNoteBtn) delNoteBtn.onclick = () => printDeliveryNoteNow(opts, parts);
-      $('#mz-pay-wa', el).onclick = () => {
-        if (!opts.waPhone) { toast('Cliente de passage, pas de numéro WhatsApp sur le ticket'); return; }
-        const pv = pvPaired();
-        const body = [
-          (pv && pv.name) || 'Vogue Home',
-          opts.ref ? ('Reçu ' + opts.ref) : 'Reçu',
-          '',
-          ...(opts.lines || []).map((l) => `${l.qty ? l.qty + '× ' : ''}${l.name} · ${fmtMAD(l.amount)}`),
-          '',
-          `TOTAL ${fmtMAD(opts.amount)}`,
-          (parts || []).map((x) => x.m === 'avoir' ? 'Avoir' : x.m === 'livraison' ? 'Livraison · à recevoir' : mLabel(x.m)).join(' + '),
-          '',
-          'Merci !',
-        ].filter((x) => x !== undefined).join('\n');
-        const num = String(opts.waPhone).replace(/\D/g, '');
-        try {
-          window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(body), '_blank', 'noopener');
-          toast(`WhatsApp ouvert pour ${opts.waName || 'la cliente'}, appuyez sur envoyer`);
-        } catch (_) { toast('Impossible d\'ouvrir WhatsApp'); }
-      };
+      $('#mz-pay-wa', el).onclick = () => { if (waReceipt('send', parts) == null) toast('Impossible d\'ouvrir WhatsApp'); };
       $('#mz-pay-done', el).onclick = () => closeVeil('#mz-pay-veil');
     };
 
@@ -1529,7 +1496,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       .mzi-scan input { flex: 1; border: none; background: transparent; outline: none; font: inherit; font-size: 15px; color: var(--ink); }
       .mzi-pills { display: flex; gap: 8px; flex-wrap: wrap; padding: 6px 22px; }
       .mzi-pill { border: 1px solid rgba(10,15,13,.14); background: var(--paper); border-radius: 999px; padding: 6px 13px; font-size: 12.5px; cursor: pointer; color: var(--ink); }
-      .mzi-pill.on { background: var(--atlas); color: #fff; border-color: var(--atlas); }
+      .mzi-pill.on { background: var(--atlas); color: var(--on-atlas, #fff); border-color: var(--atlas); }
       .mzi-kpis { display: flex; gap: 10px; padding: 6px 22px 10px; }
       .mzi-kpi { flex: 1; background: var(--paper); border: 1px solid rgba(10,15,13,.08); border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; }
       .mzi-kpi .l { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: #77807b; }
@@ -1538,7 +1505,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       .mzi-list { padding: 4px 22px; display: flex; flex-direction: column; gap: 8px; }
       .mzi-row { display: flex; align-items: center; gap: 14px; background: var(--paper); border: 1px solid rgba(10,15,13,.08); border-radius: 14px; padding: 12px 16px; cursor: pointer; transition: border-color .15s; }
       .mzi-row:hover { border-color: var(--atlas); }
-      .mzi-art { width: 40px; height: 40px; flex: 0 0 40px; color: var(--riad); }
+      .mzi-art { width: 40px; height: 40px; flex: 0 0 40px; color: var(--riad-ink, var(--riad)); }
       .mzi-art svg, .mzi-art img { width: 40px; height: 40px; }
       .mzi-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
       .mzi-info b { font-size: 14.5px; }
@@ -1577,7 +1544,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       .bqsd-wait { display: flex; align-items: center; gap: 10px; padding: 26px 18px; color: var(--n-500, #7c8a80); background: var(--paper); border-radius: 14px; }
       .bqsd-wait svg { width: 20px; height: 20px; }
       .bqsd-v { padding: 13px 15px; border-radius: 12px; line-height: 1.5; font-size: 14px; }
-      .bqsd-v.good { background: rgba(11,110,79,.07); color: var(--riad, #053B2C); }
+      .bqsd-v.good { background: rgba(11,110,79,.07); color: var(--riad-ink, var(--riad, #053B2C)); }
       .bqsd-v.warn { background: rgba(184,124,32,.09); color: #7a5310; }
       .bqsd-v.bad  { background: rgba(155,47,34,.08); color: #9B2F22; }
       .bqsd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; margin-top: 12px; }
@@ -1585,7 +1552,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       .bqsd-grid span { display: block; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--n-500, #7c8a80); }
       .bqsd-grid b { font-family: var(--mono, monospace); font-size: 14px; font-weight: 600; word-break: break-all; }
       .bqsd-ok, .bqsd-no { margin-top: 12px; padding: 11px 14px; border-radius: 11px; font-size: 14px; }
-      .bqsd-ok { background: rgba(11,110,79,.07); color: var(--riad, #053B2C); }
+      .bqsd-ok { background: rgba(11,110,79,.07); color: var(--riad-ink, var(--riad, #053B2C)); }
       .bqsd-no { background: var(--paper); color: var(--n-600, #5d6b63); }
       .bqsd-det { margin-top: 12px; font-size: 13px; }
       .bqsd-det summary { cursor: pointer; color: var(--n-600, #5d6b63); padding: 4px 0; }
@@ -1643,7 +1610,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       .mzi-cbtn.is-locked, .mzi-mini.is-locked { opacity: .72; cursor: not-allowed; }
       .mzi-csrc { font-style: normal; font-size: 11px; opacity: .6; margin-left: 5px; }
       .mzi-iconpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 8px; max-height: 168px; overflow-y: auto; padding: 8px; border: 1px solid rgba(10,15,13,.14); border-radius: 12px; background: var(--paper); }
-      .mzi-icon { aspect-ratio: 1; border: 1.5px solid rgba(10,15,13,.10); border-radius: 10px; background: var(--paper); cursor: pointer; padding: 5px; color: var(--riad); display: flex; align-items: center; justify-content: center; }
+      .mzi-icon { aspect-ratio: 1; border: 1.5px solid rgba(10,15,13,.10); border-radius: 10px; background: var(--paper); cursor: pointer; padding: 5px; color: var(--riad-ink, var(--riad)); display: flex; align-items: center; justify-content: center; }
       .mzi-icon:hover { border-color: rgba(11,110,79,.5); }
       .mzi-icon.on { border-color: var(--atlas); border-width: 2px; background: #EAF5EF; }
       .mzi-icon .mz-art-photo { width: 100%; height: 100%; }
@@ -1676,7 +1643,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       .bqx-scanbox.slim > svg { width: 18px; height: 18px; }
       .bqx-scanbox input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font: inherit; font-size: 17px; font-family: var(--mono); letter-spacing: .02em; color: var(--ink); }
       .bqx-scanbox.slim input { font-size: 15px; }
-      .bqx-mini { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 9px; border: 0; background: var(--atlas); color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+      .bqx-mini { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 9px; border: 0; background: var(--atlas); color: var(--on-atlas, #fff); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
       .bqx-mini svg { width: 17px; height: 17px; }
       .bqx-hint { font-size: 12.5px; color: #77807b; margin: 9px 2px 0; line-height: 1.45; }
       .bqx-hint.is-good { color: var(--atlas); }
@@ -1891,8 +1858,10 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
     }
   }
 
+  const mzBon = (code) => useBon(code, { p: 'mz', $, $$, root, state, switchView, toast, tr: mt });
   function handleWedge(code) {
     if (scanCapture) { try { scanCapture(code); } catch (_) {} return; }  /* saisie inventaire */
+    const bon = bonCode(code); if (bon && mzBon(bon)) return;             /* bon d'avoir, carte cadeau : déduits du ticket */
     if (state.view === 'inventaire') { invScanHandle(code); return; }   /* fiche stock */
     if (state.view === 'scan') { lookupScan(code); return; }            /* vérif prix/stock */
     commitEan(code);                                                    /* vente → ticket */

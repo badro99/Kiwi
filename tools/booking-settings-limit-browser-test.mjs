@@ -64,7 +64,9 @@ try {
   });
   // coverage: surface=dashboard locale=fr viewport=desktop
   await page.goto(`http://127.0.0.1:${server.address().port}/dashboard.html`, { waitUntil: 'load', timeout: 30000 });
-  await page.waitForFunction(() => window.KiwiReservations && window.Kiwi?.modal && window.Kiwi?.appPage && window.KiwiStore, { timeout: 20000 });
+  /* Les fichiers de la seconde vague (assets/pages/dashboard-startup.js) redessinent la page en arrivant : on touche une fois qu'ils y sont tous. */
+  await page.waitForFunction(() => window.KiwiReservations && window.Kiwi?.modal && window.Kiwi?.appPage && window.KiwiStore
+    && !document.documentElement.hasAttribute('data-kiwi-later'), { timeout: 30000 });
   const seed = (n) => page.evaluate((n) => {
     if (window.__kiwiLock?.hide) window.__kiwiLock.hide();
     window.__toasts = [];

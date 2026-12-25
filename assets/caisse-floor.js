@@ -734,7 +734,7 @@
         };
         if (hasLiveVisit && previous) {
           if (+previous.covers > 0) rebuilt.covers = +previous.covers;
-          ['orderStartedAt', 'timerSession', 'orderNo', 'discount', 'reopenRef', 'reopenSessionId', 'reopenedBill', 'settlement'].forEach((field) => {
+          ['orderStartedAt', 'timerSession', 'orderNo', 'discount', 'client', 'reopenRef', 'reopenSessionId', 'reopenedBill', 'settlement'].forEach((field) => {
             if (previous[field] != null) rebuilt[field] = previous[field];
           });
         }
@@ -853,7 +853,7 @@
 
       // Reset right panel · persist any À emporter edit, drop the edit state
       if (vrapEditingNum != null) { saveVrapEdits(); currentOrder().setEditing(null); currentOrder().replaceCart([]); }
-      currentOrder().setDiscount(null);
+      if (!cart.length) currentOrder().setDiscount(null);
       // Changer de mode change de note : la fiche client attachée se relâche.
       try { renderSaleClient(); } catch (_) {}
       if (newMode === 'salle') {
@@ -861,7 +861,7 @@
         if (selectedId) renderRightPanel(selectedId);
         else showEmpty();
       } else if (newMode === 'order') {
-        currentOrder().replaceCart([]);
+        if (typeof takeawayPark === 'function') takeawayPark(); else currentOrder().replaceCart([]);
         setVrapView('builder');
         renderOrderPanel(selectedId);
       } else if (newMode === 'waitlist') {
@@ -869,7 +869,7 @@
         renderWaitlist();  // the right addition panel is hidden via body[data-mode] CSS
       } else {
         if (selectedId) { setCaisseTableLock(selectedId, 'release'); selectedId = null; }
-        setVrapView('board');
+        setVrapView(typeof takeawayBack === 'function' && takeawayBack() ? 'builder' : 'board');
         showPayButtons(false);
         renderCart();
       }
@@ -880,19 +880,20 @@
     }
 
     /* ---------- Toast ---------- */
-    function toast(msg, ms = 3200, kind = '', desc = '') {
-      const lower = String(msg || '').toLowerCase();
-      if (!kind) kind = /refus|erreur|illisible|impossible|requis/.test(lower) ? 'danger' : /d'abord|attention|d\u00e9j\u00e0|scannez/.test(lower) ? 'warn' : 'success';
+    function toast(msg, ms = 3200, kind = '', desc = '') {   /* un texte à la place de la durée est un ton (« danger ») ou l'explication : pris pour des millisecondes, le message partait en un clin d'œil */
+      if (typeof ms === 'string') { if (/^(ok|info|warn|danger|success)$/.test(ms)) kind = kind || ms.replace('ok', 'success'); else desc = desc || ms; ms = 6000; }
+      const t = `${msg || ''} ${desc || ''}`.toLowerCase();   // sans ton donné, on le lit dans les mots, dans les trois langues
+      if (!kind) kind = /refus|erreur|illisible|impossible|requis|échou|non (émis|enregistr|imprim|envoy|restaur)|fail|error|could not|تعذ|فشل|خطأ|رفض/.test(t) ? 'danger' : /d'abord|d’abord|attention|déjà|scannez|indisponible|injoignable|introuvable|suspendu|inutilisable|à (vérifier|rapprocher|régulariser)|paiement commencé|first|already|unavailable|unreachable|not found|suspended|غير متاح|غير متصل|أولاً|بالفعل|معلّق/.test(t) ? 'warn' : 'success';
       if (window.KiwiCaisseLang) { msg = window.KiwiCaisseLang.tr(msg); if (desc) desc = window.KiwiCaisseLang.tr(desc); }
       const el = document.createElement('div');
       el.className = `toast is-${kind}`;
       el.setAttribute('role', kind === 'danger' ? 'alert' : 'status');
       const copy = document.createElement('span'); copy.className = 'toast-copy';
       const title = document.createElement('span'); title.className = 'toast-title'; title.textContent = msg;
-      copy.appendChild(title);
-      if (desc) { const detail = document.createElement('span'); detail.className = 'toast-desc'; detail.textContent = desc; copy.appendChild(detail); }
+      copy.appendChild(title); if (desc) { const detail = document.createElement('span'); detail.className = 'toast-desc'; detail.textContent = desc; copy.appendChild(detail); }
       el.appendChild(copy);
-      $('#toast-stack').appendChild(el);
+      const stack = $('#toast-stack'), place = () => stack.classList.toggle('over', !!document.querySelector('.modal-veil.is-open, .kiwi-ask')); stack.appendChild(el); requestAnimationFrame(place);   /* une fenêtre est ouverte : en haut, ses boutons sont en bas */
+      if (!toast.follows) { toast.follows = true; document.addEventListener('click', () => { if (stack.childElementCount) setTimeout(place, 60); }, true); }   /* le message était là avant elle : « sur le ticket » couvrait le dernier moyen de paiement */
       setTimeout(() => { el.classList.add('fade'); }, ms);
       setTimeout(() => { el.remove(); }, ms + 280);
       try { window.dispatchEvent(new CustomEvent('kiwi:toast', { detail: { title: String(msg || ''), desc: String(desc || ''), type: kind } })); } catch (_) {}
@@ -917,13 +918,13 @@
     }
 
     function renderRightPanel(id) {
-      const t = tables[id];
+      const t = tables[id]; if (!t) return;   // la table vient d'être retirée du plan sur un autre écran
       const lines = generateOrder(id, t);
       const total = lines.reduce((sum, l) => sum + l.total, 0);
       // La note change → la fiche client attachée suit (ou se détache).
       try { renderSaleClient(); } catch (_) {}
 
-      $('#rp-table').textContent = `${id} · ${t.covers} couvert${t.covers > 1 ? 's' : ''}`;
+      $('#rp-table').textContent = `Table ${id} · ${t.covers} couvert${t.covers > 1 ? 's' : ''}`;
 
       const subEl = $('#rp-substatus');
       const flag = t.status === 'bgha-ykhlass' ? 'bgha-ykhlass' : (t.status === 'a-commander' ? 'a-commander' : 'ka-yaklo');
@@ -1232,7 +1233,7 @@
           delete orders[id]; // clear order
           currentOrder().removeTable(id); // clear cashier-built order
           tableSettlement().project(tables[id], {}, ['discount']); // clear remise · table reset
-          tableSettlement().project(tables[id], {}, ['orderNo']); // next party gets its own order number
+          tableSettlement().project(tables[id], {}, ['orderNo', 'client']); // next party gets its own order number
           refreshTableNode(id);
           try { persistShift(); } catch (_) {}
         }
@@ -1283,7 +1284,7 @@
       if (!newTableId) return;
       $('#new-table-modal').classList.remove('is-open');
       const t = tables[newTableId];
-      tableSettlement().project(t, { covers: newTableCovers });
+      tableSettlement().project(t, { covers: newTableCovers }, ['client']);
       t.size    = newTableCovers >= 5 ? 6 : (newTableCovers <= 2 ? 2 : 4);
       tableSettlement().project(t, { status: 'ka-yaklo' });
       resetTableTimer(t);
@@ -1322,7 +1323,7 @@
 
     function confirmWaitlistAdd() {
       const name = ($('#wl-name').value || '').trim();
-      if (!name) { $('#wl-name').focus(); toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoute un nom')); return; }
+      if (!name) { $('#wl-name').focus(); toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ajoutez un nom')); return; }
       waitlist.push({ id: ++wlSeq, name, size: wlDraft.size, pref: wlDraft.pref, addedAt: Date.now(), phone: String(($('#wl-phone') || {}).value || '').trim().slice(0, 24) });
       $('#waitlist-modal').classList.remove('is-open');
       renderWaitlist(); document.dispatchEvent(new CustomEvent('kiwi-waitlist-change'));
@@ -1422,7 +1423,7 @@
       const t = tables[tableId];
       if (t && t.status === 'khawya') {  // occupy the chosen table on the floor
         tableSettlement().project(t, { status: 'a-commander' });    // seated · server still needs to take the order
-        tableSettlement().project(t, { covers: e.size }, ['discount']);   // comme confirmNewTable : rien de la table d'avant
+        tableSettlement().project(t, { covers: e.size }, ['discount', 'client']);   // comme confirmNewTable : rien de la table d'avant
         resetTableTimer(t); tableSplits.delete(tableId); delete tableClosedAt[tableKey(tableId)];
         delete orders[tableId];       // drop any cached/fabricated order
         currentOrder().replaceTable(tableId, []);    // fresh table, ready to take their order
@@ -1513,7 +1514,7 @@
       phonePending.delete(fromKey);
       phonePending.set(toKey, pending + (merge ? (phonePending.get(toKey) || 0) : 0));
       (tableOrders[to] || []).forEach(line => {
-        if (line.orderProLine) currentOrder().patchLine(line, { ["orderSession"]: session });
+        if (line.orderProLine || line.orderSession) currentOrder().patchLine(line, { ["orderSession"]: session });
       });
       // Acknowledged movement changes location/visit, never acceptance or payment.
       try {
@@ -1556,10 +1557,10 @@
         const t = tables[id];
         const isSel = id === ctrfSelectedToId;
         return `
-          <div class="trf-target-card ${isSel ? 'is-selected' : ''}" data-ctrf-to="${id}">
-            <div class="trf-tname">${id}</div>
-            <div class="trf-tmeta">${t.covers || 2} pl. · Libre</div>
-          </div>
+          <button type="button" class="trf-target-card ${isSel ? 'is-selected' : ''}" data-ctrf-to="${id}" aria-pressed="${isSel}">
+            <span class="trf-tname">${id}</span>
+            <span class="trf-tmeta">${t.covers || 2} pl. · Libre</span>
+          </button>
         `;
       }).join('');
     }
@@ -1600,9 +1601,9 @@
           transferData = data;
         } catch (err) {
           if (confirmBtn) confirmBtn.disabled = false;
-          const tr = (s) => (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(s);
-          toast(tr('Déplacement impossible') + ' : ' + tr(['source-session-required', 'stale-table-visit'].includes(err.message)
-            ? 'visite à actualiser · synchronisez puis réessayez' : err.message === 'target-table-occupied' ? 'La table de destination est occupée.' : err.message === 'table-operation-conflict' ? 'La table a changé. Actualisez puis réessayez.' : 'Vérifiez la connexion puis réessayez.'));
+          window.KiwiOrderInbox?.refresh?.(); const tr = (s) => (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(s);   // les visites sont relues tout de suite : le second essai part juste
+          toast(tr('Déplacement impossible') + ' : ' + tr(/^(?:source-session-required|stale-table-visit|table-operation-conflict)$/.test(err.message)
+            ? 'la table vient de changer, réessayez dans un instant' : err.message === 'target-table-occupied' ? 'la table choisie est déjà occupée' : 'vérifiez la connexion, puis réessayez'), 'danger');
           return;
         }
       }
@@ -1639,10 +1640,9 @@
       {
         const moved = transferData && Number.isFinite(+transferData.ordersMoved) ? +transferData.ordersMoved : null;
         const left = transferData && Number.isFinite(+transferData.paidLeftBehind) ? +transferData.paidLeftBehind : 0;
-        let msg = `Table ${from} déplacée vers Table ${to}`;
-        if (moved !== null) msg += ` · ${moved} ligne${moved > 1 ? 's' : ''}`;
-        if (left > 0) msg += ` · ${left} réglée${left > 1 ? 's' : ''} reste${left > 1 ? 'nt' : ''} sur ${from}`;
-        toast(msg);
+        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(`Table ${from} déplacée vers la table ${to}`
+          + (moved > 0 ? ` · ${moved} commande${moved > 1 ? 's' : ''}` : '')
+          + (left > 0 ? ` · ${left} déjà réglée${left > 1 ? 's' : ''}, restée${left > 1 ? 's' : ''} à la table ${from}` : '')));
       }
     }
 
@@ -1675,10 +1675,10 @@
         const t = tables[id];
         const isSel = id === cmrgSelectedTargetId;
         return `
-          <div class="trf-target-card ${isSel ? 'is-selected' : ''}" data-cmrg-target="${id}">
-            <div class="trf-tname">${id}</div>
-            <div class="trf-tmeta">${t.covers || 2} cvts · ${({ 'khawya': 'Libre', 'a-commander': 'À commander', 'ka-yaklo': 'En cours', 'bgha-ykhlass': 'Addition', 'khlass': 'Réglée' })[t.status] || t.status}</div>
-          </div>
+          <button type="button" class="trf-target-card ${isSel ? 'is-selected' : ''}" data-cmrg-target="${id}" aria-pressed="${isSel}">
+            <span class="trf-tname">${id}</span>
+            <span class="trf-tmeta">${t.covers || 2} cvts · ${({ 'khawya': 'Libre', 'a-commander': 'À commander', 'ka-yaklo': 'En cours', 'bgha-ykhlass': 'Addition', 'khlass': 'Réglée' })[t.status] || t.status}</span>
+          </button>
         `;
       }).join('');
     }
@@ -1700,7 +1700,7 @@
          is settled rather than lose the record of what was paid. */
       if ([source, target].some((id) => { const sp = liveTableSplit(id); return sp && splitPaidCount(sp) > 0; })) {
         if (confirmBtn) confirmBtn.disabled = false;
-        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Un split déjà encaissé est en cours : terminez-le avant de fusionner'));
+        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Un partage déjà encaissé est en cours : terminez-le avant de fusionner'));
         return;
       }
 
@@ -1728,9 +1728,9 @@
           mergeData = data;
         } catch (err) {
           if (confirmBtn) confirmBtn.disabled = false;
-          const tr = (s) => (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(s);
-          toast(tr('Fusion impossible') + ' : ' + tr(['source-session-required', 'stale-table-visit'].includes(err.message)
-            ? 'visite à actualiser · synchronisez puis réessayez' : err.message === 'target-table-occupied' ? 'La table de destination est occupée.' : err.message === 'table-operation-conflict' ? 'La table a changé. Actualisez puis réessayez.' : 'Vérifiez la connexion puis réessayez.'));
+          window.KiwiOrderInbox?.refresh?.(); const tr = (s) => (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(s);
+          toast(tr('Fusion impossible') + ' : ' + tr(/^(?:source-session-required|stale-table-visit|table-operation-conflict)$/.test(err.message)
+            ? 'la table vient de changer, réessayez dans un instant' : err.message === 'target-table-occupied' ? 'la table choisie est déjà occupée' : 'vérifiez la connexion, puis réessayez'), 'danger');
           return;
         }
       }
@@ -1777,10 +1777,9 @@
       {
         const moved = mergeData && Number.isFinite(+mergeData.ordersMerged) ? +mergeData.ordersMerged : null;
         const left = mergeData && Number.isFinite(+mergeData.paidLeftBehind) ? +mergeData.paidLeftBehind : 0;
-        let msg = `Table ${source} fusionnée dans Table ${target}`;
-        if (moved !== null) msg += ` · ${moved} ligne${moved > 1 ? 's' : ''}`;
-        if (left > 0) msg += ` · ${left} réglée${left > 1 ? 's' : ''} reste${left > 1 ? 'nt' : ''} sur ${source}`;
-        toast(msg);
+        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(`Table ${source} fusionnée avec la table ${target}`
+          + (moved > 0 ? ` · ${moved} commande${moved > 1 ? 's' : ''}` : '')
+          + (left > 0 ? ` · ${left} déjà réglée${left > 1 ? 's' : ''}, restée${left > 1 ? 's' : ''} à la table ${source}` : '')));
       }
     }
 
@@ -1828,14 +1827,14 @@
           : [];
         const unit = [Object.assign({}, line, { qty: 1 })].concat(parts.map(p =>
           Object.assign({}, p, { qty: Math.max(1, Math.round((Number(p.qty) || 1) / per)) })));
-        return printKitchenTickets({ table: tableId || '', sentAt: new Date() }, kitchenItemsFromLines(unit),
+        const own = !tableId && scope && scope.cart && typeof takeawayVoidPaper === 'function' ? takeawayVoidPaper(line, scope, qtyBefore) : null; return printKitchenTickets(own ? own.order : { table: tableId || '', sentAt: new Date() }, (own && own.items) || kitchenItemsFromLines(unit),
           { sourceId: 'void-' + requestId, voided: true });
       } catch (_) {}
     }
 
     async function cancelCaisseLineImmediately(tableId, line, scope) {
+      scope = scope || { tableId }; const offers = window.KiwiMenuPromos?.deals; if (offers?.instead) line = offers.instead(scope.cart ? cart : tableOrders[tableId], line);   /* « 2 pour 1 » : l'unité qui laisse l'offre juste (caisse/deals.js) */
       if (!line || line.voidBusy) return;
-      scope = scope || { tableId };
       const qtyBefore = Number(line.qty) || 1;
       const slug = currentMerchantSlug();
       if (storeIsReal() && !slug) {
@@ -1843,23 +1842,23 @@
         return;
       }
       if (slug && !(scope.who && scope.who.actorProof)) {
-        const viaManager = () => requireManager(`Annuler ${line.name} · déjà envoyé en cuisine`, actor => cancelCaisseLineImmediately(tableId, line, Object.assign({}, scope, { who: actor })), null, { needsServer: true });
+        const viaManager = () => requireManager(line.orderProPending ? `Retirer ${line.name} · commande du client` : `Annuler ${line.name} · déjà envoyé en cuisine`, actor => cancelCaisseLineImmediately(tableId, line, Object.assign({}, scope, { who: actor })), null, { needsServer: true, act: { kind: 'generic', key: line.orderProPending ? 'act.remove_ordered' : 'act.cancel_item', args: { item: line.name } } });
         /* Accords du patron (assets/owner-approval.js) : quand il l'a demandé, son
            téléphone décide d'abord ; sans réponse, le code manager reprend la main. */
         const ask = { kind: 'void-sent', ref: String(line.canonicalUid || line.uid || line.id || ''), label: `${qtyBefore} × ${line.name}`,
           amountCents: Math.round((Number(line.price) || 0) * qtyBefore * 100), handled: false,
           onApproved: grant => cancelCaisseLineImmediately(tableId, line, Object.assign({}, scope, { who: Object.assign({}, grant.actor, { ownerApproval: grant.id }) })), onFallback: viaManager };
-        try { document.dispatchEvent(new CustomEvent('kiwi-owner-approval', { detail: ask })); } catch (_) {}
+        try { if (!line.reopenedBill) document.dispatchEvent(new CustomEvent('kiwi-owner-approval', { detail: ask })); } catch (_) {}   /* note rouverte : il a déjà accordé l'annulation de la vente entière */
         if (!ask.handled) viaManager();
         return;
       }
       currentOrder().patchLine(line, { ["voidBusy"]: true });
-      toast(`Annulation de ${line.name}…`);
+      toast(`${line.orderProPending ? 'Retrait' : 'Annulation'} de ${line.name}…`);
 
       if (slug) {
         try {
           // Keep the operation identity across a lost response / retry.
-          currentOrder().patchLine(line, { ["cancelRequestId"]: line.cancelRequestId || ('voi-' + crypto.randomUUID()) });
+          currentOrder().patchLine(line, { ["cancelRequestId"]: line.cancelRequestId || ('voi-' + crypto.randomUUID()) }); if (typeof kitchenGesture === 'function') kitchenGesture(line);
           const owner = tableId && canonicalOrdersForTable(tableId).find(entry =>
             (entry.order.relayLines || []).some(item => item.uid === line.uid));
           const data = await postCaisseCancellation({
@@ -1869,11 +1868,11 @@
                  * par son identifiant de file, que `voidLine` accepte déjà
                  * (functions/api/order/queue.js · `if (b.voidLine.orderId)`). */
                 ...(scope.orderId || line.canonicalOrderId || owner?.id ? { orderId: scope.orderId || line.canonicalOrderId || owner.id } : {}),
-                ...(tableId ? { table: tableId } : {}),
+                ...(tableId ? { table: tableId, reopened: reopenedNote(tableId, line) } : {}),
                 immediate: true,
                 requestId: line.cancelRequestId,
                 lineId: line.canonicalUid || line.uid || line.id,
-                itemId: line.id || '',
+                itemId: line.id || '', name: line.baseName || line.name || '',
                 qty: 1,
                 reason: 'item_cancelled',
                 isWaste: 0,
@@ -1890,8 +1889,9 @@
           }
           // A poll may already have applied this revision while the request
           // was in flight. Set server quantities, never subtract twice.
-          if (!Array.isArray(data.remainingLines)) throw new Error('réponse incomplète · synchronisez la commande');
-          const reconcile = (list) => (list || []).filter(item => {
+          if (!data.reopened && !Array.isArray(data.remainingLines)) throw new Error('réponse incomplète · synchronisez la commande');
+          const reconcile = (list) => { const kept = follow(list); return offers?.cancelled ? offers.cancelled(kept) : kept; };
+          const follow = (list) => data.reopened ? applyGroupedLineQtyDelta(list, line, -1) : (list || []).filter(item => {
             const owned = item === line || item.uid === line.uid
               || (line.formulaUid && item.formulaUid === line.formulaUid);
             if (!owned) return true;
@@ -1901,17 +1901,17 @@
             currentOrder().patchLine(item, { qty: Number(remote.qty), voidPending: !!remote.voidAlert }, ['cancelRequestId']);
             return item.qty > 0;
           });
-          const voidRequestId = line.cancelRequestId;
-          printKitchenVoid(tableId, line, voidRequestId, scope, qtyBefore);
-          if (scope.cart) currentOrder().replaceCart(reconcile(cart));
+          const voidRequestId = line.cancelRequestId, unseen = data.reopened ? data.orderStatus !== 'accepted' : !scope.cart && /^(?:pending|rejected)$/.test(data.orderStatus || (line.orderProPending ? 'pending' : ''));   /* pas encore acceptée (ou vidée avant de l'être), ou note rouverte dont la cuisine a fini : aucun bon ANNULÉ */
+          if (!unseen) printKitchenVoid(tableId, line, voidRequestId, scope, qtyBefore); if (typeof kitchenHeardVoid === 'function') kitchenHeardVoid(data, line);
+          if (scope.cart) { currentOrder().replaceCart(reconcile(cart)); if (typeof saveVrapEdits === 'function') saveVrapEdits(); }
           else currentOrder().replaceTable(tableId, reconcile(tableOrders[tableId]));
           shift.cancels = (Number(shift.cancels) || 0) + 1;   // la ligne « Annulations » du Z (jamais comptée avant le 21 nov. 2026)
           try { persistShift(); } catch (_) {}
           currentOrder().patchLine(line, {}, ["cancelRequestId"]);
-          toast(`${line.name} annulé en cuisine`);
+          toast(unseen ? `${line.name} retiré de la commande` : `${line.name} annulé en cuisine`);
           return;
         } catch (err) {
-          toast(`Article conservé · ${(err.message === 'operator-proof-required' ? 'code manager requis, rechargez la caisse' : err.message) || (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('annulation non transmise')} · touchez − pour réessayer`);
+          toast(`Article conservé · ${tillWhy(err)}`);
           return;
         } finally {
           currentOrder().patchLine(line, { ["voidBusy"]: false });
@@ -1927,7 +1927,7 @@
          still gets its slip. */
       printKitchenVoid(tableId, line, 'demo-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), scope, qtyBefore);
       if (scope.cart) {
-        currentOrder().replaceCart(applyGroupedLineQtyDelta(cart, line, -1));
+        currentOrder().replaceCart(applyGroupedLineQtyDelta(cart, line, -1)); if (typeof takeawayDropUnit === 'function') takeawayDropUnit(line, qtyBefore);
       } else {
         currentOrder().replaceTable(tableId, applyGroupedLineQtyDelta(tableOrders[tableId] || [], line, -1));
       }
@@ -1997,7 +1997,7 @@
       if (!line) return;
       /* Déjà transmis : le − retire immédiatement une unité et prévient la cuisine. */
       if (line.sent) {
-        if (delta < 0) cancelCaisseLineImmediately(tableId, line);
+        if (delta < 0) cancelCaisseLineImmediately(tableId, line); else if (typeof plusSentLine === 'function') { plusSentLine(tableOrders[tableId], line, () => addToTableOrder(tableId, line.id)); startTableTimer(tableId); renderMenu(); renderOrderPanel(tableId); }   /* une unité de plus, à envoyer (caisse-takeaway-more.js) */
         return;
       }
       currentOrder().replaceTable(tableId, applyGroupedLineQtyDelta(tableOrders[tableId], line, delta));
@@ -2048,7 +2048,7 @@
       const sc = $('#rp-split-card'); if (sc) sc.hidden = true;
       const tt = $('#rp-table-tools'); if (tt) tt.hidden = true;
 
-      $('#rp-table').textContent = `${tableId} · ${t.covers} couvert${t.covers > 1 ? 's' : ''}`;
+      $('#rp-table').textContent = `Table ${tableId} · ${t.covers} couvert${t.covers > 1 ? 's' : ''}`;
       /* Ce qui est DÉJÀ parti, et ce qui reste à envoyer. La distinction est le
          cœur d'un ajout : le serveur rouvre une mesa avec quatre plats en
          cuisine et doit voir, sans compter, que seuls les deux derniers
@@ -2063,7 +2063,7 @@
       sub.textContent = order.length === 0
         ? (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Nouvelle table, en attente de commande')
         : orderProPendingQty > 0
-          ? `${orderProPendingQty} OrderPro à accepter · ${fmtMAD(total)}`
+          ? `${orderProPendingQty} article${orderProPendingQty > 1 ? 's' : ''} à accepter · ${fmtMAD(total)}`
         : sentQty > 0
           ? `${sentQty} en cuisine · ${fresh} à envoyer${heldTxt} · ${fmtMAD(total)}`
           : `${itemCount} article${itemCount > 1 ? 's' : ''}${heldTxt} · ${fmtMAD(total)}`;
@@ -2084,7 +2084,7 @@
             </div>`}
             <span class="rp-item-name">${lineName(l)}${(l.opts && l.opts.length) ? `<i class="rp-item-opts">${kdsEsc(optText(l.opts))}</i>` : ''}${promoTag(l)}</span>
             ${offerPrice(l)}
-            <span class="rp-sent-mark">${KDS_SVG.check}${l.orderProPending ? 'OrderPro · à accepter' : 'En cuisine'}</span>
+            <span class="rp-sent-mark">${KDS_SVG.check}${l.orderProPending ? 'À accepter' : 'En cuisine'}</span>
             ${(l.note || '').trim() ? `<span class="rp-item-noteline">Note cuisine · ${kdsEsc(l.note)}</span>` : ''}
           </div>` : `
           <div class="rp-item rp-item--cart" data-order-uid="${l.uid}">

@@ -126,7 +126,8 @@ html[data-skin-2027="till"] .vrap-act:hover { transform: none; background: var(-
 html[data-skin-2027="till"] .vrap-act.vrap-act-ready:not(._), html[data-skin-2027="till"] .vrap-act[data-vrap-handover]:not(._), html[data-skin-2027="till"] .vrap-order-acts .vrap-act.vrap-act-pay {
   background: var(--k-accent-tint); color: var(--k-accent-ink); border: 1px solid var(--k-accent);
 }
-html[data-skin-2027="till"] .vrap-act.vrap-act-send { background: var(--k-surface-1); color: var(--k-ink-1); border: 1px solid var(--k-ink-3); }
+html[data-skin-2027="till"] .vrap-act.vrap-act-send { grid-column: 1 / -1; order: 1; background: var(--k-surface-1); color: var(--k-ink-1); border: 1px solid var(--k-ink-3); }
+html[data-skin-2027="till"] .vrap-order-acts .vrap-act-pay { order: 2; }
 html[data-skin-2027="till"] .vrap-act.vrap-act-cancel { background: transparent; color: var(--k-danger); border: 1px solid var(--k-danger); }
 html[data-skin-2027="till"] .vrap-act.vrap-act-cancel:hover { background: var(--k-danger-tint); }
 html[data-skin-2027="till"] .vrap-act.vrap-act-archive { background: transparent; color: var(--k-ink-2); border: 1px solid var(--k-ink-3); }

@@ -140,7 +140,7 @@
 }
 .tr-btn svg { width: 16px; height: 16px; }
 .tr-btn:active { transform: scale(0.98); }
-.tr-btn.primary { background: var(--forest); color: #fff; box-shadow: 0 5px 16px -6px rgba(31,93,60,0.45); }
+.tr-btn.primary { background: var(--forest); color: var(--on-atlas, #fff); box-shadow: 0 5px 16px -6px rgba(31,93,60,0.45); }
 .tr-btn.primary:hover { background: var(--forest-deep); }
 .tr-btn.secondary { background: var(--paper-elev); border: 1px solid var(--line); color: var(--ink-2); }
 .tr-btn.secondary:hover { border-color: var(--ink-4); color: var(--ink); }
@@ -325,7 +325,7 @@
 .tr-dish-tick {
   position: absolute; top: -7px; right: -7px;
   width: 22px; height: 22px; border-radius: 50%;
-  background: var(--forest); color: #fff;
+  background: var(--forest); color: var(--on-atlas, #fff);
   display: none; align-items: center; justify-content: center;
   box-shadow: 0 2px 8px rgba(31,93,60,0.4);
 }

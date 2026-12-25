@@ -19,6 +19,9 @@
 export const CATEGORIES = ['meat', 'produce', 'grocery', 'drinks', 'hygiene', 'packaging', 'supplier', 'energy',
   'rent', 'repairs', 'transport', 'staff', 'marketing', 'social', 'equipment', 'taxes', 'other'];
 export const BANK = 'bank';
+/* Une boutique ne cuisine pas : ces tuiles ne lui sont pas proposées
+   (opts.shop ; même liste qu'engine.js › FOOD_CATS). Les clés restent valables. */
+export const FOOD_CATS = ['meat', 'produce', 'grocery', 'drinks'];
 
 export const ICON = {
   meat: 'kebab_dining', produce: 'eco', grocery: 'local_grocery_store', drinks: 'local_drink',
@@ -185,12 +188,12 @@ const CSS = `
 .tc-person:active{transform:scale(.98)}
 .tc-person[aria-pressed="true"]{border-color:var(--forest,#0b6e4f);box-shadow:inset 0 0 0 1px var(--forest,#0b6e4f);background:color-mix(in srgb,var(--forest,#0b6e4f) 9%,var(--surface,#fbfaf7))}
 .tc-av{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;letter-spacing:.02em;
-  color:var(--riad,#053b2c);background:color-mix(in srgb,var(--forest,#0b6e4f) 14%,var(--surface,#fbfaf7))}
+  color:var(--riad-ink, var(--riad,#053b2c));background:color-mix(in srgb,var(--forest,#0b6e4f) 14%,var(--surface,#fbfaf7))}
 .tc-av i,.tc-av svg{width:20px;height:20px;fill:currentColor}
-.tc-person[aria-pressed="true"] .tc-av{color:var(--paper,#f7f5f0);background:var(--forest,#0b6e4f)}
+.tc-person[aria-pressed="true"] .tc-av{color:var(--on-atlas, #f7f5f0);background:var(--forest,#0b6e4f)}
 .tc-pn{display:flex;flex-direction:column;min-width:0;line-height:1.25}
 .tc-pn b{font-size:13px;font-weight:650;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
-.tc-pn small{font-size:11.5px;color:var(--ink-3,#555);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc-pn small{font-size:12px;color:var(--ink-3,#555);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tc-pn small.tc-took{color:var(--forest,#0b6e4f);font-weight:600}
 .tc-sum{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface,#fbfaf7);border:1px solid color-mix(in srgb,var(--forest,#0b6e4f) 35%,var(--line,#e4e1da))}
 .tc-sum i,.tc-sum svg{flex:0 0 20px;width:20px;height:20px;color:var(--forest,#0b6e4f);fill:currentColor}
@@ -361,9 +364,9 @@ export function mountPicker(host, opts = {}) {
     const detail = keep ? keep.value : '';
     const l = lang();
     const tile = (k) => `<button type="button" class="tc-tile${k === BANK ? ' tc-bank' : ''}" data-till-cat="${k}" aria-pressed="${pick === k}" data-nolang>`
-      + `<i data-icon="${ICON[k]}" aria-hidden="true"></i><span>${esc(tr(k, l))}</span></button>`;
+      + `<i data-icon="${opts.shop && k === 'equipment' ? 'chair' : ICON[k]}" aria-hidden="true"></i><span>${esc(tr(k, l))}</span></button>`;
     host.innerHTML = `<div class="tc-k" data-nolang>${esc(tr('pick', l))}</div>
-      <div class="tc-grid" role="group" aria-label="${esc(tr('pick', l))}">${[...CATEGORIES, BANK].map(tile).join('')}</div>
+      <div class="tc-grid" role="group" aria-label="${esc(tr('pick', l))}">${[...CATEGORIES.filter((c) => !opts.shop || !FOOD_CATS.includes(c)), BANK].map(tile).join('')}</div>
       <div class="tc-detail"><label for="${inputId}" data-nolang>${esc(tr(pick === 'other' ? 'detailNeed' : 'detail', l))}</label>
         <input class="cm-custom-input" id="${inputId}" type="text" maxlength="80" autocomplete="off" enterkeyhint="done"
           placeholder="${esc(tr(pick === 'other' ? 'detailNeed' : 'detailPh', l))}" data-nolang></div>`;
