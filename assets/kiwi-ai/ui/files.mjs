@@ -1,13 +1,13 @@
 /* Kiwi AI · les fichiers. Un doigt : le serveur donne les chiffres, l'appareil fabrique le fichier, puis il part.
  * Enregistré sur un ordinateur ; la feuille de partage sur un téléphone (WhatsApp, Mail, Fichiers). Kiwi n'envoie rien. */
-import { WORKSHOP } from 'kiwi:files';
+import { later } from './later.mjs';
 import { h, icon, mark } from './dom.mjs';
 import { box, btn, cap, initials, row, tabs } from './parts.mjs';
 import { writer } from '../core/say.mjs';
 import { addMonth, monthEnd, monthName, quarterName, quarterOf } from '../core/period.mjs';
 
 /* L'atelier (assets/kiwi-ai/files) arrive au premier fichier, et reste. */
-let shop = null; const workshop = () => (shop = shop || import(WORKSHOP).catch((e) => { shop = null; throw e; }));
+const workshop = () => later('files');
 /* L'app iPhone change un lien de fichier en feuille de partage (app/src/native-files.js) : le lien suffit. */
 const inApp = () => !!HTMLAnchorElement.prototype.__kiwiShareArmed;
 /* « saved » : enregistré. « shared » : parti. « ready » : le téléphone veut un doigt de plus avant d'ouvrir le partage. */

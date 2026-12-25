@@ -136,5 +136,9 @@ try {
     const p = await V.page({ start: 'tax', view: 'desktop' }); await spy(p); assert.deepEqual(await p.in((root) => [...root.querySelectorAll('.books [role=tab]')].map((b) => b.innerText)), ['Novembre', '3e trimestre', '2026']); await p.in((root) => root.querySelectorAll('.books [role=tab]')[1].click()); await press(p, '.books .files .btn'); await done(p, /Comptable-2026-T3-Cafe-Atlas\.zip/);
     await p.setOfflineMode(true); await p.in((root) => root.querySelectorAll('.books [role=tab]')[0].click()); await press(p, '.books .files .btn'); const t = await done(p, /réseau|connexion|internet|hors ligne/i); assert.ok(t); await p.close();
   });
+  await test('juste après une mise en ligne : un ancien fichier du cache est redemandé, jamais utilisé', async () => {
+    V.aged(1); const p = await V.page({ view: 'desktop' }); await spy(p); await p.run('file', { kind: 'sales', period: '2026-11' }, 'Ventes'); await press(p); await done(p, /Ventes-2026-11-Cafe-Atlas\.xlsx/); assert.deepEqual(p.errors, []); await p.close();
+    V.aged(2); const q = await V.page({ view: 'desktop' }); await spy(q); await q.run('file', { kind: 'sales', period: '2026-11' }, 'Ventes'); await press(q); await done(q, /Le fichier n’a pas pu/); await press(q); await done(q, /Ventes-2026-11-Cafe-Atlas\.xlsx/); await q.close();
+  });
 } finally { await V.stop(); }
 console.log(`${n} groupes, tout passe`); process.exit(0);

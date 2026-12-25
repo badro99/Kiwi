@@ -28,17 +28,19 @@ export function iconsUsed() {
   return Object.fromEntries([...used].sort().map((n) => { const d = /<path[^>]*\sd="([^"]+)"/.exec(fs.readFileSync(path.join(ICONS, n + '.svg'), 'utf8')); if (!d) throw new Error('icône illisible : ' + n); return [n, d[1]]; }));
 }
 const SAY = '/* Kiwi AI · fichier assemblé par tools/build-kiwi-ai.mjs. Les sources sont dans assets/kiwi-ai. */\n', COMMON = { bundle: true, write: false, minify: true, charset: 'utf8', target: ['safari15', 'chrome100'], legalComments: 'none', logLevel: 'silent' };
-/* L'atelier : un module, chargé par import() depuis ui/files.mjs. */
+const print = (code) => 'h' + createHash('sha256').update(code).digest('hex').slice(0, 10);
+/* L'atelier : un module, chargé par import() depuis ui/later.mjs. Il porte sa propre empreinte. */
 export async function buildFiles() {
   const esbuild = createRequire(path.join(ROOT, 'app/package.json'))('esbuild');
-  return SAY + (await esbuild.build({ ...COMMON, entryPoints: [path.join(ROOT, 'assets/kiwi-ai/files/index.mjs')], format: 'esm' })).outputFiles[0].text;
+  const code = SAY + (await esbuild.build({ ...COMMON, entryPoints: [path.join(ROOT, 'assets/kiwi-ai/files/index.mjs')], format: 'esm' })).outputFiles[0].text;
+  return `${code}export const PRINT="${print(code)}";\n`;
 }
 export async function build(workshop) {
-  const esbuild = createRequire(path.join(ROOT, 'app/package.json'))('esbuild'), print = createHash('sha256').update(workshop || await buildFiles()).digest('hex').slice(0, 10);
+  const esbuild = createRequire(path.join(ROOT, 'app/package.json'))('esbuild'), mark = (code) => /export const PRINT="(h[0-9a-f]{10})"/.exec(code)[1], files = mark(workshop || await buildFiles());
   const virtual = { name: 'kiwi', setup(b) {
     b.onResolve({ filter: /^kiwi:/ }, (a) => ({ path: a.path, namespace: 'kiwi' }));
     b.onLoad({ filter: /.*/, namespace: 'kiwi' }, async (a) => {
-      if (a.path === 'kiwi:files') return { contents: `export const WORKSHOP = '/assets/kiwi-ai/kiwi-ai-files.js?v=h${print}'` };
+      if (a.path === 'kiwi:later') return { contents: 'export const LATER = ' + JSON.stringify({ files: [`/assets/kiwi-ai/kiwi-ai-files.js?v=${files}`, files] }) };
       if (a.path === 'kiwi:icons') return { contents: 'export const ICONS = ' + JSON.stringify(iconsUsed()) };
       const css = fs.readdirSync(UI).filter((f) => f.endsWith('.css')).sort().map((f) => fs.readFileSync(path.join(UI, f), 'utf8')).join('\n');
       return { contents: 'export const CSS = ' + JSON.stringify((await esbuild.transform(css, { loader: 'css', minify: true, target: 'safari15' })).code.trim()) };

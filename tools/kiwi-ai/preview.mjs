@@ -29,7 +29,7 @@ const PLAY = [
   [/lente?ur|slow/i, { slow: 60000, text: 'Trop tard.' }],
 ];
 const script = (q) => { if (/quota/i.test(q)) return { status: 429 }; if (/occup/i.test(q)) return { status: 503 }; if (/panne/i.test(q)) return { f: fake({ throw: 500 }) }; const l = PLAY.find(([re]) => re.test(q)); return { f: fake(...(l ? l.slice(1) : [{ pace: 25, text: 'Je regarde vos ventes et je reviens vers vous.' }])) }; };
-const P2 = { sent: [], model: [] };
+const P2 = { sent: [], model: [], old: 0 };
 /* La caisse d'essai : ce que les fonctions du tableau de bord écrivent quand un prix change ou qu'un article se retire.
  * delay : le temps que la copie met à partir ; mode « lost » : elle ne part jamais, « refuse » : l'écriture échoue. */
 export function writeTill(db, merchant, kind, rows) {
@@ -58,7 +58,8 @@ export async function openPreview({ owner = true, now = NOW } = {}) {
       r.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8' }); const shop = await openShop(L.env, b.merchant, { now }), people = { clients: [...await shop.clients(), ...await shop.debtors()].map((c) => c.name), team: (await shop.team()).members.map((m) => m.name) };
       try { await converse({ shop, W: (await words(shop)).card, people, owner, lang: b.lang, q: b.q, history: b.history || [], guess: b.guess, emit: (e) => r.write(`data: ${JSON.stringify(e)}\n\n`), look: (n, a) => lookup(shop, n, a, b.lang, { owner, may: async () => true }), run: async (m, p) => { P2.model.push({ q: b.q, body: JSON.stringify(p) }); return { stream: await play.f.run(m, p), model: m }; } }); } catch (e) { console.error('✗ chat', e.message); r.write('data: {"error":"failed"}\n\n'); } return r.end();
     }
-    if (u.pathname === '/assets/kiwi-ai/kiwi-ai-files.js') { r.setHeader('content-type', 'text/javascript; charset=utf-8'); return r.end(workshop); }
+    /* `old` : combien de fois le cache rend encore l'ancien fichier, juste après une mise en ligne. */
+    if (u.pathname === '/assets/kiwi-ai/kiwi-ai-files.js') { r.setHeader('content-type', 'text/javascript; charset=utf-8'); return r.end(P2.old-- > 0 ? 'export const make = () => { throw new Error("ancien"); }; export const PRINT="hancien";' : workshop); }
     /* La photo d'une facture : la même petite image pour toutes. */
     if (u.pathname === '/api/expenses/receipt') { r.setHeader('content-type', 'image/png'); return r.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')); }
     if (u.pathname === '/kiwi-ai.js') { r.setHeader('content-type', 'text/javascript; charset=utf-8'); return r.end(code); }
@@ -82,7 +83,7 @@ export async function openPreview({ owner = true, now = NOW } = {}) {
     p.settle = async (ms = 900) => { await p.waitForFunction(() => { const r = document.querySelector('kiwi-ai').shadowRoot; return !r.querySelector('.mark.work, .wait'); }, { timeout: 20000 }).catch(() => errors.push('toujours en attente')); await new Promise((s) => setTimeout(s, ms)); };
     await p.settle(1100); return p;
   }
-  return { base, chrome, page, L, till, sent: P2.sent, model: P2.model, stop: async () => { await chrome.close(); srv.close(); } };
+  return { base, chrome, page, L, till, sent: P2.sent, model: P2.model, aged: (n) => { P2.old = n; }, stop: async () => { await chrome.close(); srv.close(); } };
 }
 /* Les photos : [nom, réglages, geste] */
 export const SHOTS = [
