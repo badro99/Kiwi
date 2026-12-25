@@ -17,7 +17,7 @@ import { randomInt } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { fixture } from './server-money-fixture.mjs';
 import { makeSession, SESS_COOKIE, TILL_COOKIE, tillToken, tillDeviceToken, verifyStaffPin, teamRemovedIds, findEmployeeCredential, activeEmployee, employeeToken, EMPLOYEE_COOKIE } from '../functions/auth/_lib.js';
-import { hashStaffCode } from '../functions/auth/_staff-codes.js';
+import { hashStaffCode, staffRowsOf } from '../functions/auth/_staff-codes.js';
 import { discountByDepartment } from '../functions/auth/_dashboard-door.js';
 import { onRequestGet as storeGet, onRequestPost as storePost } from '../functions/api/store.js';
 import { onRequestGet as configGet } from '../functions/api/config.js';
@@ -424,9 +424,11 @@ await ok('a code the server can no longer read: the person is known by their nam
   await plan('karim', [...TEAM(), person('twin', 'Karim', 'Caissier', { pinCode: CODE.twin, password: CODE.twin })]); unread('karim'); unread('twin'); at(AFTER);
   assert.equal(await opens('twin'), true, 'neither can be told apart: nobody who stays is shut out');
 });
+/* What the support console can do to a code row without the team page: change its code when it cannot tell whose it is
+ * (admin/_pin-change.js), so the card keeps the old one, or type a new row (admin/pins.js). */
+const recode = async (id, code = newCode()) => { CODE['new-' + id] = code; f.sql.prepare('UPDATE staff_pins SET pin = ? WHERE id = ?').run(await hashStaffCode(f.env, M, code), 'st-' + id); };
+const typed = async (id, name, code) => f.sql.prepare('INSERT INTO staff_pins (id, merchant, pin, name, role, created_ts) VALUES (?, ?, ?, ?, ?, ?)').run('st-' + id, M, await hashStaffCode(f.env, M, code), name, 'Caissier', NOW);
 await ok('a code changed from the support console, which their card does not know: it stops all the same', async () => {
-  /* admin/_pin-change.js changes the code row alone when it cannot tell whose it is: the card keeps the old code. */
-  const recode = async (id, code = newCode()) => { CODE['new-' + id] = code; f.sql.prepare('UPDATE staff_pins SET pin = ? WHERE id = ?').run(await hashStaffCode(f.env, M, code), 'st-' + id); };
   await plan(); await recode('karim');
   assert.ok(await opens('new-karim'), 'before the last day');
   at(AFTER);
@@ -446,6 +448,47 @@ await ok('a code changed from the support console, which their card does not kno
   at('2026-12-20T12:00'); doc = await start(); await recode('karim'); await recode('amal', CODE.karim);
   await post({ ...doc, members: without(doc, 'karim').map((m) => (m.id === 'amal' ? { ...m, pinCode: CODE.karim, password: CODE.karim } : m)), removed: [{ id: 'karim', ts: NOW }], former: [] });
   assert.deepEqual([(await door('karim')).staff.name, await opens('new-karim')], ['Amal Test', false], 'the code on their card is a colleague\'s now: that one stays, their real one goes');
+});
+await ok('the code on their card stops too, whoever has it now, but never a colleague\'s only one', async () => {
+  const holder = async () => (await door('karim'))?.staff?.name;
+  await plan(); await recode('karim'); await typed('nadia', 'Nadia Test', CODE.karim); at(AFTER);
+  assert.deepEqual([await holder(), await opens('new-karim')], [undefined, false], 'given in the console to somebody the team page does not know');
+  await plan(); f.sql.prepare("DELETE FROM staff_pins WHERE id = 'st-karim'").run(); await typed('hind2', 'Hind Test', CODE.karim); at(AFTER);
+  assert.deepEqual([await holder(), await opens('hind')], [undefined, true], 'given to a colleague as a second code: they keep the first');
+  await plan(); await recode('karim'); await recode('amal', CODE.karim); at(AFTER);
+  assert.deepEqual([await holder(), await opens('new-karim')], ['Amal Test', false], 'given to a colleague whose card is behind too: it is the only one they have');
+});
+await ok('every small team there can be: each code of who leaves stops, nobody who stays is left without one', async () => {
+  /* One leaves, up to two stay, up to three code rows; nobody on the team is called Zed. The rule, one row at a time:
+   * their name or the code on their card is enough to stop it, except for a colleague of the name on the row, if it is their code,
+   * or if their own row cannot be found (it may be this one) and the row does not have both the name and the code of who leaves. */
+  const theirs = (row, gone, stay, all) => {
+    const name = row.name === gone.name, code = row.pin === gone.code, twins = stay.filter((p) => p.name === row.name);
+    return (name || code) && !twins.some((p) => p.code === row.pin) && ((name && code) || twins.every((p) => all.some((r) => r.name === p.name && r.pin === p.code)));
+  };
+  let rows; const bench = { AUTH_SECRET: 'bench', DB: { prepare: () => ({ bind: () => ({ all: async () => ({ results: rows }) }) }) } };
+  const codes = [newCode(), newCode(), newCode()], people = ['Karim', 'Nadia'].flatMap((name) => [...codes, ''].map((code) => ({ name, code })));
+  const card = (p, i) => ({ id: 'p' + i, firstName: p.name, lastName: 'Test', pinCode: p.code, password: p.code });
+  const tables = codes.reduce((sets, pin) => sets.flatMap((set) => [set, ...['Karim', 'Nadia', 'Zed'].map((name) => [...set, { name, pin }])]), [[]]);
+  const staying = [[], ...people.map((p) => [p]), ...people.flatMap((p, i) => people.slice(i).filter((q) => !p.code || p.code !== q.code).map((q) => [p, q]))];
+  let worlds = 0;
+  for (const gone of people.slice(0, 4)) for (const stay of staying) for (const all of tables) {
+    rows = all.map((r, i) => ({ id: 'r' + i, pin: r.pin, name: r.name + ' Test', role: 'Caissier' })); worlds++;
+    const closed = await staffRowsOf(bench, M, [card(gone, 'x')], stay.map(card)), want = all.flatMap((r, i) => (theirs(r, gone, stay, all) ? ['r' + i] : []));
+    const say = (p) => p.name + '/' + (codes.indexOf(p.code ?? p.pin) + 1 || 'none');
+    assert.deepEqual(closed.sort(), want, `${say(gone)} leaves, ${stay.map(say).join(' + ') || 'nobody'} stay, rows ${all.map(say).join(' ')}`);
+  }
+  assert.ok(worlds > 9000, 'worlds: ' + worlds);
+});
+await ok('their name corrected since the code was published, or a second code typed under their name: all of it stops', async () => {
+  await plan(); f.sql.prepare("UPDATE staff_pins SET name = 'Karym Test' WHERE id = 'st-karim'").run(); at(AFTER);
+  assert.equal(await opens('karim'), false, 'known by their code');
+  await plan(); f.sql.prepare("UPDATE staff_pins SET name = 'Hind Test' WHERE id = 'st-karim'").run(); at(AFTER);
+  assert.deepEqual([await opens('karim'), await opens('hind')], [false, true], 'even when their old name is the name of a colleague');
+  await plan(); f.sql.prepare("UPDATE staff_pins SET name = 'Karym Test' WHERE id = 'st-karim'").run(); await typed('second', 'Karim Test', (CODE.second = newCode())); at(AFTER);
+  assert.deepEqual([await opens('karim'), await opens('second')], [false, false], 'and a second one under the new name');
+  await plan(); await typed('second', 'Karim Test', (CODE.second = newCode())); at(AFTER);
+  assert.deepEqual([await opens('karim'), await opens('second'), await opens('amal')], [false, false, true], 'known by their name');
 });
 await ok('an employee phone signed in long ago, when a session still named the code row, closes too', async () => {
   const phone = async () => (await employeeGet({ env: f.env, request: await employeeRequest('st-karim') })).status;
