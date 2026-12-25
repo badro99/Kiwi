@@ -1,8 +1,8 @@
-import { tr, $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, fmtDayY, fmtValidUntil, barcode, $$, shelf, colorLabel, renderExchNote, renderGrid, rayonOf, fmtDT, clById, clientList, lookupScan, commitEan, openClientModal, openSheet } from './sales.js?v=507';
+import { tr, $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, fmtDayY, fmtValidUntil, barcode, $$, shelf, colorLabel, renderExchNote, renderGrid, rayonOf, fmtDT, clById, clientList, lookupScan, commitEan, openClientModal, openSheet } from './sales.js?v=510';
 import { exchangeQueue, nextExchange, exchStartToast, sameArticle } from '../exchange-queue.js?v=2'; import { mountExchCut, cutFields } from './exch-cut.js?v=7'; import { mzSaleDiscount } from '../pos-maison/sale-discount.js?v=3';
-import { invReading, invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=507';
+import { invReading, invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=510';
 import { ticketDayIn, isTicketScan, bonCode, useBon } from './ticket-scan.js?v=3';
-import { _bqKey, bqActorId, syncReturnSales, freshSales, saleClient, root, state, retDayKey, retShiftDay, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistAvoirs, recordReturn, refreshOps, persistStock, stockAdd, persistDay, openVeil, closeVeil, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, merchantSlug, payExistingBalance, renderAll, creditIntent, creditRequest, creditFromServer, avoirExpired, refreshRemoteAvoirs, BY_EAN, lineUnit } from '../pos-boutique.js?v=618';
+import { _bqKey, bqActorId, syncReturnSales, freshSales, saleClient, root, state, retDayKey, retShiftDay, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistAvoirs, recordReturn, refreshOps, persistStock, stockAdd, persistDay, openVeil, closeVeil, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, merchantSlug, payExistingBalance, renderAll, creditIntent, creditRequest, creditFromServer, avoirExpired, refreshRemoteAvoirs, BY_EAN, lineUnit } from '../pos-boutique.js?v=621';
 import { retainDays, outsideWindow, windowSentence, reachDays, askLateExchange } from './return-window.js?v=12';
 import { ticketOwner } from './ticket-owner.js?v=10';
 import { windowHits, showMoreHits, moreHitsButton } from './ret-window.js?v=2';
@@ -15,7 +15,7 @@ import { receiptPrinterReady, receiptDocInput, isGiftCode, creditWord, creditLef
 import { retailModes, heldUntilText, accountOptionHtml, accountStep, avanceOptionHtml, avanceStep, dropOffMethods } from '../retail-avance.js?v=8'; import { walletCard } from '../wallet-link.js?v=1';
 const M = globalThis.KiwiMoney;
 let CX = null, CQ = null;   /* chargés à part (ils importent la caisse, pas l'inverse) : l'échange groupé (essai Amira Boutique) et le chèque reçu, qui rejoint le portefeuille (cheque-sheet.js ; absent, il s'encaisse comme avant) */
-import('./exch-combined.js?v=269').then((m) => { CX = m; }).catch(() => {});
+import('./exch-combined.js?v=272').then((m) => { CX = m; }).catch(() => {});
 import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
 
 
@@ -1434,7 +1434,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
       .bqi-form { padding: 20px 24px 8px; }
       .bqi-fg { margin-bottom: 14px; } .bqi-fg label { display: block; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: #5E6762; margin-bottom: 6px; }
       .bqi-fg input, .bqi-fg select { width: 100%; padding: 11px 13px; border: 1px solid rgba(10,15,13,.16); border-radius: 10px; font: inherit; font-size: 14px; background: var(--paper); color: var(--ink); }
-      .bqi-frow { display: flex; gap: 12px; } .bqi-frow .bqi-fg { flex: 1; }
+      .bqi-frow { display: flex; gap: 12px; } .bqi-frow .bqi-fg { flex: 1; } .bqi-fg-h { display: block; margin-top: 6px; font-size: 12px; line-height: 1.45; color: #5E6762; }
       /* Le sélecteur de couleur vient de color-palette.js (.kc-*) · rien à
          redéfinir ici, c'est tout l'intérêt. Restent la pastille cliquable de la
          ligne variante et le rappel discret de la nuance d'origine. */
@@ -1578,7 +1578,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
       :is(html[data-theme="dark"], html[data-caisse-theme="dark"]) .bqi-kpi .l,
       :is(html[data-theme="dark"], html[data-caisse-theme="dark"]) .bqi-modh > div span,
       :is(html[data-theme="dark"], html[data-caisse-theme="dark"]) .bqi-vtable th,
-      :is(html[data-theme="dark"], html[data-caisse-theme="dark"]) .bqi-fg label,
+      :is(html[data-theme="dark"], html[data-caisse-theme="dark"]) :is(.bqi-fg label, .bqi-fg-h),
       :is(html[data-theme="dark"], html[data-caisse-theme="dark"]) .bqi-help,
       :is(html[data-theme="dark"], html[data-caisse-theme="dark"]) .bqi-dashboard-only,
       :is(html[data-theme="dark"], html[data-caisse-theme="dark"]) .bqi-first span,

@@ -1,7 +1,7 @@
 /* Stock · catalog. Fonctions privées, installées au premier usage. */
 window.KiwiStockInternal.install('catalog', (S) => {
   'use strict';
-  const { STR, allCategories, allergenKeys, catLabel, countStock, currentStockFor, daysOfStock, esc, fmtMad, fmtPct, fmtUnit, getInv, getSup, lang, moveStock, nutritionKeys, openMark86, openQuickOrder, render, retailCatalog, retailSetProductStock, stCategoryOverrides, stDeletedCategories, stDeletedItems, stDemoNote, stItemOverrides, stOverlayRaw, stOverlayScope, stSaveOverlay, stShowReal, stStockOverrides, statusOf, stockBusinessDate, stockLocationId, stockUnit, stockUnitOptions, svg, t, theoreticalUsageFor, variance, servesDishes } = S;
+  const { STR, allCategories, allergenKeys, catLabel, countStock, currentStockFor, daysOfStock, esc, fmtMad, fmtPct, fmtUnit, getInv, getSup, lang, moveStock, nutritionKeys, openMark86, openQuickOrder, render, retailCatalog, retailSetProductStock, stCategoryOverrides, stDeletedCategories, stDeletedItems, stDemoNote, stItemOverrides, stOverlayRaw, stOverlayScope, stSaveOverlay, stShowReal, stStockOverrides, statusOf, stockBusinessDate, stockLocationId, stockUnit, stockUnitOptions, svg, t, theoreticalUsageFor, variance, servesDishes, ctUnit } = S;
 
   function movementLabel(...args) { return S.stockMovements.movementLabel.apply(this, args); }
 
@@ -26,7 +26,7 @@ window.KiwiStockInternal.install('catalog', (S) => {
       updatedAt: Date.now(),
     });
     stSaveOverlay();
-    window.Kiwi?.toast?.(`Fournisseur principal défini sur ${s1.supplierName} (s'applique aux prochaines livraisons)`, { type: 'success' });
+    window.Kiwi?.toast?.(t('supMainDone', s1.supplierName), { type: 'success' });
     closeTopModal();
     if (S.stPageActive) render();
   }
@@ -214,7 +214,7 @@ window.KiwiStockInternal.install('catalog', (S) => {
     const updateHelp = () => {
       const isCount = reason?.value === 'count';
       if (dlcWrap) dlcWrap.style.display = reason?.value === 'receipt' ? '' : 'none';
-      if (label) label.textContent = isCount ? `${t('moveCountQty')} (${it.unit})` : `${t('moveQty')} (${it.unit})`;
+      if (label) label.textContent = `${t(isCount ? 'moveCountQty' : 'moveQty')} (${ctUnit(it.unit)})`;
       if (help) help.textContent = isCount
         ? t('moveCountHelp')
         : ['receipt', 'return'].includes(reason?.value) ? t('moveInHelp') : t('moveOutHelp');
@@ -225,7 +225,7 @@ window.KiwiStockInternal.install('catalog', (S) => {
       const why = reason?.value || 'manual';
       const note = scope.querySelector('[data-stock-move-note]')?.value.trim() || '';
       if (!(value >= 0) || (why !== 'count' && value <= 0)) {
-        window.Kiwi.toast('Indiquez une quantité valide.', { type: 'warning' }); return;
+        window.Kiwi.toast(t('qtyBad'), { type: 'warning' }); return;
       }
       const ref = `manual-${Date.now().toString(36)}`;
       if (why === 'count') countStock(it, value, ref);
@@ -235,7 +235,7 @@ window.KiwiStockInternal.install('catalog', (S) => {
           dlc ? { expiresAt: new Date(dlc + 'T23:59:59').getTime() } : null);
         if (it.retail && retailCatalog() && !moved) return;   // refus déjà dit par le catalogue : le formulaire reste ouvert
       }
-      closeTopModal(); window.Kiwi.toast('Mouvement de stock enregistré.', { type: 'success' });
+      closeTopModal(); window.Kiwi.toast(t('mItMoveOk'), { type: 'success' });
       if (S.stPageActive) render();
     });
     wireDismiss(scope);
@@ -257,14 +257,14 @@ window.KiwiStockInternal.install('catalog', (S) => {
       body: `
         <div class="st-md-2col">
           <div>
-            <div class="st-md-col-t">État actuel</div>
+            <div class="st-md-col-t">${esc(t('mItNow'))}</div>
             <div class="st-md-pair"><span class="l">${esc(t('mItStockActual'))}</span><span class="v">${esc(fmtUnit(cur, it.unit))}</span></div>
             <div class="st-md-pair"><span class="l">${esc(t('mItParR'))}</span><span class="v">${esc(fmtUnit(it.parLevel, it.unit))}</span></div>
-            <div class="st-md-pair"><span class="l">${esc(t('mItReorderR'))}</span><span class="v">${esc(fmtUnit(it.reorderLevel, it.unit))}</span></div>
+            <div class="st-md-pair"><span class="l">${esc(t('mItReorderR'))}</span><span class="v">${esc(fmtUnit(it.lowAt || it.reorderLevel, it.unit))}</span></div>
             <div class="st-md-pair"><span class="l">${esc(t('mItValue'))}</span><span class="v">${esc(fmtMad(cur * it.costPerUnit))}</span></div>
-            <div class="st-md-pair"><span class="l">${esc(t('mItCost'))}</span><span class="v">${esc(fmtMad(it.costPerUnit))} / ${esc(it.unit)}</span></div>
-            <div class="st-md-pair"><span class="l">${esc(t('mItVarW'))}</span><span class="v" style="color:var(--${Math.abs(v) <= 5 ? 'n-600' : Math.abs(v) <= 15 ? 'warning' : 'danger'});">${esc(fmtPct(v))}</span></div>
-            <div class="st-md-pair"><span class="l">${esc(t('mItDaysL'))}</span><span class="v">${days >= 999 ? '·' : Math.round(days) + ' j'}</span></div>
+            <div class="st-md-pair"><span class="l">${esc(t('mItCost'))}</span><span class="v">${esc(fmtMad(it.costPerUnit))} / ${esc(ctUnit(it.unit))}</span></div>
+            <div class="st-md-pair"><span class="l">${esc(t('mItVarW'))}</span><span class="v" style="color:var(--${Math.abs(v) <= 5 ? 'n-600' : Math.abs(v) <= 15 ? 'warning' : 'danger'});">${v == null ? '·' : esc(fmtPct(v))}</span></div>
+            <div class="st-md-pair"><span class="l">${esc(t('mItDaysL'))}</span><span class="v">${days == null || days >= 999 ? '·' : esc(t('dayShort', Math.round(days)))}</span></div>
           </div>
           <div>
             ${stShowReal() ? renderRealItemMovementSummary(it) : `
@@ -297,13 +297,13 @@ window.KiwiStockInternal.install('catalog', (S) => {
                 <div class="v">${esc(fmtMad(it.costPerUnit * (0.92 + Math.random() * 0.15)))} / ${esc(it.unit)}</div>
                 <div style="font-size:11px; color:var(--n-500);">★ ${s.rating.toFixed(1)}</div>
               </div>
-            `).join('') : `<div style="padding:9px 4px; font-size:12.5px; color:var(--n-500);">Aucun fournisseur alternatif identifié dans cette catégorie.</div>`}
+            `).join('') : `<div style="padding:9px 4px; font-size:12.5px; color:var(--n-500);">${esc(t('altNone'))}</div>`}
           </div>
         </div>`}
       `,
       foot: `
         ${servesDishes() ? `<button class="st-btn" data-stock-mark-86 data-item-name="${esc(it.name)}">${esc(t('mItMark'))}</button>` : ''}
-        ${stShowReal() ? `<button class="st-btn" data-stock-detail-move data-item-id="${esc(it.id)}">${svg('swap', 12)}<span>Mouvement</span></button>` : ''}
+        ${stShowReal() ? `<button class="st-btn" data-stock-detail-move data-item-id="${esc(it.id)}">${svg('swap', 12)}<span>${esc(t('mItMove'))}</span></button>` : ''}
         <button data-activation=write class="st-btn" data-stock-detail-edit data-item-id="${esc(it.id)}">${svg('edit', 12)}<span>${esc(t('mItEdit'))}</span></button>
         <button data-activation=write class="st-btn" data-stock-detail-delete data-item-id="${esc(it.id)}" style="color:#9a1f1f; border-color:rgba(154,31,31,0.35);">${esc(t('mItDelete'))}</button>
         <button class="st-btn" data-dismiss-modal>${esc(t('mItClose'))}</button>
@@ -610,7 +610,8 @@ window.KiwiStockInternal.install('catalog', (S) => {
     };
   }
 
-  function openAddItem() { openItemForm(null); }
+  /* Boutique : un nouvel article a un prix de vente et des tailles, donc la fiche produit, pas ce formulaire. */
+  function openAddItem() { const add = retailCatalog() && window.Kiwi.handlers['bqx-new']; if (add) add(); else openItemForm(null); }
 
   function openEditItem(itemId) {
     const it = getInv().find(x => x.id === itemId);
@@ -663,6 +664,7 @@ window.KiwiStockInternal.install('catalog', (S) => {
       .st-if-num.wide .st-if-in { padding-inline-end: 96px; }
       .st-if-unit { position: absolute; inset-inline-end: 12px; top: 50%; max-width: 56%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transform: translateY(-50%); font: 500 12px var(--sans); color: var(--n-500); pointer-events: none; }
       .st-if-hint { font-size: 11.5px; line-height: 1.45; color: var(--n-500); }
+      .st-if-read { display: flex; align-items: center; min-height: 40px; font: 600 16px var(--sans); font-variant-numeric: tabular-nums; }
       .st-if-use { justify-self: start; align-self: start; margin-top: 2px; padding: 5px 10px; border: 1px solid var(--n-200); border-radius: 8px; background: transparent; color: var(--atlas); font: 600 12px var(--sans); cursor: pointer; }
       .st-if-use:hover { background: color-mix(in srgb, var(--atlas) 8%, transparent); }
       .st-if-use:focus-visible { outline: 2px solid var(--atlas); outline-offset: 2px; }
@@ -711,6 +713,11 @@ window.KiwiStockInternal.install('catalog', (S) => {
 
   function openItemForm(existing) {
     const isEdit = !!existing;
+    /* Boutique : le stock se tient par taille, un total corrigé ici irait tout sur la première ; ni litres, ni
+       allergènes sur une robe. `shown` : ce que le champ montrait. Une vente passée pendant la saisie n'est pas défaite. */
+    const shop = isEdit && existing.retail ? retailCatalog() : null;
+    const sized = !!shop && (shop.listVariants(existing.id) || []).length > 1;
+    const shown = isEdit ? stItemVal(currentStockFor(existing)) : '';
     const reorderSugg = isEdit ? reorderSuggestionFor(existing) : null;
     const title = isEdit ? t('editItemTitle') : t('addItemTitle');
     const cta = isEdit ? t('editItemBtn') : t('addItemBtn');
@@ -753,26 +760,30 @@ window.KiwiStockInternal.install('catalog', (S) => {
                 </div>
                 <span class="st-if-err" id="st-if-e-newcat" data-st-if-err="newcat" hidden>${esc(t('itemNewCatErr'))}</span>
               </div>
-              <label class="st-if-f">
+              ${shop ? '' : `<label class="st-if-f">
                 <span class="st-if-l">${esc(t('addItemUnit'))}</span>
                 <select class="st-if-in" data-stock-add-unit>${unitOptions}</select>
               </label>
-            </div>
+            </div>`}
             <label class="st-if-f">
               <span class="st-if-l">${esc(t('addItemSupplier'))}${opt}</span>
               <select class="st-if-in" data-stock-add-sup>${supOpts}</select>
               ${sups.length ? '' : `<span class="st-if-hint">${esc(t('itemNoSupplier'))}</span>`}
-            </label>
+            </label>${shop ? '</div>' : ''}
             ${S.stockSourcing && !retailCatalog() ? S.stockSourcing.formField(existing, getInv()) : ''}
           </section>
           <section class="st-if-sec">
             <h4>${esc(t('itemSecStock'))}</h4>
             <div class="st-if-grid three">
-              <label class="st-if-f">
+              ${sized ? `<div class="st-if-f">
                 <span class="st-if-l">${esc(t('addItemStock'))}</span>
-                ${num('current', existing != null ? stItemVal(currentStockFor(existing)) : '')}
+                <b class="st-if-read">${esc(fmtUnit(currentStockFor(existing), existing.unit))}</b>
+                <button type="button" class="st-if-use" data-st-if-sizes>${esc(t('itemBySize'))}</button>
+              </div>` : `<label class="st-if-f">
+                <span class="st-if-l">${esc(t('addItemStock'))}</span>
+                ${num('current', shown)}
                 ${isEdit ? '' : `<span class="st-if-hint">${esc(t('itemStockHint'))}</span>`}
-              </label>
+              </label>`}
               <label class="st-if-f">
                 <span class="st-if-l">${esc(t('addItemPar'))}${opt}</span>
                 ${num('par', stItemVal(existing?.parLevel))}
@@ -793,7 +804,7 @@ window.KiwiStockInternal.install('catalog', (S) => {
               ${num('cost', stItemVal(existing?.costPerUnit), ' wide')}
             </label>
           </section>
-          ${nutrientSection(existing)}
+          ${shop ? '' : nutrientSection(existing)}
         </div>
       `,
       foot: `<button class="st-btn" data-dismiss-modal>${esc(STR[lang()].btnCancel || 'Annuler')}</button><button data-activation=write class="st-btn primary" data-stock-add-confirm>${esc(cta)}</button>`,
@@ -803,7 +814,7 @@ window.KiwiStockInternal.install('catalog', (S) => {
     wireDismiss(scope);
     /* Attach listeners synchronously — the modal markup is already in DOM by now
      * (interactive.js's modal() appendChild is synchronous) so we don't need rAF. */
-    try { wireCatNewToggle(scope); wireNutrition(scope, existing); } catch (err) { console.error('wireItemForm failed', err); }
+    try { wireCatNewToggle(scope); if (!shop) wireNutrition(scope, existing); } catch (err) { console.error('wireItemForm failed', err); }
     const q = (sel) => scope?.querySelector(sel);
     const mark = (key, msg) => {
       const e = q(`[data-st-if-err="${key}"]`);
@@ -814,14 +825,15 @@ window.KiwiStockInternal.install('catalog', (S) => {
     /* The unit follows every quantity, and the reorder hint says what an
        empty field will mean before it is saved. */
     const paintUnits = () => {
-      const u = stockUnit(q('[data-stock-add-unit]')?.value);
-      scope?.querySelectorAll('[data-st-if-unit]').forEach((el) => { el.textContent = el.dataset.stIfUnit === 'cost' ? `MAD / ${u}` : u; });
+      const u = shop ? existing.unit : stockUnit(q('[data-stock-add-unit]')?.value);
+      scope?.querySelectorAll('[data-st-if-unit]').forEach((el) => { el.textContent = el.dataset.stIfUnit === 'cost' ? `MAD / ${ctUnit(u)}` : ctUnit(u); });
       const hint = q('[data-st-if-reorder-hint]');
       if (!hint) return;
       const r = stItemNum(q('[data-stock-add-reorder]')?.value);
       const p = stItemNum(q('[data-stock-add-par]')?.value);
-      if (!r.empty) { hint.textContent = t('itemReorderHint'); return; }
       const auto = Math.max(0, Math.round((p.n || 0) * 0.4));
+      if (shop) { hint.textContent = t('itemReorderAt', fmtUnit(shop.lowAt({ reorderLevel: r.empty ? auto : r.n }), u)); return; }
+      if (!r.empty) { hint.textContent = t('itemReorderHint'); return; }
       hint.textContent = auto > 0 ? t('itemReorderAuto', fmtUnit(auto, u)) : t('itemReorderNone');
     };
     q('[data-st-if-reorder-use]')?.addEventListener('click', (ev) => {
@@ -832,6 +844,7 @@ window.KiwiStockInternal.install('catalog', (S) => {
       f.dispatchEvent(new Event('input', { bubbles: true }));
       f.focus();
     });
+    q('[data-st-if-sizes]')?.addEventListener('click', () => { closeTopModal(); window.Kiwi.handlers['bqx-open']?.(null, existing.id); });
     q('[data-stock-add-unit]')?.addEventListener('change', paintUnits);
     ['name', 'current', 'par', 'reorder', 'cost'].forEach((k) => q(`[data-stock-add-${k}]`)?.addEventListener('input', () => { mark(k, ''); paintUnits(); }));
     q('[data-stock-add-cat]')?.addEventListener('change', () => mark('newcat', ''));
@@ -864,7 +877,17 @@ window.KiwiStockInternal.install('catalog', (S) => {
         const costPerUnit = nCost.empty ? 0 : nCost.n;
         /* Never the par level any more: a new article has the stock the
            merchant typed (required), an edited one keeps its own if cleared. */
-        const currentStock = nCur.empty ? (existing ? currentStockFor(existing) : 0) : nCur.n;
+        const kept = isEdit && (nCur.empty || String(q('[data-stock-add-current]')?.value).trim() === shown);
+        const currentStock = kept ? currentStockFor(existing) : nCur.n || 0;
+        if (shop) {
+          if (!kept && !Number.isInteger(currentStock)) { retailSetProductStock(existing.id, currentStock, 'comptage'); return; }
+          shop.updateProduct(existing.id, { name, categoryId: category, ...(nCost.empty ? {} : { cost: costPerUnit }), supplierId: supplierRow?.id || '', parLevel, reorderLevel });
+          if (!kept) retailSetProductStock(existing.id, currentStock, 'comptage');
+          closeTopModal();
+          window.Kiwi.toast(t('editItemToast', name), { type: 'success' });
+          if (S.stPageActive) render();
+          return;
+        }
         const nutritionData = readNutrition(scope);
         const nutritionPatch = { nutrition: nutritionData.nutrition, gramsPerUnit: nutritionData.gramsPerUnit };
         if (nutritionData.allergens !== undefined) nutritionPatch.allergens = nutritionData.allergens;
@@ -873,18 +896,6 @@ window.KiwiStockInternal.install('catalog', (S) => {
 
         if (isEdit) {
           const before = currentStockFor(existing);
-          if (existing.retail && retailCatalog()) {
-            if (!Number.isInteger(currentStock)) { retailSetProductStock(existing.id, currentStock, 'comptage'); return; }
-            retailCatalog().updateProduct(existing.id, {
-              name, categoryId: category, cost: costPerUnit, supplierId: supplierRow?.id || '',
-              parLevel, reorderLevel,
-            });
-            retailSetProductStock(existing.id, currentStock, 'comptage');
-            closeTopModal();
-            window.Kiwi.toast(t('editItemToast', name), { type: 'success' });
-            if (S.stPageActive) render();
-            return;
-          }
           // Edit path: update overlay (or user item directly)
           if (existing.id.startsWith('usr-')) {
             const i = S.stUserItems.findIndex(x => x.id === existing.id);

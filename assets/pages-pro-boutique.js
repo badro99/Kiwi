@@ -1309,7 +1309,7 @@ const _arVariants = (n) => _bqxArCount(n, 'متغيّر واحد', 'متغيّر
 const _BQX_SH = {
   fr: {
     close: 'Fermer', fixStock: 'Corriger le stock', edit: 'Modifier le produit', delete: 'Supprimer', cancel: 'Annuler',
-    notFound: 'Produit introuvable.', noCat: 'Divers', cur: 'MAD', inStock: '{n} en stock',
+    notFound: 'Produit introuvable.', noCat: 'Divers', cur: 'MAD', lowAt: 'alerte à {n}', inStock: '{n} en stock',
     tPrice: 'Prix de vente', costGap: 'Coût {cost} MAD · écart {gap} MAD', costOver: 'Coût {cost} MAD, au-dessus du prix',
     costNone: 'Coût d’achat non renseigné',
     tStock: 'En stock', noVariant: 'Aucune variante',
@@ -1385,7 +1385,7 @@ const _BQX_SH = {
   },
   en: {
     close: 'Close', fixStock: 'Correct the stock', edit: 'Edit product', delete: 'Delete', cancel: 'Cancel',
-    notFound: 'Product not found.', noCat: 'Other', cur: 'MAD', inStock: '{n} in stock',
+    notFound: 'Product not found.', noCat: 'Other', cur: 'MAD', lowAt: 'alert at {n}', inStock: '{n} in stock',
     tPrice: 'Selling price', costGap: 'Cost {cost} MAD · gap {gap} MAD', costOver: 'Cost {cost} MAD, above the price',
     costNone: 'Purchase cost not entered',
     tStock: 'In stock', noVariant: 'No variants',
@@ -1461,7 +1461,7 @@ const _BQX_SH = {
   },
   ar: {
     close: 'إغلاق', fixStock: 'تصحيح المخزون', edit: 'تعديل المنتج', delete: 'حذف', cancel: 'إلغاء',
-    notFound: 'المنتج غير موجود.', noCat: 'متفرقات', cur: 'درهم', inStock: '{n} في المخزون',
+    notFound: 'المنتج غير موجود.', noCat: 'متفرقات', cur: 'درهم', lowAt: 'تنبيه عند {n}', inStock: '{n} في المخزون',
     tPrice: 'سعر البيع', costGap: 'التكلفة {cost} درهم · الفرق {gap} درهم', costOver: 'التكلفة {cost} درهم، أعلى من السعر',
     costNone: 'تكلفة الشراء غير مُدخلة',
     tStock: 'في المخزون', noVariant: 'لا متغيّرات',
@@ -1789,7 +1789,7 @@ function _bqxProductBody(pid) {
 const _bqxSrcHtml = (pid) => (import(new URL('assets/boutique-sourcing.js?v=3', document.baseURI).href).catch(() => {}), `<div data-bqs-slot="${_esc(pid)}"></div>`);   // fournisseurs en concurrence : assets/boutique-sourcing.js, chargé à la première fiche, remplit la place
 function _bqxSheetSub(data) {
   const t = _bqxShT();
-  return `${data.category ? data.category.name : t.noCat} · ${_bqxPrice(data.product.priceMAD)} ${t.cur} · ${_bqxPfFill(t.inStock, { n: data.stock })}`;
+  return `${data.category ? data.category.name : t.noCat} · ${_bqxPrice(data.product.priceMAD)} ${t.cur} · ${_bqxPfFill(t.inStock, { n: data.stock })} · ${_bqxPfFill(t.lowAt, { n: CAT().lowAt(data.product) })}`;
 }
 
 let _bqxSzMod = null, _bqxSzView = null; const _bqxSz = () => (_bqxSzMod ? Promise.resolve(_bqxSzMod) : import(new URL('assets/boutique-sizes.js?v=48', document.baseURI).href).then((m) => (_bqxSzMod = m)));
@@ -2886,7 +2886,8 @@ const _BQX_PF = {
     kindsOther: { tu: ['Pièce unique', 'Sans taille'], taille: ['Formats', 'S · M · L'], pointure: ['Pointure', 'Pointures'] },
     price: 'Prix de vente', priceErr: 'Indiquez le prix de vente.', priceZero: 'Le prix de vente doit être supérieur à 0.',
     moneyBad: 'Écrivez un montant, par exemple 149,90.', costErr: 'Indiquez ce que vous avez payé la pièce : sans le coût d’achat, Kiwi ne calcule ni votre marge ni la valeur de votre stock.',
-    cost: 'Coût d’achat', optional: 'facultatif',
+    cost: 'Coût d’achat', optional: 'facultatif', secStock: 'Stock', low: 'Alerte stock bas', lowErr: 'Écrivez un nombre entier à partir de 1, ou laissez vide.',
+    lowHint: 'Kiwi vous prévient quand il en reste ce nombre ou moins au total, puis quand il n’en reste plus. Laissé vide : {n}.',
     gap: 'Prix moins coût : {gap} MAD, soit {pct} % du prix de vente.',
     gapNeg: 'Le coût dépasse le prix de vente de {gap} MAD.',
     gapNone: 'Ajoutez le coût d’achat pour voir l’écart avec le prix de vente.',
@@ -2913,7 +2914,8 @@ const _BQX_PF = {
     kindsOther: { tu: ['Single piece', 'No size'], taille: ['Formats', 'S · M · L'], pointure: ['Shoe size', 'Shoe sizes'] },
     price: 'Selling price', priceErr: 'Enter the selling price.', priceZero: 'The selling price must be above 0.',
     moneyBad: 'Enter an amount, for example 149.90.', costErr: 'Enter what you paid for one piece: without the purchase cost, Kiwi can work out neither your margin nor your stock value.',
-    cost: 'Purchase cost', optional: 'optional',
+    cost: 'Purchase cost', optional: 'optional', secStock: 'Stock', low: 'Low-stock alert', lowErr: 'Enter a whole number from 1, or leave it empty.',
+    lowHint: 'Kiwi tells you when this many or fewer are left in total, then when none are left. Left empty: {n}.',
     gap: 'Price minus cost: {gap} MAD, {pct}% of the selling price.',
     gapNeg: 'The cost is {gap} MAD above the selling price.',
     gapNone: 'Add the purchase cost to see the gap with the selling price.',
@@ -2940,7 +2942,8 @@ const _BQX_PF = {
     kindsOther: { tu: ['قطعة واحدة', 'بدون مقاس'], taille: ['أحجام', 'S · M · L'], pointure: ['مقاس الحذاء', 'مقاسات الأحذية'] },
     price: 'سعر البيع', priceErr: 'أدخل سعر البيع.', priceZero: 'يجب أن يكون سعر البيع أكبر من 0.',
     moneyBad: 'أدخل مبلغاً، مثلاً 149,90.', costErr: 'أدخل ما دفعته مقابل القطعة: بدون تكلفة الشراء لا يحسب Kiwi هامش ربحك ولا قيمة مخزونك.',
-    cost: 'تكلفة الشراء', optional: 'اختياري',
+    cost: 'تكلفة الشراء', optional: 'اختياري', secStock: 'المخزون', low: 'تنبيه نقص المخزون', lowErr: 'أدخل عدداً صحيحاً ابتداءً من 1، أو اترك الخانة فارغة.',
+    lowHint: 'ينبّهك Kiwi عندما يبقى هذا العدد أو أقل في المجموع، ثم عند نفاد المخزون. إن تُرك فارغاً: {n}.',
     gap: 'السعر ناقص التكلفة: {gap} درهم، أي {pct}٪ من سعر البيع.',
     gapNeg: 'التكلفة تتجاوز سعر البيع بـ {gap} درهم.',
     gapNone: 'أضف تكلفة الشراء لترى الفرق مع سعر البيع.',
@@ -3079,6 +3082,11 @@ function _bqxPfCss() {
  * n'en a qu'un. Il ne saurait pas quoi y mettre, et le remplirait au hasard.
  * La valeur DÉJÀ posée reste en base et ressort le jour où il ouvre le second
  * (voir le `undefined` à l'enregistrement). */
+/* « Fixez un seuil par article » : la fiche du produit ne le demandait nulle part (25 déc. 2026). */
+function _bqxLowField(p) {
+  const t = _bqxPfT(), n = CAT().lowAt({});
+  return `<section class="bqx-pf-sec"><h4>${_esc(t.secStock)}</h4><label class="bqx-pf-f"><span class="bqx-pf-l">${_esc(t.low)}<span class="bqx-pf-tag">${_esc(t.optional)}</span></span><input class="bqx-pf-in" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="${n}" value="${p.reorderLevel >= 1 ? Math.floor(p.reorderLevel) : ''}" data-bqx-low aria-describedby="bqx-pf-e-low" /><span class="bqx-pf-hint">${_esc(_bqxPfFill(t.lowHint, { n }))}</span><span class="bqx-pf-err" id="bqx-pf-e-low" data-bqx-pf-err="low" hidden>${_esc(t.lowErr)}</span></label></section>`;
+}
 function _bqxSkuField(sku) {
   if (_bqxSoleStore()) return '';
   const t = _bqxPfT();
@@ -3211,7 +3219,7 @@ function _bqxPfBody(p, catSel) {
           </div>
           <p class="bqx-pf-gap" data-bqx-pf-gap aria-live="polite"></p>
           ${p ? _bqxSkuField(p.sku) : ''}
-        </section>
+        </section>${p ? _bqxLowField(p) : ''}
         ${(!p && boutique && _bqxSzMod) ? _bqxSzMod.totalFieldHtml(_bqxPfLang(), kindSel) + (_bqxSzMod.codeFieldHtml ? _bqxSzMod.codeFieldHtml(_bqxPfLang(), kindSel) : '') : ''}${p ? _bqxAbField(p) : _bqxAbField(null)}
       </div>
       <aside class="bqx-pf-side">
@@ -3249,13 +3257,15 @@ function _bqxPfRead(b) {
   _bqxPfMark(b, 'price', !!priceMsg, priceMsg);
   const costMsg = cost.bad ? t.moneyBad : !(cost.n > 0) ? t.costErr : '';   // exigé (owner, 26 nov. 2026) ; les anciens sans coût : boutique-cost-nudge.js
   _bqxPfMark(b, 'cost', !!costMsg, costMsg);
-  if (!name || priceMsg || costMsg || (b.__kbsNameTaken && b.__kbsNameTaken())) return null;
+  const lowIn = b.querySelector('[data-bqx-low]'), low = lowIn ? _bqxMoneyIn(lowIn.value) : { empty: true }, lowBad = !low.empty && !(low.n >= 1 && Number.isInteger(low.n));
+  _bqxPfMark(b, 'low', lowBad);
+  if (!name || priceMsg || costMsg || lowBad || (b.__kbsNameTaken && b.__kbsNameTaken())) return null;
   /* No card checked = the product carries a kind this trade does not list
      (retail-scan writes « unite »). Left as it is, never rewritten to the
      first card: the old select did exactly that on every save. */
   const kind = b.querySelector('[data-bqx-kind]:checked');
   return {
-    name, priceMAD: price.n, cost: cost.empty ? 0 : cost.n,
+    name, priceMAD: price.n, cost: cost.empty ? 0 : cost.n, reorderLevel: lowIn ? low.n || 0 : undefined,
     categoryId: b.querySelector('[data-bqx-cat]').value || null,
     kind: kind ? kind.value : undefined, ...(b.__kiwiTillPhoto || {}),
   };
@@ -3309,7 +3319,7 @@ function _bqxPfWire(b, p) {
 
   nameIn.addEventListener('input', () => { _bqxPfMark(b, 'name', false); paintCard(); });
   priceIn.addEventListener('input', () => { _bqxPfMark(b, 'price', false); paintCard(); paintGap(); });
-  costIn.addEventListener('input', () => { _bqxPfMark(b, 'cost', false); paintGap(); });
+  costIn.addEventListener('input', () => { _bqxPfMark(b, 'cost', false); paintGap(); }); q('[data-bqx-low]')?.addEventListener('input', () => _bqxPfMark(b, 'low', false));
   catIn.addEventListener('change', paintCard);
   /* Entrée enregistre, comme le bouton du pied. */
   b.querySelector('[data-bqx-pf]').addEventListener('keydown', (e) => {
@@ -3419,7 +3429,7 @@ handlers['bqx-prod-edit-save'] = (_el, arg) => {
     categoryId: f.categoryId,
     kind: f.kind, art: f.art, artPicked: f.artPicked,
     priceMAD: f.priceMAD,
-    cost: f.cost,
+    cost: f.cost, reorderLevel: f.reorderLevel,
     ...(_bqxMedia ? _bqxMedia.value() : {}),   // photo, video ; ⚠ PHOTO_RULE : + les photos 2 à 5 avec la boutique en ligne
     /* Le champ n'est affiché qu'aux comptes multi-magasins. `undefined` quand il
        est absent, jamais '' : updateProduct ne touche que les clés fournies, et

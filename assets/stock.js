@@ -323,12 +323,21 @@
     Object.assign(stStockOverrides, s.stockOv || {});
   }
 
+  /* Qui lit ce stock hors de sa page le fait venir, une fois par commerce : l'accueil (« Stock à recommander »),
+     le point du matin, la cloche, le coût des recettes. Sur un appareil neuf, ils disaient « Aucune alerte » tant
+     que personne n'avait ouvert la page Stock. Une boutique a son catalogue, qui se lit déjà tout seul. */
+  let stWantedSlug = '';
+  const stWanted = () => {
+    try {
+      const s = stShowReal() && !isRetailStock() ? window.KiwiCloudDoc.slugFor(currentVenueId()) : '';
+      if (s && s !== stWantedSlug) { stWantedSlug = s; setTimeout(() => { try { stCloudBind(); } catch (_) {} }, 0); }
+    } catch (_) {}
+    stEnsureOverlay();
+  };
+
   /* Premier contact avec ce magasin dans cette page : on récupère d'abord ce
    * qu'un ANCIEN identifiant de venue aurait laissé orphelin sur ce navigateur,
-   * puis on lit la copie serveur. Appelé depuis showPage() — le stock n'a aucun
-   * consommateur en arrière-plan, contrairement à l'équipe dont les codes
-   * alimentent la caisse, donc il n'y a rien à hydrater tant que personne ne
-   * regarde. */
+   * puis on lit la copie serveur. Appelé depuis showPage() et stWanted(). */
   function stCloudBind() {
     if (!window.KiwiCloudDoc || !stShowReal()) return;
     const vid = currentVenueId();
@@ -403,15 +412,17 @@
   const fmtUnit = (q, u) => {
     const v = Math.round((+q || 0) * 1000) / 1000;
     const dec = (String(v).split('.')[1] || '').length;
-    /* « 30 bottes », « 2 unités », mais « 30 kg » : seul un mot entier prend sa marque, et en français. */
-    return `${fmtNum(v, dec)} ${lang() === 'fr' && Math.abs(v) >= 2 ? String(u || '').replace(/^[a-zà-ÿ]{3,}(?= |$)/i, (w) => (/[sxz]$/i.test(w) ? w : w + 's')) : u}`;
+    /* « 30 bottes », « 3 bocaux », « 2 sacs de 5 kg », mais « 30 kg » : le premier mot entier prend sa marque ; « 15 pieces » et « 5 قطع » ailleurs. */
+    return `${fmtNum(v, dec)} ${lang() !== 'fr' ? ctUnit(u, v) : String(u || '').replace(/^[a-zà-ÿ]{3,}(?= |$)/i, (w) => ctUnit(w, v))}`;
   };
   const unitApi = () => window.KiwiRestaurantUnits;
   const stockUnit = (value) => unitApi()?.normalize?.(value) || 'unité';
   const normalizeStockItem = (item) => ({ ...(item || {}), unit: stockUnit(item?.unit) });
   const stockUnitOptions = (value) => {
     const selected = stockUnit(value);
-    return (unitApi()?.list?.() || []).map((unit) => `<option value="${esc(unit.id)}"${unit.id === selected ? ' selected' : ''}>${esc(unit.label)}</option>`).join('');
+    const long = { mg: ['Milligram (mg)', 'ملغرام (ملغ)'], g: ['Gram (g)', 'غرام (غ)'], kg: ['Kilogram (kg)', 'كيلوغرام (كغ)'], ml: ['Millilitre (ml)', 'ملليلتر (مل)'], cl: ['Centilitre (cl)', 'سنتيلتر (سل)'], L: ['Litre (L)', 'لتر (ل)'] };
+    const label = (unit) => (lang() === 'fr' ? unit.label : long[unit.id] ? long[unit.id][lang() === 'ar' ? 1 : 0] : ctUnit(unit.id).replace(/^[a-z]/, (c) => c.toUpperCase()));
+    return (unitApi()?.list?.() || []).map((unit) => `<option value="${esc(unit.id)}"${unit.id === selected ? ' selected' : ''}>${esc(label(unit))}</option>`).join('');
   };
   const fmtPct = (n, dec = 1) => `${n > 0 ? '+' : ''}${fmtNum(n, dec)} %`;
   const fmtDateShort = (iso) => {
@@ -547,12 +558,19 @@
     const C = retailCatalog();
     if (C) {
       const suppliers = new Map((retailProcurementDoc().suppliers || []).map((s) => [String(s.id), s]));
+      const sold = new Map(), since = Date.now() - 14 * 864e5;   // pièces vendues, comme la carte « Stock à recommander » (daterange/cards.js)
+      try {
+        (window.KiwiSales?.list?.(currentVenueId()) || []).forEach((s) => {
+          if (!(+s.ts >= since) || (/^Livraison re[çc]ue/i.test(s.label || '') && !/^(delivery|livraison)$/i.test(s.method || ''))) return;
+          (s.lines || []).forEach((l) => { if (l?.itemId) sold.set(String(l.itemId), (sold.get(String(l.itemId)) || 0) + Math.max(0, +l.qty || 0)); });
+        });
+      } catch (_) {}
       return (C.listProducts() || []).map((p) => ({
         id: p.id, name: p.name, category: p.categoryId || '_uncat', unit: 'pièce',
         supplier: suppliers.get(String(p.supplierId || ''))?.name || '', supplierId: p.supplierId || '',
         stockGap: (C.listVariants?.(p.id) || []).reduce((n, v) => n + Math.min(0, +(v.ledgerStock ?? v.stock) || 0), 0), currentStock: C.productStock(p.id), parLevel: Math.max(0, +p.parLevel || 0),
         reorderLevel: Math.max(0, +p.reorderLevel || 0), lowAt: C.lowAt?.(p) || 0, costPerUnit: Math.max(0, +p.cost || 0),
-        priceMAD: Math.max(0, +p.priceMAD || 0), usageThisWeek: 0, theoreticalUsage: 0,
+        priceMAD: Math.max(0, +p.priceMAD || 0), usageThisWeek: (sold.get(String(p.id)) || 0) / 2, theoreticalUsage: 0,
         lastDelivery: null, deliveryFrequency: '·', retail: true,
       }));
     }
@@ -635,22 +653,26 @@
    * explicit positive reorder threshold and durable ledger history; an absent
    * snapshot is never interpreted as zero stock. */
   function briefingStockItems() {
+    stWanted();
     return getInv().map((it) => {
       const threshold = Number(it && it.reorderLevel);
       let history = [], balance = null;
       try {
-        if (window.KiwiInventory?.history && window.KiwiInventory?.balance) {
+        if (it.retail) { history = [it]; balance = it.currentStock; }   // boutique : le catalogue tient le compte par taille, le registre n'a pas de ligne au nom de l'article
+        else if (window.KiwiInventory?.history && window.KiwiInventory?.balance) {
           const locationId = stockLocationId();
           history = window.KiwiInventory.history(it.id, { locationId }) || [];
           if (history.length) balance = window.KiwiInventory.balance(it.id, { locationId });
         }
       } catch (_) { history = []; balance = null; }
+      const tracked = history.length > 0 && Number.isFinite(threshold) && threshold > 0;
       return {
-        id: String(it.id || ''), name: String(it.name || ''), unit: String(it.unit || ''),
+        id: String(it.id || ''), name: String(it.name || ''), unit: String(it.unit || ''), retail: !!it.retail,
+        status: tracked ? stockAlertState(it, balance).status : '', left: tracked ? fmtUnit(Math.max(0, +balance || 0), it.unit) : '',
         balance: Number.isFinite(+balance) ? +balance : null,
         threshold: Number.isFinite(threshold) && threshold > 0 ? threshold : null,
         par: Number.isFinite(+it.parLevel) && +it.parLevel > 0 ? +it.parLevel : null,
-        supplier: String(it.supplier || ''), tracked: history.length > 0 && Number.isFinite(threshold) && threshold > 0
+        supplier: String(it.supplier || ''), tracked
       };
     });
   }
@@ -695,7 +717,7 @@
   };
   const variance = (it) => {
     const theoretical = theoreticalUsageFor(it);
-    return theoretical > 0 ? ((it.usageThisWeek - theoretical) / theoretical) * 100 : 0;
+    return theoretical > 0 ? ((it.usageThisWeek - theoretical) / theoretical) * 100 : null;   // sans recette, aucun écart à annoncer : « 0,0 % » disait « tout va bien »
   };
   const daysOfStock = (it) => {
     const rate = it.usageThisWeek / 7;
@@ -1235,7 +1257,7 @@
       botte: ['bunch', 'حزمة'], caisse: ['crate', 'صندوق'], plateau: ['tray', 'صينية'], rouleau: ['roll', 'لفافة'],
     }[s];
     const w = s === 'unité' ? ct('unitDefault') : U ? U[l === 'en' ? 0 : 1] : '';
-    if (!w || l === 'ar') return q >= 3 && q <= 10 ? { 'قطعة': 'قطع', 'وحدة': 'وحدات' }[w] || w || s : w || s;
+    if (!w || l === 'ar') return q >= 3 && q <= 10 ? { 'قطعة': 'قطع', 'وحدة': 'وحدات', 'دزينة': 'دزينات', 'دفعة': 'دفعات', 'رزمة': 'رزم', 'كيس صغير': 'أكياس صغيرة', 'كيس': 'أكياس', 'علبة': 'علب', 'كرتونة': 'كراتين', 'علبة تغليف': 'علب تغليف', 'قنينة': 'قناني', 'علبة معدنية': 'علب معدنية', 'برطمان': 'برطمانات', 'وعاء': 'أوعية', 'جالون': 'جالونات', 'سطل': 'أسطل', 'برميل': 'براميل', 'حوض': 'أحواض', 'حزمة': 'حزم', 'صندوق': 'صناديق', 'صينية': 'صواني', 'لفافة': 'لفائف' }[w] || w || s : w || s;
     return q === 1 || w === 'dozen' ? w : w + (/(x|ch)$/.test(w) ? 'es' : 's');
   }
 
@@ -1339,7 +1361,7 @@
         case 'par':     av = a.parLevel; bv = b.parLevel; break;
         case 'variance':av = variance(a); bv = variance(b); break;
         case 'value':   av = currentStockFor(a) * a.costPerUnit; bv = currentStockFor(b) * b.costPerUnit; break;
-        case 'days':    av = daysOfStock(a); bv = daysOfStock(b); break;
+        case 'days':    av = daysOfStock(a) ?? 1e9; bv = daysOfStock(b) ?? 1e9; break;
         case 'status':  av = ['out','low','ok'].indexOf(statusOf(a)); bv = ['out','low','ok'].indexOf(statusOf(b)); break;
         case 'name':
         default:        av = a.name.toLowerCase(); bv = b.name.toLowerCase(); break;
@@ -1371,16 +1393,16 @@
   function renderItemRow(it) {
     const cur = currentStockFor(it);
     const v = variance(it);
-    const days = daysOfStock(it);
+    const days = daysOfStock(it) ?? 999;   // consommation inconnue : rien, pas « 0 j » en rouge
     const theoretical = theoreticalUsageFor(it);
     const varTip = t('varTip', fmtUnit(it.usageThisWeek, it.unit), fmtUnit(theoretical, it.unit), fmtMad(Math.abs(v) / 100 * theoretical * it.costPerUnit));
     const act = (action, icon, label, write) => `<button${write ? ' data-activation=write' : ''} class="kb-icon sm" type="button" data-action="${action}" data-item-id="${esc(it.id)}" title="${esc(label)}" aria-label="${esc(label)} · ${esc(it.name)}">${kit().ic(icon)}</button>`;
     return `<tr class="st-row-in">
-        <td><b>${esc(it.name)}</b><small>${esc(fmtMad(it.costPerUnit))} / ${esc(it.unit)}</small><small class="st-mid">${esc(catLabel(it.category))} · ${esc(it.supplier.split(' · ')[0])}</small></td>
+        <td><b>${esc(it.name)}</b><small>${esc(fmtMad(it.costPerUnit))} / ${esc(ctUnit(it.unit))}</small><small class="st-mid">${esc(catLabel(it.category))} · ${esc(it.supplier.split(' · ')[0])}</small></td>
         <td class="s">${esc(catLabel(it.category))}</td>
         <td data-l="${esc(t('colStock'))}"><b>${esc(fmtUnit(Math.max(0, cur), it.unit))}</b>${levelBar(it)}</td>
-        <td data-l="${esc(t('colPar'))}">${esc(fmtUnit(it.parLevel, it.unit))}<small>min ${esc(fmtUnit(it.reorderLevel, it.unit))}</small></td>
-        <td class="n${Math.abs(v) > 15 ? ' bad' : Math.abs(v) > 5 ? ' warn' : ''}" data-l="${esc(t('colVar'))}" title="${esc(varTip)}">${esc(fmtPct(v))}</td>
+        <td data-l="${esc(t('colPar'))}">${esc(fmtUnit(it.parLevel, it.unit))}<small>${esc(t('colMin'))} ${esc(fmtUnit(it.lowAt || it.reorderLevel, it.unit))}</small></td>
+        <td class="n${v == null ? ' z' : Math.abs(v) > 15 ? ' bad' : Math.abs(v) > 5 ? ' warn' : ''}" data-l="${esc(t('colVar'))}"${v == null ? '></td>' : ` title="${esc(varTip)}">${esc(fmtPct(v))}</td>`}
         <td class="n k">${esc(fmtMad(cur * it.costPerUnit))}</td>
         <td data-l="${esc(t('colSupplier'))}">${esc(it.supplier.split(' · ')[0])}<small>${esc(actualLastDelivery(it) ? fmtDateShort(actualLastDelivery(it)) : '')}</small></td>
         <td class="n${days >= 7 ? '' : days >= 3 ? ' warn' : ' bad'}${days >= 999 ? ' z' : ''}" data-l="${esc(t('colDays'))}">${days >= 999 ? '' : esc(t('dayShort', Math.round(days)))}</td>
@@ -1397,7 +1419,7 @@
     const cur = currentStockFor(it);
     return `<button type="button" class="st-tile" data-action="stock-item-detail" data-item-id="${esc(it.id)}">
         <span class="st-tile-t"><b>${esc(it.name)}</b><small>${esc(catLabel(it.category))}</small></span>
-        <span class="st-tile-v"><b>${esc(fmtNum(Math.max(0, cur), Number.isInteger(cur) ? 0 : 1))} <i>${esc(it.unit)}</i></b>${statusBadge(it)}</span>
+        <span class="st-tile-v"><b>${esc(fmtNum(Math.max(0, cur), Number.isInteger(cur) ? 0 : 1))} <i>${esc(ctUnit(it.unit, cur))}</i></b>${statusBadge(it)}</span>
         ${levelBar(it)}
         <span class="st-tile-m"><span>${esc(t('par'))} ${esc(fmtUnit(it.parLevel, it.unit))}</span><span>${esc(fmtMad(cur * it.costPerUnit))}</span></span>
       </button>`;
@@ -1967,7 +1989,7 @@
       if (isPhone(contact)) {
         location.href = 'tel:' + phoneDigits(contact);
       } else {
-        window.Kiwi.toast('Pas de numéro · modifiez le fournisseur', { type: 'warn' });
+        window.Kiwi.toast(t('supNoPhone'), { type: 'warn' });
         const sup = getSup().find(s => s.id === supId || s.name === name);
         if (sup) openEditSupplier(sup.id);
       }
@@ -1980,7 +2002,7 @@
         const text = `Bonjour ${name}, `;
         window.open(`https://wa.me/${waDigits(contact)}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
       } else {
-        window.Kiwi.toast('Pas de numéro · modifiez le fournisseur', { type: 'warn' });
+        window.Kiwi.toast(t('supNoPhone'), { type: 'warn' });
         const sup = getSup().find(s => s.id === supId || s.name === name);
         if (sup) openEditSupplier(sup.id);
       }
@@ -2177,18 +2199,18 @@
   /* URLs littérales : tools/stamps.js les découvre et remonte au chargeur. */
   const stockUrls = [
     'assets/stock/import.js?v=5',
-    'assets/stock/movements.js?v=3',
+    'assets/stock/movements.js?v=8',
     'assets/stock/overview.js?v=7',
-    'assets/stock/alerts.js?v=10',
+    'assets/stock/alerts.js?v=13',
     'assets/stock/loss.js?v=9',
     'assets/stock/loss-form.js?v=6',
     'assets/stock/counts.js?v=16',
-    'assets/stock/purchasing.js?v=23',
-    'assets/stock/intake.js?v=24',
+    'assets/stock/purchasing.js?v=25',
+    'assets/stock/intake.js?v=25',
     'assets/stock/photo.js?v=2',
-    'assets/stock/sourcing.js?v=10',
+    'assets/stock/sourcing.js?v=11',
     'assets/stock/orders.js?v=4',
-    'assets/stock/catalog.js?v=15',
+    'assets/stock/catalog.js?v=19',
     'assets/stock/suppliers.js?v=8',
     'assets/stock/forecast.js?v=3',
   ];
@@ -2225,8 +2247,9 @@
    * inventory the Stock page renders, including edits and physical counts;
    * no demo inventory is copied into a real restaurant. */
   window.KiwiRestaurantStock = {
+    text: fmtUnit,   // « 3 bottes », « 14,8 kg », « 5 قطع » : l'accueil écrit une quantité comme cette page
     items: () => {
-      stEnsureOverlay();
+      stWanted();
       const rows = getInv().map((it) => ({ ...it, currentStock: currentStockFor(it) }));
       const recipeUsage = window.KiwiRestaurantRecipes?.theoreticalUsageMap
         ? window.KiwiRestaurantRecipes.theoreticalUsageMap(currentVenueId(), 7, rows)
@@ -2240,7 +2263,7 @@
      * inventory to resolve units and costs, and it is what computes that usage
      * in the first place: enriching the rows it consumes would recurse. */
     rows: () => {
-      stEnsureOverlay();
+      stWanted();
       return getInv().map((it) => ({ ...it, currentStock: currentStockFor(it) }));
     },
     theoreticalUsage: (stockId) => {

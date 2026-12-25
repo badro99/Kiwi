@@ -1,12 +1,12 @@
-import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, bqMoney, switchView, rebuildCatalog, pruneTicket, STAFF, promoFor, variantStock, bqKitSkin, pvReal } from '../pos-boutique.js?v=618';
-import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, artOf, variantColor, colorDot, variantSource, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=507';
-import { openStockMoves } from './stock-move.js?v=180';
+import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, bqMoney, switchView, rebuildCatalog, pruneTicket, STAFF, promoFor, variantStock, bqKitSkin, pvReal } from '../pos-boutique.js?v=621';
+import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, artOf, variantColor, colorDot, variantSource, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=510';
+import { openStockMoves } from './stock-move.js?v=183';
 import * as SZ from '../boutique-sizes.js?v=48';
 import { openLabelPicker } from './label-picker.js?v=25';
 import { tillInventoryAllowed, tillInventoryRefusal } from '../till-inventory-access.js?v=2'; import { shown, stockList } from '../retail-pages.js?v=1';
 import { invSearch, invUnseenCount, invMarkSeen, invCountAsks, invPaint, lowAt } from './inv-tools.js?v=44';
 import { sisterStock } from './sister-stock.js?v=2'; import { fieldErr } from '../field-error.js?v=2'; import { invProducts, recountPill, gapLabel } from './oversell.js?v=5';
-import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normScan, openScannerTest } from './checkout.js?v=507';
+import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normScan, openScannerTest } from './checkout.js?v=510';
 
 
   /* ═══════════════════════ PROMOTIONS ═══════════════════════
@@ -749,7 +749,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
     const ib = $('#bqi-intake', panel); if (ib) ib.onclick = () => openIntake();
     const nb = $('#bqi-new', panel); if (nb) nb.onclick = () => openNewProduct();
     const mv = $('#bqi-moves', panel); if (mv) mv.onclick = () => openStockMoves(moveKit());   // consulter (inv-moves.js) ou faire (stock-move.js)
-    import('./avance-restock.js?v=266').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   // avances expirées : scanner, remettre en stock, avoir (avance-restock.js)
+    import('./avance-restock.js?v=269').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   // avances expirées : scanner, remettre en stock, avoir (avance-restock.js)
     const pills = $('#bqi-pills', panel);
     if (pills) pills.addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { state.invFilter = b.dataset.f; renderInventaire(); } });
     stockList(panel, $('.bqi-list', panel), invKey, products, invRow, { open: openInvProduct, print: printProductLabels, icons });   // par pages (retail-pages.js)
@@ -1017,6 +1017,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
           <div class="bqi-fg"><label for="bqi-e-price">Prix de vente (MAD)</label><input id="bqi-e-price" type="number" min="0" value="${p.priceMAD}" /></div>
           <div class="bqi-fg"><label for="bqi-e-cost">Coût d'achat (MAD)</label><input id="bqi-e-cost" type="number" min="0" value="${p.cost || ''}" /></div>
         </div>
+        <div class="bqi-fg"><label for="bqi-e-low">Alerte stock bas</label><input id="bqi-e-low" type="number" min="1" step="1" inputmode="numeric" placeholder="${cat.lowAt ? cat.lowAt({}) : 5}" value="${p.reorderLevel >= 1 ? Math.floor(p.reorderLevel) : ''}" /><span class="bqi-fg-h">Kiwi vous prévient quand il en reste ce nombre ou moins au total, puis quand il n’en reste plus.</span></div>
         <div class="bqi-fg kbs-form" style="padding:0;max-height:none;overflow:visible" data-bqi-photo-slot></div>
       </div>
       <div class="bqi-modfoot"><button class="bq-btn secondary" data-inv-back>Retour</button><button class="bq-btn primary" id="bqi-e-save">Enregistrer</button></div>`;
@@ -1027,8 +1028,11 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
       const nameTaken = SZ.wireNameCheck($('#bqi-e-name', el), cat, szLang(), pid);
       $('#bqi-e-save', el).addEventListener('click', () => {
         if (nameTaken()) { $('#bqi-e-name', el).focus(); return; }
+        if (!(bqMoney($('#bqi-e-price', el).value) > 0)) { fieldErr(el, '#bqi-e-price', SZ.formWords(szLang()).priceErr); return; }   // vidé, il enregistrait un article à 0 MAD
         if (!(bqMoney($('#bqi-e-cost', el).value) > 0)) { fieldErr(el, '#bqi-e-cost', SZ.formWords(szLang()).costErr); return; }
-        cat.updateProduct(pid, { name: $('#bqi-e-name', el).value.trim() || undefined, categoryId: $('#bqi-e-cat', el).value || null, kind: $('#bqi-e-kind', el).value, ...((ph) => (ph ? { art: ph.art, artPicked: !!ph.artPicked, ...(String(ph.photo || '') !== String(p.photo || '') ? { photo: ph.photo || '', ...(ph.photo ? { video: '' } : {}) } : {}) } : {}))(el.__kiwiTillPhoto), priceMAD: bqMoney($('#bqi-e-price', el).value), cost: bqMoney($('#bqi-e-cost', el).value) });
+        const lowIn = $('#bqi-e-low', el), low = +lowIn.value || 0;
+        if (lowIn.validity?.badInput || (lowIn.value !== '' && !(low >= 1 && Number.isInteger(low)))) { fieldErr(el, '#bqi-e-low', (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Écrivez un nombre entier à partir de 1, ou laissez vide.')); return; }
+        cat.updateProduct(pid, { name: $('#bqi-e-name', el).value.trim() || undefined, categoryId: $('#bqi-e-cat', el).value || null, kind: $('#bqi-e-kind', el).value, reorderLevel: low, ...((ph) => (ph ? { art: ph.art, artPicked: !!ph.artPicked, ...(String(ph.photo || '') !== String(p.photo || '') ? { photo: ph.photo || '', ...(ph.photo ? { video: '' } : {}) } : {}) } : {}))(el.__kiwiTillPhoto), priceMAD: bqMoney($('#bqi-e-price', el).value), cost: bqMoney($('#bqi-e-cost', el).value) });
         toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Produit mis à jour'));
         openInvProduct(pid);
       });
@@ -1433,6 +1437,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
         const name = $('#bqx-name', el).value.trim();
         if (!name) return fieldErr(el, '#bqx-name', (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Écrivez le nom du produit.'));
         if (nameTaken()) { $('#bqx-name', el).focus(); return; }
+        if (!(bqMoney($('#bqx-price', el).value) > 0)) return fieldErr(el, '#bqx-price', SZ.formWords(szLang()).priceErr);
         if (!(bqMoney($('#bqx-cost', el).value) > 0)) return fieldErr(el, '#bqx-cost', SZ.formWords(szLang()).costErr);   // coût exigé (26 nov.)
         const size = $('#bqx-size', el).value.trim() || 'TU';
         const qty = Math.max(0, parseInt($('#bqx-qty', el).value, 10) || 0);
@@ -1842,6 +1847,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
         const name = $('#bqx-fname', el).value.trim();
         if (!name) return fieldErr(el, '#bqx-fname', (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Écrivez le nom du produit.'));
         if (nameTaken()) { $('#bqx-fname', el).focus(); return; }
+        if (!(bqMoney($('#bqx-fprice', el).value) > 0)) return fieldErr(el, '#bqx-fprice', SZ.formWords(szLang()).priceErr);
         if (!(bqMoney($('#bqx-fcost', el).value) > 0)) return fieldErr(el, '#bqx-fcost', SZ.formWords(szLang()).costErr);
         const patch = {
           name, categoryId: $('#bqx-fcat', el).value || null, kind: $('#bqx-fkind', el).value,

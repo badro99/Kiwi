@@ -168,7 +168,8 @@
     var tracked = items.filter(function (item) {
       return item && item.tracked === true && Number.isFinite(+item.balance) && Number.isFinite(+item.threshold) && +item.threshold > 0;
     });
-    var low = tracked.filter(function (item) { return +item.balance < +item.threshold * (typeof limit === 'function' ? limit('stockFactor') : 1); }).sort(function (a, b) {
+    /* Boutique : seuil atteint compris, comme sa caisse et sa page Stock. */
+    var low = tracked.filter(function (item) { var at = +item.threshold * (typeof limit === 'function' ? limit('stockFactor') : 1); return +item.balance < at || (item.retail === true && +item.balance === at); }).sort(function (a, b) {
       return (+a.balance / +a.threshold) - (+b.balance / +b.threshold);
     });
     if (!low.length) return null;
@@ -177,7 +178,7 @@
     var coverageFr = tracked.length + ' articles suivis sur ' + items.length;
     var coverageEn = tracked.length + ' tracked items out of ' + items.length;
     var coverageAr = tracked.length + ' صنفاً متابعاً من أصل ' + items.length;
-    var first = low.find(function (item) { return String(item.supplier || '').trim(); });
+    var first = low.find(function (item) { return item.retail !== true && String(item.supplier || '').trim(); });   // un vêtement se commande par taille : pas de proposition au total
     var action = null;
     if (first) {
       var factor = typeof limit === 'function' ? limit('stockFactor') : 1;
@@ -191,9 +192,9 @@
       /* The whole shortage, most urgent first, so the card can list it (owner, 6 Dec 2026). */
       items: low.slice(0, 200).map(function (item) { return { id: String(item.id), name: String(item.name || item.id), balance: +item.balance, threshold: +item.threshold, unit: String(item.unit || '') }; }), more: Math.max(0, low.length - 200),
       copy: {
-        fr: low.length + ' article' + (low.length > 1 ? 's sont' : ' est') + ' sous le seuil : ' + names + extra + '. Couverture : ' + coverageFr + '.',
-        en: low.length + ' item' + (low.length > 1 ? 's are' : ' is') + ' below reorder level: ' + names + extra + '. Coverage: ' + coverageEn + '.',
-        ar: low.length + ' من الأصناف تحت عتبة إعادة الطلب: ' + names + extra + '. التغطية: ' + coverageAr + '.'
+        fr: low.length + ' article' + (low.length > 1 ? 's sont' : ' est') + (low[0].retail === true ? ' en stock bas : ' : ' sous le seuil : ') + names + extra + '. Couverture : ' + coverageFr + '.',
+        en: low.length + ' item' + (low.length > 1 ? 's are' : ' is') + (low[0].retail === true ? ' low in stock: ' : ' below reorder level: ') + names + extra + '. Coverage: ' + coverageEn + '.',
+        ar: low.length + (low[0].retail === true ? ' من الأصناف مخزونها منخفض: ' : ' من الأصناف تحت عتبة إعادة الطلب: ') + names + extra + '. التغطية: ' + coverageAr + '.'
       },
       evidence: { count: tracked.length, window: 'stock actuel · ' + businessDay(now()), source: 'KiwiInventory.balance',
         text: typeof said !== 'function' ? undefined : said(tracked.length, { fr: 'stock actuel · ' + businessDay(now()), en: 'current stock · ' + businessDay(now()), ar: 'المخزون الحالي · ' + businessDay(now()) }, { fr: 'articles suivis en stock', en: 'tracked stock items', ar: 'أصناف المخزون المتابعة' }) }

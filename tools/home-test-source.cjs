@@ -80,6 +80,21 @@ const SINCE = [
    "((s.method === 'delivery' || s.method === 'credit') ? L.deliverySub : L.sub), flag:"],
   ["        sale: String(s.cursor || s.saleId || s.id || s.ts || ''),   // la vraie vente derrière la rangée : sa fiche la relit (assets/sale-sheet.js)\n",
    "        saleId: String(s.id || ''),\n"],
+  /* 25 déc. 2026 · les flèches suivent le sens de lecture (arabic-arrows-test.mjs) : dateRange.js, même jour. */
+  ["ar: 'إدارة القائمة ←' }", "ar: 'إدارة القائمة →' }"],
+  /* 25 déc. 2026 · la carte du stock : le seuil de chaque article, le vrai nombre d'articles bas, les décimales de la langue. */
+  ["        const qty = (n, unit) => __state.escTxt((low.source === 'restaurant' && window.KiwiRestaurantStock?.text?.(n, unit)) || `${n} ${unit || ''}`);   // « 12,5 kg », « 3 bottes », dans la langue de la page\n",
+   ""],
+  ["          `<div class=\"s\">${(__state.STOCK_SUB_STR[lang] || __state.STOCK_SUB_STR.fr)(low.total ?? low.rows.length)}</div>` +\n",
+   "          `<div class=\"s\">${(__state.STOCK_SUB_STR[lang] || __state.STOCK_SUB_STR.fr)(low.rows.length)}</div>` +\n"],
+  ["              `<div style=\"font-size:14px;font-weight:600;\">${qty(r.stock, r.unit)}</div>` +\n              `${r.suggested ? `<div style=\"font-size:11px;color:var(--n-500);\">+${qty(r.suggested, r.unit)}${r.cost ? ` · ${__state.frInt(r.suggested * r.cost)} ${__state.curUnit()}` : ''}</div>` : ''}</div>` +\n",
+   "              `<div style=\"font-size:14px;font-weight:600;\">${r.stock} ${__state.escTxt(r.unit || '')}</div>` +\n              `${r.suggested ? `<div style=\"font-size:11px;color:var(--n-500);\">+${r.suggested} ${__state.escTxt(r.unit)}${r.cost ? ` · ${__state.frInt(r.suggested * r.cost)} ${__state.curUnit()}` : ''}</div>` : ''}</div>` +\n"],
+  ["        const all = configured.map((it) => {\n",
+   "        const rows = configured.map((it) => {\n"],
+  ["          .sort((a, b) => (a.stock / a.threshold) - (b.stock / b.threshold));\n        return { rows: all.slice(0, 5), total: all.length, tracked: items.length, configured: configured.length, source: 'restaurant' };\n",
+   "          .sort((a, b) => (a.stock / a.threshold) - (b.stock / b.threshold))\n          .slice(0, 5);\n        return { rows, tracked: items.length, configured: configured.length, source: 'restaurant' };\n"],
+  ["        /* Le seuil est celui de l'article (son « Alerte stock bas »), 5 à défaut : la règle de l'Inventaire et de la page Stock. */\n        const all = prods.map((p) => { const stock = cat.productStock(p.id); return { id: p.id, name: p.name, stock, threshold: cat.lowAt?.(p) || __state.LOW_STOCK_SEUIL, cover: daysOfCover(stock, sold.get(String(p.id)) || 0, 14) }; })\n          .filter((r) => r.stock <= r.threshold).sort((a, b) => a.stock - b.stock);\n        return { rows: all.slice(0, 5), total: all.length, tracked: prods.length, configured: prods.length, source: 'boutique' };\n",
+   "        const rows = prods.map((p) => { const stock = cat.productStock(p.id); return { id: p.id, name: p.name, stock, threshold: __state.LOW_STOCK_SEUIL, cover: daysOfCover(stock, sold.get(String(p.id)) || 0, 14) }; })\n          .filter((r) => r.stock <= __state.LOW_STOCK_SEUIL).sort((a, b) => a.stock - b.stock).slice(0, 5);\n        return { rows, tracked: prods.length, configured: prods.length, source: 'boutique' };\n"],
 ];
 function normalize(text) {
   /* Le fichier d'avant la découpe n'avait pas __state (core-split-test.mjs) : les deux écritures. */

@@ -1,7 +1,7 @@
 /* Stock alerts. Reads only the listed bridge dependencies and declared browser services. */
 window.KiwiStockInternal.install('alerts', (S) => {
   'use strict';
-  const { IGNORE_KEY, M86_COPY, TIER_LOW, actualLastDelivery, catLabel, closeTopModal, currentStockFor, currentVenueId, daysOfStock, esc, fmtDateShort, fmtMad, fmtUnit, getInv, isAlertIgnored, isRetailStock, kit, lang, stMarked86, stOverlayRaw, stShowReal, statusOf, t, topBackdrop, wireDismiss, servesDishes } = S;
+  const { IGNORE_KEY, M86_COPY, TIER_LOW, actualLastDelivery, catLabel, closeTopModal, currentStockFor, currentVenueId, daysOfStock, esc, fmtDateShort, fmtMad, fmtUnit, getInv, isAlertIgnored, isRetailStock, kit, lang, stMarked86, stOverlayRaw, stShowReal, statusOf, t, topBackdrop, wireDismiss, servesDishes, ctUnit } = S;
 
   function stockConfiguredSupplierName(value) {
     const name = String(value || '').trim();
@@ -74,7 +74,7 @@ window.KiwiStockInternal.install('alerts', (S) => {
           t1Threshold: threshold,
           p1Cost: (primaryCard && primaryCard.defaultPrice != null) ? primaryCard.defaultPrice : it.costPerUnit,
           p2Cost: secondaryLot ? secondaryLot.unitCost : (secondaryCard ? secondaryCard.defaultPrice : null),
-          p2SupName: secondaryLot ? (secondaryLot.supplierName || 'Fournisseur secondaire') : (secondaryCard ? secondaryCard.supplierName : 'Fournisseur secondaire'),
+          p2SupName: secondaryLot ? (secondaryLot.supplierName || t('supSecond')) : (secondaryCard ? secondaryCard.supplierName : t('supSecond')),
         }));
       }
     });
@@ -283,8 +283,8 @@ window.KiwiStockInternal.install('alerts', (S) => {
       const priceDiff = it.p2Cost != null ? (it.p2Cost - it.p1Cost) : null;
       const L = TIER_LOW[lang()] || TIER_LOW.fr;
       return alertLine(it, 'warn', L.status(fmtUnit(it.r1Qty, it.unit)), [
-        `${esc(L.main)} : ${esc(fmtMad(it.p1Cost))}/${esc(it.unit)}`,
-        it.p2Cost != null ? `${esc(L.next)} : ${esc(it.p2SupName)} (${esc(fmtMad(it.p2Cost))}/${esc(it.unit)}${priceDiff > 0 ? ` +${esc(fmtMad(priceDiff))}` : ''})` : '',
+        `${esc(L.main)} : ${esc(fmtMad(it.p1Cost))}/${esc(ctUnit(it.unit))}`,
+        it.p2Cost != null ? `${esc(L.next)} : ${esc(it.p2SupName)} (${esc(fmtMad(it.p2Cost))}/${esc(ctUnit(it.unit))}${priceDiff > 0 ? ` +${esc(fmtMad(priceDiff))}` : ''})` : '',
         `${esc(L.buffer)} : ${esc(fmtUnit(it.t1Threshold, it.unit))} (${esc(L.basis)})`, esc(L.trans),
       ], act('stock-reorder', L.order, byId, true));
     }

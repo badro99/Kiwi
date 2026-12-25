@@ -34,7 +34,7 @@ const baseS = () => ({
   kit: () => catalogKit(),
   esc, t: (k) => k, svg: (k) => `<i data-ico="${k}"></i>`, lang: () => 'fr', currentVenueId: () => 'v1',
   fmtMad: (n) => (Math.round(n * 100) / 100).toFixed(2) + ' MAD', fmtPct: (n, d) => Number(n).toFixed(d) + ' %',
-  fmtUnit: (q, u) => q + ' ' + u, fmtDateShort: () => '01/12', stShowReal: () => true, isRetailStock: () => false,
+  fmtUnit: (q, u) => q + ' ' + u, ctUnit: (u) => u, fmtDateShort: () => '01/12', stShowReal: () => true, isRetailStock: () => false,
   stOverlayScope: () => 'v1', itemHistory: () => [], catLabel: (c) => c,
   getInv: () => [{ id: 'persil', name: 'Persil', unit: 'botte' }, { id: 'poulet', name: 'Poulet', unit: 'kg' }, { id: 'tomate', name: 'Tomate', unit: 'kg' }],
 });

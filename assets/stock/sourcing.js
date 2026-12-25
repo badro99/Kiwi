@@ -402,7 +402,7 @@ html body:not(#kno) .st-md-list-row.st-src-row{display:flex;align-items:flex-sta
     ensureStyle();
     const l = lang();
     let rest = String(legacy || '');
-    const cut = rest.indexOf('<div class="st-md-section-t">Historique des mouvements</div>');
+    const cut = rest.indexOf('data-st-mv-history');
     if (cut > 0) {
       const start = rest.lastIndexOf('<div class="st-md-section">', cut);
       rest = start >= 0 ? rest.slice(start) : rest;

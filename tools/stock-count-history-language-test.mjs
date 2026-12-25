@@ -327,7 +327,7 @@ if (sourceError) {
     const asked = [['pièce', 0], ['pièce', 1], ['pièce', -1], ['pièce', 5], ['pièce', -5], ['pièce', 15], ['pièce'], ['kg', 5], ['L', 0], ['bocal', 3], ['seau', 2], ['carton', 4], ['boîte', 2], ['unité', 6]];
     assert.equal(say('fr', asked), 'pièce pièce pièce pièces pièces pièces pièce kg L bocaux seaux cartons boîtes unités');
     assert.equal(say('en', asked), 'pieces piece piece pieces pieces pieces piece kg L jars buckets cartons boxes units');
-    assert.equal(say('ar', asked), 'قطعة قطعة قطعة قطع قطع قطعة قطعة كغ ل برطمان سطل كرتونة علبة وحدات');
+    assert.equal(say('ar', asked), 'قطعة قطعة قطعة قطع قطع قطعة قطعة كغ ل برطمانات سطل كراتين علبة وحدات');
   });
 
   await ok('a reversed loss is dimmed, never set in italics', () => {

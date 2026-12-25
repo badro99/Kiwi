@@ -1,7 +1,7 @@
 /* Stock · purchasing. Fonctions privées, installées au premier usage. */
 window.KiwiStockInternal.install('purchasing', (S) => {
   'use strict';
-  const { PICK_COPY, QO_COPY, STR, allCategories, catLabel, catalogLabel, catalogText, closeTopModal, currentStockFor, esc, fmtDateShort, fmtMad, fmtPct, fmtUnit, getInv, getSup, isRetailStock, itemHistory, kit, lang, render, renderAiCard, rerenderTabBody, retailProcurementDoc, stConfirmedOrders, stDeletedSups, stDemoNote, stOverlayRaw, stOverlayScope, stSaveOverlay, stShowReal, stSupOverrides, svg, t, topBackdrop, wireDismiss } = S;
+  const { PICK_COPY, QO_COPY, STR, allCategories, catLabel, catalogLabel, catalogText, closeTopModal, currentStockFor, esc, fmtDateShort, fmtMad, fmtPct, fmtUnit, getInv, getSup, isRetailStock, itemHistory, kit, lang, render, renderAiCard, rerenderTabBody, retailProcurementDoc, stConfirmedOrders, stDeletedSups, stDemoNote, stOverlayRaw, stOverlayScope, stSaveOverlay, stShowReal, stSupOverrides, svg, t, topBackdrop, wireDismiss, ctUnit } = S;
 
   function computeRealSupplierPriceChanges() {
     if (!window.KiwiInventory || !window.KiwiInventory.history) return [];
@@ -153,7 +153,7 @@ window.KiwiStockInternal.install('purchasing', (S) => {
         ? dishes.slice(0, 4).map((d) => `${esc(d.name)} +${esc(fmtMad(d.delta))}`).join(' · ') + (dishes.length > 4 ? ` ${esc(L.more(dishes.length - 4))}` : '') + ` ${esc(L.per)}`
         : esc(L.none);
       return `<div class="st-line"><div><b>${esc(a.name)} ${kit().badge('warn', `+${fmtPct(a.pct, 1)}`.replace('++', '+'))}</b>
-          <small>${esc([a.supplierName, `${fmtMad(a.before)} → ${fmtMad(a.after)}${a.unit ? ' / ' + a.unit : ''}`].filter(Boolean).join(' · '))}</small>
+          <small>${esc([a.supplierName, `${fmtMad(a.before)} → ${fmtMad(a.after)}${a.unit ? ' / ' + ctUnit(a.unit) : ''}`].filter(Boolean).join(' · '))}</small>
           <small>${esc(L.dishes)} : ${dishText}</small></div></div>`;
     }).join('') + (rises.length > 8 ? `<p class="st-foot">${esc(L.more(rises.length - 8))}</p>` : ''), 'data-stock-price-rises');
   }
@@ -166,7 +166,7 @@ window.KiwiStockInternal.install('purchasing', (S) => {
         ? ` · ${esc(t('priceImpact'))} ${ch.impactedRecipes.length} (${esc(ch.impactedRecipes[0].name)} ${isUp ? '+' : ''}${esc(fmtMad(ch.impactedRecipes[0].dishCostDelta))}/${esc(t('pricePortion'))})`
         : '';
       return `<div class="st-line"><div><b>${esc(ch.supplierName)} : ${esc(t('priceVariation'))} ${esc(ch.subName)} ${kit().badge(isUp ? 'warn' : 'good', ch.pct == null ? t('priceUnavailable') : (isUp ? '+' : '') + fmtPct(ch.pct, 1))}</b>
-          <small>${esc(t('priceFrom'))} ${esc(fmtMad(ch.pPrev))} ${esc(t('priceTo'))} ${esc(fmtMad(ch.pLast))} / ${esc(ch.unit)}${recipesText}</small></div></div>`;
+          <small>${esc(t('priceFrom'))} ${esc(fmtMad(ch.pPrev))} ${esc(t('priceTo'))} ${esc(fmtMad(ch.pLast))} / ${esc(ctUnit(ch.unit))}${recipesText}</small></div></div>`;
     }).join(''));
   }
 
@@ -410,7 +410,7 @@ window.KiwiStockInternal.install('purchasing', (S) => {
               <button type="button" data-stock-qo-dec>−</button>
               <input class="st-mb-input mono" type="number" step="0.5" min="0.5" value="${suggested}" data-stock-qo-qty />
               <button type="button" data-stock-qo-inc>+</button>
-              <span style="font-size:12px; color:var(--n-500); margin-left:6px;">${esc(it.unit)}</span>
+              <span style="font-size:12px; color:var(--n-500); margin-left:6px;">${esc(ctUnit(it.unit))}</span>
             </div>
           </div>
           <div class="st-mb-field">
@@ -788,7 +788,7 @@ window.KiwiStockInternal.install('purchasing', (S) => {
       body: `<p class="st-hint">${esc(receive ? W.recvB : W.editB)}</p>${rows.map(({ l, left, price }, i) => `<div class="st-line" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--n-100);">${poPhoto(l, 44)}
           <div style="flex:1 1 150px;min-width:0;"><b>${esc(l.name || l.itemId)}</b><small style="display:block;color:var(--n-500);">${receive ? `${esc(W.ordered)} ${esc(poNum(left))} · ` : ''}${esc(l.packText || l.unit || '')}</small></div>
           <div class="st-qo-qty"><button type="button" data-po-step="-1" data-i="${i}" aria-label="${esc(l.name || '')} −" style="width:44px;height:44px;">−</button><input class="st-mb-input" type="text" inputmode="decimal" data-po-qty="${i}" value="${esc(poNum(receive ? left : l.qty))}" aria-label="${esc(W.qty)} ${esc(l.name || '')}" style="width:76px;min-height:44px;text-align:center;font-size:16px;"><button type="button" data-po-step="1" data-i="${i}" aria-label="${esc(l.name || '')} +" style="width:44px;height:44px;">+</button></div>
-          ${receive ? `<label style="font-size:12px;color:var(--n-500);">${esc(W.price)} ${esc(W.per)} ${esc(l.unit || '')}<input class="st-mb-input" type="text" inputmode="decimal" data-po-price="${i}" value="${price > 0 ? esc(poNum(price)) : ''}" style="display:block;width:110px;min-height:44px;margin-top:2px;text-align:end;font-size:15px;"></label>` : ''}</div>`).join('')}${receive && S.stockOrders ? S.stockOrders.payChoice(o) : ''}`,
+          ${receive ? `<label style="font-size:12px;color:var(--n-500);">${esc(W.price)} ${esc(W.per)} ${esc(ctUnit(l.unit || ''))}<input class="st-mb-input" type="text" inputmode="decimal" data-po-price="${i}" value="${price > 0 ? esc(poNum(price)) : ''}" style="display:block;width:110px;min-height:44px;margin-top:2px;text-align:end;font-size:15px;"></label>` : ''}</div>`).join('')}${receive && S.stockOrders ? S.stockOrders.payChoice(o) : ''}`,
       foot: `<button class="st-btn" data-dismiss-modal>${esc(STR[lang()].btnCancel || 'Annuler')}</button><button data-activation=write class="st-btn primary" data-po-go>${esc(receive ? W.recvGo : W.editGo)}</button>` });
     requestAnimationFrame(() => {
       const scope = m?.el || topBackdrop(); if (!scope) return; wireDismiss(scope); scope.classList.add('st-or-win');
