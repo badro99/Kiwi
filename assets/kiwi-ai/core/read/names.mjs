@@ -52,6 +52,8 @@ export function findName(text, names, norm, { person = false, loose = true, weak
       if (i >= 0) { said.add(i); hit += v; if (weak || !WEAK.has(k)) sure++; }
     }
     if (!hit || (!sure && (hit < ks.length || (ks.length === 1 && person)))) continue;
+    /* « 50 dh » ne nomme pas « Eau minérale 50 cl ». */
+    if (said.size < ks.length && [...said].every((i) => /^\d+(?:\.\d+)?$/.test(T[i]))) continue;
     /* « le plus » n'est pas le fournisseur « Emballages Plus » : un mot de tous les jours ne suffit pas à nommer quelqu'un. */
     if ([...said].every((i) => dull[i]) && (person || said.size < 2) && !(said.size === ks.length && ks.length > 1)) { if (person || !sense(T[[...said][0]])) continue; }
     const score = hit + (hit >= ks.length - 0.35 ? 0.5 : 0);

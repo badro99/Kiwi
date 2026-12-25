@@ -1,6 +1,7 @@
 /* Kiwi AI · lire une question comme elle est écrite : français, anglais, arabe, darija en lettres
  * arabes ou latines (« ch7al bi3t lbare7 »), avec les fautes, les chiffres arabes et « 50 000dh ».
  * Rien ne part de l'appareil : la compréhension tourne dans le navigateur. */
+import { digits, dirhams } from './numbers.mjs';
 export const ARABIC = /[\u0600-\u06ff]/;
 const MARKS = /[\u064b-\u065f\u0670\u0640\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g;
 
@@ -11,8 +12,9 @@ export function norm(text) {
   s = s.replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ء/g, '').replace(/[ڭگ]/g, 'ك').replace(/پ/g, 'ب').replace(/ڤ/g, 'ف').replace(/چ/g, 'ش');
   s = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/[’'`´ʼ]/g, ' ').replace(/[\u00a0\u202f\u2009]/g, ' ').replace(/−/g, '-');
   s = s.replace(/(?<![\d.,/-])(\d{1,3})((?:[ ,.]\d{3})+)(?![\d/-])/g, (_, a, b) => a + b.replace(/[ ,.]/g, '')).replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2');
+  s = dirhams(digits(s));
   s = s.replace(/(?<![a-z0-9])(\d+(?:\.\d+)?) ?k(?![a-z0-9])/g, (_, a) => String(a * 1000)).replace(/(?<![a-z0-9])(\d+(?:\.\d+)?) ?(?:mille|alf|alaf|الف|الاف)(?![a-z0-9\u0621-\u064a])/g, (_, a) => String(a * 1000));
-  s = s.replace(/(?<![a-z0-9])(\d+(?:\.\d+)?) ?(?:dhs?|mads?|dirhams?|derhams?|derhem|drhm|درهم|دراهم|دهم)(?![a-z0-9\u0621-\u064a])/g, '$1 dh').replace(/(?<![a-z0-9])(\d+(?:\.\d+)?) ?(?:%|pour ?cents?|pourcents?|percent|per cent|f lmya|فالميه|في الميه|بالميه|في المايه|فالمايه|بالمايه)(?![a-z0-9\u0621-\u064a])/g, '$1 % ');
+  s = s.replace(/(?<![a-z0-9])(\d+(?:\.\d+)?) ?(?:dhs?|mads?|dirhams?|derhams?|derhem|drhm|درهما|درهم|دراهم|دهم)(?![a-z0-9\u0621-\u064a])/g, '$1 dh').replace(/(?<![a-z0-9])(\d+(?:\.\d+)?) ?(?:%|pour ?cents?|pourcents?|percent|per cent|f lmya|فالميه|في الميه|بالميه|في المايه|فالمايه|بالمايه)(?![a-z0-9\u0621-\u064a])/g, '$1 % ');
   s = s.replace(/(\d)([hj]|kg|er|eme|ème)(?=\d|\b)/g, '$1 $2 ').replace(/(?<!\d)-(?!\d)|(?<=[a-z\u0621-\u064a])-(?=\d)|(?<=\d)-(?=[a-z])/g, ' ').replace(/[!"«»“”()[\]{}:;…*_~<>=|\\#@]/g, ' ').replace(/([?,])/g, ' $1 ').replace(/\.(?!\d)|(?<!\d)\./g, ' . ').replace(/(?<!\d)\/|\/(?!\d)/g, ' ').replace(/\+/g, ' + ');
   return s.replace(/([a-z\u0621-\u064a])\1{2,}/g, '$1').replace(/\s+/g, ' ').trim();
 }
