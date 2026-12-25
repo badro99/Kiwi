@@ -19,7 +19,10 @@
  *       une empreinte se vérifie sur les octets du dépôt ;
  *   G · un fichier sans empreinte garde l'ancien comportement ;
  *   H · une mise à jour ne retélécharge que ce qui a changé : le reste passe de
- *       l'ancienne génération à la neuve, empreinte vérifiée.
+ *       l'ancienne génération à la neuve, empreinte vérifiée ;
+ *   I · des pages refusées (401 sans compte, 503) ne bloquent pas l'installation :
+ *       Chrome ne laisse à un worker que 3 téléchargements à la fois, et une
+ *       réponse que personne ne lit garde sa place.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -43,22 +46,33 @@ ok(!!block, 'kiwi-sw.js porte un bloc SUMS');
 ok(block && block[0] === S.swSumsBlock(manifest, SW_SRC), 'SUMS = tools/asset-stamps.json pour chaque fichier de SHELL (sinon : node tools/bump-stamp.js --sync)');
 
 /* ── le bac à sable ─────────────────────────────────────────────────────── */
-function boot({ cached = {}, older = {}, net }) {
+function boot({ cached = {}, older = {}, net, slots = Infinity }) {
   const handlers = {}, store = new Map(), before = new Map(), calls = [];
   const keyOf = (r) => (typeof r === 'string' ? new URL(r, ORIGIN).href : r.url);
   for (const [k, body] of Object.entries(cached)) store.set(new URL(k, ORIGIN).href, new Response(body));
   for (const [k, body] of Object.entries(older)) before.set(new URL(k, ORIGIN).href, new Response(body));   // la génération précédente
   const cache = {
     match: async (r) => { const h = store.get(keyOf(r)); return h ? h.clone() : undefined; },
-    put: async (r, res) => { store.set(keyOf(r), res.clone()); },
-    add: async (r) => { const res = await ctx.fetch(r); if (res.status === 200) store.set(keyOf(r), res); },
+    put: async (r, res) => { store.set(keyOf(r), new Response(await res.arrayBuffer(), { status: res.status })); },   // comme le vrai : put lit tout le corps
+    add: async (r) => { const res = await ctx.fetch(r); if (!res.ok) throw new TypeError('Request failed'); await cache.put(r, res); },   // comme le vrai : un refus n'est jamais lu
     delete: async (r) => store.delete(keyOf(r)),
   };
   const basic = (res) => { Object.defineProperty(res, 'type', { value: 'basic' }); Object.defineProperty(res, 'redirected', { value: false }); return res; };
+  /* Les places de Chrome : `slots` réponses en cours au plus, une place ne se rend
+     que quand le corps est lu jusqu'au bout ou abandonné (body.cancel()). */
+  let busy = 0; const queue = [];
+  const release = () => { busy--; if (queue.length) queue.shift()(); };
+  const slotted = async (url, n) => {
+    if (busy >= slots) await new Promise((go) => queue.push(go));
+    busy++;
+    const res = await net(url, n), bytes = new Uint8Array(await res.arrayBuffer());
+    const body = new ReadableStream({ pull(c) { if (bytes.length) c.enqueue(bytes); c.close(); release(); }, cancel: release }, { highWaterMark: 0 });
+    return new Response(body, { status: res.status });
+  };
   const ctx = vm.createContext({
     self: { addEventListener: (t, fn) => { handlers[t] = fn; }, location: { origin: ORIGIN }, skipWaiting() {}, clients: { claim() {} } },
     caches: { match: async (r) => { const h = before.get(keyOf(r)); return h ? h.clone() : cache.match(r); }, open: async () => cache, keys: async () => [], delete: async () => true },
-    fetch: async (r) => { const href = keyOf(r); calls.push(href); return basic(await net(new URL(href), calls.length)); },
+    fetch: async (r) => { const href = keyOf(r); calls.push(href); return basic(await (slots === Infinity ? net : slotted)(new URL(href), calls.length)); },
     setTimeout: (fn) => { Promise.resolve().then(fn); return 0; },   // horloge instantanée : les attentes du SW ne coûtent rien ici
     URL, Response, Promise, console, crypto: globalThis.crypto, TextEncoder,
   });
@@ -180,6 +194,36 @@ const OLD = GOOD.replace(/\?v=\d+/, '?v=1') + '\n// ancienne version\n';
     .map((item) => '/' + icons.render(item).match(/ src="([^"]+)"/)[1]);
   const lost = photos.filter((u) => !sure.includes(u));
   ok(photos.length > 25 && !lost.length, `H · les ${new Set(photos).size} photos du pressing sont gardées sous l'adresse affichée ${lost.slice(0, 2)}`);
+}
+
+/* ── I · des pages refusées ─────────────────────────────────────────────── */
+/* 25 déc. 2026 : sans compte (téléphone d'un serveur, premier passage), quatre
+   pages de SHELL répondent 401. Leurs réponses, jamais lues, prenaient les trois
+   places de Chrome : 2 fichiers gardés sur 794, et rien hors ligne. */
+{
+  const GATED = ['/kiwi-ecran-client.html', '/dashboard.html', '/kiwi-caisse.html', '/kiwi-cuisine.html'];
+  const { SHELL: shell } = boot({ net: () => new Response('') });
+  ok(GATED.every((u) => shell.includes(u)), 'I · les quatre pages à compte sont dans SHELL');
+  const repo = (u) => { const f = path.join(ROOT, u.pathname); return fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response('absent', { status: 404 }); };
+  const late = () => new Promise((r) => setTimeout(r, 8000, 'bloquée'));
+  const absent = shell.filter((u) => /\?v=/.test(u)).slice(0, 4);
+  for (const [name, refused, status] of [['pages sans compte (401)', GATED, 401], ['base muette (503)', GATED, 503], ['fichiers estampillés absents (404)', absent, 404]]) {
+    const gone = new Set(refused.map((u) => u.split('?')[0]));
+    const w = boot({ slots: 3, net: (u) => (gone.has(u.pathname) ? new Response('page de connexion', { status }) : repo(u)) });
+    const end = await Promise.race([w.install().then(() => 'finie'), late()]);
+    ok(end === 'finie', `I · ${name} : l'installation se termine (${end}, ${w.store.size} fichiers)`);
+    const kept = shell.filter((u) => fs.existsSync(path.join(ROOT, u.split('?')[0])) && !gone.has(u.split('?')[0]));
+    let have = 0; for (const u of kept) if (w.store.has(new URL(u, ORIGIN).href)) have++;
+    ok(have === kept.length, `I · ${name} : tout le reste est gardé (${have}/${kept.length})`);
+    ok(refused.every((u) => !w.store.has(new URL(u, ORIGIN).href)), `I · ${name} : aucune réponse refusée n'entre au cache`);
+  }
+  /* En service : une copie est servie du cache pendant qu'on la redemande derrière. Un refus reçu là non plus ne garde pas sa place. */
+  const free = shell.filter((u) => !/\?v=/.test(u) && /^\/(assets|images)\//.test(u)).slice(0, 4);
+  const w = boot({ slots: 3, cached: Object.fromEntries(free.map((u) => [u, 'copie'])), net: (u) => (free.includes(u.pathname) ? new Response('panne', { status: 503 }) : new Response('neuf')) });
+  for (const u of free) await w.get(u);
+  const next = await Promise.race([w.get('/assets/autre.js?v=3'), late()]);
+  ok(free.length === 4 && next === 'neuf', `I · quatre copies servies pendant une panne : le fichier suivant arrive (${next})`);
+  ok((await w.has(free[0])) === 'copie', 'I · et la bonne copie reste');
 }
 
 console.log(`\n${fail ? '✗' : '✓'} sw-verified-cache-test · ${pass} passed · ${fail} failed`);

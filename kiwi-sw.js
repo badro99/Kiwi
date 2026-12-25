@@ -16,7 +16,7 @@
  * waiting for every tab to close; it does NOT force a reload, so a caisse sale in
  * progress is never interrupted · fresh assets are simply served on the next load. */
 'use strict';
-var CACHE = 'kiwi-app-v684';
+var CACHE = 'kiwi-app-v685';
 var SHELL = [
   '/assets/stock/orders.js?v=4',
   '/assets/stock/loss-form.js?v=6',
@@ -462,7 +462,7 @@ var SHELL = [
   '/assets/prep-forecast.js?v=2',
   '/assets/merchant-health.js?v=6',
   '/assets/merchant-health.css?v=5',
-  '/assets/dashboard-pwa.js?v=634',
+  '/assets/dashboard-pwa.js?v=635',
   '/assets/dashboard-native.js?v=5',
   '/assets/pwa-update.js?v=369',
   '/assets/caisse-skin.css?v=11',
@@ -471,7 +471,7 @@ var SHELL = [
   '/assets/caisse/menu-pills.css?v=2',
   '/assets/pos-mobile.css?v=20',
   '/assets/caisse-motion.js?v=9',
-  '/assets/caisse-pwa.js?v=658',
+  '/assets/caisse-pwa.js?v=659',
   '/assets/vendor/dexie.min.js?v=1',
   '/assets/offline-db.js?v=15',
   '/assets/platform-kernel.js?v=7',
@@ -616,7 +616,7 @@ var SHELL = [
   '/assets/restaurant-recipes.js?v=36',
   '/assets/menu-option-stock.js?v=4',
   '/assets/restaurant-units.js?v=2',
-  '/assets/employee-live.js?v=671',
+  '/assets/employee-live.js?v=672',
   '/assets/serveur/my-commission.js?v=1',
   '/assets/employee-planning.js?v=39',
   '/assets/employee-trade-shell.css?v=4',
@@ -920,9 +920,16 @@ function fetchSure(req, want, delays) {
 function keep(req, res) {
   return caches.open(CACHE).then(function (c) { return c.put(req, res); }).catch(function () {});
 }
+/* Une réponse qu'on ne garde pas se jette, elle ne s'oublie pas. Chrome laisse trois téléchargements à la
+   fois à un service worker, et une réponse jamais lue garde sa place : sans compte (le téléphone d'un
+   serveur), les pages à 401 prenaient les trois, et la copie hors ligne s'arrêtait à 2 fichiers sur 794
+   (25 déc. 2026). C'est ce que fait cache.add() d'un refus ; d'où fetch + put plus bas. */
+function drop(res) {
+  if (res && res.body && !res.bodyUsed) res.body.cancel().catch(function () {});
+}
 function precacheOne(c, u) {
   var want = sumFor(new URL(u, self.location.origin));
-  if (!want) return c.add(u).catch(function () { /* skip missing */ });
+  if (!want) return fetch(u).then(function (res) { return res.ok ? c.put(u, res) : drop(res); }).catch(function () { /* skip missing */ });
   /* Une version neuve ne retélécharge que ce qui a changé : la génération d'avant est encore là
      pendant l'installation, et un fichier dont les octets donnent l'empreinte attendue passe d'un
      cache à l'autre. (Chaque mise à jour refaisait descendre les ~360 fichiers sur chaque appareil.) */
@@ -935,6 +942,7 @@ function precacheOne(c, u) {
     if (good) return;   // déjà là et juste : rien à retélécharger
     return fetchSure(u, want, INSTALL_WAIT).then(function (r) {
       if (r.ok) return c.put(u, r.res);
+      drop(r.res);
       return c.delete(u);   // une copie fausse ne reste pas ; la page la redemandera
     });
   }).catch(function () { /* hors ligne, fichier absent : la page le demandera */ });
@@ -1089,7 +1097,7 @@ self.addEventListener('fetch', function (e) {
       if (r.ok) keep(req, r.res.clone());
       return r.res;   // faux après les essais : servi pour cette fois, jamais gardé
     }, function () { return hit; });
-    var net = fetch(req).then(function (res) { return put(req, res); }).catch(function () { return hit; });
+    var net = fetch(req).then(function (res) { put(req, res); if (hit) drop(res); return res; }).catch(function () { return hit; });
     return hit || net;
   });
   // L'événement reste ouvert jusqu'à la réponse. Sans cela, au rechargement du
@@ -1543,7 +1551,7 @@ var SUMS = {
   "assets/prep-forecast.js": "2 3b22505619fca12c",
   "assets/merchant-health.js": "6 2309729ecdbb3eae",
   "assets/merchant-health.css": "5 9f00058a9dddf78f",
-  "assets/dashboard-pwa.js": "634 b6236c21a59e7bad",
+  "assets/dashboard-pwa.js": "635 d55cae09cddc6086",
   "assets/dashboard-native.js": "5 52cdd8ad3877070e",
   "assets/pwa-update.js": "369 562c7104b54fb48a",
   "assets/caisse-skin.css": "11 a855ecbf8dc7517c",
@@ -1551,7 +1559,7 @@ var SUMS = {
   "assets/caisse/menu-pills.css": "2 6fcbea938a34ec02",
   "assets/pos-mobile.css": "20 5052aa0cb5ea1863",
   "assets/caisse-motion.js": "9 bc4e39b2ec83412d",
-  "assets/caisse-pwa.js": "658 cea993a8dea76412",
+  "assets/caisse-pwa.js": "659 fc33354ee7f1ba00",
   "assets/vendor/dexie.min.js": "1 2694f0f0758f6871",
   "assets/offline-db.js": "15 3455560cb7ec77b7",
   "assets/platform-kernel.js": "7 6cd6f61c374d9efd",
@@ -1670,7 +1678,7 @@ var SUMS = {
   "assets/restaurant-recipes.js": "36 bac4471adee44aea",
   "assets/menu-option-stock.js": "4 6501135912e67931",
   "assets/restaurant-units.js": "2 03a4739910a8c154",
-  "assets/employee-live.js": "671 a6dcfbb88c6e2947",
+  "assets/employee-live.js": "672 75d72ca6a071d2f4",
   "assets/serveur/my-commission.js": "1 d8e9cb7fea38589b",
   "assets/employee-planning.js": "39 e1b72ae2e8a598aa",
   "assets/employee-trade-shell.css": "4 6bd542196b531d17",
