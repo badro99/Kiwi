@@ -132,7 +132,7 @@ check(surface({ path: '/dashboard.html', device: 'America/New_York' }) === 'Afri
 
 // 4. The till clock and the zone report are wired.
 const caisse = caisseTestSource(fs.readFileSync(new URL('kiwi-caisse.html', ROOT), 'utf8'));
-check(/function tickClock\(\)[\s\S]{0,900}resolvedOptions\(\)\.timeZone/.test(caisse), 'till clock falls back to the device zone');
+check(!/function tickClock\(\)[\s\S]{0,1500}resolvedOptions/.test(caisse), 'the till clock never shows the device zone, not even while the report loads (caisse-winter-clock-test)');
 const config = fs.readFileSync(new URL('assets/merchant-config.js', ROOT), 'utf8');
 check(/function reportTillZone[\s\S]{0,900}\/api\/timezone/.test(config) && /op=1/.test(config), 'paired till reports its cutoff, never in God Mode');
 check(config.includes('businessCutoff: cutoff') && config.includes('KiwiDayReport.cutoff') && !/function reportTillZone[\s\S]{0,900}resolvedOptions/.test(config), 'paired till reports the Z cutoff, never its device zone (B24)');

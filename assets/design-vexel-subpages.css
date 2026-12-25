@@ -889,7 +889,7 @@ body.design-vexel[data-vexel-mode] .vexel-client-foot span {
   margin: 0;
   color: var(--n-500);
   font-size: 12px;
-  white-space: nowrap;
+  line-height: 1.35; /* sur deux lignes s'il le faut : « No customers seen in this period » sortait de la carte */
 }
 
 body.design-vexel[data-vexel-mode] .vexel-client-foot small {

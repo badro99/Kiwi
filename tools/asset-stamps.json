@@ -372,8 +372,8 @@
     "sha": "dd462acb40e60a81"
   },
   "assets/caisse-link.js": {
-    "v": "31",
-    "sha": "1c86c3ff537bc9ac"
+    "v": "32",
+    "sha": "2292c71231df7155"
   },
   "assets/caisse-loyalty-reward.js": {
     "v": "13",
@@ -488,8 +488,8 @@
     "sha": "d8f34ecf01121e62"
   },
   "assets/caisse/catalogue.js": {
-    "v": "67",
-    "sha": "78ee86a73fc2e1f8"
+    "v": "68",
+    "sha": "69acc6541e609bd7"
   },
   "assets/caisse/closing.js": {
     "v": "7",
@@ -652,8 +652,8 @@
     "sha": "c5cf05d454163944"
   },
   "assets/charges.js": {
-    "v": "21",
-    "sha": "a381a5e7a82bf97d"
+    "v": "22",
+    "sha": "64cb63be9b028701"
   },
   "assets/client-cheques.js": {
     "v": "1",
@@ -964,8 +964,8 @@
     "sha": "72dce9c48bbe9af2"
   },
   "assets/design-vexel-subpages.css": {
-    "v": "9",
-    "sha": "4af206198b427c81"
+    "v": "10",
+    "sha": "30d18fadcf109f48"
   },
   "assets/design-vexel-system.css": {
     "v": "3",
@@ -1852,8 +1852,8 @@
     "sha": "f5f9bce78ef956ee"
   },
   "assets/marge-reelle.js": {
-    "v": "5",
-    "sha": "5e8f4fdcc124b139"
+    "v": "6",
+    "sha": "896fdbc7d8f05e2c"
   },
   "assets/margin-steps-view.js": {
     "v": "10",
@@ -2276,12 +2276,12 @@
     "sha": "3a501b91755af161"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "241",
-    "sha": "642cfa4fb5362626"
+    "v": "242",
+    "sha": "fc36d408e699c390"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "701",
-    "sha": "a41c84354820a14f"
+    "v": "702",
+    "sha": "27a8bd55485c3e83"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3576,8 +3576,8 @@
     "sha": "bed46bc70ddd188d"
   },
   "assets/team.js": {
-    "v": "385",
-    "sha": "56d9e0cffad4e3e1"
+    "v": "386",
+    "sha": "8d20a48d494e95ea"
   },
   "assets/team/access-rules.js": {
     "v": "12",
@@ -3604,8 +3604,8 @@
     "sha": "f3b1cfe419a2e92c"
   },
   "assets/team/member-state.js": {
-    "v": "22",
-    "sha": "0133ec94446c6a24"
+    "v": "23",
+    "sha": "20861cfe652ee802"
   },
   "assets/team/merge.js": {
     "v": "3",

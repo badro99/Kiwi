@@ -277,6 +277,7 @@
       '#kcl-chip .kcl-mobile-ico{display:grid;place-items:center;}' +
       '#kcl-chip .kcl-mobile-ico svg{width:21px;height:21px;display:block;}' +
       '#kcl-chip .kcl-dot{position:absolute;top:5px;right:5px;width:7px;height:7px;box-shadow:0 0 0 2px var(--paper,#F7F5F0);}' +
+      '#kcl-chip[data-aside]:not(:focus-visible){transform:translateX(-80px);}' +
       '}' +
       /* Docked variant: the chip lives in the sidebar brand row, in the empty
        * strip beside the wordmark. Floating bottom-left, it sat on top of the
@@ -562,6 +563,19 @@
       b.removeAttribute('data-docked');
     }
   }
+  /* On a phone it floats over the page: it steps aside while the owner reads down,
+   * and comes back as soon as they scroll up. */
+  var chipY = 0;
+  function chipAside(e) {
+    var b = document.getElementById('kcl-chip'); if (!b || b.hasAttribute('data-docked')) return;
+    var s = e.target === document ? document.scrollingElement : e.target;
+    if (!s || !(s.clientHeight > window.innerHeight * 0.6)) return;
+    var y = s.scrollTop;
+    if (Math.abs(y - chipY) < 12) return;
+    if (y > chipY && y > 24) b.setAttribute('data-aside', ''); else b.removeAttribute('data-aside');
+    chipY = y;
+  }
+  document.addEventListener('scroll', chipAside, { capture: true, passive: true });
   function ensureChip(force) {
     /* #0147 · the launcher must never sit on an entry, lock or pairing gate
        ("Change role" already does that job there). A chip placed earlier is

@@ -29,13 +29,11 @@
     /* ---------- Live clock ---------- */
     function tickClock() {
       const now = new Date();
-      /* The register shows the time of the device it runs on, wherever it is.
-         Never cache a numeric UTC offset: the IANA zone follows winter/summer
-         and Ramadan changes. KiwiDayReport resolves the device zone on a paired
-         till, so the clock and the Z boundary agree. */
-      const zone = window.KiwiDayReport?.timezone?.(currentMerchantSlug())
-        || (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (_) { return ''; } })()
-        || 'Africa/Casablanca';
+      /* The register shows the shop's time, the one its Z closes on, wherever the
+         device was bought. Never cache a numeric UTC offset: the IANA zone follows
+         winter/summer and Ramadan changes. Until KiwiDayReport is loaded (0,3 s) it
+         says Casablanca, its own default: the device's zone flashed a wrong hour. */
+      const zone = window.KiwiDayReport?.timezone?.(currentMerchantSlug()) || 'Africa/Casablanca';
       const t = new (globalThis.KiwiZoneLaw?.DateTimeFormat || Intl.DateTimeFormat)('fr-FR', {
         timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
       }).format(now);
