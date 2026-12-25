@@ -1187,7 +1187,7 @@
       ],
       "header": "/* Private OrderPro boutique bridge. Reads: $, escapeHtml, money, t, toCents.\n * Browser capabilities: tools/fixtures/orderpro/interfaces.json. Original bodies below are unchanged. */\nKiwiOrderMenu.orderProParts.run('boutique', function (scope) {\n  with (scope) {\n",
       "footer": "\n    return Object.freeze({ bootBoutique, stockOf, stockPill, renderBoutique, openBoutiqueItem, openSheet, closeSheet, openScanner, closeScanner, resolveScan });\n  }\n});\n",
-      "sha256": "628ee87b5fe604b0572085940c28c8476c0a4b36443f46f3cdf38e892d2c5060"
+      "sha256": "29c00156bf3eeb47bcde987573446ba391b3e478aafe7d0e6dad634c8bdf1e7f"
     }
   ]
 }

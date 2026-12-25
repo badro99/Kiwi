@@ -16,6 +16,14 @@
       ]
     },
     {
+      "name": "KiwiSizeOrder",
+      "source": "functions/api/_rules-size-order.js",
+      "targets": [
+        "assets/boutique-catalog-shelf.js",
+        "assets/orderpro-boutique.js"
+      ]
+    },
+    {
       "name": "KiwiStaffCredential",
       "source": "functions/api/_rules-staff-credential.js",
       "targets": [

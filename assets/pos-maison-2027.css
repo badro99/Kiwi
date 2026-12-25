@@ -602,17 +602,15 @@ html[data-skin-2027="till"] #pos-maison .bqx-scanbox:has(input:focus-visible) { 
 html[data-skin-2027="till"] #pos-maison .bqx-head { padding-inline-end: 64px; }
 
 /* Fiche article en lecture (prix et tailles gérés au tableau de bord) :
-   le × se posait sur « Modifier dans le tableau de bord », « 8 en stock »
-   répétait le sous-titre dans une boîte seule, et chaque ligne laissait sa
+   le × se posait sur « Modifier dans le tableau de bord », et chaque ligne laissait sa
    moitié droite vide (la colonne des boutons n'existe qu'en modification). */
 html[data-skin-2027="till"] #pos-maison .bqi-modh { padding-inline-end: 64px; }
-html[data-skin-2027="till"] #pos-maison .kbs-top:has(> span:only-child) { display: none; }
 html[data-skin-2027="till"] #pos-maison .kbs-row:has(> span:last-child:empty) { grid-template-columns: 64px minmax(0, 1fr); }
 html[data-skin-2027="till"] #pos-maison .kbs-row > span:last-child:empty { display: none; }
 html[data-skin-2027="till"] #pos-maison .kbs-row:has(> span:last-child:empty) .kbs-mid { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 html[data-skin-2027="till"] #pos-maison .kbs-row:has(> span:last-child:empty) .kbs-have { font-size: 13px; font-weight: 600; color: var(--k-ink-1); }
 html[data-skin-2027="till"] #pos-maison .kbs-row:has(> span:last-child:empty) .kbs-have.is-out { color: var(--k-danger); }
-html[data-skin-2027="till"] #pos-maison .kbs:has(> .kbs-top > span:only-child) .kbs-colhead { margin-top: 12px; }
+html[data-skin-2027="till"] #pos-maison .kbs > .kbs-colhead:first-child { margin-top: 12px; }
 
 /* Échanges & avoirs : l'en-tête court sur toute la page, les tickets
    tenaient dans une colonne de 720 px au milieu ; rien n'était aligné. Sur

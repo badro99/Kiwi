@@ -1325,7 +1325,7 @@ const _BQX_SH = {
     printAll: (n) => (n > 1 ? `Imprimer les ${n} étiquettes` : 'Imprimer l’étiquette'),
     printNone: 'Aucune étiquette à imprimer',
     out: 'Épuisée', bcGenerated: 'Généré', bcImported: 'Importé', bcNone: 'Aucun code-barres',
-    actLabel: 'Étiquette', actGen: 'Générer un code', actReg: 'Code existant', actDel: 'Supprimer la variante',
+    actLabel: 'Étiquette', actGen: 'Générer un code', actReg: 'Lier un code existant', actDel: 'Supprimer la variante',
     actDelOf: 'Supprimer la variante {v}', actColor: 'Changer la couleur',
     stockOf: 'Stock de {v}', minus: 'Retirer une pièce', plus: 'Ajouter une pièce', less: 'Moins', more: 'Plus',
     stockEmpty: 'Indiquez un nombre de pièces, 0 si aucune.', stockBad: 'Un nombre entier de pièces, 0 ou plus.',
@@ -1401,7 +1401,7 @@ const _BQX_SH = {
     printAll: (n) => (n === 1 ? 'Print the label' : `Print the ${n} labels`),
     printNone: 'No labels to print',
     out: 'Sold out', bcGenerated: 'Generated', bcImported: 'Imported', bcNone: 'No barcode',
-    actLabel: 'Label', actGen: 'Generate a code', actReg: 'Existing code', actDel: 'Delete the variant',
+    actLabel: 'Label', actGen: 'Generate a code', actReg: 'Link an existing code', actDel: 'Delete the variant',
     actDelOf: 'Delete the variant {v}', actColor: 'Change the colour',
     stockOf: 'Stock of {v}', minus: 'Remove one piece', plus: 'Add one piece', less: 'Fewer', more: 'More',
     stockEmpty: 'Enter a number of pieces, 0 if none.', stockBad: 'A whole number of pieces, 0 or more.',
@@ -1477,7 +1477,7 @@ const _BQX_SH = {
     printAll: (n) => (n === 1 ? 'طباعة الملصق' : `طباعة الملصقات (${n})`),
     printNone: 'لا ملصقات للطباعة',
     out: 'نفد', bcGenerated: 'مولَّد', bcImported: 'مستورد', bcNone: 'بدون رمز شريطي',
-    actLabel: 'ملصق', actGen: 'توليد رمز', actReg: 'رمز موجود', actDel: 'حذف المتغيّر',
+    actLabel: 'ملصق', actGen: 'توليد رمز', actReg: 'ربط رمز موجود', actDel: 'حذف المتغيّر',
     actDelOf: 'حذف المتغيّر {v}', actColor: 'تغيير اللون',
     stockOf: 'مخزون {v}', minus: 'إنقاص قطعة', plus: 'إضافة قطعة', less: 'أقل', more: 'أكثر',
     stockEmpty: 'أدخل عدد القطع، 0 إن لم توجد.', stockBad: 'عدد صحيح من القطع، 0 أو أكثر.',
@@ -1792,7 +1792,7 @@ function _bqxSheetSub(data) {
   return `${data.category ? data.category.name : t.noCat} · ${_bqxPrice(data.product.priceMAD)} ${t.cur} · ${_bqxPfFill(t.inStock, { n: data.stock })}`;
 }
 
-let _bqxSzMod = null, _bqxSzView = null; const _bqxSz = () => (_bqxSzMod ? Promise.resolve(_bqxSzMod) : import(new URL('assets/boutique-sizes.js?v=43', document.baseURI).href).then((m) => (_bqxSzMod = m)));
+let _bqxSzMod = null, _bqxSzView = null; const _bqxSz = () => (_bqxSzMod ? Promise.resolve(_bqxSzMod) : import(new URL('assets/boutique-sizes.js?v=48', document.baseURI).href).then((m) => (_bqxSzMod = m)));
 function _bqxOpenProduct(pid, target, drawerOnly) {
   const t = _bqxShT();
   const data = CAT().getProduct(pid);
@@ -1855,7 +1855,12 @@ function _bqxMountDrawer(pid) {
 }
 
 function _bqxRefreshDrawer() {
-  if (_bqxSzView && _bqxSzView.alive()) { _bqxSzView.refresh(); return; }
+  if (_bqxSzView && _bqxSzView.alive()) {
+    _bqxSzView.refresh();
+    /* La ligne du registre s'écrit juste après le changement : l'historique se relit au tour suivant, sans perdre où l'on en était. */
+    setTimeout(() => { const h = _bqxDrawerPid && document.querySelector('.bqx-pf-modal .mzs-hist'), y = h && (h.querySelector('.mzs-wrap') || h).scrollTop; if (!h) return; h.outerHTML = _bqxHistoryHtml(_bqxDrawerPid); const w = document.querySelector('.bqx-pf-modal .mzs-wrap'); if (w) w.scrollTop = y; }, 0);
+    return;
+  }
   if (!_bqxDrawerPid) return;
   const back = document.querySelector('.kiwi-drawer-backdrop');
   if (!back) return;

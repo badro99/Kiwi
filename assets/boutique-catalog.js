@@ -103,14 +103,11 @@
     };
   }
 
-  /* Size presets per garment kind. `taille` = clothing, `pointure` = shoes,
-     `tu` = one-size accessory. Products may add custom sizes freely. */
-  const SIZE_PRESETS = {
-    taille:   ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
-    pointure: ['36', '37', '38', '39', '40', '41', '42', '43', '44', '45'],
-    tu:       ['TU'],
-  };
+  /* Size presets: `taille` = clothing, `pointure` = shoes, `tu` = one-size accessory. Products may add custom sizes freely. */
+  const SIZE_PRESETS = { taille: ['XS', 'S', 'M', 'L', 'XL', 'XXL'], pointure: ['36', '37', '38', '39', '40', '41', '42', '43', '44', '45'], tu: ['TU'] };
   function sizePresets(kind) { return (SIZE_PRESETS[kind] || SIZE_PRESETS.taille).slice(); }
+  /* L'ordre où l'on lit des tailles (functions/api/_rules-size-order.js) ; sans le rayon, l'ordre où elles ont été créées. */
+  const SIZES = (window.__kiwiBoutiqueCatalogParts || {}).sizes || null, sortSizes = (list) => (SIZES ? SIZES.sortSizes(list) : list.slice());
 
   /* ───────────────── demo seed (mirrors the caisse RAYONS) ─────────────────
      Self-contained so the catalog works in the dashboard too (where the caisse
@@ -1264,7 +1261,7 @@
         fragile: !!p.fragile,
         ownership: p.ownership === 'consignment' ? 'consignment' : 'outright',
         consignor: p.consignor || '',
-        ean: primaryV ? primaryBarcode(primaryV) : '', sizes, colors: colorSet.length ? colorSet : ['gris'],
+        ean: primaryV ? primaryBarcode(primaryV) : '', sizes, sizeList: sortSizes(Object.keys(sizes)), colors: colorSet.length ? colorSet : ['gris'],
         rayon: p.categoryId, _variants: vs,
         /* Deux champs que la vente ne dessine pas mais dont les PROMOTIONS ont
            besoin (assets/promos.js) : `createdAt` porte la cible « tout ce qui
@@ -1347,7 +1344,7 @@
       db.products.filter((p) => !p.archived && p.motif).forEach((p) => seen.add(p.motif));
       return Array.from(seen).sort();
     },
-    sizePresets,
+    sizePresets, sortSizes,
     // categories
     listCategories: () => (load(), listCategories()), addCategory: (...a) => (load(), addCategory(...a)),
     renameCategory: (...a) => (load(), renameCategory(...a)), setCategoryColor: (...a) => (load(), setCategoryColor(...a)), /* Sous-catégorie (inventaire intelligent) : un seul niveau. Une mère n'a pas de mère ; une catégorie qui a des filles n'en devient pas une. '' la remet au premier niveau. */ setCategoryParent: (id, parentId) => { load(); const c = catById(id), m = parentId ? catById(parentId) : null; if (!c || (parentId && (!m || m.id === c.id || m.parentId || db.categories.some((x) => x.parentId === c.id)))) return null; const b = snap(c); c.parentId = m ? m.id : ''; touch('categories', c, b); commit(); return c; },

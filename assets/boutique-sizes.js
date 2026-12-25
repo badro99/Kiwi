@@ -56,12 +56,12 @@ const T = {
     bad: 'Un nombre entier de pièces, 0 ou plus.',
     hintCreate: 'Une taille laissée vide n’apparaît pas à la caisse.',
     save: 'Enregistrer', saving: 'Enregistrement…',
-    saved: 'Stock enregistré', savedDesc: (n, c) => `${n} pièce${n > 1 ? 's' : ''} · ${c} code${c > 1 ? 's' : ''}-barres`,
+    saved: 'Stock enregistré', savedDesc: (n, c) => `${n} pièce${n > 1 ? 's' : ''}${c ? ` · ${c} ${c > 1 ? 'nouveaux codes' : 'nouveau code'}-barres` : ''}`,
     print: (n) => (n ? `Imprimer ${n} étiquette${n > 1 ? 's' : ''}` : 'Aucune étiquette à imprimer'),
     printDirty: 'Enregistrez avant d’imprimer.',
     printN: (n) => ['Imprimer', n > 1 ? 'étiquettes' : 'étiquette'], fresh: 'nouvelles pièces',
     printAll: (n) => `Tout le stock · ${n}`, lastIn: (n) => `Dernière réception : +${n} pièce${n > 1 ? 's' : ''}`,
-    newCode: 'Code créé à l’enregistrement', noCode: 'Aucun code', reg: 'Code existant', del: 'Supprimer',
+    addSize: 'Ajouter une taille', sizeEx: '3XL, ou 38, 40, 42', newCode: 'Code créé à l’enregistrement', noCode: 'Aucun code', reg: 'Lier un code existant', del: 'Supprimer',
     out: 'Épuisée', empty: 'Aucune taille pour l’instant.',
     colors: 'Couleurs', addColor: 'Couleur', addColors: 'Plusieurs couleurs ?', noColor: 'Sans couleur', removeColor: (c) => `Retirer ${c}`,
     shopColors: 'Vos couleurs', findColor: 'Chercher : 05, fuchsia…', families: 'Familles', exact: 'Couleur exacte', exactName: 'Nom, ex. 05 Fuchsia', exactHex: 'Teinte', exactAdd: 'Ajouter', exactNone: 'Aucune couleur trouvée',
@@ -84,12 +84,12 @@ const T = {
     bad: 'A whole number of pieces, 0 or more.',
     hintCreate: 'A size left empty does not show on the till.',
     save: 'Save', saving: 'Saving…',
-    saved: 'Stock saved', savedDesc: (n, c) => `${n} piece${n > 1 ? 's' : ''} · ${c} barcode${c > 1 ? 's' : ''}`,
+    saved: 'Stock saved', savedDesc: (n, c) => `${n} piece${n > 1 ? 's' : ''}${c ? ` · ${c} new barcode${c > 1 ? 's' : ''}` : ''}`,
     print: (n) => (n ? `Print ${n} label${n > 1 ? 's' : ''}` : 'No labels to print'),
     printDirty: 'Save before printing.',
     printN: (n) => ['Print', n > 1 ? 'labels' : 'label'], fresh: 'new pieces',
     printAll: (n) => `Whole stock · ${n}`, lastIn: (n) => `Last delivery: +${n} piece${n > 1 ? 's' : ''}`,
-    newCode: 'Code created on save', noCode: 'No code', reg: 'Existing code', del: 'Delete',
+    addSize: 'Add a size', sizeEx: '3XL, or 38, 40, 42', newCode: 'Code created on save', noCode: 'No code', reg: 'Link an existing code', del: 'Delete',
     out: 'Sold out', empty: 'No sizes yet.',
     colors: 'Colours', addColor: 'Colour', addColors: 'Several colours?', noColor: 'No colour', removeColor: (c) => `Remove ${c}`,
     shopColors: 'Your colours', findColor: 'Search: 05, fuchsia…', families: 'Families', exact: 'Exact colour', exactName: 'Name, e.g. 05 Fuchsia', exactHex: 'Shade', exactAdd: 'Add', exactNone: 'No colour found',
@@ -112,12 +112,12 @@ const T = {
     bad: 'عدد صحيح من القطع، 0 أو أكثر.',
     hintCreate: 'المقاس الفارغ لا يظهر في الصندوق.',
     save: 'حفظ', saving: 'جارٍ الحفظ…',
-    saved: 'تم حفظ المخزون', savedDesc: (n, c) => `${n} قطعة · ${c} رمز شريطي`,
+    saved: 'تم حفظ المخزون', savedDesc: (n, c) => `${n} قطعة${c ? ` · ${c} رمز شريطي جديد` : ''}`,
     print: (n) => (n ? `طباعة ${n} ملصق` : 'لا ملصقات للطباعة'),
     printDirty: 'احفظ قبل الطباعة.',
     printN: () => ['طباعة', 'ملصق'], fresh: 'القطع الجديدة',
     printAll: (n) => `كل المخزون · ${n}`, lastIn: (n) => `آخر استلام: +${n} قطعة`,
-    newCode: 'يُنشأ الرمز عند الحفظ', noCode: 'بلا رمز', reg: 'رمز موجود', del: 'حذف',
+    addSize: 'إضافة مقاس', sizeEx: '3XL أو 38، 40، 42', newCode: 'يُنشأ الرمز عند الحفظ', noCode: 'بلا رمز', reg: 'ربط رمز موجود', del: 'حذف',
     out: 'نفد', empty: 'لا مقاسات بعد.',
     colors: 'الألوان', addColor: 'لون', addColors: 'عدة ألوان؟', noColor: 'بلا لون', removeColor: (c) => `إزالة ${c}`,
     shopColors: 'ألوانك', findColor: 'ابحث: 05، فوشيا…', families: 'العائلات', exact: 'لون بالضبط', exactName: 'الاسم، مثلا 05 فوشيا', exactHex: 'الدرجة', exactAdd: 'أضف', exactNone: 'لا يوجد لون بهذا الاسم',
@@ -146,10 +146,6 @@ export function variantWords(v, lang) {
   return String(v.size || '') === 'TU' ? words(lang).tu : String(v.size || '');
 }
 
-/* Les lignes de l'écran. Les tailles existantes d'abord, dans l'ordre de la
-   grille ; puis les tailles de la grille qui n'existent pas encore. Un ancien
-   produit à plusieurs couleurs ne reçoit pas de lignes vides : on ne saurait
-   pas de quelle couleur serait la nouvelle taille. */
 /* L'option du commerçant ; hors compte réel (démo, essai local), la clé
    kiwiSizeColors = '1' de ce navigateur l'allume aussi. */
 export function sizeColorsOn() {
@@ -162,26 +158,41 @@ export function sizeColorsOn() {
   } catch (_) { return false; }
 }
 
-export function rows(cat, pid) {
+/* Les tailles à montrer, dans l'ordre où on les lit : celles de l'article, celles qu'on vient d'ajouter
+   (`more`), et la grille (XXS à XXL, ou les pointures) tant que l'article s'en sert ou n'a encore rien. Une
+   robe en 36 à 42 montrait sept lignes vides avant les siennes (103 articles réels, 25 déc. 2026). */
+export function sizesFor(cat, d, more) {
+  const grid = gridOf(d.product.kind), rank = (s) => (grid.indexOf(s) + 1 || 999);
+  const own = d.variants.map((v) => String(v.size)).concat(more || []).filter((s, i, l) => l.indexOf(s) === i);
+  const named = own.filter((s) => s !== 'TU');
+  const all = own.concat(!named.length || named.some((s) => grid.includes(s)) ? grid.filter((s) => !own.includes(s)) : []);
+  return cat.sortSizes ? cat.sortSizes(all) : all.sort((a, b) => rank(a) - rank(b));
+}
+/* « 3xl » devient 3XL, « 38, 40, 42 » ou « 38 40 42 » font trois tailles, « 6 ans » en reste une. */
+export function sizesTyped(raw) {
+  const s = String(raw || '').replace(/\s+/g, ' ').trim(), short = /^(?:\d?x*[sml]|tu)$/i;
+  const words = s.split(' ');
+  const list = words.length > 1 && words.every((w) => /^\d{1,3}$/.test(w) || short.test(w)) ? words : s.split(/[,;،؛]/);
+  return list.map((x) => x.trim().slice(0, 12)).filter(Boolean).map((x) => (short.test(x) ? x.toUpperCase() : x));   // 12 signes : ce que le serveur garde
+}
+
+/* Les lignes de l'écran. Un ancien produit à plusieurs couleurs ne reçoit pas les lignes vides de la grille
+   (on ne saurait pas de quelle couleur) ; une taille ajoutée, elle, arrive dans chacune. */
+export function rows(cat, pid, more) {
   const d = cat.getProduct(pid);
   if (!d) return [];
-  const kind = d.product.kind;
-  const grid = gridOf(kind);
+  const sizes = sizesFor(cat, d, more), at = (r) => sizes.indexOf(String(r.size));
   const colorIds = [];
   d.variants.forEach((v) => { if (!colorIds.includes(String(v.colorId))) colorIds.push(String(v.colorId)); });
   const multi = colorIds.length > 1;
-  const color = colorIds[0] || ONE_COLOR;
-  const rank = (s) => { const i = grid.indexOf(String(s)); return i < 0 ? 999 : i; };
-  const out = d.variants.slice()
-    .sort((a, b) => rank(a.size) - rank(b.size))
-    .map((v) => ({ key: v.id, size: String(v.size), colorId: String(v.colorId), variant: v, multi }));
-  if (!multi) {
-    grid.forEach((s) => {
-      if (!out.some((r) => r.size === s)) out.push({ key: 'new:' + s, size: s, colorId: color, variant: null, multi });
-    });
-    out.sort((a, b) => rank(a.size) - rank(b.size));
-  }
-  return out;
+  const out = d.variants.map((v) => ({ key: v.id, size: String(v.size), colorId: String(v.colorId), variant: v, multi }));
+  if (!multi) sizes.forEach((s) => { if (!out.some((r) => r.size === s)) out.push({ key: 'new:' + s, size: s, colorId: colorIds[0] || ONE_COLOR, variant: null, multi }); });
+  else (more || []).forEach((s) => colorIds.forEach((id) => {
+    if (out.some((r) => r.size === s && r.colorId === id)) return;
+    const like = d.variants.find((v) => String(v.colorId) === id);
+    out.push({ key: `new:${id}:${s}`, size: s, colorId: id, colorLabel: like.colorLabel, colorHex: like.colorHex, variant: null, multi });
+  }));
+  return out.sort((a, b) => at(a) - at(b));
 }
 
 let cssDone = false;
@@ -266,6 +277,9 @@ html[data-theme="dark"] .kbs, body[data-vexel-mode="dark"] .kbs { --kbs-card: #1
 .kbs-btn:disabled { opacity: .5; cursor: not-allowed; }
 .kbs-btn svg { width: 18px; height: 18px; fill: currentColor; }
 .kbs-btn .kbs-n { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kbs-row.is-at, .kbm td.is-at { background: color-mix(in srgb, var(--atlas, #0B6E4F) 9%, transparent); }
+.kbs-more { display: flex; gap: 8px; }
+.kbs-more .kbs-in { flex: 0 1 240px; text-align: start; font-weight: 500; }
 .kbs-top .kbs-last { font-weight: 700; color: var(--atlas, #0B6E4F); }
 .kbs-btn:focus-visible, .kbs-link:focus-visible { outline: 2px solid var(--atlas, #0B6E4F); outline-offset: 2px; }
 @media (max-width: 560px) {
@@ -286,7 +300,8 @@ const PRINT_SVG = '<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M64
    o: { cat, pid, lang, target (création : quantité totale annoncée),
         barcodeSvg(code) → svg, primary(v) → code, label(pid, v) → étiquette,
         print(labels), register(vid), toast(title, desc), onSaved(),
-        readOnly (la caisse sans le droit d'inventaire : on lit, on imprime) }
+        readOnly (la caisse sans le droit d'inventaire : on lit, on imprime),
+        at (la variante scannée : sa ligne est marquée) }
    Rend { refresh(), dirty() }. */
 /* La dernière réception de chaque article, gardée après la fermeture de la
    fiche : la rouvrir pour imprimer ne sort que les nouvelles pièces, pas tout
@@ -350,8 +365,8 @@ const sgn = (k) => (k < 0 ? '−' + Math.abs(k) : k);
    on imprime une couleur, on colle ses tailles, puis la suivante. Les couleurs
    dans l'ordre du catalogue, les tailles dans l'ordre de la grille. */
 export function colourOrder(variants, kind) {
-  const grid = gridOf(kind);
-  const rank = (s) => { const i = grid.indexOf(String(s)); return i < 0 ? 999 : i; };
+  const sizes = sizesFor((typeof window !== 'undefined' && window.KiwiBoutiqueCatalog) || {}, { product: { kind }, variants: variants || [] });
+  const rank = (s) => sizes.indexOf(String(s));
   const cols = [];
   (variants || []).forEach((v) => { const k = String(v.colorId || ''); if (!cols.includes(k)) cols.push(k); });
   return (variants || []).slice().sort((a, b) => cols.indexOf(String(a.colorId || '')) - cols.indexOf(String(b.colorId || '')) || rank(a.size) - rank(b.size));
@@ -386,6 +401,7 @@ export function mount(host, o) {
   let cols = null;
   let cellList = [];
   let carry = null;   // { values, quick } : ce qui était tapé, repris après un ajout de couleur
+  let more = [];      // les tailles ajoutées à la main (« 3XL », « 44 »), pas encore enregistrées
   let palOpen = false; // la palette reste ouverte d'un choix à l'autre
   /* La répartition rapide et les couleurs s'allument par commerçant (option
      « boutiqueSizeColors » de la console). Éteinte : l'écran d'avant, à l'identique. */
@@ -400,6 +416,7 @@ export function mount(host, o) {
   if (saved && cat.getProduct(pid)) {
     if (!target && saved.target > 0) target = Math.floor(saved.target);
     if (rich && Array.isArray(saved.cols) && saved.cols.length && saved.cols.every((c) => c && typeof c.key === 'string')) cols = saved.cols;
+    if (Array.isArray(saved.more)) more = saved.more.filter((s) => typeof s === 'string' && s).slice(0, 40);
     const any = (m) => m && typeof m === 'object' && Object.keys(m).length > 0;
     if (any(saved.values) || any(saved.codes) || saved.quick) carry = { values: saved.values || {}, codes: saved.codes || {}, quick: String(saved.quick || '') };
     draftBack = !!carry || target !== firstTarget;
@@ -412,7 +429,7 @@ export function mount(host, o) {
     const qi = host.querySelector('[data-kbsp-quick]');
     const quick = qi ? String(qi.value || '').trim() : '';
     if (!target && !Object.keys(values).length && !Object.keys(codes).length && !quick) { DRAFT.clearDraft(DKEY); return; }
-    DRAFT.writeDraft(DKEY, { target, values, codes, quick, cols: rich ? cols : null });
+    DRAFT.writeDraft(DKEY, { target, values, codes, quick, more, cols: rich ? cols : null });
   };
   host.addEventListener('input', persist);
   const ow = OW[o.lang] || OW.fr;
@@ -442,7 +459,7 @@ export function mount(host, o) {
     const creating = target > 0;
     if (rich && !cols) cols = COLORS.columns(cat, pid, o.lang, pal);
     if (rich) COLORS.css();
-    cellList = ro ? [] : rich ? COLORS.cells(cat, pid, cols, gridOf(d.product.kind)) : rows(cat, pid);
+    cellList = ro ? [] : rich ? COLORS.cells(cat, pid, cols, sizesFor(cat, d, more)) : rows(cat, pid, more);
     const list = ro ? rows(cat, pid) : rich ? cellList.map((c) => Object.assign({ multi: false }, c)) : cellList;
     const shown = ro ? list.filter((r) => r.variant) : list;
     const matrix = rich && cols.length > 1;
@@ -489,7 +506,8 @@ export function mount(host, o) {
       const stock = haveCount(v);
       const code = v ? o.primary(v) : '';
       const sizeLabel = r.size === 'TU' ? t.tu : r.size;
-      const colorLine = r.multi && v ? `<small>${esc(v.colorLabel || '')}</small>` : '';
+      const colorName = r.multi ? (v || r).colorLabel || '' : '';
+      const colorLine = r.multi ? `<small>${esc(colorName)}</small>` : '';
       const have = v
         ? `<span class="kbs-have${stock > 0 ? '' : ' is-out'}" data-kbs-have="${esc(r.key)}" data-st="${stock}">${esc(stock ? t.have(sgn(stock)) : t.out)}</span>`
         : '';
@@ -500,8 +518,8 @@ export function mount(host, o) {
         : `<span class="kbs-code"><span class="kbs-pending">${esc(v ? t.noCode : t.newCode)}</span>${v && o.register ? `<button type="button" class="kbs-link" data-kbs-reg="${esc(v.id)}">${esc(t.reg)}</button>` : ''}</span>`;
       return `<li class="kbs-row" data-kbs-row="${esc(r.key)}">
         <span class="kbs-size">${esc(sizeLabel)}${colorLine}</span>
-        <span class="kbs-mid">${have}${codeHtml}${delOf(r, sizeLabel + (r.multi && v ? ' · ' + (v.colorLabel || '') : ''))}</span>
-        ${ro ? '<span></span>' : field(r.key, r.col || '', `${t.add} · ${sizeLabel}`, sizeLabel + (r.multi && v ? ' · ' + (v.colorLabel || '') : ''))}
+        <span class="kbs-mid">${have}${codeHtml}${delOf(r, sizeLabel + (r.multi ? ' · ' + colorName : ''))}</span>
+        ${ro ? '<span></span>' : field(r.key, r.col || '', `${t.add} · ${sizeLabel}`, sizeLabel + (r.multi ? ' · ' + colorName : ''))}
       </li>`;
     }).join('');
     const matrixHtml = !matrix ? '' : `<div class="kbm-scroll" data-kbm-scroll><table class="kbm"><thead><tr><th></th>${cols.map((c) => `<th scope="col">${digDot(c)}${esc(colName(c))}<small data-kbm-tot="${esc(c.key)}"></small></th>`).join('')}</tr></thead><tbody>${sizeList.map((size) => {
@@ -527,16 +545,16 @@ export function mount(host, o) {
     const allN = rec ? printCount(true) : 0;
     /* Un carton à répartir : la bande de boutique-size-split.js sous les cases. */
     const splitOn = rich && shown.length > 1;
+    /* Le stock total est déjà sous le nom de l'article, sur les deux écrans : il ne se redit pas ici. */
+    const top = (creating ? `<span>${esc(t.total)} <b>${target}</b></span>` : rec && fresh ? `<span class="kbs-last">${esc(t.lastIn(fresh))}</span>` : '')
+      + (ro ? '' : '<span class="kbs-count" data-kbs-count aria-live="polite"></span>');
     const page = () => `<div class="kbs${creating || ro ? '' : ' is-restock'}" data-kbs>
-      <div class="kbs-top">
-        ${creating ? `<span>${esc(t.total)} <b>${target}</b></span>` : `<span>${esc(t.have(sgn((d.variants || []).reduce((n, v) => n + haveCount(v), 0))))}</span>`}
-        ${!creating && rec && fresh ? `<span class="kbs-last">${esc(t.lastIn(fresh))}</span>` : ''}
-        ${ro ? '' : '<span class="kbs-count" data-kbs-count aria-live="polite"></span>'}
-      </div>
+      ${top ? `<div class="kbs-top">${top}</div>` : ''}
       ${draftBack ? DRAFT.noteHtml(o.lang) : ''}
       ${colorsHtml}
       ${matrix ? matrixHtml : shown.length ? `<div class="kbs-colhead" aria-hidden="true"><span>${esc(t.size)}</span><span>${creating ? '' : esc(t.stockCol)}</span><span>${ro ? '' : esc(creating ? t.add : t.addMore)}</span></div>
       <ul class="kbs-list">${rowsHtml}</ul>` : `<p class="kbs-msg">${esc(t.empty)}</p>`}
+      ${ro ? '' : `<div class="kbs-more"><button type="button" class="kbs-btn" data-kbs-more>${PLUS_SVG}<span>${esc(t.addSize)}</span></button></div>`}
       ${splitOn ? '<div data-kbs-split></div>' : ''}
       ${typing() ? `<p class="kbs-msg" data-kbs-bc-hint>${esc(ow.hint)}</p>` : ''}
       <p class="kbs-msg" data-kbs-msg>${creating && list.length > 1 ? esc(t.hintCreate) : ''}</p>
@@ -605,6 +623,21 @@ export function mount(host, o) {
     showNew = true;
     keep(quick);
     draw();
+  }
+  /* Une taille que la grille n'a pas (3XL, 44, 6 ans). Déjà là : le curseur va dans sa case. */
+  function addSizes(raw) {
+    const same = (a, b) => plainWord(a).replace(/\s/g, '') === plainWord(b).replace(/\s/g, '');
+    const list = sizesTyped(raw).filter((s, i, l) => l.findIndex((x) => same(x, s)) === i);
+    if (!list.length) return;
+    const fresh = list.filter((s) => !cellList.some((r) => same(r.size, s)));
+    if (fresh.length) {
+      const typed = cellList.filter((r) => { const i = host.querySelector(`[data-kbs-in="${CSS.escape(r.key)}"]`); return i && String(i.value).trim(); }).map((r) => r.size);
+      more = more.concat(typed, fresh).filter((s, i, l) => l.indexOf(s) === i);   // une case déjà remplie garde sa ligne
+      keep('');
+      draw();
+    }
+    const r = cellList.find((x) => same(x.size, list[0])), f = r && host.querySelector(`[data-kbs-in="${CSS.escape(r.key)}"]`);
+    if (f) { f.scrollIntoView({ block: 'nearest' }); setTimeout(() => f.focus({ preventScroll: true }), 60); }
   }
   function removeColor(key) {
     cols = cols.filter((c) => c.key !== key);
@@ -752,6 +785,7 @@ export function mount(host, o) {
     if (cat.batch) cat.batch(run); else run();
     busy = false;
     target = 0;
+    more = [];
     draftBack = false;
     DRAFT.clearDraft(DKEY);
     OWN.delete(pid);
@@ -759,7 +793,7 @@ export function mount(host, o) {
     if (Object.keys(got).length) noteReceipt(pid, got);   // un retrait seul n'est pas une réception à étiqueter
     draw();
     const total = Object.keys(got).reduce((s, k) => s + got[k], 0);
-    if (o.toast) o.toast(t.saved, [total ? t.savedDesc(total, Object.keys(got).length) : '', removed ? t.removedDesc(removed) : ''].filter(Boolean).join(' · '));
+    if (o.toast) o.toast(t.saved, [total ? t.savedDesc(total, codes) : '', removed ? t.removedDesc(removed) : ''].filter(Boolean).join(' · '));
     if (o.onSaved) o.onSaved({ received: got, codes });
   };
 
@@ -853,6 +887,15 @@ export function mount(host, o) {
     if (pb) pb.addEventListener('click', () => printPlan(false));
     const pa = host.querySelector('[data-kbs-print-all]');
     if (pa) pa.addEventListener('click', () => printPlan(true));
+    const mb = host.querySelector('[data-kbs-more]');
+    if (mb) mb.addEventListener('click', () => {
+      const box = mb.parentNode;
+      box.innerHTML = `<input class="kbs-in" type="text" autocomplete="off" autocapitalize="characters" maxlength="60" placeholder="${esc(t.sizeEx)}" aria-label="${esc(t.addSize)}" /><button type="button" class="kbs-btn">${esc(t.exactAdd)}</button>`;
+      const inp = box.firstElementChild;
+      box.lastElementChild.addEventListener('click', () => addSizes(inp.value));
+      inp.addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.defaultPrevented) return; e.preventDefault(); addSizes(inp.value); });
+      inp.focus();
+    });
     const add = host.querySelector('[data-kbc-add]');
     const palEl = host.querySelector('[data-kbc-pal]');
     if (add && palEl) add.addEventListener('click', () => { palEl.hidden = !palEl.hidden; palOpen = !palEl.hidden; add.setAttribute('aria-expanded', String(!palEl.hidden)); if (!palEl.hidden) { const f = palEl.querySelector('button'); if (f) f.focus(); } });
@@ -916,8 +959,13 @@ export function mount(host, o) {
   }
 
   draw();
+  /* La taille qu'on vient de scanner se reconnaît dans la liste. */
+  const seen = o.at && host.querySelector(`[data-kbs-row="${CSS.escape(o.at)}"], [data-kbs-in="${CSS.escape(o.at)}"]`), here = seen && seen.closest('.kbs-row, td');
+  if (here) { here.classList.add('is-at'); setTimeout(() => here.scrollIntoView({ block: 'nearest' }), 0); }
+  /* Une vente ailleurs rafraîchit la fiche : jamais pendant qu'on écrit une quantité ou le nom d'une taille. */
+  const naming = () => { const i = host.querySelector('.kbs-more input'); return !!i && (i === document.activeElement || !!i.value.trim()); };
   return {
-    refresh() { if (!dirty() && !busy) draw(); },
+    refresh() { if (!dirty() && !busy && !naming()) draw(); },
     dirty,
   };
 }

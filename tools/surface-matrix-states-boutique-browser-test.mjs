@@ -88,7 +88,9 @@ async function countReview(page, t, check) {
   await page.waitForSelector('#pos-cnt-finish-btn', wait);
   assert.equal(attempts, 2);
   assert.equal(JSON.stringify(submitted.lines), frozen, 'retry preserves the reviewed quantities');
-  assert.match(await page.$eval('#sk-modal', el => el.textContent), /matrix-boutique-count/);
+  /* La référence se lit et se dicte : six signes, jamais l'identifiant technique. */
+  assert.match(await page.$eval('#sk-modal', el => el.textContent.replace('matrix-boutique-count', '')), /ECOUNT/);
+  assert.ok(!/matrix-boutique-count/.test(await page.$eval('#sk-modal', el => el.textContent)), 'l’identifiant technique ne s’affiche pas');
 }
 
 try {
