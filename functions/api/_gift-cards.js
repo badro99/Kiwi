@@ -16,7 +16,8 @@
  *   · autorité d'un avoir (store-credits.js › issueAuthority) : l'accord du
  *     responsable lié à « gift:<id> » et au montant ; c'est lui l'émetteur ;
  *   · annuler la ligne « Carte cadeau » annule la carte dans le même lot, tant
- *     que rien n'a été dépensé dessus (giftVoid, appelé par sale/cancel.js).
+ *     que rien n'a été dépensé dessus (giftVoid, pour sale/cancel.js et la console
+ *     Kiwi, admin/sales.js) ; la ligne ne se rembourse pas et ne donne pas d'avoir.
  * tools/gift-card-test.mjs, tools/gift-card-money-test.mjs */
 import { creditExpiry, view } from './store-credits.js';
 
@@ -40,16 +41,29 @@ export const isGiftSale = (sale) => /^Carte cadeau CC-/.test(String((sale && sal
 
 /* La carte née de cette ligne, ou null. La caisse envoie « sale-<requête> » et le
    serveur en garde la fin (assets/live-link.js › stableId) : la même que celle de
-   l'identifiant de la carte. */
+   l'identifiant de la carte. Une ligne qui porte la fin du code d'une carte encore bonne
+   sans que son identifiant la désigne (`unsure`) n'est pas devinée : elle attend que la
+   carte soit annulée d'abord, au lieu de partir en la laissant dépensable. */
 export async function giftCardOfSale(env, merchant, sale) {
-  const tail = String((sale && sale.id) || '').slice(-32);
-  if (!isGiftSale(sale) || tail.length < 32) return null;
-  return env.DB.prepare(
+  if (!isGiftSale(sale)) return null;
+  const tail = String(sale.id || '').slice(-32), end = (/CC-([0-9A-Z]{4})/.exec(sale.label) || [])[1] || '';
+  const rows = (await env.DB.prepare(
     `SELECT id, code, amount_cents, balance_cents, status FROM store_credits
-      WHERE merchant = ? AND original_sale_id LIKE 'gift:%' AND substr(id, -32) = ? LIMIT 1`
-  ).bind(merchant, tail).first();
+      WHERE merchant = ? AND original_sale_id LIKE 'gift:%' AND (substr(id, -32) = ? OR substr(code, -4) = ?) LIMIT 20`
+  ).bind(merchant, tail, end).all()).results || [];
+  const own = tail.length === 32 && rows.find((row) => String(row.id).slice(-32) === tail);
+  if (own) return own;
+  const near = rows.find((row) => row.status !== 'cancelled');
+  return near ? { ...near, unsure: true } : null;
 }
-export const giftSpent = (card) => !!card && card.status !== 'cancelled' && Number(card.balance_cents) < Number(card.amount_cents);
+/* Pourquoi la vente de cette carte ne s'annule pas, ou ''. */
+export const giftRefusal = (card) => !card || card.status === 'cancelled' ? '' : card.unsure ? 'gift-card-unresolved'
+  : Number(card.balance_cents) < Number(card.amount_cents) ? 'gift-card-used' : '';
+/* Un lot entier (console Kiwi : plusieurs ventes d'un geste) tombe si la carte sert entre la
+   lecture et l'écriture : `action` est NOT NULL, cette ligne ne peut donc que faire échouer le lot. */
+export const giftHold = (env, merchant, saleId, card, ts) => env.DB.prepare(
+  `INSERT INTO sale_audit (merchant, sale_id, action, ts) SELECT merchant, ?, NULL, ? FROM store_credits
+    WHERE merchant = ? AND id = ? AND status <> 'cancelled' AND balance_cents < amount_cents`).bind(saleId, ts, merchant, card.id);
 
 /* Annuler la vente d'une carte : `guard` et `args` complètent le UPDATE de la
    vente (refusé dès qu'une caisse a dépensé la carte entre-temps), `statements`

@@ -6,6 +6,7 @@
  * que la vente porte l'identifiant tiré par live-link.js › stableId (`sale-ref-<empreinte>-<fin>`). Les tests
  * d'avant donnaient le même identifiant aux deux ; en production, aucun des 14 paiements par avoir ne retrouvait
  * sa vente : annuler ou rembourser gardait l'argent. Rejoué ici sur les vraies routes, avec la vraie empreinte.
+ * Rendu une fois et à une seule vente, par la caisse, le propriétaire ou la console Kiwi.
  *   node tools/store-credit-till-id-test.mjs */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -105,6 +106,43 @@ async function sell(f, { local, sale = local, ref, code, credit, cash = 0, ts = 
   const b = await sell(f, { local: 'sale-20202020-1111-4222-8333-202020202020', ref: '55', code: 'AV-T2', credit: 8000, ts: now - 60000 });
   ok((await creditRedemptions(f.env, f.merchant, a)).length === 0, 'two credit tickets with one printed number: neither is guessed');
   ok((await creditRedemptions(f.env, f.merchant, b)).map((x) => x.code).join() === 'AV-T2', 'the exact number still finds its own');
+}
+
+/* 5 · un paiement par avoir n'appartient qu'à une vente, et ne se rend qu'une fois */
+{
+  const f = await fixture(ROOT), local = 'sale-30303030-1111-4222-8333-303030303030', parts = [{ method: 'credit', amountCents: 9000 }]; voucher(f, 'AV-ONE', 20000);
+  const id = await sell(f, { local, ref: '60', code: 'AV-ONE', credit: 9000 });
+  f.insert(local, 0, { method: 'credit', ref: '60', parts });
+  ok((await voidSale(f, local)).status === 200 && left(f, 'AV-ONE').b === 11000, 'a second row naming the same payment gives nothing back', JSON.stringify(left(f, 'AV-ONE')));
+  ok((await voidSale(f, id)).status === 200 && left(f, 'AV-ONE').b === 20000, 'the sale it paid does, once');
+}
+{
+  const f = await fixture(ROOT), local = 'sale-40404040-1111-4222-8333-404040404040', parts = [{ method: 'credit', amountCents: 9000 }]; voucher(f, 'AV-LATE', 20000);
+  const red = await f.call('credit', { action: 'redeem-batch', id: 'commit-late', saleId: local, credits: [{ code: 'AV-LATE', amountCents: 9000 }] });
+  f.insert(local, 0, { method: 'credit', ref: '61', parts });
+  ok(red.status === 200 && (await voidSale(f, local)).status === 200 && left(f, 'AV-LATE').b === 20000, 'a row under the till’s own number, alone, gives it back');
+  f.insert(stableId(f.merchant, { id: local }), 0, { method: 'credit', ref: '61', parts });
+  const refunded = await f.refund('refund-late', stableId(f.merchant, { id: local }), 9000);
+  ok(refunded.status === 409 && left(f, 'AV-LATE').b === 20000, 'nor by a refund of the other row', JSON.stringify([refunded.body, left(f, 'AV-LATE')]));
+  ok((await voidSale(f, stableId(f.merchant, { id: local }))).status === 200 && left(f, 'AV-LATE').b === 20000, 'the same payment is not given back a second time', JSON.stringify(left(f, 'AV-LATE')));
+}
+
+/* 6 · la console Kiwi sort la vente : l'avoir revient aussi, moins ce qu'un remboursement a déjà remis */
+{
+  const kiwi = (f, action, id, more = {}) => f.call('admin', { action, ids: [id], reason: 'formation', ...more }, 'operator');
+  const f = await fixture(ROOT); voucher(f, 'AV-KIWI', 9000);
+  const id = await sell(f, { local: 'sale-50505050-1111-4222-8333-505050505050', ref: '62', code: 'AV-KIWI', credit: 9000 });
+  const out = await kiwi(f, 'void', id);
+  ok(out.status === 200 && left(f, 'AV-KIWI').b === 9000 && left(f, 'AV-KIWI').s === 'active', 'taking the sale out gives the credit back', JSON.stringify([out, left(f, 'AV-KIWI')]));
+  const again = await kiwi(f, 'restore', id);
+  ok(again.status === 409 && again.body.error === 'credit-restore-unsupported' && left(f, 'AV-KIWI').b === 9000, 'the sale does not come back over money the customer may have spent since');
+  voucher(f, 'AV-HALF', 10000);
+  const half = await sell(f, { local: 'sale-60606060-1111-4222-8333-606060606060', ref: '63', code: 'AV-HALF', credit: 10000, cash: 5000 });
+  const back = await f.refund('refund-half', half, 9000);
+  ok(back.status === 200 && left(f, 'AV-HALF').b === 4000, 'a refund returns 50 in cash and 40 on the credit', JSON.stringify([back.body, left(f, 'AV-HALF')]));
+  ok((await kiwi(f, 'void', half)).status === 200 && left(f, 'AV-HALF').b === 10000, 'the console adds the 60 still missing, not the whole 100', JSON.stringify(left(f, 'AV-HALF')));
+  const cash = 'plain-cash'; f.insert(cash, 5000);
+  ok((await kiwi(f, 'void', cash)).status === 200 && (await kiwi(f, 'restore', cash)).status === 200, 'an ordinary sale still leaves and comes back');
 }
 
 console.log(`✓ store-credit-till-id-test · ${checks} checks`);

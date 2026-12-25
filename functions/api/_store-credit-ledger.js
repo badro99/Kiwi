@@ -66,31 +66,41 @@ function paidByCredit(sale) {
  * par avoir en production ne retrouvait sa vente (25 déc. 2026), et l'annuler ou la
  * rembourser gardait l'argent de la cliente. On refait l'empreinte, qui est exacte. Le
  * numéro imprimé, lui, peut revenir : il ne vaut que pour la seule vente payée par
- * avoir de ce numéro, à quinze minutes près. */
+ * avoir de ce numéro, à quinze minutes près.
+ *
+ * Un paiement par avoir n'appartient qu'à UNE vente : celle de son empreinte si elle
+ * existe, sinon celle qui porte son numéro tel quel. Et rendu une fois (`void:<paiement>`),
+ * il n'est plus à rendre, quelle que soit la vente qui le demande. */
 const TICKET_SLACK_MS = 15 * 60000;
+const rowsOf = async (query) => (await query.all()).results || [];
 export async function creditRedemptions(env, merchant, saleId) {
   const id = String(saleId || '');
   const sale = await env.DB.prepare('SELECT ref, ts, method, payment_parts FROM sales WHERE merchant = ? AND id = ?').bind(merchant, id).first();
   const tail = (/^sale-ref-[0-9a-f]+-(.+)$/.exec(id) || [])[1] || '';
   const ref = sale && paidByCredit(sale) ? String(sale.ref || '') : '';
   const ts = Number(sale && sale.ts) || 0;
-  const rows = (await env.DB.prepare(
-    `SELECT credit_id, code, amount_cents, ref_id FROM store_credit_events
+  const rows = await rowsOf(env.DB.prepare(
+    `SELECT id, credit_id, code, amount_cents, ref_id FROM store_credit_events e
       WHERE merchant = ? AND action = 'redeem'
-        AND (ref_id = ? OR (? <> '' AND substr(ref_id, -length(?)) = ?) OR (? <> '' AND ref_id = ? AND ABS(ts - ?) <= ?))`
-  ).bind(merchant, id, tail, tail, tail, ref, ref, ts, TICKET_SLACK_MS).all()).results || [];
-  const own = (row) => row.ref_id === id || serverSaleId(merchant, row.ref_id) === id;
+        AND (ref_id = ? OR (? <> '' AND substr(ref_id, -length(?)) = ?) OR (? <> '' AND ref_id = ? AND ABS(ts - ?) <= ?))
+        AND NOT EXISTS (SELECT 1 FROM store_credit_events v WHERE v.merchant = e.merchant AND v.id = 'void:' || e.id)`
+  ).bind(merchant, id, tail, tail, tail, ref, ref, ts, TICKET_SLACK_MS));
+  const print = (row) => serverSaleId(merchant, row.ref_id), own = (row) => row.ref_id === id || print(row) === id;
+  const closer = [...new Set(rows.filter((row) => print(row) !== id).flatMap((row) => [print(row), row.ref_id]))].filter((x) => x && x !== id).slice(0, 90);
+  const sold = new Set(closer.length ? (await rowsOf(env.DB.prepare(
+    `SELECT id FROM sales WHERE merchant = ? AND id IN (${closer.map(() => '?').join(',')})`).bind(merchant, ...closer))).map((row) => row.id) : []);
   let alone = false;
   if (ref && rows.some((row) => !own(row) && row.ref_id === ref)) {
-    const twins = (await env.DB.prepare('SELECT id, method, payment_parts FROM sales WHERE merchant = ? AND ref = ? AND ABS(ts - ?) <= ?')
-      .bind(merchant, ref, ts, 2 * TICKET_SLACK_MS).all()).results || [];
+    const twins = await rowsOf(env.DB.prepare('SELECT id, method, payment_parts FROM sales WHERE merchant = ? AND ref = ? AND ABS(ts - ?) <= ?')
+      .bind(merchant, ref, ts, 2 * TICKET_SLACK_MS));
     alone = twins.filter(paidByCredit).length === 1;
   }
   const byCredit = new Map();
   for (const row of rows) {
-    if (!own(row) && !(alone && row.ref_id === ref)) continue;
-    const seen = byCredit.get(row.credit_id) || { credit_id: row.credit_id, code: String(row.code || ''), cents: 0 };
-    seen.cents += Math.round(Number(row.amount_cents) || 0);
+    if (print(row) !== id && (sold.has(print(row)) || (row.ref_id !== id && (sold.has(row.ref_id) || !alone || row.ref_id !== ref)))) continue;
+    const seen = byCredit.get(row.credit_id) || { credit_id: row.credit_id, code: String(row.code || ''), cents: 0, events: [] };
+    const cents = Math.round(Number(row.amount_cents) || 0);
+    seen.cents += cents; seen.events.push({ id: row.id, cents });
     if (String(row.code || '') < seen.code) seen.code = String(row.code || '');
     byCredit.set(row.credit_id, seen);
   }
@@ -102,13 +112,12 @@ export async function creditRedemptions(env, merchant, saleId) {
  * l'annulation et ne valent que si CETTE annulation a eu lieu (void_ts = voidTs).
  * Un avoir expiré reçoit la validité d'un avoir neuf, comme au remboursement
  * (sale/refund.js). Une lecture impossible est une erreur, jamais « rien à rendre ». */
-export async function voidCreditBackStatements(env, merchant, saleId, voidTs, actor, renewedUntil) {
-  let rows;
-  try { rows = await creditRedemptions(env, merchant, saleId); }
-  catch (_) { throw new Error('store-credit-unavailable'); }
+export async function creditsToGiveBack(env, merchant, saleId) {
   /* Jamais plus que la part avoir que la vente elle-même a enregistrée : une
-     consommation qui nomme ce ticket sans l'avoir payé ne se rembourse pas. */
-  let cap = 0;
+     consommation qui nomme ce ticket sans l'avoir payé ne se rembourse pas. Ni ce qu'un
+     remboursement a déjà remis sur l'avoir (la console sort la vente AVEC ses remboursements). */
+  let cap = 0, rows = [];
+  const returned = new Map();
   try {
     const sale = await env.DB.prepare(`SELECT s.method, s.amount_cents, s.payment_parts, r.gross_ticket_cents FROM sales s
       LEFT JOIN sale_receipts r ON r.merchant = s.merchant AND r.sale_id = s.id WHERE s.merchant = ? AND s.id = ?`).bind(merchant, saleId).first();
@@ -116,13 +125,31 @@ export async function voidCreditBackStatements(env, merchant, saleId, voidTs, ac
     try { parts = JSON.parse(sale && sale.payment_parts || 'null'); } catch (_) { parts = null; }
     if (Array.isArray(parts) && parts.length) cap = parts.reduce((n, x) => n + (x && isCreditMethod(x.method) ? Math.max(0, Math.round(Number(x.amountCents) || 0)) : 0), 0);
     else if (sale && isCreditMethod(String(sale.method || ''))) cap = Math.max(Math.round(Number(sale.amount_cents) || 0), Math.round(Number(sale.gross_ticket_cents) || 0));
+    if (!cap) return [];
+    rows = await creditRedemptions(env, merchant, saleId);
+    for (const done of await rowsOf(env.DB.prepare("SELECT impact FROM sale_audit WHERE merchant = ? AND sale_id = ? AND action = 'refund'").bind(merchant, saleId))) {
+      let to = [];
+      try { to = JSON.parse(done.impact).allocations || []; } catch (_) { to = []; }
+      for (const x of to) if (x && x.method === 'credit' && +x.amountCents > 0) { returned.set(x.creditId, (returned.get(x.creditId) || 0) + +x.amountCents); cap -= +x.amountCents; }
+    }
   } catch (_) { throw new Error('store-credit-unavailable'); }
   const out = [];
-  for (const row of rows) {
-    const cents = Math.min(Math.round(Number(row.cents) || 0), cap);
+  for (const row of rows) for (const paid of row.events) {
+    const gone = Math.min(returned.get(row.credit_id) || 0, paid.cents), cents = Math.min(paid.cents - gone, cap);
+    returned.set(row.credit_id, (returned.get(row.credit_id) || 0) - gone);
     if (!(cents > 0)) continue;
     cap -= cents;
-    const eventId = `void:${merchant}:${saleId}:${row.credit_id}`;
+    out.push({ eventId: 'void:' + paid.id, credit_id: row.credit_id, code: row.code, cents });
+  }
+  return out;
+}
+/* Cette vente a déjà rendu un avoir, ou retiré une carte cadeau, en quittant les livres. */
+export async function balanceMovedByVoid(env, merchant, saleId) {
+  return !!(await env.DB.prepare("SELECT 1 FROM store_credit_events WHERE merchant = ? AND ref_id = ? AND substr(id, 1, 5) = 'void:' LIMIT 1").bind(merchant, saleId).first());
+}
+export async function voidCreditBackStatements(env, merchant, saleId, voidTs, actor, renewedUntil) {
+  const out = [];
+  for (const { eventId, credit_id, cents } of await creditsToGiveBack(env, merchant, saleId)) {
     out.push(env.DB.prepare(
       `UPDATE store_credits SET balance_cents = balance_cents + ?,
           status = CASE WHEN status = 'consumed' THEN 'active' ELSE status END,
@@ -131,13 +158,13 @@ export async function voidCreditBackStatements(env, merchant, saleId, voidTs, ac
         WHERE merchant = ? AND id = ? AND status IN ('active', 'consumed')
           AND EXISTS (SELECT 1 FROM sales WHERE merchant = ? AND id = ? AND void_ts = ?)
           AND NOT EXISTS (SELECT 1 FROM store_credit_events WHERE merchant = ? AND id = ?)`
-    ).bind(cents, voidTs, renewedUntil, voidTs, eventId, merchant, row.credit_id, merchant, saleId, voidTs, merchant, eventId));
+    ).bind(cents, voidTs, renewedUntil, voidTs, eventId, merchant, credit_id, merchant, saleId, voidTs, merchant, eventId));
     out.push(env.DB.prepare(
       `INSERT OR IGNORE INTO store_credit_events
          (id, merchant, credit_id, code, action, amount_cents, balance_after_cents, ref_id, actor, detail, ts)
        SELECT ?, merchant, id, code, 'adjust', ?, balance_cents, ?, ?, 'Restauration annulation de vente', ?
          FROM store_credits WHERE merchant = ? AND id = ? AND last_event_id = ?`
-    ).bind(eventId, cents, saleId, actor || '', voidTs, merchant, row.credit_id, eventId));
+    ).bind(eventId, cents, saleId, actor || '', voidTs, merchant, credit_id, eventId));
   }
   return out;
 }

@@ -7,7 +7,8 @@
  *   · l'argent compte une fois, le jour où la carte est vendue, dans son moyen de paiement ;
  *   · la carte dépensée n'ajoute rien ;
  *   · annuler la vente d'une carte intacte retire la carte ; dépensée, l'annulation est refusée, même si une autre
- *     caisse la dépense pendant qu'on annule ; elle ne se « rembourse » jamais, sinon elle resterait bonne à dépenser ;
+ *     caisse la dépense pendant qu'on annule ; elle ne se « rembourse » jamais, sinon elle resterait bonne à dépenser,
+ *     et sa ligne ne donne pas d'avoir ; la console Kiwi suit la même règle, tout ou rien ;
  *   · un article du catalogue nommé « Carte cadeau » reste un article ;
  *   · une boutique « à la vente » compte les articles le jour où la carte les paie, et la carte vendue à part.
  *   node tools/gift-card-money-test.mjs */
@@ -97,6 +98,40 @@ const card = (f, code) => { const r = f.sql.prepare('SELECT balance_cents b, sta
   const undone = await voidSale(f, c.saleId, async () => { paid = await spend(f, c, 5000, 3); });
   eq([paid.status, undone], [200, { status: 409, error: 'gift-card-used' }], 'the other till was first: the cancel is refused and says why');
   eq([f.net(), card(f, c.code)], [20000, [15000, 'active']], 'the card keeps what is left, its money stays in the day');
+}
+
+/* 3 bis · la console Kiwi sort des ventes par lots : même règle, et tout ou rien */
+{
+  const f = await fixture(ROOT), used = await sellCard(f, 4, 20000), whole = await sellCard(f, 5, 30000);
+  const kiwi = async (body, env) => { const r = await f.call('admin', { reason: 'formation', ...body }, 'operator', env); return [r.status, r.body.error || '']; };
+  await spend(f, used, 5000, 4);
+  eq([await kiwi({ action: 'void', ids: [whole.saleId, used.saleId] }), f.net(), card(f, whole.code), card(f, used.code)],
+    [[409, 'gift-card-used'], 50000, [30000, 'active'], [15000, 'active']], 'a used card keeps the whole selection in the books');
+  const late = await sellCard(f, 6, 10000), batch = f.env.DB.batch;
+  let paid = null;
+  f.env.DB.batch = async (st) => { f.env.DB.batch = batch; paid = await spend(f, late, 1000, 5); return batch(st); };
+  eq([await kiwi({ action: 'void', ids: [whole.saleId, late.saleId] }), paid.status, f.net(), card(f, whole.code), card(f, late.code)],
+    [[409, 'gift-card-used'], 200, 60000, [30000, 'active'], [9000, 'active']], 'a till spends one card meanwhile: nothing at all leaves the books');
+  f.env.DB.batch = batch;
+  eq([await kiwi({ action: 'void', ids: [whole.saleId] }), f.net(), card(f, whole.code)], [[200, ''], 30000, [0, 'cancelled']], 'an untouched card dies with its sale');
+  eq([await kiwi({ action: 'restore', ids: [whole.saleId] }), f.net(), card(f, whole.code)], [[409, 'credit-restore-unsupported'], 30000, [0, 'cancelled']], 'and that sale does not come back without its card');
+  const id = 'avoir-' + UUID(7), approval = await managerRefundProof(SECRET, { merchant: f.merchant, staffId: 'st-1', staffName: 'Responsable', staffRole: 'manager',
+    refundId: id, originalSaleId: late.saleId, amountCents: 10000, refundMethod: 'avoir' });
+  const twice = await f.call('credit', { action: 'issue', id, originalSaleId: late.saleId, amountCents: 10000, approval });
+  eq([twice.status, twice.body.error], [409, 'gift-card-cancel'], 'the line of a card never gives a store credit: the card would be spent twice');
+}
+
+/* 3 ter · une ligne qui nomme une carte encore bonne, sans la désigner : la carte d'abord */
+{
+  const f = await fixture(ROOT), c = await sellCard(f, 8, 20000);
+  f.insert('odd-line', 20000, { label: 'Carte cadeau CC-' + c.code.slice(-4), ref: 'odd' });
+  eq([await voidSale(f, 'odd-line'), card(f, c.code)], [{ status: 409, error: 'gift-card-unresolved' }, [20000, 'active']], 'it is not guessed, and it does not leave a card good to spend');
+  const kiwi = await f.call('admin', { action: 'void', ids: ['odd-line'], reason: 'formation' }, 'operator');
+  eq([kiwi.status, kiwi.body.error, card(f, c.code)], [409, 'gift-card-unresolved', [20000, 'active']], 'nor by the console, which would cancel somebody’s card');
+  eq((await voidSale(f, c.saleId)).status, 200, 'the card goes with its own sale');
+  eq((await voidSale(f, 'odd-line')).status, 200, 'then nothing holds the other line');
+  f.insert('no-card', 5000, { label: 'Carte cadeau CC-ZZZZ', ref: 'none' });
+  eq((await voidSale(f, 'no-card')).status, 200, 'no such card in the shop: an ordinary line');
 }
 
 /* 4 · un article nommé « Carte cadeau » reste un article : il se rembourse, il compte partout */

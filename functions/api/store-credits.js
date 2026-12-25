@@ -13,7 +13,7 @@ import {
 } from '../auth/_lib.js';
 import { storeSubscriptionPending, storeSuspended } from './_private.js';
 import { poke } from './_live.js';
-import { sellGiftCard } from './_gift-cards.js';
+import { isGiftSale, sellGiftCard } from './_gift-cards.js';
 import { returnWindowError } from './_return-window.js';
 import { addBusinessDays, businessBoundary, businessDate, merchantCutoff, merchantZone } from './_business-day.js';
 
@@ -273,7 +273,8 @@ export async function onRequestPost({ request, env }) {
     ).bind(merchant, originalSaleId, requestId, usedMark).first()) return json({ error: 'manager-required' }, 403);
     const issuer = authority.approver || actor;
     /* Fenêtre de retour du commerçant (assets/merchant-policies.js), relue ici. */
-    const soldAt = await env.DB.prepare('SELECT ts FROM sales WHERE merchant = ? AND id = ?').bind(merchant, originalSaleId).first();
+    const soldAt = await env.DB.prepare('SELECT ts, label FROM sales WHERE merchant = ? AND id = ?').bind(merchant, originalSaleId).first();
+    if (isGiftSale(soldAt)) return json({ error: 'gift-card-cancel' }, 409);   // la carte reste bonne à dépenser : un avoir en plus vaudrait deux fois son argent
     const closed = await returnWindowError(env, merchant, soldAt && soldAt.ts, authority.proof, at);
     if (closed) return json({ error: closed }, 403);
     const customerId = cleanId(body && body.customerId, 96);

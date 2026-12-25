@@ -14,7 +14,7 @@ import { creditsIssuedCents, ensureCreditEvents, refundsIssuedCents, voidCreditB
 import { ensureCollectionSchema } from '../receivables.js';
 import { voidSaleLoyalty } from '../clients.js';
 import { planSaleVoid, saleVoidStatements } from '../_cheque-debt.js';
-import { giftCardOfSale, giftSpent, giftVoid } from '../_gift-cards.js';
+import { giftCardOfSale, giftRefusal, giftVoid } from '../_gift-cards.js';
 import { decide, dashboardMay, permissionDenied } from '../_permissions.js';
 import { approvedFor, markUsed, codeMayAct } from '../_owner-approvals.js';
 import { reverseSaleStock } from '../_sale-stock-reversal.js';
@@ -40,11 +40,9 @@ function refundedResponse(returned) {
 }
 
 /* Une carte cadeau qui a déjà payé quelque chose : reprendre son argent la
- * laisserait dépensée et jamais encaissée. */
-const giftSpentResponse = () => json({
-  error: 'gift-card-used',
-  message: 'Cette carte cadeau a déjà servi. Sa vente ne s’annule plus.',
-}, 409);
+ * laisserait dépensée et jamais encaissée. Non retrouvée, elle resterait bonne à dépenser. */
+const giftRefused = (error) => json({ error, message: error === 'gift-card-used' ? 'Cette carte cadeau a déjà servi. Sa vente ne s’annule plus.'
+  : 'Cette carte cadeau n’a pas été reconnue. Annulez d’abord la carte dans « Avoirs », puis sa vente.' }, 409);
 
 const MANAGER_ROLES = new Set([
   'manager', 'owner', 'proprietaire', 'proprietary', 'admin', 'administrateur',
@@ -425,7 +423,7 @@ export async function onRequestPost(ctx) {
   let gift = null;
   if (!sale.void_ts) {
     try { gift = await giftCardOfSale(env, merchant, sale); } catch (_) { return json({ error: 'store-credit-unavailable' }, 503); }
-    if (giftSpent(gift)) return giftSpentResponse();
+    if (giftRefusal(gift)) return giftRefused(giftRefusal(gift));
   }
 
   reason = boundedReason(body && body.reason, reason);
@@ -517,7 +515,8 @@ export async function onRequestPost(ctx) {
          posé entre la lecture et l'écriture : la garde de l'UPDATE a refusé. */
       const returned = await alreadyReturned(env, merchant, id).catch(() => null);
       if (returned && returned.totalCents > 0) return refundedResponse(returned);
-      if (gift && giftSpent(await giftCardOfSale(env, merchant, sale).catch(() => null))) return giftSpentResponse();
+      const spent = gift && giftRefusal(await giftCardOfSale(env, merchant, sale).catch(() => null));
+      if (spent) return giftRefused(spent);
       return json({ error: 'already-cancelled' }, 409);
     }
   } catch (e) {
