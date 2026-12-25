@@ -17,7 +17,7 @@ import { serviceDay } from '../functions/api/print/_watch.js';
 import { businessDate } from '../functions/api/_business-day.js';
 import { reviewDay } from '../functions/api/_z-review.js';
 import { teamChecked } from '../functions/api/_team-check.js';
-import { closeChecked } from '../functions/api/_close-gap-alert.js';
+import { closeChecked, alertCloseGap } from '../functions/api/_close-gap-alert.js';
 
 let n = 0;
 const ok = async (name, fn) => { await fn(); n++; console.log('  ✓ ' + name); };
@@ -160,6 +160,9 @@ await ok('a drawer closed short, over or uncounted is in the bell for three days
     VALUES (?, ?, 's', 't', 'close', ?, ?, ?, ?, ?, 1, ?)`).run(id, m, expected, counted, counted == null ? null : counted - expected, reason, actor, ts);
   close('c1', now - 3600e3, 57250, 52250, 'st1', 'change'); close('c2', now - 7200e3, 40000, 41000); close('c3', now - 60e3, 40000, 40099);
   close('c4', now - 4 * DAY, 40000, 30000); close('c5', now - 1800e3, 30000, null); close('c6', now - 1700e3, 30000, null, 'own'); close('c7', now - 60e3, 40000, 30000, 'st1', null, 'other');
+  /* What the server saw when the closing came in: who a code proved, and when. The row itself only holds what the till declares. */
+  const seen = (ref, byId, by, gapCents = -1000) => alertCloseGap({ DB: D1 }, 'shop', { ref, byId, by, gapCents, expectedCents: 30000, countedCents: gapCents == null ? null : 29000, at: now });
+  for (const [ref, id, name, gap] of [['c1', 'st1', 'Sara'], ['c2', 'st1', 'Sara'], ['c5', 'st1', 'Sara', null], ['c6', 'own', 'Nadia', null]]) await seen(ref, id, name, gap);
   const lines = async () => (await notificationsFor(D1, 'shop', now)).items.filter((x) => x.kind === 'close-gap');
   const [un, short, over, ...rest] = await lines();
   assert.deepEqual([un.ref, short.ref, over.ref, rest.length], ['c5', 'c1', 'c2', 0], 'newest first; coins, an old closing, the owner who does not count and another shop stay out');
@@ -175,6 +178,17 @@ await ok('a drawer closed short, over or uncounted is in the bell for three days
   assert.deepEqual(await closeChecked(D1, 'shop', 'c1', 'owner', now), { ok: true, close: 'c1' }); await closeChecked(D1, 'shop', 'c5', 'operator', now);
   assert.deepEqual((await lines()).map((x) => x.ref), ['c2'], 'checked ones are gone, the other stays');
   assert.ok(!(await notificationsFor(D1, 'shop', now)).items.some((x) => x.kind === 'z-gap' && x.day === '2026-11-30'), 'and the day checked before stays checked');
+  /* A till declares the owner's identifier, an odd identifier for the closing, or an old date: none of them hides it. */
+  close('c8', now - 900e3, 30000, null, 'own'); close('constructor', now - 800e3, 40000, 20000); close('c9', now - 10 * DAY, 40000, 20000);
+  assert.deepEqual((await lines()).map((x) => x.ref + ':' + x.by), ['constructor:', 'c8:', 'c2:Sara'], 'an owner nobody proved is no excuse, and no name is written that no code proved');
+  assert.doesNotMatch(said('fr', (await lines())[1]), /Clôture faite par/);
+  await seen('c9', '', '');
+  assert.deepEqual((await lines()).map((x) => x.ref), ['constructor', 'c8', 'c2', 'c9'], 'received today, dated ten days ago: a till back from being offline is heard');
+  for (let i = 0; i < 14; i++) { close('own-' + i, now - i * 1000, 30000, null, 'own'); await seen('own-' + i, 'own', 'Nadia', null); }
+  assert.deepEqual((await lines()).map((x) => x.ref), ['constructor', 'c8', 'c2', 'c9'], 'fourteen closings that need nothing do not push out the ones that do');
+  await closeChecked(D1, 'shop', 'constructor', 'owner', now); assert.deepEqual((await lines()).map((x) => x.ref), ['c8', 'c2', 'c9']);
+  await closeChecked(D1, 'shop', 'c8', 'owner', now + 40 * DAY);
+  assert.deepEqual(Object.keys(JSON.parse(db.prepare("SELECT data FROM store_docs WHERE merchant = 'shop' AND feature = 'z-reviewed'").get().data).closes), ['c8'], 'what was checked more than thirty days ago leaves the document');
 });
 await ok('the incident words match what the print watch writes', () => {
   const src = fs.readFileSync('functions/api/print/_watch.js', 'utf8');
