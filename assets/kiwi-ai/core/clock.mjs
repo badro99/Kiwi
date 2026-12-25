@@ -3,7 +3,7 @@
  * Une fenêtre s'écrit '18-' (après 18 h), '-12' (avant midi) ou '12-15'. La journée d'un commerce ne tourne pas à
  * minuit mais à l'heure de coupure : « après 18 h » garde donc ce qui s'est vendu à une heure du matin. */
 /* « du 21 au 24 décembre » s'arrête aujourd'hui, c'est déjà dit ; « en décembre » demande « jusqu'ici ». */
-export const going = (x, live = x && x.in_progress) => !!live && !/\d+ \S+ .*\d+ \S+|^(?:du|from|من|men) \d/.test(String((x && x.name) || x || ''));
+export const going = (x, live = x && x.in_progress) => !!live && !/\d+ \S+ .*\d+ \S+|^(?:du|from|من|men) \d|^(?:depuis|since|منذ) /.test(String((x && x.name) || x || ''));
 export function hoursOf(text) {
   const m = /^(\d{1,2})?-(\d{1,2})?$/.exec(String(text == null ? '' : text).replace(/\s|h/gi, '')); if (!m || (m[1] == null && m[2] == null)) return null;
   const from = m[1] == null ? null : Number(m[1]), to = m[2] == null ? null : Number(m[2]); return from > 24 || to > 24 || from === to ? null : { from, to };

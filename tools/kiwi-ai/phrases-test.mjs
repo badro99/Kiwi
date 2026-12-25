@@ -20,7 +20,7 @@ const is = (r, name, a, why) => { assert.equal(r.call && r.call.name, name, `${w
 
 await test('chaque phrase d’un bouton, tapée au clavier, fait la même recherche (trois langues, deux commerces)', async () => {
   /* La réponse d'avant, pour les phrases qui n'ont de sens qu'après elle. */
-  const AFTER = { why: ['sales', { period: 'this_month' }], why_yesterday: ['sales', { period: 'today' }], last_year: ['sales', { period: 'this_month' }], tomorrow: ['why_changed', { period: 'yesterday' }], afford: ['salary', { net: 4000 }], declare: ['salary', { net: 4000 }], get_there: ['goal', {}] };
+  const AFTER = { why: ['sales', { period: 'this_month' }], why_yesterday: ['sales', { period: 'today' }], last_year: ['sales', { period: 'this_month' }], tomorrow: ['why_changed', { period: 'yesterday' }], afford: ['salary', { net: 4000 }], declare: ['salary', { net: 4000 }], get_there: ['goal', {}], late: ['taxes', { what: 'vat', period: '2026-11' }], late_now: ['taxes', { what: 'vat', period: '2026-10' }] };
   let n = 0; for (const who of ['atlas', 'nour']) for (const q of PHRASES) for (const t of q.texts) {
     const pv = AFTER[q.id], U = read(who, t, pv ? { calls: [{ name: pv[0], args: pv[1] }], lang: 'fr' } : null); n++; assert.ok(U.sure, `${who} · « ${t} » n’est pas compris`);
     assert.deepEqual(U.calls[0], { name: q.name, args: q.args(pv ? { P: pv[1].period, a: pv[1] } : {}) }, `${who} · « ${t} »`);
@@ -57,10 +57,10 @@ await test('un produit et une personne : ses ventes à elle, recomptées dans le
   const r = await ask('atlas', 'ventes de café ce mois'); assert.equal(r.p.facts.sold, all.q); near(r.p.facts.amount, all.dh, 'toute l’équipe');
 });
 await test('un produit et un canal : les cafés livrés, et la phrase le dit', async () => {
-  const out = cups("channel = 'delivery'"), r = await ask('atlas', 'ventes de café en livraison ce mois'); is(r, 'sales', { item: 'Café noir', channel: 'delivery' }, 'livraison'); assert.equal(r.p.facts.sold, out.q); near(r.p.facts.amount, out.dh, 'livraison'); assert.match(r.text, /^En livraison, /);
+  const out = cups("channel IN ('delivery', 'glovo')"), r = await ask('atlas', 'ventes de café en livraison ce mois'); is(r, 'sales', { item: 'Café noir', channel: 'delivery' }, 'livraison'); assert.equal(r.p.facts.sold, out.q); near(r.p.facts.amount, out.dh, 'livraison'); assert.match(r.text, /^En livraison, /);
   for (const [q, re] of [['combien en livraison ce mois', /^En livraison, /], ['delivery sales this month', /^On delivery, /], ['مبيعات التوصيل هذا الشهر', /^في التوصيل، /]]) assert.match((await ask('atlas', q)).text, re, q);
   /* Rien de vendu : une phrase, pas « 0 Desserts pour 0 MAD ». */
-  const z = await ask('atlas', 'ventes de desserts à emporter hier'); assert.equal(z.p.facts.sold, 0); assert.match(z.text, /aucune vente de Desserts/); assert.doesNotMatch(z.text, /\*\*0/);
+  const z = await ask('atlas', 'ventes de desserts en livraison aujourd’hui'); assert.equal(z.p.facts.sold, 0); assert.match(z.text, /aucune vente de Desserts/); assert.doesNotMatch(z.text, /\*\*0/);
 });
 await test('une dépense, une échéance, une panne : jamais le reste de la question d’avant', async () => {
   for (const [q, name, a] of [['ajoute une dépense de 300 dh de loyer', 'change', { kind: 'expense', amount: 300, items: null }], ['mes échéances', 'taxes', { what: 'dates' }], ['échéances de janvier', 'taxes', { what: 'dates', period: '2027-01' }], ['et si internet coupe ?', 'how_to', { topic: 'offline' }], ['et si le wifi tombe ?', 'how_to', { topic: 'offline' }], ['qu’est-ce qui va bientôt périmer ?', 'how_to', { topic: 'expiry' }]]) is((await chain('atlas', 'mets le tajine poulet citron à 78', q))[1], name, a, q);

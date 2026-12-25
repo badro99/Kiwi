@@ -14,24 +14,32 @@ const sense = (w) => senseOf(letters(w)), uniq = (l) => [...new Set(l.filter(Boo
 const LITTLE = new Set('de du des la le les au aux et en un une the of and with sur avec sans mon ma mes nos vos'.split(' ')), TINT = new Set(['noir', 'blanc', 'rouge', 'vert']), SIZE = new Set(['gros', 'petit']), LOOSE = new Set(['cafe', 'plat', 'soiree']);
 /* Ce qui s'ajoute à un plat sans en faire un autre : « tajine maison », « grand café ». Tout autre mot inconnu en fait un autre : « burger Royal » n'est pas « Burger Atlas ». */
 const SOFT = new Set('maison special speciale speciaux normal normale simple classique nature traditionnel traditionnelle marocain marocaine beldi beldia romi chaud chaude froid froide frais fraiche petit petite moyen moyenne grand grande gros grosse xl xxl menu plat plats formule assiette portion verre tasse bouteille part demi double'.split(' '));
+/* « dresses » sans son s n'est plus un mot : le sens se lit sur le mot entier, la fiche se cherche avec ou sans s. */
+const cut = (w) => w.replace(/s$/, ''), bare = (w) => (sense(cut(w)) || !sense(w) ? cut(w) : w), has = (f, w) => f.includes(w) || f.includes(cut(w));
 const clash = (w, ids) => { const k = sense(w); if (!k) return !SOFT.has(w); if (LOOSE.has(k)) return false; for (const F of [TINT, SIZE]) if (F.has(k)) return ids.some((x) => F.has(x)); return true; };
+/* « العباية نور » : le nom d'un modèle n'a pas de sens, seulement un son. */
+const heard = (w, own) => w.length > 2 && !sense(w) && own.some((o) => o.length > 2 && ARABIC.test(o) !== ARABIC.test(w) && !sense(o) && same(w, o));
 export function match(name, names, { strict = false } = {}) {
   const q = fold(name); if (!q) return []; const all = uniq(names).map((n) => ({ n, f: fold(n) })), ex = all.filter((x) => x.f === q); if (ex.length) return ex.map((x) => x.n);
   const inc = all.filter((x) => x.f.includes(q)); if (inc.length) return inc.map((x) => x.n);
-  const words = uniq(q.split(' ').filter((w) => w.length > 2 && !LITTLE.has(w)).map((w) => w.replace(/s$/, ''))); if (!words.length) return []; const seen = new Set(words.filter((w) => all.some((x) => x.f.includes(w))));
+  const words = uniq(q.split(' ').filter((w) => w.length > 2 && !LITTLE.has(w)).map(bare)); if (!words.length) return []; const seen = new Set(words.filter((w) => all.some((x) => has(x.f, w))));
   const typo = (w, own) => w.length > 3 && !seen.has(w) && !sense(w) && own.some((o) => o[0] === w[0] && lev(o, w) <= (w.length > 7 ? 2 : 1));
   const hits = all.map(({ n, f }) => {
-    const own = f.split(' '), ids = own.map(sense), got = words.filter((w) => f.includes(w) || (sense(w) && ids.includes(sense(w))) || typo(w, own)); if (!got.length) return null; const miss = words.filter((w) => !got.includes(w)), whole = own.filter((o) => o.length > 2 && !LITTLE.has(o)).every((o) => got.some((w) => o.includes(w) || w.includes(o.replace(/s$/, '')) || (sense(w) && sense(w) === sense(o))));
+    const own = f.split(' '), ids = own.map(sense), got = words.filter((w) => has(f, w) || (sense(w) && ids.includes(sense(w))) || typo(w, own) || heard(w, own)); if (!got.length) return null; const miss = words.filter((w) => !got.includes(w)), whole = own.filter((o) => o.length > 2 && !LITTLE.has(o)).every((o) => got.some((w) => o.includes(w) || w.includes(o.replace(/s$/, '')) || (sense(w) && sense(w) === sense(o))));
     return { n, k: got.length, ok: !miss.length || whole || (!strict && got.some(sense) && !miss.some((w) => clash(w, ids))) };
   }).filter(Boolean), good = hits.filter((x) => x.ok), best = Math.max(0, ...good.map((x) => x.k)); if (hits.length || words.some(sense)) return good.filter((x) => x.k === best).map((x) => x.n);
   /* une ou deux lettres d'écart : « tajin poulé » */
-  const near = all.map((x) => ({ n: x.n, d: Math.min(...x.f.split(' ').map((w) => lev(w, q.split(' ')[0]))) })).filter((x) => x.d <= (q.length > 5 ? 2 : 1)); return near.sort((a, b) => a.d - b.d).slice(0, 3).map((x) => x.n);
+  const key = words.slice().sort((a, b) => b.length - a.length)[0]; if (key.length < 4) return [];
+  const near = all.map((x) => ({ n: x.n, d: Math.min(99, ...x.f.split(' ').filter((w) => w.length > 3 && w[0] === key[0]).map((w) => lev(w, key))) })).filter((x) => x.d <= (key.length > 5 ? 2 : 1)).sort((a, b) => a.d - b.d); return near.filter((x) => x.d === (near[0] || {}).d).slice(0, 3).map((x) => x.n);
 }
+
+/* « robes » : le nom d'un rayon, tout entier ; « robe Lina » : un article. */
+export const isShelf = (said, cat) => { const q = fold(said).split(' ').filter((w) => w.length > 1 && !LITTLE.has(w)), own = fold(cat).split(' '); return q.length > 0 && q.every((w) => own.some((o) => cut(o) === cut(w) || (!!sense(w) && sense(w) === sense(o)))); };
 
 /* Rien de ce nom : ce qui s'en approche, un mot en commun ou le même genre de plat. */
 export function alike(name, names, n = 4) {
-  const w = uniq(fold(name).split(' ').filter((x) => x.length > 2 && !LITTLE.has(x)).map((x) => x.replace(/s$/, ''))); if (!w.length) return [];
-  return uniq(names).map((x) => { const own = fold(x).split(' '); return { x, k: w.reduce((t, a) => t + (own.some((o) => o.replace(/s$/, '') === a) ? 1 : sense(a) && !LOOSE.has(sense(a)) && !TINT.has(sense(a)) && !SIZE.has(sense(a)) && own.some((o) => sense(o) === sense(a)) ? 1 : own.some((o) => o.length > 3 && a.length > 3 && o[0] === a[0] && lev(o, a) <= (a.length > 6 ? 2 : 1)) ? 0.8 : 0), 0) }; }).filter((z) => z.k).sort((p, q) => q.k - p.k).slice(0, n).map((z) => z.x);
+  const w = uniq(fold(name).split(' ').filter((x) => x.length > 2 && !LITTLE.has(x)).map(bare)); if (!w.length) return [];
+  return uniq(names).map((x) => { const own = fold(x).split(' '); return { x, k: w.reduce((t, a) => t + (own.some((o) => cut(o) === cut(a)) ? 1 : sense(a) && !LOOSE.has(sense(a)) && !TINT.has(sense(a)) && !SIZE.has(sense(a)) && own.some((o) => sense(o) === sense(a)) ? 1 : own.some((o) => o.length > 3 && a.length > 3 && o[0] === a[0] && lev(o, a) <= (a.length > 6 ? 2 : 1)) ? 0.8 : 0), 0) }; }).filter((z) => z.k).sort((p, q) => q.k - p.k).slice(0, n).map((z) => z.x);
 }
 
 /* ── les gens ── Le même prénom, écrit autrement : « Yousef » et « Youssef », « Fatma » et « Fatima », « سلمى » et « Salma ».

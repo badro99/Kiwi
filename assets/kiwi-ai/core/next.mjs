@@ -60,6 +60,9 @@ const Q = {
   offline: ['Et si internet coupe ?', 'What if the internet goes down?', 'وإذا انقطع الإنترنت؟', 'how_to', () => ({ topic: 'offline' })],
   yesterday: ['Comment s’est passé hier ?', 'How did yesterday go?', 'كيف كان يوم أمس؟', 'why_changed', () => ({ period: 'yesterday' })],
   remove: ['Quel plat retirer de la carte ?', 'Which dish should I remove?', 'أي طبق أحذفه من القائمة؟', 'menu_review', () => ({ what: 'remove' })],
+  my_month: ['Mes ventes du mois', 'My sales this month', 'مبيعاتي هذا الشهر', 'sales', () => ({ period: 'this_month' })],
+  my_team: ['Les heures de mon équipe', 'My team’s hours', 'ساعات عمل فريقي', 'team', () => ({})],
+  my_day: ['Que faire aujourd’hui ?', 'What should I do today?', 'ماذا أفعل اليوم؟', 'today_list', () => ({})],
   sizes: ['Quelles tailles manquent ?', 'Which sizes are missing?', 'أي مقاسات ناقصة؟', 'stock', () => ({})],
 };
 const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
@@ -99,6 +102,7 @@ export function follow(tool, r, lang = 'fr') {
   else if (tool === 'taxes' && r.focus === 'late_bill') add(snap(lang), 'dates');
   else if (tool === 'taxes') add((a.what === 'minimum' || (a.what === 'dates' && ['rns', 'rnr', 'is'].includes(c.regime))) && 'year_tax', a.what !== 'dates' && 'all_dates', /^(?:vat|cnss|auto_entrepreneur)$/.test(a.what || '') && !a.paid_on && !f.already_filed && (f.deadline_passed ? 'late_now' : a.what === 'vat' && 'late'), a.what !== 'year' && 'cheapest', a.what !== 'law_2027' && 'law');
   else if (tool === 'tax_rule') add(...((a.topics || []).includes('late_bill') ? [snap(lang), 'my_vat'] : []), 'dates');
+  else if (tool === 'change' && f.asked_for_day) add({ label: ['Me le rappeler ce jour-là', 'Remind me that day', 'ذكّرني في ذلك اليوم'][side(lang)], name: 'change', args: { kind: 'reminder', date: f.asked_for_day, text: (f.proposal || []).slice(0, 4).map((x) => (x.new_price != null ? `${x.item} : ${x.new_price}` : x.item)).join(', ') } });
   else if (tool === 'change' && c.kind === 'note') add('my_memory');
   else if (tool === 'change' && c.kind === 'reminder') add('my_memory', 'tomorrow');
   else if (tool === 'today_list') add('why_yesterday', 'tomorrow');
@@ -110,5 +114,8 @@ export function starters(c, lang = 'fr') {
     : [['trending_up', 'yesterday'], c.kitchen && ['restaurant', 'remove'], c.shelves && ['checkroom', 'sizes'], ['payments', 'really'], ['person_add', 'hire'], ['gavel', 'cheapest'], (!c.shelves || c.kitchen) && ['local_shipping', 'supplier']];
   return L.filter(Boolean).slice(0, 6).map(([ic, id]) => ({ icon: ic, ...make(id, lang) }));
 }
+/* Sans IA, une phrase mal comprise : un bouton pour chacune des choses qu'elle pouvait vouloir dire (read/second.mjs). */
+const OFFER = { sales: 'my_month', stock: 'order', expenses: 'money', profit: 'really', customers: 'best', taxes: 'all_dates', team: 'my_team', shop_info: 'my_team', owed: 'owed', cheques: 'cheques', cash_ahead: 'enough', forecast: 'how_much_tomorrow', goal: 'goal', menu_review: 'menu', supplier_prices: 'supplier', margin_trend: 'margin', cancellations: 'voids', salary: 'cost', why_changed: 'yesterday', today_list: 'my_day', message: 'messages', item: 'menu' };
+export const offers = (kinds, lang = 'fr') => [...new Set((kinds || []).map((k) => OFFER[k]).filter(Boolean))].map((id) => make(id, lang));
 /* Pour les essais : chaque phrase, ce qu'elle demande, et la réponse qu'il lui faut avant. */
 export const PHRASES = Object.entries(Q).map(([id, q]) => ({ id, texts: q.slice(0, 3), name: q[3], args: (k) => clean(q[4]({ a: {}, ...k })), after: q[5] }));

@@ -144,7 +144,7 @@ export function atlas() {
         if (client && late.has(client.id) && day < '2026-11-02') client = null;
       }
       const id = 'at-' + String(++n).padStart(6, '0');
-      const row = { id, ts, amount_cents: total, gross_amount_cents: gross, discount_amount_cents: disc, method, lines, tip_cents: r() < 0.12 ? r.pick([500, 1000, 2000]) : 0, seller_id: who, seller_name: WAIT[who], client_id: client ? client.id : null, channel: r() < 0.09 ? 'delivery' : 'dine-in' };
+      const row = { id, ts, amount_cents: total, gross_amount_cents: gross, discount_amount_cents: disc, method, lines, tip_cents: r() < 0.12 ? r.pick([500, 1000, 2000]) : 0, seller_id: who, seller_name: WAIT[who], client_id: client ? client.id : null, channel: r() < 0.09 ? (n % 3 ? 'glovo' : 'delivery') : n % 5 < 2 ? 'takeaway' : 'dining' };
       if (method === 'split') { const c = Math.round(total / 2 / 100) * 100; row.payment_parts = [{ method: 'cash', amountCents: c }, { method: 'card', amountCents: total - c }]; }
       /* tickets annulés : Imane, en décembre, surtout en espèces */
       const odd = who === 'w_imane' && day >= '2026-12-01' && method === 'cash' && r() < 0.075;

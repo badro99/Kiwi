@@ -66,7 +66,7 @@ export function plainTopic(c, go, x) {
   if (say(PAYROLL) && !who && !amount && !has('how', 'hire', 'cnss', 'tax', 'rate', 'minimum', 'file', 'late', 'team', 'where', 'payslip', 'accountant') && !say(M('advance|avance', 'تسبيق'))) return go('team', { free: 1, period: P || 'last_month' }, 'payroll', 0.84);
 
   /* ── la loi : espèces et chèques, contrôle, charges, 2027 ── */
-  if ((say(CASHW) || say(CHQ)) && say(RULEW) && !sup && !cl && !who && !has('drawer', 'theft', 'best', 'worst', 'avg') && !(has('howmuch') && has('sale') && !say(TAKEW)) && !(P && !/^this_|^today$/.test(P))) return go('tax_rule', { free: 1, topics: say(TAKEW) && !say(CHQ) ? ['big_cash_deal'] : ['cash_costs', 'big_cash_deal'] }, null, 0.88);
+  if ((say(CASHW) || say(CHQ)) && say(RULEW) && !sup && !cl && !who && !has('drawer', 'theft', 'best', 'worst', 'avg') && !(has('howmuch') && has('sale') && !say(TAKEW)) && !(P && !/^this_|^today$/.test(P))) return go('tax_rule', { free: 1, topics: has('salary', 'team') && !say(CHQ) ? ['cash_salary'] : say(TAKEW) && !say(CHQ) ? ['big_cash_deal'] : ['cash_costs', 'big_cash_deal'] }, null, 0.88);
   if (say(PENALTY) && !who && !sup && !cl && !has('team', 'discount') && !amount && !P) return go('tax_rule', { free: 1, topics: ['late'] }, null, 0.88);
   if (say(PERCENT) && has('tax') && !has('vat', 'cnss', 'margin') && !c.pc.length) return NOTHING;
   if (say(SENT) && has('declare') && !has('late', 'cancel') && !amount) return { reply: 'file_taxes', conf: 0.9, calls: [{ name: 'taxes', args: { what: W.regime === 'ae' ? 'auto_entrepreneur' : has('cnss') ? 'cnss' : W.takesVat === false ? 'dates' : 'vat' } }] };

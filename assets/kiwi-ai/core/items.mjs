@@ -3,7 +3,7 @@
 import { portions } from './portions.mjs';
 import { add, list, dow, periodName, DAYS } from './period.mjs';
 import { mad, r1, pct, match, group, tot, fold, Ask, readPeriod, vatOf } from './sales.mjs';
-import { alike } from './match.mjs';
+import { alike, isShelf } from './match.mjs';
 import { inOrder, leftIn, sameSize, sizeNames } from './sizes.mjs';
 
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -111,9 +111,9 @@ export async function whatIfIngredient(shop, a, vat, from, to) {
 }
 /* « et si j'augmente les boissons de 5 % ? » : ce rayon seulement ; sans rayon nommé, toute la carte. */
 async function whatIfAll(shop, a, vat, from, to) {
-  if (a.percent == null && !a.add) throw new Ask('need-percent'); let shelf = null; if (a.category) { const cats = shelvesOf(await goods(shop)); shelf = match(a.category, cats)[0]; if (!shelf) throw new Ask('category-unknown', { asked: String(a.category).slice(0, 60), categories: cats }); }
-  const L = group(await shop.lines({ from, to, by: 'cat' })).filter((x) => !shelf || fold(x.k) === fold(shelf)), sum = (f) => L.reduce((t, x) => t + f(x), 0), ttc = sum((x) => x.net); if (!ttc) throw new Ask('item-not-sold', { asked: shelf || 'menu' });
-  const base = sum((x) => vat.ht(x.net, x.k)), costedHt = sum((x) => vat.ht(x.costed, x.k)), cost = sum((x) => x.cost), gain = a.add ? sum((x) => vat.ht(a.add * 100 * x.q, x.k)) : base * a.percent / 100, m0 = costedHt - cost, m1 = m0 + (base ? gain * costedHt / base : 0);
+  if (a.percent == null && !a.add) throw new Ask('need-percent'); let shelf = null, only = null; if (a.category) { const G = await goods(shop), cats = shelvesOf(G); shelf = match(a.category, cats)[0]; if (!shelf) { only = match(a.category, G.map((x) => x.name), { strict: true }); if (!only.length) throw new Ask('category-unknown', { asked: String(a.category).slice(0, 60), categories: cats }); shelf = String(a.category).slice(0, 40); } }
+  const L = group(await shop.lines({ from, to, by: only ? 'item' : 'cat' })).filter((x) => (only ? only.includes(x.k) : !shelf || fold(x.k) === fold(shelf))), cat = (x) => (only ? x.cat : x.k), sum = (f) => L.reduce((t, x) => t + f(x), 0), ttc = sum((x) => x.net); if (!ttc) throw new Ask('item-not-sold', { asked: shelf || 'menu' });
+  const base = sum((x) => vat.ht(x.net, cat(x))), costedHt = sum((x) => vat.ht(x.costed, cat(x))), cost = sum((x) => x.cost), gain = a.add ? sum((x) => vat.ht(a.add * 100 * x.q, cat(x))) : base * a.percent / 100, m0 = costedHt - cost, m1 = m0 + (base ? gain * costedHt / base : 0);
   const facts = { ...(shelf ? { category: shelf } : {}), all_prices: a.add ? `${a.add > 0 ? '+' : ''}${a.add} MAD` : a.percent + '%', last_30_days: { sales: mad(ttc), sales_without_vat: mad(base), margin: mad(m0) }, effect_per_month_if_same_quantity: mad(gain), ...(m0 > 0 && gain > 0 ? { can_lose_up_to_sales_pct: r1((1 - m0 / m1) * 100) } : m0 > 0 && m1 > 0 ? { must_sell_more_pct: r1((m0 / m1 - 1) * 100) } : m0 > 0 ? { warning: 'sold at a loss' } : {}), note: 'the effect is what the owner keeps, VAT removed, if customers buy the same quantities' };
   return { facts, card: { type: 'item', name: 'all', shelf, percent: a.add ? null : a.percent, add: a.add || null, lose: facts.can_lose_up_to_sales_pct ?? null, more: facts.must_sell_more_pct ?? null, whatIf: { percent: a.percent, effect_per_month_if_same_quantity: facts.effect_per_month_if_same_quantity }, sales: mad(ttc) } };
 }
@@ -158,6 +158,8 @@ async function kitchen(shop, a, ing, lang) {
   const horizon = a.until ? list(shop.today, readPeriod(shop, a.until).to) : list(shop.today, add(shop.today, 3)), rows = await pantry(shop, ing, horizon);
   if (a.item) {
     const n = match(a.item, rows.map((x) => x.name)); if (!n.length) { const p = await portions(shop, a.item, rows, await goods(shop), horizon[horizon.length - 1]); if (p) return p; throw new Ask('ingredient-unknown', { asked: a.item, in_stock: rows.map((x) => x.name) }); }
+    /* « du poulet » : le blanc et les cuisses, chacun son compte ; des kilos et des pièces ne s'additionnent pas. */
+    if (n.length > 1) { const L = rows.filter((y) => n.includes(y.name)); return { facts: { asked: String(a.item).slice(0, 60), ingredients: L.slice(0, 8).map((y) => ({ name: y.name, in_stock: y.have, unit: y.unit, days_left: y.days_left, ...(y.order ? { order: y.order } : {}) })) }, card: { type: 'stock', rows: L.slice(0, 8), until: horizon[horizon.length - 1] } }; }
     const x = rows.find((y) => y.name === n[0]), facts = { ingredient: x.name, in_stock: x.have, unit: x.unit, minimum: x.minimum, used_per_day: x.per_day, days_left: x.days_left, needed_until: { date: horizon[horizon.length - 1], quantity: x.need }, enough: x.need == null ? 'unknown, no recipe uses it' : x.have >= x.need, order_suggestion: x.order || undefined, supplier: x.supplier, unit_price: x.unit_price };
     return { facts, card: { type: 'stock', rows: [x], single: true, until: horizon[horizon.length - 1] } };
   }
@@ -170,7 +172,7 @@ async function shelves(shop, a, lang) {
   const all = await goods(shop), from = add(shop.today, -60), L = new Map(group(await shop.lines({ from, to: shop.today })).map((x) => [fold(x.k), x])), vat = await vatOf(shop);
   const rows = all.map((x) => { const l = L.get(fold(x.name)), q = l ? l.q : 0; return { ...x, q60: q, week: r1(q / 60 * 7), empty: x.sizes.filter((v) => v.stock <= 0 && x.sizes.length > 1).map((v) => [v.color && new Set(x.sizes.map((s) => s.color)).size > 1 ? v.color : '', v.size].filter(Boolean).join(' ')), weeks: q ? x.stock / (q / 60 * 7) : null }; });
   if (a.size) return inSize(a, rows, all, inOrder(new Set(all.flatMap(sizeNames))));
-  if (a.item) { const n = match(a.item, rows.map((x) => x.name)); if (!n.length) throw noItem(a.item, all); const x = rows.find((y) => y.name === n[0]); const facts = { item: x.name, stock: x.stock, sizes: sizesOf(x), sold_last_60_days: r1(x.q60), sold_per_week: x.week, weeks_left: x.weeks == null ? null : r1(x.weeks), empty_sizes: x.empty }; return { facts, card: { type: 'shelf', rows: [x].map(shelf), single: true } }; }
+  if (a.item || a.category) { const said = a.item || a.category, n = named(said, rows); if (!n.length) throw noItem(said, all); if (n.length > 1) return together(said, rows.filter((y) => n.includes(y.name))); const x = rows.find((y) => y.name === n[0]); const facts = { item: x.name, stock: x.stock, stock_value_at_selling_price: Math.round(x.price * x.stock), ...(x.cost == null ? {} : { stock_value_at_cost: Math.round(x.cost * x.stock) }), sizes: sizesOf(x), sold_last_60_days: r1(x.q60), sold_per_week: x.week, weeks_left: x.weeks == null ? null : r1(x.weeks), empty_sizes: x.empty }; return { facts, card: { type: 'shelf', rows: [x].map(shelf), single: true } }; }
   const dead = rows.filter((x) => x.stock > 0 && !x.q60 && (!x.created || x.created < shop.now - 60 * 864e5)), cost = (x) => (x.cost ?? 0) * x.stock;
   for (const x of dead) x.last = await lastSold(shop, x.name);
   const missing = rows.filter((x) => x.empty.length && x.q60 > 0).sort((x, y) => y.q60 - x.q60), low = rows.filter((x) => x.q60 > 0 && !x.empty.length && (x.stock <= x.reorder || (x.weeks != null && x.weeks < 2))).sort((x, y) => (x.weeks ?? 99) - (y.weeks ?? 99));
@@ -180,6 +182,12 @@ async function shelves(shop, a, lang) {
   if (a.what === 'dead') return { facts: { sleeping: facts.sleeping, sleeping_money_total: facts.sleeping_money_total, meaning: 'not sold for 60 days or more' }, card };
   if (a.what === 'value') return { facts: { stock_value_at_cost: facts.stock_value_at_cost, stock_value_at_selling_price: facts.stock_value_at_selling_price, pieces: facts.pieces, sleeping_money_total: facts.sleeping_money_total }, card };
   return { facts, card };
+}
+/* « robes » : tout le rayon de ce nom, et ce qui porte ce mot ailleurs ; « abaya nour » : elle seule. */
+const named = (said, rows) => { const n = match(said, rows.map((x) => x.name)); return [...new Set([...rows.filter((x) => x.cat && isShelf(said, x.cat)).map((x) => x.name), ...n])]; };
+function together(said, L) {
+  const sum = (k) => L.reduce((t, x) => t + k(x), 0), rows = [...L].sort((p, q) => q.stock - p.stock);
+  return { facts: { asked: String(said).slice(0, 60), items: L.length, pieces: sum((x) => x.stock), left: rows.slice(0, 12).map((x) => ({ item: x.name, in_stock: x.stock, ...(x.empty.length ? { empty_sizes: x.empty } : {}) })), stock_value_at_selling_price: Math.round(sum((x) => x.price * x.stock)), ...(L.every((x) => x.cost != null) ? { stock_value_at_cost: Math.round(sum((x) => x.cost * x.stock)) } : {}), sold_per_week: r1(sum((x) => x.week)) }, card: { type: 'shelf', rows: rows.slice(0, 8).map(shelf), pieces: sum((x) => x.stock), retail: Math.round(sum((x) => x.price * x.stock)) } };
 }
 /* « il reste combien d'abaya nour en M ? », « qu'est-ce qui me reste en 38 ? » : cette taille-là, et ce qui existe autour. */
 function inSize(a, rows, all, sold) {

@@ -3,6 +3,7 @@
  * Écrit à partir de 175 phrases jamais vues (25 décembre 2026) : « à quelle heure on a le plus de monde ? », « je peux me verser
  * combien ? », « le loyer est passé à 15 000 ». Chaque règle corrige une famille de tournures, pas une phrase. Elles passent
  * juste après les refus, avant plain.mjs. `x` : l'article dit (`it`, `item`), et la période d'un classement (`month`). */
+import { BUYS } from './pricing.mjs';
 import { motif as M } from './norm.mjs';
 import { clock } from './clock.mjs';
 import { DAYQ, HOURQ } from './used.mjs';
@@ -29,6 +30,8 @@ const LATEIN = M('en retard|late|m3ettel\\w*|me3tel\\w*|t3ettel\\w*|retardataire
 const FORGOT = M('oubli\\w*|rate\\w*|pas (?:encore )?(?:paye|declare|depose|regle)\\w*|en retard|retard|forgot\\w*|missed|late|(?:didn|haven|did not|have not) t? ?(?:pay|paid|file|filed)|nsit\\w*|nsina\\w*|ma ?khe?ll?e?stha?ch|ma ?khe?ll?e?st?ch|ma ?declar\\w*ch|t3ettel\\w*', 'نسيت\\S*|نسينا\\S*|ما ?خلصت\\S*ش|ما ?خلصتش|ما ?صرحت\\S*ش|تعطلت|تاخرت|لم (?:ادفع|اصرح|اود)|فاتني|التاخير|تاخير'), SAYS = M('dit|disent|affirme|pretend|soutient|says?|said|told me|tells me|(?:g|9|q)ali?a?t?(?: |)l?iya?|(?:g|9|q)alou? ?liya?|kaygoul\\w*', 'قال\\S*(?: لي| ليا)?|كيقول\\S*|يقول\\S*|تقول'), TRUE = M('c est (?:bien )?(?:vrai|juste|correct|ca)|vrai ou faux|(?:is )?(?:it|that) (?:true|right|correct)|true or false|wash? (?:bse7|s7i7|bessa7)|s7i7|bse7', 'صحيح|بصح|هل هذا صحيح');
 const PENALTY = M('penalit\\w*|majoration\\w*|amendes?|astreintes?|fines?|penalt\\w*|cout\\w*|risque\\w*|cost\\w*|kaykell?ef|kelle?f|gharama\\w*|en plus|extra', '(?:ال)?(?:غرام|ذعير|عقوب|جزاء)\\S*|(?:كي|كت|ي|ت)?كلف\\S*'), EXCH = M('echang\\w*|exchang\\w*|swap\\w*|tbdil\\w*|tabdil\\w*|tebdil\\w*', '(?:ال)?(?:تبديل|تبدال|استبدال|استبدالات)\\S*');
 /* « acheter du lait pour demain » : une chose précise se compte au stock ; « que dois-je déclarer » : la liste des échéances. */
+/* « combien de poulet j'achète » demande une quantité, « combien j'achète le poulet » un prix. */
+const QTY = M('(?:combien|cb) (?:de|d)|how (?:much|many) (?!do |am |are |is |did )\\w+|(?:ch7al|chhal) (?:d|dyal|men|mn)', '(?:شحال|كم) (?:د|ديال|من)'), ATPRICE = M('(?:a )(?:combien|cb)|quel prix|at what price|b ?(?:ch7al|chhal)', 'بشحال|بكم'), ORDERED = M('command\\w*|order\\w*|kay?tlb\\w*|kaytelb\\w*|tleb\\w*', '(?:كي|ي|ت)?طلب\\S*');
 const BUYIT = M('achet\\w*|buy\\w*|purchase|command\\w*|order|nchri\\w*|njib\\w*|n9di\\w*|(?:il )?(?:me |nous )?faut|need|khassni|khasni|khassna', '(?:ن|ا|أ)شتري\\S*|نجيب\\S*|نقدي\\S*|(?:ا|ن)حتاج\\S*|(?:ا|ن)طلب\\S*|خاصني|خاصنا|يلزمني'), WHATDO = M('que|quoi|quels?|quelles?|qu est ce que?|qu|what|which|chno|chnou|achno|chniya|ach', 'شنو|اشنو|ماذا|شنه[يو]|اينا');
 /* « l'impôt sur le revenu, sur les sociétés » : un impôt précis, pas la liste des échéances. */
 const ONINCOME = M('(?:sur|on) (?:le |les |my |the )?(?:revenus?|societes?|benefices?|incomes?|profits?|salaires?)|income tax|corporate tax|company tax|(?:ir|is)(?= |$)|dkhel|dakhl|charikat?', '(?:على |ديال )?(?:ال)?(?:دخل|شركات|شركه|ارباح)');
@@ -71,7 +74,7 @@ export function everyday(c, go, x) {
   if (!named && !cat && !iff && ps.length === 1 && say(BEAT) && !has('client', 'stock', 'expense', 'left', 'salary', 'profit', 'vat', 'tax')) { const now = NOW.find(([r]) => r.test(P)); if (now) return go('sales', { free: 1, period: now[1], compare: P }, 'compare', 0.9); }
   if (say(DAYQ) && say(CLOSE) && !hourQ && !named && !has('client', 'team') && !/^(?:today|tomorrow|next_)/.test(P || '')) return go('sales', { free: 1, period: 'last_90_days', by: 'weekday' }, 'open_day', 0.88);
   if (say(BESTDAY) && !named && !cat && (say(ONEDAY) || P === 'all' || !P && has('best')) && !say(CROWD) && !iff) return go('sales', { free: 1, period: past || 'all', by: 'day' }, 'best', 0.88);
-  if (say(WHATSELLS) && !named && !cat && !has('dead', 'worst', 'why', 'howmuch', 'size') && !say(DORMANT)) return go('sales', { free: 1, period: past || (c.hours ? 'this_month' : month), by: 'item', order: 'best', hours: c.hours || undefined }, null, 0.9);
+  if (say(WHATSELLS) && !named && !cat && !has('dead', 'worst', 'why', 'howmuch', 'size') && !say(DORMANT)) return go('sales', { free: 1, period: past || (c.hours ? 'this_month' : month), by: 'item', order: say(ORDERED) ? 'quantity' : 'best', hours: c.hours || undefined }, null, 0.9);
 
   /* ── l'équipe ── */
   if ((has('avg') && (has('ticket') || say(M('panier|basket', 'السله')))) && !who && !it && (has('who') || has('team'))) return go('sales', { free: 1, period: past || month, by: 'seller' }, 'avg_ticket', 0.9, has('worst') || say(LOWEST) ? { about: 'worst' } : undefined);
@@ -84,7 +87,7 @@ export function everyday(c, go, x) {
   if (say(FIXEDCOST) && !named && !sum && !has('cnss', 'deduct', 'add', 'where', 'remove') && !say(CHANGES)) return go('profit', { free: 1, period: past && !/^(?:this_month|today|this_week)$/.test(past) ? past : 'last_month' }, 'fixed', 0.9);
   if (say(ENTERED) && !named && !say(TODUE) && !has('vat', 'debt', 'late', 'deduct')) return go('expenses', { free: 1, period: past || month }, 'bills', 0.9);
   if (has('discount') && has('howmuch') && !named && !pc.length && !sum && !has('client') && (has('sale') || say(M('perd\\w*|coute\\w*|lost|losing|cost|khser\\w*|kankhser|kan?khsse?r', '(?:ك|كن|ن)?خسر\\S*|كلف\\S*|يكلف\\S*')))) return go('sales', { free: 1, period: past || month }, 'discounts', 0.9);
-  if (has('goal') && !it && !sum && !has('profit', 'set', 'remind') && say(GAP) && !(P && AHEAD.test(P))) return go('goal', { free: 1 }, null, 0.9);
+  if (has('goal') && !it && !sum && !has('profit', 'set', 'remind') && say(GAP) && !(P && AHEAD.test(P))) return go('goal', { free: 1, month: W.today.slice(0, 7) }, null, 0.9);
 
   /* ── ce qui cloche ── */
   if (say(ODD) && has('ticket', 'cancel', 'sale', 'drawer') && !it && !cl) return go('cancellations', { free: 1, period: past || month }, 'theft', 0.9);
@@ -121,11 +124,11 @@ export function everyday(c, go, x) {
   if (has('declare') && say(WHATDO) && !named && !sum && !iff && !has('vat', 'cnss', 'bill', 'sale', 'team', 'late', 'how', 'salary', 'expense', 'when', 'where', 'cash') && !say(FORGOT) && (!P || /^(?:this_month|next_month|\d{4}-\d\d)$/.test(P))) return W.regime === 'ae' ? go('taxes', { free: 1, what: 'auto_entrepreneur', period: past }, null, 0.9) : go('taxes', { free: 1, what: 'dates', period: P || undefined }, null, 0.9);
 
   /* ── un article ── */
-  if (x.ingredient && !(it && it.full) && say(BUYIT) && (!P || AHEAD.test(P)) && !sup && !cl && !dh.length && !iff && !has('sale', 'price', 'cost', 'expense', 'margin', 'why', 'how', 'where', 'delivery', 'write')) return go('stock', { free: 1, item: x.ingredient, until: P || undefined }, 'order', 0.9);
+  if (x.ingredient && !(it && it.full) && say(BUYIT) && !(say(BUYS) && !say(QTY) && !P) && (!P || AHEAD.test(P)) && !sup && !cl && !dh.length && !iff && !has('sale', 'price', 'cost', 'expense', 'margin', 'why', 'how', 'where', 'delivery', 'write')) return go('stock', { free: 1, item: x.ingredient, until: P || undefined }, 'order', 0.9);
   if (W.shelves && say(EXCH) && !it && !who && !sup && !iff && !dh.length && !has('how', 'price', 'set', 'write')) return go('sales', { free: 1, period: past || month }, 'exchanges', 0.88);
   /* « شحال باقي من الكفتة » : ce qui reste, jamais ce qui s'est vendu. */
   if (it && has('left') && !c.size && !cl && !who && !sup && !iff && !dh.length && !pc.length && !has('sale', 'profit', 'margin', 'price', 'paid', 'debt', 'expense', 'size', 'client', 'day', 'order', 'dead') && (!P || P === 'today')) return go('stock', { free: 1, item }, null, 0.9);
-  if (it && say(CANMAKE) && has('howmuch') && !has('price', 'margin', 'profit', 'cost') && !P) return go('stock', { free: 1, item }, null, 0.9);
+  if (it && say(CANMAKE) && !dh.length && !any.length && !say(ATPRICE) && has('howmuch') && !has('price', 'margin', 'profit', 'cost') && !P) return go('stock', { free: 1, item }, null, 0.9);
   const cup = !it && MORE.test(s0) ? c.coffee() : null, dish = it ? item : cup && cup.names[0], add = MORE.exec(s0);
   if (dish && add && !dh.length && !pc.length && has('sale', 'profit', 'margin', 'did') && has('howmuch', 'profit', 'margin')) return go('item', { free: 1, item: dish }, 'more', 0.9, { about: { n: +(add[1] || add[2]), per: flags.perDay || / (?:par jour|a day|per day|every day|chaque jour|f nhar|kol nhar) /.test(s0) || /ف ?النهار|كل نهار|في اليوم|كل يوم/.test(s0) ? 'day' : flags.perWeek ? 'week' : flags.perMonth ? 'month' : null } });
   if (it && !cl && !P && !dh.length && !pc.length && !iff && !has('best', 'worst', 'why', 'compare', 'down', 'team') && !(has('which') && !say(WHATMARGIN)) && (say(MAKEON) || has('margin'))) return go('item', { free: 1, item }, 'margin', 0.9);

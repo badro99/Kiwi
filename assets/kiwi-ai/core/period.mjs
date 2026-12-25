@@ -22,7 +22,7 @@ export const quarterOf = (d) => [+d.slice(0, 4), Math.ceil(+d.slice(5, 7) / 3)];
 /* → { from, to, days?, key } ; days : une liste de journées non contiguës (les trois derniers samedis). */
 export function period(text, today, o) { const p = read(text, today, o); return p && (p.from < '2015-01-01' || span(p.from, p.to) > 4800) ? null : p; }   // Kiwi n'existait pas avant
 /* `whole` : la période jusqu'à son terme, pour ce qui regarde devant (une prévision, une échéance) : « cette semaine » va alors jusqu'à dimanche. */
-function read(text, today, { ramadan = RAMADAN, whole = false } = {}) {
+function read(text, today, { ramadan = RAMADAN, whole = false, begin = null } = {}) {
   const s = String(text || '').trim().toLowerCase().replace(/[\s-]*(?:to|→|\.\.\.?)[\s-]*(?=\d{4})/, '..').replace(/ /g, '_'), m = today.slice(0, 7), y = +today.slice(0, 4);
   const P = (from, to, key = s, days) => ({ from, to, key, ...(days ? { days } : {}), live: to >= today && from <= today, future: from > today });
   const till = (end) => (whole ? end : today), clip = ([a, b]) => (!whole && a <= today && b > today ? [a, today] : [a, b]); let x;   // une période en cours s'arrête aujourd'hui, une période future reste entière
@@ -42,7 +42,7 @@ function read(text, today, { ramadan = RAMADAN, whole = false } = {}) {
   if (s === 'last_quarter') { const [yy, q] = quarterOf(today); return P(...quarter(q === 1 ? yy - 1 : yy, q === 1 ? 4 : q - 1)); }
   if (s === 'this_year') return P(y + '-01-01', till(y + '-12-31'));
   if (s === 'last_year') return P(y - 1 + '-01-01', y - 1 + '-12-31');
-  if (s === 'all' || s === 'all_time') return P('2020-01-01', today);
+  if (s === 'all' || s === 'all_time') return P(begin || '2020-01-01', today, 'all');
   if ((x = /^(before_)?ramadan(?:_(\d{4}))?$/.exec(s))) {
     const yy = x[2] ? +x[2] : (ramadan[y] && ramadan[y][0] <= today ? y : y - 1), r = ramadan[yy]; if (!r) return null;
     return x[1] ? P(add(r[0], -span(...r)), add(r[0], -1)) : P(r[0], r[1]);
@@ -65,6 +65,7 @@ function read(text, today, { ramadan = RAMADAN, whole = false } = {}) {
     const a = x[1].length === 7 ? x[1] + '-01' : x[1], b = x[2].length === 7 ? monthEnd(x[2]) : x[2];
     if (ok(a) && ok(b)) return P(...clip(a <= b ? [a, b] : [b, a]));
   }
+  if ((x = /^([^.,]+)\.\.([^.,]+)$/.exec(s))) { const a = read(x[1], today, { ramadan, whole }), b = read(x[2], today, { ramadan, whole }); if (a && b) return a.from <= b.from ? P(a.from, a.to > b.to ? a.to : b.to) : P(b.from, a.to > b.to ? a.to : b.to); }
   if (s.includes(',')) { const d = s.split(',').map((v) => v.replace(/_/g, '')).filter(ok).sort(); if (d.length) return P(d[0], d[d.length - 1], s, d); }
   return null;
 }
@@ -123,6 +124,7 @@ function weekly(days, today, lang) {
 export function periodName(p, today, lang = 'fr') {
   const Y = p.from.slice(0, 4) !== today.slice(0, 4), one = p.from === p.to;
   const W = { fr: ['aujourd’hui', 'hier', 'demain', 'du', 'au', 'jusqu’à aujourd’hui', 'trimestre'], en: ['today', 'yesterday', 'tomorrow', 'from', 'to', 'so far', 'quarter'], ar: ['اليوم', 'أمس', 'غداً', 'من', 'إلى', 'إلى اليوم', 'الفصل'] }[lang];
+  if (p.key === 'all') return { fr: 'depuis le ', en: 'since ', ar: 'منذ ' }[lang] + dayName(p.from, lang, { week: false, year: true });
   if (p.days) return weekly(p.days, today, lang) || p.days.map((d) => dayName(d, lang, { week: false })).join(', ');
   if (one) return p.from === today ? W[0] : p.from === add(today, -1) ? W[1] : p.from === add(today, 1) ? W[2] : dayName(p.from, lang, { year: Y });
   const m = p.from.slice(0, 7);

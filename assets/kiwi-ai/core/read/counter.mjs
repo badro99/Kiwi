@@ -28,6 +28,8 @@ const WHICHD = M('quels?|quelles?|qu est ce (?:qui|que)|quoi|which|what|chno|chn
 const DROPW = M('enlev\\w*|retir\\w*|supprim\\w*|arret\\w*|abandonn\\w*|virer|drop|cut|remove|kill|stop|delist|n?7e?yy?e?d\\w*|n7iyed\\w*|n7bes\\w*', '(?:ن|ا|ت)?(?:حيد|حذف|زيل|زول|حبس|شيل)\\S*'), PUSHW = M('pouss\\w*|push\\w*|npouss\\w*|(?:mettre|mets|met|mise) en avant|promouvoir|promote|highlight|feature|sell more of|vendre (?:plus|davantage)', '(?:ن|ا)?(?:دفع|برز|روج)\\S*'), KEEPD = M('(?:worth|should (?:i|we)) keep\\w*|(?:a|de|faut il) garder|je garde|on garde', 'نخلي\\S*|(?:ا|ن)حتفظ ب\\S*'), WORKS = M('march\\w* .{0,40}(?:marche\\w* pas|pas)|works? .{0,30}(?:does ?n?t|not)|kay?mchi .{0,24}ma ?kay?mchi', 'كيمشي .{0,24}ما ?كيمشي\\S*');
 
 /* ── un but, l'argent qui vient et qui part ── */
+/* « garder 20 000 par mois » : ce qui reste, pas ce qui se vend. */
+const KEEPIT = M('garder|garde|keep|net|dans ma poche|in my pocket|take home|nkhelli|nkhalli|nchet', 'نخلي|نحتفظ|احتفظ|صافي');
 const REACHIT = M('atteindre|arrive\\w* a|reach|get to|hit|nwe?s?l\\w*|nwesl\\w*|nw[eo]?ss?e?l\\w*|nouss?e?l\\w*|faisable|realisable|doable|feasible|on track|track for|jouable|objectif|goal|target', '(?:ل|ل?ا|ن)?(?:نوصل|اصل|نبلغ|ابلغ|احقق|نحقق|وصل|بلغ)\\S*|لاصل|هدف\\S*');
 const INHAND = M('(?:avec|with|b|j ai|i have|3endi|3ndi) \\d+ (?:dh |dhs |mad |dirhams? )?(?:en banque|au compte|sur (?:le|mon) compte|en caisse|de cote|in the bank|in cash|cash|f lbanka|f la caisse)', '(?:عندي|ب) ?\\d+ (?:درهم )?(?:ف|في) ?(?:البنك|البنكه|الكاش|الصندوق)'), SURVIVE = M('passe(?:r|rai|ra|rons)? (?:le|la|ce|cette) (?:mois|semaine|fin)|ten(?:ir|ons)|tiens|tient|tiendr\\w*|make it (?:to|through)|last (?:until|till)|get through|enough|suffi\\w*|assez|(?:t|y|ka?y?|gha ?y?|ghadi t?y?)?kf+i\\w*', '(?:ت|ي|كت|كي|غت|غي)?كفي\\S*|كافي\\S*|نصمد|ندوز\\S*|نكمل\\S*');
 const OUTGO = M('(?:doit|dois|devons|va|vont|must|have to|has to|needs? to|khass\\w*|ghadi) .{0,10}(?:sortir|go out|be paid|pay|ykhrej\\w*|ykhrj\\w*)|(?:cash|argent|money|funds) (?:needed|required|necessaire)|besoin de (?:cash|tresorerie)', '(?:خاصو|خاصها|غادي|يجب ان|خاصني) .{0,10}(?:يخرج|ادفع|ندفع|نخلص)\\S*'), CASHWORD = M('argent|cash|money|flous|lflous|sous|tresorerie', '(?:ال)?(?:فلوس|مال|كاش)');
@@ -53,6 +55,8 @@ const MUST = M('dois|doit|faut|must|have to|has to|need to|should|oblige\\w*|obl
 const COFFEEW = '(?:cafes?|coffees?|9ahwa|9hwa|qahwa|qhwa|kahwa|l9ahwa|l9hwa|lqahwa)', EARNCUP = M(`(?:gagne\\w*|marge|benefices?|profits?|earn|make|kanrbe7\\w*|nrbe7\\w*|rbe7|kanrb7\\w*) .{0,14}(?:sur|on|f|fi|par|per|from|dans|3la|de|d) (?:(?:un|une|a|each|chaque|l|le|la|the|one|kol|wa7ed) )?${COFFEEW}`, '(?:ربح|نربح|اربح|كنربح|هامش)\\S* .{0,8}(?:ف|في|من|علي) ?(?:كل |ال)?قهوه');
 const MAKING = M('(?:a|pour|de|to) (?:le |la |les |l )?(?:faire|fabriquer|preparer|cuisiner|produire|make|prepare|produce|cook)|makes?|making|nsayeb\\w*|nsawb\\w*|nwejjed\\w*|ndir\\w*', '(?:ن|ا)?(?:صاوب|وجد|حضر|صنع|طيب)\\S*');
 const GOODPRICE = M('(?:bon|juste|mauvais|good|fair|right|bad) (?:prix|price|tarif)|(?:prix|price) (?:correct|juste|bon|ok|raisonnable)|trop (?:cher|chere|bas)|too (?:cheap|expensive|much|low|high)|taman (?:mzyan|mnaseb)|(?:prix|price) .{0,30}mzyan\\w*', '(?:ثمن|سعر|تمن)\\S* (?:مزيان|مناسب|معقول|جيد|صحيح)|(?:غالي|رخيص)\\S*');
+/* « combien de pizzas par semaine » se vend ; « combien de gaz par mois » s'achète. */
+const COUNTOF = M('(?:combien|cb) (?:de|d)|how many', '(?!)');
 const SOLDOF = M('(?:vendu|vends|vendons|sold|sell|b3t|b3na|b3nah|b3ti) .{0,10}(?:des|de|d|of|men|mn|dyal)', '(?:بعت|بعنا|كنبيع|كنبيعو|مبيعات)\\S* (?:من|ديال|د)');
 
 const AHEAD = /^(?:tomorrow|next_|rest_of_)|^2027/, FAIR = /^(?:this_|today)/;
@@ -86,7 +90,7 @@ export function counter(c, go, x) {
 
   /* ── un but chiffré : « 230 000 ce mois, on y est ? » ── */
   const big = [...dh, ...any].find((v) => v >= 5000 && !(v >= 2020 && v <= 2030));
-  if (big && say(REACHIT) && !named && !iff && !has('salary', 'loan', 'buy', 'expense', 'cap', 'vat', 'tax', 'profit', 'hire') && (!P || /month|^\d{4}-\d\d$/.test(P))) return go('goal', { free: 1, amount: big, month: P && /^\d{4}-\d\d$/.test(P) ? P : P === 'next_month' ? undefined : W.today.slice(0, 7) }, null, 0.9);
+  if (big && say(REACHIT) && !named && !iff && !has('salary', 'loan', 'buy', 'expense', 'cap', 'vat', 'tax', 'profit', 'hire') && (!P || /month|^\d{4}-\d\d$/.test(P))) return say(KEEPIT) ? null : go('goal', { free: 1, amount: big, per: flags.perDay ? 'day' : flags.perWeek ? 'week' : undefined, month: P && /^\d{4}-\d\d$/.test(P) ? P : P === 'next_month' || !P && (flags.perMonth || flags.perDay || flags.perWeek) ? undefined : W.today.slice(0, 7) }, null, 0.9);
 
   /* ── l'argent jusqu'à la fin du mois ── */
   if (!named && !iff && !has('sale', 'client', 'stock', 'goal', 'supplier', 'vat', 'tax', 'cnss', 'hire', 'item', 'buy', 'team', 'profit')) {
@@ -129,6 +133,6 @@ export function counter(c, go, x) {
   if (W.shelves && it && has('units') && has('howmuch') && !has('sale', 'did', 'profit', 'margin') && !P && !cl && !sum) return go('stock', { free: 1, item, size: c.size || undefined }, null, 0.88);
   /* « combien de pyjamas j'ai vendus » dans une boutique qui n'en a pas : dire qu'il n'y en a pas, pas le total du mois. */
   if (say(SOLDOF) && has('howmuch') && !named && !cat && !has('client', 'team', 'ticket', 'units')) { const o = x.stranger && x.stranger() || after(c); if (o) return go('sales', { free: 1, item: o, period: past || month }, null, 0.86); }
-  if (has('howmuch') && (flags.perMonth || flags.perWeek || flags.perYear) && !has('sale', 'did', 'profit', 'team', 'salary', 'client', 'ticket', 'hour', 'tax', 'vat', 'cnss', 'expense') && !named && !cat && !sum && !ing) { const o = x.stranger && x.stranger(); if (o) return go('expenses', { free: 1, about: o, period: 'last_6_months' }, flags.perMonth ? 'per_month' : null, 0.84); }
+  if (has('howmuch') && (flags.perMonth || flags.perWeek || flags.perYear) && !has('sale', 'did', 'profit', 'team', 'salary', 'client', 'ticket', 'hour', 'tax', 'vat', 'cnss', 'expense') && !named && !cat && !sum && !ing) { const o = x.stranger && x.stranger(); if (o && !(say(COUNTOF) && /^[a-z ]+s$/.test(o))) return go('expenses', { free: 1, about: o, period: 'last_6_months' }, flags.perMonth ? 'per_month' : null, 0.84); }
   return null;
 }

@@ -17,7 +17,7 @@ import { share, tagsOf, movesTo } from './vat-bills.mjs';
 export { REGIMES, ACTS, profileOf, need, monthsOpen, turnover, cardShare, done } from './tax-who.mjs';
 export { minimum, yearTax, flat } from './tax-year.mjs';
 /* « Mon impôt » : l'auto-entrepreneur le paie avec son trimestre, les autres une fois l'an. */
-export const income = async (shop, a = {}, lang = 'fr') => ((await profileOf(shop)).regime === 'ae' ? aeReturn(shop, {}, lang) : profitTax(shop, a, lang));
+export const income = async (shop, a = {}, lang = 'fr') => ((await profileOf(shop)).regime === 'ae' ? aeReturn(shop, a.period ? { period: a.period } : {}, lang) : profitTax(shop, a, lang));
 
 /* Une dépense saisie devient une facture à déduire. Son numéro, ses taux et si c'est un ticket se lisent dans la note (bill.mjs). */
 export { refOf, whatOf } from './bill.mjs';
@@ -112,8 +112,18 @@ export async function vatReturn(shop, a = {}, lang = 'fr') {
   return { facts, card: { type: 'vat', id, filed, checks, title: facts.period, from: per.from, to: per.to, out: mad(R.collectedCents), in: mad(R.deductibleCents), due: mad(R.dueCents), credit: mad(R.creditOutCents), carried: mad(R.creditInCents), date: due.day, refused: R.refused.map(short), past: R.past.map(short), pastVat: mad(back.reduce((t, b) => t + b.vatCents, 0)), fixable: mad(R.fixableCents), lines: R.lines, live, late: facts.if_paid_on || null, older, counted: tagsOf(R.bills) }, full: R };
 }
 
+/* « combien d'impôt cette année ? » : toutes ses déclarations, une par une, et la prochaine à payer. */
+async function aeSpan(shop, W, P, lang) {
+  const q = !P.aeMonthly, first = await shop.firstDay(), from = first && first > W.from ? first : W.from, last = W.to < shop.today ? W.to : shop.today, L = [];
+  for (let per = periodAt(from.slice(0, 7), q); per.from <= last && L.length < 12; per = after(per, q)) L.push(per);
+  if (L.length < 2) return null; const rows = []; let next = null;
+  for (const per of L) { const c = (await aeReturn(shop, { period: per.from + '..' + per.to, one: true }, lang)).card, row = { id: c.id, title: c.title, period: per.to.slice(0, 7), amount: c.filed && c.filed.amount > 0 ? c.filed.amount : c.due, credit: 0, date: c.date, live: c.live, filed: !!c.filed, past: c.date < shop.today }; rows.push(row); if (!next && !row.filed && !row.past) next = row; }
+  const total = r2(rows.reduce((t, r) => t + r.amount, 0)), title = periodName({ from, to: W.to }, shop.today, lang), open = rows.some((r) => r.live);
+  return { facts: { period: title, status: 'auto-entrepreneur', declarations: rows.map((r) => ({ period: r.title, to_pay: r.amount, pay_before: r.date, ...(r.filed ? { filed: true } : {}), ...(r.live ? { period_not_finished: true } : {}) })), total_tax_and_health_cover: total, ...(open ? { total_will_grow: true } : {}), ...(next ? { next_to_pay: { period: next.title, to_pay: next.amount, pay_before: next.date } } : {}) }, card: { type: 'vatspan', kind: 'ae', title, hero: total, rows, open } };
+}
 export async function aeReturn(shop, a = {}, lang = 'fr') {
   const P = await profileOf(shop); if (P.done && P.regime !== 'ae' && !a.what_if) return { facts: { status: P.regime, note: 'this shop is not under the auto-entrepreneur regime' }, card: { type: 'note', note: 'ae_rules' } }; if (!P.done) need(P);
+  if (a.period && !a.one && !a.paid_on && !(a.turnover > 0)) { const all = await aeSpan(shop, readPeriod(shop, a.period), P, lang); if (all) return all; }
   const monthly = P.aeMonthly, per = toFile(shop, a, !monthly), { from, to } = per; await countable(shop, P, to); const y = from.slice(0, 4), live = to >= shop.today, id = 'ae:' + per.id, filed = done(P, id), svc = P.family === 'service', key = svc ? 'servicesCents' : 'goodsCents', ck = svc ? 'servicesCardCents' : 'goodsCardCents';
   const tax = async (f, t, more) => { const v = await turnover(shop, f, t), c = v ? await cardShare(shop, f, t) : 0; return { v, R: MA.aeReturn({ period: { from: f, to: t }, [key]: v, [ck]: Math.round(v * c), ...more }) }; };
   /* L'impôt déjà fait cette année : il décide de la tranche du droit de santé. */

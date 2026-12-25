@@ -50,7 +50,7 @@ export function atlasTruth(shop = atlas()) {
   T.spentNov = spent(...nov); T.boissons26 = spent('2026-01-01', TODAY, (e) => e.supplier === 'Distrib Boissons');
   T.discountNov = mad(shop.sales.filter((s) => !s.void_ts && businessDate(s.ts) >= nov[0] && businessDate(s.ts) <= nov[1]).reduce((t, s) => t + (s.discount_amount_cents || 0), 0));
   T.ramadan = sum('2026-02-18', '2026-03-19'); T.beforeRamadan = sum('2026-01-19', '2026-02-17');
-  T.deliveryNov = mad(within(...nov).filter((s) => s.channel === 'delivery').reduce((t, s) => t + s.amount_cents, 0));
+  T.deliveryNov = mad(within(...nov).filter((s) => /^(?:delivery|glovo)$/.test(s.channel)).reduce((t, s) => t + s.amount_cents, 0));
   T.drinksNov = [...items(...nov)].filter(([n]) => shop.menu.items.find((i) => i.name === n).catId === 'c_bois').reduce((t, [, x]) => ({ t: t.t + x.t, m: t.m + x.t - x.c }), { t: 0, m: 0 });
   const it = items('2026-12-01', TODAY); T.topMargin = top(new Map([...it].map(([n, x]) => [n, x.t - x.c])), 6); T.topRevenue = top(new Map([...it].map(([n, x]) => [n, x.t])), 6); T.topQty = top(new Map([...it].map(([n, x]) => [n, x.q])), 6);
   T.weak = ['Spaghetti fruits de mer', 'Escalope milanaise', 'Salade César'];

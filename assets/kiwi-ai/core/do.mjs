@@ -9,7 +9,7 @@ import { stranger } from './people.mjs';
 import { isCategory } from '../../expenses/engine.js';
 import { spentOn } from './spent-on.mjs';
 import { breakEven } from './even.mjs';
-import { goods, noItem, shelvesOf, vatOf, r2, reachPrice, stock, whatIfIngredient } from './items.mjs';
+import { goods, noItem, pantry, shelvesOf, vatOf, r2, reachPrice, stock, whatIfIngredient } from './items.mjs';
 import { goal as goalFor } from './ahead.mjs';
 import { wages } from './money.mjs';
 import { countable, profileOf } from './tax-who.mjs';
@@ -31,8 +31,10 @@ function aimed(all, a) {
   const asked = names(a), some = (n) => all.slice(0, n).map((x) => x.name);
   if (a.category && !asked.length) {
     /* « Boissons, Desserts » : deux rayons, sauf si un rayon porte ce nom-là en entier. */
-    const cats = shelvesOf(all), full = cats.find((x) => fold(x) === fold(a.category)), want = full ? [full] : String(a.category).split(',').map((x) => x.trim()).filter(Boolean), hit = want.map((w) => { const h = match(w, cats)[0]; if (!h) throw new Ask('category-unknown', { asked: w.slice(0, 60), categories: cats }); return h; });
-    return { whole: [...new Set(hit)].join(', '), picked: all.filter((x) => hit.includes(x.cat)) };
+    const cats = shelvesOf(all), full = cats.find((x) => fold(x) === fold(a.category)), want = full ? [full] : String(a.category).split(',').map((x) => x.trim()).filter(Boolean), hit = want.map((w) => match(w, cats)[0] || null);
+    /* « tous les jus » : pas un rayon, mais plusieurs articles qui portent ce mot. */
+    const like = want.map((w, i) => (hit[i] ? [] : match(w, all.map((x) => x.name), { strict: true }))), lost = want.findIndex((_, i) => !hit[i] && !like[i].length); if (lost >= 0) throw new Ask('category-unknown', { asked: want[lost].slice(0, 60), categories: cats });
+    const picked = all.filter((x) => hit.includes(x.cat) || like.some((l) => l.includes(x.name))); return hit.every(Boolean) ? { whole: [...new Set(hit)].join(', '), picked } : { picked };
   }
   if (!asked.length) throw new Ask('which-item', { some_items: some(12) }); if (asked.length === 1 && EVERY.test(asked[0])) return { whole: true, picked: all };
   const own = new Map(named(a).filter((x) => x.price != null).map((x) => [x.name, x.price])), picked = [], to = new Map(); for (const n of asked) { const hit = match(n, all.map((x) => x.name)); if (!hit.length) throw noItem(n, all); if (own.has(n)) { if (hit.length > 1) throw new Ask('several-items-match', { which_one: hit.slice(0, 8).map((h) => all.find((x) => x.name === h)).map((x) => ({ name: x.name, price: x.price })) }); to.set(hit[0], own.get(n)); } for (const h of hit) if (!picked.some((x) => x.name === h)) picked.push(all.find((x) => x.name === h)); }
@@ -49,7 +51,9 @@ export async function change(shop, a = {}, lang = 'fr') {
   const T = aimed(await goods(shop, a.kind === 'show'), a), whole = { ...(typeof T.whole === 'string' ? { category: T.whole } : {}), ...(why ? { because: why } : {}) };
   if (T.loose && a.new_price != null) throw new Ask('several-items-match', { which_one: T.picked.slice(0, 8).map((x) => ({ name: x.name, price: x.price })) });
   if (T.picked.length > MOST) throw new Ask('too-many-items', { items: T.picked.length, categories: shelvesOf(T.picked) });
-  return a.kind === 'hide' || a.kind === 'show' ? onOff(shop, a, T, whole) : prices(shop, a, T, whole);
+  /* « à partir de demain » : la caisse change au doigt, pas à une date. La réponse le dit, et propose un rappel. */
+  const r = await (a.kind === 'hide' || a.kind === 'show' ? onOff(shop, a, T, whole) : prices(shop, a, T, whole)), day = /^\d{4}-\d\d-\d\d$|^tomorrow$/.test(a.date || '') ? futureDay(shop, a.date) : null;
+  return day && day > shop.today ? { ...r, facts: { ...r.facts, asked_for: periodName({ from: day, to: day }, shop.today, lang), asked_for_day: day, ...(a.kind === 'price' || a.kind === 'promo' ? { price_change: true } : {}), starts: 'at the tap, Kiwi cannot schedule it; offer a reminder for that day' } } : r;
 }
 /* Le poulet a augmenté : les prix de vente qui gardent la même marge, plat par plat. */
 async function keepMargin(shop, a) {
@@ -110,11 +114,25 @@ const TXT = {
   debt: { fr: (s, n, m) => `Bonjour ${n}, c’est ${s}. Petit rappel : il reste ${m} MAD sur votre compte chez nous. Passez quand cela vous arrange. Merci et à bientôt.`, en: (s, n, m) => `Hello ${n}, this is ${s}. A small reminder: ${m} MAD is still open on your account with us. Drop by whenever it suits you. Thank you, see you soon.`, ar: (s, n, m) => `السلام عليكم ${n}، معكم ${s}. تذكير بسيط: بقي ${m} درهم في حسابكم عندنا. مرحباً بكم متى تيسر لكم. شكراً.`, dj: (s, n, m) => `السلام عليكم ${n}، معاك ${s}. غير تذكير صغير: باقي ${m} درهم فالحساب ديالك عندنا. مرحبا بك وقت ما كان مناسب ليك. شكرا.` },
   back: { fr: (s, n) => `Bonjour ${n}, c’est ${s}. Cela fait un moment qu’on ne vous a pas vu, et vous nous manquez. Passez nous dire bonjour cette semaine, cela nous fera plaisir.`, en: (s, n) => `Hello ${n}, this is ${s}. It has been a while and we miss you. Come and say hello this week, it will make our day.`, ar: (s, n) => `السلام عليكم ${n}، معكم ${s}. مرّ وقت طويل على آخر زيارة واشتقنا إليكم. مرحباً بكم هذا الأسبوع، يسعدنا أن نراكم.`, dj: (s, n) => `السلام عليكم ${n}، معاك ${s}. هادي شحال ما شفناك، توحشناك. دوز سلم علينا هاد السيمانة، غادي نفرحو بيك.` },
 };
+/* « commande du lait et du sucre » : ces produits-là, chez celui qui les livre, dans la quantité qui manque, sinon celle de la dernière livraison. */
+async function wanted(shop, a) {
+  const said = (Array.isArray(a.items) ? a.items : []).slice(0, 20).map((x) => (x && typeof x === 'object' ? { name: String(x.name || x.item || ''), order: Number(x.quantity ?? x.qty) || 0, unit: String(x.unit || '').slice(0, 12) } : { name: String(x), order: 0, unit: '' })).filter((x) => x.name.trim()); if (!said.length) return null;
+  const ing = ((await shop.doc('stock')) || {}).items || [], rows = ing.length ? await pantry(shop, ing) : [], last = new Map(); if (rows.length) for (const o of await shop.purchases(add(shop.today, -365), shop.today)) last.set(o.item_id, o);
+  return said.flatMap((x) => { const hit = match(x.name, rows.map((r) => r.name)); return hit.length ? hit.map((n) => { const r = rows.find((y) => y.name === n), o = last.get(r.id), old = !x.order && !r.order && o && o.qty > 0; return { name: r.name, order: x.order || r.order || (old ? r1(o.qty) : 0), unit: x.unit || r.unit || '', supplier: r.supplier || null, old: !!old }; }) : [{ ...x, name: x.name.slice(0, 60), supplier: null }]; });
+}
+/* Une maison par message : celle qu'on nomme, sinon celle qui livre le plus de ces produits. */
+async function orderOf(shop, a, L, own) {
+  const want = await wanted(shop, a); if (!want) return null; const sup = await shop.suppliers(), all = [...new Set([...want.map((x) => x.supplier), ...sup.map((s) => s.name)].filter(Boolean))], n = (k) => want.filter((x) => x.supplier === k).length, who = a.to ? oneHouse(a.to, all) : want.map((x) => x.supplier).filter(Boolean).sort((x, y) => n(y) - n(x))[0];
+  if (a.to && !who) throw noHouse(a.to, all);
+  const lines = want.filter((x) => a.to || !x.supplier || x.supplier === who), others = want.filter((x) => !lines.includes(x)), s = sup.find((x) => x.name === who) || {}, text = own || TXT.order[L](shop.name, lines.map((x) => `- ${x.name}${x.order ? ` : ${x.order} ${x.unit || ''}` : ''}`.trim()).join('\n'), dayName(add(shop.today, 1), L === 'dj' ? 'ar' : L));
+  return { facts: { ...(who ? { to: who } : { supplier_not_known: 'no delivery of these products was ever entered, the owner picks the contact in WhatsApp' }), message: text, lines: lines.map((x) => ({ item: x.name, quantity: x.order || undefined, unit: x.unit || undefined })), ...(lines.some((x) => x.old) ? { quantities_from_last_delivery: true } : {}), ...(lines.some((x) => !x.order) ? { no_quantity: lines.filter((x) => !x.order).map((x) => x.name) } : {}), ...(others.length ? { other_suppliers: others.map((x) => ({ item: x.name, supplier: x.supplier })) } : {}), phone_known: !!s.phone, status: 'ready on the card; the owner taps to open WhatsApp and sends it' }, card: { type: 'message', kind: who ? 'order' : 'free', list: [{ name: who || '', phone: s.phone || '', text }] } };
+}
 export async function message(shop, a = {}, lang = 'fr') {
   const L = TXT.order[a.language] ? a.language : lang, own = String(a.text || '').trim().slice(0, 700);
   if (a.kind === 'supplier_order') {
+    const mine = await orderOf(shop, a, L, own); if (mine) return mine;
     const sup = await shop.suppliers(), O = await stock(shop, { what: 'order' }, lang).catch(() => null), groups = O && O.card.type === 'order' ? O.card.groups : [], all_ = [...new Set([...groups.map((g) => g.supplier), ...sup.map((s) => s.name)].filter((x) => x && x !== '?'))], who = a.to ? oneHouse(a.to, all_) : (groups[0] || {}).supplier; if (a.to && !who) throw noHouse(a.to, all_);
-    if (!who) throw new Ask('which-supplier', { suppliers: sup.slice(0, 12).map((s) => s.name) }); const g = groups.find((x) => x.supplier === who), lines = (Array.isArray(a.lines) && a.lines.length ? a.lines.slice(0, 20).map((x) => ({ name: String(x.name || x.item || '').slice(0, 60), order: Number(x.quantity ?? x.qty) || 1, unit: String(x.unit || '').slice(0, 12) })) : (g ? g.rows : [])).filter((x) => x.name); if (!lines.length) throw new Ask('nothing-to-order-from-them', { supplier: who, others: groups.map((x) => x.supplier) });
+    if (!who) throw new Ask('which-supplier', { suppliers: sup.slice(0, 12).map((s) => s.name) }); const g = groups.find((x) => x.supplier === who), lines = (g ? g.rows : []).filter((x) => x.name); if (!lines.length) throw new Ask('nothing-to-order-from-them', { supplier: who, others: groups.map((x) => x.supplier) });
     const s = sup.find((x) => x.name === who) || {}, d = dayName(add(shop.today, 1), L === 'dj' ? 'ar' : L), text = own || TXT.order[L](shop.name, lines.map((x) => `- ${x.name} : ${x.order} ${x.unit || ''}`.trim()).join('\n'), d);
     return { facts: { to: who, message: text, lines: lines.map((x) => ({ item: x.name, quantity: x.order, unit: x.unit })), phone_known: !!s.phone, status: 'ready on the card; the owner taps to open WhatsApp and sends it' }, card: { type: 'message', kind: 'order', list: [{ name: who, phone: s.phone || '', text }] } };
   }

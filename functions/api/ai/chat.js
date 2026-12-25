@@ -1,10 +1,15 @@
-/* POST /api/ai/chat { merchant, lang, q, history, guess } → un flux d'événements
+/* POST /api/ai/chat { merchant, lang, q, history, guess, read, keep } → un flux d'événements
  *
+ *   data: {"read":{"calls":[…],"focus":…}}  {"read":{"think":true}}  {"read":null}
  *   data: {"step":"sales"}  {"text":"…"}  {"reset":1}  {"card":{…},"name":"sales","args":{…}}  {"done":{…}}  {"error":"quota"}
  *
  * La seule route de Kiwi AI où une question part à un modèle (les autres réponses viennent de
  * /api/agent/tool, sans IA). Elle vit sous /api/ai/ exprès : la feuille de consentement de l'app
  * iPhone (app/src/native-privacy.js) garde tout ce chemin, y compris dans les versions déjà installées.
+ *
+ * read : d'abord une lecture (../agent/_reader.js), cinq neurones au lieu de cent cinquante. Une phrase devient une recherche, et le
+ * navigateur la lance et l'écrit lui-même. Il ne reste au modèle entier que ce qui demande de réfléchir, dans le même flux ;
+ * keep : ses règles ont déjà une réponse solide, rien ne suit la lecture.
  *
  * La porte et les droits sont ceux des recherches (../agent/_door.js), les noms des gens partent en
  * codes (../agent/_mask.js), un chiffre qui ne vient de nulle part ne s'affiche pas (../agent/_figures.js). */
@@ -12,6 +17,7 @@ import { json } from '../../auth/_lib.js';
 import { aiDoor, bodyOf, lookup, LANGS } from '../agent/_door.js';
 import { openShop } from '../agent/_shop-data.js';
 import { converse, spent, busy, BRAIN, SPARE, MAX_TOKENS } from '../agent/_brain.js';
+import { reading } from '../agent/_reader.js';
 import { words } from '../../../assets/kiwi-ai/core/known.mjs';
 import { runAiWithGateway } from './_run.js';
 import { quotaOk, quotaBody, DAILY_CAPS } from './_quota.js';
@@ -56,11 +62,17 @@ export async function onRequestPost({ request, env: base, waitUntil }) {
       const [W, clients, debtors, team, memo] = await Promise.all([words(shop, {}, lang, door.owner ? {} : { suppliers: false, clients: false, tax: false }).then((r) => r.card), soft(shop.clients(), []), soft(shop.debtors(), []), soft(shop.team(), { members: [] }), door.owner ? soft(shop.memo(), {}) : {}]);
       const notes = (Array.isArray(memo.notes) ? memo.notes : []).map((n) => String((n && n.text) || n || '').slice(0, 200)).filter(Boolean).slice(-8);
       const people = { clients: [...clients, ...debtors].map((c) => c.name), team: team.members.map((m) => m.name) };
+      const settle = async (model, usage, payload) => { const real = spent(model, usage); if (real != null && state.day) await adjustNeurons(env, door.merchant, state.day, real - reserved(model, payload)).catch(() => {}); };
+      const past = history(b.history);
+      if (b.read === true) {
+        const last = past[past.length - 1]; let R = null;
+        try { R = await reading({ shop, W, people, q, prev: last && last.calls.length ? last.calls[last.calls.length - 1] : null, run: (payload) => call(payload)(BRAIN), settle: (usage, payload) => settle(BRAIN, usage, payload) }); } catch (e) { if (state.denied || /neuron quota|parti/.test(String(e && e.message)) || !busy(e)) throw e; }
+        send({ read: R }); if (b.keep === true || (R && R.calls)) { send({ done: { calls: (R && R.calls) || [], turns: 0 } }); return; }
+      }
       const guess = b.guess && Array.isArray(b.guess.calls) ? { calls: b.guess.calls.slice(0, 3).filter((c) => c && typeof c.name === 'string') } : null;
       await converse({
-        shop, W, people, owner: door.owner, lang, q, history: history(b.history), guess, notes, emit: send,
-        look: (name, args) => lookup(shop, name, args, lang, door), run: (model, payload) => race(call(payload), model),
-        settle: async (model, usage, payload) => { const real = spent(model, usage); if (real != null && state.day) await adjustNeurons(env, door.merchant, state.day, real - reserved(model, payload)).catch(() => {}); },
+        shop, W, people, owner: door.owner, lang, q, history: past, guess, notes, emit: send,
+        look: (name, args) => lookup(shop, name, args, lang, door), run: (model, payload) => race(call(payload), model), settle,
       });
     } catch (e) {
       if (!gone) { if (!/neuron quota|parti/.test(String(e && e.message))) console.error('kiwi-ai chat', e && e.message); send({ error: state.denied || /neuron quota/.test(String(e && e.message)) ? 'quota' : busy(e) ? 'busy' : 'failed' }); }

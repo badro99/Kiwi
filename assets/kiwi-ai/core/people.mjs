@@ -7,7 +7,7 @@ import { add, list, dow, periodName, monthEnd } from './period.mjs';
 import { mad, r1, net, oneOf, roll, readPeriod, fold, Ask } from './sales.mjs';
 import { folk, kin } from './match.mjs';
 import { r2 } from './items.mjs';
-import { clientsIn } from './visits.mjs';
+import { buys, clientsIn } from './visits.mjs';
 import { hoursName, hoursOf, within } from './clock.mjs';
 import { wages, result } from './money.mjs';
 import { payslip, grossFor, rule } from './tax-ma.mjs';
@@ -70,8 +70,9 @@ export async function clients(shop, a = {}, lang = 'fr') {
     return { facts: { people: d.length, total_owed: mad(total), list: rows.slice(0, 10).map(({ id, ...x }) => x), ...(d.length ? {} : { none: 'nobody owes money according to Kiwi' }) }, card: { type: 'debts', rows, total: mad(total) } };
   }
   /* Une période demandée ne se répond pas avec toute la vie du commerce. */
-  const inside = a.period && ['best', 'count'].includes(what) ? readPeriod(shop, a.period) : null;
-  if (a.name) { const who = oneOf(a.name, all.map((c) => c.name), 'name', () => stranger(a.name, all.map((c) => c.name))), c = all.find((x) => x.name === who); if (inside) return clientsIn(shop, inside, { all, row, who: c, lang }); const { id, phone, consent, ...x } = row(c); return { facts: { client: { ...x, ...(c.points != null ? { points: Number(c.points) } : {}), phone_known: !!c.phone }, first_visit: shop.businessDay(c.first) }, card: { type: 'clients', kind: 'one', rows: [row(c)] } }; }
+  const inside = a.period && ['best', 'count', 'buys'].includes(what) ? readPeriod(shop, a.period) : null;
+  if (what === 'buys' && !a.name) throw new Ask('which-client', { names: [...all].sort((x, y) => y.last - x.last).slice(0, 4).map((c) => c.name) });
+  if (a.name) { const who = oneOf(a.name, all.map((c) => c.name), 'name', () => stranger(a.name, all.map((c) => c.name))), c = all.find((x) => x.name === who); if (what === 'buys') return buys(shop, c, inside, { row, lang }); if (inside) return clientsIn(shop, inside, { all, row, who: c, lang }); const { id, phone, consent, ...x } = row(c); return { facts: { client: { ...x, ...(c.points != null ? { points: Number(c.points) } : {}), phone_known: !!c.phone }, first_visit: shop.businessDay(c.first) }, card: { type: 'clients', kind: 'one', rows: [row(c)] } }; }
   if (inside) return clientsIn(shop, inside, { all, row, what, lang });
   if (what === 'count') { const month = shop.today.slice(0, 7); return { facts: { clients: all.length, came_back: all.filter((c) => c.visits > 1).length, active_last_30_days: all.filter((c) => ago(c.last) <= 30).length, new_this_month: all.filter((c) => shop.businessDay(c.first).slice(0, 7) === month).length, with_a_phone: all.filter((c) => c.phone).length }, card: { type: 'clients', kind: 'best', hero: all.length, rows: [...all].sort((x, y) => y.cents - x.cents).slice(0, 5).map(row) } }; }
   if (what === 'today') { const L = all.filter((c) => shop.businessDay(c.last) === shop.today).sort((x, y) => y.last - x.last); return { facts: { today: true, came_today: L.length, list: L.slice(0, 12).map((c) => ({ name: c.name, visits: c.visits, at: shop.hm(c.last) })) }, card: L.length ? { type: 'clients', kind: 'new', title: periodName({ from: shop.today, to: shop.today }, shop.today, lang), hero: L.length, rows: L.slice(0, 6).map(row) } : null }; }

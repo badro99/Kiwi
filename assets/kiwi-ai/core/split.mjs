@@ -1,6 +1,7 @@
 /* Kiwi AI · une chose vendue, découpée : « qui vend le plus de desserts ? », « à quelle heure part le café ? »,
  * « les tajines jour par jour ». Les mêmes lignes de ticket que le total, retours déduits : les parts font la somme. */
 import { DAYS, add, dow, list } from './period.mjs';
+import { canon } from './channel.mjs';
 
 const mad = (c) => Math.round(c) / 100, r1 = (x) => Math.round(x * 10) / 10;
 export const SPLITS = new Set(['seller', 'channel', 'hour', 'weekday', 'day', 'week', 'month']);
@@ -11,7 +12,7 @@ export async function splitSold(shop, p, { by, what, filter, at, lang }) {
   const put = (k, r, name) => { const x = m.get(k) || { k, name, q: 0, net: 0 }; x.q += r.q; x.net += r.net; x.name = x.name || name; m.set(k, x); };
   const asks = what.items ? what.items.slice(0, 12).map((item) => ({ item })) : [{ cat: what.cat }];
   if (by === 'seller' || by === 'channel') {
-    for (const q of asks) for (const r of await shop.lines({ from: p.from, to: p.to, by, time, filter, ...q })) if (ok(r)) put(r.k, r, by === 'seller' ? r.nm || r.k || '?' : r.k || 'dine-in');
+    for (const q of asks) for (const r of await shop.lines({ from: p.from, to: p.to, by, time, filter, ...q })) if (ok(r)) { const k = by === 'channel' ? canon(r.k) : r.k; put(k, r, by === 'seller' ? r.nm || k || '?' : k); }
     const all = [...m.values()].filter((x) => x.q > 0).sort((x, y) => y.q - x.q || y.net - x.net), n = all.reduce((s, x) => s + x.q, 0) || 1;
     return { rows: all.slice(0, 12).map((x) => ({ name: x.name, sold: r1(x.q), amount: mad(x.net), share_pct: r1(x.q / n * 100) })) };
   }

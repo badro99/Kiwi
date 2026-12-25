@@ -18,7 +18,9 @@ const MANY = M('(?:combien|cb) (?:de|d) .{0,30}(?:vendre|vends)|(?:combien|cb) .
 /* « شحال نبيع القهوة باش نربح 5 دراهم » : cinq dirhams, c'est le gain d'une vente ; cinq mille, c'est combien en vendre. */
 const HOWSELL = M('(?:ch7al|chhal) (?:kh[ae]ssni |lazem |ghadi )?nbi3\\w*', '(?:شحال|كم) (?:خاصني |يجب ان |علي ان |لازم )?(?:نبيع|ابيع)\\S*');
 /* « à combien j'achète le poulet ? », « prix d'achat du lait » : ce qu'on paie au fournisseur. */
-const BUYS = M('(?:combien|cb|quel prix|a combien|how much) .{0,24}(?:achetons|achete|achetes|achetez|paye|paie|paies|payons|payez)(?! (?:mon|ma|mes|le loyer))|(?:prix|cout|tarif) d achat|(?:j |je |on |nous )(?:l |la |le |les )?(?:achete|paye|paie|paies|payons|achetons) .{0,28}(?:combien|quel prix)|(?:how much|what) (?:do|am|are) (?:i|we) (?:pay|paying|buy|buying)(?! (?:a|per|every|each) )|(?:buying|purchase|cost) price|b ?(?:ch7al|chhal) (?:kanchr\\w*|kan?chri\\w*|kanakhod\\w*|kanakhd\\w*|katchri\\w*)|taman dyal (?:chra|lachat)', '(?:بشحال|بكم|باي ثمن) (?:كنشري|كناخد|كتشري|اشتري|نشتري|تشتري)\\S*|(?:ثمن|سعر) (?:ال)?شرا\\S*');
+export const BUYS = M('(?:combien|cb|quel prix|a combien|how much) .{0,24}(?:achetons|achete|achetes|achetez|paye|paie|paies|payons|payez)(?! (?:mon|ma|mes|le loyer))|(?:prix|cout|tarif) d achat|(?:j |je |on |nous )(?:l |la |le |les )?(?:achete|paye|paie|paies|payons|achetons) .{0,28}(?:combien|quel prix)|(?:how much|what) (?:do|am|are) (?:i|we) (?:pay|paying|buy|buying)(?! (?:a|per|every|each) )|(?:buying|purchase|cost) price|b ?(?:ch7al|chhal) (?:kanchr\\w*|kan?chri\\w*|kanakhod\\w*|kanakhd\\w*|katchri\\w*)|taman dyal (?:chra|lachat)', '(?:بشحال|بكم|باي ثمن) (?:كنشري|كناخد|كتشري|اشتري|نشتري|تشتري)\\S*|(?:ثمن|سعر) (?:ال)?شرا\\S*');
+/* « combien j'ai payé à la Lydec ? » : on paie quelqu'un, pas une marchandise. */
+const TOWHOM = M('(?:paye|paie|paies|payons|payez|verse|regle) (?:deja )?(?:a|au|aux|chez)|(?:pay|paid|paying) to|(?:kankhelles|khellest|khellesna|khlest) (?:l|3end)', '(?:خلصت|كنخلص|دفعت|ادفع|خلصنا) (?:ل|لل|عند)\\S+');
 /* « combien j'ai acheté de poulet ce mois ? » : une quantité et son prix. */
 const BOUGHTN = M('(?:combien|cb|quelle quantite) .{0,24}(?:ai|avons|a) (?:deja )?achete|how (?:much|many) .{0,24}(?:bought|(?:did|have) (?:i|we) (?:buy|bought|purchase|purchased))|(?:ch7al|chhal) (?:chrit|chrina|men .{0,20}chrit)\\w*', '(?:شحال|كم) .{0,20}(?:شريت|شرينا|اشتريت|اشترينا)');
 const first = (m) => (m ? Number(m.slice(1).find((x) => x != null)) : null);
@@ -46,7 +48,7 @@ export function pricingOf(c, go, { it, cup, before: last, pa = {}, held, other =
     if (ing && (buys || leads(ing) && !leads(it) && !(it && it.said.length > ing.said.length) && (has('price', 'cost', 'up', 'down') || seek))) return go('supplier_prices', { item: ing.names[0] }, 'paid', 0.9);
     if (it && buys && /^(?:eau|water|lma|الماء|الما)$/.test(it.said.join(' '))) return go('expenses', { about: 'eau', period: 'last_6_months' }, 'per_month', 0.88);   // la facture d'eau, pas la bouteille
     if (it && buys) return go('item', { item: it.names[0] }, 'cost', 0.88);
-    if (buys && !it && !ing) { const w = other(); if (w) return go('supplier_prices', { free: 1, item: w }, 'paid', 0.86); }
+    if (buys && !it && !ing) { const w = other(), s = c.supplier && c.supplier(); if (w) return say(TOWHOM) ? go('expenses', { free: 1, supplier: s && s.names.length ? s.names[0] : w, period: P || 'this_year' }, null, 0.86) : go('supplier_prices', { free: 1, item: w }, 'paid', 0.86); }
   }
   if (it && keeps && (say(MANY) || say(HOWSELL)) && nums.length === 1 && nums[0] >= 50 && !c.iff && !has('did', 'team', 'client')) return go('item', { item: it.names[0], earn: nums[0] }, 'how_many', 0.9);
   if (flags.perDay || flags.perWeek || flags.perMonth || flags.perYear || say(MANY) || has('discount', 'promo', 'up', 'lower', 'vat', 'tax', 'salary', 'hire', 'client', 'goal') || /yesterday|today|last_|this_/.test(P || '') && say(SOLD) || leads(ing) && !leads(it)) return null;

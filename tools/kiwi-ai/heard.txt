@@ -1,0 +1,1436 @@
+# Kiwi AI · les questions déjà rangées : boutique|recherche|phrase.
+#
+# Écrites ou relues à la main, dans les cinq écritures (français, anglais, arabe, darija en lettres arabes, darija en lettres latines).
+# Elles servent deux fois : heard-test.mjs vérifie que les règles n'en lisent aucune de travers, et train-second.mjs apprend dessus.
+# « «hello» » : une réponse toute faite. Commerces inventés (world.mjs) : atlas, un café ; nour, une boutique.
+atlas|cancellations|combien de tickets annulés ce mois
+atlas|cancellations|qui annule le plus de tickets
+atlas|cancellations|pourquoi il y a autant d'annulations
+atlas|cancellations|tickets supprimés hier soir
+atlas|cancellations|how many voids this week
+atlas|cancellations|who cancels the most
+atlas|cancellations|is someone cheating on the till
+atlas|cancellations|show cancelled tickets of yesterday
+atlas|cancellations|كم تذكرة ألغيت هذا الشهر
+atlas|cancellations|من يلغي التذاكر كثيرا
+atlas|cancellations|شكون اللي كيلغي بزاف د التيكيات
+atlas|cancellations|ch7al mn ticket tannula had simana
+atlas|cancellations|wach kayn chi 7ed kayser9 mn la caisse
+atlas|cancellations|qui m'a fait des annulations bizarres
+atlas|cancellations|how much did we lose on cancelled orders
+atlas|cancellations|Affiche moi les tickets annulés de la journée
+atlas|cancellations|List all the cancelled orders from the lunch rush
+atlas|cancellations|كم عدد الطلبات التي تم إلغاؤها اليوم
+atlas|cancellations|qui a annulé le plus de tickets ce mois ci ?
+atlas|cancellations|y a des tickets bizarres hier ?
+atlas|cash_ahead|qui est-ce que je dois payer cette semaine
+atlas|cash_ahead|est-ce que j'aurai assez d'argent à la fin du mois
+atlas|cash_ahead|tout ce qui doit sortir d'ici le 31
+atlas|cash_ahead|avec 40000 en banque je passe le mois ?
+atlas|cash_ahead|what do i have to pay before new year
+atlas|cash_ahead|will 30000 be enough to cover everything
+atlas|cash_ahead|cash needed until end of month
+atlas|cash_ahead|هل يكفيني المال حتى نهاية الشهر
+atlas|cash_ahead|ما الذي يجب أن أدفعه قبل نهاية الشهر
+atlas|cash_ahead|واش الفلوس كافية حتى لراس الشهر
+atlas|cash_ahead|wach 30000 dh tkfini hta lakher chher
+atlas|cash_ahead|chno khasso ykhrej mn daba l 31
+atlas|cash_ahead|combien me reste à payer ce mois
+atlas|cash_ahead|ch7al b9a lya nkhless had chhar
+atlas|cash_ahead|شحال بقى ليا نخلص هاد الشهر
+atlas|cash_ahead|monthly outstanding payments
+atlas|cash_ahead|ch7al l montant dyal l khlass l li b9a
+atlas|cash_ahead|شحال هو المبلغ لي بقى خاصو يتخلص
+atlas|cash_ahead|urgent payment needed
+atlas|cash_ahead|faut payer quoi d urgence aujourdhui
+atlas|cash_ahead|ach khassni nkhless d l3ajil lyoum
+atlas|cash_ahead|شنو خاصني نخلص دابا ضروري
+atlas|cash_ahead|prévision de trésorerie pour le mois prochain
+atlas|cash_ahead|ch7al ghan7taj l chhar jay
+atlas|cash_ahead|شحال غنحتاج الشهر الجاي
+atlas|cash_ahead|cash flow update
+atlas|change|passe le burger à 60
+atlas|change|augmente les boissons de 10 pour cent
+atlas|change|mets le jus d'orange en rupture
+atlas|change|note une dépense de 300 dh de gaz
+atlas|change|rappelle moi d'appeler le plombier lundi
+atlas|change|enregistre que Soufiane a payé 200
+atlas|change|raise all desserts by 5 dh
+atlas|change|we are out of cheesecake, hide it
+atlas|change|i paid 450 for cleaning today
+atlas|change|remind me to file the vat on the 30th
+atlas|change|ارفع ثمن البرغر إلى 60
+atlas|change|سجل مصروف 300 درهم للغاز
+atlas|change|ذكرني غدا بالاتصال بالمورد
+atlas|change|رد القهوة ب 15
+atlas|change|قيد 500 درهم خلصتها للماء
+atlas|change|rj3 l burger b 60
+atlas|change|zid 3chra f lmia f les boissons
+atlas|change|fekkerni nkhelles lkra nhar 1
+atlas|change|mets-moi le café noir à 14
+atlas|change|je veux enlever la salade de la carte
+atlas|change|زيد ليا 5 دراهم ف الطاجين
+atlas|change|remind me on the 28th to pay the rent
+atlas|change|Youssef, add the new electricity bill from SRM to expenses
+atlas|change|Imane, hide the burger atlas on the menu for tonight
+atlas|change|Imane, zid lina wahed l'promo f l'menu
+atlas|change|هشام، حيد l'burger atlas men l'menu
+atlas|change|أريد إضافة مصروف جديد للتطبيق
+atlas|change|Salma, j'ai oublié de noter une dépense
+atlas|change|mets le burger à 65
+atlas|change|enlève les brochettes de la carte ce soir
+atlas|change|note que le frigo est en panne
+atlas|change|raise the mint tea to 15
+atlas|change|bghit nzid taman dyal l9ahwa b 1 dh
+atlas|change|بغيت نزيد درهم ف ثمن القهوة
+atlas|change|ارفع سعر الشاي إلى 15
+atlas|change|فاطمة، زيد l'expense dyal l'ghda
+atlas|change|Imane, note que la Torréfaction Médina a changé ses tarifs
+atlas|cheques|quels chèques vont passer bientôt
+atlas|cheques|j'ai donné combien de chèques
+atlas|cheques|le chèque de Print Express passe quand
+atlas|cheques|which cheques are due
+atlas|cheques|any cheque to be cashed this week
+atlas|cheques|ما هي الشيكات القادمة
+atlas|cheques|متى يصرف الشيك
+atlas|cheques|فوقاش غادي يدوز الشيك
+atlas|cheques|ch7al mn chèque mazal ma dazch
+atlas|cheques|Imane, est-ce qu'on a reçu le chèque de la Boucherie El Amal
+atlas|cheques|فاطمة، واش l'cheque dyal l'boucherie m9bel
+atlas|cheques|le chèque de Torréfaction Médina passe quand ?
+atlas|customers|qui sont mes meilleurs clients
+atlas|customers|on a combien de clients enregistrés
+atlas|customers|qui me doit de l'argent
+atlas|customers|which customers stopped coming
+atlas|customers|who are my regulars
+atlas|customers|من هم أوفى زبنائي
+atlas|customers|شكون ما بقاش كيجي
+atlas|customers|chkoun kaysalouh flous
+atlas|customers|who should i call about the unpaid tabs
+atlas|customers|vérifie s il y a des impayés
+atlas|expenses|combien j'ai dépensé en gaz cette année
+atlas|expenses|mes dépenses du mois
+atlas|expenses|j'ai payé combien d'électricité
+atlas|expenses|la plus grosse dépense de novembre
+atlas|expenses|combien part en emballages
+atlas|expenses|how much did we spend on repairs
+atlas|expenses|what did i spend last month
+atlas|expenses|biggest costs this year
+atlas|expenses|كم صرفت على الكهرباء
+atlas|expenses|مصاريف شهر نونبر
+atlas|expenses|شحال خسرت ف الإصلاحات
+atlas|expenses|ch7al sreft had chher
+atlas|expenses|ch7al mcha f l butagaz
+atlas|expenses|le pain c'est combien par mois chez nous
+atlas|expenses|Chhal khalsna l-boissons l Distrib Boissons
+atlas|expenses|بغيت نعرف شحال ديال l'électricité خلصنا
+atlas|expenses|Imane, chouf l'facture dyal l'boisson
+atlas|expenses|Youssef, check the electricity expense again
+atlas|expenses|business expenses
+atlas|expenses|fuel costs
+atlas|expenses|sift lya les frais dyal l voyage
+atlas|expenses|combien m'a coûté le poulet cette année ?
+atlas|expenses|combien de factures j'ai entrées ce mois ci ?
+atlas|expenses|what did we spend on meat last month
+atlas|expenses|كم صرفنا على اللحم في نونبر؟
+atlas|expenses|Chhal khsarna l-dow lhad ch-har m3a SRM
+atlas|expenses|Sift lia l-fatura dyal Torréfaction Médina
+atlas|expenses|يرجى مراجعة فاتورة التوريد الأخيرة
+atlas|expenses|صيفط ليا مصاريف السفر
+atlas|expenses|فين مشاو الفلوس هاد الشهر
+atlas|file|sors moi un pdf des ventes de novembre
+atlas|file|il me faut un excel des dépenses
+atlas|file|télécharge le rapport du mois
+atlas|file|le dossier du comptable pour le trimestre
+atlas|file|fiche de paie de Salma pour novembre
+atlas|file|export my sales to a spreadsheet
+atlas|file|can i get a pdf for the accountant
+atlas|file|download last month's report
+atlas|file|print the payslip of Hicham
+atlas|file|أعطني ملف إكسل بالمبيعات
+atlas|file|حضر ملف المحاسب لشهر نونبر
+atlas|file|بغيت ورقة الخلصة د سلمى
+atlas|file|bghit pdf dyal les ventes dyal had chher
+atlas|file|sift lya excel dyal lmasarif
+atlas|file|prépare le mail pour mon comptable avec la TVA d'octobre
+atlas|file|Fatima, can you export the sales list
+atlas|file|cnss employee list
+atlas|file|liste des salariés pour la cnss
+atlas|file|sift l lister dyal l khddama l cnss
+atlas|file|صيفط ليا ليستة ديال الخدامة ل cnss
+atlas|file|préparer les fiches de paie
+atlas|file|khassni l les fiches de paie dyal l khddama
+atlas|file|paystub template
+atlas|file|modèle de bulletin de paie
+atlas|file|3tini chi modèle dyal fiche de paie
+atlas|file|عطيني شي نموذج ديال ورقة الخلاص
+atlas|file|accountant documents list
+atlas|file|liste des pièces pour le comptable
+atlas|file|achmen wra9 n3ti l l comptable
+atlas|file|شنو هما الوراق لي نعطي للمحاسب
+atlas|file|send files to accountant
+atlas|file|envoie les justificatifs au comptable
+atlas|file|sift l l comptable les justificatifs
+atlas|file|صيفط المبررات للمحاسب
+atlas|file|closing the month
+atlas|file|clôture comptable du mois
+atlas|file|sed l l mois f l comptabilité
+atlas|file|سد الشهر ف الحسابات
+atlas|file|bilan de ce mois
+atlas|file|l bilan dyal had chhar
+atlas|file|envoie le dossier de novembre à mon comptable
+atlas|forecast|on va faire combien demain
+atlas|forecast|prévision pour ce week-end
+atlas|forecast|la semaine prochaine s'annonce comment
+atlas|forecast|combien je vais finir le mois
+atlas|forecast|what will saturday look like
+atlas|forecast|expected sales tomorrow
+atlas|forecast|how will we end the month
+atlas|forecast|كم سنبيع غدا
+atlas|forecast|توقعات نهاية الأسبوع
+atlas|forecast|شحال غنديرو غدا
+atlas|forecast|ch7al ghadi ndirou sebt
+atlas|forecast|kifach ghadi tkoun simana jaya
+atlas|forecast|What's the forecast for this weekend's revenue
+atlas|forecast|What to expect for sales tomorrow morning
+atlas|goal|je veux faire 250 000 ce mois, c'est faisable ?
+atlas|goal|où j'en suis de mon objectif
+atlas|goal|combien par jour pour atteindre 220000 en décembre
+atlas|goal|am i on track for 230000 this month
+atlas|goal|how much a day to reach 240k by the end of the month
+atlas|goal|كم يجب أن أبيع يوميا لأصل إلى 220000
+atlas|goal|هل سأبلغ هدفي هذا الشهر
+atlas|goal|wach nweslou l 220000 had chher
+atlas|goal|ch7al khasni ndir f nhar bach nwsel l 230000
+atlas|goal|il manque combien pour atteindre mon objectif ?
+atlas|how_to|comment on ajoute un serveur
+atlas|how_to|où je change l'adresse sur le ticket
+atlas|how_to|je veux brancher une imprimante
+atlas|how_to|comment faire un remboursement
+atlas|how_to|how do i split a bill
+atlas|how_to|where can i change the language
+atlas|how_to|how do i close the till
+atlas|how_to|كيف أضيف طبقا إلى القائمة
+atlas|how_to|كيف أغير اللغة
+atlas|how_to|كيفاش نزيد خدام جديد
+atlas|how_to|فين كنبدل الثمن
+atlas|how_to|kifach ndir remboursement
+atlas|how_to|kifach nsed la caisse
+atlas|how_to|on a combien de commandes en cours là
+atlas|how_to|أريد إضافة طبق جديد بثمن 45 درهما
+atlas|how_to|Salma, how do I refund a customer in the app
+atlas|how_to|نادية، زيد l'café noir f l'stock
+atlas|how_to|يرجى إضافة طبق جديد للقائمة
+atlas|how_to|Imane, how to hide a dish temporarily
+atlas|how_to|Nadia, c'est quoi la procédure pour un retour
+atlas|how_to|Nadia, mets à jour le stock de café
+atlas|how_to|configurer le nouveau salarié sur le système
+atlas|how_to|zid had l khdam l l app
+atlas|how_to|زيد هاد الخدام للتطبيق
+atlas|how_to|le loyer est passé à 15000, change ça
+atlas|how_to|combien de commandes ne sont pas encore servies ?
+atlas|how_to|how many orders are still open
+atlas|how_to|الكرا طلع ل 15000 بدلو
+atlas|how_to|Youssef, I can't find the button to add a discount
+atlas|item|le tajine me rapporte combien
+atlas|item|quel prix pour le burger
+atlas|item|si je vends le café à 15 ça change quoi
+atlas|item|il me coûte combien à faire le cheesecake
+atlas|item|what's my margin on the tajine
+atlas|item|if i raise the coffee by 2 dh what do i gain
+atlas|item|كم يكلفني تحضير الطاجين
+atlas|item|كم أربح في القهوة الواحدة
+atlas|item|شحال كنربح ف البرغر
+atlas|item|ila rdit l9ahwa b 15 ch7al nrbe7
+atlas|item|what's a fair price for the cheesecake
+atlas|item|wach nrbe7 ila hbett taman dyal l9ahwa
+atlas|item|Nadia, what's our margin on the kefta grillée
+atlas|item|Fatima, mets le tajine poulet citron en promotion
+atlas|item|nadiia, chouf l'prix dyal l'brochettes
+atlas|item|Hicham, bghit n3ref l'marge dyal l'burger
+atlas|item|Hicham, the cheesecake cost is too high
+atlas|item|Fatima, change le prix de la salade césar
+atlas|item|nadiia, chouf l'prix dyal l'kefta
+atlas|item|Fatima, l'prix du thé à la menthe est faux
+atlas|item|Imane, chouf l'marge dyal l'burger atlas
+atlas|item|Imane, recalculate the cost of the tajine
+atlas|item|Imane, chouf l'prix dyal l'cheesecake
+atlas|item|Hicham, chouf l'marge dyal l'salade
+atlas|item|est ce que le tajine est assez cher ?
+atlas|item|si le kilo de viande passe à 110 dh ça change quoi ?
+atlas|item|si je vends 10 cafés de plus par jour, je gagne combien ?
+atlas|item|combien ça coûte un café à faire ?
+atlas|item|what's the profit on a burger
+atlas|item|ch7al kan rbe7 f atay
+atlas|item|شحال كنربح ف أتاي
+atlas|menu_review|quels plats je devrais enlever de la carte
+atlas|menu_review|analyse ma carte
+atlas|menu_review|quels plats mettre en avant
+atlas|menu_review|qu'est-ce qui marche et qu'est-ce qui ne marche pas sur mon menu
+atlas|menu_review|which dishes should i drop
+atlas|menu_review|what should we promote on the menu
+atlas|menu_review|review my menu
+atlas|menu_review|ما هي الأطباق التي يجب أن أحذفها
+atlas|menu_review|حلل لي قائمة الطعام
+atlas|menu_review|شنو نحيد من المونو
+atlas|menu_review|chno n7eyyed mn la carte
+atlas|menu_review|chmen plat khasni npousser
+atlas|menu_review|which dish should i push this week
+atlas|menu_review|quels produits je devrais arrêter ?
+atlas|message|écris un whatsapp aux clients pour le menu du nouvel an
+atlas|message|envoie un petit mot à Karim Lahlou pour le remercier
+atlas|message|prépare la commande de poulet à envoyer au fournisseur
+atlas|message|relance les clients qu'on ne voit plus
+atlas|message|write a text to my regulars about the new dish
+atlas|message|send the order to Volailles Chaouia
+atlas|message|draft a message to thank Soufiane
+atlas|message|text the customers who owe me
+atlas|message|اكتب رسالة إلى المورد لطلب الدجاج
+atlas|message|حضر لي رسالة شكر للزبناء
+atlas|message|صيفط ميساج لصحاب الكريدي
+atlas|message|كتب ليا ميساج للزبناء على رمضان
+atlas|message|kteb lya message l les clients li ghabou
+atlas|message|sift commande l fournisseur dyal l7lib
+atlas|message|can you message the customers who stopped coming
+atlas|message|sift l soufiane message bach ykhelles
+atlas|message|Salma, contacte Distrib Boissons pour la commande
+atlas|message|نادية، صيفطي l'commande l'Volailles Chaouia
+atlas|message|Salma, send the order to Distrib Boissons now
+atlas|message|يوسف، صيفط l'commande dyal l'café
+atlas|message|fais moi un message pour Volailles Chaouia
+atlas|message|kteb message l les clients li ghabou
+atlas|message|كتب ميساج للكليان اللي غبرو
+atlas|message|write to Distrib Boissons to order 4 crates of soda
+atlas|owed|il me reste quoi à régler chez les fournisseurs
+atlas|owed|la liste des factures pas encore payées
+atlas|owed|j'ai des dettes chez qui
+atlas|owed|combien je dois au boucher
+atlas|owed|which suppliers am i behind with
+atlas|owed|unpaid invoices please
+atlas|owed|how much do we still owe Distrib Boissons
+atlas|owed|do i owe anyone money
+atlas|owed|لمن أدين بالمال من الموردين
+atlas|owed|ما هي الفواتير التي لم أدفعها بعد
+atlas|owed|كم بقي علي للمورد
+atlas|owed|شكون كيتسالني من الموردين
+atlas|owed|شنو هما الفاكتورات اللي مازال ما خلصتهمش
+atlas|owed|ch7al kaysalni moul djaj
+atlas|owed|chno b9a lya n khelles l les fournisseurs
+atlas|owed|je dois combien à Volailles Chaouia
+atlas|owed|عطيني لائحة الموردين اللي خاصني نخلصهم
+atlas|owed|Nadia, show me the unpaid bills
+atlas|owed|Salma, send me the summary of unpaid bills
+atlas|owed|check unpaid bills
+atlas|owed|chouf wach kayn chi haja mazal madat
+atlas|owed|شوف واش كاين شي حاجة مزال مخلصاش
+atlas|owed|pending invoices
+atlas|owed|les factures en attente de paiement
+atlas|owed|l les factures li mazal madat
+atlas|owed|الفواتير لي مزال مخلصاش
+atlas|owed|combien on doit à Distrib Boissons ?
+atlas|owed|how much do i owe my suppliers
+atlas|owed|ch7al khass nkhalles l moul lkhodra
+atlas|profit|فين كيمشيو فلوسي
+atlas|profit|je gagne vraiment combien à la fin
+atlas|profit|combien il me reste une fois tout payé
+atlas|profit|à partir de combien par jour je suis rentable
+atlas|profit|si le loyer passe à 16000 ça donne quoi
+atlas|profit|what do i actually keep
+atlas|profit|how much must i sell to pay the rent
+atlas|profit|can i afford a new oven at 30000
+atlas|profit|كم يبقى لي بعد كل المصاريف
+atlas|profit|كم يجب أن أبيع لتغطية الكراء
+atlas|profit|شحال خاصني نبيع باش ما نخسرش
+atlas|profit|شحال كيبقى ليا صافي
+atlas|profit|ch7al kayb9a lya f lakher
+atlas|profit|ch7al khasni nbi3 bach nkhelles lkra
+atlas|profit|my rent went up to 16000, what does that change
+atlas|profit|Youssef, show me the break-even point for this month
+atlas|profit|fatima, ch7al rbe7na lyoum
+atlas|profit|Hicham, I need the profit report for last week
+atlas|profit|Salma, bghit l'rapport dyal l'profit
+atlas|profit|Youssef, is the break-even reached
+atlas|profit|فاطمة، واش l'profit mzyan
+atlas|profit|profit and loss
+atlas|profit|je peux me verser combien ce mois ci ?
+atlas|profit|pourquoi mon bénéfice a baissé en novembre ?
+atlas|profit|mes charges fixes c'est combien ?
+atlas|profit|can i afford a new coffee machine at 30000
+atlas|profit|fin mcha flous had chher
+atlas|profit|واش نقدر نشري ماكينة د القهوة ب 30000
+atlas|profit|كم ربحنا هذا الشهر؟
+atlas|profit|سالم، واش l'profit tal3
+atlas|profit|Hicham, ch7al khsna nbi3o bach nrsso
+atlas|profit|est ce que je gagne de l'argent avec les livraisons ?
+atlas|salary|si j'embauche un serveur à 4000 net ça me coûte combien
+atlas|salary|brut pour 5000 net
+atlas|salary|combien de charges sur un salaire de 6000
+atlas|salary|le coût réel d'un cuisinier payé 5500
+atlas|salary|what does a 4000 net salary cost me
+atlas|salary|gross for 6000 net
+atlas|salary|how much to declare someone at 3500
+atlas|salary|كم يكلفني عامل بأجر 4000 صافي
+atlas|salary|شحال كيكلفني واحد ب 3500 نيت
+atlas|salary|ila khddemt chi 7ed b 4000 ch7al ghatkellefni
+atlas|salary|salaire de Hicham
+atlas|salary|combien me coûte Hicham par mois en vrai
+atlas|salary|combien pour affilier un nouveau
+atlas|salary|ch7al ghenkhless bach ndekhel chi wahed jdid l cnss
+atlas|salary|شحال غنخلص باش ندخل واحد جديد ل cnss
+atlas|salary|hiring process costs
+atlas|salary|combien ça coûte de recruter un nouveau
+atlas|salary|ch7al ghaykoul lya had l khdam jdid
+atlas|salary|شحال غيكلفني هاد الخدام الجديد
+atlas|salary|combien je paie Salma en net ?
+atlas|salary|je veux embaucher un cuisinier à 4500 net, ça me coûte combien ?
+atlas|salary|how much would it cost me to hire a waiter at 3500 net
+atlas|salary|wach nqder nkhdem serveur jdid
+atlas|salary|كم يكلفني توظيف نادل بأجر 3500 صافي؟
+atlas|sales|ça a donné quoi hier soir
+atlas|sales|le meilleur jour de la semaine dernière
+atlas|sales|à quelle heure c'est le plus calme
+atlas|sales|le midi contre le soir
+atlas|sales|quel mois est le plus fort
+atlas|sales|which season sells best
+atlas|sales|quietest hour of the day
+atlas|sales|refunds this month
+atlas|sales|tips collected this week
+atlas|sales|ما هي أهدأ ساعة
+atlas|sales|كم كانت مبيعات الغداء مقارنة بالعشاء
+atlas|sales|شنو هو الشهر اللي كنبيع فيه كتر
+atlas|sales|achmen sa3a kaykoun l7ma9
+atlas|sales|j'ai encaissé combien depuis ce matin
+atlas|sales|on a mieux marché ce samedi que celui d'avant ?
+atlas|sales|c'est quel serveur qui a le ticket moyen le plus faible
+atlas|sales|donne moi le total des pourboires de la semaine
+atlas|sales|si je ferme le dimanche je perds combien
+atlas|sales|quels plats me rapportent le moins par assiette
+atlas|sales|combien de tajines on a servi samedi soir
+atlas|sales|fais moi un point sur la journée
+atlas|sales|what did we take at the till yesterday evening
+atlas|sales|is december better than november so far
+atlas|sales|كم بعنا من الطاجين هذا الأسبوع
+atlas|sales|من هو النادل الأكثر مبيعا هذا الشهر
+atlas|sales|ما هي أهدأ ساعة في اليوم
+atlas|sales|شحال دخلنا هاد الويكاند
+atlas|sales|ch7al jbna f l3chiya dyal lbare7
+atlas|sales|chkoun li kaybi3 kter had simana
+atlas|sales|show me sales by day for the last 10 days
+atlas|sales|ما الفرق بين مبيعات الغداء والعشاء
+atlas|sales|شحال من طابلة خدمنا اليوم
+atlas|sales|C'est quoi le total des ventes d'hier
+atlas|sales|Chhal dkhlat lyoum b l-kash
+atlas|sales|Give me the breakdown of sales by hour for today
+atlas|sales|شحال من واحد خلص بالكارط اليوم
+atlas|sales|كم بلغ متوسط قيمة الفاتورة اليوم
+atlas|sales|Donne moi le chiffre par serveur pour ce midi
+atlas|sales|How many burgers atlas did we sell today
+atlas|sales|Combien de jus d'orange on a vendu ce matin
+atlas|sales|أريد معرفة إجمالي مبيعات الشاي بالنعناع
+atlas|sales|C'est quoi le plat le plus vendu hier soir
+atlas|sales|Compare les ventes de ce lundi avec le lundi dernier
+atlas|sales|بغيت نعرف شحال دخلنا من التوصيل اليوم
+atlas|sales|Chkon li dar akbar revenu lyoum
+atlas|sales|Quels sont les plats les moins commandés ce mois-ci
+atlas|sales|Show me the delivery orders count for tonight
+atlas|sales|Affiche le montant des paiements par carte
+atlas|sales|أريد مقارنة مبيعات اليوم مع يوم أمس
+atlas|sales|Montre moi le CA de Hicham sur la semaine
+atlas|sales|شحال من كليان جا عندنا هاد الصباح
+atlas|sales|Donne moi le top 3 des meilleures ventes
+atlas|sales|Show me the total sales for the burger atlas today
+atlas|sales|Calcule le panier moyen par client aujourd'hui
+atlas|sales|What is the hourly sales trend for this afternoon
+atlas|sales|Combien de cheesecakes on a vendu ce weekend
+atlas|sales|Compare the sales of Salma and Nadia
+atlas|sales|Chkon li kan l-best waiter lyoum
+atlas|sales|Give me the sales report by payment method
+atlas|sales|بغيت نعرف شحال من كليان جاو اليوم
+atlas|sales|Chhal d l-mabigh l-kash lyoum
+atlas|sales|Show me the revenue from chicken tajine
+atlas|sales|أريد معرفة مبيعات اليوم حسب الساعات
+atlas|sales|شحال من برغر أطلس بعنا اليوم
+atlas|sales|Sift lia chhal khdemna lyoum f l-café
+atlas|sales|Donne moi le total des ventes de ce matin
+atlas|sales|Show me the delivery vs dine-in ratio
+atlas|sales|شحال من واحد خلص بالفلوس كاش
+atlas|sales|Compare les ventes de thé à la menthe par jour
+atlas|sales|What are the worst performing dishes this week
+atlas|sales|Salma, affiche les ventes de ce matin
+atlas|sales|receipts for the month
+atlas|sales|payment method
+atlas|sales|end of month report
+atlas|sales|rapport de fin de mois svp
+atlas|sales|sift lya l rapport dyal l fin de mois
+atlas|sales|صيفط ليا التقرير ديال نهاية الشهر
+atlas|sales|الحصيلة ديال هاد الشهر
+atlas|sales|monthly summary
+atlas|sales|récapitulatif du mois
+atlas|sales|l récap dyal l mois
+atlas|sales|ملخص ديال الشهر
+atlas|sales|on a fait mieux que samedi dernier ?
+atlas|sales|c'est quoi notre plat star en ce moment
+atlas|sales|le café rapporte combien par mois ?
+atlas|sales|combien de clients en moyenne le vendredi ?
+atlas|sales|à quelle heure on a le plus de monde ?
+atlas|sales|quel serveur a le meilleur ticket moyen ?
+atlas|sales|le midi ou le soir, lequel rapporte le plus ?
+atlas|sales|on a perdu combien avec les remises ?
+atlas|sales|quelle est ma meilleure journée depuis l'ouverture ?
+atlas|sales|did we beat last saturday
+atlas|sales|how much did the drinks bring in this month
+atlas|sales|what's selling at lunch
+atlas|sales|is friday better than thursday
+atlas|sales|show me yesterday's biggest tickets
+atlas|sales|which day is worst for us
+atlas|sales|ch7al bi3na lyoum
+atlas|sales|wach lyoum 7sen mn lbare7
+atlas|sales|chkoun li bi3 ktar had simana
+atlas|sales|3tini top 5 dyal lmakla
+atlas|sales|ch7al mn client jaw lbare7
+atlas|sales|ina sa3a kaykoun zham
+atlas|sales|شحال درنا اليوم
+atlas|sales|واش اليوم حسن من البارح
+atlas|sales|شكون باع كتر هاد السيمانة
+atlas|sales|شحال من كليان جا البارح
+atlas|sales|إينا ساعة كتكون الزحمة
+atlas|sales|ما هو أفضل طبق لدينا؟
+atlas|sales|من هو أفضل نادل هذا الأسبوع؟
+atlas|sales|ما هي ساعات الذروة؟
+atlas|sales|عطيني لستة ديال الماكلة لي ماباعتش بزاف
+atlas|sales|شكون هو السيرفور لي جاب كاع التيبس
+atlas|sales|Check the total tips for Youssef today
+atlas|sales|j'ai l'impression que les jus marchent moins bien, tu confirmes ?
+atlas|sales|la semaine de l'aïd on avait fait combien ?
+atlas|sales|who's my slowest seller
+atlas|sales|شحال كنخسر ف التخفيضات
+atlas|shop_info|شكون خدام دابا
+atlas|shop_info|ch7al 3tatni la caisse f cash lyoum
+atlas|shop_info|Chkon li khdam daba f l-café
+atlas|shop_info|Who is on shift right now
+atlas|shop_info|شكون لي خدام معايا غدا ف العشية
+atlas|shop_info|Chkon li khdam lyoum m3a Salma
+atlas|shop_info|Chkon li khdam m3a Fatima lyoum
+atlas|shop_info|Hicham, ch7al f l'caisse daba
+atlas|shop_info|يوسف، شحال l'cash f l'caisse
+atlas|shop_info|كم هو رصيد الصندوق حاليا
+atlas|shop_info|état de la caisse
+atlas|shop_info|fin l état dyal l cash
+atlas|shop_info|عطيني حالة الصندوق
+atlas|shop_info|on est ouvert le 1er janvier ?
+atlas|shop_info|combien d'argent en caisse là maintenant ?
+atlas|shop_info|qui est en pause ?
+atlas|shop_info|est ce que tout le monde a pointé aujourd'hui ?
+atlas|shop_info|what time do we close tonight
+atlas|shop_info|did anyone come late today
+atlas|shop_info|how much cash should be in the till
+atlas|shop_info|chkoun khddam daba
+atlas|shop_info|ch7al f lcaisse
+atlas|shop_info|شحال كاين ف الكيسة
+atlas|stock|il reste combien de lait
+atlas|stock|qu'est-ce que je dois commander
+atlas|stock|on va manquer de quoi demain
+atlas|stock|what is running out
+atlas|stock|do we have enough beef for the weekend
+atlas|stock|ماذا ينقص في المخزون
+atlas|stock|هل يكفي الحليب ليوم السبت
+atlas|stock|شنو قرب يسالي
+atlas|stock|chno khassna nchriw
+atlas|stock|do i need to order chicken today
+atlas|stock|كم بقي لي من الكفتة
+atlas|stock|واش الدجاج كافي لغدا
+atlas|stock|chno li khasni nchri had simana
+atlas|stock|Chhal d l-kefta grillée b9at lina
+atlas|stock|Quel est l'état des stocks de jus d'orange
+atlas|stock|Nadia, check le stock de poulet pour le tajine stp
+atlas|stock|Salma, chof lina l'orange wach b9a lina l'jus
+atlas|stock|نادية، شوفي ليا واش باقي الكفتة فالثلاجة
+atlas|stock|سلمى، واش باقي l'thé à la menthe
+atlas|stock|Youssef, how much chicken is left in stock
+atlas|stock|فاطمة، واش سالات l'orange
+atlas|stock|Imane, please order more mint for the tea
+atlas|stock|Youssef, le café noir est presque fini
+atlas|stock|هشام، واش l'stock dyal l'jus kafi
+atlas|stock|Hicham, le stock de jus d'orange est critique
+atlas|stock|Hicham, ch7al b9a lina l'poulet
+atlas|stock|Salma, bghit nchouf l'stock dyal l'brochettes
+atlas|stock|qu'est ce que je dois commander pour demain ?
+atlas|stock|il reste combien de menthe ?
+atlas|stock|ch7al bqa f lkefta
+atlas|stock|chno nchri ghedda
+atlas|stock|شحال بقى ف الكفتة
+atlas|stock|شنو نشري غدا
+atlas|stock|كم بقي من الدجاج؟
+atlas|stock|ماذا يجب أن أشتري غدا؟
+atlas|supplier_prices|les prix de mes achats ont bougé ?
+atlas|supplier_prices|quel fournisseur a monté ses tarifs
+atlas|supplier_prices|je paye combien le kilo de viande hachée
+atlas|supplier_prices|la menthe coûte plus cher qu'avant ?
+atlas|supplier_prices|how much am i paying for milk now
+atlas|supplier_prices|did the chicken guy raise his price
+atlas|supplier_prices|which ingredient got more expensive
+atlas|supplier_prices|are my suppliers overcharging me
+atlas|supplier_prices|هل تغيرت أثمنة الموردين
+atlas|supplier_prices|بكم أشتري كيلو الدجاج
+atlas|supplier_prices|ما هي المادة التي ارتفع ثمنها
+atlas|supplier_prices|واش الفورنيسور زاد ف الثمن
+atlas|supplier_prices|بشحال كيجيني كيلو د اللحم
+atlas|supplier_prices|chkoun li zad f taman mn les fournisseurs
+atlas|supplier_prices|b ch7al kanchri djaj
+atlas|supplier_prices|le lait a augmenté de combien depuis l'été ?
+atlas|supplier_prices|هل ارتفع ثمن الدجاج
+atlas|supplier_prices|بشحال كنشري الحليب
+atlas|supplier_prices|Youssef, les prix de Volailles Chaouia ont encore augmenté
+atlas|supplier_prices|صيفط ليا شحال ديال الدجاج شرينا من Volailles Chaouia
+atlas|supplier_prices|شحال ديال القهوة شرينا من Torréfaction Médina
+atlas|tax_rule|est-ce que je dois déclarer les ventes en espèces
+atlas|tax_rule|une facture sans ICE est valable ?
+atlas|tax_rule|combien de temps garder les factures
+atlas|tax_rule|j'ai le droit de payer un fournisseur 8000 en liquide ?
+atlas|tax_rule|c'est quoi le taux de tva pour la restauration
+atlas|tax_rule|heures supplémentaires comment ça se paye
+atlas|tax_rule|do i have to declare cash sales
+atlas|tax_rule|can i deduct my car
+atlas|tax_rule|what is the minimum wage
+atlas|tax_rule|how long do i keep receipts
+atlas|tax_rule|هل يجب أن أصرح بالمبيعات نقدا
+atlas|tax_rule|كم سنة أحتفظ بالفواتير
+atlas|tax_rule|ما هو الحد الأدنى للأجور
+atlas|tax_rule|واش ضروري نصرح بالكاش
+atlas|tax_rule|شحال خاصني نحتافظ بالفاكتورات
+atlas|tax_rule|wach lazem ndeclari l cash
+atlas|tax_rule|ch7al f lmia dyal tva f restaurant
+atlas|tax_rule|j'ai droit à la déduction de TVA sur le gasoil ?
+atlas|tax_rule|هل يمكنني خصم الضريبة على فاتورة الكهرباء
+atlas|tax_rule|واش خاصني نصرح بالبيع كامل
+atlas|tax_rule|هل جميع الفواتير تخضع للخصم الضريبي
+atlas|tax_rule|which bills can i deduct
+atlas|tax_rule|montant de l is pour la société
+atlas|tax_rule|ch7al khassni nkhless l is dyal charika
+atlas|tax_rule|quand est la date limite pour l impôt société
+atlas|tax_rule|موعد أداء الضريبة على الشركات
+atlas|tax_rule|cnss for new employee
+atlas|tax_rule|new hire paperwork
+atlas|tax_rule|documents pour embaucher
+atlas|tax_rule|achmen wra9 khassni l chi khdam jdid
+atlas|tax_rule|شنو هما الوراق لي خاصين لشي خدام جديد
+atlas|tax_rule|overtime pay rate
+atlas|tax_rule|overtime rules
+atlas|tax_rule|comment calculer les heures supplémentaires
+atlas|tax_rule|kifach n7seb l les heures sup
+atlas|tax_rule|كيفاش نحسب السوايع الزايدين
+atlas|tax_rule|late payment penalty
+atlas|tax_rule|combien de pénalité pour retard
+atlas|tax_rule|ch7al l amende ila t3atelt f l khlass
+atlas|tax_rule|cash limit regulation
+atlas|tax_rule|limite de paiement en espèces
+atlas|tax_rule|ch7al howa l max dyal l cash f l facture
+atlas|tax_rule|شحال هو الماكسيموم ديال الكاش ف الفاتورة
+atlas|tax_rule|cash payment rules
+atlas|tax_rule|est ce que je peux encaisser 20000 en cash
+atlas|tax_rule|wach ymken liya nakhod 20000 cash
+atlas|tax_rule|واش يمكن ليا ناخد 20000 كاش
+atlas|tax_rule|comparaison salaire net et impôt
+atlas|tax_rule|ch7al l farq bin net w l impôt
+atlas|tax_rule|شحال الفرق بين الصالير net و الضريبة
+atlas|tax_rule|est ce que l essence est déductible
+atlas|tax_rule|wach l essence kat7seb f les charges
+atlas|tax_rule|واش المازوط كيتخلص ف المصاريف
+atlas|tax_rule|new staff payroll setup
+atlas|tax_rule|calcul de la retenue à la source
+atlas|tax_rule|tax audit preparation
+atlas|tax_rule|est ce que je peux payer par chèque
+atlas|tax_rule|wach ymken nkhless b chèque
+atlas|tax_rule|واش يمكن نخلص بالشيك
+atlas|tax_rule|c'est quoi la différence entre auto entrepreneur et SARL ?
+atlas|tax_rule|je dois garder mes factures combien de temps ?
+atlas|tax_rule|les factures avec TVA sont acceptées pour la déduction
+atlas|tax_rule|wach ga3 l fatora m3aha vat kat7seb
+atlas|tax_rule|واش كاع الفاتورات لي فيهم TVA كيتخلصو
+atlas|tax_rule|tax rate for clothing shop
+atlas|tax_rule|taux d imposition pour mon activité
+atlas|tax_rule|ch7al hiya l percentage dyal l dariba
+atlas|tax_rule|شحال هي النسبة ديال الضريبة
+atlas|tax_rule|ch7al howa l minimum li khass nkhless
+atlas|tax_rule|شحال هو الحد الأدنى لي خاصني نخلص
+atlas|tax_rule|شحال غنخلص ديال الغرامة إلا تعطلت ف الخلاص
+atlas|tax_rule|déclaration des frais de déplacement
+atlas|tax_rule|préparer les dossiers pour contrôle
+atlas|tax_rule|khassna nwed3o l les dossiers l l contrôle
+atlas|tax_rule|خاصنا نوجدو الملفات للمراقبة
+atlas|tax_rule|vat refund process
+atlas|tax_rule|comment demander un remboursement vat
+atlas|tax_rule|kifach nleb l remboursement dyal vat
+atlas|tax_rule|كيفاش نطلب استرجاع الضريبة
+atlas|tax_rule|tax exemption
+atlas|tax_rule|est ce que je suis exonéré de quelque chose
+atlas|tax_rule|wach ana m3fa men chi dariba
+atlas|tax_rule|واش أنا معفى من شي ضريبة
+atlas|taxes|je paye quoi comme impôts en janvier
+atlas|taxes|la tva de novembre c'est combien
+atlas|taxes|ma prochaine échéance
+atlas|taxes|combien de cnss ce mois
+atlas|taxes|j'ai oublié la tva d'octobre
+atlas|taxes|impôt sur le revenu de cette année
+atlas|taxes|how much vat do i owe
+atlas|taxes|when is the next tax deadline
+atlas|taxes|what will the cnss cost me in december
+atlas|taxes|كم علي من الضريبة على القيمة المضافة
+atlas|taxes|متى آخر أجل للتصريح
+atlas|taxes|شحال ف لاسينيسيس هاد الشهر
+atlas|taxes|فوقاش خاصني نخلص TVA
+atlas|taxes|ch7al dyal tva had chher
+atlas|taxes|wach t3eddit chi ajal d dariba
+atlas|taxes|est ce que la CNSS de novembre est payée
+atlas|taxes|when do i pay the taxes on the salaries
+atlas|taxes|كم سأدفع للضمان الاجتماعي عن دجنبر
+atlas|taxes|la TVA que je récupère sur l'électricité ce trimestre
+atlas|taxes|Combien je dois de TVA ce mois ci
+atlas|taxes|ch7al khassni nkhless l vat f had chhar
+atlas|taxes|شحال خاصني نخلص ف TVA هاد الشهر
+atlas|taxes|متى موعد دفع الضريبة على القيمة المضافة
+atlas|taxes|vat deadline please
+atlas|taxes|le plafond auto entrepreneur c est combien exactement
+atlas|taxes|ch7al howa l plafond dyal auto entrepreneur
+atlas|taxes|شحال هو السقف ديال المقاول الذاتي
+atlas|taxes|ما هو سقف رقم المعاملات للمقاول الذاتي
+atlas|taxes|quarterly tax amount for me
+atlas|taxes|calcul du montant pour la déclaration trimestrielle
+atlas|taxes|bghit n3ref l montant dyal l dariba dyal had l kwartal
+atlas|taxes|بغيت نعرف شحال غنخلص ديال الضريبة هاد الربع سنوي
+atlas|taxes|أريد معرفة قيمة الضريبة الفصلية
+atlas|taxes|check my tax ceiling status
+atlas|taxes|est ce que je risque de dépasser le plafond
+atlas|taxes|wach ghadi nfeute l plafond l had l 3am
+atlas|taxes|واش غنفوت السقف ديال هاد العام
+atlas|taxes|هل سأتجاوز السقف المسموح به
+atlas|taxes|income tax calculation for the shop
+atlas|taxes|combien je paye d impôt sur le revenu
+atlas|taxes|ch7al ghankhless dyal dariba 3la l madkhoul
+atlas|taxes|شحال غنخلص ديال الضريبة على الدخل
+atlas|taxes|احسب لي الضريبة على الدخل
+atlas|taxes|corporate tax overview
+atlas|taxes|شحال خاصني نخلص الضريبة على الشركات
+atlas|taxes|كم تبلغ الضريبة على الشركات
+atlas|taxes|company tax due date
+atlas|taxes|إمتى آخر أجل ديال الضريبة على الشركات
+atlas|taxes|minimum tax amount
+atlas|taxes|combien est la cotisation minimale
+atlas|taxes|minimum tax for café
+atlas|taxes|montant de la taxe minimale café
+atlas|taxes|ch7al l minimum tax dyal l café
+atlas|taxes|شحال هو الحد الأدنى للضريبة ديال القهوة
+atlas|taxes|cnss monthly contribution
+atlas|taxes|combien je dois pour la cnss
+atlas|taxes|ch7al l montant dyal cnss had chhar
+atlas|taxes|شحال غنخلص ديال l cnss هاد الشهر
+atlas|taxes|cnss payment status
+atlas|taxes|est ce que la cnss est réglée
+atlas|taxes|wach khallast cnss wala mazal
+atlas|taxes|واش خلصت cnss ولا مزال
+atlas|taxes|2027 tax changes
+atlas|taxes|quelles sont les réformes en 2027
+atlas|taxes|ach ghaytra f 2027 f l dariba
+atlas|taxes|شنو غيوقع ف 2027 ف الضريبة
+atlas|taxes|prévisions fiscales 2027
+atlas|taxes|achno l b9a ghaytsba f 2027
+atlas|taxes|شنو لي غيتغير ف 2027
+atlas|taxes|total des impôts restant à régler
+atlas|taxes|monthly tax summary
+atlas|taxes|résumé des taxes du mois
+atlas|taxes|tax filing status
+atlas|taxes|total tax due
+atlas|taxes|montant global des taxes
+atlas|taxes|ch7al l jami3 dyal l les taxes
+atlas|taxes|شحال المجموع ديال الضرائب
+atlas|taxes|le taux a changé pour 2027
+atlas|taxes|l taux tbeddel f 2027
+atlas|taxes|النسبة تبدلات ف 2027
+atlas|taxes|monthly tax deadline
+atlas|taxes|c est quand l échéance ce mois ci
+atlas|taxes|imta l deadline dyal had chhar
+atlas|taxes|إمتى آخر أجل ديال هاد الشهر
+atlas|taxes|social security payments
+atlas|taxes|paiement des cotisations sociales
+atlas|taxes|khlass l les cotisations
+atlas|taxes|خلاص المساهمات الاجتماعية
+atlas|taxes|quand est ce que je dois payer la CNSS ?
+atlas|taxes|j'ai oublié de payer la TVA d'octobre, je risque quoi ?
+atlas|taxes|combien d'impôt je paierai l'année prochaine ?
+atlas|taxes|how much should i set aside for taxes
+atlas|taxes|when is the vat due
+atlas|taxes|ch7al dyal TVA khassni nkhlles
+atlas|taxes|imta khassni nkhlles cnss
+atlas|taxes|شحال خاصني نخلص للضريبة
+atlas|taxes|وقتاش خاصني نخلص CNSS
+atlas|taxes|متى يجب أن أدفع الضريبة؟
+atlas|taxes|imta l date dyal l is
+atlas|taxes|recalculer l impôt svp
+atlas|taxes|3awed l 7isab dyal l impôt 3afak
+atlas|taxes|عاود الحساب ديال الضريبة عافاك
+atlas|team|combien d'heures a fait Youssef ce mois
+atlas|team|qui est arrivé en retard cette semaine
+atlas|team|la masse salariale du mois
+atlas|team|how much do i pay my staff each month
+atlas|team|who was late this week
+atlas|team|hours worked by Salma
+atlas|team|كم أدفع للعمال كل شهر
+atlas|team|كم ساعة عمل يوسف
+atlas|team|شحال كنخلص الخدامة ف الشهر
+atlas|team|شكون تعطل هاد السيمانة
+atlas|team|ch7al dyal lkhlas f chher
+atlas|team|ch7al dyal sway3 khdem youssef
+atlas|team|ch7al kan3ti l khddama f chher
+atlas|team|ça me coûte combien les heures sup de Youssef
+atlas|team|Sift lia l-rapport dyal salma f had l-simana
+atlas|team|Chhal d l-weqt khdmat Imane lyoum
+atlas|team|بغيت نعرف شحال سالات ليمان اليوم
+atlas|team|Sift lia l-rapport dyal l-khidma dyal Fatima
+atlas|team|Affiche les heures travaillées par Youssef ce mois-ci
+atlas|team|payroll details
+atlas|team|gross salary calculation
+atlas|team|calculer le salaire brut d un employé
+atlas|team|ch7al howa le salaire brut dyal had l khdam
+atlas|team|شحال هو الصالير brut ديال هاد الخدام
+atlas|team|net salary check
+atlas|team|combien il reste net au salarié
+atlas|team|ch7al ghayakhod f idih net
+atlas|team|شحال غياخد ف يديه net
+atlas|team|combien je paye les heures sup
+atlas|team|ch7al khassni nkhless l les heures sup
+atlas|team|شحال خاصني نخلص ف السوايع زايدين
+atlas|team|overtime tracker
+atlas|team|suivi des heures sup du personnel
+atlas|team|kifach ntab3 l les heures sup
+atlas|team|كيفاش نتبع السوايع الزايدين
+atlas|team|Hicham a fait combien d'heures la semaine dernière ?
+atlas|team|ch7al khdem Youssef had chher
+atlas|team|شحال خدم يوسف هاد الشهر
+atlas|today_list|qu'est-ce que je dois faire aujourd'hui
+atlas|today_list|par quoi je commence
+atlas|today_list|des alertes ce matin ?
+atlas|today_list|anything i should worry about
+atlas|today_list|what needs my attention
+atlas|today_list|ما الذي يجب أن أهتم به اليوم
+atlas|today_list|هل هناك مشكلة ما
+atlas|today_list|شنو خاصني ندير اليوم
+atlas|today_list|واش كاين شي حاجة خاصني نعرفها
+atlas|today_list|chno lmohim lyoum
+atlas|today_list|wach kolchi mzyan
+atlas|today_list|next steps
+atlas|today_list|que dois je faire maintenant
+atlas|today_list|ach khassni ndir daba
+atlas|today_list|شنو خاصني ندير دابا
+atlas|today_list|donne moi trois idées pour vendre plus
+atlas|today_list|wach kayn chi 7aja ghalta lyoum
+atlas|today_list|واش كاين شي حاجة غالطة اليوم
+atlas|why_changed|pourquoi j'ai moins vendu cette semaine
+atlas|why_changed|qu'est-ce qui explique la baisse d'hier
+atlas|why_changed|pourquoi décembre est moins bon
+atlas|why_changed|d'où vient la hausse de samedi
+atlas|why_changed|why are sales down
+atlas|why_changed|what happened last week, we did less
+atlas|why_changed|what explains the good saturday
+atlas|why_changed|لماذا انخفضت المبيعات هذا الأسبوع
+atlas|why_changed|ما سبب ارتفاع المداخيل أمس
+atlas|why_changed|علاش البيع نقص هاد الشهر
+atlas|why_changed|شنو وقع لبارح حتى نقص الكاشف
+atlas|why_changed|3lach lbi3 ta7 had simana
+atlas|why_changed|chno sbab li khla lbi3 yn9es
+atlas|why_changed|علاش هاد السيمانة طايحة
+atlas|why_changed|wach kayn chi 7aja khayba f chiffre dyal had chher
+atlas|why_changed|Analyse pourquoi les ventes ont chuté à 15h
+atlas|«bank»|payment confirmation
+atlas|«bank»|confirme moi le virement fait
+atlas|«bank»|أكد ليا بلي التحويل داز
+atlas|«bank»|vérifie les entrées sur le compte
+atlas|«bank»|شوف المداخيل ف الحساب
+atlas|«file_taxes»|est ce que la déclaration est envoyée
+atlas|«file_taxes»|wach l déclaration tssifet
+atlas|«file_taxes»|واش التصريح تصيفط
+atlas|«source»|accounting error
+atlas|«source»|il y a une erreur dans le calcul
+atlas|«source»|kayn chi ghalat f l 7isab
+atlas|«source»|كاين شي غلط ف الحساب
+atlas|«source»|tax calculation error
+nour|cancellations|des ventes annulées aujourd'hui ?
+nour|cash_ahead|je dois sortir combien ce mois encore
+nour|change|solde -30 sur les robes
+nour|change|remets le prix normal des abayas
+nour|change|j'ai acheté un lot de foulards 1200 dh, note le
+nour|change|put the abaya nour back to 450
+nour|change|bghit ndir solde 30% 3la les abayas
+nour|change|rappelle moi de rappeler Mme Alaoui demain à 10h
+nour|change|faire une remise de 10% sur la robe lina
+nour|change|ديري تخفيض ف هاد الصيف
+nour|change|rappelle moi de checker les factures demain
+nour|change|fkkerni nchouf l'fawatir ghedda
+nour|change|فكرني نشوف الفواتير غدا
+nour|change|تذكير بمراجعة الفواتير غداً
+nour|change|reminder for invoice check
+nour|change|ga3 l'abayats fihom promotion
+nour|change|كاع العبايات فيهم تخفيض
+nour|change|all abayas on sale
+nour|change|mets la robe sofia à 450
+nour|change|put 20% off all dresses
+nour|change|7et takhfid 20% 3la les robes
+nour|change|حط تخفيض 20% على الروبات
+nour|change|تطبيق خصم 15 بالمئة على كل المجموعات
+nour|change|خاصنا نزيدو ثمن لبلوزة
+nour|cheques|un chèque client à encaisser ?
+nour|customers|ma cliente la plus fidèle
+nour|customers|كم زبونة جديدة هذا الشهر
+nour|customers|cliente fidèle numéro un cette année
+nour|customers|chkoun hiya l cliente li kat chri bzaf
+nour|customers|montre moi la liste des meilleurs clients
+nour|customers|3tini smiyat dyal l'clients li kayshriw bzaf
+nour|customers|عطيني ليستة ديال الكليان لي كيشريو بزاف
+nour|customers|قائمة الزبائن الأكثر وفاء
+nour|customers|who are my top customers
+nour|customers|y'a qui me doit encore de l'argent
+nour|customers|chkon li mazal mayseddch l'flous
+nour|customers|شكون لي باقي مخلصش
+nour|customers|من هم الزبائن الذين عليهم مستحقات
+nour|customers|list customers with unpaid balances
+nour|customers|soufiane lahlou a encore un impayé check
+nour|customers|soufiane lahlou mazal makhallesch chof
+nour|customers|سفيان لحلو باقي ما خلصش
+nour|customers|تأكد من مديونية مهدي برادة
+nour|customers|check mehdi berrada's debt
+nour|customers|houda tazi a payé son dû ou pas
+nour|customers|houda tazi khallat wala la
+nour|customers|هدى تازي خلصات ولا لا
+nour|customers|هل سددت هدى طازي ما عليها
+nour|customers|status of houda tazi payment
+nour|customers|le client mehdi berrada a payé
+nour|customers|mehdi berrada khallas
+nour|customers|مهدي برادة خلص
+nour|customers|تم سداد مديونية مهدي برادة
+nour|customers|mehdi berrada paid up
+nour|customers|les clients comme houda tazi sont top
+nour|customers|l'clients bhal houda tazi wa3rin
+nour|customers|الكليان بحال هدى تازي واعرين
+nour|customers|customers like houda tazi are best
+nour|customers|vérifie les dettes de soufiane lahlou
+nour|customers|chof l'flous dyal soufiane lahlou
+nour|customers|شوف لفلوس ديال سفيان لحلو
+nour|customers|تحقق من ديون سفيان لحلو
+nour|customers|check soufiane lahlou debts
+nour|customers|qui me doit de l'argent ?
+nour|customers|Soufiane m'a donné 200 dh
+nour|customers|mes meilleures clientes c'est qui ?
+nour|customers|j'ai pas vu Houda depuis longtemps, elle vient encore ?
+nour|customers|who are my best customers
+nour|customers|how much did houda spend here
+nour|customers|chkoun ba9i ma khellesch
+nour|customers|soufiane khelles 200 dh
+nour|customers|شكون باقي ما خلص
+nour|customers|سفيان خلص 200 درهم
+nour|customers|من هم أفضل زبائني؟
+nour|expenses|combien j'ai mis dans la pub
+nour|expenses|qu'est-ce que j'ai acheté ce mois
+nour|file|je veux imprimer mes ventes de l'année
+nour|forecast|je vais vendre combien samedi
+nour|goal|objectif 40000 en décembre, on y est ?
+nour|goal|will i hit 45000 this month
+nour|goal|on est loin de l'objectif de vente du mois
+nour|goal|mazal b3id 3la l'objectif dyal had chhar
+nour|goal|باقي بعيدين على الهدف ديال هاد الشهر
+nour|goal|المتبقي للوصك لهدف المبيعات الشهري
+nour|goal|remaining amount to reach sales goal
+nour|how_to|comment scanner un code barre
+nour|how_to|how do i import my products
+nour|how_to|zid lya l'foulard soie f stock
+nour|how_to|comment changer le prix de la ceinture tressée
+nour|how_to|كيفاش نبدل ثمن هاد لبلوزة
+nour|how_to|طريقة تعديل سعر المنتج في التطبيق
+nour|how_to|how to update price on app
+nour|how_to|j'ai un retour sur la robe sofia comment noter
+nour|how_to|raj3at lya robe sofia kifach n-enregistrerha
+nour|how_to|رجعات ليا لبلوزة كيفاش ندير ف التطبيق
+nour|how_to|كيفية تسجيل عملية إرجاع منتج
+nour|how_to|how to process a return
+nour|how_to|comment faire un inventaire
+nour|how_to|kifach ndir l'inventaire
+nour|how_to|كيفاش ندير الجرد
+nour|how_to|كيفية إجراء جرد للمخزن
+nour|how_to|how to do inventory
+nour|how_to|faut changer le code de la ceinture tressée
+nour|how_to|khass nbedlo l'code dyal ceinture tressée
+nour|how_to|خاص نبدلو الكود ديال السمطة
+nour|how_to|تغيير رمز الحزام المضفر
+nour|how_to|change code for ceinture tressée
+nour|item|je gagne combien sur une abaya nour
+nour|item|robe lina à 250, c'est trop cher ?
+nour|item|is 210 a good price for the pull atlas
+nour|item|واش 390 ثمن مزيان لعباية نور
+nour|item|la Robe Lina me rapporte combien par pièce
+nour|item|si je fais -20% sur les pulls je gagne encore ?
+nour|item|je vends la chemise rita 180, bon prix ?
+nour|item|wach le prix dyal robe sofia mzyan
+nour|item|هاد الساك كاباس مابغاش يتباع
+nour|item|dir discount l les abaya nour
+nour|item|apply a flash sale on blazer ivoire
+nour|item|kifach nbedel taman dyal sac cabas
+nour|item|combien la chemise rita me rapporte net
+nour|item|chhal rbeht f l'robe lina
+nour|item|شحال ربحت ف هاد لبلوزة
+nour|item|y'a une erreur sur le prix du sac cabas
+nour|item|kayn ghalat f taman sac cabas
+nour|item|كاين غلط ف ثمن هاد الصاك
+nour|item|fix price error for ceinture tressée
+nour|item|le blazer ivoire est trop cher pour moi
+nour|item|blazer ivoire ghali bzaf
+nour|item|سعر البليزر عالي جداً
+nour|item|adjust blazer ivoire price down
+nour|item|les pulls atlas ne partent pas du tout
+nour|item|had l'pull atlas makaybi3ch ga3
+nour|item|quel est le bénéfice sur le sac cabas
+nour|item|chhal rbeht f sac cabas
+nour|item|شحال الربح ف هاد الصاك
+nour|item|margin on sac cabas
+nour|item|on doit augmenter le prix de la robe lina
+nour|item|khassna n-ziydo taman l'robe lina
+nour|item|يجب رفع سعر الرداء لينة
+nour|item|increase robe lina price
+nour|item|le sac cabas est en promo
+nour|item|sac cabas fih promotion
+nour|item|الصاك كاباس فيه تخفيض
+nour|item|sac cabas on promotion
+nour|item|le pull atlas est en solde
+nour|item|pull atlas fih l'promo
+nour|item|الكنزة في فترة تخفيضات
+nour|item|pull atlas is on sale
+nour|item|vérifie la marge de la chemise rita
+nour|item|chof l'marge dyal chemise rita
+nour|item|شوف الهامش ديال القميجة
+nour|item|تحقق من هامش ربح القميص
+nour|item|check chemise rita margin
+nour|item|je vends le pull atlas avec quelle marge ?
+nour|item|si je solde le blazer à 30 % je gagne encore ?
+nour|item|do i make money on the blazer
+nour|item|هامش الربح لحقيبة اليد
+nour|menu_review|quels articles arrêter
+nour|menu_review|which products are worth keeping
+nour|message|un message pour annoncer les soldes
+nour|message|préviens mes clientes que la nouvelle collection est arrivée
+nour|message|tell my customers the sale starts saturday
+nour|message|rédige une relance polie pour les impayés
+nour|message|اكتب رسالة للزبونات عن التخفيضات
+nour|sales|quelles couleurs partent le mieux
+nour|tax_rule|je dois déclarer quoi si je vends sur instagram
+nour|owed|est ce que tous mes fournisseurs sont payés
+nour|owed|what do i owe Textile Derb Omar
+nour|owed|quelle facture est en retard de paiement
+nour|profit|ma marge globale
+nour|profit|am i making money
+nour|profit|quelle est ma marge moyenne
+nour|profit|كم ربحت هذا الشهر
+nour|profit|شحال خاصني نبيع باش نخلص الكرا
+nour|profit|ch7al rbe7t f novembre
+nour|profit|ch7al rb7na had chher
+nour|profit|شحال ربحنا هاد الشهر
+nour|salary|une vendeuse au smig me revient à combien
+nour|salary|can i afford a part timer at 2000
+nour|sales|qu'est-ce qui part le mieux
+nour|sales|des retours cette semaine ?
+nour|sales|did someone bring something back
+nour|sales|شنو كيتباع مزيان
+nour|sales|chmen taille kat tba3 kter
+nour|sales|combien d'articles j'ai vendu hier
+nour|sales|mes meilleures ventes par taille
+nour|sales|quel jour je devrais fermer
+nour|sales|what sold best over the last two weeks
+nour|sales|did anyone return something this week
+nour|sales|أي مقاس يباع أكثر
+nour|sales|شحال بعت من البيجامات هاد الشهر
+nour|sales|شنو كيتباع قل
+nour|sales|ma saison la plus forte c'est quand
+nour|sales|c'est quoi le CA de la semaine dernière par rapport à l'an dernier
+nour|sales|chhal dkhalt l had simana m3a l'simana li fatet
+nour|sales|شحال دخلنا هاد السيمانة مقارنة مع لبارح
+nour|sales|مقارنة مبيعات الشهر الحالي بالشهر الماضي
+nour|sales|compare sales this week vs last week
+nour|sales|صافي الربح لكل قطعة
+nour|sales|profit margin per article
+nour|sales|le pull atlas se vend super bien en ce moment
+nour|sales|القطع الأكثر مبيعاً حالياً
+nour|sales|top selling items report
+nour|sales|affiche moi le total des ventes de l'année
+nour|sales|werini chhal dkhlt had l'3am
+nour|sales|ورينا شحال دخلنا هاد العام
+nour|sales|إجمالي مبيعات السنة الحالية
+nour|sales|annual sales summary please
+nour|sales|toutes les abayas sont en vente
+nour|sales|comment voir l'historique des ventes
+nour|sales|kifach nchof l'historique dyal l'bi3
+nour|sales|كيفاش نشوف تاريخ المبيعات
+nour|sales|كيفية عرض سجل المبيعات
+nour|sales|show sales history
+nour|sales|المبيعات ضعيفة جداً للكنزات
+nour|sales|pull atlas sales are zero
+nour|sales|comparaison avec l'an dernier sur le mois de mai
+nour|sales|qaren m3a l'3am li fat f chhar 5
+nour|sales|قارن مع العام لي فات ف شهر 5
+nour|sales|مقارنة شهر مايو بالعام الماضي
+nour|sales|compare may with last year
+nour|sales|affiche les ventes par article
+nour|sales|werini l'bi3 dyal kol haja
+nour|sales|ورينا المبيعات ديال كل حاجة
+nour|sales|عرض المبيعات حسب المنتج
+nour|sales|sales by product report
+nour|sales|quelle est la meilleure vente ce mois-ci
+nour|sales|ach hiya l'haja li tba3t bzaf had chhar
+nour|sales|شنو هي الحاجة لي تبااعت بزاف هاد الشهر
+nour|sales|ما هي السلعة الأكثر مبيعاً هذا الشهر
+nour|sales|best seller this month
+nour|sales|je veux voir le graphique des ventes
+nour|sales|bghit nchof l'graphique dyal l'bi3
+nour|sales|بغيت نشوف مبيانات البيع
+nour|sales|عرض الرسم البياني للمبيعات
+nour|sales|show sales graph
+nour|sales|est-ce que j'ai vendu plus que la semaine dernière
+nour|sales|wach tba3t ktar men l'simana li fatet
+nour|sales|واش بعنا كتر من السيمانة لي فاتت
+nour|sales|هل مبيعاتي أعلى من الأسبوع الماضي
+nour|sales|sold more than last week
+nour|sales|les abayas nour se vendent mieux en XL
+nour|sales|abaya nour katbi3 mzyan f XL
+nour|sales|العبايات كايتباعو مزيان ف XL
+nour|sales|عبايات نور تباع بشكل أفضل في XL
+nour|sales|abaya nour sells better in XL
+nour|sales|les ventes de l'an dernier étaient plus hautes
+nour|sales|l'bi3 dyal l'3am li fat kan ktar
+nour|sales|البيع ديال العام لي فات كان كثر
+nour|sales|المبيعات العام الماضي كانت أعلى
+nour|sales|last year sales were higher
+nour|sales|le chiffre d'affaires est de combien aujourd'hui
+nour|sales|chhal dkhlna lyoum
+nour|sales|شحال دخلنا اليوم
+nour|sales|كم يبلغ رقم المعاملات اليوم
+nour|sales|today's turnover amount
+nour|sales|montre moi l'article le plus rentable
+nour|sales|werini l'article li kiy-rbe7 bzaf
+nour|sales|ورينا السلعة لي كتربح بزاف
+nour|sales|أكثر منتج مربح
+nour|sales|most profitable item
+nour|sales|les ventes sont stables
+nour|sales|l'bi3 m-stable
+nour|sales|البيع مستقر
+nour|sales|المبيعات مستقرة
+nour|sales|sales are stable
+nour|sales|je veux comparer les tailles
+nour|sales|bghit nqaren l'taillat
+nour|sales|بغيت نقارن القياسات
+nour|sales|أريد مقارنة المقاسات
+nour|sales|compare sizes
+nour|sales|comment voir le top 3 articles
+nour|sales|kifach nchof l'top 3 articles
+nour|sales|كيفية عرض أفضل 3 منتجات
+nour|sales|show top 3 articles
+nour|sales|quelle couleur part le mieux ?
+nour|sales|les robes ça marche en ce moment ?
+nour|sales|c'est quoi mon panier moyen ?
+nour|sales|combien d'échanges cette semaine ?
+nour|sales|combien de robes vendues en novembre ?
+nour|sales|combien de pièces vendues aujourd'hui ?
+nour|sales|quel rayon rapporte le plus ?
+nour|sales|how many scarves did we sell this month
+nour|sales|are we doing better than last year
+nour|sales|chno li kaymchi mzyan had simana
+nour|sales|ch7al bi3t mn robe had chher
+nour|sales|ina taya kanbi3 ktar
+nour|sales|شنو اللي كيمشي مزيان هاد السيمانة
+nour|sales|شحال بعت من روب هاد الشهر
+nour|sales|إينا طاي كنبيع كتر
+nour|sales|كم بعنا من الفساتين هذا الشهر؟
+nour|sales|هل نحن أفضل من السنة الماضية؟
+nour|sales|which sizes are moving fast lately
+nour|sales|كيفاش نشوف أحسن 3 حاجات
+nour|stock|il reste des abayas en M ?
+nour|stock|combien de pièces de robe lina
+nour|stock|which sizes are sold out
+nour|stock|شحال بقا من بول أطلس
+nour|stock|شنو اللي ما كيتباعش
+nour|stock|il me reste des abayas nour en L
+nour|stock|combien de temps avant de devoir recommander l'abaya yasmine
+nour|stock|how many robes sofia in 38 do i have
+nour|stock|how much stock is sleeping in the shop
+nour|stock|كم قطعة بقيت من روب لينا
+nour|stock|واش نزيد نشري من عباية نور
+nour|stock|ch7al b9a f stock dyal pull atlas
+nour|stock|combien vaut mon stock
+nour|stock|Combien il reste d'abaya nour en taille M
+nour|stock|chhal b9a men robe sofia f L
+nour|stock|شحال بقى من خيمونو صفر ف M
+nour|stock|كم عدد عبايات ياسمين المتوفرة بمقاس 38
+nour|stock|check stock for kimono safran size S
+nour|stock|faut que je commande plus de hijab mousseline en XL
+nour|stock|يرجى إعادة طلب مقاسات 36 للروب لينة
+nour|stock|need to restock pull atlas ASAP
+nour|stock|le stock de taille L est presque vide
+nour|stock|stock dyal L f l'abaya nour tsalat
+nour|stock|المخزون ديال L قرب يسالي
+nour|stock|نفاد مقاسات L من عبايات ياسمين
+nour|stock|size L running low on abaya nour
+nour|stock|combien de chemise rita en 38
+nour|stock|chhal men chemise rita f 38
+nour|stock|شحال من قميجة ف 38
+nour|stock|كم عدد القمصان مقاس 38
+nour|stock|count chemise rita size 38
+nour|stock|besoin d'un rapport de stock urgent
+nour|stock|khassni rapport dyal stock dghya
+nour|stock|بغيت تقرير السلعة دابا
+nour|stock|تقرير المخزون العاجل
+nour|stock|urgent stock report needed
+nour|stock|le hijab mousseline est en rupture
+nour|stock|hijab mousseline tsalat
+nour|stock|الحجاب تسالا
+nour|stock|نفاذ كمية حجاب الموسلين
+nour|stock|hijab mousseline out of stock
+nour|stock|est-ce que la taille XL est dispo pour l'abaya yasmine
+nour|stock|wach l'XL kayn f abaya yasmine
+nour|stock|واش XL كاين ف عباية ياسمين
+nour|stock|هل مقاس XL متوفر في عباية ياسمين
+nour|stock|is XL available for abaya yasmine
+nour|stock|le stock de chemise rita est ok
+nour|stock|stock chemise rita mzyan
+nour|stock|مخزون القميص جيد
+nour|stock|le pull atlas taille S est épuisé
+nour|stock|pull atlas S tsalat
+nour|stock|البلوزة S تسالات
+nour|stock|نفاد مقاس S من الكنزة
+nour|stock|pull atlas size S sold out
+nour|stock|combien de robe sofia reste en 40
+nour|stock|chhal men robe sofia b9at f 40
+nour|stock|شحال بقى من روب صوفيا ف 40
+nour|stock|كم تبقى من روب صوفia بمقاس 40
+nour|stock|how many robe sofia left in 40
+nour|stock|affiche les articles en rupture
+nour|stock|werini l'articles li tsalaw
+nour|stock|ورينا السلعة لي تسالات
+nour|stock|عرض المنتجات غير المتوفرة
+nour|stock|show out of stock items
+nour|stock|est-ce que le stock est à jour
+nour|stock|wach l'stock m-actualisé
+nour|stock|واش السلعة مأكتيوليزي
+nour|stock|هل المخزون محدث
+nour|stock|is stock up to date
+nour|stock|la robe lina en 36 est en stock
+nour|stock|robe lina f 36 kayna
+nour|stock|الروب لينة ف 36 كاينة
+nour|stock|الرداء لينة بمقاس 36 متوفر
+nour|stock|robe lina 36 in stock
+nour|stock|la ceinture tressée est presque vendue
+nour|stock|ceinture tressée qreb ttsala
+nour|stock|السمطة قربات تسالي
+nour|stock|الحزام المضفر أوشك على النفاد
+nour|stock|ceinture tressée almost sold out
+nour|stock|le stock de hijab mousseline est bas
+nour|stock|stock hijab mousseline qlil
+nour|stock|الستوك ديال الحجاب قليل
+nour|stock|il me reste quoi en abaya nour ?
+nour|stock|qu'est ce qui dort en rayon depuis longtemps ?
+nour|stock|combien vaut mon stock ?
+nour|stock|je commande quoi pour janvier ?
+nour|stock|which size runs out first
+nour|stock|how much is my stock worth
+nour|stock|what hasn't sold in 2 months
+nour|stock|ch7al bqa mn abaya nour
+nour|stock|wach nzid nchri mn hijab
+nour|stock|شحال بقى من عباية نور
+nour|stock|شحال كيسوى السطوك ديالي
+nour|stock|ما هي القطع التي لم تبع منذ شهرين؟
+nour|stock|كم قيمة المخزون لدي؟
+nour|stock|y'a trop de chemise rita qui dort en stock quoi faire
+nour|supplier_prices|mon fournisseur de tissu a augmenté ?
+nour|tax_rule|en auto-entrepreneur je peux avoir une salariée
+nour|tax_rule|si je dépasse le plafond il se passe quoi
+nour|tax_rule|what happens if i go over the limit
+nour|tax_rule|واش المقاول الذاتي كيخلص TVA
+nour|tax_rule|est-ce que je peux embaucher une vendeuse à mi-temps
+nour|taxes|je déclare combien ce trimestre
+nour|taxes|how far am i from the ceiling
+nour|taxes|شحال خاصني نخلص ف الضريبة د المقاول الذاتي
+nour|taxes|combien d'impôt si je vends encore 20000
+nour|taxes|je suis à combien du plafond auto-entrepreneur
+nour|cash_ahead|what will i owe in january
+nour|taxes|هل تجاوزت سقف المقاول الذاتي
+nour|taxes|how much tax if i sell 30000 in december
+nour|taxes|je déclare combien ce trimestre ?
+nour|taxes|je suis loin du plafond auto entrepreneur ?
+nour|taxes|what do i declare this quarter
+nour|taxes|chno khasni ndeclarer
+nour|taxes|شنو خاصني نصرح
+nour|today_list|tu me conseilles quoi aujourd'hui
+nour|today_list|something wrong with my shop ?
+nour|why_changed|pourquoi novembre a été si mauvais
+nour|why_changed|je ne comprends pas pourquoi ça baisse
+nour|«source»|القطع التي لا تحقق مبيعات حاليا
+atlas|shop_info|qui est en pause
+atlas|shop_info|who's on break right now
+atlas|shop_info|chkoun f pause daba
+atlas|shop_info|شكون ف الباوز دابا
+atlas|shop_info|من في استراحة الآن؟
+atlas|shop_info|qui est là en ce moment ?
+atlas|shop_info|who is on shift tonight
+atlas|shop_info|chkoun khdam lyoum
+atlas|shop_info|à quelle heure on ferme le vendredi
+atlas|shop_info|il y a combien dans la caisse là
+atlas|shop_info|quelle formule kiwi j'ai
+atlas|shop_info|c'est quoi mon abonnement kiwi
+atlas|shop_info|which kiwi plan am i on
+atlas|shop_info|ana f ina formule dyal kiwi
+atlas|shop_info|شنو هو الاشتراك ديالي ف كيوي
+nour|shop_info|combien je paie kiwi par mois
+atlas|sales|mes heures de pointe
+atlas|sales|quelles sont mes heures de pointe
+atlas|sales|mes heures de pointe le samedi
+atlas|sales|heures de pointe du vendredi
+atlas|sales|c'est quoi mes heures de pointe en semaine
+atlas|sales|heures creuses de la semaine
+atlas|sales|what are my peak hours
+atlas|sales|peak hours on saturday
+atlas|sales|أوقات الذروة يوم السبت
+atlas|sales|wa9t z7am nhar sebt
+atlas|expenses|combien j'ai payé à la Lydec ?
+atlas|expenses|combien j'ai payé à Maroc Telecom cette année
+atlas|expenses|how much did I pay to Lydec
+atlas|expenses|شحال خلصت لليدك هاد العام
+atlas|expenses|ch7al khellest l Lydec
+atlas|team|heures de Hamid cette semaine
+atlas|team|les heures de Zineb ce mois
+atlas|team|combien d'heures a fait Mounir ?
+atlas|team|combien d'heures Hajar a travaillé la semaine dernière
+atlas|team|Hamid's hours this week
+atlas|team|how many hours did Mounir work this month
+atlas|team|sway3 dyal Hamid had simana
+atlas|team|ch7al mn sa3a khdem Mounir had chher
+atlas|team|سوايع حميد هاد السيمانة
+atlas|team|ساعات عمل حميد هذا الأسبوع
+atlas|team|شحال من ساعة خدمات زينب هاد الشهر
+nour|team|heures de Hamid cette semaine
+nour|team|les heures de Zineb ce mois
+nour|team|how many hours did Mounir work this month
+nour|team|sway3 dyal Hajar had simana
+nour|team|سوايع زينب هاد الشهر
+nour|team|heures de Salma ce mois
+nour|team|heures de Hajar la semaine dernière
+atlas|shop_info|est-ce que Hamid travaille demain ?
+atlas|shop_info|qui travaille demain
+atlas|team|wach Imane khdama ghda
+atlas|shop_info|واش زينب خدامة غدا
+atlas|team|is Youssef working tomorrow
+atlas|team|واش يوسف خدام اليوم
+atlas|salary|salaire de Hamid
+atlas|salary|le salaire de Mounir
+atlas|salary|combien gagne Zineb par mois
+atlas|salary|Hamid's salary
+atlas|salary|what does Mounir earn a month
+atlas|salary|ch7al kaychd Hamid f chher
+atlas|salary|ch7al kat3ti l Zineb f chher
+atlas|salary|الأجرة ديال حميد
+atlas|salary|راتب منير
+atlas|salary|شحال كيشد حميد فالشهر
+nour|salary|salaire de Hamid
+nour|salary|combien gagne Zineb par mois
+nour|salary|Mounir's salary
+nour|salary|ch7al kaychd Hamid f chher
+nour|salary|الأجرة ديال حميد
+nour|salary|راتب زينب
+nour|salary|le salaire de Salma
+atlas|owed|combien je dois à Hamid ?
+atlas|owed|ch7al katsalni Salma
+atlas|owed|chhal kaysalni Youssef
+atlas|owed|شحال كيسالني حميد
+nour|owed|combien je dois à Bricoma ?
+nour|owed|combien je dois à Marjane Gros ?
+nour|owed|how much do I owe Atlas Tissus?
+nour|owed|ch7al kaysalni Atlas Tissus
+nour|owed|شحال كيسالني أطلس تيسو
+nour|owed|combien je dois au livreur ?
+nour|owed|qu'est-ce que je dois à Print House ?
+atlas|menu_review|quels prix je devrais augmenter ?
+atlas|menu_review|which prices should I raise?
+atlas|menu_review|ina taman khassni nzid
+atlas|menu_review|شمن ثمن خاصني نزيد
+atlas|menu_review|ما الأسعار التي يجب أن أرفعها
+atlas|menu_review|quels plats sont vendus trop peu cher
+atlas|menu_review|sur quels articles je peux monter le prix
+atlas|menu_review|what should I charge more for
+nour|menu_review|quels prix je devrais augmenter ?
+nour|menu_review|which prices should I raise?
+nour|menu_review|sur quels articles je peux monter le prix
+nour|menu_review|ina taman khassni nzid
+atlas|cash_ahead|will we make it to the end of the month?
+atlas|cash_ahead|can I make it to the end of the month
+atlas|cash_ahead|est-ce que je vais tenir jusqu'à la fin du mois
+atlas|cash_ahead|on va s'en sortir ce mois ?
+atlas|cash_ahead|واش غادي نوصل لآخر الشهر بالفلوس
+atlas|cash_ahead|wach ghan9ed l lkher dyal chher
+nour|cash_ahead|will we make it to the end of the month?
+nour|cash_ahead|est-ce que je vais tenir jusqu'à la fin du mois
+nour|cash_ahead|واش غادي نوصل لآخر الشهر
+atlas|tax_rule|how long do I have to claim VAT on an invoice
+atlas|tax_rule|jusqu'à quand je peux déduire la TVA d'une facture
+atlas|tax_rule|j'ai retrouvé une facture de septembre, je récupère la TVA ?
+atlas|tax_rule|l9it fatoura 9dima, wach n9der nrje3 TVA dyalha
+atlas|tax_rule|لقيت فاتورة قديمة، واش نقدر نسترجع الضريبة ديالها
+atlas|tax_rule|until when can I deduct the VAT of an old bill
+atlas|supplier_prices|b ch7al kanchri zit
+atlas|supplier_prices|combien je paie le lait ?
+nour|supplier_prices|b ch7al kanchri toub
+nour|supplier_prices|combien je paie le tissu ?
+nour|supplier_prices|combien je paie les sacs ?
+nour|supplier_prices|بشحال كنشري الثوب
+nour|expenses|what do I pay for the hangers?
+atlas|change|j'ai payé 350 dh à l'électricien
+atlas|change|j'ai donné 200 dh au jardinier hier
+atlas|change|j'ai réglé 600 dh au menuisier ce matin
+atlas|change|khellest 350 dh l l'électricien
+atlas|change|خلصت 350 درهم للإلكتريسيان
+atlas|change|I paid the electrician 350 this morning
+nour|change|j'ai payé 350 dh à l'électricien
+nour|change|j'ai donné 200 dh au coursier hier
+nour|change|khellest 200 dh l coursier
+nour|change|خلصت 200 درهم للكورسي البارح
+atlas|change|baisse les crêpes de 3 dh
+atlas|change|augmente les milkshakes de 2 dh
+atlas|change|mets les gaufres à 25
+atlas|change|n9es 3 dh mn les crêpes
+atlas|change|نقص 3 دراهم من الكريب
+atlas|change|lower the waffles by 3 dh
+nour|change|baisse les ceintures de 20 dh
+nour|change|augmente les bagues de 10 dh
+nour|change|remets les sacs en vente
+nour|change|lower the belts by 20 dh
+atlas|customers|Hamid me doit combien ?
+atlas|customers|combien me doit Zineb ?
+atlas|customers|combien Mounir me doit encore
+atlas|customers|how much does Hamid owe me
+atlas|customers|ch7al kansal Hamid
+atlas|customers|شحال كنسال حميد
+atlas|customers|كم يدين لي حميد
+nour|customers|Hajar me doit combien ?
+nour|customers|combien me doit Zineb ?
+nour|customers|how much does Zineb owe me
+nour|customers|ch7al kansal Zineb
+nour|customers|شحال كنسال زينب
+nour|shop_info|est-ce que Zineb travaille demain ?
+nour|shop_info|qui travaille demain
+nour|shop_info|واش زينب خدامة غدا
+atlas|how_to|supprime la dépense de 350 dh
+atlas|how_to|efface la dépense d'hier
+atlas|how_to|comment supprimer une dépense
+atlas|how_to|delete the 350 expense
+atlas|how_to|mse7 lmesrouf dyal 350 dh
+atlas|how_to|امسح المصروف ديال 350 درهم
+atlas|how_to|احذف مصروف أمس
+nour|how_to|supprime la dépense de 350 dh
+nour|how_to|delete yesterday's expense
+nour|how_to|امسح المصروف ديال البارح
+atlas|how_to|j'ai jeté 2 pastillas
+atlas|how_to|on a jeté 5 croissants hier
+atlas|how_to|I threw away 3 cakes
+atlas|how_to|lo7na 4 dyal lkhobz
+atlas|how_to|لحنا 3 ديال الحلويات

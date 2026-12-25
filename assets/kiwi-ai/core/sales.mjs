@@ -7,6 +7,7 @@ import { alike, fold, folk, kin, match } from './match.mjs';
 import { houses } from './house.mjs';
 import { hoursName, hoursOf, later, within } from './clock.mjs';
 import { SPLITS, splitSold } from './split.mjs';
+import { APPS, canon } from './channel.mjs';
 import { bySize, colorsOf, sameSize, sizeNames, sizesOf, soldInSizes } from './sizes.mjs';
 export { fold, match };
 
@@ -16,7 +17,7 @@ export const r1 = (x) => Math.round(x * 10) / 10;
 export class Ask extends Error { constructor(code, info = {}) { super(code); this.code = code; this.info = info; } }
 
 export function readPeriod(shop, text, dflt = 'this_month', o) {
-  const p = period(text || dflt, shop.today, o);
+  const p = period(text || dflt, shop.today, { begin: shop.begin, ...o });
   if (!p) throw new Ask('period-unknown', { got: String(text).slice(0, 40), examples: ['yesterday', 'last_month', '2026-11', 'last_3_saturdays', '2026-12-01..2026-12-15'] });
   return p;
 }
@@ -70,15 +71,19 @@ function rhythm(per, open, p, first, lang) {
 const BY = { day: 1, week: 1, month: 1, hour: 1, weekday: 1, item: 1, category: 1, seller: 1, method: 1, channel: 1, ticket: 1, size: 1, color: 1 };
 /* « Combien ? » sous toutes ses formes. */
 export async function sales(shop, a, lang = 'fr') {
+  /* « Glovo, ça représente combien ? » : sa part, donc à côté des autres. « Karim, par vendeur » : Karim. */
+  let part = null; if (a.by === 'channel' && a.channel && !a.item && !a.category) { part = a.channel; a = { ...a, channel: undefined }; } if (a.by === 'seller' && a.seller) a = { ...a, by: undefined };
   const per = PER[a.per] ? a.per : null, p0 = readPeriod(shop, a.period || PER[per]), p = per ? finished(shop, p0) : p0, first = await known(shop, p), facts = { period: { from: p.from, to: p.to, name: periodName(p, shop.today, lang), in_progress: p.live || undefined } };
   const filter = {}; let item = null, cat = null, who = null;
   /* « hier soir », « entre 12 h et 15 h » : les mêmes comptes, sur ces heures-là seulement, des deux côtés de la comparaison. */
   const H = hoursOf(a.hours), at = H && within(H, shop.cutoff), when = (rows) => (at ? rows.filter((r) => at(r.hour)) : rows);
   if (H) { if (p.from === shop.today && later(H, shop.cutoff, shop.hour)) throw new Ask('hours-ahead', { hours: a.hours, now: shop.hm(shop.now) }); facts.period.hours = H; if (at && !at(shop.hour % 24)) facts.period.in_progress = undefined; }
   if (a.item) { const all = await soldNames(shop), m = match(a.item, all); if (!m.length) throw new Ask('item-not-sold', { asked: String(a.item).slice(0, 60), near: alike(a.item, all) }); item = m; }
-  if (a.category) { const cats = [...new Set((await shop.lines({ from: add(shop.today, -120), to: shop.today })).map((l) => l.cat))], m = match(a.category, cats, { strict: true }); if (!m.length) throw new Ask('category-unknown', { asked: String(a.category).slice(0, 60), categories: cats }); cat = m[0]; }
+  if (a.category) { const cats = [...new Set((await shop.lines({ from: add(shop.today, -120), to: shop.today })).map((l) => l.cat))], m = match(a.category, cats, { strict: true }), like = m.length || item ? [] : match(a.category, await soldNames(shop), { strict: true }); if (!m.length && !like.length) throw new Ask('category-unknown', { asked: String(a.category).slice(0, 60), categories: cats }); if (m.length) cat = m[0]; else item = like; }
   if (a.seller) { const t = await shop.team(); who = t.members.find((x) => x.name === oneOf(a.seller, t.members.map((y) => y.name), 'seller', () => new Ask('person-unknown', { asked: String(a.seller).slice(0, 60), slot: 'seller', team: t.members.map((y) => y.first) }))); filter.seller = who.id; }
-  if (a.channel) filter.channel = a.channel === 'dine_in' ? 'dine-in' : a.channel;
+  /* Une boutique n'a pas de salle : « en boutique », c'est le comptoir. */
+  const retail = a.channel || a.by === 'channel' ? !(await shop.menu()) && !!(await shop.catalog()) : false, side = (k) => { const x = canon(k); return retail && (x === 'counter' || x === 'dine-in') ? 'walkin' : x; };
+  if (retail && a.channel === 'dine_in') a = { ...a, channel: 'counter' }; if (a.channel) filter.channel = a.channel; const by_ = a.channel === 'counter' && retail ? 'walkin' : a.channel;
   const cmp = a.compare === 'last_year' || a.compare === 'previous' || !a.compare ? against(p, shop.today, a.compare || 'previous') : evenly(p, readPeriod(shop, a.compare), shop.today);
   /* On ne compare qu'à une période entière : la boutique ouverte en novembre ferait « 585 % de plus » que « l'année d'avant ». */
   const whole = cmp.from >= first, none = { none: 'nothing to compare: no sales in Kiwi before ' + first, first_sale: first };
@@ -105,7 +110,7 @@ export async function sales(shop, a, lang = 'fr') {
   if (item || cat || size) {
     const get = async (q) => when((await read(q)).filter((l) => (item ? item.includes(l.k) : !cat || l.cat === cat) && (!size || sameSize(l.size, size)) && (!q.days || q.days.includes(l.day))));
     const cur = group(await get(p)), was = whole ? group(await get(cmp)) : [], t = tot(cur), w = tot(was), against_ = periodName(cmp, shop.today, lang);
-    Object.assign(facts, { ...(who ? { seller: who.name } : {}), ...(a.channel ? { channel: a.channel } : {}), what: item ? item.join(', ') : cat || '', sold: r1(t.q), amount: mad(t.net), before: whole ? { period: against_, sold: r1(w.q), amount: mad(w.net), change_pct: pct(t.net, w.net) } : none });
+    Object.assign(facts, { ...(who ? { seller: who.name } : {}), ...(by_ ? { channel: by_ } : {}), what: item ? (item.length > 1 ? String(a.item || a.category).slice(0, 40).toLowerCase() : item[0]) : cat || '', sold: r1(t.q), amount: mad(t.net), before: whole ? { period: against_, sold: r1(w.q), amount: mad(w.net), change_pct: pct(t.net, w.net) } : none });
     if (t.costed) { const keep = cur.reduce((s, x) => s + (x.costed ? left(x, x.cat) : 0), 0); Object.assign(facts, { cost: mad(t.cost), margin: mad(keep), margin_is: V.none || !V.rate ? 'what is left once the goods are paid' : 'what is left once VAT and the goods are paid' }); }
     const beat = per && t.q ? rhythm(per, new Set((await totals(shop, p, {}, undefined, at)).rows.filter((r) => r.n).map((r) => r.day)), p, first, lang) : null; if (beat) { const { by, ...x } = beat; facts.average = { ...x, sold: r1(t.q / by), amount: mad(t.net / by) }; }
     const cut = SPLITS.has(a.by) && !size && t.q ? await splitSold(shop, p, { by: a.by, what: item ? { items: item } : { cat }, filter, at, lang }) : null; if (cut) { const { average, ...x } = cut; Object.assign(facts, x, average ? { rows_are: 'average per open day' } : {}); } else if (a.by) facts.split = undefined;
@@ -118,7 +123,10 @@ export async function sales(shop, a, lang = 'fr') {
 
   const cur = await totals(shop, p, filter, a.by === 'seller' || a.by === 'channel' ? a.by : undefined, at), t = cur.sum, T = net(t);
   Object.assign(facts, { total: mad(T), tickets: t.n, average_ticket: t.n ? mad(T / t.n) : 0 });
-  if (who) facts.seller = who.name; if (a.channel) facts.channel = a.channel;
+  if (who) facts.seller = who.name; if (by_) facts.channel = by_;
+  /* « en livraison » : Glovo, Yassir et la maison, chacun sa part. « Sur Glovo » sans une vente : la livraison en entier, on ne sait pas mieux. */
+  if (a.channel === 'delivery' && t.n && !a.by) { const L = shares((await totals(shop, p, filter, 'channel', at)).rows, side); if (L.length > 1) facts.by_app = L; }
+  if (APPS.includes(a.channel) && !t.n) { const d = (await totals(shop, p, { ...filter, channel: 'delivery' }, undefined, at)).sum; facts.no_sale_with_this_name = true; if (d.n) facts.all_delivery = { amount: mad(net(d)), tickets: d.n }; }
   const beat = per && t.n ? rhythm(per, new Set(cur.rows.filter((r) => r.n).map((r) => r.day)), p, first, lang) : null; if (beat) { const { by, ...x } = beat; facts.average = card.average = { ...x, amount: mad(T / by), tickets: r1(t.n / by) }; }
   if (t.neg) facts.refunds = { count: t.nref, amount: mad(t.neg) };
   if (t.disc) facts.discounts = mad(t.disc);
@@ -151,8 +159,7 @@ export async function sales(shop, a, lang = 'fr') {
     const M = at ? byKey(when(await shop.methods({ from: p.from, to: p.to, time: true, filter }))) : await shop.methods({ from: p.from, to: p.to, filter }), all = M.reduce((s, x) => s + x.cents, 0) || 1;
     facts.rows = M.filter((x) => x.cents).map((x) => ({ name: x.k || '?', amount: mad(x.cents), share_pct: r1(x.cents / all * 100), payments: x.n })); card.rows = facts.rows.map((x) => ({ key: 'pay.' + x.name, name: x.name, value: x.amount, share: x.share_pct })); card.rowKind = 'share'; if (t.neg) card.given = mad(t.neg);
   } else if (by === 'seller' || by === 'channel') {
-    const m = new Map(); for (const r of cur.rows) { const x = m.get(r.k) || { nm: r.nm, n: 0, pos: 0, neg: 0, nref: 0, disc: 0, tips: 0 }; for (const f of ['n', 'pos', 'neg', 'nref', 'disc', 'tips']) x[f] += r[f]; x.nm = x.nm || r.nm; m.set(r.k, x); }
-    facts.rows = [...m].map(([k, x]) => ({ name: by === 'seller' ? x.nm || k || '?' : k || 'dine-in', amount: mad(net(x)), tickets: x.n, average_ticket: x.n ? mad(net(x) / x.n) : 0, share_pct: r1(net(x) / (T || 1) * 100) })).filter((x) => x.tickets).sort((x, y) => y.amount - x.amount).slice(0, 12);
+    facts.rows = shares(cur.rows, by === 'channel' ? side : (k) => k, by === 'seller').slice(0, 12); if (by === 'channel') { const apart = facts.rows.reduce((s, x) => s + x.amount, 0) - mad(T); if (apart > 0.5) facts.refunds_with_no_channel = Math.round(apart * 100) / 100; if (part) facts.asked = part; }
     card.rows = facts.rows.map((x) => ({ ...(by === 'channel' ? { key: 'chan.' + x.name } : {}), name: x.name, value: x.amount, share: x.share_pct, n: x.tickets })); card.rowKind = 'share';
   } else {
     const open = days.filter((d) => byDay.has(d)), keyOf = { day: (r) => r.day, week: (r) => add(r.day, -((dow(r.day) + 6) % 7)), month: (r) => r.day.slice(0, 7), hour: (r) => r.hour, weekday: (r) => dow(r.day) }[by];
@@ -168,6 +175,11 @@ export async function sales(shop, a, lang = 'fr') {
   return { facts, card };
 }
 const strip = ({ k, ...x }) => x;
+/* Chacun sa part, du plus gros au plus petit : la part se compte sur ce que ces lignes font ensemble. */
+function shares(rows, key, people) {
+  const m = new Map(); for (const r of rows) { const k = key(r.k), x = m.get(k) || { nm: r.nm, n: 0, pos: 0, neg: 0, nref: 0, disc: 0, tips: 0 }; for (const f of ['n', 'pos', 'neg', 'nref', 'disc', 'tips']) x[f] += r[f]; x.nm = x.nm || r.nm; m.set(k, x); }
+  const L = [...m].filter(([, x]) => x.n), all = L.reduce((s, [, x]) => s + net(x), 0) || 1; return L.map(([k, x]) => ({ name: people ? x.nm || k || '?' : k, amount: mad(net(x)), tickets: x.n, average_ticket: mad(net(x) / x.n), share_pct: r1(net(x) / all * 100) })).sort((x, y) => y.amount - x.amount);
+}
 export function roll(rows, key) { const m = new Map(); for (const r of rows) { const k = key(r), x = m.get(k) || { n: 0, pos: 0, neg: 0, nref: 0, disc: 0, tips: 0 }; for (const f of ['n', 'pos', 'neg', 'nref', 'disc', 'tips']) x[f] += r[f]; m.set(k, x); } return m; }
 export function group(rows) { const m = new Map(); for (const l of rows) { const x = m.get(l.k) || { k: l.k, cat: l.cat, id: l.id, q: 0, net: 0, cost: 0, costed: 0, tickets: 0 }; x.q += l.q; x.net += l.net; x.cost += l.cost || 0; x.costed += l.costed || 0; x.tickets += l.tickets || 0; m.set(l.k, x); } return [...m.values()]; }
 export const tot = (g) => g.reduce((t, x) => ({ q: t.q + x.q, net: t.net + x.net, cost: t.cost + x.cost, costed: t.costed + x.costed }), { q: 0, net: 0, cost: 0, costed: 0 });

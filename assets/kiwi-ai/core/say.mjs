@@ -11,6 +11,7 @@ import { EVERYDAY } from './say/everyday.mjs';
 import { punctualWords } from './say/punctual.mjs';
 import { extraWords } from './say/extra.mjs';
 import { costWords } from './say/costs.mjs';
+import { moreWords } from './say/more.mjs';
 import { nameOf } from './names.mjs';
 import { monthName, dow, span, DAYS } from './period.mjs';
 
@@ -36,16 +37,18 @@ export function writer(lang = 'fr') {
   const dy = (iso) => `${d(iso)} ${String(iso || '').slice(0, 4)}`, some = (a, k, rest, more = 0) => list(a.length + more > k + 1 ? [...a.slice(0, k), rest(a.length + more - Math.min(k, a.length))] : a);
   /* « +5 % », « −2 MAD » : un écart, son signe et son unité dans la langue. */
   const chg = (t) => { const v = parseFloat(t) || 0, x = /%/.test(t) ? p(Math.abs(v)) : m(Math.abs(v)); return (v < 0 ? '\u2212' : '+') + x; };
-  return { lang, chg, qty, wd, gap, sunday, dy, some, m, mx, nx, e, n, p, d, list, cap: (s) => String(s || '').replace(/^(\**)(\p{L})/u, (_, a, b) => a + b.toUpperCase()), month: (x) => monthName(x, L), name: (g, k) => nameOf(g, k, lang) };
+  return { lang, chg, qty, wd, gap, sunday, dy, some, m, mx, nx, e, n, p, d, list, cap: (s) => String(s || '').replace(/^(\**)(\p{L})/u, (_, a, b) => a + b.toUpperCase()), month: (x) => monthName(x, L), name: (g, k) => nameOf(g, k, lang), chan: (k) => { const t = nameOf('chan', k, lang); return (lang === 'fr' || lang === 'en') && COMMON.test(k) ? t.toLowerCase() : t; } };
 }
+/* Un canal est un nom commun, sauf « Glovo ». */
+const COMMON = /^(?:dine-in|dine_in|surplace|takeaway|emporter|delivery|online|storefront|walkin|counter|terrace|historique)$/;
 /* En lettres arabes, la virgule est « ، » ; celle d'un nombre (1,5) reste. */
 export const comma = (t, lang) => (lang === 'ar' || lang === 'dj' ? t.replace(/,(?=\s|$)/g, '،') : t);
 export const of = (lang) => { const l = MAKERS[lang] ? lang : 'fr'; if (made[l]) return made[l]; const u = writer(l), A = MAKERS[l](u), B = SHOP[l](u), O = OWED[l](u), tidy = A.by.tidy || String, neat = (o) => Object.fromEntries(Object.entries(o).map(([k, fn]) => [k, (...x) => tidy(fn(...x) || '')]));
   /* Les lignes de la liste du matin se lisent aussi en une phrase : celle des dettes les rejoint. */
   Object.assign(A.signal, O.signal); if (A.rows) Object.assign(A.rows, O.row);
-  const change = (f, a) => { const x = [].concat(f.proposal || [])[0] || {}; return x.pay || x.bill_to_pay_later != null ? tidy(O.change(x, f)) : A.say.change(f, a); };
-  const E = EVERYDAY[l](u, A.by), late = punctualWords(u, l, A.by.when), extra = extraWords(u, l, A.by.when), C = costWords(u, l, A.by.when), CAN = (E.taxes = { ...E.taxes, can: C.can }), taxes = (f, a) => (f.vat_on_one_thing ? tidy(C.oneVat(f)) : f.on_this_turnover ? tidy(C.onSales(f)) : f.if_paid_on || f.if_one_month_late ? tidy(E.taxes.forgot(f)) : '') || A.say.taxes(f, a), team = (f, a) => (f.late_after_minutes ? tidy(late(f, a)) : f.overtime_rule ? tidy(extra(f)) : A.say.team(f, a)), profit = (f, a) => (f.what_if ? tidy(C.moved(f)) : A.say.profit(f, a)), first = Object.fromEntries([...new Set([...Object.keys(O.first), ...Object.keys(E)])].map((k) => [k, { ...O.first[k], ...Object.fromEntries(Object.entries(E[k] || {}).map(([w, fn]) => [w, (...x) => { const r = fn(...x); return r && r.before ? { before: tidy(r.before) } : tidy(r || ''); }])) }]));
-  return (made[l] = { u, ...A, first, say: { ...A.say, ...B.say, ...neat(O.say), ...neat(MEMORY[l](u)), change, taxes, team, profit, customers: (f, a) => B.say.customers(f) || A.say.customers(f, a) }, ask: { ...A.ask, ...B.ask, ...neat(O.ask) } }); };
+  const change = (f, a) => { const x = [].concat(f.proposal || [])[0] || {}; return x.pay || x.bill_to_pay_later != null ? tidy(O.change(x, f)) : A.say.change(f, a) + tidy(M.wait(f)); };
+  const E = EVERYDAY[l](u, A.by), late = punctualWords(u, l, A.by.when), extra = extraWords(u, l, A.by.when), C = costWords(u, l, A.by.when), M = moreWords(u, l, A.by.when), CAN = (E.taxes = { ...E.taxes, can: C.can }, E.profit = { ...E.profit, share: M.share }, E.shop_info = { ...E.shop_info, first: M.first }, E.customers = { ...E.customers, loyal: M.back }), taxes = (f, a) => (f.declarations ? tidy(M.aeYear(f)) : f.vat_on_one_thing ? tidy(C.oneVat(f)) : f.on_this_turnover ? tidy(C.onSales(f)) : f.if_paid_on || f.if_one_month_late ? tidy(E.taxes.forgot(f)) : '') || A.say.taxes(f, a), team = (f, a) => (f.late_after_minutes ? tidy(late(f, a)) : f.overtime_rule ? tidy(extra(f)) : A.say.team(f, a)), profit = (f, a) => (f.what_if ? tidy(C.moved(f)) : A.say.profit(f, a)), first = Object.fromEntries([...new Set([...Object.keys(O.first), ...Object.keys(E)])].map((k) => [k, { ...O.first[k], ...Object.fromEntries(Object.entries(E[k] || {}).map(([w, fn]) => [w, (...x) => { const r = fn(...x); return r && r.before ? { before: tidy(r.before) } : tidy(r || ''); }])) }]));
+  return (made[l] = { u, ...A, first, say: { ...A.say, ...B.say, ...neat(O.say), ...neat(MEMORY[l](u)), change, taxes, team, profit, sales: (f, a) => (tidy(M.channel(f)) || A.say.sales(f, a)) + tidy(M.after(f)), owed: (f, a) => tidy(O.say.owed(f, a)) + tidy(M.till(f)), stock: (f, a) => tidy(M.stock(f, a)) || A.say.stock(f, a), message: (f, a) => (f.supplier_not_known ? tidy(M.noHouse(f)) : A.say.message(f, a)) + tidy(M.order(f)), shop_info: (f, a) => (f.came && !f.on_shift ? tidy(M.came(f)) : B.say.shop_info(f, a)), customers: (f, a) => tidy(M.customers(f)) || B.say.customers(f) || A.say.customers(f, a) }, ask: { ...A.ask, ...B.ask, ...neat(O.ask), ...neat(M.ask) } }); };
 /* La phrase d'un outil. r = { facts } ou { ask, info }. */
 export function say(tool, r, lang = 'fr') { const S = of(lang); if (r.ask) return S.ask[r.ask] ? S.ask[r.ask](r.info || {}) : ''; const fn = S.say[tool]; try { return fn ? comma(String(fn(r.facts || {}, r.args || {}) || '').replace(/ +/g, ' ').trim(), lang) : ''; } catch (_) { return ''; } }
 /* Une ligne de la liste du matin : { title, text, button }. */

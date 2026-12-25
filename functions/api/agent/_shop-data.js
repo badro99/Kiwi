@@ -26,6 +26,7 @@ import { OPEN_STATUSES, effectiveDue } from '../_cheques.js';
 import Charges from '../../../assets/charges-engine.js';
 import { vatShare } from '../../../assets/kiwi-ai/core/settle.mjs';
 import { hoursOf, within as inHours } from '../../../assets/kiwi-ai/core/clock.mjs';
+import { covers } from '../../../assets/kiwi-ai/core/channel.mjs';
 
 const parse = (s, d = null) => { try { const v = JSON.parse(s); return v == null ? d : v; } catch (_) { return d; } };
 const str = (v, n = 80) => String(v == null ? '' : v).slice(0, n);
@@ -74,8 +75,17 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
   const CENTS = `SUM(CASE WHEN rf = 0 THEN 1 ELSE 0 END) AS n, SUM(CASE WHEN rf = 0 THEN c ELSE 0 END) AS pos, SUM(rf) AS nref, SUM(CASE WHEN rf = 1 THEN -c ELSE 0 END) AS neg,
     SUM(CASE WHEN rf = 0 THEN disc ELSE 0 END) AS disc, SUM(CASE WHEN rf = 0 AND tip > 0 THEN tip ELSE 0 END) AS tips`;
   /* Les filtres permis, chacun une colonne fixe et une valeur liée. */
-  const COLS = { seller: 'seller_id', channel: "COALESCE(channel, '')", client: 'client_id', method: "COALESCE(method, '')" };
-  const where = (f = {}) => { const k = Object.keys(f).filter((x) => COLS[x] && f[x] != null); const cut = Number(f.before) > 0; return { sql: k.map((x) => ` AND ${COLS[x]} = ?`).join('') + (cut ? ' AND ts < ?' : ''), args: [...k.map((x) => String(f[x])), ...(cut ? [Number(f.before)] : [])] }; };
+  const COLS = { seller: (t) => `${t}seller_id`, channel: (t) => `COALESCE(${t}channel, '')`, client: (t) => `${t}client_id`, method: (t) => `COALESCE(${t}method, '')` };
+  /* Un canal couvre plusieurs noms (« livraison » : Glovo, Yassir…) : une liste écrite dans le code (core/channel.mjs), jamais du texte reçu. t : la table, « s. ». */
+  const where = (f = {}, t = '') => {
+    const sql = [], args = [];
+    for (const k of Object.keys(f)) {
+      if (!COLS[k] || f[k] == null) continue; const col = COLS[k](t);
+      if (k === 'channel') { const { names, more } = covers(f[k]), one = `${col} IN (${names.map((x) => `'${x.replace(/[^a-z-]/g, '')}'`).join(', ')})`; sql.push(more ? `(${one} OR ${col} LIKE 'pf%')` : one); } else { sql.push(`${col} = ?`); args.push(String(f[k])); }
+    }
+    if (Number(f.before) > 0) { sql.push(`${t}ts < ?`); args.push(Number(f.before)); }
+    return { sql: sql.map((x) => ' AND ' + x).join(''), args };
+  };
 
   /* Toute période demandée tient dans la vie du commerce : pas avant sa première vente, pas après aujourd'hui, quatre ans au plus. « 1900 » ne lance pas mille lectures. */
   const within = async (a, b, sold = true) => { const to = b > today ? today : b, first = sold ? await shop.firstDay() : null; return [[a, addBusinessDays(today, -MAX_COST_DAYS), first || a].sort().pop(), to]; };
@@ -89,7 +99,7 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
 
     /* Les tickets, par heure : { day, hour, weekday, n, pos, neg, nref, disc, tips, k? } en centimes. */
     tickets: ({ from, to, by, filter }) => once('t' + JSON.stringify([from, to, by, filter]), async () => {
-      const w = where(filter), k = by && COLS[by] ? `${COLS[by]} AS k, ${by === 'seller' ? 'MAX(seller_name)' : "''"} AS nm, ` : '';
+      const w = where(filter), k = by && COLS[by] ? `${COLS[by]('')} AS k, ${by === 'seller' ? 'MAX(seller_name)' : "''"} AS nm, ` : '';
       return timed(await query(from, to, ` SELECT ${k}CAST(ts / 3600000 AS INTEGER) AS h, ${CENTS} FROM s WHERE 1 = 1${w.sql} GROUP BY h${k ? ', k' : ''}`, w.args));
     }),
     /* Les plus gros tickets d'une période : { cents, ts, day, nm }. */
@@ -110,7 +120,7 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
         return [...by_.values()];
       }
       /* Le filtre vaut pour les ventes et pour les retours : sinon les retours de toute l'équipe se retirent des ventes d'une seule personne. */
-      const w = where(filter), args = [...w.args, ...w.args]; let f = w.sql.replace(/ AND /g, ' AND s.'); f = f.replace(/s\.COALESCE\((\w+)/g, 'COALESCE(s.$1');
+      const w = where(filter, 's.'), args = [...w.args, ...w.args], f = w.sql;
       let cte = f ? LINES_CTE.replace('WHERE s.rf = 0', 'WHERE s.rf = 0' + f).replace('WHERE s.rf = 1', 'WHERE s.rf = 1' + f) : LINES_CTE;
       /* Par taille : l'article, sa variante et son nom complet, séparés par un signe que personne ne tape (core/sizes.mjs les relit). */
       if (by === 'variant') cte = cte.replaceAll(' AS ln', " AS ln, CAST(COALESCE(json_extract(j.value, '$.v'), '') AS TEXT) AS vid");

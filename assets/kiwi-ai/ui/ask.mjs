@@ -1,16 +1,19 @@
 /* Kiwi AI · une question tapée, dictée, un bouton, ou une photo (scan.mjs).
  *
- * 1. Le navigateur lit la question (core/intent.mjs), le serveur de Kiwi calcule, la phrase s'écrit ici : aucune IA.
- * 2. Ce que les règles ne savent pas lire part à l'IA (/api/ai/chat), si la personne l'a permis ; on le demande une fois.
- * 3. En mode privé, ou quand l'IA manque, Kiwi montre ce qu'il a compris de plus proche, et le dit. */
+ * 1. Le navigateur lit la question (core/intent.mjs) ; le serveur de Kiwi calcule, et la phrase s'écrit ici.
+ * 2. Si la personne l'a permis (demandé une fois), l'IA relit la même question (/api/ai/chat) : elle dit quoi chercher, jamais le
+ *    résultat. core/read/both.mjs choisit. Trois secondes au plus quand les règles étaient sûres : après, leur réponse part.
+ * 3. Ce qui demande de réfléchir va à l'IA entière, dans le même flux.
+ * 4. En mode privé, ou quand l'IA manque, Kiwi répond seul, ou montre ce qu'il a compris de plus proche, et le dit. */
 import { h, icon } from './dom.mjs';
 import { btn } from './parts.mjs';
 import { streamChat } from './net.mjs';
 import { scanner } from './scan.mjs';
 import { understand } from '../core/intent.mjs';
 import { answer, heldFrom, hint } from '../core/brain.mjs';
-import { starters } from '../core/next.mjs';
+import { offers, starters } from '../core/next.mjs';
 import { gesture, nod } from '../core/read/gesture.mjs';
+import { settle, holds } from '../core/read/both.mjs';
 
 /* Une question en retour qui porte une liste : chaque réponse devient un bouton. */
 const LIST = { 'several-items-match': 'which_one', 'which-person': 'team', 'person-unknown': 'team', 'which-supplier': 'suppliers', 'supplier-unknown': 'suppliers', 'nothing-to-order-from-them': 'others', 'client-unknown': ['near', 'who_owes'], 'category-unknown': 'categories', 'item-unknown': ['near', 'categories'], 'item-not-sold': 'near', 'expense-unknown': 'suppliers', 'too-many-items': 'categories', 'which-item': 'some_items' };
@@ -22,6 +25,8 @@ function pickOne(one, field, v) {
   return [one.name, { ...one.args, item: undefined, category: v }];
 }
 const DEAD = new Set(['offline', 'failed']);
+/* Le temps laissé à la relecture d'une phrase déjà comprise, et ce qui ne se prépare pas d'avance. */
+const SECOND = 3000, PREPARES = new Set(['change', 'message', 'file']);
 const online = () => typeof navigator === 'undefined' || navigator.onLine !== false;
 
 export function asker(app) {
@@ -56,9 +61,16 @@ export function asker(app) {
     if (can === 'press' && nod(q)) { const r = begin(q); end(r); return show(r, [], w('notYet'), { q, lang: app.x.lang }); }
     const run = begin(q), again = () => ask(q), W = await app.words(); if (gone(run)) return;
     if (!W) { end(run); return run.a.fail(online() ? 'failed' : 'offline', again); }
-    const U = understand(q, W, run.T.prev, { screen: app.x.lang }); if (!U.sure) return cloud(run, q, U);
-    U.calls.forEach((c) => run.a.step(c.name)); const r = await answer(U, (calls, lang) => app.x.call(calls, lang)); if (gone(run)) return; end(run);
-    const down = r.parts.length && r.parts.every((p) => DEAD.has(p.r.ask)); if (down) return run.a.fail(r.parts[0].r.ask, again); show(run, r.parts, r.text, { q, lang: U.lang, focus: U.focus });
+    const U = understand(q, W, run.T.prev, { screen: app.x.lang });
+    /* Un bonjour, la phrase d'un de nos boutons, le mode privé, une panne : rien ne part, et rien n'attend. */
+    if (U.sure && (U.reply || U.conf >= 0.99 || app.cloud() !== true || !online())) return local(run, q, U);
+    return cloud(run, q, U, W);
+  }
+  /* Kiwi répond : la recherche, la phrase, la fiche. early : la même recherche, partie d'avance. or : la lecture des règles, quand celle de l'IA ne mène à rien. */
+  async function local(run, q, U, early = null, or = null) {
+    U.calls.forEach((c) => run.a.step(c.name)); const same = (calls) => early && early.key === JSON.stringify(calls), r = await answer(U, (calls, lang) => (same(calls) ? early.got : app.x.call(calls, lang))); if (gone(run)) return;
+    if (or && r.parts.length && r.parts.every((p) => p.r.ask && !DEAD.has(p.r.ask))) { const mine = await answer(or, (calls, lang) => (same(calls) ? early.got : app.x.call(calls, lang))); if (gone(run)) return; if (mine.parts.length && !mine.parts.some((p) => p.r.ask)) return local(run, q, or, early); }
+    end(run); const down = r.parts.length && r.parts.every((p) => DEAD.has(p.r.ask)); if (down) return run.a.fail(r.parts[0].r.ask, () => ask(q)); show(run, r.parts, r.text, { q, lang: U.lang, focus: U.focus });
   }
 
   /* La permission : dans l'app iPhone, sa propre feuille s'ouvre au premier envoi ; ailleurs, la nôtre, une fois par compte. */
@@ -69,15 +81,18 @@ export function asker(app) {
       run.a.rest(true); run.a.note(box); app.reveal(box); run.ctl.signal.addEventListener('abort', () => { box.remove(); ok(null); });
     });
   }
-  async function cloud(run, q, U) {
+  async function cloud(run, q, U, W) {
     const { a, T } = run, again = () => ask(q); if (!online()) { end(run); return a.fail('offline', again); }
-    const yes = await allowed(run); if (gone(run)) return; if (!yes) return alone(run, q, U, 'alone');
-    let text = '', done = null, err = null; const got = [], timer = setTimeout(() => { err = 'busy'; run.ctl.abort(); }, 75000);
+    if (!U.sure) { const yes = await allowed(run); if (gone(run)) return; if (!yes) return alone(run, q, U, 'alone'); }
+    /* La recherche des règles part en même temps que la relecture : si les deux disent pareil, la réponse est déjà là. */
+    const early = U.sure && !U.calls.some((c) => PREPARES.has(c.name)) ? { key: JSON.stringify(U.calls), got: app.x.call(U.calls, U.lang) } : null; if (U.sure) U.calls.forEach((c) => a.step(c.name));
+    let text = '', done = null, err = null, V = null, timer = 0; const got = [], ctl = new AbortController(), wait = (ms) => { clearTimeout(timer); timer = setTimeout(() => { err = 'busy'; ctl.abort(); }, ms); }; run.ctl.signal.addEventListener('abort', () => ctl.abort()); wait(U.sure ? SECOND : 75000);
     try {
-      await streamChat(app.o, { lang: U.lang, q, history: T.said(), guess: hint(U) }, (e) => {
-        if (gone(run)) return; if (e.step) a.step(e.step); if (e.reset) { text = ''; a.say(''); } if (e.text) { text += e.text; a.say(text); app.toEnd(a, true); } if (e.card) got.push({ name: e.name, args: e.args || {}, r: { card: e.card, facts: e.facts || {}, args: e.args || {} } }); if (e.done) done = e.done; if (e.error) err = e.error;
-      }, run.ctl.signal);
-    } catch (e) { if (gone(run) && err !== 'busy') return; err = err || (e && e.name === 'NotAllowedError' ? 'refused' : online() ? 'failed' : 'offline'); } finally { clearTimeout(timer); }
+      await streamChat(app.o, { lang: U.lang, q, history: T.said(), guess: hint(U), read: true, keep: holds(U) }, (e) => {
+        if (gone(run) || ctl.signal.aborted) return; if ('read' in e) { const S = settle(U, e.read, W, run.T.prev); if (S.sure) { V = S; ctl.abort(); } else wait(75000); return; } if (e.step) a.step(e.step); if (e.reset) { text = ''; a.say(''); } if (e.text) { text += e.text; a.say(text); app.toEnd(a, true); } if (e.card) got.push({ name: e.name, args: e.args || {}, r: { card: e.card, facts: e.facts || {}, args: e.args || {} } }); if (e.done) done = e.done; if (e.error) err = e.error;
+      }, ctl.signal);
+    } catch (e) { if (gone(run)) return; if (!V) err = err || (e && e.name === 'NotAllowedError' ? 'refused' : online() ? 'failed' : 'offline'); } finally { clearTimeout(timer); }
+    if (gone(run)) return; if (V) return local(run, q, V, early, U.sure && V.by === 'ai' ? U : null); if (U.sure && !text.trim()) return local(run, q, U, early);
     if (err === 'refused') return alone(run, q, U, 'alone'); if (err === 'quota') return alone(run, q, U, 'quotaOut');
     end(run); if (!done && !err) err = 'cut'; if (err && !text.trim()) return a.fail(err === 'busy' ? 'busyNow' : err === 'offline' ? 'offline' : 'aiFailed', again);
     /* Les recherches de l'IA servent à comprendre « et hier ? » juste après. */
@@ -89,7 +104,7 @@ export function asker(app) {
     const near = !U.deep && U.calls && U.calls.length && U.conf >= 0.45; let r = null; if (near) { r = await answer(U, (calls, lang) => app.x.call(calls, lang)); if (gone(run)) return; }
     end(run); const turn = { q, lang: U.lang }, on = why === 'alone' ? [{ label: w('turnOn'), cls: 'main', go: () => app.turnOn(() => ask(q)) }] : [];
     if (r && r.text && !r.parts.some((p) => p.r.ask)) { show(run, r.parts, `${w(why === 'alone' ? 'closest' : why)}\n\n${r.text}`, turn); if (on.length) run.a.chips(on); return; }
-    show(run, [], w(why), turn); run.a.chips([...on, ...starters(app.card || {}, app.x.lang).slice(0, 4).map((s) => ({ label: s.label, go: () => direct(s.name, s.args, s.label) }))]);
+    const near2 = offers(U.maybe, app.x.lang), more = starters(app.card || {}, app.x.lang).filter((s) => !near2.some((o) => o.label === s.label)); show(run, [], w(why), turn); run.a.chips([...on, ...[...near2, ...more].slice(0, 4).map((s) => ({ label: s.label, go: () => direct(s.name, s.args, s.label) }))]);
   }
   /* Une photo lue : ses fiches (celles déjà à l'écran ne se redessinent pas), et la conversation qui les garde. */
   function record(run, cards, text, turn, shown = 0) { const { a, T } = run; a.say(text); cards.slice(shown).forEach((c) => a.card(c)); a.done(null); T.keep({ q: turn.q, text, lang: turn.lang, calls: [], cards, focus: null }); app.saved(T); }
