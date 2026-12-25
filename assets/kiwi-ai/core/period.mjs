@@ -69,6 +69,8 @@ function read(text, today, { ramadan = RAMADAN, whole = false } = {}) {
   return null;
 }
 
+/* Combien de mois dans une période : des mois entiers se comptent un par un, le reste au jour près. */
+export const monthsIn = (from, to) => (from.endsWith('-01') && monthEnd(to.slice(0, 7)) === to ? new Set(list(from, to).map((d) => d.slice(0, 7))).size : list(from, to).length / 30.4);
 /* La période juste avant, de même longueur et du même genre : le mois d'avant pour un mois,
  * les mêmes jours de la semaine d'avant pour une journée ou une semaine. `year` : un an plus tôt. */
 export function against(p, today, kind = 'previous') {

@@ -19,13 +19,13 @@ export function taxView(x) {
   const el = h('div', { class: 'taxes' }); let top = null, when = null, busy = 0;
   const dates = async () => (await x.call([{ name: 'taxes', args: { what: 'dates' } }]))[0];
   async function load(pick) {
-    if (pick && pick.ask) return interview(pick.ask, pick.id); const n = ++busy; el.classList.add('wait'); const D = await dates(); if (n !== busy) return;
+    if (pick && pick.ask) return interview(pick.ask, pick.id); const n = ++busy; el.classList.add('wait'); const D = await dates(); await x.lifted(); if (n !== busy) return;
     const c = D.card; if (D.ask === 'tax-profile-missing' || (c && (!c.regime || !(c.rows.length + c.filed.length)))) return interview();
     if (!c) { el.classList.remove('wait'); el.replaceChildren(h('p', { class: 'fine' }, x.say('taxes', D))); return; }
-    const rows = [...c.rows].sort(byDate), all = [...rows, ...c.filed.map((r) => ({ ...r, done: true }))], first = (pick && all.find((r) => r.id === pick.id)) || next(rows) || all[0], [main, year] = await fetchCard(first, { name: 'taxes', args: { what: 'year' } }); if (n !== busy) return;
+    const rows = [...c.rows].sort(byDate), all = [...rows, ...c.filed.map((r) => ({ ...r, done: true }))], first = (pick && all.find((r) => r.id === pick.id)) || next(rows) || all[0], [main, year] = await fetchCard(first, { name: 'taxes', args: { what: 'year' } }); await x.lifted(); if (n !== busy) return;
     el.classList.remove('wait'); const slot = h('div', { class: 'slot' }, cardFor(main, x));
     const open = async (r) => { slot.classList.add('wait'); const [m] = await fetchCard(r); slot.classList.remove('wait'); if (m) slot.replaceChildren(cardFor(m, x)); slot.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); };
-    x.refiled = async () => { if (!el.isConnected) return; const E = await dates(); if (E.card && el.isConnected && when) { const t = hero(E.card), w = calendar(E.card, open); top.replaceWith(t); when.replaceWith(w); top = t; when = w; } };
+    x.refiled = async () => { if (!el.isConnected) return; const E = await dates(); await x.lifted(); if (E.card && el.isConnected && when) { const t = hero(E.card), w = calendar(E.card, open); top.replaceWith(t); when.replaceWith(w); top = t; when = w; } };
     top = hero(c); when = calendar(c, open);
     el.replaceChildren(top, h('div', { class: 'cols' }, h('div', { class: 'colA' }, c.left ? h('button', { type: 'button', class: 'card unfinished', onclick: () => interview() }, h('span', { class: 'ri' }, icon('checklist')), h('span', { class: 'rn' }, h('b', null, x.w('toFinish', { n: x.u.n(c.left) })), h('small', null, x.w('toFinishWhy'))), icon('chevron_right', 'flip')) : null, slot), h('div', { class: 'colB' }, when, year ? cardFor(year, x) : null, forBooks(x), btn(x.w('changeAnswers'), { ic: 'tune', cls: 'wide', onclick: () => interview() }))));
   }

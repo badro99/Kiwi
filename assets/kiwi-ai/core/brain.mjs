@@ -16,6 +16,11 @@ export function compose(name, r, lang, focus, about) {
   const L = focus ? lead(name, r, focus, lang, about) : null; if (L && L.only) return L.text;
   const base = say(name, r, lang); return L && L.text ? (L.keep === false ? L.text : `${L.text} ${base}`.trim()) : base;
 }
+/* Le prix dit et le prix proposé : « oui, fais-le » et « et à 85 ? » les reprennent. Deux nombres, jamais la fiche. L'écran garde la même chose (ui/ask.mjs). */
+export function heldFrom(parts) {
+  const p = parts[parts.length - 1], f = p && p.name === 'item' && p.r && p.r.facts; if (!f || !(f.price > 0)) return null;
+  const to = f.advice ? f.advice.price_idea : f.what_if ? f.what_if.rounded : null; return to > 0 ? { price: f.price, to } : { price: f.price };
+}
 export async function answer(U, look) {
   const lang = U.lang, out = { lang, parts: [], text: '', reply: U.reply || null, memory: null };
   if (U.reply) out.text = talk(U.reply, lang);
@@ -23,7 +28,7 @@ export async function answer(U, look) {
     const R = await look(U.calls, lang);
     U.calls.forEach((c, i) => { const r = R[i] || { ask: 'failed' }, focus = U.focuses ? U.focuses[i] : U.calls.length === 1 || i === 0 ? U.focus : null; out.parts.push({ name: c.name, args: c.args, r, focus, text: compose(c.name, r, lang, focus, U.about ?? U.amount) }); });
     const said = out.parts.map((p) => p.text).filter(Boolean); out.text = [out.text, ...said].filter(Boolean).join('\n\n');
-    out.memory = { calls: out.parts.map((p) => ({ name: p.name, args: p.args })), focus: U.focus || null, lang };
+    out.memory = { calls: out.parts.map((p) => ({ name: p.name, args: p.args })), focus: U.focus || null, lang, held: heldFrom(out.parts) };
   }
   return out;
 }

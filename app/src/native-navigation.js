@@ -173,8 +173,17 @@
       var target = swipeBackTarget();
       if (!target) return;
       g = { x: t.clientX, y: t.clientY, t: Date.now(), sign: rtl ? -1 : 1, dx: 0, engaged: false, target: target };
+      /* A screen that refreshes mid-swipe takes the touched element away: from then on its
+         events never reach the document, and the panel stayed stuck half way. The element
+         itself still hears them. */
+      var el = event.composedPath ? event.composedPath()[0] : event.target, mine = g;
+      if (!el || !el.addEventListener) return;
+      var lost = function (fn) { return function (e) { if (g === mine && el.isConnected === false) fn(e); }; };
+      el.addEventListener('touchmove', lost(move), { passive: false });
+      el.addEventListener('touchend', lost(finish), { once: true });
+      el.addEventListener('touchcancel', lost(cancel), { once: true });
     }, { passive: true, capture: true });
-    document.addEventListener('touchmove', function (event) {
+    function move(event) {
       if (!g || !event.touches || !event.touches[0]) return;
       var t = event.touches[0];
       var dx = (t.clientX - g.x) * g.sign;
@@ -188,7 +197,8 @@
       if (event.cancelable) event.preventDefault();
       g.dx = Math.max(0, dx);
       g.target.panel.style.transform = 'translate3d(' + (g.dx * g.sign) + 'px,0,0)';
-    }, { passive: false, capture: true });
+    }
+    document.addEventListener('touchmove', move, { passive: false, capture: true });
     function finish() {
       if (!g) return;
       var s = g; g = null;
@@ -213,7 +223,8 @@
       }, 190);
     }
     document.addEventListener('touchend', finish, { passive: true, capture: true });
-    document.addEventListener('touchcancel', function () { if (g && g.engaged) reset(g.target.panel, true); g = null; }, { passive: true, capture: true });
+    function cancel() { if (g && g.engaged) reset(g.target.panel, true); g = null; }
+    document.addEventListener('touchcancel', cancel, { passive: true, capture: true });
   }
 
   var exitPending = false;

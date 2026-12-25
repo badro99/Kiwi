@@ -8,7 +8,7 @@ import { btn } from './parts.mjs';
 import { streamChat } from './net.mjs';
 import { scanner } from './scan.mjs';
 import { understand } from '../core/intent.mjs';
-import { answer, hint } from '../core/brain.mjs';
+import { answer, heldFrom, hint } from '../core/brain.mjs';
 import { starters } from '../core/next.mjs';
 import { gesture, nod } from '../core/read/gesture.mjs';
 
@@ -39,7 +39,7 @@ export function asker(app) {
     else if (one && one.r.info && one.r.info.empty) a.chips([{ label: w('addGoods'), go: () => app.x.openPage('menu') }]);
     else if (one && one.r.ask === 'tax-profile-missing') a.chips([{ label: w('start'), go: () => app.go('tax') }]);
     const main = good[good.length - 1] || parts[0]; a.done(main && { ...main.r, args: main.args }, main && main.name);
-    T.keep({ q: turn.q, text: text || '', lang: turn.lang, calls: parts.map((p) => ({ name: p.name, args: p.args })), cards: good.map((p) => p.r.card), focus: turn.focus || null }); app.saved(T); app.toEnd(a, true);
+    T.keep({ q: turn.q, text: text || '', lang: turn.lang, calls: parts.map((p) => ({ name: p.name, args: p.args })), cards: good.map((p) => p.r.card), focus: turn.focus || null, held: heldFrom(parts) }); app.saved(T); app.toEnd(a, true);
   }
 
   /* Un bouton ou une question déjà comprise : la recherche part telle quelle. */
@@ -82,7 +82,7 @@ export function asker(app) {
     end(run); if (!done && !err) err = 'cut'; if (err && !text.trim()) return a.fail(err === 'busy' ? 'busyNow' : err === 'offline' ? 'offline' : 'aiFailed', again);
     /* Les recherches de l'IA servent à comprendre « et hier ? » juste après. */
     const { a: box } = run; box.say(text); got.forEach((p) => box.card(p.r.card)); if (err) box.fail('cutShort', again); else { const main = got[got.length - 1]; box.done(main ? main.r : null, main && main.name); }
-    T.keep({ q, text, lang: U.lang, calls: done ? done.calls.filter((c) => c.name !== 'calc').slice(-3) : got.map((p) => ({ name: p.name, args: p.args })), cards: got.map((p) => p.r.card), focus: null }); app.saved(T); app.toEnd(a, true);
+    T.keep({ q, text, lang: U.lang, calls: done ? done.calls.filter((c) => c.name !== 'calc').slice(-3) : got.map((p) => ({ name: p.name, args: p.args })), cards: got.map((p) => p.r.card), focus: null, held: heldFrom(got) }); app.saved(T); app.toEnd(a, true);
   }
   /* Sans IA : la réponse la plus proche, dite comme telle, ou des questions que Kiwi sait traiter. */
   async function alone(run, q, U, why) {

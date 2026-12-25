@@ -1,6 +1,8 @@
 /* Kiwi AI · the first sentence, in English. It answers the question that was asked, not the one next to it. */
 import { strong, calm, seasons, of100, kept, fixedCosts, targetPerDay, weekdayOf, refusedBill, promo, deadline, gains, teamByHours, counted } from './figures.mjs';
 import { average } from '../say/spent.mjs';
+import { rhythm } from '../say/rhythm.mjs';
+import { paying, pricing } from '../say/price.mjs';
 export default (u, by) => {
   const { m, e, n, p, d, name, list } = u, { s, when, on, left, late, due, row } = by, low = (t) => (/^(VAT|CNSS|Kiwi)/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
   const P = (f) => `${when(f.period.name)}${f.period.in_progress ? ' so far' : ''}`, h = (x) => String(x).replace('h', ':00'), vat = (f) => (f.vat_included_pct ? ' once VAT is taken out' : '');
@@ -10,8 +12,9 @@ export default (u, by) => {
   const TAX = { vat: (x) => `VAT for ${x.period}`, ae: (x) => `Your return for ${x.period}`, cnss: (x) => `CNSS for ${x.period}`, cm: () => 'The minimum contribution' };
 
   const why = (x) => list((x.codes || []).map((k) => name('refused', k)));
-  const lead = {
+  const beat = rhythm.en(u, by), lead = {
     sales: {
+      ...beat.sales,
       open_day: (f, i) => { const w = weekdayOf(f, i, u); if (!w.n) return ''; if (!w.name) return `Your quietest days: ${list(w.calm.map((x) => `**${x.name}** (${m(x.average_per_day)} on average)`))}. Closing them would take away about **${m(Math.round(w.lost / 100) * 100)} of sales a month**, and not every customer will come back on another day.`; if (!w.row) return `You’re closed on ${w.name}s, so I have no sales to look at. Your quietest day, ${w.weak.name}, makes ${m(w.weak.average_per_day)}. Open three trial ${w.name}s, then compare with that figure, counting the extra pay.`; return `${w.name} makes **${m(w.row.average_per_day)}** on average: it’s your ${w.best ? 'best day' : w.worst ? 'quietest day' : `number ${w.rank} day out of ${w.n}`}. Keep it open as long as its margin covers that day’s pay.`; },
       average: (f) => { const b = f.before || {}, c = b.average_ticket ? (f.average_ticket / b.average_ticket - 1) * 100 : null; return `${P(f)}, your average ticket is **${m(f.average_ticket)}**${than(b, 'average_ticket')}.${c == null ? '' : Math.abs(c) < 1 ? ' That is about the same.' : ` That is ${p(Math.abs(c))} ${c > 0 ? 'more' : 'less'}.`} You made ${m(f.total)} in ${s(f.tickets, 'ticket', 'tickets')}.`; },
       tickets: (f) => (f.tickets ? `${P(f)}, you had **${s(f.tickets, 'ticket', 'tickets')}**${than(f.before, 'tickets')}. They come to ${m(f.total)}, or ${m(f.average_ticket)} each.` : ''),
@@ -28,12 +31,14 @@ export default (u, by) => {
       sure: (f, x) => { const g = counted(f, x), w = P(f); return `Yes, that is what the till recorded. ${w}: **${m(f.total)}** in ${s(f.tickets, 'ticket', 'tickets')}, with cancelled and refunded tickets taken out.${g == null ? '' : g > 0 ? ` You counted ${m(x)}, which is ${m(g)} more. Look for a sale made outside the till, a cancelled ticket, or the end of the evening: Kiwi’s day runs from 5am to 5am.` : ` You counted ${m(x)}: Kiwi has ${m(-g)} more. It is often the card, or the end of the evening: Kiwi’s day runs from 5am to 5am.`}`; },
     },
     item: {
+      ...pricing.en(u, by),
       cost: (f) => (typeof f.cost !== 'number' ? '' : `**${f.item}** costs you **${m(f.cost)}**${(f.main_ingredients || []).length ? `, mostly ${list(f.main_ingredients.slice(0, 3).map((x) => `${low(x.name)} (${m(x.cost)})`))}` : ''}. Sold at ${m(f.price)}, it leaves you ${m(f.margin_per_unit)}${vat(f)}.`),
       margin: (f) => (typeof f.cost !== 'number' ? '' : `**${f.item}** leaves you **${m(f.margin_per_unit)}** a sale, or ${p(f.margin_pct)}${vat(f)}. It sells at ${m(f.price)} and costs you ${m(f.cost)}.${f.last_30_days.sold ? ` With ${s(f.last_30_days.sold, 'sale', 'sales')} in 30 days, that is about **${m(f.last_30_days.sold * f.margin_per_unit)}**.` : ''}`),
       clearance: (f) => { const x = f.clearance_idea ? null : promo(f); return !x ? '' : x.then <= 0 ? `No: with ${p(x.pct)} off, **${f.item}** would sell at a loss. It costs you ${m(f.cost)}.` : `With ${p(x.pct)} off, **${f.item}** would leave you ${m(x.then)} instead of ${m(x.now)}: you would need to sell **${p(x.need)} more** to earn the same. You sold ${n(f.last_30_days.sold)} in 30 days.`; },
     },
     menu_review: { loss: (f) => (f.remove_all_cost_per_month ? `At most **${m(f.remove_all_cost_per_month)} of margin a month**, and probably less: most customers will order something else instead.` : 'Nothing: they no longer sell.') },
     profit: {
+      ...beat.profit,
       break_even: (f) => { const b = f.break_even_sales_per_day_with_vat, a = f.average_sales_per_day_with_vat; return b ? `You start making money at **${m(b)} of sales a day**. ${when(f.period)}, you averaged ${m(a)}: ${a >= b ? `${m(a - b)} above it` : `you are **${m(b - a)} a day** short`}.` : ''; },
       why: (f) => { const x = of100(f), o = (f.one_off_purchases_included || [])[0]; return x ? `Of every 100 MAD of sales without VAT: ${list([...x.top.map((y, i) => `${i ? n(y.pct) : `**${n(y.pct)}** go`} to ${low(name('cat', y.key))}`), x.rest ? `${n(x.rest)} to the rest` : ''])}. ${x.left > 0 ? `You keep **${n(x.left)}**` : 'You keep nothing'}, or ${m(f.result_before_income_tax)} ${on(f.period)}.${o ? ` The one-off purchase of ${m(o.amount)} weighs a lot: without it you would keep ${m(f.result_without_one_off)}.` : ''}` : ''; },
       margin: (f) => `${when(f.period)}, your margin is **${p(f.gross_margin_pct)}**: on ${m(f.sales_without_vat)} of sales without VAT, the goods cost you ${m(f.cost_of_goods)}. That leaves ${m(f.gross_margin)} to pay for everything else.`,
@@ -45,7 +50,7 @@ export default (u, by) => {
       afford: (f, x) => { const k = kept(f).amount; if (!(x > 0)) return ''; if (!(k > 0)) return empty(f); const j = Math.round(x / k * 30); return `**${m(x)}** is ${x > k * 1.5 ? `about ${s(Math.round(x / k * 10) / 10, 'month', 'months')} of what you keep` : `${p(x / k * 100)} of what you keep in a month, or ${s(Math.max(1, j), 'day', 'days')}`}. You keep ${keeps(f)}. First check what has to be paid by the end of the month.`; },
     },
     expenses: { ...average.en(u, name), biggest: (f) => { const B = f.biggest_bills || [], C = f.by_category || []; return B.length ? `${when(f.period)}, your biggest expense was **${B[0].to}**: **${m(B[0].amount)}** on ${d(B[0].date)}.${B.length > 1 ? ` Then ${list(B.slice(1, 3).map((x) => `${x.to} (${m(x.amount)})`))}.` : ''}${C.length > 1 ? ` By type: ${list(C.slice(0, 3).map((x) => `${low(name('cat', x.name))} ${m(x.amount)}`))}.` : ''}` : ''; } },
-    supplier_prices: { cost: (f) => { const x = (f.went_up || [])[0]; return x ? `This rise costs you **${m(x.extra_cost_per_month)} more a month**: you buy about ${n(x.bought_per_month, 0)} ${x.unit} of ${low(x.item)} a month, and ${x.unit === 'kg' ? 'each kilo' : 'each one'} costs ${m(x.price_now - x.price_before)} more.` : ''; } },
+    supplier_prices: { ...paying.en(u, by), cost: (f) => { const x = (f.went_up || [])[0]; return x ? `This rise costs you **${m(x.extra_cost_per_month)} more a month**: you buy about ${n(x.bought_per_month, 0)} ${x.unit} of ${low(x.item)} a month, and ${x.unit === 'kg' ? 'each kilo' : 'each one'} costs ${m(x.price_now - x.price_before)} more.` : ''; } },
     file: { bilan: () => ({ before: 'A balance sheet is made and signed with an accountant. I’m gathering everything they will ask for.' }) },
     goal: { per_day: (f) => `Aim for **${m(f.needed_per_day ?? f.per_open_day)} a day** on average.${(f.per_weekday || []).length ? ` By day: ${list(f.per_weekday.map((x) => `${x.weekday} ${n(x.target)}`))} MAD.` : ''}` },
     forecast: { profit: (f) => (f.left_after_vat_and_goods != null ? `${when(f.for)}, on about ${m(f.total)} of sales, you should keep **${m(f.left_after_vat_and_goods)}** once VAT and the goods are paid. Salaries and rent still have to come out of that.` : '') },

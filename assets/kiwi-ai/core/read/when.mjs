@@ -23,10 +23,10 @@ export function when(text, today, { future = false } = {}) {
   const day = (d, k, year) => { const n = Number(d); let mo = month(k, year), v = `${mo}-${String(n).padStart(2, '0')}`; if (!year && !future && v > today) v = `${+mo.slice(0, 4) - 1}${v.slice(4)}`; return n >= 1 && iso(at(v)) === v ? v : null; };
   /* « par mois », « chaque jour » : un rythme, pas une date. */
   const beat = (r, k) => { s = s.replace(r, (a) => { flags[k] = true; return '\u0001'.repeat(a.length); }); };
-  beat(re(`par mois|chaque mois|tous les mois|mensuel(?:le)?s?|mensuellement|per month|a month|each month|every month|monthly|kol chher|koll chher|kola chher|fch?h?er(?= *\\?)|f chh?[ae]r(?! *(?:li|lli|ja|lj|dyal|d ))|شهريا|شهري|الشهريه?|كل شهر|ف ?الشهر(?! *(?:اللي|لي|الجاي|الماضي|ديال|الف|هادا|هذا))|في الشهر(?! *(?:ال|اللي))`), 'perMonth');
-  beat(re(`par jour|chaque jour|tous les jours|quotidien(?:ne)?(?:ment)?|per day|a day|each day|every day|daily|kol nhar|koll nhar|f nhar|يوميا|كل يوم|فاليوم|فالنهار|في اليوم(?! *ال)`), 'perDay');
+  beat(re(`mois par mois|month by month|شهر بشهر|par mois|chaque mois|tous les mois|mensuel(?:le)?s?|mensuellement|per month|a month|each month|every month|monthly|kol chher|koll chher|kola chher|fch?h?er(?= *\\?)|f chh?[ae]r(?! *(?:li|lli|ja|lj|dyal|d ))|شهريا|شهري|الشهريه?|كل شهر|ف ?الشهر(?! *(?:اللي|لي|الجاي|الماضي|ديال|الف|هادا|هذا))|في الشهر(?! *(?:ال|اللي))`), 'perMonth');
+  beat(re(`jour par jour|day by day|nhar b ?nhar|يوم بيوم|نهار بنهار|par jour|chaque jour|tous les jours|quotidien(?:ne)?(?:ment)?|per day|a day|each day|every day|daily|kol nhar|koll nhar|f nhar|يوميا|كل يوم|فاليوم|فالنهار|ف النهار(?! *(?:اللي|لي))|في اليوم(?! *ال)`), 'perDay');
   beat(re(`par an|chaque annee|annuel(?:le)?(?:ment)?|a l annee|per year|a year|yearly|annual(?:ly)?|f l ?3am|f 3am|فالعام(?! *(?:اللي|لي|ال))|سنويا|في السنه(?! *ال)`), 'perYear');
-  beat(re(`par semaine|chaque semaine|toutes les semaines|hebdomadaire|per week|a week|weekly|f simana|kol simana|اسبوعيا|كل اسبوع|فالسيمانه(?! *(?:اللي|لي|الجا))`), 'perWeek');
+  beat(re(`semaine par semaine|week by week|par semaine|chaque semaine|toutes les semaines|hebdomadaire|per week|a week|weekly|f simana|kol simana|اسبوعيا|كل اسبوع|فالسيمانه(?! *(?:اللي|لي|الجا))`), 'perWeek');
 
   /* Une date écrite en chiffres. */
   take(re('(\\d{4})-(\\d{2})-(\\d{2})'), (_, a, b, c) => (iso(at(`${a}-${b}-${c}`)) === `${a}-${b}-${c}` ? `${a}-${b}-${c}` : null));
@@ -94,7 +94,7 @@ export function when(text, today, { future = false } = {}) {
   take(re('(?:le |pendant (?:le )?|during |f |au |l |في |ف|خلال )?(?:mois (?:de |du )?)?(?:ramadan|ramadane|ramdan|رمضان)(?: (20\\d\\d)| (?:de |of )?(?:cette annee|this year)| dernier| (?:ديال |ف|في )?(?:هاد العام|هذا العام|هذه السنه))?'), (_, yy) => ({ key: yy ? `ramadan_${yy}` : 'ramadan', ramadan: true }));
   take(re('avant hier|the day before yesterday|day before yesterday|wel lbare7|wlbare7|اول امس|ول البارح|لبارح لاول'), () => add(today, -2));
   take(re('apres demain|the day after tomorrow|day after tomorrow|b3d ghda|بعد غد|بعد غدا|من بعد غدا'), () => add(today, 2));
-  take(re('hiers?|ier|yesterday(?: s)?|lbare7|lbar7|lbareh|lbar[ae]h|elbare7|l?bareh|bare7|امس|البارح|لبارح|البارحه|بارح|يوم امس'), () => 'yesterday');
+  take(re('hiers?|ier|yesterday(?: s)?|lbare7|lbar7|lbareh|lbar[ae]h|elbare7|l?bareh|bare7|n?har li (?:fat|daz)|امس|البارح|لبارح|البارحه|بارح|يوم امس|(?:ف|في )?النهار (?:اللي|لي) (?:فات|داز)|اليوم الماضي'), () => 'yesterday');
   take(re(`demain(?: matin| soir)?|dmain|tomorrow(?: s)?|ghdd?a|lghedd?a|ghedda|${AP}(?:غدا|غد|الغد|غدوه)`), () => 'tomorrow');
   take(re(`aujourd ?hui|aujourdhui|auj|ajd|today(?: s)?|tonight|ce soir|ce matin|cet apres midi|du jour|de la journee|la journee|this (?:morning|evening|afternoon)|lyoum|lyom|lyouma|liouma|had nhar|nhar lyoum|${AP}(?:اليوم|ليوم|الليله|هاد النهار|النهار ديال اليوم)|هذا اليوم`), () => 'today');
   take(re(`(?:le |du |au )?mois (?:${LASTF})|(?:last|previous|past) month(?: s)?|(?:l)?ch?h?her ${LASTZ}|(?:الشهر|شهر) ${LASTA}|dernier mois`), () => 'last_month');

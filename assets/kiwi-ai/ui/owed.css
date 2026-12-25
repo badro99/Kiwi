@@ -3,6 +3,8 @@
 .k .down { color: var(--down); }
 .k .unitin { position: relative; display: block; } .k .unitin input { height: 54px; padding-inline: 16px 62px; border-radius: 16px; font-size: 22px; font-weight: 600; letter-spacing: -.03em; text-align: start; } .k .unitin i { position: absolute; inset-block: 0; inset-inline-end: 16px; display: grid; place-items: center; font-size: 15px; color: var(--ink3); pointer-events: none; } [dir="rtl"] .unitin input { padding-inline: 62px 16px; text-align: right; }
 .k .fld.have > span:first-child { font-size: 15px; font-weight: 500; color: var(--ink); }
+/* La moyenne : un trait en travers des barres, sous le doigt et sans texte (le grand chiffre la dit déjà). */
+.k .plot .mean { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--ink2); opacity: .55; pointer-events: none; text-decoration: none; }
 .k .plot .zero { stroke: var(--ink3); stroke-width: 1; stroke-dasharray: 3 4; fill: none; opacity: .8; } .k .plot .z0 { position: absolute; left: 0; transform: translateY(3px); font-size: 12px; line-height: 1; color: var(--ink3); }
 .k .spend > .wide { grid-column: 1 / -1; }
 .k .quiets { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; }

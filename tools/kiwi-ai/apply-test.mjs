@@ -28,6 +28,10 @@ test('« applique » et « annule » tapés valent le bouton', async () => {
   const p = await V.page({ pace: 0.2 }), k = kit(p), name = 'Kefta grillée', was = priceOf(name); await p.ask(`mets la kefta grillée à ${was + 5}`); await p.ask('oui, applique', false); await k.until(/C’est fait/); assert.equal(priceOf(name), was + 5);
   await p.ask('annule', false); await k.until(/Tout est comme avant/); assert.equal(priceOf(name), was); assert.equal(sent(name), 2); k.clean();
 });
+test('un prix conseillé, puis « oui fais-le » : c’est ce prix-là qui part, et « annule » le reprend', async () => {
+  const p = await V.page({ pace: 0.2 }), k = kit(p), name = 'Escalope milanaise', was = priceOf(name); await p.ask('à combien je dois vendre l’escalope milanaise ?'); const idea = Number(/Essayez (\d+) MAD/.exec(await k.text())[1]); assert.ok(idea > was && idea <= was * 1.1 + 1); assert.equal(sent(name), 0, 'un conseil ne change rien');
+  await p.ask('oui fais-le', false); await k.until(/C’est fait/); assert.equal(priceOf(name), idea); assert.equal(sent(name), 1); await p.ask('annule', false); await k.until(/Tout est comme avant/); assert.equal(priceOf(name), was); k.clean();
+});
 test('deux doigts sur le bouton : une seule écriture', async () => {
   const p = await V.page({ pace: 0.2 }), k = kit(p), name = 'Pastilla au poisson', was = priceOf(name); await p.ask(`mets la pastilla au poisson à ${was + 4}`); await p.in((root) => { const b = [...root.querySelectorAll('.it:last-child .act .btn')].pop(); b.click(); b.click(); }); await k.until(/C’est fait/); assert.equal(sent(name), 1); assert.equal(priceOf(name), was + 4); k.clean();
 });

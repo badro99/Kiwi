@@ -1,6 +1,8 @@
 /* Kiwi AI · la première phrase, en français. Elle répond à la question posée, pas à une question voisine. */
 import { strong, calm, seasons, of100, kept, fixedCosts, targetPerDay, weekdayOf, refusedBill, promo, deadline, gains, teamByHours, counted } from './figures.mjs';
 import { average } from '../say/spent.mjs';
+import { rhythm } from '../say/rhythm.mjs';
+import { paying, pricing } from '../say/price.mjs';
 export default (u, by) => {
   const { m, e, n, p, d, name, list } = u, { s, when, ref, left, late, due, row } = by, low = (t) => (/^(TVA|CNSS|Kiwi)/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
   const at = (x) => { const w = when(x); return /^(En|Au|Sur) /.test(w) ? low(w) : ref(x); }, P = (f) => `${when(f.period.name)}${f.period.in_progress ? ' jusqu’ici' : ''}`, h = (x) => String(x).replace('h', ' h'), vat = (f) => (f.vat_included_pct ? ' une fois la TVA retirée' : '');
@@ -10,8 +12,9 @@ export default (u, by) => {
   const TAX = { vat: (x) => `La TVA de ${x.period}`, ae: (x) => `Votre ${x.period}`, cnss: (x) => `La CNSS de ${x.period}`, cm: () => 'La cotisation minimale' };
 
   const why = (x) => list((x.codes || []).map((k) => name('refused', k)));
-  const lead = {
+  const beat = rhythm.fr(u, by), lead = {
     sales: {
+      ...beat.sales,
       open_day: (f, i) => { const w = weekdayOf(f, i, u); if (!w.n) return ''; if (!w.name) return `Vos jours les plus calmes : ${list(w.calm.map((x) => `**${x.name}** (${m(x.average_per_day)} en moyenne)`))}. Les fermer vous enlèverait environ **${m(Math.round(w.lost / 100) * 100)} de ventes par mois**, et tous vos clients ne reviendront pas un autre jour.`; if (!w.row) return `Vous êtes fermé le ${w.name}, je n’ai donc aucune vente à regarder. Votre jour le plus calme, le ${w.weak.name}, fait ${m(w.weak.average_per_day)}. Ouvrez trois ${w.name}s d’essai, puis comparez avec ce chiffre, en comptant les salaires en plus.`; return `Le ${w.name} vous fait **${m(w.row.average_per_day)}** en moyenne : c’est votre ${w.best ? 'meilleur jour' : w.worst ? 'jour le plus calme' : `${w.rank}e jour sur ${w.n}`}. Gardez-le ouvert tant que sa marge paie les salaires de la journée.`; },
       average: (f) => { const b = f.before || {}, c = b.average_ticket ? (f.average_ticket / b.average_ticket - 1) * 100 : null; return `${P(f)}, votre ticket moyen est de **${m(f.average_ticket)}**${than(b, 'average_ticket')}.${c == null ? '' : Math.abs(c) < 1 ? ' C’est presque pareil.' : ` C’est ${p(Math.abs(c))} de ${c > 0 ? 'plus' : 'moins'}.`} Vous avez fait ${m(f.total)} en ${s(f.tickets, 'ticket', 'tickets')}.`; },
       tickets: (f) => (f.tickets ? `${P(f)}, vous avez fait **${s(f.tickets, 'ticket', 'tickets')}**${than(f.before, 'tickets')}. Ils font ${m(f.total)}, soit ${m(f.average_ticket)} chacun.` : ''),
@@ -28,12 +31,14 @@ export default (u, by) => {
       sure: (f, x) => { const g = counted(f, x); return `Oui, c’est ce que la caisse a enregistré : ${low(P(f))}, **${m(f.total)}** en ${s(f.tickets, 'ticket', 'tickets')}, annulations et remboursements retirés.${g == null ? '' : g > 0 ? ` Vous avez compté ${m(x)} : il y a ${m(g)} d’écart. Cherchez une vente faite hors de la caisse, un ticket annulé, ou la fin de soirée : Kiwi compte la journée de 5 h à 5 h.` : ` Vous avez compté ${m(x)} : Kiwi en a ${m(-g)} de plus. C’est souvent la carte, ou la fin de soirée : Kiwi compte la journée de 5 h à 5 h.`}`; },
     },
     item: {
+      ...pricing.fr(u, by),
       cost: (f) => (typeof f.cost !== 'number' ? '' : `**${f.item}** vous coûte **${m(f.cost)}**${(f.main_ingredients || []).length ? `, surtout ${list(f.main_ingredients.slice(0, 3).map((x) => `${low(x.name)} (${m(x.cost)})`))}` : ''}. Vendu ${m(f.price)}, il vous laisse ${m(f.margin_per_unit)}${vat(f)}.`),
       margin: (f) => (typeof f.cost !== 'number' ? '' : `**${f.item}** vous laisse **${m(f.margin_per_unit)}** par vente, soit ${p(f.margin_pct)}${vat(f)}. Vendu ${m(f.price)}, il vous coûte ${m(f.cost)}.${f.last_30_days.sold ? ` Avec ${s(f.last_30_days.sold, 'vente', 'ventes')} en 30 jours, ça fait environ **${m(f.last_30_days.sold * f.margin_per_unit)}**.` : ''}`),
       clearance: (f) => { const x = f.clearance_idea ? null : promo(f); return !x ? '' : x.then <= 0 ? `Non : avec ${p(x.pct)} de remise, **${f.item}** se vendrait à perte. Il vous coûte ${m(f.cost)}.` : `Avec ${p(x.pct)} de remise, **${f.item}** vous laisserait ${m(x.then)} au lieu de ${m(x.now)} : il faudrait en vendre **${p(x.need)} de plus** pour gagner autant. Vous en avez vendu ${n(f.last_30_days.sold)} en 30 jours.`; },
     },
     menu_review: { loss: (f) => (f.remove_all_cost_per_month ? `Au plus **${m(f.remove_all_cost_per_month)} de marge par mois**, et sans doute moins : la plupart des clients prendront autre chose à la place.` : 'Rien : ils ne se vendent plus.') },
     profit: {
+      ...beat.profit,
       break_even: (f) => { const b = f.break_even_sales_per_day_with_vat, a = f.average_sales_per_day_with_vat; return b ? `Vous gagnez de l’argent à partir de **${m(b)} de ventes par jour**. ${when(f.period)}, vous en avez fait ${m(a)} en moyenne : ${a >= b ? `${m(a - b)} au-dessus` : `il vous manque **${m(b - a)} par jour**`}.` : ''; },
       why: (f) => { const x = of100(f), o = (f.one_off_purchases_included || [])[0]; return x ? `Sur 100 MAD de ventes sans TVA : ${list([...x.top.map((y, i) => `${i ? n(y.pct) : `**${n(y.pct)}**`} en ${low(name('cat', y.key))}`), x.rest ? `${n(x.rest)} dans le reste` : ''])}. ${x.left > 0 ? `Il vous en reste **${n(x.left)}**` : 'Il ne vous reste rien'}, soit ${m(f.result_before_income_tax)} ${at(f.period)}.${o ? ` L’achat exceptionnel de ${m(o.amount)} pèse lourd : sans lui, il resterait ${m(f.result_without_one_off)}.` : ''}` : ''; },
       margin: (f) => `${when(f.period)}, votre marge est de **${p(f.gross_margin_pct)}** : sur ${m(f.sales_without_vat)} de ventes sans TVA, la marchandise vous a coûté ${m(f.cost_of_goods)}. Il reste ${m(f.gross_margin)} pour payer tout le reste.`,
@@ -45,7 +50,7 @@ export default (u, by) => {
       afford: (f, x) => { const k = kept(f).amount; if (!(x > 0)) return ''; if (!(k > 0)) return empty(f); const j = Math.round(x / k * 30); return `**${m(x)}**, c’est ${x > k * 1.5 ? `environ ${s(Math.round(x / k * 10) / 10, 'mois', 'mois')} de ce qui vous reste` : `${p(x / k * 100)} de ce qui vous reste en un mois, soit ${s(Math.max(1, j), 'jour', 'jours')}`}. Il vous reste ${keeps(f)}. Regardez d’abord ce qui est à payer d’ici la fin du mois.`; },
     },
     expenses: { ...average.fr(u, name), biggest: (f) => { const B = f.biggest_bills || [], C = f.by_category || []; return B.length ? `${when(f.period)}, votre plus grosse dépense est **${B[0].to}** : **${m(B[0].amount)}** le ${d(B[0].date)}.${B.length > 1 ? ` Ensuite ${list(B.slice(1, 3).map((x) => `${x.to} (${m(x.amount)})`))}.` : ''}${C.length > 1 ? ` Par type : ${list(C.slice(0, 3).map((x) => `${low(name('cat', x.name))} ${m(x.amount)}`))}.` : ''}` : ''; } },
-    supplier_prices: { cost: (f) => { const x = (f.went_up || [])[0]; return x ? `Cette hausse vous coûte **${m(x.extra_cost_per_month)} de plus par mois** : vous achetez environ ${n(x.bought_per_month, 0)} ${x.unit} de ${low(x.item)} par mois, et ${x.unit === 'kg' ? 'chaque kilo' : 'chaque unité'} coûte ${m(x.price_now - x.price_before)} de plus.` : ''; } },
+    supplier_prices: { ...paying.fr(u, by), cost: (f) => { const x = (f.went_up || [])[0]; return x ? `Cette hausse vous coûte **${m(x.extra_cost_per_month)} de plus par mois** : vous achetez environ ${n(x.bought_per_month, 0)} ${x.unit} de ${low(x.item)} par mois, et ${x.unit === 'kg' ? 'chaque kilo' : 'chaque unité'} coûte ${m(x.price_now - x.price_before)} de plus.` : ''; } },
     file: { bilan: () => ({ before: 'Un bilan se fait et se signe avec un comptable. Je rassemble tout ce qu’il vous demandera.' }) },
     goal: { per_day: (f) => `Visez **${m(f.needed_per_day ?? f.per_open_day)} par jour** en moyenne.${(f.per_weekday || []).length ? ` Selon le jour : ${list(f.per_weekday.map((x) => `${x.weekday} ${n(x.target)}`))} MAD.` : ''}` },
     forecast: { profit: (f) => (f.left_after_vat_and_goods != null ? `${when(f.for)}, sur environ ${m(f.total)} de ventes, il devrait vous rester **${m(f.left_after_vat_and_goods)}** une fois la TVA et la marchandise payées. Les salaires et le loyer sont encore à retirer.` : '') },

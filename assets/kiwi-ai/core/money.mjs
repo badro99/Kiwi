@@ -1,6 +1,6 @@
 /* Kiwi AI · l'argent : ce qui reste vraiment, le seuil du jour, les dépenses, les fournisseurs qui
  * montent. Ce qu'il y aura en caisse quand il faudra payer : cash.mjs. */
-import { add, list, addMonth, monthEnd, periodName, monthName, against } from './period.mjs';
+import { add, list, addMonth, monthEnd, periodName, monthName, against, monthsIn } from './period.mjs';
 import { mad, r1, pct, match, group, net, noHouse, oneHouse, readPeriod, Ask, fold } from './sales.mjs';
 import { vatOf, r2 } from './items.mjs';
 import { spentOn, twin } from './spent-on.mjs';
@@ -76,7 +76,6 @@ function spentFor(said, year, charges) {
   const told = (e) => all(`${e.supplier || ''} ${e.note || ''}`); if (main || (named && w.length > 1)) return { ...box, planned }; if (year.some(told)) return { text: q, in: told, planned }; if (planned) return { text: q, in: told, planned }; return box ? { ...box, ...(named ? {} : { asked: q }) } : null;
 }
 /* Des mois entiers se comptent en mois ; le reste, en jours. */
-const monthsIn = (from, to) => (from.endsWith('-01') && monthEnd(to.slice(0, 7)) === to ? new Set(list(from, to).map((d) => d.slice(0, 7))).size : list(from, to).length / 30.4);
 /* Factures + équipe + charges qu'aucune facture ne dit encore (une facture d'électricité entrée remplace l'électricité prévue). */
 async function everything(shop, from, to, bills) {
   const first = await shop.firstDay(), start = first && first > from ? first : from; if (start > to) return null;
@@ -107,8 +106,13 @@ export async function expenses(shop, a = {}, lang = 'fr') {
 }
 
 /* Qui a augmenté, de combien, depuis quand, et ce que ça coûte par mois. */
-export async function supplierPrices(shop, a = {}) {
-  const from = add(shop.today, -(a.days || 365)), all = await shop.purchases(from, shop.today); if (!all.length) throw new Ask('no-purchases-yet', { hint: 'the owner has not entered purchase orders with prices' });
+/* « à combien j'achète le lait ? » sans facture détaillée : le prix écrit dans la fiche de stock, et on le dit. */
+async function sheetPrice(shop, said, period, lang) {
+  const L = ((await shop.doc('stock')) || {}).items || [], x = L.find((y) => y.name === match(said, L.map((y) => y.name))[0]); if (!x || !(Number(x.costPerUnit) > 0)) return null; const v = r2(Number(x.costPerUnit)), row = { item: x.name, supplier: '', unit: x.unit, price_before: v, price_now: v, change_pct: 0 };
+  return { facts: { paid_now: [{ item: x.name, unit: x.unit, price: v, from: 'the stock sheet: no dated purchase with a price' }], ...(period ? { bought: { period: periodName(readPeriod(shop, period), shop.today, lang), item: x.name, quantity: 0, unit: x.unit, amount: 0, suppliers: [] } } : {}) }, card: { type: 'prices', rows: [row] } };
+}
+export async function supplierPrices(shop, a = {}, lang = 'fr') {
+  const from = add(shop.today, -(a.days || 365)), all = await shop.purchases(from, shop.today); if (a.item && !a.supplier && !match(a.item, [...new Set(all.map((l) => l.label))]).length) { const x = await sheetPrice(shop, a.item, a.period, lang); if (x) return x; } if (!all.length) throw new Ask('no-purchases-yet', { hint: 'the owner has not entered purchase orders with prices' });
   let names = [...new Set(all.map((l) => l.label))]; const suppliers = [...new Set(all.map((l) => l.supplier))]; let sel = all;
   if (a.supplier) { const n = oneHouse(a.supplier, suppliers); if (!n) throw noHouse(a.supplier, suppliers); sel = sel.filter((l) => l.supplier === n); } if (a.item) { const n = match(a.item, names); if (!n.length) throw new Ask('ingredient-unknown', { asked: String(a.item).slice(0, 60) }); sel = sel.filter((l) => l.label === n[0]); if (!sel.length) throw new Ask('ingredient-unknown', { asked: n[0] }); }
   names = [...new Set(sel.map((l) => l.label + '|' + l.supplier))]; const out = [];
@@ -117,7 +121,9 @@ export async function supplierPrices(shop, a = {}) {
     const cheaper = all.filter((l) => l.label === last.label && l.supplier !== last.supplier && l.day >= add(shop.today, -90)).sort((x, y) => x.unit_cents - y.unit_cents)[0];
     out.push({ item: last.label, supplier: last.supplier, unit: last.unit, price_before: mad(first), price_now: mad(now), change_pct: pct(now, first), first_change: steps.length ? steps[0].day : undefined, steps: steps.length ? steps.slice(-5).map((l) => ({ date: l.day, price: mad(l.unit_cents) })) : undefined, bought_per_month: r1(per), extra_cost_per_month: r2((now - first) / 100 * per), ...(cheaper && cheaper.unit_cents < now ? { cheaper_at: { supplier: cheaper.supplier, price: mad(cheaper.unit_cents) } } : {}), _s: L.map((l) => ({ d: l.day, v: mad(l.unit_cents) })) });
   }
-  const up = out.filter((x) => x.price_now > x.price_before).sort((x, y) => y.extra_cost_per_month - x.extra_cost_per_month), facts = { since: from, went_up: up.slice(0, 6).map(({ _s, ...x }) => x), went_down: out.filter((x) => x.price_now < x.price_before).slice(0, 4).map(({ _s, ...x }) => x), unchanged: out.filter((x) => x.price_now === x.price_before).slice(0, 8).map((x) => x.item), extra_cost_per_month_total: r2(up.reduce((t, x) => t + x.extra_cost_per_month, 0)) };
+  let got = null; if (a.item && a.period) { const p = readPeriod(shop, a.period), L = sel.filter((l) => l.day >= p.from && l.day <= p.to); got = { period: periodName(p, shop.today, lang), item: sel[0].label, quantity: r1(L.reduce((t, l) => t + l.qty, 0)), unit: sel[0].unit, amount: mad(L.reduce((t, l) => t + l.qty * l.unit_cents, 0)), suppliers: [...new Set(L.map((l) => l.supplier))] }; }
+  const paid = a.item ? out.map((x, i) => ({ item: x.item, supplier: x.supplier, unit: x.unit, price: x.price_now, last_bought: x._s[x._s.length - 1].d, bought_since: x._s[0].d, ...(x.price_now !== x.price_before ? { price_before: x.price_before, change_pct: x.change_pct, changed_since: x.first_change, extra_cost_per_month: x.extra_cost_per_month } : {}), ...(x.cheaper_at ? { cheaper_at: x.cheaper_at } : {}) })).sort((x, y) => (x.last_bought < y.last_bought ? 1 : -1)).slice(0, 4) : null;
+  const up = out.filter((x) => x.price_now > x.price_before).sort((x, y) => y.extra_cost_per_month - x.extra_cost_per_month), facts = { since: from, ...(paid ? { paid_now: paid } : {}), ...(got ? { bought: got } : {}), went_up: up.slice(0, 6).map(({ _s, ...x }) => x), went_down: out.filter((x) => x.price_now < x.price_before).slice(0, 4).map(({ _s, ...x }) => x), unchanged: out.filter((x) => x.price_now === x.price_before).slice(0, 8).map((x) => x.item), extra_cost_per_month_total: r2(up.reduce((t, x) => t + x.extra_cost_per_month, 0)) };
   return { facts, card: { type: 'prices', rows: (up.length ? up : out).slice(0, 5).map(({ _s, ...x }) => ({ ...x, series: _s.slice(-60) })) } };
 }
 

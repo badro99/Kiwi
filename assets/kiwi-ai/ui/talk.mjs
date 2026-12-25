@@ -16,7 +16,7 @@ export function talkView(x, old = null, shop = null) {
   /* pics : combien de photos partent avec. Une conversation rouverte n'a plus les images : elle garde le mot. */
   function user(text, pics = 0) { if (blank) { blank.remove(); blank = null; } const shots = Array.from({ length: pics }, () => shotButton(x)), b = h('div', { class: 'me' }, pics ? h('div', { class: ['shots', pics > 1 && 'many'] }, shots.map((s) => s.el)) : h('div', { class: 'bubble', dir: 'auto' }, String(text).replace(/ ([?!:;»])/g, '\u00a0$1'))); b.shots = shots; list.append(b); return b; }
   /* Ce qu'on garde d'un échange : de quoi comprendre « et hier ? », de quoi rouvrir la conversation demain. */
-  function keep(t) { T.turns.push(t); if (t.calls.length) T.prev = { calls: t.calls, focus: t.focus || null, lang: t.lang }; }
+  function keep(t) { T.turns.push(t); if (t.calls.length) T.prev = { calls: t.calls, focus: t.focus || null, lang: t.lang, held: t.held || null }; }
   /* Les trois derniers échanges, pour l'IA. */
   function said() { return T.turns.slice(-3).flatMap((t) => [{ role: 'user', text: t.q }, { role: 'kiwi', text: t.text.slice(0, 900), calls: t.calls.slice(0, 3) }]); }
   /* Une réponse qui s'écrit : étapes, texte, fiches, suites. */

@@ -9,7 +9,7 @@ import { stranger } from './people.mjs';
 import { isCategory } from '../../expenses/engine.js';
 import { spentOn } from './spent-on.mjs';
 import { breakEven } from './even.mjs';
-import { goods, noItem, shelvesOf, vatOf, r2, stock, roundPrice, whatIfIngredient } from './items.mjs';
+import { goods, noItem, shelvesOf, vatOf, r2, reachPrice, stock, whatIfIngredient } from './items.mjs';
 import { goal as goalFor } from './ahead.mjs';
 import { wages } from './money.mjs';
 import { profileOf } from './tax-who.mjs';
@@ -68,7 +68,7 @@ async function prices(shop, a, T, whole) {
   const own = (x) => (T.to && T.to.get(x.name)) ?? null; const aim = Number(a.target_margin_pct) > 0 && Number(a.target_margin_pct) < 95 ? Number(a.target_margin_pct) / 100 : null; if (aim != null) { const blind = picked.filter((x) => x.cost == null); if (blind.length === picked.length) throw new Ask('cost-unknown', { items: blind.slice(0, 4).map((x) => x.name) }); }
   if (a.new_price == null && !a.add && !pc && aim == null && !picked.some((x) => own(x) != null)) throw new Ask('which-price', { items: picked.slice(0, 6).map((x) => ({ name: x.name, price: x.price })) });
   const every = picked.filter((x) => aim == null || x.cost != null).map((x) => {
-    const to = r2(own(x) != null ? own(x) : aim != null ? roundPrice(x.cost / (1 - aim) * (1 + vat.at(x.cat, shop.today) / 100)) : a.new_price != null ? Number(a.new_price) : a.add ? x.price + Number(a.add) : coin(x.price * (1 + pc / 100))), k = 1 + vat.at(x.cat, shop.today) / 100, s = sold(x.name), q = s ? s.q : 0, was = x.price / k, will = to / k;
+    const to = r2(own(x) != null ? own(x) : aim != null ? reachPrice(x.cost / (1 - aim) * (1 + vat.at(x.cat, shop.today) / 100)) : a.new_price != null ? Number(a.new_price) : a.add ? x.price + Number(a.add) : coin(x.price * (1 + pc / 100))), k = 1 + vat.at(x.cat, shop.today) / 100, s = sold(x.name), q = s ? s.q : 0, was = x.price / k, will = to / k;
     return { id: x.id, name: x.name, src: x.from, from: x.price, to, cost: x.cost, q, margin_before: x.cost == null || !(was > 0) ? null : r1((was - x.cost) / was * 100), margin_after: x.cost == null || !(to > 0) ? null : r1((will - x.cost) / will * 100), margin_left: x.cost == null ? null : r2(will - x.cost), effect: r2((to - x.price) / k * q) };
   });
   if (every.some((x) => !(x.to > 0) || x.to > 1e6)) throw new Ask('price-not-possible', { got: every.filter((x) => !(x.to > 0) || x.to > 1e6).slice(0, 4).map((x) => ({ name: x.name, new_price: x.to })) });

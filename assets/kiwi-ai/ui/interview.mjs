@@ -69,7 +69,7 @@ export function interview(x, onend, o = {}) {
   /* ── ce que Kiwi sait, relu après chaque réponse ── */
   async function read() { const [p, d] = await x.call([{ name: 'taxes', args: { what: 'profile' } }, { name: 'taxes', args: { what: 'dates' } }]); if (!p.card) return p.ask || 'failed'; S.c = p.card; S.D = d.card || null; if (!Object.keys(todo).length) S.A = { ...p.card.answers }; return null; }
   async function start() {
-    el.replaceChildren(h('div', { class: 'hero ivh sk' }, h('div', { class: 'glow' }), mark('work xl'))); const err = await read();
+    el.replaceChildren(h('div', { class: 'hero ivh sk' }, h('div', { class: 'glow' }), mark('work xl'))); const err = await read(); await x.lifted();
     if (err) { el.replaceChildren(h('div', { class: 'cols' }, h('div', { class: 'card calm' }, icon('cloud_off'), h('span', null, x.w(err === 'offline' ? 'offline' : err === 'owner-only' ? 'ownerOnly' : 'failed')), btn(x.w('retry'), { cls: 'sm', onclick: start })))); return; }
     el.replaceChildren(top, body); if (o.at && S.c.done && flow(S.A, S.c).includes(o.at)) { S.edit = true; show(o.at); } else show(missing({ ...S.c, answers: S.A })[0] || 'recap');
   }
