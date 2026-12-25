@@ -1,16 +1,16 @@
 /* Kiwi AI · ce que le patron valide : écrit une fois, au bon endroit, par lui seul.
  *
- *   node tools/kiwi-ai/save-test.mjs
+ *   node tools/kiwi-ai-save-test.mjs
  *
  * La vraie route (functions/api/agent/save.js) sur les deux commerces d'essai, avec de vraies sessions. */
 import assert from 'node:assert/strict';
-import { localShops } from './shop-local.mjs';
-import { NOW } from './world.mjs';
-import { openShop } from '../../functions/api/agent/_shop-data.js';
-import { lookup } from '../../functions/api/agent/_door.js';
-import { onRequestPost } from '../../functions/api/agent/save.js';
-import { mergeDocs } from '../../assets/expenses/engine.js';
-import { makeSession, tillToken, employeeToken, SESS_COOKIE, TILL_COOKIE, EMPLOYEE_COOKIE } from '../../functions/auth/_lib.js';
+import { localShops } from './kiwi-ai/shop-local.mjs';
+import { NOW } from './kiwi-ai/world.mjs';
+import { openShop } from '../functions/api/agent/_shop-data.js';
+import { lookup } from '../functions/api/agent/_door.js';
+import { onRequestPost } from '../functions/api/agent/save.js';
+import { mergeDocs } from '../assets/expenses/engine.js';
+import { makeSession, tillToken, employeeToken, SESS_COOKIE, TILL_COOKIE, EMPLOYEE_COOKIE } from '../functions/auth/_lib.js';
 
 const L = await localShops(), KEY = 'banc-ecriture-kiwi-ai-secret-01', env = { ...L.env, AUTH_SECRET: KEY }, db = L.db, shop = L.shops.atlas.merchant, next = L.shops.nour.merchant, sid = (c) => c.repeat(32);
 const sess = async (acc, s) => `${SESS_COOKIE}=${await makeSession(acc, KEY, 0, s)}`, owner = await sess('acc-atlas', sid('b')), neighbour = await sess('acc-nour', sid('e'));
@@ -57,7 +57,7 @@ await test('une dépense : dans le registre de la page Dépenses, une seule fois
 });
 await test('le relevé du fournisseur suit : inscrit une fois, retiré avec la dépense, jamais bloquant', async () => {
   const L2 = () => db.prepare("SELECT direction, amount_cents, archived FROM money_ledger WHERE merchant = ? AND expense_id = 'kai_rel' AND archived = 0 ORDER BY direction").all(shop).map((r) => [r.direction, r.amount_cents]), row = { date: '2026-12-23', amountCents: 84000, category: 'drinks', method: 'transfer', supplier: 'Distrib Boissons', note: '' };
-  const { createSupplier } = await import('../../functions/api/_suppliers.js'); if (!db.prepare('SELECT 1 FROM suppliers WHERE merchant = ? AND name = ?').get(shop, 'Distrib Boissons')) await createSupplier(env, shop, { name: 'Distrib Boissons' }, { source: 'banc' });
+  const { createSupplier } = await import('../functions/api/_suppliers.js'); if (!db.prepare('SELECT 1 FROM suppliers WHERE merchant = ? AND name = ?').get(shop, 'Distrib Boissons')) await createSupplier(env, shop, { name: 'Distrib Boissons' }, { source: 'banc' });
   const one = await post(owner, { op: 'expense', id: 'kai_rel', row }); assert.equal(one.linked, true); assert.deepEqual(L2(), [['in', 84000], ['out', 84000]]); await post(owner, { op: 'expense', id: 'kai_rel', row }); assert.equal(L2().length, 2, 'un double appui ne double pas le relevé');
   await post(owner, { op: 'expense', id: 'kai_rel', off: true }); assert.deepEqual(L2(), []); const none = await post(owner, { op: 'expense', id: 'kai_sans', row: { ...row, supplier: 'Marjane' } }); assert.deepEqual([none.status, none.linked], [200, false], 'un nom sans fiche n’en crée pas une'); await post(owner, { op: 'expense', id: 'kai_sans', off: true });
 });
@@ -94,7 +94,7 @@ await test('le numéro CNSS et la famille d’un salarié : au patron seul, sur 
   for (const bad of [{ cnss: '123' }, { cnss: '12345678901' }, { family: 7 }, { family: -1 }, { family: '2' }, { family: 1.5 }]) assert.equal((await put(bad)).status, 400, JSON.stringify(bad)); for (const id of ['__', '', null, 'a b', { x: 1 }, '__proto__', 'constructor']) assert.equal((await post(owner, { op: 'person', id, family: 1 })).status, 400, JSON.stringify(id)); assert.equal(doc('kiwiai').people[who.id].family, 3);
   /* Le bulletin les porte ; ce que lit le modèle, non. */
   const F = await lookup(await open(), 'file', { kind: 'payslip', person: who.name, period: '2026-11' }, 'fr', { owner: true }); assert.equal(F.card.person.cnss, '123456789'); assert.doesNotMatch(JSON.stringify(F.facts), /123456789/); const T2 = await lookup(await open(), 'team', {}, 'fr', { owner: true }); assert.doesNotMatch(JSON.stringify(T2), /123456789/);
-  const { onRequestGet } = await import('../../functions/api/store.js'), r = await onRequestGet({ env, request: new Request(`https://kiwi.test/api/store?merchant=${shop}&feature=kiwiai`, { headers: { Cookie: `${TILL_COOKIE}=${await tillToken(KEY, shop)}` } }) }); assert.ok(r.status >= 400, `une caisse lit la mémoire : ${r.status}`); assert.doesNotMatch(await r.text(), /123456789/);
+  const { onRequestGet } = await import('../functions/api/store.js'), r = await onRequestGet({ env, request: new Request(`https://kiwi.test/api/store?merchant=${shop}&feature=kiwiai`, { headers: { Cookie: `${TILL_COOKIE}=${await tillToken(KEY, shop)}` } }) }); assert.ok(r.status >= 400, `une caisse lit la mémoire : ${r.status}`); assert.doesNotMatch(await r.text(), /123456789/);
   await put({ cnss: null, family: 0 }); assert.equal(doc('kiwiai').people[who.id], undefined, 'vidé, il ne reste rien'); assert.deepEqual({ ...doc('kiwiai'), people: undefined, at: undefined }, { ...was, people: undefined, at: undefined });
 });
 console.log(`\n${n} groupes, tout est juste.`);

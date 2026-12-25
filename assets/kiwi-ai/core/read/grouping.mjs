@@ -7,7 +7,7 @@
 import { motif } from './norm.mjs';
 
 const BY = '(?:par|per|by|selon|suivant|for each|for every|each|every|pour chaque|chaque|d chaque|de chaque|kol|koll|kola|dyal kol|dyal koll|d kol|7asab|7sab|hasab|hsab|3la 7sab|b)', AR = '(?:حسب|علي حسب|بحسب|ل?كل|ديال كل|ف كل|فكل|من كل|عند كل)';
-const G = [
+const /** @type {any} */ G = [
   ['weekday', `${BY} jours? de (?:la )?semaine|${BY} (?:day of the week|weekday)`, `${AR} (?:ايام|يوم من ايام) (?:ال)?(?:اسبوع|سيمانه)`],
   ['seller', `${BY} (?:serveu\\w*|vendeu\\w*|employee?s?|caissi\\w*|personnes?|waiters?|servers?|sellers?|cashiers?|staff(?: member)?|person|employe\\w*|membre\\w*|serbay\\w*|khddam\\w*|wa7e?d|we7da)|${BY} (?:team )?member`, `${AR} (?:ال)?(?:بايع|بياع|موظف|نادل|سيرفور|سرباي|خدام|واحد|وحده|شخص|مستخدم|كيسيي|الموظفين|البياعه|البايعين|السيرفورات)\\S*`],
   ['hour', `heure par heure|hour by hour|hourly|horaires?(?= (?:des ventes|sales))|${BY} (?:heures?|hours?|sa3a|sa3at|swaye3|creneaux?(?: horaires?)?|tranches? horaires?)`, `ساعه بساعه|${AR} (?:ال)?(?:ساعه|ساعات|سوايع)|بالساعه|بالسوايع`],

@@ -48,7 +48,7 @@ export function shorten(facts, max = FACTS) {
 const KEEP = new Set(['propose', 'message', 'file', 'open']);
 const CLAIM = /\b(?:j['’]ai (?:bien )?(?:chang|modifi|envoy|appliqu|enregistr|suppr|déclar)|i(?:['’]ve| have) (?:changed|updated|sent|applied|saved|removed|filed))/i;
 
-export async function converse({ shop, W, people = {}, owner = true, lang = 'fr', q, history = [], guess = null, notes = [], look, run, settle = () => {}, emit = () => {}, model = BRAIN }) {
+export async function converse(/** @type {any} */ { shop, W, people = {}, owner = true, lang = 'fr', q, history = [], guess = null, notes = [], look, run, settle = () => {}, emit = () => {}, model = BRAIN }) {
   const mask = makeMask(people), known = makeKnown(), results = [];
   /* Les réglages d'une recherche, écrits pour le modèle : sans un nom, et jamais plus longs que ça. */
   const sealed = (c) => JSON.stringify(mask.args(cleanArgs(c.name, c.args), (TOOLS[c.name] || {}).p)).slice(0, SETTINGS);
@@ -77,7 +77,7 @@ export async function converse({ shop, W, people = {}, owner = true, lang = 'fr'
 
   let shown = '', dropped = [], used = null, turn = 0, limit = TURNS, fixed = false, spareTurn = false; const cut = [];
   for (; turn < limit; turn++) {
-    const final = turn === limit - 1; let wait = '', said = '', held = results.length ? null : [], mute = false, markup = false;
+    const final = turn === limit - 1; let wait = '', said = '', /** @type {any} */ held = results.length ? null : [], mute = false, markup = false;
     /* Une phrase prête : ses chiffres sont-ils connus ? La première compte plus que les autres : sans elle, la réponse n'a pas de tête, alors on se tait et on fait réécrire. */
     const put = (piece) => {
       if (/<\/?\s?｜|DSML/.test(piece)) { markup = true; return; } const bad = unsupported(mask.show(piece), known);

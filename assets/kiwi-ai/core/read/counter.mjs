@@ -5,6 +5,7 @@
  * Elles passent juste avant everyday.mjs. `x` : l'article dit (`it`, `item`), l'ingrédient, la période d'un classement (`month`). */
 import { motif as M } from './norm.mjs';
 import { HOURQ, truly } from './used.mjs';
+import { held, near } from './owing.mjs';
 
 /* ── ce que je dois ── */
 const BILLW = M('factures?|bills?|invoices?|fatour\\w*|facturat?', '(?:ب|ل)?(?:ال)?(?:فاتور|فواتير|فاكتور)\\S*');
@@ -69,7 +70,7 @@ export function counter(c, go, x) {
 
   /* ── ce que je dois aux fournisseurs ── */
   if (!how && !iff && !sum && !cl && !who && !(it && it.full) && !(past && !FAIR.test(past)) && !has('vat', 'tax', 'cnss', 'deduct', 'price', 'stock', 'sale', 'client', 'salary', 'order', 'cost', 'delivery', 'add', 'write', 'remind', 'team', 'file')) {
-    const house = has('supplier') || !!sup, until = x.ahead ? P : undefined;
+    const house = has('supplier') || !!sup, until = P && (x.ahead || near(P, W.today)) ? P : undefined;
     if (house && (say(TOPAY) || has('left') || say(BEHIND) || say(IOWE) || has('paid') && !past && !has('howmuch') && (has('is') || say(ALLOF))) || bill && (say(TOPAY) || has('late') || say(BEHIND)) || say(IOWE) && say(ANYONEW) && !P) return go('owed', { free: 1, supplier: sup ? sup.names[0] : undefined, until }, null, 0.9);
     if (say(IOWE) && x.ahead) return go('cash_ahead', { free: 1, until: P }, 'bills', 0.88);
   }
@@ -94,8 +95,8 @@ export function counter(c, go, x) {
 
   /* ── l'argent jusqu'à la fin du mois ── */
   if (!named && !iff && !has('sale', 'client', 'stock', 'goal', 'supplier', 'vat', 'tax', 'cnss', 'hire', 'item', 'buy', 'team', 'profit')) {
-    const until = P && (x.ahead || AHEAD.test(P) || P > W.today) && !FAIR.test(P) || P === 'this_year' ? P : undefined;
-    if (say(INHAND) && (all(SURVIVE) || has('month')) || all(SURVIVE) && (big || say(CASHWORD)) && (P || has('month')) || say(OUTGO) && (P || has('month')) && !(past && !FAIR.test(past) && !until) && !has('late')) return go('cash_ahead', { free: 1, until, cash_now: all(SURVIVE) || say(INHAND) ? big : undefined }, all(SURVIVE) || say(INHAND) || big ? null : 'bills', 0.9);
+    const until = P && (near(P, W.today) || (x.ahead || AHEAD.test(P) || P > W.today) && !FAIR.test(P)) || P === 'this_year' ? P : undefined;
+    if (say(INHAND) && (all(SURVIVE) || has('month')) || all(SURVIVE) && (big || say(CASHWORD)) && (P || has('month')) || say(OUTGO) && (P || has('month')) && !(past && !FAIR.test(past) && !until) && !has('late')) return go('cash_ahead', { free: 1, until, cash_now: all(SURVIVE) || say(INHAND) ? held(c) : undefined }, all(SURVIVE) || say(INHAND) || big ? null : 'bills', 0.9);
   }
   if (!named && !sum && !pc.length && !how && !iff && !has('client', 'stock', 'vat', 'tax', 'supplier', 'goal', 'cash', 'drawer')) {
     if (say(NEEDSELL) && say(COVER)) return go('profit', { free: 1, period: monthly }, 'break_even', 0.9);

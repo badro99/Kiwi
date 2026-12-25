@@ -4,13 +4,13 @@
  * s'ouvrir, lui dit quelle boutique, quelle langue et quelle personne, et lui prête ce que seul le
  * tableau de bord sait faire : écrire un prix dans la carte ou le catalogue, ouvrir une page.
  *
- * assets/agent.js passe toujours son propre tiroir (`classic`) : il s'ouvre à la place de Kiwi AI quand
+ * Ses boutons sont ceux d'assets/agent.js, qui passe toujours son propre tiroir (`classic`) : il s'ouvre à la place de Kiwi AI quand
  * celui-ci ne peut pas, soit la démonstration locale, la vue équipe, le mode confidentialité (chiffres
  * masqués, que cette page-ci ne masquerait pas), ou un fichier qui ne charge pas.
  * localStorage.kiwiAi = 'classic' garde l'ancien partout, sans mise en ligne. */
 (function () {
   'use strict';
-  const APP = 'assets/kiwi-ai/kiwi-ai.js', PRINT = 'hee1d988f8a', USED = 'kiwiAiUsed', SLOW = 15000; /* PRINT : écrite par tools/build-kiwi-ai.mjs */
+  const APP = 'assets/kiwi-ai/kiwi-ai.js', PRINT = 'h1e08b094b8', USED = 'kiwiAiUsed', SLOW = 15000; /* PRINT : écrite par tools/build-kiwi-ai.mjs */
   const html = document.documentElement, W = window;
   const mem = (k) => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } };
   const slug = () => { try { return String(W.KiwiCloudDoc.currentSlug() || ''); } catch (_) { return ''; } };
@@ -129,6 +129,8 @@
       if (!can()) return classic(q || undefined); return start(classic, q.trim() ? { ask: q.trim() } : {});
     },
   };
+  /* assets/agent.js s'exécute avant celui-ci (même vague, plus haut dans la page) : ses boutons passent par cette porte. */
+  if (W.KiwiAgent) W.KiwiAgent.front = W.KiwiAIHost.open;
 
   /* ── une photo jointe à la question de l'accueil (trombone, glissée ou collée) s'ouvre dans Kiwi AI, qui la lit aussitôt.
    * assets/agent-voice.js la gardait pour un envoi dont la réponse s'écrivait dans un tiroir resté fermé : rien ne s'affichait. ── */

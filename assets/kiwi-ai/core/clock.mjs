@@ -6,7 +6,7 @@
 export const going = (x, live = x && x.in_progress) => !!live && !/\d+ \S+ .*\d+ \S+|^(?:du|from|من|men) \d|^(?:depuis|since|منذ) /.test(String((x && x.name) || x || ''));
 export function hoursOf(text) {
   const m = /^(\d{1,2})?-(\d{1,2})?$/.exec(String(text == null ? '' : text).replace(/\s|h/gi, '')); if (!m || (m[1] == null && m[2] == null)) return null;
-  const from = m[1] == null ? null : Number(m[1]), to = m[2] == null ? null : Number(m[2]); return from > 24 || to > 24 || from === to ? null : { from, to };
+  const /** @type {any} */ from = m[1] == null ? null : Number(m[1]), /** @type {any} */ to = m[2] == null ? null : Number(m[2]); return from > 24 || to > 24 || from === to ? null : { from, to };
 }
 /* Cette heure est-elle dans la fenêtre ? `cutoff` : l'heure où la journée du commerce commence. */
 export function within(h, cutoff) { const at = (x) => (((x % 24) - cutoff + 24) % 24), a = h.from == null ? 0 : at(h.from), b = h.to == null || at(h.to) === 0 ? 24 : at(h.to); return (hour) => at(hour) >= a && at(hour) < b; }

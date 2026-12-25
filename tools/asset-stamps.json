@@ -176,8 +176,8 @@
     "sha": "30c8de89f6b2d25b"
   },
   "assets/agent.js": {
-    "v": "80",
-    "sha": "306c7c1c322d2ba7"
+    "v": "81",
+    "sha": "5a7c3661da8c6327"
   },
   "assets/agent/ui.js": {
     "v": "29",
@@ -1700,8 +1700,8 @@
     "sha": "f535becbfb9577bb"
   },
   "assets/kiwi-ai/host.js": {
-    "v": "8",
-    "sha": "399afcf45cb975af"
+    "v": "9",
+    "sha": "6189fd599491a583"
   },
   "assets/kiwi-chime.js": {
     "v": "4",
@@ -2272,8 +2272,8 @@
     "sha": "c56bafc894d533ba"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "679",
-    "sha": "e45fe13c342c5fea"
+    "v": "680",
+    "sha": "d51fa8512e83415f"
   },
   "assets/pages/tables-data.js": {
     "v": "7",

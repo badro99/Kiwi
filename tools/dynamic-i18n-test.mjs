@@ -26,6 +26,8 @@ const BASE = path.join(ROOT, 'tools/dynamic-i18n-baseline.json');
 const translated = /^(?:t|tr|courseTr|dt|mt|ui|translate|translateCore|i18n|L|text|formatMessage|employeePick|ozonLabel|kkt|kt|dlvT|counterTr)$/; // counterTr : KiwiCaisseLang.tr (caisse/counter-flow.js) ; kkt, kt : KiwiKit.t par clé (caisse-kitchen.js, pos-boutique/me-menu.js) ; courseTr : KiwiCaisseLang.tr (caisse/courses.js)
 // An icon helper takes a Material Symbols name (« storefront », « lock »), never text a person reads.
 const iconCall = /^(?:icon|materialIcon|itSvg|logoHTML)$/; // logoHTML(platformId) draws a delivery platform's logo (assets/delivery.js)
+// Kiwi AI writes every word through w(key) (assets/kiwi-ai/ui/words*.mjs: French, English and Arabic side by side, one line per key).
+const kiwiAi = /^assets\/kiwi-ai\//;
 const visibleKeys = /^(?:title|desc|description|message|body|content|html|label|text|confirmText|cancelText|placeholder)$/;
 const prop = n => ts.isPropertyAccessExpression(n) ? n.name.text : ts.isElementAccessExpression(n) && ts.isStringLiteral(n.argumentExpression) ? n.argumentExpression.text : '';
 const name = n => ts.isIdentifier(n) ? n.text : prop(n);
@@ -48,7 +50,7 @@ export function scan(source, filename = 'fixture.js') {
   const css = (t) => /^\s*(?:@media|@keyframes|[.#\[:*a-z][^{}]*)\{[^{}]*[:;}]/i.test(t) && !/[{}]\s*[A-ZÀ-Ý][a-zà-ÿ]+\s+[a-zà-ÿ]{2,}/.test(t);
   function raw(n, html, seen = new Set()) {
     if (!n) return false;
-    if (ts.isStringLiteralLike(n)) return !html && css(n.text) ? false : words(n.text, html);
+    if (ts.isStringLiteralLike(n)) return !html && css(n.text) || n.text === 'Kiwi AI' ? false : words(n.text, html); // « Kiwi AI »: the product's name, the same in every language
     // In HTML, read the template whole (each ${…} as \u0001): a ${…} inside a tag
     // (« <i style="--c:${c}"> ») must not leave half a tag to read as words.
     // A ${…} that sits inside a tag (« class="${on ? 'is-done' : ''}" », « ${busy ? 'disabled' : ''} ») is an
@@ -90,7 +92,7 @@ export function scan(source, filename = 'fixture.js') {
       if (iconCall.test(name(n.expression)) || /^(?:window\.)?KiwiIcon\.svg$/.test(n.expression.getText(tree))) return false; // KiwiIcon.svg(name): a Material glyph, markup only
       // el.getAttribute('data-name') shows the attribute's value, never its name.
       if (name(n.expression) === 'getAttribute') return false;
-      if (translated.test(name(n.expression)) || /^(?:window\.)?(?:KiwiStrings|KiwiCaisseLang|KiwiServeurLang|KiwiCaisseStrings)\./.test(n.expression.getText(tree))) return false;
+      if (translated.test(name(n.expression)) || kiwiAi.test(filename) && name(n.expression) === 'w' || /^(?:window\.)?(?:KiwiStrings|KiwiCaisseLang|KiwiServeurLang|KiwiCaisseStrings)\./.test(n.expression.getText(tree))) return false;
       return n.arguments.some(a => raw(a, html, seen));
     }
     // Only the chosen branch of « a ? b : c » is displayed, never its condition.
@@ -144,6 +146,10 @@ export function scan(source, filename = 'fixture.js') {
 }
 // Cas de non-régression : attributs, gabarits, alias et mélange traduit/brut.
 for (const code of ["x.textContent = ok ? 'Bonjour' : t('b')", "x.textContent='Bonjour'", "x.innerText = `Hello ${n}`", "x.innerHTML='<b>Bonjour</b>'", "x.insertAdjacentHTML('beforeend','<p>Hello</p>')", "x.setAttribute('aria-label','Fermer')", "toast('Erreur', {desc:'Réessayez'})", "modal({title:'Bonjour'})", "const message='Bonjour'; x.textContent=message", "x.textContent=t('clé')+' non traduit'", "x.innerHTML=`<b title=\"Bonjour ${n}\">${t('x')}</b>`", "x.innerHTML=`<i data-c=\"${c}\">Bonjour</i>`"]) assert.equal(scan(code).length, 1, code);
+// Kiwi AI's own dictionary call is a translation in its folder only, and a raw sentence there still counts.
+assert.equal(scan("x.textContent = app.x.w('netGross', { a: 1 })", 'assets/kiwi-ai/ui/files.mjs').length, 0);
+assert.equal(scan("x.textContent = app.x.w('netGross', { a: 1 })", 'assets/other.js').length, 1);
+assert.equal(scan("x.textContent = 'Montant net'", 'assets/kiwi-ai/ui/files.mjs').length, 1);
 // An attribute read shows the attribute's value, not its name (assets/site/site.js, 7 Dec 2026).
 for (const code of ["x.textContent = b.getAttribute('data-name')", "f.setAttribute('placeholder', f.getAttribute(wide ? 'data-placeholder-long' : 'data-placeholder-short'))"]) assert.equal(scan(code).length, 0, code);
 assert.equal(scan("x.textContent = b.getAttribute('data-name') + ' MAD'").length, 1);
@@ -155,6 +161,8 @@ function walk(dir) {
   return fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap(e => {
     const rel = path.posix.join(dir, e.name);
     if (e.isDirectory()) return /^(vendor|node_modules)$/.test(e.name) ? [] : walk(rel);
+    // Kiwi AI: its sources (.mjs) are read, not the packed file, whose names are gone (tools/build-kiwi-ai.mjs).
+    if (kiwiAi.test(rel)) return /\.mjs$/.test(rel) || rel === 'assets/kiwi-ai/host.js' ? [rel] : [];
     return /\.js$/.test(rel) && !/(?:\.min\.js| 2\.)/.test(rel) ? [rel] : [];
   });
 }

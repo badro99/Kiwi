@@ -27,7 +27,7 @@ export function match(name, names, { strict = false } = {}) {
   const hits = all.map(({ n, f }) => {
     const own = f.split(' '), ids = own.map(sense), got = words.filter((w) => has(f, w) || (sense(w) && ids.includes(sense(w))) || typo(w, own) || heard(w, own)); if (!got.length) return null; const miss = words.filter((w) => !got.includes(w)), whole = own.filter((o) => o.length > 2 && !LITTLE.has(o)).every((o) => got.some((w) => o.includes(w) || w.includes(o.replace(/s$/, '')) || (sense(w) && sense(w) === sense(o))));
     return { n, k: got.length, ok: !miss.length || whole || (!strict && got.some(sense) && !miss.some((w) => clash(w, ids))) };
-  }).filter(Boolean), good = hits.filter((x) => x.ok), best = Math.max(0, ...good.map((x) => x.k)); if (hits.length || words.some(sense)) return good.filter((x) => x.k === best).map((x) => x.n);
+  }).filter(Boolean), good = hits.filter((/** @type {any} */ x) => x.ok), best = Math.max(0, ...good.map((/** @type {any} */ x) => x.k)); if (hits.length || words.some(sense)) return good.filter((/** @type {any} */ x) => x.k === best).map((/** @type {any} */ x) => x.n);
   /* une ou deux lettres d'écart : « tajin poulé » */
   const key = words.slice().sort((a, b) => b.length - a.length)[0]; if (key.length < 4) return [];
   const near = all.map((x) => ({ n: x.n, d: Math.min(99, ...x.f.split(' ').filter((w) => w.length > 3 && w[0] === key[0]).map((w) => lev(w, key))) })).filter((x) => x.d <= (key.length > 5 ? 2 : 1)).sort((a, b) => a.d - b.d); return near.filter((x) => x.d === (near[0] || {}).d).slice(0, 3).map((x) => x.n);

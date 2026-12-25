@@ -17,7 +17,7 @@ const ELSE = ['why', 'best', 'worst', 'compare', 'discount', 'refund', 'tip', 'm
 /* Ce qui se consomme au compteur ne se vend pas : « combien de gaz par mois ». */
 const METER = M('l?gaz|gas|butane|butagaz|bouta|eau|electricite|electricity|lkahraba|kahraba|tri?siti|trisinti|essence|gasoil|gazoil|diesel|carburant|fuel|internet|wifi|telephone', '(?:ال)?(?:غاز|بوطه|كهرباء|ضو|ماء|ما|بنزين|مازوط|انترنت|هاتف)');
 
-export function rhythmOf(c, go, { it, item, cat, other = () => null } = {}) {
+export function rhythmOf(c, go, /** @type {any} */ { it, item, cat, other = () => null } = {}) {
   const { has, say, flags, P } = c, sat = /^last_\d+_[a-z]+days$/.test(P || '') && !/^last_\d+_days$/.test(P);
   const per = flags.perDay || sat ? 'day' : flags.perWeek ? 'week' : flags.perMonth ? 'month' : flags.perYear ? 'year' : null;
   if (!per || /^(?:today|yesterday|tomorrow|next_|rest_)/.test(P || '')) return null;

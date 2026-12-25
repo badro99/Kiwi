@@ -3,13 +3,14 @@
 import { soldNames } from './sales.mjs';
 import { profileOf } from './tax.mjs';
 import { sizesOf } from './sizes.mjs';
+import { fold } from './match.mjs';
 
 const uniq = (l) => [...new Set(l.map((x) => String(x || '').trim()).filter(Boolean))];
 /* may : ce que cette personne a le droit de voir ; un nom qu'elle ne peut pas voir ne part pas. */
 export async function words(shop, _args, _lang, may = {}) {
   const menu = await shop.menu(), cat = await shop.catalog(), soft = (p, d) => p.then((x) => x, () => d);
   const cats = menu ? (menu.cats || []).map((c) => c.name) : cat ? (cat.categories || []).map((c) => c.name) : [], stock = ((await soft(shop.doc('stock'), null)) || {}).items || [];
-  const team = (await soft(shop.team(), { members: [] })).members, vat = await soft(shop.vat(), { rate: null });
+  const T = await soft(shop.team(), { members: [] }), firsts = new Set(T.members.map((x) => fold(x.first))), team = [...T.members, ...(T.left || []).filter((x) => !firsts.has(fold(x.first)))], vat = await soft(shop.vat(), { rate: null });
   const [items, suppliers, clients, debtors, P] = await Promise.all([soft(soldNames(shop), []), may.suppliers === false ? [] : soft(shop.suppliers(), []), may.clients === false ? [] : soft(shop.clients(), []), may.clients === false ? [] : soft(shop.debtors(), []), may.tax === false ? {} : soft(profileOf(shop), {})]);
   return { facts: null, card: {
     type: 'words', today: shop.today, hour: shop.hour, first: await shop.firstDay(), name: shop.name, city: shop.city || '', currency: shop.currency, kitchen: !!(menu && menu.items.length), shelves: !!(cat && (cat.products || []).length),

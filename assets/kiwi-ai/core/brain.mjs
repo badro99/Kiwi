@@ -22,13 +22,13 @@ export function heldFrom(parts) {
   const to = f.advice ? f.advice.price_idea : f.what_if ? f.what_if.rounded : null; return to > 0 ? { price: f.price, to } : { price: f.price };
 }
 export async function answer(U, look) {
-  const lang = U.lang, out = { lang, parts: [], text: '', reply: U.reply || null, memory: null };
+  const lang = U.lang, /** @type {any} */ out = { lang, parts: [], text: '', reply: U.reply || null, memory: null };
   if (U.reply) out.text = talk(U.reply, lang);
   if (U.calls.length) {
     const R = await look(U.calls, lang);
     U.calls.forEach((c, i) => { const r = R[i] || { ask: 'failed' }, focus = U.focuses ? U.focuses[i] : U.calls.length === 1 || i === 0 ? U.focus : null; out.parts.push({ name: c.name, args: c.args, r, focus, text: compose(c.name, r, lang, focus, U.about ?? U.amount) }); });
-    const said = out.parts.map((p) => p.text).filter(Boolean); out.text = [out.text, ...said].filter(Boolean).join('\n\n');
-    out.memory = { calls: out.parts.map((p) => ({ name: p.name, args: p.args })), focus: U.focus || null, lang, held: heldFrom(out.parts) };
+    const said = out.parts.map((/** @type {any} */ p) => p.text).filter(Boolean); out.text = [out.text, ...said].filter(Boolean).join('\n\n');
+    out.memory = { calls: out.parts.map((/** @type {any} */ p) => ({ name: p.name, args: p.args })), focus: U.focus || null, lang, held: heldFrom(out.parts) };
   }
   return out;
 }

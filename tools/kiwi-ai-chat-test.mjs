@@ -1,23 +1,23 @@
 /* Kiwi AI · le cerveau et sa route, avec un faux modèle : aucun neurone dépensé.
  *
- *   node tools/kiwi-ai/chat-test.mjs
+ *   node tools/kiwi-ai-chat-test.mjs
  *
  * On vérifie ce qui part au modèle (jamais un nom, un téléphone, un code), ce qui s'affiche (aucun
  * chiffre inventé, aucune fausse promesse), les pannes (modèle occupé, muet, budget) et les droits. */
 import assert from 'node:assert/strict';
-import { localShops } from './shop-local.mjs';
-import { NOW } from './world.mjs';
-import { openShop } from '../../functions/api/agent/_shop-data.js';
-import { lookup } from '../../functions/api/agent/_door.js';
-import { converse, spent, BRAIN, SPARE } from '../../functions/api/agent/_brain.js';
-import { makeMask } from '../../functions/api/agent/_mask.js';
-import { makeKnown, unsupported, sentences } from '../../functions/api/agent/_figures.js';
-import { onRequestPost, race } from '../../functions/api/ai/chat.js';
-import { words } from '../../assets/kiwi-ai/core/known.mjs';
-import { norm } from '../../assets/kiwi-ai/core/read/norm.mjs';
-import { tokens, ordinary } from '../../assets/kiwi-ai/core/read/names.mjs';
-import { fake, speak, sse, line, enc, USAGE } from './fake-ai.mjs';
-import { makeSession, tillToken, SESS_COOKIE, TILL_COOKIE } from '../../functions/auth/_lib.js';
+import { localShops } from './kiwi-ai/shop-local.mjs';
+import { NOW } from './kiwi-ai/world.mjs';
+import { openShop } from '../functions/api/agent/_shop-data.js';
+import { lookup } from '../functions/api/agent/_door.js';
+import { converse, spent, BRAIN, SPARE } from '../functions/api/agent/_brain.js';
+import { makeMask } from '../functions/api/agent/_mask.js';
+import { makeKnown, unsupported, sentences } from '../functions/api/agent/_figures.js';
+import { onRequestPost, race } from '../functions/api/ai/chat.js';
+import { words } from '../assets/kiwi-ai/core/known.mjs';
+import { norm } from '../assets/kiwi-ai/core/read/norm.mjs';
+import { tokens, ordinary } from '../assets/kiwi-ai/core/read/names.mjs';
+import { fake, speak, sse, line, enc, USAGE } from './kiwi-ai/fake-ai.mjs';
+import { makeSession, tillToken, SESS_COOKIE, TILL_COOKIE } from '../functions/auth/_lib.js';
 
 const L = await localShops(), S = {}, W = {}, P = {}; for (const k of ['atlas', 'nour']) { S[k] = await openShop(L.env, L.shops[k].merchant, { now: NOW }); W[k] = (await words(S[k])).card; P[k] = { clients: [...await S[k].clients(), ...await S[k].debtors()].map((c) => c.name), team: (await S[k].team()).members.map((m) => m.name) }; }
 let n = 0; const test = async (name, fn) => { await fn(); n++; console.log('✓', name); };

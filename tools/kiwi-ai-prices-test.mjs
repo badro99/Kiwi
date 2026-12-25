@@ -1,12 +1,12 @@
 /* Kiwi AI · les moyennes et les prix.
  *
- *   node tools/kiwi-ai/prices-test.mjs
+ *   node tools/kiwi-ai-prices-test.mjs
  *
  * « Combien je vends par jour ? » veut une moyenne, « à combien je le vends ? » un prix, « combien j'achète le poulet ? » ce qu'on
  * paie au fournisseur. Les trois recevaient le total de la journée ou du mois. Tout est recompté ici depuis les ventes et les bons
  * d'achat de la base, sans passer par Kiwi AI. */
 import assert from 'node:assert/strict';
-import { desk } from './desk.mjs';
+import { desk } from './kiwi-ai/desk.mjs';
 
 const { L, ask, chain, read, test, done } = await desk(['atlas', 'nour']);
 const flat = (t) => String(t).replace(/[\u202f\u00a0]/g, ' '), near = (a, b, why, by = 1) => assert.ok(Math.abs(a - b) < by, `${why} : ${a} au lieu de ${b}`), spaced = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ' ');

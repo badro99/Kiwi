@@ -30,8 +30,8 @@ export async function toPay(shop, to, lang = 'fr') {
     for (const c of await shop.charges(m)) out.push({ what: c.name, key: c.cat, amount: mad(c.cents), date: day });
   }
   /* La période d'impôt en cours n'a pas fini de grossir : au moins autant que la dernière complète. */
-  const tax = (await dates(shop, { until: to }, lang).then((r) => r.card.rows, () => [])).filter((d) => d.amount && d.until <= to), full = (k) => Math.max(0, ...tax.filter((x) => x.kind === k && !x.so_far).map((x) => x.amount));
-  for (const d of tax) out.push({ what: d.kind, amount: d.so_far ? Math.max(d.amount, full(d.kind)) : d.amount, date: d.until, ...(d.so_far || d.estimate ? { about: true } : {}) });
+  const tax = (await dates(shop, { until: to }, lang).then((r) => r.card.rows, () => [])).filter((/** @type {any} */ d) => d.amount && d.until <= to), full = (k) => Math.max(0, ...tax.filter((/** @type {any} */ x) => x.kind === k && !x.so_far).map((/** @type {any} */ x) => x.amount));
+  for (const /** @type {any} */ d of tax) out.push({ what: d.kind, amount: d.so_far ? Math.max(d.amount, full(d.kind)) : d.amount, date: d.until, ...(d.so_far || d.estimate ? { about: true } : {}) });
   for (const s of await owing(shop)) {
     if (!(s.cents > 0)) continue; const by = new Map();
     for (const d of s.debts) { const date = d.due && d.due > T ? d.due : T, k = d.late ? 'late' : d.due || 'open'; if (date > to) continue; const x = by.get(k) || { what: s.name, who: 'supplier', amount: 0, date, ...(d.late ? { late: 0 } : d.due ? {} : { no_date: true }) }; x.amount = r2(x.amount + mad(d.cents)); if (d.late) x.late = Math.max(x.late, d.late); by.set(k, x); }
@@ -47,7 +47,7 @@ export async function cashAhead(shop, a = {}, lang = 'fr') {
   const T = shop.today, asked = a.until ? untilOf(shop, a.until) : monthEnd(T.slice(0, 7)), until = asked > add(T, FAR) ? add(T, FAR) : asked; if (until < T) throw new Ask('date-in-the-past', { date: until });
   const all = await toPay(shop, add(until, AFTER), lang), rows = all.filter((x) => x.date <= until), after = all.filter((x) => x.date > until).sort((x, y) => y.amount - x.amount).slice(0, 2).sort(byDate);
   /* Une boutique sans vente encore : ce qu'il faut payer se dit quand même. */
-  const F = await forecast(shop, { period: until === T ? 'today' : `${T}..${until}` }, lang).catch((e) => { if (rows.length && e.code === 'no-sales-yet') return null; throw e; });
+  const /** @type {any} */ F = await forecast(shop, { period: until === T ? 'today' : `${T}..${until}` }, lang).catch((e) => { if (rows.length && e.code === 'no-sales-yet') return null; throw e; });
   const day = new Map(F ? F.card.series.filter((x) => x.next).map((x) => [x.d, x.v]) : []), whole = sum([...day.values()], (v) => v), rate = whole ? (F.facts.goods_to_buy || 0) / whole : 0, sold = mad(sum(await shop.tickets({ from: T, to: T }), net));
   /* Ce qui est déjà vendu aujourd'hui est déjà dans la caisse. */
   const inn = (d) => (d === T ? Math.max(0, (day.get(d) || 0) - sold) : day.get(d) || 0), D = list(T, until), back = (await shop.cheques()).filter((c) => !c.given && ['received', 'deposited'].includes(c.status) && c.date <= until && c.date >= add(T, -STALE)).map((c) => ({ d: c.date > T ? c.date : D[Math.min(1, D.length - 1)], v: mad(c.cents) }));

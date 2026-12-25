@@ -54,6 +54,9 @@ IDIOM.mai = IDIOM.june = IDIOM.april = IDIOM.august = IDIOM.avril = IDIOM.mars =
 const MODAL = /^(?:i|we|you|it|they|he|she|this|that|there|my|the|sales|be|have)$/, idiom = (c, k) => (!!IDIOM[k] && IDIOM[k].test(c.p || '')) || ((k === 'will' || k === 'may') && MODAL.test(c.q || ''));
 Object.assign(IDIOM, { لينا: /^(?:ك?ي?ت?بقا|بقات|باقي|باقا|دخل|دخلات|كيدخل|خاص|كاين|كاينه|جاب|عطا|عطات|قال|قالت|صيفط|خرج|طلع|وصل|وصلات)$/, علي: /^(?:شحال|اش|شنو|كاين|كاينه|دازت|داز|كانت|كان|خاص|واجب)$/, هادي: /^(?:واش|و|شنو|علاش|شحال|هاد|من|ف|بحال)?$/, كامل: /^(?:الشهر|شهر|النهار|نهار|اليوم|العام|السيمانه|الاسبوع|المبلغ|هادشي)$/, زيد: /^(?:و|عافاك)?$/, رمضان: /^(?:ف|في|هاد|شهر|قبل|بعد)$/, عيد: /^(?:ف|في|هاد|قبل|بعد)$/, جمعه: /^(?:نهار|يوم|كل)$/ });
 
+/* Qui une recherche nomme d'après les ventes : un vendeur sans fiche d'équipe n'est dans aucun carnet. */
+const named = (v, out = []) => { if (Array.isArray(v)) v.forEach((x) => named(x, out)); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if (k === 'seller' || k === 'person') out.push(x); else if (Array.isArray(x) && (k === 'by_person' || (k === 'rows' && v.split === 'seller'))) x.forEach((r) => out.push(r && r.name)); named(x, out); } return out; };
+
 export function makeMask({ clients = [], team = [] } = {}) {
   const code = new Map(), real = new Map(), count = { C: 0, E: 0, T: 0 };
   /* Un carnet peut avoir vingt mille noms : rangés par nom entier et par mot. first : les prénoms ; mate : ceux de l'équipe ; met : ceux des gens dont on parle déjà. */
@@ -104,11 +107,13 @@ export function makeMask({ clients = [], team = [] } = {}) {
   const line = (s) => { const k = flat(s), w = whole.get(k); return w && !/^\d{1,4}$/.test(k) ? token(w[0], w[1]) : lone(wholes(s.replace(PHONE, '[number hidden]')), false); };
   const isName = (k) => /^\p{Lu}|[\u0600-\u06ff]/u.test(k) || (whole.has(flat(k)) && (k.includes(' ') || /^(?:autre|prenom|double)$/.test(sort(flat(k)))));
   const deep = (v) => (typeof v === 'string' ? line(v) : Array.isArray(v) ? v.map(deep) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [isName(k) ? line(k) : k, deep(x)])) : v);
+  /* Ces noms-là s'apprennent avant que les faits partent, et restent cachés dans la suite de la conversation. */
+  const facts = (v) => { const L = named(v).filter((n) => typeof n === 'string' && flat(n).length > 1 && !whole.has(flat(n))); if (L.length) { learn(L, 'E'); heard = null; for (const n of L) for (const w of flat(n).split(' ')) if (w.length > 2) mates.add(w); } return deep(v); };
   /* Les réglages d'une recherche, tels que le modèle les verra. spec : { clé: { e: [valeurs fixes] } } ; une date ou une valeur fixe n'est pas un nom. */
   const typed = (v) => (typeof v === 'string' ? question(v) : Array.isArray(v) ? v.map(typed) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typed(x)])) : v);
   const args = (a, spec = {}) => Object.fromEntries(Object.entries(a || {}).map(([k, v]) => [k, (spec[k] && (spec[k].e || (spec[k].of && spec[k].of.enum))) || /^(?:period|compare|date|month)$/.test(k) ? v : typed(v)]));
   /* Le chemin du retour, sur du texte et sur les réglages d'une recherche. Un code inventé ne montre rien d'étrange. */
   const show = (s) => String(s).replace(/(\b[Dd]e|\b[Qq]ue) (?=\[([CE])\s?(\d+)\])/g, (t, w, k, n) => (/^[aeiouàâéèêëîïôûAEIOUÀÂÉÈÊËÎÏÔÛ]/.test(real.get(`[${k}${n}]`) || '') ? w.slice(0, -1) + '’' : t)).replace(/\[([CET])\s?(\d+)\]/g, (t, k, n) => real.get(`[${k}${n}]`) || '');
   const back = (v) => (typeof v === 'string' ? show(v) : Array.isArray(v) ? v.map(back) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, back(x)])) : v);
-  return { question, facts: deep, args, show, back, size: () => code.size };
+  return { question, facts, args, show, back, size: () => code.size };
 }

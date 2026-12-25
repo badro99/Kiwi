@@ -129,7 +129,7 @@ export function when(text, today, { future = false } = {}) {
 export { addMonth, monthEnd, motif };
 /* « le 31 novembre » n'existe pas : { month: '2026-11', days: 30 }. La réponse le dit, et donne le mois entier. */
 export function noSuchDay(text, today) {
-  const g = re(`(29|30|31)(?: of| de| d| dyal| ديال| من)? (?:شهر )?(${moAll})(?: (\\d{4}))?|(${moAll}) (29|30|31)(?: st| nd| rd| th)?(?: (\\d{4}))?`).exec(` ${text} `), k = g ? idx(MON, g[2] || g[4]) : -1; if (k < 0) return null;
+  const /** @type {any} */ g = re(`(29|30|31)(?: of| de| d| dyal| ديال| من)? (?:شهر )?(${moAll})(?: (\\d{4}))?|(${moAll}) (29|30|31)(?: st| nd| rd| th)?(?: (\\d{4}))?`).exec(` ${text} `), k = g ? idx(MON, g[2] || g[4]) : -1; if (k < 0) return null;
   const y = +(g[3] || g[6] || today.slice(0, 4)), mm = `-${String(k + 1).padStart(2, '0')}`, month = !g[3] && !g[6] && y + mm > today.slice(0, 7) ? y - 1 + mm : y + mm, days = +monthEnd(month).slice(8);
   return +(g[1] || g[5]) > days ? { month, days } : null;
 }

@@ -2,7 +2,7 @@
  *
  * agent-bench.json et agent-wide.json viennent de l'ancien assistant : chaque question y porte sa sorte, et WANT dit quelles
  * recherches y répondent. Un tiers sert de témoin : on n'en montre que des totaux, pour ne jamais régler les règles dessus.
- * heard.txt est à nous : boutique|recherche|phrase. */
+ * heard.txt et owed-phrases.txt sont à nous : boutique|recherche|phrase, et « phrase => recherche{…} ». */
 import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), read = (f) => fs.readFileSync(path.join(ROOT, 'tools', f), 'utf8');
@@ -24,5 +24,7 @@ export function books() {
 }
 /* Les nôtres : { shop, kind, q }. */
 export const heard = () => read('kiwi-ai/heard.txt').split('\n').filter((l) => l && l[0] !== '#').map((l) => { const [shop, kind, ...q] = l.split('|'); return { shop, kind, q: q.join('|') }; });
+/* L'argent à payer : les phrases du café dont on attend une recherche nommée. */
+export const owed = () => read('kiwi-ai/owed-phrases.txt').split('\n').filter((l) => l && l[0] !== '#' && !l.includes(' >> ')).map((l) => { const [q, want] = l.split(' => '), kind = /^([a-z_]+)(?=[{ ]|$)/.exec((want || '').trim()); return { shop: 'atlas', kind: kind && kind[1], q: q.trim() }; }).filter((x) => x.kind);
 /* Le nôtre, relu à l'œil : chaque lecture entière (la recherche, ses réglages, la loupe) : { shop, q, want, kind }. */
 export const asked = () => Object.entries(JSON.parse(read('kiwi-ai/asked.json'))).flatMap(([shop, L]) => L.map(([q, want]) => ({ shop, q, want, kind: want === 'pas sûr' ? null : want.startsWith('reply:') ? '«' + want.slice(6) + '»' : want.split('{')[0] })));

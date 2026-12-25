@@ -16,7 +16,7 @@ const WD = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 's
 /* Ramadan au Maroc, premier et dernier jour : la table de functions/api/_forecast-calendar.js, tenue égale par tools/kiwi-ai/core-test.mjs. */
 export const RAMADAN = { 2025: ['2025-03-02', '2025-03-30'], 2026: ['2026-02-19', '2026-03-20'], 2027: ['2027-02-09', '2027-03-09'], 2028: ['2028-01-29', '2028-02-26'] };
 const monday = (d) => add(d, -((dow(d) + 6) % 7));
-const quarter = (y, q) => [`${y}-${String(q * 3 - 2).padStart(2, '0')}-01`, monthEnd(`${y}-${String(q * 3).padStart(2, '0')}`)];
+const /** @type {any} */ quarter = (y, q) => [`${y}-${String(q * 3 - 2).padStart(2, '0')}-01`, monthEnd(`${y}-${String(q * 3).padStart(2, '0')}`)];
 export const quarterOf = (d) => [+d.slice(0, 4), Math.ceil(+d.slice(5, 7) / 3)];
 
 /* → { from, to, days?, key } ; days : une liste de journées non contiguës (les trois derniers samedis). */

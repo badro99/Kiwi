@@ -5,13 +5,14 @@
 import { add, list, periodName } from './period.mjs';
 import { readPeriod, Ask } from './sales.mjs';
 import { folk } from './match.mjs';
+import { crew, everyone } from './crew.mjs';
 
 export const GRACE = 5;   // minutes : pointer à 9 h 04 pour 9 h, c'est être à l'heure
 const mins = (t) => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
 export async function punctual(shop, a = {}, lang = 'fr') {
   const T = await shop.team(); if (!T.members.length) throw new Ask('no-team-yet', { hint: 'the owner has not added anyone in Equipe' });
   const p = readPeriod(shop, a.period, 'this_week'), to = p.to > shop.today ? shop.today : p.to, days = (p.days || list(p.from, to)).filter((d) => d <= shop.today), C = await shop.punches(), now = mins(shop.hm(shop.now));
-  let people = T.members.filter((m) => !m.until || m.until >= p.from);
+  let people = (a.person ? crew(T, a.person) : everyone(T)).filter((m) => !m.until || m.until >= p.from);
   if (a.person) { const n = folk(a.person, people.map((m) => m.name)); if (!n.length) throw new Ask('person-unknown', { asked: a.person, team: people.map((m) => m.first) }); people = people.filter((m) => n.includes(m.name)); }
   const month = list(add(shop.today, -30), shop.today), silent = [], rows = [], filled = days.filter((d) => T.members.some((m) => (T.shifts[m.id] || {})[d])).length; let planned = 0;
   for (const m of people) {

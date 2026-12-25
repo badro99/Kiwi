@@ -54,7 +54,9 @@ const MUSTPAY = M('(?:dois|doit|devons|devrais|faut(?: il)?|should|must|need|hav
 /* « il reste combien à payer à Distrib ? », « sa facture est à payer quand ? » */
 const LEFTPAY = M('rest\\w* .{0,16}(?:a )?(?:payer|regler)|(?:combien|cb) (?:il )?(?:me |nous )?reste|left (?:to pay|with|for)|still (?:to pay|owed?)|ba9i\\w* .{0,8}(?:ch7al|3li?ya|3lia)|ch7al ba9i\\w*|(?:est |sont )a (?:payer|regler)|echeances?|solde', 'باقي\\S* .{0,8}(?:شحال|عليا)|شحال باقي\\S*|المتبقي|كم (?:بقي|تبقي)|رصيد');
 const NOTMINE = ['vat', 'tax', 'cnss', 'declare', 'ae', 'salary', 'loan', 'client', 'goal', 'minimum', 'team', 'flat'];
-const SOON = /^(?:today|tomorrow|this_week|this_weekend|next_week|this_month|rest_of_month|next_month|next_\w+day)$/, near = (k, today) => SOON.test(k) || (/^\d{4}-\d{2}(?:-\d{2})?$/.test(k) && k >= today.slice(0, k.length) && (Date.parse(k.length === 7 ? k + '-01' : k) - Date.parse(today)) / 864e5 < 62);
+const SOON = /^(?:today|tomorrow|this_week|this_weekend|next_week|this_month|rest_of_month|next_month|next_\w+day)$/;
+/* Une date devant nous, ou la période en cours : « d'ici là ». */
+export const near = (k, today) => SOON.test(k) || (/^\d{4}-\d{2}(?:-\d{2})?$/.test(k) && k >= today.slice(0, k.length) && (Date.parse(k.length === 7 ? k + '-01' : k) - Date.parse(today)) / 864e5 < 62);
 const HOW = [['cash', 'cash'], ['card', 'card']], BANK = M('virement|transfer|wire', 'تحويل|بتحويل');
 const wayOf = ({ has, say }) => (HOW.find(([k]) => has(k)) || [])[1] || (say(BANK) ? 'transfer' : say(CHEQUE) ? 'cheque' : undefined);
 
@@ -95,6 +97,8 @@ export function owingDo(c, go) {
  * Un montant dit ici est ce qu'on a, sauf s'il suit « payer » ou « une facture de » : là, c'est ce qu'il faut payer. */
 const PAYS = M('payer|paye|regler|pay|settle|n?khe?ll?[ae]?ss?|khlass|tresorerie|cash ?flow|make payroll|bills|charges', 'نخلص\\S*|خلاص|ادفع|دفع|لدفع|لاداء|اداء|نؤدي|اؤدي|تسديد|السيوله|سيوله|الخزينه|التريزوري'), EVERY = M('tout|tous|toutes|everyone|everybody|everything|all|kolchi|kolhom|koulchi', 'كلشي|كل|كلهم|الجميع|الكل'), ABLE = M('peux|peut on|pourrai|pourrais|pouvons|puis je|can|could|will|n9der|ne9der|n9edro', 'نقدر|استطيع|يمكنني|واش نقدر|اقدر'), NEED = M('me faut|nous faut|faut il|besoin|need|khassni|khassna|khass', 'احتاج|نحتاج|يلزمني|يلزم|خاصني|خاصنا');
 const TOPAY = /(?:payer|paye|regler|pay|khe?ll?e?ss?|facture|bill|cheque|نخلص|ادفع|دفع|فاتوره|شيك|نؤدي)(?: (?!tout|all|every|kolchi|avec|with|b\b|كلشي|كل|ب)\S+){0,2} \d/, HOLD = M('caisse|tiroir|till|drawer|banque|bank|compte|account|liquide|cash|poche|coffre|lbanka|lcaisse|sandou9', 'البنك|البنكه|الصندوق|كاش|الحساب|نقدا');
+/* « 22 000 en banque et 3 000 en caisse » : 25 000. */
+export const held = ({ say, dh, any }) => { const L = dh.length ? dh : any.filter((v) => v >= 500 && !(v > 2000 && v < 2100)); return L.length > 1 && say(HOLD) ? L.reduce((t, v) => t + v, 0) : L[0]; };
 const MONEY = M('argent|sous|fric|money|cash|funds|flous|lflous|treso\\w*', 'فلوس|الفلوس|المال|كاش|السيوله'), HAVE = M('ai je|j ai|est ce que j ai|i have|do i have|have i|3endi|3ndi', 'عندي|لدي');
 export function enoughAsk(c, go) {
   const { has, say, P, W, dh, any, s0 } = c, until = P && near(P, W.today) ? P : undefined, holds = say(M('tiens|tient|tenir|tiendr\\w+', 'نصمد')) || / (?:will|can|could|do) (?:i|we|it|this|that) (?:last|hold|make it|survive) /.test(s0);
@@ -103,7 +107,7 @@ export function enoughAsk(c, go) {
   if (has('vat', 'tax', 'cnss') && !has('enough', 'salary', 'charge') && !say(EVERY) && !dh.length && !holds) return null;
   const owed = has('salary', 'charge', 'vat', 'tax', 'supplier') || say(EVERY) || say(M('bills|rent|loyer', 'الكراء|الفواتير|الاجور')), pays = say(PAYS) || has('paid');
   const asks = has('enough') ? pays || owed || (until && say(MONEY)) : pays && (owed || has('team')) && say(HAVE) && say(MONEY) ? true : holds ? until || dh.length : owed && ((dh.length && say(M('ca passe|passera|ca va passer', 'يدوز|كيدوز'))) || (say(PAYS) && !say(BANK) && !has('how') && ((say(ABLE) && (say(EVERY) || dh.length)) || (say(NEED) && has('howmuch'))))); if (!asks) return null;
-  const L = (dh.length ? dh : any.filter((v) => v >= 500 && !(v > 2000 && v < 2100))), mine = TOPAY.test(s0) || say(NEED) ? undefined : L.length > 1 && say(HOLD) ? L.reduce((t, v) => t + v, 0) : L[0];
+  const mine = TOPAY.test(s0) || say(NEED) ? undefined : held(c);
   return go('cash_ahead', { until, cash_now: mine }, null, 0.92, { whole: true });
 }
 /* ── demander ── */

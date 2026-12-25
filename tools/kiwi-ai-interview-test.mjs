@@ -1,6 +1,6 @@
 /* Kiwi AI · l'entretien des impôts, joué du doigt dans un vrai navigateur, sur la vraie route d'écriture.
  *
- *   node tools/kiwi-ai/interview-test.mjs              les parcours, un par statut, et ce qui casse
+ *   node tools/kiwi-ai-interview-test.mjs              les parcours, un par statut, et ce qui casse
  *   KIWI_SHOTS=.kiwi/notes/shots node …                les mêmes, avec une photo de chaque écran
  *
  * Chaque doigt est un vrai clic (souris du navigateur), jamais un clic simulé dans la page. Après un
@@ -8,10 +8,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { openPreview } from './preview.mjs';
+import { openPreview } from './kiwi-ai/preview.mjs';
 
 const V = await openPreview(), M = { atlas: V.L.shops.atlas.merchant, nour: V.L.shops.nour.merchant }, SHOTS = process.env.KIWI_SHOTS, nap = (ms) => new Promise((r) => setTimeout(r, ms)), clean = (s) => String(s || '').replace(/[\u202f\u00a0]/g, ' ').replace(/\s+/g, ' ').trim();
-const AXE = fs.readFileSync(new URL('../../app/node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
+const AXE = fs.readFileSync(new URL('../app/node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
 const doc = (m) => JSON.parse((V.L.db.prepare("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'kiwiai'").get(m) || { data: '{}' }).data), tax = (m) => { const { at, ...t } = doc(m).tax || {}; return t; };
 const put = (m, t) => { const d = { ...doc(m), tax: t }; V.L.db.prepare("UPDATE store_docs SET data = ? WHERE merchant = ? AND feature = 'kiwiai'").run(JSON.stringify(d), m); };
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });

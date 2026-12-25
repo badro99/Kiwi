@@ -1,6 +1,6 @@
 /* Kiwi AI · les nombres dits en lettres et l'argent marocain (assets/kiwi-ai/core/read/numbers.mjs), jusqu'à la fiche proposée.
- * node tools/kiwi-ai/numbers-test.mjs */
-import assert from 'node:assert/strict'; import { norm } from '../../assets/kiwi-ai/core/read/norm.mjs'; import { understand } from '../../assets/kiwi-ai/core/intent.mjs'; import { words } from '../../assets/kiwi-ai/core/known.mjs'; import { localShop } from './shop-local.mjs';
+ * node tools/kiwi-ai-numbers-test.mjs */
+import assert from 'node:assert/strict'; import { norm } from '../assets/kiwi-ai/core/read/norm.mjs'; import { understand } from '../assets/kiwi-ai/core/intent.mjs'; import { words } from '../assets/kiwi-ai/core/known.mjs'; import { localShop } from './kiwi-ai/shop-local.mjs';
 const READ = {
   français: [['soixante-dix-huit dirhams', '78 dh'], ['quatre cent quatre-vingts dirhams', '480 dh'], ['quatre-vingt-dix-neuf dirhams', '99 dh'], ['deux mille cinq cent trente et un dirhams', '2531 dh'], ['soixante et onze', '71'], ['cent vingt mille', '120000'], ['2 mille cinq cents', '2500'], ['mille 500', '1500'], ['dix pour cent', '10 %'], ['cent pour cent', '100 %'], ['cinq dirhams et cinquante centimes', '5.5 dh'], ['le deux décembre', 'le 2 decembre']],
   anglais: [['two hundred and fifty dirhams', '250 dh'], ['three thousand five hundred and twelve', '3512'], ['five percent', '5 %']],

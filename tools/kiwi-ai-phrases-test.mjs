@@ -1,19 +1,19 @@
 /* Kiwi AI · les phrases des boutons, les suites en arabe, et les produits.
  *
- *   node tools/kiwi-ai/phrases-test.mjs
+ *   node tools/kiwi-ai-phrases-test.mjs
  *
  * La phrase d'un bouton, tapée ou dite, fait la même chose que le bouton. « والشهر الماضي؟ » est une suite. « ventes de
  * café » n'est pas le total de la maison, et « les desserts de Salma » ne sont pas ceux de toute l'équipe : chaque chiffre
  * est recompté ici depuis les tickets. Une boutique toute neuve reçoit une vraie réponse. */
 import assert from 'node:assert/strict';
-import { desk } from './desk.mjs';
-import { PHRASES } from '../../assets/kiwi-ai/core/next.mjs';
-import { NOW } from './world.mjs';
-import { openShop } from '../../functions/api/agent/_shop-data.js';
-import { lookup } from '../../functions/api/agent/_door.js';
-import { understand } from '../../assets/kiwi-ai/core/intent.mjs';
-import { words } from '../../assets/kiwi-ai/core/known.mjs';
-import { answer } from '../../assets/kiwi-ai/core/brain.mjs';
+import { desk } from './kiwi-ai/desk.mjs';
+import { PHRASES } from '../assets/kiwi-ai/core/next.mjs';
+import { NOW } from './kiwi-ai/world.mjs';
+import { openShop } from '../functions/api/agent/_shop-data.js';
+import { lookup } from '../functions/api/agent/_door.js';
+import { understand } from '../assets/kiwi-ai/core/intent.mjs';
+import { words } from '../assets/kiwi-ai/core/known.mjs';
+import { answer } from '../assets/kiwi-ai/core/brain.mjs';
 
 const { ask, chain, read, L, test, done } = await desk(['atlas', 'nour']);
 const is = (r, name, a, why) => { assert.equal(r.call && r.call.name, name, `${why} ${JSON.stringify(r.call)}`); for (const [k, v] of Object.entries(a)) assert.deepEqual(r.call.args[k], v === null ? undefined : v, `${why} · ${k} ${JSON.stringify(r.call.args)}`); };

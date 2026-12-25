@@ -6,7 +6,7 @@ import { group } from './sales.mjs';
 
 const mad = (c) => Math.round(c) / 100;
 /* `all` : les clients de la boutique ; `row` : la ligne d'une carte ; `who` : le nom demandé, déjà reconnu. */
-export async function clientsIn(shop, p, { all, row, who, what, lang }) {
+export async function clientsIn(shop, p, /** @type {any} */ { all, row, who, what, lang }) {
   const set = p.days ? new Set(p.days) : null, name = periodName(p, shop.today, lang), by = new Map(), ids = new Map(all.map((c) => [String(c.id), c])); let tickets = 0;
   for (const r of await shop.tickets({ from: p.from, to: p.to, by: 'client' })) { if (set && !set.has(r.day)) continue; tickets += r.n; const c = ids.get(String(r.k || '')); if (!c) continue; const x = by.get(c.id) || { c, visits: 0, cents: 0 }; x.visits += r.n; x.cents += r.pos - r.neg; by.set(c.id, x); }
   const came = [...by.values()].filter((x) => x.visits).sort((x, y) => y.cents - x.cents), mine = (x) => ({ ...row(x.c), visits: x.visits, spent: mad(x.cents) }), fact = (x) => { const { id, phone, consent, ...y } = mine(x); return y; };

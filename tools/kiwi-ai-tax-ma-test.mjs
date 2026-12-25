@@ -1,7 +1,7 @@
 /* Kiwi AI · la fiscalité marocaine : chaque cas est refait à la main, le calcul est écrit à côté.
  * Les chiffres attendus viennent du texte de loi et d'une feuille, jamais du module lui-même. */
 import assert from 'node:assert/strict';
-import * as T from '../../assets/kiwi-ai/core/tax-ma.mjs';
+import * as T from '../assets/kiwi-ai/core/tax-ma.mjs';
 
 let n = 0;
 const t = (name, fn) => { fn(); n++; console.log('✓ ' + name); };

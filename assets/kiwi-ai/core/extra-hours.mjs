@@ -9,6 +9,7 @@ import { r2 } from './items.mjs';
 import { folk } from './match.mjs';
 import { wages } from './money.mjs';
 import { rule } from './tax-ma.mjs';
+import { crew, everyone, payOn } from './crew.mjs';
 
 const WEEK = 44, NIGHT = 21 * 60, MORNING = 6 * 60, mins = (t) => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
 const monday = (d) => add(d, -((dow(d) + 6) % 7));
@@ -22,11 +23,11 @@ export function tail(spans, want, hm) {
 export async function extraHours(shop, a = {}, lang = 'fr') {
   const T = await shop.team(); if (!T.members.length) throw new Ask('no-team-yet', { hint: 'the owner has not added anyone in Equipe' });
   const p = readPeriod(shop, a.period, 'this_month'), to = p.to > shop.today ? shop.today : p.to, days = new Set(p.days || list(p.from, to)), C = await shop.punches();
-  let people = T.members.filter((m) => !m.until || m.until >= p.from);
+  let people = (a.person ? crew(T, a.person) : everyone(T)).filter((m) => !m.until || m.until >= p.from).map((m) => payOn(m, to.slice(0, 7)));
   if (a.person) { const n = folk(a.person, people.map((m) => m.name)); if (!n.length) throw new Ask('person-unknown', { asked: a.person, team: people.map((m) => m.first) }); people = people.filter((m) => n.includes(m.name)); }
   const pay = new Map((await wages(shop, to.slice(0, 7))).rows.map((r) => [r.id, r])), H = rule('smig.heuresMois', to).value, rows = [], few = []; let clocked = false;
   for (const m of people) {
-    const h = T.hours[m.id] || {}, S = T.shifts[m.id] || {}, x = { extra: 0, day: 0, night: 0, restDay: 0, restNight: 0, blind: 0, seven: 0, few: 0, weeks: [] };
+    const h = T.hours[m.id] || {}, S = T.shifts[m.id] || {}, /** @type {any} */ x = { extra: 0, day: 0, night: 0, restDay: 0, restNight: 0, blind: 0, seven: 0, few: 0, weeks: [] };
     for (let w = monday(p.from); w <= to; w = add(w, 7)) {
       const W = list(w, add(w, 6)).map((d) => ({ d, min: Math.round((Number(h[d]) || 0) * 60) })), sum = W.reduce((t, z) => t + z.min, 0); if (sum) clocked = true; let left = sum - WEEK * 60; if (left < 1) continue;
       const known = W.filter((z) => S[z.d] && !S[z.d].off).length >= 3, rest = (z) => known && (!S[z.d] || S[z.d].off), take = [];
@@ -41,7 +42,7 @@ export async function extraHours(shop, a = {}, lang = 'fr') {
   }
   if (!clocked && !Object.values(T.hours).some((z) => Object.keys(z || {}).length)) throw new Ask('no-hours-yet');
   rows.sort((x, y) => y.extra_hours - x.extra_hours);
-  const total = rows.reduce((t, x) => t + (x.to_add_gross || 0), 0);
+  const total = rows.reduce((t, /** @type {any} */ x) => t + (x.to_add_gross || 0), 0);
   const facts = { period: periodName(p, shop.today, lang), legal_week_hours: WEEK, ...(a.person ? { person: people[0].name } : {}), people: rows, ...(few.length ? { only_a_few_minutes: few } : {}), ...(total ? { total_to_add_gross: r2(total) } : {}), overtime_rule: 'above 44 hours in a week, Monday to Sunday: gross monthly pay / 191 for one hour, +25% by day (6:00 to 21:00), +50% at night, +50% by day and +100% at night on the weekly rest day (labour code, articles 184 and 201). A week with less than one hour over is left out. Gross, paid with the month’s salary, and declared to the CNSS with it.' };
-  return { facts, card: facts.people.length ? { type: 'extra', title: facts.period, hero: facts.total_to_add_gross || 0, rows: facts.people.map((x) => ({ name: x.name, job: x.job, hours: x.extra_hours, night: x.at_night || 0, rest: r1((x.on_the_rest_day || 0) + (x.on_the_rest_day_at_night || 0)), amount: x.to_add_gross || 0 })) } : null };
+  return { facts, card: facts.people.length ? { type: 'extra', title: facts.period, hero: facts.total_to_add_gross || 0, rows: facts.people.map((/** @type {any} */ x) => ({ name: x.name, job: x.job, hours: x.extra_hours, night: x.at_night || 0, rest: r1((x.on_the_rest_day || 0) + (x.on_the_rest_day_at_night || 0)), amount: x.to_add_gross || 0 })) } : null };
 }

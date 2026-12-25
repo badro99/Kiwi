@@ -15,7 +15,7 @@
 import { baseCte, LINES_CTE } from '../_reports-sql.js';
 import { catalogCosts } from '../_reports-costs.js';
 import { businessBoundary, addBusinessDays, businessDate, validZone, DEFAULT_CUTOFF, DEFAULT_ZONE } from '../_business-day.js';
-import { rowsFor, overheadsOf } from '../_overheads.js';
+import { firstSaleTs, rowsFor, overheadsOf } from '../_overheads.js';
 import { payrollFigures } from '../_payroll-rule.js';
 import { carnetDebtors, clientDebtors } from '../_credit-accounts.js';
 import { calendarFeatures, nextRamadan } from '../_forecast-calendar.js';
@@ -24,11 +24,13 @@ import { Countries } from '../_country.js';
 import { LIVE, settleDebts } from '../_ledger.js';
 import { OPEN_STATUSES, effectiveDue } from '../_cheques.js';
 import Charges from '../../../assets/charges-engine.js';
+import Former from '../../../assets/team/former.js';
+import PayRule from '../../../assets/team/pay-rule.js';
 import { vatShare } from '../../../assets/kiwi-ai/core/settle.mjs';
 import { hoursOf, within as inHours } from '../../../assets/kiwi-ai/core/clock.mjs';
 import { covers } from '../../../assets/kiwi-ai/core/channel.mjs';
 
-const parse = (s, d = null) => { try { const v = JSON.parse(s); return v == null ? d : v; } catch (_) { return d; } };
+const parse = (s, /** @type {any} */ d = null) => { try { const v = JSON.parse(s); return v == null ? d : v; } catch (_) { return d; } };
 const str = (v, n = 80) => String(v == null ? '' : v).slice(0, n);
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
@@ -42,7 +44,7 @@ function readOnce(db) {
   return { prepare: (sql) => st(sql, []) };
 }
 
-export async function openShop(env, merchant, { now = Date.now(), buckets } = {}) {
+export async function openShop(env, merchant, /** @type {any} */ { now = Date.now(), buckets } = {}) {
   const db = env.DB, memo = new Map(), calm = { ...env, DB: readOnce(db) };
   const once = (key, fn) => { if (!memo.has(key)) memo.set(key, fn()); return memo.get(key); };
   const rows = async (sql, ...args) => ((await db.prepare(sql).bind(...args).all()) || {}).results || [];
@@ -134,6 +136,17 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
         SUM(CASE WHEN uc IS NOT NULL THEN net ELSE 0 END) AS costed, COUNT(DISTINCT CASE WHEN rf = 0 THEN id END) AS tickets FROM v WHERE 1 = 1${tail} GROUP BY ${key}${time ? ', h' : ''}`, args, true);
       return time ? timed(r) : r;
     }),
+    /* Le dernier jour où chacun de ces articles s'est vendu, sur quatorze mois : une lecture par mois, la plus récente d'abord, et plus rien dès que tous
+     * sont retrouvés. Une lecture par article, c'était 2 691 requêtes pour 200 articles endormis, et D1 en refuse plus de mille. */
+    lastSold: (names) => once('z' + JSON.stringify(names), async () => {
+      const low = (s) => String(s).replace(/[A-Z]/g, (c) => c.toLowerCase()), left = new Map(names.slice(0, 40).map((n) => [low(n), n])), out = new Map(), [from, to] = await within(addBusinessDays(today, -420), today);
+      for (const [a, b] of monthsOf(from, to).reverse()) {
+        if (!left.size) break; const ask = [...left.keys()];
+        const got = await query(a, b, `${LINES_CTE} SELECT k, MAX(h) AS h FROM (SELECT lower(name) AS k, CAST(ts / 3600000 AS INTEGER) AS h, SUM(qq) AS q FROM v WHERE lower(name) IN (${ask.map(() => '?').join(', ')}) GROUP BY lower(name), h) WHERE q > 0 GROUP BY k`, ask);
+        for (const r of timed(got)) { out.set(left.get(r.k), r.day); left.delete(r.k); }
+      }
+      return out;
+    }),
     /* Les encaissements par moyen, un ticket partagé compté sur chacun ; `back` : ce qui a été rendu sur ce moyen, la part
      * rendue en avoir sur « credit », comme les Rapports (_reports-sql.js › refundMethods). */
     methods: ({ from, to, time = false, filter }) => once('m' + JSON.stringify([from, to, time, filter]), async () => { const w = where(filter), h = time ? 'CAST(ts / 3600000 AS INTEGER) AS h, ' : '', r = await query(from, to, ` SELECT ${time ? 'h, ' : ''}m AS k, SUM(a) AS cents, SUM(n) AS n, SUM(r) AS back FROM (
@@ -149,6 +162,8 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
         SUM(COALESCE(amount_cents, amount * 100)) AS cents, MIN(CAST(ts / 3600000 AS INTEGER)) AS h0, MAX(CAST(ts / 3600000 AS INTEGER)) AS h1
       FROM sales WHERE merchant = ? AND void_ts IS NOT NULL AND ts >= ? AND ts < ? GROUP BY id, COALESCE(method, '')${within1 ? ', CAST(ts / 3600000 AS INTEGER)' : ''}`, merchant, start(from), start(addBusinessDays(to, 1))); return within1 ? r.filter((x) => inHours(hoursOf(within1), cutoff)(clock(x.h0).hour)) : r; },
 
+    /* Les noms que les ventes portent, vendeurs et annulations, équipe ou pas : pour les cacher au modèle (_mask.js), jamais pour les montrer. */
+    sellers: () => once('sellers', async () => (await rows("SELECT DISTINCT COALESCE(NULLIF(seller_name, ''), void_actor) AS n FROM sales WHERE merchant = ? AND ts >= ? AND COALESCE(NULLIF(seller_name, ''), void_actor, '') <> '' LIMIT 80", merchant, now - 120 * 864e5)).map((r) => str(r.n, 80)).filter(Boolean)),
     doc: (feature) => once('d' + feature, async () => parse(((await rows('SELECT data FROM store_docs WHERE merchant = ? AND feature = ?', merchant, feature))[0] || {}).data, null)),
     /* Un plat archivé n'est plus à la carte, mais ses ventes restent lisibles sous son nom (`old`). « Épuisé jusqu'à 18 h » finit à 18 h. */
     menu: () => once('menu', async () => {
@@ -163,10 +178,12 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
       const v = ((await shop.doc('receipt')) || {}).vat, list = (((await shop.doc('monthreport')) || {}).taxPeriods || []).filter((x) => x && x.category && /^\d{4}-\d{2}-\d{2}$/.test(x.effectiveFrom || ''));
       return { rate: v && v.mode === 'rate' && Number(v.rate) > 0 ? Number(v.rate) : null, included: !v || v.included !== false, periods: list.map((x) => ({ cat: String(x.category), from: x.effectiveFrom, rate: num(x.rate) })) };
     }),
-    /* L'équipe : jamais un code, un mot de passe ni un téléphone. */
+    /* L'équipe : jamais un code, un mot de passe ni un téléphone. `left` : ceux qui sont partis, pour les mois où ils étaient là. `past` : ce que
+     * valait la paie avant chaque changement ; `until` : la fin du contrat ou le dernier jour travaillé (core/crew.mjs). */
     team: () => once('team', async () => {
-      const d = (await shop.doc('team')) || {}, m = Array.isArray(d.members) ? d.members : [];
-      return { members: m.filter((x) => x && x.id).map((x) => ({ id: str(x.id), first: str(x.firstName, 40), name: str(`${x.firstName || ''} ${x.lastName || ''}`.trim(), 80), job: str(x.function, 40), contract: str(x.contract, 20), from: str(x.startDate, 10), until: str(x.endDate, 10), pay: num(x.baseSalary), hourly: num(x.hourlyRate), week: num(x.contractHours) || 44 })), hours: d.hours && typeof d.hours === 'object' ? d.hours : {}, shifts: d.shifts && typeof d.shifts === 'object' ? d.shifts : {} };
+      const d = (await shop.doc('team')) || {}, here = (Array.isArray(d.members) ? d.members : []).filter((x) => x && x.id && !Former.isOver(x, today)), rate = (x) => ({ pay: num(x.baseSalary), hourly: num(x.hourlyRate), week: num(x.contractHours) || 44 });
+      const one = (x) => { const last = str(x.lastDay, 10), past = PayRule.history(x).slice(-60).map((s) => ({ before: s.before, ...rate(s) })); return { id: str(x.id), first: str(x.firstName, 40), name: str(`${x.firstName || ''} ${x.lastName || ''}`.trim(), 80), job: str(x.function, 40), contract: str(x.contract, 20), from: str(x.startDate, 10), until: [str(x.endDate, 10), last].filter(Boolean).sort()[0] || '', ...rate(x), ...(last ? { last } : {}), ...(past.length ? { past } : {}) }; };
+      return { members: here.map(one), left: Former.everyone(d).filter((x) => !here.includes(x)).map(one), hours: d.hours && typeof d.hours === 'object' ? d.hours : {}, shifts: d.shifts && typeof d.shifts === 'object' ? d.shifts : {} };
     }),
     /* La règle de paie d'Équipe, prêtée aux calculs : la même que les Rapports. */
     payRule: payrollFigures,
@@ -181,12 +198,12 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
         SELECT rf, c AS a, CASE WHEN rf = 0 AND tip > 0 THEN tip ELSE 0 END AS t FROM s WHERE ts >= ? AND method = 'cash' AND (payment_parts IS NULL OR payment_parts IN ('', '[]'))
         UNION ALL SELECT s.rf, CAST(COALESCE(json_extract(p.value, '$.amountCents'), 0) AS INTEGER), 0 FROM s, json_each(CASE WHEN json_valid(s.payment_parts) THEN s.payment_parts ELSE '[]' END) p WHERE s.ts >= ? AND s.payment_parts IS NOT NULL AND s.payment_parts NOT IN ('', '[]') AND json_extract(p.value, '$.method') = 'cash')`, [ts, ts]))[0] || {}; return { sales: num(r.sales), refunds: num(r.refunds), tips: num(r.tips) }; }),
     spent: (from, to) => once('x' + from + to, async () => ((await rowsFor(env, merchant, from, to)).rows || []).filter((r) => r.date >= from && r.date <= to)),
-    /* Mois par mois : sur plusieurs mois d'un coup, la règle de la paie n'en compte qu'un seul (_payroll-rule.js, share ≤ 1). */
+    /* Mois par mois. Les salaires partent du mois de la première vente, comme dans les Rapports (_overheads.js › first). */
     overheads: (from0, to0) => once('o' + from0 + to0, async () => {
-      const [from, to] = await within(from0, to0, false), env = calm;
+      const [from, to] = await within(from0, to0, false), env = calm, first = await once('firstTs', () => firstSaleTs(calm, mine));
       const parts = monthsOf(from, to);
-      if (parts.length === 1) return overheadsOf(env, merchant, from, to, { now });
-      const loaded = await rowsFor(env, merchant, from, to), all = await Promise.all(parts.map(([a, b]) => overheadsOf(env, merchant, a, b, { now, loaded }))), by = new Map(), sum = (k) => all.reduce((t, o) => t + num(o[k]), 0);
+      if (parts.length === 1) return overheadsOf(env, merchant, from, to, { now, first });
+      const loaded = await rowsFor(env, merchant, from, to), all = await Promise.all(parts.map(([a, b]) => overheadsOf(env, merchant, a, b, { now, loaded, first }))), by = new Map(), sum = (k) => all.reduce((t, o) => t + num(o[k]), 0);
       for (const o of all) for (const x of o.list) by.set(x.cat, (by.get(x.cat) || 0) + x.cents);
       return { list: [...by].map(([cat, cents]) => ({ cat, cents })).sort((a, b) => b.cents - a.cents), total: sum('total'), goods: sum('goods'), fixed: sum('fixed'), staff: sum('staff'), extras: { total: all.reduce((t, o) => t + num((o.extras || {}).total), 0) } };
     }),
@@ -220,7 +237,7 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
     /* Les chèques et les effets encore en route : donnés à un fournisseur et pas encore débités, reçus d'un client et pas encore
      * encaissés. Sans échéance, un chèque se présente à vue (_cheques.js › effectiveDue). */
     cheques: () => once('chq', () => soft(async () => {
-      const L = await rows(`SELECT id, kind, direction, amount_cents, number, bank, drawer_name, drawer_bank, party_type, party_id, party_name, reception_date, due_date, status FROM cheques WHERE merchant = ? AND status IN (${OPEN_STATUSES.map(() => '?').join(',')}) LIMIT 1000`, merchant, ...OPEN_STATUSES), S = L.length ? new Map((await shop.suppliers()).map((s) => [String(s.id), s.name])) : null;
+      const L = await rows(`SELECT id, kind, direction, amount_cents, number, bank, drawer_name, drawer_bank, party_type, party_id, party_name, reception_date, due_date, status FROM cheques WHERE merchant = ? AND status IN (${OPEN_STATUSES.map(() => '?').join(',')}) LIMIT 1000`, merchant, ...OPEN_STATUSES), /** @type {any} */ S = L.length ? new Map((await shop.suppliers()).map((s) => [String(s.id), s.name])) : null;
       return L.map((c) => ({ id: str(c.id), given: c.direction === 'issued', cents: num(c.amount_cents), date: str(effectiveDue(c), 10), status: str(c.status, 20), lcn: c.kind === 'lcn', number: str(c.number, 30), bank: str(c.direction === 'issued' ? c.bank : c.drawer_bank, 40), name: str(c.party_name || (c.party_type === 'supplier' && S.get(String(c.party_id))) || c.drawer_name) })).filter((c) => c.cents > 0 && c.date).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : b.cents - a.cents));
     }, [])),
     /* Les charges fixes d'un mois, par la règle de la page Charges : la version en vigueur ce mois-là ; un trimestre ou une année, ramenés au mois. */

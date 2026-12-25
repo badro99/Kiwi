@@ -1,11 +1,11 @@
 /* Kiwi AI · la conversation : « plutôt 5 % », « et les boissons ? », « fais-le », et les heures du commerce.
  *
- *   node tools/kiwi-ai/follow-test.mjs
+ *   node tools/kiwi-ai-follow-test.mjs
  *
  * Chaque question se lit avec la précédente, comme à l'écran. Un « fais-le » ne change rien : il prépare,
  * et le patron touche Appliquer. */
 import assert from 'node:assert/strict';
-import { desk } from './desk.mjs';
+import { desk } from './kiwi-ai/desk.mjs';
 
 const { ask, chain, read, test, done } = await desk(['atlas']);
 const args = (r) => { const { kind, ...a } = r.call.args; return a; }, is = (r, name, a, why) => { assert.equal(r.call.name, name, why || JSON.stringify(r.call)); assert.deepEqual(args(r), a, why); };

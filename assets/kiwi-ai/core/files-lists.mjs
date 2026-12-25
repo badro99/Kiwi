@@ -6,6 +6,7 @@ import { goods, pantry } from './items.mjs';
 import { refOf, whatOf, span } from './tax.mjs';
 import { journal } from './journal.mjs';
 import { nameOf } from './names.mjs';
+import { everyone } from './crew.mjs';
 import { col, table, words, clean, journalTable, costTable, slug, Up, wayTable } from './sheet.mjs';
 
 const t = words({
@@ -27,7 +28,7 @@ async function sales(shop, p, L) {
   /* Un coût connu pour une partie seulement des ventes ne donne pas la marge du tout. */
   const known = (x) => x.costed > 0 && Math.abs(x.costed - x.ht) < Math.max(1, Math.abs(x.ht) * 0.01), line = (x) => [r1(x.q), mad(x.net), known(x) ? mad(x.cost) : null, known(x) ? mad(x.ht - x.cost) : null, known(x) ? pct(x.ht - x.cost, x.ht) : null], end = [col.n(t('qty', L), true), col.m(t('sold', L)), col.m(t('cost', L)), col.m(t('margin', L)), col.p(t('rate', L))];
   const S = D.reduce((s, d) => ({ n: s.n + d.n, pos: s.pos + d.pos, neg: s.neg + d.neg }), { n: 0, pos: 0, neg: 0 }), total = S.pos - S.neg, vat = takes ? D.flatMap((d) => d.rates).reduce((s, [r, c]) => s + (c - Math.round(c * 10000 / (10000 + r))), 0) : 0;
-  const T = await shop.team(), names = Object.fromEntries(T.members.map((m) => [m.id, m.name])), who = [...roll(await shop.tickets({ from, to, by: 'seller' }), (r) => names[r.k] || clean(r.nm, 60) || r.k || '')].filter(([k]) => k).sort((a, b) => net(b[1]) - net(a[1]));
+  const T = await shop.team(), names = Object.fromEntries(everyone(T).map((m) => [m.id, m.name])), who = [...roll(await shop.tickets({ from, to, by: 'seller' }), (r) => names[r.k] || clean(r.nm, 60) || r.k || '')].filter(([k]) => k).sort((a, b) => net(b[1]) - net(a[1]));
   return {
     title: t('salesTitle', L), period: Up(span({ from, to: p.to }, shop, L)), file: 'Ventes-' + slug(from, p.to), hero: { label: t('kept', L), value: mad(total) }, figures: [[t('kept', L), mad(total), 'total'], [t('backs', L), mad(S.neg), 'base'], ...(takes ? [[t('vatIn', L), mad(vat), 'base']] : []), [t('tickets', L), S.n, 'count'], ...(S.n ? [[t('each', L), mad(total / S.n), 'base']] : [])],
     tables: [journalTable(D, L, { vat: takes }), ...(rows.length ? [table('items', t('items', L), [col.t(t('item', L), 32), col.t(t('shelf', L), 18), ...end], rows.map((x) => [x.k, x.cat || '', ...line(x)]))] : []), ...(shelf.size > 1 ? [table('shelves', t('shelves', L), [col.t(t('shelf', L), 28), ...end], [...shelf.values()].sort((a, b) => b.net - a.net).map((x) => [x.k || nameOf('cat', 'other', L), ...line(x)]))] : []),

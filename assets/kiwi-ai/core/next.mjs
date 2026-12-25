@@ -118,4 +118,4 @@ export function starters(c, lang = 'fr') {
 const OFFER = { sales: 'my_month', stock: 'order', expenses: 'money', profit: 'really', customers: 'best', taxes: 'all_dates', team: 'my_team', shop_info: 'my_team', owed: 'owed', cheques: 'cheques', cash_ahead: 'enough', forecast: 'how_much_tomorrow', goal: 'goal', menu_review: 'menu', supplier_prices: 'supplier', margin_trend: 'margin', cancellations: 'voids', salary: 'cost', why_changed: 'yesterday', today_list: 'my_day', message: 'messages', item: 'menu' };
 export const offers = (kinds, lang = 'fr') => [...new Set((kinds || []).map((k) => OFFER[k]).filter(Boolean))].map((id) => make(id, lang));
 /* Pour les essais : chaque phrase, ce qu'elle demande, et la réponse qu'il lui faut avant. */
-export const PHRASES = Object.entries(Q).map(([id, q]) => ({ id, texts: q.slice(0, 3), name: q[3], args: (k) => clean(q[4]({ a: {}, ...k })), after: q[5] }));
+export const PHRASES = Object.entries(Q).map((/** @type {any} */ [id, q]) => ({ id, texts: q.slice(0, 3), name: q[3], args: (k) => clean(q[4]({ a: {}, ...k })), after: q[5] }));

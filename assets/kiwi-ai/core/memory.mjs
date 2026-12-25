@@ -25,7 +25,7 @@ export async function memory(shop, a, lang) {
   const N = notes.map((x) => ({ id: x.id, text: String(x.text).slice(0, 200), at: x.at || 0 })), R = [...todo, ...past].map((x) => ({ id: x.id, text: String(x.text).slice(0, 200), day: x.day, name: day(x.day), ...(x.done ? { done: true } : {}) }));
   const kind = a.kind || '', about = String(a.about || '').trim().slice(0, 120), on = a.day ? period(a.day, shop.today) : null, asked = !!(about || on);
   /* « annule mon rappel de demain » : le jour désigne la ligne, à défaut des mots. */
-  const L = [...(about ? near(about, [...N, ...R]) : []), ...(on ? R.filter((x) => !x.done && x.day >= on.from && x.day <= on.to) : [])], hit = asked ? new Set(L.map((x) => x.id)) : null, some = hit && hit.size > 0;
+  const L = [...(about ? near(about, [...N, ...R]) : []), ...(on ? R.filter((x) => !x.done && x.day >= on.from && x.day <= on.to) : [])], /** @type {any} */ hit = asked ? new Set(L.map((x) => x.id)) : null, some = hit && hit.size > 0;
   const facts = { notes: notes.map((x) => x.text), reminders: todo.map((x) => ({ text: x.text, date: x.day, day: day(x.day) })), goals: goals.map((g) => ({ month: monthName(g.month, lang), amount: g.amount })), ...(told ? { tax_answers: told } : {}), ...(people.length ? { payslip_details_for: people.map((p) => p.name).filter(Boolean) } : {}), ...(asked ? { asked_to_forget: about || a.day, matching: hit.size } : {}), ...(kind ? { only: kind } : {}), note: 'the owner erases a line with the bin on the card; nothing is erased by talking' };
   const show = (k, all) => (some ? (k === 'goal' ? [] : all.filter((x) => hit.has(x.id))) : kind && kind !== k ? [] : all);
   /* Rien de ce genre : la phrase le dit, une fiche vide n'ajoute rien. */

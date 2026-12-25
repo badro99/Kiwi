@@ -17,7 +17,7 @@ export const colorsOf = (cat) => [...new Set(((cat && cat.variants) || []).filte
 
 /* Les pièces vendues, une ligne par article et par taille : { k: article, size, q, net, cat, day?, hour? }. */
 /* `of: 'color'` : la même lecture, par couleur ; là, une vieille vente dont la variante a disparu ne se devine pas. */
-export async function soldInSizes(shop, { from, to, time, filter, of }) {
+export async function soldInSizes(shop, /** @type {any} */ { from, to, time, filter, of }) {
   const cat = await shop.catalog(), color = of === 'color', V = new Map(((cat && cat.variants) || []).map((v) => [String(v.id), String((color ? v.colorLabel : v.size) || '').trim()])); if (color) return (await shop.lines({ from, to, by: 'variant', time, filter })).map((l) => { const [name, id] = l.k.split('\u001f'), c = V.get(id) || ''; return { ...l, k: name, size: realColor(c) ? c : '' }; });
   return (await shop.lines({ from, to, by: 'variant', time, filter })).map((l) => {
     const [name, id, full] = l.k.split('\u001f'), tail = full && full.length > name.length && fold(full).startsWith(fold(name)) ? full.slice(name.length).split(/\s*[·,/|]\s*|\s+-\s+/).map((x) => x.trim()).filter(Boolean).pop() || '' : '';

@@ -4,7 +4,7 @@
 import { classifyReason } from '../../expenses/engine.js';
 import { norm, motif as M } from './read/norm.mjs';
 
-const MORE = [
+const /** @type {any} */ MORE = [
   ['taxes', M('tva|vat|tax(?:es)?|cnss|income tax|business tax', 'الضريبه|ضريبه|الضرائب|تي في ا')],
   ['rent', M('rent|lease|lkra|kra', 'الكرا|كرا|لكرا|ايجار|الايجار')], ['energy', M('electricity|power bill|water(?: bill)?|gas|eau|lma|ddow|dow|daw|do|lbota', 'ماء|الماء|الما|ضو|الضو|كهربا|الكهربا|فاتوره الماء')],
   ['repairs', M('repairs?|repaired|plumb\\w*|electrician|mechanic|technician|fix(?:ed|ing)?|maintenance', 'سباك|السباك|بلومبي|البلومبي|كهربائي|الكهربائي|تقني|التقني|صيانه|الصيانه')],
@@ -25,7 +25,7 @@ const TWINS = {
   insurance: /^(?:l?assurances?|insurance|lassurance|(?:ال)?(?:تامين|لاصورونص))$/, software: /^(?:logiciels?|software|abonnements?|subscriptions?|kiwi|(?:ال)?(?:اشتراك|كيوي))$/,
   plumber: /^(?:plombiers?|plomberie|plumb\w*|(?:ال)?(?:سباك|بلومبي))$/, electrician: /^(?:electriciens?|electricians?|(?:ال)?(?:كهربائي|تريسيان))$/, lawyer: /^(?:avocate?s?|lawyers?|(?:ال)?محامي)$/, guard: /^(?:gardiens?|gardiennage|guards?|securite|security|3essas|(?:ال)?(?:عساس|حارس))$/,
 };
-export const twin = (w) => Object.keys(TWINS).find((k) => TWINS[k].test(w)) || null;
+export const /** @type {any} */ twin = (w) => Object.keys(TWINS).find((k) => TWINS[k].test(w)) || null;
 /* Ce qui revient chaque mois : « combien me coûte l'internet ? » parle d'une dépense, « combien me coûte le café ? » d'un article. */
 export const monthly = (w) => ['accountant', 'internet', 'phone', 'insurance', 'software', 'guard'].includes(twin(w));
 export function spentOn(text, opts) { const known = classifyReason(text, opts); if (known !== 'other') return known; const t = ` ${norm(text)} `; for (const [cat, re] of MORE) if (re.test(t)) return cat; return 'other'; }

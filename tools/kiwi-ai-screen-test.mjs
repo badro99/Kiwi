@@ -1,20 +1,20 @@
 /* Kiwi AI · l'écran, dans un vrai navigateur : ce qui ne doit jamais se mélanger, ni partir, ni rester.
  *
- *   node tools/kiwi-ai/screen-test.mjs
+ *   node tools/kiwi-ai-screen-test.mjs
  *
  * Changer de boutique, une réponse qui arrive trop tard, la permission d'envoyer à l'IA, ce qui part,
  * ce qui reste sur l'appareil, le clavier, et l'accessibilité (axe-core) en clair, en sombre et en arabe. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { openPreview } from './preview.mjs';
+import { openPreview } from './kiwi-ai/preview.mjs';
 
-const V = await openPreview(), atlas = V.L.shops.atlas.merchant, nour = V.L.shops.nour.merchant, nap = (ms) => new Promise((r) => setTimeout(r, ms)), HARD = 'Ça vaut le coup d’ouvrir le lundi matin, tu en penses quoi ?', AXE = fs.readFileSync(new URL('../../app/node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
+const V = await openPreview(), atlas = V.L.shops.atlas.merchant, nour = V.L.shops.nour.merchant, nap = (ms) => new Promise((r) => setTimeout(r, ms)), HARD = 'Ça vaut le coup d’ouvrir le lundi matin, tu en penses quoi ?', AXE = fs.readFileSync(new URL('../app/node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
 const text = (p) => p.in((root) => root.querySelector('.view').innerText.replace(/[\u202f\u00a0]/g, ' ')), past = (p) => p.in((root) => [...root.querySelectorAll('.past .pt button:first-child')].map((b) => b.textContent)), stored = (p) => p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('kiwi:ai:')).map((k) => [k, localStorage.getItem(k)]));
 const swap = async (p, o) => { await p.evaluate((x) => { window.KiwiAI.open(x); }, o); await p.settle(500); };
 /* Les réponses du serveur attendent : on change d'écran pendant ce temps. */
 const slow = (p, ms) => p.evaluate((d) => { const f = window.__f || (window.__f = window.fetch); window.fetch = async (u, o) => { const r = await f(u, o); if (d && String(u).endsWith('/api/agent/tool')) await new Promise((k) => setTimeout(k, d)); return r; }; }, ms);
 const sentBy = (tag) => V.sent.filter((b) => b.q.includes(tag));
-const people = await (async () => { const { openShop } = await import('../../functions/api/agent/_shop-data.js'), { NOW } = await import('./world.mjs'), s = await openShop(V.L.env, atlas, { now: NOW }); return [...(await s.clients()).map((c) => c.name), ...(await s.team()).members.map((m) => m.name)].filter(Boolean); })();
+const people = await (async () => { const { openShop } = await import('../functions/api/agent/_shop-data.js'), { NOW } = await import('./kiwi-ai/world.mjs'), s = await openShop(V.L.env, atlas, { now: NOW }); return [...(await s.clients()).map((c) => c.name), ...(await s.team()).members.map((m) => m.name)].filter(Boolean); })();
 let n = 0, bad = 0; const jobs = [], test = (name, fn) => jobs.push([name, fn]);
 
 test('changer de boutique : rien de la première ne reste à l’écran, et ses conversations l’attendent', async () => {

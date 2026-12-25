@@ -6,10 +6,10 @@
  * À relancer après un changement de read/words.mjs ou de heard.txt, puis node tools/build-kiwi-ai.mjs. Le même texte donne
  * toujours les mêmes poids (le hasard part d'un nombre fixe). Tout se passe ici, sans IA et sans réseau.
  *
- * Elle apprend sur heard.txt, sur asked.json et sur les deux tiers des vieux carnets que les règles lisent bien. Le dernier tiers, le témoin,
+ * Elle apprend sur heard.txt, sur owed-phrases.txt, sur asked.json et sur les deux tiers des vieux carnets que les règles lisent bien. Le dernier tiers, le témoin,
  * ne sert qu'à mesurer : on n'en affiche que des totaux. */
 import fs from 'node:fs'; import { gzipSync } from 'node:zlib'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-import { desk } from './desk.mjs'; import { QUESTIONS } from './questions.mjs'; import { QUESTIONS as UNSEEN } from './unseen.mjs'; import { WANT, asked, books, heard, kindOf, tag } from './books.mjs';
+import { desk } from './desk.mjs'; import { QUESTIONS } from './questions.mjs'; import { QUESTIONS as UNSEEN } from './unseen.mjs'; import { WANT, asked, books, heard, kindOf, owed, tag } from './books.mjs';
 import { DOUBT, open, readAs, rules } from '../../assets/kiwi-ai/core/intent.mjs';
 import { load, second, traits } from '../../assets/kiwi-ai/core/read/second.mjs';
 
@@ -17,7 +17,7 @@ const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../as
 /* Un mot compte quand on l'a vu cinq fois, un trait ou une paire trois ; les sortes rares pèsent un peu plus. */
 const WORD = 5, TRAIT = +(process.env.TRAIT || 3), POW = 0.5, L2 = 1e-3, EPOCHS = 20, RATE = 0.15;
 
-const { W } = await desk(['atlas', 'nour']), look = (q, shop) => open(` ${readAs(q, W[shop])} `, W[shop], null, q), all = books(), mine = [...heard(), ...asked().filter((x) => x.kind)];
+const { W } = await desk(['atlas', 'nour']), look = (q, shop) => open(` ${readAs(q, W[shop])} `, W[shop], null, q), all = books(), mine = [...heard(), ...owed(), ...asked().filter((x) => x.kind)];
 const ex = []; { const seen = new Set(); for (const { q, kind, h } of all) { if (h || seen.has(q)) continue; seen.add(q); const r = rules(q, W.atlas); if (r.sure && WANT[kind].test(tag(r))) { ex.push([q, 'atlas', kindOf(r)]); } } }
 for (const { shop, kind, q } of mine) ex.push([q, shop, kind]);
 for (const { shop, q } of [...QUESTIONS, ...UNSEEN]) { const r = rules(q, W[shop]); if (r.sure) ex.push([q, shop, kindOf(r)]); }

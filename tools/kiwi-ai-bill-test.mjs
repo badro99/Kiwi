@@ -1,23 +1,23 @@
 /* Kiwi AI · la photo d'une facture : ce que Kiwi garde de ce que le modèle a recopié, et ce que la route laisse passer.
  *
- *   node tools/kiwi-ai/bill-test.mjs
+ *   node tools/kiwi-ai-bill-test.mjs
  *
  * bills-seen.json : ce que le vrai modèle a répondu pour les 19 photos inventées de bills.mjs. Rejouées ici, sans IA, elles
  * gardent les règles honnêtes : les montants tombent juste ou se montrent, l'ICE du commerce n'est jamais celui du fournisseur,
  * un ticket ne rend pas de TVA, et seule la patronne ou le patron fait lire une facture. */
 import assert from 'node:assert/strict';
-import { BILLS } from './bills.mjs';
-import { SEEN, eye, store } from './preview.mjs';
-import { localShops } from './shop-local.mjs';
-import { NOW } from './world.mjs';
-import { asBill, isReceipt, nameIn, noteFor, parse, promptFor, ratesOf, readAgain, readIce, readPaper, realDay, recover, refOf } from '../../assets/kiwi-ai/core/bill.mjs';
-import { paperCards } from '../../assets/kiwi-ai/core/bill-read.mjs';
-import { sameName } from '../../assets/kiwi-ai/core/house.mjs';
-import { fold } from '../../assets/kiwi-ai/core/sales.mjs';
-import { openShop } from '../../functions/api/agent/_shop-data.js';
-import { onRequestPost as readRoute } from '../../functions/api/ai/bill.js';
-import { onRequestPost as saveRoute } from '../../functions/api/agent/save.js';
-import { makeSession, tillToken, employeeToken, SESS_COOKIE, TILL_COOKIE, EMPLOYEE_COOKIE } from '../../functions/auth/_lib.js';
+import { BILLS } from './kiwi-ai/bills.mjs';
+import { SEEN, eye, store } from './kiwi-ai/preview.mjs';
+import { localShops } from './kiwi-ai/shop-local.mjs';
+import { NOW } from './kiwi-ai/world.mjs';
+import { asBill, isReceipt, nameIn, noteFor, parse, promptFor, ratesOf, readAgain, readIce, readPaper, realDay, recover, refOf } from '../assets/kiwi-ai/core/bill.mjs';
+import { paperCards } from '../assets/kiwi-ai/core/bill-read.mjs';
+import { sameName } from '../assets/kiwi-ai/core/house.mjs';
+import { fold } from '../assets/kiwi-ai/core/sales.mjs';
+import { openShop } from '../functions/api/agent/_shop-data.js';
+import { onRequestPost as readRoute } from '../functions/api/ai/bill.js';
+import { onRequestPost as saveRoute } from '../functions/api/agent/save.js';
+import { makeSession, tillToken, employeeToken, SESS_COOKIE, TILL_COOKIE, EMPLOYEE_COOKIE } from '../functions/auth/_lib.js';
 
 const TODAY = '2026-12-24', MINE = '001999888000014', read = (raw, o = {}) => readPaper(raw, { today: TODAY, mine: MINE, ...o }), base = { kind: 'invoice', supplier: 'X', number: 'F-12', date: '2026-12-10', total: 120, net: 100, vat: [{ rate: 20, amount: 20 }], what: 'papier' };
 let n = 0; const test = async (name, fn) => { await fn(); n++; if (process.env.KIWI_SAY) console.log('✓', name); };
@@ -99,7 +99,7 @@ await test('la photo : attachée une fois arrivée, à sa dépense seulement, ef
   await save({ op: 'expense', id: 'kai_photo1', off: true }); assert.equal(media.all.has(key), false); await media.put(key, Buffer.from('x')); assert.equal((await save({ op: 'photo', id: 'kai_photo1' })).status, 404, 'une dépense annulée ne reprend pas de photo');
 });
 await test('la facture photographiée compte dans la TVA du mois', async () => {
-  const { lookup } = await import('../../functions/api/agent/_door.js'), vat = async () => (await lookup(await open(), 'taxes', { what: 'vat', period: '2026-12' }, 'fr', { owner: true })).card, a = await vat(); const [p] = await paperCards(await open(), SEEN.energie, 'fr'), row = { ...p.card.row, method: 'transfer' }; await save({ op: 'expense', id: 'kai_photo2', row, ice: p.card.scan.ice }); const b = await vat(); assert.ok(Math.abs(b.in - a.in - 454.8) < 0.01, `${a.in} → ${b.in}`);
+  const { lookup } = await import('../functions/api/agent/_door.js'), vat = async () => (await lookup(await open(), 'taxes', { what: 'vat', period: '2026-12' }, 'fr', { owner: true })).card, a = await vat(); const [p] = await paperCards(await open(), SEEN.energie, 'fr'), row = { ...p.card.row, method: 'transfer' }; await save({ op: 'expense', id: 'kai_photo2', row, ice: p.card.scan.ice }); const b = await vat(); assert.ok(Math.abs(b.in - a.in - 454.8) < 0.01, `${a.in} → ${b.in}`);
   await save({ op: 'expense', id: 'kai_photo3', row: { ...row, note: 'Ticket n° 77', amountCents: 12000, vatCents: 2000 }, ice: '' }); const c = await vat(); assert.ok(Math.abs(c.in - b.in) < 0.01, 'un ticket ne rend rien'); assert.equal(asBill({ ...row, note: 'Ticket n° 77' }, 'x').receipt, true);
 });
 await test('aucun journal ne garde la photo d’une facture', () => { assert.ok(seen.length > 0); for (const x of seen) assert.deepEqual(x.opts, { gateway: { id: 'kiwi', cacheTtl: 0, collectLog: false } }); });

@@ -16,7 +16,7 @@ const cut = (list) => (typeof list === 'string' && /^(?:[0-9a-z]{4})*$/.test(lis
 
 /* Les déclarations de TVA marquées déposées, de la plus ancienne à la plus récente. Au mois ou au trimestre : la boutique a pu changer. */
 function marks(P, at) {
-  const L = []; for (const k of Object.keys(P.filed)) { const m = /^tva:(\d{4})-(?:(\d{2})|T([1-4]))$/.exec(k), f = m && done(P, k); if (f) L.push({ ...at(m[2] ? `${m[1]}-${m[2]}` : `${m[1]}-${String(m[3] * 3).padStart(2, '0')}`, !m[2]), at: f.at, tags: cut(P.filed[k].bills) }); }
+  const L = []; for (const k of Object.keys(P.filed)) { const /** @type {any} */ m = /^tva:(\d{4})-(?:(\d{2})|T([1-4]))$/.exec(k), f = m && done(P, k); if (f) L.push({ ...at(m[2] ? `${m[1]}-${m[2]}` : `${m[1]}-${String(m[3] * 3).padStart(2, '0')}`, !m[2]), at: f.at, tags: cut(P.filed[k].bills) }); }
   return L.sort((a, b) => (a.to < b.to ? -1 : 1));
 }
 /* Les périodes où une facture d'il y a un an peut encore aller, jusqu'à `per`. Une période est fermée quand elle est marquée, ou qu'une suivante l'est. */

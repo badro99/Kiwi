@@ -1,6 +1,6 @@
 /* Kiwi AI · les fichiers : le PDF, l'Excel, le dossier du comptable et le relevé pour le portail.
  *
- *   node tools/kiwi-ai/files-test.mjs
+ *   node tools/kiwi-ai-files-test.mjs
  *
  * Ce qui compte : un fichier dit les mêmes chiffres que la fiche, ses totaux tombent juste quand on refait
  * l'addition, il s'ouvre, il part au patron seul, et un doigt suffit pour l'avoir. */
@@ -9,17 +9,17 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { localShops } from './shop-local.mjs';
-import { NOW } from './world.mjs';
-import { openPreview } from './preview.mjs';
-import { openShop } from '../../functions/api/agent/_shop-data.js';
-import { lookup } from '../../functions/api/agent/_door.js';
-import { fileData } from '../../assets/kiwi-ai/core/files.mjs';
-import { runTool, TOOLS, schemas } from '../../assets/kiwi-ai/core/tools.mjs';
-import { xlsx } from '../../assets/kiwi-ai/files/xlsx.mjs';
-import { pdf, needsArabic } from '../../assets/kiwi-ai/files/pdf.mjs';
-import { simplXml, simplZip } from '../../assets/kiwi-ai/files/simpl.mjs';
-import { zip } from '../../assets/kiwi-ai/files/zip.mjs';
+import { localShops } from './kiwi-ai/shop-local.mjs';
+import { NOW } from './kiwi-ai/world.mjs';
+import { openPreview } from './kiwi-ai/preview.mjs';
+import { openShop } from '../functions/api/agent/_shop-data.js';
+import { lookup } from '../functions/api/agent/_door.js';
+import { fileData } from '../assets/kiwi-ai/core/files.mjs';
+import { runTool, TOOLS, schemas } from '../assets/kiwi-ai/core/tools.mjs';
+import { xlsx } from '../assets/kiwi-ai/files/xlsx.mjs';
+import { pdf, needsArabic } from '../assets/kiwi-ai/files/pdf.mjs';
+import { simplXml, simplZip } from '../assets/kiwi-ai/files/simpl.mjs';
+import { zip } from '../assets/kiwi-ai/files/zip.mjs';
 
 const L = await localShops(), open = (k, now = NOW) => openShop(L.env, L.shops[k].merchant, { now }), atlas = await open('atlas'), nour = await open('nour'), NOV = { from: '2026-11-01', to: '2026-11-30' };
 const card = async (s, name, args) => (await runTool(s, name, args, 'fr')).card, cents = (v) => Math.round(v * 100), sum = (l, f) => l.reduce((t, x) => t + cents(f(x) || 0), 0) / 100;
@@ -33,8 +33,8 @@ function unzip(u) {
 }
 /* Les balises se ferment dans l'ordre : un tableur refuse un fichier où une seule manque. */
 function tidy(xml, name) { const st = []; for (const m of String(xml).matchAll(/<(\/?)([\w:]+)((?:\s+[\w:]+="[^"<]*")*)\s*(\/?)>|<\?[^>]*\?>/g)) { if (!m[2]) continue; if (m[1]) assert.equal(st.pop(), m[2], name); else if (!m[4]) st.push(m[2]); } assert.deepEqual(st, [], name); assert.ok(!/&(?!(?:amp|lt|gt|quot|apos|#\d+);)/.test(xml), name + ' : un & nu'); }
-const jsPDF = (() => { const f = fileURLToPath(new URL('../../assets/vendor/month-report/jspdf.umd.min.js', import.meta.url)), m = { exports: {} }; new Function('module', 'exports', 'require', fs.readFileSync(f, 'utf8'))(m, m.exports, createRequire(import.meta.url)); return m.exports.jsPDF; })();
-const face = (f) => fs.readFileSync(new URL(`../../assets/vendor/month-report/${f}.ttf`, import.meta.url)).toString('base64'), FONTS = { regular: face('InterTight-Regular'), bold: face('InterTight-Semibold'), arabic: face('IBMPlexSansArabic-Regular') };
+const jsPDF = (() => { const f = fileURLToPath(new URL('../assets/vendor/month-report/jspdf.umd.min.js', import.meta.url)), m = { exports: {} }; new Function('module', 'exports', 'require', fs.readFileSync(f, 'utf8'))(m, m.exports, createRequire(import.meta.url)); return m.exports.jsPDF; })();
+const face = (f) => fs.readFileSync(new URL(`../assets/vendor/month-report/${f}.ttf`, import.meta.url)).toString('base64'), FONTS = { regular: face('InterTight-Regular'), bold: face('InterTight-Semibold'), arabic: face('IBMPlexSansArabic-Regular') };
 const paper = (d) => Buffer.from(pdf(d, { jsPDF, fonts: { ...FONTS, arabic: needsArabic(d) ? FONTS.arabic : null }, day: '24 décembre 2026' })), pages = (b) => (b.toString('latin1').match(/\/Type \/Page\b(?!s)/g) || []).length;
 let n = 0; const test = async (name, fn) => { await fn(); n++; console.log('✓', name); };
 

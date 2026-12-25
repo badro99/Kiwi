@@ -8,6 +8,7 @@ import { houses } from './house.mjs';
 import { hoursName, hoursOf, later, within } from './clock.mjs';
 import { SPLITS, splitSold } from './split.mjs';
 import { APPS, canon } from './channel.mjs';
+import { crew } from './crew.mjs';
 import { bySize, colorsOf, sameSize, sizeNames, sizesOf, soldInSizes } from './sizes.mjs';
 export { fold, match };
 
@@ -80,7 +81,7 @@ export async function sales(shop, a, lang = 'fr') {
   if (H) { if (p.from === shop.today && later(H, shop.cutoff, shop.hour)) throw new Ask('hours-ahead', { hours: a.hours, now: shop.hm(shop.now) }); facts.period.hours = H; if (at && !at(shop.hour % 24)) facts.period.in_progress = undefined; }
   if (a.item) { const all = await soldNames(shop), m = match(a.item, all); if (!m.length) throw new Ask('item-not-sold', { asked: String(a.item).slice(0, 60), near: alike(a.item, all) }); item = m; }
   if (a.category) { const cats = [...new Set((await shop.lines({ from: add(shop.today, -120), to: shop.today })).map((l) => l.cat))], m = match(a.category, cats, { strict: true }), like = m.length || item ? [] : match(a.category, await soldNames(shop), { strict: true }); if (!m.length && !like.length) throw new Ask('category-unknown', { asked: String(a.category).slice(0, 60), categories: cats }); if (m.length) cat = m[0]; else item = like; }
-  if (a.seller) { const t = await shop.team(); who = t.members.find((x) => x.name === oneOf(a.seller, t.members.map((y) => y.name), 'seller', () => new Ask('person-unknown', { asked: String(a.seller).slice(0, 60), slot: 'seller', team: t.members.map((y) => y.first) }))); filter.seller = who.id; }
+  if (a.seller) { const t = await shop.team(), L = crew(t, a.seller); who = L.find((x) => x.name === oneOf(a.seller, L.map((y) => y.name), 'seller', () => new Ask('person-unknown', { asked: String(a.seller).slice(0, 60), slot: 'seller', team: t.members.map((y) => y.first) }))); filter.seller = who.id; }
   /* Une boutique n'a pas de salle : « en boutique », c'est le comptoir. */
   const retail = a.channel || a.by === 'channel' ? !(await shop.menu()) && !!(await shop.catalog()) : false, side = (k) => { const x = canon(k); return retail && (x === 'counter' || x === 'dine-in') ? 'walkin' : x; };
   if (retail && a.channel === 'dine_in') a = { ...a, channel: 'counter' }; if (a.channel) filter.channel = a.channel; const by_ = a.channel === 'counter' && retail ? 'walkin' : a.channel;
@@ -89,7 +90,7 @@ export async function sales(shop, a, lang = 'fr') {
   const whole = cmp.from >= first, none = { none: 'nothing to compare: no sales in Kiwi before ' + first, first_sale: first };
   if (BY[a.by]) facts.split = a.by;
   /* Ce qu'une vente laisse : le prix sans la TVA, moins ce que la marchandise a coûté. Le même calcul que la fiche d'un article. */
-  const V = item || cat || a.size || a.by === 'item' || a.by === 'category' ? await vatOf(shop) : null, left = (x, c) => V.ht(x.costed, c, p.to) - x.cost;
+  const /** @type {any} */ V = item || cat || a.size || a.by === 'item' || a.by === 'category' ? await vatOf(shop) : null, left = (x, c) => V.ht(x.costed, c, p.to) - x.cost;
   const card = { type: 'sales', title: H ? `${facts.period.name}, ${hoursName(H, lang)}` : facts.period.name, from: p.from, to: p.to, live: p.live };
 
   /* « quelle taille part le plus ? », « combien de M ce mois-ci ? » */
@@ -167,7 +168,7 @@ export async function sales(shop, a, lang = 'fr') {
     const m = roll(by === 'weekday' && full !== open ? cur.rows.filter((r) => r.day !== shop.today) : cur.rows, keyOf), nOf = by === 'weekday' ? (k) => full.filter((d) => dow(d) === k).length : by === 'hour' ? () => open.length || 1 : () => 1;
     const label = (k) => (by === 'weekday' ? DAYS[lang][k] : by === 'hour' ? k + 'h' : k), order = by === 'hour' ? (k) => (k - shop.cutoff + 24) % 24 : by === 'weekday' ? (k) => (k + 6) % 7 : (k) => k;
     let out = [...m].map(([k, x]) => ({ k, name: label(k), amount: mad(net(x)), tickets: x.n, ...(by === 'weekday' ? { average_per_day: mad(net(x) / (nOf(k) || 1)) } : {}) })).sort((x, y) => (order(x.k) < order(y.k) ? -1 : 1));
-    const rank = [...out].sort((x, y) => (by === 'weekday' ? y.average_per_day - x.average_per_day : y.amount - x.amount));
+    const rank = [...out].sort((/** @type {any} */ x, /** @type {any} */ y) => (by === 'weekday' ? y.average_per_day - x.average_per_day : y.amount - x.amount));
     if (rank.length > 1) { facts.best = { ...strip(rank[0]) }; const low = rank.filter((x) => x.k !== now && !(by === 'day' && !x.tickets)); if (low.length > 1) facts.weakest = { ...strip(low[low.length - 1]) }; if (by === 'day') { facts.best.weekday = DAYS[lang][dow(rank[0].k)]; if (full.length > 2) facts.average_per_open_day = mad(full.reduce((s, d) => s + net(byDay.get(d)), 0) / full.length); } }
     if (out.length <= 14 || by === 'hour' || by === 'month') facts[by === 'day' ? 'days' : by + 's'] = out.map((x) => ({ ...strip(x), ...(by === 'day' ? { weekday: DAYS[lang][dow(x.k)] } : {}) }));
     card.series = (by === 'day' ? days.map((d) => ({ d, v: byDay.has(d) ? mad(net(byDay.get(d))) : 0 })) : out.map((x) => ({ l: x.name, v: by === 'weekday' ? x.average_per_day : x.amount }))); card.seriesBy = by;

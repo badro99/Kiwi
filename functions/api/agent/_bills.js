@@ -69,7 +69,7 @@ export async function owe(env, merchant, b, by) {
 
 /* Son numéro, donné après coup : il suit la facture, pour ce qu'il en reste à payer et pour la part payée par chèque, qui n'a pas de ligne
  * dans les dépenses. `id` : une dépense du plan (« k_2 », la deuxième) ou une part payée par chèque (_shop-data.js › byCheque). */
-const billOf = (m, id) => { const c = /^(.+)_(\d+)$/.exec(String(id)), P = c && own(obj(m.paid), c[1]), p = P && (P.parts || [])[c[2] - 1]; return p ? p.bill : Object.keys(obj(m.bills)).find((k) => (m.bills[k].pays || []).some((y, i) => y.chq && `${y.id}_${k}_${i + 1}` === id)) || ''; };
+const billOf = (m, id) => { const /** @type {any} */ c = /^(.+)_(\d+)$/.exec(String(id)), P = c && own(obj(m.paid), c[1]), p = P && (P.parts || [])[c[2] - 1]; return p ? p.bill : Object.keys(obj(m.bills)).find((k) => (m.bills[k].pays || []).some((y, i) => y.chq && `${y.id}_${k}_${i + 1}` === id)) || ''; };
 export async function numberIt(env, merchant, id, tag, by) {
   if (!billOf(obj((await readDoc(env, merchant, 'kiwiai', {})).data), id)) return null; let hit = null, key = '';
   const memo = await mutateDoc(env, merchant, 'kiwiai', {}, (d) => {
@@ -95,7 +95,7 @@ async function takeBack(env, merchant, key, by, now) {
 export async function pay(env, merchant, b, by, now = Date.now()) {
   const id = named(b.id), kept = own(obj(obj((await readDoc(env, merchant, 'kiwiai', {})).data).paid), id); let plan = b.off ? null : kept, gone = null, touched = [];
   if (b.off && !kept) throw new No('gone'); if (b.off && kept.cheque) await takeBack(env, merchant, chqKey(id, kept), by, now);
-  let asked = null; if (!b.off && !plan) {
+  let /** @type {any} */ asked = null; if (!b.off && !plan) {
     const cents = money(b.amountCents), date = b.date, method = METHODS.includes(b.method) ? b.method : null; if (!realDay(date) || Date.parse(date) > now + 36 * 36e5) throw new No('day'); if (!method) throw new No('method'); const card = await getSupplier(env, merchant, b.supplierId); if (!card) throw new No('supplier');
     const s = (await owing(await openShop(env, merchant, { now }))).find((x) => x.id === String(card.id)); if (!s || !(s.cents > 0)) throw new No('settled'); const q = method === 'cheque' ? obj(b.cheque) : null; if (q && q.date && !realDay(q.date)) throw new No('due');
     asked = { cents, date, method, cheque: q && (await chequesReady(env)) ? { due: q.date || date, number: text(q.number, 40) } : null, supplier: String(card.name), supplierId: String(card.id), ...settle(s.debts, cents, typeof b.bill === 'string' ? b.bill : '') };

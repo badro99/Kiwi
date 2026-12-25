@@ -46,5 +46,5 @@ export const NOTES = [
 ];
 export const TOPICS = NOTES.map((n) => n.id);
 export function notesFor(ids, lang = 'fr') {
-  return (Array.isArray(ids) ? ids : [ids]).map((id) => NOTES.find((n) => n.id === id)).filter(Boolean).slice(0, 4).map((n) => { const s = MORE[n.ref] || SOURCES[n.ref] || {}; return { id: n.id, text: String(n[lang] || n.fr).replace(lang === 'ar' ? /\d{5,}|\d{4}(?= درهم)/g : /$^/, (x) => x.replace(/\B(?=(\d{3})+$)/g, '\u202f')), source: s.title, article: n.art || undefined, url: s.url, ...(n.check ? { to_confirm: n.check } : {}) }; });
+  return (Array.isArray(ids) ? ids : [ids]).map((id) => NOTES.find((n) => n.id === id)).filter(Boolean).slice(0, 4).map((/** @type {any} */ n) => { const s = MORE[n.ref] || SOURCES[n.ref] || {}; return { id: n.id, text: String(n[lang] || n.fr).replace(lang === 'ar' ? /\d{5,}|\d{4}(?= درهم)/g : /$^/, (x) => x.replace(/\B(?=(\d{3})+$)/g, '\u202f')), source: s.title, article: n.art || undefined, url: s.url, ...(n.check ? { to_confirm: n.check } : {}) }; });
 }

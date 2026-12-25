@@ -1,14 +1,14 @@
 /* Kiwi AI · les messages WhatsApp : un seul texte relu en entier, le bon prénom pour chacun, et personne relancé deux fois.
  *
- *   node tools/kiwi-ai/message-test.mjs
+ *   node tools/kiwi-ai-message-test.mjs
  *
  * Le vrai écran, la vraie route d'écriture, sur les deux commerces fictifs. Aucune IA, aucun message envoyé. */
 import assert from 'node:assert/strict';
-import { openPreview } from './preview.mjs';
-import { openShop } from '../../functions/api/agent/_shop-data.js';
-import { runTool } from '../../assets/kiwi-ai/core/tools.mjs';
-import { NOW } from './world.mjs';
-import { waNumber } from '../../assets/kiwi-ai/core/phone.mjs';
+import { openPreview } from './kiwi-ai/preview.mjs';
+import { openShop } from '../functions/api/agent/_shop-data.js';
+import { runTool } from '../assets/kiwi-ai/core/tools.mjs';
+import { NOW } from './kiwi-ai/world.mjs';
+import { waNumber } from '../assets/kiwi-ai/core/phone.mjs';
 
 const V = await openPreview(), M = V.L.shops.atlas.merchant, N = V.L.shops.nour.merchant; let n = 0, bad = 0; const jobs = [], test = (name, fn) => jobs.push([name, fn]);
 const ready = async (p) => p.evaluate(() => { window.__wa = []; window.open = (u) => { window.__wa.push(String(u)); return null; }; }), links = (p) => p.evaluate(() => window.__wa.map((u) => ({ to: new URL(u).pathname.slice(1), text: new URL(u).searchParams.get('text') })));
@@ -35,7 +35,7 @@ test('un client déjà relancé n’est pas proposé deux fois, et la caisse le 
   const named = await look({ to: who }); assert.equal(named.facts.people, 1); assert.ok(named.facts.already_written_on, 'nommé par le patron, il passe, et on le dit'); await p.close();
 });
 test('tous déjà relancés : Kiwi le dit au lieu de recommencer', async () => {
-  const shop = await openShop(V.L.env, M, { now: NOW }), { clients } = await import('../../assets/kiwi-ai/core/people.mjs'), lost = (await clients(shop, { what: 'lost' }, 'fr')).card.rows; const db = V.L.shops.atlas.db || V.L.db; wipe();
+  const shop = await openShop(V.L.env, M, { now: NOW }), { clients } = await import('../assets/kiwi-ai/core/people.mjs'), lost = (await clients(shop, { what: 'lost' }, 'fr')).card.rows; const db = V.L.shops.atlas.db || V.L.db; wipe();
   db.prepare("INSERT INTO store_docs(merchant, feature, data, rev, updated_ts) VALUES(?, 'outreach', ?, 1, ?)").run(M, JSON.stringify({ sent: Object.fromEntries(lost.map((c) => [`winback:${c.id}:offre`, NOW - 3 * 864e5])), offer: null }), NOW);
   const r = await runTool(await openShop(V.L.env, M, { now: NOW }), 'message', { kind: 'win_back' }, 'fr'); assert.equal(r.ask, 'already-written'); assert.equal(r.info ? r.info.people : r.people, 12); wipe();
 });

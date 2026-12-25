@@ -1,12 +1,12 @@
 /* Kiwi AI · appliquer, dans un vrai navigateur : un doigt sur le bouton, la caisse d'essai, et retour.
  *
- *   node tools/kiwi-ai/apply-test.mjs
+ *   node tools/kiwi-ai-apply-test.mjs
  *
  * Les vraies recherches, la vraie route d'écriture, une caisse d'essai qui reçoit les prix (preview.mjs).
  * Ce qui compte : rien ne part avant le geste, rien ne part deux fois, un prix changé entre-temps n'est
  * pas écrasé, et l'écran ne dit « c'est fait » que si le serveur a relu le nouveau prix. */
 import assert from 'node:assert/strict';
-import { openPreview, writeTill } from './preview.mjs';
+import { openPreview, writeTill } from './kiwi-ai/preview.mjs';
 
 const V = await openPreview(), db = V.L.db, atlas = V.L.shops.atlas.merchant, nour = V.L.shops.nour.merchant, nap = (ms) => new Promise((r) => setTimeout(r, ms));
 const menu = () => JSON.parse(db.prepare('SELECT data FROM menus WHERE merchant = ?').get(atlas).data).items, priceOf = (name) => menu().find((i) => i.name === name).price, onSale = (name) => menu().find((i) => i.name === name).avail !== false;

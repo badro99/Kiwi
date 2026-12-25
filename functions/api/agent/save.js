@@ -74,7 +74,7 @@ const iceOf = (v) => { const ice = String(v || '').replace(/\D/g, ''); if (v && 
 /* L'ICE vit sur la fiche du fournisseur : on la crée si elle manque, parce qu'une TVA ne se récupère pas sans lui. */
 async function setIce(env, merchant, name, ice) { const s = await findSupplierByName(env, merchant, name); if (s && String(s.ice || '').replace(/\D/g, '') === ice) return true; const r = s ? await updateSupplier(env, merchant, s.id, { ice }) : await createSupplier(env, merchant, { name, ice }, { source: 'kiwi-ai' }); return r.ok; }
 async function expense(env, merchant, b) {
-  if (!named(b.id)) throw new No('id'); const ice = b.off ? '' : iceOf(b.ice); let row = null;
+  if (!named(b.id)) throw new No('id'); const ice = b.off ? '' : iceOf(b.ice); let /** @type {any} */ row = null;
   const done = await mutateDoc(env, merchant, 'expenses', { list: [] }, (d) => {
     const L = Array.isArray(d && d.list) ? d.list : [], at = L.findIndex((x) => x && x.id === b.id), was = at < 0 ? null : L[at];
     if (b.off) { if (!was) { row = { id: b.id, deleted: true }; return d; } row = { ...was, deleted: true, updatedAt: nextStamp(was.updatedAt) }; }
@@ -105,7 +105,7 @@ async function bill(env, merchant, b, by) {
     row = { ...was, ...(who ? { supplier: who } : {}), ...(tag ? { note: [tag, String(was.note || '')].filter(Boolean).join(' · ').slice(0, 200) } : {}), updatedAt: nextStamp(was.updatedAt) };
     return light({ ...d, list: L.map((x, i) => (i === at ? row : x)) });
   });
-  if (!done) throw new No('busy'); const kept = await numberIt(env, merchant, b.id, tag, by), of = row || kept; if (!of) throw new No('gone'); if (row) await poke(env, merchant, 'expenses');
+  if (!done) throw new No('busy'); const kept = await numberIt(env, merchant, b.id, tag, by), /** @type {any} */ of = row || kept; if (!of) throw new No('gone'); if (row) await poke(env, merchant, 'expenses');
   if (ice) { if (!of.supplier) throw new No('supplier'); if (!(await setIce(env, merchant, of.supplier, ice))) throw new No('busy'); }
   return { row };
 }

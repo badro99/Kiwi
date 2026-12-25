@@ -99,7 +99,7 @@ export function tidy(text) {
 
 /* Une lecture : la phrase part sans un nom de personne, et les noms reviennent ici. run(payload) rend le flux du modèle, settle(coût, envoi) le règle. */
 export const READING = { max_tokens: 160, temperature: 0, stream: true, stream_options: { include_usage: true }, chat_template_kwargs: { thinking: false, enable_thinking: false } };
-export async function reading({ shop, W, people = {}, q, prev = null, run, settle = () => {} }) {
+export async function reading(/** @type {any} */ { shop, W, people = {}, q, prev = null, run, settle = () => {} }) {
   const mask = makeMask(people), p = prev && Object.prototype.hasOwnProperty.call(TOOLS, prev.name) ? { name: prev.name, args: mask.args(cleanArgs(prev.name, prev.args), TOOLS[prev.name].p) } : null, sent = { messages: ask(shop, W, mask.question(q), p), ...READING };
-  const r = await read(await run(sent)); await settle(r.usage, sent); const R = tidy(r.text); if (R && R.calls) R.calls = R.calls.map((c) => ({ name: c.name, args: mask.back(c.args) })); return R;
+  const r = await read(await run(sent)); await settle(r.usage, sent); const /** @type {any} */ R = tidy(r.text); if (R && R.calls) R.calls = R.calls.map((c) => ({ name: c.name, args: mask.back(c.args) })); return R;
 }

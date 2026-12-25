@@ -1,6 +1,6 @@
 /* Kiwi AI · la voix, dans un vrai navigateur, avec la vraie route et un micro dont le test règle le volume.
- * node tools/kiwi-ai/voice-test.mjs [morceau du nom] */
-import assert from 'node:assert/strict'; import { fakeMic, openPreview } from './preview.mjs'; import { heard } from '../../assets/kiwi-ai/core/read/heard.mjs';
+ * node tools/kiwi-ai-voice-test.mjs [morceau du nom] */
+import assert from 'node:assert/strict'; import { fakeMic, openPreview } from './kiwi-ai/preview.mjs'; import { heard } from '../assets/kiwi-ai/core/read/heard.mjs';
 const V = await openPreview(), nap = (ms) => new Promise((r) => setTimeout(r, ms)), tests = [], test = (n, f) => tests.push([n, f]); let id = 0;
 const book = () => V.L.db.prepare("SELECT data FROM store_docs WHERE feature = 'accounting'").all().flatMap((r) => { const d = JSON.parse(r.data); return d.expenses || d.items || []; });
 /* Une page neuve, un compte neuf, l'IA permise ou pas encore. */

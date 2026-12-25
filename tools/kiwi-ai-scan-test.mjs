@@ -1,6 +1,6 @@
 /* Kiwi AI · la photo d'une facture, dans un vrai navigateur : du bouton appareil photo à la dépense enregistrée, et retour.
  *
- *   node tools/kiwi-ai/scan-test.mjs [morceau du nom]
+ *   node tools/kiwi-ai-scan-test.mjs [morceau du nom]
  *
  * Les vraies routes (lire, enregistrer, garder la photo) sur une base en mémoire ; seul le modèle est faux : il rend ce que le
  * vrai a répondu pour les factures d'essai (bills-seen.json). Ce qui compte : rien ne part sans permission, rien n'est
@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { openPreview } from './preview.mjs';
+import { openPreview } from './kiwi-ai/preview.mjs';
 
 /* Une image d'essai : le modèle est faux, elle n'a rien à montrer. */
 function png(w, h, tint) {

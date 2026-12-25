@@ -1,7 +1,7 @@
 # Kiwi AI · les questions déjà rangées : boutique|recherche|phrase.
 #
 # Écrites ou relues à la main, dans les cinq écritures (français, anglais, arabe, darija en lettres arabes, darija en lettres latines).
-# Elles servent deux fois : heard-test.mjs vérifie que les règles n'en lisent aucune de travers, et train-second.mjs apprend dessus.
+# Elles servent deux fois : train-second.mjs apprend dessus, et tools/kiwi-ai-heard-test.mjs vérifie que les règles et la seconde lecture ne se trompent pas plus qu’avant.
 # « «hello» » : une réponse toute faite. Commerces inventés (world.mjs) : atlas, un café ; nour, une boutique.
 atlas|cancellations|combien de tickets annulés ce mois
 atlas|cancellations|qui annule le plus de tickets
@@ -1434,3 +1434,20 @@ atlas|how_to|on a jeté 5 croissants hier
 atlas|how_to|I threw away 3 cakes
 atlas|how_to|lo7na 4 dyal lkhobz
 atlas|how_to|لحنا 3 ديال الحلويات
+atlas|team|combien je dois payer Salma ?
+atlas|salary|combien je paie Hicham
+atlas|salary|how much do I pay Fatima
+atlas|team|شحال خاصني نخلص يوسف
+atlas|owed|combien je dois à Omar ce mois ?
+atlas|owed|how much do I owe Omar
+atlas|customers|شحال كنسال لعمر
+atlas|change|payer Distrib 2000 en espèces
+atlas|change|j'ai payé Omar 1500 en cash
+atlas|change|pay Distrib 2000 in cash
+atlas|change|خلص ديستريب 2000 كاش
+atlas|cash_ahead|avec 18000 je peux payer tout le monde ?
+atlas|cash_ahead|I have 15000, can I pay everything?
+atlas|cash_ahead|عندي 12000 درهم واش نقدر نخلص كلشي
+atlas|cash_ahead|3endi 20000 wach n9der nkhelles kolchi
+nour|cash_ahead|can I pay everyone with 9000?
+nour|cash_ahead|j'ai 9000 dh, ça suffit pour payer mes factures ?

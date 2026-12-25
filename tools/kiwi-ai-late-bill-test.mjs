@@ -1,6 +1,6 @@
 /* Kiwi AI · une facture retrouvée après le dépôt, du doigt, dans un vrai navigateur.
  *
- *   node tools/kiwi-ai/late-bill-test.mjs
+ *   node tools/kiwi-ai-late-bill-test.mjs
  *
  * On dépose octobre, on retrouve une facture d'octobre, on la photographie : sa TVA revient en novembre, une fois, et octobre ne
  * bouge plus. Les vraies routes sur une base en mémoire ; seul le modèle qui lit la photo est faux. */
@@ -8,8 +8,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { openPreview, SEEN } from './preview.mjs';
-import * as MAIN from '../../assets/kiwi-ai/ui/words.mjs';
+import { openPreview, SEEN } from './kiwi-ai/preview.mjs';
+import * as MAIN from '../assets/kiwi-ai/ui/words.mjs';
 
 const V = await openPreview(), atlas = V.L.shops.atlas.merchant, nap = (ms) => new Promise((r) => setTimeout(r, ms)), doc = (f) => JSON.parse(V.L.db.prepare('SELECT data FROM store_docs WHERE merchant = ? AND feature = ?').get(atlas, f).data), clean = (s) => String(s || '').replace(/[\u202f\u00a0]/g, ' ').replace(/\s+/g, ' ').trim();
 const dots = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64'), shot = path.join(os.tmpdir(), `kiwi-late-bill-${process.pid}.png`); fs.writeFileSync(shot, dots);
@@ -48,9 +48,9 @@ try {
     await ar.ask('إلى متى يمكنني خصم ضريبة فاتورة قديمة؟'); assert.match(await a.until(/سنة/), /لا تضيع/); assert.deepEqual([...p.errors, ...ar.errors], []);
   });
   await test('chaque mot de l’écran est écrit une seule fois', async () => {
-    const seen = new Map(), twice = []; for (const f of ['words-tax', 'words-files', 'words-scan', 'words-voice', 'words-owed', 'words-memory']) { const M = await import(`../../assets/kiwi-ai/ui/${f}.mjs`); for (const key of Object.keys(Object.values(M)[0])) { if (seen.has(key)) twice.push(`${key} (${seen.get(key)}, ${f})`); seen.set(key, f); } }
+    const seen = new Map(), twice = []; for (const f of ['words-tax', 'words-files', 'words-scan', 'words-voice', 'words-owed', 'words-memory']) { const M = await import(`../assets/kiwi-ai/ui/${f}.mjs`); for (const key of Object.keys(Object.values(M)[0])) { if (seen.has(key)) twice.push(`${key} (${seen.get(key)}, ${f})`); seen.set(key, f); } }
     /* words.mjs les réunit : une clé écrite là et ailleurs garderait la sienne. */
-    const src = fs.readFileSync(new URL('../../assets/kiwi-ai/ui/words.mjs', import.meta.url), 'utf8'); for (const [key, f] of seen) if (new RegExp(`(?:^|[\\s,{])(?:'${key}'|${key}): \\[`, 'm').test(src)) twice.push(`${key} (${f}, words)`); assert.deepEqual(twice, []); assert.ok(Object.keys(MAIN.WORDS).length > seen.size);
+    const src = fs.readFileSync(new URL('../assets/kiwi-ai/ui/words.mjs', import.meta.url), 'utf8'); for (const [key, f] of seen) if (new RegExp(`(?:^|[\\s,{])(?:'${key}'|${key}): \\[`, 'm').test(src)) twice.push(`${key} (${f}, words)`); assert.deepEqual(twice, []); assert.ok(Object.keys(MAIN.WORDS).length > seen.size);
   });
 } finally { await V.stop(); fs.rmSync(shot, { force: true }); }
 console.log(`${bad ? '✗' : '✓'} kiwi-ai · une facture retrouvée : ${n} parcours sur ${n + bad}`); if (bad) process.exitCode = 1;

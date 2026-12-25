@@ -59,9 +59,10 @@ export async function onRequestPost({ request, env: base, waitUntil }) {
     try {
       out.write(enc.encode(': kiwi\n\n')).catch(() => { gone = true; });
       const shop = await openShop(env, door.merchant, { buckets: door.buckets }), soft = (p, d) => p.then((x) => x || d, () => d);
-      const [W, clients, debtors, team, memo] = await Promise.all([words(shop, {}, lang, door.owner ? {} : { suppliers: false, clients: false, tax: false }).then((r) => r.card), soft(shop.clients(), []), soft(shop.debtors(), []), soft(shop.team(), { members: [] }), door.owner ? soft(shop.memo(), {}) : {}]);
+      const [W, clients, debtors, team, sellers, memo] = await Promise.all([words(shop, {}, lang, door.owner ? {} : { suppliers: false, clients: false, tax: false }).then((r) => r.card), soft(shop.clients(), []), soft(shop.debtors(), []), soft(shop.team(), { members: [] }), soft(shop.sellers(), []), door.owner ? soft(shop.memo(), {}) : {}]);
       const notes = (Array.isArray(memo.notes) ? memo.notes : []).map((n) => String((n && n.text) || n || '').slice(0, 200)).filter(Boolean).slice(-8);
-      const people = { clients: [...clients, ...debtors].map((c) => c.name), team: team.members.map((m) => m.name) };
+      /* Tous ceux qu'il faut cacher : l'équipe, ceux qui sont partis, et les vendeurs que seules les ventes connaissent. */
+      const people = { clients: [...clients, ...debtors].map((c) => c.name), team: [...[...team.members, ...(team.left || [])].map((m) => m.name), ...sellers] };
       const settle = async (model, usage, payload) => { const real = spent(model, usage); if (real != null && state.day) await adjustNeurons(env, door.merchant, state.day, real - reserved(model, payload)).catch(() => {}); };
       const past = history(b.history);
       if (b.read === true) {

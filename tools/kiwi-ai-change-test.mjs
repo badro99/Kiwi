@@ -1,12 +1,12 @@
 /* Kiwi AI · « augmente les cafés de 10 % » : ce qui est lu, ce qui est préparé, ce qui est dit.
  *
- *   node tools/kiwi-ai/change-test.mjs
+ *   node tools/kiwi-ai-change-test.mjs
  *
  * Rien ne s'applique ici : on vérifie que Kiwi prépare la bonne liste, au bon prix, et qu'un mot qu'il
  * ne connaît pas ne devient jamais « toute la carte ». */
 import assert from 'node:assert/strict';
-import { desk } from './desk.mjs';
-import { lookup } from '../../functions/api/agent/_door.js';
+import { desk } from './kiwi-ai/desk.mjs';
+import { lookup } from '../functions/api/agent/_door.js';
 
 const { read, ask, S, test, done } = await desk();
 const names = (c) => c.rows.map((r) => r.name).sort(), COFFEE = ['Café noir'], SWEETS = ['Cheesecake', 'Cornes de gazelle', 'Crème caramel'], DRINKS = 7;

@@ -80,7 +80,11 @@ export async function openPreview({ owner = true, now = NOW } = {}) {
     /* La vraie boucle (recherches, masque, chiffres vérifiés) avec un faux modèle : ce que l'écran reçoit est ce qu'il recevra. */
     if (u.pathname === '/api/ai/chat') {
       let s = ''; for await (const c of q) s += c; const b = JSON.parse(s), play = script(b.q); P2.sent.push(b); if (play.status) { r.statusCode = play.status; return r.end('{}'); }
-      r.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8' }); const shop = await openShop(L.env, b.merchant, { now }), people = { clients: [...await shop.clients(), ...await shop.debtors()].map((c) => c.name), team: (await shop.team()).members.map((m) => m.name) };
+      r.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8' });
+      /* L'IA relit d'abord chaque phrase (functions/api/ai/chat.js). Ici elle dit comme les règles, ou rien quand elles n'ont pas compris :
+       * ce qu'elle change et ce qu'elle coûte se vérifie dans kiwi-ai-reader-test.mjs. */
+      if (b.read === true) { const same = b.guess && b.guess.calls && b.guess.calls.length ? { calls: b.guess.calls, focus: null } : null; r.write(`data: ${JSON.stringify({ read: same })}\n\n`); if (b.keep === true || same) { r.write('data: {"done":{"calls":[],"turns":0}}\n\n'); return r.end(); } }
+      const shop = await openShop(L.env, b.merchant, { now }), people = { clients: [...await shop.clients(), ...await shop.debtors()].map((c) => c.name), team: (await shop.team()).members.map((m) => m.name) };
       try { await converse({ shop, W: (await words(shop)).card, people, owner, lang: b.lang, q: b.q, history: b.history || [], guess: b.guess, emit: (e) => r.write(`data: ${JSON.stringify(e)}\n\n`), look: (n, a) => lookup(shop, n, a, b.lang, { owner, may: async () => true }), run: async (m, p) => { P2.model.push({ q: b.q, body: JSON.stringify(p) }); return { stream: await play.f.run(m, p), model: m }; } }); } catch (e) { console.error('✗ chat', e.message); r.write('data: {"error":"failed"}\n\n'); } return r.end();
     }
     /* `old` : combien de fois le cache rend encore l'ancien fichier, juste après une mise en ligne. */

@@ -65,7 +65,7 @@ export function readIce(v) {
   const good = [...set].filter(iceKey); return { ice: good.length === 1 ? good[0] : s.slice(0, 15), sure: false };
 }
 const money = (v) => (typeof v === 'number' ? (Number.isFinite(v) && v > 0 && v < 1e7 ? Math.round(v * 100) : 0) : parseAmount(v)), clean = (v, n) => String(v == null || typeof v === 'object' ? '' : v).replace(/[\u0000-\u001f\u200e\u200f\u202a-\u202e]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
-export const realDay = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); if (!m) return false; const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3])); return d.getUTCMonth() === m[2] - 1 && d.getUTCDate() === +m[3]; };
+export const realDay = (s) => { const /** @type {any} */ m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); if (!m) return false; const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3])); return d.getUTCMonth() === m[2] - 1 && d.getUTCDate() === +m[3]; };
 const up1 = (s) => s && s.charAt(0).toUpperCase() + s.slice(1);
 const KINDS = new Set(['invoice', 'receipt', 'slip', 'quote', 'credit', 'other']), PAID = new Set(['cash', 'card', 'transfer', 'cheque']), FORM = /^(?:SARL|S\.A\.R\.L\.?|SARLAU|AU|SA|SAS|SNC|GIE)$/i, SMALL = /^(?:DE|DU|DES|ET|LA|LE|LES|EN)$/;
 /* « SAHEL BOISSONS SARL » → « Sahel Boissons SARL ». Un nom déjà en minuscules reste tel quel. */

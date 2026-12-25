@@ -1,16 +1,16 @@
 /* Kiwi AI · « Ce que je retiens » : tout se voit, tout s'efface, tout se remet, du doigt et dans un vrai navigateur.
  *
- *   node tools/kiwi-ai/memory-test.mjs
+ *   node tools/kiwi-ai-memory-test.mjs
  *
  * Les vraies routes sur une base en mémoire : ce que la page efface a quitté le serveur. Aucune IA. */
 import assert from 'node:assert/strict';
-import { openPreview } from './preview.mjs';
-import { openShop } from '../../functions/api/agent/_shop-data.js';
-import { runTool } from '../../assets/kiwi-ai/core/tools.mjs';
-import { near } from '../../assets/kiwi-ai/core/memory.mjs';
-import { understand } from '../../assets/kiwi-ai/core/intent.mjs';
-import { words } from '../../assets/kiwi-ai/core/known.mjs';
-import { NOW } from './world.mjs';
+import { openPreview } from './kiwi-ai/preview.mjs';
+import { openShop } from '../functions/api/agent/_shop-data.js';
+import { runTool } from '../assets/kiwi-ai/core/tools.mjs';
+import { near } from '../assets/kiwi-ai/core/memory.mjs';
+import { understand } from '../assets/kiwi-ai/core/intent.mjs';
+import { words } from '../assets/kiwi-ai/core/known.mjs';
+import { NOW } from './kiwi-ai/world.mjs';
 
 let n = 0, bad = 0; const test = async (name, fn) => { try { await fn(); n++; console.log('✓', name); } catch (e) { bad++; console.log('✗', name, '\n   ', String(e && e.stack).split('\n').slice(0, 5).join('\n    ').slice(0, 1400)); } };
 const V = await openPreview(), atlas = V.L.shops.atlas.merchant, nap = (ms) => new Promise((r) => setTimeout(r, ms)), clean = (s) => String(s || '').replace(/[\u202f\u00a0\u2009]/g, ' ').replace(/\s+/g, ' ').trim();

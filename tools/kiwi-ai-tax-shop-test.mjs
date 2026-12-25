@@ -1,24 +1,24 @@
 /* Kiwi AI · les impôts d'une vraie boutique : la bonne période, le crédit compté une seule fois, ce qui
  * est déposé, ce qui manque avant de déposer, et ce que Kiwi devine pour l'entretien.
  *
- *   node tools/kiwi-ai/tax-shop-test.mjs
+ *   node tools/kiwi-ai-tax-shop-test.mjs
  *
  * Les deux commerces d'essai (world.mjs), un 24 décembre 2026. Les montants attendus sont refaits ici à
  * partir des ventes brutes, sans passer par le calcul testé. */
 import assert from 'node:assert/strict';
-import { localShops } from './shop-local.mjs';
-import { NOW } from './world.mjs';
-import { openShop } from '../../functions/api/agent/_shop-data.js';
-import { runTool } from '../../assets/kiwi-ai/core/tools.mjs';
-import { goesTo, periodAt, profileOf, refOf, vatReturn, whatOf } from '../../assets/kiwi-ai/core/tax.mjs';
-import { wages } from '../../assets/kiwi-ai/core/money.mjs';
-import { dueDates } from '../../assets/kiwi-ai/core/tax-ma.mjs';
-import { say } from '../../assets/kiwi-ai/core/say.mjs';
-import { lead } from '../../assets/kiwi-ai/core/lead.mjs';
-import { words } from '../../assets/kiwi-ai/core/known.mjs';
-import { understand } from '../../assets/kiwi-ai/core/intent.mjs';
-import { follow } from '../../assets/kiwi-ai/core/next.mjs';
-import { fileData } from '../../assets/kiwi-ai/core/files.mjs';
+import { localShops } from './kiwi-ai/shop-local.mjs';
+import { NOW } from './kiwi-ai/world.mjs';
+import { openShop } from '../functions/api/agent/_shop-data.js';
+import { runTool } from '../assets/kiwi-ai/core/tools.mjs';
+import { goesTo, periodAt, profileOf, refOf, vatReturn, whatOf } from '../assets/kiwi-ai/core/tax.mjs';
+import { wages } from '../assets/kiwi-ai/core/money.mjs';
+import { dueDates } from '../assets/kiwi-ai/core/tax-ma.mjs';
+import { say } from '../assets/kiwi-ai/core/say.mjs';
+import { lead } from '../assets/kiwi-ai/core/lead.mjs';
+import { words } from '../assets/kiwi-ai/core/known.mjs';
+import { understand } from '../assets/kiwi-ai/core/intent.mjs';
+import { follow } from '../assets/kiwi-ai/core/next.mjs';
+import { fileData } from '../assets/kiwi-ai/core/files.mjs';
 
 const L = await localShops(), at = (iso) => Date.parse(iso + 'T12:00:00Z');
 /* La boutique, avec d'autres réponses à l'entretien, un autre jour, ou des jours sans vente. */

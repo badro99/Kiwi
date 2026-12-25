@@ -8,7 +8,7 @@ const MARKS = /[\u064b-\u065f\u0670\u0640\u200b-\u200f\u202a-\u202e\u2066-\u2069
 /* Une seule écriture : minuscules sans accents, alif, ya et ta marbouta unifiés, chiffres 0-9, « dh » pour l'argent. */
 export function norm(text) {
   let s = String(text || '').normalize('NFKC').slice(0, 600);
-  s = s.replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 0x6f0).replace(/٫/g, '.').replace(/٬/g, '').replace(/٪/g, '%').replace(/؟/g, '?').replace(/[،؛]/g, ',').replace(MARKS, '');
+  s = s.replace(/[٠-٩]/g, (d) => /** @type {any} */ (d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => /** @type {any} */ (d.charCodeAt(0) - 0x6f0)).replace(/٫/g, '.').replace(/٬/g, '').replace(/٪/g, '%').replace(/؟/g, '?').replace(/[،؛]/g, ',').replace(MARKS, '');
   s = s.replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ء/g, '').replace(/[ڭگ]/g, 'ك').replace(/پ/g, 'ب').replace(/ڤ/g, 'ف').replace(/چ/g, 'ش').replace(/(?<![\u0621-\u064a])كا(?=(?:ي(?!ن)|ت(?=بيع|مشي|دير|شري|خرج|خدم|خلص|سوي|طلب|كون))[\u0621-\u064a]{2})/g, 'ك'); /* « كايتباع » et « كيتباع » : le même mot */
   s = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/[’'`´ʼ]/g, ' ').replace(/[\u00a0\u202f\u2009]/g, ' ').replace(/−/g, '-');
   s = s.replace(/(?<![\d.,/-])(\d{1,3})((?:[ ,.]\d{3})+)(?![\d/-])/g, (_, a, b) => a + b.replace(/[ ,.]/g, '')).replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2');

@@ -8,7 +8,7 @@ const PAYS = /(?<![a-z0-9])((?:(?:ghadi |ma ?)?(?:ka|ta|gha)?[nty]?)?)kh(?:[ae]l
 export function respell(s0, known) {
   if (!/[a-z]/.test(s0)) return s0; const s = s0.replace(PAYS, (_, a) => `${a}khelles`);
   return s.replace(/(?<![a-z0-9\u0621-\u064a])(?=[a-z0-9]*[a-z][a-z0-9]*)[a-z0-9]{3,}(?![a-z0-9\u0621-\u064a])/g, (w) => {
-    if (/^\d+[a-z]{1,2}$/.test(w) || known(w)) return w; const can = SAME.filter(([r]) => { r.lastIndex = 0; return r.test(w); }); let all = w;
+    if (/^\d+[a-z]{1,2}$/.test(w) || known(w)) return w; const can = SAME.filter((/** @type {any} */ [r]) => { r.lastIndex = 0; return r.test(w); }); let all = w;
     for (const [r, to] of can) { const one = w.replace(r, to); if (known(one)) return one; all = all.replace(r, to); }
     return can.length > 1 && known(all) ? all : w;
   });

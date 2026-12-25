@@ -16,6 +16,9 @@ import { compounds, everywhere, fix, indexed, rules, splitList, unroll } from '.
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SKIP = /^(vendor|landing|articles|stamped|site|directory|wallet-landing|demo-banking)\//;
+/* Les feuilles de Kiwi AI vivent dans son shadow root : le navigateur ne les essaie que sur ses propres éléments, jamais sur la page
+ * (comme celles du kit, écrites dans ses .js). Les deux premières règles valent pour elles aussi, pas le compte. */
+const SHADOW = /^kiwi-ai\/ui\//;
 const files = fs.readdirSync(path.join(root, 'assets'), { recursive: true }).map((f) => f.split(path.sep).join('/')).filter((f) => !SKIP.test(f) && !/\.min\./.test(f)).sort();
 const read = (f) => fs.readFileSync(path.join(root, 'assets', f), 'utf8');
 const bare = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').trim();
@@ -37,7 +40,7 @@ for (const f of files) {
     const parts = compounds(sel);
     if (/\[class/.test(parts.slice(0, -1).map((p) => p.text).join(' ')) && !indexed(last(sel))) classReaders.push(`assets/${f} : ${sel.slice(0, 120)}`);
   }
-  if (f.endsWith('.css')) { const n = everywhere(read(f)).length; if (n) counts['assets/' + f] = n; }
+  if (f.endsWith('.css') && !SHADOW.test(f)) { const n = everywhere(read(f)).length; if (n) counts['assets/' + f] = n; }
 }
 assert.deepEqual(lists, [], 'un sujet en liste est essayé sur chaque élément : node tools/css-cost.mjs --fix <feuille>\n' + lists.join('\n'));
 /* Sur téléphone, cinq règles de caisse lisent encore la classe : elles ne valent que sous 900 px. */

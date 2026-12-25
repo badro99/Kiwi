@@ -16,6 +16,7 @@ import { profileOf } from './tax-who.mjs';
 import { journal } from './journal.mjs';
 import { nameOf } from './names.mjs';
 import { rule } from './tax-ma.mjs';
+import { everyone, payOn } from './crew.mjs';
 import { col, table, ascii, clean, Up, journalTable, costTable, slug, wayTable } from './sheet.mjs';
 import { LISTS } from './files-lists.mjs';
 
@@ -90,9 +91,9 @@ async function paySheet(shop, a) {
 const AGE = [[25, 25], [20, 20], [12, 15], [5, 10], [2, 5]];   // prime d'ancienneté, art. 350 : [années, %]
 /* Une personne, ou toute l'équipe : un seul PDF, une feuille chacun. */
 async function slip(shop, a, me) {
-  const m = a.to.slice(0, 7), T = await shop.team(), R = (await wages(shop, m)).rows, people = (await shop.memo()).people || {}, who = a.person ? T.members.find((x) => x.id === a.person) : null;
+  const m = a.to.slice(0, 7), T = await shop.team(), R = (await wages(shop, m)).rows, people = (await shop.memo()).people || {}, all = everyone(T).map((x) => payOn(x, m)), who = a.person ? all.find((x) => x.id === a.person) : null;
   if (a.person) { if (!who) throw new Ask('person-unknown'); const r = R.find((x) => x.id === who.id); if (!r) throw new Ask('no-salary-entered', { person: who.name }); return oneSlip(shop, m, me, who, r, people[who.id] || {}); }
-  const slips = R.map((r) => oneSlip(shop, m, me, T.members.find((x) => x.id === r.id), r, people[r.id] || {})); if (!slips.length) throw new Ask('no-salaries-entered');
+  const slips = R.map((r) => oneSlip(shop, m, me, all.find((x) => x.id === r.id), r, people[r.id] || {})); if (!slips.length) throw new Ask('no-salaries-entered');
   return { title: 'Bulletins de paie', period: Up(monthName(m)), file: 'Bulletins-' + m, slips, missing: [...new Set(slips.flatMap((s) => s.missing))] };
 }
 function oneSlip(shop, m, me, who, r, more) {
@@ -137,11 +138,11 @@ async function dossier(shop, a, me) {
   if (W.length === 1) tables.push(payTable(W[0].w.rows, 'Paie')); else if (W.length) tables.push(table('staff', 'Paie, mois par mois', [col.t('Mois', 18), ...PAY], W.flatMap(({ m, w }) => w.rows.map((r) => [Up(monthName(m)), ...payRow(r)])), { wide: true }));
   const fixed = R.other.filter((x) => x.cents > 0); if (fixed.length) tables.push(table('fixed', 'Charges de la période', [col.t('Charge', 34), col.m('Montant')], fixed.map((x) => [nameOf('cat', x.cat, 'fr'), mad(x.cents)])));
   const debts = await shop.debtors(); if (debts.length) tables.push(table('debts', `Ce que les clients doivent, au ${dayName(shop.today, 'fr', { week: false, year: true })}`, [col.t('Client', 28), col.d('Depuis'), col.m('Montant')], debts.slice(0, 300).map((x) => [x.name || 'Sans nom', x.since || '', mad(x.owedCents)])));
-  let shelf = null; try { shelf = (await stock(shop, { what: 'value' }, 'fr')).facts; } catch (_) { /* aucun stock saisi */ }
+  let /** @type {any} */ shelf = null; try { shelf = (await stock(shop, { what: 'value' }, 'fr')).facts; } catch (_) { /* aucun stock saisi */ }
   const ways = wayTable(D, 'fr'); if (ways) tables.splice(1, 0, ways);
   if (R.known < 0.95 && R.ttc) alerts.push(`Le coût d’achat n’est connu que pour ${Math.round(R.known * 100)} % des ventes : le reste est estimé.`); if (K.photos.length > PHOTOS) alerts.push(`${K.photos.length} photos de factures : seules les ${PHOTOS} dernières sont jointes.`);
   /* Les ventes hors taxe viennent du journal, jour par jour : le résumé et le tableau tombent sur le même total. */
-  const staff = R.staff + R.extra, days = tables.find((x) => x.id === 'days'), cut = (head) => days.rows.reduce((t, r) => t + Math.round(days.columns.reduce((x, c, i) => x + (c.label.startsWith(head) ? r[i] : 0), 0) * 100), 0), inside = rates ? cut('TVA') : 0, ht = R.ttc - inside, stockAt = shelf && (shelf.stock_value_at_cost ?? shelf.stock_value);
+  const staff = R.staff + R.extra, /** @type {any} */ days = tables.find((x) => x.id === 'days'), cut = (head) => days.rows.reduce((t, r) => t + Math.round(days.columns.reduce((x, c, i) => x + (c.label.startsWith(head) ? r[i] : 0), 0) * 100), 0), inside = rates ? cut('TVA') : 0, ht = R.ttc - inside, stockAt = shelf && (shelf.stock_value_at_cost ?? shelf.stock_value);
   return {
     title: 'Dossier du comptable', period: Up(span({ from, to: a.to }, shop, 'fr')), file: 'Comptable-' + slug(from, a.to), hero: { label: 'Ventes encaissées, remboursements déduits', value: mad(R.ttc), note: due ? (due.credit ? `Crédit de TVA : ${money(due.credit)}` : `${due.type === 'ae' ? 'Auto-entrepreneur' : 'TVA à payer'} : ${money(due.due)}, avant le ${long(due.date)}`) : '' },
     figures: [...(rates ? [['Ventes TTC', mad(R.ttc), 'base'], ['TVA dans les ventes', -mad(inside)]] : []), [rates ? 'Ventes hors taxe' : 'Ventes', mad(ht), 'base'], ['Marchandise vendue, au prix d’achat', -mad(R.cogs)], ['Équipe, charges comprises', -mad(staff)], ['Autres charges', -mad(R.total - staff)], ['Résultat estimé, avant impôt', mad(ht - R.cogs - R.total), 'total'], ...(stockAt != null ? [['Stock aujourd’hui, au prix d’achat', stockAt, 'base']] : [])],

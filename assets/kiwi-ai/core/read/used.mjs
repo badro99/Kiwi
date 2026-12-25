@@ -53,7 +53,7 @@ const HOME = {
   profit: 'profit item margin_trend forecast menu_review salary goal file taxes team', cost: 'item profit expenses salary supplier_prices change stock taxes team tax_rule', price: 'item change how_to supplier_prices menu_review shop_info profit message',
   breakeven: 'profit expenses cash_ahead goal', enough: 'cash_ahead profit stock', runway: 'cash_ahead profit stock', loan: 'profit tax_rule cash_ahead', expand: 'profit customers', worthshop: 'profit stock item',
   discount: 'how_to change message', tip: 'sales::tips how_to', future: 'forecast profit goal cash_ahead stock shop_info taxes owed cheques item memory today_list change message team salary how_to', goal: 'goal profit change how_to memory today_list forecast',
-  remind: 'memory change message', remember: 'memory change', write: 'message customers change file taxes how_to memory', accountant: 'file how_to shop_info taxes tax_rule profit', remove: 'how_to change menu_review cancellations', restore: 'change how_to',
+  remind: 'memory change message', remember: 'memory change sales', write: 'message customers change file taxes how_to memory', accountant: 'file how_to shop_info taxes tax_rule profit', remove: 'how_to change menu_review cancellations memory::forget', restore: 'change how_to',
   add: 'how_to change customers team item salary shop_info profit memory owed', delivery: 'sales how_to shop_info', takeaway: 'sales how_to', dinein: 'sales how_to shop_info', online: 'sales how_to', others: ' profit::expand', weather: '', fuel: 'taxes tax_rule expenses change',
   /* `outil:coupe` et `outil::loupe` : « payé » a sa place dans les ventes par moyen de paiement, pas dans le total du jour. */
   left: 'stock shop_info profit customers cash_ahead goal sales:method sales:item sales::cash cancellations team taxes owed cheques today_list item file tax_rule', paid: 'taxes customers file cash_ahead salary expenses tax_rule team sales:method sales::cash sales::tickets owed cheques profit how_to change memory message supplier_prices',
@@ -86,6 +86,8 @@ export function unheard(best, c) {
   if (!best || best.reply || best.compose || !(best.calls || []).length) return [];
   const calls = best.calls, A = calls.map((k) => k.args || {}), out = [], names = new Set(calls.map((k) => k.name)), only = (S1) => [...names].every((n) => S1.has(n));
   const said = new Set(tokens(norm(A.flatMap(deep).concat(best.focus || '', best.about ?? '').join(' ')))), used = (x) => x.names.some((n) => tokens(norm(n)).some((w) => said.has(w))) || x.said.some((w) => said.has(w)), arg = (...ks) => A.some((a) => ks.some((k) => a[k] != null)), is = (k, ...v) => A.some((a) => v.includes(a[k]));
+  /* « retiens que je ferme le vendredi » : la note garde la phrase entière, rien ne s'y perd. */
+  if (names.has('change') && is('kind', 'note')) return out;
   const it = c.item(), cat = c.cat(), who = c.person(), cl = c.client(), sup = c.supplier(), ing = c.ingredient(), part = (x, y) => x && y && x.said.every((w) => y.said.includes(w));
   const real = (x) => truly(c, x), house = (x) => x && x.said.length === 1 && c.say(PLACE), guide = only(ANYHOUR) && !names.has('change') && !names.has('message') && !names.has('file');
   if (it && it.full && !guide && !used(it) && !part(it, cat) && !part(it, ing) && !part(it, sup)) out.push('item');

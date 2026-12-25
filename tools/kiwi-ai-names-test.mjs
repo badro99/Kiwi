@@ -1,13 +1,13 @@
 /* Kiwi AI · les noms et les dépenses par sujet.
  *
- *   node tools/kiwi-ai/names-test.mjs
+ *   node tools/kiwi-ai-names-test.mjs
  *
  * Une question sur une personne, une maison ou une chose n'a que deux réponses justes : ses chiffres à elle, ou « je ne trouve pas ».
  * Jamais ceux d'un autre au nom voisin, jamais le total de toute la boutique. Les montants sont refaits ici depuis les factures
  * de la base, sans passer par Kiwi AI. */
 import assert from 'node:assert/strict';
-import { desk } from './desk.mjs';
-import { NOW } from './world.mjs';
+import { desk } from './kiwi-ai/desk.mjs';
+import { NOW } from './kiwi-ai/world.mjs';
 
 const { L, ask, chain, read, test, done } = await desk(['atlas', 'nour']);
 const flat = (t) => String(t).replace(/[\u202f\u00a0]/g, ' '), spaced = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ' '), near = (a, b, why) => assert.ok(Math.abs(a - b) < 1, `${why} : ${a} au lieu de ${b}`);

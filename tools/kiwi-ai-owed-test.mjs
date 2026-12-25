@@ -1,34 +1,34 @@
 /* Kiwi AI · l'argent à payer : ce que la boutique doit, les chèques, « assez pour tout payer ? », et le paiement d'un fournisseur.
  *
- *   node tools/kiwi-ai/owed-test.mjs
+ *   node tools/kiwi-ai-owed-test.mjs
  *
  * Trois règles tenues ici : le même chiffre que la page Fournisseurs, au centime, après chaque geste ; la TVA d'une facture revient
  * une seule fois, au moment où elle est payée ; et un geste fait deux fois ne compte qu'une. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { localShops } from './shop-local.mjs';
-import { NOW } from './world.mjs';
-import { openShop } from '../../functions/api/agent/_shop-data.js';
-import { owe, pay } from '../../functions/api/agent/_bills.js';
-import { onRequestPost } from '../../functions/api/agent/save.js';
-import { listSuppliers, supplierScorecard } from '../../functions/api/_suppliers.js';
-import { moveCheque } from '../../functions/api/_cheques.js';
-import { makeSession, SESS_COOKIE } from '../../functions/auth/_lib.js';
-import { words } from '../../assets/kiwi-ai/core/known.mjs';
-import { understand } from '../../assets/kiwi-ai/core/intent.mjs';
-import { runTool } from '../../assets/kiwi-ai/core/tools.mjs';
-import { say, sayRow } from '../../assets/kiwi-ai/core/say.mjs';
-import { houses } from '../../assets/kiwi-ai/core/house.mjs';
-import { owing } from '../../assets/kiwi-ai/core/owed.mjs';
-import { tight } from '../../assets/kiwi-ai/core/tight.mjs';
-import { settle } from '../../assets/kiwi-ai/core/settle.mjs';
+import { localShops } from './kiwi-ai/shop-local.mjs';
+import { NOW } from './kiwi-ai/world.mjs';
+import { openShop } from '../functions/api/agent/_shop-data.js';
+import { owe, pay } from '../functions/api/agent/_bills.js';
+import { onRequestPost } from '../functions/api/agent/save.js';
+import { listSuppliers, supplierScorecard } from '../functions/api/_suppliers.js';
+import { moveCheque } from '../functions/api/_cheques.js';
+import { makeSession, SESS_COOKIE } from '../functions/auth/_lib.js';
+import { words } from '../assets/kiwi-ai/core/known.mjs';
+import { understand } from '../assets/kiwi-ai/core/intent.mjs';
+import { runTool } from '../assets/kiwi-ai/core/tools.mjs';
+import { say, sayRow } from '../assets/kiwi-ai/core/say.mjs';
+import { houses } from '../assets/kiwi-ai/core/house.mjs';
+import { owing } from '../assets/kiwi-ai/core/owed.mjs';
+import { tight } from '../assets/kiwi-ai/core/tight.mjs';
+import { settle } from '../assets/kiwi-ai/core/settle.mjs';
 
 let n = 0; const test = async (name, fn) => { await fn(); n++; console.log('✓', name); }, LANGS = ['fr', 'en', 'ar', 'dj', 'az'], BY = 'Propriétaire', TODAY = '2026-12-24', DAYS = { civil: TODAY, business: TODAY };
 const L = await localShops(), W = (await words(await openShop(L.env, L.shops.atlas.merchant, { now: NOW }))).card;
 
 await test('les phrases, dans les cinq écritures', () => {
   const calls = (u) => (u.sure ? '' : '? ') + (u.reply ? 'reply:' + u.reply : (u.calls || []).map((c) => c.name + JSON.stringify(c.args)).join(' + ')), bad = []; let k = 0;
-  for (const line of fs.readFileSync(new URL('./owed-phrases.txt', import.meta.url), 'utf8').split('\n')) {
+  for (const line of fs.readFileSync(new URL('./kiwi-ai/owed-phrases.txt', import.meta.url), 'utf8').split('\n')) {
     if (!line.trim() || line[0] === '#') continue; const [said, want] = line.split(' => '), [first, next] = said.split(' >> '), a = understand(first.trim(), W, null), u = next ? understand(next.trim(), W, a) : a, got = calls(u), parts = want.trim().split(' ');
     const no = parts.filter((p) => p[0] === '!'), yes = parts.filter((p) => p[0] !== '!' && p !== '?'), fine = no.every((p) => !got.includes(p.slice(1))) && yes.every((p) => got.includes(p)) && (parts.includes('?') ? !u.sure : u.sure || !yes.length); k++; if (!fine) bad.push(`${said}\n   voulu ${want}\n   eu    ${got}`);
   }

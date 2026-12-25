@@ -195,7 +195,7 @@ export const rateOfBill = (b) => LEGAL_RATES.find((r) => Math.abs(splitTtc(int(b
    known : les factures déjà dans une déclaration d'avant ; elles ne servent qu'aux doublons et à la limite des espèces
    bills : [{ id, date, paidOn, supplier, ice, ifiscal, ref, label, ttcCents, vatCents, method, family:'goods'|'service'|'asset'…, kind }]
    creditCents : le crédit de la période d'avant · withheldCents : TVA retenue par des clients */
-export function tvaReturn({ period, sales = [], exemptCents = 0, outCents = 0, bills = [], known = [], creditCents = 0, withheldCents = 0, prorata = 10000 }) {
+export function tvaReturn(/** @type {any} */ { period, sales = [], exemptCents = 0, outCents = 0, bills = [], known = [], creditCents = 0, withheldCents = 0, prorata = 10000 }) {
   const day = period.to, box = new Map();
   const put = (code, base, tax) => { const x = box.get(code) || { code, baseCents: 0, taxCents: 0 }; x.baseCents += base; x.taxCents += tax; box.set(code, x); };
   const byLine = new Map();

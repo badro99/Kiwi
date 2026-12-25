@@ -23,7 +23,7 @@ export const BUYS = M('(?:combien|cb|quel prix|a combien|how much) .{0,24}(?:ach
 const TOWHOM = M('(?:paye|paie|paies|payons|payez|verse|regle) (?:deja )?(?:a|au|aux|chez)|(?:pay|paid|paying) to|(?:kankhelles|khellest|khellesna|khlest) (?:l|3end)', '(?:خلصت|كنخلص|دفعت|ادفع|خلصنا) (?:ل|لل|عند)\\S+');
 /* « combien j'ai acheté de poulet ce mois ? » : une quantité et son prix. */
 const BOUGHTN = M('(?:combien|cb|quelle quantite) .{0,24}(?:ai|avons|a) (?:deja )?achete|how (?:much|many) .{0,24}(?:bought|(?:did|have) (?:i|we) (?:buy|bought|purchase|purchased))|(?:ch7al|chhal) (?:chrit|chrina|men .{0,20}chrit)\\w*', '(?:شحال|كم) .{0,20}(?:شريت|شرينا|اشتريت|اشترينا)');
-const first = (m) => (m ? Number(m.slice(1).find((x) => x != null)) : null);
+const /** @type {any} */ first = (m) => (m ? Number(m.slice(1).find((x) => x != null)) : null);
 /* « prix du poulet » : le poulet du fournisseur, pas le tajine au poulet. « prix du couscous » : le plat, pas les légumes pour couscous. */
 const leads = (x) => !!x && x.said.length > 0 && norm(x.names[0]).trim().startsWith(x.said[0]);
 
@@ -39,9 +39,9 @@ export function atSupplier(c, go) {
   if (say(BOUGHTN)) return go('supplier_prices', { item: ing.names[0], period: P || 'this_month' }, 'bought', 0.9);
   return say(BUYS) && !say(MANY) && (!P || P === 'today') ? go('supplier_prices', { item: ing.names[0] }, 'paid', 0.9) : null;
 }
-export function pricingOf(c, go, { it, cup, before: last, pa = {}, held, other = () => null }) {
+export function pricingOf(c, go, /** @type {any} */ { it, cup, before: last, pa = {}, held, other = () => null }) {
   const { has, say, flags, P, pc, dh, any } = c, seek = say(SEEK), now = say(NOW), ing = c.ingredient(), keeps = say(KEEPS);
-  const paid = first(COSTS.exec(c.rest)), rest = paid == null ? c.rest : c.rest.replace(COSTS, ' '), price = first(SELLS.exec(rest)), nums = [...new Set([...dh, ...any])].filter((x) => x > 0 && x !== paid && x !== price && !pc.some((y) => y.v === x));
+  const /** @type {any} */ paid = first(COSTS.exec(c.rest)), rest = paid == null ? c.rest : c.rest.replace(COSTS, ' '), /** @type {any} */ price = first(SELLS.exec(rest)), nums = [...new Set([...dh, ...any])].filter((x) => x > 0 && x !== paid && x !== price && !pc.some((y) => y.v === x));
   if (it && say(DEAR) && (!ing || it.full) && !dh.length && !pc.length && !c.iff && !has('team', 'salary', 'supplier', 'expense', 'bill', 'client', 'sale', 'vat', 'tax')) return go('item', { free: 1, item: it.names[0], advice: true }, 'advice', 0.9);
   const beat = flags.perDay || flags.perWeek || flags.perMonth || flags.perYear, buys = say(BUYS);
   if (!beat && !c.iff && !dh.length && !pc.length && !any.length && (!P || P === 'today') && !has('left', 'missing', 'team', 'client', 'bill', 'debt', 'compare', 'supplier') && !say(MANY) && (buys || !has('sale', 'stock', 'order', 'margin', 'profit'))) {

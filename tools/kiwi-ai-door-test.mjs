@@ -1,17 +1,17 @@
 /* Kiwi AI · la porte : ce qu'un gérant peut demander, et ce qui ne sort jamais pour lui.
  *
- *   node tools/kiwi-ai/door-test.mjs
+ *   node tools/kiwi-ai-door-test.mjs
  *
  * Chaque outil est lancé sur les deux commerces d'essai, une fois par le patron et une fois par un
  * gérant, à travers la vraie recherche (functions/api/agent/_door.js). */
 import assert from 'node:assert/strict';
-import { localShops } from './shop-local.mjs';
-import { NOW } from './world.mjs';
-import { openShop } from '../../functions/api/agent/_shop-data.js';
-import { lookup } from '../../functions/api/agent/_door.js';
-import { TOOLS } from '../../assets/kiwi-ai/core/tools.mjs';
-import { onRequestPost } from '../../functions/api/agent/tool.js';
-import { makeSession, tillToken, employeeToken, SESS_COOKIE, TILL_COOKIE, EMPLOYEE_COOKIE } from '../../functions/auth/_lib.js';
+import { localShops } from './kiwi-ai/shop-local.mjs';
+import { NOW } from './kiwi-ai/world.mjs';
+import { openShop } from '../functions/api/agent/_shop-data.js';
+import { lookup } from '../functions/api/agent/_door.js';
+import { TOOLS } from '../assets/kiwi-ai/core/tools.mjs';
+import { onRequestPost } from '../functions/api/agent/tool.js';
+import { makeSession, tillToken, employeeToken, SESS_COOKIE, TILL_COOKIE, EMPLOYEE_COOKIE } from '../functions/auth/_lib.js';
 
 const L = await localShops(), S = {}; for (const k of ['atlas', 'nour']) S[k] = await openShop(L.env, L.shops[k].merchant, { now: NOW });
 const OWNER = { owner: true }, MANAGER = { owner: false, may: async () => true }, asked = []; const only = (...ok) => ({ owner: false, may: async (p) => { asked.push(p); return ok.includes(p); } });
@@ -79,5 +79,18 @@ await test('la vraie route : qui entre, et chez qui (sessions signées, caisse, 
   db.prepare('INSERT INTO staff_permissions (merchant, staff_key, preset, denies, name, updated_ts) VALUES (?,?,?,?,?,?)').run(shop, 'name:sara banc', 'manager', '["reports.revenue"]', 'Sara Banc', NOW);
   m = await mgr(); assert.deepEqual(m.results.map((r) => r.ask), ['owner-only', 'owner-only', 'owner-only'], 'le droit retiré ferme aussi les ventes');
   assert.equal((await post(await sess('acc-atlas', sid('b')), [{ name: 'sales', args: '{"period":"today"}' }])).status, 400, 'des réglages en texte ne passent pas la route');
+});
+/* Une question par article endormi, c'était 2 691 requêtes pour ouvrir l'accueil d'une boutique de 200 articles ; D1 en refuse plus de mille. */
+await test('une boutique de 240 articles ne pose pas plus de questions à la base qu’une boutique de 40', async () => {
+  const B = await localShops({ fresh: true }), m = B.shops.nour.merchant, read = B.env.DB.prepare.bind(B.env.DB), D = JSON.parse(B.db.prepare('SELECT data FROM catalogs WHERE merchant = ?').get(m).data); let asks = 0;
+  B.env.DB.prepare = (sql) => { asks++; return read(sql); };
+  const grow = (to) => { for (let i = D.products.length; i < to; i++) { D.products.push({ ...D.products[0], id: 'g' + i, name: 'Modèle ' + i, cost: 50 }); D.variants.push({ id: 'g' + i + 'm', productId: 'g' + i, size: 'M', stock: 3 }); } B.db.prepare('UPDATE catalogs SET data = ? WHERE merchant = ?').run(JSON.stringify(D), m); };
+  const count = async (name, args) => { asks = 0; const r = await lookup(await openShop(B.env, m, { now: NOW }), name, args, 'fr', OWNER); assert.ok(r.card, name + ' répond'); return { r, asks }; }, seen = {};
+  for (const size of [40, 240]) { grow(size); for (const [name, args] of [['home', {}], ['today_list', {}], ['stock', { what: 'order' }], ['stock', { what: 'dead' }], ['menu_review', {}]]) (seen[name + (args.what || '')] ||= []).push(await count(name, args)); }
+  for (const [name, [few, many]] of Object.entries(seen)) { assert.equal(many.asks, few.asks, `${name} : ${few.asks} requêtes à 40 articles, ${many.asks} à 240`); assert.ok(many.asks < 80, `${name} : ${many.asks} requêtes`); }
+  /* La dernière vente dite est la bonne, relue ticket par ticket ; un article jamais vendu le dit. */
+  const shop = await openShop(B.env, m, { now: NOW }), sold = new Map(); for (const t of B.db.prepare('SELECT ts, lines FROM sales WHERE merchant = ? AND void_ts IS NULL AND amount > 0 ORDER BY ts').all(m)) for (const l of JSON.parse(t.lines || '[]')) sold.set(l.bn || l.n, shop.businessDay(t.ts));
+  const some = [...sold.keys()].slice(0, 12), last = await shop.lastSold([...some, 'Modèle 30']); assert.ok(some.length > 5); for (const k of some) assert.equal(last.get(k), sold.get(k), k); assert.equal(last.has('Modèle 30'), false);
+  assert.ok(seen.menu_review[1].r.card.remove.length <= 12, 'la liste à retirer se lit');
 });
 console.log(`porte : ${n} groupes, tout est juste`);

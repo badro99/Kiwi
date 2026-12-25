@@ -16,6 +16,7 @@ import { countable, profileOf } from './tax-who.mjs';
 import { periodAt, toFile } from './tax.mjs';
 import { owing, payFor } from './owed.mjs';
 import { houses } from './house.mjs';
+import { crew } from './crew.mjs';
 
 const WAIT = 'prepared, nothing is changed yet: the owner confirms with the button on the card';
 export const idOf = (s) => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return 'p' + h.toString(36); };
@@ -43,7 +44,7 @@ function aimed(all, a) {
 /* Changer un prix, retirer ou remettre un plat, une promo : les lignes à valider, et ce que ça fait. */
 export async function change(shop, a = {}, lang = 'fr') {
   /* « J'ai payé 5 000 à Distrib Boissons » : un compte ouvert à ce nom se règle ; sinon c'est une dépense comme une autre. */
-  if (a.kind === 'pay' || (a.kind === 'expense' && a.supplier && !a.new_bill)) { const p = await payFor(shop, { ...a, due: a.method === 'cheque' && a.due ? futureDay(shop, a.due) : null }, lang); if (p) { p.card.id = idOf(JSON.stringify(p.card.row)); return p; } }
+  if (a.kind === 'pay' || (a.kind === 'expense' && a.supplier && !a.new_bill)) { const /** @type {any} */ p = await payFor(shop, { ...a, due: a.method === 'cheque' && a.due ? futureDay(shop, a.due) : null }, lang); if (p) { p.card.id = idOf(JSON.stringify(p.card.row)); return p; } }
   if (a.kind === 'expense' || a.kind === 'pay' || a.kind === 'owe') return expense(shop, a, lang);
   if (a.kind === 'goal') return goalSet(shop, a, lang);
   if (a.kind === 'reminder' || a.kind === 'note') return remember(shop, a, lang);
@@ -131,7 +132,7 @@ export async function message(shop, a = {}, lang = 'fr') {
   const L = TXT.order[a.language] ? a.language : lang, own = String(a.text || '').trim().slice(0, 700);
   if (a.kind === 'supplier_order') {
     const mine = await orderOf(shop, a, L, own); if (mine) return mine;
-    const sup = await shop.suppliers(), O = await stock(shop, { what: 'order' }, lang).catch(() => null), groups = O && O.card.type === 'order' ? O.card.groups : [], all_ = [...new Set([...groups.map((g) => g.supplier), ...sup.map((s) => s.name)].filter((x) => x && x !== '?'))], who = a.to ? oneHouse(a.to, all_) : (groups[0] || {}).supplier; if (a.to && !who) throw noHouse(a.to, all_);
+    const sup = await shop.suppliers(), /** @type {any} */ O = await stock(shop, { what: 'order' }, lang).catch(() => null), groups = O && O.card.type === 'order' ? O.card.groups : [], all_ = [...new Set([...groups.map((g) => g.supplier), ...sup.map((s) => s.name)].filter((x) => x && x !== '?'))], who = a.to ? oneHouse(a.to, all_) : (groups[0] || {}).supplier; if (a.to && !who) throw noHouse(a.to, all_);
     if (!who) throw new Ask('which-supplier', { suppliers: sup.slice(0, 12).map((s) => s.name) }); const g = groups.find((x) => x.supplier === who), lines = (g ? g.rows : []).filter((x) => x.name); if (!lines.length) throw new Ask('nothing-to-order-from-them', { supplier: who, others: groups.map((x) => x.supplier) });
     const s = sup.find((x) => x.name === who) || {}, d = dayName(add(shop.today, 1), L === 'dj' ? 'ar' : L), text = own || TXT.order[L](shop.name, lines.map((x) => `- ${x.name} : ${x.order} ${x.unit || ''}`.trim()).join('\n'), d);
     return { facts: { to: who, message: text, lines: lines.map((x) => ({ item: x.name, quantity: x.order, unit: x.unit })), phone_known: !!s.phone, status: 'ready on the card; the owner taps to open WhatsApp and sends it' }, card: { type: 'message', kind: 'order', list: [{ name: who, phone: s.phone || '', text }] } };
@@ -146,7 +147,7 @@ export async function message(shop, a = {}, lang = 'fr') {
   }
   if (a.kind === 'win_back' || a.kind === 'client') {
     let L2 = all; if (a.to) { const n = oneOf(a.to, all.map((c) => c.name), 'to', () => stranger(a.to, all.map((c) => c.name))); L2 = all.filter((c) => c.name === n).slice(0, 3); }
-    else { const { clients } = await import('./people.mjs'), lost = await clients(shop, { what: 'lost' }, lang); L2 = lost.card.rows.map((r) => all.find((c) => c.id === r.id)).filter(Boolean); }
+    else { const { clients } = await import('./people.mjs'), /** @type {any} */ lost = await clients(shop, { what: 'lost' }, lang); L2 = lost.card.rows.map((r) => all.find((c) => c.id === r.id)).filter(Boolean); }
     /* Quelqu'un à qui on vient d'écrire, d'ici ou de la caisse, n'est pas relancé : deux semaines de silence. Nommé par le patron, il l'est, et on le dit. */
     const wrote = await shop.written(), since = shop.now - REST * 864e5, last = (c) => wrote.get(c.id) || { ts: 0 }, said = (d) => dayName(d, L === 'dj' ? 'ar' : L), tired = a.to ? [] : L2.filter((c) => last(c).ts > since), fresh = L2.filter((c) => !tired.includes(c));
     if (L2.length && !fresh.length) throw new Ask('already-written', { people: tired.length, last: said(tired.map((c) => last(c).day).sort().pop()) });
@@ -166,9 +167,9 @@ export async function file(shop, a = {}, lang = 'fr') {
   if (kind === 'vat' || kind === 'auto_entrepreneur') { const P = await profileOf(shop); if (P.done && (kind === 'vat' ? !P.takesVat : P.regime !== 'ae')) throw new Ask(kind === 'vat' ? 'no-vat-here' : 'no-ae-here'); if (kind === 'vat') { const q = P.vat === 'quarter', last = periodAt((p.to < shop.today ? p.to : shop.today).slice(0, 7), q), due = toFile(shop, {}, q), one = last.from > p.from && due.from >= p.from && due.to <= last.to ? due : last; /* « le fichier TVA du trimestre » : celle qu'il faut déposer maintenant */ p = { ...p, from: one.from, to: one.to }; } await countable(shop, P, p.to); }
   /* Les bulletins : une personne quand elle est nommée, toute l'équipe sinon. Le numéro CNSS et la famille se complètent sur la fiche. */
   if (kind === 'payslip') {
-    const T = await shop.team(), n = a.person ? oneOf(a.person, T.members.map((m) => m.name), 'person', () => new Ask('person-unknown', { asked: a.person, team: T.members.map((m) => m.first) })) : null;
+    const T = await shop.team(), L = crew(T, a.person), n = a.person ? oneOf(a.person, L.map((m) => m.name), 'person', () => new Ask('person-unknown', { asked: a.person, team: T.members.map((m) => m.first) })) : null;
     const W = (await wages(shop, p.to.slice(0, 7))).rows, known = (await shop.memo()).people || {}, one = (r) => ({ id: r.id, name: r.name, net: mad(r.netCents), gross: mad(r.grossCents), cnss: (known[r.id] || {}).cnss || '', family: r.dependents });
-    if (n) { const who = T.members.find((m) => m.name === n), r = W.find((x) => x.id === who.id); if (!r) throw new Ask('no-salary-entered', { person: who.name }); more.person = one(r); Object.assign(facts, { person: r.name, net_to_pay: mad(r.netCents), gross: mad(r.grossCents) }); }
+    if (n) { const who = L.find((m) => m.name === n), r = W.find((x) => x.id === who.id); if (!r) throw new Ask('no-salary-entered', { person: who.name }); more.person = one(r); Object.assign(facts, { person: r.name, net_to_pay: mad(r.netCents), gross: mad(r.grossCents) }); }
     else { if (!W.length) throw new Ask('no-salaries-entered'); more.people = W.map(one); Object.assign(facts, { people: W.length, net_to_pay_in_all: mad(W.reduce((t, r) => t + r.netCents, 0)) }); }
   }
   if (kind === 'accountant') { const n = (await shop.spent(p.from, p.to)).filter((x) => x.receiptKey).length; more.photos = n; if (n) facts.bill_photos_inside = n; if ((await profileOf(shop)).takesVat) facts.vat_inside = true; }
