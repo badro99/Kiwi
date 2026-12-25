@@ -43,10 +43,10 @@ export async function shopInfo(shop, a = {}, lang = 'fr') {
   }
   if (what === 'hours') {
     const H = (await shop.doc('hours')) || {}, week = WD.map((k, i) => ({ i, ...openOn({ week: H.week }, add('2026-11-01', i)) })); if (!week.some((w) => w.periods.length)) throw new Ask('no-hours-yet');
-    const day = dayOf(shop, a.day);
+    const whole = a.day === 'week', day = whole ? shop.today : dayOf(shop, a.day);
     const o = openOn(H, day), m = shop.hour * 60 + shop.minute, on = day === shop.today && o.periods.find((p) => m >= min(p.from) && m < min(p.to) + (min(p.to) <= min(p.from) ? 1440 : 0)), next = day === shop.today && o.periods.find((p) => min(p.from) > m);
     const days = [1, 2, 3, 4, 5, 6, 0].map((i) => ({ weekday: DAYS[lang][i], periods: week[i].periods }));
-    return { facts: { day, weekday: DAYS[lang][dow(day)], ...(day === shop.today ? { today: true, open_now: !!on, ...(on ? { closes_at: on.to } : next ? { opens_at: next.from } : {}) } : {}), open_that_day: o.periods.length > 0, periods: o.periods, ...(o.special ? { special: o.special } : {}), week: days }, card: card({ day: DAYS[lang][dow(day)], week: days }) };
+    return { facts: { ...(whole ? { whole_week: true } : {}), day, weekday: DAYS[lang][dow(day)], ...(day === shop.today ? { today: true, open_now: !!on, ...(on ? { closes_at: on.to } : next ? { opens_at: next.from } : {}) } : {}), open_that_day: o.periods.length > 0, periods: o.periods, ...(o.special ? { special: o.special } : {}), week: days }, card: card({ day: DAYS[lang][dow(day)], week: days }) };
   }
   const D = await shop.drawer(); if (!D.length) throw new Ask('no-drawer-yet');
   /* Une session par caisse : la dernière de chacune. Ouverte : fond + espèces encaissées + entrées - sorties, écarts signés compris (functions/api/cash-sessions.js). */

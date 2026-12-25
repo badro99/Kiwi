@@ -8,6 +8,8 @@ export const HOUR = {
   az: (t) => (/^(24|00):00$/.test(t) ? 'nos lil' : `${+t.slice(0, 2)}h${t.slice(3) === '00' ? '' : t.slice(3)}`),
 };
 HOUR.dj = HOUR.ar;
+/* La semaine : les jours de suite aux mêmes heures ne font qu'un. */
+const runs = (W) => { const out = []; for (const d of W) { const k = JSON.stringify(d.periods), x = out[out.length - 1]; if (x && x.k === k) { x.to = d.weekday; x.n++; } else out.push({ k, from: d.weekday, to: d.weekday, n: 1, periods: d.periods }); } return { on: out.filter((x) => x.periods.length), off: out.filter((x) => !x.periods.length), days: W.filter((x) => x.periods.length).length }; };
 const H = HOUR, names = (f, u, others, job = true) => u.some(f.team.map((x) => (job && x.job ? `${x.name} (${x.job})` : x.name)), 8, others);
 
 const fr = (u) => {
@@ -22,6 +24,7 @@ const fr = (u) => {
           return `${L.length === 1 ? `Une personne au travail en ce moment : ${one(L[0])}.` : L.length ? `**${n(L.length)} personnes** au travail en ce moment : ${u.some(L.map(one), 8, others)}.` : f.none ? 'Personne ne pointe sur Kiwi, je ne vois donc pas qui est là.' : 'Personne n’a pointé pour l’instant.'}${plan.length ? ` ${L.length ? 'Encore prévus' : 'Prévus'} aujourd’hui : ${u.some(plan.map((x) => `${x.name} (${h(x.from)} à ${h(x.to)})`), 8, others)}.` : ''}`;
         }
         if (f.items != null) { const c = f.categories.filter((x) => x.name), lo = Math.min(...f.categories.map((x) => x.from)), hi = Math.max(...f.categories.map((x) => x.to)); return `Votre ${f.catalogue ? 'catalogue' : 'carte'} compte **${s(f.items, 'article', 'articles')}**, de ${n(lo)} à ${m(hi)}${c.length > 1 ? ` : ${u.some(c.map((x) => `${x.name} (${n(x.items)})`), 8, others)}` : ''}.${f.hidden_right_now ? ` ${s(f.hidden_right_now, 'article est retiré', 'articles sont retirés')} de la vente en ce moment.` : ''}`; }
+        if (f.whole_week) { const R = runs(f.week), D = (r) => (r.n === 1 ? `le ${r.from}` : `du ${r.from} au ${r.to}`); return `Vous ouvrez **${R.days} jours sur 7** : ${R.on.map((r) => `${r.n === 7 ? 'tous les jours' : D(r)} ${P(r.periods)}`).join(' ; ')}${R.off.length ? `. Fermé ${list(R.off.map(D))}` : ''}.`; }
         if (f.periods) {
           const day = `**${u.cap(f.weekday)} ${d(f.day)}**`, sp = f.special && !/^(closed|special hours)$/.test(f.special) ? ` (${f.special})` : '';
           if (!f.today) return f.open_that_day ? `${day}${sp}, vous êtes ouvert ${P(f.periods)}.` : `${day}${sp}, vous êtes fermé.`;
@@ -54,6 +57,7 @@ const en = (u) => {
           return `${L.length === 1 ? `One person is working right now: ${one(L[0])}.` : L.length ? `**${n(L.length)} people** are working right now: ${u.some(L.map(one), 8, others)}.` : f.none ? 'Nobody clocks in with Kiwi, so I can’t see who is there.' : 'Nobody has clocked in yet.'}${plan.length ? ` ${L.length ? 'Still expected' : 'Expected'} today: ${u.some(plan.map((x) => `${x.name} (${h(x.from)} to ${h(x.to)})`), 8, others)}.` : ''}`;
         }
         if (f.items != null) { const c = f.categories.filter((x) => x.name), lo = Math.min(...f.categories.map((x) => x.from)), hi = Math.max(...f.categories.map((x) => x.to)); return `Your ${f.catalogue ? 'catalogue' : 'menu'} has **${s(f.items, 'item', 'items')}**, from ${n(lo)} to ${m(hi)}${c.length > 1 ? `: ${u.some(c.map((x) => `${x.name} (${n(x.items)})`), 8, others)}` : ''}.${f.hidden_right_now ? ` ${s(f.hidden_right_now, 'item is', 'items are')} off sale right now.` : ''}`; }
+        if (f.whole_week) { const R = runs(f.week), D = (r) => (r.n === 1 ? r.from : `${r.from} to ${r.to}`); return `You open **${R.days} days a week**: ${R.on.map((r) => `${r.n === 7 ? 'every day' : D(r)} ${P(r.periods)}`).join('; ')}${R.off.length ? `. Closed ${list(R.off.map((r) => (r.n === 1 ? `on ${r.from}` : D(r))))}` : ''}.`; }
         if (f.periods) {
           const day = `**${f.weekday} ${d(f.day)}**`, sp = f.special && !/^(closed|special hours)$/.test(f.special) ? ` (${f.special})` : '';
           if (!f.today) return f.open_that_day ? `On ${day}${sp} you’re open ${P(f.periods)}.` : `On ${day}${sp} you’re closed.`;
@@ -87,6 +91,7 @@ const ar = (u) => {
           return `${L.length ? `في العمل الآن **${few(L.length, 'شخص واحد', 'شخصان', 'أشخاص', 'شخصا')}**: ${u.some(L.map(one), 8, others)}.` : f.none ? 'لا أحد يسجل حضوره في Kiwi، لذلك لا أرى من هو حاضر.' : 'لم يسجل أحد حضوره بعد.'}${plan.length ? ` ${L.length ? 'وما زال ينتظر اليوم' : 'المبرمجون اليوم'}: ${u.some(plan.map((x) => `${x.name} (من ${h(x.from)} إلى ${h(x.to)})`), 8, others)}.` : ''}`;
         }
         if (f.items != null) { const c = f.categories.filter((x) => x.name), lo = Math.min(...f.categories.map((x) => x.from)), hi = Math.max(...f.categories.map((x) => x.to)); return `${f.catalogue ? 'الكتالوج' : 'القائمة'} ${f.catalogue ? 'يضم' : 'تضم'} **${few(f.items, 'منتجا واحدا', 'منتجين', 'منتجات', 'منتجا')}**، من ${n(lo)} إلى ${m(hi)}${c.length > 1 ? `: ${u.some(c.map((x) => `${x.name} (${n(x.items)})`), 8, others)}` : ''}.${f.hidden_right_now ? ` منها ${n(f.hidden_right_now)} خارج البيع الآن.` : ''}`; }
+        if (f.whole_week) { const R = runs(f.week), D = (r) => (r.n === 1 ? `يوم ${r.from}` : `من ${r.from} إلى ${r.to}`); return `تفتح **${few(R.days, 'يوما واحدا', 'يومين', 'أيام', 'أيام')} في الأسبوع**: ${R.on.map((r) => `${r.n === 7 ? 'كل يوم' : D(r)} ${P(r.periods)}`).join('؛ ')}${R.off.length ? `. مغلق ${list(R.off.map(D))}` : ''}.`; }
         if (f.periods) {
           const day = `**${f.weekday} ${d(f.day)}**`, sp = f.special && !/^(closed|special hours)$/.test(f.special) ? ` (${f.special})` : '';
           if (!f.today) return f.open_that_day ? `يوم ${day}${sp}، يفتح محلك ${P(f.periods)}.` : `يوم ${day}${sp}، محلك مغلق.`;
@@ -120,6 +125,7 @@ const darija = (z) => (u) => {
           return `${L.length ? `${t('خدامين دابا', 'Khdamin daba')} **${nas(L.length)}${L.length > 1 ? t(' د الناس', ' d nas') : ''}**: ${u.some(L.map(one), 8, others)}.` : f.none ? t('حتى واحد ما كيبوانطي ف Kiwi، داكشي علاش ما كنشوفش شكون كاين.', '7ta wa7ed ma kaypointi f Kiwi, dakchi 3lach ma kanchoufch chkoun kayn.') : t('باقي ما بوانطا حتى واحد.', 'Ba9i ma pointa 7ta wa7ed.')}${plan.length ? ` ${L.length ? t('باقي غادي يجيو اليوم', 'Ba9i ghadi yjiw lyouma') : t('اللي مبرمجين اليوم', 'Li f planning lyouma')}: ${u.some(plan.map((x) => `${x.name} (${h(x.from)} ${t('حتى', 'tal')} ${h(x.to)})`), 8, others)}.` : ''}`;
         }
         if (f.items != null) { const c = f.categories.filter((x) => x.name), lo = Math.min(...f.categories.map((x) => x.from)), hi = Math.max(...f.categories.map((x) => x.to)); return `${f.catalogue ? t('ف الكاتالوك', 'F l catalogue') : t('ف المونو', 'F l menu')} ${t('عندك', '3endek')} **${n(f.items)} ${t('د المنتوجات', 'd les articles')}**, ${t('من', 'men')} ${n(lo)} ${t('حتى لـ', 'tal')} ${m(hi)}${c.length > 1 ? `: ${u.some(c.map((x) => `${x.name} (${n(x.items)})`), 8, others)}` : ''}.${f.hidden_right_now ? ` ${n(f.hidden_right_now)} ${t('محيدين من البيع دابا', 'm7eydin men lbi3 daba')}.` : ''}`; }
+        if (f.whole_week) { const R = runs(f.week), D = (r) => (r.n === 1 ? `${t('نهار', 'nhar')} ${wd(r.from)}` : `${t('من', 'men')} ${wd(r.from)} ${t('حتى', 'tal')} ${wd(r.to)}`); return `${t('كتحل', 'Kat7ell')} **${n(R.days)} ${t('أيام ف السيمانة', 'iyam f simana')}**: ${R.on.map((r) => `${r.n === 7 ? t('كل نهار', 'koul nhar') : D(r)} ${P(r.periods)}`).join(t('؛ ', '; '))}${R.off.length ? `. ${t('مسدود', 'Mesdoud')} ${list(R.off.map(D))}` : ''}.`; }
         if (f.periods) {
           const day = `**${wd(f.weekday)} ${d(f.day)}**`, sp = f.special && !/^(closed|special hours)$/.test(f.special) ? ` (${f.special})` : '';
           if (!f.today) return f.open_that_day ? `${t('نهار', 'Nhar')} ${day}${sp} ${t('كتحل', 'kat7ell')} ${P(f.periods)}.` : `${t('نهار', 'Nhar')} ${day}${sp} ${t('المحل مسدود', 'lma7al mesdoud')}.`;

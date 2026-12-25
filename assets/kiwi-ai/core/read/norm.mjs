@@ -43,6 +43,8 @@ export const toNum = (w) => (w == null ? null : /^\d/.test(w) ? Number(w) : NUMB
 
 /* Un motif fait de deux moitiés, latine et arabe. L'arabe accepte les petits mots collés (و ف ب ل ال…). */
 const P = '(?:و?(?:فال|بال|لل|ال|ف|ب|ل|ك|د|كال|هاد ال)?)';
-export const motif = (la, ar) => new RegExp([la && `(?<![a-z0-9])(?:${la})(?![a-z0-9])`, ar && `(?<![\\u0621-\\u064a])${P}(?:${ar})(?![\\u0621-\\u064a])`].filter(Boolean).join('|'));
+/* Les motifs passent par la même orthographe que la question : « الولاء » s'y lit « الولا ». */
+export const letters = (t) => t.replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ء/g, '').replace(/[ڭگ]/g, 'ك').replace(/پ/g, 'ب').replace(/ڤ/g, 'ف').replace(/چ/g, 'ش');
+export const motif = (la0, ar0) => { const la = la0 && la0.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), ar = ar0 && letters(ar0); return new RegExp([la && `(?<![a-z0-9])(?:${la})(?![a-z0-9])`, ar && `(?<![\\u0621-\\u064a])${P}(?:${ar})(?![\\u0621-\\u064a])`].filter(Boolean).join('|')); };
 export const gmotif = (la, ar) => new RegExp(motif(la, ar).source, 'g');
 export function lev(a, b) { if (Math.abs(a.length - b.length) > 2) return 9; const d = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let p = i - 1; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return d[b.length]; }

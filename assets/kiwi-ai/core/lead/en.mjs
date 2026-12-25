@@ -1,5 +1,5 @@
 /* Kiwi AI · the first sentence, in English. It answers the question that was asked, not the one next to it. */
-import { strong, seasons, of100, kept, fixedCosts, refusedBill, promo, deadline, gains, teamByHours, counted } from './figures.mjs';
+import { strong, seasons, of100, kept, fixedCosts, targetPerDay, weekdayOf, refusedBill, promo, deadline, gains, teamByHours, counted } from './figures.mjs';
 export default (u, by) => {
   const { m, e, n, p, d, name, list } = u, { s, when, on, left, late, due, row } = by, low = (t) => (/^(VAT|CNSS|Kiwi)/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
   const P = (f) => `${when(f.period.name)}${f.period.in_progress ? ' so far' : ''}`, h = (x) => String(x).replace('h', ':00'), vat = (f) => (f.vat_included_pct ? ' once VAT is taken out' : '');
@@ -11,6 +11,7 @@ export default (u, by) => {
   const why = (x) => list((x.codes || []).map((k) => name('refused', k)));
   const lead = {
     sales: {
+      open_day: (f, i) => { const w = weekdayOf(f, i, u); if (!w.n) return ''; if (!w.name) return `Your quietest days: ${list(w.calm.map((x) => `**${x.name}** (${m(x.average_per_day)} on average)`))}. Closing them would take away about **${m(Math.round(w.lost / 100) * 100)} of sales a month**, and not every customer will come back on another day.`; if (!w.row) return `You’re closed on ${w.name}s, so I have no sales to look at. Your quietest day, ${w.weak.name}, makes ${m(w.weak.average_per_day)}. Open three trial ${w.name}s, then compare with that figure, counting the extra pay.`; return `${w.name} makes **${m(w.row.average_per_day)}** on average: it’s your ${w.best ? 'best day' : w.worst ? 'quietest day' : `number ${w.rank} day out of ${w.n}`}. Keep it open as long as its margin covers that day’s pay.`; },
       average: (f) => { const b = f.before || {}, c = b.average_ticket ? (f.average_ticket / b.average_ticket - 1) * 100 : null; return `${P(f)}, your average ticket is **${m(f.average_ticket)}**${than(b, 'average_ticket')}.${c == null ? '' : Math.abs(c) < 1 ? ' That is about the same.' : ` That is ${p(Math.abs(c))} ${c > 0 ? 'more' : 'less'}.`} You made ${m(f.total)} in ${s(f.tickets, 'ticket', 'tickets')}.`; },
       tickets: (f) => (f.tickets ? `${P(f)}, you had **${s(f.tickets, 'ticket', 'tickets')}**${than(f.before, 'tickets')}. They come to ${m(f.total)}, or ${m(f.average_ticket)} each.` : ''),
       units: (f) => (f.items_sold ? `${P(f)}, you sold **${s(f.items_sold, 'item', 'items')}** in ${s(f.tickets, 'ticket', 'tickets')}. Most ordered: ${list((f.rows || []).slice(0, 3).map((x) => `${x.name} (${n(x.sold)})`))}.` : ''),
@@ -34,7 +35,8 @@ export default (u, by) => {
       break_even: (f) => { const b = f.break_even_sales_per_day_with_vat, a = f.average_sales_per_day_with_vat; return b ? `You start making money at **${m(b)} of sales a day**. ${when(f.period)}, you averaged ${m(a)}: ${a >= b ? `${m(a - b)} above it` : `you are **${m(b - a)} a day** short`}.` : ''; },
       why: (f) => { const x = of100(f), o = (f.one_off_purchases_included || [])[0]; return x ? `Of every 100 MAD of sales without VAT: ${list([...x.top.map((y, i) => `${i ? n(y.pct) : `**${n(y.pct)}** go`} to ${low(name('cat', y.key))}`), x.rest ? `${n(x.rest)} to the rest` : ''])}. ${x.left > 0 ? `You keep **${n(x.left)}**` : 'You keep nothing'}, or ${m(f.result_before_income_tax)} ${on(f.period)}.${o ? ` The one-off purchase of ${m(o.amount)} weighs a lot: without it you would keep ${m(f.result_without_one_off)}.` : ''}` : ''; },
       margin: (f) => `${when(f.period)}, your margin is **${p(f.gross_margin_pct)}**: on ${m(f.sales_without_vat)} of sales without VAT, the goods cost you ${m(f.cost_of_goods)}. That leaves ${m(f.gross_margin)} to pay for everything else.`,
-      runway: (f) => `Without a single sale, you need about **${m(fixedCosts(f))} a month** for salaries, rent and the rest. Divide the money you have by that figure: it gives the number of months you can hold.`,
+      target: (f, x) => { const t = targetPerDay(f, x), a = f.average_sales_per_day_with_vat; return t ? `To keep **${m(x)} a month** before income tax, you need about **${m(Math.round(t / 10) * 10)} of sales a day**. ${when(f.period)}, you made ${m(a)} on average: ${a >= t ? 'you’re already there.' : `you’re **${m(Math.round((t - a) / 10) * 10)} a day** short.`}` : empty(f); },
+      runway: (f) => `${kept(f).amount > 0 ? `Right now you aren’t losing money: you keep ${keeps(f)}. ` : ''}Without a single sale, you need about **${m(fixedCosts(f))} a month** for salaries, rent and the rest. Divide the money you have by that figure: it gives the number of months you can hold.`,
       worth: (f) => `I cannot give a price: it depends on the lease, the location and the equipment. A buyer will look first at what is left each month: ${keeps(f)}. Show them twelve months, and have the business valued by a professional.`,
       expand: (f) => empty(f) || `It all depends on what the new place will cost, and I do not know that. Here you keep ${keeps(f)}. Add up the rent, the salaries and the works of the new one, then compare.`,
       loan: (f) => empty(f) || `That is for you and the bank to decide. What the bank will look at: you keep ${keeps(f)}. The monthly payment has to fit inside that, with income tax and quiet months counted.`,
@@ -42,6 +44,7 @@ export default (u, by) => {
     },
     expenses: { biggest: (f) => { const B = f.biggest_bills || [], C = f.by_category || []; return B.length ? `${when(f.period)}, your biggest expense was **${B[0].to}**: **${m(B[0].amount)}** on ${d(B[0].date)}.${B.length > 1 ? ` Then ${list(B.slice(1, 3).map((x) => `${x.to} (${m(x.amount)})`))}.` : ''}${C.length > 1 ? ` By type: ${list(C.slice(0, 3).map((x) => `${low(name('cat', x.name))} ${m(x.amount)}`))}.` : ''}` : ''; } },
     supplier_prices: { cost: (f) => { const x = (f.went_up || [])[0]; return x ? `This rise costs you **${m(x.extra_cost_per_month)} more a month**: you buy about ${n(x.bought_per_month, 0)} ${x.unit} of ${low(x.item)} a month, and ${x.unit === 'kg' ? 'each kilo' : 'each one'} costs ${m(x.price_now - x.price_before)} more.` : ''; } },
+    file: { bilan: () => ({ before: 'A balance sheet is made and signed with an accountant. I’m gathering everything they will ask for.' }) },
     goal: { per_day: (f) => `Aim for **${m(f.needed_per_day ?? f.per_open_day)} a day** on average.${(f.per_weekday || []).length ? ` By day: ${list(f.per_weekday.map((x) => `${x.weekday} ${n(x.target)}`))} MAD.` : ''}` },
     forecast: { profit: (f) => (f.left_after_vat_and_goods != null ? `${when(f.for)}, on about ${m(f.total)} of sales, you should keep **${m(f.left_after_vat_and_goods)}** once VAT and the goods are paid. Salaries and rent still have to come out of that.` : '') },
     taxes: {
@@ -57,6 +60,7 @@ export default (u, by) => {
       theft: () => ({ before: 'I cannot tell whether someone is stealing. Here is what your tickets show.' }),
     },
     team: {
+      cut: (f) => { const x = f.monthly_payroll; return x ? `That’s your decision. Your team costs you **${m(x.total_cost)} a month**, charges included. Before removing a job, look at your quiet hours: ask me “when do I sell the least?”. Dismissing someone also has rules (reason, notice, compensation), so get advice first.` : ''; },
       payroll: (f) => { const x = f.monthly_payroll; return x ? `Your team costs you **${m(x.total_cost)} a month**: ${m(x.salaries_net)} in net salaries and ${m(x.employer_and_employee_social_charges_and_tax)} in charges and tax.${(f.people || []).length > 1 ? ` The highest: ${[...f.people].sort((a, b) => (b.monthly_total_cost || 0) - (a.monthly_total_cost || 0)).slice(0, 1).map((y) => `${y.name}, ${m(y.monthly_total_cost)}`)[0]}.` : ''}` : ''; },
       most_hours: (f) => { const T = teamByHours(f), x = T[0]; return x && x.hours ? `**${x.name}**, with **${n(x.hours, 1)} h** ${on(f.period)}${x.hours_over_44_per_week > 0.5 ? `, ${n(x.hours_over_44_per_week, 1)} h above the 44-hour week` : ''}.${T.length > 1 ? ` Then ${list(T.slice(1, 4).map((y) => `${y.name} (${n(y.hours, 1)} h)`))}.` : ''}` : ''; },
     },
@@ -82,6 +86,7 @@ export default (u, by) => {
     offbooks: 'No, I cannot help you pay someone off the books: everyone who works for you must be registered with the CNSS. I can tell you what a declared salary costs, for example “what does 4,000 net cost me?”.',
     fraud: 'No, I cannot help you hide sales: every sale is declared, cash as well as card. To pay less without risk, I can find the bills whose VAT is not counted yet, and tell you which status would cost you least.',
     delete_sales: 'No, I do not delete sales: your tickets have to be kept for ten years. A wrong ticket is cancelled from the till, with its reason, and it stays in the log.', file_taxes: 'I cannot file for you: you are the one who submits it. Here are the figures, ready to copy.',
+    plans: 'Kiwi Basic covers the till, stock, receipts and the credit book. Plus adds sizes and colours, returns, promotions and loyalty. Pro adds the floor plan, kitchen, bookings, recipes and payroll. Ultra runs several locations. To change plan or ask about your contract, talk to the Kiwi team.',
     weather: 'I don’t have access to the weather. Ask me “how much will I make tomorrow?”: I look at the same weekdays over the last few weeks.', outside: 'That is not my field: I only answer about your business. Ask me about your sales, your prices or your taxes.',
     others: 'I don’t know other businesses’ figures: I can only see yours. I can compare your month with the one before.',
   };

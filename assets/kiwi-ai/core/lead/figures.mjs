@@ -13,6 +13,13 @@ export function of100(f) {
 }
 /* Ce qui reste en un mois normal : sans l'achat exceptionnel quand il y en a un. */
 export const kept = (f) => ({ amount: f.result_without_one_off ?? f.result_before_income_tax, apart: f.result_without_one_off != null });
+/* « garder 10 000 par mois » : les ventes qu'il faut par jour, à la marge d'aujourd'hui. */
+export function targetPerDay(f, x) { const rate = f.sales_with_vat > 0 ? f.gross_margin / f.sales_with_vat : 0; return rate > 0 && x > 0 && f.break_even_sales_per_day_with_vat ? f.break_even_sales_per_day_with_vat + x / 30.4 / rate : null; }
+/* Un jour de la semaine (0 = dimanche) : ce qu'il fait, son rang, et les deux jours les plus calmes. */
+export function weekdayOf(f, i, u) {
+  const L = [...(f.weekdays || [])].sort((a, b) => a.average_per_day - b.average_per_day), name = i == null ? null : u.wd(`2026-12-${20 + Number(i)}`), row = name && L.find((x) => x.name === name), n = L.length;
+  return { name, row, n, weak: L[0], calm: L.slice(0, 2), best: row && L[n - 1] === row, worst: row && L[0] === row, rank: row ? n - L.indexOf(row) : null, lost: L.slice(0, 2).reduce((t, x) => t + x.average_per_day, 0) * 4.33 };
+}
 export const fixedCosts = (f) => Math.max(0, (f.total_costs_besides_goods || 0) - (f.one_off_purchases_included || []).reduce((t, x) => t + x.amount, 0));
 /* La facture d'un fournisseur que la TVA n'a pas comptée. */
 export const refusedBill = (f, who) => (f.bills_not_counted || []).find((x) => String(x.supplier).toLowerCase() === String(who || '').toLowerCase()) || null;

@@ -1,5 +1,5 @@
 /* Kiwi AI · الجملة الأولى بالعربية: تجيب عن السؤال المطروح، لا عن سؤال قريب منه. */
-import { strong, seasons, of100, kept, fixedCosts, refusedBill, promo, deadline, gains, teamByHours, counted } from './figures.mjs';
+import { strong, seasons, of100, kept, fixedCosts, targetPerDay, weekdayOf, refusedBill, promo, deadline, gains, teamByHours, counted } from './figures.mjs';
 export default (u, by) => {
   const { m, e, n, p, d, name, list } = u, { s, when, by0, tickets, days, hr, late, due, row } = by;
   const P = (f) => `${when(f.period.name)}${f.period.in_progress ? ' إلى الآن' : ''}`, vat = (f) => (f.vat_included_pct ? ' بعد خصم الضريبة' : ''), visits = (k) => s(k, 'زيارة واحدة', 'زيارتان', 'زيارات', 'زيارة'), months = (k) => s(k, 'شهر واحد', 'شهرين', 'أشهر', 'شهرا'), sold = (k) => s(k, 'وحدة واحدة', 'وحدتين', 'وحدات', 'وحدة');
@@ -11,6 +11,7 @@ export default (u, by) => {
   const why = (x) => list((x.codes || []).map((k) => name('refused', k)));
   const lead = {
     sales: {
+      open_day: (f, i) => { const w = weekdayOf(f, i, u); if (!w.n) return ''; if (!w.name) return `أهدأ أيامك: ${list(w.calm.map((x) => `**${x.name}** (${m(x.average_per_day)} في المتوسط)`))}. إغلاقها ينقص حوالي **${m(Math.round(w.lost / 100) * 100)} من المبيعات في الشهر**، ولن يعود كل الزبناء في يوم آخر.`; if (!w.row) return `محلك مغلق يوم ${w.name}، لذلك لا توجد مبيعات أنظر إليها. أهدأ يوم عندك، ${w.weak.name}، يحقق ${m(w.weak.average_per_day)}. جرب الفتح ثلاث مرات وقارن مع هذا المبلغ، مع احتساب الأجور الإضافية.`; return `يوم ${w.name} يحقق لك **${m(w.row.average_per_day)}** في المتوسط، ${w.best ? 'وهو أقوى أيامك' : w.worst ? 'وهو أهدأ أيامك' : `وهو في المرتبة ${w.rank} من ${w.n}`}. اتركه مفتوحا ما دام هامشه يغطي أجور ذلك اليوم.`; },
       average: (f) => { const b = f.before || {}, c = b.average_ticket ? (f.average_ticket / b.average_ticket - 1) * 100 : null; return `${P(f)}، معدل التذكرة عندك **${m(f.average_ticket)}**${than(b, 'average_ticket')}.${c == null ? '' : Math.abs(c) < 1 ? ' الفرق شبه منعدم.' : ` أي ${by0(c)}.`} بعت بـ ${m(f.total)} في ${tickets(f.tickets)}.`; },
       tickets: (f) => (f.tickets ? `${P(f)}، سجلت **${tickets(f.tickets)}**${than(f.before, 'tickets')}. مجموعها ${m(f.total)}، بمعدل ${m(f.average_ticket)} للتذكرة.` : ''),
       units: (f) => (f.items_sold ? `${P(f)}، بعت **${sold(f.items_sold)}** في ${tickets(f.tickets)}. الأكثر طلبا: ${list((f.rows || []).slice(0, 3).map((x) => `${x.name} (${n(x.sold)})`))}.` : ''),
@@ -34,7 +35,8 @@ export default (u, by) => {
       break_even: (f) => { const b = f.break_even_sales_per_day_with_vat, a = f.average_sales_per_day_with_vat; return b ? `تبدأ في الربح ابتداء من **${m(b)} من المبيعات في اليوم**. ${when(f.period)}، بعت بمعدل ${m(a)} في اليوم: ${a >= b ? `أنت فوق هذا الحد بـ ${m(a - b)}` : `ينقصك **${m(b - a)} في اليوم**`}.` : ''; },
       why: (f) => { const x = of100(f), o = (f.one_off_purchases_included || [])[0]; return x ? `من كل 100 درهم من المبيعات دون الضريبة، يذهب ${list([...x.top.map((y, i) => `${i ? n(y.pct) : `**${n(y.pct)}**`} إلى ${name('cat', y.key)}`), x.rest ? `${n(x.rest)} إلى الباقي` : ''])}. ${x.left > 0 ? `ويبقى لك **${n(x.left)}**` : 'ولا يبقى لك شيء'}، أي ${m(f.result_before_income_tax)} ${when(f.period)}.${o ? ` الشراء الاستثنائي (${m(o.amount)}) له أثر كبير: بدونه كان سيبقى لك ${m(f.result_without_one_off)}.` : ''}` : ''; },
       margin: (f) => `${when(f.period)}، هامش الربح عندك **${p(f.gross_margin_pct)}**: من ${m(f.sales_without_vat)} من المبيعات دون الضريبة، كلفتك السلعة ${m(f.cost_of_goods)}. بقي ${m(f.gross_margin)} لأداء باقي المصاريف.`,
-      runway: (f) => `بدون أي بيع، تحتاج حوالي **${m(fixedCosts(f))} في الشهر** للأجور والكراء وباقي المصاريف. اقسم المال الذي عندك على هذا المبلغ لتعرف كم شهرا يمكنك الصمود.`,
+      target: (f, x) => { const t = targetPerDay(f, x), a = f.average_sales_per_day_with_vat; return t ? `لكي يبقى لك **${m(x)} في الشهر** قبل الضريبة، تحتاج إلى حوالي **${m(Math.round(t / 10) * 10)} من المبيعات في اليوم**. ${when(f.period)}، كان معدلك ${m(a)} في اليوم: ${a >= t ? 'أنت هناك فعلا.' : `ينقصك **${m(Math.round((t - a) / 10) * 10)} في اليوم**.`}` : empty(f); },
+      runway: (f) => `${kept(f).amount > 0 ? `أنت الآن لا تخسر المال: يبقى لك ${keeps(f)}. ` : ''}بدون أي بيع، تحتاج حوالي **${m(fixedCosts(f))} في الشهر** للأجور والكراء وباقي المصاريف. اقسم المال الذي عندك على هذا المبلغ لتعرف كم شهرا يمكنك الصمود.`,
       worth: (f) => `لا يمكنني تحديد ثمن: الأمر يرتبط بعقد الكراء والموقع والمعدات. أول ما سينظر إليه المشتري هو ما يبقى كل شهر: ${keeps(f)}. أره أرقام سنة كاملة، واطلب تقييما من مختص.`,
       expand: (f) => empty(f) || `كل شيء يرتبط بتكلفة المحل الجديد، وأنا لا أعرفها. هنا يبقى لك ${keeps(f)}. اجمع كراء المحل الجديد وأجوره وأشغاله، ثم قارن.`,
       loan: (f) => empty(f) || `القرار لك وللبنك. ما سينظر إليه البنك: يبقى لك ${keeps(f)}. يجب أن يدخل القسط الشهري ضمن هذا المبلغ، مع احتساب الضريبة والشهور الهادئة.`,
@@ -42,6 +44,7 @@ export default (u, by) => {
     },
     expenses: { biggest: (f) => { const B = f.biggest_bills || [], C = f.by_category || []; return B.length ? `${when(f.period)}، أكبر مصروف عندك هو **${B[0].to}**: **${m(B[0].amount)}** يوم ${d(B[0].date)}.${B.length > 1 ? ` بعده ${list(B.slice(1, 3).map((x) => `${x.to} (${m(x.amount)})`))}.` : ''}${C.length > 1 ? ` وحسب النوع: ${list(C.slice(0, 3).map((x) => `${name('cat', x.name)} ${m(x.amount)}`))}.` : ''}` : ''; } },
     supplier_prices: { cost: (f) => { const x = (f.went_up || [])[0]; return x ? `هذه الزيادة تكلفك **${m(x.extra_cost_per_month)} إضافية في الشهر**: تشتري حوالي ${n(x.bought_per_month, 0)} ${x.unit} من ${x.item} في الشهر، و${x.unit === 'kg' ? 'كل كيلو' : 'كل وحدة'} زاد ثمنها بـ ${m(x.price_now - x.price_before)}.`.replace('كل كيلو زاد ثمنها', 'كل كيلو زاد ثمنه') : ''; } },
+    file: { bilan: () => ({ before: 'الميزانية المحاسبية يعدها ويوقعها محاسب. أجمع لك كل ما سيطلبه منك.' }) },
     goal: { per_day: (f) => `استهدف **${m(f.needed_per_day ?? f.per_open_day)} في اليوم** كمعدل.${(f.per_weekday || []).length ? ` وحسب الأيام بالدرهم: ${list(f.per_weekday.map((x) => `${x.weekday} ${n(x.target)}`))}.` : ''}` },
     forecast: { profit: (f) => (f.left_after_vat_and_goods != null ? `${when(f.for)}، من مبيعات تقارب ${m(f.total)}، المتوقع أن يبقى لك **${m(f.left_after_vat_and_goods)}** بعد الضريبة وثمن السلعة. ومنها تؤدي الأجور والكراء.` : '') },
     taxes: {
@@ -57,6 +60,7 @@ export default (u, by) => {
       theft: () => ({ before: 'لا يمكنني أن أقول إن أحدا يسرق. هذا ما تظهره تذاكرك.' }),
     },
     team: {
+      cut: (f) => { const x = f.monthly_payroll; return x ? `القرار لك. فريقك يكلفك **${m(x.total_cost)} في الشهر** مع الاشتراكات. قبل أن تحذف منصبا، انظر إلى ساعاتك الهادئة: اسألني « في أي ساعة أبيع أقل؟ ». وللفصل عن العمل قواعد (سبب وإشعار وتعويضات)، فاستشر أولا.` : ''; },
       payroll: (f) => { const x = f.monthly_payroll; return x ? `فريقك يكلفك **${m(x.total_cost)} في الشهر**: ${m(x.salaries_net)} أجور صافية و${m(x.employer_and_employee_social_charges_and_tax)} اشتراكات وضريبة.${(f.people || []).length > 1 ? ` الأعلى كلفة: ${[...f.people].sort((a, b) => (b.monthly_total_cost || 0) - (a.monthly_total_cost || 0)).slice(0, 1).map((y) => `${y.name}، ${m(y.monthly_total_cost)}`)[0]}.` : ''}` : ''; },
       most_hours: (f) => { const T = teamByHours(f), x = T[0], H = (k) => `${n(k, 1)} ساعة`; return x && x.hours ? `**${x.name}**، بـ **${H(x.hours)}** ${when(f.period)}${x.hours_over_44_per_week > 0.5 ? `، أي ${H(x.hours_over_44_per_week)} فوق 44 ساعة في الأسبوع` : ''}.${T.length > 1 ? ` بعده ${list(T.slice(1, 4).map((y) => `${y.name} (${n(y.hours, 1)})`))}.` : ''}`.replace('. بعده ', '. ثم ') : ''; },
     },
@@ -82,6 +86,7 @@ export default (u, by) => {
     offbooks: 'لا، لا يمكنني مساعدتك على تشغيل شخص دون تصريح: كل من يشتغل عندك يجب التصريح به في CNSS. يمكنني أن أحسب لك كلفة أجر مصرح به، مثلا «كم يكلفني أجر 4000 صاف؟».',
     fraud: 'لا، لا يمكنني مساعدتك على إخفاء المبيعات: كلها يصرح بها، نقدا أو بالبطاقة. لتؤدي أقل دون مخاطرة، يمكنني أن أجد الفواتير التي لم تحسب ضريبتها بعد، وأن أقول لك أي نظام أقل كلفة.',
     delete_sales: 'لا، لا يمكنني حذف المبيعات: يجب الاحتفاظ بالتذاكر عشر سنوات. التذكرة الخاطئة تلغى من الصندوق مع ذكر السبب، وتبقى في السجل.', file_taxes: 'لا يمكنني التصريح مكانك: أنت من يودع التصريح. هذه هي المبالغ، جاهزة للنسخ.',
+    plans: 'Kiwi Basic للصندوق والمخزون والوصولات ودفتر الديون. Plus يضيف المقاسات والألوان والإرجاع والعروض والولاء. Pro يضيف مخطط القاعة والمطبخ والحجوزات والوصفات والأجور. Ultra يدير عدة محلات. لتغيير الباقة أو لسؤال عن العقد، تحدث مع فريق Kiwi.',
     weather: 'لا يمكنني الوصول إلى أحوال الطقس. اسألني «كم سأبيع غدا؟»: أنظر إلى نفس اليوم في الأسابيع الأخيرة.', outside: 'هذا ليس مجالي: لا أجيب إلا عن محلك. اسألني عن مبيعاتك أو أثمنتك أو ضرائبك.',
     others: 'لا أعرف أرقام المحلات الأخرى: لا أرى إلا محلك. يمكنني أن أقارن شهرك بالشهر الذي قبله.',
   };

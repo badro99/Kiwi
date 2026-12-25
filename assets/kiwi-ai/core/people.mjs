@@ -4,7 +4,7 @@
  * Un soupçon n'est jamais une accusation : les annulations se comptent, elles ne se jugent pas.
  * Un code du personnel n'arrive pas jusqu'ici (functions/api/agent/_shop-data.js). */
 import { add, list, dow, periodName, monthEnd } from './period.mjs';
-import { mad, r1, match, net, roll, readPeriod, Ask } from './sales.mjs';
+import { mad, r1, match, net, roll, readPeriod, fold, Ask } from './sales.mjs';
 import { r2 } from './items.mjs';
 import { wages, result } from './money.mjs';
 import { payslip, grossFor, rule } from './tax-ma.mjs';
@@ -35,13 +35,16 @@ export async function voids(shop, a = {}, lang = 'fr') {
   return { facts, card: { type: 'voids', title: facts.period, hero: total, amount: facts.amount, rows: facts.by_person.map((x) => ({ name: x.name, value: x.cancelled, amount: x.amount, cash: x.paid_in_cash })) } };
 }
 
+/* Le même métier, dit en français, en anglais ou en arabe. */
+const JOBS = [/serv|waiter|waitress|نادل|سيرفور|سرباي/, /cuisin|cook|chef|tebbakh|tebakh|طباخ/, /vend|seller|sales|بياع|بايع/, /caiss|cash|كيسيي|امين الصندوق/, /barista|barman|باريستا/, /commis|aide|plong|helper|مساعد/];
 /* Le vrai coût d'une personne, dans un sens ou dans l'autre, et si la boutique le porte. */
 export async function pay(shop, a = {}, lang = 'fr') {
   const day = (a.month ? monthEnd(a.month) : shop.today) < '2026-01-01' ? '2026-01-31' : a.month ? monthEnd(a.month) : shop.today; let who = null, net_ = a.net, gross = a.gross;
   if (a.person) { const T = await shop.team(), n = match(a.person, T.members.map((m) => m.name)); who = T.members.find((m) => m.name === n[0]); if (!who) throw new Ask('person-unknown', { team: T.members.map((m) => m.first) }); if (net_ == null && gross == null) { if (!who.pay) throw new Ask('no-salary-entered', { person: who.name }); if ((((await shop.memo()).tax || {}).salaryKind || 'net') === 'gross') gross = who.pay; else net_ = who.pay; } }
+  let assumed = null; if (net_ == null && gross == null && a.hire) { const job = JOBS.find((x) => x.test(fold(a.job || ''))), kind = ((await shop.memo()).tax || {}).salaryKind || 'net', like = job && (await shop.team()).members.filter((m) => m.pay > 0 && job.test(fold(m.job))).sort((x, y) => x.pay - y.pay)[0]; if (like) { if (kind === 'gross') gross = like.pay; else net_ = like.pay; assumed = { same_pay_as: like.name }; } else { gross = r2(rule('smig.heure', day).value * rule('smig.heuresMois', day).value / 100); assumed = { minimum_wage: true }; } }
   if (net_ == null && gross == null) throw new Ask('need-salary', { hint: 'net (what the person receives) or gross, per month' });
   const g = gross != null ? Math.round(gross * 100) : grossFor({ netCents: Math.round(net_ * 100), dependents: a.dependents || 0, day }), s = payslip({ grossCents: g, dependents: a.dependents || 0, day }), smig = r2(rule('smig.heure', day).value * rule('smig.heuresMois', day).value / 100);
-  const facts = { ...(who ? { person: who.name, job: who.job } : {}), counted_from: gross != null ? 'gross' : 'net', gross: mad(s.grossCents), employee_social_charges: mad(s.cnssCents + s.amoCents), income_tax_withheld: mad(s.irCents), net_received: mad(s.netCents), employer_social_charges: mad(s.employerCents), total_cost_per_month: mad(s.totalCostCents), total_cost_per_year: mad(s.totalCostCents * 12), to_cnss: mad(s.toCnssCents), dependents: a.dependents || 0, minimum_wage_gross_44h: smig, ...(s.grossCents < smig * 100 ? { below_minimum_wage: 'a full time salary cannot be under the minimum wage' } : {}) };
+  const facts = { ...(who ? { person: who.name, job: who.job } : {}), ...(assumed ? { assumed } : {}), counted_from: gross != null ? 'gross' : 'net', gross: mad(s.grossCents), employee_social_charges: mad(s.cnssCents + s.amoCents), income_tax_withheld: mad(s.irCents), net_received: mad(s.netCents), employer_social_charges: mad(s.employerCents), total_cost_per_month: mad(s.totalCostCents), total_cost_per_year: mad(s.totalCostCents * 12), to_cnss: mad(s.toCnssCents), dependents: a.dependents || 0, minimum_wage_gross_44h: smig, ...(s.grossCents < smig * 100 ? { below_minimum_wage: 'a full time salary cannot be under the minimum wage' } : {}) };
   if (a.hire) {
     const from = add(shop.today, -60), to = add(shop.today, -1), r = await result(shop, from, to), days = list(from, to).length, big = (await shop.spent(from, to)).filter((e) => (e.category || e.cat) === 'equipment').reduce((t, e) => t + (e.cents ?? e.amountCents), 0), month = (r.profit + big) / days * 30.4, rate = r.sales ? (r.sales - r.cogs) / r.sales : 0, factor = r.sales ? r.ttc / r.sales : 1;
     facts.can_the_shop_afford_it = { result_per_month_now: Math.round(mad(month)), after_hiring: Math.round(mad(month - s.totalCostCents)), extra_sales_per_day_to_pay_for_it: rate > 0 ? Math.round(mad(s.totalCostCents / rate * factor / 26)) : null, verdict: month - s.totalCostCents > month * 0.6 ? 'yes, comfortably' : month - s.totalCostCents > 0 ? 'yes, but it takes a good part of the result' : 'no, not at today’s sales' };
