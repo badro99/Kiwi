@@ -202,10 +202,13 @@
     var reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     var EASE = 'cubic-bezier(.2,.8,.2,1)';
     var PRESSABLE = 'button,[role="button"],[role="tab"],[data-action],a[href],summary,label[for]';
-    var held = null, px = 0, py = 0;
+    /* `pressed`, never `held`: a second `var held` here was the SAME variable
+       as the change card's (§1 bis), so the first mouse move after a payment
+       forgot the card was up and no tap closed it any more (25 Dec 2026). */
+    var pressed = null, px = 0, py = 0;
     var pressOut = function () {
-      if (!held) return;
-      var h = held; held = null;
+      if (!pressed) return;
+      var h = pressed; pressed = null;
       var from = h.s;
       try { var now = parseFloat(getComputedStyle(h.el).scale); if (now > 0) from = now; } catch (_) {}
       h.anim.cancel();
@@ -219,10 +222,10 @@
       if (!area || area > window.innerWidth * window.innerHeight * 0.4) return;
       var s = r.height > 96 || r.width > window.innerWidth * 0.7 ? 0.985 : 0.97;
       px = event.clientX; py = event.clientY;
-      held = { el: el, s: s, anim: el.animate([{ scale: '1' }, { scale: String(s) }], { duration: 90, easing: EASE, fill: 'forwards' }) };
+      pressed = { el: el, s: s, anim: el.animate([{ scale: '1' }, { scale: String(s) }], { duration: 90, easing: EASE, fill: 'forwards' }) };
     }, { passive: true, capture: true });
     doc.addEventListener('pointermove', function (event) {
-      if (held && Math.abs(event.clientX - px) + Math.abs(event.clientY - py) > 10) pressOut();
+      if (pressed && Math.abs(event.clientX - px) + Math.abs(event.clientY - py) > 10) pressOut();
     }, { passive: true, capture: true });
     ['pointerup', 'pointercancel', 'dragstart'].forEach(function (type) { doc.addEventListener(type, pressOut, { passive: true, capture: true }); });
 

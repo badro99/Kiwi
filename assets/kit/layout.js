@@ -85,7 +85,7 @@
   function paymentForm(height) {
     var h = +height;
     if (h >= 1018) return { form: 'regular', keyHeight: 72, scrollsPage: false, pageMinHeight: 0 };
-    if (h >= 578) return { form: 'compact', keyHeight: 72, scrollsPage: false, pageMinHeight: 0 };
+    if (h >= 578) return { form: 'compact', keyHeight: 56, scrollsPage: false, pageMinHeight: 0 };
     if (h >= 514) return { form: 'compact-short', keyHeight: 56, scrollsPage: false, pageMinHeight: 0 };
     return { form: 'compact-short', keyHeight: 56, scrollsPage: true, pageMinHeight: 514 };
   }

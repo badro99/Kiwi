@@ -304,6 +304,13 @@
       tillKitOverflowPop.setAttribute('open', '');
     }
     
+    /* What is being paid, beside the methods: the bill's own lines and reductions. A share shows its dishes when it has some (by item). */
+    function tillKitPayOrder(part) {
+      const L = window.KiwiCaisseLang, tr = (x) => (L && L.tr ? L.tr(x) : x), label = tr('Commande');
+      if (part) return { label, lines: (part.lines || []).map((l) => ({ name: l.name, qty: l.qty, price: l.total })), total: part.base };
+      const b = tillKitBill();
+      return { label, meta: b.meta, lines: b.lines || [], cuts: [b.promos, b.discount, b.service, b.split], total: b.total };
+    }
     function tillKitOpenPay() {
       /* Le ticket et le tiroir suivent : le pont repasse à 1 s maintenant (printer/transports.js, réveil limité à un par minute). */
       try { window.dispatchEvent(new CustomEvent('kiwi:sale-activity')); } catch (_) {}
@@ -312,7 +319,7 @@
       if (mode === 'order' && selectedId && orderInProgressCount() > 0) validateOrder(selectedId);
       resetPayTip();
       const lang = window.KiwiCaisseLang, billName = $('#rp-table').textContent || '';
-      window.KiwiTillFrame.openPay({ bill: lang && lang.tr ? lang.tr(billName) : billName, due: currentTotal(), gross: tillKitBillGross(), method: null, tipPct: 0, client: tillKitClientLabel(), reward: tillKitRewardLabel() });
+      window.KiwiTillFrame.openPay({ bill: lang && lang.tr ? lang.tr(billName) : billName, due: currentTotal(), gross: tillKitBillGross(), method: null, tipPct: 0, client: tillKitClientLabel(), reward: tillKitRewardLabel(), order: tillKitPayOrder() });
       tillKitWatchClient(); tillKitClientCart();
     }
     /* The loyalty reward (assets/caisse-loyalty-reward.js) sits under
@@ -356,7 +363,7 @@
       const p = pay.p(), now = currentTotal(), gross = tillKitBillGross();
       const said = p.gross !== undefined && p.gross !== gross;
       if (Math.round(p.due * 100) === Math.round(now * 100)) { p.gross = gross; return false; }
-      p.due = now; p.gross = gross;
+      p.due = now; p.gross = gross; p.order = tillKitPayOrder();
       pay.render();
       const tr = (x) => (window.KiwiCaisseLang && window.KiwiCaisseLang.tr ? window.KiwiCaisseLang.tr(x) : x);
       if (said) toast(tr('L’addition a changé · à encaisser') + ' : ' + fmtMADcents(now)
@@ -368,6 +375,7 @@
       if (!pay || pay.hidden || !pay.p || tillKitShare) return;
       const p = pay.p();
       p.due = currentTotal();
+      p.order = tillKitPayOrder();
       p.client = tillKitClientLabel();
       p.reward = tillKitRewardLabel();
       pay.render();
@@ -616,7 +624,7 @@
       tillKitShare = { idx, n: idx + 1 };
       cashAmountOverride = part.base;
       resetPayTip();
-      window.KiwiTillFrame.openPay({ bill: (splitState.sourceLabel || '') + ' · ' + kkt('split.share_n', { n: idx + 1 }), due: part.base, method: null, tipPct: 0 });
+      window.KiwiTillFrame.openPay({ bill: (splitState.sourceLabel || '') + ' · ' + kkt('split.share_n', { n: idx + 1 }), due: part.base, method: null, tipPct: 0, order: tillKitPayOrder(part) });
       tillKitClientCart();
     }
     /* « Enregistrer le partage » : the shares are set, nothing is taken. */

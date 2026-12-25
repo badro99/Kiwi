@@ -29,6 +29,7 @@ async function changeStays(d, amount) {
   assert.match(flat(await d.text(CARD)), new RegExp('Monnaie à rendre ' + amount));
   await sleep(4500);
   assert.match(flat(await d.text(CARD)), new RegExp(amount), 'elle est encore là quand on a fini de compter les pièces');
+  await d.page.mouse.move(300, 300, { steps: 4 });   // une souris qui bouge faisait oublier la carte : elle restait jusqu’au rechargement (25 déc. 2026)
   await d.page.touchscreen.tap(590, 60);
   assert.equal(await d.until((s) => !document.querySelector(s), CARD, 3000), true, 'le toucher suivant la ferme');
 }

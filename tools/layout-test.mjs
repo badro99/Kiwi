@@ -89,7 +89,7 @@ check(globalThis.KiwiLayout === L, 'requiring the file in Node runs the head blo
 {
   const f = L.paymentForm;
   check(f(1018).form === 'regular' && f(1017).form === 'compact', 'H >= 1018 is regular, 1017 is compact');
-  check(f(578).form === 'compact' && f(578).keyHeight === 72 && f(577).form === 'compact-short' && f(577).keyHeight === 56, '578 is the last compact form, 577 steps the keys down to 56');
+  check(f(578).form === 'compact' && f(578).keyHeight === 56 && f(577).form === 'compact-short' && f(577).keyHeight === 56, '578 is the last compact form; beside the menu the keys are 56 (owner, 25 Dec 2026: the 72s were too big)');
   check(f(514).form === 'compact-short' && f(514).scrollsPage === false && f(513).scrollsPage === true && f(513).pageMinHeight === 514, '514 still fits; below it the page keeps min-height 514 and scrolls as a whole');
   check(f(1018).keyHeight === 72 && f(1018).scrollsPage === false, 'the regular form has 72-tall keys and no page scroll');
   const devices = [

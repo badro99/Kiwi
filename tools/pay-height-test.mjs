@@ -8,7 +8,9 @@
  *   · 1376 × 1032 regular: one stack in the bill pane;
  *   · 1194 × 834, 1180 × 820, 1133 × 744 compact: the summary over the menu
  *     pane, the keys in the bill pane's width;
- *   · 1280 × 560 compact-short: the same on 56-tall keys;
+ *   · 1280 × 560 compact-short: the same, without the order;
+ *   · compact: the order being paid fills the room under the methods, and the
+ *     change to hand back reads above the keys, the confirm right under them;
  *   · the keypad and the primary are inside the viewport, the window has not
  *     scrolled, and the keys column does not scroll;
  *   · 1280 × 500: no form fits, so the page (min-height 514) scrolls as a
@@ -91,18 +93,23 @@ try {
         const pay = document.querySelector('k-pay'), R = pay.shadowRoot;
         const kp = R.querySelector('.k-kp'), pri = R.querySelector('.pri .k-btn, .pri button'), keys = R.querySelector('.keys') || pay;
         const r = (el) => { const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, height: b.height }; };
-        const key = R.querySelector('.k-kp__k');
+        const key = R.querySelector('.k-kp__k'), ord = R.querySelector('.ord'), sum = R.querySelector('.sum'), chg = R.querySelector('.chg');
         return {
           layout: pay.getAttribute('layout') || 'regular', scrollY: window.scrollY, vh: window.innerHeight,
           pageScrolls: document.scrollingElement.scrollHeight > window.innerHeight + 1,
           minH: getComputedStyle(document.documentElement).minHeight,
           kp: kp && r(kp), pri: pri && r(pri), keyH: key ? key.getBoundingClientRect().height : 0,
+          ord: ord && r(ord), sum: sum && r(sum), chg: chg && r(chg), order: ord ? ord.innerText : '', dish: cart[0].name, foot: pay.getBoundingClientRect().bottom,
           keysScroll: keys.scrollHeight > keys.clientHeight + 1, hostScroll: pay.scrollHeight > pay.clientHeight + 1,
         };
       });
       check(m.layout === form, `${w} × ${h}: the ${form} form (${m.layout})`);
       check(m.kp && m.pri, `${w} × ${h}: the keypad and the primary are drawn`);
-      check(m.keyH === (form === 'compact-short' ? 56 : 72), `${w} × ${h}: keys ${m.keyH} tall`);
+      check(m.keyH === (form === 'regular' ? 72 : 56), `${w} × ${h}: keys ${m.keyH} tall`);
+      if (form === 'compact') {
+        check(m.order.includes(m.dish) && m.ord.top >= m.sum.bottom && Math.round(m.foot - m.ord.bottom) === 24, `${w} × ${h}: the order being paid fills the room under the methods`);
+        check(m.chg.bottom <= m.kp.top && m.pri.top - m.kp.bottom <= 16, `${w} × ${h}: the change reads above the keys, the confirm sits right under them`);
+      } else if (form === 'compact-short') check(!m.ord || m.ord.height === 0, `${w} × ${h}: too short for the order, it steps aside`);
       check(!m.keysScroll && !m.hostScroll, `${w} × ${h}: the keys column does not scroll`);
       if (h >= 514) {
         check(m.scrollY === 0, `${w} × ${h}: the window has not scrolled`);

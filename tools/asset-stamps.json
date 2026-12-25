@@ -408,8 +408,8 @@
     "sha": "863ee85f3d359098"
   },
   "assets/caisse-phone.js": {
-    "v": "20",
-    "sha": "b2cfbc37ee1977b2"
+    "v": "21",
+    "sha": "26cca975542cd156"
   },
   "assets/caisse-print-recovery.js": {
     "v": "15",
@@ -588,8 +588,8 @@
     "sha": "4e87a6fa79ae9f90"
   },
   "assets/caisse/till-frame.js": {
-    "v": "83",
-    "sha": "5c5ed695ffaf3820"
+    "v": "84",
+    "sha": "de4786e5a5b5cb00"
   },
   "assets/caisse/two-tills.js": {
     "v": "7",
@@ -1532,8 +1532,8 @@
     "sha": "7637eef68bfee847"
   },
   "assets/kit/layout.js": {
-    "v": "1",
-    "sha": "ea670368dd8517aa"
+    "v": "2",
+    "sha": "660f181c4c4659d1"
   },
   "assets/kit/ledger.js": {
     "v": "4",
@@ -1680,8 +1680,8 @@
     "sha": "2db287699b7b92f3"
   },
   "assets/kit/till.js": {
-    "v": "79",
-    "sha": "cb0ae5401965b634"
+    "v": "80",
+    "sha": "92cde13bd304e102"
   },
   "assets/kit/tokens-2027.css": {
     "v": "5",
@@ -2400,12 +2400,12 @@
     "sha": "207c4f91d186e1c2"
   },
   "assets/pos-autre.css": {
-    "v": "18",
+    "v": "19",
     "sha": "3eba812279e0f1a8"
   },
   "assets/pos-autre.js": {
-    "v": "18",
-    "sha": "0b740b88648b6992"
+    "v": "19",
+    "sha": "dddbc15e5f1077c5"
   },
   "assets/pos-boulangerie.css": {
     "v": "16",
@@ -2648,8 +2648,8 @@
     "sha": "db380d7c160b27c8"
   },
   "assets/pos-dispatch.js": {
-    "v": "812",
-    "sha": "a7930adaf6eb4405"
+    "v": "813",
+    "sha": "830bf90bb844942c"
   },
   "assets/pos-epicerie-2027.css": {
     "v": "3",

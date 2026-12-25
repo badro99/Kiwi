@@ -136,7 +136,7 @@
     const amount=total();
     if(!(amount>0))return;
     sheetOpen=true;render();
-    window.KiwiTillFrame.openPay({bill:'Ticket',due:amount,method:null,tipPct:0,noTip:true,offer:!!window.KiwiPosSale?.offer?.available()});
+    window.KiwiTillFrame.openPay({bill:'Ticket',due:amount,method:null,tipPct:0,noTip:true,offer:!!window.KiwiPosSale?.offer?.available(),order:{label:tr('Ticket'),lines:cart.map(x=>({name:x.name,qty:1,price:x.price})),total:amount}});
   }
   function kitConfirm(kind,value){
     const F=window.KiwiTillFrame,pay=F.pay(),method=KIT_METHOD[kind],amount=total();
