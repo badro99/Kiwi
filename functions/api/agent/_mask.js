@@ -12,45 +12,52 @@ import { when } from '../../../assets/kiwi-ai/core/read/when.mjs';
 
 /* Un mot, ici : des lettres et des chiffres (« 7assan », « Karim2 »). Le même découpage partout, sinon un nom passe entre les deux. */
 const L = '\\p{L}\\p{M}\\p{N}', esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const flat = (s) => norm(String(s || '')).split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean).join(' ');
+/* norm() s'arrête à six cents signes : un long texte passe par morceaux, coupés entre deux mots. */
+const bits = (s) => { const out = []; for (let i = 0; i < s.length;) { let j = Math.min(s.length, i + 500); if (j < s.length) { const k = s.lastIndexOf(' ', j); if (k > i) j = k; } out.push(s.slice(i, j)); i = j; } return out; };
+const flat = (s) => (String(s || '').length <= 500 ? norm(s || '') : bits(String(s)).map((b) => norm(b)).join(' ')).split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean).join(' ');
 const WORD = new RegExp(`\\[[CET]\\s?\\d+\\]|[${L}]{2,}`, 'gu');
 /* Neuf chiffres et plus à la suite, avec ou sans espaces : un téléphone, un IBAN, un identifiant. */
 const PHONE = /(?<![\d.,])(?:\+|00)?\d(?:[\s.-]?\d){8,}(?![\d])/g;
 
 /* Un mot du carnet n'est pas toujours un nom.
- *   rien      le, caisse, société, Ben, Si : jamais un nom à lui seul.
+ *   rien      le, caisse, café, société, Ben : jamais un nom à lui seul.
+ *   titre     Si, Hajj, Lalla : un nom seulement pour qui est enregistré ainsi, sans rien d'autre.
  *   grammaire quel, hier, tout : pareil, sauf pour quelqu'un de l'équipe.
- *   double    lina (« à nous »), rani (« je suis »), علي (« sur moi »), mai, Noël : un prénom ET un petit mot. La phrase tranche.
+ *   double    lina (« à nous »), rani (« je suis »), علي (« sur moi »), mai, Noël : un prénom ET un petit mot. La phrase tranche ;
+ *             quelqu'un de l'équipe est caché, sauf dans une tournure toute faite (« bqa lina », « en mai »).
  *   prenom    Rose, Olive, حسن : le vocabulaire les connaît, mais si quelqu'un s'appelle ainsi, c'est lui.
- *   courant   café, bijou : un nom seulement en entier (« Café Atlas »).
+ *   courant   bijou, khadra : un nom s'il est enregistré seul, ou si la phrase parle de quelqu'un.
  *   autre     tout le reste : dès qu'il figure dans un nom, c'est un nom. */
-const PLAIN = new Set(('le la les un une des du de au aux mon ma mes ton ta tes son sa ses notre nos votre vos leur leurs ce cet cette ces chez the my our el al ben bel ait ould bent abd abou bou ibn oum si haj hajj hajja lalla moulay mr mme mlle dr monsieur madame mister miss sa ste sarl sarlau eurl ets societe '
+const TITLE = new Set('si haj hajj hajja haja lalla moulay sidi cheikh سي سيدي لالا مولاي الحاج الحاجه الشيخ'.split(' '));
+const PLAIN = new Set(('le la les un une des du de au aux mon ma mes ton ta tes son sa ses notre nos votre vos leur leurs ce cet cette ces chez the my our el al ben bel ait ould bent abd abou bou ibn oum mr mme mlle dr monsieur madame mister miss sa ste sarl sarlau eurl ets societe '
   + 'caisse caissier caissiere serveur serveuse cuisine cuisinier cuisiniere chef bar barman barmaid vendeur vendeuse livreur manager gerant gerante patron patronne admin staff equipe employe employee responsable stagiaire extra test client cliente clients cashier waiter waitress seller owner driver '
   + 'mad dh dhs dirham dirhams eur euro usd kg gr ml cl cm mm km kwh xl xxl xs tva cnss amo ice rib iban ir is cpu ae dgi ttc ht qr درهم '
-  + 'hotel restaurant resto snack traiteur boulangerie patisserie epicerie superette supermarche pharmacie garage salon coiffure clinique cabinet agence bureau magasin boutique atelier usine ferme cooperative association club centre center groupe group holding service services import export trading concept design digital studio event events food riad residence villa immeuble syndic lycee universite commune ministere banque assurance transport logistique construction travaux btp '
+  + 'cafe cafes coffee cafeteria قهوه القهوه مقهي المقهي مطعم المطعم فندق الفندق hotel restaurant resto snack traiteur boulangerie patisserie epicerie superette supermarche pharmacie garage salon coiffure clinique cabinet agence bureau magasin boutique atelier usine ferme cooperative association club centre center groupe group holding service services import export trading concept design digital studio event events food riad residence villa immeuble syndic lycee universite commune ministere banque assurance transport logistique construction travaux btp '
   + 'maroc morocco france casa casablanca rabat sale marrakech tanger agadir fes meknes oujda tetouan kenitra mohammedia essaouira nador المغرب الرباط مراكش طنجه اكادير فاس مكناس وجده تطوان '
-  + 'midi matin matins matinee nuit nuits apres weekend saison printemps automne table tables terrasse salle comptoir maison marche ecole fete passage famille house home school party family garden sba7 lil 3chiya dar souk على الصباح صباح الليل ليل المساء مساء العشيه الدار دار السوق سوق العائله عائله السيد السيده سي لالا مولاي الحاج الحاجه بن بنت ابن ال').split(' '));
-const DOUBLE = new Set('ana dima hadi safi lina rani may mai will bill kamel sidi kbir sghir zid kay kat noel summer june april august avril mars ramadan بها هنا علي لينا هادي كامل كامله زيد عيد رمضان جمعه كبير الكبير'.split(' ')), DATE = new Set('may mai noel summer june april august avril mars ramadan عيد رمضان جمعه'.split(' '));
+  + 'midi matin matins matinee nuit nuits apres weekend saison printemps automne table tables terrasse salle comptoir maison marche ecole fete passage famille house home school party family garden sba7 lil 3chiya dar souk على الصباح صباح الليل ليل المساء مساء العشيه الدار دار السوق سوق العائله عائله السيد السيده بن بنت ابن ال').split(' '));
+const DOUBLE = new Set('ana dima hadi safi lina rani may mai will bill kamel kbir sghir zid kay kat noel summer june april august avril mars ramadan بها هنا علي لينا هادي كامل كامله زيد عيد رمضان جمعه كبير الكبير'.split(' ')), DATE = new Set('may mai noel summer june april august avril mars ramadan عيد رمضان جمعه'.split(' '));
 const GIVEN = new Set('lia tina bahia rose olive blanche raja zara tim rod sunny حسن انس غيثه كريمه'.split(' '));
 /* Ce qui, à côté d'un mot double, en fait quelqu'un : « doit lina », « rani a payé », « et lina ? ». */
-const AHEAD = new Set('doit doivent devait client cliente klient kliyan kliyana monsieur madame mme mlle mr mister miss si lalla haj hajja appelle appeler contacte contacter relance relancer employe employee salarie salariee vendeur vendeuse serveur serveuse livreur caissier caissiere cuisinier nomme nommee named called customer kaysalni katsalni kisalni ktsalni kaysal katsal smito smitha smiytha الزبون الزبونه العميل العميله السيد السيده الموظف الموظفه البايع البايعه النادل النادله كيسالني كتسالني كيسال كتسال سميتو سميتها اسمه اسمها'.split(' '));
+const AHEAD = new Set('bonjour bonsoir salut salam hello hi dear cher chere merci مرحبا اهلا عليكم شكرا عزيزي عزيزتي doit doivent devait client cliente klient kliyan kliyana monsieur madame mme mlle mr mister miss si lalla haj hajj hajja sidi moulay appelle appeler contacte contacter relance relancer employe employee salarie salariee vendeur vendeuse serveur serveuse livreur caissier caissiere cuisinier nomme nommee named called customer kaysalni katsalni kisalni ktsalni kaysal katsal smito smitha smiytha الزبون الزبونه العميل العميله السيد السيده الموظف الموظفه البايع البايعه النادل النادله كيسالني كتسالني كيسال كتسال سميتو سميتها اسمه اسمها'.split(' '));
 const NEAR = new Set('a pour de avec chez par for to from with by does did dial dyal m3a 3nd 3end ديال مع عند'.split(' '));
 const AFTER = new Set('me m nous doit devait travaille travaillait bosse paye paie vient achete commande gagne vend pointe owes owe works worked paid bought sells sold came 3ndha 3ndo 3ndou 3andha 3ando kaysalni katsalni kaysal katsal khdam khddam khedam khdama khddama khedama jat khlls khllsat khelles khellsat عندو عندها كيسالني كتسالني كيسال كتسال خدام خدامه جات خلص خلصات كيخدم كتخدم شرات خدمت حضرت'.split(' ')), BESIDE = new Set('a est etait has is was ja جا'.split(' '));
 const LINK = new Set('et w o ou and alors puis donc sinon what about و'.split(' '));
 const seen = new Map();
-const sort = (k) => { if (seen.size > 4000) seen.clear(); let v = seen.get(k); if (!v) seen.set(k, v = /^\d+$/.test(k) || PLAIN.has(k) ? 'rien' : DOUBLE.has(k) ? 'double' : GIVEN.has(k) ? 'prenom' : FILLER.has(k) || when(k, '2026-01-15').found.length ? 'grammaire' : ordinary(k) ? 'courant' : k.length < 3 ? 'double' : 'autre'); return v; };
-/* La phrase parle-t-elle de quelqu'un ? s : le texte, i et n : où est le mot. */
-const someone = (s, i, n, k) => {
-  const pre = flat(s.slice(0, i)).split(' ').filter(Boolean), post = flat(s.slice(i + n)).split(' ').filter(Boolean), p = pre[pre.length - 1], q = post[0], date = DATE.has(k);
-  if (AHEAD.has(p) || AFTER.has(q) || (!date && (NEAR.has(p) || BESIDE.has(q)))) return true; if (!date && [...pre, ...post].every((x) => LINK.has(x))) return true;
-  return /^\p{Lu}/u.test(s.slice(i)) && !/(?:^|[.!?:\n])\s*$/.test(s.slice(0, i));
-};
+const sort = (k) => { if (seen.size > 4000) seen.clear(); let v = seen.get(k); if (!v) seen.set(k, v = /^\d+$/.test(k) || PLAIN.has(k) ? 'rien' : TITLE.has(k) ? 'titre' : DOUBLE.has(k) ? 'double' : GIVEN.has(k) ? 'prenom' : FILLER.has(k) || when(k, '2026-01-15').found.length ? 'grammaire' : ordinary(k) ? 'courant' : k.length < 3 ? 'double' : 'autre'); return v; };
+/* Les mots juste avant et juste après, si la phrase commence par lui (« rani, combien d'heures ? ») et s'il n'y a que des mots de liaison autour (« et lina ? »). */
+const around = (s, i, n) => { const pre = s.slice(Math.max(0, i - 80), i), post = s.slice(i + n, i + n + 80), A = flat(pre).split(' ').filter(Boolean), Z = flat(post).split(' ').filter(Boolean); return { p: A[A.length - 1], q: Z[0], first: !A.length && /^\s*[,:،]/.test(post), alone: s.length < 60 && [...A, ...Z].every((x) => LINK.has(x)), big: /^\p{Lu}/u.test(s.slice(i)) && !/(?:^|[.!?:\n])\s*$/.test(pre) }; };
+/* La phrase parle-t-elle de quelqu'un ? sure : seulement ce qui ne trompe pas. */
+const someone = (c, k, sure) => AHEAD.has(c.p) || AFTER.has(c.q) || (c.first && !DATE.has(k) && k !== 'safi') || (!sure && (c.big || (!DATE.has(k) && (NEAR.has(c.p) || BESIDE.has(c.q) || c.alone))));
+/* Les tournures où le mot n'est sûrement pas quelqu'un : « bqa lina », « wach rani », « chher kamel », « en mai », « شحال علي ». */
+const IDIOM = { lina: /^(?:ka|y|t)?(?:y|t)?(?:b[q9]a|b[q9]at|ba[q9]i|bqaw|dkhl|dkhel|dkhlat|dkhol|khass|khas|khasna|kayn|kayna|ban|bayn|jab|jabt|3ta|3tat|gal|galt|goul|khrej|khrj|wsl|wslat|tla3)$/, rani: /^(?:wach|w|7it|hit|ana|ila|3la|mais|bach|kif|kifach)?$/, hadi: /^(?:wach|w|chno|chnou|chnahowa|3lach|ch7al|had|f|mn|b7al|ila)?$/, safi: /^(?:w|wach|ok|iwa|hakka)?$/, dima: /./, ana: /^(?:w|wach|7it|ila)?$/, kamel: /^(?:chher|ch7ar|nhar|lyoum|l?3am|3amm?|simana|l?mois|semaine|had|hadchi|menu|stock|lflous|catalogue)$/, will: /./, may: /^(?:in|of|for|since|by|last|this|next|early|late|mid|until|\d+|i|we|you|it|they)$/, bill: /^(?:the|a|my|this|water|electricity|phone|gas|one|last|next)$/ };
+IDIOM.mai = IDIOM.june = IDIOM.april = IDIOM.august = IDIOM.avril = IDIOM.mars = IDIOM.summer = /^(?:en|de|du|mois|fin|debut|mi|pour|avant|apres|depuis|le|in|of|for|since|by|last|this|next|\d+)$/; IDIOM.noel = IDIOM.ramadan = /^(?:a|de|du|pour|avant|apres|depuis|pendant|le|f|had|in|for|before|after|during)$/;
+Object.assign(IDIOM, { لينا: /^(?:ك?ي?ت?بقا|بقات|باقي|باقا|دخل|دخلات|كيدخل|خاص|كاين|كاينه|جاب|عطا|عطات|قال|قالت|صيفط|خرج|طلع|وصل|وصلات)$/, علي: /^(?:شحال|اش|شنو|كاين|كاينه|دازت|داز|كانت|كان|خاص|واجب)$/, هادي: /^(?:واش|و|شنو|علاش|شحال|هاد|من|ف|بحال)?$/, كامل: /^(?:الشهر|شهر|النهار|نهار|اليوم|العام|السيمانه|الاسبوع|المبلغ|هادشي)$/, زيد: /^(?:و|عافاك)?$/, رمضان: /^(?:ف|في|هاد|شهر|قبل|بعد)$/, عيد: /^(?:ف|في|هاد|قبل|بعد)$/, جمعه: /^(?:نهار|يوم|كل)$/ });
 
 export function makeMask({ clients = [], team = [] } = {}) {
   const code = new Map(), real = new Map(), count = { C: 0, E: 0, T: 0 };
   /* Un carnet peut avoir vingt mille noms : rangés par nom entier et par mot. first : les prénoms ; mate : ceux de l'équipe ; met : ceux des gens dont on parle déjà. */
   const whole = new Map(), word = new Map(), first = new Set(), mate = new Set(), met = new Set();
-  const call = (W) => W.find((w) => w.length > 1 && sort(w) !== 'rien') || W[0];
+  const call = (W) => W.find((w) => w.length > 1 && !/^(?:rien|titre)$/.test(sort(w))) || W.find((w) => sort(w) === 'titre') || W[0];
   const token = (name, kind) => { const k = flat(name) || name; if (!code.has(k)) { const t = `[${kind}${++count[kind]}]`; code.set(k, t); real.set(t, name); met.add(call(k.split(' '))); } return code.get(k); };
   const learn = (list, kind) => { for (const n of list) { const name = String(n || '').trim(), k = flat(name); if (k.length < 2) continue; if (!whole.has(k)) whole.set(k, [name, kind]); const W = k.split(' '), c = call(W); first.add(c); if (kind === 'E') mate.add(c); for (const w of W) if (w.length > 1) (word.get(w) || word.set(w, new Map()).get(w)).set(k, [name, kind]); } };
   learn(team, 'E'); learn(clients, 'C');
@@ -72,16 +79,19 @@ export function makeMask({ clients = [], team = [] } = {}) {
   };
   /* Un prénom ou un nom seul : « Bonjour karim », « imane travaille demain ? ». typed : ce que le patron a tapé, où « lina » peut vouloir dire « à nous ». */
   const lone = (s, typed) => s.replace(WORD, (w, i, all) => {
-    if (w[0] === '[') return w; const k = flat(w), as = PLAIN.has(w) ? 'rien' : sort(k); if (as === 'rien') return w; let own = word.get(k); const exact = (kind) => token(w[0].toUpperCase() + w.slice(1), kind), one = () => exact([...own.values()][0][1]);
+    if (w[0] === '[') return w; const k = flat(w), as = PLAIN.has(w) ? 'rien' : sort(k); if (as === 'rien') return w; let own = word.get(k); const exact = (kind) => token(w[0].toUpperCase() + w.slice(1), kind);
     if (as !== 'autre') {
-      if (!own) return w; const mine = first.has(k), us = mate.has(k);
-      if (as === 'prenom') return mine ? one() : w; if (as === 'double' || (as === 'grammaire' && us)) return mine && (!typed || met.has(k) || someone(all, i, w.length, k)) ? one() : w;
-      return as === 'courant' && (us || (whole.has(k) && (!typed || !/^\p{Ll}/u.test(w) || someone(all, i, w.length, k)))) ? one() : w;
+      const us = mate.has(k), c = own && first.has(k) ? around(all, i, w.length) : null; if (!c) return w; const yes = exact.bind(null, [...own.values()][0][1]);
+      if (as === 'prenom') return yes(); if (as === 'titre') return whole.has(k) && (!typed || someone(c, k)) ? yes() : w;
+      /* L'équipe : caché, sauf tournure. Un client : caché si la phrase parle de quelqu'un ou s'il est déjà dans la conversation. */
+      if (as === 'double') return !typed || met.has(k) || someone(c, k, us && IDIOM[k] && IDIOM[k].test(c.p || '')) || (us && !(IDIOM[k] && IDIOM[k].test(c.p || ''))) ? yes() : w;
+      if (as === 'grammaire') return us && (!typed || someone(c, k)) ? yes() : w;
+      return us || met.has(k) || someone(c, k, true) || (whole.has(k) && (!typed || !/^\p{Ll}/u.test(w) || someone(c, k))) ? yes() : w;
     }
     /* « Karim2 », « 2karim » : le nom est dans les lettres. */
     if (!own && /\p{N}/u.test(k) && /\p{L}/u.test(k)) return w.replace(/[\p{L}\p{M}]{3,}/gu, (part) => (word.has(flat(part)) ? lone(part, typed) : part));
     /* « ولينا ؟ », « ميساج لعلي » : le petit mot collé devant. */
-    const bare = typed && !own ? strip(k) : k, two = bare !== k && first.has(bare) && sort(bare); if ((two === 'double' || two === 'prenom') && (two === 'prenom' || /^[lدلd]/.test(k) || met.has(bare) || someone(all, i, w.length, bare))) return w.slice(0, w.length - bare.length) + token(bare, [...word.get(bare).values()][0][1]);
+    const bare = typed && !own ? strip(k) : k, two = bare !== k && first.has(bare) && sort(bare); if ((two === 'double' || two === 'prenom') && (two === 'prenom' || /^[lدلd]/.test(k) || met.has(bare) || someone(around(all, i, w.length), bare))) return w.slice(0, w.length - bare.length) + token(bare, [...word.get(bare).values()][0][1]);
     if (!own && typed && sort(strip(k)) === 'autre') own = other(k); if (!own || !own.size) return w; const people = [...own.values()];
     /* Trois Karim au carnet : si l'un d'eux est déjà dans la conversation, c'est de lui qu'on parle. */
     if (typed) { const known = people.length === 1 ? people : people.filter(([n]) => code.has(flat(n))); if (known.length === 1) return token(known[0][0], known[0][1]); }

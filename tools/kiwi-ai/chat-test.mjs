@@ -16,22 +16,12 @@ import { onRequestPost, race } from '../../functions/api/ai/chat.js';
 import { words } from '../../assets/kiwi-ai/core/known.mjs';
 import { norm } from '../../assets/kiwi-ai/core/read/norm.mjs';
 import { tokens, ordinary } from '../../assets/kiwi-ai/core/read/names.mjs';
+import { fake, speak, sse, line, enc, USAGE } from './fake-ai.mjs';
 import { makeSession, tillToken, SESS_COOKIE, TILL_COOKIE } from '../../functions/auth/_lib.js';
 
 const L = await localShops(), S = {}, W = {}, P = {}; for (const k of ['atlas', 'nour']) { S[k] = await openShop(L.env, L.shops[k].merchant, { now: NOW }); W[k] = (await words(S[k])).card; P[k] = { clients: [...await S[k].clients(), ...await S[k].debtors()].map((c) => c.name), team: (await S[k].team()).members.map((m) => m.name) }; }
 let n = 0; const test = async (name, fn) => { await fn(); n++; console.log('✓', name); };
 
-/* Un faux Workers AI : chaque appel joue la ligne suivante. */
-const enc = new TextEncoder(), USAGE = { prompt_tokens: 5000, completion_tokens: 100, prompt_tokens_details: { cached_tokens: 4000 } };
-const sse = (l, ms = 0) => new ReadableStream({ async start(c) { if (ms) await new Promise((r) => setTimeout(r, ms)); for (const x of l) c.enqueue(enc.encode(x)); c.close(); } });
-const line = (o) => `data: ${JSON.stringify(o)}\n\n`;
-function speak(step) {
-  const out = []; for (const p of (step.text || '').match(/[\s\S]{1,7}/g) || []) out.push(line({ choices: [{ delta: { content: p } }] }));
-  (step.calls || []).forEach(([name, args], index) => { const s = typeof args === 'string' ? args : JSON.stringify(args), h = s.length >> 1; out.push(line({ choices: [{ delta: { tool_calls: [{ index, id: 'c' + index, function: { name, arguments: s.slice(0, h) } }] } }] }), line({ choices: [{ delta: { tool_calls: [{ index, function: { arguments: s.slice(h) } }] } }] })); });
-  /* Un flux coupé n'importe où, y compris au milieu d'une ligne. */
-  const all = [...out, line({ choices: [{ delta: {}, finish_reason: step.calls ? 'tool_calls' : 'stop' }] }), line({ choices: [], usage: USAGE }), 'data: [DONE]\n\n'].join(''); return sse(all.match(/[\s\S]{1,41}/g), step.slow);
-}
-const fake = (...steps) => { const f = { sent: [], models: [], run: async (model, payload) => { f.models.push(model); f.sent.push(JSON.parse(JSON.stringify(payload))); const s = steps[Math.min(f.sent.length, steps.length) - 1]; if (s.throw) { const e = new Error(s.why || 'refus'); e.status = s.throw; throw e; } return speak(s); } }; return f; };
 const OWNER = { owner: true }, MANAGER = { owner: false, may: async () => true };
 async function say(which, ai, o = {}) { const ev = []; const who = o.who || OWNER; const r = await converse({ shop: S[which], W: W[which], people: P[which], lang: 'fr', q: 'question', owner: who.owner, run: ai.run, look: (name, a) => lookup(S[which], name, a, o.lang || 'fr', who), emit: (e) => ev.push(e), ...o }); return { r, ev, text: ev.reduce((t, e) => (e.reset ? '' : t + (e.text || '')), '') }; }
 const everything = (ai) => JSON.stringify(ai.sent);
@@ -110,6 +100,17 @@ await test('les mêmes petits mots restent lisibles quand la phrase ne parle de 
   const f = makeMask({ clients, team }).facts({ items: [{ name: 'Café noir', sold: 9 }, { name: 'Hôtel' }], who: 'Café Atlas', text: 'مرت 3 أيام على آخر زيارة' }); assert.deepEqual(f, { items: [{ name: 'Café noir', sold: 9 }, { name: 'Hôtel' }], who: '[C1]', text: 'مرت 3 أيام على آخر زيارة' });
   /* Et « et lina ? », « combien doit rani », « Bijou me doit » parlent bien de quelqu'un. */
   for (const t of ['et lina ?', 'combien doit rani ?', 'bijou me doit combien ?', 'message pour hadi', 'safi a payé ?', 'mai travaille demain ?', 'noël me doit combien ?', 'واش زيد خلص؟', 'chef omar a pointé ?', 'ولينا؟', 'ميساج لعلي']) assert.match(makeMask({ clients, team }).question(t), /\[[CE]\d\]/, t);
+});
+await test('l’équipe d’abord, les titres, et un nom au bout d’un long texte', async () => {
+  const has = (t, n) => norm(t).split(/[^\p{L}\p{N}]+/u).includes(norm(n).trim()), M = () => makeMask({ clients: ['Khadra Amrani', 'Hajj', 'Karim Lahlou', 'Café Atlas', 'Client'], team: ['Lina', 'Kamel Drissi', 'Mai Berrada', 'Rani'] });
+  /* Quelqu'un de l'équipe est caché par défaut, sauf dans les tournures toutes faites. */
+  for (const [t, n] of [['salaire kamel ce mois', 'kamel'], ['planning lina demain', 'lina'], ['heures de mai cette semaine : mai arrive tard', 'mai'], ['rani, combien d’heures ?', 'rani'], ['prime lina 300 dh', 'lina']]) assert.ok(!has(M().question(t).replace(/heures de mai/, ''), n), `${n} dans : ${M().question(t)}`);
+  for (const t of ['ch7al bqa lina had chher', 'chher kamel ch7al dkhl', 'wach rani khasser', 'combien en mai ?', 'le chiffre de mai 2026', 'l3am kamel']) assert.equal(M().question(t), t);
+  /* Un client enregistré « Hajj » ou « Khadra Amrani », salué dans un message ou nommé dans la question. */
+  const f = JSON.stringify(M().facts({ message: 'Bonjour Khadra, votre commande est prête', other: 'Bonjour Hajj, à demain', who: 'Hajj' })); assert.ok(!has(f, 'Khadra') && !has(f, 'Hajj'), f);
+  assert.ok(!has(M().question('combien doit khadra ?'), 'khadra')); assert.ok(!has(M().question('hajj me doit combien ?'), 'hajj')); assert.equal(M().question('combien de khadra vendue hier ?'), 'combien de khadra vendue hier ?'); assert.equal(M().question('le client a payé ?'), 'le client a payé ?'); assert.equal(M().question('le café me coûte combien ?'), 'le café me coûte combien ?');
+  /* Après le six centième signe, la même règle. */
+  const long = 'je raconte ma journée au comptoir et la pluie dehors, '.repeat(16); for (const [t, ...n] of [[long + 'et karim lahlou me doit combien ?', 'karim', 'lahlou'], [long + 'combien doit khadra ?', 'khadra'], [long + 'et lina travaille demain ?', 'lina']]) for (const x of n) assert.ok(!has(M().question(t).slice(-60), x), x); assert.match(M().question(long + 'Karim Lahlou'), /\[C1\]$/); assert.ok(!/Lahlou|Khadra/.test(JSON.stringify(M().facts({ note: long + 'Karim Lahlou et Bonjour Khadra' }))));
 });
 await test('un corps ou des réglages énormes ne gonflent pas ce qui part', async () => {
   const wide = { name: 'x'.repeat(5000), what: 'best', junk: { deep: 'y'.repeat(9000) } }, lines = Array.from({ length: 60 }, () => ({ name: 'z'.repeat(4000), quantity: 2, more: { a: ['w'.repeat(4000)] } })), size = (ai) => JSON.stringify(ai.sent[0]).length;
