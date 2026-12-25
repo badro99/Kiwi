@@ -19,6 +19,7 @@
 // relit ensuite par ses routes habituelles, avec tous leurs contrôles.
 
 import { hmacHex, entitledMerchant, activeServiceEmployee } from '../../auth/_lib.js';
+import { isKitchenFor } from '../../auth/_kitchen-proof.js';
 import { tenantFor } from '../_private.js';
 
 export const TICKET_TTL_MS = 60 * 1000;
@@ -31,6 +32,13 @@ export async function liveMerchant(request, env, asked, role) {
   if (role === 'caisse') {
     /* allowTill : une caisse appairée n'a pas de session de compte, elle a un
      * jeton de terminal, le même qui lui ouvre déjà /api/service/events. */
+    return await entitledMerchant(request, env, asked, { allowTill: true }) || '';
+  }
+  if (role === 'cuisine') {
+    /* L'écran cuisine : sa propre preuve (auth/_kitchen-proof.js), pour son
+     * commerce seulement ; sinon l'appareil est une caisse ou celui du patron. */
+    const own = norm(asked);
+    if (own && await isKitchenFor(request, env, own)) return own;
     return await entitledMerchant(request, env, asked, { allowTill: true }) || '';
   }
   if (role === 'service') {

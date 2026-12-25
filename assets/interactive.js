@@ -2106,6 +2106,7 @@ ar: {
    * finance.js didn't clear page-conformite; nobody cleared page-genpage. This
    * sweeps whatever is there, which is what appPage() has always done, so a new
    * shell can never be forgotten by an older module. Pass no name to clear. */
+  if (window.MutationObserver && document.body) new MutationObserver(() => { if (!document.body.classList.contains('page-genpage')) document.querySelector('.dash-genpage')?.remove(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });   // a page that was left goes out of the document: only hidden, a sale brought it back on screen (24 Dec 2026)
   function pageShell(name) {
     const b = document.body, want = name ? 'page-' + name : '';
     /* Already there: touch nothing. Removing and re-adding the same class is

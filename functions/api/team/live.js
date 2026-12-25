@@ -4,6 +4,7 @@
 // consume the resulting attendance/messages through /api/employee.
 
 import { json, entitledMerchant, readTillActorProof } from '../../auth/_lib.js';
+import { teamLeftAt } from '../../auth/_team-left.js';
 import { storeOperationalState } from '../_private.js';
 import { DEFAULT_CUTOFF, merchantCutoff, merchantZone } from '../_business-day.js';
 import { businessDate } from './_live-days.js';
@@ -64,16 +65,6 @@ function liveMembers(roster, attendance) {
 function dateKey(ts, zone, cutoff = DEFAULT_CUTOFF) {
   return businessDate(ts, cutoff, zone);
 }
-/* Un pointage resté ouvert pour un salarié retiré (écrit avant que /api/store
- * ne le close au retrait) s'arrête à l'heure du retrait, pas à « maintenant ». */
-function removedAt(team) {
-  const at = new Map();
-  (Array.isArray(team && team.removed) ? team.removed : []).forEach((r) => {
-    const ts = Number(r && r.ts) || 0;
-    if (r && r.id && ts) at.set(String(r.id), ts);
-  });
-  return at;
-}
 function pointedHours(attendance, now, zone, gone = new Map(), cutoff = DEFAULT_CUTOFF) {
   const items = [];
   (Array.isArray(attendance && attendance.entries) ? attendance.entries : []).forEach((entry) => {
@@ -81,6 +72,8 @@ function pointedHours(attendance, now, zone, gone = new Map(), cutoff = DEFAULT_
     const memberId = String(entry.memberId || entry.staffId || '');
     if (!memberId) return;
     const start = Number(entry.inTs) || 0;
+    /* Un pointage resté ouvert pour un salarié parti (retiré avant que /api/store ne le close, ou dernier jour passé)
+       s'arrête à son départ, pas à « maintenant ». */
     const cut = gone.get(memberId);
     const end = Number(entry.outTs) || (cut ? Math.max(start, Math.min(now, cut)) : now);
     const breaks = (Array.isArray(entry.breaks) ? entry.breaks : []).map((pause) => [Number(pause && pause.inTs) || 0, Number(pause && pause.outTs) || 0]);
@@ -116,12 +109,12 @@ export async function onRequestGet({ request, env }) {
   const live = await liveDocs(env, request, merchant, LIVE_FEATURES);
   if (live.unchanged) return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
   const [team, access, attendance, messages] = live.docs;
-  const [zone, cutoff] = await Promise.all([merchantZone(env, merchant), merchantCutoff(env, merchant)]);
+  const [zone, cutoff] = await Promise.all([merchantZone(env, merchant), merchantCutoff(env, merchant)]), gone = teamLeftAt(team.data);
   return json({
     ok: true,
     merchant,
-    members: liveMembers(rosterFor(team.data, access.data), attendance.data),
-    pointedHours: pointedHours(attendance.data, Date.now(), zone, removedAt(team.data), cutoff),
+    members: liveMembers(rosterFor(team.data, access.data).filter((member) => !gone.has(member.id)), attendance.data),
+    pointedHours: pointedHours(attendance.data, Date.now(), zone, gone, cutoff),
     recentAttendance: (Array.isArray(attendance.data.entries) ? attendance.data.entries : [])
       .slice(-20).reverse().map((entry) => ({
         id: String(entry && entry.id || ''),

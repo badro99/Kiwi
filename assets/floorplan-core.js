@@ -1201,7 +1201,7 @@ function pdsMergePlans(mine, theirs, union) {
         if (Array.isArray(fields[key])) out[key] = fields[key];
       });
       out.fieldEdits = fields.fieldEdits;
-      KiwiFieldMerge.notice(out);
+      KiwiFieldMerge.notice(out, 'floor');
     }
     /* A compact deletion frontier, advanced only by actual expired tombstones.
      * A peer with an older frontier has not observed all forgotten deletions:

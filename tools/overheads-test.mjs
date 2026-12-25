@@ -69,7 +69,7 @@ await ok('the server payroll is the Team payroll, to the cent', () => {
   let s = 7; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
   const days = (k, from) => Array.from({ length: k }, (_, i) => new Date(Date.parse(from + 'T12:00:00Z') + i * 864e5).toISOString().slice(0, 10));
   for (let i = 0; i < 400; i++) {
-    const period = { days: days(1 + Math.floor(rnd() * 45), ['2026-02-03', '2026-11-20', '2026-12-01'][i % 3]) };
+    const period = { days: days(1 + Math.floor(rnd() * (i % 4 ? 45 : 400)), ['2026-02-03', '2026-11-20', '2026-12-01'][i % 3]) };
     const members = Array.from({ length: 1 + Math.floor(rnd() * 5) }, (_, k) => ({ id: 'm' + k,
       baseSalary: rnd() < 0.6 ? Math.round(rnd() * 900000) / 100 : 0, hourlyRate: rnd() < 0.5 ? Math.round(rnd() * 5000) / 100 : 0,
       contractHours: rnd() < 0.3 ? 20 + Math.floor(rnd() * 24) : 0,

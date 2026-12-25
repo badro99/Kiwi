@@ -1,5 +1,5 @@
 /* Owner: venueScope. Exports create() through KiwiTeamParts.venueScope.
- * Window reads: KiwiCloudDoc, KiwiPlanningCore, KiwiVenue.
+ * Window reads: KiwiCloudDoc, KiwiPlanningCore, KiwiTeamFormer, KiwiVenue.
  * Instance exports: teamKey, teamVenueKey, teamSlug, memberBelongsToStore, scopeTeamDoc, persistableTeamKey.
  * lexical imports: cleanRemoved, mergeByDay, cleanLocks.
  * Mutable persistence and credential knowledge belong only to memberState. */
@@ -76,11 +76,15 @@
       .filter((m) => memberBelongsToStore(m, slug) && !(m && gone[m.id]));
     const alive = Object.create(null);
     members.forEach((m) => { if (m && m.id) alive[m.id] = 1; });
+    const former = window.KiwiTeamFormer.merge(src.former, null, removed).filter((m) => memberBelongsToStore(m, slug));
+    const paid = Object.assign(Object.create(null), alive);
+    former.forEach((m) => { paid[m.id] = 1; });
     return {
       fieldEdits: src.fieldEdits,
       members,
+      former,
       removed,
-      hours: mergeByDay(src.hours, null, alive),
+      hours: mergeByDay(src.hours, null, paid),
       shifts: mergeByDay(src.shifts, null, alive),
       planning: window.KiwiPlanningCore?.normalize?.(src.planning, members) || src.planning || {},
       locks: cleanLocks(src.locks),

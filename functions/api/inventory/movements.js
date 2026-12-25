@@ -9,6 +9,7 @@ import { json, entitledMerchant, readManagerStockProof, stockProofScope, employe
 import { decide, dashboardMay, permissionDenied } from '../_permissions.js';
 import { tenantFor } from '../_private.js';
 import { resolveInventoryUnitScope, scopeSql } from './_unit-scope.js';
+import { poke } from '../_live.js';
 
 const PAGE = 500;
 /* Même recul que la file des commandes (CURSOR_LAG_MS, order/_lib.js). Pas
@@ -344,7 +345,7 @@ function chunks(list, size) {
   return out;
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   if (!env || !env.DB || !env.AUTH_SECRET) return json({ error: 'not-configured' }, 503);
   let body; try { body = await request.json(); } catch (_) { return json({ error: 'bad-json' }, 400); }
   const merchant = await tenantFor(request, env, body && body.merchant, { strict: true });
@@ -535,5 +536,9 @@ export async function onRequestPost({ request, env }) {
       accepted.push({ id: m.id, cursor: Number(stored && stored.cursor) || cursor });
     }
   } catch (_) { return json({ error: 'db' }, 503); }
+  /* Le stock a bougé : la page Stock du patron et les autres caisses relisent
+     tout de suite, au lieu de leur prochain tour (jusqu'à 20 s). */
+  const told = poke(env, merchant, 'movements');
+  if (typeof waitUntil === 'function') waitUntil(told); else await told;
   return json({ ok: true, merchant, accepted, scope: scope.metadata() });
 }

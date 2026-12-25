@@ -51,6 +51,25 @@ ok(due({ id: 'f', baseSalary: 3100, startDate: '2026-10-05', endDate: '2026-10-1
   ok(Math.abs(f.variablePay - expected) < 0.011, `30 h worked in 4 contract days: ${(30 - covered).toFixed(2)} h past the contract are paid at the rate (${f.variablePay} ≈ ${expected})`);
   const before = c.team.payrollFigures([{ ...m, startDate: '' }], 'x', P);
   ok(before.variablePay === 0, 'without the start date the same hours fit in a full week of contract (control)');
+  /* The person's own line on Heures travaillées (and in the exported file) is that same figure. It used to spread the
+   * contract over the whole week, whatever its dates, and showed 0 here (25 Dec 2026). */
+  const row = { '2026-10-08': 8, '2026-10-09': 8, '2026-10-10': 8, '2026-10-11': 6 };
+  ok(c.team.hourlyPayFor(m, 30, P.days, row) === f.variablePay, `hired on Thursday: the line says what the total says (${c.team.hourlyPayFor(m, 30, P.days, row)} = ${f.variablePay})`);
+  ok(c.team.hourlyPayFor(m, 30, P.days) === f.variablePay, 'the same without the hours day by day');
+  const ends = { ...m, startDate: '', endDate: '2026-10-06' }, early = { '2026-10-05': 10, '2026-10-06': 10 };
+  c.setHours({ g: early });
+  ok(c.team.payrollFigures([ends], 'x', P).variablePay > 0 && c.team.hourlyPayFor(ends, 20, P.days, early) === c.team.payrollFigures([ends], 'x', P).variablePay, 'a contract that ends on Tuesday: the same');
+  let s = 11; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, day = () => P.days[Math.floor(rnd() * 7)];
+  let wrong = 0;
+  for (let i = 0; i < 400; i++) {
+    const who = { id: 'r', baseSalary: rnd() < 0.8 ? 3100 : 0, hourlyRate: Math.round(rnd() * 9000) / 100, contractHours: rnd() < 0.5 ? Math.ceil(rnd() * 44) : 0,
+      ...(rnd() < 0.5 ? { startDate: day() } : {}), ...(rnd() < 0.4 ? { endDate: day() } : {}), ...(rnd() < 0.3 ? { lastDay: day() } : {}) };
+    const hours = Object.fromEntries(P.days.filter(() => rnd() < 0.7).map((d) => [d, Math.round(rnd() * 720) / 60]));
+    c.setHours({ r: hours });
+    const total = P.days.reduce((sum, d) => sum + (who.lastDay && d > who.lastDay ? 0 : hours[d] || 0), 0);
+    if (c.team.hourlyPayFor(who, total, P.days, hours) !== c.team.payrollFigures([who], 'x', P).variablePay) wrong++;
+  }
+  ok(wrong === 0, '400 people with and without dates: the line is always the total, to the centime (' + wrong + ' wrong)');
   c.setHours({});
 }
 console.log('✓ payroll contract window: ' + checks + ' checks');

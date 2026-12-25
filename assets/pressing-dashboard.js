@@ -481,7 +481,8 @@
      les doigts du commerçant : sur « Services & tarifs », seuls les volumes par
      traitement dépendent des commandes, on ne repeint que ces cartes-là. */
   function refreshCurrent() {
-    if (!currentPage) return;
+    /* La page quittée reste connue et dans le DOM : ne pas y ramener. */
+    if (!currentPage || window.Kiwi.activePage !== currentPage) return;
     if (currentPage === 'pressing-services' || currentPage === 'pressing-delivery') {   /* les tournées se repeignent elles-mêmes, jamais sous les doigts */
       if (document.querySelector('[data-pce-host] input:focus, [data-pce-host] select:focus')) return;
       var band = document.querySelector('.pxd-pg') && document.querySelector('.kx-kpi-strip[data-zone="figures"]');

@@ -129,7 +129,14 @@ ok(routeNow.split(slugReserved).length === 2, 'the signup slug reservation sits 
  * key in NEW_STORE_FEATURES (reservations-test holds it). */
 const reservationsOff = "  orderpro: false,\n  reservations: false,\n";
 ok(routeNow.split(reservationsOff).length === 2, 'the reservations default sits once in the route');
-const routeBase = routeNow.replace(reservationsOff, '  orderpro: false,\n').replace(trialImport, '').replace(trialLet, '').replace(trialRead, '').replace(trialAnswerNow, trialAnswerThen).replace(trialBorn, '').replace(trialStart, '').replace(contractImport, '').replace(contractRead, '').replace('type, plan, contract, pollMode', 'type, plan, pollMode').replace(blankGuard, '').replace(countryImport, '').replace(countryRead, '').replace(countryFields, '').replace(tierImport, '').replace(tierGuard, '').replace(ownerGuard, '').replace(holdImport, '').replace(holdBefore, '').replace(holdAfter, '')
+/* A deliberate change (25 Dec, last working day): somebody whose last day is over
+ * leaves the till's list by himself, before any dashboard republishes it. One
+ * import, one read, one condition; team-former-test runs it on the real route. */
+const endedImport = "import { endedStaff } from '../auth/_staff-codes.js';\n";
+const endedRead = "      const ended = await endedStaff(env, merchant).catch(() => new Set());   // dernier jour passé : plus dans la liste de la caisse, donc plus de code hors ligne (base muette : un nom de trop, jamais une liste vide)\n";
+const endedNow = 'employeeRoleOpensTill(row.role) && !ended.has(row.id));', endedThen = 'employeeRoleOpensTill(row.role));';
+ok([endedImport, endedRead, endedNow].every((text) => route.split(text).length === 2), 'the last-day filter sits once in the route, with its import');
+const routeBase = routeNow.replace(endedImport, '').replace(endedRead, '').replace(endedNow, endedThen).replace(reservationsOff, '  orderpro: false,\n').replace(trialImport, '').replace(trialLet, '').replace(trialRead, '').replace(trialAnswerNow, trialAnswerThen).replace(trialBorn, '').replace(trialStart, '').replace(contractImport, '').replace(contractRead, '').replace('type, plan, contract, pollMode', 'type, plan, pollMode').replace(blankGuard, '').replace(countryImport, '').replace(countryRead, '').replace(countryFields, '').replace(tierImport, '').replace(tierGuard, '').replace(ownerGuard, '').replace(holdImport, '').replace(holdBefore, '').replace(holdAfter, '')
   .replace(ownerTierBefore, '').replace(redoAfter, '')
   /* 7 déc. (Mabs) : l'assistant relancé sur une boutique existante garde l'équipe (_wizard-keeps-team.js). */
   .replace(" import { withExistingTeam } from './_wizard-keeps-team.js';", '')
@@ -187,7 +194,16 @@ ok(moved.split(keepRowsNow).length === 2, 'console rows kept on a one-code chang
  * A comment only; the rebuild sets it aside. */
 const accessTypeNote = "    /** @type {{ members: import('../../types/tenant').StoredTeamMember[] }} */\n";
 ok(moved.split(accessTypeNote).length === 2, 'the employee-access type note sits once in the publish function');
-const inner = moved.replace(accessTypeNote, '').replace(keepScopeNow, keepScopeThen).replace(sharedGuard, '').replace(keepRowsNow, '').replace(keepCall, '').replace(ownerKeepNow, ownerKeepThen).replace(insertNow, insertThen.replace(keepBindNow, keepBindThen));
+/* A deliberate change (25 Dec, last working day): whoever is no longer in the team
+ * gets no code back, whichever device publishes, and the dashboards that code
+ * opened close in the same batch (_team-doors.js › dropLeavers, _dashboard-lock.js
+ * › lockStaff). Two lines before the ids, one in the batch; team-former-test runs
+ * them on the real route. */
+const leftNow = "  const left = await dropLeavers(env, merchant, clean);   // qui n'est plus de l'équipe n'a plus de code, quel que soit l'appareil qui publie (_team-doors.js)\n  if (left === null) return json({ error: 'staff-unavailable' }, 503);\n";
+const leftLock = "    if (left.length) stmts.push(lockStaff(env, left, base));\n";
+ok([leftNow, leftLock].every((text) => moved.split(text).length === 2)
+  && mod.includes("import { dropLeavers } from './_team-doors.js';\nimport { lockStaff } from '../auth/_dashboard-lock.js';\n"), 'who has left gets no code back, once');
+const inner = moved.replace(leftNow, '').replace(leftLock, '').replace(accessTypeNote, '').replace(keepScopeNow, keepScopeThen).replace(sharedGuard, '').replace(keepRowsNow, '').replace(keepCall, '').replace(ownerKeepNow, ownerKeepThen).replace(insertNow, insertThen.replace(keepBindNow, keepBindThen));
 /* A deliberate change since the move (21 Nov): accountOwnerRole reads the one
  * shared table of owner titles (assets/permissions-catalog.js), so publish,
  * route filter and permission evaluator agree. The rebuild puts the old body

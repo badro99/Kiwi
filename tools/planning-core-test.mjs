@@ -42,6 +42,15 @@ assert.equal(P.validate({ members, shifts, planning: unavailable, days })[0].cod
 const contracted = [{ id: "a", name: "Amira", startDate: "2026-08-11" }];
 assert.equal(P.validate({ members: contracted, shifts: { a: shifts.a }, planning: P.blank(), days })[0].code, "outside-contract");
 
+/* A planned last day (assets/team/leaving.js), whatever the contract: that day still, none after. */
+const leaver = [{ id: "a", name: "Amira", contract: "CDI", lastDay: "2026-08-10" }], onDay = (day) => ({ a: { [day]: { start: "09:00", end: "17:00" } } });
+const leaverIssues = (day) => P.validate({ members: leaver, shifts: onDay(day), planning: P.blank(), days }).map((item) => item.code);
+assert.equal(leaverIssues("2026-08-10").includes("outside-contract"), false, "they work on their last day");
+assert.equal(leaverIssues("2026-08-11").includes("outside-contract"), true, "and not the day after");
+assert.equal(P.publish(P.blank(), onDay("2026-08-11"), days, leaver).ok, false, "a schedule after their last day is not published");
+const leaverHours = Object.fromEntries(days.map((day) => [day, [{ from: "09:00", to: "17:00" }]]));
+assert.deepEqual(Object.keys(P.fairSchedule({ planning: P.blank(), shifts: {}, days: days.slice(0, 3), members: leaver, dailyPeople: 1, shiftsPerDay: 1, periodsByDay: leaverHours, seed: "test" }).shifts.a), ["2026-08-10"], "the automatic schedule stops there too");
+
 const overlapping = { b: { "2026-08-11": { start: "18:00", end: "02:00" }, "2026-08-12": { start: "01:00", end: "08:00" } } };
 assert.equal(P.validate({ members, shifts: overlapping, planning: P.blank(), days }).some((item) => item.code === "overlap"), true);
 

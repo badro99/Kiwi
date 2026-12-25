@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 final class RelayClient {
-    static final String VERSION = "1.0.11";
+    static final String VERSION = "1.0.12";
     private static final long PRINTER_KEEPALIVE_MS = 10000;
     // Une journée couvrait la fermeture de nuit mais pas le jour de fermeture
     // hebdomadaire ni un week-end prolongé : au retour, le premier ticket
@@ -38,7 +38,24 @@ final class RelayClient {
        borne : ouverture 5 s pour un ticket (2,5 s pour un simple réchauffage,
        qui ne doit pas retenir la récupération des tickets), écriture 8 s. Un
        ticket tient ainsi sous le bail, même avec une réouverture. */
-    private static final int PRINT_CONNECT_MS = 5000;
+    private static final int PRINT_CONNECT_MS = 4000;
+    /* 1.0.12 · une imprimante endormie perd la première demande de connexion, et
+       une imprimante occupée par une autre caisse la refuse. Le ticket repartait
+       au serveur, qui ne le rendait que 10 s plus tard. On retente donc tout de
+       suite, une fois si elle n'a pas répondu, pendant 2,5 s si elle refuse ;
+       une imprimante déjà connue muette n'a droit qu'à un essai, et à aucun si
+       elle vient de rater il y a moins de 3 s (le serveur donne jusqu'à cinq
+       tickets à la fois), pour ne pas faire attendre les autres. */
+    private static final int BUSY_PATIENCE_MS = 2500;
+    private static final int BUSY_PAUSE_MS = 400;
+    private static final class Silence {
+        final long at; final boolean busy; final String why;
+        Silence(long at, boolean busy, String why) { this.at = at; this.busy = busy; this.why = why; }
+    }
+    private static final java.util.Map<String, Silence> silentPrinters = new java.util.HashMap<>();
+    /* Les tests y mettent une imprimante qui dort, et moins d'attente (android-bridge-jvm-test). */
+    static java.util.concurrent.Callable<Socket> newSocket = Socket::new;
+    static int connectMs = PRINT_CONNECT_MS, justTriedMs = 3000;
     private static final int WARM_CONNECT_MS = 2500;
     private static final long WRITE_DEADLINE_MS = 8000;
     private static final long PROBE_WRITE_DEADLINE_MS = 2000;
@@ -168,12 +185,14 @@ final class RelayClient {
         }
         closePrinterSocket();
         long t0 = System.currentTimeMillis();
-        Socket socket = new Socket();
-        socket.connect(new InetSocketAddress(ip, port), timeoutMs);
+        Socket socket = newSocket.call();
+        try { socket.connect(new InetSocketAddress(ip, port), timeoutMs); }
+        catch (Exception e) { try { socket.close(); } catch (Exception ignored) {} throw e; }
         socket.setKeepAlive(true);
         socket.setTcpNoDelay(true);
         lastConnectMs = System.currentTimeMillis() - t0;
         lastReused = false;
+        silentPrinters.remove(ip + ":" + port);
         printerSocket = socket;
         printerOutput = socket.getOutputStream();
         socketIp = ip;
@@ -261,14 +280,29 @@ final class RelayClient {
     }
 
     private static void openForPrint(String ip, int port) throws PrinterException {
-        try {
-            connectPrinter(ip, port, PRINT_CONNECT_MS);
-        } catch (Exception e) {
-            closePrinterSocket();
-            String m = e.getMessage();
-            throw new PrinterException("printer-unreachable " + ip + ":" + port + (m == null ? "" : " · " + m), false);
+        String key = ip + ":" + port;
+        Silence known = silentPrinters.get(key);
+        boolean silent = known != null, retried = false;
+        long since = System.currentTimeMillis();
+        if (silent && !known.busy && since - known.at < justTriedMs) throw new PrinterException(known.why, false);
+        while (true) {
+            try {
+                connectPrinter(ip, port, connectMs);
+                return;
+            } catch (Exception e) {
+                closePrinterSocket();
+                String m = e.getMessage();
+                boolean busy = m != null && m.toLowerCase(java.util.Locale.ROOT).contains("refused");
+                if (!silent && busy && System.currentTimeMillis() - since < BUSY_PATIENCE_MS) { pause(BUSY_PAUSE_MS); continue; }
+                if (!silent && !busy && !retried) { retried = true; continue; }
+                String why = "printer-unreachable " + key + (m == null ? "" : " · " + m);
+                silentPrinters.put(key, new Silence(System.currentTimeMillis(), busy, why));
+                throw new PrinterException(why, false);
+            }
         }
     }
+
+    private static void pause(long ms) { try { Thread.sleep(ms); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } }
 
     private static void writePrinter(String ip, int port, byte[] data) throws Exception {
         long t0 = System.currentTimeMillis();

@@ -463,8 +463,9 @@
       if (window.Kiwi && window.Kiwi.toast) { window.Kiwi.toast(msg); return; }
       var el = document.createElement('div');
       el.textContent = msg;
-      el.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#0A0F0D;color:#F7F5F0;padding:10px 18px;border-radius:10px;z-index:99999;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.35);';
-      document.body.appendChild(el);
+      var stack = document.getElementById('toast-stack');   // la caisse : empilé avec les alertes, jamais par-dessus leurs boutons
+      if (stack) el.className = 'toast is-warn'; else el.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#0A0F0D;color:#F7F5F0;padding:10px 18px;border-radius:10px;z-index:99999;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.35);';
+      (stack || document.body).appendChild(el);
       setTimeout(function () { try { el.remove(); } catch (_) {} }, 4500);
     } catch (_) {}
   }
@@ -483,29 +484,22 @@
        confondrait avec le dépôt qui vient d'échouer. */
     var ref = (options && options.clientRef) || '';
     if (target) {
+      /* Le poste n'a pas imprimé : son bon sort à la caisse. On ne l'annonce qu'une fois sorti (imprimantes
+         toutes éteintes, la caisse jurait « imprimé » à chaque essai, 25 déc. 2026), et un envoi coupé en
+         route n'est jamais refait : il a pu sortir. */
+      var known = function (r) { return !!(r && (r.ok || r.uncertain)); };
+      var atTheTill = function (why) {
+        var told = function (r) {
+          if (r && r.ok) fallbackNotice('Imprimante ' + ((o && o.title) || stationId || 'cuisine') + ' indisponible · ticket imprimé à la caisse');
+          return known(r) ? Object.assign({}, r, { fallback: true, originalReason: why }) : r;
+        };
+        var byDefault = function () { return printBytes(bytes).then(told); };
+        return printBytesToTarget(bytes, resolveStationTarget('caisse', options && options.merchant), ref ? ref + '.fb' : '')
+          .then(function (r) { return known(r) ? told(r) : byDefault(); }, byDefault);
+      };
       return printBytesToTarget(bytes, target, ref).then(function (res) {
-        if (res && (res.ok || res.uncertain)) return res;
-        // Fail-soft fallback: attempt printing to caisse target or default printer
-        var caisseTarget = resolveStationTarget('caisse', options && options.merchant);
-        var stName = (o && o.title) || stationId || 'cuisine';
-        fallbackNotice('Imprimante ' + stName + ' indisponible · ticket imprimé à la caisse');
-        return printBytesToTarget(bytes, caisseTarget || null, ref ? ref + '.fb' : '').then(function (cRes) {
-          if (cRes && cRes.ok) return Object.assign({}, cRes, { fallback: true, originalReason: res && res.reason });
-          return printBytes(bytes);
-        }, function () {
-          return printBytes(bytes);
-        });
-      }, function (err) {
-        var caisseTarget = resolveStationTarget('caisse', options && options.merchant);
-        var stName = (o && o.title) || stationId || 'cuisine';
-        fallbackNotice('Imprimante ' + stName + ' indisponible · ticket imprimé à la caisse');
-        return printBytesToTarget(bytes, caisseTarget || null, ref ? ref + '.fb' : '').then(function (cRes) {
-          if (cRes && cRes.ok) return Object.assign({}, cRes, { fallback: true, originalReason: err && err.message });
-          return printBytes(bytes);
-        }, function () {
-          return printBytes(bytes);
-        });
-      });
+        return known(res) ? res : atTheTill(res && res.reason);
+      }, function (err) { return atTheTill(err && err.message); });
     }
     return printBytes(bytes);
   }
@@ -1033,7 +1027,7 @@
     if (langLoad) return langLoad;
     langLoad = new Promise(function (resolve) {
       var script = document.createElement('script');
-      script.src = '/assets/printer/pairing-lang.js?v=32';
+      script.src = '/assets/printer/pairing-lang.js?v=33';
       script.onload = function () { resolve(); };
       script.onerror = function () { langLoad = null; script.remove(); resolve(); };
       document.head.appendChild(script);

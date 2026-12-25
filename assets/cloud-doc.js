@@ -677,6 +677,25 @@
    * ses fiches entières elle-même après le code (_team-fields.js, 42afaafb5). */
   var PARTIAL_VIEWS = { agentactions: [], briefing: [], retention: [], charges: [], recipes: [], workspaces: [], costs: ['charges', 'targets'] };
 
+  /* ── CE QU'UN ÉCRAN GARDE POUR LUI ─────────────────────────────────────────
+   * Dans le plan de salle : la zone ouverte et le mode de l'éditeur, l'état d'une
+   * table, et le métier d'un serveur, écrit dans la langue de l'écran. La fusion
+   * garde ceux d'ici, c'est voulu. Mais les compter comme une nouvelle faisait
+   * renvoyer le plan par chaque écran éveillé, chacun réveillant l'autre : 1,5
+   * enregistrement par seconde, sans fin (Amira Cafe, 25 déc. 2026).
+   * Jumeau côté serveur : samePlan (functions/api/_floorplan-field-edits.js). */
+  var OWN_VIEW = { floorplan: ['activeZone', 'mode', 'snap', 'zone', 'zoneId'] };
+  /* Ce que la fusion du plan date elle-même, ligne par ligne. Le reste (serveurs,
+   * roulement, chaises) n'a pas de date : il suit la règle de `base`, sinon une
+   * caisse remettait l'ancien prénom d'un serveur corrigé au bureau. */
+  var DATED = { floorplan: ['v', 'epoch', 'tables', 'elements', 'zones', 'gone', 'goneHorizon', 'fieldEdits'] };
+  function without(d, keys) {
+    if (!keys || !d || typeof d !== 'object' || Array.isArray(d)) return d;
+    var out = {};
+    Object.keys(d).forEach(function (k) { if (keys.indexOf(k) < 0) out[k] = d[k]; });
+    return out;
+  }
+
   /* ── LE MIROIR ─────────────────────────────────────────────────────────────
    * opts.feature        nom de la fonctionnalité (doit être dans FEATURES,
    *                     functions/api/store.js)
@@ -689,6 +708,8 @@
    * opts.onPushed(doc)   optionnel — appelé quand le serveur a accepté `doc`
    * opts.merge(a, b)    optionnel — a = le nôtre, b = celui du serveur
    * opts.isEmpty(doc)   optionnel
+   * opts.ask            optionnel : à ajouter à l'adresse de lecture, ce que cette page sait
+   *                     lire en plus (`&former=1`, _team-former.js › teamView)
    * opts.onPulled(doc)  optionnel — appelé après une hydratation réussie
    * opts.localKey()     optionnel — SOUS QUEL NOM ce navigateur range la copie
    *                     que read()/write() manipulent. Voir LE SIGNET plus bas :
@@ -725,7 +746,31 @@
     var merge = opts.merge || mergeDefault;
     /* Les fusions qui datent chaque ligne savent déjà qui est le plus récent. Le stock date ses
      * articles, pas ses quantités de départ (`stockOv`). */
-    var undated = !opts.merge || feature === 'stock';
+    var own = OWN_VIEW[feature] || null, dated = DATED[feature] || null;
+    var undated = !opts.merge || feature === 'stock' || !!dated;
+    /* Le document tel que les autres écrans le voient : c'est lui qu'on compare. */
+    function shared(d) {
+      d = without(filledPart(d), own);
+      if (!own || !d) return d;
+      if (Array.isArray(d.tables)) d.tables = d.tables.map(function (t) { return without(t, ['status', 'since']); });
+      if (Array.isArray(d.staff)) d.staff = d.staff.map(function (s) { return s && s.from === 'team' ? without(s, ['role']) : s; });
+      return d;
+    }
+    /* La copie du serveur, avec la vue de cet écran et l'état qu'il donne à ses tables. */
+    function withOwnView(doc, mine) {
+      if (!own) return doc;
+      var out = Object.assign({}, doc), live = Object.create(null);
+      own.forEach(function (k) { if (mine[k] !== undefined) out[k] = mine[k]; });
+      (Array.isArray(mine.tables) ? mine.tables : []).forEach(function (t) { if (idOf(t)) live[idOf(t)] = t; });
+      if (Array.isArray(doc.tables)) out.tables = doc.tables.map(function (t) {
+        var m = live[idOf(t)];
+        if (!m) return t;
+        var w = without(t, ['status', 'since']);
+        ['status', 'since'].forEach(function (k) { if (m[k] !== undefined) w[k] = m[k]; });
+        return w;
+      });
+      return out;
+    }
     var empty = opts.isEmpty || emptyDefault;
     var slugOf = opts.slug || currentSlug;
     var localOf = typeof opts.localKey === 'function' ? opts.localKey : null;
@@ -806,7 +851,7 @@
      * on garde celui du serveur, et une saisie en attente s'y ajoute. */
     function setBase(slug, doc) {
       if (!undated) return;
-      st.base[revKey(slug)] = snapshot(doc);
+      st.base[revKey(slug)] = snapshot(without(without(doc, dated), own));
       if (ls(baseKey(slug))) keepBase(slug);
     }
     /* Jamais un document dont le serveur cache une partie, ni l'équipe : leurs codes et leurs
@@ -903,7 +948,7 @@
       if (dirtyToken(slug) || isRefused(slug)) readBase(slug);
       var readFetch = feature === 'team' ? fetchDeadline : fetch, sentAt = Date.now(), askedLocked = dashboardLocked();
       return readFetch('/api/store?feature=' + encodeURIComponent(feature)
-                   + '&merchant=' + encodeURIComponent(slug),
+                   + '&merchant=' + encodeURIComponent(slug) + (opts.ask || ''),
                    { headers: { Accept: 'application/json' } })
         .then(function (r) {
           /* L'en-tête Date de la lecture sert d'horloge serveur à qui l'écoute (pressing-ops, r22). */
@@ -951,10 +996,11 @@
           var pendingTok = dirtyToken(slug), adopt = (first && mineEmpty) || operatorCache || (superseded(slug) && !pendingTok && !isRefused(slug)) || (opts.serverWins && (mineEmpty || (!pendingTok && !isRefused(slug)))); // serverWins : un réglage (fidélité) dont la copie locale n'a pas de saisie en attente n'est qu'un vieux cache ; le fusionner rendait l'ancien seuil au serveur toutes les 30 s (Amira Boutique, 21/11/2026)
           if (reduced && !mineEmpty && !operatorCache) adopt = false;   // une vue ne remplace jamais ce que l'appareil a déjà
           var next = adopt ? theirs : combine(mine, theirs, wasPartial && !reduced, !!pendingTok || isRefused(slug));
-          /* La fusion n'apporte rien que le serveur n'ait déjà (seul l'ordre change) :
-             on prend sa copie telle quelle et on ne remonte rien. Une saisie locale
+          /* La fusion n'apporte rien que le serveur n'ait déjà (seul l'ordre change, ou la
+             vue de cet écran) : on prend sa copie et on ne remonte rien. Une saisie locale
              en attente (marque « modifié ») garde son ordre et part comme avant. */
-          if (!adopt && !dirtyToken(slug) && sameContent(filledPart(next), filledPart(theirs))) next = theirs;
+          var calm = !adopt && !dirtyToken(slug) && sameContent(shared(next), shared(theirs));
+          if (calm) next = withOwnView(theirs, next);
           setBase(slug, theirs);
           opts.write(next);
           if (views || mayPush || !dashboardLocked()) writeRev(slug, serverRev);   // avec sa lettre, entière ou partielle ; l'équipe lue sous le verrou n'en reçoit pas
@@ -967,7 +1013,7 @@
            * banc : une adresse propagée correctement faisait tout de même passer
            * la révision de 2 à 3 sans qu'un caractère ait changé. */
           if (!mayPush || (reduced && dashboardLocked())) return true;   // sous le verrou, l'écart se jugera sur la copie entière
-          if (!adopt && !identical(next, theirs)) push(0);
+          if (!adopt && !calm && !identical(next, theirs)) push(0);
           else if (!adopt && pendingTok) { clearDirty(slug, pendingTok); settleRetry(slug, { ok: true }); }
           return true;
         })
@@ -1075,7 +1121,7 @@
       }
       st.busy = true;
       st.busyAt = Date.now();
-      var sentPartial = isPartial(slug), sentBase = undated ? snapshot(payloadData) : null;   // une saisie faite pendant le trajet n'est pas dedans
+      var sentPartial = isPartial(slug), sentBase = undated ? snapshot(without(payloadData, dated)) : null;   // une saisie faite pendant le trajet n'est pas dedans
       var controller = typeof AbortController === 'function' ? new AbortController() : null;
       var timeout;
       var request = Promise.resolve().then(function () { return fetch('/api/store', {

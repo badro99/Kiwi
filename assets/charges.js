@@ -391,8 +391,19 @@
       return !!(r && r.periods && r.periods.length);
     } catch (_) { return null; }
   }
-  function labour(days) {
-    try { return window.KiwiTeam && window.KiwiTeam.labour ? window.KiwiTeam.labour(days) : null; } catch (_) { return null; }
+  function labour(days, here) {
+    try { return window.KiwiTeam && window.KiwiTeam.labour ? window.KiwiTeam.labour(days, here) : null; } catch (_) { return null; }
+  }
+  function knownSales() {
+    try { const vid = window.KiwiStore.currentVenue && window.KiwiStore.currentVenue(); return (window.KiwiSales && window.KiwiSales.list && window.KiwiSales.list(vid)) || []; } catch (_) { return []; }
+  }
+  /* La paie d'une période part du mois de la première vente que Kiwi connaît,
+   * comme un loyer saisi (startNew, plus bas) : « Cette année » d'un commerce
+   * arrivé en octobre ne porte pas neuf mois de salaires sans une vente en face.
+   * La même règle au serveur : functions/api/_overheads.js › o.first. */
+  function labourSinceOpening() {
+    const first = (firstSaleMonth(knownSales()) || E.days.monthOf(today())) + '-01';
+    return (days) => labour(days.filter((d) => d >= first));
   }
   const netOfFor = (basis) => (x) => {
     try { return window.KiwiCost && window.KiwiCost.netOf ? window.KiwiCost.netOf(x, basis) : x; } catch (_) { return x; }
@@ -443,10 +454,10 @@
    * (`todayShare`, finance.js). */
   /* Ce que le mois coûte et par combien de jours il se divise : le petit texte
    * sous le chiffre (perDayText), le même partout. */
-  function perDayOf(day) {
+  function perDayOf(day, paid) {
     if (!day) return null;
     const month = E.days.monthOf(day), n = E.payingDays(month, isOpen);
-    const lab = labour(E.days.monthDays(day)), st = lab ? E.staffFor(Object.assign({}, lab, { variablePay: 0 }), doc().social.rate) : null;
+    const lab = (paid || labour)(E.days.monthDays(day)), st = lab ? E.staffFor(Object.assign({}, lab, { variablePay: 0 }), doc().social.rate) : null;
     const fixed = E.monthlyTotal(doc(), month), staff = st ? st.total : 0;
     return { month, fixed, staff, days: n.days, open: n.open, perDay: (fixed + staff) / n.days };
   }
@@ -468,14 +479,14 @@
     const cov = o.cov || null;
     const t = today();
     const share = days.indexOf(t) >= 0 ? elapsedShare(t, o.now) : null;
-    const weights = E.dayWeights(days, isOpen, t, share);
+    const weights = E.dayWeights(days, isOpen, t, share), paid = labourSinceOpening();
     const r = E.result(doc(), {
       cov, L: o.ledger || null, sales: (o.ledger && o.ledger.sales) || [], days, weights,
-      labour: E.labourOn(labour, days, weights, t, share), netOf: netOfFor(cov && cov.basis),
+      labour: E.labourOn(paid, days, weights, t, share), netOf: netOfFor(cov && cov.basis),
     });
     const extras = extrasFor(days, o.pack != null ? !!o.pack : !!(r.packaging && r.packaging.total > 0));
     if (extras && r.net != null) r.net = extras.state === 'loading' ? null : Math.round((r.net - extras.total) * 100) / 100;
-    return Object.assign(r, { extras, todayShare: share != null && share < 1 ? Math.round(share * 1000) / 1000 : null, perDay: perDayOf(days[days.length - 1] < t ? days[days.length - 1] : t) });
+    return Object.assign(r, { extras, todayShare: share != null && share < 1 ? Math.round(share * 1000) / 1000 : null, perDay: perDayOf(days[days.length - 1] < t ? days[days.length - 1] : t, paid) });
   }
   /* Le seuil du mois en cours. `ledgerFor(from, to)` rend le registre de la
    * page (restaurant : celui d'« Analyse du menu », avec les fiches
@@ -508,11 +519,12 @@
     const last30 = E.days.lastDays(t, 30);
     const r30 = run(dayStart(last30[0]), Date.now());
     const recent = E.result(doc(), { cov: r30.cov, L: r30.L || null, sales: (r30.L && r30.L.sales) || [], days: [], labour: null, netOf: netOfFor(r30.cov && r30.cov.basis) });
-    /* le mois entier : salaires de base complets, heures au rythme des 30
-     * derniers jours (les heures futures ne sont pas encore saisies) */
-    const lab = labour(last30);
-    const monthLabour = lab ? { baseDue: lab.baseMass, variablePay: lab.variablePay } : null;
+    /* le mois entier : salaires de base complets (jusqu'à son dernier jour pour
+     * qui s'en va), heures au rythme des 30 derniers jours (les heures futures
+     * ne sont pas encore saisies) */
     const all = E.days.monthDays(t);
+    const whole = labour(all), pace = labour(last30);
+    const monthLabour = whole || pace ? { baseDue: whole ? whole.monthBase : 0, variablePay: pace ? pace.variablePay : 0 } : null;
     const elapsed = all.filter((d) => d < t);
     const openFlags = all.map(isOpen);
     const hoursKnown = openFlags.every((f) => f !== null);
@@ -556,13 +568,13 @@
     return Object.assign(be, { month, soldSoFar: Math.round(sold(sofar) * 100) / 100, socialSet: doc().social.rate != null, recent, track });
   }
   /* Ce que le commerce doit couvrir chaque mois : pour l'assistant et la
-   * Santé Kiwi. */
+   * Santé Kiwi. L'équipe d'aujourd'hui, sans ceux qui l'ont quittée. */
   function monthly() {
     const d = doc();
     const month = E.days.monthOf(today());
     const byCat = {};
     d.lines.forEach((l) => { const v = E.monthlyOf(l, month); if (v > 0) byCat[l.cat] = (byCat[l.cat] || 0) + v; });
-    const lab = labour(E.days.lastDays(today(), 30));
+    const lab = labour(E.days.lastDays(today(), 30), true);
     const staff = E.staffFor(lab ? { baseDue: lab.baseMass, variablePay: lab.variablePay } : null, d.social.rate);
     return {
       month, fixed: E.monthlyTotal(d, month), byCat, staff,
@@ -909,10 +921,15 @@
   });
 
   /* ─────────────────────────── l'éditeur ─────────────────────────── */
+  /* Le mois de la première vente que Kiwi connaît, la même qu'au serveur
+   * (functions/api/_overheads.js › firstSaleTs) : par journée de caisse (00 h 30
+   * le 1er novembre, c'est encore la soirée d'octobre), et un ticket à 0 n'ouvre
+   * pas le commerce. */
   function firstSaleMonth(sales) {
     let min = Infinity;
-    (sales || []).forEach((s) => { const ts = +(s && s.ts) || 0; if (ts > 0 && ts < min) min = ts; });
+    (sales || []).forEach((s) => { const ts = +(s && s.ts) || 0; if (ts > 0 && ts < min && !(+s.amount <= 0)) min = ts; });
     if (!isFinite(min)) return null;
+    try { const day = window.KiwiDayReport.businessDay(min); if (ISO.test(day)) return E.days.monthOf(day); } catch (_) {}
     const d = new Date(min);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   }
@@ -947,10 +964,7 @@
     const c = S();
     const d = doc();
     const cur = E.days.monthOf(today());
-    let sales = o.sales;
-    if (!sales) {
-      try { const vid = window.KiwiStore.currentVenue && window.KiwiStore.currentVenue(); sales = (window.KiwiSales && window.KiwiSales.list && window.KiwiSales.list(vid)) || []; } catch (_) { sales = []; }
-    }
+    const sales = o.sales || knownSales();
     /* Une nouvelle charge vaut depuis la première vente que Kiwi connaît :
      * le loyer ne date pas du jour où le patron l'a saisi. Il peut changer. */
     const startNew = firstSaleMonth(sales) || cur;
@@ -1012,7 +1026,7 @@
         <div class="chg-err" data-err hidden></div>
       </div>`;
     };
-    const lab = labour(E.days.lastDays(today(), 30));
+    const lab = labour(E.days.lastDays(today(), 30), true);
     const rateVal = (map, k) => (map[k] == null ? '' : String(map[k]).replace('.', lang() === 'en' ? '.' : ','));
     const rateRow = (kind, key, label, val) => `<div class="chg-rate"><span class="chg-tile">${icon(kind === 'methods' ? (PAY_ICON[key] || 'payments') : 'storefront', 17)}</span><label for="chg-r-${kind}-${esc(key)}">${esc(label)}</label>
       <span class="chg-suf"><input class="kf-input" id="chg-r-${kind}-${esc(key)}" data-rate="${kind}" data-key="${esc(key)}" inputmode="decimal" value="${esc(val)}" placeholder="0" aria-describedby="chg-comm-help"><i aria-hidden="true">%</i></span></div>`;

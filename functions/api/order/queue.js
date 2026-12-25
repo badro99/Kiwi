@@ -342,7 +342,19 @@ export async function onRequestPost(context) {
   const ctx = { context, request, env, b, merchant, now, employee, pairedTill, pinActor, voidSentRefusal, ownerApprovals: { gate: ownerGate, voidRef, lineCents, tableVisitCents } };
   /* Un accord du patron sert une fois : ownerGate le prend avant le geste, et
      il redevient utilisable si le geste échoue. */
-  const settle = async (res) => { if (ctx.ownerApprovalUsed && !(res && res.status < 300)) await releaseApproval(env, merchant, ctx.ownerApprovalUsed); return res; };
+  const settle = async (res) => { if (ctx.ownerApprovalUsed && !(res && res.status < 300)) await releaseApproval(env, merchant, ctx.ownerApprovalUsed); return tell(res); };
+  /* UN GESTE ACCEPTÉ RÉVEILLE LES AUTRES ÉCRANS. Seul le bon du téléphone
+   * serveur s'annonçait (Browse, 5 déc. 2026) : le bon de la caisse, le « prêt »
+   * de la cuisine, une ligne annulée attendaient la relève suivante, espacée
+   * jusqu'à deux minutes sur un écran cuisine au calme (31 s mesurées le
+   * 24 déc. 2026). Le poke ne porte rien (« ça a bougé ») : les sockets ouvertes
+   * du commerce relisent tout de suite, par leurs routes. */
+  const tell = async (res) => {
+    if (!res || res.status >= 300) return res;
+    const woke = poke(env, merchant, 'orders');
+    if (typeof context.waitUntil === 'function') context.waitUntil(woke); else await woke;
+    return res;
+  };
   /* La preuve au nom du patron ne passe QUE par l'annulation de ligne, avant
      tout autre geste que le corps porterait (revue : cancelTable passait avant). */
   if (pinActor && pinActor.id === OWNER_ACTOR_ID) return (await settle(await voidLine(ctx))) || json({ error: 'owner-approval-invalid' }, 403);
@@ -355,14 +367,6 @@ export async function onRequestPost(context) {
     || await ackVoid(ctx)                   // b.ackVoid
     || await closeVisit(ctx)                // b.closeSession / b.closeTable
     || await fireCourse(ctx);               // b.fireCourse (le chef lance un service)
-  /* UN BON DE SALLE RÉVEILLE LE COMPTOIR (Browse, 5 déc. 2026). Le hub
-   * d'impression ne découvrait la commande du téléphone serveur qu'à sa relève
-   * suivante (jusqu'à 6 s). Le poke ne porte rien (« ça a bougé ») : les sockets
-   * ouvertes du commerce relisent tout de suite, par leurs routes. */
-  if (handled && b && b.create === true && handled.status < 300) {
-    const woke = poke(env, merchant, 'orders');
-    if (typeof context.waitUntil === 'function') context.waitUntil(woke); else await woke;
-  }
   if (handled) return settle(handled);
 
   /* ── Déposer un bon venu de la caisse ─────────────────────────────────────
@@ -385,7 +389,7 @@ export async function onRequestPost(context) {
    *    rejoue le même en cas de réseau tombé ; sans ça, un tunnel de trente
    *    secondes dans un sous-sol aurait fait sortir le même plat deux fois. */
   if (b && b.create && typeof b.create === 'object') {
-    return createTicket(context, env, merchant, b.create, now);
+    return tell(await createTicket(context, env, merchant, b.create, now));
   }
 
   /* ── Faire avancer une commande ───────────────────────────────────────── */
@@ -397,6 +401,6 @@ export async function onRequestPost(context) {
     || await recallTicket(ctx, id, status)                    // recall
     || await stationCooking(ctx, id, status)                  // cooking
     || await stationReady(ctx, id, status);                   // ready + station
-  if (progressed) return progressed;
+  if (progressed) return tell(progressed);
   return settle(await advanceOrder(ctx, id, status));   // un bon pris par la cuisine, annulé sous la règle du patron
 }

@@ -153,7 +153,7 @@
           /* Le journal de la caisse complète le registre serveur (articles,
              cliente, échanges) : un retour fait pendant que la page est ouverte
              doit s'y voir. On ne repeint que si quelque chose a changé. */
-          if (JSON.stringify(liveReturnsCache) !== before && document.querySelector('[data-live-returns]')) handlers['nav-returns']();
+          if (JSON.stringify(liveReturnsCache) !== before && onReturns()) handlers['nav-returns']();
         },
         isEmpty: (doc) => !doc || !Array.isArray(doc.list) || !doc.list.length,
       });
@@ -161,6 +161,8 @@
     liveReturnsCloud.bind();
     loadReturnsLedger(slug, !!rxView?.takeRefresh?.());
   }
+  /* À l'écran, pas seulement dans le DOM : une relecture ne ramène pas sur les retours. */
+  const onReturns = () => window.Kiwi.activePage === 'returns' && !!document.querySelector('[data-live-returns]');
   let ledgerChanged = false, ledgerPeriod = '';
   const loadReturnsLedger = async (slug, again) => {
     const period = rxView?.selectedPeriod() || null, periodKey = JSON.stringify(period);
@@ -182,7 +184,7 @@
       if (periodKey !== JSON.stringify(rxView?.selectedPeriod() || null)) { loadReturnsLedger(liveReturnsSlug, true); return; }
       /* Relu toutes les 30 s avec les avoirs : une relecture identique ne
          reconstruit pas la page sous le doigt du commerçant. */
-      if (ledgerChanged && document.querySelector('[data-live-returns]')) handlers['nav-returns']();
+      if (ledgerChanged && onReturns()) handlers['nav-returns']();
       ledgerChanged = false;
     }
   }
@@ -217,12 +219,12 @@
         clearTimeout(liveCreditsTimer);
         liveCreditsTimer = setTimeout(() => {
           liveCreditsLoadedSlug = '';
-          if (document.querySelector('[data-live-returns]')) {
+          if (onReturns()) {
             loadLiveCredits();
             if (liveReturnsSlug && returnsState === 'ready') loadReturnsLedger(liveReturnsSlug, true);
           }
         }, 30000);
-        if (liveCreditsChanged && liveCreditsLoadedSlug === slug && document.querySelector('[data-live-returns]')) handlers['nav-returns']();
+        if (liveCreditsChanged && liveCreditsLoadedSlug === slug && onReturns()) handlers['nav-returns']();
         liveCreditsChanged = false;
       });
   }
@@ -256,7 +258,7 @@
     }
     liveCreditsLoadedSlug = '';
     loadLiveCredits();
-    if (document.querySelector('[data-live-returns]')) handlers['nav-returns']();
+    if (onReturns()) handlers['nav-returns']();
     return data;
   }
   handlers['credit-adjust'] = (el) => {
@@ -295,7 +297,7 @@
   let rxView = null;
   handlers['nav-returns'] = () => {
     const real = realReturnsStore();
-    if (real && !rxView) { import('../returns-ledger.js').then((m) => { rxView = m; m.watchPeriod(() => document.querySelector('[data-live-returns]') && handlers['nav-returns']()); handlers['nav-returns'](); }, (e) => console.warn('[retours] module indisponible, nouvel essai à la prochaine ouverture', e)); return; }
+    if (real && !rxView) { const from = window.Kiwi.activePage; import('../returns-ledger.js').then((m) => { rxView = m; m.watchPeriod(() => onReturns() && handlers['nav-returns']()); if (window.Kiwi.activePage === from) handlers['nav-returns'](); }, (e) => console.warn('[retours] module indisponible, nouvel essai à la prochaine ouverture', e)); return; }
     bindLiveReturns();
     loadLiveCredits();
     const demoPending = [

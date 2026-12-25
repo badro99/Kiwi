@@ -1,6 +1,8 @@
 import Catalog from '../../assets/permissions-catalog.js';
 import { codeDocument, hashStaffCode, pinHashes, sealMerchantStaff } from '../auth/_staff-codes.js';
 import { canonicalCode, normalizeMember } from './_rules-staff-credential.js';
+import { dropLeavers } from './_team-doors.js';
+import { lockStaff } from '../auth/_dashboard-lock.js';
 // Staff credential publication: the one place a staff code list becomes
 // till codes, the private employee-login roster and the auth revisions.
 //
@@ -155,6 +157,8 @@ export async function publishStaffCredentials(env, merchant, body, opts = {}) {
     p.storedCode = await hashStaffCode(env, merchant, p.code);
     p.candidates = [...await pinHashes(env, merchant, p.code), p.code];
   }
+  const left = await dropLeavers(env, merchant, clean);   // qui n'est plus de l'équipe n'a plus de code, quel que soit l'appareil qui publie (_team-doors.js)
+  if (left === null) return json({ error: 'staff-unavailable' }, 503);
   await keepUnchangedIds(env, merchant, clean);
   const base = Date.now();
   let tillPins = clean.filter((p) => employeeRoleOpensTill(p.role));
@@ -194,6 +198,7 @@ export async function publishStaffCredentials(env, merchant, body, opts = {}) {
         + 'AND EXISTS (SELECT 1 FROM staff_pins k WHERE k.merchant = ? AND k.id IN (' + keepMarks + ') AND k.pin = staff_pins.pin)'
       ).bind(merchant, ...keepIds, merchant, ...keepIds));
     }
+    if (left.length) stmts.push(lockStaff(env, left, base));
     // Keep a private, exact employee-login roster beside the cashier PINs.
     // Replacing it in the same D1 batch means a deleted employee loses access
     // immediately and an employee can log in even when the larger Team document

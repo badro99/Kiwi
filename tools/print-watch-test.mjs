@@ -223,8 +223,8 @@ function job(id, ageMs, status = 'queued', extra = {}) {
 /* 11 · invariants de source */
 {
   const jobs = read('functions/api/print/jobs.js');
-  ok(/raisePrintIncident\(env, bridge\.merchant, 'stuck'/.test(jobs) && /raisePrintIncident\(env, bridge\.merchant, 'slow'/.test(jobs) && /raisePrintIncident\(env, merchant, 'offline'/.test(jobs), 'jobs.js raises all three signals');
-  ok(/later\(context, raisePrintIncident/.test(jobs) && !/await raisePrintIncident/.test(jobs), 'an alert never delays the relay answer');
+  ok(/raisePrintIncident\(env, bridge\.merchant, 'stuck'/.test(jobs) && /raisePrintIncident\(env, bridge\.merchant, 'slow'/.test(jobs) && /raisePrintIncident\(env, merchant, direct \? 'direct' : 'offline'/.test(jobs) && /raisePrintIncident\(env, bridge\.merchant, 'printer'/.test(jobs), 'jobs.js raises all five signals');
+  ok(/later\(context, raisePrintIncident/.test(jobs) && /later\(context, watchRefusedPrinter/.test(jobs) && !/await (raisePrintIncident|watchRefusedPrinter)/.test(jobs), 'an alert never delays the relay answer');
   const gradle = read('bridge/android/app/build.gradle');
   ok(gradle.includes(`versionName '${watch.ANDROID_BRIDGE_LATEST}'`), 'ANDROID_BRIDGE_LATEST matches the APK versionName');
   // Le pont 1.0.8+ s'installe seul : une empreinte qui ne suit pas l'APK publié

@@ -30,6 +30,7 @@ const page = `<!doctype html><html lang="fr"><head><meta charset="utf-8"></head>
   window.core = {
     hours: { payrollAccess: () => 'full' }, teamKey: () => 'team-amira', trLang: () => 'fr', esc,
     getMembers: () => [{ id: 'mem-saad', name: 'Saad Bennani' }, { id: 'mem-aya', name: 'Aya Idrissi' }, { id: 'mem-nora', name: 'Nora' }, { id: 'mem-k', name: 'Karim' }],
+    paidMembers: () => window.core.getMembers(), payAt: (m) => m,
     buildPeriod: () => ({ days: Array.from({ length: 30 }, (_, i) => '2026-11-' + String(i + 1).padStart(2, '0')) }),
     memberFullName: (m) => m.name, toast: () => {},
     payCents: (v) => Math.round((parseFloat(String(v).replace(',', '.')) || 0) * 100), fmtPay: (n) => n.toFixed(2),

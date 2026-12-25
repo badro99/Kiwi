@@ -424,7 +424,7 @@ if (DatabaseSync) {
 
   const pb = printerTestSource() + '\n' + read('assets/printer/pairing-ui.js');
   ok(/nativeFailureCount < 3/.test(pb) && /printQueueIdle\(\)/.test(pb), 'C2 · la redécouverte native attend trois échecs et une file au repos');
-  ok(/plugin\.probe\([^]*plugin\.scan\(/.test(pb), 'C2 · la dernière IP est sondée avant tout scan du sous-réseau');
+  ok(/knockPrinter\(\{ ip: cfg\.ip[^]*plugin\.scan\(/.test(pb), 'C2 · la dernière IP est sondée avant tout scan du sous-réseau');
   ok(/hosts\.length === 1[^]*setConfig\(\{ ip: hosts\[0\]\.host/.test(pb) && /multiple-printers/.test(pb), 'C2 · une seule imprimante est reprise automatiquement, plusieurs exigent un choix');
   ok(/local-network-denied[^]*probeOnly: true/.test(pb) && /Réglages > Kiwi Pro > Réseau local/.test(pb), 'C2 · permission réseau refusée : dernière IP seulement et explication visible');
   ok(/function viaRelayOrFail/.test(pb) && /return j \? bridgePrintNow\(bytes, target\) : viaRelayOrFail\(bytes, target, ref\);/.test(pb), 'C2 · sans pont local, bridgePrintBytes passe par le relais');

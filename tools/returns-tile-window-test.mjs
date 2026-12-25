@@ -44,8 +44,12 @@ const page = fs.readFileSync('assets/pages-pro/boutique-promos-returns.js', 'utf
 const load = page.slice(page.indexOf('  let ledgerChanged ='), page.indexOf('  function loadLiveCredits()'));
 let selected = [100,200];
 const pageReads = [];
-const pageCtx = vm.createContext({ rxView: { selectedPeriod: () => selected }, injectedLedger: { readReturnsLedger: async (slug, period) => { pageReads.push(period); return []; } }, document: { querySelector: () => null } });
-vm.runInContext("let returnsLoading = false, returnsState = '', returnsServer = false, liveReturns = [], liveReturnsSlug = 'shop'; const handlers = {};\n" + load.replace("import('../returns-ledger.js')", 'Promise.resolve(injectedLedger)') + '\nthis.load = loadReturnsLedger;', pageCtx);
+/* The real « is Returns on screen » helper travels with the reader. */
+const onReturns = page.match(/^  const onReturns = .*$/m);
+assert.ok(onReturns, 'the reader repaints through onReturns()');
+const screen = { Kiwi: { activePage: 'returns' } };
+const pageCtx = vm.createContext({ rxView: { selectedPeriod: () => selected }, injectedLedger: { readReturnsLedger: async (slug, period) => { pageReads.push(period); return []; } }, document: { querySelector: () => ({}) }, window: screen, repaints: 0 });
+vm.runInContext("let returnsLoading = false, returnsState = '', returnsServer = false, liveReturns = [], liveReturnsSlug = 'shop'; const handlers = { 'nav-returns': () => { repaints++; } };\n" + onReturns[0] + '\n' + load.replace("import('../returns-ledger.js')", 'Promise.resolve(injectedLedger)') + '\nthis.load = loadReturnsLedger;', pageCtx);
 await pageCtx.load('shop');
 await pageCtx.load('shop');
 assert.equal(pageReads.length, 1, 'same period reuses ready page');
@@ -53,6 +57,12 @@ selected = [0,200];
 await pageCtx.load('shop');
 assert.equal(pageReads.length, 2, 'selector change refreshes a ready page');
 assert.deepEqual(pageReads[1], [0,200]);
+assert.equal(pageCtx.repaints, 1, 'the first read repaints the Returns page on screen');
+screen.Kiwi.activePage = 'equipe';
+selected = [50,200];
+pageCtx.injectedLedger.readReturnsLedger = async () => [{ id: 'new' }];
+await pageCtx.load('shop');
+assert.equal(pageCtx.repaints, 1, 'new rows never bring back a page that was left');
 // A live period stays open-ended, so a moving clock does not defeat the minute cache.
 window.KiwiDateRange = { bounds: () => [200, Infinity] };
 cache.delete('kiwi:returnsLedger');

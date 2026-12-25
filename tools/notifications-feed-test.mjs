@@ -150,6 +150,7 @@ await ok('the incident words match what the print watch writes', () => {
   assert.equal(printIncidentKind(title('offline') + ' · shop'), 'offline');
   assert.equal(printIncidentKind(title('stuck') + ' · shop'), 'stuck');
   assert.equal(printIncidentKind(title('slow') + ' · shop'), '');
+  assert.equal(printIncidentKind(title('direct') + ' · shop'), 'direct', 'an iPad that could not reach its printer');
   assert.deepEqual(TRAINING_VOIDS, ['onboarding', 'formation', 'test', 'training']);
 });
 await ok('no client name, phone, reason or approver leaves the server', async () => {
@@ -210,7 +211,7 @@ await ok('the drawer says it in three languages, with the right plural and the w
     const h = F.itemHtml({ kind: 'print-failed', n: 2, at: now - 600e3, nav: { action: 'nav-terminaux' } }, now);
     assert.ok(h.includes(many) && h.includes(view) && h.includes('data-notif-go="nav-terminaux"'), lang);
     assert.equal(F.itemHtml({ kind: 'unknown-kind', n: 3 }, now), '', 'an unknown kind from a newer server shows nothing');
-    for (const [kind, extra] of [['print-incident', { sub: 'offline' }], ['print-incident', { sub: 'stuck' }], ['till-offline', { label: 'Caisse' }], ['web-orders', { oldest: now - 3600e3 }],
+    for (const [kind, extra] of [['print-incident', { sub: 'offline' }], ['print-incident', { sub: 'stuck' }], ['print-incident', { sub: 'direct' }], ['till-offline', { label: 'Caisse' }], ['web-orders', { oldest: now - 3600e3 }],
       ['orders-pending', {}], ['approvals', {}], ['z-gap', { day: '2026-11-30', cents: 6000, reported: 56000, server: 50000, missing: 2 }], ['bookings', {}], ['voids', { cents: 15050 }], ['kitchen-voids', { cents: 17000 }], ['refunds', { cents: 2500 }]]) {
       const html = F.itemHtml({ kind, n: 1, at: now - 600e3, ...extra }, now);
       assert.ok(html.includes('class="notif'), lang + ' ' + kind);

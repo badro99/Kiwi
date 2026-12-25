@@ -15,6 +15,7 @@
 
 import { mergeDocs, materialize } from './_rules-catalog.js';
 import { loadParts, packCatalog, runCatalogWrite } from './_catalog-parts.js';
+import { poke } from './_live.js';
 
 const SHARED = 'sharedCatalog';
 const shares = (features) => {
@@ -126,7 +127,7 @@ export async function syncFamily(env, merchant, data, sanitize) {
           .bind(packed.head, rev, now, m, Number(r.rev) || 0), r.split)
         : await runCatalogWrite(env.DB, m, packed, env.DB.prepare('INSERT OR IGNORE INTO catalogs (merchant, data, rev, updated_ts) VALUES (?, ?, ?, ?)')
           .bind(m, packed.head, rev, now), false);
-      if (write && write.meta && Number(write.meta.changes) === 1) { synced.push(m); break; }
+      if (write && write.meta && Number(write.meta.changes) === 1) { synced.push(m); await poke(env, m, 'catalog'); break; }
     }
   }
   return { synced };

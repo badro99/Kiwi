@@ -125,6 +125,17 @@ check(response.status === 200 && body.slots.length === 0, 'a configured day with
 db.team.shifts['staff-1'][date] = { start:'09:00', end:'18:00' };
 response = await callGet(`merchant=test-shop&service=svc-cut&date=${date}&partySize=4`); body = await response.json();
 check(response.status === 200 && body.slots.length > 0, 'a scheduled floor shift restores covered slots');
+/* 25 déc. 2026 : un dernier jour prévu, et des services déjà posés après lui (assets/team/leaving.js). */
+db.team.members.push({ id:'staff-2', function:'Serveur' }); db.team.shifts['staff-2'] = { [date]: { off:true } };
+db.team.members[0].lastDay = date;
+response = await callGet(`merchant=test-shop&service=svc-cut&date=${date}&partySize=4`); body = await response.json();
+check(response.status === 200 && body.slots.length > 0, 'the last day itself is still covered');
+db.team.members[0].lastDay = '2026-01-01';
+response = await callGet(`merchant=test-shop&service=svc-cut&date=${date}&partySize=4`); body = await response.json();
+check(response.status === 200 && body.slots.length === 0, 'a shift planned after the last day of a waiter covers nobody');
+delete db.team.shifts['staff-2'];
+response = await callGet(`merchant=test-shop&service=svc-cut&date=${date}&partySize=4`); body = await response.json();
+check(response.status === 200 && body.slots.length > 0, '…and alone it does not make the day a planned one, as once they have left');
 db.doc.settings.staffingEnabled = false;
 
 const request = { merchant:'test-shop', ref:'public-ref-0001', serviceId:'svc-cut', startAt:slot.startAt, partySize:4, customer:{ name:'Nora', phone:'+49 179 5241112', email:'' } };

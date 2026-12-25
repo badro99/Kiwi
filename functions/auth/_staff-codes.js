@@ -1,4 +1,6 @@
 // Versioned staff credentials. No schema change; legacy plaintext is read during transition.
+import Catalog from '../../assets/permissions-catalog.js';
+import { teamRemovedIds } from './_team-left.js';
 const enc = new TextEncoder(), dec = new TextDecoder();
 const b64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const un64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -134,7 +136,49 @@ async function lookup(env, merchants, code) {
     }
     delete row.pin;
   }
-  return rows;
+  const over = new Map();
+  for (const merchant of new Set(rows.map((row) => row.merchant))) over.set(merchant, await endedStaff(env, merchant));
+  return rows.filter((row) => !over.get(row.merchant).has(row.id));
+}
+const nameOf = (m) => Catalog.normRole(`${m.firstName || ''} ${m.lastName || ''}`);
+/* Pour chacun, les lignes qui portent son code, sous toutes ses empreintes. Aucune : son code n'est plus lisible, ou il a été
+ * changé sans que sa fiche le sache (admin/_pin-change.js, quand la console ne retrouve pas le membre). */
+async function rowsByCode(env, merchant, people, rows) {
+  const out = [];
+  for (const member of (await codeDocument(env, merchant, 'team', { members: people })).members) {
+    const code = String(member.pinCode || member.password || '').trim(), pins = valid(code) ? [code, ...await pinHashes(env, merchant, code)] : [];
+    out.push({ name: nameOf(member), rows: rows.filter((row) => pins.includes(row.pin)) });
+  }
+  return out;
+}
+/* Les lignes staff_pins qui s'arrêtent avec ces personnes : toutes celles à leur nom, et celle du code de leur fiche, qu'elles
+ * connaissent même si quelqu'un d'autre l'a reçu. L'un des deux suffit : une fiche peut être en retard sur sa ligne (un code
+ * changé ou saisi en console, un nom corrigé depuis). Pour les collègues qui restent (`staying`), deux exceptions :
+ *   la ligne à leur nom et à leur code ;
+ *   toute ligne à leur nom si celle-là manque, car ce peut être la seule qu'ils ont. Sauf celle qui porte à la fois le nom et
+ *   le code de qui part.
+ * Jamais une ligne de propriétaire : un salarié a pu recevoir les mêmes quatre chiffres, et le patron resterait dehors. */
+export async function staffRowsOf(env, merchant, people, staying) {
+  if (!people.length) return [];
+  const rows = ((await env.DB.prepare('SELECT id, pin, name, role FROM staff_pins WHERE merchant = ?').bind(merchant).all()).results || [])
+    .filter((row) => !Catalog.ownerTitle(row.role)).map((row) => ({ ...row, name: Catalog.normRole(row.name) }));
+  const own = (p) => p.rows.filter((row) => row.name === p.name);   // à son nom et à son code
+  const theirs = await rowsByCode(env, merchant, people, rows), called = new Set(theirs.map((p) => p.name).filter(Boolean));
+  const found = rows.filter((row) => called.has(row.name) || theirs.some((p) => p.rows.includes(row))), names = new Set(found.map((row) => row.name));
+  const others = await rowsByCode(env, merchant, staying.filter((m) => names.has(nameOf(m))), rows);   // seuls comptent ceux qui portent un de ces noms
+  const sure = new Set(theirs.flatMap(own)), kept = new Set(others.flatMap(own)), unsure = new Set(others.filter((p) => !own(p).length).map((p) => p.name));
+  return found.filter((row) => !kept.has(row) && (sure.has(row) || !unsure.has(row.name))).map((row) => String(row.id));
+}
+/* Celles de qui a passé son dernier jour (_team-left.js), tant qu'aucun enregistrement ne l'a sorti de l'équipe.
+ * `accessEnds` n'est écrit que si quelqu'un a un départ prévu : pour toutes les autres boutiques, une lecture qui ne
+ * rend rien. Une base muette se dit à l'appelant, qui refuse ; un document illisible ne ferme pas la boutique. */
+export async function endedStaff(env, merchant, now = Date.now()) {
+  const team = await env.DB.prepare(`SELECT data FROM store_docs WHERE merchant = ? AND feature = 'team' AND instr(data, '"accessEnds"') > 0`).bind(merchant).first();
+  let doc = null;
+  try { doc = team && JSON.parse(team.data); } catch (_) { /* illisible */ }
+  const gone = teamRemovedIds(doc, now), here = (doc && Array.isArray(doc.members) ? doc.members : []).filter((m) => m && typeof m === 'object');
+  const over = (m) => gone.has(String(m.id || ''));
+  return new Set(await staffRowsOf(env, merchant, here.filter(over), here.filter((m) => !over(m))));
 }
 export async function matchingStaffCodes(env, merchant, code) {
   return lookup(env, [merchant], code);

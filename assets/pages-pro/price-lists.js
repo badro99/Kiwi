@@ -371,14 +371,18 @@
   }
   const failToast = (e) => toast(errorText(e && e.code), { type: 'error' });
 
+  /* Après une attente, on ne redessine que si la page est encore à l'écran : appPage() l'y ramènerait (24 déc. 2026). */
+  const here = () => window.Kiwi.activePage === 'pricelists';
+  const repaint = () => { if (here()) render(); };
   async function openList(id) {
+    if (!here()) return;
     state.open = id; state.draft = {}; state.invalid = new Set(); state.query = ''; state.prices = null;
     render();
     try {
       const rows = await API().listPrices(id);
       state.prices = new Map(rows.filter((r) => !r.variantKey).map((r) => [r.itemKey, r.cents]));
     } catch (e) { state.prices = new Map(); failToast(e); }
-    if (state.open === id) render();
+    if (state.open === id) repaint();
   }
   async function loadClients() {
     try { state.clients = await API().clients(); } catch (_) { state.clients = []; }
@@ -392,7 +396,7 @@
     render();
     await ensureApi();
     await loadLists();
-    render();
+    repaint();
   };
   handlers['pl-tab'] = async (el, arg) => {
     const k = argOf(el, arg);
@@ -400,7 +404,7 @@
     state.tab = TABS.includes(k) ? k : 'lists'; state.open = null; state.draft = {}; state.invalid = new Set(); state.query = ''; state.itemData = null;
     if (state.tab === 'clients') { render(); await loadClients(); }
     if (state.tab === 'sales') { state.sales = null; render(); try { state.sales = await API().sales(30); } catch (_) { state.sales = { error: true }; } }
-    render();
+    repaint();
   };
   handlers['pl-open'] = (el, arg) => openList(argOf(el, arg));
   handlers['pl-back'] = () => {
@@ -449,7 +453,7 @@
     const cur = nm(state.lists.find((l) => l.isMain));
     const name = window.prompt(L('Nom du tarif principal', 'Main price list name', 'اسم التسعيرة الأساسية'), cur);
     if (name == null || !name.trim()) return;
-    try { await API().update('main', { name: name.trim() }); await loadLists(); render(); } catch (e) { failToast(e); }
+    try { await API().update('main', { name: name.trim() }); await loadLists(); repaint(); } catch (e) { failToast(e); }
   };
 
   handlers['pl-save-meta'] = async (el, arg) => {
@@ -463,7 +467,7 @@
     try {
       await API().update(id, patch);
       toast(L('Tarif enregistré', 'Price list saved', 'تم حفظ التسعيرة'), { type: 'success' });
-      await loadLists(); render();
+      await loadLists(); repaint();
     } catch (e) { failToast(e); }
   };
 
@@ -485,7 +489,7 @@
       rows.forEach((r) => { if (r.price == null) state.prices.delete(r.itemKey); else state.prices.set(r.itemKey, r.price); });
       state.draft = {};
       toast(L('Prix enregistrés', 'Prices saved', 'تم حفظ الأثمان'), { type: 'success', desc: L(`${out.written} posés, ${out.removed} revenus au principal.`, `${out.written} set, ${out.removed} back to main.`, `${out.written} محدد، ${out.removed} رجع للأساسي.`) });
-      render();
+      repaint();
     } catch (e) { if (btn) btn.disabled = false; failToast(e); }
   };
 
@@ -544,14 +548,14 @@
         try { m.close(); } catch (_) {}
         toast(out.archived ? L('Tarif archivé', 'Price list archived', 'تمت أرشفة التسعيرة') : L('Tarif retiré', 'Price list removed', 'تم حذف التسعيرة'), { type: 'success' });
         state.open = null; state.draft = {};
-        await loadLists(); render();
+        await loadLists(); repaint();
       } catch (err) { go.disabled = false; failToast(err); }
     });
   };
 
   handlers['pl-item'] = async (el, arg) => {
     const id = argOf(el, arg);
-    try { state.itemData = await API().itemPrices(id); state.query = ''; render(); } catch (e) { failToast(e); }
+    try { state.itemData = await API().itemPrices(id); state.query = ''; repaint(); } catch (e) { failToast(e); }
   };
 
   handlers['pl-client-add'] = async (el, arg) => {
@@ -561,12 +565,12 @@
     try {
       await API().assignClient(clientId, sel.value);
       state.clientQuery = '';
-      await loadClients(); await loadLists(); render();
+      await loadClients(); await loadLists(); repaint();
       toast(L('Tarif attribué', 'Price list assigned', 'تم ربط التسعيرة'), { type: 'success', desc: L('Il s’appliquera tout seul à la caisse et sur ses factures.', 'It will apply automatically at the till and on invoices.', 'ستُطبّق تلقائياً في الصندوق وفي الفواتير.') });
     } catch (e) { failToast(e); }
   };
   handlers['pl-client-del'] = async (el, arg) => {
     const clientId = argOf(el, arg);
-    try { await API().assignClient(clientId, null); await loadClients(); await loadLists(); render(); } catch (e) { failToast(e); }
+    try { await API().assignClient(clientId, null); await loadClients(); await loadLists(); repaint(); } catch (e) { failToast(e); }
   };
 })();

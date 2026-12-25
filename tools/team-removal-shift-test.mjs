@@ -1,5 +1,8 @@
 #!/usr/bin/env node
+import vm from 'node:vm';
 import teamTestSource from './team-test-source.cjs';
+import { dashboard } from './payroll-harness.mjs';
+import Catalog from '../assets/permissions-catalog.js';
 /* Équipe · retirer quelqu'un en plein service clôt son pointage.
  *
  * 2026-10-12. Un salarié retiré pendant son service gardait son pointage
@@ -36,6 +39,7 @@ CREATE TABLE accounts (id TEXT PRIMARY KEY, email TEXT, business TEXT, salt TEXT
 CREATE TABLE merchant_config (merchant TEXT PRIMARY KEY, features TEXT, plan TEXT, type TEXT, account_id TEXT, name TEXT, status TEXT, till_epoch INTEGER NOT NULL DEFAULT 0, updated_ts INTEGER);
 CREATE TABLE store_docs (merchant TEXT, feature TEXT, data TEXT, rev INTEGER, updated_ts INTEGER, PRIMARY KEY (merchant, feature));
 CREATE TABLE session_locks (sid TEXT PRIMARY KEY, account_id TEXT NOT NULL, locked_ts INTEGER NOT NULL);
+CREATE TABLE session_tiers (sid TEXT PRIMARY KEY, account_id TEXT NOT NULL, tier TEXT NOT NULL, staff_id TEXT, updated_ts INTEGER NOT NULL);
 CREATE TABLE staff_pins (id TEXT PRIMARY KEY, merchant TEXT, pin TEXT, name TEXT, role TEXT, created_ts INTEGER);
 CREATE TABLE employee_auth_versions (merchant TEXT NOT NULL, member_id TEXT NOT NULL, auth_version INTEGER NOT NULL DEFAULT 0, pin_digest TEXT NOT NULL, updated_ts INTEGER NOT NULL, PRIMARY KEY (merchant, member_id));
 CREATE TABLE pair_attempts (ip TEXT PRIMARY KEY, fails INTEGER, first_ts INTEGER, blocked_until INTEGER);
@@ -127,12 +131,45 @@ const gone2 = now - 5 * M;
 }
 
 /* 5 · Le tableau de bord prévient, et ne refusionne pas les heures d'un retiré */
+for (const lang of ['fr', 'en', 'ar']) {
+  const { core, key, state, context } = dashboard(lang, '2026-10-07T12:00:00Z');
+  state.byVenue[key] = [{ id: 'on', firstName: 'Nadia' }, { id: 'off', firstName: 'Omar' }];
+  /* La fenêtre, en papier : ses éléments gardent ce que team/leaving.js y pose. */
+  const box = (nodes) => ({ close() {}, el: { querySelector: (s) => (s in nodes ? nodes[s] : (nodes[s] = { value: '2026-10-07', style: {}, listeners: {}, addEventListener(t, f) { this.listeners[t] = f; }, setAttribute() {}, removeAttribute() {} })) } });
+  let body = '', nodes;
+  const live = [{ id: 'on', status: 'on-duty', since: Date.parse('2026-10-07T08:30:00Z') }, { id: 'off', status: 'off-duty', since: Date.parse('2026-10-07T08:30:00Z') }];
+  context.KiwiTeamParts.leaving.create({ ...core, memberState: context.Kiwi.__teamMemberState, rolePreview: () => '', live: () => ({ members: live }), done() {},
+    modal: (o) => { body = o.body; nodes = {}; if (!/data-kt-del-onduty/.test(body)) nodes['[data-kt-del-onduty]'] = null; return box(nodes); } });
+  const at = new Date(live[0].since), hm = String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0');
+  core.handlers['kt-delete-member'](null, 'on');
+  const said = /<p[^>]*data-kt-del-onduty>([^<]*)<\/p>/.exec(body);
+  check(said && said[1].includes(hm), `[${lang}] the remove dialog says they are on duty since ${hm}`);
+  nodes['[data-kt-last]'].value = '2026-10-31'; nodes['[data-kt-last]'].listeners.input();
+  check(nodes['[data-kt-del-onduty]'].hidden === true, `[${lang}] a later last day closes no shift today, the warning goes`);
+  core.handlers['kt-delete-member'](null, 'off');
+  check(!/data-kt-del-onduty/.test(body), `[${lang}] nothing about a shift for somebody who is not on duty`);
+  /* Le code d'un propriétaire ne s'arrête pas avec sa fiche (functions/auth/_staff-codes.js › staffRowsOf) : la fenêtre ne le promet pas, et dit où l'enlever. */
+  const promises = { fr: /code (s’arrête|marche)/, en: /code (stops|works)/, ar: /الرمز/ }[lang];
+  const says = (title, day) => {
+    state.byVenue[key][1].function = title; core.handlers['kt-delete-member'](null, 'off');
+    nodes['[data-kt-last]'].value = day; nodes['[data-kt-last]'].listeners.input();
+    return [promises.test(nodes['[data-kt-last-said]'].textContent), /<p[^>]*data-kt-last-owner>[^<]+<\/p>/.test(body)];
+  };
+  for (const day of ['2026-10-07', '2026-10-31']) {
+    check(['Propriétaire ', ...Catalog.OWNER_TITLE_LIST].every((title) => String(says(title, day)) === 'false,true'), `[${lang}] an owner’s code goes on after ${day}, and the dialog says so`);
+    check(['Vendeur', 'Directeur', 'Manager', ''].every((title) => String(says(title, day)) === 'true,false'), `[${lang}] everybody else’s stops (${day})`);
+  }
+}
 {
-  const src = teamTestSource();
-  const onDuty = [...src.matchAll(/delOnDuty:\s*\(hm\)\s*=>\s*`([^`]*)`/g)].map((m) => m[1]);
-  check(onDuty.length === 3 && onDuty.every((s) => s.includes('${hm}')), 'the remove dialog says « on duty since HH:MM » in FR, EN and AR');
-  check(/const live = \(liveTeam\.members \|\| \[\]\)\.find\(\(x\) => x && x\.id === id\);/.test(src) && /\$\{esc\(T\.delDesc\)\}<\/p>\$\{onDuty\}/.test(src), 'and shows it only for a member the live channel reports on duty');
-  check(/if \(gone\.has\(memberId\)\) return;/.test(src), 'the live poller no longer merges a removed member\'s hours back');
+  const source = teamTestSource(), start = source.indexOf('  function pollLiveTeam('), hours = { hoursByVenue: { v: {} }, removedByVenue: { v: [{ id: 'erased', ts: 1 }, { id: 'left', ts: 1 }] }, formerByVenue: { v: [{ id: 'left', lastDay: '2026-10-06' }] } };
+  let depth = 0, end = source.indexOf('{', start); do { if (source[end] === '{') depth++; else if (source[end] === '}') depth--; end++; } while (depth);
+  const page = vm.createContext({ document: { hidden: false }, liveTeamBusy: false, isCustomVenue: () => true, teamSlug: () => 'shop', teamVenueKey: () => 'v', liveTeamSignature: '', liveTeamRoster: '', liveTeamHoursOnly: false, liveTeamDelay: 1000, LIVE_TEAM_FAST_MS: 1000,
+    fetchDeadline: async () => ({ ok: true, json: async () => ({ ok: true, merchant: 'shop', members: [], pointedHours: { erased: { '2026-10-06': 8 }, left: { '2026-10-06': 7 } } }) }),
+    memberState: { resetReadFailure() {}, current: () => hours }, window: { __kiwiTeamV2: hours }, noteProfileState() {}, persistTeams() {}, applyLiveTeam() {}, teamReadTimedOut() {} });
+  vm.runInContext(source.slice(start, end), page);
+  await page.pollLiveTeam();
+  check(!hours.hoursByVenue.v.erased, 'the live poller no longer merges the hours of somebody erased back');
+  check(hours.hoursByVenue.v.left['2026-10-06'] === 7, 'and still brings the ones of somebody who left: they are owed');
 }
 
 console.log(`\nteam-removal-shift: ${checks} passed, 0 failed`);

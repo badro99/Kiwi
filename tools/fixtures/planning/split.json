@@ -1,7 +1,7 @@
 {
-  "sha256": "29d8dda0ac65f91dfb9cc02cb1439a29da4627cc1f4c96d094518410a0cac152",
+  "sha256": "5982b568d410a560313d7e3349e9b61e25397f969b5531cb13c0fa6062f6023e",
   "imports": "import { createCorrections } from './planning/corrections.js';\nimport { createPayrollView } from './planning/payroll-view.js';\nimport { createOptimiser } from './planning/optimiser.js';\nimport { createCsvImport } from './planning/csv-import.js';\nimport { createShiftEditor } from './planning/shift-editor.js';\n",
-  "bindings": "  const corrections = createCorrections({ Kiwi: Kiwi, dateLocale: dateLocale, esc: esc, fetchDeadline: fetchDeadline, handlers: handlers, pad: pad, render: render, toast: toast, trLang: trLang });\n  const payrollView = createPayrollView({ AVATAR_COLORS: AVATAR_COLORS, IC: IC, Kiwi: Kiwi, buildPeriod: buildPeriod, correctionsHtml: (...args) => corrections.correctionsHtml(...args), deferredMark: (...args) => corrections.deferredMark(...args), esc: esc, dateLocale: dateLocale, fmtHours: fmtHours, fmtMad: fmtMad, fmtPay: fmtPay, getHours: getHours, getMembers: getMembers, handlers: handlers, hourlyPayFor: hourlyPayFor, initials: initials, jobName: jobName, live: live, memberFullName: memberFullName, pad: pad, payCents: payCents, payrollFigures: payrollFigures, periodNavigatorHtml: periodNavigatorHtml, periodPillsHtml: periodPillsHtml, render: render, renderPlanningPane: renderPlanningPane, saveCustomTeams: saveCustomTeams, shiftHours: shiftHours, svgIcon: svgIcon, t: t, teamKey: teamKey, toISO: toISO, trLang: trLang });\n  const optimiser = createOptimiser({ esc: esc, handlers: handlers, jobName: jobName, memberFullName: memberFullName, modal: modal, payrollAccess: payrollAccess, planningContext: planningContext, planningCopy: planningCopy, planningHolidaysByDay: planningHolidaysByDay, planningHoursKey: planningHoursKey, render: render, saveCustomTeams: saveCustomTeams, t: t, toast: toast, trLang: trLang });\n  const csvImport = createCsvImport({ Kiwi: Kiwi, esc: esc, getMembers: getMembers, handlers: handlers, live: live, lockBucket: lockBucket, memberFullName: memberFullName, modal: modal, pad: pad, render: render, saveCustomTeams: saveCustomTeams, teamKey: teamKey, trLang: trLang });\n  const shiftEditor = createShiftEditor({ AVATAR_COLORS: AVATAR_COLORS, HHMM_RE: HHMM_RE, addDays: addDays, applyLiveTeam: applyLiveTeam, buildPeriod: buildPeriod, compactPeriods: compactPeriods, dateLocale: dateLocale, esc: esc, fmtDur: fmtDur, fmtHours: fmtHours, fmtPay: fmtPay, fromISO: fromISO, getMembers: getMembers, getShifts: getShifts, handlers: handlers, hourlyPayFor: hourlyPayFor, initials: initials, jobName: jobName, live: live, memberFullName: memberFullName, normShift: normShift, payCents: payCents, saveCustomTeams: saveCustomTeams, shiftHours: shiftHours, shiftIsNextDay: shiftIsNextDay, shiftMinutes: shiftMinutes, t: t, teamKey: teamKey, toISO: toISO, toast: toast, trLang: trLang, visibleDays: visibleDays });\n  function deferredMark(...args) { return corrections.deferredMark(...args); }\n  function correctionsHtml(...args) { return corrections.correctionsHtml(...args); }\n  function renderHoursPane(...args) { return payrollView.renderHoursPane(...args); }\n  function updateHourTotals(...args) { return payrollView.updateHourTotals(...args); }\n  function payTiles(...args) { return payrollView.payTiles(...args); }\n  function payrollAccess(...args) { return payrollView.payrollAccess(...args); }\n  function renderPayrollBody(...args) { return payrollView.renderPayrollBody(...args); }\n  function renderCommissionsPane(...args) { return payrollView.renderCommissionsPane(...args); }\n  function commissionsOn(...args) { return payrollView.commissionsOn(...args); }\n  function commissionsLabel(...args) { return payrollView.commissionsLabel(...args); }\n  function forgetCommissions(...args) { return payrollView.forgetCommissions(...args); }\n  function fairScheduleCopy(...args) { return optimiser.fairScheduleCopy(...args); }\n  function optimizationCopy(...args) { return optimiser.optimizationCopy(...args); }\n  function closeShiftPop(...args) { return shiftEditor.closeShiftPop(...args); }\n  function planCellHtml(...args) { return shiftEditor.planCellHtml(...args); }\n  function planDaysHtml(...args) { return shiftEditor.planDaysHtml(...args); }\n  function shiftCellInner(...args) { return shiftEditor.shiftCellInner(...args); }\n  function shiftCellTitle(...args) { return shiftEditor.shiftCellTitle(...args); }\n\n",
+  "bindings": "  const corrections = createCorrections({ Kiwi: Kiwi, dateLocale: dateLocale, esc: esc, fetchDeadline: fetchDeadline, handlers: handlers, pad: pad, render: render, toast: toast, trLang: trLang });\n  const payrollView = createPayrollView({ AVATAR_COLORS: AVATAR_COLORS, IC: IC, Kiwi: Kiwi, buildPeriod: buildPeriod, correctionsHtml: (...args) => corrections.correctionsHtml(...args), deferredMark: (...args) => corrections.deferredMark(...args), esc: esc, dateLocale: dateLocale, fmtHours: fmtHours, fmtMad: fmtMad, fmtPay: fmtPay, getHours: getHours, getFormer: getFormer, getMembers: getMembers, handlers: handlers, hourlyPayFor: hourlyPayFor, initials: initials, isRated: isRated, jobName: jobName, live: live, memberFullName: memberFullName, pad: pad, paidMembers: paidMembers, lastDayTag: lastDayTag, fixLastDay: fixLastDay, payCents: payCents, payrollFigures: payrollFigures, periodNavigatorHtml: periodNavigatorHtml, periodPillsHtml: periodPillsHtml, rates: rates, render: render, renderPlanningPane: renderPlanningPane, saveCustomTeams: saveCustomTeams, shiftHours: shiftHours, svgIcon: svgIcon, t: t, teamKey: teamKey, toISO: toISO, trLang: trLang });\n  const optimiser = createOptimiser({ esc: esc, handlers: handlers, jobName: jobName, memberFullName: memberFullName, modal: modal, payAt: payAt, payrollAccess: payrollAccess, planningContext: planningContext, planningCopy: planningCopy, planningHolidaysByDay: planningHolidaysByDay, planningHoursKey: planningHoursKey, render: render, saveCustomTeams: saveCustomTeams, t: t, toast: toast, trLang: trLang });\n  const csvImport = createCsvImport({ Kiwi: Kiwi, esc: esc, getFormer: getFormer, getMembers: getMembers, handlers: handlers, live: live, lockBucket: lockBucket, memberFullName: memberFullName, modal: modal, pad: pad, render: render, saveCustomTeams: saveCustomTeams, teamKey: teamKey, trLang: trLang });\n  const shiftEditor = createShiftEditor({ AVATAR_COLORS: AVATAR_COLORS, HHMM_RE: HHMM_RE, addDays: addDays, applyLiveTeam: applyLiveTeam, buildPeriod: buildPeriod, compactPeriods: compactPeriods, dateLocale: dateLocale, esc: esc, fmtDur: fmtDur, fmtHours: fmtHours, fmtPay: fmtPay, fromISO: fromISO, getMembers: getMembers, getShifts: getShifts, handlers: handlers, hourlyPayFor: hourlyPayFor, initials: initials, isRated: isRated, jobName: jobName, live: live, memberFullName: memberFullName, normShift: normShift, payCents: payCents, saveCustomTeams: saveCustomTeams, shiftHours: shiftHours, shiftIsNextDay: shiftIsNextDay, shiftMinutes: shiftMinutes, t: t, teamKey: teamKey, toISO: toISO, toast: toast, trLang: trLang, visibleDays: visibleDays });\n  function deferredMark(...args) { return corrections.deferredMark(...args); }\n  function correctionsHtml(...args) { return corrections.correctionsHtml(...args); }\n  function renderHoursPane(...args) { return payrollView.renderHoursPane(...args); }\n  function updateHourTotals(...args) { return payrollView.updateHourTotals(...args); }\n  function payTiles(...args) { return payrollView.payTiles(...args); }\n  function payrollAccess(...args) { return payrollView.payrollAccess(...args); }\n  function renderPayrollBody(...args) { return payrollView.renderPayrollBody(...args); }\n  function renderCommissionsPane(...args) { return payrollView.renderCommissionsPane(...args); }\n  function commissionsOn(...args) { return payrollView.commissionsOn(...args); }\n  function commissionsLabel(...args) { return payrollView.commissionsLabel(...args); }\n  function forgetCommissions(...args) { return payrollView.forgetCommissions(...args); }\n  function fairScheduleCopy(...args) { return optimiser.fairScheduleCopy(...args); }\n  function optimizationCopy(...args) { return optimiser.optimizationCopy(...args); }\n  function closeShiftPop(...args) { return shiftEditor.closeShiftPop(...args); }\n  function planCellHtml(...args) { return shiftEditor.planCellHtml(...args); }\n  function planDaysHtml(...args) { return shiftEditor.planDaysHtml(...args); }\n  function shiftCellInner(...args) { return shiftEditor.shiftCellInner(...args); }\n  function shiftCellTitle(...args) { return shiftEditor.shiftCellTitle(...args); }\n\n",
   "anchor": "  /* Paie & planning ouvre sur le PLANNING",
   "old": "    isShiftPopOpen: () => !!shiftPop,",
   "replacement": "    isShiftPopOpen: () => shiftEditor.isShiftPopOpen(),",
@@ -32,8 +32,8 @@
       "suffix": "\n  return Object.freeze({ deferredMark, correctionsHtml });\n}\n",
       "fragments": [
         {
-          "start": 5429,
-          "end": 9337,
+          "start": 5507,
+          "end": 9415,
           "marker": "  /* planning-part:corrections:0 */\n",
           "offset": 363,
           "length": 3908
@@ -56,19 +56,25 @@
         "fmtHours",
         "fmtMad",
         "fmtPay",
+        "fixLastDay",
+        "getFormer",
         "getHours",
         "getMembers",
         "handlers",
         "hourlyPayFor",
         "initials",
+        "isRated",
         "jobName",
+        "lastDayTag",
         "live",
         "memberFullName",
         "pad",
+        "paidMembers",
         "payCents",
         "payrollFigures",
         "periodNavigatorHtml",
         "periodPillsHtml",
+        "rates",
         "render",
         "renderPlanningPane",
         "saveCustomTeams",
@@ -93,43 +99,43 @@
         "__kiwiRole",
         "__kiwiTeamV2"
       ],
-      "prefix": "/* Planning payroll-view. Exports: renderHoursPane, updateHourTotals, payTiles, payrollAccess, renderPayrollBody.\n * Reads injected helpers: AVATAR_COLORS, IC, Kiwi, buildPeriod, correctionsHtml, dateLocale, deferredMark, esc, fmtHours, fmtMad, fmtPay, getHours, getMembers, handlers, hourlyPayFor, initials, jobName, live, memberFullName, pad, payCents, payrollFigures, periodNavigatorHtml, periodPillsHtml, render, renderPlanningPane, saveCustomTeams, shiftHours, svgIcon, t, teamKey, toISO, trLang.\n * Reads window: KiwiConfig, KiwiVenue, __kiwiRole, __kiwiTeamV2. Mutable UI state is private to this factory. */\nexport function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correctionsHtml, dateLocale, deferredMark, esc, fmtHours, fmtMad, fmtPay, getHours, getMembers, handlers, hourlyPayFor, initials, jobName, live, memberFullName, pad, payCents, payrollFigures, periodNavigatorHtml, periodPillsHtml, render, renderPlanningPane, saveCustomTeams, shiftHours, svgIcon, t, teamKey, toISO, trLang }) {\n",
+      "prefix": "/* Planning payroll-view. Exports: renderHoursPane, updateHourTotals, payTiles, payrollAccess, renderPayrollBody.\n * Reads injected helpers: AVATAR_COLORS, IC, Kiwi, buildPeriod, correctionsHtml, dateLocale, deferredMark, esc, fmtHours, fmtMad, fmtPay, fixLastDay, getFormer, getHours, getMembers, handlers, hourlyPayFor, initials, isRated, jobName, lastDayTag, live, memberFullName, pad, paidMembers, payCents, payrollFigures, periodNavigatorHtml, periodPillsHtml, rates, render, renderPlanningPane, saveCustomTeams, shiftHours, svgIcon, t, teamKey, toISO, trLang.\n * Reads window: KiwiConfig, KiwiVenue, __kiwiRole, __kiwiTeamV2. Mutable UI state is private to this factory. */\nexport function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correctionsHtml, dateLocale, deferredMark, esc, fmtHours, fmtMad, fmtPay, fixLastDay, getFormer, getHours, getMembers, handlers, hourlyPayFor, initials, isRated, jobName, lastDayTag, live, memberFullName, pad, paidMembers, payCents, payrollFigures, periodNavigatorHtml, periodPillsHtml, rates, render, renderPlanningPane, saveCustomTeams, shiftHours, svgIcon, t, teamKey, toISO, trLang }) {\n",
       "suffix": "\n  return Object.freeze({ renderHoursPane, updateHourTotals, payTiles, payrollAccess, renderPayrollBody, renderCommissionsPane, commissionsOn, commissionsLabel, forgetCommissions });\n}\n",
       "fragments": [
         {
-          "start": 3279,
-          "end": 5094,
+          "start": 3350,
+          "end": 5172,
           "marker": "  /* planning-part:payroll-view:0 */\n",
-          "offset": 1017,
-          "length": 1815
+          "offset": 1145,
+          "length": 1822
         },
         {
-          "start": 9388,
-          "end": 16920,
+          "start": 9466,
+          "end": 17302,
           "marker": "  /* planning-part:payroll-view:1 */\n",
-          "offset": 2833,
-          "length": 7532
+          "offset": 2968,
+          "length": 7836
         },
         {
-          "start": 71368,
-          "end": 76013,
+          "start": 71844,
+          "end": 76630,
           "marker": "  /* planning-part:payroll-view:2 */\n",
-          "offset": 10366,
-          "length": 4645
+          "offset": 10805,
+          "length": 4786
         },
         {
-          "start": 100875,
-          "end": 104328,
+          "start": 102048,
+          "end": 105618,
           "marker": "  /* planning-part:payroll-view:3 */\n",
-          "offset": 15012,
-          "length": 3453
+          "offset": 15592,
+          "length": 3570
         },
         {
-          "start": 143457,
-          "end": 148433,
+          "start": 144812,
+          "end": 150482,
           "marker": "  /* planning-part:payroll-view:4 */\n",
-          "offset": 18466,
-          "length": 4976
+          "offset": 19163,
+          "length": 5670
         }
       ]
     },
@@ -143,6 +149,7 @@
         "jobName",
         "memberFullName",
         "modal",
+        "payAt",
         "payrollAccess",
         "planningContext",
         "planningCopy",
@@ -167,21 +174,21 @@
         "__kiwiPlanningOptimize",
         "__kiwiTeamV2"
       ],
-      "prefix": "/* Planning optimiser. Exports: fairScheduleCopy, optimizationCopy.\n * Reads injected helpers: esc, handlers, memberFullName, modal, payrollAccess, planningContext, planningCopy, planningHolidaysByDay, planningHoursKey, render, saveCustomTeams, t, toast, trLang.\n * Reads window: KiwiHours, KiwiHoursUI, KiwiNumber, KiwiPlanningCore, __kiwiPlanningFair, __kiwiPlanningOptimize, __kiwiTeamV2. Mutable UI state is private to this factory. */\nexport function createOptimiser({ esc, handlers, jobName = (v) => v, memberFullName, modal, payrollAccess, planningContext, planningCopy, planningHolidaysByDay, planningHoursKey, render, saveCustomTeams, t, toast, trLang }) {\n",
+      "prefix": "/* Planning optimiser. Exports: fairScheduleCopy, optimizationCopy.\n * Reads injected helpers: esc, handlers, memberFullName, modal, payAt, payrollAccess, planningContext, planningCopy, planningHolidaysByDay, planningHoursKey, render, saveCustomTeams, t, toast, trLang.\n * Reads window: KiwiHours, KiwiHoursUI, KiwiNumber, KiwiPlanningCore, __kiwiPlanningFair, __kiwiPlanningOptimize, __kiwiTeamV2. Mutable UI state is private to this factory. */\nexport function createOptimiser({ esc, handlers, jobName = (v) => v, memberFullName, modal, payAt, payrollAccess, planningContext, planningCopy, planningHolidaysByDay, planningHoursKey, render, saveCustomTeams, t, toast, trLang }) {\n",
       "suffix": "\n  return Object.freeze({ fairScheduleCopy, optimizationCopy });\n}\n",
       "fragments": [
         {
-          "start": 23199,
-          "end": 45768,
+          "start": 23581,
+          "end": 46179,
           "marker": "  /* planning-part:optimiser:0 */\n",
-          "offset": 666,
-          "length": 22569
+          "offset": 680,
+          "length": 22598
         },
         {
-          "start": 117377,
-          "end": 124779,
+          "start": 118667,
+          "end": 126069,
           "marker": "  /* planning-part:optimiser:1 */\n",
-          "offset": 23236,
+          "offset": 23279,
           "length": 7402
         }
       ]
@@ -193,6 +200,7 @@
       "deps": [
         "Kiwi",
         "esc",
+        "getFormer",
         "getMembers",
         "handlers",
         "live",
@@ -210,15 +218,15 @@
         "KiwiVenue",
         "__kiwiTeamV2"
       ],
-      "prefix": "/* Planning csv-import. Exports: handler registration.\n * Reads injected helpers: Kiwi, esc, getMembers, handlers, live, lockBucket, memberFullName, modal, pad, render, saveCustomTeams, teamKey, trLang.\n * Reads window: KiwiVenue, __kiwiTeamV2. Mutable UI state is private to this factory. */\nexport function createCsvImport({ Kiwi, esc, getMembers, handlers, live, lockBucket, memberFullName, modal, pad, render, saveCustomTeams, teamKey, trLang }) {\n",
+      "prefix": "/* Planning csv-import. Exports: handler registration.\n * Reads injected helpers: Kiwi, esc, getFormer, getMembers, handlers, live, lockBucket, memberFullName, modal, pad, render, saveCustomTeams, teamKey, trLang.\n * Reads window: KiwiVenue, __kiwiTeamV2. Mutable UI state is private to this factory. */\nexport function createCsvImport({ Kiwi, esc, getFormer, getMembers, handlers, live, lockBucket, memberFullName, modal, pad, render, saveCustomTeams, teamKey, trLang }) {\n",
       "suffix": "\n  return Object.freeze({  });\n}\n",
       "fragments": [
         {
-          "start": 88144,
-          "end": 98973,
+          "start": 89203,
+          "end": 100146,
           "marker": "  /* planning-part:csv-import:0 */\n",
-          "offset": 452,
-          "length": 10829
+          "offset": 474,
+          "length": 10943
         }
       ]
     },
@@ -244,6 +252,7 @@
         "handlers",
         "hourlyPayFor",
         "initials",
+        "isRated",
         "jobName",
         "live",
         "memberFullName",
@@ -276,28 +285,28 @@
         "matchMedia",
         "removeEventListener"
       ],
-      "prefix": "/* Planning shift-editor. Exports: closeShiftPop, planCellHtml, planDaysHtml, shiftCellInner, shiftCellTitle.\n * Reads injected helpers: AVATAR_COLORS, HHMM_RE, addDays, applyLiveTeam, buildPeriod, compactPeriods, dateLocale, esc, fmtDur, fmtHours, fmtPay, fromISO, getMembers, getShifts, handlers, hourlyPayFor, initials, jobName, live, memberFullName, normShift, payCents, saveCustomTeams, shiftHours, shiftIsNextDay, shiftMinutes, t, teamKey, toISO, toast, trLang, visibleDays.\n * Reads window: KiwiVenue, __kiwiTeamV2, addEventListener, innerHeight, innerWidth, matchMedia, removeEventListener. Mutable UI state is private to this factory. */\nexport function createShiftEditor({ AVATAR_COLORS, HHMM_RE, addDays, applyLiveTeam, buildPeriod, compactPeriods, dateLocale, esc, fmtDur, fmtHours, fmtPay, fromISO, getMembers, getShifts, handlers, hourlyPayFor, initials, jobName, live, memberFullName, normShift, payCents, saveCustomTeams, shiftHours, shiftIsNextDay, shiftMinutes, t, teamKey, toISO, toast, trLang, visibleDays }) {\n",
+      "prefix": "/* Planning shift-editor. Exports: closeShiftPop, planCellHtml, planDaysHtml, shiftCellInner, shiftCellTitle.\n * Reads injected helpers: AVATAR_COLORS, HHMM_RE, addDays, applyLiveTeam, buildPeriod, compactPeriods, dateLocale, esc, fmtDur, fmtHours, fmtPay, fromISO, getMembers, getShifts, handlers, hourlyPayFor, initials, isRated, jobName, live, memberFullName, normShift, payCents, saveCustomTeams, shiftHours, shiftIsNextDay, shiftMinutes, t, teamKey, toISO, toast, trLang, visibleDays.\n * Reads window: KiwiVenue, __kiwiTeamV2, addEventListener, innerHeight, innerWidth, matchMedia, removeEventListener. Mutable UI state is private to this factory. */\nexport function createShiftEditor({ AVATAR_COLORS, HHMM_RE, addDays, applyLiveTeam, buildPeriod, compactPeriods, dateLocale, esc, fmtDur, fmtHours, fmtPay, fromISO, getMembers, getShifts, handlers, hourlyPayFor, initials, isRated, jobName, live, memberFullName, normShift, payCents, saveCustomTeams, shiftHours, shiftIsNextDay, shiftMinutes, t, teamKey, toISO, toast, trLang, visibleDays }) {\n",
       "suffix": "\n  return Object.freeze({ closeShiftPop, planCellHtml, planDaysHtml, shiftCellInner, shiftCellTitle, isShiftPopOpen: () => !!shiftPop, });\n}\n",
       "fragments": [
         {
-          "start": 58764,
-          "end": 58977,
+          "start": 59175,
+          "end": 59388,
           "marker": "  /* planning-part:shift-editor:0 */\n",
-          "offset": 1031,
+          "offset": 1049,
           "length": 213
         },
         {
-          "start": 59179,
-          "end": 71367,
+          "start": 59590,
+          "end": 71843,
           "marker": "  /* planning-part:shift-editor:1 */\n",
-          "offset": 1245,
-          "length": 12188
+          "offset": 1263,
+          "length": 12253
         },
         {
-          "start": 105047,
-          "end": 111387,
+          "start": 106337,
+          "end": 112677,
           "marker": "  /* planning-part:shift-editor:2 */\n",
-          "offset": 13434,
+          "offset": 13517,
           "length": 6340
         }
       ]

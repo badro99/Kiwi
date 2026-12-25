@@ -57,6 +57,16 @@ const settle = () => new Promise((r) => setTimeout(r, 20));
   v.payTiles(T, f, period, 2, team);
   ok(calls.length === 1, 'one read per period, not one per redraw');
 }
+/* 1b · a new rate: the tile reads the commissions again, it does not keep the figure of the old one */
+{
+  calls = []; reply = () => ({ status: 200, body: { sellers: [{ memberId: 'm1', commissionCents: 10000 }] } });
+  const { v } = view(), crew = [{ id: 'm1', firstName: 'Salma', commissionRate: 5 }];
+  v.payTiles(T, f, period, 1, crew); await settle();
+  reply = () => ({ status: 200, body: { sellers: [{ memberId: 'm1', commissionCents: 16000 }] } });
+  Object.assign(crew[0], { commissionRate: 8, rateHistory: [{ before: '2026-11', commissionRate: 5 }, { commissionRate: 8 }] });
+  v.payTiles(T, f, period, 1, crew); await settle();
+  ok(calls.length === 2 && v.payTiles(T, f, period, 1, crew)[0].v === fmtPay(3460.5) + ' MAD', 'a new rate reads the commissions again (' + v.payTiles(T, f, period, 1, crew)[0].v + ')');
+}
 /* 2 · read fails: the tile says so instead of pretending */
 {
   calls = []; reply = () => ({ status: 500, body: { error: 'boom' } });

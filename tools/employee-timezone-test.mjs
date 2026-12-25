@@ -36,7 +36,7 @@ check(employee.includes('merchantCutoff(env, merchant)'), 'employee reads the st
 }
 check(/store: \{[^\n]*timezone: zone/.test(employee), 'employee client receives store zone');
 const live = src('functions/api/team/live.js');
-check(/pointedHours\(attendance\.data, Date\.now\(\), zone, removedAt\(team\.data\), cutoff\)/.test(live), 'manager hours keyed to store business date');
+check(/pointedHours\(attendance\.data, Date\.now\(\), zone, gone, cutoff\)/.test(live) && /gone = teamLeftAt\(team\.data\)/.test(live), 'manager hours keyed to store business date');
 check(live.includes('merchantCutoff(env, merchant)'), 'manager live reads the store business cutoff');
 
 function browser(file, apiName, data) {

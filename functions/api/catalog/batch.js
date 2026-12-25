@@ -36,6 +36,7 @@ import { sanitizeMenu } from '../menu.js';
 import { loadParts, packCatalog, runCatalogWrite } from '../_catalog-parts.js';
 import { syncFamily } from '../_catalog-family.js';
 import { keepHistory } from '../_tenant-guard.js';
+import { poke } from '../_live.js';
 
 const R = () => globalThis.KiwiBulkRules;
 const str = (v, n) => String(v == null ? '' : v).slice(0, n);
@@ -201,7 +202,8 @@ async function saveBoutique(env, merchant, rows, waitUntil) {
     } catch (_) { return json({ error: 'write-failed' }, 500); }
     if (write && write.meta && Number(write.meta.changes) === 1) {
       const fam = syncFamily(env, merchant, data, sanitizeCatalog).catch(() => null);
-      if (typeof waitUntil === 'function') waitUntil(fam); else await fam;
+      const told = poke(env, merchant, 'catalog');   // les caisses ouvertes prennent les nouveaux prix tout de suite
+      if (typeof waitUntil === 'function') { waitUntil(fam); waitUntil(told); } else { await fam; await told; }
       return json({ ok: true, merchant, rev: next, updated: out.changed, unchanged: out.unchanged });
     }
   }
@@ -279,6 +281,7 @@ async function saveMenu(env, merchant, rows) {
         .bind(text, updatedTs, merchant, ts).run();
     } catch (_) { return json({ error: 'write-failed' }, 500); }
     if (result && result.meta && Number(result.meta.changes) === 1) {
+      await poke(env, merchant, 'menu');   // comme /api/menu : la caisse ouverte relit sa carte
       return json({ ok: true, merchant, updatedTs, updated: out.changed, unchanged: out.unchanged, menu: saved });
     }
   }

@@ -56,6 +56,7 @@ export function printIncidentKind(title) {
   const t = String(title || '');
   if (/^Pont d.impression hors ligne/.test(t)) return 'offline';
   if (/^Impression bloquée/.test(t)) return 'stuck';
+  if (/^Imprimante injoignable/.test(t)) return 'direct';
   return '';
 }
 const SEEN_FEATURE = 'notif-seen';

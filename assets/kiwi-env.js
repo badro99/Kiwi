@@ -210,9 +210,13 @@
   }
   function wake(event) {
     if (event && event.isTrusted === false) return;
+    /* Everything is read again when LEAVING the quiet state, not at each touch.
+       In a quiet shop every /api/config answer puts `mode` back to quiet, and
+       this line used to look at `mode`: 26 requests per tap (24 Dec 2026). */
+    var resting = currentMode() === 'quiet';
     // A delayed quiet hint must not put an ongoing checkout or setup to sleep.
     activeUntil = Date.now() + 60000;
-    if (mode === 'live' || demo()) return;
+    if (!resting) return;
     mode = 'live'; reads.clear();
     document.dispatchEvent(new CustomEvent('kiwi:request-wake'));
   }

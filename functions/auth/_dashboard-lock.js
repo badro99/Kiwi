@@ -26,6 +26,8 @@
  * raison, ne rouvre jamais (503), et une écriture qui échoue ne prétend pas avoir rouvert.
  * tools/dashboard-lock-test.mjs tient tout cela. */
 import { readSession, readCookie, SESS_COOKIE, accountSlug, slugClaimedByOther } from './_lib.js';
+import { endedStaff } from './_staff-codes.js';
+import { isMissingTable } from '../api/print/_relay.js';
 
 const SID_RE = /^[0-9a-f]{32}$/;
 
@@ -65,14 +67,27 @@ export async function readAccountSession(request, env) {
   try { return await readSession(readCookie(request, SESS_COOKIE), env.AUTH_SECRET); } catch (_) { return null; }
 }
 
-/* { locked } | { locked: false, unavailable: true }. */
+const LOCK = 'SELECT sid AS locked FROM session_locks WHERE sid = ? AND account_id = ?';
+/* La même, plus la fiche dont le code a ouvert cette session (jamais celle du propriétaire), si un départ est prévu dans sa
+ * boutique. Une seule requête : elle précède chaque appel du tableau de bord. */
+const LOCK_AND_STAFF = `SELECT l.sid AS locked, p.id AS staff, p.merchant FROM (SELECT ? AS sid, ? AS aid) s
+  LEFT JOIN session_locks l ON l.sid = s.sid AND l.account_id = s.aid
+  LEFT JOIN session_tiers t ON t.sid = s.sid AND t.account_id = s.aid AND t.tier <> 'owner'
+  LEFT JOIN staff_pins p ON p.id = t.staff_id AND EXISTS (SELECT 1 FROM store_docs d
+    WHERE d.merchant = p.merchant AND d.feature = 'team' AND instr(d.data, '"accessEnds"') > 0)`;
+
+/* { locked } | { locked: false, unavailable: true }. Verrouillée aussi, la session ouverte par le code de quelqu'un dont le
+ * dernier jour est passé (_staff-codes.js › endedStaff). */
 export async function sessionLockState(env, sess) {
   const sid = sidOf(sess);
   if (!sid || !env || !env.DB) return { locked: false, unavailable: false };
   try {
-    const row = await env.DB.prepare('SELECT 1 AS n FROM session_locks WHERE sid = ? AND account_id = ?')
-      .bind(sid, String(sess.aid)).first();
-    return { locked: !!row, unavailable: false };
+    const ask = (sql) => env.DB.prepare(sql).bind(sid, String(sess.aid)).first();
+    let row;
+    try { row = await ask(LOCK_AND_STAFF); }
+    catch (e) { if (!isMissingTable(e)) throw e; row = await ask(LOCK); }   // sans la table des paliers, personne à reconnaître : le verrou seul
+    const over = row && !row.locked && row.staff && (await endedStaff(env, row.merchant)).has(String(row.staff));
+    return { locked: !!(row && (row.locked || over)), unavailable: false };
   } catch (_) {
     return { locked: false, unavailable: true };
   }
@@ -120,6 +135,24 @@ export async function lockSession(env, sess) {
     ).bind(sid, String(sess.aid), Date.now()).run();
     return true;
   } catch (_) { return false; }
+}
+
+/* Quelqu'un vient de quitter l'équipe : ses tableaux de bord ouverts redemandent un code, jamais celui du propriétaire. Pour
+ * le lot qui efface sa ligne staff_pins, après elle. Deux façons de les reconnaître :
+ *   lockStaff    par les lignes de code qui les ont ouverts, quand on les connaît encore ;
+ *   lockOrphans  par leur ligne disparue : les codes se publient souvent un instant avant l'équipe. Un collègue dont le code a
+ *                changé depuis l'ouverture retape alors le sien, une fois. */
+export function lockStaff(env, rowIds, now) {
+  return env.DB.prepare(`INSERT INTO session_locks (sid, account_id, locked_ts)
+    SELECT sid, account_id, ? FROM session_tiers WHERE tier <> 'owner' AND staff_id IN (SELECT value FROM json_each(?))
+    ON CONFLICT(sid) DO NOTHING`).bind(now, JSON.stringify(rowIds));
+}
+export function lockOrphans(env, merchant, now, guard) {
+  return env.DB.prepare(`INSERT INTO session_locks (sid, account_id, locked_ts)
+    SELECT t.sid, t.account_id, ? FROM merchant_config c JOIN session_tiers t ON t.account_id = c.account_id
+     WHERE c.merchant = ? AND t.tier <> 'owner' AND COALESCE(t.staff_id, '') <> ''
+       AND NOT EXISTS (SELECT 1 FROM staff_pins p WHERE p.id = t.staff_id) AND ${guard.sql}
+    ON CONFLICT(sid) DO NOTHING`).bind(now, merchant, ...guard.binds);
 }
 
 /* Rouvre cette session. Vrai quand elle n'est plus verrouillée ; faux quand la

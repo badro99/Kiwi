@@ -39,10 +39,11 @@ const page = (lang, role, need = 1) => `<!doctype html><html lang="${lang}" dir=
     requests: [{ memberId: 'm3', type: 'leave', status: 'approved', startDate: '2026-12-08', endDate: '2026-12-08' }] };
   window.MEMBERS = [{ id: 'm1', name: 'Lina', hourlyRate: 50 }, { id: 'm2', name: 'Omar', hourlyRate: 40 }, { id: 'm3', name: 'Sara' }];
 </script><script type="module">
+  import '/assets/team/pay-rule.js';
   import { createOptimiser } from '/assets/planning/optimiser.js';
   const handlers = {};
   const esc = (v) => String(v).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
-  createOptimiser({ esc, handlers, jobName: (v) => (${JSON.stringify({ ar: { Salle: 'القاعة' } })}['${lang}'] || {})[v] || v, memberFullName: (m) => m.name, payrollAccess: () => '${role === 'manager' ? 'planning' : 'full'}',
+  createOptimiser({ esc, handlers, jobName: (v) => (${JSON.stringify({ ar: { Salle: 'القاعة' } })}['${lang}'] || {})[v] || v, memberFullName: (m) => m.name, payAt: window.KiwiPayRule.payAt, payrollAccess: () => '${role === 'manager' ? 'planning' : 'full'}',
     modal: ({ title, body, foot }) => { const el = document.createElement('div'); el.className = 'kiwi-modal'; el.innerHTML = '<h2>' + title + '</h2><div class="kiwi-modal-body">' + body + '</div><div class="kiwi-modal-foot">' + foot + '</div>'; document.body.appendChild(el); return { el, close() { el.remove(); } }; },
     planningContext: () => ({ root: window.__kiwiTeamV2, venue: {}, key: 'k', members: window.MEMBERS, period: { days: ${JSON.stringify(DAYS)} }, planning: window.PLANNING, shifts: window.__kiwiTeamV2.shiftsByVenue.k }),
     planningCopy: () => ({}), planningHolidaysByDay: () => ({}), planningHoursKey: () => 'k',

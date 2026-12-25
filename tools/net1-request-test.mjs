@@ -57,7 +57,7 @@ for (const change of ['merchant', 'sheet', 'edit']) {
 }
 for (const stage of ['fetch','body']) {
   const h=realm(stage==='fetch'?never:async()=>({ok:true,status:200,json:never}));
-  Object.assign(h.c,{remote:{pending:null},merchant:()=> 'a',hubQS:()=>'',HUB_FEATURE:'hub'});
+  Object.assign(h.c,{remote:{pending:null},merchant:()=> 'a',hubQS:()=>'',HUB_FEATURE:'hub',printPath:()=>''});
   h.run(fn('assets/kitchen-print-queue.js','claimRemote'));
   const p=h.c.claimRemote(true); await h.expire(); await p; assert.equal(h.c.remote.pending,null);
   const q=h.c.claimRemote(true); assert.ok(h.c.remote.pending); await h.expire(); await q;

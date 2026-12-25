@@ -21,6 +21,7 @@
 import Catalog from '../../assets/permissions-catalog.js';
 import { codeDocument, staffMemberId } from './_staff-codes.js';
 import { canonicalCode } from '../api/_rules-staff-credential.js';
+import { teamRemovedIds } from './_team-left.js';
 
 const DASHBOARD_DEPARTMENTS = new Set(['management', 'direction']);
 
@@ -64,7 +65,7 @@ export async function keepDashboardDepartments(env, rows, pin) {
     const merchant = String(row.merchant || '');
     const doc = merchant ? await teamOf(env, merchant, cache) : { members: [] };
     if (!doc) continue;                                    // illisible : fermé au gérant
-    const removed = new Set((Array.isArray(doc.removed) ? doc.removed : []).map((r) => String((r && r.id) || '')));
+    const removed = teamRemovedIds(doc);
     const members = (Array.isArray(doc.members) ? doc.members : [])
       .filter((m) => m && typeof m === 'object' && !m.deleted && !removed.has(String(m.id || '')));
     let holders = code ? members.filter((m) => canonicalCode(m) === code) : [];
@@ -91,7 +92,7 @@ export async function discountByDepartment(env, merchant, staff) {
     if (!row || row.merchant !== merchant || !row.pin) return false;
     const doc = await teamOf(env, String(merchant), new Map());
     if (!doc) return false;
-    const removed = new Set((Array.isArray(doc.removed) ? doc.removed : []).map((r) => String((r && r.id) || '')));
+    const removed = teamRemovedIds(doc);
     const members = (Array.isArray(doc.members) ? doc.members : [])
       .filter((m) => m && typeof m === 'object' && !m.deleted && !removed.has(String(m.id || '')));
     const id = await staffMemberId(env, merchant, { members }, row);

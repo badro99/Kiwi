@@ -398,7 +398,7 @@
         '<div class="bpd-chips">' + (ids.length ? ids.map(function (id) { return '<button class="bpd-chip on" data-prp="' + esc(id) + '">' + esc(ctx.products[id] ? ctx.products[id].name : id) + ' <i data-bpd-icon="x"></i></button>'; }).join('') : '<span class="bpd-hint">' + tr("promos.copy118") + '</span>') + '</div><div class="bpd-hits" id="bpd-hits"></div>';
     }
     if (sc.type === 'avant') return '<div class="bpd-chips">' + [{m:3,l:tr("promos.copy119")},{m:6,l:tr("promos.copy120")},{m:12,l:tr("promos.copy121")}].map(function (o) { return '<button class="bpd-chip" data-pra="' + o.m + '">' + o.l + '</button>'; }).join('') + '</div><input class="bpd-input" id="bpd-before" aria-label="' + tr("promos.copy122") + '" type="date" value="' + toInput(sc.before) + '"><div class="bpd-hint">' + tr("promos.copy123") + '</div>';
-    if (sc.type === 'stock') return '<div class="bpd-chips">' + [2,3,5,10].map(function (n) { return '<button class="bpd-chip ' + (sc.max === n ? 'on' : '') + '" data-prm="' + n + '">' + tr("promos.copy124", { p0: n, p1: n, p2: n }) + '</button>'; }).join('') + '</div><input class="bpd-input" id="bpd-max" aria-label="' + tr("promos.copy125") + '" type="number" min="1" value="' + (sc.max || '') + '" placeholder="' + tr("promos.copy126") + '"><div class="bpd-hint">' + tr("promos.copy127") + '</div>';
+    if (sc.type === 'stock') return '<div class="bpd-chips" data-bpd-pieces>' + [2,3,5,10].map(function (n) { return '<button class="bpd-chip ' + (sc.max === n ? 'on' : '') + '" data-prm="' + n + '">' + tr("promos.copy124", { p0: n, p1: n, p2: n }) + '</button>'; }).join('') + '</div><input class="bpd-input" id="bpd-max" aria-label="' + tr("promos.copy125") + '" type="number" min="1" value="' + (sc.max || '') + '" placeholder="' + tr("promos.copy126") + '"><div class="bpd-hint">' + tr("promos.copy127") + '</div>';
     return '';
   }
 
@@ -423,7 +423,7 @@
     return '<div class="bpd-modal" data-bpd-host><div class="bpd-compose"><div class="bpd-form">' +
       '<section class="bpd-step"><header><span>1</span><div><b>' + tr("promos.copy136") + '</b><small>' + tr("promos.copy137") + '</small></div></header><div class="bpd-step-body">' +
       '<div class="bpd-field"><label for="bpd-name">' + tr("promos.copy138") + ' <span>' + tr("promos.copy139") + '</span></label><input class="bpd-input" id="bpd-name" maxlength="80" placeholder="' + tr("promos.copy140") + '" value="' + esc(d.name) + '"></div>' +
-      '<div class="bpd-field"><label>' + tr("promos.copy141") + '</label><div class="bpd-kinds">' + kinds.map(function (x) { return '<button class="bpd-choice ' + (d.kind === x[0] ? 'on' : '') + '" aria-pressed="' + (d.kind === x[0]) + '" data-prk="' + x[0] + '"><b>' + x[1] + '</b><small>' + x[2] + '</small></button>'; }).join('') + '</div><div class="bpd-value"><span class="bpd-value-box"><input class="bpd-input" id="bpd-value" aria-label="' + tr("promos.copy142") + '" type="number" min="0" step="any" value="' + d.value + '"><span class="bpd-unit">' + (d.kind === 'percent' ? '%' : 'MAD') + '</span></span><div class="bpd-chips">' + quick.map(function (n) { return '<button class="bpd-chip ' + (d.value === n ? 'on' : '') + '" data-prv="' + n + '">' + (d.kind === 'percent' ? pct(n) : d.kind === 'amount' ? '−' + n : n) + '</button>'; }).join('') + '</div></div>' + policyHtml(d) + '</div></div></section>' +
+      '<div class="bpd-field"><label>' + tr("promos.copy141") + '</label><div class="bpd-kinds">' + kinds.map(function (x) { return '<button class="bpd-choice ' + (d.kind === x[0] ? 'on' : '') + '" aria-pressed="' + (d.kind === x[0]) + '" data-prk="' + x[0] + '"><b>' + x[1] + '</b><small>' + x[2] + '</small></button>'; }).join('') + '</div><div class="bpd-value"><span class="bpd-value-box"><input class="bpd-input" id="bpd-value" aria-label="' + tr("promos.copy142") + '" type="number" min="0" step="any" value="' + d.value + '"><span class="bpd-unit">' + (d.kind === 'percent' ? '%' : 'MAD') + '</span></span><div class="bpd-chips" data-bpd-quick>' + quick.map(function (n) { return '<button class="bpd-chip ' + (d.value === n ? 'on' : '') + '" data-prv="' + n + '">' + (d.kind === 'percent' ? pct(n) : d.kind === 'amount' ? '−' + n : n) + '</button>'; }).join('') + '</div></div><div data-bpd-allowed style="display:contents">' + policyHtml(d) + '</div></div></div></section>' +
       '<section class="bpd-step"><header><span>2</span><div><b>' + tr("promos.copy143") + '</b><small>' + tr("promos.copy144") + '</small></div></header><div class="bpd-step-body"><div class="bpd-field"><div class="bpd-scopes">' + scopes().map(function (x) { return '<button class="bpd-choice ' + (sc.type === x.id ? 'on' : '') + '" aria-pressed="' + (sc.type === x.id) + '" data-prs="' + x.id + '"><i data-bpd-icon="' + x.icon + '"></i><b>' + x.label + '</b></button>'; }).join('') + '</div><div class="bpd-scopebody">' + scopeControl(ctx, d) + '</div></div></div></section>' +
       '<section class="bpd-step"><header><span>3</span><div><b>' + tr("promos.copy145") + '</b><small>' + tr("promos.copy146") + '</small></div></header><div class="bpd-step-body"><div class="bpd-field"><div class="bpd-chips">' + presets.map(function (x) { return '<button class="bpd-chip" data-prw="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="bpd-dates"><div><label for="bpd-from">' + tr("promos.copy147") + ' <span>' + tr("promos.copy148") + '</span></label><input class="bpd-input" id="bpd-from" type="date" value="' + toInput(d.from) + '"></div><div><label for="bpd-to">' + tr("promos.copy149") + ' <span>' + tr("promos.copy150") + '</span></label><input class="bpd-input" id="bpd-to" type="date" value="' + toInput(d.to) + '"></div></div></div>' +
         '<div class="bpd-field"><label>' + tr("promos.copy151") + ' <span>' + tr("promos.copy152") + '</span></label><div class="bpd-chips bpd-days" role="group" aria-label="' + tr("promos.copy153") + '">' + WEEK.map(function (wd) { var on = (d.days || []).indexOf(wd) >= 0; return '<button class="bpd-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-prd="' + wd + '">' + dayShort(wd) + '</button>'; }).join('') + '</div></div>' +
@@ -473,7 +473,16 @@
     var name = el.querySelector('#bpd-name');
     if (name) name.oninput = function () { d.name = name.value; };
     el.querySelectorAll('[data-prk]').forEach(function (b) { b.onclick = function () { d.kind = b.dataset.prk; fitPolicy(d); redraw(); }; });
-    var val = el.querySelector('#bpd-value'); if (val) val.onchange = function () { d.value = Math.max(0, Math.round((+val.value || 0) * 100) / 100); redraw(); };
+    /* La valeur et les pièces suivent la frappe. En quittant la case, la fenêtre se reconstruisait sous le doigt :
+       le premier clic (la recherche, « Lancer la promotion ») se perdait, il fallait cliquer deux fois. */
+    var typed = function (field, target, key, clean) {
+      if (!field) return;
+      field.oninput = function () { var v = clean(Math.max(0, +field.value || 0)); if (v === (target[key] || 0)) return; target[key] = v; soft(); };
+      field.onchange = function () { field.oninput(); if ((+field.value || 0) !== (target[key] || 0)) field.value = target[key] || 0; };
+    };
+    typed(el.querySelector('#bpd-value'), d, 'value', function (n) { return Math.round(n * 100) / 100; });
+    typed(el.querySelector('#bpd-max'), d.scope, 'max', Math.round);
+    function bindQuick() {
     var allow = el.querySelector('[data-pr-allow]');
     if (allow) allow.onclick = function () {
       var pol = window.KiwiDiscountPolicy; allow.disabled = true;
@@ -482,6 +491,9 @@
         .catch(function () { allow.disabled = false; K.toast(tr("promos.copy176"), { type: 'warn' }); });
     };
     el.querySelectorAll('[data-prv]').forEach(function (b) { b.onclick = function () { d.value = +b.dataset.prv; redraw(); }; });
+    el.querySelectorAll('[data-prm]').forEach(function(b){b.onclick=function(){d.scope.max=+b.dataset.prm;redraw();};});
+    }
+    bindQuick();
     el.querySelectorAll('[data-prs]').forEach(function (b) { b.onclick = function () { d.scope = PRM().normalize({ scope:{type:b.dataset.prs} }).scope; redraw(); }; });
     el.querySelectorAll('[data-prr]').forEach(function (b) { b.onclick = function () { var ids = d.scope.ids || (d.scope.ids=[]); var i=ids.indexOf(b.dataset.prr); if(i>=0) ids.splice(i,1); else ids.push(b.dataset.prr); redraw(); }; });
     el.querySelectorAll('[data-prp]').forEach(function (b) { b.onclick = function () { var i=d.scope.ids.indexOf(b.dataset.prp); if(i>=0)d.scope.ids.splice(i,1); redraw(); }; });
@@ -515,10 +527,8 @@
        émet « change » à chaque chiffre tapé, et la reconstruction renvoyait en
        haut de la fenêtre avec le champ désélectionné au milieu de la saisie.
        Seuls l'aperçu et le pied (message, bouton) sont rafraîchis. */
-    var soft=function(){var tmp=document.createElement('div');tmp.innerHTML=composerHtml(ctx);['.bpd-preview','.bpd-compose-foot'].forEach(function(sel){var a=el.querySelector(sel),b=tmp.querySelector(sel);if(a&&b)a.replaceWith(b);});bindFoot();icons();};
+    var soft=function(){var tmp=document.createElement('div');tmp.innerHTML=composerHtml(ctx);['[data-bpd-quick]','[data-bpd-allowed]','[data-bpd-pieces]','.bpd-preview','.bpd-compose-foot'].forEach(function(sel){var a=el.querySelector(sel),b=tmp.querySelector(sel);if(a&&b)a.replaceWith(b);});bindQuick();bindFoot();icons();};
     var before=el.querySelector('#bpd-before');if(before)before.onchange=function(){d.scope.before=before.value?startOfDay(before.value):0;soft();};
-    el.querySelectorAll('[data-prm]').forEach(function(b){b.onclick=function(){d.scope.max=+b.dataset.prm;redraw();};});
-    var max=el.querySelector('#bpd-max');if(max)max.onchange=function(){d.scope.max=Math.max(0,Math.round(+max.value||0));redraw();};
     el.querySelectorAll('[data-prw]').forEach(function(b){b.onclick=function(){var key=b.dataset.prw,now=new Date();if(key==='none')d.to=0;else if(key==='today')d.to=endOfDay(now);else if(key==='we')d.to=endOfDay(new Date(now.getTime()+((7-new Date(toInput(+now)+'T12:00:00Z').getUTCDay())%7)*DAY));else d.to=endOfDay(new Date(now.getTime()+(+key)*DAY));redraw();};});
     var from=el.querySelector('#bpd-from');if(from)from.onchange=function(){d.from=from.value?startOfDay(from.value):0;soft();};
     var to=el.querySelector('#bpd-to');if(to)to.onchange=function(){d.to=to.value?endOfDay(to.value):0;soft();};

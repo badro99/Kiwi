@@ -1132,11 +1132,8 @@
     const teamCount = (() => {
       try {
         /* L'équipe du commerce affiché, pas la plus grande de toutes les équipes. */
-        const by = window.__kiwiTeamV2 && window.__kiwiTeamV2.byVenue;
-        if (!by) return 0;
         const vid = String((window.KiwiVenue && window.KiwiVenue.getVenue && window.KiwiVenue.getVenue()) || '');
-        const l = by[vid];
-        return Array.isArray(l) ? l.length : 0;
+        return window.Kiwi.__teamMemberState.getMembers(vid).length;
       } catch (_) { return 0; }
     })();
     const aiCount = scanCount('agent', 'messages') || scanCount('copilot', 'messages');

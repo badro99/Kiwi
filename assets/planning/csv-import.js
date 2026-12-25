@@ -1,7 +1,7 @@
 /* Planning csv-import. Exports: handler registration.
- * Reads injected helpers: Kiwi, esc, getMembers, handlers, live, lockBucket, memberFullName, modal, pad, render, saveCustomTeams, teamKey, trLang.
+ * Reads injected helpers: Kiwi, esc, getFormer, getMembers, handlers, live, lockBucket, memberFullName, modal, pad, render, saveCustomTeams, teamKey, trLang.
  * Reads window: KiwiVenue, __kiwiTeamV2. Mutable UI state is private to this factory. */
-export function createCsvImport({ Kiwi, esc, getMembers, handlers, live, lockBucket, memberFullName, modal, pad, render, saveCustomTeams, teamKey, trLang }) {
+export function createCsvImport({ Kiwi, esc, getFormer, getMembers, handlers, live, lockBucket, memberFullName, modal, pad, render, saveCustomTeams, teamKey, trLang }) {
   const IMPORT_COPY = {
     fr: {
       title: 'Importer des heures', locked: 'Période validée', lockedDesc: 'Rouvrez la période avant d’importer des heures.',
@@ -118,7 +118,7 @@ export function createCsvImport({ Kiwi, esc, getMembers, handlers, live, lockBuc
        * deviendrait une journée fantôme dans le registre. On relit la date. */
       const parsed = /^\d{4}-\d{2}-\d{2}$/.test(day) ? new Date(day + 'T00:00:00Z') : null;
       const realDay = !!parsed && !isNaN(parsed) && parsed.toISOString().slice(0, 10) === day;
-      if (!m || !realDay || !Number.isFinite(hours) || hours < 0 || hours > 24) { skipped++; return; }
+      if (!m || !realDay || (m.lastDay && day > m.lastDay) || !Number.isFinite(hours) || hours < 0 || hours > 24) { skipped++; return; }
       if (dayIsLocked(root, day)) { lockedDays.add(day); return; }
       changes.push({ id: m.id, day, hours: Math.round(hours * 100) / 100 });
     });
@@ -141,7 +141,7 @@ export function createCsvImport({ Kiwi, esc, getMembers, handlers, live, lockBuc
       import('../sheet-file.mjs?v=2').then((X) => X.readSheetFile(file)).then((read) => {
         const venue = window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' };
         const key = teamKey(venue);
-        const plan = read.ok ? planHoursImport(read.rows, getMembers(key), root) : null;
+        const plan = read.ok ? planHoursImport(read.rows, [...getFormer(key), ...getMembers(key)], root) : null;   // à nom égal, l'équipe l'emporte sur qui l'a quittée
         if (!plan) { Kiwi.toast(C.bad, { type: 'warning', desc: C.badDesc }); return; }
         if (!plan.changes.length) { Kiwi.toast(C.empty, { type: 'info', desc: C.emptyDesc }); return; }
         const membersTouched = new Set(plan.changes.map((c) => c.id)).size;

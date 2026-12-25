@@ -19,7 +19,6 @@ ok(socketIndex > 0 && relayIndex > 0, 'le transport socket natif et le relais ex
 ok(/function nativeSocketFirst[\s\S]*if \(!nativeSocket\(\) \|\| !nativeSocketTarget\(target\)\) return next\(\);/.test(bridge), 'sans plugin ou sans IP, la chaîne web reprend immédiatement');
 ok(/function printBytesToTarget[\s\S]*nativeSocketFirst\(bytes, networkTarget,[\s\S]*bridgePrintBytes/.test(bridge), 'une cible de poste IP essaie le socket avant le pont et le relais');
 ok(/function printBytes[\s\S]*function viaWebTransports[\s\S]*return nativeSocketFirst\(bytes, null, viaWebTransports\)/.test(bridge), 'la configuration globale essaie le socket avant Bluetooth, USB, pont et relais');
-ok(/via: 'socket'/.test(bridge) && /timeoutMs: 4000/.test(bridge), 'un envoi natif réussi annonce socket avec un délai de 4 s');
 ok(/Rechercher sur le réseau/.test(bridge) && /socket\.scan\(\{ port:/.test(bridge), 'le modal natif propose la recherche réseau');
 ok(/socket\.probe\(\{ host:[\s\S]*nativeSocketSend\(slip, target\)/.test(bridge), 'Tester sonde puis imprime un ticket court');
 
@@ -93,61 +92,52 @@ ok(!manifest.includes('android.permission.BLUETOOTH'), 'Android v1 ne demande pa
 const pkg = JSON.parse(read('app/package.json'));
 ok(pkg.dependencies['kiwi-printer-socket'] === 'file:plugins/kiwi-printer-socket', 'le plugin local est une dépendance de l’app');
 
-/* Run: mutation return r.ok ? next() : r preserves all text contracts but
- * sends a successful socket print through the fallback, duplicating paper. */
+/* Run the real module: a successful socket print never reaches the fallback (two papers), a
+ * plain failure gets one second try on a fresh connection, an uncertain one gets nothing. */
 {
   const vm = await import('node:vm');
   const strict = await import('node:assert/strict');
-  const { createRequire } = await import('node:module');
-  const { declaration } = createRequire(import.meta.url)('./js-declarations.cjs');
-  const source = read('assets/printer/transports.js');
-  let plugin = true, cfg = { ip: '192.0.2.1' }, answer = { ok: true, bytes: 3 }, fallback = 0;
-  const sends = [], failures = [];
-  const ctx = vm.createContext({ window: { Capacitor: { isNativePlatform: () => plugin,
-    isPluginAvailable: () => true, Plugins: { KiwiPrinterSocket: { send: async options => {
-      sends.push(options); if (answer instanceof Error) throw answer; return answer;
-    } } } }, KiwiEscPos: { toB64: bytes => Buffer.from(bytes).toString('base64') } },
-    getConfig: () => cfg, noteNativeFailure: reason => failures.push(reason), nativeFailureCount: 0 });
-  vm.runInContext(['nativeSocket', 'nativeSocketTarget', 'nativeSocketSend', 'nativeSocketFirst']
-    .map(name => declaration(source.slice(source.indexOf('  function ' + name + '(')), name)).join('\n'), ctx);
+  let plugin = true, cfg = { ip: '192.0.2.1' }, answers = [], fallback = 0, now = 1_800_000_000_000;
+  const sends = [], notices = [];
+  const window = {
+    Capacitor: { isNativePlatform: () => plugin, isPluginAvailable: () => true, Plugins: { KiwiPrinterSocket: {
+      send: async (options) => { sends.push(options); const a = answers.length > 1 ? answers.shift() : answers[0]; if (a instanceof Error) throw a; return a; },
+      probe: async () => ({ ok: false, code: 'timeout' }), scan: async () => ({ ok: true, hosts: [] }) } } },
+    KiwiEscPos: { toB64: (bytes) => Buffer.from(bytes).toString('base64') },
+    addEventListener() {}, dispatchEvent: (e) => { notices.push(e); return true; },
+  };
+  const ctx = vm.createContext({ window, navigator: {}, Promise, Date: { now: () => now }, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } },
+    setTimeout: (fn, ms) => { if (ms > 1000) return 0; now += ms; queueMicrotask(fn); return 1; }, clearTimeout() {} });
+  vm.runInContext(read('assets/printer/transports.js'), ctx);
+  const t = window.__kiwiPrinterTransports({ getConfig: () => cfg, setConfig() {}, getStationConfig: () => null, currentMerchantKey: () => 'x', ls: () => null, set() {}, fallbackNotice() {}, noteBridgeState() {} });
   const bytes = new Uint8Array([27, 64, 10]);
   const next = async () => { fallback++; return { ok: true, via: 'fallback' }; };
-  strict.equal((await ctx.nativeSocketFirst(bytes, null, next)).via, 'socket');
+  const go = async (target, ...said) => { answers = said; sends.length = 0; fallback = 0; now += 600000; return t.nativeSocketFirst(bytes, target, next); };
+
+  strict.equal((await go(null, { ok: true, bytes: 3 })).via, 'socket');
   strict.equal(fallback, 0, 'run: successful socket sends never duplicate on fallback');
-  strict.equal(sends[0].host, '192.0.2.1'); strict.equal(sends[0].port, 9100);
-  strict.equal(sends[0].timeoutMs, 4000); strict.equal(sends[0].data, 'G0AK');
-  answer = { ok: false, code: 'local-network-denied' };
-  strict.equal((await ctx.nativeSocketFirst(bytes, { ip: '192.0.2.2', port: 9200 }, next)).via, 'fallback');
-  strict.equal(sends[1].host, '192.0.2.2'); strict.equal(sends[1].port, 9200);
-  answer = new Error('unreachable'); await ctx.nativeSocketFirst(bytes, null, next);
-  strict.deepEqual(failures, ['local-network-denied', 'unreachable']);
-  /* A send cut after bytes left (send-timeout, uncertain) may already be on paper:
-     the bridge or relay must not print it a second time. */
-  const before = fallback;
-  answer = { ok: false, code: 'send-timeout', uncertain: true };
-  const cut = await ctx.nativeSocketFirst(bytes, null, next);
-  strict.equal(cut.uncertain, true, 'run: an uncertain native send is reported as uncertain');
-  strict.equal(fallback, before, 'run: an uncertain native send never falls through to another transport');
-  failures.pop(); sends.pop();
-  plugin = false; await ctx.nativeSocketFirst(bytes, null, next);
-  plugin = true; cfg = {}; await ctx.nativeSocketFirst(bytes, null, next);
-  strict.equal(sends.length, 3, 'run: missing plugin or IP bypasses socket');
-  strict.equal(fallback, 4);
-  /* Run: a send cut after the connection opened may already be on paper. It
-   * must come back uncertain and never reach the bridge or the relay. */
-  plugin = true; cfg = { ip: '192.0.2.1' };
+  strict.deepEqual({ ...sends[0] }, { host: '192.0.2.1', port: 9100, data: 'G0AK', timeoutMs: 4000 });
+
+  strict.equal((await go({ ip: '192.0.2.2', port: 9200 }, { ok: false, code: 'local-network-denied' })).via, 'fallback');
+  strict.deepEqual([sends.length, sends[0].host, sends[0].port], [1, '192.0.2.2', 9200], 'run: iOS refused the local network, insisting changes nothing');
+  strict.equal(notices.at(-1).detail.reason, 'local-network-denied', 'run: and the till is told why');
+
+  strict.equal((await go(null, { ok: false, code: 'timeout' }, { ok: true, bytes: 3 })).via, 'socket', 'run: a printer that slept through the first connection gets a second one');
+  strict.deepEqual([sends.length, fallback, sends[1].timeoutMs], [2, 0, 6000], 'run: and more time, before any other printer');
+  strict.equal((await go(null, new Error('unreachable'))).via, 'fallback', 'run: a connection that never opened falls through after two tries');
+  strict.deepEqual([sends.length, fallback], [2, 1]);
+
+  /* A send cut after the connection opened may already be on paper: no second
+     try, no bridge, no relay. */
   for (const code of ['send-timeout', 'send-failed']) {
-    answer = { ok: false, code, uncertain: true };
-    const r = await ctx.nativeSocketFirst(bytes, null, next);
-    strict.equal(r.uncertain, true, `run: ${code} stays uncertain`);
-    strict.equal(r.reason, code);
+    const r = await go(null, { ok: false, code, uncertain: true });
+    strict.deepEqual([r.uncertain, r.reason, sends.length, fallback], [true, code, 1, 0], `run: ${code} stays uncertain and is sent once`);
   }
-  strict.equal(fallback, 4, 'run: an uncertain socket send never falls through to a second transport');
-  answer = { ok: false, code: 'timeout' };
-  const plain = await ctx.nativeSocketFirst(bytes, null, next);
-  strict.equal(plain.via, 'fallback', 'run: a connection that never opened still falls through');
-  strict.equal(fallback, 5);
-  pass += 5;
+  strict.deepEqual([(await go(null, { ok: false, code: 'timeout' }, { ok: false, code: 'send-failed', uncertain: true })).uncertain, sends.length, fallback], [true, 2, 0], 'run: the same on the second try');
+
+  plugin = false; await go(null, { ok: true }); strict.deepEqual([sends.length, fallback], [0, 1], 'run: no plugin, no socket');
+  plugin = true; cfg = {}; await go(null, { ok: true }); strict.deepEqual([sends.length, fallback], [0, 1], 'run: no address, no socket');
+  pass += 11;
 }
 
 console.log('print-socket-test: ' + pass + ' contrôles' + (process.exitCode ? ' · ÉCHEC' : ' ✓'));

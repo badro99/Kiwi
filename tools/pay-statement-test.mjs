@@ -64,7 +64,7 @@ for (const lang of ['fr', 'en', 'ar']) {
   const inputs = [{value:'12.34', reportValidity:()=>true, getAttribute:()=>member.id}];
   globalThis.window = { KiwiVenue:{ getCurrentVenueData:()=>r.venue }, __kiwiTeamV2:{periodKind:'week'} };
   globalThis.document = { createElement:()=>({ style:{}, setAttribute(){}, contentDocument:{ fonts:{ ready:Promise.resolve() } }, contentWindow:{focus(){},print(){printed++;}} }) };
-  const uiCore = {...core, getMembers:()=>[member,salaried], buildPeriod:()=>period,
+  const uiCore = {...core, paidMembers:()=>[member,salaried], buildPeriod:()=>period,
     modal:options=>{ form=options; return {el:{ querySelector:s=>controls[s], querySelectorAll:s=>s === '[data-pay-advance]' ? inputs : [], appendChild:f=>{appended=f;}, addEventListener:(type, fn)=>{ if (type === 'click') clickHandler = fn; } },close(){}}; } };
   const toasts = [];
   /* The real route on the real schema, reached through the real client module. */
@@ -78,7 +78,12 @@ for (const lang of ['fr', 'en', 'ar']) {
     if (new URL(url, 'https://kiwi.test').pathname === '/api/commissions') return comRoute.onRequestGet({ request:new Request(new URL(url, 'https://kiwi.test'), { headers:{ Cookie:cookie } }), env:payEnv });
     return payRoute[post ? 'onRequestPost' : 'onRequestGet']({ request:new Request(new URL(url, 'https://kiwi.test'), { method:options.method || 'GET', headers:{ ...options.headers, Cookie:cookie }, body:options.body }), env:payEnv });
   };
-  const archive = createArchive(slug, transport);
+  /* Opening the window reads the period; `opened` waits for every one of those reads, however slow the machine is
+   * (a fixed 20 ms failed one run in three under load, 25 Dec 2026). */
+  const reads = [];
+  const watched = a => ({ ...a, forPeriod:p => { const read = a.forPeriod(p); reads.push(read); return read; } });
+  const opened = async () => { await Promise.allSettled(reads); await new Promise(setImmediate); };
+  const archive = watched(createArchive(slug, transport));
   const count = () => sqlite.prepare('SELECT COUNT(*) n FROM pay_statements WHERE merchant = ?').get(slug).n;
   globalThis.localStorage = { getItem:k => globalThis.__store.get(k) ?? null, setItem:(k, v) => globalThis.__store.set(k, v) };
   globalThis.__store = new Map();
@@ -101,7 +106,7 @@ for (const lang of ['fr', 'en', 'ar']) {
   openPayStatement(uiCore, member.id, archive);
   assert.ok(form.body.includes('value="12.34"'), 'la réimpression retrouve les avances saisies');
   assert.ok(form.body.includes('value="statement-a" selected'), 'single flow preselects employee');
-  await new Promise(r => setTimeout(r, 20));
+  await opened();
   await controls['[data-pay-print]'].onclick();
   assert.equal(count(), 1, 'mêmes montants : le relevé stocké est réimprimé, aucun nouveau numéro');
   assert.ok(appended.srcdoc.includes(first));
@@ -126,19 +131,19 @@ for (const lang of ['fr', 'en', 'ar']) {
   await clickHandler({ target:{ closest:() => ({ getAttribute:() => original.id }) } });
   assert.ok(appended.srcdoc.includes(first) && appended.srcdoc.includes((16820 - 1234) / 100 + '') || appended.srcdoc.includes(core.fmtPay((16820 - 1234) / 100)), 'la réimpression montre le numéro et les montants d origine');
   assert.ok(!appended.srcdoc.includes(`RP-${payYear}-0003`), 'la réimpression de l original ne montre pas la correction');
-  const offline = createArchive(slug, async () => { throw new Error('offline'); });
+  const offline = watched(createArchive(slug, async () => { throw new Error('offline'); }));
   const before = count(), shown = appended.srcdoc;
   toasts.length = 0;
   openPayStatement(uiCore, member.id, offline);
-  await new Promise(r => setTimeout(r, 20));
+  await opened();
   toasts.length = 0;
   await controls['[data-pay-print]'].onclick();
   assert.equal(toasts.length, 1, 'serveur injoignable : un avertissement');
   assert.equal(count(), before); assert.equal(appended.srcdoc, shown, 'rien n est imprimé sans numéro');
-  const unreadable = createArchive(slug, async (url, options = {}) => options.method === 'POST' ? new Response('<html>', { status:200 }) : transport(url, options));
+  const unreadable = watched(createArchive(slug, async (url, options = {}) => options.method === 'POST' ? new Response('<html>', { status:200 }) : transport(url, options)));
   openPayStatement(uiCore, member.id, unreadable);
   inputs[0].value = '30.00';
-  await new Promise(r => setTimeout(r, 20));
+  await opened();
   toasts.length = 0;
   await controls['[data-pay-print]'].onclick();
   assert.equal(toasts.length, 1, 'une réponse illisible sur une écriture est incertaine, pas un succès');
@@ -146,7 +151,7 @@ for (const lang of ['fr', 'en', 'ar']) {
   /* r20 planning#A1/B0: the same totals with another name is another document. */
   openPayStatement(uiCore, member.id, archive);
   inputs[0].value = '20.00';
-  await new Promise(r => setTimeout(r, 20));
+  await opened();
   const beforeRename = count();
   await controls['[data-pay-print]'].onclick();
   assert.equal(count(), beforeRename, 'mêmes montants, même nom, mêmes heures : aucun nouveau numéro');
@@ -159,7 +164,7 @@ for (const lang of ['fr', 'en', 'ar']) {
   assert.ok(renamed.replaces_id, 'la correction nomme le relevé remplacé');
   hours[member.id]['2026-10-05'] = 7 + 10/60 + 0.00005;   // 0.18 s more: same gross at the centime, other hours
   openPayStatement(uiCore, member.id, archive);
-  await new Promise(r => setTimeout(r, 20));
+  await opened();
   inputs[0].value = '20.00';
   const beforeHours = count();
   await controls['[data-pay-print]'].onclick();
@@ -173,7 +178,7 @@ for (const lang of ['fr', 'en', 'ar']) {
   assert.deepEqual(savedAdvances(core, r.venue, period), {}, 'enregistrer zéro vide la copie locale');
   saveAdvances(core, r.venue, period, { [member.id]:5000 });
   openPayStatement(uiCore, member.id, archive);
-  await new Promise(r => setTimeout(r, 30));
+  await opened();
   assert.deepEqual(savedAdvances(core, r.venue, period), {}, 'un zéro venu du serveur remplace le montant gardé sur l appareil');
   saveAdvances(core, r.venue, period, { [member.id]:5000 });
   inputs[0].value = '0';
@@ -186,7 +191,7 @@ for (const lang of ['fr', 'en', 'ar']) {
     let issueCalls = 0;
     const flaky = { ...archive, issue:(p, items, options) => (++issueCalls === 2 ? Promise.reject(Object.assign(new Error('offline'), { code:'offline' })) : archive.issue(p, items, options)) };
     openPayStatement(uiCore, '*', flaky);
-    await new Promise(r => setTimeout(r, 200));
+    await opened();
     inputs[0].value = '31.00'; inputs[1].value = '5.00';
     const beforeBatch = count();
     toasts.length = 0;
@@ -196,13 +201,67 @@ for (const lang of ['fr', 'en', 'ar']) {
     assert.ok(toasts[0].includes(core.memberFullName(member)) && toasts[0].includes(core.memberFullName(salaried)), 'le message nomme les relevés émis et ceux qui restent');
     assert.ok(toasts[0].indexOf(core.memberFullName(member)) < toasts[0].indexOf(core.memberFullName(salaried)), 'émis d abord, restants ensuite');
     openPayStatement(uiCore, '*', archive);
-    await new Promise(r => setTimeout(r, 200));
+    await opened();
     inputs[0].value = '31.00'; inputs[1].value = '5.00';
     await controls['[data-pay-print]'].onclick();
     assert.equal(count(), beforeBatch + 2, 'la reprise n émet que le relevé manquant, sans doublon');
     assert.equal((appended.srcdoc.match(/<article>/g) || []).length, 2, 'puis le lot complet s imprime');
   }
+  /* 25 Dec 2026: « Imprimer » or « Enregistrer » pressed before the period has been read. The window did not know yet
+   * what was already issued: it gave a second number to a period that had one, without naming the statement it
+   * replaced, and an advance saved on the server was left out. It now waits for that read. */
+  {
+    const last = () => sqlite.prepare('SELECT * FROM pay_statements WHERE merchant = ? ORDER BY seq DESC').get(slug);
+    const live = () => sqlite.prepare('SELECT COUNT(*) n FROM pay_statements a WHERE merchant = ? AND member_id = ? AND NOT EXISTS (SELECT 1 FROM pay_statements b WHERE b.merchant = a.merchant AND b.replaces_id = a.id)').get(slug, member.id).n;
+    const slow = () => { let go; const gate = new Promise(r => { go = r; }); return { go, archive:{ ...archive, forPeriod:async p => { await gate; return archive.forPeriod(p); } } }; };
+    controls['[data-pay-member]'].value = member.id;
+    const alive = live(), was = last();
+    let s = slow();
+    inputs[0].value = '31.00';
+    openPayStatement(uiCore, member.id, s.archive);
+    inputs[0].value = '45.00';
+    let done = controls['[data-pay-print]'].onclick(), issuedBefore = count();
+    await new Promise(r => setTimeout(r, 30));
+    assert.equal(count(), issuedBefore, 'rien n est émis avant d avoir lu la période');
+    s.go(); await done;
+    assert.equal(last().advance_cents, 4500, 'le montant tapé pendant la lecture est gardé');
+    assert.ok(last().seq > was.seq && last().replaces_id, 'le relevé imprimé trop tôt est une correction, il nomme celui qu il remplace');
+    assert.equal(live(), alive, 'un seul relevé en vigueur par personne et par période');
+
+    await archive.saveAdvances(period, { [member.id]:5200 });
+    globalThis.__store.clear(); s = slow(); inputs[0].value = '0';
+    openPayStatement(uiCore, member.id, s.archive);
+    done = controls['[data-pay-print]'].onclick(); s.go(); await done;
+    assert.equal(last().advance_cents, 5200, 'une avance gardée sur le serveur est déduite, même imprimée aussitôt');
+
+    globalThis.__store.clear(); s = slow(); inputs[0].value = '0';
+    openPayStatement(uiCore, member.id, s.archive);
+    done = controls['[data-pay-save]'].onclick(); s.go(); await done;
+    assert.equal(sqlite.prepare('SELECT advance_cents FROM pay_advances WHERE merchant = ? AND member_id = ?').get(slug, member.id).advance_cents, 5200, 'enregistrer aussitôt ne remet pas l avance à zéro');
+
+    let tries = 0;
+    const second = { ...archive, forPeriod:p => (++tries === 1 ? Promise.reject(Object.assign(new Error('offline'), { code:'offline' })) : archive.forPeriod(p)) };
+    openPayStatement(uiCore, member.id, second);
+    inputs[0].value = '46.00';
+    await controls['[data-pay-print]'].onclick();
+    assert.equal(tries, 2, 'une lecture manquée est refaite avant d imprimer');
+    assert.equal(last().advance_cents, 4600); assert.ok(last().replaces_id); assert.equal(live(), alive);
+
+    const blind = { ...archive, forPeriod:() => Promise.reject(Object.assign(new Error('offline'), { code:'offline' })) }, had = count();
+    openPayStatement(uiCore, member.id, blind);
+    inputs[0].value = '47.00'; await opened(); toasts.length = 0;
+    await controls['[data-pay-print]'].onclick();
+    assert.equal(count(), had, 'la période reste illisible : rien n est émis'); assert.equal(toasts.length, 1, 'et un seul message le dit');
+
+    s = slow(); let closed = 0;
+    openPayStatement({ ...uiCore, modal:o => { const m = uiCore.modal(o); m.close = () => { closed++; m.el.isConnected = false; }; return m; } }, member.id, s.archive);
+    inputs[0].value = '48.00';
+    done = controls['[data-pay-print]'].onclick(); controls['[data-pay-close]'].onclick(); s.go(); await done;
+    assert.equal(closed, 1); assert.equal(count(), had, 'fenêtre fermée pendant la lecture : rien n est émis');
+    await opened();
+  }
   openPayStatement(uiCore, '*', archive);
+  await opened();
   assert.ok(!form.body.includes(' selected'), 'batch defaults to all employees');
   delete globalThis.window; delete globalThis.document; delete globalThis.localStorage; delete globalThis.__store;
   let modalCount = 0;

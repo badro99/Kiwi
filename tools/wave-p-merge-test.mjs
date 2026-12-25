@@ -7,7 +7,7 @@ const fc = createRequire(new URL('../app/package.json', import.meta.url))('fast-
 const read = p => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const ctx = vm.createContext({ console, Date, Math, JSON, Set, Map, document:{ addEventListener(){} }, addEventListener(){}, setTimeout(){}, localStorage:{getItem(){return 'en';}}, Kiwi:{} });
 ctx.window = ctx;
-for (const file of ['assets/field-merge.js', 'assets/planning-core.js', 'assets/team/merge.js', 'assets/reservations.js', 'assets/floorplan-core.js']) vm.runInContext(read(file), ctx);
+for (const file of ['assets/field-merge.js', 'assets/planning-core.js', 'assets/team/former.js', 'assets/team/merge.js', 'assets/reservations.js', 'assets/floorplan-core.js']) vm.runInContext(read(file), ctx);
 const M = ctx.KiwiFieldMerge, P = ctx.KiwiPlanningCore, R = ctx.KiwiReservations;
 const TeamMerge = ctx.Kiwi.__teamMerge; // captured now: a later case swaps ctx.Kiwi for a toast stub
 const clone = x => JSON.parse(JSON.stringify(x));
@@ -41,7 +41,7 @@ test('booking#1 equal timestamps converge and stale fields survive normalization
  const base=R.blank();base.bookings=[{id:'booking',customer:{name:'Client'},serviceId:'svc',startAt:1000,endAt:2000,note:'initial',updatedAt:0}];const a=clone(base),b=clone(base);a.bookings[0].note='a'+x;b.bookings[0].note='b'+y;a.bookings[0].customer.phone='contact';b.bookings[0].partySize=3;a.settings.minNoticeMinutes=x;b.settings.minNoticeMinutes=y;a.settings.updatedAt=b.settings.updatedAt=10;
  const aa=M.stamp(a,base,10),bb=M.stamp(b,base,10),out=R.merge(aa,bb);equal(out,R.merge(bb,aa));assert.ok(out.fieldEdits.conflicts.length);assert.ok(R.normalize(out).fieldEdits);assert.equal(out.bookings[0].customer.phone,'contact');assert.equal(out.bookings[0].partySize,3);
 }));
-test('floor#2 same table different fields survive with a visible same-field conflict',()=>property((x,y)=>{
+test('floor#2 same table different fields survive with a visible same-field conflict',()=>{let said=0;property((x,y)=>{
  const base={tables:[{id:'t',x:0,y:0}],elements:[],zones:[]};
  const a=clone(base),b=clone(base);a.tables[0].x=x;b.tables[0].y=y;
  ctx.KiwiFloorCore.stamp(a,base);ctx.KiwiFloorCore.stamp(b,base);
@@ -49,8 +49,9 @@ test('floor#2 same table different fields survive with a visible same-field conf
  const out=ctx.KiwiFloorCore.mergePlans(a,b,union);equal(out,ctx.KiwiFloorCore.mergePlans(b,a,union));assert.equal(out.tables[0].x,x);assert.equal(out.tables[0].y,y);
  b.tables[0].x=y;ctx.KiwiFloorCore.stamp(b,base);
  const c=ctx.KiwiFloorCore.mergePlans(a,b,union);assert.ok(c.fieldEdits.conflicts.length);assert.equal(c.tables[0].x,y);equal(c,ctx.KiwiFloorCore.mergePlans(b,a,union));
- let notice='';ctx.Kiwi={toast(t){notice=t;}};M.notice(c);assert.ok(notice.includes('Concurrent'));ctx.Kiwi=null;
-}));
+ /* A conflict born here is said once, so a repeated draw stays silent. */
+ let notice='';ctx.Kiwi={toast(t){notice=t;}};M.notice(c,'floor');if(notice){said++;assert.match(notice,/^Floor plan: .*most recent one was kept/);}ctx.Kiwi=null;
+});assert.ok(said,'the same-field conflict is shown');});
 test('booking#1 review blocks the first stale submit and requires another explicit save',()=>{
  const source=read('assets/reservations.js'), start=source.indexOf('  function reviewBeforeSave(');
  assert.ok(start>=0,'editor must review concurrent changes');

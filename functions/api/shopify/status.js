@@ -14,6 +14,7 @@ import {
   flushShopifyOutbox, listLocations, listShopifyVariants, registerWebhooks, removeWebhooks,
 } from './_lib.js';
 import { operatorActor, namedOperatorId } from '../../auth/_lib.js';
+import { poke } from '../_live.js';
 
 const n = (v) => Math.max(0, Number(v) || 0);
 const clean = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
@@ -301,6 +302,7 @@ async function importSelected(env, merchant, rawIds) {
       : await runCatalogWrite(env.DB, merchant, packed, env.DB.prepare('INSERT OR IGNORE INTO catalogs (merchant, data, rev, updated_ts) VALUES (?, ?, ?, ?)')
         .bind(merchant, packed.head, next, now), false);
     if (write && write.meta && Number(write.meta.changes) === 1) {
+      await poke(env, merchant, 'catalog');
       const mapped = await refreshMapping(env, merchant);
       return { imported: imported.variants, createdProducts: imported.products, inactive: true, preview: mapped };
     }
@@ -320,6 +322,7 @@ async function configureImportedProducts(env, merchant, rows) {
         .bind(packed.head, next, now, merchant, cat.rev), cat.split)
       : null;
     if (write && write.meta && Number(write.meta.changes) === 1) {
+      await poke(env, merchant, 'catalog');
       const mapped = await refreshMapping(env, merchant);
       return { updated: configured.updated, preview: mapped };
     }

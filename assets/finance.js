@@ -972,18 +972,18 @@ const row = (kind, label, v, p, attrs) => line(label, esc(v), p, null, kind, att
   /* Coût théorique et réel (assets/pages-pro/cost-variance.js, chargé au
      premier usage) : /api/cost-variance pour un vrai commerçant, un exemple
      en démonstration. Plus jamais le « réel = théorique × 1,04 ». */
-  const mountVariance = (root, v, restaurant) => {
+  const mountVariance = (root, v, restaurant, opening) => {
     const slot = root && root.querySelector ? root.querySelector('[data-costvar-slot]') : null;
     if (!slot) return;
-    try { const r = window.Kiwi.handlers['costvar-mount'](slot, { real: finShowReal(v), restaurant: !!restaurant }); if (r && r.catch) r.catch(() => {}); } catch (_) {}
+    try { const r = window.Kiwi.handlers['costvar-mount'](slot, { real: finShowReal(v), restaurant: !!restaurant, fresh: !!opening }); if (r && r.catch) r.catch(() => {}); } catch (_) {}
   };
-  function render() {
+  function render(opening) {   // opening : la page vient d'être ouverte, sinon elle se redessine sous les yeux
     const root = document.querySelector('[data-finance-root]');
     if (!root) return;
     const v = currentVenueId();
     const A = menuAnalysis();
-    if (A) { finBindLive(); root.innerHTML = analysisPage(v, A); ui().settle(root); mountVariance(root, v, true); return; }
-    if (finShowReal(v)) { finBindLive(); root.innerHTML = finReal(v); mountVariance(root, v, false); return; }
+    if (A) { finBindLive(); root.innerHTML = analysisPage(v, A); ui().settle(root); mountVariance(root, v, true, opening); return; }
+    if (finShowReal(v)) { finBindLive(); root.innerHTML = finReal(v); mountVariance(root, v, false, opening); return; }
     root.innerHTML = `${pageHead(t('pageTitle'), t('pageSub', venueName(v), fmtMad(todayRevenue(v))))}<div data-zone="content">${demoBody()}</div>`;
   }
 
@@ -1001,7 +1001,7 @@ const row = (kind, label, v, p, attrs) => line(label, esc(v), p, null, kind, att
     document.querySelectorAll('.sidebar nav a').forEach((a) => a.classList.remove('active'));
     document.querySelector('.sidebar nav a[data-nav="finance"]')?.classList.add('active');
     window.scrollTo({ top: 0 });
-    render();
+    render(true);
     /* Re-render on venue change so KPIs swap accordingly. */
     if (!venueUnsub && window.KiwiVenue?.subscribe) {
       venueUnsub = window.KiwiVenue.subscribe(() => { if (pageActive) render(); });

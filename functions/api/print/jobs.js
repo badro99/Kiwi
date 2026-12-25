@@ -44,6 +44,10 @@ const KINDS = ['receipt', 'kitchen', 'label', 'test', 'drawer', 'report', 'wake'
  * refus au lieu d'être repris, n'entre jamais dans la liste des tickets à
  * réimprimer et ne peut pas être réimprimé. */
 const PROBE_B64 = 'G0A=';
+/* Rien à lire sur papier : jamais « à réimprimer », et vite périmé. Un tiroir-caisse qui s'ouvre cinq
+   minutes après la vente, au retour de l'imprimante, n'a plus personne devant lui (25 déc. 2026). */
+const PAPERLESS = "('probe', 'wake', 'drawer')";
+const SHORT_LIVED = new Set(['probe', 'wake', 'drawer']);
 /* ── COUPÉ (owner, 25 nov. 2026, 14:15) ──
  * Incident Browse : plus aucun ticket déposé par les caisses depuis 13:03,
  * routage par poste perdu, hub d'impression tombé. Les probes de la caisse
@@ -65,6 +69,16 @@ async function refDigest(merchant, clientRef) {
    bridge_id ne le dit plus une fois le ticket réclamé (elle prend alors le pont
    qui l'a réclamé), donc le dépôt écrit la visée dans la cible, sous `_pin`,
    et elle n'est jamais rendue au pont. */
+/* Le même ticket échoue encore 15 s après son dépôt : ce n'était pas une imprimante endormie, qui se
+   réveille au premier essai. L'équipe l'apprend maintenant, avec le nom de l'imprimante. */
+async function watchRefusedPrinter(env, bridge, id, error, t) {
+  try {
+    const job = await env.DB.prepare('SELECT kind, target, created_ts FROM print_jobs WHERE id = ? AND merchant = ?').bind(id, bridge.merchant).first();
+    if (!job || SHORT_LIVED.has(job.kind) || t - Number(job.created_ts) < SLOW_CLAIM_MS) return;
+    const target = safeJsonParse(job.target, {}) || {};
+    return raisePrintIncident(env, bridge.merchant, 'printer', { target: target.osPrinter || target.ip + ':' + target.port, error, bridge: bridge.name || bridge.id, version: bridge.version || '' }, t);
+  } catch (_) {}
+}
 function publicTarget(t) {
   if (!t || typeof t !== 'object' || !('_pin' in t || '_refused' in t || '_reprintOf' in t)) return t;
   const { _pin, _refused, _reprintOf, _attempt, ...rest } = t;
@@ -96,6 +110,14 @@ const MAX_WAKE_TARGETS = 6;
 const UNCERTAIN_OUTPUT = 'output-unknown-ack-timeout';
 /** @type {Set<string | null>} un ticket imprimé n'a pas d'erreur (null) : jamais permanente */
 const PERMANENT_BRIDGE_ERRORS = new Set(['printer-target-not-local', 'printer-target-not-saved']);
+
+/* L'appli iPad écrit elle-même aux imprimantes et ne dépose ici qu'après deux essais ratés : la cause
+   est l'imprimante ou le Wi-Fi, pas un pont. `printer` est le nom que porte l'imprimante à la caisse. */
+function directFailure(d) {
+  if (!d || typeof d !== 'object') return null;
+  const clean = (v, n) => String(v || '').replace(/[\x00-\x1f<>]/g, ' ').trim().slice(0, n);
+  return { printer: clean(d.printer, 80) || 'Une imprimante', reason: clean(d.reason, 40) };
+}
 
 function cleanTarget(t) {
   if (!t || typeof t !== 'object') return null;
@@ -172,10 +194,11 @@ export async function onRequestGet(context) {
           RETURNING id, kind, target, data_b64, error, created_ts`
       ).bind(t, bridge.id, bridge.merchant, t, bridge.id, t, bridge.id).all() : { results: [] };
       /* Un ticket réclamé tard : pont occupé ou bloqué ailleurs. Un wake ou un
-       * probe n'attend personne au comptoir. */
+       * probe n'attend personne au comptoir, et une reprise (`error` posé) est
+       * en retard à cause de l'imprimante, dit à son second échec plus bas. */
       let waitMs = 0;
       for (const j of rs.results || []) {
-        if (j.kind === 'wake' || j.kind === 'probe') continue;
+        if (j.kind === 'wake' || j.kind === 'probe' || j.error) continue;
         waitMs = Math.max(waitMs, t - (Number(j.created_ts) || t));
       }
       if (waitMs > SLOW_CLAIM_MS) later(context, raisePrintIncident(env, bridge.merchant, 'slow', { ...who, waitMs }, t));
@@ -221,7 +244,7 @@ export async function onRequestGet(context) {
        * A wake or a probe prints nothing: one nobody claimed is not a lost
        * ticket, so it is never listed and never reprinted (28 November). */
       const rows = await env.DB.prepare(`SELECT id, kind, status, created_ts, expires_ts, target FROM print_jobs
-        WHERE merchant = ? AND status IN ${RECOVERABLE} AND COALESCE(kind, '') NOT IN ('probe', 'wake') AND expires_ts > ? ORDER BY created_ts DESC`).bind(merchant, t - EXPIRED_RETENTION_MS).all();
+        WHERE merchant = ? AND status IN ${RECOVERABLE} AND COALESCE(kind, '') NOT IN ${PAPERLESS} AND expires_ts > ? ORDER BY created_ts DESC`).bind(merchant, t - EXPIRED_RETENTION_MS).all();
       // A recovery owns its own lifecycle. Hide its source even for recoveries
       // created before this filter existed; an expired replacement remains recoverable.
       // A copy that was itself copied again (a later attempt of the same source)
@@ -339,6 +362,7 @@ export async function onRequestPost(context) {
                   bytes = 0, error = ?
             WHERE id = ? AND merchant = ? AND bridge_id = ? AND status = 'claimed'`
         ).bind(t, PERMANENT_BRIDGE_ERRORS.has(error) ? 1 : 0, t, t, t, PERMANENT_BRIDGE_ERRORS.has(error) ? 1 : 0, t + RETRY_DELAY_MS, t, PERMANENT_BRIDGE_ERRORS.has(error) ? 1 : 0, error, id, bridge.merchant, bridge.id).run();
+      if (outcome === 'failed') later(context, watchRefusedPrinter(env, bridge, id, error, t));
       /* Ouverture et écriture mesurées par le pont : gardées sur la ligne (migration 0039). */
       if (outcome === 'printed' && r && r.meta && r.meta.changes) later(context, saveTiming(env, bridge.merchant, bridge.id, id, body.timing));
       return relayJson({ ok: true, updated: !!(r && r.meta && r.meta.changes) }, 200, request);
@@ -357,7 +381,7 @@ export async function onRequestPost(context) {
   if (body.action === 'reprint-expired') {
     const sourceId = String(body.id || '').slice(0, 40);
     try {
-      const source = await env.DB.prepare(`SELECT * FROM print_jobs WHERE id = ? AND merchant = ? AND COALESCE(kind, '') NOT IN ('probe', 'wake') AND expires_ts > ?
+      const source = await env.DB.prepare(`SELECT * FROM print_jobs WHERE id = ? AND merchant = ? AND COALESCE(kind, '') NOT IN ${PAPERLESS} AND expires_ts > ?
           AND ((status IN ('queued', 'expired') AND expires_ts <= ?) OR status IN ('failed', 'uncertain'))`).bind(sourceId, merchant, t - EXPIRED_RETENTION_MS, t).first();
       if (!source) return relayJson({ ok: false, error: 'not-found' }, 404, request);
       /* One copy per ATTEMPT. A second tap within the same attempt lands on the
@@ -415,7 +439,7 @@ export async function onRequestPost(context) {
   if (!dataB64) return relayJson({ ok: false, error: 'data-required' }, 400, request);
   if (dataB64.length > MAX_DATA_B64) return relayJson({ ok: false, error: 'too-large' }, 413, request);
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(dataB64)) return relayJson({ ok: false, error: 'bad-base64' }, 400, request);
-  const ttl = kind === 'wake' || kind === 'probe' ? 60000 : JOB_TTL_MS;
+  const ttl = SHORT_LIVED.has(kind) ? 60000 : JOB_TTL_MS;
   const bridgeId = /^pb_[0-9a-f]{16}$/.test(String(body.bridgeId || '')) ? String(body.bridgeId) : null;
   /* ── DEUX FOIS LE MÊME TICKET, PARCE QUE LA RÉPONSE S'EST PERDUE ──────────
    * La caisse dépose un ticket, le serveur le crée, et la réponse n'arrive
@@ -435,7 +459,10 @@ export async function onRequestPost(context) {
     // de suite vaut mieux qu'un reçu qui « part » et ne sort jamais.
     if (!await bridgeOnline(env, merchant, t, bridgeId)) {
       /* Un wake ou un probe sans pont n'est pas un ticket perdu : pas d'alerte. */
-      if (kind !== 'wake' && kind !== 'probe') later(context, raisePrintIncident(env, merchant, 'offline', {}, t));
+      if (kind !== 'wake' && kind !== 'probe') {
+        const direct = directFailure(body.direct), where = target.osPrinter || target.ip + ':' + target.port;
+        later(context, raisePrintIncident(env, merchant, direct ? 'direct' : 'offline', { target: where, ...direct }, t));
+      }
       return relayJson({ ok: false, error: 'relay-offline' }, 409, request);
     }
 

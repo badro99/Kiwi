@@ -20,6 +20,7 @@ import { sellerDayOn, sellerDayRows } from '../assets/pos-boutique/seller-day.js
 import { sellerPickOn, sellerStripHtml, loadSellers, cachedSellers, mountSellerPick } from '../assets/pos-boutique/seller-pick.js';
 import { topSellersOn, periodDays, rankSellers, topSellersHtml } from '../assets/home-top-sellers.js';
 import * as sellersRoute from '../functions/api/sellers.js';
+import PayRule from '../assets/team/pay-rule.js';
 
 let controls = 0;
 const check = (label, value, detail) => { assert.ok(value, label + (detail ? '\n    ' + detail : '')); controls++; console.log('  ✓ ' + label); };
@@ -265,6 +266,7 @@ const rep6 = { sellers: [
   { key: 'm:b', memberId: 'b', name: 'Rania Tazi', rate: null, inTeam: true, tickets: 2, salesCents: 30000, refundCents: 0, netCents: 30000, commissionCents: null },
   { key: 'n:old', memberId: '', name: 'Ancien', rate: null, inTeam: false, tickets: 1, salesCents: 5000, refundCents: 0, netCents: 5000, commissionCents: null }],
   unattributed: { tickets: 3, netCents: 15000 } };
+globalThis.window = { ...(globalThis.window || {}), KiwiPayRule: PayRule };   // the page loads the rule first (assets/team.js)
 const bd = commissionBoard(rep6, crew, full);
 const row6 = Object.fromEntries(bd.board.map((r) => [r.key, r]));
 check('the rate the owner just typed wins over the one the server computed with', row6['m:a'].rate === 6 && row6['m:a'].commissionCents === 6000);
@@ -280,6 +282,8 @@ const fmt6 = (n) => (Math.round(n * 100) / 100).toFixed(2);
 const crew2 = crew.map((m) => ({ ...m }));
 let saves = 0, renders = 0, toasts = [];
 const view = (fetchImpl, slugV = 'shop', list = crew2) => createSellerCommissions({ esc: escH, fmtPay: fmt6, trLang: () => 'fr', slug: () => slugV, render: () => { renders++; }, fetchImpl,
+  /* The month question itself: tools/commission-history-browser-test.mjs. */
+  rates: { ask: (_m, _rate, save) => save(''), since: () => '' },
   members: () => list, saveMembers: () => { saves++; }, memberName: full, toast: (m) => toasts.push(m), pickerMode: () => true });
 const period6 = { days: ['2026-11-16', '2026-11-22'], startFr: '16/11', endFr: '22/11' };
 const v6 = view(async () => ({ ok: true, json: async () => rep6 }));

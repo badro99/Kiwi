@@ -886,6 +886,7 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
           /* Peau 2027 : la rangée passe au vert dès la frappe, sans redessiner (le curseur reste). */
           const card = cntInput.closest('.kcnt-card');
           if (card) { card.classList.toggle('is-counted', item.counted); const mark = card.querySelector('.kcnt-tick'); if (mark) mark.innerHTML = item.counted ? '<i data-icon="check"></i>' : ''; }
+          followCount();
           saveDraft();
         }
         return;
@@ -900,6 +901,25 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
         return;
       }
     };
+  }
+
+  /* Ce qu'une quantité tapée change hors de sa case : l'avancement, les filtres et le bouton d'envoi. Sans
+     redessiner, le curseur reste. Le pied disait encore « 0 / 2 comptés », bouton gris, une fois tout compté
+     au clavier : il fallait fermer et rouvrir pour transmettre (24 déc. 2026). */
+  function followCount() {
+    const box = document.getElementById('sk-modal-box');
+    if (!box) return;
+    const total = countState.items.length, n = countState.items.filter((i) => i.counted).length;
+    const pct = total ? Math.round((n / total) * 100) : 0;
+    const put = (sel, text) => { const el = box.querySelector(sel); if (el) el.textContent = text; };
+    put('.kcnt-prog-l b', `${n} / ${total} comptés`);
+    put('.kcnt-prog-l span', `${pct} %`);
+    put('[data-cnt-filter="uncounted"] small', total - n);
+    put('[data-cnt-filter="counted"] small', n);
+    const bar = box.querySelector('.kcnt-bar');
+    if (bar) { bar.setAttribute('aria-valuenow', pct); bar.firstElementChild.style.width = pct + '%'; }
+    const send = box.querySelector('#pos-cnt-review-btn');
+    if (send) send.disabled = n === 0;
   }
 
   /* L'envoi seul, sans écran : la fenêtre de comptage et l'inventaire en photos

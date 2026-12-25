@@ -17,6 +17,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import PayRule from '../assets/team/pay-rule.js';
 
 let checks = 0;
 const ok = (yes, msg) => { assert.ok(yes, msg); checks++; console.log('  ✓ ' + msg); };
@@ -78,7 +79,7 @@ const grabConst = (start) => {
   }
   throw new Error('unbalanced ' + start);
 };
-const { payCents, fmtPay } = vm.runInNewContext(`${grabConst('const payCents = ')};\n${grabConst('const fmtPay = ')};\n({ payCents, fmtPay })`, { window: globalThis.window, document: globalThis.document, Math, Number });
+const { payCents, fmtPay } = vm.runInNewContext(`const { payCents } = KiwiPayRule;\n${grabConst('const fmtPay = ')};\n({ payCents, fmtPay })`, { KiwiPayRule: PayRule, window: globalThis.window, document: globalThis.document, Math, Number });
 const handlers = {};
 const fn = () => '';
 const minutes = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; };
@@ -88,7 +89,7 @@ const viewDeps = {
   buildPeriod: () => ({ days: ['2026-08-17'], startFr: '17/08', endFr: '17/08' }),
   correctionsHtml: fn, dateLocale: () => 'fr-FR', fmtPay, payCents, deferredMark: fn, esc: (v) => String(v), fmtHours: (v) => String(v), fmtMad: (n) => String(Math.round(n)) + ' MAD',
   getHours: () => window.__kiwiTeamV2.hoursByVenue.v || {}, getMembers: () => [member],
-  hourlyPayFor: (m, h) => Math.round(h * m.hourlyRate * 100) / 100,
+  hourlyPayFor: (m, h) => Math.round(h * m.hourlyRate * 100) / 100, isRated: PayRule.isRated,
   initials: () => 'T', jobName: (v) => v, memberFullName: (m) => m.firstName, pad: (n) => String(n).padStart(2, '0'),
   payrollFigures: () => ({ totalHours: 0, variablePay: 0, baseMass: 0, onDuty: 0, salaried: 0, rated: 0, share: 1, baseDue: 0 }),
   periodNavigatorHtml: fn, periodPillsHtml: fn, render() {}, renderPlanningPane: fn, saveCustomTeams() {},

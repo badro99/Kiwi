@@ -57,6 +57,7 @@ const movementsRt = new Function('movementMilli',
   'const sessionMay = async () => ({ ok: true, owner: true }); const dashboardMay = sessionMay; const decide = async () => ({ ok: true }); const permissionDenied = (permission, extra) => json({ ...(extra || {}), error: \'permission-denied\', permission }, 403); const employeeRoleOpensDashboard = () => true;\n' +
   'const resolveInventoryUnitScope = async () => ({ scoped: false, allowed: true, permitsMovementLocation: () => true, effectiveMovementLocation: (loc) => loc || \'principal\', storageLocations: () => [], projectLocation: (l) => l, metadata: () => ({}) });\n' +
   'const scopeSql = () => ({ clause: \'\', values: [] });\n' +
+  'const poke = async () => {};\n' +   /* l'annonce en direct (functions/api/_live.js) : jamais une condition de l'écriture */
   movementsSrc
     .split('\n')
     .filter((l) => !/^import\s/.test(l))
