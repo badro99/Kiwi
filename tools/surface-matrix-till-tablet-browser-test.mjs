@@ -279,7 +279,11 @@ try {
     t.defer(() => ctx.close()); t.watch(page);
     // coverage: surface=kitchen-entry locale=fr viewport=desktop
     await page.goto(h.base + '/kiwi-cuisine.html', { waitUntil: 'load' });
-    await page.waitForSelector('#lang', { visible: true });
+    // Reliée à rien, la tablette montre le clavier du code, et lui seul : le tableau derrière est vraiment éteint.
+    await page.waitForSelector('#pair-pad button', { visible: true });
+    assert.equal(await page.$$eval('#pair-pad button', keys => keys.filter(k => k.getClientRects().length).length), 12, 'le clavier du code entier');
+    assert.match(await page.$eval('#pair .sub', el => el.innerText), /Tapez ici les six chiffres/);
+    assert.equal(await page.$eval('#screen', el => el.getClientRects().length), 0, 'aucun tableau derrière le clavier');
     assert.equal(await page.$eval('#lang', el => el.textContent.trim()), 'FR');
   });
 

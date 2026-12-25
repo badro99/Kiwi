@@ -102,6 +102,10 @@ async function seed(page, { real }) {
   await page.waitForFunction(() => window.Kiwi?.activePage === 'transactions' && document.querySelector('[data-real-tx]')?.textContent.includes('T-0901'));
 }
 const buttons = (page) => page.$$eval('[data-real-tx] [data-sale-method-fix]', (els) => els.map((e) => e.getAttribute('data-sale-method-fix')).sort());
+/* La liste se redessine quand le rapport du jour, les annulations ou la langue arrivent : un bouton remplacé sous le clic se retouche. */
+const openFix = async (page, id) => {
+  for (let i = 0; ; i++) { try { await page.click(`[data-sale-method-fix="${id}"]`); return; } catch (e) { if (i >= 4) throw e; await new Promise((r) => setTimeout(r, 200)); } }
+};
 const methodOf = (page, cursor) => page.evaluate((v, c) => window.KiwiSales.list(v).find((s) => s.cursor === c)?.method, VENUE, cursor);
 
 await S.run('le propriétaire corrige une vente carte en espèces', async (t) => {
@@ -112,7 +116,7 @@ await S.run('le propriétaire corrige une vente carte en espèces', async (t) =>
   assert.deepEqual(await buttons(page), ['901', '902'], 'card and cash single payments only: not the split, the cheque, nor the refunded sale');
 
   t.step('open the sheet');
-  await page.click('[data-sale-method-fix="901"]');
+  await openFix(page, 901);
   await page.waitForSelector('[data-sale-method-sheet]', { visible: true });
   const sheet = await page.$eval('.kiwi-modal', (m) => ({
     title: m.querySelector('h3').textContent, desc: m.querySelector('.kiwi-modal-head p').textContent,
@@ -142,7 +146,7 @@ await S.run('le propriétaire corrige une vente carte en espèces', async (t) =>
 
   t.step('a refusal leaves a sentence and closes the button');
   reply = { status: 403, body: { error: 'owner-approval-required' } };
-  await page.click('[data-sale-method-fix="902"]');
+  await openFix(page, 902);
   await page.waitForSelector('[data-sale-method-sheet]', { visible: true });
   await page.click('[data-smf-m="card"]');
   await page.click('[data-smf-go]');
@@ -155,8 +159,7 @@ await S.run('le propriétaire corrige une vente carte en espèces', async (t) =>
 await S.run('en arabe, la fenêtre est en arabe et de droite à gauche', async (t) => {
   const page = await openDashboard(t, 'ar');
   await seed(page, { real: true });
-  /* La liste se redessine une fois la langue posée : un bouton remplacé sous le clic se retouche. */
-  for (let i = 0; ; i++) { try { await page.click('[data-sale-method-fix="901"]'); break; } catch (e) { if (i >= 4) throw e; await new Promise((r) => setTimeout(r, 200)); } }
+  await openFix(page, 901);
   await page.waitForSelector('[data-sale-method-sheet]', { visible: true });
   const ar = await page.$eval('.kiwi-modal', (m) => ({ title: m.querySelector('h3').textContent, dir: getComputedStyle(m).direction, opt: m.querySelector('[data-smf-m="cash"]').textContent }));
   assert.equal(ar.title, 'تصحيح طريقة الأداء');

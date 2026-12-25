@@ -106,7 +106,7 @@ async function tapText(page, re) {
 }
 
 async function noteWithCafe(page, viewport) {
-  await tapText(page, '^\\s*À emporter');
+  await page.waitForSelector('#vrap-builder:not([hidden])');   /* the till opens on the menu; its own tab now goes back to the orders */
   await tapText(page, 'Café');
   /* Phone: the note sits behind its bar. */
   if (viewport === 'phone') { await page.mouse.click(195, 734); await sleep(1200); }
