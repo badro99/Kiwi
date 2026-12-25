@@ -210,10 +210,11 @@
               unit: 'pièce',
               /* Le coût vit sur le PRODUIT, jamais sur la déclinaison. */
               unitCost: Number(p.cost || 0),
-              /* `v.stock` est le stock matérialisé (socle + mouvements) — le
-                 même nombre que la grille et les ruptures. `v.base` est le
-                 socle seul : il aurait ignoré toutes les ventes du jour. */
-              systemQty: Number(v.stock || 0),
+              /* Le compte matérialisé (socle + mouvements), sous zéro compris :
+                 `v.stock` s'arrête à 0. Une taille vendue « quand même », comptée
+                 5, donnait « avant 0, écart +5 » : approuvée, elle retombait à 4.
+                 `v.base` est le socle seul : il ignore les ventes du jour. */
+              systemQty: Math.round(Number(v.ledgerStock ?? v.stock) || 0),
               countedQty: 0,
               counted: false,
               explanation: '',

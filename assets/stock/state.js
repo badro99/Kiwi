@@ -36,7 +36,7 @@ window.KiwiStockState = (read) => {
 
   function moveStock(it, qty, reason, refType, refId, note, unitCost, meta) {
     if (!it || !qty) return null;
-    if (it.retail && retailCatalog()) return moveRetailStock(it, qty, reason, refType, refId);
+    if (it.retail && retailCatalog()) return moveRetailStock(it, qty, reason, refType, refId, refType === 'manual' ? note : '');
     try {
       const L = window.KiwiInventory;
       if (stShowReal() && L && L.isReal && L.isReal()) {
@@ -73,13 +73,13 @@ window.KiwiStockState = (read) => {
    * s'écrivait pas). Le registre garde le vrai négatif (décision du 4 nov.) ;
    * la fiche l'affiche 0 avec l'écart. Refus (fractionnaire, catalogue absent,
    * écriture refusée) : null, et rien n'est écrit. */
-  function moveRetailStock(it, qty, reason, refType, refId) {
+  function moveRetailStock(it, qty, reason, refType, refId, note) {
     const delta = +qty || 0;
     const C = retailCatalog();
     if (!C || !delta) return null;
     const why = reason || 'ajust';
     if (!Number.isInteger(delta)) { C.adjustStock('', delta, why); return null; }
-    const extra = refId ? { ref: String(refId) } : undefined;
+    const extra = refId || note ? { ref: String(refId || ''), note: String(note || '') } : undefined;
     let ok = true;
     C.batch(() => {
       let variants = C.listVariants(it.id) || [];
@@ -103,9 +103,21 @@ window.KiwiStockState = (read) => {
     return { itemId: it.id, qty: delta, reason: why, refType: refType || 'manual', refId: refId || '' };
   }
 
+  /* « Il y en a 5 » parle de tout l'article. Une taille sous zéro (vendue
+   * « quand même ») gardait son trou derrière ce chiffre : 5 comptées en
+   * laissaient 4. Chaque trou remonte à 0, l'écart s'écrit ensuite. */
+  function fillHoles(C, id, why, ref) {
+    (C.listVariants(id) || []).forEach((v) => {
+      const n = Math.round(+(v.ledgerStock ?? v.stock) || 0);
+      if (n < 0) C.adjustStock(v.id, -n, why, ref ? { ref: String(ref) } : undefined);
+    });
+  }
+
   function countStock(it, counted, refId) {
+    const ref = refId || ('count-' + Date.now()), C = it.retail && Number.isInteger(+counted) && retailCatalog();
     const diff = Math.round((counted - currentStockFor(it)) * 1000) / 1000;
-    if (diff) moveStock(it, diff, 'count', 'count', refId || ('count-' + Date.now()), 'Ajustement issu du comptage');
+    if (C) fillHoles(C, it.id, 'count', ref);
+    if (diff) moveStock(it, diff, 'count', 'count', ref, 'Ajustement issu du comptage');
     return diff;
   }
 
@@ -407,7 +419,7 @@ window.KiwiStockState = (read) => {
     return res;
   }
 
-  return Object.freeze({ stIntakeRequest, ledgerOpeningFor, moveStock, moveRetailStock, countStock,
+  return Object.freeze({ stIntakeRequest, ledgerOpeningFor, moveStock, moveRetailStock, countStock, fillHoles,
     overrides: () => stStockOverrides,
     counts: () => stCountsCache, replaceCounts: value => { stCountsCache = value; },
     countsFetchedAt: () => stCountsLastFetched, markCountsFetched: value => { stCountsLastFetched = value; },

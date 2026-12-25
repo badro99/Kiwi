@@ -141,7 +141,7 @@
   <script src="assets/color-palette.js?v=10" defer></script>
   <!-- Le catalogue boutique tient en deux fichiers : le journal du stock et
        les échanges avec le serveur, AVANT le fichier principal qui les appelle. -->
-  <script src="assets/boutique-catalog-till.js?v=11" defer></script> <script src="assets/boutique-catalog.js?v=55" defer></script>
+  <script src="assets/boutique-catalog-till.js?v=14" defer></script> <script src="assets/boutique-catalog.js?v=57" defer></script>
   <script src="assets/sold-insights.js?v=29" defer></script>
   <!-- Les promotions. Après le catalogue, dont elles lisent les articles pour
        savoir qui elles visent ; avant la caisse boutique, qui les interroge
@@ -245,7 +245,7 @@
        each (assets/pos-<id>.{js,css}, assets/pressing-caisse.{js,css} pour le
        pressing). Tap the pin-foot note for the code legend.
        Any unlisted code still opens the restaurant caisse below. -->
-  <script src="assets/pos-dispatch.js?v=781" defer></script>
+  <script src="assets/pos-dispatch.js?v=785" defer></script>
   <link rel="stylesheet" href="assets/caisse-dna.css?v=11" />
   <link rel="stylesheet" href="assets/print-paper.css?v=3" />
   <script src="assets/caisse-dna.js?v=3" defer></script>
@@ -311,13 +311,13 @@
   <script src="assets/menu-promos.js?v=31" defer></script>
   <script src="assets/vertical-state.js?v=15" defer></script>
   <script src="assets/image-proof.js?v=2" defer></script>
-  <script src="assets/inventory-ledger.js?v=27" defer></script>
-  <script src="assets/maison-stock-movements.js?v=16" defer></script>
+  <script src="assets/inventory-ledger.js?v=29" defer></script>
+  <script src="assets/maison-stock-movements.js?v=19" defer></script>
   <!-- Catalogue, seuils, coûts et quantités : exactement le même stock que le
        tableau de bord. Les quantités passent par le registre append-only ; ce
        pont ne maintient jamais un second snapshot propre à la caisse. -->
   <script src="assets/caisse-stock-sync.js?v=11" defer></script>
-  <script src="assets/pos-inventory-count.js?v=29" defer></script>
+  <script src="assets/pos-inventory-count.js?v=30" defer></script>
   <!-- Les horaires de l'établissement, réglés une seule fois côté tableau de
        bord. La caisse les LIT : ouvrir un service hors horaires demande une
        dérogation nommée, et la journée commerciale du Z suit l'heure de

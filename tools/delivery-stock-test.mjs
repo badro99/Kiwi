@@ -141,4 +141,12 @@ await sale('d-legacy', false);
 r = await post({ saleId: 'd-legacy', method: 'transfer' }, owner);
 ok(r.status === 200 && stock().var_e === 4, 'a delivery from before (stock taken at the till) is not taken twice');
 
+console.log('■ L’historique du stock dit chaque livraison confirmée, une fois');
+const lines = sqlite.prepare('SELECT variant_id vid, qty_milli/1000 q, meta, note, ref_id FROM inventory_movements WHERE merchant = ? ORDER BY srv_ts').all(MERCHANT)
+  .map((l) => ({ ...l, ...JSON.parse(l.meta) }));
+const sum = (vid) => lines.filter((l) => l.vid === vid).reduce((n, l) => n + l.q, 0);
+ok(10 + sum('var_e') === stock().var_e && 10 + sum('var_t') === stock().var_t, 'the lines add up to the stock that left: ' + sum('var_e') + ' and ' + sum('var_t'));
+ok(lines.every((l) => l.type === 'vente' && l.source === 'livraison' && l.after === l.before + l.q), 'each one is a sale by delivery, with the stock before and after');
+ok(lines.filter((l) => l.ref_id === 'D-CASH').length === 2, 'they carry the ticket number, once per size, however often the page is read');
+
 console.log(`delivery-stock: ${controls} controls passed`);

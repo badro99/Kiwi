@@ -362,10 +362,10 @@
    * en mémoire. */
   let batchDepth = 0, batchDirty = false;
   function batch(fn) {
-    batchDepth++;
+    if (!batchDepth++) journal.gather(true);
     try { return fn(); }
     finally {
-      batchDepth--;
+      if (!--batchDepth) journal.gather(false);
       if (batchDepth === 0 && batchDirty) {
         batchDirty = false;
         if (Array.isArray(db.moves) && db.moves.length > MOVE_MAX) { compact(db); materialize(db); }
@@ -1005,9 +1005,9 @@
   function setStock(id, n, why) { if (!wholeQuantity(n)) return null; const v = varById(id); if (v) { setAbsolute(v, n, why); commit(); } return v; }
   function adjustStock(id, d, why, extra) { if (!wholeQuantity(d)) return null; const v = varById(id); if (v) { move(v, d, why || 'ajust', extra); commit(); } return v; }
   function deleteVariant(id) {
-    db.variants = db.variants.filter((v) => v.id !== id);
+    tomb(id); db.variants = db.variants.filter((v) => v.id !== id);
     if (Array.isArray(db.moves)) db.moves = db.moves.filter((m) => !m || m.vid !== id);
-    tomb(id); dropIndex(); commit();
+    dropIndex(); commit();
   }
 
   /* ─────────── les trois gestes d'inventaire, jamais confondus ───────────
@@ -1055,10 +1055,10 @@
     if (!wholeQuantity(qty)) return { ok: false, reason: 'quantite' };
     const n = Number(qty);
     if (!Number.isFinite(n) || n <= 0) return { ok: false, reason: 'quantite' };
-    const before = v.stock || 0;
+    const held = () => Math.round(+(v.ledgerStock ?? v.stock) || 0), before = held();   // sous zéro compris
     move(v, n, 'reception');   // une réception est un événement : elle s'additionne
     commit();
-    return { ok: true, added: n, before, stock: v.stock };
+    return { ok: true, added: n, before, stock: held() };
   }
 
   /* ─────────── les déclinaisons qui attendent encore leur code-barres ───────────

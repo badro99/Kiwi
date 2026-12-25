@@ -180,5 +180,20 @@ ok('…et pas celui qui est fermé', !r.body.incoming.find((x) => x.id === t1).o
 r = await list(OTHER, owner);
 ok('le propriétaire de Santos ne lit pas les transferts d’un autre compte', r.status === 401 || r.status === 403 || r.body.merchant !== OTHER, JSON.stringify(r.body).slice(0, 160));
 
+console.log('■ Chaque pièce partie ou arrivée laisse sa ligne, des deux côtés');
+{
+  const lines = (m) => db.prepare('SELECT variant_id vid, qty_milli/1000 q, actor, meta FROM inventory_movements WHERE merchant = ? ORDER BY srv_ts').all(m)
+    .map((l) => ({ vid: l.vid, q: l.q, actor: l.actor, ...JSON.parse(l.meta) }));
+  const casa = lines(CASA), rabat = lines(RABAT);
+  const say = (l) => `${l.type} ${l.vid} ${l.q} ${l.before}>${l.after} ${l.refLabel}`;
+  ok('Casablanca : une sortie par article envoyé, vers Rabat', JSON.stringify(casa.map(say)) === JSON.stringify([
+    'transfert-out var_3 -3 5>2 Rabat', 'transfert-out var_4 -1 2>1 Rabat', 'transfert-out var_3 -2 2>0 Rabat',
+    'transfert-out var_31_7hq1m -2 4>2 Rabat', 'transfert-out var_4 -1 1>0 Rabat']), casa.map(say).join(' | '));
+  ok('Rabat : une entrée par arrivée, venue de Casablanca', JSON.stringify(rabat.map(say)) === JSON.stringify([
+    'transfert-in var_3 2 7>9 Casablanca', 'transfert-in var_4 1 3>4 Casablanca', 'transfert-in var_3 2 9>11 Casablanca',
+    'transfert-in var_31_7hq1m 2 0>2 Casablanca']), rabat.map(say).join(' | '));
+  ok('la pièce manquante n’entre nulle part, l’envoi rejoué n’a pas deux lignes', casa.length === 5 && rabat.length === 4);
+}
+
 console.log(`stock-transfers: ${passed} passed, ${fails} failed`);
 process.exit(fails ? 1 : 0);

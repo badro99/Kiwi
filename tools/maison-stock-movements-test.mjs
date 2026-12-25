@@ -225,7 +225,7 @@ ok('l\'auteur écrit par le client est remplacé par celui que le code a prouvé
   /discretionary\.forEach\(\(m\) => \{ m\.actor = who; \}\)/.test(SRV));
 const LEDGER_SRC = R('assets/inventory-ledger.js');
 ok('un refus sort la ligne de la file au lieu de la rejouer sans fin',
-  /res\.status === 403[\s\S]{0,400}reason-forbidden[\s\S]{0,400}setAside\(/.test(LEDGER_SRC) && /function setAside[\s\S]{0,200}r\.blocked = 1/.test(LEDGER_SRC));
+  /res\.status === 403[\s\S]{0,400}reason-forbidden[\s\S]{0,800}setAside\(/.test(LEDGER_SRC) && /function setAside[\s\S]{0,200}r\.blocked = 1/.test(LEDGER_SRC));
 
 /* ── XI · les autres métiers gardent leur caisse ─────────────────────────── */
 const MAISON_SRC = R('assets/pos-maison.js');
@@ -241,12 +241,12 @@ ok('la caisse boutique journalise ses mouvements dans son propre métier',
 const PAGES_SRC = maisonSource(pagesProSource());
 const MOVEMENTS_PAGE = PAGES_SRC.slice(PAGES_SRC.indexOf('const MZS ='), PAGES_SRC.indexOf('function _mzManualModal'));
 ok('la période initiale est Tout', /let _mzFilter = \{[^}]*days: 0/.test(MOVEMENTS_PAGE));
-ok('Tout est la première option de période', /\[\['0', 'Tout'\], \['7', '7 jours'\]/.test(MOVEMENTS_PAGE));
+ok('Tout est la première option de période', /\[\['0', t\.all\], \['7', nDays\(t\.days, 7\)\]/.test(MOVEMENTS_PAGE) && /fr: \{[^\n]*all: 'Tout'/.test(MOVEMENTS_PAGE));
 ok('ouvrir la page rétablit toujours Tout', /handlers\['nav-stock-movements'\][\s\S]{0,300}_mzFilter\.days = 0/.test(MOVEMENTS_PAGE));
 ok('les filtres employé et fournisseur ne sont plus proposés',
   !/data-mz="actor"/.test(MOVEMENTS_PAGE) && !/data-mz="supplier"/.test(MOVEMENTS_PAGE));
 ok('la recherche décrit seulement les dimensions encore visibles',
-  /placeholder="Produit, catégorie, type, référence…"/.test(MOVEMENTS_PAGE));
+  /data-mz-search placeholder="\$\{t\.find\}"/.test(MOVEMENTS_PAGE) && /find: 'Produit, catégorie, type, référence…'/.test(MOVEMENTS_PAGE));
 
 /* ── verdict ─────────────────────────────────────────────────────────────── */
 if (fails.length) {

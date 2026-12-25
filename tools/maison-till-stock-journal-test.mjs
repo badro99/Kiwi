@@ -37,7 +37,10 @@ const SERVER_AUTOMATIC = (() => {
 /* Une caisse APPAIRÉE, telle que la tablette du comptoir la voit : pas de
  * KiwiStoreTemplates, pas de KiwiVenue, pas de kiwiBizType — seulement
  * l'appairage. Le serveur est simulé avec sa vraie règle : un lot qui contient
- * un motif discrétionnaire sans capacité est refusé EN ENTIER. */
+ * un motif discrétionnaire sans capacité est refusé EN ENTIER, sauf les lignes
+ * que le catalogue reçu confirme (functions/api/_stock-author.js, éprouvé pour
+ * de vrai dans tools/shop-stock-witness-test.mjs). `srv.catalog` : ce que ce
+ * serveur a reçu, 'non' (rien encore) ou 'oui' ; 'jamais' : il ne le verra pas. */
 function bootTill() {
   const memory = new Map([['kiwiPairedVenue', JSON.stringify({ merchant: 'maison-vogue', type: 'maison', subtype: 'maison', name: 'Maison Vogue' })]]);
   const localStorage = {
@@ -45,7 +48,9 @@ function bootTill() {
     setItem: (k, v) => memory.set(k, String(v)),
     removeItem: (k) => memory.delete(k),
   };
-  const posted = [];
+  let ahead = 0;
+  class Clock extends Date { constructor(...a) { super(...(a.length ? a : [Date.now() + ahead])); } static now() { return Date.now() + ahead; } }
+  const posted = [], srv = { catalog: 'jamais' };
   let cursor = 0;
   const fetch = async (url, opts) => {
     if (!opts || opts.method !== 'POST') {
@@ -54,8 +59,9 @@ function bootTill() {
     const body = JSON.parse(opts.body);
     posted.push(body);
     const discretionary = body.movements.filter((m) => SERVER_AUTOMATIC.indexOf(m.reason) < 0);
-    if (discretionary.length && !body.approval) {
-      return { ok: false, status: 403, json: async () => ({ error: 'reason-forbidden' }) };
+    if (discretionary.length && !body.approval && srv.catalog !== 'oui') {
+      const ids = discretionary.map((m) => m.id);
+      return { ok: false, status: 403, json: async () => ({ error: 'reason-forbidden', ids, later: srv.catalog === 'non' ? ids : [] }) };
     }
     return { ok: true, status: 200, json: async () => ({ ok: true, accepted: body.movements.map((m) => ({ id: m.id, cursor: ++cursor })) }) };
   };
@@ -68,7 +74,7 @@ function bootTill() {
   win.window = win;
   const ctx = vm.createContext({
     window: win, localStorage, navigator: { onLine: true }, crypto: globalThis.crypto,
-    console, Date, Math, JSON, Map, Set, Promise, document: { addEventListener() {} },
+    console, Date: Clock, Math, JSON, Map, Set, Promise, document: { addEventListener() {} },
     setTimeout() { return 0; }, setInterval() { return 0; }, clearTimeout() {}, clearInterval() {},
     fetch,
   });
@@ -78,7 +84,8 @@ function bootTill() {
   vm.runInContext(R('assets/maison-stock-movements.js'), ctx, { filename: 'maison-stock-movements.js' });
   const cat = win.KiwiBoutiqueCatalog;
   cat.use('maison-vogue');
-  return { win, cat, MZ: win.KiwiMaisonStock, L: win.KiwiInventory, posted };
+  const sent = () => localStorage.removeItem('kiwiCatalogDirty:v1:maison-vogue');   // le serveur a accepté le catalogue
+  return { win, cat, MZ: win.KiwiMaisonStock, L: win.KiwiInventory, posted, srv, sent, later: (ms) => { ahead += ms; } };
 }
 
 /* ── I · pourquoi la caisse doit allumer le journal elle-même ────────────── */
@@ -117,6 +124,35 @@ const AUTO = (r) => SERVER_AUTOMATIC.indexOf(r.reason) >= 0;
 const queuedAuto = t.L.history().filter(AUTO).length;
 ok('le lot en attente mêle ventes et lignes discrétionnaires (stock initial, casse sans code)',
   queuedAuto === 3 && t.L.pending() === 5, 'file: ' + t.L.pending());
+
+/* Le catalogue n'est pas parti (900 ms après le geste) : ses lignes l'attendent
+ * dans la file, les ventes passent devant sans un seul refus. */
+{
+  const w = bootTill();
+  w.MZ.enable();
+  const p = w.cat.addProduct({ name: 'Voile gm', priceMAD: 120, cost: 50, kind: 'taille' });
+  const x = w.cat.addVariant({ productId: p.id, colorId: 'transparent', colorLabel: 'Transparent', size: 'TU', stock: 5 });
+  w.cat.receiveStock(x.id, 3);
+  w.cat.adjustStock(x.id, -1, 'vente', { ref: 'T-1' });
+  w.srv.catalog = 'non';
+  await w.L.sync();
+  ok('catalogue pas encore parti : la vente part seule, les deux lignes gardent leur place',
+    w.posted.length === 1 && w.posted[0].movements.length === 1 && AUTO(w.posted[0].movements[0]) && w.L.pending() === 2 && w.L.refused().length === 0,
+    JSON.stringify(w.posted.map((b) => b.movements.map((m) => m.reason))));
+  w.sent();
+  await w.L.sync();
+  ok('parti mais pas encore lu par le serveur : rien n\'est mis de côté', w.posted.length === 2 && w.L.pending() === 2 && w.L.refused().length === 0);
+  await w.L.sync();
+  ok('et la caisse ne redemande pas aussitôt', w.posted.length === 2);
+  w.srv.catalog = 'oui';
+  w.later(60000);
+  await w.L.sync();
+  const rec = w.L.history().find((r) => r.reason === 'receipt');
+  ok('le catalogue reçu : la réception part sans code, au nom de la personne en poste',
+    w.posted.length === 3 && w.L.pending() === 0 && rec && rec.cursor > 0 && rec.qty === 3 && rec.actor === 'Salma', JSON.stringify(rec));
+}
+
+t.sent();
 await t.L.sync();
 ok('le serveur a bien refusé le lot mixte', t.posted.length === 2 && t.posted[0].movements.length === 5);
 const rows = t.L.history();

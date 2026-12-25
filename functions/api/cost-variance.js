@@ -348,6 +348,7 @@ async function transitBlock(env, merchant, family, now = Date.now()) {
         FROM inventory_movements m
         WHERE m.merchant IN (${list.map(() => '?').join(',')}) AND m.occurred_ts >= ?
           AND m.reason IN ('transfer-out', 'transfer-in') AND m.ref_id != ''
+          AND COALESCE(CASE WHEN json_valid(m.meta) THEN json_extract(m.meta, '$.module') END, '') = ''
         GROUP BY m.ref_id`, ...list, now - TRANSIT_LOOKBACK_MS),
     one(env, `SELECT COUNT(DISTINCT t.key) AS n,
           SUM(MAX(0, COALESCE(json_extract(l.value, '$.qty'), 0) - COALESCE(json_extract(l.value, '$.received'), 0) - COALESCE(json_extract(l.value, '$.missing'), 0))) AS pieces

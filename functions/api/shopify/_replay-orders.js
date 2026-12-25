@@ -29,6 +29,7 @@ import { loadParts, packCatalog, runCatalogWrite } from '../_catalog-parts.js';
 import { shopifyGraphQL } from './_lib.js';
 import { saleMoveId } from './_move-ids.js';
 import { poke } from '../_live.js';
+import { writeStockLines } from '../_stock-lines.js';
 
 /* Bornes d'UN appel : un Worker a un plafond de CPU et de sous-requêtes. Au-delà,
  * l'appel s'arrête ENTRE deux commandes entières et garde sa position (le curseur
@@ -317,6 +318,9 @@ async function replayBatch(env, merchant, { sinceTs, dryRun } = {}) {
     if (write && write.meta && Number(write.meta.changes) === 1) {
       await keepCursor(plan);
       await poke(env, merchant, 'catalog');
+      const by = new Map(plan.apply.map((x) => [x.moveId, x]));
+      await writeStockLines(env, merchant, data, data.moves.filter((m) => m && by.has(m.id)),
+        { say: (m) => ({ label: (by.get(m.id) || {}).order, actor: 'Shopify' }) });
       return { ...summary, applied: plan.apply.length, dryRun: false };
     }
   }

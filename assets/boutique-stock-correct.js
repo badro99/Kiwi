@@ -12,6 +12,10 @@
  * encore au lieu d'être écrasée. L'écart se calcule au moment d'enregistrer,
  * sur le stock de cet instant.
  *
+ * Une taille peut être sous zéro (vendue « quand même », à recompter). La ligne
+ * dit « Actuellement −1 » et laisse le champ vide : poser 0 ou 5 part du vrai
+ * compte, et ne rien écrire ne corrige rien.
+ *
  * La caisse ne charge pas ce fichier : la correction reste au tableau de bord.
  * Bouton : data-action="bqx-stock-fix" (fiche boutique et tiroir maison,
  * pages-pro-boutique.js). Chargé par pages/dashboard-startup.js. */
@@ -37,6 +41,7 @@ const W = {
     empty: 'لا يوجد لهذا الصنف أي مقاس بعد.' },
 };
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const have = (v) => Math.round(Number(v && (v.ledgerStock ?? v.stock)) || 0);
 const whole = (raw) => { const s = String(raw == null ? '' : raw).trim(); return /^\d{1,6}$/.test(s) ? Number(s) : null; };
 
 let cssDone = false;
@@ -76,10 +81,10 @@ function openCorrect(o) {
   const multiColor = new Set(vars.map((v) => String(v.colorId || ''))).size > 1;
   const label = (v) => (v.size === 'TU' ? t.tu : v.size);
   const rows = vars.map((v) => {
-    const st = Math.max(0, +v.stock || 0);
+    const n = have(v), st = n < 0 ? '' : n;
     return `<label class="ksc-row" data-ksc-row="${esc(v.id)}">
       <span><b>${esc(label(v))}</b>${multiColor && v.colorLabel ? `<small>${esc(v.colorLabel)}</small>` : ''}</span>
-      <span class="ksc-now" data-ksc-now>${esc(t.now(st))}</span>
+      <span class="ksc-now" data-ksc-now>${esc(t.now(n < 0 ? '−' + -n : n))}</span>
       <input class="ksc-in" type="text" inputmode="numeric" autocomplete="off" maxlength="6" value="${st}" data-ksc-orig="${st}" data-ksc-in="${esc(v.id)}" aria-label="${esc(label(v) + (multiColor && v.colorLabel ? ' · ' + v.colorLabel : ''))}" />
     </label>`;
   }).join('');
@@ -94,9 +99,9 @@ function openCorrect(o) {
   const paint = (inp) => {
     const v = cat.getProduct(o.pid) && cat.getProduct(o.pid).variants.find((x) => x.id === inp.getAttribute('data-ksc-in'));
     const n = whole(inp.value);
-    inp.setAttribute('aria-invalid', n == null ? 'true' : 'false');
+    inp.setAttribute('aria-invalid', n == null && inp.value !== inp.getAttribute('data-ksc-orig') ? 'true' : 'false');
     const row = inp.closest('[data-ksc-row]');
-    if (row) row.classList.toggle('is-changed', !!v && n != null && n !== Math.max(0, +v.stock || 0));
+    if (row) row.classList.toggle('is-changed', !!v && n != null && n !== have(v));
   };
   el.querySelectorAll('[data-ksc-in]').forEach((inp) => {
     inp.addEventListener('focus', () => inp.select());
@@ -110,6 +115,7 @@ function openCorrect(o) {
     const wanted = [];
     let bad = null;
     el.querySelectorAll('[data-ksc-in]').forEach((inp) => {
+      if (inp.value === inp.getAttribute('data-ksc-orig')) return;
       const n = whole(inp.value);
       if (n == null) { bad = bad || inp; inp.setAttribute('aria-invalid', 'true'); return; }
       /* Une taille laissée telle quelle n'est pas une correction : sans ce
@@ -122,7 +128,7 @@ function openCorrect(o) {
     const now = cat.getProduct(o.pid);
     const plan = wanted.map(([vid, n]) => {
       const v = now && now.variants.find((x) => x.id === vid);
-      return v ? [vid, n - Math.max(0, +v.stock || 0)] : null;
+      return v ? [vid, n - have(v)] : null;
     }).filter((x) => x && x[1] !== 0);
     if (!plan.length) { msg(t.none); return; }
     const run = () => plan.forEach(([vid, delta]) => cat.adjustStock(vid, delta, delta > 0 ? 'corr+' : 'corr-'));

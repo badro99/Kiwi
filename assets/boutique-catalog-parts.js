@@ -572,14 +572,14 @@ window.__kiwiBoutiqueCatalogParts.ledger = function (core) {
    * exactement ce qu'il ne faut pas.
    * On prévient donc ICI, au seul endroit par lequel un stock change vraiment.
    * Le journal est OPTIONNEL : tant que personne ne le pose (assets/maison-stock-
-   * movements.js le fait pour le métier « maison »), rien ne change pour les
+   * movements.js le fait pour « maison » et « boutique »), rien ne change pour les
    * autres métiers. Et il ne rend jamais la main au catalogue : ce qu'il écrit,
    * il l'écrit ailleurs. */
   function journal(entry) {
     var J = typeof window !== 'undefined' && window.KiwiStockJournal;
     if (!J || typeof J.record !== 'function') return;
-    try { J.record(entry); } catch (_) {}
-  }
+    try { J.record(entry); } catch (_) {} }
+  journal.gather = function (on) { try { window.KiwiStockJournal.gather(on); } catch (_) {} };   // batch() : un geste groupé écrit ses lignes d'un coup
 
   /* Un geste qui AFFIRME un état : comptage physique, saisie directe, création.
      Il repose le socle et rend caducs les mouvements d'avant. */
@@ -609,7 +609,7 @@ window.__kiwiBoutiqueCatalogParts.ledger = function (core) {
     return v;
   }
 
-  /* Un geste qui RACONTE un événement : vente, retour, réception, ±1. */
+  const held = (v) => Math.round(+(v.ledgerStock ?? v.stock) || 0);   // le vrai compte, sous zéro compris. move() RACONTE un événement : vente, retour, réception, ±1
   function move(v, d, why, extra) {
     if (!v || !(d = d | 0)) return v;
     if (!Array.isArray(core.db.moves)) core.db.moves = [];
@@ -618,13 +618,13 @@ window.__kiwiBoutiqueCatalogParts.ledger = function (core) {
       if (extra.actor) entry.actor = String(extra.actor).slice(0, 64);
       if (extra.ref) entry.ref = String(extra.ref).slice(0, 64);
     }
-    const before = Math.max(0, +v.stock || 0);
+    const before = held(v);
     core.db.moves.push(entry);
     materialize(core.db, v.id);
     journal({
       id: entry.id, variant: v, at: entry.at, delta: d,
-      before: before, after: Math.max(0, +v.stock || 0),
-      why: entry.why, actor: entry.actor || '', ref: entry.ref || '',
+      before: before, after: held(v),
+      why: entry.why, actor: entry.actor || '', ref: entry.ref || '', note: (extra && extra.note) || '',
     });
     return v;
   }
@@ -641,8 +641,8 @@ window.__kiwiBoutiqueCatalogParts.ledger = function (core) {
      plus lourd que le catalogue. */
   function tomb(ids) {
     if (!core.db.removed) core.db.removed = {};
-    var t = now();
-    (Array.isArray(ids) ? ids : [ids]).forEach(function (id) { if (id) core.db.removed[id] = t; });
+    var t = now(), gone = new Set(Array.isArray(ids) ? ids : [ids]);   // une taille supprimée emporte ses pièces : sa ligne le dit
+    gone.forEach(function (id) { if (id) core.db.removed[id] = t; }); core.db.variants.forEach(function (v) { if (gone.has(v.id) && held(v)) journal({ id: 'del-' + v.id, variant: v, at: t, delta: -held(v), before: held(v), after: 0, why: 'retrait' }); });
   }
 
   /* Ce que la dernière fusion a appris, et de qui. `mine` vrai = nous portons
@@ -1054,8 +1054,8 @@ window.__kiwiBoutiqueCatalogParts.sync = function (core, ledger) {
            sortie de marchandise, c'est ici qu'on la raconte. */
         const v = varById(m.vid);
         if (v) {
-          const d = +m.d || 0, after = Math.max(0, +v.stock || 0);
-          journal({ id: m.id, variant: v, at: +m.at || now(), delta: d, before: Math.max(0, after - d), after,
+          const d = +m.d || 0, after = Math.round(+(v.ledgerStock ?? v.stock) || 0);
+          journal({ id: m.id, variant: v, at: +m.at || now(), delta: d, before: after - d, after,
             why: 'vente', actor: m.actor || (shown && shown.actor) || '', ref: (shown && shown.ref) || m.ref || '' });
         }
       }

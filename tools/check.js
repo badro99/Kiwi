@@ -1770,7 +1770,7 @@ section('Whole-project regressions');
     'boutique-size-split-browser-test.mjs', 'boutique-drafts-browser-test.mjs', 'smart-inventory-browser-test.mjs', 'boutique-wholesale-browser-test.mjs', 'boutique-name-taken-browser-test.mjs', 'boutique-size-minus-browser-test.mjs', 'boutique-own-codes-browser-test.mjs', 'maison-size-codes-browser-test.mjs', 'scanned-line-remise-browser-test.mjs', 'odd-box-browser-test.mjs',
     /* Après une réception, les étiquettes ne sortent que pour les nouvelles pièces, même fiche rouverte (Santos, 31 oct.). */
     'boutique-label-receipt-test.mjs',
-    'maison-till-stock-journal-test.mjs',
+    'maison-till-stock-journal-test.mjs', 'shop-stock-witness-test.mjs',
     'maison-ticket-offline-test.mjs', 'maison-counter-truth-test.mjs', 'maison-cash-moves-test.mjs', 'maison-drawer-test.mjs', 'maison-avoir-sheet-test.mjs', 'gift-exchange-core-test.mjs', 'maison-grid-pager-test.mjs', 'maison-catalog-settle-test.mjs', 'maison-client-fiche-test.mjs', 'maison-sale-discount-test.mjs', 'boutique-sale-discount-test.mjs',
     'stock-costing-migration-test.mjs', 'stock-category-management-test.mjs',
     'pairing-resolver-test.mjs',

@@ -483,6 +483,7 @@
     }
     let delta = wanted - variants.reduce((sum, v) => sum + (+v.stock || 0), 0);
     if (!delta) return true;
+    stockState.fillHoles(C, productId, reason || 'ajust');   // une taille sous zéro remonte d'abord à 0
     if (delta > 0) return C.adjustStock(variants[0].id, delta, reason || 'ajust') != null;
     let remove = -delta;
     variants.slice().sort((a, b) => (+b.stock || 0) - (+a.stock || 0)).forEach((v) => {

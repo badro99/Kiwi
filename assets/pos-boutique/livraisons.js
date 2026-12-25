@@ -18,8 +18,8 @@
  * vente, jamais par la tablette. La tablette ne remet en stock qu'un retour
  * que le serveur vient d'accepter pour la première fois (already === false) :
  * rejouer un retour ne recrédite jamais le stock deux fois. */
-import { ozonParcels, ozonLine, ozonNote, ozonOpenSend, ozonMakeNote, ozonLabel as translate, ozonBoard } from './ozon.js?v=16';
-import { exchButton, exchHtml, exchHistory, exchClick, exchInput, exchClose, exchOpenFor, exchCss } from './exchange.js?v=9';
+import { ozonParcels, ozonLine, ozonNote, ozonOpenSend, ozonMakeNote, ozonLabel as translate, ozonBoard } from './ozon.js?v=17';
+import { exchButton, exchHtml, exchHistory, exchClick, exchInput, exchClose, exchOpenFor, exchCss } from './exchange.js?v=10';
 /* Les commandes de la boutique en ligne, en tête de page : l'équipe du magasin les confirme et les prépare. */
 import { WEB_ORDERS_CSS, webOrdersLoad, webOrdersHtml, webOrdersClick } from './web-orders.js?v=4';
 /* translate : les phrases Ozon (ozon.js), en français, anglais ou arabe. */

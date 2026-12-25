@@ -750,6 +750,7 @@ let _bqxTill; function _bqxThumb(p) {   // sans photo à soi, la photo que la ca
 function _bqxLedgerGap(productId) {
   return (CAT().listVariants(productId) || []).reduce((n, v) => n + Math.min(0, Number(v.ledgerStock ?? v.stock) || 0), 0);
 }
+const _bqxHave = (v) => Math.round(Number(v && (v.ledgerStock ?? v.stock)) || 0);   // une taille, sous zéro compris
 function _bqxStockTag(stock, gap, low) {
   const t = _bqxInvT();
   /* Owner, 23/11/2026 : le compte se lit signé, −1 comme l'ancienne caisse
@@ -1648,7 +1649,7 @@ function _bqxShCss() {
 function _variantRow(v, kind) {
   const t = _bqxShT();
   const primary = (v.barcodes || []).find((b) => b.primary) || (v.barcodes || [])[0];
-  const stock = Math.max(0, +v.stock || 0);
+  const stock = _bqxHave(v);
   const shown = _bqxShownColor(v);
   const note = _bqxVarNote(v);
   const kc = window.KiwiColors;
@@ -1661,17 +1662,17 @@ function _variantRow(v, kind) {
     ? `<button data-activation=write type="button" class="bqx-vr-act" data-action="bqx-var-print" data-arg="${id}">${_bqxIc('print')}<span>${_esc(t.actLabel)}</span></button>`
     : `<button type="button" class="bqx-vr-act" data-action="bqx-var-gen" data-arg="${id}">${_bqxIc('add')}<span>${_esc(t.actGen)}</span></button>`;
   const of = _esc(_bqxPfFill(t.stockOf, { v: label }));
-  return `<li class="bqx-vr${stock ? '' : ' is-out'}" data-vid="${id}">
+  return `<li class="bqx-vr${stock > 0 ? '' : ' is-out'}" data-vid="${id}">
     <div class="bqx-vr-main">
       <div class="bqx-ccell">
         <button type="button" class="bqx-cbtn" data-action="bqx-var-color" data-arg="${id}" title="${_esc(t.actColor)}">${kc ? kc.swatch(shown) : ''}<span>${_esc(_bqxColorName(shown))}</span></button>
         ${note ? `<em class="bqx-csrc">${_esc(note)}</em>` : ''}
       </div>
       <span class="bqx-vr-size">${_esc(v.size)}</span>
-      ${stock ? '' : `<span class="bqx-vr-out">${_esc(t.out)}</span>`}
+      ${stock > 0 ? '' : `<span class="bqx-vr-out">${_esc(t.out)}</span>`}
       <span class="bqx-stk" role="group" aria-label="${of}">
-        <button type="button" data-action="bqx-var-dec" data-arg="${id}" aria-label="${_esc(t.minus)}"${stock ? '' : ' disabled'}>${_bqxIc('remove', 16)}</button>
-        <input type="text" inputmode="numeric" autocomplete="off" value="${stock}" data-var-stock="${id}" aria-label="${of}" />
+        <button type="button" data-action="bqx-var-dec" data-arg="${id}" aria-label="${_esc(t.minus)}"${stock > 0 ? '' : ' disabled'}>${_bqxIc('remove', 16)}</button>
+        <input type="text" inputmode="numeric" autocomplete="off" dir="ltr" value="${stock}" data-var-stock="${id}" aria-label="${of}" />
         <button type="button" data-action="bqx-var-inc" data-arg="${id}" aria-label="${_esc(t.plus)}">${_bqxIc('add', 16)}</button>
       </span>
     </div>
@@ -1688,10 +1689,10 @@ function _variantRow(v, kind) {
 }
 
 /* QUEL REGISTRE CET ÉCRAN LIT.
- * « maison » écrit ses mouvements des deux côtés, tableau de bord compris.
- * « boutique » n'en écrit que depuis sa caisse — vente, retour, échange — et
- * rien ici ne pose de crochet : le module est nommé à chaque LECTURE, ce qui
- * laisse `moduleType` et le catalogue exactement où ils sont. */
+ * « maison » et « boutique » écrivent des deux côtés, caisse et tableau de bord
+ * (maison-stock-movements.js se branche tout seul), et le serveur ajoute les
+ * siens. Le module est nommé à chaque LECTURE : ouvrir cet écran ne touche ni à
+ * `moduleType` ni au catalogue. */
 const _mzTrade = () => {
   try {
     const T = window.KiwiStoreTemplates;
@@ -1715,14 +1716,15 @@ function _bqxHistoryHtml(pid) {
   const M = window.KiwiMaisonStock;
   if (!_mzReadable()) return '';
   const rows = M.productHistory(pid, 20, _mzModule());
+  const t = _mzT();
   if (!rows.length) {
-    return `<div class="mzs-hist"><h4>Historique du stock</h4><div class="mzs-sub">Aucun mouvement enregistré pour ce produit.</div></div>`;
+    return `<div class="mzs-hist"><h4>${t.hist}</h4><div class="mzs-sub">${t.histNone}</div></div>`;
   }
   return `
     <div class="mzs-hist">
-      <h4>Historique du stock</h4>
+      <h4>${t.hist}</h4>
       <div class="mzs-wrap" style="max-height:280px;margin-top:0;">${_mzTableHtml(rows, { hideProduct: true })}</div>
-      <div style="margin-top:8px;"><button class="kb ghost xs" data-action="bqx-prod-movements" data-arg="${pid}">Voir tous les mouvements</button></div>
+      <div style="margin-top:8px;"><button class="kb ghost xs" data-action="bqx-prod-movements" data-arg="${pid}">${t.histAll}</button></div>
     </div>`;
 }
 
@@ -1889,7 +1891,37 @@ let _mzFilter = { type: '', categoryId: '', days: 0, q: '', productId: '' };
 
 
 const _mzDate = (ts) => new Date(ts).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
-const _mzSource = (s) => (s === 'caisse' ? 'Caisse' : s === 'dashboard' ? 'Tableau de bord' : s === 'import' ? 'Import' : (s || '·'));
+/* Les mots de la page et de l'historique d'une fiche. Le type et la source, eux,
+ * arrivent déjà dits dans la langue (maison-stock-movements.js). */
+const _MZ_PG = {
+  fr: { title: 'Mouvements de stock', csv: 'Exporter CSV', add: 'Nouveau mouvement', find: 'Produit, catégorie, type, référence…', all: 'Tout', days: '{n} jours', year: '12 mois', types: 'Tous les types', cats: 'Toutes catégories', one: 'Produit filtré · tout voir',
+    kpi: ['Mouvements', 'Entrées', 'Sorties', 'Solde'], sub: ['tout l’historique', 'pièces reçues, retournées, corrigées', 'ventes, pertes, transferts', 'variation nette sur la période'], last: '{n} derniers jours',
+    cols: { p: 'Produit', v: 'Variante', d: 'Date', t: 'Type', q: 'Qté', ba: 'Avant → après', e: 'Employé', s: 'Source', r: 'Référence · note' }, wait: 'en attente de synchro', none: 'Aucun mouvement', noneD: 'Rien sur cette période avec ces filtres.',
+    foot: 'Chaque changement de stock laisse une ligne ici, qu’il vienne de la caisse, du tableau de bord ou d’une commande en ligne. Les corrections plus anciennes faites au tableau de bord n’y figurent pas.',
+    footM: 'Un stock ne peut pas bouger sans mouvement : ventes et remboursements de la caisse s’écrivent ici tout seuls, et les saisies manuelles demandent un code responsable au comptoir.',
+    csvHead: 'date;produit;variante;categorie;type;sens;quantite;avant;apres;employe;source;fournisseur;reference;note', csvIn: 'entree', csvOut: 'sortie', csvOne: '1 ligne au format CSV.', csvMany: '{n} lignes au format CSV.',
+    hist: 'Historique du stock', histNone: 'Aucun mouvement enregistré pour ce produit.', histAll: 'Voir tous les mouvements' },
+  en: { title: 'Stock movements', csv: 'Export CSV', add: 'New movement', find: 'Product, category, type, reference…', all: 'All', days: '{n} days', year: '12 months', types: 'All types', cats: 'All categories', one: 'One product shown · see all',
+    kpi: ['Movements', 'In', 'Out', 'Balance'], sub: ['all history', 'units received, returned, corrected', 'sales, losses, transfers', 'net change over the period'], last: 'last {n} days',
+    cols: { p: 'Product', v: 'Variant', d: 'Date', t: 'Type', q: 'Qty', ba: 'Before → after', e: 'Employee', s: 'Source', r: 'Reference · note' }, wait: 'waiting to sync', none: 'No movement', noneD: 'Nothing in this period with these filters.',
+    foot: 'Every stock change leaves a line here, whether it comes from the till, the dashboard or an online order. Older corrections made on the dashboard are not listed.',
+    footM: 'Stock cannot move without a line: sales and refunds from the till are written here on their own, and manual entries need a manager’s code at the counter.',
+    csvHead: 'date;product;variant;category;type;direction;quantity;before;after;employee;source;supplier;reference;note', csvIn: 'in', csvOut: 'out', csvOne: '1 line as CSV.', csvMany: '{n} lines as CSV.',
+    hist: 'Stock history', histNone: 'No movement recorded for this product.', histAll: 'See all movements' },
+  ar: { title: 'حركات المخزون', csv: 'تصدير CSV', add: 'حركة جديدة', find: 'المنتج، الفئة، النوع، المرجع…', all: 'الكل', week: 'آخر 7 أيام', days: 'آخر {n} يومًا', year: 'آخر 12 شهرًا', types: 'كل الأنواع', cats: 'كل الفئات', one: 'منتج واحد معروض · عرض الكل',
+    kpi: ['الحركات', 'الوارد', 'الصادر', 'الرصيد'], sub: ['كل السجل', 'قطع مستلمة أو مرجعة أو مصححة', 'مبيعات وخسائر وتحويلات', 'صافي التغيّر خلال الفترة'], last: 'آخر {n} يومًا',
+    cols: { p: 'المنتج', v: 'المتغيّر', d: 'التاريخ', t: 'النوع', q: 'الكمية', ba: 'قبل ← بعد', e: 'الموظف', s: 'المصدر', r: 'المرجع · ملاحظة' }, wait: 'في انتظار المزامنة', none: 'لا توجد أي حركة', noneD: 'لا شيء في هذه الفترة بهذه المرشّحات.',
+    foot: 'كل تغيير في المخزون يترك سطرًا هنا، سواء جاء من الصندوق أو من لوحة القيادة أو من طلب عبر الإنترنت. التصحيحات الأقدم التي تمت من لوحة القيادة لا تظهر هنا.',
+    footM: 'لا يتحرك المخزون دون سطر هنا: مبيعات الصندوق واسترداداته تُسجَّل تلقائيًا، والإدخال اليدوي عند الصندوق يتطلب رمز مسؤول.',
+    csvHead: 'التاريخ;المنتج;المتغيّر;الفئة;النوع;الاتجاه;الكمية;قبل;بعد;الموظف;المصدر;المورّد;المرجع;ملاحظة', csvIn: 'وارد', csvOut: 'صادر', csvOne: 'سطر واحد بصيغة CSV.', csvMany: '{n} سطر بصيغة CSV.',
+    hist: 'سجل المخزون', histNone: 'لا توجد أي حركة مسجلة لهذا المنتج.', histAll: 'عرض كل الحركات' },
+};
+const _mzT = () => _MZ_PG[(window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang()) || 'fr'] || _MZ_PG.fr;
+/* Un nombre signé se lit de gauche à droite, en arabe aussi ; « avant → après »
+ * suit le sens de la page, flèche comprise. Laissés au navigateur, ils disaient
+ * « 9 → 6 » d'un stock qui montait. */
+const _mzLtr = (s) => `<bdi dir="ltr">${_esc(String(s).replace(/-/g, '−'))}</bdi>`;
+const _mzFlow = (a, b) => (_mzT() === _MZ_PG.ar ? `${_mzLtr(a)} ← ${_mzLtr(b)}` : _mzLtr(`${a} → ${b}`));
 
 function _mzRows() {
   const M = MZS();
@@ -1902,20 +1934,21 @@ function _mzRows() {
 
 function _mzTableHtml(rows, opts) {
   opts = opts || {};
+  const t = _mzT();
   if (!rows.length) {
-    return `<div class="kx-empty"><h3>Aucun mouvement</h3><p>Rien sur cette période avec ces filtres.</p></div>`;
+    return `<div class="kx-empty"><h3>${t.none}</h3><p>${t.noneD}</p></div>`;
   }
-  const lb = { d: 'Date', p: opts.hideProduct ? 'Variante' : 'Produit', t: 'Type', q: 'Qté', ba: 'Avant → après', e: 'Employé', s: 'Source', r: 'Référence · note' };
+  const lb = Object.assign({}, t.cols, opts.hideProduct ? { p: t.cols.v } : null);
   const body = rows.map((m) => `
     <tr>
       ${opts.hideProduct ? '' : `<td data-l="${lb.p}"><strong>${_esc(m.product || '·')}</strong>${m.variant ? `<div class="mzs-sub">${_esc(m.variant)}</div>` : ''}</td>`}
       ${opts.hideProduct ? `<td data-l="${lb.p}">${_esc(m.variant || '·')}</td>` : ''}
-      <td class="mzs-ba">${_esc(_mzDate(m.at))}${m.pending ? '<div class="mzs-pend">en attente de synchro</div>' : ''}</td>
+      <td class="mzs-ba">${_esc(_mzDate(m.at))}${m.pending ? `<div class="mzs-pend">${t.wait}</div>` : ''}</td>
       <td><span class="kpg-badge ${m.dir > 0 ? 'good' : 'bad'}">${_esc(m.typeLabel)}</span></td>
-      <td class="mzs-qty k ${m.dir > 0 ? 'mzs-in' : 'mzs-out'}" data-l="${lb.q}">${Math.abs(m.qty) ? (m.dir > 0 ? '+' : '−') : ''}${Math.abs(m.qty)}</td>
-      <td class="mzs-ba" data-l="${lb.ba}">${m.before == null ? '·' : `${m.before} → ${m.after}`}</td>
-      <td class="mzs-hide-s${m.actor ? '' : ' z'}">${_esc(m.actor || '')}</td>
-      <td class="mzs-hide-s mzs-sub">${_esc(_mzSource(m.source))}${m.supplier ? ` · ${_esc(m.supplier)}` : ''}</td>
+      <td class="mzs-qty k ${m.dir > 0 ? 'mzs-in' : 'mzs-out'}" data-l="${lb.q}">${_mzLtr((m.qty ? (m.dir > 0 ? '+' : '−') : '') + Math.abs(m.qty))}</td>
+      <td class="mzs-ba" data-l="${lb.ba}">${m.before == null ? '·' : _mzFlow(m.before, m.after)}</td>
+      <td class="mzs-hide-s${m.actor ? '' : ' z'}">${_esc(m.actor || '')}${m.aside ? `<div class="mzs-sub">${_esc(m.aside)}</div>` : ''}</td>
+      <td class="mzs-hide-s mzs-sub">${_esc(m.sourceLabel || '·')}${m.supplier ? ` · ${_esc(m.supplier)}` : ''}</td>
       <td class="mzs-hide-s mzs-sub${m.ref || m.note ? '' : ' z'}" data-l="${lb.r}">${_esc(m.ref || '')}${m.note ? `<div>${_esc(m.note)}</div>` : ''}</td>
     </tr>`).join('');
   return `
@@ -1936,30 +1969,29 @@ function _mzRenderPage() {
   const fac = M.facets(_mzModule(), _mzModule() === 'boutique');
   const cats = (CAT() && CAT().listCategories()) || [];
   const opt = (v, label, cur) => `<option value="${_esc(v)}"${String(cur) === String(v) ? ' selected' : ''}>${_esc(label)}</option>`;
+  const t = _mzT(), nDays = (s, n) => (n === 7 && t.week) || s.replace('{n}', n), net = tot.entries - tot.exits;
   window.Kiwi.appPage('stock-movements', {
-    title: 'Mouvements de stock',
+    title: t.title,
     subtitle: _bqxShop(),
-    actions: `<button data-activation=money class="kb" data-action="mz-export">${_ICN.upload}Exporter CSV</button>${_mzModule() === 'boutique' ? '' : `<button data-activation=write class="kb atlas" data-action="mz-new">${_ICN.plus}Nouveau mouvement</button>`}`,
+    actions: `<button data-activation=money class="kb" data-action="mz-export">${_ICN.upload}${t.csv}</button>${_mzModule() === 'boutique' ? '' : `<button data-activation=write class="kb atlas" data-action="mz-new">${_ICN.plus}${t.add}</button>`}`,
     body: `
       <div class="kpg-toolbar" data-zone="toolbar">
-        <label class="kpg-search">${_ICN.search}<input type="search" data-mz-search placeholder="Produit, catégorie, type, référence…" value="${_esc(_mzFilter.q)}" autocomplete="off" /></label>
-        <select data-mz="days">${[['0', 'Tout'], ['7', '7 jours'], ['30', '30 jours'], ['90', '90 jours'], ['365', '12 mois']].map(([v, l]) => opt(v, l, _mzFilter.days)).join('')}</select>
-        <select data-mz="type">${opt('', 'Tous les types', _mzFilter.type)}${M.types().filter((t) => fac.types.indexOf(t.id) >= 0 || !fac.types.length).map((t) => opt(t.id, (t.dir > 0 ? '↑ ' : '↓ ') + t.label, _mzFilter.type)).join('')}</select>
-        <select data-mz="categoryId">${opt('', 'Toutes catégories', _mzFilter.categoryId)}${cats.map((c) => opt(c.id, c.name, _mzFilter.categoryId)).join('')}</select>
-        ${_mzFilter.productId ? `<button class="kb sm" data-action="mz-clear-product">Produit filtré · tout voir</button>` : ''}
+        <label class="kpg-search">${_ICN.search}<input type="search" data-mz-search placeholder="${t.find}" value="${_esc(_mzFilter.q)}" autocomplete="off" /></label>
+        <select data-mz="days">${[['0', t.all], ['7', nDays(t.days, 7)], ['30', nDays(t.days, 30)], ['90', nDays(t.days, 90)], ['365', t.year]].map(([v, l]) => opt(v, l, _mzFilter.days)).join('')}</select>
+        <select data-mz="type">${opt('', t.types, _mzFilter.type)}${M.types().filter((x) => fac.types.indexOf(x.id) >= 0 || !fac.types.length).map((x) => opt(x.id, (x.dir > 0 ? '↑ ' : '↓ ') + x.label, _mzFilter.type)).join('')}</select>
+        <select data-mz="categoryId">${opt('', t.cats, _mzFilter.categoryId)}${cats.map((c) => opt(c.id, c.name, _mzFilter.categoryId)).join('')}</select>
+        ${_mzFilter.productId ? `<button class="kb sm" data-action="mz-clear-product">${t.one}</button>` : ''}
       </div>
 
       <div class="kx-kpi-strip" data-zone="figures">
-        <div class="kx-kpi"><div class="l">Mouvements</div><div class="v">${tot.count}</div><div class="d">${_mzFilter.days ? `${_mzFilter.days} derniers jours` : 'tout l’historique'}</div></div>
-        <div class="kx-kpi"><div class="l">Entrées</div><div class="v">${tot.entries ? '+' : ''}${tot.entries}</div><div class="d">pièces reçues, retournées, corrigées</div></div>
-        <div class="kx-kpi"><div class="l">Sorties</div><div class="v">${tot.exits ? '−' : ''}${tot.exits}</div><div class="d">ventes, pertes, transferts</div></div>
-        <div class="kx-kpi"><div class="l">Solde</div><div class="v">${tot.entries === tot.exits ? '' : tot.entries > tot.exits ? '+' : '−'}${Math.abs(tot.entries - tot.exits)}</div><div class="d">variation nette sur la période</div></div>
+        <div class="kx-kpi"><div class="l">${t.kpi[0]}</div><div class="v">${tot.count}</div><div class="d">${_mzFilter.days ? nDays(t.last, _mzFilter.days) : t.sub[0]}</div></div>
+        <div class="kx-kpi"><div class="l">${t.kpi[1]}</div><div class="v">${_mzLtr((tot.entries ? '+' : '') + tot.entries)}</div><div class="d">${t.sub[1]}</div></div>
+        <div class="kx-kpi"><div class="l">${t.kpi[2]}</div><div class="v">${_mzLtr((tot.exits ? '−' : '') + tot.exits)}</div><div class="d">${t.sub[2]}</div></div>
+        <div class="kx-kpi"><div class="l">${t.kpi[3]}</div><div class="v">${_mzLtr((net ? (net > 0 ? '+' : '−') : '') + Math.abs(net))}</div><div class="d">${t.sub[3]}</div></div>
       </div>
 
       <div data-zone="content"><section class="kpg-card mzs-card" id="mz-table">${_mzTableHtml(rows)}</section></div>
-      <div data-zone="foot"><p class="mzs-note">${_mzModule() === 'boutique'
-          ? `Ces lignes viennent de la caisse : ventes, retours et échanges s'y écrivent tout seuls. Les changements de stock faits ici, au tableau de bord — un ±1 sur une fiche, un import CSV, un comptage — n'y figurent pas, et rien de cet écran ne touche au stock.`
-          : `Un stock ne peut pas bouger sans mouvement : ventes et remboursements de la caisse s'écrivent ici tout seuls, et les saisies manuelles demandent un code responsable au comptoir.`}</p></div>
+      <div data-zone="foot"><p class="mzs-note">${_mzModule() === 'boutique' ? t.foot : t.footM}</p></div>
     `,
   });
   setTimeout(() => {
@@ -1981,9 +2013,8 @@ function _mzRenderPage() {
   }, 0);
 }
 
-/* enable() pose window.KiwiStockJournal sur le catalogue : dès lors, chaque
- * modification de stock faite au tableau de bord écrirait au registre. Pour la
- * boutique c'est hors sujet · on lit, et le module voyage avec la lecture. */
+/* Ouvrir la page ne fait que lire. Le registre d'une boutique est déjà branché
+ * (maison-stock-movements.js, au chargement) ; celui d'une maison l'est ici aussi. */
 handlers['nav-stock-movements'] = () => {
   if (!_bqxReady() || !MZS()) { toast(dt("inventory.movementsUnavailable", "Mouvements de stock indisponibles"), { desc: dt("inventory.reloadRegister", "Le registre n’est pas chargé, rechargez la page."), type: 'warn' }); return; }
   if (_mzModule() !== 'boutique') MZS().enable();
@@ -1994,23 +2025,22 @@ handlers['nav-stock-movements'] = () => {
 };
 handlers['mz-clear-product'] = () => { _mzFilter.productId = ''; _mzRenderPage(); };
 handlers['mz-export'] = () => {
-  const rows = _mzRows();
-  const head = ['date', 'produit', 'variante', 'categorie', 'type', 'sens', 'quantite', 'avant', 'apres', 'employe', 'source', 'fournisseur', 'reference', 'note'];
+  const rows = _mzRows(), t = _mzT();
   const cell = (c) => {
     let v = String(c == null ? '' : c);
     if (/^[\t\r ]*[=+\-@]/.test(v) && !/^-\d+([.,]\d+)?$/.test(v)) v = "'" + v;
     return /[",;\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
   };
-  const csv = [head.join(',')].concat(rows.map((m) => [
+  const csv = [t.csvHead].concat(rows.map((m) => [
     new Date(m.at).toISOString(), m.product, m.variant, m.category, m.typeLabel,
-    m.dir > 0 ? 'entree' : 'sortie', Math.abs(m.qty), m.before == null ? '' : m.before,
-    m.after == null ? '' : m.after, m.actor, _mzSource(m.source), m.supplier, m.ref, m.note,
-  ].map(cell).join(','))).join('\n');
+    m.dir > 0 ? t.csvIn : t.csvOut, Math.abs(m.qty), m.before == null ? '' : m.before,
+    m.after == null ? '' : m.after, m.actor, m.sourceLabel || '', m.supplier, m.ref, [m.aside, m.note].filter(Boolean).join(' · '),
+  ].map(cell).join(';'))).join('\n');
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }));   // la marque et le « ; » qu'attend Excel
   a.download = 'mouvements-stock.csv';
   document.body.appendChild(a); a.click(); a.remove();
-  toast(dt("inventory.exported", "Mouvements exportés"), { desc: `${rows.length} ligne(s) au format CSV.`, type: 'success' });
+  toast(dt("inventory.exported", "Mouvements exportés"), { desc: rows.length === 1 ? t.csvOne : t.csvMany.replace('{n}', rows.length), type: 'success' });
 };
 
 /* ── La saisie manuelle, au tableau de bord ───────────────────────────────
@@ -2071,12 +2101,12 @@ const _MZ_MV = {
     secItem: 'السلعة', product: 'المنتج', variant: 'المتغيّر', inStock: '{n} في المخزون',
     noVariant: 'لا يملك هذا المنتج أي متغيّر بعد. أضف متغيّراً من بطاقته.', noProduct: 'لا يوجد أي منتج في الكتالوج بعد.',
     qty: 'الكمية', less: 'قطعة أقل', more: 'قطعة أكثر', qtyErr: 'أدخل كمية صحيحة، 1 على الأقل.',
-    after: 'المخزون: {before} → {after}', shortOne: 'لا توجد في المخزون إلا قطعة واحدة.', shortMany: 'لا توجد في المخزون إلا {n} قطع.', shortNone: 'لا توجد أي قطعة من هذا المتغيّر في المخزون.',
+    after: 'المخزون: \u2066{before}\u2069 ← \u2066{after}\u2069', shortOne: 'لا توجد في المخزون إلا قطعة واحدة.', shortMany: 'لا توجد في المخزون إلا {n} قطع.', shortNone: 'لا توجد أي قطعة من هذا المتغيّر في المخزون.',
     secTrace: 'التوثيق', supplier: 'المورّد', phSupplier: 'اسم المورّد', ref: 'المرجع', phRef: 'وصل التسليم، تذكرة…',
     note: 'ملاحظة', optional: 'اختياري',
     cancel: 'إلغاء', save: 'تسجيل الحركة',
     denied: 'لا يسمح ملفك بهذه الحركة.', failed: 'تعذّر تسجيل الحركة. أعد المحاولة.',
-    done: 'تم تسجيل الحركة', doneDesc: 'المخزون {before} → {after}.',
+    done: 'تم تسجيل الحركة', doneDesc: 'المخزون: \u2066{before}\u2069 ← \u2066{after}\u2069.',
   },
 };
 function _mzMvT() {
@@ -2223,7 +2253,7 @@ function _mzManualModal(preset) {
     const v = variant(), n = qty();
     out.classList.remove('is-short');
     if (!v || !(n > 0)) { out.textContent = ''; return; }
-    const before = Math.max(0, +v.stock || 0);
+    const before = _bqxHave(v);
     if (dir() < 0 && n > before) { out.classList.add('is-short'); out.textContent = shortMsg(before); return; }
     out.textContent = fill(t.after, { before, after: before + dir() * n });
   };
@@ -2243,7 +2273,7 @@ function _mzManualModal(preset) {
     if (!q('product')) return;
     const pid = q('product').value;
     const vs = cat.listVariants(pid) || [];
-    q('variant').innerHTML = vs.map((v) => `<option value="${_esc(v.id)}">${_esc([v.size, _bqxColorName(_bqxShownColor(v))].filter(Boolean).join(' · '))} · ${_esc(fill(t.inStock, { n: v.stock }))}</option>`).join('');
+    q('variant').innerHTML = vs.map((v) => `<option value="${_esc(v.id)}">${_esc([v.size, _bqxColorName(_bqxShownColor(v))].filter(Boolean).join(' · '))} · ${_esc(fill(t.inStock, { n: _bqxHave(v) }))}</option>`).join('');
     if (preset.variantId && vs.some((v) => v.id === preset.variantId)) q('variant').value = preset.variantId;
     root.querySelector('[data-mzm-variant-wrap]').hidden = !vs.length;
     root.querySelector('[data-mzm-qty-wrap]').hidden = !vs.length;

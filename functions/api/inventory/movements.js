@@ -8,6 +8,7 @@ import { movementMilli } from '../_rules-recipe-units.js';
 import { json, entitledMerchant, readManagerStockProof, stockProofScope, employeeRoleOpensDashboard } from '../../auth/_lib.js';
 import { decide, dashboardMay, permissionDenied } from '../_permissions.js';
 import { tenantFor } from '../_private.js';
+import { stockAuthor, tellsCatalog, toldByCatalog, signLine } from '../_stock-author.js';
 import { resolveInventoryUnitScope, scopeSql } from './_unit-scope.js';
 import { poke } from '../_live.js';
 
@@ -386,7 +387,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
    * opérateur nommé, comme pour l'approbation d'un écart dans counts.js. */
   const discretionary = movements.filter((m) => !AUTOMATIC_REASONS.has(m.reason));
   if (discretionary.length) {
-    let mayAdjust = false;
+    let mayAdjust = false, refuse = (extra) => json({ error: 'reason-forbidden', ...extra }, 403);
     try { mayAdjust = (await entitledMerchant(request, env, merchant)) === merchant; }
     catch (_) { mayAdjust = false; }
     /* La session d'un gérant (code à lui) passe par ses droits ; celle du patron
@@ -394,8 +395,25 @@ export async function onRequestPost({ request, env, waitUntil }) {
     if (mayAdjust) {
       const may = await dashboardMay(request, env, merchant, 'stock.adjust');   // verrouillé ou réception : la preuve d'un responsable, comme une caisse
       if (may.unavailable) return json({ error: 'permissions-unavailable' }, 503);
-      if (!may.ok && !body.approval) return permissionDenied('stock.adjust', { error: 'reason-forbidden' });
+      if (!may.ok) refuse = (extra) => permissionDenied('stock.adjust', { error: 'reason-forbidden', ...extra });
       mayAdjust = may.ok;
+    }
+    /* UN TÉMOIN N'A PAS BESOIN DE CODE. Dans une boutique, la ligne raconte un
+     * stock que le catalogue a déjà bougé (_stock-author.js) : la refuser ne
+     * retient aucune pièce, elle cache seulement le geste au patron. `later` :
+     * celles dont le mouvement n'est pas encore arrivé, à renvoyer plus tard. */
+    if (mayAdjust) {
+      const author = discretionary.some((m) => !m.actor) ? await stockAuthor(request, env, merchant, body) : '';
+      discretionary.forEach((m) => { if (!m.actor) signLine(m, author, now); });
+    } else if (!(body && body.approval)) {
+      let told;
+      try { told = await toldByCatalog(env, merchant, discretionary); }
+      catch (_) { return json({ error: 'db' }, 503); }
+      const rest = discretionary.filter((m) => !told.has(m.id));
+      if (rest.length) return refuse({ ids: rest.map((m) => m.id), later: rest.filter(tellsCatalog).map((m) => m.id) });
+      const author = await stockAuthor(request, env, merchant, body);
+      discretionary.forEach((m) => { m.occurredTs = told.get(m.id); signLine(m, author, now); });
+      mayAdjust = true;
     }
     /* Le comptoir n'est pas pour autant condamné au tableau de bord : un
      * responsable peut autoriser CES mouvements-là en frappant son code, que
@@ -406,7 +424,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     if (!mayAdjust) {
       const proof = await readManagerStockProof(body && body.approval, env.AUTH_SECRET, merchant);
       const covers = proof && proof.scope === stockProofScope(discretionary.map((m) => m.id));
-      if (!covers) return json({ error: 'reason-forbidden' }, 403);
+      if (!covers) return refuse();
       const ruling = await decide(env, merchant, { name: proof.staffName, role: proof.staffRole }, 'stock.adjust',
         employeeRoleOpensDashboard(proof.staffRole));
       if (ruling.unavailable) return json({ error: 'permissions-unavailable' }, 503);
@@ -520,7 +538,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
       // already sent this UUID, return the cursor of the existing row rather
       // than the unused sequence value allocated for this retry.
       const stored = await env.DB.prepare(
-        'SELECT srv_ts AS cursor FROM inventory_movements WHERE id = ? AND merchant = ?'
+        'SELECT srv_ts AS cursor, actor, meta FROM inventory_movements WHERE id = ? AND merchant = ?'
       ).bind(m.id, merchant).first();
       let storedHash = null;
       try {
@@ -533,7 +551,9 @@ export async function onRequestPost({ request, env, waitUntil }) {
         || (storedHash === '' && !legacyIds.has(m.id))) {
         return json({ error: 'id-conflict', ids: [m.id] }, 409);
       }
-      accepted.push({ id: m.id, cursor: Number(stored && stored.cursor) || cursor });
+      /* Le nom que le serveur garde : l'appareil qui l'a écrit l'affiche aussi. */
+      accepted.push({ id: m.id, cursor: Number(stored && stored.cursor) || cursor,
+        ...(AUTOMATIC_REASONS.has(m.reason) ? {} : { actor: String((stored && stored.actor) || ''), unproven: /"unproven":1/.test(String((stored && stored.meta) || '')) }) });
     }
   } catch (_) { return json({ error: 'db' }, 503); }
   /* Le stock a bougé : la page Stock du patron et les autres caisses relisent

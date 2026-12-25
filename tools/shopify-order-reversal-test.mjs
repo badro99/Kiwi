@@ -61,6 +61,9 @@ const stockNow = () => {
   const row = sql.prepare('SELECT data FROM catalogs WHERE merchant = ?').get(MERCHANT);
   return JSON.parse(row.data).variants[0].stock;
 };
+/* L'historique du stock : une ligne par changement, avec le numéro de commande que le patron reconnaît. */
+const lines = () => sql.prepare('SELECT variant_id vid, qty_milli/1000 q, meta FROM inventory_movements WHERE merchant = ? ORDER BY srv_ts').all(MERCHANT)
+  .map((l) => { const m = JSON.parse(l.meta); return `${m.refLabel} ${m.type} ${l.q} ${m.before}>${m.after} ${m.source}`; });
 const orderOf = (id) => sql.prepare("SELECT * FROM orders WHERE merchant = ? AND ext_ref = ?").get(MERCHANT, String(id));
 
 let wid = 0;
@@ -81,7 +84,7 @@ async function hook(topic, payload, { secret = SECRET, id } = {}) {
   return { status: res.status, body: await res.json() };
 }
 const order = (id, qty, over = {}) => ({
-  id, currency: 'MAD', total_price: String(100 * qty), created_at: new Date(Date.now() - 60000).toISOString(),
+  id, name: '#100' + id, currency: 'MAD', total_price: String(100 * qty), created_at: new Date(Date.now() - 60000).toISOString(),
   line_items: [{ id: id * 10 + 1, variant_id: 901, quantity: qty, title: 'Tajine', price: '100.00' }], ...over,
 });
 
@@ -104,6 +107,7 @@ ok('un nouvel envoi de la même annulation ne rend pas deux fois', r.status === 
 r = await hook('orders/paid', order(1, 3));
 ok('un orders/paid rejoué après l\'annulation ne retire rien de plus', stockNow() === 10, String(stockNow()));
 ok('…et ne ressuscite pas le ticket', orderOf(1).status === 'rejected');
+ok('l\'historique dit la vente et le retour, une fois chacun', JSON.stringify(lines()) === JSON.stringify(['#1001 vente -3 10>7 en-ligne', '#1001 retour-client 3 7>10 en-ligne']), lines().join(' | '));
 
 /* ── 2 · remboursement partiel puis annulation : plafond partagé ───────── */
 await hook('orders/create', order(2, 4));
@@ -127,6 +131,8 @@ r = await hook('orders/cancelled', order(2, 4));
 ok('annuler ensuite ne rend que le reste (4 retirées, 1 déjà rendue)', stockNow() === 10 && r.body.restored === 3, stockNow() + ' ' + JSON.stringify(r.body));
 await hook('refunds/create', refund(5003, 2, 21, 4, 'cancel', '0.00'));
 ok('un remboursement de plus ne dépasse jamais ce qui a été retiré', stockNow() === 10, String(stockNow()));
+ok('chaque pièce rendue a sa ligne, le remboursement retrouve son numéro de commande',
+  JSON.stringify(lines().slice(2)) === JSON.stringify(['#1002 vente -4 10>6 en-ligne', '#1002 retour-client 1 6>7 en-ligne', '#1002 retour-client 3 7>10 en-ligne']), lines().slice(2).join(' | '));
 
 /* ── 3 · remboursement total sans remise en rayon ──────────────────────── */
 await hook('orders/create', order(3, 1));

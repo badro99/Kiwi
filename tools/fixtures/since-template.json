@@ -17,6 +17,10 @@
 "  }\n"
 ],
 [
+"    if (!delta) return true;\n    stockState.fillHoles(C, productId, reason || 'ajust');   // une taille sous zéro remonte d'abord à 0\n",
+"    if (!delta) return true;\n"
+],
+[
 "        reorderLevel: Math.max(0, +p.reorderLevel || 0), lowAt: C.lowAt?.(p) || 0, costPerUnit: Math.max(0, +p.cost || 0),\n",
 "        reorderLevel: Math.max(0, +p.reorderLevel || 0), costPerUnit: Math.max(0, +p.cost || 0),\n"
 ],
@@ -1761,8 +1765,28 @@
 ],
 "assets/stock/state.js": [
 [
+"    if (it.retail && retailCatalog()) return moveRetailStock(it, qty, reason, refType, refId, refType === 'manual' ? note : '');\n",
+"    if (it.retail && retailCatalog()) return moveRetailStock(it, qty, reason, refType, refId);\n"
+],
+[
+"  function moveRetailStock(it, qty, reason, refType, refId, note) {\n",
+"  function moveRetailStock(it, qty, reason, refType, refId) {\n"
+],
+[
+"    const extra = refId || note ? { ref: String(refId || ''), note: String(note || '') } : undefined;\n",
+"    const extra = refId ? { ref: String(refId) } : undefined;\n"
+],
+[
+"  /* « Il y en a 5 » parle de tout l'article. Une taille sous zéro (vendue\n   * « quand même ») gardait son trou derrière ce chiffre : 5 comptées en\n   * laissaient 4. Chaque trou remonte à 0, l'écart s'écrit ensuite. */\n  function fillHoles(C, id, why, ref) {\n    (C.listVariants(id) || []).forEach((v) => {\n      const n = Math.round(+(v.ledgerStock ?? v.stock) || 0);\n      if (n < 0) C.adjustStock(v.id, -n, why, ref ? { ref: String(ref) } : undefined);\n    });\n  }\n\n  function countStock(it, counted, refId) {\n    const ref = refId || ('count-' + Date.now()), C = it.retail && Number.isInteger(+counted) && retailCatalog();\n    const diff = Math.round((counted - currentStockFor(it)) * 1000) / 1000;\n    if (C) fillHoles(C, it.id, 'count', ref);\n    if (diff) moveStock(it, diff, 'count', 'count', ref, 'Ajustement issu du comptage');\n    return diff;\n  }\n\n",
+"  function countStock(it, counted, refId) {\n    const diff = Math.round((counted - currentStockFor(it)) * 1000) / 1000;\n    if (diff) moveStock(it, diff, 'count', 'count', refId || ('count-' + Date.now()), 'Ajustement issu du comptage');\n    return diff;\n  }\n\n"
+],
+[
 "      S.stItemOverrides[id] = Object.assign({}, S.stItemOverrides[id] || {}, { costPerUnit: cost, costAt: Date.now(), updatedAt: Date.now() });   // costAt : la caisse propose ce prix à la prochaine réception\n",
 "      S.stItemOverrides[id] = Object.assign({}, S.stItemOverrides[id] || {}, { costPerUnit: cost, updatedAt: Date.now() });\n"
+],
+[
+"  return Object.freeze({ stIntakeRequest, ledgerOpeningFor, moveStock, moveRetailStock, countStock, fillHoles,\n",
+"  return Object.freeze({ stIntakeRequest, ledgerOpeningFor, moveStock, moveRetailStock, countStock,\n"
 ]
 ],
 "assets/stock/catalog.js": [

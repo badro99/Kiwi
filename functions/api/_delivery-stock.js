@@ -25,6 +25,7 @@ import { __test as catalogFns } from './catalog.js';
 import { loadParts, packCatalog, runCatalogWrite } from './_catalog-parts.js';
 import { catalogFamily } from './_catalog-family.js';
 import { poke } from './_live.js';
+import { writeStockLines } from './_stock-lines.js';
 
 const HELD = 'delivery-stock-held';
 const TAKEN = 'delivery-stock-taken';
@@ -104,7 +105,7 @@ export async function takeHeldStock(env, merchant, saleId) {
       .bind(merchant, saleId).all();
     const acts = new Set((flags.results || []).map((r) => String(r.action)));
     if (!acts.has(HELD) || acts.has(TAKEN)) return { applied: 0, short: 0 };
-    const sale = await db.prepare('SELECT lines FROM sales WHERE merchant = ? AND id = ?').bind(merchant, saleId).first();
+    const sale = await db.prepare('SELECT lines, ref, seller_name FROM sales WHERE merchant = ? AND id = ?').bind(merchant, saleId).first();
     let basket = [];
     try { basket = JSON.parse(sale && sale.lines || '[]'); } catch (_) { basket = []; }
     if (!Array.isArray(basket)) basket = [];
@@ -155,7 +156,11 @@ export async function takeHeldStock(env, merchant, saleId) {
         write = await runCatalogWrite(db, shop, packed, db.prepare('UPDATE catalogs SET data = ?, rev = ?, updated_ts = ? WHERE merchant = ? AND rev = ?')
           .bind(packed.head, Number(row.rev || 0) + 1, Date.now(), shop, Number(row.rev || 0)), row.split);
       } catch (_) { write = null; }
-      if (write && write.meta && Number(write.meta.changes) === 1) result = { applied, short };
+      if (write && write.meta && Number(write.meta.changes) === 1) {
+        result = { applied, short };
+        await writeStockLines(env, shop, data, data.moves.filter((m) => m && String(m.id).startsWith(`dlv-${tag}-`)),
+          { say: () => ({ ref: sale && sale.ref, actor: sale && sale.seller_name }) });
+      }
     }
     if (!result) return { applied: 0, short: 0 };   // le catalogue a bougé quatre fois : la prochaine confirmation lue réessaiera
     if (shop !== merchant) result.from = shop;
