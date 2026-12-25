@@ -9,6 +9,8 @@
  *   facture-compte  AR : الفاتورة et حساب (§9.1 : l'addition, ou « حساب Kiwi »)
  *   actes           les phrases d'acte : {act} en tête, gérondif, article, glossaire
  *   entrées d'acte  chaque act.* a une ligne dans « Where each act starts » (§12)
+ *   demandé         tout mot que le code demande existe : une clé absente s'affiche telle
+ *                   quelle (« act.price_list nécessite le code personnel… », 25 déc. 2026)
  *   pin.offline     seulement là où aucune vérification hors ligne n'existe (§10.2)
  *   tiret           aucun tiret cadratin (U+2014) dans un texte visible
  *
@@ -177,6 +179,27 @@ function ruleEntries(keys, entries, table) {
   return out;
 }
 
+/* Les mots que le code demande : l'acte donné au pavé du responsable (partout), et chaque
+   t('…') des écrans du kit, « t(a ? 'x.y' : 'x.z') » compris. */
+function asked(name, src) {
+  const out = [], at = (i) => `${name}:${src.slice(0, i).split('\n').length}`;
+  for (const m of src.matchAll(/\bkey: '(act\.[a-z_.]+)'/g)) out.push([m[1], at(m.index)]);
+  const kit = name.startsWith('assets/kit/') ? /(?<![\w$.])t\(|\b(?:K|S|KiwiStrings|KiwiKit)\??\.t\(/g : /\b(?:KiwiStrings|KiwiKit)\??\.t\(/g;
+  for (const m of src.matchAll(kit)) {
+    let i = m.index + m[0].length, deep = 0; const from = i;
+    for (; i < src.length && !(deep === 0 && /[,)]/.test(src[i])); i++) { if ('([{'.includes(src[i])) deep++; else if (')]}'.includes(src[i])) deep--; }
+    for (const k of src.slice(from, i).matchAll(/(?<![=!]= )'([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)'/g)) out.push([k[1], at(m.index)]);
+  }
+  return out;
+}
+function ruleAsked(keys, sites) { return sites.filter(([k]) => !keys.has(k)).map(([k, where]) => `${k} (${where}) n'est dans aucun paquet : l'écran l'afficherait tel quel`); }
+function codeFiles(dir = 'assets') {
+  return fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((e) => {
+    const p = `${dir}/${e.name}`;
+    return e.isDirectory() ? (e.name === 'strings' || e.name === 'vendor' ? [] : codeFiles(p)) : p.endsWith('.js') ? [p] : [];
+  });
+}
+
 /* pin.offline : seulement les deux usages sans vérification hors ligne. */
 function rulePinOffline() {
   const out = [];
@@ -214,6 +237,8 @@ report('ponctuation haute française (U+00A0)', ruleFrench(flat));
 report('addition et compte (الفاتورة, حساب Kiwi)', ruleBillAccount(flat, byKey));
 report('phrases d\'acte ({act}, gérondif, article, glossaire)', ruleActs(flat, byKey, entries, glossary));
 report('chaque acte a une entrée', ruleEntries(byKey, entries, actTable));
+const sites = codeFiles().flatMap((f) => asked(f, fs.readFileSync(path.join(ROOT, f), 'utf8')));
+report(`tout mot demandé existe (${sites.length} demandes lues)`, sites.length > 300 ? ruleAsked(byKey, sites) : [`${sites.length} demandes seulement : la règle ne lit plus le code`]);
 report('pin.offline : usages sans vérification hors ligne', rulePinOffline());
 
 /* Contre-exemples : chaque règle doit s'allumer sur une valeur fautive. */
@@ -227,6 +252,7 @@ const neg = [
   ['facture', () => ruleBillAccount(null, fakeKeys({ a: { en: ['Check'], fr: [''], ar: ['افتح الفاتورة'] }, b: { en: ['Check'], fr: [''], ar: ['حساب جديد'] }, c: { en: ['Your account'], fr: ['votre profil'], ar: ['حسابك'] } })).length >= 4],
   ['actes', () => ruleActs([fake('pin.x', 'en', 'Needs {act}'), fake('pin.x', 'ar', 'يلزم {act}')], fakeKeys({ 'act.refund': { en: ['Refund'], fr: ['Remboursement'], ar: ['أعد المبلغ'] } }), {}, { 'act.close_till': { en: 'a', fr: 'b', ar: 'c' }, 'count.close': { en: 'a', fr: 'b', ar: 'c' } }).length >= 5],
   ['entrées', () => ruleEntries(fakeKeys({ 'act.new': {} }), {}, new Set()).length === 2],
+  ['demandé', () => ruleAsked(fakeKeys({ 'action.back': {} }), [...asked('assets/x.js', "KiwiAuthAct({ kind: 'x', key: 'act.new' }); own.t('pair.ok')"), ...asked('assets/kit/x.js', "t(a === 'b.c' ? 'action.back' : 'action.cancel', { n: 'd.e' })")]).length === 2],
 ];
 for (const [name, fn] of neg) {
   if (fn()) console.log(`  ✓ contre-exemple « ${name} » : la règle s'allume`);

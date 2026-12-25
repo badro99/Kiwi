@@ -94,7 +94,7 @@
     ask.setAttribute('heading', t('attendance.replace'));
     ask.querySelector('p').textContent = t('attendance.replace_body');
     ask.querySelector('[data-yes]').setAttribute('label', t('attendance.replace'));
-    ask.querySelector('[data-no]').setAttribute('label', t('action.cancel'));
+    ask.querySelector('[data-no]').setAttribute('label', t('action.back'));
     ask.setAttribute('open', '');
   }
 

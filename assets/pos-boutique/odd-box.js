@@ -43,9 +43,13 @@ export function mountOddBox(bar, d) {
   const btn = document.createElement('button');
   btn.type = 'button'; btn.id = 'bq-sell-odd'; btn.className = 'bq-sell-odd';
   btn.innerHTML = '<i data-icon="sell"></i><span></span>';
-  btn.querySelector('span').textContent = tr('Sans étiquette');
-  btn.title = tr('Vendre une pièce sans étiquette à un prix choisi');
-  btn.setAttribute('aria-label', tr('Sans étiquette'));   // le libellé se cache sur un téléphone étroit
+  const say = () => {
+    btn.querySelector('span').textContent = tr('Sans étiquette');
+    btn.title = tr('Vendre une pièce sans étiquette à un prix choisi');
+    btn.setAttribute('aria-label', tr('Sans étiquette'));   // le libellé se cache sur un téléphone étroit
+  };
+  say();
+  window.KiwiCaisseLang?.subscribe?.(say);   // posé une seule fois : la barre ne se redessine pas quand la langue change
   bar.appendChild(btn);
   injectCss();
   btn.addEventListener('click', () => open(d, tr));

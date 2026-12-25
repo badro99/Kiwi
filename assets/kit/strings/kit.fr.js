@@ -92,6 +92,7 @@
   "act.free_meal": "Un repas offert",
   "act.delivery_returns": "L'ouverture des retours de livraison",
   "act.stock_update": "La mise à jour du stock",
+  "act.price_list": "Le passage au tarif {name}",
   "pair.title": "Appairer cet écran",
   "pair.invalid": "Ce code ne fonctionne pas ou a expiré. Un code dure 15 minutes. Créez-en un nouveau dans le tableau de bord.",
   "pair.no_answer": "Pas de réponse de Kiwi. Vérifiez la connexion, puis saisissez à nouveau le code.",

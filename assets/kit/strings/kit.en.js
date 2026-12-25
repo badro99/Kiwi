@@ -92,6 +92,7 @@
   "act.free_meal": "A free meal",
   "act.delivery_returns": "Opening delivery returns",
   "act.stock_update": "Updating the stock",
+  "act.price_list": "Using the {name} price list",
   "pair.title": "Pair this screen",
   "pair.invalid": "That code didn't work or has expired. Codes last 15 minutes. Create a new one in the dashboard.",
   "pair.no_answer": "No answer from Kiwi. Check the connection, then enter the code again.",

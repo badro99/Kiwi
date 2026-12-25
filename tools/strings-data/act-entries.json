@@ -20,5 +20,6 @@
   "act.free_item": ["pay.offer"],
   "act.free_meal": ["pay.offer.confirm"],
   "act.delivery_returns": ["online.delivery"],
-  "act.stock_update": ["till.more.stock"]
+  "act.stock_update": ["till.more.stock"],
+  "act.price_list": ["bill.total"]
 }

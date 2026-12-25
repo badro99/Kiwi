@@ -62,7 +62,7 @@ function page(dev, o = {}) {
     after: (still) => { if (!still) p.screens++; p.draw(); },
     toast: (...a) => p.says.push(a.filter((x) => typeof x === 'string' && x !== 'warn').join(' / ')),
     today: (at) => p.day(at), sold: (kept) => p.journal.includes(kept.syncId), known: (l) => l.pid in p.shelf,
-    price: { read: () => p.price, write: (x, ask) => { p.price = x ? { ...plain(x), ...(ask ? { asked: true } : {}) } : null; }, name: (x) => 'Tarif · ' + x.id },
+    price: { read: () => p.price, write: (x, ask) => { p.price = x ? { ...plain(x), ...(ask ? { asked: true } : {}) } : null; }, name: (x) => 'Tarif · ' + x.id, share: ({ approval, ...x }) => x },
   });
   p.add = (pid, qty = 1) => { p.ticket.lines.push({ pid, qty }); move([{ pid, qty }], -1); p.draw(); return p; };
   p.basket = () => p.ticket.lines.map((l) => l.pid + (l.qty > 1 ? '×' + l.qty : '')).join(' ');
@@ -71,6 +71,12 @@ function page(dev, o = {}) {
   p.reload = async (more = {}) => { const next = page(dev, { session: p.session, ...more }); next.draw(); await tick(1); p.close(); await tick(); return next; };
   p.wait = (ms) => { p.timers.splice(0).filter((x) => x.ms <= ms || (p.timers.push(x), false)).forEach((x) => x.fn()); };
   return p;
+}
+/* le document du magasin : chaque écriture arrive aux autres caisses */
+function server() {
+  const s = { doc: { list: [] }, tills: [] };
+  s.cloud = { attach: (o) => { s.tills.push(o); return { bind() {}, push: () => { s.doc = plain(o.merge(o.read(), s.doc)); s.tills.forEach((x) => x !== o && x.write(plain(s.doc))); }, pull: async () => { o.write(plain(o.merge(o.read(), s.doc))); return true; } }; } };
+  return s;
 }
 const start = async (dev, o) => { const p = page(dev, o); p.draw(); await tick(); return p; };
 let n = 0;
@@ -172,11 +178,26 @@ const GROS = { id: 'gros', approval: 'preuve', approvedBy: 'Rachid', at: 1 };
 await it('mis de côté : la cliente suivante paie le prix affiché ; rouvert, le gros revient', async () => {
   const dev = device(), a = await start(dev); a.price = { ...GROS }; a.add('robe');
   a.desk.park(); assert.equal(a.price, null, 'la suivante est au prix principal');
-  const held = a.desk.list()[0]; assert.deepEqual(plain(held.price), GROS);
+  const held = a.desk.list()[0]; assert.deepEqual(plain(held.price), { id: 'gros', approvedBy: 'Rachid', at: 1 });
   await a.desk.resume(held.id);
-  assert.deepEqual(plain(a.price), { ...GROS, asked: true }, 'un accord trop vieux se redemande');
+  assert.deepEqual(plain(a.price), { ...GROS, asked: true }, 'rouvert ici, avec son accord ; la caisse juge s’il est trop vieux');
   a.desk.park(); a.add('sac'); await a.desk.resume(a.desk.list()[0].id);
   const other = a.desk.list(); assert.deepEqual([a.basket(), a.price.id, other.length, other[0].price], ['robe', 'gros', 1, undefined], 'chacun le sien');
+});
+await it('l’accord du responsable reste sur la caisse où il a été donné', async () => {
+  const shop = server(), A = device(), B = device(), has = (dev) => [...dev.store.values()].join().includes('preuve');
+  let a = await start(A, { cloud: shop.cloud }); const b = await start(B, { cloud: shop.cloud }); a.desk.list(); b.desk.list();
+  a.price = { ...GROS }; a.add('robe'); a.desk.park();
+  assert.deepEqual([shop.doc.list.length, JSON.stringify(shop.doc).includes('preuve'), has(A), has(B)], [1, false, true, false], 'la liste du magasin dit le tarif, pas l’accord');
+  const id = b.desk.list()[0].id;
+  a = await a.reload({ cloud: shop.cloud }); b.add('sac'); b.desk.park(); assert.equal(a.desk.list().length, 2, 'une écriture d’une autre caisse arrive');
+  await a.desk.resume(id); assert.deepEqual(plain(a.price), { ...GROS, asked: true }, 'ici, il revient avec son ticket, page rechargée ou non');
+  assert.deepEqual(JSON.parse(A.store.get('kiwi:openTickets:v1:hanout')).own, {}, 'et ne traîne pas après');
+  a.desk.park(); const again = b.desk.list().find((e) => e.price).id;
+  await b.desk.resume(again); assert.deepEqual(plain(b.price), { id: 'gros', approvedBy: 'Rachid', at: 1, asked: true }, 'ailleurs, il arrive sans : cette caisse demandera le code');
+  assert.deepEqual([JSON.parse(A.store.get('kiwi:openTickets:v1:hanout')).own, a.desk.list().some((e) => e.id === again)], [{}, false], 'repris ailleurs, l’accord part d’ici aussi');
+  b.desk.park(); const slipped = b.desk.list().find((e) => e.price); slipped.price.approval = 'preuve'; a.desk.list().find((e) => e.id === slipped.id).price.approval = 'preuve';
+  await a.desk.resume(slipped.id); assert.equal('approval' in a.price, false, 'un accord trouvé dans la liste partagée ne compte jamais');
 });
 await it('page rechargée : le tarif revient sans redemander le code', async () => {
   const dev = device(), a = await start(dev); a.price = { ...GROS }; a.draw();
@@ -186,7 +207,7 @@ await it('page rechargée : le tarif revient sans redemander le code', async () 
 {
   /* le vrai module de tarifs : rendre un tarif, redemander un accord trop vieux */
   const store = new Map(), asks = []; let clock = Date.parse('2026-12-25T12:00:00Z');
-  const snapshot = { ok: true, at: 1, lists: [{ id: 'main', name: 'Prix principal', isMain: true }, { id: 'pl_gros', name: 'Gros', channels: ['till'] }], prices: { pl_gros: { robe: 30000 } }, free: {}, clients: { grossiste: 'pl_gros' } };
+  const snapshot = { ok: true, at: 1, lists: [{ id: 'main', name: 'Prix principal', isMain: true }, { id: 'pl_gros', name: 'Gros', channels: ['till'] }, { id: 'pl_haut', name: 'Aéroport', channels: ['till'] }], prices: { pl_gros: { robe: 30000 }, pl_haut: { robe: 50000 } }, free: {}, clients: { grossiste: 'pl_gros' } };
   const win = { KiwiLive: { merchant: () => 'hanout' }, KiwiEnv: { isReal: () => true }, KiwiCaissePairing: { lastManager: () => ({ name: 'Rachid', approval: 'preuve-' + asks.length }) }, KiwiCaisseLang: { get: () => 'fr' },
     requireManager: (label, ok, ctx) => { asks.push(ctx.listId); ok(); }, addEventListener() {} };
   const ctx = vm.createContext({ window: win, document: { addEventListener() {}, hidden: false, getElementById: () => ({}), head: { appendChild() {} } }, localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) },
@@ -204,6 +225,16 @@ await it('page rechargée : le tarif revient sans redemander le code', async () 
     assert.equal(T.nameIn(was), 'Tarif · Gros');
     T.rehold({ id: 'supprimé' }, true); assert.deepEqual([T.current().isMain, T.nameIn({ id: 'supprimé' })], [true, ''], 'un tarif supprimé : le principal');
     T.rehold(null, true); assert.ok(T.current().isMain);
+  });
+  await it('le code se redemande selon ce que le tarif fait, pas selon ce que le ticket raconte', async () => {
+    T.apply({ robe: { id: 'robe', price: 420 } }); T.choose('pl_gros'); const here = plain(T.held()), away = plain(T.shared(here)), codes = (was) => { const n0 = asks.length; T.reset(); T.rehold(was, true); return [asks.length - n0, T.current().id]; };
+    assert.deepEqual([here.approval.startsWith('preuve-'), 'approval' in away, away.id], [true, false, 'pl_gros']);
+    assert.deepEqual(codes(here), [0, 'pl_gros'], 'donné ici, à l’instant');
+    assert.deepEqual(codes(away), [1, 'pl_gros'], 'venu d’une autre caisse');
+    assert.deepEqual(codes({ ...here, approval: '' }), [0, 'pl_gros'], 'donné ici sans internet : pas de preuve, mais un accord');
+    assert.deepEqual(codes({ id: 'pl_gros', why: 'client', approval: '', approvedBy: '', clientId: 'grossiste' }), [1, 'pl_gros'], 'un tarif de fiche qui s’est mis à baisser les prix pendant l’attente');
+    assert.deepEqual(codes({ id: 'pl_haut', why: 'manager', approvedBy: 'Rachid', clientId: '' }), [0, 'pl_haut'], 'un tarif plus cher n’a besoin de personne');
+    win.requireManager = (label, ok, info) => { asks.push(info.listId); }; assert.deepEqual(codes(away), [1, 'main'], 'code refusé : le prix principal');
   });
 }
 console.log(`\n✅ open-ticket-draft-test: ${n} cas`);

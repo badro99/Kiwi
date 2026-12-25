@@ -20,7 +20,9 @@
  *    reprise on relit le serveur : un ticket déjà repris sur une autre caisse
  *    est refusé au lieu d'être encaissé deux fois ;
  *  · le TARIF du ticket (prix de gros) part avec lui et revient avec lui. Il
- *    restait sur la caisse : la cliente suivante payait le prix de gros ;
+ *    restait sur la caisse : la cliente suivante payait le prix de gros.
+ *    L'accord du responsable, lui, ne quitte pas cet appareil (OWN) : la liste
+ *    partagée dit seulement quel tarif, une autre caisse redemande le code ;
  *  · un article parti du catalogue entre-temps quitte le ticket, et son nom se
  *    dit. La caisse butait dessus : « Ouvrir » ne faisait rien, et le panier
  *    entier était perdu (25 déc. 2026).
@@ -87,7 +89,7 @@ function injectCss() {
    toast(titre, durée ou détail, ton, détail), onChange(),
    known(line) → son article est encore au catalogue,
    price.read() / price.write(tarif, ask) / price.name(tarif) → le tarif du
-   ticket, null au principal,
+   ticket, null au principal ; price.share(tarif) → le même sans l'accord,
    sold(gardé) → cette vente est déjà au journal (champs de `keep`), today(ms) →
    même journée de caisse */
 const LATE = 15000;   /* le catalogue arrive parfois après la page : on l'attend avant de croire un article parti */
@@ -97,19 +99,23 @@ function openTickets(cfg) {
   const slug = () => { try { return String(cfg.slug() || ''); } catch (_) { return ''; } };
   const demo = () => { try { return !!cfg.demo(); } catch (_) { return true; } };
   const key = () => 'kiwi:openTickets:v1:' + slug();
-  let LIST = [], loadedFor = null, cloud = null, sheet = null, armed = null;
+  let LIST = [], OWN = {}, loadedFor = null, cloud = null, sheet = null, armed = null;   /* OWN : le tarif complet, avec son accord, des tickets rangés ICI */
 
   function load() {
     if (loadedFor === slug()) return;
     loadedFor = slug();
-    LIST = [];
+    LIST = []; OWN = {};
     if (demo() || !slug()) return;
-    try { const d = JSON.parse(localStorage.getItem(key()) || 'null'); if (d && Array.isArray(d.list)) LIST = mergeLists(d.list, []); } catch (_) {}
+    try { const d = JSON.parse(localStorage.getItem(key()) || 'null'); if (d && Array.isArray(d.list)) { LIST = mergeLists(d.list, []); OWN = d.own || {}; } } catch (_) {}
     ensureCloud();
+  }
+  function store() {
+    Object.keys(OWN).forEach((id) => { if (!LIST.some((e) => e.id === id && !e.gone)) delete OWN[id]; });
+    try { localStorage.setItem(key(), JSON.stringify({ list: LIST, own: OWN })); } catch (_) {}
   }
   function save() {
     if (demo() || !slug()) return;
-    try { localStorage.setItem(key(), JSON.stringify({ list: LIST })); } catch (_) {}
+    store();
     if (cloud) cloud.push(0);
   }
   function ensureCloud() {
@@ -119,7 +125,7 @@ function openTickets(cfg) {
       read: () => ({ list: LIST }),
       write: (doc) => {
         LIST = mergeLists(doc && doc.list, []);
-        try { localStorage.setItem(key(), JSON.stringify({ list: LIST })); } catch (_) {}
+        store();
         changed();
       },
       merge: (mine, theirs) => ({ list: mergeLists(mine && mine.list, theirs && theirs.list) }),
@@ -152,6 +158,7 @@ function openTickets(cfg) {
   function toList(e) {
     delete e.kept;
     if (e.ticket.reward) delete e.ticket.reward.reservation;   /* une réservation de récompense se refait à l'encaissement */
+    if (e.price) { OWN[e.id] = e.price; e.price = cfg.price.share(e.price); }
     LIST = mergeLists([e], LIST);
     save();
   }
@@ -160,7 +167,8 @@ function openTickets(cfg) {
     const snap = clone(e.ticket), all = snap.lines || [], lost = [];
     (cfg.keep || []).forEach((k) => { delete snap[k]; });
     snap.lines = all.filter((ln, i) => !cfg.known || cfg.known(ln) || (lost.push((e.names || [])[i] || tr('Article')), false));
-    return { snap, lost, price: e.price || null, none: all.length > 0 && !snap.lines.length };
+    return { snap, lost, price: (LIST.includes(e) ? OWN[e.id] || (e.price && cfg.price.share(e.price)) : e.price) || null,   /* un accord trouvé dans la liste partagée ne compte pas */
+      none: all.length > 0 && !snap.lines.length };
   }
   const sayNone = (r) => cfg.toast(tr('Les articles de ce ticket ne sont plus au catalogue'), 6000, 'warn', r.lost.join(', '));
   function put(r, still) {

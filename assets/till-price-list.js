@@ -26,7 +26,9 @@
  *   receiptLabel()    « Tarif · Gros » pour le reçu, '' au principal
  *   reset()           retour au principal (ticket suivant)
  *   held()            le tarif du ticket à garder avec lui (null au principal)
- *   rehold(x, ask)    le lui rendre ; ask : un accord de plus de quatre heures se redemande
+ *   shared(x)         le même sans l'accord du responsable, pour la liste que lisent les autres caisses
+ *   rehold(x, ask)    le lui rendre ; ask : un tarif qui baisse les prix redemande le code si l'accord a
+ *                     plus de quatre heures, vient d'une autre caisse, ou n'a jamais été nécessaire avant
  *   nameIn(x)         « Tarif · Gros » pour un tarif gardé, '' s'il n'existe plus
  *   subscribe(fn)     appelée à chaque changement de tarif ou de copie
  *   chipHtml()        le bouton du ticket ; open() la feuille de choix
@@ -197,11 +199,12 @@
   }
   function reset() { set({ id: MAIN, why: 'main', approval: '', approvedBy: '', clientId: '' }); }
   function held() { return sel.id === MAIN ? null : Object.assign({}, sel); }
+  function shared(was) { var c = Object.assign({}, was); delete c.approval; return c; }
   function nameIn(was) { var l = was && byId(was.id); return l ? L('Tarif', 'Price list', 'التسعيرة') + ' · ' + nameOf(l) : ''; }
   function rehold(was, ask) {
     var list = was && byId(was.id);
     if (!list || list.isMain) { reset(); return; }
-    if (ask && was.approval && Date.now() - (+was.at || 0) > PROOF_MS) {
+    if (ask && lowers(was.id) && (was.approval == null || Date.now() - (+was.at || 0) > PROOF_MS)) {
       set({ id: MAIN, why: 'main', approval: '', approvedBy: '', clientId: was.clientId || '' });
       approve(was.id, was.why, nameOf(list), function () {});
       return;
@@ -291,7 +294,7 @@
 
   window.KiwiTillPriceList = {
     apply: apply, priceFor: priceFor, current: current, onCustomer: onCustomer, choose: choose,
-    saleFields: saleFields, receiptLabel: receiptLabel, reset: reset, held: held, rehold: rehold, nameIn: nameIn, refresh: refresh,
+    saleFields: saleFields, receiptLabel: receiptLabel, reset: reset, held: held, shared: shared, rehold: rehold, nameIn: nameIn, refresh: refresh,
     subscribe: function (fn) { if (typeof fn === 'function' && listeners.indexOf(fn) < 0) listeners.push(fn); },
     lists: function () { return [mainList()].concat(others()).map(function (l) { return Object.assign({}, l, { name: nameOf(l) }); }); },
     freshness: freshness,
