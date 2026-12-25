@@ -15,7 +15,7 @@ export default (u) => {
   const MOMENT = { morning: 'le matin', lunch: 'le midi', afternoon: 'l’après-midi', evening: 'le soir' };
   const cause = (c) => ({
     moment: () => `${MOMENT[c.moment]} (${m(c.effect, true)})`, item_ran_out: () => `**${c.item}** n’a plus été vendu${c.last_sold_at ? ` après ${c.last_sold_at}` : ''}, alors qu’il en part encore ${n(c.usually_sold_after_that)} d’habitude (${m(c.effect, true)})`,
-    staff_missing: () => `${list(c.people)} ${c.people.length > 1 ? 'n’étaient pas là' : 'n’était pas là'}`, public_holiday: () => 'c’était un jour férié', ramadan: () => 'c’était le ramadan', fewer_tickets: () => `moins de clients (${n(c.now)} tickets au lieu de ${n(c.usual)})`, more_tickets: () => `plus de clients (${n(c.now)} tickets au lieu de ${n(c.usual)})`,
+    staff_missing: () => `${list(c.people)} ${c.people.length > 1 ? 'n’étaient pas là' : 'n’était pas là'}`, public_holiday: () => 'c’était un jour férié', ramadan: () => 'c’était le ramadan', fewer_tickets: () => `moins de clients (${s(c.now, 'ticket', 'tickets')} au lieu de ${n(c.usual)})`, more_tickets: () => `plus de clients (${s(c.now, 'ticket', 'tickets')} au lieu de ${n(c.usual)})`,
     smaller_tickets: () => `des tickets plus petits (${m(c.now)} au lieu de ${m(c.usual)})`, bigger_tickets: () => `des tickets plus gros (${m(c.now)} au lieu de ${m(c.usual)})`,
   })[c.kind]?.() || '';
   /* L'échéance légale tombe un dimanche ou un jour férié : le premier jour ouvré qui suit compte. */
@@ -199,7 +199,7 @@ export default (u) => {
     item_ran_out: (c) => ({ ic: 'inventory_2', name: `${c.item} épuisé`, sub: `${c.last_sold_at ? `dernier vendu à ${c.last_sold_at.replace('h', ' h')}` : 'aucun vendu'}, ${n(c.usually_sold_after_that)} de plus d’habitude`, val: m(c.effect, true) }),
     staff_missing: (c) => ({ ic: 'person_remove', name: list(c.people), sub: c.people.length > 1 ? 'absents ce jour-là' : 'absent ce jour-là' }),
     public_holiday: () => ({ ic: 'celebration', name: 'Jour férié' }), ramadan: () => ({ ic: 'dark_mode', name: 'Ramadan' }),
-    fewer_tickets: (c) => ({ ic: 'group', name: 'Moins de clients', sub: `${n(c.now)} tickets au lieu de ${n(Math.round(c.usual))}` }), more_tickets: (c) => ({ ic: 'group', name: 'Plus de clients', sub: `${n(c.now)} tickets au lieu de ${n(Math.round(c.usual))}` }),
+    fewer_tickets: (c) => ({ ic: 'group', name: 'Moins de clients', sub: `${s(c.now, 'ticket', 'tickets')} au lieu de ${n(c.usual < 10 ? c.usual : Math.round(c.usual))}` }), more_tickets: (c) => ({ ic: 'group', name: 'Plus de clients', sub: `${s(c.now, 'ticket', 'tickets')} au lieu de ${n(c.usual < 10 ? c.usual : Math.round(c.usual))}` }),
     smaller_tickets: (c) => ({ ic: 'receipt', name: 'Des tickets plus petits', sub: `${m(c.now)} au lieu de ${m(c.usual)}` }), bigger_tickets: (c) => ({ ic: 'receipt', name: 'Des tickets plus gros', sub: `${m(c.now)} au lieu de ${m(c.usual)}` }),
   };
   /* Une ligne de la liste du matin, en une phrase. */

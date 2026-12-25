@@ -66,7 +66,7 @@ export default (u, by) => {
       bill: (f, who) => { const x = refusedBill(f, who); if (!x) return f.vat_on_bills_you_can_deduct == null ? '' : { before: `Je ne vois pas de facture de **${who}** refusée ${at(f.period)}.` }; return `La facture de **${x.supplier}** du ${d(x.date)} (${e(x.vat)} de TVA) ne compte pas : **${why(x)}**. ${x.can_be_fixed ? 'Complétez-la et cette TVA revient.' : (x.codes || []).includes('cash') ? 'Cette TVA est perdue. La prochaine fois, payez par carte, virement ou chèque.' : (x.codes || []).some((k) => /paid/.test(k)) ? 'Elle comptera le mois où vous la payez.' : 'Cette TVA ne se récupère pas.'}`; },
     },
     cancellations: {
-      serious: (f) => { const x = f.unusual; return x ? `C’est à regarder, sans accuser personne. **${x.person}** a ${n(x.cancelled)} tickets annulés, les autres ${n(x.others_average)} en moyenne${x.mostly_cash ? ', et presque tous étaient payés en espèces' : ''}. Ouvrez la liste ensemble et demandez ce qui s’est passé : une erreur de frappe ou un client parti, ça arrive.` : `Non, rien d’anormal : ${p(f.share_of_tickets_pct || 0)} des tickets, répartis dans l’équipe.`; },
+      serious: (f) => { const x = f.unusual; return x ? `C’est à regarder, sans accuser personne. **${x.person}** a ${s(x.cancelled, 'ticket annulé', 'tickets annulés')}, les autres ${n(x.others_average)} en moyenne${x.mostly_cash ? ', et presque tous étaient payés en espèces' : ''}. Ouvrez la liste ensemble et demandez ce qui s’est passé : une erreur de frappe ou un client parti, ça arrive.` : `Non, rien d’anormal : ${p(f.share_of_tickets_pct || 0)} des tickets, répartis dans l’équipe.`; },
       theft: () => ({ before: 'Je ne peux pas dire si quelqu’un vole. Voici ce que montrent vos tickets.' }),
     },
     team: {

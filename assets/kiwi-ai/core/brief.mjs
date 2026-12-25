@@ -2,12 +2,12 @@
  *
  * Chaque signal vaut par l'argent ou l'urgence qu'il porte ; les plus forts passent devant.
  * Un signal sans donnée se tait. Les phrases vivent dans say.mjs, les chiffres viennent d'ici. */
-import { add, list, dow, dayName, monthEnd, span } from './period.mjs';
-import { mad, r1, pct, net, roll } from './sales.mjs';
+import { add, list, dayName, monthEnd, span } from './period.mjs';
+import { mad, r1, pct, rise, sameDays, net, roll } from './sales.mjs';
 import { stock, menuReview } from './items.mjs';
 import { supplierPrices } from './money.mjs';
 import { voids, clients } from './people.mjs';
-import { forecast, model, med } from './ahead.mjs';
+import { forecast, model } from './ahead.mjs';
 import { profileOf, vatReturn, dates, ceiling } from './tax.mjs';
 import { owing } from './owed.mjs';
 
@@ -17,10 +17,10 @@ const soft = async (fn) => { try { return await fn(); } catch (_) { return null;
 export async function signals(shop, lang = 'fr') {
   const T = shop.today, yes = add(T, -1), out = [], push = (id, level, money, facts, ask) => out.push({ id, level, money: Math.round(money || 0), ...facts, ask });
   const M = await soft(() => model(shop)); if (!M) return [];
-  const day = M.day, past = (d, n = 8) => list(add(d, -7 * n), add(d, -1)).filter((x) => dow(x) === dow(d) && day.get(x)).map((x) => day.get(x));
+  const day = M.day;
   await Promise.all([
-    soft(async () => { const v = day.get(yes), u = med(past(yes)); if (!v || !u) return; const /** @type {any} */ c = pct(v, u); push('yesterday', c <= -12 ? 'watch' : 'good', Math.abs(v - u) / 100, { total: mad(v), usual: Math.round(mad(u)), change_pct: c, weekday: dayName(yes, lang) }, c <= -12 ? { tool: 'why_changed', args: { period: 'yesterday' } } : { tool: 'sales', args: { period: 'yesterday' } }); }),
-    soft(async () => { const from = T.slice(0, 8) + '01', n = +T.slice(8) - 1; if (n < 3) return; const cur = list(from, yes).reduce((t, d) => t + (day.get(d) || 0), 0), pm = add(from, -1).slice(0, 7), was = list(pm + '-01', [add(pm + '-01', n - 1), monthEnd(pm)].sort()[0]).reduce((t, d) => t + (day.get(d) || 0), 0); if (cur && was) push('month', 'good', 0, { total: mad(cur), before: mad(was), change_pct: pct(cur, was), days: n }, { tool: 'sales', args: { period: 'this_month' } }); }),
+    soft(async () => { const v = day.get(yes), D = sameDays(yes).filter((d) => day.has(d)), u = D.reduce((t, d) => t + day.get(d), 0) / (D.length || 1); if (!v || !(u > 0)) return; const /** @type {any} */ c = pct(v, u); push('yesterday', c <= -12 ? 'watch' : 'good', Math.abs(v - u) / 100, { total: mad(v), usual: Math.round(mad(u)), change_pct: c, weekday: dayName(yes, lang) }, c <= -12 ? { tool: 'why_changed', args: { period: 'yesterday' } } : { tool: 'sales', args: { period: 'yesterday' } }); }),
+    soft(async () => { const from = T.slice(0, 8) + '01', n = +T.slice(8) - 1; if (n < 3) return; const cur = list(from, yes).reduce((t, d) => t + (day.get(d) || 0), 0), pm = add(from, -1).slice(0, 7), was = list(pm + '-01', [add(pm + '-01', n - 1), monthEnd(pm)].sort()[0]).reduce((t, d) => t + (day.get(d) || 0), 0); if (cur && was) push('month', 'good', 0, { total: mad(cur), before: mad(was), change_pct: rise(cur, was), days: n }, { tool: 'sales', args: { period: 'this_month' } }); }),
     soft(async () => { const /** @type {any} */ s = await stock(shop, { what: 'order', quick: true }, lang); if (s.card.type === 'order' && s.card.groups.length) { const L = s.card.groups.flatMap((g) => g.rows), urgent = L.filter((x) => x.days_left != null && x.days_left < 1.5); push('order', urgent.length ? 'act' : 'watch', s.card.total, { items: L.length, urgent: urgent.map((x) => x.name).slice(0, 4), first: L.map((x) => x.name).slice(0, 4), cost: s.card.total }, { tool: 'stock', args: { what: 'order' } }); }
       if (s.facts.missing_sizes && s.facts.missing_sizes.length) { const m = s.facts.missing_sizes[0], all = s.facts.missing_sizes.reduce((t, x) => t + x.sales_missed_per_month_estimate, 0); push('sizes', 'act', all, { item: m.item, sizes: m.empty_sizes, items: s.facts.missing_sizes.length, missed: all }, { tool: 'stock', args: {} }); }
       if (s.facts.sleeping_money_total > 1500) push('sleeping', 'watch', s.facts.sleeping_money_total, { amount: s.facts.sleeping_money_total, items: s.facts.sleeping.length, first: s.facts.sleeping.slice(0, 2).map((x) => x.item) }, { tool: 'stock', args: { what: 'dead' } }); }),

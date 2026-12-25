@@ -118,7 +118,7 @@ export async function openShop(env, merchant, /** @type {any} */ { now = Date.no
     topTickets: ({ from, to, filter, days, hours }) => once('g' + JSON.stringify([from, to, filter, days, hours]), async () => {
       const w = where(filter); return (await query(from, to, ` SELECT ts, c, seller_name AS nm FROM s WHERE rf = 0 AND c > 0${w.sql} ORDER BY c DESC, ts DESC LIMIT ${days || hours ? 400 : 5}`, w.args)).map((r) => ({ cents: r.c, ts: r.ts, day: businessDate(r.ts, cutoff, zone), nm: str(r.nm, 60) })).filter((r) => (!days || days.includes(r.day)) && (!hours || inHours(hoursOf(hours), cutoff)(clock(Math.floor(r.ts / 3600000)).hour))).slice(0, 5);
     }),
-    /* Les articles : { k, cat, q, net, cost, costed, tickets, day?, hour? } ; net et cost en centimes, retours déduits. */
+    /* Les articles : { k, cat, q, net, cost, costed, tickets, loose, day?, hour? } ; net et cost en centimes, retours déduits ; loose : vendu au poids. */
     lines: ({ from: from0, to: to0, by = 'item', time = false, item, cat, filter }) => once('l' + JSON.stringify([from0, to0, by, time, item, cat, filter]), async () => {
       const [from, to] = await within(from0, to0); if (from > to) return [];
       /* Au-delà de six semaines, mois par mois : la même somme, trois fois plus vite, et un mois déjà lu ne se relit pas. */
@@ -127,7 +127,7 @@ export async function openShop(env, merchant, /** @type {any} */ { now = Date.no
         const by_ = new Map(), plus = (x, y) => (x == null ? y : y == null ? x : x + y);
         for (const list of await Promise.all(parts.map(([a, b]) => shop.lines({ from: a, to: b, by, time, item, cat, filter })))) for (const r of list) {
           const key = time ? r.k + '\u0000' + r.day + r.hour : r.k, x = by_.get(key); if (!x) { by_.set(key, { ...r }); continue; }
-          for (const k of ['q', 'net', 'cost', 'costed', 'tickets']) x[k] = plus(x[k], r[k]); x.cat = r.cat || x.cat; x.id = r.id || x.id; if (r.nm) x.nm = r.nm;
+          for (const k of ['q', 'net', 'cost', 'costed', 'tickets']) x[k] = plus(x[k], r[k]); x.loose = x.loose || r.loose; x.cat = r.cat || x.cat; x.id = r.id || x.id; if (r.nm) x.nm = r.nm;
         }
         return [...by_.values()];
       }
@@ -143,7 +143,7 @@ export async function openShop(env, merchant, /** @type {any} */ { now = Date.no
       if (cat) { tail += ' AND lower(cat) = lower(?)'; args.push(String(cat)); }
       const key = by === 'cat' ? 'cat' : by === 'seller' ? 'sid' : by === 'channel' ? 'chan' : by === 'variant' ? 'name || char(31) || vid || char(31) || ln' : 'name';
       const r = await query(from, to, `${cte} SELECT ${key} AS k, MAX(cat) AS cat, MAX(iid) AS id, ${by === 'seller' ? 'MAX(snm) AS nm, ' : ''}${time ? 'CAST(ts / 3600000 AS INTEGER) AS h, ' : ''}SUM(qq) AS q, SUM(net) AS net, SUM(cost) AS cost,
-        SUM(CASE WHEN uc IS NOT NULL THEN net ELSE 0 END) AS costed, COUNT(DISTINCT CASE WHEN rf = 0 THEN id END) AS tickets FROM v WHERE 1 = 1${tail} GROUP BY ${key}${time ? ', h' : ''}`, args, true);
+        SUM(CASE WHEN uc IS NOT NULL THEN net ELSE 0 END) AS costed, COUNT(DISTINCT CASE WHEN rf = 0 THEN id END) AS tickets, MAX(rf = 0 AND q <> CAST(q AS INTEGER)) AS loose FROM v WHERE 1 = 1${tail} GROUP BY ${key}${time ? ', h' : ''}`, args, true);
       return time ? timed(r) : r;
     }),
     /* Le dernier jour où chacun de ces articles s'est vendu, sur quatorze mois : une lecture par mois, la plus récente d'abord, et plus rien dès que tous
