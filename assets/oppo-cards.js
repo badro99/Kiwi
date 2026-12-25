@@ -163,7 +163,7 @@
         </button>
         <div class="oppo-t">${pick(c.t)}</div>
         <div class="oppo-d">${pick((c.dc && c.dc[country()]) || c.d)}</div>
-        <button class="oppo-cta" data-action="${c.action}">${pick(c.cta)} →</button>
+        <button class="oppo-cta" data-action="${c.action}">${pick(c.cta)} ${lang() === 'ar' ? '←' : '→'}</button>
         <div class="oppo-art">${art(c.art)}</div>
       </div>`;
   }

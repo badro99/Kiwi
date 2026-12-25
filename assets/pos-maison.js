@@ -1,9 +1,9 @@
-import { $, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, pad2, fmtHM, DAYS, icons, renderTicket, looseOf, camSupported, $$, commitEan, openCamScan, renderCats, holdStock, renderGrid, renderExchNote, renderCasse, renderScan, renderSuppliers, renderClientes, fmtDT, esc, updateRegistryContribution, useKiwiCl, fmtDay, wireSellSearch, openClientModal } from './pos-maison/sales.js?v=330';
+import { $, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, pad2, fmtHM, DAYS, icons, renderTicket, looseOf, camSupported, $$, commitEan, openCamScan, renderCats, holdStock, renderGrid, renderExchNote, renderCasse, renderScan, renderSuppliers, renderClientes, fmtDT, esc, updateRegistryContribution, useKiwiCl, fmtDay, wireSellSearch, openClientModal } from './pos-maison/sales.js?v=333';
 import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=8';
 import { rewardDiscount as loyaltyRewardDiscount } from './loyalty-rules.js?v=19'; import { rewardFits, dropEmptyReward } from './retail-reward.js?v=4'; import { sayGone } from './retail-open-tickets.js?v=6'; import { giftTicket } from './pos-boutique/gift-ticket.js?v=6';
 import { tillNow } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3';
-import { lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay } from './pos-maison/checkout.js?v=330';
-import { intake, renderMovements, renderInventaire } from './pos-maison/inventory.js?v=330';
+import { lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay } from './pos-maison/checkout.js?v=333';
+import { intake, renderMovements, renderInventaire } from './pos-maison/inventory.js?v=333';
 import { zFresh, zElsewhere, zFloorFrom, zWholeDay, zCounted, zIsDelivery, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals } from './pos-boutique/z-split.js?v=12'; import { mzLivraisons } from './pos-maison/delivery.js?v=38'; import { relancesView, openOne } from './pos-boutique/relances.js?v=20'; import { webOrdersWatch } from './pos-boutique/web-orders.js?v=4';
 import { mzKitRail, mzKitRailPaint, mzKitReady, mzKitFloat } from './pos-maison/kit-2027.js?v=28'; import { mzCashMoveFor, mzMoveTotals, mzReportMoves } from './pos-maison/cash-moves.js?v=14'; import { mzSettle } from './pos-maison/catalog-settle.js?v=1'; import { mzSaleDiscount } from './pos-maison/sale-discount.js?v=3'; import { cardCheckHtml, cardCheckWire, cardCheckValue } from './pos-boutique/card-check.js?v=2';
 import { mzOpenDrawerNoSale } from './pos-maison/drawer.js?v=5'; import { outsideWindow } from './pos-boutique/return-window.js?v=12';
@@ -1691,6 +1691,8 @@ import { mzRegister } from './pos-maison/register.js?v=6';
     }
     rebuildCatalog();
     injectInvCss();
+    /* Langue choisie en pleine page : ce qui s'écrit déjà traduit (tr) se redit, comme sur la caisse du restaurant. */
+    { const lang = globalThis.window?.KiwiCaisseLang; if (!mount._langBound && lang?.subscribe) { mount._langBound = true; lang.subscribe(() => { if (!root || intake.open) return; renderAll(); if (state.view !== 'vente') renderView(state.view); icons(); }); } }
     if (window.KiwiBoutiqueCatalog && !mount._subbed) {
       mount._subbed = true;
       settleCatalog = mzSettle(() => refreshAfterCatalog(), window);

@@ -143,7 +143,7 @@
     const leave = lang === 'ar' ? 'إجازة' : lang === 'en' ? 'Leave' : 'Congé';
     const available = lang === 'ar' ? 'أوقات التوفر' : lang === 'en' ? 'Availability' : 'Disponibilités';
     const unavailable = lang === 'ar' ? 'غير متاح' : lang === 'en' ? 'Unavailable' : 'Indisponible';
-    if (request.type === 'leave') return `${leave} · ${request.startDate} → ${request.endDate}`;
+    if (request.type === 'leave') return `${leave} · ${request.startDate} ${lang === 'ar' ? '←' : '→'} ${request.endDate}`;
     const days = (request.weekdays || []).map((day) => copy().dayNames[day]).join(', ');
     return request.available === false ? `${unavailable} · ${days}` : `${available} · ${days} · ${request.start}–${request.end}`;
   }

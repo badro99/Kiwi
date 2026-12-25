@@ -24,7 +24,7 @@ const LABELS = {
     'sort.visits': 'Most purchases', 'sort.owes': 'Largest balance due', 'sort.name': 'Name A → Z', owesBadge: 'owes', avoirBadge: 'credit' },
   ar: { all: 'الكل', owes: 'عليهم باقي', avoir: 'لديهم رصيد', repeat: 'أوفياء (شراءان فأكثر)', once: 'شراء واحد',
     none: 'بلا شراء', vip: 'كبار الزبائن', dormant: 'للمتابعة', sort: 'ترتيب', 'sort.recent': 'آخر زيارة', 'sort.spend': 'الأكثر إنفاقًا',
-    'sort.visits': 'الأكثر شراءً', 'sort.owes': 'أكبر باقٍ مستحق', 'sort.name': 'الاسم أ → ي', owesBadge: 'عليها', avoirBadge: 'رصيد' },
+    'sort.visits': 'الأكثر شراءً', 'sort.owes': 'أكبر باقٍ مستحق', 'sort.name': 'الاسم أ ← ي', owesBadge: 'عليها', avoirBadge: 'رصيد' },
 };
 export function filterLabel(id, lang) { return (LABELS[lang] || LABELS.fr)[id] || LABELS.fr[id] || ''; }
 

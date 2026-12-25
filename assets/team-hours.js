@@ -259,7 +259,7 @@ import { createShiftEditor } from './planning/shift-editor.js?v=7';
     const byId = new Map(ctx.members.map((member) => [member.id, member]));
     const standard=pending.map((request) => {
       const member = byId.get(request.memberId);
-      const range = request.type === 'leave' ? `${request.startDate} → ${request.endDate}` : `${(request.weekdays || []).join(', ')} · ${request.start || '·'} → ${request.end || '·'}`;
+      const to = document.dir === 'rtl' ? '←' : '→', range = request.type === 'leave' ? `${request.startDate} ${to} ${request.endDate}` : `${(request.weekdays || []).join(', ')} · ${request.start || '·'} ${to} ${request.end || '·'}`;
       return `<article class="kt-plan-request"><div class="kt-plan-request-head"><div><strong>${esc(member ? memberFullName(member) : request.memberId)}</strong><div>${esc(request.type === 'leave' ? copy.leave : copy.availability)} · ${esc(range)}</div></div></div>${request.reason ? `<p>${esc(request.reason)}</p>` : ''}<div class="kt-plan-request-actions"><button class="kb atlas" data-action="kt-plan-request-decision" data-kind="request" data-rid="${esc(request.id)}" data-decision="approved">${esc(copy.approve)}</button><button class="kb ghost" data-action="kt-plan-request-decision" data-kind="request" data-rid="${esc(request.id)}" data-decision="rejected">${esc(copy.reject)}</button></div></article>`;
     });
     const opportunities=openClaims.map((shift)=>{const member=byId.get(shift.claimantId);return `<article class="kt-plan-request"><div class="kt-plan-request-head"><div><strong>${esc(copy.openClaim)} · ${esc(member?memberFullName(member):shift.claimantId)}</strong><div>${esc(shift.day)} · ${esc(shift.start)}–${esc(shift.end)} · ${esc(shift.role||copy.allRoles)}</div></div></div><div class="kt-plan-request-actions"><button class="kb atlas" data-action="kt-plan-request-decision" data-kind="open" data-rid="${esc(shift.id)}" data-decision="approved">${esc(copy.approve)}</button><button class="kb ghost" data-action="kt-plan-request-decision" data-kind="open" data-rid="${esc(shift.id)}" data-decision="rejected">${esc(copy.reject)}</button></div></article>`;})
@@ -431,7 +431,7 @@ import { createShiftEditor } from './planning/shift-editor.js?v=7';
     saveCustomTeams();
     if (live.pageActive) render();
     const fmt = new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short' });
-    Kiwi.toast(T.tHourSaved(memberFullName(m || {}), (Math.round(sum * 100) / 100).toLocaleString(dateLocale()), fmt.format(fromISO(days[0].dataset.ktQeDay)) + ' → ' + fmt.format(fromISO(days[6].dataset.ktQeDay))), { type: 'success' });
+    Kiwi.toast(T.tHourSaved(memberFullName(m || {}), (Math.round(sum * 100) / 100).toLocaleString(dateLocale()), fmt.format(fromISO(days[0].dataset.ktQeDay)) + (document.dir === 'rtl' ? ' ← ' : ' → ') + fmt.format(fromISO(days[6].dataset.ktQeDay))), { type: 'success' });
   };
 
   /* The payroll export speaks the dashboard language (headings, the contract

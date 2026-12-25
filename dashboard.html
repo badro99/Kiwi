@@ -1000,7 +1000,7 @@
 <script src="assets/err-reporter.js?v=2" defer></script>
 <!-- Env gate (demos local-only) · must run before venues.js and the app. -->
 <script src="assets/kiwi-env.js?v=22" defer></script>
-<script src="assets/i18n.js?v=76" defer></script>
+<script src="assets/i18n.js?v=77" defer></script>
 <!-- Les milliers en arabe (assets/rtl-numbers.js). Une espace ordinaire entre
      deux nombres prend la direction du paragraphe : « 31 500 » s'affichait
      « 500 31 » en RTL. Ne s'exécute que sur dir="rtl" · le français et
@@ -1012,20 +1012,20 @@
 <script src="assets/trades.js?v=10" defer></script>
 <script src="assets/material-icons.js?v=10" defer></script>
 <script src="assets/plan-catalog.js?v=5" defer></script>
-<script src="assets/native-push.js?v=1" defer></script><script src="assets/interactive/helpers.js?v=5" defer></script>
+<script src="assets/native-push.js?v=1" defer></script><script src="assets/interactive/helpers.js?v=6" defer></script>
 <script src="assets/interactive/handlers.js?v=36" defer></script>
 <script src="assets/interactive.js?v=92" defer></script>
 <script src="assets/view-link.js?v=2" defer></script>
 <script type="kiwi/later" data-src="assets/loyalty-product-links.js?v=18"></script>
-<script type="kiwi/later" data-src="assets/features.js?v=37"></script>
+<script type="kiwi/later" data-src="assets/features.js?v=38"></script>
 
 
 <script type="kiwi/later" data-src="assets/invoice.js?v=32"></script>
 <script type="kiwi/later" data-src="assets/invoicing.js?v=83"></script>
 <script type="kiwi/later" data-src="assets/depenses.js?v=13"></script>
-<script src="assets/oppo-cards.js?v=21" defer></script>
+<script src="assets/oppo-cards.js?v=22" defer></script>
 <script src="assets/merchant-health.js?v=6" defer></script>
-<script src="assets/insights.js?v=3" defer></script>
+<script src="assets/insights.js?v=4" defer></script>
 <script type="kiwi/later" data-src="assets/qrcode.js?v=2"></script>
 <script type="kiwi/later" data-src="assets/growth-kit.js?v=3"></script>
 
@@ -1049,9 +1049,9 @@
      Une URL neuve rate le cache et part au réseau tout de suite. À incrémenter
      à CHAQUE modification de ces deux fichiers, et à recopier à l'identique
      dans la liste de pré-cache de kiwi-sw.js. -->
-<script src="assets/venues/data.js?v=11" defer></script>
+<script src="assets/venues/data.js?v=12" defer></script>
 <script src="assets/venues/helpers.js?v=12" defer></script>
-<script src="assets/venues.js?v=87" defer></script>
+<script src="assets/venues.js?v=88" defer></script>
 <!-- The pressing till and dashboard share a tenant-scoped operational snapshot
      and the garment product art (both in pressing-ops.js). -->
 <script type="kiwi/later" data-src="assets/pressing-ops.js?v=46"></script>
@@ -1061,7 +1061,7 @@
 <script src="assets/demoClock.js?v=5" defer></script>
 <script src="assets/sales-history.js?v=25" defer></script>
 <script src="assets/daterange/renderers.js?v=77"></script>
-<script src="assets/dateRange.js?v=185" defer></script>
+<script src="assets/dateRange.js?v=186" defer></script>
 <script src="assets/mobile-nav.js?v=14" defer></script>
 <script defer src="assets/pwa-update.js?v=369"></script>
 <script defer src="assets/dashboard-pwa.js?v=634"></script>
@@ -1124,7 +1124,7 @@
 <script type="kiwi/later" data-src="assets/agent.js?v=79"></script>
 <script type="kiwi/later" data-src="assets/agent-voice.js?v=22"></script>
 <script type="kiwi/later" data-src="assets/accounting.js?v=6"></script>
-<script src="assets/pages.js?v=20" defer fetchpriority="low"></script>
+<script src="assets/pages.js?v=21" defer fetchpriority="low"></script>
 <!-- Boutique shared product database + real barcode engine (EAN-13 / Code 128).
      Same modules the caisse loads, so inventory stays in sync between the two. -->
 <script type="kiwi/later" data-src="assets/barcode.js?v=7"></script>
@@ -1138,7 +1138,7 @@
      client, so inventory can print barcode étiquettes to a thermal printer. -->
 <script type="kiwi/later" data-src="assets/escpos.js?v=39"></script>
 <script type="kiwi/later" data-src="assets/printer/transports.js?v=26"></script>
-<script type="kiwi/later" data-src="assets/printer-bridge.js?v=130"></script>
+<script type="kiwi/later" data-src="assets/printer-bridge.js?v=131"></script>
 <!-- Le catalogue boutique : le journal du stock, les échanges avec le serveur et
      le rayon (gros catalogues) en UN fichier, assets/boutique-catalog-till.js
      (cat boutique-catalog-parts.js boutique-catalog-shelf.js, comme la caisse :
@@ -1179,7 +1179,7 @@
      l'établissement, la fiche d'apparence et le moteur de rendu (thermique,
      écran, pilote système). receipt-ui.js est l'éditeur, chargé ici seulement ·
      la caisse LIT le reçu, elle ne le règle pas. -->
-<script type="kiwi/later" data-src="assets/hours-ui.js?v=6"></script>
+<script type="kiwi/later" data-src="assets/hours-ui.js?v=7"></script>
 <script type="kiwi/later" data-src="assets/receipt.js?v=71"></script>
 
 <!-- Le coût de revient · LA source unique de « combien me coûte ce produit ».
@@ -1206,9 +1206,9 @@
 <!-- Clients · the owner's directory (contacts, fidélité, consent) · sidebar « Clients ». -->
 
 
-<script type="kiwi/later" data-src="assets/clients-directory.js?v=72"></script>
+<script type="kiwi/later" data-src="assets/clients-directory.js?v=73"></script>
 <script type="kiwi/later" data-src="assets/customer-retention.js?v=28"></script>
-<script src="assets/pages/dashboard-startup.js?v=723" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=724" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1235,7 +1235,7 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=723"></script>
+<script src="assets/pages/dashboard-startup.js?v=724"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=30">
 <link rel="stylesheet" href="assets/briefing-items.css?v=1">
 <link rel="stylesheet" href="assets/help-centre.css?v=9">

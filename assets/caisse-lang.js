@@ -162,6 +162,9 @@
        caisse — une vente, un scan, un changement de rayon — et empiler les
        marques ferait grossir le nœud d'un caractère invisible par frappe. */
     if (s.indexOf(LRI) >= 0 || s.indexOf(PDI) >= 0) s = s.replace(/[\u2066\u2069]/g, '');
+    /* « 11:00 → 19:00 », « Table 3 → Rania » se lisent de droite à gauche : la flèche se retourne avec eux, seule dans son nœud aussi
+       (« Addition 200 » → « 180 »). En tête de phrase, c'est un retour (« → رجوع ») : elle reste. */
+    if (s.indexOf('←') < 0) s = s.replace(/(\S\s*)→/g, '$1←').replace(/^(\s*)→(\s*)$/, '$1←$2');
     /* Un signe EN T\u00caTE s\u00e9par\u00e9 par une espace (\u00ab + 5 848 MAD \u00bb, \u00ab \u2212 8 MAD \u00bb :
        c'est ainsi que la cl\u00f4ture \u00e9crit ses lignes de tiroir et ses \u00e9carts)
        appartient au montant. Laiss\u00e9 dehors, il passait de l'autre c\u00f4t\u00e9 du
@@ -509,7 +512,7 @@
       try { localStorage.setItem(KEY, id); } catch (_) {}
       if (!asked) asked = new Promise(function (done) {
         var tag = document.createElement('script');
-        tag.src = 'assets/caisse-lang-words.js?v=47';
+        tag.src = 'assets/caisse-lang-words.js?v=48';
         tag.onload = tag.onerror = function () { asked = true; set(wanted); asked = null; done(); };
         document.head.appendChild(tag);
       });

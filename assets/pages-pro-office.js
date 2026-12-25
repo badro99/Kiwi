@@ -1515,7 +1515,7 @@ handlers['nav-equipe'] = () => {
           const remainingMins = isActive ? Math.round((m.shift[1] - nowHours()) * 60) : 0;
           const totalMins     = (m.shift[1] - m.shift[0]) * 60;
           const progressPct   = isActive ? Math.round((durationMins / totalMins) * 100) : (m._status === 'clocked-out' ? 100 : 0);
-          const shiftLabel = `${formatTimeHr(m.shift[0])} → ${formatTimeHr(m.shift[1] >= 24 ? m.shift[1] - 24 : m.shift[1])}`;
+          const shiftLabel = `${formatTimeHr(m.shift[0])} ${document.dir === 'rtl' ? '←' : '→'} ${formatTimeHr(m.shift[1] >= 24 ? m.shift[1] - 24 : m.shift[1])}`;
           const teamLabel  = m.team === 'matin' ? 'Équipe matin' : 'Équipe soir';
 
           if (isActive) {

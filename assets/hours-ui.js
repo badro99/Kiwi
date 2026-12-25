@@ -148,7 +148,7 @@
       week: 'الأسبوع المعتاد', open: 'مفتوح', closed: 'مغلق', to: 'إلى',
       addPeriod: '+ فترة ثانية', delPeriod: 'حذف هذه الفترة',
       copy: 'نسخ إلى…', copyTo: 'نسخ هذا اليوم إلى', apply: 'تطبيق',
-      shortcuts: 'اختصارات', scWeekdays: 'الإثنين → أيام الأسبوع', scAll: 'تطبيق على كل الأيام',
+      shortcuts: 'اختصارات', scWeekdays: 'الإثنين ← أيام الأسبوع', scAll: 'تطبيق على كل الأيام',
       scWeekend: 'عطلة نهاية الأسبوع مغلقة', sc247: 'مفتوح 24 ساعة', scClear: 'مسح الكل',
       exceptions: 'استثناءات', exNone: 'لا استثناءات. الأسبوع المعتاد يسري طوال السنة.',
       exAdd: '+ إضافة استثناء', exFrom: 'من', exTo: 'إلى', exLabel: 'السبب',
@@ -296,7 +296,7 @@
     function exRow(e) {
       var closed = e.kind === 'closed';
       var per = closed ? '' : e.periods.map(function (p) { return p.from + '–' + p.to; }).join(', ');
-      var range = e.from === e.to ? e.from : e.from + ' → ' + e.to;
+      var range = e.from === e.to ? e.from : e.from + (document.dir === 'rtl' ? ' ← ' : ' → ') + e.to;
       return '<div class="kh-ex" data-x="' + esc(e.id) + '">' +
         '<div class="kh-ex-top">' +
           '<span class="kh-ex-name">' + esc(e.label || (closed ? L.exKindClosed : L.exKindHours)) + '</span>' +

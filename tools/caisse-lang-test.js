@@ -182,6 +182,7 @@ check(L.bidi('3 - 4').indexOf(LRI + '3 - 4' + PDI) < 0, 'un tiret entouré d\'es
 /* Un nom qui porte un nombre est un seul mot : isolé à part, le nombre passait devant (« 24 Boutique », 25 déc. 2026). */
 for (const nom of ['Boutique 24', 'Coca 33cl', "Levi's 501", '7up', 'TEST KIWI nuit 2a5810', 'Café Atlas 2 · Fès', 'Coque S24', 'Ticket MM-1208']) check(L.bidi(nom) === nom, '« ' + nom + ' » reste d\'un seul tenant');
 check(L.bidi('Coca 33cl · 12 MAD') === 'Coca 33cl · ' + LRI + '12 MAD' + PDI, '… et son prix garde son îlot');
+check(L.bidi('11:00 → 19:00') === LRI + '11:00' + PDI + ' ← ' + LRI + '19:00' + PDI, 'une plage d’heures se lit vers la gauche, sa flèche aussi');
 check(wrapped(L.bidi('Abaya Nour 690 MAD'), '690 MAD'), 'un montant après un nom aussi');
 check(wrapped(L.bidi('Abaya Nour 3 قطع'), '3'), 'une quantité que suit un mot arabe aussi');
 check(wrapped(L.bidi('5 kg'), '5 kg') && wrapped(L.bidi('1,5 L'), '1,5 L'), 'une mesure garde son unité');

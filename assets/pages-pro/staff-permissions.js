@@ -425,7 +425,7 @@
       const title = esc(c.role || '');
       if (c.kind === 'team-added' || c.kind === 'code-added') return (c.kind === 'code-added' ? esc(L(`Nouveau code · ${a.subjectLabel || ''} · ${c.role || ''}`, `New code · ${a.subjectLabel || ''} · ${c.role || ''}`, `كود جديد · ${a.subjectLabel || ''} · ${c.role || ''}`))
         : esc(L(`Fiche ajoutée · ${a.subjectLabel || ''} · ${c.role || ''}`, `Staff card added · ${a.subjectLabel || ''} · ${c.role || ''}`, `تزادت بطاقة · ${a.subjectLabel || ''} · ${c.role || ''}`))) + heldTail;
-      if (c.kind === 'team-retitled' || c.kind === 'code-retitled') return `${who} · ${esc(c.from || '')} → ${title}` + heldTail;
+      if (c.kind === 'team-retitled' || c.kind === 'code-retitled') return `${who} · ${esc(c.from || '')} ${L('→', '→', '←')} ${title}` + heldTail;
       if (c.kind === 'code-changed') return esc(L(`Code changé · ${a.subjectLabel || ''}`, `Code changed · ${a.subjectLabel || ''}`, `تبدّل الكود · ${a.subjectLabel || ''}`)) + heldTail;
       if (c.kind === 'owner-code-removed') return esc(L(`Code propriétaire retiré · ${a.subjectLabel || ''}`, `Owner code removed · ${a.subjectLabel || ''}`, `تحيّد كود مول المحل · ${a.subjectLabel || ''}`));
       if (c.kind === 'review') return esc(L(`${a.subjectLabel || ''} · revu, droits rendus`, `${a.subjectLabel || ''} · reviewed, permissions given back`, `${a.subjectLabel || ''} · تراجع، الحقوق رجعات`));
@@ -441,7 +441,7 @@
           : c.kind === 'activate' ? (c.choice === 'preset' ? L(`${who} · rôle proposé`, `${who} · proposed role`, `${who} · الدور المقترح`) : L(`${who} · garde ses droits`, `${who} · keeps the permissions`, `${who} · بقا بالحقوق ديالو`))
             : c.kind === 'undo' ? L(`${who} · changement défait`, `${who} · change undone`, `${who} · التبديل ترجع`)
               : c.kind === 'preset' || c.kind === 'preset-reset' ? L(`Rôle ${who}`, `Role ${who}`, `الدور ${who}`) : who;
-      const preset = c.preset && c.presetBefore && c.preset !== c.presetBefore ? ` · ${esc(presetLabel(c.presetBefore))} → ${esc(presetLabel(c.preset))}` : '';
+      const preset = c.preset && c.presetBefore && c.preset !== c.presetBefore ? ` · ${esc(presetLabel(c.presetBefore))} ${L('→', '→', '←')} ${esc(presetLabel(c.preset))}` : '';
       const delta = changes(c.added, c.removed);
       return head + preset + (delta ? ' ' + delta : '');
     };

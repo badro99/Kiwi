@@ -271,7 +271,7 @@
                      : wrap                            ? (employeeLanguage === 'en' ? 'Next week' : employeeLanguage === 'ar' ? 'الأسبوع القادم' : 'Semaine prochaine')
                      :                                  dafrFull[nextIdx];
         dayEl.textContent = `${prefix} · ${dafrFull[nextIdx]}`;
-        timeEl.textContent = `${s.in} → ${s.out}`;
+        timeEl.textContent = `${s.in} ${employeeLanguage === 'ar' ? '←' : '→'} ${s.out}`;
         if (wrapEl) wrapEl.style.display = '';
       } else if (wrapEl) {
         wrapEl.style.display = 'none';

@@ -28,8 +28,8 @@
     return;
   }
   const scripts = [
-    'assets/pages-pro-office.js?v=58',
-    'assets/pages-pro.js?v=2337',
+    'assets/pages-pro-office.js?v=59',
+    'assets/pages-pro.js?v=2338',
     'assets/pages-pro-boutique.js?v=102',
     'assets/inventory-scan.js?v=1',
     'assets/owner-approvals.js?v=6',
@@ -69,7 +69,7 @@
     'assets/day-report-conflicts.js?v=2',
     'assets/day-report-dash.js?v=71',
     'assets/day-report-refused.js?v=2',
-    'assets/stock/strings.js?v=33',
+    'assets/stock/strings.js?v=34',
     'assets/stock/state.js?v=19',
     'assets/stock.js?v=193',
     'assets/catalog-workspace.js?v=9',
@@ -77,7 +77,7 @@
     'assets/team/catalog.js?v=2',
     'assets/team.js?v=390',
     'assets/team/profile-ui.js?v=46',
-    'assets/team-hours.js?v=67',
+    'assets/team-hours.js?v=68',
     'assets/team/job-labels.js?v=5',
     'assets/cancellation-history.js?v=4',
     'assets/cash-sessions.js?v=19',

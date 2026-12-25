@@ -1929,7 +1929,7 @@
   /* Card titles owned by JS (not data-i18n) so the trade vocabulary can
    * relabel them per venue. Values mirror the former i18n.js entries. */
   const PRODUCTS_TITLE  = { fr: 'Top produits', en: 'Top products', ar: 'المنتجات الأكثر مبيعًا' };
-  const PRODUCTS_MANAGE = { fr: 'Gérer menu →', en: 'Manage menu →', ar: 'إدارة القائمة →' };
+  const PRODUCTS_MANAGE = { fr: 'Gérer menu →', en: 'Manage menu →', ar: 'إدارة القائمة ←' };
   const STAFF_TITLE     = { fr: 'Performance équipe', en: 'Team performance', ar: 'أداء الفريق' };
 
   let _healthOrig = null, _benchOrig = null, _integOrig = null;
