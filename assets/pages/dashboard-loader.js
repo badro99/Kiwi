@@ -56,7 +56,7 @@
     /* Cuisine › la vraie file en lecture seule pour un vrai restaurant (la démo garde son tableau). */
     /* Réservations › acompte reçu et confirmation WhatsApp : attend la page et ne touche à rien avant. */
     reservationsDeposit: { dependencies: [], scripts: ['assets/reservations-deposit.js?v=7'] },
-    kitchenLive: { dependencies: [], scripts: ['assets/kitchen-live.js?v=5'] },
+    kitchenLive: { dependencies: [], scripts: ['assets/kitchen-live.js?v=6'] },
     dayShare: { dependencies: [], scripts: ['assets/day-report-share.js?v=2'] },
     kpiDrill: { dependencies: [], scripts: ['assets/kpi-drill.js?v=2'] },
     /* « Nouveautés » : quinze secondes de vidéo au patron, une fois ; se tait hors d'une vraie session. */
@@ -160,6 +160,15 @@
       }, unavailable);
     };
     H['nav-marge'] = stub;
+  }
+  /* « Cuisine » ouverte avant que kitchen-live.js soit là, ou sans réseau : on l'attend, ou on le dit. restaurant-stations.js
+     montrait sinon à un vrai patron sa cuisine de démonstration, des commandes inventées. Le module seul sait si la session
+     est vraie : il répond null pour la démo, qui retrouve alors son tableau. */
+  if (!H['kds-live']) {
+    const stub = () => load('kitchenLive').then(() => {
+      if (H['kds-live'] !== stub) return H['kds-live']() || H['nav-kds']();
+    }, unavailable);
+    H['kds-live'] = stub;
   }
   /* « Ajouter aux dépenses » sur une facture de l'assistant : même chargement. */
   if (!H['expense-from-doc']) {
