@@ -2396,12 +2396,12 @@
     "sha": "207c4f91d186e1c2"
   },
   "assets/pos-autre.css": {
-    "v": "17",
+    "v": "18",
     "sha": "3eba812279e0f1a8"
   },
   "assets/pos-autre.js": {
-    "v": "17",
-    "sha": "22788b4312156f03"
+    "v": "18",
+    "sha": "0b740b88648b6992"
   },
   "assets/pos-boulangerie.css": {
     "v": "16",
@@ -2644,8 +2644,8 @@
     "sha": "db380d7c160b27c8"
   },
   "assets/pos-dispatch.js": {
-    "v": "811",
-    "sha": "aee25fc099d6317e"
+    "v": "812",
+    "sha": "a7930adaf6eb4405"
   },
   "assets/pos-epicerie-2027.css": {
     "v": "3",

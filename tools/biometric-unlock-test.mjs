@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import caisseTestSource from './caisse-test-source.cjs';
 // Test suite: Biometric Unlock & Inactivity Relock (Criterion #4)
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -11,7 +10,6 @@ import { runNativeRuntime } from './native-runtime-source.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const swiftPlugin = fs.readFileSync(path.join(ROOT, 'app/plugins/kiwi-printer-socket/ios/Sources/KiwiPrinterSocket/KiwiPrinterSocketPlugin.swift'), 'utf8');
 const javaPlugin = fs.readFileSync(path.join(ROOT, 'app/plugins/kiwi-printer-socket/android/src/main/java/com/kiwios/printersocket/KiwiPrinterSocketPlugin.java'), 'utf8');
-const caisseHtml = caisseTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-caisse.html'), 'utf8'));
 
 let passed = 0;
 const EXPECTED = 10;
@@ -162,6 +160,26 @@ function runtimeHarness({
   };
 }
 
+/* Le service de la caisse restaurant, vivant : ses vraies fonctions d'écriture et de reprise, sur un stockage partagé. */
+function tillService(disk, laterMs = 0) {
+  const code = fs.readFileSync(path.join(ROOT, 'assets/caisse/offline.js'), 'utf8');
+  const take = (name) => { const at = code.indexOf('    function ' + name + '('); if (at < 0) throw new Error(name + ' is gone'); return code.slice(at, code.indexOf('\n    }\n', at) + 7); };
+  const now = Date.parse('2026-12-25T12:00:00Z');
+  class Clock extends Date { constructor(...a) { super(...(a.length ? a : [now + laterMs])); } static now() { return now + laterMs; } }
+  const scope = {
+    Date: Clock, console, JSON, Map, Set, Object, Array, Number, Math, String, window: {},
+    localStorage: { getItem: (k) => (disk.has(k) ? disk.get(k) : null), setItem: (k, v) => disk.set(k, String(v)), removeItem: (k) => disk.delete(k) },
+    KC_STORE: 'kiwi-caisse-shift:test-kiwi', SERVICE_BILL_SYNC_VERSION: 1, ORDER_BRIDGE_SYNC_VERSION: 1, IS_DEMO: false,
+    registerClosing: false, shiftMerchant: 'test-kiwi', currentMerchantSlug: () => 'test-kiwi', storeIsReal: () => true, settleUnnamed: () => true, demoService: () => false,
+    shiftOpenedAt: null, shiftOpenedBy: '', openingFloat: 500, terminalCardTotal: null, journal: [], cashMovements: [], shift: {}, currentCashier: null, posteOpenedAt: null, posteOpeningFloat: 500,
+    handovers: [], tableClosedAt: {}, phoneMovedVisits: new Map(), tables: {}, tableOrders: {}, orders: {}, tableSplits: new Map(), vrapSplits: new Map(), cart: [], vrapDiscount: null, vrapEditingNum: null,
+    kdsOrders: [], kdsOrderSeq: 0, updateKdsCount() {}, money: (v) => v,
+    currentOrder: () => ({ replaceCart(c) { scope.cart = c; }, setDiscount(d) { scope.vrapDiscount = d; }, setEditing(n) { scope.vrapEditingNum = n; }, restoreTables() {} }),
+  };
+  vm.runInContext(['persistShift', 'migrateLegacyShift', 'clearPersistedShift', 'loadPersistedShift', 'reviveJournalEntry', 'restoreShift'].map(take).join('\n'), vm.createContext(scope));
+  return { scope, now };
+}
+
 process.on('unhandledRejection', (err) => {
   console.error('Unhandled rejection in biometric-unlock-test:', err);
   process.exit(1);
@@ -182,10 +200,18 @@ async function run() {
     javaPlugin.includes('public void checkBiometrics(PluginCall call)') &&
     javaPlugin.includes('public void authenticateBiometric(PluginCall call)') &&
     javaPlugin.includes('"isAvailable", false'));
+  /* Le vrai code de la caisse (assets/caisse/offline.js), pas ses mots : le panier est écrit par persistShift(), la page
+     repart de zéro, loadPersistedShift() puis restoreShift() le rendent. À l'écran : till-order-after-lock-browser-test. */
+  const dish = [{ id: 'tajine', name: 'Tajine', price: 80, qty: 2 }];
+  const disk = new Map();
+  const before = tillService(disk);
+  before.scope.shiftOpenedAt = new Date(before.now); before.scope.cart = dish;
+  before.scope.persistShift();
+  const after = tillService(disk);
+  after.scope.restoreShift(after.scope.loadPersistedShift());
+  const late = tillService(disk, 13 * 3600 * 1000);
   check('Caisse persists and restores the in-progress cart across relock reload',
-    caisseHtml.includes('cart: cart,') &&
-    caisseHtml.includes('localStorage.setItem(KC_STORE, v))(JSON.stringify({') &&
-    caisseHtml.includes('if (Array.isArray(d.cart)) currentOrder().replaceCart(d.cart);'));
+    JSON.stringify(after.scope.cart) === JSON.stringify(dish) && late.scope.loadPersistedShift() === null);
 
   const short = runtimeHarness();
   short.api.handleNativeAppState({ isActive: false });
