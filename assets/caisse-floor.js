@@ -734,7 +734,7 @@
         };
         if (hasLiveVisit && previous) {
           if (+previous.covers > 0) rebuilt.covers = +previous.covers;
-          ['orderStartedAt', 'timerSession', 'orderNo', 'discount', 'reopenRef', 'reopenSessionId', 'reopenedBill', 'settlement'].forEach((field) => {
+          ['orderStartedAt', 'timerSession', 'orderNo', 'discount', 'client', 'reopenRef', 'reopenSessionId', 'reopenedBill', 'settlement'].forEach((field) => {
             if (previous[field] != null) rebuilt[field] = previous[field];
           });
         }
@@ -853,7 +853,7 @@
 
       // Reset right panel · persist any À emporter edit, drop the edit state
       if (vrapEditingNum != null) { saveVrapEdits(); currentOrder().setEditing(null); currentOrder().replaceCart([]); }
-      currentOrder().setDiscount(null);
+      if (!cart.length) currentOrder().setDiscount(null);
       // Changer de mode change de note : la fiche client attachée se relâche.
       try { renderSaleClient(); } catch (_) {}
       if (newMode === 'salle') {
@@ -861,7 +861,7 @@
         if (selectedId) renderRightPanel(selectedId);
         else showEmpty();
       } else if (newMode === 'order') {
-        currentOrder().replaceCart([]);
+        if (typeof takeawayPark === 'function') takeawayPark(); else currentOrder().replaceCart([]);
         setVrapView('builder');
         renderOrderPanel(selectedId);
       } else if (newMode === 'waitlist') {
@@ -869,7 +869,7 @@
         renderWaitlist();  // the right addition panel is hidden via body[data-mode] CSS
       } else {
         if (selectedId) { setCaisseTableLock(selectedId, 'release'); selectedId = null; }
-        setVrapView('board');
+        setVrapView(typeof takeawayBack === 'function' && takeawayBack() ? 'builder' : 'board');
         showPayButtons(false);
         renderCart();
       }
@@ -1233,7 +1233,7 @@
           delete orders[id]; // clear order
           currentOrder().removeTable(id); // clear cashier-built order
           tableSettlement().project(tables[id], {}, ['discount']); // clear remise · table reset
-          tableSettlement().project(tables[id], {}, ['orderNo']); // next party gets its own order number
+          tableSettlement().project(tables[id], {}, ['orderNo', 'client']); // next party gets its own order number
           refreshTableNode(id);
           try { persistShift(); } catch (_) {}
         }
@@ -1284,7 +1284,7 @@
       if (!newTableId) return;
       $('#new-table-modal').classList.remove('is-open');
       const t = tables[newTableId];
-      tableSettlement().project(t, { covers: newTableCovers });
+      tableSettlement().project(t, { covers: newTableCovers }, ['client']);
       t.size    = newTableCovers >= 5 ? 6 : (newTableCovers <= 2 ? 2 : 4);
       tableSettlement().project(t, { status: 'ka-yaklo' });
       resetTableTimer(t);
@@ -1423,7 +1423,7 @@
       const t = tables[tableId];
       if (t && t.status === 'khawya') {  // occupy the chosen table on the floor
         tableSettlement().project(t, { status: 'a-commander' });    // seated · server still needs to take the order
-        tableSettlement().project(t, { covers: e.size }, ['discount']);   // comme confirmNewTable : rien de la table d'avant
+        tableSettlement().project(t, { covers: e.size }, ['discount', 'client']);   // comme confirmNewTable : rien de la table d'avant
         resetTableTimer(t); tableSplits.delete(tableId); delete tableClosedAt[tableKey(tableId)];
         delete orders[tableId];       // drop any cached/fabricated order
         currentOrder().replaceTable(tableId, []);    // fresh table, ready to take their order

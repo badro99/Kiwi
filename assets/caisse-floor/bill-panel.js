@@ -353,7 +353,7 @@
           delete orders[id]; // clear order
           currentOrder().removeTable(id); // clear cashier-built order
           tableSettlement().project(tables[id], {}, ['discount']); // clear remise · table reset
-          tableSettlement().project(tables[id], {}, ['orderNo']); // next party gets its own order number
+          tableSettlement().project(tables[id], {}, ['orderNo', 'client']); // next party gets its own order number
           refreshTableNode(id);
           try { persistShift(); } catch (_) {}
         }

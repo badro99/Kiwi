@@ -415,8 +415,8 @@
     
 
     /* Réduction amount for the À emporter cart, clamped to the gross. */
-    function vrapDiscountAmount(gross) {
-      const d = vrapDiscount;
+    function vrapDiscountAmount(gross, of) {
+      const d = of || vrapDiscount;
       if (!d) return 0;
       const amt = d.kind === 'pct'
         ? Math.round(minor(gross) * (d.value || 0) / 100 + 1e-9) / 100 /* centimes entiers : 5 % de 43 871,10 vaut 2 193,555 */
@@ -750,7 +750,7 @@
 
     /* « Code promo » : une promotion à code ne s'applique jamais seule ; le serveur vérifie le code tapé (GET /api/menu?code=), il vaut pour CETTE note. */
     const codeBill = () => (mode === 'vrap' ? 'vrap' : String(selectedId || '')), billLines = () => (mode === 'vrap' ? cart : (selectedId && tableOrders[selectedId]) || []);
-    const codesHere = () => { if (!billLines().length) carteState.codePromos = []; return carteState.codeBill === codeBill() ? (carteState.codePromos || []) : []; }; // une note vide oublie son code
+    const codesHere = () => { if (carteState.codeBill === codeBill() && !billLines().length) carteState.codePromos = []; return carteState.codeBill === codeBill() ? (carteState.codePromos || []) : []; }; // une note vide oublie son code
     const setCodePromos = (list, removed) => {
       carteState.codePromos = list; carteState.codeBill = codeBill();
       const next = billLines().map((l) => {
@@ -1149,7 +1149,7 @@
       }
       currentOrder().replaceCart([]);
       currentOrder().setDiscount(null);
-      carteState.codePromos = [];
+      carteState.codePromos = []; if (typeof takeawayForget === 'function') takeawayForget();
       renderMenu();
       renderCart();
       if (typeof renderVrapBoard === 'function') renderVrapBoard();
@@ -1195,7 +1195,7 @@
     function renderCart() {
       // The five-second shift snapshot is too late when iOS kills a backgrounded app.
       // Record every draft change before painting the receipt.
-      if (document.documentElement.classList.contains('kiwi-native')) { try { persistShift(); } catch (_) {} }
+      if (document.documentElement.classList.contains('kiwi-native')) { try { persistShift(); } catch (_) {} } if (typeof takeawayCartPainted === 'function') takeawayCartPainted();
       const gross = cart.reduce((s, l) => s + l.price * l.qty, 0);
       const itemCount = cart.reduce((s, l) => s + l.qty, 0);
 

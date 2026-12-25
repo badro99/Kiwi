@@ -295,6 +295,12 @@
        (ou la mise à jour), remettre, retirer du suivi. Rend vrai quand le geste
        est pris (caisse-app.js · clic sur #vrap-board). */
     function takeawayCardTap(e) {
+      const draft = e.target.closest('[data-vrap-draft]');
+      if (draft) {   /* une commande tapée, pas encore envoyée (caisse/counter-flow.js) */
+        const key = draft.dataset.vrapDraft;
+        takeawayContinue(key === 'now' ? null : takeawayWaiting.splice(+key, 1)[0]);
+        return true;
+      }
       const pay = e.target.closest('.vrap-act-pay');
       if (pay) { openVrapOrder(Number(pay.closest('.vrap-order').dataset.vrapNum)); tillKitPayCard(); return true; }
       const rdy = e.target.closest('[data-vrap-ready]');

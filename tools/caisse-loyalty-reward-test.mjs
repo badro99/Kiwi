@@ -180,4 +180,29 @@ await test('a new takeaway sent to the kitchen keeps its reward under its board 
   assert.equal(t.ctx.vrapDiscount.reason, 'Fidélité client');
 });
 
+await test('the reward waits on its own note while the till serves someone else, and burns the card once under its first reference', async () => {
+  const t = till({ cfg: PTS, rec: ready, cart: [{ name: 'Tajine', price: 90, qty: 2 }] });
+  let key = 'vrap:12'; t.ctx.saleContextKey = () => key; t.ctx.saleClient.ctx = key;
+  t.R.toggle();
+  const kept = t.ctx.vrapDiscount; assert.equal(kept.reward.ref, 'redemption:c1:1');
+  key = 'vrap:new'; t.ctx.saleClient = null; t.ctx.vrapDiscount = null; t.R.sync();
+  assert.equal(await t.R.gate('cash'), true); t.R.settle('c1');
+  assert.deepEqual([t.calls.reserve.length, t.calls.redeem.length], [0, 0], 'the next person pays without touching the card');
+  key = 'vrap:12'; t.ctx.saleClient = { id: 'c1', name: 'Test', ctx: key }; t.ctx.vrapDiscount = kept;
+  t.ctx.KiwiClients.redemptionRef = () => 'another';
+  assert.equal(await t.R.gate('cash'), true); t.R.settle('c1');
+  assert.deepEqual(J(t.calls.redeem), [{ id: 'c1', r: { ref: 'redemption:c1:1', accepted: true } }]);
+});
+
+await test('a note that comes back without its client loses the reward, never a manager discount', async () => {
+  const reward = { kind: 'pct', value: 10, reason: 'Fidélité client', reward: { clientId: 'c1', label: '−10 %', ref: 'r' }, accounted: false };
+  const t = till({ cfg: PTS, rec: ready, cart: [{ name: 'Tajine', price: 90, qty: 2 }], discount: reward });
+  t.ctx.saleClient = null; t.R.sync(); assert.equal(t.ctx.vrapDiscount, null);
+  const m = till({ cfg: PTS, rec: ready, cart: [{ name: 'Tajine', price: 90, qty: 2 }], discount: { kind: 'pct', value: 5, reason: 'Geste commercial', accounted: false } });
+  m.ctx.saleClient = null; m.R.sync(); assert.equal(m.ctx.vrapDiscount.value, 5);
+  /* The sale is recorded before its client is credited: the reward stays on the books. */
+  const p = till({ cfg: PTS, rec: ready, cart: [{ name: 'Tajine', price: 90, qty: 2 }], discount: Object.assign({}, reward, { accounted: true }) });
+  p.ctx.saleClient = null; p.R.sync(); assert.equal(p.ctx.vrapDiscount.reason, 'Fidélité client');
+});
+
 console.log(`caisse-loyalty-reward: ${n} cases`);

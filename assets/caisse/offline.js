@@ -231,6 +231,7 @@
             delete orders[id];
             currentOrder().removeTable(id);
             tableSettlement().project(tables[id], {}, ['discount']);
+            tableSettlement().project(tables[id], {}, ['client']);
             if (selectedId === id) closeRightPanel();
           }
           refreshTableNode(id);
@@ -345,6 +346,7 @@
           cart: cart,
           vrapDiscount: vrapDiscount,
           vrapEditingNum: vrapEditingNum,
+          vrapTyped: typeof takeawayKeep === 'function' ? takeawayKeep() : undefined,   // le client, le commentaire… de la commande tapée
           /* Le board cuisine, chez un VRAI commerçant seulement. Les lignes
              envoyées portent un drapeau `sent` qui, lui, était déjà persisté :
              sans le board en face, un simple rechargement au comptoir effaçait
@@ -666,7 +668,7 @@
         tableSettlement().project(tables[id], { status: 'khawya' });
         tableSettlement().project(tables[id], { covers: 0 });
         resetTableTimer(tables[id]);
-        tableSettlement().project(tables[id], {}, ['orderNo']);
+        tableSettlement().project(tables[id], {}, ['orderNo', 'client']);
         tableSettlement().project(tables[id], {}, ['discount']);
         currentOrder().removeTable(id);
         delete orders[id];
@@ -691,6 +693,7 @@
       if (Array.isArray(d.cart)) currentOrder().replaceCart(d.cart);
       currentOrder().setDiscount(d.vrapDiscount || null);
       currentOrder().setEditing(d.vrapEditingNum != null ? d.vrapEditingNum : null);
+      if (typeof takeawayRestore === 'function') takeawayRestore(d);
       /* Le board cuisine. `sentAt` revient en texte du JSON alors que tout
          l'écran cuisine calcule un âge dessus (kdsElapsed lit .getTime()) :
          sans cette reprise en Date, la première peinture jetterait. */

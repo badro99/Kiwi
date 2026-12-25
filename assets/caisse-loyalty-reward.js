@@ -168,19 +168,22 @@
     if (!(disc.amount > 0)) { say('Ajoutez des articles avant d’appliquer la récompense'); return; }
     var actor = '';
     try { actor = String((currentCashier && currentCashier.id) || '').slice(0, 96); } catch (_) {}
-    setDiscount(t, Object.assign(disc, { reason: REASON, actorId: actor, accounted: false, reward: { clientId: c.id, label: rw.label } }));
-    held = { clientId: c.id, ctx: ctxKey(), target: t, ref: kc.redemptionRef ? kc.redemptionRef(c.id) : '', accepted: false, inSale: false, label: rw.label };
+    var ref = kc.redemptionRef ? kc.redemptionRef(c.id) : '';
+    setDiscount(t, Object.assign(disc, { reason: REASON, actorId: actor, accounted: false, reward: { clientId: c.id, label: rw.label, ref: ref } }));
+    held = { clientId: c.id, ctx: ctxKey(), target: t, ref: ref, accepted: false, inSale: false, label: rw.label };
     say('Récompense appliquée', rw.label);
     paint();
   }
-  function toggle() { if (held && isRewardOn(held.target)) drop(false); else apply(); }
+  function toggle() { sync(); if (held && isRewardOn(held.target)) drop(false); else apply(); }
 
   /* Keep the reward tied to its client and its note: a detached client, a
-     different client, or a note that lost the reward lets it go. */
+     different client, or a note that lost the reward lets it go. Another note
+     on the till is not that: the reward waits on its own note (25 Dec 2026). */
   function sync() {
-    if (!held) return;
     var c = null;
     try { c = saleClient; } catch (_) {}
+    if (held && !held.inSale && held.ctx !== ctxKey()) held = null;
+    if (!held) { adopt(c); return; }
     if (!isRewardOn(held.target)) { held = null; return; }
     /* Paying detaches the client before the visit is recorded
        (creditSaleToClient): that is the sale settling, not the cashier
@@ -188,6 +191,16 @@
        so an offline reward was given and never queued. */
     if (!c && held.inSale) return;
     if (!c || c.id !== held.clientId || c.ctx !== held.ctx) drop(true);
+  }
+
+  /* A note that comes back (a look at another one, the till reopened) still
+     carries its reward: take it up again under the same reference, so the card
+     is burnt once when it is paid. */
+  function adopt(c) {
+    var t = target(), d = discountOf(t), r = d && d.reward;
+    if (!r || !r.clientId || d.accounted === true || (c && c.ctx !== ctxKey())) return;
+    if (c && c.id === r.clientId) held = { clientId: r.clientId, ctx: ctxKey(), target: t, ref: r.ref || '', accepted: false, inSale: false, label: r.label || '' };
+    else if (typeof clientsOn === 'function' && clientsOn()) { setDiscount(t, null); say('Récompense retirée du ticket'); }
   }
 
   /* The shipped button, under « Client & fidélité ». The 2027 payment row
@@ -210,6 +223,7 @@
 
   /* Cash confirm: reserve on the server before the sale is written. */
   function gate(method) {
+    sync();
     if (!held || !sameTarget(held.target, target()) || !isRewardOn(held.target)) return Promise.resolve(true);
     held.inSale = true;
     var kc = KC();

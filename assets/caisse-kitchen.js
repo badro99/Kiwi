@@ -387,7 +387,7 @@
       const t = tables[id];
       if (t) {
         tableSettlement().project(t, { status: 'khawya' }); tableSettlement().project(t, { covers: 0 }); resetTableTimer(t);
-        tableSettlement().project(t, {}, ['orderNo']); tableSettlement().project(t, {}, ['server']); tableSettlement().project(t, {}, ['discount']);
+        tableSettlement().project(t, {}, ['orderNo']); tableSettlement().project(t, {}, ['server', 'client']); tableSettlement().project(t, {}, ['discount']);
       }
       releasePhoneTable(id, 'cancelled', true, (who && who.actorProof) || '', true);
       try { persistShift(); publishServiceFloor(); } catch (_) {}
@@ -411,7 +411,7 @@
         tableSettlement().project(t, { covers: 0 });
         resetTableTimer(t);
         tableSettlement().project(t, {}, ['discount']);
-        tableSettlement().project(t, {}, ['orderNo']);
+        tableSettlement().project(t, {}, ['orderNo', 'client']);
       }
       /* Force the event when this caisse missed the local phone-seat badge.
          orderpro-inbox.js safely falls back to closing by table number. */
@@ -456,7 +456,7 @@
         /* La table peut avoir disparu sous nos pieds · setupRealSalle() efface
            et reconstruit `tables` dès que le patron touche son plan depuis son
            téléphone. Ce n'est pas une raison pour rester coincé. */
-        if (t) { tableSettlement().project(t, { status: 'khawya' }); resetTableTimer(t); tableSettlement().project(t, {}, ['discount']); }
+        if (t) { tableSettlement().project(t, { status: 'khawya' }, ['client']); resetTableTimer(t); tableSettlement().project(t, {}, ['discount']); }
         /* La table est rendue sans encaissement. Sans ça, le téléphone resterait
            « assis » à une table redevenue libre et pourrait continuer à commander
            · le trou exact que la session existe pour boucher. */
@@ -493,6 +493,7 @@
       if (!tableOrders[id]) currentOrder().replaceTable(id, []);
       selectedId = id;
       markSelectedTable(id);
+      if (typeof takeawayPark === 'function') takeawayPark();
       currentOrder().replaceCart([]);
       setMode('order');
       const n = tableSentCount(id);
@@ -1376,7 +1377,7 @@
       };
       if (typeof counterStampOrder === 'function') counterStampOrder(order); if (typeof takeawayBill === 'function') takeawayBill(order, source); kdsOrders.push(order); /* commentaire, sur place / à emporter */
       /* The client on the note follows it onto the board (sale-client.js). */
-      try { if (window.KiwiCaisseSaleClient && window.KiwiCaisseSaleClient.carry) window.KiwiCaisseSaleClient.carry(order); } catch (_) {}
+      try { if (window.KiwiCaisseSaleClient && window.KiwiCaisseSaleClient.carry) window.KiwiCaisseSaleClient.carry(order); } catch (_) {} if (typeof takeawayKeepDiscount === 'function') takeawayKeepDiscount(order);
       /* Print only after the permanent queue number has had its first chance to land on the same object used by Caisse, KDS and the receipt. */
       /* Keep the allocation promise on the order. finalizeTender() awaits this
          exact field before freezing the sale, receipt and report row. The old
@@ -1490,7 +1491,7 @@
     }
     function vrapOrderCard(o) {
       const ready = o.status === 'ready';
-      const counterSale = vrapIsCounterSale(o);
+      const counterSale = vrapIsCounterSale(o), due = typeof takeawayDue === 'function' ? takeawayDue(o) : o.total;
       const savedSplit = savedTakeawaySplitFor(o);
       const splitRemaining = savedSplit ? splitRemainingTotal(savedSplit) : null;
       /* Readiness is an ORDER state, not a merchant or printer capability.
@@ -1509,7 +1510,7 @@
         : '';
       let action = '';
       if (!o.paid) {
-        action = `<div class="vrap-order-acts">${cancelBtn}${sendBtn}${readyBtn}<button class="vrap-act vrap-act-pay">${savedSplit ? 'Reprendre le partage · ' : 'Encaisser · '}${fmtMAD(splitRemaining != null ? splitRemaining : o.total)}</button></div>`;
+        action = `<div class="vrap-order-acts">${cancelBtn}${sendBtn}${readyBtn}<button class="vrap-act vrap-act-pay">${savedSplit ? 'Reprendre le partage · ' : 'Encaisser · '}${fmtMAD(splitRemaining != null ? splitRemaining : due)}</button></div>`;
       } else if (!o.pickedUp) {
         if (!counterSale) {
           /* Do not offer handover while the card still says "En préparation".
@@ -1530,7 +1531,7 @@
             ${o.pickedUp ? 'Remise au client.' : 'En attente de remise. « Retirer du suivi » ne modifie ni le paiement ni les ventes.'}</div>` : '';
       return `<div class="vrap-order${ready ? ' is-ready' : ''}${o.paid ? ' is-paid' : ' is-open'}" data-vrap-num="${o.num}">
         <div class="vrap-order-head">
-          <span class="vrap-order-num">${ticketNo(o)}${o.delivery && typeof dlvBadge === 'function' ? dlvBadge(o) : ''}${typeof mallCardTag === 'function' ? mallCardTag(o) : ''}</span>
+          <span class="vrap-order-num">${ticketNo(o)}${o.delivery && typeof dlvBadge === 'function' ? dlvBadge(o) : ''}${typeof mallCardTag === 'function' ? mallCardTag(o) : ''}${typeof takeawayWho === 'function' ? takeawayWho(o) : ''}</span>
           <span class="vrap-order-time"><i data-lucide="clock"></i> ${vrapElapsed(o)}</span>
         </div>
         <div class="vrap-order-badges">
@@ -1543,13 +1544,13 @@
                laissé croire au comptoir que le travail était lancé. */
             : o.status === 'held' ? 'En attente de paiement'
             : 'En préparation'}</span>
-          <span class="vrap-badge ${o.paid ? 'p-paid' : 'p-unpaid'}">${o.paid ? 'Payé' : savedSplit ? `Partiel · reste ${fmtMAD(splitRemaining)}` : 'Non payé'}</span>${typeof mallCardTag === 'function' ? mallCardTag(o, 'badge') : ''}
+          <span class="vrap-badge ${o.paid ? 'p-paid' : 'p-unpaid'}">${o.paid ? 'Payé' : savedSplit ? `Partiel · reste ${fmtMAD(splitRemaining)}` : 'Non payé'}</span>${typeof mallCardTag === 'function' ? mallCardTag(o, 'badge') : ''}${typeof takeawayCutBadge === 'function' ? takeawayCutBadge(o) : ''}
         </div>
         <div class="vrap-order-items">${vrapItemsLine(o)}</div>${extra.length ? takeawayFreshLine(o) : ''}
         ${notes}
         ${paidDetails}
         <div class="vrap-order-foot">
-          <span class="vrap-order-total">${fmtMAD(o.total)}</span>
+          <span class="vrap-order-total">${fmtMAD(due)}</span>
           ${action}
         </div>
       </div>`;
@@ -1609,6 +1610,7 @@
       const e = (expiredOrders || []).find(x => x && String(x.id) === String(id));
       if (!e || !(e.lines || []).length) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Expirée introuvable')); return; }
       if (mode !== 'vrap') setMode('vrap');
+      if (typeof takeawayPark === 'function') takeawayPark();
       vrapResumedExpiredId = String(id);
       dismissExpired(id);
       currentOrder().setEditing(null);
@@ -1648,14 +1650,14 @@
       const undated = orders.filter(o => o.pickedUp && !vrapHandoverTimestamp(o.pickedUpTs))
         .sort((a, b) => b.num - a.num);
 
-      const cntEl = $('#vrap-board-count'), above = online();
+      const cntEl = $('#vrap-board-count'), above = online(), drafts = typeof takeawayDraftCards === 'function' ? takeawayDraftCards() : '';
       if (cntEl) cntEl.textContent = active.length
         ? `${active.length} commande${active.length > 1 ? 's' : ''} en cours${above ? ' au comptoir' : ''} · ${done.length} servie${done.length > 1 ? 's' : ''}`
         : (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(above ? 'Aucune commande en cours au comptoir' : 'Aucune commande en cours');
 
-      let html = `<div class="vrap-section"${above && !active.length ? ' hidden' : ''}><div class="vrap-section-label">En cours</div>`;
-      html += active.length
-        ? `<div class="vrap-orders">${active.map(vrapOrderCard).join('')}</div>`
+      let html = `<div class="vrap-section"${above && !active.length && !drafts ? ' hidden' : ''}><div class="vrap-section-label">En cours</div>`;
+      html += active.length || drafts
+        ? `<div class="vrap-orders">${drafts}${active.map(vrapOrderCard).join('')}</div>`
         : `<div class="vrap-empty"><i data-lucide="package"></i><span>Aucune commande à emporter, touchez « Nouvelle commande » pour commencer.</span></div>`;
       html += `</div>`;
       /* ── LES EXPIRÉES ─────────────────────────────────────────────────
@@ -1766,7 +1768,7 @@
       if (vrapEditingNum != null) {
         const o = kdsOrders.find(x => x.num === vrapEditingNum);
         if (o) {
-          o.paid  = true;
+          o.paid  = true; delete o.discount;
           /* Split parts are tenders against the original order. The working
              cart can reflect the last resumed slice, so currentTotal() is not
              authoritative at finalisation; keep the saved gross/net order
@@ -1855,8 +1857,9 @@
       const o = kdsOrders.find(x => x.num === num);
       if (!o || o.paid) return;
       if (mode !== 'vrap') setMode('vrap');
+      const same = vrapEditingNum === num, cut = same ? vrapDiscount : o.discount || null; if (!same && typeof takeawayPark === 'function') takeawayPark();   // la commande tapée attend son tour, la remise suit la sienne
       currentOrder().setEditing(num);
-      currentOrder().setDiscount(null); if (typeof takeawayAdopt === 'function') takeawayAdopt(o);
+      currentOrder().setDiscount(cut); if (typeof takeawayAdopt === 'function') takeawayAdopt(o);
       currentOrder().replaceCart(vrapFinancialItems(o).map(i => {
         if (i.line) return { ...i.line, qty: i.q, price: i.p != null ? i.p : i.line.price, formulaChoices: (i.formulaChoices || []).map(choice => ({ ...choice })) };   /* sa ligne : options, identifiant, « envoyé » */
         const m = menuLineFind(x => x.name === i.n);

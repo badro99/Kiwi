@@ -1064,8 +1064,8 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
     /* ---------- Right panel actions ---------- */
     $('#rp-close').addEventListener('click', () => {
       if (mode === 'vrap') {
-        // Clear the working cart entirely
-        clearCart();
+        // Clear the working cart entirely, « Reprendre » pendant douze secondes
+        takeawayWipe();
         return;
       }
       /* LA CROIX, EN MODE COMMANDE. Elle tombait jusqu'ici dans closeRightPanel()
@@ -3315,9 +3315,8 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
     let vrapSelectedPaidNum = null;
     $('#vrap-board').addEventListener('click', (e) => {
       if (e.target.closest('#vrap-new-order')) {
-        // Start a fresh order · drop any edit state and the working cart
-        currentOrder().setEditing(null);
-        clearCart();
+        // Start a fresh order · the one being typed waits on the board, an open one keeps its additions
+        takeawayPark(); clearCart();
         setVrapView('builder');
         if (window.lucide) lucide.createIcons();
         return;
@@ -3493,7 +3492,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
           delete orders[id];
           currentOrder().removeTable(id);
           tableSettlement().project(tables[id], {}, ['discount']);
-          tableSettlement().project(tables[id], {}, next ? ['orderNo', 'timerSession'] : ['orderNo']);
+          tableSettlement().project(tables[id], {}, next ? ['orderNo', 'timerSession', 'client'] : ['orderNo', 'client']);
           if (selectedId === id) closeRightPanel();
           refreshTableNode(id);
           touched = true;

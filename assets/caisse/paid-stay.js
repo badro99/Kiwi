@@ -41,7 +41,7 @@
     function freePaidTable(id) {
       const t = tables[id];
       if (!t) return;
-      tableSettlement().project(t, { status: 'khawya' }, ['discount', 'orderNo', 'paidAt']);
+      tableSettlement().project(t, { status: 'khawya' }, ['discount', 'client', 'orderNo', 'paidAt']);
       delete orders[id];
       currentOrder().removeTable(id);
       refreshTableNode(id);

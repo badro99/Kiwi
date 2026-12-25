@@ -654,7 +654,7 @@ for (const test of [
   'current-order-source-test.mjs',
   'current-order-properties-test.mjs',
   'table-settlement-properties-test.mjs',
-  'restaurant-reopen-test.mjs', 'reopened-line-void-test.mjs', 'takeaway-more-test.mjs', 'takeaway-board-browser-test.mjs',
+  'restaurant-reopen-test.mjs', 'reopened-line-void-test.mjs', 'takeaway-more-test.mjs', 'takeaway-typed-order-test.mjs', 'takeaway-board-browser-test.mjs', 'takeaway-typed-order-browser-test.mjs',
   'restaurant-reopen-fidelity-test.mjs',
   'restaurant-reopen-ui-test.mjs',
   'restaurant-reopen-browser-test.mjs',

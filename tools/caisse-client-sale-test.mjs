@@ -209,8 +209,8 @@ await ok('#0168 the restaurant credits the note\'s client with items, ticket and
   const toasts = [];
   const c = declarations('assets/caisse-accounting.js', ['creditSaleToClient'], {
     saleClient: { id: 'client-fixture', name: 'Client', phone: '', ctx: 'table-4' },
-    clientsOn: () => true, renderSaleClient() {}, toast: (m) => toasts.push(m), console,
-    KiwiCaisseSaleClient: { orderFor: () => order }, KiwiClients: d.KC,
+    clientsOn: () => true, renderSaleClient() {}, toast: (m) => toasts.push(m), console, saleContextKey: () => 'table-4',
+    KiwiCaisseSaleClient: { kept: () => order.client || null, pin: (rec) => { if (rec) order.client = rec; else delete order.client; } }, KiwiClients: d.KC,
   });
   c.creditSaleToClient({ id: 'sale-r-1', ref: 'R-12', amount: 120, method: 'carte', time: new Date('2026-12-06T12:00:00Z'), lines: [{ name: 'Tajine', qty: 2, total: 100, itemId: 'tajine' }, { name: 'Thé', qty: 1, total: 20 }] });
   await settle();

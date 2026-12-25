@@ -320,12 +320,12 @@
     "sha": "ba9f3f4c7cd838c6"
   },
   "assets/caisse-accounting.js": {
-    "v": "113",
-    "sha": "003ff44302ee338b"
+    "v": "114",
+    "sha": "03012ad5c4db97e3"
   },
   "assets/caisse-app.js": {
-    "v": "102",
-    "sha": "fceafc341aea738b"
+    "v": "104",
+    "sha": "83e9c13ea9c915a3"
   },
   "assets/caisse-cash-recovery.js": {
     "v": "1",
@@ -348,8 +348,8 @@
     "sha": "7a0f2fc17092e0fd"
   },
   "assets/caisse-floor.js": {
-    "v": "61",
-    "sha": "ae1b2df0c0627525"
+    "v": "62",
+    "sha": "faedd599fb83672c"
   },
   "assets/caisse-hardware.js": {
     "v": "23",
@@ -360,24 +360,24 @@
     "sha": "833b9fcb328b1d2a"
   },
   "assets/caisse-kitchen.js": {
-    "v": "95",
-    "sha": "47aeca251cbe33ba"
+    "v": "96",
+    "sha": "b77371569e292bda"
   },
   "assets/caisse-lang-words.js": {
-    "v": "37",
-    "sha": "0baf932b857f4eb6"
+    "v": "39",
+    "sha": "81b99bc6193d592b"
   },
   "assets/caisse-lang.js": {
-    "v": "304",
-    "sha": "f1a4663c1eb22582"
+    "v": "306",
+    "sha": "896084ac36d0e849"
   },
   "assets/caisse-link.js": {
     "v": "31",
     "sha": "1c86c3ff537bc9ac"
   },
   "assets/caisse-loyalty-reward.js": {
-    "v": "8",
-    "sha": "f80bc021ab1fd393"
+    "v": "9",
+    "sha": "5b014c8ca22475e7"
   },
   "assets/caisse-menu-availability.js": {
     "v": "14",
@@ -480,24 +480,24 @@
     "sha": "08f5200e68f23b0c"
   },
   "assets/caisse-takeaway-more.js": {
-    "v": "6",
-    "sha": "65b9ffe028b376fe"
+    "v": "9",
+    "sha": "bd51f5369596f62a"
   },
   "assets/caisse-waitlist-sync.js": {
     "v": "2",
     "sha": "d8f34ecf01121e62"
   },
   "assets/caisse/catalogue.js": {
-    "v": "65",
-    "sha": "7d1fd5a5887a8bd6"
+    "v": "66",
+    "sha": "df9c812f9cdf8cef"
   },
   "assets/caisse/closing.js": {
     "v": "7",
     "sha": "59da3da5ad20bced"
   },
   "assets/caisse/counter-flow.js": {
-    "v": "13",
-    "sha": "454833786f52f70a"
+    "v": "15",
+    "sha": "ff670a5a0eaf1081"
   },
   "assets/caisse/courses.js": {
     "v": "8",
@@ -508,8 +508,8 @@
     "sha": "82efa04bc1115927"
   },
   "assets/caisse/delivery.js": {
-    "v": "27",
-    "sha": "5c38ac368925a30b"
+    "v": "29",
+    "sha": "2f0a8e590599c272"
   },
   "assets/caisse/discounts.js": {
     "v": "19",
@@ -540,8 +540,8 @@
     "sha": "97b41259d40f6ea2"
   },
   "assets/caisse/offline.js": {
-    "v": "25",
-    "sha": "b4a58e5966f64095"
+    "v": "26",
+    "sha": "7bf9cbbca4fc3318"
   },
   "assets/caisse/orders.js": {
     "v": "4",
@@ -552,8 +552,8 @@
     "sha": "735dbbe6a1bd2c36"
   },
   "assets/caisse/paid-stay.js": {
-    "v": "8",
-    "sha": "c38dc3c33f2ba0b4"
+    "v": "9",
+    "sha": "74b46cc2c5d29b23"
   },
   "assets/caisse/payment.js": {
     "v": "23",
@@ -584,12 +584,12 @@
     "sha": "ad983380c6b053b3"
   },
   "assets/caisse/table-settlement.js": {
-    "v": "5",
-    "sha": "73c244f69b2653c6"
+    "v": "6",
+    "sha": "4e87a6fa79ae9f90"
   },
   "assets/caisse/till-frame.js": {
-    "v": "80",
-    "sha": "8f67bf19b8102937"
+    "v": "81",
+    "sha": "948321d2f0e86ae1"
   },
   "assets/caisse/two-tills.js": {
     "v": "7",

@@ -399,6 +399,128 @@ async function counterTenderGate(method) {
   }
   return true;
 }
+/* ── The counter order being typed, and the ones that wait (25 Dec 2026) ──
+   An order keeps its dishes, its discount and its client until it is paid. A
+   look at the floor used to take off the discount and the client; opening a
+   table, or another order of the board, erased the whole typed order without
+   a word. One note at a time on the till: opening something else puts the
+   typed one on the « À emporter » board with all it carries; coming back to
+   « À emporter », or touching its card, takes it up again.
+   Never handed back during a payment: the tender screen reads the total of
+   the cart again, and would ask for the next order's. */
+const takeawayDraft = { client: null }, takeawayWaiting = [];
+const takeawaySplit = () => { const s = typeof vrapSplits !== 'undefined' && vrapSplits.get('new'); return s && !(s.parts || []).some(p => p && p.paid) ? s : null; };
+function takeawayCopy() {
+  if (vrapEditingNum != null || !cart.some(l => l && l.kind !== 'fee')) return null;
+  const S = typeof counterState === 'function' ? counterState() : {};
+  return JSON.parse(JSON.stringify({ cart, discount: vrapDiscount, client: takeawayDraft.client, split: takeawaySplit(),
+    codes: carteState.codeBill === 'vrap' ? carteState.codePromos || [] : [],
+    comment: S.comment || '', type: S.type || '', pager: S.pager || 0, hand: S.hand === true,
+    delivery: typeof dlvCtx !== 'undefined' ? dlvCtx : null }));
+}
+/* La note se vide (clearCart) : le client et le partage pas encore payé partent avec elle. */
+function takeawayForget() {
+  takeawayDraft.client = null;
+  if (typeof saleClient !== 'undefined' && saleClient && saleClient.ctx === 'vrap:new') saleClient = null;
+  if (takeawaySplit()) vrapSplits.delete('new');
+}
+function takeawayEmpty() {
+  const own = currentOrder();
+  own.replaceCart([]); own.setDiscount(null);
+  if (carteState.codeBill === 'vrap') carteState.codePromos = [];
+  takeawayForget();
+  if (typeof counterState === 'function') Object.assign(counterState(), { comment: '', type: '', pager: 0, hand: false });
+  if (typeof dlvCtx !== 'undefined') dlvCtx = null;
+}
+function takeawayPark() {
+  if (vrapEditingNum != null) saveVrapEdits();
+  const was = takeawayCopy();
+  if (was) takeawayWaiting.push(was);
+  takeawayEmpty();
+  currentOrder().setEditing(null);
+}
+function takeawayPut(was) {
+  const own = currentOrder();
+  own.setEditing(null); takeawayEmpty();
+  own.replaceCart(was.cart); own.setDiscount(was.discount || null);
+  carteState.codePromos = was.codes || []; carteState.codeBill = 'vrap';
+  takeawayDraft.client = was.client || null;
+  if (was.split) vrapSplits.set('new', was.split);
+  if (typeof counterState === 'function') Object.assign(counterState(), { comment: was.comment || '', type: was.type || '', pager: was.pager || 0, hand: was.hand === true });
+  if (typeof dlvCtx !== 'undefined') dlvCtx = was.delivery || null;
+}
+/* Retour à « À emporter » : la dernière commande posée reprend sa place. Vrai = il y a une note à montrer. */
+function takeawayBack() {
+  if (mode === 'vrap' && vrapEditingNum == null && !cart.length && takeawayWaiting.length) { takeawayPut(takeawayWaiting.pop()); try { renderMenu(); } catch (_) {} }
+  return vrapEditingNum == null && cart.length > 0;
+}
+function takeawayContinue(was) {
+  if (was) { takeawayPark(); takeawayPut(was); }
+  setVrapView('builder');
+  if (typeof dlvRepaint === 'function') dlvRepaint(); else { renderMenu(); renderCart(); }
+}
+/* La croix du panneau, qui vide sans code : rendue d'un geste pendant douze secondes (« Vider la commande », elle, demande un code). */
+function takeawayWipe() {
+  if (vrapEditingNum != null) saveVrapEdits();
+  const was = takeawayCopy();
+  currentOrder().setEditing(null); clearCart();
+  if (was) takeawayWiped(was);
+}
+const takeawayDishes = (was) => was.cart.filter(l => l.kind !== 'formula-part' && l.kind !== 'fee').map(l => `${l.qty}× ${l.name}`);
+function takeawayWiped(was) {
+  const stack = document.getElementById('toast-stack');
+  if (!stack) return;
+  const old = stack.querySelector('[data-vrap-wiped]'); if (old) old.remove();
+  const el = document.createElement('div'), copy = document.createElement('span'), btn = document.createElement('button');
+  const line = (cls, words) => { const s = document.createElement('span'); s.className = cls; s.textContent = words; copy.appendChild(s); };
+  el.className = 'toast is-info'; el.setAttribute('data-vrap-wiped', ''); el.setAttribute('role', 'status'); copy.className = 'toast-copy';
+  line('toast-title', counterTr('Commande effacée'));
+  line('toast-desc', takeawayDishes(was).join(' · '));
+  btn.type = 'button'; btn.className = 'toast-action'; btn.textContent = counterTr('Reprendre');
+  copy.appendChild(btn); el.appendChild(copy); stack.appendChild(el);
+  const timer = setTimeout(() => el.remove(), 12000);
+  btn.addEventListener('click', () => {
+    clearTimeout(timer); el.remove();
+    if (mode === 'vrap') { takeawayContinue(was); return; }
+    takeawayWaiting.push(was); if (mode === 'salle') setMode('vrap');
+  });
+}
+/* La remise d'une commande du tableau vit sur elle ; `o.total` reste brut (l'écho du serveur se reconnaît à lui). */
+function takeawayKeepDiscount(o) { if (!o || o.paid) return; if (vrapDiscount) o.discount = JSON.parse(JSON.stringify(vrapDiscount)); else delete o.discount; }
+function takeawayDue(o) { return o.paid || !o.discount ? o.total : money(Math.max(0, o.total - vrapDiscountAmount(o.total, o.discount))); }
+function takeawayWho(o) { return o && o.client && o.client.name ? ` <span class="vrap-order-who">· ${kdsEsc(o.client.name)}</span>` : ''; }
+function takeawayCutBadge(o) {
+  const cut = o && !o.paid && o.discount ? vrapDiscountAmount(o.total, o.discount) : 0;
+  return cut > 0 ? `<span class="vrap-badge p-paid"><bdi>${kdsEsc(counterTr('Remise'))} −${fmtMAD(cut)}</bdi></span>` : '';
+}
+function takeawayDraftCard(was, key) {
+  const o = { client: was.client, discount: was.discount, total: money(was.cart.reduce((s, l) => s + l.price * l.qty, 0)) };
+  const tag = was.delivery && typeof dlvBadge === 'function' ? dlvBadge({ delivery: { ...was.delivery, name: dlvName(was.delivery.id) } }) : '';
+  return `<div class="vrap-order is-open" data-vrap-draft="${key}">
+    <div class="vrap-order-head"><span class="vrap-order-num">${kdsEsc(counterTr('Commande en cours'))}${tag}${takeawayWho(o)}</span></div>
+    <div class="vrap-order-badges"><span class="vrap-badge p-unpaid">${kdsEsc(counterTr('Pas encore envoyé'))}</span>${takeawayCutBadge(o)}</div>
+    <div class="vrap-order-items">${takeawayDishes(was).map(d => `<bdi>${kdsEsc(d)}</bdi>`).join(' · ')}</div>
+    <div class="vrap-order-foot"><span class="vrap-order-total">${fmtMAD(takeawayDue(o))}</span><div class="vrap-order-acts"><button type="button" class="vrap-act vrap-act-send">${kdsEsc(counterTr('Continuer'))}</button></div></div>
+  </div>`;
+}
+function takeawayDraftCards() { const now = takeawayCopy(); return (now ? takeawayDraftCard(now, 'now') : '') + takeawayWaiting.map((w, i) => takeawayDraftCard(w, i)).join(''); }
+/* Début de renderCart : le client d'abord (sa récompense peut changer la remise), puis la carte du tableau. */
+function takeawayCartPainted() {
+  try { renderSaleClient(); } catch (_) {}
+  if (mode === 'vrap' && vrapView === 'board' && vrapEditingNum == null) { try { renderVrapBoard(); } catch (_) {} }
+}
+/* La journée gardée (caisse/offline.js) : le panier et sa remise y sont déjà, voici le reste. */
+function takeawayKeep() { const now = takeawayCopy(); if (now) { delete now.cart; delete now.discount; } return now || takeawayWaiting.length ? { now, waiting: takeawayWaiting } : undefined; }
+function takeawayRestore(d) {
+  const kept = (d && d.vrapTyped) || {};
+  takeawayWaiting.length = 0;
+  (Array.isArray(kept.waiting) ? kept.waiting : []).forEach(w => { if (w && Array.isArray(w.cart)) takeawayWaiting.push(w); });
+  takeawayDraft.client = null;
+  if (vrapEditingNum != null || !cart.length) return;
+  if (kept.now) takeawayPut({ ...kept.now, cart: JSON.parse(JSON.stringify(cart)), discount: vrapDiscount });
+  else if (cart.every(l => l && l.kind === 'fee')) currentOrder().replaceCart([]);
+}
+
 if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('kiwi:tender-gate', (e) => {
     const d = e && e.detail;

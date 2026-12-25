@@ -207,12 +207,16 @@ function dlvStart(id) {
   const D = dlvApi(), opt = D && D.option(id);
   if (!opt) return;
   if (typeof isFeatureOff === 'function' && isFeatureOff('vrap')) return;
-  dlvCtx = null;
   /* Le chemin livré vers « À emporter » (il ferme ce qui doit l'être et garde
      une commande de table en cours) : on ne réinvente pas la transition. */
+  const typing = mode === 'vrap' && vrapView === 'builder';
   if (mode !== 'vrap') { const v = document.querySelector('.mode-pill[data-mode="vrap"]'); if (v) v.click(); }
   if (mode !== 'vrap') return;
+  /* Une commande laissée au tableau y reste ; ce qu'on tapait à l'instant se reprend d'un geste, une commande ouverte garde ses ajouts. */
+  if (!typing && typeof takeawayPark === 'function') takeawayPark(); else if (typeof saveVrapEdits === 'function') saveVrapEdits();
+  const was = typeof takeawayCopy === 'function' ? takeawayCopy() : null;
   currentOrder().setEditing(null);
+  dlvCtx = null;
   clearCart();
   dlvCtx = { id, ref: '' };
   setVrapView('builder');
@@ -223,16 +227,19 @@ function dlvStart(id) {
   /* Le numéro de la plateforme prend le curseur ; les frais maison attendent qu'on les touche. */
   const input = document.querySelector('.kdl-band input:not(.kdl-fee-in)');
   if (input && !window.matchMedia('(pointer: coarse)').matches) input.focus();
+  if (was) takeawayWiped(was);
 }
 /* `quiet` : appelé par le retour au tableau (après l'envoi ou la flèche
-   retour) ; la note a déjà été vidée ou rangée par son propre chemin. */
+   retour) ; la note a déjà été vidée ou rangée par son propre chemin. Des plats
+   encore tapés gardent leur plateforme : la commande attend au tableau. */
 function dlvEnd(quiet) {
-  if (!dlvCtx && quiet) { dlvPaint(); return; }
-  const had = !!dlvCtx;
+  if (quiet && (!dlvCtx || (vrapEditingNum == null && (cart || []).length))) { dlvPaint(); return; }
+  const had = !!dlvCtx, typed = !quiet && had && vrapEditingNum == null, was = typed && typeof takeawayCopy === 'function' ? takeawayCopy() : null;
   dlvCtx = null;
-  if (!quiet && had && vrapEditingNum == null) clearCart();
+  if (typed) clearCart();
   if (!quiet && had) setVrapView('board');
   dlvRepaint();
+  if (was) takeawayWiped(was);
 }
 function dlvRepaint() {
   try { renderMenu(); } catch (_) {}
@@ -491,7 +498,7 @@ function dlvDup(band) {
 }
 function dlvPaint() {
   dlvCSS();
-  if (dlvCtx && mode !== 'vrap') dlvCtx = null;
+  if (dlvCtx && mode !== 'vrap' && !(cart || []).length) dlvCtx = null;   // une commande tapée garde sa plateforme pendant un tour en salle
   const pill = dlvPill();
   const c = dlvCur();
   if (pill) {
@@ -524,14 +531,16 @@ function dlvRailItem() {
    balises <script>, il se charge donc d'ici. */
 function dlvBoot() {
   const D = dlvApi();
-  if (D && D.subscribe) D.subscribe(() => { if (!dlvOn() && dlvCtx) dlvEnd(false); else dlvPaint(); try { if (typeof tillKitPaint === 'function') tillKitPaint(); } catch (_) {} });
-  dlvPaint();
+  if (D && D.subscribe) D.subscribe(() => { if (!dlvOn() && dlvCtx && !(cart || []).length) dlvEnd(false); else dlvPaint(); try { if (typeof tillKitPaint === 'function') tillKitPaint(); } catch (_) {} });
+  if (dlvCtx) dlvRepaint(); else dlvPaint();   // une commande de plateforme reprise après un rechargement
   /* Le panneau livré se repeint par ses propres chemins (choix d'une commande,
      retour au tableau) : on suit le mode et la commande ouverte. */
   const sync = () => { try { dlvPaint(); } catch (_) {} };
+  let wasVrap = false;
+  document.addEventListener('click', () => { wasVrap = mode === 'vrap'; }, true);
   document.addEventListener('click', (e) => {
-    /* « À emporter » touché pendant une livraison : on revient au comptoir. */
-    if (dlvCtx && e.target && e.target.closest && e.target.closest('.mode-pill[data-mode="vrap"]')) { dlvEnd(false); return; }
+    /* « À emporter » touché pendant une livraison : on revient au comptoir. En revenant de la salle, elle reprend. */
+    if (dlvCtx && wasVrap && e.target && e.target.closest && e.target.closest('.mode-pill[data-mode="vrap"]')) { dlvEnd(false); return; }
     setTimeout(sync, 0);
   });
   document.addEventListener('kiwi-config', sync);

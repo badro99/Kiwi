@@ -136,7 +136,7 @@
       const t = tables[id];
       if (t) {
         tableSettlement().project(t, { status: 'khawya' }); tableSettlement().project(t, { covers: 0 }); resetTableTimer(t);
-        tableSettlement().project(t, {}, ['orderNo']); tableSettlement().project(t, {}, ['server']); tableSettlement().project(t, {}, ['discount']);
+        tableSettlement().project(t, {}, ['orderNo']); tableSettlement().project(t, {}, ['server', 'client']); tableSettlement().project(t, {}, ['discount']);
       }
       releasePhoneTable(id, 'cancelled', true, (who && who.actorProof) || '', true);
       try { persistShift(); publishServiceFloor(); } catch (_) {}
@@ -160,7 +160,7 @@
         tableSettlement().project(t, { covers: 0 });
         resetTableTimer(t);
         tableSettlement().project(t, {}, ['discount']);
-        tableSettlement().project(t, {}, ['orderNo']);
+        tableSettlement().project(t, {}, ['orderNo', 'client']);
       }
       /* Force the event when this caisse missed the local phone-seat badge.
          orderpro-inbox.js safely falls back to closing by table number. */
@@ -205,7 +205,7 @@
         /* La table peut avoir disparu sous nos pieds · setupRealSalle() efface
            et reconstruit `tables` dès que le patron touche son plan depuis son
            téléphone. Ce n'est pas une raison pour rester coincé. */
-        if (t) { tableSettlement().project(t, { status: 'khawya' }); resetTableTimer(t); tableSettlement().project(t, {}, ['discount']); }
+        if (t) { tableSettlement().project(t, { status: 'khawya' }, ['client']); resetTableTimer(t); tableSettlement().project(t, {}, ['discount']); }
         /* La table est rendue sans encaissement. Sans ça, le téléphone resterait
            « assis » à une table redevenue libre et pourrait continuer à commander
            · le trou exact que la session existe pour boucher. */
@@ -242,6 +242,7 @@
       if (!tableOrders[id]) currentOrder().replaceTable(id, []);
       selectedId = id;
       markSelectedTable(id);
+      if (typeof takeawayPark === 'function') takeawayPark();
       currentOrder().replaceCart([]);
       setMode('order');
       const n = tableSentCount(id);

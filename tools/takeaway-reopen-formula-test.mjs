@@ -68,7 +68,7 @@ const c = {
   currentOrder: () => ({ setEditing() {}, setDiscount() {}, replaceCart(lines) { c.cart = lines; } }),
 };
 vm.createContext(c);
-vm.runInContext('var newLineUid = () => "ln" + (++lineSeq);\n'
+vm.runInContext('var vrapEditingNum = null, vrapDiscount = null; var newLineUid = () => "ln" + (++lineSeq);\n'
   + ['vrapFinancialItems', 'openVrapOrder', 'vrapCartItems'].map((n) => fn(kitchen, n)).join('\n')
   + '\n' + ['formulaPartSupplement', 'receiptLinesFromOrder'].map((n) => fn(receipts, n)).join('\n'), c);
 

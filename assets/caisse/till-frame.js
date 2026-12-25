@@ -73,7 +73,7 @@
           online.hidden = true;
           vrapBoard.insertBefore(online, vrapBoard.firstChild);
           window.KiwiTillOnline.mount(online, { onPaint: () => { if (tillKitOn()) window.KiwiTillFrame.paint({ rail: tillKitRail() }); tillOnlineMoved(); },
-            onPay: tillKitPayCard, due: (o) => { const s = savedTakeawaySplitFor(opTickets.get(o.id)); return s ? splitRemainingTotal(s) : null; },
+            onPay: tillKitPayCard, due: (o) => { const k = opTickets.get(o.id), s = savedTakeawaySplitFor(k); return s ? splitRemainingTotal(s) : k && k.discount && typeof takeawayDue === 'function' ? takeawayDue(k) : null; },
             /* « Voir » sur l'annonce d'une commande : le plan pour une table (vrai : la caisse y est), sinon l'onglet À emporter. Une commande en cours de saisie garde son garde-fou. */
             seen: (o) => { const table = o.mode === 'table' ? caisseTableId(o.table) : ''; return mode === 'vrap' ? !table && vrapView === 'board' : !!selectedId && table === selectedId; }, onSee: (o) => { const floor = o.mode === 'table' && !!caisseTableId(o.table); tillKitRailSelect(floor ? 'floor' : 'takeaway'); if (!floor && mode === 'vrap') setVrapView('board'); return floor && mode === 'salle'; } });
           const oldChip = document.getElementById('kop-chip');

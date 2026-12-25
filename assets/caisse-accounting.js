@@ -1169,13 +1169,10 @@
       const btn = $('#rp-client');
       if (!btn) return;
       if (saleClient && saleClient.ctx && saleClient.ctx !== saleContextKey()) saleClient = null;
-      /* A takeaway sent to the kitchen keeps its client: reopening it from
-         the board to take payment brings the card back (partner, 27 Oct 2026:
-         the visit was never credited once the order had gone to the kitchen). */
-      if (!saleClient) {
-        const o = window.KiwiCaisseSaleClient.orderFor();
-        if (o && o.client && o.client.id && !o.paid) saleClient = { id: o.client.id, name: o.client.name || 'Client', phone: '', ctx: saleContextKey() };
-      }
+      /* The note keeps its client: a takeaway sent to the kitchen (partner, 27 Oct 2026: the visit was never
+         credited once the order had gone), one being typed, a table looked at again (25 Dec 2026). */
+      const own = saleClient ? null : window.KiwiCaisseSaleClient.kept();
+      if (own) saleClient = { id: own.id, name: own.name || 'Client', phone: '', ctx: saleContextKey() };
       btn.hidden = !clientsOn();
       const lab = $('#rp-client-label');
       const x = $('#rp-client-clear');
@@ -1197,10 +1194,10 @@
     }
 
     function creditSaleToClient(entry) {
-      if (!saleClient || !clientsOn()) return;
-      const id = saleClient.name, cid = saleClient.id;
-      const paidOrder = window.KiwiCaisseSaleClient.orderFor(saleClient.ctx);
-      if (paidOrder) delete paidOrder.client;
+      const own = window.KiwiCaisseSaleClient, who = saleClient && saleClient.ctx === saleContextKey() ? saleClient : own.kept();   /* le client de CETTE note : une commande envoyée sans payer laissait sa cliente à la personne suivante (25 déc. 2026) */
+      if (!who || !clientsOn()) return;
+      const id = who.name, cid = who.id;
+      own.pin(null);
       saleClient = null;                       // une note = un passage
       try {
         /* #0168 · the client page shows what was eaten, on which ticket and
@@ -1282,7 +1279,15 @@
       /* A note to put the client on: À emporter always has one, the floor
          only once a table is open. */
       available() { try { return clientsOn() && (mode === 'vrap' || !!selectedId); } catch (_) { return false; } },
-      current() { return saleClient && saleClient.ctx === saleContextKey() ? saleClient.id : null; },
+      current() { return saleClient && saleClient.ctx === saleContextKey() ? saleClient.id : (this.kept() || {}).id || null; },
+      /* The client the note itself keeps: its table, its board order, or the takeaway being typed (caisse-takeaway-more.js). */
+      kept() {
+        try {
+          const key = saleContextKey(), o = key === 'vrap:new' ? takeawayDraft : key.startsWith('table:') ? tables[key.slice(6)] : this.orderFor(key);
+          if (key === 'vrap:new' && !cart.length) takeawayDraft.client = null;   // une note vide n'a plus de client
+          return o && !o.paid && o.client && o.client.id ? o.client : null;
+        } catch (_) { return null; }
+      },
       /* The board order behind a note (the one in progress by default). */
       orderFor(ctx) {
         try {
@@ -1290,20 +1295,24 @@
           return m ? kdsOrders.find(x => x && x.num === Number(m[1])) || null : null;
         } catch (_) { return null; }
       },
-      /* The client on a board order is kept on the order itself. */
+      /* The client is kept on the note itself. */
       pin(rec) {
-        const o = this.orderFor();
-        if (!o) return;
-        if (rec) o.client = { id: rec.id, name: rec.name || 'Client' };
-        else delete o.client;
+        const key = saleContextKey(), c = rec ? { id: rec.id, name: rec.name || 'Client' } : null, o = this.orderFor(key);
+        try {
+          if (o) { if (c) o.client = c; else delete o.client; }
+          else if (key === 'vrap:new') takeawayDraft.client = c;
+          else if (tables[key.slice(6)]) tableSettlement().project(tables[key.slice(6)], c ? { client: c } : {}, c ? [] : ['client']);
+          if (c) persistShift();
+        } catch (_) {}
       },
       /* A new takeaway becomes board order N (sent to the kitchen, or sent
          on the way to payment): its client and reward follow it. */
       carry(order) {
-        if (!order || order.num == null || !saleClient || saleClient.ctx !== 'vrap:new') return;
-        const to = 'vrap:' + order.num;
-        order.client = { id: saleClient.id, name: saleClient.name };
-        saleClient = Object.assign({}, saleClient, { ctx: to });
+        const who = saleContextKey() === 'vrap:new' && (saleClient && saleClient.ctx === 'vrap:new' ? saleClient : this.kept()), to = 'vrap:' + (order && order.num);
+        if (!who || !order || order.num == null) return;
+        order.client = { id: who.id, name: who.name };
+        saleClient = Object.assign({ phone: '' }, who, { ctx: to });
+        try { takeawayDraft.client = null; } catch (_) {}
         try { if (window.KiwiSaleReward && window.KiwiSaleReward.rekey) window.KiwiSaleReward.rekey('vrap:new', to); } catch (_) {}
       },
       note() { try { return ($('#rp-table').textContent || '').trim(); } catch (_) { return ''; } },
