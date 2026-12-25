@@ -463,8 +463,9 @@
       if (window.Kiwi && window.Kiwi.toast) { window.Kiwi.toast(msg); return; }
       var el = document.createElement('div');
       el.textContent = msg;
-      el.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#0A0F0D;color:#F7F5F0;padding:10px 18px;border-radius:10px;z-index:99999;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.35);';
-      document.body.appendChild(el);
+      var stack = document.getElementById('toast-stack');   // la caisse : empilé avec les alertes, jamais par-dessus leurs boutons
+      if (stack) el.className = 'toast is-warn'; else el.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#0A0F0D;color:#F7F5F0;padding:10px 18px;border-radius:10px;z-index:99999;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.35);';
+      (stack || document.body).appendChild(el);
       setTimeout(function () { try { el.remove(); } catch (_) {} }, 4500);
     } catch (_) {}
   }
@@ -1033,7 +1034,7 @@
     if (langLoad) return langLoad;
     langLoad = new Promise(function (resolve) {
       var script = document.createElement('script');
-      script.src = '/assets/printer/pairing-lang.js?v=32';
+      script.src = '/assets/printer/pairing-lang.js?v=33';
       script.onload = function () { resolve(); };
       script.onerror = function () { langLoad = null; script.remove(); resolve(); };
       document.head.appendChild(script);

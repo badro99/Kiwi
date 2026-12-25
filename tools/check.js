@@ -1667,7 +1667,7 @@ section('Whole-project regressions');
     'print-slow-bridge-test.mjs',
     'print-poll-parity-test.mjs',
     'print-hub-lease-test.mjs',
-    'print-hub-resume-test.mjs',
+    'print-hub-resume-test.mjs', 'print-ipad-printers-test.mjs', 'print-lost-slip-journey-test.mjs', 'print-role-journey-test.mjs',
     'service-draft-durability-test.mjs', 'serveur-orphan-batches-test.mjs',
     'hotel-group-draft-escape-test.mjs',
     'payment-kitchen-dispatch-test.mjs',

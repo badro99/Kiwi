@@ -145,6 +145,7 @@ function till2({ verdicts, depositAnswer, merchant = 'amira-cafe' }) {
     return { json: async () => ({ ok: true, job: { id, status: failed ? 'failed' : s, error: s === 'failed' ? DEAD : s === 'not-saved' ? 'printer-target-not-saved' : null } }) };
   };
   const window = {
+    addEventListener() {},
     KiwiCaisseLang: { tr: (s) => s },
     KiwiKitchenRelay: { merchant: () => merchant },
     KiwiPrinter: {

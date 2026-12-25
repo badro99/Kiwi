@@ -14,7 +14,14 @@
  * nouveau ») et s'en va seule dès qu'elle répond. Plusieurs caisses du même commerce
  * partagent le même probe (clé par tranche de temps) : une seule ligne en file.
  * Sans pont en ligne, ou sans réponse claire, on ne dit rien : ce n'est pas une
- * preuve contre l'imprimante, et le relais a déjà sa propre alerte de pont. */
+ * preuve contre l'imprimante, et le relais a déjà sa propre alerte de pont.
+ *
+ * L'appli iPad (25 déc. 2026) parle aux imprimantes en direct : elle frappe
+ * elle-même à celles que la caisse utilise (KiwiPrinterLines.knock : la connexion
+ * s'ouvre et se referme, rien n'est écrit), toutes les 45 à 60 s de silence, sans
+ * serveur ni pont. Celles de Browse rataient cinq fois plus souvent leur premier
+ * bon après deux minutes sans rien. Un bon qui vient d'échouer compte aussitôt
+ * (kiwi:printer-line), et l'alerte part dès que l'imprimante répond. */
 (function () {
   'use strict';
   if (window.KiwiPrinterHealth) return;
@@ -25,8 +32,14 @@
    * imprimante muette garde 2 min : chaque essai retient le pont ~16 s, et le
    * serveur la réessaie déjà de son côté (functions/api/print/_keep-awake.js). */
   var AWAKE = { browse: 60000 };
-  function every() { return AWAKE[merchant()] || EVERY_MS; }
-  function recheck() { return RECHECK_MS; }
+  var DIRECT = { rest: 45000, every: 30000, recheck: 30000, confirm: 10000, tick: 15000 };
+  var AWAY_SNOOZE_MS = 4 * 60 * 60000;   // aucune ne répond : l'appareil n'est sans doute pas au commerce
+  function direct() {
+    try { return !!(window.KiwiPrinterLines && window.KiwiPrinterLines.direct()); } catch (_) { return false; }
+  }
+  function every() { return direct() ? DIRECT.every : AWAKE[merchant()] || EVERY_MS; }
+  function recheck() { return direct() ? DIRECT.recheck : RECHECK_MS; }
+  function confirmAfter() { return direct() ? DIRECT.confirm : CONFIRM_MS; }
   var printers = {}, snoozedUntil = 0, manual = false;
 
   function tr(text) { return window.KiwiCaisseLang && window.KiwiCaisseLang.tr ? window.KiwiCaisseLang.tr(text) : text; }
@@ -36,15 +49,19 @@
   function later(ms, fn) { var h = setTimeout(fn, ms); if (h && h.unref) h.unref(); return h; }
   function hidden() { try { return !!document.hidden; } catch (_) { return false; } }
 
-  /* Les imprimantes réseau des réglages : chaque poste nommé, plus l'imprimante par défaut. */
+  /* Les imprimantes réseau des réglages : chaque poste nommé, plus l'imprimante par défaut.
+     En direct, celles qui servent vraiment : une ancienne, qu'aucun poste n'utilise plus, ne sonne pas. */
   function targets() {
-    var P = window.KiwiPrinter, out = [];
+    var P = window.KiwiPrinter, out = [], used = null;
     if (!P) return out;
+    if (direct()) { used = {}; window.KiwiPrinterLines.inUse().forEach(function (t) { used[t.ip + ':' + t.port] = 1; }); }
     function add(ip, port, name) {
       ip = String(ip || '').trim();
       if (!/^[0-9a-z]([0-9a-z.-]{0,251}[0-9a-z])?$/i.test(ip)) return;
       port = Number(port) || 9100;
-      var key = ip + ':' + port, known = out.filter(function (t) { return t.key === key; })[0];
+      var key = ip + ':' + port;
+      if (used && !used[key]) return;
+      var known = out.filter(function (t) { return t.key === key; })[0];
       if (known) { if (!known.name && name) known.name = String(name).slice(0, 40); return; }
       out.push({ key: key, ip: ip, port: port, name: String(name || '').slice(0, 40) });
     }
@@ -63,7 +80,11 @@
   }
   /* 'up' : le pont a écrit sur l'imprimante. 'down' : le pont a essayé et la connexion a échoué.
      'unknown' : pas de pont, pas de réponse, pas de verdict ; on ne dit rien. */
-  function probe(t, ref) {
+  function probe(t, ref, what) {
+    if (direct()) {
+      return window.KiwiPrinterLines.knock({ ip: t.ip, port: t.port }, what === 'scheduled' ? DIRECT.rest : 0)
+        .then(function (r) { if (r && printers[t.key]) printers[t.key].why = r.reason || ''; return r && r.ok ? 'up' : r && r.silent ? 'down' : 'unknown'; }, function () { return 'unknown'; });
+    }
     var m = merchant();
     if (!m) return Promise.resolve('unknown');
     return call(m, '', {
@@ -96,7 +117,7 @@
     if (st.checking) return Promise.resolve(st.down);
     st.checking = true; st.at = Date.now(); paint();
     var slot = what === 'manual' ? String(Date.now()) : String(Math.floor(Date.now() / (what === 'scheduled' ? every() : what === 'confirm' ? CONFIRM_MS : recheck())));
-    return probe(t, ref(t, what, slot)).then(function (verdict) {
+    return probe(t, ref(t, what, slot), what).then(function (verdict) {
       if (verdict === 'up') { st.checking = false; st.down = false; paint(); return false; }
       if (verdict !== 'down' || st.down || what === 'confirm' || what === 'manual') {
         st.checking = false;
@@ -104,7 +125,7 @@
         paint(); return st.down;
       }
       /* Premier échec : une imprimante qui dort rate parfois la première connexion. */
-      return new Promise(function (resolve) { later(CONFIRM_MS, resolve); }).then(function () {
+      return new Promise(function (resolve) { later(confirmAfter(), resolve); }).then(function () {
         st.checking = false;
         return check(t, 'confirm');
       });
@@ -137,7 +158,7 @@
         return n;
       };
       var copy = part('div', '', 'toast-copy'), row = part('span', '', 'toast-desc', 'display:flex;flex-wrap:wrap;gap:8px;margin-top:8px');
-      row.appendChild(part('button', 'data-test', '', btn + 'border:0;background:var(--atlas,#0B6E4F);color:var(--paper,#F7F5F0)'));
+      row.appendChild(part('button', 'data-test', '', btn + 'border:0;background:#0B6E4F;color:#F7F5F0'));
       row.appendChild(part('button', 'data-later', '', btn + 'border:1px solid rgba(10,15,13,.18);background:transparent;color:#0A0F0D'));
       copy.appendChild(part('span', 'data-msg', 'toast-title'));
       copy.appendChild(row);
@@ -148,22 +169,39 @@
         Promise.all(targets().filter(function (t) { return printers[t.key] && printers[t.key].down; }).map(function (t) { return check(t, 'manual'); }))
           .then(function () { manual = false; paint(); }, function () { manual = false; paint(); });
       });
-      entry.querySelector('[data-later]').addEventListener('click', function () { snoozedUntil = Date.now() + SNOOZE_MS; paint(); });
+      entry.querySelector('[data-later]').addEventListener('click', function () { snoozedUntil = Date.now() + (entry.away ? AWAY_SNOOZE_MS : SNOOZE_MS); paint(); });
       (document.getElementById('toast-stack') || document.body).appendChild(entry);
     }
     var names = down.map(label).join(', ');
-    entry.querySelector('[data-msg]').textContent = tr(down.length > 1
-      ? '{label} ne répondent pas. Allumez-les et vérifiez leur câble réseau avant la prochaine commande.'
-      : '{label} ne répond pas. Allumez-la et vérifiez son câble réseau avant la prochaine commande.').split('{label}').join(names);
+    /* En direct, toutes muettes à la fois : le Wi-Fi de l'appareil est le premier suspect, pas trois câbles. */
+    entry.away = direct() && down.length === list.length;
+    var busy = direct() && down.length === 1 && printers[down[0].key].why === 'refused';
+    entry.querySelector('[data-msg]').textContent = entry.away && down.length > 1
+      ? tr('Aucune imprimante ne répond. Vérifiez que cet appareil est sur le Wi-Fi du commerce, puis que les imprimantes sont allumées.')
+      : tr(busy ? '{label} est occupée par un autre appareil. Éteignez-la, attendez 5 secondes, puis rallumez-la.'
+        : down.length > 1
+        ? '{label} ne répondent pas. Allumez-les et vérifiez leur câble réseau avant la prochaine commande.'
+        : '{label} ne répond pas. Allumez-la et vérifiez son câble réseau avant la prochaine commande.').split('{label}').join(names)
+        + (entry.away && !busy ? ' ' + tr('Vérifiez aussi que cet appareil est sur le Wi-Fi du commerce.')
+          : direct() && !stateOf(window.KiwiPrinter.getConfig()).down ? ' ' + tr('En attendant, ses bons sortent à la caisse.') : '');
     var test = entry.querySelector('[data-test]');
     test.disabled = manual;
     test.textContent = tr(manual ? 'Test en cours…' : 'Tester à nouveau');
     entry.querySelector('[data-later]').textContent = tr('Plus tard');
   }
 
+  function stateOf(t) { return printers[String((t && t.ip) || '') + ':' + (Number(t && t.port) || 9100)] || {}; }
+  /* Un bon vient d'échouer deux fois, ou une imprimante muette vient de répondre : on n'attend pas le prochain contrôle. */
+  window.addEventListener('kiwi:printer-line', function (event) {
+    var d = event.detail || {}, key = d.ip + ':' + (Number(d.port) || 9100);
+    if (!direct() || !targets().some(function (t) { return t.key === key; })) return;
+    var st = printers[key] || (printers[key] = { down: false, checking: false, at: Date.now() });
+    if (st.down === !!d.silent && (!st.down || st.why === d.reason)) return;
+    st.down = !!d.silent; st.why = d.reason || ''; paint();
+  });
   if (window.KiwiCaisseLang && window.KiwiCaisseLang.subscribe) window.KiwiCaisseLang.subscribe(paint);
   try { document.addEventListener('visibilitychange', function () { if (!hidden()) tick(); }); } catch (_) {}
-  var ticker = setInterval(tick, 60000); if (ticker && ticker.unref) ticker.unref();
+  var ticker = setInterval(tick, direct() ? DIRECT.tick : 60000); if (ticker && ticker.unref) ticker.unref();
   tick();
   window.KiwiPrinterHealth = { check: check, tick: tick, targets: targets, state: function () { return printers; } };
 })();

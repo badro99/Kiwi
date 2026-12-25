@@ -8,7 +8,7 @@
  * and the till sent it again through the bridge or the relay (two receipts).
  *
  *   · healthy printer                          → ok, exact bytes
- *   · refused connection                       → plain failure, not uncertain
+ *   · refused connection                       → plain failure, not uncertain, said at once
  *   · slow printer, ticket takes over 4 s       → ok (the send has its own 8 s deadline)
  *   · printer that accepts and never reads      → « send-timeout », uncertain, at about 8 s
  *   · printer that drops the line mid-ticket    → « send-failed », uncertain
@@ -82,6 +82,7 @@ dispatchMain()
   const probe = net.createServer(); const refused = await listen(probe); await new Promise((res) => probe.close(res));
   r = await attempt(refused, 2);
   ok(!r.ok && !r.uncertain && r.code !== 'send-failed' && r.code !== 'send-timeout', 'a refused printer is a plain failure, nothing sent ' + JSON.stringify(r));
+  ok(r.code === 'refused' && r.ms < 1000, 'and it is said at once, so the till can try again (' + r.code + ', ' + r.ms + ' ms)');
 
   // A slow printer: reads 64 KB every 100 ms (~640 KB/s). A 5 MB ticket takes
   // well over the 4 s connect timeout but under the 8 s send deadline.

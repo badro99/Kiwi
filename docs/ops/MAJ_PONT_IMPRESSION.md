@@ -171,6 +171,16 @@ commerce et par journée de service, un courriel à l'ouverture et à la réouve
 Voir `functions/api/print/_watch.js`. La page Santé de Kiwi compte ces alertes et les
 tickets « incertains ».
 
+Depuis le 25 décembre 2026, l'alerte dit la vraie cause. « Imprimante injoignable ·
+<commerce> » : le pont répond, mais pas l'imprimante (avec son adresse et, si la tablette
+est passée sur un autre Wi-Fi, les deux réseaux), ou l'appli iPad, qui imprime sans pont,
+a raté deux essais directs. « Pont hors ligne » ne sort plus que si aucun pont ne répond.
+
+**Mesurer un commerce qui imprime en direct depuis l'iPad** (Browse) : l'état de chaque
+caisse, document `printdiag`, porte `lines` : `sent` bons sortis en direct, `rescued` ceux
+sauvés par le second essai (ils auraient raté avant), `silent` le nombre de fois où une
+imprimante est devenue muette, `down` celles qui le sont encore. Zéro raté = `silent` à 0.
+
 ---
 
 ## Recette, dans les deux cas

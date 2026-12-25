@@ -364,12 +364,12 @@
     "sha": "e49ca33cc61d9286"
   },
   "assets/caisse-lang-words.js": {
-    "v": "3",
-    "sha": "3bc5818b6d6c1608"
+    "v": "5",
+    "sha": "8f1715a135778ef8"
   },
   "assets/caisse-lang.js": {
-    "v": "267",
-    "sha": "3749b2740b6ed1e4"
+    "v": "269",
+    "sha": "544ccf0bc1a7fa2f"
   },
   "assets/caisse-link.js": {
     "v": "31",
@@ -1688,8 +1688,8 @@
     "sha": "c7b39a2ab9df9e55"
   },
   "assets/kitchen-print-queue.js": {
-    "v": "52",
-    "sha": "52ec1a2e6dab02df"
+    "v": "57",
+    "sha": "fc2f5f370b0fc52d"
   },
   "assets/kitchen-relay.js": {
     "v": "28",
@@ -1960,8 +1960,8 @@
     "sha": "b1f3397513b77a93"
   },
   "assets/notifications-feed.js": {
-    "v": "16",
-    "sha": "7ff3f169499d6b37"
+    "v": "17",
+    "sha": "781683171b1cf854"
   },
   "assets/offline-db.js": {
     "v": "14",
@@ -2268,8 +2268,8 @@
     "sha": "c56bafc894d533ba"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "673",
-    "sha": "c1ac231ef4e6844a"
+    "v": "674",
+    "sha": "4f04592fa7018fe5"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3064,24 +3064,24 @@
     "sha": "efd216da323e595b"
   },
   "assets/printer-bridge.js": {
-    "v": "114",
-    "sha": "7d933175622911a9"
+    "v": "117",
+    "sha": "13d05bf5e874aaac"
   },
   "assets/printer-health.js": {
-    "v": "3",
-    "sha": "331149bdbb3a9d11"
+    "v": "5",
+    "sha": "a70226c28443f990"
   },
   "assets/printer/pairing-lang.js": {
-    "v": "32",
-    "sha": "4b053f498c7362fa"
+    "v": "33",
+    "sha": "8da8ca7103690f93"
   },
   "assets/printer/pairing-ui.js": {
     "v": "20",
     "sha": "25e74f8f84d39271"
   },
   "assets/printer/print-diag.js": {
-    "v": "4",
-    "sha": "b88176cf12ebe213"
+    "v": "5",
+    "sha": "ea7814fcba502944"
   },
   "assets/printer/station-backup.js": {
     "v": "5",
@@ -3092,8 +3092,8 @@
     "sha": "cf81f15ad3011a8f"
   },
   "assets/printer/transports.js": {
-    "v": "22",
-    "sha": "d6f5b5bdfe9e0528"
+    "v": "26",
+    "sha": "d5438c242bf255e1"
   },
   "assets/procurement.js": {
     "v": "10",

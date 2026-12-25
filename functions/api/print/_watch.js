@@ -12,7 +12,12 @@
  *              (le tour du pont le marque « uncertain ») ;
  *   slow     · un ticket réclamé plus de 15 s après son dépôt (le pont était
  *              occupé ou bloqué ailleurs) ;
- *   offline  · une caisse dépose et aucun pont n'est en ligne (relay-offline).
+ *   offline  · une caisse dépose et aucun pont n'est en ligne (relay-offline) ;
+ *   printer  · le pont répond, l'imprimante non : le ticket est revenu en file
+ *              après plusieurs essais. Jusqu'au 25 déc. 2026 ces reprises
+ *              passaient pour un pont lent, ou pour « aucun pont » ;
+ *   direct   · l'appli iPad n'a pas joint son imprimante, et aucun pont n'est là
+ *              pour prendre le relais : on nomme l'imprimante (25 déc. 2026).
  *
  * Chacun ouvre (ou réveille) UNE tâche opérateur par commerce et par journée de
  * service (coupure à 5 h, comme la caisse) : operator_tasks, signal_key
@@ -59,8 +64,31 @@ const COPY = {
     priority: 1,
     what: () => 'Une caisse a envoyé un ticket et aucun pont d’impression ne répond depuis 45 s.',
   },
+  printer: {
+    title: 'Imprimante injoignable',
+    priority: 1,
+    what: (d) => `Le pont répond, mais l'imprimante ${d.target || ''} non : ${d.count || 1} ticket(s) en file${d.error ? ' (' + bridgeWhy(d.error) + ')' : ''}.`.replace(/ {2,}/g, ' '),
+    advice: 'À faire : appeler le commerce. Vérifier que cette imprimante est allumée, qu’elle a du papier et son câble réseau, et que la tablette du pont est sur le même Wi-Fi. Le ticket sort tout seul dès qu’elle répond, dans les 10 min.',
+  },
+  direct: {
+    title: 'Imprimante injoignable',
+    priority: 1,
+    what: (d) => `${d.printer} ne répond pas à la caisse, après deux essais directs${WHY[d.reason] ? ' (' + WHY[d.reason] + ')' : ''}.`,
+    advice: 'À faire : appeler le commerce. Vérifier que cette imprimante est allumée, qu’elle a du papier et son câble réseau, puis que l’appareil de caisse est sur le même Wi-Fi. En attendant, un bon de cuisine sort à l’imprimante du comptoir.',
+  },
 };
+const WHY = { timeout: 'aucune réponse', refused: 'connexion refusée : occupée par un autre appareil', unreachable: 'absente du réseau', 'local-network-denied': 'l’accès au réseau local est refusé dans les réglages de l’iPad' };
 const ADVICE = 'À faire : appeler le commerce. Vérifier que l’imprimante est allumée, a du papier et répond sur le réseau, puis redémarrer l’app Kiwi Print Bridge sur la tablette (version 1.0.7 ou plus).';
+
+/* L'erreur rendue par le pont, en clair. Une tablette passée sur un autre Wi-Fi que
+   l'imprimante est la panne la plus longue à trouver : le message d'Android la trahit
+   (« failed to connect to /192.168.1.196 … from /192.168.100.200 »). */
+export function bridgeWhy(error) {
+  const e = String(error || ''), nets = /to \/?(\d+\.\d+\.\d+)\.\d+\b.*from \/?(\d+\.\d+\.\d+)\.\d+/.exec(e);
+  if (nets && nets[1] !== nets[2]) return `la tablette est sur un autre réseau, ${nets[2]}.x, que l'imprimante, ${nets[1]}.x`;
+  if (/ECONNREFUSED|refused/i.test(e)) return 'connexion refusée : imprimante occupée par un autre appareil';
+  return 'aucune réponse';
+}
 
 export function serviceDay(t) {
   return new Date(Math.floor((t - CUT_MS) / DAY_MS) * DAY_MS).toISOString().slice(0, 10);
@@ -70,9 +98,9 @@ export function incidentDetail(kind, d, t) {
   const copy = COPY[kind];
   const lines = [copy.what(d)];
   if (d.bridge) lines.push('Pont : ' + d.bridge + (d.version ? ' · ' + d.version : '') + '.');
-  if (d.target) lines.push('Imprimante : ' + d.target + '.');
+  if (d.target && kind !== 'printer') lines.push('Imprimante : ' + d.target + '.');
   lines.push('Constaté à ' + new Date(t).toISOString().slice(11, 16) + ' UTC.');
-  lines.push(ADVICE);
+  lines.push(copy.advice || ADVICE);
   return lines.join('\n');
 }
 

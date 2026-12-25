@@ -114,8 +114,8 @@
   <!-- Real thermal printing: ESC/POS encoder + the Kiwi Printer Bridge client.
        KiwiHardware.print routes receipts through them when a printer is paired. -->
   <script src="assets/escpos.js?v=32" defer></script>
-  <script src="assets/printer/transports.js?v=22" defer></script>
-  <script src="assets/printer-bridge.js?v=114" defer></script>
+  <script src="assets/printer/transports.js?v=26" defer></script>
+  <script src="assets/printer-bridge.js?v=117" defer></script>
   <script src="assets/caisse-hardware.js?v=20" defer></script>
   <!-- Canal de poussée facultatif : quand le concentrateur temps réel est
        déployé, la caisse relit l'état des tables à l'instant où un serveur le
@@ -236,9 +236,9 @@
   <script src="assets/retail-scan.js?v=15" defer></script>
   <!-- La langue du comptoir. Après les modules de caisse : il greffe son
        sélecteur dans le rail du métier ouvert et rebalaye après chaque rendu. -->
-  <script src="assets/caisse-lang.js?v=267" defer></script>
+  <script src="assets/caisse-lang.js?v=269" defer></script>
   <script>/* Les mots anglais et arabes (130 Ko) ne partent avec la page que pour une caisse en anglais ou en arabe ; ailleurs caisse-lang.js les demande au premier changement de langue. */
-    (function () { var l = ''; try { l = localStorage.getItem('kiwiCaisseLang'); } catch (_) {} if (l === 'en' || l === 'ar') document.write('<' + 'script src="assets/caisse-lang-words.js?v=3" defer></' + 'script>'); })();
+    (function () { var l = ''; try { l = localStorage.getItem('kiwiCaisseLang'); } catch (_) {} if (l === 'en' || l === 'ar') document.write('<' + 'script src="assets/caisse-lang-words.js?v=5" defer></' + 'script>'); })();
   </script>
   <script src="assets/menu-i18n.js?v=12" defer></script>
   <!-- Multi-métier PIN dispatcher: 0000 + 0002–0015 lazy-load one POS vertical
@@ -347,7 +347,7 @@
        pose le bon sur le serveur (file de secours hors ligne comprise) pour que
        kiwi-cuisine.html l'affiche. Après caisse-pairing.js : il lit le magasin
        appairé. -->
-  <script src="assets/kitchen-relay.js?v=28" defer></script> <script src="assets/kitchen-print-queue.js?v=52" defer></script>
+  <script src="assets/kitchen-relay.js?v=28" defer></script> <script src="assets/kitchen-print-queue.js?v=57" defer></script>
   <script src="assets/food-production-print.js?v=3" defer></script>
   <!-- OrderPro · orders placed on a customer's phone arrive here over WiFi;
        staff accept one and it becomes a kitchen ticket. Paired terminals only. -->

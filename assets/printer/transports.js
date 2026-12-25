@@ -23,6 +23,7 @@
   var bridgePort = 0;
   var bridgeCapability = '';
   var bridgeMode = 'unknown';
+  var localBridge = '';   // '' : pas encore cherché sur cet appareil ; 'up' ; 'down'
   var secureBridgeSeen = false;
   var SECURE_BRIDGE_KEY = 'kiwiBridgeCapabilityRequired';
   function bridgeBase(p) { return 'http://127.0.0.1:' + (p || bridgePort || BRIDGE_PORTS[0]); }
@@ -118,7 +119,7 @@
     }
     var i = 0;
     function step() {
-      if (i >= order.length) { bridgePort = 0; bridgeCapability = ''; bridgeMode = 'unknown'; noteBridgeState(); return null; }
+      if (i >= order.length) { bridgePort = 0; bridgeCapability = ''; bridgeMode = 'unknown'; localBridge = 'down'; noteBridgeState(); return null; }
       var p = order[i++];
       return pingPort(p, i === 1 ? 1400 : 600).then(function (j) {
         if (!j) return step();
@@ -134,7 +135,7 @@
         }
         bridgeMode = knownLegacy && !secureBridgeSeen ? 'legacy' : 'secure';
         noteBridgeState();
-        bridgePort = p;
+        bridgePort = p; localBridge = 'up';
         BRIDGE_URL = bridgeBase(p);
         try { set(PORT_KEY, String(p)); } catch (_) {}
         return j;
@@ -360,19 +361,23 @@
     var plugin = nativeSocket(), cfg = getConfig();
     if (!nativeDiscoveryPending || nativeDiscoveryRunning || !printQueueIdle() || !plugin || !cfg.ip) return Promise.resolve(null);
     nativeDiscoveryRunning = true;
-    return plugin.probe({ host: cfg.ip, port: Number(cfg.port) || 9100, timeoutMs: 1800 }).then(function (probe) {
-      if (probe && probe.ok) {
+    return knockPrinter({ ip: cfg.ip, port: cfg.port }).then(function (probe) {
+      if (probe && (probe.ok || probe.reason === 'refused')) {
         nativeFailureCount = 0; nativeDiscoveryPending = false;
         discoveryNotice({ ok: true, unchanged: true, ip: cfg.ip });
         return null;
       }
-      if (probe && probe.code === 'local-network-denied') {
+      if (probe && probe.reason === 'local-network-denied') {
         nativeDiscoveryPending = false;
         discoveryNotice({ ok: false, reason: 'local-network-denied', probeOnly: true });
         return null;
       }
       return plugin.scan({ port: Number(cfg.port) || 9100, timeoutMs: 600 }).then(function (scan) {
-        var hosts = scan && scan.ok && Array.isArray(scan.hosts) ? scan.hosts : [];
+        /* L'imprimante d'un poste n'est jamais une candidate : quand toutes étaient éteintes et que celle du
+           bar se rallumait seule, elle devenait celle des reçus, pour de bon (essai du 25 déc. 2026). */
+        var taken = {};
+        orderPrinters().forEach(function (p) { taken[p.ip] = 1; });
+        var hosts = scan && scan.ok && Array.isArray(scan.hosts) ? scan.hosts.filter(function (h) { return h && !taken[h.host]; }) : [];
         nativeDiscoveryPending = false;
         if (hosts.length === 1) {
           setConfig({ ip: hosts[0].host, port: Number(cfg.port) || 9100 });
@@ -385,32 +390,127 @@
     }).catch(function () { nativeDiscoveryPending = false; discoveryNotice({ ok: false, reason: 'unreachable' }); return null; })
       .then(function (value) { nativeDiscoveryRunning = false; return value; }, function () { nativeDiscoveryRunning = false; return null; });
   }
-  function noteNativeFailure(reason) {
+  function noteNativeFailure(reason, host) {
     if (reason === 'local-network-denied') {
       discoveryNotice({ ok: false, reason: reason, probeOnly: true });
       return;
     }
+    if (host !== getConfig().ip || reason === 'refused') return;   // la recherche ne sait remplacer que l'imprimante des reçus ; refusée, elle est bien là, occupée
     nativeFailureCount += 1;
     if (nativeFailureCount < 3) return;
     nativeDiscoveryPending = true;
     setTimeout(maybeDiscoverNativePrinter, 0);
   }
+  /* ── UNE IMPRIMANTE, UNE LIGNE ───────────────────────────────────────────
+   * Browse, 28 nov. au 21 déc. 2026 : 23 premiers essais ratés sur 2 089, cinq
+   * fois plus souvent après deux minutes de silence. Une imprimante endormie
+   * perd la première demande de connexion ; passé 4 s, le bon de cuisine partait
+   * à l'imprimante du comptoir, et le serveur sonnait « pont hors ligne » dans un
+   * commerce qui n'a pas de pont. Quatre règles :
+   *   · une connexion à la fois par imprimante, elles n'en tiennent qu'une : le
+   *     tiroir, le reçu et un simple contact (knockPrinter) se suivent ;
+   *   · un échec franc, rien n'est parti, est retenté une fois sur une connexion
+   *     neuve avant de changer d'imprimante ; un envoi incertain, jamais ;
+   *   · refusée, elle est allumée et sert un autre appareil : le bon attend son
+   *     tour quelques secondes, et un simple contact n'en conclut rien ;
+   *   · deux échecs de suite : l'imprimante est muette, et les bons suivants
+   *     n'attendent plus derrière elle. */
+  var FIRST_TRY_MS = 4000;
+  var SECOND_TRY_MS = 6000;
+  var REFUSED_PAUSE_MS = 400;
+  var BUSY_PATIENCE_MS = 5000;
+  var JUST_TRIED_MS = 5000;
+  var SILENCE_MEMORY_MS = 150000;
+  var LINE_GUARD_MS = 20000;     // un appel natif qui ne revient jamais ne ferme pas l'imprimante
+  var SLIP_GAP_MS = 120;         // l'écart que la file laisse déjà entre deux bons : aucun raté mesuré
+  var lines = {};
+  var lineTotals = { sent: 0, rescued: 0, silent: 0 };
+  function lineOf(t) {
+    var key = t.host + ':' + t.port;
+    return lines[key] || (lines[key] = { fails: 0, triedAt: 0, okAt: 0, reason: '', tickets: 0, tail: null });
+  }
+  function pause(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+  function inTurn(line, work, gap) {
+    var guard = !line.tail ? null : new Promise(function (resolve) { var h = setTimeout(resolve, LINE_GUARD_MS); if (h && h.unref) h.unref(); });
+    var run = line.tail ? Promise.race([line.tail, guard]).then(work) : work();
+    var rest = function () { return gap ? pause(gap) : null; };
+    var tail = line.tail = run.then(rest, rest);
+    tail.then(function () { if (line.tail === tail) line.tail = null; });
+    return run;
+  }
+  /* La caisse le dit tout de suite (assets/printer-health.js), sans attendre son prochain contrôle. */
+  function tellLine(t, silent, reason) {
+    try { window.dispatchEvent(new CustomEvent('kiwi:printer-line', { detail: { ip: t.host, port: t.port, silent: silent, reason: reason || '' } })); } catch (_) {}
+  }
+  /* `connect(ms)` ouvre une connexion neuve et rend { ok, reason, uncertain }. */
+  function reach(t, line, connect, onlyKnocking) {
+    var wasSilent = line.fails > 1, since = Date.now();
+    if (line.fails && Date.now() - line.triedAt > SILENCE_MEMORY_MS) line.fails = 0;
+    if (!onlyKnocking && line.fails > 1 && Date.now() - line.triedAt < JUST_TRIED_MS) { tellLine(t, true, line.reason); return Promise.resolve({ ok: false, reason: line.reason }); }
+    return (function go() {
+      return connect(line.fails === 1 ? SECOND_TRY_MS : FIRST_TRY_MS).then(function (r) {
+        line.triedAt = Date.now();
+        if (r.ok || r.uncertain) {
+          if (r.ok) { line.okAt = line.triedAt; if (line.fails && !onlyKnocking) lineTotals.rescued += 1; }
+          line.fails = 0;
+          if (wasSilent) tellLine(t, false);
+          return r;
+        }
+        if (r.reason === 'refused') {
+          if (onlyKnocking) return r;
+          if (!wasSilent && line.triedAt - since < BUSY_PATIENCE_MS) return pause(REFUSED_PAUSE_MS).then(go);
+          line.fails = Math.max(1, line.fails);
+        }
+        line.reason = r.reason;
+        if (r.reason === 'local-network-denied' || r.reason === 'bad-args') return r;   // insister n'y change rien
+        line.fails += 1;
+        if (line.fails === 2) lineTotals.silent += 1;
+        if (line.fails > 1 && !onlyKnocking) tellLine(t, true, r.reason);
+        return line.fails !== 1 || (onlyKnocking && line.tickets) ? r : go();   // un bon attend : à lui le second essai
+      });
+    })();
+  }
   function nativeSocketSend(bytes, target) {
     var plugin = nativeSocket();
     var t = nativeSocketTarget(target);
     if (!plugin || !t) return Promise.resolve({ ok: false, reason: 'socket-unavailable' });
-    return plugin.send({
-      host: t.host, port: t.port, data: window.KiwiEscPos.toB64(bytes), timeoutMs: 4000,
-    }).then(function (r) {
-      if (r && r.ok) { nativeFailureCount = 0; return { ok: true, via: 'socket', bytes: Number(r.bytes) || bytes.length }; }
-      var reason = (r && r.code) || 'socket-unreachable'; noteNativeFailure(reason);
-      /* The plugin says `uncertain` once the connection was open and bytes left:
-         the ticket may already be on paper (send-timeout, send-failed). */
-      return r && r.uncertain ? { ok: false, reason: reason, uncertain: true } : { ok: false, reason: reason };
-    }, function (e) {
-      var reason = (e && (e.code || e.message)) || 'socket-unreachable'; noteNativeFailure(reason);
-      return e && (e.uncertain || (e.data && e.data.uncertain)) ? { ok: false, reason: reason, uncertain: true } : { ok: false, reason: reason };
-    });
+    var line = lineOf(t), data = window.KiwiEscPos.toB64(bytes);
+    line.tickets += 1;
+    return inTurn(line, function () {
+      line.tickets -= 1;
+      return reach(t, line, function (ms) {
+        return plugin.send({ host: t.host, port: t.port, data: data, timeoutMs: ms }).then(function (r) {
+          if (r && r.ok) { if (t.host === getConfig().ip) nativeFailureCount = 0; lineTotals.sent += 1; return { ok: true, via: 'socket', bytes: Number(r.bytes) || bytes.length }; }
+          var reason = (r && r.code) || 'socket-unreachable'; noteNativeFailure(reason, t.host);
+          /* The plugin says `uncertain` once the connection was open and bytes left:
+             the ticket may already be on paper (send-timeout, send-failed). */
+          return r && r.uncertain ? { ok: false, reason: reason, uncertain: true } : { ok: false, reason: reason };
+        }, function (e) {
+          var reason = (e && (e.code || e.message)) || 'socket-unreachable'; noteNativeFailure(reason, t.host);
+          return e && (e.uncertain || (e.data && e.data.uncertain)) ? { ok: false, reason: reason, uncertain: true } : { ok: false, reason: reason };
+        });
+      });
+    }, SLIP_GAP_MS);
+  }
+  /* Un simple contact : la connexion s'ouvre et se referme, rien n'est écrit. Il
+   * réveille l'imprimante avant le bon, et dit si elle répond. Un bon ou un autre
+   * contact est déjà en route vers elle : sa réponse vaut la nôtre. `restMs` : elle
+   * a répondu il y a moins longtemps que cela, on ne la dérange pas. */
+  function knockPrinter(target, restMs) {
+    var plugin = nativeSocket();
+    var t = nativeSocketTarget(target);
+    if (!plugin || typeof plugin.probe !== 'function' || !t) return Promise.resolve({ ok: false, reason: 'socket-unavailable' });
+    var line = lineOf(t);
+    var said = function () { return line.fails ? { ok: false, reason: line.reason, silent: line.fails > 1 } : { ok: true, via: 'socket' }; };
+    if (line.tail) return line.tail.then(said);
+    if (restMs && !line.fails && Date.now() - line.okAt < restMs) return Promise.resolve(said());
+    return inTurn(line, function () {
+      return reach(t, line, function (ms) {
+        return plugin.probe({ host: t.host, port: t.port, timeoutMs: ms }).then(function (r) {
+          return r && r.ok ? { ok: true } : { ok: false, reason: (r && r.code) || 'socket-unreachable' };
+        }, function (e) { return { ok: false, reason: (e && (e.code || e.message)) || 'socket-unreachable' }; });
+      }, true);
+    }).then(function (r) { return r.ok || line.fails ? said() : { ok: false, reason: r.reason }; });
   }
   function nativeSocketFirst(bytes, target, next) {
     if (!nativeSocket() || !nativeSocketTarget(target)) return next();
@@ -448,7 +548,7 @@
        check.  Probing /bridges first was a redundant round-trip on the exact
        path used by tablets and remote caisses, and could add six seconds before
        the ticket even existed. */
-    return relayEnqueue(bytes, target, relayKind(bytes), ref);
+    return relayEnqueue(bytes, target, relayKind(bytes, ref), ref);
   }
   /* Un pont LENT n'est pas un pont ABSENT. Quand le délai de 9 s tombe après
      l'envoi du ticket, le pont l'a peut-être reçu et l'imprime encore : le
@@ -563,6 +663,9 @@
   var relayAlerts = {};
   function relayWhy(reason) {
     var r = String(reason || '');
+    /* Android dit d'où il appelle : « connect to /192.168.1.196 … from /192.168.100.200 ». */
+    var nets = /to \/?(\d+\.\d+\.\d+)\.\d+\b.*from \/?(\d+\.\d+\.\d+)\.\d+/.exec(r);
+    if (nets && nets[1] !== nets[2]) return 'la tablette du pont est sur un autre Wi-Fi';
     if (/timeout|ETIMEDOUT|EHOSTUNREACH|ECONNREFUSED|ENETUNREACH|unreachable|connect/i.test(r)) return 'injoignable sur le réseau';
     if (r === 'expired') return 'délai de 10 min dépassé';
     return r || 'erreur inconnue';
@@ -621,7 +724,7 @@
         ? a.label + ' · ' + tr('impression non confirmée.')
         : a.bridge && !a.waiting.length && !a.lost.length
         ? a.label + ' · ' + tr('le pont d\u2019impression ne récupère plus les tickets. Vérifiez que la tablette du pont est allumée, connectée au Wi-Fi et l\u2019application ouverte.')
-        : fillIn(tr('{label} ne répond pas ({why}). Vérifiez qu\u2019elle est allumée, branchée au réseau et qu\u2019il reste du papier.'), { label: a.label, why: a.why });
+        : fillIn(tr('{label} ne répond pas ({why}). Vérifiez qu\u2019elle est allumée, branchée au réseau et qu\u2019il reste du papier.'), { label: a.label, why: tr(a.why) });
       if (a.waiting.length) msg += ' ' + fillIn(tr(a.waiting.length > 1 ? '{n} tickets attendent, ils sortiront dès son retour (10 min au plus).' : '{n} ticket attend, il sortira dès son retour (10 min au plus).'), { n: a.waiting.length });
       if (a.lost.length) msg += ' ' + fillIn(tr(a.lost.length > 1 ? '{n} tickets non imprimés.' : '{n} ticket non imprimé.'), { n: a.lost.length });
       if (a.unsure.length) msg += ' ' + fillIn(tr(a.unsure.length > 1 ? '{n} tickets peut-être pas sortis : regardez l\u2019imprimante.' : '{n} ticket peut-être pas sorti : regardez l\u2019imprimante.'), { n: a.unsure.length });
@@ -640,7 +743,7 @@
    * watch runs in the background until the job is done, failed or expired. */
   function watchRelayJob(id, qs, bytesLength, target, bytes, kind) {
     var started = Date.now(), claimedSeen = 0;
-    var a = target ? relayAlertFor(target) : null;
+    var a = target && kind !== 'drawer' ? relayAlertFor(target) : null;   // un tiroir n'est pas un ticket à compter ni à renvoyer
     (function tick() {
       relayFetch('/jobs' + (qs ? qs + '&' : '?') + 'id=' + encodeURIComponent(id), { method: 'GET' }, 5000).then(function (st) {
         var job = st.j && st.j.ok && st.j.job;
@@ -697,11 +800,15 @@
     var t = relayTargetOf(target);
     if (!t) return Promise.resolve({ ok: false, reason: 'not-configured' });
     var qs = relayMerchantQS();
+    /* L'appli a déjà essayé l'imprimante en direct : l'équipe Kiwi doit lire le nom de l'imprimante,
+       pas « pont hors ligne », dans un commerce qui n'a pas de pont. */
+    var line = t.ip && nativeSocket() ? lineOf({ host: t.ip, port: t.port }) : null;
     return relayFetch('/jobs' + qs, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(Object.assign(
         { target: t, dataB64: window.KiwiEscPos.toB64(bytes), kind: kind || 'other' },
-        relayClientRef(ref) ? { clientRef: relayClientRef(ref) } : {}
+        relayClientRef(ref) ? { clientRef: relayClientRef(ref) } : {},
+        line && line.fails ? { direct: { printer: relayPrinterLabel(t), reason: line.reason } } : {}
       )),
     }, 10000).then(function (r) {
       if (!r.j || !r.j.ok) {
@@ -727,8 +834,14 @@
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'revoke', id: id }),
     }).then(function (r) { relayState.at = 0; return !!(r.j && r.j.ok); });
   }
-  function relayKind(bytes) {
-    // Le relais range les tickets par genre pour le journal du pont ; rien de plus.
+  /* Le genre du ticket, que le serveur garde avec lui. « other » pour tous, jusqu'au 25 déc. 2026 :
+     l'alerte « Bon de cuisine non imprimé », qui ne retient que « kitchen », n'a jamais sonné, et un
+     tiroir vivait dix minutes comme un ticket, puis s'ouvrait seul au retour de l'imprimante. */
+  function relayKind(bytes, ref) {
+    if (/^kq\./.test(String(ref || ''))) return 'kitchen';   // la file des bons (kitchen-print-queue.js)
+    for (var i = 0; bytes && bytes.length < 40 && i + 1 < bytes.length; i++) {
+      if (bytes[i] === 27 && bytes[i + 1] === 112) return 'drawer';   // ESC p, sans rien à lire autour
+    }
     return 'other';
   }
 
@@ -741,9 +854,9 @@
    * paiement) et couvre TOUTES les imprimantes que la commande touchera : celle
    * de la caisse et chaque poste lié (cuisine, bar), en UN seul dépôt. Chaque
    * imprimante qui a imprimé ou a été réveillée depuis moins d'une minute est
-   * sautée : dix articles coûtent un appel, pas dix. L'appli iPad parle aux
-   * imprimantes en direct (prise native) : rien à réveiller. Un pont local
-   * reçoit ses réveils sur 127.0.0.1, sans passer par le serveur. */
+   * sautée : dix articles coûtent un appel, pas dix. L'appli iPad, qui parle aux
+   * imprimantes en direct, frappe elle-même à chacune (knockPrinter), sans passer
+   * par le serveur. Un pont local reçoit ses réveils sur 127.0.0.1, sans lui non plus. */
   var WAKE_MEMORY_MS = 60000;
   var MAX_WAKE_TARGETS = 6;
   var printerTouchedAt = {};
@@ -816,14 +929,42 @@
   function wakePrinter(target) {
     var list = (target ? [relayTargetOf(target)] : orderPrinters()).filter(function (t) { return t && t.ip; });
     if (!list.length) return Promise.resolve({ ok: false, reason: 'not-configured' });
-    if (nativeSocket()) return Promise.resolve({ ok: true, skipped: 'socket' });
     var now = Date.now();
+    if (nativeSocket()) {
+      var quiet = list.filter(function (t) { var l = lineOf({ host: t.ip, port: t.port }); return now - Math.max(l.okAt, l.triedAt) >= WAKE_MEMORY_MS; });
+      if (!quiet.length) return Promise.resolve({ ok: true, throttled: true });
+      return Promise.all(quiet.map(function (t) { return knockPrinter(t); })).then(function (all) {
+        return { ok: all.every(function (r) { return r.ok; }), via: 'socket', count: all.length };
+      });
+    }
     var due = list.filter(function (t) { return now - (printerTouchedAt[printerKey(t)] || 0) >= WAKE_MEMORY_MS; });
     if (!due.length) return Promise.resolve({ ok: true, throttled: true });
     due.forEach(function (t) { printerTouchedAt[printerKey(t)] = now; });
     if (bridgePort && bridgeMode === 'secure') return wakeAllLocal(due);
     return ping().then(function (j) { return j ? wakeAllLocal(due) : wakeViaRelay(due); });
   }
+  /* Comment ce poste atteint une imprimante du commerce : 'direct' (l'appli, un câble, le pont du même
+     ordinateur), 'relay' (le serveur, puis la tablette du pont), ou '' tant qu'on n'a pas cherché. Le
+     serveur s'en sert pour ne pas confier les commandes à une caisse dont le pont ne répond plus. */
+  function printPath() {
+    var known = knownPath();
+    if (known) return Promise.resolve(known);
+    return Promise.race([ping().then(knownPath), new Promise(function (resolve) { setTimeout(function () { resolve(''); }, 2500); })]);
+  }
+  ping.path = printPath;
+  /* Bons sortis en direct, sauvés au second essai, imprimantes muettes : l'état envoyé au serveur
+     (assets/printer/print-diag.js) dit de loin si un commerce est vraiment à zéro raté. */
+  ping.lines = function () {
+    if (!nativeSocket()) return null;
+    return Object.assign({}, lineTotals, { down: Object.keys(lines).filter(function (k) { return lines[k].fails > 1; }).slice(0, 8) });
+  };
+  function knownPath() {
+    var denied = Object.keys(lines).some(function (k) { return lines[k].fails && lines[k].reason === 'local-network-denied'; });
+    if ((nativeSocket() && !denied) || bridgePort || btConnected() || usbConnected()) return 'direct';
+    return nativeSocket() || localBridge === 'down' ? 'relay' : '';
+  }
+  /* Les lignes directes de l'appli vers les imprimantes, pour leur contrôle (assets/printer-health.js). */
+  try { window.KiwiPrinterLines = { direct: function () { return !!nativeSocket(); }, knock: knockPrinter, inUse: orderPrinters }; } catch (_) {}
   /* Les caisses boutique et maison annoncent le premier article par cet
      événement plutôt que d'appeler l'imprimante elles-mêmes. */
   try {

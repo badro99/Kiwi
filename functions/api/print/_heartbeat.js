@@ -11,7 +11,8 @@
  *             pont le plus récent ne s'est plus montré depuis 3 min ;
  *   stuck   · un ticket réclamé il y a plus d'une minute, jamais acquitté ni
  *             passé « incertain » (aucun pont ne repasse pour le marquer) ;
- *   waiting · un ticket en file depuis plus d'une minute, encore valide.
+ *   waiting · un ticket en file depuis plus d'une minute, encore valide ;
+ *   printer · le même, mais qu'un pont a déjà essayé : c'est l'imprimante.
  * Chaque signal passe par raisePrintIncident : une tâche opérateur par commerce
  * et par journée, un courriel seulement quand elle naît ou se rouvre. La nuit,
  * sans ticket depuis 2 h, rien ne sonne.
@@ -45,12 +46,16 @@ export function findIncidents({ bridges = [], recent = [], open = [] }, t) {
     if (silentMs < SILENT_MS || silentMs > FORGOTTEN_MS) continue;
     out.push({ merchant, kind: 'silent', detail: { silentMs, sinceJobMs: t - job, bridge: b.name, version: b.version } });
   }
-  const stuck = new Map(), waiting = new Map();
+  const stuck = new Map(), waiting = new Map(), printer = new Map();
   for (const j of open) {
     if (j.status === 'claimed' && t - (Number(j.claimed_ts) || 0) > STUCK_MS) stuck.set(j.merchant, (stuck.get(j.merchant) || 0) + 1);
-    else if (j.status === 'queued' && t - (Number(j.created_ts) || 0) > WAITING_MS && Number(j.expires_ts) > t) waiting.set(j.merchant, (waiting.get(j.merchant) || 0) + 1);
+    else if (j.status === 'queued' && t - (Number(j.created_ts) || 0) > WAITING_MS && Number(j.expires_ts) > t) {
+      if (j.error) printer.set(j.merchant, { count: ((printer.get(j.merchant) || {}).count || 0) + 1, target: j.ip || '', error: j.error });
+      else waiting.set(j.merchant, (waiting.get(j.merchant) || 0) + 1);
+    }
   }
   for (const [merchant, count] of stuck) out.push({ merchant, kind: 'stuck', detail: { count } });
+  for (const [merchant, detail] of printer) out.push({ merchant, kind: 'printer', detail });
   for (const [merchant, count] of waiting) out.push({ merchant, kind: 'waiting', detail: { count } });
   return out;
 }
@@ -66,7 +71,7 @@ export async function runHeartbeat(env, t = Date.now()) {
         WHERE created_ts > ? AND (kind IS NULL OR kind <> 'probe') GROUP BY merchant`
     ).bind(t - ACTIVE_MS).all(),
     env.DB.prepare(
-      `SELECT merchant, status, created_ts, claimed_ts, expires_ts FROM print_jobs
+      `SELECT merchant, status, created_ts, claimed_ts, expires_ts, error, json_extract(target, '$.ip') AS ip FROM print_jobs
         WHERE status IN ('queued', 'claimed') AND created_ts > ? AND (kind IS NULL OR kind <> 'probe')`
     ).bind(t - ACTIVE_MS).all(),
   ]);
