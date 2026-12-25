@@ -35,7 +35,7 @@ class KiwiAi extends HTMLElement {
       owed: (r) => { const k = r.key || r.what, a = nameOf('due', k, lang), b = nameOf('cat', k, lang); return a !== k ? a : b !== k ? b : cap(r.what); },
       call: (calls, l = lang) => (o.call ? o.call(calls, l) : callTools(o, calls, l)), run: (name, args, label) => self.asker.direct(name, args, label), go: (v, arg) => self.go(v, arg), done: (r, el) => self.tick(r, el), copy: (t, el) => self.copy(t, el),
       host: this.o.host || null, pace: this.o.pace, owner: () => self.o.owner !== false, save: (body) => saveOne(o, body), keep: () => { const T = self.mem.talk; if (T && T.turns.length) self.saved(T); }, pending: (el) => { self.mem.act = el; }, redo: (c) => self.redo(c),
-      whatsapp: (phone, text) => window.open('https://wa.me/' + String(phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(text), '_blank', 'noopener'), download: () => {}, openPage: (page) => { const H = self.o.host; if (H && H.page) { self.close(); H.page(page); } }, fixBill: (b, key, value, el) => self.fixBill(b, key, value, el), interview: () => h('div'),
+      whatsapp: (phone, text) => window.open('https://wa.me/' + String(phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(text), '_blank', 'noopener'), download: () => {}, openPage: (page) => { const H = self.o.host; if (H && H.page) { self.close(); H.page(page); } }, fixBill: (b, key, value, el) => self.fixBill(b, key, value, el),
     };
     this.draw(); this.go(this.o.view || 'home'); document.documentElement.classList.add('kiwi-ai-open'); return this;
   }

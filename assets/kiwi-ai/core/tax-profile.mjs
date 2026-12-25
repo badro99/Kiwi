@@ -7,7 +7,7 @@ import { profileOf, turnover, monthsOpen, toFile, periodAt } from './tax.mjs';
 import { notesFor } from './law-notes.mjs';
 import * as MA from './tax-ma.mjs';
 
-const KEYS = ['regime', 'company', 'family', 'activity', 'vat', 'tvaMonthly', 'aeMonthly', 'cpuQuarterly', 'staffDeclared', 'salaryKind', 'dependents', 'startedOn', 'older', 'vatCredit', 'vatCreditFrom', 'unsure'];
+const KEYS = ['regime', 'company', 'family', 'activity', 'vat', 'vatRate', 'tvaMonthly', 'aeMonthly', 'cpuQuarterly', 'staffDeclared', 'salaryKind', 'dependents', 'startedOn', 'older', 'vatCredit', 'vatCreditFrom', 'unsure'];
 const STATUS = { ae: 'auto-entrepreneur', cpu: 'flat regime (CPU)', rns: 'simplified regime, own name', rnr: 'real regime, own name', is: 'company', none: 'not registered yet' };
 
 /* Une année de ventes : l'an dernier s'il est entier dans Kiwi, sinon le rythme de cette année. */
@@ -18,11 +18,11 @@ async function yearly(shop, rate) {
 }
 
 export async function profile(shop, a = {}, lang = 'fr') {
-  const t = (await shop.memo()).tax || {}, P = await profileOf(shop), V = await vatOf(shop), till = (await shop.vat()).rate || 0, T = await shop.team(), S = await yearly(shop, V.rate || 0), svc = P.family === 'service', day = shop.today, val = (id) => MA.rule(id, day).value;
+  const t = (await shop.memo()).tax || {}, P = await profileOf(shop), V = await vatOf(shop), set = await shop.vat(), till = set.rate || 0, T = await shop.team(), S = await yearly(shop, V.rate || 0), svc = P.family === 'service', day = shop.today, val = (id) => MA.rule(id, day).value;
   /* Doit-on facturer la TVA ? Une société de services, toujours ; les autres au-dessus du seuil de leur activité (art. 89 et 91). */
-  const line = val(svc ? 'tva.seuil.service' : 'tva.seuil.commerce'), over = S.ht == null ? null : svc ? S.ht > line : S.ht >= line, vat = svc && P.company ? true : over;
+  const monthlyFrom = val('tva.mensuel.des'), line = val(svc ? 'tva.seuil.service' : 'tva.seuil.commerce'), over = S.ht == null ? null : svc ? S.ht > line : S.ht >= line, vat = svc && P.company ? true : over;
   /* À quel rythme ? Chaque mois à partir d'un million, chaque trimestre sinon et la première année (art. 108). */
-  const born = P.startedOn && P.startedOn.slice(0, 4) === day.slice(0, 4), monthly = born ? false : S.ht == null ? null : S.ht >= val('tva.mensuel.des');
+  const born = P.startedOn && P.startedOn.slice(0, 4) === day.slice(0, 4), monthly = born ? false : S.ht == null ? null : S.ht >= monthlyFrom;
   const cap = { ae: val(svc ? 'ae.service' : 'ae.commerce').cap, cpu: val('cpu.plafond')[svc ? 'service' : 'commerce'], rns: val('rns.plafond')[svc ? 'service' : 'commerce'] }, mine = cap[P.regime] || null, paid = T.members.filter((m) => m.pay > 0);
   const quarterly = t.tvaMonthly === false, per = toFile(shop, {}, quarterly), was = periodAt(addMonth(per.from.slice(0, 7), -1), quarterly);
   /* Ce qui ne colle pas entre les réponses et la caisse : le dire maintenant coûte moins cher qu'un contrôle. */
@@ -38,7 +38,7 @@ export async function profile(shop, a = {}, lang = 'fr') {
   const facts = { tax_status: P.regime || 'unknown', tax_status_name: P.regime ? STATUS[P.regime] : 'not known yet', ...(P.done ? { charges_vat: P.takesVat, ...(P.takesVat ? { files_vat: P.vat || 'unknown' } : {}), staff_declared: P.staff } : {}), ...(monthsOpen(P, day) != null && P.startedOn ? { opened: P.startedOn.slice(0, 7) } : {}), sales_this_year: mad(S.now), ...(P.asked.length ? { still_to_answer: P.asked } : {}), ...(known.unsure && known.unsure.length ? { answered_not_sure: known.unsure } : {}), ...(checks.length ? { does_not_match: checks.map((c) => ({ about: c.id, ...(c.rule ? { rule: notesFor(c.rule, lang)[0].text } : {}) })) } : {}), how_to_change: 'the owner answers the short tax interview in the Taxes page; only the owner can change it' };
   return { facts, card: {
     type: 'profile', done: P.done, regime: P.regime, answers: known, checks,
-    guess: { family: svc ? 'services' : 'commerce', activity: P.activity, till, vat, vatWhy: svc && P.company ? 'company' : over == null ? null : over ? 'over' : 'under', line: mad(line), monthly, monthlyWhy: born ? 'new' : monthly == null ? null : monthly ? 'over' : 'under', small: { rns: S.now <= cap.rns, cap: mad(cap.rns) } },
+    guess: { family: svc ? 'services' : 'commerce', activity: P.activity, till, rate: /restaura/.test(P.activity) ? 10 : 20, askRate: set.rate == null && !set.periods.length, vat, vatWhy: svc && P.company ? 'company' : over == null ? null : over ? 'over' : 'under', line: mad(line), monthly, monthlyFrom: mad(monthlyFrom), monthlyWhy: born ? 'new' : monthly == null ? null : monthly ? 'over' : 'under', over: Object.fromEntries(Object.entries(cap).filter(([, v]) => S.now > v).map(([k, v]) => [k, mad(v)])), caps: Object.fromEntries(Object.entries(cap).map(([k, v]) => [k, mad(v)])) },
     sales: { now: mad(S.now), year: S.ht == null ? null : Math.round(mad(S.ht)), from: S.from }, team: { n: T.members.length, paid: paid.length, one: paid[0] ? { name: paid[0].first || paid[0].name, pay: paid[0].pay } : null },
     /* La déclaration d'avant : celle dont on demande s'il restait un crédit. */
     last: { name: was.name(lang), from: per.from.slice(0, 7) }, year: +day.slice(0, 4), rates: { commerce: val('ae.commerce').rate / 100, services: val('ae.service').rate / 100 }, family: { each: val('ir.famille').each / 100, max: val('ir.famille').max / 100 },

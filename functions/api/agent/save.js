@@ -22,9 +22,9 @@ class No extends Error { constructor(code) { super(code); this.code = code; } }
 
 /* ── la mémoire : le document `kiwiai`, que lui seul lit ── */
 const yes = (v) => (typeof v === 'boolean' ? v : undefined), one = (...ok) => (v) => (ok.includes(v) ? v : undefined);
-const ASKED = ['own', 'aeMonthly', 'cpuQuarterly', 'vat', 'tvaMonthly', 'vatCredit', 'opened', 'salaryKind'];
+const ASKED = ['own', 'aeMonthly', 'cpuQuarterly', 'vat', 'vatRate', 'tvaMonthly', 'vatCredit', 'opened', 'salaryKind'];
 const TAX = {
-  regime: one('ae', 'cpu', 'rns', 'reel', 'none'), company: yes, family: one('commerce', 'services'), activity: (v) => text(v, 40) || undefined, vat: yes, tvaMonthly: yes, aeMonthly: yes, cpuQuarterly: yes, staffDeclared: yes, salaryKind: one('net', 'gross'),
+  regime: one('ae', 'cpu', 'rns', 'reel', 'none'), company: yes, family: one('commerce', 'services'), activity: (v) => text(v, 40) || undefined, vat: yes, vatRate: (v) => (v === 10 || v === 20 ? v : undefined), tvaMonthly: yes, aeMonthly: yes, cpuQuarterly: yes, staffDeclared: yes, salaryKind: one('net', 'gross'),
   dependents: (v) => (Number.isInteger(v) && v >= 0 && v <= 10 ? v : undefined), startedOn: (v) => (MONTH.test(v) || (typeof v === 'string' && realDay(v)) ? v : undefined), older: yes, unsure: (v) => (Array.isArray(v) ? [...new Set(v.filter((k) => ASKED.includes(k)))] : undefined), vatCreditFrom: (v) => (typeof v === 'string' && MONTH.test(v) ? v : undefined), vatCredit: (v) => (Number.isFinite(v) && v >= 0 && v < 1e9 ? Math.round(v * 100) / 100 : undefined),
 };
 /* Une échéance du calendrier (assets/kiwi-ai/core/tax-ma.mjs › dueDates) : « tva:2026-11 », « ae:2026-T4 », « cm:2026 ». */

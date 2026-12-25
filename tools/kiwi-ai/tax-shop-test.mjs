@@ -38,6 +38,15 @@ await test('en janvier, c’est le trimestre fini qu’on déclare ; passé la d
   assert.ok(dueDates({ regime: 'ae' }, '2027-02-01', '2027-03-01').some((d) => d.id === 'ae:2026-T4')); assert.ok(!dueDates({ regime: 'ae' }, '2027-02-02', '2027-03-01').some((d) => d.id === 'ae:2026-T4'));
   const v = await ask(await open('atlas', { tax: { tvaMonthly: false } }), { what: 'vat' }); assert.equal(v.card.id, 'tva:2026-T4', 'le troisième trimestre était dû fin octobre'); assert.equal((await ask(await open('atlas'), { what: 'vat' })).card.id, 'tva:2026-11');
 });
+await test('la caisse ne compte pas de TVA : le taux dit à l’entretien fait le calcul, et sans lui Kiwi prévient', async () => {
+  const own = { regime: 'reel', company: false, vat: true, tvaMonthly: false, vatCredit: 0, vatCreditFrom: '2026-10' }, s = await open('nour', { tax: { ...own, vatRate: 20 } }), r = await ask(s, { what: 'vat' }), sold = await taken(s, '2026-10-01', '2026-12-31'); assert.equal(r.card.id, 'tva:2026-T4');
+  /* La TVA est dans le prix : un sixième du prix à 20 %, un onzième à 10 %, sur une base arrondie aux dix dirhams (art. 167). */
+  const inside = (rate) => Math.ceil(sold / (1 + rate / 100) / 10 - 1e-9) * 10 * rate / 100; assert.ok(Math.abs(r.card.out - inside(20)) < 0.011, [r.card.out, inside(20)].join()); assert.equal(r.card.due, Math.ceil(r.card.out - r.card.in - 1e-9)); assert.ok(!r.card.checks.some((c) => c.id === 'rate'));
+  const ten = await ask(await open('nour', { tax: { ...own, vatRate: 10 } }), { what: 'vat' }); assert.ok(Math.abs(ten.card.out - inside(10)) < 0.011);
+  const bare = await open('nour', { tax: own }), b = await ask(bare, { what: 'vat' }); assert.equal(b.card.checks[0].id, 'rate'); assert.equal(b.card.checks[0].ok, false); assert.match(JSON.stringify(b.facts.check_before_filing), /not usable/); const D = await ask(bare, { what: 'dates' }), P = await ask(bare, { what: 'profile' }); assert.ok(P.facts.still_to_answer.includes('vatRate')); assert.equal(P.card.guess.askRate, true); assert.equal(P.card.guess.rate, 20); assert.equal(D.card.left, P.facts.still_to_answer.length);
+  /* Le café, lui, compte déjà 10 % : la question ne se pose pas, et le taux du ticket l'emporte. */
+  const a = await open('atlas', { tax: { vat: true, vatRate: 20 } }); assert.equal((await ask(a, { what: 'profile' })).card.guess.askRate, false); assert.equal((await ask(a, { what: 'vat', period: '2026-11' })).card.due, (await ask(await open('atlas'), { what: 'vat', period: '2026-11' })).card.due);
+});
 await test('le crédit de TVA se compte une fois, puis suit la période d’après', async () => {
   const none = await ask(await open('atlas'), { what: 'vat' }), check = (r) => r.card.checks.find((c) => c.id === 'credit'); assert.equal(check(none).ok, false, 'inconnu : Kiwi le demande'); assert.equal(none.card.carried, 0);
   const oct = async (tax) => (await ask(await open('atlas', { tax }), { what: 'vat', period: '2026-10' })).card, nov = async (tax, filed) => (await ask(await open('atlas', { tax, filed }), { what: 'vat', period: '2026-11' })).card;
