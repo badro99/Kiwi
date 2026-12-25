@@ -702,7 +702,7 @@
       var lower = '';
       if (this.__tipEntry || p.method === 'cash') {
         var chips = this.__tipEntry ? '<div class="chips" aria-hidden="true"></div>' : C.chip.group({ label: t('pay.received', { amount: '' }), options: [{ value: String(owed), label: t('pay.exact'), ariaLabel: t('pay.exact_a11y', { amount: money(owed) }) }]
-          .concat(roundUps(owed, cmp ? 3 : 2).map(function (v) { return { value: String(v), label: money(v) }; })), value: this.__recv === '' ? String(owed) : this.__recv });
+          .concat(roundUps(owed, lay === 'compact' ? 3 : 2).map(function (v) { return { value: String(v), label: money(v) }; })), value: this.__recv === '' ? String(owed) : this.__recv });
         /* Compact: keys of 56 at the foot, over Valider, and the change above
            them, so the last thing read is the money to hand back. */
         var pad = C.keypad.render({ form: form, short: cmp, label: t('pay.cash') }), chg = '<p class="k-heading k-num chg" aria-live="polite"></p>';

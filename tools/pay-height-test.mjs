@@ -122,9 +122,9 @@ try {
         const after = await page.evaluate(() => {
           const R = document.querySelector('k-pay').shadowRoot;
           const kp = R.querySelector('.k-kp').getBoundingClientRect(), pri = R.querySelector('.pri .k-btn, .pri button').getBoundingClientRect();
-          return { kpTop: kp.top, priBottom: pri.bottom, vh: window.innerHeight };
+          return { kpTop: kp.top, priBottom: pri.bottom, vh: window.innerHeight, y: window.scrollY, sh: document.scrollingElement.scrollHeight };
         });
-        check(after.kpTop >= 0 && after.priBottom <= after.vh, `${w} × ${h}: scrolled, the keypad and the primary are whole on screen`);
+        check(after.kpTop >= 0 && after.priBottom <= after.vh, `${w} × ${h}: scrolled, the keypad and the primary are whole on screen (${JSON.stringify(after)})`);
       }
       check(errors.length === 0, `${w} × ${h}: no page error` + (errors.length ? ' · ' + errors.join(' | ') : ''));
     });
