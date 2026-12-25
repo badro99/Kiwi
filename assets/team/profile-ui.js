@@ -1398,7 +1398,7 @@
       ? esc(fromISO(iso).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric' }))
       : notSet);
     const pay = (n, per) => ((+n || 0) > 0
-      ? `<span class="kt-pv-num">${esc(window.KiwiNumber?.format((+n), {}) ?? (+n).toLocaleString(dateLocale(), {}))} MAD <i>${esc(per)}</i></span>`
+      ? `<span class="kt-pv-num">${esc(window.KiwiNumber?.format((+n), {}) ?? (+n).toLocaleString(dateLocale(), {}))} <i>${esc(per)}</i></span>`
       : notSet);
     const row = (label, html) => `<div><dt>${esc(label)}</dt><dd>${html}</dd></div>`;
     const code = isCode(KiwiStaffCredential.canonicalCode(m)) ? KiwiStaffCredential.canonicalCode(m) : '';

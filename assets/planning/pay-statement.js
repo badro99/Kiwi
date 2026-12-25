@@ -142,7 +142,7 @@ export function openPayStatement(core, selected, archiveOverride) {
     box.querySelector('[data-pay-batch-retry]').onclick = () => q('[data-pay-print]').click();
     box.querySelector('[data-pay-batch-hide]').onclick = () => box.remove();
   };
-  if (archive) archive.forPeriod(period).then(data => {
+  const readPeriod = () => archive.forPeriod(period).then(data => {
     issued = Array.isArray(data.statements) ? data.statements : []; issuedIncomplete = data.incomplete === true;
     const stored = {};
     for (const input of mdl.el.querySelectorAll('[data-pay-advance]')) {
@@ -152,7 +152,17 @@ export function openPayStatement(core, selected, archiveOverride) {
     saveAdvances(core, venue, period, mergeAdvances(cached, stored));
     tillAdvances(data.tillAdvances, stored);
     renderIssued();
-  }).catch(() => { if (Object.keys(cached).length) core.toast(c.cached, { type:'info' }); });
+  });
+  let reading = archive ? readPeriod() : null;
+  reading?.catch(() => { if (Object.keys(cached).length) core.toast(c.cached, { type:'info' }); });
+  /* Saving or printing waits for that read, once more if it failed (25 Dec 2026): before it, the window knows neither the
+   * statements already issued nor the advances kept on the server. It gave a period a second number that named no
+   * replacement, or left an advance out. False when the window was closed meanwhile. */
+  const periodRead = async button => {
+    button.disabled = true;
+    try { await reading.catch(() => (reading = readPeriod())); } finally { button.disabled = false; }
+    return mdl.el.isConnected !== false;
+  };
 
   /* Advances handed out at the till this period (Personnel et avances, the
    * cashier named the person): an empty or zero advance takes their total; a
@@ -269,16 +279,18 @@ export function openPayStatement(core, selected, archiveOverride) {
 
   q('[data-pay-close]').onclick = () => mdl.close();
   q('[data-pay-save]').onclick = async () => {
-    const advances = readAdvances();
-    if (!advances) return;
     if (!archive) return core.toast(c.noServer, { type:'warning' });
-    try { await archive.saveAdvances(period, advances); }
-    catch (error) { return failure(error); }
+    let advances;
+    try {
+      if (!await periodRead(q('[data-pay-save]')) || !(advances = readAdvances())) return;
+      await archive.saveAdvances(period, advances);
+    } catch (error) { return failure(error); }
     saveAdvances(core, venue, period, mergeAdvances({}, advances));
     core.toast(c.saved, { type:'success' });
   };
   q('[data-pay-print]').onclick = async () => {
     q('[data-pay-batch]')?.remove();
+    if (archive) { try { if (!await periodRead(q('[data-pay-print]'))) return; } catch (error) { return failure(error); } }
     const advances = readAdvances();
     if (!advances) return;
     const id = q('[data-pay-member]').value;

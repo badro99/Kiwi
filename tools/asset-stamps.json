@@ -2124,8 +2124,8 @@
     "sha": "3249e19ad7af7617"
   },
   "assets/pages-pro-office.js": {
-    "v": "57",
-    "sha": "0d1c10d16b53bf59"
+    "v": "58",
+    "sha": "5f674302293106d3"
   },
   "assets/pages-pro-spa-starter.js": {
     "v": "26",
@@ -2268,8 +2268,8 @@
     "sha": "c56bafc894d533ba"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "675",
-    "sha": "928d29cee653bc6f"
+    "v": "676",
+    "sha": "f1b8ffe47b7c3f7d"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2344,8 +2344,8 @@
     "sha": "feacf32cd635cf1b"
   },
   "assets/planning/pay-statement.js": {
-    "v": "42",
-    "sha": "366f6116c4faae45"
+    "v": "43",
+    "sha": "9329791bfbc7f60e"
   },
   "assets/planning/payroll-view.js": {
     "v": "30",
@@ -3544,8 +3544,8 @@
     "sha": "a4e7e16dfdb4e591"
   },
   "assets/team.js": {
-    "v": "384",
-    "sha": "48ba64ef227334b6"
+    "v": "385",
+    "sha": "4194d0ec27fabfb0"
   },
   "assets/team/access-rules.js": {
     "v": "13",
@@ -3588,12 +3588,12 @@
     "sha": "6281b7cca368b9a8"
   },
   "assets/team/pay-rule.js": {
-    "v": "2",
-    "sha": "6d4b566f3bf7d37e"
+    "v": "3",
+    "sha": "30887e1e3c611abf"
   },
   "assets/team/profile-ui.js": {
-    "v": "46",
-    "sha": "158f6eea5fa8aade"
+    "v": "47",
+    "sha": "eb10fc0dc9d552f8"
   },
   "assets/team/roster-list.js": {
     "v": "11",

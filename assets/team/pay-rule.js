@@ -109,7 +109,7 @@
     return out;
   }
   const worked = (m, days) => (m.lastDay ? days.filter((d) => d <= m.lastDay) : days);
-  const under = (m, days) => days.filter((d) => (!m.startDate || d >= m.startDate) && (!m.endDate || d <= m.endDate));
+  const under = (m, days) => (!m.startDate && !m.endDate ? days : days.filter((d) => (!m.startDate || d >= m.startDate) && (!m.endDate || d <= m.endDate)));
   /* Payé à l'heure un de ces jours, même si sa paie d'aujourd'hui n'a plus de taux. */
   const isRated = (m, days) => stretches(m, worked(m, days)).some((p) => amount(p.pay, 'hourlyRate') > 0);
   const hoursOn = (row, days) => days.reduce((s, d) => s + (+row[d] || 0), 0);
@@ -127,10 +127,10 @@
       return h > 0 ? sum + rateFor({ baseSalary: 1, hourlyRate: p.pay.hourlyRate, contractHours: week }, h, owed) * hoursOn(row, p.days) / h : sum;
     }, 0);
   }
-  /* Une ligne de Paie ou du planning : `h` heures sur `days`. `row` (les heures jour par jour) est nécessaire à qui
-     a changé de paie ou s'en va : sa ligne vaut alors sa part du total. */
+  /* Une ligne de Paie, du planning ou de l'export : `h` heures sur `days`, exactement sa part du total (contrat qui
+     commence ou finit dans la période, paie changée, départ). `row` : les heures jour par jour ; sans elles, la paie d'aujourd'hui. */
   function hourlyPayFor(m, h, days, row) {
-    if (!row || !(m.lastDay || history(m).length)) return rateFor(m, h, days);
+    if (!row) return rateFor(m, h, under(m, days));
     return payCents(hoursPay(m, row, worked(m, days))) / 100;
   }
   function payrollFigures(members, hours, period) {

@@ -4,7 +4,7 @@ import {} from './team/member-state.js?v=23';
 import {} from './team/venue-scope.js?v=7';
 import {} from './team/invitations.js?v=9';
 import {} from './team/roster-list.js?v=11';
-import {} from './team/pay-rule.js?v=2';
+import {} from './team/pay-rule.js?v=3';
 import {} from './team/former.js?v=2';
 import {} from './team/leaving.js?v=2';
 /* ═══════════════════════════════════════════════════════════════════════════
