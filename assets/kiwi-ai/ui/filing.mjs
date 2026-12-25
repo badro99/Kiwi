@@ -4,7 +4,7 @@
  * Le bouton ne dépose rien : Kiwi note que c'est fait (op « filed », functions/api/agent/save.js), ne le
  * rappelle plus, et reporte le crédit de TVA. Un doigt suffit pour revenir en arrière. */
 import { h, icon } from './dom.mjs';
-import { act } from './apply.mjs';
+import { act } from './act.mjs';
 
 /* Une question de l'entretien, posée depuis la fiche ; la réponse donnée, on revient à la même échéance. */
 const ask = (at, c, x) => [x.w('answerIt'), () => x.go('tax', { ask: at, id: c.id })];
@@ -14,6 +14,7 @@ const CHECK = {
   since: (k, c, x) => [x.w('k_since', { d: x.u.dy(k.day) })],
   days: (k, c, x) => [k.ok ? x.w('k_days', { n: x.u.n(k.sold) }) : x.w('k_quiet', { n: x.u.n(k.n), d: x.u.list(k.days.map((d) => x.u.d(d))) + (k.n > k.days.length ? '…' : '') }).replace('….', '…')],
   bills: (k, c, x) => (k.ok ? (k.n ? [x.w('k_bills', { n: x.u.n(k.n) })] : null) : [x.w('k_billsOut', { n: x.u.n((c.refused || []).filter((b) => b.fix).length || k.refused) })]),
+  ice: (k, c, x) => [x.w('k_ice', { a: x.u.list(k.names) })],
   credit: (k, c, x) => (k.ok ? [k.amount > 0 ? x.w('k_credit', { m: x.u.e(k.amount) }) : x.w('k_noCredit')] : [x.w('k_creditAsk'), ...ask('vatCredit', c, x)]),
   costs: (k, c, x) => [x.w('k_costs', { a: x.u.list(k.gaps.map((g) => x.w('g_' + g))) }), ...(x.host && x.host.page ? [x.w('fillIt'), () => x.openPage(k.gaps[0] === 'goods' ? 'menu' : k.gaps[0] === 'salaries' ? 'team' : 'charges')] : [])],
   family: (k, c, x) => [x.w('k_family', { m: x.u.m(k.each) }), ...ask('dependents', c, x)],

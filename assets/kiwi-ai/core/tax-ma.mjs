@@ -154,9 +154,14 @@ export const TVA_BOX = {
     'bank-1000': '142', 'asset-2000': '163', 'asset-1000': '160', 'import-2000': '145', 'import-1000': '149',
   },
 };
-const LEGAL_RATES = [2000, 1000];
+export const LEGAL_RATES = [2000, 1000];
 export const validIce = (s) => /^\d{15}$/.test(String(s || '').replace(/\s+/g, ''));
+/* Les deux derniers chiffres d'un ICE sont une clé : le nombre entier se divise par 97 (neuf ICE publiés sur neuf, 25 déc. 2026).
+ * Un chiffre mal lu ou mal tapé se voit donc tout de suite. */
+export const iceKey = (s) => validIce(s) && [...String(s).replace(/\s+/g, '')].reduce((r, d) => (r * 10 + +d) % 97, 0) === 0;
 
+/* Une facture à plusieurs taux : [{ rate, vatCents }]. Chaque taux est légal, la taxe fait le compte, et ce qu'elle suppose d'achats tient dans le total. */
+export const ratesFit = (rates, ttc, vat) => Array.isArray(rates) && rates.length > 0 && rates.every((r) => LEGAL_RATES.includes(r.rate) && r.vatCents > 0) && Math.abs(rates.reduce((t, r) => t + r.vatCents, 0) - vat) <= 100 && rates.reduce((t, r) => t + r.vatCents + Math.round(r.vatCents * 10000 / r.rate), 0) <= ttc + Math.max(100, Math.round(ttc / 500));
 /* Une facture peut-elle être déduite ce mois-ci ? `why` : ce qui l'empêche, `fix` : ce que le patron peut encore réparer. */
 export function checkBill(bill, period) {
   const why = [], b = bill || {}, vat = int(b.vatCents), ttc = int(b.ttcCents), day = period.to;
@@ -168,9 +173,10 @@ export function checkBill(bill, period) {
   else {
     /* Le taux lu sur la facture doit être un taux de la loi, à un dirham près sur la taxe. */
     const rate = LEGAL_RATES.find((r) => Math.abs(splitTtc(ttc, r).vat - vat) <= Math.max(100, Math.round(ttc / 500)));
-    if (!rate && !b.mixed) why.push('odd-rate');
+    if (!rate && !ratesFit(b.rates, ttc, vat)) why.push('odd-rate');
   }
-  if (!String(b.ref || '').trim()) why.push('no-ref');
+  /* Un ticket de caisse ne vaut facture que pour un particulier (art. 145-III) : il faut une facture au nom du commerce (art. 146, 106-I-9°). */
+  if (b.receipt) why.push('receipt'); else if (!String(b.ref || '').trim()) why.push('no-ref');
   if (!String(b.supplier || '').trim()) why.push('no-supplier');
   if (!validIce(b.ice)) why.push('no-ice');
   if (!b.paidOn) why.push('not-paid');
@@ -220,10 +226,12 @@ export function tvaReturn({ period, sales = [], exemptCents = 0, outCents = 0, b
       const canFix = c.fix && !why.includes('cash') && !why.includes('twice');
       refused.push({ ...b, why, fix: canFix }); lost += vat; if (canFix) fixable += vat; continue;
     }
-    const rate = rateOfBill(b), after = share(vat, prorata);
-    kept.push({ ...b, rate, htCents: int(b.ttcCents) - vat, afterCents: after });
-    put(TVA_BOX.buy[(b.family || 'goods') + '-' + rate] || (rate === 1000 ? '150' : '146'), int(b.ttcCents) - vat, after);
-    deductible += after;
+    /* Une ligne par taux, comme le relevé des déductions les demande ; la part sans taxe n'y figure pas. */
+    const parts = ratesFit(b.rates, int(b.ttcCents), vat) ? b.rates.map((r) => ({ rate: r.rate, vatCents: r.vatCents, htCents: Math.round(r.vatCents * 10000 / r.rate) })) : [{ rate: rateOfBill(b), vatCents: vat, htCents: int(b.ttcCents) - vat }];
+    for (const l of parts) {
+      const after = share(l.vatCents, prorata); kept.push({ ...b, ...l, ...(parts.length > 1 || b.rates ? { ttcCents: l.htCents + l.vatCents } : {}), afterCents: after });
+      put(TVA_BOX.buy[(b.family || 'goods') + '-' + l.rate] || (l.rate === 1000 ? '150' : '146'), l.htCents, after); deductible += after;
+    }
   }
   const exigible = Math.max(0, collected - int(withheldCents));
   const total = deductible + int(creditCents), raw = exigible - total, credit = Math.max(0, total - exigible);

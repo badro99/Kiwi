@@ -10,16 +10,16 @@ import { cardFor } from './cards.mjs';
 import { tabs, cap, btn } from './parts.mjs';
 import { say, sayRow, sayCause, writer } from '../core/say.mjs';
 import { nameOf } from '../core/names.mjs';
-import { callTools, photoOf, saveOne } from './net.mjs';
+import { callTools, photoOf, saveOne, sendPhoto } from './net.mjs';
 import { asker } from './ask.mjs';
 import { shelf, shelfKey } from './shelf.mjs';
 
 const MON = { fr: ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], ar: ['يناير', 'فبراير', 'مارس', 'أبريل', 'ماي', 'يونيو', 'يوليوز', 'غشت', 'شتنبر', 'أكتوبر', 'نونبر', 'دجنبر'] };
 class KiwiAi extends HTMLElement {
-  constructor() { super(); this.root = this.attachShadow({ mode: 'open' }); this.mem = { talk: null }; this.asker = asker(this); this.keys = (e) => this.key(e); }
+  constructor() { super(); this.root = this.attachShadow({ mode: 'open' }); this.mem = { talk: null }; this.shots = new Map(); this.asker = asker(this); this.keys = (e) => this.key(e); }
   /* Échap et Tab, où que soit le curseur : la page de derrière ne reprend jamais la main tant que Kiwi AI est ouvert. */
   key(e) {
-    if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); if (this.k.classList.contains('menu')) this.menu(false); else this.close(); return; } if (e.key !== 'Tab') return;
+    if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); if (this.big) this.view_(); else if (this.k.classList.contains('menu')) this.menu(false); else this.close(); return; } if (e.key !== 'Tab') return;
     const L = [...this.root.querySelectorAll('button, input, select, textarea, a[href]')].filter((b) => !b.disabled && b.offsetWidth && getComputedStyle(b).visibility !== 'hidden'), at = this.root.activeElement, first = L[0], last = L[L.length - 1]; if (!first) return;
     if (!at || (e.shiftKey ? at === first : at === last)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
   }
@@ -33,23 +33,23 @@ class KiwiAi extends HTMLElement {
       mon: (k) => MON[lang][+String(k).slice(5, 7) - 1] || k, day: (iso) => u.d(iso),
       say: (tool, r) => say(tool, r, lang), signalText: (r) => sayRow(r, lang), signal: (r, i) => signalRow(r, x, i === 0), cause: (k) => sayCause(k, lang),
       owed: (r) => { const k = r.key || r.what, a = nameOf('due', k, lang), b = nameOf('cat', k, lang); return a !== k ? a : b !== k ? b : cap(r.what); },
-      call: (calls, l = lang) => (o.call ? o.call(calls, l) : callTools(o, calls, l)), run: (name, args, label) => self.asker.direct(name, args, label), go: (v, arg) => self.go(v, arg), done: (r, el) => self.tick(r, el), copy: (t, el) => self.copy(t, el),
+      call: async (calls, l = lang) => { const r = await (o.call ? o.call(calls, l) : callTools(o, calls, l)); if (self.k) self.k.classList.toggle('staff', o.owner === false); return r; }, run: (name, args, label) => self.asker.direct(name, args, label), go: (v, arg) => self.go(v, arg), done: (r, el) => self.tick(r, el), copy: (t, el) => self.copy(t, el),
       host: this.o.host || null, pace: this.o.pace, owner: () => self.o.owner !== false, save: (body) => saveOne(o, body), keep: () => { const T = self.mem.talk; if (T && T.turns.length) self.saved(T); }, pending: (el) => { self.mem.act = el; }, redo: (c) => self.redo(c),
-      whatsapp: (phone, text) => window.open('https://wa.me/' + String(phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(text), '_blank', 'noopener'), billPhoto: (id) => photoOf(o, id), openPage: (page) => { const H = self.o.host; if (H && H.page) { self.close(); H.page(page); } }, fixBill: (b, key, value, el) => self.fixBill(b, key, value, el),
+      whatsapp: (phone, text) => window.open('https://wa.me/' + String(phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(text), '_blank', 'noopener'), billPhoto: (id) => photoOf(o, id), shot: (c) => self.shots.get(c.id) || null, attach: (id, url) => sendPhoto(o, id, url), view: (url) => self.view_(url), openPage: (page) => { const H = self.o.host; if (H && H.page) { self.close(); H.page(page); } }, fixBill: (b, key, value, el) => self.fixBill(b, key, value, el),
     };
     this.draw(); this.go(this.o.view || 'home'); document.documentElement.classList.add('kiwi-ai-open'); return this;
   }
   /* Une autre boutique, un autre compte, une autre langue : rien de l'écran d'avant ne reste. */
-  forget() { this.asker.stop(); this.mem = { talk: null }; this.homeEl = this.tax = this.W = this.card = this.book = this.said = null; if (this.o) delete this.o.owner; }
+  forget() { this.asker.stop(); this.mem = { talk: null }; this.shots.clear(); this.homeEl = this.tax = this.W = this.card = this.book = this.said = null; if (this.o) delete this.o.owner; }
   close() { this.asker.stop(); this.root.replaceChildren(); document.documentElement.classList.remove('kiwi-ai-open'); this.remove(); if (this.o.onclose) this.o.onclose(); }
   draw() {
     const x = this.x, rtl = x.lang === 'ar', style = h('style', null, CSS);
     this.view = h('div', { class: 'view' }); this.seg = tabs([x.w('today'), x.w('taxes')], (i) => this.go(i ? 'tax' : 'home'));
     this.stage = h('main', { class: 'stage' }, h('header', { class: 'top' }, h('button', { type: 'button', class: 'ib back', 'aria-label': x.w('back'), onclick: () => this.go('home') }, icon('arrow_back')), h('span', { class: 'brand' }, mark(), h('b', null, 'Kiwi AI')), this.seg, h('button', { type: 'button', class: 'ib hist', 'aria-label': x.w('menuT'), title: x.w('menuT'), onclick: () => this.menu(true) }, icon('history')), h('button', { type: 'button', class: 'ib', 'aria-label': x.w('close'), onclick: () => this.close() }, icon('close'))), this.view);
-    this.input = h('textarea', { rows: 1, dir: rtl ? 'rtl' : 'ltr', placeholder: x.w('placeholder'), 'aria-label': x.w('placeholder'), oninput: () => this.grow(), onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.submit(); } } });
-    this.form = h('form', { class: 'ask', onsubmit: (e) => { e.preventDefault(); this.submit(); } }, h('button', { type: 'button', class: 'ib', 'aria-label': x.w('photo'), title: x.w('photo') }, icon('photo_camera')), this.input, h('button', { type: 'button', class: 'ib mic', 'aria-label': x.w('speak'), title: x.w('speak') }, icon('mic')), this.send = h('button', { type: 'submit', class: 'go', 'aria-label': x.w('send') }, icon('arrow_upward'), icon('stop_circle', 'halt')));
+    this.input = h('textarea', { rows: 1, dir: rtl ? 'rtl' : 'ltr', placeholder: x.w('placeholder'), 'aria-label': x.w('placeholder'), oninput: () => this.grow(), onpaste: (e) => this.dropped(e, e.clipboardData), onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.submit(); } } });
+    this.form = h('form', { class: 'ask', onsubmit: (e) => { e.preventDefault(); this.submit(); } }, h('button', { type: 'button', class: 'ib cam', 'aria-label': x.w('photo'), title: x.w('photo'), onclick: () => this.pick() }, icon('photo_camera')), this.file = h('input', { type: 'file', accept: 'image/*,application/pdf', multiple: true, hidden: true, tabindex: -1, onchange: () => { const L = [...this.file.files]; this.file.value = ''; if (L.length) this.asker.photos(L); } }), this.input, h('button', { type: 'button', class: 'ib mic', 'aria-label': x.w('speak'), title: x.w('speak') }, icon('mic')), this.send = h('button', { type: 'submit', class: 'go', 'aria-label': x.w('send') }, icon('arrow_upward'), icon('stop_circle', 'halt')));
     this.rail = h('aside', { class: 'rail' }, h('div', { class: 'rb' }, mark(), h('b', null, 'Kiwi AI')), h('button', { type: 'button', class: 'new', onclick: () => { this.asker.stop(); this.mem.talk = null; this.menu(false); this.go('talk'); this.input.focus(); } }, icon('add'), x.w('newAsk')), h('nav', null, this.navs = [['home', 'today', 'today'], ['tax', 'account_balance', 'taxes']].map(([v, ic, k]) => h('button', { type: 'button', 'data-v': v, onclick: () => { this.menu(false); this.go(v); } }, ic === 'today' ? icon('today') : icon('account_balance'), x.w(k)))), h('h4', null, x.w('past')), this.past = h('div', { class: 'past' }, h('p', null, x.w('noPast'))), h('div', { class: 'priv' }, icon('lock'), h('span', null, h('b', null, x.w('privateOn')), h('small', null, x.w('privateText'))), this.sw = h('button', { type: 'button', role: 'switch', 'aria-checked': 'false', 'aria-label': x.w('privateOn'), onclick: () => this.flip() })));
-    this.k = h('div', { class: 'k', dir: rtl ? 'rtl' : 'ltr', lang: x.lang, 'data-mode': this.o.dark ? 'dark' : 'light', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Kiwi AI' }, h('div', { class: 'scrim', onclick: () => this.menu(false) }), this.rail, this.stage, h('div', { class: 'veil' }), this.form); this.root.replaceChildren(style, this.k); this.sync(); this.drawPast();
+    this.k = h('div', { class: 'k', dir: rtl ? 'rtl' : 'ltr', lang: x.lang, 'data-mode': this.o.dark ? 'dark' : 'light', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Kiwi AI', ondragover: (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); }, ondrop: (e) => this.dropped(e, e.dataTransfer) }, h('div', { class: 'scrim', onclick: () => this.menu(false) }), this.rail, this.stage, h('div', { class: 'veil' }), this.form); this.root.replaceChildren(style, this.k); this.sync(); this.drawPast();
     this.stage.addEventListener('scroll', () => this.k.classList.toggle('scrolled', this.stage.scrollTop > 12), { passive: true });
   }
   grow() { const t = this.input; t.dir = t.value.trim() ? 'auto' : this.k.dir; t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; this.form.classList.toggle('full', !!t.value.trim()); }
@@ -74,13 +74,27 @@ class KiwiAi extends HTMLElement {
 
   /* La question monte en haut de l'écran, la réponse s'écrit dessous. */
   toEnd(a, soft) { if (soft) return; requestAnimationFrame(() => { const top = a.box.previousElementSibling || a.box; this.stage.scrollTo({ top: Math.max(0, top.offsetTop - 76), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); }
+  /* Ce qui attend une réponse se voit en entier, bouton compris, au-dessus de la barre. */
+  reveal(el) { requestAnimationFrame(() => { const over = el.getBoundingClientRect().bottom - this.form.getBoundingClientRect().top + 14; if (over > 0) this.stage.scrollBy({ top: over, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); }
   submit() { if (this.asker.busy() && !this.input.value.trim()) return this.asker.stop(); const t = this.input.value.trim(); if (!t) return; this.input.value = ''; this.grow(); if (matchMedia('(hover: none)').matches) this.input.blur(); this.asker.ask(t); }
   working(on) { this.form.classList.toggle('busy', on); this.send.setAttribute('aria-label', this.x.w(on ? 'stop' : 'send')); }
 
+  /* ── les photos : choisies, collées ou déposées ── */
+  pick() { this.file.click(); }
+  dropped(e, data) { const L = [...((data && data.files) || [])]; if (!L.length) return; e.preventDefault(); if (this.o.owner !== false) this.asker.photos(L); }
+  /* Une photo en grand ; un doigt l'agrandit là où il touche, un autre la rend entière. */
+  view_(url) {
+    if (this.big) { this.big.remove(); this.big = null; if (!url) return; } if (!url) return; const x = this.x, img = h('img', { src: url, alt: '' }), pane = h('div', { class: 'pane' }, img), was = this.root.activeElement;
+    img.addEventListener('click', (e) => { const b = img.getBoundingClientRect(), fx = (e.clientX - b.left) / b.width, fy = (e.clientY - b.top) / b.height, on = this.big.classList.toggle('near'); if (on) { pane.scrollLeft = img.offsetWidth * fx - pane.clientWidth / 2; pane.scrollTop = img.offsetHeight * fy - pane.clientHeight / 2; } });
+    const shut = h('button', { type: 'button', class: 'ib', 'aria-label': x.w('close'), onclick: () => { this.view_(); if (was && was.isConnected) was.focus({ preventScroll: true }); } }, icon('close')); pane.addEventListener('click', (e) => { if (e.target === pane) shut.click(); });
+    this.big = h('div', { class: 'viewer', role: 'dialog', 'aria-modal': 'true', 'aria-label': x.w('theBill') }, pane, shut); this.k.append(this.big); shut.focus({ preventScroll: true });
+  }
+
   /* ── le mode privé : la même clé que l'assistant d'avant, un choix par compte ── */
   cloudKey() { const a = String(this.o.account || '').trim().toLowerCase(); return a ? 'kiwiAiCloud:' + a : 'kiwiAiCloud'; }
-  cloud() { if (window.KiwiNativePrivacy) { try { return window.KiwiNativePrivacy.allowed() ? true : sessionStorage.getItem('kiwi:native:ai-consent:v1') === 'denied' ? false : null; } catch (_) { return null; } } let v = this.said; try { v = localStorage.getItem(this.cloudKey()) || v; } catch (_) { /* mémoire seule */ } return v === 'on' ? true : v === 'off' ? false : null; }
-  setCloud(yes) { this.said = yes == null ? null : yes ? 'on' : 'off'; try { if (yes == null) localStorage.removeItem(this.cloudKey()); else localStorage.setItem(this.cloudKey(), this.said); } catch (_) { /* mémoire seule */ } this.sync(); }
+  /* « on » : le oui de l'assistant d'avant, qui ne parlait que des questions. Une photo redemande, avec un texte qui la nomme. */
+  cloud(what = 'ask') { if (window.KiwiNativePrivacy) { try { return window.KiwiNativePrivacy.allowed() ? true : sessionStorage.getItem('kiwi:native:ai-consent:v1') === 'denied' ? false : null; } catch (_) { return null; } } let v = this.said; try { v = localStorage.getItem(this.cloudKey()) || v; } catch (_) { /* mémoire seule */ } return v === 'all' ? true : v === 'on' ? (what === 'ask' ? true : null) : v === 'off' ? false : null; }
+  setCloud(yes) { this.said = yes == null ? null : yes ? 'all' : 'off'; try { if (yes == null) localStorage.removeItem(this.cloudKey()); else localStorage.setItem(this.cloudKey(), this.said); } catch (_) { /* mémoire seule */ } this.sync(); }
   sync() { this.sw.setAttribute('aria-checked', String(this.cloud() === false)); }
   /* Rouvrir l'IA repasse toujours par le texte qui dit ce qui part. */
   async turnOn(then) { if (window.KiwiNativePrivacy) { const ok = await window.KiwiNativePrivacy.show(); this.sync(); if (ok && then) then(); return; } this.setCloud(null); if (then) then(); }

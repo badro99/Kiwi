@@ -14,6 +14,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { atlas, nour, seed, NOW } from './world.mjs';
+import { real } from './clock.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const VIEWS = {
@@ -25,7 +26,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function openStage({ ai = false, browser = true, verbose = false, now = NOW } = {}) {
   if (ai) process.env.KIWI_STACK_AI = typeof ai === 'string' ? ai : path.join(ROOT, 'tools/kiwi-ai/cf.mjs'); else delete process.env.KIWI_STACK_AI;
-  const offset = now - Date.now();
+  const offset = now - real();
   const { startNight } = await import('../service-night/stack.mjs');
   const lib = await import('../../functions/auth/_lib.js');
   const night = await startNight({ copy: false, clockOffsetMs: offset, verbose });
@@ -76,7 +77,7 @@ export async function openStage({ ai = false, browser = true, verbose = false, n
       try { for (const [k, v] of Object.entries(entries)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); } catch (_) {}
       try { Object.defineProperty(navigator.serviceWorker, 'register', { value: () => new Promise(() => {}), configurable: true }); } catch (_) {}
       window.open = (u) => { (window.__opened = window.__opened || []).push(String(u)); return null; };
-    }, { kiwiDemos: '0', kiwiLang: lang, ...storage }, now - Date.now());
+    }, { kiwiDemos: '0', kiwiLang: lang, ...storage }, now - real());
     const d = { page, ctx, errors, close: () => ctx.close().catch(() => {}) };
     d.until = async (fn, arg = null, ms = 15000) => { const t0 = Date.now(); let v; for (;;) { try { v = await page.evaluate(fn, arg); if (v) return v; } catch (_) {} if (Date.now() - t0 > ms) return v; await sleep(120); } };
     await page.goto(base + url, { waitUntil: 'domcontentloaded' });

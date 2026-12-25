@@ -4,10 +4,11 @@
  * Un prix s'écrit par les fonctions du tableau de bord (x.host, assets/kiwi-ai/host.js) : elles seules savent
  * publier la carte et le catalogue. Le reste passe par /api/agent/save. Une fiche garde son état (c.state) :
  * rouvrir la conversation demain montre « c'est fait », pas un second bouton. */
-import { h, icon, mark } from './dom.mjs';
-import { big, box, btn, evenNote, gain, row } from './parts.mjs';
+import { h, icon } from './dom.mjs';
+import { big, box, evenNote, gain, row } from './parts.mjs';
 import { breakEven } from '../core/even.mjs';
-import { CATEGORIES, METHODS } from '../../expenses/engine.js';
+import { act, said, sent } from './act.mjs';
+import { expense } from './expense.mjs';
 
 const WAITS = [700, 1100, 1800, 3000, 5000, 9000], LATER = [20000, 45000];
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms)), same = (a, b) => (typeof a === 'boolean' || typeof b === 'boolean' ? a === b : Math.abs(a - b) < 0.005);
@@ -27,34 +28,6 @@ export async function change(x, kind, rows, on = () => {}) {
   return { s: 'late', ...out, later: (async () => { for (const ms of LATER) { await sleep(ms * k); if (await ok()) return true; } return false; })() };
 }
 
-const OOPS = { offline: 'offline', right: 'noRight', nohost: 'noHost', busy: 'busySave', full: 'booksFull' };
-/* Le bouton et ce qu'il devient. o : { label, ic, kind, run(on) → { s, … }, undo(state, on) → { s }, done, undoLabel, again }.
- * done : un mot, ou une fonction de l'état. plain : annulé, on retrouve le bouton. quiet : « applique », tapé, ne le presse pas.
- * c : la fiche qui garde l'état ; onstate : la fiche se redessine autour (un curseur qu'on range, par exemple). */
-export function act(c, x, o) {
-  const el = h('div', { class: 'act', role: 'status' }), w = (k, v) => x.w(k, v); let busy = false;
-  const line = (cls, ic, text, ...more) => { const [a, b] = String(text).split('\n'); return h('div', { class: ['state', cls] }, ic, h('span', null, h('b', null, a), b ? h('small', null, b) : null), ...more); }, small = (label, go) => h('button', { type: 'button', class: 'undo', onclick: go }, label), fine = (t) => h('p', { class: 'fine' }, t);
-  const set = (s) => { c.state = s; draw(); if (o.onstate) o.onstate(s); x.keep(); };
-  async function go(fn, last) {
-    if (busy) return; busy = true; const was = c.state; draw('busy'); let r; try { r = await fn((s) => draw(s)); } catch (_) { r = { s: 'failed' }; } busy = false; const { later, ...s } = r;
-    if (last) { if (s.s === 'done' || s.s === 'late') set({ s: 'undone' }); else { c.state = { ...was, note: s.s }; draw(); } return; }
-    set(s); if (later) later.then((ok) => { if (ok && c.state === s) set({ ...s, s: 'done' }); });
-  }
-  const press = () => go(o.run), undo = () => go((on) => o.undo(c.state, on), true);
-  function draw(now) {
-    const st = c.state || {}, s = now || st.s, main = () => btn(typeof o.label === 'function' ? o.label() : o.label, { kind: o.kind || 'solid', ic: o.ic || 'check', onclick: press }), oops = (text, ...more) => h('div', { class: 'oops' }, icon(s === 'offline' ? 'cloud_off' : 'info'), h('span', null, text), ...more);
-    const why = () => { const m = st.moved || [], one = m.length === 1 && m[0]; return one && typeof one.now === 'number' ? w('stalePrice', { m: x.u.m(one.now) }) : w('staleMany'); };
-    const kids = s === 'busy' || s === 'wait' ? [line('work', mark('work'), w(s === 'busy' ? 'saving' : 'waitTill'))]
-      : s === 'done' ? [line('ok', icon('check_circle'), typeof o.done === 'function' ? o.done(st) : w(o.done || 'noted', { n: (st.rows || []).length || 1 }), o.undo ? small(w(o.undoLabel || 'undo'), undo) : null), st.moved && st.moved.length ? fine(w('skipped', { n: st.moved.length })) : null, st.note ? fine(w(st.note === 'stale' ? 'cannotUndo' : OOPS[st.note] || 'saveFailed')) : null]
-        : s === 'late' ? [line('late', icon('schedule'), w('tillLate'))] : s === 'undone' && !o.plain ? [line('', icon('undo'), w('undone'), small(w('redo'), press))]
-          : s === 'stale' ? [oops(why(), o.again ? btn(w('refresh'), { cls: 'sm', onclick: o.again }) : null)]
-            : s === 'nohost' ? [oops(w('noHost'), x.host && x.host.page ? btn(w('openPage'), { cls: 'sm', onclick: () => x.openPage('menu') }) : null)] : s === 'right' ? [oops(w('noRight'))] : s && s !== 'undone' ? [oops(w(OOPS[s] || 'saveFailed')), main()] : [main()];
-    el.replaceChildren(...kids.filter(Boolean));
-  }
-  /* Taper « applique » ou « annule » juste après la fiche vaut le bouton (ui/ask.mjs). */
-  Object.assign(el, { press, undo, redraw: () => { if (!busy) draw(); }, can: () => (busy || el.hidden ? null : !c.state || c.state.s === 'undone' ? 'press' : c.state.s === 'done' && o.undo ? 'undo' : null) });
-  draw(); if (!o.quiet) x.pending(el); return el;
-}
 
 /* Une liste de changements : chaque ligne s'enlève d'un doigt. */
 const FEW = 5;
@@ -91,28 +64,12 @@ const K = {
     const A = act(c, x, { ic: c.on ? 'visibility' : 'visibility_off', label: () => x.w(c.on ? 'putBack' : 'takeOff', { n: n() }), run: (on) => change(x, 'avail', P.chosen(), on), undo: undoOf('avail', x), done: c.on ? 'backOn' : 'offNow', again: () => x.redo(c), onstate: () => P.draw() });
     return box(c.category || x.w(c.on ? 'backT' : 'offT'), { x, cls: 'propose' }, P.list, c.on ? null : h('p', { class: 'fine' }, x.w('offNote')), A);
   },
-  expense: (c, x) => box(x.w('expenseT'), { x, cls: 'propose' }, ...spend(c, x)),
+  expense,
   reminder: (c, x) => box(x.w('reminderT'), { x, cls: 'propose' }, h('p', { class: 'saying', dir: 'auto' }, c.row.text), h('div', { class: 'under tight' }, h('span', { class: 'delta flat' }, icon('schedule'), c.day || x.u.d(c.row.day))), keepIt(c, x, 'reminder', { text: c.row.text, day: c.row.day }, 'keepReminder')),
   note: (c, x) => box(x.w('noteT'), { x, cls: 'propose' }, h('p', { class: 'saying', dir: 'auto' }, c.row.text), keepIt(c, x, 'note', { text: c.row.text }, 'keepNote')),
 };
 /* Un rappel, une note, un objectif : une ligne dans la mémoire de Kiwi AI. */
-const said = (r) => ({ s: r.ok ? 'done' : r.error === 'offline' ? 'offline' : r.status === 403 ? 'right' : r.error === 'full' ? 'full' : r.error === 'busy' ? 'busy' : 'failed' }), sent = async (x, body) => said(await x.save(body));
 const keepIt = (c, x, op, body, label) => act(c, x, { label: x.w(label), run: () => sent(x, { op, id: 'k_' + c.id, ...body }), undo: () => sent(x, { op, id: 'k_' + c.id, off: true }) });
 export const keepGoal = (c, x) => act(c, x, { ic: 'flag', label: x.w('keepGoal'), done: 'goalKept', run: () => sent(x, { op: 'goal', month: c.month, amount: c.goal }), undo: () => sent(x, { op: 'goal', month: c.month, amount: c.kept ?? null }) });
 
-/* Une dépense, tapée ou lue sur une photo : tout se corrige avant d'enregistrer. */
-const cents = (t) => { const v = Number(String(t).replace(/[\s\u202f\u00a0]/g, '').replace(',', '.')); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) : NaN; };
-function spend(c, x) {
-  const r = c.row, plain = (v) => (v ? String(v / 100).replace('.', x.lang === 'en' ? '.' : ',') : ''), F = {}, hint = h('p', { class: 'fine hint', role: 'alert' }); let A = null;
-  const field = (k, label, el, cls) => { F[k] = el; el.addEventListener('input', pull); return h('label', { class: ['fld', cls] }, h('span', null, label), open(el)); };
-  const input = (v, a = {}) => h('input', { type: 'text', value: v, autocomplete: 'off', ...a }), pick = (v, L, name) => { const s = h('select', null, L.map((k) => h('option', { value: k }, name(k)))); s.value = v; return s; }, open = (el) => (el.tagName === 'SELECT' ? h('span', { class: 'sel' }, el, icon('expand_more')) : el);
-  function pull() { r.amountCents = cents(F.amount.value); r.vatCents = F.vat.value.trim() ? cents(F.vat.value) : 0; r.supplier = F.supplier.value.trim(); r.date = F.date.value; r.category = F.category.value; r.method = F.method.value; r.note = F.note.value.trim(); check(); }
-  const bad = () => (!(r.amountCents > 0) ? 'needAmount' : !r.date || r.date > x.today ? 'needDate' : !(r.vatCents >= 0) || r.vatCents >= r.amountCents ? 'needVat' : !r.method ? 'needMethod' : null);
-  const check = () => { const b = bad(); hint.textContent = b ? x.w(b) : ''; hint.hidden = !b; if (A) A.hidden = !!b; }, lock = (on) => Object.values(F).forEach((e) => { e.disabled = on; });
-  const form = h('div', { class: 'spend' }, field('amount', `${x.w('total')} (${x.cur})`, input(plain(r.amountCents), { inputmode: 'decimal', dir: 'ltr' }), 'lead'), field('supplier', x.w('supplierIs'), input(r.supplier || '', { dir: 'auto', maxlength: 80 })), field('date', x.w('dateIs'), h('input', { type: 'date', value: r.date, max: x.today })), field('category', x.w('kindIs'), pick(r.category, CATEGORIES, (k) => x.u.name('cat', k))), field('method', x.w('paidWith'), pick(r.method, r.method ? METHODS : ['', ...METHODS], (k) => (!k ? x.w('choose') : k === 'other' ? x.w('otherWay') : x.u.name('pay', k)))), field('vat', x.w('vatIn'), input(plain(r.vatCents), { inputmode: 'decimal', dir: 'ltr', placeholder: x.w('ifWritten') })), field('note', x.w('refOrNote'), input(r.note || '', { dir: 'auto', maxlength: 200 })));
-  /* Le même identifiant à chaque appui : un doigt de trop n'enregistre pas la facture deux fois. */
-  if (!c.key) c.key = 'kai_' + c.id + Math.random().toString(36).slice(2, 7);
-  A = act(c, x, { label: x.w('saveExpense'), done: 'inBooks', run: async () => { pull(); const s = await x.save({ op: 'expense', id: c.key, row: { ...r, source: r.source === 'scan' ? 'scan' : 'manual' } }); if (s.ok && x.photo) x.photo(c); return said(s); }, undo: () => sent(x, { op: 'expense', id: c.key, off: true }), onstate: (s) => lock(!!s && s.s === 'done') });
-  if (c.state && c.state.s === 'done') lock(true); check(); return [form, c.twin ? h('div', { class: 'note warn' }, icon('warning'), h('span', null, x.w('twin'))) : null, hint, A];
-}
 export const proposal = (c, x) => (K[c.kind] ? K[c.kind](c, x) : null);

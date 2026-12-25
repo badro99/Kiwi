@@ -31,6 +31,7 @@ export async function identity(shop) {
 const SAY = {
   rate: () => 'Le taux de TVA de la boutique n’est pas connu : ce montant n’est pas utilisable.', finished: (c) => `La période court encore, jusqu’au ${long(c.day)}.`, since: (c) => `Kiwi n’a que les ventes depuis le ${long(c.day)} : ajoutez celles d’avant.`,
   days: (c) => `Aucune vente enregistrée : ${c.days.map((d) => dayName(d, 'fr', { week: false })).join(', ')}${c.n > c.days.length ? '…' : ''}. À vérifier.`, bills: (c) => `${c.refused} facture${c.refused > 1 ? 's ne sont pas comptées' : ' n’est pas comptée'} : voir le tableau.`, credit: () => 'Le crédit de TVA de la dernière déclaration n’est pas connu.',
+  ice: (c) => `ICE à revoir, un chiffre semble faux : ${c.names.join(', ')}.`,
   cap: (c) => `Le chiffre d’affaires dépasse le plafond de ${c.cap.toLocaleString('fr-FR')} MAD.`, nopay: (c) => `Aucun salaire noté pour ${c.names.join(', ')}.`, nohours: (c) => `Aucune heure pointée pour ${c.names.join(', ')}.`,
 };
 const warnings = (checks) => (checks || []).filter((c) => !c.ok && SAY[c.id]).map((c) => SAY[c.id](c));

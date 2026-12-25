@@ -20,7 +20,22 @@ export async function photoOf(o, id) {
   return { type: String(r.headers.get('content-type') || '').split(';')[0], bytes: new Uint8Array(await r.arrayBuffer()) };
 }
 
-/* La seule porte vers l'IA. on(événement) reçoit { step } { text } { reset } { card } { done } { error }. Dans l'app iPhone,
+/* Une photo lue par l'IA : { papers, turn }, ou { error }. Un refus dans l'app iPhone arrive en NotAllowedError. */
+export async function readBill(o, body, signal) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 70000), off = () => ctl.abort(); signal.addEventListener('abort', off);
+  try { const r = await (o.fetch || fetch)('/api/ai/bill', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ merchant: o.merchant, ...body }), signal: ctl.signal }), j = await r.json().catch(() => ({})); return r.ok && Array.isArray(j.papers) ? j : { error: r.status === 429 ? 'quota' : r.status === 422 ? 'unreadable' : r.status === 503 ? 'busy' : 'failed' }; }
+  catch (e) { return { error: e && e.name === 'NotAllowedError' ? 'refused' : typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : ctl.signal.aborted ? 'busy' : 'failed' }; } finally { clearTimeout(timer); signal.removeEventListener('abort', off); }
+}
+/* La photo d'une dépense déjà enregistrée : envoyée, puis attachée. Annulée entre-temps, elle repart. */
+export async function sendPhoto(o, id, url) {
+  const at = `/api/expenses/receipt?merchant=${encodeURIComponent(o.merchant)}&id=${encodeURIComponent(id)}`, go = (init) => (o.fetch || fetch)(at, { credentials: 'same-origin', ...init });
+  try {
+    const bytes = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0)), r = await go({ method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: bytes }); if (!r.ok) return false;
+    const s = await saveOne(o, { op: 'photo', id }); if (s.error === 'gone') await go({ method: 'DELETE' }); return s.ok;
+  } catch (_) { return false; }
+}
+
+/* Une question à l'IA. on(événement) reçoit { step } { text } { reset } { card } { done } { error }. Dans l'app iPhone,
  * la feuille de consentement s'ouvre d'elle-même sur ce chemin (app/src/native-privacy.js) ; un refus arrive en NotAllowedError. */
 export async function streamChat(o, body, on, signal) {
   const r = await (o.fetch || fetch)('/api/ai/chat', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ merchant: o.merchant, ...body }), signal });

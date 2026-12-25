@@ -2,7 +2,8 @@
  * en arabe : un | deux | trois à dix | onze et plus. {n}, {m}… sont remplis par w(). */
 import { TAX_WORDS } from './words-tax.mjs';
 import { FILE_WORDS } from './words-files.mjs';
-const W = { ...TAX_WORDS, ...FILE_WORDS,
+import { SCAN_WORDS } from './words-scan.mjs';
+const W = { ...TAX_WORDS, ...FILE_WORDS, ...SCAN_WORDS,
   /* l'accueil */
   hello: ['Bonjour', 'Hello', 'صباح الخير'], evening: ['Bonsoir', 'Good evening', 'مساء الخير'], salesToday: ['Vos ventes aujourd’hui', 'Your sales today', 'مبيعاتك اليوم'], salesTodayShort: ['Aujourd’hui', 'Today', 'اليوم'],
   usualDay: ['qu’un {d} habituel à cette heure', 'than a usual {d} at this time', 'مقارنة بيوم {d} عادي في هذا الوقت'], sameDay: ['Comme un {d} habituel à cette heure', 'Like a usual {d} at this time', 'مثل يوم {d} عادي في هذا الوقت'], moreThan: ['{p} de plus', '{p} more', '{p} أكثر'], lessThan: ['{p} de moins', '{p} less', '{p} أقل'],
@@ -58,5 +59,5 @@ const side = (lang) => (lang === 'en' ? 1 : lang === 'ar' || lang === 'dj' ? 2 :
 /* un | deux | trois à dix | onze et plus, comme on compte en arabe ; ailleurs : un | plusieurs. */
 export function form(forms, n, lang) { if (forms.length < 2) return forms[0]; const k = Math.abs(n); if (side(lang) === 2) { const i = k === 1 ? 0 : k === 2 ? 1 : k >= 3 && k <= 10 ? 2 : 3; return forms[Math.min(i, forms.length - 1)]; } return k < 2 && !(side(lang) === 1 && k !== 1) ? forms[0] : forms[forms.length - 1]; }
 const numOf = (s) => Number(String(s == null ? '' : s).replace(/[\s\u202f\u00a0]/g, '').replace(/,(?=\d{3}\b)/g, '').replace(',', '.').replace('\u2212', '-').replace(/[^\d.-]/g, '')) || 0;
-export const words = (lang) => (key, vars) => { const v = W[key]; if (!v) return key; let s = v[side(lang)]; if (s.includes('|')) s = form(s.split('|'), numOf(vars && vars.n), lang); return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m)) : s; };
+export const words = (lang) => (key, vars) => { const v = W[key]; if (!v) return key; let s = v[side(lang)]; if (!side(lang)) s = s.replace(/ (?=[?!:;»])/g, '\u00a0').replace(/« /g, '«\u00a0'); if (s.includes('|')) s = form(s.split('|'), numOf(vars && vars.n), lang); return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m)) : s; };
 export { W as WORDS };

@@ -50,7 +50,8 @@ function drawerOf(who, terminal, sales, list) {
   return out;
 }
 const phone = (r) => '06' + String(r.int(10000000, 99999999));
-const ice = (n) => '00' + String(1523400000000 + n * 7919).slice(0, 13);
+/* Un ICE inventé mais bien formé : quinze chiffres, les deux derniers sont la clé (le tout se divise par 97). */
+const ice = (n) => { const b = ('00' + String(1523400000000 + n * 7919)).slice(0, 13); return b + String((97 - Number(BigInt(b + '00') % 97n)) % 97).padStart(2, '0'); };
 
 /* ── Café Atlas ─────────────────────────────────────────────────────────── */
 const CATS = [['c_matin', 'Petit-déjeuner'], ['c_plats', 'Plats'], ['c_snack', 'Snacks'], ['c_bois', 'Boissons'], ['c_dess', 'Desserts']];

@@ -21,7 +21,8 @@ export const fill = (el, ...kids) => { el.replaceChildren(); return put(el, kids
 const FLIP = new Set(['arrow_forward', 'arrow_back', 'chevron_right', 'chevron_left', 'north_east', 'send', 'reply', 'trending_up', 'trending_down', 'list', 'sort']);
 export const icon = (name, cls) => { if (!ICONS[name]) console.error('icône absente du fichier : ' + name); return h('svg', { class: ['ic', FLIP.has(name) && 'flip', cls], viewBox: '0 -960 960 960', 'aria-hidden': 'true' }, h('path', { d: ICONS[name] || '' })); };
 /* **gras**, sauts de ligne et listes (« - », « 1. ») ; le reste est du texte nu. */
-const bold = (line) => line.split(/\*\*(.+?)\*\*/g).map((s, j) => (j % 2 ? h('b', null, s) : s));
+const tie = (s) => s.replace(/ (?=[?!:;»])/g, '\u00a0').replace(/« /g, '«\u00a0'); /* un signe ne commence jamais une ligne */
+const bold = (line) => tie(line).split(/\*\*(.+?)\*\*/g).map((s, j) => (j % 2 ? h('b', null, s) : s));
 export function rich(text) {
   const out = []; for (const para of String(text || '').split(/\n{2,}/)) {
     let lines = [], list = null; const flush = () => { if (lines.length) out.push(h('p', null, lines.flatMap((l, i) => [i ? h('br') : null, ...bold(l)]))); lines = []; };

@@ -3,6 +3,7 @@
 import { h, icon, mark, rich } from './dom.mjs';
 import { cardFor } from './cards.mjs';
 import { btn } from './parts.mjs';
+import { shotButton } from './scan.mjs';
 import { follow, starters } from '../core/next.mjs';
 
 const STEP = { sales: 's_sales', why_changed: 's_why', item: 's_item', menu_review: 's_menu', stock: 's_stock', profit: 's_money', margin_trend: 's_money', expenses: 's_money', supplier_prices: 's_money', cash_ahead: 's_money', calc: 's_money', team: 's_team', cancellations: 's_team', salary: 's_team', shop_info: 's_shop', customers: 's_people', forecast: 's_ahead', goal: 's_ahead', taxes: 's_tax', tax_rule: 's_tax', today_list: 's_sales' };
@@ -12,7 +13,8 @@ export function talkView(x, old = null, shop = null) {
   const T = { el, list, user, answer, id: (old && old.id) || Date.now().toString(36) + Math.random().toString(36).slice(2, 6), turns: [], prev: null, keep, said };
   /* Une page vide accueille : quoi demander, et de quoi commencer d'un doigt. */
   let blank = old ? null : h('div', { class: 'blank' }, mark('xl'), h('h2', null, x.w('askWhat')), h('div', { class: 'asks' }, h('div', null, starters(shop || {}, x.lang).map((s) => h('button', { type: 'button', onclick: () => x.run(s.name, s.args, s.label) }, icon(s.icon), h('span', null, s.label)))))); if (blank) list.append(blank);
-  function user(text) { if (blank) { blank.remove(); blank = null; } const b = h('div', { class: 'me' }, h('div', { class: 'bubble', dir: 'auto' }, String(text).replace(/ ([?!:;»])/g, '\u00a0$1'))); list.append(b); return b; }
+  /* pics : combien de photos partent avec. Une conversation rouverte n'a plus les images : elle garde le mot. */
+  function user(text, pics = 0) { if (blank) { blank.remove(); blank = null; } const shots = Array.from({ length: pics }, () => shotButton(x)), b = h('div', { class: 'me' }, pics ? h('div', { class: ['shots', pics > 1 && 'many'] }, shots.map((s) => s.el)) : h('div', { class: 'bubble', dir: 'auto' }, String(text).replace(/ ([?!:;»])/g, '\u00a0$1'))); b.shots = shots; list.append(b); return b; }
   /* Ce qu'on garde d'un échange : de quoi comprendre « et hier ? », de quoi rouvrir la conversation demain. */
   function keep(t) { T.turns.push(t); if (t.calls.length) T.prev = { calls: t.calls, focus: t.focus || null, lang: t.lang }; }
   /* Les trois derniers échanges, pour l'IA. */
@@ -23,7 +25,7 @@ export function talkView(x, old = null, shop = null) {
     let text = null, last = null; const quiet = () => { M.classList.remove('work'); step.replaceChildren(); };
     const chips = (L) => { if (!L.length) return; const row = h('div', { class: 'next' }, L.map((s) => h('button', { type: 'button', class: s.cls, onclick: s.go }, s.label))); if (last) last.before(row); else body.append(row); };
     const me = {
-      box, step(name) { if (box.classList.contains('ok')) return; step.replaceChildren(h('span', null, stepName(name, x))); },
+      box, step(name) { me.tell(stepName(name, x)); }, tell(t) { if (box.classList.contains('ok')) return; step.replaceChildren(h('span', null, t)); },
       say(t) { if (!text) { if (!t) return; text = h('div', { class: 'say', dir: 'auto' }); body.prepend(text); } text.hidden = !t; text.replaceChildren(...rich(t)); },
       card(c) { const k = cardFor(c, x); if (k) { k.classList.add('in'); body.append(k); } return k; },
       note(n) { body.append(n); }, chips,

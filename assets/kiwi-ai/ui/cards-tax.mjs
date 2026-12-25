@@ -16,7 +16,8 @@ const files = (kind, c, x, formats) => fileActs({ kind, from: c.from || c.month 
 
 /* Une facture refusée : pourquoi, combien elle vaut, et de quoi la réparer sur place. */
 export function bill(b, x) {
-  const key = ['no-ref', 'no-ice', 'no-supplier'].find((k) => b.why.includes(k)), el = h('div', { class: ['fix', !b.fix && 'lost'] });
+  /* Un ticket de caisse se répare aussi : la vraie facture arrivée, son numéro suffit. */
+  const key = b.why.includes('receipt') ? 'no-ref' : ['no-ref', 'no-ice', 'no-supplier'].find((k) => b.why.includes(k)), el = h('div', { class: ['fix', !b.fix && 'lost'] });
   const base = row({ name: b.supplier || x.w('noSupplier'), sub: `${x.u.d(b.date)} · ${x.u.list(b.why.map((k) => x.u.name('refused', k)))}`, val: x.u.e(b.vat), side: x.w(b.fix ? 'toWin' : 'lost') });
   if (!b.fix || !key) return put1(el, base);
   const input = h('input', { type: 'text', inputmode: key === 'no-ice' ? 'numeric' : 'text', maxlength: key === 'no-ice' ? 15 : 40, placeholder: x.w(key === 'no-ice' ? 'iceHint' : key === 'no-ref' ? 'refHint' : 'supplierHint'), 'aria-label': x.w('complete'), dir: 'ltr' });

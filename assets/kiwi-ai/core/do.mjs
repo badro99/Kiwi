@@ -14,7 +14,7 @@ import { wages } from './money.mjs';
 import { profileOf } from './tax-who.mjs';
 
 const WAIT = 'prepared, nothing is changed yet: the owner confirms with the button on the card';
-const idOf = (s) => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return 'p' + h.toString(36); };
+export const idOf = (s) => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return 'p' + h.toString(36); };
 /* Les articles nommés, chacun avec son prix quand il en a un : « le café à 14 et le thé à 12 ». */
 const named = (a) => (Array.isArray(a.items) && a.items.length ? a.items : a.item != null ? [a.item] : []).slice(0, 40).map((x) => (x && typeof x === 'object' ? { name: String(x.name || ''), price: Number(x.price) > 0 ? Number(x.price) : null } : { name: String(x), price: null })).filter((x) => x.name);
 const names = (a) => named(a).map((x) => x.name);

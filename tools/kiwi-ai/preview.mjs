@@ -19,6 +19,8 @@ import { words } from '../../assets/kiwi-ai/core/known.mjs';
 import { fake } from './fake-ai.mjs';
 import { build, buildFiles } from '../build-kiwi-ai.mjs';
 import { onRequestPost as saveRoute } from '../../functions/api/agent/save.js';
+import { onRequestPost as billRoute } from '../../functions/api/ai/bill.js';
+import * as receipts from '../../functions/api/expenses/receipt.js';
 import { makeSession, SESS_COOKIE } from '../../functions/auth/_lib.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), TYPE = { '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
@@ -30,6 +32,11 @@ const PLAY = [
 ];
 const script = (q) => { if (/quota/i.test(q)) return { status: 429 }; if (/occup/i.test(q)) return { status: 503 }; if (/panne/i.test(q)) return { f: fake({ throw: 500 }) }; const l = PLAY.find(([re]) => re.test(q)); return { f: fake(...(l ? l.slice(1) : [{ pace: 25, text: 'Je regarde vos ventes et je reviens vers vous.' }])) }; };
 const P2 = { sent: [], model: [], old: 0 };
+/* Les photos de factures. SEEN : ce que le vrai modèle a répondu pour les factures d'essai (bills.mjs) ; `reads` : ce qu'il répondra
+ * aux prochaines, un nom de SEEN, une réponse à lui, ou { status }. La réserve de photos vit en mémoire. */
+export const SEEN = JSON.parse(fs.readFileSync(new URL('./bills-seen.json', import.meta.url), 'utf8'));
+export const store = () => { const m = new Map(); return { all: m, put: async (k, v, o) => { m.set(k, { v: Buffer.from(v), o }); }, get: async (k) => (m.has(k) ? { body: m.get(k).v, httpMetadata: (m.get(k).o || {}).httpMetadata } : null), head: async (k) => (m.has(k) ? { key: k } : null), delete: async (k) => { m.delete(k); } }; };
+export const eye = (next) => ({ run: async (model, p) => { const a = next(model, p); if (a && a.wait) await new Promise((r) => setTimeout(r, a.wait)); const v = a && a.wait ? a.say : a; if (v && v.status) throw Object.assign(new Error(v.error || 'essai ' + v.status), { status: v.status }); return { choices: [{ message: { content: typeof v === 'string' && !SEEN[v] ? v : JSON.stringify(SEEN[v] || v) } }], usage: { prompt_tokens: 1959, completion_tokens: 200 } }; } });
 /* La caisse d'essai : ce que les fonctions du tableau de bord écrivent quand un prix change ou qu'un article se retire.
  * delay : le temps que la copie met à partir ; mode « lost » : elle ne part jamais, « refuse » : l'écriture échoue. */
 export function writeTill(db, merchant, kind, rows) {
@@ -40,6 +47,10 @@ export function writeTill(db, merchant, kind, rows) {
 /* now : un autre jour que ce 24 décembre, pour voir l’écran d’un mois de janvier. */
 export async function openPreview({ owner = true, now = NOW } = {}) {
   const workshop = await buildFiles(), code = await build(workshop), L = await localShops(), KEY = 'banc-apercu-kiwi-ai-secret-01', till = { delay: 900, mode: '', got: [] };
+  const MEDIA = store(), reads = [], seen = [], cookieOf = async (merchant) => `${SESS_COOKIE}=${await makeSession('acc-' + Object.values(L.shops).find((x) => x.merchant === merchant).key, KEY, 0, 'f'.repeat(32))}`;
+  const env = { ...L.env, AUTH_SECRET: KEY, MEDIA, AI: eye((model, p) => { seen.push({ model, p }); return reads.length ? reads.shift() : 'boissons'; }) };
+  /* Une vraie route, avec une vraie session du patron de ce commerce. */
+  const real = async (r, fn, method, url, merchant, body, type = 'application/json') => { const a = await fn({ env, request: new Request('https://kiwi.test' + url, { method, headers: { 'content-type': type, cookie: await cookieOf(merchant) }, body }) }); r.statusCode = a.status; r.setHeader('content-type', a.headers.get('content-type') || 'application/json'); return r.end(Buffer.from(await a.arrayBuffer())); }, whole = async (q) => { const L2 = []; for await (const c of q) L2.push(c); return Buffer.concat(L2); };
   const srv = http.createServer(async (q, r) => {
     const u = new URL(q.url, 'http://x');
     if (u.pathname === '/api/agent/tool') { let s = ''; for await (const c of q) s += c; const b = JSON.parse(s), shop = await openShop(L.env, b.merchant, { now }), results = []; for (const c of b.calls) { try { results.push(await lookup(shop, c.name, c.args, b.lang, { owner, may: async () => true })); } catch (e) { console.error('✗', c.name, e); results.push({ ask: 'failed' }); } } r.setHeader('content-type', 'application/json'); return r.end(JSON.stringify({ ok: true, owner, results })); }
@@ -47,10 +58,13 @@ export async function openPreview({ owner = true, now = NOW } = {}) {
       let s = ''; for await (const c of q) s += c; const b = JSON.parse(s); till.got.push(b); if (till.mode === 'refuse') { r.statusCode = 500; return r.end('{}'); }
       if (till.mode !== 'lost') setTimeout(() => writeTill(L.db, b.merchant, b.kind, b.rows), till.delay); return r.end('{}');
     }
-    /* La vraie route d'écriture, avec une vraie session du patron de ce commerce. */
-    if (u.pathname === '/api/agent/save') {
-      let s = ''; for await (const c of q) s += c; const acc = 'acc-' + Object.values(L.shops).find((x) => x.merchant === JSON.parse(s).merchant).key, a = await saveRoute({ env: { ...L.env, AUTH_SECRET: KEY }, request: new Request('https://kiwi.test/api/agent/save', { method: 'POST', headers: { 'content-type': 'application/json', cookie: `${SESS_COOKIE}=${await makeSession(acc, KEY, 0, 'f'.repeat(32))}` }, body: s }) });
-      r.statusCode = a.status; r.setHeader('content-type', 'application/json'); return r.end(await a.text());
+    /* Écrire, lire une photo de facture, garder la photo : les vraies routes. */
+    if (u.pathname === '/api/agent/save' || u.pathname === '/api/ai/bill') { const b = await whole(q); return real(r, u.pathname.endsWith('save') ? saveRoute : billRoute, 'POST', u.pathname, JSON.parse(b).merchant, b); }
+    if (u.pathname === '/api/expenses/receipt') {
+      const m = u.searchParams.get('merchant'), path_ = u.pathname + u.search; if (q.method === 'POST') { if (till.photo === 'refuse') { r.statusCode = 503; return r.end('{}'); } return real(r, receipts.onRequestPost, 'POST', path_, m, await whole(q), q.headers['content-type']); } if (q.method === 'DELETE') return real(r, receipts.onRequestDelete, 'DELETE', path_, m);
+      if (await MEDIA.head(`private/expenses/${m}/${u.searchParams.get('id')}.jpg`)) return real(r, receipts.onRequestGet, 'GET', path_, m);
+      /* Les factures du commerce d'essai ont toutes la même petite image. */
+      r.setHeader('content-type', 'image/png'); return r.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64'));
     }
     /* La vraie boucle (recherches, masque, chiffres vérifiés) avec un faux modèle : ce que l'écran reçoit est ce qu'il recevra. */
     if (u.pathname === '/api/ai/chat') {
@@ -60,8 +74,6 @@ export async function openPreview({ owner = true, now = NOW } = {}) {
     }
     /* `old` : combien de fois le cache rend encore l'ancien fichier, juste après une mise en ligne. */
     if (u.pathname === '/assets/kiwi-ai/kiwi-ai-files.js') { r.setHeader('content-type', 'text/javascript; charset=utf-8'); return r.end(P2.old-- > 0 ? 'export const make = () => { throw new Error("ancien"); }; export const PRINT="hancien";' : workshop); }
-    /* La photo d'une facture : la même petite image pour toutes. */
-    if (u.pathname === '/api/expenses/receipt') { r.setHeader('content-type', 'image/png'); return r.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')); }
     if (u.pathname === '/kiwi-ai.js') { r.setHeader('content-type', 'text/javascript; charset=utf-8'); return r.end(code); }
     if (u.pathname === '/') { r.setHeader('content-type', 'text/html; charset=utf-8'); return r.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="/assets/fonts/legacy-faces.css"><body style="margin:0;background:#ddd"><script src="/kiwi-ai.js"></script>'); }
     if (u.pathname === '/favicon.ico') return r.end();
@@ -80,10 +92,12 @@ export async function openPreview({ owner = true, now = NOW } = {}) {
     p.run = async (name, args, label) => { await p.evaluate(([n, a, l]) => document.querySelector('kiwi-ai').asker.direct(n, a, l), [name, args, label]); await p.settle(); };
     /* Écrire dans la vraie boîte et envoyer, comme un doigt. */
     p.ask = async (text, wait = true) => { await p.in((root, app, t) => { app.input.value = t; app.grow(); app.form.requestSubmit(); }, text); if (wait) await p.settle(); };
-    p.settle = async (ms = 900) => { await p.waitForFunction(() => { const r = document.querySelector('kiwi-ai').shadowRoot; return !r.querySelector('.mark.work, .wait'); }, { timeout: 20000 }).catch(() => errors.push('toujours en attente')); await new Promise((s) => setTimeout(s, ms)); };
+    /* Des photos choisies avec le bouton : le vrai champ de fichier, de vrais fichiers. */
+    p.photo = async (files, wait = true) => { const f = (await p.evaluateHandle(() => document.querySelector('kiwi-ai').file)).asElement(); await f.uploadFile(...[].concat(files)); if (wait) await p.settle(); };
+    p.settle = async (ms = 900) => { await p.waitForFunction(() => { const r = document.querySelector('kiwi-ai').shadowRoot; return !r.querySelector('.mark.work, .wait:not(.shot)'); }, { timeout: 20000 }).catch(() => errors.push('toujours en attente')); await new Promise((s) => setTimeout(s, ms)); };
     await p.settle(1100); return p;
   }
-  return { base, chrome, page, L, till, sent: P2.sent, model: P2.model, aged: (n) => { P2.old = n; }, stop: async () => { await chrome.close(); srv.close(); } };
+  return { base, chrome, page, L, till, env, MEDIA, reads, seen, sent: P2.sent, model: P2.model, aged: (n) => { P2.old = n; }, stop: async () => { await chrome.close(); srv.close(); } };
 }
 /* Les photos : [nom, réglages, geste] */
 export const SHOTS = [

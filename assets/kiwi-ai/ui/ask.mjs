@@ -1,4 +1,4 @@
-/* Kiwi AI · une question tapée, dictée, ou un bouton.
+/* Kiwi AI · une question tapée, dictée, un bouton, ou une photo (scan.mjs).
  *
  * 1. Le navigateur lit la question (core/intent.mjs), le serveur de Kiwi calcule, la phrase s'écrit ici : aucune IA.
  * 2. Ce que les règles ne savent pas lire part à l'IA (/api/ai/chat), si la personne l'a permis ; on le demande une fois.
@@ -6,6 +6,7 @@
 import { h, icon } from './dom.mjs';
 import { btn } from './parts.mjs';
 import { streamChat } from './net.mjs';
+import { scanner } from './scan.mjs';
 import { understand } from '../core/intent.mjs';
 import { answer, hint } from '../core/brain.mjs';
 import { starters } from '../core/next.mjs';
@@ -25,7 +26,7 @@ const online = () => typeof navigator === 'undefined' || navigator.onLine !== fa
 
 export function asker(app) {
   let now = null; const w = (k, v) => app.x.w(k, v);
-  function begin(text) { stop(); app.go('talk'); const T = app.talk(); T.user(text); const run = { T, a: T.answer(), ctl: new AbortController() }; now = run; app.working(true); app.toEnd(run.a); return run; }
+  function begin(text, pics = 0) { stop(); app.go('talk'); const T = app.talk(), me = T.user(text, pics), run = { T, a: T.answer(), ctl: new AbortController(), shots: me.shots }; now = run; app.working(true); app.toEnd(run.a); return run; }
   const end = (run) => { if (now === run) { now = null; app.working(false); } };
   function stop() { if (!now) return; const run = now; now = null; app.working(false); run.ctl.abort(); run.a.halt(); }
   const gone = (run) => run.ctl.signal.aborted;
@@ -60,11 +61,11 @@ export function asker(app) {
   }
 
   /* La permission : dans l'app iPhone, sa propre feuille s'ouvre au premier envoi ; ailleurs, la nôtre, une fois par compte. */
-  function allowed(run) {
-    if (window.KiwiNativePrivacy) return true; const c = app.cloud(); if (c != null) return c;
+  function allowed(run, what = 'ask') {
+    if (window.KiwiNativePrivacy) return true; const c = app.cloud(what); if (c != null) return c; const it = { ask: ['aiTitle', 'aiText', 'aiAlso'], photo: ['aiTitlePhoto', 'aiTextPhoto', 'aiAlsoPhoto'] }[what];
     return new Promise((ok) => {
-      const pick = (yes) => { box.remove(); run.a.rest(false); app.setCloud(yes); ok(yes); }, box = h('section', { class: 'card agree' }, h('span', { class: 'ri' }, icon('verified_user')), h('div', null, h('h3', null, w('aiTitle')), h('p', null, w('aiText')), h('p', { class: 'fine' }, w('aiOnce'), ' ', h('a', { href: '/privacy.html', target: '_blank', rel: 'noopener' }, w('aiPolicy')))), h('div', { class: 'acts' }, btn(w('aiYes'), { kind: 'solid', onclick: () => pick(true) }), btn(w('aiNo'), { onclick: () => pick(false) })));
-      run.a.rest(true); run.a.note(box); app.toEnd(run.a, true); run.ctl.signal.addEventListener('abort', () => { box.remove(); ok(null); });
+      const pick = (yes) => { box.remove(); run.a.rest(false); app.setCloud(yes); ok(yes); }, box = h('section', { class: 'card agree' }, h('span', { class: 'ri' }, icon('verified_user')), h('div', null, h('h3', null, w(it[0])), h('p', null, w(it[1])), h('p', null, w(it[2])), h('p', { class: 'fine' }, w('aiOnce'), ' ', h('a', { href: '/privacy.html', target: '_blank', rel: 'noopener' }, w('aiPolicy')))), h('div', { class: 'acts' }, btn(w('aiYes'), { kind: 'solid', onclick: () => pick(true) }), btn(w('aiNo'), { onclick: () => pick(false) })));
+      run.a.rest(true); run.a.note(box); app.reveal(box); run.ctl.signal.addEventListener('abort', () => { box.remove(); ok(null); });
     });
   }
   async function cloud(run, q, U) {
@@ -89,5 +90,7 @@ export function asker(app) {
     if (r && r.text && !r.parts.some((p) => p.r.ask)) { show(run, r.parts, `${w(why === 'alone' ? 'closest' : why)}\n\n${r.text}`, turn); if (on.length) run.a.chips(on); return; }
     show(run, [], w(why), turn); run.a.chips([...on, ...starters(app.card || {}, app.x.lang).slice(0, 4).map((s) => ({ label: s.label, go: () => direct(s.name, s.args, s.label) }))]);
   }
-  return { ask, direct, stop, busy: () => !!now };
+  /* Une photo lue : ses fiches (celles déjà à l'écran ne se redessinent pas), et la conversation qui les garde. */
+  function record(run, cards, text, turn, shown = 0) { const { a, T } = run; a.say(text); cards.slice(shown).forEach((c) => a.card(c)); a.done(null); T.keep({ q: turn.q, text, lang: turn.lang, calls: [], cards, focus: null }); app.saved(T); }
+  return { ask, direct, stop, busy: () => !!now, photos: scanner(app, { begin, end, gone, allowed, record }) };
 }

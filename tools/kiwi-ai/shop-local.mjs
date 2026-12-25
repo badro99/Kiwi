@@ -1,5 +1,6 @@
 /* Kiwi AI · une boutique d'essai ouverte directement sur sqlite, sans serveur : les recherches se testent en une seconde.
  *   const { shop, T } = await localShop('atlas');   shop : _shop-data.js ; T : le corrigé (truths.mjs) */
+import './clock.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';

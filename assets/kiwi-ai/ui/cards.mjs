@@ -7,7 +7,8 @@ import { keyed } from '../core/names.mjs';
 import { TAX } from './cards-tax.mjs';
 import { SHOP } from './cards-shop.mjs';
 import { FILES } from './files.mjs';
-import { act, change, keepGoal, priceList, proposal, undoOf } from './apply.mjs';
+import { act } from './act.mjs';
+import { change, keepGoal, priceList, proposal, undoOf } from './apply.mjs';
 
 
 /* Le nom court et le nom entier d'un point de courbe. */
