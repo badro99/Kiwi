@@ -33,6 +33,16 @@ import { covers } from '../../../assets/kiwi-ai/core/channel.mjs';
 const parse = (s, /** @type {any} */ d = null) => { try { const v = JSON.parse(s); return v == null ? d : v; } catch (_) { return d; } };
 const str = (v, n = 80) => String(v == null ? '' : v).slice(0, n);
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+/* Un vieux document garde parfois une ligne vide, un article sans nom, une liste devenue autre chose. C'est écarté ici, une fois : plus loin, un
+ * article est un objet qui a un nom, un stock a une unité (« unité », comme la page Stock), une recette a des quantités. */
+const things = (L) => (Array.isArray(L) ? L.filter((x) => x && typeof x === 'object' && !Array.isArray(x)) : []), object = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+const named = (L) => things(L).filter((x) => /^(?:string|number)$/.test(typeof x.name) && String(x.name).trim()).map((x) => (typeof x.name === 'string' ? x : { ...x, name: String(x.name) }));
+const each = (o, fn) => Object.fromEntries(Object.entries(object(o)).map(([k, v]) => [k, fn(object(v))]));
+const CLEAN = {
+  stock: (d) => ({ ...d, items: named(d.items).map((x) => (x.unit && typeof x.unit === 'string' ? x : { ...x, unit: 'unité' })) }),
+  costs: (d) => ({ ...d, recipes: each(d.recipes, (r) => ({ ...r, lines: things(r.lines).map((l) => ({ ...l, qty: num(l.qty) })) })) }),
+  hours: (d) => ({ ...d, week: each(d.week, (x) => ({ ...x, periods: things(x.periods) })), exceptions: things(d.exceptions).map((x) => ({ ...x, periods: things(x.periods) })) }),
+};
 
 /* Quatre ans et un mois de charges au plus, comme la règle partagée (_overheads.js, 1 500 jours). */
 const MAX_COST_DAYS = 1490;
@@ -156,21 +166,22 @@ export async function openShop(env, merchant, /** @type {any} */ { now = Date.no
         UNION ALL SELECT ${h}COALESCE(method, '') AS m, 0 AS a, 0 AS n, -b AS r FROM s WHERE rf = 1${w.sql} AND b < 0
         UNION ALL SELECT ${h}'credit' AS m, 0 AS a, 0 AS n, b - c AS r FROM s WHERE rf = 1${w.sql} AND b - c > 0) GROUP BY ${time ? 'h, ' : ''}m ORDER BY cents DESC`, [...w.args, ...w.args, ...w.args, ...w.args]); return time ? timed(r) : r; }),
     /* La première vente : avant elle, Kiwi ne sait rien. */
-    firstDay: () => once('first', async () => { const r = await rows(`SELECT MIN(ts) AS t FROM sales WHERE merchant IN (${mine.map(() => '?').join(',')}) AND void_ts IS NULL`, ...mine); return r[0] && r[0].t ? businessDate(r[0].t, cutoff, zone) : null; }),
+    firstDay: () => once('first', async () => { const r = await rows(`SELECT MIN(ts) AS t FROM sales WHERE merchant IN (${mine.map(() => '?').join(',')}) AND void_ts IS NULL AND ts <= ?`, ...mine, now); return r[0] && r[0].t ? businessDate(r[0].t, cutoff, zone) : null; }),
     /* Les tickets annulés, par personne et moyen. */
     voids: async ({ from, to, hours: within1 }) => { const r = await rows(`SELECT COALESCE(NULLIF(void_actor_id, ''), seller_id, '') AS id, MAX(COALESCE(NULLIF(seller_name, ''), void_actor, '')) AS name, COALESCE(method, '') AS method, COUNT(*) AS n,
         SUM(COALESCE(amount_cents, amount * 100)) AS cents, MIN(CAST(ts / 3600000 AS INTEGER)) AS h0, MAX(CAST(ts / 3600000 AS INTEGER)) AS h1
       FROM sales WHERE merchant = ? AND void_ts IS NOT NULL AND ts >= ? AND ts < ? GROUP BY id, COALESCE(method, '')${within1 ? ', CAST(ts / 3600000 AS INTEGER)' : ''}`, merchant, start(from), start(addBusinessDays(to, 1))); return within1 ? r.filter((x) => inHours(hoursOf(within1), cutoff)(clock(x.h0).hour)) : r; },
 
-    /* Les noms que les ventes portent, vendeurs et annulations, équipe ou pas : pour les cacher au modèle (_mask.js), jamais pour les montrer. */
-    sellers: () => once('sellers', async () => (await rows("SELECT DISTINCT COALESCE(NULLIF(seller_name, ''), void_actor) AS n FROM sales WHERE merchant = ? AND ts >= ? AND COALESCE(NULLIF(seller_name, ''), void_actor, '') <> '' LIMIT 80", merchant, now - 120 * 864e5)).map((r) => str(r.n, 80)).filter(Boolean)),
-    doc: (feature) => once('d' + feature, async () => parse(((await rows('SELECT data FROM store_docs WHERE merchant = ? AND feature = ?', merchant, feature))[0] || {}).data, null)),
+    /* Tous les noms que les ventes portent, vendeurs et annulations, équipe ou pas, depuis la première : une question peut remonter à quelqu'un parti
+     * il y a deux ans, et la réponse d'avant l'écrit. Pour les cacher au modèle (_mask.js), jamais pour les montrer. */
+    sellers: () => once('sellers', async () => { const at = mine.map(() => '?').join(','); return (await rows(`SELECT DISTINCT n FROM (SELECT seller_name AS n FROM sales WHERE merchant IN (${at}) UNION SELECT void_actor FROM sales WHERE merchant IN (${at}) AND void_ts >= 0) WHERE n <> ''`, ...mine, ...mine)).map((r) => str(r.n, 80)).filter(Boolean); }),
+    doc: (feature) => once('d' + feature, async () => { const d = parse(((await rows('SELECT data FROM store_docs WHERE merchant = ? AND feature = ?', merchant, feature))[0] || {}).data, null); return CLEAN[feature] && d ? CLEAN[feature](object(d)) : d; }),
     /* Un plat archivé n'est plus à la carte, mais ses ventes restent lisibles sous son nom (`old`). « Épuisé jusqu'à 18 h » finit à 18 h. */
     menu: () => once('menu', async () => {
       const d = parse(((await rows('SELECT data FROM menus WHERE merchant = ?', merchant))[0] || {}).data); if (!d || !Array.isArray(d.items)) return null;
-      const all = d.items.filter((i) => i && typeof i === 'object'); return { ...d, items: all.filter((i) => !i.archived).map((i) => (i.avail === false && i.availUntil > 0 && i.availUntil <= now ? { ...i, avail: true } : i)), old: all.filter((i) => i.archived).map((i) => i.name) };
+      const all = named(d.items); return { ...d, cats: things(d.cats), items: all.filter((i) => !i.archived).map((i) => (i.avail === false && i.availUntil > 0 && i.availUntil <= now ? { ...i, avail: true } : i)), old: all.filter((i) => i.archived).map((i) => i.name) };
     }),
-    catalog: () => once('catalog', () => soft(async () => { const r = await loadParts(db, merchant, await db.prepare('SELECT data FROM catalogs WHERE merchant = ?').bind(merchant).first()), c = r && r.data ? parse(r.data) : null; return c && under(c); }, null)),
+    catalog: () => once('catalog', () => soft(async () => { const r = await loadParts(db, merchant, await db.prepare('SELECT data FROM catalogs WHERE merchant = ?').bind(merchant).first()), c = r && r.data ? parse(r.data) : null; return c && under({ ...object(c), products: named(c.products), variants: things(c.variants), categories: named(c.categories), moves: things(c.moves) }); }, null)),
     /* Le coût d'une unité, le même que dans les Rapports : { id: {…}, name: {…} } en dirhams. */
     unitCosts: () => once('uc', async () => { const o = { id: {}, name: {} }; for (const r of await costs()) if (r.k != null) (r.t === 'i' ? o.id : o.name)[r.t === 'i' ? r.i : r.n] = r.k; return o; }),
     /* La TVA du ticket (Réglages) et les taux datés par rayon (Mois comptable). */

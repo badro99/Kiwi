@@ -30,6 +30,7 @@ const EVERY = /^(?:all|every ?thing|tout(?:e?s?)?|menu|carte|toute la carte|ال
 /* Les articles visés : ceux qu'on nomme, un rayon entier, ou toute la carte. Un nom inconnu n'est jamais « tout ». */
 function aimed(all, a) {
   const asked = names(a), some = (n) => all.slice(0, n).map((x) => x.name);
+  if (!all.length) throw noItem(asked[0] || a.category || '', all);   // rien en vente encore : ni « tout », ni un rayon
   if (a.category && !asked.length) {
     /* « Boissons, Desserts » : deux rayons, sauf si un rayon porte ce nom-là en entier. */
     const cats = shelvesOf(all), full = cats.find((x) => fold(x) === fold(a.category)), want = full ? [full] : String(a.category).split(',').map((x) => x.trim()).filter(Boolean), hit = want.map((w) => match(w, cats)[0] || null);

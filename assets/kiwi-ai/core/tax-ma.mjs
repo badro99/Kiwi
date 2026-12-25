@@ -116,6 +116,11 @@ export function rule(id, day) {
   return r;
 }
 const val = (id, day) => rule(id, day).value;
+/* Le SMIG brut d'un mois entier. Il court jusqu'au décret suivant : quand l'année n'a pas encore le sien, c'est le dernier connu, et `year` dit de quand il est. */
+export function smigMonth(day) {
+  const L = TABLE.filter((x) => x.id === 'smig.heure').sort((a, b) => (a.from < b.from ? 1 : -1)), r = L.find((x) => x.from <= day) || L[L.length - 1];
+  return { cents: r.value * val('smig.heuresMois', day), year: r.to && day > r.to ? +r.from.slice(0, 4) : null };
+}
 /* Ce qu'un écran affiche sous un chiffre : le texte, l'article, le lien, et le doute s'il y en a un. */
 export function sourceOf(id, day) {
   const r = rule(id, day), s = SOURCES[r.src.ref];

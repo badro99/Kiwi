@@ -5,7 +5,7 @@
  * tableau de bord sait faire : écrire un prix dans la carte ou le catalogue, ouvrir une page.
  *
  * Ses boutons sont ceux d'assets/agent.js, qui passe toujours son propre tiroir (`classic`) : il s'ouvre à la place de Kiwi AI quand
- * celui-ci ne peut pas, soit la démonstration locale, la vue équipe, le mode confidentialité (chiffres
+ * celui-ci ne peut pas, soit la démonstration locale, un commerce hors du Maroc, la vue équipe, le mode confidentialité (chiffres
  * masqués, que cette page-ci ne masquerait pas), ou un fichier qui ne charge pas.
  * localStorage.kiwiAi = 'classic' garde l'ancien partout, sans mise en ligne. */
 (function () {
@@ -18,7 +18,9 @@
   const scoped = () => { try { const p = new URLSearchParams(location.search); return p.has('op') || p.has('merchant'); } catch (_) { return false; } };
   const dark = () => html.dataset.theme === 'dark', role = () => String(W.__kiwiRole || mem('kiwiRole') || '');
   const paid = () => { try { return !W.KiwiSubscription || W.KiwiSubscription.active(); } catch (_) { return true; } };
-  const can = () => mem('kiwiAi') !== 'classic' && real() && !!slug() && paid() && !/kiwi-privacy-(?:mode|pending)/.test(html.className) && ['', 'owner', 'manager'].includes(role());
+  /* Sa monnaie et ses impôts sont ceux du Maroc : un commerce d'ailleurs garde l'ancien assistant (assets/country-catalog.js). */
+  const abroad = () => { const c = W.KiwiConfig && W.KiwiConfig.countryProfile; return [c && c.code, html.getAttribute('data-kiwi-country')].some((x) => x && x !== 'MA'); };
+  const can = () => mem('kiwiAi') !== 'classic' && real() && !!slug() && paid() && !abroad() && !/kiwi-privacy-(?:mode|pending)/.test(html.className) && ['', 'owner', 'manager'].includes(role());
 
   /* ── le fichier : demandé une fois, redemandé s'il s'est perdu en route ── */
   const address = (more) => new URL(`${APP}?v=${PRINT}${more || ''}`, document.baseURI).href;

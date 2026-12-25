@@ -58,8 +58,9 @@ export async function onRequestPost({ request, env: base, waitUntil }) {
   const work = (async () => {
     try {
       out.write(enc.encode(': kiwi\n\n')).catch(() => { gone = true; });
-      const shop = await openShop(env, door.merchant, { buckets: door.buckets }), soft = (p, d) => p.then((x) => x || d, () => d);
-      const [W, clients, debtors, team, sellers, memo] = await Promise.all([words(shop, {}, lang, door.owner ? {} : { suppliers: false, clients: false, tax: false }).then((r) => r.card), soft(shop.clients(), []), soft(shop.debtors(), []), soft(shop.team(), { members: [] }), soft(shop.sellers(), []), door.owner ? soft(shop.memo(), {}) : {}]);
+      const shop = await openShop(env, door.merchant, { buckets: door.buckets }), soft = (p, d) => p.then((x) => x || d, () => d), sure = (p, d) => p.then((x) => x || d);
+      /* Les carnets où chercher les noms à cacher : si l'un d'eux ne se lit pas, la question ne part pas, et le navigateur garde sa lecture. */
+      const [W, clients, debtors, team, sellers, memo] = await Promise.all([words(shop, {}, lang, door.owner ? {} : { suppliers: false, clients: false, tax: false }).then((r) => r.card), sure(shop.clients(), []), sure(shop.debtors(), []), sure(shop.team(), { members: [] }), sure(shop.sellers(), []), door.owner ? soft(shop.memo(), {}) : {}]);
       const notes = (Array.isArray(memo.notes) ? memo.notes : []).map((n) => String((n && n.text) || n || '').slice(0, 200)).filter(Boolean).slice(-8);
       /* Tous ceux qu'il faut cacher : l'équipe, ceux qui sont partis, et les vendeurs que seules les ventes connaissent. */
       const people = { clients: [...clients, ...debtors].map((c) => c.name), team: [...[...team.members, ...(team.left || [])].map((m) => m.name), ...sellers] };

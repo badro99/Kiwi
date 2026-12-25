@@ -33,7 +33,7 @@ const matching = (cost, avg, rate) => cost / (1 - avg / 100) * (1 + rate / 100);
 /* Jamais plus de 10 % d'un coup : le prix qui rejoint la moyenne en une fois ferait fuir les habitués. */
 const ideaPrice = (price, cost, avg, rate) => roundPrice(Math.min(price * 1.1, matching(cost, avg, rate)));
 async function soldRows(shop, vat, all) {
-  const from = [add(shop.today, -90), await shop.firstDay()].sort().pop(), days = list(from, add(shop.today, -1)).length || 1, L = new Map(group(await shop.lines({ from, to: add(shop.today, -1) })).map((x) => [fold(x.k), x]));
+  const from = [add(shop.today, -90), (await shop.firstDay()) || ''].sort().pop(), days = list(from, add(shop.today, -1)).length || 1, L = new Map(group(await shop.lines({ from, to: add(shop.today, -1) })).map((x) => [fold(x.k), x]));
   const rows = all.map((x) => { const l = L.get(fold(x.name)), q = l ? l.q : 0, price = vat.ht(x.price, x.cat), cost = x.cost ?? (l && l.costed && l.q ? l.cost / 100 / l.q : null), rev = l ? vat.ht(l.net, x.cat) / 100 : 0, m = cost == null ? null : rev - (l ? cost * l.q : 0); return { ...x, q, rev, ttc: l ? l.net / 100 : 0, cost, unit: cost == null ? null : price - cost, rate: cost == null ? null : (price - cost) / price * 100, total: m, month: m == null ? null : m / days * 30.4 }; });
   return { rows, days };
 }
@@ -120,6 +120,7 @@ async function whatIfAll(shop, a, vat, from, to) {
 
 /* La carte passée en revue : retirer, revoir le prix, pousser. Sur 90 jours. */
 export async function menuReview(shop, a = {}) {
+  if (!(await shop.firstDay())) throw new Ask('no-sales-yet');
   const vat = await vatOf(shop), { rows, days } = await soldRows(shop, vat, (await goods(shop)).filter((x) => x.on));
   const byCat = new Map(); for (const x of rows) { const c = byCat.get(x.cat) || []; c.push(x); byCat.set(x.cat, c); }
   const sumQ = rows.reduce((t, x) => t + x.q, 0) || 1, avgQ = sumQ / (rows.length || 1), known = rows.filter((x) => x.rate != null), /** @type {any} */ avgRate = share(rows);

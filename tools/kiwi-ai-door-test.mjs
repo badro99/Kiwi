@@ -10,6 +10,7 @@ import { NOW } from './kiwi-ai/world.mjs';
 import { openShop } from '../functions/api/agent/_shop-data.js';
 import { lookup } from '../functions/api/agent/_door.js';
 import { TOOLS } from '../assets/kiwi-ai/core/tools.mjs';
+import { say } from '../assets/kiwi-ai/core/say.mjs';
 import { onRequestPost } from '../functions/api/agent/tool.js';
 import { makeSession, tillToken, employeeToken, SESS_COOKIE, TILL_COOKIE, EMPLOYEE_COOKIE } from '../functions/auth/_lib.js';
 
@@ -92,5 +93,15 @@ await test('une boutique de 240 articles ne pose pas plus de questions à la bas
   const shop = await openShop(B.env, m, { now: NOW }), sold = new Map(); for (const t of B.db.prepare('SELECT ts, lines FROM sales WHERE merchant = ? AND void_ts IS NULL AND amount > 0 ORDER BY ts').all(m)) for (const l of JSON.parse(t.lines || '[]')) sold.set(l.bn || l.n, shop.businessDay(t.ts));
   const some = [...sold.keys()].slice(0, 12), last = await shop.lastSold([...some, 'Modèle 30']); assert.ok(some.length > 5); for (const k of some) assert.equal(last.get(k), sold.get(k), k); assert.equal(last.has('Modèle 30'), false);
   assert.ok(seen.menu_review[1].r.card.remove.length <= 12, 'la liste à retirer se lit');
+});
+/* Une boutique ouverte ce matin, une autre qui n'a qu'une vente, et le premier jour de l'an : chaque recherche répond ou dit ce qui manque. */
+await test('une boutique vide, une boutique d’un jour et le jour de l’an : rien ne casse, et chaque réponse se dit dans les cinq langues', async () => {
+  const B = await localShops({ fresh: true }), cols = B.db.prepare("SELECT name FROM pragma_table_info('sales')").all().map((c) => c.name), one = B.db.prepare('SELECT * FROM sales WHERE merchant = ? ORDER BY ts DESC LIMIT 1').get(B.shops.atlas.merchant), NEW = Date.UTC(2027, 0, 1, 11, 20);
+  B.db.prepare(`INSERT INTO sales(${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...cols.map((k) => ({ merchant: 'premier-jour', id: 'p1', ts: NEW - 36e5 }[k] ?? one[k])));
+  const more = [['sales', { period: 'this_month', seller: 'Nadia' }], ['salary', { person: 'Hicham' }], ['salary', { hire: true }], ['salary', { net: 3000 }], ['margin_trend', { months: 6 }], ['item', { item: 'new', cost: 25 }], ['change', { kind: 'promo', items: ['all'], percent: 10 }], ['change', { kind: 'price', category: 'boissons', add: 2 }]]; let said = 0;
+  for (const m of ['boutique-vide', 'premier-jour', B.shops.atlas.merchant, B.shops.nour.merchant]) { const shop = await openShop(B.env, m, { now: NEW });
+    for (const [name, args] of [...Object.entries(CASES).flatMap(([t, l]) => l.map((a) => [t, a])), ...more]) for (const lang of ['fr', 'en', 'ar', 'dj', 'az']) { const r = await lookup(shop, name, args, lang, OWNER), at = `${m} ${name} ${JSON.stringify(args)} ${lang}`; assert.ok(r.ask || r.facts || r.card, at); if (name === 'home') continue; const t = say(name, r, lang); assert.ok(t || args.item === 'new', at + ' : rien à dire'); assert.doesNotMatch(t, /undefined|NaN|Infinity|\[object/, at); said++; } }
+  assert.ok(said > 1000, String(said)); const jan = await openShop(B.env, B.shops.atlas.merchant, { now: NEW }), pay = await lookup(jan, 'salary', { net: 3000 }, 'fr', OWNER); assert.equal(pay.facts.minimum_wage_is_of_year, 2026); assert.match(say('salary', pay, 'fr'), /sous le salaire minimum \(3.423.MAD brut à temps plein, chiffre de 2026\)/);
+  assert.equal((await lookup(jan, 'sales', { period: 'today', seller: 'Zoubida' }, 'fr', OWNER)).ask, 'person-unknown'); assert.equal((await lookup(await openShop(B.env, 'boutique-vide', { now: NEW }), 'salary', { person: 'Hicham' }, 'fr', OWNER)).ask, 'person-unknown');
 });
 console.log(`porte : ${n} groupes, tout est juste`);
