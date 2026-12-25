@@ -21,7 +21,7 @@ function dayBars(c, x) {
 }
 export function hero(c, x) {
   const d = DAYS[x.lang === 'dj' ? 'ar' : x.lang === 'az' ? 'fr' : x.lang][c.weekday], hi = x.w(c.now >= 5 && c.now < 18 ? 'hello' : 'evening') + (x.who ? ` ${x.who}` : ''), up = c.change > 0;
-  if (c.empty) return h('section', { class: 'hero empty' }, h('div', { class: 'glow' }), mark('xl'), h('h1', null, x.w('emptyTitle')), h('p', null, x.w('emptyText')));
+  if (c.empty) return h('section', { class: 'hero empty' }, h('div', { class: 'glow' }), mark('xl'), h('h1', null, x.who ? x.w('emptyHi', { n: x.who }) : x.w('emptyTitle')), h('p', null, x.w('emptyText')));
   const change = c.change == null ? null : Math.abs(c.change) < 2 ? h('p', { class: 'hd' }, x.w('sameDay', { d })) : h('p', { class: ['hd', up ? 'hup' : 'hdn'] }, h('span', null, icon(up ? 'arrow_upward' : 'arrow_downward'), x.w(up ? 'moreThan' : 'lessThan', { p: x.u.p(Math.abs(c.change)) })), ' ' + x.w('usualDay', { d }));
   return h('section', { class: 'hero' }, h('div', { class: 'glow' }), h('div', { class: 'hl' }, h('h1', null, hi), h('div', { class: 'hn' }, h('small', null, x.w('salesToday')), c.tickets ? h('strong', null, x.u.n(c.total), h('span', null, x.cur)) : h('strong', { class: 'none' }, x.w('firstSale'))), c.tickets ? change : c.expected ? h('p', { class: 'hd' }, x.w('expectedToday', { d, m: x.u.m(c.expected.total) })) : null,
     c.tickets ? h('div', { class: 'hs' }, h('div', null, h('b', null, x.u.n(c.tickets)), h('small', null, x.w('ticketsS', { n: c.tickets }))), h('div', null, h('b', null, x.u.n(Math.round(c.avg))), h('small', null, x.w('perTicketS'))), c.expected ? h('div', null, h('b', null, '\u2248 ' + x.u.n(Math.round(c.expected.total / 10) * 10)), h('small', null, x.w('tonight'))) : null) : null), c.hours.length > 1 ? dayBars(c, x) : null);
@@ -40,10 +40,23 @@ function tiles(c, x) {
   const L = c.tiles.map((t) => { const pct = t.change_pct, name = x.w({ yesterday: 'yesterdayT', month: 'monthT', tomorrow: 'tomorrowT', goal: 'goalT' }[t.id]), v = t.id === 'goal' ? x.u.p(t.pct) : (t.id === 'tomorrow' ? '\u2248 ' : '') + x.u.n(Math.round(t.total)); return h('button', { type: 'button', onclick: () => t.ask && x.run(t.ask.tool, t.ask.args, name) }, h('small', null, name), h('b', null, v), pct != null ? h('span', { class: ['delta', Math.abs(pct) < 1 ? 'flat' : pct > 0 ? 'up' : 'down'] }, Math.abs(pct) < 1 ? null : icon(pct > 0 ? 'arrow_upward' : 'arrow_downward'), x.u.p(Math.abs(pct))) : h('span', { class: 'delta flat' }, t.id === 'goal' ? x.u.m(t.goal) : `${x.u.n(t.lo)} \u2013 ${x.u.n(t.hi)}`)); });
   return L.length ? h('div', { class: 'tiles' }, L.slice(0, 3)) : null;
 }
+/* Le premier jour : quatre gestes, le premier en avant. Un geste fait se coche et descend. */
+const BEGIN = [
+  { id: 'goods', ic: 'sell', page: 'menu', go: (x) => x.openPage('menu'), t: (x) => x.w('bgGoods'), d: (x, c) => x.w(c.kitchen ? 'bgMenu' : 'bgList'), b: (x) => x.w('bgOpen') },
+  { id: 'tax', ic: 'account_balance', go: (x) => x.go('tax'), t: (x) => x.w('setTax'), d: (x) => x.w('setTaxText'), b: (x) => x.w('start') },
+  { id: 'bill', ic: 'photo_camera', go: (x) => x.pick(), t: (x) => x.w('bgBill'), d: (x) => x.w('bgBillText'), b: (x) => x.w('bgSnap') },
+  { id: 'team', ic: 'group', page: 'team', go: (x) => x.openPage('team'), t: (x) => x.w('bgTeam'), d: (x) => x.w('bgTeamText'), b: (x) => x.w('bgOpen') },
+];
+function begin(c, x) {
+  const ok = c.begin || {}, L = BEGIN.filter((k) => !k.page || (x.host && x.host.page)), left = L.filter((k) => !ok[k.id]), done = L.filter((k) => ok[k.id]); if (!left.length) return null;
+  return h('section', { class: 'look' }, h('h2', null, x.w('begin'), h('span', null, `${x.u.n(done.length)}/${x.u.n(L.length)}`)), h('div', { class: 'card list' },
+    left.map((k, i) => h('button', { type: 'button', class: ['sig', !i && 'first'], onclick: () => k.go(x) }, h('span', { class: 'ri' }, icon(k.ic)), h('span', { class: 'st' }, h('b', null, k.t(x)), h('small', null, k.d(x, c)), h('em', null, k.b(x), icon('arrow_forward'))))),
+    done.map((k) => h('div', { class: 'sig did' }, h('span', { class: 'ri' }, icon('check')), h('span', { class: 'st' }, h('b', null, k.t(x)), h('small', null, x.w('bgDone')))))));
+}
 export function homeView(c, x) {
   const L = (c.rows || []).filter((r) => r.id !== 'yesterday' || r.level !== 'good');
   return h('div', { class: 'home' }, hero(c, x), h('div', { class: 'cols' },
-    h('div', { class: 'colA' }, c.empty ? null : h('section', { class: 'look' }, h('h2', null, x.w('toLook'), L.length ? h('span', null, L.length) : null), L.length ? h('div', { class: 'card list' }, L.map((r, i) => signalRow(r, x, i === 0 && r.level === 'act'))) : h('div', { class: 'card calm' }, icon('check_circle'), x.w('allGood')))),
-    h('div', { class: 'colB' }, dueCard(c, x), c.empty ? null : tiles(c, x), c.empty ? null : h('section', { class: 'asks' }, h('h2', null, x.w('askTitle')), h('div', null, starters(c, x.lang).map((s) => h('button', { type: 'button', onclick: () => x.run(s.name, s.args, s.label) }, icon(s.icon), h('span', null, s.label))))))));
+    h('div', { class: 'colA' }, c.empty ? begin(c, x) : h('section', { class: 'look' }, h('h2', null, x.w('toLook'), L.length ? h('span', null, L.length) : null), L.length ? h('div', { class: 'card list' }, L.map((r, i) => signalRow(r, x, i === 0 && r.level === 'act'))) : h('div', { class: 'card calm' }, icon('check_circle'), x.w('allGood')))),
+    h('div', { class: 'colB' }, c.empty && !c.regime ? null : dueCard(c, x), c.empty ? null : tiles(c, x), h('section', { class: 'asks' }, h('h2', null, x.w('askTitle')), h('div', null, starters(c, x.lang).map((s) => h('button', { type: 'button', onclick: () => x.run(s.name, s.args, s.label) }, icon(s.icon), h('span', null, s.label))))))));
 }
 export { cap };

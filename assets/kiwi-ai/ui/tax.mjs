@@ -43,8 +43,9 @@ export function taxView(x) {
   }
   const calendar = (c, open) => h('section', { class: 'card tax' }, h('header', null, h('h3', null, x.w('datesTitle'))), timeline([...[...c.rows].sort(byDate).slice(0, 7), ...c.filed.map((r) => ({ ...r, done: true }))].sort(byDate), x, open));
   /* L'entretien : une question par écran, des mots de tous les jours, jamais un sigle seul. */
-  function interview(at, id) { busy++; el.classList.remove('wait'); el.replaceChildren(talkTax(x, () => load(id ? { id } : null), { at, once: !!at && at !== 'recap' })); }
-  load.el = el; return { el, load };
+  function interview(at, id) { busy++; el.classList.remove('wait'); el.replaceChildren(talkTax(x, () => load(id ? { id } : null), { at, once: !!at && at !== 'recap', from: !!top })); }
+  const asking = () => { const iv = el.firstElementChild; return iv && iv.steps ? iv : null; };
+  return { el, load, steps: () => (asking() ? asking().steps() : 0), stepBack: () => asking().stepBack() };
 }
 /* Ce qui tombe, date par date : la hauteur dit le montant. */
 function coming(rows, x) {

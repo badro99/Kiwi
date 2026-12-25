@@ -86,13 +86,13 @@ export async function sales(shop, a, lang = 'fr') {
   const card = { type: 'sales', title: facts.period.name, from: p.from, to: p.to, live: p.live };
 
   if (item || cat) {
-    const get = async (q) => (await shop.lines({ from: q.from, to: q.to, by: 'item', time: !!q.days })).filter((l) => (item ? item.includes(l.k) : l.cat === cat) && (!q.days || q.days.includes(l.day)));
+    const get = async (q) => (await shop.lines({ from: q.from, to: q.to, by: 'item', time: !!q.days, filter })).filter((l) => (item ? item.includes(l.k) : l.cat === cat) && (!q.days || q.days.includes(l.day)));
     const cur = group(await get(p)), was = whole ? group(await get(cmp)) : [], t = tot(cur), w = tot(was), against_ = periodName(cmp, shop.today, lang);
-    Object.assign(facts, { what: item ? item.join(', ') : cat, sold: r1(t.q), amount: mad(t.net), before: whole ? { period: against_, sold: r1(w.q), amount: mad(w.net), change_pct: pct(t.net, w.net) } : none });
+    Object.assign(facts, { ...(who ? { seller: who.name } : {}), ...(a.channel ? { channel: a.channel } : {}), what: item ? item.join(', ') : cat, sold: r1(t.q), amount: mad(t.net), before: whole ? { period: against_, sold: r1(w.q), amount: mad(w.net), change_pct: pct(t.net, w.net) } : none });
     if (t.costed) { const keep = cur.reduce((s, x) => s + (x.costed ? left(x, x.cat) : 0), 0); Object.assign(facts, { cost: mad(t.cost), margin: mad(keep), margin_is: V.none || !V.rate ? 'what is left once the goods are paid' : 'what is left once VAT and the goods are paid' }); }
     if (cur.length > 1) facts.items = cur.sort((x, y) => y.net - x.net).slice(0, 8).map((x) => ({ name: x.k, sold: r1(x.q), amount: mad(x.net) }));
     Object.assign(card, { hero: mad(t.net), sub: { sold: r1(t.q) }, change: whole ? pct(t.net, w.net) : null, against: against_, name: facts.what, rows: (facts.items || []).map((x) => ({ name: x.name, value: x.amount, n: x.sold })) });
-    if (!p.days && span(p.from, p.to) > 1) { const d = new Map(); for (const l of (await shop.lines({ from: p.from, to: p.to, time: true })).filter((l) => (item ? item.includes(l.k) : l.cat === cat))) d.set(l.day, (d.get(l.day) || 0) + l.net); card.series = list(p.from, p.to).map((x) => ({ d: x, v: mad(d.get(x) || 0) })); }
+    if (!p.days && span(p.from, p.to) > 1) { const d = new Map(); for (const l of (await shop.lines({ from: p.from, to: p.to, time: true, filter })).filter((l) => (item ? item.includes(l.k) : l.cat === cat))) d.set(l.day, (d.get(l.day) || 0) + l.net); card.series = list(p.from, p.to).map((x) => ({ d: x, v: mad(d.get(x) || 0) })); }
     return { facts, card };
   }
 

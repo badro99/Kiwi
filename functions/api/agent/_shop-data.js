@@ -104,8 +104,9 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
         }
         return [...by_.values()];
       }
-      const w = where(filter), args = [...w.args]; let f = w.sql.replace(/ AND /g, ' AND s.'); f = f.replace(/s\.COALESCE\((\w+)/g, 'COALESCE(s.$1');
-      const cte = f ? LINES_CTE.replace('WHERE s.rf = 0', 'WHERE s.rf = 0' + f) : LINES_CTE;
+      /* Le filtre vaut pour les ventes et pour les retours : sinon les retours de toute l'équipe se retirent des ventes d'une seule personne. */
+      const w = where(filter), args = [...w.args, ...w.args]; let f = w.sql.replace(/ AND /g, ' AND s.'); f = f.replace(/s\.COALESCE\((\w+)/g, 'COALESCE(s.$1');
+      const cte = f ? LINES_CTE.replace('WHERE s.rf = 0', 'WHERE s.rf = 0' + f).replace('WHERE s.rf = 1', 'WHERE s.rf = 1' + f) : LINES_CTE;
       let tail = '';
       if (item) { tail += ' AND lower(name) = lower(?)'; args.push(String(item)); }
       if (cat) { tail += ' AND lower(cat) = lower(?)'; args.push(String(cat)); }

@@ -60,7 +60,7 @@ const low = (s) => (/^.[A-Z]/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(
 const whole = (t) => String(t).split(/(\S+-\S+)/).map((s, i) => (i % 2 ? h('span', { class: 'nb' }, s) : s));
 const nap = (ms) => new Promise((ok) => setTimeout(ok, ms)), LEAN = new Set(['vat', 'tvaMonthly', 'vatCredit', 'recap']);
 
-/* onend() : retour à la page des impôts. o : { at: une question précise, once: y répondre puis revenir aussitôt } */
+/* onend() : retour à la page des impôts. o : { at: une question précise, once: y répondre puis revenir aussitôt, from: ouvert depuis la page des impôts, donc on y revient } */
 export function interview(x, onend, o = {}) {
   const el = h('section', { class: 'iv' }), S = { x, c: null, A: {}, D: null, mine: false, step: '', edit: false, papers: false, fresh: false }; let todo = {}, sending = null, bad = null, turn = 0;
   const back = h('button', { type: 'button', class: 'ib', 'aria-label': x.w('back'), onclick: () => goBack() }, icon('arrow_back')), segs = h('div', { class: 'ivp', 'aria-hidden': 'true' }), head = h('div', { class: 'ivq' }), pay = h('div', { class: 'ivn', role: 'status' }), body = h('div', { class: 'ivb' });
@@ -70,7 +70,7 @@ export function interview(x, onend, o = {}) {
   async function read() { const [p, d] = await x.call([{ name: 'taxes', args: { what: 'profile' } }, { name: 'taxes', args: { what: 'dates' } }]); if (!p.card) return p.ask || 'failed'; S.c = p.card; S.D = d.card || null; if (!Object.keys(todo).length) S.A = { ...p.card.answers }; return null; }
   async function start() {
     el.replaceChildren(h('div', { class: 'hero ivh sk' }, h('div', { class: 'glow' }), mark('work xl'))); const err = await read();
-    if (err) { el.replaceChildren(h('div', { class: 'cols' }, h('div', { class: 'card calm' }, icon('cloud_off'), h('span', null, x.w(err === 'offline' ? 'offline' : err === 'owner-only' ? 'noRight' : 'failed')), btn(x.w('retry'), { cls: 'sm', onclick: start })))); return; }
+    if (err) { el.replaceChildren(h('div', { class: 'cols' }, h('div', { class: 'card calm' }, icon('cloud_off'), h('span', null, x.w(err === 'offline' ? 'offline' : err === 'owner-only' ? 'ownerOnly' : 'failed')), btn(x.w('retry'), { cls: 'sm', onclick: start })))); return; }
     el.replaceChildren(top, body); if (o.at && S.c.done && flow(S.A, S.c).includes(o.at)) { S.edit = true; show(o.at); } else show(missing({ ...S.c, answers: S.A })[0] || 'recap');
   }
   /* Les réponses partent dans l'ordre ; une panne les garde toutes, et le dit. */
@@ -87,7 +87,9 @@ export function interview(x, onend, o = {}) {
   async function next() {
     const t = ++turn, m = flow(S.A, S.c, S.mine).find((k) => !HAS[k](S.A)) || 'recap'; el.classList.add('busy'); await Promise.all([nap(260), LEAN.has(m) ? sending : null]); el.classList.remove('busy'); if (t !== turn || !live()) return; if (LEAN.has(m) && bad) return; if (o.once && S.edit && m === 'recap') return onend(); S.edit = S.edit && m === 'recap' ? false : S.edit; show(m);
   }
-  function goBack() { const L = flow(S.A, S.c, S.mine), i = L.indexOf(S.step); if (S.papers) { S.papers = false; return show('regime', -1); } if (S.step === 'recap') return onend(); if (S.edit && o.once) return onend(); if (S.edit) { S.edit = false; S.mine = false; return show('recap', -1); } if (S.step === 'own') S.mine = false; if (i > 0) show(L[i - 1], -1); }
+  /* La touche Retour du téléphone recule d'une question ; steps() : combien de fois elle le peut avant de sortir d'ici. */
+  const out = o.from ? 1 : 0; el.steps = () => (!S.c || !S.step ? out : S.papers ? 1 + out : S.step === 'recap' ? 1 : S.edit ? (o.once ? 1 : 2) : Math.max(0, flow(S.A, S.c, S.mine).indexOf(S.step)) + out); el.stepBack = () => goBack();
+  function goBack() { const L = flow(S.A, S.c, S.mine), i = L.indexOf(S.step); if (S.papers) { S.papers = false; return show('regime', -1); } if (S.step === 'recap') return onend(); if (S.edit && o.once) return onend(); if (S.edit) { S.edit = false; S.mine = false; return show('recap', -1); } if (S.step === 'own') S.mine = false; if (i > 0) show(L[i - 1], -1); else if (o.from) onend(); }
 
   /* ── le prochain paiement, en haut ── */
   /* Tout ce qui tombe le même jour se paie le même jour : un seul montant, et le nom de chaque impôt. */
@@ -97,7 +99,7 @@ export function interview(x, onend, o = {}) {
     const r = S.step !== 'recap' && S.A.regime && S.A.regime !== 'none' ? coming() : null, key = r ? [r.name, r.amount, r.until].join() : ''; pay.className = 'ivn'; pay.hidden = !r; if (!r || pay.dataset.k === key && pay.firstChild) return; pay.dataset.k = key;
     pay.replaceChildren(h('span', { class: 'ivm' }, h('small', null, x.w('iqNext')), h('b', null, r.amount ? x.u.m(Math.round(r.amount)) : r.name)), h('span', { class: 'ivd' }, h('b', null, r.amount ? r.name : cap(r.period || '')), h('small', null, x.w('payBefore', { d: x.u.d(r.until) }))));
   }
-  function progress() { const L = flow({ ...S.A, vat: S.A.vat ?? true, staffDeclared: S.A.staffDeclared ?? true }, S.c, S.mine), i = S.step === 'recap' ? L.length : Math.max(0, L.indexOf(S.step)), n = L.length < 2 && S.step !== 'recap' ? 8 : L.length; segs.replaceChildren(...Array.from({ length: n }, (_, k) => h('i', { class: k < i ? 'on' : k === i ? 'at' : null }))); segs.hidden = S.step === 'recap' || S.edit; segs.parentNode.hidden = S.step === 'recap' && (S.fresh || S.A.regime === 'none'); const first = i === 0 && !S.papers; back.classList.toggle('no', S.step === 'recap' ? S.A.regime === 'none' : first && !S.edit); }
+  function progress() { const L = flow({ ...S.A, vat: S.A.vat ?? true, staffDeclared: S.A.staffDeclared ?? true }, S.c, S.mine), i = S.step === 'recap' ? L.length : Math.max(0, L.indexOf(S.step)), n = L.length < 2 && S.step !== 'recap' ? 8 : L.length; segs.replaceChildren(...Array.from({ length: n }, (_, k) => h('i', { class: k < i ? 'on' : k === i ? 'at' : null }))); segs.hidden = S.step === 'recap' || S.edit; segs.parentNode.hidden = S.step === 'recap' && (S.fresh || S.A.regime === 'none'); const first = i === 0 && !S.papers; back.classList.toggle('no', S.step === 'recap' ? S.A.regime === 'none' : first && !S.edit && !o.from); }
 
   /* ── un écran ── */
   function show(k, dir = 1) {

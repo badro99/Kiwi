@@ -2737,11 +2737,14 @@
   window.KiwiAgent = { open, resetConversation, syncProfile, ask: (q) => { open(q); }, prompt: (lang) => { syncProfile(); return buildSystemPrompt(lang || getLang()); } };
   Object.defineProperty(window.KiwiAgent, '__internal', { value: partState });
   window.__kiwiAgentOpen = open;
+  /* Les boutons « Kiwi AI » ouvrent le nouvel écran (assets/kiwi-ai/host.js), qui rappelle open() quand il ne
+     peut pas. KiwiAgent.open reste ce tiroir-ci : « Scanner » de l'inventaire lui remet ses bons de livraison. */
+  const front = (a, b) => (window.KiwiAIHost ? window.KiwiAIHost.open(open, a, b) : open(a));
   function register() {
     if (!window.Kiwi) window.Kiwi = {};
     if (!window.Kiwi.handlers) window.Kiwi.handlers = {};
-    window.Kiwi.handlers['nav-assistant'] = open;
-    window.Kiwi.handlers['open-assistant'] = open;
+    window.Kiwi.handlers['nav-assistant'] = front;
+    window.Kiwi.handlers['open-assistant'] = front;
   }
   register();
   if (document.readyState === 'loading') {
@@ -2787,7 +2790,7 @@
       if (e) e.preventDefault();
       const q = (field && field.value || '').trim();
       if (field) field.value = '';
-      open(q);
+      front(q);
     };
     form.addEventListener('submit', go);
     const sendBtn = form.querySelector('.hai-send');

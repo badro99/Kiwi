@@ -37,6 +37,14 @@
     });
   }
 
+  /* Kiwi AI (assets/kiwi-ai) lives in its own shadow root, so the query above cannot see its dialog. It covers
+     whatever was open when it was called; a sheet opened after it (the paywall, the AI consent) sits on top. */
+  function kiwiAiInFront(layers) {
+    var ai = document.querySelector('kiwi-ai'), last = layers[layers.length - 1];
+    if (!ai || typeof ai.retreat !== 'function') return null;
+    return !last || (last.compareDocumentPosition(ai) & Node.DOCUMENT_POSITION_FOLLOWING) ? ai : null;
+  }
+
   function dismissNativeLayer(layer) {
     if (!layer) return false;
     if (layer.classList.contains('kiwi-native-privacy')) { layer.querySelector('[data-deny]').click(); return true; }
@@ -73,6 +81,8 @@
     if (!body || document.querySelector('.kiwi-native-privacy')) return null;
     if (body.classList.contains('nav-open') || body.classList.contains('kw-menu-open') || body.classList.contains('kiwi-native-menu-open')) return null;
     var layers = openNativeLayers().filter(function (node) { return !node.matches('#cp-pin-screen,.kiwi-menu'); });
+    var ai = kiwiAiInFront(layers);
+    if (ai) return { panel: ai, step: ai.layers() > 0, run: function () { ai.retreat(); } };
     if (layers.length) {
       var layer = layers[layers.length - 1];
       var step = Array.prototype.slice.call(layer.querySelectorAll(SWIPE_STEP_BACK)).filter(visibleNode)[0];
@@ -216,6 +226,8 @@
 
   function handleNativeBack(event) {
     var layers = openNativeLayers();
+    var ai = kiwiAiInFront(layers);
+    if (ai) { ai.retreat(); return true; }
     if (layers.length) return dismissNativeLayer(layers[layers.length - 1]);
     if (document.body.classList.contains('ticket-open')) {
       document.body.classList.remove('ticket-open');

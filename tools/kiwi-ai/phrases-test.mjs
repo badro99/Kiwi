@@ -1,0 +1,79 @@
+/* Kiwi AI · les phrases des boutons, les suites en arabe, et les produits.
+ *
+ *   node tools/kiwi-ai/phrases-test.mjs
+ *
+ * La phrase d'un bouton, tapée ou dite, fait la même chose que le bouton. « والشهر الماضي؟ » est une suite. « ventes de
+ * café » n'est pas le total de la maison, et « les desserts de Salma » ne sont pas ceux de toute l'équipe : chaque chiffre
+ * est recompté ici depuis les tickets. Une boutique toute neuve reçoit une vraie réponse. */
+import assert from 'node:assert/strict';
+import { desk } from './desk.mjs';
+import { PHRASES } from '../../assets/kiwi-ai/core/next.mjs';
+import { NOW } from './world.mjs';
+import { openShop } from '../../functions/api/agent/_shop-data.js';
+import { lookup } from '../../functions/api/agent/_door.js';
+import { understand } from '../../assets/kiwi-ai/core/intent.mjs';
+import { words } from '../../assets/kiwi-ai/core/known.mjs';
+import { answer } from '../../assets/kiwi-ai/core/brain.mjs';
+
+const { ask, chain, read, L, test, done } = await desk(['atlas', 'nour']);
+const is = (r, name, a, why) => { assert.equal(r.call && r.call.name, name, `${why} ${JSON.stringify(r.call)}`); for (const [k, v] of Object.entries(a)) assert.deepEqual(r.call.args[k], v === null ? undefined : v, `${why} · ${k} ${JSON.stringify(r.call.args)}`); };
+
+await test('chaque phrase d’un bouton, tapée au clavier, fait la même recherche (trois langues, deux commerces)', async () => {
+  /* La réponse d'avant, pour les phrases qui n'ont de sens qu'après elle. */
+  const AFTER = { why: ['sales', { period: 'this_month' }], why_yesterday: ['sales', { period: 'today' }], last_year: ['sales', { period: 'this_month' }], tomorrow: ['why_changed', { period: 'yesterday' }], afford: ['salary', { net: 4000 }], declare: ['salary', { net: 4000 }], get_there: ['goal', {}] };
+  let n = 0; for (const who of ['atlas', 'nour']) for (const q of PHRASES) for (const t of q.texts) {
+    const pv = AFTER[q.id], U = read(who, t, pv ? { calls: [{ name: pv[0], args: pv[1] }], lang: 'fr' } : null); n++; assert.ok(U.sure, `${who} · « ${t} » n’est pas compris`);
+    assert.deepEqual(U.calls[0], { name: q.name, args: q.args(pv ? { P: pv[1].period, a: pv[1] } : {}) }, `${who} · « ${t} »`);
+  }
+  assert.ok(n > 250, String(n));
+  /* « Comment le déclarer ? » sans personne à embaucher ne parle pas forcément d'un salarié. */
+  const U = read('atlas', 'Comment le déclarer ?'); assert.ok(!U.sure || U.calls[0].name !== 'tax_rule');
+});
+await test('« et » collé au mot, en arabe et en darija : la suite se comprend', async () => {
+  for (const [q, name, a] of [['والشهر الماضي؟', 'sales', { period: 'last_month' }], ['والأسبوع الماضي؟', 'sales', { period: 'last_week' }], ['وأمس؟', 'sales', { period: 'yesterday' }], ['والشهر اللي فات؟', 'sales', { period: 'last_month' }], ['والعام الماضي؟', 'sales', { compare: 'last_year' }], ['والقهوة؟', 'sales', { item: 'Café noir', period: 'this_month' }], ['والحلويات؟', 'sales', { category: 'Desserts' }], ['وسلمى؟', 'sales', { seller: 'Salma Idrissi' }], ['والمصاريف؟', 'expenses', {}], ['wlbare7?', 'sales', { period: 'yesterday' }], ['et le café ?', 'sales', { item: 'Café noir' }], ['and coffee?', 'sales', { item: 'Café noir' }]]) is((await chain('atlas', 'كم بعت هذا الشهر؟', q))[1], name, a, q);
+});
+await test('« ventes de café » : la boisson ; « le café », « mon café » : la maison', async () => {
+  for (const q of ['ventes de café ce mois', 'combien de cafés vendus ce mois', 'coffee sales this month', 'how many coffees did I sell this month', 'كم قهوة بعت هذا الشهر', 'شحال د القهوة بعت هاد الشهر', 'ch7al men 9ehwa bi3t had chher']) is(await ask('atlas', q), 'sales', { item: 'Café noir', period: 'this_month' }, q);
+  for (const q of ['ventes du café ce mois', 'combien mon café a fait ce mois', 'how much did my café make this month', 'مبيعات القهوة ديالي هاد الشهر']) is(await ask('atlas', q), 'sales', { item: null, period: 'this_month' }, q);
+  /* Vendre la maison n'est pas vendre un café. */
+  is(await ask('atlas', 'إلا بعت القهوة بشحال تقدر؟'), 'profit', {}, 'valeur');
+});
+await test('un produit que la carte n’a pas : on le dit, jamais le total de la maison', async () => {
+  for (const [q, lost] of [['ventes de pizza ce mois', 'pizza'], ['pizza sales yesterday', 'pizza'], ['مبيعات البيتزا', 'البيتزا'], ['ventes de robes hier', 'robes']]) { const r = await ask('atlas', q); is(r, 'sales', { item: lost }, q); assert.equal(r.p.ask, 'item-not-sold', q); assert.doesNotMatch(r.text, /\d{3}/, r.text); }
+});
+/* Les cafés vendus, recomptés ticket par ticket dans la base, sans passer par Kiwi AI : depuis le 1er décembre à 5 h, et ce qui
+ * est revenu (« at-r027276 » rembourse « at-027276 ») se retire de la personne qui l'a repris. */
+function cups(where) {
+  const M = L.shops.atlas.merchant, from = Date.parse('2026-12-01T05:00:00Z'), all = (sql) => L.db.prepare(`SELECT id, lines, amount_cents, gross_amount_cents FROM sales WHERE merchant = ? AND ts >= ? AND ts <= ? AND void_ts IS NULL AND ${sql} AND ${where}`).all(M, from, NOW); let q = 0, cents = 0;
+  const count = (r, sign, share = 1) => { for (const l of JSON.parse(r.lines || '[]')) if (l.n === 'Café noir') { q += sign * l.q * share; cents += sign * share * l.t * 100 * (r.gross_amount_cents ? r.amount_cents / r.gross_amount_cents : 1); } };
+  for (const r of all("channel <> 'refund'")) count(r, 1);
+  for (const b of all("channel = 'refund'")) { const o = L.db.prepare('SELECT lines, amount_cents, gross_amount_cents FROM sales WHERE merchant = ? AND id = ?').get(M, b.id.replace('-r', '-')); assert.ok(o, b.id); count(o, -1, -b.amount_cents / o.amount_cents); }
+  return { q: Math.round(q * 10) / 10, dh: cents / 100 };
+}
+const near = (a, b, why) => assert.ok(Math.abs(a - b) < 1, `${why} : ${a} au lieu de ${b}`);
+await test('un produit et une personne : ses ventes à elle, recomptées dans les tickets', async () => {
+  const all = cups('1 = 1'), hers = cups("seller_id = 'w_salma'"), his = cups("seller_id <> 'w_salma'"); near(hers.dh + his.dh, all.dh, 'elle et les autres font toute l’équipe'); assert.ok(hers.q > 20 && hers.q < all.q * 0.9, JSON.stringify([all, hers]));
+  for (const q of ['les ventes de café de Salma ce mois', 'Salma’s coffee sales this month', 'combien de cafés Salma a vendu ce mois']) { const r = await ask('atlas', q); is(r, 'sales', { item: 'Café noir', seller: 'Salma Idrissi' }, q); assert.equal(r.p.facts.sold, hers.q, q); near(r.p.facts.amount, hers.dh, q); assert.match(r.text, /Salma/); assert.doesNotMatch(r.text, /vous avez vendu|you sold/); }
+  const r = await ask('atlas', 'ventes de café ce mois'); assert.equal(r.p.facts.sold, all.q); near(r.p.facts.amount, all.dh, 'toute l’équipe');
+});
+await test('un produit et un canal : les cafés livrés, et la phrase le dit', async () => {
+  const out = cups("channel = 'delivery'"), r = await ask('atlas', 'ventes de café en livraison ce mois'); is(r, 'sales', { item: 'Café noir', channel: 'delivery' }, 'livraison'); assert.equal(r.p.facts.sold, out.q); near(r.p.facts.amount, out.dh, 'livraison'); assert.match(r.text, /^En livraison, /);
+  for (const [q, re] of [['combien en livraison ce mois', /^En livraison, /], ['delivery sales this month', /^On delivery, /], ['مبيعات التوصيل هذا الشهر', /^في التوصيل، /]]) assert.match((await ask('atlas', q)).text, re, q);
+  /* Rien de vendu : une phrase, pas « 0 Desserts pour 0 MAD ». */
+  const z = await ask('atlas', 'ventes de desserts à emporter hier'); assert.equal(z.p.facts.sold, 0); assert.match(z.text, /aucune vente de Desserts/); assert.doesNotMatch(z.text, /\*\*0/);
+});
+await test('une dépense, une échéance, une panne : jamais le reste de la question d’avant', async () => {
+  for (const [q, name, a] of [['ajoute une dépense de 300 dh de loyer', 'change', { kind: 'expense', amount: 300, items: null }], ['mes échéances', 'taxes', { what: 'dates' }], ['échéances de janvier', 'taxes', { what: 'dates', period: '2027-01' }], ['et si internet coupe ?', 'how_to', { topic: 'offline' }], ['et si le wifi tombe ?', 'how_to', { topic: 'offline' }], ['qu’est-ce qui va bientôt périmer ?', 'how_to', { topic: 'expiry' }]]) is((await chain('atlas', 'mets le tajine poulet citron à 78', q))[1], name, a, q);
+  is((await chain('atlas', 'échéances de janvier', 'et février ?'))[1], 'taxes', { what: 'dates', period: '2027-02' }, 'février qui vient');
+  /* L'échéance d'un crédit n'est pas un impôt : l'IA la prend. */
+  for (const q of ['échéance de mon crédit', 'date limite de la traite']) assert.ok(!read('atlas', q).sure, q);
+});
+await test('une boutique toute neuve : une vraie réponse, jamais un fichier vide', async () => {
+  L.db.prepare("INSERT OR REPLACE INTO merchant_config(merchant,account_id,features,name,type,status,plan,city,till_epoch,updated_ts) VALUES('neuf','acc-neuf','{}','Chez Samir','cafe','active','pro','Fès',0,?)").run(NOW);
+  const shop = await openShop(L.env, 'neuf', { now: NOW }), W = (await words(shop)).card, say = async (q, prev) => { const U = understand(q, W, prev); assert.ok(U.sure, q); const r = await answer(U, (calls, l) => Promise.all(calls.map((c) => lookup(shop, c.name, c.args, l, { owner: true })))); return { U, text: r.text, ask: r.parts[0] && r.parts[0].r.ask, info: r.parts[0] && r.parts[0].r.info }; };
+  const price = await say('mets le café à 15'); assert.equal(price.ask, 'item-unknown'); assert.ok(price.info.empty); assert.match(price.text, /encore aucun article/);
+  assert.equal((await say('ajoute une dépense de 300 dh de loyer', { ...price.U, lang: 'fr' })).ask, undefined);
+  for (const q of ['donne-moi un fichier pour mon comptable', 'combien hier ?', 'prévision demain ?']) assert.equal((await say(q)).ask, 'no-sales-yet', q);
+  const tax = await say('mes échéances'); assert.equal(tax.ask, 'tax-profile-missing'); assert.doesNotMatch(tax.text, /trois/i);
+});
+done();

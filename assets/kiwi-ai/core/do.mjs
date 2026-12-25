@@ -133,6 +133,8 @@ export async function message(shop, a = {}, lang = 'fr') {
 export const FILES = { sales: ['xlsx'], expenses: ['xlsx'], vat: ['pdf', 'xlsx'], auto_entrepreneur: ['pdf'], payslip: ['pdf'], payroll: ['pdf', 'xlsx'], accountant: ['zip'], stock: ['xlsx'], clients: ['xlsx'] };
 export async function file(shop, a = {}, lang = 'fr') {
   const kind = FILES[a.kind] ? a.kind : 'sales', p = readPeriod(shop, a.period, kind === 'payslip' && +shop.today.slice(8) > 15 ? 'this_month' : 'last_month'), format = FILES[kind].includes(a.format) ? a.format : FILES[kind][0], facts = {}, more = {};
+  /* Rien encore à y mettre : le dire, au lieu de préparer un fichier vide. */
+  if (['sales', 'accountant', 'vat', 'auto_entrepreneur'].includes(kind) && !(await shop.firstDay()) && !(kind === 'accountant' && (await shop.spent(add(shop.today, -400), shop.today)).length)) throw new Ask('no-sales-yet');
   /* Les bulletins : une personne quand elle est nommée, toute l'équipe sinon. Le numéro CNSS et la famille se complètent sur la fiche. */
   if (kind === 'payslip') {
     const T = await shop.team(), n = a.person ? match(a.person, T.members.map((m) => m.name)) : []; if (a.person && !n.length) throw new Ask('person-unknown', { asked: a.person, team: T.members.map((m) => m.first) });

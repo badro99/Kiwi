@@ -36,6 +36,7 @@ export function asker(app) {
     const { a, T } = run; if (text) a.say(text); const good = parts.filter((p) => p.r.card); good.forEach((p) => a.card(p.r.card));
     const one = parts.length === 1 && parts[0], list = one && one.r.ask && one.r.info && one.r.info[LIST[one.r.ask]];
     if (Array.isArray(list) && list.length) a.chips(list.slice(0, 8).map((v) => (typeof v === 'object' ? v.name : v)).filter(Boolean).map((v) => ({ label: v, go: () => direct(...pickOne(one, LIST[one.r.ask], v), v) })));
+    else if (one && one.r.info && one.r.info.empty) a.chips([{ label: w('addGoods'), go: () => app.x.openPage('menu') }]);
     else if (one && one.r.ask === 'tax-profile-missing') a.chips([{ label: w('start'), go: () => app.go('tax') }]);
     const main = good[good.length - 1] || parts[0]; a.done(main && { ...main.r, args: main.args }, main && main.name);
     T.keep({ q: turn.q, text: text || '', lang: turn.lang, calls: parts.map((p) => ({ name: p.name, args: p.args })), cards: good.map((p) => p.r.card), focus: turn.focus || null }); app.saved(T); app.toEnd(a, true);

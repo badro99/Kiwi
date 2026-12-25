@@ -7,9 +7,15 @@ import { forecast } from './ahead.mjs';
 import { dates, profileOf } from './tax.mjs';
 
 const soft = async (fn) => { try { return await fn(); } catch (_) { return null; } };
+/* Avant la première vente : ce qui rend Kiwi utile dès le premier jour, ce qui est déjà fait, et les dates d'impôts si le statut est connu. */
+const FOOD = /restau|caf|snack|fast|traiteur|boulang|p[aâ]tiss|glac|pizz|burger|tacos|sushi|food|brasserie|salon de th/i;
+async function before(shop, T, lang) {
+  const [m, c, crew, spent, D, P] = await Promise.all([soft(() => shop.menu()), soft(() => shop.catalog()), soft(() => shop.team()), soft(() => shop.spent(add(T, -365), T)), soft(() => dates(shop, { days: 75 }, lang)), soft(() => profileOf(shop))]), size = (o, k) => ((o && o[k]) || []).length, regime = P && P.regime ? P.regime : null;
+  return { type: 'home', empty: true, today: T, kitchen: size(m, 'items') > 0 || (!size(c, 'products') && FOOD.test(shop.type || '')), shelves: size(c, 'products') > 0, regime, due: regime && D && D.card ? D.card.rows.slice(0, 5) : [], begin: { goods: size(m, 'items') + size(c, 'products') > 0, tax: !!regime, bill: (spent || []).length > 0, team: size(crew, 'members') > 1 } };
+}
 export async function home(shop, lang = 'fr') {
   const T = shop.today, first = await shop.firstDay(), memo = await shop.memo();
-  if (!first) return { facts: { nothing: true }, card: { type: 'home', empty: true, today: T } };
+  if (!first) return { facts: { nothing: true }, card: await before(shop, T, lang) };
   const like = [1, 2, 3, 4].map((k) => add(T, -7 * k)).filter((d) => d >= first), all = await shop.tickets({ from: like[like.length - 1] || T, to: T });
   const at = (h) => (h < shop.cutoff ? h + 24 : h), now = at(shop.hour % 24), mine = all.filter((r) => r.day === T), past = all.filter((r) => like.includes(r.day)), open = new Set(past.map((r) => r.day)).size;
   const A = roll(mine, (r) => at(r.hour)), B = roll(past, (r) => at(r.hour)), keys = [...A.keys(), ...B.keys()], hours = [];

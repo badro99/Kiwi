@@ -15,14 +15,14 @@ export function h(tag, props, ...kids) {
   }
   return put(el, kids);
 }
-export function put(el, kids) { for (const k of kids.flat(Infinity)) if (k != null && k !== false && k !== '') el.append(k.nodeType ? k : String(k)); return el; }
+const tie = (s) => s.replace(/ (?=[?!:;»])/g, '\u00a0').replace(/« /g, '«\u00a0'); /* un signe ne commence jamais une ligne */
+export function put(el, kids) { for (const k of kids.flat(Infinity)) if (k != null && k !== false && k !== '') el.append(k.nodeType ? k : tie(String(k))); return el; }
 export const fill = (el, ...kids) => { el.replaceChildren(); return put(el, kids); };
 /* Un seul jeu d'icônes : Material Symbols, tel quel. Les flèches se retournent en arabe. */
 const FLIP = new Set(['arrow_forward', 'arrow_back', 'chevron_right', 'chevron_left', 'north_east', 'send', 'reply', 'trending_up', 'trending_down', 'list', 'sort']);
 export const icon = (name, cls) => { if (!ICONS[name]) console.error('icône absente du fichier : ' + name); return h('svg', { class: ['ic', FLIP.has(name) && 'flip', cls], viewBox: '0 -960 960 960', 'aria-hidden': 'true' }, h('path', { d: ICONS[name] || '' })); };
 /* **gras**, sauts de ligne et listes (« - », « 1. ») ; le reste est du texte nu. */
-const tie = (s) => s.replace(/ (?=[?!:;»])/g, '\u00a0').replace(/« /g, '«\u00a0'); /* un signe ne commence jamais une ligne */
-const bold = (line) => tie(line).split(/\*\*(.+?)\*\*/g).map((s, j) => (j % 2 ? h('b', null, s) : s));
+const bold = (line) => line.split(/\*\*(.+?)\*\*/g).map((s, j) => (j % 2 ? h('b', null, s) : s));
 export function rich(text) {
   const out = []; for (const para of String(text || '').split(/\n{2,}/)) {
     let lines = [], list = null; const flush = () => { if (lines.length) out.push(h('p', null, lines.flatMap((l, i) => [i ? h('br') : null, ...bold(l)]))); lines = []; };

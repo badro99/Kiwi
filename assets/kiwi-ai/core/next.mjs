@@ -1,46 +1,101 @@
 /* Kiwi AI · la question d'après. Une réponse ouvre toujours sur deux ou trois suites utiles, déjà
- * réglées : un doigt suffit, et elles ne coûtent rien (la recherche part sans IA). */
+ * réglées : un doigt suffit, et elles ne coûtent rien (la recherche part sans IA).
+ *
+ * Une seule table pour le bouton et pour le clavier : la phrase d'un bouton, tapée ou dite plus tard, fait la même recherche
+ * (asked, lue en premier par intent.mjs). Avant, 72 de ces 168 phrases étaient mal comprises une fois tapées. */
 import { side } from './names.mjs';
+import { norm } from './read/norm.mjs';
 
-const T = (lang, ...v) => v[side(lang)];
+/* [fr, en, ar, recherche, réglages(k), après] ; k : { P: la période d'avant, a: les réglages d'avant }.
+ * après : la phrase seule ne veut rien dire sans cette réponse-là ; '' : les suites de intent.mjs s'en chargent (« et demain ? »). */
+const Q = {
+  why: ['Pourquoi ?', 'Why?', 'لماذا؟', 'why_changed', (k) => ({ period: k.P || 'today' }), ''],
+  why_yesterday: ['Pourquoi hier ?', 'Why yesterday?', 'لماذا أمس؟', 'why_changed', () => ({ period: 'yesterday' }), ''],
+  which: ['Quels articles ?', 'Which items?', 'أي المنتجات؟', 'sales', (k) => ({ period: k.P, by: 'item' })],
+  one_by_one: ['Les articles, un par un', 'Item by item', 'المنتجات واحدا واحدا', 'sales', (k) => ({ period: k.P, by: 'item' })],
+  by_seller: ['Par vendeur', 'By seller', 'حسب البائع', 'sales', (k) => ({ period: k.P, by: 'seller' })],
+  sales_by_seller: ['Les ventes par vendeur', 'Sales by seller', 'المبيعات حسب البائع', 'sales', (k) => ({ period: k.P, by: 'seller' })],
+  method: ['Espèces ou carte ?', 'Cash or card?', 'نقدا أم بالبطاقة؟', 'sales', (k) => ({ period: k.P, by: 'method' })],
+  last_year: ['Et l’an dernier ?', 'And last year?', 'والسنة الماضية؟', 'sales', (k) => ({ period: k.P, compare: 'last_year' }), ''],
+  order: ['Que faut-il commander ?', 'What should I order?', 'ماذا أطلب؟', 'stock', () => ({ what: 'order' })],
+  tomorrow: ['Et demain ?', 'And tomorrow?', 'وغدا؟', 'forecast', () => ({ period: 'tomorrow' }), ''],
+  how_much_tomorrow: ['Combien demain ?', 'How much tomorrow?', 'كم غدا؟', 'forecast', () => ({ period: 'tomorrow' })],
+  menu: ['Toute la carte', 'The whole menu', 'القائمة كلها', 'menu_review', () => ({})],
+  supplier: ['Quel fournisseur a augmenté ?', 'Which supplier went up?', 'أي مورد زاد أثمنته؟', 'supplier_prices', () => ({})],
+  margin: ['Ma marge, mois par mois', 'My margin by month', 'هامشي شهرا بشهر', 'margin_trend', () => ({})],
+  messages: ['Préparer les messages', 'Prepare the messages', 'حضّر الرسائل', 'message', () => ({ kind: 'supplier_order' })],
+  asleep: ['Qu’est-ce qui dort en stock ?', 'What is sleeping in my stock?', 'ما الراكد في مخزوني؟', 'stock', () => ({ what: 'dead' })],
+  worth: ['Combien vaut mon stock ?', 'What is my stock worth?', 'كم قيمة مخزوني؟', 'stock', () => ({ what: 'value' })],
+  money: ['Où part l’argent ?', 'Where does the money go?', 'أين يذهب المال؟', 'expenses', (k) => ({ period: k.P })],
+  hire: ['Puis-je embaucher à 4 000 net ?', 'Can I hire at 4,000 net?', 'هل يمكنني توظيف شخص بـ 4000 صافي؟', 'salary', () => ({ net: 4000, hire: true })],
+  cost: ['Un employé à 4 000 net, ça coûte combien ?', 'What does a 4,000 net employee cost?', 'كم يكلفني موظف بـ 4000 صافي؟', 'salary', () => ({ net: 4000 })],
+  afford: ['Puis-je me le permettre ?', 'Can I afford it?', 'هل يمكنني تحمله؟', 'salary', (k) => ({ ...k.a, hire: true }), 'salary'],
+  overtime: ['Heures sup : quelle règle ?', 'Overtime: what rule?', 'الساعات الإضافية: ما القاعدة؟', 'tax_rule', () => ({ topics: ['overtime', 'minimum_wage'] })],
+  declare: ['Comment le déclarer ?', 'How do I declare them?', 'كيف أصرح به؟', 'tax_rule', () => ({ topics: ['declare_staff'] }), 'salary'],
+  enough: ['Aurai-je assez pour payer ?', 'Will I have enough to pay?', 'هل سيكفيني المال للأداء؟', 'cash_ahead', () => ({})],
+  keep: ['Ce qu’il me reste', 'What I keep', 'ما يبقى لي', 'profit', (k) => ({ period: k.P || 'last_month' })],
+  really: ['Combien il me reste vraiment ?', 'How much do I really keep?', 'كم يبقى لي فعلا؟', 'profit', () => ({ period: 'last_month' })],
+  dates: ['Mes échéances', 'My deadlines', 'مواعيدي', 'taxes', () => ({ what: 'dates' })],
+  all_dates: ['Toutes mes échéances', 'All my deadlines', 'كل مواعيدي', 'taxes', () => ({ what: 'dates' })],
+  debts: ['Qui me doit de l’argent ?', 'Who owes me money?', 'من يدين لي؟', 'customers', () => ({ what: 'debts' })],
+  lost: ['Qui ne vient plus ?', 'Who stopped coming?', 'من لم يعد يأتي؟', 'customers', () => ({ what: 'lost' })],
+  best: ['Mes meilleurs clients', 'My best customers', 'أفضل زبائني', 'customers', () => ({ what: 'best' })],
+  cnss: ['La CNSS à payer', 'CNSS to pay', 'واجبات CNSS', 'taxes', () => ({ what: 'cnss' })],
+  voids: ['Des tickets annulés ?', 'Any cancelled tickets?', 'تذاكر ملغاة؟', 'cancellations', (k) => ({ period: k.P })],
+  goal: ['Un objectif pour le mois', 'A goal for the month', 'هدف لهذا الشهر', 'goal', () => ({})],
+  get_there: ['Comment y arriver ?', 'How do I get there?', 'كيف أصل إليه؟', 'menu_review', () => ({}), 'goal'],
+  next_week: ['La semaine prochaine', 'Next week', 'الأسبوع القادم', 'forecast', () => ({ period: 'next_week' })],
+  year_tax: ['Mon impôt de l’année', 'My tax for the year', 'ضريبتي عن السنة', 'taxes', () => ({ what: 'income' })],
+  late: ['Et si je paie en retard ?', 'What if I pay late?', 'وإن تأخرت في الأداء؟', 'tax_rule', () => ({ topics: ['late'] })],
+  cheapest: ['Quel statut me coûte le moins ?', 'Which status costs me least?', 'أي نظام يكلفني أقل؟', 'taxes', () => ({ what: 'year' })],
+  law: ['Ce qui change en 2027', 'What changes in 2027', 'ما الذي يتغير في 2027', 'taxes', () => ({ what: 'law_2027' })],
+  ae: ['Auto-entrepreneur : quelles règles ?', 'Auto-entrepreneur: what are the rules?', 'المقاول الذاتي: ما هي القواعد؟', 'tax_rule', () => ({ topics: ['ae_rules'] })],
+  import: ['Comment ajouter tous mes articles d’un coup ?', 'How do I add all my items at once?', 'كيف أضيف كل منتجاتي دفعة واحدة؟', 'how_to', () => ({ topic: 'import' })],
+  offline: ['Et si internet coupe ?', 'What if the internet goes down?', 'وإذا انقطع الإنترنت؟', 'how_to', () => ({ topic: 'offline' })],
+  yesterday: ['Comment s’est passé hier ?', 'How did yesterday go?', 'كيف كان يوم أمس؟', 'why_changed', () => ({ period: 'yesterday' })],
+  remove: ['Quel plat retirer de la carte ?', 'Which dish should I remove?', 'أي طبق أحذفه من القائمة؟', 'menu_review', () => ({ what: 'remove' })],
+  sizes: ['Quelles tailles manquent ?', 'Which sizes are missing?', 'أي مقاسات ناقصة؟', 'stock', () => ({})],
+};
+const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
+const make = (id, lang, k = {}) => { const q = Q[id]; return { label: q[side(lang)], name: q[3], args: clean(q[4]({ a: {}, ...k })) }; };
+/* « 4 000 », « 4,000 », « ٤٠٠٠ » : la même phrase. */
+const plain = (s) => norm(s).replace(/(\d)[ ,.](?=\d{3}\b)/g, '$1').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+let heard = null;
+/* La phrase d'un bouton, tapée ou dite : la même recherche, ou null. */
+export function asked(text, prev) {
+  if (!heard) { heard = new Map(); for (const [id, q] of Object.entries(Q)) if (q[5] !== '') for (const t of q.slice(0, 3)) heard.set(plain(t), id); }
+  const q = Q[heard.get(plain(text))]; if (!q) return null; const L = (prev && prev.calls) || [], last = L[L.length - 1] || {}; if (q[5] && last.name !== q[5]) return null;
+  return { name: q[3], args: clean(q[4]({ P: (last.args || {}).period, a: last.args || {} })) };
+}
+
+const SPENDING = new Set(['expenses', 'supplier_prices', 'margin_trend']);
 export function follow(tool, r, lang = 'fr') {
-  const a = r.args || {}, c = r.card || {}, f = r.facts || {}, out = [], P = a.period, add = (fr, en, ar, name, args) => out.push({ label: T(lang, fr, en, ar), name, args: args || {} });
+  const a = r.args || {}, c = r.card || {}, f = r.facts || {}, P = a.period, out = [], add = (...ids) => { for (const id of ids) if (id) out.push(typeof id === 'string' ? make(id, lang, { P, a }) : id); };
   if (r.ask) return out;
-  if (tool === 'sales') {
-    if (c.change != null && Math.abs(c.change) >= 3 && !a.item && !a.category && !a.seller && !a.by) add('Pourquoi ?', 'Why?', 'لماذا؟', 'why_changed', { period: P || 'today' });
-    if (a.by !== 'item') add('Quels articles ?', 'Which items?', 'أي المنتجات؟', 'sales', { period: P, by: 'item' });
-    if (a.by !== 'seller') add('Par vendeur', 'By seller', 'حسب البائع', 'sales', { period: P, by: 'seller' });
-    if (a.by !== 'method') add('Espèces ou carte ?', 'Cash or card?', 'نقدا أم بالبطاقة؟', 'sales', { period: P, by: 'method' });
-    if (P && P !== 'today') add('Et l’an dernier ?', 'And last year?', 'والسنة الماضية؟', 'sales', { period: P, compare: 'last_year' });
-  } else if (tool === 'why_changed') {
-    const gone = (c.causes || []).find((x) => x.kind === 'item_ran_out'); if (gone) add('Que faut-il commander ?', 'What should I order?', 'ماذا أطلب؟', 'stock', { what: 'order' });
-    add('Et demain ?', 'And tomorrow?', 'وغدا؟', 'forecast', { period: 'tomorrow' }); add('Les articles, un par un', 'Item by item', 'المنتجات واحدا واحدا', 'sales', { period: P, by: 'item' });
-  } else if (tool === 'item') { add('Toute la carte', 'The whole menu', 'القائمة كلها', 'menu_review', {}); if (f.item) add('Ses ventes ce mois', 'Its sales this month', 'مبيعاته هذا الشهر', 'sales', { period: 'this_month', item: f.item }); if (f.main_ingredients) add('Quel fournisseur a augmenté ?', 'Which supplier went up?', 'أي مورد زاد؟', 'supplier_prices', {}); }
-  else if (tool === 'menu_review') { const x = (c.reprice || [])[0]; if (x) add(`${x.name} : essayer un prix`, `${x.name}: try a price`, `${x.name}: جرّب ثمنا`, 'item', { item: x.name, price: x.price_idea }); add('Ma marge, mois par mois', 'My margin by month', 'هامشي شهرا بشهر', 'margin_trend', {}); }
-  else if (tool === 'stock') { if (c.type === 'order') { add('Préparer les messages', 'Prepare the messages', 'حضّر الرسائل', 'message', { kind: 'supplier_order' }); add('Combien demain ?', 'How much tomorrow?', 'كم غدا؟', 'forecast', { period: 'tomorrow' }); } else { if (a.what !== 'dead') add('Qu’est-ce qui dort ?', 'What is not selling?', 'ما الذي لا يباع؟', 'stock', { what: 'dead' }); if (a.what !== 'value') add('Combien vaut mon stock ?', 'What is my stock worth?', 'كم قيمة مخزوني؟', 'stock', { what: 'value' }); } }
-  else if (tool === 'profit') { add('Où part l’argent ?', 'Where does the money go?', 'أين يذهب المال؟', 'expenses', { period: P }); add('Puis-je embaucher à 4 000 net ?', 'Can I hire at 4,000 net?', 'هل يمكنني توظيف شخص بـ 4000 صافي؟', 'salary', { net: 4000, hire: true }); add('Aurai-je assez pour payer ?', 'Will I have enough to pay?', 'هل سيكفيني المال للأداء؟', 'cash_ahead', {}); }
-  else if (tool === 'expenses' || tool === 'supplier_prices' || tool === 'margin_trend') { if (tool !== 'supplier_prices') add('Quel fournisseur a augmenté ?', 'Which supplier went up?', 'أي مورد زاد؟', 'supplier_prices', {}); if (tool !== 'margin_trend') add('Ma marge, mois par mois', 'My margin by month', 'هامشي شهرا بشهر', 'margin_trend', {}); add('Ce qu’il me reste', 'What I keep', 'ما يبقى لي', 'profit', { period: P || 'last_month' }); }
-  else if (tool === 'cash_ahead') { add('Mes échéances', 'My deadlines', 'مواعيدي', 'taxes', { what: 'dates' }); add('Qui me doit de l’argent ?', 'Who owes me money?', 'من يدين لي؟', 'customers', { what: 'debts' }); }
-  else if (tool === 'team') { add('La CNSS à payer', 'CNSS to pay', 'واجبات CNSS', 'taxes', { what: 'cnss' }); add('Des tickets annulés ?', 'Any cancelled tickets?', 'تذاكر ملغاة؟', 'cancellations', { period: P }); }
-  else if (tool === 'cancellations') add('Les ventes par vendeur', 'Sales by seller', 'المبيعات حسب البائع', 'sales', { period: P, by: 'seller' });
-  else if (tool === 'salary') { if (!a.hire) add('Puis-je me le permettre ?', 'Can I afford it?', 'هل يمكنني تحمله؟', 'salary', { ...a, hire: true }); add('Heures sup : quelle règle ?', 'Overtime: what rule?', 'الساعات الإضافية: ما القاعدة؟', 'tax_rule', { topics: ['overtime', 'minimum_wage'] }); add('Comment le déclarer ?', 'How do I declare them?', 'كيف أصرح به؟', 'tax_rule', { topics: ['declare_staff'] }); }
-  else if (tool === 'customers') { if (c.kind !== 'lost') add('Qui ne vient plus ?', 'Who stopped coming?', 'من لم يعد يأتي؟', 'customers', { what: 'lost' }); if (c.kind !== 'best') add('Mes meilleurs clients', 'My best customers', 'أفضل زبائني', 'customers', { what: 'best' }); if (c.type !== 'debts') add('Qui me doit de l’argent ?', 'Who owes me money?', 'من يدين لي؟', 'customers', { what: 'debts' }); }
-  else if (tool === 'forecast') { add('Que faut-il commander ?', 'What should I order?', 'ماذا أطلب؟', 'stock', { what: 'order' }); add('Un objectif pour le mois', 'A goal for the month', 'هدف لهذا الشهر', 'goal', {}); }
-  else if (tool === 'goal') { add('Comment y arriver ?', 'How do I get there?', 'كيف أصل إليه؟', 'menu_review', {}); add('La semaine prochaine', 'Next week', 'الأسبوع القادم', 'forecast', { period: 'next_week' }); }
-  else if (tool === 'taxes') { if (a.what === 'minimum' || a.what === 'dates' && ['rns', 'rnr', 'is'].includes(c.regime)) add('Mon impôt de l’année', 'My tax for the year', 'ضريبتي عن السنة', 'taxes', { what: 'income' }); if (a.what !== 'dates') add('Toutes mes échéances', 'All my deadlines', 'كل مواعيدي', 'taxes', { what: 'dates' }); if (a.what === 'vat') add('Et si je paie en retard ?', 'What if I pay late?', 'وإن تأخرت في الأداء؟', 'tax_rule', { topics: ['late'] }); if (a.what !== 'year') add('Quel statut me coûte le moins ?', 'Which status costs me least?', 'أي نظام يكلفني أقل؟', 'taxes', { what: 'year' }); if (a.what !== 'law_2027') add('Ce qui change en 2027', 'What changes in 2027', 'ما الذي يتغير في 2027', 'taxes', { what: 'law_2027' }); }
-  else if (tool === 'tax_rule') { add('Mes échéances', 'My deadlines', 'مواعيدي', 'taxes', { what: 'dates' }); }
-  else if (tool === 'today_list') { add('Pourquoi hier ?', 'Why yesterday?', 'لماذا أمس؟', 'why_changed', { period: 'yesterday' }); add('Et demain ?', 'And tomorrow?', 'وغدا؟', 'forecast', { period: 'tomorrow' }); }
+  if (tool === 'sales') add(c.change != null && Math.abs(c.change) >= 3 && !a.item && !a.category && !a.seller && !a.by && 'why', a.by !== 'item' && 'which', a.by !== 'seller' && 'by_seller', a.by !== 'method' && 'method', P && P !== 'today' && 'last_year');
+  else if (tool === 'why_changed') add((c.causes || []).some((x) => x.kind === 'item_ran_out') && 'order', 'tomorrow', 'one_by_one');
+  else if (tool === 'item') add('menu', f.item && { label: ['Ses ventes ce mois', 'Its sales this month', 'مبيعاته هذا الشهر'][side(lang)], name: 'sales', args: { period: 'this_month', item: f.item } }, f.main_ingredients && 'supplier');
+  else if (tool === 'menu_review') { const x = (c.reprice || [])[0]; add(x && { label: [`${x.name} : essayer un prix`, `${x.name}: try a price`, `${x.name}: جرّب ثمنا`][side(lang)], name: 'item', args: { item: x.name, price: x.price_idea } }, 'margin'); }
+  else if (tool === 'stock') add(...(c.type === 'order' ? ['messages', 'how_much_tomorrow'] : [a.what !== 'dead' && 'asleep', a.what !== 'value' && 'worth']));
+  else if (tool === 'profit') add('money', 'hire', 'enough');
+  else if (SPENDING.has(tool)) add(tool !== 'supplier_prices' && 'supplier', tool !== 'margin_trend' && 'margin', 'keep');
+  else if (tool === 'cash_ahead') add('dates', 'debts');
+  else if (tool === 'team') add('cnss', 'voids');
+  else if (tool === 'cancellations') add('sales_by_seller');
+  else if (tool === 'salary') add(!a.hire && 'afford', 'overtime', 'declare');
+  else if (tool === 'customers') add(c.kind !== 'lost' && 'lost', c.kind !== 'best' && 'best', c.type !== 'debts' && 'debts');
+  else if (tool === 'forecast') add('order', 'goal');
+  else if (tool === 'goal') add('get_there', 'next_week');
+  else if (tool === 'taxes') add((a.what === 'minimum' || (a.what === 'dates' && ['rns', 'rnr', 'is'].includes(c.regime))) && 'year_tax', a.what !== 'dates' && 'all_dates', a.what === 'vat' && 'late', a.what !== 'year' && 'cheapest', a.what !== 'law_2027' && 'law');
+  else if (tool === 'tax_rule') add('dates');
+  else if (tool === 'today_list') add('why_yesterday', 'tomorrow');
   return out.slice(0, 3);
 }
-/* Les premières questions, selon le commerce. */
+/* Les premières questions, selon le commerce. Avant la première vente : celles qui ont déjà une réponse. */
 export function starters(c, lang = 'fr') {
-  const out = [], add = (icon, fr, en, ar, name, args) => out.push({ icon, label: T(lang, fr, en, ar), name, args });
-  add('trending_up', 'Comment s’est passé hier ?', 'How did yesterday go?', 'كيف كان يوم أمس؟', 'why_changed', { period: 'yesterday' });
-  if (c.kitchen) add('restaurant', 'Quel plat retirer de la carte ?', 'Which dish should I remove?', 'أي طبق أحذفه من القائمة؟', 'menu_review', { what: 'remove' });
-  if (c.shelves) add('checkroom', 'Quelles tailles manquent ?', 'Which sizes are missing?', 'أي مقاسات ناقصة؟', 'stock', {});
-  add('payments', 'Combien il me reste vraiment ?', 'How much do I really keep?', 'كم يبقى لي فعلا؟', 'profit', { period: 'last_month' });
-  add('person_add', 'Puis-je embaucher à 4 000 net ?', 'Can I hire at 4,000 net?', 'هل يمكنني توظيف شخص بـ 4000 صافي؟', 'salary', { net: 4000, hire: true });
-  add('gavel', 'Quel statut me coûte le moins ?', 'Which status costs me least?', 'أي نظام يكلفني أقل؟', 'taxes', { what: 'year' });
-  if (!c.shelves || c.kitchen) add('local_shipping', 'Quel fournisseur a augmenté ?', 'Which supplier went up?', 'أي مورد زاد أثمنته؟', 'supplier_prices', {});
-  return out.slice(0, 6);
+  const L = c.empty ? [['gavel', 'ae'], ['person_add', 'cost'], ['checklist', 'import'], ['cloud_off', 'offline']]
+    : [['trending_up', 'yesterday'], c.kitchen && ['restaurant', 'remove'], c.shelves && ['checkroom', 'sizes'], ['payments', 'really'], ['person_add', 'hire'], ['gavel', 'cheapest'], (!c.shelves || c.kitchen) && ['local_shipping', 'supplier']];
+  return L.filter(Boolean).slice(0, 6).map(([ic, id]) => ({ icon: ic, ...make(id, lang) }));
 }
+/* Pour les essais : chaque phrase, ce qu'elle demande, et la réponse qu'il lui faut avant. */
+export const PHRASES = Object.entries(Q).map(([id, q]) => ({ id, texts: q.slice(0, 3), name: q[3], args: (k) => clean(q[4]({ a: {}, ...k })), after: q[5] }));
