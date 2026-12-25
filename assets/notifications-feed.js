@@ -60,6 +60,7 @@
       voids: ['{n} vente annulée', '{n} ventes annulées', '{amount} au total, sur 24 heures.'],
       'kitchen-voids': ['{n} plat annulé en cuisine', '{n} plats annulés en cuisine', '{amount} au total, sur 24 heures.'],
       refunds: ['{n} remboursement', '{n} remboursements', '{amount} rendus, sur 24 heures.'],
+      discounts: ['{n} remise hors de vos règles', '{n} remises hors de vos règles', '{amount} de ventes concernées, sur 24 heures.'],
       phone: 'Alertes sur ce téléphone', phoneD: 'Commandes fournisseur, écarts de caisse et total d’hier, même app fermée.',
     },
     en: {
@@ -96,6 +97,7 @@
       voids: ['{n} sale cancelled', '{n} sales cancelled', '{amount} in total, over 24 hours.'],
       'kitchen-voids': ['{n} dish cancelled in the kitchen', '{n} dishes cancelled in the kitchen', '{amount} in total, over 24 hours.'],
       refunds: ['{n} refund', '{n} refunds', '{amount} returned, over 24 hours.'],
+      discounts: ['{n} discount outside your rules', '{n} discounts outside your rules', '{amount} of sales concerned, over 24 hours.'],
       phone: 'Alerts on this phone', phoneD: 'Supplier orders, till differences and yesterday’s total, even with the app closed.',
     },
     ar: {
@@ -132,6 +134,7 @@
       voids: ['{n} عملية بيع ملغاة', '{n} عمليات بيع ملغاة', 'المجموع {amount} خلال 24 ساعة.'],
       'kitchen-voids': ['{n} طبق ملغى في المطبخ', '{n} أطباق ملغاة في المطبخ', 'المجموع {amount} خلال 24 ساعة.'],
       refunds: ['{n} استرجاع', '{n} استرجاعات', 'تم إرجاع {amount} خلال 24 ساعة.'],
+      discounts: ['{n} تخفيض خارج قواعدك', '{n} تخفيضات خارج قواعدك', 'مبيعات بقيمة {amount} خلال 24 ساعة.'],
       phone: 'تنبيهات على هذا الهاتف', phoneD: 'طلبات الموردين وفروق الصندوق ومجموع الأمس، حتى والتطبيق مغلق.',
     },
   };
@@ -139,7 +142,7 @@
   const SR = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
   const ICON = { 'print-incident': 'print', 'print-failed': 'print', 'till-offline': 'wifi_off', 'web-orders': 'shopping_bag',
     'orders-pending': 'receipt_long', approvals: 'gavel', 'z-gap': 'warning', contracts: 'assignment', 'team-check': 'assignment',
-    bookings: 'event_available', voids: 'block', 'kitchen-voids': 'restaurant', refunds: 'undo',
+    bookings: 'event_available', voids: 'block', 'kitchen-voids': 'restaurant', refunds: 'undo', discounts: 'percent',
     'stock-price': 'trending_up', 'stock-orders': 'local_shipping', 'stock-orders-todo': 'shopping_cart' };
   const POLL_MS = 120000;
   const lang = () => { try { return (window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang()) || 'fr'; } catch (_) { return 'fr'; } };

@@ -113,7 +113,7 @@
     }
     function tillKitLine(l, i) {
       const mods = [];
-      if (l.opts && l.opts.length) mods.push(optText(l.opts));
+      if (l.opts && l.opts.length) mods.push(optText(l.opts)); else if (mode === 'vrap' && l.options) mods.push(String(l.options));   /* choisi sur un téléphone */
       if ((l.note || '').trim()) mods.push(l.note.trim());
       const sent = !!l.sent, waiting = sent && !!l.orderProPending;   /* commandé sur un téléphone, pas encore accepté : jamais « Envoyé » */
       const deal = globalThis.KiwiCaisseDeals ? globalThis.KiwiCaisseDeals.line(l) : null;   /* « 2 pour 1 », « −20 % » : la pastille sous le plat, le prix d'avant barré */
@@ -218,7 +218,7 @@
         const open = vrapEditingNum != null ? kdsOrders.find((x) => x && x.num === vrapEditingNum) : null;
         const wasSent = !!(open && open.status !== 'held' && open.sentAt);
         const sentAt = wasSent ? tillKitClock(open.sentAt) : '';
-        const vrapLine = (l, i) => Object.assign(tillKitLine(l, i), wasSent ? { sent: true, sentAt, sentQty: 0 } : {});
+        const vrapLine = (l, i) => Object.assign(tillKitLine(l, i), wasSent && (l.sent || l.kind === 'fee') ? { sent: true, sentAt, sentQty: 0 } : {});
         return tillKitSplitRest({ title, meta, emptyKey: empty.emptyKey, lines: cart.map(vrapLine), discount: tillKitDiscount(vrapDiscount, disc),
           total: Math.max(0, gross - disc), sendOnPay: true, sendLabel: tillKitShippedSend(), more: tillKitOverflowRows().length > 0, comment: counterCommentView(), pair: tillKitPair(), ...loyalty });
       }
@@ -630,6 +630,12 @@
       tillKitOpenSplit();
       tillKitPaint();
     }
+    /* Une part vient de redevenir à régler (releaseVoidedShares) : le volet ouvert et le total se relisent. */
+    function tillKitSplitChanged() {
+      const sp = window.KiwiTillFrame.pane && window.KiwiTillFrame.pane('split');
+      if (sp && !sp.hidden && !tillKitShare && !tenderInFlight && tillKitFlowHere()) tillKitLockedSplit();
+      tillKitPaint();
+    }
     function tillKitAfterShare() {
       tillKitShare = null;
       cashAmountOverride = null;
@@ -686,8 +692,14 @@
       tillKitPaint();
     }
     function tillKitApplyDiscount(v) {
-      const tg = tillKitDiscountTarget();
+      const tg = tillKitDiscountTarget(), P = window.KiwiDiscountPolicy;
       if (!tg) return;
+      /* Le propriétaire a changé la liste pendant que la fenêtre était ouverte : elle se
+         rouvre à jour. Elle se fermait sur « rechargez la remise », rien n'était appliqué. */
+      if (v.mode !== 'amount' && v.reason !== 'preset' && P?.configured?.() && !P.allowed(Number(v.value))) {
+        toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Ce taux n’est plus proposé · choisissez dans la liste à jour'), 4200, 'warn');
+        tillKitOpenDiscount(); return;
+      }
       Object.assign(remiseState, { target: tg.target, tableId: tg.tableId, gross: tg.gross,
         kind: v.mode === 'amount' ? 'amount' : 'pct', value: Number(v.value) || 0, reason: (v.reason === 'preset' && v.presetName) || TILL_KIT_REASON[v.reason] || 'Autre' });
       window.KiwiTillFrame.closePane('discount');
@@ -957,6 +969,7 @@
     function tillKitRailSelect(id) {
       if (id === 'more') { tillKitToggleMore(); window.KiwiTillFrame.paint({ rail: tillKitRail() }); return; }
       if (id && id.indexOf('m:') === 0) { tillKitSetMore(false); tillKitMore(id.slice(2)); return; }
+      const here = !tillKitMoreOpen && !document.querySelector('.kds-screen.is-open') && !tillKitClientsOpen() && !window.KiwiTillFrame.paying();   // rien par-dessus : on est vraiment sur cette page
       tillKitSetMore(false);
       closeSideScreens();
       /* Another destination leaves the payment, as its back button does: the
@@ -976,6 +989,10 @@
       if (kdsOpen) closeKds();
       if (id === 'delivery' && typeof dlvOpen === 'function') { dlvOpen(); tillKitPaint(); return; }
       const pill = { floor: 'salle', takeaway: 'vrap', waiting: 'waitlist' }[id];
+      /* Déjà sur la carte d'une commande à emporter : le même bouton ramène au
+         tableau des commandes, comme « ← Commandes à emporter », qui défile avec la carte. */
+      const back = here && id === 'takeaway' && mode === 'vrap' && vrapView !== 'board' && !(typeof dlvCur === 'function' && dlvCur()) && $('#vrap-back-board');
+      if (back) { back.click(); tillKitPaint(); return; }
       const el = pill && tillKitLive('.mode-pill[data-mode="' + pill + '"]');
       if (el) el.click();
       tillKitPaint();

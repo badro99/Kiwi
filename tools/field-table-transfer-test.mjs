@@ -79,7 +79,7 @@ function context() {
     'staleQueuedServerTicket', 'kdsEsc', 'kdsPaint', 'openVrapOrder', 'vrapFinancialItems',
     'savedTakeawaySplitFor', 'vrapSplitKey', 'currentVrapSplit', 'settledShares', 'recoverTableSplit', 'paidOnThisBill', 'liveTableSplit', 'splitPaidCount', 'splitRemainingTotal', 'loadSplitFlow', 'openSplitModal',
     'vrapHandoverTimestamp', 'vrapHandoverTime', 'ticketNo', 'orderServerInitials'];
-  vm.runInContext(deadlineVmSource(caisseTestSource.withSettlement(names.map(n => fn(n)).join('\n') + '\n' + bridgeSource)), c);
+  vm.runInContext(deadlineVmSource(caisseTestSource.withSettlement(names.map(n => fn(n)).join('\n') + '\n' + caisseTestSource.declarations('opTell', 'sayUntold', 'opUntell', 'tellUntold') + '\n' + bridgeSource)), c);
   const moneySource = source.match(/^    const money = .*;$/m);
   const splitResume = source.match(/^    const _origOpenSplit = openSplitModal;\n    openSplitModal = function\(tableId\) \{[^]*?^    };/m);
   assert.ok(moneySource && splitResume, 'production money helper and saved-split reopening wrapper exist');

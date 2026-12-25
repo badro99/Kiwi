@@ -257,7 +257,7 @@
        devient la ligne ; 'grow' = une unité ajoutée après le geste se paie, seules
        les unités approuvées restent offertes (une formule garde ses composants). */
     function giftAwareLine(lines, line, remote) {
-      const paid = +remote.unitPrice || 0, gift = +line.offered > 0;
+      const said = +remote.unitPrice || 0, paid = line.repriced && line.repriced[0] === said ? line.repriced[1] : said, gift = +line.offered > 0;   /* repriced : l'offre tombée avec une annulation (caisse/deals.js) */
       const out = (lines || []).reduce((n, l) => n + (l && l.splitOf && l.splitOf === line.uid ? +l.qty || 0 : 0), 0);
       const qty = Math.max(1, Number(remote.qty) || 1) - out;
       return { qty, price: gift ? 0 : paid, offered: gift ? paid || +line.offered : 0,

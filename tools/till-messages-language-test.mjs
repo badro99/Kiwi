@@ -138,7 +138,7 @@ function messages(arg) {          // toutes les phrases qu'un même toast(…) p
 const BRANDS = /MAD|SOS|OrderPro|WhatsApp|Kiwi|Wallet|Bluetooth|Glovo|Yassir|Kooul|Ozon|Express|Shopify|KDS|EAN-?1?3?|ICE|USB|PDF|QR|TVA|CSV|IP|Wi-?Fi|Chrome|Android|iPad/g;
 const left = (s) => (s.replace(/[⁦-⁩]/g, '').replace(/\{\w+\}|\bOP-3\b/g, '').replace(BRANDS, '').match(/[A-Za-zÀ-ÿŒœ][A-Za-zÀ-ÿŒœ'’-]*[A-Za-zÀ-ÿŒœ]/g) || []).filter((w) => w.length > 1);
 
-const FILES = ['assets/caisse-app.js', 'assets/pos-boutique.js', 'assets/pos-maison.js', 'assets/orderpro-inbox.js', 'assets/kitchen-print-queue.js', 'assets/caisse-hardware.js', 'assets/retail-avance.js', 'assets/pos-inventory-count.js',
+const FILES = ['assets/caisse-app.js', 'assets/caisse-takeaway-more.js', 'assets/pos-boutique.js', 'assets/pos-maison.js', 'assets/orderpro-inbox.js', 'assets/kitchen-print-queue.js', 'assets/caisse-hardware.js', 'assets/retail-avance.js', 'assets/pos-inventory-count.js',
   'assets/pos-dispatch.js', 'assets/retail-sale-hold.js', 'assets/retail-scan.js', 'assets/printer-bridge.js', 'assets/caisse-loyalty-reward.js', 'assets/clients-store.js', 'assets/clients-store-vault.js'];
 for (const dir of ['caisse', 'caisse-floor', 'caisse-kitchen', 'caisse-accounting', 'caisse-pairing', 'pos-boutique', 'pos-maison']) {
   for (const f of fs.readdirSync(path.join(ROOT, 'assets', dir)).sort()) if (f.endsWith('.js')) FILES.push(`assets/${dir}/${f}`);

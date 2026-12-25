@@ -203,6 +203,18 @@ export async function notificationsFor(db, merchant, now = Date.now()) {
   const rf = await one(`SELECT COUNT(*) AS n, COALESCE(SUM(amount_cents), 0) AS cents, MAX(created_ts) AS at FROM payment_refunds
     WHERE merchant = ? AND created_ts >= ?`, merchant, since);
   add('refunds', 'info', rf, { cents: num(rf && rf.cents), nav: { action: 'nav-transactions' } });
+  /* « Une remise qui sort de vos règles est signalée au propriétaire » (la page Caisse du site) : un
+     pourcentage qu'il n'offre pas, un tarif sans accord (sale.js, _price-list-sale.js), ou une remise
+     faite sans le droit (_permissions.js). Inscrites depuis septembre, les deux premières ne se
+     voyaient que dans la console de Kiwi (24 déc. 2026). Une vente ne compte qu'une fois. */
+  const off = await one(`SELECT COUNT(*) AS n, COALESCE(SUM(s.amount_cents), 0) AS cents, MAX(x.at) AS at FROM (
+      SELECT ref, MAX(ts) AS at FROM (
+        SELECT sale_id AS ref, ts FROM sale_audit WHERE merchant = ?1 AND ts >= ?2 AND action IN ('discount-policy', 'price-list-policy')
+        UNION ALL
+        SELECT json_extract(change, '$.ref'), ts FROM staff_permission_audit WHERE merchant = ?1 AND ts >= ?2
+          AND CASE WHEN json_valid(change) THEN json_extract(change, '$.kind') = 'unauthorized' AND json_extract(change, '$.permission') = 'sales.discount' ELSE 0 END
+      ) GROUP BY ref) x LEFT JOIN sales s ON s.id = x.ref AND s.merchant = ?1`, merchant, since);
+  add('discounts', 'info', off, { cents: num(off && off.cents), nav: { action: 'nav-transactions' } });
 
   /* Newest first inside each group, the things to handle first. */
   const rank = (it) => (it.severity === 'action' ? 0 : 1);

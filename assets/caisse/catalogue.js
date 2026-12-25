@@ -794,7 +794,7 @@
          Les empiler enverrait un seul café en cuisine, et le second client
          attendrait une boisson que personne n'a commencée. */
       const priced = promoPrice(item, item.price + extra);
-      const line = cart.find(c => c.id === item.id && !(c.note || '').trim() && !c.kind && !c.offered && (c.optSig || '') === sig
+      const line = cart.find(c => c.id === item.id && !(c.note || '').trim() && !c.kind && !c.offered && !c.sent && !c.canonicalUid && (c.optSig || '') === sig
         && promoKey(c.promo) === promoKey(priced.promo));
       if (line) currentOrder().patchLine(line, { qty: +line.qty + 1 });
       else currentOrder().append(cart, Object.assign({ uid: newLineUid(), id: item.id, name: item.name, price: priced.price,
@@ -1125,11 +1125,11 @@
        * annuler, la ligne se retire comme dans un panier neuf. */
       const editing = vrapEditingNum != null
         ? kdsOrders.find(x => x && x.num === vrapEditingNum) : null;
-      if (delta < 0 && editing && editing.opId && editing.status !== 'held') {
-        cancelCaisseLineImmediately(null, line, { orderId: editing.opId, cart: true });
+      if (delta < 0 && line.sent && editing && editing.status !== 'held' && (editing.opId || !storeIsReal())) {
+        cancelCaisseLineImmediately(null, line, { orderId: editing.opId || '', cart: true });
         return;
       }
-      currentOrder().replaceCart(applyGroupedLineQtyDelta(cart, line, delta));
+      if (delta > 0 && (line.sent || line.canonicalUid) && typeof plusSentLine === 'function') plusSentLine(cart, line, () => addToCart(line.id)); else { const step = (lines, l) => applyGroupedLineQtyDelta(lines, l, delta), offers = delta < 0 && window.KiwiMenuPromos && window.KiwiMenuPromos.deals; currentOrder().replaceCart(offers && offers.less ? offers.less(cart, line, step) : step(cart, line)); }   /* « 2 pour 1 » : caisse/deals.js */
       renderMenu();
       renderCart();
     }
@@ -1137,7 +1137,7 @@
     /* Menu-card − · removes one unit of a dish (the plain line, else the last).
        Never a formula's included item (0 MAD) : it leaves with its formula. */
     function cartMinusMenu(itemId) {
-      const lines = cart.filter(c => c.id === itemId && c.kind !== 'formula-part');
+      const own = cart.filter(c => c.id === itemId && c.kind !== 'formula-part'), lines = own.some(c => !c.sent) ? own.filter(c => !c.sent) : own;   /* d'abord ce qui n'est pas parti */
       const line = lines.find(c => !(c.note || '').trim()) || lines[lines.length - 1];
       if (line) changeCartLineQty(line.uid, -1);
     }
@@ -1275,7 +1275,7 @@
          être encaissée, mais elle reste `held` tant que personne ne l'a envoyée.
          Les deux gestes doivent donc rester visibles et indépendants. */
       const editingOrder = editing ? kdsOrders.find(x => x && x.num === vrapEditingNum) : null;
-      $('#rp-send-kitchen').hidden = (editing && !(editingOrder && editingOrder.status === 'held')) || (typeof counterHidesSend === 'function' && counterHidesSend(editing, editingOrder)); /* « Encaisser envoie en cuisine » (Paramètres) */
+      $('#rp-send-kitchen').hidden = (editing && !(editingOrder && (editingOrder.status === 'held' || cart.some(l => !l.sent && l.kind !== 'fee')))) || (typeof counterHidesSend === 'function' && counterHidesSend(editing, editingOrder)); /* « Encaisser envoie en cuisine » (Paramètres) */
       if (discAmt > 0 && window.lucide) lucide.createIcons();
     }
 

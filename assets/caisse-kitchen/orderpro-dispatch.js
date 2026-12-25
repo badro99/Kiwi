@@ -59,17 +59,15 @@
             localKitchenAction: true,
           }));
         }
-        try {
-          if (window.KiwiOrderInbox && KiwiOrderInbox.setStatus) {
-            KiwiOrderInbox.setStatus(id, 'accepted', { server, paid: paid === true });
-          }
-        } catch (_) {}
+        const ticket = opTickets.get(id);
+        if (ticket) opTell(ticket, 'accepted', { server, paid: paid === true });
+        else opPush({ opId: id }, 'accepted', { server, paid: paid === true });
       });
       return ids.length;
     }
 
     function dispatchHeldTakeaway(o, paid, localKitchenAction) {
-      if (!o || o.status !== 'held') return false;
+      if (!o || o.status !== 'held') return false; const told = typeof takeawayHeldSend === 'function' ? takeawayHeldSend(o) : null;   /* changée au comptoir : dit avant de l'accepter */
       o.status = 'new';
       o.sentAt = new Date();
       if (!o.kitchenDispatchedAt) {
@@ -81,7 +79,7 @@
           sourceId: o.opId || '', createdAt: o.kitchenDispatchedAt,
         });
       }
-      opPush(o, 'accepted', { paid: paid === true });
+      opTell(o, 'accepted', { paid: paid === true }, told);
       updateKdsCount();
       if (kdsEl.classList.contains('is-open')) kdsPaint();
       try { persistShift(); } catch (_) {}
@@ -132,12 +130,12 @@
       if (mode === 'vrap') {
         if (vrapEditingNum != null) {
           const existing = kdsOrders.find(x => x && x.num === vrapEditingNum);
-          if (existing) dispatchHeldTakeaway(existing, true, true);
+          if (existing) { if (typeof saveVrapEdits === 'function') saveVrapEdits(); if (!dispatchHeldTakeaway(existing, true, true) && typeof sendTakeawayMore === 'function') sendTakeawayMore(existing); }
           return existing || null;
         }
         if (cart && cart.length) {
           const created = createTakeawayKitchenOrder(cart);
-          if (created) currentOrder().setEditing(created.num);
+          if (created) { currentOrder().setEditing(created.num); if (typeof takeawayAllSent === 'function') takeawayAllSent(created); }
           return created;
         }
         return null;

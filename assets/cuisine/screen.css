@@ -682,9 +682,11 @@
        station row in the kit chip's selected look. Only under the flag. */
     html[data-skin-2027="kds"] body { background-color: var(--k-bg); }
     html[data-skin-2027="kds"] .top { gap: 16px; padding: 16px 24px; background-color: var(--k-bg); border-bottom: 1px solid var(--k-line); }
-    html[data-skin-2027="kds"] .brand { align-items: baseline; gap: 12px; min-width: 0; }
+    /* Sur une seule ligne, sans place : le nom du restaurant se coupe, puis s'efface, puis le titre. Jamais les boutons, jamais l'un sur l'autre. */
+    html[data-skin-2027="kds"] .brand { flex-shrink: 1; flex-wrap: wrap; gap: 0; min-width: 0; height: calc(var(--k-fs-heading) * var(--k-lh-heading)); overflow: hidden; }
+    html[data-skin-2027="kds"] .brand::before { content: ''; height: 100%; align-self: flex-start; }
     html[data-skin-2027="kds"] .brand b { font-family: inherit; font-size: var(--k-fs-heading); line-height: var(--k-lh-heading); font-weight: var(--k-fw-heading); letter-spacing: var(--k-track-heading); color: var(--k-ink-1); }
-    html[data-skin-2027="kds"] .brand .store { font-size: var(--k-fs-footnote); color: var(--k-ink-2); }
+    html[data-skin-2027="kds"] .brand .store { flex: 1 1 9ch; min-width: 0; margin-inline-start: 12px; font-size: var(--k-fs-footnote); color: var(--k-ink-2); }
     html[data-skin-2027="kds"] .link { gap: 8px; font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout); color: var(--k-ink-2); }
     html[data-skin-2027="kds"] .link i { width: 12px; height: 12px; }
     html[data-skin-2027="kds"] .link.ok i { background-color: var(--k-accent); }
@@ -725,6 +727,9 @@
       html[data-skin-2027="kds"] .coltabs .st.on { background-color: var(--k-select); }
       html[data-skin-2027="kds"] .clock { font-size: var(--k-fs-heading); line-height: var(--k-lh-heading); }
       html[data-skin-2027="kds"] .cols .stack { padding-top: 16px; }
+      /* Tablette debout : le bandeau dit déjà « Hors ligne » en toutes lettres, la pastille rouge suffit en haut. */
+      html[data-skin-2027="kds"] .top { gap: 8px; padding-inline: 16px; }
+      html[data-skin-2027="kds"] .link.down span { display: none; }
     }
     @media (max-width: 620px) {
       html[data-skin-2027="kds"] .top { gap: 8px; padding: 12px 16px; }

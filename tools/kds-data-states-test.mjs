@@ -262,7 +262,7 @@ function pass({ S: extra = {}, pullAll, seed = {} } = {}) {
   vm.runInContext(sidesSrc + pullSrc, ctx);
   return { ctx, S, els, ls, asked, sounds, notices };
 }
-const order = (id, extra = {}) => ({ id, status: 'accepted', created_ts: Date.now() - 60000, number: 1, lines: [], ...extra });
+const order = (id, extra = {}) => ({ id, status: 'accepted', created_ts: Date.now() - 60000, number: 1, lines: [{ id: 'l1', name: 'Harira', qty: 1 }], ...extra });
 
 {
   const h = pass({ pullAll: () => Promise.resolve(null) });
@@ -330,6 +330,19 @@ const order = (id, extra = {}) => ({ id, status: 'accepted', created_ts: Date.no
   ok('un bon arrivé ensuite sonne', h.sounds.length === 1 && h.sounds[0] === 1);
 }
 {
+  /* Un plat ajouté au comptoir à une commande déjà affichée, puis chaque plat annulé. */
+  const plus = { id: 'l2', name: 'Thé', qty: 1, more: 'geste-1' };
+  const steps = [[order('a')], [order('a', { lines: [...order('a').lines, plus] })], [order('a', { lines: [...order('a').lines, plus] })], [order('a', { lines: [] })]];
+  let step = 0;
+  const h = pass({ pullAll: () => Promise.resolve({ ok: true, orders: steps[step++], now: 10 + step }) });
+  await h.ctx.pull(); await h.ctx.pull();
+  ok('un plat ajouté à une commande déjà affichée sonne', h.sounds.length === 1);
+  await h.ctx.pull();
+  ok('la même addition relue ne sonne pas une seconde fois', h.sounds.length === 1);
+  await h.ctx.pull();
+  ok('une commande dont chaque plat est annulé quitte l’écran', !h.S.orders.a);
+}
+{
   /* Le dernier tableau connu, par commerce, daté de sa synchro. */
   const h = pass({ pullAll: () => Promise.resolve({ ok: true, orders: [order('ord-5', { number: 31 })], now: 10 }) });
   await h.ctx.pull();
@@ -345,7 +358,7 @@ const order = (id, extra = {}) => ({ id, status: 'accepted', created_ts: Date.no
   cold.S.openedAt = Date.now() - 1300; cold.ctx.paintStatus();
   ok('le bandeau dit « bons de la dernière synchro, à HH:MM »', cold.els.stale.textContent === 'stale.snapshot' && cold.els.stale.hidden === false);
   await cold.ctx.pull();
-  ok('hors ligne, la pastille donne l’heure de la dernière synchro', cold.els['link-txt'].textContent === 'link.down.since');
+  ok('hors ligne, le bandeau dit depuis quand, la pastille reste courte', cold.els['link-txt'].textContent === 'link.down' && cold.els.stale.textContent === 'stale.since' && cold.els.stale.hidden === false);
   ok('un relevé raté ne vide pas le tableau repris', !!cold.S.orders['ord-5']);
   ok('le cliché d’un autre commerce n’est pas touché', cold.ls.getItem('kiwi:kitchen-board-v1:other-place') === raw);
 }
@@ -355,6 +368,17 @@ const order = (id, extra = {}) => ({ id, status: 'accepted', created_ts: Date.no
   await h.ctx.pull();
   ok('un geste abandonné est annoncé à la brigade, avec le numéro du bon',
     h.notices.length === 1 && h.notices[0] === 'sync.dropped' && h.S.bumpsDropped.length === 0);
+}
+
+{
+  /* Le compteur d'un poste : ce qui lui reste à faire. Une commande marquée prête en entier (à la caisse, par exemple) ne compte plus. */
+  const S = { station: 'all', stations: [{ id: 'cuisine', name: 'Cuisine', color: '#000' }, { id: 'bar', name: 'Bar', color: '#000' }], orders: {
+    a: order('a', { status: 'ready', lines: [{ name: 'Harira', qty: 1, station: 'cuisine' }] }),
+    b: order('b', { lines: [{ name: 'Harira', qty: 1, station: 'cuisine', stationReady: true }, { name: 'Jus', qty: 1, station: 'bar' }] }) } };
+  const ctx = vm.createContext({ S, T: (k) => k, esc: String, Object });
+  vm.runInContext(slice('  function stationBar() {', '  /* ── Design 2027 · les couloirs du kit'), ctx);
+  const counts = vm.runInContext('[...stationBar().matchAll(/class="ct">(\\d+)</g)].map((m) => m[1]).join()', ctx);
+  ok('tous 1, cuisine 0, bar 1 : une commande prête ne compte plus pour aucun poste', counts === '1,0,1');
 }
 
 /* ══ 4 · La peinture : rien sous le doigt, rien d'inutile ════════════════ */
@@ -470,7 +494,7 @@ ok('les lectures secondaires ont un délai réel', /fetchTimed\('\/api\/config/.
   const dict = slice('  var DICT = {', '  function lang() {');
   const ctx = vm.createContext({ document: { documentElement: { classList: { contains: () => false } } } });
   vm.runInContext(dict.replace('var DICT', 'this.DICT'), ctx);
-  const keys = ['link.down.since', 'stale.since', 'stale.snapshot', 'stale.never', 'board.wait', 'board.down',
+  const keys = ['link.down', 'stale.since', 'stale.snapshot', 'stale.never', 'board.wait', 'board.down',
     'sync.pending', 'sync.count', 'sync.ticket', 'sync.dropped', 'notice.ok'];
   ok('chaque nouvel état est écrit en français, anglais et arabe',
     keys.every((k) => ['fr', 'en', 'ar'].every((l) => typeof ctx.DICT[l][k] === 'string' && ctx.DICT[l][k])));

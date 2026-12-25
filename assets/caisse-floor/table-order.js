@@ -56,7 +56,7 @@
       if (!line) return;
       /* Déjà transmis : le − retire immédiatement une unité et prévient la cuisine. */
       if (line.sent) {
-        if (delta < 0) cancelCaisseLineImmediately(tableId, line);
+        if (delta < 0) cancelCaisseLineImmediately(tableId, line); else if (typeof plusSentLine === 'function') { plusSentLine(tableOrders[tableId], line, () => addToTableOrder(tableId, line.id)); startTableTimer(tableId); renderMenu(); renderOrderPanel(tableId); }   /* une unité de plus, à envoyer (caisse-takeaway-more.js) */
         return;
       }
       currentOrder().replaceTable(tableId, applyGroupedLineQtyDelta(tableOrders[tableId], line, delta));

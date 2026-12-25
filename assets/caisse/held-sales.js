@@ -102,6 +102,38 @@
       return money(saved.parts.reduce((sum, part) => sum + (part && !part.paid ? Number(part.base != null ? part.base : part.amount) || 0 : 0), 0));
     }
 
+    /* Une part encaissée puis annulée (« Annuler la vente », ici ou sur un autre
+       appareil) redevient à régler. Le journal la barrait, le partage la comptait
+       encore : l'argent rendu, la caisse demandait 105,37 pour une note de 140,50.
+       Rejouable à chaque relève : une part rendue n'a plus de vente. */
+    function releaseVoidedShares() {
+      if (!tableSplits.size && !vrapSplits.size) return 0;
+      const gone = new Set(journal.filter(r => r && r.voided && r.split && r.kind !== 'refund').map(r => String(r.id)));
+      const free = (flow) => {
+        const back = flow && Array.isArray(flow.parts) ? flow.parts.filter(p => p && p.paid && p.saleId && gone.has(String(p.saleId))) : [];
+        const sales = back.map(p => String(p.saleId));
+        back.forEach(p => {
+          p.base = p.base != null ? p.base : money(p.amount - (p.tip || 0));
+          Object.assign(p, { paid: false, payMethod: null, saleId: null, tip: 0, amount: p.base });
+        });
+        if (sales.length) flow.paidCount = splitPaidCount(flow);
+        return sales;
+      };
+      let released = 0;
+      if (gone.size) {
+        tableSplits.forEach((saved, id) => free(saved).forEach(sale => {
+          released++;
+          try { tableSettlement().refund(id, { id: 'void:' + sale, paymentId: sale }); } catch (_) {}
+        }));
+        vrapSplits.forEach(saved => { released += free(saved).length; });
+      }
+      if (!released) return 0;
+      free(splitState.flow);
+      try { persistShift(); } catch (_) {}
+      try { tillKitSplitChanged(); } catch (_) {}
+      return released;
+    }
+
     /* The bill moved after its split was set up: a dish added at the table, by
        the waiter's phone, or one voided. The saved total went stale and the
        last share freed the table with dishes nobody paid. Nothing paid yet: the

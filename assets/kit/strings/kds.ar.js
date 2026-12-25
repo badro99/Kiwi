@@ -35,7 +35,7 @@
   "kds.input.bump": "لوحة التمرير",
   "kds.input.readonly": "شاشة عرض فقط",
   "kds.compressed": "{n, plural, zero {لا أصناف} one {صنف واحد} two {صنفان} few {{n} أصناف} many {{n} صنفًا} other {{n} صنف}}",
-  "kds.newer_open": "اعرض الطلبات الأحدث",
+  "kds.newer_open": "الطلبات الأحدث",
   "kds.no_preparing": "لا يوجد طبق قيد التحضير",
   "kds.no_ready": "لا شيء في انتظار التقديم",
   "kds.loading": "جارٍ تحميل الطلبات",

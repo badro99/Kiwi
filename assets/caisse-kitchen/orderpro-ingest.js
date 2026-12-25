@@ -269,7 +269,7 @@
         const formulaNote = formulaTag ? `[${formulaTag}]` : '';
         const ownVisuals = Array.isArray(l.visuals) ? l.visuals : [];
         return {
-          q: l.qty || 1, n: l.name || '', p: l.unitPrice || 0, uid: String(l.uid || ''),
+          q: l.qty || 1, n: l.name || '', p: l.unitPrice || 0, uid: String(l.uid || ''), ...(l.more ? { plus: true } : {}),
           kind: l.kind || '', formulaUid: l.formulaUid || '', slotLabel: l.slotLabel || '', formulaName: l.formulaName || '',
           formulaExtra: l.kind === 'formula-part' ? Math.max(0, +l.formulaExtra || 0) : 0,
           note: [formulaNote, ownVisuals.length ? '' : l.options, l.note].filter(Boolean).join(' · '),
@@ -407,7 +407,7 @@
         if (o.session) known.session = String(o.session);
       }
       if (!known) {
-        if (o.mode === 'table' && o.status === 'pending') return;   // la pastille suffit
+        if (o.mode === 'table' && (o.status === 'pending' || !kitchenRows.length)) return;   // la pastille suffit ; vidé, il n'y a rien à préparer
         const isTakeaway = o.mode !== 'table';
         const t = {
           num: ++kdsOrderSeq,
@@ -434,15 +434,15 @@
                 total: Math.max(0, +part.formulaExtra || 0) * Math.max(1, +part.qty || +l.qty || 1),
               })) : [],
             stations: [(l.station && kdsStations().some(s => s.id === l.station))
-              ? l.station : kdsStationForName(l.name)],
+              ? l.station : kdsStationForName(l.name)], uid: String(l.uid || ''), ...(isTakeaway && typeof takeawayQueueLine === 'function' ? { line: takeawayQueueLine(l, o.id, o.status !== 'pending') } : {}),
           })),
           sentAt: new Date(o.created_ts || Date.now()),
           paid: !!o.paid, pickedUp: o.status === 'served',
           pickedUpTs: o.status === 'served' ? vrapHandoverTimestamp(o.served_ts) : null,
           pickedUpAt: o.status === 'served' ? vrapHandoverTime(vrapHandoverTimestamp(o.served_ts)) : null,
-          total: o.total || 0,
+          total: o.total || 0, heardTs: Number(o.updated_ts) || 0,
         };
-        if (typeof counterFromQueue === 'function') counterFromQueue(t, o.lines); if (typeof courseFromQueue === 'function') courseFromQueue(t, o, kdsStationForName); kdsOrders.push(t); /* commentaire et service d'un autre écran */
+        if (t.status === 'held' && typeof takeawayAsked === 'function') t.asked = takeawayAsked(o.lines); if (typeof counterFromQueue === 'function') counterFromQueue(t, o.lines); if (typeof courseFromQueue === 'function') courseFromQueue(t, o, kdsStationForName); kdsOrders.push(t); /* commentaire et service d'un autre écran */
         opTickets.set(o.id, t);
         /* Un seul poste, choisi comme hub d'impression, reçoit les bons saisis
            sur le téléphone serveur, une autre caisse ou OrderPro. Les bons en
@@ -470,18 +470,8 @@
         if (o.number != null && String(o.number).trim()) known.opNum = o.number;
       }
 
-      /* « + » du serveur sur un plat envoyé : facturé, jamais cuisiné (audit du 26 nov.). Les lignes suivent la file par uid (par rang avant l'uid), seul l'écart s'imprime. */
-      if (o.channel !== 'caisse' && !known.relayLines && Array.isArray(o.lines) && Array.isArray(known.items) && /^(accepted|ready|served)$/.test(o.status)) {
-        const added = [], next = [];
-        kitchenRows.forEach((line, i) => {
-          const q = Math.max(0, +(line && line.qty) || 0), uid = String((line && line.uid) || ''), item = (uid && known.items.find(it => it.uid === uid)) || (known.items[i] && !known.items[i].uid ? known.items[i] : null);
-          if (!q) return; if (!item) { next.push(opKdsItem(line)); added.push({ ...next[next.length - 1] }); return; }
-          if (q > item.q) added.push({ ...item, q: q - item.q, stationReady: false, stationAccepted: false });
-          Object.assign(item, { q, uid: item.uid || uid }); next.push(item);
-        });
-        known.items = next;
-        if (added.length && known.status !== 'held') printKitchenTickets(known, added, { remote: o.localKitchenAction === true ? false : (o.mode === 'table' && o.session && o.server ? 'connected' : true), sourceId: o.id, createdAt: o.updated_ts || Date.now() });
-      }
+      /* Plat en plus, plat annulé, note changée (audit du 26 nov., puis 24 déc.) : la carte et le papier suivent la file (kitchen-table-void.js). Vidé, le ticket part. */
+      if (typeof followTicketLines === 'function' && followTicketLines(known, o, kitchenRows, opKdsItem)) { retireRejectedKitchenTicket(known); return; }
       /* Partial KDS readiness is stored on the canonical order lines. Pull it
          back into the local ticket so bar and kitchen tablets immediately see
          each other's progress without completing the entire order. */
@@ -493,7 +483,8 @@
       const recallSeen = Number(known.recallSeen) || 0;
       const recallInFlight = (Number(known.recallPendingUntil) || 0) > Date.now();
       const staleAfterRecall = recallInFlight
-        || (recallSeen > 0 && recalledAt < recallSeen && (Number(o.updated_ts) || 0) < recallSeen);
+        || (recallSeen > 0 && recalledAt < recallSeen && (Number(o.updated_ts) || 0) < recallSeen)
+        || (typeof takeawayMoreWaits === 'function' && takeawayMoreWaits(known, kitchenRows)) || (Number(o.updated_ts) || 0) < (Number(known.moreTs) || 0);   /* un plat en plus d'ici, pas encore dans ce relevé */
       if (!staleAfterRecall) {
         kitchenRows.filter(line => line && (Number(line.qty) || 0) > 0).forEach((line, index) => {
           const item = known.items && ((line.uid && known.items.find(it => it.uid === String(line.uid))) || known.items[index]);
@@ -556,12 +547,10 @@
          timbre en idempotent (branche `replayed`), donc on le repousse à
          chaque sondage tant que le serveur le nie : ça s'arrête tout seul dès
          qu'il l'accuse. Jamais sur une refusée — une décision humaine ne se
-         rejoue pas en boucle. */
-      if (known.paid && !o.paid && o.status !== 'rejected'
-          && (o.status === 'pending' || o.status === 'accepted' || o.status === 'ready' || o.status === 'served')) {
-        try {
-          opPush(known, o.status === 'ready' ? 'ready' : (o.status === 'served' ? 'served' : 'accepted'), { paid: true });
-        } catch (_) {}
+         rejoue pas en boucle. Une vente au comptoir est remise EN étant payée : les deux dans le même message, sinon la cuisine la croit
+         partie et perd son bon. Ce qui attend dans `untold` (caisse-takeaway-more.js) le dit déjà. */
+      if (known.paid && !o.paid && !(known.untold || []).length && /^(pending|accepted|ready|served)$/.test(o.status)) {
+        try { opPush(known, known.type === 'takeaway' && known.pickedUp ? 'served' : (o.status === 'pending' ? 'accepted' : o.status), { paid: true }); } catch (_) {}
       }
       if (o.server && !known.server) known.server = o.server;
     }

@@ -1934,7 +1934,7 @@ Keys are grouped by bundle (§9.3). `{…}` are ICU arguments; amounts, percenta
 | `kds.menu.input` | Input | Saisie | الإدخال |
 | `kds.input.touch` / `.bump` / `.readonly` | Touch / Bump bar / Read-only wall | Tactile / Clavier de rappel / Écran mural en lecture seule | لمس / لوحة التمرير / شاشة عرض فقط |
 | `kds.compressed` (plural; AR six forms: §9.2, item, nominative) | {n} items | {n} articles | {n} صنف |
-| `kds.newer_open` | Show newer orders | Voir les commandes plus récentes | اعرض الطلبات الأحدث |
+| `kds.newer_open` | Newer orders | Commandes plus récentes | الطلبات الأحدث |
 | `kds.no_preparing` | Nothing cooking | Aucun plat en cours | لا يوجد طبق قيد التحضير |
 | `kds.no_ready` | The pass is clear | Le passe est vide | لا شيء في انتظار التقديم |
 | `kds.loading` | Loading orders | Chargement des bons | جارٍ تحميل الطلبات |

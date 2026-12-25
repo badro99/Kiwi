@@ -52,7 +52,7 @@
       phonePending.delete(fromKey);
       phonePending.set(toKey, pending + (merge ? (phonePending.get(toKey) || 0) : 0));
       (tableOrders[to] || []).forEach(line => {
-        if (line.orderProLine) currentOrder().patchLine(line, { ["orderSession"]: session });
+        if (line.orderProLine || line.orderSession) currentOrder().patchLine(line, { ["orderSession"]: session });
       });
       // Acknowledged movement changes location/visit, never acceptance or payment.
       try {

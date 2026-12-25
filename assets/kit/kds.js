@@ -17,11 +17,14 @@
  *
  * ticket: { id, number, minutes, doneAt, source: {kind: 'table'|'takeaway'|
  *           'delivery', label}, chips: [label],
- *           items: [{qty, name, tr, tag, mods: [], note, off, voided}],
+ *           items: [{qty, name, tr, tag, plus, mods: [], note, off, done, voided}],
  *           note, following, voidAlert: {text, busy}, unsynced, recalled,
  *           saving, error, stationOnly, recall }
  *   tr          the line in the screen's language, under the chef's name
+ *   plus        the words for a dish added to a ticket the kitchen already had
  *   off         a line another station cooks (drawn in ink-3)
+ *   done        a line already cooked while the rest of the ticket is not: it
+ *               leaves the list for one quiet line under what is left to make
  *   doneAt      the ready lane's time, in place of the timer
  *   stationOnly the ready lane: this station is done, the order is not
  *   recall      the ready lane offers kds.recall
@@ -103,15 +106,18 @@
       };
       if (lane !== 'ready' && compressed) body = '<p class="k-body cmp">' + th('kds.compressed', { n: items.length }) + '</p>';
       else if (lane !== 'ready') {
+        var made = items.filter(function (it) { return it.done && !it.voided; });
         body = '<ul class="its">' + items.map(function (it, i) {
+          if (made.indexOf(it) >= 0) return '';
           return '<li class="it' + (it.voided ? ' vd' : '') + (it.off ? ' off' : '') + '"><span class="q k-heading k-num">' + esc(it.qty) + '</span><span class="nm">' +
+            (it.plus ? '<span class="k-foot pl">' + esc(it.plus) + '</span>' : '') +
             (it.tag ? '<span class="k-foot k-ink2 tg">' + esc(it.tag) + '</span>' : '') +
             nameOf(it, i) +
             (it.tr ? '<span class="k-callout k-ink2">' + esc(it.tr) + '</span>' : '') +
             (it.mods || []).map(function (m) { return '<span class="k-callout k-ink2">' + esc(m) + '</span>'; }).join('') +
             (it.note ? '<span class="k-callout ln">' + esc(it.note) + '</span>' : '') +
             (it.voided ? '<span class="k-foot vw">' + th('kds.voided') + '</span>' : '') + '</span></li>';
-        }).join('') + '</ul>' + (tk.note ? '<p class="nt k-body">' + icon('warning', 32) + '<span>' + esc(tk.note) + '</span></p>' : '') +
+        }).join('') + (made.length ? '<li class="mk k-callout k-ink2">' + th('kds.ready') + ' · ' + made.map(function (it) { return esc(it.qty + '× ' + it.name); }).join(', ') + '</li>' : '') + '</ul>' + (tk.note ? '<p class="nt k-body">' + icon('warning', 32) + '<span>' + esc(tk.note) + '</span></p>' : '') +
           (tk.following ? '<p class="k-callout fl">' + esc(tk.following) + '</p>' : '');
       }
       /* Service par plats (tk.waiting, page side): each course still waiting
@@ -256,7 +262,8 @@
       '.q{flex:none;width:48px;height:48px;border-radius:var(--k-r-1);background-color:var(--k-surface-3);display:flex;align-items:center;justify-content:center}' +
       '.nm{display:flex;flex-direction:column;min-width:0}.n{font-weight:var(--k-fw-body-strong);overflow-wrap:anywhere}' +
       '.ln{font-weight:var(--k-fw-callout-strong);color:var(--k-ink-1)}.tg{font-weight:var(--k-fw-callout-strong)}' +
-      '.off .n,.off .q{color:var(--k-ink-3)}' +
+      '.pl{align-self:flex-start;padding:2px 8px;border-radius:var(--k-r-1);background-color:var(--k-warning-tint);color:var(--k-ink-1);font-weight:var(--k-fw-callout-strong)}' +
+      '.off .n,.off .q{color:var(--k-ink-3)}.mk{padding-block:8px;overflow-wrap:anywhere}.it + .mk{border-block-start:1px solid var(--k-line-strong)}' +
       '.vd .n{text-decoration:line-through;color:var(--k-ink-3)}.vw{color:var(--k-danger)}' +
       '.nt,.vt{display:flex;gap:8px;align-items:flex-start;margin:0 12px 8px;padding:8px;border-radius:var(--k-r-1);background-color:var(--k-warning-tint);color:var(--k-ink-1);font-weight:var(--k-fw-body-strong)}' +
       '.fl{margin:0 12px 8px;color:var(--k-ink-2)}' +

@@ -226,7 +226,7 @@ async function get(fn, qs, headers = {}) {
     /known\.paid && !o\.paid/.test(caissePage)
       && /opPush\(known,[\s\S]{0,160}\{\s*paid:\s*true\s*\}\)/.test(caissePage));
   ok('…mais jamais sur une commande refusée',
-    /o\.status !== 'rejected'[\s\S]{0,280}paid:\s*true/.test(caissePage));
+    /known\.paid && !o\.paid[^\n]*\/\^\(pending\|accepted\|ready\|served\)\$\/\.test\(o\.status\)[\s\S]{0,280}paid:\s*true/.test(caissePage));
   ok('la caisse enterre ses tickets en attente quand le serveur les dit refusés',
     /retireRejectedKitchenTicket/.test(caissePage)
       && /o\.status === 'rejected'/.test(caissePage)

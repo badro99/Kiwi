@@ -336,10 +336,10 @@ function counterSaleTag(entry, order) {
   entry.channel = 'surplace';
   if (/^à emporter\b/i.test(String(entry.label || ''))) entry.label = String(entry.label).replace(/^à emporter/i, 'Sur place');
 }
-/* At the counter, paying sends: no separate « Envoyer en cuisine ». A held
-   phone order (not yet in the kitchen) keeps its button. */
+/* At the counter, paying sends: no separate « Envoyer en cuisine ». A reopened
+   order (a phone's, or one with extra dishes) keeps its button. */
 function counterHidesSend(editing, editingOrder) {
-  return mode === 'vrap' && counterFlow().payToKitchen === true && !(editing && editingOrder && editingOrder.status === 'held');
+  return mode === 'vrap' && counterFlow().payToKitchen === true && !(editing && editingOrder);
 }
 
 /* The question at payment. Answers once per order (a split asks at its first share). */

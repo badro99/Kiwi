@@ -252,7 +252,7 @@
   .st-or { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 14px; }
   .st-or + .st-or { border-top: 1px solid var(--n-200); } .st-or.is-on { background: var(--mint-soft); }
   .st-or[hidden], .st-or-p[hidden] { display: none; }
-  .st-or-pic { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--n-400); } .st-or-pic img { object-fit: contain; } .st-or-pic svg { width: 22px; height: 22px; }
+  .st-or-pic { flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: var(--n-500); } .st-or-pic img { object-fit: contain; } .st-or-pic svg { width: 22px; height: 22px; }
   .st-or-t { flex: 1 1 150px; min-width: 0; }
   .st-or-t b { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
   .st-or-t small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--n-600); } .st-or-miss { margin: 10px 0 0; font-size: 13px; color: var(--n-600); } .st-or-tel { margin-bottom: 12px; }
@@ -397,7 +397,7 @@
 
   /* Search-cat pill row */
 
-  /* ── Fusion-mode overrides (mirrors .block / .eq-section / .mi pattern) ── */
+  /* ── Fusion-mode overrides (mirrors .block / .mi pattern) ───────────────── */
   body.fusion-mode .st-btn:not(.primary),
   body.fusion-mode .st-search,
   body.fusion-mode .st-mb-input,

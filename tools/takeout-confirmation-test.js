@@ -56,7 +56,7 @@ ok('le premier encaissement OrderPro possède une clé comptable stable',
   /orderProSaleId[\s\S]{0,500}journal\.find\(row => row && row\.id === orderProSaleId\)/.test(CAISSE));
 {
   const settle = CAISSE.slice(CAISSE.indexOf('function settleVrapPayment()'), CAISSE.indexOf('function openVrapOrder(', CAISSE.indexOf('function settleVrapPayment()')));
-  const pushAt = settle.indexOf('opPush(o, remoteStatus, { paid: true })');
+  const pushAt = settle.indexOf('opTell(o, remoteStatus, { paid: true })');
   ok('le statut payé est persisté après la confirmation, même si le modal est fermé',
     pushAt > 0 && settle.indexOf('persistShift()', pushAt) > pushAt);
 }

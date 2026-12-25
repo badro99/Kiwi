@@ -137,7 +137,7 @@ assert.ok(launchSplitSource.includes('function launchSplitFlow'));
 
 const cancelSource = caisse.slice(caisse.indexOf('    async function cancelSentTable(id, who) {'),
   caisse.indexOf('    /* Cancel an open table from Salle'));
-const retireSource = caisse.slice(caisse.indexOf('    function retireRejectedKitchenTicket(ticket) {'),
+const retireSource = caisse.slice(caisse.indexOf('    function retireRejectedKitchenTicket(ticket, heard) {'),
   caisse.indexOf('    function canRecoverCaisseTable(o) {'));
 assert.ok(cancelSource.includes('async function cancelSentTable') && retireSource.includes('function retireRejectedKitchenTicket'));
 const ticket = { opId: 'ord-table-13', num: 154, type: 'dineIn', table: 'T13', status: 'new', paid: false,

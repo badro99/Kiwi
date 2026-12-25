@@ -84,6 +84,12 @@ function full() {
   q(`INSERT INTO kitchen_voids (id, merchant, order_id, table_no, item_name, qty, price, status, created_ts) VALUES ('k1','shop','o','4','Tajine',2,85,'approved',?)`, now - 900e3);
   q(`INSERT INTO kitchen_voids (id, merchant, order_id, table_no, item_name, qty, price, status, created_ts) VALUES ('k2','shop','o','4','Thé',1,15,'rejected',?)`, now - 900e3);
   q(`INSERT INTO payment_refunds (id, merchant, reference, number, amount_cents, created_ts) VALUES ('r1','shop','ref','N1',2500,?)`, now - 7200e3);
+  /* 24 Dec 2026: an out-of-rules discount was written down and only Kiwi's own console showed it. */
+  const flag = (sale, action, ts, m = 'shop') => q(`INSERT INTO sale_audit (merchant, sale_id, action, reason, ts) VALUES (?, ?, ?, 'x', ?)`, m, sale, action, ts);
+  flag('s5', 'discount-policy', now - 500e3); flag('s5', 'price-list-policy', now - 400e3); flag('s4', 'discount-policy', now - 3 * DAY); flag('s1', 'basket-flag', now - 500e3); flag('zz', 'discount-policy', now - 500e3, 'other');
+  const right = (change) => q(`INSERT INTO staff_permission_audit (merchant, ts, actor, actor_label, subject, subject_label, change) VALUES ('shop', ?, 'a', 'a', 'a', 'a', ?)`, now - 300e3, JSON.stringify(change));
+  right({ kind: 'unauthorized', permission: 'sales.discount', ref: 's5', percent: 40 }); right({ kind: 'unauthorized', permission: 'sales.discount', ref: 's2', percent: 30 });
+  right({ kind: 'unauthorized', permission: 'sales.void', ref: 's1' }); right({ kind: 'granted', permission: 'sales.discount', ref: 's1' });
   return { D1: d1(db), db };
 }
 const byKind = (items) => Object.fromEntries(items.map((x) => [x.kind, x]));
@@ -115,6 +121,7 @@ await ok('every source the server knows, on the real schema', async () => {
   assert.equal(k.voids.cents, 15050);
   assert.equal(k['kitchen-voids'].n, 2, 'two dishes'); assert.equal(k['kitchen-voids'].cents, 17000);
   assert.equal(k.refunds.n, 1); assert.equal(k.refunds.cents, 2500);
+  assert.deepEqual([k.discounts.n, k.discounts.cents, k.discounts.severity], [2, 10050, 'info'], 'two sales outside the owner’s rules today, each counted once');
   const sev = items.map((x) => x.severity);
   assert.ok(sev.lastIndexOf('action') < sev.indexOf('info'), 'things to handle come first');
   for (const it of items) assert.ok(it.id && it.id.startsWith(it.kind + ':'), 'stable id ' + it.kind);
@@ -211,7 +218,7 @@ await ok('the drawer says it in three languages, with the right plural and the w
     assert.ok(h.includes(many) && h.includes(view) && h.includes('data-notif-go="nav-terminaux"'), lang);
     assert.equal(F.itemHtml({ kind: 'unknown-kind', n: 3 }, now), '', 'an unknown kind from a newer server shows nothing');
     for (const [kind, extra] of [['print-incident', { sub: 'offline' }], ['print-incident', { sub: 'stuck' }], ['till-offline', { label: 'Caisse' }], ['web-orders', { oldest: now - 3600e3 }],
-      ['orders-pending', {}], ['approvals', {}], ['z-gap', { day: '2026-11-30', cents: 6000, reported: 56000, server: 50000, missing: 2 }], ['bookings', {}], ['voids', { cents: 15050 }], ['kitchen-voids', { cents: 17000 }], ['refunds', { cents: 2500 }]]) {
+      ['orders-pending', {}], ['approvals', {}], ['z-gap', { day: '2026-11-30', cents: 6000, reported: 56000, server: 50000, missing: 2 }], ['bookings', {}], ['voids', { cents: 15050 }], ['kitchen-voids', { cents: 17000 }], ['refunds', { cents: 2500 }], ['discounts', { cents: 9000 }]]) {
       const html = F.itemHtml({ kind, n: 1, at: now - 600e3, ...extra }, now);
       assert.ok(html.includes('class="notif'), lang + ' ' + kind);
       assert.ok(!/—|\{\w+\}|undefined|NaN/.test(html), lang + ' ' + kind + ' reads clean: ' + html);

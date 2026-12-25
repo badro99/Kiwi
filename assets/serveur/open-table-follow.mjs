@@ -32,8 +32,10 @@ function shownState(id) {
   const t = tables[id] || {};
   const lines = (tableOrders[id] || [])
     .map((l) => [l.uid, l.name, l.qty, l.sentQty, l.price, l.note || ''].join(':')).join('|');
+  /* Une note rouverte se lit par son montant et ses plats : un plat retiré en caisse laissait ici l'ancien total. */
+  const bill = serviceReopenedBills.get(id);
   return [t.status, t.covers, lines, serviceVisitCredit.get(id) || 0,
-    serviceReopenedBillsAvailable ? 1 : 0, serviceReopenedBills.has(id) ? 1 : 0, tableSplits.has(id) ? 1 : 0].join('#');
+    serviceReopenedBillsAvailable ? 1 : 0, bill ? JSON.stringify([bill.saleId, bill.amountCents, bill.lines]) : 0, tableSplits.has(id) ? 1 : 0].join('#');
 }
 
 export function followOpenTable() {

@@ -7,6 +7,7 @@
 // Requires a D1 binding named DB (see wrangler.toml / docs/ops/LIVE_LINK.md). If the
 // binding is missing the endpoint fails soft (503) so the app never breaks.
 
+import { claimRestaurantBill, takeVoidedClaim, splitShareSale } from './_bill-claims.js';
 import { safeDetail } from './_safe-detail.js'; import { namesServiceVisit, replayVisit } from './_sale-visit-guards.js';
 import { entitledMerchant, activeServiceEmployee, isTillFor, isOperator, readSession, readCookie, SESS_COOKIE, storeOwner, tillVerification, readEmployee } from '../auth/_lib.js';
 import { storeSuspended, storeSubscriptionPending } from './_private.js';
@@ -76,15 +77,6 @@ async function recordSaleConflict(env, merchant, id, amountCents, method) {
       .bind(merchant, id, amountCents, method, at, at).run();
   } catch (_) { /* The rejected receipt remains in the device outbox. */ }
 }
-async function claimRestaurantBill(env, merchant, sessionId, number, day, id) {
-  await env.DB.prepare(`INSERT OR IGNORE INTO sale_settlement_keys
-    (merchant,session_id,order_number,business_day,sale_id,created_ts) VALUES(?,?,?,?,?,?)`)
-    .bind(merchant, sessionId, number, day, id, Date.now()).run();
-  return await env.DB.prepare(`SELECT sale_id FROM sale_settlement_keys
-    WHERE merchant = ? AND session_id = ? AND order_number = ? AND business_day = ?`)
-    .bind(merchant, sessionId, number, day).first();
-}
-
 const MAX_AMOUNT_CENTS = 20000000; // 200,000 MAD in centimes
 const DISCOUNT_REASONS = new Set(['commercial', 'loyal-customer', 'kitchen-error', 'other']);
 
@@ -547,10 +539,8 @@ export async function onRequestPost({ request, env, waitUntil, quarantineSettlem
   // Une part du même flux a une seule clé, même depuis deux téléphones.
   if (splitFlowId) {
     try {
-      const claim = await claimRestaurantBill(env, merchant, 'split',
-        'split:' + splitFlowId + ':' + split.index, '', id);
-      if (!claim || !claim.sale_id) return json({ error: 'settlement-key-unavailable' }, 503);
-      id = claim.sale_id;
+      id = await splitShareSale(env, merchant, 'split:' + splitFlowId + ':' + split.index, id);
+      if (!id) return json({ error: 'settlement-key-unavailable' }, 503);
     } catch (_) { return json({ error: 'settlement-key-unavailable' }, 503); }
   }
 
@@ -730,15 +720,10 @@ export async function onRequestPost({ request, env, waitUntil, quarantineSettlem
       catch (_) { return json({ error: 'settlement-in-flight' }, 503); }
       if (!first) return json({ error: 'settlement-in-flight' }, 503);
       if (first.void_ts != null) {
-        /* A voided payment releases its bill: the cashier corrects the method
-           or amount and settles the same order number again. Only the voided
-           holder is replaced, so two corrections cannot both take the key. */
-        let moved = null;
-        try { moved = await env.DB.prepare(`UPDATE sale_settlement_keys SET sale_id = ?, created_ts = ?
-            WHERE merchant = ? AND session_id = ? AND order_number = ? AND business_day = ? AND sale_id = ?`)
-          .bind(id, Date.now(), merchant, settlementSessionId, orderNumber(ref), billDay, first.id).run(); }
+        let moved = false;
+        try { moved = await takeVoidedClaim(env, merchant, settlementSessionId, orderNumber(ref), billDay, first.id, id); }
         catch (_) { return json({ error: 'settlement-key-unavailable' }, 503); }
-        if (!Number(moved && moved.meta && moved.meta.changes)) return json({ error: 'settlement-in-flight' }, 503);
+        if (!moved) return json({ error: 'settlement-in-flight' }, 503);
       } else {
         const firstCents = first.amount_cents == null ? Number(first.amount) * 100 : Number(first.amount_cents);
         if (firstCents !== amountCents || first.method !== method) {

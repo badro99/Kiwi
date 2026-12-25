@@ -178,7 +178,7 @@ const sendFn = (CAISSE.match(/function sendTableToKitchen\(tableId, opts\)\s*\{[
 ok('sendTableToKitchen n’envoie que les lignes non parties', /!l\.sent/.test(sendFn));
 ok('sendTableToKitchen marque les lignes envoyées', /currentOrder\(\)\.patchLine\(l, \{ \["sent"\]: true \}\)/.test(sendFn));
 
-const retireRejectedFn = (CAISSE.match(/function retireRejectedKitchenTicket\(ticket\)\s*\{[\s\S]{0,1800}?\n    \}/) || [''])[0];
+const retireRejectedFn = (CAISSE.match(/function retireRejectedKitchenTicket\(ticket(?:, heard)?\)\s*\{[\s\S]{0,1800}?\n    \}/) || [''])[0];
 ok('un ticket rejeté retire aussi son pont de ligne OrderPro de la table',
   /orderProLine/.test(retireRejectedFn) && /ticket\.opId/.test(retireRejectedFn));
 

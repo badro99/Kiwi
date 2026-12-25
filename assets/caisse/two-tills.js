@@ -29,7 +29,14 @@
  * already subtracts (serveur-app.js serviceVisitCredit). This till subtracts
  * the part it did not collect itself: its own sales of the visit are already
  * on its bill or in its own split. While this till runs a split of its own the
- * split decides what is due, as before. */
+ * split decides what is due, as before.
+ *
+ * 3 · WHAT THE QUEUE DID NOT HEAR.
+ * « Commencer », « Prêt », « Remettre » and the paid stamp were each said once:
+ * a network cut at that second lost them for good (a guest never told, a paid
+ * order « en cours » on the other till for the whole service). The gesture is
+ * written on the ticket first (`untold`, saved with the shift), said, and struck
+ * off once the server has answered; every poll says again what is left. */
 
     /* True when the cashier ticket `o` for table `id` is wholly another till's. */
     function foreignCaisseTicket(o, id) {

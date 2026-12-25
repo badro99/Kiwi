@@ -60,7 +60,7 @@ try {
 
   await w.S.run('cuisine · rien de caché ne se voit', async (t) => {
     const d = await w.device(t, 'tablet', 'fr', [w.ownerCookie]);
-    // coverage: surface=cuisine locale=fr viewport=desktop
+    // coverage: surface=kitchen locale=fr viewport=tablet
     await d.page.goto(w.base + '/kiwi-cuisine.html', { waitUntil: 'domcontentloaded' }); await sleep(2500);
     assert.deepEqual(await leaks(d.page), []);
   });

@@ -33,7 +33,7 @@ function till({ serverOk }) {
   let release;
   const order = { opId: 'op-7', num: 7, paid: false };
   const ctx = {
-    window: { KiwiAuthAct: (a) => log.push('audit:' + a.kind) },
+    window: { KiwiAuthAct: (a) => log.push('audit:' + a.kind) }, TILL_WHY: {},
     TILL_NEEDS_SERVER: 'server',
     toast: (m) => log.push('toast:' + m),
     ticketNo: (o) => '#' + o.num,
@@ -48,7 +48,7 @@ function till({ serverOk }) {
     updateKdsCount() {}, kdsEl: { classList: { contains: () => false } }, kdsPaint() {}, persistShift() {},
   };
   vm.createContext(ctx);
-  vm.runInContext(declarations('cancelOrderProTakeaway') + '\nthis.cancel = cancelOrderProTakeaway;', ctx);
+  vm.runInContext(declarations('cancelOrderProTakeaway', 'tillWhy') + '\nthis.cancel = cancelOrderProTakeaway;', ctx);
   return { ctx, log, order, release: async () => { release(); for (let i = 0; i < 5; i++) await null; } };
 }
 {

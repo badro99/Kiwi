@@ -5,14 +5,15 @@
 //       restaient à l'ancienne quantité. Le plat n'était jamais cuisiné.
 //  W3 · le dernier plat d'une commande annulé : la commande garde `lines: []`
 //       et la caisse sortait avant de retirer ses lignes de l'addition.
-// Rejoué sur le vrai code de assets/caisse-kitchen/orderpro-ingest.js.
+// Rejoué sur le vrai code de assets/caisse-kitchen/orderpro-ingest.js et de
+// assets/kitchen-table-void.js (le ticket déjà parti suit la file, 24 déc.).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const src = ['assets/caisse/paid-stay.js', 'assets/caisse/discounts.js', 'assets/caisse-kitchen/orderpro-ingest.js']
+const src = ['assets/caisse/paid-stay.js', 'assets/caisse/discounts.js', 'assets/kitchen-table-void.js', 'assets/caisse-takeaway-more.js', 'assets/caisse-kitchen/orderpro-ingest.js']
   .map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
 let checks = 0;
 const ok = (value, message, detail) => { assert.ok(value, message + (detail ? ' · ' + detail : '')); checks += 1; };
@@ -29,7 +30,7 @@ function harness() {
     tableSettlement: () => ({ project: (t, patch) => Object.assign(t, patch) }),
     archivedTakeawaySet: () => new Set(), kdsStations: () => [{ id: 'cuisine' }], kdsKitchenId: () => 'cuisine', kdsStationFor: () => 'cuisine',
     serverNameFor: () => '', kdsNowHM: () => '12:00', vrapHandoverTimestamp: () => null, vrapHandoverTime: () => null,
-    printKitchenTickets: (t, items) => prints.push(items.map((i) => `${i.q}x ${i.n}`).join(', ')),
+    printKitchenTickets: (t, items, opts = {}) => prints.push((opts.voided ? 'ANNULÉ ' : opts.head || '') + items.map((i) => `${i.q}x ${i.n}`).join(', ')),
     currentOrder: () => ({ replaceTable(id, arr) { stubs.tableOrders[id] = arr; return arr; }, patchLine(l, p, drop = []) { Object.assign(l, p); drop.forEach((k) => delete l[k]); }, append(lines, l) { lines.push(l); }, setEditing() {} }),
     tableSplits: new Map(), money: (x) => Math.round((Number(x) || 0) * 100) / 100, requireManager: (label, run) => run(), currentCashier: { id: 'mgr' }, phoneSessionOf: () => 'tsx-1', window: {}, globalThis: {},
     console, Map, Set, Date, Math, JSON, Object, Array, String, Number, Boolean,
@@ -52,7 +53,7 @@ const kds = (h) => h.stubs.kdsOrders[0].items.filter((i) => i.q > 0).map((i) => 
   h.opIngest(order([tajine(1)]));
   ok(h.prints.length === 1, 'the same poll again prints nothing', JSON.stringify(h.prints));
   h.opIngest(order([tajine(1), tajine(1, 'ln-9')]));
-  ok(h.prints.length === 2 && h.prints[1] === '1x Tajine', 'the added Tajine reaches the kitchen paper', JSON.stringify(h.prints));
+  ok(h.prints.length === 2 && h.prints[1] === 'EN PLUS · 1x Tajine', 'the added Tajine reaches the kitchen paper', JSON.stringify(h.prints));
   ok(kds(h) === '1x Tajine, 1x Tajine', 'and the till KDS card', kds(h));
   h.opIngest(order([tajine(1), tajine(1, 'ln-9')]));
   ok(h.prints.length === 2, 'a later poll does not print it twice', JSON.stringify(h.prints));
@@ -62,15 +63,17 @@ const kds = (h) => h.stubs.kdsOrders[0].items.filter((i) => i.q > 0).map((i) => 
   const h = harness();
   h.opIngest(order([tajine(1)]));
   h.opIngest(order([tajine(3)]));
-  ok(h.prints.length === 2 && h.prints[1] === '2x Tajine', 'going from 1 to 3 prints the two added', JSON.stringify(h.prints));
+  ok(h.prints.length === 2 && h.prints[1] === 'EN PLUS · 2x Tajine', 'going from 1 to 3 prints the two added', JSON.stringify(h.prints));
   ok(kds(h) === '3x Tajine', 'the KDS card shows 3', kds(h));
 }
-/* W2 · une ligne annulée quitte le KDS sans rien imprimer */
+/* W2 · une ligne annulée quitte le KDS, et la cuisine au papier le lit (24 déc.) */
 {
   const h = harness();
   h.opIngest(order([tajine(1), tajine(1, 'ln-9')]));
   h.opIngest(order([tajine(1)]));
-  ok(h.prints.length === 1, 'a void prints nothing', JSON.stringify(h.prints));
+  ok(h.prints.length === 2 && h.prints[1] === 'ANNULÉ 1x Tajine', 'a void prints ANNULÉ, for the voided dish only', JSON.stringify(h.prints));
+  h.opIngest(order([tajine(1)]));
+  ok(h.prints.length === 2, 'and only once', JSON.stringify(h.prints));
   ok(kds(h) === '1x Tajine', 'and the voided dish leaves the KDS card', kds(h));
 }
 /* W2 · un bon encore en attente n'est pas imprimé par ce chemin */

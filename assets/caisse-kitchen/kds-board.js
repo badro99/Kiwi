@@ -91,9 +91,9 @@
       const items = (typeof kdsShown === 'function' ? kdsShown(kdsEnsureFormulaParents(o)) : kdsEnsureFormulaParents(o)).map(i => ({
         qty: String(i.q || 1),
         name: i.n,
-        tag: i.kind === 'formula-part' ? (i.formulaName || '') : '',
+        tag: i.kind === 'formula-part' ? [i.formulaName, i.slotLabel].filter(Boolean).join(' · ') : '', plus: i.plus && !i.stationReady && typeof counterTr === 'function' ? counterTr('En plus') : '', done: i.stationReady === true,
         mods: (Array.isArray(i.visuals) ? i.visuals : []).filter(v => v && (v.name || v.label || v.cn)).map(v => String(v.name || v.label || v.cn)),
-        note: String(i.note || '').trim(),
+        note: String(i.note || '').replace(i.kind === 'formula-part' ? /^\[[^\]]*\](?: · )?/ : '', '').trim(),   /* « [Menu midi · Plat] » : déjà dit au-dessus du plat */
         off: kdsActiveStation !== 'all' && !i.stations.includes(kdsActiveStation),
         recipe: kdsHasRecipe(i.n),
       }));
@@ -143,7 +143,7 @@
       });
       if (o.items.length && o.items.every(i => i.stationAccepted === true)) o.status = 'cooking';
       kdsPaint();
-      opPush(o, 'cooking', station ? { station } : {});
+      opTell(o, 'cooking', { station });
     }
     function kdsReady(num) {
       const o = kdsOrders.find(x => x.num === num);
@@ -161,7 +161,7 @@
       if (o.status === 'ready' && o.type === 'takeaway') renderVrapBoard();
       // Le client apprend que c'est prêt sur son propre téléphone, sans avoir
       // rien à rafraîchir : c'est tout l'intérêt d'avoir posé la commande là.
-      opPush(o, 'ready', station ? { station } : {});
+      opTell(o, 'ready', { station });
       toast(station && o.status !== 'ready'
         ? `${kdsStations().find(s => s.id === station)?.name || (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Poste')} · bon ${ticketNo(o)} prêt`
         : `Commande ${ticketNo(o)} prête`);
@@ -192,6 +192,7 @@
       kdsPaint();
       if (o.type === 'takeaway') renderVrapBoard();
       toast(`${ticketNo(o)} rappelée en cuisine`);
+      if (opUntell(o, 'ready', station)) { o.recallPendingUntil = 0; return; }   /* « prêt » jamais parti : rien à défaire là-bas */
       Promise.resolve(opPush(o, 'recall', station ? { station } : {})).then((j) => {
         o.recallPendingUntil = 0;
         if (j && j.ok) {

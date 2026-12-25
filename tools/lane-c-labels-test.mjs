@@ -73,7 +73,7 @@ await test('kitchen#1 generated recipe close name uses host locale', () => {
 });
 await test('kitchen#2 rejected recall explains failure and restores ticket', async () => {
   const o = { num: 1, opId: 'test', status: 'ready', readyAt: '12:00', items: [{ stationReady: true, stationAccepted: false, stations: [] }] }, messages = [];
-  const ctx = { kdsOrders: [o], kdsActiveStation: 'all', kdsViewStatus: o => o.status, kdsPaint() {}, ticketNo: () => '1', toast: s => messages.push(s), opPush: () => Promise.reject(Error('offline')), window: { KiwiCaisseLang: { tr: s => s } } };
+  const ctx = { kdsOrders: [o], kdsActiveStation: 'all', kdsViewStatus: o => o.status, kdsPaint() {}, ticketNo: () => '1', toast: s => messages.push(s), opPush: () => Promise.reject(Error('offline')), opUntell: () => false, window: { KiwiCaisseLang: { tr: s => s } } };
   vm.runInNewContext(grab('assets/caisse-kitchen/kds-board.js','kdsRecall') + ';kdsRecall(1)',ctx);
   await new Promise(resolve => setImmediate(resolve));
   assert.ok(messages.some(s => /non confirmé/.test(s)), 'operator failure explanation');

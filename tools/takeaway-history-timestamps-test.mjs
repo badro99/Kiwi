@@ -126,7 +126,7 @@ try {
   });
   vm.runInContext(read('assets/day-report.js'), context);
   vm.runInContext(['vrapHandoverTimestamp', 'vrapHistoryDay', 'vrapHandoverTime', 'vrapHistoryRow',
-    'renderVrapBoard', 'vrapHandover', 'opIngest'].map(extract).join('\n'), context);
+    'renderVrapBoard', 'vrapIsCounterSale', 'vrapHandover', 'opIngest'].map(extract).join('\n') + '\n' + caisseTestSource.declarations('opTell', 'sayUntold', 'opUntell', 'tellUntold'), context);
   Object.values(rows).forEach(context.opIngest);
   const find = (id) => context.kdsOrders.find((o) => o.opId === id);
   check('actual import retains distinct served times; payment alone never marks a ticket handed over', () => {
@@ -166,7 +166,7 @@ try {
     context.vrapHandover(ticket.num);
     assert.equal(pushes.length, 1);
     assert.equal(pushes[0][1], 'served');
-    assert.equal(pushes[0].length, 2);
+    assert.equal(JSON.stringify(pushes[0].slice(2)), '[{"retried":true}]', 'the till sends no time of its own');
     assert.equal(ticket.paid, paidBefore);
     context.opIngest({ ...rows['ord-paidonly'], status: 'served', served_ts: now - 30000 });
     assert.equal(ticket.pickedUpTs, now - 30000);

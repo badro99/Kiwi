@@ -255,7 +255,7 @@
       ':host([detent="medium"]) .panel{height:50dvh}:host([detent="large"]) .panel{height:calc(100dvh - var(--kiwi-safe-top, env(safe-area-inset-top,0px)) - 12px)}' +
       '.grab{display:flex;justify-content:center;padding-block-start:8px;touch-action:none}' +
       '.grab span{width:36px;height:5px;border-radius:3px;background-color:var(--k-ink-3);opacity:.4}' +
-      '.hd{display:flex;align-items:center;gap:8px;min-height:56px;padding-inline:20px 8px;touch-action:none}' +
+      '.hd{display:flex;align-items:center;gap:8px;min-height:56px;padding-inline:20px 8px;padding-block:6px;touch-action:none}' +   /* a title on two lines never touches the edge */
       '.ti{flex:1;margin:0}' +
       '.x{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:var(--k-ink-1)}.x:active{background-color:var(--k-surface-2)}' +
       '.bd{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-inline:20px;padding-block-end:calc(24px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom,0px)));-webkit-overflow-scrolling:touch}' +

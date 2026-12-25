@@ -678,6 +678,7 @@ if (!serveurGroupedDeltaMatch || !confirmVoidLineMatch || !changeOrderQtyMatch) 
   ok(false, 'grouped qty helper, confirmVoidLine, or changeOrderQty missing in kiwi-serveur.html');
 } else {
   const voidHarnessCode = `
+    const window = {};
     let tableOrders = {};
     let voidLineTarget = null;
     let selectedVoidReason = 'client_change';
@@ -783,6 +784,7 @@ if (!dispatchPendingVoidMatch || !voidLineServerBlockMatch || !pendingVoidRespon
   const sideRules = fs.readFileSync(path.join(ROOT, 'functions/api/_rules-kitchen-sides.js'), 'utf8').replace(/^export /gm, '');
   const serverVoidHarnessCode = `
     ${sideRules}
+    ${queueSource.match(/const closesEmpty = [\s\S]*?;\n/)[0]}
     const crypto = globalThis.crypto || { randomUUID: () => '12345678-1234' };
     const now = 1724000000000;
     const merchant = 'test-merchant';

@@ -132,7 +132,7 @@
           createdAt: jobAt.getTime(),
           station: sid,
           payload: {
-            title: ((options && options.voided) ? 'ANNULÉ · ' : order.course === 'suite' ? ((typeof courseTicketPrefix === 'function' && courseTicketPrefix(order)) || 'SUITE · ') : '') + String(names[sid] || 'Cuisine').toUpperCase(),
+            title: ((options && options.voided) ? 'ANNULÉ · ' : (options && options.head) ? options.head : order.course === 'suite' ? ((typeof courseTicketPrefix === 'function' && courseTicketPrefix(order)) || 'SUITE · ') : '') + String(names[sid] || 'Cuisine').toUpperCase(),
             station: sid,
             table: (typeof dlvTicketHead === 'function' && dlvTicketHead(order)) || tableLabel,
             order: order.opNum != null ? '#' + order.opNum : order.num != null ? '#' + (order.provisionalNumber ? 'L' : '') + order.num : '', time: time,   /* hors ligne « #L128 », comme ticketNo : le compteur local nu reprenait un numéro déjà donné par le serveur (nuit de service, deux bons #128) */
@@ -182,7 +182,7 @@
         kitchenDispatchedAt: Date.now(),
         paid: false, pickedUp: false, pickedUpAt: null, total, delivery: typeof dlvTag === 'function' ? dlvTag() : undefined,
       };
-      if (typeof counterStampOrder === 'function') counterStampOrder(order); kdsOrders.push(order); /* commentaire, sur place / à emporter */
+      if (typeof counterStampOrder === 'function') counterStampOrder(order); if (typeof takeawayBill === 'function') takeawayBill(order, source); kdsOrders.push(order); /* commentaire, sur place / à emporter */
       /* The client on the note follows it onto the board (sale-client.js). */
       try { if (window.KiwiCaisseSaleClient && window.KiwiCaisseSaleClient.carry) window.KiwiCaisseSaleClient.carry(order); } catch (_) {}
       /* Print only after the permanent queue number has had its first chance to land on the same object used by Caisse, KDS and the receipt. */
@@ -236,14 +236,13 @@
             toast(`Commande ${ticketNo(o)} envoyée en cuisine · paiement en attente`);
             return;
           }
-          const items = kitchenItemsFromLines(cart);
-          printKitchenTickets(o, items);
+          if (typeof sendTakeawayMore === 'function' && !sendTakeawayMore(o)) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Rien de neuf à envoyer')); return; }
           try { persistShift(); } catch (_) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Journal caisse non enregistré · stockage local à vérifier, gardez cette page ouverte'), 6500); }
           updateKdsCount();
           if (kdsEl.classList.contains('is-open')) kdsPaint();
           clearCart();
           setVrapView('board');
-          toast(`Commande #${ticketNo(o)} mise à jour en cuisine`);
+          toast(`Commande ${ticketNo(o)} mise à jour en cuisine`);
           return;
         }
       }

@@ -48,6 +48,7 @@ export { reopenedFloorBills } from './_queue-reopened.js';
 
 import { json, entitledMerchant, activeServiceEmployee, isTillFor, readTillActorProof } from '../../auth/_lib.js';
 import { voidSentRefusal } from './_void-permission.js';
+import { reopenedLines } from './_reopened-lines.js';
 import { isKitchenFor, kitchenGesture } from '../../auth/_kitchen-proof.js';
 import { startOfDay, deskTouch, normTable, CURSOR_LAG_MS, pollCursor } from './_lib.js';
 import { deskAway } from './_guest-sessions.js';
@@ -56,6 +57,7 @@ import { visitCredits } from '../_visit-cover.js';
 import { ORDER_ID, MAX_LINES, displayMoney, employeeName, ensureServiceTableSession } from './_queue-shared.js';
 import { cancelTable, transferTable, mergeTables } from './_queue-tables.js';
 import { createFloorTicket, createTicket, serveurValidationOn } from './_queue-create.js';
+import { addToTakeaway } from './_queue-more.js';
 import { voidLine, editLine, ackVoid, recallTicket, stationCooking, stationReady } from './_queue-kitchen.js';
 import { closeVisit } from './_queue-payments.js';
 import { fireCourse } from './_queue-courses.js';
@@ -69,6 +71,7 @@ import { poke } from '../_live.js';
  * requête est confié aux gestes. Les gestes eux-mêmes vivent à côté :
  *   _queue-shared.js    briques communes (identifiants, lots atomiques, visite) ;
  *   _queue-create.js    créer un bon (salle, caisse) ;
+ *   _queue-more.js      des plats en plus sur un bon à emporter déjà parti ;
  *   _queue-tables.js    annuler une visite, transférer, fusionner ;
  *   _queue-kitchen.js   annulations négociées et avancement par poste ;
  *   _queue-payments.js  fermer une visite et ce qui reste dû ;
@@ -138,6 +141,7 @@ export async function onRequestGet(context) {
   if (role === 'service' && !service) return json({ error: 'on-shift-service-required' }, 403);
   if (role !== 'kitchen' && role !== 'service') await deskTouch(env, merchant);
 
+  if (service) service.reopenedLines = reopenedLines;   // lue par la relève pour les additions rouvertes
   return pollQueue({ env, url, merchant, role, service });
 }
 
@@ -339,7 +343,7 @@ export async function onRequestPost(context) {
   /* Chaque geste rend sa réponse, ou null quand le corps ne le concerne pas.
    * L'ordre est celui d'origine et il compte : un corps qui porte deux gestes
    * est confié au premier de cette liste. */
-  const ctx = { context, request, env, b, merchant, now, employee, pairedTill, pinActor, voidSentRefusal, ownerApprovals: { gate: ownerGate, voidRef, lineCents, tableVisitCents } };
+  const ctx = { context, request, env, b, merchant, now, employee, pairedTill, pinActor, voidSentRefusal, reopenedLines, ownerApprovals: { gate: ownerGate, voidRef, lineCents, tableVisitCents } };
   /* Un accord du patron sert une fois : ownerGate le prend avant le geste, et
      il redevient utilisable si le geste échoue. */
   const settle = async (res) => { if (ctx.ownerApprovalUsed && !(res && res.status < 300)) await releaseApproval(env, merchant, ctx.ownerApprovalUsed); return res; };
@@ -385,6 +389,7 @@ export async function onRequestPost(context) {
    *    rejoue le même en cas de réseau tombé ; sans ça, un tunnel de trente
    *    secondes dans un sous-sol aurait fait sortir le même plat deux fois. */
   if (b && b.create && typeof b.create === 'object') {
+    if (b.create.more != null) return addToTakeaway(env, merchant, b.create, now);
     return createTicket(context, env, merchant, b.create, now);
   }
 

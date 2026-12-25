@@ -288,7 +288,7 @@
     if (extra && extra.station) body.station = extra.station;
     function warnUnconfirmed(httpStatus) {
       if (status === 'rejected') return; // the refusal button shows its own detailed error
-      if (extra && extra.quiet) return;  // the 2027 till's card says it itself (till-online.js)
+      if (extra && (extra.quiet || (extra.retried && httpStatus !== 403))) return;  // the 2027 till's card says it itself (till-online.js) ; `retried` : redit tout seul à la prochaine lecture (orderpro-ingest.js)
       try {
         var stack = document.getElementById('toast-stack');
         if (!stack) return;

@@ -247,7 +247,7 @@ function ingestServiceOrders(data, asked) {
          already stored in service-events but has no KDS/order counterpart. */
       Object.keys(tableOrders).forEach((table) => svShedReadLines(table, asked));
       Object.keys(tables).forEach((table) => reconcileCanonicalServiceBill(table));
-      svWhenIdle('all', () => { try { renderAll(); } catch (_) {} }); import('./open-table-follow.mjs?v=2').then((m) => m.followOpenTable()).catch(() => {});   // la salle sous le doigt, puis l'écran de table ouvert (fermé ailleurs, addition changée)
+      svWhenIdle('all', () => { try { renderAll(); } catch (_) {} }); import('./open-table-follow.mjs?v=3').then((m) => m.followOpenTable()).catch(() => {});   // la salle sous le doigt, puis l'écran de table ouvert (fermé ailleurs, addition changée)
     }
 
 function reconcileCanonicalServiceBill(table) {
@@ -1108,7 +1108,7 @@ function renderTableDetail() {
           <span class="td-item-price">${fmtMAD(line.total)}</span></div>`).join('');
         $('#td-body').innerHTML = `<div class="td-pending-banner"><div class="td-pending-copy">
           <strong>Note ${esc(reopened.ref || '')} rouverte en caisse</strong>
-          <span>Partie à régler : ${fmtMAD(reopened.amountCents / 100)}. Les autres parties déjà payées restent réglées.</span>
+          <span>${reopened.part === false ? `Total à régler : ${fmtMAD(reopened.amountCents / 100)}` : `Partie à régler : ${fmtMAD(reopened.amountCents / 100)}. Les autres parties déjà payées restent réglées.`}</span>
           </div></div><div class="td-order-list">${lines}</div>`;
         $('#td-footer').innerHTML = '<button class="td-btn ghost" disabled>Encaisser cette note au comptoir</button>';
         lucide.createIcons();
@@ -1479,7 +1479,7 @@ async function changeOrderQty(tableId, uid, delta) {
       try {
       const order = tableOrders[tableId];
       if (!order) return;
-      const line = order.find(l => l.uid === uid);
+      const offers = window.KiwiMenuPromos && window.KiwiMenuPromos.deals, tapped = order.find(l => l.uid === uid), line = delta < 0 && offers && offers.instead ? offers.instead(order, tapped) : tapped;   // « 2 pour 1 » : l'unité qui laisse l'offre juste (caisse/deals.js)
       if (!line) return;
       if (line.voidPending && delta < 0) { toast('Annulation déjà en attente de la cuisine'); return; }
       if (line.kind === 'formula-part') return;
@@ -1550,6 +1550,7 @@ async function changeOrderQty(tableId, uid, delta) {
       }
 
       if (delta > 0) {
+        if (offers && offers.covers && offers.covers(line.id) && !line.kind && !(line.opts || []).length && !(line.note || '').trim()) { addToTableOrder(tableId, line.id); renderTableDetail(); return; }   // une offre court : un tour neuf, au prix de l'offre, à lancer
         const targetQty = line.qty + delta;
         if (!SV_DEMO) {
           const res = await send(targetQty, {});
@@ -1565,7 +1566,7 @@ async function changeOrderQty(tableId, uid, delta) {
               uid: data.appendedLine.uid || newLineUid(),
               id: line.id,
               name: line.name,
-              price: line.price,
+              price: Number.isFinite(+data.appendedLine.unitPrice) ? +data.appendedLine.unitPrice : line.price,   // « + » sur le plat offert : le nouveau se paie
               qty: data.appendedLine.qty || delta,
               opts: line.opts || [],
               note: '',

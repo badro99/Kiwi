@@ -109,7 +109,7 @@ async function setup() {
     'canRecoverCaisseTable', 'sameMap', 'staleQueuedServerTicket', 'ticketNo', 'orderServerInitials',
     'dropClosedVisitLines', 'healStrippedBill', 'currentTotal', 'generateOrder', 'applyCaisseMovedVisit', 'caisseMobilityIntent', 'confirmCaisseTransfer',
     'kitchenItemsFromLines', 'relayLinesFromCaisse', 'relayToKitchen', 'lineHeld', 'sendTableToKitchen'];
-  vm.runInContext(deadlineVmSource(caisseTestSource.withSettlement(names.map(n => fn(n)).join('\n') + '\n' + bridgeSource)), c);
+  vm.runInContext(deadlineVmSource(caisseTestSource.withSettlement(names.map(n => fn(n)).join('\n') + '\n' + caisseTestSource.declarations('opTell', 'sayUntold', 'opUntell', 'tellUntold') + '\n' + bridgeSource)), c);
 
   /* Same mapping as assets/orderpro-inbox.js pull() + bridge(). */
   const inbox = { orders: {} };

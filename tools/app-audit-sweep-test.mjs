@@ -84,11 +84,11 @@ ok('order page: a double tap sends one order', () => {
   assert.match(order, /\.send-btn\.is-loading::after \{/);
 });
 ok('order page: a refused order says so in three languages', () => {
-  assert.match(order, /if \(status === 'rejected'\) \{ showToast\(t\('order_refused'\)\); currentOrderId = ''; return; \}/);
+  assert.match(order, /if \(status === 'rejected'\) \{ showToast\(t\('order_refused'\)\); currentOrderId = ''; \}/);
   assert.ok((order.match(/order_refused: "/g) || []).length >= 3);
 });
 ok('order page: no invented ticket number on a live order', () => {
-  assert.match(order, /orderNumber = 'OPD-' \+ String\(res\.number \|\| ''\);/);
+  assert.match(order, /function takeoutRef\(o\) \{ return 'OPD-' \+ \(\(o && o\.number\) \|\| '\?'\); \}[\s\S]*orderNumber = takeoutRef\(o\);/);
   assert.doesNotMatch(order, /orderNumber = [^;\n]*Math\.random/);
 });
 

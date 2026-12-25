@@ -50,7 +50,7 @@
         })).filter(o => o.group && o.label);
         const line = {
           id: l.id || '', uid: l.uid || '', name: l.name || '', qty: l.qty || 1,
-          unitPrice: Math.max(0, +l.price || +l.unitPrice || 0),
+          unitPrice: Math.max(0, +l.price || +l.unitPrice || 0), ...(l.promo && l.promo.id ? { promo: l.promo } : {}),
           options: optionChoices.map(o => o.label).join(' · '), optionChoices,
           visuals: typeof kitchenVisuals === 'function' && l.opts ? kitchenVisuals(l) : optVisuals(l.opts), note: (l.note || '').trim(),
           ...(typeof lineStations === 'function' ? lineStations(l, true) : { station: l.station || kdsStationFor(menuLineFind(x => x.id === l.id)) }),

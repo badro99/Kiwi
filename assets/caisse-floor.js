@@ -1513,7 +1513,7 @@
       phonePending.delete(fromKey);
       phonePending.set(toKey, pending + (merge ? (phonePending.get(toKey) || 0) : 0));
       (tableOrders[to] || []).forEach(line => {
-        if (line.orderProLine) currentOrder().patchLine(line, { ["orderSession"]: session });
+        if (line.orderProLine || line.orderSession) currentOrder().patchLine(line, { ["orderSession"]: session });
       });
       // Acknowledged movement changes location/visit, never acceptance or payment.
       try {
@@ -1826,14 +1826,14 @@
           : [];
         const unit = [Object.assign({}, line, { qty: 1 })].concat(parts.map(p =>
           Object.assign({}, p, { qty: Math.max(1, Math.round((Number(p.qty) || 1) / per)) })));
-        return printKitchenTickets({ table: tableId || '', sentAt: new Date() }, kitchenItemsFromLines(unit),
+        const own = !tableId && scope && scope.cart && typeof takeawayVoidPaper === 'function' ? takeawayVoidPaper(line, scope, qtyBefore) : null; return printKitchenTickets(own ? own.order : { table: tableId || '', sentAt: new Date() }, (own && own.items) || kitchenItemsFromLines(unit),
           { sourceId: 'void-' + requestId, voided: true });
       } catch (_) {}
     }
 
     async function cancelCaisseLineImmediately(tableId, line, scope) {
+      scope = scope || { tableId }; const offers = window.KiwiMenuPromos?.deals; if (offers?.instead) line = offers.instead(scope.cart ? cart : tableOrders[tableId], line);   /* « 2 pour 1 » : l'unité qui laisse l'offre juste (caisse/deals.js) */
       if (!line || line.voidBusy) return;
-      scope = scope || { tableId };
       const qtyBefore = Number(line.qty) || 1;
       const slug = currentMerchantSlug();
       if (storeIsReal() && !slug) {
@@ -1847,7 +1847,7 @@
         const ask = { kind: 'void-sent', ref: String(line.canonicalUid || line.uid || line.id || ''), label: `${qtyBefore} × ${line.name}`,
           amountCents: Math.round((Number(line.price) || 0) * qtyBefore * 100), handled: false,
           onApproved: grant => cancelCaisseLineImmediately(tableId, line, Object.assign({}, scope, { who: Object.assign({}, grant.actor, { ownerApproval: grant.id }) })), onFallback: viaManager };
-        try { document.dispatchEvent(new CustomEvent('kiwi-owner-approval', { detail: ask })); } catch (_) {}
+        try { if (!line.reopenedBill) document.dispatchEvent(new CustomEvent('kiwi-owner-approval', { detail: ask })); } catch (_) {}   /* note rouverte : il a déjà accordé l'annulation de la vente entière */
         if (!ask.handled) viaManager();
         return;
       }
@@ -1857,7 +1857,7 @@
       if (slug) {
         try {
           // Keep the operation identity across a lost response / retry.
-          currentOrder().patchLine(line, { ["cancelRequestId"]: line.cancelRequestId || ('voi-' + crypto.randomUUID()) });
+          currentOrder().patchLine(line, { ["cancelRequestId"]: line.cancelRequestId || ('voi-' + crypto.randomUUID()) }); if (typeof kitchenGesture === 'function') kitchenGesture(line);
           const owner = tableId && canonicalOrdersForTable(tableId).find(entry =>
             (entry.order.relayLines || []).some(item => item.uid === line.uid));
           const data = await postCaisseCancellation({
@@ -1867,11 +1867,11 @@
                  * par son identifiant de file, que `voidLine` accepte déjà
                  * (functions/api/order/queue.js · `if (b.voidLine.orderId)`). */
                 ...(scope.orderId || line.canonicalOrderId || owner?.id ? { orderId: scope.orderId || line.canonicalOrderId || owner.id } : {}),
-                ...(tableId ? { table: tableId } : {}),
+                ...(tableId ? { table: tableId, reopened: reopenedNote(tableId, line) } : {}),
                 immediate: true,
                 requestId: line.cancelRequestId,
                 lineId: line.canonicalUid || line.uid || line.id,
-                itemId: line.id || '',
+                itemId: line.id || '', name: line.baseName || line.name || '',
                 qty: 1,
                 reason: 'item_cancelled',
                 isWaste: 0,
@@ -1888,8 +1888,9 @@
           }
           // A poll may already have applied this revision while the request
           // was in flight. Set server quantities, never subtract twice.
-          if (!Array.isArray(data.remainingLines)) throw new Error('réponse incomplète · synchronisez la commande');
-          const reconcile = (list) => (list || []).filter(item => {
+          if (!data.reopened && !Array.isArray(data.remainingLines)) throw new Error('réponse incomplète · synchronisez la commande');
+          const reconcile = (list) => { const kept = follow(list); return offers?.cancelled ? offers.cancelled(kept) : kept; };
+          const follow = (list) => data.reopened ? applyGroupedLineQtyDelta(list, line, -1) : (list || []).filter(item => {
             const owned = item === line || item.uid === line.uid
               || (line.formulaUid && item.formulaUid === line.formulaUid);
             if (!owned) return true;
@@ -1899,9 +1900,9 @@
             currentOrder().patchLine(item, { qty: Number(remote.qty), voidPending: !!remote.voidAlert }, ['cancelRequestId']);
             return item.qty > 0;
           });
-          const voidRequestId = line.cancelRequestId, unseen = /^(?:pending|rejected)$/.test(data.orderStatus || (line.orderProPending ? 'pending' : ''));   /* pas encore acceptée (ou vidée avant de l'être) : la cuisine n'a rien reçu, aucun bon ANNULÉ */
-          if (!unseen) printKitchenVoid(tableId, line, voidRequestId, scope, qtyBefore);
-          if (scope.cart) currentOrder().replaceCart(reconcile(cart));
+          const voidRequestId = line.cancelRequestId, unseen = data.reopened ? data.orderStatus !== 'accepted' : !scope.cart && /^(?:pending|rejected)$/.test(data.orderStatus || (line.orderProPending ? 'pending' : ''));   /* pas encore acceptée (ou vidée avant de l'être), ou note rouverte dont la cuisine a fini : aucun bon ANNULÉ */
+          if (!unseen) printKitchenVoid(tableId, line, voidRequestId, scope, qtyBefore); if (typeof kitchenHeardVoid === 'function') kitchenHeardVoid(data, line);
+          if (scope.cart) { currentOrder().replaceCart(reconcile(cart)); if (typeof saveVrapEdits === 'function') saveVrapEdits(); }
           else currentOrder().replaceTable(tableId, reconcile(tableOrders[tableId]));
           shift.cancels = (Number(shift.cancels) || 0) + 1;   // la ligne « Annulations » du Z (jamais comptée avant le 21 nov. 2026)
           try { persistShift(); } catch (_) {}
@@ -1909,7 +1910,7 @@
           toast(unseen ? `${line.name} retiré de la commande` : `${line.name} annulé en cuisine`);
           return;
         } catch (err) {
-          toast(`Article conservé · ${(err.message === 'operator-proof-required' ? 'code manager requis, rechargez la caisse' : err.message) || (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('annulation non transmise')} · touchez − pour réessayer`);
+          toast(`Article conservé · ${tillWhy(err)}`);
           return;
         } finally {
           currentOrder().patchLine(line, { ["voidBusy"]: false });
@@ -1925,7 +1926,7 @@
          still gets its slip. */
       printKitchenVoid(tableId, line, 'demo-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), scope, qtyBefore);
       if (scope.cart) {
-        currentOrder().replaceCart(applyGroupedLineQtyDelta(cart, line, -1));
+        currentOrder().replaceCart(applyGroupedLineQtyDelta(cart, line, -1)); if (typeof takeawayDropUnit === 'function') takeawayDropUnit(line, qtyBefore);
       } else {
         currentOrder().replaceTable(tableId, applyGroupedLineQtyDelta(tableOrders[tableId] || [], line, -1));
       }
@@ -1995,7 +1996,7 @@
       if (!line) return;
       /* Déjà transmis : le − retire immédiatement une unité et prévient la cuisine. */
       if (line.sent) {
-        if (delta < 0) cancelCaisseLineImmediately(tableId, line);
+        if (delta < 0) cancelCaisseLineImmediately(tableId, line); else if (typeof plusSentLine === 'function') { plusSentLine(tableOrders[tableId], line, () => addToTableOrder(tableId, line.id)); startTableTimer(tableId); renderMenu(); renderOrderPanel(tableId); }   /* une unité de plus, à envoyer (caisse-takeaway-more.js) */
         return;
       }
       currentOrder().replaceTable(tableId, applyGroupedLineQtyDelta(tableOrders[tableId], line, delta));

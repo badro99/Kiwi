@@ -773,7 +773,7 @@
     [/^Départ autorisé · (.+)$/, "Clock-out allowed · $1", "الخروج مسموح · $1"],
     [/^Arrivée autorisée · (.+)$/, "Clock-in allowed · $1", "الدخول مسموح · $1"],
     [/^Note (.*) rouverte en caisse$/, "Bill $1 reopened at the till", "أُعيد فتح الفاتورة $1 في الصندوق"],
-    [/^Partie à régler : (.+?)\. Les autres parties déjà payées restent réglées\.$/, "Left to pay: $1. Shares already paid stay paid.", "المتبقي للدفع: $1. الحصص المدفوعة تبقى مدفوعة."],
+    [/^Partie à régler : (.+?)\. Les autres parties déjà payées restent réglées\.$/, "Left to pay: $1. Shares already paid stay paid.", "المتبقي للدفع: $1. الحصص المدفوعة تبقى مدفوعة."], [/^Total à régler : (.+)$/, "Total to pay: $1", "المجموع للدفع: $1"],
     [/^Annuler un (.+)$/, "Cancel one $1", "إلغاء $1 واحد"],
     [/^Note cuisine · (.+)$/, "Kitchen note · $1", "ملاحظة للمطبخ · $1"],
     [/^Note cuisine, (.+)$/, "Kitchen note, $1", "ملاحظة للمطبخ، $1"],

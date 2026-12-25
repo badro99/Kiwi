@@ -465,12 +465,17 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
   /* « X achetés, Y offerts », on the whole order at the server's clock. The
    * device's own deal lines never get here (a line's promo is only ever the
    * server's), so the whole order is priced anew: a free unit leaves as its
-   * own stamped line, with its own uid. */
+   * own stamped line, with its own uid. `opts.held`: what the same table already
+   * ordered (the waiter app); it never changes but counts, as on the till. A dish
+   * at 0 without a stamp is a gesture: it pays for nothing. */
   if (deals.length && lines.length) {
+    const held = (typeof opts.held === 'function' ? await opts.held() : [])
+      .filter((l) => l && !l.kind && (Number(l.unitPrice) > 0 || l.promo))
+      .map((l) => ({ ...l, itemId: String(l.id || ''), catId: (index.get(String(l.id || '')) || {}).catId || '', frozen: true }));
     const { lines: dealt, saved } = MenuPromos().applyDeals(
-      lines.map((l) => Object.assign({}, l, { itemId: l.id, catId: l.catId })), deals, now, 'fr');
+      lines.map((l) => Object.assign({}, l, { itemId: l.id, catId: l.catId })).concat(held), deals, now, 'fr');
     if (saved > 0) {
-      lines = dealt.map((l) => {
+      lines = dealt.filter((l) => !l.frozen).map((l) => {
         const out = Object.assign({}, l);
         if (out.promo && out.promo.deal && out.uid) out.uid = (out.uid + '~' + out.promo.id).slice(0, 60);
         delete out.itemId; delete out.catId; delete out.dealOf;

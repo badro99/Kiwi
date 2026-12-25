@@ -123,7 +123,7 @@
       // Foot buttons
       const btnKitchen = $('#or-btn-kitchen');
       if (btnKitchen) {
-        const hasUnsent = isVrap ? !editing : order.some(l => !l.sent);
+        const hasUnsent = isVrap ? !editing || order.some(l => !l.sent && l.kind !== 'fee') : order.some(l => !l.sent);
         btnKitchen.hidden = !hasUnsent || order.length === 0;
       }
       const payLabel = $('#or-pay-label');

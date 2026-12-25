@@ -373,7 +373,8 @@ export async function pollQueue({ env, url, merchant, role, service }) {
    * sees an occupied table with an empty bill and is offered a 0-MAD payment.
    * Never graft the old paid order onto this visit: split parts that remain
    * paid would become payable twice. */
-  const reopenedBills = service ? await reopenedFloorBills(env, merchant, sessions, now) : [];
+  const reopenedRead = service ? await reopenedFloorBills(env, merchant, sessions, now) : [];
+  const reopenedBills = service && service.reopenedLines ? await service.reopenedLines.current(env, merchant, reopenedRead) : reopenedRead;   // moins les plats retirés depuis
 
   /* Ce qui a déjà été encaissé sur une visite ouverte sans solder de commande
    * (parts d'une addition partagée, acomptes d'une table fusionnée ici). Le

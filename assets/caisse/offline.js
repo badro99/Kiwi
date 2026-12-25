@@ -597,6 +597,30 @@
         updateKdsCount();
       }
     }
+    /* UN REFUS DU SERVEUR SE LIT COMME UNE PHRASE, jamais comme son code (« Article conservé ·
+       order-not-found »). Les messages écrits par la caisse elle-même portent un « · » : ils passent tels quels. */
+    const TILL_WHY = {
+      'operator-proof-required': 'code manager requis, rechargez la caisse',
+      'permission-denied': 'votre rôle ne le permet pas, demandez au responsable',
+      'order-not-found': 'commande introuvable, elle a peut-être déjà été réglée',
+      'not-found': 'commande introuvable, elle a peut-être déjà été réglée',
+      'line-not-on-order': 'ce plat n’est plus sur l’addition',
+      'visit-closed': 'cette table a déjà été réglée ou libérée',
+      'stale-table-visit': 'cette table vient de changer, réessayez',
+      'wrong-table': 'cette table vient de changer, réessayez',
+      'partially-paid-requires-refund': 'une part est déjà payée, annulez d’abord ce paiement',
+      'pending-kitchen-approval': 'la cuisine n’a pas encore répondu',
+      'owner-approval-required': 'l’accord du patron est nécessaire',
+      'owner-approval-invalid': 'l’accord du patron a expiré, refaites la demande',
+    };
+    function tillWhy(err) {
+      const raw = String((err && err.message) || ''), tr = (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr;
+      if (TILL_WHY[raw]) return tr(TILL_WHY[raw]);
+      if (raw.includes(' · ')) return tr(raw);
+      if (err instanceof TypeError) return tr('pas de connexion, réessayez');
+      if (/^(?:concurrent-update|order-changed|bad-transition|unsupported-order-state|table-operation-conflict|ambiguous-line)$/.test(raw)) return tr('cette commande vient de changer, réessayez');
+      return tr('le serveur n’a pas pu enregistrer, réessayez');
+    }
     function signalTillServiceReady() {
       window.KiwiTillServiceReady = currentMerchantSlug();
       document.dispatchEvent(new CustomEvent('kiwi:caisse-service-ready', { detail: { openedAt: shiftOpenedAt ? +shiftOpenedAt : 0 } }));

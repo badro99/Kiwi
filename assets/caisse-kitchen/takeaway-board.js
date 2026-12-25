@@ -52,7 +52,8 @@
       const readyBtn = (!ready && o.status !== 'held' && !counterSale)
         ? `<button class="vrap-act vrap-act-ready" data-vrap-ready="${o.num}" title="Prévenir le client que la commande est prête">Marquer prêt</button>`
         : '';
-      const sendBtn = o.status === 'held'
+      const extra = !o.paid && typeof takeawayFresh === 'function' ? takeawayFresh(o) : [];   /* ajoutés à une commande déjà partie (caisse-takeaway-more.js) */
+      const sendBtn = o.status === 'held' || extra.length
         ? `<button class="vrap-act vrap-act-send" data-vrap-send="${o.num}">Envoyer en cuisine</button>`
         : '';
       const cancelBtn = o.opId
@@ -73,8 +74,8 @@
            alone must not fabricate a customer handover. */
         if (o.opId) action += `<button class="vrap-act vrap-act-archive" data-vrap-archive="${o.num}">Retirer du suivi</button>`;
       }
-      const notes = o.items.filter(i => !i.side && (i.note || '').trim())
-        .map(i => `<div class="vrap-order-note"><i data-lucide="pencil-line"></i> <strong>${kdsEsc(i.n)}</strong> · ${kdsEsc(i.note)}</div>`)
+      const noteOf = i => String((i.kind === 'formula-part' ? i.cmt : i.note) || '').trim(), notes = o.items.filter(i => !i.side && noteOf(i))
+        .map(i => `<div class="vrap-order-note"><i data-lucide="pencil-line"></i> <strong>${kdsEsc(i.n)}</strong> · ${kdsEsc(noteOf(i))}</div>`)
         .join('');
       const paidDetails = o.paid && vrapSelectedPaidNum === o.num
         ? `<div class="vrap-order-details"><strong>Commande payée · ${kdsEsc(new Date(o.sentAt).toLocaleString('fr-FR'))}</strong>
@@ -96,7 +97,7 @@
             : 'En préparation'}</span>
           <span class="vrap-badge ${o.paid ? 'p-paid' : 'p-unpaid'}">${o.paid ? 'Payé' : savedSplit ? `Partiel · reste ${fmtMAD(splitRemaining)}` : 'Non payé'}</span>${typeof mallCardTag === 'function' ? mallCardTag(o, 'badge') : ''}
         </div>
-        <div class="vrap-order-items">${vrapItemsLine(o)}</div>
+        <div class="vrap-order-items">${vrapItemsLine(o)}</div>${extra.length ? takeawayFreshLine(o) : ''}
         ${notes}
         ${paidDetails}
         <div class="vrap-order-foot">
@@ -127,7 +128,7 @@
         <span class="vrap-hrow-num">${ticketNo(o)}${o.delivery && typeof dlvBadge === 'function' ? dlvBadge(o) : ''}</span>
         <span class="vrap-hrow-items">${vrapItemsLine(o)}</span>
         <span class="vrap-hrow-total">${fmtMAD(o.total)}</span>
-        <span class="vrap-hrow-done"><i data-lucide="check"></i> ${ts ? 'Servie à ' + kdsEsc(vrapHandoverTime(ts)) : 'Servie · heure inconnue'}</span>
+        <span class="vrap-hrow-done"><i data-lucide="check"></i> ${ts ? (o.paid && o.status !== 'ready' && vrapIsCounterSale(o) ? 'Payée à ' : 'Servie à ') + kdsEsc(vrapHandoverTime(ts)) : 'Servie · heure inconnue'}</span>
       </div>`;
     }
 
@@ -249,14 +250,15 @@
         return { q: c.qty, n: c.name, p: c.price, note: (c.note || '').trim(),
           kind: c.kind || (orig && orig.kind) || '', formulaUid: c.formulaUid || (orig && orig.formulaUid) || '',   // sa formule d'abord, le nom à défaut (Pasta Corner #94, 5 déc. : 3 plats sur le 1er)
           formulaChoices: Array.isArray(c.formulaChoices) ? c.formulaChoices.map(choice => ({ ...choice })) : [],
-          stations: orig ? orig.stations : c.id === 'libre' ? kdsStations().map(s => s.id) : [kdsStationFor(m)] }; // article libre : chaque poste
+          stations: orig ? orig.stations : c.id === 'libre' ? kdsStations().map(s => s.id) : [kdsStationFor(m)], ...(typeof takeawayBillLine === 'function' ? { line: takeawayBillLine(c) } : {}) }; // article libre : chaque poste
       });
     }
 
     function saveVrapBillItems(o, items) {
-      if (!o) return;
-      if (!Array.isArray(o.billItems)) { if (typeof dlvKeepFees === 'function') items = dlvKeepFees(o, items); o.items = typeof keepKitchenSides === 'function' ? keepKitchenSides(o.items, items) : items; return; }
-      o.billItems = items; let dish = null;
+      if (!o) return; if (typeof dlvKeepFees === 'function') items = dlvKeepFees(o, items);
+      if (!Array.isArray(o.billItems)) { o.items = typeof keepKitchenSides === 'function' ? keepKitchenSides(o.items, items) : items; return; }
+      o.billItems = items; let dish = null; if (o.status !== 'held' && items.some(i => i.line)) return;   /* déjà partie : la cuisine suit ses propres plats (caisse-takeaway-more.js) */
+      if (o.asked && typeof takeawayHeldItems === 'function') { o.items = takeawayHeldItems(o); return; }
       o.items.forEach((kitchenItem) => {
         if (kitchenItem.side) { if (dish) kitchenItem.q = dish.q; return; } if (kitchenItem.kind !== 'formula-part') dish = kitchenItem;
         const billed = kitchenItem.formulaUid
@@ -297,7 +299,7 @@
           const by = who && who.name ? ` · ${who.name}` : '';
           toast(`Commande ${label} annulée${by}`);
         }).catch((error) => {
-          toast(`Commande ${label} conservée · ${error.message || (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('annulation non transmise')}`);
+          toast(`Commande ${label} conservée · ${tillWhy(error)}`);
         });
       };
       if (authorizedWho) { proceed(authorizedWho); return true; }
@@ -329,7 +331,7 @@
              client vient d'annoncer son numéro et de payer, donc elle part en
              cuisine MAINTENANT, et pas avant. C'est ce que le paiement protège
              · on ne prépare rien pour quelqu'un qui n'est jamais venu. */
-          dispatchHeldTakeaway(o, true, true);
+          if (!dispatchHeldTakeaway(o, true, true) && typeof sendTakeawayMore === 'function') sendTakeawayMore(o);
           /* Already-sent orders are no longer `held`, so dispatchHeldTakeaway
              correctly does nothing. Payment still has to cross the server
              boundary; the queue endpoint accepts this same-state paid stamp
@@ -358,7 +360,7 @@
           }
           if (o.opId) {
             const remoteStatus = o.pickedUp ? 'served' : (o.status === 'ready' ? 'ready' : 'accepted');
-            opPush(o, remoteStatus, { paid: true });
+            opTell(o, remoteStatus, { paid: true });
           }
           /* Une table hors plan payée au comptoir : sa visite se ferme comme
              celle d'une table du plan (markPaid › releasePhoneTable), sans quoi
@@ -406,8 +408,9 @@
       if (!o || o.paid) return;
       if (mode !== 'vrap') setMode('vrap');
       currentOrder().setEditing(num);
-      currentOrder().setDiscount(null);
+      currentOrder().setDiscount(null); if (typeof takeawayAdopt === 'function') takeawayAdopt(o);
       currentOrder().replaceCart(vrapFinancialItems(o).map(i => {
+        if (i.line) return { ...i.line, qty: i.q, price: i.p != null ? i.p : i.line.price, formulaChoices: (i.formulaChoices || []).map(choice => ({ ...choice })) };   /* sa ligne : options, identifiant, « envoyé » */
         const m = menuLineFind(x => x.name === i.n);
         return {
           uid:   newLineUid(),
@@ -484,9 +487,9 @@
       kdsPaint();
       renderVrapBoard();
       // Le client apprend que sa commande est prête sur son téléphone (OrderPro)
-      opPush(o, 'ready');
+      opTell(o, 'ready');
       try { persistShift(); } catch (_) {}
-      toast(o.pager && typeof mallPagerLabel === 'function' ? `Commande ${ticketNo(o)} prête · ${mallPagerLabel(o.pager)}` : `Commande ${ticketNo(o)} prête · client notifié`);
+      toast(o.pager && typeof mallPagerLabel === 'function' ? `Commande ${ticketNo(o)} prête · ${mallPagerLabel(o.pager)}` : `Commande ${ticketNo(o)} prête · ${navigator.onLine === false ? 'le client sera prévenu au retour du réseau' : 'client notifié'}`);
     }
 
     function vrapHandover(num) {
@@ -505,7 +508,7 @@
          le remerciement et ne peut plus commander · pour un retrait au
          comptoir, il n'y a pas d'addition à encaisser plus tard qui viendrait
          fermer la session à sa place. */
-      opPush(o, 'served');
+      opTell(o, 'served');
       /* La remise est un état persisté (`kdsOrders` part dans le blob de
          service) : sans écriture ici, un F5 dans les secondes qui suivent
          ressuscitait une commande déjà donnée au client, prête à être remise

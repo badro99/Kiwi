@@ -35,7 +35,7 @@ test('tables reopening preserves quantity and total', () => {
   const start = src.indexOf('snap.lines.map((line, index) =>');
   const close = '\n        })', end = src.indexOf(close, start);
   assert.ok(start > 0 && end > start, 'reopen line mapper found');
-  const map = vm.runInNewContext('(snap) => ' + src.slice(start, end + close.length), { JSON, Number, String, Array });
+  const map = vm.runInNewContext('(snap) => ' + src.slice(start, end + close.length), { JSON, Number, String, Array, saleId: 'sale-1', result: { sessionId: 'visit-1' } });
   for (const qty of [0.001, 0.333, 0.334, 1.125, 2]) {
     const line = map({lines:[{name:'Dish', qty, total:10.25}]})[0];
     assert.equal(line.qty, qty); assert.equal(line.price * qty, 10.25);

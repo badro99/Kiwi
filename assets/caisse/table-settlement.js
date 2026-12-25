@@ -153,6 +153,16 @@ function createTableSettlement(tables = {}, tableLines = {}, readBill = null, li
     project(ref, { status: 'bgha-ykhlass', timerSession: input.session });
     return snapshot(ref);
   };
+  /* Une part encaissée puis annulée, table encore ouverte : son argent est rendu,
+     le solde la redemande. La visite, l'addition et sa répartition ne bougent pas. */
+  const refund = (ref, input) => {
+    const a = account(ref), payment = a.entries.find(e => e.kind === 'payment' && e.id === String(input.paymentId));
+    if (!input.id) throw new Error('Identifiant de tentative requis');
+    if (a.closed || !payment || a.entries.some(e => e.kind === 'refund' && e.paymentId === payment.id)) return snapshot(ref);
+    a.entries.push({ id: String(input.id), kind: 'refund', paymentId: payment.id, amountCents: payment.amountCents,
+      tipCents: payment.tipCents, origin: payment.origin });
+    return snapshot(ref);
+  };
   const move = (from, to, input, merge) => {
     if (String(from) === String(to)) throw new Error('Tables identiques');
     let a = account(from), b = account(to);
@@ -191,7 +201,7 @@ function createTableSettlement(tables = {}, tableLines = {}, readBill = null, li
       ['orderStartedAt', 'timerSession', 'orderNo', 'server', 'discount']);
     return snapshot(to);
   };
-  const api = Object.freeze({ project, bill, open, addPayment, allocateSplit, settle, reopen,
+  const api = Object.freeze({ project, bill, open, addPayment, allocateSplit, settle, reopen, refund,
     transfer: (from, to, input) => move(from, to, input, false),
     merge: (from, to, input) => move(from, to, input, true), snapshot,
     balance: ref => balance(account(ref)) });
