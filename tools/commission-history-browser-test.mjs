@@ -41,7 +41,7 @@ const months = async (page, list) => { const out = []; for (const back of list) 
 async function put(page, id, text) { await type(page, cell(id), text); await page.keyboard.press('Tab'); await sleep(400); }
 
 await S.run('the form · a new rate asks from which month, beside the salary’s own month', async (t) => {
-  // coverage: surface=dashboard-team locale=fr viewport=desktop
+  // coverage: surface=dashboard-equipe locale=fr viewport=desktop
   const { page, sara } = await open(t);
   same(await months(page, [0, 1, 2]), ['commission 150 MAD · 5 %', 'commission 100 MAD · 5 %', 'commission 50 MAD · 5 %'], 'before: 5 % in October, September and August');
 
