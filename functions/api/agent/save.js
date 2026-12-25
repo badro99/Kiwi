@@ -1,7 +1,7 @@
 /* POST /api/agent/save { merchant, op, … } → { ok, … }
  *
  * Ce que le patron a validé dans Kiwi AI, et rien d'autre : l'objectif du mois, un rappel, une note, les
- * réponses de l'entretien fiscal, une dépense, une facture qu'il complète. Aucune IA n'arrive ici : le
+ * réponses de l'entretien fiscal, une déclaration qu'il a déposée, une dépense, une facture qu'il complète. Aucune IA n'arrive ici : le
  * modèle prépare une fiche, seul un geste du patron appelle cette route (assets/kiwi-ai/ui/apply.mjs).
  *
  * Au patron et à un opérateur nommé (la porte des Dépenses et des fournisseurs) : ni gérant, ni caisse.
@@ -22,10 +22,13 @@ class No extends Error { constructor(code) { super(code); this.code = code; } }
 
 /* ── la mémoire : le document `kiwiai`, que lui seul lit ── */
 const yes = (v) => (typeof v === 'boolean' ? v : undefined), one = (...ok) => (v) => (ok.includes(v) ? v : undefined);
+const ASKED = ['own', 'aeMonthly', 'cpuQuarterly', 'vat', 'tvaMonthly', 'vatCredit', 'opened', 'salaryKind'];
 const TAX = {
   regime: one('ae', 'cpu', 'rns', 'reel', 'none'), company: yes, family: one('commerce', 'services'), activity: (v) => text(v, 40) || undefined, vat: yes, tvaMonthly: yes, aeMonthly: yes, cpuQuarterly: yes, staffDeclared: yes, salaryKind: one('net', 'gross'),
-  dependents: (v) => (Number.isInteger(v) && v >= 0 && v <= 10 ? v : undefined), startedOn: (v) => (MONTH.test(v) || (typeof v === 'string' && realDay(v)) ? v : undefined), vatCredit: (v) => (Number.isFinite(v) && v >= 0 && v < 1e9 ? Math.round(v * 100) / 100 : undefined),
+  dependents: (v) => (Number.isInteger(v) && v >= 0 && v <= 10 ? v : undefined), startedOn: (v) => (MONTH.test(v) || (typeof v === 'string' && realDay(v)) ? v : undefined), older: yes, unsure: (v) => (Array.isArray(v) ? [...new Set(v.filter((k) => ASKED.includes(k)))] : undefined), vatCreditFrom: (v) => (typeof v === 'string' && MONTH.test(v) ? v : undefined), vatCredit: (v) => (Number.isFinite(v) && v >= 0 && v < 1e9 ? Math.round(v * 100) / 100 : undefined),
 };
+/* Une échéance du calendrier (assets/kiwi-ai/core/tax-ma.mjs › dueDates) : « tva:2026-11 », « ae:2026-T4 », « cm:2026 ». */
+const DUE = /^(?:tva|ae|cnss|ir-salaires|is-acompte|is|ir|cm|cpu|cpu-declaration|etat-salaires):\d{4}(?:-(?:0[1-9]|1[0-2])|-T[1-4])?$/, sum = (v) => (Number.isFinite(v) && v >= 0 && v < 1e9 ? Math.round(v * 100) / 100 : 0);
 const put = (L, id, row, most) => { const at = L.findIndex((x) => x.id === id), next = at < 0 ? [...L, row] : L.map((x, i) => (i === at ? row : x)); return next.slice(-most); };
 const MEMO = {
   goal(d, b) {
@@ -46,6 +49,11 @@ const MEMO = {
     const tax = { ...obj(d.tax) }; let n = 0;
     for (const [k, v] of Object.entries(obj(b.answers))) { if (!Object.prototype.hasOwnProperty.call(TAX, k)) continue; if (v === null) { delete tax[k]; n++; continue; } const ok = TAX[k](v); if (ok === undefined) throw new No(k); tax[k] = ok; n++; }
     if (!n) throw new No('answers'); return { ...d, tax: { ...tax, at: Date.now() } };
+  },
+  /* « C'est déposé » : la marque du patron, avec ce qu'il a payé et le crédit qui reste. Kiwi n'envoie rien. */
+  filed(d, b) {
+    if (!DUE.test(b.id)) throw new No('id'); const f = { ...obj(d.filed) }; if (b.off) delete f[b.id]; else f[b.id] = { at: Date.now(), amount: sum(b.amount), credit: sum(b.credit) };
+    return { ...d, filed: Object.fromEntries(Object.entries(f).sort((x, y) => (x[1].at || 0) - (y[1].at || 0)).slice(-120)) };
   },
 };
 
@@ -94,6 +102,6 @@ export async function onRequestPost({ request, env }) {
     if (op === 'expense' || op === 'bill') { const { row } = await (op === 'expense' ? expense : bill)(env, merchant, b); return json({ ok: true, row, linked: await link(request, env, merchant, row) }); }
     if (!Object.prototype.hasOwnProperty.call(MEMO, op)) return json({ error: 'op' }, 400);
     const memo = await mutateDoc(env, merchant, 'kiwiai', {}, (d) => MEMO[op](obj(d), b)); if (!memo) return json({ error: 'busy' }, 503);
-    return json({ ok: true, tax: obj(memo.tax), goals: obj(memo.goals), reminders: list(memo.reminders), notes: list(memo.notes) });
+    return json({ ok: true, tax: obj(memo.tax), filed: obj(memo.filed), goals: obj(memo.goals), reminders: list(memo.reminders), notes: list(memo.notes) });
   } catch (e) { if (e instanceof No) return json({ error: e.code }, e.code === 'busy' ? 503 : e.code === 'gone' ? 404 : 400); console.error('kiwi-ai save', op.slice(0, 20), e && e.message); return json({ error: 'failed' }, 500); }
 }

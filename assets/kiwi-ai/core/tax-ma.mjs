@@ -375,8 +375,8 @@ export function movedDay(day) {
 export function dueDates(profile, fromDay, toDay) {
   const p = profile || {}, out = [];
   const add = (kind, id, due, period, src, check) => {
-    if (due < fromDay || due > toDay) return;
-    const m = movedDay(due);
+    /* Une date reportée au lundi compte encore ce lundi-là. */
+    const m = movedDay(due); if (m.day < fromDay || due > toDay) return;
     out.push({ id: kind + ':' + id, kind, due, until: m.day, moved: m.moved, saturday: m.saturday, period, src, sure: !check, check: check || '' });
   };
   const y0 = +fromDay.slice(0, 4) - 1, y1 = +toDay.slice(0, 4);

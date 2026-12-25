@@ -1,14 +1,15 @@
 /* Kiwi AI · les impôts de CETTE boutique : la TVA case par case, le trimestre de l'auto-entrepreneur,
  * la paie, les échéances, le meilleur régime. Les taux et leurs dates vivent dans tax-ma.mjs, les
  * règles en clair dans law-notes.mjs. Kiwi prépare, le patron dépose : rien ici n'envoie quoi que ce soit. */
-import { add, monthEnd, addMonth, monthName, periodName, quarterName, quarterOf } from './period.mjs';
+import { add, dow, monthEnd, addMonth, monthName, periodName, quarterName, quarterOf } from './period.mjs';
 import { mad, r1, readPeriod, Ask, net, group } from './sales.mjs';
 import { vatOf, r2 } from './items.mjs';
 import { wages, result } from './money.mjs';
 import * as MA from './tax-ma.mjs';
 import { notesFor } from './law-notes.mjs';
+import { openOn } from './shop.mjs';
 
-export const REGIMES = ['ae', 'cpu', 'rns', 'rnr', 'is', 'none'];
+export const REGIMES = ['ae', 'cpu', 'rns', 'rnr', 'is', 'none'], ACTS = MA.rule('cpu.activites', '2026-12-31').value;
 const SERVICE_TYPES = /restaurant|cafe|café|snack|pizz|patiss|boulang|traiteur|glac|coiff|beaut|salon|spa|gym|sport|hotel|riad|pressing|lavage|garage|service/i;
 const ACTIVITY = [[/caf|restaurant|pizz|traiteur/i, 'restaurant'], [/snack|fast|burger|taco/i, 'restaurationRapide'], [/epic|alim|superette|market/i, 'alimentation'], [/boulang|patiss/i, 'boulangerie'], [/coiff|beaut|salon|spa/i, 'coiffure'], [/pressing|lavage/i, 'nettoyage']];
 
@@ -16,12 +17,14 @@ const ACTIVITY = [[/caf|restaurant|pizz|traiteur/i, 'restaurant'], [/snack|fast|
 export async function profileOf(shop) {
   const t = (await shop.memo()).tax || {}, vat = await shop.vat(), T = await shop.team(), type = `${shop.type} ${t.activity || ''}`;
   const company = t.company === true, regime = t.regime === 'reel' ? (company ? 'is' : 'rnr') : REGIMES.includes(t.regime) ? t.regime : null;
-  const family = /serv/.test(t.family || '') ? 'service' : t.family === 'commerce' ? 'commerce' : SERVICE_TYPES.test(type) ? 'service' : 'commerce', activity = (ACTIVITY.find(([re]) => re.test(type)) || [0, family === 'service' ? 'autreService' : 'autreCommerce'])[1];
+  /* L'activité choisie à l'entretien décide du reste ; sinon, le métier de la boutique la donne. */
+  const picked = Object.prototype.hasOwnProperty.call(ACTS, t.activity || '') ? t.activity : null, family = /serv/.test(t.family || '') ? 'service' : t.family === 'commerce' ? 'commerce' : picked ? ACTS[picked].cap : SERVICE_TYPES.test(type) ? 'service' : 'commerce', activity = picked || (ACTIVITY.find(([re]) => re.test(type)) || [0, family === 'service' ? 'autreService' : 'autreCommerce'])[1];
   const takesVat = t.vat === false || regime === 'ae' || regime === 'cpu' || regime === 'none' ? false : t.vat === true || (vat.rate || 0) > 0 || regime === 'rnr' || regime === 'is' || regime === 'rns';
-  return { regime, company, family, activity, takesVat, vat: takesVat ? (t.tvaMonthly === false ? 'quarter' : t.tvaMonthly === true ? 'month' : null) : 'none', aeMonthly: t.aeMonthly === true, cpuQuarterly: t.cpuQuarterly === true, staff: T.members.some((m) => m.pay > 0 || m.hourly > 0) && t.staffDeclared !== false, salaryKind: t.salaryKind || 'net', dependents: Math.max(0, Math.min(10, Number(t.dependents) || 0)), startedOn: /^\d{4}-\d{2}/.test(t.startedOn || '') ? t.startedOn : null, creditIn: Number(t.vatCredit) || 0, done: !!regime, asked: [...(regime ? [] : ['regime']), ...(takesVat && t.tvaMonthly == null ? ['tvaMonthly'] : []), ...(t.startedOn ? [] : ['startedOn'])] };
+  return { regime, company, family, activity, takesVat, vat: takesVat ? (t.tvaMonthly === false ? 'quarter' : t.tvaMonthly === true ? 'month' : null) : 'none', aeMonthly: t.aeMonthly === true, cpuQuarterly: t.cpuQuarterly === true, staff: T.members.some((m) => m.pay > 0 || m.hourly > 0) && t.staffDeclared !== false, salaryKind: t.salaryKind || 'net', dependents: Math.max(0, Math.min(10, Number(t.dependents) || 0)), startedOn: /^\d{4}-\d{2}/.test(t.startedOn || '') ? t.startedOn : null, older: t.older === true, creditIn: Number(t.vatCredit) || 0, creditFrom: /^\d{4}-\d{2}$/.test(t.vatCreditFrom || '') ? t.vatCreditFrom : null, filed: (await shop.memo()).filed || {}, done: !!regime, asked: [...(regime ? [] : ['regime']), ...(['rns', 'rnr', 'is'].includes(regime) && t.vat == null ? ['vat'] : []), ...(takesVat && t.tvaMonthly == null ? ['tvaMonthly'] : []), ...(t.startedOn || t.older || !['rns', 'rnr', 'is'].includes(regime) ? [] : ['startedOn'])] };
 }
 const need = (P) => { if (!P.done) throw new Ask('tax-profile-missing', { open_interview: true, first_question: 'which status: auto-entrepreneur, flat regime (CPU), simplified or real regime, or a company?' }); return P; };
-export const monthsOpen = (P, day) => (P.startedOn ? (+day.slice(0, 4) - +P.startedOn.slice(0, 4)) * 12 + (+day.slice(5, 7) - +P.startedOn.slice(5, 7)) : null);
+/* « Il y a plus de trois ans » suffit : c'est la seule limite qui compte. */
+export const monthsOpen = (P, day) => (P.older ? 999 : P.startedOn ? (+day.slice(0, 4) - +P.startedOn.slice(0, 4)) * 12 + (+day.slice(5, 7) - +P.startedOn.slice(5, 7)) : null);
 
 /* Une dépense saisie devient une facture à déduire. Le numéro se lit dans la note. */
 const REF = /(?:facture|fact|fac|invoice|inv|bon|ref|n°|no|فاتورة)\.?\s*(?:n°|no|num[eé]ro)?\s*[:#]?\s*([A-Z]{0,4}[-/]?\d[\w/-]{1,24}|[A-Z]{1,5}-[\w/-]{2,24})/i;
@@ -33,36 +36,68 @@ export async function billsFor(shop, from, to) {
 export async function turnover(shop, from, to) { const T = (await shop.tickets({ from, to })).reduce((t, r) => ({ pos: t.pos + r.pos, neg: t.neg + r.neg }), { pos: 0, neg: 0 }); return net(T); }
 export async function cardShare(shop, from, to) { const m = await shop.methods({ from, to }), all = m.reduce((t, x) => t + x.cents, 0); return all ? m.filter((x) => /card|tap|qr|wallet|online/.test(x.k)).reduce((t, x) => t + x.cents, 0) / all : 0; }
 
-/* La dernière période finie dont l'échéance n'est pas dépassée depuis plus d'un mois. */
-function vatPeriod(shop, a, P) {
-  const q = P.vat === 'quarter', p = a.period ? readPeriod(shop, a.period) : null, m = p ? p.to.slice(0, 7) : addMonth(shop.today.slice(0, 7), q ? 0 : -1);
-  if (!q) return { from: m + '-01', to: monthEnd(m), name: (l) => monthName(m, l) };
-  let [y, k] = quarterOf(m + '-01'); if (!p) { k -= 1; if (!k) { k = 4; y--; } }
-  return { from: `${y}-${String(k * 3 - 2).padStart(2, '0')}-01`, to: monthEnd(`${y}-${String(k * 3).padStart(2, '0')}`), name: (l) => quarterName(y, k, l) };
+const nextEnd = (to) => monthEnd(addMonth(to.slice(0, 7), 1)), two = (n) => String(n).padStart(2, '0');
+/* Le mois ou le trimestre qui contient ce mois-là. `id` : comme dans le calendrier (tax-ma.mjs › dueDates). */
+export function periodAt(month, quarterly) {
+  if (!quarterly) return { from: month + '-01', to: monthEnd(month), id: month, name: (l) => monthName(month, l) };
+  const [y, k] = quarterOf(month + '-01'); return { from: `${y}-${two(k * 3 - 2)}-01`, to: monthEnd(`${y}-${two(k * 3)}`), id: `${y}-T${k}`, name: (l) => quarterName(y, k, l) };
 }
-const nextEnd = (to) => monthEnd(addMonth(to.slice(0, 7), 1));
+const after = (per, quarterly) => periodAt(addMonth(per.to.slice(0, 7), 1), quarterly);
+/* La période à déclarer : celle demandée ; sinon celle d'avant tant que sa date n'est pas passée ; sinon celle en cours. */
+export function toFile(shop, a, quarterly) {
+  if (a.period) return periodAt(readPeriod(shop, a.period).to.slice(0, 7), quarterly);
+  const now = periodAt(shop.today.slice(0, 7), quarterly), was = periodAt(addMonth(now.from.slice(0, 7), -1), quarterly); return MA.movedDay(nextEnd(was.to)).day >= shop.today ? was : now;
+}
+/* « C'est déposé » : ce que le patron a marqué fait, par échéance (`tva:2026-11`). */
+const done = (P, id) => { const f = P.filed[id]; return f && typeof f === 'object' ? { at: Number(f.at) || 0, amount: Number(f.amount) || 0, credit: Number(f.credit) || 0 } : null; };
+/* Le crédit qui arrive de la période d'avant : celui de la dernière déclaration déposée, sinon celui dit à l'entretien, puis de période en période. */
+async function creditInto(shop, per, P) {
+  const q = P.vat === 'quarter'; let start = P.creditFrom && P.creditFrom <= per.to.slice(0, 7) ? { from: periodAt(P.creditFrom, q), cents: Math.round(P.creditIn * 100) } : null;
+  for (const k of Object.keys(P.filed)) { const m = /^tva:(\d{4})-(?:(\d{2})|T([1-4]))$/.exec(k); if (!m || !done(P, k)) continue; const next = after(periodAt(m[2] ? m[1] + '-' + m[2] : `${m[1]}-${two(m[3] * 3)}`, !m[2]), q); if (next.from <= per.from && (!start || next.from >= start.from.from)) start = { from: next, cents: Math.round(done(P, k).credit * 100) }; }
+  if (!start) return null; let cents = start.cents, at = start.from;
+  for (let n = 0; at.to < per.from && n < 12; n++) { cents = cents || (await billsFor(shop, at.from, at.to)).length ? (await vatFigures(shop, at, P, cents)).R.creditOutCents : 0; at = after(at, q); }
+  return cents;
+}
 const WHY = { 'no-ice': 'the supplier’s 15 digit ICE is missing', 'no-ref': 'the invoice number is missing', cash: 'paid in cash above 5,000 MAD for that supplier that day', 'not-paid': 'not paid yet, deduct it the month it is paid', 'paid-later': 'paid after this period', 'too-old': 'older than a year', fuel: 'fuel is not deductible', car: 'a passenger car is not deductible', 'odd-rate': 'the VAT on it matches no legal rate', twice: 'the same invoice is entered twice', 'no-supplier': 'no supplier name', reception: 'receptions are not deductible', gift: 'gifts are not deductible', personal: 'personal purchase' };
 
+/* Avant de déposer, ce qu'un comptable regarderait : la période est-elle finie, manque-t-il des journées de vente ?
+ * Un jour compte comme « muet » quand on ouvre d'habitude ce jour-là et que rien n'a été vendu. */
+async function beforeFiling(shop, per) {
+  const sold = new Set((await shop.tickets({ from: per.from, to: per.to })).filter((r) => r.n > 0).map((r) => r.day)), first = await shop.firstDay(), H = (await shop.doc('hours')) || {}, planned = Object.values(H.week || {}).some((d) => d && d.open !== false && (d.periods || []).length);
+  const from = first && first > per.from ? first : per.from, last = per.to < shop.today ? per.to : add(shop.today, -1), days = [], seen = Array.from({ length: 7 }, () => [0, 0]);
+  for (let d = from; d <= last; d = add(d, 1)) { days.push(d); const k = seen[dow(d)]; k[1]++; if (sold.has(d)) k[0]++; }
+  const shut = (d) => (H.exceptions || []).some((e) => e && e.from <= d && e.to >= d) || (planned && !openOn(H, d).periods.length), quiet = days.filter((d) => !sold.has(d) && seen[dow(d)][0] * 2 > seen[dow(d)][1] && !shut(d));
+  return [{ id: 'finished', ok: per.to < shop.today, day: per.to }, ...(days.length ? [{ id: 'days', ok: !quiet.length, n: quiet.length, sold: sold.size, days: quiet.slice(0, 5) }] : [])];
+}
+/* Les mêmes contrôles, dits au modèle. */
+const TELL = { finished: () => 'the period is not finished', days: (c) => `no sale recorded on ${c.days.join(', ')}, days when the shop is usually open: check them`, bills: (c) => `${c.refused} bill(s) not counted`, credit: () => 'a VAT credit from the last return is not known: ask the owner', nopay: (c) => `no salary entered for ${c.names.join(', ')}`, cap: () => 'turnover is above the ceiling of this status' };
+const told = (checks) => { const L = checks.filter((c) => !c.ok).map((c) => TELL[c.id](c)); return L.length ? { check_before_filing: L } : {}; }, filedFact = (f, shop) => (f ? { already_filed: { on: shop.businessDay ? shop.businessDay(f.at) : '', amount: f.amount } } : {});
+
+/* La TVA d'une période : les ventes par taux, les factures, le crédit reçu. */
+async function vatFigures(shop, per, P, creditCents) {
+  const V = await vatOf(shop), L = group((await shop.lines({ from: per.from, to: per.to, by: 'cat' }))), gross = await turnover(shop, per.from, per.to), lineSum = L.reduce((t, x) => t + x.net, 0) || 1, by = new Map(); let exempt = 0;
+  for (const x of L) { const rate = Math.round(V.at(x.k, per.to) * 100), c = x.net * gross / lineSum; if (!rate) exempt += c; else by.set(rate, (by.get(rate) || 0) + c); } if (!L.length && gross) by.set(Math.round((V.rate || 20) * 100), gross);
+  const kind = (rate) => (rate === 1000 && /restaur/.test(P.activity) ? 'resto' : rate === 2000 ? (P.family === 'service' ? 'service' : 'shop') : null), bills = await billsFor(shop, per.from, per.to);
+  return { gross, R: MA.tvaReturn({ period: { from: per.from, to: per.to }, sales: [...by].map(([rate, c]) => ({ rate, ttcCents: Math.round(c), kind: kind(rate) })), exemptCents: Math.round(exempt), bills, creditCents }) };
+}
 export async function vatReturn(shop, a = {}, lang = 'fr') {
   const P = await profileOf(shop); if (!P.takesVat && P.done) return { facts: { vat: 'this shop does not charge or pay VAT', status: P.regime, rules: notesFor('who_pays_vat', lang) }, card: { type: 'note', note: 'who_pays_vat' } };
   if (!P.done && !P.takesVat) need(P);
-  const per = vatPeriod(shop, a, P), V = await vatOf(shop), L = group((await shop.lines({ from: per.from, to: per.to, by: 'cat' }))), gross = await turnover(shop, per.from, per.to), lineSum = L.reduce((t, x) => t + x.net, 0) || 1, by = new Map(); let exempt = 0;
-  for (const x of L) { const rate = Math.round(V.at(x.k, per.to) * 100), c = x.net * gross / lineSum; if (!rate) exempt += c; else by.set(rate, (by.get(rate) || 0) + c); } if (!L.length && gross) by.set(Math.round((V.rate || 20) * 100), gross);
-  const kind = (rate) => (rate === 1000 && /restaur/.test(P.activity) ? 'resto' : rate === 2000 ? (P.family === 'service' ? 'service' : 'shop') : null), bills = await billsFor(shop, per.from, per.to);
-  const R = MA.tvaReturn({ period: { from: per.from, to: per.to }, sales: [...by].map(([rate, c]) => ({ rate, ttcCents: Math.round(c), kind: kind(rate) })), exemptCents: Math.round(exempt), bills, creditCents: Math.round((a.credit ?? P.creditIn) * 100) });
-  const due = MA.movedDay(nextEnd(per.to)), live = per.to >= shop.today, facts = { period: per.name(lang), ...(live ? { period_not_finished: true } : {}), sales_with_vat: mad(gross), sales_without_vat: mad(R.taxableCents), vat_on_sales: mad(R.collectedCents), vat_on_bills_you_can_deduct: mad(R.deductibleCents), bills_deducted: R.bills.length, ...(R.creditInCents ? { credit_from_before: mad(R.creditInCents) } : {}), ...(R.dueCents ? { vat_to_pay: mad(R.dueCents) } : { vat_credit_to_carry_over: mad(R.creditOutCents) }), pay_before: due.day, ...(due.moved ? { legal_date: nextEnd(per.to), why_later: 'the legal date is a Sunday or a public holiday, so the next working day counts' } : {}), bills_not_counted: R.refused.map((b) => ({ supplier: b.supplier || '?', date: b.date, vat: mad(b.vatCents), why: b.why.map((w) => WHY[w] || w).join(' and '), codes: b.why, can_be_fixed: b.fix })), ...(R.fixableCents ? { vat_you_could_still_recover: mad(R.fixableCents), then_to_pay: mad(Math.max(0, R.dueCents - R.fixableCents)) } : {}), ...(P.vat ? {} : { filing_rhythm: 'monthly assumed, to confirm in the tax interview' }), where: 'online on SIMPL at tax.gov.ma; Kiwi prepares it, the owner files it' };
-  if (a.paid_on && a.paid_on > due.day) { const late = MA.lateCost({ dueCents: R.dueCents, daysLate: MA.daysBetween(due.day, a.paid_on), kind: 'tva', day: '2026-12-31' > due.day ? due.day : due.day }); facts.if_paid_on = { date: a.paid_on, days_late: MA.daysBetween(due.day, a.paid_on), extra_to_pay: mad(late.totalCents), of_which_late_return: mad(late.filingCents), of_which_late_payment: mad(late.paymentCents), note: 'if the return is filed on time and only the payment is late, the late return part disappears' }; }
-  return { facts, card: { type: 'vat', title: facts.period, from: per.from, to: per.to, out: mad(R.collectedCents), in: mad(R.deductibleCents), due: mad(R.dueCents), credit: mad(R.creditOutCents), date: due.day, refused: R.refused.map((b) => ({ id: b.id, supplier: b.supplier, date: b.date, vat: mad(b.vatCents), why: b.why, fix: b.fix })), fixable: mad(R.fixableCents), lines: R.lines, live, late: facts.if_paid_on || null }, full: R };
+  const per = toFile(shop, a, P.vat === 'quarter'), carried = a.credit != null ? Math.round(a.credit * 100) : await creditInto(shop, per, P), { gross, R } = await vatFigures(shop, per, P, carried || 0), id = 'tva:' + per.id, filed = done(P, id);
+  const checks = [...(await beforeFiling(shop, per)), ...(R.bills.length || R.refused.length ? [{ id: 'bills', ok: !R.fixableCents, n: R.bills.length, refused: R.refused.length }] : []), { id: 'credit', ok: carried != null, amount: mad(carried || 0) }];
+  const due = MA.movedDay(nextEnd(per.to)), live = per.to >= shop.today, facts = { period: per.name(lang), ...(live ? { period_not_finished: true } : {}), sales_with_vat: mad(gross), sales_without_vat: mad(R.taxableCents), vat_on_sales: mad(R.collectedCents), vat_on_bills_you_can_deduct: mad(R.deductibleCents), bills_deducted: R.bills.length, ...(R.creditInCents ? { credit_from_before: mad(R.creditInCents) } : {}), ...(R.dueCents ? { vat_to_pay: mad(R.dueCents) } : { vat_credit_to_carry_over: mad(R.creditOutCents) }), pay_before: due.day, ...(due.moved ? { legal_date: nextEnd(per.to), why_later: 'the legal date is a Sunday or a public holiday, so the next working day counts' } : {}), bills_not_counted: R.refused.map((b) => ({ supplier: b.supplier || '?', date: b.date, vat: mad(b.vatCents), why: b.why.map((w) => WHY[w] || w).join(' and '), codes: b.why, can_be_fixed: b.fix })), ...(R.fixableCents ? { vat_you_could_still_recover: mad(R.fixableCents), then_to_pay: mad(Math.max(0, R.dueCents - R.fixableCents)) } : {}), ...(P.vat ? {} : { filing_rhythm: 'monthly assumed, to confirm in the tax interview' }), ...told(checks), ...filedFact(filed, shop), where: 'online on SIMPL at tax.gov.ma; Kiwi prepares it, the owner files it' };
+  if (a.paid_on && a.paid_on > due.day) { const late = MA.lateCost({ dueCents: R.dueCents, daysLate: MA.daysBetween(due.day, a.paid_on), kind: 'tva', day: due.day }); facts.if_paid_on = { date: a.paid_on, days_late: MA.daysBetween(due.day, a.paid_on), extra_to_pay: mad(late.totalCents), of_which_late_return: mad(late.filingCents), of_which_late_payment: mad(late.paymentCents), note: 'if the return is filed on time and only the payment is late, the late return part disappears' }; }
+  return { facts, card: { type: 'vat', id, filed, checks, title: facts.period, from: per.from, to: per.to, out: mad(R.collectedCents), in: mad(R.deductibleCents), due: mad(R.dueCents), credit: mad(R.creditOutCents), carried: mad(R.creditInCents), date: due.day, refused: R.refused.map((b) => ({ id: b.id, supplier: b.supplier, date: b.date, vat: mad(b.vatCents), why: b.why, fix: b.fix })), fixable: mad(R.fixableCents), lines: R.lines, live, late: facts.if_paid_on || null }, full: R };
 }
 
 export async function aeReturn(shop, a = {}, lang = 'fr') {
   const P = await profileOf(shop); if (P.done && P.regime !== 'ae' && !a.what_if) return { facts: { status: P.regime, note: 'this shop is not under the auto-entrepreneur regime' }, card: { type: 'note', note: 'ae_rules' } }; if (!P.done) need(P);
-  const p = a.period ? readPeriod(shop, a.period) : null, [y, k] = quarterOf(p ? p.to : shop.today), from = `${y}-${String(k * 3 - 2).padStart(2, '0')}-01`, to = monthEnd(`${y}-${String(k * 3).padStart(2, '0')}`), live = to >= shop.today;
-  const svc = P.family === 'service', card = await cardShare(shop, from, to), T = await turnover(shop, from, to), key = svc ? 'servicesCents' : 'goodsCents', ck = svc ? 'servicesCardCents' : 'goodsCardCents'; let before = 0;
-  for (let q = 1; q < k; q++) { const f = `${y}-${String(q * 3 - 2).padStart(2, '0')}-01`, t = monthEnd(`${y}-${String(q * 3).padStart(2, '0')}`), v = await turnover(shop, f, t); before += MA.aeReturn({ period: { from: f, to: t }, [key]: v, [ck]: Math.round(v * await cardShare(shop, f, t)) }).taxCents; }
-  const R = MA.aeReturn({ period: { from, to }, [key]: T, [ck]: Math.round(T * card), beforeTaxCents: before }), due = MA.movedDay(nextEnd(to)), year = await turnover(shop, `${y}-01-01`, [shop.today, `${y}-12-31`].sort()[0]), rate = svc ? 1 : 0.5;
-  const facts = { period: quarterName(y, k, lang), ...(live ? { period_not_finished: 'the figures run until today and will grow until ' + to } : {}), turnover_to_declare: mad(T), rate_pct: rate, tax: r2(T / 100 * rate / 100), tax_rounded: mad(R.taxCents), health_cover_duty: mad(R.dutyCents), total_to_pay: mad(R.dueCents), health_duty_note: 'read from the yearly tax bracket, to confirm on the portal', declare_and_pay_before: due.day, ...(due.moved ? { legal_date: nextEnd(to), why_later: 'the legal date is a Sunday or a public holiday, so the next working day counts' } : {}), where: 'at Barid Al-Maghrib, on the auto-entrepreneur portal (rn.ae.gov.ma) or at a partner bank', turnover_this_year: mad(year), ceiling: mad(R.capCents), room_left_this_year: mad(Math.max(0, R.capCents - year)) };
-  return { facts, card: { type: 'ae', title: facts.period, turnover: facts.turnover_to_declare, tax: facts.tax_rounded, duty: facts.health_cover_duty, due: facts.total_to_pay, date: due.day, live, year: facts.turnover_this_year, cap: facts.ceiling, rate } };
+  const monthly = P.aeMonthly, per = toFile(shop, a, !monthly), { from, to } = per, y = from.slice(0, 4), live = to >= shop.today, id = 'ae:' + per.id, filed = done(P, id), svc = P.family === 'service', key = svc ? 'servicesCents' : 'goodsCents', ck = svc ? 'servicesCardCents' : 'goodsCardCents';
+  const tax = async (f, t, more) => { const v = await turnover(shop, f, t), c = v ? await cardShare(shop, f, t) : 0; return { v, R: MA.aeReturn({ period: { from: f, to: t }, [key]: v, [ck]: Math.round(v * c), ...more }) }; };
+  /* L'impôt déjà fait cette année : il décide de la tranche du droit de santé. */
+  const before = from > y + '-01-01' ? (await tax(y + '-01-01', add(from, -1))).R.taxCents : 0, { v: T, R } = await tax(from, to, { beforeTaxCents: before, monthly }), due = MA.movedDay(nextEnd(to)), year = await turnover(shop, `${y}-01-01`, [shop.today, `${y}-12-31`].sort()[0]), rate = svc ? 1 : 0.5, checks = [...(await beforeFiling(shop, per)), { id: 'cap', ok: year <= R.capCents, year: mad(year), cap: mad(R.capCents) }];
+  const facts = { period: per.name(lang), files: monthly ? 'every month' : 'every quarter', ...(live ? { period_not_finished: 'the figures run until today and will grow until ' + to } : {}), turnover_to_declare: mad(T), rate_pct: rate, tax: r2(T / 100 * rate / 100), tax_rounded: mad(R.taxCents), health_cover_duty: mad(R.dutyCents), total_to_pay: mad(R.dueCents), health_duty_note: 'read from the yearly tax bracket, to confirm on the portal', declare_and_pay_before: due.day, ...(due.moved ? { legal_date: nextEnd(to), why_later: 'the legal date is a Sunday or a public holiday, so the next working day counts' } : {}), where: 'at Barid Al-Maghrib, on the auto-entrepreneur portal (rn.ae.gov.ma) or at a partner bank', turnover_this_year: mad(year), ceiling: mad(R.capCents), room_left_this_year: mad(Math.max(0, R.capCents - year)), ...told(checks), ...filedFact(filed, shop) };
+  return { facts, card: { type: 'ae', id, filed, checks, from, to, title: facts.period, turnover: facts.turnover_to_declare, tax: facts.tax_rounded, duty: facts.health_cover_duty, due: facts.total_to_pay, date: due.day, live, year: facts.turnover_this_year, cap: facts.ceiling, rate } };
 }
 
 /* Le plafond de son régime : où il en est, et s'il le franchira avant la fin de l'année. */
@@ -74,20 +109,22 @@ export async function ceiling(shop, a = {}, lang = 'fr') {
   return { facts, card: { type: 'ceiling', regime: P.regime, year: facts.turnover_this_year, cap: facts.ceiling, pct: facts.used_pct, pace: facts.expected_by_31_december, left: facts.room_left_this_year, cross: facts.will_cross } };
 }
 
-/* La paie du mois : CNSS et impôt retenu. */
+/* La paie du mois : CNSS et impôt retenu. Le patron n'est pas un salarié oublié. */
+const BOSS = /patron|propri[eé]t|owner|associ[eé]|g[eé]rant.?associ|مول|صاحب/i;
 export async function payroll(shop, a = {}, lang = 'fr') {
   const p = a.period ? readPeriod(shop, a.period) : null, m = p ? p.to.slice(0, 7) : +shop.today.slice(8) <= 10 ? addMonth(shop.today.slice(0, 7), -1) : shop.today.slice(0, 7), w = await wages(shop, m); if (!w.rows.length) throw new Ask('no-salaries-entered', { hint: 'the owner enters salaries in Equipe' });
-  const d = addMonth(m, 1) + '-10', ir = nextEnd(monthEnd(m)), day = MA.movedDay(d);
-  const facts = { month: monthName(m, lang), people: w.rows.length, gross_salaries: mad(w.grossCents), net_paid_to_staff: mad(w.netCents), to_pay_cnss: mad(w.cnssCents), of_which_employer: mad(w.rows.reduce((t, r) => t + r.employerCents, 0)), of_which_kept_from_salaries: mad(w.rows.reduce((t, r) => t + r.cnssCents + r.amoCents, 0)), income_tax_withheld: mad(w.irCents), cnss_pay_before: day.day, ...(day.moved ? { legal_date: d } : {}), income_tax_pay_before: MA.movedDay(ir).day, total_cost: mad(w.costCents), salaries_counted_as: w.kind, to_confirm: 'the 10th of the following month is the date in every source, not re-read in an official text; ' + (w.kind === 'net' ? 'salaries entered are taken as net' : 'salaries entered are taken as gross'), each: w.rows.map((r) => ({ name: r.name, gross: mad(r.grossCents), net: mad(r.netCents), cnss: mad(r.toCnssCents), cost: mad(r.totalCostCents) })) };
-  return { facts, card: { type: 'cnss', title: facts.month, month: m, hero: facts.to_pay_cnss, employer: facts.of_which_employer, employee: facts.of_which_kept_from_salaries, ir: facts.income_tax_withheld, date: day.day, irDate: ir, rows: facts.each } };
+  const d = addMonth(m, 1) + '-10', ir = nextEnd(monthEnd(m)), day = MA.movedDay(d), P = await profileOf(shop), id = 'cnss:' + m, filed = done(P, id), T = await shop.team();
+  const none = T.members.filter((x) => !(x.pay > 0) && !(x.hourly > 0) && !BOSS.test(x.job || '') && (!x.from || x.from <= monthEnd(m)) && (!x.until || x.until >= m + '-01')).map((x) => x.name), checks = [{ id: 'finished', ok: monthEnd(m) < shop.today, day: monthEnd(m) }, { id: 'nopay', ok: !none.length, n: none.length, names: none.slice(0, 4) }];
+  const facts = { month: monthName(m, lang), people: w.rows.length, gross_salaries: mad(w.grossCents), net_paid_to_staff: mad(w.netCents), to_pay_cnss: mad(w.cnssCents), of_which_employer: mad(w.rows.reduce((t, r) => t + r.employerCents, 0)), of_which_kept_from_salaries: mad(w.rows.reduce((t, r) => t + r.cnssCents + r.amoCents, 0)), income_tax_withheld: mad(w.irCents), cnss_pay_before: day.day, ...(day.moved ? { legal_date: d } : {}), income_tax_pay_before: MA.movedDay(ir).day, total_cost: mad(w.costCents), salaries_counted_as: w.kind, to_confirm: 'the 10th of the following month is the date in every source, not re-read in an official text; ' + (w.kind === 'net' ? 'salaries entered are taken as net' : 'salaries entered are taken as gross'), each: w.rows.map((r) => ({ name: r.name, gross: mad(r.grossCents), net: mad(r.netCents), cnss: mad(r.toCnssCents), cost: mad(r.totalCostCents) })), ...told(checks), ...filedFact(filed, shop) };
+  return { facts, card: { type: 'cnss', id, filed, irId: 'ir-salaires:' + m, irFiled: done(P, 'ir-salaires:' + m), checks, title: facts.month, month: m, hero: facts.to_pay_cnss, employer: facts.of_which_employer, employee: facts.of_which_kept_from_salaries, ir: facts.income_tax_withheld, date: day.day, irDate: ir, rows: facts.each } };
 }
 
 /* Les prochaines échéances, avec un montant quand Kiwi peut le calculer. */
 export async function dates(shop, a = {}, lang = 'fr') {
   const P = await profileOf(shop); if (!P.done && !P.takesVat && !P.staff) need(P);
-  const to = a.until ? readPeriod(shop, a.until).to : add(shop.today, a.days || 100), L = MA.dueDates({ regime: P.regime, vat: P.vat || (P.takesVat ? 'month' : 'none'), staff: P.staff, aeMonthly: P.aeMonthly, cpuQuarterly: P.cpuQuarterly }, shop.today, to), out = [];
+  const to = a.until ? readPeriod(shop, a.until).to : add(shop.today, a.days || 100), all = MA.dueDates({ regime: P.regime, vat: P.vat || (P.takesVat ? 'month' : 'none'), staff: P.staff, aeMonthly: P.aeMonthly, cpuQuarterly: P.cpuQuarterly }, shop.today, to), L = all.filter((d) => !done(P, d.id)), out = [];
   for (const d of L.slice(0, 14)) {
-    const x = { kind: d.kind, until: d.until, ...(d.moved ? { legal_date: d.due } : {}), period: periodName(d.period, shop.today, lang), ...(d.check ? { to_confirm: d.check } : {}) };
+    const x = { kind: d.kind, id: d.id, until: d.until, ...(d.moved ? { legal_date: d.due } : {}), period: periodName(d.period, shop.today, lang), ...(d.check ? { to_confirm: d.check } : {}) };
     try {
       const done = d.period.to < shop.today;
       if (d.kind === 'tva') { const r = await vatReturn(shop, { period: d.period.from + '..' + d.period.to }, lang); x.amount = r.card.due; if (!done) x.so_far = true; }
@@ -97,8 +134,9 @@ export async function dates(shop, a = {}, lang = 'fr') {
     } catch (_) { /* le montant manque, la date reste */ }
     out.push(x);
   }
-  const facts = { today: shop.today, next: out.slice(0, 8), ...(P.done ? {} : { note: 'the tax status is not known yet: income tax dates are missing, offer the tax interview' }) };
-  return { facts, card: { type: 'dates', rows: out } };
+  const past = all.filter((d) => done(P, d.id)).map((d) => ({ kind: d.kind, id: d.id, until: d.until, period: periodName(d.period, shop.today, lang), amount: done(P, d.id).amount }));
+  const facts = { today: shop.today, next: out.slice(0, 8).map(({ id, ...x }) => x), ...(past.length ? { already_filed: past.map(({ id, ...x }) => x) } : {}), ...(P.done ? {} : { note: 'the tax status is not known yet: income tax dates are missing, offer the tax interview' }) };
+  return { facts, card: { type: 'dates', rows: out, filed: past, regime: P.regime } };
 }
 export async function minimum(shop, a = {}, lang = 'fr') {
   const P = need(await profileOf(shop)), y = shop.today.slice(0, 4), V = await vatOf(shop), ttc = await turnover(shop, y + '-01-01', shop.today), gone = MA.daysBetween(y + '-01-01', shop.today) + 1, open = monthsOpen(P, shop.today); if (P.regime === 'ae' || P.regime === 'cpu') return { facts: { status: P.regime, minimum_contribution: 0, exempt: 'no minimum contribution under this regime' }, card: { type: 'note', note: 'minimum_tax' } };
