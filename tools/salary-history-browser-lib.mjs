@@ -120,13 +120,15 @@ export const line = (page, id) => page.evaluate((id) => {
 export const FORM = '.kt-ed-modal', FROM = FORM + ' [data-kt-payfrom]';
 export async function type(page, sel, text) { await page.$eval(sel, (e) => { e.scrollIntoView({ block: 'center' }); e.focus(); e.select(); }); await page.keyboard.press('Backspace'); if (text) await page.keyboard.type(text); await sleep(200); }
 export async function edit(page, id) { await press(page, arg('kt-edit-member', id)); await page.waitForSelector(FORM + ' [name="baseSalary"]', { visible: true }); await sleep(250); }
-export async function pickMonth(page, label) {
-  await press(page, FROM + ' .kiwi-select button, ' + FROM + ' button.kiwi-select-trigger');
+export async function pickMonth(page, label, box = FROM) {
+  await press(page, box + ' .kiwi-select button, ' + box + ' button.kiwi-select-trigger');
   const found = await page.evaluateHandle((label) => [...document.querySelectorAll('.kiwi-select-popover [role="option"]')].find((o) => o.textContent.replace(/\s+/g, ' ').trim().startsWith(label)), label);
   assert.ok(found.asElement(), 'the month list offers « ' + label + ' »');
   await found.asElement().evaluate((e) => e.scrollIntoView({ block: 'center' })); await sleep(120); await found.asElement().click(); await sleep(300);
 }
-export const from = async (page) => ({ month: await read(page, FROM + ' .kiwi-select-trigger'), says: await read(page, FROM + ' [data-kt-payfrom-said]') });
+/* « À partir de », sous la paie ou sous le taux de commission (`RATE`, dans la fiche ou dans la fenêtre d'Équipe › Commissions). */
+export const RATE = '[data-kt-ratefrom]';
+export const from = async (page, box = FROM) => ({ month: await read(page, box + ' .kiwi-select-trigger'), says: await read(page, box + ' .kt-ed-hint') });
 export async function save(page) { await press(page, FORM + ' [data-action="kt-submit-member"]'); await page.waitForFunction((f) => !document.querySelector(f), { timeout: 8000 }, FORM); await sleep(300); }
 export const ASK = '.kiwi-modal:has([data-kt-last])';
 export async function lastDay(page, day) { await page.$eval('[data-kt-last]', (e, day) => { e.value = day; e.dispatchEvent(new Event('input', { bubbles: true })); }, day); await sleep(150); }

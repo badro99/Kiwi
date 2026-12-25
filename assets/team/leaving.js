@@ -9,6 +9,10 @@
  *     il travaille jusqu'à la fin de ce jour-là. Sa paie reste dans les mois
  *     travaillés (member-state.js › leave). « Ajouté par erreur » efface tout.
  *
+ *
+ * Le taux de commission a le même « À partir de », dans la fiche et dans Équipe ›
+ * Commissions (`rates.ask`).
+ *
  * Exports create() through KiwiTeamParts.leaving ; les actions `kt-*` sont posées
  * dans Kiwi.handlers. */
 (function () {
@@ -19,6 +23,11 @@
       from: 'À partir de', always: 'Depuis le début', since: (mo) => `Avant ${mo}`,
       keeps: (mo, pay) => `Avant ${mo}, la paie reste à ${pay}.`, none: (mo) => `Avant ${mo}, aucune paie.`,
       fix: 'Pour corriger une erreur de saisie : tous les mois passés sont recalculés avec cette paie.',
+      rate: {
+        from: 'Commission à partir de', since: (mo) => `Commission avant ${mo}`, as: (mo) => `dès ${mo}`, title: (n, r) => `Commission de ${n} : ${r}`,
+        keeps: (mo, r) => `Avant ${mo}, la commission reste à ${r}.`, none: (mo) => `Avant ${mo}, aucune commission.`,
+        fix: 'Pour corriger une erreur de saisie : la commission de tous les mois passés est recalculée avec ce taux.',
+      },
       title: (n) => `Retirer ${n} de l’équipe ?`, titleGone: 'Changer le dernier jour', last: 'Dernier jour', tag: (d) => `Dernier jour : ${d}`,
       now: (d) => `Son code s’arrête tout de suite. Sa paie compte jusqu’au ${d} compris.`,
       later: (d) => `Son code marche jusqu’à la fin du ${d}, puis s’arrête. Sa paie compte jusqu’à ce jour compris.`,
@@ -36,6 +45,11 @@
       from: 'From', always: 'From the beginning', since: (mo) => `Before ${mo}`,
       keeps: (mo, pay) => `Before ${mo}, the pay stays at ${pay}.`, none: (mo) => `Before ${mo}, no pay.`,
       fix: 'To correct a typing mistake: every past month is recalculated with this pay.',
+      rate: {
+        from: 'Commission from', since: (mo) => `Commission before ${mo}`, as: (mo) => `from ${mo}`, title: (n, r) => `${n}’s commission: ${r}`,
+        keeps: (mo, r) => `Before ${mo}, the commission stays at ${r}.`, none: (mo) => `Before ${mo}, no commission.`,
+        fix: 'To correct a typing mistake: the commission of every past month is recalculated with this rate.',
+      },
       title: (n) => `Remove ${n} from the team?`, titleGone: 'Change the last day', last: 'Last day', tag: (d) => `Last day: ${d}`,
       now: (d) => `Their code stops right away. They are paid up to and including ${d}.`,
       later: (d) => `Their code works until the end of ${d}, then stops. They are paid up to and including that day.`,
@@ -53,6 +67,11 @@
       from: 'ابتداءً من', always: 'منذ البداية', since: (mo) => `قبل ${mo}`,
       keeps: (mo, pay) => `قبل ${mo}، يبقى الأجر ${pay}.`, none: (mo) => `قبل ${mo}، لا يوجد أجر.`,
       fix: 'لتصحيح خطأ في الإدخال: يُعاد حساب جميع الأشهر الماضية بهذا الأجر.',
+      rate: {
+        from: 'العمولة ابتداءً من', since: (mo) => `العمولة قبل ${mo}`, as: (mo) => `منذ ${mo}`, title: (n, r) => `عمولة ${n}\u200f: ${r}`,
+        keeps: (mo, r) => `قبل ${mo}، تبقى العمولة ${r}.`, none: (mo) => `قبل ${mo}، لا توجد عمولة.`,
+        fix: 'لتصحيح خطأ في الإدخال: يُعاد حساب عمولة جميع الأشهر الماضية بهذه النسبة.',
+      },
       title: (n) => `إزالة ${n} من الفريق؟`, titleGone: 'تغيير آخر يوم عمل', last: 'آخر يوم عمل', tag: (d) => `آخر يوم: ${d}`,
       now: (d) => `يتوقف الرمز فورًا. يُحتسب الأجر إلى غاية ${d}.`,
       later: (d) => `يعمل الرمز حتى نهاية يوم ${d} ثم يتوقف. يُحتسب الأجر إلى غاية ذلك اليوم.`,
@@ -78,6 +97,7 @@
     .kt-lv-who small { display: block; font-size: 12.5px; color: var(--n-500); }
     .kt-lv label { display: grid; gap: 6px; font: 600 12.5px var(--sans); color: var(--n-600); }
     .kt-lv input { box-sizing: border-box; width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--n-300); border-radius: 10px; background: var(--surface); color: var(--ink); font: 500 16px var(--sans); }
+    .kt-lv .kt-ed-hint { font: 500 13px/1.5 var(--sans); color: var(--n-600); }
     .kt-lv input:focus { outline: 0; border-color: var(--atlas); box-shadow: 0 0 0 3px color-mix(in srgb, var(--atlas) 16%, transparent); }
     .kt-lv input[aria-invalid="true"] { border-color: var(--danger); }
     .kt-lv-err { font-size: 12.5px; font-weight: 600; color: var(--danger); }
@@ -94,53 +114,75 @@
     const say = (iso, form) => { const text = fromISO(iso).toLocaleDateString(dateLocale(), { day: 'numeric', ...form }); return trLang() === 'fr' ? text.replace(/^1 /, '1er ') : text; };
     const monthName = (mo) => fromISO(mo + '-15').toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' });
     const payText = (p) => [[p.baseSalary, t().edPerMonth], [p.hourlyRate, t().edPerHour]].filter(([n]) => +n > 0).map(([n, per]) => `${fmtPay(+n)} ${per}`).join(' + ');
+    const rateText = (p) => (+p.commissionRate || 0).toLocaleString(dateLocale(), { maximumFractionDigits: 2 }) + ({ en: '%', ar: '٪' }[trLang()] || ' %');
 
-    /* ── « À partir de » ── */
+    /* ── « À partir de » ── Le même champ sous les montants de la paie et sous le taux de commission : chacun son mois. */
+    const KINDS = {
+      pay: { name: 'payFrom', rule: PayRule.pay, fields: ['baseSalary', 'hourlyRate', 'contractHours'], text: payText, words: () => w() },
+      rate: { name: 'rateFrom', rule: PayRule.rate, fields: ['commissionRate'], text: rateText, words: () => w().rate },
+    };
     /* Les mêmes mois que le loyer (charges.js › monthOptions) : trois à venir, quarante en tout, le plus récent d'abord. */
     function months(selected) {
       const [y, mo] = today().split('-').map(Number), list = new Set(selected ? [selected] : []);
       for (let i = 3; i > -37; i--) { const d = new Date(Date.UTC(y, mo - 1 + i, 1)); list.add(d.toISOString().slice(0, 7)); }
       return [...list].sort().reverse();
     }
-    function payField(m) {
-      const at = PayRule.since(m), c = w();
-      if (!at && !PayRule.isPaid(m)) return '';
-      return `<label class="kt-ed-f kt-ed-wide" data-f="payFrom" data-kt-payfrom${at ? '' : ' hidden'}>
-        <span class="kt-ed-l">${esc(c.from)}</span>
-        <select class="kt-ed-in" name="payFrom" aria-label="${esc(c.from)}"><option value=""${at ? '' : ' selected'}>${esc(c.always)}</option>${months(at).map((mo) => `<option value="${mo}"${mo === at ? ' selected' : ''}>${esc(monthName(mo))}</option>`).join('')}</select>
-        <span class="kt-ed-hint" data-kt-payfrom-said aria-live="polite"></span>
+    function fromField({ name, rule, words }, m) {
+      const at = rule.since(m), label = words().from, mark = 'data-kt-' + name.toLowerCase();
+      if (!at && !rule.worth(m)) return '';
+      return `<label class="kt-ed-f kt-ed-wide" data-f="${name}" ${mark}${at ? '' : ' hidden'}>
+        <span class="kt-ed-l">${esc(label)}</span>
+        <select class="kt-ed-in" name="${name}" aria-label="${esc(label)}"><option value=""${at ? '' : ' selected'}>${esc(w().always)}</option>${months(at).map((mo) => `<option value="${mo}"${mo === at ? ' selected' : ''}>${esc(monthName(mo))}</option>`).join('')}</select>
+        <span class="kt-ed-hint" ${mark}-said aria-live="polite"></span>
       </label>`;
     }
     /* Le mois proposé suit les montants : le mois en cours dès qu'ils changent, celui d'avant s'ils reviennent. Un mois
-       choisi à la main ne bouge plus. */
-    function watchPay(root, m) {
-      const box = root.querySelector('[data-kt-payfrom]'), pick = box && box.querySelector('select');
+       choisi à la main ne bouge plus. `typed` : les montants, quand la fenêtre ne les demande pas elle-même. */
+    function watchFrom({ name, rule, fields, text, words }, root, m, typed) {
+      const mark = 'data-kt-' + name.toLowerCase(), box = root.querySelector(`[${mark}]`), pick = box && box.querySelector('select');
       if (!pick) return;
-      const at = PayRule.since(m), said = box.querySelector('[data-kt-payfrom-said]');
+      const at = rule.since(m), said = box.querySelector(`[${mark}-said]`);
       let chosen = false;
       const paint = (e) => {
         if (e && e.target === pick && e.detail !== 'kiwi') chosen = true;
         const field = (n) => { const el = root.querySelector(`[name="${n}"]`); return el ? el.value : 0; };
-        const next = { baseSalary: field('baseSalary'), hourlyRate: field('hourlyRate'), contractHours: field('contractHours') };
-        const changed = !PayRule.samePay(m, next), want = changed ? today().slice(0, 7) : at;
+        const next = typed || Object.fromEntries(fields.map((n) => [n, field(n)]));
+        const changed = !rule.same(m, next), want = changed ? today().slice(0, 7) : at;
         if (!chosen && pick.value !== want) { pick.value = want; pick.dispatchEvent(new CustomEvent('change', { bubbles: true, detail: 'kiwi' })); return; }
         box.hidden = !(changed || at);
-        const from = pick.value, c = w();
+        const from = pick.value, c = words();
         if (!from) { said.textContent = changed || at ? c.fix : ''; return; }
-        const kept = PayRule.setPay(m, next, from), before = PayRule.payAt(kept, new Date(Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 2, 1)).toISOString().slice(0, 7));
-        said.textContent = PayRule.isPaid(before) ? c.keeps(monthName(from), payText(before)) : c.none(monthName(from));
+        const kept = rule.set(m, next, from), before = rule.at(kept, new Date(Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 2, 1)).toISOString().slice(0, 7));
+        said.textContent = rule.worth(before) ? c.keeps(monthName(from), text(before)) : c.none(monthName(from));
       };
       root.addEventListener('input', paint);
       root.addEventListener('change', paint);
       paint();
     }
-    /* La fiche en lecture : depuis quand vaut la paie, et ce qu'elle valait avant. */
-    function payPast(m, row) {
-      const steps = PayRule.history(m).reverse(), c = w();
+    /* La fiche en lecture : depuis quand vaut le montant, et ce qu'il valait avant. */
+    function pastRows({ rule, text, words }, m, row) {
+      const steps = rule.history(m).reverse(), c = words();
       if (!steps.length) return '';
       return row(c.from, esc(monthName(steps[0].before)))
-        + steps.map((s) => row(c.since(monthName(s.before)), `<span class="kt-pv-num">${esc(payText(s) || t().pvNotSet)}</span>`)).join('');
+        + steps.map((s) => row(c.since(monthName(s.before)), `<span class="kt-pv-num">${esc(text(s) || t().pvNotSet)}</span>`)).join('');
     }
+    const payField = (m) => fromField(KINDS.pay, m), rateField = (m) => fromField(KINDS.rate, m);
+    const watchPay = (root, m) => { watchFrom(KINDS.pay, root, m); watchFrom(KINDS.rate, root, m); };
+    const payPast = (m, row) => pastRows(KINDS.pay, m, row), ratePast = (m, row) => pastRows(KINDS.rate, m, row);
+    /* Équipe › Commissions : le taux se tape dans la ligne. Il y avait un taux : depuis quel mois vaut le nouveau ? `save`
+       reçoit le mois ('' : depuis le début). Le tout premier vaut pour tous les mois, sans question. */
+    function askRate(m, commissionRate, save) {
+      const next = { commissionRate }, field = rateField(m), c = w();
+      if (!field) { save(''); return; }
+      const box = show({
+        title: c.rate.title(memberFullName(m), rateText(next)), width: 460, body: `<style>${CSS}</style><div class="kt-lv">${who(m)}${field}</div>`,
+        foot: `<button class="kb ghost" data-dismiss>${esc(t().cancel)}</button><button data-activation=write class="kb atlas" data-kt-rate-save>${svgIcon(IC.check, 13)}${esc(c.save)}</button>`,
+      });
+      watchFrom(KINDS.rate, box.el, m, next);
+      box.el.querySelector('[data-kt-rate-save]').addEventListener('click', () => { const from = box.el.querySelector('select').value; box.close(); save(from); });
+    }
+    /* Le taux affiché n'est pas celui de tous les mois de la période, qui commence en `month` : « dès déc. 2026 ». */
+    const rateSince = (m, month) => { const at = PayRule.rate.since(m); return at > month ? w().rate.as(fromISO(at + '-15').toLocaleDateString(dateLocale(), { month: 'short', year: 'numeric' })) : ''; };
 
     /* ── « Dernier jour » ── */
     const tag = (m) => (m.lastDay ? `<span class="kpg-badge warn" style="margin-top:4px" data-kt-lastday>${esc(w().tag(say(m.lastDay, SHORT)))}</span>` : '');
@@ -227,7 +269,7 @@
     /* Dans Paie, au bout de la ligne de quelqu'un qui est parti : de quoi corriger son dernier jour. */
     const fixDay = (m) => (m.at == null ? '' : `<button type="button" class="kb-icon sm" data-action="kt-delete-member" data-arg="${esc(m.id)}" aria-label="${esc(w().change(memberFullName(m)))}" title="${esc(w().change(memberFullName(m)))}"><i data-icon="edit" aria-hidden="true"></i></button>`);
 
-    return Object.freeze({ payField, watchPay, payPast, tag, fixDay, lastDay });
+    return Object.freeze({ payField, rateField, watchPay, payPast, ratePast, tag, fixDay, lastDay, rates: Object.freeze({ ask: askRate, since: rateSince }) });
   }
   window.KiwiTeamParts.leaving = Object.freeze({ create });
 })();

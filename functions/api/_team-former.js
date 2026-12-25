@@ -7,7 +7,8 @@
 // serveur tient donc la promesse à sa place :
 //   · quelqu'un de retiré sans un mot garde sa paie et ses heures dans les mois
 //     travaillés, son dernier jour est celui du retrait ;
-//   · un salaire changé sans dire depuis quand l'est depuis ce mois-ci ;
+//   · un salaire ou un taux de commission changé sans dire depuis quand l'est
+//     depuis ce mois-ci ;
 //   · un dernier jour passé sort la personne de l'équipe, au premier
 //     enregistrement venu ; d'ici là `accessEnds` ferme les portes.
 import Former from '../../assets/team/former.js';
@@ -51,7 +52,10 @@ export function keepTeamTombstones(previous, incoming) {
  * et `former`, avec les heures de ces personnes et la marque `erased`, à qui le demande. */
 export function teamView(doc, knowsFormer) {
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return doc;
-  const { hoursCredited, accessEnds, former, ...rest } = doc;
+  const { hoursCredited, accessEnds, ...rest } = doc;
+  /* Le passé du taux de qui est parti sert au calcul d'ici, à aucun écran ; un tableau de bord qui l'ignore le perdrait. */
+  const former = doc.former && rows(doc.former).map(({ rateHistory, ...m }) => m);
+  delete rest.former;
   if (knowsFormer) return former ? { ...rest, former } : rest;
   const left = new Set(rows(former).map((m) => String(m.id)));
   if (left.size) rest.hours = Object.fromEntries(Object.entries(plain(rest.hours)).filter(([id]) => !left.has(id)));
@@ -77,24 +81,34 @@ export async function keepTeam(env, merchant, previous, incoming, now = Date.now
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return doc;
   keepMemberFields(previous, doc);
   const before = new Map(rows(previous && previous.members).filter((m) => m.id && !m.deleted).map((m) => [String(m.id), m]));
-  const past = (m, steps) => {
-    if (JSON.stringify(steps || []) === JSON.stringify(m.payHistory || [])) return;
-    m.payHistory = steps || []; signField(doc, previous, ['members', { id: m.id }, 'payHistory'], now);
+  const past = (m, steps, field = 'payHistory') => {
+    if (JSON.stringify(steps || []) === JSON.stringify(m[field] || [])) return;
+    m[field] = steps || []; signField(doc, previous, ['members', { id: m.id }, field], now);
   };
   const raised = rows(doc.members).filter((m) => {
     const was = silent.has(String(m.id)) && before.get(String(m.id));
     if (was && PayRule.samePay(was, m)) past(m, was.payHistory);
     return was && !PayRule.samePay(was, m);
   });
+  /* Le taux de commission : son passé dit à quel taux il mène (pay-rule.js › rate.knows), donc une app qui ne le connaît
+     pas se voit, quel que soit son âge. */
+  const rerated = rows(doc.members).filter((m) => {
+    const was = before.get(String(m.id));
+    if (!was || (!oldApp && PayRule.rate.knows(m))) return false;
+    if (!PayRule.rate.same(was, m)) return true;
+    past(m, was.rateHistory, 'rateHistory');
+    return false;
+  });
   const known = new Set(Former.merge(previous && previous.former, doc.former, doc.removed).map((m) => m.id));
-  const erased = Former.erasedIds(doc.removed);
+  const erased = Former.erasedIds(doc.removed), here = rows(doc.members);
   const dropped = rows(doc.removed).filter((r) => before.has(r.id) && !known.has(r.id) && !erased.has(r.id));
   const leaving = rows(doc.members).some((m) => m.lastDay);
 
-  if (raised.length || dropped.length || leaving) {
+  if (raised.length || rerated.length || dropped.length || leaving) {
     const [zone, cutoff] = await Promise.all([merchantZone(env, merchant), merchantCutoff(env, merchant)]);
     const dayOf = (ts) => businessDate(ts, cutoff, zone), endOf = (day) => businessBoundary(addBusinessDays(day, 1), cutoff, zone);
     for (const m of raised) past(m, PayRule.setPay(before.get(String(m.id)), m, dayOf(now).slice(0, 7)).payHistory);
+    for (const m of rerated) past(m, PayRule.rate.set(before.get(String(m.id)), m, dayOf(now).slice(0, 7)).rateHistory, 'rateHistory');
     const former = dropped.map((r) => {
       const m = before.get(r.id), ts = Math.min(r.ts || now, now), day = dayOf(ts);
       return Former.record(m, m.lastDay && m.lastDay < day ? m.lastDay : day, ts);
@@ -107,7 +121,11 @@ export async function keepTeam(env, merchant, previous, incoming, now = Date.now
     if (ends.length) doc.accessEnds = Object.fromEntries(ends); else delete doc.accessEnds;
   } else delete doc.accessEnds;
 
-  if (doc.former || (previous && previous.former)) doc.former = Former.merge(previous && previous.former, doc.former, doc.removed);
+  if (doc.former || (previous && previous.former)) {
+    const rated = new Map([...before.values(), ...here, ...rows(previous && previous.former)].filter((m) => m.rateHistory).map((m) => [String(m.id), m.rateHistory]));
+    doc.former = Former.merge(previous && previous.former, doc.former, doc.removed)
+      .map((m) => (rated.has(m.id) ? { ...m, rateHistory: rated.get(m.id) } : m));
+  }
   if ((doc.former && doc.former.length) || erased.size) {
     const hours = { ...plain(doc.hours) }, had = plain(previous && previous.hours);
     rows(doc.former).forEach(({ id }) => {

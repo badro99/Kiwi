@@ -625,7 +625,7 @@ for (const test of [
   /* Semaine et mois de planning sur le jour du magasin ; heures recopiées exactes, paie affichée au centime. */
   'planning-store-day-pay-test.mjs',
   /* Une semaine, un seul total de paie : centimes entiers de payrollFigures à la grille de planning, jours en arabe. */
-  'planning-pay-cents-test.mjs', 'pay-tile-commission-test.mjs', 'pressing-rounds-test.mjs', 'payroll-export-lang-test.mjs', /* une augmentation, un départ : les mois déjà travaillés ne bougent pas */ 'salary-history-test.mjs', 'salary-history-screens-test.mjs', 'team-former-test.mjs', 'team-former-sync-test.mjs',
+  'planning-pay-cents-test.mjs', 'pay-tile-commission-test.mjs', 'pressing-rounds-test.mjs', 'payroll-export-lang-test.mjs', /* une augmentation, un départ : les mois déjà travaillés ne bougent pas */ 'salary-history-test.mjs', 'commission-history-test.mjs', 'salary-history-screens-test.mjs', 'team-former-test.mjs', 'team-former-sync-test.mjs',
   /* Notices au-delà du plafond de 200 : archivées, relues page par page. */
   'planning-notices-archive-test.mjs',
   'wave-p-merge-test.mjs',
@@ -2193,7 +2193,7 @@ section('Whole-project regressions');
     /* Face ID sur le verrou natif : confirmation en ligne, refus qui retire
        l'enregistrement, repli hors ligne sur sept jours, révocation par le coffre. */
     'native-face-entry-test.mjs',
-    'team-codes-browser-test.mjs', 'locked-dashboard-silence-browser-test.mjs', 'code-screen-early-browser-test.mjs', 'dashboard-second-wave-browser-test.mjs', 'css-cost-browser-test.mjs', 'till-rest-browser-test.mjs', 'team-planning-sync-browser-test.mjs', 'salary-history-browser-test.mjs', 'team-leaving-browser-test.mjs',
+    'team-codes-browser-test.mjs', 'locked-dashboard-silence-browser-test.mjs', 'code-screen-early-browser-test.mjs', 'dashboard-second-wave-browser-test.mjs', 'css-cost-browser-test.mjs', 'till-rest-browser-test.mjs', 'team-planning-sync-browser-test.mjs', 'salary-history-browser-test.mjs', 'commission-history-browser-test.mjs', 'team-leaving-browser-test.mjs',
     /* Le banc des suites navigateur (tools/browser-trace.mjs) : trace.md à
        l'échec, exit 3 quand c'est la machine, secrets jamais imprimés,
        captures comparées à leur référence. */

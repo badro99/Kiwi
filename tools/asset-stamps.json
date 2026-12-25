@@ -2268,8 +2268,8 @@
     "sha": "c56bafc894d533ba"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "676",
-    "sha": "f1b8ffe47b7c3f7d"
+    "v": "678",
+    "sha": "909fdd5ee8b561f2"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2348,12 +2348,12 @@
     "sha": "9329791bfbc7f60e"
   },
   "assets/planning/payroll-view.js": {
-    "v": "30",
-    "sha": "372c4d59ede1cde7"
+    "v": "32",
+    "sha": "b488653931d9698e"
   },
   "assets/planning/seller-commissions.js": {
-    "v": "4",
-    "sha": "0a073895e0970b1d"
+    "v": "5",
+    "sha": "4791360dcf8c90ff"
   },
   "assets/planning/shift-editor.js": {
     "v": "7",
@@ -3540,16 +3540,16 @@
     "sha": "3cb977732d0c9fb3"
   },
   "assets/team-hours.js": {
-    "v": "64",
-    "sha": "a4e7e16dfdb4e591"
+    "v": "66",
+    "sha": "baf365294effd453"
   },
   "assets/team.js": {
-    "v": "385",
-    "sha": "4194d0ec27fabfb0"
+    "v": "387",
+    "sha": "a7b9886feb89091d"
   },
   "assets/team/access-rules.js": {
-    "v": "13",
-    "sha": "1ae7219cdd3085cf"
+    "v": "14",
+    "sha": "4db43919803cf9a9"
   },
   "assets/team/advances.js": {
     "v": "1",
@@ -3576,8 +3576,8 @@
     "sha": "f3b1cfe419a2e92c"
   },
   "assets/team/leaving.js": {
-    "v": "2",
-    "sha": "0e009bccf4042035"
+    "v": "4",
+    "sha": "d8b13460105309ef"
   },
   "assets/team/member-state.js": {
     "v": "23",
@@ -3588,12 +3588,12 @@
     "sha": "6281b7cca368b9a8"
   },
   "assets/team/pay-rule.js": {
-    "v": "3",
-    "sha": "30887e1e3c611abf"
+    "v": "4",
+    "sha": "14bdf644aa62a39b"
   },
   "assets/team/profile-ui.js": {
-    "v": "47",
-    "sha": "eb10fc0dc9d552f8"
+    "v": "48",
+    "sha": "989e69365294d936"
   },
   "assets/team/roster-list.js": {
     "v": "11",

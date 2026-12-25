@@ -140,10 +140,10 @@ console.log('· le tableau de bord d\'aujourd\'hui');
 const Pay = (d) => d.window.KiwiPayRule;
 const one = (list, id) => list.find((m) => m.id === id);
 /* A record as the form saves it, with the page's own rules (team/access-rules.js). */
-const form = (d, id, changes, payFrom) => {
+const form = (d, id, changes, payFrom, rateFrom = Pay(d).rate.since(one(d.members(), id))) => {
   const rules = d.window.KiwiTeamParts.accessRules, prev = one(d.members(), id), text = (m) => Object.fromEntries(Object.entries(m).filter(([, v]) => typeof v !== 'object').map(([k, v]) => [k, String(v)]));
-  const st = { memberId: id, editing: true, languages: [], origCreatedAt: prev.createdAt, opened: { data: { ...text(prev), payFrom: Pay(d).since(prev) }, languages: [] } };
-  const deps = { makeCode: () => '', memberCode: d.ms.memberCode, credentialRules: { canonicalCode: d.ms.memberCode }, teamSlug: () => M, AVATAR_TONES: ['a'], Date, Math }, data = { ...st.opened.data, ...text(changes), payFrom };
+  const st = { memberId: id, editing: true, languages: [], origCreatedAt: prev.createdAt, opened: { data: { ...text(prev), payFrom: Pay(d).since(prev), rateFrom: Pay(d).rate.since(prev) }, languages: [] } };
+  const deps = { makeCode: () => '', memberCode: d.ms.memberCode, credentialRules: { canonicalCode: d.ms.memberCode }, teamSlug: () => M, AVATAR_TONES: ['a'], Date, Math }, data = { ...st.opened.data, ...text(changes), payFrom, rateFrom };
   const member = rules.keepPast(rules.keepUntouched(rules.buildMember(data, st, '', prev, d.members(), 'v1', deps), data, st, prev, d.members(), 'v1', deps), data, st, prev, Pay(d));
   d.members()[d.members().indexOf(prev)] = member;
   return d.save();
@@ -219,6 +219,41 @@ await ok('a browser that has just taken this version learns who left, though the
   assert.deepEqual([ids(updated.members()), ids(updated.former())], [['amal', 'hind'], ['karim']]);
   assert.deepEqual({ ...updated.hours().karim }, { '2026-11-03': 8, '2026-12-19': 6 });
   assert.deepEqual([row().rev, updated.posts()], [rev, 0], 'reading writes nothing');
+});
+
+console.log('· un taux de commission');
+const rates = (doc, id) => ['2026-10', '2026-11', '2026-12'].map((mo) => Pay(open[open.length - 1]).rate.at(one(doc.members, id) || one(doc.former || [], id), mo).commissionRate);
+await ok('a new rate on one, a raise on the other: both stay, each with its months, at rest with an old app open', async () => {
+  const { a, b, old } = await pair({ commissionRate: 5 });
+  await form(a, 'karim', { commissionRate: 8 }, '', '2026-12');
+  await raise(b, 'karim', { baseSalary: 5000, hourlyRate: 20, contractHours: 44 }, '2026-11');
+  assert.ok(await rest([a, b, old]) <= 2);
+  for (const doc of [server(), { members: a.members() }, { members: b.members() }]) assert.deepEqual([rates(doc, 'karim'), paid(doc, 'karim', '2026-10'), paid(doc, 'karim', '2026-11')], [[5, 5, 8], [4000, 20], [5000, 20]]);
+});
+await ok('a rate changed on an old app counts from this month on every device, and the document comes to rest', async () => {
+  const { a, b, old } = await pair({ commissionRate: 5 });
+  one(old.members(), 'karim').commissionRate = 9; await old.save();
+  assert.ok(await rest([a, b, old]) <= 2);
+  for (const doc of [server(), { members: a.members() }, { members: b.members() }]) assert.deepEqual(rates(doc, 'karim'), [5, 5, 9]);
+  one(old.members(), 'karim').phone = '0641'; await old.save();
+  assert.ok(await rest([a, b, old]) <= 2);
+  assert.deepEqual([rates(server(), 'karim'), one(server().members, 'karim').phone], [[5, 5, 9], '0641']);
+});
+await ok('a correction « Depuis le début » reaches the old app\'s next save unchanged', async () => {
+  const { a, b, old } = await pair({ commissionRate: 5 });
+  await form(a, 'karim', { commissionRate: 8 }, '', '2026-12'); await rest([a, b, old]);
+  await form(b, 'karim', { commissionRate: 7 }, '', ''); await rest([a, b, old]);
+  one(old.members(), 'amal').phone = '0642'; await old.save(); await rest([a, b, old]);
+  for (const doc of [server(), { members: a.members() }, { members: b.members() }]) assert.deepEqual(rates(doc, 'karim'), [7, 7, 7]);
+});
+await ok('somebody who left: the server keeps their old rate, no screen is sent it, and nobody writes the team again', async () => {
+  const { a, b, old } = await pair({ commissionRate: 5 });
+  await form(a, 'karim', { commissionRate: 8 }, '', '2026-12'); await rest([a, b, old]);
+  a.ms.leave('v1', 'karim', '2026-12-19'); await a.save();
+  assert.ok(await rest([a, b, old]) <= 2);
+  assert.deepEqual([rates(server(), 'karim'), /rateHistory/.test(JSON.stringify([a.former(), b.former()]))], [[5, 5, 8], false]);
+  one(b.members(), 'amal').phone = '0643'; await b.save(); assert.ok(await rest([a, b, old]) <= 2);
+  assert.deepEqual(rates(server(), 'karim'), [5, 5, 8]);
 });
 
 console.log('· un dernier jour à venir');

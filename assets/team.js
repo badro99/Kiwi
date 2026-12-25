@@ -1,12 +1,12 @@
 import {} from './team/styles.js?v=9';
-import {} from './team/access-rules.js?v=13';
+import {} from './team/access-rules.js?v=14';
 import {} from './team/member-state.js?v=23';
 import {} from './team/venue-scope.js?v=7';
 import {} from './team/invitations.js?v=9';
 import {} from './team/roster-list.js?v=11';
-import {} from './team/pay-rule.js?v=3';
+import {} from './team/pay-rule.js?v=4';
 import {} from './team/former.js?v=2';
-import {} from './team/leaving.js?v=2';
+import {} from './team/leaving.js?v=4';
 /* ═══════════════════════════════════════════════════════════════════════════
  * Kiwi · ÉQUIPE — team & profile management (full-page surface)
  *
@@ -1092,7 +1092,7 @@ import {} from './team/leaving.js?v=2';
     periodPillsHtml, teamKey, saveCustomTeams, getMembers, getFormer, getHours, pad, fmtFr, toISO, buildPeriod,
     periodNavigatorHtml, lockBucket, setPeriodLock, restorePeriodLock, applyLiveTeam, render,
     esc, memberFullName, isCustomVenue, fmtMad, svgIcon, IC, dateLocale, MODAL_CSS,
-    contractWeekHours, hourlyPayFor, payrollFigures, payCents, fmtPay, paidMembers, payAt: window.KiwiPayRule.payAt, isRated: window.KiwiPayRule.isRated, lastDayTag: leaving.tag, fixLastDay: leaving.fixDay,
+    contractWeekHours, hourlyPayFor, payrollFigures, payCents, fmtPay, paidMembers, payAt: window.KiwiPayRule.payAt, isRated: window.KiwiPayRule.isRated, lastDayTag: leaving.tag, fixLastDay: leaving.fixDay, rates: leaving.rates,
   };
 
   /* Private profile bridge: helpers and stable objects, with scalar updates. */
