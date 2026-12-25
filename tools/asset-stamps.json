@@ -676,8 +676,8 @@
     "sha": "f8ad81e86eb8e83d"
   },
   "assets/client-screen/screen.js": {
-    "v": "3",
-    "sha": "96aa4dab535b903d"
+    "v": "4",
+    "sha": "a7a4d9a573a4dd66"
   },
   "assets/client-screen/till.js": {
     "v": "6",
@@ -2128,8 +2128,8 @@
     "sha": "977c96c1585c1e94"
   },
   "assets/pages-pro-boutique.js": {
-    "v": "104",
-    "sha": "e0f3ccb0ba568e03"
+    "v": "105",
+    "sha": "bb9c2bedabf21eb4"
   },
   "assets/pages-pro-menu.css": {
     "v": "1",
@@ -2280,8 +2280,8 @@
     "sha": "fc36d408e699c390"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "738",
-    "sha": "6d35c74b2f732f65"
+    "v": "739",
+    "sha": "bc3dbd2eeb0e62c0"
   },
   "assets/pages/tables-data.js": {
     "v": "7",

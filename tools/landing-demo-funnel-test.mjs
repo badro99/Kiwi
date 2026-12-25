@@ -367,11 +367,11 @@ ok('#0170 product sheet shows purchase cost, stock value and sold-out variants',
   assert.match(pp, /\$\{_bqxSummaryHtml\(p, data\)\}/);
   assert.match(pp, /const priceSub = cost == null \? t\.costNone/);
   assert.match(pp, /out \? `\$\{t\.variants\(n\)\} · \$\{t\.outN\(out\)\}`/);
-  assert.match(pp, /\$\{stock \? '' : `<span class="bqx-vr-out">\$\{_esc\(t\.out\)\}<\/span>`\}/);
+  assert.match(pp, /\$\{stock > 0 \? '' : `<span class="bqx-vr-out">\$\{_esc\(t\.out\)\}<\/span>`\}/);
 });
 ok('#0170 variants are cards with the stepper in reach on a phone', () => {
   assert.match(pp, /<ul class="bqx-vlist">/);
-  assert.match(pp, /<li class="bqx-vr\$\{stock \? '' : ' is-out'\}"/);
+  assert.match(pp, /<li class="bqx-vr\$\{stock > 0 \? '' : ' is-out'\}"/);   // vendu quand même, à −1 : épuisé aussi
   assert.match(cw, /\.bqx-stk>button \{ width:40px;height:40px;/);
   assert.match(cw, /\.kiwi-drawer-foot \[data-action="bqx-prod-edit"\] \{ grid-column:1\/-1;order:-1;/);
 });

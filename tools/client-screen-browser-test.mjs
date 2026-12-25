@@ -144,6 +144,8 @@ try {
     t.step('la caisse passe en arabe');
     await page.evaluate(() => window.KiwiCaisseLang.set('ar')); await c.win.waitForFunction(() => document.documentElement.dir === 'rtl', { timeout: 20000 });
     const ar = await c.text(); ok(/المجموع/.test(ar) && !/Total|Votre/.test(ar), 'l’écran suit, sans mot français'); ok(await c.fits(), 'rien ne déborde en arabe');
+    const unit = await c.win.$eval('.total', (e) => { const [b, i] = [e.querySelector('b'), e.querySelector('i')]; return i && { word: i.textContent, small: parseFloat(getComputedStyle(i).fontSize) < parseFloat(getComputedStyle(b).fontSize) / 2, left: i.getBoundingClientRect().right <= b.getBoundingClientRect().left }; });
+    ok(unit && unit.word === 'درهم' && unit.small && unit.left, 'درهم reste petit, à gauche du nombre');
     const subs = await c.win.$$eval('.sub', (l) => l.map((e) => e.textContent).join(' ')); ok(subs && !/Vert|Beige|Noir|Blanc|Bleu|Rouge/.test(subs) && /[\u0600-\u06ff]/.test(subs), `la couleur se lit en arabe (${subs})`); await c.shoot('4-arabe');
     await page.evaluate(() => window.KiwiCaisseLang.set('fr'));
     t.step('payé en espèces');

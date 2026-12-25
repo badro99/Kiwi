@@ -3265,7 +3265,7 @@ function _bqxPfRead(b) {
      first card: the old select did exactly that on every save. */
   const kind = b.querySelector('[data-bqx-kind]:checked');
   return {
-    name, priceMAD: price.n, cost: cost.empty ? 0 : cost.n, reorderLevel: lowIn ? low.n || 0 : undefined,
+    name, priceMAD: price.n, cost: cost.empty ? 0 : cost.n, ...(lowIn ? { reorderLevel: low.n || 0 } : {}),
     categoryId: b.querySelector('[data-bqx-cat]').value || null,
     kind: kind ? kind.value : undefined, ...(b.__kiwiTillPhoto || {}),
   };
