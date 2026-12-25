@@ -85,7 +85,9 @@ function injectCss() {
 
 /* cfg : scope, demo(), slug(), money(n), who(), current(), busy(), keep[],
    blank(), describe(ticket) → { name, total, count, items[] }, release(lines),
-   hold(lines), after(still) (still : redessiner sans changer d'écran),
+   hold(lines, same) (same : la page a été rechargée, l'appareil a gardé compté ce
+   qu'il écrit lui-même), giveBack(lines) → rend cela quand la copie n'est ni payée
+   ni reprise, after(still) (still : redessiner sans changer d'écran),
    toast(titre, durée ou détail, ton, détail), onChange(),
    known(line) → son article est encore au catalogue,
    price.read() / price.write(tarif, ask) / price.name(tarif) → le tarif du
@@ -175,7 +177,7 @@ function openTickets(cfg) {
     const now = cfg.current();
     Object.assign(now, cfg.blank(), r.snap);
     if (cfg.price) cfg.price.write(r.price, !still);
-    try { cfg.hold(now.lines); } catch (_) {}
+    try { cfg.hold(now.lines, still); } catch (_) {}
     cfg.after(still);
     if (r.lost.length) sayGone(r.lost, cfg.toast, tr);
   }
@@ -261,8 +263,8 @@ function openTickets(cfg) {
     const s = seat;
     load();
     while (s.back.length) {
-      const { key, done } = s.back[0], e = readDraft(key);
-      const good = !!(e && e.ticket && cfg.today(+e.at || 0) && !cfg.sold(e.kept || {}));
+      const { key, done } = s.back[0], e = readDraft(key), due = !!(e && e.ticket && !cfg.sold(e.kept || {}));
+      const good = due && cfg.today(+e.at || 0);
       let r = null;
       if (good && !cfg.current().lines.length) {
         if (cfg.busy && cfg.busy()) return;   /* un échange est ouvert : au prochain dessin */
@@ -279,10 +281,13 @@ function openTickets(cfg) {
         put(r, true);
         const d = cfg.describe(cfg.current()) || {};
         if (d.count) cfg.toast(tr('Ticket en cours retrouvé'), pieces(d.count) + ' · ' + cfg.money(d.total));
-      } else if (good && e.ticket.lines.length) {   /* une vente a déjà commencé : l'autre attend dans la liste */
-        toList(e);
-        cfg.toast(tr('Ticket gardé ouvert'), pieces(e.count) + ' · ' + cfg.money(e.total));
-        changed();
+      } else if (due && e.ticket.lines.length) {
+        try { if (cfg.giveBack) cfg.giveBack(e.ticket.lines); } catch (_) {}
+        if (good) {   /* une vente a déjà commencé : l'autre attend dans la liste */
+          toList(e);
+          cfg.toast(tr('Ticket gardé ouvert'), pieces(e.count) + ' · ' + cfg.money(e.total));
+          changed();
+        }
       }
       dropDraft(key);
       done();

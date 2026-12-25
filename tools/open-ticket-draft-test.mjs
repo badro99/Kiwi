@@ -47,7 +47,7 @@ function device() {
 const SHELF = { robe: 420, foulard: 149.5, sac: 890 };
 let sales = 0;
 function page(dev, o = {}) {
-  const p = { open: true, session: o.session || new Map(), shop: 'hanout', shelf: { ...SHELF }, stock: { robe: 5, foulard: 5, sac: 5 }, journal: o.journal || [], busy: false, price: null, says: [], timers: [], screens: 0, day: () => true, ...o };
+  const p = { open: true, session: o.session || new Map(), shop: 'hanout', shelf: { ...SHELF }, stock: { robe: 5, foulard: 5, sac: 5 }, journal: o.journal || [], busy: false, price: null, says: [], held: [], gave: [], timers: [], screens: 0, day: () => true, ...o };
   p.ticket = { num: '', period: 202612, syncId: 'vente-' + ++sales, lines: [], client: null, remiseAuth: false };
   const move = (lines, by) => lines.forEach((l) => { if (l.pid in p.stock) p.stock[l.pid] += by * l.qty; });
   const ctx = vm.createContext({ window: { KiwiCloudDoc: p.cloud }, localStorage: boxOf(dev.store, dev.limit), sessionStorage: boxOf(p.session), navigator: o.locks === false ? {} : { locks: dev.locks(p) },
@@ -58,7 +58,7 @@ function page(dev, o = {}) {
     scope: o.scope || 'boutique', money: (n) => n + ' MAD', demo: () => !!o.demo, slug: () => p.shop, who: () => 'Sara', current: () => p.ticket, busy: () => p.busy,
     keep: ['num', 'period', 'syncId', 'numbering', 'numError'], blank: () => ({ lines: [], client: null, remiseAuth: false }),
     describe: (t) => ({ name: t.client || '', total: t.lines.reduce((s, l) => s + (p.shelf[l.pid] || 0) * l.qty, 0), count: t.lines.reduce((s, l) => s + l.qty, 0), items: t.lines.map((l) => (l.pid in p.shelf ? l.pid : '')) }),
-    release: (lines) => move(lines, 1), hold: (lines) => move(lines, -1),
+    release: (lines) => move(lines, 1), hold: (lines, same) => { p.held.push(same ? 'même page' : 'liste'); move(lines, -1); }, giveBack: (lines) => p.gave.push(lines.map((l) => l.pid).join(' ')),
     after: (still) => { if (!still) p.screens++; p.draw(); },
     toast: (...a) => p.says.push(a.filter((x) => typeof x === 'string' && x !== 'warn').join(' / ')),
     today: (at) => p.day(at), sold: (kept) => p.journal.includes(kept.syncId), known: (l) => l.pid in p.shelf,
@@ -126,6 +126,16 @@ await it('deux paniers pour une seule page : le second attend dans les tickets o
   assert.match(c.says[1], /^Ticket gardé ouvert \/ (1 article · 420|2 articles · 299) MAD$/, 'et on dit où il est');
   assert.equal(dev.copies().length, 1);
   assert.ok(!('kept' in JSON.parse(dev.store.get('kiwi:openTickets:v1:hanout')).list[0]), 'la liste partagée ne porte ni numéro ni identifiant de vente');
+});
+await it('ce que la tablette a gardé compté ne se recompte pas, et se rend si le panier n’est pas repris', async () => {
+  const dev = device(), a = (await start(dev)).add('robe'), b = await a.reload();
+  assert.deepEqual([b.held, b.gave], [['même page'], []], 'la caisse sait que ces pièces sont déjà sorties');
+  b.desk.park(); await b.desk.resume(b.desk.list()[0].id); assert.equal(b.held.at(-1), 'liste', 'un ticket rouvert de la liste se réserve en entier');
+  const paid = await b.reload({ journal: [b.ticket.syncId] }); assert.deepEqual([paid.held, paid.gave], [[], []], 'payé : ces pièces sont vendues');
+  paid.add('sac'); const next = await paid.reload({ day: () => false }); assert.deepEqual([next.held, next.gave], [[], ['sac']], 'ni payé ni repris le lendemain : elles reviennent au rayon');
+  next.close(); await tick();
+  const one = (await start(dev)).add('robe'), two = (await start(dev)).add('foulard'); one.close(); two.close(); await tick();
+  const c = await start(dev); assert.deepEqual([c.held, c.gave.length], [['même page'], 1], 'le second panier attend dans la liste, ses pièces rendues');
 });
 await it('un navigateur sans verrous le garde aussi', async () => {
   const dev = device(), a = (await start(dev, { locks: false })).add('sac'), b = await a.reload({ locks: false });

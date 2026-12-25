@@ -130,6 +130,24 @@ try {
     assert.match(await said(d), /Les articles de ce ticket ne sont plus au catalogue Abaya Nour/);
     assert.deepEqual(quiet(d), []);
   });
+  /* Une assiette prise dans un service ouvre un set : les cinq autres deviennent du dépareillé, compté sur la tablette dès
+     l'ajout. Le panier retrouvé ne doit pas les reprendre une seconde fois, et le set ouvert reste ouvert. */
+  await home.S.run('maison : une pièce vendue au détail, page rechargée deux fois, le dépareillé ne bouge pas', async (t) => {
+    const d = await home.till(t, 'tablet'); await openDay(d);
+    await d.page.evaluate(() => window.KiwiBoutiqueCatalog.updateProduct('p_ceinture', { format: 'service', servicePieces: 6 })); await sleep(900);
+    const loose = () => d.page.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('kiwi:mzLoose')); return Object.values(JSON.parse((k && localStorage.getItem(k)) || '{}')); });
+    const sheet = async () => { await d.hit('.', { sel: '[data-mz-item="p_ceinture"]' }); await sleep(500); await d.hit('À la pièce'); await sleep(300); return flat(await d.page.evaluate(() => document.querySelector('#mz-sheet-veil').innerText)); };
+    await sheet(); await d.hit('.', { sel: '#mz-sheet-add' }); await sleep(500);
+    const before = await ticket(d, '#mz-ticket'); assert.match(before, /Ceinture tressée .*À la pièce/); assert.deepEqual(await loose(), [5]);
+    const told = await sheet(); await d.page.keyboard.press('Escape'); await sleep(400);
+    for (const turn of ['première', 'seconde']) {
+      await reload(d, '#mz-ticket');
+      assert.equal(await ticket(d, '#mz-ticket'), before, turn + ' fois : le panier');
+      assert.deepEqual(await loose(), [5], turn + ' fois : cinq pièces libres, pas quatre');
+      assert.equal(await sheet(), told, turn + ' fois : la fiche dit la même réserve'); await d.page.keyboard.press('Escape'); await sleep(400);
+    }
+    assert.deepEqual(quiet(d), []);
+  });
 } finally { await home.stop(); }
 const ends = [await shop.S.finish({ exit: false }), await home.S.finish({ exit: false })];
 process.exit(Math.max(...ends));

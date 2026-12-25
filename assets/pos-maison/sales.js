@@ -1,10 +1,10 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, isConsignedProduct, findSale, P, toast, ticketTotals, ticketCount, isOfflineRef, STAFF, assignTicketNumber, freshTicket, renderBadges, checkout, lineUnit, linePromo, merchantSlug, stockAdd, sizesOf, pieceUnitPrice, promoForLine, ticketClient, firstFree, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, IS_DEMO, AVOIRS, creditRequest, creditFromServer, SALES, isToday, switchView, firstName, ensureStockJournal, rebuildCatalog, renderAll, BY_EAN } from '../pos-maison.js?v=426';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, isConsignedProduct, findSale, P, toast, ticketTotals, ticketCount, isOfflineRef, STAFF, assignTicketNumber, freshTicket, renderBadges, checkout, lineUnit, linePromo, merchantSlug, stockAdd, sizesOf, pieceUnitPrice, promoForLine, ticketClient, firstFree, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, IS_DEMO, AVOIRS, creditRequest, creditFromServer, SALES, isToday, switchView, firstName, ensureStockJournal, rebuildCatalog, renderAll, BY_EAN } from '../pos-maison.js?v=427';
 import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
-import { bqReal, openExchSummary, openVoucher, catDB, openScannerTest, normScan } from './checkout.js?v=336';
-import { invSetModal, offerRegister } from './inventory.js?v=336';
+import { bqReal, openExchSummary, openVoucher, catDB, openScannerTest, normScan } from './checkout.js?v=337';
+import { invSetModal, offerRegister } from './inventory.js?v=337';
 import '../money-cents.js?v=8'; import { cardLine, clientReward, rewardHint, rewardCost, toggleReward } from '../retail-reward.js?v=4';
 import { photoImg } from '../retail-photos.js?v=8'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
-import { mzKitTicketFoot, mzSellSearch, mzSkinOn, mzClientLabel } from './kit-2027.js?v=28'; import { openTickets } from '../retail-open-tickets.js?v=8';
+import { mzKitTicketFoot, mzSellSearch, mzSkinOn, mzClientLabel } from './kit-2027.js?v=28'; import { openTickets } from '../retail-open-tickets.js?v=9';
 import { mzTicketRemise, mzItemBargain, mzTr as tr, ensureCss as mzRemCss } from './ticket-remise.js?v=11';
 import { mzPageGrid } from './grid-pager.js?v=1'; import { mzOpenFiche } from './client-fiche.js?v=11'; import { oversellOk } from '../pos-boutique/oversell.js?v=5';
 import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsEmpty } from './client-view.js?v=6';
@@ -453,7 +453,9 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
       blank: () => ({ lines: [], client: null, remiseAuth: false, giftWrap: false, delivery: null }),
       describe: (tk) => { const c = tk.client && tk.client !== 'passage' ? clById(tk.client) : null; return { name: c ? c.name : '', total: ticketTotals(tk).total, count: ticketCount(tk), items: tk.lines.map((ln) => ((P[ln.pid] && P[ln.pid].name) || '') + (ln.size && !/^(TU|U|UNI|UNIQUE)$/i.test(ln.size) ? ' ' + ln.size : '')) }; },
       release: (lines) => lines.forEach((ln) => releaseStock(ln.pid, ln.size, +ln.qty || 0, ln.isPiece)),
-      hold: (lines) => lines.forEach((ln) => { if (P[ln.pid]) holdStock(ln.pid, ln.size, +ln.qty || 0, ln.isPiece); }),
+      /* page rechargée (same) : le dépareillé est resté compté sur la tablette, seuls les sets ouverts (units) se reprennent */
+      hold: (lines, same) => lines.forEach((ln) => { if (!P[ln.pid]) return; if (same) stockAdd(ln.pid, ln.size, -(ln.units != null ? +ln.units : +ln.qty || 0)); else holdStock(ln.pid, ln.size, +ln.qty || 0, ln.isPiece); }),
+      giveBack: (lines) => lines.forEach((ln) => { const p = P[ln.pid]; if (p && sellsLoose(p, ln.isPiece)) setLoose(ln.pid, ln.size, looseOf(ln.pid, ln.size) + (+ln.qty || 0) - (+ln.units || 0) * piecesPerSet(p)); }),
       after: (still) => { if (!still && state.view !== 'vente') switchView('vente'); renderTicket(); renderGrid(); renderBadges(); icons(); },
       toast, today: isToday, sold: (kept) => !!kept.syncId && SALES.some((s) => s && s.syncId === kept.syncId), known: (ln) => !!P[ln.pid],
       onChange: () => { if (root && state.view === 'vente') { renderTicket(); icons(); } },
