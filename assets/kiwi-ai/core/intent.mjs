@@ -92,6 +92,7 @@ function topic(c) {
   const named = c.client() || c.person();
   if (has('points') && named && !has('add', 'remove', 'set')) return go('customers', { name: named.names[0] }, 'points');
   if (has('points') && has('add', 'remove') && !Q) return go('how_to', { topic: 'loyalty' }, null, 0.8);
+  if (c.client() && say(REACH) && !has('add', 'remove', 'debt')) return go('customers', { name: named.names[0] }, 'phone');
   if (named && say(LASTSEEN) && !has('hour', 'work', 'ticket') || c.client() && has('phone') && !has('add', 'set', 'write', 'remove', 'sale')) return go('customers', { name: named.names[0] }, has('phone') ? 'phone' : 'visit');
   if (IMPER.test(s0.slice(0, 14)) && has('ticket') && !has('howmuch', 'which', 'who')) return go('how_to', { topic: 'cancelled' }, null, 0.85);
   if (has('others') && (!c.supplier() || say(M('(?:f|au|in) (?:l)?(?:maroc|morocco|maghrib)', 'فالمغرب|في المغرب'))) && !has('price', 'supplier') && (moneyWord || has('client', 'avg', 'team', 'howmuch', 'which'))) return reply('others');
@@ -243,6 +244,7 @@ function topic(c) {
   if (has('charge') && has('howmuch', 'cost')) return go('expenses', { period: month }, null, 0.7);
 
   /* ── la carte, l'opérateur du jour, conseil ── */
+  if (say(STOPSELL) && !it && !has('team', 'client', 'supplier')) return go('menu_review', { what: 'remove' });
   if ((has('item') || say(TOMENU)) && has('remove') && !it) return go('menu_review', { what: 'remove' });
   if ((has('item') || say(TOMENU)) && !has('sale', 'best', 'worst', 'units') && has('howmuch') && !P) return go('shop_info', { what: 'menu' });
   if (say(M('(?:push|promote|mettre en avant|highlight)', 'نروج|ابرز')) && has('item', 'which')) return go('menu_review', { what: 'push' });
@@ -351,7 +353,9 @@ function stockTopic(c, go, pn, pa, it, month, iff) {
 /* ── un article : son prix, son coût, sa marge, et si… ── */
 function priceTopic(c, go, pn, pa, it, MONTH) {
   const { has, say, W, prev, dh, any, pc, iff, rest } = c, facts = prev && prev.facts, before = pn === 'item' && pa.item, ing = c.ingredient(), num = dh[0] ?? any.find((v) => v >= 1), all = say(M('tous (?:les|mes) (?:prix|plats|articles)|toute la carte|all (?:my |the )?(?:prices|items)|every(?:thing| price| item)|prices|les prix|mes prix|kolchi|taman|temen|ga3', 'كل (?:الاثمنه|الاسعار|المنتجات)|جميع الاسعار|الاسعار|الاثمنه|كلشي|الثمن|ثمن'));
-  if (iff && ing && num != null && (before || it) && !(it && it.full && it.score > ing.score)) return go('item', { item: before || it.names[0], ingredient: ing.names[0], ingredient_price: num });
+  /* « le tajine poulet à 80 » : le poulet est dans le nom du plat, ce n'est pas l'ingrédient. */
+  const inside = !!(it && ing && it.said.length > ing.said.length && ing.said.every((w) => it.said.includes(w) && rest.split(' ').filter((x) => x === w).length < 2));
+  if (iff && ing && !inside && num != null && (before || it) && !(it && it.full && it.score > ing.score)) return go('item', { item: before || it.names[0], ingredient: ing.names[0], ingredient_price: num });
   if (has('margin') && pc.length && (before || it)) return go('item', { item: it ? it.names[0] : before, target_margin_pct: pc[0].v });
   if (it && has('promo') && !pc.length && !dh.length) return go('item', { item: it.names[0] }, 'clearance');
   if (pc.length && (has('price', 'up', 'lower') || iff) && !it && !has('team', 'salary', 'vat', 'discount')) return go('item', { item: 'all', percent: has('lower') || pc[0].neg ? -pc[0].v : pc[0].v });
@@ -508,8 +512,24 @@ export function understand(text, W, prev = null, { screen = 'fr' } = {}) {
   }
   const odd = strangers(c); void left0;
   if (!best) return { ...base, conf: 0, odd };
-  const conf = Math.max(0, best.conf - (best.reply || best.free || best.strong ? 0 : Math.min(0.45, odd.length * 0.13)));
-  return { ...base, ...best, calls: best.calls || [], conf: Math.round(conf * 100) / 100, sure: conf >= 0.7 && !best.compose, ...(odd.length ? { odd } : {}) };
+  const conf = Math.max(0, best.conf - (best.reply || best.free || best.strong ? 0 : Math.min(0.45, odd.length * 0.13))), deep = !best.reply && !best.strong && thinks(c, best, odd);
+  return { ...base, ...best, calls: best.calls || [], conf: Math.round(conf * 100) / 100, sure: conf >= 0.7 && !best.compose && !deep, ...(deep ? { deep } : {}), ...(odd.length ? { odd } : {}) };
+}
+/* Une question qui demande de réfléchir, même quand on en reconnaît le sujet : « je vends bien alors que… », « et si le
+ * loyer baissait ? », « je n'arrive pas à… ». Une recherche toute faite y répondrait à côté : elle va au modèle. */
+const REACH = M('contacter|joindre|appeler|appelle|rappeler|contact|reach|call|get (?:in touch|hold)|n3eyyet|n3iyet|n3ayt|n3eyet|ntwasel', 'نعيط|نتصل|اتصل|نتواصل|التواصل');
+const BUT = M('alors que|pourtant|meme si|malgre|bien que|sauf que|tandis que|although|though|even though|even if|yet i|but (?:i|my|we|still)|despite|while (?:i|my|we)|mais (?:je|j|il|on|mon|ma|mes)|walakin|wakha|waxa|m3a (?:anna|ann|enn)i?', 'رغم|بالرغم|واخا|مع ان|ولكن|لكن|والاكين|ولاكين');
+const STUCK = M('(?:j|je n?|on n?)\\s?arrive (?:pas|plus|jamais)|je (?:ne )?(?:m en sors|comprends?|sais) pas (?:pourquoi|comment|quoi)|can(?: ?no)?t seem|can(?: ?no)?t (?:manage|save|figure)|struggl\\w*|don t (?:understand|know) (?:why|how|what)|ma ?9dert?ch|ma ?fhemt?ch', 'ما قدرتش|ماقدرتش|ما فهمتش|مافهمتش|لا استطيع|لا افهم');
+/* « dis-moi si… » demande une vérification, ce n'est pas une supposition. */
+const WHETHER = M('(?:dis|dites|dire|savoir|voir|vois|regarde|verifie|tell|know|see|check|say|show)(?: (?:moi|me|nous|us))? (?:si|if|whether)|goul lia (?:wash|ila)|chouf (?:wash|ila)', '(?:قل لي|قول ليا|شوف|تاكد)(?: لي| ليا)? (?:واش|اذا|هل|الا)');
+const STOPSELL = M('(?:arret\\w*|stop|cess\\w*|quit) (?:de |to )?(?:vendre|vente|sell\\w*|proposer|offering)|(?:n?7e?bb?e?s|nwe99ef|n7eyyed) (?:mn |men |f )?(?:lbi3|bi3)|ne (?:plus|pas) vendre|not (?:be )?sell\\w*|(?:plus|pas) (?:vendre|proposer)', '(?:نحبس|نوقف|توقف|نتوقف|اتوقف|نبطل)(?: عن| من| ف)? (?:البيع|بيع|نبيع|بيعه|بيعها)|ما نبقاش نبيع|ما بقاش نبيع');
+const EVENING = M('soirs?|soirees?|matins?|matinees?|midi|nuit|evenings?|mornings?|nights?|lunch|l3chiya|3chiya|lil|sba7|nhar kaml', 'العشيه|بالليل|الليل|الصباح|المساء|مساء|صباحا|ليلا');
+const SUPPOSE = new Set(['item', 'salary', 'taxes', 'tax_rule', 'profit', 'goal', 'cash_ahead', 'change', 'message', 'forecast', 'menu_review', 'cancellations']);
+function thinks(c, best, odd) {
+  const k = (best.calls || [])[0]; if (c.say(BUT) || c.say(STUCK)) return true;
+  if (k && c.iff && !SUPPOSE.has(k.name) && !c.say(WHETHER)) return true;
+  if (k && k.name === 'sales' && c.has('open') && c.say(EVENING) && !c.has('sale', 'did', 'howmuch')) return true;
+  return tokens(c.s0).length > 14 && odd.length > 0;
 }
 /* « et en carte ? », « et les dépenses ? » : même période que la question d'avant, quand on n'en dit pas d'autre. */
 const TIMED = new Set(['sales', 'why_changed', 'expenses', 'profit', 'team', 'cancellations']);

@@ -27,6 +27,8 @@ export async function answer(U, look) {
   }
   return out;
 }
+/* Ce que les règles ont compris à moitié : cherché d'avance, le modèle répond du premier coup. Rien quand la question demande de réfléchir : une mauvaise piste coûte plus qu'un tour. */
+export const hint = (U) => (!U.deep && !U.reply && !U.compose && U.conf >= 0.55 && (U.calls || []).length && !U.calls.some((c) => c.name === 'how_to' || c.name === 'shop_info') ? { calls: U.calls.map((c) => ({ name: c.name, args: c.args })) } : null);
 export async function think(text, { W, prev = null, screen = 'fr', look }) {
   const U = understand(text, W, prev, { screen }); if (!U.sure) return { ...U, unsure: true };
   return { ...(await answer(U, look)), sure: true, conf: U.conf };

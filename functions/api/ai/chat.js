@@ -1,0 +1,71 @@
+/* POST /api/ai/chat { merchant, lang, q, history, guess } → un flux d'événements
+ *
+ *   data: {"step":"sales"}  {"text":"…"}  {"reset":1}  {"card":{…},"name":"sales","args":{…}}  {"done":{…}}  {"error":"quota"}
+ *
+ * La seule route de Kiwi AI où une question part à un modèle (les autres réponses viennent de
+ * /api/agent/tool, sans IA). Elle vit sous /api/ai/ exprès : la feuille de consentement de l'app
+ * iPhone (app/src/native-privacy.js) garde tout ce chemin, y compris dans les versions déjà installées.
+ *
+ * La porte et les droits sont ceux des recherches (../agent/_door.js), les noms des gens partent en
+ * codes (../agent/_mask.js), un chiffre qui ne vient de nulle part ne s'affiche pas (../agent/_figures.js). */
+import { json } from '../../auth/_lib.js';
+import { aiDoor, lookup, LANGS } from '../agent/_door.js';
+import { openShop } from '../agent/_shop-data.js';
+import { converse, spent, busy, BRAIN, SPARE, MAX_TOKENS } from '../agent/_brain.js';
+import { words } from '../../../assets/kiwi-ai/core/known.mjs';
+import { runAiWithGateway } from './_run.js';
+import { quotaOk, quotaBody, DAILY_CAPS } from './_quota.js';
+import { budgets, estimateNeurons, adjustNeurons } from './_neurons.js';
+
+const SLOW = 9000, LONG = 1200;
+/* Un flux qui a vraiment commencé : le premier morceau est arrivé. */
+async function started(stream) {
+  const r = stream.getReader(), first = await r.read(); let sent = false;
+  return new ReadableStream({ async pull(c) { if (!sent) { sent = true; if (first.done) return c.close(); return c.enqueue(first.value); } const x = await r.read(); if (x.done) c.close(); else c.enqueue(x.value); }, cancel: (e) => r.cancel(e) });
+}
+/* Le modèle principal ; s'il refuse (vingt demandes par minute pour tout Kiwi) ou s'il ne dit rien
+ * pendant neuf secondes, l'autre part aussi et le premier qui parle répond. */
+export function race(call, model, slow = SLOW) {
+  const go = (m) => call(m).then(started).then((stream) => ({ stream, model: m })); if (model === SPARE) return go(SPARE);
+  return new Promise((ok, no) => {
+    let won = null, spare = null, mainErr = null, timer = null; const win = (x) => { clearTimeout(timer); if (won) return void x.stream.cancel().catch(() => {}); won = x; ok(x); };
+    const second = () => { clearTimeout(timer); if (won || spare) return; spare = go(SPARE).then(win, (e) => { spare = { dead: e }; if (mainErr) no(mainErr); }); };
+    timer = setTimeout(second, slow); go(BRAIN).then(win, (e) => { mainErr = e; if (!busy(e) || (spare && spare.dead)) { clearTimeout(timer); return no(e); } second(); });
+  });
+}
+const history = (l) => (Array.isArray(l) ? l : []).slice(-6).filter((m) => m && typeof m.text === 'string').map((m) => ({ role: m.role === 'kiwi' ? 'kiwi' : 'user', text: m.text.slice(0, 900), calls: (Array.isArray(m.calls) ? m.calls : []).slice(0, 3).filter((c) => c && typeof c.name === 'string').map((c) => ({ name: c.name.slice(0, 40), args: c.args && typeof c.args === 'object' ? c.args : {} })) }));
+
+export async function onRequestPost({ request, env: base, waitUntil }) {
+  let b; try { b = await request.json(); } catch (_) { return json({ error: 'body' }, 400); }
+  const q = String((b && b.q) || '').trim().slice(0, LONG); if (!q) return json({ error: 'q' }, 400);
+  const door = await aiDoor(request, base, b.merchant); if (door.error) return json({ error: door.error }, door.status);
+  if (!base.AI) return json({ error: 'unbound' }, 503);
+  /* Le budget suit la question jusqu'au bout du flux, bien après que la réponse est partie. */
+  const env = Object.create(base), state = {}; budgets.set(env, state);
+  if (!(await quotaOk(env, door.merchant, 'ask', DAILY_CAPS.ask, { models: [BRAIN], maxTokens: MAX_TOKENS }))) { budgets.delete(env); return json(quotaBody('ask'), 429); }
+  const lang = LANGS.includes(b.lang) ? b.lang : 'fr', pipe = new TransformStream(), out = pipe.writable.getWriter(), enc = new TextEncoder(); let gone = false;
+  const send = (e) => { if (!gone) out.write(enc.encode(`data: ${JSON.stringify(e)}\n\n`)).catch(() => { gone = true; }); };
+  const reserved = (model, p) => estimateNeurons({ models: [model], maxTokens: p.max_tokens });
+  const call = (payload) => async (model) => {
+    if (gone) throw new Error('parti'); try { return await runAiWithGateway(env, model, payload); } catch (e) { /* Refusé avant de travailler : rien n'est facturé, la réserve est rendue. */ if (e && e.aiInference && Number(e.status || e.statusCode) === 429) await adjustNeurons(env, door.merchant, state.day, -reserved(model, payload)).catch(() => {}); throw e; }
+  };
+  const work = (async () => {
+    try {
+      out.write(enc.encode(': kiwi\n\n')).catch(() => { gone = true; });
+      const shop = await openShop(env, door.merchant, { buckets: door.buckets }), soft = (p, d) => p.then((x) => x || d, () => d);
+      const [W, clients, debtors, team, memo] = await Promise.all([words(shop, {}, lang, door.owner ? {} : { suppliers: false, clients: false, tax: false }).then((r) => r.card), soft(shop.clients(), []), soft(shop.debtors(), []), soft(shop.team(), { members: [] }), door.owner ? soft(shop.memo(), {}) : {}]);
+      const notes = (Array.isArray(memo.notes) ? memo.notes : []).map((n) => String((n && n.text) || n || '').slice(0, 200)).filter(Boolean).slice(-8);
+      const people = { clients: [...clients, ...debtors].map((c) => c.name), team: team.members.map((m) => m.name) };
+      const guess = b.guess && Array.isArray(b.guess.calls) ? { calls: b.guess.calls.slice(0, 3).filter((c) => c && typeof c.name === 'string') } : null;
+      await converse({
+        shop, W, people, owner: door.owner, lang, q, history: history(b.history), guess, notes, emit: send,
+        look: (name, args) => lookup(shop, name, args, lang, door), run: (model, payload) => race(call(payload), model),
+        settle: async (model, usage, payload) => { const real = spent(model, usage); if (real != null && state.day) await adjustNeurons(env, door.merchant, state.day, real - reserved(model, payload)).catch(() => {}); },
+      });
+    } catch (e) {
+      if (!gone) { if (!/neuron quota|parti/.test(String(e && e.message))) console.error('kiwi-ai chat', e && e.message); send({ error: state.denied || /neuron quota/.test(String(e && e.message)) ? 'quota' : busy(e) ? 'busy' : 'failed' }); }
+    } finally { budgets.delete(env); out.close().catch(() => {}); }
+  })();
+  if (waitUntil) waitUntil(work);
+  return new Response(pipe.readable, { headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' } });
+}
