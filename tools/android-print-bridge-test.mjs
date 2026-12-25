@@ -18,7 +18,12 @@ const build = read('bridge/android/app/build.gradle');
 const server = read('bridge/server.js');
 const page = read('printer.html');
 
-check(manifest.includes('FOREGROUND_SERVICE_DATA_SYNC') && manifest.includes('RECEIVE_BOOT_COMPLETED'), 'foreground printing and reboot permissions are declared');
+/* Un seul contrôle, le manifeste n'a pas d'autre façon de se lire ici : « connectedDevice » et jamais
+   « dataSync » (Android 15 l'arrête après 6 h et l'interdit au démarrage : le pont mourait en plein
+   service), et les deux autorisations sans lesquelles Android 12+ demande un appui à chaque mise à jour. */
+check(/foregroundServiceType="connectedDevice"/.test(manifest) && !/dataSync|DATA_SYNC/.test(manifest)
+  && ['FOREGROUND_SERVICE_CONNECTED_DEVICE', 'CHANGE_NETWORK_STATE', 'RECEIVE_BOOT_COMPLETED', 'REQUEST_INSTALL_PACKAGES', 'UPDATE_PACKAGES_WITHOUT_USER_ACTION'].every((p) => manifest.includes('android.permission.' + p + '"')),
+  'the bridge runs without a time limit, starts with the tablet and installs its own updates');
 check(manifest.includes('android.permission.WAKE_LOCK') && manifest.includes('android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'), 'wake lock and battery optimization exemption permissions are declared');
 check(manifest.includes('.BootReceiver') && manifest.includes('.BridgeService'), 'boot receiver and bridge service are registered');
 check(service.includes('START_STICKY') && service.includes('startForeground'), 'bridge remains a foreground sticky service');
@@ -26,7 +31,7 @@ check(service.includes('PARTIAL_WAKE_LOCK') && service.includes('WIFI_MODE_FULL_
 check(service.includes('finally {') && service.includes('RelayClient.keepPrinterWarm()'), 'LAN printer keepalive runs in finally block decoupled from WAN relay errors');
 check(mainAct.includes('ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS') && mainAct.includes('isIgnoringBatteryOptimizations'), 'MainActivity requests battery optimization exemption to survive OEM doze');
 check(relay.includes('/api/print/bridges') && relay.includes('/api/print/jobs'), 'APK reuses the existing Kiwi pairing and job relay');
-check(relay.includes('new InetSocketAddress(ip, port)') && /PRINT_CONNECT_MS = 5000/.test(relay) && /WARM_CONNECT_MS = 2500/.test(relay), 'LAN printing has a bounded raw TCP connection (5 s for a ticket, 2.5 s for a warm-up)');
+check(relay.includes('new InetSocketAddress(ip, port)') && /PRINT_CONNECT_MS = 4000/.test(relay) && /WARM_CONNECT_MS = 2500/.test(relay), 'LAN printing has a bounded raw TCP connection (5 s for a ticket, 2.5 s for a warm-up)');
 // 1.0.6 · Pasta Corner, 26 Nov 2026: a printer that stopped reading froze the
 // 1.0.5 service for twelve minutes inside write(), tickets and drawer kicks
 // queued behind it. Every write is now bounded by a watchdog that closes the socket
@@ -34,7 +39,7 @@ check(relay.includes('new InetSocketAddress(ip, port)') && /PRINT_CONNECT_MS = 5
 check(/writeWithDeadline\(PRINTER_PROBE_BYTES, PROBE_WRITE_DEADLINE_MS\)/.test(relay) && !/printerOutput\.write\(data\)/.test(relay),
   'no printer write (ticket or warm probe) bypasses the deadline');
 check(service.includes('RelayClient.ack') && service.includes('BridgeStore.clearPair'), 'jobs are acknowledged and revoked credentials are cleared');
-check(relay.includes('VERSION = "1.0.11"') && relay.includes('PRINTER_KEEPALIVE_MS = 10000'), 'RelayClient is v1.0.11 with 10s keepalive interval');
+check(relay.includes('VERSION = "1.0.12"') && relay.includes('PRINTER_KEEPALIVE_MS = 10000'), 'RelayClient is v1.0.12 with 10s keepalive interval');
 // 1.0.11 · AckOutbox : la logique tourne dans android-bridge-jvm-test (pas de contrôle textuel de plus, cliquet).
 // 1.0.7 and 1.0.8 · the watchdog, the deadlines and the self-update policy run on
 // a JVM against fake printers (android-bridge-jvm-test, CI on every bridge change);

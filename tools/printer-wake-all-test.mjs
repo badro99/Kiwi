@@ -10,7 +10,8 @@
  * la commande va toucher : la caisse et chaque poste lié (cuisine, bar), en UN
  * seul dépôt. Chaque imprimante qui a imprimé ou a été réveillée dans la
  * dernière minute est sautée, si bien qu'ajouter dix articles ne coûte qu'un
- * appel. Sur l'appli iPad, qui parle aux imprimantes en direct, rien ne part.
+ * appel. L'appli iPad, qui parle aux imprimantes en direct, frappe elle-même à
+ * chacune (25 déc. 2026, tools/print-ipad-printers-test.mjs) : rien ne part au serveur.
  * Avec un pont local, le réveil reste local : aucune requête vers le serveur.
  * ═══════════════════════════════════════════════════════════════════════════ */
 import assert from 'node:assert/strict';
@@ -46,7 +47,7 @@ function world({ bridge = false, socket = false, stations = { profiles: [KITCHEN
     if (/\/api\/print\/jobs/.test(url)) return json({ ok: true, id: 'pj_' + calls.length });
     return json({ ok: false }, 404);
   };
-  const sent = [];
+  const sent = [], knocked = [];
   const sandbox = {
     console, JSON, Math, String, Number, Object, Array, Error, RegExp, Promise, Uint8Array, Date: FakeDate,
     setTimeout: (fn, ms) => (ms > 1000 ? 1 : setTimeout(fn, 0)), clearTimeout() {},
@@ -61,7 +62,7 @@ function world({ bridge = false, socket = false, stations = { profiles: [KITCHEN
   sandbox.KiwiEscPos = { toB64: (b) => Buffer.from(b).toString('base64') };
   if (socket) {
     sandbox.Capacitor = { isNativePlatform: () => true, isPluginAvailable: () => true,
-      Plugins: { KiwiPrinterSocket: { send: (o) => { sent.push(o); return Promise.resolve({ ok: true, bytes: 3 }); } } } };
+      Plugins: { KiwiPrinterSocket: { send: (o) => { sent.push(o); return Promise.resolve({ ok: true, bytes: 3 }); }, probe: (o) => { knocked.push(o); return Promise.resolve({ ok: true, ms: 8 }); } } } };
   }
   vm.createContext(sandbox);
   vm.runInContext(SOURCE, sandbox, { filename: 'transports.js' });
@@ -73,7 +74,7 @@ function world({ bridge = false, socket = false, stations = { profiles: [KITCHEN
   });
   const relayWakes = () => calls.filter((c) => /\/api\/print\/jobs/.test(c.url) && c.body && c.body.kind === 'wake');
   const localWakes = () => calls.filter((c) => /\/kiwi\/wake/.test(c.url));
-  return { t, calls, sent, relayWakes, localWakes, tick: (ms) => { now += ms; }, emit: (type) => sandbox.dispatchEvent(new sandbox.CustomEvent(type, {})) };
+  return { t, calls, sent, knocked, relayWakes, localWakes, tick: (ms) => { now += ms; }, emit: (type) => sandbox.dispatchEvent(new sandbox.CustomEvent(type, {})) };
 }
 const ips = (body) => (body.targets || [body.target]).map((x) => x.ip);
 
@@ -125,12 +126,18 @@ const ips = (body) => (body.targets || [body.target]).map((x) => x.ip);
   ok(w.relayWakes().length === 1 && JSON.stringify(ips(w.relayWakes()[0].body)) === JSON.stringify([CAISSE.ip]), 'no bound station: only the counter printer wakes');
 }
 
-// 7 · Appli iPad avec la prise native : elle parle à l'imprimante en direct, aucun réveil.
+// 7 · Appli iPad avec la prise native : elle frappe elle-même à chaque imprimante de la commande, sans le serveur.
 {
   const w = world({ socket: true });
   const r = await w.t.wakePrinter();
-  ok(w.relayWakes().length === 0 && w.localWakes().length === 0, 'the native app sends no wake at all');
-  ok(r && r.ok && r.skipped === 'socket', `and says why → ${JSON.stringify(r)}`);
+  ok(w.relayWakes().length === 0 && w.localWakes().length === 0, 'the native app never wakes through the server');
+  ok(JSON.stringify(w.knocked.map((k) => k.host)) === JSON.stringify([CAISSE.ip, KITCHEN.ip, BAR.ip]), `it knocks at the counter, kitchen and bar, not at the unbound one → ${w.knocked.map((k) => k.host)}`);
+  ok(r && r.ok && r.via === 'socket' && r.count === 3, `and answers for the three → ${JSON.stringify(r)}`);
+  for (let i = 0; i < 10; i++) { w.tick(3000); await w.t.wakePrinter(); }
+  ok(w.knocked.length === 3, `ten more items in the minute knock at nobody (got ${w.knocked.length})`);
+  w.tick(31000);
+  await w.t.wakePrinter();
+  ok(w.knocked.length === 6 && w.sent.length === 0, 'a minute later the order knocks once more, and nothing was ever written');
 }
 
 // 8 · Pont local présent : le réveil reste sur 127.0.0.1, une imprimante après l'autre, zéro requête serveur.
@@ -174,4 +181,4 @@ const ips = (body) => (body.targets || [body.target]).map((x) => x.ip);
   ok(/kiwi:sale-activity/.test(fn4(kit, 'tillKitPayShare')), 'restaurant 2027: paying one share announces sale activity');
 }
 
-console.log(`✓ printer wake: ${n} checks (one request for every printer of the order, a minute of memory per printer, nothing on the native app)`);
+console.log(`✓ printer wake: ${n} checks (one request for every printer of the order, a minute of memory per printer, the native app knocks by itself)`);

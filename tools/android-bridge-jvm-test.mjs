@@ -115,6 +115,10 @@ public class Harness {
     t.setDaemon(true); t.start();
     return ss;
   }
+  static void drain(final ServerSocket ss, final ByteArrayOutputStream sink) {
+    Thread t = new Thread(() -> { try { while (true) { final Socket s = ss.accept(); new Thread(() -> { try { InputStream in = s.getInputStream(); byte[] b = new byte[8192]; int n; while ((n = in.read(b)) >= 0) synchronized (sink) { sink.write(b, 0, n); } } catch (Exception e) {} }).start(); } } catch (Exception e) {} });
+    t.setDaemon(true); t.start();
+  }
   public static void main(String[] a) throws Exception {
     ServerSocket good = new ServerSocket(0);
     final ByteArrayOutputStream got = new ByteArrayOutputStream();
@@ -138,7 +142,55 @@ public class Harness {
     ServerSocket closed = new ServerSocket(0); int cp = closed.getLocalPort(); closed.close();
     r = timed(() -> RelayClient.print(job("127.0.0.1", cp, new byte[] { 27, 64 })));
     ok("failed".equals(r[0]) && String.valueOf(r[3]).startsWith("printer-unreachable"), "a refused printer fails (nothing sent, the server requeues)");
-    ok((long) r[2] < 3000, "a refused printer fails at once (" + r[2] + " ms)");
+    ok((long) r[2] < 3500, "a refused printer fails within its short patience (" + r[2] + " ms)");
+    r = timed(() -> RelayClient.print(job("127.0.0.1", cp, new byte[] { 27, 64 })));
+    ok("failed".equals(r[0]) && (long) r[2] < 500, "the next ticket does not wait behind a printer known to be off (" + r[2] + " ms)");
+
+    // Another device holds the printer: it refuses, then is free 1.2 s later (25 Dec 2026).
+    ServerSocket seat = new ServerSocket(0); int lp = seat.getLocalPort(); seat.close();
+    final ByteArrayOutputStream gotLate = new ByteArrayOutputStream();
+    Thread opener = new Thread(() -> { try { Thread.sleep(1200); drain(new ServerSocket(lp), gotLate); } catch (Exception e) {} });
+    opener.setDaemon(true); opener.start();
+    byte[] slip = "BON CUISINE".getBytes("US-ASCII");
+    r = timed(() -> RelayClient.print(job("127.0.0.1", lp, slip)));
+    Thread.sleep(200);
+    ok("printed".equals(r[0]), "a printer busy for a moment gets its ticket instead of a 10 s round trip (" + r[0] + ", " + r[2] + " ms)");
+    synchronized (gotLate) { ok(count(gotLate.toByteArray(), slip) == 1, "and once only"); }
+
+    // Asleep: the first connection request is lost, a fresh one is answered (25 Dec 2026).
+    RelayClient.connectMs = 600;
+    final int[] lost = { 1 }, tries = { 0 };
+    RelayClient.newSocket = () -> new Socket() {
+      @Override public void connect(SocketAddress at, int ms) throws IOException {
+        tries[0]++;
+        if (lost[0]-- > 0) { try { Thread.sleep(ms); } catch (InterruptedException e) {} throw new SocketTimeoutException("connect timed out"); }
+        super.connect(at, ms);
+      }
+    };
+    final ByteArrayOutputStream gotSleepy = new ByteArrayOutputStream();
+    ServerSocket sleepy = new ServerSocket(0); drain(sleepy, gotSleepy);
+    r = timed(() -> RelayClient.print(job("127.0.0.1", sleepy.getLocalPort(), slip)));
+    Thread.sleep(200);
+    ok("printed".equals(r[0]) && tries[0] == 2 && (long) r[2] < 1500, "a sleeping printer that misses the first connection prints on the second (" + r[0] + ", " + tries[0] + " tries, " + r[2] + " ms)");
+    synchronized (gotSleepy) { ok(count(gotSleepy.toByteArray(), slip) == 1, "and once only"); }
+    // Really off: two tries for the first ticket, none for its neighbours of the same round (the server
+    // hands out five at a time), then one per round: the other printers do not wait behind it.
+    ok(RelayClient.justTriedMs == 3000 && RelayClient.connectMs == 600, "a printer that just failed is left alone for 3 s in the shipped app (" + RelayClient.justTriedMs + ")");
+    RelayClient.justTriedMs = 400;
+    ServerSocket off = new ServerSocket(0); lost[0] = 99; tries[0] = 0;
+    r = timed(() -> RelayClient.print(job("127.0.0.1", off.getLocalPort(), slip)));
+    ok("failed".equals(r[0]) && tries[0] == 2 && (long) r[2] < 2000, "a printer that is off fails after two tries, nothing sent (" + tries[0] + " tries, " + r[2] + " ms)");
+    tries[0] = 0; String offWhy = String.valueOf(r[3]);
+    r = timed(() -> RelayClient.print(job("127.0.0.1", off.getLocalPort(), slip)));
+    ok("failed".equals(r[0]) && tries[0] == 0 && (long) r[2] < 100 && offWhy.equals(r[3]), "its neighbour goes back to the queue at once, with the same reason (" + tries[0] + " tries, " + r[2] + " ms, " + r[3] + ")");
+    Thread.sleep(450);
+    r = timed(() -> RelayClient.print(job("127.0.0.1", off.getLocalPort(), slip)));
+    ok("failed".equals(r[0]) && tries[0] == 1, "then one try per round until it answers (" + tries[0] + ")");
+    Thread.sleep(450);
+    lost[0] = 0; tries[0] = 0; drain(off, gotSleepy);
+    r = timed(() -> RelayClient.print(job("127.0.0.1", off.getLocalPort(), slip)));
+    ok("printed".equals(r[0]), "and it prints as soon as it is back");
+    RelayClient.newSocket = Socket::new; RelayClient.connectMs = 4000; RelayClient.justTriedMs = 3000;
 
     final Object[][] box = new Object[1][];
     Thread w = new Thread(() -> box[0] = timed(() -> RelayClient.print(job("127.0.0.1", stuck.getLocalPort(), big))));
@@ -161,7 +213,7 @@ public class Harness {
     ServerSocket pa = talkingPrinter(gotA), pb = talkingPrinter(gotB);
     // Second loopback address so the two printers differ by IP, as on a counter.
     String ipB = "127.0.0.2";
-    try { new Socket(ipB, pb.getLocalPort()).close(); } catch (Exception e) { ipB = "127.0.0.1"; }
+    try (Socket try2 = new Socket()) { try2.connect(new InetSocketAddress(ipB, pb.getLocalPort()), 400); } catch (Exception e) { ipB = "127.0.0.1"; }   // macOS 27 laisse la demande sans réponse 75 s
     final String ipb = ipB;
     byte[] kitchen = new byte[] { 27, 64, 'K', 'I', 'T' }, bill = new byte[] { 27, 64, 'B', 'I', 'L', 'L' };
     r = timed(() -> RelayClient.print(job("127.0.0.1", pa.getLocalPort(), kitchen)));

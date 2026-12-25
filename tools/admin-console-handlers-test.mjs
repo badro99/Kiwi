@@ -213,9 +213,10 @@ console.log('\noperators · codes opérateur, accès et refus');
   ok('retrait sans id : 400 id-required', (await rest(await opsDelete({ request: req('/api/admin/operators', { method: 'DELETE', cookie: cookies.op }), env: f.env }))).body.error === 'id-required');
   ok('id inconnu : 200 sans trace ni suppression', (await opsDelete({ request: req('/api/admin/operators?id=op-unknown', { method: 'DELETE', cookie: cookies.op }), env: f.env })).status === 200 && count() === 2 && f.sql.prepare("SELECT COUNT(*) AS n FROM account_audit WHERE action = 'operator-delete'").get().n === 0);
 
-  // Deux retraits à la fois quand il en reste deux : au moins un code survit.
+  // Deux retraits à la fois quand il en reste deux : au moins un code survit. Machine chargée, le premier retrait finit avant que
+  // le second lise son cookie : il est alors refusé d'entrée (403) au lieu de l'être sur le dernier code (409).
   const both = await Promise.all(['money-operator', made.body.operator.id].map((id) => opsDelete({ request: req('/api/admin/operators?id=' + id, { method: 'DELETE', cookie: cookies.op }), env: f.env }).then((r) => r.status)));
-  ok('deux retraits simultanés ne vident pas la table', count() === 1 && both.includes(409), both.join() + ' / ' + count());
+  ok('deux retraits simultanés ne vident pas la table', count() === 1 && both.some((status) => status === 409 || status === 403), both.join() + ' / ' + count());
   const deleted = f.sql.prepare("SELECT COUNT(*) AS n FROM account_audit WHERE action = 'operator-delete'").get().n;
   ok('un seul retrait est au journal', deleted === 1, String(deleted));
   // Le code retiré ne passe plus la garde tout de suite, sans attendre l'expiration du cookie.

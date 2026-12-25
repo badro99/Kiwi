@@ -163,6 +163,28 @@ ok(tillToasts.length > 60, 'the till hands ' + tillToasts.length + ' phrases to 
 const missingToasts = untranslated(tillToasts);
 ok(missingToasts.length === 0, 'till phrases without English or Arabic: ' + missingToasts.join(' | '));
 
+// C bis · the printing alerts: printer off or busy, slip not printed, nobody printing the orders (25 Dec 2026).
+const alertFiles = ['assets/printer-health.js', 'assets/kitchen-print-queue.js', 'assets/printer/transports.js', 'assets/printer-bridge.js'];
+const toastWords = (file) => calls(file, (c) => /KiwiCaisseToast$|^fallbackNotice$/.test(calleeText(c)))
+  .flatMap(({ call }) => [call.arguments[0], call.arguments[3]].filter(Boolean).flatMap(samples));
+/* The reason written between brackets in « ne répond pas (…) ». */
+const reasonWords = (file) => {
+  const out = [];
+  (function walk(node, inside) {
+    const here = inside || (ts.isFunctionDeclaration(node) && node.name && node.name.text === 'relayWhy');
+    if (here && ts.isReturnStatement(node) && node.expression) {
+      const last = ts.isBinaryExpression(node.expression) ? node.expression.right : node.expression;
+      out.push(...samples(last));
+    }
+    ts.forEachChild(node, (child) => walk(child, here));
+  })(parse(file), false);
+  return out;
+};
+const alertPhrases = [...new Set(alertFiles.flatMap((file) => [...phrasesOf(file), ...toastWords(file), ...reasonWords(file)]))];
+ok(alertPhrases.length > 40, 'the printing alerts hand ' + alertPhrases.length + ' phrases to the dictionary');
+const missingAlerts = untranslated(alertPhrases);
+ok(missingAlerts.length === 0, 'printing alerts without English or Arabic: ' + missingAlerts.join(' | '));
+
 // D · end to end: a till set to English or Arabic asks in that language.
 for (const [lang, french, expected] of [
   ['en', 'Annuler le partage ?', 'Cancel the split?'],

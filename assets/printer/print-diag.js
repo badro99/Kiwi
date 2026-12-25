@@ -9,7 +9,8 @@
  * Toutes les minutes, tant que la caisse est à l'écran, l'état de la file
  * (KiwiKitchenPrint.diag : bons en attente, erreurs, derniers passages, rien du
  * contenu des bons) part au document « printdiag » du commerce, une entrée par
- * appareil. Rien ne part si rien n'a changé, sauf un signe de vie toutes les
+ * appareil. L'appli iPad y ajoute ses envois directs : sortis, sauvés au second
+ * essai, imprimantes muettes (25 déc. 2026). Rien ne part si rien n'a changé, sauf un signe de vie toutes les
  * 5 min. Une entrée de plus de 12 h est retirée à l'écriture suivante.
  */
 (function () {
@@ -77,6 +78,7 @@
     try { d = K.diag(); } catch (e) { d = { error: String(e && e.message || e).slice(0, 120) }; }
     d.native = native();
     d.routing = routing();
+    try { d.lines = window.KiwiPrinter.ping.lines() || undefined; } catch (_) {}
     d.stamps = stamps();
     d.storage = storageUse();
     d.name = String((window.KiwiNative && window.KiwiNative.deviceName) || document.title || '').slice(0, 60);
@@ -84,7 +86,7 @@
   }
   /* Ce qui compte pour dire « ça a changé » : pas l'horloge des bons. */
   function keyOf(d) {
-    return JSON.stringify([d.hub, d.running, d.lastError, d.recoverable, d.routing, d.stamps,
+    return JSON.stringify([d.hub, d.running, d.lastError, d.recoverable, d.routing, d.stamps, d.lines && [d.lines.rescued, d.lines.silent, d.lines.down],
       (d.jobs || []).map(function (j) { return [j.id, j.tries, j.err, j.uncertain, j.relay]; }),
       (d.log || []).slice(-1)]);
   }

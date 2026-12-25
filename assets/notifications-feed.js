@@ -38,6 +38,7 @@
       'print-incident': {
         offline: ['Pont d’impression hors ligne', 'Une caisse a envoyé un ticket et aucun pont d’impression n’a répondu. Vérifiez la tablette du pont et l’imprimante.'],
         stuck: ['Impression bloquée', 'Un ticket a été pris par le pont sans être imprimé. Vérifiez le papier et que l’imprimante est allumée.'],
+        direct: ['Imprimante injoignable', 'Une imprimante n’a pas répondu à la caisse. Vérifiez qu’elle est allumée, puis que la caisse et l’imprimante sont sur le même Wi-Fi.'],
       },
       'print-failed': ['{n} ticket non imprimé', '{n} tickets non imprimés', 'L’imprimante n’a pas répondu.'],
       'till-offline': ['Une caisse ne répond plus', '{n} appareils ne répondent plus', 'Silencieux depuis plus de 10 minutes.', '« {label} » est silencieux depuis plus de 10 minutes.'],
@@ -75,6 +76,7 @@
       'print-incident': {
         offline: ['Print bridge offline', 'A till sent a ticket and no print bridge answered. Check the bridge tablet and the printer.'],
         stuck: ['Printing stuck', 'The bridge took a ticket without printing it. Check the paper and that the printer is on.'],
+        direct: ['Printer unreachable', 'A printer did not answer the till. Check that it is on, then that the till and the printer are on the same Wi-Fi.'],
       },
       'print-failed': ['{n} ticket not printed', '{n} tickets not printed', 'The printer did not answer.'],
       'till-offline': ['A till stopped answering', '{n} devices stopped answering', 'Silent for more than 10 minutes.', '“{label}” has been silent for more than 10 minutes.'],
@@ -112,6 +114,7 @@
       'print-incident': {
         offline: ['جسر الطباعة غير متصل', 'أرسل صندوق تذكرة ولم يستجب أي جسر طباعة. تحقق من لوحة الجسر ومن الطابعة.'],
         stuck: ['الطباعة متوقفة', 'أخذ الجسر تذكرة دون طباعتها. تحقق من الورق ومن أن الطابعة مشغّلة.'],
+        direct: ['لا يمكن الوصول إلى الطابعة', 'لم تستجب إحدى الطابعات للصندوق. تأكد من أنها مشغّلة، ثم من أن الصندوق والطابعة على شبكة الواي فاي نفسها.'],
       },
       'print-failed': ['{n} تذكرة لم تُطبع', '{n} تذاكر لم تُطبع', 'الطابعة لم تستجب.'],
       'till-offline': ['صندوق توقف عن الاستجابة', '{n} أجهزة توقفت عن الاستجابة', 'صامت منذ أكثر من 10 دقائق.', '«{label}» صامت منذ أكثر من 10 دقائق.'],

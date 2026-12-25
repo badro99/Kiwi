@@ -84,6 +84,7 @@ ok('le bon sorti a quitté la file', !d.jobs.some((j) => /o111/.test(j.id)));
 /* ── print-diag.js : une entrée par appareil dans « printdiag » ── */
 const diagSrc = fs.readFileSync(path.join(ROOT, 'assets/printer/print-diag.js'), 'utf8');
 const posts = [];
+const direct = { sent: 7, rescued: 2, silent: 0, down: [] };   // l'appli iPad : transports.js › ping.lines
 let stored = { ok: true, rev: 3, data: { diag: { other: { at: now - 60000, hub: false }, stale: { at: now - 13 * 3600000 } } } };
 const dctx = {
   console, Promise, Date: FakeDate, JSON, Math, Object, Array, String, Number, RegExp,
@@ -95,7 +96,7 @@ const dctx = {
   setTimeout: () => 0, setInterval: () => 0,
   KiwiKitchenRelay: { merchant: () => 'browse' },
   KiwiKitchenPrint: K,
-  KiwiPrinter: { getStationConfig: () => ({ profiles: [{}, {}, {}], bindings: { st_1: 'a', st_27: 'b' } }) },
+  KiwiPrinter: { getStationConfig: () => ({ profiles: [{}, {}, {}], bindings: { st_1: 'a', st_27: 'b' } }), ping: { lines: () => ({ ...direct }) } },
   fetch: (url, init) => {
     if (init && init.method === 'POST') { posts.push(JSON.parse(init.body)); return Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true, rev: 4 }) }); }
     return Promise.resolve({ ok: true, json: () => Promise.resolve(stored) });
@@ -115,6 +116,15 @@ ok('les noms et les tailles, jamais le contenu', !JSON.stringify(sent).includes(
 dctx.KiwiPrintDiag.tick();
 await wait(30);
 ok('rien ne repart quand rien n’a changé', posts.length === 1, String(posts.length));
+ok('l’entrée compte les bons envoyés en direct et ceux sauvés au second essai', sent && sent.data.diag.kid_ipad.lines && sent.data.diag.kid_ipad.lines.sent === 7 && sent.data.diag.kid_ipad.lines.rescued === 2);
+direct.sent = 8;
+dctx.KiwiPrintDiag.tick();
+await wait(30);
+ok('un bon de plus ne fait pas un envoi de plus', posts.length === 1, String(posts.length));
+direct.silent = 1; direct.down = ['192.168.11.100:9100'];
+dctx.KiwiPrintDiag.tick();
+await wait(30);
+ok('une imprimante devenue muette part tout de suite, avec son adresse', posts.length === 2 && posts[1].data.diag.kid_ipad.lines.down[0] === '192.168.11.100:9100', String(posts.length));
 
 const store = fs.readFileSync(path.join(ROOT, 'functions/api/store.js'), 'utf8');
 ok('le serveur accepte le document printdiag', /printdiag: \{ keys: \['diag'\], max: \d+ \}/.test(store));

@@ -94,7 +94,7 @@ git push https://github.com/badro99/Kiwi.git main
 
 Sur la tablette : télécharger l'APK depuis kiwi-os.com, **installer par-dessus**
 (sauf ce passage unique de 1.0.0 à 1.0.4), accepter « Ignorer les optimisations de batterie »,
-vérifier que l'application affiche **1.0.8**. Depuis la 1.0.5, une tablette au repos
+vérifier que l'application affiche la version publiée (`ANDROID_BRIDGE_LATEST` dans `functions/api/print/_watch.js`). Depuis la 1.0.5, une tablette au repos
 n'interroge plus kiwi-os.com qu'une fois toutes les 5 s, comme le pont de bureau. Depuis
 la 1.0.6, une imprimante qui n'avale plus ses données ne bloque plus le pont : chaque
 écriture a 8 s, une imprimante injoignable est rendue au serveur qui retente le ticket,
@@ -137,6 +137,23 @@ octets. `print-watch-test` refuse un commit où l'empreinte, la taille ou la ver
 inscrite dans l'APK ne suivent pas le fichier publié : une empreinte fausse ferait
 refuser chaque téléchargement par toutes les tablettes.
 
+**1.0.12 (25 décembre 2026)** · trois causes de panne en moins :
+- **le pont ne s'arrête plus tout seul.** Le service était déclaré « synchro de données »
+  (`dataSync`) : à partir d'Android 15, le système l'arrête après 6 h en arrière-plan et
+  refuse qu'il démarre avec la tablette, donc plus rien ne sort tant que personne n'ouvre
+  l'app. Il est maintenant déclaré « appareil connecté » (`connectedDevice`, une
+  imprimante du réseau), sans limite de durée et autorisé au démarrage ;
+- **une imprimante endormie ou occupée est retentée tout de suite.** Le ticket repartait au
+  serveur, qui ne le rendait que 10 s plus tard. Le pont rouvre une connexion neuve si
+  l'imprimante n'a pas répondu, insiste 2,5 s si elle sert une autre caisse, et ne fait
+  qu'un essai par tour vers une imprimante déjà connue muette : cinq bons pour une
+  imprimante éteinte retenaient les autres imprimantes 25 s, c'est 4 s ;
+- **les mises à jour suivantes s'installent vraiment seules sur Android 12 et plus** : il
+  manquait l'autorisation `UPDATE_PACKAGES_WITHOUT_USER_ACTION`. Le passage de 1.0.8,
+  1.0.9, 1.0.10 ou 1.0.11 à 1.0.12 demande encore **un appui** sur la notification
+  « Kiwi Print Bridge 1.0.12 prêt », ensuite plus rien (Pasta Corner : Blackview
+  Tab 18, livrée sous Android 13). Android 8 à 11 demande cet appui à chaque version.
+
 **1.0.11 (9 décembre 2026)** · un acquittement qui ne passe pas (Wi-Fi qui saute
 juste après l'impression) n'est plus perdu. Le pont le garde sur la tablette
 (100 au plus, 15 minutes) et le renvoie avant de prendre les tickets suivants. Un
@@ -170,6 +187,16 @@ récupéré plus de 15 s après son envoi, ou déposé sans pont en ligne. Une t
 commerce et par journée de service, un courriel à l'ouverture et à la réouverture.
 Voir `functions/api/print/_watch.js`. La page Santé de Kiwi compte ces alertes et les
 tickets « incertains ».
+
+Depuis le 25 décembre 2026, l'alerte dit la vraie cause. « Imprimante injoignable ·
+<commerce> » : le pont répond, mais pas l'imprimante (avec son adresse et, si la tablette
+est passée sur un autre Wi-Fi, les deux réseaux), ou l'appli iPad, qui imprime sans pont,
+a raté deux essais directs. « Pont hors ligne » ne sort plus que si aucun pont ne répond.
+
+**Mesurer un commerce qui imprime en direct depuis l'iPad** (Browse) : l'état de chaque
+caisse, document `printdiag`, porte `lines` : `sent` bons sortis en direct, `rescued` ceux
+sauvés par le second essai (ils auraient raté avant), `silent` le nombre de fois où une
+imprimante est devenue muette, `down` celles qui le sont encore. Zéro raté = `silent` à 0.
 
 ---
 

@@ -79,7 +79,10 @@ final class SocketAttempt {
                 // stops the till from searching for its printer (Jon's Burgers).
                 let mapped = SocketAttempt.localNetworkDenied(connection) ? SocketAttempt.denied : SocketAttempt.map(error)
                 self.waitingOutcome = mapped
-                if mapped.0 == "local-network-denied" {
+                // A printer holds one connection at a time and refuses the next. The
+                // answer is final: waiting out the timer only kept the ticket 4 s
+                // longer before the till's second try (until 25 Dec 2026).
+                if mapped.0 == "local-network-denied" || mapped.0 == "refused" {
                     finish(ok: false, code: mapped.0, message: mapped.1)
                 }
             case .failed(let error):

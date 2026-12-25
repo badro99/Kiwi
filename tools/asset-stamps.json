@@ -364,12 +364,12 @@
     "sha": "47aeca251cbe33ba"
   },
   "assets/caisse-lang-words.js": {
-    "v": "26",
-    "sha": "63f6d9677724c005"
+    "v": "27",
+    "sha": "bfe852c518947137"
   },
   "assets/caisse-lang.js": {
-    "v": "292",
-    "sha": "1d6bbe29ce2c0dfb"
+    "v": "293",
+    "sha": "b0e1e1c9c46afad1"
   },
   "assets/caisse-link.js": {
     "v": "31",
@@ -1692,8 +1692,8 @@
     "sha": "2fa3f8d70f03497d"
   },
   "assets/kitchen-print-queue.js": {
-    "v": "61",
-    "sha": "f4f9ebd3ceafb42e"
+    "v": "62",
+    "sha": "8cf30b4c455814bc"
   },
   "assets/kitchen-relay.js": {
     "v": "29",
@@ -1972,8 +1972,8 @@
     "sha": "b1f3397513b77a93"
   },
   "assets/notifications-feed.js": {
-    "v": "17",
-    "sha": "663b5c9ac012e2d3"
+    "v": "18",
+    "sha": "602d1987e9acfd42"
   },
   "assets/offline-db.js": {
     "v": "15",
@@ -2280,8 +2280,8 @@
     "sha": "642cfa4fb5362626"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "689",
-    "sha": "d8fc9e698e331f1e"
+    "v": "690",
+    "sha": "86ef25b03f9645ba"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3076,12 +3076,12 @@
     "sha": "7a261ea17ba2f9c2"
   },
   "assets/printer-bridge.js": {
-    "v": "128",
-    "sha": "9e12abbb510b81f0"
+    "v": "129",
+    "sha": "c864222851689fc2"
   },
   "assets/printer-health.js": {
-    "v": "3",
-    "sha": "331149bdbb3a9d11"
+    "v": "5",
+    "sha": "a70226c28443f990"
   },
   "assets/printer/pairing-lang.js": {
     "v": "36",
@@ -3092,8 +3092,8 @@
     "sha": "c1622f39d07b1a21"
   },
   "assets/printer/print-diag.js": {
-    "v": "4",
-    "sha": "b88176cf12ebe213"
+    "v": "5",
+    "sha": "ea7814fcba502944"
   },
   "assets/printer/station-backup.js": {
     "v": "7",
@@ -3104,8 +3104,8 @@
     "sha": "cf81f15ad3011a8f"
   },
   "assets/printer/transports.js": {
-    "v": "22",
-    "sha": "d6f5b5bdfe9e0528"
+    "v": "26",
+    "sha": "d5438c242bf255e1"
   },
   "assets/procurement.js": {
     "v": "10",

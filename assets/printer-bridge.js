@@ -466,8 +466,9 @@
       if (window.Kiwi && window.Kiwi.toast) { window.Kiwi.toast(msg); return; }
       var el = document.createElement('div');
       el.textContent = msg;
-      el.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#0A0F0D;color:#F7F5F0;padding:10px 18px;border-radius:10px;z-index:99999;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.35);';
-      document.body.appendChild(el);
+      var stack = document.getElementById('toast-stack');   // la caisse : empilé avec les alertes, jamais par-dessus leurs boutons
+      if (stack) el.className = 'toast is-warn'; else el.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#0A0F0D;color:#F7F5F0;padding:10px 18px;border-radius:10px;z-index:99999;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.35);';
+      (stack || document.body).appendChild(el);
       setTimeout(function () { try { el.remove(); } catch (_) {} }, 4500);
     } catch (_) {}
   }
@@ -486,21 +487,21 @@
        confondrait avec le dépôt qui vient d'échouer. */
     var ref = (options && options.clientRef) || '';
     if (target) {
-      /* Le bon sort au comptoir quand l'imprimante du poste ne répond pas. L'avis ne part qu'une fois le
-         papier accepté là-bas : avant (24 déc. 2026) il l'annonçait d'avance, deux à quatre fois par
-         commande, même quand rien ne sortait nulle part. S'il ne sort pas, la file le dit elle-même. */
+      /* Le poste n'a pas imprimé : son bon sort à la caisse. L'avis ne part qu'une fois le papier accepté là-bas
+         (24 et 25 déc. 2026 : il l'annonçait d'avance, à chaque essai, même quand rien ne sortait nulle part), et un
+         envoi coupé en route n'est jamais refait : il a pu sortir. S'il ne sort pas, la file le dit elle-même. */
+      var known = function (r) { return !!(r && (r.ok || r.uncertain)); };
       var toCounter = function (why) {
-        var caisseTarget = resolveStationTarget('caisse', options && options.merchant);
-        var plain = function () { return printBytes(bytes); };
-        return printBytesToTarget(bytes, caisseTarget || null, ref ? ref + '.fb' : '').then(function (cRes) {
-          return cRes && (cRes.ok || cRes.uncertain) ? Object.assign({}, cRes, { fallback: true, originalReason: why }) : plain();
-        }, plain).then(function (out) {
-          if (out && out.ok) counterNotice((o && o.title) || stationId || '');
-          return out;
-        });
+        var told = function (r) {
+          if (r && r.ok) counterNotice((o && o.title) || stationId || '');
+          return known(r) ? Object.assign({}, r, { fallback: true, originalReason: why }) : r;
+        };
+        var byDefault = function () { return printBytes(bytes).then(told); };
+        return printBytesToTarget(bytes, resolveStationTarget('caisse', options && options.merchant) || null, ref ? ref + '.fb' : '')
+          .then(function (r) { return known(r) ? told(r) : byDefault(); }, byDefault);
       };
       return printBytesToTarget(bytes, target, ref).then(function (res) {
-        return res && (res.ok || res.uncertain) ? res : toCounter(res && res.reason);
+        return known(res) ? res : toCounter(res && res.reason);
       }, function (err) { return toCounter(err && err.message); });
     }
     return printBytes(bytes);

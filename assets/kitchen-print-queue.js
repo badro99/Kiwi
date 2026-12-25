@@ -172,16 +172,17 @@
     var m = merchant();
     if (!m || m === 'unpaired') return Promise.resolve({ arbitrated: false });
     try { if (typeof fetch !== 'function') return Promise.resolve({ arbitrated: false }); } catch (_) { return Promise.resolve({ arbitrated: false }); }
+    var via = enabled ? printPath() : '';
     remote.pending = import('./request-deadline.mjs').then(function (net) { return net.deadlineFetch('/api/store' + hubQS(), { credentials: 'same-origin' }); })
       .then(function (r) { return r.json().catch(function () { return null; }); })
       .then(function (read) {
         var rev = Number(read && read.rev) || 0;
         remote.rev = rev;
-        return import('./request-deadline.mjs').then(function (net) { return net.deadlineFetch('/api/store', {
+        return Promise.all([import('./request-deadline.mjs'), via]).then(function (ready) { return ready[0].deadlineFetch('/api/store', {
           method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             feature: HUB_FEATURE, merchant: m, baseRev: rev,
-            data: { hub: enabled ? { deviceId: deviceId(), name: deviceName() } : null },
+            data: { hub: enabled ? { deviceId: deviceId(), name: deviceName(), via: ready[1] || undefined } : null },
           }),
         }); }).then(function (r) {
           return r.json().catch(function () { return null; }).then(function (j) { return { status: r.status, j: j }; });
@@ -196,7 +197,7 @@
         }
         if (j && (j.error === 'print-hub-taken' || j.error === 'print-hub-held')) {
           remote.holder = j.holder || null;
-          return { arbitrated: true, granted: false, holder: j.holder || null };
+          return { arbitrated: true, granted: false, holder: j.holder || null, why: j.why || '' };
         }
         /* `stale` : une autre caisse a écrit entre notre lecture et notre
            écriture. C'est précisément la course qu'on cherchait à fermer — on
@@ -212,6 +213,9 @@
       .finally(function () { remote.pending = null; });
     return remote.pending;
   }
+  /* Le serveur ne confie pas les commandes à une caisse qui n'a que le pont pour imprimer quand aucun
+     pont ne répond (functions/api/print/_hub-lease.js) : on lui dit donc par où passe le papier. */
+  function printPath() { try { return Promise.resolve(window.KiwiPrinter.ping.path()).catch(function () { return ''; }); } catch (_) { return Promise.resolve(''); } }
   function deviceName() {
     try { return String((window.KiwiNative && window.KiwiNative.deviceName) || document.title || '').slice(0, 60); } catch (_) { return ''; }
   }
@@ -232,7 +236,11 @@
       put(HUB_KEY, JSON.stringify({ enabled: false, merchant: c2.merchant, deviceId: c2.deviceId, updatedAt: Date.now(), expiresAt: 0 }));
       record('hub-refused', null, { error: 'print-hub-taken' });
       try {
-        if (window.KiwiCaisseToast) window.KiwiCaisseToast(
+        if (r.why === 'no-bridge') window.KiwiCaisseToast(
+          'Cette caisse ne peut pas imprimer les commandes', 9000, 'warn',
+          'Aucun pont d’impression ne répond. Vérifiez la tablette du pont, puis réessayez.'
+        );
+        else if (window.KiwiCaisseToast) window.KiwiCaisseToast(
           'Une autre caisse imprime déjà', 5200, 'warn',
           (r.holder && r.holder.name ? r.holder.name : 'Un autre appareil') + ' tient l’impression : désactivez-la là-bas d’abord.'
         );
@@ -487,15 +495,18 @@
   function warnNoHub(plan, options) {
     var now = Date.now(), at = jobTime(plan);
     if (now - at > 10 * 60 * 1000) return;
-    if (remote.holder && remote.holder.deviceId && Number(remote.holder.expiresAt || 0) > now) return;
-    strays = strays.filter(function (x) { return now - jobTime(x.plan) < 10 * 60 * 1000; }).concat({ plan: plan, options: options }).slice(-20);
+    var held = remote.holder && remote.holder.deviceId && Number(remote.holder.expiresAt || 0) > now;
+    if (held && !remote.holder.asleep) return;
+    if (!held) strays = strays.filter(function (x) { return now - jobTime(x.plan) < 10 * 60 * 1000; }).concat({ plan: plan, options: options }).slice(-20);
     if (now - lastNoHubWarnAt < 5 * 60 * 1000) return;
     lastNoHubWarnAt = now;
-    if (printerReady() && mountRecoveryToast(tr('Commande serveur non imprimée'), tr('Aucune caisse n’imprime les commandes des serveurs.'), function () { return actionButton('Imprimer ici', printStraysHere); }, 30000)) return;
+    /* En veille, l'appareil sortira ses bons lui-même au réveil : « Imprimer ici » les sortirait deux fois. */
+    if (!held && printerReady() && mountRecoveryToast(tr('Commande serveur non imprimée'), tr('Aucune caisse n’imprime les commandes des serveurs.'), function () { return actionButton('Imprimer ici', printStraysHere); }, 30000)) return;
     try {
       if (window.KiwiCaisseToast) window.KiwiCaisseToast(
         'Commande serveur non imprimée', 9000, 'warn',
-        'Aucune caisse n’imprime les commandes des serveurs. Imprimante › « Faire de ce poste le hub d’impression ».'
+        held ? 'L’appareil qui imprime les commandes est en veille. Rouvrez Kiwi dessus : elle sortira toute seule.'
+          : 'Aucune caisse n’imprime les commandes des serveurs. Imprimante › « Faire de ce poste le hub d’impression ».'
       );
     } catch (_) {}
   }
@@ -584,7 +595,10 @@
       return;
     }
     var now = Date.now();
+    /* Un bon « incertain » attend quelqu'un, pas l'heure : compté ici, son échéance déjà passée
+       relançait la file toutes les 0 ms, sans fin, jusqu'à la réponse du comptoir. */
     var dueAt = q.reduce(function (earliest, job) {
+      if (job && job.uncertain) return earliest;
       var at = Number(job && job.nextAt || 0);
       return !at ? now : Math.min(earliest, at);
     }, Number.MAX_SAFE_INTEGER);
@@ -1077,11 +1091,11 @@
     var healthBoot = setTimeout(function () {
       var host = document.head || document.body; stationBackup();
       /* L'état de la file part au serveur (document printdiag), pour qu'une file arrêtée se voie à distance. */
-      if (host && !document.getElementById('print-diag-script')) { var d = document.createElement('script'); d.id = 'print-diag-script'; d.src = '/assets/printer/print-diag.js?v=4'; d.defer = true; host.appendChild(d); }
+      if (host && !document.getElementById('print-diag-script')) { var d = document.createElement('script'); d.id = 'print-diag-script'; d.src = '/assets/printer/print-diag.js?v=5'; d.defer = true; host.appendChild(d); }
       /* Stockage plein : retire la copie locale du grand livre des ventes quand IndexedDB a la même (assets/printer/storage-relief.js). */
       if (host && !document.getElementById('storage-relief-script')) { var sr = document.createElement('script'); sr.id = 'storage-relief-script'; sr.src = '/assets/printer/storage-relief.js?v=2'; sr.defer = true; host.appendChild(sr); }
       if (!host || document.getElementById('printer-health-script') || !document.getElementById('toast-stack')) return;
-      var s = document.createElement('script'); s.id = 'printer-health-script'; s.src = '/assets/printer-health.js?v=3'; s.defer = true; host.appendChild(s);
+      var s = document.createElement('script'); s.id = 'printer-health-script'; s.src = '/assets/printer-health.js?v=5'; s.defer = true; host.appendChild(s);
     }, 12000);
     if (healthBoot && healthBoot.unref) healthBoot.unref();
   } catch (_) {}

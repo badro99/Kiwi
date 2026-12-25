@@ -68,7 +68,7 @@ import { reservationOverlapConflict } from './hotel/_reservation-overlap.js';
 import { capBookings, BOOKING_CAP } from './_booking-cap.js';
 import { archiveFromSnapshot, isArchivable } from './_pressing-archive.js';
 import { preservePressingCancellations, validatePressingSnapshot } from './_pressing-snapshot.js';
-import { validateHubClaim } from './print/_hub-lease.js'; import { cleanStationDoc } from './print/_station-doc.js';
+import { arbitrateHubClaim } from './print/_hub-lease.js'; import { cleanStationDoc } from './print/_station-doc.js';
 import { validateRoomsDocument } from './hotel/_rooms.js'; import { guardReceptionShifts } from './hotel/_reception-shifts.js'; import { planningPushes } from './push/_planning.js'; import { stockOrderPushes } from './push/_stock-orders.js';
 /* Les fonctionnalités qui ont le droit d'exister ici, et ce qu'on sait de leur
  * forme. La liste est FERMÉE : sans elle, n'importe quel client authentifié
@@ -1126,8 +1126,8 @@ export async function onRequestPost(context) {
     text = JSON.stringify(clean.value);
   }
   if (feature === PRINT_HUB_FEATURE) {
-    const claim = validateHubClaim(mine, clean.value, now);
-    if (!claim.ok) return json({ error: claim.error, feature, holder: claim.holder || null }, claim.status || 409);
+    const claim = await arbitrateHubClaim(env, merchant, mine, clean.value, now);
+    if (!claim.ok) return json({ error: claim.error, feature, why: claim.why, holder: claim.holder || null }, claim.status || 409);
     /* L'expiration est réécrite ici, avec l'horloge du serveur : une tablette
        qui retarde s'attribuerait sinon un bail déjà mort, ou éternel. */
     clean.value = claim.value;
@@ -1145,7 +1145,7 @@ export async function onRequestPost(context) {
   // Un premier envoi VIDE ne doit pas effacer un document déjà en ligne : c'est
   // la signature d'un navigateur neuf qui pousse avant d'avoir hydraté.
   /* Rendre le bail du hub EST un document vide : c'est le geste normal quand
-     le comptoir cesse d'imprimer. validateHubClaim a déjà vérifié que celui qui
+     le comptoir cesse d'imprimer. L'arbitrage a déjà vérifié que celui qui
      le rend est bien celui qui le tient. */
   if (serverRev && !compacted && isEmptyDoc(clean.value) && feature !== PRINT_HUB_FEATURE
       && !(feature === 'monthreport' && Object.prototype.hasOwnProperty.call(clean.value, 'accountantEmail'))) {
