@@ -8,6 +8,8 @@
  *   · un plat ajouté à une commande déjà partie n'arrivait jamais en cuisine, et la carte montrait l'ancien total ;
  *   · un plat retiré d'une commande de téléphone avant de l'accepter restait en cuisine et sur le téléphone ;
  *   · la même correction, faite pendant qu'une autre caisse acceptait la commande, retirait le plat après coup ;
+ *   · envoyée en cuisine, la commande restait ouverte sur une note vide : un plat venu d'un autre poste y tombait seul,
+ *     et changer d'onglet enregistrait cette note-là à la place de la vraie ;
  *   · « Encaisser » sur une carte ouvrait la commande, et il fallait le toucher une seconde fois ;
  *   · une commande en ligne ne s'ouvrait pas en touchant sa carte. */
 import assert from 'node:assert/strict';
@@ -81,6 +83,10 @@ try {
     await board(till); const p = (await till.papers()).length; await till.hit('^Encaisser 68', { sel: 'k-button, button' });
     await cash(till);
     assert.match((await papers(till, p)).join(' '), /TOTAL 68/); await settles(() => !!last().paid_ts, true, 'payée au serveur aussi');
+    await board(till); await till.hit('^Marquer prêt', { sel: 'k-button, button' }); await settles(() => last().status, 'ready', 'prête');
+    assert.ok(await phone.until(() => /À récupérer au comptoir/.test(document.querySelector('.screen.is-active')?.innerText || '')), 'le téléphone dit qu’elle est prête');
+    await till.hit('^Remettre', { sel: 'k-button, button' }); await settles(() => last().status, 'served', 'remise');
+    assert.ok(await till.until(() => !document.querySelector('#kit-online .k-oc')), 'plus rien à suivre au comptoir');
   });
 
   await shop.S.run('acceptée ailleurs pendant la correction : le plat reste, la caisse le dit, et sa note le reprend', async (t) => {
@@ -97,8 +103,10 @@ try {
     await till.hit('^Envoyer en cuisine');
     assert.ok(await till.until(() => /déjà en cuisine · un plat retiré ici y est encore/.test(document.querySelector('#toast-stack')?.textContent || '')), 'la caisse le dit : ' + (await said(till)).slice(0, 200));
     assert.equal(last().lines, '1 Kefta grillée, 1 Thé menthe', 'le plat que la cuisine prépare n’est pas retiré');
-    await board(till); await till.page.evaluate(() => window.__hears());
-    assert.ok(await till.until((id) => /Encaisser 83/.test(document.querySelector(`#kit-online .k-oc[data-order="${id}"]`)?.innerHTML || ''), o.id));
+    const held = () => till.page.evaluate(() => [vrapEditingNum, cart.length, vrapView]);
+    await board(till); assert.deepEqual(await held(), [null, 0, 'board'], 'envoyée, la commande est refermée'); await till.page.evaluate(() => window.__hears());
+    assert.ok(await till.until((id) => /Encaisser 83/.test(document.querySelector(`#kit-online .k-oc[data-order="${id}"]`)?.innerHTML || ''), o.id)); await sleep(600);
+    assert.deepEqual(await held(), [null, 0, 'board'], 'le plat revenu ne tombe pas sur une note vide, il va à sa commande');
     await till.tap(`#kit-online .k-oc[data-order="${o.id}"] .k-oc__ln`); await till.until(() => cart.length === 2);   // ouverte à l'instant du relevé, elle suit aussi
     assert.equal(await bill(till), '1 Kefta grillée, 1 Thé menthe', 'la note reprend ce que la cuisine prépare');
   });
