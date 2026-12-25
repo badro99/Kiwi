@@ -7,12 +7,19 @@ import { payslip, grossFor } from './tax-ma.mjs';
 
 const GOODS = new Set(['meat', 'produce', 'grocery', 'drinks', 'supplier', 'goods', 'stock', 'dairy', 'bakery']);
 export const monthDays = (m) => +monthEnd(m).slice(8);
-/* La paie d'un mois : ce que chacun touche, et ce qu'il coûte avec les charges de la CNSS. */
+/* Ce qu'un mois doit à quelqu'un, par la règle d'Équipe (shop.payRule) : un contrat entamé compte ses jours, les heures pointées leur taux. */
+export function dueFor(shop, T, m, month) {
+  const days = list(month + '-01', monthEnd(month)), own = days.filter((d) => (!m.from || d >= m.from) && (!m.until || d <= m.until)), row = T.hours[m.id] || {}; if (!own.length) return null;
+  const f = shop.payRule([{ id: m.id, baseSalary: m.pay, hourlyRate: m.hourly, contractHours: m.week, startDate: m.from, endDate: m.until }], T.hours, { days });
+  return { cents: Math.round((f.baseDue + f.variablePay) * 100), days: own.length, of: days.length, worked: own.filter((d) => Number(row[d]) > 0).length, hours: r1(f.totalHours) };
+}
+/* La paie d'un mois : ce que chacun touche, et ce qu'il coûte avec les charges de la CNSS. Les personnes à charge baissent l'impôt retenu (memo.people). */
 export async function wages(shop, month) {
-  const { members } = await shop.team(), memo = await shop.memo(), kind = (memo.tax || {}).salaryKind || 'net', from = month + '-01', to = monthEnd(month), day = to < '2026-01-01' ? '2026-01-31' : to;
-  const rows = members.filter((m) => m.pay > 0 && (!m.from || m.from <= to) && (!m.until || m.until >= from)).map((m) => { const g = kind === 'gross' ? Math.round(m.pay * 100) : grossFor({ netCents: Math.round(m.pay * 100), day }), s = payslip({ grossCents: g, day }); return { id: m.id, name: m.name, job: m.job, pay: m.pay, ...s }; });
+  const T = await shop.team(), memo = await shop.memo(), kind = (memo.tax || {}).salaryKind || 'net', to = monthEnd(month), day = to < '2026-01-01' ? '2026-01-31' : to, all = T.members.map((m) => ({ m, d: dueFor(shop, T, m, month) })).filter((x) => x.d);
+  /* `pay` : ce que CE mois doit, pas toujours le salaire du contrat (embauche ou départ en cours de mois, heures payées au taux). */
+  const rows = all.filter((x) => x.d.cents > 0).map(({ m, d }) => { const dependents = ((memo.people || {})[m.id] || {}).family || 0, g = kind === 'gross' ? d.cents : grossFor({ netCents: d.cents, dependents, day }), s = payslip({ grossCents: g, dependents, day }); return { id: m.id, name: m.name, job: m.job, pay: d.cents / 100, ...(d.days < d.of ? { days: d.days, of: d.of } : {}), worked: d.worked, hours: d.hours, dependents, ...s }; });
   const sum = (k) => rows.reduce((t, r) => t + r[k], 0);
-  return { kind, rows, netCents: sum('netCents'), grossCents: sum('grossCents'), costCents: sum('totalCostCents'), cnssCents: sum('toCnssCents'), irCents: sum('irCents'), hourly: members.some((m) => !m.pay && m.hourly > 0) };
+  return { kind, rows, netCents: sum('netCents'), grossCents: sum('grossCents'), costCents: sum('totalCostCents'), cnssCents: sum('toCnssCents'), irCents: sum('irCents'), noHours: all.filter(({ m, d }) => !(m.pay > 0) && m.hourly > 0 && !(d.cents > 0)).map(({ m }) => m.name) };
 }
 
 /* Les ventes sans la TVA, rayon par rayon : un plat à 10 % et une boisson à 20 % ne se divisent pas pareil. */

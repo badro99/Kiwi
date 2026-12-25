@@ -127,7 +127,7 @@ const V = {
   prepare: ['prepar\\w*|fais|faire|make|get ready|wejj?ed|wjed|generate|gener\\w*|calcul\\w*|7seb', 'حضر|وجد|وجدي|جهز|اعد|حسب|احسب|احسبي|دير ليا'],
   file: ['excel|xlsx?|exel|csv|pdf|fichiers?|exporte?\\w*|telecharg\\w*|download|spreadsheet|feuille|tableur|document', 'ملف|تصدير|اكسل|اكسيل|بي دي اف|تحميل|نزل ليا|الملف|لوفيشي'],
   accountant: ['comptables?|accountant|fiduciaire|expert comptable|bookkeeper|lcomptable|m7aseb', 'محاسب\\S*|المحاسب\\S*|الكونطابل|كونطابل|الخبير المحاسب'],
-  payslip: ['fiches? de paie|bulletins?(?: de (?:paie|salaire))?|pay ?slips?|pay ?stubs?|bulletin|fiche de salaire|wra9 (?:l)?khlas', 'ورقه الاداء|بيان الاجر|بيان الاداء|كشف الراتب|بولتان|ورقه الخلاص|قسيمه الراتب'],
+  payslip: ['fiches? de paie|bulletins?(?: de (?:paie|salaire))?|pay ?slips?|pay ?stubs?|bulletin|fiche de salaire|wra9 (?:l)?khlas', 'ورق(?:ه|ات) (?:ال)?(?:اداء|اجر|راتب|خلاص|خلصه)|ا?وراق (?:ال)?(?:اداء|اجور|اجر|رواتب|خلاص|خلصه)|بيان الاجر|بيان الاداء|كشف الراتب|بولتان\\S*|لبولتان|قسيمه الراتب'],
   open: ['ouvre\\w*|ouvrir|open|montre\\w*|affich\\w*|show|voir|go to|take me|emmene\\w*|va (?:a|sur|dans)|7ell|7el|fte7|we?rr?ini|warini|wrini|dkhel l|bghit nchouf|page', 'حل|حلي|افتح|وريني|وري ليا|اعرض|اظهر|اظهري|دخلني|بغيت نشوف|صفحه|سير ل|ارني|اذهب الي|اذهب|روح ل'],
 
   /* ── le commerce ── */

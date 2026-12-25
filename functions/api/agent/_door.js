@@ -9,6 +9,8 @@ import { runTool, cleanArgs } from '../../../assets/kiwi-ai/core/tools.mjs';
 import { home } from '../../../assets/kiwi-ai/core/home.mjs';
 import { words } from '../../../assets/kiwi-ai/core/known.mjs';
 import { now } from '../../../assets/kiwi-ai/core/do.mjs';
+import { fileData } from '../../../assets/kiwi-ai/core/files.mjs';
+import { Ask } from '../../../assets/kiwi-ai/core/sales.mjs';
 
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 export const LANGS = ['fr', 'en', 'ar', 'dj', 'az'];
@@ -46,7 +48,7 @@ const RIGHT = {
 const F = (...l) => new Set(l.join(' ').split(' ')), DAY = 'type title name from to today weekday period rows id key', SUM = 'total tickets change change_pct amount';
 const ROW = 'level items urgent first ask tool args what days before until lo hi special people back usual sizes item missed text date pct need done goal'; // une ligne de la liste du matin
 const SEEN = {
-  sales: F(DAY, SUM, 'in_progress average_ticket tips counted_until_same_hour best weakest hours sold share_pct payments average_per_day weekdays average_per_open_day refunds count discounts sorted_by split what seller live hero sub avg was against series l v d seriesBy value n rowKind share'),
+  sales: F(DAY, SUM, 'given in_progress average_ticket tips counted_until_same_hour best weakest hours sold share_pct payments average_per_day weekdays average_per_open_day refunds count discounts sorted_by split what seller live hero sub avg was against series l v d seriesBy value n rowKind share'),
   why_changed: F(DAY, SUM, 'compared_with usual now effect average_ticket moments moment items_moved item items sold main_causes causes kind last_sold_at usually_sold_after_that people usually_present direction hero was against versusDay'),
   stock: F(DAY, 'to_order supplier items in_stock days_left order covers_until enough_of missing_sizes item empty_sizes sold_last_60_days sold_per_week sales_missed_per_month_estimate suggested_order stock best_sellers_60_days sold ingredient unit minimum used_per_day needed_until date quantity enough order_suggestion sizes weeks_left groups have per_day need low short until size color empty week weeks single'),
   cancellations: F(DAY, SUM, 'cancelled_tickets share_of_tickets_pct by_person cancelled paid_in_cash share_pct tickets_served hero value cash'),
@@ -65,6 +67,8 @@ const pick = (v, allow) => (Array.isArray(v) ? v.filter(signal).map((x) => pick(
 export async function lookup(shop, name, raw, lang, who) {
   /* L'écran relit un prix avant de l'appliquer. Ce n'est pas un outil du modèle : il n'est pas dans TOOLS. */
   if (name === 'now') return who && (who.owner || (who.may && (await who.may('catalog.price') || await who.may('catalog.edit')))) ? now(shop, raw && raw.ids) : { ask: 'owner-only' };
+  /* Les lignes d'un fichier ; le navigateur en fait le PDF ou l'Excel. Salaires, clients, factures : au patron seul, et jamais au modèle. */
+  if (name === 'file_data') { if (!who || !who.owner) return { ask: 'owner-only' }; try { return { file: await fileData(shop, raw || {}, lang) }; } catch (e) { if (!(e instanceof Ask)) throw e; return { ask: e.code, info: e.info }; } }
   const args = cleanArgs(name, raw);
   if (!who || !who.owner) {
     const rule = Object.prototype.hasOwnProperty.call(RIGHT, name) ? RIGHT[name] : null, need = typeof rule === 'function' ? rule(args) : rule;

@@ -11,6 +11,7 @@ import { breakEven } from './even.mjs';
 import { goods, noItem, shelvesOf, vatOf, r2, stock, roundPrice, whatIfIngredient } from './items.mjs';
 import { goal as goalFor } from './ahead.mjs';
 import { wages } from './money.mjs';
+import { profileOf } from './tax-who.mjs';
 
 const WAIT = 'prepared, nothing is changed yet: the owner confirms with the button on the card';
 const idOf = (s) => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return 'p' + h.toString(36); };
@@ -131,9 +132,16 @@ export async function message(shop, a = {}, lang = 'fr') {
 /* Un fichier pour le patron ou son comptable. Le navigateur le fabrique avec les mêmes chiffres. */
 export const FILES = { sales: ['xlsx'], expenses: ['xlsx'], vat: ['pdf', 'xlsx'], auto_entrepreneur: ['pdf'], payslip: ['pdf'], payroll: ['pdf', 'xlsx'], accountant: ['zip'], stock: ['xlsx'], clients: ['xlsx'] };
 export async function file(shop, a = {}, lang = 'fr') {
-  const kind = FILES[a.kind] ? a.kind : 'sales', p = readPeriod(shop, a.period, kind === 'payslip' ? 'this_month' : 'last_month'), format = FILES[kind].includes(a.format) ? a.format : FILES[kind][0]; let person = null, slip = null;
-  if (kind === 'payslip') { const T = await shop.team(), n = a.person ? match(a.person, T.members.map((m) => m.name)) : []; if (!n.length) throw new Ask('which-person', { team: T.members.map((m) => m.first) }); person = T.members.find((m) => m.name === n[0]); slip = (await wages(shop, p.to.slice(0, 7))).rows.find((r) => r.id === person.id) || null; if (!slip) throw new Ask('no-salary-entered', { person: person.name }); }
-  return { facts: { file: kind, format, period: periodName(p, shop.today, lang), ...(person ? { person: person.name, net_to_pay: mad(slip.netCents), gross: mad(slip.grossCents) } : {}), status: 'the button on the card makes the file and lets the owner send it; Kiwi sends nothing by itself' }, card: { type: 'file', kind, format, formats: FILES[kind], from: p.from, to: p.to, title: periodName(p, shop.today, lang), ...(person ? { person: { id: person.id, name: person.name } } : {}) } };
+  const kind = FILES[a.kind] ? a.kind : 'sales', p = readPeriod(shop, a.period, kind === 'payslip' && +shop.today.slice(8) > 15 ? 'this_month' : 'last_month'), format = FILES[kind].includes(a.format) ? a.format : FILES[kind][0], facts = {}, more = {};
+  /* Les bulletins : une personne quand elle est nommée, toute l'équipe sinon. Le numéro CNSS et la famille se complètent sur la fiche. */
+  if (kind === 'payslip') {
+    const T = await shop.team(), n = a.person ? match(a.person, T.members.map((m) => m.name)) : []; if (a.person && !n.length) throw new Ask('person-unknown', { asked: a.person, team: T.members.map((m) => m.first) });
+    const W = (await wages(shop, p.to.slice(0, 7))).rows, known = (await shop.memo()).people || {}, one = (r) => ({ id: r.id, name: r.name, net: mad(r.netCents), gross: mad(r.grossCents), cnss: (known[r.id] || {}).cnss || '', family: r.dependents });
+    if (n.length) { const who = T.members.find((m) => m.name === n[0]), r = W.find((x) => x.id === who.id); if (!r) throw new Ask('no-salary-entered', { person: who.name }); more.person = one(r); Object.assign(facts, { person: r.name, net_to_pay: mad(r.netCents), gross: mad(r.grossCents) }); }
+    else { if (!W.length) throw new Ask('no-salaries-entered'); more.people = W.map(one); Object.assign(facts, { people: W.length, net_to_pay_in_all: mad(W.reduce((t, r) => t + r.netCents, 0)) }); }
+  }
+  if (kind === 'accountant') { const n = (await shop.spent(p.from, p.to)).filter((x) => x.receiptKey).length; more.photos = n; if (n) facts.bill_photos_inside = n; if ((await profileOf(shop)).takesVat) facts.vat_inside = true; }
+  return { facts: { file: kind, format, period: periodName(p, shop.today, lang), ...facts, status: 'the button on the card makes the file and lets the owner send it; Kiwi sends nothing by itself' }, card: { type: 'file', kind, format, formats: FILES[kind], from: p.from, to: p.to, title: periodName(p, shop.today, lang), ...more } };
 }
 
 /* Un calcul demandé par le modèle : il ne compte jamais lui-même. Nombres, + - * / ( ) et %. */

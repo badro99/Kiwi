@@ -14,6 +14,12 @@ export async function saveOne(o, body) {
   catch (_) { return { ok: false, status: 0, error: typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'failed' }; }
 }
 
+/* La photo d'une facture, pour le dossier du comptable (functions/api/expenses/receipt.js, au patron seul). */
+export async function photoOf(o, id) {
+  const r = await (o.fetch || fetch)(`/api/expenses/receipt?merchant=${encodeURIComponent(o.merchant)}&id=${encodeURIComponent(id)}`, { credentials: 'same-origin' }); if (!r.ok) return null;
+  return { type: String(r.headers.get('content-type') || '').split(';')[0], bytes: new Uint8Array(await r.arrayBuffer()) };
+}
+
 /* La seule porte vers l'IA. on(événement) reçoit { step } { text } { reset } { card } { done } { error }. Dans l'app iPhone,
  * la feuille de consentement s'ouvre d'elle-même sur ce chemin (app/src/native-privacy.js) ; un refus arrive en NotAllowedError. */
 export async function streamChat(o, body, on, signal) {

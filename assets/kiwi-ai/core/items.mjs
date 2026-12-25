@@ -10,7 +10,7 @@ export async function goods(shop, off = false) {
   if (m) { const cats = Object.fromEntries((m.cats || []).map((x) => [x.id, x.name])); for (const i of m.items) out.push({ id: i.id, name: i.name, cat: cats[i.catId] || '', price: Number(i.price) || 0, cost: costOf(i.id, i.name), on: i.avail !== false, from: 'menu' }); }
   if (c) {
     const cats = Object.fromEntries((c.categories || []).map((x) => [x.id, x.name])), vs = {};
-    for (const v of c.variants || []) if (!v.archived && !v.deleted) (vs[v.productId] = vs[v.productId] || []).push({ size: v.size || '', color: v.colorLabel || '', stock: Number(v.stock) || 0 });
+    for (const v of c.variants || []) if (!v.archived && !v.deleted) (vs[v.productId] = vs[v.productId] || []).push({ size: v.size || '', color: v.colorLabel || '', stock: Number(v.stock) || 0, ...(v.under ? { under: v.under } : {}) });
     for (const p of c.products || []) if ((off || !p.archived) && !p.deleted) out.push({ id: p.id, name: p.name, cat: cats[p.categoryId] || '', price: Number(p.priceMAD) || 0, cost: costOf(p.id, p.name) ?? (Number(p.cost) > 0 ? Number(p.cost) : null), on: !p.archived, from: 'catalog', reorder: Number(p.reorderLevel) || 0, par: Number(p.parLevel) || 0, sizes: vs[p.id] || [], stock: (vs[p.id] || []).reduce((t, v) => t + Math.max(0, v.stock), 0), created: p.createdAt || 0 });
   }
   return out;
@@ -112,14 +112,18 @@ export async function stock(shop, a = {}, lang = 'fr') {
   if (cat) return shelves(shop, a, lang);
   throw new Ask('no-stock-yet', { hint: 'the owner has not entered any stock in Kiwi' });
 }
-async function kitchen(shop, a, ing, lang) {
+/* Chaque ingrédient : ce qui reste, ce qu'il s'en consomme d'après les recettes, ce qu'il faudra d'ici à la fin de `horizon`, qui le livre et à quel prix. */
+export async function pantry(shop, ing, horizon = list(shop.today, add(shop.today, 3))) {
   const doc = (await shop.doc('costs')) || {}, sold = await shop.lines({ from: add(shop.today, -28), to: add(shop.today, -1), time: true }), menu = await goods(shop), byName = new Map(menu.map((m) => [fold(m.name), m.id])), open = new Set(sold.map((l) => l.day)), use = new Map();
   /* consommation par jour de semaine, d'après les recettes et ce qui s'est vendu */
   for (const l of sold) { const r = (doc.recipes || {})[byName.get(fold(l.k))]; if (!r || !Array.isArray(r.lines)) continue; for (const x of r.lines) { const u = use.get(x.ing) || Array(7).fill(0); u[dow(l.day)] += l.q * x.qty / (Number(r.yield) || 1); use.set(x.ing, u); } }
   const nd = Array(7).fill(0); for (const d of open) nd[dow(d)]++;
-  const horizon = a.until ? list(shop.today, readPeriod(shop, a.until).to) : list(shop.today, add(shop.today, 3)), need = (id, days) => { const u = use.get(id); return u ? days.reduce((t, d, i) => t + (nd[dow(d)] ? u[dow(d)] / nd[dow(d)] : 0) * (i === 0 ? 0.6 : 1), 0) : null; };
+  const need = (id, days) => { const u = use.get(id); return u ? days.reduce((t, d, i) => t + (nd[dow(d)] ? u[dow(d)] / nd[dow(d)] : 0) * (i === 0 ? 0.6 : 1), 0) : null; };
   const orders = await shop.purchases(add(shop.today, -120), shop.today), sup = new Map(); for (const o of orders) sup.set(o.item_id, { supplier: o.supplier, price: o.unit_cents / 100, day: o.day });
-  const rows = ing.map((i) => { const have = Number(i.currentStock) || 0, per = (use.get(i.id) || []).reduce((t, x) => t + x, 0) / (open.size || 1), n = need(i.id, horizon), low = have < (Number(i.reorderLevel) || 0), short = n != null && have < n; const s = sup.get(i.id) || {}; return { id: i.id, name: i.name, have, unit: i.unit, minimum: Number(i.reorderLevel) || 0, per_day: per ? r1(per) : undefined, days_left: per ? r1(have / per) : undefined, need: n == null ? undefined : r1(n), order: low || short ? Math.max(1, Math.ceil(Math.max((Number(i.parLevel) || 0) - have, (n || 0) * 1.15 - have))) : 0, supplier: s.supplier, unit_price: s.price ?? i.costPerUnit, low, short }; });
+  return ing.map((i) => { const have = Number(i.currentStock) || 0, per = (use.get(i.id) || []).reduce((t, x) => t + x, 0) / (open.size || 1), n = need(i.id, horizon), low = have < (Number(i.reorderLevel) || 0), short = n != null && have < n; const s = sup.get(i.id) || {}; return { id: i.id, name: i.name, have, unit: i.unit, minimum: Number(i.reorderLevel) || 0, per_day: per ? r1(per) : undefined, days_left: per ? r1(have / per) : undefined, need: n == null ? undefined : r1(n), order: low || short ? Math.max(1, Math.ceil(Math.max((Number(i.parLevel) || 0) - have, (n || 0) * 1.15 - have))) : 0, supplier: s.supplier, unit_price: s.price ?? i.costPerUnit, low, short }; });
+}
+async function kitchen(shop, a, ing, lang) {
+  const horizon = a.until ? list(shop.today, readPeriod(shop, a.until).to) : list(shop.today, add(shop.today, 3)), rows = await pantry(shop, ing, horizon);
   if (a.item) {
     const n = match(a.item, rows.map((x) => x.name)); if (!n.length) throw new Ask('ingredient-unknown', { asked: a.item, in_stock: rows.map((x) => x.name) });
     const x = rows.find((y) => y.name === n[0]), facts = { ingredient: x.name, in_stock: x.have, unit: x.unit, minimum: x.minimum, used_per_day: x.per_day, days_left: x.days_left, needed_until: { date: horizon[horizon.length - 1], quantity: x.need }, enough: x.need == null ? 'unknown, no recipe uses it' : x.have >= x.need, order_suggestion: x.order || undefined, supplier: x.supplier, unit_price: x.unit_price };

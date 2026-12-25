@@ -57,4 +57,4 @@
 }
 @media (min-width: 1100px) and (max-width: 1360px) { .iv { padding-inline: 64px; gap: 26px; } .iv .ivq h1 { font-size: 33px; } }
 @media (max-width: 374px) { .iv .ivq h1 { font-size: 26px; } .iv .folk button { width: 36px; } .iv .step3 { gap: 16px; } }
-.unfinished { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; } .unfinished .ri { color: #02261C; background: linear-gradient(180deg, #C9F6DC, #7DF2B0); } .unfinished .rn b { font-size: 17px; font-weight: 600; letter-spacing: -.015em; } .unfinished .rn small { font-size: 15px; } .unfinished > .ic { color: var(--ink3); }
+.card.unfinished { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; } .unfinished .ri { color: #02261C; background: linear-gradient(180deg, #C9F6DC, #7DF2B0); } .unfinished .rn b { font-size: 17px; font-weight: 600; letter-spacing: -.015em; } .unfinished .rn small { font-size: 15px; } .unfinished > .ic { color: var(--ink3); }

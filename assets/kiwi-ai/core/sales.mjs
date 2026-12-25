@@ -125,7 +125,7 @@ export async function sales(shop, a, lang = 'fr') {
     card.rows = facts.rows.map((x) => ({ name: x.name, value: k === 'm' ? x.margin : x.amount, n: x.sold, change: x.change_pct })); card.rowKind = k === 'm' ? 'margin' : 'sales';
   } else if (by === 'method') {
     const M = await shop.methods({ from: p.from, to: p.to }), all = M.reduce((s, x) => s + x.cents, 0) || 1;
-    facts.rows = M.filter((x) => x.cents).map((x) => ({ name: x.k || '?', amount: mad(x.cents), share_pct: r1(x.cents / all * 100), payments: x.n })); card.rows = facts.rows.map((x) => ({ key: 'pay.' + x.name, name: x.name, value: x.amount, share: x.share_pct })); card.rowKind = 'share';
+    facts.rows = M.filter((x) => x.cents).map((x) => ({ name: x.k || '?', amount: mad(x.cents), share_pct: r1(x.cents / all * 100), payments: x.n })); card.rows = facts.rows.map((x) => ({ key: 'pay.' + x.name, name: x.name, value: x.amount, share: x.share_pct })); card.rowKind = 'share'; if (t.neg) card.given = mad(t.neg);
   } else if (by === 'seller' || by === 'channel') {
     const m = new Map(); for (const r of cur.rows) { const x = m.get(r.k) || { nm: r.nm, n: 0, pos: 0, neg: 0, nref: 0, disc: 0, tips: 0 }; for (const f of ['n', 'pos', 'neg', 'nref', 'disc', 'tips']) x[f] += r[f]; x.nm = x.nm || r.nm; m.set(r.k, x); }
     facts.rows = [...m].map(([k, x]) => ({ name: by === 'seller' ? x.nm || k || '?' : k || 'dine-in', amount: mad(net(x)), tickets: x.n, average_ticket: x.n ? mad(net(x) / x.n) : 0, share_pct: r1(net(x) / (T || 1) * 100) })).filter((x) => x.tickets).sort((x, y) => y.amount - x.amount).slice(0, 12);

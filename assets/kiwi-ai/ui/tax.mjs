@@ -7,6 +7,7 @@ import { cardFor } from './cards.mjs';
 import { big, btn } from './parts.mjs';
 import { timeline, before } from './cards-tax.mjs';
 import { interview as talkTax } from './interview.mjs';
+import { forBooks } from './files.mjs';
 
 const ASK = { ae: { what: 'auto_entrepreneur' }, tva: { what: 'vat' }, cnss: { what: 'cnss' }, 'ir-salaires': { what: 'cnss' }, cm: { what: 'minimum' }, ir: { what: 'income' }, is: { what: 'income' } };
 /* La période d'une ligne se lit dans son nom : « tva:2026-11 », « ae:2026-T4 », « ir:2026 ». */
@@ -26,7 +27,7 @@ export function taxView(x) {
     const open = async (r) => { slot.classList.add('wait'); const [m] = await fetchCard(r); slot.classList.remove('wait'); if (m) slot.replaceChildren(cardFor(m, x)); slot.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); };
     x.refiled = async () => { if (!el.isConnected) return; const E = await dates(); if (E.card && el.isConnected && when) { const t = hero(E.card), w = calendar(E.card, open); top.replaceWith(t); when.replaceWith(w); top = t; when = w; } };
     top = hero(c); when = calendar(c, open);
-    el.replaceChildren(top, h('div', { class: 'cols' }, h('div', { class: 'colA' }, c.left ? h('button', { type: 'button', class: 'card unfinished', onclick: () => interview() }, h('span', { class: 'ri' }, icon('checklist')), h('span', { class: 'rn' }, h('b', null, x.w('toFinish', { n: x.u.n(c.left) })), h('small', null, x.w('toFinishWhy'))), icon('chevron_right', 'flip')) : null, slot), h('div', { class: 'colB' }, when, year ? cardFor(year, x) : null, btn(x.w('changeAnswers'), { ic: 'tune', cls: 'wide', onclick: () => interview() }))));
+    el.replaceChildren(top, h('div', { class: 'cols' }, h('div', { class: 'colA' }, c.left ? h('button', { type: 'button', class: 'card unfinished', onclick: () => interview() }, h('span', { class: 'ri' }, icon('checklist')), h('span', { class: 'rn' }, h('b', null, x.w('toFinish', { n: x.u.n(c.left) })), h('small', null, x.w('toFinishWhy'))), icon('chevron_right', 'flip')) : null, slot), h('div', { class: 'colB' }, when, year ? cardFor(year, x) : null, forBooks(x), btn(x.w('changeAnswers'), { ic: 'tune', cls: 'wide', onclick: () => interview() }))));
   }
   /* La fiche d'une ligne : son calcul quand Kiwi en a un, sinon ce que c'est et quand. */
   async function fetchCard(r, ...more) {

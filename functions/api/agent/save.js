@@ -1,7 +1,8 @@
 /* POST /api/agent/save { merchant, op, … } → { ok, … }
  *
  * Ce que le patron a validé dans Kiwi AI, et rien d'autre : l'objectif du mois, un rappel, une note, les
- * réponses de l'entretien fiscal, une déclaration qu'il a déposée, une dépense, une facture qu'il complète. Aucune IA n'arrive ici : le
+ * réponses de l'entretien fiscal, une déclaration qu'il a déposée, ce que la paie demande sur un salarié, une dépense,
+ * une facture qu'il complète. Aucune IA n'arrive ici : le
  * modèle prépare une fiche, seul un geste du patron appelle cette route (assets/kiwi-ai/ui/apply.mjs).
  *
  * Au patron et à un opérateur nommé (la porte des Dépenses et des fournisseurs) : ni gérant, ni caisse.
@@ -15,7 +16,7 @@ import { poke } from '../_live.js';
 import { normalize, nextStamp } from '../../../assets/expenses/engine.js';
 import { bodyOf } from './_door.js';
 
-const DAY = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/, MONTH = /^\d{4}-(?:0[1-9]|1[0-2])$/, ID = /^[A-Za-z0-9_-]{3,64}$/;
+const DAY = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/, MONTH = /^\d{4}-(?:0[1-9]|1[0-2])$/, ID = /^[A-Za-z0-9_-]{3,64}$/, named = (v) => typeof v === 'string' && ID.test(v) && !(v in {});
 const text = (v, n) => String(v == null ? '' : v).replace(/[\s\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n), obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
 const realDay = (d) => DAY.test(d) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d;
 class No extends Error { constructor(code) { super(code); this.code = code; } }
@@ -37,13 +38,13 @@ const MEMO = {
     return { ...d, goals: Object.fromEntries(Object.entries(goals).sort().slice(-36)) };
   },
   reminder(d, b) {
-    if (!ID.test(b.id)) throw new No('id'); const L = list(d.reminders), was = L.find((x) => x.id === b.id);
+    if (!named(b.id)) throw new No('id'); const L = list(d.reminders), was = L.find((x) => x.id === b.id);
     if (b.off) return { ...d, reminders: L.filter((x) => x.id !== b.id) }; if (b.done != null) { if (!was) throw new No('gone'); return { ...d, reminders: put(L, b.id, { ...was, done: b.done === true }, 80) }; }
     const t = text(b.text, 200); if (!t) throw new No('text'); if (!realDay(String(b.day))) throw new No('day');
     /* Les rappels déjà faits partent les premiers quand la liste est pleine. */
     const kept = L.length < 80 ? L : L.filter((x) => !x.done); return { ...d, reminders: put(kept, b.id, { id: b.id, text: t, day: b.day, at: Date.now() }, 80) };
   },
-  note(d, b) { if (!ID.test(b.id)) throw new No('id'); const L = list(d.notes); if (b.off) return { ...d, notes: L.filter((x) => x.id !== b.id) }; const t = text(b.text, 200); if (!t) throw new No('text'); return { ...d, notes: put(L, b.id, { id: b.id, text: t, at: Date.now() }, 40) }; },
+  note(d, b) { if (!named(b.id)) throw new No('id'); const L = list(d.notes); if (b.off) return { ...d, notes: L.filter((x) => x.id !== b.id) }; const t = text(b.text, 200); if (!t) throw new No('text'); return { ...d, notes: put(L, b.id, { id: b.id, text: t, at: Date.now() }, 40) }; },
   /* Une réponse remplace l'ancienne ; null l'efface ; ce qui n'est pas prévu ici n'entre pas. */
   tax(d, b) {
     const tax = { ...obj(d.tax) }; let n = 0;
@@ -52,8 +53,16 @@ const MEMO = {
   },
   /* « C'est déposé » : la marque du patron, avec ce qu'il a payé et le crédit qui reste. Kiwi n'envoie rien. */
   filed(d, b) {
-    if (!DUE.test(b.id)) throw new No('id'); const f = { ...obj(d.filed) }; if (b.off) delete f[b.id]; else f[b.id] = { at: Date.now(), amount: sum(b.amount), credit: sum(b.credit) };
+    if (!(typeof b.id === 'string' && DUE.test(b.id))) throw new No('id'); const f = { ...obj(d.filed) }; if (b.off) delete f[b.id]; else f[b.id] = { at: Date.now(), amount: sum(b.amount), credit: sum(b.credit) };
     return { ...d, filed: Object.fromEntries(Object.entries(f).sort((x, y) => (x[1].at || 0) - (y[1].at || 0)).slice(-120)) };
+  },
+  /* Ce que le bulletin de paie demande et que la page Équipe ne sait pas : le numéro CNSS, les personnes à charge (six au plus, la loi). */
+  person(d, b) {
+    if (!named(b.id)) throw new No('id'); const P = { ...obj(d.people) }, was = obj(P[b.id]), next = { ...was };
+    if (b.cnss !== undefined) { const n = String(b.cnss == null ? '' : b.cnss).replace(/\D/g, ''); if (n && (n.length < 7 || n.length > 10)) throw new No('cnss'); if (n) next.cnss = n; else delete next.cnss; }
+    if (b.family !== undefined) { if (!Number.isInteger(b.family) || b.family < 0 || b.family > 6) throw new No('family'); if (b.family) next.family = b.family; else delete next.family; }
+    if (next.cnss || next.family) P[b.id] = { ...next, at: Date.now() }; else delete P[b.id];
+    return { ...d, people: Object.fromEntries(Object.entries(P).slice(-300)) };
   },
 };
 
@@ -61,7 +70,7 @@ const MEMO = {
  * Au-delà de ce poids, la page elle-même ne pourrait plus l'enregistrer (functions/api/store.js, `expenses`). */
 const HEAVY = 390000, light = (d) => { if (JSON.stringify(d).length > HEAVY) throw new No('full'); return d; };
 async function expense(env, merchant, b) {
-  if (!ID.test(b.id)) throw new No('id'); let row = null;
+  if (!named(b.id)) throw new No('id'); let row = null;
   const done = await mutateDoc(env, merchant, 'expenses', { list: [] }, (d) => {
     const L = Array.isArray(d && d.list) ? d.list : [], at = L.findIndex((x) => x && x.id === b.id), was = at < 0 ? null : L[at];
     if (b.off) { if (!was) { row = { id: b.id, deleted: true }; return d; } row = { ...was, deleted: true, updatedAt: nextStamp(was.updatedAt) }; }
@@ -102,6 +111,6 @@ export async function onRequestPost({ request, env }) {
     if (op === 'expense' || op === 'bill') { const { row } = await (op === 'expense' ? expense : bill)(env, merchant, b); return json({ ok: true, row, linked: await link(request, env, merchant, row) }); }
     if (!Object.prototype.hasOwnProperty.call(MEMO, op)) return json({ error: 'op' }, 400);
     const memo = await mutateDoc(env, merchant, 'kiwiai', {}, (d) => MEMO[op](obj(d), b)); if (!memo) return json({ error: 'busy' }, 503);
-    return json({ ok: true, tax: obj(memo.tax), filed: obj(memo.filed), goals: obj(memo.goals), reminders: list(memo.reminders), notes: list(memo.notes) });
+    return json({ ok: true, tax: obj(memo.tax), filed: obj(memo.filed), goals: obj(memo.goals), reminders: list(memo.reminders), notes: list(memo.notes), people: obj(memo.people) });
   } catch (e) { if (e instanceof No) return json({ error: e.code }, e.code === 'busy' ? 503 : e.code === 'gone' ? 404 : 400); console.error('kiwi-ai save', op.slice(0, 20), e && e.message); return json({ error: 'failed' }, 500); }
 }

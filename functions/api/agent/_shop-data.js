@@ -16,6 +16,7 @@ import { baseCte, LINES_CTE } from '../_reports-sql.js';
 import { catalogCosts } from '../_reports-costs.js';
 import { businessBoundary, addBusinessDays, businessDate, validZone, DEFAULT_CUTOFF, DEFAULT_ZONE } from '../_business-day.js';
 import { rowsFor, overheadsOf } from '../_overheads.js';
+import { payrollFigures } from '../_payroll-rule.js';
 import { carnetDebtors, clientDebtors } from '../_credit-accounts.js';
 import { calendarFeatures, nextRamadan } from '../_forecast-calendar.js';
 import { loadParts } from '../_catalog-parts.js';
@@ -62,6 +63,8 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
     const base = baseCte({ sites: [{ buckets: mine, cur, prev: { from: cur.from, to: cur.from }, atSale: flags.revenueAtSale === true }], costs: withCosts ? await costs() : [] });
     return rows(base.sql + tail, ...base.args, ...extra);
   }
+  /* Une taille vendue de plus qu'elle n'a été reçue se lit −1 sur les pages de stock : le dernier comptage et ce qui l'a suivi. `stock`, lui, s'arrête à zéro. */
+  const under = (c) => { const by = new Map(); for (const v of c.variants || []) if (v && !(num(v.stock) > 0)) by.set(v.id, { v, n: num(v.base ?? v.stock), at: num(v.baseAt || v.stockAt) }); for (const m of c.moves || []) { const s = m && by.get(m.vid); if (s && num(m.at) > s.at) s.n += num(m.d); } for (const { v, n } of by.values()) if (n < 0) v.under = Math.round(n); return c; };
   const timed = (list) => list.map((r) => ({ ...r, ...clock(r.h) }));
   const CENTS = `SUM(CASE WHEN rf = 0 THEN 1 ELSE 0 END) AS n, SUM(CASE WHEN rf = 0 THEN c ELSE 0 END) AS pos, SUM(rf) AS nref, SUM(CASE WHEN rf = 1 THEN -c ELSE 0 END) AS neg,
     SUM(CASE WHEN rf = 0 THEN disc ELSE 0 END) AS disc, SUM(CASE WHEN rf = 0 AND tip > 0 THEN tip ELSE 0 END) AS tips`;
@@ -111,11 +114,14 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
         SUM(CASE WHEN uc IS NOT NULL THEN net ELSE 0 END) AS costed, COUNT(DISTINCT CASE WHEN rf = 0 THEN id END) AS tickets FROM v WHERE 1 = 1${tail} GROUP BY ${key}${time ? ', h' : ''}`, args, true);
       return time ? timed(r) : r;
     }),
-    /* Les encaissements par moyen, un ticket partagé compté sur chacun. */
-    methods: ({ from, to }) => once('m' + from + to, () => query(from, to, ` SELECT m AS k, SUM(a) AS cents, SUM(n) AS n FROM (
-        SELECT COALESCE(method, '') AS m, c AS a, 1 AS n FROM s WHERE rf = 0 AND (payment_parts IS NULL OR payment_parts = '' OR payment_parts = '[]')
-        UNION ALL SELECT COALESCE(json_extract(p.value, '$.method'), '') AS m, CAST(COALESCE(json_extract(p.value, '$.amountCents'), 0) AS INTEGER) AS a, 1 AS n
-          FROM s, json_each(CASE WHEN json_valid(s.payment_parts) THEN s.payment_parts ELSE '[]' END) p WHERE s.rf = 0 AND s.payment_parts IS NOT NULL AND s.payment_parts <> '' AND s.payment_parts <> '[]') GROUP BY m ORDER BY cents DESC`)),
+    /* Les encaissements par moyen, un ticket partagé compté sur chacun ; `back` : ce qui a été rendu sur ce moyen, la part
+     * rendue en avoir sur « credit », comme les Rapports (_reports-sql.js › refundMethods). */
+    methods: ({ from, to, time = false }) => once('m' + from + to + time, async () => { const h = time ? 'CAST(ts / 3600000 AS INTEGER) AS h, ' : '', r = await query(from, to, ` SELECT ${time ? 'h, ' : ''}m AS k, SUM(a) AS cents, SUM(n) AS n, SUM(r) AS back FROM (
+        SELECT ${h}COALESCE(method, '') AS m, c AS a, 1 AS n, 0 AS r FROM s WHERE rf = 0 AND (payment_parts IS NULL OR payment_parts = '' OR payment_parts = '[]')
+        UNION ALL SELECT ${h}COALESCE(json_extract(p.value, '$.method'), '') AS m, CAST(COALESCE(json_extract(p.value, '$.amountCents'), 0) AS INTEGER) AS a, 1 AS n, 0 AS r
+          FROM s, json_each(CASE WHEN json_valid(s.payment_parts) THEN s.payment_parts ELSE '[]' END) p WHERE s.rf = 0 AND s.payment_parts IS NOT NULL AND s.payment_parts <> '' AND s.payment_parts <> '[]'
+        UNION ALL SELECT ${h}COALESCE(method, '') AS m, 0 AS a, 0 AS n, -b AS r FROM s WHERE rf = 1 AND b < 0
+        UNION ALL SELECT ${h}'credit' AS m, 0 AS a, 0 AS n, b - c AS r FROM s WHERE rf = 1 AND b - c > 0) GROUP BY ${time ? 'h, ' : ''}m ORDER BY cents DESC`); return time ? timed(r) : r; }),
     /* La première vente : avant elle, Kiwi ne sait rien. */
     firstDay: () => once('first', async () => { const r = await rows(`SELECT MIN(ts) AS t FROM sales WHERE merchant IN (${mine.map(() => '?').join(',')}) AND void_ts IS NULL`, ...mine); return r[0] && r[0].t ? businessDate(r[0].t, cutoff, zone) : null; }),
     /* Les tickets annulés, par personne et moyen. */
@@ -129,7 +135,7 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
       const d = parse(((await rows('SELECT data FROM menus WHERE merchant = ?', merchant))[0] || {}).data); if (!d || !Array.isArray(d.items)) return null;
       const all = d.items.filter((i) => i && typeof i === 'object'); return { ...d, items: all.filter((i) => !i.archived).map((i) => (i.avail === false && i.availUntil > 0 && i.availUntil <= now ? { ...i, avail: true } : i)), old: all.filter((i) => i.archived).map((i) => i.name) };
     }),
-    catalog: () => once('catalog', () => soft(async () => { const r = await loadParts(db, merchant, await db.prepare('SELECT data FROM catalogs WHERE merchant = ?').bind(merchant).first()); return r && r.data ? parse(r.data) : null; }, null)),
+    catalog: () => once('catalog', () => soft(async () => { const r = await loadParts(db, merchant, await db.prepare('SELECT data FROM catalogs WHERE merchant = ?').bind(merchant).first()), c = r && r.data ? parse(r.data) : null; return c && under(c); }, null)),
     /* Le coût d'une unité, le même que dans les Rapports : { id: {…}, name: {…} } en dirhams. */
     unitCosts: () => once('uc', async () => { const o = { id: {}, name: {} }; for (const r of await costs()) if (r.k != null) (r.t === 'i' ? o.id : o.name)[r.t === 'i' ? r.i : r.n] = r.k; return o; }),
     /* La TVA du ticket (Réglages) et les taux datés par rayon (Mois comptable). */
@@ -142,6 +148,8 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
       const d = (await shop.doc('team')) || {}, m = Array.isArray(d.members) ? d.members : [];
       return { members: m.filter((x) => x && x.id).map((x) => ({ id: str(x.id), first: str(x.firstName, 40), name: str(`${x.firstName || ''} ${x.lastName || ''}`.trim(), 80), job: str(x.function, 40), contract: str(x.contract, 20), from: str(x.startDate, 10), until: str(x.endDate, 10), pay: num(x.baseSalary), hourly: num(x.hourlyRate), week: num(x.contractHours) || 44 })), hours: d.hours && typeof d.hours === 'object' ? d.hours : {}, shifts: d.shifts && typeof d.shifts === 'object' ? d.shifts : {} };
     }),
+    /* La règle de paie d'Équipe, prêtée aux calculs : la même que les Rapports. */
+    payRule: payrollFigures,
     /* Qui a pointé et n'est pas reparti : un nom et une heure, jamais un appareil ni un lieu. */
     onShift: () => once('shift', async () => { const L = ((await shop.doc('attendance')) || {}).entries, E = Array.isArray(L) ? L : []; return { used: E.length > 0, rows: E.filter((e) => e && !e.outTs && num(e.inTs) > now - 20 * 36e5 && num(e.inTs) <= now).map((e) => ({ id: str(e.staffId), since: num(e.inTs), paused: (Array.isArray(e.breaks) ? e.breaks : []).some((b) => b && b.inTs && !b.outTs) })) }; }),
     /* La caisse : ses ouvertures, mouvements, passations et clôtures des huit derniers jours. */
@@ -160,8 +168,8 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
       for (const o of all) for (const x of o.list) by.set(x.cat, (by.get(x.cat) || 0) + x.cents);
       return { list: [...by].map(([cat, cents]) => ({ cat, cents })).sort((a, b) => b.cents - a.cents), total: sum('total'), goods: sum('goods'), fixed: sum('fixed'), staff: sum('staff'), extras: { total: all.reduce((t, o) => t + num((o.extras || {}).total), 0) } };
     }),
-    /* Les factures saisies, avec leur TVA : la liste brute du document, pour la déclaration. */
-    bills: (from, to) => once('b' + from + to, async () => (((await shop.doc('expenses')) || {}).list || []).filter((e) => e && e.date >= from && e.date <= to)),
+    /* Les factures saisies, avec leur TVA : la liste de la page Dépenses, sans les supprimées ni un retrait compté deux fois. Un retrait nu et un paiement de Stock n'ont pas de facture. */
+    bills: async (from, to) => (await shop.spent(from, to)).filter((e) => !/^(?:cash|sup):/.test(e.id)),
     suppliers: () => once('sup', () => soft(() => rows('SELECT id, name, phone, ice, terms_days FROM suppliers WHERE merchant = ? AND archived = 0 LIMIT 400', merchant), [])),
     /* Ce qu'on a payé chaque chose, livraison par livraison. */
     purchases: (from, to) => once('p' + from + to, () => soft(async () => (await rows(`SELECT o.supplier, o.supplier_id, o.created_ts AS ts, l.label, l.item_id, l.unit, l.unit_cents, COALESCE(NULLIF(l.received_qty, 0), l.qty) AS qty
@@ -169,7 +177,7 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
         WHERE o.merchant = ? AND o.created_ts >= ? AND o.created_ts < ? AND o.status <> 'cancelled' ORDER BY o.created_ts LIMIT 20000`, merchant, start(from), start(addBusinessDays(to, 1)))).map((r) => ({ ...r, day: businessDate(r.ts, cutoff, zone) })), [])),
     /* Le carnet : assez pour reconnaître et écrire à quelqu'un. Les numéros restent sur la fiche affichée, le modèle ne les voit pas. */
     clients: () => once('cl', () => rows('SELECT id, name, phone, visits, COALESCE(spend_cents, spend * 100) AS cents, first_seen AS first, last_seen AS last, consent, points FROM clients WHERE merchant = ? AND COALESCE(deleted, 0) = 0 LIMIT 20000', merchant)),
-    debtors: () => once('debt', async () => [...await soft(() => carnetDebtors(env, merchant, shop.businessDay), []), ...await soft(() => clientDebtors(env, merchant, shop.businessDay), [])].filter((d) => d.owedCents > 0).sort((a, b) => b.owedCents - a.owedCents)),
+    debtors: () => once('debt', async () => [...await soft(() => carnetDebtors(env, merchant, shop.businessDay), []), ...await soft(() => clientDebtors(env, merchant, shop.businessDay), [])].filter((d) => d.owedCents > 0).map((d) => ({ ...d, since: (d.pieces || []).map((p) => p.day).filter(Boolean).sort()[0] })).sort((a, b) => b.owedCents - a.owedCents)),
     /* Ce que le patron a dit à Kiwi AI : son régime d'impôt, son objectif, ses notes. */
     memo: () => once('memo', async () => (await shop.doc('kiwiai')) || {}),
   };

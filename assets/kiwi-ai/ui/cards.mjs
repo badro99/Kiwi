@@ -6,6 +6,7 @@ import { big, box, btn, cap, delta, evenNote, gain, initials, row, tabs } from '
 import { keyed } from '../core/names.mjs';
 import { TAX } from './cards-tax.mjs';
 import { SHOP } from './cards-shop.mjs';
+import { FILES } from './files.mjs';
 import { act, change, keepGoal, priceList, proposal, undoOf } from './apply.mjs';
 
 
@@ -22,7 +23,7 @@ const C = {
     if (c.rowKind === 'ticket') return box(cap(c.title), { x, side: c.live ? h('span', { class: 'live' }, x.w('live')) : null }, big(c.hero, x), h('div', { class: 'under' }, h('span', null, x.w('bigTicket'), ' · ', x.w('perTicket', { m: x.u.m(c.sub.avg) }))), rank(c.rows.map((r) => ({ name: `${cap(x.u.dy(r.day))} · ${r.time}`, v: r.value, val: x.u.m(r.value), sub: r.name || null }))));
     return box(cap(c.name ? `${c.name} · ${c.title}` : c.title), { x, side: c.live ? h('span', { class: 'live' }, x.w('live')) : null, table: s.length ? s.map((p) => [p.t, x.u.m(p.v)]) : null },
       big(c.hero, x), h('div', { class: 'under' }, delta(c.change, x, { than: c.against }), c.sub && c.sub.tickets != null ? h('span', null, x.w('tickets', { n: x.u.n(c.sub.tickets) }), ' · ', x.w('perTicket', { m: x.u.m(c.sub.avg) })) : c.sub && c.sub.sold != null ? h('span', null, x.w('sold', { n: x.u.n(c.sub.sold) })) : null),
-      s.length > 1 ? bars(s.map((p) => ({ ...p, on: p === best })), { fmt: x.u.m, every: c.seriesBy === 'weekday' || s.length <= 8 ? 1 : null }) : null, (c.rows || []).length && !one ? rank(toRank(c.rows, x, c.rowKind === 'sales' || c.rowKind === 'margin' ? (r) => x.w('sold', { n: x.u.n(r.n) }) : null)) : null);
+      s.length > 1 ? bars(s.map((p) => ({ ...p, on: p === best })), { fmt: x.u.m, every: c.seriesBy === 'weekday' || s.length <= 8 ? 1 : null }) : null, (c.rows || []).length && !one ? rank(toRank(c.rows, x, c.rowKind === 'sales' || c.rowKind === 'margin' ? (r) => x.w('sold', { n: x.u.n(r.n) }) : null)) : null, c.given ? h('p', { class: 'fine' }, x.w('givenBack', { m: x.u.m(c.given) })) : null);
   },
   why(c, x) {
     const top = Math.max(...(c.moments || []).map((m) => Math.max(m.now, m.usual)), 1);
@@ -96,11 +97,10 @@ const C = {
   /* Un geste à valider : rien ne change avant le bouton. */
   propose(c, x) { return proposal(c, x); },
   message(c, x) { return h('div', { class: 'msgs' }, c.list.slice(0, 6).map((m) => { const ta = h('textarea', { rows: Math.min(9, m.text.split('\n').length + 2), dir: 'auto', 'aria-label': x.w('message') }); ta.value = m.text; return box(m.name || x.w('message'), { x, cls: 'wa', side: icon('chat') }, ta, h('div', { class: 'acts' }, btn(x.w(m.phone ? 'openWa' : 'openWaPick'), { kind: 'solid', ic: 'send', onclick: () => x.whatsapp(m.phone, ta.value) }), btn(x.w('copy'), { ic: 'content_copy', onclick: (e) => x.copy(ta.value, e.currentTarget) }))); }), c.list.length > 6 ? h('small', { class: 'more' }, x.w('andMore', { n: c.list.length - 6 })) : null); },
-  file(c, x) { return box(null, { x, cls: 'file' }, row({ ic: 'description', name: x.u.name('file', c.kind), sub: cap(c.title) }), h('div', { class: 'acts' }, (c.formats || ['pdf']).map((f, i) => btn(f === 'pdf' ? 'PDF' : 'Excel', { kind: i ? 'soft' : 'solid', ic: 'download', onclick: (e) => x.download(c, f, e.currentTarget) })))); },
   open(c, x) { return btn(x.w('openPage'), { kind: 'solid', ic: 'arrow_forward', cls: 'wide', onclick: () => x.openPage(c.page) }); },
   brief(c, x) { return h('section', { class: 'card list' }, c.rows.map((r) => x.signal(r))); },
   rules(c, x) { return null; },
-  ...TAX, ...SHOP,
+  ...TAX, ...SHOP, ...FILES,
 };
 function sizes(list, x) { const many = new Set(list.map((s) => s.color)).size > 1; return h('div', { class: 'sizes' }, list.map((s) => h('span', { class: s.stock <= 0 ? 'out' : s.stock <= 1 ? 'low' : null }, h('b', null, [many ? s.color : '', s.size].filter(Boolean).join(' ') || '\u2013'), s.stock <= 0 ? x.w('none') : x.u.n(s.stock)))); }
 /* Du coût pour la boutique à ce que la personne reçoit. */

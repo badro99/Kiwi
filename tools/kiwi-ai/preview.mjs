@@ -17,7 +17,7 @@ import { lookup } from '../../functions/api/agent/_door.js';
 import { converse } from '../../functions/api/agent/_brain.js';
 import { words } from '../../assets/kiwi-ai/core/known.mjs';
 import { fake } from './fake-ai.mjs';
-import { build } from '../build-kiwi-ai.mjs';
+import { build, buildFiles } from '../build-kiwi-ai.mjs';
 import { onRequestPost as saveRoute } from '../../functions/api/agent/save.js';
 import { makeSession, SESS_COOKIE } from '../../functions/auth/_lib.js';
 
@@ -39,7 +39,7 @@ export function writeTill(db, merchant, kind, rows) {
 }
 /* now : un autre jour que ce 24 décembre, pour voir l’écran d’un mois de janvier. */
 export async function openPreview({ owner = true, now = NOW } = {}) {
-  const code = await build(), L = await localShops(), KEY = 'banc-apercu-kiwi-ai-secret-01', till = { delay: 900, mode: '', got: [] };
+  const workshop = await buildFiles(), code = await build(workshop), L = await localShops(), KEY = 'banc-apercu-kiwi-ai-secret-01', till = { delay: 900, mode: '', got: [] };
   const srv = http.createServer(async (q, r) => {
     const u = new URL(q.url, 'http://x');
     if (u.pathname === '/api/agent/tool') { let s = ''; for await (const c of q) s += c; const b = JSON.parse(s), shop = await openShop(L.env, b.merchant, { now }), results = []; for (const c of b.calls) { try { results.push(await lookup(shop, c.name, c.args, b.lang, { owner, may: async () => true })); } catch (e) { console.error('✗', c.name, e); results.push({ ask: 'failed' }); } } r.setHeader('content-type', 'application/json'); return r.end(JSON.stringify({ ok: true, owner, results })); }
@@ -58,6 +58,9 @@ export async function openPreview({ owner = true, now = NOW } = {}) {
       r.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8' }); const shop = await openShop(L.env, b.merchant, { now }), people = { clients: [...await shop.clients(), ...await shop.debtors()].map((c) => c.name), team: (await shop.team()).members.map((m) => m.name) };
       try { await converse({ shop, W: (await words(shop)).card, people, owner, lang: b.lang, q: b.q, history: b.history || [], guess: b.guess, emit: (e) => r.write(`data: ${JSON.stringify(e)}\n\n`), look: (n, a) => lookup(shop, n, a, b.lang, { owner, may: async () => true }), run: async (m, p) => { P2.model.push({ q: b.q, body: JSON.stringify(p) }); return { stream: await play.f.run(m, p), model: m }; } }); } catch (e) { console.error('✗ chat', e.message); r.write('data: {"error":"failed"}\n\n'); } return r.end();
     }
+    if (u.pathname === '/assets/kiwi-ai/kiwi-ai-files.js') { r.setHeader('content-type', 'text/javascript; charset=utf-8'); return r.end(workshop); }
+    /* La photo d'une facture : la même petite image pour toutes. */
+    if (u.pathname === '/api/expenses/receipt') { r.setHeader('content-type', 'image/png'); return r.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')); }
     if (u.pathname === '/kiwi-ai.js') { r.setHeader('content-type', 'text/javascript; charset=utf-8'); return r.end(code); }
     if (u.pathname === '/') { r.setHeader('content-type', 'text/html; charset=utf-8'); return r.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="/assets/fonts/legacy-faces.css"><body style="margin:0;background:#ddd"><script src="/kiwi-ai.js"></script>'); }
     if (u.pathname === '/favicon.ico') return r.end();

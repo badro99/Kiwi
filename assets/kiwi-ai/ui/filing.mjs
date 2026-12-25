@@ -19,6 +19,7 @@ const CHECK = {
   family: (k, c, x) => [x.w('k_family', { m: x.u.m(k.each) }), ...ask('dependents', c, x)],
   cash: (k, c, x) => [x.w('k_cash', { m: x.u.m(Math.round(k.amount)) })],
   cap: (k, c, x) => [x.w(k.ok ? 'k_cap' : 'k_capOver', { m: x.u.m(k.cap) })],
+  nohours: (k, c, x) => [x.w('k_nohours', { a: x.u.list(k.names) }), ...(x.host && x.host.page ? [x.w('openTeam'), () => x.openPage('team')] : [])],
   nopay: (k, c, x) => (k.ok ? [x.w('k_pay')] : [x.w('k_nopay', { a: x.u.list(k.names) }), ...(x.host && x.host.page ? [x.w('openTeam'), () => x.openPage('team')] : [])]),
 };
 /* La période court encore : il n'y a rien à déposer aujourd'hui. */

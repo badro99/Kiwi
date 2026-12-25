@@ -45,6 +45,8 @@ const HEADS = M('headcount|effectifs?|how big is my team|taille de (?:mon|l) equ
 const WEEKQ = M('days a week|jours (?:par|dans la|de la|sur) \\S+|(?:par|dans la|de la|la|per|a|each|every|the) (?:semaine|week)|every day|each day|chaque jour|tous les jours|l?simana|hebdo\\w*|weekly|horaires', 'الاسبوع\\S*|اسبوعيا|السيمانه|لكل (?:يوم|نهار)|كل (?:يوم|نهار)|ايام|مواقيت');
 const WORTHQ = M('vaut|worth|should (?:i|we) (?:open|close)|(?:faut il|dois je|est ce que je dois|on devrait) (?:ouvrir|fermer)|wach (?:n7e?ll?|nsedd?)', 'يستحق|واش (?:نحل|نسد)|هل (?:افتح|اغلق)');
 const PAGEW = M('pages?|onglet|section|rubrique|ecran|(?:customer|client) list|liste (?:des |de mes )?clients', 'صفحه|لايحه الزبنا|قايمه الزبنا'), REPORTW = M('rapports?|reports?|transactions?|lmo3amalat', 'تقرير|التقارير|تقارير|رابور\\S*|المعاملات|معاملات'), MENUQ = M('menu|la carte|lmenu', 'قايمه (?:الطعام|الاكل)|المينيو|المونو');
+/* Ce qu'on remet à son comptable. */
+const HANDOVER = M('dossiers?|documents?|papiers?|paperasse|pieces|justificatifs|donner|donne|fournir|remettre|transmettre|passer|folder|paperwork|records|give|hand (?:over|to)|n3ti\\w*|na3ti\\w*|douzi|ndawez|lwra9|wra9', 'ملف|الملف|ملفات|وثاءق|الوثاءق|وثيقه|اوراق|الاوراق|وراق|الوراق|نعطي|نعطيه|اعطي|اعطيه|ندوز|نسلم');
 const BILAN = M('bilans?|balance sheet|comptes annuels|etats? financiers?|financial statements?', 'الميزانيه المحاسبيه|الميزانيه|البيلون');
 const KIWIP = M('forfaits? (?:kiwi|de kiwi|le moins cher)|forfaits? .{0,24}kiwi|(?:kiwi|formule) .{0,14}forfaits?|kiwi (?:basic|plus|pro|ultra|ultimate|pos)|abonnements?|formules?|plans? (?:kiwi|de kiwi)|offres? (?:kiwi|de kiwi)|kiwi plans?|(?:pour|for|between|entre) (?:les |the )?(?:kiwi|plans)|labonn\\w*', 'باقات|باقه|عروض كيوي|اشتراك\\S*|لابوني|الابوني|كيوي (?:بلس|برو|بيزيك|الترا)'), PLANQ = M('kayn|kayna|fih|fiha|contient|what s in|what is in|features?|fonctions?|quoi|taman|differences?|lfar9|far9|inclu\\w*|comprend|include\\w*|multiple|plusieurs|engagement|contracts?|contrat|commitment|resili\\w*|compar\\w*', 'الفرق|فرق|تشمل|يشمل|عده|التزام|عقد');
 const EARN = M('gagner|gagne|earn|make|clear|degager|nrbe7|rbe7|net|benefices?|profits?|take home|pocket', 'نربح|اربح|لاربح|ربح\\S*|صافي|كنربح'), MONTHLY = M('par mois|mensuel\\w*|monthly|(?:a|per|every|each) month|chaque mois|f (?:l)?ch?her|f chher', 'الشهر|شهريا|شهري|شهر');
@@ -62,6 +64,8 @@ const WDN = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', '
 const nets = new WeakMap();
 const lists = (W) => { let x = nets.get(W); if (!x) nets.set(W, x = { items: W.items || [], cats: W.cats || [], team: W.team || [], suppliers: W.suppliers || [], ingredients: W.ingredients || [], clients: uniq([...(W.debtors || []), ...(W.clients || [])]) }); return x; };
 
+/* « الأداء », le paiement, perd sa hamza et devient « ادا », le « si » de la darija : on l'ôte avant de chercher un « si ». */
+const ADAE = / (?:[وفبل]|لل)?ال?ادا(?= (?:ب|عن|ف|ديال|لشهر|نقدا|كاش))| (?:[وفب]?ال|لل)ادا(?= )| (?:ا?وراق|ورق\S*|بيان|شهاده) (?:ال)?ادا(?= )/g;
 /* Tout ce qu'une phrase contient, lu une fois. */
 function open(s0, W, prev, raw) {
   const has0 = (k) => WORDS[k].test(s0), ahead = has0('future') || has0('remind') || has0('goal') || has0('enough') || has0('order') || M('prochaine?|next|avant le|before|d ici|until|jusqu|si je (?:paye|paie|regle)|if i pay|ila khellest|objectif|besoin|need', 'الجاي|الجايه|القادم|القادمه|المقبل|المقبله|قبل|حتي|الا خلصت').test(s0);
@@ -70,7 +74,7 @@ function open(s0, W, prev, raw) {
   const dh = [...rest.matchAll(/(?<![\d.])(\d+(?:\.\d+)?) dh/g)].map((m) => +m[1]), pc = [...rest.matchAll(/([+-] ?)?(?<![\d.])(\d+(?:\.\d+)?) %/g)].map((m) => ({ v: +m[2], neg: /-/.test(m[1] || '') })), any = [...rest.matchAll(/(?<![a-z\d.])(\d+(?:\.\d+)?)(?! ?%)(?![a-z\d])/g)].map((m) => +m[1]).filter((v) => !dh.includes(v) && !pc.some((p) => p.v === v));
   const L = lists(W), find = {}, f = (k, o) => (k in find ? find[k] : (find[k] = findName(rest, L[k], norm, { common: dull, ...o })));
   const P = T.found.filter((x) => !x.ramadan || T.found.length > 1 || true), p0 = P[0], ps = P.map((x) => x.key);
-  return { s0, rest, raw, W, prev, T, flags: T.flags, periods: P, p0, ps, P: p0 ? p0.key : null, has, all, say, dh, pc, any, money: dh[0] ?? any.find((v) => v >= 10) ?? any[0] ?? null, ahead, iff: IF.test(rest),
+  return { s0, rest, raw, W, prev, T, flags: T.flags, periods: P, p0, ps, P: p0 ? p0.key : null, has, all, say, dh, pc, any, money: dh[0] ?? any.find((v) => v >= 10) ?? any[0] ?? null, ahead, iff: IF.test(rest.replace(ADAE, ' ')),
     item: () => f('items'), cat: () => { const x = f('cats'); return generic(x) && !WORDS.category.test(rest) ? null : x; }, coffee: () => findName(rest, L.items, norm, { common: () => false, weak: true }), shelf: () => f('cats'), person: () => f('team', { person: true }), supplier: () => f('suppliers', { person: true }), ingredient: () => f('ingredients'), client: () => f('clients', { person: true }) };
 }
 const FUTURE = /^(tomorrow|next_|rest_of_month)/, ahead = (k, today) => !!k && (FUTURE.test(k) || (/^\d{4}(-\d{2}){1,2}$/.test(k) && k > today.slice(0, k.length)));
@@ -136,8 +140,8 @@ function topic(c) {
   if (has('goal') && money != null && has('set') && !has('how')) return go('change', { kind: 'goal', month: monthOf(P, W.today), amount: money });
 
   /* ── écrire à quelqu'un, sortir un fichier ── */
-  if (has('file') && !has('how') && !(has('howmuch') && has('client')) && !(has('write') && !has('sale', 'expense', 'vat', 'stock', 'accountant'))) return go('file', { kind: has('accountant') ? 'accountant' : has('vat') ? 'vat' : has('ae') ? 'auto_entrepreneur' : has('salary', 'cnss') ? 'payroll' : has('expense', 'purchase', 'bill') ? 'expenses' : has('stock') ? 'stock' : has('client') ? 'clients' : 'sales', period: P || pa.period || (W.today.slice(8) > '05' ? 'this_month' : 'last_month'), format: say(M('pdf', 'بي دي اف')) ? 'pdf' : say(M('excel|xlsx?|exel|csv|spreadsheet|tableur|feuille', 'اكسل|اكسيل')) ? 'xlsx' : undefined });
-  if (has('accountant') && has('write', 'prepare', 'file')) return go('file', { kind: 'accountant', period: P || pa.period || 'last_month' });
+  if (has('file') && !has('how') && !(has('howmuch') && has('client')) && !(has('write') && !has('sale', 'expense', 'vat', 'stock', 'accountant'))) return go('file', { kind: has('accountant') ? 'accountant' : has('vat') ? 'vat' : has('ae') ? 'auto_entrepreneur' : has('salary', 'cnss') ? 'payroll' : has('expense', 'purchase', 'bill') ? 'expenses' : has('stock') ? 'stock' : has('client') ? 'clients' : 'sales', period: P || pa.period || (has('accountant', 'vat', 'ae') ? undefined : W.today.slice(8) > '05' ? 'this_month' : 'last_month'), format: say(M('pdf', 'بي دي اف')) ? 'pdf' : say(M('excel|xlsx?|exel|csv|spreadsheet|tableur|feuille', 'اكسل|اكسيل')) ? 'xlsx' : undefined });
+  if (has('accountant') && (has('write', 'prepare', 'file') || say(HANDOVER)) && !how) return go('file', { kind: 'accountant', period: P || pa.period || 'last_month' });
   const wr = has('write') && !(has('sale') && !has('client', 'supplier')) && !/^(?:.{0,12})(?:ticket|note de)/.test(rest) || (has('prepare') && say(M('messages?|msg|sms|relances?|rappels?|commande', 'رساله|ميساج|الرساله')));
   if (wr && !how && !has('file')) {
     const sup = c.supplier(), cl = c.client(), D = W.debtors || [];
@@ -558,7 +562,7 @@ function asked(c) {
   const m = /(?:combien|cb|nombre|how many|ch7al|chhal|شحال|كم|عدد)(?: (?:de|d|des|du|mn|men|dyal|of|من|ديال|د))? ([a-z0-9\u0621-\u064a]{3,}(?: [a-z0-9\u0621-\u064a]{3,}){0,2})/.exec(c.rest); if (!m || !c.has('sale')) return null;
   const w = m[1].split(' ').filter((x) => unknownWord(x)); return w.length ? w.join(' ') : null;
 }
-const KNOWN = Object.values(WORDS).concat(DUTY, NOWW, HEADS, WEEKQ, PAGEW, REPORTW, BILAN, KIWIP, PLANQ, EARN, MONEYGO, JOBW, HELLO, THANKS, IF, PLACE, EMPTY, GRAVE, AGAIN, LAWQ, PLANW, TOOLQ, FORME, RULES, PEAK, CALM, DOIT);
+const KNOWN = Object.values(WORDS).concat(DUTY, NOWW, HEADS, WEEKQ, PAGEW, REPORTW, BILAN, HANDOVER, KIWIP, PLANQ, EARN, MONEYGO, JOBW, HELLO, THANKS, IF, PLACE, EMPTY, GRAVE, AGAIN, LAWQ, PLANW, TOOLQ, FORME, RULES, PEAK, CALM, DOIT);
 const unknownWord = (w) => w.length > 2 && !/^\d/.test(w) && !FILLER.has(w) && !KNOWN.some((r) => { const m = r.exec(w); return m && m[0].trim().length >= w.length; });
 /* Les mots que rien n'explique : ni une date, ni un nom du commerce, ni un sujet, ni un mot de liaison. */
 function strangers(c) {

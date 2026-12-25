@@ -10,7 +10,8 @@ import { localShops } from './shop-local.mjs';
 import { NOW } from './world.mjs';
 import { openShop } from '../../functions/api/agent/_shop-data.js';
 import { runTool } from '../../assets/kiwi-ai/core/tools.mjs';
-import { periodAt } from '../../assets/kiwi-ai/core/tax.mjs';
+import { periodAt, refOf, whatOf } from '../../assets/kiwi-ai/core/tax.mjs';
+import { wages } from '../../assets/kiwi-ai/core/money.mjs';
 import { dueDates } from '../../assets/kiwi-ai/core/tax-ma.mjs';
 import { say } from '../../assets/kiwi-ai/core/say.mjs';
 
@@ -143,5 +144,21 @@ await test('l’année se dit dans les cinq langues, sans mot de code', async ()
   for (const lang of ['fr', 'en', 'ar', 'dj', 'az']) for (const [key, tax, day, more] of [['nour', OWN, '2026-12-24'], ['nour', OWN, '2027-01-20'], ['nour', CO, '2027-02-10'], ['atlas', { company: false }, '2027-01-20'], ['nour', OWN, '2027-01-20', { firstDay: async () => '2026-09-10' }]]) for (const args of [{ what: 'income' }, { what: 'minimum' }, { what: 'dates', period: '2027-04' }, { what: 'dates', period: '2026-10' }, { what: 'dates' }]) {
     const t = say('taxes', await ask(await open(key, { tax, now: at(day), ...more }), args, lang), lang); assert.ok(t.length > 20, `${lang} ${JSON.stringify(args)}`); assert.doesNotMatch(t, /undefined|null|NaN|\[object|unknown|—|goods|salaries_|bills_/, t);
   }
+});
+await test('une facture supprimée ne baisse plus la TVA ; un bon et une facture restent', async () => {
+  const id = L.shops.atlas.merchant, read = () => L.db.prepare("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'expenses'").get(id).data, write = (d) => L.db.prepare("UPDATE store_docs SET data = ? WHERE merchant = ? AND feature = 'expenses'").run(d, id), kept = read(), before = await ask(await open('atlas'), { what: 'vat' });
+  const no = new Set(before.card.refused.map((b) => b.id)), doc = JSON.parse(kept), big = doc.list.filter((e) => e.date.startsWith('2026-11') && e.vatCents > 0 && !no.has(e.id)).sort((a, b) => b.vatCents - a.vatCents)[0]; big.deleted = true;
+  try { write(JSON.stringify(doc)); const r = await ask(await open('atlas'), { what: 'vat' }), D = (x) => Math.round(x.card.in * 100); assert.ok(D(before) > 0); assert.equal(D(before) - D(r), big.vatCents, 'la facture supprimée sort, et elle seule'); assert.ok(Math.abs((r.card.due - before.card.due) * 100 - big.vatCents) < 200, 'et il reste d’autant plus à payer, au dirham rond près'); } finally { write(kept); }
+  assert.equal((await ask(await open('atlas'), { what: 'vat' })).card.due, before.card.due);
+});
+await test('le numéro d’une facture : lu quand il est écrit, jamais inventé à partir d’un poids', async () => {
+  for (const [note, ref, what] of [['Charbon 25kg', '', 'Charbon 25kg'], ['charbon 25 kg', '', 'Charbon 25 kg'], ['Facture F-1234 farine', 'F-1234', 'Farine'], ['Bon n° 778, légumes', '778', 'Légumes'], ['bonbons 12 boîtes', '', 'Bonbons 12 boîtes'], ['référence 2026/118', '', null], ['Réf 2026/118', '2026/118', ''], ['invoice 55-A', '55-A', ''], ['Factures de novembre', '', 'Factures de novembre'], ['فاتورة 4471', '4471', ''], ['', '', '']]) { assert.equal(refOf(note), ref, note); if (what !== null) assert.equal(whatOf(note), what, note); }
+});
+await test('la paie d’un mois entamé : à ses jours, à ses heures, et jamais un salaire pour qui n’a rien pointé', async () => {
+  const s = await open('atlas'), T = await s.team(), one = (o) => ({ name: o.id, first: o.id, job: 'Serveuse', contract: '', from: '', until: '', pay: 0, hourly: 0, week: 44, ...o }), team = { ...T, members: [one({ id: 'plein', pay: 3600 }), one({ id: 'entre', pay: 3600, from: '2026-11-16' }), one({ id: 'part', pay: 3600, until: '2026-11-10' }), one({ id: 'parti', pay: 3600, until: '2026-10-31' }), one({ id: 'heures', hourly: 25 }), one({ id: 'vide', hourly: 25 }), one({ id: 'demain', pay: 3600, from: '2026-12-01' })], hours: { heures: { '2026-11-02': 8, '2026-11-03': 7.5, '2026-10-30': 9 } } };
+  const w = await wages(await open('atlas', { team: async () => team }), '2026-11'), by = Object.fromEntries(w.rows.map((r) => [r.id, r]));
+  assert.deepEqual(w.rows.map((r) => r.id), ['plein', 'entre', 'part', 'heures'], 'ni qui est parti avant, ni qui arrive après, ni qui n’a rien pointé'); assert.equal(by.plein.pay, 3600); assert.equal(by.entre.pay, 1800, '15 jours sur 30'); assert.equal(by.part.pay, 1200, '10 jours sur 30'); assert.equal(by.heures.pay, 387.5, '15 h 30 à 25 dirhams ; octobre ne compte pas');
+  assert.deepEqual([by.entre.days, by.entre.of], [15, 30]); assert.equal(by.plein.days, undefined); assert.deepEqual(w.noHours, ['vide']); assert.ok(by.entre.grossCents < by.plein.grossCents && by.entre.toCnssCents < by.plein.toCnssCents);
+  const r = await ask(await open('atlas', { team: async () => team }), { what: 'cnss', period: '2026-11' }), sum = r.card.rows.reduce((t, x) => t + x.net, 0); assert.equal(Math.round(sum * 100), Math.round((3600 + 1800 + 1200 + 387.5) * 100), 'la fiche verse les mêmes salaires');
 });
 console.log(`\n${n} groupes de contrôles, tous bons.`);

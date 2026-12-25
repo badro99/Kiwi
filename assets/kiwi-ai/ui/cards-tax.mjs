@@ -4,13 +4,15 @@ import { h, icon } from './dom.mjs';
 import { big, box, btn, row, cap } from './parts.mjs';
 import { rank, ring } from './charts.mjs';
 import { checks, filed, verdict } from './filing.mjs';
+import { fileActs, simplActs } from './files.mjs';
 
 /* L'équation : a − b = c, avec sa barre. */
 export const equation = (parts, x) => h('div', { class: 'eq' }, parts.map(([op, name, v, cls], n) => h('div', { class: ['ep', cls] }, op || n ? h('i', null, op) : null, h('span', null, name), h('b', null, typeof v === 'number' ? x.u.e(v) : v))));
 const cents = (v, x) => x.u.n(v, 2) + '\u00a0' + x.cur;
 export const before = (date, x, today) => { if (!date) return null; const n = Math.round((Date.parse(date) - Date.parse(today || x.today)) / 864e5); return h('span', { class: ['when', n <= 10 && 'soon'] }, icon('schedule'), x.w('payBefore', { d: n > 100 ? x.u.dy(date) : x.u.d(date) }), n >= 0 && n < 100 ? ' · ' + x.w('inDays', { n: x.u.n(n) }) : ''); };
 export const caution = (x) => h('p', { class: 'fine' }, x.w('youFile'));
-const files = (kind, c, x, formats = ['pdf', 'xlsx']) => h('div', { class: 'acts' }, formats.map((f, i) => btn(f === 'pdf' ? 'PDF' : 'Excel', { kind: i ? 'soft' : 'solid', ic: 'download', onclick: (e) => x.download({ kind, from: c.from, to: c.to, title: c.title, month: c.month }, f, e.currentTarget) })));
+/* Une fiche au mois (la paie) porte son mois, pas ses jours. */
+const files = (kind, c, x, formats) => fileActs({ kind, from: c.from || c.month + '-01', to: c.to || c.month + '-28' }, x, formats);
 
 /* Une facture refusée : pourquoi, combien elle vaut, et de quoi la réparer sur place. */
 export function bill(b, x) {
@@ -31,7 +33,7 @@ export const TAX = {
       equation([['', x.w('vatSales'), cents(c.out, x)], ['\u2212', x.w('vatBills'), cents(c.in, x)], ['=', x.w(credit ? 'credit' : 'toPay'), credit ? c.credit : c.due, 'res']], x), !credit && Math.abs(c.out - c.in - c.due) >= 0.01 && Math.abs(c.out - c.in - c.due) < 1 ? h('p', { class: 'fine' }, x.w('roundedUp')) : null,
       c.refused.length ? h('div', { class: 'part' }, h('h4', null, c.fixable > 0 ? x.w('billsWin', { m: x.u.e(c.fixable) }) : x.w('billsLost')), c.refused.slice(0, 6).map((b) => bill(b, x))) : null,
       c.late ? h('div', { class: 'note warn' }, icon('warning'), h('span', null, x.w('lateIs', { m: x.u.e(c.late.extra || c.late.total || 0) }))) : null,
-      checks(c, x), h('details', null, h('summary', null, x.w('portalLines'), icon('expand_more')), h('div', { class: 'portal' }, c.lines.map((l) => { const v = l.taxCents != null ? l.taxCents : l.baseCents; return h('button', { type: 'button', class: 'pl', onclick: (e) => x.copy(String(v / 100).replace('.', ','), e.currentTarget) }, h('code', null, l.code), h('span', null, x.u.name('tva', l.code)), h('b', null, x.u.n(v / 100, 2)), icon('content_copy')); }))), files('vat', c, x), filed(c, x, { id: c.id, amount: c.due, credit: c.credit, filed: c.filed }), caution(x));
+      checks(c, x), h('details', null, h('summary', null, x.w('portalLines'), icon('expand_more')), h('div', { class: 'portal' }, c.lines.map((l) => { const v = l.taxCents != null ? l.taxCents : l.baseCents; return h('button', { type: 'button', class: 'pl', onclick: (e) => x.copy(String(v / 100).replace('.', ','), e.currentTarget) }, h('code', null, l.code), h('span', null, x.u.name('tva', l.code)), h('b', null, x.u.n(v / 100, 2)), icon('content_copy')); })), simplActs(c, x)), files('vat', c, x), filed(c, x, { id: c.id, amount: c.due, credit: c.credit, filed: c.filed }), caution(x));
   },
   ae(c, x) { return box(cap(c.title), { x, cls: 'tax', side: verdict(c, x) }, big(c.due, x), h('div', { class: 'under' }, before(c.date, x)), equation([['', x.w('declared'), c.turnover], ['', x.w('taxAt', { p: x.u.p(c.rate) }), c.tax], ['+', x.w('healthDuty'), c.duty], ['=', x.w('toPay'), c.due, 'res']], x), gauge(c.year, c.cap, x, null, c.since), checks(c, x), h('div', { class: 'note' }, icon('info'), h('span', null, x.w('aeWhere'))), files('auto_entrepreneur', c, x, ['pdf']), filed(c, x, { id: c.id, amount: c.due, filed: c.filed }), caution(x)); },
   ceiling(c, x) { return box(x.w('ceilingTitle', { a: x.u.name('regime', c.regime) }), { x, cls: 'tax' }, h('div', { class: 'big' }, x.u.n(c.pct, 1), h('span', { class: 'unit' }, '%')), gauge(c.year, c.cap, x, c.pace, c.since), h('div', { class: 'under' }, h('span', null, x.w('roomLeft', { m: x.u.e(c.left) })))); },
