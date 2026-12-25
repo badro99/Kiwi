@@ -2574,6 +2574,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
           if (line.optSig) restored.optSig = line.optSig;
           ['kind', 'formulaUid', 'formulaName', 'slotLabel'].forEach(key => { if (line[key]) restored[key] = line[key]; });
           if (line.promo && typeof line.promo === 'object') restored.promo = JSON.parse(JSON.stringify(line.promo));
+          if (+line.offered > 0) Object.assign(restored, { offered: +line.offered, offeredBy: String(line.offeredBy || '') });   /* « Offert », et son prix à remettre */
           return restored;
         }));
         if (snap.split && Array.isArray(snap.split.parts)) {

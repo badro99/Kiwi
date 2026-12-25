@@ -217,6 +217,7 @@
     ['uid', 'baseName', 'note', 'optSig', 'kind', 'formulaUid', 'formulaName', 'slotLabel'].forEach(function (key) { if (line[key]) saved[key] = String(line[key]); });
     if (Array.isArray(line.opts) && line.opts.length) saved.opts = JSON.parse(JSON.stringify(line.opts));
     if (line.promo && typeof line.promo === 'object') saved.promo = JSON.parse(JSON.stringify(line.promo));
+    if (+line.offered > 0) { saved.offered = money(+line.offered); saved.offeredBy = String(line.offeredBy || ''); }   /* un article offert le reste sur la note rouverte */
     return saved;
   }
   function foldLines(lines) {

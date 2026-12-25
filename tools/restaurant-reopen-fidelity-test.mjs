@@ -49,6 +49,11 @@ function run(lines, split) {
   assert.equal(ctx.window.KiwiRestaurantReopen.apply({ table: '1', sessionId: 's2', ref: 'T1 #9', splitFlowId: 'f' }, receipt), true);
   return { tableOrders, tableSplits };
 }
+/* Un thé offert avant le paiement revient offert : à 0, avec sa valeur et de quoi le remettre au prix (25 déc. 2026). */
+const [gift] = run([snapshotLine({ id: 'b_the', uid: 'g1', qty: 1, name: 'Thé', price: 0, total: 0, offered: 15, offeredBy: 'resp-1' })], false).tableOrders['1'];
+assert.deepEqual([gift.price, gift.offered, gift.offeredBy], [0, 15, 'resp-1'], 'un article offert le reste sur la note rouverte');
+assert.ok(!('offered' in run([saved[2]], false).tableOrders['1'][0]), 'un article payant ne le devient pas');
+
 const out = run(saved, true);
 const restored = out.tableOrders['1'];
 assert.equal(restored.length, 57, 'aucune ligne perdue au-delà de 40');

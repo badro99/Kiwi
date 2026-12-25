@@ -41,6 +41,32 @@ ok(/is-offered/.test(offeredHtml) && /<s class="rp-offer-was">15 MAD<\/s> Offert
 ok(/60 MAD/.test(paidHtml) && /data-offer-uid="u1"/.test(paidHtml) && /aria-pressed="false"/.test(paidHtml), 'a paid line shows its price and a gift button');
 ok(!/data-offer-uid/.test(ctx.offerPrice({ uid: 'p', kind: 'formula-part', qty: 1, price: 0 })), 'a formula component cannot be offered on its own');
 
+/* ── à table et dans un partage, l'article offert le reste (25 déc. 2026) ──
+   La note à côté du plan de salle montrait « 0,00 MAD » sans « Offert » ni « Remettre au prix » ; partagée, elle
+   perdait la valeur offerte ; et un convive qui n'avait que l'offert décalait les parts des suivants. */
+const CAT = read('assets/caisse/catalogue.js'), SPLIT = read('assets/caisse/split-tender.js');
+const taken = (src, name) => declaration(src.slice(src.indexOf(name === 'KiwiSplitAlloc' ? 'var KiwiSplitAlloc' : 'function ' + name + '(')), name);
+{
+  const c2 = { x: (n) => Math.round((Number(n) || 0) * 100) / 100 };
+  const tctx = vm.createContext({ tableOrders: { 5: [{ id: 'taj', uid: 'a', name: 'Tajine', qty: 1, price: 72.5, sent: true }, { id: 'the', uid: 'b', name: 'Thé', qty: 1, price: 0, sent: true, offered: 15, offeredBy: 'resp-1' }] },
+    orders: {}, IS_DEMO: false, lineLabel: (l) => l.name, lineHeld: () => false, money: c2.x, minor: (n) => Math.round((Number(n) || 0) * 100), major: (n) => n / 100, fmtMADcents: (n) => n + ' MAD',
+    lineCat: () => 'Plats', phoneSessionOf: () => null, toast: (m) => said.push(m), renderSplitFlow() {}, lucide: { createIcons() {} }, splitState: null, splitAmountTr: (x) => x,
+    $: () => ({ hidden: true, classList: { remove() {}, add() {} } }), window: { crypto: { randomUUID: () => 'flow' } }, tableSettlement: () => { throw new Error('pas de table ici'); } });
+  const said = [];
+  for (const [src, names] of [[CAT, ['generateOrder']], [DISC, ['offeredValue']], [SPLIT, ['KiwiSplitAlloc', 'shareWeighted', 'shareMoney', 'effectiveTipPct', 'splitItemTotals', 'splitArticleAllocation', 'splitAmountCents', 'splitAmountAllocation', 'launchSplitFlow']]])
+    for (const name of names) vm.runInContext(taken(src, name), tctx);
+  const bill = tctx.generateOrder('5', {});
+  ok(bill[1].total === 0 && bill[1].offered === 15 && bill[1].offeredBy === 'resp-1' && !('offered' in bill[0]), "l'addition de la table garde l'offert, et lui seul");
+  const launch = (extra) => { tctx.splitState = { total: 140.5, tipMode: '0', isVrap: true, tableId: null, sourceLines: [], itemTotals: tctx.splitItemTotals(bill.concat({ id: 'kef', name: 'Kefta', qty: 1, price: 68, total: 68 })), ...extra }; tctx.launchSplitFlow(); return tctx.splitState.flow.parts; };
+  const worth = (parts) => parts.map((p) => tctx.offeredValue(p.lines));
+  ok(worth(launch({ splitMode: 'egal', numParts: 3 })).join() === '5,5,5', 'en trois parts égales, 15 MAD offerts font 5 par part');
+  ok(Math.abs(worth(launch({ splitMode: 'montant', amountParts: ['40,50'] })).reduce((a, b) => a + b, 0) - 15) < 0.02, 'par montant, les parts redonnent les 15 MAD offerts');
+  const own = launch({ splitMode: 'article', numConvives: 3, perConvive: { 1: { 'Thé': 1 }, 2: { Tajine: 1 }, 3: { Kefta: 1 } } });
+  ok(own.map((p) => p.convive + ':' + p.base).join() === '2:72.5,3:68', 'le convive qui n’a que le thé offert ne paie rien, et chacun des autres paie son plat');
+  ok(own[0].lines.map((l) => l.name).join() === 'Tajine,Thé' && worth(own).join() === '15,0', 'son thé reste compté, sur la première part');
+  ok(!said.length, 'sans message d’erreur');
+}
+
 /* ── caisse restaurant : les chips, encaisser 0 MAD et le bouton « Offrir », exécutés ── */
 ok(vm.runInContext(declaration(DISC, 'REMISE_PCTS') + ' REMISE_PCTS.join()', ctx) === '5,10,15,20,50,100', 'the restaurant remise offers 50 % and 100 % by default');
 const PAY = read('assets/caisse/payment.js');

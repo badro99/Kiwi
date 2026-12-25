@@ -230,7 +230,7 @@
        unité : elle part sur sa propre ligne.
        =========================================================== */
     function offeredValue(lines) {
-      return money((lines || []).reduce((s, l) => s + (+(l && l.offered) > 0 ? +l.offered * (+l.qty || 0) : 0), 0));
+      return money((lines || []).reduce((s, l) => s + (+(l && l.offered) > 0 ? +l.offered * (+l.qty || 0) / (+l.shareDen > 1 ? +l.shareDen : 1) : 0), 0));   /* shareDen : une part porte sa fraction du plat */
     }
     function offerDiscount(d, lines) {
       if (d || !(offeredValue(lines) > 0)) return d;

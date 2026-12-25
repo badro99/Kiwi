@@ -324,8 +324,8 @@
     "sha": "7d34904f2bc0f742"
   },
   "assets/caisse-app.js": {
-    "v": "95",
-    "sha": "36bd5426c715358b"
+    "v": "96",
+    "sha": "8a5a8984d7ea4bef"
   },
   "assets/caisse-cash-recovery.js": {
     "v": "1",
@@ -488,8 +488,8 @@
     "sha": "d8f34ecf01121e62"
   },
   "assets/caisse/catalogue.js": {
-    "v": "64",
-    "sha": "478777398f25644c"
+    "v": "65",
+    "sha": "7d1fd5a5887a8bd6"
   },
   "assets/caisse/closing.js": {
     "v": "7",
@@ -512,8 +512,8 @@
     "sha": "5c38ac368925a30b"
   },
   "assets/caisse/discounts.js": {
-    "v": "18",
-    "sha": "cd5784d0162ee372"
+    "v": "19",
+    "sha": "cd5cfbb68e719724"
   },
   "assets/caisse/dish-words.js": {
     "v": "1",
@@ -576,8 +576,8 @@
     "sha": "a48b358e89445541"
   },
   "assets/caisse/split-tender.js": {
-    "v": "20",
-    "sha": "f2b67c0e14b7f262"
+    "v": "22",
+    "sha": "921722d41cab8236"
   },
   "assets/caisse/stock-pictures.js": {
     "v": "8",
@@ -588,8 +588,8 @@
     "sha": "73c244f69b2653c6"
   },
   "assets/caisse/till-frame.js": {
-    "v": "78",
-    "sha": "529e1330955f6f36"
+    "v": "79",
+    "sha": "e6ef63bf36cb8ce7"
   },
   "assets/caisse/two-tills.js": {
     "v": "7",
@@ -2840,8 +2840,8 @@
     "sha": "ecd8c0a039b64233"
   },
   "assets/pos-sale.js": {
-    "v": "46",
-    "sha": "3fecc96183b2110d"
+    "v": "47",
+    "sha": "2dca04ad76d26744"
   },
   "assets/pos-spa-cure-expiry.js": {
     "v": "3",

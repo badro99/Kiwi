@@ -591,10 +591,7 @@
       if (!splitState.flow) return null;
       const map = {};
       if (splitState.splitMode === 'egal' || splitState.splitMode === 'montant') { for (let i = 1; i <= plan.n; i++) map[i] = i - 1; }
-      else {
-        let k = 0;
-        for (let c = 1; c <= plan.n; c++) if (splitState.perConvive[c] && Object.keys(splitState.perConvive[c]).length) map[c] = k++;
-      }
+      else splitState.flow.parts.forEach((p, i) => { if (p.convive) map[p.convive] = i; });   /* un convive qui n'a que de l'offert n'a pas de part : les compter tous décalait les suivantes */
       saveSplitFlow();   /* set up is saved at once: leaving, another table or a reload keeps it */
       return map;
     }

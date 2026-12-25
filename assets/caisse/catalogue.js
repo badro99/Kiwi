@@ -173,7 +173,7 @@
           price: l.price, total: l.price * l.qty, note: l.note || '', opts: l.opts, optSig: l.optSig, sent: !!l.sent,
           held: lineHeld(l, liveLines),
           orderProPending: !!l.orderProPending, orderProAt: l.orderProAt || 0, voidPending: !!l.voidPending,
-          kind: l.kind, formulaUid: l.formulaUid,
+          kind: l.kind, formulaUid: l.formulaUid, ...(+l.offered > 0 ? { offered: l.offered, offeredBy: l.offeredBy || '' } : null),
           formulaName: l.formulaName, slotLabel: l.slotLabel, promo: l.promo || null }));
       }
       // A legacy transfer can still leave an intact generated bill beside an
