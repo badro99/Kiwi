@@ -668,7 +668,7 @@
   if (document.addEventListener) document.addEventListener('kiwi:langchange', function () {
     try {
       if (tillPanel && document.contains(tillPanel) && tillPanel.querySelector('.ksold')) renderTillNoFetch(tillPanel);
-      else if (document.querySelector('.ksold, .ksp-lens') && !document.querySelector('[data-bq-panel="vendus"].is-on')) renderDashboard();
+      else if (window.Kiwi && Kiwi.activePage === 'sold' && document.querySelector('.ksold, .ksp-lens') && !document.querySelector('[data-bq-panel="vendus"].is-on')) renderDashboard();
     } catch (_) {}
   });
   /* La caisse change de langue sans événement : elle réécrit <html lang>. On
@@ -679,5 +679,5 @@
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   } catch (_) {}
   window.KiwiSoldInsights = { analyze: analyze, renderTill: renderTill, renderDashboard: renderDashboard };
-  window.addEventListener('load',function(){ installDashboard(); if(window.KiwiVenue&&KiwiVenue.subscribe)KiwiVenue.subscribe(installDashboard); if(window.KiwiSales&&KiwiSales.subscribe)KiwiSales.subscribe(function(){if(document.querySelector('.ksold, .ksp-lens')&&!document.querySelector('[data-bq-panel="vendus"].is-on'))renderDashboard();}); });
+  window.addEventListener('load',function(){ installDashboard(); if(window.KiwiVenue&&KiwiVenue.subscribe)KiwiVenue.subscribe(installDashboard); if(window.KiwiSales&&KiwiSales.subscribe)KiwiSales.subscribe(function(){if(window.Kiwi&&Kiwi.activePage==='sold'&&document.querySelector('.ksold, .ksp-lens')&&!document.querySelector('[data-bq-panel="vendus"].is-on'))renderDashboard();}); });
 })();

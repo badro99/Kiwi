@@ -25,10 +25,10 @@
     const alive = new Set(out.members.map(m => m.id));
     ['hours','shifts'].forEach(k => { out[k] = out[k] || {}; Object.keys(out[k]).forEach(id => { if (!alive.has(id)) delete out[k][id]; }); });
     out.planning = root.KiwiPlanningCore?.normalize(out.planning, out.members) || out.planning || {};
-    root.KiwiFieldMerge.notice(out);
+    root.KiwiFieldMerge.notice(out, 'team');
     return out;
   }
-  function notice(doc) { root.KiwiFieldMerge?.notice(doc); }
+  function notice(doc) { root.KiwiFieldMerge?.notice(doc, 'team'); }
   /* Team-internal part: handed to team.js on the Kiwi namespace, like
      Kiwi.__teamProfileCore, instead of a new window global. */
   if (root.Kiwi) Object.defineProperty(root.Kiwi, '__teamMerge', { value: Object.freeze({ remember, stamp, merge, notice }), configurable: true });

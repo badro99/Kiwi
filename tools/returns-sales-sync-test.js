@@ -82,11 +82,14 @@ console.log(`  ✓ échanges & avoirs (${checks.length} contrôles : 7 jours, da
   assert.ok(dash.includes('ledger.readReturnsLedger(slug, period)'), 'the page reads the shared ledger module');
   const reader = dash.slice(start, dash.indexOf('  function loadLiveCredits', start))
     .replace("await import('../returns-ledger.js')", 'ledgerModule');
-  async function run(fail) {
+  /* The real « is Returns on screen » helper travels with the reader. */
+  const onReturns = dash.match(/^  const onReturns = .*$/m);
+  assert.ok(onReturns, 'the reader repaints through onReturns()');
+  async function run(fail, screen = 'returns') {
     const cache = [{ id: 'cached', items: [] }];
     const context = vm.createContext({ rxView: view, ledgerPeriod: '', ledgerChanged: false, liveReturns: cache, liveReturnsSlug: 'shop', returnsLoading: false,
       returnsState: '', returnsServer: false, encodeURIComponent, Number, Error,
-      document: { querySelector: () => null }, calls: [], ledgerModule: view,
+      document: { querySelector: () => ({}) }, calls: [], ledgerModule: view, repaints: 0, window: { Kiwi: { activePage: screen } },
       fetch: async (url, options) => {
         context.calls.push(url); assert.equal(options.credentials, 'same-origin');
         const offset = Number(new URL(url, 'https://kiwi.test').searchParams.get('offset'));
@@ -95,7 +98,7 @@ console.log(`  ✓ échanges & avoirs (${checks.length} contrôles : 7 jours, da
           list: Array.from({ length: offset ? 100 : 500 }, (_, i) => ({ id: 'server-' + (i + offset), ts: 1, amount: 2, reason: 'size', saleRef: 'ticket-' + i })),
           next: offset ? null : 500 }) };
       } });
-    vm.runInContext(reader + ';this.readLedger = loadReturnsLedger;', context);
+    vm.runInContext("const handlers = { 'nav-returns': () => { repaints++; } };\n" + onReturns[0] + '\n' + reader + ';this.readLedger = loadReturnsLedger;', context);
     globalThis.fetch = context.fetch;
     await context.readLedger('shop');
     return context;
@@ -103,6 +106,8 @@ console.log(`  ✓ échanges & avoirs (${checks.length} contrôles : 7 jours, da
   const full = await run(false);
   assert.equal(full.liveReturns.length, 600); assert.equal(full.calls.length, 2);
   assert.equal(full.liveReturns[599].id, 'server-599'); assert.equal(full.returnsState, 'ready');
+  assert.equal(full.repaints, 1, 'new rows repaint the Returns page on screen');
+  assert.equal((await run(false, 'equipe')).repaints, 0, 'and never bring back a page that was left');
   const partial = await run('second');
   assert.equal(partial.liveReturns[0].id, 'cached', 'a failed second page never exposes a partial history as complete');
   const offline = await run(true);

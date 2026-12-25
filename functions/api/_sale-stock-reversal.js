@@ -24,6 +24,8 @@
 // Les mouvements de la boutique et de la maison (meta.module) ont leur propre
 // retour et ne sont jamais touchés.
 
+import { poke } from './_live.js';
+
 const WINDOW_MS = 6 * 3600000;
 const REF_SLACK_MS = 15 * 60000;
 const ID_CHUNK = 90;
@@ -179,5 +181,8 @@ export async function reverseSaleStock(env, merchant, sale, opts = {}) {
   } catch (error) {
     out.error = String((error && error.message) || error).slice(0, 120);
   }
+  /* Le retour part souvent après la réponse (waitUntil) : c'est lui qui l'annonce,
+     pas l'annulation, sinon les écrans reliraient un stock pas encore remonté. */
+  if (out.reversed) await poke(env, merchant, 'movements');
   return out;
 }

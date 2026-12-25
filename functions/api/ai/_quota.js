@@ -128,15 +128,30 @@ export async function ensureAiUsageSchema(db) {
   } catch (_) {}
 }
 
+// Compte un appel sous son plafond, en une écriture ; aucune ligne rendue = plafond atteint.
+const BUMP = 'INSERT INTO ai_usage_kind (merchant, day, kind, calls) VALUES (?, ?, ?, 1) ' +
+  'ON CONFLICT(merchant, day, kind) DO UPDATE SET calls = calls + 1 ' +
+  'WHERE ai_usage_kind.calls < ? RETURNING calls';
+
+/* Une demande que personne n'a faite (la page l'envoie toute seule) part au plus `cap` fois
+ * par jour commercial quand son contenu est le même. Une page restée ouverte sur une vieille
+ * version peut boucler : le 24 déc. 2026, la même liste de carte est partie 360 fois.
+ * Range l'empreinte du contenu dans la colonne `kind` : aucune table à ajouter. */
+export async function repeatOk(env, merchant, kind, content, cap) {
+  try {
+    const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(content)));
+    const mark = Array.from(bytes.slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
+    await ensureAiUsageSchema(env.DB);
+    return !!(await env.DB.prepare(BUMP).bind(merchant, await merchantDay(env.DB, merchant), `${kind}:${mark}`, cap).first());
+  } catch (_) { return true; }   // compteur illisible : quotaOk, juste après, refuse de toute façon
+}
+
 export async function quotaOk(env, merchant, kind, cap = 200, estimate) {
   if (!env || !env.DB || !merchant || !kind || !Number.isSafeInteger(cap) || cap < 1) return false;
   try {
     await ensureAiUsageSchema(env.DB);
-    const bump = 'INSERT INTO ai_usage_kind (merchant, day, kind, calls) VALUES (?, ?, ?, 1) ' +
-      'ON CONFLICT(merchant, day, kind) DO UPDATE SET calls = calls + 1 ' +
-      'WHERE ai_usage_kind.calls < ? RETURNING calls';
     const day = await merchantDay(env.DB, merchant);
-    const row = await env.DB.prepare(bump).bind(merchant, day, kind, cap).first();
+    const row = await env.DB.prepare(BUMP).bind(merchant, day, kind, cap).first();
     if (!row) return false;
     // Part de l'établissement puis plafond global : si l'un est atteint, les compteurs
     // déjà pris sont rendus (l'appel n'a rien consommé).
@@ -147,9 +162,9 @@ export async function quotaOk(env, merchant, kind, cap = 200, estimate) {
       } catch (_) {}
     };
     const today = utcDay();
-    const mine = await env.DB.prepare(bump).bind(merchant, today, GLOBAL_KIND, merchantDailyShare(env)).first();
+    const mine = await env.DB.prepare(BUMP).bind(merchant, today, GLOBAL_KIND, merchantDailyShare(env)).first();
     if (!mine) { await undo(merchant, day, kind); return false; }
-    const shared = await env.DB.prepare(bump).bind(GLOBAL_MERCHANT, today, GLOBAL_KIND, globalDailyCap(env)).first();
+    const shared = await env.DB.prepare(BUMP).bind(GLOBAL_MERCHANT, today, GLOBAL_KIND, globalDailyCap(env)).first();
     if (!shared) { await undo(merchant, today, GLOBAL_KIND); await undo(merchant, day, kind); return false; }
     const amount = estimateNeurons(kind === 'intake' ? { models: [] } : estimate);
     if (!(await reserveNeurons(env, merchant, today, amount))) {

@@ -123,7 +123,9 @@
   }
   function start() { if (!timer && !inflight) poll(); }
   function stop() { if (timer) { clearTimeout(timer); timer = 0; } }
-  function wake() {
+  function wake(e) {
+    var names = e && e.detail && e.detail.features;   // un mouvement de stock ou un pointage ne relit pas la salle
+    if (names && !/(^|,)(service|floor|order|sale|reservation)/.test(names.join(','))) return;
     stop(); idleDelay = POLL_MS;
     if (!document.hidden && subs.length) poll();
   }

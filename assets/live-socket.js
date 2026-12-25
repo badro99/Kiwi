@@ -63,6 +63,9 @@
     var name = '';
     try { name = String(JSON.parse(data).feature || ''); } catch (_) {}
     if (name) heard[name] = 1; else blind = true;
+    /* Une annonce prouve que le magasin travaille : elle lève le rythme calme,
+     * qui refuserait sinon pendant dix minutes la relecture qu'elle demande. */
+    if (name && window.KiwiPoll && window.KiwiPoll.hint) window.KiwiPoll.hint('live');
   }
 
   function notify() {
@@ -72,6 +75,9 @@
     /* source: 'socket' : le rafraîchissement complet de la caisse espace ces
      * réveils-là (assets/caisse-refresh.js), pas ceux d'un geste local. */
     try { document.dispatchEvent(new CustomEvent('kiwi:request-wake', { detail: { source: 'socket', features: features } })); } catch (_) {}
+    /* Les abonnés suivent la salle et la file. Une annonce de stock seule
+     * (chaque vente en fait une) leur ferait relire la salle pour rien. */
+    if (features && features.every(function (n) { return n === 'catalog' || n === 'movements'; })) return;
     for (var i = 0; i < subs.length; i++) {
       try { subs[i](); } catch (_) { /* un abonné qui casse n'en bloque pas d'autres */ }
     }
@@ -84,6 +90,20 @@
 
   /* Le rythme commun (KiwiPoll) sait si les changements arrivent tout seuls. */
   function tell(open) { var p = window.KiwiPoll; if (p && p.pushed) p.pushed(open); }
+
+  /* Le stock qui suit la vente (assets/live-stock.js) n'a de sens que ligne
+   * ouverte, et seuls la caisse et le tableau de bord l'affichent. Chargé d'ici :
+   * la page de la caisse est au plafond de balises <script>. */
+  var stockAsked = false;
+  function followStock() {
+    if (stockAsked || !cfg || !/^(caisse|dashboard)$/.test(cfg.role)) return;
+    stockAsked = true;
+    try {
+      var s = document.createElement('script');
+      s.src = '/assets/live-stock.js?v=2';
+      document.head.appendChild(s);
+    } catch (_) { /* sans lui, le stock se relit à son rythme d'avant */ }
+  }
 
   function cleanup() {
     tell(false);
@@ -109,8 +129,14 @@
    * Ticket refusé (401/403) : c'est un refus à froid, la socket n'est même pas
    * tentée. Route absente (404, déploiement en cours) ou réseau muet : on ouvre
    * comme avant, sans ticket. */
+  /* RYTHME CALME (magasin neuf, sans activité depuis sept jours, ou compte de
+   * test après trente minutes) : la ligne RESTE ouverte. Elle s'y fermait, et
+   * un écran que personne ne touche attendait jusqu'à dix minutes la première
+   * vente (24 déc. 2026). Une socket endormie ne coûte presque rien. Seule la
+   * démonstration ('off') n'en ouvre jamais. */
+  function demo() { return !!window.KiwiPoll && window.KiwiPoll.mode() === 'off'; }
   function open() {
-    if (window.KiwiPoll && window.KiwiPoll.mode() !== 'live') return;
+    if (demo()) return;
     if (sock || ticketPending || !cfg || document.hidden) return;
     if (typeof WebSocket === 'undefined') return;
     if (typeof fetch !== 'function') { connect(''); return; }
@@ -124,7 +150,8 @@
       }, function () { return {}; })
       .then(function (j) {
         ticketPending = false;
-        if (cfg !== asked || sock || document.hidden) return;
+        if (cfg !== asked) { open(); return; }   // magasin changé pendant la demande : le ticket du nouveau
+        if (sock || document.hidden) return;
         if (j && j.refused) { coldFailures++; retry(COLD_RETRY_MS); return; }
         connect(j && typeof j.ticket === 'string' ? j.ticket : '');
       });
@@ -154,6 +181,7 @@
        * qu'elle était absente. On relit une fois, tout de suite. */
       blind = true;
       schedule();
+      followStock();
     };
 
     ws.onmessage = function (ev) {
@@ -196,7 +224,7 @@
     cleanup();
   }
   document.addEventListener('kiwi:poll-mode', function () {
-    if (window.KiwiPoll && window.KiwiPoll.mode() !== 'live') pauseSocket(); else wake();
+    if (demo()) pauseSocket(); else wake();
   });
   try {
     window.addEventListener('online', function () { wake(true); });
@@ -219,8 +247,13 @@
     on: function (merchant, role, fn) {
       if (!merchant || typeof fn !== 'function') return;
       var next = { merchant: String(merchant), role: String(role || '') };
-      if (cfg && (cfg.merchant !== next.merchant || cfg.role !== next.role)) this.stop();
-      cfg = next;
+      /* Même commerce, même rôle : on garde `cfg`. open() compare l'objet pour
+       * savoir si son ticket est encore demandé ; un second on() pendant ce temps
+       * jetait le ticket reçu, et personne n'ouvrait la ligne (24 déc. 2026). */
+      if (!cfg || cfg.merchant !== next.merchant || cfg.role !== next.role) {
+        if (cfg) this.stop();
+        cfg = next;
+      }
       if (subs.indexOf(fn) === -1) subs.push(fn);
       /* La salle de la caisse rappelle on() à CHAQUE tour (une seconde). Tant
        * qu'un repli est armé, on le laisse courir : avant le 5 déc. 2026 ce

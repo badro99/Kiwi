@@ -1,6 +1,6 @@
 import { codeDocument } from '../auth/_staff-codes.js';
 import { canonicalCode, normalizeMember } from './_rules-staff-credential.js';
-import { cleanStoredFloorplan } from './_floorplan-field-edits.js';
+import { cleanStoredFloorplan, samePlan } from './_floorplan-field-edits.js';
 import { cleanBriefingSettings } from './_briefing-settings.js';
 import { refundCreditBook } from './_credit-book-refund.js';
 import { BOOK_FEATURE, commitBook, getVerticalOps, legacyBook, readBook, withBook, withoutBook } from './_credit-book-store.js';
@@ -1156,7 +1156,7 @@ export async function onRequestPost(context) {
 
   try { text = JSON.stringify(await codeDocument(env, merchant, feature, clean.value, true)); }
   catch (_) { return json({ error: 'staff-code-key-unavailable', detail: 'Restore the previous staff key before editing codes.' }, 409); }
-  if (current) await keepHistory(env, 'store', merchant, feature);
+  if (feature === 'floorplan' && current && samePlan(mine, clean.value)) return json({ ok: true, feature, merchant, rev: serverRev, updated_ts: now, bytes: text.length }); if (current) await keepHistory(env, 'store', merchant, feature);
 
   const rev = serverRev + 1;
   try {

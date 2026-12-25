@@ -155,6 +155,25 @@ console.log('· un nom qui ne figure pas sur le compte est refusé');
   ok('et rien n’est épinglé', !t.pin()?.slug);
 }
 
+console.log('· un magasin retenu qui n’est pas à ce compte ne vaut plus réponse');
+{
+  const other = JSON.stringify({ slug: 'autre-compte', name: 'Autre compte', at: 1 });
+  const two = JSON.stringify([{ slug: 'a', name: 'A' }, { slug: 'b', name: 'B' }]);
+  const t = till({ kiwiTillStore: other, kiwiLiveMerchant: 'autre-compte', kiwiCustomVenues: two });
+  ok('il est oublié', !t.pin()?.slug);
+  eq('et la caisse ne le remet plus en locataire', t.tenant(), null);
+  t.boot();
+  eq('la question est posée', t.pickers().length, 1);
+  t.tick(); t.tick();
+  eq('et elle reste à l’écran', t.pickers().length, 1);
+  const one = till({ kiwiTillStore: other, kiwiLiveMerchant: 'autre-compte', kiwiCustomVenues: JSON.stringify([{ slug: 'a', name: 'A' }]) });
+  eq('un seul établissement : celui du compte', [one.pin()?.slug, one.tenant()].join(), 'a,a');
+  const none = till({ kiwiTillStore: other, kiwiLiveMerchant: 'autre-compte' });
+  eq('sans liste du compte, on n’y touche pas', none.pin()?.slug, 'autre-compte');
+  const mine = till({ kiwiTillStore: JSON.stringify({ slug: 'b', name: 'B' }), kiwiLiveMerchant: 'a', kiwiCustomVenues: two });
+  eq('et un magasin du compte reste choisi', mine.pin()?.slug, 'b');
+}
+
 console.log('· en démonstration, rien de tout ceci');
 {
   const t = till({ kiwiLiveMerchant: 'cafe-atlas',

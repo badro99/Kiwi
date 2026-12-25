@@ -254,14 +254,16 @@
     }
     
 
-    function persistShift() {
+    /* `sink` (une fonction) : le service est rendu en texte au lieu d'être écrit
+       sous la clé du magasin, pour claimOpenService(). */
+    function persistShift(sink) {
       if (registerClosing || !shiftOpenedAt) return;
       /* Le service en mémoire n'est plus celui de ce comptoir : on n'écrit pas.
          Rien de précieux n'est perdu · les ventes déjà encaissées sont dans la
          file de synchronisation, estampillées de LEUR commerçant au moment de
          la vente (live-link.js postSale), et le serveur refuse déjà de les
          classer ailleurs. */
-      if (shiftMerchant !== currentMerchantSlug()) {
+      if (typeof sink !== 'function' && shiftMerchant !== currentMerchantSlug()) {
         /* Le refus est volontaire, mais il était muet : à partir de cet instant
            TOUTES les écritures de service échouent en silence, cinq secondes
            après l'autre, et rien à l'écran ne dit que la caisse a cessé de
@@ -275,7 +277,7 @@
         return;
       }
       try {
-        localStorage.setItem(KC_STORE, JSON.stringify({
+        (typeof sink === 'function' ? sink : (v) => localStorage.setItem(KC_STORE, v))(JSON.stringify({
           v: 1,
           savedAt: Date.now(),
           /* À QUI est ce service. Le blob ne portait aucun commerçant, et la
@@ -354,6 +356,8 @@
             sentAt: o.sentAt instanceof Date ? o.sentAt.toISOString() : o.sentAt,
           })) : undefined,
           kdsOrderSeq: storeIsReal() ? kdsOrderSeq : undefined,
+          /* Né dans une démo : aucun vrai magasin ne le reprendra. */
+          demo: ((typeof IS_DEMO !== 'undefined' && IS_DEMO) || shiftOpenedAt.kiwiDemo) ? true : undefined,
         }));
         /* Le service est écrit : la caisse 2027 lit ce oui (sync.saved_here) ;
            un stockage plein rend non (sync.not_saved, sync.screen_only). */
@@ -366,7 +370,9 @@
         if (!legacyRaw) return;
         const legacy = JSON.parse(legacyRaw);
         if (!legacy || legacy.v !== 1) return;
-        const targetSlug = legacy.merchant || currentMerchantSlug();
+        /* Sans commerce sur une caisse appairée : settleUnnamed() décide. */
+        if (!legacy.merchant && currentMerchantSlug()) return;
+        const targetSlug = legacy.merchant;
         if (!targetSlug) return;
         const targetKey = 'kiwi-caisse-shift:' + targetSlug;
         if (!localStorage.getItem(targetKey)) {
@@ -378,11 +384,16 @@
     function clearPersistedShift() {
       try {
         localStorage.removeItem(KC_STORE);
-        localStorage.removeItem('kiwi-caisse-shift');
+        /* Un service sans commerce que la caisse appairée n'a pas pu déplacer
+           reste là : clore celui du magasin ne l'efface pas. */
+        let left = null;
+        try { left = JSON.parse(localStorage.getItem('kiwi-caisse-shift')); } catch (_) {}
+        if (!(currentMerchantSlug() && left && left.openedAt && !left.merchant)) localStorage.removeItem('kiwi-caisse-shift');
       } catch (e) {}
     }
     function loadPersistedShift() {
       migrateLegacyShift();
+      if (!settleUnnamed(currentMerchantSlug())) { window.KiwiTillTenant?.hold(); return null; }
       try {
         let raw = localStorage.getItem(KC_STORE);
         /* Le service mis de côté au réappairage (assets/till-tenant.js) revient
@@ -396,8 +407,104 @@
         const d = JSON.parse(raw);
         if (!d || d.v !== 1 || !d.openedAt) return null;
         if (Date.now() - (d.savedAt || 0) > 12 * 3600 * 1000) { clearPersistedShift(); return null; }
+        /* La reprise retire les lignes « seed- » : la marque de démo, elle, reste. */
+        if (demoService(d)) d.demo = true;
         return d;
       } catch (e) { return null; }
+    }
+    /* ── UN SERVICE SANS COMMERCE (24 déc. 2026) ─────────────────────────────
+       Ouvert dans une caisse qui n'avait pas encore de magasin, il s'écrivait
+       sous merchant '' et plus rien ne le reprenait une fois la caisse
+       appairée. Il revient au magasin appairé, sauf si une vente, un mouvement
+       d'espèces ou une commande porte un AUTRE commerçant : il est alors mis de
+       côté pour celui-là (assets/till-tenant.js), jamais rouvert sous ce nom. */
+    function foreignMerchantOf(svc, here) {
+      let other = '';
+      const look = (v) => {
+        if (other || !v || typeof v !== 'object') return;
+        if (Array.isArray(v)) { v.forEach(look); return; }
+        const m = String(v.merchant || '');
+        if (m && m !== here) other = m;
+      };
+      [svc.journal, svc.cashMovements, svc.orders, svc.tableOrders, svc.kdsOrders]
+        .forEach((list) => Object.values(list || {}).forEach(look));
+      return other;
+    }
+    function demoService(svc) {
+      return !!svc.demo || (svc.journal || []).some((e) => String(e && e.id || '').startsWith('seed-'));
+    }
+    /* Ce magasin a déjà un service à lui, sur place ou mis de côté. */
+    function holdsOwnService(here) {
+      return localStorage.getItem(kcStoreKey(here)) != null || !!window.KiwiTillTenant?.hasQuarantine(here);
+    }
+    /* Déplace depuis `from` un service qui n'est pas (ou pas encore) celui du
+       magasin : chez l'autre commerce s'il en porte la trace ; au magasin s'il
+       est seul et propre ; sinon (trop vieux, ou le magasin a déjà le sien) à
+       une place que ni la purge, ni la clôture, ni l'autosave ne touchent.
+       Faux : rien n'a bougé. */
+    function moveService(svc, from, here) {
+      const T = window.KiwiTillTenant, own = kcStoreKey(here);
+      const other = svc.merchant || foreignMerchantOf(svc, here);
+      const taken = from === own ? T.hasQuarantine(here) : holdsOwnService(here);
+      /* Une démo ne s'ouvre jamais sous un vrai magasin. Elle ne part sans copie
+         que si rien de réel n'a pu s'y glisser : des lignes d'exemple seules,
+         aucun mouvement d'espèces, aucun commerçant nulle part. */
+      const demo = demoService(svc);
+      if (demo && (svc.journal || []).every((e) => String(e && e.id || '').startsWith('seed-'))
+        && !(svc.cashMovements || []).length && !foreignMerchantOf(svc, '')) { localStorage.removeItem(from); return true; }
+      if (!demo && !(Date.now() - (svc.savedAt || 0) > 12 * 3600 * 1000)) {
+        if (other) return T.setAside(other, JSON.stringify(Object.assign({}, svc, { merchant: other })), from);
+        if (!taken) return T.move(own, JSON.stringify(Object.assign({}, svc, { merchant: here })), from);
+      }
+      return T.move('kiwiQuarantine:kept:' + svc.openedAt, JSON.stringify(svc), from);
+    }
+    /* Au chargement d'une caisse appairée, avant qu'on lise ou écrive le service
+       du magasin. La vieille clé sans magasin qui ne bouge pas (stockage plein)
+       reste où elle est, on réessaiera au prochain chargement : la caisse
+       s'ouvre. Faux seulement si la clé DU MAGASIN porte un service qui n'est pas
+       à lui et que l'autosave écraserait. */
+    function settleUnnamed(here) {
+      if (!here || !storeIsReal() || !window.KiwiTillTenant) return true;
+      const own = kcStoreKey(here);
+      for (const key of ['kiwi-caisse-shift', own]) {
+        let svc = null;
+        try { svc = JSON.parse(localStorage.getItem(key)); } catch (_) {}
+        if (!svc || svc.v !== 1 || !svc.openedAt) continue;
+        if (svc.merchant && (key !== own || svc.merchant === here)) continue;
+        let moved = false;
+        try { moved = moveService(svc, key, here); } catch (_) {}
+        if (!moved && key === own) return false;
+      }
+      return true;
+    }
+    /* Encore en mémoire quand l'appairage arrive (?pair=1 : la page est montée
+       avant lui). Seul et propre, il devient sur place celui du magasin ; sinon
+       il est rangé à sa place et la page repart. La vieille clé n'est jamais
+       réécrite par une caisse appairée. */
+    function claimOpenService(here) {
+      const T = window.KiwiTillTenant;
+      const svc = { demo: (typeof IS_DEMO !== 'undefined' && IS_DEMO) || shiftOpenedAt.kiwiDemo, journal, cashMovements, orders, tableOrders, kdsOrders };
+      let blob = '';
+      try {
+        if (!demoService(svc) && !foreignMerchantOf(svc, here) && !holdsOwnService(here)) {
+          shiftMerchant = here;
+          persistShift._warned = false;
+          persistShift((v) => { blob = v; });
+          if (blob) T?.move(kcStoreKey(here), blob, 'kiwi-caisse-shift');   // refusé : l'autosave réessaie
+          return;
+        }
+      } catch (_) {}
+      /* La page ne repart que si le service est rangé : sinon il n'existe plus
+         qu'en mémoire. Elle attend, et « Réessayer » refait le même rangement. */
+      let moved = false;
+      try {
+        const written = persistShift((v) => { blob = v; }) === true;
+        registerClosing = true;   // plus aucune écriture de ce service
+        moved = written && moveService(JSON.parse(blob), 'kiwi-caisse-shift', here);
+      } catch (_) {}
+      if (moved) { location.reload(); return; }
+      registerClosing = false;
+      T?.hold(() => claimOpenService(here));
     }
     /* Un reçu relu depuis le stockage : le service sauvegardé (restoreShift)
        ou l'étagère des ventes retenues (heldSales). Les deux passent par ici
@@ -465,6 +572,7 @@
     }
     function restoreShift(d) {
       shiftOpenedAt = new Date(d.openedAt);
+      if (d.demo) shiftOpenedAt.kiwiDemo = true;
       shiftOpenedBy = d.openedBy || '';
       /* `|| 500` transformait un fond de 0 en 500 à la reprise du poste : le
          tiroir ouvert vide se voyait alors réclamer 500 MAD d'écart à la

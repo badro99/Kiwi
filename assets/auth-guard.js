@@ -66,7 +66,7 @@
      * flag or venue behind lets the native secure restore repopulate a revoked
      * merchant on the next launch. Business queues/sales are deliberately not
      * in this list: unsynced evidence must survive for recovery. */
-    'kiwiPaired', 'kiwiPairedVenue'
+    'kiwiPaired', 'kiwiPairedVenue', 'kiwiTillStore'
   ];
 
   var NATIVE_REVOKED_FLAG = 'kiwi:native:identity-revoked:v1';

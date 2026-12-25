@@ -168,6 +168,7 @@ ok('stats() sépare le coût réel (stockCostKnown) du repli sur le prix (stockC
       { id: 'b', priceMAD: 50, cost: 0 },
       { id: 'c', priceMAD: 10, cost: 5, archived: true } ], variants: [{}, {}, {}], categories: [{}] };
     function groupVariants() { return { a: [{ stock: 3 }], b: [{ stock: 2 }, { stock: 1 }], c: [{ stock: 9 }] }; }
+    ${CATALOG.match(/const lowAt = [^;]*;/)[0]}   // la règle « bas » que stats() appelle
     ${grab(CATALOG, 'function stats(')}
   `, ctx);
   const st = vm.runInContext('stats()', ctx);

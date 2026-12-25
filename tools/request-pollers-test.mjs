@@ -7,6 +7,7 @@ import queueCoreSource from './core-test-source.cjs';
 const fs = { ...nativeFs, readFileSync: queueCoreSource.readFileSync };
 import vm from 'node:vm';
 const read = p => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+const T0 = Date.UTC(2026, 11, 24, 12, 0, 0);
 function harness(extra = {}) {
   let now = 0, id = 0, calls = 0;
   const timers = new Map(), listeners = new Map();
@@ -17,7 +18,8 @@ function harness(extra = {}) {
   });
   const document = Object.assign(target('d'), { hidden: false, visibilityState: 'visible', querySelector: () => null, getElementById: () => null });
   const window = target('w');
-  const ctx = vm.createContext({ window, document, console, URL, Date, Promise, AbortController, CustomEvent: class { constructor(type) { this.type = type; } },
+  class Clock extends Date { constructor(...a) { super(...(a.length ? a : [T0 + now])); } static now() { return T0 + now; } }
+  const ctx = vm.createContext({ window, document, console, URL, Date: Clock, Promise, AbortController, CustomEvent: class { constructor(type) { this.type = type; } },
     setTimeout(fn, ms) { timers.set(++id, { fn, at: now + ms }); return id; }, clearTimeout(i) { timers.delete(i); },
     setInterval(fn, ms) { const i = ++id, arm = () => timers.set(i, { fn: () => { arm(); fn(); }, at: now + ms }); arm(); return i; }, clearInterval(i) { timers.delete(i); },
     ...extra });
@@ -28,7 +30,7 @@ function harness(extra = {}) {
     async hide(hidden) { document.hidden = hidden; document.visibilityState = hidden ? 'hidden' : 'visible'; document.fire('visibilitychange'); await settle(); }
   };
 }
-async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 600000 } = {}) {
+async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 600000, focusGap = 0 } = {}) {
   start(); await h.settle();
   if (first) assert.ok(h.count() > 0, name + ' initial request');
   await h.advance(600000);
@@ -43,7 +45,13 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
   const wake = h.count(); h.document.fire('kiwi:request-wake'); await h.settle(); await h.advance(0);
   assert.equal(h.count(), wake + 1, name + ' push signal resumes immediately');
   const focus = h.count(); h.window.fire('focus'); await h.settle(); await h.advance(0);
-  assert.equal(h.count(), focus + 1, name + ' focus resumes immediately');
+  if (focusGap) {
+    /* A full reading has just started: coming back to the window waits for the end of the gap, once. */
+    assert.equal(h.count(), focus, name + ' focus right after a reading starts no other');
+    await h.advance(focusGap); assert.equal(h.count(), focus + 1, name + ' and reads once at the end of the gap');
+    await h.advance(focusGap); const later = h.count(); h.window.fire('focus'); await h.settle(); await h.advance(0);
+    assert.equal(h.count(), later + 1, name + ' focus resumes immediately after the gap');
+  } else assert.equal(h.count(), focus + 1, name + ' focus resumes immediately');
   let quiet = true;
   h.window.KiwiPoll = { delay: ms => quiet ? Math.max(600000, ms) : ms };
   h.document.fire('kiwi:request-wake'); await h.settle(); await h.advance(0);
@@ -189,11 +197,14 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
   const src = cuisineSource();
   h.run(src.slice(src.indexOf('  function nextPollDelay('), src.indexOf('  /* ── Démarrage', src.indexOf('  function nextPollDelay('))));
   h.document.addEventListener('visibilitychange', () => h.document.hidden ? h.ctx.cancelTick() : h.ctx.wakePoll());
-  await pacing('kitchen board', h, () => h.ctx.tick());
+  await pacing('kitchen board', h, () => h.ctx.tick(), { cap: 30000 });
   h.ctx.S.orders.a = { status: 'pending' }; h.ctx.wakePoll(); await h.settle();
   const before = h.count(); await h.advance(5000); assert.equal(h.count(), before + 1, 'kitchen work stays fast');
   h.ctx.S.orders.a.status = 'cooking'; h.ctx.wakePoll(); await h.settle();
   const cooking = h.count(); await h.advance(5000); assert.equal(h.count(), cooking + 1, 'cooking work also stays fast');
+  h.ctx.S.orders = {}; h.window.KiwiLiveSocket = { live: () => true, on() {}, stop() {} };
+  h.ctx.wakePoll(); await h.settle(); await h.advance(600000);
+  const told = h.count(); await h.advance(59999); assert.ok(h.count() - told <= 1, 'with the live line the idle kitchen reads once a minute');
 
 }
 
@@ -202,7 +213,7 @@ async function pacing(name, h, start, { cap = 120000, first = true, quietCap = 6
   h.ctx.run = async () => { h.hit(); return { changed: [], orders: 0, reached: true }; };
   const src = read('assets/caisse-refresh.js');
   h.run(src.slice(src.indexOf('  var autoTimer = null'), src.indexOf('})(); } catch')));
-  await pacing('till shared refresh', h, () => h.ctx.autoRefresh());
+  await pacing('till shared refresh', h, () => h.ctx.autoRefresh(), { focusGap: 15000 });
   h.window.KiwiTillServiceReady = false;
   h.ctx.wakeAutoRefresh(); await h.settle();
   const closed = h.count(); await h.advance(299999); assert.equal(h.count(), closed, 'closed till refresh waits five minutes');

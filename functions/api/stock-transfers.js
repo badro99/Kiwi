@@ -29,6 +29,7 @@ import { catalogFamily, definitionsOf, seedFromFamily } from './_catalog-family.
 import { __test as catalogRules } from './catalog.js';
 import { loadParts, packCatalog, partStatements, catalogContains } from './_catalog-parts.js';
 import { sessionGuard } from './_permissions.js';
+import { poke } from './_live.js';
 
 const { sanitize } = catalogRules;
 const FEATURE = 'stock-transfers';
@@ -115,7 +116,9 @@ async function commit(env, cat, catMerchant, docMerchant, docRev, nextDoc, first
   const parts = partStatements(env.DB, catMerchant, packed, cat.split);
   const out = await env.DB.batch([...parts.before, catSql, docSql.bind(...docArgs), ...parts.after]);
   const at = parts.before.length;
-  return !!(out && out[at] && out[at + 1] && Number(out[at].meta.changes) === 1 && Number(out[at + 1].meta.changes) === 1);
+  const moved = !!(out && out[at] && out[at + 1] && Number(out[at].meta.changes) === 1 && Number(out[at + 1].meta.changes) === 1);
+  if (moved) await poke(env, catMerchant, 'catalog');   // les caisses de ce magasin relisent leur rayon
+  return moved;
 }
 
 async function send(env, merchant, family, body) {

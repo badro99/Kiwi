@@ -337,6 +337,10 @@
   const S = { days: 7, scope: 'site' };
   try { const d = +localStorage.getItem('kiwiCostVarDays'); if (d === 7 || d === 30 || d === 90) S.days = d; } catch (_) {}
   let last = { slot: null, real: false, restaurant: false, data: null };
+  /* Le seuil en cours de frappe. La page se redessine à chaque vente : le champ
+     reprend ce qui était écrit. Oublié une fois enregistré, ou page rouverte. */
+  let draft = null;   // { m, value }
+  const keepDraft = (e) => { if (e.target.matches('[data-cv-target-input]')) draft = { m: merchant(), value: e.target.value }; };
 
   function merchant() {
     try { return (window.KiwiCloudDoc && window.KiwiCloudDoc.currentSlug && window.KiwiCloudDoc.currentSlug()) || (window.KiwiVenue && window.KiwiVenue.getCurrentVenueData && (window.KiwiVenue.getCurrentVenueData() || {}).slug) || ''; } catch (_) { return ''; }
@@ -471,9 +475,9 @@
     return `<p class="st-calm" role="status">${ic('check_circle')}<span>${esc(c.targetOk(real, min, mad(T.maxConsumptionCents)))}</span></p>`;
   }
   function targetCard(T, editable) {
-    const c = t();
+    const c = t(), typed = draft && draft.m === merchant() ? draft.value : T ? T.minMarginPct : '';
     const form = editable ? `<div class="kpg-toolbar cv-target" data-cv-target>
-        <label>${esc(c.targetLabel)}<input type="number" inputmode="decimal" min="1" max="99" step="0.5" value="${T ? esc(T.minMarginPct) : ''}" data-cv-target-input></label>
+        <label>${esc(c.targetLabel)}<input type="number" inputmode="decimal" min="1" max="99" step="0.5" value="${esc(typed)}" data-cv-target-input></label>
         <button class="kb sm" type="button" data-action="costvar-target">${esc(c.targetSave)}</button>
         ${T ? `<button class="kb sm" type="button" data-action="costvar-target" data-clear="1">${esc(c.targetClear)}</button>` : ''}
       </div>` : '';
@@ -601,6 +605,7 @@
   function paint(slot, entry, real) {
     if (!slot || !slot.isConnected) return;
     css();
+    slot.oninput = keepDraft;
     const c = t();
     const put = (html, attr) => { slot.innerHTML = `<section data-costvar${attr || ''}>${html}</section>`; };
     if (!real) { const d = sample(); last.data = d; put(bdi(body(d))); return; }
@@ -618,6 +623,7 @@
     slot = slot || document.querySelector('[data-costvar-slot]');
     if (!slot) return;
     const real = !!(opts && opts.real);
+    if (opts && opts.fresh) draft = null;
     last = { slot, real, restaurant: !!(opts && opts.restaurant), data: last.slot === slot ? last.data : null };
     if (!real) { paint(slot, null, false); return; }
     const m = merchant();
@@ -726,7 +732,7 @@
     let real = false, restaurant = false;
     try { real = !!(window.KiwiEnv && window.KiwiEnv.isReal && window.KiwiEnv.isReal()); } catch (_) {}
     try { const W = window.KiwiRestaurantMenuWorkspace; restaurant = !!(W && W.isRestaurant && W.isRestaurant()); } catch (_) {}
-    mount(slot, { real, restaurant });
+    mount(slot, { real, restaurant, fresh: true });
   };
   handlers['costvar-period'] = (el) => {
     const d = +(el && el.dataset && el.dataset.days);
@@ -781,6 +787,7 @@
         body: JSON.stringify({ merchant: m, action: 'target', minMarginPct: value }) });
       if (!r.ok) throw new Error('target');
       toast(c.targetSaved, { type: 'success' });
+      draft = null;
       [...cache.keys()].forEach((k) => { if (k.startsWith(m + '|')) cache.delete(k); });
       remount();
     } catch (_) {

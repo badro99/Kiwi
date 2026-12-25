@@ -22,6 +22,7 @@
 import { __test as catalogFns } from '../catalog.js';
 import { loadParts, packCatalog, runCatalogWrite } from '../_catalog-parts.js';
 import { saleMoveId, reversalMoveId } from './_move-ids.js';
+import { poke } from '../_live.js';
 
 const str = (v, n) => String(v == null ? '' : v).slice(0, n);
 const CANCELLABLE = "('pending','accepted','ready')";
@@ -85,7 +86,7 @@ export async function restockShopifyOrder(env, merchant, ref, wanted, kind, refu
     const write = await runCatalogWrite(env.DB, merchant, packed, env.DB.prepare(
       'UPDATE catalogs SET data = ?, rev = ?, updated_ts = ? WHERE merchant = ? AND rev = ?'
     ).bind(packed.head, Number(row.rev || 0) + 1, Date.now(), merchant, Number(row.rev || 0)), row.split).catch(() => null);
-    if (write && write.meta && Number(write.meta.changes) === 1) return { done: true, restored, skipped };
+    if (write && write.meta && Number(write.meta.changes) === 1) { await poke(env, merchant, 'catalog'); return { done: true, restored, skipped }; }
   }
   return { done: false };
 }
@@ -112,6 +113,7 @@ async function markCancelled(env, merchant, orderId, state) {
         updated_ts = ?
       WHERE id = ? AND merchant = ?`
   ).bind(now, state, now, orderId, merchant).run();
+  await poke(env, merchant, 'orders');   // la caisse retire la commande annulée
 }
 
 function refundAmount(refund) {
@@ -146,7 +148,7 @@ async function markRefunded(env, merchant, order, refundId, amount) {
           cancel_ts = CASE WHEN ? = 1 AND ${live} THEN ? ELSE cancel_ts END
         WHERE id = ? AND merchant = ? AND customer IS ?`
     ).bind(JSON.stringify(cust), now, full ? 1 : 0, full ? 1 : 0, full ? 1 : 0, full ? 1 : 0, now, row.id, merchant, row.customer).run();
-    if (w && w.meta && Number(w.meta.changes) === 1) return;
+    if (w && w.meta && Number(w.meta.changes) === 1) { await poke(env, merchant, 'orders'); return; }
   }
 }
 

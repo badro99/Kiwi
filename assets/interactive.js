@@ -734,8 +734,7 @@ ar: {
    *    drawer/modal — the button visibly worked, so the toast is just noise.
    *    Inert/stub buttons open nothing, so they still get their one toast.
    *  · Pass { force: true } for a toast that must always show. */
-  function toast(title, {desc = '', type = 'success', duration = 3600, action = null, force = false} = {}) {
-    type = { warning: 'warn', error: 'danger' }[type] || type;   /* 200 appels disaient « warning » ou « error », sans style ni annonce : un refus passait pour une simple note */
+  function toast(title, {desc = '', type = 'success', duration = 3600, action = null, force = false} = {}) { type = { warning: 'warn', error: 'danger' }[type] || type;   /* 200 appels disaient « warning » ou « error », sans style ni annonce : un refus passait pour une simple note */
     if (type === 'success' && document.documentElement.hasAttribute('data-kiwi-unkept')) return;   // venue-store.js : l'écriture vient d'être refusée, son alerte parle
     const baseline = window.__kiwiOverlayBaseline || 0;
     const fromClick = (performance.now() - (window.__kiwiClickTs || -1e9)) < 1000;
@@ -2107,6 +2106,7 @@ ar: {
    * finance.js didn't clear page-conformite; nobody cleared page-genpage. This
    * sweeps whatever is there, which is what appPage() has always done, so a new
    * shell can never be forgotten by an older module. Pass no name to clear. */
+  if (window.MutationObserver && document.body) new MutationObserver(() => { if (!document.body.classList.contains('page-genpage')) document.querySelector('.dash-genpage')?.remove(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });   // a page that was left goes out of the document: only hidden, a sale brought it back on screen (24 Dec 2026)
   function pageShell(name) {
     const b = document.body, want = name ? 'page-' + name : '';
     /* Already there: touch nothing. Removing and re-adding the same class is

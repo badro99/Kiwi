@@ -576,7 +576,9 @@
     try { S.data = await api('/api/cheques'); }
     catch (e) { S.data = e.code === 'unmigrated' ? { migrated: false } : { failed: e.code || 'error' }; }
   }
-  async function reload() { await load(); paint(); }
+  /* Après une attente, on ne redessine que si la page est encore à l'écran : appPage() l'y ramènerait (24 déc. 2026). */
+  const here = () => window.Kiwi.activePage === 'cheques';
+  async function reload() { await load(); if (here()) paint(); }
 
   /* ── Fiche d'un chèque ─────────────────────────────────────────────── */
   async function openDetail(id) {
@@ -917,7 +919,7 @@ tfoot td{font-weight:600;border-bottom:0;border-top:2px solid #0A0F0D}.head{disp
     if (open) S.filter = 'all';
     S.data = null;
     paint();
-    return reload().then(() => { if (open && canOpen()) openDetail(open); });
+    return reload().then(() => { if (open && canOpen() && here()) openDetail(open); });
   };
   handlers['chq-filter'] = (_el, k) => {
     if (k === 'clear') { S.party = ''; S.from = ''; S.to = ''; S.q = ''; paint(); return; }

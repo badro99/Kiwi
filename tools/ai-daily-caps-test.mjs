@@ -61,6 +61,8 @@ const post = async (route, body) => {
 };
 
 for (const [file, kind, legacyError, was, body] of ROUTES) {
+  // La boutique de la fixture n'a pas de carte à traduire : la route la refuse avant le plafond.
+  f.sql.prepare('UPDATE merchant_config SET type=? WHERE merchant=?').run(file === 'menu-translate' ? 'restaurant' : 'boutique', f.merchant);
   const { onRequestPost } = await import(`../functions/api/ai/${file}.js`);
   ok(DAILY_CAPS[kind] === was, `${file}: the shared table keeps the cap of ${was} for "${kind}"`);
   setCalls(kind, DAILY_CAPS[kind]);

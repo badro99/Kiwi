@@ -295,7 +295,7 @@ process.exitCode = failed ? 1 : 0;
   const source = fs.readFileSync('assets/pages-pro/boutique-promos-returns.js', 'utf8');
   const block = source.slice(source.indexOf('  let liveCredits ='), source.indexOf('  async function mutateLiveCredit'));
   let slug = 'fixture-a', reply, calls = 0, timer, renders = 0;
-  const context = { window: { KiwiEnv: { isReal: () => true }, KiwiCloudDoc: { currentSlug: () => slug } },
+  const context = { window: { Kiwi: { activePage: 'returns' }, KiwiEnv: { isReal: () => true }, KiwiCloudDoc: { currentSlug: () => slug } },
     toast() {}, _rL: (fr, en) => en, document: { querySelector: () => true }, handlers: { 'nav-returns': () => { renders++; } },
     fetch: async () => { calls++; return reply; }, setTimeout: (fn, ms) => { if (ms !== 12000) timer = fn; return 1; }, clearTimeout() {}, console, AbortController };
   /* Ici import() échoue toujours (vm sans chargeur de modules) : c'est le repli borné du fichier qui porte la requête. */
@@ -333,5 +333,8 @@ process.exitCode = failed ? 1 : 0;
   reply = { ok: true, json: async () => ({ error: 'invalid' }) }; timer(); await flush();
   assert.equal(context.rows()[0].balance, 7, 'malformed success retains confirmed credits');
   assert.ok(calls >= 5);
+  const seen = renders; context.window.Kiwi.activePage = 'equipe';
+  reply = { ok: true, json: async () => ({ credits: [{ code: 'fixture-d', balance: 2 }] }) }; context.invalidate(); context.load(); await flush();
+  assert.equal(renders, seen, 'a change that arrives after the page was left never brings it back');
   console.log('✓ credit UI HTTP failure, retry, cross-device freshness and tenant isolation');
 }

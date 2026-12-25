@@ -374,7 +374,7 @@
     if (!window.KiwiStore || !window.KiwiStore.define) return null;
     store = window.KiwiStore.define('reservations', { blank: blank, cloud: true, merge: merge, isEmpty: function (d) { d = normalize(d); return !d.services.length && !d.resources.length && !d.bookings.length; } });
     store.subscribe(function (vid) {
-      if (!vid || vid === venueId()) window.KiwiFieldMerge?.notice(get());
+      if (!vid || vid === venueId()) window.KiwiFieldMerge?.notice(get(), 'bookings');
       try { window.dispatchEvent(new CustomEvent('kiwi-reservations-changed', { detail: { venue: vid || venueId() } })); } catch (_) {}
       if (open && (!vid || vid === venueId())) render();
     });
@@ -406,7 +406,7 @@
       var stays = {}; doc.bookings.forEach(function (b) { if (b.hotel) stays[b.id] = 1; });
       var observed = function (path) { return path[0] === 'bookings' && !!path[1] && stays[path[1].id] === 1; };
       doc = normalize(window.KiwiFieldMerge.merge(window.KiwiFieldMerge.stamp(doc, base || current, 0, observed), current));
-      window.KiwiFieldMerge.notice(doc);
+      window.KiwiFieldMerge.notice(doc, 'bookings');
     }
     if (S()) S().set(doc, venueId());
     try { window.dispatchEvent(new CustomEvent('kiwi-reservations-changed', { detail: { venue: venueId() } })); } catch (_) {}

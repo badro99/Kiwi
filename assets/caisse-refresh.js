@@ -229,7 +229,7 @@ try { (function () {
    * entre-temps attendent la fin de l'intervalle et n'en font qu'un. Les
    * modules qui doivent réagir tout de suite (file des commandes, salle, ventes)
    * écoutent le poke eux-mêmes. */
-  var lastAutoRun = 0, PUSH_GAP_MS = 30000, pushTimer = null;
+  var lastAutoRun = 0, PUSH_GAP_MS = 30000, FOCUS_GAP_MS = 15000, pushTimer = null, pushAt = 0;
   /* Socket ouverte : chaque changement arrive avec son nom, la relève complète
    * n'est plus qu'un filet. */
   function pushed() { var p = window.KiwiPoll; return !!(p && p.pushed && p.pushed()); }
@@ -260,6 +260,18 @@ try { (function () {
     autoDelay = 30000;
     autoRefresh();
   }
+  /* Pas de relève complète moins de `gap` après la précédente : elle attend la
+     fin de ce délai, et ne se perd pas. De deux rendez-vous, le plus proche. */
+  function wakeWithin(gap) {
+    var at = lastAutoRun + gap, wait = at - Date.now();
+    if (wait <= 0 || document.hidden) { wakeAutoRefresh(); return; }
+    if (pushTimer && pushAt <= at) return;
+    if (pushTimer) clearTimeout(pushTimer);
+    pushAt = at;
+    pushTimer = setTimeout(function () { pushTimer = null; wakeAutoRefresh(); }, wait);
+  }
+  /* Revenir sur la fenêtre relisait toute la caisse à chaque aller-retour. */
+  function wakeFromFocus() { wakeWithin(FOCUS_GAP_MS); }
   /* Déverrouiller une caisse qui vient de s'ouvrir : tous ses documents ont
    * une seconde. On ne les redemande pas, on repart seulement sur 30 s. La file
    * des commandes, elle, est relue : verrouillée, la caisse ne la regardait plus
@@ -290,13 +302,11 @@ try { (function () {
     var fromSocket = e && e.detail && e.detail.source === 'socket';
     var names = fromSocket && e.detail.features;
     if (names && names.length) { if (!document.hidden && real()) runOnly(names); return; }
-    var wait = lastAutoRun + PUSH_GAP_MS - Date.now();
-    if (!fromSocket || wait <= 0) { wakeAutoRefresh(); return; }
-    if (!pushTimer) pushTimer = setTimeout(function () { pushTimer = null; wakeAutoRefresh(); }, wait);
+    if (fromSocket) wakeWithin(PUSH_GAP_MS); else wakeAutoRefresh();
   }
   window.addEventListener('online', wakeAutoRefresh);
-  window.addEventListener('focus', wakeAutoRefresh);
-  document.addEventListener('visibilitychange', wakeAutoRefresh);
+  window.addEventListener('focus', wakeFromFocus);
+  document.addEventListener('visibilitychange', wakeFromFocus);
   document.addEventListener('kiwi-paired', wakeAutoRefresh);
   document.addEventListener('kiwi:caisse-service-ready', wakeUnlocked);
   document.addEventListener('kiwi:request-wake', wakeFromPush);

@@ -24,6 +24,7 @@
 import { __test as catalogFns } from './catalog.js';
 import { loadParts, packCatalog, runCatalogWrite } from './_catalog-parts.js';
 import { catalogFamily } from './_catalog-family.js';
+import { poke } from './_live.js';
 
 const HELD = 'delivery-stock-held';
 const TAKEN = 'delivery-stock-taken';
@@ -158,6 +159,7 @@ export async function takeHeldStock(env, merchant, saleId) {
     }
     if (!result) return { applied: 0, short: 0 };   // le catalogue a bougé quatre fois : la prochaine confirmation lue réessaiera
     if (shop !== merchant) result.from = shop;
+    if (result.applied) await poke(env, shop, 'catalog');   // les pièces du colis sortent du stock affiché
     await db.prepare(
       `INSERT INTO sale_audit (merchant, sale_id, action, reason, note, actor, actor_id, amount, amount_cents, method, ref, sale_ts, impact, ts)
        SELECT ?, ?, '${TAKEN}', '', '', '', '', 0, 0, 'delivery', '', 0, ?, ?

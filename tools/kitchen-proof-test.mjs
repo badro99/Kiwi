@@ -7,8 +7,9 @@
  * clients. Le tableau de bord crée maintenant des codes « Écran cuisine » et
  * « App serveur » (pairings.role). Tenu ici, sur les vraies routes et schema.sql :
  *   · le code cuisine pose `kiwi_kds`, jamais `kiwi_till` (et efface celui-ci) ;
- *   · la preuve cuisine ouvre kiwi-cuisine, GET /api/config et la file en mode
- *     cuisine ; ni la caisse, ni le tableau de bord, ni une API de caisse ;
+ *   · la preuve cuisine ouvre kiwi-cuisine, GET /api/config, la file en mode
+ *     cuisine et le ticket de la ligne directe de SON commerce (24 déc. 2026) ;
+ *     ni la caisse, ni le tableau de bord, ni une API de caisse ;
  *   · sur la file, elle n'envoie que les gestes du passe ;
  *   · un autre commerce, un appareil retiré, un dépairage général la coupent ;
  *   · chaque écran refuse le code d'un autre, sans le consommer ;
@@ -47,6 +48,7 @@ const { onRequest: middleware } = await imp('functions/_middleware.js');
 const create = await imp('functions/api/pair/create.js');
 const redeem = await imp('functions/api/pair/redeem.js');
 const queue = await imp('functions/api/order/queue.js');
+const ticket = await imp('functions/api/live/ticket.js');
 
 const { env, db } = makeEnv();
 const now = Date.now();
@@ -121,6 +123,14 @@ console.log('La preuve cuisine ouvre la cuisine, et rien d\'autre');
 check((await gate('/kiwi-cuisine', { doc: true })).passed, 'it opens /kiwi-cuisine');
 check((await gate('/api/config?merchant=cafe-test')).passed, 'and GET /api/config');
 check((await gate('/api/order/queue?merchant=cafe-test&role=kitchen')).passed, 'and the order queue');
+check((await gate('/api/live/ticket?merchant=cafe-test&role=cuisine')).passed, 'and the pass to its live line');
+check(!(await gate('/api/live/ticket?merchant=cafe-test&role=cuisine', { method: 'POST', body: {} })).passed, 'read only');
+{
+  const pass = async (merchant, role) => { const r = await run(ticket.onRequestGet, req('/api/live/ticket?merchant=' + merchant + '&role=' + role, { cookies: kc })); return [r.status, (await r.json()).merchant || '']; };
+  assert.deepEqual(await pass('cafe-test', 'cuisine'), [200, 'cafe-test']); check(true, 'the pass names its own store');
+  assert.equal((await pass('other-shop', 'cuisine'))[0], 403); check(true, 'never another store');
+  for (const role of ['caisse', 'service', 'dashboard']) assert.equal((await pass('cafe-test', role))[0], 403, role); check(true, 'and never as a caisse, a waiter or the owner');
+}
 check(!(await gate('/kiwi-caisse', { doc: true })).passed, 'never the caisse page');
 check(!(await gate('/dashboard.html', { doc: true })).passed, 'never the dashboard');
 for (const p of ['/api/me', '/api/store?merchant=cafe-test&feature=team', '/api/clients?merchant=cafe-test', '/api/cash-sessions?merchant=cafe-test', '/api/pin/verify']) {

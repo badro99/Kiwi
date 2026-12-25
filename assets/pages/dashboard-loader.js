@@ -42,7 +42,7 @@
     /* Paramètres → « Annuaire Kiwi »: the opt-in sheet, fetched on first open. */
     directory: { dependencies: [], scripts: ['assets/directory-optin.js?v=2'] },
     /* « Dépenses » (interrupteur par commerçant) : un module ES, ouvert au premier clic. */
-    expenses: { dependencies: [], scripts: ['assets/expenses/index.js?v=33'], module: true },
+    expenses: { dependencies: [], scripts: ['assets/expenses/index.js?v=34'], module: true },
     /* « Marge réelle » (restaurant, café) : la cascade CA → résultat net, au premier clic. */
     marge: { dependencies: [], scripts: ['assets/marge-reelle.js?v=5'] },
     /* Intégrations → Glovo : le panneau du patron (adresses, carte, fermeture), au premier clic. */
@@ -59,6 +59,8 @@
     kitchenLive: { dependencies: [], scripts: ['assets/kitchen-live.js?v=6'] },
     dayShare: { dependencies: [], scripts: ['assets/day-report-share.js?v=2'] },
     kpiDrill: { dependencies: [], scripts: ['assets/kpi-drill.js?v=2'] },
+    /* La ligne directe : une vente ou un mouvement de stock s'affiche en une seconde. Attend le code, se tait en démo. */
+    live: { dependencies: [], scripts: ['assets/live-socket.js?v=12', 'assets/dashboard-live.js?v=2', 'assets/keep-typing.js?v=2'] },
     /* « Nouveautés » : quinze secondes de vidéo au patron, une fois ; se tait hors d'une vraie session. */
     whatsNew: { dependencies: [], scripts: ['assets/whats-new.js?v=7'] },
     /* PIN 0505 on the demo gate: the keynote-style preview, fetched only when asked for. */
@@ -104,7 +106,7 @@
   window.KiwiDashboardLoader = Object.freeze({ load });
   /* PIN 0505 (demo gate): dashboard.html asks, the tease plays itself once loaded. */
   document.addEventListener('kiwi:marketing-tease', () => { load('tease').catch(() => {}); });
-  window.addEventListener('load', () => { load('tillNewcomers').catch(() => {}); load('goto').catch(() => {}); load('kitchenLive').catch(() => {}); load('dayShare').catch(() => {}); load('kpiDrill').catch(() => {}); load('reservationsDeposit').catch(() => {}); load('whatsNew').catch(() => {}); }, { once: true });
+  window.addEventListener('load', () => { load('live').catch(() => {}); load('tillNewcomers').catch(() => {}); load('goto').catch(() => {}); load('kitchenLive').catch(() => {}); load('dayShare').catch(() => {}); load('kpiDrill').catch(() => {}); load('reservationsDeposit').catch(() => {}); load('whatsNew').catch(() => {}); }, { once: true });
   window.addEventListener('click', event => {
     if (ready.has('glovo')) return;
     const card = event.target.closest?.('[data-action="integration-connect"][data-channel="glovo"]');
@@ -144,9 +146,9 @@
   /* Same for the owner's expenses page: assets/expenses/index.js replaces it. */
   if (!H['nav-expenses']) {
     const stub = function () {
-      const self = this, args = arguments;
+      const self = this, args = arguments, from = window.Kiwi?.activePage;
       return load('expenses').then(() => {
-        if (H['nav-expenses'] !== stub) return H['nav-expenses'].apply(self, args);
+        if (window.Kiwi?.activePage === from && H['nav-expenses'] !== stub) return H['nav-expenses'].apply(self, args);
       }, unavailable);
     };
     H['nav-expenses'] = stub;

@@ -467,6 +467,20 @@ eq('détail : la caisse, 403', (await get(`merchant=${SHOP}&${RANGE}&item=poulet
   const alertHtml = (/<div[^>]*data-cv-alert="bad"[^]*?<\/div>/.exec(slot.innerHTML) || [''])[0];
   ok('alerte arabe : « 55,7 % » et « 65 % » isolés en <bdi dir="ltr">', /<bdi dir="ltr">55[,٫.]7 %<\/bdi>/.test(alertHtml) && /<bdi dir="ltr">65[,٫.]0 %<\/bdi>/.test(alertHtml), alertHtml);
   ok('aucun isolat Unicode ne reste dans le HTML posé', !/[\u2066\u2069]/.test(slot.innerHTML));
+  /* Une vente redessine la page (24 déc. 2026) : le seuil en cours de frappe reste écrit,
+     jusqu'à ce que la page soit rouverte ; jamais chez un autre magasin. */
+  payload.scope = 'site'; payload.sites[0].target = payload.total.target; LANG = 'fr';
+  H['costvar-scope']({ dataset: { scope: 'site' } });
+  await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r));
+  const redraw = (opts) => { const s = { nodeType: 1, isConnected: true, innerHTML: '' }; H['costvar-mount'](s, Object.assign({ real: true }, opts)); return s; };
+  const written = (s) => (/value="([^"]*)" data-cv-target-input/.exec(s.innerHTML) || [])[1];
+  const open = redraw({ fresh: true });
+  eq('seuil : la page ouverte montre le seuil enregistré', written(open), '65');
+  open.oninput({ target: { matches: (q) => q === '[data-cv-target-input]', value: '35' } });
+  eq('seuil : la page redessinée par une vente garde ce qui est tapé', written(redraw()), '35');
+  open.oninput({ target: { matches: () => false, value: '99' } });
+  eq('seuil : un autre champ de la page n’y touche pas', written(redraw()), '35');
+  eq('seuil : la page rouverte repart du seuil enregistré', [written(redraw({ fresh: true })), written(redraw())], ['65', '65']);
   ok('CSV : aucune cellule ne commence par un déclencheur de formule', body.every((r) => r.slice(0, 4).every((x) => !/^[=+\-@\t\r]/.test(x))), body);
 }
 

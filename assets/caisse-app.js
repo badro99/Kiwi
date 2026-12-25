@@ -3681,13 +3681,13 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
     document.addEventListener('kiwi-paired', () => {
       const here = currentMerchantSlug();
       if (!here) return;
-      if (shiftOpenedAt) {
+      if (shiftOpenedAt) { if (!shiftMerchant) return claimOpenService(here);
         /* Retour chez le commerce du service : l'autosave reprend, et la copie
            mise de côté n'a plus de raison d'être. */
         if (shiftMerchant === here) {
           persistShift._warned = false;
           try { persistShift(); } catch (_) {}
-          try { window.KiwiTillTenant?.drop(here); } catch (_) {}
+          try { window.KiwiTillTenant?.drop(here, shiftOpenedAt.toISOString()); } catch (_) {}
         }
         return;
       }

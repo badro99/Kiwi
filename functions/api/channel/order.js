@@ -37,6 +37,7 @@ import { startOfWeek } from '../order/_lib.js';
 import { storeSuspended, storeSubscriptionPending } from '../_private.js';
 import { merchantZone } from '../_business-day.js';
 import { linkFor, mark } from './_link.js';
+import { poke } from '../_live.js';
 
 const MAX_BODY = 256 * 1024;
 const MAX_LINES = 60;
@@ -236,5 +237,6 @@ export async function onRequestPost(context) {
   }
 
   await mark(env, link.id, true);
+  await poke(env, merchant, 'orders');   // la commande du site sonne au comptoir tout de suite
   return json({ ok: true, id, number: (row && row.number) || 1 });
 }

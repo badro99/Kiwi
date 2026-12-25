@@ -92,7 +92,7 @@
     function delay() {
       var gate = document.querySelector && document.querySelector('[data-kiwi-lock]');
       if (gate && gate.isConnected && gate.style.display !== 'none') return 300000;
-      return Math.max(intervalMs || FAST_MS, idleDelay);
+      return Math.max(intervalMs || FAST_MS, !oneShot && window.KiwiPoll?.pushed?.() ? SLOW_MS : idleDelay);   // ligne directe ouverte : la vente s'annonce, la minute n'est qu'un filet
     }
     function arm(ms) {
       if (timer) { clearTimeout(timer); timer = null; }
@@ -312,7 +312,7 @@
       /* La socket nomme ce qui a bougé : un plat envoyé ou un pointage ne touche pas aux ventes. */
       listen(document, 'kiwi:request-wake', function (e) {
         var names = e && e.detail && e.detail.features;
-        if (!names || /(^|,)(sale|store-credit|order|quarantine|pressing)/.test(names.join(','))) poke();
+        if (!names || /(^|,)(sale|store-credit|quarantine|pressing)/.test(names.join(','))) poke();
       });
       listen(window, 'focus', poke);
       listen(window, 'pageshow', poke);

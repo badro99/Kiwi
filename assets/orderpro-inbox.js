@@ -1200,7 +1200,7 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         if (!j || !j.ok || merchant() !== m) return;
-        GLV.stores = Array.isArray(j.stores) ? j.stores : [];
+        GLV.at = Date.now(); GLV.stores = Array.isArray(j.stores) ? j.stores : [];
         GLV.orders = {};
         (Array.isArray(j.orders) ? j.orders : []).forEach(function (g) { if (g && g.kiwiOrderId) GLV.orders[g.kiwiOrderId] = g; });
         glvRepaint();
@@ -1288,6 +1288,8 @@
   document.addEventListener('visibilitychange', glvWake);
   document.addEventListener('kiwi:request-wake', function (e) {
     var names = e && e.detail && e.detail.features;
+    /* Aucun magasin Glovo relié (presque tous) : chaque bon et chaque vente relisait cette route pour rien. */
+    if (names && !GLV.stores.length && Date.now() - (GLV.at || 0) < 300000) return;
     if (!names || /(^|,)(order|sale)/.test(names.join(','))) glvWake();
   });
   window.addEventListener('focus', glvWake);

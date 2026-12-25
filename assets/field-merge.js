@@ -130,30 +130,42 @@
       if (hasA && hasB && lose.edited && av.id !== bv.id && stable(aa[k] && aa[k].value) !== stable(bb[k] && bb[k].value) && !(win.seen || []).includes(lose.id) && !(lose.seen || []).includes(win.id)) {
         const c = { field:k, kept:win.id, discarded:lose.id };
         // Credential conflicts never enter the journal.
-        if (!/password|pinCode|manageToken|publicRef|secret|token/i.test(k)) { if (other) c.value = copy(other.value); conflicts.set(stable(c), c); }
+        if (!/password|pinCode|manageToken|publicRef|secret|token/i.test(k)) { if (other) c.value = copy(other.value); const s = stable(c); if (!conflicts.has(s)) fresh.add(s); conflicts.set(s, c); }
       }
     }
     values.sort((a,b) => a.path.length - b.path.length).forEach(v => assign(out, v.path, v.value));
     out.fieldEdits = { fields:pack(fields), conflicts:trimConflicts([...conflicts.values()]) };
     return out;
   }
-  function message() {
+  /* Aucun écran ne permet de relire ces conflits : on ne le promet pas. Seul un
+     conflit né ici, à l'instant, se dit, une fois ; ceux déjà enregistrés restent
+     dans le document et ne reviennent pas à chaque ouverture (24 déc. 2026). */
+  const WHAT = {
+    fr: { floor:'Plan de salle', team:'Équipe', bookings:'Réservations', other:'Document', say:'{d} : deux modifications en même temps. La plus récente a été gardée.' },
+    en: { floor:'Floor plan', team:'Team', bookings:'Bookings', other:'Document', say:'{d}: two changes were made at the same time. The most recent one was kept.' },
+    ar: { floor:'مخطط القاعة', team:'الفريق', bookings:'الحجوزات', other:'الملف', say:'{d}: وقع تعديلان في وقت واحد، فاحتفظنا بالأحدث.' },
+  };
+  function message(kind) {
     let lang = 'fr';
     try { lang = root.KiwiI18n?.getLang?.() || root.localStorage.getItem('kiwiLang') || 'fr'; } catch (_) {}
-    const fallback = lang === 'ar' ? 'تعديلات متزامنة. تم الاحتفاظ بالأحدث وحفظ النسخة الأخرى للمراجعة.' : lang === 'en' ? 'Concurrent edits. The newest was kept and the alternative saved for review.' : 'Modifications simultanées. La plus récente est conservée, l’autre est gardée pour vérification.';
-    if (root.KiwiI18n?.T?.[lang]) { root.KiwiI18n.T[lang]['merge.concurrent'] ||= fallback; return root.KiwiI18n.T[lang]['merge.concurrent']; }
-    return fallback;
+    const t = WHAT[lang] || WHAT.fr;
+    return t.say.replace('{d}', t[kind] || t.other);
   }
-  let shown = '';
-  function notice(doc) {
+  const fresh = new Set(), told = new Set();
+  function notice(doc, kind) {
     const cs = doc && doc.fieldEdits && doc.fieldEdits.conflicts;
-    if (!cs || !cs.length) return;
-    const signature = stable(cs);
-    if (signature !== shown && root.Kiwi && root.Kiwi.toast) { shown = signature; root.Kiwi.toast(message(), { type:'warning' }); }
+    if (!cs || !cs.length || !(root.Kiwi && root.Kiwi.toast)) return;
+    const now = cs.map(stable).filter((s) => fresh.has(s) && !told.has(s));
+    if (!now.length) return;
+    now.forEach((s) => told.add(s));
+    root.Kiwi.toast(message(kind), { type:'warning' });
   }
   function review(base, current) { return stable(base) !== stable(current); }
   function floorDoc(doc) {
     const out = copy(doc || {});
+    /* What one screen keeps to itself is not an edit of the plan (OWN_VIEW in cloud-doc.js). */
+    ['activeZone','mode','snap','zone','zoneId'].forEach(k => delete out[k]);
+    (Array.isArray(out.staff) ? out.staff : []).forEach(s => { if (s && s.from === 'team') delete s.role; });
     ['tables','elements','zones'].forEach(k => (out[k] || []).forEach(item => {
       Object.keys(item).forEach(f => { if (f === 'status' || f === 'since' || f[0] === '_') delete item[f]; });
     }));

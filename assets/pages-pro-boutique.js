@@ -97,7 +97,7 @@ const _BQX_ARCHIVED = '__archived', _BQX_NOCAT = '__divers';   // « Divers » :
 /* Liste ou grille : la liste par défaut (décision de la patronne, 2026-10-10),
    la grille reste un choix gardé sur cet appareil. */
 let _bqxView = (() => { try { return localStorage.getItem('kiwiInvView') === 'grid' ? 'grid' : 'list'; } catch (_) { return 'list'; } })();
-/* « À réassortir » : ne montrer que ce qui est à 5 pièces ou moins. */
+/* « À réassortir » : ne montrer que ce qui est sous le seuil de l'article (5 à défaut). */
 let _bqxLowOnly = false;
 
 /* one-time styles for the variant matrix, barcode chips and category rows */
@@ -680,7 +680,7 @@ function _bqxVisibleProducts() {
   // « du bleu nuit ». Une variante marine et une variante turquoise répondent
   // toutes les deux, et restent malgré tout deux articles distincts.
   if (_bqxColorFilter) products = products.filter((p) => (CAT().getProduct(p.id).families || []).includes(_bqxColorFilter));
-  if (_bqxLowOnly) products = products.filter((p) => CAT().getProduct(p.id).stock <= 5);
+  if (_bqxLowOnly) products = products.filter((p) => CAT().getProduct(p.id).stock <= CAT().lowAt(p));
   const byName = new Intl.Collator('fr', { numeric: true, sensitivity: 'base' }); return products.slice().sort((a, b) => byName.compare(String(a.name || ''), String(b.name || '')));   // ENS0002 avant ENS0010 (Santos, 26 nov.)
 }
 
@@ -750,7 +750,7 @@ let _bqxTill; function _bqxThumb(p) {   // sans photo à soi, la photo que la ca
 function _bqxLedgerGap(productId) {
   return (CAT().listVariants(productId) || []).reduce((n, v) => n + Math.min(0, Number(v.ledgerStock ?? v.stock) || 0), 0);
 }
-function _bqxStockTag(stock, gap) {
+function _bqxStockTag(stock, gap, low) {
   const t = _bqxInvT();
   /* Owner, 23/11/2026 : le compte se lit signé, −1 comme l'ancienne caisse
      (stock = somme des tailles à zéro ou plus, gap = somme des tailles sous zéro). */
@@ -758,7 +758,7 @@ function _bqxStockTag(stock, gap) {
   if (shown < 0) return `<span class="kpg-badge bad bqx-stag out">${_esc(t.inStock('−' + Math.abs(shown)))}</span>`;
   if (gap < 0) return `<span class="kpg-badge warn bqx-stag low">${_esc(t.inStock(shown))} · ${_esc(t.gap(Math.abs(gap)))}</span>`;
   if (stock <= 0) return `<span class="kpg-badge bad bqx-stag out">${_esc(t.out)}</span>`;
-  if (stock <= 5) return `<span class="kpg-badge warn bqx-stag low">${_esc(t.left(stock))}</span>`;
+  if (stock <= (low || 5)) return `<span class="kpg-badge warn bqx-stag low">${_esc(t.left(stock))}</span>`;
   return `<span class="kpg-badge neutral bqx-stag">${_esc(t.inStock(stock))}</span>`;
 }
 function _bqxSwatches(colors, max) {
@@ -793,7 +793,7 @@ function _bqxCardHtml(p) {
           ? `<span class="bqx-ab-b" title="${_esc(t.catB)}">B</span>` : ''}</div></div>
         <div class="bqx-cmeta"><span class="bqx-dot"></span><span>${p.archived ? _esc(t.archived) : cat ? _esc(cat.name) : _esc(t.noCat)}</span><span aria-hidden="true">·</span><span>${_esc(_bqxShT().variants(data.variants.length))}</span></div>
         <div class="bqx-card-cols">${_bqxSwatches(data.colors, 8)}</div>
-        <div class="bqx-cfoot"><span class="bqx-price">${_bqxPrice(p.priceMAD)}<small>${_esc(t.cur)}</small></span>${_bqxStockTag(data.stock, _bqxLedgerGap(p.id))}</div>
+        <div class="bqx-cfoot"><span class="bqx-price">${_bqxPrice(p.priceMAD)}<small>${_esc(t.cur)}</small></span>${_bqxStockTag(data.stock, _bqxLedgerGap(p.id), CAT().lowAt(p))}</div>
       </div>
     </div>`;
 }
@@ -813,7 +813,7 @@ function _bqxRowHtml(p) {
       <span class="bqx-rnum">${nVar}</span>
       <span class="bqx-rbc${miss > 0 ? ' miss' : ''}">${!nVar ? '<i class="nil">·</i>' : _esc(miss > 0 ? t.missing(miss) : t.complete)}</span>
       <span class="bqx-rnum bqx-rprice">${_bqxPrice(p.priceMAD)} ${_esc(t.cur)}</span>
-      <span class="bqx-rstock">${_bqxStockTag(data.stock, _bqxLedgerGap(p.id))}</span>
+      <span class="bqx-rstock">${_bqxStockTag(data.stock, _bqxLedgerGap(p.id), CAT().lowAt(p))}</span>
     </div>`;
 }
 

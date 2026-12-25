@@ -43,6 +43,7 @@ import { enqueueStockChanges, flushShopifyOutbox } from './shopify/_lib.js';
 import { catalogFamily, idTagFor, seedFromFamily, syncFamily } from './_catalog-family.js';
 import { loadParts, packCatalog, runCatalogWrite } from './_catalog-parts.js';
 import { sessionGuard } from './_permissions.js';
+import { poke } from './_live.js';
 
 const str = (v, n) => String(v == null ? '' : v).slice(0, n);
 const num = (v, max) => Math.max(0, Math.min(max, Number(v) || 0));
@@ -365,6 +366,15 @@ function scheduleShopifySync(env, merchant, before, after, rev, waitUntil) {
   return task;
 }
 
+/* « Le catalogue a bougé » : les autres écrans du magasin (seconde caisse,
+   inventaire du patron) relisent tout de suite. Sans ce signal, une vente
+   mettait jusqu'à 40 s à sortir du stock affiché ailleurs (24 déc. 2026).
+   Après la réponse : la caisse qui vend n'attend pas ses voisines. */
+async function tellCatalog(env, merchant, waitUntil) {
+  const told = poke(env, merchant, 'catalog');
+  if (typeof waitUntil === 'function') waitUntil(told); else await told;
+}
+
 async function applyStockAction(env, merchant, body, waitUntil) {
   for (let attempt = 0; attempt < 4; attempt++) {
     let row;
@@ -387,6 +397,7 @@ async function applyStockAction(env, merchant, body, waitUntil) {
     } catch (_) { return json({ error: 'write-failed' }, 500); }
     if (write && write.meta && Number(write.meta.changes) === 1) {
       scheduleShopifySync(env, merchant, before, data, next, waitUntil);
+      await tellCatalog(env, merchant, waitUntil);
       return json({ ok: true, merchant, rev: next, data });
     }
   }
@@ -600,6 +611,7 @@ export async function onRequestPost(context) {
    * boutiques de la famille, leur stock reste le leur. Un échec n'annule
    * jamais l'écriture de cette boutique : la suivante rattrape. */
   try { await syncFamily(env, merchant, data, sanitize); } catch (_) {}
+  await tellCatalog(env, merchant, waitUntil);
 
   return json({
     ok: true, merchant, rev, updated_ts: now,

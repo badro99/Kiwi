@@ -104,26 +104,30 @@ function sanitizeHours(raw) {
 /* Les traductions d'une entité (assets/menu-i18n.js) : { fr|ar|en: {name,
  * desc?, h, m?} }. Additif — une carte publiée avant n'en a pas et chaque
  * surface retombe sur le libellé canonique. Bornes serrées : c'est du texte
- * qui part dans le DOM de la page client. */
+ * qui part dans le DOM de la page client. `k` = déjà demandé à Kiwi AI, sans
+ * réponse utilisable : une entrée peut n'avoir que lui, et le perdre ferait
+ * redemander le même nom à chaque ouverture du tableau de bord. */
 function sanitizeI18n(raw, nameMax, descMax) {
   if (!raw || typeof raw !== 'object') return null;
   const out = {};
   for (const lang of MENU_LANGS) {
     const x = raw[lang];
     if (!x || typeof x !== 'object') continue;
-    const name = str(x.name, nameMax).trim();
-    if (!name) continue;
-    const e = { name, h: str(x.h, 16) };
-    if (descMax && x.desc != null) e.desc = str(x.desc, descMax);
-    if (x.m) e.m = 1;
-    if (x.r) e.r = str(x.r, 16);
+    const name = str(x.name, nameMax).trim(), k = str(x.k, 16);
+    if (!name && !k) continue;
+    const e = name ? { name, h: str(x.h, 16) } : {};
+    if (name && descMax && x.desc != null) e.desc = str(x.desc, descMax);
+    if (name && x.m) e.m = 1;
+    if (name && x.r) e.r = str(x.r, 16);
+    if (k) e.k = k;
     out[lang] = e;
   }
   return Object.keys(out).length ? out : null;
 }
 /* Pose `i18n` sur une entité assainie quand la source en porte une. */
 function withI18n(target, source, nameMax, descMax) {
-  const i18n = sanitizeI18n(source && source.i18n, nameMax, descMax);
+  /* Un plat sans description n'en a dans aucune langue : Kiwi AI en a inventé quelques-unes. */
+  const i18n = sanitizeI18n(source && source.i18n, nameMax, source && source.desc ? descMax : 0);
   if (i18n) target.i18n = i18n;
   return target;
 }

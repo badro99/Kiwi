@@ -51,7 +51,9 @@ function getStore() {
 }
 const doc = () => { const s = getStore(); return E.normalize((s && s.get()) || { list: [] }); };
 const merchant = () => { try { return (window.KiwiStore && window.KiwiStore.slugFor && window.KiwiStore.slugFor()) || ''; } catch (_) { return ''; } };
-const onPage = () => !!document.querySelector('.dash-genpage .xp');
+/* La page est « là » quand elle est à l'écran, pas seulement dans le DOM : une
+   autre page la cache sans l'enlever, et un repeint y ramenait (24 déc. 2026). */
+const onPage = () => window.Kiwi?.activePage === 'expenses' && !!document.querySelector('.dash-genpage .xp');
 
 /* La journée commerciale : l'heure du commerce moins la coupure (05:00). */
 function businessToday() {

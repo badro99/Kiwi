@@ -40,7 +40,11 @@
   function hook() { return window.__kiwiTillTenantHook || null; }
   function owner() { try { var h = hook(); return h ? String(h.owner() || '') : ''; } catch (_) { return ''; } }
   function here() { try { var h = hook(); return h ? String(h.here() || '') : ''; } catch (_) { return ''; } }
-  function mismatch() { var o = owner(); return !!o && o !== here(); }
+  /* « Caisse en attente » : le service en mémoire n'a pas de commerce à lui,
+     donc rien ne doit partir sous celui de la caisse. Seul le rechargement qui
+     suit un rangement réussi lève ce drapeau. */
+  var held = false;
+  function mismatch() { if (held) return true; var o = owner(); return !!o && o !== here(); }
   /* Chaque ligne du journal dit chez qui elle a été encaissée : le commerce du
      service ouvert, à défaut celui de la caisse. postSale (live-link.js)
      refuse ensuite de la poster ailleurs. */
@@ -56,6 +60,37 @@
 
   /* ── Le service mis de côté ─────────────────────────────────────────────── */
   var names = Object.create(null);   // slug → nom affiché, appris à l'appairage
+  /* Plusieurs services d'un même commerce peuvent attendre : la première copie
+     garde la clé simple, les suivantes « #2 », « #3 »… Aucune n'en écrase une autre. */
+  function slots(slug) {
+    var out = [QKEY + slug];
+    for (var i = 2; i < 10; i++) out.push(QKEY + slug + '#' + i);
+    return out;
+  }
+  function openedAt(raw) { try { return String(JSON.parse(raw).openedAt || ''); } catch (_) { return ''; } }
+  /* Déplacer ne demande pas deux fois la place : si la première écriture est
+     refusée, on libère l'ancienne clé, on réécrit, et au pire on repose
+     l'original là où il tenait il y a un instant. */
+  function move(key, value, from) {
+    if (lsSet(key, value)) { if (from && from !== key) lsDel(from); return true; }
+    var had = from ? lsGet(from) : null;
+    if (had == null) return false;
+    lsDel(from);
+    if (lsSet(key, value)) return true;
+    lsSet(from, had);
+    return false;
+  }
+  function setAside(slug, raw, from) {
+    slug = String(slug || '');
+    if (!slug || !parseShift(raw, slug)) return false;
+    var all = slots(slug), free = '';
+    for (var i = 0; i < all.length; i++) {
+      var had = lsGet(all[i]);
+      if (had && openedAt(had) === openedAt(raw)) return move(all[i], raw, from);   // le même service, plus récent
+      if (!free && (!had || !parseShift(had, slug))) free = all[i];
+    }
+    return !!free && move(free, raw, from);
+  }
   function parseShift(raw, slug) {
     try {
       var d = JSON.parse(raw);
@@ -73,30 +108,46 @@
        plus récente que la copie stockée. On écrit d'abord, on copie ensuite. */
     try { var h = hook(); if (h && h.persist && owner() === slug) h.persist(); } catch (_) {}
     var raw = lsGet('kiwi-caisse-shift:' + slug);
-    if (!raw || !parseShift(raw, slug)) return false;
-    return lsSet(QKEY + slug, raw);
+    return !!raw && setAside(slug, raw);
   }
   function hasQuarantine(slug) {
     slug = String(slug || '');
-    var raw = slug ? lsGet(QKEY + slug) : null;
-    return !!(raw && parseShift(raw, slug));
+    return !!slug && slots(slug).some(function (k) { var raw = lsGet(k); return !!(raw && parseShift(raw, slug)); });
   }
-  /* Rend la copie (et la retire) si elle est encore valable pour CE commerce. */
+  /* Rend une copie (et la retire) si elle est encore valable pour CE commerce. */
   function take(slug) {
     slug = String(slug || '');
     if (!slug) return null;
-    var raw = lsGet(QKEY + slug);
-    if (!raw) return null;
-    lsDel(QKEY + slug);
-    return parseShift(raw, slug) ? raw : null;
+    var all = slots(slug);
+    for (var i = 0; i < all.length; i++) {
+      var raw = lsGet(all[i]);
+      if (!raw) continue;
+      lsDel(all[i]);
+      if (parseShift(raw, slug)) return raw;
+    }
+    return null;
   }
-  function drop(slug) { if (slug) lsDel(QKEY + String(slug)); }
+  /* Retire la copie du service revenu en mémoire, pas celles des autres. */
+  function drop(slug, since) {
+    if (!slug) return;
+    slots(String(slug)).forEach(function (k) { var raw = lsGet(k); if (raw && openedAt(raw) === since) lsDel(k); });
+  }
+  /* Les copies gardées à part sont des ventes : trente jours pour que le
+     support les retrouve, puis elles partent ; l'illisible part tout de suite. */
+  var KEPT = 'kiwiQuarantine:kept:';
+  function staleKept(raw) {
+    try {
+      var d = JSON.parse(raw);
+      return !d || d.v !== 1 || !d.openedAt || Date.now() - (Number(d.savedAt) || Date.parse(d.openedAt)) > 30 * 86400000;
+    } catch (_) { return true; }
+  }
   function sweep() {
     try {
       var stale = [];
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
-        if (k && k.indexOf(QKEY) === 0 && !parseShift(lsGet(k), k.slice(QKEY.length))) stale.push(k);
+        if (k && k.indexOf(QKEY) === 0 && !parseShift(lsGet(k), k.slice(QKEY.length).split('#')[0])) stale.push(k);
+        else if (k && k.indexOf(KEPT) === 0 && staleKept(lsGet(k))) stale.push(k);
       }
       stale.forEach(lsDel);
     } catch (_) {}
@@ -185,6 +236,14 @@
       pickTitle: 'Quel établissement est cette caisse ?',
       pickBody: 'Ce compte en a plusieurs. Les ventes de cette caisse et son carnet client iront dans celui que vous choisissez ici.',
       pickFoot: 'Elle y restera : changer d’établissement sur le tableau de bord ne la déplace plus. Pour la changer, réappairez la caisse.',
+      ownTitle: 'Ouverture de la caisse',
+      ownBody: 'Cet appareil se relie à {a}.',
+      ownFail: 'Connexion impossible',
+      ownFailBody: 'La caisse n’a pas pu se relier à {a}. Vérifiez la connexion, puis réessayez. Si cela continue, reconnectez-vous depuis le tableau de bord.',
+      own: 'votre établissement',
+      ownRetry: 'Réessayer',
+      holdTitle: 'Caisse en attente',
+      holdBody: 'Un service gardé sur cet appareil appartient à un autre commerce et n’a pas pu être mis de côté : le stockage est plein. Rien n’est effacé. Libérez de la place, puis réessayez.',
     },
     en: {
       title: 'Till locked',
@@ -198,6 +257,14 @@
       pickTitle: 'Which business is this till?',
       pickBody: 'This account has several. This till’s sales and its client book will go to the one you pick here.',
       pickFoot: 'It stays there: switching business on the dashboard no longer moves it. To change it, pair the till again.',
+      ownTitle: 'Opening the till',
+      ownBody: 'Linking this device to {a}.',
+      ownFail: 'Cannot connect',
+      ownFailBody: 'The till could not link to {a}. Check the connection, then try again. If it keeps happening, sign in again from the dashboard.',
+      own: 'your business',
+      ownRetry: 'Try again',
+      holdTitle: 'Till on hold',
+      holdBody: 'A service kept on this device belongs to another business and could not be set aside: storage is full. Nothing is erased. Free some space, then try again.',
     },
     ar: {
       title: 'الصندوق مقفل',
@@ -211,6 +278,14 @@
       pickTitle: 'ما هي المؤسسة التي يوجد بها هذا الصندوق؟',
       pickBody: 'هذا الحساب يضم عدة مؤسسات. ستُسجَّل مبيعات هذا الصندوق ودفتر عملائه في المؤسسة التي تختارها هنا.',
       pickFoot: 'وتبقى كذلك: تغيير المؤسسة في لوحة التحكم لم يعد ينقله. لتغييرها، أعد ربط الصندوق.',
+      ownTitle: 'جارٍ فتح الصندوق',
+      ownBody: 'نربط هذا الجهاز بـ {a}.',
+      ownFail: 'تعذّر الاتصال',
+      ownFailBody: 'لم يتمكن الصندوق من الارتباط بـ {a}. تأكد من الاتصال ثم حاول من جديد. وإن استمر ذلك، سجّل الدخول مرة أخرى من لوحة التحكم.',
+      own: 'متجرك',
+      ownRetry: 'حاول من جديد',
+      holdTitle: 'الصندوق في الانتظار',
+      holdBody: 'على هذا الجهاز خدمة تخص متجرًا آخر، وتعذّر حفظها جانبًا لأن مساحة التخزين ممتلئة. لم يُمسح أي شيء. أفرغ بعض المساحة ثم حاول من جديد.',
     },
   };
   function lang() {
@@ -226,10 +301,8 @@
     });
   }
   function ownerName(o) { return names[o] || o || TEXT[lang()].fallback; }
-  function say(key, o) {
-    var t = TEXT[lang()];
-    return esc(t[key]).split('{a}').join('<b>' + esc(ownerName(o)) + '</b>');
-  }
+  function named(text, o) { return esc(text).split('{a}').join('<b>' + esc(ownerName(o)) + '</b>'); }
+  function say(key, o) { return named(TEXT[lang()][key], o); }
   function sayPlain(key, o) { return TEXT[lang()][key].split('{a}').join(ownerName(o)); }
   function icon(name) {
     try { if (window.KiwiIcon && window.KiwiIcon.svg) return window.KiwiIcon.svg(name, 28, 'tt-ic'); } catch (_) {}
@@ -258,6 +331,7 @@
       '#tt-lock .tt-pick button{margin:0;align-self:stretch;justify-content:flex-start;text-align:start;min-height:56px;flex-direction:column;gap:2px;align-items:flex-start;padding:10px 16px;background:rgba(247,245,240,0.07);}' +
       '#tt-lock .tt-pick b{font-size:15px;}' +
       '#tt-lock .tt-pick span{font-size:13px;font-weight:400;color:rgba(247,245,240,0.62);}';
+    s.textContent = s.textContent.split('#tt-lock').join(':is(#tt-lock,#tt-own)');
     (document.head || document.documentElement).appendChild(s);
   }
 
@@ -320,7 +394,7 @@
     P.repairWithCode({ venue: { merchant: o, name: ownerName(o) }, prompt: sayPlain('prompt', o), foot: sayPlain('foot', o) });
   }
   function check() {
-    if (!document.body) return;
+    if (!document.body || held) return;   // l'écran d'attente reste seul
     /* Le tableau de bord réécrit kiwiLiveMerchant quand il change de vue,
        dans cet onglet ou dans un autre. La caisse réaffirme le sien. */
     var mine = store();
@@ -393,11 +467,12 @@
   /* Les établissements du compte, tels que le tableau de bord les a laissés
      dans ce navigateur (assets/venues.js › kiwiCustomVenues). Le slug gravé,
      jamais le nom re-slugifié : renommer sa boutique ne doit pas la dédoubler. */
+  var known = [];   // ce que le compte a répondu (askAccount), quand ce navigateur n'a jamais ouvert le tableau de bord
   function stores() {
     try {
       var a = JSON.parse(lsGet('kiwiCustomVenues') || '[]'), seen = {}, out = [];
       if (!Array.isArray(a)) return [];
-      a.forEach(function (v) {
+      a.concat(known).forEach(function (v) {
         var slug = v && String(v.slug || '').trim();
         if (!slug || seen[slug]) return;
         seen[slug] = 1;
@@ -415,6 +490,15 @@
     return true;
   }
   function store() { var d = storeRead(); return (d && d.slug) || ''; }
+  /* Le magasin retenu n'est pas (ou plus) à ce compte : un autre compte est passé par ce navigateur, ou la boutique
+     a été retirée. Il ne vaut plus réponse : la caisse vendrait sous lui, et la question posée s'effacerait au tour
+     suivant de check(). Sans liste du compte, on n'y touche pas. */
+  function forgetForeign() {
+    var slug = store(), all = stores();
+    if (!slug || !all.length || pairedSlug() || all.some(function (v) { return v.slug === slug; })) return;
+    lsDel(SKEY);
+    if (lsGet('kiwiLiveMerchant') === slug) lsDel('kiwiLiveMerchant');
+  }
   /* Pose la réponse quand elle ne se discute pas, pose la question sinon. */
   function settleStore() {
     if (!realEnv()) return;
@@ -424,6 +508,7 @@
       if (!cur || cur.slug !== paired) storePin(paired, nameOfStore(paired));
       return;
     }
+    forgetForeign();
     if (store()) return;
     var all = stores();
     if (!all.length) return;                       // on ne sait pas : on ne devine pas
@@ -478,7 +563,140 @@
     var b = e.target && e.target.closest && e.target.closest('[data-tt-store]');
     if (b) { e.preventDefault(); chooseStore(b.getAttribute('data-tt-store')); }
   }, true);
+  /* ── Caisse ouverte directement : adresse tapée ou favori (24 déc. 2026) ──
+   * Le magasin choisi ci-dessus n'est pas un appairage : la carte, la salle et
+   * le code personnel lisent kiwiPairedVenue, vide ici, et la caisse s'ouvrait
+   * sans code, sans plats ni plan. Magasin connu, elle fait ce que fait « Ouvrir
+   * la caisse » (assets/lock-till.js) : appairage depuis le compte, puis le code.
+   * Rien n'est écrit tant que le serveur n'a pas dit oui, et la caisse reste
+   * couverte : un refus (hors ligne, 401, 423) ne l'ouvre jamais.
+   * caisse-pairing.js › boot() demande, par cet événement, avant d'ouvrir une
+   * caisse sans magasin ; la démo et l'app iPad gardent leur chemin. ?op=1 seul ne
+   * prouve rien : il passe par le même appairage et le même code (le lien
+   * opérateur avec &merchant= est vérifié plus haut dans boot()). */
+  function ownShop() {
+    if (!realEnv() || (window.KiwiApiBase && window.KiwiApiBase.native)) return null;
+    var all = stores(), slug = store(), pick = null;
+    all.forEach(function (v) { if (v.slug === slug) pick = v; });
+    if (!pick && all.length === 1) pick = all[0];
+    if (!pick) return null;
+    var rec = {};
+    try { known.concat(JSON.parse(lsGet('kiwiCustomVenues') || '[]')).forEach(function (v) { if (v && String(v.slug || '').trim() === pick.slug) rec = v; }); } catch (_) {}
+    return { merchant: pick.slug, venueId: rec.id || '', type: rec.type || '', subtype: rec.subtype || '', name: pick.name, location: pick.location };
+  }
+  var ownEl = null, covered = [];
+  function uncover() {
+    covered.forEach(function (el) { el.inert = false; });
+    covered = [];
+    if (ownEl) { ownEl.remove(); ownEl = null; }
+  }
+  function cover() {
+    injectCss();
+    if (!ownEl) {
+      ownEl = document.createElement('div');
+      ownEl.id = 'tt-own';
+      ownEl.setAttribute('role', 'alertdialog');
+      ownEl.setAttribute('aria-modal', 'true');
+      document.body.appendChild(ownEl);
+      Array.prototype.forEach.call(document.body.children, function (el) {
+        if (el !== ownEl && el.tagName !== 'SCRIPT' && !el.inert) { el.inert = true; covered.push(el); }
+      });
+    }
+    var l = lang();
+    ownEl.setAttribute('dir', l === 'ar' ? 'rtl' : 'ltr');
+    ownEl.setAttribute('lang', l);
+    return TEXT[l];
+  }
+  /* Un service d'un autre commerce que rien n'a pu mettre de côté : on n'ouvre pas. */
+  function hold(retry) {
+    held = true;
+    var T = cover();
+    ownEl.innerHTML = '<div class="tt-card">' + icon('lock') + '<h1>' + esc(T.holdTitle) + '</h1><p>' + esc(T.holdBody) + '</p>' +
+      '<button type="button" data-tt-own>' + esc(T.ownRetry) + '</button></div>';
+    ownEl.querySelector('[data-tt-own]').addEventListener('click', function () { if (retry) retry(); else location.reload(); });
+  }
+  function ownScreen(venue, failed) {
+    var T = cover();
+    names[venue.merchant] = venue.name;
+    ownEl.innerHTML =
+      '<div class="tt-card">' + icon(failed ? 'link' : 'storefront') +
+        '<h1>' + esc(failed ? T.ownFail : T.ownTitle) + '</h1>' +
+        '<p>' + named(failed ? T.ownFailBody : T.ownBody, venue.merchant) + '</p>' +
+        (failed ? '<button type="button" data-tt-own>' + esc(T.ownRetry) + '</button>' : '') +
+      '</div>';
+    var retry = ownEl.querySelector('[data-tt-own]');
+    if (retry) retry.addEventListener('click', function () { if (venue.again) venue.again(); else openOwnShop(venue); });
+  }
+  function openOwnShop(venue) {
+    ownScreen(venue, false);
+    var P = window.KiwiCaissePairing;
+    /* Appairée, la page repart de zéro : tout ce qui a lu « aucun magasin » au
+       montage (carte, salle, service) relit le bon. */
+    /* La marque « ce magasin a des codes » est posée AVANT l'appairage et levée
+       seulement quand la liste dit qu'il n'en a pas : un réseau qui tombe entre
+       les deux, puis un rechargement, ne trouve jamais la caisse ouverte. */
+    var gateKey = 'kiwiTillGateKnown:' + venue.merchant;
+    Promise.resolve()
+      .then(function () { lsSet(gateKey, '1'); return P.repairFromAccount(venue); })
+      .then(function () { return P.refreshRoster(venue.merchant); })
+      .then(function (gate) {
+        if (!(gate && gate.pins && gate.pins.length) && !(gate && gate.required)) lsDel(gateKey);
+        /* ?op=1 seul ne doit pas survivre : la reprise du service le saute. */
+        var q = String(location.search || '').replace(/([?&])op=1(&|$)/, '$1').replace(/[?&]$/, '');
+        if (q !== (location.search || '')) location.replace(location.pathname + q);
+        else location.reload();
+      })
+      .catch(function (err) {
+        if (err && err.status === 403 && err.message === 'tier' && handOver(venue)) return;
+        ownScreen(venue, true);
+      });
+  }
+  /* Tableau de bord verrouillé (403 « tier ») : le compte est bon, seul son code manque. Le bouton « Ouvrir la
+     caisse » de cet écran marche déjà (assets/lock-till.js) : même remise, même pavé de code. Une seule fois
+     par onglet tant que l'appairage n'a pas tenu : jamais de boucle. */
+  var HANDED = 'kiwiOwnHanded';
+  function handOver(venue) {
+    try {
+      if (sessionStorage.getItem(HANDED) === venue.merchant) return false;
+      sessionStorage.setItem(HANDED, venue.merchant);
+    } catch (_) { return false; }
+    if (!lsSet('kiwiPairHandoff', JSON.stringify(Object.assign({}, venue, { ts: Date.now() })))) return false;
+    location.replace(location.pathname + '?pair=1');
+    return true;
+  }
+  /* Navigateur neuf : ni tableau de bord ouvert ici, ni magasin choisi. Le compte connecté, lui, sait (/api/me) :
+     une boutique, elle s'ouvre comme ci-dessus ; plusieurs, la question est posée ; aucune, la caisse démarre comme
+     avant. Sans réponse elle reste couverte : ce qu'on y vendrait n'appartiendrait à aucun commerce. C'est le compte
+     qu'on lit, jamais un commerce : la lecture ne passe pas par le filet réseau. */
+  function askAccount(open) {
+    var who = { merchant: '', name: TEXT[lang()].own, again: function () { askAccount(open); } };
+    ownScreen(who, false);
+    var stop = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (stop) stop.abort(); }, 12000);
+    nativeFetch.call(window, '/api/me', { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }, signal: stop ? stop.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error('me ' + r.status); return r.json(); })
+      .then(function (me) {
+        clearTimeout(timer);
+        known = (me && me.authenticated && Array.isArray(me.stores) ? me.stores : []).map(function (s) {
+          return { slug: s.merchant, name: s.name, type: s.type, location: s.city };
+        });
+        forgetForeign();
+        var venue = ownShop();
+        if (venue) { openOwnShop(venue); return; }
+        uncover();
+        if (stores().length > 1) askStore(); else open();
+      }, function () { clearTimeout(timer); ownScreen(who, true); });
+  }
+  document.addEventListener('kiwi-till-unpaired', function (e) {
+    var venue = ownShop(), open = e.detail && e.detail.open;
+    if (venue) { e.preventDefault(); openOwnShop(venue); return; }
+    if (stores().length || typeof open !== 'function' || !realEnv() || (window.KiwiApiBase && window.KiwiApiBase.native)) return;
+    e.preventDefault();
+    askAccount(open);
+  });
+
   settleStore();
+  if (pairedSlug()) try { sessionStorage.removeItem(HANDED); } catch (_) {}
   document.addEventListener('kiwi-paired', function () { setTimeout(settleStore, 0); });
 
   window.KiwiTillTenant = {
@@ -491,6 +709,9 @@
     owner: owner,
     here: here,
     quarantine: quarantine,
+    setAside: setAside,
+    move: move,
+    hold: hold,
     hasQuarantine: hasQuarantine,
     take: take,
     drop: drop,

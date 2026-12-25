@@ -448,7 +448,7 @@ console.log('\nL’écran Tarifs (assets/pages-pro/price-lists.js) : saisie des 
   const handlers = {};
   let shown = null;
   const win = {
-    Kiwi: { handlers, toast: (m, o) => toasts.push([m, o]), modal: () => null, appPage: (_n, o) => { shown = o; } },
+    Kiwi: { handlers, toast: (m, o) => toasts.push([m, o]), modal: () => null, appPage(n, o) { this.activePage = n; shown = o; } },
     KiwiPriceListsApi: { lists: async () => [{ id: 'main', name: 'Prix principal', isMain: true, defaultName: true, channels: [] }, { id: 'pl_g', name: 'Gros', isMain: false, channels: ['till'] }],
       listPrices: async () => [{ itemKey: 'huile', cents: 2200, costCents: 2050 }],
       sales: async () => ({ ok: true, lists: [{ listId: 'pl_g', name: 'Gros', sales: 5, grossCents: 22000, refundCents: 1400, refunds: 2, amountCents: 20600, flagged: 3 }],
