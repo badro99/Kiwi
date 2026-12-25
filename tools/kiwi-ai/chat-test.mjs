@@ -89,6 +89,28 @@ await test('des noms écrits comme dans la vraie vie : minuscules, tirets, chiff
   /* Un petit mot reste un petit mot, même quand un client s'appelle « Les Amis du Café » ; « robe rose » revient telle quelle. */
   for (const t of ['Les ventes du café hier ?', 'le chiffre de noël dernier', 'combien pour les amis']) assert.ok(!/\[[CE]\d\] (?:ventes|chiffre)|du \[|de \[/.test(M().question(t)), M().question(t)); const m = M(); assert.equal(m.back({ item: m.question('robe rose') }).item.toLowerCase(), 'robe rose');
 });
+await test('les prénoms qui sont aussi de petits mots, collés à un chiffre, ou tapés en arabe et en minuscules', async () => {
+  const has = (t, n) => norm(t).split(/[^\p{L}\p{N}]+/u).some((w) => w.includes(norm(n).trim())), clean = (t, ...n) => { for (const x of n) assert.ok(!has(t, x), `${x} dans : ${t}`); };
+  const clients = ['Tina', 'Sidi Brahim', 'Will Hunt', 'Karim Lahlou', 'Safi Trading', 'لينا بنعلي', 'علي الفاسي', 'Lina Amrani', 'Rani Tazi', 'Rose Petit'], team = ['Kamel', 'كامل', 'Lia'], M = () => makeMask({ clients, team });
+  /* Une valeur qui est exactement le nom de quelqu'un est un nom, même si le mot existe ailleurs. */
+  const f = M().facts({ team: [{ name: 'Kamel', hours: 12 }, { name: 'كامل' }, { name: 'Lia' }], who: 'Tina', top: ['Will', 'Safi', 'Sidi'], by: { Kamel: 3, Tina: 2 }, message: 'Bonjour Kamel, bonjour Tina' }); clean(JSON.stringify(f), 'Kamel', 'كامل', 'Tina'); assert.ok(!/"Lia"/.test(JSON.stringify(f)));
+  /* « Karim2 », « 2karim », « karim06 » : le prénom est dedans. */
+  for (const t of ['karim2 doit combien ?', 'appelle 2karim demain', 'message pour Karim06', 'Karim Lahlou2 est venu ?']) clean(M().question(t), 'karim', 'lahlou');
+  clean(JSON.stringify(M().facts({ note: 'Karim2, lahlou3 et karim lahlou4' })), 'karim', 'lahlou');
+  /* L'arabe n'a pas de majuscule, et beaucoup tapent sans. */
+  for (const t of ['شحال كتسالني لينا؟', 'واش علي خدام غدا؟', 'combien doit lina ?', 'rani a payé ?', 'kamel travaille demain ?', 'tina me doit combien ?']) { const q = M().question(t); assert.match(q, /\[[CE]\d\]/, `${t} → ${q}`); }
+  clean(M().question('شحال كتسالني لينا؟'), 'لينا'); clean(M().question('combien doit lina ?'), 'lina'); clean(M().question('kamel travaille demain ?'), 'kamel');
+  /* Sans personne de ce nom, rien ne change. */
+  const N = makeMask({ clients: ['Karim Lahlou'], team: [] }); for (const t of ['كامل اليوم', 'combien en mai ?', 'will I make it?', 'علي نخلص الضريبة']) assert.equal(N.question(t), t);
+});
+await test('les mêmes petits mots restent lisibles quand la phrase ne parle de personne', async () => {
+  const clients = ['Lina Amrani', 'Rani Tazi', 'Hadi Bennis', 'Safi Trading', 'Kamel Drissi', 'Noël Durand', 'Mai Berrada', 'Café Atlas', 'Bijou', 'Ben Omar', 'Al Baraka', 'علي الفاسي', 'لينا بنعلي', 'زيد العلوي', 'Mad Concept', 'Hôtel Sahara', 'Rose Petit'], team = ['Caisse 1', 'Serveur', 'Chef Omar'];
+  for (const t of ['ch7al bqa lina had chher mn be3d les charges', 'wach rani khasser had chher', 'Rani khasser, 3lach?', 'hadi ch7al katswa', 'safi bghit nchouf', 'chher kamel ch7al dkhl', 'combien en mai ?', 'le chiffre de mai', 'Mai était bon ?', 'à noël je ferme ?', 'le chiffre de noël dernier', 'combien de café vendu hier ?', 'Café : combien vendu hier ?', 'ben combien j’ai fait hier ?', 'combien dans la caisse ?', 'le serveur a combien de pourboires', '200 dh ou 300 mad ?', 'l’hôtel me coûte combien', 'شحال بقا لينا هاد الشهر', 'شحال علي من الضريبة', 'زيد 5 دراهم فالقهوة', 'المبيعات على الشهر كامل', '3lina ch7al d TVA']) { const m = makeMask({ clients, team }); assert.equal(m.question(t), t); }
+  /* Un article « Café noir » n'est pas le client « Café Atlas » ; « Café Atlas », lui, est un client. */
+  const f = makeMask({ clients, team }).facts({ items: [{ name: 'Café noir', sold: 9 }, { name: 'Hôtel' }], who: 'Café Atlas', text: 'مرت 3 أيام على آخر زيارة' }); assert.deepEqual(f, { items: [{ name: 'Café noir', sold: 9 }, { name: 'Hôtel' }], who: '[C1]', text: 'مرت 3 أيام على آخر زيارة' });
+  /* Et « et lina ? », « combien doit rani », « Bijou me doit » parlent bien de quelqu'un. */
+  for (const t of ['et lina ?', 'combien doit rani ?', 'bijou me doit combien ?', 'message pour hadi', 'safi a payé ?', 'mai travaille demain ?', 'noël me doit combien ?', 'واش زيد خلص؟', 'chef omar a pointé ?', 'ولينا؟', 'ميساج لعلي']) assert.match(makeMask({ clients, team }).question(t), /\[[CE]\d\]/, t);
+});
 await test('un corps ou des réglages énormes ne gonflent pas ce qui part', async () => {
   const wide = { name: 'x'.repeat(5000), what: 'best', junk: { deep: 'y'.repeat(9000) } }, lines = Array.from({ length: 60 }, () => ({ name: 'z'.repeat(4000), quantity: 2, more: { a: ['w'.repeat(4000)] } })), size = (ai) => JSON.stringify(ai.sent[0]).length;
   const thin = fake({ text: 'Bonjour, tout va bien ici.' }), fat = fake({ text: 'Bonjour, tout va bien ici.' }); await say('atlas', thin); await say('atlas', fat, { history: Array.from({ length: 40 }, (_, i) => ({ role: i % 2 ? 'kiwi' : 'user', text: 'a'.repeat(9000), calls: [{ name: 'customers', args: wide }, { name: 'message', args: { kind: 'supplier_order', lines } }, { name: 'customers', args: wide }, { name: 'customers', args: wide }] })) });
