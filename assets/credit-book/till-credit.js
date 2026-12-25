@@ -160,7 +160,7 @@ function sheet(html) {
 const KIT_SCRIPTS = ['assets/kit/strings/kit.fr.js?v=5', 'assets/kit/strings/kit.en.js?v=5', 'assets/kit/strings/kit.ar.js?v=6',
   'assets/kit/strings.js?v=2', 'assets/kit/format.js?v=3', 'assets/kit/core.js?v=7', 'assets/kit/overlays.js?v=9', 'assets/kit/pin.js?v=8'];
 const KIT_TOKENS = 'assets/kit/tokens-2027.css?v=5';
-const KIT_SPRITE = 'assets/icons/material/sprite.till.svg?v=21';
+const KIT_SPRITE = 'assets/icons/material/sprite.till.svg?v=22';
 const kitReady = () => !!(window.customElements && customElements.get('k-pin-pad') && customElements.get('k-sheet'));
 let kitLoading = null;
 export function ensureKit() {

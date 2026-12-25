@@ -152,7 +152,11 @@
      appartient lui aussi à l'îlot. « 1985-04-12 » découpé en trois morceaux se
      relisait « -12-041985 » sur la date de naissance d'une fiche cliente. Un
      tiret suivi d'une espace, lui, reste dehors : c'est une ponctuation. La barre aussi : « 5/8 » en deux îlots se lisait « 8/5 » (chambres, pièces prêtes). */
-  var AMOUNT = /(?:\b[A-Za-z]{1,8}-?)?[-\u2212+]?\d(?:[\d\s\u202f\u00a0.,:]|[-/](?=\d))*(?:-[A-Z]{1,4}(?![A-Za-z]))?(?:MAD|DH|dh|%|pts|h(?:\d\d)?(?![A-Za-z]))?/g;
+  var AMOUNT = /(?:\b[A-Za-z]{1,8}-?)?[-\u2212+]?\d(?:[\d\s\u202f\u00a0.,:]|[-/](?=\d))*(?:-[A-Z]{1,4}(?![A-Za-z]))?(?:MAD|DH|dh|%|pts|(?:h(?:\d\d)?|kg|g|cl|ml|[lL]|cm|mm|min)(?![A-Za-z]))?/g;
+  /* Un nom qui porte un nombre (« Boutique 24 », « Coca 33cl », « Levi's 501 ») est déjà un seul mot latin : isolé à part, le
+     nombre passait devant lui (« 24 Boutique », l'enseigne en tête du menu, 25 déc. 2026). Un montant, un nombre suivi d'arabe
+     (« Abaya Nour 3 قطع ») gardent leur îlot. */
+  var NAMED = /[A-Za-z\u00c0-\u024f][ \u00a0\u202f'’.&-]*$/, NOT_NAMED = /^[-\u2212+]|(?:MAD|DH|dh|%|pts)$/, THEN_ARABIC = /^\s*[\u0600-\u06ff]/;
   function isolate(s) {
     /* On repart toujours d'un texte nu. Le balayage rejoue à chaque rendu de la
        caisse — une vente, un scan, un changement de rayon — et empiler les
@@ -165,8 +169,9 @@
        \u00ab 3 - 4 \u00bb reste une ponctuation. */
     var lead = /^([-\u2212+][ \u00a0\u202f])(?=\d)/.exec(s);
     if (lead) s = s.slice(lead[1].length);
-    var out = s.replace(AMOUNT, function (m0) {
-      var core = m0.replace(/\s+$/, '');       // l'espace de fin reste dehors
+    var out = s.replace(AMOUNT, function (m0, at) {
+      var core = m0.replace(/\s+$/, ''), after = s.slice(at + core.length);       // l'espace de fin reste dehors
+      if (!NOT_NAMED.test(core) && !THEN_ARABIC.test(after) && (/^[A-Za-z\u00c0-\u024f]/.test(after) || NAMED.test(s.slice(0, at)))) return m0;
       return core ? LRI + core + PDI + m0.slice(core.length) : m0;
     });
     if (lead) out = out.charAt(0) === LRI ? LRI + lead[1] + out.slice(1) : lead[1] + out;
@@ -504,7 +509,7 @@
       try { localStorage.setItem(KEY, id); } catch (_) {}
       if (!asked) asked = new Promise(function (done) {
         var tag = document.createElement('script');
-        tag.src = 'assets/caisse-lang-words.js?v=28';
+        tag.src = 'assets/caisse-lang-words.js?v=30';
         tag.onload = tag.onerror = function () { asked = true; set(wanted); asked = null; done(); };
         document.head.appendChild(tag);
       });
@@ -517,6 +522,8 @@
     watch();                 // crée l'observateur au premier changement de langue
     run(document.body);      // balaye, puis se remet à l'écoute si on n'est pas en français
     paintPickers();
+    /* Le signal du tableau de bord : les pièces du kit relisent leur sens, le repère des onglets suit la page retournée. */
+    try { window.dispatchEvent(new CustomEvent('kiwi:langchange', { detail: { lang: cur } })); } catch (_) {}
     subs.forEach(function (fn) { try { fn(cur); } catch (_) {} });
   }
 

@@ -10,6 +10,9 @@
  * footer adds it up, and « Mettre sur le ticket » puts the lines on the till
  * ticket at those prices (line.agreed), so the payment, receipt and Z report
  * are those of any sale. A ticket already holding lines is not mixed with it.
+ * Since 25 Dec 2026 it also opens from Plus in two taps, « Toutes les tailles »
+ * takes one colour, whole (an article past ten sizes was cut), and the pieces
+ * per line and the price chosen follow the lines added after.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -122,7 +125,7 @@ try {
     await setUnit(2, '250,5');
     check((await units())[2] === '250,5', 'a price per line, with a comma', JSON.stringify(await units()));
     const sum = await text(page, '#bsm-sum');
-    check(/3 article\(s\) · 8 pièce\(s\) · 1\s?720,5 MAD/.test(sum), 'the footer adds it up: 8 pieces, 1 720,5 MAD', sum);
+    check(/^8 pièces · 1\s?720,50 MAD$/.test(sum.trim()), 'the footer adds it up: 8 pieces, 1 720,50 MAD', sum);
 
     t.step('Mettre sur le ticket');
     await click(page, '#bsm-save');
@@ -135,16 +138,48 @@ try {
     check(left === '2,1,0', 'what is left to sell counts the ticket like any sale: 2, 1, 0', left);
     check(await page.evaluate(() => { const r = window.__bq.ticketTotals(window.__bq.state.ticket); return Math.round((r.total ?? r.ttc ?? r.net) * 100) / 100; }) === 1720.5, 'the ticket total is 1 720,5 MAD');
 
-    t.step('a second wholesale sale while the ticket holds one is refused');
+    t.step('a second wholesale sale while the ticket holds one is refused before anything is typed');
+    const isOpen = () => page.evaluate(() => document.getElementById('bq-inv-veil').classList.contains('is-open'));
+    const plusGros = async () => {   // the seller's two taps: Plus, then Vente en gros
+      for (const [host, word] of [['k-rail', 'Plus'], ['k-sidebar', 'Vente en gros']]) {
+        await page.waitForFunction((h, w) => [...document.querySelectorAll(h)].some((k) => [...k.shadowRoot.querySelectorAll('button')].some((b) => b.innerText.trim() === w && b.getClientRects().length)), { timeout: 8000 }, host, word);
+        await sleep(350);
+        const [x, y] = await page.evaluate((h, w) => { for (const k of document.querySelectorAll(h)) for (const b of k.shadowRoot.querySelectorAll('button')) if (b.innerText.trim() === w && b.getClientRects().length) { const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; } return [0, 0]; }, host, word);
+        await page.mouse.click(x, y); await sleep(350);
+      }
+    };
     await page.evaluate(() => window.__bq.switchView('inventaire'));
     await page.waitForSelector('#bqi-moves', { visible: true, timeout: 10000 });
-    await openGros();
-    await page.type('#bsm-q', 'Jean gros');
-    await page.waitForSelector('[data-bsm-add]', { visible: true, timeout: 5000 });
-    await click(page, '[data-bsm-add]');
-    await click(page, '#bsm-save');
-    check(await page.evaluate(() => document.getElementById('bq-inv-veil').classList.contains('is-open')) && /pas vide/.test(await page.evaluate(() => document.body.innerText)), 'the window stays open and says the ticket is not empty');
+    for (const s of ['#bqi-moves', '[data-bsm-new]', '[data-bsm-kind="out"]', '[data-bsm-type="gros"]']) await click(page, s);
+    check(/pas vide/.test(await text(page, '#bsm-pick')) && !(await page.$('#bsm-q')), 'the window says the ticket is not empty, and offers nothing to type');
+    await click(page, '#bq-invmm [data-inv-x]');
+    await plusGros();
+    check(!(await isOpen()) && /pas vide/.test(await page.evaluate(() => document.body.innerText)), 'the same from Plus: a word, no window');
     check(await page.evaluate(() => window.__bq.state.ticket.lines.length) === 3, 'and the ticket is untouched');
+
+    t.step('Plus › Vente en gros: an article in two colours and seven sizes');
+    await page.evaluate(() => { const cat = window.KiwiBoutiqueCatalog, p = cat.addProduct({ name: 'TEST KIWI Robe gros', priceMAD: 199.5 });
+      ['36', '38', '40', '42', '44', '46', '48'].forEach((size, i) => [['noir', 'Noir'], ['beige', 'Beige']].forEach(([colorId, colorLabel]) => cat.addVariant({ productId: p.id, size, colorId, colorLabel, stock: i + 1 })));
+      window.__bq.state.ticket.lines.splice(0); window.__bq.rebuildCatalog(); window.__bq.switchView('vente'); });
+    await plusGros();
+    check(await isOpen() && await text(page, '#bq-invmm h3') === 'Vente en gros' && !(await page.$('#bsm-kind')), 'two taps open the wholesale sale alone, without the register’s tabs');
+    check(await page.$eval('.bsm-two', (e) => e.hidden), 'no quantity nor price to choose before a first line');
+    await page.type('#bsm-q', 'robe gros'); await sleep(300);
+    const all = await page.$$eval('.bsm-hit.is-all', (a) => a.map((b) => b.innerText.replace(/\s+/g, ' ').trim()));
+    check(all.length === 2 && /· Noir$/.test(all[0]) && /· Beige$/.test(all[1]), 'one « Toutes les tailles » per colour, which it names', JSON.stringify(all));
+    check(await page.$$eval('[data-bsm-add]', (a) => a.length) === 14, 'the fourteen pieces are listed, not ten');
+    await click(page, '[data-bsm-set="1"]');
+    const rows = () => page.$$eval('.bsm-line.is-gros', (a) => a.map((r) => [r.querySelector('small').innerText.split(' · ').slice(0, 2).join(' '), +r.querySelector('.bsm-step input').value, r.querySelector('[data-bsm-unit]').value].join(' ')));
+    check((await rows()).length === 7 && (await rows()).every((r) => /Beige 1 199,5$/.test(r)), 'seven sizes, beige only', JSON.stringify(await rows()));
+    await click(page, '[data-bsm-each="3"]'); await click(page, '[data-bsm-cut="20"]');
+    check(JSON.stringify(await rows()) === JSON.stringify(['36 Beige 1 159,6', '38 Beige 2 159,6', '40 Beige 3 159,6', '42 Beige 3 159,6', '44 Beige 3 159,6', '46 Beige 3 159,6', '48 Beige 3 159,6']), 'three of each at −20 %, down to the stock where there is less', JSON.stringify(await rows()));
+    await page.type('#bsm-q', 'robe noir 40'); await sleep(300);
+    check(await page.$$eval('[data-bsm-add]', (a) => a.map((b) => b.innerText.replace(/\s+/g, ' ').trim()).join('|')) === 'TEST KIWI Robe gros 40 · Noir En stock 3', 'model, colour and size find one piece');
+    await click(page, '[data-bsm-add]');
+    check((await rows())[7] === '40 Noir 3 159,6', 'a line added after follows the choice', JSON.stringify(await rows()));
+    check(await text(page, '#bsm-sum') === '21 pièces · 3 351,60 MAD', 'and the total', await text(page, '#bsm-sum'));
+    const place = await page.evaluate(() => { const b = document.querySelector('#bsm-save').getBoundingClientRect(), m = document.querySelector('#bq-invmm').getBoundingClientRect(); return { b: b.bottom, m: m.bottom, h: innerHeight, line: b.height }; });
+    check(place.b <= place.m && place.b <= place.h && place.line < 60, '« Mettre sur le ticket » stays in sight, on one line', JSON.stringify(place));
   });
 } finally { await S.finish(); await browser.close(); server.close(); }
 console.log(`✓ boutique-wholesale-browser · ${checks} checks`);

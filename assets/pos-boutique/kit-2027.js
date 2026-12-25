@@ -119,6 +119,7 @@ const BQ_MORE_ICONS = [
   ['#bq-open-drawer', 'point_of_sale'],
   ['#bq-cash-move', 'payments'],
   ['#bq-gift-card', 'redeem'],
+  ['#bq-gros', 'sell'],
   ['#bq-close-day', 'power_settings_new'],
   ['.kx-attendance-code', 'key'],
   ['.kx-reprint', 'receipt'],
@@ -196,6 +197,7 @@ const BQ_MORE_ORDER = [
   ['#bq-open-drawer', 1],
   ['#bq-cash-move', 1],
   ['#bq-gift-card', 1],
+  ['#bq-gros', 1],
   ['.kx-reprint, [data-bq-act="reprint"]', 2],
   ['.kx-attendance-code, [data-bq-act="clock"]', 3],
   ['#bq-close-day, [data-bq-act="endshift"]', 9],
@@ -256,7 +258,7 @@ function bqKitMorePaint() {
   bqSide.setAttribute('value', (cur && cur.dataset.bqView) || 'vente');
 }
 
-function bqKitRail(root, $, icons, on, who, staff) {
+function bqKitRail(root, $, icons, on, who, staff, redrawTicket) {
   if (!root || !on || !customElements.get('k-rail')) return false;
   const nav = $('#bq-nav', root);
   const rail = root.querySelector('.bq-rail');
@@ -370,7 +372,8 @@ function bqKitRail(root, $, icons, on, who, staff) {
     root, lockSel: '#bq-lock',
     who: () => { const c = typeof staff === 'function' ? staff() : null; return { name: (c && c.name) || bqWho, role: (c && c.role) || '' }; },
     beforeOpen: close,
-    repaint: () => { bqKitRailPaint(); icons(); },
+    /* Nouvelle langue : Clients, Remise et Encaisser sont des pièces du kit, le balayage des textes ne les voit pas. */
+    repaint: () => { bqKitRailPaint(); if (redrawTicket) redrawTicket(); icons(); },
     anchor: () => (bqRail && bqRail.shadowRoot && bqRail.shadowRoot.querySelector('[data-r="cashier"]')) || null,
   });
   bqMeMenu = meMenu;

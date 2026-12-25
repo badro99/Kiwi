@@ -28,7 +28,9 @@ import { shipChoices, startTransfer } from './transfers.js?v=9';
 
 const MODULE = 'boutique';
 const MAX_LINES = 30;      // la capacité signée porte toutes les ids : on reste loin de sa limite
-const MAX_HITS = 10;
+const MAX_GROS = 40;       // une vente en gros n'est pas signée ; au-delà le serveur replie les lignes (« N autres articles », sale.js)
+const MAX_HITS = 40;       // compté par modèles entiers : un modèle affiché l'est avec toutes ses tailles
+const STOCK = 'stock', FULL = 'full';   // pourquoi une ligne n'a pas été ajoutée
 const KIND = { in: 'in', out: 'out', move: 'move' };
 const TYPES = {
   in: ['reception', 'reassort', 'correction-in'],
@@ -37,6 +39,7 @@ const TYPES = {
 };
 const PLACE = { 'transfert-out': 1, 'transfert-in': 1 };
 const GROS = 'gros';   // la vente en gros : une vente, pas un type du registre
+const EACH = [1, 2, 3, 6, 12];   // « 6 de chaque » : la même quantité sur toutes les lignes
 const CUTS = [0, 20, 30, 40, 50];   // « Prix public », −20 %, … : le prix de gros de toutes les lignes en un geste
 /* Les motifs dans la langue de la CAISSE : le libellé du registre suit celle du
    tableau de bord (KiwiI18n), qu'une caisse en arabe ne règle pas. */
@@ -95,7 +98,9 @@ const PHRASES = {
   "Bon de livraison, facture…": ["Delivery note, invoice…", "سند التسليم، الفاتورة…"],
   "Note": ["Note", "ملاحظة"],
   "Facultatif": ["Optional", "اختياري"],
-  "{n} article(s) · {p} pièce(s)": ["{n} item(s) · {p} piece(s)", "{n} صنف · {p} قطعة"],
+  "{p} pièces": ["{p} pieces", "{p} قطعة"],
+  "1 pièce": ["1 piece", "قطعة واحدة"],
+  "Aucune pièce": ["No pieces", "لا توجد قطع"],
   "Le code d’un responsable est demandé à l’enregistrement.": ["A manager code is asked when you save.", "يُطلب رمز المسؤول عند الحفظ."],
   "Enregistrer": ["Save", "حفظ"],
   "Annuler": ["Cancel", "إلغاء"],
@@ -103,7 +108,7 @@ const PHRASES = {
   "Plus de stock ici pour cet article.": ["No more stock here for this item.", "لم يعد هناك مخزون هنا لهذا الصنف."],
   "{n} lignes au plus par mouvement.": ["{n} lines at most per movement.", "{n} سطراً كحد أقصى لكل حركة."],
   "Indiquez le lieu.": ["Enter the place.", "أدخل المكان."],
-  "Mouvement enregistré · {p} pièce(s)": ["Movement saved · {p} piece(s)", "تم حفظ الحركة · {p} قطعة"],
+  "Mouvement enregistré": ["Movement saved", "تم حفظ الحركة"],
   "Stock insuffisant pour {item} ({n} en stock).": ["Not enough stock for {item} ({n} in stock).", "المخزون غير كافٍ لـ {item} ({n} في المخزون)."],
   "Article introuvable. Rechargez la caisse.": ["Item not found. Reload the till.", "الصنف غير موجود. أعد تحميل الصندوق."],
   "Mouvement annulé : le code responsable n’a pas été validé.": ["Movement cancelled: the manager code was not confirmed.", "أُلغيت الحركة: لم يتم تأكيد رمز المسؤول."],
@@ -118,10 +123,14 @@ const PHRASES = {
   "Prix / pièce": ["Price / piece", "السعر / القطعة"],
   "Toutes les tailles": ["All sizes", "كل المقاسات"],
   "Mettre sur le ticket": ["Put on the ticket", "ضع على التذكرة"],
-  "{n} article(s) · {p} pièce(s) · {t}": ["{n} item(s) · {p} piece(s) · {t}", "{n} صنف · {p} قطعة · {t}"],
+  "Pièces par ligne": ["Pieces per line", "عدد القطع في كل سطر"],
+  "Quantité ramenée à ce qui reste en stock.": ["Quantity lowered to what is left in stock.", "خُفّضت الكمية إلى ما تبقّى في المخزون."],
+  "{n} lignes au plus par vente en gros.": ["{n} lines at most per wholesale sale.", "{n} سطراً كحد أقصى لكل بيع بالجملة."],
+  "Précisez la recherche pour voir la suite.": ["Type more to see the rest.", "أضف كلمة إلى البحث لرؤية البقية."],
+  "Choisissez les articles et leur prix, puis encaissez.": ["Choose the items and their price, then charge.", "اختر الأصناف وأسعارها ثم حصّل."],
   "Passe en caisse comme une vente : paiement, reçu et rapport Z.": ["Goes through the till like any sale: payment, receipt and Z report.", "تمر عبر الصندوق كأي بيع: الدفع والتذكرة وتقرير Z."],
   "Le ticket en cours n’est pas vide : encaissez-le ou gardez-le ouvert d’abord.": ["The current ticket is not empty: charge it or keep it open first.", "التذكرة الحالية ليست فارغة: حصّلها أو احتفظ بها مفتوحة أولاً."],
-  "Vente en gros sur le ticket · {p} pièce(s) · {t}": ["Wholesale sale on the ticket · {p} piece(s) · {t}", "بيع بالجملة على التذكرة · {p} قطعة · {t}"],
+  "Vente en gros sur le ticket": ["Wholesale sale on the ticket", "بيع بالجملة على التذكرة"],
 };
 const tr = (s, vars) => {
   const C = window.KiwiCaisseLang;
@@ -134,15 +143,15 @@ const tr = (s, vars) => {
   return out;
 };
 
-const st = { kind: KIND.in, type: TYPES.in[0], lines: [], q: '', supplier: '', ref: '', note: '', place: '', busy: false };
+const st = { kind: KIND.in, type: TYPES.in[0], lines: [], q: '', supplier: '', ref: '', note: '', place: '', busy: false, solo: false, each: 1, cut: 0 };   // solo : ouverte depuis Plus, la vente en gros seule ; each, cut : la quantité et la remise choisies, que suivent aussi les lignes ajoutées ensuite
 function reset() {
-  Object.assign(st, { kind: KIND.in, type: TYPES.in[0], lines: [], q: '', supplier: '', ref: '', note: '', place: '', busy: false });
+  Object.assign(st, { kind: KIND.in, type: TYPES.in[0], lines: [], q: '', supplier: '', ref: '', note: '', place: '', busy: false, solo: false, each: 1, cut: 0 });
 }
 const typeOf = (id) => { const MZ = window.KiwiMaisonStock; return (MZ && MZ.typeById && MZ.typeById(id)) || null; };
 const shops = () => shipChoices().slice(1);
 const out = () => { if (st.type === GROS) return true; const t = typeOf(st.type); return !!(t && t.dir < 0); };
 const gros = () => st.type === GROS;
-const mad = (n) => (Math.round(n * 100) / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 }).replace(/\u202f|\u00a0/g, ' ') + ' MAD';
+const mad = (n) => { const r = Math.round(n * 100) / 100; return r.toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(r) ? 0 : 2, maximumFractionDigits: 2 }).replace(/\u202f|\u00a0/g, ' ') + ' MAD'; };
 /* Le prix de gros d'une pièce : jamais au-dessus du prix public, jamais négatif,
    au centime ; un champ illisible garde le prix public. wholesale.js le
    recalcule sur le prix de la caisse (promotion comprise) au moment du ticket. */
@@ -151,6 +160,7 @@ const unitOf = (l) => grosUnit(l.unit == null ? l.base : l.unit, l.base);
 const grosTotal = () => st.lines.reduce((s, l) => s + l.qty * unitOf(l), 0);
 const variantName = (v) => [v.size, v.colorLabel || v.colorFamily || ''].filter(Boolean).join(' · ');
 const pieces = () => st.lines.reduce((s, l) => s + l.qty, 0);
+const piecesWord = (n) => (n > 1 ? tr('{p} pièces', { p: n }) : n ? tr('1 pièce') : tr('Aucune pièce'));
 
 function css() {
   if (document.getElementById('bsm-css')) return;
@@ -226,10 +236,15 @@ function css() {
     '#pos-boutique .bsm-x svg,#pos-boutique .bsm-x i{width:18px;height:18px;}',
     '#pos-boutique .bsm-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;}',
     '#pos-boutique .bsm-fields label{display:flex;flex-direction:column;gap:6px;}',
-    '#pos-boutique .bsm-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--line,#E2DDD2);}',
+    /* collé en bas : sur une tablette, « Mettre sur le ticket » passait sous le bord de la fenêtre */
+    '#pos-boutique .bsm-foot{position:sticky;bottom:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 -24px -20px;padding:14px 24px 20px;border-top:1px solid var(--line,#E2DDD2);background:var(--paper-elev,#FFFDFA);}',
     '#pos-boutique .bsm-foot b{display:block;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;}',
     '#pos-boutique .bsm-foot small{display:block;font-size:12px;color:var(--ink-3,#6F6C65);}',
     '#pos-boutique .bsm-acts{display:flex;gap:8px;}',
+    '#pos-boutique .bsm-acts .bq-btn{white-space:nowrap;}',
+    '#pos-boutique .bsm-two{display:flex;flex-wrap:wrap;gap:14px 32px;}',
+    '#pos-boutique #bsm-why:empty{display:none;}',
+    '#pos-boutique .bsm-after s{color:var(--ink-3,#6F6C65);}',
     '#pos-boutique .bsm-chip.is-gros{display:inline-flex;align-items:center;gap:6px;}',
     '#pos-boutique .bsm-chip.is-gros svg,#pos-boutique .bsm-chip.is-gros i{width:17px;height:17px;}',
     '#pos-boutique .bsm-line.is-gros{grid-template-columns:minmax(0,1fr) 132px 112px 110px 40px;}',
@@ -281,18 +296,20 @@ function form(d) {
   const esc = d.esc;
   const html = closeBtn(esc)
     + '<div class="bsm" data-bsm-form>'
-    + '<div class="bsm-head"><button type="button" class="bsm-back" data-bsm-back aria-label="' + esc(tr('Retour')) + '"><i data-icon="arrow_back"></i></button>'
+    + (st.solo ? '<div class="bsm-head"><div><h3>' + esc(tr('Vente en gros')) + '</h3><span>' + esc(tr('Choisissez les articles et leur prix, puis encaissez.')) + '</span></div></div>'
+      : '<div class="bsm-head"><button type="button" class="bsm-back" data-bsm-back aria-label="' + esc(tr('Retour')) + '"><i data-icon="arrow_back"></i></button>'
     + '<div><h3>' + esc(tr('Nouveau mouvement')) + '</h3><span>' + esc(tr('Mouvements de stock')) + '</span></div></div>'
     + '<div class="bq-seg bsm-seg" data-lens-demo id="bsm-kind">'
     + [KIND.in, KIND.out, KIND.move].map((k) => '<button type="button" class="bq-seg-it' + (st.kind === k ? ' on' : '') + '" data-lens-item data-bsm-kind="' + k + '"><i data-icon="' + ICON[k] + '"></i>'
       + esc(tr(k === KIND.in ? 'Entrée' : k === KIND.out ? 'Sortie' : 'Transfert')) + '</button>').join('')
-    + '</div>'
+    + '</div>')
     + '<div id="bsm-why"></div>'
     + '<div id="bsm-pick"></div>'
     + '</div>';
   d.setModal(html, (el) => {
     el.style.width = 'min(880px, 96vw)';
-    el.querySelector('[data-bsm-back]').addEventListener('click', () => { d.disarmScanCapture(); chooser(d); });
+    const back = el.querySelector('[data-bsm-back]');
+    if (back) back.addEventListener('click', () => { d.disarmScanCapture(); chooser(d); });
     el.querySelectorAll('[data-bsm-kind]').forEach((b) => b.addEventListener('click', () => {
       const k = b.getAttribute('data-bsm-kind');
       if (k === st.kind) return;
@@ -310,7 +327,7 @@ function form(d) {
 function paintWhy(el, d) {
   const esc = d.esc;
   const box = el.querySelector('#bsm-why');
-  if (!box) return;
+  if (!box || st.solo) return;
   const chip = (id) => { const t = typeOf(id); return t ? '<button type="button" class="bsm-chip" data-bsm-type="' + esc(id) + '" aria-pressed="' + (st.type === id) + '">' + esc(tr(LABEL[id] || t.label)) + '</button>' : ''; };
   if (st.kind !== KIND.move) {
     const grosChip = st.kind === KIND.out ? '<button type="button" class="bsm-chip is-gros" data-bsm-type="' + GROS + '" aria-pressed="' + gros() + '"><i data-icon="sell"></i>' + esc(tr('Vente en gros')) + '</button>' : '';
@@ -348,10 +365,17 @@ function paintPick(el, d) {
   const box = el.querySelector('#bsm-pick');
   if (!box) return;
   if (!st.type) { box.innerHTML = ''; return; }
+  /* Dit avant de choisir, pas après avoir tout saisi. */
+  if (gros() && d.ticketBusy && d.ticketBusy()) {
+    box.innerHTML = '<div class="bsm-note"><i data-icon="info"></i><span>' + esc(tr('Le ticket en cours n’est pas vide : encaissez-le ou gardez-le ouvert d’abord.')) + '</span></div>';
+    d.icons(); return;
+  }
   const t = typeOf(st.type);
   const field = (id, label, ph, val) => '<label><span class="bsm-lab">' + esc(label) + '</span><input id="' + id + '" type="text" autocomplete="off" maxlength="120" value="' + esc(val) + '" placeholder="' + esc(ph) + '" /></label>';
-  const cuts = gros() ? '<div class="bsm-sec"><p class="bsm-lab">' + esc(tr('Prix de gros')) + '</p><div class="bsm-chips">'
-    + CUTS.map((c) => '<button type="button" class="bsm-chip" data-bsm-cut="' + c + '">' + esc(c ? '−' + c + ' %' : tr('Prix public')) + '</button>').join('') + '</div></div>' : '';
+  const cuts = gros() ? '<div class="bsm-two" hidden><div class="bsm-sec"><p class="bsm-lab">' + esc(tr('Pièces par ligne')) + '</p><div class="bsm-chips">'
+    + EACH.map((n) => '<button type="button" class="bsm-chip" data-bsm-each="' + n + '">' + n + '</button>').join('') + '</div></div>'
+    + '<div class="bsm-sec"><p class="bsm-lab">' + esc(tr('Prix de gros')) + '</p><div class="bsm-chips">'
+    + CUTS.map((c) => '<button type="button" class="bsm-chip" data-bsm-cut="' + c + '">' + esc(c ? '−' + c + ' %' : tr('Prix public')) + '</button>').join('') + '</div></div></div>' : '';
   box.innerHTML = '<div class="bsm-sec"><p class="bsm-lab">' + esc(tr('Articles')) + '</p>'
     + '<div class="bsm-find"><i data-icon="search"></i><input id="bsm-q" type="search" autocomplete="off" value="' + esc(st.q) + '" placeholder="' + esc(tr('Nom de l’article ou code-barres')) + '" /></div>'
     + '<div id="bsm-hits"></div>'
@@ -377,29 +401,46 @@ function paintPick(el, d) {
   });
   const bind = (id, key) => { const i = box.querySelector('#' + id); if (i) i.addEventListener('input', () => { st[key] = i.value; paintSum(el, d); }); };
   bind(FIELD.place, 'place'); bind(FIELD.sup, 'supplier'); bind(FIELD.ref, 'ref'); bind(FIELD.note, 'note');
-  box.querySelector('[data-bsm-back2]').addEventListener('click', () => { d.disarmScanCapture(); chooser(d); });
+  box.querySelector('[data-bsm-back2]').addEventListener('click', () => { d.disarmScanCapture(); if (st.solo) el.querySelector('[data-inv-x]').click(); else chooser(d); });
   box.querySelector('#bsm-save').addEventListener('click', () => save(el, d));
   box.querySelectorAll('[data-bsm-cut]').forEach((b) => b.addEventListener('click', () => {
-    const c = +b.getAttribute('data-bsm-cut');
-    st.lines.forEach((l) => { l.unit = c ? Math.round(l.base * (100 - c)) / 100 : null; });
+    st.cut = +b.getAttribute('data-bsm-cut');
+    st.lines.forEach((l) => { l.unit = cutOf(l.base); });
+    paintLines(el, d);
+  }));
+  box.querySelectorAll('[data-bsm-each]').forEach((b) => b.addEventListener('click', () => {
+    const n = st.each = +b.getAttribute('data-bsm-each');
+    if (st.lines.some((l) => l.stock < n)) d.toast(tr('Quantité ramenée à ce qui reste en stock.'), 3000, LEVEL.warn);
+    st.lines.forEach((l) => { l.qty = Math.max(1, Math.min(n, l.stock)); });
     paintLines(el, d);
   }));
   paintHits(el, d); paintLines(el, d);
   d.icons();
 }
 
-function search(d, q) {
-  const cat = d.catDB && d.catDB();
-  if (!cat || !q) return [];
-  const ql = q.toLowerCase();
-  const hits = [];
+const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const colourOf = (v) => v.colorId || v.colorFamily || fold(v.colorLabel) || '';
+const pidOf = (h) => h.p.id || h.v.productId;
+/* « abaya beige m » : le modèle par son nom, la pièce par sa couleur et sa taille, avec ou sans accents.
+   Un modèle affiché l'est en entier : coupée à dix pièces, « Toutes les tailles » en oubliait (25 déc. 2026). */
+export function searchPieces(cat, q) {
+  const words = fold(q).split(/\s+/).filter(Boolean);
+  if (!cat || !words.length) return { hits: [], more: false };
+  const hits = [], seen = new Set();
+  const push = (p, v) => { if (!seen.has(v.id)) { seen.add(v.id); hits.push({ p, v }); } };
   const byCode = cat.findByBarcode && cat.findByBarcode(q.trim());
-  if (byCode && byCode.variant) hits.push({ p: byCode.product || {}, v: byCode.variant });
-  (cat.listProducts({ q: ql }) || []).some((p) => {
-    (cat.listVariants(p.id) || []).forEach((v) => { if (hits.length < MAX_HITS && !hits.some((h) => h.v.id === v.id)) hits.push({ p, v }); });
-    return hits.length >= MAX_HITS;
+  if (byCode && byCode.variant) push(byCode.product || {}, byCode.variant);
+  const whole = new Set((cat.listProducts({ q: q.trim() }) || []).map((p) => p.id));
+  const fits = (v, w) => fold(v.size) === w || (w.length > 1 && fold(v.colorLabel || v.colorFamily).split(/\s+/).some((c) => c.startsWith(w)));
+  const more = (cat.listProducts({}) || []).some((p) => {
+    const name = fold(p.name + ' ' + (p.marque || '')), rest = whole.has(p.id) ? [] : words.filter((w) => !name.includes(w));
+    if (rest.length === words.length) return false;   // rien de ce modèle dans la recherche
+    const some = (cat.listVariants(p.id) || []).filter((v) => rest.every((w) => fits(v, w)));
+    if (some.length && hits.length >= MAX_HITS) return true;
+    some.forEach((v) => push(p, v));
+    return false;
   });
-  return hits;
+  return { hits, more };
 }
 
 function paintHits(el, d) {
@@ -408,22 +449,28 @@ function paintHits(el, d) {
   if (!box) return;
   const q = st.q.trim();
   if (!q) { box.innerHTML = ''; return; }
-  const hits = search(d, q);
+  const { hits, more } = searchPieces(d.catDB && d.catDB(), q);
   if (!hits.length) { box.innerHTML = '<div class="bsm-hits"><div class="bsm-empty">' + esc(tr('Aucun article trouvé')) + '</div></div>'; return; }
-  const seen = new Set();
-  box.innerHTML = '<div class="bsm-hits">' + hits.map(({ p, v }) => {
-    const pid = p.id || v.productId;
-    const many = !seen.has(pid) && hits.filter((h) => (h.p.id || h.v.productId) === pid && (!out() || +h.v.stock > 0)).length > 1;
-    seen.add(pid);
-    const all = many ? '<button type="button" class="bsm-hit is-all" data-bsm-all="' + esc(pid) + '"><span><b>' + esc(p.name || '·') + '</b><small>' + esc(tr('Toutes les tailles')) + '</small></span><em></em><i data-icon="add_circle"></i></button>' : '';
+  /* Modèle par modèle, couleur par couleur : « Toutes les tailles » ne prend que la couleur qu'elle nomme. */
+  const sets = [], at = new Map();
+  hits.forEach((h) => {
+    const key = pidOf(h) + '\u0000' + colourOf(h.v);
+    if (!at.has(key)) { at.set(key, sets.length); sets.push([]); }
+    sets[at.get(key)].push(h);
+  });
+  const colours = (pid) => new Set(hits.filter((h) => pidOf(h) === pid).map((h) => colourOf(h.v))).size;
+  const open = (set) => set.filter((h) => !out() || +h.v.stock > 0);
+  box.innerHTML = '<div class="bsm-hits">' + sets.map((set, i) => (open(set).length > 1
+    ? '<button type="button" class="bsm-hit is-all" data-bsm-all="' + esc(pidOf(set[0])) + '" data-bsm-set="' + i + '"><span><b>' + esc(set[0].p.name || '·') + '</b><small>'
+      + esc(tr('Toutes les tailles') + (colours(pidOf(set[0])) > 1 ? ' · ' + (set[0].v.colorLabel || set[0].v.colorFamily || '·') : '')) + '</small></span><em></em><i data-icon="add_circle"></i></button>' : '')
+    + set.map(({ p, v }) => {
     const stock = Math.max(0, +v.stock || 0);
     const off = out() && stock <= 0;
-    return all + '<button type="button" class="bsm-hit" data-bsm-add="' + esc(v.id) + '"' + (off ? ' disabled' : '') + '><span><b>' + esc(p.name || '·') + '</b><small>' + esc(variantName(v) || '·') + '</small></span>'
+    return '<button type="button" class="bsm-hit" data-bsm-add="' + esc(v.id) + '"' + (off ? ' disabled' : '') + '><span><b>' + esc(p.name || '·') + '</b><small>' + esc(variantName(v) || '·') + '</small></span>'
       + '<em>' + esc(tr('En stock')) + ' ' + stock + '</em><i data-icon="add_circle"></i></button>';
-  }).join('') + '</div>';
+  }).join('')).join('') + (more ? '<div class="bsm-empty">' + esc(tr('Précisez la recherche pour voir la suite.')) + '</div>' : '') + '</div>';
   box.querySelectorAll('[data-bsm-all]').forEach((b) => b.addEventListener('click', () => {
-    const pid = b.getAttribute('data-bsm-all');
-    hits.filter((h) => (h.p.id || h.v.productId) === pid && (!out() || +h.v.stock > 0)).forEach((h) => add(el, d, h.p, h.v));
+    addAll(el, d, open(sets[+b.getAttribute('data-bsm-set')]));
     st.q = '';
     const i = el.querySelector('#bsm-q'); if (i) { i.value = ''; i.focus(); }
     paintHits(el, d);
@@ -439,18 +486,33 @@ function paintHits(el, d) {
   d.icons();
 }
 
-function add(el, d, p, v) {
+const cutOf = (base) => (st.cut ? Math.round(base * (100 - st.cut)) / 100 : null);
+/* '' quand la pièce est ajoutée, sinon pourquoi elle ne l'est pas */
+function put(p, v) {
   const stock = Math.max(0, +v.stock || 0);
   const line = st.lines.find((l) => l.vid === v.id);
-  if (out() && (line ? line.qty : 0) + 1 > stock) { d.toast(tr('Plus de stock ici pour cet article.'), 3000, LEVEL.warn); return false; }
+  if (out() && (line ? line.qty : 0) + 1 > stock) return STOCK;
   if (line) line.qty += 1;
   else {
-    if (st.lines.length >= MAX_LINES) { d.toast(tr('{n} lignes au plus par mouvement.', { n: MAX_LINES }), 3000, LEVEL.warn); return false; }
+    if (st.lines.length >= (gros() ? MAX_GROS : MAX_LINES)) return FULL;
     const pid = p.id || v.productId;
-    st.lines.push({ vid: v.id, pid, name: p.name || '', variant: variantName(v), stock, qty: 1, size: v.size, colorId: v.colorId, colorFamily: v.colorFamily, base: Math.max(0, +p.priceMAD || +p.price || 0), unit: null });
+    const base = Math.max(0, +p.priceMAD || +p.price || 0);
+    st.lines.push({ vid: v.id, pid, name: p.name || '', variant: variantName(v), stock, qty: gros() ? Math.min(st.each, stock) : 1, size: v.size, colorId: v.colorId, colorFamily: v.colorFamily, base, unit: gros() ? cutOf(base) : null });
   }
+  return '';
+}
+const refuse = (d, why) => d.toast(why === STOCK ? tr('Plus de stock ici pour cet article.') : gros() ? tr('{n} lignes au plus par vente en gros.', { n: MAX_GROS }) : tr('{n} lignes au plus par mouvement.', { n: MAX_LINES }), 3000, LEVEL.warn);
+function add(el, d, p, v) {
+  const why = put(p, v);
+  if (why) { refuse(d, why); return false; }
   paintLines(el, d);
   return true;
+}
+/* Toutes les tailles d'un geste : une taille déjà au bout de son stock n'arrête pas les autres. */
+function addAll(el, d, set) {
+  const whys = set.map((h) => put(h.p, h.v));
+  if (whys.includes(FULL)) refuse(d, FULL); else if (!whys.includes('')) refuse(d, STOCK);
+  paintLines(el, d);
 }
 
 function addByCode(el, d, raw) {
@@ -487,7 +549,7 @@ function paintLines(el, d) {
         return '<div class="bsm-line is-gros" data-bsm-line="' + esc(l.vid) + '"><span><b>' + esc(l.name || '·') + '</b><small>' + esc(l.variant || '·') + ' · ' + esc(tr('En stock')) + ' ' + l.stock + '</small></span>'
           + '<span class="bsm-step"><button type="button" data-bsm-dec aria-label="−">−</button><input type="number" inputmode="numeric" min="1" value="' + l.qty + '" aria-label="' + esc(l.name) + '" /><button type="button" data-bsm-inc aria-label="+">+</button></span>'
           + '<label class="bsm-price"><small>' + esc(tr('Prix / pièce')) + '</small><input type="text" inputmode="decimal" data-bsm-unit value="' + esc(String(unitOf(l)).replace('.', ',')) + '" aria-label="' + esc(tr('Prix / pièce')) + ' · ' + esc(l.name) + '" /></label>'
-          + '<span class="bsm-after"><small>' + esc(mad(l.base)) + '</small>' + esc(mad(l.qty * unitOf(l))) + '</span>'
+          + '<span class="bsm-after">' + (unitOf(l) < l.base ? '<small><s>' + esc(mad(l.qty * l.base)) + '</s></small>' : '') + esc(mad(l.qty * unitOf(l))) + '</span>'
           + '<button type="button" class="bsm-x" data-bsm-rm aria-label="' + esc(tr('Retirer')) + '"><i data-icon="delete"></i></button></div>';
       }
       return '<div class="bsm-line" data-bsm-line="' + esc(l.vid) + '"><span><b>' + esc(l.name || '·') + '</b><small>' + esc(l.variant || '·') + '</small></span>'
@@ -523,8 +585,13 @@ function paintLines(el, d) {
 }
 
 function paintSum(el, d) {
-  const sum = el.querySelector('#bsm-sum');
-  if (sum) sum.textContent = gros() ? tr('{n} article(s) · {p} pièce(s) · {t}', { n: st.lines.length, p: pieces(), t: mad(grosTotal()) }) : tr('{n} article(s) · {p} pièce(s)', { n: st.lines.length, p: pieces() });
+  const sum = el.querySelector('#bsm-sum'), two = el.querySelector('.bsm-two'), hint = el.querySelector('.bsm-hint');
+  if (hint) hint.hidden = !st.lines.length;   // sans ligne, la note dit déjà « cherchez-les ou scannez-les »
+  if (two) {
+    two.hidden = !st.lines.length;
+    two.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.hasAttribute('data-bsm-cut') ? +b.getAttribute('data-bsm-cut') === st.cut : +b.getAttribute('data-bsm-each') === st.each)));
+  }
+  if (sum) sum.textContent = piecesWord(pieces()) + (gros() && st.lines.length ? ' · ' + mad(grosTotal()) : '');
   const btn = el.querySelector('#bsm-save');
   if (btn) btn.disabled = st.busy || !st.lines.length || (!!PLACE[st.type] && !st.place.trim());
 }
@@ -545,7 +612,7 @@ function saveGros(el, d) {
   if (!st.lines.length || st.busy) return;
   st.busy = true; paintSum(el, d);
   /* Chargé à la demande : wholesale.js lit le ticket de la caisse (pos-boutique.js), qui charge ce module-ci. */
-  import('./wholesale.js?v=136').then((m) => { st.busy = false; grosDone(el, d, m); }, () => { st.busy = false; paintSum(el, d); d.toast(tr('Article introuvable. Rechargez la caisse.'), 5000, LEVEL.warn); });
+  import('./wholesale.js?v=141').then((m) => { st.busy = false; grosDone(el, d, m); }, () => { st.busy = false; paintSum(el, d); d.toast(tr('Article introuvable. Rechargez la caisse.'), 5000, LEVEL.warn); });
 }
 function grosDone(el, d, m) {
   const res = m.grosToTicket(st.lines.map((l) => ({ pid: l.pid, size: l.size, colorId: l.colorId, colorFamily: l.colorFamily, qty: l.qty, unit: unitOf(l), name: l.name })));
@@ -561,7 +628,7 @@ function grosDone(el, d, m) {
   reset();
   const x = el.querySelector('[data-inv-x]');
   if (x) x.click();
-  d.toast(tr('Vente en gros sur le ticket · {p} pièce(s) · {t}', { p: res.pieces, t: mad(res.total) }), 4000, LEVEL.success);
+  d.toast(tr('Vente en gros sur le ticket') + ' · ' + piecesWord(res.pieces) + ' · ' + mad(res.total), 4000, LEVEL.success);
 }
 
 function save(el, d) {
@@ -579,7 +646,7 @@ function save(el, d) {
   MZ.requestManualBatch(list).then((res) => {
     st.busy = false;
     if (!res || !res.ok) { if (el.isConnected) paintSum(el, d); d.toast(failText(res), 5000, LEVEL.warn); return; }
-    d.toast(tr('Mouvement enregistré · {p} pièce(s)', { p: res.pieces }), 3500, LEVEL.success);
+    d.toast(tr('Mouvement enregistré') + ' · ' + piecesWord(res.pieces), 3500, LEVEL.success);
     d.disarmScanCapture();
     reset();
     if (el.isConnected) history(d);
@@ -587,7 +654,7 @@ function save(el, d) {
 }
 
 /* d : { setModal, esc, icons, catDB, toast, armScanCapture, disarmScanCapture, normScan } (inventory.js). */
-export function openStockMoves(d) {
+export function openStockMoves(d, start) {
   const noop = () => {};
   d = Object.assign({ armScanCapture: noop, disarmScanCapture: noop, icons: noop, toast: noop }, d);
   if (!window.KiwiMaisonStock || typeof window.KiwiMaisonStock.list !== 'function') { d.toast(tr('Registre des mouvements indisponible. Rechargez la caisse.')); return; }
@@ -596,5 +663,9 @@ export function openStockMoves(d) {
      bougerait le stock sans écrire la ligne, donc sans code responsable. */
   try { window.KiwiMaisonStock.enable(MODULE); } catch (_) {}
   css();
-  chooser(d);
+  if (start !== GROS) { chooser(d); return; }
+  /* Plus › Vente en gros : deux gestes depuis la vente au lieu de cinq, sans les onglets du registre */
+  if (d.ticketBusy && d.ticketBusy()) { d.toast(tr('Le ticket en cours n’est pas vide : encaissez-le ou gardez-le ouvert d’abord.'), 5000, LEVEL.warn); return; }
+  reset(); Object.assign(st, { kind: KIND.out, type: GROS, solo: true });
+  form(d);
 }

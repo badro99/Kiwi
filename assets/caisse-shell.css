@@ -595,6 +595,8 @@
     }
     /* Ce que le code éteint ne se voit pas : le display d'une classe battait le [hidden] du navigateur (« Libérer la table » sur une table libre, 24 déc. 2026). */
     [hidden] { display: none !important; }
+    /* Chrome peint en bleu la croix qui vide un champ de recherche : la seule touche bleue des caisses. */
+    input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1); cursor: pointer; }
     .main-title { font-size: 16px; font-weight: 600; color: var(--ink); white-space: nowrap; }
     .main-title .demo-badge {
       display: inline-flex; align-items: center; vertical-align: 2px;

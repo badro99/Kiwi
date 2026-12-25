@@ -459,6 +459,8 @@
       '@media (pointer:fine){.sb{width:248px}}.sb.col{width:72px;padding-inline:14px}' +
       '.sb.flush{width:100%;min-height:0;padding:0;background-color:transparent}' +
       '.trk{position:relative;display:flex;flex-direction:column;gap:2px}' +
+      /* Plus, sur une tablette couchée : sans ces 2 px, « Fin de service » tient à l'écran. */
+      '@media (max-height:860px){.sb.flush .trk{gap:0}}' +
       '.lens{border-radius:var(--k-r-2);' + LENS_PAINT + ';opacity:0}' +
       '.sec{margin:16px 12px 4px}' +
       '.it{position:relative;z-index:1;display:flex;align-items:center;gap:12px;min-height:44px;padding-inline:12px;border-radius:var(--k-r-2);color:var(--k-ink-1)}' +
