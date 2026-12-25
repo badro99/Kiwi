@@ -545,12 +545,12 @@
   function settle(d, body) {
     retainScope(d, body.scope);
     var cursors = new Map((body.accepted || []).map(function (x) { return [x.id, +x.cursor || 0]; }));
-    var signed = new Map((body.accepted || []).filter(function (x) { return x.actor || x.unproven; }).map(function (x) { return [x.id, x]; }));
+    var signed = new Map((body.accepted || []).filter(function (x) { return x.actor || x.unproven || x.late; }).map(function (x) { return [x.id, x]; }));
     d.rows.forEach(function (r) {
       if (cursors.has(r.id)) r.cursor = cursors.get(r.id);
       var s = signed.get(r.id); if (!s) return;
       if (s.actor) r.actor = String(s.actor).slice(0, 100);   // le nom que le serveur garde
-      if (s.unproven && r.meta) r.meta = Object.assign({}, r.meta, { unproven: 1 });
+      if ((s.unproven || s.late) && r.meta) r.meta = Object.assign({}, r.meta, s.unproven ? { unproven: 1 } : {}, s.late ? { late: 1 } : {});
     });
     d.queued = d.queued.filter(function (id) { return !cursors.has(id); });
     cursors.forEach(function (_, id) { early.delete(id); });
@@ -790,8 +790,12 @@
     } catch (_) { return 0; }
   }
 
+  /* « count:4a7d…c91f2b » se dit « C91F2B » : les six derniers signes, les mêmes à la
+   * caisse de l'employé et dans la liste du propriétaire. */
+  function shortRef(id) { return String(id == null ? '' : id).split(':').pop().replace(/[^a-z0-9]/gi, '').slice(-6).toUpperCase(); }
+
   window.KiwiInventory = {
-    isReal: real, merchant: merchant, terminalId: terminalId, unitId: unitId, locationId: locationId,
+    shortRef: shortRef, isReal: real, merchant: merchant, terminalId: terminalId, unitId: unitId, locationId: locationId,
     add: add, addMany: addMany, acknowledge: acknowledge, reverse: reverse, hold: hold, release: release,
     ensureOpening: ensureOpening, balance: balance, snapshot: snapshot, history: history, between: between,
     sync: sync, pace: pace, pending: function () { return read().queued.length; }, status: status,

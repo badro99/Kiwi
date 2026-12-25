@@ -23,6 +23,7 @@ import * as catalog from '../functions/api/catalog.js';
 import * as movements from '../functions/api/inventory/movements.js';
 import * as counts from '../functions/api/inventory/counts.js';
 import { countMoveId, lineKind, saidLabel, writeStockLines } from '../functions/api/_stock-lines.js';
+import { reasonOfMove } from '../functions/api/_stock-author.js';
 import { tillSellerProof } from '../functions/api/_seller.js';
 import { makeSession, SESS_COOKIE, tillToken, TILL_COOKIE } from '../functions/auth/_lib.js';
 
@@ -89,7 +90,7 @@ function device(cookie, staff) {
 let passed = 0;
 const ok = (label, value, detail) => { assert.ok(value, label + (detail === undefined ? '' : ' : ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)))); passed++; console.log('  ✓ ' + label); };
 const stored = (shop = SHOP) => f.sql.prepare('SELECT * FROM inventory_movements WHERE merchant = ? ORDER BY srv_ts').all(shop)
-  .map((r) => ({ id: r.id, vid: r.variant_id, q: r.qty_milli / 1000, actor: r.actor, note: r.note, at: r.occurred_ts, reason: r.reason, ...JSON.parse(r.meta || '{}') }));
+  .map((r) => ({ id: r.id, vid: r.variant_id, q: r.qty_milli / 1000, cost: r.unit_cost_rate == null ? null : r.unit_cost_rate / 10000, actor: r.actor, note: r.note, at: r.occurred_ts, reason: r.reason, ...JSON.parse(r.meta || '{}') }));
 const say = (l) => `${l.type} ${l.vid} ${l.q} ${l.before}>${l.after} ${l.actor}`;
 
 const T0 = Date.now() - 86400000;
@@ -128,12 +129,17 @@ for (const [label, line, later] of [
   ['un mouvement que le catalogue n’a pas', lie('mz-invente'), true],
   ['un vrai mouvement, une autre quantité', lie('mz-' + realMove.id), true],
   ['un vrai mouvement, une autre taille', lie('mz-' + realMove.id, { variantId: 'v42', qty: 3 }), true],
+  ['une réception racontée en cadeau', lie('mz-' + realMove.id, { qty: 3, reason: 'gift' }), true],
+  ['un numéro que seul le serveur donne', lie('sv0123abcd-so-1'), false],
   ['une correction ordinaire de registre', lie('inv-ordinaire', { meta: null }), false],
 ]) {
   const r = await call('movements', 'POST', { movements: [line] }, TILL);
   ok('refusé : ' + label, r.status === 403 && r.body.error === 'reason-forbidden' && r.body.ids.join() === line.id && (r.body.later.length === 1) === later, r);
 }
-ok('et rien n’est écrit', stored().length === 2);
+ok('et rien n’est écrit, même depuis le tableau de bord pour ce numéro', (await call('movements', 'POST', { movements: [lie('sv0123abcd-so-1')] }, OWNER)).status === 403 && stored().length === 2);
+const words = owner.M.types().flatMap((t) => [t.why, t.id]).concat('receipt', 'return', 'supplier-return', 'loss', 'expiry', 'gift', 'staff-meal', 'count', 'inventaire', 'vente-scan', 'transfert', 'retour avance', 'ajust');
+const apart = words.flatMap((why) => [1, -1].map((d) => [why, d, owner.M.typeForMove(why, d).reason, reasonOfMove(why, d)])).filter((x) => x[2] !== 'manual' && x[2] !== x[3]);
+ok('la caisse et le serveur lisent chaque motif de la même façon', words.length > 40 && !apart.length, apart);
 
 console.log('■ La ligne arrive avant le changement qu’elle raconte');
 till.w.down = 'catalog';
@@ -159,6 +165,9 @@ ok('une ligne : de −1 à 5, qui a validé, qui a compté, pourquoi', lines.len
 await call('counts', 'POST', { action: 'review', id: 'count:un', decision: 'approved' }, OWNER);
 await owner.sync();
 ok('valider deux fois ne compte pas deux fois', stored().length === 5 && stock('v40') === 5);
+const counted = owner.C._doc().moves.find((m) => m.vid === 'v40' && m.d === 6);
+const twice = await call('movements', 'POST', { movements: [lie('mz-' + counted.id, { variantId: 'v40', qty: 6, reason: 'count', meta: { module: 'boutique', type: 'comptage-in', before: -1, after: 5 } })] }, TILL);
+ok('un appareil ne raconte pas une seconde fois ce que le serveur a écrit', twice.status === 403 && stored().length === 5, twice);
 
 console.log('■ Une taille supprimée avec des pièces dedans');
 const early = await call('movements', 'POST', { movements: [lie('mz-del-v42', { variantId: 'v42', qty: -3, reason: 'manual', occurredTs: T0 - 5000, meta: { module: 'boutique', type: 'retrait', before: 3, after: 0 } })] }, TILL);
@@ -174,6 +183,29 @@ owner.C.batch(() => { for (let i = 0; i < 400; i++) { const p = owner.C.addProdu
 const writes = owner.w.writes;
 await owner.sync(); await owner.sync();
 ok('400 lignes « Stock initial », écrites en une fois et non une par une', stored().length === 406 && stored().slice(6).every((l) => l.type === 'initial' && l.q === 2) && writes <= 3, { lignes: stored().length, ecritures: writes });
+
+console.log('■ Une ligne qui en dit trop, une ligne qui arrive trop tard');
+const other1 = device(TILL);
+await other1.sync();
+other1.w.down = 'movements';
+other1.C.adjustStock('v38', 2, 'reception', { actor: 'Karim' });
+await other1.sync();
+const delivered = other1.C._doc().moves.find((m) => m.vid === 'v38' && m.d === 2);
+const loud = await call('movements', 'POST', { movements: [lie('mz-' + delivered.id, { qty: 2, unitCost: 99999, meta: { module: 'boutique', type: 'casse', before: 10, after: 12, by: 'Le patron', refLabel: '#1' } })] }, TILL);
+lines = stored();
+ok('le coût vient du catalogue ; « compté par », le numéro et un type qui contredit le motif tombent', loud.status === 200 && lines.length === 407
+  && lines[406].cost === 120 && lines[406].told === 1 && !lines[406].by && !lines[406].refLabel && !lines[406].type && !lines[406].late, lines[406]);
+await till.sync();
+till.w.down = 'catalog';   // hors ligne : une perte, puis un comptage de la même taille, qui la remplace dans le catalogue
+till.C.adjustStock('v38', -1, 'perte', { actor: 'Sara Test' });
+till.C.setStock('v38', 9);
+await till.sync();
+till.w.down = '';
+await till.sync(); await owner.sync();
+const lost = stored().find((l) => l.type === 'perte');
+ok('une perte que le comptage suivant a remplacée reste à l’historique, et la page dit qu’elle n’est pas vérifiée', lost && lost.late === 1 && lost.q === -1
+  && [till, owner].every((d) => d.M.list({ module: 'boutique', shared: true }).find((l) => l.type === 'perte').aside === 'Reçue en retard, non vérifiée') && stock('v38') === 9, lost);
+ok('le comptage, lui, est vérifié : son stock est celui du catalogue', stored().some((l) => l.vid === 'v38' && l.reason === 'count' && l.after === 9 && !l.late) && stored().filter((l) => l.late).length === 1, stored().filter((l) => l.late || l.vid === 'v38'));
 
 console.log('■ Ce que le serveur écrit lui-même');
 ok('seuls ses propres mouvements ont une ligne à lui : un appareil raconte les siens',

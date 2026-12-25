@@ -59,7 +59,7 @@ const movementsRt = new Function('movementMilli',
   'const scopeSql = () => ({ clause: \'\', values: [] });\n' +
   'const poke = async () => {};\n' +   /* l'annonce en direct (functions/api/_live.js) : jamais une condition de l'écriture */
   /* L'auteur d'une ligne de boutique (functions/api/_stock-author.js) : ici tout est restaurant et patron. */
-  'const stockAuthor = async () => \'\'; const tellsCatalog = () => false; const toldByCatalog = async () => new Map(); const signLine = () => {};\n' +
+  'const stockAuthor = async () => \'\'; const tellsCatalog = () => false; const toldByCatalog = async () => new Map(); const signLine = () => {}; const tellLine = () => {}; const honestType = () => {}; const SERVER_LINE = /^sv[0-9a-f]{8}-/;\n' +
   movementsSrc
     .split('\n')
     .filter((l) => !/^import\s/.test(l))

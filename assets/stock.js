@@ -1028,8 +1028,8 @@
       rollByStore: 'Synthèse par établissement', thVenue: 'Établissement', thNet: 'Écart net', thAbs: 'Écart absolu',
       // Revue propriétaire
       countNotFound: 'Inventaire introuvable',
-      dTitle: (id) => `Inventaire #${id}`,
-      dDesc: (store, who, date, time) => `${store} · Soumis par ${who} le ${date} à ${time}`,
+      dTitle: (date) => `Inventaire du ${date}`,
+      dDesc: (store, who, time, ref) => `${store} · Transmis par ${who} à ${time} · Réf. ${ref}`,
       dPending: 'À valider par le propriétaire', dApplied: 'Validé & appliqué',
       dLines: (n) => `${n} article${n > 1 ? 's' : ''} compté${n > 1 ? 's' : ''}`,
       dTotal: 'Écart total en valeur :', dReviewNote: 'Note de revue :', dBy: (name) => `(par ${name})`,
@@ -1083,8 +1083,8 @@
       thCountsN: 'Counts', thAbsCum: 'Cumulative absolute variance', rollNoCount: 'No counts yet.',
       rollByStore: 'Summary by location', thVenue: 'Location', thNet: 'Net variance', thAbs: 'Absolute variance',
       countNotFound: 'Count not found',
-      dTitle: (id) => `Count #${id}`,
-      dDesc: (store, who, date, time) => `${store} · Submitted by ${who} on ${date} at ${time}`,
+      dTitle: (date) => `Stock count, ${date}`,
+      dDesc: (store, who, time, ref) => `${store} · Sent by ${who} at ${time} · Ref. ${ref}`,
       dPending: 'Awaiting owner review', dApplied: 'Approved and applied',
       dLines: (n) => `${n} item${n === 1 ? '' : 's'} counted`,
       dTotal: 'Total variance in value:', dReviewNote: 'Review note:', dBy: (name) => `(by ${name})`,
@@ -1136,8 +1136,8 @@
       thCountsN: 'عمليات الجرد', thAbsCum: 'الفرق المطلق التراكمي', rollNoCount: 'لا توجد عمليات عد.',
       rollByStore: 'ملخص حسب المؤسسة', thVenue: 'المؤسسة', thNet: 'صافي الفرق', thAbs: 'الفرق المطلق',
       countNotFound: 'الجرد غير موجود',
-      dTitle: (id) => `الجرد رقم ${id}`,
-      dDesc: (store, who, date, time) => `${store} · أرسله ${who} في ${date} على الساعة ${time}`,
+      dTitle: (date) => `جرد يوم ${date}`,
+      dDesc: (store, who, time, ref) => `${store} · أرسله ${who} على الساعة ${time} · المرجع ${ref}`,
       dPending: 'في انتظار مراجعة المالك', dApplied: 'مقبول ومُطبَّق',
       dLines: (n) => `المنتجات المعدودة: ${n}`,
       dTotal: 'إجمالي الفرق بالقيمة:', dReviewNote: 'ملاحظة المراجعة:', dBy: (name) => `(بواسطة ${name})`,
@@ -1205,7 +1205,7 @@
   function ctReviewNote(note) {
     const s = String(note == null ? '' : note);
     const m = /^Remplacé par (.+)$/.exec(s);
-    return m ? ct('replacedBy', m[1]) : s;
+    return m ? ct('replacedBy', window.KiwiInventory?.shortRef?.(m[1]) || m[1]) : s;
   }
   /* Motif d'une ligne du journal ; un code inconnu (« waste », …) se lit « Perte ». */
   function ctReason(code, isReversal) {
@@ -1221,21 +1221,22 @@
     return /^Annulation perte \S+$/.test(s) ? ct('wasteNoteCancelled') : s;
   }
   /* Unités canoniques de restaurant-units.js ; sous l'arabe « كغ » comme le
-     reste de la page, sous l'anglais les symboles restent des symboles. */
-  function ctUnit(unit) {
-    const s = String(unit == null ? '' : unit);
-    if (s === 'unité') return ct('unitDefault');
-    const l = lang();
-    if (l !== 'en' && l !== 'ar') return s;
+     reste de la page, sous l'anglais les symboles restent des symboles. `n` accorde le
+     mot (« 0 pièce, 5 pièces », « 0 pieces, 1 piece », « 5 قطع ») ; kg ou L ne bougent pas. */
+  function ctUnit(unit, n) {
+    const s = String(unit == null ? '' : unit), l = lang(), q = n == null || s.length < 3 ? 1 : Math.abs(Number(n));
+    if (l !== 'en' && l !== 'ar') return !(q >= 2) || /[sxz]$/.test(s) ? s : /al$/.test(s) ? s.slice(0, -1) + 'ux' : s + (/eau$/.test(s) ? 'x' : 's');
     const U = {
-      mg: [s, 'ملغ'], g: [s, 'غ'], kg: [s, 'كغ'], ml: [s, 'مل'], cl: [s, 'سل'], L: [s, 'ل'],
+      'pièce': ['piece', 'قطعة'], mg: [s, 'ملغ'], g: [s, 'غ'], kg: [s, 'كغ'], ml: [s, 'مل'], cl: [s, 'سل'], L: [s, 'ل'],
       douzaine: ['dozen', 'دزينة'], lot: ['lot', 'دفعة'], paquet: ['pack', 'رزمة'], sachet: ['sachet', 'كيس صغير'],
       sac: ['bag', 'كيس'], 'boîte': ['box', 'علبة'], carton: ['carton', 'كرتونة'], barquette: ['tray', 'علبة تغليف'],
       bouteille: ['bottle', 'قنينة'], canette: ['can', 'علبة معدنية'], bocal: ['jar', 'برطمان'], pot: ['pot', 'وعاء'],
       bidon: ['jerrycan', 'جالون'], seau: ['bucket', 'سطل'], 'fût': ['keg', 'برميل'], bac: ['tub', 'حوض'],
       botte: ['bunch', 'حزمة'], caisse: ['crate', 'صندوق'], plateau: ['tray', 'صينية'], rouleau: ['roll', 'لفافة'],
     }[s];
-    return U ? U[l === 'en' ? 0 : 1] : s;
+    const w = s === 'unité' ? ct('unitDefault') : U ? U[l === 'en' ? 0 : 1] : '';
+    if (!w || l === 'ar') return q >= 3 && q <= 10 ? { 'قطعة': 'قطع', 'وحدة': 'وحدات' }[w] || w || s : w || s;
+    return q === 1 || w === 'dozen' ? w : w + (/(x|ch)$/.test(w) ? 'es' : 's');
   }
 
   function getWasteMovements(...args) { return stockParts.loss.getWasteMovements.apply(this, args); }
@@ -2180,8 +2181,8 @@
     'assets/stock/overview.js?v=7',
     'assets/stock/alerts.js?v=10',
     'assets/stock/loss.js?v=9',
-    'assets/stock/loss-form.js?v=5',
-    'assets/stock/counts.js?v=14',
+    'assets/stock/loss-form.js?v=6',
+    'assets/stock/counts.js?v=16',
     'assets/stock/purchasing.js?v=23',
     'assets/stock/intake.js?v=24',
     'assets/stock/photo.js?v=2',

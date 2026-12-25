@@ -338,11 +338,13 @@
     import: ['Import', 'Import', 'استيراد'], livraison: ['Livraison', 'Delivery', 'التوصيل'], 'en-ligne': ['En ligne', 'Online', 'عبر الإنترنت'],
   };
   function sourceLabel(id) { var s = SOURCES[id]; return s ? tx(s[0], s[1], s[2]) : String(id || ''); }
-  /* Sous le nom de l'employé : qui a compté quand un autre a validé, et si ce nom
-   * est celui que la caisse a écrit sans que le serveur ait pu le vérifier. */
-  function asideOf(by, actor, unproven) {
+  /* Sous le nom de l'employé : qui a compté quand un autre a validé, si ce nom est
+   * celui que la caisse a écrit sans que le serveur ait pu le vérifier, et si la
+   * ligne est arrivée après un comptage plus récent (functions/api/_stock-author.js). */
+  function asideOf(by, actor, meta) {
     return [by && by !== actor ? tx('Compté par ', 'Counted by ', 'قام بالجرد: ') + by : '',
-      unproven ? tx('Nom non vérifié', 'Name not verified', 'اسم غير مؤكَّد') : ''].filter(Boolean).join(' · ');
+      meta.late ? tx('Reçue en retard, non vérifiée', 'Arrived late, not verified', 'وصلت متأخرة ولم يُتحقَّق منها')
+        : meta.unproven ? tx('Nom non vérifié', 'Name not verified', 'اسم غير مؤكَّد') : ''].filter(Boolean).join(' · ');
   }
   var pending = null;
   var lastRow = null;   // la ligne de registre que le dernier geste vient d'écrire
@@ -372,7 +374,7 @@
       ref: ref, note: row.note || '', reason: row.reason,
       by: meta.by || '',              // qui a compté ; `actor` est qui a validé
       unproven: !!meta.unproven,      // un nom que la caisse a écrit et que le serveur n'a pas pu vérifier
-      aside: asideOf(meta.by, row.actor, meta.unproven),
+      aside: asideOf(meta.by, row.actor, meta),
       pending: !(+row.cursor > 0),
       refused: !!row.blocked,   // le serveur l'a refusée : elle ne quittera jamais cet appareil
     };

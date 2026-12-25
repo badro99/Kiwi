@@ -121,7 +121,7 @@ window.KiwiStockInternal.install('lossForm', (S) => {
     const qty = () => readQty(q('[data-lf-qty]').value);
     const stockLine = (it) => {
       const n = retail ? sizesOf(it).reduce((s, v) => s + (+(v.ledgerStock == null ? v.stock : v.ledgerStock) || 0), 0) : round(+currentStockFor(it) || 0);
-      return c().left(signed(n) + (retail ? '' : ' ' + ctUnit(it.unit || 'unité')));
+      return c().left(signed(n) + (retail ? '' : ' ' + ctUnit(it.unit || 'unité', n)));
     };
 
     function paintAfter() {

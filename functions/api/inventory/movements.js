@@ -8,7 +8,8 @@ import { movementMilli } from '../_rules-recipe-units.js';
 import { json, entitledMerchant, readManagerStockProof, stockProofScope, employeeRoleOpensDashboard } from '../../auth/_lib.js';
 import { decide, dashboardMay, permissionDenied } from '../_permissions.js';
 import { tenantFor } from '../_private.js';
-import { stockAuthor, tellsCatalog, toldByCatalog, signLine } from '../_stock-author.js';
+import { stockAuthor, tellsCatalog, toldByCatalog, signLine, tellLine, honestType } from '../_stock-author.js';
+import { SERVER_LINE } from '../_stock-lines.js';
 import { resolveInventoryUnitScope, scopeSql } from './_unit-scope.js';
 import { poke } from '../_live.js';
 
@@ -95,6 +96,12 @@ function sanitize(raw, now) {
     reversalOf: str(raw && (raw.reversalOf ?? raw.reversal_of), 80),
     meta,
   };
+}
+
+/* Ce que le serveur a noté sur la ligne, pour l'appareil qui l'a écrite. */
+function flagsOf(row) {
+  const meta = String((row && row.meta) || '');
+  return { unproven: /"unproven":1/.test(meta), late: /"late":1/.test(meta) };
 }
 
 function valid(m) {
@@ -360,6 +367,8 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const now = Date.now();
   const movements = raw.map((m) => sanitize(m, now));
   if (movements.some((m) => !valid(m))) return json({ error: 'bad-movement' }, 400);
+  const reserved = movements.filter((m) => SERVER_LINE.test(m.id));
+  if (reserved.length) return json({ error: 'reason-forbidden', ids: reserved.map((m) => m.id), later: [] }, 403);
   try {
     await Promise.all(movements.map(async (movement) => { movement.payloadHash = await movementHash(movement); }));
   } catch (_) { return json({ error: 'hash-unavailable' }, 503); }
@@ -383,6 +392,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     movements[index].locationId = effective;
   }
 
+  movements.forEach(honestType);
   /* `entitledMerchant` SANS allowTill : la session du propriétaire ou un
    * opérateur nommé, comme pour l'approbation d'un écart dans counts.js. */
   const discretionary = movements.filter((m) => !AUTOMATIC_REASONS.has(m.reason));
@@ -412,7 +422,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
       const rest = discretionary.filter((m) => !told.has(m.id));
       if (rest.length) return refuse({ ids: rest.map((m) => m.id), later: rest.filter(tellsCatalog).map((m) => m.id) });
       const author = await stockAuthor(request, env, merchant, body);
-      discretionary.forEach((m) => { m.occurredTs = told.get(m.id); signLine(m, author, now); });
+      discretionary.forEach((m) => tellLine(m, told.get(m.id), author, now));
       mayAdjust = true;
     }
     /* Le comptoir n'est pas pour autant condamné au tableau de bord : un
@@ -553,7 +563,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
       }
       /* Le nom que le serveur garde : l'appareil qui l'a écrit l'affiche aussi. */
       accepted.push({ id: m.id, cursor: Number(stored && stored.cursor) || cursor,
-        ...(AUTOMATIC_REASONS.has(m.reason) ? {} : { actor: String((stored && stored.actor) || ''), unproven: /"unproven":1/.test(String((stored && stored.meta) || '')) }) });
+        ...(AUTOMATIC_REASONS.has(m.reason) ? {} : { actor: String((stored && stored.actor) || ''), ...flagsOf(stored) }) });
     }
   } catch (_) { return json({ error: 'db' }, 503); }
   /* Le stock a bougé : la page Stock du patron et les autres caisses relisent

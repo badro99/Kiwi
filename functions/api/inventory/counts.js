@@ -245,7 +245,9 @@ export async function onRequestGet({ request, env }) {
                         employee_id, employee_name, employee_role, submitted_at,
                         reviewed_at, reviewer_id, reviewer_name, review_decision, review_note,
                         applied_at, total_lines, total_counted, total_system, total_diff,
-                        total_variance_cost_mad, abs_variance_cost_mad, created_ts, updated_ts
+                        total_variance_cost_mad, abs_variance_cost_mad, created_ts, updated_ts,
+                        (SELECT SUM(MAX(0, -json_extract(l.value, '$.diff'))) FROM json_each(CASE WHEN status = 'submitted' THEN lines_json ELSE '[]' END) l) AS missing,
+                        (SELECT SUM(MAX(0, json_extract(l.value, '$.diff'))) FROM json_each(CASE WHEN status = 'submitted' THEN lines_json ELSE '[]' END) l) AS extra
                    FROM inventory_counts
                   WHERE merchant = ?${storeFilter.clause} AND submitted_at >= ? AND submitted_at <= ?`;
     const args = [merchant, ...storeFilter.values, since, until];
@@ -283,6 +285,9 @@ export async function onRequestGet({ request, env }) {
       totalDiff: row.total_diff,
       totalVarianceCostMAD: row.total_variance_cost_mad,
       absVarianceCostMAD: row.abs_variance_cost_mad,
+      /* À valider : une pièce manquante et une en trop font un écart net de 0, et le
+         message du propriétaire disait que tout allait bien. Les deux se disent. */
+      ...(row.status === 'submitted' ? { missing: Math.round(num(row.missing) * 1000) / 1000, extra: Math.round(num(row.extra) * 1000) / 1000 } : {}),
       createdTs: row.created_ts,
       updatedTs: row.updated_ts
     }));

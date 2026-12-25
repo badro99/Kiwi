@@ -92,6 +92,9 @@ function walk(data, vids, fresh) {
 const hex = async (text) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text))))]
   .map((b) => b.toString(16).padStart(2, '0')).join('');
 async function lineTag(merchant) { return 'sv' + (await hex(merchant)).slice(0, 8) + '-'; }
+/* Un appareil n'envoie jamais un tel identifiant : glissé avant la nôtre, sa ligne
+ * prendrait la place de la vraie (INSERT OR IGNORE). movements.js le refuse. */
+export const SERVER_LINE = /^sv[0-9a-f]{8}-/;
 
 /* Un identifiant de mouvement tient en 64 caractères (catalog.js › sanitize le
  * coupe) : deux tailles aux noms longs, dans un même comptage, recevaient une
@@ -165,7 +168,7 @@ async function insert(env, merchant, rows, now) {
  * remboursement d'une commande en ligne, lui, n'en donne que l'identifiant. */
 export async function saidLabel(env, merchant, moveId) {
   try {
-    const row = await env.DB.prepare('SELECT meta FROM inventory_movements WHERE id = ?').bind((await lineTag(merchant)) + str(moveId, 64)).first();
+    const row = await env.DB.prepare('SELECT meta FROM inventory_movements WHERE id = ? AND merchant = ?').bind((await lineTag(merchant)) + str(moveId, 64), merchant).first();
     return str(JSON.parse((row && row.meta) || '{}').refLabel, 60);
   } catch (_) { return ''; }
 }
@@ -189,8 +192,8 @@ export async function writeStockLines(env, merchant, data, moves, opts = {}) {
       let missing = [];
       if (old.length) {
         const got = await env.DB.prepare(
-          'SELECT id FROM inventory_movements WHERE id IN (SELECT value FROM json_each(?))'
-        ).bind(JSON.stringify(old.map((m) => tag + str(m.id, 64)))).all();
+          'SELECT id FROM inventory_movements WHERE id IN (SELECT value FROM json_each(?)) AND merchant = ?'
+        ).bind(JSON.stringify(old.map((m) => tag + str(m.id, 64))), merchant).all();
         const have = new Set(((got && got.results) || []).map((r) => String(r.id)));
         missing = old.filter((m) => !have.has(tag + str(m.id, 64)));
       }

@@ -67,7 +67,7 @@ try {
   });
   // coverage: surface=dashboard locale=fr viewport=desktop
   await page.goto(`http://127.0.0.1:${server.address().port}/dashboard.html`, { waitUntil: 'load', timeout: 30000 });
-  await page.waitForFunction(() => window.Kiwi?.handlers?.loyalty && window.KiwiClients && window.KiwiLoyaltyLinks, { timeout: 20000 });
+  await page.waitForFunction(() => window.Kiwi?.handlers?.loyalty && window.KiwiClients && window.KiwiLoyaltyLinks && window.KiwiBoutiqueCatalog, { timeout: 20000 });   // le catalogue arrive après « load » : effacé trop tôt, il revenait
   /* Un carnet relié (espion) : on regarde ce que la sauvegarde écrirait. */
   await page.evaluate(() => {
     if (window.__kiwiLock?.hide) window.__kiwiLock.hide();

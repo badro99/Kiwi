@@ -231,7 +231,9 @@ const IDENTICAL_OK = new Set(['Table', 'Pack', 'Bluetooth', 'Scan', 'Promotions'
   // Le nom de la messagerie, onglet Clients et WhatsApp de la caisse (2026-12-02).
   'WhatsApp',
   // Les métiers qui portent le même nom en anglais (2026-12-25).
-  'Manager', 'Barista', 'Visual merchandiser']);
+  'Manager', 'Barista', 'Visual merchandiser',
+  // Le filtre du comptage physique (2026-12-25).
+  'Collection']);
 const lazy = enKeys.filter((k) => EN[k] === k && !IDENTICAL_OK.has(k));
 check(!lazy.length, `aucune traduction anglaise oubliée${lazy.length ? ' — ' + lazy.slice(0, 5).join(', ') : ''}`);
 /* Une paire mal tapée (['Ready'] sans l'arabe, ou une chaîne vide) fusionne

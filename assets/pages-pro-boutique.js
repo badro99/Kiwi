@@ -496,9 +496,9 @@ const _BQX_INV = {
     catB: 'Catégorie B', archived: 'Archivé', noCat: 'Divers', complete: 'Complets', out: 'Rupture',
     colorFilter: 'Filtrer par couleur', color: 'Couleur', seeAll: 'Tout voir',
     kNoCost: ' · au prix de vente, coûts non saisis', kPotential: ' · potentiel {v} {cur}',
-    import: 'Importer un CSV', export: 'Exporter en CSV', templates: 'Modèles de rayons', nfc: 'Tags NFC', moves: 'Mouvements de stock', cntTitle: '{who} a transmis un inventaire physique', cntSub: '{n} articles comptés · écart net {d} · à valider', cntOpen: 'Examiner',
+    import: 'Importer un CSV', export: 'Exporter en CSV', templates: 'Modèles de rayons', nfc: 'Tags NFC', moves: 'Mouvements de stock', cntTitle: '{who} a transmis un inventaire physique', cntSub: (n, gap) => `${n} ${n > 1 ? 'articles comptés' : 'article compté'} · ${gap} · à valider`, cntMiss: (p) => `il manque ${p}`, cntMore: (p) => `${p} en trop`, cntSame: 'aucun écart', cntOpen: 'Examiner',
     kProducts: 'Produits', kValue: 'Valeur du stock', kRestock: 'À réassortir', kShelves: 'Rayons', kShelvesSub: 'Gérés dans Catégories',
-    kFilterOn: 'Filtre actif · toucher pour tout revoir', kLowOut: '{low} stock bas · {out} en rupture', kNone: 'Rien sous 5 pièces',
+    kFilterOn: 'Filtre actif · toucher pour tout revoir', kLowOut: '{low} stock bas · {out} en rupture', kNone: 'Aucun article sous son seuil d’alerte', kOutVar: (n) => (n > 1 ? `${n} variantes épuisées` : '1 variante épuisée'),
     search: 'Rechercher un produit, un rayon, un code-barres', searchAria: 'Rechercher dans l’inventaire',
     view: 'Affichage', grid: 'Grille', list: 'Liste', done: 'Terminer', select: 'Sélectionner',
     moreAria: 'Plus d’actions', more: 'Plus', newProduct: 'Nouveau produit', scan: 'Scanner', scanHint: 'Carton, facture, reçu ou article : Kiwi lit la photo', all: 'Tous', archivedPill: 'Archivés',
@@ -549,9 +549,9 @@ const _BQX_INV = {
     catB: 'Category B', archived: 'Archived', noCat: 'Other', complete: 'Complete', out: 'Out of stock',
     colorFilter: 'Filter by colour', color: 'Colour', seeAll: 'Show all',
     kNoCost: ' · at selling price, no costs entered', kPotential: ' · {v} {cur} at selling price',
-    import: 'Import a CSV', export: 'Export as CSV', templates: 'Shelf templates', nfc: 'NFC tags', moves: 'Stock movements', cntTitle: '{who} submitted a physical count', cntSub: '{n} items counted · net gap {d} · awaiting your review', cntOpen: 'Review',
+    import: 'Import a CSV', export: 'Export as CSV', templates: 'Shelf templates', nfc: 'NFC tags', moves: 'Stock movements', cntTitle: '{who} submitted a physical count', cntSub: (n, gap) => `${n} ${n === 1 ? 'item' : 'items'} counted · ${gap} · awaiting your review`, cntMiss: (p) => `${p} missing`, cntMore: (p) => `${p} extra`, cntSame: 'no difference', cntOpen: 'Review',
     kProducts: 'Products', kValue: 'Stock value', kRestock: 'To restock', kShelves: 'Shelves', kShelvesSub: 'Managed in Categories',
-    kFilterOn: 'Filter on · tap to see everything', kLowOut: '{low} low · {out} out of stock', kNone: 'Nothing under 5 pieces',
+    kFilterOn: 'Filter on · tap to see everything', kLowOut: '{low} low · {out} out of stock', kNone: 'No item below its alert level', kOutVar: (n) => `${n} ${n === 1 ? 'variant' : 'variants'} sold out`,
     search: 'Search a product, a shelf, a barcode', searchAria: 'Search the inventory',
     view: 'View', grid: 'Grid', list: 'List', done: 'Done', select: 'Select',
     moreAria: 'More actions', more: 'More', newProduct: 'New product', scan: 'Scan', scanHint: 'Carton, invoice, receipt or item: Kiwi reads the photo', all: 'All', archivedPill: 'Archived',
@@ -602,9 +602,9 @@ const _BQX_INV = {
     catB: 'الفئة B', archived: 'مؤرشف', noCat: 'متفرقات', complete: 'مكتملة', out: 'نفد',
     colorFilter: 'تصفية حسب اللون', color: 'اللون', seeAll: 'عرض الكل',
     kNoCost: ' · بسعر البيع، التكاليف غير مُدخلة', kPotential: ' · {v} {cur} بسعر البيع',
-    import: 'استيراد ملف CSV', export: 'تصدير بصيغة CSV', templates: 'نماذج الأقسام', nfc: 'وسوم NFC', moves: 'حركات المخزون', cntTitle: 'أرسل {who} جرداً فعلياً', cntSub: 'أصناف معدودة: {n} · الفرق الصافي {d} · في انتظار مراجعتك', cntOpen: 'مراجعة',
+    import: 'استيراد ملف CSV', export: 'تصدير بصيغة CSV', templates: 'نماذج الأقسام', nfc: 'وسوم NFC', moves: 'حركات المخزون', cntTitle: 'أرسل {who} جرداً فعلياً', cntSub: (n, gap) => `أصناف معدودة: ${n} · ${gap} · في انتظار مراجعتك`, cntMiss: (p) => `ناقص: ${p}`, cntMore: (p) => `زائد: ${p}`, cntSame: 'لا فرق', cntOpen: 'مراجعة',
     kProducts: 'المنتجات', kValue: 'قيمة المخزون', kRestock: 'لإعادة التزويد', kShelves: 'الأقسام', kShelvesSub: 'تُدار في الفئات',
-    kFilterOn: 'التصفية مفعّلة · المس لرؤية الكل', kLowOut: 'منخفض: {low} · نفد: {out}', kNone: 'لا شيء تحت 5 قطع',
+    kFilterOn: 'التصفية مفعّلة · المس لرؤية الكل', kLowOut: 'منخفض: {low} · نفد: {out}', kNone: 'لا منتج تحت حدّ التنبيه', kOutVar: (n) => `متغيّرات نافدة: ${n}`,
     search: 'ابحث عن منتج أو قسم أو رمز شريطي', searchAria: 'البحث في الجرد',
     view: 'العرض', grid: 'شبكة', list: 'قائمة', done: 'إنهاء', select: 'تحديد',
     moreAria: 'إجراءات أخرى', more: 'المزيد', newProduct: 'منتج جديد', scan: 'مسح', scanHint: 'كرتون أو فاتورة أو إيصال أو منتج: يقرأ Kiwi الصورة', all: 'الكل', archivedPill: 'المؤرشفة',
@@ -1047,7 +1047,7 @@ function _renderInventory() {
         <div class="kx-kpi"><div class="l">${_esc(t.kValue)}</div><div class="v">${k.shown}<span class="u">${_esc(t.cur)}</span></div><div class="d">${_esc(_bqxShT().pieces(st.totalStock) + k.note)}</div></div>
         <button type="button" class="kx-kpi bqx-kpi-btn${need ? ' warn' : ''}${_bqxLowOnly ? ' is-on' : ''}" data-action="bqx-low" aria-pressed="${_bqxLowOnly}"${need ? '' : ' disabled'}>
           <div class="l">${_esc(t.kRestock)}</div><div class="v">${need}</div>
-          <div class="d">${_esc(need ? (_bqxLowOnly ? t.kFilterOn : _bqxPfFill(t.kLowOut, { low: st.low, out: st.ruptures })) : t.kNone)}</div></button>
+          <div class="d">${_esc(_bqxLowOnly ? t.kFilterOn : (need ? _bqxPfFill(t.kLowOut, { low: st.low, out: st.ruptures }) : t.kNone) + (st.sizesOut > st.ruptures ? ' · ' + t.kOutVar(st.sizesOut) : ''))}</div></button>
         <div class="kx-kpi"><div class="l">${_esc(t.kShelves)}</div><div class="v">${st.categories + (noCatN ? 1 : 0)}</div><div class="d">${_esc(t.kShelvesSub)}</div></div>
       </div>
 
@@ -1101,8 +1101,9 @@ function _renderInventory() {
    deux établissements ne lit pas l'autre. Boutique réelle seulement. */
 const _bqxCnt = { at: 0, rows: [] };
 const _bqxCountsPaint = () => {
-  const box = document.getElementById('bqx-counts'); if (!box) return; const t = _bqxInvT();
-  box.innerHTML = _bqxCnt.rows.map((c) => `<div class="kpg-card bqx-count" data-zone="notice"><div class="bqx-count-t"><b>${_esc(_bqxPfFill(t.cntTitle, { who: c.employeeName || '·' }))}</b><div>${_esc(_bqxPfFill(t.cntSub, { n: c.totalLines || 0, d: (c.totalDiff > 0 ? '+' : '') + (c.totalDiff || 0) }))}</div></div><button type="button" class="kb sm" data-action="stock-count-detail" data-count-id="${_esc(c.id)}" data-merchant="${_esc(c.merchant || _bqxVenue())}">${_esc(t.cntOpen)}</button></div>`).join('');
+  const box = document.getElementById('bqx-counts'); if (!box) return; const t = _bqxInvT(), pcs = _bqxShT().pieces;
+  const gap = (c) => [c.missing ? t.cntMiss(pcs(c.missing)) : '', c.extra ? t.cntMore(pcs(c.extra)) : ''].filter(Boolean).join(' · ') || t.cntSame;
+  box.innerHTML = _bqxCnt.rows.map((c) => `<div class="kpg-card bqx-count" data-zone="notice"><div class="bqx-count-t"><b>${_esc(_bqxPfFill(t.cntTitle, { who: c.employeeName || '·' }))}</b><div>${_esc(t.cntSub(c.totalLines || 0, gap(c)))}</div></div><button type="button" class="kb sm" data-action="stock-count-detail" data-count-id="${_esc(c.id)}" data-merchant="${_esc(c.merchant || _bqxVenue())}">${_esc(t.cntOpen)}</button></div>`).join('');
 };
 const _bqxCountsLoad = (force) => {
   _bqxCountsPaint();

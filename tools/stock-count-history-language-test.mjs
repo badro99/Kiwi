@@ -81,6 +81,7 @@ try {
     block('  const COUNT_STR = {'),
     ...['ct', 'ctMad', 'ctNum', 'ctWhen', 'ctWho', 'ctRole', 'ctStore', 'ctReviewNote', 'ctReason', 'ctWasteNote', 'ctUnit'].map(fn),
     ...['getWasteMovements', 'renderWasteJournal', 'exportWasteCsv'].map(fn),
+    line('  const ctRef ='),
     ...['getAllCounts', 'filterCounts', 'renderCountsHistory', 'renderCountsRollup', 'exportCountsCsv'].map(fn),
     asyncFn('openCountDetailModal'),
     ...['stReviewBusyTake', 'stReviewBusyRelease', 'stReviewCountErr', 'stReviewCountPlan'].map(fn),
@@ -129,6 +130,9 @@ function lossRoot() {
   };
 }
 
+/* La référence courte telle que livrée : le registre la donne à la caisse et à cette page. */
+const SHORT_REF = (() => { const s = readFileSync(path.join(ROOT, 'assets/inventory-ledger.js'), 'utf8'); return vm.runInNewContext('(' + /function shortRef\(id\) \{.*\}/.exec(s)[0] + ')'); })();
+
 /* La loi de zone du tableau de bord (assets/kit/haptics.js), pas la base de fuseaux locale, que Node peut avoir périmée. */
 const ZONE_LAW = (() => { const root = {}; new Function('globalThis', fs.readFileSync(new URL('../assets/kit/haptics.js', import.meta.url), 'utf8').split('/* KiwiHaptics')[0])(root); return root.KiwiZoneLaw; })();
 
@@ -155,6 +159,7 @@ function world(lang, over = {}) {
       },
     },
     KiwiInventory: {
+      shortRef: SHORT_REF,
       history: () => WASTE(),
       add: (m) => { spies.adds.push(m); return m; },
       sync: async () => true,
@@ -268,7 +273,7 @@ if (sourceError) {
     assert.ok(list.includes('Main store') && list.includes('Owner') && list.includes('Main register') && list.includes('Cashier'), 'stored placeholders read in English');
     assert.ok(readable(parts.rollup).includes('Unknown'), 'an unnamed counter reads « Unknown »');
     const modals = readable(parts.modals);
-    assert.ok(modals.includes('Submitted by Owner on '), modals.slice(0, 160));
+    assert.match(modals, /Stock count, \d\d\/\d\d\/\d{4} Main store · Sent by Owner at \d\d:\d\d · Ref\. 7001/);
     assert.ok(modals.includes('Review note: Replaced by 7004 (by Owner)'), 'review note and reviewer in English');
     assert.ok(modals.includes('سلمى (Owner)'), 'a named owner keeps the name, the role reads in English');
     assert.ok(readable(parts.waste).includes('Loss declared · Expired'), 'the generated loss note reads in English');
@@ -280,7 +285,7 @@ if (sourceError) {
     const list = readable(parts.list);
     assert.ok(list.includes('درهم'), 'currency reads درهم');
     assert.ok(list.includes('المتجر الرئيسي') && list.includes('المالك'), 'stored placeholders read in Arabic');
-    assert.ok(readable(parts.modals).includes('أرسله المالك في'), 'review window says who submitted, in Arabic');
+    assert.match(readable(parts.modals), /جرد يوم \d\d\/\d\d\/\d{4} المتجر الرئيسي · أرسله المالك على الساعة \d\d:\d\d · المرجع 7001/, 'review window says when and who, in Arabic');
     assert.ok(readable(parts.list).includes('+1 234,50 درهم'), 'amounts keep the KiwiNumber separators and read درهم');
   });
 
@@ -290,13 +295,39 @@ if (sourceError) {
     for (const s of ['Liste des inventaires', 'Écarts récurrents (Analyse)', 'À valider (1)', 'Inventaires réalisés', '1 en attente de revue', 'Magasin principal', 'Propriétaire Admin', 'Caisse Principale', 'Date & Heure', 'Écart net MAD', '4 inventaires affichés'])
       assert.ok(list.includes(s), `FR list keeps « ${s} »`);
     const modals = readable(parts.modals);
-    assert.match(modals, /Inventaire #7001 Magasin principal · Soumis par Propriétaire le \d\d\/\d\d\/\d{4} à \d\d:\d\d/);
+    assert.match(modals, /Inventaire du \d\d\/\d\d\/\d{4} Magasin principal · Transmis par Propriétaire à \d\d:\d\d · Réf\. 7001/);
     assert.ok(modals.includes('Note de revue : Remplacé par 7004 (par Propriétaire)'), 'FR review note unchanged');
     assert.ok(modals.includes('Valider et appliquer le stock') && modals.includes("Refuser l'inventaire"), 'FR review buttons unchanged');
     const waste = readable(parts.waste);
     assert.ok(waste.includes('Tous motifs') && waste.includes('Total : 1 perte · Valeur cumulée : 3') && waste.includes('Annulée') && waste.includes('1 perte déclarée'), 'une perte annulée ne compte plus, ni elle ni son annulation, et la ligne le dit');
     assert.equal(parts.waste.match(/data-action="stock-cancel-waste"/g).length, 1, 'seule la perte encore en place peut être annulée');
     assert.ok(readable(parts.declare).includes('Déclarer une perte'), 'FR declaration window unchanged');
+  });
+
+  /* 25 déc. 2026 : la caisse donne à l'employé « count:7f3a…c91f2b », la fenêtre du propriétaire
+     s'intitulait « Inventaire #count:7f3a… ». Les deux disent maintenant la même chose courte. */
+  await ok('a count from the till reads as six signs everywhere, never as its raw id', async () => {
+    const id = 'count:7f3a1c20-88aa-4d1e-9b7c-5e20aac91f2b', next = 'count:0b11d9e4-1c2d-4e5f-8a9b-77c1d2e3f4a5';
+    for (const lang of ['fr', 'en', 'ar']) {
+      const w = world(lang, { real: true });
+      w.ctx.__setCounts([{ ...SERVER_COUNTS()[1], id, reviewNote: 'Remplacé par ' + next }]);
+      const list = w.run('renderCountsHistory()');
+      await w.run(`openCountDetailModal(${JSON.stringify(id)})`);
+      const m = w.spies.modals.at(-1), seen = readable([list, m.title, m.desc, m.body].join(' '));
+      w.run(`stCountSearch = ${JSON.stringify('c91f2b')}`);
+      assert.deepEqual({
+        rawId: /count:|7f3a1c20|0b11d9e4/i.exec(seen), givenToEmployee: [list, m.desc].map((x) => readable(x).includes('C91F2B')), replacedBy: seen.includes('E3F4A5'),
+        buttonOpensRealCount: list.includes(`data-count-id="${id}"`), foundByReference: w.run('filterCounts(getAllCounts()).length'),
+      }, { rawId: null, givenToEmployee: [true, true], replacedBy: true, buttonOpensRealCount: true, foundByReference: 1 }, lang);
+    }
+  });
+
+  await ok('a unit agrees with its number, a symbol does not move', () => {
+    const say = (lang, list) => { const w = world(lang); return list.map(([u, n]) => w.run(`ctUnit(${JSON.stringify(u)}${n === undefined ? '' : ', ' + n})`)).join(' '); };
+    const asked = [['pièce', 0], ['pièce', 1], ['pièce', -1], ['pièce', 5], ['pièce', -5], ['pièce', 15], ['pièce'], ['kg', 5], ['L', 0], ['bocal', 3], ['seau', 2], ['carton', 4], ['boîte', 2], ['unité', 6]];
+    assert.equal(say('fr', asked), 'pièce pièce pièce pièces pièces pièces pièce kg L bocaux seaux cartons boîtes unités');
+    assert.equal(say('en', asked), 'pieces piece piece pieces pieces pieces piece kg L jars buckets cartons boxes units');
+    assert.equal(say('ar', asked), 'قطعة قطعة قطعة قطع قطع قطعة قطعة كغ ل برطمان سطل كرتونة علبة وحدات');
   });
 
   await ok('a reversed loss is dimmed, never set in italics', () => {

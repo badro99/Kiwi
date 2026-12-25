@@ -5,6 +5,8 @@ window.KiwiStockInternal.install('counts', (S) => {
 
   function fetchServerCounts(...args) { return S.stockState.fetchServerCounts(S, {  }).apply(this, args); }
 
+  const ctRef = (id) => window.KiwiInventory?.shortRef?.(id) || String(id || '');   // « C91F2B », ce que la caisse donne à l'employé
+
   function getAllCounts() {
     const serverCounts = Array.isArray(S.stCountsCache) ? S.stCountsCache : [];
     const localHist = stCountHistory() || [];
@@ -123,7 +125,7 @@ window.KiwiStockInternal.install('counts', (S) => {
           const mad = c.totalVarianceCostMAD || 0;
           return `<tr>
             <td class="s">${esc(when.date + ' ' + when.time)}</td>
-            <td><b>${esc(c.id)}</b></td>
+            <td><b>${esc(ctRef(c.id))}</b></td>
             <td class="s">${esc(ctStore(c.storeName))}</td>
             <td>${esc(ctWho(c.employeeName) || '·')}<small>${esc(ctRole(c.employeeRole) || '')}</small></td>
             <td class="n" data-l="${esc(ct('thItems'))}">${c.totalLines || 0}</td>
@@ -177,7 +179,7 @@ window.KiwiStockInternal.install('counts', (S) => {
       ? `<table class="st-table kpg-rows"><thead><tr>${heads.map((h, i) => `<th${i ? ' class="n"' : ''}>${esc(ct(h))}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td${!i ? '' : i === r.length - 1 ? ' class="n k"' : ` class="n" data-l="${esc(ct(heads[i]))}"`}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`
       : `<p class="st-calm">${K.ic('check')}<span>${esc(ct(none))}</span></p>`);
     return `<div data-zone="content">
-        ${K.card(ct('rollTopItems'), '', cells(['thItem', 'thCountTimes', 'thCumDiff', 'thImpactMad'], topVariants.map(v => [`<b>${esc(v.label)}</b>${v.sku ? `<small>${esc(ct('sku', v.sku))}</small>` : ''}`, v.countTimes, `${v.netDiffSum > 0 ? '+' : ''}${ctNum(Math.round(v.netDiffSum * 10) / 10)} ${esc(ctUnit(v.unit))}`, `<b>${ctMad(v.absCostSum)}</b>`]), 'rollNoVariance'))}
+        ${K.card(ct('rollTopItems'), '', cells(['thItem', 'thCountTimes', 'thCumDiff', 'thImpactMad'], topVariants.map(v => [`<b>${esc(v.label)}</b>${v.sku ? `<small>${esc(ct('sku', v.sku))}</small>` : ''}`, v.countTimes, `${v.netDiffSum > 0 ? '+' : ''}${ctNum(Math.round(v.netDiffSum * 10) / 10)} ${esc(ctUnit(v.unit, v.netDiffSum))}`, `<b>${ctMad(v.absCostSum)}</b>`]), 'rollNoVariance'))}
         <div class="st-pair">
           ${K.card(ct('rollByEmployee'), '', cells(['thEmployee', 'thCountsN', 'thAbsCum'], topEmployees.map(e => [`<b>${esc(ctWho(e.name))}</b>`, e.countTimes, `<b>${ctMad(e.absCostSum)}</b>`]), 'rollNoCount'))}
           ${K.card(ct('rollByStore'), '', cells(['thVenue', 'thCountsN', 'thNet', 'thAbs'], stores.map(s => [`<b>${esc(ctStore(s.name))}</b>`, s.countTimes, (s.netCostSum > 0 ? '+' : '') + ctMad(s.netCostSum), `<b>${ctMad(s.absCostSum)}</b>`]), 'rollNoCount'))}
@@ -222,8 +224,8 @@ window.KiwiStockInternal.install('counts', (S) => {
     const isRejected = count.status === 'rejected';
 
     const modal = window.Kiwi.modal({
-      title: ct('dTitle', count.id),
-      desc: esc(ct('dDesc', ctStore(count.storeName), ctWho(count.employeeName || 'Employé'), submitted.date, submitted.time)),
+      title: ct('dTitle', submitted.date),
+      desc: esc(ct('dDesc', ctStore(count.storeName), ctWho(count.employeeName || 'Employé'), submitted.time, ctRef(count.id))),
       width: 940,   // le motif de l'employé doit se lire en entier, c'est lui qui fait la décision
       body: `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
@@ -270,9 +272,9 @@ window.KiwiStockInternal.install('counts', (S) => {
                       <b>${esc(label)}</b>
                       ${l.sku ? `<div style="font-size:11px;color:var(--n-500);">${esc(ct('sku', l.sku))}</div>` : ''}
                     </td>
-                    <td style="text-align:right;" class="st-mono">${ctNum(l.systemQty)} ${esc(ctUnit(l.unit))}</td>
-                    <td style="text-align:right;font-weight:700;" class="st-mono">${ctNum(l.countedQty)} ${esc(ctUnit(l.unit))}</td>
-                    <td style="text-align:right;font-weight:600;color:${diffColor};" class="st-mono">${diff > 0 ? '+' : ''}${ctNum(diff)} ${esc(ctUnit(l.unit))}</td>
+                    <td style="text-align:right;" class="st-mono">${ctNum(l.systemQty)} ${esc(ctUnit(l.unit, l.systemQty))}</td>
+                    <td style="text-align:right;font-weight:700;" class="st-mono">${ctNum(l.countedQty)} ${esc(ctUnit(l.unit, l.countedQty))}</td>
+                    <td style="text-align:right;font-weight:600;color:${diffColor};" class="st-mono">${diff > 0 ? '+' : ''}${ctNum(diff)} ${esc(ctUnit(l.unit, diff))}</td>
                     <td style="text-align:right;font-weight:600;color:${diffColor};" class="st-mono">${cost > 0 ? '+' : ''}${ctMad(cost)}</td>
                     <td style="color:var(--n-700);font-size:12px;min-width:170px;white-space:normal;" title="${esc(l.explanation || l.note || '')}">
                       ${esc(l.explanation || l.note || '·')}
@@ -287,7 +289,7 @@ window.KiwiStockInternal.install('counts', (S) => {
         ${isSubmitted ? `
           <div style="background:var(--paper-soft);border:1px solid var(--n-200);border-radius:12px;padding:12px;margin-bottom:12px;">
             <label style="font-size:12px;font-weight:600;color:var(--n-600);display:block;margin-bottom:4px;">${esc(ct('dNoteLabel'))}</label>
-            <input class="st-search" id="st-cnt-review-note" placeholder="${esc(ct('dNotePh'))}" style="width:100%;">
+            <input class="st-search" id="st-cnt-review-note" placeholder="${esc(ct('dNotePh'))}" style="width:100%;padding-inline:14px;">
             <div id="st-cnt-ask-hint" hidden style="margin-top:6px;font-size:12px;color:#b45309;">${esc(ct('dAskNeedNote'))}</div>
           </div>
         ` : ''}
