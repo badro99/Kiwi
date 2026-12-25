@@ -336,6 +336,17 @@ const asTyped = (c, ws) => { const raw = String(c.raw).split(/[\s,;:!?().«»"�
 const strip = (s) => s.split(/[\s,?]+/).filter((w) => w && !FILLER.has(w) && !Object.values(WORDS).some((r) => r.test(w))).join(' ');
 
 /* ── les impôts : quel calcul, quelle règle ── */
+const STATUS = M('statuts?|regimes?|moins cher|cheapest|le moins|best status|which status', 'النظام|الوضع|اقل ضريبه');
+const MYSTATUS = M('(?:quel est|c est quoi|c quoi|rappelle moi|dis moi|what is|what s|which is|chno(?: howa)?|achno(?: howa)?|chnou(?: howa)?) (?:mon|my|le|l) (?:statut|regime|tax status|legal status)(?: (?:fiscal|juridique|actuel|dyali|today))?|(?:mon|my) (?:statut|regime|tax status)(?: (?:fiscal|actuel))?|(?:statut|regime) (?:dyali|dialna|dyalna)|(?:changer|modifier|corriger|change|edit) (?:mon|my) (?:statut|regime|tax status)|(?:changer|modifier|corriger|change|edit) (?:mes reponses|my answers)', 'وضعي الضريبي|نظامي الضريبي|(?:ما هو|شنو هو|شنو) (?:النظام|الوضع) (?:ديالي|الضريبي ديالي|الضريبي)|النظام ديالي|الستاتو ديالي');
+const WHICHST = M('(?:quel|quels|which|what|ina|achmen|ach men|anahou) (?:est le )?(?:meilleur |best |cheapest |tax |legal )*(?:statut|regime|status|structure)s?|(?:meilleur|best|cheapest|a7san|7sen) (?:statut|regime|tax status|status)|comparer? (?:les |mes |des |the )?(?:statuts?|regimes?|statuses)', '(?:اي|انا|اشمن|شمن) (?:نظام|ستاتو)|احسن نظام|افضل نظام|ارخص نظام');
+const STATUS2 = M('coute|coutent|moins cher|cheapest|le moins|costs?|best|meilleur|mieux|ideal|ferait|serait|better', 'اقل|احسن|افضل|ارخص');
+const ONPROFIT = M('(?:impots?|impot|taxe?s?) (?:sur|3la|on) (?:le |les |mes |mon |ma |my |the |l |le? )?(?:revenus?|benefices?|profits?|societes?|rbe7|rb7|income)|income tax|corporate tax|company tax|profit tax|ir annuel|declaration (?:annuelle|de revenus?|des revenus)|acomptes?(?: provisionnels?)?', '(?:الضريبه|ضريبه) (?:علي )?(?:الدخل|الارباح|الربح|الشركات)|الضريبه السنويه|التصريح السنوي');
+const DIDPAY = M('(?:ai|avons|as|avez|a|ont) (?:deja )?(?:paye|verse|regle|declare)\\w*|(?:did|have) (?:i|we) (?:already )?(?:paid|pay)|i paid|we paid|deja|already|khellest|khellesna|khlst', 'دفعت|دفعنا|خلصت|خلصنا|اديت|ادينا');
+function payMonth({ P, W, say, has, s0 }) {
+  if (!P) return null; if (/^(?:this|next|last)_month$/.test(P)) return P !== 'last_month' || say(DIDPAY) ? P : null;
+  const m = /^(\d{4})-(\d{2})$/.exec(P); if (!m) return null; if (say(DIDPAY)) return P; const gap = (+W.today.slice(0, 4) - +m[1]) * 12 + +W.today.slice(5, 7) - +m[2]; if (gap <= 0) return P;
+  return gap >= 6 && gap < 12 && !/\b20\d\d\b/.test(s0) && has('paid', 'howmuch', 'when') ? `${+m[1] + 1}-${m[2]}` : null;
+}
 function taxTopic(c, go, reply, last, pn, pa) {
   const { has, say, W, P, dh, any, pc, rest, iff, money } = c, per = P && !ahead(P, W.today) && !(c.p0 && c.p0.end) ? P : undefined, own = W.regime === 'ae' ? 'auto_entrepreneur' : W.regime === 'cpu' ? 'flat' : 'vat', taxish = has('vat', 'tax', 'declare', 'cnss', 'ae', 'cap', 'flat', 'minimum', 'law27', 'late', 'company');
   const inTax = pn === 'taxes' || pn === 'tax_rule', rule = (topics, conf = 0.9, focus) => go('tax_rule', { topics }, focus, conf), date = P && ahead(P, W.today) ? dayOf(P, W.today) : null;
@@ -348,9 +359,17 @@ function taxTopic(c, go, reply, last, pn, pa) {
   if (pn === 'taxes' && pa.what === 'ceiling' && has('cap') && iff) return rule([W.regime === 'cpu' ? 'cpu_rules' : 'ae_over_ceiling']);
   if (has('ht') && (dh.length || money != null)) return go('taxes', { what: 'bill', with_vat: dh[0] ?? money, rate: pc[0] ? pc[0].v : has('bill', 'supplier', 'purchase') ? undefined : W.vat || undefined }, has('bill') ? null : 'without_vat');
   if (has('vat', 'bill') && (dh.length || (any.length && any[0] >= 100)) && !has('add') && (has('bill', 'deduct', 'ttc', 'howmuch') || has('vat'))) return go('taxes', { what: 'bill', [has('ht') ? 'without_vat' : 'with_vat']: dh[0] ?? any[0], rate: pc[0] ? pc[0].v : undefined, method: has('cash') ? 'cash' : undefined, kind: has('fuel') ? 'fuel' : has('gift') ? 'gift' : undefined });
+  /* « c'est quoi mon statut ? » : ce que Kiwi sait, et de quoi le changer. */
+  if (say(WHICHST) && (say(STATUS2) || has('tax', 'howmuch', 'compare'))) return go('taxes', { what: 'year' }, null, 0.86);
+  if (say(MYSTATUS) && !has('howmuch', 'compare') && !say(STATUS2)) return go('taxes', { what: 'profile' }, null, 0.86);
   if (!taxish && !(has('salary') && say(M('minimum|smig|smag', 'السميك|الحد الادني')))) return null;
   if (has('law27')) return go('taxes', { what: 'law_2027' });
   if (has('minimum')) return go('taxes', { what: 'minimum' });
+  /* « je paie quoi en avril ? », « ce mois-ci » : ce qui tombe ce mois-là. Un mois sans année est le plus proche des deux. */
+  const due = payMonth(c); if (due && has('tax') && !has('vat', 'cnss', 'ae', 'cap', 'late', 'deduct', 'rate') && !iff && !say(STATUS)) return go('taxes', { what: 'dates', period: due }, null, 0.88);
+  /* L'impôt sur le bénéfice, pour qui tient une comptabilité ; à l'année, c'est lui qu'on demande. */
+  const books = ['rns', 'rnr', 'is'].includes(W.regime), yr = /^\d{4}$|^last_year$/.test(P || '') ? P : undefined;
+  if (books && !iff && !has('rate', 'cap') && say(ONPROFIT)) return go('taxes', { what: 'income', period: yr }, has('when') ? 'when' : null, 0.92);
   if (has('vat', 'deduct') && has('fuel', 'gift')) return rule(['not_deductible'], 0.9, has('which') ? undefined : 'no');
   if (has('declare', 'tax', 'vat') && has('cash') && has('sale') && !has('bill')) return rule(['declare_cash_sales']);
   if (has('company') && has('tax', 'howmuch', 'which', 'cap', 'compare', 'future') || has('company') && say(M('passer|devenir|switch|become|creer', 'نوليو|نولي|ندير'))) return { calls: [{ name: 'tax_rule', args: { topics: ['company_tax'] } }, { name: 'taxes', args: { what: 'year' } }], conf: 0.88 };
@@ -370,8 +389,8 @@ function taxTopic(c, go, reply, last, pn, pa) {
   if (has('ae') && iff && W.regime !== 'ae') return go('taxes', { what: 'year' }, null, 0.8);
   if (has('when') && has('tax', 'declare', 'ae') && !has('howmuch')) return per && own !== 'flat' ? go('taxes', { what: own, period: per }, 'when') : go('taxes', { what: 'dates' }, 'when');
   if (has('ae') || (has('declare', 'tax') && W.regime === 'ae' && (per || has('howmuch', 'paid', 'prepare')))) return go('taxes', { what: 'auto_entrepreneur', period: per && !/year|week|today|yesterday/.test(per) ? per : undefined }, null, 0.9);
-  if (has('tax', 'declare') && /year|^\d{4}$/.test(P || '') && !(c.p0 && c.p0.end) && !has('when')) return go('taxes', { what: 'year' }, null, 0.85);
-  if (has('tax') && say(M('statut|regime|moins cher|cheapest|le moins|best status|which status', 'النظام|الوضع|اقل ضريبه'))) return go('taxes', { what: 'year' });
+  if (has('tax', 'declare') && /year|^\d{4}$/.test(P || '') && !(c.p0 && c.p0.end) && !has('when')) return go('taxes', books && !say(STATUS) ? { what: 'income', period: yr } : { what: 'year' }, null, 0.85);
+  if (has('tax') && say(STATUS)) return go('taxes', { what: 'year' });
   if (has('tax', 'declare') && per && /^\d{4}-(?:\d{2}|q\d)$|_(?:month|quarter)$/.test(per) && (own !== 'flat')) return go('taxes', { what: own, period: per }, null, 0.85);
   if (has('tax', 'declare') && (has('when', 'howmuch', 'paid', 'prepare') || c.P || say(M('dois|owe|khassni|prochain\\w*|next', 'خاصني|نخلص|القادمه|علي')))) return go('taxes', { what: 'dates' }, null, 0.85);
   if (has('tax', 'declare')) return go('taxes', { what: 'dates' }, null, 0.55);

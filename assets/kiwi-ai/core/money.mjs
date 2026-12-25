@@ -15,10 +15,15 @@ export async function wages(shop, month) {
   return { kind, rows, netCents: sum('netCents'), grossCents: sum('grossCents'), costCents: sum('totalCostCents'), cnssCents: sum('toCnssCents'), irCents: sum('irCents'), hourly: members.some((m) => !m.pay && m.hourly > 0) };
 }
 
-/* Le résultat d'une période : ventes sans TVA - marchandise - équipe - charges - autres dépenses. */
-export async function result(shop, from, to) {
+/* Les ventes sans la TVA, rayon par rayon : un plat à 10 % et une boisson à 20 % ne se divisent pas pareil. */
+export async function netSales(shop, from, to) {
   const vat = await vatOf(shop), L = group(await shop.lines({ from, to, by: 'cat' })), T = (await shop.tickets({ from, to })).reduce((t, r) => ({ pos: t.pos + r.pos, neg: t.neg + r.neg }), { pos: 0, neg: 0 }), ttc = net(T);
   const lineTtc = L.reduce((t, x) => t + x.net, 0) || 1, htShare = L.reduce((t, x) => t + vat.ht(x.net, x.k, to), 0) / lineTtc, sales = ttc * (L.length ? htShare : 1 / (1 + (vat.rate || 0) / 100));
+  return { L, ttc, lineTtc, sales };
+}
+/* Le résultat d'une période : ventes sans TVA - marchandise - équipe - charges - autres dépenses. */
+export async function result(shop, from, to) {
+  const { L, ttc, lineTtc, sales } = await netSales(shop, from, to);
   const costedTtc = L.reduce((t, x) => t + x.costed, 0), cost = L.reduce((t, x) => t + x.cost, 0), known = costedTtc / lineTtc, cogs = known > 0.5 ? cost / known : cost;
   const o = await shop.overheads(from, to), by = Object.fromEntries(o.list.map((x) => [x.cat, x.cents]));
   /* Les charges de l'employeur manquent presque toujours dans Mes charges : on les ajoute, et on le dit. */

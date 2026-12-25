@@ -60,7 +60,7 @@ const low = (s) => (/^.[A-Z]/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(
 const whole = (t) => String(t).split(/(\S+-\S+)/).map((s, i) => (i % 2 ? h('span', { class: 'nb' }, s) : s));
 const nap = (ms) => new Promise((ok) => setTimeout(ok, ms)), LEAN = new Set(['vat', 'tvaMonthly', 'vatCredit', 'recap']);
 
-/* onend() : retour à la page des impôts. o : { at: une question précise } */
+/* onend() : retour à la page des impôts. o : { at: une question précise, once: y répondre puis revenir aussitôt } */
 export function interview(x, onend, o = {}) {
   const el = h('section', { class: 'iv' }), S = { x, c: null, A: {}, D: null, mine: false, step: '', edit: false, papers: false, fresh: false }; let todo = {}, sending = null, bad = null, turn = 0;
   const back = h('button', { type: 'button', class: 'ib', 'aria-label': x.w('back'), onclick: () => goBack() }, icon('arrow_back')), segs = h('div', { class: 'ivp', 'aria-hidden': 'true' }), head = h('div', { class: 'ivq' }), pay = h('div', { class: 'ivn', role: 'status' }), body = h('div', { class: 'ivb' });
@@ -85,9 +85,9 @@ export function interview(x, onend, o = {}) {
     for (const [n, v] of Object.entries(out)) if (v === null) delete S.A[n]; else S.A[n] = v; if (k === 'regime' || k === 'own') S.mine = false; S.papers = false; Object.assign(todo, out); S.fresh = true; flush(); next();
   }
   async function next() {
-    const t = ++turn, m = flow(S.A, S.c, S.mine).find((k) => !HAS[k](S.A)) || 'recap'; el.classList.add('busy'); await Promise.all([nap(260), LEAN.has(m) ? sending : null]); el.classList.remove('busy'); if (t !== turn || !live()) return; if (LEAN.has(m) && bad) return; S.edit = S.edit && m === 'recap' ? false : S.edit; show(m);
+    const t = ++turn, m = flow(S.A, S.c, S.mine).find((k) => !HAS[k](S.A)) || 'recap'; el.classList.add('busy'); await Promise.all([nap(260), LEAN.has(m) ? sending : null]); el.classList.remove('busy'); if (t !== turn || !live()) return; if (LEAN.has(m) && bad) return; if (o.once && S.edit && m === 'recap') return onend(); S.edit = S.edit && m === 'recap' ? false : S.edit; show(m);
   }
-  function goBack() { const L = flow(S.A, S.c, S.mine), i = L.indexOf(S.step); if (S.papers) { S.papers = false; return show('regime', -1); } if (S.step === 'recap') return onend(); if (S.edit) { S.edit = false; S.mine = false; return show('recap', -1); } if (S.step === 'own') S.mine = false; if (i > 0) show(L[i - 1], -1); }
+  function goBack() { const L = flow(S.A, S.c, S.mine), i = L.indexOf(S.step); if (S.papers) { S.papers = false; return show('regime', -1); } if (S.step === 'recap') return onend(); if (S.edit && o.once) return onend(); if (S.edit) { S.edit = false; S.mine = false; return show('recap', -1); } if (S.step === 'own') S.mine = false; if (i > 0) show(L[i - 1], -1); }
 
   /* ── le prochain paiement, en haut ── */
   /* Tout ce qui tombe le même jour se paie le même jour : un seul montant, et le nom de chaque impôt. */
@@ -148,7 +148,7 @@ export function interview(x, onend, o = {}) {
     regime: (A) => x.u.name('regime', firm(A) ? 'is' : A.regime === 'reel' ? 'rnr' : A.regime), trade: (A) => x.w('o_' + A.family), aeMonthly: (A) => x.w(A.aeMonthly ? 'o_month' : 'o_quarter'), activity: (A) => x.w('a_' + (JOBS.some((j) => j.id === A.activity) ? A.activity : S.c.guess.activity)), cpuQuarterly: (A) => x.w(A.cpuQuarterly ? 'o_four' : 'o_once'), vat: (A) => x.w(A.vat ? 'v_vatYes' : 'v_vatNo'), vatRate: (A) => x.u.p(A.vatRate), tvaMonthly: (A) => x.w(A.tvaMonthly ? 'o_month' : 'o_quarter'), vatCredit: (A) => (A.vatCredit > 0 ? (Number.isInteger(A.vatCredit) ? x.u.m(A.vatCredit) : x.u.n(A.vatCredit, 2) + '\u00a0' + x.cur) : x.w('v_none')),
     opened: (A) => (A.older ? x.w('v_older') : cap(x.u.month(A.startedOn.slice(0, 7)))), dependents: (A) => (A.dependents ? x.w('v_people', { n: x.u.n(A.dependents) }) : x.w('v_none')), staff: (A) => x.w(A.staffDeclared ? 'yes' : 'v_none'), salaryKind: (A) => x.w(A.salaryKind === 'gross' ? 'v_gross' : 'v_net'),
   };
-  const CHECK = { cap: (k) => x.w('c_cap', { a: x.u.m(Math.round(k.year)), b: x.u.m(k.cap) }), vat: (k) => (k.company ? x.w('c_vatCompany') : x.w('c_vat', { m: x.u.m(k.cap) })), till: (k) => x.w('c_till', { p: x.u.p(k.rate) }), rhythm: () => x.w('c_rhythm', { m: x.u.m(S.c.guess.monthlyFrom) }), staff: (k) => x.w('c_staff', { n: x.u.n(k.n) }), salaries: () => x.w('c_salaries') };
+  const CHECK = { cap: (k) => x.w('c_cap', { y: k.of, a: x.u.m(Math.round(k.year)), b: x.u.m(k.cap) }), vat: (k) => (k.company ? x.w('c_vatCompany') : x.w('c_vat', { m: x.u.m(k.cap) })), till: (k) => x.w('c_till', { p: x.u.p(k.rate) }), rhythm: () => x.w('c_rhythm', { m: x.u.m(S.c.guess.monthlyFrom) }), staff: (k) => x.w('c_staff', { n: x.u.n(k.n) }), salaries: () => x.w('c_salaries') };
   function recap(way) {
     const A = S.A, c = S.c, L = flow(A, c).filter((k) => k !== 'own'), left = missing({ ...c, answers: A }).length, none = A.regime === 'none', r = none ? null : coming(), big = h('strong', null), after = h('p', { class: 'hd' });
     head.className = 'ivq end ' + way; head.replaceChildren(h('h1', { tabindex: -1 }, x.w(S.fresh ? 'recapDone' : 'recapTitle')), h('div', { class: 'hn' }, h('small', null, x.w(none ? 'noneTitle' : r ? 'iqNext' : 'noDates')), r || none ? big : null), after);

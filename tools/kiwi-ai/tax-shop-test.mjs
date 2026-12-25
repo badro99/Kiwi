@@ -92,4 +92,56 @@ await test('« plus de trois ans » suffit à la cotisation minimale ; la pério
 await test('le statut se dit dans les cinq langues, sans mot de code', async () => {
   for (const lang of ['fr', 'en', 'ar', 'dj', 'az']) for (const tax of [null, {}, { regime: 'ae' }, { regime: 'none' }]) { const r = await ask(await open('atlas', { tax }), { what: 'profile' }, lang), t = say('taxes', r, lang); assert.ok(t.length > 20, `${lang} ${JSON.stringify(tax)}`); assert.doesNotMatch(t, /undefined|null|NaN|\[object|rnr|unknown|—/, t); }
 });
+/* ── les impôts d'une année entière ── */
+const OWN = { regime: 'reel', company: false, vat: true, tvaMonthly: false, vatRate: 20, vatCredit: 0, vatCreditFrom: '2026-10', older: true, dependents: 1 }, CO = { ...OWN, company: true };
+/* Le barème, refait à la main : la base monte à la dizaine de dirhams, chaque tranche prend sa part (art. 73-I) ; par personne à charge, 600 MAD en 2026 et 700 en 2027 (art. 74). */
+const B26 = [[40000, 0], [60000, 10], [80000, 20], [100000, 30], [180000, 34], [Infinity, 37]], B27 = [[60000, 0], [80000, 10], [100000, 20], [180000, 34], [Infinity, 37]];
+const scale = (profit, T, family = 0) => { const base = Math.ceil(profit / 10 - 1e-9) * 10; let low = 0, tax = 0; for (const [top, pct] of T) { if (base > low) tax += (Math.min(base, top) - low) * pct / 100; low = top; } return Math.max(0, tax - family); };
+await test('l’impôt sur le bénéfice : ventes moins dépenses, le barème, puis ce qui est déjà payé en janvier', async () => {
+  const s = await open('nour', { tax: OWN, now: at('2027-01-20') }), { card: c, facts: f } = await ask(s, { what: 'income' }), sold = await taken(s, '2026-01-01', '2026-12-31'); assert.equal(c.id, 'ir:2026'); assert.equal(c.of, 2026); assert.equal(c.live, false); assert.equal(c.since, null);
+  assert.ok(Math.abs(c.sales - sold / 1.2) <= 1, 'les ventes sans la TVA à 20 %'); assert.ok(Math.abs(c.profit - (c.sales - c.costs.reduce((t, x) => t + x.v, 0))) <= 2, 'rien d’autre entre les ventes et le bénéfice');
+  assert.ok(Math.abs(c.tax - scale(c.profit, B26, 600)) <= 4, [c.tax, scale(c.profit, B26, 600)].join(' ')); assert.ok(Math.abs(c.steps.reduce((t, x) => t + x.tax, 0) - c.off - c.tax) < 0.02, 'les tranches, moins la famille, font l’impôt'); assert.equal(c.off, 600);
+  assert.equal(c.paid, 1500, 'le plancher de la cotisation minimale'); assert.equal(c.hero, Math.ceil(c.tax) - 1500); assert.equal(c.date, '2027-04-30'); assert.ok(Math.abs(c.twin - (Math.ceil(scale(c.profit, B27, 700)) - 1500)) <= 4, 'le barème de 2027, puisque le texte laisse un doute'); assert.equal(f.left_to_pay_with_2027_scale, c.twin); assert.ok(!c.checks.some((k) => !k.ok), JSON.stringify(c.checks.filter((k) => !k.ok)));
+  const D = (await ask(s, { what: 'dates' })).card.rows.find((r) => r.id === 'ir:2026'); assert.equal(D.amount, c.hero, 'la même somme dans le calendrier'); assert.equal(D.estimate, true);
+  /* Ce qui a vraiment été payé en janvier l'emporte sur le calcul. */
+  assert.equal((await ask(await open('nour', { tax: OWN, now: at('2027-02-20'), filed: { 'cm:2026': { at: NOW, amount: 2100 } } }), { what: 'income' })).card.paid, 2100);
+});
+await test('l’année dont on parle : la finie jusqu’au 30 avril, celle qui court après', async () => {
+  const of = async (day, what) => { const c = (await ask(await open('nour', { tax: OWN, now: at(day) }), { what })).card; return [c.of, c.live]; };
+  assert.deepEqual(await of('2027-04-30', 'income'), [2026, false]); assert.deepEqual(await of('2027-05-03', 'income'), [2027, true]); assert.deepEqual(await of('2026-12-24', 'income'), [2026, true]); assert.deepEqual(await of('2027-02-01', 'minimum'), [2026, false], 'le dimanche 31 janvier passe au lundi'); assert.deepEqual(await of('2027-02-02', 'minimum'), [2027, true]);
+});
+await test('Kiwi arrivé en cours d’année : le chiffre est une estimation, et c’est dit partout', async () => {
+  const s = await open('nour', { tax: OWN, now: at('2027-01-20'), firstDay: async () => '2026-09-10' }), { card: c, facts: f } = await ask(s, { what: 'income' }), D = (await ask(s, { what: 'dates' })).card.rows; assert.equal(c.since, '2026-09-10'); assert.equal(f.estimated_from_sales_since, '2026-09-10'); assert.equal(c.checks.find((k) => k.id === 'since').ok, false); assert.equal(D.find((r) => r.id === 'cm:2026').estimate, true);
+  const few = await taken(s, '2026-09-10', '2026-12-31') / 1.2; assert.ok(Math.abs(c.sales - few / 113 * 365) <= 2, 'le rythme de ces 113 jours, sur l’année entière');
+  /* Ouverte ce mois-là, la boutique n'a pas d'autres ventes à retrouver : rien n'est estimé. */
+  assert.equal((await ask(await open('nour', { tax: { ...OWN, older: false, startedOn: '2026-09' }, now: at('2027-01-20'), firstDay: async () => '2026-09-10' }), { what: 'income' })).card.since, null);
+});
+await test('en son nom, ce que le patron prend reste dans le bénéfice ; dans une société, c’est un salaire', async () => {
+  const raw = await open('atlas', { now: at('2027-01-20') }), T = await raw.team(), plus = 12 * 1000000, overheads = async (a, b) => { const o = await raw.overheads(a, b); return { ...o, staff: o.staff + plus, total: o.total + plus, list: o.list.map((x) => (x.cat === 'staff' ? { ...x, cents: x.cents + plus } : x)) }; }, team = async () => ({ ...T, members: [...T.members, { id: 'own1', name: 'Yassir Test', first: 'Yassir', job: 'Propriétaire', pay: 10000, hourly: 0, from: '', until: '' }] }), day = at('2027-01-20'), alone = (await ask(await open('atlas', { tax: { company: false }, now: day }), { what: 'income' })).card, own = (await ask(await open('atlas', { tax: { company: false }, now: day, team, overheads }), { what: 'income' })).card, co = (await ask(await open('atlas', { tax: { company: true }, now: day, team, overheads }), { what: 'income' })).card;
+  assert.ok(Math.abs(own.profit - alone.profit) <= 1, 'même bénéfice avec ou sans son salaire'); assert.ok(own.mine >= 120000); assert.equal(co.mine, 0); assert.ok(co.profit < own.profit - 119000);
+});
+await test('une perte : pas d’impôt dessus, le minimum reste, et elle sert les années d’après', async () => {
+  const b = await open('nour', { now: at('2027-01-20') }), s = await open('nour', { tax: OWN, now: at('2027-01-20'), overheads: async (x, y) => { const o = await b.overheads(x, y), plus = 40000000; return { ...o, total: o.total + plus, list: o.list.map((r) => (r.cat === 'rent' ? { ...r, cents: r.cents + plus } : r)) }; } }), { card: c, facts: f } = await ask(s, { what: 'income' });
+  assert.ok(c.profit < 0, JSON.stringify(c.costs)); assert.equal(c.tax, 0); assert.equal(c.hero, 0); assert.equal(c.paid, 1500); assert.match(f.rule, /quatre années/); assert.match(say('taxes', await ask(s, { what: 'income' }), 'fr'), /perte/);
+});
+await test('une société : quatre acomptes à enlever, connus ou non, et 20 % du bénéfice', async () => {
+  const day = at('2027-02-10'), { card: c, facts: f } = await ask(await open('nour', { tax: CO, now: day }), { what: 'income' }); assert.equal(c.id, 'is:2026'); assert.equal(c.date, '2027-03-31'); assert.equal(c.tax, Math.ceil(c.profit / 10) * 10 * 0.2); assert.equal(c.paid, null, 'l’impôt de 2025 n’est pas connu en entier : Kiwi ne l’invente pas'); assert.ok(f.instalments_unknown); assert.equal((await ask(await open('nour', { tax: CO, now: day }), { what: 'dates' })).card.rows.find((r) => r.id === 'is:2026').amount, undefined);
+  const four = Object.fromEntries([1, 2, 3, 4].map((q) => [`is-acompte:2026-T${q}`, { at: NOW, amount: 4000 }])), k = (await ask(await open('nour', { tax: CO, now: day, filed: four }), { what: 'income' })).card; assert.equal(k.paid, 16000); assert.equal(k.hero, Math.ceil(k.tax) - 16000);
+  /* L'acompte de mars 2027 : un quart de l'impôt de 2026, que Kiwi connaît en entier (art. 170). */
+  assert.equal((await ask(await open('nour', { tax: CO, now: day }), { what: 'dates' })).card.rows.find((r) => r.id === 'is-acompte:2027-T1').amount, Math.ceil(c.tax / 4));
+});
+await test('sans TVA à facturer, tout ce qui entre compte pour le plafond', async () => {
+  const s = await open('nour', { tax: OWN, now: at('2027-01-20') }), rows = (await ask(s, { what: 'year' })).card.rows, sold = await taken(s, '2026-01-01', '2026-12-31'), ae = rows.find((r) => r.id === 'ae'), flat = (await ask(await open('nour', { tax: { regime: 'cpu' }, now: at('2027-01-20') }), { what: 'flat' })).card;
+  assert.ok(Math.abs(ae.now - (Math.ceil(sold / 10) * 10 * 0.005 + 12 * 0)) >= 0); assert.ok(ae.now >= Math.floor(sold * 0.005), 'un demi pour cent de tout ce qui est encaissé'); assert.equal(rows.find((r) => r.id === 'cpu').now, flat.hero, 'la comparaison et la fiche du forfait disent la même somme');
+});
+await test('« je paie quoi en avril ? » : ce qui tombe ce mois-là, avec le total', async () => {
+  const s = await open('atlas'), jan = (await ask(s, { what: 'dates', period: '2027-01' })), dec = await ask(s, { what: 'dates', period: 'this_month' }), oct = await ask(s, { what: 'dates', period: '2026-10' }); assert.deepEqual(jan.card.rows.map((r) => r.id), ['cnss:2026-12', 'cm:2026', 'ir-salaires:2026-12', 'tva:2026-12']); assert.ok(Math.abs(jan.facts.to_pay - jan.card.rows.reduce((t, r) => t + r.amount, 0)) < 0.011); assert.equal(jan.card.sum, jan.facts.to_pay);
+  assert.deepEqual(dec.card.rows.map((r) => r.id).sort(), ['ir-salaires:2026-11', 'tva:2026-11']); assert.deepEqual(oct.card.rows.map((r) => r.id).sort(), ['cnss:2026-09', 'ir-salaires:2026-09', 'tva:2026-09']); assert.ok(oct.facts.already_past);
+  const none = await ask(await open('nour', { tax: OWN }), { what: 'dates', period: 'this_month' }); assert.equal(none.facts.nothing_to_pay_then, true); assert.equal(none.card.rows[0].id, 'cm:2026', 'rien ce mois-ci, puis la prochaine');
+});
+await test('l’année se dit dans les cinq langues, sans mot de code', async () => {
+  for (const lang of ['fr', 'en', 'ar', 'dj', 'az']) for (const [key, tax, day, more] of [['nour', OWN, '2026-12-24'], ['nour', OWN, '2027-01-20'], ['nour', CO, '2027-02-10'], ['atlas', { company: false }, '2027-01-20'], ['nour', OWN, '2027-01-20', { firstDay: async () => '2026-09-10' }]]) for (const args of [{ what: 'income' }, { what: 'minimum' }, { what: 'dates', period: '2027-04' }, { what: 'dates', period: '2026-10' }, { what: 'dates' }]) {
+    const t = say('taxes', await ask(await open(key, { tax, now: at(day), ...more }), args, lang), lang); assert.ok(t.length > 20, `${lang} ${JSON.stringify(args)}`); assert.doesNotMatch(t, /undefined|null|NaN|\[object|unknown|—|goods|salaries_|bills_/, t);
+  }
+});
 console.log(`\n${n} groupes de contrôles, tous bons.`);

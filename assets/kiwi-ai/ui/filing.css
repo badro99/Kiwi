@@ -1,0 +1,6 @@
+/* Kiwi AI · avant de déposer, et « c'est déposé » (filing.mjs). */
+.ver { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--up); } .ver .ic { width: 17px; height: 17px; } .ver.see { color: var(--warn); }
+.cks { display: grid; gap: 3px; } .cks h4 { margin-bottom: 5px; }
+.ck { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 0; font-size: 15px; line-height: 1.4; } .ck + .ck { border-top: 1px solid var(--line); } .ck > .ic { width: 20px; height: 20px; flex: none; color: var(--warn); } .ck > span { flex: 1; min-width: 0; text-wrap: pretty; } .ck.soft > .ic { color: var(--ink3); }
+.ck.ok { align-items: flex-start; padding-top: 10px; color: var(--ink2); } .ck.ok > .ic { margin-top: 1px; color: var(--up); }
+.tl.did .rn, .tl.did .td { opacity: .6; } .tl.did .rv .ic { color: var(--up); }

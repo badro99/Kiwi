@@ -37,11 +37,12 @@ export function writeTill(db, merchant, kind, rows) {
   if (menu) { const m = JSON.parse(menu.data); for (const i of m.items) if (by.has(i.id)) { if (kind === 'avail') i.avail = by.get(i.id); else i.price = by.get(i.id); } db.prepare('UPDATE menus SET data = ? WHERE merchant = ?').run(JSON.stringify(m), merchant); }
   if (cat) { const c = JSON.parse(cat.data); for (const p of c.products) if (by.has(p.id)) { if (kind === 'avail') p.archived = !by.get(p.id); else p.priceMAD = by.get(p.id); } db.prepare('UPDATE catalogs SET data = ? WHERE merchant = ?').run(JSON.stringify(c), merchant); }
 }
-export async function openPreview({ owner = true } = {}) {
+/* now : un autre jour que ce 24 décembre, pour voir l’écran d’un mois de janvier. */
+export async function openPreview({ owner = true, now = NOW } = {}) {
   const code = await build(), L = await localShops(), KEY = 'banc-apercu-kiwi-ai-secret-01', till = { delay: 900, mode: '', got: [] };
   const srv = http.createServer(async (q, r) => {
     const u = new URL(q.url, 'http://x');
-    if (u.pathname === '/api/agent/tool') { let s = ''; for await (const c of q) s += c; const b = JSON.parse(s), shop = await openShop(L.env, b.merchant, { now: NOW }), results = []; for (const c of b.calls) { try { results.push(await lookup(shop, c.name, c.args, b.lang, { owner, may: async () => true })); } catch (e) { console.error('✗', c.name, e); results.push({ ask: 'failed' }); } } r.setHeader('content-type', 'application/json'); return r.end(JSON.stringify({ ok: true, owner, results })); }
+    if (u.pathname === '/api/agent/tool') { let s = ''; for await (const c of q) s += c; const b = JSON.parse(s), shop = await openShop(L.env, b.merchant, { now }), results = []; for (const c of b.calls) { try { results.push(await lookup(shop, c.name, c.args, b.lang, { owner, may: async () => true })); } catch (e) { console.error('✗', c.name, e); results.push({ ask: 'failed' }); } } r.setHeader('content-type', 'application/json'); return r.end(JSON.stringify({ ok: true, owner, results })); }
     if (u.pathname === '/__till') {
       let s = ''; for await (const c of q) s += c; const b = JSON.parse(s); till.got.push(b); if (till.mode === 'refuse') { r.statusCode = 500; return r.end('{}'); }
       if (till.mode !== 'lost') setTimeout(() => writeTill(L.db, b.merchant, b.kind, b.rows), till.delay); return r.end('{}');
@@ -54,7 +55,7 @@ export async function openPreview({ owner = true } = {}) {
     /* La vraie boucle (recherches, masque, chiffres vérifiés) avec un faux modèle : ce que l'écran reçoit est ce qu'il recevra. */
     if (u.pathname === '/api/ai/chat') {
       let s = ''; for await (const c of q) s += c; const b = JSON.parse(s), play = script(b.q); P2.sent.push(b); if (play.status) { r.statusCode = play.status; return r.end('{}'); }
-      r.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8' }); const shop = await openShop(L.env, b.merchant, { now: NOW }), people = { clients: [...await shop.clients(), ...await shop.debtors()].map((c) => c.name), team: (await shop.team()).members.map((m) => m.name) };
+      r.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8' }); const shop = await openShop(L.env, b.merchant, { now }), people = { clients: [...await shop.clients(), ...await shop.debtors()].map((c) => c.name), team: (await shop.team()).members.map((m) => m.name) };
       try { await converse({ shop, W: (await words(shop)).card, people, owner, lang: b.lang, q: b.q, history: b.history || [], guess: b.guess, emit: (e) => r.write(`data: ${JSON.stringify(e)}\n\n`), look: (n, a) => lookup(shop, n, a, b.lang, { owner, may: async () => true }), run: async (m, p) => { P2.model.push({ q: b.q, body: JSON.stringify(p) }); return { stream: await play.f.run(m, p), model: m }; } }); } catch (e) { console.error('✗ chat', e.message); r.write('data: {"error":"failed"}\n\n'); } return r.end();
     }
     if (u.pathname === '/kiwi-ai.js') { r.setHeader('content-type', 'text/javascript; charset=utf-8'); return r.end(code); }
@@ -70,9 +71,9 @@ export async function openPreview({ owner = true } = {}) {
     box = box || await chrome.createBrowserContext(); const p = await box.newPage(), errors = []; p.on('pageerror', (e) => errors.push(String(e.stack || e).slice(0, 400))); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
     await p.setViewport(typeof view === 'string' ? SIZE[view] : view); await p.goto(base, { waitUntil: 'load' });
     if (ai != null) await p.evaluate((v) => localStorage.setItem('kiwiAiCloud', v), ai);
-    await p.evaluate((o) => window.KiwiAI.open({ ...o, host: o.host ? { save: async (kind, rows) => { const r = await fetch('/__till', { method: 'POST', body: JSON.stringify({ merchant: o.merchant, kind, rows }) }); if (!r.ok) throw new Error('refusé'); if (window.__stop) throw Object.assign(new Error('non'), { code: window.__stop }); }, page: (name) => { window.__page = name; } } : null }) && null, { host, pace, person, account, merchant: L.shops[shop].merchant, lang, dark, who, view: start, today: '2026-12-24' });
+    await p.evaluate((o) => window.KiwiAI.open({ ...o, host: o.host ? { save: async (kind, rows) => { const r = await fetch('/__till', { method: 'POST', body: JSON.stringify({ merchant: o.merchant, kind, rows }) }); if (!r.ok) throw new Error('refusé'); if (window.__stop) throw Object.assign(new Error('non'), { code: window.__stop }); }, page: (name) => { window.__page = name; } } : null }) && null, { host, pace, person, account, merchant: L.shops[shop].merchant, lang, dark, who, view: start, today: new Date(now).toISOString().slice(0, 10) });
     p.errors = errors; p.box = box; p.in = (fn, ...a) => p.evaluate(new Function('a', `const root = document.querySelector('kiwi-ai').shadowRoot, app = document.querySelector('kiwi-ai'); return (${fn})(root, app, ...a)`), a);
-    p.run = async (name, args, label) => { await p.evaluate(([n, a, l]) => document.querySelector('kiwi-ai').run(n, a, l), [name, args, label]); await p.settle(); };
+    p.run = async (name, args, label) => { await p.evaluate(([n, a, l]) => document.querySelector('kiwi-ai').asker.direct(n, a, l), [name, args, label]); await p.settle(); };
     /* Écrire dans la vraie boîte et envoyer, comme un doigt. */
     p.ask = async (text, wait = true) => { await p.in((root, app, t) => { app.input.value = t; app.grow(); app.form.requestSubmit(); }, text); if (wait) await p.settle(); };
     p.settle = async (ms = 900) => { await p.waitForFunction(() => { const r = document.querySelector('kiwi-ai').shadowRoot; return !r.querySelector('.mark.work, .wait'); }, { timeout: 20000 }).catch(() => errors.push('toujours en attente')); await new Promise((s) => setTimeout(s, ms)); };

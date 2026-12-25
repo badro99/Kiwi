@@ -1,38 +1,54 @@
-/* Kiwi AI · les impôts. Trois questions simples, puis une page qui dit : combien, quand, et comment payer moins
- * en restant dans la règle. */
+/* Kiwi AI · la page des impôts : combien, quand, et ce qu'il reste à faire avant de déposer.
+ *
+ * En haut, le prochain paiement et ceux des 45 jours qui viennent ; dessous, sa fiche ; à côté, toutes les dates.
+ * « C'est déposé » (filing.mjs) fait avancer le haut et les dates sans toucher à la fiche, où l'on peut annuler. */
 import { h, icon } from './dom.mjs';
 import { cardFor } from './cards.mjs';
 import { big, btn } from './parts.mjs';
 import { timeline, before } from './cards-tax.mjs';
 import { interview as talkTax } from './interview.mjs';
 
-const ASK = { ae: { what: 'auto_entrepreneur' }, tva: { what: 'vat' }, cnss: { what: 'cnss' }, 'ir-salaires': { what: 'cnss' }, cm: { what: 'minimum' } };
-/* La période d'une ligne se lit dans son nom : « tva:2026-11 », « ae:2026-T4 ». */
-const periodIn = (id) => { const m = /:(\d{4})-(?:(\d{2})|T([1-4]))$/.exec(id || ''); return m ? (m[2] ? `${m[1]}-${m[2]}` : `${m[1]}-q${m[3]}`) : null; };
-const argsFor = (r) => { const p = ASK[r.kind] && periodIn(r.id); return { ...(ASK[r.kind] || { what: 'dates' }), ...(p ? { period: p } : {}) }; };
+const ASK = { ae: { what: 'auto_entrepreneur' }, tva: { what: 'vat' }, cnss: { what: 'cnss' }, 'ir-salaires': { what: 'cnss' }, cm: { what: 'minimum' }, ir: { what: 'income' }, is: { what: 'income' } };
+/* La période d'une ligne se lit dans son nom : « tva:2026-11 », « ae:2026-T4 », « ir:2026 ». */
+const periodIn = (id) => { const m = /:(\d{4})(?:-(?:(\d{2})|T([1-4])))?$/.exec(id || ''); return m ? (m[2] ? `${m[1]}-${m[2]}` : m[3] ? `${m[1]}-q${m[3]}` : m[1]) : null; };
+const argsFor = (r) => { const p = periodIn(r.id); return { ...ASK[r.kind], ...(p ? { period: p } : {}) }; };
+const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10), byDate = (a, b) => (a.until < b.until ? -1 : a.until > b.until ? 1 : (b.amount || 0) - (a.amount || 0));
+
 export function taxView(x) {
-  const el = h('div', { class: 'taxes' });
+  const el = h('div', { class: 'taxes' }); let top = null, when = null, busy = 0;
+  const dates = async () => (await x.call([{ name: 'taxes', args: { what: 'dates' } }]))[0];
   async function load(pick) {
-    el.classList.add('wait');
-    const [D] = await x.call([{ name: 'taxes', args: { what: 'dates' } }]); if (D.ask === 'tax-profile-missing' || (D.card && (!D.card.regime || !D.card.rows.length))) return interview();
-    if (!D.card) { el.replaceChildren(h('p', { class: 'fine' }, x.say('taxes', D))); return; }
-    const rows = [...D.card.rows].sort((a, b) => (a.until < b.until ? -1 : a.until > b.until ? 1 : (b.amount || 0) - (a.amount || 0))), first = pick && rows.find((r) => r.kind === pick.kind && r.until === pick.until) || rows.find((r) => r.amount && !r.so_far) || rows[0];
-    const [main, year] = await x.call([{ name: 'taxes', args: argsFor(first) }, { name: 'taxes', args: { what: 'year' } }]);
-    el.classList.remove('wait'); const sum = rows.filter((r) => r.amount && r.until <= addDays(x.today, 45)).reduce((t, r) => t + r.amount, 0);
-    const slot = h('div', { class: 'slot' }, cardFor(main.card, x));
-    const open = async (r) => { slot.classList.add('wait'); const [m] = await x.call([{ name: 'taxes', args: argsFor(r) }]); slot.classList.remove('wait'); if (m.card) slot.replaceChildren(cardFor(m.card, x)); slot.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-    el.replaceChildren(h('section', { class: 'hero tx' }, h('div', { class: 'glow' }), h('div', { class: 'hl' }, h('h1', null, x.w('taxes')), h('div', { class: 'hn' }, h('small', null, x.w('next45')), h('strong', null, x.u.n(Math.round(sum)), h('span', null, x.cur))), h('p', { class: 'hd' }, before(first.until, x), ' ', h('span', { class: 'soft' }, first.amount ? x.w('nameIs', { a: x.u.name('due', first.kind), m: x.u.m(Math.round(first.amount)) }) : x.u.name('due', first.kind)))), coming(rows, x)),
-      h('div', { class: 'cols' }, h('div', { class: 'colA' }, D.card.left ? h('button', { type: 'button', class: 'card unfinished', onclick: () => interview() }, h('span', { class: 'ri' }, icon('checklist')), h('span', { class: 'rn' }, h('b', null, x.w('toFinish', { n: x.u.n(D.card.left) })), h('small', null, x.w('toFinishWhy'))), icon('chevron_right', 'flip')) : null, slot), h('div', { class: 'colB' }, h('section', { class: 'card tax' }, h('header', null, h('h3', null, x.w('datesTitle'))), timeline(rows.slice(0, 7), x, open)), year && year.card ? cardFor(year.card, x) : null, btn(x.w('changeAnswers'), { ic: 'tune', cls: 'wide', onclick: () => interview() }))));
+    if (pick && pick.ask) return interview(pick.ask, pick.id); const n = ++busy; el.classList.add('wait'); const D = await dates(); if (n !== busy) return;
+    const c = D.card; if (D.ask === 'tax-profile-missing' || (c && (!c.regime || !(c.rows.length + c.filed.length)))) return interview();
+    if (!c) { el.classList.remove('wait'); el.replaceChildren(h('p', { class: 'fine' }, x.say('taxes', D))); return; }
+    const rows = [...c.rows].sort(byDate), all = [...rows, ...c.filed.map((r) => ({ ...r, done: true }))], first = (pick && all.find((r) => r.id === pick.id)) || next(rows) || all[0], [main, year] = await fetchCard(first, { name: 'taxes', args: { what: 'year' } }); if (n !== busy) return;
+    el.classList.remove('wait'); const slot = h('div', { class: 'slot' }, cardFor(main, x));
+    const open = async (r) => { slot.classList.add('wait'); const [m] = await fetchCard(r); slot.classList.remove('wait'); if (m) slot.replaceChildren(cardFor(m, x)); slot.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); };
+    x.refiled = async () => { if (!el.isConnected) return; const E = await dates(); if (E.card && el.isConnected && when) { const t = hero(E.card), w = calendar(E.card, open); top.replaceWith(t); when.replaceWith(w); top = t; when = w; } };
+    top = hero(c); when = calendar(c, open);
+    el.replaceChildren(top, h('div', { class: 'cols' }, h('div', { class: 'colA' }, c.left ? h('button', { type: 'button', class: 'card unfinished', onclick: () => interview() }, h('span', { class: 'ri' }, icon('checklist')), h('span', { class: 'rn' }, h('b', null, x.w('toFinish', { n: x.u.n(c.left) })), h('small', null, x.w('toFinishWhy'))), icon('chevron_right', 'flip')) : null, slot), h('div', { class: 'colB' }, when, year ? cardFor(year, x) : null, btn(x.w('changeAnswers'), { ic: 'tune', cls: 'wide', onclick: () => interview() }))));
   }
+  /* La fiche d'une ligne : son calcul quand Kiwi en a un, sinon ce que c'est et quand. */
+  async function fetchCard(r, ...more) {
+    const own = !ASK[r.kind], R = await x.call([...(own ? [] : [{ name: 'taxes', args: argsFor(r) }]), ...more]), cards = R.map((y) => y.card || null), plain = { type: 'due', id: r.id, kind: r.kind, until: r.until, amount: r.amount || 0, filed: r.done ? { at: r.at || Date.parse(x.today) } : null };
+    return own ? [plain, ...cards] : [cards[0] && cards[0].type !== 'note' ? cards[0] : plain, ...cards.slice(1)];
+  }
+  const next = (rows) => rows.find((r) => r.amount && !r.so_far) || rows[0];
+  /* Le haut de la page : ce qui part dans les 45 jours, et le premier à payer. */
+  function hero(c) {
+    const rows = [...c.rows].sort(byDate), first = next(rows), soon = rows.filter((r) => r.amount && r.until <= addDays(x.today, 45)), sum = soon.reduce((t, r) => t + r.amount, 0);
+    return h('section', { class: 'hero tx' }, h('div', { class: 'glow' }), h('div', { class: 'hl' }, h('h1', null, x.w('taxes')), sum > 0 ? h('div', { class: 'hn' }, h('small', null, x.w(soon.some((r) => r.estimate) ? 'next45about' : 'next45')), h('strong', null, x.u.n(Math.round(sum)), h('span', null, x.cur))) : h('div', { class: 'hn' }, h('strong', { class: 'none' }, x.w(first ? 'nothing45' : 'allFiled'))),
+      first ? h('p', { class: 'hd' }, before(first.until, x), ' ', h('span', { class: 'soft' }, first.amount ? x.w('nameIs', { a: x.u.name('due', first.kind), m: x.u.m(Math.round(first.amount)) }) : x.u.name('due', first.kind))) : null), coming(soon, x));
+  }
+  const calendar = (c, open) => h('section', { class: 'card tax' }, h('header', null, h('h3', null, x.w('datesTitle'))), timeline([...[...c.rows].sort(byDate).slice(0, 7), ...c.filed.map((r) => ({ ...r, done: true }))].sort(byDate), x, open));
   /* L'entretien : une question par écran, des mots de tous les jours, jamais un sigle seul. */
-  function interview() { el.classList.remove('wait'); el.replaceChildren(talkTax(x, () => load())); }
+  function interview(at, id) { busy++; el.classList.remove('wait'); el.replaceChildren(talkTax(x, () => load(id ? { id } : null), { at, once: !!at && at !== 'recap' })); }
   load.el = el; return { el, load };
 }
 /* Ce qui tombe, date par date : la hauteur dit le montant. */
 function coming(rows, x) {
-  const by = new Map(); for (const r of rows) if (r.amount && r.until <= addDays(x.today, 45)) by.set(r.until, (by.get(r.until) || 0) + r.amount);
+  const by = new Map(); for (const r of rows) by.set(r.until, (by.get(r.until) || 0) + r.amount);
   const L = [...by].slice(0, 5); if (L.length < 2) return null; const top = Math.max(...L.map((a) => a[1]));
   return h('div', { class: 'day db' }, L.map(([d, v], i) => h('div', { class: 'dc' }, h('b', null, x.u.n(Math.round(v))), h('i', { style: { height: Math.max(4, v / top * 100) + '%', '--d': i * 70 + 'ms' } }), h('small', null, `${+d.slice(8)} ${x.mon(d)}`))));
 }
-const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 export { big };

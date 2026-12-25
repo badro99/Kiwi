@@ -13,7 +13,7 @@
  * (functions/api/agent/), les écrans et le calculateur public.
  * Preuves : tools/kiwi-ai/tax-ma-test.mjs (cas refaits à la main). */
 
-export const READ_ON = '2026-12-24';
+export const READ_ON = '2026-12-24', LAST_LAW = 2027;   /* la dernière loi de finances lue : au-delà, les taux se vérifient */
 export const SOURCES = {
   cgi: { title: 'Code général des impôts 2026 (DGI)', url: 'https://www.finances.gov.ma/Publication/dgi/2025/CGI-2026-FR.pdf' },
   lf27: { title: 'Loi de finances 2027, loi 60-26, BO 7568 bis du 11 décembre 2026', url: 'https://www.finances.gov.ma/Publication/db/2027/BO_7568-bis_Fr.pdf' },
@@ -343,13 +343,15 @@ export function profitYear({ day, company = false, turnoverCents, profitCents, d
 
 /* Quel régime coûte le moins cher pour CETTE boutique ? Chiffre d'affaires, marge, carte, personnes à charge.
    Ne remplace pas un comptable : il compare l'impôt, pas les obligations (chacun porte les siennes dans `needs`). */
-export function compareRegimes({ day, family, activity, turnoverCents, cardCents = 0, profitCents, dependents = 0, monthsOpen = null }) {
+export function compareRegimes({ day, family, activity, turnoverCents, grossCents, cardCents = 0, profitCents, dependents = 0, monthsOpen = null }) {
   const out = [], service = family === 'service', t = int(turnoverCents);
+  /* L'auto-entrepreneur et le forfait ne facturent pas la TVA : aux mêmes prix, tout ce qui entre est leur chiffre d'affaires. */
+  const g = grossCents == null ? t : int(grossCents), gc = t ? Math.round(int(cardCents) * g / t) : 0;
   const ae = val(service ? 'ae.service' : 'ae.commerce', day), cpuCap = val('cpu.plafond', day)[service ? 'service' : 'commerce'];
-  const base = roundBase(afterCard(t, cardCents, day).base), aeTax = share(base, ae.rate);
-  out.push({ id: 'ae', open: t <= ae.cap, capCents: ae.cap, dueCents: roundPay(aeTax + healthDuty(aeTax, day).yearCents) });
-  const cpu = cpuYear({ day, items: [{ activity, turnoverCents: t, cardCents }] });
-  out.push({ id: 'cpu', open: t <= cpuCap, capCents: cpuCap, dueCents: cpu.dueCents });
+  const base = roundBase(afterCard(g, gc, day).base), aeTax = share(base, ae.rate);
+  out.push({ id: 'ae', open: g <= ae.cap, capCents: ae.cap, dueCents: roundPay(aeTax + healthDuty(aeTax, day).yearCents) });
+  const cpu = cpuYear({ day, items: [{ activity, turnoverCents: g, cardCents: gc }] });
+  out.push({ id: 'cpu', open: g <= cpuCap, capCents: cpuCap, dueCents: cpu.dueCents });
   const rnsCap = val('rns.plafond', day)[service ? 'service' : 'commerce'];
   out.push({ id: 'rns', open: t <= rnsCap, capCents: rnsCap, dueCents: profitYear({ day, turnoverCents: t, profitCents, dependents, monthsOpen, cardCents, simplified: true }).dueCents });
   out.push({ id: 'rnr', open: true, capCents: null, dueCents: profitYear({ day, turnoverCents: t, profitCents, dependents, monthsOpen }).dueCents });
