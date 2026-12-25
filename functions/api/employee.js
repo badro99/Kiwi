@@ -1,4 +1,4 @@
-import { codeDocument, staffMemberId } from '../auth/_staff-codes.js';
+import { codeDocument, staffMemberId, endedStaff } from '../auth/_staff-codes.js';
 import { teamRemovedIds } from '../auth/_team-left.js';
 import { paidStayOn } from './_paid-stay.js';
 // /api/employee — private mobile employee/service app bridge.
@@ -153,6 +153,7 @@ async function liveEmployee(request, env) {
       const revision = await employeeAuthRevision(env, session.merchant, session.staffId, expected);
       if (!revision.ok || Math.max(0, Math.round(Number(session.av) || 0)) !== revision.version) return null;
     }
+    if (pin && (await endedStaff(env, session.merchant)).has(String(pin.id))) return null;   // dernier jour passé (_staff-codes.js)
     if (pin) pin.memberId = await staffMemberId(env, session.merchant, await codeDocument(env, session.merchant, 'team', team), pin);
     return pin ? { session, pin } : null;
   } catch (_) { return null; }

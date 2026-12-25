@@ -424,6 +424,39 @@ await ok('a code the server can no longer read: the person is known by their nam
   await plan('karim', [...TEAM(), person('twin', 'Karim', 'Caissier', { pinCode: CODE.twin, password: CODE.twin })]); unread('karim'); unread('twin'); at(AFTER);
   assert.equal(await opens('twin'), true, 'neither can be told apart: nobody who stays is shut out');
 });
+await ok('a code changed from the support console, which their card does not know: it stops all the same', async () => {
+  /* admin/_pin-change.js changes the code row alone when it cannot tell whose it is: the card keeps the old code. */
+  const recode = async (id, code = newCode()) => { CODE['new-' + id] = code; f.sql.prepare('UPDATE staff_pins SET pin = ? WHERE id = ?').run(await hashStaffCode(f.env, M, code), 'st-' + id); };
+  await plan(); await recode('karim');
+  assert.ok(await opens('new-karim'), 'before the last day');
+  at(AFTER);
+  assert.deepEqual([await opens('new-karim'), await opens('amal'), await opens('boss')], [false, true, true], 'once it is over');
+  assert.deepEqual(await names(), ['Amal', 'Badia']);
+
+  at('2026-12-20T12:00'); let doc = await start(); await recode('karim');
+  await post(oldApp({ ...doc, members: without(doc, 'karim'), removed: [{ id: 'karim', ts: NOW }] }));
+  assert.equal(await opens('new-karim'), false, 'removed today');
+
+  const twin = () => person('twin', 'Karim', 'Caissier', { pinCode: CODE.twin, password: CODE.twin });
+  await plan('karim', [...TEAM(), twin()]); await recode('karim'); at(AFTER);
+  assert.deepEqual([await opens('new-karim'), await opens('twin')], [false, true], 'a colleague of the same name keeps their own');
+  await plan('karim', [...TEAM(), twin()]); await recode('karim'); await recode('twin'); at(AFTER);
+  assert.ok(await opens('new-twin'), 'neither can be told apart: nobody who stays is shut out');
+
+  at('2026-12-20T12:00'); doc = await start(); await recode('karim'); await recode('amal', CODE.karim);
+  await post({ ...doc, members: without(doc, 'karim').map((m) => (m.id === 'amal' ? { ...m, pinCode: CODE.karim, password: CODE.karim } : m)), removed: [{ id: 'karim', ts: NOW }], former: [] });
+  assert.deepEqual([(await door('karim')).staff.name, await opens('new-karim')], ['Amal Test', false], 'the code on their card is a colleague\'s now: that one stays, their real one goes');
+});
+await ok('an employee phone signed in long ago, when a session still named the code row, closes too', async () => {
+  const phone = async () => (await employeeGet({ env: f.env, request: await employeeRequest('st-karim') })).status;
+  await plan();
+  assert.equal(await phone(), 200, 'before');
+  at(AFTER);
+  assert.equal(await phone(), 401);
+  at('2026-12-20T12:00'); const doc = await start();
+  await post(oldApp({ ...doc, members: without(doc, 'karim'), removed: [{ id: 'karim', ts: NOW }] }));
+  assert.equal(await phone(), 401, 'removed today');
+});
 await ok('a team document nobody can read shuts nobody out, and a silent database refuses a list instead of guessing', async () => {
   await plan(); at(AFTER);
   f.sql.prepare("UPDATE store_docs SET data = '{\"accessEnds\" broken' WHERE feature = 'team'").run();

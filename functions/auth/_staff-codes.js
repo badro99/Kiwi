@@ -141,26 +141,33 @@ async function lookup(env, merchants, code) {
   return rows.filter((row) => !over.get(row.merchant).has(row.id));
 }
 const nameOf = (m) => Catalog.normRole(`${m.firstName || ''} ${m.lastName || ''}`);
-/* Ce que tiennent ces personnes : leurs codes, sous toutes leurs empreintes, et les noms de qui n'en a pas de lisible. */
-async function codesOf(env, merchant, people) {
-  const pins = new Set(), unread = new Set();
+/* Pour chacun, les lignes qui portent son code, sous toutes ses empreintes. Aucune : son code n'est plus lisible, ou il a été
+ * changé sans que sa fiche le sache (admin/_pin-change.js, quand la console ne retrouve pas le membre). */
+async function rowsByCode(env, merchant, people, rows) {
+  const out = [];
   for (const member of (await codeDocument(env, merchant, 'team', { members: people })).members) {
-    const code = String(member.pinCode || member.password || '').trim();
-    if (valid(code)) [code, ...await pinHashes(env, merchant, code)].forEach((pin) => pins.add(pin)); else unread.add(nameOf(member));
+    const code = String(member.pinCode || member.password || '').trim(), pins = valid(code) ? [code, ...await pinHashes(env, merchant, code)] : [];
+    out.push({ name: nameOf(member), rows: rows.filter((row) => pins.includes(row.pin)) });
   }
-  return { pins, unread };
+  return out;
 }
-/* Les lignes staff_pins de ces personnes : celles qui portent leur code, ou leur nom quand ce code n'est plus lisible.
- * Jamais une ligne de propriétaire (un salarié a pu recevoir les mêmes quatre chiffres, et le patron resterait dehors),
- * ni celle de quelqu'un qui reste (`staying`) : la même personne réinscrite, un collègue qui a repris le code, un homonyme. */
+/* Les lignes staff_pins de ces personnes : celles qui portent leur code, sinon celles à leur nom. Jamais une ligne de
+ * propriétaire (un salarié a pu recevoir les mêmes quatre chiffres, et le patron resterait dehors), ni celle de quelqu'un
+ * qui reste (`staying`) : la même personne réinscrite, un collègue qui a repris le code, un homonyme. Un homonyme sans
+ * ligne à son code tient peut-être n'importe laquelle à leur nom : dans le doute, qui reste garde la sienne. */
 export async function staffRowsOf(env, merchant, people, staying) {
   if (!people.length) return [];
-  const theirs = await codesOf(env, merchant, people);
   const rows = ((await env.DB.prepare('SELECT id, pin, name, role FROM staff_pins WHERE merchant = ?').bind(merchant).all()).results || [])
-    .map((row) => ({ ...row, name: Catalog.normRole(row.name) }))
-    .filter((row) => !Catalog.ownerTitle(row.role) && (theirs.pins.has(row.pin) || theirs.unread.has(row.name)));
-  const names = new Set(rows.map((row) => row.name)), kept = await codesOf(env, merchant, staying.filter((m) => names.has(nameOf(m))));
-  return rows.filter((row) => !kept.pins.has(row.pin) && (theirs.pins.has(row.pin) || !kept.unread.has(row.name))).map((row) => String(row.id));
+    .filter((row) => !Catalog.ownerTitle(row.role)).map((row) => ({ ...row, name: Catalog.normRole(row.name) }));
+  const named = (p) => (p.name ? rows.filter((row) => row.name === p.name) : []);
+  const theirs = await rowsByCode(env, merchant, people, rows), names = new Set(theirs.flatMap((p) => [...p.rows, ...named(p)]).map((row) => row.name));
+  const others = await rowsByCode(env, merchant, staying.filter((m) => names.has(nameOf(m))), rows);
+  const kept = new Set(others.flatMap((p) => p.rows)), unsure = new Set(others.filter((p) => !p.rows.length).flatMap(named));
+  const gone = theirs.flatMap((p) => {
+    const own = p.rows.filter((row) => !kept.has(row));
+    return own.length ? own : named(p).filter((row) => !kept.has(row) && !unsure.has(row));
+  });
+  return [...new Set(gone.map((row) => String(row.id)))];
 }
 /* Celles de qui a passé son dernier jour (_team-left.js), tant qu'aucun enregistrement ne l'a sorti de l'équipe.
  * `accessEnds` n'est écrit que si quelqu'un a un départ prévu : pour toutes les autres boutiques, une lecture qui ne
