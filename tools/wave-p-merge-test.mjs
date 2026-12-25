@@ -7,7 +7,7 @@ const fc = createRequire(new URL('../app/package.json', import.meta.url))('fast-
 const read = p => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const ctx = vm.createContext({ console, Date, Math, JSON, Set, Map, document:{ addEventListener(){} }, addEventListener(){}, setTimeout(){}, localStorage:{getItem(){return 'en';}}, Kiwi:{} });
 ctx.window = ctx;
-for (const file of ['assets/field-merge.js', 'assets/planning-core.js', 'assets/team/merge.js', 'assets/reservations.js', 'assets/floorplan-core.js']) vm.runInContext(read(file), ctx);
+for (const file of ['assets/field-merge.js', 'assets/planning-core.js', 'assets/team/former.js', 'assets/team/merge.js', 'assets/reservations.js', 'assets/floorplan-core.js']) vm.runInContext(read(file), ctx);
 const M = ctx.KiwiFieldMerge, P = ctx.KiwiPlanningCore, R = ctx.KiwiReservations;
 const TeamMerge = ctx.Kiwi.__teamMerge; // captured now: a later case swaps ctx.Kiwi for a toast stub
 const clone = x => JSON.parse(JSON.stringify(x));

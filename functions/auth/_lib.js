@@ -2,9 +2,10 @@ import { employeeRoleOpensReceptionView } from './_reception.js';
 import { employeeWorksFloor } from './_floor.js';
 export { employeeWorksFloor };
 import { deadlineFetch } from '../../assets/request-deadline.mjs';
-import { codeDocument, matchingStaffCodes, accountStaffCodes, hashStaffCode } from './_staff-codes.js'; import { keepDashboardDepartments } from './_dashboard-door.js';   // Manager · Caisse : la caisse, pas le tableau de bord
+import { codeDocument, matchingStaffCodes, accountStaffCodes, endedStaff, hashStaffCode } from './_staff-codes.js'; import { keepDashboardDepartments } from './_dashboard-door.js';   // Manager · Caisse : la caisse, pas le tableau de bord
 import { canonicalCode } from '../api/_rules-staff-credential.js';
 import { hmacKey } from './_crypto.js';
+import { teamRemovedIds } from './_team-left.js';
 import { LIMIT_MAX_FAILS, LIMIT_STORE_MAX_FAILS, PIN_COOLDOWN_MS, limitReserve, limitRelease, limitClear } from './_limiter.js';
 export { targetKey, limitCheck, limitFail, limitClear, limitReserve, limitRelease, rateLimitUnavailable } from './_limiter.js';
 import Catalog from '../../assets/permissions-catalog.js';   // LA liste des intitulés de propriétaire (OWNER_TITLE_LIST)
@@ -1498,12 +1499,8 @@ export async function entitledMerchant(request, env, asked, opts) {
   return Object.hasOwn(DEMO_MERCHANTS, asked) ? /** @type {import('../../types/tenant').MerchantSlug | ''} */ (asked) : '';
 }
 
-/* Ids retirés du document `team` (pierres tombales `removed: [{ id, ts }]`,
- * voir assets/team.js et keepTeamTombstones dans functions/api/store.js). */
-export function teamRemovedIds(teamDoc) {
-  const list = teamDoc && Array.isArray(teamDoc.removed) ? teamDoc.removed : [];
-  return new Set(list.map((r) => String((r && r.id) || '')).filter(Boolean));
-}
+/* Ids partis de l'équipe : retirés, ou dernier jour passé (_team-left.js). */
+export { teamRemovedIds };
 
 /* A signed employee cookie is not enough on its own: the member must still be
  * present in this store's Team document. This helper is intentionally exported
@@ -1658,7 +1655,10 @@ export async function faceMarkState(request, env, access) {
   for (const row of rows) {
     if (/^\d{4}$/.test(row.pin || '')) row.pin = await hashStaffCode(env, row.merchant, row.pin);
   }
-  const dash = rows.filter((r) => faceAccessTier(r.role));
+  let dash = rows.filter((r) => faceAccessTier(r.role));
+  try {   // dernier jour passé : comme retiré
+    for (const m of new Set(dash.map((r) => r.merchant))) { const over = await endedStaff(env, m); dash = dash.filter((r) => !over.has(String(r.id))); }
+  } catch (_) { return { status: 'unavailable' }; }
   if (!dash.some((r) => faceAccessTier(r.role) === access)) return { status: 'no-such-access' };
   const list = dash.map((r) => [String(r.id || ''), normEmployeeRole(r.role), String(r.merchant || ''), String(r.pin || '')]);
   list.sort((a, b) => {

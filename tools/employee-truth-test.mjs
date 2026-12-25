@@ -229,6 +229,7 @@ let saraCookie = '';
   const state = readFileSync(path.join(ROOT, 'assets/team/member-state.js'), 'utf8');
   const fillFields = state.match(/  function fillFields\(m, full\) \{[\s\S]*?\n  \}\n/)[0];
   const ctx = vm.createContext({ window: {} });
+  vm.runInContext(readFileSync(path.join(ROOT, 'assets/team/former.js'), 'utf8'), ctx);
   vm.runInContext([
     'const REMOVED_CAP = 200;',
     'const LOCK_KEY_RE = /^(week|fortnight|month):\\d{4}-\\d{2}-\\d{2}:\\d{4}-\\d{2}-\\d{2}$/;',
@@ -252,7 +253,16 @@ let saraCookie = '';
   const scoped = scope({ members: [a, b], removed: [{ id: 'b', ts: 1 }], hours: {}, shifts: {}, planning: {}, locks: {} }, '');
   ok('scopeTeamDoc écarte les salariés tombés', scoped.members.length === 1 && scoped.members[0].id === 'a');
   ok('le document renvoyé à l’hôte déclare `removed` comme non vide (sinon refused-empty)', /isEmpty: \(d\) => !d \|\| !\(\(d\.members && d\.members\.length\) \|\| \(d\.removed && d\.removed\.length\)\)/.test(SRC));
-  ok('la suppression écrit la pierre tombale', /kt-confirm-delete[\s\S]{0,900}removedByVenue\[venueType\] = mergeRemoved\(/.test(SRC));
+  {
+    const page = { __kiwiTeamV2: { byVenue: { v: [{ ...a }, { ...b }] }, hoursByVenue: { v: {} }, shiftsByVenue: { v: { a: { '2026-10-09': { start: '09:00', end: '17:00' } } } }, removedByVenue: {}, formerByVenue: {} }, KiwiPlanningCore: { storeToday: () => '2026-10-06' } };
+    const box = vm.createContext({ window: page });
+    vm.runInContext(readFileSync(path.join(ROOT, 'assets/team/former.js'), 'utf8'), box);
+    vm.runInContext(['const REMOVED_CAP = 200; function saveCustomTeams() {}', grab('function cleanRemoved('), grab('function mergeRemoved('), grab('function roster('),
+      'const storeToday = () => window.KiwiPlanningCore.storeToday();', grab('function leave('), 'this.leave = leave;'].join('\n'), box);
+    box.leave('v', 'a', '2026-10-06');
+    ok('la suppression écrit la pierre tombale', page.__kiwiTeamV2.removedByVenue.v.length === 1 && page.__kiwiTeamV2.removedByVenue.v[0].id === 'a' && page.__kiwiTeamV2.byVenue.v.map((m) => m.id).join() === 'b');
+    ok('…et ses services à venir quittent le planning', !page.__kiwiTeamV2.shiftsByVenue.v.a);
+  }
 }
 
 /* ── 5. Côté écran de l'employé ───────────────────────────────────────────── */

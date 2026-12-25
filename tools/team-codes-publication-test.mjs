@@ -26,6 +26,7 @@ import vm from 'node:vm';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import Former from '../assets/team/former.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { onRequestGet: storeGet, onRequestPost: storePost } = await import(pathToFileURL(path.join(ROOT, 'functions/api/store.js')).href);
@@ -38,6 +39,7 @@ CREATE TABLE accounts (id TEXT PRIMARY KEY, email TEXT, business TEXT, salt TEXT
 CREATE TABLE merchant_config (merchant TEXT PRIMARY KEY, features TEXT, plan TEXT, type TEXT, account_id TEXT, name TEXT, status TEXT, till_epoch INTEGER NOT NULL DEFAULT 0, updated_ts INTEGER);
 CREATE TABLE store_docs (merchant TEXT, feature TEXT, data TEXT, rev INTEGER, updated_ts INTEGER, PRIMARY KEY (merchant, feature));
 CREATE TABLE session_locks (sid TEXT PRIMARY KEY, account_id TEXT NOT NULL, locked_ts INTEGER NOT NULL);
+CREATE TABLE session_tiers (sid TEXT PRIMARY KEY, account_id TEXT NOT NULL, tier TEXT NOT NULL, staff_id TEXT, updated_ts INTEGER NOT NULL);
 CREATE TABLE staff_pins (id TEXT PRIMARY KEY, merchant TEXT, pin TEXT, name TEXT, role TEXT, created_ts INTEGER);
 CREATE TABLE employee_auth_versions (merchant TEXT NOT NULL, member_id TEXT NOT NULL, auth_version INTEGER NOT NULL DEFAULT 0, pin_digest TEXT NOT NULL, updated_ts INTEGER NOT NULL, PRIMARY KEY (merchant, member_id));
 CREATE TABLE pair_attempts (ip TEXT PRIMARY KEY, fails INTEGER, first_ts INTEGER, blocked_until INTEGER);
@@ -109,10 +111,11 @@ function load(disk, opt = {}) {
   window.window = window;
   new Function('window', 'document', 'localStorage', 'fetch', 'setTimeout', 'clearTimeout', read('assets/cloud-doc.js'))(window, document, localStorage, page.fetch, page.setTimeout, page.clearTimeout);
   new Function('window', 'globalThis', read('assets/field-merge.js'))(window, window);
+  window.KiwiTeamFormer = Former;
   if (opt.merge) { window.Kiwi = {}; new Function('window', read('assets/team/merge.js'))(window); }
   const sandbox = { window, document, localStorage, console, setTimeout: page.setTimeout, clearTimeout: page.clearTimeout, Date, Math, JSON, Object, Array, Number, String, Promise, Set, Map, Error, Event: class { constructor(t) { this.type = t; } } };
   vm.runInNewContext(read('assets/team/member-state.js'), sandbox, { filename: 'member-state.js' });
-  const identity = (d) => ({ fieldEdits: {}, members: [], removed: [], hours: {}, shifts: {}, planning: {}, locks: {}, ...(d || {}) });
+  const identity = (d) => ({ fieldEdits: {}, members: [], former: [], removed: [], hours: {}, shifts: {}, planning: {}, locks: {}, ...(d || {}) });
   const ms = window.KiwiTeamParts.memberState.create({
     fetchDeadline: (url, opts) => page.fetch(url, opts), teamKey: () => 'v1', teamVenueKey: () => 'v1', teamSlug: () => SHOP,
     memberBelongsToStore: () => true, scopeTeamDoc: identity, persistableTeamKey: () => true, memberFullName: (m) => m.firstName || '',

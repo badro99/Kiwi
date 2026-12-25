@@ -1,7 +1,7 @@
 /* Owner: rosterList. Exports create() through KiwiTeamParts.rosterList.
  * Window reads: KiwiRoles, KiwiVenue, __kiwiTeamV2.
  * Instance exports: memberMatchesFilters, rerenderProfilesGrid, renderHeader, roster, daySnapshot, planningDay, bookingCoverage, labour, setActiveTab.
- * lexical imports: memberFullName, jobName, t, teamKey, getMembers, getHours, getShifts, toISO, memberDutyStatus, liveMember, normShift, hhmmToMin, addDays, fromISO, payrollFigures, renderMembersTable, esc, trLang, tradeKey, todayLongLabel, svgIcon, activeFilters, IC.
+ * lexical imports: memberFullName, jobName, t, teamKey, getMembers, getFormer, getHours, getShifts, toISO, memberDutyStatus, liveMember, normShift, hhmmToMin, addDays, fromISO, payrollFigures, renderMembersTable, esc, trLang, tradeKey, todayLongLabel, svgIcon, activeFilters, IC.
  * Mutable persistence and credential knowledge belong only to memberState. */
 (function () {
   'use strict';
@@ -14,6 +14,7 @@
     t,
     teamKey,
     getMembers,
+    getFormer,
     getHours,
     getShifts,
     toISO,
@@ -115,8 +116,9 @@
     try {
       dayKey = /^\d{4}-\d{2}-\d{2}$/.test(String(dayKey || '')) ? String(dayKey) : toISO(new Date());
       const venue = window.KiwiVenue?.getCurrentVenueData?.() || {};
-      const key = teamKey(venue), members = getMembers(key) || [];
+      const key = teamKey(venue);
       const realised = getHours(key) || {}, shifts = getShifts(key) || {};
+      const members = window.KiwiPayRule.paidPeople(getMembers(key) || [], getFormer(key), realised, [dayKey]);
       return members.map((m) => {
         const shift = normShift((shifts[m.id] || {})[dayKey]);
         let plannedHours = 0;
@@ -166,14 +168,15 @@
       const venue = window.KiwiVenue?.getCurrentVenueData?.() || {};
       const key = teamKey(venue), members = getMembers(key) || [], shifts = getShifts(key) || {};
       const start = new Date(+startAt || 0), currentDay = toISO(start), previousDay = toISO(addDays(fromISO(currentDay), -1));
-      const days = [previousDay, currentDay], currentConfigured = members.some((m) => Object.prototype.hasOwnProperty.call(shifts[m.id] || {}, currentDay));
+      const here = (m, day) => !m.lastDay || day <= m.lastDay;   // un service prévu après son dernier jour ne compte plus
+      const days = [previousDay, currentDay], currentConfigured = members.some((m) => here(m, currentDay) && Object.prototype.hasOwnProperty.call(shifts[m.id] || {}, currentDay));
       const floor = members.filter((m) => {
         const role = m.role || m.function || m.department || '';
         return window.KiwiRoles?.isService ? window.KiwiRoles.isService(role) : /serveur|service|salle|rang|ma[iî]tre|barista|barman|accueil|h[oô]te|manager|propri[eé]taire|staff|[eé]quipier/i.test(role);
       });
       const covered = floor.filter((m) => days.some((day) => {
         const shift = normShift((shifts[m.id] || {})[day]);
-        if (!shift || shift.off) return false;
+        if (!shift || shift.off || !here(m, day)) return false;
         const a = fromISO(day), from = hhmmToMin(shift.start), to = hhmmToMin(shift.end);
         a.setHours(Math.floor(from / 60), from % 60, 0, 0);
         const z = new Date(a); z.setMinutes(z.getMinutes() + (to > from ? to - from : 1440 - from + to));
@@ -183,14 +186,19 @@
     } catch (_) { return { configured: false, members: [] }; }
   }
 
-  function labour(days) {
+  /* Ce que l'équipe coûte sur ces jours, avec ceux qui l'ont quittée : leurs mois travaillés gardent leur coût.
+     `here` : l'équipe d'aujourd'hui seule, pour ce que coûtent les mois à venir. `monthBase` : ces jours étant un mois
+     entier, ses salaires de base, complets pour qui reste et jusqu'à son dernier jour pour qui s'en va. */
+  function labour(days, here) {
     const venue = window.KiwiVenue?.getCurrentVenueData?.() || null;
     if (!venue) return null;
-    const members = getMembers(teamKey(venue));
+    const key = teamKey(venue), members = getMembers(key), people = here ? members : [...members, ...getFormer(key)];
     const list = (Array.isArray(days) ? days : []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
-    const f = payrollFigures(members, teamKey(venue), { days: list });
+    const pay = (who) => payrollFigures(who, key, { days: list }), f = pay(people);
     if (!f.salaried && !f.rated) return null;
+    const leaving = people.filter((m) => m.lastDay);
     return { baseDue: f.baseDue, variablePay: f.variablePay, baseMass: f.baseMass, share: f.share,
+      monthBase: leaving.length ? pay(people.filter((m) => !m.lastDay)).baseMass + pay(leaving).baseDue : f.baseMass,
       salaried: f.salaried, rated: f.rated, members: members.length, totalHours: f.totalHours };
   }
 

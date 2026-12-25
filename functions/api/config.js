@@ -30,6 +30,7 @@ import { pollMode } from './_poll-mode.js';
 // fails the build if a code finds its way back in.
 
 import { validZone, DEFAULT_ZONE, DEFAULT_CUTOFF } from './_business-day.js';
+import { endedStaff } from '../auth/_staff-codes.js';
 import {
   json, activeAccountSession, slugMerchant, accountSlug, isOperator, isTillFor,
   employeeRoleOpensTill,
@@ -369,7 +370,8 @@ export async function onRequestGet(context) {
       // Older databases may still contain waiter/kitchen rows. Never send them
       // to a till: employee login remains available through the separate
       // private employee-access roster.
-      pins = (rows.results || []).filter((row) => employeeRoleOpensTill(row.role));
+      const ended = await endedStaff(env, merchant).catch(() => new Set());   // dernier jour passé : plus dans la liste de la caisse, donc plus de code hors ligne (base muette : un nom de trop, jamais une liste vide)
+      pins = (rows.results || []).filter((row) => employeeRoleOpensTill(row.role) && !ended.has(row.id));
       const access = await env.DB.prepare(
         "SELECT 1 AS configured FROM store_docs WHERE merchant = ? AND feature = 'employee-access' LIMIT 1"
       ).bind(merchant).first();

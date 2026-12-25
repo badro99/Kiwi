@@ -110,6 +110,18 @@
     });
     return member;
   }
+  /* Ce que la fiche ne montre pas. La paie garde son passé : ce qui valait avant le mois choisi dans « À partir de »
+     (`payFrom`, '' : depuis le début) reste. Si le gérant n'a touché ni la paie ni le mois, rien n'est écrit, pas même une
+     liste vide : datée d'ici, elle effacerait l'augmentation donnée sur un autre appareil. Après keepUntouched, sur les
+     montants définitifs. */
+  function keepPast(member, data, st, prev, payRule) {
+    if (prev && Object.hasOwn(prev, 'lastDay')) member.lastDay = prev.lastDay;
+    const had = prev && prev.payHistory, changed = !prev || !payRule.samePay(prev, member);
+    const from = changed || data.payFrom !== st.opened?.data?.payFrom ? data.payFrom : null;
+    const steps = (from == null ? had : payRule.setPay(prev || {}, member, from).payHistory) || [];
+    if (changed || JSON.stringify(steps) !== JSON.stringify(had || [])) member.payHistory = steps; else if (had) member.payHistory = had;
+    return member;
+  }
   /* « Gérer les articles depuis la caisse » une fois Équipe › Droits activé :
      le droit catalog.till du catalogue, plus la case de la fiche. Lit la réponse
      de /api/permissions ; 'on' | 'off' | 'later' (personne pas encore dans
@@ -120,5 +132,5 @@
     if (!row) return 'later';
     return Array.isArray(row.perms) && row.perms.indexOf('catalog.till') !== -1 ? 'on' : 'off';
   }
-  return Object.freeze({ validate, buildMember, keepUntouched, tillRight });
+  return Object.freeze({ validate, buildMember, keepUntouched, keepPast, tillRight });
 });

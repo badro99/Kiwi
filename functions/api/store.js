@@ -50,7 +50,7 @@ import { docBelowTier } from './_store-tier.js'; import { docWriteGuard, afterDo
 import { storeEtag, storeTag } from './_store-etag.js';
 import { tenantFor, storeSubscriptionPending } from './_private.js';
 import { authFingerprint, authSentinel, planEmployeeAuth, writeEmployeeAuth, authMoved } from './_employee-auth.js';
-import { foreignCopy, keepHistory } from './_tenant-guard.js'; import { keepMemberFields } from './_team-fields.js';
+import { foreignCopy, keepHistory } from './_tenant-guard.js'; import { keepTeam, teamView } from './_team-former.js'; import { closeLeavers } from './_team-doors.js';
 import { freezePressingNotifications } from './_pressing-notification.js';
 import { poke } from './_live.js'; import { logSaveLoss } from './_save-loss.js';
 import {
@@ -461,8 +461,9 @@ function shapeOk(feature, raw) {
 function stripTeamCodes(doc) {
   if (!doc || typeof doc !== 'object') return /** @type {import('../../types/tenant').TillTeamDocument | null} */ (doc);   // null (ou ce qui n'est pas un objet) repart tel quel : rien à retirer
   const members = Array.isArray(doc.members) ? doc.members : null;
-  if (!members) return /** @type {Omit<import('../../types/tenant').StoredTeamDocument, 'members'>} */ (doc);
-  return { ...doc, members: members.map((m) => {
+  const { former, ...rest } = doc;   // ceux qui sont partis : des noms et des salaires, jamais à une caisse
+  if (!members) return /** @type {Omit<import('../../types/tenant').StoredTeamDocument, 'members'>} */ (rest);
+  return { ...rest, members: members.map((m) => {
     if (!m || typeof m !== 'object') return m;
     /* Till readers: till-inventory-access.js (identity, permission, scope),
      * plus roster identity. New member fields remain private by default.
@@ -594,31 +595,6 @@ async function isHotelMerchant(env, merchant) {
   } catch (_) {
     return false;
   }
-}
-
-/* Pierres tombales du document `team` : [{ id, ts }]. Le navigateur fusionne par
- * UNION de membres, donc un appareil resté sur l'ancien roster (ou une version
- * d'assets/team.js qui ignore `removed`) renvoyait le salarié supprimé, et le
- * serveur le réinscrivait dans `employee-access` : la personne retirée gardait
- * sa connexion à l'app employé. Le serveur garde donc l'union des deux listes et
- * retire ces ids du roster entrant, quel que soit le client qui écrit. */
-function keepTeamTombstones(previous, incoming) {
-  if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) return incoming;
-  const byId = new Map();
-  const add = (list) => (Array.isArray(list) ? list : []).forEach((r) => {
-    const id = r && typeof r.id === 'string' ? r.id.slice(0, 96) : '';
-    if (!id) return;
-    const ts = Number(r.ts) || 0;
-    if (!byId.has(id) || ts > byId.get(id).ts) byId.set(id, { id, ts });
-  });
-  add(previous && previous.removed);
-  add(incoming.removed);
-  if (!byId.size) return incoming;
-  const removed = [...byId.values()].sort((a, b) => b.ts - a.ts).slice(0, 200);
-  const gone = new Set(removed.map((r) => r.id));
-  const members = (Array.isArray(incoming.members) ? incoming.members : [])
-    .filter((m) => !(m && gone.has(String(m.id || ''))));
-  return { ...incoming, members, removed };
 }
 
 /* Un salarié retiré pendant son service gardait son pointage OUVERT. Plus
@@ -792,6 +768,7 @@ export async function onRequestGet(context) {
       catch (_) { return json({ error: 'staff-code-key-unavailable', detail: 'Restore the previous staff key before editing codes.' }, 409); }
     }
     if (feature === 'briefing') data = ownBriefingDays(data, merchant);
+    if (feature === 'team') data = teamView(data, url.searchParams.get('former') === '1');
     const safe = (redact && !editor) ? redact(data) : data;
     /* `redacted` : ce qui suit est une vue, pas le document, et cette session ne peut pas le
      * réécrire (REDACT). Sans ce mot, le navigateur prenait des fiches techniques cachées pour
@@ -860,7 +837,7 @@ export async function onRequestPost(context) {
   /* Voir PARTIAL : une surface qui ne lit qu'une vue du document ne reçoit que
      cette vue, même dans une réponse de conflit, et ne peut pas effacer le reste. */
   const partial = PARTIAL[feature] && !(await editsRoster(request, env, merchant, feature)) ? PARTIAL[feature] : null;
-  const view = (doc) => (partial ? { data: partial.hide(doc), partial: true } : { data: doc });   // la réponse dit qu'elle n'est qu'une vue (cloud-doc.js › LA COPIE PARTIELLE)
+  const view = (doc) => (partial ? { data: partial.hide(doc), partial: true } : { data: feature === 'team' ? teamView(doc, Array.isArray(body?.data?.former)) : doc });   // la réponse dit qu'elle n'est qu'une vue (cloud-doc.js › LA COPIE PARTIELLE)
   if ((feature === HOTEL_UNITS_FEATURE || feature === ECONOMAT_CATALOGUE_FEATURE || feature === 'receptionshifts')
       && !(await isHotelMerchant(env, merchant))) {
     return json({ error: 'hotel-only' }, 403);
@@ -1067,7 +1044,7 @@ export async function onRequestPost(context) {
   }
 
   if ('team' === feature) {
-    clean.value = keepTeamTombstones(mine, clean.value);
+    clean.value = await keepTeam(env, merchant, mine, clean.value);
     /* team.hoursCredited (employee/_attendance.js) marque les services crédités : un appareil
        qui réécrit l'équipe sans elle ferait payer deux fois un départ rejoué. Union gardée. */
     const serverMarks = mine && mine.hoursCredited && typeof mine.hoursCredited === 'object' && !Array.isArray(mine.hoursCredited) ? mine.hoursCredited : null;
@@ -1075,7 +1052,6 @@ export async function onRequestPost(context) {
       const sent = clean.value.hoursCredited && typeof clean.value.hoursCredited === 'object' && !Array.isArray(clean.value.hoursCredited) ? clean.value.hoursCredited : {};
       clean.value.hoursCredited = { ...sent, ...serverMarks };
     }
-    keepMemberFields(mine, clean.value);
     const priorCodes = new Map((mine?.members || []).map((m) => [String(m.id), m]));
     for (const m of clean.value.members || []) {
       if (m && String(m.id ?? '').trim() && priorCodes.has(String(m.id))) {
@@ -1230,7 +1206,7 @@ export async function onRequestPost(context) {
         const guard = { sql: "EXISTS (SELECT 1 FROM store_docs WHERE merchant = ? AND feature = 'team' AND rev = ? AND updated_ts = ? AND data = ?)", binds: [merchant, rev, now, text] };
         try {
           results = (await env.DB.batch([authSentinel(env, merchant, fingerprint), writeDoc, writeAccess,
-            ...built.plans.map((plan) => writeEmployeeAuth(env, merchant, plan, now, guard))])).slice(1);
+            ...built.plans.map((plan) => writeEmployeeAuth(env, merchant, plan, now, guard)), ...await closeLeavers(env, merchant, mine, clean.value, guard, now)])).slice(1);
         } catch (error) {
           let moved = authMoved(error);
           if (!moved) { try { moved = (await authFingerprint(env, merchant)) !== fingerprint; } catch (_) {} }

@@ -30,7 +30,7 @@ const page = (lang) => `<!doctype html><html lang="${lang}"><head><meta charset=
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   window.core = {
     hours: { payrollAccess: () => 'full' }, teamKey: () => 'team-essai', trLang: () => ${JSON.stringify(lang)}, esc,
-    getMembers: () => [{ id: 'mem-a', name: 'Amina' }],
+    getMembers: () => [{ id: 'mem-a', name: 'Amina' }], paidMembers: () => window.core.getMembers(),
     buildPeriod: () => ({ days: Array.from({ length: 30 }, (_, i) => '2026-11-' + String(i + 1).padStart(2, '0')) }),
     memberFullName: (m) => m.name, toast: () => {},
     payCents: (v) => Math.round((parseFloat(String(v).replace(',', '.')) || 0) * 100), fmtPay: (n) => n.toFixed(2),

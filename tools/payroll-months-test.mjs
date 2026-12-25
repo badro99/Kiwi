@@ -26,6 +26,9 @@ import { chargesOf } from '../functions/api/_reports-money.js';
 import * as reports from '../functions/api/reports.js';
 import * as summary from '../functions/api/expenses/summary.js';
 import Engine from '../assets/charges-engine.js';
+import PayRule from '../assets/team/pay-rule.js';
+import Former from '../assets/team/former.js';
+import { staffNames } from '../functions/api/_overheads.js';
 
 /* Tuesday 15 December 2026, noon: 7 of the 24 hours of the business day are gone. */
 const NOW = Date.parse('2026-12-15T12:00:00Z'), TODAY = '2026-12-15';
@@ -33,7 +36,7 @@ Date.now = () => NOW;
 
 let passed = 0, failed = 0;
 const ok = async (label, fn) => {
-  try { await fn(); passed++; console.log('  ✓ ' + label); } catch (e) { failed++; console.log(`  ✗ ${label}\n      ${String(e && e.message).split('\n').slice(0, 6).join('\n      ')}`); }
+  try { await fn(); passed++; console.log('  ✓ ' + label); } catch (e) { failed++; console.log(`  ✗ ${label}\n      ${String(e && e.message).split('\n').slice(0, 16).join('\n      ')}`); }
 };
 console.log('■ Plusieurs mois, plusieurs salaires (tools/payroll-months-test.mjs)');
 
@@ -134,8 +137,8 @@ const sell = (day, merchant = M, amount = 50000) => f.sql.prepare('INSERT INTO s
 /* Each check writes the whole shop again: nothing is left over from the one before.
    `first` is its first sale on Kiwi, then it sells on the 10th of each month;
    `tries` are a ticket at 0 and a cancelled one, before it. */
-const shop = ({ first = '2026-01-05', tries = false, team = TEAM, worked = {}, charges = {}, spent = [], open = {} } = {}) => {
-  put('team', { members: team.map((m) => ({ firstName: 'Test', ...m })), hours: worked });
+const shop = ({ first = '2026-01-05', tries = false, team = TEAM, former = [], worked = {}, charges = {}, spent = [], open = {} } = {}) => {
+  put('team', { members: team.map((m) => ({ firstName: 'Test', ...m })), former, hours: worked });
   put('charges', charges); put('expenses', { list: spent }); put('hours', open);
   f.sql.exec('DELETE FROM sales');
   if (tries) { sell('2026-09-20', M, 0); sell('2026-08-20'); f.sql.exec('UPDATE sales SET void_ts = ts + 60000 WHERE amount > 0'); }
@@ -229,11 +232,41 @@ await ok('rent, salaries, extra hours: a period costs what its months cost one b
   assert.equal(whole, 11 * (900000 + MONTH + 440000) + 52857);
 });
 
+/* ── A raise and a departure (25 December 2026) ──────────────────────────── */
+/* 12 000 a month until October, 15 000 from November. */
+const RAISED = { ...TEAM[0], ...PayRule.setPay(TEAM[0], { baseSalary: 15000 }, '2026-11') };
+/* 7 000 a month, last day on 15 November. */
+const GONE = Former.record({ ...TEAM[2], firstName: 'Karima' }, '2026-11-15', NOW);
+await ok('a raise from November: October keeps its salaries, on every page', async () => {
+  shop({ team: [RAISED, TEAM[1], TEAM[2]] });
+  assert.equal((await between('2026-10-01', '2026-10-31')).staff, MONTH);
+  assert.equal((await between('2026-11-01', '2026-11-30')).staff, MONTH + 300000);
+  assert.equal((await between('2026-01-01', '2026-11-30')).staff, 11 * MONTH + 300000);
+  const { money } = await ask(reports, `reports?merchant=${M}&report=summary&from=2026-01-01&to=2026-11-30`);
+  assert.equal(staffIn(money.expenses), 11 * MONTH + 300000, 'Où est votre argent');
+});
+await ok('somebody who left keeps their pay in the months they worked, and costs nothing after', async () => {
+  shop({ team: TEAM.slice(0, 2), former: [GONE] });
+  assert.equal((await between('2026-10-01', '2026-10-31')).staff, MONTH);
+  assert.equal((await between('2026-11-01', '2026-11-30')).staff, 2090000 + 350000);
+  assert.equal((await between('2026-01-01', '2026-11-30')).staff, 10 * MONTH + 2440000);
+  assert.equal((await between('2026-12-01', '2026-12-14')).staff, Math.round(2090000 * 14 / 31));
+});
+await ok('their hours too, up to their last day', async () => {
+  const hourly = Former.record({ id: 'h', firstName: 'Hind', hourlyRate: 20 }, '2026-10-20', NOW);
+  shop({ team: [], former: [hourly], worked: { h: { '2026-10-19': 8, '2026-10-20': 8, '2026-10-21': 8 } } });
+  assert.equal((await between('2026-10-01', '2026-10-31')).staff, 32000);
+});
+await ok('money handed to somebody who left is still staff money, by their name', () => {
+  assert.deepEqual(staffNames({ members: [{ id: 'a', firstName: 'Saad' }], former: [GONE, { id: 'z', firstName: 'Saad' }] }), ['Saad', 'Karima']);
+  assert.deepEqual(staffNames({ members: [{ id: 'a', firstName: 'Saad' }] }), ['Saad']);
+});
+
 /* ── Marge réelle, with the dashboard's own modules ──────────────────────── */
 const { loadCost } = createRequire(import.meta.url)('./kiwi-cost-harness');
-function dashboard(members, hours) {
+function dashboard(members, hours, former = []) {
   class Clock extends Date { constructor(...a) { super(...(a.length ? a : [NOW])); } static now() { return NOW; } }
-  const noop = () => {}, el = { classList: { contains: () => false, add: noop, remove: noop }, setAttribute: noop, addEventListener: noop, querySelector: () => null, querySelectorAll: () => [] };
+  const noop = () => {}, el = { classList: { contains: () => false, add: noop, remove: noop }, setAttribute: noop, addEventListener: noop, appendChild: noop, querySelector: () => null, querySelectorAll: () => [] };
   const win = vm.createContext({ console, Date: Clock, Intl, setTimeout, clearTimeout, addEventListener: noop, localStorage: { getItem: () => null, setItem: noop },
     document: { readyState: 'complete', body: el, head: el, documentElement: el, addEventListener: noop, createElement: () => el, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] } });
   win.window = win;
@@ -247,9 +280,12 @@ function dashboard(members, hours) {
   const run = (file) => vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), win, { filename: file });
   run('assets/day-report.js'); run('assets/charges-engine.js'); loadCost(win, {}); run('assets/team/roster-list.js');
   c.setHours(hours);
-  win.KiwiTeam = win.KiwiTeamParts.rosterList.create({ teamKey: () => 'x', getMembers: () => members, payrollFigures: c.team.payrollFigures });
+  win.KiwiTeam = win.KiwiTeamParts.rosterList.create({ teamKey: () => 'x', getMembers: () => members, getFormer: () => former, payrollFigures: c.team.payrollFigures });
   run('assets/charges.js'); run('assets/marge-reelle.js');
-  return (range) => { const page = win.KiwiMarge.collect(range); return { staff: Math.round(page.wf.rows.find((r) => r.key === 'labour').value * 100), month: Math.round(page.res.perDay.staff * 100) }; };
+  const page = (range) => { const p = win.KiwiMarge.collect(range); return { staff: Math.round(p.wf.rows.find((r) => r.key === 'labour').value * 100), month: Math.round(p.res.perDay.staff * 100) }; };
+  /* The sentence about the staff in the charges form, read from the drawer it opens. */
+  const form = () => { let body = ''; win.Kiwi.drawer = (o) => { body = o.body; throw Error('read'); }; assert.throws(() => win.KiwiCharges.open(), /^Error: read$/); return /<p class="chg-staff">([^<]*)/.exec(body)[1].replace(/[\u00a0\u202f]/g, ' '); };
+  return Object.assign(page, { charges: win.KiwiCharges, form });
 }
 for (const [who, opening] of [['a shop open since January', { first: '2026-01-05' }], ['a shop that joined in October', { first: '2026-10-02' }], ['a shop that joined this month', { first: '2026-12-03' }],
   ['a shop with no sale yet', { first: null }], ['a first sale at half past midnight on 1 November', { first: '2026-11-01T00:30' }], ['a ticket at 0 and a cancelled one, then the first sale in October', { first: '2026-10-02', tries: true }]])
@@ -263,6 +299,31 @@ for (const [who, opening] of [['a shop open since January', { first: '2026-01-05
       assert.equal(here.month, server.perDay ? server.perDay.staff : 0, range + ': the month written under the figure');
     }
   });
+await ok('Marge réelle after a raise and a departure: the salaries of Rapports › Marge again', async () => {
+  const team = [RAISED, TEAM[1], EXTRA];
+  shop({ team, former: [GONE], worked: extraHours });
+  const page = dashboard(team, extraHours, [GONE]);
+  for (const range of ['moisDernier', 'trimestre', 'annee']) assert.equal(page(range).staff, (await costs('preset=' + range)).staff, range);
+  assert.equal(page('moisDernier').staff, 1500000 + 890000 + 440000 + 350000);
+});
+await ok('what a month must bring in: the whole salary of who stays, the days worked of who leaves', () => {
+  shop({ team: TEAM });
+  const [saad, rime, karima] = TEAM, stay = 12000 + 8900;
+  const asks = (team, former = [], hours = {}) => { const { charges } = dashboard(team, hours, former), m = charges.monthly().staff; return [m ? m.total : 0, charges.breakEven().staffMonth]; };
+  const gone = (day, more = {}) => [Former.record({ ...karima, ...more }, day, NOW)];
+  assert.deepEqual(asks(TEAM), [27900, 27900], 'nobody leaves: as before');
+  assert.deepEqual(asks([saad, rime], gone('2026-12-10')), [stay, stay + 2258.06], 'left on 10 December: ten days of this month, and nothing in the months to come');
+  assert.deepEqual(asks([saad, rime], gone('2026-11-20')), [stay, stay], 'left last month');
+  assert.deepEqual(asks([saad, rime, { ...karima, lastDay: '2026-12-20' }]), [27900, stay + 4516.13], 'leaves on 20 December: still in the team');
+  assert.deepEqual(asks([saad, rime, { ...karima, lastDay: '2027-01-20' }]), [27900, 27900]);
+  assert.deepEqual(asks([], gone('2026-12-10')), [0, 2258.06], 'the only employee left');
+  assert.deepEqual(asks([{ ...saad, ...PayRule.setPay(saad, { baseSalary: 15000 }, '2027-01') }]), [12000, 12000], 'a raise from January');
+  assert.deepEqual(asks([{ ...saad, ...PayRule.setPay(saad, { baseSalary: 15000 }, '2026-12') }]), [15000, 15000], 'a raise from this month');
+  const hourly = { hourlyRate: 20, baseSalary: 0 }, worked = { c: { '2026-12-09': 8 }, a: { '2026-12-09': 5 } };
+  assert.deepEqual(asks([{ ...saad, ...hourly }], gone('2026-12-10', hourly), worked), [100, 260], 'paid by the hour: the month at the pace of the last 30 days, the months to come at the team\'s');
+  assert.equal(dashboard([saad, rime], {}, gone('2026-12-10')).form(), '20 900 MAD par mois de salaires de base, lus dans Équipe (2 salariés).');
+  assert.equal(dashboard([], {}, gone('2026-12-10')).form(), 'Aucun salaire ni taux horaire dans Équipe : le personnel n’est pas compté.');
+});
 f.close();
 
 console.log(failed ? `✗ payroll months · ${failed} failed, ${passed} passed` : `✓ payroll months · ${passed} checks`);

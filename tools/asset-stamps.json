@@ -8,8 +8,8 @@
     "sha": "20868d0bd4608e83"
   },
   "assets/account.js": {
-    "v": "48",
-    "sha": "980c547f95478e68"
+    "v": "49",
+    "sha": "c1396df14ba6228a"
   },
   "assets/accounting.js": {
     "v": "6",
@@ -652,8 +652,8 @@
     "sha": "c5cf05d454163944"
   },
   "assets/charges.js": {
-    "v": "22",
-    "sha": "64cb63be9b028701"
+    "v": "23",
+    "sha": "36e5a9e06e669dff"
   },
   "assets/client-cheques.js": {
     "v": "1",
@@ -712,8 +712,8 @@
     "sha": "b6fd4d327285406d"
   },
   "assets/cloud-doc.js": {
-    "v": "33",
-    "sha": "7a11998c0c2398a1"
+    "v": "34",
+    "sha": "e2c5d2bf25c1be13"
   },
   "assets/color-palette.js": {
     "v": "10",
@@ -2136,8 +2136,8 @@
     "sha": "3249e19ad7af7617"
   },
   "assets/pages-pro-office.js": {
-    "v": "59",
-    "sha": "006f727bd6bfdb53"
+    "v": "60",
+    "sha": "778bfe3484147ac2"
   },
   "assets/pages-pro-spa-starter.js": {
     "v": "28",
@@ -2280,8 +2280,8 @@
     "sha": "fc36d408e699c390"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "737",
-    "sha": "5aaf59ded972d69e"
+    "v": "738",
+    "sha": "6d35c74b2f732f65"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2328,8 +2328,8 @@
     "sha": "041bf2aefcbbf098"
   },
   "assets/planning-core.js": {
-    "v": "15",
-    "sha": "f34d094b4b65709b"
+    "v": "16",
+    "sha": "a6fcdb8a3ecdcceb"
   },
   "assets/planning-ui.css": {
     "v": "30",
@@ -2344,32 +2344,32 @@
     "sha": "422650e8ad3810b9"
   },
   "assets/planning/csv-import.js": {
-    "v": "7",
-    "sha": "49efa8f1d6cd9b75"
+    "v": "8",
+    "sha": "94e61965335bbbd1"
   },
   "assets/planning/optimiser.js": {
-    "v": "15",
-    "sha": "7f34addb5db767f5"
+    "v": "16",
+    "sha": "27fff3781482d5cc"
   },
   "assets/planning/pay-statement-archive.js": {
     "v": "8",
     "sha": "feacf32cd635cf1b"
   },
   "assets/planning/pay-statement.js": {
-    "v": "43",
-    "sha": "374955b0c23b7dc0"
+    "v": "44",
+    "sha": "cd73bfe93263c5ff"
   },
   "assets/planning/payroll-view.js": {
-    "v": "29",
-    "sha": "46cb6db71fa333fc"
+    "v": "30",
+    "sha": "372c4d59ede1cde7"
   },
   "assets/planning/seller-commissions.js": {
     "v": "4",
     "sha": "0a073895e0970b1d"
   },
   "assets/planning/shift-editor.js": {
-    "v": "7",
-    "sha": "d5acb29feeced5a3"
+    "v": "8",
+    "sha": "898993b4cac0c4ba"
   },
   "assets/platform-kernel.js": {
     "v": "7",
@@ -3572,16 +3572,16 @@
     "sha": "3cb977732d0c9fb3"
   },
   "assets/team-hours.js": {
-    "v": "68",
-    "sha": "e5077c1a22ab9125"
+    "v": "69",
+    "sha": "20b7333b66f78c3e"
   },
   "assets/team.js": {
-    "v": "390",
-    "sha": "10d59c42b697c299"
+    "v": "391",
+    "sha": "62509bfa27759b02"
   },
   "assets/team/access-rules.js": {
-    "v": "12",
-    "sha": "7a1450c53299b596"
+    "v": "13",
+    "sha": "1ae7219cdd3085cf"
   },
   "assets/team/advances.js": {
     "v": "2",
@@ -3590,6 +3590,10 @@
   "assets/team/catalog.js": {
     "v": "2",
     "sha": "350f4bd66643179f"
+  },
+  "assets/team/former.js": {
+    "v": "2",
+    "sha": "2a45194bf4efb280"
   },
   "assets/team/invitations.js": {
     "v": "9",
@@ -3603,29 +3607,37 @@
     "v": "5",
     "sha": "f3b1cfe419a2e92c"
   },
+  "assets/team/leaving.js": {
+    "v": "2",
+    "sha": "0e009bccf4042035"
+  },
   "assets/team/member-state.js": {
-    "v": "23",
-    "sha": "20861cfe652ee802"
+    "v": "24",
+    "sha": "17b78c59aee1e9d7"
   },
   "assets/team/merge.js": {
-    "v": "3",
-    "sha": "33fcf5566590fa31"
+    "v": "4",
+    "sha": "6281b7cca368b9a8"
+  },
+  "assets/team/pay-rule.js": {
+    "v": "2",
+    "sha": "6d4b566f3bf7d37e"
   },
   "assets/team/profile-ui.js": {
-    "v": "46",
-    "sha": "09c040c9ed565656"
+    "v": "47",
+    "sha": "807dff41da619272"
   },
   "assets/team/roster-list.js": {
-    "v": "10",
-    "sha": "db564454b8a3ff1e"
+    "v": "11",
+    "sha": "10c7e1982304a3e2"
   },
   "assets/team/styles.js": {
     "v": "14",
     "sha": "aa2b60df012da3ec"
   },
   "assets/team/venue-scope.js": {
-    "v": "6",
-    "sha": "6e987f641cf76d80"
+    "v": "7",
+    "sha": "64e97f7f87c61f5f"
   },
   "assets/tenant-purge.js": {
     "v": "22",

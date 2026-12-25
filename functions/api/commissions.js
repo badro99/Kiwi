@@ -100,7 +100,7 @@ export async function periodReport(request, env, merchant, fromDay, toDay) {
     /* Une base d'avant les colonnes vendeur : il n'y a rien à attribuer. */
     return { error: 'db' };
   }
-  const members = await readTeamMembers(env, merchant);
+  const members = await readTeamMembers(env, merchant, { left: true });
   const report = commissionsReport({
     sales: (sales && sales.results) || [],
     refunds: (refunds && refunds.results) || [],

@@ -74,7 +74,7 @@ await test('team salary formatter preserves 3000.50 MAD in every locale',()=>{
 await test('profile payroll tile shows exact centimes, the roster row no salary',()=>{
   for(const lang of ['fr','en','ar']) {
     const member={id:'m',firstName:'A',baseSalary:3000.5};
-    const ctx={window:{},document:{documentElement:{lang}},Intl,Date,esc:String,memberState:{current:()=>({})},catalogFor:()=>({departments:[]}),tradeKey:()=>'',buildPeriod:()=>({days:[]}),getHours:()=>({}),toISO:()=>'',isCustomVenue:()=>false,memberDutyStatus:()=> 'off-duty',fmtHours:String,activeFilters:{},CONTRACT_TYPES:[],memberMatchesFilters:()=>true,svgIcon:()=>'',IC:{},initials:()=> 'A',AVATAR_COLORS:{},memberFullName:()=> 'A',jobName:String};
+    const ctx={window:{},document:{documentElement:{lang}},Intl,Date,esc:String,memberState:{current:()=>({})},catalogFor:()=>({departments:[]}),tradeKey:()=>'',buildPeriod:()=>({days:[]}),getHours:()=>({}),toISO:()=>'',isCustomVenue:()=>false,memberDutyStatus:()=> 'off-duty',fmtHours:String,activeFilters:{},CONTRACT_TYPES:[],memberMatchesFilters:()=>true,svgIcon:()=>'',IC:{},initials:()=> 'A',AVATAR_COLORS:{},memberFullName:()=> 'A',jobName:String,leaving:{tag:()=>''}};
     const f=vm.runInNewContext(declaration(read('assets/team.js'),'fmtMad')+';fmtMad',ctx); ctx.fmtMad=f;
     const T=new Proxy({statTotalSub:()=>'',secAllMembersBadge:()=>''},{get:(obj,k)=>obj[k]||''});
     const code=['renderMembersTable','renderProfilesPane'].map(n=>declaration(read('assets/team/profile-ui.js'),n)).join('\n');

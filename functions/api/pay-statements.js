@@ -135,8 +135,8 @@ export async function onRequestGet({ request, env }) {
       if (tillAdvances) {
         try {
           const doc = await env.DB.prepare("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'team'").bind(merchant).first();
-          const members = doc && doc.data ? (JSON.parse(doc.data).members || []) : [];
-          tillAdvances = foldToTeam(tillAdvances, members);
+          const team = doc && doc.data ? JSON.parse(doc.data) : {};
+          tillAdvances = foldToTeam(tillAdvances, team.members || [], team.former);
         } catch (_) { /* la paie garde les avances telles qu'enregistrées */ }
       }
       return json({ advances: Object.fromEntries(adv.map((r) => [r.member_id, Number(r.advance_cents)])), ...(tillAdvances ? { tillAdvances } : {}), statements: await withReplacements(env.DB, merchant, rows), nextCursor: page.length > PAGE ? cursorOf(rows[rows.length - 1]) : null });

@@ -1,8 +1,8 @@
 import { createCorrections } from './planning/corrections.js?v=4';
-import { createPayrollView } from './planning/payroll-view.js?v=29';
-import { createOptimiser } from './planning/optimiser.js?v=15';
-import { createCsvImport } from './planning/csv-import.js?v=7';
-import { createShiftEditor } from './planning/shift-editor.js?v=7';
+import { createPayrollView } from './planning/payroll-view.js?v=30';
+import { createOptimiser } from './planning/optimiser.js?v=16';
+import { createCsvImport } from './planning/csv-import.js?v=8';
+import { createShiftEditor } from './planning/shift-editor.js?v=8';
 /* ═══════════════════════════════════════════════════════════════════════════
  * Kiwi · ÉQUIPE · heures, planning et paie (team-hours.js)
  *
@@ -56,17 +56,17 @@ import { createShiftEditor } from './planning/shift-editor.js?v=7';
     Kiwi, handlers, modal, toast, live,
     trLang, t, jobName, AVATAR_COLORS, initials, periodOffsets, HHMM_RE,
     normShift, shiftMinutes, shiftHours, shiftIsNextDay, fmtDur, fmtHours, fromISO, addDays, getShifts,
-    periodPillsHtml, teamKey, saveCustomTeams, getMembers, getHours, pad, fmtFr, toISO, buildPeriod,
+    periodPillsHtml, teamKey, saveCustomTeams, getMembers, getFormer, getHours, pad, fmtFr, toISO, buildPeriod,
     periodNavigatorHtml, lockBucket, setPeriodLock, restorePeriodLock, applyLiveTeam, render,
     esc, memberFullName, isCustomVenue, fmtMad, svgIcon, IC, dateLocale, MODAL_CSS,
-    contractWeekHours, hourlyPayFor, payrollFigures, payCents, fmtPay,
+    contractWeekHours, hourlyPayFor, payrollFigures, payCents, fmtPay, paidMembers, payAt, isRated, lastDayTag, fixLastDay,
   } = core;
 
   const corrections = createCorrections({ Kiwi: Kiwi, dateLocale: dateLocale, esc: esc, fetchDeadline: fetchDeadline, handlers: handlers, pad: pad, render: render, toast: toast, trLang: trLang });
-  const payrollView = createPayrollView({ AVATAR_COLORS: AVATAR_COLORS, IC: IC, Kiwi: Kiwi, buildPeriod: buildPeriod, correctionsHtml: (...args) => corrections.correctionsHtml(...args), deferredMark: (...args) => corrections.deferredMark(...args), esc: esc, dateLocale: dateLocale, fmtHours: fmtHours, fmtMad: fmtMad, fmtPay: fmtPay, getHours: getHours, getMembers: getMembers, handlers: handlers, hourlyPayFor: hourlyPayFor, initials: initials, jobName: jobName, live: live, memberFullName: memberFullName, pad: pad, payCents: payCents, payrollFigures: payrollFigures, periodNavigatorHtml: periodNavigatorHtml, periodPillsHtml: periodPillsHtml, render: render, renderPlanningPane: renderPlanningPane, saveCustomTeams: saveCustomTeams, shiftHours: shiftHours, svgIcon: svgIcon, t: t, teamKey: teamKey, toISO: toISO, trLang: trLang });
-  const optimiser = createOptimiser({ esc: esc, handlers: handlers, jobName: jobName, memberFullName: memberFullName, modal: modal, payrollAccess: payrollAccess, planningContext: planningContext, planningCopy: planningCopy, planningHolidaysByDay: planningHolidaysByDay, planningHoursKey: planningHoursKey, render: render, saveCustomTeams: saveCustomTeams, t: t, toast: toast, trLang: trLang });
-  const csvImport = createCsvImport({ Kiwi: Kiwi, esc: esc, getMembers: getMembers, handlers: handlers, live: live, lockBucket: lockBucket, memberFullName: memberFullName, modal: modal, pad: pad, render: render, saveCustomTeams: saveCustomTeams, teamKey: teamKey, trLang: trLang });
-  const shiftEditor = createShiftEditor({ AVATAR_COLORS: AVATAR_COLORS, HHMM_RE: HHMM_RE, addDays: addDays, applyLiveTeam: applyLiveTeam, buildPeriod: buildPeriod, compactPeriods: compactPeriods, dateLocale: dateLocale, esc: esc, fmtDur: fmtDur, fmtHours: fmtHours, fmtPay: fmtPay, fromISO: fromISO, getMembers: getMembers, getShifts: getShifts, handlers: handlers, hourlyPayFor: hourlyPayFor, initials: initials, jobName: jobName, live: live, memberFullName: memberFullName, normShift: normShift, payCents: payCents, planPane: (showCosts) => { const venue = window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' }, key = teamKey(venue); return renderPlanningPane(t(), venue, key, getMembers(key), { showCosts }); }, saveCustomTeams: saveCustomTeams, shiftHours: shiftHours, shiftIsNextDay: shiftIsNextDay, shiftMinutes: shiftMinutes, t: t, teamKey: teamKey, toISO: toISO, toast: toast, trLang: trLang, visibleDays: visibleDays });
+  const payrollView = createPayrollView({ AVATAR_COLORS: AVATAR_COLORS, IC: IC, Kiwi: Kiwi, buildPeriod: buildPeriod, correctionsHtml: (...args) => corrections.correctionsHtml(...args), deferredMark: (...args) => corrections.deferredMark(...args), esc: esc, dateLocale: dateLocale, fmtHours: fmtHours, fmtMad: fmtMad, fmtPay: fmtPay, getHours: getHours, getFormer: getFormer, getMembers: getMembers, handlers: handlers, hourlyPayFor: hourlyPayFor, initials: initials, isRated: isRated, jobName: jobName, live: live, memberFullName: memberFullName, pad: pad, paidMembers: paidMembers, lastDayTag: lastDayTag, fixLastDay: fixLastDay, payCents: payCents, payrollFigures: payrollFigures, periodNavigatorHtml: periodNavigatorHtml, periodPillsHtml: periodPillsHtml, render: render, renderPlanningPane: renderPlanningPane, saveCustomTeams: saveCustomTeams, shiftHours: shiftHours, svgIcon: svgIcon, t: t, teamKey: teamKey, toISO: toISO, trLang: trLang });
+  const optimiser = createOptimiser({ esc: esc, handlers: handlers, jobName: jobName, memberFullName: memberFullName, modal: modal, payAt: payAt, payrollAccess: payrollAccess, planningContext: planningContext, planningCopy: planningCopy, planningHolidaysByDay: planningHolidaysByDay, planningHoursKey: planningHoursKey, render: render, saveCustomTeams: saveCustomTeams, t: t, toast: toast, trLang: trLang });
+  const csvImport = createCsvImport({ Kiwi: Kiwi, esc: esc, getFormer: getFormer, getMembers: getMembers, handlers: handlers, live: live, lockBucket: lockBucket, memberFullName: memberFullName, modal: modal, pad: pad, render: render, saveCustomTeams: saveCustomTeams, teamKey: teamKey, trLang: trLang });
+  const shiftEditor = createShiftEditor({ AVATAR_COLORS: AVATAR_COLORS, HHMM_RE: HHMM_RE, addDays: addDays, applyLiveTeam: applyLiveTeam, buildPeriod: buildPeriod, compactPeriods: compactPeriods, dateLocale: dateLocale, esc: esc, fmtDur: fmtDur, fmtHours: fmtHours, fmtPay: fmtPay, fromISO: fromISO, getMembers: getMembers, getShifts: getShifts, handlers: handlers, hourlyPayFor: hourlyPayFor, initials: initials, isRated: isRated, jobName: jobName, live: live, memberFullName: memberFullName, normShift: normShift, payCents: payCents, planPane: (showCosts) => { const venue = window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' }, key = teamKey(venue); return renderPlanningPane(t(), venue, key, getMembers(key), { showCosts }); }, saveCustomTeams: saveCustomTeams, shiftHours: shiftHours, shiftIsNextDay: shiftIsNextDay, shiftMinutes: shiftMinutes, t: t, teamKey: teamKey, toISO: toISO, toast: toast, trLang: trLang, visibleDays: visibleDays });
   function deferredMark(...args) { return corrections.deferredMark(...args); }
   function correctionsHtml(...args) { return corrections.correctionsHtml(...args); }
   function renderHoursPane(...args) { return payrollView.renderHoursPane(...args); }
@@ -371,18 +371,18 @@ import { createShiftEditor } from './planning/shift-editor.js?v=7';
      la date choisie, heures déjà saisies reprises). Pavé numérique au toucher ; vide = 0. */
   const qeWeek = (iso) => { const d = fromISO(iso || toISO(new Date())); return Array.from({ length: 7 }, (_, i) => toISO(addDays(d, i - (d.getDay() + 6) % 7))); };
   function qePaint(qe) {
-    const hours = getHours(teamKey(window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' }));
-    const mid = qe.el.querySelector('[data-kt-qe-member]')?.value, mine = hours[mid] || {};
+    const vt = teamKey(window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' }), mid = qe.el.querySelector('[data-kt-qe-member]')?.value;
+    const mine = getHours(vt)[mid] || {}, last = paidMembers(vt).find((m) => m.id === mid)?.lastDay;   // rien à saisir après son dernier jour, comme dans la grille
     const fmt = new Intl.DateTimeFormat(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
-    qe.el.querySelector('[data-kt-qe-week]').innerHTML = qeWeek(qe.el.querySelector('[data-kt-qe-date]')?.value).map((d) => `<label class="kt-qe-day"><span class="l">${esc(fmt.format(fromISO(d)))}</span><input type="number" inputmode="decimal" min="0" max="24" step="0.25" data-kt-qe-day="${esc(d)}" value="${Number(mine[d]) > 0 ? esc(String(mine[d])) : ''}" placeholder="0" /></label>`).join('');
+    qe.el.querySelector('[data-kt-qe-week]').innerHTML = qeWeek(qe.el.querySelector('[data-kt-qe-date]')?.value).map((d) => `<label class="kt-qe-day"><span class="l">${esc(fmt.format(fromISO(d)))}</span><input type="number" inputmode="decimal" min="0" max="24" step="0.25" data-kt-qe-day="${esc(d)}" value="${Number(mine[d]) > 0 ? esc(String(mine[d])) : ''}" placeholder="0"${last && d > last ? ' disabled' : ''} /></label>`).join('');
     qeTotal(qe);
   }
-  function qeTotal(qe) { const sum = [...qe.el.querySelectorAll('[data-kt-qe-day]')].reduce((t, i) => t + Math.min(24, Math.max(0, parseFloat(i.value) || 0)), 0); qe.el.querySelector('[data-kt-qe-total]').textContent = fmtHours(sum); }
+  function qeTotal(qe) { const sum = [...qe.el.querySelectorAll('[data-kt-qe-day]')].reduce((t, i) => t + (i.disabled ? 0 : 1) * Math.min(24, Math.max(0, parseFloat(i.value) || 0)), 0); qe.el.querySelector('[data-kt-qe-total]').textContent = fmtHours(sum); }
   handlers['kt-quick-entry'] = () => {
     const T = t();
     const venue = window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' };
     const venueType = teamKey(venue);
-    const members = getMembers(venueType);
+    const members = paidMembers(venueType);
     if (!members.length) { Kiwi.toast('·', { type: 'info' }); return; }
     const today = toISO(new Date());
     const qe = modal({
@@ -424,8 +424,8 @@ import { createShiftEditor } from './planning/shift-editor.js?v=7';
     const hours = memberState.current().hoursByVenue[vt] || (memberState.current().hoursByVenue[vt] = {});
     if (!hours[mid]) hours[mid] = {};
     let sum = 0;
-    days.forEach((i) => { const h = Math.min(24, Math.max(0, parseFloat(i.value) || 0)); hours[mid][i.dataset.ktQeDay] = h; sum += h; });
-    const m = getMembers(vt).find(x => x.id === mid);
+    days.forEach((i) => { if (i.disabled) return; const h = Math.min(24, Math.max(0, parseFloat(i.value) || 0)); hours[mid][i.dataset.ktQeDay] = h; sum += h; });
+    const m = paidMembers(vt).find(x => x.id === mid);
     qe.close();
     window.__kiwiTeamQuickEntry = null;
     saveCustomTeams();
@@ -452,7 +452,7 @@ import { createShiftEditor } from './planning/shift-editor.js?v=7';
     const T = t();
     const L = PAYROLL_CSV[trLang()] || PAYROLL_CSV.fr;
     const venue = window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' };
-    const key = teamKey(venue), members = getMembers(key), hours = getHours(key);
+    const key = teamKey(venue), members = paidMembers(key), hours = getHours(key);
     const period = buildPeriod(memberState.current().periodKind || 'week');
     const csv = (value) => {
       let safe = String(value == null ? '' : value);
@@ -469,24 +469,24 @@ import { createShiftEditor } from './planning/shift-editor.js?v=7';
       /* Un salarié avec un taux : ses heures du contrat sont dans le salaire,
          une heure isolée n'a donc pas de coût propre. La ligne « Total
          période » porte ce que le taux paie vraiment, au-delà du contrat. */
-      const split = (+member.baseSalary || 0) > 0 && (+member.hourlyRate || 0) > 0;
+      const days = period.days.filter((day) => !member.lastDay || day <= member.lastDay), pays = days.map((day) => payAt(member, day.slice(0, 7)));
+      const split = pays.some((pay) => (+pay.baseSalary || 0) > 0 && (+pay.hourlyRate || 0) > 0), last = pays[pays.length - 1] || member;   // la paie du dernier jour
       let own = 0;
-      period.days.forEach((day) => {
-        const value = Math.max(0, +(hours[member.id] || {})[day] || 0);
-        totalHours += value;
-        own += value;
+      days.forEach((day, i) => {
+        const value = Math.max(0, +(hours[member.id] || {})[day] || 0), pay = pays[i];
+        totalHours += value; own += value;
         rows.push([
           period.start, period.end, member.id, memberFullName(member), member.function ? jobName(member.function) : '', day,
-          value.toFixed(2), (+member.hourlyRate || 0).toFixed(2),
-          split ? '' : (value * (+member.hourlyRate || 0)).toFixed(2), (+member.baseSalary || 0).toFixed(2),
+          value.toFixed(2), (+pay.hourlyRate || 0).toFixed(2),
+          split ? '' : (value * (+pay.hourlyRate || 0)).toFixed(2), (+pay.baseSalary || 0).toFixed(2),
         ]);
       });
       if (split) {
         rows.push([
           period.start, period.end, member.id, memberFullName(member), member.function ? jobName(member.function) : '',
-          L.total(contractWeekHours(member)),
-          own.toFixed(2), (+member.hourlyRate || 0).toFixed(2),
-          hourlyPayFor(member, own, period.days).toFixed(2), (+member.baseSalary || 0).toFixed(2),
+          L.total(contractWeekHours(last)),
+          own.toFixed(2), (+last.hourlyRate || 0).toFixed(2),
+          hourlyPayFor(member, own, period.days, hours[member.id]).toFixed(2), (+last.baseSalary || 0).toFixed(2),
         ]);
       }
     });
@@ -680,13 +680,12 @@ import { createShiftEditor } from './planning/shift-editor.js?v=7';
       const row = shifts[m.id] || {};
       /* Le total de la ligne couvre la PÉRIODE, pas la semaine affichée : c'est
        * le chiffre que les tuiles du haut annoncent et que la paie recevra. */
-      let h = 0;
-      period.days.forEach((d) => { h += shiftHours(row[d]); });
+      const plan = Object.fromEntries(period.days.map((d) => [d, shiftHours(row[d])])), h = period.days.reduce((sum, d) => sum + plan[d], 0);
       const cells = view.map((d) => {
         if (shiftIsNextDay(row[d])) anyNextDay = true;
         return planCellHtml(T, m, d, row[d], locked, calendarMeta[d]);
       }).join('');
-      const cost = hourlyPayFor(m, h, period.days);
+      const cost = hourlyPayFor(m, h, period.days, plan);
       grandH += h; grandCostC += payCents(cost);
       const tone = m.avatarTone || 'a';
       return `
@@ -700,7 +699,7 @@ import { createShiftEditor } from './planning/shift-editor.js?v=7';
           </td>
           ${cells}
           <td class="kt-h-total mono"><b>${fmtHours(h)}</b></td>
-          ${showCosts ? ((+m.hourlyRate || 0) > 0 ? `<td class="kt-h-pay mono"><b>${fmtPay(cost)}</b><span>MAD</span></td>` : `<td class="kt-h-pay mono"><b title="${esc(T.noRate)}">·</b></td>`) : ''}
+          ${showCosts ? (isRated(m, period.days) ? `<td class="kt-h-pay mono"><b>${fmtPay(cost)}</b><span>MAD</span></td>` : `<td class="kt-h-pay mono"><b title="${esc(T.noRate)}">·</b></td>`) : ''}
         </tr>`;
     }).join('');
 
@@ -785,7 +784,7 @@ import { createShiftEditor } from './planning/shift-editor.js?v=7';
                 <td class="kt-h-foot-label">${esc(T.plFooter)}</td>
                 <td colspan="${view.length}"></td>
                 <td class="kt-h-foot-tot mono"><b>${fmtHours(grandH)}</b></td>
-                ${showCosts ? (members.some((m) => (+m.hourlyRate || 0) > 0) ? `<td class="kt-h-foot-tot mono"><b>${fmtPay(grandCostC / 100)}</b><span>MAD</span></td>` : `<td class="kt-h-foot-tot mono"><b title="${esc(T.noRate)}">·</b></td>`) : ''}
+                ${showCosts ? (members.some((m) => isRated(m, period.days)) ? `<td class="kt-h-foot-tot mono"><b>${fmtPay(grandCostC / 100)}</b><span>MAD</span></td>` : `<td class="kt-h-foot-tot mono"><b title="${esc(T.noRate)}">·</b></td>`) : ''}
               </tr>
             </tfoot>
           </table>

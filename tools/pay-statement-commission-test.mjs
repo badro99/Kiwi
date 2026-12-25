@@ -118,7 +118,7 @@ globalThis.document = { createElement: () => ({ style: {}, setAttribute() {}, co
 globalThis.__store = new Map();
 globalThis.localStorage = { getItem: (k) => globalThis.__store.get(k) ?? null, setItem: (k, v) => globalThis.__store.set(k, v) };
 const toasts = [];
-const uiCore = { ...core, getMembers: () => members, buildPeriod: () => period, toast: (m) => toasts.push(m),
+const uiCore = { ...core, paidMembers: () => members, buildPeriod: () => period, toast: (m) => toasts.push(m),
   modal: (o) => { form = o; return { el: { querySelector: (s) => controls[s], querySelectorAll: (s) => (s === '[data-pay-advance]' ? inputs : []), appendChild: (f) => { appended = f; }, addEventListener() {} }, close() {} }; } };
 const count = () => sqlite.prepare('SELECT COUNT(*) n FROM pay_statements WHERE merchant = ? AND period_start = ?').get(M, '2026-10-05').n;
 const tick = () => new Promise((res) => setTimeout(res, 20));

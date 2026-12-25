@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import PayRule from '../assets/team/pay-rule.js';
 const read = p => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 let failed = 0;
 const test = (name, fn) => { try { fn(); console.log('✓ ' + name); } catch (e) { failed++; console.error('✗ ' + name + ': ' + e.message); } };
@@ -52,7 +53,7 @@ test('planning#0 every applied assignment is visible in review', () => {
 function payroll(locale) {
   const win={__kiwiTeamV2:{}};
   const factory=loadFactory('assets/planning/payroll-view.js','createPayrollView',{window:win,document:{addEventListener(){}}});
-  const dep={trLang:()=>locale.split('-')[0],handlers:{},AVATAR_COLORS:{},IC:{},esc:s=>String(s??'').replaceAll('"','&quot;'),buildPeriod:()=>({days:['2026-10-28']}),getHours:()=>({}),dateLocale:()=>locale,pad:n=>String(n).padStart(2,'0'),toISO:()=>'',deferredMark:()=>'',payCents:n=>n*100,fmtHours:String,memberFullName:m=>m.name,initials:()=>'',jobName:()=>'',periodPillsHtml:()=>'',correctionsHtml:()=>'',periodNavigatorHtml:()=>'',svgIcon:()=>''};
+  const dep={trLang:()=>locale.split('-')[0],handlers:{},AVATAR_COLORS:{},IC:{},esc:s=>String(s??'').replaceAll('"','&quot;'),buildPeriod:()=>({days:['2026-10-28']}),getHours:()=>({}),dateLocale:()=>locale,pad:n=>String(n).padStart(2,'0'),toISO:()=>'',deferredMark:()=>'',payCents:n=>n*100,fmtHours:String,hourlyPayFor:()=>0,isRated:PayRule.isRated,memberFullName:m=>m.name,initials:()=>'',jobName:()=>'',periodPillsHtml:()=>'',correctionsHtml:()=>'',periodNavigatorHtml:()=>'',svgIcon:()=>''};
   return factory(dep).renderHoursPane({hPeriodLabel:()=>'',tabHours:'Heures'},null,'venue',[{id:'m',name:'Employé'}]);
 }
 test('planning#1 hour inputs identify employee and date in all host locales', () => {

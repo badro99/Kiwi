@@ -1,4 +1,5 @@
-import { codeDocument, staffMemberId } from '../auth/_staff-codes.js';
+import { codeDocument, staffMemberId, endedStaff } from '../auth/_staff-codes.js';
+import { teamRemovedIds } from '../auth/_team-left.js';
 import { paidStayOn } from './_paid-stay.js';
 // /api/employee — private mobile employee/service app bridge.
 //
@@ -126,9 +127,7 @@ async function liveEmployee(request, env) {
       || Number((teamRow && teamRow.updated_ts) || 0) > Number(accessRow.updated_ts || 0);
     /* Retiré par le propriétaire (pierre tombale du document team) : la session
        signée ne vaut plus rien, même si le miroir d'accès n'a pas encore suivi. */
-    const revoked = (Array.isArray(team.removed) ? team.removed : [])
-      .some((r) => r && String(r.id || '') === String(session.staffId || ''));
-    if (revoked) return null;
+    if (teamRemovedIds(team).has(String(session.staffId || ''))) return null;
     const member = accessMember
       ? { ...(teamMember || {}), ...accessMember }
       : (teamIsNewer ? teamMember : null);
@@ -154,6 +153,7 @@ async function liveEmployee(request, env) {
       const revision = await employeeAuthRevision(env, session.merchant, session.staffId, expected);
       if (!revision.ok || Math.max(0, Math.round(Number(session.av) || 0)) !== revision.version) return null;
     }
+    if (pin && (await endedStaff(env, session.merchant)).has(String(pin.id))) return null;   // dernier jour passé (_staff-codes.js)
     if (pin) pin.memberId = await staffMemberId(env, session.merchant, await codeDocument(env, session.merchant, 'team', team), pin);
     return pin ? { session, pin } : null;
   } catch (_) { return null; }
@@ -249,7 +249,7 @@ async function payloadFor(request, env) {
   const member = memberFor(teamRow.data, auth.pin);
   const me = safeMember(member, auth.pin);
   const planning = planningState(teamRow.data, me.id, me.role || me.department, zone);
-  const members = Array.isArray(teamRow.data.members) ? teamRow.data.members : [];
+  const gone = teamRemovedIds(teamRow.data), members = (Array.isArray(teamRow.data.members) ? teamRow.data.members : []).filter((m) => m && !gone.has(String(m.id || '')));
   const entries = Array.isArray(attendanceRow.data.entries) ? attendanceRow.data.entries : [];
   const openEntries = new Map(entries.filter((e) => e && !e.outTs)
     .map((e) => [String(e.memberId || e.staffId || ''), e]));

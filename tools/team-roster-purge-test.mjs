@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import Former from '../assets/team/former.js';
 
 const ROOT = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TEAM = (await import('./team-owners-test-source.cjs')).default.originalFile('assets/team.js');
@@ -51,6 +52,7 @@ function memStore(init) {
 
 /* team.js, tel que livré : seules les dépendances lointaines sont remplacées. */
 function load(ls, win) {
+  win.KiwiTeamFormer = Former;
   const code = [
     "const LS_TEAM = 'kiwiTeamV2:custom';",
     'const DEMO_TYPE_KEYS = new Set(); const TRANSIENT_KEYS = new Set(["scoped", "own"]);',
@@ -68,7 +70,7 @@ function load(ls, win) {
   ].join('\n');
   return new Function('localStorage', 'window', code)(ls, win);
 }
-const root = () => ({ byVenue: {}, hoursByVenue: {}, shiftsByVenue: {}, planningByVenue: {}, locksByVenue: {}, removedByVenue: {} });
+const root = () => ({ byVenue: {}, hoursByVenue: {}, shiftsByVenue: {}, planningByVenue: {}, locksByVenue: {}, removedByVenue: {}, formerByVenue: {} });
 const rosterA = (acct) => JSON.stringify({ account: acct, byVenue: { v1: [{ id: 'm1', firstName: 'Sara', pinCode: '0000' }] }, hoursByVenue: {}, shiftsByVenue: {}, planningByVenue: {}, locksByVenue: {}, removedByVenue: {} });
 
 ok('compte A : le roster rangé pour A se charge', () => {

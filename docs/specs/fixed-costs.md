@@ -4,7 +4,8 @@ Owner request, 2026-10-12: "implement fixed costs from now on so we can get real
 margins". Decisions taken with the owner that day:
 
 - **Salaries come from Équipe.** `baseSalary` and `hourlyRate` on each member,
-  computed by the same `payrollFigures` as Paie & planning (`KiwiTeam.labour`).
+  computed by the same `payrollFigures` as Paie & planning (`KiwiTeam.labour`,
+  the rule itself in `assets/team/pay-rule.js`, read by the server too).
   Only the employer social-charges rate is entered with the charges. Nothing is
   entered twice.
 - **Partial costing is estimated, and said so.** The margin rate measured on
@@ -63,6 +64,16 @@ writes (403). Only the owner session or a named operator reads and writes it.
   `labourSinceOpening`).
 - Raising the rent "from March" never rewrites February. Changing a frequency
   keeps every past version's monthly weight.
+- Salaries follow the same rule (25 December 2026). A new pay asks from which
+  month, this month suggested; « Depuis le début » corrects a typing mistake; the
+  first pay entered counts for every month. The past is on the member's record:
+  `payHistory: [{ before: 'YYYY-MM', baseSalary, hourlyRate, contractHours }]`.
+- Somebody who leaves has a last day, whatever the contract, and leaves
+  `members` for `former` in the same `team` document: their pay stays in the
+  months they worked, and nothing after. « Ajouté par erreur » erases them. An app
+  from before that day knows none of this, so the server keeps it in its place
+  (`functions/api/_team-former.js`). People removed before 25 December 2026 are
+  not in `former`: their past pay is gone.
 - Removing a cost defaults to **next month** (this month was paid). Choosing its
   very first month removes it entirely (a tombstone remains for sync).
 - A new cost applies from the month of the first sale Kiwi knows, editable.
@@ -71,7 +82,8 @@ writes (403). Only the owner session or a named operator reads and writes it.
   own channels (sur place, à emporter, comptoir…) never pay a platform rate.
 - A refund removes the margin of the sale it reverses, at the measured rate.
 - Break-even for the current month = (fixed costs of the month + full monthly
-  base salaries + hourly pay at the last 30 days' pace, plus social charges) ÷
+  base salaries, up to their last day for those who leave + hourly pay at the
+  last 30 days' pace, plus social charges) ÷
   the contribution rate of the last 30 days (margin minus commissions, over
   sales). Per opening day when hours are set, per calendar day otherwise, and
   the card says which. The month's pace uses completed days only.
@@ -84,7 +96,14 @@ writes (403). Only the owner session or a named operator reads and writes it.
   clicks: empty state, entry, field errors, net result equal to the engine,
   removal months, Kiwi IQ answers, Arabic RTL, phone width.
 - `tools/payroll-months-test.mjs` (in `check.js`): several months of salaries, on
-  the rule, on the real report routes and on Marge réelle; when the shop joined.
+  the rule, on the real report routes and on Marge réelle; when the shop joined;
+  a raise and a departure; what the month must bring in.
+- `tools/salary-history-test.mjs` (in `check.js`): raises, corrections, last days,
+  on the rule. `salary-history-screens-test`: a raise in the middle of a week on
+  the grid, the planning, the export and the suggested schedule.
+  `salary-history-browser-test`, `team-leaving-browser-test`: the real clicks.
+- `tools/team-former-test.mjs`, `team-former-sync-test` (in `check.js`): what the
+  server keeps, every door after a last day, several devices and an old app.
 - `tools/team-doc-redaction-test.mjs`: till and employee neither read nor write.
 - `tools/merchant-health-test.mjs`: C13 « Charges fixes » todo/done, amounts
   never leave.
@@ -94,9 +113,7 @@ writes (403). Only the owner session or a named operator reads and writes it.
 - The month report (`functions/api/month-report.js`) does not list the charges
   yet. When it does, they must be shown as estimates, never as recorded
   expenses.
-- No salary history: today's salary applies to every past month, so a raise
-  changes them too, and removing somebody takes their pay out of past months.
-  Only a CDD or a Stage has an end date (`access-rules.js`), a CDI who leaves
-  cannot be given one.
+- A commission rate has no past: a new rate also changes the months before
+  (`functions/api/_commissions.js` reads the rate on the record).
 - No cash position yet, so Kiwi IQ's runway question still says it cannot
   answer.

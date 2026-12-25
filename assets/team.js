@@ -1,9 +1,12 @@
 import {} from './team/styles.js?v=14';
-import {} from './team/access-rules.js?v=12';
-import {} from './team/member-state.js?v=23';
-import {} from './team/venue-scope.js?v=6';
+import {} from './team/access-rules.js?v=13';
+import {} from './team/member-state.js?v=24';
+import {} from './team/venue-scope.js?v=7';
 import {} from './team/invitations.js?v=9';
-import {} from './team/roster-list.js?v=10';
+import {} from './team/roster-list.js?v=11';
+import {} from './team/pay-rule.js?v=2';
+import {} from './team/former.js?v=2';
+import {} from './team/leaving.js?v=2';
 /* ═══════════════════════════════════════════════════════════════════════════
  * Kiwi · ÉQUIPE — team & profile management (full-page surface)
  *
@@ -426,6 +429,7 @@ import {} from './team/roster-list.js?v=10';
 
   function ensureVenueData(...args) { return memberState.ensureVenueData(...args); }
   function getMembers(...args) { return memberState.getMembers(...args); }
+  function getFormer(...args) { return memberState.getFormer(...args); }
   function getHours(...args) { return memberState.getHours(...args); }
 
   /* ═══════════════ PERIOD UTILS ═══════════════ */
@@ -576,7 +580,8 @@ import {} from './team/roster-list.js?v=10';
         const root = memberState.current();
         const venueHours = root.hoursByVenue[venueKey] || (root.hoursByVenue[venueKey] = {});
         // Un membre retiré ne récupère pas ses heures à la réponse suivante.
-        const gone = new Set((root.removedByVenue[venueKey] || []).map((r) => String(r && r.id || '')));
+        const left = new Set(((root.formerByVenue || {})[venueKey] || []).map((m) => String(m.id)));   // parti, mais ses heures lui restent dues
+        const gone = new Set((root.removedByVenue[venueKey] || []).map((r) => String(r && r.id || '')).filter((id) => !left.has(id)));
         /* Une écriture localStorage par seconde pour des heures inchangées :
          * on ne persiste que ce qui a réellement bougé. */
         let touched = false;
@@ -666,6 +671,7 @@ import {} from './team/roster-list.js?v=10';
     t: (...args) => t(...args),
     teamKey: (...args) => teamKey(...args),
     getMembers: (...args) => getMembers(...args),
+    getFormer: (...args) => getFormer(...args),
     getHours: (...args) => getHours(...args),
     getShifts: (...args) => getShifts(...args),
     toISO: (...args) => toISO(...args),
@@ -783,7 +789,7 @@ import {} from './team/roster-list.js?v=10';
     root.innerHTML = `
       ${renderHeader(T, venue, members)}
       ${renderTabs(T)}
-      ${activeTab === 'commissions' && teamHours.commissionsOn?.() ? teamHours.renderCommissionsPane(T) : activeTab === 'profiles' ? renderProfilesPane(T, venue, venueType, members) : renderHoursPane(T, venue, venueType, members)}
+      ${activeTab === 'commissions' && teamHours.commissionsOn?.() ? teamHours.renderCommissionsPane(T) : activeTab === 'profiles' ? renderProfilesPane(T, venue, venueType, members) : renderHoursPane(T, venue, venueType, paidMembers(venueType))}
     `;
     /* Re-bind the live search field after each render. */
     const sb = root.querySelector('[data-kt-search]');
@@ -867,76 +873,12 @@ import {} from './team/roster-list.js?v=10';
    * Le calcul reste ici, à côté de KiwiTeam.labour() qui le publie au résultat
    * net (charges.js) ; l'écran de paie, dans team-hours.js, le lit par
    * Kiwi.__teamCore. */
-  /* Un salaire de base est MENSUEL. « À payer · période » l'ajoutait entier
-   * aux heures d'une semaine : 7 jours de travail affichaient un mois de paie
-   * plus la semaine. On le ramène aux jours de la période (chaque jour pèse
-   * 1/longueur de son mois, donc une semaine à cheval reste juste ; un mois
-   * entier vaut exactement 1, trois mois 3). Le plafond est PAR MOIS : posé sur
-   * la période, il ne retirait qu'un seul mois de salaires d'un trimestre ou
-   * d'une année (24 déc. 2026). Et ce que personne n'a saisi n'est pas « 0 ». */
-  function periodMonthShare(days) {
-    const per = {};
-    const sum = days.reduce((acc, d) => {
-      const m = /^(\d{4})-(\d{2})/.exec(d || '');
-      if (!m) return acc;
-      const n = new Date(+m[1], +m[2], 0).getDate();
-      per[m[0]] = (per[m[0]] || 0) + 1;
-      return per[m[0]] > n ? acc : acc + 1 / n;
-    }, 0);
-    return Math.min(Object.keys(per).length, sum);
-  }
-  /* Un membre qui a un salaire ET un taux horaire : le salaire paie les heures
-   * de son contrat, le taux ne paie que ce qui dépasse (décision du
-   * propriétaire, 20 octobre). « À payer » additionnait les deux, donc
-   * chaque heure contractuelle était payée deux fois. Sans heures de contrat
-   * saisies, la semaine légale marocaine de 44 h (Code du travail, art. 184).
-   * Sans salaire, toutes les heures restent au taux, comme avant. */
-  function contractWeekHours(m) {
-    const LEGAL_WEEK = 44;
-    const w = +(m && m.contractHours) || 0;
-    return w > 0 ? w : LEGAL_WEEK;
-  }
-  function hourlyPayFor(m, h, days) {
-    const rate = +(m && m.hourlyRate) || 0;
-    if (!(rate > 0) || !(h > 0)) return 0;
-    // Centièmes de minute et centimes : arrondi unique, demi-centime supérieure.
-    const worked = BigInt(Math.round(h * 6000)) * 7n;
-    const covered = (+m.baseSalary || 0) > 0
-      ? BigInt(Math.round(contractWeekHours(m) * 6000)) * BigInt(days ? days.length : 7) : 0n;
-    const excess = worked > covered ? worked - covered : 0n;
-    // Conserver aussi les taux importés plus précis qu'un centime par heure.
-    const [mantissa, exponent = '0'] = String(rate).toLowerCase().split('e');
-    const decimals = (mantissa.split('.')[1] || '').length - Number(exponent);
-    const scale = 10n ** BigInt(Math.max(0, decimals));
-    const rateCents = BigInt(mantissa.replace('.', '')) * 100n * (10n ** BigInt(Math.max(0, -decimals)));
-    const denominator = 42000n * scale;
-    return Number((excess * rateCents * 2n + denominator) / (denominator * 2n)) / 100;
-  }
-  const payCents = (n) => { const x = +n || 0, c = Math.round(Number(Math.abs(x).toExponential().replace(/e(.+)$/, (_, e) => 'e' + (+e + 2)))); return x < 0 ? -c : c; }; // paie en centimes entiers, un seul total par semaine partout
+  /* La règle elle-même est dans team/pay-rule.js, que le serveur lit aussi. */
+  const { contractWeekHours, hourlyPayFor, payCents } = window.KiwiPayRule;
   const fmtPay = (n) => { const c = payCents(n); return window.KiwiNumber?.amount?.(c / 100) ?? (c / 100).toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }); };
-  function payrollFigures(members, venueType, period) {
-    const hours = getHours(venueType);
-    let totalHours = 0, variableC = 0, baseC = 0, fullC = 0, partC = 0, onDuty = 0, salaried = 0, rated = 0;
-    /* Au-delà d'un mois, chaque mois est sa propre paie : un mois calme ne reprend pas les heures en plus
-       déjà payées le mois d'avant. Une semaine, une quinzaine, un mois : une seule paie, comme la fiche. */
-    const pays = period.days.length > 31 ? [...new Set(period.days.map((d) => d.slice(0, 7)))].map((mo) => period.days.filter((d) => d.startsWith(mo))) : [period.days];
-    members.forEach((m) => {
-      const row = hours[m.id] || {};
-      let h = 0;
-      period.days.forEach((d) => { h += (+row[d] || 0); });
-      if (h > 0) onDuty++;
-      totalHours += h;
-      /* Un contrat qui commence ou finit DANS la période (Équipe › Date de début / de fin) : son salaire et
-         ses heures de contrat ne courent que sur ses jours (scorecard 664). Sans dates, rien ne change. */
-      const under = (days) => days.filter((d) => (!m.startDate || d >= m.startDate) && (!m.endDate || d <= m.endDate));
-      const own = under(period.days), whole = own.length === period.days.length;
-      if ((+m.hourlyRate || 0) > 0) { rated++; pays.forEach((days) => { variableC += payCents(hourlyPayFor(m, days.reduce((s, d) => s + (+row[d] || 0), 0), under(days))); }); }
-      if ((+m.baseSalary || 0) > 0) { salaried++; baseC += payCents(m.baseSalary); if (whole) fullC += payCents(m.baseSalary); else partC += Math.round(payCents(m.baseSalary) * periodMonthShare(own)); }
-    });
-    const share = periodMonthShare(period.days);
-    /* Les contrats entiers gardent leur arrondi unique d'avant ; chaque contrat partiel est arrondi à part. */
-    return { totalHours, variablePay: variableC / 100, baseMass: baseC / 100, onDuty, salaried, rated, share, baseDue: (Math.round(fullC * share) + partC) / 100 };
-  }
+  function payrollFigures(members, venueType, period) { return window.KiwiPayRule.payrollFigures(members, getHours(venueType), period); }
+  /* L'équipe, et ceux qui l'ont quittée, à payer sur ces jours : les lignes de Paie et des relevés. */
+  function paidMembers(venueType, days = buildPeriod(memberState.current().periodKind || 'week').days) { return window.KiwiPayRule.paidPeople(getMembers(venueType), getFormer(venueType), getHours(venueType), days); }
   const dateLocale = () => (trLang() === 'en' ? 'en-US' : trLang() === 'ar' ? 'ar-MA' : 'fr-FR');
 
   function showPayroll() {
@@ -964,7 +906,7 @@ import {} from './team/roster-list.js?v=10';
     window.Kiwi.appPage('payroll', {
       title: access === 'planning' ? managerCopy.title : T.payTitle,
       subtitle: (() => { const pd = buildPeriod(memberState.current().periodKind || 'week'); return `${venue.name || 'Votre établissement'} · ${T.hPeriodLabel(pd.startFr, pd.endFr)}`; })(),
-      actions: teamHours.payrollHead(T, access, members.length),
+      actions: teamHours.payrollHead(T, access, (access === 'full' ? paidMembers(venueType) : members).length, members.length),
       body: renderPayrollBody(T, venue, venueType, members, access),
     });
     /* La lentille ne rattrape que les nœuds ajoutés d'un seul lot : la page vient
@@ -1133,6 +1075,12 @@ import {} from './team/roster-list.js?v=10';
    * (page à l'écran, page Équipe ou Paie, rafraîchissement mis de côté).
    * `hours` est l'objet où team-hours.js dépose ses fonctions. Aucun code ni
    * mot de passe ne passe ici : le roster reste derrière getMembers(). */
+  /* Quitter l'équipe, et depuis quel mois vaut une paie : team/leaving.js. */
+  const leaving = window.KiwiTeamParts.leaving.create({
+    Kiwi, handlers, modal, esc, trLang, dateLocale, fromISO, fmtPay, fmtHours, svgIcon, IC, AVATAR_COLORS, initials, memberFullName, teamKey, getHours, memberState, t, rolePreview,
+    live: () => liveTeam, done: () => { if (pageActive) render(); },
+  });
+
   const live = Object.defineProperties({}, {
     pageActive: { get: () => pageActive },
     pageMode: { get: () => pageMode },
@@ -1142,10 +1090,10 @@ import {} from './team/roster-list.js?v=10';
     Kiwi, handlers, modal, toast, live, hours: teamHours,
     trLang, t, jobName, AVATAR_COLORS, initials, periodOffsets, HHMM_RE,
     normShift, shiftMinutes, shiftHours, shiftIsNextDay, fmtDur, fmtHours, fromISO, addDays, getShifts,
-    periodPillsHtml, teamKey, saveCustomTeams, getMembers, getHours, pad, fmtFr, toISO, buildPeriod,
+    periodPillsHtml, teamKey, saveCustomTeams, getMembers, getFormer, getHours, pad, fmtFr, toISO, buildPeriod,
     periodNavigatorHtml, lockBucket, setPeriodLock, restorePeriodLock, applyLiveTeam, render,
     esc, memberFullName, isCustomVenue, fmtMad, svgIcon, IC, dateLocale, MODAL_CSS,
-    contractWeekHours, hourlyPayFor, payrollFigures, payCents, fmtPay,
+    contractWeekHours, hourlyPayFor, payrollFigures, payCents, fmtPay, paidMembers, payAt: window.KiwiPayRule.payAt, isRated: window.KiwiPayRule.isRated, lastDayTag: leaving.tag, fixLastDay: leaving.fixDay,
   };
 
   /* Private profile bridge: helpers and stable objects, with scalar updates. */
@@ -1157,7 +1105,7 @@ import {} from './team/roster-list.js?v=10';
     activeFilters, memberMatchesFilters, memberDutyStatus, isCustomVenue,
     teamSlug, liveMember, makeCode, memberCode, codeUnresolved, rosterWriteBlocked,
     saveCustomTeams, mergeRemoved, render, MODAL_CSS, deptForFunction,
-    buildPeriod, fmtHours, isCode, fromISO, dateLocale, contractWeekHours,
+    buildPeriod, fmtHours, isCode, fromISO, dateLocale, contractWeekHours, leaving,
     onState(fn) { profileStateListeners.push(fn); fn(pageActive, liveTeam); },
     install(part) {
       Object.assign(teamProfiles, part);

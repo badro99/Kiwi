@@ -31,6 +31,7 @@ import { baseCte, Q, run } from './_reports-sql.js';
 import { buildSummary, buildRanking, buildStaff, buildPayments, buildChannels, buildHeatmap, buildVat, buildCustomers, buildSites, vatFor } from './_reports-build.js';
 import { reportCsv, toCsv } from './_reports-csv.js';
 import { memberName } from './_commissions.js';
+import Former from '../../assets/team/former.js';
 import { MQ, chargesDocs, marginFor, marginKpis, marginSentence } from './_reports-margin.js';
 import { weekdayName } from './_reports-words.js';
 import { formulasQuery, lineGrossQuery, formulaMenus, buildFormulas } from './_reports-formulas.js';
@@ -159,8 +160,7 @@ async function sellerNames(env, sites) {
   for (const s of sites) {
     try {
       const row = await env.DB.prepare("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'team'").bind(s.merchant).first();
-      const members = cleanJSON(row && row.data).members;
-      for (const m of Array.isArray(members) ? members : []) {
+      for (const m of Former.everyone(cleanJSON(row && row.data))) {
         const id = String((m && m.id) || '');
         const name = memberName(m).slice(0, 80);
         if (id && name && !names.has(id)) names.set(id, name);

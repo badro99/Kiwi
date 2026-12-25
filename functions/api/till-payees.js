@@ -23,6 +23,7 @@
 import { json, isTillFor } from '../auth/_lib.js';
 import { ownerMerchant } from './_private.js';
 import { listSuppliers } from './_suppliers.js';
+import Former from '../../assets/team/former.js';
 import { monthAdvanceTotals, monthAdvances, newcomers, adoptSupplier, nameKey } from './_till-payee.js';
 import { ledgerActor, readBody } from './suppliers/_access.js';
 
@@ -71,11 +72,11 @@ export async function onRequestGet({ request, env }) {
   } catch (_) { team = null; }
   const members = team && Array.isArray(team.members) ? team.members : [];
   if (advMonth != null) {
-    const got = await monthAdvances(env, merchant, advMonth, members);
+    const got = await monthAdvances(env, merchant, advMonth, members, team && team.former);
     if (!got) return json({ error: 'bad-month' }, 400);
     /** @type {{ members: Record<string, { name: string, cents: number, count: number, lines: unknown }>, others: { name: string, cents: number, count: number, lines: unknown }[] }} */
     const out = { members: {}, others: [] };
-    const named = new Map(staffFromTeam(team).map((x) => [x.id, x.name]));
+    const named = new Map(staffFromTeam({ members: Former.everyone(team) }).map((x) => [x.id, x.name]));
     for (const [id, v] of Object.entries(got)) {
       if (id.startsWith('name:')) out.others.push({ name: text(v.name || id.slice(5), 80), cents: v.cents, count: v.count, lines: v.lines });
       else out.members[id] = { name: named.get(id) || '', cents: v.cents, count: v.count, lines: v.lines };

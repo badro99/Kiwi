@@ -60,6 +60,7 @@ sqlite.exec(`
     till_epoch INTEGER NOT NULL DEFAULT 0
   );
   CREATE TABLE session_locks (sid TEXT PRIMARY KEY, account_id TEXT NOT NULL, locked_ts INTEGER NOT NULL);
+  CREATE TABLE store_docs (merchant TEXT NOT NULL, feature TEXT NOT NULL, data TEXT NOT NULL, rev INTEGER NOT NULL, updated_ts INTEGER NOT NULL, PRIMARY KEY (merchant, feature));
 `);
 const now = Date.now();
 sqlite.exec(`
