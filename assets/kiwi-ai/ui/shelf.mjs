@@ -4,7 +4,7 @@
  * Une fiche qui montre des gens (clients, dettes, équipe, message et son numéro) n'est pas gardée : la
  * phrase reste, et un doigt refait la recherche. */
 const MOST = 30, WEIGHT = 260000;
-const KEEP = new Set('sales why item menu stock order dead value shelf spend prices profit trend cash forecast goal vat ae flat ceiling dates law minimum note regimes rules propose'.split(' '));
+const KEEP = new Set('sales why item menu stock order dead value shelf spend prices shock profit trend cash forecast goal vat ae flat ceiling dates law minimum note regimes rules propose'.split(' '));
 export const shelfKey = (o) => `kiwi:ai:talks:${String(o.account || '').trim().toLowerCase()}:${o.merchant || ''}:${o.owner ? 'o' : 'm' + (o.person || '')}`;
 /* Une proposition de dépense nomme un fournisseur, pas une personne ; un rappel est écrit par le patron. */
 const light = (t) => { const cards = (t.cards || []).filter((c) => c && KEEP.has(c.type)); return { ...t, cards, ...(cards.length < (t.cards || []).length ? { again: true } : {}) }; };

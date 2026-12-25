@@ -1,0 +1,66 @@
+/* Kiwi AI · ce que le patron valide : écrit une fois, au bon endroit, par lui seul.
+ *
+ *   node tools/kiwi-ai/save-test.mjs
+ *
+ * La vraie route (functions/api/agent/save.js) sur les deux commerces d'essai, avec de vraies sessions. */
+import assert from 'node:assert/strict';
+import { localShops } from './shop-local.mjs';
+import { NOW } from './world.mjs';
+import { openShop } from '../../functions/api/agent/_shop-data.js';
+import { lookup } from '../../functions/api/agent/_door.js';
+import { onRequestPost } from '../../functions/api/agent/save.js';
+import { mergeDocs } from '../../assets/expenses/engine.js';
+import { makeSession, tillToken, employeeToken, SESS_COOKIE, TILL_COOKIE, EMPLOYEE_COOKIE } from '../../functions/auth/_lib.js';
+
+const L = await localShops(), KEY = 'banc-ecriture-kiwi-ai-secret-01', env = { ...L.env, AUTH_SECRET: KEY }, db = L.db, shop = L.shops.atlas.merchant, next = L.shops.nour.merchant, sid = (c) => c.repeat(32);
+const sess = async (acc, s) => `${SESS_COOKIE}=${await makeSession(acc, KEY, 0, s)}`, owner = await sess('acc-atlas', sid('b')), neighbour = await sess('acc-nour', sid('e'));
+const post = async (cookie, body, merchant = shop) => { const r = await onRequestPost({ env, request: new Request('https://kiwi.test/api/agent/save', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) }, body: JSON.stringify({ merchant, ...body }) }) }); return { status: r.status, ...(await r.json()) }; };
+const doc = (f, m = shop) => { const r = db.prepare('SELECT data FROM store_docs WHERE merchant = ? AND feature = ?').get(m, f); return r ? JSON.parse(r.data) : null; }, open = (k = 'atlas') => openShop(L.env, L.shops[k].merchant, { now: NOW }), ask = async (name, args, k) => lookup(await open(k), name, args, 'fr', { owner: true });
+let n = 0; const test = async (name, fn) => { await fn(); n++; console.log('✓', name); };
+
+await test('le patron seul écrit : ni gérant, ni caisse, ni employé, ni voisin, ni tableau de bord verrouillé', async () => {
+  db.prepare('INSERT INTO staff_pins (id, merchant, pin, name, role, created_ts) VALUES (?,?,?,?,?,?)').run('pin-ecrit', shop, 'sans-code', 'Sara Banc', 'Manager', NOW);
+  db.prepare('INSERT INTO session_tiers (sid, account_id, tier, staff_id, updated_ts) VALUES (?,?,?,?,?)').run(sid('a'), 'acc-atlas', 'manager', 'pin-ecrit', NOW); db.prepare('INSERT INTO session_locks (sid, account_id, locked_ts) VALUES (?,?,?)').run(sid('d'), 'acc-atlas', NOW);
+  const before = JSON.stringify([doc('kiwiai'), doc('expenses')]), row = { date: '2026-12-24', amountCents: 5000, category: 'other', method: 'cash' };
+  for (const [who, cookie] of [['personne', ''], ['une caisse', `${TILL_COOKIE}=${await tillToken(KEY, shop)}`], ['un employé', `${EMPLOYEE_COOKIE}=${await employeeToken(KEY, { merchant: shop, staffId: 'x' })}`], ['le voisin', neighbour], ['un gérant', await sess('acc-atlas', sid('a'))], ['un tableau verrouillé', await sess('acc-atlas', sid('d'))]])
+    for (const body of [{ op: 'note', id: 'n-1', text: 'x' }, { op: 'tax', answers: { regime: 'ae' } }, { op: 'expense', id: 'kai_1', row }, { op: 'bill', id: 'e1', ref: 'F-1' }]) assert.equal((await post(cookie, body)).status, 403, `${who} écrit ${body.op}`);
+  assert.equal(JSON.stringify([doc('kiwiai'), doc('expenses')]), before); assert.equal((await post(owner, { op: 'note', id: 'n-1', text: 'x' }, next)).status, 403, 'pas chez le voisin');
+});
+await test('l’objectif, le rappel et la note : gardés, relus par Kiwi, effacés', async () => {
+  const g = await post(owner, { op: 'goal', month: '2027-01', amount: 260000 }); assert.equal(g.status, 200); const G = await ask('goal', { month: '2027-01' }); assert.equal(G.card.goal, 260000); assert.equal(G.card.saved, true);
+  await post(owner, { op: 'reminder', id: 'r-1', text: 'Appeler le plombier', day: '2026-12-24' }); await post(owner, { op: 'reminder', id: 'r-2', text: 'Payer Sysco', day: '2026-12-30' }); const today = async () => (await ask('today_list', {})).card.rows.filter((r) => r.id === 'reminder').map((r) => r.text);
+  assert.deepEqual(await today(), ['Appeler le plombier'], 'le rappel sort le jour dit, pas avant'); await post(owner, { op: 'reminder', id: 'r-1', done: true }); assert.deepEqual(await today(), []); assert.equal(doc('kiwiai').reminders.length, 2); await post(owner, { op: 'reminder', id: 'r-1', done: false }); assert.deepEqual(await today(), ['Appeler le plombier'], 'annuler le remet');
+  await post(owner, { op: 'note', id: 'n-1', text: 'Fermé  le\u0000 1er janvier' }); assert.deepEqual(doc('kiwiai').notes.map((x) => x.text), ['Fermé le 1er janvier']); await post(owner, { op: 'note', id: 'n-1', off: true }); await post(owner, { op: 'goal', month: '2027-01', amount: null }); assert.deepEqual([doc('kiwiai').notes, doc('kiwiai').goals], [[], {}]);
+  assert.equal(doc('kiwiai').tax.regime, 'reel', 'le reste du document ne bouge pas');
+});
+await test('l’entretien : une réponse remplace l’autre, null efface, une valeur imprévue est refusée', async () => {
+  assert.equal((await post(owner, { op: 'tax', answers: { tvaMonthly: false } })).tax.tvaMonthly, false); assert.match((await ask('taxes', { what: 'vat' })).card.title, /trimestre/i, 'la TVA passe au trimestre'); assert.equal((await post(owner, { op: 'tax', answers: { tvaMonthly: null } })).tax.tvaMonthly, undefined); await post(owner, { op: 'tax', answers: { tvaMonthly: true } });
+  for (const answers of [{ regime: 'paradis' }, { dependents: 40 }, { dependents: '2' }, { startedOn: 'hier' }, { startedOn: '2026-02-31' }, { vat: 'oui' }, { vatCredit: -4 }, {}, { __proto__: { regime: 'ae' } }, { admin: true }]) assert.equal((await post(owner, { op: 'tax', answers })).status, 400, JSON.stringify(answers));
+  assert.equal(doc('kiwiai').tax.regime, 'reel'); assert.equal(doc('kiwiai').tax.admin, undefined);
+});
+await test('une dépense : dans le registre de la page Dépenses, une seule fois, et elle se retire', async () => {
+  const row = { date: '2026-12-24', amountCents: 120000, category: 'supplier', method: 'transfer', supplier: 'Distrib Boissons', note: 'Facture DB-991', vatCents: 20000 }, body = { op: 'expense', id: 'kai_test1', row }, was = doc('expenses').list.length, spent = async () => (await ask('expenses', { period: 'today' })).facts.total;
+  const before = await spent(), one = await post(owner, body); assert.equal(one.status, 200); assert.equal(one.row.source, 'manual'); await post(owner, body); assert.equal(doc('expenses').list.length, was + 1, 'un double appui n’ajoute rien'); assert.equal(await spent(), before + 1200); assert.deepEqual(mergeDocs(doc('expenses'), { list: [] }).list.find((r) => r.id === 'kai_test1').note, 'Facture DB-991', 'la page Dépenses la garde telle quelle');
+  const off = await post(owner, { op: 'expense', id: 'kai_test1', off: true }); assert.equal(off.row.deleted, true); assert.ok(off.row.updatedAt > one.row.updatedAt); assert.equal(await spent(), before); assert.equal(mergeDocs(doc('expenses'), { list: [one.row] }).list.find((r) => r.id === 'kai_test1').deleted, true, 'un autre appareil en retard ne la fait pas revenir');
+  for (const bad of [{ ...row, amountCents: 0 }, { ...row, amountCents: 1.5 }, { ...row, amountCents: '900' + 'x' }, { ...row, date: '2026-13-01' }, { ...row, vatCents: 130000 }]) assert.equal((await post(owner, { op: 'expense', id: 'kai_bad', row: bad })).status, 400, JSON.stringify(bad)); assert.ok(!doc('expenses').list.some((r) => r.id === 'kai_bad'));
+});
+await test('le relevé du fournisseur suit : inscrit une fois, retiré avec la dépense, jamais bloquant', async () => {
+  const L2 = () => db.prepare("SELECT direction, amount_cents, archived FROM money_ledger WHERE merchant = ? AND expense_id = 'kai_rel' AND archived = 0 ORDER BY direction").all(shop).map((r) => [r.direction, r.amount_cents]), row = { date: '2026-12-23', amountCents: 84000, category: 'drinks', method: 'transfer', supplier: 'Distrib Boissons', note: '' };
+  const { createSupplier } = await import('../../functions/api/_suppliers.js'); if (!db.prepare('SELECT 1 FROM suppliers WHERE merchant = ? AND name = ?').get(shop, 'Distrib Boissons')) await createSupplier(env, shop, { name: 'Distrib Boissons' }, { source: 'banc' });
+  const one = await post(owner, { op: 'expense', id: 'kai_rel', row }); assert.equal(one.linked, true); assert.deepEqual(L2(), [['in', 84000], ['out', 84000]]); await post(owner, { op: 'expense', id: 'kai_rel', row }); assert.equal(L2().length, 2, 'un double appui ne double pas le relevé');
+  await post(owner, { op: 'expense', id: 'kai_rel', off: true }); assert.deepEqual(L2(), []); const none = await post(owner, { op: 'expense', id: 'kai_sans', row: { ...row, supplier: 'Marjane' } }); assert.deepEqual([none.status, none.linked], [200, false], 'un nom sans fiche n’en crée pas une'); await post(owner, { op: 'expense', id: 'kai_sans', off: true });
+});
+await test('une facture complétée devient déductible : le numéro, puis l’ICE du fournisseur', async () => {
+  const V = async () => (await ask('taxes', { what: 'vat', period: '2026-11' })).card, a = await V(), noRef = a.refused.find((b) => b.fix && b.why.includes('no-ref')), noIce = a.refused.find((b) => b.fix && b.why.includes('no-ice')); assert.ok(noRef && noIce, JSON.stringify(a.refused));
+  const r = await post(owner, { op: 'bill', id: noRef.id, ref: 'DB-2231' }); assert.equal(r.status, 200, JSON.stringify(r)); const b = await V(); assert.ok(Math.abs(b.in - a.in - noRef.vat) < 0.01, 'sa TVA passe dans les factures'); assert.ok(b.due < a.due); assert.ok(!b.refused.some((x) => x.id === noRef.id));
+  await post(owner, { op: 'bill', id: noIce.id, ice: '001 523 456 000 078' }); const c = await V(); assert.ok(!c.refused.some((x) => x.id === noIce.id && x.why.includes('no-ice'))); assert.equal(db.prepare('SELECT ice FROM suppliers WHERE merchant = ? AND name = ?').get(shop, noIce.supplier).ice, '001523456000078');
+  for (const bad of [{ ref: '<b>' }, { ref: 'sans' }, { ice: '123' }, {}]) assert.equal((await post(owner, { op: 'bill', id: noRef.id, ...bad })).status, 400, JSON.stringify(bad)); assert.equal((await post(owner, { op: 'bill', id: 'inconnue', ref: 'F-12' })).status, 404);
+});
+await test('deux écritures en même temps : aucune ne se perd', async () => {
+  const R = await Promise.all([1, 2, 3].map((i) => post(owner, { op: 'note', id: 'para-' + i, text: 'note ' + i }))), kept = doc('kiwiai').notes.map((x) => x.id).sort(); assert.deepEqual(R.filter((r) => r.status === 200).length, kept.length); assert.deepEqual(kept, ['para-1', 'para-2', 'para-3']);
+});
+await test('relire les prix avant d’appliquer : le patron et qui a le droit, avec le seul prix', async () => {
+  const S = await open(), menu = (await S.menu()).items.slice(0, 2), ids = menu.map((i) => i.id), r = await lookup(S, 'now', { ids: [...ids, 'rien'] }, 'fr', { owner: true }); assert.deepEqual(r.card.rows.map((x) => [x.id, x.price]), menu.map((i) => [i.id, i.price]));
+  assert.ok((await lookup(S, 'now', { ids }, 'fr', { owner: false, may: async (p) => p === 'catalog.price' })).card.rows.every((x) => Object.keys(x).sort().join() === 'id,on,price,src')); assert.equal((await lookup(S, 'now', { ids }, 'fr', { owner: false, may: async () => false })).ask, 'owner-only'); assert.equal((await lookup(S, 'now', { ids }, 'fr', null)).ask, 'owner-only');
+});
+console.log(`\n${n} groupes, tout est juste.`);

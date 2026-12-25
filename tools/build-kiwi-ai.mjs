@@ -20,6 +20,7 @@ export function iconsUsed() {
   for (const f of files) {
     const t = fs.readFileSync(f, 'utf8');
     for (const m of t.matchAll(/\bicon\(/g)) { let i = m.index + m[0].length, d = 1; const from = i; while (i < t.length && d) { if (t[i] === '(') d++; else if (t[i] === ')') d--; i++; } const names = [...t.slice(from, i).matchAll(/'([a-z0-9_]+)'/g)].map((x) => x[1]); for (const n of names) if (known.has(n)) used.add(n); else if (names.length === 1 && t.slice(from, i).trim().startsWith("'")) throw new Error(`${path.basename(f)} : l’icône « ${n} » n’est pas dans assets/icons/material`); }
+    for (const m of t.matchAll(/\bic: [^,'{}]*\? '([a-z0-9_]+)' : '([a-z0-9_]+)'/g)) for (const n of [m[1], m[2]]) if (known.has(n)) used.add(n); else throw new Error(`${path.basename(f)} : l’icône « ${n} » n’est pas dans assets/icons/material`);
     for (const m of t.matchAll(/\bic: '([a-z0-9_]+)'|\badd\('([a-z_]+)', '/g)) { const n = m[1] || m[2]; if (known.has(n)) used.add(n); else if (m[1]) throw new Error(`${path.basename(f)} : l’icône « ${n} » n’est pas dans assets/icons/material`); }
   }
   return Object.fromEntries([...used].sort().map((n) => { const d = /<path[^>]*\sd="([^"]+)"/.exec(fs.readFileSync(path.join(ICONS, n + '.svg'), 'utf8')); if (!d) throw new Error('icône illisible : ' + n); return [n, d[1]]; }));
@@ -34,7 +35,7 @@ export async function build() {
       return { contents: 'export const CSS = ' + JSON.stringify((await esbuild.transform(css, { loader: 'css', minify: true, target: 'safari15' })).code.trim()) };
     });
   } };
-  const r = await esbuild.build({ entryPoints: [path.join(UI, 'app.mjs')], bundle: true, write: false, format: 'iife', minify: true, charset: 'utf8', target: ['safari15', 'chrome100'], legalComments: 'none', plugins: [virtual], logLevel: 'silent' });
+  const r = await esbuild.build({ entryPoints: [path.join(UI, 'app.mjs')], bundle: true, write: false, format: 'iife', globalName: 'KiwiAI', minify: true, charset: 'utf8', target: ['safari15', 'chrome100'], legalComments: 'none', plugins: [virtual], logLevel: 'silent' });
   return '/* Kiwi AI · fichier assemblé par tools/build-kiwi-ai.mjs. Les sources sont dans assets/kiwi-ai/ui et assets/kiwi-ai/core. */\n' + r.outputFiles[0].text;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

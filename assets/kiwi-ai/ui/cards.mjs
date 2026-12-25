@@ -2,34 +2,12 @@
  * c : la fiche rendue par un outil ; x : { w (mots), u (écriture), run (lancer un outil), … }. */
 import { h, icon, rich } from './dom.mjs';
 import { bars, line, rank, ring } from './charts.mjs';
+import { big, box, btn, cap, delta, evenNote, gain, initials, row, tabs } from './parts.mjs';
 import { keyed } from '../core/names.mjs';
 import { TAX } from './cards-tax.mjs';
 import { SHOP } from './cards-shop.mjs';
+import { act, change, keepGoal, priceList, proposal, undoOf } from './apply.mjs';
 
-/* ── les pièces ── */
-export const big = (v, x, cls) => h('div', { class: ['big', cls] }, x.u.n(v), h('span', { class: 'unit' }, x.cur));
-export function delta(pct, x, { bad = false, text, than } = {}) {
-  if (pct == null) return null; const flat = Math.abs(pct) < 1, up = pct > 0; if (than) text = x.w(flat ? 'vsSame' : up ? 'vsUp' : 'vsDown', { a: than });
-  return h('span', { class: ['delta', flat ? 'flat' : up !== bad ? 'up' : 'down'] }, flat ? null : icon(up ? 'arrow_upward' : 'arrow_downward'), flat ? x.w('same') : x.u.p(Math.abs(pct)), text ? h('em', null, text) : null);
-}
-/* Une fiche peut toujours se lire en tableau : le bouton en haut à droite. */
-export function box(title, { table, side, cls, x } = {}, ...kids) {
-  const el = h('section', { class: ['card', cls] }), body = h('div', { class: 'cbody' }, ...kids);
-  if (title || side || table) el.append(h('header', null, title ? h('h3', null, title) : h('span'), side || null, table && table.length > 1 ? h('button', { class: 'tbtn', type: 'button', 'aria-label': x.w('asTable'), title: x.w('asTable'), onclick: () => el.classList.toggle('tab') }, icon('list')) : null));
-  el.append(body); if (table && table.length > 1) el.append(h('table', { class: 'tbl' }, h('tbody', null, table.map((r) => h('tr', null, r.map((c, i) => h(i ? 'td' : 'th', i ? null : { scope: 'row' }, c)))))));
-  return el;
-}
-export const row = ({ ic, name, sub, val, side, cls, end, onclick }) => h(onclick ? 'button' : 'div', { class: ['row', cls], type: onclick ? 'button' : null, onclick }, ic ? h('span', { class: 'ri' }, typeof ic === 'string' ? icon(ic) : ic) : null, h('span', { class: 'rn' }, h('b', null, name), sub ? h('small', null, sub) : null), val != null || side ? h('span', { class: 'rv' }, val != null ? h('b', null, val) : null, side ? h('small', null, side) : null) : null, end || null);
-export const btn = (label, { ic, kind = 'soft', onclick, cls } = {}) => h('button', { type: 'button', class: ['btn', kind, cls], onclick }, ic ? icon(ic) : null, label);
-/* Des onglets : la lentille glisse d'un choix à l'autre. */
-export function tabs(names, onpick, start = 0) {
-  const lens = h('i', { class: 'lens' }), el = h('div', { class: 'seg', role: 'tablist' }, lens), B = names.map((n, i) => h('button', { type: 'button', role: 'tab', onclick: () => pick(i) }, n)); el.append(...B); let cur = -1;
-  const place = (from) => { const a = B[cur]; if (!a || !a.offsetWidth) return; const l = a.offsetLeft, w = a.offsetWidth, o = B[from]; if (o && o !== a) { const L = Math.min(l, o.offsetLeft), R = Math.max(l + w, o.offsetLeft + o.offsetWidth); lens.style.transform = `translateX(${L}px)`; lens.style.width = R - L + 'px'; setTimeout(() => { lens.style.transform = `translateX(${l}px)`; lens.style.width = w + 'px'; }, 130); } else { lens.style.transform = `translateX(${l}px)`; lens.style.width = w + 'px'; } };
-  function pick(i, quiet) { if (i === cur) return; const from = cur; cur = i; B.forEach((b, j) => b.setAttribute('aria-selected', j === i ? 'true' : 'false')); place(from); if (!quiet) onpick(i); }
-  /* Les lettres arabes arrivent après la première mesure : chaque bouton est suivi, pas seulement la rangée. */
-  pick(start, true); if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => { lens.style.transition = 'none'; place(-1); void lens.offsetWidth; lens.style.transition = ''; }); ro.observe(el); B.forEach((b) => ro.observe(b)); } el.pick = pick; return el;
-}
-export const cap = (s) => { const t = String(s || ''); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 /* Le nom court et le nom entier d'un point de courbe. */
 function ticks(c, x) {
@@ -41,6 +19,7 @@ const toRank = (rows, x, sub) => (rows || []).map((r) => ({ name: r.key ? keyed(
 const C = {
   sales(c, x) {
     const s = ticks(c, x), best = s.length > 3 ? s.reduce((a, b) => (b.v > a.v ? b : a)) : null, one = c.name && !(c.rows || []).length;
+    if (c.rowKind === 'ticket') return box(cap(c.title), { x, side: c.live ? h('span', { class: 'live' }, x.w('live')) : null }, big(c.hero, x), h('div', { class: 'under' }, h('span', null, x.w('bigTicket'), ' · ', x.w('perTicket', { m: x.u.m(c.sub.avg) }))), rank(c.rows.map((r) => ({ name: `${cap(x.u.dy(r.day))} · ${r.time}`, v: r.value, val: x.u.m(r.value), sub: r.name || null }))));
     return box(cap(c.name ? `${c.name} · ${c.title}` : c.title), { x, side: c.live ? h('span', { class: 'live' }, x.w('live')) : null, table: s.length ? s.map((p) => [p.t, x.u.m(p.v)]) : null },
       big(c.hero, x), h('div', { class: 'under' }, delta(c.change, x, { than: c.against }), c.sub && c.sub.tickets != null ? h('span', null, x.w('tickets', { n: x.u.n(c.sub.tickets) }), ' · ', x.w('perTicket', { m: x.u.m(c.sub.avg) })) : c.sub && c.sub.sold != null ? h('span', null, x.w('sold', { n: x.u.n(c.sub.sold) })) : null),
       s.length > 1 ? bars(s.map((p) => ({ ...p, on: p === best })), { fmt: x.u.m, every: c.seriesBy === 'weekday' || s.length <= 8 ? 1 : null }) : null, (c.rows || []).length && !one ? rank(toRank(c.rows, x, c.rowKind === 'sales' || c.rowKind === 'margin' ? (r) => x.w('sold', { n: x.u.n(r.n) }) : null)) : null);
@@ -54,18 +33,27 @@ const C = {
       effects.length || moved.length ? h('div', { class: 'rows' }, effects.map((k) => row(x.cause(k))), moved.map((i) => row({ ic: i.effect < 0 ? 'trending_down' : 'trending_up', name: i.item, sub: x.w('soldVs', { n: x.u.n(Math.round(i.sold)), u: x.u.n(Math.round(i.usual)) }), val: x.u.m(i.effect, true) }))) : null);
   },
   item(c, x) {
-    if (c.name === 'all') return box(x.w('allPrices'), { x }, big(c.whatIf.effect_per_month_if_same_quantity, x), h('div', { class: 'under' }, x.w('perMonthSame')));
-    const known = c.cost != null, r = 1 + (c.vat || 0) / 100, q = c.sold || 0, m0 = known ? c.price / r - c.cost : null, step = c.price >= 200 ? 5 : c.price >= 40 ? 1 : 0.5, lo = Math.max(step, Math.floor((known ? Math.min(c.price * 0.8, c.cost * r * 1.05) : c.price * 0.7) / step) * step), hi = Math.ceil(c.price * 1.5 / step) * step, start = c.whatIf && (c.whatIf.new_price || c.whatIf.rounded || c.whatIf.price_to_keep_same_margin) || c.price;
+    if (c.name === 'all') {
+      const by = c.add ? { add: c.add } : { percent: c.percent }, v = c.whatIf.effect_per_month_if_same_quantity, step = x.u.chg(c.add ? c.add + ' MAD' : c.percent + '%'), args = { kind: 'price', ...(c.shelf ? { category: c.shelf } : { items: ['all'] }), ...by };
+      return box(`${c.shelf || x.w('allPrices')} · ${step}`, { x }, gain(v, x), h('div', { class: 'under' }, x.w('perMonthSame')), c.lose != null || c.more != null ? evenNote(c.lose != null, c.lose ?? c.more, x) : null, btn(x.w('seeNew'), { kind: 'solid', ic: 'sell', onclick: () => x.run('change', args, `${c.shelf || x.w('allPrices')}, ${step}`) }));
+    }
+    const known = c.cost != null, r = 1 + (c.vat || 0) / 100, q = c.sold || 0, m0 = known ? c.price / r - c.cost : null, step = c.price >= 200 ? 5 : c.price >= 40 ? 1 : 0.5, lo = Math.max(step, Math.floor((known ? Math.min(c.price * 0.8, c.cost * r * 1.05) : c.price * 0.7) / step) * step), hi = Math.ceil(c.price * 1.5 / step) * step, held = () => !!c.state && ['done', 'late'].includes(c.state.s), start = c.state && c.state.rows && c.state.rows[0] && held() ? c.state.rows[0].to : c.whatIf && (c.whatIf.new_price || c.whatIf.rounded || c.whatIf.price_to_keep_same_margin) || c.price;
     const out = h('div', { class: 'sim' }), slider = h('input', { type: 'range', min: lo, max: hi, step, value: start, 'aria-label': x.w('newPrice'), oninput: () => draw(+slider.value) });
-    const go = btn(x.w('applyPrice'), { kind: 'solid', ic: 'check', onclick: () => x.run('change', { kind: 'price', items: [c.name], new_price: +slider.value }, x.w('setPrice', { a: c.name, m: x.u.m(+slider.value) })) });
+    /* Le prix du curseur part en caisse d'ici : un doigt, et la fiche dit quand c'est fait. */
+    const go = act(c, x, { label: x.w('applyPrice'), done: 'onTill', run: (on) => change(x, 'price', [{ id: c.id, name: c.name, src: c.src, from: c.price, to: +slider.value }], on), undo: undoOf('price', x), again: () => x.redo(c), onstate: () => { slider.disabled = held(); draw(+slider.value); } });
     function draw(p) {
-      const m = known ? p / r - c.cost : null, gain = (p - c.price) / r * q, moved = Math.abs(p - c.price) > 0.001, vat = p - p / r; slider.style.setProperty('--p', (p - lo) / (hi - lo) * 100 + '%'); go.hidden = !moved;
+      const m = known ? p / r - c.cost : null, gain = (p - c.price) / r * q, moved = Math.abs(p - c.price) > 0.001, vat = p - p / r; slider.style.setProperty('--p', (p - lo) / (hi - lo) * 100 + '%'); go.hidden = !moved && !c.state;
       out.replaceChildren(h('div', { class: 'simtop' }, big(p, x), moved ? h('span', { class: 'was' }, x.u.m(c.price)) : null),
         known ? h('div', { class: 'stack' }, h('b', { class: 's1', style: { flex: Math.max(0.02, c.cost / p) } }, h('span', null, x.w('cost')), x.u.m(c.cost)), vat > 0.01 ? h('b', { class: 's2', style: { flex: vat / p } }) : null, h('b', { class: ['s3', m < 0 && 'loss'], style: { flex: Math.max(0.02, m / p) } }, h('span', null, x.w(m < 0 ? 'loss' : 'yours')), x.u.m(m))) : null,
         h('div', { class: 'facts' }, known ? h('div', null, h('b', null, x.u.p(m / (p / r) * 100)), h('small', null, x.w('margin'))) : null, h('div', null, h('b', { class: moved ? (gain >= 0 ? 'up' : 'down') : null }, moved ? x.u.m(gain, true) : x.u.n(q)), h('small', null, moved ? x.w('perMonthSame') : x.w('sold30'))), known && moved && m > 0 && m0 > 0 ? h('div', null, h('b', null, x.u.p(Math.abs(p > c.price ? 1 - m0 / m : m0 / m - 1) * 100)), h('small', null, x.w(p > c.price ? 'canLose' : 'mustGain'))) : h('div', null, h('b', null, x.u.m(c.sales)), h('small', null, x.w('sales30')))));
     }
-    draw(start);
+    slider.disabled = held(); draw(start);
     return box(c.name, { x, cls: 'item' }, out, h('div', { class: 'slide' }, slider), go, (c.rows || []).length ? h('details', null, h('summary', null, x.w('madeOf'), icon('expand_more')), h('div', { class: 'rows' }, c.rows.map((i) => row({ name: i.name, sub: `${x.u.n(i.n, 3).replace(/0+$/, '').replace(/[.,]$/, '')} ${i.unit}`, val: x.u.m(i.value) })))) : null, c.sizes ? sizes(c.sizes, x) : null);
+  },
+  shock(c, x) {
+    const move = c.rows.filter((r) => Math.abs(r.keep - r.price) > 0.004).map((r) => ({ id: r.id, name: r.name, src: r.src, from: r.price, to: r.keep, cost: [r.cost, r.new_cost] })), still = c.rows.filter((r) => !(Math.abs(r.keep - r.price) > 0.004)), costs = (r) => (r.cost && r.cost[0] != null ? x.w('costsNow', { a: x.u.n(r.cost[0]), b: x.u.n(r.cost[1]) }) : null);
+    return box(x.w('shockT', { a: c.ingredient, x: x.u.m(c.from), y: x.u.m(c.to) }), { x }, gain(c.effect, x), h('div', { class: 'under' }, x.w(c.effect < 0 ? 'shockLose' : 'perMonthSame')),
+      move.length ? h('div', { class: 'part' }, h('h4', null, x.w('keepT')), ...priceList(c, x, { rows: move, sub: costs, again: () => x.redo(c) })) : h('div', { class: 'rows' }, still.slice(0, 6).map((r) => row({ name: r.name, sub: costs({ cost: [r.cost, r.new_cost] }), val: x.u.m(r.effect, true), side: x.w('perMonth') }))));
   },
   menu(c, x) {
     const T = [['remove', c.remove, x.w('mRemove')], ['reprice', c.reprice, x.w('mPrice')], ['push', c.push, x.w('mPush')], ['stars', c.stars, x.w('mStars')]].filter((t) => (t[1] || []).length), list = h('div', { class: 'rows' });
@@ -104,9 +92,9 @@ const C = {
   clients(c, x) { return box(c.title ? cap(c.title) : x.w(c.kind === 'lost' ? 'lostTitle' : c.kind === 'one' ? 'client' : c.kind === 'new' ? 'newTitle' : 'bestTitle'), { x }, c.hero != null ? h('div', { class: 'big' }, x.u.n(c.hero), h('span', { class: 'unit' }, x.w('people'))) : null, h('div', { class: 'rows' }, c.rows.slice(0, 6).map((r) => row({ ic: h('span', { class: 'ini' }, initials(r.name)), name: r.name, sub: x.w('visits', { n: x.u.n(r.visits) }) + ' · ' + x.w('ago', { n: x.u.n(r.last_visit_days_ago) }), val: x.u.m(Math.round(r.spent)) }))), c.kind === 'lost' ? btn(x.w('writeThem'), { kind: 'solid', ic: 'chat', onclick: () => x.run('message', { kind: 'win_back' }, x.w('writeThem')) }) : null); },
   debts(c, x) { return c.rows.length ? box(x.w('debtsTitle'), { x }, big(c.total, x), h('div', { class: 'rows' }, c.rows.slice(0, 8).map((r) => row({ ic: h('span', { class: 'ini' }, initials(r.name)), name: r.name, sub: r.since ? x.w('since', { d: x.u.d(r.since) }) : null, val: x.u.m(r.owes), end: btn(x.w('remind'), { cls: 'sm', onclick: () => x.run('message', { kind: 'debt', to: r.name }, x.w('remindWho', { a: r.name })) }) })))) : null; },
   forecast(c, x) { const s = ticks(c, x); return box(cap(c.title), { x, table: s.map((p) => [p.t, x.u.m(p.v)]) }, h('div', { class: 'big' }, h('span', { class: 'approx' }, '\u2248'), x.u.n(c.hero), h('span', { class: 'unit' }, x.cur)), h('div', { class: 'under' }, h('span', null, x.w('between', { a: x.u.m(c.lo), b: x.u.m(c.hi) }))), s.length > 1 ? bars(s, { fmt: x.u.m }) : null, (c.items || []).length ? h('div', { class: 'rows' }, c.items.slice(0, 5).map((i) => row({ name: i.item, val: '\u2248 ' + x.u.n(i.about) }))) : null); },
-  goal(c, x) { const part = c.need != null ? c.done / c.goal : c.expected / c.goal, top = Math.max(...c.week.map((d) => d.target)); return box(cap(c.title), { x }, h('div', { class: 'goal' }, ring(part, h('b', null, x.u.p(Math.round(part * 100)))), h('div', null, big(c.goal, x), h('div', { class: 'under' }, h('span', null, c.need != null ? x.w('perDayLeft', { m: x.u.m(c.need) }) : x.w('expectedIs', { m: x.u.m(c.expected) }))))), bars(c.week.map((d) => ({ l: d.weekday.slice(0, x.lang === 'ar' || x.lang === 'dj' ? 9 : 3), t: cap(d.weekday), v: d.target, on: d.target === top })), { fmt: x.u.m, every: 1 }), c.saved ? null : btn(x.w('keepGoal'), { kind: 'solid', ic: 'flag', onclick: () => x.run('change', { kind: 'goal', month: c.month, amount: c.goal }, x.w('keepGoal')) })); },
+  goal(c, x) { const part = c.need != null ? c.done / c.goal : c.expected / c.goal, top = Math.max(...c.week.map((d) => d.target)); return box(cap(c.title), { x }, h('div', { class: 'goal' }, ring(part, h('b', null, x.u.p(Math.round(part * 100)))), h('div', null, big(c.goal, x), h('div', { class: 'under' }, h('span', null, c.need != null ? x.w('perDayLeft', { m: x.u.m(c.need) }) : x.w('expectedIs', { m: x.u.m(c.expected) }))))), bars(c.week.map((d) => ({ l: d.weekday.slice(0, x.lang === 'ar' || x.lang === 'dj' ? 9 : 3), t: cap(d.weekday), v: d.target, on: d.target === top })), { fmt: x.u.m, every: 1 }), !c.state && (c.saved || !x.owner()) ? null : keepGoal(c, x)); },
   /* Un geste à valider : rien ne change avant le bouton. */
-  propose(c, x) { return x.proposal(c); },
+  propose(c, x) { return proposal(c, x); },
   message(c, x) { return h('div', { class: 'msgs' }, c.list.slice(0, 6).map((m) => { const ta = h('textarea', { rows: Math.min(9, m.text.split('\n').length + 2), dir: 'auto', 'aria-label': x.w('message') }); ta.value = m.text; return box(m.name || x.w('message'), { x, cls: 'wa', side: icon('chat') }, ta, h('div', { class: 'acts' }, btn(x.w(m.phone ? 'openWa' : 'openWaPick'), { kind: 'solid', ic: 'send', onclick: () => x.whatsapp(m.phone, ta.value) }), btn(x.w('copy'), { ic: 'content_copy', onclick: (e) => x.copy(ta.value, e.currentTarget) }))); }), c.list.length > 6 ? h('small', { class: 'more' }, x.w('andMore', { n: c.list.length - 6 })) : null); },
   file(c, x) { return box(null, { x, cls: 'file' }, row({ ic: 'description', name: x.u.name('file', c.kind), sub: cap(c.title) }), h('div', { class: 'acts' }, (c.formats || ['pdf']).map((f, i) => btn(f === 'pdf' ? 'PDF' : 'Excel', { kind: i ? 'soft' : 'solid', ic: 'download', onclick: (e) => x.download(c, f, e.currentTarget) })))); },
   open(c, x) { return btn(x.w('openPage'), { kind: 'solid', ic: 'arrow_forward', cls: 'wide', onclick: () => x.openPage(c.page) }); },
@@ -114,7 +102,6 @@ const C = {
   rules(c, x) { return null; },
   ...TAX, ...SHOP,
 };
-export const initials = (n) => String(n || '?').split(/\s+/).slice(0, 2).map((s) => s[0]).join('').toUpperCase();
 function sizes(list, x) { const many = new Set(list.map((s) => s.color)).size > 1; return h('div', { class: 'sizes' }, list.map((s) => h('span', { class: s.stock <= 0 ? 'out' : s.stock <= 1 ? 'low' : null }, h('b', null, [many ? s.color : '', s.size].filter(Boolean).join(' ') || '\u2013'), s.stock <= 0 ? x.w('none') : x.u.n(s.stock)))); }
 /* Du coût pour la boutique à ce que la personne reçoit. */
 function pay(c, x) {
@@ -122,4 +109,4 @@ function pay(c, x) {
   return box(c.name || x.w(c.type === 'hire' ? 'hireTitle' : 'salaryTitle'), { x, table: [[x.w('receives'), x.u.m(c.net)], ['CNSS', x.u.m(c.cnss)], ['AMO', x.u.m(c.amo)], [x.w('incomeTax'), x.u.m(c.ir)], [x.w('gross'), x.u.m(c.gross)], [x.w('yourCharges'), x.u.m(c.employer)], [x.w('costsYou'), x.u.m(c.cost)]] }, big(c.cost, x), h('div', { class: 'under' }, h('span', null, x.w('costsYouMonth'))), h('div', { class: 'stack flat' }, A.map(([, v, k]) => h('b', { class: k, style: { flex: Math.max(0.004, v / T) } }))), h('div', { class: 'rows dots' }, A.map(([n, v, k]) => row({ cls: k, name: n, val: x.u.m(v) }))),
     c.afford ? h('div', { class: 'note' }, icon(/^no/.test(c.afford.verdict) ? 'warning' : 'check_circle'), h('span', null, x.w(/^no/.test(c.afford.verdict) ? 'cannot' : /comfort/.test(c.afford.verdict) ? 'canEasily' : 'canTight', { a: x.u.m(c.afford.result_per_month_now), b: x.u.m(c.afford.after_hiring) }))) : null);
 }
-export function cardFor(c, x) { const f = c && C[c.type]; if (!f) return null; try { return f(c, x); } catch (e) { console.error('kiwi-ai', c.type, e); return null; } }
+export function cardFor(c, x) { const f = c && C[c.type]; if (!f) return null; try { const el = f(c, x); if (el) el.kiwi = c; return el; } catch (e) { console.error('kiwi-ai', c.type, e); return null; } }

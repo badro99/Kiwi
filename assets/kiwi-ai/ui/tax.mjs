@@ -1,7 +1,8 @@
 /* Kiwi AI · les impôts. Trois questions simples, puis une page qui dit : combien, quand, et comment payer moins
  * en restant dans la règle. */
 import { h, icon } from './dom.mjs';
-import { cardFor, big, btn } from './cards.mjs';
+import { cardFor } from './cards.mjs';
+import { big, btn } from './parts.mjs';
 import { timeline, before } from './cards-tax.mjs';
 
 const ASK = { ae: { what: 'auto_entrepreneur' }, tva: { what: 'vat' }, cnss: { what: 'cnss' }, 'ir-salaires': { what: 'cnss' }, cm: { what: 'minimum' } };

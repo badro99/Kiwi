@@ -14,7 +14,7 @@ import { think } from '../../assets/kiwi-ai/core/brain.mjs';
 
 const arg = (k) => { const a = process.argv.find((x) => x === '--' + k || x.startsWith('--' + k + '=')); return a ? a.split('=')[1] || '1' : ''; };
 /* Les boutons que la fiche affiche : le barème regarde ce qu'on peut toucher. */
-const BUTTONS = { proposal: ['Appliquer'], message: ['Ouvrir WhatsApp'], messages: ['Ouvrir WhatsApp'], file: ['Télécharger Excel', 'Télécharger PDF'], open: ['Ouvrir la page'], page: ['Ouvrir la page'], how: ['Ouvrir la page'] };
+const BUTTONS = { propose: ['Appliquer'], message: ['Ouvrir WhatsApp'], messages: ['Ouvrir WhatsApp'], file: ['Télécharger Excel', 'Télécharger PDF'], open: ['Ouvrir la page'], page: ['Ouvrir la page'], how: ['Ouvrir la page'] };
 const shops = {}; for (const k of ['atlas', 'nour']) { const { shop } = await localShop(k); shops[k] = { shop, W: (await words(shop)).card }; }
 const done = {}, only = arg('id') ? arg('id').split(',') : null; let sure = 0;
 for (const t of THREADS) {

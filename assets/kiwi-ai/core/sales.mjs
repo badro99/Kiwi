@@ -66,7 +66,7 @@ async function known(shop, p) {
   return first;
 }
 
-const BY = { day: 1, week: 1, month: 1, hour: 1, weekday: 1, item: 1, category: 1, seller: 1, method: 1, channel: 1 };
+const BY = { day: 1, week: 1, month: 1, hour: 1, weekday: 1, item: 1, category: 1, seller: 1, method: 1, channel: 1, ticket: 1 };
 /* « Combien ? » sous toutes ses formes. */
 export async function sales(shop, a, lang = 'fr') {
   const p = readPeriod(shop, a.period), first = await known(shop, p), facts = { period: { from: p.from, to: p.to, name: periodName(p, shop.today, lang), in_progress: p.live || undefined } };
@@ -107,6 +107,10 @@ export async function sales(shop, a, lang = 'fr') {
   else if (!whole) facts.before = none;
   Object.assign(card, { hero: mad(T), sub: { tickets: t.n, avg: facts.average_ticket }, change: w.n ? pct(T, net(w)) : null, was: w.n ? mad(net(w)) : null, against: periodName(cmp, shop.today, lang) });
 
+  if (a.by === 'ticket') {
+    const top = t.n ? await shop.topTickets({ from: p.from, to: p.to, filter, days: p.days }) : []; facts.biggest_tickets = top.map((r) => ({ amount: mad(r.cents), date: r.day, time: shop.hm(r.ts), ...(r.nm ? { seller: r.nm } : {}) }));
+    if (top.length) Object.assign(card, { hero: mad(top[0].cents), change: null, was: null, rowKind: 'ticket', rows: facts.biggest_tickets.map((x) => ({ day: x.date, time: x.time, name: x.seller || '', value: x.amount })) }); return { facts, card };
+  }
   const days = p.days || list(p.from, p.to), byDay = roll(cur.rows, (r) => r.day);
   let by = BY[a.by] ? a.by : p.days || (days.length > 1 && days.length <= 62) ? 'day' : days.length > 62 ? 'month' : 'hour';
   if (by === 'item' || by === 'category') {

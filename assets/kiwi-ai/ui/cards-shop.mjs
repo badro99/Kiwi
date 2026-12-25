@@ -1,7 +1,7 @@
 /* Kiwi AI · la fiche de la boutique : l'équipe, qui est là, la carte et ses prix, la semaine, la caisse. */
 import { h } from './dom.mjs';
 import { HOUR } from '../core/say/shop.mjs';
-import { big, box, row, initials } from './cards.mjs';
+import { big, box, row, initials } from './parts.mjs';
 
 const face = (name) => h('span', { class: 'ini' }, initials(name));
 const KIND = {

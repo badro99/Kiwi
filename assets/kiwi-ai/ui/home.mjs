@@ -1,6 +1,6 @@
 /* Kiwi AI · l'accueil. En trois secondes : comment va la journée, ce qui demande un geste, ce qu'il faut payer. */
 import { h, icon, mark } from './dom.mjs';
-import { cap } from './cards.mjs';
+import { cap } from './parts.mjs';
 import { ring } from './charts.mjs';
 import { DAYS } from '../core/period.mjs';
 import { starters } from '../core/next.mjs';
@@ -9,7 +9,7 @@ const IC = { order: { ic: 'local_shipping' }, sizes: { ic: 'checkroom' }, sleepi
 /* Un signal : ce qui se passe, pourquoi ça compte, et le geste. */
 export function signalRow(r, x, first) {
   const s = x.signalText(r); if (!s) return null;
-  return h('button', { type: 'button', class: ['sig', r.level, first && 'first'], onclick: () => (r.ask ? x.run(r.ask.tool, r.ask.args, s.title) : x.done(r)) }, h('span', { class: 'ri' }, icon((IC[r.id] || { ic: 'info' }).ic)), h('span', { class: 'st' }, h('b', null, s.title), h('small', null, s.text), h('em', null, s.button, icon('arrow_forward'))));
+  return h('button', { type: 'button', class: ['sig', r.level, first && 'first'], onclick: (e) => (r.ask ? x.run(r.ask.tool, r.ask.args, s.title) : x.done(r, e.currentTarget)) }, h('span', { class: 'ri' }, icon((IC[r.id] || { ic: 'info' }).ic)), h('span', { class: 'st' }, h('b', null, s.title), h('small', null, s.text), h('em', null, s.button, icon('arrow_forward'))));
 }
 /* Les heures de la journée : en clair, d'habitude ; en vif, aujourd'hui. */
 function dayBars(c, x) {

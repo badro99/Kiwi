@@ -1,15 +1,18 @@
 /* Kiwi AI · faire : un changement, un message, un fichier, un rappel, « où je trouve… ».
  *
  * Rien ne s'écrit ici. Chaque outil rend une fiche ; un seul geste du patron l'applique
- * (assets/kiwi-ai/apply.js), par les mêmes fonctions que les pages du tableau de bord. Un
+ * (assets/kiwi-ai/ui/apply.mjs), par les mêmes fonctions que les pages du tableau de bord. Un
  * numéro de téléphone va sur la fiche, jamais dans les faits que lit le modèle. */
 import { add, monthName, periodName, dayName } from './period.mjs';
 import { mad, r1, match, group, readPeriod, Ask, fold } from './sales.mjs';
+import { isCategory } from '../../expenses/engine.js';
+import { spentOn } from './spent-on.mjs';
+import { breakEven } from './even.mjs';
 import { goods, noItem, shelvesOf, vatOf, r2, stock, roundPrice, whatIfIngredient } from './items.mjs';
 import { goal as goalFor } from './ahead.mjs';
 import { wages } from './money.mjs';
 
-const WAIT = 'prepared, nothing is changed yet: the owner taps Apply on the card';
+const WAIT = 'prepared, nothing is changed yet: the owner confirms with the button on the card';
 const idOf = (s) => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return 'p' + h.toString(36); };
 /* Les articles nommés, chacun avec son prix quand il en a un : « le café à 14 et le thé à 12 ». */
 const named = (a) => (Array.isArray(a.items) && a.items.length ? a.items : a.item != null ? [a.item] : []).slice(0, 40).map((x) => (x && typeof x === 'object' ? { name: String(x.name || ''), price: Number(x.price) > 0 ? Number(x.price) : null } : { name: String(x), price: null })).filter((x) => x.name);
@@ -65,25 +68,31 @@ async function prices(shop, a, T, whole) {
   if (every.some((x) => !(x.to > 0) || x.to > 1e6)) throw new Ask('price-not-possible', { got: every.filter((x) => !(x.to > 0) || x.to > 1e6).slice(0, 4).map((x) => ({ name: x.name, new_price: x.to })) });
   const rows = every.filter((x) => Math.abs(x.to - x.from) > 0.004), same = every.length - rows.length; if (!rows.length) throw new Ask('no-price-moves', { already: a.new_price != null || !!(T.to && T.to.size), items: every.slice(0, 4).map((x) => ({ name: x.name, price: x.from })) });
   const line = (x) => ({ item: x.name, price_now: x.from, new_price: x.to, change: r2(x.to - x.from), ...(x.margin_before == null ? { margin: 'unknown, no cost entered' } : { margin_pct_now: x.margin_before, margin_pct_after: x.margin_after, left_per_unit_after: x.margin_left }), sold_last_30_days: r1(x.q), effect_per_month_if_same_quantity: x.effect, ...(x.margin_left != null && x.margin_left <= 0 ? { warning: 'this price is below cost: money is lost on each sale' } : {}), ...(Math.abs(x.to / x.from - 1) > 0.5 ? { check: 'a very big change, ask the owner to confirm the figure' } : {}) });
-  const loss = rows.filter((x) => x.margin_left != null && x.margin_left <= 0), facts = { ...whole, ...(a.kind === 'promo' ? { promo_percent_off: Math.abs(pc) } : {}), proposal: rows.slice(0, READ).map(line), ...(rows.length > READ ? { and_more: rows.length - READ } : {}), ...(rows.length > 1 ? { total_effect_per_month_if_same_quantity: r2(rows.reduce((t, x) => t + x.effect, 0)) } : {}), ...(same ? { unchanged_once_rounded: same } : {}), ...(loss.length ? { sold_at_a_loss: loss.slice(0, READ).map((x) => x.name) } : {}), ...(rows.length > 1 && rows.some((x) => Math.abs(x.to / x.from - 1) > 0.5) ? { very_big_change: true } : {}), status: WAIT };
+  const even = breakEven(rows), loss = rows.filter((x) => x.margin_left != null && x.margin_left <= 0), facts = { ...whole, ...(a.kind === 'promo' ? { promo_percent_off: Math.abs(pc) } : {}), proposal: rows.slice(0, READ).map(line), ...(rows.length > READ ? { and_more: rows.length - READ } : {}), ...(rows.length > 1 ? { total_effect_per_month_if_same_quantity: r2(rows.reduce((t, x) => t + x.effect, 0)) } : {}), ...(even ? { [even.up ? 'can_lose_up_to_sales_pct' : 'must_sell_more_pct']: even.pct } : {}), ...(same ? { unchanged_once_rounded: same } : {}), ...(loss.length ? { sold_at_a_loss: loss.slice(0, READ).map((x) => x.name) } : {}), ...(rows.length > 1 && rows.some((x) => Math.abs(x.to / x.from - 1) > 0.5) ? { very_big_change: true } : {}), status: WAIT };
   return { facts, card: { type: 'propose', kind: 'price', promo: a.kind === 'promo' ? Math.abs(pc) : undefined, id: idOf(JSON.stringify(rows.map((x) => [x.id, x.to]))), rows, src: rows[0].src, ...(same ? { same } : {}), ...whole } };
 }
 
-const CATS = [['rent', /loyer|rent|كراء|kra/], ['energy', /electri|eau|lydec|redal|onee|amendis|gaz|butane|energ|كهرباء|ضو|dow|ma o do/], ['telecom', /internet|telephone|wifi|iam|orange|inwi/], ['staff', /salaire|paie|avance|employe|salary|wage|خلص|خدام/], ['repairs', /repar|plomb|electricien|maintenance|repair|clim|froid/], ['packaging', /emballage|sac|barquette|gobelet|packag/], ['transport', /transport|taxi|livraison|carburant|essence|gasoil|fuel/], ['marketing', /pub|flyer|instagram|facebook|marketing|imprim/], ['equipment', /materiel|four|frigo|machine|equip/], ['cleaning', /menage|nettoy|javel|clean/], ['meat', /viande|volaille|poulet|boucher|meat|chicken/], ['produce', /legume|fruit|marche|souk|vegetable|produce|خضر/], ['drinks', /boisson|jus|eau min|soda|drink/], ['grocery', /epicerie|farine|huile|sucre|grocery/]];
-export const guessCategory = (t) => (CATS.find(([, re]) => re.test(fold(t))) || ['other'])[0];
+/* Le prix et l'état de ces articles, tels que la caisse les voit maintenant : relus juste avant d'appliquer, puis juste après. */
+export async function now(shop, ids) {
+  const want = new Set((Array.isArray(ids) ? ids : []).slice(0, MOST).map((x) => String(x).slice(0, 80))), all = await goods(shop, true);
+  return { facts: {}, card: { type: 'now', rows: all.filter((x) => want.has(String(x.id))).map((x) => ({ id: x.id, src: x.from, price: x.price, on: x.on })) } };
+}
+
 async function expense(shop, a, lang) {
-  const amount = Number(a.amount); if (!(amount > 0) || amount > 1e7) throw new Ask('which-amount'); const day = a.date ? readPeriod(shop, a.date).from : shop.today; if (day > shop.today) throw new Ask('date-in-the-future', { date: day });
+  const amount = Number(a.amount); if (!(amount > 0) || amount > 1e7) throw new Ask('which-amount'); const day = a.date ? readPeriod(shop, a.date).from : shop.today; if (day > shop.today) throw new Ask('date-in-the-future', { date: day }); const what = String(a.text || a.note || '').replace(/\s+/g, ' ').trim().slice(0, 120);
   const known = [...new Set([...(await shop.suppliers()).map((s) => s.name), ...(await shop.spent(add(shop.today, -200), shop.today)).map((e) => e.supplier)].filter(Boolean))], hit = a.supplier ? match(a.supplier, known) : [], supplier = hit[0] && (fold(hit[0]).includes(fold(a.supplier)) || fold(a.supplier).includes(fold(hit[0])) || hit.length === 1) ? hit[0] : String(a.supplier || '').slice(0, 60);
-  const past = supplier ? (await shop.spent(add(shop.today, -200), shop.today)).filter((e) => e.supplier === supplier) : [], cat = CATS.some(([c]) => c === a.category) ? a.category : past.length ? past[past.length - 1].category || past[past.length - 1].cat : guessCategory(`${a.category || ''} ${a.note || ''} ${supplier}`), method = ['cash', 'card', 'transfer', 'cheque'].includes(a.method) ? a.method : 'cash', vatCents = a.vat > 0 && a.vat < amount ? Math.round(a.vat * 100) : 0;
-  const twin = past.find((e) => e.date === day && Math.round(e.cents ?? e.amountCents) === Math.round(amount * 100)), row = { date: day, amountCents: Math.round(amount * 100), supplier, category: cat, method, note: String(a.note || '').slice(0, 120), vatCents };
-  return { facts: { proposal: { expense: mad(row.amountCents), to: supplier || 'nobody named', date: day, category: cat, paid_by: method, vat: vatCents ? mad(vatCents) : 'not given' }, ...(twin ? { warning: 'the same amount to the same supplier that day is already entered: ask whether it is a second bill' } : {}), status: WAIT }, card: { type: 'propose', kind: 'expense', id: idOf(JSON.stringify(row)), row, twin: !!twin, day: dayName(day, lang) } };
+  const past = supplier ? (await shop.spent(add(shop.today, -200), shop.today)).filter((e) => e.supplier === supplier) : [], cat = a.category && isCategory(a.category) ? a.category : past.length ? past[past.length - 1].category || past[past.length - 1].cat : spentOn(`${a.category || ''} ${what} ${supplier}`, { staff: ((await shop.team()).members || []).map((m) => m.first) }),
+    /* Au-delà de 5 000 MAD, payer en espèces fait perdre la TVA : Kiwi demande au lieu de supposer. */
+    said = ['cash', 'card', 'transfer', 'cheque'].includes(a.method) ? a.method : null, method = said || (amount >= 5000 ? '' : 'cash'), vatCents = a.vat > 0 && a.vat < amount ? Math.round(a.vat * 100) : 0;
+  const twin = past.find((e) => e.date === day && Math.round(e.cents ?? e.amountCents) === Math.round(amount * 100)), row = { date: day, amountCents: Math.round(amount * 100), supplier, category: cat, method, note: what.charAt(0).toUpperCase() + what.slice(1), vatCents };
+  return { facts: { proposal: { expense: mad(row.amountCents), to: supplier || 'nobody named', ...(what ? { for: what } : {}), date: day, category: cat, paid_by: said || 'not said', vat: vatCents ? mad(vatCents) : 'not given' }, ...(twin ? { warning: 'the same amount to the same supplier that day is already entered: ask whether it is a second bill' } : {}), status: WAIT }, card: { type: 'propose', kind: 'expense', id: idOf(JSON.stringify(row)), row, twin: !!twin, day: dayName(day, lang) } };
 }
 async function goalSet(shop, a, lang) { const g = await goalFor(shop, a, lang); return { facts: { ...g.facts, status: WAIT }, card: { ...g.card, propose: true, id: idOf('goal' + g.card.month + g.card.goal) } }; }
 async function remember(shop, a, lang) {
   const text = String(a.text || '').trim().slice(0, 200); if (!text) throw new Ask('what-to-remember'); const day = a.kind === 'reminder' ? (a.date ? futureDay(shop, a.date) : add(shop.today, 1)) : null, row = { text, day };
   return { facts: { proposal: a.kind === 'reminder' ? { reminder: text, date: day, day: dayName(day, lang), where: 'it shows at the top of Kiwi AI that day; it does not ring' } : { note: text, use: 'Kiwi AI keeps it in mind for this shop' }, status: WAIT }, card: { type: 'propose', kind: a.kind, id: idOf(JSON.stringify(row)), row, day: day ? dayName(day, lang) : null } };
 }
-export function futureDay(shop, text) { const t = String(text); if (/^\d{4}-\d{2}-\d{2}$/.test(t)) { if (t < shop.today) throw new Ask('date-in-the-past', { date: t }); return t; } const p = readPeriod(shop, t); return p.from >= shop.today ? p.from : p.to >= shop.today ? p.to : add(shop.today, 1); }
+export function futureDay(shop, text) { const t = String(text); if (/^\d{4}-\d{2}-\d{2}$/.test(t)) { const next = `${Number(t.slice(0, 4)) + 1}${t.slice(4)}`, far = add(shop.today, -60) > t && next >= shop.today; if (t < shop.today && !far) throw new Ask('date-in-the-past', { date: t }); return far ? next : t; } const p = readPeriod(shop, t); return p.from >= shop.today ? p.from : p.to >= shop.today ? p.to : add(shop.today, 1); }
 
 /* Un message WhatsApp prêt : la commande au fournisseur, le rappel d'une ardoise, « revenez nous voir ». */
 const HELLO = { fr: 'Bonjour', en: 'Hello', ar: 'السلام عليكم', dj: 'السلام عليكم' };

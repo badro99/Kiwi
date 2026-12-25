@@ -18,6 +18,8 @@ import { converse } from '../../functions/api/agent/_brain.js';
 import { words } from '../../assets/kiwi-ai/core/known.mjs';
 import { fake } from './fake-ai.mjs';
 import { build } from '../build-kiwi-ai.mjs';
+import { onRequestPost as saveRoute } from '../../functions/api/agent/save.js';
+import { makeSession, SESS_COOKIE } from '../../functions/auth/_lib.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), TYPE = { '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
 export const SIZE = { phone: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, small: { width: 360, height: 700, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, tablet: { width: 1024, height: 1180, deviceScaleFactor: 1.5, hasTouch: true }, desktop: { width: 1440, height: 900, deviceScaleFactor: 1.5 } };
@@ -27,17 +29,33 @@ const PLAY = [
   [/lente?ur|slow/i, { slow: 60000, text: 'Trop tard.' }],
 ];
 const script = (q) => { if (/quota/i.test(q)) return { status: 429 }; if (/occup/i.test(q)) return { status: 503 }; if (/panne/i.test(q)) return { f: fake({ throw: 500 }) }; const l = PLAY.find(([re]) => re.test(q)); return { f: fake(...(l ? l.slice(1) : [{ pace: 25, text: 'Je regarde vos ventes et je reviens vers vous.' }])) }; };
-const P2 = { sent: [] };
+const P2 = { sent: [], model: [] };
+/* La caisse d'essai : ce que les fonctions du tableau de bord écrivent quand un prix change ou qu'un article se retire.
+ * delay : le temps que la copie met à partir ; mode « lost » : elle ne part jamais, « refuse » : l'écriture échoue. */
+export function writeTill(db, merchant, kind, rows) {
+  const menu = db.prepare('SELECT data FROM menus WHERE merchant = ?').get(merchant), cat = db.prepare('SELECT data FROM catalogs WHERE merchant = ?').get(merchant), by = new Map(rows.map((r) => [r.id, r.to]));
+  if (menu) { const m = JSON.parse(menu.data); for (const i of m.items) if (by.has(i.id)) { if (kind === 'avail') i.avail = by.get(i.id); else i.price = by.get(i.id); } db.prepare('UPDATE menus SET data = ? WHERE merchant = ?').run(JSON.stringify(m), merchant); }
+  if (cat) { const c = JSON.parse(cat.data); for (const p of c.products) if (by.has(p.id)) { if (kind === 'avail') p.archived = !by.get(p.id); else p.priceMAD = by.get(p.id); } db.prepare('UPDATE catalogs SET data = ? WHERE merchant = ?').run(JSON.stringify(c), merchant); }
+}
 export async function openPreview({ owner = true } = {}) {
-  const code = await build(), L = await localShops();
+  const code = await build(), L = await localShops(), KEY = 'banc-apercu-kiwi-ai-secret-01', till = { delay: 900, mode: '', got: [] };
   const srv = http.createServer(async (q, r) => {
     const u = new URL(q.url, 'http://x');
     if (u.pathname === '/api/agent/tool') { let s = ''; for await (const c of q) s += c; const b = JSON.parse(s), shop = await openShop(L.env, b.merchant, { now: NOW }), results = []; for (const c of b.calls) { try { results.push(await lookup(shop, c.name, c.args, b.lang, { owner, may: async () => true })); } catch (e) { console.error('✗', c.name, e); results.push({ ask: 'failed' }); } } r.setHeader('content-type', 'application/json'); return r.end(JSON.stringify({ ok: true, owner, results })); }
+    if (u.pathname === '/__till') {
+      let s = ''; for await (const c of q) s += c; const b = JSON.parse(s); till.got.push(b); if (till.mode === 'refuse') { r.statusCode = 500; return r.end('{}'); }
+      if (till.mode !== 'lost') setTimeout(() => writeTill(L.db, b.merchant, b.kind, b.rows), till.delay); return r.end('{}');
+    }
+    /* La vraie route d'écriture, avec une vraie session du patron de ce commerce. */
+    if (u.pathname === '/api/agent/save') {
+      let s = ''; for await (const c of q) s += c; const acc = 'acc-' + Object.values(L.shops).find((x) => x.merchant === JSON.parse(s).merchant).key, a = await saveRoute({ env: { ...L.env, AUTH_SECRET: KEY }, request: new Request('https://kiwi.test/api/agent/save', { method: 'POST', headers: { 'content-type': 'application/json', cookie: `${SESS_COOKIE}=${await makeSession(acc, KEY, 0, 'f'.repeat(32))}` }, body: s }) });
+      r.statusCode = a.status; r.setHeader('content-type', 'application/json'); return r.end(await a.text());
+    }
     /* La vraie boucle (recherches, masque, chiffres vérifiés) avec un faux modèle : ce que l'écran reçoit est ce qu'il recevra. */
     if (u.pathname === '/api/ai/chat') {
       let s = ''; for await (const c of q) s += c; const b = JSON.parse(s), play = script(b.q); P2.sent.push(b); if (play.status) { r.statusCode = play.status; return r.end('{}'); }
-      r.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8' }); const shop = await openShop(L.env, b.merchant, { now: NOW }), people = { clients: (await shop.clients()).map((c) => c.name), team: (await shop.team()).members.map((m) => m.name) };
-      try { await converse({ shop, W: (await words(shop)).card, people, owner, lang: b.lang, q: b.q, history: b.history || [], guess: b.guess, emit: (e) => r.write(`data: ${JSON.stringify(e)}\n\n`), look: (n, a) => lookup(shop, n, a, b.lang, { owner, may: async () => true }), run: async (m, p) => ({ stream: await play.f.run(m, p), model: m }) }); } catch (e) { console.error('✗ chat', e.message); r.write('data: {"error":"failed"}\n\n'); } return r.end();
+      r.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8' }); const shop = await openShop(L.env, b.merchant, { now: NOW }), people = { clients: [...await shop.clients(), ...await shop.debtors()].map((c) => c.name), team: (await shop.team()).members.map((m) => m.name) };
+      try { await converse({ shop, W: (await words(shop)).card, people, owner, lang: b.lang, q: b.q, history: b.history || [], guess: b.guess, emit: (e) => r.write(`data: ${JSON.stringify(e)}\n\n`), look: (n, a) => lookup(shop, n, a, b.lang, { owner, may: async () => true }), run: async (m, p) => { P2.model.push({ q: b.q, body: JSON.stringify(p) }); return { stream: await play.f.run(m, p), model: m }; } }); } catch (e) { console.error('✗ chat', e.message); r.write('data: {"error":"failed"}\n\n'); } return r.end();
     }
     if (u.pathname === '/kiwi-ai.js') { r.setHeader('content-type', 'text/javascript; charset=utf-8'); return r.end(code); }
     if (u.pathname === '/') { r.setHeader('content-type', 'text/html; charset=utf-8'); return r.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="/assets/fonts/legacy-faces.css"><body style="margin:0;background:#ddd"><script src="/kiwi-ai.js"></script>'); }
@@ -48,25 +66,28 @@ export async function openPreview({ owner = true } = {}) {
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok)); const base = `http://localhost:${srv.address().port}`;
   const puppeteer = createRequire(path.join(ROOT, 'app/package.json'))('puppeteer-core'), bin = process.env.KIWI_CHROMIUM_BIN || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
   const chrome = await puppeteer.launch({ executablePath: bin, headless: true, args: ['--no-sandbox', '--lang=fr-FR'] });
-  async function page({ shop = 'atlas', view = 'phone', lang = 'fr', dark = false, who = '', start = 'home', ai = null } = {}) {
-    const box = await chrome.createBrowserContext(), p = await box.newPage(), errors = []; p.on('pageerror', (e) => errors.push(String(e.stack || e).slice(0, 400))); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
+  async function page({ shop = 'atlas', view = 'phone', lang = 'fr', dark = false, who = '', start = 'home', ai = null, host = true, pace = 1, person = '', account = '', box = null } = {}) {
+    box = box || await chrome.createBrowserContext(); const p = await box.newPage(), errors = []; p.on('pageerror', (e) => errors.push(String(e.stack || e).slice(0, 400))); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
     await p.setViewport(typeof view === 'string' ? SIZE[view] : view); await p.goto(base, { waitUntil: 'load' });
     if (ai != null) await p.evaluate((v) => localStorage.setItem('kiwiAiCloud', v), ai);
-    await p.evaluate((o) => window.KiwiAI.open(o) && null, { merchant: L.shops[shop].merchant, lang, dark, who, view: start, today: '2026-12-24' });
-    p.errors = errors; p.in = (fn, ...a) => p.evaluate(new Function('a', `const root = document.querySelector('kiwi-ai').shadowRoot, app = document.querySelector('kiwi-ai'); return (${fn})(root, app, ...a)`), a);
+    await p.evaluate((o) => window.KiwiAI.open({ ...o, host: o.host ? { save: async (kind, rows) => { const r = await fetch('/__till', { method: 'POST', body: JSON.stringify({ merchant: o.merchant, kind, rows }) }); if (!r.ok) throw new Error('refusé'); if (window.__stop) throw Object.assign(new Error('non'), { code: window.__stop }); }, page: (name) => { window.__page = name; } } : null }) && null, { host, pace, person, account, merchant: L.shops[shop].merchant, lang, dark, who, view: start, today: '2026-12-24' });
+    p.errors = errors; p.box = box; p.in = (fn, ...a) => p.evaluate(new Function('a', `const root = document.querySelector('kiwi-ai').shadowRoot, app = document.querySelector('kiwi-ai'); return (${fn})(root, app, ...a)`), a);
     p.run = async (name, args, label) => { await p.evaluate(([n, a, l]) => document.querySelector('kiwi-ai').run(n, a, l), [name, args, label]); await p.settle(); };
     /* Écrire dans la vraie boîte et envoyer, comme un doigt. */
     p.ask = async (text, wait = true) => { await p.in((root, app, t) => { app.input.value = t; app.grow(); app.form.requestSubmit(); }, text); if (wait) await p.settle(); };
     p.settle = async (ms = 900) => { await p.waitForFunction(() => { const r = document.querySelector('kiwi-ai').shadowRoot; return !r.querySelector('.mark.work, .wait'); }, { timeout: 20000 }).catch(() => errors.push('toujours en attente')); await new Promise((s) => setTimeout(s, ms)); };
     await p.settle(1100); return p;
   }
-  return { base, chrome, page, L, sent: P2.sent, stop: async () => { await chrome.close(); srv.close(); } };
+  return { base, chrome, page, L, till, sent: P2.sent, model: P2.model, stop: async () => { await chrome.close(); srv.close(); } };
 }
 /* Les photos : [nom, réglages, geste] */
 export const SHOTS = [
   ['home-phone', { who: 'Youssef' }], ['home-phone-dark', { dark: true, who: 'Youssef' }], ['home-phone-ar', { lang: 'ar', who: 'يوسف' }], ['home-phone-nour', { shop: 'nour', who: 'Salma' }],
   ['home-desktop', { view: 'desktop', who: 'Youssef' }], ['home-desktop-dark', { view: 'desktop', dark: true, who: 'Youssef' }], ['home-desktop-ar', { view: 'desktop', lang: 'ar' }], ['home-tablet', { view: 'tablet', who: 'Youssef' }],
   ['why-phone', {}, (p) => p.run('why_changed', { period: 'yesterday' }, 'Pourquoi hier a baissé ?')], ['item-phone', {}, (p) => p.run('item', { item: 'tajine poulet citron', price: 80 }, 'Et si je passe le tajine poulet à 80 ?')], ['profit-phone', {}, (p) => p.run('profit', { period: '2026-11' }, 'Combien il me reste en novembre ?')], ['profit-desktop', { view: 'desktop' }, (p) => p.run('profit', { period: '2026-11' }, 'Combien il me reste en novembre ?')],
+  ['price-phone', {}, (p) => p.ask('augmente toutes les boissons de 5 %')], ['price-phone-ar', { lang: 'ar' }, (p) => p.ask('ارفع أثمنة المشروبات بـ 5%')], ['price-desktop', { view: 'desktop' }, (p) => p.ask('augmente toutes les boissons de 5 %')],
+  ['applied-phone', {}, async (p) => { await p.ask('mets le tajine poulet citron à 78'); await p.ask('applique', false); await new Promise((r) => setTimeout(r, 2600)); }], ['shock-phone', {}, (p) => p.ask('et si le poulet augmente de 15 % ?')], ['shock-phone-dark', { dark: true }, (p) => p.ask('et si le poulet augmente de 15 % ?')], ['all-phone', {}, (p) => p.ask('et si j’augmente tout de 5 % ?')],
+  ['expense-phone', {}, (p) => p.ask('ajoute une dépense de 1200 dh chez Distrib Boissons hier par virement')], ['expense-phone-ar', { lang: 'ar' }, (p) => p.ask('أضف مصروف 350 درهم كهرباء')], ['reminder-phone', {}, (p) => p.ask('rappelle-moi de payer le loyer le 2 janvier')], ['goal-phone', {}, (p) => p.ask('fixe un objectif de 260 000 pour janvier')], ['hide-phone', {}, (p) => p.ask('retire le soda de la carte')], ['promo-phone-nour', { shop: 'nour' }, (p) => p.ask('fais une promo de 20 % sur les abayas')],
   ['ask-phone', {}, (p) => p.ask('combien hier ?')], ['blank-phone', {}, async (p) => { await p.in((root, app) => app.go('talk')); await p.settle(700); }], ['choose-phone', {}, (p) => p.ask('combien rapporte la salade ?')],
   ['agree-phone', {}, (p) => p.ask('Ça vaut le coup d’ouvrir le lundi matin, tu en penses quoi ?')], ['agree-phone-ar', { lang: 'ar' }, (p) => p.ask('واش كاين شي فايدة نحل نهار الاثنين فالصباح ولا نرتاح؟')],
   ['think-phone', { ai: 'on' }, async (p) => { await p.ask('Une lenteur : que ferais-tu à ma place ?', false); await new Promise((r) => setTimeout(r, 1200)); }], ['ai-phone', { ai: 'on' }, (p) => p.ask('Ça vaut le coup d’ouvrir le lundi matin, tu en penses quoi ?')],

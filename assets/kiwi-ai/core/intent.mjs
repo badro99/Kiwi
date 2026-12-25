@@ -64,9 +64,9 @@ const lists = (W) => { let x = nets.get(W); if (!x) nets.set(W, x = { items: W.i
 
 /* Tout ce qu'une phrase contient, lu une fois. */
 function open(s0, W, prev, raw) {
-  const has0 = (k) => WORDS[k].test(s0), ahead = has0('future') || has0('goal') || has0('enough') || has0('order') || M('prochaine?|next|avant le|before|d ici|until|jusqu|si je (?:paye|paie|regle)|if i pay|ila khellest|objectif|besoin|need', 'الجاي|الجايه|القادم|القادمه|المقبل|المقبله|قبل|حتي|الا خلصت').test(s0);
+  const has0 = (k) => WORDS[k].test(s0), ahead = has0('future') || has0('remind') || has0('goal') || has0('enough') || has0('order') || M('prochaine?|next|avant le|before|d ici|until|jusqu|si je (?:paye|paie|regle)|if i pay|ila khellest|objectif|besoin|need', 'الجاي|الجايه|القادم|القادمه|المقبل|المقبله|قبل|حتي|الا خلصت').test(s0);
   const T = when(s0, W.today, { future: ahead }), rest = T.rest.replace(/\u0002/g, ' , '), memo = {};
-  const has = (...ks) => ks.some((k) => (memo[k] ??= WORDS[k].test(rest))), all = (...ks) => ks.every((k) => has(k)), say = (re) => re.test(rest);
+  const has = (...ks) => ks.some((k) => (memo[k] ??= WORDS[k].test(k === 'salary' ? rest.replace(/ (?:ai|avons|ont|avez|deja|bien|ete|on a|j a) paye(?= )/g, ' ') : rest))), all = (...ks) => ks.every((k) => has(k)), say = (re) => re.test(rest);
   const dh = [...rest.matchAll(/(?<![\d.])(\d+(?:\.\d+)?) dh/g)].map((m) => +m[1]), pc = [...rest.matchAll(/([+-] ?)?(?<![\d.])(\d+(?:\.\d+)?) %/g)].map((m) => ({ v: +m[2], neg: /-/.test(m[1] || '') })), any = [...rest.matchAll(/(?<![a-z\d.])(\d+(?:\.\d+)?)(?! ?%)(?![a-z\d])/g)].map((m) => +m[1]).filter((v) => !dh.includes(v) && !pc.some((p) => p.v === v));
   const L = lists(W), find = {}, f = (k, o) => (k in find ? find[k] : (find[k] = findName(rest, L[k], norm, { common: dull, ...o })));
   const P = T.found.filter((x) => !x.ramadan || T.found.length > 1 || true), p0 = P[0], ps = P.map((x) => x.key);
@@ -78,6 +78,7 @@ const FUTURE = /^(tomorrow|next_|rest_of_month)/, ahead = (k, today) => !!k && (
 /* « fais-le », juste après une supposition : la même chose, préparée pour de bon. */
 const DOIT = M('(?:fais|fait|faites|faisons|mets|mettez|change|changez|prepare[sz]?|applique[rsz]?|valide[rsz]?) (?:le|la|les|ca|comme ca|tout ca|ces prix|les prix)|do (?:it|that|them|this|so)|(?:apply|prepare|change|set) (?:it|that|them|this|these|those|these prices|the prices)|vas y|allez y|go ahead|go for it|applique[rsz]?|apply|dirha|dirhom|dir (?:hadchi|hadak chi|hakka|haka)|sir 3liha|te?bb?e?9(?:ha|hom)?', 'ديرها|ديرهم|دير (?:هادشي|هكا|هاكا|داكشي)|طبق|طبقها|طبقهم|طبقه|سير عليها|نفذ|نفذها|افعلها|افعل ذلك|جهزها|وجدها');
 /* « heures de pointe », « heures creuses », « وقت الزحام » : les ventes par heure, pas le pointage de l'équipe. */
+const TOPS = M('(?:meil?l\\w*|tops?|plus (?:fortes|grosses|belles)) ventes?|ventes? (?:les plus (?:fortes|grosses)|phares?|stars?)|(?:best|top|biggest|strongest|highest) sales|(?:a7san|ahsan|a7sen|kber) (?:l ?)?(?:ma?)?bi3a?t?', '(?:احسن|افضل|اكبر|اقوي|اعلي) (?:ال)?(?:مبيعات|بيعات)\\S*'), BIGT = M('(?:plus gros(?:se)?s?|biggest|largest|highest) (?:tickets?|additions?|commandes?|orders?|bills?|checks?|cheques?|receipts?|vente|sale|paniers?)|(?:tickets?|additions?|commandes?|vente|paniers?) (?:la|le|les) plus (?:gros(?:se)?s?|eleve\\w*|chere?s?)|akbar (?:tickets?|commandes?|bi3a|bon|addition)', '(?:اكبر|اعلي|اغلي) (?:تذكره|تذاكر|تيكي|طلبيه|طلب|بيعه|فاتوره|كوموند|عمليه بيع)|(?:تذكره|طلبيه|بيعه) الاكبر');
 const PEAK = M('(?:heures?|horaires?|moments?|periodes?|creneaux?) (?:de |d |les plus |le plus )?(?:pointe|rush|affluence|pleines?|creu\\w*|calmes?|forte?s?|charges?|vides?|mortes?)|(?:peak|rush|busy|busiest|quiet\\w*|slow\\w*|dead|empty) (?:hours?|times?|moments?)|(?:l)?wa9t (?:d |dyal )?(?:l)?(?:z7am|zham|rush|ghla9a|hdou2?)', '(?:ال)?(?:ساعات?|سوايع|وقت|اوقات) (?:ال|اللي |ديال )?(?:ال)?(?:ذروه|زحام|زحمه|هدوء|هادي\\S*|هاني\\S*|راكد\\S*|عامر\\S*|خاوي\\S*|غلاقه)'), CALM = M('creu\\w*|calmes?|vides?|mortes?|quiet\\w*|slow\\w*|dead|empty|pires?|worst|weakest|lowest|faibles?|le moins|least|hani\\w*|hanya|khawi\\w*|hdou2?|9lal|9lila|9ell', '(?:ال)?(?:هدوء|هادي\\S*|هاني\\S*|راكد\\S*|خاوي\\S*|ضعيف\\S*|اضعف|اهدا|قليل\\S*|اقل)');
 /* Le sujet, du plus précis au plus général. Rend null quand la phrase n'en a pas. */
 function topic(c) {
@@ -100,6 +101,7 @@ function topic(c) {
   if (has('gift') && say(KIN) && !has('deduct', 'vat', 'tax')) return reply('outside');
   /* ── les points, la dernière visite, le numéro d'un client ── */
   const named = c.client() || c.person();
+  if (say(TELLME) && !has('debt')) return remindOf(c, go);
   if (has('points') && named && !has('add', 'remove', 'set')) return go('customers', { name: named.names[0] }, 'points');
   if (has('points') && has('add', 'remove') && !Q) return go('how_to', { topic: 'loyalty' }, null, 0.8);
   if (c.client() && say(REACH) && !has('add', 'remove', 'debt')) return go('customers', { name: named.names[0] }, 'phone');
@@ -116,7 +118,8 @@ function topic(c) {
   }
 
   /* ── agir ── */
-  if (has('remind') && !has('debt', 'client')) return go('change', { free: 1, kind: 'reminder', text: after(c.raw, /(?:rappell?e[sz]?[- ]?(?:moi|nous)?|remind\s+me|fekk?erni|feker ?ni|ذك[ّ]?رني|فك[ّ]?رني)/i), date: P && !/^this_|^last_/.test(P) ? (P === 'today' || P === 'tomorrow' || /^\d{4}-\d\d-\d\d$/.test(P) ? P : dayOf(P, W.today)) : undefined });
+  const spent = paidOut(c, it); if (spent) return go('change', spent);
+  if (has('remind') && !has('debt', 'client')) return remindOf(c, go);
   if (has('remember') && !has('client') && !Q) return go('change', { free: 1, kind: 'note', text: after(c.raw, /(?:retiens|souviens[- ]?toi|note|remember|keep in mind|n’oublie pas|n'oublie pas|3qel|تذك[ّ]?ر|احفظ|عقل)/i) });
   const how = has('how') || (has('where') && !has('expense', 'profit')) || say(M('where (?:do|can) i|ou (?:je|est ce que|puis je|se|on)|bghit n(?:zid|beddel|3ref)', 'فين نلقي|فين كاين|من فين'));
   if (say(BILAN)) return go('file', { kind: 'accountant', period: P || 'this_year' }, 'bilan', 0.78);
@@ -129,7 +132,7 @@ function topic(c) {
     const u = howto(c); if (u) return go('how_to', { topic: u }, null, 0.85);
   }
   const act = changing(c, go, it, doit, moving); if (act) return act;
-  if (!iff && has('add') && (dh.length || money != null) && (has('expense', 'bill', 'paid', 'purchase', 'charge') || c.supplier()) && !has('howmuch', 'team', 'client')) return go('change', { kind: 'expense', amount: dh[0] ?? money, supplier: (c.supplier() || { names: [] }).names[0] || chez(c.raw), date: P === 'today' || P === 'yesterday' || /^\d{4}-\d\d-\d\d$/.test(P || '') ? P : undefined, method: has('cash') ? 'cash' : has('card') ? 'card' : say(M('virement|transfer', 'تحويل')) ? 'transfer' : say(M('cheques?', 'شيك')) ? 'cheque' : undefined, category: has('charge') ? 'rent' : undefined });
+  if (!iff && has('add') && (dh.length || money != null) && (has('expense', 'bill', 'paid', 'purchase', 'charge') || c.supplier()) && !has('howmuch', 'team', 'client')) return go('change', expenseOf(c));
   if (has('goal') && money != null && has('set') && !has('how')) return go('change', { kind: 'goal', month: monthOf(P, W.today), amount: money });
 
   /* ── écrire à quelqu'un, sortir un fichier ── */
@@ -463,6 +466,7 @@ function salesTopic(c, go, it, items, one, month, MONTH, pn, pa) {
   if (has('method') && !(say(CATALOG) && has('best', 'worst') && !say(PAYCARD))) return by('method', month, last2, has('card') && !has('cash') ? 'card' : has('cash') && !has('card') ? 'cash' : null);
   if (has('delivery', 'takeaway', 'dinein', 'online') && !has('stock')) { const ch = ['delivery', 'takeaway', 'dinein', 'online'].filter((k) => has(k)); return ch.length === 1 ? go('sales', { period: month, channel: ch[0] === 'dinein' ? 'dine_in' : ch[0], ...last2 }) : by('channel', month, last2); }
   if (it && !(cat && cat.score > it.score)) return go('sales', { period: P || (flags.perMonth ? 'last_month' : MONTH), item: items.length > 1 && !it.full ? common(it) : one, ...last2 }, null, has('sale', 'units', 'howmuch', 'ticket') || P ? 0.9 : 0.6);
+  if (say(BIGT) && !has('supplier', 'expense', 'purchase')) return by('ticket', month, last2);
   const hourQ = has('hour') && (has('best', 'worst', 'which', 'when') || say(M('quelle heure|what time|a quelle|per hour|par heure|by hour', 'اي ساعه|شمن ساعه'))), dayQ = has('day') && (has('best', 'worst') || say(M('par jour|quels? jours?|which days?|what days?|chmen nhar|ach?men nhar|achmen iyam', 'شمن نهار|اشمن نهار|اي يوم|اي ايام')) || flags.perDay);
   if (hourQ || say(PEAK)) return by('hour', periods[0] && periods[0].wd != null ? `last_8_${WDN[periods[0].wd]}s` : P || 'last_30_days', {}, say(CALM) ? 'calm' : 'hour');
   if (has('month') && has('best', 'worst') || say(M('(?:meilleur|pire|best|worst) (?:mois|month)', 'احسن شهر|افضل شهر'))) return by('month', P && /year|^\d{4}$|months/.test(P) ? P : 'last_12_months', {}, has('worst') && !has('best') ? 'worst' : 'best');
@@ -471,7 +475,7 @@ function salesTopic(c, go, it, items, one, month, MONTH, pn, pa) {
   if (has('category')) return by('category', month, last2);
   const unknown = asked(c); if (unknown) return go('sales', { period: month, item: unknown }, null, 0.85);
   const itemish = has('item') || say(M('ce qui (?:se vend|marche|part|sort)|qu est ce qui|what (?:sells|is selling)|chno (?:li )?kaytba3|sort\\w* le plus|li kaymchi', 'اللي كيتباع|لي كيتباع|كيتباع|كيمشي|يباع|يمشي|ماشي مزيان|تيتباع')), n = (/(?<![\d.])(\d{1,2})(?= (?:meilleur|plat|produit|article|best|top|item|dish))|(?:top|les|the) (\d{1,2})(?!\d)/.exec(rest) || []).slice(1).find(Boolean);
-  if ((itemish || (has('which') && has('best', 'worst') && has('sale'))) && !has('compare') || has('worst') && has('sale') && !has('day', 'hour', 'team')) {
+  if ((itemish || (has('which') && has('best', 'worst') && has('sale')) || say(TOPS)) && !has('compare') || has('worst') && has('sale') && !has('day', 'hour', 'team')) {
     if (has('units', 'howmuch') && !has('best', 'worst')) return by('item', P || 'today', { order: 'quantity' }, 'units', 0.85);
     const worst = has('worst') || (say(M('ne (?:se )?(?:vend|marche|part)\\w* pas|makaytba3\\w*|ma kaytba3\\w*|doesn t sell|not selling', 'ما كيتباعش|ماكيتباعش|لا يباع|ما كتمشيش|ماكيمشيش|ما كيمشيوش|ما كيمشيش')));
     return by('item', month, { order: worst ? 'worst' : has('margin') || say(M('rapport\\w*|rentab\\w*|profitab\\w*|earn|laisse\\w*|kayrbe7\\w*', 'كيربح\\S*|مربح|كيدخل')) ? 'margin' : say(M('command\\w*|demand\\w*|sorti\\w*|sort|ordered|popular|quantit\\w*|the most ordered|kaytleb', 'كيطلب\\S*|طلبا|مطلوب')) ? 'quantity' : 'best', limit: n ? +n : undefined }, worst ? 'worst' : null);
@@ -500,6 +504,34 @@ function dayOf(k, today) { if (/^\d{4}-\d{2}-\d{2}$/.test(k) || k === 'today' ||
 const common = (it) => it.said.join(' ');
 /* Le texte après « rappelle-moi de », tel que le patron l'a écrit. */
 function after(raw, re) { const t = String(raw); const m = re.exec(t); let x = m ? t.slice(m.index + m[0].length) : t; x = x.replace(/^[\s,:]*(?:(?:de|que|qu|to|that|bach|b|باش|ب|أن|ان)\s+|d[’'])?/i, '').replace(/\s*(?:demain|tomorrow|aujourd[’']?hui|today|ghdd?a|lghdda|غدا|غداً|غدًا|اليوم)(?:\s+(?:matin|soir|morning|evening))?(?=[\s.,!?]|$)/gi, '').replace(/^[\s,:]+|[\s,.!?]+$/g, ''); return x ? x.charAt(0).toUpperCase() + x.slice(1) : ''; }
+/* « Rappelle-moi le 2 janvier de payer le loyer » : la date va sur la fiche, le texte garde le reste. */
+const TELLME = M('rappell?e[sz]? (?:le )?moi|rappell?e[sz]? nous|remind me|fekk?erni|feker ?ni', 'ذكرني|فكرني|ذكرنا|فكرنا');
+const WHENSAID = /(?:^|\s)(?:(?:pour |avant )?le|on|by|before|nhar|يوم|نهار)\s+(?:\d{1,2}(?:er|st|nd|rd|th)?\s+(?:of\s+)?[\p{L}]{3,10}|[\p{L}]{3,10}\s+\d{1,2}(?:st|nd|rd|th)?|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)(?:\s+20\d\d)?(?=\s|[.,!]|$)|(?:^|\s)(?:(?:le|on|next|nhar|يوم|نهار)\s+)?(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday|الاثنين|الإثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة|السبت|الأحد|الاحد)(?:\s+(?:prochain|matin|soir|morning|evening|الجاي|القادم|المقبل))?(?=\s*(?:[.,!]|$))/giu;
+const LEAD = /^(?:(?:le|on|next|nhar|يوم|نهار)\s+)?(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday|demain|tomorrow|ghdda|lghdda|l?e?tnin|tlata?|l?arb[3a]a?|lkhmis|l?jem3a|l?joum3a|s?sebt|l7ed|l7add|الاثنين|الإثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة|السبت|الأحد|الاحد|غدا|غدًا)(?:\s+(?:prochain|matin|soir|morning|evening|الجاي|القادم|المقبل))?[\s,:]+/iu;
+function remindOf(c, go) {
+  const { P, W } = c, day = P && !/^this_|^last_/.test(P) ? (P === 'today' || P === 'tomorrow' || /^\d{4}-\d\d-\d\d$/.test(P) ? P : dayOf(P, W.today)) : undefined, said = /(?:rappell?e[sz]?[- ]?(?:le[- ])?(?:moi|nous)?|remind\s+me|fekk?erni|feker ?ni|ذك[ّ]?رني|فك[ّ]?رني)/i;
+  const bare = day ? c.raw.replace(WHENSAID, ' ').replace(/\s+/g, ' ') : c.raw, text = after(day ? after(bare, said).replace(LEAD, '') : after(bare, said), /^/).replace(/^ب(?=[\u0621-\u064a]{3,})/, ''); return go('change', { free: 1, kind: 'reminder', text: text.length > 2 ? text : after(c.raw, said), date: day });
+}
+/* « J'ai payé 500 dh au plombier », « khellest 300 dh dyal gaz », « enregistre 1 200 dh de gaz » : une dépense à inscrire, pas une question. */
+const GAVE = M('(?:j ai|on a|nous avons|(?:je|on) viens? de|on vient de) (?:deja |bien |juste )?(?:pay\\w*|achet\\w*|depens\\w*|regl\\w*|vers\\w*|donn\\w*)|(?:i|we) (?:(?:ve|have|just|already) )*(?:paid|spent|bought|purchased|gave|settled)|khell?e?s[tn]a?|chri[tn]a?|sra?f[tn]a?|3ti[tn]a?', 'خلصت|خلصنا|شريت|شرينا|صرفت|صرفنا|عطيت|عطينا|دفعت|دفعنا|اشتريت|اشترينا|انفقت|اديت|سددت'), GAVE0 = /^ ?(?:paye|achete|depense|regle|verse|paid|spent|bought) (?=.*\d)/, OFWHAT = /\d(?: dh)? (?:de|d|of|for|pour|dyal|dial|d l|ديال|من|على) (?!plus |moins |more |less |marge |margin |remise |reduction |discount )\S/;
+const EACH = /(?:^| )(\d+(?:\.\d+)?) (?=\S).{0,40}? (\d+(?:\.\d+)?) dh (?:(?:le|la|l|par|per|the|a|chaque) ?(?:kg|kilo|litre|liter|piece|unite|unit|carton|caisse|bouteille|bottle|paquet|sac|bag|boite|box)|chacune?|each)(?= )/;
+const NOTPAID = ['sale', 'debt', 'goal', 'loan', 'discount', 'refund', 'ticket', 'cancel', 'client', 'price', 'margin', 'order', 'howmuch', 'why'];
+function expenseOf(c) {
+  const { P, has, say, dh, money, s0 } = c, supplier = (c.supplier() || { names: [] }).names[0] || chez(c.raw), each = EACH.exec(s0 + ' ');
+  return { kind: 'expense', amount: each ? Math.round(each[1] * each[2] * 100) / 100 : dh[0] ?? money, supplier, date: P === 'today' || P === 'yesterday' || /^\d{4}-\d\d-\d\d$/.test(P || '') ? P : undefined, method: has('cash') ? 'cash' : has('card') ? 'card' : say(M('virement|transfer', 'تحويل|بتحويل')) ? 'transfer' : say(M('cheques?', 'شيك|بشيك')) ? 'cheque' : undefined, text: paidFor(c.raw, supplier) };
+}
+function paidOut(c, it) {
+  /* « الما » est de l'eau, pas « ما ». */
+  const { has, say, dh, money, iff, P, s0, rest } = c, asks = /\?/.test(s0) || has('howmuch', 'who', 'why', 'when', 'where', 'how', 'is') || WORDS.which.test(rest.replace(/ (?:ال|لل|ل)ما(?= )/g, ' ')), told = say(GAVE) || GAVE0.test(s0); if (iff || asks || has(...NOTPAID) || (P && !/^(today|yesterday|\d{4}-\d\d-\d\d)$/.test(P))) return null; if (money == null || !(told || dh.length && has('add') && OFWHAT.test(s0) && !it && !c.shelf())) return null;
+  const x = expenseOf(c); return x.text || x.supplier || told ? x : null;
+}
+/* Ce qui a été payé, dans les mots du patron : on ôte le verbe, le montant, la date, le moyen de paiement et le fournisseur. */
+const NOTFOR = M('j|ai|je|viens|vient|on|nous|avons|i|we|ve|have|just|juste|already|deja|bien|donn\\w*|depens\\w*|gave|settled|3tit|3tina|kg|kilos?|g|litres?|liters?|kilo|piece|pieces|unite|unites|chacune?|each|plus|hier|avant hier|aujourd hui|ce matin|ce soir|matin|soir|today|yesterday|this morning|lbare7|lbar7|lyoum|lyom|virement|transfer|wire|cheques?|dh|mad|chez|de|d|du|des|la|le|l|les|un|une|a|an|the|for|of|on|at|to|from|pour|par|en|au|aux|moi|me|my|mon|ma|mes|dyal|dial|f|b|men|3nd|3la|w|et|and|il y a|jours?|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre', 'البارح|لبارح|امس|اليوم|تحويل|شيك|بشيك|بتحويل|ديال|على|من|في|ف|ب|ل|عند|عطيت|عطينا|سددت|اديت|اشتريت|اشترينا|شريت|شرينا|صرفت|صرفنا|دفعت|دفعنا|انفقت|خلصت|خلصنا|درهم|قيمه|بقيمه|مبلغ|بمبلغ|جديد|جديده|و');
+const NOTFOR2 = ['add', 'expense', 'bill', 'paid', 'purchase', 'cash', 'card'];
+function paidFor(raw, supplier) {
+  const own = new Set(norm(supplier || '').split(' ')), L = String(raw).replace(/(?<![\p{L}])(?:[djlnmtsc]|qu)['’](?=\p{L})/giu, '').split(/[\s,;:!?()«»"“”]+/).filter((w) => { const k = norm(w).replace(/^\.|\.$/g, '').trim(); return k && !/\d/.test(k) && !own.has(k) && !whole(NOTFOR, k) && !NOTFOR2.some((n) => whole(WORDS[n], k)); });
+  const t = L.join(' ').replace(/[.\s]+$/, '').slice(0, 80); return t.length > 1 && L.length < 9 ? t : undefined;
+}
 const chez = (raw) => { const m = /(?:chez|from|at|mn 3nd|من عند|عند)\s+([^\d,.;!?]{2,40}?)(?=\s+(?:aujourd|hier|demain|en |par |le |today|yesterday|in |by |اليوم|البارح|ب)|[,.;!?]|$)/i.exec(String(raw)); return m ? m[1].trim() : undefined; };
 
 /* « combien de pizzas » quand la carte n'a pas de pizza : on cherche ce mot-là, et on le dit honnêtement. */

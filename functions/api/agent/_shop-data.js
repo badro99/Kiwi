@@ -84,6 +84,10 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
       const w = where(filter), k = by && COLS[by] ? `${COLS[by]} AS k, ${by === 'seller' ? 'MAX(seller_name)' : "''"} AS nm, ` : '';
       return timed(await query(from, to, ` SELECT ${k}CAST(ts / 3600000 AS INTEGER) AS h, ${CENTS} FROM s WHERE 1 = 1${w.sql} GROUP BY h${k ? ', k' : ''}`, w.args));
     }),
+    /* Les plus gros tickets d'une période : { cents, ts, day, nm }. */
+    topTickets: ({ from, to, filter, days }) => once('g' + JSON.stringify([from, to, filter, days]), async () => {
+      const w = where(filter); return (await query(from, to, ` SELECT ts, c, seller_name AS nm FROM s WHERE rf = 0 AND c > 0${w.sql} ORDER BY c DESC, ts DESC LIMIT ${days ? 200 : 5}`, w.args)).map((r) => ({ cents: r.c, ts: r.ts, day: businessDate(r.ts, cutoff, zone), nm: str(r.nm, 60) })).filter((r) => !days || days.includes(r.day)).slice(0, 5);
+    }),
     /* Les articles : { k, cat, q, net, cost, costed, tickets, day?, hour? } ; net et cost en centimes, retours déduits. */
     lines: ({ from: from0, to: to0, by = 'item', time = false, item, cat, filter }) => once('l' + JSON.stringify([from0, to0, by, time, item, cat, filter]), async () => {
       const [from, to] = await within(from0, to0); if (from > to) return [];

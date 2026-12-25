@@ -8,6 +8,7 @@ import { sessionMay } from '../_permissions.js';
 import { runTool, cleanArgs } from '../../../assets/kiwi-ai/core/tools.mjs';
 import { home } from '../../../assets/kiwi-ai/core/home.mjs';
 import { words } from '../../../assets/kiwi-ai/core/known.mjs';
+import { now } from '../../../assets/kiwi-ai/core/do.mjs';
 
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 export const LANGS = ['fr', 'en', 'ar', 'dj', 'az'];
@@ -62,6 +63,8 @@ const signal = (x) => !x || !x.id || !(x.level || x.importance) || SIGNALS.has(x
 const pick = (v, allow) => (Array.isArray(v) ? v.filter(signal).map((x) => pick(x, allow)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => allow.has(k)).map(([k, x]) => [k, WHOLE.has(k) ? x : pick(x, allow)])) : v);
 /* who : { owner, may(droit) }. Les réglages sont nettoyés une fois, AVANT d'être jugés, et ce sont ceux-là qui partent. */
 export async function lookup(shop, name, raw, lang, who) {
+  /* L'écran relit un prix avant de l'appliquer. Ce n'est pas un outil du modèle : il n'est pas dans TOOLS. */
+  if (name === 'now') return who && (who.owner || (who.may && (await who.may('catalog.price') || await who.may('catalog.edit')))) ? now(shop, raw && raw.ids) : { ask: 'owner-only' };
   const args = cleanArgs(name, raw);
   if (!who || !who.owner) {
     const rule = Object.prototype.hasOwnProperty.call(RIGHT, name) ? RIGHT[name] : null, need = typeof rule === 'function' ? rule(args) : rule;

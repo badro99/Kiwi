@@ -1,7 +1,7 @@
 /* Kiwi AI · les fiches d'impôt. Toujours la même forme : une équation qu'on comprend, la date, ce qu'on
  * peut encore gagner, et les lignes à recopier. Kiwi prépare, le patron dépose. */
 import { h, icon } from './dom.mjs';
-import { big, box, btn, row, cap } from './cards.mjs';
+import { big, box, btn, row, cap } from './parts.mjs';
 import { rank, ring } from './charts.mjs';
 
 /* L'équation : a − b = c, avec sa barre. */

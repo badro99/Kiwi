@@ -124,6 +124,8 @@ export function periodName(p, today, lang = 'fr') {
   const m = p.from.slice(0, 7);
   if (p.from.slice(8) === '01' && p.to.slice(0, 7) === m && (p.to === monthEnd(m) || p.to === today)) return monthName(Y ? m : m, lang);
   if (p.from.slice(5) === '01-01' && p.from.slice(0, 4) === p.to.slice(0, 4) && (p.to.slice(5) === '12-31' || p.to === today)) return p.from.slice(0, 4);
+  /* « depuis janvier » se compare à l'an dernier, arrêté au même jour. */
+  if (p.from === `${today.slice(0, 4) - 1}-01-01` && p.to.slice(0, 4) === p.from.slice(0, 4) && p.to.slice(5) === today.slice(5)) return { fr: 'l’an dernier à la même date', en: 'last year by the same date', ar: 'السنة الماضية في نفس التاريخ' }[lang];
   const sameM = m === p.to.slice(0, 7);
   return lang === 'fr' ? `${W[3]} ${sameM ? +p.from.slice(8) : dayName(p.from, lang, { week: false, year: Y })} ${W[4]} ${dayName(p.to, lang, { week: false, year: Y })}`
     : `${dayName(p.from, lang, { week: false, year: Y })} ${W[4]} ${dayName(p.to, lang, { week: false, year: Y })}`;

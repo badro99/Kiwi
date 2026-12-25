@@ -1,0 +1,99 @@
+/* POST /api/agent/save { merchant, op, … } → { ok, … }
+ *
+ * Ce que le patron a validé dans Kiwi AI, et rien d'autre : l'objectif du mois, un rappel, une note, les
+ * réponses de l'entretien fiscal, une dépense, une facture qu'il complète. Aucune IA n'arrive ici : le
+ * modèle prépare une fiche, seul un geste du patron appelle cette route (assets/kiwi-ai/ui/apply.mjs).
+ *
+ * Au patron et à un opérateur nommé (la porte des Dépenses et des fournisseurs) : ni gérant, ni caisse.
+ * Chaque écriture relit le document et ne passe que si personne n'a écrit entre-temps (_doc-cas.js). */
+import { json } from '../../auth/_lib.js';
+import { ledgerActor } from '../suppliers/_access.js';
+import { onRequestPost as statement } from '../suppliers/expense.js';
+import { createSupplier, findSupplierByName, updateSupplier } from '../_suppliers.js';
+import { mutateDoc } from '../_doc-cas.js';
+import { poke } from '../_live.js';
+import { normalize, nextStamp } from '../../../assets/expenses/engine.js';
+import { bodyOf } from './_door.js';
+
+const DAY = /^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/, MONTH = /^\d{4}-(?:0[1-9]|1[0-2])$/, ID = /^[A-Za-z0-9_-]{3,64}$/;
+const text = (v, n) => String(v == null ? '' : v).replace(/[\s\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n), obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
+const realDay = (d) => DAY.test(d) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d;
+class No extends Error { constructor(code) { super(code); this.code = code; } }
+
+/* ── la mémoire : le document `kiwiai`, que lui seul lit ── */
+const yes = (v) => (typeof v === 'boolean' ? v : undefined), one = (...ok) => (v) => (ok.includes(v) ? v : undefined);
+const TAX = {
+  regime: one('ae', 'cpu', 'rns', 'reel', 'none'), company: yes, family: one('commerce', 'services'), activity: (v) => text(v, 40) || undefined, vat: yes, tvaMonthly: yes, aeMonthly: yes, cpuQuarterly: yes, staffDeclared: yes, salaryKind: one('net', 'gross'),
+  dependents: (v) => (Number.isInteger(v) && v >= 0 && v <= 10 ? v : undefined), startedOn: (v) => (MONTH.test(v) || (typeof v === 'string' && realDay(v)) ? v : undefined), vatCredit: (v) => (Number.isFinite(v) && v >= 0 && v < 1e9 ? Math.round(v * 100) / 100 : undefined),
+};
+const put = (L, id, row, most) => { const at = L.findIndex((x) => x.id === id), next = at < 0 ? [...L, row] : L.map((x, i) => (i === at ? row : x)); return next.slice(-most); };
+const MEMO = {
+  goal(d, b) {
+    if (!MONTH.test(b.month)) throw new No('month'); const goals = { ...obj(d.goals) };
+    if (b.amount == null) delete goals[b.month]; else { const v = Math.round(Number(b.amount)); if (!(v > 0) || v > 1e9) throw new No('amount'); goals[b.month] = { amount: v, at: Date.now() }; }
+    return { ...d, goals: Object.fromEntries(Object.entries(goals).sort().slice(-36)) };
+  },
+  reminder(d, b) {
+    if (!ID.test(b.id)) throw new No('id'); const L = list(d.reminders), was = L.find((x) => x.id === b.id);
+    if (b.off) return { ...d, reminders: L.filter((x) => x.id !== b.id) }; if (b.done != null) { if (!was) throw new No('gone'); return { ...d, reminders: put(L, b.id, { ...was, done: b.done === true }, 80) }; }
+    const t = text(b.text, 200); if (!t) throw new No('text'); if (!realDay(String(b.day))) throw new No('day');
+    /* Les rappels déjà faits partent les premiers quand la liste est pleine. */
+    const kept = L.length < 80 ? L : L.filter((x) => !x.done); return { ...d, reminders: put(kept, b.id, { id: b.id, text: t, day: b.day, at: Date.now() }, 80) };
+  },
+  note(d, b) { if (!ID.test(b.id)) throw new No('id'); const L = list(d.notes); if (b.off) return { ...d, notes: L.filter((x) => x.id !== b.id) }; const t = text(b.text, 200); if (!t) throw new No('text'); return { ...d, notes: put(L, b.id, { id: b.id, text: t, at: Date.now() }, 40) }; },
+  /* Une réponse remplace l'ancienne ; null l'efface ; ce qui n'est pas prévu ici n'entre pas. */
+  tax(d, b) {
+    const tax = { ...obj(d.tax) }; let n = 0;
+    for (const [k, v] of Object.entries(obj(b.answers))) { if (!Object.prototype.hasOwnProperty.call(TAX, k)) continue; if (v === null) { delete tax[k]; n++; continue; } const ok = TAX[k](v); if (ok === undefined) throw new No(k); tax[k] = ok; n++; }
+    if (!n) throw new No('answers'); return { ...d, tax: { ...tax, at: Date.now() } };
+  },
+};
+
+/* ── une dépense : la même ligne que la page Dépenses, dans le même document ──
+ * Au-delà de ce poids, la page elle-même ne pourrait plus l'enregistrer (functions/api/store.js, `expenses`). */
+const HEAVY = 390000, light = (d) => { if (JSON.stringify(d).length > HEAVY) throw new No('full'); return d; };
+async function expense(env, merchant, b) {
+  if (!ID.test(b.id)) throw new No('id'); let row = null;
+  const done = await mutateDoc(env, merchant, 'expenses', { list: [] }, (d) => {
+    const L = Array.isArray(d && d.list) ? d.list : [], at = L.findIndex((x) => x && x.id === b.id), was = at < 0 ? null : L[at];
+    if (b.off) { if (!was) { row = { id: b.id, deleted: true }; return d; } row = { ...was, deleted: true, updatedAt: nextStamp(was.updatedAt) }; }
+    else {
+      const r = obj(b.row), cents = Number(r.amountCents); if (!Number.isSafeInteger(cents) || cents <= 0) throw new No('amount'); if (!realDay(String(r.date))) throw new No('day');
+      const now = Date.now(); row = normalize({ list: [{ ...r, id: b.id, note: text(r.note, 200), supplier: text(r.supplier, 80), source: r.source === 'scan' ? 'scan' : 'manual', receiptKey: was && was.receiptKey, cashEventId: undefined, deleted: false, createdAt: (was && was.createdAt) || now, updatedAt: nextStamp(was && was.updatedAt, now) }] }).list[0]; if (!row) throw new No('row'); if (row.vatCents >= row.amountCents) throw new No('vat');
+    }
+    return light({ ...d, list: at < 0 ? [...L, row] : L.map((x, i) => (i === at ? row : x)) });
+  });
+  if (!done) throw new No('busy'); await poke(env, merchant, 'expenses'); return { row };
+}
+/* Une facture à compléter : le numéro va dans la note (là où la page Dépenses l'écrit), l'ICE sur la fiche du fournisseur. */
+async function bill(env, merchant, b) {
+  const ref = text(b.ref, 24), ice = String(b.ice || '').replace(/\D/g, ''), who = text(b.supplier, 80); let row = null;
+  if (ref && !/^[A-Za-z]{0,6}[-/ ]?[\w/-]*\d[\w/-]*$/.test(ref)) throw new No('ref'); if (b.ice && ice.length !== 15) throw new No('ice'); if (!ref && !ice && !who) throw new No('nothing');
+  const done = await mutateDoc(env, merchant, 'expenses', { list: [] }, (d) => {
+    const L = Array.isArray(d && d.list) ? d.list : [], at = L.findIndex((x) => x && x.id === b.id && !x.deleted); if (at < 0) throw new No('gone'); const was = L[at], tag = ref ? `Facture n° ${ref.replace(/ /g, '')}` : '';
+    row = { ...was, ...(who ? { supplier: who } : {}), ...(tag ? { note: [tag, String(was.note || '')].filter(Boolean).join(' · ').slice(0, 200) } : {}), updatedAt: nextStamp(was.updatedAt) };
+    return light({ ...d, list: L.map((x, i) => (i === at ? row : x)) });
+  });
+  if (!done) throw new No('busy'); await poke(env, merchant, 'expenses');
+  if (ice) { if (!row.supplier) throw new No('supplier'); const s = await findSupplierByName(env, merchant, row.supplier), r = s ? await updateSupplier(env, merchant, s.id, { ice }) : await createSupplier(env, merchant, { name: row.supplier, ice }, { source: 'kiwi-ai' }); if (!r.ok) throw new No('busy'); }
+  return { row };
+}
+
+/* La même ligne sur le relevé du fournisseur, par la route que la page Dépenses appelle (functions/api/suppliers/expense.js).
+ * Un raté ici n'annule pas la dépense : la page la rapproche de nouveau à son prochain enregistrement. */
+async function link(request, env, merchant, row) {
+  if (!row || !row.id) return false; const headers = new Headers(request.headers); headers.delete('content-length'); headers.set('content-type', 'application/json');
+  const body = JSON.stringify({ merchant, expenseId: row.id, supplier: row.supplier || '', amountCents: row.amountCents, date: row.date, method: row.method, note: row.note || '', version: row.updatedAt || 0, deleted: row.deleted === true });
+  try { const r = await statement({ env, request: new Request(new URL('/api/suppliers/expense', request.url), { method: 'POST', headers, body }) }); return r.ok && (await r.json()).linked === true; } catch (_) { return false; }
+}
+
+export async function onRequestPost({ request, env }) {
+  const b = await bodyOf(request, 12000); if (!b) return json({ error: 'body' }, 400); if (!env || !env.DB) return json({ error: 'db' }, 503);
+  const merchant = String(b.merchant || '').slice(0, 64), op = String(b.op || ''); if (!(await ledgerActor(request, env, merchant, { write: true }))) return json({ error: 'forbidden' }, 403);
+  try {
+    if (op === 'expense' || op === 'bill') { const { row } = await (op === 'expense' ? expense : bill)(env, merchant, b); return json({ ok: true, row, linked: await link(request, env, merchant, row) }); }
+    if (!Object.prototype.hasOwnProperty.call(MEMO, op)) return json({ error: 'op' }, 400);
+    const memo = await mutateDoc(env, merchant, 'kiwiai', {}, (d) => MEMO[op](obj(d), b)); if (!memo) return json({ error: 'busy' }, 503);
+    return json({ ok: true, tax: obj(memo.tax), goals: obj(memo.goals), reminders: list(memo.reminders), notes: list(memo.notes) });
+  } catch (e) { if (e instanceof No) return json({ error: e.code }, e.code === 'busy' ? 503 : e.code === 'gone' ? 404 : 400); console.error('kiwi-ai save', op.slice(0, 20), e && e.message); return json({ error: 'failed' }, 500); }
+}

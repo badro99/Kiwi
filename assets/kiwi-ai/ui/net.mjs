@@ -8,6 +8,12 @@ export async function callTools(o, calls, lang) {
   } catch (_) { return all(typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'failed'); }
 }
 
+/* Ce que le patron a validé : { ok, status, error, … }. Jamais l'IA. */
+export async function saveOne(o, body) {
+  try { const r = await (o.fetch || fetch)('/api/agent/save', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ merchant: o.merchant, ...body }) }), j = await r.json().catch(() => ({})); return { ...j, ok: r.ok && j.ok === true, status: r.status, error: r.ok && j.ok ? null : j.error || 'failed' }; }
+  catch (_) { return { ok: false, status: 0, error: typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'failed' }; }
+}
+
 /* La seule porte vers l'IA. on(événement) reçoit { step } { text } { reset } { card } { done } { error }. Dans l'app iPhone,
  * la feuille de consentement s'ouvre d'elle-même sur ce chemin (app/src/native-privacy.js) ; un refus arrive en NotAllowedError. */
 export async function streamChat(o, body, on, signal) {

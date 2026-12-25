@@ -6,17 +6,26 @@ import { words } from './words.mjs';
 import { homeView, signalRow } from './home.mjs';
 import { talkView } from './talk.mjs';
 import { taxView } from './tax.mjs';
-import { tabs, cap, btn } from './cards.mjs';
+import { cardFor } from './cards.mjs';
+import { tabs, cap, btn } from './parts.mjs';
 import { say, sayRow, sayCause, writer } from '../core/say.mjs';
 import { nameOf } from '../core/names.mjs';
-import { callTools } from './net.mjs';
+import { callTools, saveOne } from './net.mjs';
 import { asker } from './ask.mjs';
 import { shelf, shelfKey } from './shelf.mjs';
 
 const MON = { fr: ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], ar: ['يناير', 'فبراير', 'مارس', 'أبريل', 'ماي', 'يونيو', 'يوليوز', 'غشت', 'شتنبر', 'أكتوبر', 'نونبر', 'دجنبر'] };
 class KiwiAi extends HTMLElement {
-  constructor() { super(); this.root = this.attachShadow({ mode: 'open' }); this.mem = { talk: null }; this.asker = asker(this); this.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; e.stopPropagation(); if (this.k.classList.contains('menu')) this.menu(false); else this.close(); }); }
-  /* o : { merchant, account, person, lang, dark, who, today, fetch, call } */
+  constructor() { super(); this.root = this.attachShadow({ mode: 'open' }); this.mem = { talk: null }; this.asker = asker(this); this.keys = (e) => this.key(e); }
+  /* Échap et Tab, où que soit le curseur : la page de derrière ne reprend jamais la main tant que Kiwi AI est ouvert. */
+  key(e) {
+    if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); if (this.k.classList.contains('menu')) this.menu(false); else this.close(); return; } if (e.key !== 'Tab') return;
+    const L = [...this.root.querySelectorAll('button, input, select, textarea, a[href]')].filter((b) => !b.disabled && b.offsetWidth && getComputedStyle(b).visibility !== 'hidden'), at = this.root.activeElement, first = L[0], last = L[L.length - 1]; if (!first) return;
+    if (!at || (e.shiftKey ? at === first : at === last)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+  }
+  connectedCallback() { this.before = document.activeElement; document.addEventListener('keydown', this.keys, true); }
+  disconnectedCallback() { document.removeEventListener('keydown', this.keys, true); const b = this.before; this.before = null; if (b && b.isConnected && b.focus && b !== document.body) b.focus({ preventScroll: true }); }
+  /* o : { merchant, account, person, lang, dark, who, today, fetch, call, host }. host : ce que le tableau de bord prête (assets/kiwi-ai/host.js). */
   open(o = {}) {
     const was = this.o; o = this.o = { ...this.o, ...o }; if (was && ['merchant', 'account', 'person', 'lang'].some((k) => was[k] !== this.o[k])) this.forget(); const lang = ['fr', 'en', 'ar'].includes(this.o.lang) ? this.o.lang : 'fr', u = writer(lang), w = words(lang), self = this;
     const x = this.x = {
@@ -24,8 +33,9 @@ class KiwiAi extends HTMLElement {
       mon: (k) => MON[lang][+String(k).slice(5, 7) - 1] || k, day: (iso) => u.d(iso),
       say: (tool, r) => say(tool, r, lang), signalText: (r) => sayRow(r, lang), signal: (r, i) => signalRow(r, x, i === 0), cause: (k) => sayCause(k, lang),
       owed: (r) => { const k = r.key || r.what, a = nameOf('due', k, lang), b = nameOf('cat', k, lang); return a !== k ? a : b !== k ? b : cap(r.what); },
-      call: (calls, l = lang) => (o.call ? o.call(calls, l) : callTools(o, calls, l)), run: (name, args, label) => self.asker.direct(name, args, label), go: (v, arg) => self.go(v, arg), done: () => {}, copy: (t, el) => self.copy(t, el),
-      proposal: (c) => self.proposal(c), whatsapp: (phone, text) => window.open('https://wa.me/' + String(phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(text), '_blank', 'noopener'), download: () => {}, openPage: () => {}, fixBill: () => {}, interview: () => h('div'),
+      call: (calls, l = lang) => (o.call ? o.call(calls, l) : callTools(o, calls, l)), run: (name, args, label) => self.asker.direct(name, args, label), go: (v, arg) => self.go(v, arg), done: (r, el) => self.tick(r, el), copy: (t, el) => self.copy(t, el),
+      host: this.o.host || null, pace: this.o.pace, owner: () => self.o.owner !== false, save: (body) => saveOne(o, body), keep: () => { const T = self.mem.talk; if (T && T.turns.length) self.saved(T); }, pending: (el) => { self.mem.act = el; }, redo: (c) => self.redo(c),
+      whatsapp: (phone, text) => window.open('https://wa.me/' + String(phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(text), '_blank', 'noopener'), download: () => {}, openPage: (page) => { const H = self.o.host; if (H && H.page) { self.close(); H.page(page); } }, fixBill: (b, key, value, el) => self.fixBill(b, key, value, el), interview: () => h('div'),
     };
     this.draw(); this.go(this.o.view || 'home'); document.documentElement.classList.add('kiwi-ai-open'); return this;
   }
@@ -85,7 +95,23 @@ class KiwiAi extends HTMLElement {
     this.past.replaceChildren(...(L.length ? L.map((t) => h('div', { class: ['pt', on && t.id === cur && 'on'] }, h('button', { type: 'button', dir: 'auto', onclick: () => { this.asker.stop(); this.menu(false); if (t.id !== cur) this.talk(t); this.go('talk'); this.stage.scrollTop = this.stage.scrollHeight; } }, t.title), h('button', { type: 'button', class: 'del', 'aria-label': this.x.w('forget'), title: this.x.w('forget'), onclick: () => { this.shelf.remove(t.id); if (t.id === cur) { this.mem.talk = null; if (on) this.go('talk'); } this.drawPast(); } }, icon('delete')))) : [h('p', null, this.x.w('noPast'))]));
   }
   async copy(t, el) { try { await navigator.clipboard.writeText(t); } catch (_) { const a = h('textarea'); a.value = t; this.root.append(a); a.select(); try { document.execCommand('copy'); } catch (_e) { /* rien à faire */ } a.remove(); } if (el) { el.classList.add('copied'); setTimeout(() => el.classList.remove('copied'), 1400); } }
-  proposal() { return null; }
+  /* La fiche a vieilli : la même demande, refaite avec les chiffres d'aujourd'hui. */
+  redo(c) { const T = this.mem.talk, t = T && T.turns.find((y) => (y.cards || []).includes(c)), k = t && (t.calls.find((y) => y.name === 'change') || t.calls[t.calls.length - 1]); if (k) this.asker.direct(k.name, k.args, t.q); }
+  /* « C'est fait » sur un rappel : la ligne s'en va, et ne revient pas demain. */
+  async tick(r, el) { if (!el || el.disabled) return; el.disabled = true; const s = await this.x.save({ op: 'reminder', id: r.key, done: true }); if (!s.ok) { el.disabled = false; return; } el.classList.add('gone'); setTimeout(() => el.remove(), 420); }
+  /* Une facture complétée sur place : son numéro, l'ICE ou le nom du fournisseur, et la TVA se recalcule aussitôt. */
+  async fixBill(b, key, value, el) {
+    const x = this.x, v = String(value || '').trim(), say = (t, cls) => { let p = el.querySelector('.hint'); if (!p) { p = h('p', { class: 'fine hint', role: 'alert' }); el.append(p); } p.className = 'fine hint ' + (cls || ''); p.textContent = t; };
+    if (key === 'no-ice' && v.replace(/\D/g, '').length !== 15) return say(x.w('iceBad')); if (key === 'no-ref' && !/\d/.test(v)) return say(x.w('refBad')); if (key === 'no-supplier' && v.length < 2) return say(x.w('nameBad'));
+    const input = el.querySelector('input'), btns = el.querySelectorAll('.fixin button, .fixin input'), lock = (on) => btns.forEach((k) => { k.disabled = on; }); lock(true); const s = await x.save({ op: 'bill', id: b.id, ...(key === 'no-ice' ? { ice: v } : key === 'no-ref' ? { ref: v } : { supplier: v }) });
+    if (!s.ok) { lock(false); if (input) input.focus(); return say(x.w(s.error === 'offline' ? 'offline' : s.status === 403 ? 'noRight' : s.error === 'ref' ? 'refBad' : 'saveFailed')); }
+    const card = el.closest('.card'), c = card && card.kiwi; if (!c) return say(x.w('billWon', { m: x.u.e(b.vat) }), 'won');
+    const [r] = await x.call([{ name: 'taxes', args: { what: 'vat', period: String(c.from).slice(0, 7) } }]); if (!r.card || r.card.type !== 'vat') return say(x.w('billWon', { m: x.u.e(b.vat) }), 'won');
+    const gain = Math.max(0, r.card.in - c.in); for (const k of Object.keys(c)) delete c[k]; Object.assign(c, r.card); const next = cardFor(c, x); card.replaceWith(next); x.keep();
+    if (gain > 0) { const n = h('div', { class: 'note won in' }, icon('check_circle'), h('span', null, x.w('billWon', { m: x.u.e(gain) }))); const at = next.querySelector('.part') || next.querySelector('.cbody'); at.before(n); }
+  }
 }
 if (!customElements.get('kiwi-ai')) customElements.define('kiwi-ai', KiwiAi);
-window.KiwiAI = { open(o) { let el = document.querySelector('kiwi-ai'); if (!el) { el = document.createElement('kiwi-ai'); document.body.append(el); } return el.open(o); }, close() { const el = document.querySelector('kiwi-ai'); if (el) el.close(); } };
+/* Le fichier assemblé pose window.KiwiAI (globalName, tools/build-kiwi-ai.mjs) : KiwiAI.open({ merchant, … }), KiwiAI.close(). */
+export function open(o) { let el = document.querySelector('kiwi-ai'); if (!el) { el = document.createElement('kiwi-ai'); document.body.append(el); } return el.open(o); }
+export function close() { const el = document.querySelector('kiwi-ai'); if (el) el.close(); }

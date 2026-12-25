@@ -25,7 +25,7 @@ export const monthsOpen = (P, day) => (P.startedOn ? (+day.slice(0, 4) - +P.star
 
 /* Une dépense saisie devient une facture à déduire. Le numéro se lit dans la note. */
 const REF = /(?:facture|fact|fac|invoice|inv|bon|ref|n°|no|فاتورة)\.?\s*(?:n°|no|num[eé]ro)?\s*[:#]?\s*([A-Z]{0,4}[-/]?\d[\w/-]{1,24}|[A-Z]{1,5}-[\w/-]{2,24})/i;
-const FAMILY = { rent: 'service', repairs: 'service', marketing: 'service', software: 'service', insurance: 'service', cleaning: 'service', telecom: 'service', delivery: 'transport', transport: 'transport', equipment: 'asset', bank: 'bank' };
+const FAMILY = { rent: 'service', repairs: 'service', marketing: 'service', social: 'service', software: 'service', insurance: 'service', cleaning: 'service', telecom: 'service', delivery: 'transport', transport: 'transport', equipment: 'asset', bank: 'bank' };
 export async function billsFor(shop, from, to) {
   const ice = new Map((await shop.suppliers()).map((s) => [String(s.name).trim().toLowerCase(), s.ice]));
   return (await shop.bills(from, to)).filter((e) => Number(e.vatCents) > 0).map((e) => { const m = REF.exec(e.note || ''), kind = /carburant|essence|gasoil|diesel|station|fuel/i.test(`${e.note} ${e.supplier}`) || e.category === 'fuel' ? 'fuel' : /restaurant|h[oô]tel|voyage|cadeau/i.test(e.note || '') && e.category === 'travel' ? 'reception' : ''; return { id: e.id, date: e.date, paidOn: e.method === 'credit' || e.paid === false ? '' : e.date, supplier: e.supplier || '', ice: e.ice || ice.get(String(e.supplier || '').trim().toLowerCase()) || '', ref: e.ref || (m ? m[1] : ''), label: String(e.note || e.category || '').slice(0, 80), ttcCents: e.amountCents, vatCents: e.vatCents, method: e.method, family: FAMILY[e.category] || 'goods', kind }; });

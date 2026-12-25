@@ -1,0 +1,66 @@
+/* Kiwi AI · l'écran, dans un vrai navigateur : ce qui ne doit jamais se mélanger, ni partir, ni rester.
+ *
+ *   node tools/kiwi-ai/screen-test.mjs
+ *
+ * Changer de boutique, une réponse qui arrive trop tard, la permission d'envoyer à l'IA, ce qui part,
+ * ce qui reste sur l'appareil, le clavier, et l'accessibilité (axe-core) en clair, en sombre et en arabe. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { openPreview } from './preview.mjs';
+
+const V = await openPreview(), atlas = V.L.shops.atlas.merchant, nour = V.L.shops.nour.merchant, nap = (ms) => new Promise((r) => setTimeout(r, ms)), HARD = 'Ça vaut le coup d’ouvrir le lundi matin, tu en penses quoi ?', AXE = fs.readFileSync(new URL('../../app/node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
+const text = (p) => p.in((root) => root.querySelector('.view').innerText.replace(/[\u202f\u00a0]/g, ' ')), past = (p) => p.in((root) => [...root.querySelectorAll('.past .pt button:first-child')].map((b) => b.textContent)), stored = (p) => p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('kiwi:ai:')).map((k) => [k, localStorage.getItem(k)]));
+const swap = async (p, o) => { await p.evaluate((x) => { window.KiwiAI.open(x); }, o); await p.settle(500); };
+/* Les réponses du serveur attendent : on change d'écran pendant ce temps. */
+const slow = (p, ms) => p.evaluate((d) => { const f = window.__f || (window.__f = window.fetch); window.fetch = async (u, o) => { const r = await f(u, o); if (d && String(u).endsWith('/api/agent/tool')) await new Promise((k) => setTimeout(k, d)); return r; }; }, ms);
+const sentBy = (tag) => V.sent.filter((b) => b.q.includes(tag));
+const people = await (async () => { const { openShop } = await import('../../functions/api/agent/_shop-data.js'), { NOW } = await import('./world.mjs'), s = await openShop(V.L.env, atlas, { now: NOW }); return [...(await s.clients()).map((c) => c.name), ...(await s.team()).members.map((m) => m.name)].filter(Boolean); })();
+let n = 0, bad = 0; const jobs = [], test = (name, fn) => jobs.push([name, fn]);
+
+test('changer de boutique : rien de la première ne reste à l’écran, et ses conversations l’attendent', async () => {
+  const p = await V.page(); await p.ask('mes meilleures ventes ce mois ?'); assert.match(await text(p), /Tajine|Café|Couscous/); assert.equal((await past(p)).length, 1);
+  await swap(p, { merchant: nour, view: 'home' }); assert.deepEqual(await past(p), [], 'pas les conversations d’à côté'); assert.ok(!/Tajine|Couscous|Café noir/.test(await text(p))); await p.ask('mes meilleures ventes ce mois ?'); const t = await text(p); assert.match(t, /Abaya|Caftan|Foulard|Hijab|Robe|Djellaba/); assert.ok(!/Tajine|Couscous/.test(t));
+  await swap(p, { merchant: atlas, view: 'home' }); assert.equal((await past(p)).length, 1); assert.equal((await stored(p)).length, 2, 'une étagère par boutique'); assert.deepEqual(p.errors, []);
+});
+test('une réponse en retard n’atterrit pas dans la boutique d’après', async () => {
+  const p = await V.page(); await slow(p, 900); await p.ask('mes meilleures ventes ce mois ?', false); await nap(250); await p.evaluate((m) => { window.KiwiAI.open({ merchant: m, view: 'home' }); }, nour); await nap(1500); await p.settle(400);
+  assert.ok(!/Tajine|Couscous|Café noir/.test(await text(p))); assert.equal((await stored(p)).length, 0, 'une réponse coupée n’est pas rangée'); await p.in((root, app) => app.go('talk')); assert.ok(!/Tajine|Couscous/.test(await text(p))); assert.deepEqual(p.errors, []);
+});
+test('l’accueil en retard non plus', async () => {
+  const p = await V.page(); await slow(p, 700); await p.in((root, app) => { app.homeEl = null; app.home(); }); await p.evaluate((m) => { window.KiwiAI.open({ merchant: m, view: 'home' }); }, nour); await nap(1700); const t = await text(p); assert.ok(!/Tajine|Couscous|Distrib Boissons/.test(t), t.slice(0, 300)); assert.deepEqual(p.errors, []);
+});
+test('une réponse coupée par une autre question laisse la place, sans se mélanger', async () => {
+  const p = await V.page(); await slow(p, 700); await p.ask('mes meilleures ventes ce mois ?', false); await nap(150); await p.ask('quelle TVA pour novembre ?', false); await nap(2600); const its = await p.in((root) => [...root.querySelectorAll('.it')].map((i) => i.innerText)); assert.equal(its.length, 2); assert.ok(!/14 720/.test(its[0].replace(/[\u202f\u00a0]/g, ' '))); assert.match(its[1].replace(/[\u202f\u00a0]/g, ' '), /14 720/); assert.deepEqual(p.errors, []);
+});
+test('l’IA : rien ne part avant un oui ; un non est respecté ; rouvrir repasse par le texte', async () => {
+  const p = await V.page({ account: 'un@essai.ma' }), q = HARD + ' (permission)'; await p.ask(q); assert.match(await text(p), /Cloudflare|serveurs|envoy/i); assert.equal(sentBy('(permission)').length, 0);
+  await p.in((root) => [...root.querySelectorAll('.agree .acts button')][1].click()); await p.settle(600); assert.equal(sentBy('(permission)').length, 0); assert.equal(await p.evaluate(() => localStorage.getItem('kiwiAiCloud:un@essai.ma')), 'off'); await p.ask(HARD + ' (encore)'); assert.equal(await p.in((root) => !!root.querySelector('.agree')), false, 'on ne redemande pas à chaque question'); assert.equal(sentBy('(encore)').length, 0);
+  await p.in((root) => [...root.querySelectorAll('.it:last-child button')].find((b) => /Activer l’IA/.test(b.innerText)).click()); await p.settle(600); assert.ok(await p.in((root) => !!root.querySelector('.agree')), 'le texte revient avant tout envoi'); assert.equal(sentBy('(encore)').length, 0); await p.in((root) => [...root.querySelectorAll('.agree .acts button')][0].click()); await p.settle(900); assert.equal(sentBy('(encore)').length, 1);
+  /* Un autre compte sur le même appareil : sa propre réponse. */
+  await swap(p, { account: 'deux@essai.ma', view: 'home' }); await p.ask(HARD + ' (deux)'); assert.ok(await p.in((root) => !!root.querySelector('.agree'))); assert.equal(sentBy('(deux)').length, 0); assert.deepEqual(p.errors, []);
+});
+test('ce qui part à l’IA : la question et les phrases, jamais le nom d’un client ou d’un employé', async () => {
+  const p = await V.page({ ai: 'on' }); await p.ask('qui me doit de l’argent ?'); await p.ask('mes meilleurs clients ce mois ?'); await p.ask('qui a travaillé hier ?'); await p.ask(HARD + ' (noms) et Samira Chraibi, elle vient encore ?'); const [b] = sentBy('(noms)'), M = V.model.filter((m) => m.q.includes('(noms)')); assert.ok(b && M.length); assert.ok((b.history || []).length >= 2, 'l’IA connaît la conversation');
+  const s = M.map((m) => m.body).join('\n'), low = s.toLowerCase(); assert.ok(people.some((name) => JSON.stringify(b).includes(name)), 'le serveur de Kiwi, lui, a reçu des noms : il y a bien quelque chose à cacher'); const leaks = people.flatMap((name) => [name, ...name.split(' ').filter((w) => w.length > 3)]).filter((w) => new RegExp('(?<![\\p{L}])' + w.toLowerCase() + '(?![\\p{L}])', 'u').test(low)); assert.deepEqual(leaks, []); assert.ok(!/\+?212\d{9}|0[67]\d{8}/.test(s), 'ni téléphone'); assert.deepEqual(p.errors, []);
+});
+test('ce qui reste sur l’appareil : pas de fiche de personnes, rien après une purge, et le gérant a son étagère', async () => {
+  const p = await V.page(); await p.ask('qui me doit de l’argent ?'); await p.ask('combien hier ?'); const [[key, raw]] = await stored(p), T = JSON.parse(raw)[0]; assert.ok(key.endsWith(':o')); assert.ok(!/"phone"|\+212/.test(raw)); assert.deepEqual(T.turns[0].cards, []); assert.equal(T.turns[1].cards.length, 1); assert.equal(T.turns[0].again, true);
+  await p.evaluate(() => { window.__kiwiTenantPurging = true; localStorage.clear(); }); await p.ask('et avant-hier ?'); assert.deepEqual(await stored(p), [], 'un appareil qui change de commerçant ne réécrit rien'); assert.deepEqual(p.errors, []);
+});
+test('le clavier : Échap ferme, Entrée envoie, Maj+Entrée va à la ligne, et la page derrière redevient libre', async () => {
+  const p = await V.page(); await p.in((root, app) => app.input.focus()); await p.keyboard.type('combien'); await p.keyboard.down('Shift'); await p.keyboard.press('Enter'); await p.keyboard.up('Shift'); await p.keyboard.type('hier ?'); assert.equal(await p.in((root, app) => app.input.value), 'combien\nhier ?'); await p.keyboard.press('Enter'); await p.settle(500); assert.equal(await p.in((root) => root.querySelectorAll('.it').length), 1);
+  assert.equal(await p.evaluate(() => document.documentElement.classList.contains('kiwi-ai-open')), true); await p.in((root, app) => app.menu(true)); await p.keyboard.press('Escape'); assert.equal(await p.evaluate(() => !!document.querySelector('kiwi-ai')), true, 'Échap ferme d’abord le volet'); await p.in((root, app) => app.input.focus()); await p.keyboard.press('Escape'); assert.equal(await p.evaluate(() => !document.querySelector('kiwi-ai') && !document.documentElement.classList.contains('kiwi-ai-open')), true); assert.deepEqual(p.errors, []);
+});
+test('rien ne dépasse de l’écran, du petit téléphone à l’ordinateur, en français et en arabe', async () => {
+  for (const lang of ['fr', 'ar']) { const p = await V.page({ lang, view: { width: 320, height: 640, deviceScaleFactor: 1, isMobile: true, hasTouch: true } }); for (const q of lang === 'fr' ? ['mets toutes les boissons à +5 %', 'quelle TVA pour novembre ?', 'ajoute une dépense de 1200 dh chez Distrib Boissons', 'combien il me reste en novembre ?', 'et si le poulet augmente de 15 % ?'] : ['ارفع أثمنة المشروبات بـ 5%', 'شحال الضريبة على القيمة المضافة ديال نونبر؟', 'أضف مصروف 350 درهم كهرباء']) await p.ask(q);
+    for (const w of [320, 375, 768, 1280]) { await p.setViewport({ width: w, height: 800, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await nap(180); const over = await p.in((root) => { const W = root.querySelector('.stage').getBoundingClientRect(), out = []; for (const e of root.querySelectorAll('.view *')) { const r = e.getBoundingClientRect(); if (r.width && r.height && (r.right > W.right + 1.5 || r.left < W.left - 1.5) && !e.closest('.sr,.glow,.chart,svg,.scroll,.chips,.sk')) out.push(e.className + ' « ' + e.innerText.slice(0, 40) + ' » ' + Math.round(r.left) + '→' + Math.round(r.right)); } return out.slice(0, 4); }); assert.deepEqual(over, [], `${lang} à ${w} px`); }
+    assert.deepEqual(p.errors, []); }
+});
+/* L'accessibilité, mesurée : contraste, noms des boutons, listes, champs. */
+for (const [name, o, steps] of [['clair', {}, 1], ['sombre', { dark: true }, 1], ['arabe', { lang: 'ar' }, 0]]) test(`accessibilité · ${name}`, async () => {
+  const p = await V.page(o), all = []; await p.evaluate(AXE); const look = async (where) => { await p.settle(700); const r = await p.evaluate(async () => { const r = await window.axe.run(document.querySelector('kiwi-ai'), { resultTypes: ['violations'], runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }); return r.violations.filter((v) => ['serious', 'critical'].includes(v.impact)).map((v) => v.id + ' × ' + v.nodes.length + ' · ' + v.nodes.slice(0, 3).map((k) => k.target.flat().join(' ') + (v.id === 'color-contrast' ? ' ' + ((k.any[0] || {}).data || {}).contrastRatio + ' ' + ((k.any[0] || {}).data || {}).fgColor + '/' + ((k.any[0] || {}).data || {}).bgColor : '')).join(' ; ')); }); all.push(...r.map((v) => where + ' : ' + v)); };
+  await look('accueil'); if (steps) { await p.ask('augmente toutes les boissons de 5 %'); await look('des prix'); await p.ask('ajoute une dépense de 1200 dh chez Distrib Boissons'); await look('une dépense'); await p.ask('quelle TVA pour novembre ?'); await look('la TVA'); await p.in((root, app) => app.menu(true)); await look('le volet'); await p.in((root, app) => app.menu(false)); } await p.in((root, app) => app.go('tax')); await look('impôts'); assert.deepEqual(all, []); assert.deepEqual(p.errors, []);
+});
+
+const run = async () => { for (let j; (j = jobs.shift());) { try { await j[1](); n++; console.log('✓', j[0]); } catch (e) { bad++; console.error('✗', j[0], '\n  ', String(e && e.message).slice(0, 2600)); } } };
+await Promise.all([run(), run(), run(), run()]); await V.stop(); console.log(bad ? `\n${bad} essai(s) en échec sur ${n + bad}.` : `\n${n} essais, tout est juste.`); process.exit(bad ? 1 : 0);

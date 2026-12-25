@@ -4,15 +4,22 @@
  * 2. Ce que les règles ne savent pas lire part à l'IA (/api/ai/chat), si la personne l'a permis ; on le demande une fois.
  * 3. En mode privé, ou quand l'IA manque, Kiwi montre ce qu'il a compris de plus proche, et le dit. */
 import { h, icon } from './dom.mjs';
-import { btn } from './cards.mjs';
+import { btn } from './parts.mjs';
 import { streamChat } from './net.mjs';
 import { understand } from '../core/intent.mjs';
 import { answer, hint } from '../core/brain.mjs';
 import { starters } from '../core/next.mjs';
+import { gesture, nod } from '../core/read/gesture.mjs';
 
 /* Une question en retour qui porte une liste : chaque réponse devient un bouton. */
-const LIST = { 'several-items-match': 'which_one', 'which-person': 'team', 'person-unknown': 'team', 'which-supplier': 'suppliers', 'supplier-unknown': 'suppliers', 'nothing-to-order-from-them': 'others', 'client-unknown': 'who_owes', 'category-unknown': 'categories' };
+const LIST = { 'several-items-match': 'which_one', 'which-person': 'team', 'person-unknown': 'team', 'which-supplier': 'suppliers', 'supplier-unknown': 'suppliers', 'nothing-to-order-from-them': 'others', 'client-unknown': 'who_owes', 'category-unknown': 'categories', 'item-unknown': 'categories', 'too-many-items': 'categories', 'which-item': 'some_items' };
 const SLOT = { change: 'items', message: 'to', customers: 'name', team: 'person', salary: 'person', file: 'person' }, FIELD = { suppliers: 'supplier', categories: 'category' };
+/* Le choix touché, à sa place dans la demande : un rayon remplace les articles ; un article de la carte se lit dans sa fiche. */
+function pickOne(one, field, v) {
+  if (field !== 'categories') { const slot = SLOT[one.name] || FIELD[field] || 'item'; return [one.name, { ...one.args, [slot]: slot === 'items' ? [v] : v }]; }
+  if (one.name === 'change') return ['change', { ...one.args, items: undefined, category: v }]; if (one.name === 'item' && !['price', 'percent', 'add', 'ingredient'].some((k) => one.args[k] != null)) return ['sales', { by: 'item', category: v, period: 'last_30_days' }]; if (one.name === 'item') return ['item', { ...one.args, item: 'all', category: v }];
+  return [one.name, { ...one.args, item: undefined, category: v }];
+}
 const DEAD = new Set(['offline', 'failed']);
 const online = () => typeof navigator === 'undefined' || navigator.onLine !== false;
 
@@ -27,7 +34,7 @@ export function asker(app) {
   function show(run, parts, text, turn) {
     const { a, T } = run; if (text) a.say(text); const good = parts.filter((p) => p.r.card); good.forEach((p) => a.card(p.r.card));
     const one = parts.length === 1 && parts[0], list = one && one.r.ask && one.r.info && one.r.info[LIST[one.r.ask]];
-    if (Array.isArray(list) && list.length) { const slot = SLOT[one.name] || FIELD[LIST[one.r.ask]] || 'item'; a.chips(list.slice(0, 8).map((v) => (typeof v === 'object' ? v.name : v)).filter(Boolean).map((v) => ({ label: v, go: () => direct(one.name, { ...one.args, [slot]: slot === 'items' ? [v] : v }, v) }))); }
+    if (Array.isArray(list) && list.length) a.chips(list.slice(0, 8).map((v) => (typeof v === 'object' ? v.name : v)).filter(Boolean).map((v) => ({ label: v, go: () => direct(...pickOne(one, LIST[one.r.ask], v), v) })));
     else if (one && one.r.ask === 'tax-profile-missing') a.chips([{ label: w('start'), go: () => app.go('tax') }]);
     const main = good[good.length - 1] || parts[0]; a.done(main && { ...main.r, args: main.args }, main && main.name);
     T.keep({ q: turn.q, text: text || '', lang: turn.lang, calls: parts.map((p) => ({ name: p.name, args: p.args })), cards: good.map((p) => p.r.card), focus: turn.focus || null }); app.saved(T); app.toEnd(a, true);
@@ -39,8 +46,13 @@ export function asker(app) {
     if (DEAD.has(r.ask)) return run.a.fail(r.ask, () => direct(name, args, label)); show(run, [{ name, args: r.args || args, r }], app.x.say(name, r), { q: label, lang: app.x.lang });
   }
 
+  /* La fiche à valider de la dernière réponse, si elle attend encore. */
+  function open_() { const el = app.mem.act, box = el && el.isConnected && el.closest('.it'); return box && box === box.parentNode.lastElementChild ? el : null; }
   async function ask(text) {
-    const q = String(text || '').trim().slice(0, 1200); if (!q) return; const run = begin(q), again = () => ask(q), W = await app.words(); if (gone(run)) return;
+    const q = String(text || '').trim().slice(0, 1200); if (!q) return;
+    const act = now ? null : open_(), can = act && act.can(), g = can && gesture(q); if (g && g === can) { act.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return act[g](); }
+    if (can === 'press' && nod(q)) { const r = begin(q); end(r); return show(r, [], w('notYet'), { q, lang: app.x.lang }); }
+    const run = begin(q), again = () => ask(q), W = await app.words(); if (gone(run)) return;
     if (!W) { end(run); return run.a.fail(online() ? 'failed' : 'offline', again); }
     const U = understand(q, W, run.T.prev, { screen: app.x.lang }); if (!U.sure) return cloud(run, q, U);
     U.calls.forEach((c) => run.a.step(c.name)); const r = await answer(U, (calls, lang) => app.x.call(calls, lang)); if (gone(run)) return; end(run);
