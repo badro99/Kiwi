@@ -2,7 +2,7 @@ import { employeeRoleOpensReceptionView } from './_reception.js';
 import { employeeWorksFloor } from './_floor.js';
 export { employeeWorksFloor };
 import { deadlineFetch } from '../../assets/request-deadline.mjs';
-import { codeDocument, matchingStaffCodes, accountStaffCodes, endedStaff, hashStaffCode } from './_staff-codes.js'; import { keepDashboardDepartments } from './_dashboard-door.js';   // Manager · Caisse : la caisse, pas le tableau de bord
+import { codeDocument, matchingStaffCodes, accountStaffCodes, endedStaff, hashStaffCode } from './_staff-codes.js'; import { guestOf } from './_shared-team.js'; import { keepDashboardDepartments } from './_dashboard-door.js';   // Manager · Caisse : la caisse, pas le tableau de bord
 import { canonicalCode } from '../api/_rules-staff-credential.js';
 import { hmacKey } from './_crypto.js';
 import { teamRemovedIds } from './_team-left.js';
@@ -1815,9 +1815,9 @@ export async function verifyStaffPin(request, env, merchant, pin, { requireTill 
           const candidates = await accountStaffCodes(env, accountId, '', pin, merchant);
           /* Owners and managers only: a cashier's or seller's code belongs to
            * the store that filed it. Accepting every till role here let a
-           * cashier of one store unlock all sibling stores (council rating 14). */
-          const leader = candidates.find((c) => employeeRoleOpensDashboard(c.role));
-          if (leader) staff = leader;
+           * cashier of one store unlock all sibling stores (council rating 14).
+           * Exception, off by default: God mode's sharedTeam on THIS store (_shared-team.js). */
+          staff = candidates.find((c) => employeeRoleOpensDashboard(c.role)) || await guestOf(env, merchant, candidates.filter((c) => employeeRoleOpensTill(c.role)));
         } catch (_) {}
       }
     }

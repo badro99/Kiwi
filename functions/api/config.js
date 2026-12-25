@@ -31,6 +31,7 @@ import { pollMode } from './_poll-mode.js';
 
 import { validZone, DEFAULT_ZONE, DEFAULT_CUTOFF } from './_business-day.js';
 import { endedStaff } from '../auth/_staff-codes.js';
+import { withGuests } from '../auth/_shared-team.js';
 import {
   json, activeAccountSession, slugMerchant, accountSlug, isOperator, isTillFor,
   employeeRoleOpensTill,
@@ -378,6 +379,7 @@ export async function onRequestGet(context) {
       // A mirror row means the owner deliberately configured an employee
       // roster. Even if none is a cashier, do not interpret that as “no security”.
       pinGateConfigured = !!access || pins.length > 0;
+      if (features.sharedTeam === true) pins = await withGuests(env, merchant, pins, employeeRoleOpensTill);   // God mode, éteint par défaut
     }
   } catch (_) { /* table missing / db error → neutral config */ }
 

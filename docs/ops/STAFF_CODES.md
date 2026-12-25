@@ -56,3 +56,13 @@ On a failure, rerun from the last successful cursor (or `{}`).
 
 Document history is also sealed, including snapshots created before this release.
 This does not remove plaintext from older DB backups or Time Travel history.
+
+## One team, several shops (God mode « Équipe partagée entre établissements »)
+
+`features.sharedTeam` on a shop (off by default) lets its till recognise the staff
+of the other shops of the same account: `functions/auth/_shared-team.js`. Nothing is
+copied, on purpose: a card with the same e-mail and code in two shops locks that
+person out of the employee app (`findEmployeeCredential` answers ambiguous), counts
+their salary twice and survives their departure. Never file the same person twice;
+turn this on instead. The till only: the waiter app stays on the home shop.
+Server-side, so the installed iPad app follows without a new build.

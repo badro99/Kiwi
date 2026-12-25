@@ -1,4 +1,5 @@
 import { poke } from './_live.js';
+import { hostsOf } from '../auth/_shared-team.js';
 
 /* Le tableau de bord republie sa configuration à chaque ouverture, presque
  * toujours à l'identique. On n'annonce aux caisses ouvertes que ce qui change
@@ -19,6 +20,8 @@ export async function watchConfig(env, merchant, body) {
   const surely = !!(body && (body.fresh === true || (typeof body.type === 'string' && body.type.trim())));
   const before = pins && !surely ? await roster(env, merchant) : '';
   return async () => {
-    if (surely || (pins && before !== await roster(env, merchant))) await poke(env, merchant, 'config');
+    const moved = pins && !surely && before !== await roster(env, merchant);
+    if (surely || moved) await poke(env, merchant, 'config');
+    if (pins && (surely || moved)) for (const host of await hostsOf(env, merchant)) await poke(env, host, 'config');   // un magasin qui montre cette équipe
   };
 }

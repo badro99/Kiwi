@@ -28,8 +28,8 @@
     "sha": "bae24de8e748d56e"
   },
   "assets/admin-legacy.js": {
-    "v": "33",
-    "sha": "094e9d4468e0cce2"
+    "v": "34",
+    "sha": "a9fdf4c9dc5d9043"
   },
   "assets/admin-origin-devices.js": {
     "v": "1",
@@ -72,8 +72,8 @@
     "sha": "c2f192e705a22747"
   },
   "assets/admin/console-kit.js": {
-    "v": "5",
-    "sha": "26c6069436fdae38"
+    "v": "6",
+    "sha": "58822566bcee4856"
   },
   "assets/admin/console-palette.js": {
     "v": "2",

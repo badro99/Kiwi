@@ -136,7 +136,13 @@ const endedImport = "import { endedStaff } from '../auth/_staff-codes.js';\n";
 const endedRead = "      const ended = await endedStaff(env, merchant).catch(() => new Set());   // dernier jour passé : plus dans la liste de la caisse, donc plus de code hors ligne (base muette : un nom de trop, jamais une liste vide)\n";
 const endedNow = 'employeeRoleOpensTill(row.role) && !ended.has(row.id));', endedThen = 'employeeRoleOpensTill(row.role));';
 ok([endedImport, endedRead, endedNow].every((text) => route.split(text).length === 2), 'the last-day filter sits once in the route, with its import');
-const routeBase = routeNow.replace(endedImport, '').replace(endedRead, '').replace(endedNow, endedThen).replace(reservationsOff, '  orderpro: false,\n').replace(trialImport, '').replace(trialLet, '').replace(trialRead, '').replace(trialAnswerNow, trialAnswerThen).replace(trialBorn, '').replace(trialStart, '').replace(contractImport, '').replace(contractRead, '').replace('type, plan, contract, pollMode', 'type, plan, pollMode').replace(blankGuard, '').replace(countryImport, '').replace(countryRead, '').replace(countryFields, '').replace(tierImport, '').replace(tierGuard, '').replace(ownerGuard, '').replace(holdImport, '').replace(holdBefore, '').replace(holdAfter, '')
+/* A deliberate change (25 Dec, Sweet Browse): a shop where God mode turned sharedTeam
+ * on also lists the staff of its account's other shops. One import, one line;
+ * shared-team-test runs it on the real route, off and on. */
+const guestsImport = "import { withGuests } from '../auth/_shared-team.js';\n";
+const guestsRead = "      if (features.sharedTeam === true) pins = await withGuests(env, merchant, pins, employeeRoleOpensTill);   // God mode, éteint par défaut\n";
+ok([guestsImport, guestsRead].every((text) => route.split(text).length === 2), 'the shared-team list sits once in the route, with its import');
+const routeBase = routeNow.replace(guestsImport, '').replace(guestsRead, '').replace(endedImport, '').replace(endedRead, '').replace(endedNow, endedThen).replace(reservationsOff, '  orderpro: false,\n').replace(trialImport, '').replace(trialLet, '').replace(trialRead, '').replace(trialAnswerNow, trialAnswerThen).replace(trialBorn, '').replace(trialStart, '').replace(contractImport, '').replace(contractRead, '').replace('type, plan, contract, pollMode', 'type, plan, pollMode').replace(blankGuard, '').replace(countryImport, '').replace(countryRead, '').replace(countryFields, '').replace(tierImport, '').replace(tierGuard, '').replace(ownerGuard, '').replace(holdImport, '').replace(holdBefore, '').replace(holdAfter, '')
   .replace(ownerTierBefore, '').replace(redoAfter, '')
   /* 7 déc. (Mabs) : l'assistant relancé sur une boutique existante garde l'équipe (_wizard-keeps-team.js). */
   .replace(" import { withExistingTeam } from './_wizard-keeps-team.js';", '')
