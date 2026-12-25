@@ -5,6 +5,7 @@ import { add, dayName } from './period.mjs';
 import { isCategory } from '../../expenses/engine.js';
 import { spentOn } from './spent-on.mjs';
 import { profileOf } from './tax-who.mjs';
+import { goesTo } from './tax.mjs';
 import { validIce } from './tax-ma.mjs';
 import { noteFor, readPaper, refOf } from './bill.mjs';
 import { idOf } from './do.mjs';
@@ -25,7 +26,9 @@ export async function paperCard(shop, raw, lang) {
   const ways = most(past.map((e) => e.method)), method = p.method || (ways && ways[1] === past.length && ways[1] > 1 ? ways[0] : p.kind !== 'invoice' && p.total < 500000 ? 'cash' : '');
   const cents = (e) => Math.round(e.cents ?? e.amountCents), twin = past.find((e) => p.number && fold(refOf(e.note)) === fold(p.number) && cents(e) === p.total) ? 'same' : past.find((e) => e.date === p.date && cents(e) === p.total) ? 'maybe' : null;
   const row = { date: p.date, amountCents: p.total, supplier, category, method, note: noteFor(p), vatCents: p.vat, source: 'scan' };
-  return { kind: p.kind, top: p.top, card: { type: 'propose', kind: 'expense', id: idOf(JSON.stringify(row)), row, twin: !!twin, day: dayName(p.date, lang), scan: { kind: p.kind, ice, known: validIce(known) ? known : '', doubts, toMe: p.toMe, fits: p.fits, alt: p.alt, net: p.net, vat: P.done ? !!P.takesVat : null, ...(twin === 'same' ? { same: true } : {}) } } };
+  /* Le mois d'une vieille facture est peut-être déjà déposé : la fiche dit dans quelle déclaration sa TVA revient, même si on corrige la date. */
+  const into = p.vat > 0 ? goesTo(shop, P, lang) : {};
+  return { kind: p.kind, top: p.top, card: { type: 'propose', kind: 'expense', id: idOf(JSON.stringify(row)), row, twin: !!twin, day: dayName(p.date, lang), scan: { kind: p.kind, ice, known: validIce(known) ? known : '', doubts, toMe: p.toMe, fits: p.fits, alt: p.alt, net: p.net, vat: P.done ? !!P.takesVat : null, ...(twin === 'same' ? { same: true } : {}), ...(Object.keys(into).length ? { into } : {}) } } };
 }
 /* Tous les papiers d'une photo. */
 export async function paperCards(shop, raws, lang) { const out = []; for (const r of raws) out.push(await paperCard(shop, r, lang)); return out; }

@@ -4,3 +4,5 @@
 .ck { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 0; font-size: 15px; line-height: 1.4; } .ck + .ck { border-top: 1px solid var(--line); } .ck > .ic { width: 20px; height: 20px; flex: none; color: var(--warn); } .ck > span { flex: 1; min-width: 0; text-wrap: pretty; } .ck.soft > .ic { color: var(--ink3); }
 .ck.ok { align-items: flex-start; padding-top: 10px; color: var(--ink2); } .ck.ok > .ic { margin-top: 1px; color: var(--up); }
 .tl.did .rn, .tl.did .td { opacity: .6; } .tl.did .rv .ic { color: var(--up); }
+.isfiled .when, .isfiled .cks:not(.moved), .isfiled .cks h4, .isfiled .ck:not(.moved) { display: none; }
+.fix .fine + .fixin { margin-top: 10px; } .fix .fine { margin-top: -4px; }

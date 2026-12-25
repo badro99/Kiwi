@@ -31,6 +31,7 @@ export async function identity(shop) {
 const SAY = {
   rate: () => 'Le taux de TVA de la boutique n’est pas connu : ce montant n’est pas utilisable.', finished: (c) => `La période court encore, jusqu’au ${long(c.day)}.`, since: (c) => `Kiwi n’a que les ventes depuis le ${long(c.day)} : ajoutez celles d’avant.`,
   days: (c) => `Aucune vente enregistrée : ${c.days.map((d) => dayName(d, 'fr', { week: false })).join(', ')}${c.n > c.days.length ? '…' : ''}. À vérifier.`, bills: (c) => `${c.refused} facture${c.refused > 1 ? 's ne sont pas comptées' : ' n’est pas comptée'} : voir le tableau.`, credit: () => 'Le crédit de TVA de la dernière déclaration n’est pas connu.',
+  moved: (c) => `Déposé : ${money(c.was)}${c.wasCredit ? ' de crédit' : ''}. Avec les chiffres d’aujourd’hui : ${money(c.now)}${c.credit ? ' de crédit' : ''}. Une vente ou une facture a changé depuis.`,
   ice: (c) => `ICE à revoir, un chiffre semble faux : ${c.names.join(', ')}.`,
   cap: (c) => `Le chiffre d’affaires dépasse le plafond de ${c.cap.toLocaleString('fr-FR')} MAD.`, nopay: (c) => `Aucun salaire noté pour ${c.names.join(', ')}.`, nohours: (c) => `Aucune heure pointée pour ${c.names.join(', ')}.`,
 };
@@ -53,7 +54,7 @@ async function vat(shop, a, me) {
     title: 'Déclaration de TVA', period: Up(c.title), file: 'TVA-' + c.id.slice(4),
     hero: credit ? { label: 'Crédit de TVA à reporter', value: c.credit, note: `Rien à payer. À déposer avant le ${long(c.date)}` } : { label: 'TVA à payer', value: c.due, note: `À déposer et à payer avant le ${long(c.date)}` },
     figures: [['TVA sur les ventes', c.out], ['TVA à déduire sur les factures', -c.in], ...(c.carried ? [['Crédit de la période d’avant', -c.carried]] : []), [credit ? 'Crédit à reporter' : 'TVA à payer, arrondie au dirham', credit ? c.credit : c.due, 'total']],
-    tables: [boxes(R.lines), ...(R.bills.length ? [deductions(R.bills)] : []), ...(R.refused.length ? [refusedTable(R.refused)] : [])], alerts: warnings(c.checks), notes: [ROUNDED, FILES_ALONE], missing: ['ice', 'if'], simpl: simplOf(me, c.from, c.to, R.bills),
+    tables: [boxes(R.lines), ...(R.bills.length ? [deductions(R.bills)] : []), ...(R.refused.length ? [refusedTable(R.refused)] : [])], alerts: warnings(c.checks), notes: [...(c.older ? [`Dont ${c.older.n} facture${c.older.n > 1 ? 's' : ''} d’un mois déjà déposé, entrée${c.older.n > 1 ? 's' : ''} après son dépôt : ${money(c.older.vat)} de TVA (art. 101-3° du CGI, un an pour déduire).`] : []), ...(c.pastVat > 0 ? [`À compléter dans les mois déjà déposés : ${money(c.pastVat)} de TVA encore à récupérer.`] : []), ROUNDED, FILES_ALONE], missing: ['ice', 'if'], simpl: simplOf(me, c.from, c.to, R.bills),
   };
 }
 
@@ -120,15 +121,18 @@ const PHOTOS = 200;
 async function dossier(shop, a, me) {
   const { from } = a, to = a.to > shop.today ? shop.today : a.to, P = await profileOf(shop), D = await journal(shop, from, to), R = await result(shop, from, to), spent = await shop.spent(from, to), ice = new Map((await shop.suppliers()).map((s) => [clean(s.name).toLowerCase(), s.ice || '']));
   const months = [...new Set(list(from, to).map((d) => d.slice(0, 7)))], many = months.length > 2, K = costTable(spent, 'fr', { ice, refOf, whatOf, photos: true }), W = []; for (const m of months) { const w = await wages(shop, m); if (w.rows.length) W.push({ m, w }); }
+  /* Un mois sans déclaration possible n'arrête pas le dossier : il le dit. */
+  const missed = new Set(), soft = (job) => job.catch((e) => { if (!(e instanceof Ask)) throw e; missed.add(e.code); return null; });
   const alerts = a.to > shop.today ? [`La période court encore, jusqu’au ${long(a.to)} : les charges et la paie du mois en cours comptent pour les jours passés.`] : [], tables = [], rates = P.takesVat, single = from.slice(8) === '01' && a.to === monthEnd(from) || !many; let simpl = null, due = null;
   if (many) tables.push(journalTable(D, 'fr', { months: true, vat: rates, title: 'Ventes, mois par mois', id: 'months' })); tables.push(journalTable(D, 'fr', { vat: rates, ...(many ? { only: 'xlsx' } : {}) }));
   if (rates) {
     /* Un mois ou un trimestre : la déclaration entière. Une période plus longue : une ligne par déclaration. */
-    const seen = [], q = P.vat === 'quarter'; for (const m of months) { const r = await vatReturn(shop, { period: m }, 'fr'); if (!r.full || seen.some((s) => s.card.id === r.card.id)) continue; seen.push(r); }
+    const seen = [], q = P.vat === 'quarter'; for (const m of months) { const r = await soft(vatReturn(shop, { period: m }, 'fr')); if (!r || !r.full || seen.some((s) => s.card.id === r.card.id)) continue; seen.push(r); }
     if (seen.length === 1 || (single && !q && seen.length)) { const r = seen[seen.length - 1], F = r.full; due = r.card; tables.push(boxes(F.lines)); if (F.bills.length) tables.push(deductions(F.bills)); if (F.refused.length) tables.push(refusedTable(F.refused)); simpl = simplOf(me, r.card.from, r.card.to, F.bills); alerts.push(...warnings(r.card.checks.filter((c) => c.id !== 'finished'))); }
     else if (seen.length) { tables.push(table('vat', 'TVA, période par période', [col.t('Période', 20), col.m('TVA sur les ventes'), col.m('TVA à déduire'), col.m('Crédit reçu', false), col.m('À payer'), col.m('Crédit à reporter', false), col.d('À payer avant le'), col.t('Déposée', 12)], seen.map(({ card: c }) => [Up(c.title), c.out, c.in, c.carried, c.due, c.credit, c.date, c.filed ? 'Oui' : '']))); const all = seen.flatMap((s) => s.full.bills), no = seen.flatMap((s) => s.full.refused); if (all.length) tables.push(deductions(all)); if (no.length) tables.push(refusedTable(no)); }
   }
-  if (P.regime === 'ae' && months.length <= 3) { const c = (await aeReturn(shop, { period: a.to }, 'fr')).card; if (c.type === 'ae' && c.from >= from && c.to <= a.to) { due = c; alerts.push(...warnings(c.checks.filter((k) => k.id !== 'finished'))); } }
+  if (P.regime === 'ae' && months.length <= 3) { const c = ((await soft(aeReturn(shop, { period: a.to }, 'fr'))) || {}).card; if (c && c.type === 'ae' && c.from >= from && c.to <= a.to) { due = c; alerts.push(...warnings(c.checks.filter((k) => k.id !== 'finished'))); } }
+  if (missed.has('before-rules')) alerts.push('Les déclarations d’avant 2026 ne sont pas calculées : Kiwi connaît les règles d’impôt à partir de janvier 2026.'); if (missed.has('before-first-sale')) alerts.push('Les mois d’avant votre première vente dans Kiwi n’ont pas de déclaration ici.');
   tables.push(K.table);
   if (W.length === 1) tables.push(payTable(W[0].w.rows, 'Paie')); else if (W.length) tables.push(table('staff', 'Paie, mois par mois', [col.t('Mois', 18), ...PAY], W.flatMap(({ m, w }) => w.rows.map((r) => [Up(monthName(m)), ...payRow(r)])), { wide: true }));
   const fixed = R.other.filter((x) => x.cents > 0); if (fixed.length) tables.push(table('fixed', 'Charges de la période', [col.t('Charge', 34), col.m('Montant')], fixed.map((x) => [nameOf('cat', x.cat, 'fr'), mad(x.cents)])));

@@ -13,7 +13,7 @@
  * (functions/api/agent/), les écrans et le calculateur public.
  * Preuves : tools/kiwi-ai/tax-ma-test.mjs (cas refaits à la main). */
 
-export const READ_ON = '2026-12-24', LAST_LAW = 2027;   /* la dernière loi de finances lue : au-delà, les taux se vérifient */
+export const READ_ON = '2026-12-24', FIRST_DAY = '2026-01-01', LAST_LAW = 2027;   /* la dernière loi de finances lue : au-delà, les taux se vérifient */
 export const SOURCES = {
   cgi: { title: 'Code général des impôts 2026 (DGI)', url: 'https://www.finances.gov.ma/Publication/dgi/2025/CGI-2026-FR.pdf' },
   lf27: { title: 'Loi de finances 2027, loi 60-26, BO 7568 bis du 11 décembre 2026', url: 'https://www.finances.gov.ma/Publication/db/2027/BO_7568-bis_Fr.pdf' },
@@ -189,9 +189,10 @@ export const rateOfBill = (b) => LEGAL_RATES.find((r) => Math.abs(splitTtc(int(b
 
 /* La déclaration d'une période.
    sales : [{ kind:'resto'|'shop'|'service'…, rate, ttcCents }] · exemptCents : ventes exonérées (art. 91), sans taxe
+   known : les factures déjà dans une déclaration d'avant ; elles ne servent qu'aux doublons et à la limite des espèces
    bills : [{ id, date, paidOn, supplier, ice, ifiscal, ref, label, ttcCents, vatCents, method, family:'goods'|'service'|'asset'…, kind }]
    creditCents : le crédit de la période d'avant · withheldCents : TVA retenue par des clients */
-export function tvaReturn({ period, sales = [], exemptCents = 0, outCents = 0, bills = [], creditCents = 0, withheldCents = 0, prorata = 10000 }) {
+export function tvaReturn({ period, sales = [], exemptCents = 0, outCents = 0, bills = [], known = [], creditCents = 0, withheldCents = 0, prorata = 10000 }) {
   const day = period.to, box = new Map();
   const put = (code, base, tax) => { const x = box.get(code) || { code, baseCents: 0, taxCents: 0 }; x.baseCents += base; x.taxCents += tax; box.set(code, x); };
   const byLine = new Map();
@@ -210,16 +211,16 @@ export function tvaReturn({ period, sales = [], exemptCents = 0, outCents = 0, b
   /* Paiements en espèces par fournisseur : au-delà de 5 000 DH le même jour (ou 50 000 DH le même mois), la TVA est perdue. */
   const cashDay = new Map(), cashMonth = new Map(), add = (m, k, n) => m.set(k, (m.get(k) || 0) + n);
   const who = (b) => (validIce(b.ice) ? String(b.ice).replace(/\s+/g, '') : String(b.supplier || '').trim().toLowerCase());
-  for (const b of bills) if (b.method === 'cash' && b.paidOn && !b.rawFarm) { add(cashDay, who(b) + b.paidOn, int(b.ttcCents)); add(cashMonth, who(b) + b.paidOn.slice(0, 7), int(b.ttcCents)); }
+  for (const b of [...known, ...bills]) if (b.method === 'cash' && b.paidOn && !b.rawFarm) { add(cashDay, who(b) + b.paidOn, int(b.ttcCents)); add(cashMonth, who(b) + b.paidOn.slice(0, 7), int(b.ttcCents)); }
   const kept = [], refused = [];
   let deductible = 0, lost = 0, fixable = 0;
-  const seen = new Set();
+  /* La même facture deux fois : même maison, même numéro, même total. Un acompte et son solde portent le même numéro : ce sont deux paiements. */
+  const twinOf = (b) => (String(b.ref || '').trim() && !b.part ? who(b) + '|' + String(b.ref).trim().toLowerCase() + '|' + int(b.ttcCents) : ''), seen = new Set(known.map(twinOf).filter(Boolean));
   for (const b of bills) {
     const c = checkBill(b, period), why = c.why.slice();
     if (b.method === 'cash' && b.paidOn && !b.rawFarm
       && (cashDay.get(who(b) + b.paidOn) > val('tva.especes.jour', day) || cashMonth.get(who(b) + b.paidOn.slice(0, 7)) > val('tva.especes.mois', day))) why.push('cash');
-    const twin = who(b) + '|' + String(b.ref || '').trim().toLowerCase() + '|' + int(b.ttcCents);
-    if (String(b.ref || '').trim() && seen.has(twin)) why.push('twice'); seen.add(twin);
+    const twin = twinOf(b); if (twin) { if (seen.has(twin)) why.push('twice'); seen.add(twin); }
     const vat = int(b.vatCents);
     if (why.length) {
       /* Réparable : il manque une pièce que le fournisseur peut encore donner. Payé en espèces ou compté deux fois : non. */

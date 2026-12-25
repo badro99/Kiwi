@@ -48,6 +48,7 @@ const Q = {
   goal: ['Un objectif pour le mois', 'A goal for the month', 'هدف لهذا الشهر', 'goal', () => ({})],
   get_there: ['Comment y arriver ?', 'How do I get there?', 'كيف أصل إليه؟', 'menu_review', () => ({}), 'goal'],
   next_week: ['La semaine prochaine', 'Next week', 'الأسبوع القادم', 'forecast', () => ({ period: 'next_week' })],
+  my_vat: ['Ma TVA', 'My VAT', 'ضريبتي على القيمة المضافة', 'taxes', () => ({ what: 'vat' })],
   year_tax: ['Mon impôt de l’année', 'My tax for the year', 'ضريبتي عن السنة', 'taxes', () => ({ what: 'income' })],
   late: ['Et si je paie en retard ?', 'What if I pay late?', 'وإن تأخرت في الأداء؟', 'tax_rule', () => ({ topics: ['late'] })],
   cheapest: ['Quel statut me coûte le moins ?', 'Which status costs me least?', 'أي نظام يكلفني أقل؟', 'taxes', () => ({ what: 'year' })],
@@ -71,6 +72,8 @@ export function asked(text, prev) {
   return { name: q[3], args: clean(q[4]({ P: (last.args || {}).period, a: last.args || {} })) };
 }
 
+/* Pas une question : l'appareil photo s'ouvre. */
+const snap = (lang) => ({ label: ['Photographier la facture', 'Photograph the bill', 'صوّر الفاتورة'][side(lang)], pick: true });
 const SPENDING = new Set(['expenses', 'supplier_prices', 'margin_trend']);
 export function follow(tool, r, lang = 'fr') {
   const a = r.args || {}, c = r.card || {}, f = r.facts || {}, P = a.period, out = [], add = (...ids) => { for (const id of ids) if (id) out.push(typeof id === 'string' ? make(id, lang, { P, a }) : id); };
@@ -91,8 +94,9 @@ export function follow(tool, r, lang = 'fr') {
   else if (tool === 'customers') add(c.kind !== 'lost' && 'lost', c.kind !== 'best' && 'best', c.type !== 'debts' && 'debts');
   else if (tool === 'forecast') add('order', 'goal');
   else if (tool === 'goal') add('get_there', 'next_week');
+  else if (tool === 'taxes' && r.focus === 'late_bill') add(snap(lang), 'dates');
   else if (tool === 'taxes') add((a.what === 'minimum' || (a.what === 'dates' && ['rns', 'rnr', 'is'].includes(c.regime))) && 'year_tax', a.what !== 'dates' && 'all_dates', a.what === 'vat' && 'late', a.what !== 'year' && 'cheapest', a.what !== 'law_2027' && 'law');
-  else if (tool === 'tax_rule') add('dates');
+  else if (tool === 'tax_rule') add(...((a.topics || []).includes('late_bill') ? [snap(lang), 'my_vat'] : []), 'dates');
   else if (tool === 'today_list') add('why_yesterday', 'tomorrow');
   return out.slice(0, 3);
 }

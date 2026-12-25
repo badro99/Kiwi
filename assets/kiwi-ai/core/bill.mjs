@@ -6,9 +6,9 @@ import { LEGAL_RATES, checkBill, iceKey, ratesFit, rateOfBill, rule, splitTtc, v
 
 /* ── la note d'une dépense : « Facture n° FA-1187 · Eau et sodas · TVA 10 % 45,00 + 20 % 46,00 » ── */
 /* Le mot doit être entier : « charbon 25 kg » n'est pas le bon n° 25. */
-const REF = /(?:^|[^\p{L}\d])(?:facture|fact|fac|invoice|inv|bon|ref|réf|n°|no|فاتورة)\.?\s*(?:n°|no|num[eé]ro|رقم)?\s*[:#]?\s*([A-Z]{0,4}[-/]?\d(?:[\w/.-]{0,23}\w)|(?=[\w/.-]*\d)[A-Z]{1,6}[-/][\w/.-]{1,23}\w)/iu, ONE = /(?:facture|invoice|فاتورة)\s*(?:n°|رقم)\s*(\d)(?![\w/.-])/iu;
+const REF = /(?:^|[^\p{L}\d])(?:facture|fact|fac|invoice|inv|bon|ref|réf|n°|no|فاتورة)\.?\s*(?:n°|no|num[eé]ro|رقم)?\s*[:#]?\s*([A-Z]{0,4}[-/]?\d(?:[\w/.-]{0,23}\w)|(?=[\w/.-]*\d)[A-Z]{1,6}[-/][\w/.-]{1,23}\w)/iu, ONE = /(?:facture|invoice|فاتورة)\s*(?:(?:n°|رقم)\s*(\d)|(?:n°|رقم)?\s*([A-Z]{1,6}[-/]\d))(?![\w/.-])/iu;
 const parts = (note) => String(note || '').split(' · '), isRates = (t) => /^\s*TVA\s+\d{1,2}\s*%\s*\d/i.test(t), TICKET = /(?:^|[^\p{L}\d])ticket(?=\s*(?:n°|no\b|de caisse|[#:·]|\d|$))/iu;
-export const refOf = (note) => { for (const t of parts(note)) { const m = isRates(t) ? null : REF.exec(t) || ONE.exec(t); if (m) return m[1]; } return ''; };
+export const refOf = (note) => { for (const t of parts(note)) { const m = isRates(t) ? null : REF.exec(t) || ONE.exec(t); if (m) return m[1] || m[2]; } return ''; };
 /* Un ticket de caisse, tant qu'aucune facture n'est venue le remplacer. */
 export const isReceipt = (note) => TICKET.test(note || '') && !/(?:^|[^\p{L}])(?:facture|invoice|فاتورة)/iu.test(note || '');
 /* Ce qu'on a acheté, sans le numéro ni les taux que la note porte déjà. */
@@ -22,7 +22,7 @@ export const kindOf = ({ note, supplier, category }) => (/carburant|essence|gas-
 
 /* Une dépense saisie, telle que la déclaration de TVA la regarde (tax.mjs), et telle que la fiche la juge pendant qu'on la remplit. */
 const FAMILY = { rent: 'service', repairs: 'service', marketing: 'service', social: 'service', software: 'service', insurance: 'service', cleaning: 'service', telecom: 'service', delivery: 'transport', transport: 'transport', equipment: 'asset', bank: 'bank' };
-export const asBill = (e, ice) => ({ id: e.id, date: e.date, paidOn: e.method === 'credit' || e.paid === false ? '' : e.date, supplier: e.supplier || '', ice: ice || '', ref: e.ref || refOf(e.note), receipt: !e.ref && isReceipt(e.note), rates: ratesOf(e.note), ttcCents: e.amountCents, vatCents: e.vatCents, method: e.method, family: FAMILY[e.category] || 'goods', kind: kindOf(e) });
+export const asBill = (e, ice) => ({ id: e.id, date: e.date, paidOn: e.method === 'credit' || e.paid === false ? '' : e.date, supplier: e.supplier || '', ice: ice || '', ref: e.ref || refOf(e.note), receipt: !e.ref && isReceipt(e.note), part: /(?:^| · )(?:Acompte|Solde)$/.test(e.note || ''), at: Number(e.createdAt) || 0, rates: ratesOf(e.note), ttcCents: e.amountCents, vatCents: e.vatCents, method: e.method, family: FAMILY[e.category] || 'goods', kind: kindOf(e) });
 /* Cette TVA se récupère-t-elle ? null : pas de TVA dessus ; sinon { ok, why, cents }. D'abord ce qui est perdu, puis ce qu'on peut encore ajouter. */
 const FIRST = ['fuel', 'car', 'gift', 'reception', 'too-old', 'cash', 'odd-rate', 'receipt', 'no-supplier', 'no-ref', 'no-ice'];
 export function recover(row, ice, today) {

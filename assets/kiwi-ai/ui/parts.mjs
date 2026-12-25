@@ -21,6 +21,8 @@ export function box(title, { table, side, cls, x } = {}, ...kids) {
 /* La fiche a été corrigée à la main : la phrase au-dessus se redit (talk.mjs). sig : ce que la phrase raconte ; rien ne part tant qu'il n'a pas bougé. */
 export const retell = (el, c, sig, text) => { if (c.told === undefined) c.told = sig; else if (c.told !== sig) { c.told = sig; el.dispatchEvent(new CustomEvent('retold', { detail: text })); } };
 export const row = ({ ic, name, sub, val, side, cls, end, onclick }) => h(onclick ? 'button' : 'div', { class: ['row', cls], type: onclick ? 'button' : null, onclick }, ic ? h('span', { class: 'ri' }, typeof ic === 'string' ? icon(ic) : ic) : null, h('span', { class: 'rn' }, h('b', null, name), sub ? h('small', null, sub) : null), val != null || side ? h('span', { class: 'rv' }, val != null ? h('b', null, val) : null, side ? h('small', null, side) : null) : null, end || null);
+/* « 12 autres » : une longue liste s'ouvre d'un doigt. */
+export const few = (L, x, n = 6) => { const el = h('div', { class: 'rows' }, L.slice(0, n)); if (L.length > n) { const b = h('button', { type: 'button', class: 'rest', onclick: () => { b.remove(); L.slice(n).forEach((k) => el.append(k)); } }, x.w('moreRows', { n: L.length - n }), icon('expand_more')); el.append(b); } return el; };
 export const btn = (label, { ic, kind = 'soft', onclick, cls } = {}) => h('button', { type: 'button', class: ['btn', kind, cls], onclick }, ic ? icon(ic) : null, label);
 /* Des onglets : la lentille glisse d'un choix à l'autre. */
 export function tabs(names, onpick, start = 0) {

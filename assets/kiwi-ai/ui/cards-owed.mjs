@@ -2,15 +2,13 @@
  * valide. Les calculs sont ceux du serveur (core/tight.mjs, core/settle.mjs), refaits ici pendant qu'on touche à la fiche. */
 import { h, icon } from './dom.mjs';
 import { line } from './charts.mjs';
-import { big, box, btn, exact, initials, retell, row } from './parts.mjs';
+import { big, box, btn, exact, few, initials, retell, row } from './parts.mjs';
 import { act, said, sent } from './act.mjs';
 import { tight } from '../core/tight.mjs';
 import { settle } from '../core/settle.mjs';
 
 const cents = (t) => { const v = Number(String(t).replace(/[\s\u202f\u00a0]/g, '').replace(',', '.')); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) : NaN; }, c2 = (v) => Math.round(v * 100);
 const face = (n) => h('span', { class: 'ini' }, initials(n)), late = (t) => h('span', { class: 'down' }, t), dots = (...a) => a.filter(Boolean).flatMap((k, i) => (i ? [' · ', k] : [k])), plain = (v, x) => (v ? (v % 100 ? (v / 100).toFixed(2) : String(v / 100)).replace('.', x.lang === 'en' ? '.' : ',') : '');
-/* « 12 autres » : une longue liste s'ouvre d'un doigt. */
-const few = (L, x, n = 6) => { const el = h('div', { class: 'rows' }, L.slice(0, n)); if (L.length > n) { const b = h('button', { type: 'button', class: 'rest', onclick: () => { b.remove(); L.slice(n).forEach((k) => el.append(k)); } }, x.w('moreRows', { n: L.length - n }), icon('expand_more')); el.append(b); } return el; };
 
 /* ── ce qu'on doit ── */
 function owed(c, x) {

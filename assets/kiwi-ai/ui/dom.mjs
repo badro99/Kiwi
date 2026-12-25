@@ -11,15 +11,16 @@ export function h(tag, props, ...kids) {
     else if (k === 'style' && typeof v === 'object') { for (const [p, x] of Object.entries(v)) if (x != null) el.style.setProperty(p, String(x)); }
     else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else if (k === 'value' || k === 'checked' || k === 'disabled') el[k] = v;
-    else el.setAttribute(k, v === true ? '' : String(v));
+    else el.setAttribute(k, v === true ? '' : k === 'placeholder' ? tie(String(v)) : String(v));
   }
   return put(el, kids);
 }
 /* En arabe, le signe d'un écart passait derrière son nombre (« 21,4%+ ») et la flèche allait du nouveau prix vers l'ancien. */
 let rtl = false; export const mirror = (on) => { rtl = !!on; };
 const SIGNED = /(^|[\s(«:،])([+\u2212]\d(?:[\d\u00a0\u202f.,]*\d)?%?)/g, sided = (s) => (rtl ? s.replace(/\u2192/g, '\u2190') : s).replace(SIGNED, '$1\u2066$2\u2069');
-/* Un signe de ponctuation ne commence jamais une ligne. */
-const tie = (s) => { const t = s.replace(/ (?=[?!:;»])/g, '\u00a0').replace(/« /g, '«\u00a0'); return rtl || /[\u0621-\u064a]/.test(t) ? sided(t) : t; };
+/* Un signe de ponctuation ne commence jamais une ligne, et « 5 000 » reste d'un bloc : en arabe, l'espace ordinaire le retournait en « 000 5 ». */
+const groups = (s) => s.replace(/(^|\D)(\d{1,3}(?: \d{3})+)(?!\d)/g, (m, a, n) => a + n.replace(/ /g, '\u202f'));
+export const tie = (s) => { const t = groups(s).replace(/ (?=[?!:;»])/g, '\u00a0').replace(/« /g, '«\u00a0'); return rtl || /[\u0621-\u064a]/.test(t) ? sided(t) : t; };
 export function put(el, kids) { for (const k of kids.flat(Infinity)) if (k != null && k !== false && k !== '') el.append(k.nodeType ? k : tie(String(k))); return el; }
 export const fill = (el, ...kids) => { el.replaceChildren(); return put(el, kids); };
 /* Un seul jeu d'icônes : Material Symbols, tel quel. Les flèches se retournent en arabe. */

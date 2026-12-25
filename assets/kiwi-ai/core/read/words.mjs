@@ -62,7 +62,7 @@ const V = {
   /* ── impôts ── */
   vat: ['tva|vat|t v a|tba|ltva|latva', 'القيمه المضافه|قيمه مضافه|التيفيا|تيفيا|لاتيفيا|التفا|الطيفيا|تي في ا'],
   tax: ['impots?|impot|impo|taxes?|taxation|taxable|fiscal\\w*|fisc|dgi|tax|dariba|ddariba|daribat?|dara2ib|dara?yb|limpo\\w*|ir|irpp|tax office', 'ضريبه\\S*|الضريبه|ضرائب\\S*|الضرائب|ضرايب|الضرايب|الجبايات|الامبو|لامبو|الضريبي\\S*|ضريبي\\S*|جبايه'],
-  declare: ['declar\\w*|declaration|tax return|return|file my|nsarr?e?7|nsar7|tasri7|sarre7|tsri7', 'تصريح\\S*|التصريح|نصرح|اصرح|صرح|مصرح\\S*|التصريحات'],
+  declare: ['declar\\w*|declaration|tax return|return|file my|nsarr?e?7|nsar7|tasri7|sarre7|tsri7', 'تصريح\\S*|التصريح|نصرح|اصرح|صرح|مصرح\\S*|التصريحات|\\S{0,3}(?:ديكلار|دكلار)\\S*'],
   cnss: ['cnss|c n s s|securite sociale|social security|cotisations? (?:sociales?|patronales?|salariales?)|charges (?:sociales|patronales)|damancom|amo', 'الضمان الاجتماعي|صندوق الضمان|الضمان|سي ان اس اس|السنسس|التغطيه الصحيه'],
   ae: ['auto ?entrepreneu?r?s?|auto ?entrepreneuses?|autoentrepren\\w*|statut ae|otoentrepreneur|l ?auto ?entrepreneur', 'مقاول ذاتي|المقاول الذاتي|مقاوله ذاتيه|المقاوله الذاتيه|المقاول الداتي|اوطو ?انتروبرونور|مقاول داتي'],
   cap: ['plafonds?|ceiling|threshold|limit|cap|depass\\w*|exceed\\w*|go over|s9ef|saqf|ssa9f|nfout', 'سقف|السقف|نفوت|تجاوز\\S*|اتجاوز|نتجاوز|الحد الاقصي|البلافون'],
@@ -70,7 +70,7 @@ const V = {
   minimum: ['cotisation minimale|cotisation mini|minimum (?:contribution|tax)|minimal tax|impot minimum|cm minimale', 'المساهمه الدنيا|الحد الادني للضريبه|الضريبه الدنيا'],
   company: ['sarl\\w*|sarlau|societes?|une boite|company|llc|charika|chari9a|chariqa|limited', 'شركه|الشركه|شركات|سارل|ش ذ م م'],
   law27: ['loi de finances?|lf ?2027|lf|finance (?:law|bill|act)|(?:nouvelles?|new) (?:lois?|laws?|rules?|regles?)|9anoun (?:l)?maliya|qanoun lmaliya|budget 2027', 'قانون الماليه|القانون المالي|قانون ماليه'],
-  deduct: ['deductible\\w*|deduire|deduis|recuper\\w*|deduct\\w*|reclaim|claim back|recover|get back|nstarje3|nrejje3|nster?d', 'نسترجع|استرجع|استرجاع|نسترد|استرداد|قابله للخصم|قابل للخصم|نخصم|نرجع التيفيا|تنخصم|تخصم'],
+  deduct: ['deductible\\w*|deduire|deduis|recuper\\w*|deduct\\w*|reclaim|claim back|recover|get back|nstarje3|nrejje3|nster?d', 'نسترجع|استرجع|استرجاع|نسترد|استرداد|قابله للخصم|قابل للخصم|خصم (?:ال)?(?:ضريب|تيفي|tva)\\S*|نخصم|نرجع التيفيا|تنخصم|تخصم'],
   bill: ['factures?|invoices?|bill|fatoura|factura|lfactura|facturation', 'فاتوره|الفاتوره|فواتير|الفواتير|فاكتوره|الفاكتوره|لافاكتير'],
   ht: ['hors taxes?|ht|h t|without (?:vat|tax)|excluding (?:vat|tax)|excl(?:uding)? vat|before (?:vat|tax)|sans (?:la )?tva|bla tva', 'بدون ضريبه|بلا تيفيا|دون احتساب الضريبه|بلا ضريبه'],
   ttc: ['ttc|t t c|toutes taxes|including vat|incl vat|with vat|avec (?:la )?tva|b tva', 'شامل الضريبه|بالضريبه|مع الضريبه'],

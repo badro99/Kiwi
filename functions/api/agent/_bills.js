@@ -67,6 +67,18 @@ export async function owe(env, merchant, b, by) {
   if (!memo) throw new No('busy'); const now = own(obj(memo.bills), id); await mirror(env, merchant, id, by); return { bill: now ? { id, supplier: now.supplier, cents: now.cents } : null };
 }
 
+/* Son numéro, donné après coup : il suit la facture, pour ce qu'il en reste à payer et pour la part payée par chèque, qui n'a pas de ligne
+ * dans les dépenses. `id` : une dépense du plan (« k_2 », la deuxième) ou une part payée par chèque (_shop-data.js › byCheque). */
+const billOf = (m, id) => { const c = /^(.+)_(\d+)$/.exec(String(id)), P = c && own(obj(m.paid), c[1]), p = P && (P.parts || [])[c[2] - 1]; return p ? p.bill : Object.keys(obj(m.bills)).find((k) => (m.bills[k].pays || []).some((y, i) => y.chq && `${y.id}_${k}_${i + 1}` === id)) || ''; };
+export async function numberIt(env, merchant, id, tag, by) {
+  if (!billOf(obj((await readDoc(env, merchant, 'kiwiai', {})).data), id)) return null; let hit = null, key = '';
+  const memo = await mutateDoc(env, merchant, 'kiwiai', {}, (d) => {
+    const m = obj(d), k = billOf(m, id), x = k ? own(obj(m.bills), k) : null; hit = x ? { supplier: x.supplier } : null; if (!x || !tag) return m;
+    const note = [tag, x.note].filter(Boolean).join(' · ').slice(0, 200); key = k; return { ...m, bills: { ...m.bills, [k]: { ...x, v: x.v + 1, note, ref: refOf(note) } } };
+  });
+  if (!memo) throw new No('busy'); if (key) await mirror(env, merchant, key, by); return hit;
+}
+
 /* Un chèque daté de plus tard paie ce jour-là : la TVA l'attend. */
 const paidDay = (plan) => (plan.cheque && plan.cheque.due > plan.date ? plan.cheque.due : plan.date);
 /* Les dépenses d'un plan : une par facture réglée, au nom de cette facture. Une part seulement : « acompte », et sa TVA. */

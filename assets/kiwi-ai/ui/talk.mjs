@@ -35,7 +35,7 @@ export function talkView(x, old = null, shop = null) {
       done(r, tool) {
         quiet(); box.classList.add('ok'); const c = r && r.card;
         if (c && c.from && c.type !== 'file') body.append(h('p', { class: 'src' }, icon('verified'), x.w('basedOn', { a: c.from === c.to ? x.u.d(c.from) : x.w('fromTo', { a: x.u.d(c.from), b: x.u.d(c.to) }) })));
-        const L = r && r.card ? follow(tool, r, x.lang) : []; if (L.length) { last = h('div', { class: 'next' }, L.map((s) => h('button', { type: 'button', onclick: () => x.run(s.name, s.args, s.label) }, s.label))); body.append(last); }
+        const L = r && r.card ? follow(tool, r, x.lang) : []; if (L.length) { last = h('div', { class: 'next' }, L.map((s) => h('button', { type: 'button', onclick: () => (s.pick ? x.pick() : x.run(s.name, s.args, s.label)) }, s.label))); body.append(last); }
       },
       fail(key, again) { quiet(); body.append(h('div', { class: 'oops', role: 'status' }, icon(key === 'offline' ? 'cloud_off' : 'info'), h('span', null, x.w(key || 'failed')), again ? btn(x.w('retry'), { cls: 'sm', onclick: () => { box.previousElementSibling && box.previousElementSibling.remove(); box.remove(); again(); } }) : null)); },
       halt() { quiet(); if (!text || text.hidden) body.append(h('p', { class: 'src' }, x.w('stopped'))); },

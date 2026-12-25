@@ -105,7 +105,7 @@
     'assets/hotel/model.js?v=13',
     'assets/hotel.js?v=115',
     'assets/agent-doc-followup.js?v=2',
-    'assets/kiwi-ai/host.js?v=4',
+    'assets/kiwi-ai/host.js?v=5',
     'assets/packaging-setup.js?v=2',
     'assets/team/advances.js?v=1',
     'assets/lock-till.js?v=4',

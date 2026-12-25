@@ -60,7 +60,9 @@ export function scanner(app, { begin, end, gone, allowed, record }) {
     const says = [one ? w(one.row.supplier ? 'gotIt' : 'gotBare', { k: w('scan_' + one.scan.kind), a: one.row.supplier, m: mad(total) }) : read_.length ? w('gotMany', { n: x.u.n(read_.length), m: mad(total) }) : '', marks ? w('doubts', { n: x.u.n(marks) }) : ''].filter(Boolean).join(' ');
     if (one && one.row.supplier) turned.q = `${w('scan_' + one.scan.kind)} · ${one.row.supplier}`;
     end(run); const shown = a.box.querySelectorAll('.card.propose').length; record(run, cards, [says, ...new Set(lines)].filter(Boolean).join('\n\n'), turned, shown); if (!cards.length) return a.chips([pick]);
-    if (cards.length > 1) every(run, cards); a.chips([{ label: w('another'), go: () => app.pick() }, ...(cards.some((c) => c.scan.vat && c.row.vatCents > 0) ? [{ label: w('vatNow'), go: () => x.run('taxes', { what: 'vat', period: x.today.slice(0, 7) }, w('vatNow')) }] : [])]);
+    /* La TVA du mois où ces factures comptent, pas toujours celle du mois en cours : la date peut encore se corriger, on regarde à l'appui. */
+    const now = x.today.slice(0, 7), won = cards.filter((c) => c.scan.vat && c.row.vatCents > 0), back = () => { const L = new Map(won.map((c) => { const m = String(c.row.date || now).slice(0, 7), to = (c.scan.into || {})[m]; return to ? [to.month, to.name] : [m, x.u.month(m)]; })), [m, name] = [...L][0]; return L.size === 1 && m < now && m >= '2026' ? { period: m, label: w('vatFor', { p: name }) } : { period: now, label: w('vatNow') }; };
+    if (cards.length > 1) every(run, cards); a.chips([{ label: w('another'), go: () => app.pick() }, ...(won.length ? [{ label: back().label, go: () => { const b = back(); x.run('taxes', { what: 'vat', period: b.period }, b.label); } }] : [])]);
   }
   /* Plusieurs fiches prêtes : un seul bouton, qui n'appuie que sur celles qu'on peut enregistrer. */
   function every(run, cards) {

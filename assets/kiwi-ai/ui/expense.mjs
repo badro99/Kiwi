@@ -60,8 +60,9 @@ export function expense(c, x) {
     const m = mad(r.vatCents || 0), off = !done && S.fits === false && S.alt > 0 && r.amountCents !== S.alt; sum.hidden = !off; vline.hidden = !v || (done && S.vat == null);
     if (off) sum.replaceChildren(icon('warning'), h('span', null, w('sumOff', { a: mad(r.amountCents), b: mad(S.alt) })), btn(w('useIt', { b: mad(S.alt) }), { cls: 'sm', onclick: () => { F.amount.value = plain(S.alt); pull(); } }));
     const odd = S.known && S.ice.length === 15 && S.ice !== S.known; other.hidden = !odd; other.textContent = odd ? w('iceCard', { a: r.supplier, i: by3(S.known) }) : ''; if (!v) return;
-    const say = S.vat === false ? 'vNone' : S.vat == null && !NEVER.has(v.why) ? 'vAsk' : !v.ok ? LOST[v.why] || 'v_lost' : S.toMe === false ? 'notMine' : v.badKey ? 'iceOdd' : owing() ? 'vWinLater' : 'vWin';
-    vline.className = 'vline ' + (/^vWin/.test(say) ? 'win' : say === 'vNone' || say === 'vAsk' ? '' : 'warn'); vline.replaceChildren(icon(/^vWin/.test(say) ? 'verified' : 'info'), h('span', null, w(say, { m })), say === 'vAsk' ? h('button', { type: 'button', class: 'undo', onclick: () => x.go('tax') }, w('answerIt')) : '');
+    /* Le mois de cette facture est déjà déposé : dire tout de suite où sa TVA reviendra. */
+    const into = S.into && S.into[String(r.date || '').slice(0, 7)], say = S.vat === false ? 'vNone' : S.vat == null && !NEVER.has(v.why) ? 'vAsk' : !v.ok ? LOST[v.why] || 'v_lost' : S.toMe === false ? 'notMine' : v.badKey ? 'iceOdd' : owing() ? 'vWinLater' : into ? 'vWinIn' : 'vWin';
+    vline.className = 'vline ' + (/^vWin/.test(say) ? 'win' : say === 'vNone' || say === 'vAsk' ? '' : 'warn'); vline.replaceChildren(icon(/^vWin/.test(say) ? 'verified' : 'info'), h('span', null, w(say, { m, p: into ? into.name : '' })), say === 'vAsk' ? h('button', { type: 'button', class: 'undo', onclick: () => x.go('tax') }, w('answerIt')) : '');
   }
 
   /* ── enregistrer ── */

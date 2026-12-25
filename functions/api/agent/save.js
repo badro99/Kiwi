@@ -15,7 +15,7 @@ import { mutateDoc } from '../_doc-cas.js';
 import { poke } from '../_live.js';
 import { normalize, nextStamp } from '../../../assets/expenses/engine.js';
 import { bodyOf } from './_door.js';
-import { No, owe, pay, realDay } from './_bills.js';
+import { numberIt, No, owe, pay, realDay } from './_bills.js';
 
 const MONTH = /^\d{4}-(?:0[1-9]|1[0-2])$/, ID = /^[A-Za-z0-9_-]{3,64}$/, named = (v) => typeof v === 'string' && ID.test(v) && !(v in {});
 const text = (v, n) => String(v == null ? '' : v).replace(/[\s\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n), obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
@@ -52,7 +52,7 @@ const MEMO = {
   },
   /* « C'est déposé » : la marque du patron, avec ce qu'il a payé et le crédit qui reste. Kiwi n'envoie rien. */
   filed(d, b) {
-    if (!(typeof b.id === 'string' && DUE.test(b.id))) throw new No('id'); const f = { ...obj(d.filed) }; if (b.off) delete f[b.id]; else f[b.id] = { at: Date.now(), amount: sum(b.amount), credit: sum(b.credit) };
+    if (!(typeof b.id === 'string' && DUE.test(b.id))) throw new No('id'); const f = { ...obj(d.filed) }; if (b.off) delete f[b.id]; else f[b.id] = { at: Date.now(), amount: sum(b.amount), credit: sum(b.credit), ...(typeof b.bills === 'string' && /^tva:/.test(b.id) && /^(?:[0-9a-z]{4}){0,1500}$/.test(b.bills) ? { bills: b.bills } : {}) };
     return { ...d, filed: Object.fromEntries(Object.entries(f).sort((x, y) => (x[1].at || 0) - (y[1].at || 0)).slice(-120)) };
   },
   /* Ce que le bulletin de paie demande et que la page Équipe ne sait pas : le numéro CNSS, les personnes à charge (six au plus, la loi). */
@@ -95,16 +95,16 @@ async function photo(env, merchant, b) {
   if (!done) throw new No('busy'); await poke(env, merchant, 'expenses'); return { row };
 }
 /* Une facture à compléter : le numéro va dans la note (là où la page Dépenses l'écrit), l'ICE sur la fiche du fournisseur. */
-async function bill(env, merchant, b) {
-  const ref = text(b.ref, 24), ice = iceOf(b.ice), who = text(b.supplier, 80); let row = null;
+async function bill(env, merchant, b, by) {
+  const ref = text(b.ref, 24), ice = iceOf(b.ice), who = text(b.supplier, 80), tag = ref ? `Facture n° ${ref.replace(/ /g, '')}` : ''; let row = null;
   if (ref && !/^[A-Za-z]{0,6}[-/ ]?[\w/-]*\d[\w/-]*$/.test(ref)) throw new No('ref'); if (!ref && !ice && !who) throw new No('nothing');
   const done = await mutateDoc(env, merchant, 'expenses', { list: [] }, (d) => {
-    const L = Array.isArray(d && d.list) ? d.list : [], at = L.findIndex((x) => x && x.id === b.id && !x.deleted); if (at < 0) throw new No('gone'); const was = L[at], tag = ref ? `Facture n° ${ref.replace(/ /g, '')}` : '';
+    const L = Array.isArray(d && d.list) ? d.list : [], at = L.findIndex((x) => x && x.id === b.id && !x.deleted); row = null; if (at < 0) return d; const was = L[at];
     row = { ...was, ...(who ? { supplier: who } : {}), ...(tag ? { note: [tag, String(was.note || '')].filter(Boolean).join(' · ').slice(0, 200) } : {}), updatedAt: nextStamp(was.updatedAt) };
     return light({ ...d, list: L.map((x, i) => (i === at ? row : x)) });
   });
-  if (!done) throw new No('busy'); await poke(env, merchant, 'expenses');
-  if (ice) { if (!row.supplier) throw new No('supplier'); if (!(await setIce(env, merchant, row.supplier, ice))) throw new No('busy'); }
+  if (!done) throw new No('busy'); const kept = await numberIt(env, merchant, b.id, tag, by), of = row || kept; if (!of) throw new No('gone'); if (row) await poke(env, merchant, 'expenses');
+  if (ice) { if (!of.supplier) throw new No('supplier'); if (!(await setIce(env, merchant, of.supplier, ice))) throw new No('busy'); }
   return { row };
 }
 
@@ -130,7 +130,7 @@ export async function onRequestPost({ request, env }) {
   const b = await bodyOf(request, 12000); if (!b) return json({ error: 'body' }, 400); if (!env || !env.DB) return json({ error: 'db' }, 503);
   const merchant = String(b.merchant || '').slice(0, 64), op = String(b.op || ''); const actor = await ledgerActor(request, env, merchant, { write: true }); if (!actor) return json({ error: 'forbidden' }, 403);
   try {
-    const books = Object.prototype.hasOwnProperty.call(BOOKS, op) && BOOKS[op]; if (books) { const r = await books(env, merchant, b); return json({ ok: true, ...r, linked: await link(request, env, merchant, r.row) }); }
+    const books = Object.prototype.hasOwnProperty.call(BOOKS, op) && BOOKS[op]; if (books) { const r = await books(env, merchant, b, actor.name); return json({ ok: true, ...r, linked: await link(request, env, merchant, r.row) }); }
     if (Object.prototype.hasOwnProperty.call(DEBTS, op)) return json({ ok: true, ...(await DEBTS[op](request, env, merchant, b, actor.name)) });
     if (!Object.prototype.hasOwnProperty.call(MEMO, op)) return json({ error: 'op' }, 400);
     const memo = await mutateDoc(env, merchant, 'kiwiai', {}, (d) => MEMO[op](obj(d), b)); if (!memo) return json({ error: 'busy' }, 503);

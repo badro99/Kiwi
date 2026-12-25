@@ -442,16 +442,28 @@ function payMonth({ P, W, say, has, s0 }) {
 const CREDIT = M('credits?|prets?|traites?|leasing|cheques?|abonnements?|contrats?|bail|subscription|lease|kridi', 'كريدي|شيك\\S*|الشيك\\S*|الكراء|عقد');
 const EXPIRY = M('dates? limites? (?:de |d )?(?:conso\\w*|peremption|vente|commande|utilisation|livraison)|peremption|perime\\w*|perimer|dlc|(?:9erb|9reb|9rib) (?:l[iy]ha |l[iy]h )?(?:t|y)sali (?:l)?(?:tarikh|date)|expir\\w*|best before', 'انتهاء الصلاحيه|(?:ال)?صلاحي\\S*|بيريمي|(?:قرب|غادي|باقي)? ?(?:ي|ت)سالي\\S* (?:ال)?تاريخ\\S*|سالا\\S* (?:ال)?تاريخ\\S*');
 const DUEDAY = M('echeances?|echeancier|deadlines?|due dates?|dates? limites?|(?:quoi|what|chno|chnou|achno)(?: s| is| est ce qui| qui)? (?:tombe|due)', 'اخر اجل|اجال|الاجال|استحقاق\\S*|الاستحقاق\\S*|مواعيد (?:الاداء|الدفع|الضريبه|الضرائب|التصريح)');
+/* « j'ai retrouvé une vieille facture d'octobre », « j'ai oublié une facture dans ma TVA », « jusqu'à quand je peux la déduire ? » */
+const OLDBILL = M('vieilles?|anciennes?|retrouve\\w*|oublie\\w*|tardives?|old|older|forg[eo]t\\w*|missed|found|9dim\\w*|nsi(?:t|na)\\w*|nsa(?:h|w)\\w*|l9i(?:t|na)\\w*', '(?:ال)?قديم\\S*|(?:ال)?منسي\\S*|نسي\\S*|وجدت\\S*|لقي(?:ت|نا)\\S*|عثرت');
+const HOWLONG = M('combien de temps|jusqu a quand|delais?|trop tard|too late|how long|until when|time limit|ch7al (?:dyal |d )?(?:l)?we9t|(?:7ta|tal|7tal) ?(?:l )?(?:imta|fo9ach|fou9ach)', '(?:كم|شحال) (?:من |ديال |د )?(?:ال)?وقت|(?:الى|حتى) متى|(?:حتى|تال|حتال|حتى ل) ?(?:امتى|ايمتى|فوقاش)|اجل|فات (?:ال)?(?:اوان|وقت)|فاتني|تعطلت');
+const STILLOK = M('encore|toujours|still|mazal\\w*', 'مازال\\S*|ما ?زل(?:ت|نا)|لا ?زال\\S*|لا ?يزال'), SENT = M('dep(?:ot|ose\\w*)|filed|filing', 'ايداع|اودعت\\S*');
 function taxTopic(c, go, reply, last, pn, pa) {
   const { has, say, W, P, dh, any, pc, rest, iff, money } = c, per = P && !ahead(P, W.today) && !(c.p0 && c.p0.end) ? P : undefined, own = W.regime === 'ae' ? 'auto_entrepreneur' : W.regime === 'cpu' ? 'flat' : 'vat', taxish = has('vat', 'tax', 'declare', 'cnss', 'ae', 'cap', 'flat', 'minimum', 'law27', 'late', 'company');
   const inTax = pn === 'taxes' || pn === 'tax_rule', rule = (topics, conf = 0.9, focus) => go('tax_rule', { topics }, focus, conf), date = P && ahead(P, W.today) ? dayOf(P, W.today) : null;
   if (!taxish && say(DUEDAY)) return has('loan', 'order', 'stock', 'client', 'debt', 'supplier', 'hour', 'item') || say(CREDIT) ? null : go('taxes', { what: 'dates', period: P ? payMonth(c) || (/_month$|^\d{4}-\d{2}$/.test(P) ? P : undefined) : undefined }, null, 0.9);
+  /* Une facture retrouvée, avant « c'est quand ? » : « إلى متى » contient « متى ». */
+  const bill = c.supplier(), theirs = bill && (has('deduct') || has('why') && inTax) && !dh.length;
+  const gone = /^last_year$|^\d{4}$/.test(P || ''); if (!theirs && !dh.length && (has('bill') && (say(OLDBILL) && (has('vat', 'deduct', 'declare', 'tax') || say(SENT)) || has('vat', 'deduct', 'declare', 'tax') && (say(HOWLONG) || gone && say(STILLOK))) || has('deduct') && has('vat', 'tax') && say(HOWLONG))) {
+    if (W.takesVat === false) return rule(['who_pays_vat'], 0.9, 'no_vat');
+    /* Un mois d'avant la première vente, ou d'avant 2026 : Kiwi n'a pas cette déclaration, la règle seule répond. */
+    const q = /^(\d{4})-(?:q(\d)|(\d{2}))$/.exec(per || ''), end = q ? `${q[1]}-${q[3] || String(q[2] * 3).padStart(2, '0')}-31` : /^last_(?:month|quarter)$/.test(per || '') ? W.today.slice(0, 7) : '';
+    return end >= '2026' && W.first && end >= W.first ? go('taxes', { free: 1, what: 'vat', period: per }, 'late_bill', 0.92) : go('tax_rule', { free: 1, topics: ['late_bill'] }, null, 0.92);
+  }
   /* « c'est quand ? », « où je paye ? », « et si je paye en retard ? » après un calcul d'impôt */
   if (inTax && say(PAYQ)) return { calls: [last], focus: 'where', conf: 0.92 };
   if (inTax && date && (iff || has('late') || say(M('pay\\w*|regle', 'خلص\\S*|ادفع')))) return go('taxes', { ...pa, what: pa.what || own, paid_on: date });
   if (inTax && has('when') && !has('vat', 'ae', 'cnss')) return { calls: [last], focus: 'when', conf: 0.9 };
   if (pn === 'taxes' && pa.what === 'bill' && has('cash', 'method') && !has('declare')) return go('taxes', { ...pa, method: has('cash') ? 'cash' : 'card' });
-  const bill = c.supplier(); if (bill && (has('deduct') || has('why') && inTax) && !dh.length) return { calls: [pn === 'taxes' && pa.what === 'vat' ? { name: 'taxes', args: { ...pa, paid_on: undefined } } : { name: 'taxes', args: { what: 'vat', ...(per ? { period: per } : {}) } }], focus: 'bill', about: bill.names[0], conf: 0.9 };
+  if (theirs) return { calls: [pn === 'taxes' && pa.what === 'vat' ? { name: 'taxes', args: { ...pa, paid_on: undefined } } : { name: 'taxes', args: { what: 'vat', ...(per ? { period: per } : {}) } }], focus: 'bill', about: bill.names[0], conf: 0.9 };
   if (pn === 'taxes' && pa.what === 'ceiling' && has('cap') && iff) return rule([W.regime === 'cpu' ? 'cpu_rules' : 'ae_over_ceiling']);
   if (has('ht') && (dh.length || money != null)) return go('taxes', { what: 'bill', with_vat: dh[0] ?? money, rate: pc[0] ? pc[0].v : has('bill', 'supplier', 'purchase') ? undefined : W.vat || undefined }, has('bill') ? null : 'without_vat');
   if (has('vat', 'bill') && (dh.length || (any.length && any[0] >= 100)) && !has('add') && (has('bill', 'deduct', 'ttc', 'howmuch') || has('vat'))) return go('taxes', { what: 'bill', [has('ht') ? 'without_vat' : 'with_vat']: dh[0] ?? any[0], rate: pc[0] ? pc[0].v : undefined, method: has('cash') ? 'cash' : undefined, kind: has('fuel') ? 'fuel' : has('gift') ? 'gift' : undefined });

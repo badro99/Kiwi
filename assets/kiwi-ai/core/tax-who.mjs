@@ -28,5 +28,8 @@ export async function cardShare(shop, from, to) { const m = await shop.methods({
 export const done = (P, id) => { const f = P.filed[id]; return f && typeof f === 'object' ? { at: Number(f.at) || 0, amount: Number(f.amount) || 0, credit: Number(f.credit) || 0 } : null; };
 export const filedFact = (f, shop) => (f ? { already_filed: { on: shop.businessDay ? shop.businessDay(f.at) : '', amount: f.amount } } : {});
 const openedHere = (P, first) => !!P.startedOn && P.startedOn.slice(0, 7) >= first.slice(0, 7);
+/* Un zéro y serait faux : une période d'avant les règles lues (tax-ma.mjs), ou d'avant la première vente d'un commerce qui tournait déjà. */
+export const known = (to) => { if (to < MA.FIRST_DAY) throw new Ask('before-rules', { first_year: +MA.FIRST_DAY.slice(0, 4) }); };
+export async function countable(shop, P, to) { known(to); const first = await shop.firstDay(); if (first && to < first && !openedHere(P, first)) throw new Ask('before-first-sale', { first_sale: first }); }
 /* Le premier jour que Kiwi connaît, quand il en manque avant lui dans la période. */
 export const sinceFor = async (shop, P, from) => { const first = await shop.firstDay(); return first && first > add(from, 3) && !openedHere(P, first) ? first : null; };

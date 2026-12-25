@@ -12,7 +12,7 @@ import { breakEven } from './even.mjs';
 import { goods, noItem, shelvesOf, vatOf, r2, reachPrice, stock, whatIfIngredient } from './items.mjs';
 import { goal as goalFor } from './ahead.mjs';
 import { wages } from './money.mjs';
-import { profileOf } from './tax-who.mjs';
+import { countable, profileOf } from './tax-who.mjs';
 import { owing, payFor } from './owed.mjs';
 import { houses } from './house.mjs';
 
@@ -141,6 +141,7 @@ export async function file(shop, a = {}, lang = 'fr') {
   const kind = FILES[a.kind] ? a.kind : 'sales', p = readPeriod(shop, a.period, kind === 'payslip' && +shop.today.slice(8) > 15 ? 'this_month' : 'last_month'), format = FILES[kind].includes(a.format) ? a.format : FILES[kind][0], facts = {}, more = {};
   /* Rien encore à y mettre : le dire, au lieu de préparer un fichier vide. */
   if (['sales', 'accountant', 'vat', 'auto_entrepreneur'].includes(kind) && !(await shop.firstDay()) && !(kind === 'accountant' && (await shop.spent(add(shop.today, -400), shop.today)).length)) throw new Ask('no-sales-yet');
+  if (kind === 'vat' || kind === 'auto_entrepreneur') { const P = await profileOf(shop); if (P.done && (kind === 'vat' ? !P.takesVat : P.regime !== 'ae')) throw new Ask(kind === 'vat' ? 'no-vat-here' : 'no-ae-here'); await countable(shop, P, p.to); }
   /* Les bulletins : une personne quand elle est nommée, toute l'équipe sinon. Le numéro CNSS et la famille se complètent sur la fiche. */
   if (kind === 'payslip') {
     const T = await shop.team(), n = a.person ? oneOf(a.person, T.members.map((m) => m.name), 'person', () => new Ask('person-unknown', { asked: a.person, team: T.members.map((m) => m.first) })) : null;

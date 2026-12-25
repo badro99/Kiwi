@@ -38,7 +38,7 @@ export function asker(app) {
     if (list) a.chips(list.slice(0, 8).map((v) => (typeof v === 'object' ? v.name : v)).filter(Boolean).map((v) => ({ label: v, go: () => direct(...pickOne(one, key, v), v) })));
     else if (one && one.r.info && one.r.info.empty) a.chips([{ label: w('addGoods'), go: () => app.x.openPage('menu') }]);
     else if (one && one.r.ask === 'tax-profile-missing') a.chips([{ label: w('start'), go: () => app.go('tax') }]);
-    const main = good[good.length - 1] || parts[0]; a.done(main && { ...main.r, args: main.args }, main && main.name);
+    const main = good[good.length - 1] || parts[0]; a.done(main && { ...main.r, args: main.args, focus: main.focus }, main && main.name);
     T.keep({ q: turn.q, text: text || '', lang: turn.lang, calls: parts.map((p) => ({ name: p.name, args: p.args })), cards: good.map((p) => p.r.card), focus: turn.focus || null, held: heldFrom(parts) }); app.saved(T); app.toEnd(a, true);
   }
 
