@@ -97,6 +97,8 @@ test('caisse au relais dont la tablette est éteinte : l’alerte parle toujours
   assert.equal(tasks.length, 1);
   assert.match(tasks[0].title, /^Pont d’impression hors ligne/);
   assert.match(tasks[0].detail, /192\.168\.11\.100/, 'avec l’imprimante visée');
+  assert.equal(t.caisse.paper.length + t.cuisine.paper.length, 0);
+  assert.doesNotMatch(t.said(), /(imprimé|sorti) à la caisse/, 'et rien n’est annoncé « imprimé » : ' + t.said());
 });
 
 test('pont vivant, imprimante éteinte : l’équipe lit « imprimante », pas « aucun pont ne les prend »', async () => {

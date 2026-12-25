@@ -484,29 +484,22 @@
        confondrait avec le dépôt qui vient d'échouer. */
     var ref = (options && options.clientRef) || '';
     if (target) {
+      /* Le poste n'a pas imprimé : son bon sort à la caisse. On ne l'annonce qu'une fois sorti (imprimantes
+         toutes éteintes, la caisse jurait « imprimé » à chaque essai, 25 déc. 2026), et un envoi coupé en
+         route n'est jamais refait : il a pu sortir. */
+      var known = function (r) { return !!(r && (r.ok || r.uncertain)); };
+      var atTheTill = function (why) {
+        var told = function (r) {
+          if (r && r.ok) fallbackNotice('Imprimante ' + ((o && o.title) || stationId || 'cuisine') + ' indisponible · ticket imprimé à la caisse');
+          return known(r) ? Object.assign({}, r, { fallback: true, originalReason: why }) : r;
+        };
+        var byDefault = function () { return printBytes(bytes).then(told); };
+        return printBytesToTarget(bytes, resolveStationTarget('caisse', options && options.merchant), ref ? ref + '.fb' : '')
+          .then(function (r) { return known(r) ? told(r) : byDefault(); }, byDefault);
+      };
       return printBytesToTarget(bytes, target, ref).then(function (res) {
-        if (res && (res.ok || res.uncertain)) return res;
-        // Fail-soft fallback: attempt printing to caisse target or default printer
-        var caisseTarget = resolveStationTarget('caisse', options && options.merchant);
-        var stName = (o && o.title) || stationId || 'cuisine';
-        fallbackNotice('Imprimante ' + stName + ' indisponible · ticket imprimé à la caisse');
-        return printBytesToTarget(bytes, caisseTarget || null, ref ? ref + '.fb' : '').then(function (cRes) {
-          if (cRes && cRes.ok) return Object.assign({}, cRes, { fallback: true, originalReason: res && res.reason });
-          return printBytes(bytes);
-        }, function () {
-          return printBytes(bytes);
-        });
-      }, function (err) {
-        var caisseTarget = resolveStationTarget('caisse', options && options.merchant);
-        var stName = (o && o.title) || stationId || 'cuisine';
-        fallbackNotice('Imprimante ' + stName + ' indisponible · ticket imprimé à la caisse');
-        return printBytesToTarget(bytes, caisseTarget || null, ref ? ref + '.fb' : '').then(function (cRes) {
-          if (cRes && cRes.ok) return Object.assign({}, cRes, { fallback: true, originalReason: err && err.message });
-          return printBytes(bytes);
-        }, function () {
-          return printBytes(bytes);
-        });
-      });
+        return known(res) ? res : atTheTill(res && res.reason);
+      }, function (err) { return atTheTill(err && err.message); });
     }
     return printBytes(bytes);
   }

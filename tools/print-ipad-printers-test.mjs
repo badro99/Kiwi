@@ -24,6 +24,7 @@ function shop(opts = {}) {
   return { ...t, ...printers, old };
 }
 const s = (ms) => (ms / 1000).toFixed(1) + ' s';
+const AT_THE_TILL = /(ticket imprimé|bon sorti) à la caisse/i;   // les deux façons de le dire
 
 test('la commande commence : toutes ses imprimantes sont réveillées, sans passer par le serveur', async () => {
   const t = shop({ cuisine: { wakes: 6000 }, bar: { wakes: 6000 } });
@@ -133,6 +134,30 @@ test('refus immédiat, imprimante occupée 3,5 s par un autre appareil : le bon 
   assert.equal(t.cuisine.paper.length, 1, 'le bon sort en cuisine');
   assert.equal(t.caisse.paper.length, 0, 'rien au comptoir');
   assert.equal(t.alert(), '', 'et aucune alerte');
+});
+
+test('cuisine et comptoir éteints : la caisse ne dit « ticket imprimé à la caisse » que le jour où il sort', async () => {
+  const t = shop({ cuisine: { dead: true }, caisse: { dead: true } });
+  await t.clock.run(1000);
+  t.order('cuisson', 1);
+  await t.clock.run(60000);
+  assert.equal(t.caisse.paper.length, 0);
+  assert.doesNotMatch(t.said(), AT_THE_TILL, 'rien n’est sorti : ' + t.said());
+  t.caisse.dead = false;
+  await t.clock.run(120000);
+  assert.equal(t.caisse.paper.length, 1, 'le comptoir se rallume : le bon sort, une seule fois');
+  assert.match(t.said(), AT_THE_TILL, 'et là, la caisse le dit : ' + t.said());
+  assert.match(t.said(), /CUISSON/, 'avec le nom du poste');
+});
+
+test('cuisine éteinte, et la connexion coupe en plein bon au comptoir : pas de second papier, il a pu sortir', async () => {
+  const t = shop({ cuisine: { dead: true }, caisse: { cutOnce: true } });
+  await t.clock.run(1000);
+  t.order('cuisson', 2);
+  await t.clock.run(60000);
+  assert.equal(t.caisse.paper.length, 0, 'aucun second papier');
+  assert.equal(t.Q.status().uncertain, 1, 'la caisse demande de vérifier');
+  assert.doesNotMatch(t.said(), AT_THE_TILL, 'et ne promet rien : ' + t.said());
 });
 
 test('imprimante gardée par un autre appareil : le bon sort au comptoir, et la caisse dit « occupée »', async () => {

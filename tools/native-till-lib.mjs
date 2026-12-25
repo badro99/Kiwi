@@ -181,7 +181,7 @@ export async function makeServer(clock) {
 /* `printers` : { caisse: Printer, cuisine: Printer, … } ; `stations` lie un poste à l'une d'elles.
    `localBridge` : { up } simule le pont installé sur le même ordinateur (127.0.0.1). */
 export function bootNativeTill({ clock = makeClock(), printers, stations = {}, unbound = {}, native = true, id = 'term_test', localBridge = null, server, files } = {}) {
-  const calls = [], toasts = [], events = [];
+  const calls = [], toasts = [], events = [], shown = [];
   const byIp = Object.fromEntries([...Object.values(printers), ...Object.values(unbound)].map((p) => [p.ip, p]));
   const plugin = {
     async probe({ host, timeoutMs = 4000 }) {
@@ -266,6 +266,8 @@ export function bootNativeTill({ clock = makeClock(), printers, stations = {}, u
   if (native) ctx.Capacitor = { isNativePlatform: () => true, isPluginAvailable: () => true, Plugins: { KiwiPrinterSocket: plugin } };
   ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
   vm.createContext(ctx);
+  const stack = document.getElementById('toast-stack'), put = stack.appendChild.bind(stack);
+  stack.appendChild = (el) => { shown.push(el.textContent); return put(el); };   // gardé : ces messages partent seuls après 4,5 s
   for (const f of files || ['assets/escpos.js', 'assets/printer/transports.js', 'assets/printer-bridge.js', 'assets/kitchen-print-queue.js']) vm.runInContext(read(f), ctx, { filename: f });
   const slip = (station, n) => ({ id: 'ord-' + n + ':' + station, station, createdAt: clock.now(), payload: { title: station.toUpperCase(), station, table: 'Table ' + n, order: '#' + n, time: '12:00', items: [{ qty: 1, name: 'PLAT ' + n }] } });
   return {
@@ -279,6 +281,7 @@ export function bootNativeTill({ clock = makeClock(), printers, stations = {}, u
     wake() { asleep = false; const list = [...held]; held.clear(); list.forEach(([fn, a]) => fn(...a)); this.hide(false); },
     slip: (station, n) => slip(station, n),
     relayBanner: () => document.body.all().filter((e) => e.className === 'kiwi-printer-alert').map((e) => e.textContent).join(' | '),
+    said: () => [...toasts.map((x) => x.title + ' ' + x.desc), ...shown].join(' | '),
     alert: () => { const el = document.getElementById('caisse-printer-health'); return el ? el.textContent : ''; },
   };
 }
