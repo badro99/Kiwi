@@ -498,3 +498,14 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   code of an employee allowed to open the drawer again, and the owner on shift types nothing (`ae1f82df5`).
   Built by hand like build 91, on the owner's word; the drawer, staff code and permission tests pass on that
   commit, no gate in this session. Not submitted for review.
+- **Build 94 uploaded to TestFlight, version 1.0.17** (22 Dec 2026, 23:07 local, by another session; found in App
+  Store Connect on 25 Dec, it was not logged here). Every change to the native app up to that day is also in build 95.
+- **Build 95 submitted for review, version 1.0.17** (`72f6fb808`, 25 Dec 2026). The new Kiwi AI (questions in five
+  scripts, Moroccan taxes, bills by photo, voice, actions after approval), sales and orders on every screen in one or two
+  seconds, the order that survives the iPad's lock, iPad printing that never loses a ticket in silence (native change in
+  `SocketAttempt.swift`), takeaway, sizes and stock counts. Steps of `tools/app-archive.sh` without its gate (owner rule):
+  the 31 app, native and printing tests pass on that commit, the Swift printer socket included, and so do 28 of the 30
+  Kiwi AI suites (voice and in-dashboard help pages passed on the commit before). The packed `kiwi-ai.js` of the bundle was opened in the test dashboard, and the app was started on the iPhone Duo
+  simulator up to the sign-in screen. What's New in French, English and Arabic, automatic release to all users at once,
+  keep the existing rating. Submitted 19:38 local: "Waiting for Review". App Store Connect asks for the new age rating answers (location sharing, dating) by 15 January
+  2027, and for two declarations by 31 January 2027 to stay on the App Store of mainland China.
