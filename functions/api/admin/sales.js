@@ -558,7 +558,7 @@ export async function onRequestPost(context) {
     for (const r of rows) {
       const card = cards.get(r.id);
       if (card) { stmts.push(giftHold(env, merchant, r.id, card, ts)); balances.push(...giftVoid(env, merchant, r.id, card, ts, actor.label).statements); }
-      if (!(Number(r.amountCents) < 0)) balances.push(...await voidCreditBackStatements(env, merchant, r.id, ts, actor.label, until));
+      if (!(Number(r.amountCents) < 0)) balances.push(...await voidCreditBackStatements(env, merchant, r.id, ts, actor.label, until, true));
     }
   } catch (_) { return json({ error: 'store-credit-unavailable', retry: true }, 503); }
 

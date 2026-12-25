@@ -127,6 +127,21 @@ async function sell(f, { local, sale = local, ref, code, credit, cash = 0, ts = 
   ok((await voidSale(f, stableId(f.merchant, { id: local }))).status === 200 && left(f, 'AV-LATE').b === 20000, 'the same payment is not given back a second time', JSON.stringify(left(f, 'AV-LATE')));
 }
 
+{
+  const f = await fixture(ROOT), local = 'sale-70707070-1111-4222-8333-707070707070', parts = [{ method: 'credit', amountCents: 9000 }]; voucher(f, 'AV-BACK', 20000);
+  await f.call('credit', { action: 'redeem-batch', id: 'commit-back', saleId: local, credits: [{ code: 'AV-BACK', amountCents: 9000 }] });
+  f.insert(local, 0, { method: 'credit', ref: '64', parts });
+  ok((await f.refund('refund-back', local, 9000)).status === 200 && left(f, 'AV-BACK').b === 20000, 'a refund of the row under the till’s number gives it back');
+  f.insert(stableId(f.merchant, { id: local }), 0, { method: 'credit', ref: '64', parts });
+  ok((await voidSale(f, stableId(f.merchant, { id: local }))).status === 200 && left(f, 'AV-BACK').b === 20000, 'and the other row has nothing left to give', JSON.stringify(left(f, 'AV-BACK')));
+}
+{
+  const f = await fixture(ROOT); voucher(f, 'AV-WAS', 20000);
+  const id = await sell(f, { local: 'sale-80808080-1111-4222-8333-808080808080', ref: '65', code: 'AV-WAS', credit: 9000 });
+  f.sql.prepare("INSERT INTO store_credit_events(id,merchant,credit_id,code,action,amount_cents,balance_after_cents,ref_id,ts) VALUES(?,?,'v-AV-WAS','AV-WAS','adjust',9000,20000,?,?)").run(`void:${f.merchant}:${id}:v-AV-WAS`, f.merchant, id, now);
+  ok((await creditRedemptions(f.env, f.merchant, id)).length === 0, 'a payment given back under the older name is not given back again');
+}
+
 /* 6 · la console Kiwi sort la vente : l'avoir revient aussi, moins ce qu'un remboursement a déjà remis */
 {
   const kiwi = (f, action, id, more = {}) => f.call('admin', { action, ids: [id], reason: 'formation', ...more }, 'operator');
@@ -141,6 +156,12 @@ async function sell(f, { local, sale = local, ref, code, credit, cash = 0, ts = 
   const back = await f.refund('refund-half', half, 9000);
   ok(back.status === 200 && left(f, 'AV-HALF').b === 4000, 'a refund returns 50 in cash and 40 on the credit', JSON.stringify([back.body, left(f, 'AV-HALF')]));
   ok((await kiwi(f, 'void', half)).status === 200 && left(f, 'AV-HALF').b === 10000, 'the console adds the 60 still missing, not the whole 100', JSON.stringify(left(f, 'AV-HALF')));
+  voucher(f, 'AV-RACE', 10000);
+  const race = await sell(f, { local: 'sale-90909090-1111-4222-8333-909090909090', ref: '66', code: 'AV-RACE', credit: 10000 }), batch = f.env.DB.batch;
+  f.env.DB.batch = async (st) => { f.env.DB.batch = batch; await f.refund('refund-race', race, 4000); return batch(st); };
+  const lost = await kiwi(f, 'void', race); f.env.DB.batch = batch;
+  ok(lost.status === 500 && left(f, 'AV-RACE').b === 4000 && !f.row(race).void_ts, 'a refund at the till meanwhile: the console changes nothing', JSON.stringify([lost, left(f, 'AV-RACE')]));
+  ok((await kiwi(f, 'void', race)).status === 200 && left(f, 'AV-RACE').b === 10000, 'asked again, it gives back what is missing');
   const cash = 'plain-cash'; f.insert(cash, 5000);
   ok((await kiwi(f, 'void', cash)).status === 200 && (await kiwi(f, 'restore', cash)).status === 200, 'an ordinary sale still leaves and comes back');
 }
