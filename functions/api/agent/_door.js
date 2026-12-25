@@ -37,7 +37,8 @@ export async function aiDoor(request, env, asked) {
 const RIGHT = {
   sales: (a) => (a.order === 'margin' ? null : 'reports.revenue'), why_changed: 'reports.revenue', cancellations: 'reports.revenue', forecast: 'reports.revenue', goal: 'reports.revenue', today_list: 'reports.revenue', home: 'reports.revenue',
   stock: (a) => (a.what === 'value' || a.what === 'dead' ? null : 'reports.revenue'), customers: 'customers.edit', shop_info: (a) => (a.what === 'plan' ? null : a.what === 'drawer' ? 'reports.revenue' : ''), how_to: '', calc: '', tax_rule: '', words: '',
-  change: (a) => ({ price: 'catalog.price', promo: 'catalog.price', hide: 'catalog.edit', show: 'catalog.edit' })[a.kind] || null, message: (a) => (a.kind === 'supplier_order' ? 'purchases.create' : 'customers.edit'),
+  /* Un prix calculé pour garder la marge en dirait le coût : au patron seulement. */
+  change: (a) => (a.ingredient || a.target_margin_pct != null ? null : { price: 'catalog.price', promo: 'catalog.price', hide: 'catalog.edit', show: 'catalog.edit' }[a.kind] || null), message: (a) => (a.kind === 'supplier_order' ? 'purchases.create' : 'customers.edit'),
 };
 /* Ce qu'il voit de la réponse, champ par champ : un champ qui n'est pas écrit ici ne sort pas, donc une
  * nouveauté (un coût, une marge) reste cachée tant que personne n'a décidé de la montrer. */
@@ -53,7 +54,7 @@ const SEEN = {
   forecast: F(DAY, SUM, 'for range last_same_days date trend_last_3_weeks_pct how likely_best_sellers item about special days hero lo hi done series d v next items already_sold'),
   goal: F(DAY, 'month goal chosen_by expected_without_effort same_month_last_year month_before open_days per_open_day per_weekday target done done_pct left days_left needed_per_day on_track expected perDay need week w saved last'),
   today_list: F(DAY, SUM, ROW, 'what_matters_most_first importance nothing'), home: F(DAY, SUM, ROW, 'avg hours h v u now expected tiles kitchen shelves'),
-  change: F('proposal item price_now new_price change now after status sold_last_30_days type kind promo id rows name src from to on'),
+  change: F('proposal item price_now new_price change now after status sold_last_30_days type kind promo id rows name src from to on category and_more promo_percent_off unchanged_once_rounded same check'),
   message: F('to message lines item quantity unit phone_known status name owes people left_out_no_phone_or_no_consent type kind list phone text id'),
 };
 const SIGNALS = new Set(['yesterday', 'month', 'order', 'sizes', 'lost', 'debts', 'tomorrow', 'goal']), WHOLE = new Set(['sizes', 'args']);

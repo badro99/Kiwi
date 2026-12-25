@@ -3,6 +3,8 @@
 
 /* Les heures presque aussi fortes que la meilleure (à 8 % près), quatre au plus. */
 export const strong = (f) => { const h = [...(f.hours || [])].sort((a, b) => b.amount - a.amount); return h.filter((x) => x.amount >= h[0].amount * 0.92).slice(0, 4); };
+/* Les trois heures les plus calmes, dans l'ordre de la journée ; l'heure qui vient de commencer ne compte pas. */
+export const calm = (f) => { const h = (f.hours || []).filter((x) => x.tickets).map((x, i) => ({ ...x, i })), low = [...h].sort((a, b) => a.amount - b.amount).slice(0, Math.min(3, Math.floor(h.length / 3))); return low.sort((a, b) => a.i - b.i); };
 /* Les trois mois les plus forts et les deux plus calmes, le mois en cours mis à part. */
 export const seasons = (f) => { const M = [...(f.months || [])].filter((x) => x.tickets).sort((a, b) => b.amount - a.amount); return { high: M.slice(0, 3), low: M.length > 5 ? M.slice(-2).reverse() : [] }; };
 /* Sur 100 de ventes sans TVA : où ils partent, ce qui reste. */

@@ -23,8 +23,10 @@ export function writer(lang = 'fr') {
   /* « 12.5 kg » écrit comme les autres nombres ; le jour de la semaine d'une date. */
   const qty = (t) => { const [v, ...r] = String(t == null ? '' : t).split(' '); return Number.isFinite(Number(v)) ? [n(Number(v), Number.isInteger(Number(v)) ? 0 : 1), ...r.map((w) => (lang === 'fr' && Number(v) > 1 && /^[a-zà-ÿ]{4,}$/.test(w) && !/[sxz]$/.test(w) ? w + 's' : w))].join(' ') : String(t); }, gap = (a, b) => span(a, b) - 1, wd = (iso) => DAYS[L][dow(iso)], sunday = (iso) => dow(iso) === 0;
   /* Une date avec son année ; une liste coupée qui finit par « 7 autres ». */
-  const dy = (iso) => `${d(iso)} ${String(iso || '').slice(0, 4)}`, some = (a, k, rest) => list(a.length > k + 1 ? [...a.slice(0, k), rest(a.length - k)] : a);
-  return { lang, qty, wd, gap, sunday, dy, some, m, e, n, p, d, list, cap: (s) => { const t = String(s || ''); return t.charAt(0).toUpperCase() + t.slice(1); }, month: (x) => monthName(x, L), name: (g, k) => nameOf(g, k, lang) };
+  const dy = (iso) => `${d(iso)} ${String(iso || '').slice(0, 4)}`, some = (a, k, rest, more = 0) => list(a.length + more > k + 1 ? [...a.slice(0, k), rest(a.length + more - Math.min(k, a.length))] : a);
+  /* « +5 % », « −2 MAD » : un écart, son signe et son unité dans la langue. */
+  const chg = (t) => { const v = parseFloat(t) || 0, x = /%/.test(t) ? p(Math.abs(v)) : m(Math.abs(v)); return (v < 0 ? '\u2212' : '+') + x; };
+  return { lang, chg, qty, wd, gap, sunday, dy, some, m, e, n, p, d, list, cap: (s) => { const t = String(s || ''); return t.charAt(0).toUpperCase() + t.slice(1); }, month: (x) => monthName(x, L), name: (g, k) => nameOf(g, k, lang) };
 }
 /* En lettres arabes, la virgule est « ، » ; celle d'un nombre (1,5) reste. */
 export const comma = (t, lang) => (lang === 'ar' || lang === 'dj' ? t.replace(/,(?=\s|$)/g, '،') : t);

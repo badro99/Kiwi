@@ -1,5 +1,5 @@
 /* Kiwi AI · الجملة الأولى بالعربية: تجيب عن السؤال المطروح، لا عن سؤال قريب منه. */
-import { strong, seasons, of100, kept, fixedCosts, targetPerDay, weekdayOf, refusedBill, promo, deadline, gains, teamByHours, counted } from './figures.mjs';
+import { strong, calm, seasons, of100, kept, fixedCosts, targetPerDay, weekdayOf, refusedBill, promo, deadline, gains, teamByHours, counted } from './figures.mjs';
 export default (u, by) => {
   const { m, e, n, p, d, name, list } = u, { s, when, by0, tickets, days, hr, late, due, row } = by;
   const P = (f) => `${when(f.period.name)}${f.period.in_progress ? ' إلى الآن' : ''}`, vat = (f) => (f.vat_included_pct ? ' بعد خصم الضريبة' : ''), visits = (k) => s(k, 'زيارة واحدة', 'زيارتان', 'زيارات', 'زيارة'), months = (k) => s(k, 'شهر واحد', 'شهرين', 'أشهر', 'شهرا'), sold = (k) => s(k, 'وحدة واحدة', 'وحدتين', 'وحدات', 'وحدة');
@@ -19,6 +19,7 @@ export default (u, by) => {
       discounts: (f) => (f.discounts ? `${P(f)}، بلغت التخفيضات التي منحتها **${m(f.discounts)}**، أي ${part(f.discounts, f)} من مبيعاتك.` : `${P(f)}، لا يوجد أي تخفيض.`),
       tips: (f) => (f.tips ? `${P(f)}، ترك الزبائن **${m(f.tips)}** بقشيشا، بمعدل ${m(f.tips / (f.tickets || 1))} للتذكرة.` : `${P(f)}، لا يوجد بقشيش مسجل في الصندوق.`),
       card: by1('card'), cash: by1('cash'),
+      calm: (f) => { const H = calm(f); if (!H.length) return ''; return `${P(f)}، ${H.length > 1 ? 'أهدأ الساعات عندك هي' : 'أهدأ ساعة عندك هي'} ${list(H.map((x) => `**${hr(x.name)}** (${m(x.amount)})`))}.${f.best ? ` وأقوى ساعة ${hr(f.best.name)} (${m(f.best.amount)}).` : ''}`; },
       hour: (f) => { const H = strong(f); if (!H.length) return ''; return `${P(f)}، ${H.length > 1 ? `أقوى الساعات عندك هي ${list(H.map((x) => `**${hr(x.name)}** (${m(x.amount)})`))}، وهي متقاربة جدا` : `أقوى ساعة عندك هي **${hr(H[0].name)}** بـ ${m(H[0].amount)}`}.${f.weakest && !f.period.in_progress ? ` وأهدأ ساعة ${hr(f.weakest.name)} (${m(f.weakest.amount)}).` : ''}`; },
       best: (f) => { const b = f.best; if (!b) return ''; return f.split === 'month' ? `أحسن شهر عندك هو **${u.month(b.name)}**: **${m(b.amount)}** في ${tickets(b.tickets)}. وأهدأ شهر ${u.month(f.weakest.name)} (${m(f.weakest.amount)}).` : f.split === 'day' ? `${P(f)}، أحسن يوم كان **${b.weekday} ${d(b.name)}**: **${m(b.amount)}** في ${tickets(b.tickets)}.${f.average_per_open_day ? ` اليوم العادي عندك ${m(f.average_per_open_day)}.` : ''}` : ''; },
       worst: (f) => { const b = f.weakest; if (!b || !/^(day|month)$/.test(f.split)) return ''; return f.split === 'month' ? `أضعف شهر عندك هو **${u.month(b.name)}**: **${m(b.amount)}**. والأحسن ${u.month(f.best.name)} (${m(f.best.amount)}).` : `${P(f)}، أضعف يوم كان **${u.wd(b.name)} ${d(b.name)}**: **${m(b.amount)}** في ${tickets(b.tickets)}.${f.average_per_open_day ? ` اليوم العادي عندك ${m(f.average_per_open_day)}.` : ''}`; },

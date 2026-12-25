@@ -11,26 +11,26 @@ import { say, sayRow, sayCause, writer } from '../core/say.mjs';
 import { nameOf } from '../core/names.mjs';
 import { callTools } from './net.mjs';
 import { asker } from './ask.mjs';
-import { shelf } from './shelf.mjs';
+import { shelf, shelfKey } from './shelf.mjs';
 
 const MON = { fr: ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], ar: ['يناير', 'فبراير', 'مارس', 'أبريل', 'ماي', 'يونيو', 'يوليوز', 'غشت', 'شتنبر', 'أكتوبر', 'نونبر', 'دجنبر'] };
 class KiwiAi extends HTMLElement {
   constructor() { super(); this.root = this.attachShadow({ mode: 'open' }); this.mem = { talk: null }; this.asker = asker(this); this.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; e.stopPropagation(); if (this.k.classList.contains('menu')) this.menu(false); else this.close(); }); }
   /* o : { merchant, account, person, lang, dark, who, today, fetch, call } */
   open(o = {}) {
-    const was = this.o; this.o = { ...this.o, ...o }; if (was && ['merchant', 'account', 'person', 'lang'].some((k) => was[k] !== this.o[k])) this.forget(); const lang = ['fr', 'en', 'ar'].includes(this.o.lang) ? this.o.lang : 'fr', u = writer(lang), w = words(lang), self = this;
+    const was = this.o; o = this.o = { ...this.o, ...o }; if (was && ['merchant', 'account', 'person', 'lang'].some((k) => was[k] !== this.o[k])) this.forget(); const lang = ['fr', 'en', 'ar'].includes(this.o.lang) ? this.o.lang : 'fr', u = writer(lang), w = words(lang), self = this;
     const x = this.x = {
       lang, u, w, cur: lang === 'ar' ? 'درهم' : 'MAD', who: this.o.who || '', today: this.o.today || new Date().toISOString().slice(0, 10),
       mon: (k) => MON[lang][+String(k).slice(5, 7) - 1] || k, day: (iso) => u.d(iso),
       say: (tool, r) => say(tool, r, lang), signalText: (r) => sayRow(r, lang), signal: (r, i) => signalRow(r, x, i === 0), cause: (k) => sayCause(k, lang),
       owed: (r) => { const k = r.key || r.what, a = nameOf('due', k, lang), b = nameOf('cat', k, lang); return a !== k ? a : b !== k ? b : cap(r.what); },
-      call: (calls, l = lang) => (self.o.call ? self.o.call(calls, l) : callTools(self.o, calls, l)), run: (name, args, label) => self.asker.direct(name, args, label), go: (v, arg) => self.go(v, arg), done: () => {}, copy: (t, el) => self.copy(t, el),
+      call: (calls, l = lang) => (o.call ? o.call(calls, l) : callTools(o, calls, l)), run: (name, args, label) => self.asker.direct(name, args, label), go: (v, arg) => self.go(v, arg), done: () => {}, copy: (t, el) => self.copy(t, el),
       proposal: (c) => self.proposal(c), whatsapp: (phone, text) => window.open('https://wa.me/' + String(phone || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(text), '_blank', 'noopener'), download: () => {}, openPage: () => {}, fixBill: () => {}, interview: () => h('div'),
     };
     this.draw(); this.go(this.o.view || 'home'); document.documentElement.classList.add('kiwi-ai-open'); return this;
   }
   /* Une autre boutique, un autre compte, une autre langue : rien de l'écran d'avant ne reste. */
-  forget() { this.asker.stop(); this.mem = { talk: null }; this.homeEl = this.tax = this.W = this.card = this.book = null; if (this.o) delete this.o.owner; }
+  forget() { this.asker.stop(); this.mem = { talk: null }; this.homeEl = this.tax = this.W = this.card = this.book = this.said = null; if (this.o) delete this.o.owner; }
   close() { this.asker.stop(); this.root.replaceChildren(); document.documentElement.classList.remove('kiwi-ai-open'); this.remove(); if (this.o.onclose) this.o.onclose(); }
   draw() {
     const x = this.x, rtl = x.lang === 'ar', style = h('style', null, CSS);
@@ -53,8 +53,8 @@ class KiwiAi extends HTMLElement {
     if (!this.homeEl) this.view.replaceChildren(h('div', { class: 'home' }, h('section', { class: 'hero sk' }, h('div', { class: 'glow' }), mark('work xl'))));
     else this.view.replaceChildren(this.homeEl);
     /* L'accueil et les noms de la boutique dans le même appel : la première question se lit sans attendre. */
-    const first = !this.W, [r, n] = await this.x.call(first ? [{ name: 'home' }, { name: 'words' }] : [{ name: 'home' }]); if (first && n && n.card) this.known(n.card);
-    if (r.card) { this.card = r.card; if (r.card.today) this.x.today = r.card.today; } this.drawPast(); if (this.k.dataset.view !== 'home') return;
+    const x = this.x, first = !this.W, [r, n] = await x.call(first ? [{ name: 'home' }, { name: 'words' }] : [{ name: 'home' }]); if (x !== this.x) return; /* la boutique a changé pendant l'attente : ces chiffres ne sont pas les siens */
+    if (first && n && n.card) this.known(n.card); if (r.card) { this.card = r.card; if (r.card.today) this.x.today = r.card.today; } this.drawPast(); if (this.k.dataset.view !== 'home') return;
     if (!r.card) { this.view.replaceChildren(h('div', { class: 'home' }, h('div', { class: 'card calm' }, icon('cloud_off'), h('span', null, this.x.w(r.ask === 'offline' ? 'offline' : 'failed')), btn(this.x.w('retry'), { cls: 'sm', onclick: () => this.home() })))); return; }
     this.homeEl = homeView(r.card, this.x); this.view.replaceChildren(this.homeEl);
   }
@@ -78,7 +78,7 @@ class KiwiAi extends HTMLElement {
 
   /* ── les conversations passées, sur cet appareil ── */
   menu(on) { this.k.classList.toggle('menu', on); if (on) { this.drawPast(); this.sync(); } }
-  get shelf() { const o = this.o, key = `kiwiAiTalks:${String(o.account || '').trim().toLowerCase()}:${o.merchant || ''}:${o.owner ? 'o' : 'm' + (o.person || '')}`; if (!this.book || this.book.key !== key) this.book = Object.assign(shelf(key), { key }); return this.book; }
+  get shelf() { const key = shelfKey(this.o); if (!this.book || this.book.key !== key) this.book = Object.assign(shelf(key), { key }); return this.book; }
   saved(T) { this.shelf.save(T); this.drawPast(); }
   drawPast() {
     if (this.o.owner == null && !this.o.call) return; const L = this.shelf.list(), cur = this.mem.talk && this.mem.talk.id, on = this.k.dataset.view === 'talk';

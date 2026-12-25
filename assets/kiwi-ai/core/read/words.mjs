@@ -115,7 +115,7 @@ const V = {
 
   /* ── faire ── */
   set: ['mets?|mettre|met|passe|passer|change\\w*|modifi\\w*|fixe\\w*|baisse\\w*|augmente\\w*|monte\\w*|set|put|make|update|raise|lower|increase|decrease|cut|bump|zid\\w*|n9es|na9es|nqes|bed+e?l|bdel|dir|rodd?|red|redd|7ett|khlli', 'دير|رد|بدل|زيد|نقص|حط|غير|غيري|اجعل|ارفع|رفع|خفض|زود|ضع|عدل|طلع|هبط|خلي'],
-  up: ['augment\\w*|hauss\\w*|monte\\w*|raise|increase|up|plus cher|zid\\w*|nzid|zadt?|ajoute\\w*|add|bump', 'زيد|نزيد|زدت|زدنا|ارفع|رفع|رفعت|ازيد|طلع|نطلع|طلعت|زياده'],
+  up: ['augment\\w*|hauss\\w*|monte\\w*|raise|increase|up|plus cher|zid\\w*|nzid|zadt?|zedt?|zdt|nzidou|ajoute\\w*|add|bump', 'زيد|نزيد|زدت|زدنا|ارفع|رفع|رفعت|ازيد|طلع|نطلع|طلعت|زياده'],
   lower: ['baiss\\w*|dimin\\w*|redui\\w*|lower|reduce|decrease|cut|drop|moins cher|n9es|na9es|nna9es|n9est|n9ass|enleve \\d|retire \\d', 'نقص|ننقص|نقصت|خفض|اخفض|خفضت|هبط|نهبط'],
   promo: ['promos?|promotions?|soldes?|solder|solde|remise|reduction|rabais|discount|sale price|clearance|promosyon|solds?', 'بروموسيون|البروموسيون|تخفيض|صولد|الصولد|عرض|تنزيل|تخفيضات'],
   remove: ['retir\\w*|enlev\\w*|supprim\\w*|cach\\w*|masqu\\w*|desactiv\\w*|otes?|oter|remove|hide|take off|delete|disable|drop|86|7ey+e?d|7iy+e?d|7ay+e?d|7yed|7yd|mse7|msa7', 'حيد|نحيد|احيد|احذف|حذف|احذفه|مسح|امسح|نمسح|خبي|اخف|شيل|زول|نزول|ازل|ازاله'],

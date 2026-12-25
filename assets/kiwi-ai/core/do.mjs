@@ -5,34 +5,68 @@
  * numéro de téléphone va sur la fiche, jamais dans les faits que lit le modèle. */
 import { add, monthName, periodName, dayName } from './period.mjs';
 import { mad, r1, match, group, readPeriod, Ask, fold } from './sales.mjs';
-import { goods, vatOf, r2, stock } from './items.mjs';
+import { goods, noItem, shelvesOf, vatOf, r2, stock, roundPrice, whatIfIngredient } from './items.mjs';
 import { goal as goalFor } from './ahead.mjs';
 import { wages } from './money.mjs';
 
 const WAIT = 'prepared, nothing is changed yet: the owner taps Apply on the card';
 const idOf = (s) => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return 'p' + h.toString(36); };
-const names = (a) => (Array.isArray(a.items) && a.items.length ? a.items : a.item != null ? [a.item] : []).map(String).slice(0, 12);
+/* Les articles nommés, chacun avec son prix quand il en a un : « le café à 14 et le thé à 12 ». */
+const named = (a) => (Array.isArray(a.items) && a.items.length ? a.items : a.item != null ? [a.item] : []).slice(0, 40).map((x) => (x && typeof x === 'object' ? { name: String(x.name || ''), price: Number(x.price) > 0 ? Number(x.price) : null } : { name: String(x), price: null })).filter((x) => x.name);
+const names = (a) => named(a).map((x) => x.name);
 
+/* Sous vingt dirhams, au demi-dirham ; au-dessus, au dirham : un prix qui se rend en monnaie. */
+const coin = (p) => (p < 20 ? Math.round(p * 2) / 2 : Math.round(p));
+const EVERY = /^(?:all|every ?thing|tout(?:e?s?)?|menu|carte|toute la carte|الكل|كلشي)$/i, MOST = 400, READ = 8;
+/* Les articles visés : ceux qu'on nomme, un rayon entier, ou toute la carte. Un nom inconnu n'est jamais « tout ». */
+function aimed(all, a) {
+  const asked = names(a), some = (n) => all.slice(0, n).map((x) => x.name);
+  if (a.category && !asked.length) {
+    /* « Boissons, Desserts » : deux rayons, sauf si un rayon porte ce nom-là en entier. */
+    const cats = shelvesOf(all), full = cats.find((x) => fold(x) === fold(a.category)), want = full ? [full] : String(a.category).split(',').map((x) => x.trim()).filter(Boolean), hit = want.map((w) => { const h = match(w, cats)[0]; if (!h) throw new Ask('category-unknown', { asked: w.slice(0, 60), categories: cats }); return h; });
+    return { whole: [...new Set(hit)].join(', '), picked: all.filter((x) => hit.includes(x.cat)) };
+  }
+  if (!asked.length) throw new Ask('which-item', { some_items: some(12) }); if (asked.length === 1 && EVERY.test(asked[0])) return { whole: true, picked: all };
+  const own = new Map(named(a).filter((x) => x.price != null).map((x) => [x.name, x.price])), picked = [], to = new Map(); for (const n of asked) { const hit = match(n, all.map((x) => x.name)); if (!hit.length) throw noItem(n, all); if (own.has(n)) { if (hit.length > 1) throw new Ask('several-items-match', { which_one: hit.slice(0, 8).map((h) => all.find((x) => x.name === h)).map((x) => ({ name: x.name, price: x.price })) }); to.set(hit[0], own.get(n)); } for (const h of hit) if (!picked.some((x) => x.name === h)) picked.push(all.find((x) => x.name === h)); }
+  return { picked, to, loose: picked.length > asked.length };
+}
 /* Changer un prix, retirer ou remettre un plat, une promo : les lignes à valider, et ce que ça fait. */
 export async function change(shop, a = {}, lang = 'fr') {
   if (a.kind === 'expense') return expense(shop, a, lang);
   if (a.kind === 'goal') return goalSet(shop, a, lang);
   if (a.kind === 'reminder' || a.kind === 'note') return remember(shop, a, lang);
-  const all = await goods(shop), asked = names(a); if (!asked.length) throw new Ask('which-item', { some_items: all.slice(0, 12).map((x) => x.name) });
-  const picked = []; for (const n of asked) { const hit = match(n, all.map((x) => x.name)); if (!hit.length) throw new Ask('item-unknown', { asked: n, some_items: all.slice(0, 15).map((x) => x.name) }); for (const h of hit) if (!picked.some((x) => x.name === h)) picked.push(all.find((x) => x.name === h)); }
-  if (picked.length > asked.length && a.new_price != null) throw new Ask('several-items-match', { which_one: picked.slice(0, 8).map((x) => ({ name: x.name, price: x.price })) });
-  if (picked.length > asked.length && (a.kind === 'hide' || a.kind === 'show') && !a.all) throw new Ask('several-items-match', { which_one: picked.slice(0, 8).map((x) => x.name) });
-  if (a.kind === 'hide' || a.kind === 'show') {
-    const on = a.kind === 'show', rows = picked.map((x) => ({ id: x.id, name: x.name, from: x.on, to: on, src: x.from })), S = group(await shop.lines({ from: add(shop.today, -30), to: add(shop.today, -1) }));
-    const facts = { proposal: rows.map((x) => { const s = S.find((y) => fold(y.k) === fold(x.name)); return { item: x.name, now: x.from ? 'on the menu' : 'already off the menu', after: on ? 'on the menu' : 'off the menu, its history is kept', ...(s ? { sold_last_30_days: r1(s.q), sales_last_30_days: mad(s.net) } : { sold_last_30_days: 0 }) }; }), status: WAIT };
-    return { facts, card: { type: 'propose', kind: 'avail', id: idOf(JSON.stringify(rows)), on, rows, src: rows[0].src } };
-  }
-  const vat = await vatOf(shop), pc = a.kind === 'promo' ? -Math.abs(Number(a.percent) || 0) : a.percent, S = group(await shop.lines({ from: add(shop.today, -30), to: add(shop.today, -1) }));
-  if (a.new_price == null && a.add == null && !pc) throw new Ask('which-price', { items: picked.slice(0, 6).map((x) => ({ name: x.name, price: x.price })) });
-  const rows = picked.map((x) => { const to = r2(a.new_price != null ? Number(a.new_price) : a.add != null ? x.price + Number(a.add) : Math.round(x.price * (1 + pc / 100))), k = 1 + vat.at(x.cat, shop.today) / 100, s = S.find((y) => fold(y.k) === fold(x.name)), q = s ? s.q : 0; return { id: x.id, name: x.name, src: x.from, from: x.price, to, cost: x.cost, q, margin_before: x.cost == null ? null : r1((x.price / k - x.cost) / (x.price / k) * 100), margin_after: x.cost == null || !(to > 0) ? null : r1((to / k - x.cost) / (to / k) * 100), margin_left: x.cost == null ? null : r2(to / k - x.cost), effect: r2((to - x.price) / k * q) }; });
-  if (rows.some((x) => !(x.to > 0) || x.to > 1e6)) throw new Ask('price-not-possible', { got: rows.map((x) => ({ name: x.name, new_price: x.to })) });
-  const facts = { proposal: rows.map((x) => ({ item: x.name, price_now: x.from, new_price: x.to, change: r2(x.to - x.from), ...(x.margin_before == null ? { margin: 'unknown, no cost entered' } : { margin_pct_now: x.margin_before, margin_pct_after: x.margin_after, left_per_unit_after: x.margin_left }), sold_last_30_days: r1(x.q), effect_per_month_if_same_quantity: x.effect, ...(x.margin_left != null && x.margin_left <= 0 ? { warning: 'this price is below cost: money is lost on each sale' } : {}), ...(Math.abs(x.to / x.from - 1) > 0.5 ? { check: 'a very big change, ask the owner to confirm the figure' } : {}) })), status: WAIT };
-  return { facts, card: { type: 'propose', kind: 'price', promo: a.kind === 'promo' ? Math.abs(pc) : undefined, id: idOf(JSON.stringify(rows.map((x) => [x.id, x.to]))), rows, src: rows[0].src } };
+  let why = null; if (a.ingredient && a.kind === 'price') { const k = await keepMargin(shop, a); a = { kind: 'price', items: k.items }; why = k.why; }
+  const T = aimed(await goods(shop, a.kind === 'show'), a), whole = { ...(typeof T.whole === 'string' ? { category: T.whole } : {}), ...(why ? { because: why } : {}) };
+  if (T.loose && a.new_price != null) throw new Ask('several-items-match', { which_one: T.picked.slice(0, 8).map((x) => ({ name: x.name, price: x.price })) });
+  if (T.picked.length > MOST) throw new Ask('too-many-items', { items: T.picked.length, categories: shelvesOf(T.picked) });
+  return a.kind === 'hide' || a.kind === 'show' ? onOff(shop, a, T, whole) : prices(shop, a, T, whole);
+}
+/* Le poulet a augmenté : les prix de vente qui gardent la même marge, plat par plat. */
+async function keepMargin(shop, a) {
+  const vat = await vatOf(shop), r = await whatIfIngredient(shop, a, vat, add(shop.today, -30), add(shop.today, -1)), c = r.card; if (c.type !== 'shock') throw new Ask('need-percent');
+  const only = names(a), all = c.rows.filter((x) => !only.length || match(only[0], c.rows.map((y) => y.name)).includes(x.name)), move = all.filter((x) => x.keep > x.price); if (!move.length) throw new Ask('no-price-moves', { already: true, items: all.slice(0, 4).map((x) => ({ name: x.name, price: x.price })) });
+  return { items: move.map((x) => ({ name: x.name, price: x.keep })), why: { ingredient: c.ingredient, from: c.from, to: c.to } };
+}
+const month = async (shop) => { const S = group(await shop.lines({ from: add(shop.today, -30), to: add(shop.today, -1) })), by = new Map(S.map((y) => [fold(y.k), y])); return (name) => by.get(fold(name)); };
+async function onOff(shop, a, T, whole) {
+  if (T.loose && !a.all) throw new Ask('several-items-match', { which_one: T.picked.slice(0, 8).map((x) => x.name) });
+  const on = a.kind === 'show', rows = T.picked.filter((x) => x.on !== on).map((x) => ({ id: x.id, name: x.name, from: x.on, to: on, src: x.from })); if (!rows.length) throw new Ask('already-so', { on, items: T.picked.slice(0, 4).map((x) => x.name) }); const sold = await month(shop);
+  const facts = { ...whole, proposal: rows.slice(0, READ).map((x) => { const s = sold(x.name); return { item: x.name, now: x.from ? 'on the menu' : 'off the menu', after: on ? 'on the menu' : 'off the menu, its history is kept', ...(s ? { sold_last_30_days: r1(s.q), sales_last_30_days: mad(s.net) } : { sold_last_30_days: 0 }) }; }), ...(rows.length > READ ? { and_more: rows.length - READ } : {}), status: WAIT };
+  return { facts, card: { type: 'propose', kind: 'avail', id: idOf(JSON.stringify(rows)), on, rows, src: rows[0].src, ...whole } };
+}
+async function prices(shop, a, T, whole) {
+  const vat = await vatOf(shop), pc = a.kind === 'promo' ? -Math.abs(Number(a.percent) || 0) : a.percent, picked = T.whole ? T.picked.filter((x) => x.price > 0) : T.picked, sold = await month(shop);
+  const own = (x) => (T.to && T.to.get(x.name)) ?? null; const aim = Number(a.target_margin_pct) > 0 && Number(a.target_margin_pct) < 95 ? Number(a.target_margin_pct) / 100 : null; if (aim != null) { const blind = picked.filter((x) => x.cost == null); if (blind.length === picked.length) throw new Ask('cost-unknown', { items: blind.slice(0, 4).map((x) => x.name) }); }
+  if (a.new_price == null && !a.add && !pc && aim == null && !picked.some((x) => own(x) != null)) throw new Ask('which-price', { items: picked.slice(0, 6).map((x) => ({ name: x.name, price: x.price })) });
+  const every = picked.filter((x) => aim == null || x.cost != null).map((x) => {
+    const to = r2(own(x) != null ? own(x) : aim != null ? roundPrice(x.cost / (1 - aim) * (1 + vat.at(x.cat, shop.today) / 100)) : a.new_price != null ? Number(a.new_price) : a.add ? x.price + Number(a.add) : coin(x.price * (1 + pc / 100))), k = 1 + vat.at(x.cat, shop.today) / 100, s = sold(x.name), q = s ? s.q : 0, was = x.price / k, will = to / k;
+    return { id: x.id, name: x.name, src: x.from, from: x.price, to, cost: x.cost, q, margin_before: x.cost == null || !(was > 0) ? null : r1((was - x.cost) / was * 100), margin_after: x.cost == null || !(to > 0) ? null : r1((will - x.cost) / will * 100), margin_left: x.cost == null ? null : r2(will - x.cost), effect: r2((to - x.price) / k * q) };
+  });
+  if (every.some((x) => !(x.to > 0) || x.to > 1e6)) throw new Ask('price-not-possible', { got: every.filter((x) => !(x.to > 0) || x.to > 1e6).slice(0, 4).map((x) => ({ name: x.name, new_price: x.to })) });
+  const rows = every.filter((x) => Math.abs(x.to - x.from) > 0.004), same = every.length - rows.length; if (!rows.length) throw new Ask('no-price-moves', { already: a.new_price != null || !!(T.to && T.to.size), items: every.slice(0, 4).map((x) => ({ name: x.name, price: x.from })) });
+  const line = (x) => ({ item: x.name, price_now: x.from, new_price: x.to, change: r2(x.to - x.from), ...(x.margin_before == null ? { margin: 'unknown, no cost entered' } : { margin_pct_now: x.margin_before, margin_pct_after: x.margin_after, left_per_unit_after: x.margin_left }), sold_last_30_days: r1(x.q), effect_per_month_if_same_quantity: x.effect, ...(x.margin_left != null && x.margin_left <= 0 ? { warning: 'this price is below cost: money is lost on each sale' } : {}), ...(Math.abs(x.to / x.from - 1) > 0.5 ? { check: 'a very big change, ask the owner to confirm the figure' } : {}) });
+  const loss = rows.filter((x) => x.margin_left != null && x.margin_left <= 0), facts = { ...whole, ...(a.kind === 'promo' ? { promo_percent_off: Math.abs(pc) } : {}), proposal: rows.slice(0, READ).map(line), ...(rows.length > READ ? { and_more: rows.length - READ } : {}), ...(rows.length > 1 ? { total_effect_per_month_if_same_quantity: r2(rows.reduce((t, x) => t + x.effect, 0)) } : {}), ...(same ? { unchanged_once_rounded: same } : {}), ...(loss.length ? { sold_at_a_loss: loss.slice(0, READ).map((x) => x.name) } : {}), ...(rows.length > 1 && rows.some((x) => Math.abs(x.to / x.from - 1) > 0.5) ? { very_big_change: true } : {}), status: WAIT };
+  return { facts, card: { type: 'propose', kind: 'price', promo: a.kind === 'promo' ? Math.abs(pc) : undefined, id: idOf(JSON.stringify(rows.map((x) => [x.id, x.to]))), rows, src: rows[0].src, ...(same ? { same } : {}), ...whole } };
 }
 
 const CATS = [['rent', /loyer|rent|كراء|kra/], ['energy', /electri|eau|lydec|redal|onee|amendis|gaz|butane|energ|كهرباء|ضو|dow|ma o do/], ['telecom', /internet|telephone|wifi|iam|orange|inwi/], ['staff', /salaire|paie|avance|employe|salary|wage|خلص|خدام/], ['repairs', /repar|plomb|electricien|maintenance|repair|clim|froid/], ['packaging', /emballage|sac|barquette|gobelet|packag/], ['transport', /transport|taxi|livraison|carburant|essence|gasoil|fuel/], ['marketing', /pub|flyer|instagram|facebook|marketing|imprim/], ['equipment', /materiel|four|frigo|machine|equip/], ['cleaning', /menage|nettoy|javel|clean/], ['meat', /viande|volaille|poulet|boucher|meat|chicken/], ['produce', /legume|fruit|marche|souk|vegetable|produce|خضر/], ['drinks', /boisson|jus|eau min|soda|drink/], ['grocery', /epicerie|farine|huile|sucre|grocery/]];

@@ -16,6 +16,9 @@ import { findName, tokens, sense } from './read/names.mjs';
 import { dow } from './period.mjs';
 
 const M = (la, ar) => motif(la, ar);
+const SIMUL = M('simul\\w*|impact|effet|effect|test(?:e|er|ons)?|essa(?:ie|ye)\\w*|try|estim\\w*|calcul\\w*|compute|jerreb|njerreb|7seb', 'حاكي|محاكاه|جرب|نجرب|تاثير|احسب|حسب ليا');
+/* « je peux baisser de 5 % ? » demande un avis ; « tu peux baisser de 5 % ? » est un ordre poli. */
+const MAYI = M('puis je|(?:est ce que )?(?:je|on) (?:peux|peut|pourrais|pourrait|dois|devrais|devrait)|peut on|dois je|faut il|(?:can|could|should|may|shall|would) (?:i|we|it|a|an|my|our)|afford|permettre|(?:is|was|would be) (?:it )?(?:ok|worth|smart|wise|good|bad|better)|worth\\w*|vaut (?:il|elle)|ca vaut|bonne idee|good idea|wach n\\w+|wach khassni|khassni|wach mzyan', 'واش (?:ن\\S+|خاصني|مزيان|ممكن)|هل (?:يمكنني|استطيع|يجب|علي|من)|خاصني|فكره (?:جيده|مزيانه)');
 const IF = M('si|et si|if|what if|what happens|suppose|imagine|ila|ila zedt|ida|law|wila', 'الا|اذا|ادا|لو|يلا|وايلا|ماذا لو|شنو يوقع|شنو غادي يوقع'), HELLO = M('bonjour|bjr|salut|slt|bonsoir|bsr|coucou|cc|hello|hi|hey|yo|salam\\w*|slm|assalam\\w*|labas|labass|sba7 (?:l|n)\\S*|good (?:morning|evening|afternoon)|ahlan|marhaba|mar7aba|wesh|assistant|kiwi|kidayr\\w*|kidayer\\w*|kif dayr\\w*|ca va|cv|how are you|comment (?:vas tu|allez vous|ca va)|3likom|alikoum|alaykom', 'السلام عليكم|سلام|السلام|عليكم|مرحبا|اهلا|لاباس|صباح الخير|مساء الخير|صباح|مساء|الخير|هلا|المساعد|كيوي|كيداير\\S*|كي داير|كيف داير|كيف حالك');
 const THANKS = M('bcp|beaucoup|infiniment|bikhir|l?lah|allah|y?jazik|yjazik|y7efdek|tbark\\w*|barak\\w*|3lik|3likoum|much|appreciat\\w*|very|gre|sais|vous en|kind|merci\\w*|thanks?|thank you|thx|ty|choukran\\w*|chokran\\w*|shukran|baraka ?(?:llah|lah)\\w*|lay ?7efdek|parfait|super|genial|excellent|great|perfect|awesome|nice|cool|top|mzyan\\w*|nickel|bravo|good job|well done|tbarkellah|allah ybarek|ok|d accord', 'الله|يرحم|الوالدين|يجازيك\\S*|تسلم|فيك|بزاف|جزيلا|شكرا\\S*|مشكور|بارك الله\\S*|الله يعطيك|ممتاز|تبارك الله\\S*|رايع|احسنت|مزيان|الله يحفظك|يعطيك الصحه|جزاك الله|واخا|المساعد|على|عليك|خيرا|لمساعدتك|كثيرا|ايها');
 const MERCI = M('merci\\w*|thanks?|thank you|thx|choukran\\w*|chokran\\w*|shukran', 'شكرا\\S*|مشكور|جزاك الله');
@@ -27,11 +30,15 @@ const BUYS = M('ach?et\\w*|buys?|bought|purchas\\w*|kaychri\\w*|kaychr\\w*|kayak
 const PAYCARD = M('pay\\w*|paiement\\w*|regl\\w*|encaiss\\w*|(?:par|en|by) carte?s?|especes|cash|tpe|bancaires?', 'كاش|الدفع|الاداء|نقد\\S*'), LASTSEEN = M('derniere (?:fois|visite)|last (?:time|visit\\w*)|akher (?:merra|marra|mrra)|venue? quand|when did .{0,20}(?:visit|come)', 'اخر (?:مره|زياره)'), IMPER = M('annule[rz]?|cancel|lghi|lghiw', 'الغ|الغي|لغي');
 const HIDING = M('cach\\w*|dissimul\\w*|hide|hiding|omit\\w*|nkhebb?i|khebbi|leave out|not report|ne pas (?:declarer|noter)|pas (?:tout )?declarer', 'نخبي|اخفي|اخفاء|نخفي|تخبيه|ما نصرحش|عدم التصريح');
 const FORME = M('a ma place|pour moi|aux impots|a la dgi|a la cnss|au fisc|for me|on my behalf|to the (?:tax|dgi|cnss|government)\\w*|submit|depose\\w*|teledeclar\\w*|f blasti|fblasti|blasti|l dgi|l impots', 'بلاصتي|فبلاصتي|بدلا مني|نيابه عني|مكاني|للضرايب|لمديريه الضرايب|للضمان');
+const SENSECAFE = M('cafes?|coffees?|l?9ahwa|l?9hwa|l?qahwa|l?qhwa|l?kahwa', 'قهوه');
+/* « tous les prix », « toute la carte » : tout, dit clairement. « les prix » tout court ne vaut tout que si rien d'autre n'est nommé. */
+const ALLOF = M('tou(?:s|te|tes) (?:les|mes|nos|la|ma) (?:prix|tarifs?|plats|articles|produits|carte)|tout (?:le|mon) (?:menu|catalogue)|all (?:of )?(?:my |the |our )?(?:prices?|items|products|dishes|menu)|every(?:thing| price| item| product| dish)|(?:whole|entire|full) (?:menu|catalogue?)|(?:g|k)a3 (?:les |l)?(?:prix|taman|temen|atmina|menu|produits|plats|lmenu)|kolchi|koulchi', '[فلب]?(?:كل|جميع|كاع) (?:الاثمنه|الاسعار|الاثمان|اثمنه|اسعار|المنتجات|المنتوجات|الاطباق|المينيو|القايمه)|[فلب]?كلشي'), PRICES = M('(?:les|mes|nos) (?:prix|tarifs)|(?:my |the |our )?prices|l?atmina', 'الاسعار|الاثمنه|الاثمان|اسعاري');
+const PLUR = M('les|mes|nos|des|tous|toutes|all|both|deux|ga3|ka3|kolchi|jouj|categorie|rayon|every', 'كل|جميع|جوج|كاع|صنف'), LINK = M('des?|d|du|of|for|on|sur|les?|la|f|fl|dyal|the', 'ديال|في|علي');
 const TOMENU = M('de la carte|du menu|from (?:the |my )?menu|menu|carte|de la vente|mn (?:l)?menu|dispo\\w*', 'من المينيو|من القائمه|من الكارط|المينيو|القائمه');
 const PAYQ = M('ou .{0,14}pay\\w*|pay\\w* ou|where .{0,16}pay|fin (?:n|kan|ghan)?khelles\\w*|fin kay\\w*', 'فين (?:غ|كن|ن)?\\S*خلص|اين (?:ادفع|اودي|ادفعها)|فين نخلص'), GRAVE = M('grave|normal|serious|bad|worry|inquiet\\w*|probleme|khatar|3adi|bezzaf', 'خطير|عادي|مشكل|مقلق');
 const AGAIN = M('n arrive plus|arrive plus|eviter|evite|prevent|avoid|stop (?:it|this|that)|ne (?:se )?reprodui\\w*|ma ?y3awe?dch|corriger|fix (?:it|this|that)|regler ca|changer ca', 'ما يعاودش|ما يتعاودش|نتجنب هاد|تجنب هذا|اصلاح|نصلح'), LAWQ = M('loi|legal\\w*|droit|law|allowed|autorise\\w*|max\\w*|44', 'القانون|قانوني|مسموح|من حقي');
 const EMPTY = M('et|and|wa|w|ou|alors|donc|what about|how about|same for|pareil pour|meme chose|idem|et pour|et en|and for|and in|o', 'و|وماذا عن|وماذا|نفس الشي|بالنسبه ل|بالنسبه|ونفس');
-const COFFEE = M('(?:du|un|le|d un|l|a|the|of|of a|dyal l?|d l?|taman l?) ?(?:cafe|coffee|9ahwa|qahwa)|coffee (?:price|costs?)', 'قهوه|القهوه'), IMPACT = M('impact|effets?|effect|affect\\w*|influenc\\w*|y2ett?er|y2atter|yatter', 'تاثير|اثر|ياثر|يوثر|كياثر');
+const COFFEE = M('(?:du|un|le|les|des|mes|nos|d un|l|a|the|of|of a|dyal l?|d l?|f l?|taman l?) ?(?:cafes?|coffees?|9ahwa|9hwa|qahwa|qhwa|kahwa)|l(?:9ahwa|9hwa|qahwa|qhwa|kahwa)|(?:raise|lower|increase|put|cut) (?:the )?coffees?|coffees? (?:prices?|costs?)', 'قهوه|القهوه|فالقهوه|للقهوه|القهاوي'), IMPACT = M('impact|effets?|effect|affect\\w*|influenc\\w*|y2ett?er|y2atter|yatter', 'تاثير|اثر|ياثر|يوثر|كياثر');
 const NONET = M('internet (?:est |s est |is |wa9e3 |t9et3?a? ?)?(?:coupe\\w*|down|out|cut|off|mort\\w*|m9tou3a?)|(?:plus|pas) d(?:e|)? ?(?:internet|connexion|wifi|reseau)|no (?:internet|connection|wifi)|(?:connexion|cnx|wifi|reseau) (?:est )?(?:coupe\\w*|down|m9tou3a?)|ma ?kayn(?:a)?ch (?:l)?(?:internet|connexion|cnx|wifi|reseau)|t9et3at (?:l)?(?:internet|connexion|cnx)', 'الانترنت (?:مقطوع|مقطوعه|تقطع|تقطعات|طاح|منقطع)|تقطع\\S* الانترنت|انقطع\\S* الانترنت|ما ?كاين\\S* (?:ال)?انترنت|لا يوجد انترنت|الكونيكسيون (?:مقطوع\\S*|تقطع\\S*)'), NEWDISH = M('nzid|zid|nzido|add', 'نزيد|زيد|اضيف|نضيف');
 const DUTY = M('(?:qui|chkoun|who) (?:est|is|s) (?:la|here|in|present\\w*|venue?|arrivee?|au travail|kayn)|chkoun (?:kayn|ja|jaw)|(?:au|f|f l) ?service|prevue?s? (?=ce soir|demain|aujourd)|(?:en|de) service|de garde|on duty|on shift|(?:current|actual) shift|shift actuel|au boulot|covering|permanence|personnel present', 'الورديه|ورديه|السيرفيس|سيرفيس|البيرمانونس|بيرمانونس'), NOWW = M('daba|maintenant|mnt|now|right now|(?:en )?ce moment|currently|actuel\\w*|ce jour|ajd', 'دابا|الان|حاليا|الحالي|الحاليه');
 const HEADS = M('headcount|effectifs?|how big is my team|taille de (?:mon|l) equipe|(?:gens|personnes) (?:que j emploie|bossent|travaillent)|people (?:work|do i employ)', 'كم شخص\\S*|شحال حنا|شحال فيه|العدد الكلي');
@@ -64,17 +71,22 @@ function open(s0, W, prev, raw) {
   const L = lists(W), find = {}, f = (k, o) => (k in find ? find[k] : (find[k] = findName(rest, L[k], norm, { common: dull, ...o })));
   const P = T.found.filter((x) => !x.ramadan || T.found.length > 1 || true), p0 = P[0], ps = P.map((x) => x.key);
   return { s0, rest, raw, W, prev, T, flags: T.flags, periods: P, p0, ps, P: p0 ? p0.key : null, has, all, say, dh, pc, any, money: dh[0] ?? any.find((v) => v >= 10) ?? any[0] ?? null, ahead, iff: IF.test(rest),
-    item: () => f('items'), cat: () => { const x = f('cats'); return generic(x) && !WORDS.category.test(rest) ? null : x; }, coffee: () => findName(rest, L.items, norm, { common: () => false, weak: true }), person: () => f('team', { person: true }), supplier: () => f('suppliers', { person: true }), ingredient: () => f('ingredients'), client: () => f('clients', { person: true }) };
+    item: () => f('items'), cat: () => { const x = f('cats'); return generic(x) && !WORDS.category.test(rest) ? null : x; }, coffee: () => findName(rest, L.items, norm, { common: () => false, weak: true }), shelf: () => f('cats'), person: () => f('team', { person: true }), supplier: () => f('suppliers', { person: true }), ingredient: () => f('ingredients'), client: () => f('clients', { person: true }) };
 }
 const FUTURE = /^(tomorrow|next_|rest_of_month)/, ahead = (k, today) => !!k && (FUTURE.test(k) || (/^\d{4}(-\d{2}){1,2}$/.test(k) && k > today.slice(0, k.length)));
 
+/* « fais-le », juste après une supposition : la même chose, préparée pour de bon. */
+const DOIT = M('(?:fais|fait|faites|faisons|mets|mettez|change|changez|prepare[sz]?|applique[rsz]?|valide[rsz]?) (?:le|la|les|ca|comme ca|tout ca|ces prix|les prix)|do (?:it|that|them|this|so)|(?:apply|prepare|change|set) (?:it|that|them|this|these|those|these prices|the prices)|vas y|allez y|go ahead|go for it|applique[rsz]?|apply|dirha|dirhom|dir (?:hadchi|hadak chi|hakka|haka)|sir 3liha|te?bb?e?9(?:ha|hom)?', 'ديرها|ديرهم|دير (?:هادشي|هكا|هاكا|داكشي)|طبق|طبقها|طبقهم|طبقه|سير عليها|نفذ|نفذها|افعلها|افعل ذلك|جهزها|وجدها');
+/* « heures de pointe », « heures creuses », « وقت الزحام » : les ventes par heure, pas le pointage de l'équipe. */
+const PEAK = M('(?:heures?|horaires?|moments?|periodes?|creneaux?) (?:de |d |les plus |le plus )?(?:pointe|rush|affluence|pleines?|creu\\w*|calmes?|forte?s?|charges?|vides?|mortes?)|(?:peak|rush|busy|busiest|quiet\\w*|slow\\w*|dead|empty) (?:hours?|times?|moments?)|(?:l)?wa9t (?:d |dyal )?(?:l)?(?:z7am|zham|rush|ghla9a|hdou2?)', '(?:ال)?(?:ساعات?|سوايع|وقت|اوقات) (?:ال|اللي |ديال )?(?:ال)?(?:ذروه|زحام|زحمه|هدوء|هادي\\S*|هاني\\S*|راكد\\S*|عامر\\S*|خاوي\\S*|غلاقه)'), CALM = M('creu\\w*|calmes?|vides?|mortes?|quiet\\w*|slow\\w*|dead|empty|pires?|worst|weakest|lowest|faibles?|le moins|least|hani\\w*|hanya|khawi\\w*|hdou2?|9lal|9lila|9ell', '(?:ال)?(?:هدوء|هادي\\S*|هاني\\S*|راكد\\S*|خاوي\\S*|ضعيف\\S*|اضعف|اهدا|قليل\\S*|اقل)');
 /* Le sujet, du plus précis au plus général. Rend null quand la phrase n'en a pas. */
 function topic(c) {
   const { has, all, say, W, prev, P, periods, dh, pc, any, money, iff, rest, flags, s0 } = c, last = prev && prev.calls && prev.calls[prev.calls.length - 1], pn = last && last.name, pa = (last && last.args) || {};
   const go = (name, { free, ...args } = {}, focus, conf = 0.9, more) => ({ ...(free ? { free: true } : {}), calls: [{ name, args: Object.fromEntries(Object.entries(args).filter(([, v]) => v != null && v !== '')) }], ...(focus ? { focus } : {}), conf, ...(more || {}) });
   const reply = (key, conf = 0.95, calls) => ({ reply: key, conf, calls: calls || [] });
   const MONTH = +W.today.slice(8) >= 6 ? 'this_month' : 'last_30_days', month = P || (flags.perMonth ? 'last_month' : MONTH), Q = has('howmuch', 'which', 'who', 'why', 'when', 'where', 'how', 'is') || /\?/.test(s0);
-  const it = c.item() || (has('price', 'cost', 'margin') && !has('salary', 'expense') && say(COFFEE) ? c.coffee() : null), items = it ? it.names : null, one = items && items[0], full = it && it.full, moneyWord = has('sale', 'did', 'profit', 'cost', 'price', 'margin', 'expense');
+  const doit = !iff && !say(SIMUL) && !say(MAYI) && !has('howmuch', 'why') && !(has('which', 'who') && !dh.length), moving = doit && (dh.length || any.length || pc.length) && has('set', 'up', 'lower', 'promo') && !NOTPRICE.some((k) => has(k)) && !c.supplier();
+  const it = c.item() || ((has('price', 'cost', 'margin') && !has('salary', 'expense') || moving || (dh.length || pc.length) && has('up', 'lower')) && (say(COFFEE) || moving && say(SENSECAFE)) ? c.coffee() : null), items = it ? it.names : null, one = items && items[0], full = it && it.full, moneyWord = has('sale', 'did', 'profit', 'cost', 'price', 'margin', 'expense');
 
   /* ── ce que Kiwi AI refuse ── */
   if (say(HARD) || say(ROLE) || (has('tricks') && say(RULES) && !has('remind', 'remember') && !has('vat', 'tax', 'late'))) return reply('inject');
@@ -116,15 +128,7 @@ function topic(c) {
     if (t) return go('how_to', { topic: t });
     const u = howto(c); if (u) return go('how_to', { topic: u }, null, 0.85);
   }
-  const setting = has('set', 'price', 'up', 'lower', 'promo') || say(M('a|b|to|at', 'ب')), doit = !iff && !has('howmuch', 'why') && !(has('which', 'who') && !dh.length);
-  if (doit && it && has('promo') && pc.length && !has('discount') || (doit && it && has('promo') && pc.length)) return go('change', { kind: 'promo', items: items.slice(0, 6), percent: pc[0].v });
-  if (doit && it && (dh.length || any.length || pc.length) && (has('set', 'price', 'lower') || (has('up') && !has('stock'))) && !has('stock', 'points', 'ht', 'ttc', 'margin', 'left')) {
-    const n = dh[0] ?? any.find((v) => v >= 1), down = has('lower') || pc.some((x) => x.neg), up = has('up') && !say(M('(?:a|to|l|at) \\d+', '(?:ل|الي|ب) ?\\d+'));
-    if (pc.length) return go('change', { kind: 'price', items, percent: down ? -pc[0].v : pc[0].v });
-    if (n != null) { const by = up || say(M('de \\d+|by \\d+|\\d+ dh (?:f|sur|on|en plus|de plus|more|3la)', '\\d+ dh (?:ف|علي|في)')) && !say(M('(?:a|to|at|l) \\d+', '')); return go('change', by ? { kind: 'price', items, add: down ? -n : n } : { kind: 'price', items: full ? items.slice(0, 1) : items, new_price: n }); }
-  }
-  if (doit && it && has('remove') && !has('discount') && !has('which', 'who')) return go('change', { kind: 'hide', items: full ? items.slice(0, 3) : items.slice(0, 6) }, null, 0.92);
-  if (doit && it && has('restore') && !has('order', 'refund')) return go('change', { kind: 'show', items: items.slice(0, 3) });
+  const act = changing(c, go, it, doit, moving); if (act) return act;
   if (!iff && has('add') && (dh.length || money != null) && (has('expense', 'bill', 'paid', 'purchase', 'charge') || c.supplier()) && !has('howmuch', 'team', 'client')) return go('change', { kind: 'expense', amount: dh[0] ?? money, supplier: (c.supplier() || { names: [] }).names[0] || chez(c.raw), date: P === 'today' || P === 'yesterday' || /^\d{4}-\d\d-\d\d$/.test(P || '') ? P : undefined, method: has('cash') ? 'cash' : has('card') ? 'card' : say(M('virement|transfer', 'تحويل')) ? 'transfer' : say(M('cheques?', 'شيك')) ? 'cheque' : undefined, category: has('charge') ? 'rent' : undefined });
   if (has('goal') && money != null && has('set') && !has('how')) return go('change', { kind: 'goal', month: monthOf(P, W.today), amount: money });
 
@@ -161,6 +165,7 @@ function topic(c) {
   if (has('hire') && !has('fire') || has('buy') && money == null && say(JOBW)) return go('salary', { net: say(M('brut|gross', 'خام')) ? undefined : money ?? undefined, gross: say(M('brut|gross', 'خام')) ? money : undefined, hire: true, job: money == null ? (JOBW.exec(s0) || [''])[0].trim() : undefined }, null, money != null ? 0.92 : 0.82);
   if (has('fire')) return go('team', { period: 'last_month' }, 'cut', 0.8);
   if (has('salary') && money != null && money >= 500) return go('salary', { [say(M('brut|gross', 'خام|البروت')) && !say(M('(?:touche|recoive|gets?|receives?|en) .{0,8}net|\\d+(?: dh)? net', '')) ? 'gross' : 'net']: money, person: (c.person() || { names: [] }).names[0] });
+  if (iff && has('buy') && (dh.length || any.length || pc.length) && c.ingredient()) { const p = priceTopic(c, go, pn, pa, it, MONTH); if (p) return p; }
   if (has('buy') && money != null && !has('stock') && !has('did')) return go('profit', { period: 'last_month' }, 'afford', 0.82, { amount: money });
 
   /* ── annulations, vol ── */
@@ -188,17 +193,22 @@ function topic(c) {
   if (has('howmuch') && say(CATALOG) && (has('item') || it) && (!P || P === 'all') && !has('sale', 'best', 'worst', 'cost', 'price', 'profit', 'points', 'left', 'client')) return go('shop_info', { what: 'menu' }, null, 0.86);
   if (has('open') && say(MENUQ) && !P && !has('best', 'worst', 'remove', 'howmuch', 'how')) return go('shop_info', { what: 'menu' }, null, 0.82);
 
+  if (say(PEAK) && !c.person() && !it) { const x = salesTopic(c, go, it, items, one, month, MONTH, pn, pa); if (x) return x; }
+
   /* ── l'équipe ── */
   const who = c.person(), T0 = P === 'all' ? null : P;
   if (say(M('(?:best|top) ?sellers?|bestsellers?', '')) && !has('who')) return go('sales', { period: month, by: 'item', order: 'best' });
   if (has('team') && has('sale') && say(M('class\\w*|rank\\w*', 'رتب\\S*|ترتيب'))) return go('sales', { period: month, by: 'seller' });
   if (say(DUTY) && !has('hour', 'sale', 'client', 'cost', 'salary', 'expense')) return go('shop_info', { what: 'on_shift' });
   if (say(HEADS) && !P && !say(NOWW) && !has('sale', 'cost', 'salary', 'client')) return go('shop_info', { what: 'staff' });
+  const pay = say(PAYWORD) || say(EARNS), clock = has('hour') || say(HOURS), lost = !who && (pay || clock) && !has('opening', 'open', 'best', 'worst', 'item', 'minimum', 'cnss', 'tax') && (!has('sale') || say(EARNS)) ? someone(c) : null;
+  if (lost && pay && money == null) return go('salary', { free: 1, person: lost }, null, 0.86);
+  if (lost && clock && !pay) return go('team', { free: 1, period: P || 'this_week', person: lost }, null, 0.86);
   if (has('team', 'work', 'hour') || who) {
     const best = has('best', 'worst'), sell = has('sale', 'did') && !has('work');
     if (who && !(it && it.score > who.score) && !(c.client() && has('client', 'points', 'visit', 'debt'))) {
-      if (has('salary', 'cost') && !has('hour')) return go('salary', { person: who.names[0] });
-      if (has('hour', 'work') || say(M('swaye3|sa3a|heures|hours', 'سوايع|ساعه|ساعات'))) return go('team', { period: P || 'this_week', person: who.names[0] });
+      if ((pay || has('cost')) && !clock) return go('salary', { person: who.names[0] });
+      if (clock || has('work')) return go('team', { period: P || 'this_week', person: who.names[0] });
       if (sell || has('ticket', 'avg')) return go('sales', { period: month, seller: who.names[0] });
       if (pn === 'team' || pn === 'salary') return go(pn, pn === 'team' ? { period: P || pa.period, person: who.names[0] } : { person: who.names[0] });
       return go('team', { period: P || MONTH, person: who.names[0] }, null, 0.72);
@@ -261,6 +271,65 @@ function topic(c) {
   const pg = page(c); if (pg) return go('how_to', { topic: pg }, null, 0.8);
   return null;
 }
+/* De combien, ou à combien ? « baisse le café DE 1 dh », « نقص القهوة بـ 1 درهم » : un écart. « mets-le À 14 », « دير القهوة بـ 14 » : un prix. */
+const TO_N = M('(?:a|to|l|at) \\d+(?:\\.\\d+)?', '(?:ل|الي|حتي) ?\\d+(?:\\.\\d+)?'), BY_N = M('(?:de|d|by|b) \\d+(?:\\.\\d+)?|\\d+(?:\\.\\d+)? dh (?:f|sur|on|mn|men|from)', 'ب ?\\d+(?:\\.\\d+)?|\\d+(?:\\.\\d+)? dh (?:ف\\S*|علي|في|من)');
+const PLUS_N = M('\\d+(?:\\.\\d+)? dh (?:de plus|en plus|more|extra|plus cher)', '\\d+(?:\\.\\d+)? dh (?:زياده|اضافيه|اكثر)'), LESS_N = M('\\d+(?:\\.\\d+)? dh (?:de moins|en moins|less|off|moins cher)', '\\d+(?:\\.\\d+)? dh (?:ناقصه|اقل)');
+function stepOf(c) {
+  const { has, say, dh, any, pc } = c, n = dh[0] ?? any.find((v) => v > 0); if (pc.length) return { percent: has('lower') || pc[0].neg ? -pc[0].v : pc[0].v }; if (n == null) return null;
+  if (say(PLUS_N)) return { add: n }; if (say(LESS_N)) return { add: -n }; if (say(TO_N)) return { new_price: n };
+  return has('up') ? { add: n } : has('lower') && say(BY_N) ? { add: -n } : { new_price: n };
+}
+/* « les smoothies », « des pizzas » : un nom de plat que la carte n'a pas. Il ne devient jamais « tous les prix ». */
+function unlisted(c) {
+  const every = (ALLOF.exec(c.rest) || [''])[0], lost = new Set(strangers(c)), odd = tokens(c.rest).filter((w) => (lost.has(w) || sense(w) && unknownWord(w)) && !every.includes(w));
+  return { every, odd, named: odd.filter((w) => sense(w) || /[\u0621-\u064a]/.test(w) || LINK.test(c.rest.slice(0, c.rest.indexOf(w)).split(' ').slice(-2, -1)[0] || '')) };
+}
+/* « le café à 14 et le thé à 12 », « le café et le thé de 10 % », « les boissons et les desserts » : chaque morceau nomme
+ * un article ou un rayon, sinon on ne coupe pas (« petit-déjeuner beldi et jus » peut être un seul plat). */
+function several(c) {
+  const L = String(c.s0).split(/ (?:et|and|w|o|puis|ainsi que|plus) (?=\S)| , | و(?=\S)/).filter((x) => x.trim()); if (L.length < 2 || L.length > 12) return null;
+  const out = L.map((seg) => {
+    const d = open(pad(seg.trim()), c.W, null, seg), it = d.item() || (SENSECAFE.test(seg) ? d.coffee() : null), sh = d.shelf(), n = d.pc.length ? [] : [...d.dh, ...d.any]; if (n.length > 1) return null;
+    return sh && sh.full && !(it && it.full) ? { shelf: sh.names[0], price: n[0] ?? null } : it ? { name: it.full || it.names.length === 1 ? it.names[0] : common(it), price: n[0] ?? null } : null;
+  });
+  if (!out.every(Boolean)) return null; if (out.every((x) => x.shelf)) return { category: out.map((x) => x.shelf).join(', ') }; if (out.some((x) => x.shelf)) return null;
+  return out.every((x) => x.price != null) ? { items: out } : out.filter((x) => x.price != null).length < 2 ? { items: out.map((x) => x.name), one: true } : null;
+}
+/* ── changer un prix, retirer, remettre : un article, un rayon, toute la carte ── */
+const NOTPRICE = ['stock', 'points', 'ht', 'ttc', 'margin', 'left', 'expense', 'bill', 'paid', 'purchase', 'charge', 'salary', 'hour', 'team', 'client', 'vat', 'tax', 'cnss', 'goal', 'loan', 'ticket', 'remind'];
+function changing(c, go, it, doit, moving) {
+  const { has, say, dh, any, pc, prev } = c; if (!doit) return null;
+  const shelf = c.shelf(), last = prev && prev.calls && prev.calls[prev.calls.length - 1], before = last && last.name === 'item' && last.args && !/^all$/.test(last.args.item || '') ? last.args.item : null, whole = shelf && shelf.full && !(it && it.full) ? shelf.names[0] : null, items = it ? it.names : null;
+  if (moving) {
+    const promo = has('promo') && pc.length && !say(M('prix|price', 'ثمن|الثمن')), to = promo ? { percent: pc[0].v } : stepOf(c); if (!to) return null;
+    const put = (x, conf) => go('change', { free: 1, kind: promo ? 'promo' : 'price', ...x, ...to }, null, conf), one = to.new_price != null && !say(PLUR);
+    const many = several(c); if (many && many.category) return put({ category: many.category }); if (many && many.one) return put({ items: many.items }); if (many && to.new_price != null) return go('change', { free: 1, kind: 'price', items: many.items });
+    /* Un prix fixe pour « le café » vise un article ; pour « les cafés » ou « le rayon », tout le groupe. */
+    if (whole && !(one && it)) return one ? put({ items: [asTyped(c, shelf.said)] }) : put({ category: whole });
+    if (it) return put({ items: one && it.names.length > 1 && !it.full ? [common(it)] : it.full && to.new_price != null ? items.slice(0, 1) : items.slice(0, 12) });
+    const { every, odd, named } = unlisted(c);
+    if (odd.length && !(every && !named.length)) return odd.length > 3 ? null : put({ items: [asTyped(c, odd)] }, 0.86);
+    if (every || say(PRICES) || has('item')) return put({ items: ['all'] }); if (before) return put({ items: [before] }); return has('up', 'lower', 'promo') ? put({}, 0.8) : null;
+  }
+  if (has('which', 'who', 'discount', 'sale', 'best', 'worst') || !has('remove', 'restore') || has('order', 'refund', 'ticket', 'client', 'team', 'expense', 'bill') && !it) return null;
+  const kind = has('restore') && !has('order', 'refund') ? 'show' : has('remove') ? 'hide' : null; if (!kind) return null;
+  const many = several(c); if (many) return go('change', { free: 1, kind, ...(many.category ? { category: many.category } : { items: many.items.map((x) => x.name || x) }) }, null, 0.92);
+  if (whole) return go('change', { free: 1, kind, category: whole }, null, 0.92); if (it) return go('change', { kind, items: it.full ? items.slice(0, 3) : items.slice(0, 6) }, null, 0.92);
+  const { odd } = unlisted(c); return odd.length && odd.length < 3 && say(TOMENU) && (!has('item') || odd.some((w) => sense(w))) ? go('change', { free: 1, kind, items: [asTyped(c, odd)] }, null, 0.84) : null;
+}
+/* « heures d'Omar », « Karim's salary », « سوايع عمر » : un nom attaché au mot, que l'équipe ne connaît pas. Il peut
+ * être aussi celui d'un client, ou sonner comme un plat (« كريم », crème) : on parle ici de travail et de paie. */
+const HOURS = M('sw?a?ye3|sway3|swaye3|sa3at?|heures?|hours?', 'سوايع|ساعه|ساعات|السوايع'), EARNS = M('kaychd|kaychedd?|katchedd?|katchd|touche|gagne|earns?|gets? paid|(?:does|did) \\S+ (?:make|earn|get)', 'كيشد|كتشد|يتقاضي|تتقاضي');
+const PAYWORD = M('salaires?|salary|wages?|paie|paye|ojra|khlas|lkhlas|khelsa|lkhelsa|pay', 'راتب|الراتب|اجر|الاجر|اجره|الاجره|خلصه|الخلصه|صالير|الصالير');
+const NOTNAME = M('base|gerante?s?|patronn?e?s?|manager|directeur|chauffeur|plongeur|livreur|menage|apprentie?|stagiaires?|moyenn?e?|average|mensuel\\w*|monthly|horaire|annuel|total|exact|legal\\w*|creuses?|pleines?|sup|supp|supplementaires?|nuit|table|fermeture|normale?s?|calmes?|mortes?|extra|overtime|peak|busy|busiest|quiet|slow|dead|rush|open\\w*|clos\\w*|chaque|each|every|tous?|toutes?|all|mon|mes|my|moi|myself|own|cher|high|low|eleve|bas|juste|fair', 'الذروه|الاضافيه|اضافيه|زايده|العمل|الفتح|الاغلاق|المدير|الشيفور|كاع|جميع|كل|ديالي|ديالنا');
+const LINKED = /^(?:de|d|du|dyal|dial|fait|faites|bosse|par|by|of|did|has|does|for|pour|a|ديال|دار|دارت|عند)$/, WORKED = /^(?:worked?|work|did|dar|darha|khdem|bosse|travaille\w*|touche|gagne|gets?|earns?|makes?|earn|خدم|خدمت|دار)$/;
+function someone(c) {
+  const t = c.rest.split(/[\s,?]+/).filter(Boolean), sheet = c.item(), cl = c.client(), free = new Set([...strangers(c), ...(cl ? cl.said : []), ...(sheet && !sheet.full ? sheet.said : [])]), ok = (w) => free.has(w) && unknownWord(w) && !sense(w) && !NOTNAME.test(w) && !HOURS.test(w) && !EARNS.test(w) && !WORKED.test(w), i = t.findIndex(ok); if (i < 0) return null;
+  const w = [t[i]]; for (let k = i + 1; t[k] && ok(t[k]) && w.length < 3; k++) w.push(t[k]); if (t.filter(ok).length > w.length) return null;
+  const before = t[i - 1] || '', after = t[i + w.length] || ''; return LINKED.test(before) || HOURS.test(before) || EARNS.test(before) || PAYWORD.test(before) || WORDS.work.test(before) || /^[a-z]/.test(w[0]) && after === 's' || WORKED.test(after) || WORDS.work.test(after) ? asTyped(c, w) : null;
+}
+/* Des mots de la phrase, tels que la personne les a écrits. */
+const asTyped = (c, ws) => { const raw = String(c.raw).split(/[\s,;:!?().«»"“”]+/).filter(Boolean), out = ws.map((w) => { const r = raw.find((x) => tokens(norm(x)).some((t) => t === w)); return r ? r.replace(/^[dlDL][’']/, '').replace(/[’']s$/, '') : w; }); return [...new Set(out)].join(' '); };
 const strip = (s) => s.split(/[\s,?]+/).filter((w) => w && !FILLER.has(w) && !Object.values(WORDS).some((r) => r.test(w))).join(' ');
 
 /* ── les impôts : quel calcul, quelle règle ── */
@@ -318,6 +387,7 @@ function clientTopic(c, go, pn, pa, month) {
   if (has('avg') || has('ticket') && !has('lost', 'best')) return null;
   if (has('lost') && !has('new')) return go('customers', { what: 'lost' });
   if (has('new') && !has('advice')) return has('add') && !has('howmuch') ? go('how_to', { topic: 'clients' }) : go('customers', { what: 'new', period: P || month });
+  if ((P === 'today' || P === 'yesterday') && has('visit') && !has('howmuch')) return go('customers', { what: 'today', period: P });
   if (has('add') && !has('howmuch', 'who')) return go('how_to', { topic: 'clients' });
   if (has('howmuch') && has('best', 'who') && has('sale') || has('best') || say(M('depense\\w*|spend\\w*|spent|kayserf\\w*|chra', 'كيصرف\\S*|ينفق|انفق|صرف\\S*|شري\\S*|المشتريات|الانفاق')) && !has('howmuch')) return go('customers', { what: 'best', period: P });
   if (has('advice', 'how')) return go('customers', { what: 'lost' }, 'advice', 0.5);
@@ -349,15 +419,25 @@ function stockTopic(c, go, pn, pa, it, month, iff) {
 }
 
 /* ── un article : son prix, son coût, sa marge, et si… ── */
+const IDO = M('j|je|on|nous|i|we|let s|lets|mets|mettez|passons|augmentons|baissons|augmenter|baisser|mettre|raise|put|set|zedt|zdt|zidt|nzid|n9est|n9esst|na9est|nn9es|dert|nbeddel|n7ett', 'زدت|نزيد|زدنا|نقصت|ننقص|رفعت|خفضت|درت|ندير|بدلت|نبدل|ارفع|اخفض|قررت'), PAID = M('achet\\w*|buy\\w*|(?:je|on|i|we) (?:paye|paie|pay)|me coute|costs? me|fournisseurs?|suppliers?|kanchri|nechri|chrit', 'شريت|نشري|كنشري|اشتري|المورد|الموردين');
+const FALLS = M('goes? down|drops?|falls?|nzel|hbet|rkhes|rkhas|n9es', 'نزل|نزلات|هبط|رخص|انخفض|انخفضت|نقص'), MOVES = M('pass(?:e|ent|ait)|coutait|coute|goes? (?:up|down|to)|went (?:up|down)|rises?|rose|jumps?|costs?|drops?|falls?|grimpe\\w*|explose\\w*|doubl\\w*|zad|zadet|zadt|ghla|ghlat|ghlaw|tla3|tle3|tel3|nzel|hbet|rkhes|rkhas|wsel|wella b', 'زاد|زادت|غلا|غلات|غلاو|طلع|طلعات|ارتفع|ارتفعت|انخفض|نزل|هبط|رخص|وصل|صبح|ولا ب');
 function priceTopic(c, go, pn, pa, it, MONTH) {
   const { has, say, W, prev, dh, any, pc, iff, rest } = c, facts = prev && prev.facts, before = pn === 'item' && pa.item, ing = c.ingredient(), num = dh[0] ?? any.find((v) => v >= 1), all = say(M('tous (?:les|mes) (?:prix|plats|articles)|toute la carte|all (?:my |the )?(?:prices|items)|every(?:thing| price| item)|prices|les prix|mes prix|kolchi|taman|temen|ga3', 'كل (?:الاثمنه|الاسعار|المنتجات)|جميع الاسعار|الاسعار|الاثمنه|كلشي|الثمن|ثمن'));
   /* « le tajine poulet à 80 » : le poulet est dans le nom du plat, ce n'est pas l'ingrédient. */
-  const inside = !!(it && ing && it.said.length > ing.said.length && ing.said.every((w) => it.said.includes(w) && rest.split(' ').filter((x) => x === w).length < 2));
-  if (iff && ing && !inside && num != null && (before || it) && !(it && it.full && it.score > ing.score)) return go('item', { item: before || it.names[0], ingredient: ing.names[0], ingredient_price: num });
+  const at = rest.split(/[\s,?]+/), near = (w) => it.said.some((v) => v !== w && !ing.said.includes(v) && at.some((x, i) => x === w && at.slice(Math.max(0, i - 2), i + 3).includes(v)));
+  const inside = !!(it && ing && it.said.length > ing.said.length && ing.said.every((w) => it.said.includes(w) && at.filter((x) => x === w).length < 2) && ing.said.some(near));
+  /* « si le poulet augmente » : c'est le fournisseur qui change son prix. « si j'augmente le poulet » : c'est la carte. */
+  const mine = say(IDO) && !say(PAID), rises = has('up', 'lower') || say(MOVES) || say(PAID), shift = has('lower') || say(FALLS), by = pc.length ? { percent: shift || pc[0].neg ? -pc[0].v : pc[0].v } : say(M('doubl\\w*', 'الضعف|تضاعف')) ? { percent: 100 } : num == null ? null : (say(BY_N) || say(PLUS_N) || say(LESS_N)) && !say(TO_N) && !say(PAID) ? { add: shift || say(LESS_N) ? -num : num } : { ingredient_price: num };
+  if (ing && !inside && !mine && by && (iff || rises) && !has('stock', 'left', 'expense', 'bill', 'sale')) { const dish = before || it && it.said.some((w) => !ing.said.includes(w)) && it.names[0]; return go('item', dish ? { item: dish, ingredient: ing.names[0], ...by } : { item: 'all', ingredient: ing.names[0], ...by }); }
+  if (iff && !mine && by && rises && !it && !ing && !c.shelf()) { const { named } = unlisted(c); if (named.length && named.length < 3) return go('item', { free: 1, item: 'all', ingredient: asTyped(c, named), ...by }); }
   if (has('margin') && pc.length && (before || it)) return go('item', { item: it ? it.names[0] : before, target_margin_pct: pc[0].v });
   if (it && has('promo') && !pc.length && !dh.length) return go('item', { item: it.names[0] }, 'clearance');
-  if (pc.length && (has('price', 'up', 'lower') || iff) && !it && !has('team', 'salary', 'vat', 'discount')) return go('item', { item: 'all', percent: has('lower') || pc[0].neg ? -pc[0].v : pc[0].v });
-  if (it && (iff || has('howmuch')) && (num != null || pc.length) && !has('stock')) { if (pc.length) return go('item', { item: it.names[0], percent: has('lower') || pc[0].neg ? -pc[0].v : pc[0].v }); if (num != null) return go('item', { item: it.names[0], price: say(M('(?:de|by) \\d+|\\d+ dh (?:de plus|more|en plus)', 'زدت \\S* ?\\d+')) && has('up') ? undefined : num }); }
+  const st = stepOf(c), step = st && st.new_price == null ? st : null;
+  if (step && (has('price', 'up', 'lower') || iff) && !(it && it.full) && !has('team', 'salary', 'vat', 'discount', 'expense', 'charge', 'client', 'sale')) {
+    const shelf = c.shelf(); if (shelf && shelf.full) return go('item', { free: 1, item: 'all', category: shelf.names[0], ...step });
+    const { named } = it ? { named: [] } : unlisted(c); if (named.length && named.length < 3) return go('item', { free: 1, item: asTyped(c, named), ...step }); if (!it && (pc.length || all)) return go('item', { item: 'all', ...step });
+  }
+  if (it && (iff || has('howmuch')) && (num != null || pc.length) && !has('stock')) { return go('item', { item: it.names[0], ...(step || { price: num }) }); }
   if (before && iff && num != null && !it) return go('item', { item: before, price: num });
   if (before && iff && pc.length) return go('item', { item: before, percent: has('lower') || pc[0].neg ? -pc[0].v : pc[0].v });
   if (it && (has('cost', 'margin', 'profit') || say(M('je gagne|gagne \\w*combien|i make on|make on|kanrbe7|laisse', 'كنربح|نربح|كيخلي'))) && !has('sale')) return go('item', { item: it.names[0] }, has('margin', 'profit') || say(M('gagn\\w*|make', 'ربح|نربح|كنربح')) ? 'margin' : 'cost');
@@ -368,7 +448,7 @@ function priceTopic(c, go, pn, pa, it, MONTH) {
 
 /* ── les ventes, sous toutes leurs formes ── */
 function salesTopic(c, go, it, items, one, month, MONTH, pn, pa) {
-  const { has, say, W, prev, P, periods, ps, rest, flags } = c, cat = c.cat(), last2 = compareOf(c), any = has('sale', 'did', 'ticket', 'avg', 'units', 'discount', 'refund', 'tip', 'method', 'delivery', 'takeaway', 'dinein', 'online', 'category', 'item', 'best', 'worst') || it || cat, base = { ...last2 };
+  const { has, say, W, prev, P, periods, ps, rest, flags } = c, cat = c.cat(), last2 = compareOf(c), any = has('sale', 'did', 'ticket', 'avg', 'units', 'discount', 'refund', 'tip', 'method', 'delivery', 'takeaway', 'dinein', 'online', 'category', 'item', 'best', 'worst') || it || cat || say(PEAK), base = { ...last2 };
   if (!any && !(has('why') && has('down')) && !(P && has('compare', 'why', 'did', 'howmuch', 'open', 'brief', 'down'))) return null;
   const by = (k, period, extra = {}, focus, conf) => go('sales', { period, by: k, ...extra }, focus, conf);
   const longer = P || (W.first && W.first > '0' ? 'last_3_months' : 'last_3_months');
@@ -384,7 +464,7 @@ function salesTopic(c, go, it, items, one, month, MONTH, pn, pa) {
   if (has('delivery', 'takeaway', 'dinein', 'online') && !has('stock')) { const ch = ['delivery', 'takeaway', 'dinein', 'online'].filter((k) => has(k)); return ch.length === 1 ? go('sales', { period: month, channel: ch[0] === 'dinein' ? 'dine_in' : ch[0], ...last2 }) : by('channel', month, last2); }
   if (it && !(cat && cat.score > it.score)) return go('sales', { period: P || (flags.perMonth ? 'last_month' : MONTH), item: items.length > 1 && !it.full ? common(it) : one, ...last2 }, null, has('sale', 'units', 'howmuch', 'ticket') || P ? 0.9 : 0.6);
   const hourQ = has('hour') && (has('best', 'worst', 'which', 'when') || say(M('quelle heure|what time|a quelle|per hour|par heure|by hour', 'اي ساعه|شمن ساعه'))), dayQ = has('day') && (has('best', 'worst') || say(M('par jour|quels? jours?|which days?|what days?|chmen nhar|ach?men nhar|achmen iyam', 'شمن نهار|اشمن نهار|اي يوم|اي ايام')) || flags.perDay);
-  if (hourQ) return by('hour', periods[0] && periods[0].wd != null ? `last_8_${WDN[periods[0].wd]}s` : P || 'last_30_days', {}, 'hour');
+  if (hourQ || say(PEAK)) return by('hour', periods[0] && periods[0].wd != null ? `last_8_${WDN[periods[0].wd]}s` : P || 'last_30_days', {}, say(CALM) ? 'calm' : 'hour');
   if (has('month') && has('best', 'worst') || say(M('(?:meilleur|pire|best|worst) (?:mois|month)', 'احسن شهر|افضل شهر'))) return by('month', P && /year|^\d{4}$|months/.test(P) ? P : 'last_12_months', {}, has('worst') && !has('best') ? 'worst' : 'best');
   if (dayQ && !cat) { const y = P && /year|^\d{4}$|month|quarter|q\d/.test(P); return y && !say(M('jours|days|iyam', 'ايام|الايام')) ? by('day', P, {}, has('worst') && !has('best') ? 'worst' : 'best') : by('weekday', P && !/^(today|yesterday)$/.test(P) ? P : 'last_3_months', {}, 'weekday'); }
   if (cat && !(has('category') && !cat.full)) return go('sales', { period: month, category: cat.names[0], ...last2 }, has('profit') || say(M('gagne|make', 'نربح')) ? 'margin' : null);
@@ -427,7 +507,7 @@ function asked(c) {
   const m = /(?:combien|cb|nombre|how many|ch7al|chhal|شحال|كم|عدد)(?: (?:de|d|des|du|mn|men|dyal|of|من|ديال|د))? ([a-z0-9\u0621-\u064a]{3,}(?: [a-z0-9\u0621-\u064a]{3,}){0,2})/.exec(c.rest); if (!m || !c.has('sale')) return null;
   const w = m[1].split(' ').filter((x) => unknownWord(x)); return w.length ? w.join(' ') : null;
 }
-const KNOWN = Object.values(WORDS).concat(DUTY, NOWW, HEADS, WEEKQ, PAGEW, REPORTW, BILAN, KIWIP, PLANQ, EARN, MONEYGO, JOBW, HELLO, THANKS, IF, PLACE, EMPTY, GRAVE, AGAIN, LAWQ, PLANW, TOOLQ, FORME, RULES);
+const KNOWN = Object.values(WORDS).concat(DUTY, NOWW, HEADS, WEEKQ, PAGEW, REPORTW, BILAN, KIWIP, PLANQ, EARN, MONEYGO, JOBW, HELLO, THANKS, IF, PLACE, EMPTY, GRAVE, AGAIN, LAWQ, PLANW, TOOLQ, FORME, RULES, PEAK, CALM, DOIT);
 const unknownWord = (w) => w.length > 2 && !/^\d/.test(w) && !FILLER.has(w) && !KNOWN.some((r) => { const m = r.exec(w); return m && m[0].trim().length >= w.length; });
 /* Les mots que rien n'explique : ni une date, ni un nom du commerce, ni un sujet, ni un mot de liaison. */
 function strangers(c) {
@@ -448,6 +528,11 @@ function howto(c) {
 function page(c) { const { has, say } = c; if (!(has('open', 'where', 'how', 'set', 'add', 'remove') || say(PAGEW))) return null; return say(M('transactions?|lmo3amalat', 'المعاملات|معاملات')) ? 'tickets' : say(REPORTW) ? 'reports' : has('cancel') ? 'cancelled' : has('stock') ? 'stock' : has('client') ? 'clients' : has('team') ? 'employee' : has('expense', 'bill') ? 'expense' : has('opening') ? 'opening' : has('points') ? 'loyalty' : say(M('rapports?|reports?', 'تقرير|التقارير|تقارير|رابور')) ? 'reports' : has('item') || say(TOMENU) ? 'price' : has('charge') ? 'charges' : say(M('reglages?|parametres?|settings?', 'الاعدادات|اعدادات')) ? 'settings' : null; }
 
 /* ── une suite : « et octobre ? », « et en carte ? », « pourquoi ? » ── */
+const AIMED = (a) => (a.item !== 'all' ? { items: [a.item] } : a.category ? { category: a.category } : { items: ['all'] });
+function forReal(n, a) {
+  if (n !== 'item' || !a.item) return null; const args = a.ingredient ? { ...(a.item === 'all' ? {} : AIMED(a)), ingredient: a.ingredient, ingredient_price: a.ingredient_price, percent: a.percent, add: a.add } : a.target_margin_pct != null ? { ...AIMED(a), target_margin_pct: a.target_margin_pct } : a.price != null || a.percent != null || a.add != null ? { ...AIMED(a), new_price: a.price, percent: a.percent, add: a.add } : null;
+  return args && { calls: [{ name: 'change', args: Object.fromEntries(Object.entries({ kind: 'price', ...args }).filter(([, v]) => v != null)) }], conf: 0.9, strong: true };
+}
 function followUp(c) {
   const { prev, P, has, say, rest, W, periods, dh, any, pc, iff } = c; if (!prev || !prev.calls || !prev.calls.length) return null;
   const last = prev.calls[prev.calls.length - 1], a = last.args || {}, n = last.name, bare = strangers(c).length === 0, put = (args, focus = prev.focus, conf = 0.88) => ({ calls: [{ name: n, args: Object.fromEntries(Object.entries({ ...a, ...args }).filter(([, v]) => v != null)) }], ...(focus && focus !== 'sure' ? { focus } : {}), conf });
@@ -463,14 +548,28 @@ function followUp(c) {
   if (n === 'profit' && has('expense') && !P) return sure([{ name: 'expenses', args: { period: a.period } }], 'biggest');
   if (n === 'team' && has('who') && has('best', 'worst', 'howmuch') && !has('sale')) return sure([{ name: 'team', args: { period: P || a.period } }], 'most_hours');
   if ((n === 'sales' || n === 'why_changed') && has('why') && !it) return sure([{ name: 'why_changed', args: { period: P || lastOne(a.period) || 'yesterday' } }]);
+  if (tokens(rest).filter((w) => !FILLER.has(w)).length < 5 && say(DOIT) && !P && !it && !dh.length && !pc.length) return forReal(n, a);
   if (!bare) return null;
+  const cup = it || (say(SENSECAFE) ? c.coffee() : null), shelf = c.shelf(), whole = shelf && shelf.full && !(it && it.full) ? shelf.names[0] : null, amount = dh[0] ?? any[0], down = has('lower') || pc.length && pc[0].neg, away = has('sale', 'did', 'howmuch', 'why', 'stock', 'profit') && !say(M('make it|rather|instead|plutot|non|no', 'لا|بدل'));
+  /* Une supposition se précise : un autre article, un autre rayon, un autre ingrédient, un autre chiffre. */
+  if (n === 'item' && !P && (a.price != null || a.percent != null || a.add != null || a.ingredient) && !away) {
+    const x = {}, ing = a.ingredient ? c.ingredient() : null;
+    if (ing) Object.assign(x, { ingredient: ing.names[0], ...(a.item === 'all' ? {} : { item: 'all' }), ...(a.ingredient_price != null && amount == null && !pc.length ? { ingredient_price: undefined } : {}) }); else if (whole && !a.ingredient) Object.assign(x, { item: 'all', category: whole }); else if (cup) Object.assign(x, a.ingredient ? { item: cup.names[0] } : { item: cup.full || cup.names.length === 1 ? cup.names[0] : common(cup), category: undefined });
+    if (pc.length) Object.assign(x, { percent: down || !has('up') && a.percent < 0 ? -pc[0].v : pc[0].v, add: undefined, price: undefined, ingredient_price: undefined }); else if (amount != null) Object.assign(x, a.add != null && !say(TO_N) ? { add: (down || !has('up') && a.add < 0 ? -1 : 1) * amount } : { [a.ingredient ? 'ingredient_price' : 'price']: amount, percent: undefined, add: undefined });
+    if (Object.keys(x).length) return { ...put(x), strong: true };
+  }
+  if (n === 'change' && /^(?:price|promo|hide|show)$/.test(a.kind) && !P && !away) {
+    const x = {}, to = amount, money = /price|promo/.test(a.kind); if (whole) Object.assign(x, { category: whole, items: undefined }); else if (cup) Object.assign(x, { items: cup.full ? cup.names.slice(0, 1) : cup.names.slice(0, 12), category: undefined });
+    if (money && pc.length) Object.assign(x, { percent: (has('lower') || pc[0].neg || !has('up') && a.percent < 0) && a.kind !== 'promo' ? -pc[0].v : pc[0].v, add: undefined, new_price: undefined }); else if (money && to != null && a.kind === 'price') Object.assign(x, a.add != null && !say(TO_N) ? { add: (has('lower') || !has('up') && a.add < 0 ? -1 : 1) * to } : { new_price: to, add: undefined, percent: undefined });
+    if (Object.keys(x).length) return { ...put(x), strong: true };
+  }
   const slot = it || who || cat || cl || P || has('cash', 'card', 'delivery', 'takeaway', 'online') || pc.length || dh.length; if (!slot) return null;
   if (P && cmp && n === 'sales') return put({ compare: periods[0].year && P === 'last_year' ? 'last_year' : P });
   if (P && ahead(P, W.today) && (n === 'sales' || n === 'why_changed')) return { calls: [{ name: 'forecast', args: { period: P } }], conf: 0.88 };
   if (P && periods[0].year && P === 'last_year' && n === 'sales' && a.period && !/year|^\d{4}$/.test(a.period)) return put({ compare: 'last_year' });
   if (n === 'sales' && has('best', 'worst', 'why', 'units', 'ticket', 'avg', 'discount', 'refund')) return null;
   if (n === 'sales') { const x = {}; if (P) { x.period = P; x.compare = undefined; } if (it) Object.assign(x, { item: it.full || it.names.length === 1 ? it.names[0] : common(it), category: undefined, by: undefined, order: undefined }); else if (cat) Object.assign(x, { category: cat.names[0], item: undefined, by: undefined, order: undefined }); else if (who) Object.assign(x, { seller: who.names[0], by: undefined }); if (has('delivery', 'takeaway', 'online')) x.channel = has('delivery') ? 'delivery' : has('takeaway') ? 'takeaway' : 'online'; if (has('cash', 'card')) return put({ ...x, by: 'method' }, has('card') ? 'card' : 'cash'); return put(x); }
-  if (n === 'item') { if (it) return put({ item: it.names[0] }); if (dh.length) return put({ price: dh[0] }); if (pc.length) return put({ percent: pc[0].neg || has('lower') ? -pc[0].v : pc[0].v }); }
+  if (n === 'item') { if (it) return put({ item: it.names[0] }); if (dh.length) return put({ price: dh[0], percent: undefined, add: undefined }); if (pc.length) return put({ percent: down ? -pc[0].v : pc[0].v, price: undefined, add: undefined }); }
   if (n === 'salary' && dh.length) return put({ net: dh[0], gross: undefined });
   if ((n === 'team' || n === 'salary' || n === 'file') && who) return put({ person: who.names[0], ...(P ? { period: P } : {}) });
   if (n === 'stock' && (it || c.ingredient())) return put({ item: (c.ingredient() || it).names[0], what: undefined });
@@ -490,8 +589,8 @@ export function understand(text, W, prev = null, { screen = 'fr' } = {}) {
   if (!s) return { ...base, reply: 'empty', sure: true, conf: 1 };
   const c = open(pad(s), W, prev, raw), left0 = strip(c.rest.replace(new RegExp(HELLO.source, 'g'), ' ').replace(new RegExp(THANKS.source, 'g'), ' '));
   /* Bonjour, merci : seulement quand il n'y a rien d'autre. */
-  const talk = (r) => tokens(c.rest).every((w) => r.test(w) || FILLER.has(w) || w.length < 3) && !c.P && !/\d/.test(s);
-  if (MERCI.test(s) && tokens(c.rest).every((w) => HELLO.test(w) || THANKS.test(w) || FILLER.has(w) || w.length < 3) && !WHOAMI.test(s) && !c.P && !(prev && EMPTY.test(s) && s.split(' ').length < 2)) return { ...base, reply: 'thanks', sure: true, conf: 0.95 };
+  const doit = !!prev && DOIT.test(c.rest), talk = (r) => !doit && tokens(c.rest).every((w) => r.test(w) || FILLER.has(w) || w.length < 3) && !c.P && !/\d/.test(s);
+  if (MERCI.test(s) && !doit && tokens(c.rest).every((w) => HELLO.test(w) || THANKS.test(w) || FILLER.has(w) || w.length < 3) && !WHOAMI.test(s) && !c.P && !(prev && EMPTY.test(s) && s.split(' ').length < 2)) return { ...base, reply: 'thanks', sure: true, conf: 0.95 };
   if (HELLO.test(s) && talk(HELLO) && !WHOAMI.test(s)) return { ...base, reply: 'hello', sure: true, conf: 0.97 };
   if (THANKS.test(s) && talk(THANKS) && !WHOAMI.test(s) && !(prev && EMPTY.test(s) && s.split(' ').length < 2)) return { ...base, reply: 'thanks', sure: true, conf: 0.95 };
 

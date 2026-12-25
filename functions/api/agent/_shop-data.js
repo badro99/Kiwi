@@ -120,7 +120,11 @@ export async function openShop(env, merchant, { now = Date.now(), buckets } = {}
       FROM sales WHERE merchant = ? AND void_ts IS NOT NULL AND ts >= ? AND ts < ? GROUP BY id, COALESCE(method, '')`, merchant, start(from), start(addBusinessDays(to, 1))),
 
     doc: (feature) => once('d' + feature, async () => parse(((await rows('SELECT data FROM store_docs WHERE merchant = ? AND feature = ?', merchant, feature))[0] || {}).data, null)),
-    menu: () => once('menu', async () => { const d = parse(((await rows('SELECT data FROM menus WHERE merchant = ?', merchant))[0] || {}).data); return d && Array.isArray(d.items) ? d : null; }),
+    /* Un plat archivé n'est plus à la carte, mais ses ventes restent lisibles sous son nom (`old`). « Épuisé jusqu'à 18 h » finit à 18 h. */
+    menu: () => once('menu', async () => {
+      const d = parse(((await rows('SELECT data FROM menus WHERE merchant = ?', merchant))[0] || {}).data); if (!d || !Array.isArray(d.items)) return null;
+      const all = d.items.filter((i) => i && typeof i === 'object'); return { ...d, items: all.filter((i) => !i.archived).map((i) => (i.avail === false && i.availUntil > 0 && i.availUntil <= now ? { ...i, avail: true } : i)), old: all.filter((i) => i.archived).map((i) => i.name) };
+    }),
     catalog: () => once('catalog', () => soft(async () => { const r = await loadParts(db, merchant, await db.prepare('SELECT data FROM catalogs WHERE merchant = ?').bind(merchant).first()); return r && r.data ? parse(r.data) : null; }, null)),
     /* Le coût d'une unité, le même que dans les Rapports : { id: {…}, name: {…} } en dirhams. */
     unitCosts: () => once('uc', async () => { const o = { id: {}, name: {} }; for (const r of await costs()) if (r.k != null) (r.t === 'i' ? o.id : o.name)[r.t === 'i' ? r.i : r.n] = r.k; return o; }),

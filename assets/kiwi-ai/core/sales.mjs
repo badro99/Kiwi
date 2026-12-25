@@ -3,6 +3,10 @@
  * Chaque recherche rend { facts, card } : `facts` est ce que le modèle lit (peu de mots, des
  * montants en dirhams déjà calculés), `card` ce que l'écran dessine. Le modèle n'additionne rien. */
 import { period, against, periodName, list, dow, span, add, DAYS, monthEnd } from './period.mjs';
+import { sense as senseOf } from './read/names.mjs';
+import { letters } from './read/norm.mjs';
+
+const sense = (w) => senseOf(letters(w));
 
 export const mad = (cents) => Math.round(cents) / 100;
 export const pct = (a, b) => (b ? Math.round((a - b) / b * 1000) / 10 : null);
@@ -36,6 +40,8 @@ export function match(name, names) {
   const hits = all.map((n) => ({ n, k: words.filter((w) => fold(n).includes(w)).length })).filter((x) => x.k);
   const best = Math.max(0, ...hits.map((x) => x.k));
   if (best) return hits.filter((x) => x.k === best).map((x) => x.n);
+  /* le même mot dans une autre langue : « chicken », « قهوة » ; un mot connu qui n'y est pas n'est pas une faute de frappe. */
+  const ids = q.split(' ').map(sense).filter(Boolean); if (ids.length) { const S = all.map((n) => { const has = fold(n).split(' ').map(sense); return { n, k: ids.filter((x) => has.includes(x)).length }; }), top = Math.max(...S.map((x) => x.k), 0); return top ? S.filter((x) => x.k === top).map((x) => x.n) : []; }
   /* une ou deux lettres d'écart : « tajin poulé » */
   const near = all.map((n) => ({ n, d: Math.min(...fold(n).split(' ').map((w) => lev(w, q.split(' ')[0]))) })).filter((x) => x.d <= (q.length > 5 ? 2 : 1));
   return near.sort((a, b) => a.d - b.d).slice(0, 3).map((x) => x.n);
@@ -43,7 +49,7 @@ export function match(name, names) {
 function lev(a, b) { const d = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let p = i - 1; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return d[b.length]; }
 export async function soldNames(shop) {
   const m = await shop.menu(), c = m ? null : await shop.catalog(), out = [];
-  if (m) for (const i of m.items) out.push(i.name); if (c) for (const p of c.products || []) out.push(p.name);
+  if (m) for (const n of [...m.items.map((i) => i.name), ...(m.old || [])]) out.push(n); if (c) for (const p of c.products || []) out.push(p.name);
   for (const l of await shop.lines({ from: add(shop.today, -120), to: shop.today })) out.push(l.k);
   return [...new Set(out)];
 }
@@ -67,7 +73,7 @@ export async function sales(shop, a, lang = 'fr') {
   const filter = {}; let item = null, cat = null, who = null;
   if (a.item) { const m = match(a.item, await soldNames(shop)); if (!m.length) throw new Ask('item-not-sold', { asked: a.item }); item = m; }
   if (a.category) { const cats = [...new Set((await shop.lines({ from: add(shop.today, -120), to: shop.today })).map((l) => l.cat))], m = match(a.category, cats); if (!m.length) throw new Ask('category-unknown', { categories: cats }); cat = m[0]; }
-  if (a.seller) { const t = await shop.team(), m = match(a.seller, t.members.map((x) => x.name)); who = t.members.find((x) => x.name === m[0]); if (!who) throw new Ask('person-unknown', { team: t.members.map((x) => x.first) }); filter.seller = who.id; }
+  if (a.seller) { const t = await shop.team(), m = match(a.seller, t.members.map((x) => x.name)); who = t.members.find((x) => x.name === m[0]); if (!who) throw new Ask('person-unknown', { asked: a.seller, team: t.members.map((x) => x.first) }); filter.seller = who.id; }
   if (a.channel) filter.channel = a.channel === 'dine_in' ? 'dine-in' : a.channel;
   const cmp = a.compare === 'last_year' || a.compare === 'previous' || !a.compare ? against(p, shop.today, a.compare || 'previous') : readPeriod(shop, a.compare);
   /* On ne compare qu'à une période entière : la boutique ouverte en novembre ferait « 585 % de plus » que « l'année d'avant ». */

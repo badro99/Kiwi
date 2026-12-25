@@ -1,5 +1,5 @@
 /* Kiwi AI · the first sentence, in English. It answers the question that was asked, not the one next to it. */
-import { strong, seasons, of100, kept, fixedCosts, targetPerDay, weekdayOf, refusedBill, promo, deadline, gains, teamByHours, counted } from './figures.mjs';
+import { strong, calm, seasons, of100, kept, fixedCosts, targetPerDay, weekdayOf, refusedBill, promo, deadline, gains, teamByHours, counted } from './figures.mjs';
 export default (u, by) => {
   const { m, e, n, p, d, name, list } = u, { s, when, on, left, late, due, row } = by, low = (t) => (/^(VAT|CNSS|Kiwi)/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
   const P = (f) => `${when(f.period.name)}${f.period.in_progress ? ' so far' : ''}`, h = (x) => String(x).replace('h', ':00'), vat = (f) => (f.vat_included_pct ? ' once VAT is taken out' : '');
@@ -19,6 +19,7 @@ export default (u, by) => {
       discounts: (f) => (f.discounts ? `${P(f)}, you gave **${m(f.discounts)} in discounts**, or ${part(f.discounts, f)} of your sales.` : `${P(f)}, no discounts.`),
       tips: (f) => (f.tips ? `${P(f)}, your customers left **${m(f.tips)} in tips**, or ${m(f.tips / (f.tickets || 1))} a ticket.` : `${P(f)}, no tips recorded on the till.`),
       card: by1('card'), cash: by1('cash'),
+      calm: (f) => { const H = calm(f); if (!H.length) return ''; return `${P(f)}, ${H.length > 1 ? 'your quietest hours are' : 'your quietest hour is'} ${list(H.map((x) => `**${h(x.name)}** (${m(x.amount)})`))}.${f.best ? ` The busiest: ${h(f.best.name)} (${m(f.best.amount)}).` : ''}`; },
       hour: (f) => { const H = strong(f); if (!H.length) return ''; return `${P(f)}, ${H.length > 1 ? `your busiest hours are ${list(H.map((x) => `**${h(x.name)}** (${m(x.amount)})`))}, almost level` : `your busiest hour is **${h(H[0].name)}**: ${m(H[0].amount)}`}.${f.weakest && !f.period.in_progress ? ` The quietest: ${h(f.weakest.name)} (${m(f.weakest.amount)}).` : ''}`; },
       best: (f) => { const b = f.best; if (!b) return ''; return f.split === 'month' ? `Your best month: **${u.month(b.name)}**, **${m(b.amount)}** in ${s(b.tickets, 'ticket', 'tickets')}. The quietest: ${u.month(f.weakest.name)} (${m(f.weakest.amount)}).` : f.split === 'day' ? `${P(f)}, your best day was **${b.weekday} ${d(b.name)}**: **${m(b.amount)}** in ${s(b.tickets, 'ticket', 'tickets')}.${f.average_per_open_day ? ` A normal day makes ${m(f.average_per_open_day)}.` : ''}` : ''; },
       worst: (f) => { const b = f.weakest; if (!b || !/^(day|month)$/.test(f.split)) return ''; return f.split === 'month' ? `Your weakest month: **${u.month(b.name)}**, **${m(b.amount)}**. The best: ${u.month(f.best.name)} (${m(f.best.amount)}).` : `${P(f)}, your weakest day was **${u.wd(b.name)} ${d(b.name)}**: **${m(b.amount)}** in ${s(b.tickets, 'ticket', 'tickets')}.${f.average_per_open_day ? ` A normal day makes ${m(f.average_per_open_day)}.` : ''}`; },

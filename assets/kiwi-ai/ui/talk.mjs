@@ -38,6 +38,6 @@ export function talkView(x, old = null, shop = null) {
     };
     return me;
   }
-  for (const t of (old && old.turns) || []) { user(t.q); const a = answer(); a.say(t.text); (t.cards || []).forEach((c) => a.card(c)); a.done(null); keep(t); }
+  for (const t of (old && old.turns) || []) { user(t.q); const a = answer(); a.say(t.text); (t.cards || []).forEach((c) => a.card(c)); a.done(null); keep(t); const k = t.again && t.calls[t.calls.length - 1]; if (k) a.chips([{ label: x.w('again'), go: () => x.run(k.name, k.args, t.q) }]); }
   return T;
 }
