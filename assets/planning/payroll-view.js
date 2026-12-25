@@ -1,7 +1,7 @@
 /* Planning payroll-view. Exports: renderHoursPane, updateHourTotals, payTiles, payrollAccess, renderPayrollBody.
- * Reads injected helpers: AVATAR_COLORS, IC, Kiwi, buildPeriod, correctionsHtml, dateLocale, deferredMark, esc, fmtHours, fmtMad, fmtPay, fixLastDay, getFormer, getHours, getMembers, handlers, hourlyPayFor, initials, isRated, jobName, lastDayTag, live, memberFullName, pad, paidMembers, payCents, payrollFigures, periodNavigatorHtml, periodPillsHtml, render, renderPlanningPane, saveCustomTeams, shiftHours, svgIcon, t, teamKey, toISO, trLang.
+ * Reads injected helpers: AVATAR_COLORS, IC, Kiwi, buildPeriod, correctionsHtml, dateLocale, deferredMark, esc, fmtHours, fmtMad, fmtPay, fixLastDay, getFormer, getHours, getMembers, handlers, hourlyPayFor, initials, isRated, jobName, lastDayTag, live, memberFullName, pad, paidMembers, payCents, payrollFigures, periodNavigatorHtml, periodPillsHtml, rates, render, renderPlanningPane, saveCustomTeams, shiftHours, svgIcon, t, teamKey, toISO, trLang.
  * Reads window: KiwiConfig, KiwiVenue, __kiwiRole, __kiwiTeamV2. Mutable UI state is private to this factory. */
-export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correctionsHtml, dateLocale, deferredMark, esc, fmtHours, fmtMad, fmtPay, fixLastDay, getFormer, getHours, getMembers, handlers, hourlyPayFor, initials, isRated, jobName, lastDayTag, live, memberFullName, pad, paidMembers, payCents, payrollFigures, periodNavigatorHtml, periodPillsHtml, render, renderPlanningPane, saveCustomTeams, shiftHours, svgIcon, t, teamKey, toISO, trLang }) {
+export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correctionsHtml, dateLocale, deferredMark, esc, fmtHours, fmtMad, fmtPay, fixLastDay, getFormer, getHours, getMembers, handlers, hourlyPayFor, initials, isRated, jobName, lastDayTag, live, memberFullName, pad, paidMembers, payCents, payrollFigures, periodNavigatorHtml, periodPillsHtml, rates, render, renderPlanningPane, saveCustomTeams, shiftHours, svgIcon, t, teamKey, toISO, trLang }) {
   let payTab = 'planning';
   /* Onglet « Commissions » de la page Équipe (assets/planning/seller-commissions.js,
      rendu par renderCommissionsPane, appelé par team.js) : seulement avec
@@ -16,8 +16,8 @@ export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correc
   function commissionsView() {
     if (commissions) return commissions;
     commissions = commissionsWait;
-    import('./seller-commissions.js?v=4').then((m) => {
-      commissions = m.createSellerCommissions({ esc, fmtPay, trLang, render, slug: () => Kiwi?.__teamProfileCore?.teamSlug?.() || '', members: () => getMembers(teamKey(window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' })), saveMembers: saveCustomTeams, initials, avatarColors: AVATAR_COLORS, memberName: memberFullName, roleName: jobName, toast: (msg) => Kiwi?.toast?.(msg, { type: 'success' }), pickerMode: () => window.KiwiConfig?.features?.sellerPicker === true });
+    import('./seller-commissions.js?v=5').then((m) => {
+      commissions = m.createSellerCommissions({ esc, fmtPay, trLang, rates, render, slug: () => Kiwi?.__teamProfileCore?.teamSlug?.() || '', members: () => getMembers(teamKey(window.KiwiVenue?.getCurrentVenueData?.() || { type: 'restaurant' })), saveMembers: saveCustomTeams, initials, avatarColors: AVATAR_COLORS, memberName: memberFullName, roleName: jobName, toast: (msg) => Kiwi?.toast?.(msg, { type: 'success' }), pickerMode: () => window.KiwiConfig?.features?.sellerPicker === true });
       render();
     }).catch(() => { commissions = null; });
     return commissions;
@@ -272,7 +272,7 @@ export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correc
    * la tuile l'ajoute aussi, lue au même endroit, pour les mêmes salariés. Commerce sans
    * l'option : rien n'est lu. Tant que la lecture n'est pas faite, ou si elle échoue, la tuile
    * le dit au lieu d'afficher un total qui ne serait pas celui du relevé. */
-  const comCache = new Map();   // 'from|to' → { state: 'loading'|'ok'|'error', byId }
+  const comCache = new Map();   // 'from|to|taux de l'équipe' → { state: 'loading'|'ok'|'error', byId }
   const COM_COPY = { fr: { incl: (a) => 'dont ' + a + ' de commissions', wait: 'commissions en lecture', off: 'commissions non lues, le relevé les ajoutera' },
     en: { incl: (a) => 'including ' + a + ' of commissions', wait: 'reading commissions', off: 'commissions not read, the statement will add them' },
     ar: { incl: (a) => 'منها ' + a + ' عمولات', wait: 'قراءة العمولات', off: 'لم تُقرأ العمولات، سيضيفها الكشف' } };
@@ -280,7 +280,7 @@ export function createPayrollView({ AVATAR_COLORS, IC, Kiwi, buildPeriod, correc
     if (window.KiwiConfig?.features?.sellerCommissions !== true || !period?.days?.length) return null;
     const slug = Kiwi?.__teamProfileCore?.teamSlug?.() || '';
     if (!slug) return null;
-    const key = period.days[0] + '|' + period.days[period.days.length - 1];
+    const key = [period.days[0], period.days[period.days.length - 1], ...(members || []).map((m) => (+m.commissionRate || 0) + JSON.stringify(m.rateHistory || ''))].join('|');
     let entry = comCache.get(key);
     if (!entry) {
       entry = { state: 'loading' }; comCache.set(key, entry);

@@ -28,7 +28,7 @@
     return;
   }
   const scripts = [
-    'assets/pages-pro-office.js?v=60',
+    'assets/pages-pro-office.js?v=61',
     'assets/pages-pro.js?v=2338',
     'assets/pages-pro-boutique.js?v=105',
     'assets/inventory-scan.js?v=1',
@@ -75,9 +75,9 @@
     'assets/catalog-workspace.js?v=9',
     'assets/planning-core.js?v=16',
     'assets/team/catalog.js?v=2',
-    'assets/team.js?v=391',
-    'assets/team/profile-ui.js?v=47',
-    'assets/team-hours.js?v=69',
+    'assets/team.js?v=392',
+    'assets/team/profile-ui.js?v=49',
+    'assets/team-hours.js?v=70',
     'assets/team/job-labels.js?v=5',
     'assets/cancellation-history.js?v=4',
     'assets/cash-sessions.js?v=19',

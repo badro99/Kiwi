@@ -2,7 +2,7 @@
 //
 // Commissions vendeurs d'une période : pour chaque vendeur, ses tickets, ce qu'il
 // a encaissé, ce qui a été remboursé sur ses ventes, et sa commission au taux de
-// sa fiche Équipe. Les règles sont dans _commissions.js.
+// sa fiche Équipe, mois par mois. Les règles sont dans _commissions.js.
 //
 // `from` et `to` sont des JOURNÉES D'ACTIVITÉ incluses (la journée de la caisse,
 // coupure à 5 h par défaut), pour que la paie et la clôture comptent la même
@@ -79,22 +79,32 @@ export async function periodReport(request, env, merchant, fromDay, toDay) {
   const from = businessBoundary(fromDay, cutoff, zone);
   const to = businessBoundary(addBusinessDays(toDay, 1), cutoff, zone);
   const scope = [merchant, legacy || merchant];
+  /* Chaque mois d'activité de la période, et l'instant où commence chacun des suivants : `mo` est le rang du mois d'une
+     ligne. Un taux qui change au milieu d'un trimestre ne vaut que pour ses mois. */
+  const months = [];
+  for (let [y, m] = fromDay.split('-').map(Number), mo = fromDay.slice(0, 7); mo <= toDay.slice(0, 7);) {
+    months.push(mo); m += 1; if (m > 12) { m = 1; y += 1; }
+    mo = `${y}-${String(m).padStart(2, '0')}`;
+  }
+  const starts = months.slice(1).map((mo) => businessBoundary(mo + '-01', cutoff, zone));
+  const rank = (ts) => starts.map(() => `(${ts} >= ?)`).join(' + ') || '0';
+  const byMonth = (res) => ((res && res.results) || []).map((r) => ({ ...r, month: months[Number(r.mo) || 0] }));
 
   let sales, refunds;
   try {
     [sales, refunds] = await Promise.all([
       env.DB.prepare(
-        `SELECT seller_id, seller_name, COUNT(*) AS n, SUM(${MONEY}) AS cents FROM sales
+        `SELECT ${rank('ts')} AS mo, seller_id, seller_name, COUNT(*) AS n, SUM(${MONEY}) AS cents FROM sales
           WHERE merchant IN (?, ?) AND ts >= ? AND ts < ? AND void_ts IS NULL AND ${MONEY} > 0
-          GROUP BY seller_id, seller_name`
-      ).bind(...scope, from, to).all(),
+          GROUP BY mo, seller_id, seller_name`
+      ).bind(...starts, ...scope, from, to).all(),
       /* Le remboursement compte le jour où il est fait, sur le vendeur de la vente d'origine. */
       env.DB.prepare(
-        `SELECT s.seller_id, s.seller_name, SUM(COALESCE(a.amount_cents, a.amount * 100)) AS cents
+        `SELECT ${rank('a.ts')} AS mo, s.seller_id, s.seller_name, SUM(COALESCE(a.amount_cents, a.amount * 100)) AS cents
            FROM sale_audit a JOIN sales s ON s.merchant = a.merchant AND s.id = a.sale_id
           WHERE a.merchant IN (?, ?) AND a.action = 'refund' AND a.ts >= ? AND a.ts < ? AND s.void_ts IS NULL
-          GROUP BY s.seller_id, s.seller_name`
-      ).bind(...scope, from, to).all(),
+          GROUP BY mo, s.seller_id, s.seller_name`
+      ).bind(...starts, ...scope, from, to).all(),
     ]);
   } catch (_) {
     /* Une base d'avant les colonnes vendeur : il n'y a rien à attribuer. */
@@ -102,9 +112,9 @@ export async function periodReport(request, env, merchant, fromDay, toDay) {
   }
   const members = await readTeamMembers(env, merchant, { left: true });
   const report = commissionsReport({
-    sales: (sales && sales.results) || [],
-    refunds: (refunds && refunds.results) || [],
-    members,
+    sales: byMonth(sales),
+    refunds: byMonth(refunds),
+    members, months,
   });
   return { zone, cutoff, report };
 }

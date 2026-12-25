@@ -35,7 +35,7 @@ const STRINGS = {
     tickets: (n) => `${n} ticket${n > 1 ? 's' : ''}`, net: 'net', quiet: 'Pas encore de vente sur la période',
     refunded: (amt) => `${amt} remboursés déduits`,
     rate: 'Taux', rateOf: (name) => `Taux de commission de ${name}`,
-    commission: (amt, r) => `commission ${amt} · ${r} %`, unset: 'Donnez un taux', example: 'ex. 5', colRate: 'Taux', colSales: 'Ventes',
+    commission: (amt, r) => `commission ${amt} · ${r} %`, then: ' % puis ', unset: 'Donnez un taux', example: 'ex. 5', colRate: 'Taux', colSales: 'Ventes',
     pending: (who, amt) => `${who} · ${amt} pas encore comptés : taux manquant`, pendingMany: (n) => `${n} vendeurs`,
     fixPick: 'Pour qu’elles comptent : toucher le nom du vendeur avant d’encaisser.',
     fixCode: 'Pour qu’elles comptent : chaque vendeur saisit son code avant d’encaisser.',
@@ -48,6 +48,7 @@ const STRINGS = {
     how: 'Comment c’est calculé',
     howRules: [
       'Chaque vendeur touche son taux sur ce qu’il a encaissé pendant la période.',
+      'Un nouveau taux vaut à partir du mois que vous choisissez. Les mois d’avant gardent l’ancien.',
       'Un article rendu reprend la commission de qui l’avait vendu, même si c’est un autre qui l’a remboursé.',
       'Une vente annulée ne compte pas. Une vente réglée en avoir ne compte qu’une fois.',
     ],
@@ -71,7 +72,7 @@ const STRINGS = {
     tickets: (n) => `${n} ticket${n > 1 ? 's' : ''}`, net: 'net', quiet: 'No sales yet in this period',
     refunded: (amt) => `${amt} refunded, deducted`,
     rate: 'Rate', rateOf: (name) => `${name}’s commission rate`,
-    commission: (amt, r) => `commission ${amt} · ${r}%`, unset: 'Set a rate', example: 'e.g. 5', colRate: 'Rate', colSales: 'Sales',
+    commission: (amt, r) => `commission ${amt} · ${r}%`, then: '% then ', unset: 'Set a rate', example: 'e.g. 5', colRate: 'Rate', colSales: 'Sales',
     pending: (who, amt) => `${who} · ${amt} not counted yet: no rate`, pendingMany: (n) => `${n} sellers`,
     fixPick: 'To count them: tap the seller’s name before taking payment.',
     fixCode: 'To count them: each seller enters their code before taking payment.',
@@ -84,6 +85,7 @@ const STRINGS = {
     how: 'How it is worked out',
     howRules: [
       'Each seller earns their rate on what they took during the period.',
+      'A new rate applies from the month you choose. Earlier months keep the old one.',
       'A returned item takes the commission back from whoever sold it, even if someone else refunded it.',
       'A voided sale does not count. A sale paid with store credit counts once.',
     ],
@@ -107,7 +109,7 @@ const STRINGS = {
     tickets: (n) => `${n} ${n > 1 ? 'تذاكر' : 'تذكرة'}`, net: 'صافي', quiet: 'لا مبيعات بعد في هذه الفترة',
     refunded: (amt) => `خُصم منها ${amt} مرتجعات`,
     rate: 'النسبة', rateOf: (name) => `نسبة عمولة ${name}`,
-    commission: (amt, r) => `عمولة ${amt} · ${r}٪`, unset: 'حدّد النسبة', example: 'مثلاً 5', colRate: 'النسبة', colSales: 'المبيعات',
+    commission: (amt, r) => `عمولة ${amt} · ${r}٪`, then: '٪ ثم ', unset: 'حدّد النسبة', example: 'مثلاً 5', colRate: 'النسبة', colSales: 'المبيعات',
     pending: (who, amt) => `${who} · ${amt} لم تُحسب بعد: النسبة غير محدّدة`, pendingMany: (n) => `${n} بائعين`,
     fixPick: 'لكي تُحسب: المسي اسم البائع قبل الدفع.',
     fixCode: 'لكي تُحسب: يُدخل كل بائع رمزه قبل الدفع.',
@@ -120,6 +122,7 @@ const STRINGS = {
     how: 'كيف نحسبها',
     howRules: [
       'يأخذ كل بائع نسبته مما قبضه خلال الفترة.',
+      'النسبة الجديدة تُحتسب ابتداءً من الشهر الذي تختاره، والأشهر السابقة تبقى بالنسبة القديمة.',
       'إذا رُدّت قطعة، تُسترجع العمولة ممن باعها، ولو أرجع المال شخص آخر.',
       'البيعة الملغاة لا تُحسب، والبيعة المدفوعة برصيد المحل تُحسب مرة واحدة.',
     ],
@@ -168,6 +171,8 @@ const CSS = `
 .dash-equipe .kt-com-rate input:focus{outline:none;border-color:var(--atlas);box-shadow:0 0 0 3px rgba(11,110,79,.14)}
 .dash-equipe .kt-com-rate b{position:absolute;inset-inline-end:12px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:500;color:var(--n-500);pointer-events:none}
 [dir="rtl"] .dash-equipe .kt-com-rate input{padding:8px 12px 8px 26px}
+.dash-equipe .kt-com-ratecell{display:block;min-width:0}
+.dash-equipe .kt-com-since{display:block;margin-top:4px;font-size:11px;line-height:1.3;text-align:center;color:var(--n-500)}
 .dash-equipe .kt-com-dueline{margin:6px 0 0;font-size:15px;font-weight:600;color:var(--atlas);font-variant-numeric:tabular-nums}
 .dash-equipe .kt-com-due{text-align:end}
 .dash-equipe .kt-com-due b{display:block;font-size:17px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ink)}
@@ -213,24 +218,27 @@ function injectCss(doc) {
 }
 
 const rateOf = (m) => { const r = Number(m && m.commissionRate); return Number.isFinite(r) && r > 0 ? Math.min(100, r) : null; };
+const rule = () => globalThis.window.KiwiPayRule.rate;   // la règle du serveur (assets/team/pay-rule.js)
 const fmtRate = (r) => String(Math.round(r * 100) / 100);
 
-/* Le classement : les ventes du serveur, le taux de la fiche Équipe locale
-   (ce que le propriétaire vient de taper), plus les vendeurs avec un taux et
-   sans vente. Pur, testé par tools/seller-commissions-test.mjs. */
+/* Le classement : les ventes du serveur mois par mois, le taux de la fiche Équipe
+   locale chacun de ces mois (ce que le propriétaire vient de taper), plus les
+   vendeurs avec un taux et sans vente. Qui n'est plus dans l'équipe garde le
+   chiffre du serveur. Pur, testé par tools/seller-commissions-test.mjs et
+   tools/commission-history-test.mjs. */
 export function commissionBoard(report, members, nameOf = (m) => String((m && m.name) || '')) {
   const team = (Array.isArray(members) ? members : []).filter((m) => m && m.id && !m.deleted);
   const byId = new Map(team.map((m) => [String(m.id), m]));
+  const last = String((report && report.to) || '9999-12').slice(0, 7);
   const rows = (report && Array.isArray(report.sellers) ? report.sellers : []).map((s) => {
     const member = s.memberId ? byId.get(String(s.memberId)) || null : null;
-    const rate = member ? rateOf(member) : (s.rate == null ? null : Number(s.rate));
     const netCents = Number(s.netCents) || 0;
-    return { ...s, member, rate, netCents, commissionCents: rate == null ? null : Math.round(netCents * rate / 100) };
+    return { ...s, member, netCents, ...(member ? rule().commission(member, s.months || [{ month: last, netCents }]) : {}) };
   });
   for (const m of team) {
-    const rate = rateOf(m);
-    if (rate != null && !rows.some((r) => r.memberId === String(m.id))) {
-      rows.push({ key: 'm:' + m.id, memberId: String(m.id), name: nameOf(m), member: m, rate, inTeam: true, tickets: 0, salesCents: 0, refundCents: 0, netCents: 0, commissionCents: 0 });
+    const due = rule().commission(m, [{ month: last, netCents: 0 }]);
+    if (due.rate != null && !rows.some((r) => r.memberId === String(m.id))) {
+      rows.push({ key: 'm:' + m.id, memberId: String(m.id), name: nameOf(m), member: m, inTeam: true, tickets: 0, salesCents: 0, refundCents: 0, netCents: 0, ...due });
     }
   }
   /* Un vendeur sans taux et sans vente n'a rien à faire dans le classement. */
@@ -262,12 +270,13 @@ function onRateChange(e) {
   const input = e.target && e.target.closest ? e.target.closest('input[data-kt-com-rate]') : null;
   if (!input || !active) return;
   active.setRate(input.getAttribute('data-kt-com-rate'), input.value);
+  input.value = input.defaultValue;   // la page se redessine si le taux est enregistré ; sinon l'ancien revient
 }
 function onRateKey(e) {
   if (e.key === 'Enter' && e.target && e.target.matches && e.target.matches('input[data-kt-com-rate]')) e.target.blur();
 }
 
-export function createSellerCommissions({ esc, fmtPay, trLang, slug, render, fetchImpl, members, saveMembers, initials, avatarColors, memberName, roleName, toast, pickerMode }) {
+export function createSellerCommissions({ esc, fmtPay, trLang, slug, rates, render, fetchImpl, members, saveMembers, initials, avatarColors, memberName, roleName, toast, pickerMode }) {
   const cache = new Map();   // clé période → { state: 'loading'|'ok'|'error', data }
   const T = () => STRINGS[trLang()] || STRINGS.fr;
   const money = (c) => esc(fmtPay((Number(c) || 0) / 100)) + ' MAD';
@@ -302,10 +311,16 @@ export function createSellerCommissions({ esc, fmtPay, trLang, slug, render, fet
     const n = parseFloat(String(raw).replace(',', '.'));
     const rate = Number.isFinite(n) && n > 0 ? Math.min(100, Math.round(n * 100) / 100) : 0;
     if ((rateOf(m) || 0) === rate) return;
-    m.commissionRate = rate;
-    try { if (saveMembers) saveMembers(); } catch (_) {}
-    try { if (toast) toast(T().saved(nameOf(m), rate ? fmtRate(rate) : '')); } catch (_) {}
-    try { render(); } catch (_) {}
+    /* Depuis quel mois : la question est posée s'il y avait déjà un taux (team/leaving.js › askRate). La fiche est relue à
+       la réponse : une synchronisation a pu la remplacer entre-temps. */
+    rates.ask(m, rate, (from) => {
+      const now = team().find((x) => x && String(x.id) === String(id));
+      if (!now) return;
+      Object.assign(now, rule().set(now, { commissionRate: rate }, from));
+      try { if (saveMembers) saveMembers(); } catch (_) {}
+      try { if (toast) toast(T().saved(nameOf(now), rate ? fmtRate(rate) : '')); } catch (_) {}
+      try { render(); } catch (_) {}
+    });
   }
 
   const avatar = (m, name) => {
@@ -314,10 +329,14 @@ export function createSellerCommissions({ esc, fmtPay, trLang, slug, render, fet
     return `<span class="eq-av" style="background:${(avatarColors && (avatarColors[tone] || avatarColors.a)) || 'var(--atlas)'}">${esc(label)}</span>`;
   };
   const rateId = (m) => 'kt-com-r-' + String(m.id).replace(/[^A-Za-z0-9_-]/g, '_');
-  const rateBox = (m, name) => `<label class="kt-com-rate"><input type="number" inputmode="decimal" min="0" max="100" step="0.5" id="${esc(rateId(m))}"
+  /* Sous la case, « dès déc. 2026 » quand ce taux n'est pas celui de tous les mois de la période. */
+  let month = '';
+  const since = (m) => { const at = rates && month ? rates.since(m, month) : ''; return at ? `<small class="kt-com-since">${esc(at)}</small>` : ''; };
+  const rateBox = (m, name) => `<span class="kt-com-ratecell"><label class="kt-com-rate"><input type="number" inputmode="decimal" min="0" max="100" step="0.5" id="${esc(rateId(m))}"
       data-kt-com-rate="${esc(String(m.id))}" value="${rateOf(m) == null ? '' : esc(fmtRate(rateOf(m)))}" placeholder="${esc(T().example)}"
-      aria-label="${esc(T().rateOf(name))}"><b aria-hidden="true">%</b></label>`;
+      aria-label="${esc(T().rateOf(name))}"><b aria-hidden="true">%</b></label>${since(m)}</span>`;
 
+  const ratesOf = (r, t) => (r.rates && r.rates.length ? r.rates : [r.rate]).map(fmtRate).join(t.then);   // « 5 % puis 8 »
   function boardRow(r, i, top, t) {
     const name = r.member ? nameOf(r.member) : r.name;
     const width = top > 0 && r.netCents > 0 ? Math.max(2, Math.round(r.netCents / top * 100)) : 0;
@@ -327,12 +346,12 @@ export function createSellerCommissions({ esc, fmtPay, trLang, slug, render, fet
     /* Ce que le vendeur a fait entrer d'abord ; sa commission dessous. */
     const due = `<b>${money(r.netCents)}</b>` + (r.commissionCents == null
       ? (r.member ? `<label class="is-unset" for="${esc(rateId(r.member))}">${esc(t.unset)}</label>` : '')
-      : r.netCents ? `<span>${esc(t.commission(fmtPay(r.commissionCents / 100) + '\u00a0MAD', fmtRate(r.rate)))}</span>` : '');
+      : r.netCents ? `<span>${esc(t.commission(fmtPay(r.commissionCents / 100) + '\u00a0MAD', ratesOf(r, t)))}</span>` : '');
     return `<li class="kt-com-row${r.netCents ? '' : ' is-quiet'}${r.member && r.rate == null ? ' needs-rate' : ''}" data-kt-seller="${esc(r.key)}">
         ${avatar(r.member, name)}
         <div class="kt-com-who"><div class="kt-com-name">${esc(name)}${tag}</div><div class="kt-com-sub">${sub}</div>
           ${width ? `<div class="kt-com-bar" aria-hidden="true"><i style="width:${width}%"></i></div>` : ''}</div>
-        ${r.member ? rateBox(r.member, name) : `<span class="kt-com-sub" style="text-align:end">${r.rate == null ? '·' : esc(fmtRate(r.rate)) + ' %'}</span>`}
+        ${r.member ? rateBox(r.member, name) : `<span class="kt-com-sub" style="text-align:end">${r.rate == null ? '·' : esc(ratesOf(r, t)) + ' %'}</span>`}
         <div class="kt-com-due">${due}</div>
       </li>`;
   }
@@ -347,6 +366,7 @@ export function createSellerCommissions({ esc, fmtPay, trLang, slug, render, fet
     active = { setRate };
     const t = T();
     const from = period.days[0], to = period.days[period.days.length - 1];
+    month = from.slice(0, 7);
     const key = from + '|' + to;
     if (!cache.has(key)) load(key, from, to);
     const entry = cache.get(key) || { state: 'loading' };

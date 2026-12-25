@@ -1107,8 +1107,8 @@
                 ${edField(T, 'baseSalary', T.edSalary, `<span class="kt-ed-suffix">${edInput('number', 'baseSalary', m.baseSalary, '', 'min="0" step="50" inputmode="decimal"')}<i>${esc(T.edPerMonth)}</i></span>`)}
                 ${edField(T, 'hourlyRate', T.edHourly, `<span class="kt-ed-suffix">${edInput('number', 'hourlyRate', m.hourlyRate, '', 'min="0" step="0.5" inputmode="decimal"')}<i>${esc(T.edPerHour)}</i></span>`)}
                 ${edField(T, 'contractHours', T.edContractHours, `<span class="kt-ed-suffix">${edInput('number', 'contractHours', (+m.contractHours || 0) > 0 ? m.contractHours : '', '44', 'min="0" max="80" step="0.5" inputmode="decimal"')}<i>${esc(T.edPerWeek)}</i></span>`)}
-                ${window.KiwiConfig?.features?.sellerCommissions !== true ? '' : edField(T, 'commissionRate', T.edCommission, `<span class="kt-ed-suffix">${edInput('number', 'commissionRate', (+m.commissionRate || 0) > 0 ? m.commissionRate : '', '', 'min="0" max="100" step="0.5" inputmode="decimal"')}<i>${esc(T.edPctSales)}</i></span>`)}
                 ${leaving.payField(m)}
+                ${window.KiwiConfig?.features?.sellerCommissions !== true ? '' : edField(T, 'commissionRate', T.edCommission, `<span class="kt-ed-suffix">${edInput('number', 'commissionRate', (+m.commissionRate || 0) > 0 ? m.commissionRate : '', '', 'min="0" max="100" step="0.5" inputmode="decimal"')}<i>${esc(T.edPctSales)}</i></span>`) + leaving.rateField(m)}
               </div>
             </section>
 
@@ -1398,7 +1398,7 @@
       ? esc(fromISO(iso).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric' }))
       : notSet);
     const pay = (n, per) => ((+n || 0) > 0
-      ? `<span class="kt-pv-num">${esc(window.KiwiNumber?.format((+n), {}) ?? (+n).toLocaleString(dateLocale(), {}))} MAD <i>${esc(per)}</i></span>`
+      ? `<span class="kt-pv-num">${esc(window.KiwiNumber?.format((+n), {}) ?? (+n).toLocaleString(dateLocale(), {}))} <i>${esc(per)}</i></span>`
       : notSet);
     const row = (label, html) => `<div><dt>${esc(label)}</dt><dd>${html}</dd></div>`;
     const code = isCode(KiwiStaffCredential.canonicalCode(m)) ? KiwiStaffCredential.canonicalCode(m) : '';
@@ -1457,8 +1457,8 @@
                 ${row(T.edSalary, pay(m.baseSalary, T.edPerMonth))}
                 ${row(T.edHourly, pay(m.hourlyRate, T.edPerHour))}
                 ${(+m.baseSalary || 0) > 0 && (+m.hourlyRate || 0) > 0 ? row(T.edContractHours, `<span class="kt-pv-num">${esc(String(contractWeekHours(m)))} <i>${esc(T.edPerWeek)}</i></span>`) : ''}
-                ${window.KiwiConfig?.features?.sellerCommissions === true && (+m.commissionRate || 0) > 0 ? row(T.edCommission, `<span class="kt-pv-num">${esc(window.KiwiNumber?.format((+m.commissionRate), {}) ?? String(+m.commissionRate))} <i>${esc(T.edPctSales)}</i></span>`) : ''}
                 ${leaving.payPast(m, row)}
+                ${window.KiwiConfig?.features?.sellerCommissions === true && ((+m.commissionRate || 0) > 0 || leaving.ratePast(m, row)) ? row(T.edCommission, `<span class="kt-pv-num">${esc(window.KiwiNumber?.format((+m.commissionRate), {}) ?? String(+m.commissionRate))} <i>${esc(T.edPctSales)}</i></span>`) + leaving.ratePast(m, row) : ''}
               </dl>
             </section>
 

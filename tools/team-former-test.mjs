@@ -144,10 +144,10 @@ await ok('people removed before this change are not invented back', async () => 
 });
 await ok('a till sees neither the people who left, nor a pay history, nor a last day', async () => {
   const doc = await start();
-  await post({ ...doc, members: doc.members.map((m) => (m.id === 'amal' ? { ...m, payHistory: [{ before: '2026-11', baseSalary: 3000 }], lastDay: '2026-12-31' } : m)), former: [{ id: 'x', firstName: 'Xavier', baseSalary: 1, lastDay: '2026-10-01', at: 1 }] });
+  await post({ ...doc, members: doc.members.map((m) => (m.id === 'amal' ? { ...m, payHistory: [{ before: '2026-11', baseSalary: 3000 }], commissionRate: 8, rateHistory: [{ before: '2026-11', commissionRate: 5 }, { commissionRate: 8 }], lastDay: '2026-12-31' } : m)), former: [{ id: 'x', firstName: 'Xavier', baseSalary: 1, lastDay: '2026-10-01', at: 1 }] });
   const text = JSON.stringify((await read('till')).data);
   assert.ok(stored().accessEnds.amal);
-  for (const word of ['former', 'Xavier', 'payHistory', 'lastDay', 'accessEnds', 'baseSalary']) assert.ok(!text.includes(word), word);
+  for (const word of ['former', 'Xavier', 'payHistory', 'rateHistory', 'lastDay', 'accessEnds', 'baseSalary']) assert.ok(!text.includes(word), word);
   assert.ok(text.includes('Amal'));
 });
 

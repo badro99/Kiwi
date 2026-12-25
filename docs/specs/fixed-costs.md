@@ -68,6 +68,14 @@ writes (403). Only the owner session or a named operator reads and writes it.
   month, this month suggested; « Depuis le début » corrects a typing mistake; the
   first pay entered counts for every month. The past is on the member's record:
   `payHistory: [{ before: 'YYYY-MM', baseSalary, hourlyRate, contractHours }]`.
+- A seller's commission rate follows it too, with its own month:
+  `rateHistory: [{ before: 'YYYY-MM', commissionRate }, { commissionRate }]`. The
+  last line is the rate this past leads to; when the record carries another one, an
+  app that does not know the past changed it, and the server dates the change to
+  the current month. Sales and refunds are added up month by month, each at the
+  rate of its month (`functions/api/commissions.js`), for the owner, the till, the
+  payslip and the seller's phone. For people who left, the past of the rate stays
+  on the server and is sent to no screen.
 - Somebody who leaves has a last day, whatever the contract, and leaves
   `members` for `former` in the same `team` document: their pay stays in the
   months they worked, and nothing after. « Ajouté par erreur » erases them. An app
@@ -102,6 +110,9 @@ writes (403). Only the owner session or a named operator reads and writes it.
   on the rule. `salary-history-screens-test`: a raise in the middle of a week on
   the grid, the planning, the export and the suggested schedule.
   `salary-history-browser-test`, `team-leaving-browser-test`: the real clicks.
+- `tools/commission-history-test.mjs`, `commission-history-browser-test` (in
+  `check.js`): the same for a commission rate, in the form and in Équipe ›
+  Commissions, on the seller's phone, with older apps.
 - `tools/team-former-test.mjs`, `team-former-sync-test` (in `check.js`): what the
   server keeps, every door after a last day, several devices and an old app.
 - `tools/team-doc-redaction-test.mjs`: till and employee neither read nor write.
@@ -113,7 +124,5 @@ writes (403). Only the owner session or a named operator reads and writes it.
 - The month report (`functions/api/month-report.js`) does not list the charges
   yet. When it does, they must be shown as estimates, never as recorded
   expenses.
-- A commission rate has no past: a new rate also changes the months before
-  (`functions/api/_commissions.js` reads the rate on the record).
 - No cash position yet, so Kiwi IQ's runway question still says it cannot
   answer.

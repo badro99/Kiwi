@@ -81,7 +81,7 @@ export async function readTillSellerProof(token, secret, merchant, now = Date.no
   return name ? { id: String(body.id).slice(0, 96), name } : null;
 }
 
-/* Les fiches Équipe actives du commerce, réduites à l'id, au nom et au taux.
+/* Les fiches Équipe actives du commerce, réduites à l'id, au nom et au taux (avec son passé).
    `left` : aussi ceux qui sont partis (marqués `left`), pour le rapport d'une
    période passée ; jamais pour accepter un vendeur à la caisse. */
 export async function readTeamMembers(env, merchant, { left = false } = {}) {
@@ -89,7 +89,7 @@ export async function readTeamMembers(env, merchant, { left = false } = {}) {
     const row = await env.DB.prepare("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'team'").bind(merchant).first();
     const doc = JSON.parse((row && row.data) || '{}');
     const removed = teamRemovedIds(doc);
-    const fiche = (m) => ({ id: String(m.id || ''), firstName: m.firstName, lastName: m.lastName, name: m.name, commissionRate: m.commissionRate, deleted: m.deleted === true });
+    const fiche = (m) => ({ id: String(m.id || ''), firstName: m.firstName, lastName: m.lastName, name: m.name, commissionRate: m.commissionRate, rateHistory: m.rateHistory, deleted: m.deleted === true });
     const members = (Array.isArray(doc.members) ? doc.members : []).slice(0, 500).filter((m) => m && typeof m === 'object' && !removed.has(String(m.id || '')));
     const gone = left ? Former.everyone({ members, former: doc.former }).filter((m) => !members.includes(m)) : [];
     return [...members.map(fiche), ...gone.map((m) => ({ ...fiche(m), left: true }))];

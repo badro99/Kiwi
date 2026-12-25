@@ -2136,8 +2136,8 @@
     "sha": "3249e19ad7af7617"
   },
   "assets/pages-pro-office.js": {
-    "v": "60",
-    "sha": "778bfe3484147ac2"
+    "v": "61",
+    "sha": "7f5ed926c063afc9"
   },
   "assets/pages-pro-spa-starter.js": {
     "v": "28",
@@ -2280,8 +2280,8 @@
     "sha": "fc36d408e699c390"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "739",
-    "sha": "bc3dbd2eeb0e62c0"
+    "v": "740",
+    "sha": "cd63189c786de481"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2356,16 +2356,16 @@
     "sha": "feacf32cd635cf1b"
   },
   "assets/planning/pay-statement.js": {
-    "v": "44",
-    "sha": "cd73bfe93263c5ff"
+    "v": "45",
+    "sha": "6a47eab574d1502b"
   },
   "assets/planning/payroll-view.js": {
-    "v": "30",
-    "sha": "372c4d59ede1cde7"
+    "v": "32",
+    "sha": "b488653931d9698e"
   },
   "assets/planning/seller-commissions.js": {
-    "v": "4",
-    "sha": "0a073895e0970b1d"
+    "v": "5",
+    "sha": "4791360dcf8c90ff"
   },
   "assets/planning/shift-editor.js": {
     "v": "8",
@@ -3572,16 +3572,16 @@
     "sha": "3cb977732d0c9fb3"
   },
   "assets/team-hours.js": {
-    "v": "69",
-    "sha": "20b7333b66f78c3e"
+    "v": "70",
+    "sha": "b0d1a0f6143148a9"
   },
   "assets/team.js": {
-    "v": "391",
-    "sha": "62509bfa27759b02"
+    "v": "392",
+    "sha": "26b1236aab517f59"
   },
   "assets/team/access-rules.js": {
-    "v": "13",
-    "sha": "1ae7219cdd3085cf"
+    "v": "14",
+    "sha": "4db43919803cf9a9"
   },
   "assets/team/advances.js": {
     "v": "2",
@@ -3608,8 +3608,8 @@
     "sha": "f3b1cfe419a2e92c"
   },
   "assets/team/leaving.js": {
-    "v": "2",
-    "sha": "0e009bccf4042035"
+    "v": "4",
+    "sha": "d8b13460105309ef"
   },
   "assets/team/member-state.js": {
     "v": "24",
@@ -3620,12 +3620,12 @@
     "sha": "6281b7cca368b9a8"
   },
   "assets/team/pay-rule.js": {
-    "v": "2",
-    "sha": "6d4b566f3bf7d37e"
+    "v": "4",
+    "sha": "14bdf644aa62a39b"
   },
   "assets/team/profile-ui.js": {
-    "v": "47",
-    "sha": "807dff41da619272"
+    "v": "49",
+    "sha": "0a5c83c08217dd4d"
   },
   "assets/team/roster-list.js": {
     "v": "11",

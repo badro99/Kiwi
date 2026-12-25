@@ -96,5 +96,15 @@ ok('toute l’équipe est partie : ses semaines et ses relevés restent à un cl
   assert.deepEqual(see('planning'), { tabs: false, moves: false, add: true, rows: 0, acts: [] }, 'un magasin qui n’a jamais eu personne : comme avant');
   context.Kiwi.pageMore = more;
 });
+ok('la fiche dit la monnaie une seule fois, en français, en anglais et en arabe', () => {
+  for (const [lang, want] of [['fr', ['3 000 MAD / mois', '40 MAD / heure', '2 500 MAD / mois']], ['en', ['3,000 MAD / month', '40 MAD / hour', '2,500 MAD / month']], ['ar', ['3 000 درهم / شهر', '40 درهم / ساعة', '2 500 درهم / شهر']]]) {
+    const { core, key, state, modals } = week(lang), text = (s) => s.replace(/<[^>]*>/g, ' ').replace(/[\s\u00a0\u202f]+/g, ' ');
+    state.byVenue[key] = [{ id: 'eva', firstName: 'Eva', baseSalary: 3000, hourlyRate: 40, payHistory: before({ baseSalary: 2500 }) }];
+    core.handlers['kt-view-profile'](null, 'eva');
+    const body = text(modals.at(-1).body).replace(/(\d)[.,\s](?=\d{3}\b)/g, lang === 'en' ? '$1,' : '$1 ');
+    want.forEach((w) => assert.ok(body.includes(w), `${lang}: « ${w} » manque dans « ${body.slice(-900)} »`));
+    assert.doesNotMatch(body, /MAD MAD|MAD درهم/);
+  }
+});
 console.log(`\nsalary-history-screens: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

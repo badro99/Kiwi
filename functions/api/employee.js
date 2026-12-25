@@ -274,7 +274,7 @@ async function payloadFor(request, env) {
     ok: true, merchant, store: { name: String((cfg && cfg.name) || merchant), type: String((cfg && cfg.type) || ''), timezone: zone, serverPayments: serverPaymentsOn(cfg), tablesStayPaid: tablesStayPaidOn(cfg, merchant) },
     employee: withNames(me, namer),
     shiftPayments,
-    sellerCommission: cardFor(cfg, member),
+    sellerCommission: cardFor(cfg, member, businessDate(Date.now(), cutoff, zone).slice(0, 7)),
     schedule: planning.schedule,
     planning: {
       publishingEnabled:planning.publishingEnabled,

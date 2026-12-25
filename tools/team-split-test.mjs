@@ -48,8 +48,9 @@ const shape = (html) => ({
 });
 /* Sans personne dans l'équipe, la page n'offre plus que l'état vide et son bouton : ni filtres ni tuiles à zéro. Tout ce
  * qu'elle propose alors existait déjà dans l'ancien rendu. */
-/* 25 déc. 2026 (team/leaving.js) : la fiche demande depuis quel mois vaut une paie qui change. Ce champ et sa règle CSS mis à part, les fenêtres sont celles d'avant. */
-const dialogs = (modals) => JSON.stringify(modals).replace(/<label class=\\"kt-ed-f kt-ed-wide\\" data-f=\\"payFrom\\"[\s\S]*?<\/label>/g, '').replace(/\.kt-ed \.kt-ed-f\[hidden\] \{ display: none; \}/g, '').replace(/(\\n|\s)+/g, ' ');
+/* 25 déc. 2026 (team/leaving.js) : la fiche demande depuis quel mois vaut une paie qui change. Ce champ et sa règle CSS mis à part, les fenêtres sont celles d'avant.
+ * Et la fiche disait la monnaie deux fois, « 5 000 MAD MAD / mois » (salary-history-screens-test) : une seule suffit. */
+const dialogs = (modals) => JSON.stringify(modals).replace(/<label class=\\"kt-ed-f kt-ed-wide\\" data-f=\\"payFrom\\"[\s\S]*?<\/label>/g, '').replace(/\.kt-ed \.kt-ed-f\[hidden\] \{ display: none; \}/g, '').replace(/ MAD <i>/g, ' <i>').replace(/(\\n|\s)+/g, ' ');
 const within = (a, b) => ({ actions: a.actions.filter((x) => !b.actions.includes(x)), words: a.words.filter((x) => !b.words.includes(x)) });
 function realm(source, lang) {
   const modals = [], notices = [], events = [], nodes = new Map();

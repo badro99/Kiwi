@@ -88,7 +88,7 @@ Clearing is always explicit (`payHistory: []`, `lastDay: ''`): `keepMemberFields
       goes whichever device saves, open dashboards ask for a code again, a till left open and Face ID stop too;
       never an owner's code, and the dialog says so. And the past pay is always the server's, dated in the merge
       register: an old app sent back the history it had received and wiped the month just added.
-- [ ] 9. The owner's yes, then `main` on both GitHub copies.
+- [x] 9. The owner's yes, then `main` on both GitHub copies.
 
 ## Review focus
 
