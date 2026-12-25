@@ -1,0 +1,81 @@
+/* Kiwi AI · une question tapée, dictée, ou un bouton.
+ *
+ * 1. Le navigateur lit la question (core/intent.mjs), le serveur de Kiwi calcule, la phrase s'écrit ici : aucune IA.
+ * 2. Ce que les règles ne savent pas lire part à l'IA (/api/ai/chat), si la personne l'a permis ; on le demande une fois.
+ * 3. En mode privé, ou quand l'IA manque, Kiwi montre ce qu'il a compris de plus proche, et le dit. */
+import { h, icon } from './dom.mjs';
+import { btn } from './cards.mjs';
+import { streamChat } from './net.mjs';
+import { understand } from '../core/intent.mjs';
+import { answer, hint } from '../core/brain.mjs';
+import { starters } from '../core/next.mjs';
+
+/* Une question en retour qui porte une liste : chaque réponse devient un bouton. */
+const LIST = { 'several-items-match': 'which_one', 'which-person': 'team', 'person-unknown': 'team', 'which-supplier': 'suppliers', 'supplier-unknown': 'suppliers', 'nothing-to-order-from-them': 'others', 'client-unknown': 'who_owes', 'category-unknown': 'categories' };
+const SLOT = { change: 'items', message: 'to', customers: 'name', team: 'person', salary: 'person', file: 'person' }, FIELD = { suppliers: 'supplier', categories: 'category' };
+const DEAD = new Set(['offline', 'failed']);
+const online = () => typeof navigator === 'undefined' || navigator.onLine !== false;
+
+export function asker(app) {
+  let now = null; const w = (k, v) => app.x.w(k, v);
+  function begin(text) { stop(); app.go('talk'); const T = app.talk(); T.user(text); const run = { T, a: T.answer(), ctl: new AbortController() }; now = run; app.working(true); app.toEnd(run.a); return run; }
+  const end = (run) => { if (now === run) { now = null; app.working(false); } };
+  function stop() { if (!now) return; const run = now; now = null; app.working(false); run.ctl.abort(); run.a.halt(); }
+  const gone = (run) => run.ctl.signal.aborted;
+
+  /* Les fiches, la suite, et ce que la conversation retient. */
+  function show(run, parts, text, turn) {
+    const { a, T } = run; if (text) a.say(text); const good = parts.filter((p) => p.r.card); good.forEach((p) => a.card(p.r.card));
+    const one = parts.length === 1 && parts[0], list = one && one.r.ask && one.r.info && one.r.info[LIST[one.r.ask]];
+    if (Array.isArray(list) && list.length) { const slot = SLOT[one.name] || FIELD[LIST[one.r.ask]] || 'item'; a.chips(list.slice(0, 8).map((v) => (typeof v === 'object' ? v.name : v)).filter(Boolean).map((v) => ({ label: v, go: () => direct(one.name, { ...one.args, [slot]: slot === 'items' ? [v] : v }, v) }))); }
+    else if (one && one.r.ask === 'tax-profile-missing') a.chips([{ label: w('start'), go: () => app.go('tax') }]);
+    const main = good[good.length - 1] || parts[0]; a.done(main && { ...main.r, args: main.args }, main && main.name);
+    T.keep({ q: turn.q, text: text || '', lang: turn.lang, calls: parts.map((p) => ({ name: p.name, args: p.args })), cards: good.map((p) => p.r.card), focus: turn.focus || null }); app.saved(T); app.toEnd(a, true);
+  }
+
+  /* Un bouton ou une question déjà comprise : la recherche part telle quelle. */
+  async function direct(name, args, label) {
+    const run = begin(label); run.a.step(name); const [r] = await app.x.call([{ name, args }]); if (gone(run)) return; end(run);
+    if (DEAD.has(r.ask)) return run.a.fail(r.ask, () => direct(name, args, label)); show(run, [{ name, args: r.args || args, r }], app.x.say(name, r), { q: label, lang: app.x.lang });
+  }
+
+  async function ask(text) {
+    const q = String(text || '').trim().slice(0, 1200); if (!q) return; const run = begin(q), again = () => ask(q), W = await app.words(); if (gone(run)) return;
+    if (!W) { end(run); return run.a.fail(online() ? 'failed' : 'offline', again); }
+    const U = understand(q, W, run.T.prev, { screen: app.x.lang }); if (!U.sure) return cloud(run, q, U);
+    U.calls.forEach((c) => run.a.step(c.name)); const r = await answer(U, (calls, lang) => app.x.call(calls, lang)); if (gone(run)) return; end(run);
+    const down = r.parts.length && r.parts.every((p) => DEAD.has(p.r.ask)); if (down) return run.a.fail(r.parts[0].r.ask, again); show(run, r.parts, r.text, { q, lang: U.lang, focus: U.focus });
+  }
+
+  /* La permission : dans l'app iPhone, sa propre feuille s'ouvre au premier envoi ; ailleurs, la nôtre, une fois par compte. */
+  function allowed(run) {
+    if (window.KiwiNativePrivacy) return true; const c = app.cloud(); if (c != null) return c;
+    return new Promise((ok) => {
+      const pick = (yes) => { box.remove(); run.a.rest(false); app.setCloud(yes); ok(yes); }, box = h('section', { class: 'card agree' }, h('span', { class: 'ri' }, icon('verified_user')), h('div', null, h('h3', null, w('aiTitle')), h('p', null, w('aiText')), h('p', { class: 'fine' }, w('aiOnce'), ' ', h('a', { href: '/privacy.html', target: '_blank', rel: 'noopener' }, w('aiPolicy')))), h('div', { class: 'acts' }, btn(w('aiYes'), { kind: 'solid', onclick: () => pick(true) }), btn(w('aiNo'), { onclick: () => pick(false) })));
+      run.a.rest(true); run.a.note(box); app.toEnd(run.a, true); run.ctl.signal.addEventListener('abort', () => { box.remove(); ok(null); });
+    });
+  }
+  async function cloud(run, q, U) {
+    const { a, T } = run, again = () => ask(q); if (!online()) { end(run); return a.fail('offline', again); }
+    const yes = await allowed(run); if (gone(run)) return; if (!yes) return alone(run, q, U, 'alone');
+    let text = '', done = null, err = null; const got = [], timer = setTimeout(() => { err = 'busy'; run.ctl.abort(); }, 75000);
+    try {
+      await streamChat(app.o, { lang: U.lang, q, history: T.said(), guess: hint(U) }, (e) => {
+        if (gone(run)) return; if (e.step) a.step(e.step); if (e.reset) { text = ''; a.say(''); } if (e.text) { text += e.text; a.say(text); app.toEnd(a, true); } if (e.card) got.push({ name: e.name, args: e.args || {}, r: { card: e.card, facts: e.facts || {}, args: e.args || {} } }); if (e.done) done = e.done; if (e.error) err = e.error;
+      }, run.ctl.signal);
+    } catch (e) { if (gone(run) && err !== 'busy') return; err = err || (e && e.name === 'NotAllowedError' ? 'refused' : online() ? 'failed' : 'offline'); } finally { clearTimeout(timer); }
+    if (err === 'refused') return alone(run, q, U, 'alone'); if (err === 'quota') return alone(run, q, U, 'quotaOut');
+    end(run); if (!done && !err) err = 'cut'; if (err && !text.trim()) return a.fail(err === 'busy' ? 'busyNow' : err === 'offline' ? 'offline' : 'aiFailed', again);
+    /* Les recherches de l'IA servent à comprendre « et hier ? » juste après. */
+    const { a: box } = run; box.say(text); got.forEach((p) => box.card(p.r.card)); if (err) box.fail('cutShort', again); else { const main = got[got.length - 1]; box.done(main ? main.r : null, main && main.name); }
+    T.keep({ q, text, lang: U.lang, calls: done ? done.calls.filter((c) => c.name !== 'calc').slice(-3) : got.map((p) => ({ name: p.name, args: p.args })), cards: got.map((p) => p.r.card), focus: null }); app.saved(T); app.toEnd(a, true);
+  }
+  /* Sans IA : la réponse la plus proche, dite comme telle, ou des questions que Kiwi sait traiter. */
+  async function alone(run, q, U, why) {
+    const near = !U.deep && U.calls && U.calls.length && U.conf >= 0.45; let r = null; if (near) { r = await answer(U, (calls, lang) => app.x.call(calls, lang)); if (gone(run)) return; }
+    end(run); const turn = { q, lang: U.lang }, on = why === 'alone' ? [{ label: w('turnOn'), cls: 'main', go: () => app.turnOn(() => ask(q)) }] : [];
+    if (r && r.text && !r.parts.some((p) => p.r.ask)) { show(run, r.parts, `${w(why === 'alone' ? 'closest' : why)}\n\n${r.text}`, turn); if (on.length) run.a.chips(on); return; }
+    show(run, [], w(why), turn); run.a.chips([...on, ...starters(app.card || {}, app.x.lang).slice(0, 4).map((s) => ({ label: s.label, go: () => direct(s.name, s.args, s.label) }))]);
+  }
+  return { ask, direct, stop, busy: () => !!now };
+}

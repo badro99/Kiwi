@@ -8,8 +8,8 @@ import { SHOP } from './cards-shop.mjs';
 
 /* ── les pièces ── */
 export const big = (v, x, cls) => h('div', { class: ['big', cls] }, x.u.n(v), h('span', { class: 'unit' }, x.cur));
-export function delta(pct, x, { bad = false, text } = {}) {
-  if (pct == null) return null; const flat = Math.abs(pct) < 1, up = pct > 0;
+export function delta(pct, x, { bad = false, text, than } = {}) {
+  if (pct == null) return null; const flat = Math.abs(pct) < 1, up = pct > 0; if (than) text = x.w(flat ? 'vsSame' : up ? 'vsUp' : 'vsDown', { a: than });
   return h('span', { class: ['delta', flat ? 'flat' : up !== bad ? 'up' : 'down'] }, flat ? null : icon(up ? 'arrow_upward' : 'arrow_downward'), flat ? x.w('same') : x.u.p(Math.abs(pct)), text ? h('em', null, text) : null);
 }
 /* Une fiche peut toujours se lire en tableau : le bouton en haut à droite. */
@@ -42,7 +42,7 @@ const C = {
   sales(c, x) {
     const s = ticks(c, x), best = s.length > 3 ? s.reduce((a, b) => (b.v > a.v ? b : a)) : null, one = c.name && !(c.rows || []).length;
     return box(cap(c.name ? `${c.name} · ${c.title}` : c.title), { x, side: c.live ? h('span', { class: 'live' }, x.w('live')) : null, table: s.length ? s.map((p) => [p.t, x.u.m(p.v)]) : null },
-      big(c.hero, x), h('div', { class: 'under' }, delta(c.change, x, { text: c.against ? x.w('vs', { a: c.against }) : null }), c.sub && c.sub.tickets != null ? h('span', null, x.w('tickets', { n: x.u.n(c.sub.tickets) }), ' · ', x.w('perTicket', { m: x.u.m(c.sub.avg) })) : c.sub && c.sub.sold != null ? h('span', null, x.w('sold', { n: x.u.n(c.sub.sold) })) : null),
+      big(c.hero, x), h('div', { class: 'under' }, delta(c.change, x, { than: c.against }), c.sub && c.sub.tickets != null ? h('span', null, x.w('tickets', { n: x.u.n(c.sub.tickets) }), ' · ', x.w('perTicket', { m: x.u.m(c.sub.avg) })) : c.sub && c.sub.sold != null ? h('span', null, x.w('sold', { n: x.u.n(c.sub.sold) })) : null),
       s.length > 1 ? bars(s.map((p) => ({ ...p, on: p === best })), { fmt: x.u.m, every: c.seriesBy === 'weekday' || s.length <= 8 ? 1 : null }) : null, (c.rows || []).length && !one ? rank(toRank(c.rows, x, c.rowKind === 'sales' || c.rowKind === 'margin' ? (r) => x.w('sold', { n: x.u.n(r.n) }) : null)) : null);
   },
   why(c, x) {

@@ -1,32 +1,43 @@
 /* Kiwi AI · la conversation. Une question à droite, la réponse à gauche : ce que Kiwi a regardé, la
  * phrase, la fiche, et deux ou trois suites. Le K s'éclaire tant qu'il travaille. */
 import { h, icon, mark, rich } from './dom.mjs';
-import { cardFor } from './cards.mjs';
-import { follow } from '../core/next.mjs';
+import { cardFor, btn } from './cards.mjs';
+import { follow, starters } from '../core/next.mjs';
 
-const STEP = { sales: 's_sales', why_changed: 's_why', item: 's_item', menu_review: 's_menu', stock: 's_stock', profit: 's_money', margin_trend: 's_money', expenses: 's_money', supplier_prices: 's_money', cash_ahead: 's_money', team: 's_team', cancellations: 's_team', salary: 's_team', shop_info: 's_shop', customers: 's_people', forecast: 's_ahead', goal: 's_ahead', taxes: 's_tax', tax_rule: 's_tax', today_list: 's_sales' };
+const STEP = { sales: 's_sales', why_changed: 's_why', item: 's_item', menu_review: 's_menu', stock: 's_stock', profit: 's_money', margin_trend: 's_money', expenses: 's_money', supplier_prices: 's_money', cash_ahead: 's_money', calc: 's_money', team: 's_team', cancellations: 's_team', salary: 's_team', shop_info: 's_shop', customers: 's_people', forecast: 's_ahead', goal: 's_ahead', taxes: 's_tax', tax_rule: 's_tax', today_list: 's_sales' };
 export const stepName = (tool, x) => x.w(STEP[tool] || 's_do');
-export function talkView(x) {
+export function talkView(x, old = null, shop = null) {
   const list = h('div', { class: 'thread', role: 'log', 'aria-live': 'polite' }), el = h('div', { class: 'talk' }, list);
-  function user(text) { const b = h('div', { class: 'me' }, h('div', { class: 'bubble', dir: 'auto' }, text)); list.append(b); return b; }
+  const T = { el, list, user, answer, id: (old && old.id) || Date.now().toString(36) + Math.random().toString(36).slice(2, 6), turns: [], prev: null, keep, said };
+  /* Une page vide accueille : quoi demander, et de quoi commencer d'un doigt. */
+  let blank = old ? null : h('div', { class: 'blank' }, mark('xl'), h('h2', null, x.w('askWhat')), h('div', { class: 'asks' }, h('div', null, starters(shop || {}, x.lang).map((s) => h('button', { type: 'button', onclick: () => x.run(s.name, s.args, s.label) }, icon(s.icon), h('span', null, s.label)))))); if (blank) list.append(blank);
+  function user(text) { if (blank) { blank.remove(); blank = null; } const b = h('div', { class: 'me' }, h('div', { class: 'bubble', dir: 'auto' }, String(text).replace(/ ([?!:;»])/g, '\u00a0$1'))); list.append(b); return b; }
+  /* Ce qu'on garde d'un échange : de quoi comprendre « et hier ? », de quoi rouvrir la conversation demain. */
+  function keep(t) { T.turns.push(t); if (t.calls.length) T.prev = { calls: t.calls, focus: t.focus || null, lang: t.lang }; }
+  /* Les trois derniers échanges, pour l'IA. */
+  function said() { return T.turns.slice(-3).flatMap((t) => [{ role: 'user', text: t.q }, { role: 'kiwi', text: t.text.slice(0, 900), calls: t.calls.slice(0, 3) }]); }
   /* Une réponse qui s'écrit : étapes, texte, fiches, suites. */
   function answer() {
     const step = h('div', { class: 'step' }, h('span', null, x.w('s_think'))), body = h('div', { class: 'body' }), M = mark('work'), box = h('article', { class: 'it' }, h('div', { class: 'who' }, M, step), body); list.append(box);
-    let text = null, raw = ''; const seen = [];
+    let text = null, last = null; const quiet = () => { M.classList.remove('work'); step.replaceChildren(); };
+    const chips = (L) => { if (!L.length) return; const row = h('div', { class: 'next' }, L.map((s) => h('button', { type: 'button', class: s.cls, onclick: s.go }, s.label))); if (last) last.before(row); else body.append(row); };
     const me = {
-      box, step(name) { const t = x.w ? stepName(name, x) : name; if (!seen.includes(t)) seen.push(t); step.replaceChildren(h('span', null, t)); },
-      say(t) { raw = t; if (!text) { text = h('div', { class: 'say', dir: 'auto' }); body.append(text); } text.replaceChildren(...rich(raw)); },
-      add(t) { me.say(raw + t); },
+      box, step(name) { if (box.classList.contains('ok')) return; step.replaceChildren(h('span', null, stepName(name, x))); },
+      say(t) { if (!text) { if (!t) return; text = h('div', { class: 'say', dir: 'auto' }); body.prepend(text); } text.hidden = !t; text.replaceChildren(...rich(t)); },
       card(c) { const k = cardFor(c, x); if (k) { k.classList.add('in'); body.append(k); } return k; },
-      note(el_) { body.append(el_); },
+      note(n) { body.append(n); }, chips,
+      /* Kiwi attend une réponse : le K se repose, puis reprend. */
+      rest(on) { M.classList.toggle('work', !on); step.replaceChildren(...(on ? [] : [h('span', null, x.w('s_think'))])); },
       done(r, tool) {
-        M.classList.remove('work'); step.replaceChildren(); box.classList.add('ok');
-        const c = r && r.card, src = c && c.from ? h('p', { class: 'src' }, icon('verified'), x.w('basedOn', { a: c.from === c.to ? x.u.d(c.from) : x.w('fromTo', { a: x.u.d(c.from), b: x.u.d(c.to) }) })) : null; if (src) body.append(src);
-        const L = r ? follow(tool, r, x.lang) : []; if (L.length) body.append(h('div', { class: 'next' }, L.map((s) => h('button', { type: 'button', onclick: () => x.run(s.name, s.args, s.label) }, s.label))));
+        quiet(); box.classList.add('ok'); const c = r && r.card;
+        if (c && c.from && c.type !== 'file') body.append(h('p', { class: 'src' }, icon('verified'), x.w('basedOn', { a: c.from === c.to ? x.u.d(c.from) : x.w('fromTo', { a: x.u.d(c.from), b: x.u.d(c.to) }) })));
+        const L = r && r.card ? follow(tool, r, x.lang) : []; if (L.length) { last = h('div', { class: 'next' }, L.map((s) => h('button', { type: 'button', onclick: () => x.run(s.name, s.args, s.label) }, s.label))); body.append(last); }
       },
-      fail(key) { M.classList.remove('work'); step.replaceChildren(); me.say(x.w(key || 'failed')); },
+      fail(key, again) { quiet(); body.append(h('div', { class: 'oops', role: 'status' }, icon(key === 'offline' ? 'cloud_off' : 'info'), h('span', null, x.w(key || 'failed')), again ? btn(x.w('retry'), { cls: 'sm', onclick: () => { box.previousElementSibling && box.previousElementSibling.remove(); box.remove(); again(); } }) : null)); },
+      halt() { quiet(); if (!text || text.hidden) body.append(h('p', { class: 'src' }, x.w('stopped'))); },
     };
     return me;
   }
-  return { el, list, user, answer };
+  for (const t of (old && old.turns) || []) { user(t.q); const a = answer(); a.say(t.text); (t.cards || []).forEach((c) => a.card(c)); a.done(null); keep(t); }
+  return T;
 }

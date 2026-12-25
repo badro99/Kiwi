@@ -4,6 +4,16 @@ export async function callTools(o, calls, lang) {
   const all = (ask) => calls.map(() => ({ ask }));
   try {
     const r = await (o.fetch || fetch)('/api/agent/tool', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ merchant: o.merchant, lang, calls }) });
-    if (!r.ok) return all(r.status === 403 ? 'owner-only' : 'failed'); const j = await r.json(); return j && Array.isArray(j.results) ? calls.map((_, i) => j.results[i] || { ask: 'failed' }) : all('failed');
+    if (!r.ok) return all(r.status === 403 ? 'owner-only' : 'failed'); const j = await r.json(); if (j && typeof j.owner === 'boolean') o.owner = j.owner; return j && Array.isArray(j.results) ? calls.map((_, i) => j.results[i] || { ask: 'failed' }) : all('failed');
   } catch (_) { return all(typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'failed'); }
+}
+
+/* La seule porte vers l'IA. on(événement) reçoit { step } { text } { reset } { card } { done } { error }. Dans l'app iPhone,
+ * la feuille de consentement s'ouvre d'elle-même sur ce chemin (app/src/native-privacy.js) ; un refus arrive en NotAllowedError. */
+export async function streamChat(o, body, on, signal) {
+  const r = await (o.fetch || fetch)('/api/ai/chat', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ merchant: o.merchant, ...body }), signal });
+  if (!r.ok) { on({ error: r.status === 429 ? 'quota' : r.status === 503 ? 'busy' : 'failed' }); return; }
+  let buf = ''; const line = (l) => { if (!l.startsWith('data:')) return; let e; try { e = JSON.parse(l.slice(5)); } catch (_) { return; } on(e); }, take = (t) => { buf += t; let i; while ((i = buf.indexOf('\n')) >= 0) { line(buf.slice(0, i)); buf = buf.slice(i + 1); } };
+  if (!r.body || !r.body.getReader) { take(await r.text() + '\n'); return; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); for (;;) { const { value, done } = await rd.read(); if (done) break; take(dec.decode(value, { stream: true })); } take('\n');
 }

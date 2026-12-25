@@ -20,9 +20,15 @@ export const fill = (el, ...kids) => { el.replaceChildren(); return put(el, kids
 /* Un seul jeu d'icônes : Material Symbols, tel quel. Les flèches se retournent en arabe. */
 const FLIP = new Set(['arrow_forward', 'arrow_back', 'chevron_right', 'chevron_left', 'north_east', 'send', 'reply', 'trending_up', 'trending_down', 'list', 'sort']);
 export const icon = (name, cls) => h('svg', { class: ['ic', FLIP.has(name) && 'flip', cls], viewBox: '0 -960 960 960', 'aria-hidden': 'true' }, h('path', { d: ICONS[name] || '' }));
-/* **gras** et sauts de ligne ; le reste est du texte nu. */
+/* **gras**, sauts de ligne et listes (« - », « 1. ») ; le reste est du texte nu. */
+const bold = (line) => line.split(/\*\*(.+?)\*\*/g).map((s, j) => (j % 2 ? h('b', null, s) : s));
 export function rich(text) {
-  return String(text || '').split(/\n{2,}/).filter(Boolean).map((para) => h('p', null, para.split('\n').flatMap((line, i) => [i ? h('br') : null, ...line.split(/\*\*(.+?)\*\*/g).map((s, j) => (j % 2 ? h('b', null, s) : s))])));
+  const out = []; for (const para of String(text || '').split(/\n{2,}/)) {
+    let lines = [], list = null; const flush = () => { if (lines.length) out.push(h('p', null, lines.flatMap((l, i) => [i ? h('br') : null, ...bold(l)]))); lines = []; };
+    for (const l of para.split('\n')) { const m = /^\s*(?:([-•*])|(\d{1,2})[.)])\s+(.+)$/.exec(l); if (!m) { if (l.trim()) { list = null; lines.push(l); } continue; } flush(); const kind = m[2] ? 'ol' : 'ul'; if (!list || list.tagName.toLowerCase() !== kind) { const last = out[out.length - 1]; list = last && !lines.length && last.tagName.toLowerCase() === kind ? last : h(kind); if (list !== last) out.push(list); } list.append(h('li', null, bold(m[3]))); }
+    flush();
+  }
+  return out;
 }
 let ids = 0;
 /* Le K : deux feuilles. Il s'illumine pendant que Kiwi AI travaille. */

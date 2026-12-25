@@ -21,14 +21,14 @@ const PHONE = /(?<![\d.,])(?:\+|00)?\d(?:[\s.-]?\d){8,}(?![\d])/g;
 
 /* Un mot du carnet n'est pas toujours un nom.
  *   rien      le, caisse, café, société, Ben : jamais un nom à lui seul.
- *   titre     Si, Hajj, Lalla : un nom seulement pour qui est enregistré ainsi, sans rien d'autre.
+ *   titre     Si, Hajj, Lalla : un nom dans les faits, ou si la phrase parle de quelqu'un.
  *   grammaire quel, hier, tout : pareil, sauf pour quelqu'un de l'équipe.
  *   double    lina (« à nous »), rani (« je suis »), علي (« sur moi »), mai, Noël : un prénom ET un petit mot. La phrase tranche ;
  *             quelqu'un de l'équipe est caché, sauf dans une tournure toute faite (« bqa lina », « en mai »).
  *   prenom    Rose, Olive, حسن : le vocabulaire les connaît, mais si quelqu'un s'appelle ainsi, c'est lui.
  *   courant   bijou, khadra : un nom s'il est enregistré seul, ou si la phrase parle de quelqu'un.
  *   autre     tout le reste : dès qu'il figure dans un nom, c'est un nom. */
-const TITLE = new Set('si haj hajj hajja haja lalla moulay sidi cheikh سي سيدي لالا مولاي الحاج الحاجه الشيخ'.split(' '));
+const TITLE = new Set('si haj hajj hajja haja lalla moulay sidi سي سيدي لالا مولاي الحاج الحاجه'.split(' '));
 const PLAIN = new Set(('le la les un une des du de au aux mon ma mes ton ta tes son sa ses notre nos votre vos leur leurs ce cet cette ces chez the my our el al ben bel ait ould bent abd abou bou ibn oum mr mme mlle dr monsieur madame mister miss sa ste sarl sarlau eurl ets societe '
   + 'caisse caissier caissiere serveur serveuse cuisine cuisinier cuisiniere chef bar barman barmaid vendeur vendeuse livreur manager gerant gerante patron patronne admin staff equipe employe employee responsable stagiaire extra test client cliente clients cashier waiter waitress seller owner driver '
   + 'mad dh dhs dirham dirhams eur euro usd kg gr ml cl cm mm km kwh xl xxl xs tva cnss amo ice rib iban ir is cpu ae dgi ttc ht qr درهم '
@@ -47,10 +47,11 @@ const sort = (k) => { if (seen.size > 4000) seen.clear(); let v = seen.get(k); i
 /* Les mots juste avant et juste après, si la phrase commence par lui (« rani, combien d'heures ? ») et s'il n'y a que des mots de liaison autour (« et lina ? »). */
 const around = (s, i, n) => { const pre = s.slice(Math.max(0, i - 80), i), post = s.slice(i + n, i + n + 80), A = flat(pre).split(' ').filter(Boolean), Z = flat(post).split(' ').filter(Boolean); return { p: A[A.length - 1], q: Z[0], first: !A.length && /^\s*[,:،]/.test(post), alone: s.length < 60 && [...A, ...Z].every((x) => LINK.has(x)), big: /^\p{Lu}/u.test(s.slice(i)) && !/(?:^|[.!?:\n])\s*$/.test(pre) }; };
 /* La phrase parle-t-elle de quelqu'un ? sure : seulement ce qui ne trompe pas. */
-const someone = (c, k, sure) => AHEAD.has(c.p) || AFTER.has(c.q) || (c.first && !DATE.has(k) && k !== 'safi') || (!sure && (c.big || (!DATE.has(k) && (NEAR.has(c.p) || BESIDE.has(c.q) || c.alone))));
+const someone = (c, k, sure) => AHEAD.has(c.p) || AFTER.has(c.q) || (c.first && !DATE.has(k) && k !== 'safi') || (!sure && (DATE.has(k) ? c.big && !idiom(c, k) : c.big || NEAR.has(c.p) || BESIDE.has(c.q) || c.alone));
 /* Les tournures où le mot n'est sûrement pas quelqu'un : « bqa lina », « wach rani », « chher kamel », « en mai », « شحال علي ». */
-const IDIOM = { lina: /^(?:ka|y|t)?(?:y|t)?(?:b[q9]a|b[q9]at|ba[q9]i|bqaw|dkhl|dkhel|dkhlat|dkhol|khass|khas|khasna|kayn|kayna|ban|bayn|jab|jabt|3ta|3tat|gal|galt|goul|khrej|khrj|wsl|wslat|tla3)$/, rani: /^(?:wach|w|7it|hit|ana|ila|3la|mais|bach|kif|kifach)?$/, hadi: /^(?:wach|w|chno|chnou|chnahowa|3lach|ch7al|had|f|mn|b7al|ila)?$/, safi: /^(?:w|wach|ok|iwa|hakka)?$/, dima: /./, ana: /^(?:w|wach|7it|ila)?$/, kamel: /^(?:chher|ch7ar|nhar|lyoum|l?3am|3amm?|simana|l?mois|semaine|had|hadchi|menu|stock|lflous|catalogue)$/, will: /./, may: /^(?:in|of|for|since|by|last|this|next|early|late|mid|until|\d+|i|we|you|it|they)$/, bill: /^(?:the|a|my|this|water|electricity|phone|gas|one|last|next)$/ };
+const IDIOM = { lina: /^(?:ka|y|t)?(?:y|t)?(?:b[q9]a|b[q9]at|ba[q9]i|bqaw|dkhl|dkhel|dkhlat|dkhol|khass|khas|khasna|kayn|kayna|ban|bayn|jab|jabt|3ta|3tat|gal|galt|goul|khrej|khrj|wsl|wslat|tla3)$/, rani: /^(?:wach|w|7it|hit|ana|ila|3la|mais|bach|kif|kifach)?$/, hadi: /^(?:wach|w|chno|chnou|chnahowa|3lach|ch7al|had|f|mn|b7al|ila)?$/, safi: /^(?:w|wach|ok|iwa|hakka)?$/, dima: /^(?:wach|w|had|hadchi|kay|kan|howa|hiya|ana|bqa|b9a|bach)?$/, ana: /^(?:w|wach|7it|ila)?$/, kamel: /^(?:chher|ch7ar|nhar|lyoum|l?3am|3amm?|simana|l?mois|semaine|had|hadchi|menu|stock|lflous|catalogue)$/, will: /^(?:i|we|you|it|they|he|she|this|that|what|how|when|who|where|sales|there)$/, may: /^(?:in|of|for|since|by|last|this|next|early|late|mid|until|\d+|i|we|you|it|they)$/, bill: /^(?:the|a|my|this|water|electricity|phone|gas|one|last|next)$/ };
 IDIOM.mai = IDIOM.june = IDIOM.april = IDIOM.august = IDIOM.avril = IDIOM.mars = IDIOM.summer = /^(?:en|de|du|mois|fin|debut|mi|pour|avant|apres|depuis|le|in|of|for|since|by|last|this|next|\d+)$/; IDIOM.noel = IDIOM.ramadan = /^(?:a|de|du|pour|avant|apres|depuis|pendant|le|f|had|in|for|before|after|during)$/;
+const MODAL = /^(?:i|we|you|it|they|he|she|this|that|there|my|the|sales|be|have)$/, idiom = (c, k) => (!!IDIOM[k] && IDIOM[k].test(c.p || '')) || ((k === 'will' || k === 'may') && MODAL.test(c.q || ''));
 Object.assign(IDIOM, { لينا: /^(?:ك?ي?ت?بقا|بقات|باقي|باقا|دخل|دخلات|كيدخل|خاص|كاين|كاينه|جاب|عطا|عطات|قال|قالت|صيفط|خرج|طلع|وصل|وصلات)$/, علي: /^(?:شحال|اش|شنو|كاين|كاينه|دازت|داز|كانت|كان|خاص|واجب)$/, هادي: /^(?:واش|و|شنو|علاش|شحال|هاد|من|ف|بحال)?$/, كامل: /^(?:الشهر|شهر|النهار|نهار|اليوم|العام|السيمانه|الاسبوع|المبلغ|هادشي)$/, زيد: /^(?:و|عافاك)?$/, رمضان: /^(?:ف|في|هاد|شهر|قبل|بعد)$/, عيد: /^(?:ف|في|هاد|قبل|بعد)$/, جمعه: /^(?:نهار|يوم|كل)$/ });
 
 export function makeMask({ clients = [], team = [] } = {}) {
@@ -81,10 +82,10 @@ export function makeMask({ clients = [], team = [] } = {}) {
   const lone = (s, typed) => s.replace(WORD, (w, i, all) => {
     if (w[0] === '[') return w; const k = flat(w), as = PLAIN.has(w) ? 'rien' : sort(k); if (as === 'rien') return w; let own = word.get(k); const exact = (kind) => token(w[0].toUpperCase() + w.slice(1), kind);
     if (as !== 'autre') {
-      const us = mate.has(k), c = own && first.has(k) ? around(all, i, w.length) : null; if (!c) return w; const yes = exact.bind(null, [...own.values()][0][1]);
-      if (as === 'prenom') return yes(); if (as === 'titre') return whole.has(k) && (!typed || someone(c, k)) ? yes() : w;
+      const us = mate.has(k), c = own && (first.has(k) || as === 'titre') ? around(all, i, w.length) : null; if (!c) return w; const yes = exact.bind(null, [...own.values()][0][1]);
+      if (as === 'prenom') return yes(); if (as === 'titre') return !typed || someone(c, k) ? yes() : w;
       /* L'équipe : caché, sauf tournure. Un client : caché si la phrase parle de quelqu'un ou s'il est déjà dans la conversation. */
-      if (as === 'double') return !typed || met.has(k) || someone(c, k, us && IDIOM[k] && IDIOM[k].test(c.p || '')) || (us && !(IDIOM[k] && IDIOM[k].test(c.p || ''))) ? yes() : w;
+      if (as === 'double') return !typed || met.has(k) || someone(c, k) || (us && !idiom(c, k)) ? yes() : w;
       if (as === 'grammaire') return us && (!typed || someone(c, k)) ? yes() : w;
       return us || met.has(k) || someone(c, k, true) || (whole.has(k) && (!typed || !/^\p{Ll}/u.test(w) || someone(c, k))) ? yes() : w;
     }

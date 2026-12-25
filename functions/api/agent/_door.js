@@ -7,6 +7,7 @@ import { legacyBucketFor } from '../_sales-scope.js';
 import { sessionMay } from '../_permissions.js';
 import { runTool, cleanArgs } from '../../../assets/kiwi-ai/core/tools.mjs';
 import { home } from '../../../assets/kiwi-ai/core/home.mjs';
+import { words } from '../../../assets/kiwi-ai/core/known.mjs';
 
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 export const LANGS = ['fr', 'en', 'ar', 'dj', 'az'];
@@ -35,7 +36,7 @@ export async function aiDoor(request, env, asked) {
  * impôts, fichiers, objectif) est au patron, et un outil absent d'ici est fermé. '' : aucun chiffre du commerce. */
 const RIGHT = {
   sales: (a) => (a.order === 'margin' ? null : 'reports.revenue'), why_changed: 'reports.revenue', cancellations: 'reports.revenue', forecast: 'reports.revenue', goal: 'reports.revenue', today_list: 'reports.revenue', home: 'reports.revenue',
-  stock: (a) => (a.what === 'value' || a.what === 'dead' ? null : 'reports.revenue'), customers: 'customers.edit', shop_info: (a) => (a.what === 'plan' ? null : a.what === 'drawer' ? 'reports.revenue' : ''), how_to: '', calc: '', tax_rule: '',
+  stock: (a) => (a.what === 'value' || a.what === 'dead' ? null : 'reports.revenue'), customers: 'customers.edit', shop_info: (a) => (a.what === 'plan' ? null : a.what === 'drawer' ? 'reports.revenue' : ''), how_to: '', calc: '', tax_rule: '', words: '',
   change: (a) => ({ price: 'catalog.price', promo: 'catalog.price', hide: 'catalog.edit', show: 'catalog.edit' })[a.kind] || null, message: (a) => (a.kind === 'supplier_order' ? 'purchases.create' : 'customers.edit'),
 };
 /* Ce qu'il voit de la réponse, champ par champ : un champ qui n'est pas écrit ici ne sort pas, donc une
@@ -65,6 +66,8 @@ export async function lookup(shop, name, raw, lang, who) {
     const rule = Object.prototype.hasOwnProperty.call(RIGHT, name) ? RIGHT[name] : null, need = typeof rule === 'function' ? rule(args) : rule;
     if (need === null || (need && !(who && who.may && await who.may(need)))) return { ask: 'owner-only' };
   }
+  /* Les noms de la boutique, pour que la question se lise dans le navigateur. Un gérant n'y trouve ni fournisseurs ni statut fiscal, et les clients seulement s'il y a droit. */
+  if (name === 'words') { const own = !!(who && who.owner), r = await words(shop, {}, lang, own ? {} : { suppliers: false, tax: false, clients: await who.may('customers.edit') }); return { card: r.card, args: {} }; }
   const r = name === 'home' ? await home(shop, lang === 'dj' ? 'ar' : lang === 'az' ? 'fr' : lang) : await runTool(shop, name, args, lang);
   if ((who && who.owner) || !SEEN[name]) return r;
   return { ...(r.ask ? { ask: r.ask, info: r.info } : { facts: pick(r.facts, SEEN[name]), card: pick(r.card, SEEN[name]) }), args };
