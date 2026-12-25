@@ -63,6 +63,23 @@ export function cleanFieldEdits(record) {
   return { fields, conflicts };
 }
 
+/* The same plan, seen from another screen. The zone a screen shows, the editor's mode
+ * and a waiter's job title (written in that screen's language) belong to the device:
+ * its merge keeps its own. Counted as news, they made two awake tills of one restaurant
+ * save the plan back at each other without end (Amira Cafe, 25 Dec 2026: 1.5 saves a
+ * second, nobody touching it). A save that brings nothing else is accepted, but it makes
+ * no new revision and wakes nobody, so a till still on an older version stops too.
+ * Twin of OWN_VIEW in assets/cloud-doc.js; order in a list is news here. */
+const OWN_VIEW = new Set(['activeZone', 'mode', 'snap', 'zone', 'zoneId']);
+const plain = (v) => (Array.isArray(v) ? v.map(plain) : v && typeof v === 'object'
+  ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, plain(v[k])])) : v);
+const shared = (doc) => plain(Object.fromEntries(Object.keys(doc).filter((k) => !OWN_VIEW.has(k))
+  .map((k) => [k, k === 'staff' && Array.isArray(doc.staff) ? doc.staff.map((s) => (s && s.from === 'team' ? { ...s, role: '' } : s)) : doc[k]])));
+export function samePlan(a, b) {
+  const plan = (d) => d && typeof d === 'object' && !Array.isArray(d);
+  return !!(plan(a) && plan(b)) && JSON.stringify(shared(a)) === JSON.stringify(shared(b));
+}
+
 /* What the store keeps of a floor plan. Changes the document in place. */
 export function cleanStoredFloorplan(doc) {
   const plan = doc && typeof doc === 'object' && !Array.isArray(doc);

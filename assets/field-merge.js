@@ -163,6 +163,9 @@
   function review(base, current) { return stable(base) !== stable(current); }
   function floorDoc(doc) {
     const out = copy(doc || {});
+    /* What one screen keeps to itself is not an edit of the plan (OWN_VIEW in cloud-doc.js). */
+    ['activeZone','mode','snap','zone','zoneId'].forEach(k => delete out[k]);
+    (Array.isArray(out.staff) ? out.staff : []).forEach(s => { if (s && s.from === 'team') delete s.role; });
     ['tables','elements','zones'].forEach(k => (out[k] || []).forEach(item => {
       Object.keys(item).forEach(f => { if (f === 'status' || f === 'since' || f[0] === '_') delete item[f]; });
     }));
