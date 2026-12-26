@@ -428,6 +428,20 @@ function cssReferences(asset) {
   return cssRefs().filter((r) => r.key === asset);
 }
 
+/* Chaque « nom.js?v=12 » d'un texte. On part du « ?v= » et on remonte au début du nom : chercher le nom
+   d'abord repartait de chaque lettre, 23 s de calcul par épreuve sur nos 2 000 scripts (26 déc. 2026). */
+function* stampedNames(text) {
+  let done = 0;
+  for (let at = text.indexOf('?v='); at >= 0; at = text.indexOf('?v=', at + 3)) {
+    let from = at, to = at + 3;
+    while (from > done && /[\w./-]/.test(text[from - 1])) from--;
+    while (to < text.length && text[to] >= '0' && text[to] <= '9') to++;
+    if (to === at + 3 || !/^[\w./-]+\.(?:m?js|css|svg)$/.test(text.slice(from, at))) continue;
+    done = to;
+    yield [text.slice(from, at), text.slice(at + 3, to)];
+  }
+}
+
 /* Les numéros écrits à la main dans un script : un import relatif, un src posé au moment du besoin.
    bump-stamp ne les déplace pas tous. En retard, un tel numéro fait garder l'ancien fichier à qui
    revient, ou charger deux fois le même (23 déc. 2026 : trois fichiers du kit, deux adresses). */
@@ -439,8 +453,8 @@ function writtenStamps() {
       const rel = `${dir}/${e.name}`;
       if (e.isDirectory()) { if (e.name !== 'vendor' && e.name !== 'stamped') walk(rel); continue; }
       if (!/\.m?js$/.test(e.name)) continue;
-      for (const m of read(rel).matchAll(/([\w./-]+\.(?:m?js|css|svg))\?v=([0-9]+)/g)) {
-        out.push({ file: rel, asset: m[1][0] === '.' ? path.posix.join(dir, m[1]) : m[1].replace(/^\//, ''), stamp: m[2] });
+      for (const [name, stamp] of stampedNames(read(rel))) {
+        out.push({ file: rel, asset: name[0] === '.' ? path.posix.join(dir, name) : name.replace(/^\//, ''), stamp });
       }
     }
   })('assets');
