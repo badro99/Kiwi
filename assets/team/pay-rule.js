@@ -112,7 +112,7 @@
   const byRate = pastOf('rateHistory', ['commissionRate'], ['commissionRate']);
   const rate = Object.freeze({
     ...byRate,
-    set: (m, next, from) => { const r = byRate.set(m, next, from); return { ...r, rateHistory: [...r.rateHistory, { commissionRate: r.commissionRate }] }; },
+    set: (m, next, from) => { const r = /** @type {any} */ (byRate.set(m, next, from)); return { ...r, rateHistory: [...r.rateHistory, { commissionRate: r.commissionRate }] }; },
     knows: (m) => { const h = m && Array.isArray(m.rateHistory) ? m.rateHistory : [], last = h[h.length - 1]; return !!last && last.before == null && byRate.same(last, m); },
     /* Ce que valent des ventes nettes par mois, [{ month, netCents }], chacune au taux de son mois. L'arrondi est fait une
        fois par taux : sans changement de taux, le chiffre est celui d'avant, au centime. Aucun taux de toute la période :

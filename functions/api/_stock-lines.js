@@ -106,6 +106,7 @@ export async function countMoveId(countId, vid) {
 
 /* Les lignes à écrire. `say(move)` complète ce que le mouvement ne porte pas :
  * { ref, label, note, actor, by, lossReason }. */
+/** @param {any} data @param {any} moves @param {{ say?: any, module?: string, tag?: string, fresh?: boolean }} [opts] */
 export function stockLines(data, moves, { say, module, tag = '', fresh = false } = {}) {
   const wanted = (moves || []).filter((m) => m && m.id && lineKind(m));
   const at = walk(data, new Set(wanted.map((m) => m.vid)), fresh && new Set(wanted.map((m) => m.id)));
@@ -118,7 +119,7 @@ export function stockLines(data, moves, { say, module, tag = '', fresh = false }
     const pos = born ? { v: born, before: 0, after: Math.round(num(m.d)) } : at.get(m.id);
     if (!pos || !pos.v.productId) return null;
     const { v, before, after } = pos;
-    const k = lineKind(m), x = (say && say(m)) || {};
+    const k = /** @type {any} */ (lineKind(m)), x = (say && say(m)) || {};
     const p = products.get(v.productId) || {}, c = categories.get(p.categoryId) || {};
     const cost = p.cost != null && p.cost !== '' && num(p.cost) >= 0 ? num(p.cost) : null;
     const meta = { module: module === 'maison' ? 'maison' : 'boutique', type: k.type, before, after, source: k.source };

@@ -211,7 +211,9 @@ const sessions = {
 async function purchaseJourney(t, page) {
   t.step('create an 80 MAD purchase order, submit it and recover a failed receipt');
   await click(page, '[data-action="stock-tab"][data-tab="orders"]');
-  await click(page, '[data-action="supplier-new-po"]');
+  /* « Nouvelle commande » d'un restaurant part maintenant de ses articles (stock/orders.js, 24 déc. 2026) ; ce parcours-ci tient
+     la grille libre des commandes fournisseurs, ouverte par son propre geste. */
+  await page.evaluate(() => window.Kiwi.handlers['supplier-new-po']());
   for (const [selector, value] of [
     ['[data-po-supplier]', 'TEST KIWI fournisseur'], ['[data-pl-sku]', 'matrix-flour'],
     ['[data-pl-label]', 'TEST KIWI farine'], ['[data-pl-unit]', 'kg'],

@@ -210,6 +210,7 @@ export function createClientEvents({ str, money, resolveClientId, clientCursorSt
    * Real returns keep the number, unique wherever they exist (boutique, maison). */
   const OWN = `(? = '' OR ref IN (SELECT value FROM json_each(?)) OR (ref LIKE 'refund:%' AND (substr(ref, -65) = ?
          OR NOT (substr(ref, 1, 12) = 'refund:void:' OR substr(ref, 1, 14) = 'refund:unvoid:'))))`;
+  /** @param {any} env @param {any} merchant @param {any} raw @param {number} [attempt] @param {{ refs: any, tail: string } | null} [own] */
   async function applyRefund(env, merchant, raw, attempt = 0, own = null) {
     const mine = [own ? '1' : '', JSON.stringify(own ? own.refs : []), own ? ':' + own.tail : ''];
     const refund = raw && typeof raw === 'object' ? raw : {};

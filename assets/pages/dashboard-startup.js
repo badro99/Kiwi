@@ -75,7 +75,7 @@
     'assets/catalog-workspace.js?v=9',
     'assets/planning-core.js?v=16',
     'assets/team/catalog.js?v=2',
-    'assets/team.js?v=392',
+    'assets/team.js?v=393',
     'assets/team/profile-ui.js?v=49',
     'assets/team-hours.js?v=70',
     'assets/team/job-labels.js?v=5',

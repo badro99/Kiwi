@@ -288,6 +288,7 @@ export function cleanLines(raw) {
     if (!l) continue;
     const name = String(l.name || '').trim().slice(0, 80);
     if (!name) continue;
+    /** @type {Record<string, any>} */
     const line = {
       name,
       qty: Math.min(MAX_QTY, Math.max(1, Math.round(Number(l.qty) || 1))),

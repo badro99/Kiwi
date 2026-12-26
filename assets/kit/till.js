@@ -787,8 +787,8 @@
       ':host([layout]){container-type:size}.cmp{--z:1;--zk:1;--col:min(var(--k-pay-keys,432px),400px);display:grid;grid-template-columns:minmax(0,1fr) var(--col);gap:0;height:100%;min-height:0}' +
       '@container (min-width:1200px) and (min-height:700px){.cmp{--z:1.1;--zk:1.06;--col:420px}}@container (min-width:1300px) and (min-height:770px){.cmp{--z:1.25;--zk:1.14;--col:480px}}@container (min-width:1700px) and (min-height:880px){.cmp{--z:1.45;--zk:1.28;--col:580px}}' +
       '.cmp>*{' + [['title', 1.75], ['heading', 1.25], ['body', 1.0625], ['callout', 0.9375], ['footnote', 0.8125]].map(function (v) { return '--k-fs-' + v[0] + ':calc(' + v[1] + 'rem*var(--type-scale,1)*var(--z));'; }).join('') + '}' +
-      '.cmp :is(.row,.mt){min-height:calc(64px*var(--z));padding-inline:calc(16px*var(--z));gap:calc(12px*var(--z))}.cmp :is(.row,.mt) svg{width:calc(24px*var(--z));height:calc(24px*var(--z))}.cmp .row svg{width:calc(20px*var(--z));height:calc(20px*var(--z))}' +
-      '.cmp .k-kp__k{height:calc(56px*var(--zk))}.cmp .k-chip{min-height:calc(44px*var(--zk))}.cmp :is(.pri,.card) .k-btn{min-height:calc(56px*var(--zk))}' +
+      '.cmp .row,.cmp .mt{min-height:calc(64px*var(--z));padding-inline:calc(16px*var(--z));gap:calc(12px*var(--z))}.cmp .row svg,.cmp .mt svg{width:calc(24px*var(--z));height:calc(24px*var(--z))}.cmp .row svg{width:calc(20px*var(--z));height:calc(20px*var(--z))}' +
+      '.cmp .k-kp__k{height:calc(56px*var(--zk))}.cmp .k-chip{min-height:calc(44px*var(--zk))}.cmp .pri .k-btn,.cmp .card .k-btn{min-height:calc(56px*var(--zk))}' +
       /* The step's own card, in the middle of the room beside the column. */
       '.cmp .main{min-width:0;min-height:0;overflow-y:auto;display:grid;align-items:safe center;justify-items:center;padding:24px;box-sizing:border-box}' +
       '.cmp .sum{box-sizing:border-box;width:100%;max-width:calc(640px*var(--z));padding:calc(16px*var(--z)) calc(24px*var(--z)) calc(24px*var(--z));display:flex;flex-direction:column;gap:12px;background-color:var(--k-surface-1);border-radius:var(--k-r-3)}' +

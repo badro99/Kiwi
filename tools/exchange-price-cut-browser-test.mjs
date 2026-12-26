@@ -28,7 +28,8 @@ try {
     t.step('pick a seeded past sale and start an exchange');
     await page.evaluate(() => document.querySelector('[data-bq-view="echanges"]').click());
     await click('[data-bq-pick="1207:0"]');
-    await click('[data-bq-motif="Taille"]');
+    /* « Taille » et « Couleur » ouvrent tout de suite la fiche du même article (checkout.js) : un article plus cher se choisit pour un défaut. */
+    await click('[data-bq-motif="Défaut"]');
     await click('[data-bq-do-exch]');
     await page.waitForSelector('#bq-exch-cancel', wait);
     t.step('choose the dearest replacement in stock');

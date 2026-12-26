@@ -114,7 +114,7 @@ export async function periodReport(request, env, merchant, fromDay, toDay) {
   const report = commissionsReport({
     sales: byMonth(sales),
     refunds: byMonth(refunds),
-    members, months,
+    members: /** @type {any} */ (members), months,
   });
   return { zone, cutoff, report };
 }

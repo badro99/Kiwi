@@ -107,7 +107,7 @@ export async function keepTeam(env, merchant, previous, incoming, now = Date.now
   if (raised.length || rerated.length || dropped.length || leaving) {
     const [zone, cutoff] = await Promise.all([merchantZone(env, merchant), merchantCutoff(env, merchant)]);
     const dayOf = (ts) => businessDate(ts, cutoff, zone), endOf = (day) => businessBoundary(addBusinessDays(day, 1), cutoff, zone);
-    for (const m of raised) past(m, PayRule.setPay(before.get(String(m.id)), m, dayOf(now).slice(0, 7)).payHistory);
+    for (const m of raised) past(m, /** @type {any} */ (PayRule.setPay(before.get(String(m.id)), m, dayOf(now).slice(0, 7))).payHistory);
     for (const m of rerated) past(m, PayRule.rate.set(before.get(String(m.id)), m, dayOf(now).slice(0, 7)).rateHistory, 'rateHistory');
     const former = dropped.map((r) => {
       const m = before.get(r.id), ts = Math.min(r.ts || now, now), day = dayOf(ts);

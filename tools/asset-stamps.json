@@ -1680,8 +1680,8 @@
     "sha": "2db287699b7b92f3"
   },
   "assets/kit/till.js": {
-    "v": "84",
-    "sha": "399f13e9c9eed482"
+    "v": "85",
+    "sha": "4ae1907479d9e078"
   },
   "assets/kit/tokens-2027.css": {
     "v": "5",
@@ -2284,8 +2284,8 @@
     "sha": "fc36d408e699c390"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "743",
-    "sha": "111a102899b94566"
+    "v": "744",
+    "sha": "589016e79405f78f"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3580,8 +3580,8 @@
     "sha": "b0d1a0f6143148a9"
   },
   "assets/team.js": {
-    "v": "392",
-    "sha": "26b1236aab517f59"
+    "v": "393",
+    "sha": "21de0a8748454752"
   },
   "assets/team/access-rules.js": {
     "v": "14",
@@ -3624,8 +3624,8 @@
     "sha": "6281b7cca368b9a8"
   },
   "assets/team/pay-rule.js": {
-    "v": "4",
-    "sha": "14bdf644aa62a39b"
+    "v": "5",
+    "sha": "ca6738687c158ad2"
   },
   "assets/team/profile-ui.js": {
     "v": "49",

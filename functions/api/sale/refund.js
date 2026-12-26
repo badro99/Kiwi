@@ -342,7 +342,7 @@ export async function onRequestPost({ request, env, quarantineSettlement = '' })
        commerciale du magasin, comme /api/store-credits à l'émission) ; un
        avoir encore valable garde la sienne. L'événement le dit. */
     const restoring = actual.some(p => p.method === 'credit');
-    if (restoring) statements.unshift(creditGuard(env, merchant, originalSaleId, ts, creditsSeen));   // avant l'écriture de CE remboursement
+    if (restoring) statements.unshift(creditGuard(env, merchant, originalSaleId, ts, /** @type {any} */ (creditsSeen)));   // avant l'écriture de CE remboursement
     const [cutoff, zone] = restoring ? await Promise.all([merchantCutoff(env, merchant), merchantZone(env, merchant)]) : [];
     const renewedUntil = restoring ? businessBoundary(addBusinessDays(businessDate(now + 182 * 86400000, cutoff, zone), 1), cutoff, zone) : 0;
     for (const part of actual.filter(p => p.method === 'credit')) {
