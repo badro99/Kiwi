@@ -781,19 +781,26 @@
       /* and what scrolls into view (a focused key, a chip) stops above it:
          the button, its hint line and the pane's 24 below (2026-10-25) */
       ':host(:not([layout])){scroll-padding-block-end:calc(96px + var(--k-pane-pad-end,0px))}' +
-      '.cmp{display:grid;grid-template-columns:minmax(0,1fr) min(var(--k-pay-keys,432px),400px);gap:0;height:100%;min-height:0}' +
+      /* On an iPad the card fills its room; on a wider screen the same 640 looked
+         lost. Everything grows with the screen instead (owner, 26 Dec 2026): --z
+         for the type, the rows and the figures, --zk for the keys, which stay smaller. */
+      ':host([layout]){container-type:size}.cmp{--z:1;--zk:1;--col:min(var(--k-pay-keys,432px),400px);display:grid;grid-template-columns:minmax(0,1fr) var(--col);gap:0;height:100%;min-height:0}' +
+      '@container (min-width:1200px) and (min-height:700px){.cmp{--z:1.1;--zk:1.06;--col:420px}}@container (min-width:1300px) and (min-height:770px){.cmp{--z:1.25;--zk:1.14;--col:480px}}@container (min-width:1700px) and (min-height:880px){.cmp{--z:1.45;--zk:1.28;--col:580px}}' +
+      '.cmp>*{' + [['title', 1.75], ['heading', 1.25], ['body', 1.0625], ['callout', 0.9375], ['footnote', 0.8125]].map(function (v) { return '--k-fs-' + v[0] + ':calc(' + v[1] + 'rem*var(--type-scale,1)*var(--z));'; }).join('') + '}' +
+      '.cmp :is(.row,.mt){min-height:calc(64px*var(--z));padding-inline:calc(16px*var(--z));gap:calc(12px*var(--z))}.cmp :is(.row,.mt) svg{width:calc(24px*var(--z));height:calc(24px*var(--z))}.cmp .row svg{width:calc(20px*var(--z));height:calc(20px*var(--z))}' +
+      '.cmp .k-kp__k{height:calc(56px*var(--zk))}.cmp .k-chip{min-height:calc(44px*var(--zk))}.cmp :is(.pri,.card) .k-btn{min-height:calc(56px*var(--zk))}' +
       /* The step's own card, in the middle of the room beside the column. */
       '.cmp .main{min-width:0;min-height:0;overflow-y:auto;display:grid;align-items:safe center;justify-items:center;padding:24px;box-sizing:border-box}' +
-      '.cmp .sum{box-sizing:border-box;width:100%;max-width:640px;padding:16px 24px 24px;display:flex;flex-direction:column;gap:12px;background-color:var(--k-surface-1);border-radius:var(--k-r-3)}' +
+      '.cmp .sum{box-sizing:border-box;width:100%;max-width:calc(640px*var(--z));padding:calc(16px*var(--z)) calc(24px*var(--z)) calc(24px*var(--z));display:flex;flex-direction:column;gap:12px;background-color:var(--k-surface-1);border-radius:var(--k-r-3)}' +
       '.ord{flex:1;display:flex;flex-direction:column;min-height:0}.oh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-block-end:8px}.oh h3{margin:0}' +
       '.os{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:0;list-style:none}.os:focus-visible{outline:none;box-shadow:inset 0 0 0 var(--k-focus-w) var(--k-focus)}' +
-      '.ol{display:flex;align-items:baseline;gap:12px;padding-block:12px}.ol+.ol{border-block-start:1px solid var(--k-line)}.oq{min-width:28px;color:var(--k-ink-2)}.on{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.op{white-space:nowrap}' +
+      '.ol{display:flex;align-items:baseline;gap:12px;padding-block:calc(12px*var(--z,1))}.ol+.ol{border-block-start:1px solid var(--k-line)}.oq{min-width:calc(28px*var(--z,1));color:var(--k-ink-2)}.on{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.op{white-space:nowrap}' +
       '.of{padding-block:12px 16px;border-block-start:1px solid var(--k-line);display:flex;flex-direction:column;gap:6px}.ot{display:flex;align-items:baseline;justify-content:space-between;gap:12px}' +
       '.cmp .sum .row,.cmp .sum .mt{background-color:var(--k-bg)}' +
       '.cmp .keys{display:flex;flex-direction:column;min-height:0;padding:24px 24px 52px;background-color:var(--k-surface-1);border-inline-start:1px solid var(--k-line)}' +
-      '.cmp .card:first-child{flex:1}.cmp .pick.hint{flex:none;min-height:56px;padding:0}.cmp .k-kp{margin-block-start:auto}.cmp .pri{margin-block-start:0}' +
-      '.cmp .chg{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;box-sizing:border-box;padding-inline:16px;border-radius:var(--k-r-2);background-color:var(--k-bg);color:var(--k-ink-2)}.cmp .chg:empty{visibility:hidden}' +
-      '.cmp .chg.due{color:var(--k-accent-ink);background-color:color-mix(in srgb,var(--k-accent) 12%,var(--k-surface-1));}.cmp .chg.due .cv{font-size:28px;letter-spacing:-.02em}' +
+      '.cmp .card:first-child{flex:1}.cmp .pick.hint{flex:none;min-height:56px;padding:0}.cmp .pick.hint p{max-width:none}.cmp .k-kp{margin-block-start:auto}.cmp .pri{margin-block-start:0}' +
+      '.cmp .chg{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:calc(64px*var(--z));box-sizing:border-box;padding-inline:16px;border-radius:var(--k-r-2);background-color:var(--k-bg);color:var(--k-ink-2)}.cmp .chg:empty{visibility:hidden}' +
+      '.cmp .chg.due{color:var(--k-accent-ink);background-color:color-mix(in srgb,var(--k-accent) 12%,var(--k-surface-1));}.cmp .chg.due .cv{font-size:calc(28px*var(--z));letter-spacing:-.02em}' +
       '.cmp .k-chip{flex:1 1 auto;padding-inline:10px;white-space:nowrap}:host([layout="compact"]) .cmp .k-chips:has(>:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}:host([layout="compact-short"]) .cmp .chg{min-height:26px;padding:0;background:none}:host([layout="compact-short"]) .cmp .cash{gap:8px}:host([layout="compact-short"]) .cmp .chg.due .cv{font-size:inherit}' +
       '.pick{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding-inline:24px}.pick p{margin:0;max-width:240px}.pick svg{color:var(--k-ink-3)}' +
       '.kf{display:flex;flex-direction:column}.brk{min-height:18px}' +
