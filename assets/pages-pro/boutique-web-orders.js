@@ -373,6 +373,10 @@
   const WS = () => window.KiwiWebShop || null;
   const TRK = () => window.KiwiWebParcels || null;
   const TABS = ['overview', 'orders', 'products', 'link', 'settings'];
+  /* « Relier » ne concerne que les sites sur mesure faits hors de Kiwi Commerce :
+     l'adresse de chacun, par établissement. Ailleurs l'onglet n'existe pas. */
+  const CUSTOM_SITES = { 'la-maison-en-vogue': 'https://badro99.github.io/vogue-home/' };
+  const customSite = () => CUSTOM_SITES[slug()] || '';
   let poll = 0;
 
   const STATUS = {
@@ -683,6 +687,7 @@
 
   function render() {
     css();
+    if (state.tab === 'link' && !customSite()) state.tab = 'overview';
     const c = counts();
     const seg = (key, label, n) => `<button type="button" data-kpg-item class="${state.filter === key ? 'on' : ''}" data-action="wo-filter" data-arg="${key}" aria-pressed="${state.filter === key}">${esc(label)}${n != null ? ' (' + esc(n) + ')' : ''}</button>`;
     const tab = (key, label) => `<button type="button" data-kpg-item class="${state.tab === key ? 'on' : ''}" data-action="wo-tab" data-arg="${key}" aria-pressed="${state.tab === key}">${esc(label)}</button>`;
@@ -707,7 +712,7 @@
          caisse (assets/pages-pro/boutique-web-link.js). */
       const WL = window.KiwiWebLink;
       if (!WL) loadWebLink();
-      main = WL ? WL.body({ slug: slug(), render }) : `<p class="wo-note">${esc(L('Chargement…', 'Loading…', 'جارٍ التحميل…'))}</p>`;
+      main = WL ? WL.body({ slug: slug(), site: customSite(), render }) : `<p class="wo-note">${esc(L('Chargement…', 'Loading…', 'جارٍ التحميل…'))}</p>`;
     } else {
       main = productsBody();
     }
@@ -715,7 +720,7 @@
       actions: `<button type="button" class="kb" data-action="wo-refresh">${ic('refresh')}${esc(L('Actualiser', 'Refresh', 'تحديث'))}</button>`,
       title: L('Boutique en ligne', 'Online shop', 'المتجر الإلكتروني'),
       subtitle: [shopFull(), L('Paiement à la livraison', 'Cash on delivery', 'الدفع عند الاستلام')].filter(Boolean).join(' · '),
-      body: `<div class="kpg-tabs" data-zone="tabs" data-kpg-lens role="group" aria-label="${esc(L('Sections de la boutique en ligne', 'Online shop sections', 'أقسام المتجر الإلكتروني'))}">${tab('overview', L('Aperçu', 'Overview', 'نظرة عامة'))}${tab('orders', L('Commandes', 'Orders', 'الطلبات') + (c.pending ? ' (' + c.pending + ')' : ''))}${tab('products', L('Articles', 'Pieces', 'القطع'))}${tab('link', L('Relier', 'Link', 'ربط'))}${tab('settings', L('Réglages', 'Settings', 'الإعدادات'))}</div>
+      body: `<div class="kpg-tabs" data-zone="tabs" data-kpg-lens role="group" aria-label="${esc(L('Sections de la boutique en ligne', 'Online shop sections', 'أقسام المتجر الإلكتروني'))}">${tab('overview', L('Aperçu', 'Overview', 'نظرة عامة'))}${tab('orders', L('Commandes', 'Orders', 'الطلبات') + (c.pending ? ' (' + c.pending + ')' : ''))}${tab('products', L('Articles', 'Pieces', 'القطع'))}${customSite() ? tab('link', L('Relier', 'Link', 'ربط')) : ''}${tab('settings', L('Réglages', 'Settings', 'الإعدادات'))}</div>
       ${figs}
       <div class="wo-page" data-zone="content" data-wo-page>
         ${off}
@@ -786,7 +791,7 @@
     if (window.KiwiWebLink || webLinkLoading) return;
     webLinkLoading = new Promise((resolve) => {
       const s = document.createElement('script');
-      s.src = 'assets/pages-pro/boutique-web-link.js?v=7';
+      s.src = 'assets/pages-pro/boutique-web-link.js?v=8';
       s.onload = () => { if (state.tab === 'link') render(); resolve(); };
       s.onerror = () => { webLinkLoading = null; toast(L('L’onglet Relier ne s’ouvre pas. Réessayez.', 'The Link tab did not open. Try again.', 'تعذّر فتح تبويب الربط. أعد المحاولة.'), { type: 'error' }); resolve(); };
       document.head.appendChild(s);

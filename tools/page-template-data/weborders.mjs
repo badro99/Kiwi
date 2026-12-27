@@ -17,6 +17,7 @@ const pieces = [
 ];
 export default {
   stores: ['boutique'],
+  /* « Relier » n'existe que pour l'établissement dont le site est sur mesure (CUSTOM_SITES) : la page se mesure donc chez lui, données inventées. */
   storage: { kiwiLiveMerchant: 'maison-demo' },
   routes: {
     'GET /api/shop/orders': { ok: true, enabled: true, orders },
@@ -26,6 +27,7 @@ export default {
   },
   prepare: async (page) => {
     await page.evaluate((p) => {
+      window.KiwiCloudDoc = window.KiwiCloudDoc || {}; window.KiwiCloudDoc.currentSlug = () => 'la-maison-en-vogue';
       const f = window.fetch.bind(window);
       window.fetch = (u, o) => String(u).endsWith('pieces.json') ? Promise.resolve(new Response(JSON.stringify({ pieces: p }), { status: 200, headers: { 'Content-Type': 'application/json' } })) : f(u, o);
     }, pieces);

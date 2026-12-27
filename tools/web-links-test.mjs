@@ -8,6 +8,8 @@
  *
  * Sans aucun lien, rien ne change pour les boutiques Kiwi Commerce classiques. */
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { readFileSync } from 'node:fs';
 import { cleanWebLinks, resolveLinks, MAX_LOT } from '../functions/api/shop/_links.js';
 import { liveShop } from '../functions/api/shop/catalog.js';
 import { checkLines } from '../functions/api/shop/_lib.js';
@@ -112,6 +114,30 @@ ok('the local delivery fee: Tanger 20, elsewhere 35, chosen by Kiwi from the cit
   const classic = cleanStorefront({ shipping: { feeMAD: 19, freeFromMAD: 500 } }, 1);
   assert.equal(classic.shipping.localFeeMAD, null);
   assert.equal(deliveryFor(classic, 'Tanger', 1000), null, 'no local fee → the storefront decides, as before');
+});
+
+/* 27 déc. 2026 : l'onglet proposait le site de Vogue Home à toutes les boutiques,
+   et Santos l'a enregistré comme le sien. */
+const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+ok('l’onglet Relier n’existe que pour la boutique dont le site est sur mesure', () => {
+  const orders = read('assets/pages-pro/boutique-web-orders.js');
+  const table = /const CUSTOM_SITES = (\{[^}]*\});/.exec(orders);
+  assert.deepEqual(Object.keys(vm.runInNewContext('(' + table[1] + ')')), ['la-maison-en-vogue']);
+  assert.match(orders, /\$\{customSite\(\) \? tab\('link'/);
+  assert.match(orders, /if \(state\.tab === 'link' && !customSite\(\)\) state\.tab = 'overview';/);
+  assert.doesNotMatch(read('assets/pages-pro/boutique-web-link.js'), /https:\/\/badro99/);
+});
+ok('changer d’établissement ne garde ni le site ni les liens du précédent', () => {
+  const node = () => ({ style: {}, textContent: '', setAttribute() {}, appendChild() {} });
+  const window = { Kiwi: { toast() {} } };
+  vm.runInNewContext(read('assets/pages-pro/boutique-web-link.js'), { window, URL, console, setTimeout, fetch: () => new Promise(() => {}),
+    document: { getElementById: () => null, createElement: node, head: node(), querySelector: () => null, querySelectorAll: () => [], addEventListener() {} } });
+  const WL = window.KiwiWebLink;
+  WL.body({ slug: 'la-maison-en-vogue', site: 'https://a.example/', render() {} });
+  Object.assign(WL._state, { loading: false, loaded: true, site: 'https://a.example/', links: { pot: { p: 'x' } }, rev: 7, pieces: [{ slug: 'pot', name: 'Pot' }] });
+  WL.body({ slug: 'autre', site: '', render() {} });
+  assert.equal(WL._state.site, ''); assert.equal(WL._state.rev, 0);
+  assert.equal(Object.keys(WL._state.links).length, 0); assert.equal(WL._state.pieces.length, 0);
 });
 
 console.log(`web-links-test: ${n} checks passed`);

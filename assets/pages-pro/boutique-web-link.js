@@ -31,7 +31,6 @@
   const num = (n) => window.KiwiNumber?.format(n, { maximumFractionDigits: 0 }) ?? String(Math.round(n));
   const madOf = (v) => num(Number(v) || 0) + ' MAD';
   const CAT = () => window.KiwiBoutiqueCatalog || null;
-  const DEFAULT_SITE = 'https://badro99.github.io/vogue-home/';
   const MAX_LOT = 24;
 
   /* Material Symbols, Outlined 400 (assets/icons/material/). */
@@ -60,9 +59,11 @@
 
   /* ── les données ── */
   async function loadDoc() {
+    const asked = merchant();
     const r = await fetch('/api/store?feature=weblinks&merchant=' + encodeURIComponent(merchant()), { credentials: 'same-origin', headers: { Accept: 'application/json' } });
     const j = await r.json().catch(() => null);
     if (!r.ok || !j || j.ok === false) throw new Error((j && j.error) || String(r.status));
+    if (asked !== merchant()) return; /* on a changé d'établissement pendant la lecture */
     const d = j.data && typeof j.data === 'object' ? j.data : {};
     st.site = typeof d.site === 'string' ? d.site : '';
     st.links = d.links && typeof d.links === 'object' ? d.links : {};
@@ -84,9 +85,12 @@
   async function load() {
     if (st.loading) return;
     st.loading = true; st.error = '';
+    const asked = merchant();
     try { await loadDoc(); await loadPieces(); }
     catch (e) { st.error = String(e && e.message || e); }
-    st.loading = false; st.loaded = true;
+    st.loading = false;
+    if (asked !== merchant()) { rerender(); return; }
+    st.loaded = true;
     if (!st.cur) st.cur = (visible()[0] || {}).slug || '';
     rerender();
   }
@@ -248,7 +252,7 @@
   function siteForm() {
     return `<section class="kpg-card wl-card"><b>${esc(L('L’adresse du site', 'The site address', 'عنوان الموقع'))}</b>
       <p class="wl-note">${esc(L('Kiwi y lit la liste des pièces du site et leurs photos. Elle se change à tout moment, les liens restent.', 'Kiwi reads the site’s pieces and their photos there. It can change at any time; the links stay.', 'يقرأ Kiwi من هناك قائمة قطع الموقع وصورها. يمكن تغييره في أي وقت، وتبقى الروابط.'))}</p>
-      <div class="wl-site"><input type="url" data-wl-site value="${esc(st.site || DEFAULT_SITE)}" aria-label="${esc(L('Adresse du site', 'Site address', 'عنوان الموقع'))}" placeholder="https://"><button type="button" class="kb sm" data-action="wl-site-save">${esc(L('Enregistrer', 'Save', 'حفظ'))}</button></div>
+      <div class="wl-site"><input type="url" data-wl-site value="${esc(st.site || (st.ctx && st.ctx.site) || '')}" aria-label="${esc(L('Adresse du site', 'Site address', 'عنوان الموقع'))}" placeholder="https://"><button type="button" class="kb sm" data-action="wl-site-save">${esc(L('Enregistrer', 'Save', 'حفظ'))}</button></div>
       ${st.piecesError ? `<p class="wl-note" role="alert">${esc(st.piecesError)}</p>` : ''}</section>`;
   }
 
@@ -297,6 +301,9 @@
   }
 
   function body(ctx) {
+    /* Un autre établissement : rien du précédent ne reste à l'écran ni ne part
+       avec son enregistrement (site, liens, révision). */
+    if (st.ctx && st.ctx.slug !== ctx.slug) Object.assign(st, { loaded: false, error: '', site: '', links: {}, rev: 0, pieces: [], piecesError: '', cur: '', col: 'all', q: '', cq: '', pick: '', pickV: '', lot: 1, rename: null, changing: false });
     st.ctx = ctx;
     css();
     if (!st.loaded) { if (!st.loading) load(); return `<div class="kx-empty"><h3>${esc(L('Chargement…', 'Loading…', 'جارٍ التحميل…'))}</h3></div>`; }

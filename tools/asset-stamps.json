@@ -2156,20 +2156,20 @@
     "sha": "376785e1aec4822f"
   },
   "assets/pages-pro.js": {
-    "v": "2338",
-    "sha": "ce8a826068a136e0"
+    "v": "2339",
+    "sha": "6c4609653606c245"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
     "v": "37",
     "sha": "11cb676c7b76a570"
   },
   "assets/pages-pro/boutique-web-link.js": {
-    "v": "7",
-    "sha": "13333a904cf53da5"
+    "v": "8",
+    "sha": "e9a9a4e2ce0e9dcf"
   },
   "assets/pages-pro/boutique-web-orders.js": {
-    "v": "21",
-    "sha": "96e2b1e647166116"
+    "v": "22",
+    "sha": "c6a0ef4bb87d7e81"
   },
   "assets/pages-pro/boutique-web-parcels.js": {
     "v": "2",
@@ -2284,8 +2284,8 @@
     "sha": "fc36d408e699c390"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "744",
-    "sha": "589016e79405f78f"
+    "v": "745",
+    "sha": "94679b69b67d5e0d"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
