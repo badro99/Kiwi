@@ -2043,8 +2043,16 @@
 "        const currentStock = nCur.empty ? (existing ? currentStockFor(existing) : 0) : nCur.n;\n"
 ],
 [
-"          const before = currentStockFor(existing);\n",
+"          const before = currentStockFor(existing);\n          /* The saved `currentStock` is the STARTING stock the ledger opens with. An article created at 0 has no\n             opening line, so today's stock written there was added on top of its own movements (10 received, only\n             the alert changed: 20). When the ledger keeps the stock, only countStock() below moves it. */\n          const level = stShowReal() && window.KiwiInventory?.isReal?.() ? {} : { currentStock };\n",
 "          const before = currentStockFor(existing);\n          if (existing.retail && retailCatalog()) {\n            if (!Number.isInteger(currentStock)) { retailSetProductStock(existing.id, currentStock, 'comptage'); return; }\n            retailCatalog().updateProduct(existing.id, {\n              name, categoryId: category, cost: costPerUnit, supplierId: supplierRow?.id || '',\n              parLevel, reorderLevel,\n            });\n            retailSetProductStock(existing.id, currentStock, 'comptage');\n            closeTopModal();\n            window.Kiwi.toast(t('editItemToast', name), { type: 'success' });\n            if (S.stPageActive) render();\n            return;\n          }\n"
+],
+[
+"                parLevel, reorderLevel, costPerUnit, ...level, ...nutritionPatch, updatedAt: Date.now(),\n",
+"                parLevel, reorderLevel, costPerUnit, currentStock, ...nutritionPatch, updatedAt: Date.now(),\n"
+],
+[
+"              parLevel, reorderLevel, costPerUnit, ...level, ...nutritionPatch, updatedAt: Date.now(),\n            };\n            // Reflect current stock in stStockOverrides so statusOf/daysOfStock pick it up.\n            if ('currentStock' in level) stStockOverrides[existing.id] = currentStock;\n",
+"              parLevel, reorderLevel, costPerUnit, currentStock, ...nutritionPatch, updatedAt: Date.now(),\n            };\n            // Reflect current stock in stStockOverrides so statusOf/daysOfStock pick it up.\n            stStockOverrides[existing.id] = currentStock;\n"
 ]
 ],
 "assets/stock/intake.js": [

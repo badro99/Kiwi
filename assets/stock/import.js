@@ -209,8 +209,9 @@ window.KiwiStockInternal.install('import', (S) => {
         if (r.reorder != null) patch.reorderLevel = r.reorder;
         const before = currentStockFor(it);
         const k = S.stUserItems.findIndex((x) => x.id === it.id);
-        if (k >= 0) S.stUserItems[k] = { ...S.stUserItems[k], ...patch, ...(r.stock != null ? { currentStock: r.stock } : {}) };
-        else if (r.stock != null) stStockOverrides[it.id] = r.stock;
+        const level = r.stock != null && !(stShowReal() && window.KiwiInventory?.isReal?.());   // au registre, `currentStock` est le solde de départ : seul countStock() bouge le stock (catalog.js)
+        if (k >= 0) S.stUserItems[k] = { ...S.stUserItems[k], ...patch, ...(level ? { currentStock: r.stock } : {}) };
+        else if (level) stStockOverrides[it.id] = r.stock;
         stItemOverrides[it.id] = { ...(stItemOverrides[it.id] || {}), ...patch };
         if (r.stock != null && Math.abs(r.stock - before) > 0.0005) countStock(it, r.stock, 'import-' + stamp + '-' + i);
         updated++;

@@ -3,7 +3,7 @@
  *
  *   node tools/low-stock-journey-browser-test.mjs
  *
- * Joué le 25 décembre 2026 dans une vraie boutique d'essai. Avant : la cloche du tableau de bord
+ * Joué le 25 décembre 2026 dans une vraie boutique d'essai, le 28 dans un vrai restaurant. Avant : la cloche du tableau de bord
  * ne parlait jamais du stock, un téléphone neuf annonçait « aucune alerte », et changer un seuil pendant une vente
  * remettait en rayon la pièce vendue. Les règles sont dans low-stock-alert-test.mjs et stock-form-untouched-test.mjs ;
  * ici, les vrais gestes : le patron au bureau, la vendeuse à la caisse, un téléphone jamais ouvert. */
@@ -85,4 +85,50 @@ try {
   });
 } finally { await shop.stop(); }
 
-shop.S.finish();
+const resto = await openShop({ type: 'restaurant', name: 'stock-bas-restaurant' });
+try {
+  const left = (d, id) => d.page.evaluate((i) => window.KiwiInventory.balance(i), id);
+  const saved = async (re) => { for (let i = 0; i < 150 && !re.test(JSON.stringify(resto.docOf('stock') || {})); i++) await sleep(200); assert.match(JSON.stringify(resto.docOf('stock') || {}), re); };
+  await resto.S.run('restaurant : le seuil des tomates, fixé au bureau, prévient sur un téléphone neuf', async (t) => {
+    const desk = await resto.dashboard(null, 'desktop', { nav: 'stock' }); t.watch(desk.page);
+    await editItem(desk, 'i_tomate'); assert.equal(await field(desk, 'current'), '18');
+
+    t.step('3,2 kg partent pendant que la fiche est ouverte');
+    await desk.page.evaluate(() => window.KiwiInventory.add({ itemId: 'i_tomate', itemName: 'Tomates', qty: -3.2, unit: 'kg', reason: 'waste', sourceType: 'waste', sourceId: 'essai' }));
+    await desk.write('[data-stock-add-reorder]', '20'); await desk.tap('[data-stock-add-confirm]'); await sleep(600);
+    assert.equal(await left(desk, 'i_tomate'), 14.8, 'enregistrer un seuil ne remet rien en réserve');
+    await desk.page.evaluate(() => window.KiwiNotifFeed.tick()); assert.ok(await warned(desk)); await saved(/"reorderLevel":20/);
+
+    t.step('un téléphone jamais ouvert : l’accueil et la cloche');
+    const phone = await resto.dashboard(null, 'phone', { nav: 'accueil' }); t.watch(phone.page);
+    assert.ok(await warned(phone));
+    await phone.until(() => /Tomates/.test(document.querySelector('[data-stock-card]')?.innerText || ''), null, 20000);
+    assert.match(flat(await phone.page.$eval('[data-stock-card]', (e) => e.innerText)), /Tomates .*20.*14,8 kg/);
+    assert.match(await readBell(phone), /en stock bas .*Tomates \(14,8 kg\)/);
+    assert.deepEqual([desk, phone].flatMap(quiet), []);
+  });
+  await resto.S.run('restaurant : un article créé à 0, 10 reçus, seul son seuil change : 10 au bureau et sur un téléphone neuf', async (t) => {
+    const desk = await resto.dashboard(null, 'desktop', { nav: 'stock' }); t.watch(desk.page);
+    await desk.hit('^Articles & stock$'); await desk.tap('[data-action="stock-add-item"]'); await desk.until(() => !!document.querySelector('[data-stock-add-confirm]')); await sleep(400);
+    await desk.write('[data-stock-add-name]', 'Beurre'); await desk.write('[data-stock-add-current]', '0'); await desk.tap('[data-stock-add-confirm]'); await sleep(600);
+    const id = await desk.page.evaluate(() => document.querySelector('[data-action="stock-edit-item"][data-item-id^="usr-"]').dataset.itemId);
+
+    t.step('le fournisseur livre 10, puis le patron fixe l’alerte à 4');
+    await desk.page.evaluate((i) => window.KiwiInventory.add({ itemId: i, itemName: 'Beurre', qty: 10, reason: 'receipt', sourceType: 'receipt', sourceId: 'essai' }), id);
+    await editItem(desk, id); assert.equal(await field(desk, 'current'), '10');
+    await desk.write('[data-stock-add-reorder]', '4'); await desk.tap('[data-stock-add-confirm]'); await sleep(900);
+    assert.equal(await left(desk, id), 10, 'rien n’est ajouté'); await saved(/"reorderLevel":4\b/);
+    await editItem(desk, id); assert.equal(await field(desk, 'current'), '10'); assert.equal(await field(desk, 'reorder'), '4'); await desk.page.keyboard.press('Escape');
+
+    t.step('le patron ouvre la page Stock sur son téléphone');
+    const phone = await resto.dashboard(null, 'phone', { nav: 'stock' }); t.watch(phone.page);
+    const card = () => phone.page.$$eval(`[data-item-id="${id}"]`, (all) => all.filter((e) => e.getClientRects().length).map((e) => e.innerText).join(' '));
+    await phone.hit('^Articles & stock$'); assert.ok(await phone.until((i) => window.KiwiInventory.synced() && window.KiwiInventory.balance(i) === 10, id, 30000)); await sleep(3000);
+    assert.match(flat(await card()), /^Beurre .*\b10 unités? En stock/); assert.equal(await left(phone, id), 10);
+    assert.deepEqual(resto.sql('SELECT reason, qty_milli FROM inventory_movements WHERE item_id = ?', id).map((r) => [r.reason, r.qty_milli]), [['receipt', 10000]], 'le serveur n’a que la livraison');
+    assert.deepEqual([desk, phone].flatMap(quiet), []);
+  });
+} finally { await resto.stop(); }
+
+const ends = [await shop.S.finish({ exit: false }), await resto.S.finish({ exit: false })];
+process.exit(Math.max(...ends));
