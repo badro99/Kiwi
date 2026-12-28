@@ -1708,8 +1708,8 @@
     "sha": "9eb78d1b03733361"
   },
   "assets/kiwi-ai/host.js": {
-    "v": "14",
-    "sha": "20f951eda7edc382"
+    "v": "25",
+    "sha": "c67008f8e7f96f6f"
   },
   "assets/kiwi-chime.js": {
     "v": "4",
@@ -2288,8 +2288,8 @@
     "sha": "fc36d408e699c390"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "752",
-    "sha": "1ffd2a635f6e0c5d"
+    "v": "753",
+    "sha": "6b769a06d36d2d53"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
