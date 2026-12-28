@@ -28,8 +28,8 @@
 
 /* ── en grand ── */
 .k .viewer { position: absolute; inset: 0; z-index: 30; background: rgba(2, 14, 10, .94); animation: vin .24s ease both; } @keyframes vin { from { opacity: 0; } }
-.k .viewer .pane { width: 100%; height: 100%; display: grid; padding: calc(16px + var(--safe-t)) 14px calc(16px + var(--safe-b)); overflow: hidden; overscroll-behavior: contain; }
+.k .viewer .pane { width: 100%; height: 100%; display: grid; padding-block: calc(16px + var(--safe-t)) calc(16px + var(--safe-b)); padding-inline: calc(14px + var(--safe-s)) calc(14px + var(--safe-e)); overflow: hidden; overscroll-behavior: contain; }
 .k .viewer img { display: block; max-width: 100%; max-height: 100%; min-height: 0; margin: auto; border-radius: 10px; cursor: zoom-in; } .k .viewer.near .pane { overflow: auto; -webkit-overflow-scrolling: touch; } .k .viewer.near img { width: max(230%, 900px); max-width: none; max-height: none; border-radius: 0; cursor: zoom-out; }
-.k .viewer > .ib { position: absolute; top: calc(12px + var(--safe-t)); inset-inline-end: 14px; color: #F1F6F2; background: rgba(10, 30, 22, .7); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+.k .viewer > .ib { position: absolute; top: calc(12px + var(--safe-t)); inset-inline-end: calc(14px + var(--safe-e)); color: #F1F6F2; background: rgba(10, 30, 22, .7); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
 @media (prefers-reduced-motion: reduce) { .k .shot.wait::after, .k .shot.read::after { animation: none; inset: 0; height: 100%; opacity: .25; } .k .viewer { animation: none; } }
 @media (min-width: 720px) { .k .shot { width: 176px; height: 222px; } }

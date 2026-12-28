@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { nativeRuntimeFiles } from './native-runtime-source.mjs';
 import { openHost, nap, ROOT } from './kiwi-ai/host-kit.mjs';
 
 const { test, dash, clean, run } = await openHost();
@@ -48,6 +49,61 @@ test('l’application : le glissé du bord et la touche Retour d’Android recul
     await d.in((root) => { const v = root.querySelector('.view'); v.replaceChildren(v.firstElementChild.cloneNode(true)); }); for (let x = 70; x <= 300; x += 30) { await p.touchscreen.touchMove(x, 402); await nap(16); } await p.touchscreen.touchEnd(); if (await d.down().then(() => true, () => false)) break; assert.ok(k < 5 && await p.evaluate((n) => window.__cut > n, cut), 'l’écran est resté au milieu'); await nap(700);
   }
   clean(d); await d.close();
+});
+
+/* Tout le runtime de l'application, comme dans l'app : ce qu'il dit à la barre d'onglets (dessinée par iOS, au-dessus de la page) et à l'heure. */
+async function phoneApp(o) {
+  const d = await dash('atlas', 'phone', 'fr', o), p = d.page;
+  await p.addStyleTag({ content: fs.readFileSync(path.join(ROOT, 'app/src/native-runtime.css'), 'utf8') });
+  await p.evaluate((files) => {
+    const told = window.__told = { tabs: [], clock: '', posts: 0 }, plug = (over) => new Proxy({}, { get: (t, k) => (k === 'then' ? undefined : over[k] || (k === 'addListener' ? () => ({ remove() {} }) : () => Promise.resolve({}))) });
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { StatusBar: plug({ setStyle: (x) => { told.clock = x.style === 'DARK' ? 'claire' : 'foncée'; return Promise.resolve(); } }), App: plug({}), Network: plug({}), KeepAwake: plug({}), SplashScreen: plug({}), Keyboard: plug({}), KiwiPrinterSocket: plug({}), KiwiHaptics: plug({}) } };
+    window.webkit = { messageHandlers: { kiwiShell: { postMessage: (v) => { if (v && v.screen === 'workspace') { told.tabs = v.tabs.map((t) => t.id); told.posts++; } } } } };
+    for (const [name, code] of files) new Function(code + '\n//# sourceURL=' + name)();
+  }, nativeRuntimeFiles().map((f) => [f.name, f.source]));
+  const told = () => p.evaluate(() => ({ ...window.__told })), sees = async (key, want, why) => { for (let k = 0; ; k++) { const v = (await told())[key], same = JSON.stringify(v) === JSON.stringify(want); if (same) return; if (k > 30) assert.deepEqual(v, want, why); await nap(100); } };
+  return Object.assign(d, { told, sees });
+}
+const ALL = ['accueil', 'transactions', 'rapport', 'clients'];
+test('l’application : la barre d’onglets s’efface sous Kiwi AI et revient après lui', async () => {
+  const d = await phoneApp({}), p = d.page; await d.sees('tabs', ALL, 'sur l’accueil du tableau de bord');
+  await p.evaluate(() => { document.querySelector('.ai-btn').click(); }); await d.up(); await d.settle(700); await d.sees('tabs', [], 'la barre couvrirait la question'); await d.shot('app-home-light');
+  assert.deepEqual(await d.in((root) => [...root.querySelectorAll('.sig')].filter((e) => e.querySelector('.st').getBoundingClientRect().left < e.querySelector('.ri').getBoundingClientRect().right).map((e) => e.innerText)), [], 'l’icône est à côté du texte, sur les lignes urgentes aussi');
+  await d.ask('combien hier ?'); await d.sees('tabs', [], 'dans une réponse aussi'); const n = (await d.told()).posts; await d.in((root, app) => { for (let x = 0; x < 40; x++) app.style.transform = `translate3d(${x}px,0,0)`; app.style.transform = ''; }); await nap(600); assert.ok((await d.told()).posts - n <= 1, 'le glissé du bord ne réveille pas la barre à chaque image');
+  await p.evaluate(() => { document.querySelector('kiwi-ai').close(); }); await d.down(); await d.sees('tabs', ALL, 'elle revient');
+  /* Sur un réseau lent, le voile couvre déjà la page. */
+  await p.evaluate(() => { const v = document.createElement('div'); v.dataset.kiwiAiVeil = ''; v.style.cssText = 'position:fixed;inset:0;z-index:9999'; document.body.append(v); }); await d.sees('tabs', [], 'sous le voile'); await p.evaluate(() => { document.querySelector('[data-kiwi-ai-veil]').remove(); }); await d.sees('tabs', ALL);
+  clean(d); await d.close();
+});
+test('l’application : l’heure du téléphone se lit sur l’en-tête de Kiwi AI, clair ou sombre', async () => {
+  const d = await phoneApp({}), p = d.page; await d.sees('clock', 'foncée', 'sur le papier clair');
+  await p.evaluate(() => { document.querySelector('.ai-btn').click(); }); await d.up(); await d.settle(700); await d.sees('clock', 'claire', 'sur le vert profond de l’accueil');
+  await d.in((root, app) => { app.stage.scrollTop = 500; }); await d.sees('clock', 'foncée', 'l’en-tête devient clair quand on descend'); await d.shot('app-scrolled-light'); await d.in((root, app) => { app.stage.scrollTop = 0; }); await d.sees('clock', 'claire', 'et reprend son vert en haut');
+  await d.ask('combien hier ?'); await d.sees('clock', 'foncée', 'une réponse est sur papier clair'); await d.shot('app-talk-light');
+  /* La colonne et la photo en grand sont sombres, même par-dessus le papier. */
+  await d.in((root, app) => { app.menu(true); }); await d.sees('clock', 'claire', 'sur la colonne'); await d.in((root, app) => { app.menu(false); }); await d.sees('clock', 'foncée'); await d.in((root, app) => { app.view_('data:image/gif;base64,R0lGODlhAQABAAAAACw='); }); await d.sees('clock', 'claire', 'sur la photo en grand'); await d.in((root, app) => { app.view_(); }); await d.sees('clock', 'foncée');
+  await d.in((root, app) => { app.go('tax'); }); await d.settle(900); await d.sees('clock', 'claire', 'les impôts ont leur vert'); await d.shot('app-tax-light');
+  /* Sur une tablette, l'en-tête est sur le papier ; quand la colonne est là, c'est elle qui est sous l'heure. */
+  await p.setViewport({ width: 834, height: 1194, isMobile: true, hasTouch: true }); await d.sees('clock', 'foncée', 'tablette debout'); await p.setViewport({ width: 1194, height: 834, isMobile: true, hasTouch: true }); await d.sees('clock', 'claire', 'tablette couchée'); await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await p.evaluate(() => { document.querySelector('kiwi-ai').close(); }); await d.down(); await d.sees('clock', 'foncée', 'le tableau de bord clair'); clean(d); await d.close();
+});
+
+test('sans réseau : l’en-tête se lit, le message est dessous, et « Réessayer » ramène les chiffres', async () => {
+  const d = await phoneApp({}), p = d.page; await p.evaluate(() => { document.querySelector('.ai-btn').click(); }); await d.up(); await d.settle(700);
+  const look = () => d.in((root) => { const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).map(Number); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }, top = root.querySelector('.top'), card = root.querySelector('.calm'), r = card && card.getBoundingClientRect(); return { ink: lum(getComputedStyle(top).color), below: !!r && r.top >= top.getBoundingClientRect().bottom, inset: !!r && r.left >= 12 && innerWidth - r.right >= 12, retry: !!card && !!card.querySelector('.btn') }; });
+  const good = { below: true, inset: true, retry: true }, check = async (name) => { await d.sees('clock', 'foncée', name); await nap(500); const { ink, ...v } = await look(); assert.ok(ink < 60, name + ' : l’en-tête est écrit clair sur du papier'); assert.deepEqual(v, good, name); await d.shot('app-offline-' + name); };
+  await p.setOfflineMode(true); await d.in((root, app) => { app.forget(); app.go('home'); }); await check('accueil'); await d.in((root, app) => { app.go('tax'); }); await check('impôts');
+  await p.setOfflineMode(false); await d.press('.calm .btn'); await d.settle(700); await d.sees('clock', 'claire', 'le vert revient'); assert.equal(await d.in((root) => !!root.querySelector('.hero') && !root.querySelector('.calm')), true); await d.in((root, app) => { app.go('home'); }); await d.settle(700); assert.match(await d.text(), /1 188/); await d.close();
+});
+
+test('l’objectif et l’heure sur le côté : rien ne passe dessous, le vert va jusqu’au bord', async () => {
+  const d = await phoneApp({}), p = d.page, EDGE = 86; await p.evaluate((n) => { document.documentElement.style.setProperty('--kiwi-host-safe-right', n + 'px'); }, EDGE); await p.evaluate(() => { document.querySelector('.ai-btn').click(); }); await d.up(); await d.settle(700);
+  /* Le bord droit de chaque chose qu'on lit ou qu'on touche, contre la bande de l'objectif. */
+  const over = (list) => d.in((root, app, L, n) => L.flatMap((s) => [...root.querySelectorAll(s)].filter((e) => e.offsetWidth).map((e) => [s, Math.round(e.getBoundingClientRect().right)])).filter(([, r]) => r > innerWidth - n), list, EDGE), clear = async (name, list) => { assert.ok(await d.in((root, app, L) => L.every((s) => [...root.querySelectorAll(s)].some((e) => e.offsetWidth)), list), name + ' : introuvable'); assert.deepEqual(await over(list), [], name); };
+  await clear('accueil', ['.top .ib', '.top .seg', '.hero h1', '.hero .hb', '.cols > *', '.ask']); assert.equal(await d.in((root) => Math.round(root.querySelector('.hero').getBoundingClientRect().right) === innerWidth), true, 'le vert va jusqu’au bord'); await d.shot('app-side');
+  await d.in((root, app) => { app.stage.scrollTop = 60; }); await nap(300); await d.sees('clock', 'claire', 'l’heure est encore sur le vert'); await d.in((root, app) => { app.stage.scrollTop = 600; }); await d.sees('clock', 'foncée', 'puis sur le papier');
+  await d.ask('combien hier ?'); await clear('réponse', ['.top .ib', '.thread > *', '.ask']); await d.in((root, app) => { app.go('tax'); }); await d.settle(900); await clear('impôts', ['.top .ib', '.cols > *', '.ask']); await d.press('button', 'Il reste'); await p.waitForFunction(() => document.querySelector('kiwi-ai').shadowRoot.querySelector('.iv .opt'), { timeout: 15000 }); await nap(500); await clear('entretien', ['.top .ib', '.ivq', '.iv .opt', '.ask']); await d.in((root, app) => { app.go('memory'); }); await d.settle(700); await clear('mémoire', ['.memory > *']);
+  await d.in((root, app) => { app.view_('data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200"><rect width="900" height="1200" fill="#fff"/></svg>')); return root.querySelector('.viewer img').decode(); }); await nap(300); await clear('photo', ['.viewer > .ib', '.viewer img']); await d.in((root, app) => { app.view_(); }); clean(d); await d.close();
 });
 
 await run();

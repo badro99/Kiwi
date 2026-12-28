@@ -9,6 +9,8 @@
       closeNativeMenus = N.closeNativeMenus;
   function nativeBlockingLayer() {
     if (openNativeLayers().length) return true;
+    // The native tab capsule is drawn above the page: it sat on Kiwi AI's question box (28 Dec 2026).
+    if (document.querySelector(KIWI_AI)) return true;
     if (document.querySelector('#pair.on,.screen-pin.is-active,.screen-clockin.is-active,.screen-table.is-active')) return true;
     if (document.body && (document.body.classList.contains('nav-open') || document.body.classList.contains('kw-menu-open') || document.body.classList.contains('kiwi-native-menu-open'))) return true;
     var onboarding = document.querySelector('.kob-root');
@@ -36,6 +38,10 @@
       catch (_) { return true; }
     });
   }
+
+  /* Kiwi AI full screen, or the veil that holds its place while its file loads (assets/kiwi-ai/host.js). */
+  var KIWI_AI = 'kiwi-ai,[data-kiwi-ai-veil]';
+  function isKiwiAi(node) { return !!(node && node.matches && node.matches(KIWI_AI)); }
 
   /* Kiwi AI (assets/kiwi-ai) lives in its own shadow root, so the query above cannot see its dialog. It covers
      whatever was open when it was called; a sheet opened after it (the paywall, the AI consent) sits on top. */
@@ -319,6 +325,7 @@
   }
   /* Partagé avec les morceaux suivants du runtime natif. */
   N.nativeBlockingLayer = nativeBlockingLayer; N.openNativeLayers = openNativeLayers;
+  N.kiwiAiInFront = kiwiAiInFront; N.isKiwiAi = isKiwiAi;
   N.initPeriodSwipe = initPeriodSwipe; N.initChipRowFollow = initChipRowFollow;
   N.initNativeSwipeBack = initNativeSwipeBack;
   N.handleNativeBack = handleNativeBack; N.initSheetDrag = initSheetDrag;

@@ -21,7 +21,7 @@ export function taxView(x) {
   async function load(pick) {
     if (pick && pick.ask) return interview(pick.ask, pick.id); const n = ++busy; el.classList.add('wait'); const D = await dates(); await x.lifted(); if (n !== busy) return;
     const c = D.card; if (D.ask === 'tax-profile-missing' || (c && (!c.regime || !(c.rows.length + c.filed.length)))) return interview();
-    if (!c) { el.classList.remove('wait'); el.replaceChildren(h('p', { class: 'fine' }, x.say('taxes', D))); return; }
+    if (!c) { el.classList.remove('wait'); el.replaceChildren(h('div', { class: 'card calm' }, icon(D.ask === 'owner-only' ? 'lock' : 'cloud_off'), h('span', null, x.say('taxes', D)), btn(x.w('retry'), { cls: 'sm', onclick: () => load(pick) }))); return; }
     const rows = [...c.rows].sort(byDate), all = [...rows, ...c.filed.map((r) => ({ ...r, done: true }))], first = (pick && all.find((r) => r.id === pick.id)) || next(rows) || all[0], [main, year] = await fetchCard(first, { name: 'taxes', args: { what: 'year' } }); await x.lifted(); if (n !== busy) return;
     el.classList.remove('wait'); const slot = h('div', { class: 'slot' }, cardFor(main, x));
     const open = async (r) => { slot.classList.add('wait'); const [m] = await fetchCard(r); slot.classList.remove('wait'); if (m) slot.replaceChildren(cardFor(m, x)); slot.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); };

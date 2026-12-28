@@ -33,7 +33,7 @@ class KiwiAi extends HTMLElement {
   connectedCallback() { this.before = document.activeElement; TOUCH.forEach((t) => window.addEventListener(t, this.finger, true)); document.addEventListener('keydown', this.keys, true); if (window.visualViewport) ['resize', 'scroll'].forEach((t) => visualViewport.addEventListener(t, this.fits)); }
   disconnectedCallback() { TOUCH.forEach((t) => window.removeEventListener(t, this.finger, true)); document.removeEventListener('keydown', this.keys, true); if (window.visualViewport) ['resize', 'scroll'].forEach((t) => visualViewport.removeEventListener(t, this.fits)); const b = this.before; this.before = null; if (b && b.isConnected && b.focus && b !== document.body) b.focus({ preventScroll: true }); }
   /* Le clavier du téléphone couvre le bas de la page sans la rétrécir : l'écran se tient dans ce qui reste visible au-dessus. */
-  fit() { const v = window.visualViewport, k = this.k; if (!v || !k) return; const up = v.scale < 1.02 && window.innerHeight - v.height > 120; k.classList.toggle('kb', up); k.style.top = up ? v.offsetTop + 'px' : ''; k.style.height = up ? v.height + 'px' : ''; }
+  fit() { const v = window.visualViewport, k = this.k; if (!v || !k) return; const up = v.scale < 1.02 && window.innerHeight - v.height > 120; k.classList.toggle('kb', up); k.style.top = up ? v.offsetTop + 'px' : ''; k.style.height = up ? v.height + 'px' : ''; this.ground(); }
   /* La touche Retour du téléphone et le glissé du bord (assets/kiwi-ai/host.js, app/src/native-navigation.js) : ce qui est ouvert
    * par-dessus se ferme, l'entretien recule d'une question, puis on revient à l'accueil. Faux : plus rien à refermer. */
   back() { if (this.big) this.view_(); else if (this.voice.on()) this.voice.cancel(); else if (this.k.classList.contains('menu')) this.menu(false); else if (this.asked()) this.tax.stepBack(); else if (this.k.dataset.view !== 'home') this.go('home'); else return false; return true; }
@@ -67,14 +67,22 @@ class KiwiAi extends HTMLElement {
     this.form = h('form', { class: 'ask', onsubmit: (e) => { e.preventDefault(); this.submit(); } }, h('button', { type: 'button', class: 'ib cam', 'aria-label': x.w('photo'), title: x.w('photo'), onclick: () => this.pick() }, icon('photo_camera')), this.file = h('input', { type: 'file', accept: 'image/*,application/pdf', multiple: true, hidden: true, tabindex: -1, onchange: () => { const L = [...this.file.files]; this.file.value = ''; if (L.length) this.asker.photos(L); } }), this.input, h('button', { type: 'button', class: 'ib mic', 'aria-label': x.w('speak'), title: x.w('speak'), onclick: () => this.voice.start() }, icon('mic')), this.send = h('button', { type: 'submit', class: 'go', 'aria-label': x.w('send') }, icon('arrow_upward'), icon('stop_circle', 'halt'))); if (this.voice) this.voice.cancel(); this.voice = voice(this); this.form.append(this.voice.el);
     this.rail = h('aside', { class: 'rail' }, h('div', { class: 'rb' }, mark(), h('b', null, 'Kiwi AI')), h('button', { type: 'button', class: 'new', onclick: () => { this.asker.stop(); this.mem.talk = null; this.menu(false); this.go('talk'); this.input.focus(); } }, icon('add'), x.w('newAsk')), h('nav', null, this.navs = [['home', icon('today'), 'today'], ['tax', icon('account_balance'), 'taxes'], ['memory', icon('sticky_note_2'), 'memT']].map(([v, ic, k]) => h('button', { type: 'button', 'data-v': v, class: v === 'memory' ? 'own' : null, onclick: () => { this.menu(false); this.go(v); } }, ic, x.w(k)))), h('h4', null, x.w('past')), this.past = h('div', { class: 'past' }, h('p', null, x.w('noPast'))), h('div', { class: 'priv' }, icon('lock'), h('span', null, h('b', null, x.w('privateOn')), h('small', null, x.w('privateText'))), this.sw = h('button', { type: 'button', role: 'switch', 'aria-checked': 'false', 'aria-label': x.w('privateOn'), onclick: () => this.flip() })));
     this.k = h('div', { class: 'k', dir: rtl ? 'rtl' : 'ltr', lang: x.lang, 'data-mode': this.o.dark ? 'dark' : 'light', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Kiwi AI', ondragover: (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); }, ondrop: (e) => this.dropped(e, e.dataTransfer) }, h('div', { class: 'scrim', onclick: () => this.menu(false) }), this.rail, this.stage, h('div', { class: 'veil' }), this.form); this.root.replaceChildren(style, this.k); this.sync(); this.drawPast();
-    this.stage.addEventListener('scroll', () => this.k.classList.toggle('scrolled', this.stage.scrollTop > 12), { passive: true });
+    this.stage.addEventListener('scroll', () => { this.k.classList.toggle('scrolled', this.stage.scrollTop > 12); this.ground(); }, { passive: true }); new MutationObserver(() => this.ground()).observe(this.view, { childList: true, subtree: true });
   }
   grow() { const t = this.input; t.dir = t.value.trim() ? 'auto' : this.k.dir; t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; this.form.classList.toggle('full', !!t.value.trim()); }
   go(v, arg) {
     this.k.dataset.view = v; this.navs.forEach((b) => b.classList.toggle('on', b.dataset.v === v)); if (v !== 'talk') this.seg.pick(v === 'tax' ? 1 : 0, true);
     if (v === 'home') this.home(); else if (v === 'memory') { const m = this.kept || (this.kept = memoryView(this.x)); this.view.replaceChildren(m.el); m.load(); } else if (v === 'tax') { const t = this.tax || (this.tax = taxView(this.x)); this.view.replaceChildren(t.el); t.load(arg); } else this.view.replaceChildren(this.talk().el);
-    this.stage.scrollTop = 0; this.k.classList.remove('scrolled'); this.drawPast();
+    this.stage.scrollTop = 0; this.k.classList.remove('scrolled'); this.ground(); this.drawPast();
   }
+  /* Ce que l'heure du téléphone a dessous (app/src/native-chrome.js) : le vert profond de l'en-tête, de la colonne ou de la photo en
+   * grand, sinon le papier. « bare » : une panne n'a pas de vert en haut, l'en-tête s'écrit donc à l'encre et le message se tient dessous. */
+  ground() {
+    const k = this.k, C = k.classList, main = ['home', 'tax'].includes(k.dataset.view), W = window.innerWidth; C.toggle('bare', main && !this.view.querySelector('.hero') && !!this.view.querySelector('.calm'));
+    const deep = this.o.dark || this.big || C.contains('menu') || (W >= 1100 ? this.x.lang !== 'ar' : W < 720 && main && !C.contains('bare') && (!C.contains('scrolled') || this.beside())), g = deep ? 'dark' : 'light'; if (this.dataset.ground !== g) this.dataset.ground = g;
+  }
+  /* L'heure est sur le côté, plus bas que l'en-tête (iPhone pliant fermé) : elle reste sur le vert tant qu'il n'est pas passé au-dessus d'elle. */
+  beside() { const P = getComputedStyle(this.stage.firstElementChild), b = this.view.querySelector('.hero'); return Math.max(parseFloat(P.paddingLeft), parseFloat(P.paddingRight)) > 40 && !!b && b.getBoundingClientRect().bottom > 155; }
   talk(old) { if (old || !this.mem.talk) this.mem.talk = talkView(this.x, old, this.card); return this.mem.talk; }
   async home() {
     if (!this.homeEl) this.view.replaceChildren(h('div', { class: 'home' }, h('section', { class: 'hero sk' }, h('div', { class: 'glow' }), mark('work xl'))));
@@ -101,10 +109,10 @@ class KiwiAi extends HTMLElement {
   dropped(e, data) { const L = [...((data && data.files) || [])]; if (!L.length) return; e.preventDefault(); if (this.o.owner !== false) this.asker.photos(L); }
   /* Une photo en grand ; un doigt l'agrandit là où il touche, un autre la rend entière. */
   view_(url) {
-    if (this.big) { this.big.remove(); this.big = null; if (!url) return; } if (!url) return; const x = this.x, img = h('img', { src: url, alt: '' }), pane = h('div', { class: 'pane' }, img), was = this.root.activeElement;
+    if (this.big) { this.big.remove(); this.big = null; this.ground(); if (!url) return; } if (!url) return; const x = this.x, img = h('img', { src: url, alt: '' }), pane = h('div', { class: 'pane' }, img), was = this.root.activeElement;
     img.addEventListener('click', (e) => { const b = img.getBoundingClientRect(), fx = (e.clientX - b.left) / b.width, fy = (e.clientY - b.top) / b.height, on = this.big.classList.toggle('near'); if (on) { pane.scrollLeft = img.offsetWidth * fx - pane.clientWidth / 2; pane.scrollTop = img.offsetHeight * fy - pane.clientHeight / 2; } });
     const shut = h('button', { type: 'button', class: 'ib', 'aria-label': x.w('close'), onclick: () => { this.view_(); if (was && was.isConnected) was.focus({ preventScroll: true }); } }, icon('close')); pane.addEventListener('click', (e) => { if (e.target === pane) shut.click(); });
-    this.big = h('div', { class: 'viewer', role: 'dialog', 'aria-modal': 'true', 'aria-label': x.w('theBill') }, pane, shut); this.k.append(this.big); shut.focus({ preventScroll: true });
+    this.big = h('div', { class: 'viewer', role: 'dialog', 'aria-modal': 'true', 'aria-label': x.w('theBill') }, pane, shut); this.k.append(this.big); this.ground(); shut.focus({ preventScroll: true });
   }
 
   /* ── le mode privé : la même clé que l'assistant d'avant, un choix par compte ── */
@@ -118,7 +126,7 @@ class KiwiAi extends HTMLElement {
   flip() { if (this.cloud() === false) return this.turnOn(); if (window.KiwiNativePrivacy) return this.turnOn(); this.asker.stop(); this.voice.cancel(); this.setCloud(false); }
 
   /* ── les conversations passées, sur cet appareil ── */
-  menu(on) { this.k.classList.toggle('menu', on); if (on) { this.drawPast(); this.sync(); } }
+  menu(on) { this.k.classList.toggle('menu', on); this.ground(); if (on) { this.drawPast(); this.sync(); } }
   get shelf() { const key = shelfKey(this.o); if (!this.book || this.book.key !== key) this.book = Object.assign(shelf(key), { key }); return this.book; }
   saved(T) { this.shelf.save(T); this.drawPast(); }
   drawPast() {

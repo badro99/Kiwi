@@ -7,7 +7,7 @@
   if (!N) return;
   var cap = N.cap, root = N.root, plugins = N.plugins, statusBar = N.statusBar,
       keepAwake = N.keepAwake, call = N.call, nativeBlockingLayer = N.nativeBlockingLayer,
-      openNativeLayers = N.openNativeLayers;
+      openNativeLayers = N.openNativeLayers, kiwiAiInFront = N.kiwiAiInFront;
   function themedDashboardGate() {
     if (!/dashboard\.html$/i.test(location.pathname)) return false;
     var visible = function (node) {
@@ -74,14 +74,17 @@
     // Kitchen pairing are ink gates, but Kitchen production can be light.
     var gateActive = !!document.querySelector('.screen-pin.is-active,.screen-clockin.is-active,.screen-table.is-active');
     var blocking = nativeBlockingLayer() && !themedDashboardGate() && !gateActive;
-    if (blocking && !setup && openNativeLayers().length) {
+    // Kiwi AI has a deep green header that turns to paper once scrolled, in a light theme too: it says which
+    // one is under the clock (data-ground). Its loading veil is a flat colour, read like any other sheet.
+    var layers = openNativeLayers(), ai = kiwiAiInFront(layers), ground = ai && ai.getAttribute('data-ground');
+    if (blocking && !setup && !ground && (layers.length || document.querySelector('[data-kiwi-ai-veil]'))) {
       var painted = paintedDarkAt(72, 32);
       if (painted !== null) blocking = painted;
     }
     // The invariant launch/lock canvas stays ink even in a light workspace.
     var lockCanvas = document.querySelector('[data-kiwi-lock],.screen-pin.is-active');
     var inkLock = !!(lockCanvas && !lockCanvas.hidden && getComputedStyle(lockCanvas).display !== 'none');
-    var dark = setup || inkLock || !!document.querySelector('#pair.on') || blocking || (till ? root.getAttribute('data-caisse-theme') === 'dark' : root.getAttribute('data-theme') === 'dark' || root.getAttribute('data-vexel-mode') === 'dark');
+    var dark = setup || inkLock || !!document.querySelector('#pair.on') || (ground ? ground === 'dark' : blocking || (till ? root.getAttribute('data-caisse-theme') === 'dark' : root.getAttribute('data-theme') === 'dark' || root.getAttribute('data-vexel-mode') === 'dark'));
     var nextStyle = dark ? 'DARK' : 'LIGHT';
     if (nextStyle === lastStatusBarStyle) return;
     lastStatusBarStyle = nextStyle;

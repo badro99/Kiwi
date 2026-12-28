@@ -23,7 +23,7 @@
       authenticateBiometric = N.authenticateBiometric,
       handleNativeAppState = N.handleNativeAppState,
       maybePromptBiometricUnlock = N.maybePromptBiometricUnlock,
-      syncBlockingLayer = N.syncBlockingLayer, isBlockingNode = N.isBlockingNode,
+      syncBlockingLayer = N.syncBlockingLayer, isBlockingNode = N.isBlockingNode, isKiwiAi = N.isKiwiAi,
       initSheetDrag = N.initSheetDrag;
   armLaunchHandoff();
 
@@ -76,11 +76,14 @@
     keyboardInsets();
   }
   new MutationObserver(paintStatusBar).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-vexel-mode', 'lang', 'dir'] });
+  // Kiwi AI counts when it opens and closes, never for its own style: the edge swipe moves it on every frame.
+  function covers(node) { return isBlockingNode(node) || isKiwiAi(node); }
   if (document.body) new MutationObserver(function (records) {
     if (records.some(function (record) {
-      return isBlockingNode(record.target) || Array.from(record.removedNodes || []).some(isBlockingNode) || Array.from(record.addedNodes || []).some(isBlockingNode);
+      return isBlockingNode(record.target) || Array.from(record.removedNodes || []).some(covers) || Array.from(record.addedNodes || []).some(covers);
     })) syncBlockingLayer();
-  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
+    else if (records.some(function (record) { return record.attributeName === 'data-ground'; })) paintStatusBar();
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden', 'style', 'data-ground'] });
   document.addEventListener('animationend', function (event) {
     if (isBlockingNode(event.target)) syncBlockingLayer();
   });

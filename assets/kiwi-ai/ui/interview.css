@@ -2,7 +2,7 @@
  * En dessous les réponses, une par fiche. Sur l'ordinateur la question reste à gauche, les réponses à droite.
  * Ce fichier passe avant style.css dans le paquet : chaque règle part de .iv pour ne pas être reprise. */
 .iv { display: block; }
-.iv .ivh { display: flex; flex-direction: column; align-items: stretch; gap: 18px; padding: calc(var(--safe-t) + 70px) 20px 20px; }
+.iv .ivh { display: flex; flex-direction: column; align-items: stretch; gap: 18px; padding-block: calc(var(--safe-t) + 70px) 20px; padding-inline: calc(20px + var(--bs)) calc(20px + var(--be)); }
 .iv .ivh.sk { min-height: 420px; }
 .iv .ivt { display: flex; align-items: center; gap: 12px; min-height: 40px; }
 .iv .ivt .ib { width: 40px; height: 40px; background: rgba(255, 255, 255, .1); transition: width .3s var(--glide), margin .3s var(--glide), opacity .2s, background .2s; overflow: hidden; }
