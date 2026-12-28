@@ -686,7 +686,9 @@
       const ids = (item && Array.isArray(item.opts)) ? item.opts : [];
       if (!ids.length && !(item && Array.isArray(item.packs) && item.packs.length)) return [];
       const lib = carteState.opts || [];
-      if (typeof tillDishGroups === 'function') return tillDishGroups(item, lib.map(g => typeof dlvGroups === 'function' ? dlvGroups([g])[0] : g).map(g => (g.choices.some(c => c.off) ? { ...g, choices: g.choices.filter(c => !c.off) } : g)).filter(g => g.choices.length), picked);   /* options, packs et étapes d'un pack coché (caisse/packs.js) */
+      const packs = ((item && item.packs) || []).map(String), need = new Set(ids.map(String).concat(packs));   /* les groupes de CE plat (options, packs, étapes) : toute la bibliothèque passait au prix Glovo, plat par plat */
+      lib.forEach(g => { if (g && packs.includes(String(g.id))) (g.steps || []).forEach(s => need.add(String(s))); });
+      if (typeof tillDishGroups === 'function') return tillDishGroups(item, lib.filter(g => g && need.has(String(g.id))).map(g => typeof dlvGroups === 'function' ? dlvGroups([g])[0] : g).map(g => (g.choices.some(c => c.off) ? { ...g, choices: g.choices.filter(c => !c.off) } : g)).filter(g => g.choices.length), picked);   /* options, packs et étapes d'un pack coché (caisse/packs.js) */
       /* Un identifiant orphelin · groupe supprimé au bureau pendant que la
          caisse tournait · est écarté ici. Demander un choix qui n'existe plus
          ouvrirait une fenêtre sans réponse possible, et bloquerait la vente. */

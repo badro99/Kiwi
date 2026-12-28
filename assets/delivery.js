@@ -100,15 +100,25 @@
     const d = store ? store.get() : memo;
     return d && typeof d === 'object' ? Object.assign(blank(), d) : blank();
   };
-  const save = (d) => { d.updatedAt = Date.now(); if (store) store.set(d); else memo = d; notify(); return d; };
+  /* La même réponse pour toute une peinture. Une caisse sur Glovo demande le prix de chaque
+     supplément de chaque plat : chaque demande relisait et redécodait le document entier, des
+     milliers de fois par toucher, et l'iPad de Jon's Burgers restait figé à l'ouverture de Glovo
+     et à chaque catégorie (28 déc. 2026). Lue une fois, gardée jusqu'à la fin de la tâche en
+     cours, oubliée à la moindre écriture. Pour LIRE seulement : qui modifie passe par doc(). */
+  let seen = null;
+  const look = () => {
+    if (!seen) { seen = doc(); Promise.resolve().then(() => { seen = null; }); }
+    return seen;
+  };
+  const save = (d) => { seen = null; d.updatedAt = Date.now(); if (store) store.set(d); else memo = d; notify(); return d; };
 
   const subs = new Set();
-  function notify() { subs.forEach((fn) => { try { fn(); } catch (_) {} }); }
+  function notify() { seen = null; subs.forEach((fn) => { try { fn(); } catch (_) {} }); }
   if (store) store.subscribe(() => notify());
 
   /* ── les options allumées ── */
   function platformOf(id, d) {
-    const all = (d || doc()).platforms;
+    const all = (d || look()).platforms;
     /* Un id de plateforme, jamais une clé héritée (« constructor ») : la liste des filtres de ventes s'en sert. */
     if (!isId(id) || !all || !Object.prototype.hasOwnProperty.call(all, id)) return null;
     const p = all[id];
@@ -122,19 +132,19 @@
     };
   }
   function house(d) {
-    const h = (d || doc()).house || {};
+    const h = (d || look()).house || {};
     return { id: HOUSE, kind: 'house', on: !!h.on, name: tr({ fr: 'Livraison maison', en: 'In-house delivery', ar: 'توصيل المطعم' }), fee: num(h.fee) || 0, color: '', logo: '' };
   }
   /* Ordre stable : les trois de série d'abord, puis les autres par nom. */
   function platforms(d) {
-    d = d || doc();
+    d = d || look();
     const ids = Object.keys(d.platforms || {}).filter(isId);
     const pre = Object.keys(PRESETS).filter((k) => ids.indexOf(k) >= 0);
     const rest = ids.filter((k) => !PRESETS[k]).sort((x, y) => String((d.platforms[x] || {}).name).localeCompare(String((d.platforms[y] || {}).name)));
     return pre.concat(rest).map((id) => platformOf(id, d)).filter(Boolean);
   }
   function options() {
-    const d = doc();
+    const d = look();
     const out = platforms(d).filter((p) => p.on);
     const h = house(d);
     if (h.on) out.push(h);
@@ -160,13 +170,13 @@
 
   /* ── les prix ── */
   function priceOf(itemId, pid) {
-    const e = doc().prices[String(itemId)];
+    const e = look().prices[String(itemId)];
     return e && e.by ? num(e.by[pid]) : null;
   }
   /* Cette plateforme vend-elle au moins un plat ? Allumée sans aucun prix, la caisse n'y vend rien. */
-  const priced = (pid) => Object.values(doc().prices || {}).some((e) => !!e && !!e.by && num(e.by[pid]) != null);
+  const priced = (pid) => Object.values(look().prices || {}).some((e) => !!e && !!e.by && num(e.by[pid]) != null);
   function choicePriceOf(choiceId, pid) {
-    const e = doc().choices[String(choiceId)];
+    const e = look().choices[String(choiceId)];
     return e && e.by ? num(e.by[pid]) : null;
   }
   /* Le supplément d'un choix de formule (« Prépare ton plat › Sauce › Crema
