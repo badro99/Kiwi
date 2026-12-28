@@ -13,7 +13,10 @@
  *   · une commande remise à la main : elle est partie, la cuisine a fini ;
  *   · une addition partagée dont une autre part est encore payée ;
  *   · une commande Glovo ou d'une boutique en ligne : c'est là-bas qu'on l'annule ;
- *   · une commande de plus d'un jour : corriger les livres ne touche pas la cuisine.
+ *   · une commande de plus d'un jour : corriger les livres ne touche pas la cuisine ;
+ *   · une commande que personne n'a payée, ou que les ventes annulées ne couvrent pas.
+ *     Le numéro d'une vente vient de la caisse : une vente de 1 MAD qui nomme une
+ *     commande l'aurait annulée sans l'accord du patron (`cancel-order`).
  *
  * Pas de ligne dans kitchen_voids : la vente annulée est déjà au journal, avec
  * son montant et la personne. Une seconde ligne la compterait deux fois. */
@@ -26,23 +29,32 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * `-split-n` pour une part. */
 export const orderOfSale = (saleId) => (/(ord-[a-z0-9]{6,12}-[a-z0-9]{6,12})(?:-split-\d{1,2})?$/.exec(String(saleId || '')) || [])[1] || '';
 
+/* Les ventes annulées qui nomment la commande `o` la paient en entier, avant remise.
+ * Au journal (activity.js), c'est aussi ce qui dit que la vente raconte déjà
+ * l'annulation. `paid_ts` ne suffit pas : payer une table le pose sur toutes les
+ * commandes de la visite, même celles annulées avant. */
+export const VOIDS_COVER_ORDER = `(o.paid_ts IS NOT NULL AND o.mode <> 'table' AND (
+  SELECT COALESCE(SUM(COALESCE(s.gross_amount_cents, s.amount_cents, s.amount * 100)), 0) FROM sales s
+   WHERE s.merchant = o.merchant AND s.void_ts IS NOT NULL AND instr(s.id, o.id) > 0
+     AND s.ts BETWEEN o.created_ts - ${DAY_MS} AND o.created_ts + ${DAY_MS}) >= ROUND(o.total * 100) - 1)`;
+
 /* Rend la commande annulée, ou null. Ne lève jamais : la vente est déjà annulée. */
 export async function cancelVoidedTakeaway(env, merchant, sale, { now, actor = '', actorId = '' }) {
   const id = orderOfSale(sale && sale.id);
   if (!id) return null;
   try {
     const row = await env.DB.prepare(
-      `UPDATE orders SET status = 'rejected', updated_ts = MAX(?, updated_ts + 1), paid_ts = COALESCE(paid_ts, ?),
+      `UPDATE orders AS o SET status = 'rejected', updated_ts = MAX(?, updated_ts + 1),
               cancel_actor_id = ?, cancel_actor_name = ?, cancel_ts = ?
-        WHERE id = ? AND merchant = ? AND mode <> 'table' AND created_ts > ?
-          AND COALESCE(channel, '') IN ('', 'kiwi', 'caisse', 'serveur')
-          AND (status IN ('pending','accepted','ready')
-            OR (status = 'served' AND paid_ts = COALESCE((SELECT c.served_ts FROM order_course c
-                  WHERE c.merchant = orders.merchant AND c.order_id = orders.id), paid_ts)))
-          AND NOT EXISTS (SELECT 1 FROM sales s WHERE s.merchant = orders.merchant AND s.void_ts IS NULL
-                AND s.ts >= orders.created_ts - ? AND instr(s.id, orders.id) > 0)
+        WHERE o.id = ? AND o.merchant = ? AND o.created_ts > ? AND ${VOIDS_COVER_ORDER}
+          AND COALESCE(o.channel, '') IN ('', 'kiwi', 'caisse', 'serveur')
+          AND (o.status IN ('pending','accepted','ready')
+            OR (o.status = 'served' AND o.paid_ts = COALESCE((SELECT c.served_ts FROM order_course c
+                  WHERE c.merchant = o.merchant AND c.order_id = o.id), o.paid_ts)))
+          AND NOT EXISTS (SELECT 1 FROM sales s WHERE s.merchant = o.merchant AND s.void_ts IS NULL
+                AND s.ts >= o.created_ts - ? AND instr(s.id, o.id) > 0)
         RETURNING id, number, session_id`
-    ).bind(now, Number(sale.ts) || now, String(actorId).slice(0, 80), String(actor).slice(0, 80), now, id, merchant, now - DAY_MS, DAY_MS).first();
+    ).bind(now, String(actorId).slice(0, 80), String(actor).slice(0, 80), now, id, merchant, now - DAY_MS, DAY_MS).first();
     if (!row) return null;
     if (row.session_id) await closeOrderCourses(env, { merchant, sessionId: row.session_id, closedAt: now });
     return { id: row.id, number: row.number };

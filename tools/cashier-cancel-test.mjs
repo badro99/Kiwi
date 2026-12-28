@@ -193,6 +193,16 @@ const shopTill = await till(SHOP);
   w = shop({}, [0, 1].map((i) => `sale-ref-1f${i}-le-${ID}a-split-${i}`));
   check(await w.void(`sale-ref-1f0-le-${ID}a-split-0`) === 200 && w.order().status === 'served', 'one share of a split bill voided: the other is paid, the kitchen goes on');
   check(await w.void(`sale-ref-1f1-le-${ID}a-split-1`) === 200 && w.order().status === 'rejected', 'the last share voided: the order is cancelled');
+  /* Le numéro d'une vente vient de la caisse : une petite vente qui nomme la commande ne l'annule pas sans l'accord du patron. */
+  const journal = async () => (await (await activity({ env: w.env, request: new Request(`https://banc.invalid/api/order/activity?merchant=${SHOP}&from=${now - H}&to=${now + H}`, { headers: { Cookie: await owner('acc-banc') } }) })).json()).events;
+  w = shop({ a: { status: 'accepted', served: null, paid: null } }, [SALE + 'a']);
+  check(await w.void(SALE + 'a') === 200 && w.order().status === 'accepted' && w.order().paid_ts === null, 'an order nobody paid does not follow a sale that names it: it keeps its own approval step');
+  w = shop({}, [SALE + 'a']); w.sql.prepare('UPDATE sales SET amount = 1, amount_cents = 100 WHERE id = ?').run(SALE + 'a');
+  check(await w.void(SALE + 'a') === 200 && w.order().status === 'served', 'a 1 MAD sale that names a 72.50 MAD order does not cancel it');
+  w = shop({}, [SALE + 'a']); w.sql.prepare('UPDATE sales SET amount = 60, amount_cents = 6000, gross_amount_cents = 7250, discount_amount_cents = 1250 WHERE id = ?').run(SALE + 'a');
+  check(await w.void(SALE + 'a') === 200 && w.order().status === 'rejected', 'a discounted sale still covers its order: it is cancelled with it');
+  w = shop({ a: { mode: 'table', table: '4', status: 'rejected', served: null } }, []); w.sql.prepare('UPDATE orders SET cancel_ts = ?, cancel_actor_name = ? WHERE id = ?').run(now - 1000, 'Sara', ID + 'a');
+  check((await journal()).filter((e) => e.kind === 'order-cancel').length === 1, 'an order cancelled during a visit stays in the log once the table has paid (the payment stamps every order of the visit)');
   w = shop({}, [SALE + 'a']); w.sql.exec('ALTER TABLE orders RENAME TO orders_gone');
   check(await w.void(SALE + 'a') === 200 && w.row(SALE + 'a').void_ts > 0, 'an order that cannot be written never blocks the void');
 }
