@@ -594,7 +594,7 @@
   const DAY = 86400000, running = new Set(), reasons = new Map();
   const identity = row => String(row.saleId || row.id || row.serverId || '');
   const cents = row => Math.round(Number(row.amountCents ?? Number(row.amount) * 100));
-  const known = new Set(('ts amount amountCents method label ref receiptRef origin server channel saleId id serverId cursor lines paymentParts tipCents grossAmountCents discountAmountCents discountReason actorId kind pending syncPending manual synced status settlementKind balanceDue dueCents pendingCents outstandingCents creditAmountCents creditBalance balance receivedAmount total parts methods acompte partial paid settled').split(' '));
+  const known = new Set(('ts amount amountCents method label ref receiptRef origin server channel saleId id serverId cursor lines paymentParts tipCents grossAmountCents discountAmountCents discountReason actorId clientId kind pending syncPending manual synced status settlementKind balanceDue dueCents pendingCents outstandingCents creditAmountCents creditBalance balance receivedAmount total parts methods acompte partial paid settled').split(' '));
   function trimEnabled() {
     try { return localStorage.getItem('kiwiSalesTrim') === '1'; } catch (_) { return false; }
   }

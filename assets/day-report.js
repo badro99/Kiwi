@@ -607,7 +607,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
       kind: String(s.kind || ''),
       tip: num(s.tip), tipMethod: String(s.tipMethod || s.tip_method || '').toLowerCase(),
       discount: num(s.discount), creditCents: Array.isArray(s.paymentParts) ? s.paymentParts.reduce(function (n, p) { return n + (p && (p.method === 'credit' || p.method === 'avoir') ? Math.max(0, Math.round(num(p.amountCents))) : 0); }, 0) : 0, compteCents: Array.isArray(s.paymentParts) ? s.paymentParts.reduce(function (n, p) { return n + (p && p.method === 'compte' ? Math.max(0, Math.round(num(p.amountCents))) : 0); }, 0) : 0,
-      cashier: String(s.cashier || ''),
+      cashier: String(s.cashier || s.seller || ''),   // la caisse dit `cashier`, le flux `seller` (preuve signée du code)
       lines: lines,
       voided: Boolean(s.voided || s.void_ts), otherTill: s.otherTill === true,   // passé par le tiroir d'une autre caisse (two-tills.js)
     };
@@ -1243,7 +1243,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
       methods: Object.assign({}, r.methods || {}),
       categories: JSON.parse(JSON.stringify(r.categories || [])),
       hours: JSON.parse(JSON.stringify(r.hours || [])),
-      cashiers: JSON.parse(JSON.stringify(r.cashiers || [])),
+      cashiers: JSON.parse(JSON.stringify(r.cashiers || [])), handovers: (r.handovers || []).slice(),
       coverage: num(r.coverage), coverageBase: round2(r.gross), vat: r.vat || null,
     };
   }
@@ -1294,6 +1294,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
     var cut = num(report.cutoff);
     report.hours = Object.keys(hours).map(function (k) { return hours[k]; })
       .sort(function (a, c) { return ((a.h - cut + 24) % 24) - ((c.h - cut + 24) % 24); });
+    report.handovers = (carried.handovers || []).concat(own.handovers);   // les passations des services d'avant, le même jour
     var cashiers = Object.create(null);
     carried.cashiers.concat(own.cashiers).forEach(function (c) {
       var X = cashiers[c.name] || (cashiers[c.name] = { name: c.name, net: 0, txns: 0 });

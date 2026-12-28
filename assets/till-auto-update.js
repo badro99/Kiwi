@@ -52,13 +52,17 @@
     var cs = window.getComputedStyle(el);
     return cs.visibility !== 'hidden' && cs.display !== 'none' && cs.pointerEvents !== 'none';
   }
+  function covered() { try { return typeof tillLockCovered !== 'undefined' && tillLockCovered; } catch (_) { return false; } }
   /* Une fenêtre ouverte, un voile de paiement, une feuille d'article, ou un
      champ en cours de saisie : quelqu'un fait quelque chose. */
   function busyUi() {
     var a = document.activeElement;
     if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return true;
     var list = document.querySelectorAll('.kiwi-backdrop, [aria-modal="true"], dialog[open], .is-open');
-    for (var i = 0; i < list.length; i++) if (visible(list[i])) return true;
+    /* Le pavé du verrou automatique (caisse/till-lock.js) n'est pas un travail
+       en cours : une caisse couverte se met à jour et revient couverte. Une
+       fenêtre restée ouverte dessous compte toujours. */
+    for (var i = 0; i < list.length; i++) if (visible(list[i]) && !(covered() && list[i].id === 'cp-pin-screen')) return true;
     return false;
   }
   function tillIdle() {
@@ -99,8 +103,9 @@
       var v = P && typeof P.pairedVenue === 'function' ? P.pairedVenue() : null;
       if (!who || !v || !v.merchant) return;
       var pads = document.querySelectorAll('#cp-pin-screen, #pin-screen, #cp-screen, .k-till-lock');
-      for (var i = 0; i < pads.length; i++) if (visible(pads[i])) return;
-      sessionStorage.setItem('kiwiTillResume', JSON.stringify({ at: Date.now(), merchant: v.merchant, id: String(who.id || ''), name: String(who.name || '') }));
+      var under = covered();
+      if (!under) for (var i = 0; i < pads.length; i++) if (visible(pads[i])) return;
+      sessionStorage.setItem('kiwiTillResume', JSON.stringify({ at: Date.now(), merchant: v.merchant, id: String(who.id || ''), name: String(who.name || ''), covered: under || undefined }));
     } catch (_) {}
   }
 

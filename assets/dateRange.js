@@ -1063,11 +1063,9 @@
     const slug = activeMerchantSlug();
     return merchantDayBounds(merchantDayKey(t, slug), slug).from;
   }
-  /* saleDay : la date de la vente, jamais celle du versement (la marge, comme Analyse du menu, finance.js). */
-  function realSalesList(saleDay) {
+  /* Une vente compte le jour où elle est faite, même payée plus tard par Glovo : le versement est de la trésorerie (delivery.js), jamais le chiffre. */
+  function realSalesList() {
     let list; try { list = (window.KiwiSales?.list?.(getCurrentVenue()) || []); } catch (_) { return []; }
-    /* Une commande payée par Glovo (ou une autre plateforme aux jours de versement réglés) entre au chiffre le jour du versement (delivery.js). */
-    if (saleDay !== true) list = (function (d) { try { document.dispatchEvent(new CustomEvent('kiwi-delivery-z', { detail: d })); } catch (_) {} return d.out || null; })({ op: 'revenue', list }) || list;
     /* Chiffre d'affaires « à la vente » (sales-history.js) : chaque lecteur voit le ticket, jamais un règlement de compte client. */
     const M = window.KiwiSalesMath;
     return M && M.atSale && M.atSale() ? list.filter((e) => !M.isSettlement(e)).map((e) => ({ ...e, amount: M.saleValue(e), received: Math.max(0, +e.amount || 0) })) : list;
@@ -1173,7 +1171,7 @@
   function realGrossProfit(from, to) {
     const C = window.KiwiCost;
     if (!C || !C.coverage) return null;
-    try { return C.steps ? C.steps(realSalesList(true), from, to, realRefundList()) : null; } catch (_) { return null; } // la marge pas à pas (KiwiChargesEngine.steps), à la date de vente, remboursements compris
+    try { return C.steps ? C.steps(realSalesList(), from, to, realRefundList()) : null; } catch (_) { return null; } // la marge pas à pas (KiwiChargesEngine.steps), à la date de vente, remboursements compris
   }
   /* rangeBounds leaves `to` open at Infinity for live ranges; a comparison
    * needs a closed window it can shift backwards, so pin the open end to now. */

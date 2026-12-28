@@ -148,7 +148,10 @@ function createCaisseEnvironment(initialState = {}) {
       querySelectorAll: $$,
       getElementById: (id) => $(id.startsWith('#') ? id : '#' + id),
       addEventListener() {},
+      dispatchEvent(e) { ctx.onDuty.push(e); },
     },
+    CustomEvent: class { constructor(type, init) { this.type = type; this.detail = (init || {}).detail; } },
+    onDuty: [],
     localStorage: {
       getItem: () => null,
       setItem: () => {},
@@ -514,6 +517,8 @@ console.log('--- Test 6: Displayed Totals and Persisted Handover Record ---');
     'A different cashier cannot confirm the selected incoming cashier handover');
   env.confirmHandover({ id: 'nora', name: 'Nora B.', actorProof: 'proof-nora' });
   ok(env.handovers.length === 1, 'Handover is recorded in handovers array');
+  ok(env.onDuty.length === 1 && env.onDuty[0].type === 'kiwi:till-handover' && env.onDuty[0].detail.name === 'Nora B.' && env.onDuty[0].detail.actorProof === 'proof-nora',
+    'The incoming cashier becomes the person on duty, with their proof: the next sales carry their name');
   const hRec = env.handovers[0];
   ok(hRec.expected === 1060.00, 'Persisted handover expected amount is 1060.00 MAD');
   ok(hRec.counted === 1060.00, 'Persisted handover counted amount is 1060.00 MAD');

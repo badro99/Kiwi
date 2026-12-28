@@ -242,6 +242,7 @@
       padding: 7px 2px; border-bottom: 1px solid var(--line-soft);
     }
     .rp-r:last-child { border-bottom: 0; }
+    .rp-r.is-sub { padding-inline-start: 14px; }
     .rp-r-l { font-size: 13.5px; color: var(--ink-2); }
     .rp-r-v { font-family: var(--mono); font-size: 13.5px; color: var(--ink-1); white-space: nowrap; font-feature-settings: "tnum" 1; }
     /* La courbe horaire · même lecture que le tableau de bord. */

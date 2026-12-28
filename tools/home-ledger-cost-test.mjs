@@ -63,7 +63,7 @@ const plain = (html) => html.replace(/<[^>]+>/g, ' ').replace(/[\s\u00a0\u202f]+
 const mad = (cents) => plain(Math.round(cents / 100).toLocaleString('fr-FR') + ' MAD');
 function naive() {                                   // l'ancien calcul, ligne à ligne sur tout le registre
   const by = {};
-  sales.forEach((x) => { const t = pay.revenueTs(x); if (!x.voided && +x.amount > 0 && t >= range[0] && t < clock + 1 && D.isChannel(x.channel)) { const k = String(x.channel).toLowerCase(); by[k] = (by[k] || 0) + Math.round(+x.amount * 100); } });
+  sales.forEach((x) => { const t = +x.ts; if (!x.voided && +x.amount > 0 && t >= range[0] && t < clock + 1 && D.isChannel(x.channel)) { const k = String(x.channel).toLowerCase(); by[k] = (by[k] || 0) + Math.round(+x.amount * 100); } });
   return { by, due: pay.pending(sales, clock) };
 }
 function check(what) {
@@ -83,8 +83,10 @@ console.log(`  ✓ 86 images de plus : aucune des ${sales.length} ventes relue`)
 
 sales = ledger(9000, 11); check('après une vente');                      // le registre a changé : nouveau tableau
 range[0] = NOW - 30 * DAY; check('après un changement de période');
-const paid = first.by.glovo; settings.platforms.glovo.payH = []; D.store.set({ ...settings });
-assert.notEqual(check('après un changement de réglages').by.glovo, paid);
+const was = check('avant un changement de réglages'); settings.platforms.glovo.payH = []; D.store.set({ ...settings });
+const now2 = check('après un changement de réglages');
+assert.equal(now2.by.glovo, was.by.glovo, 'les jours de versement ne déplacent aucune vente (Browse, 28 déc. 2026)');
+assert.ok(!now2.due.some((d) => d.id === 'glovo'), 'sans jour réglé, rien n’est attendu');
 clock += 31 * DAY; assert.equal(check('un mois plus tard').due.length, 0, 'les versements sont tombés');
 clock = NOW;
 console.log('  ✓ montants égaux au calcul naïf : registre changé, période changée, versements d’une plateforme retirée compris');
@@ -120,13 +122,4 @@ assert.equal(splits, 3);
 splits = 0; sales = [...sales]; split(); split(); assert.equal(splits, 2, 'un tableau encore modifiable se relit à chaque fois');
 console.log('  ✓ partage par canal : une fois par seconde au plus tant que rien ne bouge');
 
-/* Le registre à la date des versements : le livre lui-même tant qu'aucune vente de plateforme ne
- * change de jour (l'accueil le redemande des dizaines de fois), sinon les seules ventes qui bougent. */
-const dated = (list) => { const d = { op: 'revenue', list }; listeners['kiwi-delivery-z'].forEach((fn) => fn({ detail: d })); return d.out; };
-const counter = Object.freeze([{ ts: NOW, amount: 10, method: 'cash' }, { ts: NOW, amount: 12, method: 'card' }]);
-assert.equal(dated(counter), counter, 'rien à dater : aucune copie');
-const book = ledger(4000, 3), moved = dated(book);
-assert.equal(moved.length, book.length);
-book.forEach((e, i) => { const at = e.method === 'platform' ? pay.revenueTs(e) : e.ts; assert.equal(moved[i].ts, at); if (at === e.ts) assert.equal(moved[i], e); else assert.equal(moved[i].amount, e.amount); });
-console.log('  ✓ date de versement : seules les ventes qui changent de jour sont recopiées');
 console.log('✓ home-ledger-cost-test : l’accueil lit le registre une fois');

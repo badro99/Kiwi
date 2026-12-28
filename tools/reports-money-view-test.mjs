@@ -73,6 +73,12 @@ ok('un chèque pas encaissé est une part de ce qui reste, jamais un ajout', () 
   const value = html(m).split('</section>')[1], n = [...value.matchAll(/mn-row".*?<bdi>([\d\s\u202f\u00a0]+)/gs)].map((x) => Number(x[1].replace(/\D/g, '')));
   assert.equal(add(n), m.value / 100); assert.match(first(html(m)), /En chèques pas encore encaissés/);
 });
+ok('Glovo : la vente est comptée, son argent a sa date (Browse, 28 déc.)', () => {
+  const m = money({ ...MONTH, stock: 9000, owed: 0 }); m.owed = { cents: c(5214), inCash: c(5214), platforms: c(5214) };
+  m.platforms = { waiting: [{ id: 'glovo', name: '', at: '2027-01-01', cents: c(5214), inPeriod: c(5214) }], paid: [{ id: 'pfx', name: 'Mon <Panier>', at: '2026-12-16', cents: c(800), inPeriod: 0 }] };
+  const h = html(m); assert.match(h, /Chez Glovo, versement le 01\/01/); assert.match(h, /À recevoir, versement le 01\/01/); assert.match(h, /Mon &lt;Panier/); assert.match(h, /Versement du 16\/12/);
+  assert.doesNotMatch(h, /chèques pas encore encaissés/); assert.match(V.render({ showCost: true, totals: { cur: {} }, money: { ...m, goodsSold: null } }), /Versement du 16\/12/, 'même sans prix d’achat');
+});
 ok('ce qui demande un geste reste visible, fiche fermée', () => {
   const h = html(money({ ...MONTH, unexplained: 7200, stock: 100, unpriced: 12 })); const shut = h.replace(/<div class="mn-kids".*?<\/div>\s*(?=<button|<\/div>)/gs, '');
   assert.match(shut, /de marchandise à vérifier/); assert.match(shut, /12 pièce\(s\) en stock sans prix d’achat/);

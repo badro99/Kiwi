@@ -103,14 +103,17 @@
         + `<span>${dafrDays[now.getDay()]} ${now.getDate()} ${monthsEn[now.getMonth()]}</span>`;
 
       const tot = journalTotals();
+      /* Le rapport de CE service, carte comprise (Browse, 7 déc. 2026) ; un restaurant qui livre y lit ses paiements (delivery.js). */
+      let cardReport = null; try { if (typeof buildDayReport === 'function') cardReport = buildDayReport(null, 0, true); } catch (_) {}
+      const DZ = cardReport && cardReport.deliveries ? (function (d) { try { document.dispatchEvent(new CustomEvent('kiwi-delivery-z', { detail: d })); } catch (_) {} return d.out || null; })({ op: 'view', report: cardReport, lang: String(document.documentElement.lang || '').slice(0, 2) }) : null;
       const rows = [
         ['Service ouvert à', `${pad2(openedAt.getHours())}:${pad2(openedAt.getMinutes())}`, false, ''],
         ['Durée du service', fmtDur(durMin),                                               false, ''],
         ['Transactions',     String(tot.txns),                                             false, ''],
         ['Tables réglées',   String(shift.tablesPaid),                                      false, ''],
         ['Total encaissé',   fmtMAD(tot.revenue),                                           true,  'total'],
-        ['dont Carte',       fmtMAD(tot.card),                                              true,  'sub'],
-        ['dont Espèces',     fmtMAD(tot.cash),                                              true,  'sub'],
+        ...(DZ ? DZ.sections[1].lines.map((x) => [(x.sub ? '· ' : '') + x.l, x.v == null ? '' : fmtMAD(x.v), true, 'sub']) : [['dont Carte',       fmtMAD(tot.card),                                              true,  'sub'],
+        ['dont Espèces',     fmtMAD(tot.cash),                                              true,  'sub']]),
         ['Ticket moyen',     fmtMAD(tot.txns > 0 ? tot.revenue / tot.txns : 0),             true,  ''],
         ['Réductions accordées', fmtMAD(shift.discounts),                                   true,  ''],
       ];
@@ -139,7 +142,7 @@
       clotureExpected = drawerExpected();
       const dLines = [
         ["Fond d'ouverture",   fmtMAD(openingFloat),    ''],
-        ['Espèces encaissées', '+ ' + fmtMAD(tot.cash), ''], ...(tot.cashBack > 0 ? [['Remboursé en espèces, déjà déduit', fmtMAD(tot.cashBack), 'is-sub']] : []),
+        ['Espèces encaissées', '+ ' + fmtMAD(tot.cash), ''], ...(DZ ? DZ.drawer(tot.cash).map((x) => ['· ' + x.l, fmtMAD(x.v), 'is-sub']) : []), ...(tot.cashBack > 0 ? [['Remboursé en espèces, déjà déduit', fmtMAD(tot.cashBack), 'is-sub']] : []),
       ];
       if (typeof otherTillCashCents === 'function' && otherTillCashCents() > 0) dLines.push(["Espèces de l'autre caisse (son tiroir)", '− ' + fmtMAD(otherTillCashCents() / 100), '']);
       if (tot.cashTips > 0) dLines.push(['Pourboires espèces', '+ ' + fmtMAD(tot.cashTips), '']);
@@ -153,10 +156,6 @@
       if (!preserveCount && countEl) countEl.value = '';
       updateEcart();
 
-      /* Une clôture est absolue, carte comprise (Browse, 7 déc. 2026) : la carte
-         attendue est celle de CE service ; seul le tableau de bord additionne. */
-      let cardReport = null;
-      try { if (typeof buildDayReport === 'function') cardReport = buildDayReport(null, 0, true); } catch (_) {}
       const reportCard = Number(cardReport && cardReport.methods && cardReport.methods.card);
       clotureCardExpected = money(Number.isFinite(reportCard) ? reportCard : tot.card);
       const cardKiwi = $('#clo-card-kiwi');

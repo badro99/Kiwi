@@ -2,7 +2,7 @@
   window.KiwiCaissePairing = {
     verifyReply: verifyReply, noteApproval: noteApproval,
     offlineRow: function (code, opts) { var v = activeVenue(); return (v && v.merchant ? verifyOfflinePin(v.merchant, code) : Promise.resolve(null)).then(function (who) { return who && opts && opts.manager && (window.KiwiTrustedClock || Date).now() - who.provenAt >= 24 * 3600000 ? null : who; }); },
-    lastRequestFailed: function () { return lastFailed; },
+    lastRequestFailed: function () { return lastFailed; }, offlineKnows: function (id) { var v = activeVenue(); return !!(v && v.merchant && hasSubtle() && offlinePinRows(v.merchant).some(function (row) { return row.staff && String(row.staff.id || '') === String(id || ''); })); },   /* ce code rouvrirait-il la caisse sans réseau (caisse/till-lock.js) */
     isPaired: isPaired, pairedVenue: pairedVenue, showPad: showPad, redeem: redeem,
     repair: repair, recoverFromTerminal: recoverFromTerminal, terminalId: terminalId,
     repairFromAccount: pairFromAccount, repairWithCode: repairWithCode,

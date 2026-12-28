@@ -1,4 +1,4 @@
-/* Three modules ship here, all loaded wherever the day report is built: the continuous day snapshot comparison, then (below) the day report's VAT by rate (KiwiDayReportVat).
+/* Four modules ship here, all loaded wherever the day report is built: the continuous day snapshot comparison, then (below) the day report's VAT by rate (KiwiDayReportVat).
    Continuous day snapshot comparison. Full local receipts remain in the
    durable Z job so missing IDs can replay through the normal sale endpoint. */
 (function () {
@@ -688,6 +688,37 @@
 
   /* Rangé sur KiwiDayReportVat, l'interface que le rapport lit déjà dans ce fichier. */
   window.KiwiDayReportVat.sale = { figures: figures, apply: apply, html: html, csvRows: csvRows };
+})();
+
+/* QUI A TENU LA CAISSE · KiwiDayReportVat.people(rapport, ui, heure)
+ * Deux blocs du rapport journalier : les ventes de chaque caissier, puis les
+ * passations (l'heure, de qui à qui, le tiroir compté). Browse, 28 déc. 2026. */
+(function () {
+  'use strict';
+  if (typeof window === 'undefined' || !window.KiwiDayReportVat) return;
+  var W = {
+    cashiers:  { fr: 'Ventes par caissier', en: 'Sales by cashier', ar: 'المبيعات حسب الصندوقي' },
+    handovers: { fr: 'Passations de caisse', en: 'Till handovers', ar: 'تسليمات الصندوق' },
+    exact:     { fr: 'Caisse juste', en: 'Drawer balanced', ar: 'الصندوق مضبوط' },
+    gap:       { fr: 'Écart', en: 'Difference', ar: 'الفرق' },
+    tx:        { fr: 'tickets', en: 'tickets', ar: 'تذاكر' },
+  };
+  window.KiwiDayReportVat.people = function (r, ui, hm) {
+    var lang = ui.LANG(), T = function (k) { return W[k][lang] || W[k].fr; };
+    var amount = function (n) { return ui.money(n) + ' ' + ui.CUR(); };
+    var card = function (title, rows) {
+      return rows.length ? '<div class="kdr-sec"><div class="kdr-h"><span>' + ui.esc(title) + '</span><em>' + rows.length + '</em></div>' + rows.join('') + '</div>' : '';
+    };
+    var hands = (r.handovers || []).filter(function (h) { return h && (h.from || h.to); }).sort(function (a, b) { return a.ts - b.ts; });
+    return [
+      card(T('cashiers'), (r.cashiers || []).map(function (c) { return ui.row(c.name, amount(c.net) + ' · ' + c.txns + ' ' + T('tx')); })),
+      card(T('handovers'), hands.map(function (h) {
+        var gap = Math.round((+h.ecart || 0) * 100) / 100;
+        return ui.row(hm(h.ts) + ' · ' + (h.from || '?') + (lang === 'ar' ? ' ← ' : ' → ') + (h.to || '?'),
+          gap ? T('gap') + ' ' + (gap > 0 ? '+ ' : '− ') + amount(Math.abs(gap)) : T('exact'));
+      })),
+    ];
+  };
 })();
 
 /* LE MOT POUR L'OUVERTURE SUIVANTE · window.KiwiCloseFollowUp

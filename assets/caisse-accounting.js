@@ -2052,14 +2052,17 @@
         + `<span>${dafrDays[now.getDay()]} ${now.getDate()} ${monthsEn[now.getMonth()]}</span>`;
 
       const tot = journalTotals();
+      /* Le rapport de CE service, carte comprise (Browse, 7 déc. 2026) ; un restaurant qui livre y lit ses paiements (delivery.js). */
+      let cardReport = null; try { if (typeof buildDayReport === 'function') cardReport = buildDayReport(null, 0, true); } catch (_) {}
+      const DZ = cardReport && cardReport.deliveries ? (function (d) { try { document.dispatchEvent(new CustomEvent('kiwi-delivery-z', { detail: d })); } catch (_) {} return d.out || null; })({ op: 'view', report: cardReport, lang: String(document.documentElement.lang || '').slice(0, 2) }) : null;
       const rows = [
         ['Service ouvert à', `${pad2(openedAt.getHours())}:${pad2(openedAt.getMinutes())}`, false, ''],
         ['Durée du service', fmtDur(durMin),                                               false, ''],
         ['Transactions',     String(tot.txns),                                             false, ''],
         ['Tables réglées',   String(shift.tablesPaid),                                      false, ''],
         ['Total encaissé',   fmtMAD(tot.revenue),                                           true,  'total'],
-        ['dont Carte',       fmtMAD(tot.card),                                              true,  'sub'],
-        ['dont Espèces',     fmtMAD(tot.cash),                                              true,  'sub'],
+        ...(DZ ? DZ.sections[1].lines.map((x) => [(x.sub ? '· ' : '') + x.l, x.v == null ? '' : fmtMAD(x.v), true, 'sub']) : [['dont Carte',       fmtMAD(tot.card),                                              true,  'sub'],
+        ['dont Espèces',     fmtMAD(tot.cash),                                              true,  'sub']]),
         ['Ticket moyen',     fmtMAD(tot.txns > 0 ? tot.revenue / tot.txns : 0),             true,  ''],
         ['Réductions accordées', fmtMAD(shift.discounts),                                   true,  ''],
       ];
@@ -2088,7 +2091,7 @@
       clotureExpected = drawerExpected();
       const dLines = [
         ["Fond d'ouverture",   fmtMAD(openingFloat),    ''],
-        ['Espèces encaissées', '+ ' + fmtMAD(tot.cash), ''], ...(tot.cashBack > 0 ? [['Remboursé en espèces, déjà déduit', fmtMAD(tot.cashBack), 'is-sub']] : []),
+        ['Espèces encaissées', '+ ' + fmtMAD(tot.cash), ''], ...(DZ ? DZ.drawer(tot.cash).map((x) => ['· ' + x.l, fmtMAD(x.v), 'is-sub']) : []), ...(tot.cashBack > 0 ? [['Remboursé en espèces, déjà déduit', fmtMAD(tot.cashBack), 'is-sub']] : []),
       ];
       if (typeof otherTillCashCents === 'function' && otherTillCashCents() > 0) dLines.push(["Espèces de l'autre caisse (son tiroir)", '− ' + fmtMAD(otherTillCashCents() / 100), '']);
       if (tot.cashTips > 0) dLines.push(['Pourboires espèces', '+ ' + fmtMAD(tot.cashTips), '']);
@@ -2102,10 +2105,6 @@
       if (!preserveCount && countEl) countEl.value = '';
       updateEcart();
 
-      /* Une clôture est absolue, carte comprise (Browse, 7 déc. 2026) : la carte
-         attendue est celle de CE service ; seul le tableau de bord additionne. */
-      let cardReport = null;
-      try { if (typeof buildDayReport === 'function') cardReport = buildDayReport(null, 0, true); } catch (_) {}
       const reportCard = Number(cardReport && cardReport.methods && cardReport.methods.card);
       clotureCardExpected = money(Number.isFinite(reportCard) ? reportCard : tot.card);
       const cardKiwi = $('#clo-card-kiwi');
@@ -2592,7 +2591,7 @@
          de recherche à un commerçant. On nomme donc explicitement le brut et
          le net ; les modes de paiement affichent leur total net. */
       const refundAmt = (r.refunds && r.refunds.count) ? (+r.refunds.amount || 0) : 0;
-      const DZ = r.deliveries ? (function (d) { try { document.dispatchEvent(new CustomEvent('kiwi-delivery-z', { detail: d })); } catch (_) {} return d.out || null; })({ op: 'view', report: r, lang: 'fr', labels: M }) : null, RM = DZ ? DZ.own.methods : (r.methods || {}), collected = money((DZ ? DZ.own.gross : r.gross) - refundAmt);   /* les livraisons à part (delivery.js) */
+      const DZ = r.deliveries ? (function (d) { try { document.dispatchEvent(new CustomEvent('kiwi-delivery-z', { detail: d })); } catch (_) {} return d.out || null; })({ op: 'view', report: r, lang: String(document.documentElement.lang || '').slice(0, 2) }) : null, RM = r.methods || {}, collected = money(r.gross - refundAmt);   /* un restaurant qui livre : ventes, puis paiements (delivery.js) */
 
       let html = '<div class="rp-kpis">'
         + kpi('Net après remboursements', fmtMAD(r.net), '', true)
@@ -2604,7 +2603,8 @@
       const meth = Object.keys(RM).filter(k => RM[k])
         .sort((a, b) => RM[b] - RM[a])
         .map(k => row(M[k] || k, fmtMAD(RM[k]))).join('');
-      if (meth) html += `<div class="rp-sec"><div class="rp-h"><span>Moyens de paiement · net</span><em>${rpEsc(fmtMAD(collected))}</em></div>${meth}</div>`; if (DZ) html += `<div class="rp-sec"><div class="rp-h"><span>${rpEsc(DZ.title)}</span><em>${rpEsc(fmtMAD(DZ.total))}</em></div>${DZ.lines.map(x => row(x.l, x.v == null ? '' : fmtMAD(x.v))).join('')}${row(DZ.dayLabel, fmtMAD(DZ.day))}</div>`;
+      if (meth && !DZ) html += `<div class="rp-sec"><div class="rp-h"><span>Moyens de paiement · net</span><em>${rpEsc(fmtMAD(collected))}</em></div>${meth}</div>`; const signed = (n) => (n < 0 ? '− ' : '') + fmtMAD(Math.abs(n));
+      if (DZ) html += DZ.sections.map(s => `<div class="rp-sec"><div class="rp-h"><span>${rpEsc(s.title)}</span><em>${rpEsc(signed(s.total.v))}</em></div>${s.lines.concat(s.after).map(x => `<div class="rp-r${x.sub ? ' is-sub' : ''}"><span class="rp-r-l">${rpEsc(x.l)}</span><span class="rp-r-v">${x.v == null ? '' : rpEsc(signed(x.v))}</span></div>`).join('')}</div>`).join('');
 
       /* Le rythme du service. Utile au comptoir pour une raison très concrète :
          savoir si le coup de feu est passé avant d'envoyer quelqu'un en pause. */

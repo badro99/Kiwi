@@ -1090,7 +1090,7 @@ import { keptLedger } from './live-link/kept-ledger.js?v=7';
         var existing = have[cur];
         var patch = {
           ref: s.orderRef || s.ref || '', receiptRef: s.receiptRef || s.ref || '',
-          origin: s.origin || '', server: s.server || '', seller: s.seller || '', channel: s.channel || '',
+          origin: s.origin || '', server: s.server || '', seller: s.seller || '', clientId: s.clientId || '', channel: s.channel || '',
           saleId: s.id || s.saleId || '', method: s.method || '',
           paymentParts: s.paymentParts || null,
           tipCents: Number(s.tipCents) > 0 ? Math.round(Number(s.tipCents)) : 0,
@@ -1124,6 +1124,7 @@ import { keptLedger } from './live-link/kept-ledger.js?v=7';
         discountAmountCents: s.discountAmountCents, discountReason: s.discountReason || '', actorId: s.actorId || '',
       });
       if (s.seller) fresh[fresh.length - 1].seller = String(s.seller).slice(0, 80);   // qui a encaissé (sales.seller_name)
+      if (s.clientId) fresh[fresh.length - 1].clientId = String(s.clientId).slice(0, 64);   // sa fiche client : la vente dit à qui
       have[cur] = 1;
     });
     if (fresh.length) {

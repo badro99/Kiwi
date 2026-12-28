@@ -279,22 +279,25 @@
   }
 
   /* ── Le versement et les espèces d'une plateforme (27 nov. 2026) ──────────
-   * Glovo verse l'argent le 1er et le 15 : une commande payée par la
-   * plateforme n'entre au chiffre d'affaires du tableau de bord qu'au
-   * versement qui suit son jour de caisse. Chaque réglage des jours est daté
-   * (payH) : une vente garde la règle de son jour, changer les jours ne
-   * déplace pas le passé, et une vente d'avant le premier réglage reste au
-   * jour de la vente. « Espèces » : le livreur peut aussi payer en liquide ;
+   * Glovo verse l'argent le 1er et le 15 : ces jours disent quand l'argent
+   * d'une commande payée par la plateforme arrive, au versement qui suit son
+   * jour de caisse. Chaque réglage des jours est daté (payH) : une vente garde
+   * la règle de son jour, changer les jours ne déplace pas le passé, et une
+   * vente d'avant le premier réglage n'attend rien. La même règle est au
+   * serveur (functions/api/_reports-money.js › payoutDay). « Espèces » : le livreur peut aussi payer en liquide ;
    * la caisse demande alors comment la commande est réglée, et le liquide
-   * entre au tiroir et au chiffre du jour. */
+   * entre au tiroir. Le chiffre d'affaires, lui, est toujours celui du jour de
+   * la vente (Browse, 28 déc. 2026 : 9 550 MAD vendus, 4 336 affichés). */
   const SP = {
     pay: { fr: 'Jours de versement', en: 'Payout days', ar: 'أيام التحويل' },
-    payP: { fr: 'Les jours du mois où {n} vous verse l\'argent, par exemple 1, 15. Une commande payée par {n} entre au chiffre d\'affaires au versement suivant. Vide : le jour de la vente.', en: 'The days of the month {n} pays you, for example 1, 15. An order paid through {n} enters revenue on the next payout. Empty: on the day of the sale.', ar: 'أيام الشهر التي تحوّل فيها {n} المال، مثلًا 1، 15. الطلب الذي تدفعه {n} يدخل رقم المعاملات في التحويل التالي. فارغ: يوم البيع.' },
+    payP: { fr: 'Les jours du mois où {n} vous verse l\'argent, par exemple 1, 15. Une vente compte au chiffre d\'affaires le jour où elle est faite ; ces dates disent quand l\'argent arrive.', en: 'The days of the month {n} pays you, for example 1, 15. A sale counts in revenue on the day it is made; these dates tell when the money arrives.', ar: 'أيام الشهر التي تحوّل فيها {n} المال، مثلًا 1، 15. تُحسب كل عملية بيع في رقم المعاملات يوم حدوثها؛ هذه التواريخ تبيّن متى يصل المال.' },
     cash: { fr: 'Le livreur paie aussi en espèces', en: 'The rider also pays cash', ar: 'السائق يدفع نقدًا أيضًا' },
-    cashP: { fr: 'La caisse demande alors « Payée par {n} » ou « Espèces ». En espèces, l\'argent entre au tiroir et au chiffre du jour.', en: 'The till then asks « Paid by {n} » or « Cash ». In cash, the money goes in the drawer and into the day\'s revenue.', ar: 'يسأل الصندوق عندها « دفعت {n} » أو « نقدًا ». نقدًا، يدخل المال الدرج ورقم اليوم.' },
+    cashP: { fr: 'La caisse demande alors « Payée par {n} » ou « Espèces ». En espèces, l\'argent entre au tiroir.', en: 'The till then asks « Paid by {n} » or « Cash ». In cash, the money goes in the drawer.', ar: 'يسأل الصندوق عندها « دفعت {n} » أو « نقدًا ». نقدًا، يدخل المال الدرج.' },
     errPay: { fr: 'Un jour de versement va de 1 à 31.', en: 'A payout day is between 1 and 31.', ar: 'يوم التحويل بين 1 و31.' },
     due: { fr: 'À recevoir', en: 'To receive', ar: 'للاستلام' },
     on: { fr: 'versement le {d}', en: 'payout on {d}', ar: 'التحويل يوم {d}' },
+    from: { fr: 'dont', en: 'incl.', ar: 'منها' },
+    partly: { fr: '{v} pas encore versés', en: '{v} not paid out yet', ar: '{v} لم تُحوَّل بعد' },
   };
   const payParse = (raw) => {
     const out = [];
@@ -325,38 +328,10 @@
     return (here.length ? new Date(y, m, Math.min.apply(null, here), cut + 1) : new Date(y, m + 1, Math.min.apply(null, inMonth(m + 1)), cut + 1)).getTime();
   }
   function cashOn(id) { const p = platformOf(id); return !!(p && p.on && look().platforms[id].cash); }
-  /* L'heure à laquelle une vente entre au chiffre d'affaires du tableau de
-   * bord : celle du versement pour une commande payée par la plateforme. */
-  function revenueTs(e) {
-    const ts = +(e && e.ts) || 0;
-    if (!e || String(e.method || '').toLowerCase() !== 'platform') return ts;
-    return payoutOf(String(e.channel || '').toLowerCase(), ts) || ts;
-  }
-  /* L'accueil pose la question à chaque chiffre qu'il dessine, sur tout le livre : on retient, par
-   * livre figé (KiwiSales.list), où sont les ventes payées par une plateforme. Sans elles, le livre
-   * revient tel quel. */
-  const onPlatform = new WeakMap();
-  function revenueList(list) {
-    let at = onPlatform.get(list);
-    if (!at) {
-      at = [];
-      list.forEach((e, i) => { if (e && String(e.method || '').toLowerCase() === 'platform') at.push(i); });
-      if (Object.isFrozen(list)) onPlatform.set(list, at);
-    }
-    let out = list;
-    at.forEach((i) => {
-      const t = revenueTs(list[i]);
-      if (t === +list[i].ts) return;
-      if (out === list) out = list.slice();
-      out[i] = Object.assign({}, list[i], { ts: t });
-    });
-    return out;
-  }
   const fmtDay = (ms) => { const d = new Date(ms); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2); };
 
   /* ── Le rapport Z : chaque livraison à part ─────────────────────────────
-   * Le Z compte d'abord ce que le restaurant a vendu lui-même (salle, comptoir),
-   * puis un bloc « Livraisons » par option, puis le total du jour. Les chiffres
+   * Le Z dit d'où vient chaque dirham, puis comment il est payé. Les chiffres
    * sont ceux de la vente, sans commission : le Z dit le chiffre, la page
    * Marges dit le net. zOf() lit les lignes du rapport (day-report.js) et se
    * range dans le rapport ; zView() en fait des lignes pour chaque écran. */
@@ -386,46 +361,85 @@
     return out;
   }
   const ZT = {
-    title: { fr: 'Livraisons', en: 'Deliveries', ar: 'التوصيلات' },
-    orders: { fr: '{n} commande', en: '{n} order', ar: '{n} طلب' },
-    ordersN: { fr: '{n} commandes', en: '{n} orders', ar: '{n} طلبات' },
-    plat: { fr: 'dont payé par {n}', en: 'incl. paid by {n}', ar: 'منها دفعت {n}' },
+    sales: { fr: 'Ventes', en: 'Sales', ar: 'المبيعات' },
+    pays: { fr: 'Paiements', en: 'Payments', ar: 'الأداءات' },
+    own: { fr: 'Au restaurant', en: 'At the restaurant', ar: 'في المطعم' },
+    online: { fr: 'en ligne (carte)', en: 'online (card)', ar: 'عبر الإنترنت (بطاقة)' },
+    onlineAt: { fr: 'En ligne · {n}', en: 'Online · {n}', ar: 'عبر الإنترنت · {n}' },
     payout: { fr: 'versement le {d}', en: 'payout on {d}', ar: 'التحويل يوم {d}' },
-    cash: { fr: 'dont espèces · tiroir', en: 'incl. cash · drawer', ar: 'منها نقدًا · الدرج' },
-    card: { fr: 'dont carte', en: 'incl. card', ar: 'منها بطاقة' },
-    other: { fr: 'dont {n}', en: 'incl. {n}', ar: 'منها {n}' },
     fees: { fr: 'dont frais de livraison', en: 'incl. delivery fees', ar: 'منها رسوم التوصيل' },
-    total: { fr: 'Total livraisons', en: 'Total deliveries', ar: 'مجموع التوصيلات' },
-    day: { fr: 'Total du jour', en: 'Day total', ar: 'مجموع اليوم' },
-    drawer: { fr: 'dont livraisons espèces', en: 'incl. delivery cash', ar: 'منها نقد التوصيل' },
+    refunds: { fr: 'Remboursements ({n})', en: 'Refunds ({n})', ar: 'المبالغ المستردة ({n})' },
+    total: { fr: 'Total des ventes', en: 'Total sales', ar: 'مجموع المبيعات' },
+    paid: { fr: 'Total des paiements', en: 'Total payments', ar: 'مجموع الأداءات' },
+    due: { fr: 'dont à recevoir', en: 'incl. still owed', ar: 'منها غير مستلم بعد' },
+  };
+  const ZM = {
+    cash: { fr: 'Espèces', en: 'Cash', ar: 'نقدًا' }, card: { fr: 'Carte', en: 'Card', ar: 'بطاقة' }, tap: { fr: 'Kiwi Tap', en: 'Kiwi Tap', ar: 'Kiwi Tap' }, qr: { fr: 'QR', en: 'QR', ar: 'QR' },
+    link: { fr: 'Lien', en: 'Link', ar: 'رابط' }, wallet: { fr: 'Virement', en: 'Transfer', ar: 'تحويل' }, transfer: { fr: 'Virement', en: 'Transfer', ar: 'تحويل' }, cheque: { fr: 'Chèque', en: 'Cheque', ar: 'شيك' },
+    credit: { fr: 'Crédit', en: 'On account', ar: 'دين' }, compte: { fr: 'En compte', en: 'On account', ar: 'على الحساب' }, acompte: { fr: 'Acompte', en: 'Deposit', ar: 'عربون' }, delivery: { fr: 'Livraison à encaisser', en: 'Delivery to collect', ar: 'توصيل للتحصيل' },
   };
   const zName = (id) => labelOf(id) || (PRESETS[id] ? PRESETS[id].name : id === HOUSE ? house().name : /^pf[a-z]+$/.test(id) ? id.charAt(2).toUpperCase() + id.slice(3) : id);
-  /* lg : 'fr' pour le ticket imprimé (toujours en français), sinon la langue de
+  /* Le Z d'un restaurant qui livre (Browse, 28 déc. 2026 : « espèces 5 000 dont
+   * 380 Glovo, ça ne veut rien dire »). Deux questions, dans l'ordre :
+   *   Ventes     d'où vient le chiffre : le restaurant, puis chaque livraison,
+   *              avec ce qui est payé en ligne et ce qui est en espèces ;
+   *   Paiements  sous quelle forme : TOUTES les espèces, la carte, puis ce que
+   *              la plateforme garde jusqu'au versement. Même total des deux côtés.
+   * drawer(ventes en espèces du tiroir) partage la ligne du tiroir de la même
+   * façon, et ne dit rien quand ce tiroir n'est pas toute la journée.
+   * lg : 'fr' pour le ticket imprimé (toujours en français), sinon la langue de
    * l'écran. labels : les noms des moyens de paiement de l'écran appelant. */
   function zView(r, lg, labels) {
     const D = r && r.deliveries;
     if (!D || !Array.isArray(D.blocks) || !D.blocks.length) return null;
     const L = (o, v) => { let s = o[lg || lang()] != null ? o[lg || lang()] : o.fr; Object.keys(v || {}).forEach((k) => { s = s.replace('{' + k + '}', v[k]); }); return s; };
-    const own = Object.assign({}, r.methods || {}), lines = [];
+    const C = (n) => Math.round((+n || 0) * 100), online = (k) => k === 'platform' || (k !== HOUSE && zChannel(k));
+    const nameOf = (k) => (labels && labels[k]) || (ZM[k] ? L(ZM[k]) : k);
+    /* Le nombre de ventes entre parenthèses : « Glovo · 3 commandes » était coupé sur 58 mm. */
+    const orders = (name, n) => name + ' (' + n + ')';
+    const refunds = (r.refunds && r.refunds.count) ? C(r.refunds.amount) : 0;
+    const day = C(r.gross) - refunds, ownTx = Math.max(0, (+r.txns || 0) - D.n), ownC = C(r.gross) - C(D.total);
+    /* Ce que chaque livraison a réglé, par moyen de paiement. */
+    const share = {};
+    const sales = [], pays = [];
+    if (ownTx || ownC) sales.push({ l: orders(L(ZT.own), ownTx), v: ownC / 100, b: true });
     D.blocks.forEach((b) => {
       const name = zName(b.id);
-      lines.push({ l: name + ' · ' + L(b.n > 1 ? ZT.ordersN : ZT.orders, { n: b.n }), v: b.total, b: true });
-      Object.keys(b.methods || {}).forEach((k) => {
-        const v = +b.methods[k] || 0;
-        if (!v) return;
-        if (own[k] != null) { own[k] = Math.round((+own[k] - v) * 100) / 100; if (Math.abs(own[k]) < 0.005) delete own[k]; }
-        const plat = k === b.id || k === 'platform';
-        lines.push({ l: plat ? L(ZT.plat, { n: name }) : k === 'cash' ? L(ZT.cash) : (k === 'card' || k === 'tap') ? L(ZT.card) : L(ZT.other, { n: (labels && labels[k]) || k }), v, sub: true });
-        /* La date du versement sur sa propre ligne : un rouleau de 58 mm la couperait. */
-        if (plat && b.payout) lines.push({ l: L(ZT.payout, { d: fmtDay(b.payout) }), v: null, sub: true, note: true });
+      sales.push({ l: orders(name, b.n), v: +b.total || 0, b: true });
+      Object.keys(b.methods || {}).sort((x, y) => online(y) - online(x)).forEach((k) => {
+        const c = C(b.methods[k]);
+        if (!c) return;
+        const key = k === 'platform' ? b.id : k;
+        (share[key] || (share[key] = [])).push({ name, c, payout: b.payout });
+        sales.push({ l: online(k) ? L(ZT.online) : nameOf(k).toLowerCase(), v: c / 100, sub: true });
       });
-      if (b.fees) lines.push({ l: L(ZT.fees), v: b.fees, sub: true });
+      if (b.fees) sales.push({ l: L(ZT.fees), v: b.fees, sub: true });
     });
-    const refunds = (r.refunds && r.refunds.count) ? (+r.refunds.amount || 0) : 0;
+    if (refunds) sales.push({ l: L(ZT.refunds, { n: r.refunds.count }), v: -refunds / 100, b: true });
+    const M = {};
+    Object.keys(r.methods || {}).forEach((k) => { const key = k === 'platform' && D.blocks.length === 1 ? D.blocks[0].id : k; M[key] = (M[key] || 0) + C(r.methods[k]); });
+    const split = (k, whole) => {
+      const parts = share[k] || [], rest = whole - parts.reduce((n, x) => n + x.c, 0);
+      if (!parts.length || rest < 0) return [];
+      return (rest ? [{ l: L(ZT.own), v: rest / 100, sub: true }] : []).concat(parts.map((x) => ({ l: x.name, v: x.c / 100, sub: true })));
+    };
+    const rank = (k) => (k === 'cash' ? 0 : k === 'card' ? 1 : online(k) ? 3 : 2);
+    let paid = 0;
+    Object.keys(M).filter((k) => M[k]).sort((a, b) => rank(a) - rank(b) || M[b] - M[a]).forEach((k) => {
+      paid += M[k];
+      pays.push({ l: online(k) ? L(ZT.onlineAt, { n: k === 'platform' ? nameOf(k) : zName(k) }) : nameOf(k), v: M[k] / 100, b: true });
+      if (!online(k)) { split(k, M[k]).forEach((x) => pays.push(x)); return; }
+      const at = (share[k] || []).map((x) => +x.payout || 0).filter(Boolean)[0];
+      if (at) pays.push({ l: L(ZT.payout, { d: fmtDay(at) }), v: null, sub: true });
+    });
+    const due = C(r.receivable);
+    const after = due > 0 ? [{ l: L(ZT.due), v: -due / 100, sub: true }] : [];
     return {
-      own: { txns: Math.max(0, (+r.txns || 0) - D.n), gross: Math.round(((+r.gross || 0) - D.total) * 100) / 100, methods: own },
-      lines, total: D.total, cash: D.cash, day: Math.round(((+r.gross || 0) - refunds) * 100) / 100,
-      title: L(ZT.title), totalLabel: L(ZT.total), dayLabel: L(ZT.day), drawerLabel: L(ZT.drawer),
+      sections: [
+        { title: L(ZT.sales), lines: sales, total: { l: L(ZT.total), v: day / 100 }, after: [] },
+        { title: L(ZT.pays), lines: pays, total: { l: L(ZT.paid), v: paid / 100 }, after },
+      ],
+      drawer: (cash) => (C(cash) === (M.cash || 0) ? split('cash', M.cash || 0) : []),
     };
   }
   /* Ce qui attend son versement, par plateforme (l'accueil du tableau de bord). */
@@ -433,15 +447,14 @@
     const by = {};
     (list || []).forEach((x) => {
       if (!x || x.voided || !(+x.amount > 0) || String(x.method || '').toLowerCase() !== 'platform') return;
-      const at = revenueTs(x);
-      if (!(at > now) || at === +x.ts) return;
-      const id = String(x.channel || '').toLowerCase();
+      const id = String(x.channel || '').toLowerCase(), at = payoutOf(id, +x.ts);
+      if (!(at > now)) return;
       const P = by[id] || (by[id] = { id, cents: 0, at });
       P.cents += Math.round(+x.amount * 100); P.at = Math.min(P.at, at);
     });
     return Object.keys(by).map((k) => by[k]).sort((a, b) => a.at - b.at);
   }
-  window.KiwiDeliveryPay = { payoutOf, payDays, cashOn, revenueTs, pending };
+  window.KiwiDeliveryPay = { payoutOf, payDays, cashOn, pending };
   /* Les jours changent : le tableau de bord recompte (dateRange.js écoute). */
   subs.add(() => { try { window.dispatchEvent(new CustomEvent('kiwi:deliveries')); } catch (_) {} });
   /* Deux services du même jour (Z rouvert) : leurs livraisons s'additionnent. */
@@ -468,7 +481,6 @@
       if (d.op === 'of') d.out = zOf(d.rows);
       else if (d.op === 'merge') d.out = zMerge(d.a, d.b);
       else if (d.op === 'view') d.out = zView(d.report, d.lang, d.labels);
-      else if (d.op === 'revenue') d.out = revenueList(d.list || []);
     } catch (_) {}
   });
 
@@ -857,6 +869,7 @@
       + '.kdl-prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.kdl-hint{font-size:11.5px;font-weight:400;color:var(--n-500)}.kdl-prices label{display:grid;gap:4px;font-size:12px}.kdl-prices .kdl-lbl{display:flex;align-items:center;gap:6px}'
       + '.kdl-split{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;font-size:13px}.kdl-split-i{display:inline-flex;align-items:center;gap:6px}.kdl-split-i b{font-weight:600}.kdl-split-i span{font-variant-numeric:tabular-nums;opacity:.8}'
       + '.kdl-check{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;font-size:14px;color:var(--ink);cursor:pointer}.kdl-check input{width:18px;height:18px;margin:0;accent-color:var(--atlas)}.kdl-gap{margin-bottom:6px}'
+      + '.kdl-from{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:6px;font-size:12.5px;line-height:1.35;color:var(--n-600);font-variant-numeric:tabular-nums}.kdl-from b{font-weight:600;color:var(--ink)}'
       + '.kdl-due{display:flex;flex-basis:100%;flex-wrap:wrap;gap:6px 16px;margin-top:6px;font-size:12.5px;color:var(--n-600)}.kdl-due b{font-weight:600;color:var(--ink)}'
       + '@media (max-width:640px){.kdl-grid{grid-template-columns:1fr}.kdl-pct{flex:1}}'
       + '.kpg .kdl-set{grid-template-columns:minmax(0,1fr);gap:16px}.kpg .kdl-set .kpg-card{margin:0}.kpg .kdl-list{gap:0}'
@@ -1002,10 +1015,12 @@
     const now = Date.now(), key = [from, until, Math.floor(now / 60000)].join('|');
     if (split && split.all === all && split.key === key) return split;
     const to = until === Infinity ? now + 1 : until, by = {};
-    /* Une commande payée par la plateforme compte au jour de son versement. */
-    all.filter((x) => { const t = revenueTs(x); return x && !x.voided && +x.amount > 0 && t >= from && t < to && isChannel(x.channel); })
-      .forEach((x) => { const k = String(x.channel).toLowerCase(); by[k] = (by[k] || 0) + Math.round(+x.amount * 100); });
-    const out = { all, key, by, due: pending(all, now) };
+    const inside = all.filter((x) => x && !x.voided && +x.amount > 0 && +x.ts >= from && +x.ts < to && isChannel(x.channel));
+    inside.forEach((x) => { const k = String(x.channel).toLowerCase(); by[k] = (by[k] || 0) + Math.round(+x.amount * 100); });
+    /* La part que la plateforme encaisse à la place du restaurant : dans le chiffre, pas encore dans la caisse. */
+    const held = {};
+    inside.forEach((x) => { if (String(x.method || '').toLowerCase() === 'platform') { const k = String(x.channel).toLowerCase(); held[k] = (held[k] || 0) + Math.round(+x.amount * 100); } });
+    const out = { all, key, by, held, wait: pending(inside, now), due: pending(all, now) };
     if (Object.isFrozen(all)) split = out;
     return out;
   }
@@ -1013,13 +1028,14 @@
     const host = document.querySelector('.vexel-goals-card .vexel-rings');
     const old = document.querySelector('.vexel-goals-card .kdl-split');
     if (!host) return;
-    let by = {}, due = [];
+    let by = {}, due = [], held = {}, wait = [];
     try {
       const V = window.KiwiVenue, S = window.KiwiSales, R = window.KiwiDateRange;
       const b = R && R.bounds ? R.bounds() : null;
       const all = S && S.list ? S.list(V && V.getVenue ? V.getVenue() : undefined) || [] : [];
-      ({ by, due } = splitOf(all, b ? b[0] : -Infinity, b ? b[1] : Infinity));
+      ({ by, due, held, wait } = splitOf(all, b ? b[0] : -Infinity, b ? b[1] : Infinity));
     } catch (_) { by = {}; }
+    homeFrom(held, wait);
     const ids = Object.keys(by).sort((a, b) => by[b] - by[a]);
     const mad = (c) => esc(Math.round(c / 100).toLocaleString('fr-FR')) + '\u00a0MAD';
     const dueHTML = due.length ? `<span class="kdl-due">${due.map((x) => `<span>${esc(tr(SP.due))} · <b>${esc(labelOf(x.id) || x.id)}</b> ${mad(x.cents)} · ${esc(tr(SP.on).replace('{d}', fmtDay(x.at)))}</span>`).join('')}</span>` : '';
@@ -1035,6 +1051,29 @@
     el.setAttribute('data-sig', html);
     el.innerHTML = html;
     if (!old) host.insertAdjacentElement('afterend', el);
+  }
+  /* Sous le chiffre d'affaires : ce que la plateforme a encaissé à la place du
+   * restaurant, à son nom (« dont Glovo 5 214 MAD · versement le 01/01 »). Le chiffre
+   * compte toutes les ventes du jour ; cette ligne dit laquelle n'est pas en caisse. */
+  function homeFrom(held, wait) {
+    const ids = Object.keys(held).sort((a, b) => held[b] - held[a]);
+    const mad = (c) => esc(Math.round(c / 100).toLocaleString('fr-FR')) + '\u00a0MAD';
+    const line = (k, full) => {
+      const w = full && wait.find((x) => x.id === k);
+      return `<span>${esc(tr(SP.from))} <b>${esc(labelOf(k) || k)}</b> ${mad(held[k])}${w ? ' · ' + (w.cents === held[k] ? esc(tr(SP.on).replace('{d}', fmtDay(w.at))) : tr(SP.partly).replace('{v}', mad(w.cents))) : ''}</span>`;
+    };
+    const put = (host, where, full) => {
+      if (!host) return;
+      const box = where === 'beforeend' ? host : host.parentElement, old = box && box.querySelector('.kdl-from'), html = ids.map((k) => line(k, full)).join('');
+      if (!html) { if (old) old.remove(); return; }
+      if (old && old.getAttribute('data-sig') === html) return;
+      styleSettings();
+      const el = old || document.createElement('div');
+      el.className = 'kdl-from'; el.setAttribute('data-sig', html); el.innerHTML = html;
+      if (!old) host.insertAdjacentElement(where, el);
+    };
+    put(document.querySelector('[data-kpi-band] [data-kpi="revenue"]'), 'beforeend', false);
+    put(document.querySelector('[data-rev-sub]'), 'beforebegin', true);
   }
   function savePriceRow(modal) {
     const row = modal && modal.querySelector('[data-kdl-prices]');

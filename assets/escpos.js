@@ -301,8 +301,8 @@
     return out;
   }
   // "name .......... price" padded to the paper width.
-  function row(left, right, paper) {
-    var w = cols(paper);
+  function row(left, right, paper, indent) {
+    var w = cols(paper) - (indent || 0);   /* `cell` retire les espaces du début : un retrait se demande */
     left = cell(left);
     right = cell(right);
     /* Never let a merchant-entered label or an unexpectedly long amount push a
@@ -311,7 +311,7 @@
     if (right.length >= w) right = right.slice(0, w - 1);
     if (left.length + right.length + 1 > w) left = left.slice(0, Math.max(0, w - right.length - 1));
     var gap = Math.max(1, w - left.length - right.length);
-    return left + new Array(gap + 1).join(' ') + right;
+    return new Array((indent || 0) + 1).join(' ') + left + new Array(gap + 1).join(' ') + right;
   }
   function rule(paper) { return new Array(cols(paper) + 1).join('-'); }
   function toB64(bytes) {
@@ -496,11 +496,10 @@
        pour un même tableau finissent toujours par diverger. */
     var itemsOnly = !!o.itemsOnly;
 
-    /* Les livraisons à part (assets/delivery.js) : le haut du ticket compte ce
-       que le restaurant a vendu lui-même, un bloc LIVRAISONS suit, puis le
-       total du jour. Sans livraison, le ticket ne change pas d'un octet. */
+    /* Un restaurant qui livre (assets/delivery.js) : VENTES dit d'où vient le
+       chiffre, PAIEMENTS comment il est réglé, toutes espèces ensemble. Sans
+       livraison, le ticket ne change pas d'un octet. */
     var DZ = !itemsOnly && r.deliveries && typeof document !== 'undefined' ? (function (d) { try { document.dispatchEvent(new CustomEvent('kiwi-delivery-z', { detail: d })); } catch (_) {} return d.out || null; })({ op: 'view', report: r, lang: 'fr', labels: o.methodLabels }) : null;
-    if (DZ) r = Object.assign({}, r, DZ.own);
 
     /* L'argent. */
     if (!itemsOnly) {
@@ -519,6 +518,16 @@
          un octet ne change. */
       var refundAmt = (r.refunds && r.refunds.count) ? (+r.refunds.amount || 0) : 0;
       var collected = Math.round((r.gross - refundAmt) * 100) / 100;
+      var signed = function (n) { return (n < 0 ? '- ' : '') + money(Math.abs(n)); };
+      if (DZ) DZ.sections.forEach(function (s) {
+        b.line(rule(paper));
+        b.align('center').bold(true).line(s.title.toUpperCase()).bold(false).align('left');
+        s.lines.forEach(function (x) { b.bold(!!x.b).line(row(x.l, x.v == null ? '' : signed(x.v), paper, x.sub ? 2 : 0)).bold(false); });
+        b.bold(true).line(row(s.total.l.toUpperCase(), signed(s.total.v), paper)).bold(false);
+        s.after.forEach(function (x) { b.line(row(x.l, signed(x.v), paper, 2)); });
+      });
+      if (DZ) b.line(rule(paper));
+      else {
       if (refundAmt) {
         b.line(row('Ventes brutes', money(r.gross), paper));
         b.line(row('Remboursements (' + r.refunds.count + ')', '- ' + money(refundAmt), paper));
@@ -533,13 +542,6 @@
         b.line(row('dont à recevoir', '- ' + money(recv), paper));
         b.bold(true).line(row('NET ENCAISSÉ', money(Math.round((collected - recv) * 100) / 100), paper)).bold(false);
       }
-      if (DZ) {
-        b.line(rule(paper));
-        b.align('center').bold(true).line(DZ.title.toUpperCase()).bold(false).align('left');
-        DZ.lines.forEach(function (x) { b.bold(!!x.b).line(row((x.note ? '    ' : x.sub ? '  ' : '') + x.l, x.v == null ? '' : money(x.v), paper)).bold(false); });
-        b.bold(true).line(row(DZ.totalLabel.toUpperCase(), money(DZ.total), paper)).bold(false);
-        b.line(rule(paper));
-        b.bold(true).line(row(DZ.dayLabel.toUpperCase(), money(DZ.day), paper)).bold(false);
       }
       if (r.basket) b.line(row('Ticket moyen', money(r.basket), paper));
       if (r.tips) b.line(row('Pourboires', money(r.tips), paper));
@@ -634,7 +636,7 @@
     if (cash.refunds > 0) b.line('  après ' + money(cash.refunds) + ' remboursés');   /* déjà déduits : dits, pas retranchés deux fois */
     var away = Math.round((+(r.methods || {}).cash || 0) * 100) - Math.round((+cash.sales || 0) * 100);   /* pris par une autre caisse, ou à un service déjà clôturé : le total du jour, lui, le compte */
     if (away > 0) b.line('  ' + money(away / 100) + ' hors de ce service');
-    if (DZ && DZ.cash) b.line(row('  ' + DZ.drawerLabel, money(DZ.cash), paper));
+    if (DZ) DZ.drawer(cash.sales).forEach(function (x) { b.line(row(x.l, money(x.v), paper, 2)); });
     if (cash.tips) b.line(row('Pourboires espèces', '+ ' + money(cash.tips), paper));
     (cash.movements || []).forEach(function (m) {
       b.line(row('  ' + (m.ts ? new Date(m.ts).toTimeString().slice(0, 5) + ' ' : '') + (m.reason || (m.type === 'in' ? 'Entrée' : 'Sortie')) + (m.who ? ' · ' + m.who : ''),

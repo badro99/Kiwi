@@ -98,6 +98,14 @@ console.log('\n1 · ce que la fiche dit');
   }
   check(!/couverts|Table|cuisine|TVA/i.test(t), 'ni table, ni couverts, ni cuisine, ni TVA inventés sur la vente d’une boutique');
   check(!/Total/.test(t), 'un seul article sans remise : le total ne se répète pas');
+  {
+    const r = load({ trade: 'restaurant' });
+    r.window.KiwiClients = { get: (id) => (id === 'c1' ? { id, name: 'Salma <b>' } : null) };
+    r.window.KiwiTrades = { CHANNELS: { takeaway: { fr: 'À emporter' } } };
+    const said = r.text(sale({ server: 'Karim', clientId: 'c1', channel: 'takeaway' }));
+    check(/Encaissé par Nadia Servi par Karim Client Salma &lt;b&gt; (Commande|Type) À emporter Passée sur Caisse/.test(said), 'restaurant : qui a encaissé, qui a servi, le client, le genre de commande (Browse, 28 déc.)');
+    check(!/Servi par|Client/.test(r.text(sale({ server: 'Nadia', clientId: 'disparu' }))), 'une même personne ne se dit pas deux fois, une fiche client introuvable ne se devine pas');
+  }
   t = b.text(sale({ lines: [] }));
   check(/Le détail des articles n’a pas été enregistré/.test(t), 'une vente sans articles le dit, elle n’en invente pas');
   t = b.text(sale({ amount: 400, amountCents: 40000, grossAmountCents: 45000, discountAmountCents: 5000, tipCents: 1000, lines: [{ name: 'Robe Lina', qty: 1, total: 400 }] }));

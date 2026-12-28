@@ -312,7 +312,7 @@
   "z.deliveries_due": "Montant à recevoir",
   "z.deliveries_in": "Argent des livraisons reçu",
   "z.vat": "TVA par taux",
-  "z.cash": "Espèces",
+  "z.cash": "Tiroir-caisse",
   "z.tips": "Pourboires",
   "z.closed_by": "Clôturé par {name} à {time}",
   "z.print": "Imprimer le rapport Z",

@@ -59,6 +59,25 @@
       $('#ho-step-done').hidden   = step !== 'done';
     }
 
+    /* Le tiroir a un responsable : qui a ouvert le service, puis qui a repris la
+       caisse à la dernière passation. La personne au clavier peut être une autre
+       (caisse partagée, verrou automatique : son code a rouvert l'écran, pas le
+       tiroir). Le caissier ENTRANT peut donc avoir déverrouillé la caisse avant
+       de lancer la passation : il se choisit lui-même, et le sortant est alors
+       le responsable du tiroir (Browse, 28 déc. 2026). */
+    function drawerHolder() {
+      const last = handovers.length ? handovers[handovers.length - 1] : null;
+      const name = String((last && last.toName) || (typeof shiftOpenedBy === 'string' ? shiftOpenedBy : '') || '').trim();
+      if (!name || handoverIdentity(name) === handoverIdentity(currentCashier.name)) return currentCashier;
+      const known = CASHIER_ROSTER.find(c => handoverIdentity(c.name) === handoverIdentity(name));
+      if (!known) return currentCashier;   /* parti de l'équipe : la personne au clavier rend la caisse */
+      return { id: known.id, name: known.name, role: known.role, actor: (last && last.confirmedById) || known.name };
+    }
+    function handoverOutgoing(inc) {
+      const holder = drawerHolder();
+      return inc && handoverIdentity(inc.name) === handoverIdentity(currentCashier.name) ? holder : currentCashier;
+    }
+
     /* Step 1 · outgoing cashier's poste recap + drawer reconciliation. */
     function renderHandoverCount(preserveCount = false) {
       const now      = new Date();
@@ -68,7 +87,7 @@
       handoverState.expected = major(minor(posteOpeningFloat) + r.cashC + r.cashTipsC + r.movesInC - r.movesOutC);
 
       $('#ho-count-sub').textContent =
-        `${currentCashier.name} termine son poste et compte le tiroir.`;
+        drawerHolder() === currentCashier ? `${currentCashier.name} termine son poste et compte le tiroir.` : 'Le caissier sortant compte le tiroir.';
 
       const recap = [
         ['Poste ouvert à', `${pad2HO(openedAt.getHours())}:${pad2HO(openedAt.getMinutes())}`],
@@ -180,7 +199,8 @@
 
     /* Step 2 · incoming cashier picker + verification recount. */
     function renderHandoverVerify() {
-      const list = CASHIER_ROSTER.filter(c => c.id !== currentCashier.id);
+      const holder = drawerHolder();
+      const list = CASHIER_ROSTER.filter(c => c.id !== holder.id);
       /* Sans repreneur enregistré, la passation ne peut aboutir : on le dit et on
          indique où ajouter un poste, plutôt que de laisser une liste vide. */
       $('#ho-cashiers').innerHTML = list.length ? list.map(c =>
@@ -310,10 +330,11 @@
       handoverState.expected = freshExpected;
       const ecart = major(minor(handoverState.counted) - minor(freshExpected));
       const cardKiwi = handoverCardKiwi(), cardTerminal = handoverState.cardTerminal == null ? null : handoverState.cardTerminal;
+      const out = handoverOutgoing(inc);
       const rec = {
         id: 'ho-' + Date.now(),
         time: now,
-        fromName: currentCashier.name,
+        fromName: out.name,
         toName: inc.name,
         posteOpenedAt: openedAt,
         expected: freshExpected,
@@ -327,7 +348,7 @@
       emitCashSession({
         sessionId: cashSessionId(), eventType: 'handover',
         expectedCents: minor(rec.expected), countedCents: minor(rec.counted),
-        gapCents: minor(rec.ecart), actorId: cashActorId(currentCashier.id),
+        gapCents: minor(rec.ecart), actorId: out === currentCashier ? cashActorId(currentCashier.id) : cashActorRef(out.actor),
         counterpartyActorId: cashActorRef((who && who.id) || inc.id), openedAt: shiftOpenedAt.getTime(), occurredAt: now.getTime()
       });
       // The incoming cashier takes the counted drawer over as their float.

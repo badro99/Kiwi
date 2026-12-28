@@ -146,7 +146,7 @@
     peak:      { fr: 'Pic {h}', en: 'Peak {h}', ar: 'الذروة {h}' },
     noHours:   { fr: 'Les ventes de cette journée ne portent pas d’heure exploitable.', en: 'This day’s sales carry no usable timestamp.', ar: 'مبيعات هذا اليوم لا تحمل توقيتاً صالحاً.' },
     top:       { fr: 'Ce qui a fait la journée', en: 'What made the day', ar: 'ما صنع اليوم' },
-    cashiers:  { fr: 'Par encaisseur', en: 'By cashier', ar: 'حسب الصندوقي' },
+    cashiers:  { fr: 'Ventes par caissier', en: 'Sales by cashier', ar: 'المبيعات حسب الصندوقي' },
     /* En arabe, « بـ » collé à un mot qui commence par « ال » donne « بـالجمعة ».
        « مقارنة مع » évite l'agglutination et dit la même chose. */
     vsPrev:    { fr: 'vs. {d} dernier', en: 'vs. last {d}', ar: 'مقارنة مع {d} الماضي' },
@@ -834,7 +834,7 @@
       + '</div>';
 
     /* ── moyens de paiement ── */
-    var DZ = r.deliveries ? (function (d) { try { document.dispatchEvent(new CustomEvent('kiwi-delivery-z', { detail: d })); } catch (_) {} return d.out || null; })({ op: 'view', report: r }) : null, RM = DZ ? DZ.own.methods : (r.methods || {}), mRows = Object.keys(RM)   /* les livraisons à part (delivery.js) */
+    var DZ = r.deliveries ? (function (d) { try { document.dispatchEvent(new CustomEvent('kiwi-delivery-z', { detail: d })); } catch (_) {} return d.out || null; })({ op: 'view', report: r }) : null, RM = r.methods || {}, mRows = Object.keys(RM)   /* un restaurant qui livre : ventes, puis paiements (delivery.js) */
       .filter(function (k) { return RM[k]; })
       .sort(function (a, b) { return RM[b] - RM[a]; })
       .map(function (k) { return row(methodLabel(k), money(RM[k]) + ' ' + CUR()); }).join('');
@@ -842,7 +842,11 @@
        des remboursements (day-report.js les déduit par moyen) : y poser le brut
        affichait 500 au-dessus de lignes qui font 450 dès qu'on remboursait. */
     var mSum = Object.keys(RM).reduce(function (s, k) { return s + (+RM[k] || 0); }, 0);
-    var payBlock = (mRows ? '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(T(L.payments)) + '</span><em>' + esc(money(Math.round(mSum * 100) / 100)) + ' ' + CUR() + '</em></div>' + mRows + '</div>' : '') + (DZ ? '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(DZ.title) + '</span><em>' + esc(money(DZ.total)) + ' ' + CUR() + '</em></div>' + DZ.lines.map(function (x) { return row(x.l, x.v == null ? '' : money(x.v) + ' ' + CUR()); }).join('') + row(DZ.dayLabel, money(DZ.day) + ' ' + CUR()) + '</div>' : '');
+    var signedZ = function (n) { return (n < 0 ? '− ' : '') + money(Math.abs(n)) + ' ' + CUR(); };
+    var payBlock = (mRows && !DZ ? '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(T(L.payments)) + '</span><em>' + esc(money(Math.round(mSum * 100) / 100)) + ' ' + CUR() + '</em></div>' + mRows + '</div>' : '') + (DZ ? DZ.sections.map(function (s) {
+      return '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(s.title) + '</span><em>' + esc(signedZ(s.total.v)) + '</em></div>'
+        + s.lines.concat([{ l: s.total.l, v: s.total.v, t: true }], s.after).map(function (x) { return row(x.l, x.v == null ? '' : signedZ(x.v), x.t ? 'total' : x.sub ? 'sub' : null); }).join('') + '</div>';
+    }).join('') : '');
     var ui = { LANG: LANG, esc: esc, money: money, CUR: CUR, row: row }; payBlock = (window.KiwiDayReportVat && window.KiwiDayReportVat.sale ? window.KiwiDayReportVat.sale.html(r, ui) : '') + payBlock + (window.KiwiDayReportVat ? window.KiwiDayReportVat.html(r, ui) : '');
     var acompteBlock = r.acomptes && (r.acomptes.received || r.acomptes.outstanding)
       ? '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(T({fr:'Acomptes',en:'Down payments',ar:'الدفعات المقدمة'})) + '</span></div>'
@@ -867,7 +871,7 @@
       cashBlock = drawers.map(function (drawer) {
       var cash = drawer.cash || {};
       var cr = row(T(L.opening), money(cash.opening) + ' ' + CUR());
-      cr += row(T(L.cashIn), '+ ' + money(cash.sales) + ' ' + CUR()) + (cash.refunds > 0 ? row(T(L.cashBack), money(cash.refunds) + ' ' + CUR(), 'sub') : '') + (DZ && DZ.cash && drawers.length === 1 ? row(DZ.drawerLabel, money(DZ.cash) + ' ' + CUR()) : '');
+      cr += row(T(L.cashIn), '+ ' + money(cash.sales) + ' ' + CUR()) + (cash.refunds > 0 ? row(T(L.cashBack), money(cash.refunds) + ' ' + CUR(), 'sub') : '') + (DZ && drawers.length === 1 ? DZ.drawer(cash.sales).map(function (x) { return row(x.l, money(x.v) + ' ' + CUR(), 'sub'); }).join('') : '');
       if (cash.tips) cr += row(T(L.cashTips), '+ ' + money(cash.tips) + ' ' + CUR());
       (cash.movements || []).forEach(function (m) {
         cr += row(m.reason || (m.type === 'in' ? '↑' : '↓'), (m.type === 'in' ? '+ ' : '− ') + money(m.amount) + ' ' + CUR(), 'sub');
@@ -935,15 +939,8 @@
       + row(T(L.gross), money(r.gross) + ' ' + CUR(), 'sub')
       + row(T(L.net), money(r.net) + ' ' + CUR(), 'total') + '</div>';
 
-    /* ── qui a encaissé — seulement s'ils sont plusieurs ── */
-    var cshBlock = '';
-    if ((r.cashiers || []).length > 1) {
-      var crows = r.cashiers.map(function (c) {
-        return row(c.name, money(c.net) + ' ' + CUR() + ' · ' + c.txns + ' ' + T(L.tx));
-      }).join('');
-      cshBlock = '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(T(L.cashiers)) + '</span><em>'
-        + esc(String(r.cashiers.length)) + '</em></div>' + crows + '</div>';
-    }
+    /* ── qui a encaissé (même seul, son nom se lit), puis les passations : z-reconciliation.js ── */
+    var people = window.KiwiDayReportVat && window.KiwiDayReportVat.people ? window.KiwiDayReportVat.people(r, ui, hm) : ['', ''];
 
     /* ── la trace des réouvertures ── */
     var revBlock = '';
@@ -977,7 +974,8 @@
         + (r.deliverySplit && !apartHere() ? deliveryHtml(r.deliverySplit) : '')
         + topHtml(r, V)
         + catBlock
-        + two(adj, cshBlock)
+        + two(people[0], people[1])
+        + adj
         + revBlock) + '</div>',
     });
     bind(page, r);

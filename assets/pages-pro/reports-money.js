@@ -216,13 +216,29 @@ html[dir="rtl"] .mn-svg{transform:scaleX(-1)}
        revient sur la ligne où il était. */
     if (held) requestAnimationFrame(() => { if (held && (!document.activeElement || document.activeElement === document.body)) document.querySelector(`[data-mn-row][data-mn-k="${held}"]`)?.focus({ preventScroll: true }); });
     if (m.goodsSold == null) {
-      return `<section class="kpg-card mn-card"><div class="mn-head"><h3 style="margin:0">${esc(L('Combien vous reste-t-il ?', 'How much do you have left?', 'شحال بقا ليك ؟'))}</h3></div>
+      return payoutCard(m) + `<section class="kpg-card mn-card"><div class="mn-head"><h3 style="margin:0">${esc(L('Combien vous reste-t-il ?', 'How much do you have left?', 'شحال بقا ليك ؟'))}</h3></div>
         <p class="mn-say">${esc(L('Ajoutez vos prix d’achat (Inventaire produits) ou le coût de vos plats (fiches recettes). Kiwi dira ce que la marchandise vous a coûté et ce qu’il vous reste.',
           'Add your purchase prices (Product inventory) or the cost of your dishes (recipes). Kiwi will tell you what your goods cost and what you have left.',
           'زيد ثمن الشراء ديال السلع ديالك (المخزون) ولا التكلفة ديال الأطباق (الوصفات). Kiwi غادي يقول ليك شحال كلفاتك السلعة وشحال بقا ليك.'))}</p>
         ${link(['inventory', 'recipes', 'menu', 'stock'], L('Ajouter mes prix d’achat', 'Add my purchase prices', 'زيد ثمن الشراء'))}</section>`;
     }
-    return moneyCard(d, m) + valueCard(m);
+    return moneyCard(d, m) + payoutCard(m) + valueCard(m);
+  }
+
+  /* L'argent des plateformes de livraison (Browse, 28 déc. 2026) : la vente est
+     au chiffre le jour où elle est faite, ici on dit quand l'argent arrive. */
+  const PF = { glovo: 'Glovo', kooul: 'Kooul', yassir: 'Yassir' };
+  const pfName = (x) => PF[x.id] || x.name || x.id;
+  const dm = (day) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+  function payoutCard(m) {
+    const P = m.platforms || {}, wait = P.waiting || [], paid = P.paid || [];
+    if (!wait.length && !paid.length) return '';
+    const line = (x, late) => `<div class="mn-row" style="--c:var(${late ? '--mn-out' : '--mn-keep'});--o:${late ? .45 : 1}"><span>${esc(pfName(x))}<small>${esc(late
+      ? L(`À recevoir, versement le ${dm(x.at)}`, `To receive, payout on ${dm(x.at)}`, `باقي ما وصل، التحويل ${dm(x.at)}`) : L(`Versement du ${dm(x.at)}`, `Payout of ${dm(x.at)}`, `تحويل ${dm(x.at)}`))}</small></span><b>${num(x.cents)}</b></div>`;
+    return `<section class="kpg-card mn-card"><div class="mn-head"><div><h3 style="margin-bottom:6px">${esc(L('Versements des plateformes de livraison', 'Delivery platform payouts', 'تحويلات منصات التوصيل'))}</h3>
+      <p class="mn-say">${esc(L('Ces ventes sont déjà comptées le jour où elles ont été faites. Ici, vous voyez quand l’argent arrive.', 'These sales are already counted on the day they were made. Here you see when the money arrives.', 'هاد المبيعات محسوبة نهار تباعت. هنا كتشوف فوقاش كيوصلو الفلوس.'))}</p></div></div>
+      <div class="mn-parts">${wait.map((x) => line(x, true)).join('')}${paid.slice().reverse().map((x) => line(x)).join('')}</div>
+      <p class="rp-note">${esc(L('Montants avant la commission de la plateforme. Comparez avec le virement reçu.', 'Amounts before the platform’s commission. Compare with the transfer you received.', 'المبالغ قبل عمولة المنصة. قارنها مع التحويل اللي وصلك.'))}</p></section>`;
   }
 
   function moneyCard(d, m) {
@@ -235,8 +251,13 @@ html[dir="rtl"] .mn-svg{transform:scaleX(-1)}
     const entered = of([{ label: L('Ventes encaissées', 'Sales collected', 'المبيعات المقبوضة'), cents: m.sales }]
       .concat(cap ? [{ label: L('Argent apporté par vous', 'Money you put in', 'الفلوس اللي حطيتي'), cents: cap.own },
         { label: L('Prêt reçu', 'Loan received', 'السلف'), cents: cap.loan }] : []));
-    const cheques = (m.owed && m.owed.inCash) || 0, base = sum(entered), onlySales = entered.length === 1 && m.sales > 0;
+    const cheques = m.owed ? (m.owed.inCash || 0) - (m.owed.platforms || 0) : 0, base = sum(entered), onlySales = entered.length === 1 && m.sales > 0;
     const sources = entered.concat(m.cash < 0 ? [{ bad: true, cents: -m.cash, label: L('Manque pour tout couvrir', 'Short of covering it all', 'الخصاص باش يتغطى كلشي') }] : []);
+
+    /* Vendu pendant la période, pas encore dans la main : les chèques, et ce que
+       Glovo garde jusqu'à son versement. */
+    const later = of((opening ? [{ label: L('En chèques pas encore encaissés', 'In cheques not cashed yet', 'شيكات باقي ما تخلصوش'), cents: cheques }] : [])
+      .concat(((m.platforms && m.platforms.waiting) || []).map((x) => ({ label: L(`Chez ${pfName(x)}, versement le ${dm(x.at)}`, `With ${pfName(x)}, payout on ${dm(x.at)}`, `عند ${pfName(x)}، التحويل ${dm(x.at)}`), cents: x.inPeriod }))));
 
     /* Le loyer et les salaires du mois se divisent par ses jours (_overheads.js) :
        la part de la période sort ici, la note dit le mois et le nombre de jours. */
@@ -276,7 +297,7 @@ html[dir="rtl"] .mn-svg{transform:scaleX(-1)}
         notes: [L('Ce n’est ni une dépense ni une perte : c’est votre argent qui sort.', 'This is neither an expense nor a loss: it is your own money going out.', 'هادي ماشي مصاريف وماشي خسارة : فلوسك اللي خرجات.')] },
       { k: 'back', label: L('Remboursements, au-delà des ventes', 'Refunds, beyond sales', 'الترجيعات، فوق المبيعات'), kids: of([{ label: L('Ventes nettes de la période', 'Net sales of the period', 'المبيعات الصافية ديال الفترة'), cents: -m.sales }]),
         notes: [L('Vous avez remboursé plus que vous n’avez vendu sur cette période.', 'You refunded more than you sold in this period.', 'رجعتي للكليان كثر من اللي بعتي فهاد الفترة.')] },
-    ].map((n) => ({ ...n, cents: sum(n.kids) }))).concat(m.cash > 0 ? [{ k: 'keep', keep: true, cents: m.cash, label: L('Ce qui vous reste', 'What you keep', 'اللي بقا ليك'), kids: opening && cheques && cheques < m.cash ? [{ label: L('En caisse et en banque', 'In the till and the bank', 'فالصندوق والبنكة'), cents: m.cash - cheques }, { label: L('En chèques pas encore encaissés', 'In cheques not cashed yet', 'شيكات باقي ما تخلصوش'), cents: cheques }] : [], notes: [
+    ].map((n) => ({ ...n, cents: sum(n.kids) }))).concat(m.cash > 0 ? [{ k: 'keep', keep: true, cents: m.cash, label: L('Ce qui vous reste', 'What you keep', 'اللي بقا ليك'), kids: later.length && sum(later) < m.cash ? [{ label: L('En caisse et en banque', 'In the till and the bank', 'فالصندوق والبنكة'), cents: m.cash - sum(later) }].concat(later) : [], notes: [
       L('Ce qui est entré, moins tout ce qui est sorti. C’est un calcul : comptez votre caisse et votre banque pour comparer.', 'What came in, minus everything that went out. It is a calculation: count your till and your bank to compare.', 'اللي دخل ناقص كل اللي خرج. هادا غير حساب : حسب الصندوق والبنكة باش تقارن.'), float] }] : []);
 
     /* Plus que les ventes à gauche : ce n'est plus seulement l'argent des ventes. */
@@ -311,7 +332,8 @@ html[dir="rtl"] .mn-svg{transform:scaleX(-1)}
   function valueCard(m) {
     const st = m.stock || { cents: 0, units: 0, unpriced: 0 }, owed = m.owed || { cents: 0 }, cap = m.capital, known = m.value != null;
     const units = st.units ? L(`${st.units} pièces, au prix d’achat`, `${st.units} pieces, at purchase price`, `${st.units} قطعة، بثمن الشراء`) : L('Au prix d’achat', 'At purchase price', 'بثمن الشراء');
-    const owedRow = { o: .3, label: L('On vous doit', 'Owed to you', 'الكريدي اللي عند الناس'), cents: owed.cents, sub: L('Livraisons et chèques pas encore encaissés', 'Deliveries and cheques not cashed yet', 'توصيلات وشيكات باقي ما تخلصوش') };
+    const owedRow = { o: .3, label: L('On vous doit', 'Owed to you', 'الكريدي اللي عند الناس'), cents: owed.cents, sub: owed.platforms && owed.platforms === owed.cents ? L('Chez les plateformes de livraison, pas encore versé', 'With delivery platforms, not paid out yet', 'عند منصات التوصيل، باقي ما تحول')
+      : owed.platforms ? L('Livraisons, plateformes et chèques pas encore encaissés', 'Deliveries, platforms and cheques not cashed yet', 'توصيلات ومنصات وشيكات باقي ما تخلصوش') : L('Livraisons et chèques pas encore encaissés', 'Deliveries and cheques not cashed yet', 'توصيلات وشيكات باقي ما تخلصوش') };
     const stockRow = { o: .7, label: L('Stock', 'Stock', 'المخزون'), cents: st.cents, sub: units };
     const list = known ? [{ o: 1, label: L('Ce qui vous reste', 'What you keep', 'اللي بقا ليك'), cents: m.cash - (owed.inCash || 0), sub: m.cash < 0 ? L('Il est sorti plus que ce qui est entré', 'More went out than came in', 'خرج كثر من اللي دخل') : L('Ce qui devrait être en caisse et en banque', 'What should be in the till and the bank', 'اللي خاصو يكون فالصندوق والبنكة') },
       stockRow, { o: .48, label: L('Marchandise en route', 'Goods on the way', 'سلعة فالطريق'), cents: m.enRoute || 0, sub: L('Payée, pas encore arrivée', 'Paid, not here yet', 'مخلصة، باقي ما وصلات') }, owedRow] : [stockRow, owedRow];

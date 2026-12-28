@@ -1194,6 +1194,7 @@
     const tillKitNight = () => document.documentElement.getAttribute('data-caisse-theme') === 'dark';
     function tillKitLockCashier() {
       tillKitSetMore(false);
+      if (typeof tillLockNow === 'function' && tillLockNow()) return;   // verrou automatique allumé : on couvre, la commande reste où elle est (caisse/till-lock.js)
       if (window.KiwiTillFrame.paying()) tillKitAct('pay.leave');
       lockoutKitchen();
       toast(window.KiwiCaisseLang.tr('Terminal verrouillé'));

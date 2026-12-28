@@ -93,19 +93,19 @@
     var date = f && r.day ? f.date(r.day) : String(r.day || '');
     html += '<p class="k-foot k-ink2 k-z__day">' + esc(t('z.day', { date: date, start: f ? f.time(pad(cut) + ':00') : pad(cut) + ':00', end: f ? f.time(pad((cut + 23) % 24) + ':59') : pad((cut + 23) % 24) + ':59' })) + '</p>';
 
-    /* Les livraisons à part (assets/delivery.js) : les moyens de paiement du
-       restaurant, puis un bloc par livraison, puis le total du jour. */
+    /* Un restaurant qui livre (assets/delivery.js) : d'où viennent les ventes,
+       puis comment elles sont payées, toutes espèces ensemble. */
     var DZ = r.deliveries ? (function (d) { try { document.dispatchEvent(new CustomEvent('kiwi-delivery-z', { detail: d })); } catch (_) {} return d.out || null; })({ op: 'view', report: r, lang: String(document.documentElement.lang || '').slice(0, 2) }) : null;
-    var ms = methodRows(DZ ? DZ.own.methods : r.methods);
+    var ms = DZ ? [] : methodRows(r.methods), sg = function (n) { return (n < 0 ? '− ' : '') + money(Math.abs(n)); };
     if (ms.length) {
       var total = ms.reduce(function (s, m) { return s + m.cents; }, 0);
       html += section(t('z.by_method'), ms.map(function (m) { return row(m.label, money(m.cents / 100)); }).join('') +
         '<li class="k-z__r k-z__t"><span>' + esc(t('bill.total')) + '</span><span class="k-num">' + esc(money(total / 100)) + '</span></li>');
     }
     if (DZ) {
-      html += section(DZ.title, DZ.lines.map(function (x) { return row(x.l, x.v == null ? '' : money(x.v), x.sub ? 'k-z__sub' : ''); }).join('') +
-        '<li class="k-z__r k-z__t"><span>' + esc(DZ.totalLabel) + '</span><span class="k-num">' + esc(money(DZ.total)) + '</span></li>' +
-        '<li class="k-z__r k-z__t"><span>' + esc(DZ.dayLabel) + '</span><span class="k-num">' + esc(money(DZ.day)) + '</span></li>');
+      html += DZ.sections.map(function (s) {
+        return section(s.title, s.lines.concat([{ l: s.total.l, v: s.total.v, t: true }], s.after).map(function (x) { return row(x.l, x.v == null ? '' : sg(x.v), x.t ? 'k-z__t' : x.sub ? 'k-z__sub k-foot k-ink2' : ''); }).join(''));
+      }).join('');
     }
     html += shop(r, dl);
     var ref = r.refunds || {};
@@ -128,7 +128,7 @@
         row(t('count.cash_sales'), sign(c.sales, '+ ')) +
         (c.refunds > 0 ? '<li class="k-z__r k-z__sub k-foot k-ink2"><span>' + esc(t('count.cash_refunds_sub', { amount: money(c.refunds) })) + '</span></li>' : '') +
         (away > 0 ? '<li class="k-z__r k-z__sub k-foot k-ink2"><span>' + esc(t('count.elsewhere_sub', { amount: money(away / 100) })) + '</span></li>' : '') +
-        (DZ && DZ.cash ? row(DZ.drawerLabel, money(DZ.cash), 'k-z__sub') : '') +
+        (DZ ? DZ.drawer(c.sales) : []).map(function (x) { return row(x.l, money(x.v), 'k-z__sub k-foot k-ink2'); }).join('') +
         (cashTips ? row(t('count.cash_tips'), sign(c.tips, '+ ')) : '') +
         (c.movesIn ? row(t('count.cash_in'), sign(c.movesIn, '+ ')) : '') +
         (c.movesOut ? row(t('count.cash_out'), sign(c.movesOut, '− ')) : '') +

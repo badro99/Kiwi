@@ -430,6 +430,8 @@
     if (origin) entry.origin = origin;
     if (server) entry.server = server;
     if (seller) entry.seller = seller;
+    const clientId = String((sale && sale.clientId) || '').trim().slice(0, 64);
+    if (clientId) entry.clientId = clientId;
     if (channel) entry.channel = channel;
     if (saleId) entry.saleId = saleId;
     /* Le pourboire saisi à l'encaissement, en centimes, hors du montant. */
@@ -500,7 +502,7 @@
   function annotatedEntry(original, meta) {
     const entry = Object.assign({}, original);
     let changed = false;
-    [['ref', 80], ['receiptRef', 80], ['origin', 16], ['server', 80], ['seller', 80], ['channel', 24], ['saleId', 80]].forEach(([key, limit]) => {
+    [['ref', 80], ['receiptRef', 80], ['origin', 16], ['server', 80], ['seller', 80], ['clientId', 64], ['channel', 24], ['saleId', 80]].forEach(([key, limit]) => {
       const value = String(meta && (meta[key] || (key === 'saleId' ? (meta.saleId || meta.id) : '')) || '').trim().slice(0, limit);
       if (value && entry[key] !== value) { entry[key] = value; changed = true; }
     });

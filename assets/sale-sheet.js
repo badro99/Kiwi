@@ -25,7 +25,7 @@
       sale: 'Vente', refund: 'Remboursement', items: 'Articles', payment: 'Paiement', total: 'Total', returned: 'Montant rendu',
       noitems: 'Le détail des articles n’a pas été enregistré.', each: 'pièce',
       paid: 'Encaissée', partly: 'En partie à recevoir', due: 'À recevoir', credited: 'Réglée par avoir', gifted: 'Offerte', byPlatform: 'Réglée par la plateforme', given: 'Rendu au client',
-      by: 'Encaissé par', sold: 'Vendu par', byRefund: 'Rendu par', where: 'Passée sur', on: { caisse: 'Caisse', employee: 'App employé', orderpro: 'OrderPro' },
+      by: 'Encaissé par', sold: 'Vendu par', byRefund: 'Rendu par', where: 'Passée sur', served: 'Servi par', client: 'Client', kind: 'Commande', on: { caisse: 'Caisse', employee: 'App employé', orderpro: 'OrderPro' },
       gross: 'Avant remise', discount: 'Remise', tip: 'Pourboire',
       m: { cash: 'Espèces', card: 'Carte bancaire', tap: 'Kiwi Tap', qr: 'QR Kiwi Wallet', wallet: 'Kiwi Wallet', link: 'Lien de paiement', transfer: 'Virement / Versement', cheque: 'Chèque', delivery: 'Livraison · à recevoir', compte: 'Compte client · à recevoir', debt: 'Crédit client · à recevoir', credit: 'Avoir ou carte cadeau', platform: 'Plateforme de livraison', complimentary: 'Offert', room: 'Note de chambre', other: 'Autre moyen' },
       fix: 'Corriger le paiement', send: 'Envoyer le reçu', close: 'Fermer', cancel: 'Annuler la vente',
@@ -51,7 +51,7 @@
       sale: 'Sale', refund: 'Refund', items: 'Items', payment: 'Payment', total: 'Total', returned: 'Amount returned',
       noitems: 'The items of this sale were not recorded.', each: 'each',
       paid: 'Paid', partly: 'Partly to receive', due: 'To receive', credited: 'Paid with store credit', gifted: 'On the house', byPlatform: 'Paid through the platform', given: 'Returned to the customer',
-      by: 'Taken by', sold: 'Sold by', byRefund: 'Returned by', where: 'Rung up on', on: { caisse: 'Till', employee: 'Staff app', orderpro: 'OrderPro' },
+      by: 'Taken by', sold: 'Sold by', byRefund: 'Returned by', where: 'Rung up on', served: 'Served by', client: 'Customer', kind: 'Order', on: { caisse: 'Till', employee: 'Staff app', orderpro: 'OrderPro' },
       gross: 'Before discount', discount: 'Discount', tip: 'Tip',
       m: { cash: 'Cash', card: 'Bank card', tap: 'Kiwi Tap', qr: 'QR Kiwi Wallet', wallet: 'Kiwi Wallet', link: 'Payment link', transfer: 'Bank transfer', cheque: 'Cheque', delivery: 'Delivery · to receive', compte: 'Customer account · to receive', debt: 'Customer credit · to receive', credit: 'Store credit or gift card', platform: 'Delivery platform', complimentary: 'On the house', room: 'Room bill', other: 'Another method' },
       fix: 'Correct the payment', send: 'Send receipt', close: 'Close', cancel: 'Cancel sale',
@@ -77,7 +77,7 @@
       sale: 'بيع', refund: 'استرداد', items: 'الأصناف', payment: 'الأداء', total: 'المجموع', returned: 'المبلغ المعاد',
       noitems: 'لم تُسجَّل أصناف هذه البيعة.', each: 'للوحدة',
       paid: 'محصّلة', partly: 'جزء منها للتحصيل', due: 'للتحصيل', credited: 'مؤداة برصيد', gifted: 'مجانية', byPlatform: 'مؤداة عبر المنصة', given: 'أُعيد إلى العميل',
-      by: 'حصّلها', sold: 'باعها', byRefund: 'أعاده', where: 'سُجّلت على', on: { caisse: 'الصندوق', employee: 'تطبيق الموظف', orderpro: 'OrderPro' },
+      by: 'حصّلها', sold: 'باعها', byRefund: 'أعاده', where: 'سُجّلت على', served: 'خدمها', client: 'العميل', kind: 'الطلب', on: { caisse: 'الصندوق', employee: 'تطبيق الموظف', orderpro: 'OrderPro' },
       gross: 'قبل التخفيض', discount: 'التخفيض', tip: 'البقشيش',
       m: { cash: 'نقدًا', card: 'بطاقة بنكية', tap: 'Kiwi Tap', qr: 'QR Kiwi Wallet', wallet: 'Kiwi Wallet', link: 'رابط الدفع', transfer: 'تحويل بنكي', cheque: 'شيك', delivery: 'توصيل · للتحصيل', compte: 'حساب العميل · للتحصيل', debt: 'دين العميل · للتحصيل', credit: 'رصيد أو بطاقة هدية', platform: 'منصة توصيل', complimentary: 'مجاني', room: 'حساب الغرفة', other: 'طريقة أخرى' },
       fix: 'تصحيح طريقة الأداء', send: 'إرسال الإيصال', close: 'إغلاق', cancel: 'إلغاء البيع',
@@ -148,6 +148,21 @@
     return bare.charAt(0).toUpperCase() + bare.slice(1);
   }
 
+  /* À qui, et quel genre de commande (Browse, 28 déc. 2026 : « plus d'informations sur chaque vente »). La
+     cliente vient de sa fiche (sales.client_id) ; une fiche supprimée ou pas encore lue ne se devine pas. */
+  function clientName(s) {
+    if (!s.clientId) return '';
+    try { const c = window.KiwiClients?.get?.(s.clientId); return c && !c.deleted ? String(c.name || c.phone || '').trim().slice(0, 80) : ''; } catch (_) { return ''; }
+  }
+  function orderKind(s) {
+    const id = String(s.channel || '').toLowerCase();
+    const known = /^(dining|terrace|counter|takeaway|delivery|pickup)$/.test(id) && window.KiwiTrades?.CHANNELS?.[id];
+    if (known) return known[lang()] || known.fr;
+    const ask = { channels: [], isChannel: null, labelOf: null };
+    try { document.dispatchEvent(new CustomEvent('kiwi-sales-channels', { detail: ask })); } catch (_) {}
+    return ask.isChannel && ask.isChannel(id) ? channelName(id) : '';
+  }
+
   /* Les faits d'une vente, en centimes, une seule lecture pour l'écran, le reçu et la question d'annulation. */
   function facts(s) {
     const L = str(), refund = s.kind === 'refund' || Number(s.amount) < 0;
@@ -173,6 +188,7 @@
     return {
       refund, items, parts, status, label, ref: String(s.receiptRef || s.ref || '').trim(),
       total: parts.reduce((n, p) => n + p.cents, 0), who: String((refund ? s.actor : s.seller || s.server || s.actor) || '').trim(),
+      served: refund || !s.seller || String(s.server || '').trim() === String(s.seller).trim() ? '' : String(s.server || '').trim(), client: clientName(s), kind: refund ? '' : orderKind(s),
       where: refund ? '' : (s.channel && kindOf(method) === 'platform' ? channelName(s.channel) : L.on[origin] || ''),
       gross: Math.round(Number(s.grossAmountCents)) || 0, discount: Math.round(Number(s.discountAmountCents)) || 0, tip: Math.round(Number(s.tipCents)) || 0,
       giftCard, booked: Math.max(0, amount), taken: parts.filter((p) => p.kind === 'money'), credit: parts.some((p) => p.kind === 'credit'), platform: parts.some((p) => p.kind === 'platform'),
@@ -195,7 +211,8 @@
   function view(s) {
     const L = str(), f = facts(s), sign = f.refund ? -1 : 1;
     const cells = [[f.refund ? L.byRefund : f.taken.length ? L.by : L.sold, f.who],   // compte client, plateforme, offert : personne n'a rien encaissé
-      [L.where, f.where]].filter((c) => c[1]);
+      [L.served, f.served], [L.client, f.client], [L.kind, f.kind === f.where ? '' : f.kind], [L.where, f.where]].filter((c) => c[1]);
+    const cols = cells.length > 3 ? 2 : cells.length;
     const lines = f.items.length ? f.items : f.label && !f.refund ? [{ name: f.label, qty: 1, cents: f.total, each: f.total }] : [];
     const rows = [];
     if (f.discount > 0) rows.push([L.gross, mad(f.gross)], [L.discount, mad(-f.discount)]);
@@ -210,7 +227,7 @@
           <div class="amt"><bdi dir="ltr">${money(sign * f.total)}<span class="cur">MAD</span></bdi></div>
           <div class="status">${esc(L[f.status])}</div>
         </div>
-        ${cells.length ? `<div class="ord-stats" style="grid-template-columns:repeat(${cells.length},1fr)">${cells.map((c) => `<div class="ord-stat"><div class="lbl">${esc(c[0])}</div><div class="val">${esc(c[1])}</div></div>`).join('')}</div>` : ''}
+        ${cells.length ? `<div class="ord-stats${cells.length > 3 ? ' ksh-grid' : ''}" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${cells.map((c) => `<div class="ord-stat"><div class="lbl">${esc(c[0])}</div><div class="val"><bdi>${esc(c[1])}</bdi></div></div>`).join('')}</div>` : ''}
         <div class="ord-section-lbl">${esc(L.items)}</div>
         ${lines.length ? `<div class="ord-items">${lines.map((l) => `<div class="ord-item"><div class="qty">×${esc(l.qty)}</div><div><div class="nm"><bdi>${esc(l.name)}</bdi></div>${l.qty === 1 ? '' : `<div class="unit">${mad(l.each)} ${esc(L.each)}</div>`}</div><div class="ln">${mad(l.cents)}</div></div>`).join('')}</div>`
           : `<p class="ksh-none">${esc(L.noitems)}</p>`}
@@ -314,6 +331,7 @@
     css.id = 'ksh-style';
     css.textContent = '.ksh-none{margin:0 0 22px;padding:14px 16px;border:1px solid var(--n-200);border-radius:12px;font-size:13px;color:var(--n-500)}'
       + '.ord-totals>.total:nth-child(-n+2){padding-top:0;border-top:0}'
+      + '.ksh-grid{gap:1px;background:var(--n-200)}.ksh-grid .ord-stat{border:0}.ksh-grid .ord-stat:last-child:nth-child(odd){grid-column:1/-1}.ord-stats .val{overflow-wrap:anywhere}'
       + '.ksh-pay{border:1px solid var(--n-200);border-radius:12px;background:var(--surface);overflow:hidden}'
       + '.ksh-part{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;font-size:13.5px;font-weight:500}'
       + '.ksh-part + .ksh-part{border-top:1px solid var(--n-200)}'
@@ -333,5 +351,5 @@
     (document.head || document.documentElement).appendChild(css);
   })();
 
-  K.saleSheet = Object.freeze({ facts, view, cancellable, open: (key) => { const s = find(key); return s ? open(s) : null; } });
+  K.saleSheet = Object.freeze({ facts, view, clientName, cancellable, open: (key) => { const s = find(key); return s ? open(s) : null; } });
 })();

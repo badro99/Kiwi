@@ -831,7 +831,7 @@ var fetchDeadline = function (url, options, readBody, controller) { controller =
     });
   }
   function bootWithPin(venue) {
-    var r = null; try { sessionStorage.removeItem('kiwi:tillOperator:v1'); r = JSON.parse(sessionStorage.getItem('kiwiTillResume') || 'null'); sessionStorage.removeItem('kiwiTillResume'); } catch (_) { r = null; } var w = window.KiwiStaff, age = r ? Date.now() - Number(r.at || 0) : -1; if (r && w && venue && venue.merchant && r.merchant === venue.merchant && age >= 0 && age < 120000 && String(w.id || '') === String(r.id || '') && String(w.name || '') === String(r.name || '')) { bootVertical(venue); return; }   // rechargement de mise à jour (till-auto-update.js keepCashier) : même magasin, même personne, 2 min, une fois ; pas un verrouillage (owner, 24 Nov 2026)
+    var r = null; try { sessionStorage.removeItem('kiwi:tillOperator:v1'); r = JSON.parse(sessionStorage.getItem('kiwiTillResume') || 'null'); sessionStorage.removeItem('kiwiTillResume'); } catch (_) { r = null; } var w = window.KiwiStaff, age = r ? Date.now() - Number(r.at || 0) : -1; if (r && w && venue && venue.merchant && r.merchant === venue.merchant && age >= 0 && age < 120000 && String(w.id || '') === String(r.id || '') && String(w.name || '') === String(r.name || '')) { bootVertical(venue); if (r.covered) document.dispatchEvent(new CustomEvent('kiwi:till-cover')); return; }   // rechargement de mise à jour (till-auto-update.js keepCashier) : même magasin, même personne, 2 min, une fois ; pas un verrouillage (owner, 24 Nov 2026)
     askStaff(venue, function () { bootVertical(venue); }); }   // un vrai poste : plus de vue opérateur · none configured → fail-soft
   /* God mode may inspect a selected store's till without borrowing an employee
    * PIN. Never trust ?op=1 or the hand-off by themselves: /api/me validates the
@@ -1211,7 +1211,7 @@ var fetchDeadline = function (url, options, readBody, controller) { controller =
   window.KiwiCaissePairing = {
     verifyReply: verifyReply, noteApproval: noteApproval,
     offlineRow: function (code, opts) { var v = activeVenue(); return (v && v.merchant ? verifyOfflinePin(v.merchant, code) : Promise.resolve(null)).then(function (who) { return who && opts && opts.manager && (window.KiwiTrustedClock || Date).now() - who.provenAt >= 24 * 3600000 ? null : who; }); },
-    lastRequestFailed: function () { return lastFailed; },
+    lastRequestFailed: function () { return lastFailed; }, offlineKnows: function (id) { var v = activeVenue(); return !!(v && v.merchant && hasSubtle() && offlinePinRows(v.merchant).some(function (row) { return row.staff && String(row.staff.id || '') === String(id || ''); })); },   /* ce code rouvrirait-il la caisse sans réseau (caisse/till-lock.js) */
     isPaired: isPaired, pairedVenue: pairedVenue, showPad: showPad, redeem: redeem,
     repair: repair, recoverFromTerminal: recoverFromTerminal, terminalId: terminalId,
     repairFromAccount: pairFromAccount, repairWithCode: repairWithCode,

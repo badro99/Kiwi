@@ -28,8 +28,8 @@
     "sha": "bae24de8e748d56e"
   },
   "assets/admin-legacy.js": {
-    "v": "34",
-    "sha": "a9fdf4c9dc5d9043"
+    "v": "36",
+    "sha": "d81f9d987e7fa6fb"
   },
   "assets/admin-origin-devices.js": {
     "v": "1",
@@ -72,8 +72,8 @@
     "sha": "c2f192e705a22747"
   },
   "assets/admin/console-kit.js": {
-    "v": "6",
-    "sha": "58822566bcee4856"
+    "v": "8",
+    "sha": "6cf91a24f611c9a0"
   },
   "assets/admin/console-palette.js": {
     "v": "2",
@@ -320,8 +320,8 @@
     "sha": "8c1728d96dcb2ec8"
   },
   "assets/caisse-accounting.js": {
-    "v": "119",
-    "sha": "a111210cf5b30604"
+    "v": "123",
+    "sha": "b80e4c0346ddc3cb"
   },
   "assets/caisse-app.js": {
     "v": "104",
@@ -396,8 +396,8 @@
     "sha": "52a61317bd9f8f65"
   },
   "assets/caisse-pairing.js": {
-    "v": "98",
-    "sha": "80307c8097d6602e"
+    "v": "100",
+    "sha": "60be40babb414207"
   },
   "assets/caisse-pairs.js": {
     "v": "4",
@@ -416,8 +416,8 @@
     "sha": "9a026843c2f56b01"
   },
   "assets/caisse-pwa.js": {
-    "v": "659",
-    "sha": "fc33354ee7f1ba00"
+    "v": "662",
+    "sha": "d4efdb38d086f0e2"
   },
   "assets/caisse-refresh.js": {
     "v": "18",
@@ -436,8 +436,8 @@
     "sha": "037f44c2d3e8403a"
   },
   "assets/caisse-shell-close.css": {
-    "v": "9",
-    "sha": "135402af5eb9a4bc"
+    "v": "11",
+    "sha": "9d3ebe890b763acc"
   },
   "assets/caisse-shell-floor-live.css": {
     "v": "2",
@@ -508,8 +508,8 @@
     "sha": "82efa04bc1115927"
   },
   "assets/caisse/delivery.js": {
-    "v": "34",
-    "sha": "14ba289695126e07"
+    "v": "35",
+    "sha": "75a1ba53ffca0100"
   },
   "assets/caisse/discounts.js": {
     "v": "20",
@@ -520,8 +520,8 @@
     "sha": "4b4eb898d4ed76f1"
   },
   "assets/caisse/handover.js": {
-    "v": "13",
-    "sha": "1d311d690b9004be"
+    "v": "14",
+    "sha": "7b10c2fde76a2a4e"
   },
   "assets/caisse/held-sales.js": {
     "v": "10",
@@ -588,8 +588,12 @@
     "sha": "4e87a6fa79ae9f90"
   },
   "assets/caisse/till-frame.js": {
-    "v": "85",
-    "sha": "d6b14898cef70bc3"
+    "v": "86",
+    "sha": "a802de3ebb110b1a"
+  },
+  "assets/caisse/till-lock.js": {
+    "v": "3",
+    "sha": "7df56894ee6344db"
   },
   "assets/caisse/two-tills.js": {
     "v": "7",
@@ -824,8 +828,8 @@
     "sha": "66ffc0473aec4d93"
   },
   "assets/dateRange.js": {
-    "v": "189",
-    "sha": "f24a65b11183550d"
+    "v": "191",
+    "sha": "c3d5289bc35174b6"
   },
   "assets/daterange/activity.js": {
     "v": "12",
@@ -872,8 +876,8 @@
     "sha": "c280918a4865ae88"
   },
   "assets/day-report-dash.js": {
-    "v": "71",
-    "sha": "9f42c40c5425b33f"
+    "v": "74",
+    "sha": "a5b28fbeaa7645e3"
   },
   "assets/day-report-export.js": {
     "v": "36",
@@ -888,8 +892,8 @@
     "sha": "a2109aa389e653f3"
   },
   "assets/day-report.js": {
-    "v": "80",
-    "sha": "e9bd9a8ddafa072e"
+    "v": "82",
+    "sha": "2ccf587f18582343"
   },
   "assets/delivery-collect.js": {
     "v": "4",
@@ -900,8 +904,8 @@
     "sha": "588f776036317544"
   },
   "assets/delivery.js": {
-    "v": "29",
-    "sha": "3a7c7ed857849175"
+    "v": "30",
+    "sha": "8d1d6a78fe8fec8b"
   },
   "assets/demo-banking/blue.css": {
     "v": "1",
@@ -1036,8 +1040,8 @@
     "sha": "43d0c87422fc61c2"
   },
   "assets/escpos.js": {
-    "v": "39",
-    "sha": "516e0e0687d645f6"
+    "v": "41",
+    "sha": "99a95d2a49b3a992"
   },
   "assets/exchange-queue.js": {
     "v": "2",
@@ -1528,8 +1532,8 @@
     "sha": "ec33fe5f2f881340"
   },
   "assets/kit/kit.css": {
-    "v": "81",
-    "sha": "7637eef68bfee847"
+    "v": "83",
+    "sha": "823f64e5f8f41c93"
   },
   "assets/kit/layout.js": {
     "v": "2",
@@ -1640,16 +1644,16 @@
     "sha": "a68d039544744c02"
   },
   "assets/kit/strings/till.ar.js": {
-    "v": "36",
-    "sha": "e0cd146d4686a747"
+    "v": "38",
+    "sha": "e1dd2db891121c99"
   },
   "assets/kit/strings/till.en.js": {
-    "v": "36",
-    "sha": "c86b3c023cdbc5a4"
+    "v": "38",
+    "sha": "6a170e19e6e46dad"
   },
   "assets/kit/strings/till.fr.js": {
-    "v": "38",
-    "sha": "4d4951809da60334"
+    "v": "40",
+    "sha": "c5a0b29d3d6996e8"
   },
   "assets/kit/team-pin.js": {
     "v": "5",
@@ -1676,8 +1680,8 @@
     "sha": "e3f0a74e29fff1c1"
   },
   "assets/kit/till-z.js": {
-    "v": "7",
-    "sha": "2db287699b7b92f3"
+    "v": "9",
+    "sha": "678924ce7a43ec96"
   },
   "assets/kit/till.js": {
     "v": "86",
@@ -1800,8 +1804,8 @@
     "sha": "d35ec858c772f626"
   },
   "assets/live-link.js": {
-    "v": "167",
-    "sha": "9c8c8dca518ef972"
+    "v": "169",
+    "sha": "96beb2bd7870cdbe"
   },
   "assets/live-link/kept-ledger.js": {
     "v": "7",
@@ -2144,8 +2148,8 @@
     "sha": "7f5ed926c063afc9"
   },
   "assets/pages-pro-spa-starter.js": {
-    "v": "28",
-    "sha": "8459f87ce935cdd6"
+    "v": "30",
+    "sha": "94b081224c3d86b2"
   },
   "assets/pages-pro-spa.css": {
     "v": "1",
@@ -2156,8 +2160,8 @@
     "sha": "376785e1aec4822f"
   },
   "assets/pages-pro.js": {
-    "v": "2339",
-    "sha": "6c4609653606c245"
+    "v": "2341",
+    "sha": "2880dda841a38bc3"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
     "v": "37",
@@ -2244,8 +2248,8 @@
     "sha": "c2c10486ab468b5d"
   },
   "assets/pages-pro/reports-money.js": {
-    "v": "13",
-    "sha": "a1920b5175af6b37"
+    "v": "15",
+    "sha": "4aa58479d5c10bd8"
   },
   "assets/pages-pro/reports-views.js": {
     "v": "23",
@@ -2284,8 +2288,8 @@
     "sha": "fc36d408e699c390"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "751",
-    "sha": "52b475998c48f813"
+    "v": "752",
+    "sha": "1ffd2a635f6e0c5d"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3080,8 +3084,8 @@
     "sha": "7a261ea17ba2f9c2"
   },
   "assets/printer-bridge.js": {
-    "v": "131",
-    "sha": "811cc7fbb790c15e"
+    "v": "133",
+    "sha": "573aa98e1b561590"
   },
   "assets/printer-health.js": {
     "v": "5",
@@ -3316,12 +3320,12 @@
     "sha": "bf11ff10f087fc7e"
   },
   "assets/sale-sheet.js": {
-    "v": "8",
-    "sha": "13ea618b01c7b3e6"
+    "v": "10",
+    "sha": "d1b1508413d8a7f4"
   },
   "assets/sales-history.js": {
-    "v": "25",
-    "sha": "c2196ce06cf29179"
+    "v": "27",
+    "sha": "5cf8e79dd21d957c"
   },
   "assets/salle-scan.js": {
     "v": "16",
@@ -3680,8 +3684,8 @@
     "sha": "498935d6c580f4ae"
   },
   "assets/till-auto-update.js": {
-    "v": "2",
-    "sha": "3b6f998bd8084958"
+    "v": "4",
+    "sha": "cb084b0eed3c3512"
   },
   "assets/till-categories.js": {
     "v": "7",
@@ -3768,8 +3772,8 @@
     "sha": "d6aa626d1c630eac"
   },
   "assets/venues/helpers.js": {
-    "v": "12",
-    "sha": "602b1f41ff23eba4"
+    "v": "14",
+    "sha": "c930052129f85c98"
   },
   "assets/vertical-state.js": {
     "v": "15",
@@ -3820,7 +3824,7 @@
     "sha": "6a9ea58471b088ee"
   },
   "assets/z-reconciliation.js": {
-    "v": "45",
-    "sha": "036beaca2b0739b4"
+    "v": "47",
+    "sha": "cc0e413085288dbf"
   }
 }

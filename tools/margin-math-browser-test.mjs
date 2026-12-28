@@ -70,7 +70,8 @@ async function open(t, { charges = null } = {}) {
   if (skip) { await skip.click(); await sleep(500); }
   /* Un restaurant en session réelle. Deux pizzas sur place cette semaine
    * (100 MAD, coût 30), une commande Glovo de 200 (coût 60) passée il y a
-   * 8 jours et VERSÉE hier (delivery.js › kiwi-delivery-z, op « revenue »),
+   * 8 jours et versée hier : elle compte à la semaine de la vente, pas à
+   * celle du versement (Browse, 28 déc. 2026),
    * un remboursement de 50 tenu par KiwiRefunds. */
   await page.evaluate((charges) => {
     const now = Date.now();
@@ -81,10 +82,6 @@ async function open(t, { charges = null } = {}) {
     window.KiwiSales.list = () => sales;
     window.KiwiRefunds = window.KiwiRefunds || {};
     window.KiwiRefunds.list = () => [{ id: 'rf1', saleId: 'd1', ts: now - 2 * 3600e3, amount: 50 }];
-    document.addEventListener('kiwi-delivery-z', (e) => {
-      const d = e.detail;
-      if (d && d.op === 'revenue') d.out = (d.list || []).map((x) => (x && x.channel === 'glovo' ? Object.assign({}, x, { ts: now - 864e5 }) : x));
-    });
     const V = window.KiwiVenue, cur = V.getCurrentVenueData.bind(V);
     V.getCurrentVenueData = () => Object.assign({}, cur(), { type: 'restaurant' });
     V.getVenueType = () => 'restaurant';
@@ -99,7 +96,7 @@ async function open(t, { charges = null } = {}) {
 }
 const tileText = (page, key) => page.evaluate((k) => { const e = document.querySelector(`[data-kpi-band] [data-kpi="${k}"]`); return e ? e.textContent.replace(/\s+/g, ' ').trim() : null; }, key);
 
-await S.run('D1 · D6 · the margin reads refunds and the sale date, the takings read the payout day', async (t) => {
+await S.run('D1 · D6 · the margin and the takings read refunds and the sale date', async (t) => {
   const { page, problems } = await open(t);
   const st = await page.evaluate(() => window.KiwiDateRange.marginSteps());
   /* Semaine : 200 vendus sur place − 50 rendus = 150 ; marchandises 60 − 15
@@ -115,9 +112,9 @@ await S.run('D1 · D6 · the margin reads refunds and the sale date, the takings
   /* La tuile compte jusqu'à sa valeur : lue en chemin sur une machine chargée, elle disait 185,19. On attend deux lectures égales. */
   let rev = await tileText(page, 'revenue');
   for (let i = 0; i < 25; i++) { await sleep(200); const next = await tileText(page, 'revenue'); if (next && next === rev) break; rev = next; }
-  /* 100 + 100 + 200 − 50 = 350, moins ce que delivery.js retient sur la plateforme : bien au-dessus des 150 de la marge. */
-  const revN = +String(rev || '').replace(/[^\d,]/g, '').replace(',', '.');
-  assert.ok(revN > 300 && revN <= 350, 'the takings tile still counts the Glovo payout of this week: ' + rev);
+  /* 100 + 100 − 50 : la commande Glovo de la semaine d'avant reste dans la sienne, même versée hier. */
+  const revN = +String(rev || '').split('MAD')[0].replace(/[^\d,]/g, '').replace(',', '.');   // la comparaison qui suit (« −25 % vs 7 jours préc. ») n'est pas le montant
+  assert.equal(revN, 150, 'the takings tile reads the sale date: ' + rev);
   /* La tuile compte jusqu'à sa valeur : on lit le chiffre une fois posé. */
   await page.waitForFunction(() => /70[,.]0\s?%/.test((document.querySelector('[data-kpi-band] [data-kpi="marge"]') || {}).textContent || ''), { timeout: 5000 }).catch(() => {});
   const marge = await tileText(page, 'marge');

@@ -600,9 +600,8 @@
        sur une imprimante pilotée par le système sortait un Z complet · net et
        tiroir compris · au lieu du petit ticket demandé. */
     var itemsOnly = !!o.itemsOnly;
-    /* Les livraisons à part, comme KiwiEscPos.dayReport (assets/delivery.js). */
+    /* Ventes puis paiements, comme KiwiEscPos.dayReport (assets/delivery.js). */
     var DZ = !itemsOnly && r.deliveries ? (function (d) { try { document.dispatchEvent(new CustomEvent('kiwi-delivery-z', { detail: d })); } catch (_) {} return d.out || null; })({ op: 'view', report: r, lang: 'fr', labels: o.methodLabels }) : null;
-    if (DZ) r = Object.assign({}, r, DZ.own);
 
     if (!itemsOnly) {
     R('Transactions', String(r.txns || 0));
@@ -619,6 +618,16 @@
        exact des remboursements. Les deux encodeurs impriment le même Z. */
     var refundAmt = (r.refunds && r.refunds.count) ? (+r.refunds.amount || 0) : 0;
     var collected = Math.round((r.gross - refundAmt) * 100) / 100;
+    var signed = function (n) { return (n < 0 ? '- ' : '') + money(Math.abs(n)); };
+    if (DZ) DZ.sections.forEach(function (s) {
+      rule();
+      out.push('<div class="kpr-c kpr-b">' + esc(s.title.toUpperCase()) + '</div>');
+      s.lines.forEach(function (x) { R((x.sub ? '  ' : '') + x.l, x.v == null ? '' : signed(x.v), x.b ? 'kpr-b' : ''); });
+      R(s.total.l.toUpperCase(), signed(s.total.v), 'kpr-b');
+      s.after.forEach(function (x) { R('  ' + x.l, signed(x.v)); });
+    });
+    if (DZ) rule();
+    else {
     if (refundAmt) {
       R('Ventes brutes', money(r.gross));
       R('Remboursements (' + r.refunds.count + ')', '- ' + money(refundAmt));
@@ -633,13 +642,6 @@
       R('dont à recevoir', '- ' + money(recv));
       R('NET ENCAISSÉ', money(Math.round((collected - recv) * 100) / 100), 'kpr-b');
     }
-    if (DZ) {
-      rule();
-      out.push('<div class="kpr-c kpr-b">' + esc(DZ.title.toUpperCase()) + '</div>');
-      DZ.lines.forEach(function (x) { R((x.note ? '    ' : x.sub ? '  ' : '') + x.l, x.v == null ? '' : money(x.v), x.b ? 'kpr-b' : ''); });
-      R(DZ.totalLabel.toUpperCase(), money(DZ.total), 'kpr-b');
-      rule();
-      R(DZ.dayLabel.toUpperCase(), money(DZ.day), 'kpr-b');
     }
     if (r.basket) R('Ticket moyen', money(r.basket));
     if (r.tips) R('Pourboires', money(r.tips));
@@ -702,7 +704,7 @@
     if (cash.refunds > 0) R('  après ' + money(cash.refunds) + ' remboursés', '');
     var away = Math.round((+(r.methods || {}).cash || 0) * 100) - Math.round((+cash.sales || 0) * 100);   /* même ligne que le Z thermique (escpos.js) */
     if (away > 0) R('  ' + money(away / 100) + ' hors de ce service', '');
-    if (DZ && DZ.cash) R('  ' + DZ.drawerLabel, money(DZ.cash));
+    if (DZ) DZ.drawer(cash.sales).forEach(function (x) { R('  ' + x.l, money(x.v)); });
     if (cash.tips) R('Pourboires espèces', '+ ' + money(cash.tips));
     (cash.movements || []).forEach(function (m) {
       R('  ' + (m.ts ? new Date(m.ts).toTimeString().slice(0, 5) + ' ' : '') + (m.reason || (m.type === 'in' ? 'Entrée' : 'Sortie')) + (m.who ? ' · ' + m.who : ''),

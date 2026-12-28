@@ -1125,7 +1125,8 @@
         ? (refundWho ? T({ fr: 'Remboursé par ', en: 'Refunded by ', ar: 'استرداد بواسطة ' }) + refundWho : T({ fr: 'Auteur du remboursement non enregistré', en: 'Refund author not recorded', ar: 'منفّذ الاسترداد غير مسجل' }))
         : sellerWho && sellerWho !== String(s.server || '').trim() ? T({ fr: 'Encaissé par ', en: 'Taken by ', ar: 'حصّلها ' }) + sellerWho
         : '';
-      const source = [baseSource, byLine].filter(Boolean).join(' · ');
+      const buyer = !isRefund && window.Kiwi.saleSheet?.clientName?.(s);
+      const source = [baseSource, byLine, buyer ? T({ fr: 'Client : ', en: 'Customer: ', ar: 'العميل: ' }) + buyer : ''].filter(Boolean).join(' · ');
       const identity = ref || source
         ? `<div class="rtx-identity">${ref ? `<span class="rtx-ref">${escS(ref)}</span>` : ''}${source ? `<span class="rtx-source">${escS(source)}</span>` : ''}</div>`
         : '';

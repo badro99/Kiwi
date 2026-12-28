@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { makeSession, sessionCookie } from '../functions/auth/_lib.js';
 import * as route from '../functions/api/reports.js';
-import { stockValue } from '../functions/api/_reports-money.js';
+import { payoutDay, stockValue } from '../functions/api/_reports-money.js';
 import { businessDate, addBusinessDays } from '../functions/api/_business-day.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -138,6 +138,33 @@ await ok('a shorter period: stock is supposed renewed, no shop value', async () 
 await ok('a period that ends before today does not count today’s stock as bought in it', async () => {
   const m = (await money(day(-30), day(-6))).money;
   assert.equal(m.basis, 'renewed'); assert.equal(m.purchases, m.goodsSold); assert.equal(m.value, null);
+});
+
+await ok('Glovo: the sale counts on its day, the money on its payout day (Browse, 28 Dec 2026)', async () => {
+  /* La règle, avec un 31 dans un mois court, la bascule de 5 h, et une règle changée depuis. */
+  const H = [{ at: 1, days: [1, 15] }], t = (s) => Date.parse(s);
+  assert.equal(payoutDay(H, t('2026-12-27T20:00:00Z'), 5, 'Africa/Casablanca'), '2027-01-01');
+  assert.equal(payoutDay(H, t('2026-12-15T12:00:00Z'), 5, 'Africa/Casablanca'), '2027-01-01', 'strictly after');
+  assert.equal(payoutDay(H, t('2026-12-15T01:00:00Z'), 5, 'Africa/Casablanca'), '2026-12-15', 'still the 14th at the till');
+  assert.equal(payoutDay([{ at: 1, days: [31] }], t('2027-02-03T12:00:00Z'), 5, 'Africa/Casablanca'), '2027-02-28');
+  assert.equal(payoutDay([{ at: t('2026-12-20'), days: [1] }], t('2026-12-10T12:00:00Z'), 5, 'Africa/Casablanca'), '', 'no rule that day');
+  const before = (await money(day(-30), today)).money;
+  assert.deepEqual(before.platforms, { waiting: [], paid: [] });
+  const next = new Date(Date.parse(today) + 86400000 * 2).getUTCDate(), was = new Date(Date.parse(day(-3))).getUTCDate();
+  sql.prepare("INSERT OR REPLACE INTO store_docs (merchant, feature, data, rev, updated_ts) VALUES (?, 'delivery', ?, 1, ?)").run(M, JSON.stringify({ platforms: { glovo: { on: true, payH: [{ at: 1, days: [next, was] }] } } }), now);
+  const add = (id, cents, ts, method = 'platform') => sql.prepare("INSERT INTO sales (id, merchant, amount, amount_cents, method, label, ts, channel, lines) VALUES (?, ?, ?, ?, ?, 'G', ?, 'glovo', ?)").run(id, M, cents / 100, cents, method, ts, JSON.stringify([{ i: 'top', n: 'Sculpt Top', q: 1, t: cents / 100, k: 1 }]));
+  try {
+    add('g1', 521400, at(day(-1))); add('g2', 172600, at(day(-1)), 'cash'); add('g3', 10000, at(day(-5)));
+    const m = (await money(day(-30), today)).money, brief = (l) => l.map((x) => [x.id, x.cents, x.inPeriod]);
+    assert.deepEqual(brief(m.platforms.waiting), [['glovo', 521400, 521400]]);
+    assert.deepEqual(brief(m.platforms.paid), [['glovo', 10000, 10000]]);
+    assert.equal(m.platforms.paid[0].at, day(-3));
+    assert.equal(m.sales, before.sales + 521400 + 172600 + 10000, 'every sale is in the takings');
+    assert.equal(m.owed.platforms, 521400); assert.equal(m.owed.cents, before.owed.cents + 521400); assert.equal(m.owed.inCash, before.owed.inCash + 521400);
+    assert.equal(m.value, before.value + 704000 - 300, 'the money at Glovo is counted once');
+    const later = (await money(today, today)).money.platforms.waiting[0];
+    assert.equal(later.cents, 521400); assert.equal(later.inPeriod, 0, 'yesterday’s sale is not in today’s takings');
+  } finally { sql.exec("DELETE FROM sales WHERE id IN ('g1','g2','g3')"); sql.exec("DELETE FROM store_docs WHERE feature = 'delivery'"); }
 });
 
 await ok('« Fournisseurs » expenses are stock purchases: out of the expenses, never counted twice', async () => {

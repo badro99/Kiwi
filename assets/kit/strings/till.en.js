@@ -312,7 +312,7 @@
   "z.deliveries_due": "Amount to collect",
   "z.deliveries_in": "Delivery money received",
   "z.vat": "VAT by rate",
-  "z.cash": "Cash",
+  "z.cash": "Cash drawer",
   "z.tips": "Tips",
   "z.closed_by": "Closed by {name} at {time}",
   "z.print": "Print Z report",

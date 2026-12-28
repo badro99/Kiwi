@@ -1757,7 +1757,7 @@ Keys are grouped by bundle (§9.3). `{…}` are ICU arguments; amounts, percenta
 | `z.deliveries_due` (boutique close, 2026-12-24) | Amount to collect | Montant à recevoir | المبلغ المنتظر |
 | `z.deliveries_in` (boutique close, 2026-12-24) | Delivery money received | Argent des livraisons reçu | مبالغ التوصيل المستلمة |
 | `z.vat` | VAT by rate | TVA par taux | الضريبة حسب النسبة |
-| `z.cash` | Cash | Espèces | النقد |
+| `z.cash` | Cash drawer | Tiroir-caisse | درج النقود |
 | `z.tips` (revision 6) | Tips | Pourboires | البقشيش |
 | `z.closed_by` | Closed by {name} at {time} | Clôturé par {name} à {time} | أغلقه {name} عند {time} |
 | `z.print` | Print Z report | Imprimer le rapport Z | اطبع تقرير Z |

@@ -27,7 +27,8 @@
  *              ni en stock.
  *   owed       ce qu'on doit encore au commerce, aujourd'hui : livraisons pas
  *              encore payées par le transporteur, chèques reçus pas encore
- *              encaissés ;
+ *              encaissés, et ce qu'une plateforme de livraison (Glovo) n'a pas
+ *              encore versé (`platforms`) ;
  *   cash       ce qui devrait rester : ventes − achats de marchandise −
  *              dépenses, + l'argent apporté et les prêts reçus, − ce que le
  *              patron a repris et les remboursements (« Argent du patron »,
@@ -47,7 +48,7 @@
 import { loadParts } from './_catalog-parts.js';
 import { owedCents } from './receivables.js';
 import { capitalList, capitalIn } from './_reports-capital.js';
-import { businessDate } from './_business-day.js';
+import { businessBoundary, businessDate } from './_business-day.js';
 import { MAX_DAYS, spanDays } from './_reports-period.js';
 import { GOODS_CATS, MONTH_CATS } from '../../assets/expenses/engine.js';
 import { firstSaleTs, overheadsOf, rowsFor, spentIn } from './_overheads.js';
@@ -158,6 +159,54 @@ async function chequesPending(env, merchants) {
   return { cents, inCash };
 }
 
+/* Les commandes payées par une plateforme de livraison (Glovo le 1er et le 15,
+   Browse, 28 déc. 2026) : la vente compte au chiffre le jour où elle est
+   faite, l'argent arrive au versement qui suit. La règle est celle du tableau
+   de bord (assets/delivery.js › payoutOf) : les jours en vigueur au moment de
+   la vente, le premier strictement après son jour de caisse, un 31 tombe le
+   dernier jour d'un mois court. '' : pas de jours réglés, rien n'est attendu. */
+export function payoutDay(hist, ts, cutoff, zone) {
+  const rule = (Array.isArray(hist) ? hist : []).filter((x) => x && num(x.at) <= ts).pop();
+  const days = rule && Array.isArray(rule.days) ? rule.days.map(num).filter((d) => d >= 1 && d <= 31) : [];
+  if (!days.length) return '';
+  const [y, m, d] = businessDate(ts, cutoff, zone).split('-').map(Number);
+  const inMonth = (mm) => { const last = new Date(Date.UTC(y, mm, 0)).getUTCDate(); return days.map((x) => Math.min(x, last)); };
+  const here = inMonth(m).filter((x) => x > d);
+  return new Date(here.length ? Date.UTC(y, m - 1, Math.min(...here)) : Date.UTC(y, m, Math.min(...inMonth(m + 1)))).toISOString().slice(0, 10);
+}
+/* `waiting` : ce que chaque plateforme garde AUJOURD'HUI (`inPeriod` : la part
+   vendue pendant la période, déjà dans `sales`) ; `paid` : les versements
+   tombés dans la période, au montant des ventes, avant la commission. */
+async function platformMoney(env, shops, fromDay, toDay, today) {
+  const waiting = new Map(), paid = new Map();
+  for (const s of shops) {
+    try {
+      const row = await env.DB.prepare("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'delivery'").bind(s.merchant).first();
+      const own = (row && row.data && JSON.parse(row.data).platforms) || {};
+      if (!Object.values(own).some((p) => p && Array.isArray(p.payH) && p.payH.length)) continue;
+      const { cutoff, zone } = s.loaded, since = Math.min(businessBoundary(fromDay, cutoff, zone), businessBoundary(today, cutoff, zone)) - 40 * 86400000;
+      for (const m of s.buckets) {
+        const rs = await env.DB.prepare(`SELECT ts, channel, amount, amount_cents FROM sales
+          WHERE merchant = ? AND ts >= ? AND method = 'platform' AND void_ts IS NULL`).bind(m, since).all();
+        for (const r of rs.results || []) {
+          const id = String(r.channel || '').toLowerCase(), p = Object.hasOwn(own, id) ? own[id] : null;
+          const cents = r.amount_cents != null ? Math.round(num(r.amount_cents)) : Math.round(num(r.amount) * 100);
+          const at = p && cents > 0 ? payoutDay(p.payH, num(r.ts), cutoff, zone) : '';
+          if (!at) continue;
+          const day = businessDate(num(r.ts), cutoff, zone), late = at > today;
+          if (!late && (at < fromDay || at > toDay)) continue;
+          const to = late ? waiting : paid, key = id + at;
+          const x = to.get(key) || { id, name: String((p && p.name) || '').slice(0, 40), at, cents: 0, inPeriod: 0 };
+          x.cents += cents; if (day >= fromDay && day <= toDay) x.inPeriod += cents;
+          to.set(key, x);
+        }
+      }
+    } catch (_) { /* pas de réglage de livraison lisible : rien d'attendu */ }
+  }
+  const list = (m) => [...m.values()].sort((a, b) => a.at.localeCompare(b.at) || b.cents - a.cents);
+  return { waiting: list(waiting), paid: list(paid) };
+}
+
 /* totals = data.totals.cur du résumé (net, cogs en centimes).
    ctx.stockByShop : Map commerce → stockValue() déjà calculé par catalogCosts. */
 export async function moneyOf(env, ctx, totals) {
@@ -180,7 +229,7 @@ export async function moneyOf(env, ctx, totals) {
     ex.forEach((c, k) => byCat.set(k, (byCat.get(k) || 0) + c));
     stock.cents += st.cents; stock.units += st.units; stock.unpriced += st.unpriced;
     if (first != null && s.cur && s.cur.from > first) startsAtOpening = false;
-    shops.push({ merchant: s.merchant, spent: ex, first, loaded });
+    shops.push({ merchant: s.merchant, buckets: s.buckets || [s.merchant], spent: ex, first, loaded });
   }
   /* Un achat de marchandise n'est pas une dépense (le patron, 15 et 19 déc.
      2026) : fournisseurs, viande, légumes, épicerie et boissons sortent de la
@@ -226,11 +275,15 @@ export async function moneyOf(env, ctx, totals) {
   const expensesTotal = expenses.reduce((t, x) => t + x.cents, 0);
   const merchants = sites.map((s) => s.merchant);
   const delivery = await deliveriesOwed(env, merchants), cheques = await chequesPending(env, merchants);
-  const owed = { cents: delivery + cheques.cents, delivery, cheques: cheques.cents, inCash: cheques.inCash };
+  /* L'argent chez Glovo paie des ventes déjà dans `sales` : comme le chèque
+     d'un client, il est dans `cash` et ne s'ajoute pas une deuxième fois. */
+  const platforms = await platformMoney(env, shops, fromDay, toDay, today);
+  const held = platforms.waiting.reduce((t, x) => t + x.cents, 0);
+  const owed = { cents: delivery + cheques.cents + held, delivery, cheques: cheques.cents, platforms: held, inCash: cheques.inCash + held };
 
   /* Sans coût d'achat connu, pas d'argent en marchandise à chiffrer : on le dit, on n'invente pas. */
   if (goodsSold == null) {
-    return { sales, goodsSold: null, stock, expenses, expensesTotal, supplierPaid, owed, purchases: null, cash: null, value: null, basis: null, ...day };
+    return { sales, goodsSold: null, stock, expenses, expensesTotal, supplierPaid, owed, platforms, purchases: null, cash: null, value: null, basis: null, ...day };
   }
   const stockBought = sinceOpening ? stock.cents : 0;
   /* Depuis l'ouverture, l'argent mis avant la première vente compte aussi. */
@@ -252,7 +305,7 @@ export async function moneyOf(env, ctx, totals) {
      le stock d'aujourd'hui a pu être payé bien avant. */
   const value = sinceOpening ? cash + stock.cents + enRoute + owed.cents - owed.inCash : null;
   return {
-    ...day, sales, goodsSold, stockBought, supplierPaid, unexplained, purchases, stock, expenses, expensesTotal, owed, cash, value,
+    ...day, sales, goodsSold, stockBought, supplierPaid, unexplained, purchases, stock, expenses, expensesTotal, owed, platforms, cash, value,
     basis: sinceOpening ? 'since-opening' : 'renewed',
     enRoute,
     capital: cap ? { own: cap.own, loan: cap.loan, draw: cap.draw, repay: cap.repay, transit: cap.transit, debt: Math.max(0, cap.loan - cap.repay) } : null,
