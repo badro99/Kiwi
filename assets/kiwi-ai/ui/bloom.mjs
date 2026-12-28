@@ -1,59 +1,61 @@
 /* Kiwi AI · l'ouverture. Le bouton touché devient le grand vert : il part de sa place, grandit et va se poser ; la page se lève autour.
- * Son signe glisse jusqu'à l'en-tête, où il reste. Fermer ramène tout au bouton. Rien ne s'étire : on découvre le vrai bloc, à sa
- * taille, par une fenêtre qui a d'abord la forme du bouton.
+ * Son signe glisse jusqu'à l'en-tête, où il reste. Fermer ramène tout au bouton.
  *
- * Une seule horloge fait tout avancer, image par image. Sur iPhone, deux animations du navigateur ne vont pas au même pas (l'une passe
- * par la carte graphique, l'autre par la page), et la première saute quand le téléphone est occupé à dessiner l'écran. Ici le mouvement
- * attend que l'écran soit prêt, et une image en retard le ralentit au lieu de l'avaler. */
+ * Tout le mouvement est fait de déplacements et de transparences, que la carte graphique joue seule : le tableau de bord, derrière, peut
+ * s'arrêter un dixième de seconde sans que rien ne saccade. Un bloc à coins ronds ne s'étire pas sans se déformer : il est donc fait de
+ * six morceaux unis, deux barres et quatre ronds, qui bougent ensemble ; le vrai bloc apparaît dessus quand ils sont presque posés. */
 import { h, mark } from './dom.mjs';
 
+const EASE = 'cubic-bezier(.32, .72, 0, 1)', OUT = 'cubic-bezier(.16, 1, .3, 1)', R = 36, GO = 560, BACK = 380;
 export const still = () => document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
-const mix = (a, b, p) => a + (b - a) * p, part = (p, a, b) => Math.max(0, Math.min(1, (p - a) / (b - a)));
-/* cubic-bezier(.32, .72, 0, 1) : part vite, se pose doucement. */
-export function ease(x) {
-  if (x <= 0 || x >= 1) return x <= 0 ? 0 : 1; let t = x;
-  for (let i = 0; i < 8; i++) { const u = 1 - t, e = 0.96 * u * u * t + t * t * t - x, s = 0.96 * u * u - 1.92 * u * t + 3 * t * t; if (Math.abs(e) < 1e-5) break; t = Math.max(0, Math.min(1, t - e / s)); }
-  return 2.16 * (1 - t) * (1 - t) * t + 3 * (1 - t) * t * t + t * t * t;
-}
 /* Le bouton, s'il se voit encore. */
 const seen = (f) => { let b = null; try { b = f && f(); } catch (_) { /* le bouton n'est plus là */ } return b && b.width > 8 && b.height > 8 && b.x + b.width > 0 && b.y + b.height > 0 && b.x < innerWidth && b.y < innerHeight ? b : null; };
-/* Ce qui bouge, et où il en est : 0, le bouton ; 1, la page. Les mesures se prennent une fois, tout à sa place. */
-function scene(k, hero, b) {
-  const H = hero.getBoundingClientRect(), S = getComputedStyle(hero), own = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map((c) => parseFloat(S[`border${c}Radius`]) || 0);
-  const w = Math.min(b.width, H.width), t = Math.min(b.height, H.height), X = (H.width - w) / 2, Y = (H.height - t) / 2, dx = b.x + b.width / 2 - H.x - H.width / 2, dy = b.y + b.height / 2 - H.y - H.height / 2;
-  /* Sur un ordinateur, l'en-tête n'a pas de signe : celui du bouton s'efface sur place. */
-  const m = k.querySelector('.top .mark'), r = m && m.getBoundingClientRect(), i = b.icon && b.icon.width ? b.icon : { x: b.x + b.width / 2 - 9, y: b.y + b.height / 2 - 12, width: 18, height: 24 };
-  const fly = r && r.width ? { x: i.x + i.width / 2 - r.x - r.width / 2, y: i.y + i.height / 2 - r.y - r.height / 2, s: 0.91 * i.height / r.height } : null, seed = h('div', { class: 'seed', 'aria-hidden': 'true' }, fly ? null : mark()); hero.append(seed);
-  return {
-    at(p, veil) {
-      const q = 1 - part(p, 0, 0.9), c = part(p, 0.9, 1), R = own.map((o) => mix(mix(Math.min(w, t) / 2, 36, 1 - q), o, c).toFixed(1) + 'px').join(' ');
-      hero.style.transform = `translate3d(${((1 - p) * dx).toFixed(2)}px, ${((1 - p) * dy).toFixed(2)}px, 0)`; hero.style.clipPath = hero.style.webkitClipPath = `inset(${(q * Y).toFixed(2)}px ${(q * X).toFixed(2)}px round ${R})`; hero.style.opacity = veil;
-      seed.style.opacity = 1 - part(p, 0, 0.55); if (fly) { m.style.transform = `translate3d(${((1 - p) * fly.x).toFixed(2)}px, ${((1 - p) * fly.y).toFixed(2)}px, 0) scale(${mix(fly.s, 1, p).toFixed(4)})`; m.style.opacity = veil; }
-    },
-    end() { clear(hero); if (m) m.removeAttribute('style'); },
-  };
+
+/* Les six morceaux, à leur taille d'arrivée ; de « a » (le bouton) à « b » (le grand vert), chacun suit une ligne droite. */
+function block(k, a, b) {
+  const O = k.getBoundingClientRect(), ra = Math.min(a.width, a.height) / 2, W = b.width - 2 * R, H = b.height - 2 * R, w = Math.max(1, a.width - 2 * ra), t = Math.max(1, a.height - 2 * ra), ax = a.x - O.x, ay = a.y - O.y, bx = b.x - O.x, by = b.y - O.y;
+  const bar = (B, A) => [h('i', { style: { width: B[2] + 'px', height: B[3] + 'px' } }), `translate(${A[0]}px, ${A[1]}px) scale(${A[2] / B[2]}, ${A[3] / B[3]})`, `translate(${B[0]}px, ${B[1]}px) scale(1, 1)`], dot = (B, A) => [h('i', { class: 'r' }), `translate(${A[0]}px, ${A[1]}px) scale(${ra / R})`, `translate(${B[0]}px, ${B[1]}px) scale(1)`];
+  const parts = [bar([bx, by + R, b.width, H], [ax, ay + ra, a.width, t]), bar([bx + R, by, W, b.height], [ax + ra, ay, w, a.height]),
+    dot([bx, by], [ax, ay]), dot([bx + b.width - 2 * R, by], [ax + a.width - 2 * ra, ay]), dot([bx, by + b.height - 2 * R], [ax, ay + a.height - 2 * ra]), dot([bx + b.width - 2 * R, by + b.height - 2 * R], [ax + a.width - 2 * ra, ay + a.height - 2 * ra])];
+  /* Sur un ordinateur, l'en-tête n'a pas de signe : celui du bouton accompagne le bloc et s'efface. */
+  const m = k.querySelector('.top .mark'), r = m && m.getBoundingClientRect(), i = a.icon && a.icon.width ? a.icon : { x: a.x + a.width / 2 - 9, y: a.y + a.height / 2 - 12, width: 18, height: 24 };
+  const fly = r && r.width ? [m, `translate(${i.x + i.width / 2 - r.x - r.width / 2}px, ${i.y + i.height / 2 - r.y - r.height / 2}px) scale(${0.91 * i.height / r.height})`, 'translate(0px, 0px) scale(1)'] : null;
+  const seed = fly ? null : [mark('seed'), `translate(${ax + a.width / 2 - 10}px, ${ay + a.height / 2 - 13}px)`, `translate(${bx + b.width / 2 - 10}px, ${by + b.height / 2 - 13}px)`];
+  const el = h('div', { class: 'block', 'aria-hidden': 'true' }, parts.map((p) => p[0]), seed && seed[0]), ground = h('div', { class: 'ground', 'aria-hidden': 'true' }); k.prepend(ground, el);
+  return { el, ground, parts, fly, seed };
 }
-function clear(hero) { ['transform', 'clip-path', '-webkit-clip-path', 'opacity'].forEach((s) => hero.style.removeProperty(s)); hero.querySelectorAll('.seed').forEach((s) => s.remove()); }
-/* L'horloge : trois images pour que l'écran se dessine, puis jamais plus de 48 ms d'un coup. Une page cachée n'a plus d'images : elle finit quand même. */
-function play(ms, wait, step, end) {
-  let last = 0, t = 0, skip = wait, done = false; const fin = () => { if (done) return; done = true; clearTimeout(net); end(); }, net = setTimeout(fin, ms * 3 + 900);
-  const frame = (now) => { if (done) return; if (skip-- > 0) { last = now; requestAnimationFrame(frame); return; } t = Math.min(ms, t + Math.min(48, Math.max(0, now - last))); last = now; step(t / ms, t); if (t >= ms) fin(); else requestAnimationFrame(frame); }; requestAnimationFrame(frame);
-  return () => { done = true; clearTimeout(net); };
-}
-const live = new WeakMap(); /* l'ouverture en cours, pour la reprendre là où elle en est si l'on ferme aussitôt */
+const show = [{ opacity: 0 }, { opacity: 1 }], hide = [{ opacity: 1 }, { opacity: 0 }], rise = (n) => [{ opacity: 0, transform: `translateY(${n}px)` }, { opacity: 1, transform: 'none' }];
+const all = (k, s) => [...k.querySelectorAll(s)];
+const live = new WeakMap(); /* l'ouverture en cours : fermer aussitôt la rejoue à l'envers, d'où elle en est */
+const end = (k, B, L) => { L.forEach((a) => a.cancel()); B.el.remove(); B.ground.remove(); k.classList.remove('bloom'); };
 
 /* Rend la promesse de l'arrivée, ou null quand il n'y a ni bouton ni grand vert : l'entrée ordinaire prend le relais. */
 export function open(k, from) {
-  const hero = k.querySelector('.hero'); if (!hero) return null; clear(hero); const b = !still() && seen(from); if (!b) return null;
-  const s = scene(k, hero, b), st = { p: 0, stop: null, s, free: null }; k.classList.add('bloom'); s.at(0, 0); live.set(k, st);
+  /* L'accueil gardé porte encore sa sortie. */
+  for (const x of k.querySelector('.view').getAnimations({ subtree: true })) if (!('animationName' in x) && !('transitionProperty' in x)) x.cancel();
+  const hero = k.querySelector('.hero'), a = !still() && hero && hero.animate && seen(from); if (!a) return null;
+  const B = block(k, a, hero.getBoundingClientRect()), L = [], go = (n, f, o) => { if (n) L.push(n.animate(f, { fill: 'both', ...o })); }; k.classList.add('bloom');
+  for (const [n, x, y] of [...B.parts, B.fly, B.seed].filter(Boolean)) go(n, [{ transform: x }, { transform: y }], { duration: GO, easing: EASE });
+  go(B.el, show, { duration: 70, easing: 'ease-out' }); go(B.ground, show, { duration: 190, delay: 50, easing: 'ease-out' }); if (B.fly) go(B.fly[0], show, { duration: 70 }); else go(B.seed[0], hide, { duration: 200, delay: 30 });
+  go(hero, show, { duration: 120, delay: 330, easing: 'linear' }); for (const n of all(k, '.hero > :not(.glow)')) go(n, rise(7), { duration: 400, delay: 345, easing: OUT });
+  for (const n of all(k, '.rail')) go(n, show, { duration: 240, delay: 110, easing: 'ease-out' }); for (const n of all(k, '.top > :not(.brand), .brand b, .veil')) go(n, show, { duration: 260, delay: 240, easing: 'ease-out' });
+  for (const n of all(k, '.view .title, .view .cols, .view .ivb')) go(n, rise(14), { duration: 460, delay: 230, easing: OUT }); go(k.querySelector('.ask'), rise(20), { duration: 460, delay: 260, easing: OUT });
+  /* Les calques se dessinent d'abord, à l'arrêt ; le mouvement part trois images plus tard, tout ensemble. */
+  L.forEach((x) => { x.pause(); x.currentTime = 0; }); let wait = 3, gone = false; const st = { B, L, stop: () => { gone = true; } }; live.set(k, st);
   return new Promise((ok) => {
-    st.free = ok; st.stop = play(600, 3, (x, t) => { st.p = ease(x); s.at(st.p, Math.min(1, t / 80)); if (t > 60) k.classList.add('ground'); if (t > 210) k.classList.add('landing'); }, () => { live.delete(k); s.end(); k.classList.remove('bloom', 'ground', 'landing'); ok(); });
+    const fin = () => { if (gone) return; gone = true; live.delete(k); end(k, B, L); ok(); }; st.free = ok; const net = setTimeout(fin, 2600), start = () => { L.forEach((x) => x.play()); Promise.all(L.map((x) => x.finished)).then(() => { clearTimeout(net); fin(); }, () => {}); };
+    const tick = () => { if (gone) return; if (wait-- > 0) requestAnimationFrame(tick); else start(); }; requestAnimationFrame(tick);
   });
 }
-/* Ferme, et rend le temps que cela prend. « end » arrive à la fin du mouvement. */
-export function shut(k, from, end) {
-  const was = live.get(k), hero = k.querySelector('.hero'), H = hero && hero.getBoundingClientRect(), b = H && (was || (H.bottom > 90 && H.top > -120)) && seen(from); if (was) { was.stop(); was.free(); live.delete(k); }
-  if (!b) { k.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards' }); setTimeout(end, 165); return; }
-  const s = was ? was.s : scene(k, hero, b), p0 = was ? was.p : 1; k.classList.remove('enter', 'bloom', 'ground', 'landing'); k.classList.add('shut');
-  play(mix(180, 400, p0), 0, (x) => s.at(p0 * (1 - ease(x)), 1 - part(x, 0.68, 0.98)), end);
+/* Ferme ; « done » arrive à la fin du mouvement. */
+export function shut(k, from, done) {
+  const st = live.get(k); let over = false; const fin = () => { if (over) return; over = true; done(); };
+  if (st) { st.stop(); st.free(); live.delete(k); st.L.forEach((x) => { x.updatePlaybackRate(-1.4); x.play(); }); Promise.all(st.L.map((x) => x.finished)).then(fin, fin); setTimeout(fin, 700); return; }
+  const hero = k.querySelector('.view > :not(.passing) .hero, .view > .hero'), H = hero && hero.getBoundingClientRect(), a = H && H.bottom > 90 && H.top > -120 && seen(from);
+  if (!a) { k.animate(hide, { duration: 160, easing: 'ease-out', fill: 'forwards' }); setTimeout(fin, 165); return; }
+  const B = block(k, a, H), L = [], go = (n, f, o) => { if (n) L.push(n.animate(f, { fill: 'both', ...o })); }; k.classList.remove('enter'); k.classList.add('bloom');
+  for (const [n, x, y] of [...B.parts, B.fly, B.seed].filter(Boolean)) go(n, [{ transform: y }, { transform: x }], { duration: BACK, delay: 70, easing: EASE });
+  go(hero, hide, { duration: 75, easing: 'linear' }); go(B.ground, hide, { duration: 230, delay: 50, easing: 'ease-out' }); go(B.el, hide, { duration: 110, delay: 330, easing: 'ease-in' }); go(B.fly ? B.fly[0] : null, hide, { duration: 110, delay: 330, easing: 'ease-in' }); if (B.seed) go(B.seed[0], show, { duration: 150, delay: 140 });
+  for (const n of all(k, '.rail, .top > :not(.brand), .brand b, .veil, .ask, .view .title, .view .cols, .view .ivb')) go(n, hide, { duration: 110, easing: 'ease-out' });
+  const off = () => { fin(); L.forEach((x) => x.cancel()); }; Promise.all(L.map((x) => x.finished)).then(off, fin); setTimeout(off, 900);
 }

@@ -4,7 +4,7 @@
 .iv { display: block; }
 .iv .ivh { display: flex; flex-direction: column; align-items: stretch; gap: 18px; padding-block: calc(var(--safe-t) + 70px) 20px; padding-inline: calc(20px + var(--bs)) calc(20px + var(--be)); }
 .iv .ivt { display: flex; align-items: center; gap: 12px; min-height: 40px; }
-.iv .ivt .ib { width: 40px; height: 40px; background: rgba(255, 255, 255, .1); transition: width .3s var(--glide), margin .3s var(--glide), opacity .2s, background .2s; overflow: hidden; }
+.iv .ivt .ib { width: 40px; height: 40px; background: rgba(255, 255, 255, .1); transition: opacity .2s, background .2s; overflow: hidden; }
 .iv .ivt .ib.no { width: 0; margin-inline-end: -12px; opacity: 0; pointer-events: none; visibility: hidden; }
 .iv .ivp { flex: 1; display: flex; gap: 5px; } .iv .ivp i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .16); transition: background .3s; } .iv .ivp .on { background: #7DF2B0; } .iv .ivp .at { background: linear-gradient(90deg, #7DF2B0 0 46%, rgba(255, 255, 255, .2) 46%); } [dir="rtl"] .iv .ivp .at { background: linear-gradient(270deg, #7DF2B0 0 46%, rgba(255, 255, 255, .2) 46%); }
 .iv .ivq > small { display: block; margin-bottom: 8px; font-size: 15px; color: #C9F6DC; }
@@ -52,7 +52,7 @@
   .iv .ivh { display: flex; margin: 84px 24px 0; padding: 30px 34px; border-radius: 36px; } .iv .ivq h1 { font-size: 36px; } [lang="ar"] .iv .ivq h1 { font-size: 33px; } .iv .ivq > p { font-size: 18px; } .iv .ivb { padding: 28px 24px 0; gap: 14px; } .iv .opts { gap: 12px; } .iv .tiles2 { grid-template-columns: repeat(3, 1fr); } .iv .pills { grid-template-columns: repeat(4, 1fr); } .iv .months, [lang="ar"] .iv .months { grid-template-columns: repeat(6, 1fr); } .iv .ivf .btn, .iv .ivb > .btn { justify-self: center; min-width: 280px; }
 }
 @media (min-width: 1100px) {
-  .iv { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 34px; align-items: start; padding: 22px 84px 0; } .iv .ivh { position: sticky; top: 22px; margin: 0; min-height: min(500px, calc(100vh - 170px)); padding: 28px 32px 28px; } .iv .ivn { margin-top: auto; } .iv .ivq { margin-top: 22px; } .iv .ivq h1 { font-size: 38px; } .iv .ivb { padding: 0; } .iv > .cols { grid-column: 1 / -1; padding: 0; } .iv .months, [lang="ar"] .iv .months { grid-template-columns: repeat(4, 1fr); } .iv .pills { grid-template-columns: 1fr 1fr; } .iv .end .hn strong { font-size: 66px; }
+  .iv { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 34px; align-items: start; padding: 0 84px; } .iv .ivh { position: sticky; top: 22px; margin: 0; min-height: min(470px, calc(100vh - 250px)); padding: 28px 32px 28px; } .iv .ivn { margin-top: auto; } .iv .ivq { margin-top: 22px; } .iv .ivq h1 { font-size: 38px; } .iv .ivb { padding: 0; } .iv > .cols { grid-column: 1 / -1; padding: 0; } .iv .months, [lang="ar"] .iv .months { grid-template-columns: repeat(4, 1fr); } .iv .pills { grid-template-columns: 1fr 1fr; } .iv .end .hn strong { font-size: 66px; }
 }
 @media (min-width: 1100px) and (max-width: 1360px) { .iv { padding-inline: 64px; gap: 26px; } .iv .ivq h1 { font-size: 33px; } }
 @media (max-width: 374px) { .iv .ivq h1 { font-size: 26px; } .iv .folk button { width: 36px; } .iv .step3 { gap: 16px; } }

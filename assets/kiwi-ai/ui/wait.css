@@ -14,23 +14,18 @@
 .k.enter .cols, .k.enter .ivb, .k.enter:is([data-view="talk"], [data-view="memory"]) .view { animation: rise .5s var(--expo) .06s backwards; } .k.enter .ask { animation: lift .55s var(--expo) .1s backwards; }
 @keyframes lift { from { opacity: 0; transform: translateY(22px); } } @keyframes side { from { opacity: 0; transform: translateX(var(--from, -16px)); } }
 
-.hero { transition: box-shadow .3s ease-out; } .k.bloom .hero, .k.shut .hero { z-index: 3; box-shadow: none; } .k:is(.bloom, .shut) .top { z-index: 6; } .k:is(.bloom, .shut) .top .mark { transform-origin: center; will-change: transform; } .k:is(.bloom, .shut) .hero { will-change: transform, clip-path; }
-.top .mark path { transition: fill .22s; } .k.bloom:not(.landing) .top .mk1, .k.shut .top .mk1 { fill: #C9F6DC; } .k.bloom:not(.landing) .top .mk2, .k.shut .top .mk2 { fill: #7DF2B0; } /* sur le vert, il est menthe ; sur le papier d'une tablette, il reprend sa couleur */
-/* Le bouton devient le grand vert (bloom.mjs, qui pose « ground » puis « landing ») : le fond vient sous lui, le reste quand il est presque posé. */
-.seed { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; pointer-events: none; } .seed .mark { width: 19px; height: 26px; }
-.k.bloom { background-color: transparent; } .k.bloom.ground { background-color: var(--bg); transition: background-color .2s ease-out; }
-.k.bloom:not(.landing) .veil, .k.bloom:not(.landing) .ask, .k.bloom:not(.landing) .cols, .k.bloom:not(.landing) .title, .k.bloom:not(.ground) .rail, .k.bloom:not(.landing) .hero > :not(.glow, .seed), .k.bloom:not(.landing) .top > :not(.brand), .k.bloom:not(.landing) .brand b { opacity: .001; }
-.k.bloom:not(.landing) .yet { animation: none; }
-/* Dessiné avant le départ, sur ses propres calques : rien ne s'arrête en route. Le flou de la barre attend, lui aussi. */
-.k.bloom .cols, .k.bloom .title, .k.bloom .ask, .k.bloom .veil, .k.bloom .rail, .k.bloom .hero > :not(.glow, .seed), .k.bloom .top > :not(.brand) { will-change: opacity, transform; } .k.bloom .ask { backdrop-filter: none; -webkit-backdrop-filter: none; }
-.k.bloom.landing .hero > :not(.glow, .seed), .k.bloom.landing .top > :not(.brand), .k.bloom.landing .brand b, .k.bloom.landing .veil { animation: hush .32s ease-out backwards; } .k.bloom.landing .cols, .k.bloom.landing .title { animation: rise .5s var(--expo) backwards; } .k.bloom.landing .ask { animation: lift .5s var(--expo) backwards; } .k.bloom.ground .rail { animation: hush .28s ease-out backwards; }
-.k.shut { background-color: transparent; transition: background-color .3s ease-out; } .k.shut .veil, .k.shut .ask, .k.shut .cols, .k.shut .title, .k.shut .rail, .k.shut .top > :not(.brand), .k.shut .brand b, .k.shut .hero > :not(.glow, .seed) { opacity: 0; transition: opacity .11s ease-out; } .k.shut .stage { overflow: hidden; }
+/* Le bouton devient le grand vert (bloom.mjs). Le fond et le bloc vivent sous la page ; chaque partie qui bouge a son calque, dessiné avant le départ. */
+.k.bloom { background: transparent; isolation: isolate; } .ground, .block { position: absolute; z-index: -1; inset: 0; pointer-events: none; } .ground { background: var(--bg); will-change: opacity; } .block { will-change: opacity; }
+.block i { position: absolute; top: 0; left: 0; background: #06422F; transform-origin: 0 0; will-change: transform; } .block .r { width: 72px; height: 72px; border-radius: 50%; } .block .seed { position: absolute; top: 0; left: 0; width: 20px; height: 27px; will-change: transform, opacity; } .block .mk1 { fill: #C9F6DC; } .block .mk2 { fill: #7DF2B0; }
+.k.bloom .top { z-index: 6; } .top .mark path { transition: fill .22s; } .k.bloom .top .mark { will-change: transform, opacity; } .k.bloom .rail, .k.bloom .veil, .k.bloom .ask, .k.bloom .hero, .k.bloom .title, .k.bloom .cols, .k.bloom .top > :not(.brand), .k.bloom .brand b { will-change: transform, opacity; }
+/* D'une page à l'autre (app.mjs, show) : l'ancienne s'efface par-dessus la nouvelle. */
+.view > .passing { position: absolute; z-index: 2; inset-inline: 0; margin-inline: auto; width: 100%; pointer-events: none; }
 
 /* Les chiffres arrivent : le montant, ce qu'il veut dire, puis le reste. Les cartes sont déjà là. */
 .came .hn strong { animation: clear .6s var(--expo) backwards; } .came .hd { animation: rise .5s var(--expo) .07s backwards; } .came .hs { animation: rise .5s var(--expo) .13s backwards; } .came .day { animation: hush .4s ease-out backwards; }
 .came .hero.empty > :not(.glow), .came .due > *, .came .tiles button, .came .asks button, .came .sig, .came .colB .card:not(.due) > *, .came .slot > * > * { animation: rise .5s var(--expo) var(--in, .1s) backwards; }
 .came .sig:nth-child(2), .came .tiles button:nth-child(2), .came .asks button:nth-child(2) { --in: .15s; } .came .sig:nth-child(3), .came .tiles button:nth-child(3), .came .asks button:nth-child(3) { --in: .2s; } .came .sig:nth-child(4), .came .asks button:nth-child(4) { --in: .25s; } .came .sig:nth-child(n+5), .came .asks button:nth-child(n+5) { --in: .3s; } .came .due > .dmain { --in: .15s; } .came .due > .dnext { --in: .2s; }
-@keyframes clear { from { opacity: 0; filter: blur(8px); transform: translateY(6px); } }
+@keyframes clear { from { opacity: 0; transform: translateY(9px); } }
 /* Déjà vu : à jour, sans rejouer son entrée. */
 .home:not(.came) .hc b, .taxes:not(.came) .dc i { animation: none; }
 

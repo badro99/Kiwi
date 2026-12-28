@@ -26,13 +26,20 @@ export const row = ({ ic, name, sub, val, side, cls, end, onclick }) => h(onclic
 /* « 12 autres » : une longue liste s'ouvre d'un doigt. */
 export const few = (L, x, n = 6) => { const el = h('div', { class: 'rows' }, L.slice(0, n)); if (L.length > n) { const b = h('button', { type: 'button', class: 'rest', onclick: () => { b.remove(); L.slice(n).forEach((k) => el.append(k)); } }, x.w('moreRows', { n: L.length - n }), icon('expand_more')); el.append(b); } return el; };
 export const btn = (label, { ic, kind = 'soft', onclick, cls } = {}) => h('button', { type: 'button', class: ['btn', kind, cls], onclick }, ic ? icon(ic) : null, label);
+/* La lentille liquide : elle couvre l'ancien choix et le nouveau, puis se pose sur le nouveau. Sa taille change d'un coup, le mouvement
+ * n'est fait que de transformations : la carte graphique s'en charge, même quand la page est occupée. a et b : [début, longueur]. */
+export function glide(lens, a, b, down) {
+  const T = down ? 'translateY' : 'translateX', S = down ? 'scaleY' : 'scaleX', at = (p, n) => `${T}(${p}px) ${S}(${n / b[1]})`; lens.style[down ? 'height' : 'width'] = b[1] + 'px'; lens.style.transform = at(b[0], b[1]);
+  if (!a || a[0] === b[0] || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const L = Math.min(a[0], b[0]), R = Math.max(a[0] + a[1], b[0] + b[1]);
+  lens.animate([{ transform: at(a[0], a[1]), easing: 'cubic-bezier(.3, 0, .4, 1)' }, { transform: at(L, R - L), offset: .34, easing: 'cubic-bezier(.34, 1.3, .5, 1)' }, { transform: at(b[0], b[1]) }], { duration: 330 });
+}
 /* Des onglets : la lentille glisse d'un choix à l'autre. */
 export function tabs(names, onpick, start = 0) {
   const lens = h('i', { class: 'lens' }), el = h('div', { class: 'seg', role: 'tablist' }, lens), B = names.map((n, i) => h('button', { type: 'button', role: 'tab', onclick: () => pick(i) }, n)); el.append(...B); let cur = -1;
-  const place = (from) => { const a = B[cur]; if (!a || !a.offsetWidth) return; const l = a.offsetLeft, w = a.offsetWidth, o = B[from]; if (o && o !== a) { const L = Math.min(l, o.offsetLeft), R = Math.max(l + w, o.offsetLeft + o.offsetWidth); lens.style.transform = `translateX(${L}px)`; lens.style.width = R - L + 'px'; setTimeout(() => place(-1), 130); /* remesuré : une police arrivée entre-temps change les largeurs */ } else { lens.style.transform = `translateX(${l}px)`; lens.style.width = w + 'px'; } };
+  const spot = (b) => b && b.offsetWidth ? [b.offsetLeft, b.offsetWidth] : null, place = (from) => { const b = spot(B[cur]); if (b) glide(lens, spot(B[from]), b); };
   function pick(i, quiet) { if (i === cur) return; const from = cur; cur = i; B.forEach((b, j) => b.setAttribute('aria-selected', j === i ? 'true' : 'false')); place(from); if (!quiet) onpick(i); }
   /* Les lettres arabes arrivent après la première mesure : chaque bouton est suivi, pas seulement la rangée. */
-  pick(start, true); if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => { lens.style.transition = 'none'; place(-1); void lens.offsetWidth; lens.style.transition = ''; }); ro.observe(el); B.forEach((b) => ro.observe(b)); } el.pick = pick; return el;
+  pick(start, true); if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => place(-1)); ro.observe(el); B.forEach((b) => ro.observe(b)); } el.pick = pick; return el;
 }
 export const cap = (s) => { const t = String(s || ''); return t.charAt(0).toUpperCase() + t.slice(1); };
 export const initials = (n) => String(n || '?').split(/\s+/).slice(0, 2).map((s) => s[0]).join('').toUpperCase();

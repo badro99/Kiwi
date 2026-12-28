@@ -68,9 +68,9 @@ export function interview(x, onend, o = {}) {
   const top = h('div', { class: 'hero ivh' }, glow(), h('div', { class: 'ivt' }, back, segs), head, pay), live = () => el.isConnected;
 
   /* ── ce que Kiwi sait, relu après chaque réponse ── */
-  async function read() { const [p, d] = await x.call([{ name: 'taxes', args: { what: 'profile' } }, { name: 'taxes', args: { what: 'dates' } }]); if (!p.card) return p.ask || 'failed'; S.c = p.card; S.D = d.card || null; if (!Object.keys(todo).length) S.A = { ...p.card.answers }; return null; }
+  async function read(had) { const [p, d] = had || await x.call([{ name: 'taxes', args: { what: 'profile' } }, { name: 'taxes', args: { what: 'dates' } }]); if (!p.card) return p.ask || 'failed'; S.c = p.card; S.D = d.card || null; if (!Object.keys(todo).length) S.A = { ...p.card.answers }; return null; }
   async function start() {
-    el.classList.add('wait'); el.replaceChildren(...waitTalk()); const err = await read(); await x.lifted(); el.classList.remove('wait');
+    if (!o.first) { el.classList.add('wait'); el.replaceChildren(...waitTalk()); } const err = await read(o.first); o.first = null; await x.lifted(); el.classList.remove('wait');
     if (err) { el.replaceChildren(h('div', { class: 'cols' }, h('div', { class: 'card calm' }, icon('cloud_off'), h('span', null, x.w(err === 'offline' ? 'offline' : err === 'owner-only' ? 'ownerOnly' : 'failed')), btn(x.w('retry'), { cls: 'sm', onclick: start })))); return; }
     el.replaceChildren(top, body); if (o.at && S.c.done && flow(S.A, S.c).includes(o.at)) { S.edit = true; show(o.at); } else show(missing({ ...S.c, answers: S.A })[0] || 'recap');
   }

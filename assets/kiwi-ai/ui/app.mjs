@@ -10,7 +10,7 @@ import * as bloom from './bloom.mjs';
 import { talkView } from './talk.mjs';
 import { taxView } from './tax.mjs';
 import { cardFor } from './cards.mjs';
-import { tabs, cap, btn } from './parts.mjs';
+import { tabs, cap, btn, glide } from './parts.mjs';
 import { say, sayRow, sayCause, writer } from '../core/say.mjs';
 import { nameOf } from '../core/names.mjs';
 import { callTools, photoOf, saveOne, sendPhoto } from './net.mjs';
@@ -55,7 +55,7 @@ class KiwiAi extends HTMLElement {
       say: (tool, r) => say(tool, r, lang), signalText: (r) => sayRow(r, lang), signal: (r, i) => signalRow(r, x, i === 0), cause: (k) => sayCause(k, lang),
       owed: (r) => { const k = r.key || r.what, a = nameOf('due', k, lang), b = nameOf('cat', k, lang); return a !== k ? a : b !== k ? b : cap(r.what); },
       call: async (calls, l = lang) => { const r = await (o.call ? o.call(calls, l) : callTools(o, calls, l)); if (self.k) self.k.classList.toggle('staff', o.owner === false); return r; }, run: (name, args, label) => self.asker.direct(name, args, label), go: (v, arg) => self.go(v, arg), done: (r, el) => self.tick(r, el), copy: (t, el) => self.copy(t, el),
-      host: this.o.host || null, pace: this.o.pace, lifted: () => self.lifted(), owner: () => self.o.owner !== false, save: (body) => saveOne(o, body), keep: () => { const T = self.mem.talk; if (T && T.turns.length) self.saved(T); }, pending: (el) => { self.mem.act = el; }, redo: (c) => self.redo(c),
+      host: this.o.host || null, pace: this.o.pace, lifted: () => self.lifted(), owner: () => self.o.owner !== false, save: async (body) => { const s = await saveOne(o, body); self.saved_ = Date.now(); return s; }, since: () => self.saved_ || 0, bare: () => !!(self.card && !self.card.regime), keep: () => { const T = self.mem.talk; if (T && T.turns.length) self.saved(T); }, pending: (el) => { self.mem.act = el; }, redo: (c) => self.redo(c),
       whatsapp: (phone, text) => window.open('https://wa.me/' + waNumber(phone) + '?text=' + encodeURIComponent(text), '_blank', 'noopener'), billPhoto: (id) => photoOf(o, id), shot: (c) => self.shots.get(c.id) || null, attach: (id, url) => sendPhoto(o, id, url), view: (url) => self.view_(url), pick: () => self.pick(), write: (t) => { self.input.value = t; self.grow(); self.input.focus(); self.input.setSelectionRange(t.length, t.length); },
       talks: { count: () => self.shelf.list().length, clear: () => { self.asker.stop(); self.mem.talk = null; self.shelf.clear(); self.drawPast(); } }, openPage: (page) => { const H = self.o.host; if (H && H.page) { self.close(); H.page(page); } }, fixBill: (b, key, value, el) => self.fixBill(b, key, value, el),
     };
@@ -80,18 +80,33 @@ class KiwiAi extends HTMLElement {
     this.stage = h('main', { class: 'stage' }, h('header', { class: 'top' }, h('button', { type: 'button', class: 'ib back', 'aria-label': x.w('back'), onclick: () => this.go('home') }, icon('arrow_back')), brand('brand'), this.seg, h('button', { type: 'button', class: 'ib hist', 'aria-label': x.w('menuT'), title: x.w('menuT'), onclick: () => this.menu(true) }, icon('history')), h('button', { type: 'button', class: 'ib', 'aria-label': x.w('close'), onclick: () => this.close() }, icon('close'))), this.view);
     this.input = h('textarea', { rows: 1, dir: rtl ? 'rtl' : 'ltr', placeholder: x.w('placeholder'), 'aria-label': x.w('placeholder'), oninput: () => this.grow(), onpaste: (e) => this.dropped(e, e.clipboardData), onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.submit(); } } });
     this.form = h('form', { class: 'ask', onsubmit: (e) => { e.preventDefault(); this.submit(); } }, h('button', { type: 'button', class: 'ib cam', 'aria-label': x.w('photo'), title: x.w('photo'), onclick: () => this.pick() }, icon('photo_camera')), this.file = h('input', { type: 'file', accept: 'image/*,application/pdf', multiple: true, hidden: true, tabindex: -1, onchange: () => { const L = [...this.file.files]; this.file.value = ''; if (L.length) this.asker.photos(L); } }), this.input, h('button', { type: 'button', class: 'ib mic', 'aria-label': x.w('speak'), title: x.w('speak'), onclick: () => this.voice.start() }, icon('mic')), this.send = h('button', { type: 'submit', class: 'go', 'aria-label': x.w('send') }, icon('arrow_upward'), icon('stop_circle', 'halt'))); if (this.voice) this.voice.cancel(); this.voice = voice(this); this.form.append(this.voice.el);
-    this.rail = h('aside', { class: 'rail' }, brand('rb'), h('button', { type: 'button', class: 'new', onclick: () => { this.asker.stop(); this.mem.talk = null; this.menu(false); this.go('talk'); this.input.focus(); } }, icon('add'), x.w('newAsk')), h('nav', null, this.navs = [['home', icon('today'), 'today'], ['tax', icon('account_balance'), 'taxes'], ['memory', icon('sticky_note_2'), 'memT']].map(([v, ic, k]) => h('button', { type: 'button', 'data-v': v, class: v === 'memory' ? 'own' : null, onclick: () => { this.menu(false); this.go(v); } }, ic, x.w(k)))), h('h4', null, x.w('past')), this.past = h('div', { class: 'past' }, h('p', null, x.w('noPast'))), h('div', { class: 'priv' }, icon('lock'), h('span', null, h('b', null, x.w('privateOn')), h('small', null, x.w('privateText'))), this.sw = h('button', { type: 'button', role: 'switch', 'aria-checked': 'false', 'aria-label': x.w('privateOn'), onclick: () => this.flip() })));
+    this.rail = h('aside', { class: 'rail' }, brand('rb'), h('button', { type: 'button', class: 'new', onclick: () => { this.asker.stop(); this.mem.talk = null; this.menu(false); this.go('talk'); this.input.focus(); } }, icon('add'), x.w('newAsk')), h('nav', null, this.pill = h('i', { class: 'lens' }), this.navs = [['home', icon('today'), 'today'], ['tax', icon('account_balance'), 'taxes'], ['memory', icon('sticky_note_2'), 'memT']].map(([v, ic, k]) => h('button', { type: 'button', 'data-v': v, class: v === 'memory' ? 'own' : null, onpointerenter: () => this.soon(v), onpointerdown: () => this.soon(v), onclick: () => { this.menu(false); this.go(v); } }, ic, x.w(k)))), h('h4', null, x.w('past')), this.past = h('div', { class: 'past' }, h('p', null, x.w('noPast'))), h('div', { class: 'priv' }, icon('lock'), h('span', null, h('b', null, x.w('privateOn')), h('small', null, x.w('privateText'))), this.sw = h('button', { type: 'button', role: 'switch', 'aria-checked': 'false', 'aria-label': x.w('privateOn'), onclick: () => this.flip() })));
     this.k = h('div', { class: 'k', dir: rtl ? 'rtl' : 'ltr', lang: x.lang, 'data-mode': this.o.dark ? 'dark' : 'light', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Kiwi AI', ondragover: (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); }, ondrop: (e) => this.dropped(e, e.dataTransfer) }, h('div', { class: 'scrim', onclick: () => this.menu(false) }), this.rail, this.stage, h('div', { class: 'veil' }), this.form); this.root.replaceChildren(style, this.k); this.sync(); this.drawPast();
-    this.stage.addEventListener('scroll', () => { this.k.classList.toggle('scrolled', this.stage.scrollTop > 12); this.ground(); }, { passive: true }); new MutationObserver(() => this.ground()).observe(this.view, { childList: true, subtree: true });
+    this.stage.addEventListener('scroll', () => { this.k.classList.toggle('scrolled', this.stage.scrollTop > 12); this.later(); }, { passive: true }); new MutationObserver(() => this.later()).observe(this.view, { childList: true, subtree: true });
   }
   grow() { const t = this.input; t.dir = t.value.trim() ? 'auto' : this.k.dir; t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; this.form.classList.toggle('full', !!t.value.trim()); }
   go(v, arg) {
-    this.k.dataset.view = v; this.navs.forEach((b) => b.classList.toggle('on', b.dataset.v === v)); if (v !== 'talk') this.seg.pick(v === 'tax' ? 1 : 0, true);
-    if (v === 'home') this.home(); else if (v === 'memory') { const m = this.kept || (this.kept = memoryView(this.x)); this.show(m.el); m.load(); } else if (v === 'tax') { const t = this.tax || (this.tax = taxView(this.x)); this.show(t.el); t.load(arg); } else this.show(this.talk().el);
+    const was = this.navs.find((b) => b.classList.contains('on')), on = this.navs.find((b) => b.dataset.v === v); this.k.dataset.view = v; this.navs.forEach((b) => b.classList.toggle('on', b === on)); this.pill.classList.toggle('no', !on); if (on && on.offsetHeight) glide(this.pill, was && [was.offsetTop, was.offsetHeight], [on.offsetTop, on.offsetHeight], true); if (v !== 'talk') this.seg.pick(v === 'tax' ? 1 : 0, true);
+    if (v === 'home') this.home(); else if (v === 'memory') { const m = this.memory(); m.load(); this.show(m.el); } else if (v === 'tax') { const t = this.taxes(); t.load(arg); this.show(t.el); } else this.show(this.talk().el);
     this.stage.scrollTop = 0; this.k.classList.remove('scrolled'); this.ground(); this.drawPast();
   }
-  /* D'une page à l'autre, un fondu court ; à l'ouverture, c'est l'entrée qui s'en charge. */
-  show(el) { this.view.replaceChildren(el); if (!this.fresh && !bloom.still()) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }); }
+  memory() { return this.kept || (this.kept = memoryView(this.x)); }
+  taxes() { return this.tax || (this.tax = taxView(this.x)); }
+  /* Les autres pages se préparent d'avance : quand l'accueil est posé, ou dès que la souris approche. Y aller ne montre alors aucune attente. */
+  soon(v) { if (this.o.owner === false || !this.o.merchant) return; if (v === 'tax') this.taxes().ahead(); else if (v === 'memory') this.memory().ahead(); }
+  /* D'une page à l'autre : la nouvelle est là tout de suite, l'ancienne s'efface par-dessus, à la place où on la lisait. Jamais de page vide entre les deux. */
+  show(el) {
+    const V = this.view, old = V.querySelector(':scope > :not(.passing)'), end = (n) => { clearTimeout(n.leaves); n.leaves = 0; n.getAnimations().forEach((a) => a.cancel()); n.classList.remove('passing'); n.inert = false; n.style.top = ''; }; if (old === el) return;
+    for (const n of [...V.children]) if (n !== old) { end(n); if (n !== el) n.remove(); } if (!old || this.fresh || bloom.still()) { V.replaceChildren(el); return; }
+    old.style.top = -this.stage.scrollTop + 'px'; old.classList.add('passing'); old.inert = true; V.prepend(el);
+    /* Remise en place, une page ne rejoue pas ses petites entrées : le fondu suffit. */
+    for (const a of el.getAnimations({ subtree: true })) if (a.effect.getTiming().iterations !== Infinity) a.finish(); old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: 'ease-out', fill: 'both' });
+    /* Un grand vert d'un côté et de l'autre : il reste, seul ce qu'on y lit change. */
+    const both = old.querySelector('.hero') && el.querySelector('.hero'), parts = both ? el.querySelectorAll('.hero > :not(.glow), .title, .cols, .ivb') : [el]; for (const n of parts) n.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 200, delay: 45, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'backwards' });
+    old.leaves = setTimeout(() => { end(old); if (old.parentNode === V) old.remove(); }, 130);
+  }
+  /* L'heure se relit une fois par image, pas à chaque ligne ajoutée. */
+  later() { if (this.due) return; this.due = requestAnimationFrame(() => { this.due = 0; if (this.k && this.k.isConnected) this.ground(); }); }
   /* Ce que l'heure du téléphone a dessous (app/src/native-chrome.js) : le vert profond de l'en-tête ou de la photo en
    * grand, sinon le papier. « bare » : une panne n'a pas de vert en haut, l'en-tête s'écrit donc à l'encre et le message se tient dessous. */
   ground() {
@@ -102,14 +117,14 @@ class KiwiAi extends HTMLElement {
   beside() { const P = getComputedStyle(this.stage.firstElementChild), b = this.view.querySelector('.hero'); return Math.max(parseFloat(P.paddingLeft), parseFloat(P.paddingRight)) > 40 && !!b && b.getBoundingClientRect().bottom > 155; }
   talk(old) { if (old || !this.mem.talk) this.mem.talk = talkView(this.x, old, this.card); return this.mem.talk; }
   async home() {
-    const el = this.homeEl || this.ghost || (this.ghost = waitHome(this.x, hail(this.x, new Date().getHours()))); if (this.view.firstChild !== el) this.show(el);
+    const el = this.homeEl || this.ghost || (this.ghost = waitHome(this.x, hail(this.x, new Date().getHours()))); this.show(el);
     /* L'accueil et les noms de la boutique dans le même appel : la première question se lit sans attendre. */
     const x = this.x, first = !this.W, [r, n] = await x.call(first ? [{ name: 'home' }, { name: 'words' }] : [{ name: 'home' }]); await this.lifted(); if (x !== this.x) return; /* la boutique a changé pendant l'attente : ces chiffres ne sont pas les siens */
     if (first && n && n.card) this.known(n.card); if (r.card) { this.card = r.card; if (r.card.today) this.x.today = r.card.today; } this.drawPast(); if (this.k.dataset.view !== 'home') return;
-    if (!r.card) { this.homeEl = this.ghost = null; this.view.replaceChildren(h('div', { class: 'home' }, h('div', { class: 'card calm' }, icon(r.ask === 'owner-only' ? 'lock' : 'cloud_off'), h('span', null, this.x.w(r.ask === 'offline' ? 'offline' : r.ask === 'owner-only' ? 'ownerOnly' : 'failed')), btn(this.x.w('retry'), { cls: 'sm', onclick: () => this.home() })))); return; }
+    if (!r.card) { this.homeEl = this.ghost = null; this.show(h('div', { class: 'home' }, h('div', { class: 'card calm' }, icon(r.ask === 'owner-only' ? 'lock' : 'cloud_off'), h('span', null, this.x.w(r.ask === 'offline' ? 'offline' : r.ask === 'owner-only' ? 'ownerOnly' : 'failed')), btn(this.x.w('retry'), { cls: 'sm', onclick: () => this.home() })))); return; }
     /* Rien n'a changé depuis tout à l'heure : l'écran ne bouge pas. Sinon il se met à jour sur place. */
     const now = JSON.stringify(r.card), once = !this.homeEl; if (!once && this.shown && this.shown.x === x && this.shown.now === now) return;
-    const here = this.homeEl || this.ghost, page = homeView(r.card, x); this.homeEl = here ? pour(here, page, once) : page; this.ghost = null; this.shown = { x, now }; if (this.view.firstChild !== this.homeEl) this.view.replaceChildren(this.homeEl);
+    const here = this.homeEl || this.ghost, page = homeView(r.card, x); this.homeEl = here ? pour(here, page, once) : page; this.ghost = null; this.shown = { x, now }; this.show(this.homeEl); if (once) setTimeout(() => { if (x === this.x && this.awake && !(navigator.connection && navigator.connection.saveData)) { this.soon('tax'); this.soon('memory'); } }, 700);
   }
   /* Les noms de la boutique, relus au bout de dix minutes. */
   known(card) { this.W = Promise.resolve(card); this.Wat = Date.now(); }

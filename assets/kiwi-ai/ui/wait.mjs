@@ -18,6 +18,7 @@ export function waitTax(x) {
   return [h('h1', { class: 'title' }, x.w('taxes')), top('tx', x.w('taxes'), null, null, h('div', { class: 'day db yet' }, [64, 34, 88].map((v) => h('div', { class: 'dc' }, h('b', null, NB), h('i', { style: { height: v + '%' } }), h('small', null, NB))))),
     h('div', { class: 'cols' }, h('div', { class: 'colA' }, due()), h('div', { class: 'colB' }, h('section', { class: 'card tax' }, h('header', null, h('h3', { class: 'said' }, x.w('datesTitle'))), h('div', { class: 'list0' }, row(6, 9), row(12, 9), row(5, 13), row(8, 10)))))];
 }
+export const waitMemory = () => h('section', { class: 'card memo' }, h('div', { class: 'list0' }, row(9, 16), row(7, 12), row(11, 14)));
 export const waitTalk = () => [h('div', { class: 'hero ivh' }, glow(), h('div', { class: 'ivt' }), h('div', { class: 'ivq yet' }, h('h1', null, ph(9)), h('p', null, ph(17)))), h('div', { class: 'ivb' }, h('div', { class: 'opts' }, [[9, 15], [7, 18], [10, 13]].map(([a, b]) => h('div', { class: 'opt yet' }, h('span', { class: 'ri' }), h('span', { class: 'rn' }, h('b', null, ph(a)), h('small', null, ph(b)))))))];
 
 /* Verser la page neuve dans celle qui est là : le vert et les deux colonnes restent les mêmes, leur contenu change. « came » : la

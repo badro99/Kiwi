@@ -38,7 +38,7 @@ export function dueCard(c, x) {
     a.length > 1 ? h('div', { class: 'dnext' }, a.slice(1, 3).map((q) => h('button', { type: 'button', onclick: () => x.go('tax', q) }, h('span', null, x.u.name('due', q.kind)), h('b', null, q.amount ? x.u.m(Math.round(q.amount)) : ''), h('small', null, x.u.d(q.until))))) : null);
 }
 function tiles(c, x) {
-  const L = c.tiles.map((t) => { const pct = t.change_pct, name = x.w({ yesterday: 'yesterdayT', month: 'monthT', tomorrow: 'tomorrowT', goal: 'goalT' }[t.id]), v = t.id === 'goal' ? x.u.p(t.pct) : (t.id === 'tomorrow' ? '\u2248 ' : '') + x.u.n(Math.round(t.total)); return h('button', { type: 'button', onclick: () => t.ask && x.run(t.ask.tool, t.ask.args, name) }, h('small', null, name), h('b', null, v), pct != null ? h('span', { class: ['delta', Math.abs(pct) < 1 ? 'flat' : pct > 0 ? 'up' : 'down'] }, Math.abs(pct) < 1 ? null : icon(pct > 0 ? 'arrow_upward' : 'arrow_downward'), x.u.p(Math.abs(pct))) : h('span', { class: 'delta flat' }, t.id === 'goal' ? x.u.m(t.goal) : `${x.u.n(t.lo)} \u2013 ${x.u.n(t.hi)}`)); });
+  const L = c.tiles.map((t) => { const pct = t.change_pct, name = x.w({ yesterday: 'yesterdayT', month: 'monthT', tomorrow: 'tomorrowT', goal: 'goalT' }[t.id]), v = t.id === 'goal' ? x.u.p(t.pct) : (t.id === 'tomorrow' ? '\u2248 ' : '') + x.u.n(Math.round(t.total)); return h('button', { type: 'button', onclick: () => t.ask && x.run(t.ask.tool, t.ask.args, name) }, h('small', null, name), h('b', null, v), pct != null ? h('span', { class: ['delta', Math.abs(pct) < 1 ? 'flat' : pct > 0 ? 'up' : 'down'] }, Math.abs(pct) < 1 ? null : icon(pct > 0 ? 'arrow_upward' : 'arrow_downward'), x.u.p(Math.abs(pct))) : t.id === 'goal' || t.hi > 0 ? h('span', { class: 'delta flat' }, t.id === 'goal' ? x.u.m(t.goal) : `${x.u.n(t.lo)} \u2013 ${x.u.n(t.hi)}`) : null); });
   return L.length ? h('div', { class: 'tiles' }, L.slice(0, 3)) : null;
 }
 /* Le premier jour : quatre gestes, le premier en avant. Un geste fait se coche et descend. */
@@ -56,8 +56,10 @@ function begin(c, x) {
 }
 export function homeView(c, x) {
   const L = (c.rows || []).filter((r) => r.id !== 'yesterday' || r.level !== 'good');
+  /* Deux colonnes et peu de choses à regarder : les questions prennent la place vide, à gauche. Sinon, et sur un téléphone, elles ferment la page. */
+  const asks = h('section', { class: 'asks' }, h('h2', null, x.w('askTitle')), h('div', null, starters(c, x.lang).map((s) => h('button', { type: 'button', onclick: () => x.run(s.name, s.args, s.label) }, icon(s.icon), h('span', null, s.label))))), left = !c.empty && L.length < 4 && matchMedia('(min-width: 720px)').matches;
   return h('div', { class: 'home' }, c.empty ? null : h('h1', { class: 'title' }, hail(x, c.now)), hero(c, x), h('div', { class: 'cols' },
-    h('div', { class: 'colA' }, c.empty ? begin(c, x) : h('section', { class: 'look' }, h('h2', null, x.w('toLook'), L.length ? h('span', null, L.length) : null), L.length ? h('div', { class: 'card list' }, L.map((r, i) => signalRow(r, x, i === 0 && r.level === 'act'))) : h('div', { class: 'card calm' }, icon('check_circle'), x.w('allGood')))),
-    h('div', { class: 'colB' }, c.empty && !c.regime ? null : dueCard(c, x), c.empty ? null : tiles(c, x), h('section', { class: 'asks' }, h('h2', null, x.w('askTitle')), h('div', null, starters(c, x.lang).map((s) => h('button', { type: 'button', onclick: () => x.run(s.name, s.args, s.label) }, icon(s.icon), h('span', null, s.label))))))));
+    h('div', { class: 'colA' }, c.empty ? begin(c, x) : h('section', { class: 'look' }, h('h2', null, x.w('toLook'), L.length ? h('span', null, L.length) : null), L.length ? h('div', { class: 'card list' }, L.map((r, i) => signalRow(r, x, i === 0 && r.level === 'act'))) : h('div', { class: 'card calm' }, icon('check_circle'), x.w('allGood'))), left ? asks : null),
+    h('div', { class: 'colB' }, c.empty && !c.regime ? null : dueCard(c, x), c.empty ? null : tiles(c, x), left ? null : asks)));
 }
 export { cap };

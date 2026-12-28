@@ -2,6 +2,7 @@
  * Une ligne effacée quitte le serveur tout de suite ; « Remettre » la rend telle qu'elle était. */
 import { h, icon } from './dom.mjs';
 import { box, btn, row } from './parts.mjs';
+import { waitMemory } from './wait.mjs';
 
 const WHY = { offline: 'offline', 403: 'noRight' }, when = (at, x) => x.u.d(new Date(at).toISOString().slice(0, 10));
 /* o : { ic, text, sub, off, back } ; off et back : ce qu'on envoie pour effacer et pour remettre. */
@@ -32,7 +33,7 @@ const empty = (c) => !c.notes.length && !c.reminders.length && !c.goals.length &
 export const memoryCard = (c, x) => box(x.w('memT'), { x, cls: 'memo' }, ...(empty(c) ? [h('p', { class: 'fine' }, x.w('memNone'))] : groups(c, x)));
 
 export function memoryView(x) {
-  const el = h('div', { class: 'memory' }); let n = 0;
+  const el = h('div', { class: 'memory' }); let n = 0, drawn = 0, told = '', next = null; const ask = () => x.call([{ name: 'memory', args: {} }]), recent = (t) => Date.now() - t < 9e4 && t > x.since();
   const top = () => h('header', { class: 'mt' }, h('h1', null, x.w('memT')), h('p', null, x.w('memSub')));
   /* Les conversations ne vivent que sur cet appareil : les effacer demande deux doigts, rien ne les rendrait. */
   function talks() {
@@ -41,9 +42,12 @@ export function memoryView(x) {
     draw(); return box_;
   }
   async function load() {
-    const mine = ++n; if (!el.childElementCount) el.replaceChildren(top()); el.classList.add('wait'); const [r] = await x.call([{ name: 'memory', args: {} }]); await x.lifted(); if (mine !== n) return; el.classList.remove('wait'); const c = r && r.card;
-    if (!c || c.type !== 'memory') { el.replaceChildren(top(), h('div', { class: 'card calm' }, icon(r && r.ask === 'owner-only' ? 'lock' : 'cloud_off'), h('span', null, x.w(r && r.ask === 'offline' ? 'offline' : r && r.ask === 'owner-only' ? 'ownerOnly' : 'failed')), btn(x.w('retry'), { cls: 'sm', onclick: load }))); return; }
-    el.replaceChildren(top(), h('section', { class: 'card memo' }, h('div', { class: 'cbody' }, ...groups(c, x, btn(x.w('memAdd'), { ic: 'add', cls: 'sm', onclick: () => x.write(x.w('memSay')) })), talks())));
+    if (drawn && recent(drawn)) return; const mine = ++n, had = next && recent(next.at) ? next : null; next = null; if (had && had.v) return draw(had.v); if (!el.childElementCount) el.replaceChildren(top(), waitMemory()); el.classList.add('wait'); const got = await (had ? had.p : ask()); await x.lifted(); if (mine === n) draw(got);
   }
-  return { el, load };
+  function draw([r]) {
+    el.classList.remove('wait'); const c = r && r.card;
+    if (!c || c.type !== 'memory') { drawn = 0; told = ''; el.replaceChildren(top(), h('div', { class: 'card calm' }, icon(r && r.ask === 'owner-only' ? 'lock' : 'cloud_off'), h('span', null, x.w(r && r.ask === 'offline' ? 'offline' : r && r.ask === 'owner-only' ? 'ownerOnly' : 'failed')), btn(x.w('retry'), { cls: 'sm', onclick: load }))); return; }
+    drawn = Date.now(); const now = JSON.stringify([c, x.talks.count()]); if (now === told) return; told = now; el.replaceChildren(top(), h('section', { class: 'card memo' }, h('div', { class: 'cbody' }, ...groups(c, x, btn(x.w('memAdd'), { ic: 'add', cls: 'sm', onclick: () => x.write(x.w('memSay')) })), talks())));
+  }
+  return { el, load, ahead: () => { if (drawn || next) return; const a = next = { at: Date.now(), p: ask(), v: null }; a.p.then((v) => { a.v = v; }, () => { if (next === a) next = null; }); } };
 }
