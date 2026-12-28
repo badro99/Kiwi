@@ -508,8 +508,8 @@
     "sha": "82efa04bc1115927"
   },
   "assets/caisse/delivery.js": {
-    "v": "33",
-    "sha": "bf732495f8cd39bb"
+    "v": "34",
+    "sha": "14ba289695126e07"
   },
   "assets/caisse/discounts.js": {
     "v": "20",
@@ -900,7 +900,7 @@
     "sha": "588f776036317544"
   },
   "assets/delivery.js": {
-    "v": "28",
+    "v": "29",
     "sha": "3a7c7ed857849175"
   },
   "assets/demo-banking/blue.css": {
@@ -2284,8 +2284,8 @@
     "sha": "fc36d408e699c390"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "750",
-    "sha": "c9da9a0b316ba274"
+    "v": "751",
+    "sha": "52b475998c48f813"
   },
   "assets/pages/tables-data.js": {
     "v": "7",

@@ -88,7 +88,7 @@
     'assets/simple-food-cost.js?v=33',
     'assets/finance.js?v=32',
     'assets/margin-steps-view.js?v=10',
-    'assets/delivery.js?v=28',
+    'assets/delivery.js?v=29',
     'assets/production-action-guard.js?v=13',
     'assets/staff-roles.js?v=8',
     'assets/help-centre.js?v=9',
