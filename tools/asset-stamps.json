@@ -508,8 +508,8 @@
     "sha": "82efa04bc1115927"
   },
   "assets/caisse/delivery.js": {
-    "v": "32",
-    "sha": "c38ae296d2c4982a"
+    "v": "33",
+    "sha": "bf732495f8cd39bb"
   },
   "assets/caisse/discounts.js": {
     "v": "20",
@@ -520,8 +520,8 @@
     "sha": "4b4eb898d4ed76f1"
   },
   "assets/caisse/handover.js": {
-    "v": "11",
-    "sha": "8929d1e4f0c112f3"
+    "v": "13",
+    "sha": "1d311d690b9004be"
   },
   "assets/caisse/held-sales.js": {
     "v": "10",
@@ -900,8 +900,8 @@
     "sha": "588f776036317544"
   },
   "assets/delivery.js": {
-    "v": "27",
-    "sha": "c08c78cfafb97329"
+    "v": "28",
+    "sha": "3a7c7ed857849175"
   },
   "assets/demo-banking/blue.css": {
     "v": "1",
@@ -2284,8 +2284,8 @@
     "sha": "fc36d408e699c390"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "749",
-    "sha": "2b74018f2aefb251"
+    "v": "750",
+    "sha": "c9da9a0b316ba274"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3476,8 +3476,8 @@
     "sha": "2459262f4f4f70b0"
   },
   "assets/staff-perms-till.js": {
-    "v": "21",
-    "sha": "0f1a573faabb5636"
+    "v": "22",
+    "sha": "3804a23f0873bc2b"
   },
   "assets/staff-roles.js": {
     "v": "8",

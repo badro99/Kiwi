@@ -332,6 +332,10 @@
       });
       // The incoming cashier takes the counted drawer over as their float.
       currentCashier    = { id: inc.id, name: inc.name, role: inc.role };
+      /* La caisse change de PERSONNE, pas seulement de nom à l'écran : le code vient de prouver qui
+         arrive. Sans cela les ventes restaient au sortant, et son nom revenait seul au rafraîchissement
+         suivant, sans aucun code (Jon's Burgers, 26 et 27 déc. 2026 : tout le soir sous le premier). */
+      if (who && who.actorProof && storeIsReal()) { try { document.dispatchEvent(new CustomEvent('kiwi:till-handover', { detail: who })); } catch (_) {} }   // staff-perms-till.js › onHandover
       posteOpenedAt     = now;
       posteOpeningFloat = handoverState.counted;
       renderCashierCard();

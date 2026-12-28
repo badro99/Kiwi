@@ -302,7 +302,7 @@
     return out.sort((a, b) => a - b).slice(0, 6);
   };
   const payBad = (raw) => String(raw || '').split(/[^0-9]+/).some((t) => t && (+t < 1 || +t > 31));
-  const payHist = (id, d) => { const p = ((d || doc()).platforms || {})[id]; return p && Array.isArray(p.payH) ? p.payH : []; };
+  const payHist = (id, d) => { const p = ((d || look()).platforms || {})[id]; return p && Array.isArray(p.payH) ? p.payH : []; };
   /* Les jours en vigueur aujourd'hui (le réglage), ou à l'heure d'une vente. */
   function payDays(id, ts) {
     let r = null;
@@ -324,7 +324,7 @@
     const here = inMonth(m).filter((x) => x > s.getDate());
     return (here.length ? new Date(y, m, Math.min.apply(null, here), cut + 1) : new Date(y, m + 1, Math.min.apply(null, inMonth(m + 1)), cut + 1)).getTime();
   }
-  function cashOn(id) { const p = platformOf(id); return !!(p && p.on && doc().platforms[id].cash); }
+  function cashOn(id) { const p = platformOf(id); return !!(p && p.on && look().platforms[id].cash); }
   /* L'heure à laquelle une vente entre au chiffre d'affaires du tableau de
    * bord : celle du versement pour une commande payée par la plateforme. */
   function revenueTs(e) {

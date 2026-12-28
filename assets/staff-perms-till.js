@@ -264,6 +264,12 @@
   /* Les pavés qui envoient eux-mêmes un code à leur route (annulation de vente,
      pressing, plafond de crédit, Glovo) demandent la preuve par un
      événement : { code, name } rempli ici, vide quand il faut le pavé. */
+  /* Une passation confirmée par le code de l'arrivant (caisse/handover.js) : c'est LUI qui tient la
+     caisse, avec ses preuves à lui. setStaff publie « kiwi-staff », qui rend celle du sortant. */
+  function onHandover(e) {
+    var P = window.KiwiCaissePairing, who = e && e.detail;
+    if (P && typeof P.setStaff === 'function' && who && who.id && who.actorProof) P.setStaff(who);
+  }
   /* La caisse se verrouille ou change de personne : la preuve qu'elle tenait
      est rendue au serveur, qui la fait mourir tout de suite (fin de poste). */
   var heldShift = '';
@@ -348,6 +354,7 @@
       document.addEventListener('kiwi-staff', apply);
       document.addEventListener('kiwi-shift-code', onShiftAsk);
       document.addEventListener('kiwi-staff', onStaffChange);
+      document.addEventListener('kiwi:till-handover', onHandover);
       onStaffChange();
       window.addEventListener('online', sync);
       var timer = setInterval(sync, REFRESH_MS);
