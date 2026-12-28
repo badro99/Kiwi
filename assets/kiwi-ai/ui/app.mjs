@@ -4,7 +4,9 @@ import { waNumber } from '../core/phone.mjs';
 import { CSS } from 'kiwi:css';
 import { h, icon, mark, mirror } from './dom.mjs';
 import { words } from './words.mjs';
-import { homeView, signalRow } from './home.mjs';
+import { homeView, signalRow, hail } from './home.mjs';
+import { waitHome, pour } from './wait.mjs';
+import * as bloom from './bloom.mjs';
 import { talkView } from './talk.mjs';
 import { taxView } from './tax.mjs';
 import { cardFor } from './cards.mjs';
@@ -29,11 +31,13 @@ class KiwiAi extends HTMLElement {
     const L = [...this.root.querySelectorAll('button, input, select, textarea, a[href]')].filter((b) => !b.disabled && b.offsetWidth && getComputedStyle(b).visibility !== 'hidden'), at = this.root.activeElement, first = L[0], last = L[L.length - 1]; if (!first) return;
     if (!at || (e.shiftKey ? at === first : at === last)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
   }
-  /* Un écran ne se refait pas sous un doigt posé : le bouton touché partirait avant d'avoir répondu, et le glissé du bord resterait en l'air. */
-  lifted() { return this.down ? new Promise((ok) => { this.held.push(ok); }) : Promise.resolve(); }
+  /* Ni pendant que le grand vert arrive (bloom.mjs). Un écran ne se refait pas sous un doigt posé : le bouton touché partirait avant d'avoir répondu, et le glissé du bord resterait en l'air. */
+  async lifted() { await this.landed; if (this.down) await new Promise((ok) => { this.held.push(ok); }); }
   touched(e) { const on = e.type === 'pointerdown'; clearTimeout(this.rest); if (on) this.down = true; this.rest = setTimeout(() => { this.down = false; this.held.splice(0).forEach((ok) => ok()); }, on ? 4000 : 0); }
-  connectedCallback() { this.before = document.activeElement; TOUCH.forEach((t) => window.addEventListener(t, this.finger, true)); document.addEventListener('keydown', this.keys, true); if (window.visualViewport) ['resize', 'scroll'].forEach((t) => visualViewport.addEventListener(t, this.fits)); }
-  disconnectedCallback() { TOUCH.forEach((t) => window.removeEventListener(t, this.finger, true)); document.removeEventListener('keydown', this.keys, true); if (window.visualViewport) ['resize', 'scroll'].forEach((t) => visualViewport.removeEventListener(t, this.fits)); const b = this.before; this.before = null; if (b && b.isConnected && b.focus && b !== document.body) b.focus({ preventScroll: true }); }
+  connectedCallback() { this.hold(); }
+  disconnectedCallback() { this.release(); }
+  hold() { if (this.awake) return; this.awake = true; this.before = document.activeElement; TOUCH.forEach((t) => window.addEventListener(t, this.finger, true)); document.addEventListener('keydown', this.keys, true); if (window.visualViewport) ['resize', 'scroll'].forEach((t) => visualViewport.addEventListener(t, this.fits)); }
+  release() { if (!this.awake) return; this.awake = false; TOUCH.forEach((t) => window.removeEventListener(t, this.finger, true)); document.removeEventListener('keydown', this.keys, true); if (window.visualViewport) ['resize', 'scroll'].forEach((t) => visualViewport.removeEventListener(t, this.fits)); const b = this.before; this.before = null; if (b && b.isConnected && b.focus && b !== document.body) b.focus({ preventScroll: true }); }
   /* Le clavier du téléphone couvre le bas de la page sans la rétrécir : l'écran se tient dans ce qui reste visible au-dessus. */
   fit() { const v = window.visualViewport, k = this.k; if (!v || !k) return; const up = v.scale < 1.02 && window.innerHeight - v.height > 120; k.classList.toggle('kb', up); k.style.top = up ? v.offsetTop + 'px' : ''; k.style.height = up ? v.height + 'px' : ''; this.ground(); }
   /* La touche Retour du téléphone et le glissé du bord (assets/kiwi-ai/host.js, app/src/native-navigation.js) : ce qui est ouvert
@@ -44,7 +48,7 @@ class KiwiAi extends HTMLElement {
   retreat() { if (!this.back()) this.close(); }
   /* o : { merchant, account, person, lang, dark, who, today, fetch, call, host }. host : ce que le tableau de bord prête (assets/kiwi-ai/host.js). */
   open(o = {}) {
-    const was = this.o, first = !was; o = this.o = { ...this.o, ...o }; if (was && ['merchant', 'account', 'person', 'lang'].some((k) => was[k] !== this.o[k])) this.forget(); const lang = ['fr', 'en', 'ar'].includes(this.o.lang) ? this.o.lang : 'fr', u = writer(lang), w = words(lang), self = this;
+    const was = this.o, first = !was, fresh = first || !!this.away; if (this.going) { this.going = null; this.inert = false; this.hold(); } if (this.away && Date.now() - this.away > 9e5) this.homeEl = null; this.away = 0; o = this.o = { ...this.o, ...o }; if (was && ['merchant', 'account', 'person', 'lang'].some((k) => was[k] !== this.o[k])) this.forget(); const lang = ['fr', 'en', 'ar'].includes(this.o.lang) ? this.o.lang : 'fr', u = writer(lang), w = words(lang), self = this;
     const x = this.x = {
       lang, u, w, cur: lang === 'ar' ? 'درهم' : 'MAD', who: this.o.who || '', today: this.o.today || new Date().toISOString().slice(0, 10),
       mon: (k) => MON[lang][+String(k).slice(5, 7) - 1] || k, day: (iso) => u.d(iso),
@@ -56,13 +60,22 @@ class KiwiAi extends HTMLElement {
       talks: { count: () => self.shelf.list().length, clear: () => { self.asker.stop(); self.mem.talk = null; self.shelf.clear(); self.drawPast(); } }, openPage: (page) => { const H = self.o.host; if (H && H.page) { self.close(); H.page(page); } }, fixBill: (b, key, value, el) => self.fixBill(b, key, value, el),
     };
     const { ask, photos } = this.o; delete this.o.ask; delete this.o.photos; /* une question ou des photos arrivent avec l'ouverture : une fois, pas à la suivante */
-    this.draw(); if (!ask && !photos) this.go(this.o.view || 'home'); else { if (first) this.home(); if (photos) this.asker.photos(photos); else this.asker.ask(ask); } this.fit(); document.documentElement.classList.add('kiwi-ai-open'); return this;
+    this.draw(); this.fresh = fresh; if (!ask && !photos) this.go(this.o.view || 'home'); else { if (first) this.home(); if (photos) this.asker.photos(photos); else this.asker.ask(ask); } this.fresh = false; const k = this.k; this.landed = fresh && bloom.open(k, this.o.from) || null; if (fresh && !this.landed) { k.classList.add('enter'); setTimeout(() => k.classList.remove('enter'), 1000); } this.fit(); document.documentElement.classList.add('kiwi-ai-open'); return this;
   }
   /* Une autre boutique, un autre compte, une autre langue : rien de l'écran d'avant ne reste. */
-  forget() { this.asker.stop(); if (this.voice) this.voice.cancel(); this.mem = { talk: null }; this.shots.clear(); this.homeEl = this.tax = this.kept = this.W = this.card = this.book = this.said = null; if (this.o) delete this.o.owner; }
-  close() { this.asker.stop(); this.voice.cancel(); this.root.replaceChildren(); document.documentElement.classList.remove('kiwi-ai-open'); this.remove(); if (this.o.onclose) this.o.onclose(); }
+  forget() { this.asker.stop(); if (this.voice) this.voice.cancel(); this.mem = { talk: null }; this.shots.clear(); this.homeEl = this.ghost = this.shown = this.tax = this.kept = this.W = this.card = this.book = this.said = null; if (this.o) delete this.o.owner; }
+  /* La page de derrière reprend la main tout de suite ; le grand vert retourne à son bouton, ou l'écran s'efface. L'accueil et les noms de la boutique sont
+   * gardés un quart d'heure : rouvrir montre la journée aussitôt, puis la met à jour. La conversation, non. */
+  close() {
+    if (this.going) return; this.asker.stop(); this.voice.cancel(); this.release(); document.documentElement.classList.remove('kiwi-ai-open');
+    const { homeEl, shown, card, W, Wat } = this, k = this.k, done = this.o.onclose; this.forget(); Object.assign(this, { homeEl, shown, card, W, Wat, big: null, away: Date.now() });
+    const end = this.going = () => { if (this.going !== end) return; this.going = null; this.inert = false; this.removeAttribute('style'); this.root.replaceChildren(); this.remove(); };
+    /* Déjà poussé dehors par le doigt (app/src/native-navigation.js) : il n'y a plus rien à animer. */
+    if (bloom.still() || this.style.transform) end(); else { this.inert = true; bloom.shut(k, this.o.from, end); }
+    if (done) done();
+  }
   draw() {
-    const x = this.x, rtl = x.lang === 'ar', style = h('style', null, CSS); mirror(rtl);
+    const x = this.x, rtl = x.lang === 'ar', style = h('style'); style.textContent = CSS; mirror(rtl); /* pas par h() : il met une espace insécable devant « : », et « .k :is(…) » ne veut plus rien dire */
     this.view = h('div', { class: 'view' }); this.seg = tabs([x.w('today'), x.w('taxes')], (i) => this.go(i ? 'tax' : 'home'));
     this.stage = h('main', { class: 'stage' }, h('header', { class: 'top' }, h('button', { type: 'button', class: 'ib back', 'aria-label': x.w('back'), onclick: () => this.go('home') }, icon('arrow_back')), brand('brand'), this.seg, h('button', { type: 'button', class: 'ib hist', 'aria-label': x.w('menuT'), title: x.w('menuT'), onclick: () => this.menu(true) }, icon('history')), h('button', { type: 'button', class: 'ib', 'aria-label': x.w('close'), onclick: () => this.close() }, icon('close'))), this.view);
     this.input = h('textarea', { rows: 1, dir: rtl ? 'rtl' : 'ltr', placeholder: x.w('placeholder'), 'aria-label': x.w('placeholder'), oninput: () => this.grow(), onpaste: (e) => this.dropped(e, e.clipboardData), onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.submit(); } } });
@@ -74,26 +87,29 @@ class KiwiAi extends HTMLElement {
   grow() { const t = this.input; t.dir = t.value.trim() ? 'auto' : this.k.dir; t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; this.form.classList.toggle('full', !!t.value.trim()); }
   go(v, arg) {
     this.k.dataset.view = v; this.navs.forEach((b) => b.classList.toggle('on', b.dataset.v === v)); if (v !== 'talk') this.seg.pick(v === 'tax' ? 1 : 0, true);
-    if (v === 'home') this.home(); else if (v === 'memory') { const m = this.kept || (this.kept = memoryView(this.x)); this.view.replaceChildren(m.el); m.load(); } else if (v === 'tax') { const t = this.tax || (this.tax = taxView(this.x)); this.view.replaceChildren(t.el); t.load(arg); } else this.view.replaceChildren(this.talk().el);
+    if (v === 'home') this.home(); else if (v === 'memory') { const m = this.kept || (this.kept = memoryView(this.x)); this.show(m.el); m.load(); } else if (v === 'tax') { const t = this.tax || (this.tax = taxView(this.x)); this.show(t.el); t.load(arg); } else this.show(this.talk().el);
     this.stage.scrollTop = 0; this.k.classList.remove('scrolled'); this.ground(); this.drawPast();
   }
-  /* Ce que l'heure du téléphone a dessous (app/src/native-chrome.js) : le vert profond de l'en-tête, de la colonne ou de la photo en
+  /* D'une page à l'autre, un fondu court ; à l'ouverture, c'est l'entrée qui s'en charge. */
+  show(el) { this.view.replaceChildren(el); if (!this.fresh && !bloom.still()) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }); }
+  /* Ce que l'heure du téléphone a dessous (app/src/native-chrome.js) : le vert profond de l'en-tête ou de la photo en
    * grand, sinon le papier. « bare » : une panne n'a pas de vert en haut, l'en-tête s'écrit donc à l'encre et le message se tient dessous. */
   ground() {
     const k = this.k, C = k.classList, main = ['home', 'tax'].includes(k.dataset.view), W = window.innerWidth; C.toggle('bare', main && !this.view.querySelector('.hero') && !!this.view.querySelector('.calm'));
-    const deep = this.o.dark || this.big || C.contains('menu') || (W >= 1100 ? this.x.lang !== 'ar' : W < 720 && main && !C.contains('bare') && (!C.contains('scrolled') || this.beside())), g = deep ? 'dark' : 'light'; if (this.dataset.ground !== g) this.dataset.ground = g;
+    const deep = this.o.dark || this.big || (W < 720 && !C.contains('menu') && main && !C.contains('bare') && (!C.contains('scrolled') || this.beside())), g = deep ? 'dark' : 'light'; if (this.dataset.ground !== g) this.dataset.ground = g;
   }
   /* L'heure est sur le côté, plus bas que l'en-tête (iPhone pliant fermé) : elle reste sur le vert tant qu'il n'est pas passé au-dessus d'elle. */
   beside() { const P = getComputedStyle(this.stage.firstElementChild), b = this.view.querySelector('.hero'); return Math.max(parseFloat(P.paddingLeft), parseFloat(P.paddingRight)) > 40 && !!b && b.getBoundingClientRect().bottom > 155; }
   talk(old) { if (old || !this.mem.talk) this.mem.talk = talkView(this.x, old, this.card); return this.mem.talk; }
   async home() {
-    if (!this.homeEl) this.view.replaceChildren(h('div', { class: 'home' }, h('section', { class: 'hero sk' }, h('div', { class: 'glow' }), mark('work xl'))));
-    else this.view.replaceChildren(this.homeEl);
+    const el = this.homeEl || this.ghost || (this.ghost = waitHome(this.x, hail(this.x, new Date().getHours()))); if (this.view.firstChild !== el) this.show(el);
     /* L'accueil et les noms de la boutique dans le même appel : la première question se lit sans attendre. */
     const x = this.x, first = !this.W, [r, n] = await x.call(first ? [{ name: 'home' }, { name: 'words' }] : [{ name: 'home' }]); await this.lifted(); if (x !== this.x) return; /* la boutique a changé pendant l'attente : ces chiffres ne sont pas les siens */
     if (first && n && n.card) this.known(n.card); if (r.card) { this.card = r.card; if (r.card.today) this.x.today = r.card.today; } this.drawPast(); if (this.k.dataset.view !== 'home') return;
-    if (!r.card) { this.view.replaceChildren(h('div', { class: 'home' }, h('div', { class: 'card calm' }, icon(r.ask === 'owner-only' ? 'lock' : 'cloud_off'), h('span', null, this.x.w(r.ask === 'offline' ? 'offline' : r.ask === 'owner-only' ? 'ownerOnly' : 'failed')), btn(this.x.w('retry'), { cls: 'sm', onclick: () => this.home() })))); return; }
-    this.homeEl = homeView(r.card, this.x); this.view.replaceChildren(this.homeEl);
+    if (!r.card) { this.homeEl = this.ghost = null; this.view.replaceChildren(h('div', { class: 'home' }, h('div', { class: 'card calm' }, icon(r.ask === 'owner-only' ? 'lock' : 'cloud_off'), h('span', null, this.x.w(r.ask === 'offline' ? 'offline' : r.ask === 'owner-only' ? 'ownerOnly' : 'failed')), btn(this.x.w('retry'), { cls: 'sm', onclick: () => this.home() })))); return; }
+    /* Rien n'a changé depuis tout à l'heure : l'écran ne bouge pas. Sinon il se met à jour sur place. */
+    const now = JSON.stringify(r.card), once = !this.homeEl; if (!once && this.shown && this.shown.x === x && this.shown.now === now) return;
+    const here = this.homeEl || this.ghost, page = homeView(r.card, x); this.homeEl = here ? pour(here, page, once) : page; this.ghost = null; this.shown = { x, now }; if (this.view.firstChild !== this.homeEl) this.view.replaceChildren(this.homeEl);
   }
   /* Les noms de la boutique, relus au bout de dix minutes. */
   known(card) { this.W = Promise.resolve(card); this.Wat = Date.now(); }
@@ -154,5 +170,6 @@ class KiwiAi extends HTMLElement {
 }
 /* Le fichier assemblé pose window.KiwiAI (globalName, tools/build-kiwi-ai.mjs) : KiwiAI.open({ merchant, … }), KiwiAI.close(). L'élément ne
  * s'enregistre qu'à l'ouverture : une vieille copie du fichier, reconnue par host.js, se remplace sans avoir pris le nom. */
-export function open(o) { if (!customElements.get('kiwi-ai')) customElements.define('kiwi-ai', KiwiAi); let el = document.querySelector('kiwi-ai'); if (!el) { el = document.createElement('kiwi-ai'); document.body.append(el); } return el.open(o); }
+let last = null; /* le même élément se rouvre : voir close() */
+export function open(o) { if (!customElements.get('kiwi-ai')) customElements.define('kiwi-ai', KiwiAi); let el = document.querySelector('kiwi-ai') || last || document.createElement('kiwi-ai'); last = el; if (!el.isConnected) document.body.append(el); return el.open(o); }
 export function close() { const el = document.querySelector('kiwi-ai'); if (el) el.close(); }

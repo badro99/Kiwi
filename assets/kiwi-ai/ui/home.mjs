@@ -1,5 +1,5 @@
 /* Kiwi AI · l'accueil. En trois secondes : comment va la journée, ce qui demande un geste, ce qu'il faut payer. */
-import { h, icon, mark } from './dom.mjs';
+import { h, icon, mark, glow } from './dom.mjs';
 import { cap } from './parts.mjs';
 import { ring } from './charts.mjs';
 import { DAYS } from '../core/period.mjs';
@@ -19,11 +19,12 @@ function dayBars(c, x) {
   plot.addEventListener('pointermove', show); plot.addEventListener('pointerdown', show); plot.addEventListener('pointerleave', () => tip.classList.remove('on'));
   return h('div', { class: 'day' }, plot, h('div', { class: 'ha', dir: 'ltr' }, c.hours.map((p, i) => h('span', { class: p.h === c.now ? 'now' : null }, i % every === 0 || p.h === c.now ? p.h : ''))), h('div', { class: 'hk' }, h('span', { class: 'k1' }, x.w('todayKey')), h('span', { class: 'k2' }, x.w('usual'))));
 }
+export const hail = (x, hour) => x.w(hour >= 5 && hour < 18 ? 'hello' : 'evening') + (x.who ? ` ${x.who}` : '');
 export function hero(c, x) {
-  const d = DAYS[x.lang === 'dj' ? 'ar' : x.lang === 'az' ? 'fr' : x.lang][c.weekday], hi = x.w(c.now >= 5 && c.now < 18 ? 'hello' : 'evening') + (x.who ? ` ${x.who}` : ''), up = c.change > 0;
-  if (c.empty) return h('section', { class: 'hero empty' }, h('div', { class: 'glow' }), mark('xl'), h('h1', null, x.who ? x.w('emptyHi', { n: x.who }) : x.w('emptyTitle')), h('p', null, x.w('emptyText')));
+  const d = DAYS[x.lang === 'dj' ? 'ar' : x.lang === 'az' ? 'fr' : x.lang][c.weekday], hi = hail(x, c.now), up = c.change > 0;
+  if (c.empty) return h('section', { class: 'hero empty' }, glow(), mark('xl'), h('h1', null, x.who ? x.w('emptyHi', { n: x.who }) : x.w('emptyTitle')), h('p', null, x.w('emptyText')));
   const change = c.change == null ? null : Math.abs(c.change) < 2 ? h('p', { class: 'hd' }, x.w('sameDay', { d })) : h('p', { class: ['hd', up ? 'hup' : 'hdn'] }, h('span', null, icon(up ? 'arrow_upward' : 'arrow_downward'), x.w(up ? 'moreThan' : 'lessThan', { p: x.u.p(Math.abs(c.change)) })), ' ' + x.w('usualDay', { d }));
-  return h('section', { class: 'hero' }, h('div', { class: 'glow' }), h('div', { class: 'hl' }, h('h1', null, hi), h('div', { class: 'hn' }, h('small', null, x.w('salesToday')), c.tickets ? h('strong', null, x.u.n(c.total), h('span', null, x.cur)) : h('strong', { class: 'none' }, x.w('firstSale'))), c.tickets ? change : c.expected ? h('p', { class: 'hd' }, x.w('expectedToday', { d, m: x.u.m(c.expected.total) })) : null,
+  return h('section', { class: 'hero' }, glow(), h('div', { class: 'hl' }, h('h1', null, hi), h('div', { class: 'hn' }, h('small', null, x.w('salesToday')), c.tickets ? h('strong', null, x.u.n(c.total), h('span', null, x.cur)) : h('strong', { class: 'none' }, x.w('firstSale'))), c.tickets ? change : c.expected ? h('p', { class: 'hd' }, x.w('expectedToday', { d, m: x.u.m(c.expected.total) })) : null,
     c.tickets ? h('div', { class: 'hs' }, h('div', null, h('b', null, x.u.n(c.tickets)), h('small', null, x.w('ticketsS', { n: c.tickets }))), h('div', null, h('b', null, x.u.n(Math.round(c.avg))), h('small', null, x.w('perTicketS'))), c.expected ? h('div', null, h('b', null, '\u2248 ' + x.u.n(Math.round(c.expected.total / 10) * 10)), h('small', null, x.w('tonight'))) : null) : null), c.hours.length > 1 ? dayBars(c, x) : null);
 }
 /* La prochaine échéance, en grand ; les suivantes, en ligne. */
@@ -55,7 +56,7 @@ function begin(c, x) {
 }
 export function homeView(c, x) {
   const L = (c.rows || []).filter((r) => r.id !== 'yesterday' || r.level !== 'good');
-  return h('div', { class: 'home' }, hero(c, x), h('div', { class: 'cols' },
+  return h('div', { class: 'home' }, c.empty ? null : h('h1', { class: 'title' }, hail(x, c.now)), hero(c, x), h('div', { class: 'cols' },
     h('div', { class: 'colA' }, c.empty ? begin(c, x) : h('section', { class: 'look' }, h('h2', null, x.w('toLook'), L.length ? h('span', null, L.length) : null), L.length ? h('div', { class: 'card list' }, L.map((r, i) => signalRow(r, x, i === 0 && r.level === 'act'))) : h('div', { class: 'card calm' }, icon('check_circle'), x.w('allGood')))),
     h('div', { class: 'colB' }, c.empty && !c.regime ? null : dueCard(c, x), c.empty ? null : tiles(c, x), h('section', { class: 'asks' }, h('h2', null, x.w('askTitle')), h('div', null, starters(c, x.lang).map((s) => h('button', { type: 'button', onclick: () => x.run(s.name, s.args, s.label) }, icon(s.icon), h('span', null, s.label))))))));
 }

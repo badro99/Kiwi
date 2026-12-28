@@ -81,10 +81,10 @@ test('l’application : l’heure du téléphone se lit sur l’en-tête de Kiwi
   await d.in((root, app) => { app.stage.scrollTop = 500; }); await d.sees('clock', 'foncée', 'l’en-tête devient clair quand on descend'); await d.shot('app-scrolled-light'); await d.in((root, app) => { app.stage.scrollTop = 0; }); await d.sees('clock', 'claire', 'et reprend son vert en haut');
   await d.ask('combien hier ?'); await d.sees('clock', 'foncée', 'une réponse est sur papier clair'); await d.shot('app-talk-light');
   /* La colonne et la photo en grand sont sombres, même par-dessus le papier. */
-  await d.in((root, app) => { app.menu(true); }); await d.sees('clock', 'claire', 'sur la colonne'); await d.in((root, app) => { app.menu(false); }); await d.sees('clock', 'foncée'); await d.in((root, app) => { app.view_('data:image/gif;base64,R0lGODlhAQABAAAAACw='); }); await d.sees('clock', 'claire', 'sur la photo en grand'); await d.in((root, app) => { app.view_(); }); await d.sees('clock', 'foncée');
+  await d.in((root, app) => { app.menu(true); }); await d.sees('clock', 'foncée', 'sur la colonne, en papier'); await d.in((root, app) => { app.menu(false); }); await d.sees('clock', 'foncée'); await d.in((root, app) => { app.view_('data:image/gif;base64,R0lGODlhAQABAAAAACw='); }); await d.sees('clock', 'claire', 'sur la photo en grand'); await d.in((root, app) => { app.view_(); }); await d.sees('clock', 'foncée');
   await d.in((root, app) => { app.go('tax'); }); await d.settle(900); await d.sees('clock', 'claire', 'les impôts ont leur vert'); await d.shot('app-tax-light');
-  /* Sur une tablette, l'en-tête est sur le papier ; quand la colonne est là, c'est elle qui est sous l'heure. */
-  await p.setViewport({ width: 834, height: 1194, isMobile: true, hasTouch: true }); await d.sees('clock', 'foncée', 'tablette debout'); await p.setViewport({ width: 1194, height: 834, isMobile: true, hasTouch: true }); await d.sees('clock', 'claire', 'tablette couchée'); await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  /* Sur une tablette, l'en-tête et la colonne sont sur le papier. */
+  await p.setViewport({ width: 834, height: 1194, isMobile: true, hasTouch: true }); await d.sees('clock', 'foncée', 'tablette debout'); await p.setViewport({ width: 1194, height: 834, isMobile: true, hasTouch: true }); await d.sees('clock', 'foncée', 'tablette couchée'); await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await p.evaluate(() => { document.querySelector('kiwi-ai').close(); }); await d.down(); await d.sees('clock', 'foncée', 'le tableau de bord clair'); clean(d); await d.close();
 });
 

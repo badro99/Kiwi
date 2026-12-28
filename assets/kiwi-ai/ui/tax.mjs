@@ -2,7 +2,8 @@
  *
  * En haut, le prochain paiement et ceux des 45 jours qui viennent ; dessous, sa fiche ; à côté, toutes les dates.
  * « C'est déposé » (filing.mjs) fait avancer le haut et les dates sans toucher à la fiche, où l'on peut annuler. */
-import { h, icon } from './dom.mjs';
+import { h, icon, glow } from './dom.mjs';
+import { waitTax, pour } from './wait.mjs';
 import { cardFor } from './cards.mjs';
 import { big, btn } from './parts.mjs';
 import { timeline, before } from './cards-tax.mjs';
@@ -19,15 +20,15 @@ export function taxView(x) {
   const el = h('div', { class: 'taxes' }); let top = null, when = null, busy = 0;
   const dates = async () => (await x.call([{ name: 'taxes', args: { what: 'dates' } }]))[0];
   async function load(pick) {
-    if (pick && pick.ask) return interview(pick.ask, pick.id); const n = ++busy; el.classList.add('wait'); const D = await dates(); await x.lifted(); if (n !== busy) return;
+    if (pick && pick.ask) return interview(pick.ask, pick.id); const n = ++busy, blank = !el.querySelector('.hero.tx'); if (blank) el.replaceChildren(...waitTax(x)); el.classList.add('wait'); const D = await dates(); await x.lifted(); if (n !== busy) return;
     const c = D.card; if (D.ask === 'tax-profile-missing' || (c && (!c.regime || !(c.rows.length + c.filed.length)))) return interview();
     if (!c) { el.classList.remove('wait'); el.replaceChildren(h('div', { class: 'card calm' }, icon(D.ask === 'owner-only' ? 'lock' : 'cloud_off'), h('span', null, x.say('taxes', D)), btn(x.w('retry'), { cls: 'sm', onclick: () => load(pick) }))); return; }
     const rows = [...c.rows].sort(byDate), all = [...rows, ...c.filed.map((r) => ({ ...r, done: true }))], first = (pick && all.find((r) => r.id === pick.id)) || next(rows) || all[0], [main, year] = await fetchCard(first, { name: 'taxes', args: { what: 'year' } }); await x.lifted(); if (n !== busy) return;
     el.classList.remove('wait'); const slot = h('div', { class: 'slot' }, cardFor(main, x));
     const open = async (r) => { slot.classList.add('wait'); const [m] = await fetchCard(r); slot.classList.remove('wait'); if (m) slot.replaceChildren(cardFor(m, x)); slot.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); };
     x.refiled = async () => { if (!el.isConnected) return; const E = await dates(); await x.lifted(); if (E.card && el.isConnected && when) { const t = hero(E.card), w = calendar(E.card, open); top.replaceWith(t); when.replaceWith(w); top = t; when = w; } };
-    top = hero(c); when = calendar(c, open);
-    el.replaceChildren(top, h('div', { class: 'cols' }, h('div', { class: 'colA' }, c.left ? h('button', { type: 'button', class: 'card unfinished', onclick: () => interview() }, h('span', { class: 'ri' }, icon('checklist')), h('span', { class: 'rn' }, h('b', null, x.w('toFinish', { n: x.u.n(c.left) })), h('small', null, x.w('toFinishWhy'))), icon('chevron_right', 'flip')) : null, slot), h('div', { class: 'colB' }, when, year ? cardFor(year, x) : null, forBooks(x), btn(x.w('changeAnswers'), { ic: 'tune', cls: 'wide', onclick: () => interview() }))));
+    when = calendar(c, open);
+    pour(el, h('div', null, h('h1', { class: 'title' }, x.w('taxes')), hero(c), h('div', { class: 'cols' }, h('div', { class: 'colA' }, c.left ? h('button', { type: 'button', class: 'card unfinished', onclick: () => interview() }, h('span', { class: 'ri' }, icon('checklist')), h('span', { class: 'rn' }, h('b', null, x.w('toFinish', { n: x.u.n(c.left) })), h('small', null, x.w('toFinishWhy'))), icon('chevron_right', 'flip')) : null, slot), h('div', { class: 'colB' }, when, year ? cardFor(year, x) : null, forBooks(x), btn(x.w('changeAnswers'), { ic: 'tune', cls: 'wide', onclick: () => interview() })))), blank); top = el.querySelector('.hero');
   }
   /* La fiche d'une ligne : son calcul quand Kiwi en a un, sinon ce que c'est et quand. */
   async function fetchCard(r, ...more) {
@@ -38,7 +39,7 @@ export function taxView(x) {
   /* Le haut de la page : ce qui part dans les 45 jours, et le premier à payer. */
   function hero(c) {
     const rows = [...c.rows].sort(byDate), first = next(rows), soon = rows.filter((r) => r.amount && r.until <= addDays(x.today, 45)), sum = soon.reduce((t, r) => t + r.amount, 0);
-    return h('section', { class: 'hero tx' }, h('div', { class: 'glow' }), h('div', { class: 'hl' }, h('h1', null, x.w('taxes')), sum > 0 ? h('div', { class: 'hn' }, h('small', null, x.w(soon.some((r) => r.estimate) ? 'next45about' : 'next45')), h('strong', null, x.u.n(Math.round(sum)), h('span', null, x.cur))) : h('div', { class: 'hn' }, h('strong', { class: 'none' }, x.w(first ? 'nothing45' : 'allFiled'))),
+    return h('section', { class: 'hero tx' }, glow(), h('div', { class: 'hl' }, h('h1', null, x.w('taxes')), sum > 0 ? h('div', { class: 'hn' }, h('small', null, x.w(soon.some((r) => r.estimate) ? 'next45about' : 'next45')), h('strong', null, x.u.n(Math.round(sum)), h('span', null, x.cur))) : h('div', { class: 'hn' }, h('strong', { class: 'none' }, x.w(first ? 'nothing45' : 'allFiled'))),
       first ? h('p', { class: 'hd' }, before(first.until, x), ' ', h('span', { class: 'soft' }, first.amount ? x.w('nameIs', { a: x.u.name('due', first.kind), m: x.u.m(Math.round(first.amount)) }) : x.u.name('due', first.kind))) : null), coming(soon, x));
   }
   const calendar = (c, open) => h('section', { class: 'card tax' }, h('header', null, h('h3', null, x.w('datesTitle'))), timeline([...[...c.rows].sort(byDate).slice(0, 7), ...c.filed.map((r) => ({ ...r, done: true }))].sort(byDate), x, open));

@@ -4,7 +4,8 @@
  * « Je ne sais pas » est une vraie réponse : Kiwi dit ce que dit la loi ou la caisse, part là-dessus, et garde la
  * réponse « à confirmer ». Chaque réponse part aussitôt (op « tax », functions/api/agent/save.js) : on peut
  * s'arrêter au milieu et reprendre demain. Une fois fini, on retombe sur le résumé, dont chaque ligne se change. */
-import { h, icon, mark } from './dom.mjs';
+import { h, icon, glow } from './dom.mjs';
+import { waitTalk } from './wait.mjs';
 import { btn, cap } from './parts.mjs';
 import { cardFor } from './cards.mjs';
 import { before } from './cards-tax.mjs';
@@ -64,12 +65,12 @@ const nap = (ms) => new Promise((ok) => setTimeout(ok, ms)), LEAN = new Set(['va
 export function interview(x, onend, o = {}) {
   const el = h('section', { class: 'iv' }), S = { x, c: null, A: {}, D: null, mine: false, step: '', edit: false, papers: false, fresh: false }; let todo = {}, sending = null, bad = null, turn = 0;
   const back = h('button', { type: 'button', class: 'ib', 'aria-label': x.w('back'), onclick: () => goBack() }, icon('arrow_back')), segs = h('div', { class: 'ivp', 'aria-hidden': 'true' }), head = h('div', { class: 'ivq' }), pay = h('div', { class: 'ivn', role: 'status' }), body = h('div', { class: 'ivb' });
-  const top = h('div', { class: 'hero ivh' }, h('div', { class: 'glow' }), h('div', { class: 'ivt' }, back, segs), head, pay), live = () => el.isConnected;
+  const top = h('div', { class: 'hero ivh' }, glow(), h('div', { class: 'ivt' }, back, segs), head, pay), live = () => el.isConnected;
 
   /* ── ce que Kiwi sait, relu après chaque réponse ── */
   async function read() { const [p, d] = await x.call([{ name: 'taxes', args: { what: 'profile' } }, { name: 'taxes', args: { what: 'dates' } }]); if (!p.card) return p.ask || 'failed'; S.c = p.card; S.D = d.card || null; if (!Object.keys(todo).length) S.A = { ...p.card.answers }; return null; }
   async function start() {
-    el.replaceChildren(h('div', { class: 'hero ivh sk' }, h('div', { class: 'glow' }), mark('work xl'))); const err = await read(); await x.lifted();
+    el.classList.add('wait'); el.replaceChildren(...waitTalk()); const err = await read(); await x.lifted(); el.classList.remove('wait');
     if (err) { el.replaceChildren(h('div', { class: 'cols' }, h('div', { class: 'card calm' }, icon('cloud_off'), h('span', null, x.w(err === 'offline' ? 'offline' : err === 'owner-only' ? 'ownerOnly' : 'failed')), btn(x.w('retry'), { cls: 'sm', onclick: start })))); return; }
     el.replaceChildren(top, body); if (o.at && S.c.done && flow(S.A, S.c).includes(o.at)) { S.edit = true; show(o.at); } else show(missing({ ...S.c, answers: S.A })[0] || 'recap');
   }

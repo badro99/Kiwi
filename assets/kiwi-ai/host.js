@@ -10,7 +10,7 @@
  * localStorage.kiwiAi = 'classic' garde l'ancien partout, sans mise en ligne. */
 (function () {
   'use strict';
-  const APP = 'assets/kiwi-ai/kiwi-ai.js', PRINT = 'h9f0926366c', USED = 'kiwiAiUsed', SLOW = 15000; /* PRINT : écrite par tools/build-kiwi-ai.mjs */
+  const APP = 'assets/kiwi-ai/kiwi-ai.js', PRINT = 'h0357abe9c7', USED = 'kiwiAiUsed', SLOW = 15000; /* PRINT : écrite par tools/build-kiwi-ai.mjs */
   const html = document.documentElement, W = window;
   const mem = (k) => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } };
   const slug = () => { try { return String(W.KiwiCloudDoc.currentSlug() || ''); } catch (_) { return ''; } };
@@ -39,17 +39,26 @@
   const load = () => asked || (asked = get().catch((e) => { asked = null; throw e; }));
   /* Le doigt se pose : le fichier part avant que la page n'ait reçu le clic. */
   const DOORS = '[data-action="open-assistant"], .ai-btn, [data-kw-tab="ai"], .hai-input';
-  ['pointerdown', 'focusin'].forEach((type) => document.addEventListener(type, (e) => { if (!asked && e.target.closest && e.target.closest(DOORS) && can()) load().catch(() => {}); }, { capture: true, passive: true }));
+  /* La porte touchée en dernier : le grand vert de Kiwi AI en sort, et y retourne (ui/bloom.mjs). */
+  let door = null;
+  const spot = () => { const L = [door, ...document.querySelectorAll('.ai-btn, .kw-tab[data-kw-tab="ai"]')]; for (const d of L) { const r = d && d.isConnected && !d.closest('.hai-input') && d.getBoundingClientRect(); if (r && r.width && r.bottom > 0 && r.top < W.innerHeight) { const i = d.querySelector('.ai-btn-ico'); return { x: r.x, y: r.y, width: r.width, height: r.height, icon: i && i.getBoundingClientRect() }; } } return null; };
+  ['pointerdown', 'focusin'].forEach((type) => document.addEventListener(type, (e) => { const d = e.target.closest && e.target.closest(DOORS); if (!d) return; door = d; if (!asked && can()) load().catch(() => {}); }, { capture: true, passive: true }));
   /* Qui l'a déjà ouvert sur cet appareil l'aura d'avance ; les autres n'en paient pas le poids. */
   function early() { if (!mem(USED) || asked || !can() || (navigator.connection && navigator.connection.saveData)) return; const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'script'; l.href = address(); document.head.append(l); }
 
-  /* ── le voile : la page répond au doigt même quand le réseau traîne ── */
+  /* ── l'attente : le bouton touché va au milieu et y respire, le temps que le fichier arrive. Kiwi AI s'ouvre ensuite depuis là. ── */
+  const EASE = 'cubic-bezier(.32, .72, 0, 1)';
   function veil(cancel) {
-    const v = document.createElement('div'), g = document.createElement('div'), night = dark(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    v.style.cssText = `position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:${night ? '#04110C' : '#F7F5F0'}`; v.setAttribute('role', 'status'); v.setAttribute('aria-label', 'Kiwi AI'); v.dataset.kiwiAiVeil = '';
-    g.style.cssText = `width:220px;height:220px;border-radius:50%;background:radial-gradient(closest-side, ${night ? 'rgba(125,242,176,.34)' : 'rgba(11,110,79,.24)'}, transparent)`; v.append(g); v.addEventListener('click', cancel); document.body.append(v);
-    if (!calm && v.animate) { v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' }); g.animate([{ transform: 'scale(.82)', opacity: .5 }, { transform: 'scale(1.08)', opacity: 1 }], { duration: 900, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' }); }
-    return () => v.remove();
+    const v = document.createElement('div'), g = document.createElement('div'), b = spot(), sign = document.querySelector('.ai-btn-ico'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    v.style.cssText = `position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:${dark() ? '#04110C' : '#F7F5F0'}`; v.setAttribute('role', 'status'); v.setAttribute('aria-label', 'Kiwi AI'); v.dataset.kiwiAiVeil = '';
+    g.style.cssText = 'display:grid;place-items:center;width:88px;height:88px;border-radius:50%;background:linear-gradient(168deg,#0B6E4F,#053B2C 55%,#02261C);box-shadow:0 24px 50px -22px rgba(2,38,28,.8)';
+    if (sign) { const i = sign.cloneNode(true); i.removeAttribute('class'); i.style.cssText = 'width:26px;height:33px'; i.querySelectorAll('path').forEach((p, n) => { p.style.fill = n ? '#7DF2B0' : '#C9F6DC'; }); g.append(i); } v.append(g); v.addEventListener('click', cancel); document.body.append(v);
+    if (!calm && v.animate) {
+      v.animate([{ backgroundColor: 'transparent' }, {}], { duration: 260, easing: 'ease-out' });
+      if (b) g.animate([{ transform: `translate(${b.x + b.width / 2 - W.innerWidth / 2}px, ${b.y + b.height / 2 - W.innerHeight / 2}px) scale(${Math.min(1, b.height / 88)})` }, { transform: 'none' }], { duration: 520, easing: EASE });
+      g.animate([{ scale: 1 }, { scale: 1.07 }], { duration: 850, delay: 520, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' });
+    }
+    const off = () => v.remove(); off.orb = g; return off;
   }
 
   /* ── la touche Retour du téléphone : elle referme ce qui est ouvert dans Kiwi AI, le ramène à son accueil, puis le quitte ; jamais
@@ -112,7 +121,8 @@
     const n = ++opening; let off = null; const wait = setTimeout(() => { off = veil(() => { opening++; off(); }); }, 120);
     let kit = null; try { kit = await load(); } catch (_) { /* l'ancien prend le relais */ }
     clearTimeout(wait); if (n !== opening) return; if (!kit) { if (off) off(); return void classic(more.ask || ''); }
-    live = { overflow: html.style.overflow, tint: [], id: ++serial, at: 0, app: null }; live.app = kit.open({ ...facts(), ...more, onclose: closed }); if (off) off();
+    live = { overflow: html.style.overflow, tint: [], id: ++serial, at: 0, app: null }; let orb = off && off.orb;
+    live.app = kit.open({ ...facts(), ...more, onclose: closed, from: () => { const o = orb; orb = null; return o ? o.getBoundingClientRect() : spot(); } }); if (off) { off.orb.remove(); setTimeout(off, 420); } /* le fond reste dessous le temps que l'écran arrive */
     html.style.overflow = 'hidden'; live.tint = tint(dark() ? '#04110C' : '#F7F5F0'); deepen(); try { localStorage.setItem(USED, '1'); } catch (_) { /* rien */ } watch();
   }
   function facts() {

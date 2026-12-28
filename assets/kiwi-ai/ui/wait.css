@@ -1,0 +1,49 @@
+/* L'attente et l'arrivée (ui/wait.mjs). Passe après style.css. */
+.title { display: none; }
+.ph { display: inline-block; max-width: 100%; height: .62em; border-radius: .31em; background: currentColor; opacity: .12; vertical-align: middle; } .hn strong .ph { height: .7em; margin-block: .15em; font-size: 1em; border-radius: .16em; } .hd .ph { height: .9em; }
+.yet { pointer-events: none; } :is(.wait, .leaving) .ri { background: var(--fill2); } :is(.wait, .leaving) .ring { border-radius: 50%; box-shadow: 0 0 0 5px var(--fill2) inset; } .sig.yet .ph { max-width: 88%; } .hk.mute { visibility: hidden; } .tile { padding: 13px 8px 13px 16px; min-width: 0; } .tile + .tile { border-inline-start: 1px solid var(--line); }
+:is(.wait, .leaving) :is(.hc i, .dc i, .dc:first-child i) { background: rgba(255, 255, 255, .1); box-shadow: none; animation: none; }
+/* Une place vide n'apparaît que si l'on attend vraiment, puis elle respire. */
+.wait .yet { animation: hush .35s ease-out .09s backwards, breathe 1.1s ease-in-out .45s infinite alternate; } .wait .colB .yet { animation-delay: .16s, .7s; }
+@keyframes hush { from { opacity: 0; } } @keyframes breathe { to { opacity: .55; } }
+
+.leaving { position: absolute; z-index: 1; inset: 0; padding: inherit; display: inherit; grid-template-columns: inherit; gap: inherit; align-items: inherit; align-content: inherit; pointer-events: none; animation: gone .26s ease-in both; } .colA, .colB { position: relative; } .leaving * { animation: none !important; } .leaving .said { visibility: hidden; } .leaving .card, .leaving .tiles { border-color: transparent; background: none; box-shadow: none; } @keyframes gone { from { opacity: .85; } to { opacity: 0; } }
+
+/* L'ouverture : le fond d'abord, puis chaque partie, de haut en bas. */
+.k.enter { animation: hush .18s ease-out backwards; }
+.k.enter .cols, .k.enter .ivb, .k.enter:is([data-view="talk"], [data-view="memory"]) .view { animation: rise .5s var(--expo) .06s backwards; } .k.enter .ask { animation: lift .55s var(--expo) .1s backwards; }
+@keyframes lift { from { opacity: 0; transform: translateY(22px); } } @keyframes side { from { opacity: 0; transform: translateX(var(--from, -16px)); } }
+
+.hero { transition: box-shadow .3s ease-out; } .k.bloom .hero, .k.shut .hero { z-index: 3; box-shadow: none; } .k:is(.bloom, .shut) .top { z-index: 6; } .k:is(.bloom, .shut) .top .mark { transform-origin: center; will-change: transform; } .k:is(.bloom, .shut) .hero { will-change: transform, clip-path; } .k:is(.bloom, .shut) .glow { animation-play-state: paused; }
+.top .mark path { transition: fill .22s; } .k.bloom:not(.rest) .top .mk1, .k.shut .top .mk1 { fill: #C9F6DC; } .k.bloom:not(.rest) .top .mk2, .k.shut .top .mk2 { fill: #7DF2B0; } /* sur le vert, il est menthe ; sur le papier d'une tablette, il reprend sa couleur */
+/* Le bouton devient le grand vert (bloom.mjs, qui pose « ground » puis « rest ») : le fond vient sous lui, le reste quand il est presque posé. */
+.seed { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; pointer-events: none; } .seed .mark { width: 19px; height: 26px; }
+.k.bloom { background-color: transparent; } .k.bloom.ground { background-color: var(--bg); transition: background-color .2s ease-out; }
+.k.bloom:not(.rest) :is(.veil, .ask, .cols, .title), .k.bloom:not(.ground) .rail, .k.bloom:not(.rest) .hero > :not(.glow, .seed), .k.bloom:not(.rest) .top > :not(.brand), .k.bloom:not(.rest) .brand b { opacity: 0; }
+.k.bloom.rest .hero > :not(.glow, .seed), .k.bloom.rest .top > :not(.brand), .k.bloom.rest .brand b, .k.bloom.rest .veil { animation: hush .32s ease-out backwards; } .k.bloom.rest .cols, .k.bloom.rest .title { animation: rise .5s var(--expo) backwards; } .k.bloom.rest .ask { animation: lift .5s var(--expo) backwards; } .k.bloom.ground .rail { animation: hush .28s ease-out backwards; }
+.k.shut { background-color: transparent; transition: background-color .3s ease-out; } .k.shut :is(.veil, .ask, .cols, .title, .rail), .k.shut .top > :not(.brand), .k.shut .brand b, .k.shut .hero > :not(.glow, .seed) { opacity: 0; transition: opacity .11s ease-out; } .k.shut .stage { overflow: hidden; }
+
+/* Les chiffres arrivent : le montant, ce qu'il veut dire, puis le reste. Les cartes sont déjà là. */
+.came .hn strong { animation: clear .6s var(--expo) backwards; } .came .hd { animation: rise .5s var(--expo) .07s backwards; } .came .hs { animation: rise .5s var(--expo) .13s backwards; } .came .day { animation: hush .4s ease-out backwards; }
+.came .hero.empty > :not(.glow), .came .due > *, .came .tiles button, .came .asks button, .came .sig, .came .colB .card:not(.due) > *, .came .slot > * > * { animation: rise .5s var(--expo) var(--in, .1s) backwards; }
+.came :is(.sig, .tiles button, .asks button, .due > *):nth-child(2) { --in: .15s; } .came :is(.sig, .tiles button, .asks button, .due > *):nth-child(3) { --in: .2s; } .came :is(.sig, .asks button):nth-child(4) { --in: .25s; } .came :is(.sig, .asks button):nth-child(n+5) { --in: .3s; }
+@keyframes clear { from { opacity: 0; filter: blur(8px); transform: translateY(6px); } }
+/* Déjà vu : à jour, sans rejouer son entrée. */
+:is(.home, .taxes):not(.came) :is(.hc b, .hero .dc i) { animation: none; }
+
+/* Au doigt : le même calme, une lueur plus basse sous l'heure. */
+.glow { opacity: .78; } .blank .mark.xl { width: 44px; height: 60px; }
+/* Un téléphone court (iPhone pliant fermé) : le haut se serre, la première chose à faire se voit. */
+.hd { text-wrap: balance; }
+@media (max-width: 719px) and (max-height: 720px) { .hb { height: 54px; } .day { margin-top: 14px; } .hs { margin-top: 13px; } .hero:not(.ivh, .empty) { padding-block: calc(var(--safe-t) + 64px) 16px; } .cols { padding-top: 14px; } }
+
+@media (min-width: 720px) {
+  .k.enter .hero { animation: rise .5s var(--expo) backwards; }
+  .glow { opacity: .62; }
+}
+@media (min-width: 1100px) {
+  .title { display: block; height: 40px; margin: 22px 84px 20px; padding-inline: 6px 60px; font-size: 32px; line-height: 40px; font-weight: 600; letter-spacing: -.035em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .title:empty { display: none; } .title ~ .hero .hl > h1 { display: none; } .title ~ .hero .hn small { margin-top: 0; }
+  .k.enter .rail { animation: side .5s var(--expo) backwards; } .k.enter[dir="rtl"] .rail { --from: 16px; } .k.enter .title { animation: rise .5s var(--expo) backwards; } .k.enter .hero { animation-delay: .05s; } .k.enter .cols { animation-delay: .12s; } .k.enter .ask { animation-delay: .16s; }
+  [lang="ar"] .title { letter-spacing: 0; }
+}
+@media (min-width: 1100px) and (max-width: 1360px) { .title { margin-inline: 64px; } }
