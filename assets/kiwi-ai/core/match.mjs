@@ -6,7 +6,7 @@
 import { bones, loud, other, sense as senseOf, sounds, strip, tokens } from './read/names.mjs';
 import { ARABIC, letters, lev, norm } from './read/norm.mjs';
 
-export const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’'`]/g, ' ').replace(/\s+/g, ' ').trim();
+export const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/[’'`]/g, ' ').replace(/\s+/g, ' ').trim();
 const sense = (w) => senseOf(letters(w)), uniq = (l) => [...new Set(l.filter(Boolean))];
 
 /* ── la marchandise ── Chaque mot dit se retrouve sur la fiche, dans sa langue ou une autre, à une faute près. Un mot de trop qui

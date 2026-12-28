@@ -45,7 +45,7 @@ export const undoOf = (kind, x) => (st, on) => change(x, kind, back(st.rows || [
 /* Plusieurs prix d'un coup. Avec `head`, le total du mois suit ce qui est coché. */
 export function priceList(c, x, { rows, sub, note, undoLabel, again, head }) {
   const total = h('div', { class: 'tally' }), even = h('div', { class: 'tally' }), P = picks(c, x, rows, sub, (r) => chg(r, x), () => { A.redraw(); sum(); });
-  function sum() { const L = P.chosen(), v = L.reduce((t, r) => t + (r.effect || 0), 0); const e = head && breakEven(L); total.replaceChildren(...(head && L.length ? [gain(v, x), h('div', { class: 'under' }, x.w('perMonthSame'))] : [])); even.replaceChildren(...(e ? [evenNote(e.up, e.pct, x)] : [])); A.hidden = !L.length; }
+  function sum() { const L = P.chosen(), v = L.reduce((t, r) => t + (r.effect || 0), 0); const e = head && breakEven(L); total.replaceChildren(...(!head || !L.length ? [] : L.some((r) => r.q > 0) ? [gain(v, x), h('div', { class: 'under' }, x.w('perMonthSame'))] : [h('div', { class: 'big' }, x.u.n(L.length), h('span', { class: 'unit' }, x.w('itemsU', { n: L.length }))), h('div', { class: 'under' }, x.w('noneSold'))])); even.replaceChildren(...(e ? [evenNote(e.up, e.pct, x)] : [])); A.hidden = !L.length; }
   const A = act(c, x, { label: () => x.w('putPrices', { n: P.chosen().length }), run: (on) => change(x, 'price', P.chosen(), on), undo: undoOf('price', x), done: 'onTill', undoLabel, again, onstate: () => P.draw() }); sum();
   return [head ? total : null, P.list, head ? even : null, note || null, A];
 }

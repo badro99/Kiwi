@@ -83,7 +83,9 @@ export async function openPreview({ owner = true, now = NOW } = {}) {
       r.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8' });
       /* L'IA relit d'abord chaque phrase (functions/api/ai/chat.js). Ici elle dit comme les règles, ou rien quand elles n'ont pas compris :
        * ce qu'elle change et ce qu'elle coûte se vérifie dans kiwi-ai-reader-test.mjs. */
-      if (b.read === true) { const same = b.guess && b.guess.calls && b.guess.calls.length ? { calls: b.guess.calls, focus: null } : null; r.write(`data: ${JSON.stringify({ read: same })}\n\n`); if (b.keep === true || same) { r.write('data: {"done":{"calls":[],"turns":0}}\n\n'); return r.end(); } }
+      /* La relecture de sa propre réponse : contente, sauf si l'essai en décide autrement (P2.check). */
+      if (b.check) { r.write(`data: ${JSON.stringify({ check: P2.check ? P2.check(b) : { ok: true } })}\n\n`); r.write('data: {"done":{"calls":[],"turns":0}}\n\n'); return r.end(); }
+      if (b.read === true) { const same = P2.read ? P2.read(b) : b.guess && b.guess.calls && b.guess.calls.length ? { calls: b.guess.calls, focus: null } : null; r.write(`data: ${JSON.stringify({ read: same })}\n\n`); if (b.keep === true || same) { r.write('data: {"done":{"calls":[],"turns":0}}\n\n'); return r.end(); } }
       const shop = await openShop(L.env, b.merchant, { now }), people = { clients: [...await shop.clients(), ...await shop.debtors()].map((c) => c.name), team: (await shop.team()).members.map((m) => m.name) };
       try { await converse({ shop, W: (await words(shop)).card, people, owner, lang: b.lang, q: b.q, history: b.history || [], guess: b.guess, emit: (e) => r.write(`data: ${JSON.stringify(e)}\n\n`), look: (n, a) => lookup(shop, n, a, b.lang, { owner, may: async () => true }), run: async (m, p) => { P2.model.push({ q: b.q, body: JSON.stringify(p) }); return { stream: await play.f.run(m, p), model: m }; } }); } catch (e) { console.error('✗ chat', e.message); r.write('data: {"error":"failed"}\n\n'); } return r.end();
     }
@@ -112,7 +114,7 @@ export async function openPreview({ owner = true, now = NOW } = {}) {
     p.settle = async (ms = 900) => { await p.waitForFunction(() => { const r = document.querySelector('kiwi-ai').shadowRoot; return !r.querySelector('.mark.work, .wait:not(.shot)'); }, { timeout: 20000 }).catch(() => errors.push('toujours en attente')); await new Promise((s) => setTimeout(s, ms)); };
     await p.settle(1100); return p;
   }
-  return { base, chrome, page, L, till, env, MEDIA, reads, seen, voices, ears, sent: P2.sent, model: P2.model, aged: (n) => { P2.old = n; }, stop: async () => { await chrome.close(); srv.close(); } };
+  return { base, chrome, page, L, till, env, MEDIA, reads, seen, voices, ears, sent: P2.sent, model: P2.model, aged: (n) => { P2.old = n; }, checks: (fn) => { P2.check = fn; }, reads_: (fn) => { P2.read = fn; }, stop: async () => { await chrome.close(); srv.close(); } };
 }
 /* Les photos : [nom, réglages, geste] */
 export const SHOTS = [

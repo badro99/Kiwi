@@ -17,7 +17,7 @@ import { json } from '../../auth/_lib.js';
 import { aiDoor, bodyOf, lookup, LANGS } from '../agent/_door.js';
 import { openShop } from '../agent/_shop-data.js';
 import { converse, spent, busy, BRAIN, SPARE, MAX_TOKENS } from '../agent/_brain.js';
-import { reading } from '../agent/_reader.js';
+import { checking, reading } from '../agent/_reader.js';
 import { words } from '../../../assets/kiwi-ai/core/known.mjs';
 import { runAiWithGateway } from './_run.js';
 import { quotaOk, quotaBody, DAILY_CAPS } from './_quota.js';
@@ -68,6 +68,9 @@ export async function onRequestPost({ request, env: base, waitUntil }) {
       const past = history(b.history);
       if (b.read === true) {
         const last = past[past.length - 1]; let R = null;
+        /* check : { call, focus, said }, la réponse que cette lecture a donnée. Une panne ne la défait pas. */
+        const said = b.check && typeof b.check === 'object' && b.check.call && typeof b.check.call.name === 'string' ? b.check : null;
+        if (said) { let C = null; try { C = await checking({ shop, W, people, q, prev: last && last.calls.length ? last.calls[last.calls.length - 1] : null, call: said.call, focus: said.focus, said: said.said, run: (payload) => call(payload)(BRAIN), settle: (usage, payload) => settle(BRAIN, usage, payload) }); } catch (e) { if (state.denied || /neuron quota|parti/.test(String(e && e.message)) || !busy(e)) throw e; } send({ check: C || { ok: true } }); send({ done: { calls: [], turns: 0 } }); return; }
         try { R = await reading({ shop, W, people, q, prev: last && last.calls.length ? last.calls[last.calls.length - 1] : null, run: (payload) => call(payload)(BRAIN), settle: (usage, payload) => settle(BRAIN, usage, payload) }); } catch (e) { if (state.denied || /neuron quota|parti/.test(String(e && e.message)) || !busy(e)) throw e; }
         send({ read: R }); if (b.keep === true || (R && R.calls)) { send({ done: { calls: (R && R.calls) || [], turns: 0 } }); return; }
       }

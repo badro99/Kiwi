@@ -1,12 +1,13 @@
 /* Kiwi AI · la boutique elle-même : qui y travaille, qui est là, la carte, les horaires, la formule,
  * et ce qu'il devrait y avoir dans la caisse. Jamais un code, un téléphone ni un prix d'abonnement. */
 import { add, dow, span, DAYS, periodName } from './period.mjs';
-import { mad, readPeriod, Ask, fold } from './sales.mjs';
+import { mad, oneOf, readPeriod, Ask, fold } from './sales.mjs';
+import { crew } from './crew.mjs';
 import { goods } from './items.mjs';
 
 const WD = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], HM = /^([01]\d|2[0-4]):[0-5]\d$/;
 export const PLANS = { basic: 'Kiwi Basic', plus: 'Kiwi Plus', pro: 'Kiwi Pro', ultra: 'Kiwi Ultra', ultimate: 'Kiwi Ultimate' };
-export const INFO = ['staff', 'on_shift', 'menu', 'hours', 'plan', 'drawer'];
+export const INFO = ['staff', 'on_shift', 'menu', 'hours', 'plan', 'drawer', 'tables'];
 
 /* Les horaires d'un jour, comme la page publique les lit (functions/api/booking.js › periodsFor). */
 export function openOn(H, day) {
@@ -24,14 +25,26 @@ export function dayOf(shop, text) {
 const min = (t) => +t.slice(0, 2) * 60 + +t.slice(3);
 const live = (m, today) => (!m.until || m.until >= today) && (!m.from || m.from <= today);
 
+/* « Imane travaille aujourd'hui ? » : elle seule, ce jour-là. Pointée, prévue, ou ni l'un ni l'autre. */
+async function onDuty(shop, a, T, M, day, lang) {
+  const L = crew(T, a.person).filter((m) => M.includes(m)), who = oneOf(a.person, L.map((m) => m.name), 'person', () => new Ask('person-unknown', { asked: a.person, team: M.map((m) => m.first) })), m = L.find((x) => x.name === who), today = day === shop.today;
+  const C = day <= shop.today ? await shop.punches() : null, at = C ? C.at(m.id, day) : null, now = today ? (await shop.onShift()).rows.find((r) => r.id === m.id) : null, s = (T.shifts[m.id] || {})[day], plan = s && !s.off && HM.test(s.start) && HM.test(s.end) ? { from: s.start, to: s.end } : null;
+  return { facts: { person: m.name, day, weekday: DAYS[lang][dow(day)], when: today ? 'today' : day < shop.today ? 'past' : 'ahead', ...(now ? { working_since: shop.hm(now.since), ...(now.paused ? { on_break: true } : {}) } : at ? { came_at: at } : {}), ...(plan ? { planned: plan } : {}), ...(!now && !at && !plan ? { nothing: M.some((x) => (T.shifts[x.id] || {})[day]) || (C && M.some((x) => C.at(x.id, day))) ? 'not scheduled, did not clock in' : 'no schedule and no clock-in that day' } : {}) }, card: null };
+}
+/* Les tables assises en ce moment. */
+async function seated(shop, card) {
+  const L = shop.tables ? await shop.tables() : null; if (!L) throw new Ask('no-tables-here'); const rows = L.map((t) => ({ table: t.no, since: shop.hm(t.since), minutes: Math.max(0, Math.round((shop.now - t.since) / 6e4)), ordered: Math.round(t.total) }));
+  return { facts: { tables_occupied: rows.length, now: shop.hm(shop.now), ...(rows.length ? { ordered_so_far: rows.reduce((t, r) => t + r.ordered, 0), longest: rows[0], list: rows.slice(0, 20) } : {}) }, card: rows.length ? card({ hero: rows.length, tables: rows.slice(0, 40) }) : null };
+}
 export async function shopInfo(shop, a = {}, lang = 'fr') {
   const what = INFO.includes(a.what) ? a.what : 'staff', card = (x) => ({ type: 'shop', kind: what, ...x });
   if (what === 'plan') { const p = PLANS[String(shop.plan || '').toLowerCase()] || PLANS.basic; return { facts: { plan: p }, card: null }; }
+  if (what === 'tables') return seated(shop, card);
   if (what === 'staff' || what === 'on_shift') {
     const T = await shop.team(), M = T.members.filter((m) => live(m, shop.today)); if (!M.length) throw new Ask('no-team-yet');
     if (what === 'staff') { const rows = M.map((m) => ({ name: m.name, job: m.job })); return { facts: { people: M.length, team: rows }, card: card({ hero: M.length, rows: rows.map((r) => ({ name: r.name, sub: r.job })) }) }; }
     /* Un autre jour qu'aujourd'hui : le planning, s'il est rempli dans Équipe. */
-    const day = a.day ? readPeriod(shop, a.day).from : shop.today, C0 = day <= shop.today ? await shop.punches() : null, came = C0 ? M.map((m) => ({ name: m.name, job: m.job, at: C0.at(m.id, day) })).filter((x) => x.at).sort((x, y) => (x.at < y.at ? -1 : 1)) : [];
+    const day = a.day ? readPeriod(shop, a.day).from : shop.today; if (a.person) return onDuty(shop, a, T, M, day, lang); const C0 = day <= shop.today ? await shop.punches() : null, came = C0 ? M.map((m) => ({ name: m.name, job: m.job, at: C0.at(m.id, day) })).filter((x) => x.at).sort((x, y) => (x.at < y.at ? -1 : 1)) : [];
     if (day < shop.today && came.length) return { facts: { day, weekday: DAYS[lang][dow(day)], period: periodName({ from: day, to: day }, shop.today, lang), people: came.length, came: came.map(({ name, at }) => ({ name, at })) }, card: card({ hero: came.length, day, rows: came.map((x) => ({ name: x.name, sub: x.job, since: x.at })) }) };
     if (day !== shop.today) {
       const rows = M.map((m) => ({ m, s: (T.shifts[m.id] || {})[day] })).filter(({ s }) => s && !s.off && HM.test(s.start) && HM.test(s.end)).sort((x, y) => (x.s.start < y.s.start ? -1 : 1)).map(({ m, s }) => ({ name: m.name, from: s.start, to: s.end })), filled = M.some((m) => Object.keys(T.shifts[m.id] || {}).some((k) => k >= day));

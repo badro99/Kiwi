@@ -13,10 +13,10 @@ import { understand } from '../core/intent.mjs';
 import { answer, heldFrom, hint } from '../core/brain.mjs';
 import { offers, starters } from '../core/next.mjs';
 import { gesture, nod } from '../core/read/gesture.mjs';
-import { settle, holds } from '../core/read/both.mjs';
+import { doubtful, holds, recheck, settle } from '../core/read/both.mjs';
 
 /* Une question en retour qui porte une liste : chaque réponse devient un bouton. */
-const LIST = { 'several-items-match': 'which_one', 'which-person': 'team', 'person-unknown': 'team', 'which-supplier': 'suppliers', 'supplier-unknown': 'suppliers', 'nothing-to-order-from-them': 'others', 'client-unknown': ['near', 'who_owes'], 'category-unknown': 'categories', 'item-unknown': ['near', 'categories'], 'item-not-sold': 'near', 'expense-unknown': 'suppliers', 'too-many-items': 'categories', 'which-item': 'some_items' };
+const LIST = { 'several-items-match': 'which_one', 'which-person': 'team', 'person-unknown': 'team', 'which-supplier': 'suppliers', 'supplier-unknown': 'suppliers', 'nothing-to-order-from-them': 'others', 'client-unknown': ['near', 'who_owes'], 'category-unknown': 'categories', 'item-unknown': ['near', 'categories'], 'item-not-sold': 'near', 'ingredient-unknown': 'near', 'expense-unknown': 'suppliers', 'too-many-items': 'categories', 'which-item': 'some_items' };
 const SLOT = { change: 'items', message: 'to', customers: 'name', team: 'person', salary: 'person', file: 'person' }, FIELD = { suppliers: 'supplier', categories: 'category' };
 /* Le choix touché, à sa place dans la demande : un rayon remplace les articles ; un article de la carte se lit dans sa fiche. */
 function pickOne(one, field, v) {
@@ -81,18 +81,28 @@ export function asker(app) {
       run.a.rest(true); run.a.note(box); app.reveal(box); run.ctl.signal.addEventListener('abort', () => { box.remove(); ok(null); });
     });
   }
-  async function cloud(run, q, U, W) {
+  /* La réponse que l'IA seule a choisie, montrée à l'IA avant de l'être au patron. Pas de nouvelles en trois secondes : elle reste. */
+  async function sureOf(run, q, U, V, W) {
+    V.calls.forEach((c) => run.a.step(c.name)); const got = app.x.call(V.calls, V.lang), r = await answer(V, () => got), early = { key: JSON.stringify(V.calls), got }; if (gone(run) || !r.text || r.parts.some((p) => p.r.ask)) return { V, early };
+    let C = null; const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), SECOND); run.ctl.signal.addEventListener('abort', () => ctl.abort());
+    try { await streamChat(app.o, { lang: V.lang, q, history: run.T.said(), read: true, check: { call: V.calls[0], focus: V.focus || null, said: r.text } }, (e) => { if (e.check) C = e.check; }, ctl.signal); } catch (_) { /* elle reste */ } finally { clearTimeout(timer); }
+    return { V: recheck(U, V, C, W, run.T.prev), early };
+  }
+  /* deep : la relecture a dit que la réponse trouvée (spare) était à côté ; le grand modèle prend la question, et elle revient s'il ne peut pas. */
+  async function cloud(run, q, U, W, deep = false, spare = null) {
     const { a, T } = run, again = () => ask(q); if (!online()) { end(run); return a.fail('offline', again); }
     if (!U.sure) { const yes = await allowed(run); if (gone(run)) return; if (!yes) return alone(run, q, U, 'alone'); }
     /* La recherche des règles part en même temps que la relecture : si les deux disent pareil, la réponse est déjà là. */
-    const early = U.sure && !U.calls.some((c) => PREPARES.has(c.name)) ? { key: JSON.stringify(U.calls), got: app.x.call(U.calls, U.lang) } : null; if (U.sure) U.calls.forEach((c) => a.step(c.name));
-    let text = '', done = null, err = null, V = null, timer = 0; const got = [], ctl = new AbortController(), wait = (ms) => { clearTimeout(timer); timer = setTimeout(() => { err = 'busy'; ctl.abort(); }, ms); }; run.ctl.signal.addEventListener('abort', () => ctl.abort()); wait(U.sure ? SECOND : 75000);
+    const early = !deep && U.sure && !U.calls.some((c) => PREPARES.has(c.name)) ? { key: JSON.stringify(U.calls), got: app.x.call(U.calls, U.lang) } : null; if (U.sure && !deep) U.calls.forEach((c) => a.step(c.name));
+    let text = '', done = null, err = null, V = null, timer = 0; const got = [], ctl = new AbortController(), wait = (ms) => { clearTimeout(timer); timer = setTimeout(() => { err = 'busy'; ctl.abort(); }, ms); }; run.ctl.signal.addEventListener('abort', () => ctl.abort()); wait(U.sure && !deep ? SECOND : 75000);
     try {
-      await streamChat(app.o, { lang: U.lang, q, history: T.said(), guess: hint(U), read: true, keep: holds(U) }, (e) => {
+      await streamChat(app.o, deep ? { lang: U.lang, q, history: T.said() } : { lang: U.lang, q, history: T.said(), guess: hint(U), read: true, keep: holds(U) }, (e) => {
         if (gone(run) || ctl.signal.aborted) return; if ('read' in e) { const S = settle(U, e.read, W, run.T.prev); if (S.sure) { V = S; ctl.abort(); } else wait(75000); return; } if (e.step) a.step(e.step); if (e.reset) { text = ''; a.say(''); } if (e.text) { text += e.text; a.say(text); app.toEnd(a, true); } if (e.card) got.push({ name: e.name, args: e.args || {}, r: { card: e.card, facts: e.facts || {}, args: e.args || {} } }); if (e.done) done = e.done; if (e.error) err = e.error;
       }, ctl.signal);
     } catch (e) { if (gone(run)) return; if (!V) err = err || (e && e.name === 'NotAllowedError' ? 'refused' : online() ? 'failed' : 'offline'); } finally { clearTimeout(timer); }
-    if (gone(run)) return; if (V) return local(run, q, V, early, U.sure && V.by === 'ai' ? U : null); if (U.sure && !text.trim()) return local(run, q, U, early);
+    if (gone(run)) return; if (spare && !text.trim()) return local(run, q, spare);
+    if (V && doubtful(U, V)) { const X = await sureOf(run, q, U, V, W); if (gone(run)) return; if (X.V.sure) return local(run, q, X.V, X.early, U.sure ? U : null); return cloud(run, q, U, W, true, V); }
+    if (V) return local(run, q, V, early, U.sure && V.by === 'ai' ? U : null); if (U.sure && !text.trim()) return local(run, q, U, early);
     if (err === 'refused') return alone(run, q, U, 'alone'); if (err === 'quota') return alone(run, q, U, 'quotaOut');
     end(run); if (!done && !err) err = 'cut'; if (err && !text.trim()) return a.fail(err === 'busy' ? 'busyNow' : err === 'offline' ? 'offline' : 'aiFailed', again);
     /* Les recherches de l'IA servent à comprendre « et hier ? » juste après. */

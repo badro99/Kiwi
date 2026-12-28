@@ -1,7 +1,7 @@
 /* Kiwi AI · la fiche de la boutique : l'équipe, qui est là, la carte et ses prix, la semaine, la caisse. */
 import { h } from './dom.mjs';
 import { HOUR } from '../core/say/shop.mjs';
-import { big, box, cap, row, initials } from './parts.mjs';
+import { big, box, cap, few, row, initials } from './parts.mjs';
 import { rank } from './charts.mjs';
 
 const face = (name) => h('span', { class: 'ini' }, initials(name));
@@ -10,6 +10,10 @@ const KIND = {
   on_shift(c, x) {
     const t = HOUR[x.lang] || HOUR.fr, planned = c.rows.some((r) => r.from); if (!c.rows.length) return null;
     return box(x.w(planned ? 'plannedT' : 'onShiftT'), { x }, h('div', { class: 'rows' }, c.rows.map((r) => row({ ic: face(r.name), name: r.name, sub: r.paused ? x.w('onBreak') : r.sub, val: r.from ? `${t(r.from)} \u2013 ${t(r.to)}` : x.w('sinceH', { h: t(r.since) }) }))));
+  },
+  tables(c, x) {
+    const t = HOUR[x.lang] || HOUR.fr;
+    return box(x.w('tablesT'), { x }, h('div', { class: 'big' }, x.u.n(c.hero), h('span', { class: 'unit' }, x.w('tablesU', { n: c.hero }))), few(c.tables.map((r) => row({ ic: h('span', { class: 'ini' }, /\d/.test(r.table) && r.table.length < 4 ? r.table : initials(r.table)), name: /^\d/.test(r.table) ? x.w('tableN', { n: r.table }) : r.table, sub: x.w('sinceH', { h: t(r.since) }), val: r.ordered ? x.u.m(r.ordered) : null })), x, 8));
   },
   menu: (c, x) => box(x.w(c.retail ? 'catalogueT' : 'menuTitle'), { x }, h('div', { class: 'big' }, x.u.n(c.hero), h('span', { class: 'unit' }, x.w('itemsU', { n: c.hero }))), h('div', { class: 'fold' }, c.cats.map((g, i) => h('details', { open: i === 0 || c.cats.length === 1 }, h('summary', null, h('b', null, g.name || x.w('allItems')), h('span', null, x.u.n(g.items.length))), h('div', { class: 'rows' }, g.items.map((r) => row({ name: r.name, sub: r.on ? null : x.w('offSale'), val: x.u.mx(r.price), cls: r.on ? null : 'dim' }))))))),
   hours(c, x) {

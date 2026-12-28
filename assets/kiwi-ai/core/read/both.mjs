@@ -2,17 +2,19 @@
  *
  * Les règles (intent.mjs) lisent tout de suite et connaissent les réglages d'usage. L'IA (functions/api/agent/_reader.js) lit une
  * seconde plus tard, comprend mieux une tournure nouvelle et garde les détails. Aucune des deux ne calcule : la recherche compte, et
- * la phrase s'écrit avec ses vrais chiffres. Ici, trois gestes :
+ * la phrase s'écrit avec ses vrais chiffres. Ici, quatre gestes :
  *
  *   honest(R, U, W, prev)  ce que l'IA a ajouté sans que la phrase le dise, retiré (« aujourd'hui », « que l'an dernier »)
  *   complete(R, today)     ce que l'IA n'a pas dit, comme les règles l'auraient réglé (« à quelle heure » : les trente derniers jours)
+ *   mend(V, …)             ce que la phrase dit et que l'IA a laissé tomber : une date, un nom, un mot précis (mend.mjs)
  *   settle(U, R, W, prev)  → U avec la lecture retenue, et `by` : 'rules', 'ai', ou 'both' quand les deux disent la même chose */
 import { match } from '../match.mjs';
+import { mend, NOWISH, WEEK } from './mend.mjs';
 import { norm } from './norm.mjs';
 import { tokens } from './names.mjs';
 import { FILLER, WORDS, whole } from './words.mjs';
 
-export const WEEK = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+export { WEEK };
 const ONEDAY = /^(?:today|yesterday|tomorrow|last_\w+day|\d{4}-\d{2}-\d{2})$/, LONG = /year|months|quarter|^all$|^\d{4}$|q\d$/;
 const PER = { day: 'last_30_days', week: 'last_8_weeks', month: 'last_6_months' };
 /* Une réponse qui parle d'un mois entier ne se fait pas sur un mois commencé. */
@@ -27,7 +29,7 @@ const TIMEISH = /^(?:auj|ojd|tod|lyo|lyu|youm|lly|now|main|daba|mat|soi|mor|eve|
 export function honest(R, U, W, prev) {
   const { name, args } = R.calls[0], a = { ...args }, S = U.saw, was = prev && prev.calls && prev.calls[prev.calls.length - 1], kept = (k) => !!was && was.args && was.args[k] === a[k]; let focus = R.focus;
   if (S) {
-    if (/^(?:today|this_month)$/.test(a.period || '') && !S.periods.length && !kept('period') && !(U.odd || []).some((w) => TIMEISH.test(w))) delete a.period;
+    if (/^(?:today|this_month)$/.test(a.period || '') && !S.periods.length && !kept('period') && !(NOWISH.test(S.said || '') && !a.item && !a.category) && !(U.odd || []).some((w) => TIMEISH.test(w))) delete a.period;
     if (a.compare === 'last_year' && !S.year && !kept('compare')) a.compare = 'previous';
     if (name === 'profit' && focus === 'margin' && !S.margin) focus = null;
   }
@@ -79,13 +81,20 @@ const SAID = { goal: ['month'], owed: ['can_pay'] };
 export const HOLD = 0.4;
 export const holds = (U) => !!U.sure && (U.like == null || U.like >= HOLD);
 
+const WITHOUT = /(?:^| )(?:sans|hors|without|excluding|except|bla|بلا|بدون|من غير)(?: |$)/, VERSUS = /mieux|plus (?:que|fort)|moins (?:que|bien)|compare|contre| ou |than|better|versus| or |7sen|kter|wla|احسن|اكثر|ولا/, EARNS = /gagn|benef|rapport|marge|profit|earn|rbe7|reb7|ربح|نربح/;
 export function settle(U, R0, W, prev = null) {
   const today = W.today, vague = R0 && R0.calls && R0.calls[0] && R0.calls[0].name === 'how_to' && !R0.calls[0].args.topic, R = vague ? { think: true } : R0 && R0.calls && R0.calls.length ? honest(R0, U, W, prev) : R0;
   if (!R) return { ...U, by: 'rules' };
+  /* « et sans le matériel ? » : aucune recherche ne sait enlever ; le grand modèle, si */
+  if (R.calls && R.calls.length && !U.sure && WITHOUT.test((U.saw || {}).said || '')) return { ...U, sure: false, deep: true, by: 'ai' };
   if (R.think || R.other || !R.calls || !R.calls.length) return holds(U) ? { ...U, by: 'rules' } : { ...U, sure: false, deep: true, by: 'ai' };
   /* le 31 novembre n'existe pas : c'est la réponse, quoi qu'on ait lu d'autre */
   if (U.sure && (U.reply || U.focus === 'no_such_day')) return { ...U, by: 'rules' };
-  const V = complete(R, today), k = V.calls[0], mine = (U.calls || []).find((c) => c.name === k.name);
+  const V = mend(complete(R, today), { R, U, W, prev, today }), k = V.calls[0], mine = (U.calls || []).find((c) => c.name === k.name);
+  /* « le midi marche mieux que le soir ? » : deux moments de la journée, l'IA n'en dit qu'un */
+  if (U.sure && U.focus === 'day_parts' && VERSUS.test((U.saw || {}).said || '')) return { ...U, by: 'rules' };
+  /* « combien je gagne par jour ? » : ce qui reste, pas le ticket moyen */
+  if (U.sure && U.calls[0] && U.calls[0].name === 'profit' && R.calls[0].name === 'sales' && EARNS.test((U.saw || {}).said || '')) return { ...U, by: 'rules' };
   /* « combien j'ai vendu et qui a le plus vendu ? » : les règles ont trouvé les deux moitiés, l'IA une seule */
   if (U.sure && U.calls.length > 1 && mine) return { ...U, by: 'rules' };
   /* « envoie un rappel à Soufiane » : un message pour lui, pas un pense-bête pour soi */
@@ -101,4 +110,14 @@ export function settle(U, R0, W, prev = null) {
   }
   const { about, amount, focuses, doubt, maybe, deep, missed, odd, ...rest } = U; void about; void amount; void focuses; void doubt; void maybe; void deep; void missed; void odd;
   return { ...rest, reply: undefined, compose: undefined, calls: V.calls, focus: V.focus, ...(V.about != null ? { about: V.about } : {}), sure: true, conf: 0.9, by: 'ai' };
+}
+
+/* L'IA seule a décidé : sa réponse passe devant elle avant de s'afficher (functions/api/agent/_reader.js › checking). Pas quand les règles
+ * parlaient du même sujet, ni pour ce que le patron valide lui-même. */
+const APPROVED = new Set(['change', 'message', 'file', 'how_to', 'memory']);
+export const doubtful = (U, V) => V.by === 'ai' && !!V.sure && !V.reply && V.calls.length === 1 && !APPROVED.has(V.calls[0].name) && !(U.sure && U.calls.length === 1 && same(U.calls[0], V.calls[0]));
+/* Son avis : la réponse reste, une autre lecture la remplace, ou le grand modèle réfléchit. « Non », suivi de la même recherche : elle n'a pas mieux, lui peut-être. */
+export function recheck(U, V, C, W, prev = null) {
+  if (!C || C.ok) return V; const deep = { ...U, sure: false, deep: true, by: 'ai' }; if (!C.calls || !C.calls.length) return deep;
+  const N = settle({ ...U, sure: false }, C, W, prev); return !N.sure || N.calls.length !== 1 || (equal(N.calls[0], V.calls[0]) && (N.focus || null) === (V.focus || null)) ? deep : N;
 }

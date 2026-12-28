@@ -16,8 +16,16 @@ export function compose(name, r, lang, focus, about) {
   const L = focus ? lead(name, r, focus, lang, about) : null; if (L && L.only) return L.text;
   const base = say(name, r, lang); return L && L.text ? (L.keep === false ? L.text : `${L.text} ${base}`.trim()) : base;
 }
+/* La personne que la réponse vient de montrer : « et elle, elle achète quoi ? », « envoie-lui un message ». Un seul nom, ou le premier d'un classement ; jamais une liste. */
+function shownBy(p) {
+  const c = p && p.r && p.r.card, one = c && Array.isArray(c.rows) && c.rows[0]; if (!one || !one.name) return null;
+  if (p.name === 'sales' && p.args.by === 'seller' && p.args.order === 'best') return { who: one.name, as: 'team' };
+  if (p.name !== 'customers') return null;
+  return (c.type === 'clients' && /^(?:best|one)$/.test(c.kind || '') && c.hero == null) || (c.type === 'debts' && c.rows.length === 1) ? { who: one.name, as: 'client' } : null;
+}
 /* Le prix dit et le prix proposé : « oui, fais-le » et « et à 85 ? » les reprennent. Deux nombres, jamais la fiche. L'écran garde la même chose (ui/ask.mjs). */
 export function heldFrom(parts) {
+  const who = shownBy(parts[parts.length - 1]); if (who) return who;
   const p = parts[parts.length - 1], f = p && p.name === 'item' && p.r && p.r.facts; if (!f || !(f.price > 0)) return null;
   const to = f.advice ? f.advice.price_idea : f.what_if ? f.what_if.rounded : null; return to > 0 ? { price: f.price, to } : { price: f.price };
 }

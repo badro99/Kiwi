@@ -31,7 +31,8 @@ export const READ = `You read ONE message from the owner of a small shop in Moro
 
 Reply with one line of JSON, nothing else:
 {"tool":"sales","args":{"period":"today"},"ask":"tickets"}
-- args: only what the message says, every detail of it. Copy names as they are written. Never add a time, a name or an amount that is not in the message: when it says no time, give no period, not even today.
+- args: only what the message says, every detail of it. Copy names as they are written. Never add a time, a name or an amount that is not in the message: when it says no time, give no period, not even today. "là", "now", "so far", "daba" is a time: today.
+- A person or a product named in the message is always in args. With PREVIOUS, "he", "elle", "lui", "it", "en" is the one PREVIOUS names.
 - ask: the angle, only when one listed for that tool fits.
 - "Which X sells most" is by X with order best; "which sells least" is order worst.
 - PREVIOUS, when given, is the lookup that answered the message before. A MESSAGE that only continues it ("and yesterday?", "et le soir ?", "w b la carte?", "والبارح؟") repeats that lookup with the change. Any other MESSAGE ignores it.
@@ -39,10 +40,10 @@ Reply with one line of JSON, nothing else:
 - {"tool":"think"} when the message wants reasoning, two different lookups, a text to write, or holds a detail that no field of the tool can hold (two products, two people, a condition). Losing a detail in silence is the worst mistake.
 - {"tool":"other"} when it has nothing to do with running this shop.
 
-PERIOD is one of: today yesterday tomorrow this_week last_week next_week this_weekend last_weekend this_month last_month next_month rest_of_month this_quarter last_quarter this_year last_year last_7_days last_30_days last_3_months last_12_months all (since the beginning), or 2026-11, 2026-q4, 2026-11-15, 2026-11-01..2026-11-15.
+PERIOD is one of: today yesterday tomorrow this_week last_week next_week this_weekend last_weekend this_month last_month next_month rest_of_month this_quarter last_quarter this_year last_year last_monday last_tuesday last_wednesday last_thursday last_friday last_saturday last_sunday (that ONE past day: "how was saturday", "samedi on a fait combien") last_7_days last_30_days last_3_months last_12_months all (since the beginning), or 2026-11, 2026-q4, 2026-11-15, 2026-11-01..2026-11-15.
 
 TOOLS
-sales · what was sold, takings, tickets. period, compare (PERIOD, or last_year when it says a year), by (day week month hour weekday item category seller method channel ticket size color), item (one product), category (a family of products: drinks, dresses), seller, size, hours ("-12" before noon, "12-15" lunch, "18-" evening), days (one or two weekdays: ["friday","saturday"]), per (day week month: an average), channel (dine_in takeaway delivery online counter, or the app it names: glovo yassir kooul jumia; with by channel: its share of the sales), order (best worst quantity margin low_margin), limit. ask: tickets (how many customers or tickets), average (basket), units (how many pieces), hour (busiest hours), calm (quietest hours), weekday (best or worst day), two_days (one weekday against another), open_day (what closing one weekday costs), compare (more or less than before), refunds, discounts, tips, cash, card, season, ramadan
+sales · what was sold, takings, tickets. period, compare (PERIOD, or last_year when it says a year), by (day week month hour weekday item category seller method channel ticket size color), item (one product), category (a family of products: drinks, dresses), seller, size, hours ("-12" before noon, "12-15" lunch, "18-" evening), days (weekdays in general, "on fridays", "le samedi": ["friday"]), per (day week month: an average), channel (dine_in takeaway delivery online counter, or the app it names: glovo yassir kooul jumia; with by channel: its share of the sales), order (best worst quantity margin low_margin), limit. ask: tickets (how many customers or tickets), average (basket), units (how many pieces), hour (busiest hours), calm (quietest hours), weekday (best or worst day), two_days (one weekday against another), open_day (what closing one weekday costs), compare (more or less than before), refunds, discounts, tips, cash, card, season, ramadan
 why_changed · why sales rose or fell. period, against (PERIOD)
 item · one product: its price, its cost, what it earns the owner, or "what if I sell it at". item (or "all" with a category for a whole family), price, percent, add, ingredient, ingredient_price, target_margin_pct, earn. ask: price (raise or lower it?), margin (what the owner earns on it), cost, advice (which price to ask), how_many, clearance
 menu_review · what to remove, reprice or push. what (all remove reprice push)
@@ -54,14 +55,14 @@ owed · what the shop owes its suppliers. supplier, until (PERIOD)
 cheques · cheques given or received. what (given received), until, name
 cash_ahead · will there be enough money. until (PERIOD), cash_now. ask: bills (the list of what must be paid)
 team · hours, sales and cost of the staff. what (late overtime), period, person. ask: payroll (total wages), most_hours, cut (let somebody go)
-salary · net and gross pay, cost of hiring. net, gross, person, dependents, hire (true), job
+salary · net and gross pay, cost of hiring. net, gross, person, raise (how much more this person would get a month), dependents, hire (true), people (how many to hire), job
 cancellations · cancelled tickets. period, hours. ask: theft (is somebody stealing)
 customers · what (best lost new debts count today), name, period. ask: points, phone, visit (last visit), buys (what this person buys), loyal (who came back, do they come back), advice (how to bring them back)
 forecast · expected sales. period. ask: profit, tickets, staff (how many people to plan)
 goal · a sales goal. month (2027-01), amount, per (day week month). ask: progress (where am I, how close)
 taxes · THIS shop's own taxes, computed. what (vat auto_entrepreneur ceiling cnss dates income year flat minimum bill law_2027 profile), period, paid_on, with_vat, without_vat, turnover, about. ask: when (the deadline), recover (VAT to get back), forgot, next_year. What must be paid soon or before a day: dates. The tax on a whole year: income
 tax_rule · what the law says in general. topics (one to three of: ${TOPICS.map((t) => NAMED[t] || t).join(' ')})
-shop_info · what (hours menu staff on_shift drawer plan), day. hours: when the shop opens. staff: the list of employees. on_shift: who is working, who came, who is planned that day. drawer: cash in the till now. plan: the Kiwi subscription. ask: first (who came first, who opened), late (who is not here yet), pause
+shop_info · what (hours menu staff on_shift drawer plan tables), day, person. hours: when the shop opens. staff: the list of employees. on_shift: who is working, who came, who is planned that day. drawer: cash in the till now. tables: tables occupied now. plan: the Kiwi subscription. ask: first (who came first, who opened), late (who is not here yet), pause
 today_list · what needs attention today, ideas to earn more. ask: advice
 change · prepares a change. kind (price promo hide show expense pay owe goal reminder note), items (list), category, new_price, add, percent, amount, supplier, method, date (today tomorrow 2026-12-31), due, text
 message · prepares a WhatsApp message to somebody else. kind (supplier_order debt win_back client; debt: remind a customer of what they owe), to (a name), items (what to order; {"name","quantity","unit"} when a quantity is said), text
@@ -78,6 +79,10 @@ put 3 dh more on every juice → {"tool":"change","args":{"kind":"price","catego
 chnou li ma kaytba3ch → {"tool":"stock","args":{"what":"dead"}}
 j'ai payé le plombier 600 → {"tool":"change","args":{"kind":"expense","amount":600,"text":"plombier"}}
 fekkerni ghedda n3eyyet l mohami → {"tool":"change","args":{"kind":"reminder","text":"n3eyyet l mohami","date":"tomorrow"}}
+on est à combien là → {"tool":"sales","args":{"period":"today"}}
+pourquoi samedi c'était mou → {"tool":"why_changed","args":{"period":"last_saturday"}}
+Hamza il vient encore ? → {"tool":"customers","args":{"name":"Hamza"},"ask":"visit"}
+envoie le mois de mars au comptable → {"tool":"file","args":{"kind":"accountant","period":"2026-03"}}
 quelle couleur marche le mieux → {"tool":"sales","args":{"by":"color","order":"best"}}
 is sunday better than monday → {"tool":"sales","args":{"days":["sunday","monday"]},"ask":"two_days"}
 هل بقي لنا ما يكفي من السكر حتى الأحد → {"tool":"stock","args":{"item":"السكر","until":"this_weekend"}}
@@ -102,4 +107,16 @@ export const READING = { max_tokens: 160, temperature: 0, stream: true, stream_o
 export async function reading(/** @type {any} */ { shop, W, people = {}, q, prev = null, run, settle = () => {} }) {
   const mask = makeMask(people), p = prev && Object.prototype.hasOwnProperty.call(TOOLS, prev.name) ? { name: prev.name, args: mask.args(cleanArgs(prev.name, prev.args), TOOLS[prev.name].p) } : null, sent = { messages: ask(shop, W, mask.question(q), p), ...READING };
   const r = await read(await run(sent)); await settle(r.usage, sent); const /** @type {any} */ R = tidy(r.text); if (R && R.calls) R.calls = R.calls.map((c) => ({ name: c.name, args: mask.back(c.args) })); return R;
+}
+
+/* La lecture relue par elle-même : la phrase qu'elle a donnée répond-elle à la question ? Mesuré le 28 déc. 2026 sur 41 questions neuves :
+ * quand les règles et l'IA disent pareil, la réponse est juste ; les erreurs sont là où l'IA était seule, et devant sa propre phrase elle
+ * en reconnaît neuf sur onze. Cinq neurones de plus, seulement dans ce cas (both.mjs › doubtful).
+ *   → { ok: true }, ou une autre lecture (la même forme que reading) ; illisible : ok, on ne défait pas une réponse sans raison. */
+export const CHECK = (said) => `The shop's books answered: "${said}"\nIs that what the owner asked for? If yes, reply {"ok":true}. If it answers another question, reply with the right lookup, same format, or {"tool":"think"}.`;
+export async function checking(/** @type {any} */ { shop, W, people = {}, q, prev = null, call, focus = null, said, run, settle = () => {} }) {
+  const mask = makeMask(people), seal = (c) => (c && Object.prototype.hasOwnProperty.call(TOOLS, c.name) ? { name: c.name, args: mask.args(cleanArgs(c.name, c.args), TOOLS[c.name].p) } : null), p = seal(prev), k = seal(call); if (!k || !String(said || '').trim()) return { ok: true };
+  const sent = { messages: [...ask(shop, W, mask.question(q), p), { role: 'assistant', content: JSON.stringify({ tool: k.name, args: k.args, ...(typeof focus === 'string' && focus ? { ask: focus.slice(0, 20) } : {}) }) }, { role: 'user', content: CHECK(mask.facts(String(said).replace(/\*\*/g, '').replace(/\s+/g, ' ').slice(0, 280))) }], ...READING };
+  const r = await read(await run(sent)); await settle(r.usage, sent); if (/"ok"\s*:\s*true/.test(String(r.text))) return { ok: true };
+  const /** @type {any} */ R = tidy(r.text); if (!R) return { ok: true }; if (R.calls) R.calls = R.calls.map((c) => ({ name: c.name, args: mask.back(c.args) })); return R;
 }

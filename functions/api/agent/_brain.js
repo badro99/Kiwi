@@ -104,7 +104,7 @@ export async function converse(/** @type {any} */ { shop, W, people = {}, owner 
     break;
   }
   const good = results.filter((g) => !g.r.ask), useful = good.length ? good : results;
-  if (!shown.trim()) { shown = useful.slice(0, 2).map((g) => compose(g.name, g.r, lang)).filter(Boolean).join('\n\n'); if (shown) emit({ text: shown }); }
+  if (!shown.trim()) { shown = [...new Set(useful.slice(0, 2).map((g) => compose(g.name, g.r, lang)).filter(Boolean))].join('\n\n'); if (shown) emit({ text: shown }); }
   /* Les fiches : ce qui s'applique d'un geste d'abord, puis les deux dernières recherches utiles. */
   const act = good.filter((g) => g.r.card && KEEP.has(g.r.card.type)), rest = good.filter((g) => g.r.card && !KEEP.has(g.r.card.type) && !(early.length && good.length > early.length && early.some((c) => c.out === g))), cards = [...act, ...rest.slice(-CARDS)];
   for (const g of cards) emit({ card: g.r.card, name: g.name, args: g.args, facts: g.r.facts });

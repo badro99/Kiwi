@@ -29,6 +29,8 @@ const names = (a) => named(a).map((x) => x.name);
 const coin = (p) => (p < 20 ? Math.round(p * 2) / 2 : Math.round(p));
 const EVERY = /^(?:all|every ?thing|tout(?:e?s?)?|menu|carte|toute la carte|الكل|كلشي)$/i, MOST = 400, READ = 8;
 /* Les articles visés : ceux qu'on nomme, un rayon entier, ou toute la carte. Un nom inconnu n'est jamais « tout ». */
+/* fold : sans accents, en minuscules. */
+const ASLEEP = /(?:ne|n)? ?se vend(?:ent)? (?:pas|plus|mal)|invendus?|(?:qui )?dor(?:t|ment)|(?:ne )?(?:part|partent|sort|sortent|bouge|bougent|marche|marchent) (?:pas|plus|mal)|stock mort|(?:not|n t|doesn t|don t|isn t|aren t) (?:sell|selling|move|moving)|unsold|dead stock|slow mov|ma ?kay?t?ba3|ma ?kayt7err?ek|راكد|ما ?كي?ت?باع|ما ?كيتحرك|لا يباع|لا تباع/;
 function aimed(all, a) {
   const asked = names(a), some = (n) => all.slice(0, n).map((x) => x.name);
   if (!all.length) throw noItem(asked[0] || a.category || '', all);   // rien en vente encore : ni « tout », ni un rayon
@@ -51,11 +53,13 @@ export async function change(shop, a = {}, lang = 'fr') {
   if (a.kind === 'goal') return goalSet(shop, a, lang);
   if (a.kind === 'reminder' || a.kind === 'note') return remember(shop, a, lang);
   let why = null; if (a.ingredient && a.kind === 'price') { const k = await keepMargin(shop, a); a = { kind: 'price', items: k.items }; why = k.why; }
+  /* « −30 % sur ce qui ne se vend pas » : les articles qui dorment, ceux de la fiche « Ce qui dort ». */
+  const asked = names(a); if (asked.length === 1 && !a.category && ASLEEP.test(fold(asked[0])) && /^(?:promo|price|hide)$/.test(a.kind)) { const L = ((await stock(shop, { what: 'dead' }, lang)).facts || {}).sleeping || []; if (!L.length) throw new Ask('nothing-asleep'); a = { ...a, items: L.map((x) => x.item) }; }
   const T = aimed(await goods(shop, a.kind === 'show'), a), whole = { ...(typeof T.whole === 'string' ? { category: T.whole } : {}), ...(why ? { because: why } : {}) };
   if (T.loose && a.new_price != null) throw new Ask('several-items-match', { which_one: T.picked.slice(0, 8).map((x) => ({ name: x.name, price: x.price })) });
   if (T.picked.length > MOST) throw new Ask('too-many-items', { items: T.picked.length, categories: shelvesOf(T.picked) });
   /* « à partir de demain » : la caisse change au doigt, pas à une date. La réponse le dit, et propose un rappel. */
-  const r = await (a.kind === 'hide' || a.kind === 'show' ? onOff(shop, a, T, whole) : prices(shop, a, T, whole)), day = /^\d{4}-\d\d-\d\d$|^tomorrow$/.test(a.date || '') ? futureDay(shop, a.date) : null;
+  const r = await (a.kind === 'hide' || a.kind === 'show' ? onOff(shop, a, T, whole) : prices(shop, a, T, whole)), day = /^\d{4}-\d\d-\d\d$|^tomorrow$|^(?:this|next)_weekend$|^next_(?:week|month)$/.test(a.date || '') ? futureDay(shop, a.date) : null;
   return day && day > shop.today ? { ...r, facts: { ...r.facts, asked_for: periodName({ from: day, to: day }, shop.today, lang), asked_for_day: day, ...(a.kind === 'price' || a.kind === 'promo' ? { price_change: true } : {}), starts: 'at the tap, Kiwi cannot schedule it; offer a reminder for that day' } } : r;
 }
 /* Le poulet a augmenté : les prix de vente qui gardent la même marge, plat par plat. */
