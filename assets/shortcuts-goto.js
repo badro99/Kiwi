@@ -48,7 +48,8 @@
     const t = e.target;
     return !!(t && typeof t.matches === 'function' && t.matches('input, textarea, select, [contenteditable], [contenteditable] *'));
   };
-  const blocked = () => !!document.querySelector('.kp, .kb-overlay-backdrop, .kiwi-modal, [aria-modal="true"]');
+  /* kiwi-ai : ce qui s'y tape vient d'un champ que cette page ne voit pas (assets/kiwi-ai/ui/app.mjs) */
+  const blocked = () => !!document.querySelector('kiwi-ai, .kp, .kb-overlay-backdrop, .kiwi-modal, [aria-modal="true"]');
 
   let armed = 0;
   document.addEventListener('keydown', (e) => {

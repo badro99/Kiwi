@@ -52,7 +52,7 @@
     /* « Ajouter Karim ? » : les noms tapés à la caisse, proposés au patron après le chargement (le module attend et se tait hors d'une vraie session). */
     tillNewcomers: { dependencies: [], scripts: ['assets/till-newcomers.js?v=5'] },
     /* « G » puis une lettre, et la section « Aller à » de l'aide « ? ». */
-    goto: { dependencies: [], scripts: ['assets/shortcuts-goto.js?v=3'] },
+    goto: { dependencies: [], scripts: ['assets/shortcuts-goto.js?v=4'] },
     /* Cuisine › la vraie file en lecture seule pour un vrai restaurant (la démo garde son tableau). */
     /* Réservations › acompte reçu et confirmation WhatsApp : attend la page et ne touche à rien avant. */
     reservationsDeposit: { dependencies: [], scripts: ['assets/reservations-deposit.js?v=7'] },

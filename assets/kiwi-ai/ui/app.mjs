@@ -24,10 +24,13 @@ const TOUCH = ['pointerdown', 'pointerup', 'pointercancel'];
 /* Le signe dit déjà « Kiwi » : à côté, il ne reste que « AI ». Un lecteur d'écran entend le nom entier. */
 const brand = (cls) => h('span', { class: cls, role: 'img', 'aria-label': 'Kiwi AI' }, mark(), h('b', null, 'AI'));
 class KiwiAi extends HTMLElement {
-  constructor() { super(); this.root = this.attachShadow({ mode: 'open' }); this.mem = { talk: null }; this.shots = new Map(); this.asker = asker(this); this.keys = (e) => this.key(e); this.fits = () => this.fit(); this.held = []; this.finger = (e) => this.touched(e); }
+  constructor() { super(); this.root = this.attachShadow({ mode: 'open' }); this.mem = { talk: null }; this.shots = new Map(); this.asker = asker(this); this.keys = (e) => this.key(e); this.fits = () => this.fit(); this.held = []; this.finger = (e) => this.touched(e); this.addEventListener('keydown', (e) => e.stopPropagation()); }
+  /* Une touche tapée ici ne sort pas d'ici : vue du tableau de bord elle vient de <kiwi-ai>, pas d'un champ, et ses raccourcis la prenaient (E exportait,
+   * N ouvrait une vente, et la lettre se perdait). D'où l'arrêt à la sortie, ci-dessus ; et, le curseur nulle part, `key` arrête la lettre lui-même. */
+  mine(e) { return e.key && e.key.length === 1 && (e.target === document.body || e.target === document.documentElement) && document.elementFromPoint(innerWidth / 2, innerHeight / 2) === this; }
   /* Échap et Tab, où que soit le curseur : la page de derrière ne reprend jamais la main tant que Kiwi AI est ouvert. */
   key(e) {
-    if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); if (this.big) this.view_(); else if (this.voice.on()) this.voice.cancel(); else if (this.k.classList.contains('menu')) this.menu(false); else this.close(); return; } if (e.key !== 'Tab') return;
+    if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); if (this.big) this.view_(); else if (this.voice.on()) this.voice.cancel(); else if (this.k.classList.contains('menu')) this.menu(false); else this.close(); return; } if (this.mine(e)) return void e.stopPropagation(); if (e.key !== 'Tab') return;
     const L = [...this.root.querySelectorAll('button, input, select, textarea, a[href]')].filter((b) => !b.disabled && b.offsetWidth && getComputedStyle(b).visibility !== 'hidden'), at = this.root.activeElement, first = L[0], last = L[L.length - 1]; if (!first) return;
     if (!at || (e.shiftKey ? at === first : at === last)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
   }
