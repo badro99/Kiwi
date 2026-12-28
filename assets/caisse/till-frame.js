@@ -573,15 +573,46 @@
       $('#split-modal').classList.remove('is-open');
       splitState.flow = null;
       tillKitShareMap = null;
-      tillKitSplitKey = tillKitBillKey();
+      tillKitSplitKey = tillKitBillKey(); tillKitSplitSeen = '';
       const pane = window.KiwiTillFrame.openPane('split', { bill: tillKitSplitBill(), paidShares: [], parts: null });
       /* A new split starts from the shipped defaults (covers at the table). */
       if (pane && pane.fresh) pane.fresh(splitState.numParts);
     }
+    /* The bill moved under the open split: a discount approved after « Diviser »
+       was touched, a dish the waiter's phone added. The pane kept the old total,
+       and the tap on « Encaisser la part 1 » crashed on a split the sync had just
+       dropped, every time (Jon's Burgers, 27 Dec 2026: 119 MAD on screen, 95,20
+       due). The pane takes the new bill, the dishes given out stay where they are,
+       and the cashier reads the new amount before taking it. */
+    let tillKitSplitSeen = '';
+    function tillKitSplitMoved() {
+      const sp = window.KiwiTillFrame.pane && window.KiwiTillFrame.pane('split');
+      if (!sp || sp.hidden || tillKitShare || tenderInFlight || tillKitSplitKey !== tillKitBillKey()) return false;
+      const vrap = mode === 'vrap', id = vrap ? null : selectedId;
+      const lines = vrap ? cart.map(c => ({ name: lineLabel(c), qty: c.qty, total: c.price * c.qty })) : (tables[id] ? generateOrder(id, tables[id]) : []);
+      if (!lines.length) return false;
+      const gross = money(lines.reduce((s, l) => s + l.total, 0)), total = money(gross - (vrap ? vrapDiscountAmount(gross) : discountAmountFor(id, gross)));
+      const sig = (list) => JSON.stringify((list || []).map(l => [l.name, l.qty, minor(l.total)]));
+      const set = tillKitFlowHere();   /* already set up: only its total is synced (syncSplitToBill) */
+      if (minor(total) === minor(splitState.total) && (set || sig(lines) === sig(splitState.sourceLines))) return false;
+      const seen = tillKitSplitKey + minor(total) + sig(lines);
+      if (seen === tillKitSplitSeen) return false;
+      tillKitSplitSeen = seen;
+      if (set) { if (!tillKitLockedSplit()) tillKitOpenSplit(); }
+      else {
+        openSplitModal(id);
+        $('#split-modal').classList.remove('is-open');
+        splitState.flow = null;
+        if (minor(total) > 0) window.KiwiTillFrame.openPane('split', { bill: tillKitSplitBill(), paidShares: [], parts: null });
+        else window.KiwiTillFrame.closePane('split');   /* offered whole: nothing left to share */
+      }
+      toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('L’addition a changé · à encaisser') + ' : ' + fmtMADcents(total));
+      return true;
+    }
     /* The plan on the pane becomes the shipped flow (launchSplitFlow, its
        guards and messages). Returns the part each kit share became. */
     function tillKitLaunchSplit() {
-      const plan = window.KiwiTillFrame.pane('split').plan();
+      const pane = window.KiwiTillFrame.pane('split'), plan = pane.plan(), rows = pane.bill && pane.bill.lines;
       splitState.tipMode = '0';
       splitState.customTipPct = 0;
       if (plan.mode === 'equal') { splitState.splitMode = 'egal'; splitState.numParts = plan.n; }
@@ -592,6 +623,7 @@
         splitState.numConvives = plan.n;
         splitState.perConvive = {};
         Object.entries(plan.assign).forEach(([row, s]) => {
+          if (rows && !rows.some(l => String(l.id) === row)) return;   /* a dish taken off since */
           const cut = row.lastIndexOf('#'), name = cut > 0 ? row.slice(0, cut) : row, info = splitState.itemTotals[name];
           if (!info || !s) return;
           const cart = (splitState.perConvive[s] = splitState.perConvive[s] || {});
@@ -608,6 +640,7 @@
       return map;
     }
     function tillKitPayShare(n) {
+      if (tillKitSplitMoved()) return;
       let idx;
       if (!tillKitFlowHere()) {
         const map = tillKitLaunchSplit();
@@ -618,6 +651,7 @@
         if (!tillKitShareMap) tillKitLockedSplit();
         idx = tillKitShareMap[n];
       }
+      if (!splitState.flow) { tillKitOpenSplit(); return; }   /* never a dead button: the split starts again on the bill as it is */
       const part = idx == null ? null : splitState.flow.parts[idx];
       if (!part || part.paid) return;
       try { window.dispatchEvent(new CustomEvent('kiwi:sale-activity')); } catch (_) {}
@@ -629,6 +663,7 @@
     }
     /* « Enregistrer le partage » : the shares are set, nothing is taken. */
     function tillKitSaveSplit() {
+      if (tillKitSplitMoved()) return;
       if (!tillKitFlowHere() && !tillKitLaunchSplit()) return;
       const t = !splitState.isVrap && tables[splitState.tableId];
       if (t && t.status !== 'khlass') { tableSettlement().project(t, { status: 'bgha-ykhlass' }); refreshTableNode(splitState.tableId); }
@@ -718,8 +753,14 @@
       }
       Object.assign(remiseState, { target: tg.target, tableId: tg.tableId, gross: tg.gross,
         kind: v.mode === 'amount' ? 'amount' : 'pct', value: Number(v.value) || 0, reason: (v.reason === 'preset' && v.presetName) || TILL_KIT_REASON[v.reason] || 'Autre' });
+      /* A manager on shift types no code: the server is asked behind the scenes and
+         the panel used to vanish meanwhile, with nothing on screen. It now stays, its
+         button turning, until the discount is on the bill or the code pad opens. */
+      const pane = window.KiwiTillFrame.pane('discount');
+      const done = () => { document.removeEventListener('kiwi:approval-open', done); if (pane && pane.waiting) { pane.waiting = false; window.KiwiTillFrame.closePane('discount'); } };
+      const asked = applyRemise(done);
+      if (asked === 'shift' && pane) { pane.waiting = true; document.addEventListener('kiwi:approval-open', done); return; }
       window.KiwiTillFrame.closePane('discount');
-      applyRemise();
       tillKitPaint();
     }
 
@@ -1402,6 +1443,7 @@
         tillKitShareMap = null;
         if (!tillKitFlowHere()) cashAmountOverride = null;
       }
+      tillKitSplitMoved();
       const dealt = globalThis.KiwiCaisseDeals ? globalThis.KiwiCaisseDeals.bill : (b) => b;   /* « Promotions −45 MAD » au-dessus du total */
       tillKitBillMoved();
       const bill = dealt(tillKitBill(), (mode !== 'vrap' && selectedId) ? (tableOrders[selectedId] || []) : cart);

@@ -1249,7 +1249,7 @@
       '.it{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding-block:8px;box-shadow:inset 0 -1px 0 var(--k-line)}.it .nm{display:flex;flex-direction:column;gap:2px;min-width:0}.it .k-chips{grid-column:1/-1}'
   });
 
-  /* ── <k-discount> .bill {total} .policy {configured, percentages} ──────── */
+  /* ── <k-discount> .bill {total} .policy {configured, percentages} .waiting (the server is asked: Apply turns) ── */
   var REASONS = [['commercial', 'discount.reason.commercial'], ['loyal-customer', 'discount.reason.loyal'], ['kitchen-error', 'discount.reason.kitchen'], ['other', 'reason.other']];
   var KDiscount = K.make({
     setup: function () {
@@ -1291,7 +1291,7 @@
       this.__text = cur && cur.value ? String(cur.value) : '';
       this.__reason = (cur && cur.reason) || null;
       this.__has = !!cur;
-      this.__preset = -1;
+      this.__preset = -1; this.__waiting = false;
       if (!quiet) this.render();
     },
     /* The owner's named discounts (.policy.presets [{name, pct}]): when there
@@ -1317,7 +1317,7 @@
           '<div data-presets>' + C.chip.group({ options: presets.map(function (x, i) { return { value: String(i), label: x.name + ' · ' + pctText(x.pct) }; }), value: on, label: t('discount.title') }) + '</div>' +
           (okNamed ? '<p class="k-callout pv">' + th('discount.preview', { pct: pctText(pick.pct), amount: money(amt), total: money(fromCents(cents(b.total) - cents(amt))) }) + '</p>' : '') +
           '<p class="k-foot k-ink2">' + th('discount.manager') + '</p>' +
-          C.button.render({ variant: 'primary', size: 'L', full: true, id: 'ap', attrs: ' data-w="apply"', label: t('discount.apply', { amount: money(amt) }), disabled: !okNamed }) +
+          C.button.render({ variant: 'primary', size: 'L', full: true, id: 'ap', attrs: ' data-w="apply"', label: t('discount.apply', { amount: money(amt) }), disabled: !okNamed, loading: !!this.waiting, spinning: !!this.waiting }) +
           (this.__has ? C.button.render({ variant: 'secondary', size: 'L', full: true, id: 'rm', attrs: ' data-w="remove"', label: t('discount.remove') }) : '') + '</div>';
         return;
       }
@@ -1332,13 +1332,13 @@
         (v ? '<p class="k-callout pv">' + th('discount.preview', { pct: pctText(b.total ? Math.round(amt / b.total * 1000) / 10 : 0), amount: money(amt), total: money(newTotal) }) + '</p>' : '') +
         (err ? '<p class="k-foot er" role="status">' + esc(err) + '</p>' : '') +
         '<p class="k-foot k-ink2">' + th('discount.manager') + '</p>' +
-        C.button.render({ variant: 'primary', size: 'L', full: true, id: 'ap', attrs: ' data-w="apply"', label: t('discount.apply', { amount: money(amt) }), disabled: !ready }) +
+        C.button.render({ variant: 'primary', size: 'L', full: true, id: 'ap', attrs: ' data-w="apply"', label: t('discount.apply', { amount: money(amt) }), disabled: !ready, loading: !!this.waiting, spinning: !!this.waiting }) +
         (this.__has ? C.button.render({ variant: 'secondary', size: 'L', full: true, id: 'rm', attrs: ' data-w="remove"', label: t('discount.remove') }) : '') + '</div>';
       this.$('#mode').options = [{ value: 'percent', label: t('discount.percent') }, { value: 'amount', label: t('discount.amount') }];
     }
   });
   K.define('k-discount', KDiscount, {
-    props: ['bill', 'policy'],
+    props: ['bill', 'policy', 'waiting'],
     css: C.button.css + C.chip.css + C.keypad.css + ':host{display:block}.hd{display:flex;align-items:center;gap:4px;margin-inline-start:-12px}.dc{display:flex;flex-direction:column;gap:12px}.ti,.disp,.pv{margin:0}.er{margin:0;color:var(--k-danger)}' +
       /* Presets as an even grid: six percentages wrapped to five and a lone « 100 % »,
          four reasons to three and a lone « Autre » (UI pass, 2026-12-06). */

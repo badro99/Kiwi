@@ -512,8 +512,8 @@
     "sha": "fc09206b5457d171"
   },
   "assets/caisse/discounts.js": {
-    "v": "19",
-    "sha": "cd5cfbb68e719724"
+    "v": "20",
+    "sha": "d4180e1ee07d12af"
   },
   "assets/caisse/dish-words.js": {
     "v": "1",
@@ -568,8 +568,8 @@
     "sha": "86decc5962d1a3d7"
   },
   "assets/caisse/settings.js": {
-    "v": "10",
-    "sha": "527f79073d4f07e1"
+    "v": "11",
+    "sha": "3b552f0662aa8a2e"
   },
   "assets/caisse/shift.js": {
     "v": "8",
@@ -588,8 +588,8 @@
     "sha": "4e87a6fa79ae9f90"
   },
   "assets/caisse/till-frame.js": {
-    "v": "84",
-    "sha": "de4786e5a5b5cb00"
+    "v": "85",
+    "sha": "d6b14898cef70bc3"
   },
   "assets/caisse/two-tills.js": {
     "v": "7",
@@ -1680,8 +1680,8 @@
     "sha": "2db287699b7b92f3"
   },
   "assets/kit/till.js": {
-    "v": "85",
-    "sha": "4ae1907479d9e078"
+    "v": "86",
+    "sha": "2ce5c10fbe210788"
   },
   "assets/kit/tokens-2027.css": {
     "v": "5",

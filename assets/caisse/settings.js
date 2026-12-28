@@ -38,7 +38,7 @@
     /* opts : voir requireTillOperator (onCancel surtout : une promesse qui attend
        l'approbation doit pouvoir se défaire si le pavé se ferme sans elle). */
     function requireManager(actionLabel, onApprove, authContext, opts) {
-      openAuthorization(actionLabel, onApprove, 'manager', authContext, opts);
+      return openAuthorization(actionLabel, onApprove, 'manager', authContext, opts);
     }
 
     
@@ -111,7 +111,7 @@
       }, () => {
         nextAuthAct = act ? { act, at: Date.now() } : null;
         openAuthorization(actionLabel, asked.onApprove, access, asked.authContext, Object.assign({}, asked.opts, { noShift: true }));
-      }, act)) return;
+      }, act)) return 'shift';
       /* kiwiSkin2027:till · the approval on the kit's pad (assets/kit/till-pin.js).
          Every approval, at both levels, joins the authorization log with the
          identity, the verdict and, for a verdict read from a row, provenAt. */

@@ -132,7 +132,7 @@ for (const [label, file] of [['boutique', 'assets/pos-boutique.js'], ['maison', 
 
 console.log('■ pavé responsable, pages et fiche client');
 const caisse = caisseTestSource(read('kiwi-caisse.html'));
-ok(/function requireManager\(actionLabel, onApprove, authContext, opts\) \{\s*(?:\/\*[\s\S]*?\*\/\s*)?openAuthorization\(actionLabel, onApprove, 'manager', authContext, opts\);/.test(caisse),
+ok(/function requireManager\(actionLabel, onApprove, authContext, opts\) \{\s*(?:\/\*[\s\S]*?\*\/\s*)?(?:return )?openAuthorization\(actionLabel, onApprove, 'manager', authContext, opts\);/.test(caisse),
   'requireManager transmet ses options (onCancel) au pavé');
 const pages = read('assets/pages-pro/boutique-promos-returns.js'); // section retours, chargée au premier usage
 ok(/liveCreditsOwnerSlug !== slug\) \{ liveCredits = \[\]/.test(pages)

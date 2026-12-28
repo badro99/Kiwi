@@ -122,7 +122,8 @@
     }
     function closeRemiseModal() { remiseModal.classList.remove('is-open'); }
 
-    function applyRemise() {
+    /* `done` runs once the approval has answered; returns 'shift' while the server is asked without a code pad. */
+    function applyRemise(done) {
       const target = remiseState.target;
       const targetTableId = remiseState.tableId;
       const targetKind = remiseState.kind;
@@ -143,7 +144,8 @@
       const own = cashierDiscountOn();
       const author = () => String((!own && window.KiwiCaissePairing?.lastManager?.()?.id) || currentCashier?.id || '').slice(0, 96);
       if (!own) window.KiwiAuthAct?.(targetKind === 'pct' ? { kind: 'discount', key: 'act.discount.pct', args: { pct: `${targetValue}\u202f%` }, pct: Number(targetValue) } : { kind: 'discount', key: 'act.discount.amount', args: { amount: fmtMAD(cut) }, amountCents: Math.round(cut * 100) });
-      (own ? (_label, run) => run() : requireManager)("Remise sur l'addition", () => {
+      return (own ? (_label, run) => run() : requireManager)("Remise sur l'addition", () => {
+        if (typeof done === 'function') done();
         if (target === 'vrap') {
           const gross = cart.reduce((s, l) => s + l.price * l.qty, 0);
           let amount = targetKind === 'pct'
