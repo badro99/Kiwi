@@ -1,8 +1,8 @@
 /* L'attente et l'arrivée (ui/wait.mjs). Passe après style.css. */
 .title { display: none; }
 .ph { display: inline-block; max-width: 100%; height: .62em; border-radius: .31em; background: currentColor; opacity: .12; vertical-align: middle; } .hn strong .ph { height: .7em; margin-block: .15em; font-size: 1em; border-radius: .16em; } .hd .ph { height: .9em; }
-.yet { pointer-events: none; } :is(.wait, .leaving) .ri { background: var(--fill2); } :is(.wait, .leaving) .ring { border-radius: 50%; box-shadow: 0 0 0 5px var(--fill2) inset; } .sig.yet .ph { max-width: 88%; } .hk.mute { visibility: hidden; } .tile { padding: 13px 8px 13px 16px; min-width: 0; } .tile + .tile { border-inline-start: 1px solid var(--line); }
-:is(.wait, .leaving) :is(.hc i, .dc i, .dc:first-child i) { background: rgba(255, 255, 255, .1); box-shadow: none; animation: none; }
+.yet { pointer-events: none; } .wait .colA, .wait .colB, .wait .opts { grid-template-columns: minmax(0, 1fr); } .wait .opt .rn { flex: 1; min-width: 0; } .wait .ri, .leaving .ri { background: var(--fill2); } .wait .ring, .leaving .ring { border-radius: 50%; box-shadow: 0 0 0 5px var(--fill2) inset; } .sig.yet .ph { max-width: 88%; } .hk.mute { visibility: hidden; } .tile { padding: 13px 8px 13px 16px; min-width: 0; } .tile + .tile { border-inline-start: 1px solid var(--line); }
+.wait .hc i, .leaving .hc i, .wait .dc i, .leaving .dc i, .wait .dc:first-child i, .leaving .dc:first-child i { background: rgba(255, 255, 255, .1); box-shadow: none; animation: none; }
 /* Une place vide n'apparaît que si l'on attend vraiment, puis elle respire. */
 .wait .yet { animation: hush .35s ease-out .09s backwards, breathe 1.1s ease-in-out .45s infinite alternate; } .wait .colB .yet { animation-delay: .16s, .7s; }
 @keyframes hush { from { opacity: 0; } } @keyframes breathe { to { opacity: .55; } }
@@ -19,20 +19,20 @@
 /* Le bouton devient le grand vert (bloom.mjs, qui pose « ground » puis « landing ») : le fond vient sous lui, le reste quand il est presque posé. */
 .seed { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; pointer-events: none; } .seed .mark { width: 19px; height: 26px; }
 .k.bloom { background-color: transparent; } .k.bloom.ground { background-color: var(--bg); transition: background-color .2s ease-out; }
-.k.bloom:not(.landing) :is(.veil, .ask, .cols, .title), .k.bloom:not(.ground) .rail, .k.bloom:not(.landing) .hero > :not(.glow, .seed), .k.bloom:not(.landing) .top > :not(.brand), .k.bloom:not(.landing) .brand b { opacity: .001; }
+.k.bloom:not(.landing) .veil, .k.bloom:not(.landing) .ask, .k.bloom:not(.landing) .cols, .k.bloom:not(.landing) .title, .k.bloom:not(.ground) .rail, .k.bloom:not(.landing) .hero > :not(.glow, .seed), .k.bloom:not(.landing) .top > :not(.brand), .k.bloom:not(.landing) .brand b { opacity: .001; }
 .k.bloom:not(.landing) .yet { animation: none; }
 /* Dessiné avant le départ, sur ses propres calques : rien ne s'arrête en route. Le flou de la barre attend, lui aussi. */
-.k.bloom :is(.cols, .title, .ask, .veil, .rail), .k.bloom .hero > :not(.glow, .seed), .k.bloom .top > :not(.brand) { will-change: opacity, transform; } .k.bloom .ask { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.k.bloom .cols, .k.bloom .title, .k.bloom .ask, .k.bloom .veil, .k.bloom .rail, .k.bloom .hero > :not(.glow, .seed), .k.bloom .top > :not(.brand) { will-change: opacity, transform; } .k.bloom .ask { backdrop-filter: none; -webkit-backdrop-filter: none; }
 .k.bloom.landing .hero > :not(.glow, .seed), .k.bloom.landing .top > :not(.brand), .k.bloom.landing .brand b, .k.bloom.landing .veil { animation: hush .32s ease-out backwards; } .k.bloom.landing .cols, .k.bloom.landing .title { animation: rise .5s var(--expo) backwards; } .k.bloom.landing .ask { animation: lift .5s var(--expo) backwards; } .k.bloom.ground .rail { animation: hush .28s ease-out backwards; }
-.k.shut { background-color: transparent; transition: background-color .3s ease-out; } .k.shut :is(.veil, .ask, .cols, .title, .rail), .k.shut .top > :not(.brand), .k.shut .brand b, .k.shut .hero > :not(.glow, .seed) { opacity: 0; transition: opacity .11s ease-out; } .k.shut .stage { overflow: hidden; }
+.k.shut { background-color: transparent; transition: background-color .3s ease-out; } .k.shut .veil, .k.shut .ask, .k.shut .cols, .k.shut .title, .k.shut .rail, .k.shut .top > :not(.brand), .k.shut .brand b, .k.shut .hero > :not(.glow, .seed) { opacity: 0; transition: opacity .11s ease-out; } .k.shut .stage { overflow: hidden; }
 
 /* Les chiffres arrivent : le montant, ce qu'il veut dire, puis le reste. Les cartes sont déjà là. */
 .came .hn strong { animation: clear .6s var(--expo) backwards; } .came .hd { animation: rise .5s var(--expo) .07s backwards; } .came .hs { animation: rise .5s var(--expo) .13s backwards; } .came .day { animation: hush .4s ease-out backwards; }
 .came .hero.empty > :not(.glow), .came .due > *, .came .tiles button, .came .asks button, .came .sig, .came .colB .card:not(.due) > *, .came .slot > * > * { animation: rise .5s var(--expo) var(--in, .1s) backwards; }
-.came :is(.sig, .tiles button, .asks button, .due > *):nth-child(2) { --in: .15s; } .came :is(.sig, .tiles button, .asks button, .due > *):nth-child(3) { --in: .2s; } .came :is(.sig, .asks button):nth-child(4) { --in: .25s; } .came :is(.sig, .asks button):nth-child(n+5) { --in: .3s; }
+.came .sig:nth-child(2), .came .tiles button:nth-child(2), .came .asks button:nth-child(2) { --in: .15s; } .came .sig:nth-child(3), .came .tiles button:nth-child(3), .came .asks button:nth-child(3) { --in: .2s; } .came .sig:nth-child(4), .came .asks button:nth-child(4) { --in: .25s; } .came .sig:nth-child(n+5), .came .asks button:nth-child(n+5) { --in: .3s; } .came .due > .dmain { --in: .15s; } .came .due > .dnext { --in: .2s; }
 @keyframes clear { from { opacity: 0; filter: blur(8px); transform: translateY(6px); } }
 /* Déjà vu : à jour, sans rejouer son entrée. */
-:is(.home, .taxes):not(.came) :is(.hc b, .hero .dc i) { animation: none; }
+.home:not(.came) .hc b, .taxes:not(.came) .dc i { animation: none; }
 
 /* Au doigt : le même calme, une lueur plus basse sous l'heure. */
 .glow { opacity: .78; } .blank .mark.xl { width: 44px; height: 60px; }
