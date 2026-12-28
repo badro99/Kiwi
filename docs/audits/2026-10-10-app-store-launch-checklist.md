@@ -509,6 +509,11 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   simulator up to the sign-in screen. What's New in French, English and Arabic, automatic release to all users at once,
   keep the existing rating. Submitted 19:38 local: "Waiting for Review". App Store Connect asks for the new age rating answers (location sharing, dating) by 15 January
   2027, and for two declarations by 31 January 2027 to stay on the App Store of mainland China.
+- **Build 98 of 1.0.18** (`e2cee80f4`, 28 Dec 2026, 21:56 local): uploaded, TestFlight only. Build 97 plus Kiwi AI: the opening
+  grows out of its button, pages switch without a blank or placeholders, better answers, the list of unsold stock is for the
+  owner only. Steps of `tools/app-archive.sh` without its gate (owner's rule: a gate only when asked); the suites the change
+  touches are green. Not submitted: 97 keeps its place in review. The owner decides after trying it on an iPhone: swap it in,
+  or send it as 1.0.19 once 97 is approved.
 - **Build 97 submitted for review, version 1.0.18** (`6f5523885`, 28 Dec 2026, 21:08 local: "Waiting for Review"). Glovo
   opens at once on a big menu (Jon's Burgers: 79,976 storage reads per tap since the packs, 13 now), a discount that lands
   while a bill is split, a handover that really changes the person at the till, the shared till says who sells, Glovo sales
