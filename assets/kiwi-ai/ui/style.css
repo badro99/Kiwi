@@ -50,7 +50,7 @@ h1, h2, h3, h4 { font: inherit; } b, strong { font-weight: 600; } i, em { font-s
 
 /* ── la lentille ── */
 .seg { position: relative; display: inline-flex; padding: 3px; border-radius: 999px; background: var(--fill); isolation: isolate; max-width: 100%; overflow-x: auto; scrollbar-width: none; } .seg::-webkit-scrollbar { display: none; }
-.seg button { padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--ink2); white-space: nowrap; transition: color .2s; } .seg button[aria-selected="true"] { color: var(--ink); }
+.seg button { padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--ink2); white-space: nowrap; transition: color .1s; } .seg button[aria-selected="true"] { color: var(--ink); }
 .seg .lens { position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 0; border-radius: 999px; background: var(--card); box-shadow: 0 1px 3px rgba(5, 59, 44, .16), 0 0 0 1px var(--line); transform-origin: 0 0; } [data-mode="dark"] .seg .lens { background: rgba(236, 246, 240, .16); box-shadow: none; }
 .top .seg { background: rgba(255, 255, 255, .1); } .top .seg button { color: rgba(241, 246, 242, .74); padding: 7px 13px; } .top .seg button[aria-selected="true"] { color: #02261C; } .top .seg .lens { background: linear-gradient(180deg, #C9F6DC, #7DF2B0); box-shadow: 0 6px 18px -6px rgba(125, 242, 176, .7); }
 .k:is(.scrolled, .bare) .top .seg { background: var(--fill); } .k:is(.scrolled, .bare) .top .seg button { color: var(--ink2); } .k:is(.scrolled, .bare) .top .seg button[aria-selected="true"] { color: #02261C; }

@@ -18,8 +18,8 @@
 .k.bloom { background: transparent; isolation: isolate; } .ground, .block { position: absolute; z-index: -1; inset: 0; pointer-events: none; } .ground { background: var(--bg); will-change: opacity; } .block { will-change: opacity; }
 .block i { position: absolute; top: 0; left: 0; background: #06422F; transform-origin: 0 0; will-change: transform; } .block .r { width: 72px; height: 72px; border-radius: 50%; } .block .seed { position: absolute; top: 0; left: 0; width: 20px; height: 27px; will-change: transform, opacity; } .block .mk1 { fill: #C9F6DC; } .block .mk2 { fill: #7DF2B0; }
 .k.bloom .top { z-index: 6; } .top .mark path { transition: fill .22s; } .k.bloom .top .mark { will-change: transform, opacity; } .k.bloom .rail, .k.bloom .veil, .k.bloom .ask, .k.bloom .hero, .k.bloom .title, .k.bloom .cols, .k.bloom .top > :not(.brand), .k.bloom .brand b { will-change: transform, opacity; }
-/* D'une page à l'autre (app.mjs, show) : l'ancienne s'efface par-dessus la nouvelle. */
-.view > .passing { position: absolute; z-index: 2; inset-inline: 0; margin-inline: auto; width: 100%; pointer-events: none; }
+/* D'une page à l'autre (app.mjs, show) : l'ancienne, opaque, se dissout par-dessus la nouvelle. */
+.view > .passing { position: absolute; z-index: 2; inset-inline: 0; min-height: 100vh; align-content: start; background: var(--bg); pointer-events: none; will-change: opacity; }
 
 /* Les chiffres arrivent : le montant, ce qu'il veut dire, puis le reste. Les cartes sont déjà là. */
 .came .hn strong { animation: clear .6s var(--expo) backwards; } .came .hd { animation: rise .5s var(--expo) .07s backwards; } .came .hs { animation: rise .5s var(--expo) .13s backwards; } .came .day { animation: hush .4s ease-out backwards; }

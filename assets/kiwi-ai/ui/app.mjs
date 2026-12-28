@@ -100,10 +100,9 @@ class KiwiAi extends HTMLElement {
     for (const n of [...V.children]) if (n !== old) { end(n); if (n !== el) n.remove(); } if (!old || this.fresh || bloom.still()) { V.replaceChildren(el); return; }
     old.style.top = -this.stage.scrollTop + 'px'; old.classList.add('passing'); old.inert = true; V.prepend(el);
     /* Remise en place, une page ne rejoue pas ses petites entrées : le fondu suffit. */
-    for (const a of el.getAnimations({ subtree: true })) if (a.effect.getTiming().iterations !== Infinity) a.finish(); old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: 'ease-out', fill: 'both' });
-    /* Un grand vert d'un côté et de l'autre : il reste, seul ce qu'on y lit change. */
-    const both = old.querySelector('.hero') && el.querySelector('.hero'), parts = both ? el.querySelectorAll('.hero > :not(.glow), .title, .cols, .ivb') : [el]; for (const n of parts) n.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 200, delay: 45, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'backwards' });
-    old.leaves = setTimeout(() => { end(old); if (old.parentNode === V) old.remove(); }, 130);
+    for (const a of el.getAnimations({ subtree: true })) if (a.effect.getTiming().iterations !== Infinity) a.finish(); /* Un seul mouvement, sur un seul calque : la page neuve est déjà dessinée dessous, entière. Rien ne peut manquer entre les deux. */
+    old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'cubic-bezier(.25, .4, .3, 1)', fill: 'both' });
+    old.leaves = setTimeout(() => { end(old); if (old.parentNode === V) old.remove(); }, 175);
   }
   /* L'heure se relit une fois par image, pas à chaque ligne ajoutée. */
   later() { if (this.due) return; this.due = requestAnimationFrame(() => { this.due = 0; if (this.k && this.k.isConnected) this.ground(); }); }
