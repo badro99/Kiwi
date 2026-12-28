@@ -52,6 +52,7 @@ export async function onRequestGet({ request, env }) {
         SELECT 'order:' || o.id, 'order-cancel', o.cancel_ts, o.id, '', o.cancel_actor_name, o.cancel_actor_id,
           'order-cancelled', '', CAST(o.number AS TEXT), '', '', ROUND(o.total * 100), o.lines, o.session_id, o.table_no, 'caisse'
         FROM orders o WHERE o.merchant = ? AND o.status = 'rejected' AND o.cancel_ts >= ? AND o.cancel_ts < ?
+          AND o.paid_ts IS NULL   -- payée : sa vente annulée est déjà là (_voided-takeaway.js)
         UNION ALL
         -- Un article annulé APRÈS son envoi en cuisine (kitchen_voids), avec la
         -- personne qui l'a annulé. Sans cette branche, le patron ne voyait aucune

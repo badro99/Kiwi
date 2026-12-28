@@ -1,0 +1,50 @@
+/* La vente d'un emporter annulée annule sa commande.
+ *
+ * Joué à Amira Cafe le 25 décembre 2026, puis sur une vraie caisse le 28 : un
+ * emporter payé, sa vente annulée. L'argent et le stock revenaient, mais la
+ * commande restait `served`, « payée » : la cuisine gardait « Commencer » sur un
+ * plat que personne n'attendait plus, aucun bon ANNULÉ ne sortait, et
+ * l'historique disait « Payée à ». Une commande annulée AVANT d'être payée, elle,
+ * prévenait déjà la cuisine : c'est le même état, `rejected` et `cancel_ts`, que
+ * chaque écran sait lire.
+ *
+ * Ne bougent pas :
+ *   · une table : ses convives mangent (« Rouvrir la table » est l'autre geste) ;
+ *   · une commande remise à la main : elle est partie, la cuisine a fini ;
+ *   · une addition partagée dont une autre part est encore payée ;
+ *   · une commande Glovo ou d'une boutique en ligne : c'est là-bas qu'on l'annule ;
+ *   · une commande de plus d'un jour : corriger les livres ne touche pas la cuisine.
+ *
+ * Pas de ligne dans kitchen_voids : la vente annulée est déjà au journal, avec
+ * son montant et la personne. Une seconde ligne la compterait deux fois. */
+import { closeOrderCourses } from './_course.js';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/* La caisse nomme la vente d'après la commande (caisse-accounting/record-sale.js),
+ * et le serveur garde les 32 derniers caractères : `sale-ref-…-sale-ord-x-y`, et
+ * `-split-n` pour une part. */
+export const orderOfSale = (saleId) => (/(ord-[a-z0-9]{6,12}-[a-z0-9]{6,12})(?:-split-\d{1,2})?$/.exec(String(saleId || '')) || [])[1] || '';
+
+/* Rend la commande annulée, ou null. Ne lève jamais : la vente est déjà annulée. */
+export async function cancelVoidedTakeaway(env, merchant, sale, { now, actor = '', actorId = '' }) {
+  const id = orderOfSale(sale && sale.id);
+  if (!id) return null;
+  try {
+    const row = await env.DB.prepare(
+      `UPDATE orders SET status = 'rejected', updated_ts = MAX(?, updated_ts + 1), paid_ts = COALESCE(paid_ts, ?),
+              cancel_actor_id = ?, cancel_actor_name = ?, cancel_ts = ?
+        WHERE id = ? AND merchant = ? AND mode <> 'table' AND created_ts > ?
+          AND COALESCE(channel, '') IN ('', 'kiwi', 'caisse', 'serveur')
+          AND (status IN ('pending','accepted','ready')
+            OR (status = 'served' AND paid_ts = COALESCE((SELECT c.served_ts FROM order_course c
+                  WHERE c.merchant = orders.merchant AND c.order_id = orders.id), paid_ts)))
+          AND NOT EXISTS (SELECT 1 FROM sales s WHERE s.merchant = orders.merchant AND s.void_ts IS NULL
+                AND s.ts >= orders.created_ts - ? AND instr(s.id, orders.id) > 0)
+        RETURNING id, number, session_id`
+    ).bind(now, Number(sale.ts) || now, String(actorId).slice(0, 80), String(actor).slice(0, 80), now, id, merchant, now - DAY_MS, DAY_MS).first();
+    if (!row) return null;
+    if (row.session_id) await closeOrderCourses(env, { merchant, sessionId: row.session_id, closedAt: now });
+    return { id: row.id, number: row.number };
+  } catch (_) { return null; }
+}

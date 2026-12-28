@@ -364,12 +364,12 @@
     "sha": "a2545286af60a3c0"
   },
   "assets/caisse-lang-words.js": {
-    "v": "51",
-    "sha": "1eee4dc0caf0751a"
+    "v": "52",
+    "sha": "2a61808daa1ac144"
   },
   "assets/caisse-lang.js": {
-    "v": "319",
-    "sha": "a5c5b863db223acc"
+    "v": "320",
+    "sha": "efa5dc2e801170ce"
   },
   "assets/caisse-link.js": {
     "v": "32",
@@ -1704,8 +1704,8 @@
     "sha": "eac561dacb2308b5"
   },
   "assets/kitchen-table-void.js": {
-    "v": "8",
-    "sha": "9eb78d1b03733361"
+    "v": "9",
+    "sha": "86042a0171baa345"
   },
   "assets/kiwi-ai/host.js": {
     "v": "14",
