@@ -447,6 +447,7 @@ function pdsCloud() {
        * l'objet lui-même, puis on repeint par son propre `_refresh`. */
       if (!pdsLive) return;
       try {
+        tableDrawing().pdsNoteTheirs(pdsLive, d);
         Object.keys(d).forEach(function (k) { if (k.charAt(0) !== '_') pdsLive[k] = d[k]; });
         if (pdsLive._refresh) pdsLive._refresh();
       } catch (e) {}
@@ -768,19 +769,19 @@ function pdsUndoPersist() {
   const k = pdsUndoKey();
   if (!k || !pdsLive) return;
   try {
-    sessionStorage.setItem(k, JSON.stringify({ tip: pdsSnap(pdsLive), stack: PDS_UNDO.stack.slice(-40), redo: PDS_UNDO.redo.slice(-40) }));
+    sessionStorage.setItem(k, JSON.stringify({ tip: pdsSnap(pdsLive), stack: PDS_UNDO.stack.slice(-40), redo: PDS_UNDO.redo.slice(-40), theirs: PDS_UNDO.theirs || {} }));
   } catch (_) {}
 }
 function pdsUndoRestore() {
   PDS_UNDO.stack.length = 0;
-  PDS_UNDO.redo.length = 0;
+  PDS_UNDO.redo.length = 0; PDS_UNDO.theirs = {};
   const k = pdsUndoKey();
   if (!k || !pdsLive) return;
   try {
     const d = JSON.parse(sessionStorage.getItem(k) || 'null');
     if (d && d.tip === pdsSnap(pdsLive) && Array.isArray(d.stack)) {
       PDS_UNDO.stack.push(...d.stack.slice(-40));
-      PDS_UNDO.redo.push(...(Array.isArray(d.redo) ? d.redo.slice(-40) : []));
+      PDS_UNDO.redo.push(...(Array.isArray(d.redo) ? d.redo.slice(-40) : [])); PDS_UNDO.theirs = d.theirs || {};
     }
   } catch (_) {}
 }
@@ -1347,14 +1348,17 @@ function pdsTableSnapshot(state, tables) {
   }));
 }
 
+/* Rend les identifiants remis : une table supprimée revient sous un nouveau. */
 function pdsRestoreTableSnapshot(state, snapshot) {
+  const ids = [];
   snapshot.slice().sort((a, b) => a.index - b.index).forEach(s => {
-    const value = JSON.parse(JSON.stringify(s.value));
-    const at = state.tables.findIndex(t => t.id === value.id);
+    const at = state.tables.findIndex(t => t.id === s.value.id);
+    const value = tableDrawing().pdsRevive(state, { tables: [JSON.parse(JSON.stringify(s.value))] }).tables[0];
     if (at >= 0) state.tables[at] = value;
     else state.tables.splice(Math.max(0, Math.min(s.index, state.tables.length)), 0, value);
-    if (typeof pdsUnbury === 'function') pdsUnbury(state, value.id);
+    ids.push(value.id);
   });
+  return ids;
 }
 
 function pdsOfferTableUndo() { return tableOperations().pdsOfferTableUndo.apply(this, arguments); }
@@ -2529,10 +2533,9 @@ function pdsSaveVersion() { return tableOperations().pdsSaveVersion.apply(this, 
 function pdsApplyVersion(state, v, T) {
   pdsSaveVersion(state, T.versionBefore(v.name));
   const now = new Set(state.tables.map(t => t.id).concat(state.elements.map(e => e.id)));
-  const incoming = JSON.parse(JSON.stringify({ zones: v.zones, tables: v.tables, elements: v.elements || [] }));
+  const incoming = tableDrawing().pdsRevive(state, JSON.parse(JSON.stringify({ zones: v.zones, tables: v.tables, elements: v.elements || [] })));
   const keep = new Set(incoming.tables.map(t => t.id).concat(incoming.elements.map(e => e.id)));
   if (typeof pdsBury === 'function') pdsBury(state, [...now].filter(id => !keep.has(id)));
-  if (typeof pdsUnbury === 'function') pdsUnbury(state, [...keep]);
   state.zones = incoming.zones; state.tables = incoming.tables; state.elements = incoming.elements;
   if (!state.zones.some(z => z.id === state.activeZone)) state.activeZone = state.zones[0] && state.zones[0].id;
   pdsSyncStaff(state);

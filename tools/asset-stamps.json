@@ -1096,8 +1096,8 @@
     "sha": "fb84d8e47bd3a410"
   },
   "assets/floorplan-core.js": {
-    "v": "2062",
-    "sha": "eb7a2a009fe0f8a2"
+    "v": "2063",
+    "sha": "c9bceee761b84c4b"
   },
   "assets/floorplan-live.js": {
     "v": "28",
@@ -2160,8 +2160,8 @@
     "sha": "376785e1aec4822f"
   },
   "assets/pages-pro.js": {
-    "v": "2341",
-    "sha": "2880dda841a38bc3"
+    "v": "2342",
+    "sha": "ef7d0828c1560cc4"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
     "v": "37",
@@ -2288,24 +2288,24 @@
     "sha": "fc36d408e699c390"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "753",
-    "sha": "d252f3c6164efba8"
+    "v": "754",
+    "sha": "2f5d36acdcbe7141"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
     "sha": "bff742e3c5ac316b"
   },
   "assets/pages/tables-drawing.js": {
-    "v": "7",
-    "sha": "16a75556b8c77d8e"
+    "v": "8",
+    "sha": "424ec7ca2f7b0177"
   },
   "assets/pages/tables-operations.js": {
-    "v": "8",
-    "sha": "a06b711ace18518d"
+    "v": "9",
+    "sha": "ca03238a0894c732"
   },
   "assets/pages/tables.js": {
-    "v": "11",
-    "sha": "67edc6dc5c44bb66"
+    "v": "12",
+    "sha": "e5c03729bd4b0617"
   },
   "assets/pairing-commit.js": {
     "v": "15",

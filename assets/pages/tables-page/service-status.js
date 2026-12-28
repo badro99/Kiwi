@@ -106,14 +106,17 @@ function pdsTableSnapshot(state, tables) {
   }));
 }
 
+/* Rend les identifiants remis : une table supprimée revient sous un nouveau. */
 function pdsRestoreTableSnapshot(state, snapshot) {
+  const ids = [];
   snapshot.slice().sort((a, b) => a.index - b.index).forEach(s => {
-    const value = JSON.parse(JSON.stringify(s.value));
-    const at = state.tables.findIndex(t => t.id === value.id);
+    const at = state.tables.findIndex(t => t.id === s.value.id);
+    const value = tableDrawing().pdsRevive(state, { tables: [JSON.parse(JSON.stringify(s.value))] }).tables[0];
     if (at >= 0) state.tables[at] = value;
     else state.tables.splice(Math.max(0, Math.min(s.index, state.tables.length)), 0, value);
-    if (typeof pdsUnbury === 'function') pdsUnbury(state, value.id);
+    ids.push(value.id);
   });
+  return ids;
 }
 
 function pdsOfferTableUndo() { return tableOperations().pdsOfferTableUndo.apply(this, arguments); }

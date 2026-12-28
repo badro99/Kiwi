@@ -389,7 +389,8 @@ function pdsOfferTableUndo(state, T, snapshot, refresh, selection, title, restor
         if (restored) return;
         restored = true;
         pdsPush(state);
-        pdsRestoreTableSnapshot(state, snapshot);
+        const back = pdsRestoreTableSnapshot(state, snapshot);
+        if (selectId && back.length === 1) selectId = back[0];
         selection.clear();
         if (selectId && state.tables.some(t => t.id === selectId)) selection.add(selectId);
         refresh();
@@ -2094,6 +2095,7 @@ case 'del-server': {
       const freed = state.tables.filter(t => pdsHasServer(t, sid)).length;
       state.tables.forEach(t => { if (pdsHasServer(t, sid)) pdsSetServerIds(t, pdsServerIds(t).filter(id => id !== sid)); });
       state.staff = state.staff.filter(s => s.id !== sid);
+      if (typeof pdsBury === 'function') pdsBury(state, sid);   // sans trace, la copie d'une caisse le ramenait
       refresh();
       toast(T.rosterRemoveDone(sv.name), { type: 'info', desc: T.rosterRemoveDoneDesc(freed) });
       break;

@@ -813,13 +813,38 @@ function pdsSnap(state) {
   return JSON.stringify({ zones: state.zones, tables: state.tables, elements: state.elements, staff: state.staff, gone: state.gone || {} });
 }
 
+/* Ce qu'un autre écran vient d'ajouter ou de supprimer : « Annuler » n'y touche pas. */
+const PDS_ROWS = ['tables', 'elements', 'staff'];
+const pdsIds = (d) => new Set(PDS_ROWS.flatMap(k => ((d && d[k]) || []).map(x => x && x.id)));
+function pdsNoteTheirs(before, after) {
+  const had = pdsIds(before), known = (before && before.gone) || {}, theirs = PDS_UNDO.theirs = PDS_UNDO.theirs || {};
+  pdsIds(after).forEach(id => { if (!had.has(id)) theirs[id] = 1; });
+  Object.keys((after && after.gone) || {}).forEach(id => { if (!known[id]) theirs[id] = 1; });
+}
+
+/* « Annuler », une version : une table supprimée porte déjà sa pierre tombale chez les
+   autres, et la pierre l'emporte toujours. Remise sous le même identifiant, elle revenait
+   une seconde puis disparaissait pour de bon (28 déc. 2026). Elle revient donc sous un
+   nouveau, que même une caisse d'une version plus ancienne accepte. */
+function pdsRevive(state, next) {
+  const gone = state.gone || {}, moved = {}, tag = '-r' + (Math.random().toString(36).slice(2, 8) + '000000').slice(0, 6);
+  PDS_ROWS.forEach(k => (next[k] || []).forEach(x => {
+    if (x && gone[x.id]) x.id = moved[x.id] = String(x.id).replace(/-r[0-9a-z]{6}$/, '') + tag;
+  }));
+  (next.tables || []).forEach(t => { const ids = pdsServerIds(t); if (ids.some(id => moved[id])) pdsSetServerIds(t, ids.map(id => moved[id] || id)); });
+  return next;
+}
+
 function pdsApplySnap(state, s) {
-  const d = JSON.parse(s);
+  const d = JSON.parse(s), gone = state.gone || {}, theirs = PDS_UNDO.theirs || {}, was = pdsIds(d);
+  PDS_ROWS.forEach(k => { if (d[k]) d[k] = d[k].filter(x => !(theirs[x.id] && gone[x.id])).concat((state[k] || []).filter(x => theirs[x.id] && !was.has(x.id))); });
+  pdsRevive(state, d);
+  const kept = pdsIds(d);
+  if (typeof pdsBury === 'function') pdsBury(state, PDS_ROWS.flatMap(k => (d[k] ? state[k] || [] : []).filter(x => x.from !== 'team' && !kept.has(x.id)).map(x => x.id)));
   state.zones = d.zones; state.tables = d.tables; state.elements = d.elements;
   /* Le roster fait partie de l'instantané : sans lui, annuler le retrait d'un
      serveur rendrait ses tables à un identifiant qui n'existe plus. */
   if (d.staff) state.staff = d.staff;
-  state.gone = (d.gone && typeof d.gone === 'object') ? d.gone : {};
   if (!state.zones.some(z => z.id === state.activeZone)) state.activeZone = state.zones[0]?.id;
 }
 
@@ -1170,5 +1195,5 @@ function pdsTypeFor(shape, seats) {
   if (shape === 'rect') return seats <= 4 ? 'rect4' : seats <= 6 ? 'rect6' : seats <= 8 ? 'rect8' : 'rect10';
   return shape === 'bar' ? 'bar' : 'high';
 }
-return { pdsTenant, pdsKey, pdsNoir, pdsSetNoir, pdsNoirC, pdsJourC, pdsNoirTick, pdsNoirChairs, pdsNoirTableBody, pdsNoirFixture, pdsRoomShellNoir, pdsRoomShellJour, pdsStaffColor, pdsServerIds, pdsSetServerIds, pdsHasServer, pdsIsFloorRole, pdsTeamStaff, pdsIsRealStore, pdsSyncStaff, pdsBusinessDayStart, pdsNormalize, pdsLoad, pdsSerialize, pdsWriteLocal, pdsSave, pdsRawState, pdsMerge, pdsCarryForward, pdsZoneName, pdsFixLabel, pdsDefaultState, pdsTemplate, pdsEnsureCss, pdsPhoneWanted, pdsInitials, pdsTableNum, pdsPhoneBody, pdsSubtitle, pdsOnShift, pdsRenderBody, pdsFind, pdsPlane, pdsPlaneOf, pdsSnap, pdsApplySnap, pdsPush, pdsUndoKey, pdsUndo, pdsRedo, pdsFreeSpot, pdsMagnet, pdsRepaintCell, pdsSyncInspector, pdsAttachResize, pdsBindHandles, pdsIcon, pdsFloorCount, pdsRenderEmpty, pdsTypeFor };
+return { pdsNoteTheirs, pdsRevive, pdsTenant, pdsKey, pdsNoir, pdsSetNoir, pdsNoirC, pdsJourC, pdsNoirTick, pdsNoirChairs, pdsNoirTableBody, pdsNoirFixture, pdsRoomShellNoir, pdsRoomShellJour, pdsStaffColor, pdsServerIds, pdsSetServerIds, pdsHasServer, pdsIsFloorRole, pdsTeamStaff, pdsIsRealStore, pdsSyncStaff, pdsBusinessDayStart, pdsNormalize, pdsLoad, pdsSerialize, pdsWriteLocal, pdsSave, pdsRawState, pdsMerge, pdsCarryForward, pdsZoneName, pdsFixLabel, pdsDefaultState, pdsTemplate, pdsEnsureCss, pdsPhoneWanted, pdsInitials, pdsTableNum, pdsPhoneBody, pdsSubtitle, pdsOnShift, pdsRenderBody, pdsFind, pdsPlane, pdsPlaneOf, pdsSnap, pdsApplySnap, pdsPush, pdsUndoKey, pdsUndo, pdsRedo, pdsFreeSpot, pdsMagnet, pdsRepaintCell, pdsSyncInspector, pdsAttachResize, pdsBindHandles, pdsIcon, pdsFloorCount, pdsRenderEmpty, pdsTypeFor };
 };
