@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { openPreview } from './kiwi-ai/preview.mjs';
 
-const P = await openPreview(), only = process.argv.slice(2), nap = (ms) => new Promise((r) => setTimeout(r, ms)), PHONE = { width: 390, height: 844, isMobile: true, hasTouch: true }, WIDE = { width: 1440, height: 900 };
+const P = await openPreview(), only = process.argv.slice(2), nap = (ms) => new Promise((r) => setTimeout(r, ms)), PHONE = { width: 390, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, WIDE = { width: 1440, height: 900 };
 const tests = [], test = (name, fn) => tests.push([name, fn]), M = P.L.shops.atlas.merchant, NOUR = P.L.shops.nour.merchant;
 /* Une page avec un vrai bouton ; le serveur répond quand on le lui dit. */
 async function page({ view = PHONE, box = [232, 60, 90, 44], calm = false } = {}) {
@@ -37,7 +37,7 @@ test('les impôts aussi attendent dans leur vraie forme', async () => {
 });
 test('fermer rend la main tout de suite ; rouvrir montre la journée aussitôt, sans la conversation d’avant', async () => {
   const d = await page(); await d.open(); await d.ready(); await d.R((root, app) => { app.mem.talk = null; app.go('talk'); app.go('home'); }); await d.close(); assert.equal(await d.p.evaluate(() => document.activeElement.id), 'door', 'le bouton retrouve le clavier avant la fin du mouvement'); assert.equal(await d.p.evaluate(() => document.documentElement.classList.contains('kiwi-ai-open')), false); await d.gone();
-  d.slow(3000); await d.open(); const now = await d.R((root, app) => [root.querySelectorAll('.wait').length, root.querySelector('.view').innerText.replace(/[\u202f\u00a0]/g, ' ').includes('1 188'), app.mem.talk]); assert.deepEqual(now, [0, true, null]); await d.ready(); await d.close(); await d.gone();
+  d.slow(3000); await d.open(); const tall = await d.R((root) => root.querySelector('.hero').offsetHeight), now = await d.R((root, app) => [root.querySelectorAll('.wait').length, root.querySelector('.view').innerText.replace(/[\u202f\u00a0]/g, ' ').includes('1 188'), app.mem.talk]); assert.deepEqual(now, [0, true, null]); await d.ready(); assert.equal(await d.R((root) => root.querySelector('.hero').offsetHeight), tall, 'posé, le vert garde sa hauteur : rien ne saute'); await d.close(); await d.gone();
   /* Une autre boutique ne voit rien de la précédente. */
   await d.open({ merchant: NOUR }); const t = await d.R(text); assert.ok(!/\d/.test(t), 'rien de la boutique d’avant : ' + t.slice(0, 200)); await d.close(); await d.gone(); await d.open({ person: 'q' }); assert.ok(!/\d/.test(await d.R(text)), 'ni pour une autre personne'); await d.done();
 });

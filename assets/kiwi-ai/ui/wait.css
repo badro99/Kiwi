@@ -15,12 +15,15 @@
 @keyframes lift { from { opacity: 0; transform: translateY(22px); } } @keyframes side { from { opacity: 0; transform: translateX(var(--from, -16px)); } }
 
 .hero { transition: box-shadow .3s ease-out; } .k.bloom .hero, .k.shut .hero { z-index: 3; box-shadow: none; } .k:is(.bloom, .shut) .top { z-index: 6; } .k:is(.bloom, .shut) .top .mark { transform-origin: center; will-change: transform; } .k:is(.bloom, .shut) .hero { will-change: transform, clip-path; } .k:is(.bloom, .shut) .glow { animation-play-state: paused; }
-.top .mark path { transition: fill .22s; } .k.bloom:not(.rest) .top .mk1, .k.shut .top .mk1 { fill: #C9F6DC; } .k.bloom:not(.rest) .top .mk2, .k.shut .top .mk2 { fill: #7DF2B0; } /* sur le vert, il est menthe ; sur le papier d'une tablette, il reprend sa couleur */
-/* Le bouton devient le grand vert (bloom.mjs, qui pose « ground » puis « rest ») : le fond vient sous lui, le reste quand il est presque posé. */
+.top .mark path { transition: fill .22s; } .k.bloom:not(.landing) .top .mk1, .k.shut .top .mk1 { fill: #C9F6DC; } .k.bloom:not(.landing) .top .mk2, .k.shut .top .mk2 { fill: #7DF2B0; } /* sur le vert, il est menthe ; sur le papier d'une tablette, il reprend sa couleur */
+/* Le bouton devient le grand vert (bloom.mjs, qui pose « ground » puis « landing ») : le fond vient sous lui, le reste quand il est presque posé. */
 .seed { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; pointer-events: none; } .seed .mark { width: 19px; height: 26px; }
 .k.bloom { background-color: transparent; } .k.bloom.ground { background-color: var(--bg); transition: background-color .2s ease-out; }
-.k.bloom:not(.rest) :is(.veil, .ask, .cols, .title), .k.bloom:not(.ground) .rail, .k.bloom:not(.rest) .hero > :not(.glow, .seed), .k.bloom:not(.rest) .top > :not(.brand), .k.bloom:not(.rest) .brand b { opacity: 0; }
-.k.bloom.rest .hero > :not(.glow, .seed), .k.bloom.rest .top > :not(.brand), .k.bloom.rest .brand b, .k.bloom.rest .veil { animation: hush .32s ease-out backwards; } .k.bloom.rest .cols, .k.bloom.rest .title { animation: rise .5s var(--expo) backwards; } .k.bloom.rest .ask { animation: lift .5s var(--expo) backwards; } .k.bloom.ground .rail { animation: hush .28s ease-out backwards; }
+.k.bloom:not(.landing) :is(.veil, .ask, .cols, .title), .k.bloom:not(.ground) .rail, .k.bloom:not(.landing) .hero > :not(.glow, .seed), .k.bloom:not(.landing) .top > :not(.brand), .k.bloom:not(.landing) .brand b { opacity: .001; }
+.k.bloom:not(.landing) .yet { animation: none; }
+/* Dessiné avant le départ, sur ses propres calques : rien ne s'arrête en route. Le flou de la barre attend, lui aussi. */
+.k.bloom :is(.cols, .title, .ask, .veil, .rail), .k.bloom .hero > :not(.glow, .seed), .k.bloom .top > :not(.brand) { will-change: opacity, transform; } .k.bloom .ask { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.k.bloom.landing .hero > :not(.glow, .seed), .k.bloom.landing .top > :not(.brand), .k.bloom.landing .brand b, .k.bloom.landing .veil { animation: hush .32s ease-out backwards; } .k.bloom.landing .cols, .k.bloom.landing .title { animation: rise .5s var(--expo) backwards; } .k.bloom.landing .ask { animation: lift .5s var(--expo) backwards; } .k.bloom.ground .rail { animation: hush .28s ease-out backwards; }
 .k.shut { background-color: transparent; transition: background-color .3s ease-out; } .k.shut :is(.veil, .ask, .cols, .title, .rail), .k.shut .top > :not(.brand), .k.shut .brand b, .k.shut .hero > :not(.glow, .seed) { opacity: 0; transition: opacity .11s ease-out; } .k.shut .stage { overflow: hidden; }
 
 /* Les chiffres arrivent : le montant, ce qu'il veut dire, puis le reste. Les cartes sont déjà là. */

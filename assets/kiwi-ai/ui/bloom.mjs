@@ -34,7 +34,7 @@ function scene(k, hero, b) {
   };
 }
 function clear(hero) { ['transform', 'clip-path', '-webkit-clip-path', 'opacity'].forEach((s) => hero.style.removeProperty(s)); hero.querySelectorAll('.seed').forEach((s) => s.remove()); }
-/* L'horloge : deux images pour que l'écran se dessine, puis jamais plus de 48 ms d'un coup. Une page cachée n'a plus d'images : elle finit quand même. */
+/* L'horloge : trois images pour que l'écran se dessine, puis jamais plus de 48 ms d'un coup. Une page cachée n'a plus d'images : elle finit quand même. */
 function play(ms, wait, step, end) {
   let last = 0, t = 0, skip = wait, done = false; const fin = () => { if (done) return; done = true; clearTimeout(net); end(); }, net = setTimeout(fin, ms * 3 + 900);
   const frame = (now) => { if (done) return; if (skip-- > 0) { last = now; requestAnimationFrame(frame); return; } t = Math.min(ms, t + Math.min(48, Math.max(0, now - last))); last = now; step(t / ms, t); if (t >= ms) fin(); else requestAnimationFrame(frame); }; requestAnimationFrame(frame);
@@ -47,13 +47,13 @@ export function open(k, from) {
   const hero = k.querySelector('.hero'); if (!hero) return null; clear(hero); const b = !still() && seen(from); if (!b) return null;
   const s = scene(k, hero, b), st = { p: 0, stop: null, s, free: null }; k.classList.add('bloom'); s.at(0, 0); live.set(k, st);
   return new Promise((ok) => {
-    st.free = ok; st.stop = play(600, 2, (x, t) => { st.p = ease(x); s.at(st.p, Math.min(1, t / 80)); if (t > 60) k.classList.add('ground'); if (t > 210) k.classList.add('rest'); }, () => { live.delete(k); s.end(); k.classList.remove('bloom', 'ground', 'rest'); ok(); });
+    st.free = ok; st.stop = play(600, 3, (x, t) => { st.p = ease(x); s.at(st.p, Math.min(1, t / 80)); if (t > 60) k.classList.add('ground'); if (t > 210) k.classList.add('landing'); }, () => { live.delete(k); s.end(); k.classList.remove('bloom', 'ground', 'landing'); ok(); });
   });
 }
 /* Ferme, et rend le temps que cela prend. « end » arrive à la fin du mouvement. */
 export function shut(k, from, end) {
   const was = live.get(k), hero = k.querySelector('.hero'), H = hero && hero.getBoundingClientRect(), b = H && (was || (H.bottom > 90 && H.top > -120)) && seen(from); if (was) { was.stop(); was.free(); live.delete(k); }
   if (!b) { k.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards' }); setTimeout(end, 165); return; }
-  const s = was ? was.s : scene(k, hero, b), p0 = was ? was.p : 1; k.classList.remove('enter', 'bloom', 'ground', 'rest'); k.classList.add('shut');
+  const s = was ? was.s : scene(k, hero, b), p0 = was ? was.p : 1; k.classList.remove('enter', 'bloom', 'ground', 'landing'); k.classList.add('shut');
   play(mix(180, 400, p0), 0, (x) => s.at(p0 * (1 - ease(x)), 1 - part(x, 0.68, 0.98)), end);
 }
