@@ -1944,8 +1944,8 @@
     "sha": "d12fc5b0bbe6227e"
   },
   "assets/merchant-config.js": {
-    "v": "322",
-    "sha": "e9f66abf298bd435"
+    "v": "323",
+    "sha": "1c7c34c004f709b7"
   },
   "assets/merchant-health.css": {
     "v": "5",
@@ -2076,8 +2076,8 @@
     "sha": "d34d08e6559ddeda"
   },
   "assets/orderpro-publish.js": {
-    "v": "10",
-    "sha": "847df8f03a1d2405"
+    "v": "11",
+    "sha": "b472497f74d2f956"
   },
   "assets/orderpro/cart.js": {
     "v": "8",
@@ -3764,8 +3764,8 @@
     "sha": "55725ec97c6cb4c3"
   },
   "assets/venues.js": {
-    "v": "88",
-    "sha": "027ec25899d6e6ca"
+    "v": "89",
+    "sha": "fca91c46bf292160"
   },
   "assets/venues/data.js": {
     "v": "12",

@@ -757,7 +757,7 @@
         cfg.features = data.features || {};
         cfg.pins = Array.isArray(data.pins) ? data.pins : [];
         rememberPins(cfg.pins);
-        cfg.type = data.type || '';
+        cfg.type = data.type || ''; cfg.typeSlug = askedSlug;   // le magasin dont ce type parle
         /* Le pays d'exploitation (assets/country-catalog.js, owner 24/11/2026) : la
            devise des écrans et des tickets. Gardé par commerce, pour une caisse hors ligne. */
         cfg.country = typeof data.country === 'string' ? data.country : 'MA';

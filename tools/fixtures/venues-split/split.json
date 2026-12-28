@@ -1,6 +1,6 @@
 {
   "file": "assets/venues.js",
-  "sha256": "bf57644552bae04a4e27cb5cf4470fdd906daf48af92c591cf2a0ba241c07eb7",
+  "sha256": "c7807b12fc3c3c41ad672ea70b236494310df87d1ae8f1c11f6f34fbafe343b8",
   "parts": [
     "assets/venues/data.js",
     "assets/venues/helpers.js"
@@ -41,8 +41,8 @@
         "EQ_MONTH_WEEKS"
       ],
       "deps": [],
-      "start": 232181,
-      "end": 242725,
+      "start": 232277,
+      "end": 242821,
       "bridge": "\n  /* <<split:bridge:staff>> */\n  const { STAFF, EQ_MONTH_WEEKS } = window.__kiwiVenueParts.staff.call(this, {  });\n  /* <</split:bridge:staff>> */"
     },
     {
@@ -54,8 +54,8 @@
         "miStations"
       ],
       "deps": [],
-      "start": 243358,
-      "end": 254088,
+      "start": 243454,
+      "end": 254184,
       "bridge": "\n  /* <<split:bridge:menu>> */\n  const { MENU, MI_STATION_STATE, miStations } = window.__kiwiVenueParts.menu.call(this, {  });\n  /* <</split:bridge:menu>> */"
     },
     {
@@ -89,8 +89,8 @@
         "REAL_VENUES",
         "STAFF"
       ],
-      "start": 290638,
-      "end": 338102,
+      "start": 290734,
+      "end": 338198,
       "bridge": "\n  /* <<split:bridge:recipes>> */\n  const { INVENTORY, SUPPLIERS, PLACEHOLDER_COSTS, RECIPES, RECIPES_SESSION, STAFF_DISH_RESPONSIBILITY, recFindInventoryItem, recResolveIngredient, recPortionCost, recFindMenuItem, recGetRecipe, recSetRecipe, recListRecipes, recRecipeStats, recTheoreticalConsumption, recActualConsumption, recComputeVariance, recVarianceByRecipe, recVarianceByCategory, recVariancePerStaffMember } = window.__kiwiVenueParts.recipes.call(this, { EQ_MONTH_WEEKS, MENU, REAL_VENUES, STAFF });\n  /* <</split:bridge:recipes>> */"
     },
     {
@@ -100,8 +100,8 @@
         "buildOverlayMarkup"
       ],
       "deps": [],
-      "start": 170749,
-      "end": 173102,
+      "start": 170845,
+      "end": 173198,
       "bridge": "\n  /* <<split:bridge:overlay>> */\n  const { buildOverlayMarkup } = window.__kiwiVenueParts.overlay.call(this, {  });\n  /* <</split:bridge:overlay>> */"
     },
     {
@@ -112,8 +112,8 @@
         "restoreThemeChoice"
       ],
       "deps": [],
-      "start": 177248,
-      "end": 178762,
+      "start": 177344,
+      "end": 178858,
       "bridge": "\n  /* <<split:bridge:theme>> */\n  const { themeChoiceIsDark, restoreThemeChoice } = window.__kiwiVenueParts.theme.call(this, {  });\n  /* <</split:bridge:theme>> */"
     },
     {
@@ -150,8 +150,8 @@
         "VENUES",
         "typeIconOf"
       ],
-      "start": 183656,
-      "end": 200172,
+      "start": 183752,
+      "end": 200268,
       "bridge": "\n  /* <<split:bridge:fusion>> */\n  const { FUSION_PER_VENUE_TARGETS, FUSION_PER_VENUE_WEIGHTS, FUSION_HOUR_LABELS, FUSION_N, FUSION_PORTFOLIO_GOAL, FUSION_VENUE_IDS, fusionCumulativeAt, computePerVenueLive, fusionAnimateNumber, fusionFrInt, fusionFmtMad, fusionFmtMadCents, fusionFmtPct, fusionParseAmount, FUSION_DELTA_LABELS, FS_ULTRA_STR, FUSION_HERO_LABELS, fusionLang, fusionEffectiveRange, FUSION_MATERIAL_ICONS, fusionIcon, fusionTypeIcon, fusionSparkPath, fusionSparkSvg, fusionStackedAreaSvg } = window.__kiwiVenueParts.fusion.call(this, { VENUES, typeIconOf });\n  /* <</split:bridge:fusion>> */"
     },
     {
@@ -162,8 +162,8 @@
         "annotatedEntry"
       ],
       "deps": [],
-      "start": 269665,
-      "end": 277325,
+      "start": 269761,
+      "end": 277421,
       "bridge": "\n  /* <<split:bridge:entries>> */\n  const { salesEntry, annotatedEntry } = window.__kiwiVenueParts.entries.call(this, {  });\n  /* <</split:bridge:entries>> */"
     },
     {
@@ -176,8 +176,8 @@
         "refundsList",
         "salesList"
       ],
-      "start": 285896,
-      "end": 286907,
+      "start": 285992,
+      "end": 287003,
       "bridge": "\n  /* <<split:bridge:totals>> */\n  const { salesTotals } = window.__kiwiVenueParts.totals.call(this, { refundsList, salesList });\n  /* <</split:bridge:totals>> */"
     },
     {
@@ -190,8 +190,8 @@
       "deps": [
         "MI_STATION_STATE"
       ],
-      "start": 256448,
-      "end": 257310,
+      "start": 256544,
+      "end": 257406,
       "bridge": "\n  /* <<split:bridge:stations>> */\n  const { MI_STATION_ALIASES, miStationState } = window.__kiwiVenueParts.stations.call(this, { MI_STATION_STATE });\n  /* <</split:bridge:stations>> */"
     },
     {
@@ -203,8 +203,8 @@
       "deps": [
         "currentPlan"
       ],
-      "start": 153980,
-      "end": 155034,
+      "start": 154076,
+      "end": 155130,
       "bridge": "\n  /* <<split:bridge:sidebar>> */\n  const { fusionSidebarHtml } = window.__kiwiVenueParts.sidebar.call(this, { currentPlan });\n  /* <</split:bridge:sidebar>> */"
     },
     {
@@ -215,8 +215,8 @@
         "typeIconOf"
       ],
       "deps": [],
-      "start": 144468,
-      "end": 145513,
+      "start": 144564,
+      "end": 145609,
       "bridge": "\n  /* <<split:bridge:icon>> */\n  const { MATERIAL_VENUE_FALLBACK, typeIconOf } = window.__kiwiVenueParts.icon.call(this, {  });\n  /* <</split:bridge:icon>> */"
     },
     {
@@ -238,8 +238,8 @@
       "deps": [
         "salesSubs"
       ],
-      "start": 263761,
-      "end": 267739,
+      "start": 263857,
+      "end": 267835,
       "bridge": "\n  /* <<split:bridge:cache>> */\n  const { ledgerCache, deepFreeze, cachedLedger, ledgerWrite, ledgerFreshness, ledgerReady } = window.__kiwiVenueParts.cache.call(this, { salesSubs });\n  /* <</split:bridge:cache>> */"
     },
     {
@@ -257,8 +257,8 @@
         "salesSubs",
         "salesWrite"
       ],
-      "start": 284760,
-      "end": 285896,
+      "start": 284856,
+      "end": 285992,
       "bridge": "\n  /* <<split:bridge:reconcile>> */\n  const { salesReconcile } = window.__kiwiVenueParts.reconcile.call(this, { refundSubs, refundsList, refundsWrite, salesEntry, salesList, salesSubs, salesWrite });\n  /* <</split:bridge:reconcile>> */"
     },
     {
@@ -272,8 +272,8 @@
         "MENU_TYPES",
         "getVenueType"
       ],
-      "start": 258200,
-      "end": 258563,
+      "start": 258296,
+      "end": 258659,
       "bridge": "\n  /* <<split:bridge:menuRouting>> */\n  const { menuWorkspace, menuOwnedByWorkspace } = window.__kiwiVenueParts.menuRouting.call(this, { MENU_TYPES, getVenueType });\n  /* <</split:bridge:menuRouting>> */"
     },
     {
@@ -286,8 +286,8 @@
       "deps": [
         "menuNavHandler"
       ],
-      "start": 259676,
-      "end": 260393,
+      "start": 259772,
+      "end": 260489,
       "bridge": "\n  /* <<split:bridge:menuDashboard>> */\n  const { menuShowDashboard, menuWireHandlers } = window.__kiwiVenueParts.menuDashboard.call(this, { menuNavHandler });\n  /* <</split:bridge:menuDashboard>> */"
     },
     {
@@ -300,8 +300,8 @@
       "deps": [
         "STAFF"
       ],
-      "start": 242725,
-      "end": 242998,
+      "start": 242821,
+      "end": 243094,
       "bridge": "\n  /* <<split:bridge:escaping>> */\n  const { eqEsc, eqAllStaff } = window.__kiwiVenueParts.escaping.call(this, { STAFF });\n  /* <</split:bridge:escaping>> */"
     },
     {
@@ -312,8 +312,8 @@
         "APP_INSTALL_STR"
       ],
       "deps": [],
-      "start": 141454,
-      "end": 143132,
+      "start": 141550,
+      "end": 143228,
       "bridge": "\n  /* <<split:bridge:upsell>> */\n  const { UPSELL_STR, APP_INSTALL_STR } = window.__kiwiVenueParts.upsell.call(this, {  });\n  /* <</split:bridge:upsell>> */"
     },
     {
@@ -323,8 +323,8 @@
         "DROPDOWN_CTA"
       ],
       "deps": [],
-      "start": 145513,
-      "end": 146382,
+      "start": 145609,
+      "end": 146478,
       "bridge": "\n  /* <<split:bridge:dropdown>> */\n  const { DROPDOWN_CTA } = window.__kiwiVenueParts.dropdown.call(this, {  });\n  /* <</split:bridge:dropdown>> */"
     },
     {
@@ -337,8 +337,8 @@
         "navTag"
       ],
       "deps": [],
-      "start": 156174,
-      "end": 157164,
+      "start": 156270,
+      "end": 157260,
       "bridge": "\n  /* <<split:bridge:navigation>> */\n  const { NAV_ORDERS_STR, DASHBOARD_HIDDEN_NAV, NAV_TAG_TEXT, navTag } = window.__kiwiVenueParts.navigation.call(this, {  });\n  /* <</split:bridge:navigation>> */"
     },
     {
@@ -350,8 +350,8 @@
         "MENU_NONE"
       ],
       "deps": [],
-      "start": 257310,
-      "end": 258180,
+      "start": 257406,
+      "end": 258276,
       "bridge": "\n  /* <<split:bridge:menuTypes>> */\n  const { MENU_TYPES, MENU_FALLBACK_NAVS, MENU_NONE } = window.__kiwiVenueParts.menuTypes.call(this, {  });\n  /* <</split:bridge:menuTypes>> */"
     },
     {

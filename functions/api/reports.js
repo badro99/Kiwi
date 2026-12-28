@@ -219,9 +219,12 @@ export async function buildReport(env, request, url) {
       const legacy = await legacyBucketFor(request, env, s.merchant);
       if (legacy && SLUG.test(legacy) && legacy !== s.merchant) buckets.push(legacy);
     }
+    /* La part écoulée se compte à l'horloge de CETTE boutique : comptée à celle
+       de la boutique ouverte, une heure d'écart effaçait la dernière heure. */
+    const cut = period.cutMs == null ? null : Math.max(0, now - businessBoundary(period.toDay, s.cutoff, s.zone));
     scoped.push({ ...s, buckets,
-      cur: windowFor(period.fromDay, period.toDay, period.cutMs, s.zone, s.cutoff),
-      prev: windowFor(period.prev.fromDay, period.prev.toDay, period.cutMs, s.zone, s.cutoff) });
+      cur: windowFor(period.fromDay, period.toDay, cut, s.zone, s.cutoff),
+      prev: windowFor(period.prev.fromDay, period.prev.toDay, cut, s.zone, s.cutoff) });
   }
   /* Le CSV exporte tout le rapport, pas la page affichée : D1 regroupe déjà,
      une ligne par produit ou par client, et 20 000 lignes restent légères. */

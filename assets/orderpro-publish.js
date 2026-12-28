@@ -110,16 +110,40 @@
     }
     return false;
   }
-  function serverType() {
-    try { return (window.KiwiConfig && window.KiwiConfig.type) || ''; } catch (_) { return ''; }
+  /* La config en mémoire reste celle du magasin affiché JUSTE AVANT tant que la
+   * relecture qui suit un changement de magasin n'est pas revenue. Elle ne parle
+   * que pour le sien : sinon un café passait pour une boutique. */
+  function serverType(slug) {
+    try {
+      var c = window.KiwiConfig || {};
+      return !slug || !c.typeSlug || c.typeSlug === slug ? c.type || '' : '';
+    } catch (_) { return ''; }
+  }
+  /* Vrai / faux, ou null quand le mot ne dit rien. Les identifiants sont ceux
+   * d'assets/trades.js : « maison » ou « fleuriste » vendent des articles sans
+   * contenir le mot boutique (orderpro-store-switch-test tient l'accord). */
+  var GOODS = /^(epicerie|pharmacie|librairie|fleuriste|maison|pressing|autre)$/;
+  var SERVED = /^(restaurant|cafe|fastfood|bakery|pizzeria|traiteur|foodtruck|spa|coiffure|hotel)$/;
+  function sellsGoods(raw) {
+    if (looksBoutique(raw) || GOODS.test(raw)) return true;
+    return SERVED.test(raw) ? false : null;
   }
   function orderProType(v) {
-    // Server first, then the venue record, then the onboarding key.
-    var candidates = [serverType(), (v && v.subtype), (v && v.type), ls(K.bizType)];
-    for (var i = 0; i < candidates.length; i++) {
-      if (looksBoutique(candidates[i])) return 'boutique';
+    /* Server first, then the venue record, then the onboarding key (one per
+     * account). The FIRST source that knows decides: a stale one further down
+     * must not turn a café into a boutique. */
+    var said = [serverType(v && v.slug), (v && v.subtype), (v && v.type), ls(K.bizType)];
+    for (var i = 0; i < said.length; i++) {
+      var goods = sellsGoods(said[i]);
+      if (goods !== null) return goods ? 'boutique' : 'restaurant';
     }
     return 'restaurant';
+  }
+  /* Le catalogue en mémoire est-il celui du magasin affiché ? Il est rangé sous
+   * le slug (pages-pro-boutique.js › _bqxVenue), jamais sous l'id de la fiche. */
+  function holdsCatalogOf(biz) {
+    var C = window.KiwiBoutiqueCatalog;
+    return !C || !C.currentVenue || C.currentVenue() === biz.merchant;
   }
 
   /* ───────────────── boutique snapshot ─────────────────
@@ -186,12 +210,13 @@
              : !biz ? 'no-business-name'
              : !isRealSession() ? 'not-a-real-session'
              : biz.type !== 'boutique' ? 'type-is-' + biz.type
+             : !holdsCatalogOf(biz) ? 'catalogue-of-another-store'
              : !products.length ? 'catalogue-empty'
              : 'none · should publish',
       merchant: biz && biz.merchant,
       name: biz && biz.name,
       resolvedType: biz && biz.type,
-      serverType: serverType(),
+      serverType: serverType(v && v.slug),
       venueType: v && (v.subtype || v.type),
       localBizType: ls(K.bizType),
       catalogueVenue: C && C.currentVenue && C.currentVenue(),
@@ -209,6 +234,9 @@
     if (!biz) return Promise.resolve({ ok: false, error: 'no-store' });
     if (!isRealSession()) return Promise.resolve({ ok: false, error: 'not-real-session' });
     if (biz.type !== 'boutique') return Promise.resolve({ ok: false, error: 'not-a-boutique' });
+    /* Juste après un changement de magasin, le catalogue est encore celui du
+     * précédent. Rien ne part ; il prévient (subscribe) dès qu'il a changé. */
+    if (!holdsCatalogOf(biz)) return Promise.resolve({ ok: false, error: 'catalogue-of-another-store' });
     var catalog = boutiqueSnapshot();
     if (!catalog) return Promise.resolve({ ok: false, error: 'catalogue-empty' });
 
@@ -222,7 +250,9 @@
         catalog = Object.assign({}, catalog, { hours: { v: 1, week: h.week, exceptions: h.exceptions } });
       }
     } catch (_) {}
-    var body = JSON.stringify({ name: biz.name, type: 'boutique', data: catalog });
+    /* Le magasin est nommé : sans lui, le serveur range la vitrine sous le magasin
+     * principal du compte et écrase sa carte (28 déc. 2026). Il vérifie à qui il est. */
+    var body = JSON.stringify({ merchant: biz.merchant, name: biz.name, type: 'boutique', data: catalog });
     if (body === lastSent) return Promise.resolve({ ok: true, skipped: true });
 
     state.publishing = true;

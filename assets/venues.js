@@ -528,8 +528,8 @@
     });
     if (!first) return false;
     persistCustomVenues();
-    // Out of the synthetic placeholder, into a real store. setVenue persists and re-renders.
-    if (currentVenue === 'own') setVenue(first);
+    // Out of the placeholder (or a demo id left by a cleared browser still signed in), into a real store. setVenue persists and re-renders.
+    if (currentVenue === 'own' || (isRealMerchant() && !isCustom(currentVenue))) setVenue(first);
     else if (mine.length) { try { renderDropdown(); } catch (_) {} } // already in a shop: only the switcher has news
     else { try { renderAll({ skipFade: true }); } catch (_) {} }
     return true;

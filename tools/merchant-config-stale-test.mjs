@@ -65,6 +65,7 @@ await ok('réponse normale : appliquée', async () => {
   const p = h.api.fetchConfig(); h.answer(0, boutique);
   assert.equal(await p, true);
   assert.equal(h.api.cfg.type, 'boutique');
+  assert.equal(h.api.cfg.typeSlug, 'boutique', 'le type est rangé avec le magasin dont il parle');
 });
 
 await ok('magasin changé pendant le vol : la réponse de l’ancien est jetée', async () => {

@@ -17,7 +17,7 @@ const code = [
 ].join('\n');
 
 /* One device: what it has on disk, and the shop it is standing in. */
-function device(saved = [], current = 'own') {
+function device(saved = [], current = 'own', real = true) {
   const disk = new Map([['kiwiCustomVenues', JSON.stringify(saved)]]);
   const box = {
     console, Promise, Date, JSON, Set,
@@ -28,12 +28,12 @@ function device(saved = [], current = 'own') {
   vm.runInNewContext(`
     const VENUES = {}; let currentVenue = ${JSON.stringify(current)}; let currentPlan = '';
     const SUBTYPE_BASE = { restaurant: 'restaurant', cafe: 'restaurant', boutique: 'boutique' }, TYPE_BASES = ['restaurant', 'boutique', 'spa', 'hotel'];
-    const isRealMerchant = () => true;
+    const isRealMerchant = () => ${real};
     const setVenue = (id) => { currentVenue = id; log.picked.push(id); };
     const renderAll = () => { log.full += 1; }, renderLocSwitch = () => {}, renderDropdown = () => { log.switcher += 1; };
     ${code}
     loadCustomVenues();
-    api = { adoptServerStores, createVenue, VENUES, current: () => currentVenue };`, box);
+    api = { adoptServerStores, createVenue, VENUES, current: () => currentVenue, markScoped: () => { VENUES.scoped = { id: 'scoped', name: 'Client', slug: 'client', custom: true }; customIds.add('scoped'); } };`, box);
   return { ...box.api, log: box.log, disk,
     slugs: () => JSON.parse(disk.get('kiwiCustomVenues')).map((v) => v.slug), saved: () => JSON.parse(disk.get('kiwiCustomVenues')) };
 }
@@ -83,5 +83,23 @@ const SERVER = [{ merchant: 'browse', name: 'Browse', type: 'restaurant', city: 
   ok(id === 'v-sweet-browse' && d.slugs().length === 2 && d.VENUES[id].goal === 900, 'listed by the server before its creation returned: one shop, with the owner’s answers');
   const other = await d.createVenue({ name: 'Nouveau', type: 'boutique' });
   ok(/^v[a-z0-9]+$/.test(other) && d.slugs().length === 3, 'a really new shop is created as before');
+}
+/* 28 Dec 2026: browser data cleared, login cookie kept. The page had opened on the
+ * demo id before /api/me answered, and stayed on an empty placeholder. */
+for (const left of ['cafeAtlas', 'fusion']) {
+  const d = device([], left);
+  d.adoptServerStores(SERVER);
+  ok(d.current() === 'v-browse' && d.log.picked.length === 1, `cleared browser left on « ${left} »: the owner lands in a real shop`);
+}
+{
+  const d = device([], 'cafeAtlas', false);
+  d.adoptServerStores(SERVER);
+  ok(d.current() === 'cafeAtlas' && !d.log.picked.length, 'the demo stays on the demo shop');
+}
+{
+  const d = device([], 'scoped');
+  d.markScoped();
+  d.adoptServerStores(SERVER);
+  ok(d.current() === 'scoped' && !d.log.picked.length, 'a God mode view stays on the client it was opened for');
 }
 console.log('account-stores-everywhere · ok');

@@ -322,6 +322,26 @@ check(all.body.totals.cur.net === 19500 && all.body.scope === 'all', 'le résum�
 const rabat = await get(`merchant=atlas-casa&report=summary&site=atlas-rabat&${day(D)}`, owner);
 check(rabat.status === 200 && rabat.body.totals.cur.net === 3500, 'une autre boutique du même compte se lit depuis le même tableau de bord', rabat.body.totals.cur);
 
+console.log('\nMulti-site · deux fuseaux');
+{
+  /* Une boutique à l'heure de Berlin lue depuis Casablanca : sa dernière heure
+     disparaissait, la part écoulée étant comptée à l'horloge de l'autre. */
+  const real = Date.now, noon = Date.parse(new Date(now).toISOString().slice(0, 10) + 'T15:00:00Z');
+  store('atlas-berlin', 'Atlas Berlin', 'acc-atlas');
+  sql.prepare("UPDATE merchant_config SET timezone = 'Europe/Berlin' WHERE merchant = 'atlas-berlin'").run();
+  sale({ id: 'bz1', m: 'atlas-berlin', c: 2500, ts: noon - 10 * 60000 });
+  sale({ id: 'cz1', c: 1500, ts: noon - 10 * 60000 });
+  Date.now = () => noon;
+  try {
+    for (const m of ['atlas-casa', 'atlas-berlin']) {
+      const b = (await get(`merchant=${m}&report=sites&preset=aujourdhui`, owner)).body;
+      const net = (id) => { const x = (b.rows || []).find((y) => y.merchant === id); return x && x.cur.net; };
+      check(net('atlas-berlin') === 2500 && net('atlas-casa') === 1500, `lu depuis ${m} : la vente d'il y a dix minutes compte dans les deux boutiques`, [net('atlas-berlin'), net('atlas-casa')]);
+    }
+  } finally { Date.now = real; }
+  sql.prepare("DELETE FROM sales WHERE id IN ('bz1', 'cz1')").run(); sql.prepare("DELETE FROM merchant_config WHERE merchant = 'atlas-berlin'").run();
+}
+
 console.log('\nIsolation');
 check((await get(`merchant=atlas-casa&report=summary&${day(D)}`)).status === 403, 'sans session : refusé');
 check((await get(`merchant=atlas-casa&report=summary&${day(D)}`, rival)).status === 403, 'un autre commerçant : refusé, même pas replié sur sa propre boutique');
