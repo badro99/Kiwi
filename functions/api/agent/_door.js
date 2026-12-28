@@ -8,7 +8,7 @@ import { sessionMay } from '../_permissions.js';
 import { runTool, cleanArgs } from '../../../assets/kiwi-ai/core/tools.mjs';
 import { home } from '../../../assets/kiwi-ai/core/home.mjs';
 import { words } from '../../../assets/kiwi-ai/core/known.mjs';
-import { now } from '../../../assets/kiwi-ai/core/do.mjs';
+import { aimsAsleep, now } from '../../../assets/kiwi-ai/core/do.mjs';
 import { fileData } from '../../../assets/kiwi-ai/core/files.mjs';
 import { Ask } from '../../../assets/kiwi-ai/core/sales.mjs';
 
@@ -40,8 +40,8 @@ export async function aiDoor(request, env, asked) {
 const RIGHT = {
   sales: (a) => (/margin/.test(a.order || '') ? null : 'reports.revenue'), why_changed: 'reports.revenue', cancellations: 'reports.revenue', forecast: 'reports.revenue', goal: 'reports.revenue', today_list: 'reports.revenue', home: 'reports.revenue',
   stock: (a) => (a.what === 'value' || a.what === 'dead' ? null : 'reports.revenue'), customers: 'customers.edit', shop_info: (a) => (a.what === 'plan' ? null : a.what === 'drawer' ? 'reports.revenue' : ''), how_to: '', calc: '', tax_rule: '', words: '',
-  /* Un prix calculé pour garder la marge en dirait le coût : au patron seulement. */
-  change: (a) => (a.ingredient || a.target_margin_pct != null ? null : { price: 'catalog.price', promo: 'catalog.price', hide: 'catalog.edit', show: 'catalog.edit' }[a.kind] || null), message: (a) => (a.kind === 'supplier_order' ? 'purchases.create' : 'customers.edit'),
+  /* Un prix calculé pour garder la marge en dirait le coût, et « ce qui ne se vend pas » la liste du stock qui dort : au patron seulement. */
+  change: (a) => (a.ingredient || a.target_margin_pct != null || aimsAsleep(a) ? null : { price: 'catalog.price', promo: 'catalog.price', hide: 'catalog.edit', show: 'catalog.edit' }[a.kind] || null), message: (a) => (a.kind === 'supplier_order' ? 'purchases.create' : 'customers.edit'),
 };
 /* Ce qu'il voit de la réponse, champ par champ : un champ qui n'est pas écrit ici ne sort pas, donc une
  * nouveauté (un coût, une marge) reste cachée tant que personne n'a décidé de la montrer. */

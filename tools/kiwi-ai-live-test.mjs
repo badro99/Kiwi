@@ -36,6 +36,9 @@ await test('« et deux ? », « et si je l’augmente de 500 ? »', async () => 
 });
 await test('« −30 % sur ce qui ne se vend pas » : ce qui dort, et rien d’autre', async () => {
   const dead = (await run('stock', { what: 'dead' }, N)).facts.sleeping.map((x) => x.item); for (const q of ['ce qui ne se vend pas', 'les invendus', 'what is not selling', 'اللي ما كيتباعش']) { const r = await run('change', { kind: 'promo', items: [q], percent: -30 }, N); assert.deepEqual(r.card.rows.map((x) => x.name).sort(), [...dead].sort(), q); }
+  /* Cette liste est au patron (stock · dead) : un gérant qui a le droit de changer les prix ne l'obtient pas par une promo. Un article nommé, oui. */
+  const boss = { owner: false, may: async () => true }; for (const q of ['ce qui ne se vend pas', 'les invendus', 'what is not selling']) for (const kind of ['promo', 'price', 'hide']) assert.equal((await lookup(await open(N), 'change', { kind, items: [q], percent: -30 }, 'fr', boss)).ask, 'owner-only', `${kind} · ${q}`);
+  assert.equal((await lookup(await open(N), 'change', { kind: 'promo', items: ['Robe Sofia'], percent: -30 }, 'fr', boss)).card.rows.length, 1); assert.equal((await lookup(await open(N), 'change', { kind: 'promo', items: ['ce qui ne se vend pas'], percent: -30 }, 'fr', { owner: true })).card.rows.length, dead.length);
   const idle = await run('item', { item: 'blazer ivoire', price: 250 }, N); assert.match(told('item', idle)[0], /ne s’est pas vendu/); assert.ok(!/1 700|%/.test(told('item', idle)[0])); const near = await run('stock', { item: 'tajine kefta' }); assert.equal(near.ask, 'ingredient-unknown'); assert.ok(near.info.near.includes('Kefta grillée')); told('stock', near);
 });
 console.log(`maintenant : ${n} groupes, tout est juste.`); process.exit(0);
