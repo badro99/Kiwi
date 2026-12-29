@@ -41,7 +41,7 @@
   function open() {
     var where = store();
     if (!where) return;
-    load('assets/qrcode.js?v=2', function () { return !!window.KiwiQR; })
+    load('assets/qrcode.js?v=3', function () { return !!window.KiwiQR; })
       .then(function () { return load('assets/device-access.js?v=4', function () { return !!window.KiwiDeviceAccess; }); })
       .then(function () { window.KiwiDeviceAccess.open('cuisine', where); })
       .catch(function () {

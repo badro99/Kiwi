@@ -601,9 +601,10 @@ html.kiwi-native .sidebar,html.kiwi-native .drawer-body{overscroll-behavior:cont
   html.kiwi-native body.kiwi-native-kitchen:not(#kno) .col-head{padding:8px 0 12px;font-size:15px;font-weight:600;text-transform:none;letter-spacing:0}
   html.kiwi-native body.kiwi-native-kitchen:not(#kno) :is(.clock,.tk-timer){font-variant-numeric:tabular-nums;font-weight:600}
 }
+/* Beside the menu too: the page runs to the edge, and the rail and the bill's foot clear the bottom bar themselves. */
+@media (min-width:901px) and (min-height:601px){html.kiwi-native body.kiwi-native-till:not(#kno){padding-bottom:var(--kiwi-keyboard)!important} html.kiwi-native body.kiwi-native-till:not(#kno) #kit-rail{box-sizing:border-box;padding-bottom:var(--kiwi-safe-bottom);background-color:var(--k-surface-2)}}
 @media (max-width:900px){
   /* Clearance belongs INSIDE each scrolling view, never on its parent. */
-  html.kiwi-native body.kiwi-native-till:not(#kno) .shell{height:auto;min-height:0;flex:1 1 auto}
   html.kiwi-native body.kiwi-native-till:not(#kno).ticket-open .kiwi-native-sheet-grabber{height:44px;min-height:44px}
   html.kiwi-native body.kiwi-native-till:not(#kno).ticket-open .kiwi-native-sheet-grabber::after{top:19px}
   html.kiwi-native body.kiwi-native-till:not(#kno) .main{padding-bottom:0!important}

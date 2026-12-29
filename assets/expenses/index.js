@@ -18,10 +18,10 @@
  * Kiwi.handlers['nav-expenses'], rendu par Kiwi.appPage comme les autres
  * pages pleines. Logique pure dans engine.js, rendu dans view.js, fiche dans
  * sheet.js, mots dans strings.js, style dans style.js. */
-import * as E from './engine.js?v=13';
-import { tr } from './strings.js?v=6';
-import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel } from './view.js?v=10';
-import { openSheet, shrinkPhoto } from './sheet.js?v=19';
+import * as E from './engine.js?v=14';
+import { tr } from './strings.js?v=7';
+import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel } from './view.js?v=12';
+import { openSheet, shrinkPhoto } from './sheet.js?v=20';
 import { ensureStyle } from './style.js?v=8';
 
 const ZONE = 'Africa/Casablanca';
@@ -30,6 +30,7 @@ const CUTOFF_H = 5;
 const S = {
   month: '',
   filter: { cat: '', day: '', q: '' },
+  kept: new Map(),          // établissement|mois → { at, off, cents } : ce qui reste, lu dans le rapport
   summaries: new Map(),     // mois → { status: 'loading' | 'ok' | 'error' | 'none', data }
   zone: ZONE,
   cutoff: CUTOFF_H,
@@ -82,12 +83,47 @@ function chargesPanel(view) {
   try {
     const K = window.KiwiCharges;
     if (!K || !K.panel) return '';
-    if (!chargesBound && K.subscribe) { K.subscribe(() => schedule()); chargesBound = true; }
-    return K.panel({ after: view && view.fixed ? view.fixed.afterFixedCents / 100 : null });
+    if (!chargesBound && K.subscribe) { K.subscribe(() => { rereadKept(); schedule(); }); chargesBound = true; }
+    return K.panel({ after: view && view.fixed && view.keep && view.keep.cents != null ? view.keep.cents / 100 : null });
   } catch (_) { return ''; }
 }
 
+/* « Il vous reste » vient du rapport du mois : lui seul connaît le coût de ce
+   qui a été vendu. Encaissé moins les dépenses saisies annonçait trop (29 déc.
+   2026). Sans prix d'achat, loyer et salaires sont retirés et la page le dit. */
+const keptKey = (month) => merchant() + '|' + month;
+async function loadKept(month) {
+  const slug = merchant(), key = keptKey(month), today = businessToday();
+  if (!slug) return;
+  const had = S.kept.get(key);
+  if (had && had.at && Date.now() - had.at < 60000) return;
+  S.kept.set(key, { ...(had || { wait: true }), at: Date.now() });
+  const end = month === today.slice(0, 7) ? today : new Date(Date.UTC(+month.slice(0, 4), +month.slice(5), 0)).toISOString().slice(0, 10);
+  let d = null;
+  try {
+    const r = await fetch('/api/reports?' + new URLSearchParams({ merchant: slug, report: 'summary', site: slug, from: month + '-01', to: end }),
+      { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    d = r.ok ? await r.json() : null;
+  } catch (_) { /* sans réseau : le repli ci-dessous */ }
+  const cents = E.keptCents(d);
+  S.kept.set(key, { at: Date.now(), cents: cents == null && !d && had ? had.cents : cents, note: d && d.money && Number(d.money.fixed) > 0 ? 'keptAll' : 'keptNoRent' });
+  if (S.month === month && onPage()) schedule();
+}
+/* Une dépense ou une charge vient de changer : on relit une fois le document parti. */
+let rereading = 0;
+function rereadKept() {
+  clearTimeout(rereading);
+  rereading = setTimeout(() => { const had = S.kept.get(keptKey(S.month)); if (had) had.at = 0; if (onPage()) loadKept(S.month); }, 2500);
+}
+function keep(view) {
+  const k = S.kept.get(keptKey(S.month));
+  if (merchant() && (!k || k.wait)) return { cents: null, note: '' };
+  if (k && k.cents != null) return { cents: k.cents, note: k.note };
+  return { cents: view.fixed ? view.fixed.afterFixedCents : view.leftCents, note: view.fixed ? 'keptNoGoods' : 'keptNeither' };
+}
+
 async function loadSummary(month) {
+  loadKept(month);
   const slug = merchant();
   if (!slug) { S.summaries.set(month, { status: 'none', data: null }); return; }
   const prev = S.summaries.get(month);
@@ -127,6 +163,7 @@ function render(opts) {
     month: S.month, today, expenses: list, cashOuts: data.cashOuts, stockPayments: data.stockPayments, salesDays: data.salesDays, staff: data.staff,
     ...(S.month === today.slice(0, 7) ? fixedInputs() : {}),
   });
+  view.keep = keep(view);
   S.view = view;
   const uncounted = E.uncountedCashOuts(data.cashOuts).filter((e) => e.date.slice(0, 7) === S.month);
   const firstUse = sum.status !== 'loading' && !view.rows.length && !list.some((r) => !r.deleted)
@@ -201,6 +238,7 @@ function upsert(row) {
   const i = d.list.findIndex((r) => r.id === row.id);
   if (i >= 0) d.list[i] = row; else d.list.push(row);
   getStore().set(d);
+  rereadKept();
   schedule();
 }
 

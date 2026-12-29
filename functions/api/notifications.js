@@ -143,7 +143,7 @@ export async function notificationsFor(db, merchant, now = Date.now()) {
       cents: z.cents, reported: z.reported, server: z.server, missing: z.missing, nav: { action: 'nav-transactions-day', arg: z.day } });
   }
   for (const c of await closesToCheck(db, merchant, now)) {
-    items.push({ id: 'close-gap:' + c.ref, kind: 'close-gap', severity: 'action', n: 1, ...c, nav: { action: 'nav-rapport', arg: c.day } });
+    items.push({ id: 'close-gap:' + c.ref, kind: c.exact ? 'close-ok' : 'close-gap', severity: c.exact ? 'info' : 'action', n: 1, ...c, nav: { action: 'nav-rapport', arg: c.day } });
   }
   const team = await one("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'team'", merchant);
   const due = team && contractsDue(team.data, now);

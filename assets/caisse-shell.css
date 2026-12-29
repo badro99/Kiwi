@@ -142,13 +142,12 @@
     }
 
     *, *::before, *::after { box-sizing: border-box; }
+    /* 100 %, not 100dvh: on Android, Chrome can keep the taller dvh while its address bar takes 56 px, and the foot
+       of the bill (« Encaisser ») left the screen (client photo, 29 Dec 2026). iPad and iPhone need dvh, below. */
     html, body {
       margin: 0; padding: 0;
       height: 100%;
-      height: 100dvh;
       min-height: 100%;
-      min-height: 100dvh;
-      min-height: -webkit-fill-available;
       font-family: var(--sans);
       color: var(--ink);
       background: var(--surface);
@@ -156,16 +155,8 @@
       text-rendering: optimizeLegibility;
       letter-spacing: -0.005em;
     }
-    body {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      height: 100dvh;
-      min-height: 100%;
-      min-height: 100dvh;
-      min-height: -webkit-fill-available;
-      overflow: hidden;
-    }
+    body { display: flex; flex-direction: column; overflow: hidden; }
+    @supports (-webkit-touch-callout: none) { html, body { height: 100dvh; min-height: -webkit-fill-available; } }
 
     button { font-family: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
     input { font-family: inherit; }
@@ -208,14 +199,12 @@
     }
 
     /* ---------- App shell ---------- */
+    /* Takes the room that is left, never more: a bar above it shrinks the bill's list, not « Encaisser ». */
     .shell {
-      flex: 1 1 100%;
+      flex: 1 1 0;
       display: flex;
       align-items: stretch;
-      height: 100%;
-      height: 100dvh;
-      min-height: 100%;
-      min-height: 100dvh;
+      min-height: 0;
       width: 100%;
       min-width: 0;
       overflow: hidden;

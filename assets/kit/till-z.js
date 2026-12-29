@@ -11,6 +11,7 @@
  *     onPrint  the shipped print (doPrintDayReport); resolves {ok}. Its
  *              argument is true once a copy came out: the next is a DUPLICATA
  *     onDone   the shipped end of the close (finishClose)
+ *     blind    only the counted amount, no print (God mode › blindCount)
  *     mount    fills the block under the figures (sales by seller)
  *
  * It draws only what the shipped report knows: sales by method (summing to
@@ -145,6 +146,15 @@
   }
 
   var current = null;
+  /* A blind count (God mode › blindCount): the person at the till reads back
+     what they counted and nothing else. The report itself is the owner's. */
+  function blindBody(r) {
+    var f = F(), c = r.cash || {}, card = r.cardReconciliation || {};
+    return section(t('z.cash'), row(t('count.counted'), money(c.counted)) + (card.terminal != null ? row(t('count.card_title'), money(card.terminal)) : '')) +
+      '<p class="k-body k-ink2 k-z__day">' + esc(t('z.blind_note')) + '</p>' +
+      (r.closedBy && r.closedAt ? '<p class="k-foot k-ink2 k-z__by">' + esc(t('z.closed_by', { name: r.closedBy + '\u200e', time: f ? f.time(r.closedAt) : '' })) + '</p>' : '');
+  }
+
   function open(o) {
     o = o || {};
     var r = o.report;
@@ -155,10 +165,10 @@
     sheet.setAttribute('no-close', '');
     var nStr = String(o.n == null ? '' : o.n);
     if (/^\d+$/.test(nStr)) nStr = ('0000' + nStr).slice(-Math.max(4, nStr.length));
-    sheet.setAttribute('heading', t('z.title', { n: nStr }));
-    sheet.innerHTML = '<div class="k-z">' + body(r, o.delivery) + '</div>' + (typeof o.mount === 'function' ? '<div data-z-more></div>' : '') +
+    sheet.setAttribute('heading', o.blind ? t('z.blind_title') : t('z.title', { n: nStr }));
+    sheet.innerHTML = '<div class="k-z">' + (o.blind ? blindBody(r) : body(r, o.delivery)) + '</div>' + (typeof o.mount === 'function' ? '<div data-z-more></div>' : '') +
       '<div slot="footer" class="k-z__ft">' +
-      '<k-button variant="secondary" size="L" label="' + esc(t('z.print')) + '" data-z="print"></k-button>' +
+      (o.blind ? '' : '<k-button variant="secondary" size="L" label="' + esc(t('z.print')) + '" data-z="print"></k-button>') +
       '<k-button variant="primary" size="L" label="' + esc(t('action.done')) + '" data-z="done"></k-button></div>';
     doc.body.appendChild(sheet);
     current = sheet;

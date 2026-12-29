@@ -162,6 +162,7 @@ html[lang="ar"] .dir-h2:not(_), html[lang="ar"] .dir-launch-title:not(_), html[l
 .dir-card-trade .ms { flex: none; width: 16px; height: 16px; color: var(--mint); }
 .dir-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 8px; border-radius: 999px; background: var(--mint); color: var(--night); font-size: 12px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
 .dir-badge .ms { width: 16px; height: 16px; }
+.dir-card-top:has(.dir-mark) { align-items: flex-end; }
 .dir-card-top .dir-badge { margin-inline-start: auto; }
 .dir-card .card-title { color: var(--text); font-size: 22px; font-weight: 500; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; }
 html[lang="ar"] .dir-card .card-title { font-weight: 600; letter-spacing: 0; }
@@ -209,6 +210,13 @@ html[lang="ar"] .dir-card .card-title { font-weight: 600; letter-spacing: 0; }
 .dir-cover-mark .ms { width: 28px; height: 28px; }
 .dir-cover-logo { width: 64px; height: 64px; padding: 8px; background: var(--bone); box-shadow: 0 14px 34px -12px rgba(0, 0, 0, .85); }
 .dir-cover-logo img { width: 100%; height: 100%; object-fit: contain; }
+/* Le logo entier en couverture et en bannière, le symbole seul en profil (FULL_LOGO, _directory-page.js). */
+.dir-cover.dir-cover--full::before, .dir-banner.dir-banner--full::before, .dir-banner.dir-banner--full::after { content: none; }
+.dir-full { display: block; width: 100%; height: 100%; padding: 4px 20px 12px; object-fit: contain; }
+.dir-banner--full .dir-full { padding: 8px 20px 24px; }
+.dir-mark { position: relative; flex: none; display: block; overflow: hidden; }
+.dir-mark img { position: absolute; height: auto; max-width: none; }
+.dir-mark--card { z-index: 1; width: 56px; height: 56px; margin-block-start: -46px; border-radius: 16px; box-shadow: 0 0 0 4px var(--night-2), 0 12px 30px -12px rgba(0, 0, 0, .8); }
 .dir-cover-city { position: absolute; inset-block-start: 14px; inset-inline-end: 18px; color: rgba(242, 245, 243, .5); font-size: 14px; font-weight: 500; letter-spacing: .01em; }
 .dir-cover-city[lang="ar"], .dir-city-alt[lang="ar"], .dir-banner-city[lang="ar"] { font-family: var(--font-ar); letter-spacing: 0; }
 

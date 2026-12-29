@@ -20,6 +20,7 @@ import { businessDate, merchantCutoff, merchantZone } from './_business-day.js';
 import { OWNER_ACTOR_ID } from './_owner-approvals.js';
 import { DateTimeFormat } from './_cached-clock.js';
 import Catalog from '../../assets/permissions-catalog.js';
+import { blindCountOn } from './_blind-count.js';
 
 /* Sous un dirham, c'est de la monnaie, pas un écart. */
 export const GAP_ALERT_MIN_CENTS = 100;
@@ -29,18 +30,21 @@ const WORDS = {
     short: 'il manque', over: 'en trop', title: 'Écart à la clôture',
     expected: 'Attendu', counted: 'compté', by: 'Clôture faite par', reason: 'Motif',
     reasons: { counting: 'erreur de comptage', change: 'erreur de monnaie rendue', unrecorded: 'vente ou sortie non saisie', other: 'autre' },
+    exact: 'Caisse juste, écart 0 MAD',
     uncounted: 'Caisse fermée sans compter', due: '{mad} attendus', nobody: 'Personne n’a compté le tiroir à la clôture.',
   },
   en: {
     short: 'short by', over: 'over by', overFirst: true, title: 'Till closed with a difference',
     expected: 'Expected', counted: 'counted', by: 'Closed by', reason: 'Reason',
     reasons: { counting: 'counting error', change: 'wrong change given', unrecorded: 'sale or cash out not entered', other: 'other' },
+    exact: 'Till balanced, difference 0 MAD',
     uncounted: 'Till closed without a count', due: '{mad} expected', nobody: 'Nobody counted the drawer at closing.',
   },
   ar: {
     short: 'نقص', over: 'زيادة', overFirst: true, comma: '، ', title: 'فرق عند إقفال الصندوق',
     expected: 'المتوقع', counted: 'المعدود', by: 'أقفله', reason: 'السبب',
     reasons: { counting: 'خطأ في العدّ', change: 'خطأ في ردّ الباقي', unrecorded: 'بيع أو سحب لم يُسجَّل', other: 'سبب آخر' },
+    exact: 'الصندوق مضبوط، الفرق 0 MAD',
     uncounted: 'أُقفل الصندوق دون عدّ', due: 'المتوقع {mad}', nobody: 'لم يَعُدّ أحد نقود الصندوق عند الإقفال.',
   },
 };
@@ -61,7 +65,7 @@ export function gapMessage(lang, ev) {
   const lines = [w.expected + ' ' + mad(ev.expectedCents) + (w.comma || ', ') + w.counted + ' ' + mad(ev.countedCents) + '.'];
   if (ev.by) lines.push(w.by + ' ' + String(ev.by).slice(0, 60) + '.');
   if (ev.reason && w.reasons[ev.reason]) lines.push(w.reason + ' : ' + w.reasons[ev.reason] + '.');
-  return { title: w.title + ' · ' + side, body: lines.join(' ') };
+  return { title: gap === 0 ? w.exact : w.title + ' · ' + side, body: lines.join(' ') };
 }
 
 async function ownerDevices(env, merchant) {
@@ -118,7 +122,9 @@ async function uncountedMatters(env, merchant, ev) {
 export async function alertCloseGap(env, merchant, ev) {
   const gap = Number(ev && ev.gapCents) || 0;
   const uncounted = !!ev && ev.gapCents == null && ev.countedCents == null;
-  if (!env || !env.DB || !merchant || (!uncounted && Math.abs(gap) < GAP_ALERT_MIN_CENTS)) return { sent: 0, mailed: false, skipped: 'no-gap' };
+  /* Un commerce qui compte à l'aveugle (_blind-count.js) apprend chaque résultat, zéro compris : téléphone et cloche. Le courriel reste pour un vrai écart. */
+  const small = !uncounted && Math.abs(gap) < GAP_ALERT_MIN_CENTS;
+  if (!env || !env.DB || !merchant || (small && !(await blindCountOn(env.DB, merchant)))) return { sent: 0, mailed: false, skipped: 'no-gap' };
   if (ev.ref) await noteSeen(env, merchant, ev);
   if (uncounted && !(await uncountedMatters(env, merchant, ev))) return { sent: 0, mailed: false, skipped: 'uncounted' };
   const out = { sent: 0, mailed: false };
@@ -136,7 +142,7 @@ export async function alertCloseGap(env, merchant, ev) {
     }
   }
 
-  const owner = env.MAIL_WEBHOOK ? await ownerMail(env, merchant) : null;
+  const owner = env.MAIL_WEBHOOK && !small ? await ownerMail(env, merchant) : null;
   if (owner) {
     const zone = await merchantZone(env, merchant).catch(() => undefined);
     const m = gapMessage('fr', ev);
@@ -169,7 +175,7 @@ export async function alertCloseGap(env, merchant, ev) {
    réception (l'heure, et l'auteur quand un code l'a prouvé) est donc noté à part, dans `seen` : la cloche ne
    nomme et n'excuse que quelqu'un de prouvé, et une clôture reçue aujourd'hui y vient même datée d'il y a dix
    jours (une caisse restée hors ligne, ou une date écrite exprès). Sans cette note, la ligne reste, sans nom. */
-const BELL_MS = 3 * 86400000, KEEP_MS = 30 * 86400000, BELL_MAX = 12, CHECKED_FEATURE = 'z-reviewed';
+const DAY_MS = 86400000, BELL_MS = 3 * 86400000, KEEP_MS = 30 * 86400000, BELL_MAX = 12, CHECKED_FEATURE = 'z-reviewed';
 const REF = /^[A-Za-z0-9._:-]{1,96}$/;
 /* `closes` et `seen` sont lus par identifiant de clôture, que la caisse choisit : « constructor » n'est pas une clôture vérifiée. */
 const own = (map, key) => (map && typeof map === 'object' && Object.hasOwn(map, key) ? map[key] : null);
@@ -193,17 +199,17 @@ async function noteSeen(env, merchant, ev) {
 }
 
 export async function closesToCheck(db, merchant, now = Date.now()) {
-  const env = { DB: db }, out = [], since = now - BELL_MS;
+  const env = { DB: db }, out = [], since = now - BELL_MS, blind = await blindCountOn(db, merchant), min = blind ? 0 : GAP_ALERT_MIN_CENTS;
   let rows, doc = {};
   const closesSql = `SELECT id, expected_cents AS expected, counted_cents AS counted, gap_cents AS gap, gap_reason AS reason, occurred_ts AS at
       FROM cash_session_events WHERE merchant = ? AND event_type = 'close' AND (counted_cents IS NULL OR ABS(gap_cents) >= ?)`;
   try {
-    rows = (await db.prepare(closesSql + ' AND occurred_ts >= ? ORDER BY counted_cents IS NULL, occurred_ts DESC LIMIT 60').bind(merchant, GAP_ALERT_MIN_CENTS, since).all()).results || [];
+    rows = (await db.prepare(closesSql + ' AND occurred_ts >= ? ORDER BY counted_cents IS NULL, occurred_ts DESC LIMIT 60').bind(merchant, min, since).all()).results || [];
   } catch (_) { return out; }
   try { doc = JSON.parse((await db.prepare('SELECT data FROM store_docs WHERE merchant = ? AND feature = ?').bind(merchant, CHECKED_FEATURE).first()).data) || {}; } catch (_) {}
   const late = Object.keys(doc.seen || {}).filter((id) => Number((own(doc.seen, id) || {}).at) >= since && !rows.some((r) => r.id === id));
   if (late.length) {
-    try { rows = rows.concat((await db.prepare(closesSql + ' AND id IN (SELECT value FROM json_each(?)) LIMIT 60').bind(merchant, GAP_ALERT_MIN_CENTS, JSON.stringify(late)).all()).results || []); } catch (_) {}
+    try { rows = rows.concat((await db.prepare(closesSql + ' AND id IN (SELECT value FROM json_each(?)) LIMIT 60').bind(merchant, min, JSON.stringify(late)).all()).results || []); } catch (_) {}
   }
   if (!rows.length) return out;
   const zone = await merchantZone(env, merchant), cutoff = await merchantCutoff(env, merchant);
@@ -211,9 +217,12 @@ export async function closesToCheck(db, merchant, now = Date.now()) {
     if (out.length >= BELL_MAX) break;
     if (own(doc.closes, row.id)) continue;
     const at = Number(row.at) || 0, uncounted = row.counted == null, who = own(doc.seen, row.id) || {};
+    /* Rien à vérifier : une information des dernières 24 heures, pas une tâche (comptage à l'aveugle seulement). */
+    const exact = !uncounted && Math.abs(Number(row.gap) || 0) < GAP_ALERT_MIN_CENTS;
+    if (exact && Math.max(at, Number(who.at) || 0) < now - DAY_MS) continue;
     if (uncounted && !(await uncountedMatters(env, merchant, { gapCents: null, countedCents: null, expectedCents: row.expected, byId: who.id, byOwner: who.id === OWNER_ACTOR_ID, at }))) continue;
     out.push({ ref: row.id, at, day: businessDate(at, cutoff, zone), cents: uncounted ? null : Number(row.gap) || 0, expected: Number(row.expected) || 0,
-      counted: uncounted ? null : Number(row.counted) || 0, by: String(who.name || '').slice(0, 60), reason: row.reason || '' });
+      counted: uncounted ? null : Number(row.counted) || 0, by: String(who.name || '').slice(0, 60), reason: row.reason || '', ...(exact ? { exact: true } : {}) });
   }
   return out.sort((a, b) => b.at - a.at);
 }
