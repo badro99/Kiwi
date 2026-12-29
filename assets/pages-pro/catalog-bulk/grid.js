@@ -18,7 +18,9 @@
  */
 (function () {
   'use strict';
-  const ROW_H = 36, SEL_W = 44, OVERSCAN = 8;
+  /* the living sky (assets/sky/page-grid.js) writes larger: taller lines, same machine. The name stays in
+     view while the columns slide; on a phone it takes a narrow column, on several lines. */
+  const SKY = document.documentElement.hasAttribute('data-sky'), SLIM = SKY && window.innerWidth < 700, ROW_H = SLIM ? 58 : SKY ? 48 : 36, HEAD_H = SKY ? 46 : 38, SEL_W = 44, OVERSCAN = 8;
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const mac = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
 
@@ -80,7 +82,7 @@
     const undoStack = [];
     const rendered = new Map();              // view index → row element
 
-    const template = SEL_W + 'px ' + cols.map((c) => (c.width || 140) + 'px').join(' ');
+    const wide = (c, j) => (SLIM && !j ? 132 : c.width || 140), template = SEL_W + 'px ' + cols.map((c, j) => wide(c, j) + 'px').join(' ');
     host.innerHTML = `<div class="cbg" role="grid" tabindex="0" aria-multiselectable="true" aria-colcount="${cols.length + 1}" aria-label="${esc(o.label || '')}">
       <div class="cbg-scroll"><div class="cbg-head" role="row">
         <div class="cbg-h" role="columnheader" style="justify-content:center"><span class="cbg-box" data-cbg-all></span></div>
@@ -213,13 +215,19 @@
 
     /* ── moving ─────────────────────────────────────────────────────────── */
     function reveal() {
-      const top = act.r * ROW_H, bottom = top + ROW_H + 38;
+      const top = act.r * ROW_H, bottom = top + ROW_H + HEAD_H;
       if (top < scroller.scrollTop) scroller.scrollTop = top;
       else if (bottom > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = bottom - scroller.clientHeight;
       const cell = body.querySelector(`[data-r="${act.r}"][data-c="${act.c}"]`);
       if (cell) {
         const cr = cell.getBoundingClientRect(), sr = scroller.getBoundingClientRect();
-        if (cr.left < sr.left + SEL_W) scroller.scrollLeft -= (sr.left + SEL_W - cr.left);
+        if (SKY) {
+          /* a column always starts right after the name: no word is cut in two */
+          const at = []; let w = 0; cols.forEach((c, j) => { at.push(w); if (j) w += wide(c, j); });
+          const x = Math.abs(scroller.scrollLeft), room = scroller.clientWidth - SEL_W - wide(cols[0], 0), to = at[act.c] + wide(cols[act.c], act.c);
+          const s = !act.c ? null : at[act.c] < x - 1 ? at[act.c] : to > x + room + 1 ? Math.min(at[act.c], at.slice(1).find((q) => q >= to - room)) : null;
+          if (s != null) scroller.scrollLeft = getComputedStyle(root).direction === 'rtl' ? -s : s;
+        } else if (cr.left < sr.left + SEL_W) scroller.scrollLeft -= (sr.left + SEL_W - cr.left);
         else if (cr.right > sr.right) scroller.scrollLeft += cr.right - sr.right;
       }
     }
@@ -353,7 +361,7 @@
       if (editing || ev.target !== root) return;
       const k = ev.key, mod = mac() ? ev.metaKey : ev.ctrlKey;
       const rtl = getComputedStyle(root).direction === 'rtl';
-      const page = Math.max(1, Math.floor((scroller.clientHeight - 38) / ROW_H));
+      const page = Math.max(1, Math.floor((scroller.clientHeight - HEAD_H) / ROW_H));
       let handled = true;
       if (k === 'ArrowDown') move(mod ? view.length - 1 : act.r + 1, act.c, ev.shiftKey);
       else if (k === 'ArrowUp') move(mod ? 0 : act.r - 1, act.c, ev.shiftKey);

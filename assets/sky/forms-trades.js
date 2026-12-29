@@ -29,4 +29,6 @@
 
   /* ── a question before something is done for good ── */
   F.add('[data-confirm],[data-cf-ok]', { w: 460 });
+  /* a window that only says one thing */
+  F.add('.kiwi-modal-body>:only-child:not(:has(*)),.kiwi-drawer-body>:only-child:not(:has(*))', { w: 480 });
 })();

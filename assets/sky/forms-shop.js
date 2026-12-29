@@ -16,6 +16,8 @@
     ['.kci-hint', (e, a) => [{ k: 'text', el: e, t: a.tx(e, 'button') }, ...a.$$('button', e).map((b) => ({ ...a.press(b), ic: a.mi('download') }))]]] });
   F.add('#rmw-section-name', { w: 520, lead: '#rmw-section-name', ask: { fr: 'Nom de la section', en: 'Section name', ar: 'اسم القسم' } });
   /* a group of options: its choices, one line each */
+  /* the picture of a choice, on the kitchen's screen */
+  F.add('.rmw-emoji-pop', { w: 680, hold: true, title: (d) => d.getAttribute('aria-label') || '', on: [['[data-emoji]', (e, a) => { const B = a.$$('[data-emoji]', e.parentElement); return e !== B[0] ? null : { k: 'choice', shape: 'chips', cls: 'emo', el: e, label: '', opts: B.map((b) => ({ el: b, t: a.tx(b), on: false })) }; }]] });
   F.add('.rmw-og', { w: 680, lead: '[data-name]', ask: { fr: 'Nom du groupe', en: 'Group name', ar: 'اسم المجموعة' }, on: [
     ['.rmw-og-cols', () => null], ['.rmw-og-hint', () => null],
     ['.rmw-og-row', (e, a) => { const n = a.$('[data-choice-name]', e), p = a.$('[data-choice-price]', e), m = a.$('[data-emoji-btn]', e), many = e.parentElement.children.length > 1; return { k: 'set', el: e, list: [{ k: 'field', el: n, type: 'text', label: n.getAttribute('aria-label') }, { k: 'field', el: p, type: 'number', label: p.getAttribute('aria-label'), unit: 'MAD' }], pre: m ? 1 : 0, cols: 'auto minmax(0,1fr) 158px auto', btns: [m && K.btn(m, m.getAttribute('aria-label'), m.dataset.value ? `<span>${a.esc(m.dataset.value)}</span>` : a.mi('add')), ...(many ? a.$$('.rmw-rx-del', e).filter(a.live).map((b) => K.btn(b, b.getAttribute('aria-label'), a.glyph(b), { off: b.disabled })) : [])].filter(Boolean) }; }]] });

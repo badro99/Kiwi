@@ -42,4 +42,10 @@
   F.add('.st-pc-tbl', { w: 640, foot: true, on: [
     ['.st-pc-blindrow', (e, a) => ({ k: 'switch', el: a.$('input', e), on: a.$('input', e).checked, label: a.tx(a.$('b', e)), hint: cap(a.tx(e, 'b').replace(/^[\s·:]+/, '')) })],
     ['.st-pc-wrap', (e, a) => { const T = a.$$('th', e).map((t) => a.tx(t).toLowerCase()), blind = e.classList.contains('st-pc-blind'); return a.$$('tr[data-stock-pc-row]', e).map((r) => { const q = a.$('[data-pc-real]', r), v = a.tx(a.$('[data-pc-var]', r)), c = a.tx(a.$('[data-pc-cost-out]', r)), th = a.$('[data-pc-theo]', r); return K.line(a, q, a.tx(a.$('b', r)), { unit: q.dataset.pcUnit || '', sub: v && q.value ? [v, c].filter(Boolean).join(', ') : !blind && th ? `${a.tx(th)}, ${T[1] || ''}` : '', tone: /^[−-]/.test(v) ? 'neg' : '' }); }); }]] });
+  /* what is known of an article or of a supplier: the figures first, then each part under its name */
+  const nice = (t) => t.replace(/\s·\s/g, ', ').replace(/^[·\s,]+|[·\s,]+$/g, '');
+  const PRICE = { fr: 'Prix sur 30 jours', en: 'Prices over 30 days', ar: 'الأسعار خلال 30 يومًا' };
+  F.add('.catalog-supplier-actions', { w: 640, sky: true, face: (d, a) => K.face(a.tx(a.$('h1,h2,h3', d))), main: '[data-catalog-profile=stock-edit-supplier]', on: [
+    ['.st-md-stats', (e, a) => ({ k: 'stats', el: e, rows: a.$$('.st-md-stat', e).map((q) => { const v = a.tx(a.$('.v', q)); return [/%/.test(v) ? PRICE[document.documentElement.lang] || PRICE.fr : a.tx(a.$('.l', q)), v]; }).filter((r) => /\d/.test(r[1])) })],
+    ['.st-md-section', (e, a) => { const h = a.$('.st-md-section-t', e), p = a.$('p', e), L = a.$$('.st-md-list-row', e), o = a.$('.rmw-empty', e), out = [{ k: 'head', el: h, t: a.tx(h) }]; if (p && nice(a.tx(p))) out.push({ k: 'text', el: p, t: nice(a.tx(p)) }); if (L.length) out.push({ k: 'rows', el: L[0].parentElement, rows: L.map((r) => ({ t: a.tx(a.$('.n', r)) || a.tx(a.$('.d', r)), s: a.tx(a.$('.n', r)) ? [a.tx(a.$('.d', r))] : [], end: a.tx(a.$('.v', r)) })) }); if (o) out.push({ k: 'text', el: o, t: a.tx(o) }); return out; }]] });
 })();

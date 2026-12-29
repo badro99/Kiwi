@@ -11,7 +11,7 @@
 .pp-in{flex:0 1 auto;min-height:0;padding:26px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}.pp-in::-webkit-scrollbar{display:none}
 .pp-x{position:absolute;top:14px;inset-inline-end:14px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--sh-fill);color:var(--sh-fg);cursor:pointer;transition:background-color .2s}.pp-x svg{width:20px;height:20px}
 .pp h2{margin:0;padding-inline-end:56px;font-size:32px;font-weight:600;line-height:1.1;letter-spacing:-.04em;text-wrap:balance}
-.pp :is(button,a):focus-visible{outline:2px solid var(--sh-fg);outline-offset:2px}
+.pp :is(button,a):focus-visible{outline:0;box-shadow:inset 0 0 0 99px color-mix(in srgb,currentColor 14%,transparent)}
 @media(hover:hover){.pp-x:hover{background:var(--sh-sep)}}
 /* the switch */
 [data-theme=dark] .pp{--sw:#33363F}.pp-sw{flex:none;width:52px;height:32px;padding:3px;border:0;border-radius:99px;background:var(--sw,var(--sh-sep));cursor:pointer;transition:background-color .25s}.pp-sw>i{display:block;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(10,12,18,.18);transition:transform .42s var(--sk-pop)}[aria-checked=true]>.pp-sw,.pp-sw[aria-checked=true]{background:var(--sh-acc)}[aria-checked=true]>.pp-sw>i,.pp-sw[aria-checked=true]>i{transform:translateX(20px);background:var(--sh-acci)}[dir=rtl] [aria-checked=true]>.pp-sw>i,[dir=rtl] .pp-sw[aria-checked=true]>i{transform:translateX(-20px)}

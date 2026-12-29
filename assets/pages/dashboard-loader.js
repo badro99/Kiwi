@@ -30,7 +30,7 @@
       'assets/hotel/head-actions.js?v=1',
       'assets/hotel/demo-cards.js?v=1',
       'assets/hotel/page-actions.js?v=1',
-      'assets/hotel/editors.js?v=28',
+      'assets/hotel/editors.js?v=30',
       'assets/hotel/rack-sheet.js?v=2',
       'assets/hotel/journal-list.js?v=2',
       'assets/hotel/reception-shift-mount.js?v=4',

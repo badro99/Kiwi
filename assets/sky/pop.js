@@ -37,7 +37,7 @@ window.KiwiSkyPop = (function () {
     const el = document.createElement('div'), sh = document.createElement('i'), veil = document.createElement('div'); veil.className = 'pp-veil' + (o.clear ? ' clear' : ''); sh.className = 'pp-sh'; el.className = 'pp ' + (o.cls || ''); el.setAttribute('role', o.role || 'dialog'); if (!o.role) el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', o.label || ''); el.tabIndex = -1;
     el.innerHTML = `<div class="pp-in">${o.html}</div>` + (o.x === false ? '' : `<button type="button" class="pp-x" aria-label="${w('x')}">${X}</button>`); document.body.append(veil, sh, el); if (under) [veil, sh, el].forEach((q, i) => { q.style.zIndex = 9003 + i; });
     const p = { o, el, sh, veil, from, under, c: null, tl: null }; up = p; home.set(el, from); from.setAttribute('aria-expanded', 'true');
-    const api = p.api = { el, body: $('.pp-in', el), close: (then, fast) => close(p, then, fast), grow: () => regrow(p), melt: (then) => close(p, then, false, true), get up() { return up === p; } }; if (o.after) o.after(el, api); place(p); const x = $('.pp-x', el); if (x) x.onclick = () => api.close();
+    const api = p.api = { el, body: $('.pp-in', el), close: (then, fast) => close(p, then, fast), grow: (w) => regrow(p, w), melt: (then) => close(p, then, false, true), get up() { return up === p; } }; if (o.after) o.after(el, api); place(p); const x = $('.pp-x', el); if (x) x.onclick = () => api.close();
     veil.addEventListener('pointerdown', (e) => { e.preventDefault(); api.close(); }); veil.addEventListener('wheel', (e) => e.preventDefault(), { passive: false }); veil.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
     p.key = (e) => { if (up !== p) return; if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!(o.back && o.back())) api.close(); } else if (e.key === 'Tab') { const F = $$('button,a[href],input,select,textarea,[tabindex="0"]', el).filter((q) => !q.disabled && q.checkVisibility()); if (!F.length) return; const a = document.activeElement, i = F.indexOf(a); if (e.shiftKey ? i <= 0 : i === F.length - 1) { e.preventDefault(); F[e.shiftKey ? F.length - 1 : 0].focus(); } } }; addEventListener('keydown', p.key, true);
     p.size = () => { clearTimeout(p.sz); p.sz = setTimeout(() => { if (!p.gone && innerWidth !== p.vw) api.close(null, true); }, 140); }; p.vw = innerWidth; addEventListener('resize', p.size);
@@ -54,7 +54,13 @@ window.KiwiSkyPop = (function () {
     if (o.enter) o.enter(tl, el); return api;
   }
   /* its contents changed height: the lower edge follows */
-  function regrow(p) { if (up !== p || p.o.fix) return; const h0 = p.box.h; p.el.style.height = ''; place(p); const h = p.box.h; if (Math.abs(h - h0) < 2 || calm.matches || !g() || p.tl) return; p.c = { t: 0, r: 0, b: Math.max(0, h - h0), l: 0, k: 36 }; if (h > h0) { cut(p); g().to(p.c, { b: 0, duration: .5, ease: 'expo.out', onUpdate: () => cut(p), onComplete: () => { p.el.style.clipPath = ''; } }); } }
+  /* it follows what it holds, in height and, from one window to the next, in width: larger, it opens from where it stood; narrower, what is left of it folds away behind */
+  function regrow(p, w) {
+    if (up !== p || p.o.fix) return; const a = p.box, wide = w && p.o.w !== w; if (wide) p.o.w = w; p.el.style.height = ''; place(p); const b = p.box; if (Math.abs(b.h - a.h) < 2 && b.w === a.w || calm.matches || !g() || p.tl) return;
+    const c = p.c = { t: Math.max(0, a.t - b.t), r: Math.max(0, b.l + b.w - a.l - a.w), b: Math.max(0, b.t + b.h - a.t - a.h), l: Math.max(0, a.l - b.l), k: 36 };
+    if (b.w < a.w) { const q = p.el.cloneNode(false), z = { t: 0, r: 0, b: 0, l: 0 }; q.removeAttribute('id'); q.setAttribute('aria-hidden', 'true'); q.inert = true; Object.assign(q.style, { left: a.l + 'px', top: a.t + 'px', width: a.w + 'px', height: a.h + 'px', maxHeight: 'none', pointerEvents: 'none' }); p.el.before(q); g().to(z, { t: Math.max(0, b.t - a.t), r: Math.max(0, a.l + a.w - b.l - b.w), b: Math.max(0, a.t + a.h - b.t - b.h), l: Math.max(0, b.l - a.l), duration: .46, ease: 'expo.out', onUpdate() { q.style.clipPath = `inset(${z.t}px ${z.r}px ${z.b}px ${z.l}px round 36px)`; }, onComplete: () => q.remove() }); }
+    if (c.t + c.r + c.b + c.l > 0) { cut(p); g().to(c, { t: 0, r: 0, b: 0, l: 0, duration: .5, ease: 'expo.out', onUpdate: () => cut(p), onComplete: () => { p.el.style.clipPath = ''; } }); }
+  }
   /* melt: what was chosen opens a page. The surface does not go back to its button, it stays white where it is and the page grows from it (trip.js) */
   function close(p, then, fast, melt) {
     if (p.gone) return; if (up !== p && up && up.under === p) up.api.close(null, true); p.gone = true; if (up === p) up = p.under && !p.under.gone ? p.under : null; if (p.o.leave) p.o.leave(); removeEventListener('keydown', p.key, true); removeEventListener('resize', p.size); const { el, sh, veil, from, o } = p, G = g(); from.setAttribute('aria-expanded', 'false'); el.inert = true; veil.style.pointerEvents = 'none';
@@ -85,12 +91,15 @@ window.KiwiSkyPop = (function () {
   addEventListener('kw:trip', () => { if (up) up.api.close(); });
   const origin = (b) => { for (let i = 0; b && i < 4; i++) { const q = b.closest('.pp'); if (!q || up && up.el === q) break; b = home.get(q); } return b; }; /* click too: that is how a key presses */ for (const k of ['pointerdown', 'click']) addEventListener(k, press, { capture: true, passive: true });
   const named = (n) => { const h = n.querySelector('h1,h2,h3,.kiwi-menu-head'), t = h && h.textContent.trim() || n.getAttribute('aria-label') || (n.querySelector('[aria-label]') || { getAttribute() {} }).getAttribute('aria-label') || pressed && (pressed.textContent.trim() || pressed.getAttribute('aria-label')) || ''; return t.replace(/\s+/g, ' ').slice(0, 44); };
+  function refuse(n, from) { /* in the demo: the page that says it is coming. In a real shop: today's window, as it is */
+    if (!trial) return; n.style.setProperty('display', 'none', 'important'); const t = named(n); setTimeout(() => { const c = n.__kiwiClose || (() => { const b = n.querySelector('.kiwi-modal-close,.kiwi-drawer-close,[data-dismiss]'); if (b) b.click(); else n.remove(); }); try { c(); } catch (_) { n.remove(); } setTimeout(() => n.remove(), 320); if (window.KiwiSkyTrip) window.KiwiSkyTrip.missing(t, from); }, 0);
+  }
   function rule() {
-    new MutationObserver((L) => { if (!root.hasAttribute('data-sky')) return; for (const m of L) for (const n of m.addedNodes) if (isOld(n)) { const F = window.KiwiSkyForm; if (F && F.take(n, origin(pressed))) continue; if (!trial) continue; n.style.setProperty('display', 'none', 'important'); const t = named(n), from = origin(pressed); setTimeout(() => { const c = n.__kiwiClose || (() => { const b = n.querySelector('.kiwi-modal-close,.kiwi-drawer-close,[data-dismiss]'); if (b) b.click(); else n.remove(); }); try { c(); } catch (_) { n.remove(); } setTimeout(() => n.remove(), 320); if (window.KiwiSkyTrip) window.KiwiSkyTrip.missing(t, from); }, 0); } }).observe(document.body, { childList: true });
+    new MutationObserver((L) => { if (!root.hasAttribute('data-sky')) return; for (const m of L) for (const n of m.addedNodes) if (isOld(n)) { const F = window.KiwiSkyForm, from = origin(pressed); if (!F || !F.take(n, from)) refuse(n, from); } }).observe(document.body, { childList: true });
   }
   if (document.body) rule(); else addEventListener('DOMContentLoaded', rule, { once: true });
   /* a list of choices asked for by any page is drawn here */
   function lend() { const K = window.Kiwi; if (!K || !K.menu) return void setTimeout(lend, 200); const was = K.menu; K.menu = (b, items) => (root.hasAttribute('data-sky') ? menu(window.KiwiSkyForm && window.KiwiSkyForm.twin(b) || b, items) : was(b, items)); }
   lend();
-  return { open, door, menu, esc, get up() { return !!up; }, close: () => { if (up) up.api.close(); } };
+  return { open, door, menu, refuse, esc, get up() { return !!up; }, close: () => { if (up) up.api.close(); } };
 })();

@@ -11,7 +11,7 @@ window.KiwiSkyRows = (function () {
   'use strict';
   const root = document.documentElement, P = window.KiwiSkyPop; if (!root.hasAttribute('data-sky') || !P) return null;
   const SEL = '.op-per,.op-chips,.rs-nav', FOLD = 'data-kw-fold', TIGHT = 'data-kw-tight', calm = matchMedia('(prefers-reduced-motion: reduce)'), said = new WeakMap();
-  const DOWN = '<svg class="dn" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z"/></svg>';
+  const DOWN = '<svg class="dw" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z"/></svg>';
   const all = (r) => [...r.children].filter((b) => b.localName === 'button'), live = (r) => all(r).filter((b) => !b.hidden), chosen = (L) => L.find((b) => b.matches('.on,[aria-pressed=true],[aria-selected=true]')) || L[0];
   /* what a button says: its name apart from its figure, its picture */
   function read(b) { const n = b.querySelector(':scope>b,:scope>em'), s = b.querySelector('svg'), c = b.cloneNode(true); c.querySelectorAll('b,em,svg').forEach((x) => x.remove()); return { t: c.textContent.trim() || b.getAttribute('aria-label') || '', n: n ? n.textContent.trim() : '', ic: s ? s.outerHTML : '' }; }
@@ -39,6 +39,8 @@ window.KiwiSkyRows = (function () {
   }
   /* a table keeps all its columns in the page: they stand closer when the page is narrow */
   function table(t) { const w = t.clientWidth, sig = w + root.lang + t.childElementCount + t.style.cssText; if (!w || said.get(t) === sig) return; said.set(t, sig); t.removeAttribute(TIGHT); if (getComputedStyle(t).display !== 'grid') return; const cut = () => t.scrollWidth > w + 1 || [...t.querySelectorAll('.f>input')].some((q) => q.scrollWidth > q.clientWidth + 1); for (const k of t.matches('.wide') ? ['1', '2', '3'] : ['1', '2']) { if (!cut()) return; t.setAttribute(TIGHT, k); } }
+  /* a stay of one night is narrow: its first letter stands for the name, never half of it */
+  function names(t) { const w = t.clientWidth, B = [...t.querySelectorAll('.r button')], INI = 'data-kw-ini', sig = w + B.map((b) => b.textContent + b.style.cssText).join(); if (!w || said.get(t) === sig && B.some((b) => b.hasAttribute(INI)) === !!t._ini) return; said.set(t, sig); B.forEach((b) => b.removeAttribute(INI)); const cut = B.map((b) => [...b.children].map((c) => c.scrollWidth > c.clientWidth + 1)); t._ini = cut.some((c) => c[0]); B.forEach((b, i) => { if (cut[i][0]) b.setAttribute(INI, [...b.textContent.trim()][0] || ''); else if (cut[i][1]) b.setAttribute(INI, ''); }); }
   /* a hint that is too long says less, never half a word: "Rechercher commande, produit…" */
   const pen = document.createElement('canvas').getContext('2d'), whole = new WeakMap();
   function hint(e, room, get, set) {
@@ -50,7 +52,7 @@ window.KiwiSkyRows = (function () {
   function pill() { const p = document.querySelector('.topbar .search-big .ph'); if (p && p.offsetWidth) { const b = p.parentElement, k = b.querySelector('.k'), c = getComputedStyle(b), s = b.querySelector('svg'), gap = parseFloat(c.columnGap) || 0; hint(p, b.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - (s ? s.getBoundingClientRect().width + gap : 0) - (k && k.offsetWidth ? k.offsetWidth + gap : 0), () => p.textContent, (t) => { p.textContent = t; }); } }
   const see = () => { const b = document.querySelector('.topbar .search-big'); if (b && window.ResizeObserver) new ResizeObserver(pill).observe(b); else pill(); }; if (document.readyState === 'loading') addEventListener('DOMContentLoaded', see, { once: true }); else see();
 
-  function fit(box) { const b = box || document.querySelector('.sk-page'); if (!b) return; const own = b.closest('.sk-own') || b.querySelector('.sk-own.is'); if (own) head(own); b.querySelectorAll('.lv-t').forEach(table); b.querySelectorAll('input[placeholder]').forEach((q) => { if (q.clientWidth) field(q); }); (b.matches(SEL) ? [b] : [...b.querySelectorAll(SEL)]).forEach((r) => { if (!r.closest('.ghost,.pp')) one(r); }); }
+  function fit(box) { const b = box || document.querySelector('.sk-page'); if (!b) return; const own = b.closest('.sk-own') || b.querySelector('.sk-own.is'); if (own) head(own); b.querySelectorAll('.lv-t').forEach(table); b.querySelectorAll('.pg-time').forEach(names); b.querySelectorAll('input[placeholder]').forEach((q) => { if (q.clientWidth) field(q); }); (b.matches(SEL) ? [b] : [...b.querySelectorAll(SEL)]).forEach((r) => { if (!r.closest('.ghost,.pp')) one(r); }); }
   let t = 0; const later = () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { fit(); pill(); }); };
   document.addEventListener('kw:drawn', (e) => fit(e.target)); addEventListener('resize', later); addEventListener('kiwi:langchange', () => setTimeout(later, 60)); if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
   /* a list or a calendar that a hidden button opens grows from the one that is seen */

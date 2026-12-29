@@ -100,7 +100,7 @@
   /* two halves of one page: the title and its tabs stay where they are */
   function swap(id, arg) { const was = cur, gone = $(`.sk-own[data-own="${was}"]`, page); quit(); cur = id; if (gone && !calm.matches) ghost(gone, true); own(id); $('.sk-own.is', page).style.visibility = ''; $('.sk-in', page).scrollTop = 0; P()[id].enter(arg, retitle, was); }
   function turn(e, ev, ask, as) {
-    const id = as || pageOf(e); ready(id); const arg = ask || argOf(e), t = id ? P()[id].title() : words(e); if (t === here) { if (id && id !== cur) swap(id, arg); else shake(); return; } const src = source(e, t), r = src.getBoundingClientRect(), cs = getComputedStyle(src), nav = e.closest('.sidebar nav a'); if (!as && !called && nav && nav.dataset.nav === 'accueil') return back();
+    const id = as || pageOf(e); ready(id); const arg = ask || argOf(e), t = id ? P()[id].title() : words(e); if (t === here) { const o = id && id === cur && P()[id]; if (id && id !== cur) swap(id, arg); else if (!(o && o.top && o.top())) shake(); return; } const src = source(e, t), r = src.getBoundingClientRect(), cs = getComputedStyle(src), nav = e.closest('.sidebar nav a'); if (!as && !called && nav && nav.dataset.nav === 'accueil') return back();
     menu(lit(nav, id)); const was = cur, gone = was && $(`.sk-own[data-own="${was}"]`, page), top0 = $('.sk-in', page).scrollTop; quit(); here = t; cur = id; history.replaceState({ sky: t }, ''); const b = e.getBoundingClientRect(); window.KiwiSky.ripple(ev && ev.clientX || b.left, ev && ev.clientY || b.top, 1); const k = parseFloat(cs.fontSize) / parseFloat(getComputedStyle(h1).fontSize), G = g(); if (calm.matches) { text(t); own(id); if (id) enter(id, arg); return; }
     if (gone) ghost(gone);
     own(id); $('.sk-in', page).scrollTop = 0;

@@ -20,7 +20,7 @@
   /* ── words, icons ── */
   const shown = (e) => e.checkVisibility();
   function raw(e) { let t = ''; for (const n of e.childNodes) { if (n.nodeType === 3) t += n.data; else if (n.nodeType === 1 && !n.matches(SR) && n.localName !== 'svg' && !n.hidden) t += n.localName === 'br' ? ' ' : /^(bdi|b|em|strong|i|wbr|u|a)$/.test(n.localName) ? raw(n) : ' ' + raw(n) + ' '; } return t; }
-  const T = (e) => (e ? raw(e).replace(/[ \t\r\n]+/g, ' ').replace(/\u202f/g, '\u00a0').replace(/ ([,.;)])/g, '$1').trim().replace(/^· | ·$/g, '').replace(/Orderpro/g, 'OrderPro') : ''), one = (s, r) => (r ? T($(s, r)) : '');
+  const T = (e) => (e ? raw(e).replace(/[ \t\r\n]+/g, ' ').replace(/\u202f/g, '\u00a0').replace(/ ([,.;)])/g, '$1').trim().replace(/^· | ·$|\s*✓$/g, '').replace(/Orderpro/g, 'OrderPro') : ''), one = (s, r) => (r ? T($(s, r)) : '');
   const own = (e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join(' ').replace(/\s+/g, ' ').trim();
   function icon(e) { const s = e && (e.localName === 'svg' ? e : $('svg', e)); if (!s || s.childElementCount > 6) return ''; return `<svg viewBox="${s.getAttribute('viewBox') || '0 0 24 24'}" ${/^(currentColor|#|rgb)/.test(s.getAttribute('stroke') || '') ? 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"' : 'fill="currentColor"'} aria-hidden="true">${s.innerHTML.replace(/\s(class|style|width|height)="[^"]*"/g, '')}</svg>`; }
   const tone = (e) => ['good', 'warn', 'bad'].find((c) => e.classList.contains(c)) || (/(^|\s)(is-)?(danger|late|neg|down|error)(\s|$)/.test(e.className) ? 'bad' : ''), pct = (e, p = 'width') => { const s = e && (e.style[p] || e.style.getPropertyValue('--w') || e.style.getPropertyValue('--h') || e.style.getPropertyValue('--p')); return s ? parseFloat(s) / 100 : null; };
@@ -94,8 +94,8 @@
     const K = [...e.children].filter((c) => c !== h && !c.matches(SR) && there(c)), S = sheet(e, K), L = S || blocks([...e.children].filter((c) => c !== h)); while (L.length && /^(track|find|select|step|input|field|tools)$/.test(L[0].k) && !(L[0].k === 'field' && L.length > 3 && !L.some((q) => /^(rows|table|empty)$/.test(q.k)))) { const x = L.shift(); if (x.h && !o.t) { o.t = x.h.t; o.a = x.h.s; if (x.h.acts) o.acts.push(...x.h.acts); } if (x.k === 'tools') o.tools.push(...x.L); else o.tools.push(x); } o.tools = sorted(o.tools); o.L = L; if (e.dataset.nav || can(e)) o.i = at(e); return o;
   }
   /* tools always stand in the same order: what is looked at, when, sorted how, then the search */
-  const RANK = { track: 0, step: 1, input: 2, field: 3, select: 4, check: 5, act: 6, acts: 6, find: 9 }, sorted = (L) => L.map((b, i) => [b, i]).sort((a, b) => (RANK[a[0].k] ?? 7) - (RANK[b[0].k] ?? 7) || a[1] - b[1]).map((x) => x[0]);
-  const isTool = (b) => /^(track|find|select|step|input|check|act)$/.test(b.k) || b.k === 'field' && b.f.k === 'select';
+  const RANK = { track: 0, step: 1, input: 2, field: 3, select: 4, check: 5, act: 6, acts: 6, find: 9 }, sorted = (L) => L.map((b, i) => [b, i]).sort((a, b) => (a[0].first ? -1 : RANK[a[0].k] ?? 7) - (b[0].first ? -1 : RANK[b[0].k] ?? 7) || a[1] - b[1]).map((x) => x[0]);
+  const isTool = (b) => /^(track|find|select|step|input|check|act|back)$/.test(b.k) || b.k === 'field' && b.f.k === 'select';
   /* a stretch of page → the blocks it is made of */
   function blocks(list) {
     const out = []; let head = null; const add = (x) => { if (!x) return; if (head && x.k !== 'card') { x.h = head; } head = null; out.push(x); };
@@ -163,11 +163,14 @@
   const shell = () => { const c = $('#kw-main > .container'); return c && $$(':scope > :is(' + SHELL + ')', c).find((e) => getComputedStyle(e).display !== 'none' && e.childElementCount) || null; };
   function read() {
     const e = shell(); if (!e) return null; R.clear(); const part = (k, f) => { key = k; refs = []; R.set(k, refs); return f(); }, h = $('.genpage-head', e), M = { nav: cur.nav, el: e, title: one('h1', h || e), facts: h ? $$('p .seg', h).map(T) : [], acts: [], bar: [], hero: null, L: [] };
+    /* a hotel whose rooms were just added says « 5 chambres, 0 chambres »: the first one is the one that was counted again */ if (M.facts.length > 1 && M.nav === 'chambres' && /^\d/.test(M.facts[0])) M.facts = M.facts.slice(0, 1);
     if (h && !M.facts.length) { const p = $('p', h); if (p) M.facts = T(p).split(' · ').filter(Boolean); }
     if (h) M.acts = part('a', () => $$('.kpg-actions :is(button,a[href])', h).filter((b) => b.dataset.action !== 'page-more' && !b.hidden).map(act));
     const kids = [...e.children].flatMap((c) => (c.matches('.genpage-head') ? [] : c.matches('.genpage-body,.genpage-foot') ? [...c.children] : [c]));
     /* the page is cut where it is cut: each stretch has its own numbers, so what did not move is not redrawn */
     const flat = part('p', () => blocks(kids)); let n = 0; flat.forEach((b) => { const x = n++; b.id = b.k + (b.t ? ':' + b.t : '') + '#' + flat.slice(0, x).filter((q) => q.k === b.k && q.t === b.t).length; });
+    /* what a page keeps for itself in its body may stand beside the title */
+    { const i = flat.findIndex((b) => b.k === 'top'); if (i >= 0) M.acts.push(...flat.splice(i, 1)[0].L); }
     while (flat.length && (isTool(flat[0]) || flat[0].k === 'tools')) { const b = flat.shift(); M.bar.push(...(b.k === 'tools' ? b.L : [b])); }
     const f = flat.findIndex((b) => b.k === 'figs'), c = flat.findIndex((b) => b.k === 'card' || b.k === 'pair'); if (f >= 0 && (c < 0 || f < c)) M.hero = flat.splice(f, 1)[0];
     /* tools that stand between the figures and the content belong to the bar too */
@@ -200,7 +203,7 @@
 
   function mount(h) {
     window.KiwiSkyDrawing.mount(h);
-    h.addEventListener('click', (e) => { const b = e.target.closest('[data-i],[data-more],[data-go],[data-half]'); if (!b || b.matches('input,textarea') || !h.contains(b)) return; if (b.dataset.more != null) { lim += 120; refresh(true); return; } if (b.dataset.half) { if (b.dataset.half !== cur.nav) H()['nav-' + b.dataset.half](b); return; } if (b.dataset.go) { const f = H()[b.dataset.go]; if (f) f(b); return; } if (b.hasAttribute('data-select')) { choose(b); return; } if (b.closest('[data-stop]') && b.contains(e.target.closest('[data-stop]'))) return; press(b.dataset.i, b); });
+    h.addEventListener('click', (e) => { const b = e.target.closest('[data-i],[data-more],[data-go],[data-half]'); if (!b || b.matches('input,textarea') || !h.contains(b)) return; if (b.dataset.more != null) { lim += 120; refresh(true); return; } if (b.dataset.half) { if (b.dataset.half !== cur.nav) H()['nav-' + b.dataset.half](b); return; } if (b.dataset.go) { const f = H()[b.dataset.go]; if (f) f(b); return; } if (b.hasAttribute('data-select')) { choose(b); return; } if (b.hasAttribute('data-when')) { const o = alive(orig(b.dataset.i)); if (o) window.KiwiSkyForm.when({ el: o, label: b.getAttribute('aria-label') || '', date: 'date' }, b); return; } if (b.closest('[data-stop]') && b.contains(e.target.closest('[data-stop]'))) return; press(b.dataset.i, b); });
     h.addEventListener('input', (e) => { if (e.target.dataset.i) type(e.target, 'input'); }); h.addEventListener('change', (e) => { if (e.target.dataset.i) type(e.target, 'change'); });
     h.addEventListener('keydown', (e) => { const m = e.target; if (m.matches('input[data-i]') && e.key === 'Enter') { const o = orig(m.dataset.i); if (o) { o.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); if (o.form) o.form.requestSubmit(); } } else if ((e.key === 'Enter' || e.key === ' ') && m.matches('[data-i][role=button]')) { e.preventDefault(); press(m.dataset.i, m); } });
     h.addEventListener('focusout', (e) => { const o = e.target.dataset && e.target.dataset.i && e.target.matches('input,textarea') && orig(e.target.dataset.i); if (o) o.dispatchEvent(new FocusEvent('blur')); });
@@ -219,7 +222,7 @@
     if (!nav || NOT.has(nav) || !opener(nav)) return false; const P = window.KiwiSkyPages; if (P[nav]) return true;
     P[nav] = { live: true, title: () => (mates(nav) ? title(nav) : (cur && cur.nav === nav && cur.M && cur.M.title) || name(nav) || (SAID[nav] && SAID[nav]()) || nav), mount, prepare() { if (!cur || cur.nav !== nav) start(nav); },
       enter(arg, say, from) { start(nav); cur.on = true; cur.say = say || cur.say; if (!cur.M) refresh(true); window.KiwiSkyDrawing.enter(cur, PAGES[nav] || {}, from); if (arg && PAGES[nav] && PAGES[nav].ask) PAGES[nav].ask(arg); },
-      ask() {}, leave() { if (cur && cur.nav === nav) stop(); }, back() { const p = PAGES[nav], b = cur && cur.M && (p && p.back ? p.back(cur.M, api) : cur.M.acts.find((a) => /back|retour|رجوع/i.test((orig(a.i) || { dataset: {} }).dataset.action || a.t))); if (b) { press(b.i || b); return true; } return false; }, get state() { return cur && cur.M; } }; return true;
+      ask() {}, leave() { if (cur && cur.nav === nav) stop(); }, /* its name in the menu, pressed again while one is somewhere inside it: back to its beginning */ top() { if (!cur || cur.nav !== nav || !cur.M || !cur.base || cur.M.title === cur.base) return false; if (this.back()) return true; const f = opener(nav); if (!f) return false; f(entry(nav), nav); soon(30); return true; }, back() { const p = PAGES[nav], b = cur && cur.M && (p && p.back ? p.back(cur.M, api) : [...cur.M.acts, ...cur.M.bar].filter((a) => a.i && a.t).find((a) => /back|retour|رجوع/i.test((orig(a.i) || { dataset: {} }).dataset.action || a.t))); if (b) { press(b.i || b); return true; } return false; }, get state() { return cur && cur.M; } }; return true;
   }
   window.KiwiSkyLive = { add, shut, main, mates, shell: SHELL, press, orig, holds(nav) { if (!cur) return false; if (!cur.key && shell()) cur.key = nav; return cur.nav === nav || cur.key === nav; }, opened: () => (shell() ? window.Kiwi.activePage : ''), refresh: () => soon(0), kind: (s, r, d, hid) => { KINDS.unshift({ s, read: r, hid }); if (d) window.KiwiSkyDrawing.kinds(d); }, page: (nav, o) => { PAGES[nav] = { ...PAGES[nav], ...o }; }, get model() { return cur && cur.M; }, api };
   /* another language: most of today's pages say themselves again; one that still says the same is opened again */
