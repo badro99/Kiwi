@@ -271,3 +271,47 @@ html[data-skin-2027="till"] .opt-veil .opt-step {
   margin-block-start: -12px; padding-inline-start: 16px;
   border-inline-start: 2px solid color-mix(in srgb, var(--k-accent) 40%, transparent);
 }
+
+/* Un combo (caisse/combos.js) : « 1 / 2 » compte les plats, un plat pris
+   porte son nombre et un « − », et ses questions suivent, sous son nom,
+   rattachées par le même filet que les étapes d'un pack. La coche d'une
+   question attend que le compte y soit. */
+html[data-skin-2027="till"] .opt-veil .opt-q:not(.is-done):has(.opt-c.on) .opt-g-h::before {
+  content: counter(opt-step); background: none;
+  box-shadow: inset 0 0 0 1.5px var(--k-line-strong);
+}
+html[data-skin-2027="till"] .opt-veil .opt-q:not(.is-done):has(.opt-c.on) .opt-g-h .req { background-color: var(--k-warning-tint); color: var(--k-ink-1); }
+/* La tuile garde sa place et sa largeur : le nombre en haut, « − » en bas. */
+html[data-skin-2027="till"] .opt-veil .opt-many { position: relative; display: grid; min-width: 0; }
+html[data-skin-2027="till"] .opt-veil .opt-many .opt-c { min-height: 92px; padding-inline-end: 62px; }
+html[data-skin-2027="till"] .opt-veil .opt-many .opt-c.on::after { display: none; }
+html[data-skin-2027="till"] .opt-veil .opt-many-n {
+  position: absolute; inset-inline-end: 8px; top: 8px;
+  min-width: 44px; padding: 3px 8px; border-radius: 999px; text-align: center;
+  background-color: var(--k-accent); color: var(--k-on-accent);
+  font-family: var(--k-font); font-size: var(--k-fs-footnote); font-weight: var(--k-fw-footnote-strong); font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+html[data-skin-2027="till"] .opt-veil .opt-less {
+  position: absolute; inset-inline-end: 8px; bottom: 8px; width: 44px; height: 44px; border: 0; border-radius: 12px;
+  background-color: var(--k-surface-3); color: var(--k-ink-1);
+  font-family: var(--k-font); font-size: 24px; line-height: 1; cursor: pointer;
+  transition: background-color var(--k-dur-2) var(--k-glide), transform var(--k-dur-4) var(--k-spring);
+}
+html[data-skin-2027="till"] .opt-veil .opt-less:active { transform: scale(.94); }
+html[data-skin-2027="till"] .opt-veil .opt-less:focus-visible { outline: var(--k-focus-w) solid var(--k-focus); outline-offset: 2px; }
+html[data-skin-2027="till"] .opt-veil .opt-c[disabled] { opacity: .45; cursor: default; }
+html[data-skin-2027="till"] .opt-veil .opt-dish {
+  display: flex; align-items: center; gap: 10px;
+  margin-block-end: -16px; padding-inline-start: 16px;
+  border-inline-start: 2px solid color-mix(in srgb, var(--k-accent) 40%, transparent);
+  font-size: var(--k-fs-callout); font-weight: var(--k-fw-callout-strong); color: var(--k-accent-ink);
+}
+html[data-skin-2027="till"] .opt-veil .opt-dish b {
+  display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%;
+  background-color: var(--k-accent); color: var(--k-on-accent); font-family: var(--k-font); font-size: var(--k-fs-footnote);
+}
+html[data-skin-2027="till"] .opt-veil .opt-combo .opt-step { margin-block-start: 0; }
+html[data-skin-2027="till"] .opt-veil .opt-combo .opt-step .opt-g-h { counter-increment: none; font-size: var(--k-fs-body); font-weight: var(--k-fw-body-strong); }
+html[data-skin-2027="till"] .opt-veil .opt-combo .opt-step .opt-g-h::before { display: none; }
+html[data-skin-2027="till"] .opt-veil .opt-combo .opt-step + .opt-step { margin-block-start: -12px; }

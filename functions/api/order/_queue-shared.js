@@ -38,7 +38,7 @@ export function statement(env, sql, ...args) {
   return env.DB.prepare(sql).bind(...args);
 }
 
-export const MAX_LINES = 60;              // une commande, généreusement
+export const MAX_LINES = 120;             // une commande, généreusement
 export function employeeName(member) {
   return [member && member.firstName, member && member.lastName].filter(Boolean).join(' ').trim();
 }

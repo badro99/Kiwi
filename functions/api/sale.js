@@ -464,7 +464,7 @@ export async function onRequestPost({ request, env, waitUntil, quarantineSettlem
 
         const rawFormulaChoices = l && (l.fc ?? l.formulaChoices);
         if (Array.isArray(rawFormulaChoices)) {
-          const formulaChoices = rawFormulaChoices.slice(0, 30).map((choice) => {
+          const formulaChoices = rawFormulaChoices.slice(0, 60).map((choice) => {
             const fc = {
               n: String((choice && (choice.n ?? choice.name)) || 'Choix').slice(0, 60),
               q: Math.round(Math.max(0, Math.min(1000000,

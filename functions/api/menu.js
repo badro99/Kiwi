@@ -314,6 +314,9 @@ const YMD = /^\d{4}-\d{2}-\d{2}$/;
 function withCombo(item, raw) {
   if (!raw || raw.combo !== true) return;
   item.combo = true;
+  /* Pour combien de personnes : le patron l'a dit, l'éditeur et OrderPro le relisent. */
+  const people = Number(raw.comboPeople);
+  if (Number.isInteger(people) && people >= 1 && people <= 10) item.comboPeople = people;
   const badge = str(raw.comboBadge, 18);
   if (badge) item.comboBadge = badge;
   const days = (Array.isArray(raw.comboDays) ? raw.comboDays : []).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);

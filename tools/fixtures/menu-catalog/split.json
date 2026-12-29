@@ -1,5 +1,5 @@
 {
-  "sha256": "179f38b3d2c6d16e3f78c1e577144831e5aa5227bd6b1bee5628454dcc363809",
+  "sha256": "4ef6e52947a9344864cf8fc565b7bb44bec85256a9ec2b09095b5bb06e33618e",
   "bind": "  const editor = window.KiwiMenuCatalogParts.item_editor({ store, tr, T, esc, catById, itemById, optsOf, optById, cleanFormula, fmt, fmtPct, venueName, promptText, render, addCategory, renameCategory, deleteCategory, addSubcategory, deleteItem, addItem, updateItem, confirmThen, categoryStationModal, stationsModal, optsModal, PLUS, TRASH, PICKER_SEARCH, PICKER_CHEVRON });\n",
   "parts": [
     {
@@ -17,15 +17,15 @@
         },
         {
           "start": 40357,
-          "end": 65982,
+          "end": 65997,
           "offset": 5071,
-          "length": 25625,
+          "length": 25640,
           "replacement": "  /* menu-state: edits owned by state. */\n"
         },
         {
-          "start": 159362,
-          "end": 198821,
-          "offset": 30698,
+          "start": 159377,
+          "end": 198836,
+          "offset": 30713,
           "length": 39459,
           "replacement": "  /* menu-state: lifecycle owned by state. */\n"
         }
@@ -112,8 +112,8 @@
       "suffix": "    return { optsModal };\n  };\n})(window.KiwiMenuCatalogParts = window.KiwiMenuCatalogParts || {});\n",
       "fragments": [
         {
-          "start": 113791,
-          "end": 122927,
+          "start": 113806,
+          "end": 122942,
           "offset": 607,
           "length": 9136,
           "replacement": "  function optsModal() { return window.KiwiMenuCatalogParts.modifiers({ store, optsOf, optById, tr, T, esc, venueName, PLUS, TRASH, OPT_EMOJIS, cleanOptEmoji, addOptGroup, updateOptGroup, deleteOptGroup, addOptChoice, updateOptChoice, deleteOptChoice, confirmThen, render }).optsModal(); }"
@@ -155,8 +155,8 @@
       "suffix": "    return { injectCss };\n  };\n})(window.KiwiMenuCatalogParts = window.KiwiMenuCatalogParts || {});\n",
       "fragments": [
         {
-          "start": 65982,
-          "end": 97607,
+          "start": 65997,
+          "end": 97622,
           "offset": 201,
           "length": 31625,
           "replacement": "  function injectCss() { return window.KiwiMenuCatalogParts.media({  }).injectCss(); }"
@@ -177,22 +177,22 @@
       "suffix": "    return { itemModal, registerHandlers };\n  };\n})(window.KiwiMenuCatalogParts = window.KiwiMenuCatalogParts || {});\n",
       "fragments": [
         {
-          "start": 99235,
-          "end": 99326,
+          "start": 99250,
+          "end": 99341,
           "offset": 851,
           "length": 91,
           "replacement": "  /* menu-editor: selection owned by editor. */\n"
         },
         {
-          "start": 122929,
-          "end": 155310,
+          "start": 122944,
+          "end": 155325,
           "offset": 944,
           "length": 32381,
           "replacement": "  function itemModal(existing) { return editor.itemModal(existing); }"
         },
         {
-          "start": 155365,
-          "end": 158649,
+          "start": 155380,
+          "end": 158664,
           "offset": 33327,
           "length": 3284,
           "replacement": "  function registerHandlers() { return editor.registerHandlers(); }"
@@ -283,8 +283,8 @@
       "suffix": "\n    return { toggleAvailable };\n  };\n})(window.KiwiMenuCatalogParts = window.KiwiMenuCatalogParts || {});\n",
       "fragments": [
         {
-          "start": 201943,
-          "end": 202085,
+          "start": 201958,
+          "end": 202100,
           "offset": 185,
           "length": 147,
           "replacement": "    toggleAvailable: window.KiwiMenuCatalogParts.availability({ store, updateItem, itemById }).toggleAvailable,",

@@ -54,7 +54,7 @@ import {
   floorPlanTables, servedTables, planTableKey,
 } from './_lib.js';
 
-const MAX_LINES = 60;              // one order, generously
+const MAX_LINES = 120;             // one order, generously
 const MAX_TOTAL = 200000;          // 200 000 MAD — a sanity ceiling, not a rule
 const MAX_PENDING = 60;            // per merchant: a queue no staff could ever work through
 const MAX_PENDING_PER_TABLE = 8;   // per table/session: three times a normal service
