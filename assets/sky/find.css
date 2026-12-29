@@ -46,6 +46,6 @@ html[data-sky] body.design-vexel .fd .fd-q{position:relative;display:block;width
 }
 /* where the field has no room, its glass stays */
 @media(max-width:860px){
-html[data-sky] body.design-vexel[data-vexel-mode] #kw-main .topbar .search-big{display:grid!important;flex:none;place-items:center;width:40px;min-width:40px;height:40px;padding:0;border-radius:50%}.topbar .search-big .ph,.topbar .search-big .k{display:none}[data-sky] #kw-main .topbar .search-big>svg{width:20px;height:20px}
+html[data-sky] body.design-vexel[data-vexel-mode] #kw-main .topbar .search-big{display:grid!important;flex:none;place-items:center;width:40px;min-width:40px;height:40px;padding:0;border-radius:50%}html[data-sky] body.design-vexel[data-vexel-mode] #kw-main .topbar .search-big .ph,html[data-sky] body.design-vexel[data-vexel-mode] #kw-main .topbar .search-big .k{display:none}[data-sky] #kw-main .topbar .search-big>svg{width:20px;height:20px}
 }
 @media(prefers-reduced-motion:reduce){.fd-p,.fd-l,.fd-sel,.fd-b u,.fd-k svg{transition:none}}

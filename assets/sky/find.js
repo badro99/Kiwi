@@ -160,7 +160,7 @@
   /* the words that were pressed fly up and become the page's title */
   function fly(id, ask, el) { const T = window.KiwiSkyTrip, api = S.api, t = el && (el.matches('.fd-door') ? $('b', el) : $('span b', el) || $('span', el)); if (t && t.childElementCount) t.textContent = t.textContent; const a = $(`.sidebar nav :is([data-nav="${id}"],[data-action="${id}"])`); if (id === 'accueil') { api.close(); a.click(); return; } api.melt(() => { if (id === 'settings' && !Pg().settings) { window.Kiwi.handlers.settings(); return; } if (!T || !T.open(id, ask, el && (t || el))) { if (a) a.click(); } }); }
   function run(e, k, el) {
-    keep(e); if (e.g === 'act') { S.api.close(); setTimeout(e.run, e.id === 'look' || e.id === 'bell' ? 120 : 0); return; } if (e.g === 'page') { if (e.id === 'settings') Lv().add('settings'); fly(e.id, null, el); return; }
+    keep(e); if (e.g === 'act') { S.api.close(); setTimeout(e.run, e.id === 'look' || e.id === 'bell' ? 120 : 0); return; } if (e.g === 'page') { if (e.id === 'settings') Lv().add('settings', () => w('set')); fly(e.id, null, el); return; }
     if (k === 'sale') { const d = R().businessDay(+e.r.ts), t = R().today(); range({ key: d === t ? 'today' : d === D.day(-1) ? 'yest' : 'date', from: d, to: d }); fly('transactions', { ts: +e.r.ts, v: e.v }, el); return; } if (k === 'report') { fly('rapport', { day: e.p.from }, el); return; }
     if (k === 'orders') { if (e.p) range(e.p); fly('transactions', e.g === 'day' ? null : e.g === 'chan' ? { pay: 'ch-' + e.id } : e.g === 'pay' ? { pay: e.id } : { q: e.t }, el); return; } if (k && k.startsWith('page:')) { if (e.p) range(e.p); fly(k.slice(5), { q: e.t }, el); }
   }

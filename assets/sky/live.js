@@ -213,12 +213,16 @@
   function menu() { Object.keys(JOIN).forEach((k) => { const m = entry(JOIN[k]), a = entry(k); if (!m || !a) return; const on = !!mates(k), t = on ? title(k) : ''; let s = $('.sk-name', m); if (!s) { s = document.createElement('span'); s.className = 'sk-name'; m.append(s); } if (s.textContent !== t) s.textContent = t; if (m.classList.contains('sk-two') !== on) m.classList.toggle('sk-two', on); if (a.classList.contains('sk-half') !== on) a.classList.toggle('sk-half', on); }); }
   menu(); addEventListener('kiwi:langchange', () => setTimeout(menu, 0)); { const n = $('.sidebar nav'); if (n) new MutationObserver(menu).observe(n, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); }
   /* a page is known as soon as something can open it */
-  function add(nav) {
+  const SAID = {};
+  function add(nav, said) {
+    if (said) SAID[nav] = said;
     if (!nav || NOT.has(nav) || !opener(nav)) return false; const P = window.KiwiSkyPages; if (P[nav]) return true;
-    P[nav] = { live: true, title: () => (mates(nav) ? title(nav) : (cur && cur.nav === nav && cur.M && cur.M.title) || name(nav) || nav), mount, prepare() { if (!cur || cur.nav !== nav) start(nav); },
+    P[nav] = { live: true, title: () => (mates(nav) ? title(nav) : (cur && cur.nav === nav && cur.M && cur.M.title) || name(nav) || (SAID[nav] && SAID[nav]()) || nav), mount, prepare() { if (!cur || cur.nav !== nav) start(nav); },
       enter(arg, say, from) { start(nav); cur.on = true; cur.say = say || cur.say; if (!cur.M) refresh(true); window.KiwiSkyDrawing.enter(cur, PAGES[nav] || {}, from); if (arg && PAGES[nav] && PAGES[nav].ask) PAGES[nav].ask(arg); },
       ask() {}, leave() { if (cur && cur.nav === nav) stop(); }, back() { const p = PAGES[nav], b = cur && cur.M && (p && p.back ? p.back(cur.M, api) : cur.M.acts.find((a) => /back|retour|رجوع/i.test((orig(a.i) || { dataset: {} }).dataset.action || a.t))); if (b) { press(b.i || b); return true; } return false; }, get state() { return cur && cur.M; } }; return true;
   }
   window.KiwiSkyLive = { add, shut, main, mates, shell: SHELL, press, orig, holds(nav) { if (!cur) return false; if (!cur.key && shell()) cur.key = nav; return cur.nav === nav || cur.key === nav; }, opened: () => (shell() ? window.Kiwi.activePage : ''), refresh: () => soon(0), kind: (s, r, d, hid) => { KINDS.unshift({ s, read: r, hid }); if (d) window.KiwiSkyDrawing.kinds(d); }, page: (nav, o) => { PAGES[nav] = { ...PAGES[nav], ...o }; }, get model() { return cur && cur.M; }, api };
-  addEventListener('kiwi:langchange', () => soon(200));
+  /* another language: most of today's pages say themselves again; one that still says the same is opened again */
+  const said = (M) => JSON.stringify([M.title, M.acts.map((a) => a.t), M.L.map((b) => b.t || b.h && b.h.t)]);
+  addEventListener('kiwi:langchange', () => { if (!cur) return; const nav = cur.nav, was = cur.M ? said(cur.M) : '', top = cur.M && cur.M.title === cur.base; if (top) cur.base = ''; setTimeout(() => { if (!cur || cur.nav !== nav) return; refresh(true); const f = opener(nav); if (!top || !cur.on || !cur.M || said(cur.M) !== was || !f) return; f(null, nav); cur.base = ''; refresh(true); }, 200); });
 })();

@@ -123,10 +123,12 @@
   function words() { if (!host) return; ['csv', 'print', 'share'].forEach((k) => { $(`[data-x=${k}] span`, host).textContent = w(k); $(`[data-x=${k}]`, host).setAttribute('aria-label', w(k)); }); el.nav.setAttribute('aria-label', w('kinds')); el.per.setAttribute('aria-label', w('per')); el.site.setAttribute('aria-label', w('site')); }
   const where = () => [...M.sites.map((s) => ({ id: s.merchant, t: s.name })), { id: 'all', t: w('all') }];
   const ask = () => { const f = H()['nav-reports']; (f.shipped || f)(); };
+  /* the shops side by side: asked for by the list of shops */
+  const sites = () => H()['reports-sites']();
   Object.assign(window.KiwiSkyPages, { reports: {
     title: () => ($('.sidebar [data-nav="reports"] span') || {}).textContent || 'Rapports', mount, get quiet() { return quiet; },
     prepare() { if (!on) { quiet = true; ask(); } },
-    enter() { on = true; sig = ''; first = true; const m = ahead; ahead = null; if (m && !m.loading) take(m); else ask(); if (window.KiwiReportTickets && window.KiwiHomeChannels.demo()) window.KiwiReportTickets.warm(window.KiwiVenue.getVenue(), 730, () => !on); if (!g() || calm.matches) return; g().fromTo([$('.op-top', host), el.nav, ...$('.op-bar', host).children, el.say, el.when, ...el.body.children], { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .85, stagger: .045, ease: 'expo.out', clearProps: 'transform,opacity' }); setTimeout(() => { if (on) grow(); }, 200); },
-    ask() {}, leave() { on = quiet = false; }, back: () => false, get state() { return M; }
+    enter(x) { on = true; sig = ''; first = true; const m = ahead; ahead = null; if (x && x.report === 'sites') sites(); else if (m && !m.loading) take(m); else ask(); if (window.KiwiReportTickets && window.KiwiHomeChannels.demo()) window.KiwiReportTickets.warm(window.KiwiVenue.getVenue(), 730, () => !on); if (!g() || calm.matches) return; g().fromTo([$('.op-top', host), el.nav, ...$('.op-bar', host).children, el.say, el.when, ...el.body.children], { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .85, stagger: .045, ease: 'expo.out', clearProps: 'transform,opacity' }); setTimeout(() => { if (on) grow(); }, 200); },
+    ask(x) { if (x && x.report === 'sites') sites(); }, leave() { on = quiet = false; }, back: () => false, get state() { return M; }
   } });
 })();

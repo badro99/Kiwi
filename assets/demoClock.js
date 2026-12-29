@@ -83,7 +83,7 @@
   const CREW = { cafeAtlas: [['Fatima Khalki', 36], ['Hamid Jelloul', 29], ['Sofia Belkadi', 21], ['Youssef Amrani', 14]], maisonMansour: [['Karima Idrissi', 48], ['Aicha Benali', 30], ['Rania Tazi', 22]], spaBahia: [['Nour El Hassan', 44], ['Salma Benkirane', 34], ['Yasmine Bouchikhi', 22]] };
   /* L'heure des ventes, de 7 h à minuit : midi et le soir au restaurant. */
   const FLOW = { cafeAtlas: [2, 5, 5, 4, 5, 10, 12, 8, 4, 4, 5, 5, 8, 11, 8, 4, 2, 1], maisonMansour: [0, 0, 2, 6, 10, 9, 5, 5, 7, 10, 13, 13, 10, 6, 3, 1, 0, 0], spaBahia: [0, 1, 4, 10, 12, 9, 6, 9, 13, 12, 9, 7, 5, 3, 1, 0, 0, 0] };
-  const WAYS = { cafeAtlas: [['dining', 50], ['takeaway', 19], ['delivery', 14], ['orderpro', 17]], maisonMansour: [['counter', 72], ['delivery', 16], ['cheque', 12]], spaBahia: [['onsite', 100]] };
+  const WAYS = { cafeAtlas: [['dining', 50], ['takeaway', 19], ['delivery', 14], ['orderpro', 17]], maisonMansour: [['counter', 72], ['delivery', 16], ['cheque', 12]], spaBahia: [['cabin', 87], ['home', 13]] };
   const REGULARS = ['Karim B.', 'Sara L.', 'Youssef A.', 'Nawal K.', 'Hassan J.', 'Imane M.', 'Mehdi R.', 'Lina S.', 'Yasmine H.', 'Omar F.', 'Fatima Z.', 'Rachid O.', 'Ahmed T.', 'Kenza M.', 'Anas B.', 'Salma D.', 'Othmane G.', 'Rim J.', 'Ilyas N.', 'Douae B.', 'Hiba M.', 'Reda H.', 'Zineb O.', 'Adam S.', 'Meryem Z.', 'Amine C.'];
   const LANGS = { fr: 0, en: 1, ar: 2 };
   function demoLang() {

@@ -17,7 +17,7 @@
   const ar = (x) => /[\u0600-\u06ff]/.test(x), fig = (x) => `<bdi dir="${ar(x) ? 'auto' : 'ltr'}">${esc(x)}</bdi>`;
   /* « 3 500,00 MAD » is 3 500 and its currency; cents that say something stay */
   const plain = (t) => String(t).replace(/([\d\u00a0 ])([.,]00)(?!\d)/g, '$1').replace(/(\d) (?=(\d{3}|MAD|DH|درهم|%)(?![\d\p{L}]))/gu, '$1\u00a0'), money = (t) => { const m = /^(.*\d)\s*(MAD|DH|درهم)(.*)$/.exec(plain(t)); return m ? `${fig(m[1])}<em>${esc(m[2] + m[3])}</em>` : fig(plain(t)); };
-  const say = (t) => esc(plain(t)).replace(/ · /g, ', '), tip = (t) => (t ? ` data-tip="${esc(t)}"` : '');
+  const say = (t) => esc(plain(t)).replace(/ · /g, root.lang === 'ar' ? '، ' : ', '), tip = (t) => (t ? ` data-tip="${esc(t)}"` : '');
 
   /* ── each thing, once ── */
   const SP = '&nbsp;<i class="sp">·</i> ', A = (a, c = '') => (a.sw !== undefined ? sw(a) : `<button type="button" class="ns-l${a.k ? ' k' : ''}${a.ic ? '' : ' w'}${a.bad ? ' dn' : ''}${a.only ? ' o' : ''}${c}" data-i="${a.i}"${a.off ? ' disabled' : ''}${a.tg || a.on ? ` aria-pressed="${!!a.on}"` : ''}${a.only ? ` aria-label="${esc(a.t)}" title="${esc(a.t)}"` : ''}>${a.ic || ''}${a.only && a.ic ? '' : `<span>${esc(a.t)}</span>`}${a.n ? `<small>${fig(plain(a.n))}</small>` : ''}</button>`);
