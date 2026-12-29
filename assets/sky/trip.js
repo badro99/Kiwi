@@ -22,7 +22,7 @@
   }, w = (k) => (W[root.lang] || W.fr)[k];
   /* what works on the home page itself and never leaves it */
   /* signing out always signs out */
-  const STAY = '.merchant-logout,a[href^="/auth/"],[data-sk],[data-m],[data-action="date-range"],[data-action="open-date-picker"],[data-action="rev-compare"],[data-action="toggle-theme"],[data-action="notifications"],[data-action="search"],[data-action="profile-menu"],[data-action="venue-toggle"],.venue-dropdown *,.kiwi-menu *,.vexel-report-btn,[data-ns-x],.kw-hamburger,[data-kw-tab="menu"],.dr-pop *,.dr-popover *,[data-date-picker] *,[data-hai-input]';
+  const STAY = '.merchant-logout,a[href^="/auth/"],[data-sk],[data-m],.sk-back,.gr-pill,[data-action="date-range"],[data-action="open-date-picker"],[data-action="rev-compare"],[data-action="toggle-theme"],[data-action="notifications"],[data-action="search"],[data-action="profile-menu"],[data-action="venue-toggle"],.venue-dropdown *,.kiwi-menu *,.vexel-report-btn,[data-ns-x],.kw-hamburger,[data-kw-tab="menu"],.dr-pop *,.dr-popover *,[data-date-picker] *,[data-hai-input]';
   /* the menu too: on a phone it lives outside the page's frame */
   const PRESS = [':is(.app,.sidebar) :is(button,a,[role="button"],[data-action])', '.kw-tabbar button'].join();
   let bar = () => {};

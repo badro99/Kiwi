@@ -69,7 +69,7 @@ try {
   })));
   await h.S.run('every script of the sky has its own version number', async () => {
     /* « sheet.js?v=1 » for a whole night: a browser that had been here kept the old script under the new styles (29 Dec 2026) */
-    const list = fs.readFileSync(new URL('../dashboard.html', import.meta.url), 'utf8').match(/\['assets\/sky\/gsap[^\]]*\]/)[0].match(/assets\/sky\/[\w.]+/g), sealed = fs.readFileSync(new URL('./asset-stamps.json', import.meta.url), 'utf8');
+    const list = fs.readFileSync(new URL('../dashboard.html', import.meta.url), 'utf8').match(/\['assets\/sky\/gsap[^\]]*\]/)[0].match(/assets\/sky\/[\w.-]+/g), sealed = fs.readFileSync(new URL('./asset-stamps.json', import.meta.url), 'utf8');
     for (const f of fs.readdirSync(new URL('../assets/sky/', import.meta.url)).filter((x) => /\.(js|css)$/.test(x))) { assert.ok(sealed.includes('"assets/sky/' + f + '"'), f + ' is watched by bump-stamp'); if (f.endsWith('.js')) assert.ok(list.includes('assets/sky/' + f), f + ' is loaded'); }
   });
   await h.S.run('the code screen', async (t) => {

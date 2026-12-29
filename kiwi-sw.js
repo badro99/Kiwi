@@ -465,7 +465,7 @@ var SHELL = [
   '/assets/merchant-health.css?v=5',
   '/assets/dashboard-pwa.js?v=645',
   '/assets/dashboard-native.js?v=6',
-  '/assets/pwa-update.js?v=369',
+  '/assets/pwa-update.js?v=370',
   '/assets/caisse-skin.css?v=11',
   '/assets/caisse-screens.css?v=10',
   /* Les puces de catégorie du menu, sorties de kiwi-caisse.html telles quelles. */
@@ -1555,7 +1555,7 @@ var SUMS = {
   "assets/merchant-health.css": "5 9f00058a9dddf78f",
   "assets/dashboard-pwa.js": "645 309c47a894d63495",
   "assets/dashboard-native.js": "6 8beacae2cd5ab8d8",
-  "assets/pwa-update.js": "369 562c7104b54fb48a",
+  "assets/pwa-update.js": "370 8561be3992c86c59",
   "assets/caisse-skin.css": "11 a855ecbf8dc7517c",
   "assets/caisse-screens.css": "10 b189fcf94f823d60",
   "assets/caisse/menu-pills.css": "2 6fcbea938a34ec02",

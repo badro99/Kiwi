@@ -19,9 +19,9 @@ window.KiwiSky = (function () {
   const S = [
     { k: 'aube', from: 300, m: 0, lum: 'lit', c: ['#081236', '#123A9C', '#3F78EE', '#C4D6FF', '#FFF1DC', '#0C0810'] },
     { k: 'matin', from: 510, m: 2, lum: 'ink', c: ['#B9C8FF', '#D5DBFF', '#FBF3EC', '#FBD5DF', '#D8C2F7', '#A9C6FF'], d: ['#070A18', '#0D1A3E', '#1C3F86', '#3C7AC4', '#1B2A66', '#0A1026'] },
-    { k: 'midi', from: 690, m: 1, lum: 'ink', a: [1.03, 1.5, -.02, .5, 1], s: [0, .16, .34, .52, .76, 1], g: .3, c: ['#FBF0DF', '#2B50FF', '#2A1A7A', '#E1432B', '#F89A3E', '#FFD9A0'], d: ['#07080E', '#2246F0', '#EADFD0', '#F29A48', '#D8452C', '#4A120E'] },
+    { k: 'midi', from: 690, m: 1, lum: 'ink', a: [1.03, 1.5, -.02, .5, 1], s: [0, .16, .34, .52, .76, 1], g: .035, c: ['#FBF0DF', '#5C7BFF', '#8A66FF', '#FF6A4D', '#FFA650', '#FFDDA8'], d: ['#07080E', '#2246F0', '#EADFD0', '#F29A48', '#D8452C', '#4A120E'] },
     { k: 'aprem', from: 900, m: 2, lum: 'ink', c: ['#FFB347', '#FFD88C', '#FFF0CF', '#FF9A62', '#FF6F52', '#FFC257'], d: ['#140808', '#4A1712', '#A23A1E', '#D9742E', '#5A1A3A', '#1C0A14'] },
-    { k: 'coucher', from: 1080, m: 1, lum: 'lit', a: [.6, -1.5, 1.72, .42, -1], s: [0, .3, .56, .8, .9, 1], g: .16, c: ['#2A0FB8', '#7A1FE0', '#E23A3A', '#FF8E3A', '#B6F5CF', '#0A0622'] },
+    { k: 'coucher', from: 1080, m: 1, lum: 'lit', a: [.6, -1.5, 1.72, .42, -1], s: [0, .3, .56, .8, .9, 1], g: .08, c: ['#2A0FB8', '#7A1FE0', '#E23A3A', '#FF8E3A', '#B6F5CF', '#0A0622'] },
     { k: 'soir', from: 1230, m: 3, lum: 'lit', c: ['#050B0A', '#0C4128', '#24853F', '#8AD34A', '#1F8C86', '#040807'] },
     { k: 'nuit', from: 1440, m: 0, lum: 'lit', c: ['#07081F', '#1B1650', '#5B3A8E', '#E79BB4', '#FFD9C2', '#08060F'] }
   ];
@@ -38,7 +38,7 @@ vec3 sc(int m,vec3 c[6],float s[6],float gr,float a[5],vec2 u,vec2 p,float asp,f
   float menu=L.z>0.?smoothstep(L.z*.2,L.z+.22,u.x):1.,free=L.z>0.?step(L.z,u.x):1.;
   if(m==0){
     float hy=L.y+.015+.13*pow((u.x-.56)*1.25,2.)+.008*sin(u.x*5.+T*.05),d=hy-u.y,w=exp(-pow((u.x-L.x)*2.1,2.));
-    float v=exp(-max(d,0.)*mix(8.5,5.2,w))*mix(.42,1.,w);v+=(g-.5)*.16*(.35+v);v*=mix(.45,1.,menu);
+    float v=exp(-max(d,0.)*mix(8.5,5.2,w))*mix(.42,1.,w);v+=(g-.5)*.09*(.35+v);v*=mix(.45,1.,menu);
     vec3 r=mix(c[0],c[1],smoothstep(0.,.3,v));r=mix(r,c[2],smoothstep(.22,.55,v));r=mix(r,c[3],smoothstep(.55,.98,v));
     r+=stars(f,free)*(1.-smoothstep(.1,.45,v))*.8;
     float in_=smoothstep(.0025,-.0025,d);vec3 gd=mix(c[5],c[2],exp(d*26.)*w*.5);gd+=(g-.5)*.05;r=mix(r,gd,in_);
@@ -54,20 +54,20 @@ vec3 sc(int m,vec3 c[6],float s[6],float gr,float a[5],vec2 u,vec2 p,float asp,f
   }
   if(m==2){
     vec2 q=mat2(.86,-.5,.5,.86)*p;float w=fb(q*.9+vec2(T*.025,-T*.018));float v=.5+.5*sin(q.y*3.1+w*3.4+q.x*.7+.6+(L.x-.5)*1.4);float k=.5+.5*sin(q.y*1.7-w*2.6-q.x*1.3+T*.03+2.);
-    v+=(g-.5)*.17;vec3 r=mix(c[0],c[1],smoothstep(.0,.35,v));r=mix(r,c[2],smoothstep(.3,.62,v));r=mix(r,c[3],smoothstep(.6,.95,v));r=mix(r,c[4],smoothstep(.45,1.,k+(g-.5)*.12)*.75);r=mix(r,c[5],smoothstep(.55,0.,k)*.35);
+    v+=(g-.5)*.09;vec3 r=mix(c[0],c[1],smoothstep(.0,.35,v));r=mix(r,c[2],smoothstep(.3,.62,v));r=mix(r,c[3],smoothstep(.6,.95,v));r=mix(r,c[4],smoothstep(.45,1.,k+(g-.5)*.07)*.75);r=mix(r,c[5],smoothstep(.55,0.,k)*.35);
     float cr=sin(q.y*3.1+w*3.4+q.x*.7+.6+(L.x-.5)*1.4+1.1),rd=pow(max(0.,1.-abs(cr)),9.)*smoothstep(.35,.75,w+.12);r=mix(r,c[2],rd*.75);r*=1.-.1*pow(max(0.,1.-abs(cr+.22)),4.);return r+(g-.5)*.05;
   }
   vec3 r=c[0];float tot=0.;
   for(int i=0;i<3;i++){float j=float(i);float yb=i==0?.03+.3*pow(u.x,1.6):i==1?L.y+.17-.2*(u.x-.4):1.02-.12*u.x;yb+=.045*sin(u.x*4.+j*2.4+T*.05)+.1*(fb(vec2(u.x*1.7+j*9.,T*.025))-.5);
     float d=u.y-yb;float s1=d<0.?exp(-d*d*(i==0?60.:i==1?38.:26.)):exp(-d*d*(i==0?150.:i==1?420.:200.));float st=.72+.4*(n(vec2(u.x*15.+j*5.+d*5.,T*.06+j))-.5)+.5*(fb(vec2(u.x*2.6+j*3.,T*.03+j))-.5)*2.;
-    float v=s1*clamp(st,0.,1.2)*(i==0?.35+.75*smoothstep(.35,.95,u.x):i==1?.62*smoothstep(.1,.5,u.x):.6);v+=(g-.5)*.34*v;v*=mix(.3,1.,menu);if(i==0&&asp<1.)v*=.42;tot+=v;
+    float v=s1*clamp(st,0.,1.2)*(i==0?.35+.75*smoothstep(.35,.95,u.x):i==1?.62*smoothstep(.1,.5,u.x):.6);v+=(g-.5)*.17*v;v*=mix(.3,1.,menu);if(i==0&&asp<1.)v*=.42;tot+=v;
     vec3 cc=mix(c[1],c[2],smoothstep(.1,.5,v));cc=mix(cc,c[3],smoothstep(.45,1.,v));if(i==1)cc=mix(cc,c[4],.55);r=mix(r,cc,clamp(v*1.6,0.,1.));}
   r+=stars(f,free)*(1.-smoothstep(.05,.5,tot))*.75;return r+(g-.5)*.05;
 }
 void main(){
   vec2 f=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y),u=f/R;float asp=R.x/R.y,lift=0.;
   for(int i=0;i<4;i++){if(rp[i].z<=0.)continue;vec2 z=(u-rp[i].xy)*vec2(asp,1.);float l=length(z)+1e-4,q=rp[i].z,b=l-q*1.5,k=exp(-b*b*90.)*exp(-q*2.2)*rp[i].w;u-=z/l*k*.075*vec2(1./asp,1.)*sin(b*24.);lift+=k*.09;}
-  vec2 p=vec2(u.x*asp,u.y);float g=h(floor(f/px))*.65+h(floor(f/px)+91.7)*.35;
+  vec2 p=vec2(u.x*asp,u.y);float g=(h(f)+h(f+91.7))*.5;
   vec3 r=sc(mA,cA,sA,gA,aA,u,p,asp,g,f);if(X>0.){vec3 b=sc(mB,cB,sB,gB,aB,u,p,asp,g,f);r=mix(r,b,smoothstep(0.,1.,clamp(X*1.6-.6*(1.-u.y)+(g-.5)*.3*(X*(1.-X))*4.,0.,1.)));}
   o=vec4(r+lift,1.);
 }`;
@@ -84,8 +84,8 @@ void main(){
     const U = new Proxy({}, { get: (o, k) => k in o ? o[k] : (o[k] = gl.getUniformLocation(P, k)) });
     V = { c, gl, U, host, A: null, B: null, x: 0, x0: 0, sun: .5, sunTo: .5, line: .5, left: 0, rip: [], raf: 0, last: 0, t0: performance.now(), slow: 0, n: 0, on: true, still: calm.matches || slow }; size(); V.ro = new ResizeObserver(size); V.ro.observe(host);
   }
-  function size() { if (!V) return; const w = V.host.clientWidth, h = V.host.clientHeight; if (!w || !h) return; const d = Math.max(1, Math.min(1.5, window.devicePixelRatio || 1, Math.sqrt(2.7e6 / (w * h)))); V.d = d; V.c.width = Math.round(w * d); V.c.height = Math.round(h * d); V.gl.viewport(0, 0, V.c.width, V.c.height); if (V.A) paint(performance.now()); }
-  const put = (k, s) => { const { gl, U } = V; gl.uniform1i(U['m' + k], s.m); gl.uniform3fv(U['c' + k + '[0]'], cols(s)); gl.uniform1fv(U['s' + k + '[0]'], s.s || [0, .2, .4, .6, .8, 1]); gl.uniform1f(U['g' + k], s.g || .2); gl.uniform1fv(U['a' + k + '[0]'], s.a || [0, 0, 1, 1, 1]); };
+  function size() { if (!V) return; const w = V.host.clientWidth, h = V.host.clientHeight; if (!w || !h) return; const d = Math.max(1, Math.min(2, window.devicePixelRatio || 1, Math.sqrt(4.4e6 / (w * h)))); V.d = d; V.c.width = Math.round(w * d); V.c.height = Math.round(h * d); V.gl.viewport(0, 0, V.c.width, V.c.height); if (V.A) paint(performance.now()); }
+  const put = (k, s) => { const { gl, U } = V; gl.uniform1i(U['m' + k], s.m); gl.uniform3fv(U['c' + k + '[0]'], cols(s)); gl.uniform1fv(U['s' + k + '[0]'], s.s || [0, .2, .4, .6, .8, 1]); gl.uniform1f(U['g' + k], s.g || .1); gl.uniform1fv(U['a' + k + '[0]'], s.a || [0, 0, 1, 1, 1]); };
   function paint(now) {
     if (!V || !V.A) return; const { gl, U } = V, e = V.B ? Math.min(1, (now - V.x0) / 1700) : 0; if (V.B && e >= 1) { V.A = V.B; V.B = null; } V.x = V.B ? e : 0; V.sun += (V.sunTo - V.sun) * (V.still ? 1 : .05);
     put('A', V.A); if (V.B) put('B', V.B); gl.uniform2f(U.R, V.c.width, V.c.height); gl.uniform1f(U.T, V.still ? 40 : 40 + (now - V.t0) / 1000); gl.uniform1f(U.X, V.x); gl.uniform1f(U.px, Math.max(1, V.d)); gl.uniform3f(U.L, V.sun, V.line, V.left);

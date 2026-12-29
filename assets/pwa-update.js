@@ -171,18 +171,19 @@
     var t = copy();
     button.setAttribute('aria-label', t.aria);
     button.innerHTML = REFRESH_ICON + '<span style="white-space:nowrap">' + t.ready + '</span><strong style="white-space:nowrap">' + t.go + '</strong>';
+    /* a page with its own look gives the notice its colours (--up-*); everywhere else they are these */
     button.style.cssText = [
       'position:fixed', 'left:50%', 'bottom:' + BASE_BOTTOM,
       'transform:translateX(-50%)', 'z-index:2147483000', 'display:flex',
       'align-items:center', 'gap:10px', 'max-width:calc(100vw - 32px)',
-      'padding:12px 16px', 'border:1px solid rgba(125,242,176,.45)',
-      'border-radius:999px', 'background:#053B2C', 'color:#F7F5F0',
-      'box-shadow:0 14px 36px rgba(5,59,44,.32)',
+      'padding:12px 16px', 'border:1px solid var(--up-line,rgba(125,242,176,.45))',
+      'border-radius:999px', 'background:var(--up-bg,#053B2C)', 'color:var(--up-ink,#F7F5F0)',
+      'box-shadow:var(--up-shade,0 14px 36px rgba(5,59,44,.32))',
       'font:600 14px/1.2 "Inter Tight",system-ui,sans-serif', 'cursor:pointer',
       'transition:opacity 160ms ease,visibility 160ms'
     ].join(';');
     var strong = button.querySelector('strong');
-    if (strong) strong.style.cssText = 'color:#7DF2B0;font-weight:700;white-space:nowrap';
+    if (strong) strong.style.cssText = 'color:var(--up-go,#7DF2B0);font-weight:700;white-space:nowrap';
     button.addEventListener('click', function () { refresh(button); });
     (document.body || document.documentElement).appendChild(button);
     keepClear(button);
