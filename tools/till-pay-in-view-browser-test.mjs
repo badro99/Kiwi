@@ -56,6 +56,16 @@ try {
     await check('app, barres 24 + 48', 48);
     assert.equal(wrong.join('\n'), '');
   });
+  await shop.S.run('serveur · le bas de la page du téléphone reste au-dessus du bord avec la barre d’adresse Android', async (t) => {
+    const d = await shop.till(t, 'phone'), cdp = await d.page.createCDPSession();
+    await d.page.goto(new URL('/kiwi-serveur.html', d.page.url()).href, { waitUntil: 'domcontentloaded' });
+    await d.page.waitForSelector('.app');
+    for (const difference of [0, 56]) {
+      await cdp.send('Emulation.setSmallViewportHeightDifferenceOverride', { difference }); await sleep(250);
+      const m = await d.page.evaluate(() => ({ seen: document.documentElement.clientHeight, app: Math.round(document.querySelector('.app').getBoundingClientRect().bottom) }));
+      assert.equal(m.app, m.seen, `barre de ${difference} px : la page finit au bord visible`);
+    }
+  });
 } finally { await shop.stop(); }
 process.exitCode = await shop.S.finish({ exit: false });
 process.exit();

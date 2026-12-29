@@ -16,7 +16,7 @@
  * waiting for every tab to close; it does NOT force a reload, so a caisse sale in
  * progress is never interrupted · fresh assets are simply served on the next load. */
 'use strict';
-var CACHE = 'kiwi-app-v714';
+var CACHE = 'kiwi-app-v715';
 var SHELL = [
   '/assets/caisse/till-lock.js?v=3',
   '/assets/caisse/blind-count.js?v=2',
@@ -259,7 +259,7 @@ var SHELL = [
      dans la coquille · en silence, puisque install() avale l'échec. Et c'est
      bien /kiwi-serveur que l'application ouvre partout ailleurs. */
   '/kiwi-serveur',
-  '/assets/serveur-shell.css?v=22', '/assets/serveur-shell-entry.css?v=3', '/assets/serveur-shell-table.css?v=5', '/assets/serveur-shell-account.css?v=2', '/assets/serveur-shell-payment.css?v=2', '/assets/serveur-shell-motion.css?v=4',
+  '/assets/serveur-shell.css?v=23', '/assets/serveur-shell-entry.css?v=3', '/assets/serveur-shell-table.css?v=5', '/assets/serveur-shell-account.css?v=2', '/assets/serveur-shell-payment.css?v=2', '/assets/serveur-shell-motion.css?v=4',
   '/assets/serveur-2027.css?v=4',
   /* Bundle serveur : service-runtime.js, payments.js et shift-report.js. */
   '/assets/serveur/app.js?v=20',
@@ -465,7 +465,7 @@ var SHELL = [
   '/assets/prep-forecast.js?v=2',
   '/assets/merchant-health.js?v=6',
   '/assets/merchant-health.css?v=5',
-  '/assets/dashboard-pwa.js?v=664',
+  '/assets/dashboard-pwa.js?v=665',
   '/assets/dashboard-native.js?v=5',
   '/assets/pwa-update.js?v=369',
   '/assets/caisse-skin.css?v=12',
@@ -474,7 +474,7 @@ var SHELL = [
   '/assets/caisse/menu-pills.css?v=2',
   '/assets/pos-mobile.css?v=20',
   '/assets/caisse-motion.js?v=9',
-  '/assets/caisse-pwa.js?v=691',
+  '/assets/caisse-pwa.js?v=692',
   '/assets/vendor/dexie.min.js?v=1',
   '/assets/offline-db.js?v=15',
   '/assets/platform-kernel.js?v=7',
@@ -619,7 +619,7 @@ var SHELL = [
   '/assets/restaurant-recipes.js?v=36',
   '/assets/menu-option-stock.js?v=4',
   '/assets/restaurant-units.js?v=2',
-  '/assets/employee-live.js?v=701',
+  '/assets/employee-live.js?v=702',
   '/assets/serveur/my-commission.js?v=1',
   '/assets/employee-planning.js?v=39',
   '/assets/employee-trade-shell.css?v=4',
@@ -1367,7 +1367,7 @@ var SUMS = {
   "assets/caisse-refresh.js": "18 9fa3366d63856454",
   "assets/till-auto-update.js": "4 cb084b0eed3c3512",
   "assets/till-fullscreen-resume.js": "1 cb6f3966ec3be9ef",
-  "assets/serveur-shell.css": "22 74a922fd675ca7c1",
+  "assets/serveur-shell.css": "23 fc10f17e35f86f98",
   "assets/serveur-shell-entry.css": "3 4308d27e0d73528d",
   "assets/serveur-shell-table.css": "5 003334b85b38009f",
   "assets/serveur-shell-account.css": "2 e668debc5ac2ab05",
@@ -1557,7 +1557,7 @@ var SUMS = {
   "assets/prep-forecast.js": "2 3b22505619fca12c",
   "assets/merchant-health.js": "6 2309729ecdbb3eae",
   "assets/merchant-health.css": "5 9f00058a9dddf78f",
-  "assets/dashboard-pwa.js": "664 9cd49740ddfcbcc7",
+  "assets/dashboard-pwa.js": "665 823ed10011e68537",
   "assets/dashboard-native.js": "5 52cdd8ad3877070e",
   "assets/pwa-update.js": "369 562c7104b54fb48a",
   "assets/caisse-skin.css": "12 a6298238843f7298",
@@ -1565,7 +1565,7 @@ var SUMS = {
   "assets/caisse/menu-pills.css": "2 6fcbea938a34ec02",
   "assets/pos-mobile.css": "20 5052aa0cb5ea1863",
   "assets/caisse-motion.js": "9 bc4e39b2ec83412d",
-  "assets/caisse-pwa.js": "691 37260dfaa814b448",
+  "assets/caisse-pwa.js": "692 92990abfa1dc97b6",
   "assets/vendor/dexie.min.js": "1 2694f0f0758f6871",
   "assets/offline-db.js": "15 3455560cb7ec77b7",
   "assets/platform-kernel.js": "7 6cd6f61c374d9efd",
@@ -1684,7 +1684,7 @@ var SUMS = {
   "assets/restaurant-recipes.js": "36 bac4471adee44aea",
   "assets/menu-option-stock.js": "4 6501135912e67931",
   "assets/restaurant-units.js": "2 03a4739910a8c154",
-  "assets/employee-live.js": "701 b3ceece156ade74a",
+  "assets/employee-live.js": "702 366ab5e5f9df44e4",
   "assets/serveur/my-commission.js": "1 d8e9cb7fea38589b",
   "assets/employee-planning.js": "39 e1b72ae2e8a598aa",
   "assets/employee-trade-shell.css": "4 6bd542196b531d17",
