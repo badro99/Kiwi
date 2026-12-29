@@ -170,6 +170,6 @@
   window.KiwiSkyHome = {
     /* an amount as it is written, back to a number: in English the comma parts the thousands */
     val: (t) => { const s = String(t).replace(/[^\d,.-]/g, ''); return parseFloat(root.lang === 'en' ? s.replace(/,/g, '') : s.replace(',', '.')) || 0; },
-    up: false, roll, num, unit, calendar: (b, own) => { calendar.by = b; const c = own ? own() : $('.sk-top .dr-control'); if (own) calendar(c); $('.dr-pill-custom', c).click(); }, get bars() { return bars; }, get data() { return S; }, paint, place, setHour: (m) => { place.at = m; place(); }, again: () => { if (S) { const n = $('.sk-num', top); roll(n, num(S.value), { force: true }); bars.rise(); } } };
+    up: false, roll, num, unit, calendar: (b, own) => { calendar.by = window.KiwiSkyRows ? window.KiwiSkyRows.stand(b) : b; const c = own ? own() : $('.sk-top .dr-control'); if (own) calendar(c); $('.dr-pill-custom', c).click(); }, get bars() { return bars; }, get data() { return S; }, paint, place, setHour: (m) => { place.at = m; place(); }, again: () => { if (S) { const n = $('.sk-num', top); roll(n, num(S.value), { force: true }); bars.rise(); } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })();

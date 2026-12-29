@@ -33,7 +33,7 @@
   function own(id) { let h = $(`.sk-own[data-own="${id}"]`, page); if (id && !h) { h = document.createElement('div'); h.className = 'sk-own'; h.dataset.own = id; $('.sk-in', page).append(h); P()[id].mount(h); } $$('.sk-own:not(.ghost)', page).forEach((x) => x.classList.toggle('is', x === h)); if (id) page.dataset.p = id; else delete page.dataset.p; if (h) h.style.visibility = 'hidden'; return h; }
   /* a page drawn from its own figures does not need today's page any more: once everything is still, that one is closed for good */
   const tidy = (id) => setTimeout(() => { if (cur !== id) return; if (tl && tl.isActive()) return tidy(id); if (Lv().opened()) Lv().shut(); }, 900);
-  const enter = (id, arg) => { const h = $(`.sk-own[data-own="${id}"]`, page); if (cur !== id || !h) return; h.style.visibility = ''; P()[id].enter(arg, retitle); if (!P()[id].live) tidy(id); }, quit = () => { if (cur) P()[cur].leave(); cur = ''; };
+  const enter = (id, arg) => { const h = $(`.sk-own[data-own="${id}"]`, page); if (cur !== id || !h) return; h.style.visibility = ''; P()[id].enter(arg, retitle); if (!P()[id].live) tidy(id); h.dispatchEvent(new Event('kw:drawn', { bubbles: true })); }, quit = () => { if (cur) P()[cur].leave(); cur = ''; };
   const g = () => window.gsap;
   /* a page whose own title changes (a customer's card, a tab) says it in the same place */
   /* a long title is set smaller, not cut */

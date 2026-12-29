@@ -55,11 +55,11 @@ window.KiwiSkyFindData = (function () {
     for (const r of rows) { const v = +r.amount || 0; add(who, r.staff || r.seller, v); add(chan, names[r.channel] ? r.channel : '', v); add(pay, wayName[r.method] ? r.method : '', v); add(cust, r.known ? r.customer : '', v); for (const l of r.lines || []) if (l && l.name) { const f = flat(l.name), x = P.get(f) || { n: l.name, c: l.cat || '', k: 0, v: 0, price: +l.price || 0, photo: l.photo || '' }; x.k += +l.qty || 0; x.v += +l.total || 0; P.set(f, x); } if (++n % 400 === 0) yield; }
     S.rank = [...P.values()].sort((a, b) => b.k - a.k || b.v - a.v).map((x) => flat(x.n)); S.all = rows.reduce((t, r) => t + (+r.amount || 0), 0);
     /* what is for sale and has not been sold is found too */
-    const B = window.KiwiBoutiqueCatalog, cats = {}, put = (name, c, price, raw) => { const f = flat(name); if (!f) return; const x = P.get(f); if (x) { x.raw = x.raw || raw; if (!x.c) x.c = c; if (price) x.price = price; } else P.set(f, { n: String(name), c, k: 0, v: 0, price: +price || 0, photo: raw && typeof raw.photo === 'string' ? '' : '', raw }); };
+    const kind = tryIt(() => window.KiwiVenue.getVenueType(), '') || 'restaurant', shop = !['restaurant', 'spa', 'hotel'].includes(kind), B = shop && window.KiwiBoutiqueCatalog, cats = {}, put = (name, c, price, raw) => { const f = flat(name); if (!f) return; const x = P.get(f); if (x) { x.raw = x.raw || raw; if (!x.c) x.c = c; if (price) x.price = price; } else P.set(f, { n: String(name), c, k: 0, v: 0, price: +price || 0, photo: raw && typeof raw.photo === 'string' ? '' : '', raw }); };
     tryIt(() => B.listCategories(), []).forEach((c) => { if (c && c.id) cats[c.id] = c.name || ''; });
     for (const p of tryIt(() => B.listProducts(), [])) { if (p && p.name && !p.archived) put(p.name, cats[p.categoryId] || '', p.priceMAD, p); if (++n % 400 === 0) yield; }
     /* the menu of « Tous les plats », the same one: the sample shop has another, that no page shows */
-    const N = window.KiwiMenuStore, M = tryIt(() => N.data(), {}), dish = {}; (M.cats || []).forEach((c) => { if (c) dish[c.id] = c.name || ''; }); let A = tryIt(() => N.items(), []); if (!A.length && !whole()) A = tryIt(() => window.KiwiMenu.items(), []);
+    const N = !shop && window.KiwiMenuStore, M = tryIt(() => N.data(), {}), dish = {}; (M.cats || []).forEach((c) => { if (c) dish[c.id] = c.name || ''; }); let A = tryIt(() => N.items(), []); if (!A.length && !whole() && kind === 'restaurant') A = tryIt(() => window.KiwiMenu.items(), []);
     for (const p of A) { if (p && p.name && !p.archived) put(p.name, dish[p.catId || p.cat || p.category] || '', p.price, p); if (++n % 400 === 0) yield; }
     for (const [f, x] of P) { L.push(make('prod', f, x.n, { s: x.c, price: x.price, k: x.k, w: Math.min(9, x.k / 50), rec: x })); if (++n % 400 === 0) yield; }
     for (const [k, x] of who) L.push(make('who', k, k, { w: 6, n: x.n, v: x.v, role: '' }));
@@ -109,5 +109,5 @@ window.KiwiSkyFindData = (function () {
     if (!whole()) return null; const t = R().today(); if (p) return { p: sum(e, p.from, p.to), rank: 0, of: 0 }; const m = sum(e, far(1 - LAST), t), i = e.g === 'prod' ? S.rank.indexOf(e.id) : -1, tail = (n) => m.days.slice(-n).reduce((o, d) => ({ k: o.k + d.k, v: o.v + d.v }), { k: 0, v: 0 });
     return { today: tail(1), week: tail(7), month: m, rank: i + 1, of: S.rank.length };
   }
-  return { flat, time, open, more, look, ask, facts, sum, open24, whole, make, day: far, get shop() { return S; }, get busy() { return !!gen; } };
+  return { get venue() { return window.KiwiVenue; }, get report() { return window.KiwiDayReport; }, get records() { return window.KiwiSearchRecords; }, flat, time, open, more, look, ask, facts, sum, open24, whole, make, day: far, get shop() { return S; }, get busy() { return !!gen; } };
 })();

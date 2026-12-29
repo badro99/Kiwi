@@ -32,7 +32,7 @@
   const h3 = (b, extra = '', c = '') => { const t = b.t || b.h && b.h.t, s = b.a || b.h && b.h.s, Q = b.acts || b.h && b.h.acts || [], a = Q.length ? `<nav>${Q.map((x) => A(x)).join('')}</nav>` : ''; return t || s || a || extra ? `<header class="ns-h${c}"><div>${t ? `<h3>${say(t)}${(b.b || b.h && b.h.b || []).map(Bd).join('')}</h3>` : ''}${s ? `<p>${say(s)}</p>` : ''}</div>${extra}${a}</header>` : ''; };
 
   const D = {
-    track: (b, o = {}) => { const long = !b.tabs && !o.lens && (b.L.length > 5 || b.L.some((x) => x.n)); return long ? `<div class="op-chips lv-chips" role="group" data-key="tr${b.L[0].t}">${b.L.map((x) => `<button type="button" data-i="${x.i}" aria-pressed="${x.on}">${x.ic || esc(x.t)}${x.n ? `<b>${fig(x.n)}</b>` : ''}</button>`).join('')}</div>` : `<div class="sk-mode op-per lv-tr" data-lens-demo role="group" data-key="tr${b.L[0].t}">${b.L.map((x) => `<button type="button" data-lens-item class="${x.on ? 'on' : ''}" data-i="${x.i}" aria-pressed="${x.on}"${x.ic ? ` aria-label="${esc(x.t)}"` : ''}>${x.ic || esc(x.t)}${x.n ? `<b>${fig(x.n)}</b>` : ''}${x.b ? `<em>${esc(x.b)}</em>` : ''}</button>`).join('')}</div>`; },
+    track: (b, o = {}) => { /* one name, already chosen, is not a choice */ if (b.L.length === 1 && b.L[0].on) return ''; const long = !b.tabs && !o.lens && (b.L.length > 5 || b.L.some((x) => x.n)); return long ? `<div class="op-chips lv-chips" role="group" data-key="tr${b.L[0].t}">${b.L.map((x) => `<button type="button" data-i="${x.i}" aria-pressed="${x.on}">${x.ic || esc(x.t)}${x.n ? `<b>${fig(x.n)}</b>` : ''}</button>`).join('')}</div>` : `<div class="sk-mode op-per lv-tr" data-lens-demo role="group" data-key="tr${b.L[0].t}">${b.L.map((x) => `<button type="button" data-lens-item class="${x.on ? 'on' : ''}" data-i="${x.i}" aria-pressed="${x.on}"${x.ic ? ` aria-label="${esc(x.t)}"` : ''}>${x.ic || esc(x.t)}${x.n ? `<b>${fig(x.n)}</b>` : ''}${x.b ? `<em>${esc(x.b)}</em>` : ''}</button>`).join('')}</div>`; },
     step: (b) => `<div class="lv-step"><button type="button" data-i="${b.a}"${b.ao ? ' disabled' : ''} aria-label="${w('prev')}">${ic('prev')}</button><b>${say(b.t)}</b><button type="button" data-i="${b.z}"${b.zo ? ' disabled' : ''} aria-label="${w('after')}">${ic('go')}</button></div>`,
     find: (b) => `<label class="op-find lv-find">${ic('find')}<input type="text" enterkeyhint="search" autocomplete="off" spellcheck="false" value="${esc(b.v)}" data-i="${b.i}" placeholder="${esc(b.ph)}" aria-label="${esc(b.ph)}"></label>`,
     select: pickr, input: (b) => input(b), check: (b) => sw(b), file: () => '',
@@ -54,7 +54,7 @@
     table, svg: (b) => (b.html ? `<div class="rs-raw">${b.html}</div>` : ''), img: (b) => `<img class="lv-img" src="${esc(b.src)}" alt="${esc(b.alt)}" loading="lazy">`
   };
   const block = (b) => (b.h && b.k !== 'card' ? h3(b, '', ' in') : '') + (D[b.k] ? D[b.k](b) : '');
-  const figure = (x) => { const s = `<span>${say(x.l)}</span><p><b data-roll="${esc(plain(x.v))}"></b><i>${esc(x.u)}</i></p><small class="${x.c === 'bad' ? 'dn' : x.c === 'good' ? 'up' : ''}">${say(x.d) || '&nbsp;'}</small>`; return x.i ? `<button type="button" data-i="${x.i}">${s}</button>` : `<div>${s}</div>`; };
+  const figure = (x) => { const s = `<span>${say(x.l)}</span><p><b data-roll="${esc(plain(x.v))}"></b><i>${esc(x.u)}</i></p><small class="${x.c === 'bad' ? 'dn' : x.c === 'good' ? 'up' : ''}">${say(x.d) || '&nbsp;'}</small>`; const lg = plain(x.v).length > 7 ? ' class="lg"' : ''; return x.i ? `<button type="button"${lg} data-i="${x.i}">${s}</button>` : `<div${lg}>${s}</div>`; };
   function line(x) {
     const P = `${lead(x, true)}<span class="lv-w${x.t.length > 64 ? ' long' : ''}"><b>${say(x.t)}</b>${x.s.length || x.b.length ? `<small>${x.s.map((s) => (typeof s === 'string' ? say(s) : `<u class="${s.c === 'bad' ? 'dn' : s.c}">${say(s.t)}</u>`)).join(SP)}</small>` : ''}</span>${x.b.length ? `<span class="lv-bs">${x.b.map(Bd).join('')}</span>` : ''}${x.p != null ? `<i class="lv-bar ${x.pc || ''}"><i style="--p:${Math.max(0, Math.min(1, x.p))}"></i></i>` : ''}${x.n.length ? `<span class="lv-n"><b>${money(x.n[0])}</b>${x.n.slice(1).map((n) => `<small>${money(n)}</small>`).join('')}</span>` : ''}`;
     const tail = x.f.length || x.acts.length ? `<span class="lv-do" data-stop>${x.f.map(F).join('')}${AL(x.acts)}</span>` : '';
@@ -102,7 +102,7 @@
   }
 
   /* ── on screen: what is there is corrected, never thrown away ── */
-  const KEEP = '.kw-lens';
+  const KEEP = '.kw-lens,.rw-b';
   function attrs(a, b) {
     for (const x of [...a.attributes]) if (!b.hasAttribute(x.name) && x.name !== 'style' && !(x.name === 'class') && !/^data-(kw|lens-|kb)/.test(x.name)) a.removeAttribute(x.name);
     for (const x of b.attributes) { if (x.name === 'style') { for (const p of b.style) if (a.style.getPropertyValue(p) !== b.style.getPropertyValue(p)) a.style.setProperty(p, b.style.getPropertyValue(p)); continue; } if (a.getAttribute(x.name) !== x.value) a.setAttribute(x.name, x.value); }
@@ -124,7 +124,7 @@
   function draw(cur, M, P, api) {
     const box = $('.lv', cur.host); if (!box) return; const O = parts(M, P, api), sig = O.map((x) => x[0] + x[2] + x[3]); if (box._nav === M.nav && box._sig && box._lang === root.lang && sig.join('\n') === box._sig) return; box._sig = sig.join('\n'); box._lang = root.lang; box._nav = M.nav; const have = new Map([...box.children].map((e) => [e.dataset.b, e])), born = [];
     let prev = null; O.forEach(([k, tag, cls, html]) => { let e = have.get(k); if (e && e.localName !== tag) { e.remove(); e = null; } if (!e) { e = document.createElement(tag); e.dataset.b = k; e.className = cls; e.innerHTML = html; e._h = html; rolls(e); born.push(e); } else { have.delete(k); if (e.className !== cls) e.className = cls; if (e._h !== html) { const t = document.createElement(tag); t.innerHTML = html; for (const n of ['_h']) e[n] = html; morphIn(e, t); } } const at = prev ? prev.nextSibling : box.firstChild; if (at !== e) box.insertBefore(e, at); prev = e; });
-    have.forEach((e) => e.remove()); if (P.after) P.after(box, M, api); $$('.lv-tr', box).forEach((t) => { const o = $('.on', t); if (o && t.scrollWidth > t.clientWidth && t._on !== o.dataset.i) { t._on = o.dataset.i; t.scrollLeft = o.offsetLeft - (t.clientWidth - o.offsetWidth) / 2; } });
+    have.forEach((e) => e.remove()); if (P.after) P.after(box, M, api); box.dispatchEvent(new Event('kw:drawn', { bubbles: true }));
     if (cur.on && born.length && g() && !calm.matches && !first0) { g().fromTo(born, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .75, stagger: .05, ease: 'expo.out', clearProps: 'transform,opacity' }); born.forEach(grow); }
   }
   /* the block itself keeps its name and its class: only what it holds is corrected */

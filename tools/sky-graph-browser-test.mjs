@@ -20,7 +20,7 @@ const seen = (page) => page.evaluate(() => {
   return { shown: window.KiwiSkyHome.val(document.querySelector('.sk-num').getAttribute('aria-label')), title: v('.sk-t'), pill: v('.sk-pill'), vs: v('.sk-vs'), word: v('.gr-pill'), peak: v('.gr-peak'), goal: v('.gr-goal'), back: !document.querySelector('.sk-back').hidden, hot: B.hot, sel: B.sel, by: S.by, n: S.a.length, a: S.a, b: S.b, days: S.days && S.days.map((d) => d[0]), hours: S.hours, value: S.value, range: window.KiwiDateRange.getDateRange(), page: document.documentElement.dataset.sky, size: getComputedStyle(document.querySelector('.sk-num')).fontSize };
 });
 /* the drawing, once it has come to rest */
-const drawn = (page) => soon(async () => { const s = await page.evaluate(() => window.KiwiSkyHome.bars.state()); assert.equal(s.run, false, 'the bars come to rest'); return s.cols; });
+const drawn = (page) => soon(async () => { const look = () => page.evaluate(() => window.KiwiSkyHome.bars.state()), a = await look(); await sleep(140); const s = await look(); /* not started yet is not at rest */ assert.ok(!a.run && !s.run && JSON.stringify(a.cols) === JSON.stringify(s.cols), 'the bars come to rest'); return s.cols; });
 const at = (page, i, up = 30) => page.evaluate((i, up) => { const p = document.querySelector('.sk-plot').getBoundingClientRect(); return [window.KiwiSkyHome.bars.tip(i)[0], p.bottom - up]; }, i, up);
 const point = async (page, i) => { await page.mouse.move(...await at(page, i)); await sleep(120); return seen(page); };
 const press = (page, q) => page.evaluate((q) => document.querySelector(q).click(), q);
