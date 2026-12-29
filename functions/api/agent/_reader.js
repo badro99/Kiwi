@@ -14,6 +14,7 @@ import { cleanArgs, TOOLS } from '../../../assets/kiwi-ai/core/tools.mjs';
 import { TOPICS } from '../../../assets/kiwi-ai/core/law-notes.mjs';
 import { HOW } from '../../../assets/kiwi-ai/core/how.mjs';
 import { WEEK } from '../../../assets/kiwi-ai/core/read/both.mjs';
+import { COSTED, verdict } from '../../../assets/kiwi-ai/core/read/verdict.mjs';
 import { makeMask } from './_mask.js';
 import { read } from './_brain.js';
 
@@ -38,11 +39,13 @@ Reply with one line of JSON, nothing else:
 - PREVIOUS, when given, is the lookup that answered the message before. A MESSAGE that only continues it ("and yesterday?", "et le soir ?", "w b la carte?", "والبارح؟") repeats that lookup with the change. Any other MESSAGE ignores it.
 - "I paid, I bought, I received a bill of" with an amount, "remind me", "note that", "put, raise, lower, hide" ask for a change, not for a lookup.
 - {"tool":"think"} when the message wants reasoning, two different lookups, a text to write, or holds a detail that no field of the tool can hold (two products, two people, a condition). Losing a detail in silence is the worst mistake.
+- The owner wonders whether to do something, or what to do about a problem: decide, never the figure behind it. An order ("raise it to 20"), a law, how to do it in the app are not decisions; choosing between two named people is think.
 - {"tool":"other"} when it has nothing to do with running this shop.
 
 PERIOD is one of: today yesterday tomorrow this_week last_week next_week this_weekend last_weekend this_month last_month next_month rest_of_month this_quarter last_quarter this_year last_year last_monday last_tuesday last_wednesday last_thursday last_friday last_saturday last_sunday (that ONE past day: "how was saturday", "samedi on a fait combien") last_7_days last_30_days last_3_months last_12_months all (since the beginning), or 2026-11, 2026-q4, 2026-11-15, 2026-11-01..2026-11-15.
 
 TOOLS
+decide · advice on a decision. about, one of: ads (spend on ads, a boost, an influencer), delivery_app (join, keep or leave Glovo and the like: app, percent it takes), raise (pay staff more: amount, percent, who, all true for the whole team; do bonus), hire (job, amount), fire (let somebody go), hours (open or close earlier or later: do open or close, hour 0 to 24), day (open or close one weekday: day), second_shop, loan, pay_myself (what the owner takes home), decor (paint, furniture, signs, renovation: amount), equipment (buy, replace or repair a machine: amount), promotion (percent off, or buy one get one free: free true), remove_dish (item), add_dish, supplier (change supplier, buy elsewhere: item, supplier), prices_up, prices_down (item, percent, amount: the new price), too_high (is this cost too much: cost, one of COSTS), save (where the money leaks, spend less), clients (bring more people), quiet_hours (fill empty hours: part morning lunch afternoon evening), health (how is the business doing, should I worry). do: start stop keep. A set menu, a free extra, or two decisions at once: think
 sales · what was sold, takings, tickets. period, compare (PERIOD, or last_year when it says a year), by (day week month hour weekday item category seller method channel ticket size color), item (one product), category (a family of products: drinks, dresses), seller, size, hours ("-12" before noon, "12-15" lunch, "18-" evening), days (weekdays in general, "on fridays", "le samedi": ["friday"]), per (day week month: an average), channel (dine_in takeaway delivery online counter, or the app it names: glovo yassir kooul jumia; with by channel: its share of the sales), order (best worst quantity margin low_margin), limit. ask: tickets (how many customers or tickets), average (basket), units (how many pieces), hour (busiest hours), calm (quietest hours), weekday (best or worst day), two_days (one weekday against another), open_day (what closing one weekday costs), compare (more or less than before), refunds, discounts, tips, cash, card, season, ramadan
 why_changed · why sales rose or fell. period, against (PERIOD)
 item · one product: its price, its cost, what it earns the owner, or "what if I sell it at". item (or "all" with a category for a whole family), price, percent, add, ingredient, ingredient_price, target_margin_pct, earn. ask: price (raise or lower it?), margin (what the owner earns on it), cost, advice (which price to ask), how_many, clearance
@@ -71,6 +74,9 @@ how_to · how to do something in Kiwi. topic, always one of (${Object.keys(HOW).
 memory · read again what Kiwi was asked to keep. kind (note reminder goal)
 
 EXAMPLES
+my cook wants 400 more, can we manage → {"tool":"decide","args":{"about":"raise","amount":400,"who":"cook"}}
+glovo kayakhdo 30% wach nb9a m3ahom → {"tool":"decide","args":{"about":"delivery_app","app":"glovo","percent":30,"do":"keep"}}
+le soir c'est mort, je ferme à 21h ? → {"tool":"decide","args":{"about":"hours","do":"close","hour":21}}
 combien de jus d'orange hier matin → {"tool":"sales","args":{"period":"yesterday","item":"jus d'orange","hours":"-12"},"ask":"units"}
 ch7al dkhel lbare7 f l3chiya → {"tool":"sales","args":{"period":"yesterday","hours":"18-"}}
 et si je passais le panini à 38 ? → {"tool":"item","args":{"item":"panini","price":38}}
@@ -88,7 +94,7 @@ is sunday better than monday → {"tool":"sales","args":{"days":["sunday","monda
 هل بقي لنا ما يكفي من السكر حتى الأحد → {"tool":"stock","args":{"item":"السكر","until":"this_weekend"}}
 quel serveur vend le plus de desserts le samedi → {"tool":"sales","args":{"by":"seller","category":"desserts","days":["saturday"],"order":"best"}}
 je garde Youssef ou Salma ? → {"tool":"think"}
-écris une affiche pour le menu du midi → {"tool":"think"}`;
+écris une affiche pour le menu du midi → {"tool":"think"}`.replace('COSTS', COSTED);
 
 /* Ce qui change d'une boutique à l'autre tient sur une ligne. */
 export const ask = (shop, W, question, prev) => [{ role: 'system', content: READ }, { role: 'user', content: `Today is ${shop.today}, ${new Date(shop.today + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' })}. The shop is a ${W.shelves ? 'clothing boutique with sizes and colours' : 'café-restaurant'}.${prev ? `\nPREVIOUS: ${JSON.stringify({ tool: prev.name, args: prev.args }).slice(0, 300)}` : ''}\nMESSAGE: ${question}` }];
@@ -96,7 +102,7 @@ export const ask = (shop, W, question, prev) => [{ role: 'system', content: READ
 /* La réponse du modèle, remise en forme. Rien d'inventé ne passe : un outil, un réglage ou un angle inconnu disparaît. */
 export function tidy(text) {
   const s = String(text || ''), a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b <= a) return null; let j; try { j = JSON.parse(s.slice(a, b + 1)); } catch (_) { try { j = JSON.parse(s.slice(a, s.indexOf('}\n', a) + 1 || b + 1)); } catch (_) { return null; } }
-  const name = String((j && j.tool) || ''); if (name === 'think' || name === 'other') return { [name]: true }; if (!Object.prototype.hasOwnProperty.call(TOOLS, name)) return null;
+  const name = String((j && j.tool) || ''); if (name === 'think' || name === 'other') return { [name]: true }; if (name === 'decide') return verdict(j.args) || { think: true }; if (!Object.prototype.hasOwnProperty.call(TOOLS, name)) return null;
   const raw = j.args && typeof j.args === 'object' ? j.args : {}; if (name === 'tax_rule' && Array.isArray(raw.topics)) raw.topics = raw.topics.map((t) => OURS.get(t) || t); const args = cleanArgs(name, raw), focus = (ANGLES[name] || '').split(' ').includes(j.ask) ? j.ask : null, about = Number(raw.amount) > 0 && name === 'profit' ? Number(raw.amount) : undefined;
   const days = name === 'sales' && Array.isArray(raw.days) ? raw.days.map((d) => String(d).toLowerCase()).filter((d) => WEEK.includes(d)).slice(0, 2) : [];
   return { calls: [{ name, args }], focus, ...(about ? { about } : {}), ...(days.length ? { days } : {}) };
@@ -106,7 +112,7 @@ export function tidy(text) {
 export const READING = { max_tokens: 160, temperature: 0, stream: true, stream_options: { include_usage: true }, chat_template_kwargs: { thinking: false, enable_thinking: false } };
 export async function reading(/** @type {any} */ { shop, W, people = {}, q, prev = null, run, settle = () => {} }) {
   const mask = makeMask(people), p = prev && Object.prototype.hasOwnProperty.call(TOOLS, prev.name) ? { name: prev.name, args: mask.args(cleanArgs(prev.name, prev.args), TOOLS[prev.name].p) } : null, sent = { messages: ask(shop, W, mask.question(q), p), ...READING };
-  const r = await read(await run(sent)); await settle(r.usage, sent); const /** @type {any} */ R = tidy(r.text); if (R && R.calls) R.calls = R.calls.map((c) => ({ name: c.name, args: mask.back(c.args) })); return R;
+  const r = await read(await run(sent)); await settle(r.usage, sent); const /** @type {any} */ R = tidy(r.text); if (R && R.calls) R.calls = R.calls.map((c) => ({ name: c.name, args: mask.back(c.args) })); if (R && R.about && typeof R.about === 'object') R.about = mask.back(R.about); return R;
 }
 
 /* La lecture relue par elle-même : la phrase qu'elle a donnée répond-elle à la question ? Mesuré le 28 déc. 2026 sur 41 questions neuves :

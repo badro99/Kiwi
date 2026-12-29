@@ -12,6 +12,7 @@ import { match } from '../match.mjs';
 import { mend, NOWISH, WEEK } from './mend.mjs';
 import { norm } from './norm.mjs';
 import { tokens } from './names.mjs';
+import { accept } from './verdict.mjs';
 import { FILLER, WORDS, whole } from './words.mjs';
 
 export { WEEK };
@@ -85,6 +86,13 @@ const WITHOUT = /(?:^| )(?:sans|hors|without|excluding|except|bla|بلا|بدو�
 export function settle(U, R0, W, prev = null) {
   const today = W.today, vague = R0 && R0.calls && R0.calls[0] && R0.calls[0].name === 'how_to' && !R0.calls[0].args.topic, R = vague ? { think: true } : R0 && R0.calls && R0.calls.length ? honest(R0, U, W, prev) : R0;
   if (!R) return { ...U, by: 'rules' };
+  /* une décision : la même réponse que celle des règles ; quand elles l'ont vue aussi, leurs détails sont les plus sûrs */
+  if (R.decided) {
+    if (U.sure && (U.reply || U.strong && !U.decided)) return { ...U, by: 'rules' };
+    if ((U.decided || U.guessed) && (U.focus || null) === (R.focus || null) && U.calls.length === R.calls.length && U.calls[0].name === R.calls[0].name) return { ...U, sure: true, conf: 0.93, by: 'both' };
+    const D = accept(R, U, W); if (!D) return { ...U, sure: false, deep: true, by: 'ai' };
+    return { text: U.text, lang: U.lang, saw: U.saw, ...D, sure: true, conf: 0.9, by: 'ai' };
+  }
   /* « et sans le matériel ? » : aucune recherche ne sait enlever ; le grand modèle, si */
   if (R.calls && R.calls.length && !U.sure && WITHOUT.test((U.saw || {}).said || '')) return { ...U, sure: false, deep: true, by: 'ai' };
   if (R.think || R.other || !R.calls || !R.calls.length) return holds(U) ? { ...U, by: 'rules' } : { ...U, sure: false, deep: true, by: 'ai' };
@@ -115,7 +123,7 @@ export function settle(U, R0, W, prev = null) {
 /* L'IA seule a décidé : sa réponse passe devant elle avant de s'afficher (functions/api/agent/_reader.js › checking). Pas quand les règles
  * parlaient du même sujet, ni pour ce que le patron valide lui-même. */
 const APPROVED = new Set(['change', 'message', 'file', 'how_to', 'memory']);
-export const doubtful = (U, V) => V.by === 'ai' && !!V.sure && !V.reply && V.calls.length === 1 && !APPROVED.has(V.calls[0].name) && !(U.sure && U.calls.length === 1 && same(U.calls[0], V.calls[0]));
+export const doubtful = (U, V) => V.by === 'ai' && !V.decided && !!V.sure && !V.reply && V.calls.length === 1 && !APPROVED.has(V.calls[0].name) && !(U.sure && U.calls.length === 1 && same(U.calls[0], V.calls[0]));
 /* Son avis : la réponse reste, une autre lecture la remplace, ou le grand modèle réfléchit. « Non », suivi de la même recherche : elle n'a pas mieux, lui peut-être. */
 export function recheck(U, V, C, W, prev = null) {
   if (!C || C.ok) return V; const deep = { ...U, sure: false, deep: true, by: 'ai' }; if (!C.calls || !C.calls.length) return deep;
