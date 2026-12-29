@@ -124,6 +124,25 @@ try {
     await press('.dk-toast button'); await until(() => document.querySelector('.dk-row')); assert.equal(w.listings[0].status, 'approved');
   });
 
+  /* 29 déc. 2026, le propriétaire : « click a button to say whether I sent the email ». Vrai serveur, vrais clics. */
+  await h.S.run('annuaire · qui a reçu son message, qui l’attend encore', async (t) => {
+    const { sql, DB } = directoryDb({ seed: false }), env = { DB, AUTH_SECRET: ['essai', 'annuaire', 'console', '0123456789abcdef'].join('-') };
+    sql.exec("INSERT INTO operators(id,label,salt,hash,created_ts) VALUES('op-mot','Équipe','','',1)");
+    sql.exec("INSERT INTO directory_listings(id,slug,status,name,trade,city,address,description,contact_email,created_ts,updated_ts) VALUES('m1','un-essai','approved','Un Essai','autre','casablanca','Rue Essai','Un.','un@example.test',3,3),('m2','deux-essai','approved','Deux Essai','autre','rabat','Rue Essai','Deux.','',2,2),('m3','trois-essai','approved','Trois Essai','autre','fes','Rue Essai','Trois.','trois@example.test',1,1)");
+    const cookie = `kiwi_op=${await operatorToken(env.AUTH_SECRET)}; kiwi_op_id=${await operatorIdToken(env.AUTH_SECRET, 'op-mot')}`;
+    const real = (fn) => async (req) => { const r = await fn({ env, request: new Request('https://kiwi-os.com/api/admin/directory' + new URL(req.url()).search, { method: req.method(), headers: { Cookie: cookie, 'Content-Type': 'application/json' }, ...(req.method() === 'PATCH' ? { body: req.postData() } : {}) }) }); return { status: r.status, body: await r.json() }; };
+    const { w, page, go, until } = await open(t, 'fr', 'desktop'); w.routes['GET /api/admin/directory'] = real(directoryGet); w.routes['PATCH /api/admin/directory'] = real(directoryPatch);
+    const told = () => sql.prepare("SELECT listing_id FROM directory_requests WHERE kind='told' ORDER BY listing_id").all().map((x) => x.listing_id).join();
+    const groups = (words) => until((x) => [...document.querySelectorAll('.dk-group')].map((n) => n.textContent).join(' | ') === x, words);
+    const shot = async (name) => { if (process.env.KIWI_SHOTS) await page.screenshot({ path: path.join(process.env.KIWI_SHOTS, name + '.png') }); };
+    await go('directory'); await page.waitForSelector('.dk-filters [data-value=approved]'); await page.click('.dk-filters [data-value=approved]');
+    t.step('personne n’est prévenu'); await groups('Email à envoyer · 3'); await page.click('[data-key=row-m1]');
+    t.step('coché, puis la fiche suivante s’ouvre'); await page.click('[data-dk=told]'); await groups('Email à envoyer · 2 | Email envoyé · 1'); assert.equal(told(), 'm1'); await until(() => document.querySelector('.dk-row.on').dataset.value === 'm2'); await shot('deux-groupes');
+    t.step('sans email : le bouton parle d’un message'); assert.equal(await page.$eval('[data-dk=told]', (b) => b.textContent.trim()), 'Message envoyé');
+    t.step('une fiche cochée dit quand et par qui, et se décoche'); await page.click('[data-key=row-m1]'); await until(() => /message envoyé, noté le .* par Équipe/.test(document.querySelector('.dk-title p').textContent)); await shot('deja-envoye'); await page.click('[data-dk=told]'); await groups('Email à envoyer · 3'); assert.equal(told(), '');
+    t.step('Annuler rend la coche'); await page.click('.dk-toast button'); await groups('Email à envoyer · 2 | Email envoyé · 1'); assert.equal(told(), 'm1');
+  });
+
   /* 29 déc. 2026, le propriétaire : « The save button doesn't work ». Le logo pesait 1,09 Mo, le serveur
      le refusait (600 Ko), et le refus s'écrivait dans un message invisible. Ici le vrai serveur répond,
      les clics sont de vrais clics, et un message compte seulement s'il se voit. */

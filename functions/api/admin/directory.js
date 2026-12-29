@@ -6,6 +6,8 @@
  *   GET   ?logo=<id>            → le logo d'une fiche publique, quel que soit son état
  *   PATCH { id, action: 'logo', data: 'data:image/…;base64,…' | '' } → le pose ou l'enlève
  *         (une fiche reçue au téléphone ou par WhatsApp ; directory_logos, migrations/0047)
+ *   PATCH { id, action: 'told', on: true|false } → note que le commerce a reçu son message
+ *         « votre fiche est en ligne », ou l'efface. Rien n'est envoyé d'ici.
  *
  * Opérateurs seulement (guard). C'est la seule route qui lit les coordonnées de
  * contact d'une fiche (nom, e-mail, téléphone de la personne qui l'a envoyée)
@@ -30,6 +32,16 @@ const VIEWS = {
   removed: "status = 'removed'",
   rejected: "status = 'rejected'",
 };
+
+/* « Votre fiche est en ligne » : qui a reçu ce message, quand, et noté par qui (29 déc. 2026).
+   Une ligne de directory_requests par fiche, de type `told`, jamais « open » : elle ne compte donc
+   pas parmi les signalements, et aucune table ne s'ajoute à la base. */
+const toldId = (id) => 'told-' + id;
+async function toldOf(DB, listings) {
+  const rows = listings.length ? (await DB.prepare("SELECT listing_id, updated_ts, handled_by FROM directory_requests WHERE kind = 'told' AND status = 'sent'").all()).results || [] : [];
+  const by = new Map(rows.map((x) => [x.listing_id, x]));
+  for (const l of listings) { const x = by.get(l.id); l.told_ts = x ? Number(x.updated_ts) : 0; l.told_by = x ? x.handled_by : ''; }
+}
 
 async function counts(DB) {
   const [a, b] = await Promise.all([
@@ -76,6 +88,7 @@ export async function onRequestGet(context) {
     const listings = rows.results || [];
     const times = await listingLogoTimes(context.env, listings.filter((l) => l.kind === 'public').map((l) => l.id));
     for (const l of listings) l.logo_ts = times[l.id] || 0;
+    await toldOf(DB, listings);
     return json({ listings, counts: await counts(DB), ...words });
   } catch (e) {
     return json({ error: missingTable(e) ? 'directory-not-ready' : 'directory-unavailable' }, 503);
@@ -125,6 +138,11 @@ export async function onRequestPatch(context) {
         try { await saveListingLogo(context.env, id, logo, now); } catch (e) { return json({ error: missingTable(e) ? 'logo-not-ready' : 'directory-unavailable' }, 503); }
       }
       await DB.prepare('UPDATE directory_listings SET updated_ts = ? WHERE id = ?').bind(now, id).run();
+    } else if (action === 'told') {
+      if (row.kind !== 'public' || row.status !== 'approved') return json({ error: 'not-published' }, 409);
+      if (b.on === false) await DB.prepare("DELETE FROM directory_requests WHERE id = ? AND kind = 'told'").bind(toldId(id)).run();
+      else await DB.prepare("INSERT OR IGNORE INTO directory_requests (id, listing_id, kind, status, created_ts, updated_ts, handled_by) VALUES (?, ?, 'told', 'sent', ?, ?, ?)")
+        .bind(toldId(id), id, now, now, by).run();
     } else if (action === 'edit') {
       const f = b.fields && typeof b.fields === 'object' ? b.fields : {};
       const merged = {
@@ -144,7 +162,7 @@ export async function onRequestPatch(context) {
         dedupeKey(x.name, x.city), now, by, now, id).run();
     } else return json({ error: 'invalid' }, 400);
     const fresh = await DB.prepare(`SELECT ${COLS} FROM directory_listings WHERE id = ?`).bind(id).first();
-    if (fresh) fresh.logo_ts = (await listingLogoTimes(context.env, [id]))[id] || 0;
+    if (fresh) { fresh.logo_ts = (await listingLogoTimes(context.env, [id]))[id] || 0; await toldOf(DB, [fresh]); }
     return json({ ok: true, listing: fresh });
   } catch (e) {
     return json({ error: missingTable(e) ? 'directory-not-ready' : 'directory-unavailable' }, 503);
