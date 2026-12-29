@@ -98,6 +98,8 @@ const SURE = M('should|can i|can we|dois|devrais|faut|peux|pouvons|khas\\w*|n9de
 
 /* « combien mettre en pub ? » : ce qu'il faudrait, pas ce qui est déjà parti (« combien j'ai mis »). */
 const PUTIN = M('combien (?:\\w+ ){0,2}(?:mettre|mets|investir|allouer|depenser)|(?:je |on )?(?:mets|met) combien|(?:ch7al|chhal) (?:n7ot|n7ett|nserf|nsref|ndir)', '(?:شحال|كم) (?:نحط|نصرف|ندير|اضع|انفق|ادفع|اصرف)');
+/* « combien », pas « est-ce que » : la réponse ne commence pas par oui. */
+export const HOWMUCH = M('combien|how much|(?:quel|what|which) (?:budget|montant|amount)|b?ch7al|b?chhal', 'شحال|بشحال|كم|(?:اي|ما هي|ما) ميزانيه');
 /* Dépenser moins, dit sans détour. */
 const SPARE = M('economiser|economies|depenser moins|spend less|(?:where|how) (?:can|do|could|should) (?:i|we) save(?: more)?(?= ?[?.!]| *$)|n9tass?e?d|n9tessed|ntwffer|nwffer|nweffer', '(?:ال)?توفير|نوفر|اوفر|نقتصد|اقتصد|الاقتصاد ف');
 /* « wach n9der nzid lih 500 dh? » */
@@ -153,7 +155,7 @@ function decision(c, go, x = {}) {
   if (ads && say(HIGH) && !say(UPV) && !say(CUTV)) return yes('profit', { period: per }, 'cost_high', { cost: 'marketing' });
   if ((ads || say(NETW) && !say(SETTINGW) && (sum != null || say(CUTV) || say(UPV))) && !(say(NETW) && !ads && say(SETTINGW)) && !has('bill') && !(has('howmuch') && !say(SURE) && !say(PUTIN)) && !(say(MOREPEOPLE) && /(?<![a-z])(?:ideas?|idees?|tips?|astuces?)(?![a-z])/.test(S))) {
     const cut = say(CUTV) && !/(?<![a-z])or (?:cut|stop)/.test(S), work = !cut && (say(WORKV) && say(MINE) || /(?<![a-z])(?:worth|vaut|vale|valent)(?![a-z])/.test(S) && /(?<![a-z])(?:my|our|ma|mes|nos|notre) (?:\w+ )?(?:ads?|pubs?|publicites?|advert\w*|marketing|campaigns?|campagnes?)(?![a-z])/.test(S)) && !say(UPV) && sum == null && !/(?:sponsoriser|faire de la|ndir|ندير|نبدا)/.test(S);
-    if (cut && (asks || say(MINE) && S.includes('?')) || work || asks || has('howmuch') && (say(PUTIN) || say(M('put|spend|mettre|depenser|allouer|n7ot|n7ett', 'نحط|نصرف|اضع|انفق')))) return yes('profit', { period: full }, 'marketing', { kind: cut ? 'cut' : work ? 'work' : 'raise', amount: sum });
+    if (cut && (asks || say(MINE) && S.includes('?')) || work || asks || has('howmuch') && (say(PUTIN) || say(M('put|spend|mettre|depenser|allouer|n7ot|n7ett', 'نحط|نصرف|اضع|انفق')))) return yes('profit', { period: full }, 'marketing', { kind: cut ? 'cut' : work ? 'work' : 'raise', amount: sum, much: !cut && !work && sum == null && say(HOWMUCH) || undefined });
   }
 
   /* ── les applications de livraison ── */
