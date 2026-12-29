@@ -147,7 +147,7 @@
       if (typeof otherTillCashCents === 'function' && otherTillCashCents() > 0) dLines.push(["Espèces de l'autre caisse (son tiroir)", '− ' + fmtMAD(otherTillCashCents() / 100), '']);
       if (tot.cashTips > 0) dLines.push(['Pourboires espèces', '+ ' + fmtMAD(tot.cashTips), '']);
       if (tot.movesIn  > 0) dLines.push(['Entrées de caisse', '+ ' + fmtMAD(tot.movesIn),  '']);
-      if (tot.movesOut > 0) dLines.push(['Sorties de caisse', '− ' + fmtMAD(tot.movesOut), '']);
+      if (tot.movesOut > 0) dLines.push(['Sorties de caisse', '− ' + fmtMAD(tot.movesOut), '']); const hoGap = handovers.reduce((n, h) => n + Math.round((Number(h && h.ecart) || 0) * 100), 0) / 100; if (hoGap) dLines.push(['Écart à la passation', (hoGap > 0 ? '+ ' : '− ') + fmtMAD(Math.abs(hoGap)), '']);   // déjà dans l'attendu
       dLines.push(['Attendu en caisse', fmtMAD(clotureExpected), 'is-total']);
       $('#clo-drawer-lines').innerHTML = dLines.map(l =>
         `<div class="clo-drawer-line ${l[2]}"><span>${l[0]}</span><span class="mono">${l[1]}</span></div>`
