@@ -34,7 +34,9 @@
   const enter = (id, arg) => { const h = $(`.sk-own[data-own="${id}"]`, page); if (cur !== id || !h) return; h.style.visibility = ''; P()[id].enter(arg, retitle); }, quit = () => { if (cur) P()[cur].leave(); cur = ''; };
   const g = () => window.gsap;
   /* a page whose own title changes (a customer's card, a tab) says it in the same place */
-  function retitle(t) { if (!t || t === here) return; here = t; if (calm.matches || tl && tl.isActive()) { h1.textContent = t; return; } g().to(h1, { opacity: 0, y: -14, duration: .16, ease: 'power2.in', onComplete: () => { h1.textContent = here; g().fromTo(h1, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .6, ease: 'expo.out', clearProps: 'transform,opacity' }); } }); }
+  /* a long title is set smaller, not cut */
+  const put = (t) => { h1.textContent = t; h1.style.setProperty('--n', Math.max(String(t || '').length, 9)); };
+  function retitle(t) { if (!t || t === here) return; here = t; if (calm.matches || tl && tl.isActive()) { put(t); return; } g().to(h1, { opacity: 0, y: -14, duration: .16, ease: 'power2.in', onComplete: () => { put(here); g().fromTo(h1, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .6, ease: 'expo.out', clearProps: 'transform,opacity' }); } }); }
   /* a page read from the shop's own is opened, out of sight, before the first movement */
   const ready = (id) => { if (!id || !P()[id].live) return; const was = cur; if (!$(`.sk-own[data-own="${id}"]`, page)) { own(id); own(was); if (was) $('.sk-own.is', page).style.visibility = ''; } P()[id].prepare(); };
 
@@ -74,7 +76,7 @@
   }
   const arrive = (t, at) => t.fromTo($$('.sk-404 i', page), { yPercent: 112 }, { yPercent: 0, duration: 1.05, stagger: .07, ease: 'elastic.out(1,.78)' }, at).fromTo($$('.sk-say > *', page), { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: .6, stagger: .07, ease: 'expo.out' }, at + .22);
   function end() { h1.style.visibility = ''; g().set(fly, { display: 'none' }); g().set(sheet, { clipPath: 'none', y: 0, opacity: 1 }); g().set(door, { opacity: 0 }); root.dataset.sky = 'page'; g().set([$('.sk-top'), $('.sk-rule')], { opacity: 0, y: -46 }); h1.focus({ preventScroll: true }); }
-  function text(t) { h1.textContent = t; $('.sk-say b', page).textContent = w('t'); $('.sk-say span', page).textContent = w('s'); $('.sk-home', page).textContent = w('b'); }
+  function text(t) { put(t); $('.sk-say b', page).textContent = w('t'); $('.sk-say span', page).textContent = w('s'); $('.sk-home', page).textContent = w('b'); }
   /* from one page to another: the sheet stays, only what is written on it changes */
   /* what was written stays an instant and lifts away while the next is set */
   function ghost(gone, half) { const c = gone.cloneNode(true); $$('canvas', gone).forEach((q, i) => { const z = $$('canvas', c)[i]; z.width = q.width; z.height = q.height; z.getContext('2d').drawImage(q, 0, 0); }); $$('[id]', c).forEach((x) => x.removeAttribute('id')); c.inert = true; c.setAttribute('aria-hidden', 'true'); const b = $('.sk-in', page).getBoundingClientRect(), q = gone.getBoundingClientRect(); Object.assign(c.style, { position: 'absolute', top: q.top - b.top + 'px', insetInline: '44px', margin: 0 }); c.classList.add('is', 'ghost'); $('.sk-sheet', page).append(c); if (half) c.classList.add('half'); g().to(c, { opacity: 0, y: -26, duration: .28, ease: 'power2.in', onComplete: () => c.remove() }); }
