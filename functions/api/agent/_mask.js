@@ -85,8 +85,14 @@ export function makeMask({ clients = [], team = [] } = {}) {
     for (const f of forms) { const b = skeleton(f); if (b.length > 2) (heard.get((ar ? 'l' : 'a') + b) || []).forEach(add); if (given(f) && (beside || !vague(f))) (heard.get((ar ? 'l' : 'a') + given(f)) || []).forEach(add); }
     if (!out.size && (beside || !forms.some((f) => vague(f)))) for (const n of [...mates, ...[...code.keys()].flatMap((x) => x.split(' '))]) if (n.length > 2 && ARABIC.test(n) !== ar && forms.some((f) => f.length > 2 && sounds(f, n))) add(n); return out;
   };
-  /* Le nom de la table dans ce mot, sa petite lettre collée ôtée (« لغيثة », « وطه ») ; un mot entier qui sonne déjà comme quelqu'un (« كريمة ») passe devant. */
-  const tableName = (k) => { if (given(k)) return k; if (!/^[وفبلد]/.test(k)) return ''; const b = [strip(k), k.slice(1)].find((x) => x !== k && given(x)); if (!b) return ''; other(k); const y = skeleton(k); return y.length > 2 && heard.has('l' + y) ? '' : b; };
+  /* Le nom que porte ce mot, sa petite lettre collée ôtée (« لغيثة », « وطه », « ليونس ») : un nom de la table, ou un mot du carnet. Un mot entier qui
+   * sonne déjà comme quelqu'un (« كريمة ») passe devant. */
+  const nameIn = (k) => {
+    if (given(k)) return k; if (!ARABIC.test(k)) { const b = strip(k); return b !== k && given(b) ? b : ''; } if (!/^[وفبلد]/.test(k)) { const b = strip(k); return b !== k && word.has(b) && given(b) ? b : ''; }
+    const b = [strip(k), k.slice(1)].find((x) => x !== k && x.length > 1 && (given(x) || word.has(x) && sort(x) === 'autre')); if (!b) return ''; other(k); const y = skeleton(k); return y.length > 2 && heard.has('l' + y) ? '' : b;
+  };
+  /* Tous ceux du carnet qui portent ce nom, dans les deux écritures et toutes ses orthographes (« rhita » et Ghita, « raja » et رجاء). */
+  const kin = (v) => { const out = new Map([...other(v, true), ...(word.get(v) || [])]); if (given(v)) for (const g of ['a', 'l']) for (const n of heard.get(g + given(v)) || []) for (const [a, b] of word.get(n) || []) out.set(a, b); return out; };
   /* Un prénom ou un nom seul : « Bonjour karim », « imane travaille demain ? ». typed : ce que le patron a tapé, où « lina » peut vouloir dire « à nous ». */
   const lone = (s, typed) => s.replace(WORD, (w, i, all) => {
     /* « لghita » : la petite lettre arabe collée à un nom latin. */
@@ -94,15 +100,20 @@ export function makeMask({ clients = [], team = [] } = {}) {
     if (w[0] === '[') return w; const k = flat(w), as = PLAIN.has(w) ? 'rien' : sort(k); if (as === 'rien') return w; let own = word.get(k); const exact = (kind) => token(w[0].toUpperCase() + w.slice(1), kind);
     /* « عمر », « نور », « رضا » : un prénom et un mot de tous les jours. L'équipe et ceux dont on parle déjà : caché, sauf tournure. Un client : caché
      * si la phrase parle de quelqu'un. Dans le doute sur l'équipe, on cache : un nom parti en clair ne revient pas. */
-    const v = typed && !own && ARABIC.test(k) ? tableName(k) : ''; if (v) {
-      const sure = !vague(v), P = [...other(v, true).values()], c = around(all, i, w.length), ours = P.filter(([n, kind]) => kind === 'E' || code.has(flat(n)));
-      if (P.length) { if (!(sure || someone(c, v) || BY.has(c.p) || LATIN.test(c.p || '') || LATIN.test(c.q || '') || PERSON.test(` ${flat(all)} `) || (ours.length && !idiom(c, v)))) return w; const L = ours.length ? ours : P; return (v === k ? '' : w.slice(0, w.length - v.length)) + (L.length === 1 ? token(L[0][0], L[0][1]) : token(v, L[0][1])); }
+    const v = typed && !own ? nameIn(k) : ''; if (v) {
+      const ar = ARABIC.test(v), kind = sort(v), soft = ar ? vague(v) : !/^(?:autre|prenom)$/.test(kind), P = [...kin(v).values()], c = around(all, i, w.length), ours = P.filter(([n, t]) => t === 'E' || code.has(flat(n)));
+      if (P.length) {
+        const spoken = someone(c, v, soft && !ar && kind !== 'double') || BY.has(c.p) || PERSON.test(` ${flat(all)} `) || (ar && (LATIN.test(c.p || '') || LATIN.test(c.q || '')));
+        if (soft && !spoken && !(ours.length && (ar || kind === 'double') && !idiom(c, v))) return w;
+        /* Une seule personne, écrite pareil ou dans l'autre écriture : c'est elle. Une autre orthographe : le mot est caché tel quel, sans décider qui c'est. */
+        const L = ours.length ? ours : P, N = flat(L[0][0]).split(' '), her = L.length === 1 && (N.includes(v) || !N.some((n) => ARABIC.test(n) === ar)); return (v === k ? '' : w.slice(0, w.length - v.length)) + (her ? token(L[0][0], L[0][1]) : token(v[0].toUpperCase() + v.slice(1), L[0][1]));
+      }
     }
     if (as !== 'autre') {
       const us = mate.has(k), c = own && (first.has(k) || as === 'titre') ? around(all, i, w.length) : null; if (!c) return w; const yes = exact.bind(null, [...own.values()][0][1]);
       if (as === 'prenom') return yes(); if (as === 'titre') return !typed || someone(c, k) ? yes() : w;
       /* L'équipe : caché, sauf tournure. Un client : caché si la phrase parle de quelqu'un ou s'il est déjà dans la conversation. */
-      if (as === 'double') return !typed || met.has(k) || someone(c, k) || (us && !idiom(c, k)) ? yes() : w;
+      if (as === 'double') return !typed || met.has(k) || someone(c, k) || PERSON.test(` ${flat(all)} `) || BY.has(c.p) || (us && !idiom(c, k)) ? yes() : w;
       if (as === 'grammaire') return us && (!typed || someone(c, k)) ? yes() : w;
       return us || met.has(k) || someone(c, k, true) || (whole.has(k) && (!typed || !/^\p{Ll}/u.test(w) || someone(c, k))) ? yes() : w;
     }

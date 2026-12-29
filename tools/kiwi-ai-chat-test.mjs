@@ -154,6 +154,10 @@ await test('un nom entier dans l’autre écriture : une personne, un code', () 
   const Z = makeMask({ clients: ['Reda Lahlou', 'Mouna Alami', 'Taha Bennis', 'Ghita Alaoui'], team: ['Omar Tazi', 'Nour Amrani', 'Amal Idrissi'] });
   for (const [t, code] of [['عمر خدام غدا؟', '[E1] خدام غدا؟'], ['شحال خلصات نور', 'شحال خلصات [E2]'], ['واش أمل خدامة غدا', 'واش [E3] خدامة غدا'], ['واش رضا خلص', 'واش [C1] خلص'], ['صيفط ميساج لمنى', 'صيفط ميساج ل[C2]'], ['شحال شرا طه', 'شحال شرا [C3]'], ['صيفط ميساج لغيثة', 'صيفط ميساج ل[C4]'], ['مبيعات رضا هاد الشهر', 'مبيعات [C1] هاد الشهر'], ['صيفط ميساج لطه', 'صيفط ميساج ل[C3]'], ['صيفط ميساج لghita', 'صيفط ميساج ل[C4]']]) assert.equal(Z.question(t), code, t);
   for (const t of ['عباية نور شحال باقي', 'عندي أمل نربح هاد الشهر', 'هادي مني أنا']) assert.equal(Z.question(t), t);
+  /* Le carnet en arabe, la question en lettres latines ; une autre orthographe ; la petite lettre collée à un nom du carnet. */
+  const Y = () => makeMask({ clients: ['رجاء العلوي', 'يونس التازي', 'Ghita Bennani', 'Asmae Filali', 'Wafae Tazi'], team: ['أنس برادة'] });
+  for (const [t, want] of [['raja me doit combien ?', '[C1] me doit combien ?'], ['صيفط ميساج ليونس', 'صيفط ميساج ل[C1]'], ['younous a payé ?', '[C1] a payé ?'], ['rhita est venue ?', '[C1] est venue ?'], ['anas travaille demain', '[E1] travaille demain']]) assert.equal(Y().question(t), want, t);
+  for (const t of ['ملف اكسل بأسماء المدينين', 'شحال ديال نقط الوفاء عطينا', 'عيد سعيد', 'he said he paid']) assert.equal(Y().question(t), t);
   assert.equal(N.question('بيع عباية نور البارح'), 'بيع عباية نور البارح', 'un article n’est personne');
 });
 await test('le masque et les phrases, à part', async () => {
