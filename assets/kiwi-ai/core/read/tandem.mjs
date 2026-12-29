@@ -53,6 +53,8 @@ export function reach(parts, text) {
   return at.length > 1 ? at.map((i, k) => String(text).slice(k ? i : 0, k + 1 < at.length ? at[k + 1] : undefined).replace(LINK, '')) : null;
 }
 const key = (c, f) => JSON.stringify([c.name, Object.entries(c.args).filter(([, v]) => v != null).sort(), f || null]);
+/* Un bénéfice « du loyer » sans nouveau montant est le même bénéfice. */
+const bare = (c) => key({ name: c.name, args: c.name === 'profit' && !(c.args.new_cost || c.args.add_cost || c.args.cost_percent) ? { ...c.args, cost: null } : c.args }, null);
 /* « depuis lundi, cheesecake ou crème caramel ? » : la même mesure de deux choses nommées ; la date dite une fois vaut pour les deux. */
 const WHOSE = ['item', 'category', 'seller', 'name', 'person', 'supplier'], faced = (L) => L.every((x) => x.name === L[0].name) && WHOSE.some((k) => L.every((x) => x.args[k] != null) && new Set(L.map((x) => x.args[k])).size === L.length);
 function several(U, R, W, prev) {
@@ -70,7 +72,7 @@ function several(U, R, W, prev) {
         if (!own && c.args.period && dates.includes(c.args.period)) a.period = c.args.period; else if (!own && dates.length === 1 && a.period && a.period !== dates[0] && faced(R.calls)) a.period = dates[0];
         for (const x of NAMES) if (a[x] == null && typeof c.args[x] === 'string' && written(c.args[x], all, names)) a[x] = c.args[x];
       }
-      got.push({ c: { name: k.name, args: a }, f: focusAt(V, j) || mine({ name: k.name, args: a }), b: j === 0 ? V.about : undefined });
+      const f = focusAt(V, j) || mine({ name: k.name, args: a }); got.push({ c: { name: k.name, args: a }, f, b: j === 0 ? V.about : undefined, lost: j === 0 && !!(R.focuses || [])[i] && !f });
     });
   }
   /* « la quantité et le chiffre du jus d'orange » : la même phrase dit les deux */
@@ -78,6 +80,8 @@ function several(U, R, W, prev) {
   const L = got.filter((x, i) => !twin(x, i) && got.findIndex((y) => key(y.c, y.f) === key(x.c, x.f)) === i).slice(0, 4), base = { ...clean(U), reply: undefined, compose: undefined, sure: true, conf: 0.9, by: 'ai' };
   /* Le moteur tenait déjà autant de moitiés : les siennes, il les a lues mot à mot. */
   const guide = (X) => X.some((c) => c.name === 'how_to'); if (U.sure && U.calls.length >= L.length && !(guide(U.calls) && !guide(L.map((x) => x.c))) && !(L.length > 1 && faced(L.map((x) => x.c)) && L[0].c.name === 'stock' && new Set(U.calls.map((c) => c.name)).size > 1)) return { ...U, by: 'rules' };
+  /* « … et je peux payer le loyer ? » : la question précise n'a pas pu se prouver, et ce qui reste redit l'autre moitié. Une réponse manquerait. */
+  if (got.some((x, i) => x.lost && got.some((y, j) => j !== i && bare(y.c) === bare(x.c)))) return think(U);
   if (L.length === 1) return { ...base, calls: [L[0].c], focus: L[0].f, ...(L[0].b != null ? { about: L[0].b } : {}) };
   return { ...base, calls: L.map((x) => x.c), focus: null, focuses: L.map((x) => x.f), abouts: L.map((x) => x.b ?? null) };
 }
@@ -87,7 +91,9 @@ function several(U, R, W, prev) {
 const DIFF = /(?<![a-z])(?:differen(?:ce|t)\w*|lfer9|fer9|lfar9|far9)(?![a-z])|(?<![\u0621-\u064a])(?:ال)?فرق(?![\u0621-\u064a])/;
 /* « الفطور البلدي », « عصير الأفوكادو » : l'IA rend le nom comme il est écrit. Le moteur sait à quel article de la boutique il correspond. */
 const BOOK = { item: ['items', 'cats', 'ingredients'], items: ['items'], category: ['cats'], ingredient: ['ingredients'], supplier: ['suppliers'] };
-const ours = (v, key, W) => { if (typeof v !== 'string' || !ARABIC.test(v)) return v; for (const l of BOOK[key]) { const m = match(v, W[l] || []); if (m.length) return m.length === 1 ? m[0] : v; } const said = tidy(norm(v)).replace(/(?<![a-z\u0621-\u064a])(?:(?:ال)?فطور|l?ftour|breakfast)(?![a-z\u0621-\u064a])/g, 'petit dejeuner').replace(/(?<![\u0621-\u064a])(?:د|ديال )?الجمعه(?![\u0621-\u064a])/g, 'vendredi'); for (const l of BOOK[key]) { const f = findName(said, W[l] || [], norm); if (f && f.names.length === 1 && (f.full || f.said.length >= tokens(said).filter((w) => !FILLER.has(w)).length)) return f.names[0]; } return v; };
+/* « عباية بيرل » : un mot du rayon, deux de l'article. Le nom dit en entier passe avant le rayon, sinon le prix est celui d'une autre abaya. */
+const entire = (v, W) => { const f = findName(tidy(norm(v)), W.items || [], norm); return f && f.full && f.names.length === 1 && f.said.length > 1 ? f.names[0] : null; };
+const ours = (v, key, W) => { if (typeof v !== 'string' || !ARABIC.test(v)) return v; for (const l of BOOK[key]) { const m = match(v, W[l] || []); if (m.length) return (l === 'cats' && entire(v, W)) || (m.length === 1 ? m[0] : v); } const said = tidy(norm(v)).replace(/(?<![a-z\u0621-\u064a])(?:(?:ال)?فطور|l?ftour|breakfast)(?![a-z\u0621-\u064a])/g, 'petit dejeuner').replace(/(?<![\u0621-\u064a])(?:د|ديال )?الجمعه(?![\u0621-\u064a])/g, 'vendredi'); for (const l of BOOK[key]) { const f = findName(said, W[l] || [], norm); if (f && f.names.length === 1 && (f.full || f.said.length >= tokens(said).filter((w) => !FILLER.has(w)).length)) return f.names[0]; } return v; };
 /* … et ce nom-là compte comme écrit dans la phrase (proof.mjs). */
 const told = (U, R, R0) => { const L = R && R !== R0 ? R.calls.flatMap((c, i) => Object.entries(c.args).filter(([k, v]) => BOOK[k] && JSON.stringify(v) !== JSON.stringify(R0.calls[i].args[k])).flatMap(([, v]) => v)) : []; return L.length ? { ...U, saw: { ...(U.saw || {}), names: [...((U.saw || {}).names || []), ...L] } } : U; };
 /* « شحال باقي ديال لافوكا » : l'avocat du stock, pas le jus. Quand un plat et un ingrédient portent le mot, le moteur choisit avec sa règle. */
