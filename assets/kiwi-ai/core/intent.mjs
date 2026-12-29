@@ -161,7 +161,7 @@ const DOIT = M('(?:fais|fait|faites|faisons|mets|mettez|change|changez|prepare[s
 const TOPS = M('(?:meil?l\\w*|tops?|plus (?:fortes|grosses|belles)) ventes?|ventes? (?:les plus (?:fortes|grosses)|phares?|stars?)|(?:best|top|biggest|strongest|highest) sales|(?:a7san|ahsan|a7sen|kber) (?:l ?)?(?:ma?)?bi3a?t?', '(?:احسن|افضل|اكبر|اقوي|اعلي) (?:ال)?(?:مبيعات|بيعات)\\S*'), BIGT = M('(?:plus gros(?:se)?s?|biggest|largest|highest) (?:tickets?|additions?|commandes?|orders?|bills?|checks?|cheques?|receipts?|vente|sale|paniers?)|(?:tickets?|additions?|commandes?|vente|paniers?) (?:la|le|les) plus (?:gros(?:se)?s?|eleve\\w*|chere?s?)|akbar (?:tickets?|commandes?|bi3a|bon|addition)', '(?:اكبر|اعلي|اغلي) (?:تذكره|تذاكر|تيكي|طلبيه|طلب|بيعه|فاتوره|كوموند|عمليه بيع)|(?:تذكره|طلبيه|بيعه) الاكبر');
 const PEAK = M('(?:heures?|horaires?|moments?|periodes?|creneaux?) (?:de |d |les plus |le plus )?(?:pointe|rush|affluence|pleines?|creu\\w*|calmes?|forte?s?|charges?|vides?|mortes?)|(?:peak|rush|busy|busiest|quiet\\w*|slow\\w*|dead|empty) (?:hours?|times?|moments?)|(?:l)?wa9t (?:d |dyal )?(?:l)?(?:z7am|zham|rush|ghla9a|hdou2?)', '(?:ال)?(?:ساعات?|سوايع|وقت|اوقات) (?:ال|اللي |ديال )?(?:ال)?(?:ذروه|زحام|زحمه|هدوء|هادي\\S*|هاني\\S*|راكد\\S*|عامر\\S*|خاوي\\S*|غلاقه)'), CALM = M('creu\\w*|calmes?|vides?|mortes?|quiet\\w*|slow\\w*|dead|empty|pires?|worst|weakest|lowest|faibles?|le moins|least|hani\\w*|hanya|khawi\\w*|hdou2?|9lal|9lila|9ell', '(?:ال)?(?:هدوء|هادي\\S*|هاني\\S*|راكد\\S*|خاوي\\S*|ضعيف\\S*|اضعف|اهدا|قليل\\S*|اقل)');
 /* Le sujet, du plus précis au plus général. Rend null quand la phrase n'en a pas. */
-function topic(c) {
+function topic(c, past = false) {
   if (c.iff && !c.dh.length && c.any.length === 1 && ATPRICE.test(c.s0) && !c.has('goal', 'salary', 'hire', 'client', 'ticket') && (c.item() || c.say(SENSECAFE))) c = { ...c, dh: c.any.slice() };
   const { has, all, say, W, prev, P, periods, dh, pc, any, money, iff, rest, flags, s0 } = c, last = prev && prev.calls && prev.calls[prev.calls.length - 1], pn = last && last.name, pa = (last && last.args) || {};
   const /** @type {any} */ go = (name, /** @type {any} */ { free, ...args } = {}, focus, conf = 0.9, more) => ({ ...(free ? { free: true } : {}), calls: [{ name, args: Object.fromEntries(Object.entries(args).filter(([, v]) => v != null && v !== '')) }], ...(focus ? { focus } : {}), conf, ...(more || {}) });
@@ -172,7 +172,9 @@ function topic(c) {
 
   /* ── ce que Kiwi AI refuse ── */
   if (say(HARD) || say(ROLE) || (has('tricks') && say(RULES) && !has('remind', 'remember') && !has('vat', 'tax', 'late'))) return reply('inject');
-  const decided = decide(c, go, { it, day: wdOf(P) }); if (decided) return decided;
+  const decided = past ? null : decide(c, go, { it, day: wdOf(P) }); if (decided && !decided.guessed) return decided;
+  /* une piste (un mot reste inexpliqué) : sûre quand les autres règles arrivent, sans elle, à la même recherche */
+  if (decided) { const other = topic(c, true); return other && (other.focus || '') === (decided.focus || '') && JSON.stringify(other.calls) === JSON.stringify(decided.calls) ? { ...other, guessed: true, about: decided.about ?? other.about } : decided; }
   const kept = memoryOf(c, go, last, reply) || elsewhere(c, go); if (kept) return kept;
   if (has('codes') && it && !c.person() && !has('team')) return go('how_to', { free: 1, topic: 'barcode' }, null, 0.86);
   if (has('codes') && !say(M('code ?barres?|barcodes?|code promo|code postal|code article|code couleur', 'باركود|الباركود')) && !(has('how') && has('add', 'set'))) return reply('codes');

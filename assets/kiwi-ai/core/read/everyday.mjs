@@ -9,6 +9,8 @@ import { clock } from './clock.mjs';
 import { DAYQ, HOURQ } from './used.mjs';
 
 /* ── le monde, les moments de la journée, les jours ── */
+/* « quand est-ce que je vends le plus ? » : les heures, pas le total du jour. */
+const SELLMOST = M('when (?:do|does|did) (?:i|we) (?:sell|make) (?:the )?(?:most|more|best|least|less)|quand (?:est ce que )?(?:je |on |nous )?vend(?:s|ons)? (?:je |on )?(?:le )?(?:plus|mieux|moins)|(?:fo?u?9a?ch|we9tach|wa9tach|imta) (?:ka?)?n?bi3\\w* (?:kt[ae]?r|bzaf|bezzaf|aktar|9ell?|9lil)', '(?:متي|فوقاش|وقتاش|امتي) (?:ك|كا)?(?:ن|ا)بيع (?:ال)?(?:اكثر|اكتر|كتر|كثر|بزاف|اقل|قل)'), SELLLEAST = M('least|less|moins|9ell?|9lil', 'اقل|قل');
 const CROWD = M('(?<!tout le )monde|affluence|foule|bonde\\w*|crowd\\w*|busy|busier|busiest|packed|footfall|z7am|za7ma|zham|zhama|zehma|l?ghachi|3amer|3amra|3amrin', '(?:ال)?(?:زحمه|زحام|غاشي|ازدحام|اقبال)|عامر\\S*|كيعمر\\S*'), PEOPLE = M('clients?|customers?|gens|people|nas|clian\\w*|klian\\w*', '(?:ال)?(?:ناس|زبناء|زبنا|زبائن|زباين|كليان)');
 const EMPTYW = M('moins de (?:monde|clients?|gens)|vides?|calmes?|creu\\w*|tranquilles?|quiet\\w*|least|slow\\w*|empty|khawi\\w*|hani\\w*', 'خاوي\\S*|هاني\\S*|هادي\\S*|اقل'), OR = M('ou|or|vs|versus|contre|que|than|wla|wela|ola|plutot|lequel|laquelle|entre|between|et|and|w', 'ولا|او|ام|من|بين|علي|اينا|شمن');
 const BEAT = M('battu\\w*|depasse\\w*|(?:mieux|plus|moins|pire|meilleure?|moins bien|plus fort|plus faible) qu(?:e|un)?|better than|more than|worse than|less than|beat|beaten|ahead of|behind|(?:7sen|hsen|a7sen|kter|ktar|qell?|9ell?) (?:mn|men|m3a)', '(?:احسن|حسن|اكثر|كتر|اقل|قل|افضل|اسوا|خير) من|كيفما|بحال'), NOW = [[/^last_(?!week|month|year|weekend)\w*day$|^yesterday$|^\d{4}-\d{2}-\d{2}$/, 'today'], [/^last_week$/, 'this_week'], [/^last_month$/, 'this_month'], [/^last_year$/, 'this_year']];
@@ -61,8 +63,8 @@ export function everyday(c, go, x) {
   }
 
   /* ── quand ça marche ── */
-  if (!it && !who && !sup && !iff && !has('supplier', 'stock', 'expense', 'salary', 'opening', 'vat', 'tax') && (say(CROWD) || say(PEOPLE) && has('best', 'worst'))) {
-    const calm = say(EMPTYW);
+  if (!it && !who && !sup && !iff && !has('supplier', 'stock', 'expense', 'salary', 'opening', 'vat', 'tax') && (say(CROWD) || say(PEOPLE) && has('best', 'worst') || say(SELLMOST))) {
+    const calm = say(EMPTYW) || say(SELLMOST) && say(SELLLEAST);
     if (hourQ && !say(DAYQ)) return go('sales', { free: 1, period: past || 'last_30_days', by: 'hour' }, calm ? 'calm' : 'hour', 0.9);
     if (say(DAYQ) && !say(CLOSE)) return go('sales', { free: 1, period: past || 'last_3_months', by: 'weekday' }, 'weekday', 0.9);
   }

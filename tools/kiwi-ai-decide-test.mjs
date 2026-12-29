@@ -35,6 +35,12 @@ await test(`${book.yes.length} questions de décision : la bonne recherche, la b
   if (show) console.log(moved.join('\n'), { alone, hint, open }); assert.equal(moved.length, 0, `${moved.length} lecture(s) ont changé :\n${moved.slice(0, 12).join('\n')}`);
   assert.ok(alone >= 330, `${alone} répondues sans l’IA`); assert.ok(open <= 8, `${open} sans piste`);
 });
+/* La façon la plus courte de le demander : « should I do ads? », « كيفاش نبيع كتر؟ ». Celles-là n'attendent jamais l'IA. */
+await test(`${book.plain.length} questions dites au plus simple : toutes répondues sans l’IA`, async () => {
+  const moved = book.plain.filter(([, q, want]) => { const U = read('atlas', q); return !U.sure || tag(U) !== want; }).map(([, q, want]) => `${q}\n    voulu ${want}\n    lu    ${tag(read('atlas', q)) || 'rien'}`);
+  assert.equal(moved.length, 0, `${moved.length} lecture(s) ont changé :\n${moved.slice(0, 12).join('\n')}`);
+  for (const [, q] of book.plain) clean((await ask('atlas', q)).text, q);
+});
 await test(`${book.no.length} phrases qui y ressemblent : jamais une réponse de décision`, async () => {
   const taken = book.no.filter((q) => { const U = read('atlas', q); return U.sure && U.decided; }); assert.deepEqual(taken, []);
 });

@@ -72,12 +72,12 @@ const DECORW = M('decor\\w*|deco|paint\\w*|repaint\\w*|peint\\w*|repeind\\w*|cha
 const HIGH = M('too (?:high|much|big|expensive|heavy|large)|(?:super|so|very|insanely|crazy) high|so expensive|trop|overpay\\w*|overbuy\\w*|(?:is|are) (?:that|it|this|they|my \\w+) (?:normal|bad|ok|okay|reasonable|fair)|normal|killing|kill|eat(?:s|ing)? (?:up )?(?:my|the|all)|(?:me |m )?(?:bouffe|mange|tue|plombe|etouffe)\\w*|surachete|excessif|raisonnable|eleve\\w*|gha?l[iy]+a?|ghala|ghalyi?a|kbi?ra?|kbar|kt[ae]?r mn (?:l9yas|l ?9yas)|kay?di|kaydi|klayn|kaya?kh?ol\\w*|kayakhdo|7aba|haba|crazy|heavy|mna?se?b\\w*|bzaf|bezzaf|blghla', '(?:غالي\\S*|عالي\\S*|كبير\\S*|كبار|كثير\\S*|طالع\\S*|مرتفع\\S*|بزاف|طبيعي|عادي|مناسب\\S*|هاز|كياكل\\S*|كاتاكل|كتاكل|كتر من (?:لقياس|القياس)|اكثر من اللازم)');
 const COSTS = [
   ['rent', M('loyers?|rent|lease|l?kra|lekra|location rent|paying (?:\\w+ ){0,4}(?:garage|premises|local|space)|(?:mon |le |ce )local (?:me |m )', 'كرا|الكرا|الكراء|كراء|ايجار|الايجار')],
-  ['staff', M('salaires?|salaries|salary|wages?|payroll|masse salariale|(?:charges?|couts?|frais) (?:de |du |des )?personnel|(?:staff|team|labou?r) (?:pay|costs?)|lmassrouf dyalhom|khlass? (?:dyal )?(?:lkhdd?ama|drari)', 'صوالير|صالير\\S*|الصوالير|الساليرات|ساليرات|الصاليرات|رواتب|الرواتب|اجور|الاجور|(?:كانخلص|كنخلص) الخدام\\S*')],
+  ['staff', M('salaires?|salaries|salary|wages?|payroll|masse salariale|(?:charges?|couts?|frais) (?:de |du |des )?personnel|(?:staff|team|labou?r) (?:pay|costs?)|lmassrouf dyalhom|khlass? (?:dyal )?(?:lkhdd?ama|drari)|ka?nkhell?e?s (?:l ?)?(?:khdd?ama|drari)|pay(?:ing)? (?:my |our |the )?(?:staff|team|employees|workers|people|waiters)|pa(?:ie|ye|yons) (?:trop )?(?:bien |cher )?(?:mes |mon |nos |notre |les |l )?(?:employes|equipe|personnel|salaries|serveurs)', 'صوالير|صالير\\S*|الصوالير|الساليرات|ساليرات|الصاليرات|رواتب|الرواتب|اجور|الاجور|(?:كانخلص|كنخلص) الخدام\\S*')],
   ['goods', M('goods|merchandise|marchandises?|food costs?|ingredients? costs?|(?:les |mes )?achats|sel3a|sl3a|l?matiere premiere|matieres premieres|couts? (?:de la |de |des )?matieres?', 'سلعه|السلعه|بضاعه|البضاعه|مشتريات|المشتريات')],
   ['energy', M('electricite|electricity|power bills?|electric bills?|energy|ddow|dow|do ?w|courant|eau et electricite', 'الضو|ضو|الكهرباء|كهرباء')],
   ['repairs', M('reparations?|repairs?|maintenance', 'اصلاحات|الاصلاحات|تصليحات|صيانه|الصيانه')],
   ['packaging', M('emballages?|packaging', 'تغليف|التغليف|العلب')],
-], COSTANY = M('charges?|couts?|costs?|depenses?|expenses?|frais|spending|lmasarif|masarif|lmsarf|msarf', 'مصاريف\\S*|المصاريف|تكاليف\\S*|التكاليف|شارج\\S*|ليشارج|مصروفات\\S*');
+], COSTANY = M('charges?|couts?|costs?|depenses?|expenses?|frais|spending|l?masarifi?|l?msarf|l?msarfi', 'مصاريف\\S*|المصاريف|تكاليف\\S*|التكاليف|شارج\\S*|ليشارج|مصروفات\\S*');
 const SELLS = M('sells?|selling|profitable|earn\\w*|se vend\\w*|vendu\\w*|rentables?|kat?tba3|kattba3|katrbe7|katreb7\\w*', '(?:كتربح|كيربح|كتتباع|كتباع|كيتباع|تربح|تباع|مربحه)\\S*');
 const SAVEV = M('sav(?:e|ing)|faire des economies|ou (?:est ce que )?(?:je |on )?(?:peux |peut |puis je |peut on )?economiser|cut\\w*|reduc\\w*|lower\\w*|trim\\w*|economis\\w*|baiss\\w*|redui\\w*|diminu\\w*|coup(?:er|e)|n9ess\\w*|n9tess|nzayar|nziyy?er|nwffer\\w*|nweff?er\\w*', '(?:ا|ن|ي|ت)?(?:خفض|نقص|وفر|قلل)\\S*|ننقص\\S*|نزير|اقتصد'), MONEYW = M('money|l?argent|burn|flous\\w*|lflous|cash|thune|fric', 'فلوس\\S*|الفلوس|لفلوس|المال'), DRAINW = M('drain\\w*|bleed\\w*|wast(?:e|ing|ed)|leak\\w*|saigne\\w*|gaspill\\w*|(?:where|ou) (?:is |does |do |did |va |part |passe |file )?(?:all )?(?:my |the |mon |tout mon |l )?(?:money|cash|argent)|(?:fin|feen) (?:kay?mch\\w*|kay?di3\\w*|mcha\\w*)|kaydi3\\w*|kaymchiw', '(?:فين|اين) (?:كانضيع|كنضيع|كيمشي\\S*|كتمشي|مشات|يذهب|تذهب)|كيضيع\\S*|كنضيع|كانضيع|تبذير');
 const OTHERPEOPLE = M('neighbou?rs?|voisins?|competit\\w*|concurren\\w*|other (?:shops?|cafes?|restaurants?|stores?|snack bars?)|autres (?:cafes|restaurants|commerces|boutiques|snacks)', 'الجار|الجيران|المنافس\\S*|محلات اخرى|المحلات الاخري|مقارنه مع (?:المحلات|القهاوي)');
@@ -96,6 +96,10 @@ const OWNPAY = M('(?:my|mon) (?:own|propre) (?:salary|pay|wages?|salaire)|own sa
 const DEPOSIT = M('(?:put|deposit\\w*|deposer|mettre|verser|n7ett?\\w*|nhett?\\w*) (?:\\w+ ){0,4}(?:bank|banque|banka)', '(?:نحط|نودع|اودع|ندخل)\\S* (?:\\S+ ){0,3}(?:البنك|البانكه|لبنك|للبنك)'), REPAY = M('pay (?:\\w+ ){0,3}(?:off|back)|repay\\w*|rembours\\w*|solder|clear (?:my |the )?debts?|nredd\\w*|nrajje?3', 'نرجع|نرد|اسدد|نسدد|تسديد'), LEND = M('(?:give|giving|donner|accorder|n3ti\\w*) (?:\\w+ ){0,2}(?:credit|kridi|kredi)', '(?:نعطي|اعطي)\\S* (?:\\S+ ){0,2}(?:الكريدي|كريدي|سلف)');
 const SURE = M('should|can i|can we|dois|devrais|faut|peux|pouvons|khas\\w*|n9der|n9edr\\w*', 'خاص\\S*|نقدر\\S*|يجب|ينبغي|اقدر|لازم'), OFFER = M('promo\\w*|remises?|discount\\w*|offre?s?|happy hour|deals?|combos?', 'عرض|عروض|برومو\\S*|ترويج|خصم\\S*'), DEAR = M('expensive|costs?|costly|cher\\w*|spend\\w*|pay\\w*|too much|trop (?:cher|de)|coute\\w*|ghal\\w*|kankhelles|nkhelles', 'غالي\\S*|بزاف|كنخلص|كثير\\S*|مكلف\\S*');
 
+/* « combien mettre en pub ? » : ce qu'il faudrait, pas ce qui est déjà parti (« combien j'ai mis »). */
+const PUTIN = M('combien (?:\\w+ ){0,2}(?:mettre|mets|investir|allouer|depenser)|(?:je |on )?(?:mets|met) combien|(?:ch7al|chhal) (?:n7ot|n7ett|nserf|nsref|ndir)', '(?:شحال|كم) (?:نحط|نصرف|ندير|اضع|انفق|ادفع|اصرف)');
+/* Dépenser moins, dit sans détour. */
+const SPARE = M('economiser|economies|depenser moins|spend less|(?:where|how) (?:can|do|could|should) (?:i|we) save(?: more)?(?= ?[?.!]| *$)|n9tass?e?d|n9tessed|ntwffer|nwffer|nweffer', '(?:ال)?توفير|نوفر|اوفر|نقتصد|اقتصد|الاقتصاد ف');
 /* « wach n9der nzid lih 500 dh? » */
 const TOHIM = M('nzid(?:ou|o|ha|hom)? (?:lih|liha|lihom|lou)|nzidou|nzidha|n3tih|n3tiha', 'نزيد (?:ليه|ليها|ليهم)|نزيدو|نزيدها|ازيده|ازيدها|نعطيه|نعطيها');
 const CANPAY = M('n9der(?:ou)? 3la|n9edr?ou? 3la', '(?:نقدر|نقدرو|اقدر) علي');
@@ -112,7 +116,7 @@ function hourSaid(s, closing) {
 /* Les mots de tous les jours autour d'une décision : ils ne changent pas le sujet. */
 const COMMON = M('budget|cafes?|l?9ahwa|l?9hwa|shop|shops|snack|resto\\w*|restaurants?|salon|boutique|place|business|commerce|kitchen|cuisine|spend\\w*|posts?|expensive|cher|margins?|marges?|profits?|benefices?|quality|qualite|rush|new|nouveau\\w*|nouvelle\\w*|small|little|petite?s?|grande?s?|big|half|moitie|nsf|income|revenus?|ratio|rapport|coute\\w*|offerte?s?|low|bas|basse|haute?s?|high|months?|monthly|mois|chhar|chher|weekly|weeks?|semaines?|seasons?|saisons?|summer|winter|ramadan|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturdays?|sundays?|tnin|tlat|larb3|lkhmis|jem3a|sebt|l7edd|moment|currently|actuellement|mnt|financially|tresorerie|cash|food|sugar|tea|coffee|desserts?|double|kter|ktr|kter|chwi?ya|radi|ghadi|ola|bcp|beaucoup|boy|guy|people|compared|situation|really|vraiment', 'لمحل|للمحل|فالمحل|القهوه|للقهوه|فالقهوه|دالقهوه|للمطعم|المقهي|ميزانيه|الميزانيه|ميزانيتي|كتر|اكثر|باغي|السيمانه|الشهر|الجاي|جديد|جديده|جداد|مقارنه|القضيه|لقيت|الربح|المدخول|المبيعات|مبيعاتي|الحلويات|صغير\\S*|كبير\\S*');
 /* Ce que ces règles savent entendre. Les listes qui servent à renoncer n'y sont pas : leurs mots changent le sens. */
-const HEARD = [JUDGE, CANI, ADWORD, NETW, CUTV, WORKV, MINE, APPS, STOPV, STARTV, PAYSOFF, WORKER, MANY, RAISEW, PRICEW, BONUS, PAYGIFT, JOB, HIREV, FIREV, CLOSEV, STAYV, OPENV, EARLY, LATE, ATHOUR, ALLDAY, ATWORD, ELSEPLACE, EXPANDV, LOANW, MYSELF, OWNPAY, COURIER, TAKEV, ITEMW, OFFV, ONV, DEADDISH, PROMOW, BOGO, UPV, DOWNV, SUPW, SWAPV, GEARW, GETV, DECORW, HIGH, ...COSTS.map(([, re]) => re), COSTANY, SELLS, SAVEV, MONEYW, DRAINW, MOREPEOPLE, NOBODY, PEOPLEASK, TOHIM, CANPAY, ...PART.map(([, re]) => re), HOWGOES, WORRY, SALESW, WEEKS, RATE, COMMON].map((re) => new RegExp(re.source, 'g'));
+const HEARD = [JUDGE, CANI, ADWORD, NETW, CUTV, WORKV, MINE, APPS, STOPV, STARTV, PAYSOFF, WORKER, MANY, RAISEW, PRICEW, BONUS, PAYGIFT, JOB, HIREV, FIREV, CLOSEV, STAYV, OPENV, EARLY, LATE, ATHOUR, ALLDAY, ATWORD, ELSEPLACE, EXPANDV, LOANW, MYSELF, OWNPAY, COURIER, TAKEV, ITEMW, OFFV, ONV, DEADDISH, PROMOW, BOGO, UPV, DOWNV, SUPW, SWAPV, GEARW, GETV, DECORW, HIGH, ...COSTS.map(([, re]) => re), COSTANY, SELLS, SAVEV, MONEYW, DRAINW, MOREPEOPLE, NOBODY, PEOPLEASK, SPARE, PUTIN, TOHIM, CANPAY, ...PART.map(([, re]) => re), HOWGOES, WORRY, SALESW, WEEKS, RATE, COMMON].map((re) => new RegExp(re.source, 'g'));
 /* Les mots que rien n'explique. Un seul suffit à changer la question (« the door », « on my receipt ») : l'IA la lit alors, avec les mêmes sujets (verdict.mjs). */
 export function unexplained(c) {
   const S = c.s0, hit = new Uint8Array(S.length), named = new Set([c.item(), c.cat(), c.ingredient(), c.supplier(), c.person()].flatMap((x) => (x && x.said) || []));
@@ -147,9 +151,9 @@ function decision(c, go, x = {}) {
 
   /* ── la publicité ── */
   if (ads && say(HIGH) && !say(UPV) && !say(CUTV)) return yes('profit', { period: per }, 'cost_high', { cost: 'marketing' });
-  if ((ads || say(NETW) && !say(SETTINGW) && (sum != null || say(CUTV) || say(UPV))) && !(say(NETW) && !ads && say(SETTINGW)) && !has('bill') && !(has('howmuch') && !say(SURE)) && !(say(MOREPEOPLE) && /(?<![a-z])(?:ideas?|idees?|tips?|astuces?)(?![a-z])/.test(S))) {
+  if ((ads || say(NETW) && !say(SETTINGW) && (sum != null || say(CUTV) || say(UPV))) && !(say(NETW) && !ads && say(SETTINGW)) && !has('bill') && !(has('howmuch') && !say(SURE) && !say(PUTIN)) && !(say(MOREPEOPLE) && /(?<![a-z])(?:ideas?|idees?|tips?|astuces?)(?![a-z])/.test(S))) {
     const cut = say(CUTV) && !/(?<![a-z])or (?:cut|stop)/.test(S), work = !cut && (say(WORKV) && say(MINE) || /(?<![a-z])(?:worth|vaut|vale|valent)(?![a-z])/.test(S) && /(?<![a-z])(?:my|our|ma|mes|nos|notre) (?:\w+ )?(?:ads?|pubs?|publicites?|advert\w*|marketing|campaigns?|campagnes?)(?![a-z])/.test(S)) && !say(UPV) && sum == null && !/(?:sponsoriser|faire de la|ndir|ندير|نبدا)/.test(S);
-    if (cut && (asks || say(MINE) && S.includes('?')) || work || asks || has('howmuch') && say(M('put|spend|mettre|depenser|allouer|n7ot|n7ett', 'نحط|نصرف|اضع|انفق'))) return yes('profit', { period: full }, 'marketing', { kind: cut ? 'cut' : work ? 'work' : 'raise', amount: sum });
+    if (cut && (asks || say(MINE) && S.includes('?')) || work || asks || has('howmuch') && (say(PUTIN) || say(M('put|spend|mettre|depenser|allouer|n7ot|n7ett', 'نحط|نصرف|اضع|انفق')))) return yes('profit', { period: full }, 'marketing', { kind: cut ? 'cut' : work ? 'work' : 'raise', amount: sum });
   }
 
   /* ── les applications de livraison ── */
@@ -206,7 +210,8 @@ function decision(c, go, x = {}) {
     if (pct) return yes('item', { item: 'all', percent: down ? -pct : pct });
     return down ? yes('profit', { period: full }, 'lower_prices', {}) : yes('menu_review', { what: 'reprice' });
   }
-  if (it && it.full) return null;
+  const place = say(HOWGOES) && /(?<![a-z])(?:mon|notre|my|our) (?:cafe|coffee shop)(?![a-z])/.test(S);
+  if (it && it.full && !place) return null;
 
   /* ── un poste trop haut, où part l'argent ── */
   const cost = COSTS.find(([, re]) => say(re));
@@ -216,7 +221,7 @@ function decision(c, go, x = {}) {
     if (!cost && c.ingredient() && c.ingredient().names.length === 1 && say(HIGH) && say(M('spend\\w*|pay(?:ing)?|buy\\w*|depense\\w*|achete\\w*|paye|kanchri|kankhelles|kanserf', 'كنشري|كنخلص|كنصرف|اشتري|ادفع'))) return yes('supplier_prices', { item: c.ingredient().names[0] }, 'change_supplier', { one: true });
     if (!cost && !c.ingredient() && say(COSTANY) && say(HIGH) && !has('add', 'bill') && !sup) return yes('profit', { period: per }, 'save');
     if (say(DRAINW) && !ads && (say(MONEYW) || say(DOWNV) || say(COSTANY)) && !it) return yes('profit', { period: per }, 'save');
-    if (say(SAVEV) && (say(COSTANY) || say(MONEYW) && !say(PRICEW) || /economies|(?<![a-z])ou (?:\w+ ){0,4}economiser/.test(S)) && !cost && !say(M('ticket|receipt|recu|this|that|record|file', 'تيكي|سجل')) && !has('file', 'add', 'client') && !sup) return yes('profit', { period: per }, 'save');
+    if ((say(SAVEV) || say(SPARE)) && (say(COSTANY) || say(MONEYW) && !say(PRICEW) || say(SPARE)) && !cost && !say(M('ticket|receipt|recu|this|that|record|file', 'تيكي|سجل')) && !has('file', 'add', 'client') && !sup) return yes('profit', { period: per }, 'save');
   }
 
   /* ── faire venir du monde ── */
@@ -226,8 +231,9 @@ function decision(c, go, x = {}) {
   }
 
   /* ── « comment va mon commerce ? », « je dois m'inquiéter ? » : ce qui reste, et où finira le mois ── */
+  /* « mon café marche bien » : le verbe, pas le fournisseur « Marché central » */
   const well = say(HOWGOES), worry = say(WORRY); if (/comment va le cafe|how is the coffee/.test(S)) return null;
-  if (!(well || worry) || it || cat && cat.full || sup || say(OTHERPEOPLE) || say(M('stock|client\\w*|customers?|suppliers?|fournisseurs?|staff|employe\\w*', 'الستوك|كليان|الزبناء|مورد'))) return null;
+  if (!(well || worry) || !place && (it || cat && cat.full) || sup && !(well && (sup.said || []).every((w) => w === 'marche')) || say(OTHERPEOPLE) || say(M('stock|client\\w*|customers?|suppliers?|fournisseurs?|staff|employe\\w*', 'الستوك|كليان|الزبناء|مورد'))) return null;
   if (say(SALESW) && P && WEEKS.test(P) || worry && say(SALESW)) return yes('sales', { period: P && !future(P, today) ? P : 'this_month' });
   if (worry && S.trim().split(' ').length <= 6 && !say(M('faillite|bankrupt\\w*|danger|caisse|cash|business|commerce', 'الوضعيه|الافلاس'))) return null;
   if (P && /week|day/.test(P) && !future(P, today)) return yes('sales', { period: P });
