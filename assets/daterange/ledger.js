@@ -143,10 +143,17 @@ function demoLedgerProjection(table, range, shape, pick) {
       };
       const share = cardShare(by), oldShare = cardShare(tenders(prior));
       const roundedShare = Math.round(share || 0);
+      /* La marge des tickets eux-mêmes, celle que Rapports calcule : (HT moins le coût) sur le HT. */
+      const worth = entries => { let ht = 0, cost = 0; entries.forEach(entry => (entry.lines || []).forEach(line => { ht += line.total / (1 + (line.taxRate || 0) / 100); cost += line.cost || 0; })); return {left:ht - cost, cost, pct:ht ? (ht - cost) / ht * 100 : null}; };
+      const made = worth(rows), madeBefore = worth(prior);
       return {...shape,
         ratio:shape.ratio && {...shape.ratio,
           text:share == null ? '·' : `${roundedShare} / ${100 - roundedShare}`,
           unit:share == null ? '' : '%', delta:share == null || oldShare == null ? null : pct(share, oldShare)},
+        ...(made.pct == null ? {} : {
+          ...(shape.marge && {marge:{...shape.marge,value:Math.round(made.pct * 10) / 10,delta:madeBefore.pct == null ? null : Math.round((made.pct - madeBefore.pct) * 10) / 10}}),
+          profit:{value:Math.round(made.left),unit:'MAD',fmt:'int',delta:pct(made.left,madeBefore.left)},
+          cogs:{value:Math.round(made.cost),unit:'MAD',fmt:'int',delta:pct(made.cost,madeBefore.cost)}}),
         tx:shape.tx && {...shape.tx,value:count,delta:pct(count,priorCount)},
         panier:shape.panier && {...shape.panier,value:count ? total/count : 0,
           delta:pct(count ? total/count : 0, priorCount ? priorTotal/priorCount : 0)}};

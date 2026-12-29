@@ -23,6 +23,16 @@ function live() { return metadata().parts.map(p => read(p.file)).join('\n') + '\
 /* 24 déc. 2026 · le jour de chaque vente, sans relire le fuseau et l'heure de bascule à chacune
  * (home-sale-days-test.mjs) : [maintenant, à la découpe]. */
 const SINCE = [
+  /* 29 déc. 2026 · la marge brute de la démo vient des tickets, comme dans Rapports. */
+  [`      /* La marge des tickets eux-mêmes, celle que Rapports calcule : (HT moins le coût) sur le HT. */
+      const worth = entries => { let ht = 0, cost = 0; entries.forEach(entry => (entry.lines || []).forEach(line => { ht += line.total / (1 + (line.taxRate || 0) / 100); cost += line.cost || 0; })); return {left:ht - cost, cost, pct:ht ? (ht - cost) / ht * 100 : null}; };
+      const made = worth(rows), madeBefore = worth(prior);
+`, ``],
+  [`        ...(made.pct == null ? {} : {
+          ...(shape.marge && {marge:{...shape.marge,value:Math.round(made.pct * 10) / 10,delta:madeBefore.pct == null ? null : Math.round((made.pct - madeBefore.pct) * 10) / 10}}),
+          profit:{value:Math.round(made.left),unit:'MAD',fmt:'int',delta:pct(made.left,madeBefore.left)},
+          cogs:{value:Math.round(made.cost),unit:'MAD',fmt:'int',delta:pct(made.cost,madeBefore.cost)}}),
+`, ``],
   /* 29 déc. 2026 · une page du ciel peut demander un jour précis (la cloche, la recherche). */
   [`getDateRange, setDateRange, commitCustomRange, subscribe, tickLiveRevenue,`, `getDateRange, setDateRange, subscribe, tickLiveRevenue,`],
   /* 29 déc. 2026 · la photo du plat suit le ticket de la démo. */
