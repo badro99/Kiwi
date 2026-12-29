@@ -17,7 +17,7 @@ export function ahead(raw, P, today) {
 }
 /* « before 4pm », « à 18h » sans jour, et l'heure n'est pas passée : aujourd'hui, pas demain. « à 5h », dit en journée : 17 h. */
 export function tonight(raw, W) {
-  const m = /(?<![\d/.,])(\d{1,2})\s?(?:(h|:)\s?(\d{2})?|(am|pm)|o['’]?clock)(?![\p{L}\d])/iu.exec(String(raw)), n = m && +m[1]; if (!m || n > 23 || W.hour == null || /\d\s?(?:dh|mad|درهم)/iu.test(m[0])) return undefined;
+  const m = /(?<![\d/.,])(\d{1,2})\s?(?:(h|:)\s?(\d{2})?|(am|pm)|o['’]?clock)(?![\p{L}\d])/iu.exec(String(raw)), n = m ? +m[1] : 0; if (!m || n > 23 || W.hour == null || /\d\s?(?:dh|mad|درهم)/iu.test(m[0])) return undefined;
   const h = m[4] ? (/pm/i.test(m[4]) ? (n % 12) + 12 : n % 12) : n > 0 && n < 6 ? n + 12 : n; return h > W.hour ? 'today' : undefined;
 }
 /* « a 9h plutôt », « non mardi », « اجعل التذكير الساعة العاشرة » : rien d'autre dans la phrase qu'une date, une heure et ces mots-là. */

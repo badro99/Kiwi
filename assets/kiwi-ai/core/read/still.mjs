@@ -34,7 +34,7 @@ const two = (n) => String(n).padStart(2, '0');
 /* Le jour demandé : '' pour maintenant, un jour ISO ou un mot de période, null quand on ne sait pas. */
 export function dutyDay(c) {
   const T = c.W.today, y = +T.slice(0, 4); if (c.say(EVE)) return `${y}-12-31`; if (c.say(NEWYEAR)) return `${T.slice(5) > '01-05' ? y + 1 : y}-01-01`;
-  if (c.P) return soon(c.P, T) || shiftDay(c.s0, c.P, T); const m = NTH.exec(c.s0.trim()), n = m && +m[1]; if (!m) return ''; if (n < 1 || n > 31) return null;
+  if (c.P) return soon(c.P, T) || shiftDay(c.s0, c.P, T); const m = NTH.exec(c.s0.trim()), n = m ? +m[1] : 0; if (!m) return ''; if (n < 1 || n > 31) return null;
   for (let i = 0; i < 3; i++) { const d = new Date(Date.UTC(y, +T.slice(5, 7) - 1 + i, n)); if (d.getUTCDate() === n && d.toISOString().slice(0, 10) >= T) return `${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(n)}`; } return null;
 }
 export function onDuty(c, go) {

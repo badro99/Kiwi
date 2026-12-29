@@ -45,7 +45,7 @@ export function closer(c, go) {
   if (say(HARDLY) && say(SELLING) && !has('stock', 'client', 'why', 'order', 'team') && !c.person() && !(it && it.full)) return go('sales', { free: 1, period: P || 'this_month', by: 'item', order: 'worst', category: cat && cat.full ? cat.names[0] : undefined }, 'worst', 0.9);
   /* ── hier soir, après 19 h ── */
   if (c.hours && !has('compare', 'best', 'worst', 'which', 'opening', 'work', 'remind', 'set', 'team', 'client', 'why', 'expense', 'profit') && has('sale', 'units', 'howmuch', 'did') && !c.person()) {
-    const a = clock(s0), b = a && a.hours && !(a.days || []).length && clock(a.rest); if (b && b.hours && b.hours !== a.hours && !(b.days || []).length) { const h = narrower(a.hours, b.hours); if (h) return go('sales', { free: 1, period: P || 'today', hours: h, item: it ? it.names[0] && it.full ? it.names[0] : it.said.join(' ') : undefined, category: !it && cat ? cat.names[0] : undefined }, null, 0.9); }
+    const a = clock(s0), b = /** @type {any} */ (a && a.hours && !(a.days || []).length && clock(a.rest)); if (b && b.hours && b.hours !== a.hours && !(b.days || []).length) { const h = narrower(a.hours, b.hours); if (h) return go('sales', { free: 1, period: P || 'today', hours: h, item: it ? it.names[0] && it.full ? it.names[0] : it.said.join(' ') : undefined, category: !it && cat ? cat.names[0] : undefined }, null, 0.9); }
   }
   /* ── la plus grosse facture à payer ── */
   if (say(BIGBILL) && say(UNPAIDW) && !sup && !has('client', 'sale') && !(P && !/^(?:this_|next_|today|tomorrow|rest_)/.test(P))) return go('owed', { free: 1, until: P && /^(?:next_|this_week|rest_)/.test(P) ? P : undefined }, 'biggest', 0.9);

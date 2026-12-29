@@ -36,9 +36,9 @@ const WEEKEND = /(?<![a-z])(?:le |les |f |fl ?|l)?week ?ends?(?![a-z])|(?:ال|�
 
 /* « كم اشترت سميرة منذ بداية السنة؟ » : une somme. « elle achète quoi ? » : des articles. */
 const HOWMANYDH = /(?<![\p{L}\d])(?:combien|how much|ch7al|chhal|montant|amount|total|شحال|كم|(?:ال)?مبلغ|(?:ال)?مجموع)(?![\p{L}\d])/u, WHATITEMS = /(?<![\p{L}\d])(?:quoi|qu est ce|quels?|quelles?|what|which|chno|chnou|achmen|ach|شنو|اش|اشمن|ماذا|ما الذي|اي)(?![\p{L}\d])/u, CLOCK = /(?<![\p{L}\d])\d{1,2} ?(?:h(?:\d\d)?|am|pm|:\d\d)(?![\p{L}\d])/iu;
-export function mend(V, { R, U, W = {}, prev, today }) {
+export function mend(V, /** @type {any} */ { R, U, W = {}, prev, today }) {
   const k = V.calls[0], a = k.args = { ...k.args }, S = U.saw || {}, said = S.said || '', P = (S.periods || []).length === 1 ? S.periods[0] : null, raw = R.calls[0].args || {}, was = prev && prev.calls && prev.calls[prev.calls.length - 1], had = (was && was.args) || {}, held = (prev && prev.held) || {};
-  const plain = (/** @type {any} */ f) => { V.focus = f || null; delete V.about; };
+  const plain = (/** @type {any} */ f = null) => { V.focus = f || null; delete V.about; };
 
   /* Rien que la phrase ne dise pas (proof.mjs). « elle » n'est le nom de rien : la case se vide, et le vrai nom y revient plus bas. */
   if (V.focus && !proven(k.name, V.focus, said, (prev || {}).focus)) plain();

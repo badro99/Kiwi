@@ -116,7 +116,7 @@ export async function sales(shop, a, lang = 'fr') {
   if (size && item && item.length === 1) { const x = ((await shop.catalog()).products || []).find((q) => q.name === item[0]), own = x ? sizeNames({ sizes: ((await shop.catalog()).variants || []).filter((v) => v.productId === x.id) }) : []; if (own.length && !own.some((s) => sameSize(s, size))) throw new Ask('size-unknown', { item: item[0], asked: size, sizes: own }); }
   if (size) facts.size = size;
   /* « le pire dessert » : le classement à l'intérieur du rayon, pas le total du rayon. */
-  const among = size || a.by !== 'item' || !(cat || item && item.length > 1) ? null : cat || String(a.item || a.category).slice(0, 40), inside = (l) => (cat ? l.cat === cat : item.includes(l.k));
+  const among = size || a.by !== 'item' || !(cat || item && item.length > 1) ? null : cat || String(a.item || a.category).slice(0, 40), inside = (l) => (cat ? l.cat === cat : (item || []).includes(l.k));
   if (!among && (item || cat) || size) {
     const get = async (q) => when((await read(q)).filter((l) => (item ? item.includes(l.k) : !cat || l.cat === cat) && (!size || sameSize(l.size, size)) && (!q.days || q.days.includes(l.day))));
     const cur = group(await get(p)), was = whole ? group(await get(cmp)) : [], t = tot(cur), w = tot(was), against_ = periodName(cmp, shop.today, lang);

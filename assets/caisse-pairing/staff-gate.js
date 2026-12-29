@@ -89,7 +89,10 @@
   // choke point every entry path (redeem, ?pair=1, resume, already-paired boot)
   // routes through so the hosted caisse always asks who is opening the till.
   function askStaff(venue, onNoPins) {
-    var merchant = (venue && venue.merchant) || '', gateKey = 'kiwiTillGateKnown:' + merchant;
+    var merchant = (venue && venue.merchant) || '', gateKey = 'kiwiTillGateKnown:' + merchant, ask = askStaff.n = (askStaff.n || 0) + 1;
+    /* La liste des codes arrive parfois APRÈS la personne : internet mort (12 s d'attente), ou lent. La caisse est
+       déjà ouverte, une vente est en cours : le pavé ne revient pas dessus (Sweet Browse, 29 déc. 2026). */
+    function inside() { return askStaff.open === ask; }
     /* Design 2027: the lock is up from the first frame. The till used to paint
        for the length of the roster fetch before the pad covered it (owner saw
        it flash, 2026-10-24). The pad checks codes on the server, so it needs
@@ -107,9 +110,11 @@
         else bootVertical(venue);
         return;
       }
+      if (inside() && askStaff.online) return;   // ouverte sur un code gardé ici : le serveur répond, il doit le juger (même règle qu'au retour du réseau, plus bas)
       pinVenue = venue; pinList = pins; pinBuf = '';
       showPinPad(venue);
     }).catch(function () {
+      if (inside()) return;
       /* No network must not turn a configured register (seen with codes: gateKey, CodeRabbit #75; or a verified operator) into an unlocked till. */
       var known = false; try { known = localStorage.getItem(gateKey) === '1'; } catch (_) {}
       if (offlinePinRows(merchant).length || known) {
@@ -182,7 +187,7 @@
         verify: function (code) { return verifyReply(code); },
         row: function (code) { var v = activeVenue(); return v && v.merchant ? verifyOfflinePin(v.merchant, code) : Promise.resolve(null); },
         accept: function (who) {
-          setStaff(who);
+          askStaff.open = askStaff.n; askStaff.online = !!who && who.verdict === 'online'; setStaff(who);
           var scr2 = document.getElementById('cp-pin-screen');
           if (scr2) scr2.style.display = 'none';
           bootVertical(activeVenue() || venue);
@@ -255,7 +260,7 @@
         var f = firstNameOf(who.name);
         return refuse((f ? f + ', ce' : 'Ce') + ' code n’ouvre pas la caisse.');
       }
-      setStaff(who);                                  // the till now knows whose shift this is
+      askStaff.open = askStaff.n; askStaff.online = !who.offline; setStaff(who);   // the till now knows whose shift this is
       if (scr) scr.style.display = 'none';
       bootVertical(venue);
     }

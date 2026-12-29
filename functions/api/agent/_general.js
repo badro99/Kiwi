@@ -68,7 +68,7 @@ const SHOP_CLAIM = new RegExp([
 const IF = new RegExp(`${B}(?:if|when|whenever|once|unless|si|s['’]il|quand|lorsque|des que|ila|ida|mli|melli|la|اذا|ان|عندما|حين|الا|الى|ملي|لو)${E}`, 'iu');
 const claims = (t) => { const m = SHOP_CLAIM.exec(t); return !!m && !IF.test(t.slice(0, m.index)); };
 
-export async function general({ people = {}, lang = 'fr', q, history = [], run, emit = () => {}, settle = () => {}, model = BRAIN }) {
+export async function general(/** @type {any} */ { people = {}, lang = 'fr', q, history = [], run, emit = () => {}, settle = () => {}, model = BRAIN }) {
   const mask = makeMask(people), ownerMoney = new Set(), recent = (Array.isArray(history) ? history : []).slice(-PAST), past = [];
   for (let i = 0; i < recent.length; i++) {
     const m = recent[i]; if (!m || typeof m.text !== 'string' || !m.text.trim()) continue;
