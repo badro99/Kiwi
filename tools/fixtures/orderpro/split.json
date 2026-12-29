@@ -1,5 +1,5 @@
 {
-  "sha256": "c442f3cc83dd255dcd6ed524869f50ec779969577b9f345499de4a400e60ad4f",
+  "sha256": "587e8b38cf4d32e8f58361c37c3bff9a0e0824d9dca1c35c41259907b8a19caf",
   "parts": [
     {
       "name": "session",
@@ -422,18 +422,18 @@
         },
         {
           "name": "availabilityOf",
-          "start": 161481,
-          "end": 161566,
+          "start": 161501,
+          "end": 161586,
           "offset": 29695,
           "length": 85,
           "marker": "    // OrderPro menu: availabilityOf is supplied by its private factory.\n"
         },
         {
           "name": "bootRestaurant",
-          "start": 162449,
-          "end": 171875,
+          "start": 162469,
+          "end": 171955,
           "offset": 29781,
-          "length": 9426,
+          "length": 9486,
           "marker": "    // OrderPro menu: bootRestaurant is supplied by its private factory.\n"
         }
       ]

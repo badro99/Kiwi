@@ -86,6 +86,8 @@ try {
       carteState.formulaItems = (carteState.formulaItems || []).concat(dishes, parts);
       renderMenu();
     });
+    /* This till is Pasta Corner's: its extras stay paid on top of a combo. */
+    await page.evaluate(() => { currentMerchantSlug = () => 'pasta-corner'; });
     await page.click('.cat-pill[data-cat="desserts"]');
     await page.waitForFunction(() => !!document.querySelector('k-menu-grid')?.shadowRoot?.querySelector('[data-item="duo"]'), { timeout: 8000 });
     await page.click('k-menu-grid >>> [data-item="duo"]');
@@ -113,12 +115,14 @@ try {
     await tap('s2', 'eau');
     await tap('s1.1.o:og', 'parm');
     await shoot(page, '02-complete');
-    check(/207/.test(await page.$eval('[data-combo-ok]', (b) => b.textContent)), 'the button says 207 MAD: 179 and the two supplements');
+    const plus = () => page.$$eval('.opt-combo .opt-c b.mono', (all) => all.map((b) => b.closest('.opt-c').dataset.cc));
+    check(/192/.test(await page.$eval('[data-combo-ok]', (b) => b.textContent)), 'the button says 192 MAD: 179 and the parmesan, the dearer sauce is in the price');
+    check((await plus()).join() === 'poulet,parm,poulet,parm', 'only the extras show a price');
     await page.click('[data-combo-ok]');
     await page.waitForFunction(() => cart.length > 0 && !document.querySelector('.opt-veil.is-open'), { timeout: 5000 });
     const lines = await page.evaluate(() => cart.map((l) => ({ kind: l.kind, name: l.name, price: l.price, slot: l.slotLabel || '', uid: l.formulaUid })));
-    check(lines[0].kind === 'formula' && lines[0].price === 207 && lines.length === 11 && new Set(lines.map((l) => l.uid)).size === 1, `one Duo and its ten choices (${lines.map((l) => l.name).join(', ')})`);
-    check(await page.evaluate(() => currentTotal()) === 207, 'the bill totals 207 MAD');
+    check(lines[0].kind === 'formula' && lines[0].price === 192 && lines.length === 11 && new Set(lines.map((l) => l.uid)).size === 1, `one Duo and its ten choices (${lines.map((l) => l.name).join(', ')})`);
+    check(await page.evaluate(() => currentTotal()) === 192, 'the bill totals 192 MAD');
     const bill = await page.evaluate(() => document.querySelector('k-bill').shadowRoot.textContent.replace(/\s+/g, ' '));
     check(/Penne/.test(bill) && /Spaghetti/.test(bill) && /Pesto/.test(bill) && /Arrabbiata/.test(bill), 'the bill shows the pasta and the sauce of each dish');
     await shoot(page, '03-bill');
@@ -129,7 +133,7 @@ try {
     check(!(await off()) && await page.$eval('[data-cb="s1.1.sl_1"][data-cc="penne"]', (b) => b.classList.contains('on')) && await page.$eval('[data-cb="s1.2.sl_1"][data-cc="spag"]', (b) => b.classList.contains('on')), 'every answer comes back');
     await page.click('[data-combo-ok]');
     await page.waitForFunction(() => !document.querySelector('.opt-veil.is-open'));
-    check(await page.evaluate(() => cart.length === 11 && currentTotal() === 207), 'saving it again changes nothing');
+    check(await page.evaluate(() => cart.length === 11 && currentTotal() === 192), 'saving it again changes nothing');
     check(errors.length === 0, 'no script error on the till' + (errors.length ? ': ' + errors.join(' | ') : ''));
   });
   await S.run('waiter app · the same Duo at a table', async (tr) => {
@@ -166,11 +170,11 @@ try {
     await shoot(page, '04-waiter');
     await page.setViewport({ width: 390, height: 844 });
     for (const [k, id] of [['s1.1.sl_1', 'penne'], ['s1.1.sl_2', 'pesto'], ['s2', 'coca'], ['s2', 'coca']]) await tap(k, id);
-    check(!(await off()) && /194/.test(await page.$eval('#cmb-confirm', (b) => b.textContent)), 'complete: 194 MAD, the pesto on top of 179');
+    check(!(await off()) && /179/.test(await page.$eval('#cmb-confirm', (b) => b.textContent)) && !(await page.$('#formula-modal .fml-extra')), 'complete: 179 MAD, the price of the combo, whatever the sauce');
     await page.click('#cmb-confirm');
     await page.waitForFunction(() => (tableOrders.T3 || []).length > 0, { timeout: 5000 });
     const l = await page.evaluate(() => tableOrders.T3.map((x) => [x.name, x.price]));
-    check(JSON.stringify(l) === JSON.stringify([['Duo', 194], ['Prépare ton Plat', 0], ['Penne', 0], ['Pesto', 0], ['Lasagne', 0], ['Coca', 0], ['Coca', 0]]), `on the table: the Duo and what was chosen (${JSON.stringify(l)})`);
+    check(JSON.stringify(l) === JSON.stringify([['Duo', 179], ['Prépare ton Plat', 0], ['Penne', 0], ['Pesto', 0], ['Lasagne', 0], ['Coca', 0], ['Coca', 0]]), `on the table: the Duo and what was chosen (${JSON.stringify(l)})`);
     check(errors.length === 0, 'no script error in the waiter app' + (errors.length ? ': ' + errors.join(' | ') : ''));
   });
 } finally {

@@ -303,8 +303,11 @@
      * La cuisine, le reçu, le stock et l'addition lisent donc ces lignes sans rien
      * apprendre de nouveau.
      *
-     * Prix : le plat est compris dans le prix du combo ; ses suppléments (une sauce
-     * à +15, un extra parmesan à +13) s'ajoutent, comme hors combo.
+     * Prix : le prix du combo est le prix payé, rien de plus (29 déc. 2026). Une
+     * sauce à +15 y est comprise. Seule exception, demandée par Pasta Corner : ses
+     * extras (poulet, crevettes, parmesan) gardent leur prix et s'ajoutent. Un extra
+     * est ce que le client peut laisser, ou ce que la carte appelle « Extras ».
+     * Une formule ordinaire, sans promotion, garde ses suppléments.
      *
      * Une formule sans plat à étapes garde sa fenêtre d'avant (isComposed).
      *
@@ -313,7 +316,8 @@
      *
      * `ctx` vient de l'écran : `find(id)` rend un article vendable (ou rien),
      * `slots(plat)` ses étapes au prix d'ici, `groups(plat)` ses options
-     * `[{ id, name, kind: 'one'|'many', required, max, price, choices: [{ id, name, price, emoji }] }]`. */
+     * `[{ id, name, kind: 'one'|'many', required, max, price, choices: [{ id, name, price, emoji }] }]`,
+     * `store` le magasin. */
     const key = (v) => String(v == null ? '' : v);
     const list = (v) => (Array.isArray(v) ? v : []);
     const whole = (v) => Math.max(0, Math.round(Number(v) || 0));
@@ -337,8 +341,19 @@
       return slots.some((s) => s.choices.some((c) => formulaSlots(find(key(c && c.itemId))).length > 0));
     }
 
-    const slotsOf = (ctx, dish) => (typeof ctx.slots === 'function' ? list(ctx.slots(dish)) : formulaSlots(dish)).filter((s) => s && s.id && list(s.choices).length);
-    const groupsOf = (ctx, dish) => (typeof ctx.groups === 'function' ? list(ctx.groups(dish)) : []).filter((g) => g && g.id && list(g.choices).length);
+    /* Les magasins dont les extras restent payants dans un combo. */
+    const PAID_EXTRAS = ['pasta-corner'];
+    const EXTRA_NAME = /^\s*(extra|suppl[eé]ment)s?(\s|$)/i;
+
+    /* Cette question (étape ou option) est-elle comprise dans le prix du combo ? */
+    const comboCovers = (item, store, label, optional) => !!(item && item.combo === true)
+      && !(PAID_EXTRAS.indexOf(key(store).trim().toLowerCase()) >= 0 && (optional || EXTRA_NAME.test(key(label))));
+
+    /* Les étapes et les options d'un plat, au prix qu'elles ont dans `item`. */
+    const slotsOf = (ctx, dish, item) => (typeof ctx.slots === 'function' ? list(ctx.slots(dish)) : formulaSlots(dish)).filter((s) => s && s.id && list(s.choices).length)
+      .map((s) => (comboCovers(item, ctx.store, s.label, slotMin(s) === 0) ? Object.assign({}, s, { choices: s.choices.map((c) => Object.assign({}, c, { extra: 0 })) }) : s));
+    const groupsOf = (ctx, dish, item) => (typeof ctx.groups === 'function' ? list(ctx.groups(dish)) : []).filter((g) => g && g.id && list(g.choices).length)
+      .map((g) => (comboCovers(item, ctx.store, g.name, !g.required) ? Object.assign({}, g, { price: 0, choices: g.choices.map((c) => Object.assign({}, c, { price: 0 })) }) : g));
 
     const subChoices = (ctx, sub) => list(sub.choices).flatMap((c) => {
       const it = c && ctx.find(key(c.itemId));
@@ -346,13 +361,13 @@
     });
 
     /* Un plat qu'on ne peut pas finir (sa seule sauce est épuisée) ne se propose pas. */
-    const finishable = (ctx, dish) => slotsOf(ctx, dish).every((s) => subChoices(ctx, s).length >= slotMin(s));
+    const finishable = (ctx, dish) => slotsOf(ctx, dish, null).every((s) => subChoices(ctx, s).length >= slotMin(s));
     const slotChoices = (ctx, slot) => subChoices(ctx, slot).filter((c) => finishable(ctx, c.item));
 
     /* Un combo ne se propose que s'il peut se finir : un choix à chaque étape
      * obligatoire. Un seul dessert suffit pour deux, il se prend deux fois. */
     const comboReady = (item, ctx) => formulaSlots(item).length > 0
-      && slotsOf(ctx, item).every((s) => slotMin(s) === 0 || slotChoices(ctx, s).length > 0);
+      && slotsOf(ctx, item, item).every((s) => slotMin(s) === 0 || slotChoices(ctx, s).length > 0);
 
     /* Le brouillon. Vide, sauf une étape à un seul choix, déjà prise ; ou celui
      * d'une ligne rouverte (`saved` : { parts, opts, optsOf(part) }), moins ce que
@@ -363,13 +378,13 @@
       const optsOf = (part) => list(saved && typeof saved.optsOf === 'function' ? saved.optsOf(part) : part && part.opts);
       const keepOpts = (dish, picks) => {
         const out = {};
-        groupsOf(ctx, dish).forEach((g) => {
+        groupsOf(ctx, dish, item).forEach((g) => {
           const ids = list(picks).filter((p) => p && key(p.g) === key(g.id)).map((p) => key(p.c)).filter((id) => g.choices.some((c) => key(c.id) === id));
           if (ids.length) out[key(g.id)] = [...new Set(ids)];
         });
         return out;
       };
-      slotsOf(ctx, item).forEach((slot) => {
+      slotsOf(ctx, item, item).forEach((slot) => {
         const sid = key(slot.id), offered = slotChoices(ctx, slot), max = slotMax(slot);
         if (!saved) {
           state.units[sid] = offered.length === 1 ? Array.from({ length: slotMin(slot) }, () => ({ id: offered[0].id, sub: {}, opts: {} })) : [];
@@ -379,7 +394,7 @@
           const hit = offered.find((c) => c.id === key(part.id));
           if (!hit) return null;
           const sub = {};
-          slotsOf(ctx, hit.item).forEach((s) => {
+          slotsOf(ctx, hit.item, item).forEach((s) => {
             const allowed = subChoices(ctx, s);
             const ids = parts.filter((p) => p && key(p.formulaSlotId) === subKey(sid, i + 1, s.id)).map((p) => key(p.id)).filter((id) => allowed.some((c) => c.id === id));
             if (ids.length) sub[key(s.id)] = [...new Set(ids)].slice(0, slotMax(s));
@@ -403,7 +418,7 @@
      * questions de chaque plat pris à cette étape, puis l'étape suivante. */
     function comboBlocks(item, ctx, state) {
       const out = [];
-      slotsOf(ctx, item).forEach((slot) => {
+      slotsOf(ctx, item, item).forEach((slot) => {
         const sid = key(slot.id), units = list(state.units[sid]), max = slotMax(slot), choices = slotChoices(ctx, slot);
         out.push({ key: sid, kind: 'slot', slot: sid, label: key(slot.label), min: slotMin(slot), max, have: units.length, repeat: max > 1, price: 0,
           choices: choices.map((c) => ({ id: c.id, name: c.name, extra: c.extra, emoji: '', item: c.item, count: units.filter((u) => u.id === c.id).length })) });
@@ -411,15 +426,15 @@
           const hit = choices.find((c) => c.id === unit.id);
           if (!hit) return;
           const where = { slot: sid, n: i + 1, of: max, dish: hit.name, dishId: hit.id };
-          const asked = slotsOf(ctx, hit.item).map((s) => {
+          const asked = slotsOf(ctx, hit.item, item).map((s) => {
             const ids = list(unit.sub[key(s.id)]);
             return Object.assign({ key: subKey(sid, i + 1, s.id), kind: 'sub', sub: key(s.id), label: key(s.label), min: slotMin(s), max: slotMax(s), have: ids.length, repeat: false, price: 0,
               choices: subChoices(ctx, s).map((c) => ({ id: c.id, name: c.name, extra: c.extra, emoji: '', item: c.item, count: ids.indexOf(c.id) >= 0 ? 1 : 0 })) }, where);
-          }).concat(groupsOf(ctx, hit.item).map((g) => optionBlock(g, unit.opts[key(g.id)], Object.assign({ key: sid + '.' + (i + 1) + '.o:' + key(g.id) }, where))));
+          }).concat(groupsOf(ctx, hit.item, item).map((g) => optionBlock(g, unit.opts[key(g.id)], Object.assign({ key: sid + '.' + (i + 1) + '.o:' + key(g.id) }, where))));
           asked.forEach((b, k) => { b.first = k === 0; out.push(b); });
         });
       });
-      groupsOf(ctx, item).forEach((g) => out.push(optionBlock(g, state.own[key(g.id)], { key: 'own.o:' + key(g.id), own: true })));
+      groupsOf(ctx, item, item).forEach((g) => out.push(optionBlock(g, state.own[key(g.id)], { key: 'own.o:' + key(g.id), own: true })));
       return out;
     }
 
@@ -468,6 +483,9 @@
     const comboMissing = (blocks) => list(blocks).filter((b) => b.have < b.min)
       .map((b) => ({ key: b.key, kind: b.kind, label: b.label, left: b.min - b.have, min: b.min, have: b.have, dish: b.dish || '', n: b.n || 0, of: b.of || 1 }));
 
+    /* Les options du combo lui-même, sur sa ligne. */
+    const comboOwnPicks = (item, ctx, state) => optionPicks(groupsOf(ctx, item, item), state.own);
+
     /* Les options prises : le prix du groupe compte une fois, sur le premier choix. */
     function optionPicks(groups, picked) {
       return list(groups).flatMap((g) => list(g.choices).filter((c) => list(picked && picked[key(g.id)]).indexOf(key(c.id)) >= 0)
@@ -479,12 +497,12 @@
      * `extra` est le supplément de cette ligne, déjà compté dans `comboExtra`. */
     function comboParts(item, ctx, state, uid) {
       const out = [];
-      slotsOf(ctx, item).forEach((slot) => {
+      slotsOf(ctx, item, item).forEach((slot) => {
         const sid = key(slot.id), choices = slotChoices(ctx, slot), max = slotMax(slot);
         list(state.units[sid]).forEach((unit, i) => {
           const hit = choices.find((c) => c.id === unit.id);
           if (!hit) return;
-          const n = i + 1, subs = slotsOf(ctx, hit.item), picks = optionPicks(groupsOf(ctx, hit.item), unit.opts);
+          const n = i + 1, subs = slotsOf(ctx, hit.item, item), picks = optionPicks(groupsOf(ctx, hit.item, item), unit.opts);
           /* « Plat 1 », « Plat 2 » : la cuisine sait à quel plat va chaque sauce. */
           const label = key(slot.label) + (max > 1 && subs.length ? ' ' + n : '');
           out.push({ id: hit.id, name: hit.name, item: hit.item, slotLabel: label, formulaSlotId: sid, lineId: (key(uid) + '-' + sid + '-' + n).slice(0, 60),
@@ -497,21 +515,23 @@
       return out;
     }
 
-    /* Tout ce qui s'ajoute au prix du combo : suppléments des étapes, des plats, options. */
+    /* Tout ce qui s'ajoute au prix du combo (rien, sauf les extras gardés payants), ou
+     * au prix d'une formule : suppléments des étapes, des plats, options. */
     const comboExtra = (item, ctx, state) => (comboParts(item, ctx, state, '').reduce((s, p) => s + cents(p.extra), 0)
-      + sumPicks(optionPicks(groupsOf(ctx, item), state.own))) / 100;
+      + sumPicks(comboOwnPicks(item, ctx, state))) / 100;
 
     /* Pour combien de personnes : le nombre écrit au bureau, sinon (combo d'avant)
      * la plus grande étape. */
     const comboPeople = (item) => Math.min(COMBO_PEOPLE_MAX, Math.max(1, whole(item && item.comboPeople)
       || formulaSlots(item).reduce((n, s) => Math.max(n, slotMin(s)), 1)));
-    return { COMBO_PEOPLE_MAX, slotMin, slotMax, formulaSlots, subKey, isComposed, comboReady, comboStart, comboBlocks, comboTap, comboLess, comboMissing, optionPicks, comboParts, comboExtra, comboPeople };
+    return { COMBO_PEOPLE_MAX, slotMin, slotMax, formulaSlots, subKey, isComposed, comboCovers, comboReady, comboStart, comboBlocks, comboTap, comboLess, comboMissing, comboOwnPicks, optionPicks, comboParts, comboExtra, comboPeople };
   })();
   /* GENERATED SHARED KiwiCombos END */
 
   /* On the page a combo is one question of its dish sheet: `option` builds it
      from the published carte, its answer is the rule's draft written as JSON
      under the key « combo » of the line's options. Nothing chosen, no answer. */
+  var store = '';   // whose carte this is, given by configure
   var combo = (function () {
     function option(it, all, opts) {
       var find = function (id) { return all.find(function (x) { return x && String(x.id) === String(id) && !x.archived && x.avail !== false; }) || null; };
@@ -536,11 +556,19 @@
     /* The combo's own options stay ordinary questions of the sheet. */
     function ctxOf(opt) {
       return {
+        store: store,
         find: function (id) { return opt.dishes[id] || null; },
         groups: function (dish) {
           return dish === opt.item ? [] : (dish.opts || []).map(function (id) { return opt.groups.find(function (g) { return g.id === id; }); }).filter(Boolean);
         }
       };
+    }
+    /* Those questions, at the price they have in this combo. */
+    function own(opt, asked) {
+      return asked.map(function (g) {
+        return !KiwiCombos.comboCovers(opt.item, store, g.label, !g.required) ? g
+          : Object.assign({}, g, { price: 0, choices: g.choices.map(function (c) { return Object.assign({}, c, { delta: 0 }); }) });
+      });
     }
     function raw(value) { try { return (value && JSON.parse(value)) || {}; } catch (_) { return {}; } }
     /* A saved answer, minus what the carte no longer offers. */
@@ -570,7 +598,7 @@
     function blocks(opt, value) { return KiwiCombos.comboBlocks(opt.item, ctxOf(opt), read(opt, value)); }
     function parts(opt, value, uid) { return KiwiCombos.comboParts(opt.item, ctxOf(opt), read(opt, value), uid || ''); }
     return {
-      option: option, blocks: blocks, parts: parts,
+      option: option, own: own, blocks: blocks, parts: parts,
       keep: function (opt, value) { return write(read(opt, value)); },
       missing: function (opt, value) { return KiwiCombos.comboMissing(blocks(opt, value)); },
       extra: function (opt, value) { return KiwiCombos.comboExtra(opt.item, ctxOf(opt), read(opt, value)); },
@@ -630,7 +658,8 @@
     });
     return pending[name];
   }
-  function configure(res) {
+  function configure(res, slug) {
+    store = String(slug || '');
     var menu = res && res.menu;
     hours = (menu && menu.hours) || null;
     zone = res && typeof res.zone === 'string' ? res.zone : '';

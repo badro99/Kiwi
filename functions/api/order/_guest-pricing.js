@@ -6,7 +6,7 @@ import { merchantZone } from '../_business-day.js';
 import { resolveMenu } from '../_rules-promotion-pricing.js';
 import { sideStations, alsoStations, stationsOf } from '../_rules-kitchen-sides.js';
 import { dishGroups, packLabel } from '../_rules-packs.js';
-import { subKey } from '../_rules-combos.js';
+import { comboCovers, subKey } from '../_rules-combos.js';
 /* ── Le prix, décidé ici et nulle part ailleurs ────────────────────────────
  * Le téléphone envoyait son propre total et ses propres prix unitaires, et on
  * les écrivait tels quels. Une requête modifiée créait donc une commande à
@@ -64,13 +64,14 @@ function dishStepsFit(slotId, unit, qty, dish, nestedLines, qtyOf, take) {
   if (!steps.some((step) => step.picks.length)) return true;
   return steps.every(({ sub, picks }) => {
     const n = picks.reduce((sum, line) => sum + qtyOf(line), 0);
-    return n >= sub.min * qty && n <= sub.max * qty && picks.every((line) => take(line, sub.choices));
+    return n >= sub.min * qty && n <= sub.max * qty && picks.every((line) => take(line, sub));
   });
 }
 
-/* Les options d'un plat de combo (« Extra Parmigiano » +13), au prix de la carte.
+/* Les options d'un plat de combo (« Extra Parmigiano » +13), au prix de la carte,
+ * ou à zéro quand le combo les comprend (`covers`).
  * L'identité et le nombre des choix sont vérifiés plus bas, avec ceux des plats seuls. */
-function optionsPrice(dish, line, optionIndex) {
+function optionsPrice(dish, line, optionIndex, covers) {
   const seen = new Set();
   let total = 0;
   for (const picked of (Array.isArray(line && line.optionChoices) ? line.optionChoices.slice(0, 40) : [])) {
@@ -78,7 +79,7 @@ function optionsPrice(dish, line, optionIndex) {
     const group = dish && dish.opts && dish.opts.has(id) ? optionIndex.get(id) : null;
     const choice = group && ((group.choicesById.get(String((picked.choiceId || picked.id) || '').trim().slice(0, 40)))
       || group.choices.get(String(picked.label || '').trim().toLocaleLowerCase('fr')));
-    if (!choice) continue;
+    if (!choice || covers(group.name, !group.required)) continue;
     total += choice.price + (seen.has(id) ? 0 : group.price);
     seen.add(id);
   }
@@ -300,11 +301,13 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
     const slotIds = new Set(slots ? slots.map((slot) => slot.id) : []);
     const composed = !!(slots && (parentRef.combo || slots.some((slot) => [...slot.choices.keys()].some((id) => index.get(id)?.formula))));
     const nested = (child) => composed && String((child && child.formulaSlotId) || '').includes('.') && !slotIds.has(String(child.formulaSlotId));
-    const take = (child, choices) => {
+    /* Le prix du combo est le prix payé (_rules-combos.js). */
+    const covers = (label, optional) => comboCovers(parentRef, merchant, label, optional);
+    const take = (child, { choices, label, min }) => {
       const childId = String((child && child.id) || '');
       if (!choices.has(childId)) return false;
       assigned.add(children.indexOf(child));
-      const choiceExtra = price2((choices.get(childId) || 0) + (composed ? optionsPrice(index.get(childId), child, optionIndex) : 0));
+      const choiceExtra = price2((covers(label, !min) ? 0 : choices.get(childId) || 0) + (composed ? optionsPrice(index.get(childId), child, optionIndex, covers) : 0));
       choiceExtras.set(child, choiceExtra);
       /* Le supplément suit les unités du composant, pas ses lignes : une
          ligne « ×2 » pour un menu prenait deux boissons à supplément pour
@@ -331,7 +334,7 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
         });
         const takenQty = selected.reduce((n, child) => n + childQty(child), 0);
         if (takenQty < slot.min * parentQty || takenQty > slot.max * parentQty) { valid = false; break; }
-        valid = selected.every((child, at) => take(child, slot.choices)
+        valid = selected.every((child, at) => take(child, slot)
           && dishStepsFit(slot.id, at + 1, childQty(child), index.get(String(child.id)), children.filter(nested), childQty, take));
         if (!valid) break;
       }
@@ -436,7 +439,8 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
         groupChoices.set(groupId, pickedChoices);
         groupCounts.set(groupId, (groupCounts.get(groupId) || 0) + 1);
         labels.push(packLabel(group, choice));
-        optionExtra += choice.price;
+        const included = kind === 'formula' && comboCovers(ref, merchant, group.name, !group.required);
+        optionExtra += included ? 0 : choice.price;
         const linked = choice.itemId && index.get(choice.itemId);
         const elsewhere = linked ? sideStations(stationsOf(ref), stationsOf(linked)) : {};
         canonicalVisuals.push({ emoji: choice.emoji || '', name: choice.name, ...(elsewhere.station ? { ...elsewhere, itemId: choice.itemId } : {}) });
@@ -447,7 +451,7 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
           const group = optionIndex.get(groupId);
           if (!group) { valid = false; break; }
           const count = groupCounts.get(groupId) || 0;
-          if (count > 0) optionExtra += group.price;
+          if (count > 0 && !(kind === 'formula' && comboCovers(ref, merchant, group.name, !group.required))) optionExtra += group.price;
           if ((count < group.min && !includedPart) || count > group.max) {
             valid = false;
             break;

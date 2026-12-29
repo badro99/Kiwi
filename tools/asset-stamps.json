@@ -416,8 +416,8 @@
     "sha": "9a026843c2f56b01"
   },
   "assets/caisse-pwa.js": {
-    "v": "699",
-    "sha": "26509cb6fc951486"
+    "v": "700",
+    "sha": "4dfa01c565c33936"
   },
   "assets/caisse-refresh.js": {
     "v": "18",
@@ -500,8 +500,8 @@
     "sha": "dac07e1cc5514235"
   },
   "assets/caisse/combos.js": {
-    "v": "1",
-    "sha": "293418ce76b5e1f4"
+    "v": "2",
+    "sha": "0170e4cbcd1d33db"
   },
   "assets/caisse/counter-flow.js": {
     "v": "15",
@@ -800,8 +800,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "672",
-    "sha": "562eed711d983dcf"
+    "v": "673",
+    "sha": "f3e78bea23d13b98"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -1016,8 +1016,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "709",
-    "sha": "bd46d22285d1900a"
+    "v": "710",
+    "sha": "a61f0b778a99d5c4"
   },
   "assets/employee-planning.js": {
     "v": "39",
@@ -2060,8 +2060,8 @@
     "sha": "437872100049c39e"
   },
   "assets/orderpro-menu.js": {
-    "v": "17",
-    "sha": "ce9bcf7334047e47"
+    "v": "18",
+    "sha": "192de2a477e955bc"
   },
   "assets/orderpro-page-boot.css": {
     "v": "5",
@@ -2080,8 +2080,8 @@
     "sha": "244b1ab7740051bb"
   },
   "assets/orderpro-page.js": {
-    "v": "73",
-    "sha": "6133fd717ca6c243"
+    "v": "74",
+    "sha": "957ef72a71c2e44b"
   },
   "assets/orderpro-panel.js": {
     "v": "8",
@@ -2100,8 +2100,8 @@
     "sha": "b2478c0fa32393b5"
   },
   "assets/orderpro/menu.js": {
-    "v": "19",
-    "sha": "f6f1a5bb8ccc007f"
+    "v": "20",
+    "sha": "0ef06f6365241ee7"
   },
   "assets/orderpro/money.js": {
     "v": "4",
@@ -3396,8 +3396,8 @@
     "sha": "8ff6717ff90041c8"
   },
   "assets/serveur/lang.js": {
-    "v": "9",
-    "sha": "3da358e768ad5d59"
+    "v": "10",
+    "sha": "580c9e618d0d93fb"
   },
   "assets/serveur/my-commission.js": {
     "v": "1",
