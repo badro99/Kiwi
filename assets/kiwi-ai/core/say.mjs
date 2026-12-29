@@ -20,6 +20,10 @@ import { monthName, dow, span, DAYS } from './period.mjs';
 const MAKERS = { fr, en, ar, dj, az }, NB = '\u202f', made = {};
 const CUR = { fr: 'MAD', en: 'MAD', ar: 'درهم', dj: 'درهم', az: 'dh' };
 /* 1 188 MAD · 99,72 MAD · −4 643 MAD. Les centimes ne comptent que sous cent ; e() les garde pour les impôts. */
+const UNIT = Object.fromEntries(Object.entries({
+  pièce: [['piece', 'pieces'], ['قطعة', 'قطعة'], ['حبة', 'حبة'], ['7ebba', '7ebba']], botte: [['bunch', 'bunches'], ['حزمة', 'حزمة'], ['ربطة', 'ربطة'], ['rebta', 'rebta']], boîte: [['box', 'boxes'], ['علبة', 'علبة'], ['باكية', 'باكية'], ['bakiya', 'bakiya']],
+  bouteille: [['bottle', 'bottles'], ['قنينة', 'قنينة'], ['قرعة', 'قرعة'], ['9er3a', '9er3a']], sachet: [['bag', 'bags'], ['كيس', 'كيس'], ['ميكة', 'ميكة'], ['sachet', 'sachets']],
+}).map(([k, [en, ar, dj, az]]) => [k, { en, ar, dj, az }]));
 export function writer(lang = 'fr') {
   const en = lang === 'en', dec = en ? '.' : ',', sep = en ? ',' : NB, tight = lang === 'fr' || lang === 'az' ? '\u00a0' : '';
   const n = (v, digits) => { const x = Number(v) || 0, k = digits != null ? digits : Math.abs(x) >= 100 || Number.isInteger(x) ? 0 : 2, [i, f] = Math.abs(x).toFixed(k).split('.'), z = f && digits == null && /^0+$/.test(f) ? '' : f; return (x < 0 && Number(Math.abs(x).toFixed(k)) ? '\u2212' : '') + i.replace(/\B(?=(\d{3})+$)/g, sep) + (z ? dec + (digits == null && z.length === 2 && z[1] === '0' && k === 2 && Math.abs(x) < 20 ? z[0] : z) : ''); };
@@ -34,7 +38,8 @@ export function writer(lang = 'fr') {
   const AND = { fr: ' et ', en: ' and ', ar: ' و', dj: ' و', az: ' w ' }[lang], OR = { fr: ' ou ', en: ' or ', ar: ' أو ', dj: ' ولا ', az: ' wla ' }[lang];
   const list = (a, or) => { const l = (a || []).filter(Boolean); return l.length < 2 ? l[0] || '' : l.slice(0, -1).join(lang === 'ar' || lang === 'dj' ? '، ' : ', ') + (or ? OR : AND) + l[l.length - 1]; };
   /* « 12.5 kg » écrit comme les autres nombres ; le jour de la semaine d'une date. */
-  const qty = (t) => { const [v, ...r] = String(t == null ? '' : t).split(' '); return Number.isFinite(Number(v)) ? [n(Number(v), Number.isInteger(Number(v)) ? 0 : 1), ...r.map((w) => (lang === 'fr' && Number(v) > 1 && /^[a-zà-ÿ]{4,}$/.test(w) && !/[sxz]$/.test(w) ? w + 's' : w))].join(' ') : String(t); }, gap = (a, b) => span(a, b) - 1, wd = (iso) => DAYS[L][dow(iso)], sunday = (iso) => dow(iso) === 0;
+  /* l'unité du stock, notée en français, dans la langue de la réponse : « 140 pieces », « 28 حزمة ». */
+  const qty = (t) => { const [v, ...r] = String(t == null ? '' : t).split(' '); return Number.isFinite(Number(v)) ? [n(Number(v), Number.isInteger(Number(v)) ? 0 : 1), ...r.map((w) => (UNIT[w.toLowerCase()] && lang !== 'fr' ? UNIT[w.toLowerCase()][lang][Number(v) === 1 ? 0 : 1] : lang === 'fr' && Number(v) > 1 && /^[a-zà-ÿ]{4,}$/.test(w) && !/[sxz]$/.test(w) ? w + 's' : w))].join(' ') : String(t); }, gap = (a, b) => span(a, b) - 1, wd = (iso) => DAYS[L][dow(iso)], sunday = (iso) => dow(iso) === 0;
   /* Une date avec son année ; une liste coupée qui finit par « 7 autres ». */
   const dy = (iso) => `${d(iso)} ${String(iso || '').slice(0, 4)}`, some = (a, k, rest, more = 0) => list(a.length + more > k + 1 ? [...a.slice(0, k), rest(a.length + more - Math.min(k, a.length))] : a);
   /* « +5 % », « −2 MAD » : un écart, son signe et son unité dans la langue. */

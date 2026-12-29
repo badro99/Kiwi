@@ -1,0 +1,31 @@
+/* Kiwi AI · le crédit qu'elle a déjà (« il me reste combien sur mon crédit ? », « how much do I owe the bank? »), et qui travaille dimanche.
+ *
+ * « Prendre un crédit » est une décision ; ce qui reste à rembourser est un chiffre que seule la banque connaît. Lui répondre
+ * « c'est à vous et à la banque de décider » était à côté. Et « qui travaille dimanche ? » regarde le planning du dimanche qui
+ * vient, « qui a travaillé dimanche ? » les pointages du dernier. */
+import { motif as M } from './norm.mjs';
+
+const BANKDEBT = M('prets?|loans?|emprunts?|mortgage|credits? (?:bancaires?|(?:a|de|avec|chez) (?:la )?(?:banque|banka)|(?:dyal |d |dial |mn |men )?(?:l ?)?banka)|(?:lcredit|credit|lkridi|kridi|salaf|9ard|l9ard) (?:dyal|d|dial|mn|men|f) (?:l ?)?banka|(?:my|mon) (?:bank )?credit|bank (?:loan|credit|debt)|9ard|l9ard', '(?:ال|ف|فال|لل)?قرض(?:ي)?|(?:ال)?كريدي (?:ديال |د |من |ف )?(?:ال)?بنك\\S*|سلف (?:البنك|لبنك)');
+const THEBANK = M('(?:a|to|la|the|l|chez|with) ?(?:la |the )?(?:banque|bank|banka)|lbanka', '(?:ل|لل|ال|لل)بنك\\S*|البنك\\S*');
+const LEFT = M('balance|solde|left|remain\\w*|outstanding|still owe|reste\\w*|restant\\w*|encore a payer|b9a|ba9i|ba9ya|ba9e?|mazal', 'باقي\\S*|بقي\\S*|بقا|الباقي|تبقي|يتبقي|المتبقي|مازال|رصيد');
+const OWE = M('owe|dois|doit|devons|katsalni|kaysalni|kaysalouni|tsalni|salni', 'كتسالني|كيسالوني|كيسالني|مدين');
+const HOWBIG = M('combien|how (?:much|big)|what (?:is|s)|ch7al|chhal|cb|c est quoi', 'شحال|كم|ما هو|شنو');
+const TAKE = M('prendre|prends|take|taking|get|getting|demander|demande|obtenir|apply|nakhod|nakhed|nakhd|nakhoud|ntleb|njib|faire|contracter|refuse\\w*|accord\\w*|accept\\w*|approve\\w*|need|besoin|bghit|pour (?:une?|acheter|ouvrir)|for an?|bach|should|devrais|dois je|can i|puis je|je peux|n9der|ne9der|wach|combien (?:je peux|puis je)|how much can', 'ناخد|ناخذ|اخد|اخذ|نجيب|نطلب|اطلب|نقدر|يمكن\\S*|واش|هل|بغيت|باش|احتاج|نحتاج');
+
+/* Kiwi ne voit pas la banque : la réponse le dit, et dit ce qu'il voit. */
+export function lender(c) {
+  const S = c.s0; if (c.iff || c.client() || c.supplier() || c.item() || c.has('salary', 'client', 'vat', 'tax', 'cnss', 'sale')) return null;
+  const debt = BANKDEBT.test(S); if (!debt && !(THEBANK.test(S) && OWE.test(S)) || TAKE.test(S)) return null;
+  return LEFT.test(S) || OWE.test(S) || debt && HOWBIG.test(S) ? { reply: 'bank', conf: 0.93, calls: [] } : null;
+}
+
+const WORKED = M('worked|a (?:travaille|bosse)|ont (?:travaille|bosse)|(?:etait|etaient|was|were) (?:la|here|there|working|present\\w*|on)|khdem|khdmo|khedmo|khdmou|khedmou|kan\\w* (?:khd\\w*|hna)|came|come in|est venu\\w*|sont venus|ja|jaw|jao', '(?:ال)?(?:خدم|خدمو|خدموا|اشتغل|اشتغلو|عمل|عملو|حضر|حضرو|جا|جاو)|كان\\S* (?:خدام\\S*|هنا)');
+const LAST = M('last|derniere?|passee?|li ?fat|lli ?fat|precedent\\w*', 'الماضي|الماضيه|اللي فات|لي فات|الفايت|السابق');
+const WEEK = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+/* Le jour du planning ou des pointages. `null` : ce n'est pas un seul jour, la question se lit ailleurs. */
+export function shiftDay(S, P, today) {
+  if (!P || P === 'today') return ''; if (P === 'tomorrow' || P === 'yesterday' || /^next_\w+day$/.test(P) || /^\d{4}-\d{2}-\d{2}$/.test(P)) return P;
+  const d = WEEK.indexOf((/^last_(\w+day)$/.exec(P) || [])[1]); if (d < 0) return null; if (LAST.test(S) || WORKED.test(S)) return P;
+  const t = new Date(today + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + (d - t.getUTCDay() + 7) % 7); return t.toISOString().slice(0, 10);
+}

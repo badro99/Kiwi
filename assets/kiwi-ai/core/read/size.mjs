@@ -24,6 +24,8 @@ export function markSizes(raw, W) {
     /* « robe lina 36 in stock ? » : le nombre collé au nom d'un article, juste avant la fin ou le stock. */
     if (num && !priced) t = t.replace(new RegExp(`(?<=(${'\\p{L}'}{3,})\\s)${z}(?=\\s*(?:$|[?!.؟,]|(?:in|en|f|ف) ?(?:le |ال)?(?:stock|rayon|ستوك)|dispo|avail|left\\b|kayn|متوفر|كاين|باقي))`, 'giu'), (m, w) => (ours.has(w.toLowerCase()) ? put : m));
   });
+  /* « taille m w s », « en 38 et 40 » : la suite d'une taille en est une aussi. */
+  for (let k = 0, was = ''; k < 4 && was !== t; k++) { was = t; sizes.forEach((s, i) => { t = t.replace(new RegExp(`(zzsize[a-z]{2}\\s+(?:(?:,|/|&|et|and|w|o|ou|or|wla|و|او|ولا)\\s*)+(?:(?:en|f|in|ف|في)\\s+)?)${esc(s)}(?!${A}|['’.,-]?\\p{L}|[.,]\\d|\\s*(?:dh|mad|درهم|%))`, 'giu'), `$1 ${code(i)} `); }); }
   return t;
 }
 const STAYS = M('dispo\\w*|available|encore|still|kayna?|kaynin|kayen|il y a|ya|y a|in stock|on the shelf|en rayon|chez (?:moi|nous)|b9at|b9aw', 'متوفر\\S*|موجود\\S*|كاين\\S*|كاينه|عندي|عندنا|باقي\\S*'), GOES = M('part|partent|sort\\w*|marche\\w*|tourne\\w*|moving|moves?|move|popular|demand\\w*|prefer\\w*|kaymchi\\w*|kayt?khrej|kaytba3\\w*', 'كيمشي\\S*|كيتباع\\S*|كيخرج\\S*|مطلوب|مطلوبه|الطلب علي|تباع|يباع');

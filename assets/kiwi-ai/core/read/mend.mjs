@@ -61,6 +61,7 @@ export function mend(V, { R, U, W = {}, prev, today }) {
     if ((!a.by || a.by === 'seller') && !a.seller && !a.per && WHOSOLD.test(said)) { a.by = 'seller'; a.order = a.order || 'best'; plain(); }
     /* « le plat qui rapporte le plus » : ce qu'il laisse, pas ce qu'il encaisse. */
     if (a.order === 'best' && U.sure && ((U.calls[0] || {}).args || {}).order === 'margin') a.order = 'margin';
+    if (a.order === 'worst' && U.sure && ((U.calls[0] || {}).args || {}).order === 'low_margin') a.order = 'low_margin';
     /* Les espèces se lisent par moyen de paiement. « et en argent ? » après un classement veut dire « en dirhams ». */
     if (/^(?:cash|card)$/.test(V.focus || '') && a.by && a.by !== 'method') { if (CASHWORD.test(said)) { a.by = 'method'; delete a.order; delete a.limit; } else plain(); }
     if (a.by === 'weekday' && SHORT.test(a.period || '') && !THISWEEK.test(said)) a.period = 'last_3_months';

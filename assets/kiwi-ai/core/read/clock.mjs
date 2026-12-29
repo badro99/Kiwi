@@ -10,7 +10,7 @@ const G = (la, ar) => new RegExp(motif(la, ar).source, 'g');
 /* « bonjour » en arabe et en anglais contient le matin : ce n'est pas une heure. */
 const HI = G('good (?:morning|evening|afternoon|night)|sba7 (?:l)?(?:khir|kheir|nour|nor)|sbah (?:l)?(?:khir|kheir|nour)|msa (?:l)?(?:khir|kheir)|bonne (?:journee|soiree|nuit)|petits? dejeuners?|p tit dej', 'صباح (?:الخير|النور)|مسا (?:الخير|النور)');
 /* « depuis ce matin », « since this morning », « men sbah » : toute la journée jusqu'à maintenant, pas la matinée seule. */
-const SINCE = G('(?:depuis|since|des|from) (?:ce matin|this morning|le matin)|(?:men|mn) (?:had )?(?:s)?(?:sba7|sbah|sbe7)(?! (?:l|tal|7tal|7tta|7ta))', '(?:من|منذ) (?:هاد |هذا )?(?:ال)?(?:صباح|صبح)(?! (?:ل|الي|حتي|تال|حتال))');
+const SINCE = G('(?:depuis|since|des|from) (?:ce matin|this morning|le matin)|(?:men|mn) (?:had )?(?:s)?(?:sba7|sbah|sbe7)(?! (?:l|tal|7tal|7tta|7ta)(?! (?:daba|db|now|lyoum)))', '(?:من|منذ) (?:هاد |هذا |بدايه )?(?:ال)?(?:صباح|صبح)(?! (?:ل|الي|حتي|تال|حتال)(?! (?:دابا|الان|الحين|هاد الساعه)))');
 /* fenêtre, mots latins, mots arabes, et le jour que ces mots disent déjà */
 const PARTS = [
   ['12-18', 'apres midis?|afternoons?', 'بعد (?:ال)?(?:زوال|ظهر)|عصر'],

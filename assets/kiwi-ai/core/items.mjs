@@ -141,9 +141,17 @@ export async function menuReview(shop, a = {}) {
 /* Le stock. Boutique : tailles vides, faible, ce qui dort, valeur. Cuisine : ce qui reste, combien de jours, quoi commander. */
 export async function stock(shop, a = {}, lang = 'fr') {
   const cat = await shop.catalog(), ing = ((await shop.doc('stock')) || {}).items || [];
+  if (a.under > 0 && (ing.length || cat)) return below(shop, a, ing);
   if (ing.length && !((a.what === 'dead' || a.size) && cat)) return kitchen(shop, a, ing, lang);
   if (cat) return shelves(shop, a, lang);
   throw new Ask('no-stock-yet', { hint: 'the owner has not entered any stock in Kiwi' });
+}
+/* « ce qui est sous 3 en stock » : un article entier, ou seulement la taille qui manque. */
+async function below(shop, a, ing) {
+  const limit = a.under, few = (v) => v < limit, by = (x, y) => x.left - y.left;
+  if (ing.length) { const rows = (await pantry(shop, ing)).filter((x) => few(x.have)), items = rows.map((x) => ({ item: x.name, left: x.have, unit: x.unit })).sort(by); return { facts: { fewer_than: { limit, count: items.length, items: items.slice(0, 20) } }, card: rows.length ? { type: 'stock', rows: rows.sort((x, y) => x.have - y.have).slice(0, 8) } : null }; }
+  const rows = (await goods(shop)).filter((x) => x.sizes).map((x) => ({ x, sizes: x.sizes.filter((v) => few(v.stock) && x.sizes.length > 1) })).filter(({ x, sizes }) => few(x.stock) || sizes.length), items = rows.map(({ x, sizes }) => (few(x.stock) ? { item: x.name, left: x.stock } : { item: x.name, left: Math.min(...sizes.map((v) => v.stock)), sizes: sizes.slice(0, 6).map((v) => ({ size: [new Set(x.sizes.map((s) => s.color)).size > 1 ? v.color : '', v.size].filter(Boolean).join(' '), left: v.stock })) })).sort(by);
+  return { facts: { fewer_than: { limit, count: items.length, items: items.slice(0, 20) } }, card: rows.length ? { type: 'shelf', rows: rows.map((r) => r.x).slice(0, 8).map(shelf) } : null };
 }
 /* Chaque ingrédient : ce qui reste, ce qu'il s'en consomme d'après les recettes, ce qu'il faudra d'ici à la fin de `horizon`, qui le livre et à quel prix. */
 export async function pantry(shop, ing, horizon = list(shop.today, add(shop.today, 3))) {

@@ -4,9 +4,9 @@
  * utilise que trois répond à une autre question, avec assurance : c'est la pire des erreurs. Deux gestes ici, dans l'ordre :
  *   arrange(best, c)  complète la recherche avec ce qui a été dit et qu'elle sait compter ;
  *   unheard(best, c)  rend ce qui reste sans emploi. La confiance baisse, et la question part à l'IA. */
-import { tokens } from './names.mjs';
+import { goodsWord, tokens } from './names.mjs';
 import { motif as M, norm } from './norm.mjs';
-import { PLACE, WORDS } from './words.mjs';
+import { FILLER, PLACE, WORDS } from './words.mjs';
 import { channelsOf } from '../channel.mjs';
 
 /* « qui vend le plus de desserts ? » : par personne, sans dire « par ». */
@@ -29,6 +29,8 @@ export function arrange(best, c) {
     if (people > 1 && who.said.length > 1 && !a.by) { set('by', 'seller'); if (a.seller) { delete a.seller; if (!c.P) a.period = 'this_month'; } } else if (people === 1 && !a.seller && a.by !== 'seller' && !who.other) set('seller', who.names[0]);
     const thing = it && !(cat && cat.score > it.score) ? it : null, cover = (x) => x && x.said.some((w) => tokens(String(a.item || '') + ' ' + String(a.category || '')).includes(w));
     if (!a.item && !a.category && !['item', 'category', 'ticket', 'method'].includes(a.by) && !best.focus) { if (thing && thing.full) set('item', one(thing)); else if (cat && cat.full && !cover(cat) && !has('category')) set('category', cat.names[0]); }
+    /* « top 3 hijabs » : plusieurs articles portent ce mot, le classement se fait entre eux. */
+    if (a.by === 'item' && !a.item && !a.category && it && !it.full && it.said.some((w) => goodsWord(w) || !c.known(w)) && !(cat && cat.full)) set('item', it.said.join(' '));
     const ch = channelsOf(c); if (ch.length === 1 && !a.channel && a.by !== 'channel') set('channel', ch[0]);
     const g = c.group || (ask && !who && say(WHO) && !has('client') ? 'seller' : say(HOURQ) ? 'hour' : say(DAYQ) ? 'weekday' : null);
     if (g && !a.per && g !== a.by && (!a.by || a.by === 'day' && !c.group) && a.order == null) {
@@ -56,13 +58,13 @@ const HOME = {
   remind: 'memory change message', remember: 'memory change sales', write: 'message customers change file taxes how_to memory', accountant: 'file how_to shop_info taxes tax_rule profit', remove: 'how_to change menu_review cancellations memory::forget', restore: 'change how_to',
   add: 'how_to change customers team item salary shop_info profit memory owed', delivery: 'sales how_to shop_info', takeaway: 'sales how_to', dinein: 'sales how_to shop_info', online: 'sales how_to', others: ' profit::expand', weather: '', fuel: 'taxes tax_rule expenses change',
   /* `outil:coupe` et `outil::loupe` : « payé » a sa place dans les ventes par moyen de paiement, pas dans le total du jour. */
-  left: 'stock shop_info profit customers cash_ahead goal sales:method sales:item sales::cash cancellations team taxes owed cheques today_list item file tax_rule', paid: 'taxes customers file cash_ahead salary expenses tax_rule team sales:method sales::cash sales::tickets owed cheques profit how_to change memory message supplier_prices',
+  left: 'stock shop_info profit customers cash_ahead goal sales:method sales:item sales::cash cancellations team taxes owed cheques today_list item file tax_rule message', paid: 'taxes customers file cash_ahead salary expenses tax_rule team sales:method sales::cash sales::tickets owed cheques profit how_to change memory message supplier_prices',
   bill: 'owed change tax_rule taxes expenses cheques file how_to supplier_prices sales memory cash_ahead message today_list', charge: 'expenses how_to change profit taxes tax_rule salary cash_ahead memory file owed', expense: 'salary customers expenses profit sales::average change owed tax_rule team taxes file cash_ahead supplier_prices how_to calc memory today_list',
   buy: 'profit customers sales::average sales:item salary stock team change supplier_prices expenses cash_ahead owed message taxes tax_rule item how_to', dead: 'sales:item customers stock item menu_review message change today_list sales:size sales:color', opening: 'shop_info how_to profit sales::open_day sales::best change forecast team file memory today_list tax_rule',
   refund: 'how_to customers sales::exchanges sales::refunds cancellations message change today_list file', why: 'why_changed profit taxes tax_rule item how_to cancellations stock customers supplier_prices expenses today_list margin_trend team owed cheques cash_ahead',
 };
 const FITS = Object.entries(HOME).map(([k, v]) => [k, v.split(' ').filter(Boolean).map((x) => x.split(':'))]);
-const fits = (L, calls, focus) => calls.some((k) => L.some(([n, by, eye]) => n === k.name && (!by || by === (k.args || {}).by) && (!eye || eye === focus)));
+const fits = (L, calls, focus, eyes = []) => calls.some((k, i) => L.some(([n, by, eye]) => n === k.name && (!by || by === (k.args || {}).by) && (!eye || eye === (eyes[i] || focus))));
 /* Les heures n'ont pas de prise sur ces recherches-là. */
 const ANYHOUR = new Set(['shop_info', 'change', 'message', 'how_to', 'tax_rule', 'memory', 'file', 'today_list']), DATES = ['period', 'month', 'months', 'until', 'compare', 'against', 'date', 'due', 'day', 'paid_on', 'per', 'by'], PRICED = new Set(['sales', 'stock', 'expenses', 'team', 'customers', 'forecast', 'why_changed', 'cancellations', 'shop_info']);
 /* « cb » veut aussi dire « combien », et « ma carte » le menu : il faut dire « par carte » pour parler de paiement. */
@@ -85,7 +87,7 @@ const deep = (v) => (v && typeof v === 'object' ? Object.values(v).flatMap(deep)
 export function unheard(best, c) {
   if (!best || best.reply || best.compose || !(best.calls || []).length) return [];
   const calls = best.calls, A = calls.map((k) => k.args || {}), out = [], names = new Set(calls.map((k) => k.name)), only = (S1) => [...names].every((n) => S1.has(n));
-  const said = new Set(tokens(norm(A.flatMap(deep).concat(best.focus || '', best.about ?? '').join(' ')))), used = (x) => x.names.some((n) => tokens(norm(n)).some((w) => said.has(w))) || x.said.some((w) => said.has(w)), arg = (...ks) => A.some((a) => ks.some((k) => a[k] != null)), is = (k, ...v) => A.some((a) => v.includes(a[k]));
+  const said = new Set(tokens(norm(A.flatMap(deep).concat(best.focus || '', best.focuses || [], best.about ?? '').join(' ')))), used = (x) => x.names.some((n) => tokens(norm(n)).some((w) => said.has(w))) || x.said.some((w) => said.has(w)), arg = (...ks) => A.some((a) => ks.some((k) => a[k] != null)), is = (k, ...v) => A.some((a) => v.includes(a[k]));
   /* « retiens que je ferme le vendredi » : la note garde la phrase entière, rien ne s'y perd. */
   if (names.has('change') && is('kind', 'note')) return out;
   const it = c.item(), cat = c.cat(), who = c.person(), cl = c.client(), sup = c.supplier(), ing = c.ingredient(), part = (x, y) => x && y && x.said.every((w) => y.said.includes(w));
@@ -103,6 +105,8 @@ export function unheard(best, c) {
   if (c.ps.length > 1 && calls.length < 2 && !is('day', 'week') && A.reduce((n, a) => n + DATES.filter((k) => a[k] != null).length, 0) < 2 && !/\.\./.test(JSON.stringify(A))) out.push('two periods');
   const lostOn = arg('about') && names.has('expenses') && c.say(LOSTON);
   const nums = new Set([...A.flatMap(deep).filter((v) => typeof v === 'number' || /\d/.test(String(v))).flatMap((v) => String(v).match(/\d+(?:\.\d+)?/g) || []), String(best.about ?? '')].map(Number)); if ([...names].some((n) => PRICED.has(n))) { if (c.dh.some((v) => !nums.has(v))) out.push('amount'); if (c.pc.some((v) => !nums.has(v.v))) out.push('percent'); }
+  /* « quelle boisson… » dans une boutique qui n'en a pas : un nom de marchandise resté sans emploi, et la réponse parlerait de tout. */
+  if (names.has('sales') && is('by', 'item') && !arg('item', 'category') && !it && !cat && !ing && !sup && tokens(c.rest).some((w) => goodsWord(w) && !FILLER.has(w))) out.push('goods');
   if (names.has('sales')) {
     if (c.has('compare') && !arg('compare') && !arg('by') && c.ps.length < 2) out.push('compare');
     const ch = channelsOf(c); if (ch.length && !arg('channel') && !is('by', 'channel')) out.push('channel');
@@ -111,6 +115,6 @@ export function unheard(best, c) {
   }
   /* « combien m'a coûté le comptable ? », « l'internet » : le mot est la chose payée, il a servi. */
   const what = ` ${norm(A.flatMap((x) => x.about || []).join(' '))} `, spent = (f) => what.length > 2 && WORDS[f].test(what);
-  for (const [f, L] of FITS) if (c.has(f) && !spent(f) && !fits(L, calls, best.focus) && !(names.has('sales') && (f === 'price' || f === 'salary' && is('by', 'seller') || f === 'add' && c.say(KEPT) || (f === 'margin' || f === 'profit') && is('order', 'margin', 'low_margin') || f === 'future' && GOTO.test(c.s0))) && !(f === 'supplier' && !real(sup) && !c.has('supplier')) && !(f === 'salary' && c.has('paid') && (names.has('customers') || names.has('owed') || names.has('supplier_prices'))) && !(f === 'profit' && lostOn) && !(names.has('change') && is('kind', 'reminder', 'note')) && !(LENS[f] && LENS[f].test(best.focus || '')) && !(f === 'vat' && names.has('cash_ahead') && c.has('enough', 'runway')) && !(f === 'delivery' && is('kind', 'supplier_order'))) out.push('mot:' + f);
+  for (const [f, L] of FITS) if (c.has(f) && !spent(f) && !fits(L, calls, best.focus, best.focuses) && !(names.has('sales') && (f === 'price' || f === 'salary' && is('by', 'seller') || f === 'add' && c.say(KEPT) || (f === 'margin' || f === 'profit') && is('order', 'margin', 'low_margin') || f === 'future' && GOTO.test(c.s0))) && !(f === 'supplier' && !real(sup) && !c.has('supplier')) && !(f === 'salary' && c.has('paid') && (names.has('customers') || names.has('owed') || names.has('supplier_prices'))) && !(f === 'profit' && lostOn) && !(names.has('change') && is('kind', 'reminder', 'note')) && !(LENS[f] && LENS[f].test(best.focus || '')) && !(f === 'vat' && names.has('cash_ahead') && c.has('enough', 'runway')) && !(f === 'delivery' && is('kind', 'supplier_order'))) out.push('mot:' + f);
   return out;
 }

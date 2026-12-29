@@ -102,6 +102,8 @@ export function settle(U, R0, W, prev = null) {
   if (R.calls && R.calls.length && !U.sure && WITHOUT.test((U.saw || {}).said || '')) return { ...U, sure: false, deep: true, by: 'ai' };
   if (R.unclear) return holds(U) ? { ...U, by: 'rules' } : { ...U, sure: false, unclear: true, by: 'ai' };
   if (R.general || R.think || R.other || !R.calls || !R.calls.length) return holds(U) ? { ...U, by: 'rules' } : { ...U, sure: false, deep: true, by: 'ai' };
+  /* « et sans le matériel ? », « plus de 1 000 » : les règles ont mis de côté ce que l'IA vient de chercher, l'exact contraire */
+  if (holds(U) && (U.calls || []).some((c) => c.args && (c.args.except != null || c.args.over != null || c.args.under != null))) return { ...U, by: 'rules' };
   /* le 31 novembre n'existe pas : c'est la réponse, quoi qu'on ait lu d'autre */
   if (U.sure && (U.reply || U.focus === 'no_such_day')) return { ...U, by: 'rules' };
   const V = mend(complete(R, today), { R, U, W, prev, today }), k = V.calls[0], mine = (U.calls || []).find((c) => c.name === k.name);

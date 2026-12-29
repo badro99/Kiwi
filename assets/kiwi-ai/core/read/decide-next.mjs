@@ -7,7 +7,7 @@ import { COSTS, PART, hourSaid, unexplained } from './decide.mjs';
 
 /* « et dimanche dernier ? » demande ce jour-là, pas s'il faut fermer le dimanche. */
 const PASTONE = /(?<![a-z])(?:last|this|derni(?:er|ere)s?|passee?s?|prochaine?s?|next|li ?fat|lli fat|jay)(?![a-z])|الماضي|اللي فات|الجاي|القادم|المقبل/;
-const OWN = ['sale', 'did', 'client', 'stock', 'vat', 'tax', 'cnss', 'why', 'which', 'best', 'worst', 'compare', 'ticket', 'bill', 'debt', 'file'];
+const OWN = ['who', 'sale', 'did', 'client', 'stock', 'vat', 'tax', 'cnss', 'why', 'which', 'best', 'worst', 'compare', 'ticket', 'bill', 'debt', 'file'];
 
 export function decideNext(c, days0) {
   const day = days0[0] ?? null, p = c.prev, S = c.s0, w = S.split(/[^a-z0-9\u0621-\u064a%]+/).filter(Boolean), last = p && p.calls && p.calls[p.calls.length - 1]; if (!last || w.length > 6) return null;

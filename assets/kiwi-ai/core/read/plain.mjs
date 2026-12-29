@@ -3,6 +3,7 @@
  * Écrit à partir de sept cents phrases jamais vues : chaque règle ici corrige une cause, pas une phrase. Elles passent
  * juste après les refus, avant les règles par sujet de intent.mjs. `x` : l'article dit (`it`, `item`), l'ingrédient, et la période d'un classement. */
 import { motif as M } from './norm.mjs';
+import { shiftDay } from './lender.mjs';
 
 const RECAP = M('recap\\w*|resume\\w*|summar\\w*|sum up|rapport (?:du |de |de la |de l )?(?:fin de |fin du )?(?:mois|semaine|journee|annee)|(?:end of (?:the )?month|month end|monthly|weekly|daily|month|week) (?:report|summary|recap)|(?:l )?bilan rapide', 'ملخص|خلاصه|ريكاب|الريكاب|تقرير (?:الشهر|نهايه الشهر|الاسبوع|اليوم|السيمانه)'), INMONTH = M('mois|month\\w*|chh?ar|chh?er|mensuel\\w*', 'شهر|الشهر|الشهري|شهري'), INWEEK = M('semaine|week\\w*|simana|hebdo\\w*', 'السيمانه|الاسبوع|اسبوعي|سيمانه'), INYEAR = M('annee|year\\w*|annuel\\w*|annual\\w*|l ?3am', 'العام|السنه|سنوي|السنوي');
 const CLOSEM = M('(?:clotur\\w*|closing|close|boucl\\w*|sedd? l|nsedd? l) (?:comptable |l |mensuelle )*(?:le |the |l |du |of |mon |my )?(?:mois|month|chh?ar|chh?er)(?! (?:en|by))', '(?:اغلاق|اقفال|نسد|سد) (?:ال)?شهر');
@@ -97,7 +98,7 @@ export function plainTopic(c, go, x) {
   if (say(TOPAY) && !named && !has('tax', 'vat', 'cnss', 'client', 'supplier', 'salary', 'loan', 'profit')) return go('cash_ahead', { free: 1, until: P && /^next_|rest_of|\d{4}-/.test(P) ? P : 'this_month' }, 'bills', 0.88);
   if (say(OPENBILLS) && !cl && !who && !has('client')) return go('owed', { free: 1, supplier: sup ? sup.names[0] : undefined }, null, 0.88);
   if (say(NEEDCASH) && P && /^next_(?:month|week)$/.test(P) && !named && !has('sale', 'stock', 'order', 'team', 'goal') && !x.ingredient) return go('cash_ahead', { free: 1, until: P }, null, 0.84);
-  if (say(FORGOT) && has('expense', 'bill', 'paid') || has('add') && has('expense', 'bill') && !amount && !how && !has('howmuch', 'client', 'vat', 'deduct') && !say(M('note|notes', 'ملاحظه'))) return go('change', { free: 1, kind: 'expense', supplier: sup ? sup.names[0] : undefined }, null, 0.86);
+  if (say(FORGOT) && has('expense', 'bill', 'paid') || has('add') && has('expense', 'bill') && !amount && c.any.filter((v) => v >= 10).length !== 1 && !how && !has('howmuch', 'client', 'vat', 'deduct') && !say(M('note|notes', 'ملاحظه'))) return go('change', { free: 1, kind: 'expense', supplier: sup ? sup.names[0] : undefined }, null, 0.86);
 
   /* « le poulet est arrivé ? » : Kiwi ne suit pas les camions des fournisseurs. */
   if (has('delivery') && !has('sale', 'client', 'ticket', 'howmuch') && (x.ingredient && !(it && it.full) || say(ARRIVED) && !sup) && !P) return NOTHING;
@@ -166,6 +167,6 @@ export function plainTopic(c, go, x) {
 
   /* ── qui travaille avec elle, qui travaille demain ── */
   if (who && say(REPORTS) && !has('payslip', 'salary', 'sale', 'client', 'accountant')) return go('team', { free: 1, person: who.names[0], period: P || 'this_month' }, null, 0.86);
-  if (has('who') && (has('work') || say(ATWORK)) && !has('sale', 'hour', 'best', 'worst', 'salary', 'howmuch') && (who ? say(TOGETHER) : !P || /^(?:tomorrow|next_\w+day|today|\d{4}-\d{2}-\d{2})$/.test(P))) return go('shop_info', { free: 1, what: 'on_shift', day: P && P !== 'today' && !/^(?:yesterday|last_)/.test(P) ? P : undefined }, null, 0.9);
+  if (has('who') && (has('work') || say(ATWORK)) && !has('sale', 'hour', 'best', 'worst', 'salary', 'howmuch') && (who ? say(TOGETHER) : shiftDay(c.s0, P, c.W.today) != null)) return go('shop_info', { free: 1, what: 'on_shift', day: shiftDay(c.s0, P, c.W.today) || undefined }, null, 0.9);
   return null;
 }

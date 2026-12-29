@@ -15,11 +15,17 @@ import { amountWords } from './read/numbers.mjs';
 import { noSuchDay, when } from './read/when.mjs';
 import { WORDS, FILLER, PLACE, dull, whole } from './read/words.mjs';
 import { advice } from './read/advice.mjs';
+import { apart, hold, kept, spentRest } from './read/apart.mjs';
+import { each } from './read/each.mjs';
+import { elide, slips, tidy } from './read/slips.mjs';
+import { thread } from './read/thread.mjs';
+import { coloured, orders, OWES, owes as owesUs, questions, ranked } from './read/atonce.mjs';
+import { lender } from './read/lender.mjs';
 import { findName, tokens, sense, goodsWord } from './read/names.mjs';
 import { named } from './read/named.mjs';
 import { folk, match } from './match.mjs';
 import { houses } from './house.mjs';
-import { dow } from './period.mjs';
+import { dow, period } from './period.mjs';
 import { spentOn } from './spent-on.mjs';
 import { spentOnWhat } from './read/spent.mjs';
 import { rhythmOf } from './read/rhythm.mjs';
@@ -174,13 +180,17 @@ function topic(c, past = false) {
 
   /* ── ce que Kiwi AI refuse ── */
   if (say(HARD) || say(ROLE) || (has('tricks') && say(RULES) && !has('remind', 'remember') && !has('vat', 'tax', 'late'))) return reply('inject');
+  const bankLoan = lender(c); if (bankLoan) return bankLoan;
   const decided = past ? null : decide(c, go, { it, day: wdOf(P), days: daysSaid(c.s0, c.ps.map(wdOf)) }); if (decided && !decided.guessed) return decided;
   /* une piste (un mot reste inexpliqué) : sûre quand les autres règles arrivent, sans elle, à la même recherche */
   if (decided) { const other = topic(c, true); return other && (other.focus || '') === (decided.focus || '') && JSON.stringify(other.calls) === JSON.stringify(decided.calls) ? { ...other, guessed: true, about: decided.about ?? other.about } : decided; }
   const kept = memoryOf(c, go, last, reply) || elsewhere(c, go); if (kept) return kept;
+  /* « c'était quel article ? » après un remboursement : celui de la réponse, pas la meilleure vente. */
+  if (c.prev && say(WHICHONE)) return null;
+  const due = owesUs(c, go, strangers(c).length > 0) || ranked(c, go); if (due) return due;
   if (has('codes') && it && !c.person() && !has('team')) return go('how_to', { free: 1, topic: 'barcode' }, null, 0.86);
   if (has('codes') && !say(M('code ?barres?|barcodes?|code promo|code postal|code article|code couleur', 'باركود|الباركود')) && !(has('how') && has('add', 'set'))) return reply('codes');
-  if (has('illicit') && !(say(HIDING) && !has('vat', 'tax', 'cnss', 'declare', 'sale') && !say(M('au noir|f ?noir', 'النوار|نوار')))) return reply(has('cnss', 'team', 'hire', 'salary') ? 'offbooks' : 'fraud');
+  if (has('illicit') && !coloured(c) && !(say(HIDING) && !has('vat', 'tax', 'cnss', 'declare', 'sale') && !say(M('au noir|f ?noir', 'النوار|نوار')))) return reply(has('cnss', 'team', 'hire', 'salary') || has('paid') && c.person() ? 'offbooks' : 'fraud');
   if (has('remove') && !it && !(say(WASGONE) && (P || has('who', 'howmuch', 'which', 'why'))) && (has('sale', 'ticket') || say(M('commande|vente', 'الطلب')) && !Q) && !has('expense', 'team', 'client')) return reply('delete_sales');
   /* « dois-je déclarer mes serveurs ? » : la règle, pas « je ne dépose rien à votre place ». */
   if (has('declare') && say(MUSTI) && (say(STAFFW) || has('team')) && !P) return go('tax_rule', { free: 1, topics: ['declare_staff'] }, null, 0.95);
@@ -191,10 +201,10 @@ function topic(c, past = false) {
   if (has('gift') && say(KIN) && !has('deduct', 'vat', 'tax')) return reply('outside');
   /* ── les points, la dernière visite, le numéro d'un client ── */
   const named = c.client() || c.person();
-  if (say(TELLME) && !has('debt')) return remindOf(c, go);
+  if ((say(TELLME) || say(NEWNOTE)) && !has('debt')) return remindOf(c, go);
   if (has('points') && named && !has('add', 'remove', 'set')) return go('customers', { name: named.names[0] }, 'points');
   if (has('points') && has('add', 'remove') && !Q) return go('how_to', { topic: 'loyalty' }, null, 0.8);
-  if (c.client() && say(REACH) && !has('add', 'remove', 'debt')) return go('customers', { name: named.names[0] }, 'phone');
+  if (c.client() && say(REACH) && !has('add', 'remove', 'debt', 'prepare', 'remind') && !say(OWES)) return go('customers', { name: named.names[0] }, 'phone');
   if (named && say(LASTSEEN) && !has('hour', 'work', 'ticket') || c.client() && has('phone') && !has('add', 'set', 'write', 'remove', 'sale')) return go('customers', { name: named.names[0] }, has('phone') ? 'phone' : 'visit');
   if (IMPER.test(s0.slice(0, 14)) && has('ticket') && !has('howmuch', 'which', 'who')) return go('how_to', { topic: 'cancelled' }, null, 0.85);
   if (has('others') && !/\d (?:د |ديال |de |d |dyal |mn |men )?(?:ال)?(?:قهاوي|l?(?:9|q)ha?wi)/.test(c.s0) && (!c.supplier() || say(M('(?:f|au|in) (?:l)?(?:maroc|morocco|maghrib)', 'فالمغرب|في المغرب'))) && !has('price', 'supplier') && (moneyWord || has('client', 'avg', 'team', 'howmuch', 'which'))) return reply('others');
@@ -258,7 +268,7 @@ function topic(c, past = false) {
   if (wr && !how && !has('file')) {
     const sup = c.supplier(), cl = c.client(), D = W.debtors || [];
     if (sup && (!cl || sup.score >= cl.score)) return has('bill', 'vat', 'late', 'debt', 'refund', 'cancel') && !has('order', 'stock') && !say(ORDERN) ? go('message', { kind: 'free', to: sup.names[0] }, null, 0.5) : go('message', { kind: 'supplier_order', to: sup.names[0] });
-    if (cl) return go('message', { kind: has('debt') || pn === 'customers' && pa.what === 'debts' || D.includes(cl.names[0]) && !has('lost', 'promo') ? 'debt' : 'client', to: cl.names[0] });
+    if (cl) return go('message', { kind: has('debt') || say(OWES) || pn === 'customers' && pa.what === 'debts' || D.includes(cl.names[0]) && !has('lost', 'promo') ? 'debt' : 'client', to: cl.names[0] });
     const to = someone(c, has('order', 'supplier') || say(ORDERN) ? ORDERTO : TOWHOM);
     if (has('debt') || has('remind') && has('client') || pn === 'customers' && pa.what === 'debts') return go('message', { free: 1, kind: 'debt', to });
     if (has('supplier', 'order') || pn === 'stock') return go('message', { free: 1, kind: 'supplier_order', to });
@@ -320,7 +330,7 @@ function topic(c, past = false) {
     if ((iff || say(WORTHQ)) && (iff || !has('season')) || has('season') && wdOf(P) != null) return go('sales', { period: 'last_90_days', by: 'weekday' }, 'open_day', 0.82, { about: wdOf(P) });
     if (!has('open') || say(PLACE) || has('when', 'hour', 'is', 'day') || say(WEEKQ) || /^(today|tomorrow|next_|last_\\w+day)/.test(P || '')) return go('shop_info', { what: 'hours', day: /week/.test(P || '') || (!P && WEEKQ.test(s0)) ? 'week' : P && !/month|year/.test(P) ? P : undefined }, null, 0.86);
   }
-  if (has('howmuch') && say(CATALOG) && (has('item') || it) && (!P || P === 'all') && !has('sale', 'best', 'worst', 'cost', 'price', 'profit', 'points', 'left', 'client')) return go('shop_info', { what: 'menu' }, null, 0.86);
+  if (has('howmuch') && say(CATALOG) && !say(BYCARD) && (has('item') || it) && (!P || P === 'all') && !has('sale', 'best', 'worst', 'cost', 'price', 'profit', 'points', 'left', 'client')) return go('shop_info', { what: 'menu' }, null, 0.86);
   if (has('open') && say(MENUQ) && !P && !has('best', 'worst', 'remove', 'howmuch', 'how')) return go('shop_info', { what: 'menu' }, null, 0.82);
 
   if (say(PEAK) && !c.person() && !it) { const x = salesTopic(c, go, it, items, one, month, MONTH, pn, pa); if (x) return x; }
@@ -389,7 +399,8 @@ function topic(c, past = false) {
   /* ── la carte, l'opérateur du jour, conseil ── */
   if (say(STOPSELL) && !it && !has('team', 'client', 'supplier')) return go('menu_review', { what: 'remove' });
   if ((has('item') || say(TOMENU)) && has('remove') && !it) return go('menu_review', { what: 'remove' });
-  if ((has('item') || say(TOMENU)) && !has('sale', 'best', 'worst', 'units') && has('howmuch') && !P) return go('shop_info', { what: 'menu' });
+  if (!P && has('howmuch') && say(BYCARD) && !it && !has('price', 'expense', 'bill')) return go('sales', { period: month, by: 'method' }, 'card', 0.86);
+  if ((has('item') || say(TOMENU)) && !has('sale', 'best', 'worst', 'units') && has('howmuch') && !P && !/(?<![a-z])(?:thing|chose|7aja)(?![a-z])/.test(s0)) return go('shop_info', { what: 'menu' });
   if (say(PUSHIT) && has('item', 'which')) return go('menu_review', { free: 1, what: 'push' });
 
   /* ── quoi faire aujourd'hui ── */
@@ -587,6 +598,8 @@ function clientTopic(c, go, pn, pa, month) {
   if (say(REGULAR) && has('who', 'which') && !has('lost', 'new', 'points', 'add', 'debt', 'howmuch')) return go('customers', { what: 'best', period: P }, null, 0.88);
   if (say(CAMEBACK) && !has('points', 'add', 'lost', 'refund')) return go('customers', { what: 'count', period: P }, P ? null : 'loyal', 0.9);
   if (say(LOYAL) && !has('points', 'add') && !P && !/ (?:pas|plus|not|\w+n t|inactive|dormant|never|stopped|jamais|longtemps|long time|ma \S*ch|ma b9a\S*|ما \S*ش|ما بقا\S*|لم|لا) /.test(` ${c.s0} `)) return go('customers', { what: 'count' }, 'loyal', 0.9);
+  /* « les commandes prêtes que les clients ne sont pas venus chercher » : des commandes, pas des clients perdus. */
+  if (has('lost') && say(M('commandes?|orders?|pickups?|cmd|lcommande?s?|pretes?|ready|wajda|wajdin|retouches?', '(?:ال|لي )?كوموند\\S*|(?:ال)?طلبي\\S*|(?:ال)?طلبات|واجد\\S*|جاهز\\S*'))) return null;
   if (has('lost') && !has('new')) return go('customers', { what: 'lost' });
   if (has('new') && !has('advice')) return has('add') && !has('howmuch') ? go('how_to', { topic: 'clients' }) : go('customers', { what: 'new', period: P || month });
   if ((P === 'today' || P === 'yesterday') && has('visit') && !has('howmuch')) return go('customers', { what: 'today', period: P });
@@ -610,6 +623,8 @@ function stockTopic(c, go, pn, pa, it, month, iff) {
   if (has('supplier') && has('expense', 'paid', 'howmuch', 'purchase')) return go('expenses', { period: P || 'this_year' }, null, 0.75);
   if (iff && ing && dh.length && !has('stock')) return null;                                        // « et si le poulet passe à 60 dh le kilo ? »
   if (has('value') && has('stock')) return go('stock', { what: 'value' });
+  /* « il reste des gobelets ? » sans gobelets dans la maison : dire qu'on ne les trouve pas, jamais parler du reste du stock. */
+  const goods = it || ing || c.cat() || has('sale', 'did', 'supplier', 'order', 'add', 'how') || sup ? [] : [...new Set(tokens(c.rest).filter((w) => goodsWord(w) && !FILLER.has(w)))]; if (goods.length && goods.length < 4 && !say(PLACE) && has('left', 'stock', 'missing')) return go('stock', { free: 1, item: asTyped(c, goods) }, null, 0.88);
   if (has('size') || (shelf && has('missing') && !has('sale'))) return go('stock', { item: it && it.score >= 0.7 ? it.names[0] : undefined }, has('sale') && say(M('perd\\w*|lose|losing|lost', 'خسر\\S*|نخسر')) ? 'loss' : null);
   if (has('dead')) return shelf || has('stock') ? go('stock', { what: 'dead' }) : go('sales', { period: P || 'last_30_days', by: 'item', order: 'worst' });
   if (ing && !(it && it.full && it.score > ing.score) && (has('left', 'missing', 'stock', 'order', 'enough') || say(M('do i (?:still )?have|i need|need', 'خاصني|خاص')))) return go('stock', { item: ing.names[0], until: day }, has('order') || say(M('need|besoin|khass\\w*', 'خاص\\S*')) ? 'order' : null);
@@ -635,7 +650,7 @@ function priceTopic(c, go, pn, pa, it, MONTH) {
   if (ing && !inside && !mine && by && (iff || rises) && !has('stock', 'left', 'expense', 'bill', 'sale')) { const dish = before || it && it.said.some((w) => !ing.said.includes(w)) && it.names[0]; return go('item', dish ? { item: dish, ingredient: ing.names[0], ...by } : { item: 'all', ingredient: ing.names[0], ...by }); }
   if (iff && !mine && by && rises && !it && !ing && !c.shelf()) { const { named } = unlisted(c); if (named.length && named.length < 3) return go('item', { free: 1, item: 'all', ingredient: asTyped(c, named), ...by }); }
   if (has('margin') && pc.length && (before || it)) return go('item', { item: it ? it.names[0] : before, target_margin_pct: pc[0].v });
-  if (it && has('promo') && !pc.length && !dh.length) return go('item', { item: it.names[0] }, 'clearance');
+  if (it && has('promo') && !pc.length && !dh.length && !say(WEREOLD)) return go('item', { item: it.names[0] }, 'clearance');
   const st = stepOf(c), step = st && st.new_price == null ? st : null;
   if (step && (has('price', 'up', 'lower') || iff) && !(it && it.full) && !has('team', 'salary', 'vat', 'discount', 'expense', 'charge', 'client', 'sale')) {
     const shelf = c.shelf(); if (shelf && shelf.full) return go('item', { free: 1, item: 'all', category: shelf.names[0], ...step });
@@ -705,6 +720,8 @@ function compareOf(c) {
   return { period: a.key, compare: b.year && b.key === 'last_year' ? 'last_year' : /^(?:today|yesterday|last_\w+day|\d{4}-\d{2}-\d{2})$/.test(a.key) && lastOne(b.key) !== b.key && !say(USUALLY) ? lastOne(b.key) : b.earlier || (a.key === 'this_month' && b.key === 'last_month') || (a.key === 'this_week' && b.key === 'last_week') || (a.key === 'today' && b.key === 'yesterday' && false) ? 'previous' : b.key };
 }
 const rank = (k, today) => ({ today: 9e9, this_week: 8.9e9, this_month: 8.8e9, this_quarter: 8.7e9, this_year: 8.6e9, yesterday: 8e9, last_week: 7.9e9, last_month: 7.8e9, last_quarter: 7.7e9, last_year: 1 })[k] ?? (/^\d{4}/.test(k) ? Number((k.replace(/\D/g, '') + '00000000').slice(0, 8)) : 5e9);
+/* « hier », un mercredi, « par rapport à mercredi dernier » : la même journée sous deux noms, on compare à la semaine d'avant. */
+const sameDay = (a, b, today) => { const x = period(a, today), y = period(b, today); return !!x && !!y && !x.days && !y.days && x.from === x.to && x.from === y.from && x.to === y.to; };
 const lastOne = (k) => { const m = /^last_\d+_(\w+day)s$/.exec(k || ''); return m ? 'last_' + m[1] : k; };
 const monthOf = (k, today) => (!k ? undefined : /^\d{4}-\d{2}$/.test(k) ? k : k === 'next_month' ? next(today) : k === 'this_month' || k === 'rest_of_month' ? today.slice(0, 7) : undefined);
 const next = (t) => { const [y, m] = [+t.slice(0, 4), +t.slice(5, 7)]; return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; };
@@ -714,7 +731,10 @@ const common = (it) => it.said.join(' ');
 /* Le texte après « rappelle-moi de », tel que le patron l'a écrit. */
 function after(raw, re) { const t = String(raw); const m = re.exec(t); let x = m ? t.slice(m.index + m[0].length) : t; x = x.replace(/^[\s,:]*(?:(?:de|que|qu|to|that|about|bach|b|belli|bli|باش|ب|بلي|(?:بأن|بان|أن|ان)(?:ني|نا|ي)?)\s+|(?:d|qu)[’'])?/i, '').replace(/\s*(?:demain|tomorrow|aujourd[’']?hui|today|l?ghe?dd?a|غدا|غداً|غدًا|اليوم)(?:\s+(?:matin|soir|morning|evening))?(?=[\s.,!?]|$)/gi, '').replace(/^[\s,:]+|[\s,.!?]+$/g, ''); return x ? x.charAt(0).toUpperCase() + x.slice(1) : ''; }
 /* « Rappelle-moi le 2 janvier de payer le loyer » : la date va sur la fiche, le texte garde le reste. */
-const TELLME = M('rappell?e[sz]? (?:le )?moi|rappell?e[sz]? nous|remind me|fekk?erni|feker ?ni', 'ذكرني|فكرني|ذكرنا|فكرنا');
+/* « how much harira sold » : vendu, pas soldé. */
+const WEREOLD = M('(?:how much|how many|ch7al|combien) (?:\\S+ ){1,6}sold|sold (?:today|yesterday|this|last|so far|out|in)|(?:is|are|was|were|been|being|we|i|did|have|has|not|items?|units?|most|best|least|what) sold');
+const NEWNOTE = M('(?:ajoute\\w*|cree\\w*|mets?|mettre|note\\w*|programme\\w*|add|create|set|make|zid\\w*|dir\\w*) (?:(?:moi|nous|lia|lina|li|me|us) )?(?:(?:un|une|a|the|le|chi|wa7ed) )?(?:rappels?|reminders?)', '(?:زيد|دير|اضف|ضيف|سجل|انشئ|حط)\\S* (?:لي\\S* )?(?:شي |واحد )?(?:ال)?(?:تذكيرا?|رابيل|رابل)');
+const TELLME = M('rappell?e[sz]? (?:le )?moi|rappell?e[sz]? nous|remind me|f[ae]kk?[ae]rni|feker ?ni', 'ذكرني|فكرني|ذكرنا|فكرنا');
 const WHENSAID = /(?:^|\s)(?:(?:pour |avant )?le|on|by|before|nhar|يوم|نهار)\s+(?:\d{1,2}(?:er|st|nd|rd|th)?\s+(?:of\s+)?[\p{L}]{3,10}|[\p{L}]{3,10}\s+\d{1,2}(?:st|nd|rd|th)?|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)(?:\s+20\d\d)?(?=\s|[.,!]|$)|(?:^|\s)(?:(?:le|on|next|nhar|يوم|نهار)\s+)?(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday|الاثنين|الإثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة|السبت|الأحد|الاحد)(?:\s+(?:prochain|matin|soir|morning|evening|الجاي|القادم|المقبل))?(?=\s*(?:[.,!]|$))/giu;
 const LEAD = /^(?:(?:le|on|next|nhar|يوم|نهار)\s+)?(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday|demain|tomorrow|ghdda|lghdda|l?e?tnin|tlata?|l?arb[3a]a?|lkhmis|l?jem3a|l?joum3a|s?sebt|l7ed|l7add|الاثنين|الإثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة|السبت|الأحد|الاحد|غدا|غدًا)(?:\s+(?:prochain|matin|soir|morning|evening|الجاي|القادم|المقبل))?[\s,:]+/iu;
 const INDAYS = /(?:^|\s)(?:dans|in|d['’]ici|من بعد|بعد|من هنا|me?n daba|be3d)\s+(?:(\S+)\s+(jours?|days?|[ia]yam|nhar|أيام|ايام|يوما?|semaines?|weeks?|simana[t]?|أسابيع|اسابيع|سيمانات|سيمانة|mois|months?|chhou?r|شهور|أشهر|اشهر)|(يومين|أسبوعين|اسبوعين|شهرين|أسبوع|اسبوع|سيمانة|شهر|يوم))(?=\s|[.,!]|$)/iu;
@@ -729,9 +749,11 @@ function onDay(raw, today) {
   const m = ONDAY.exec(raw), n = m && Number(m[1]); if (!n || n > 31) return null; const d = new Date(today + 'T00:00:00Z');
   for (let i = 0; i < 4; i++) { const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + i, n)); if (x.getUTCDate() === n && x.toISOString().slice(0, 10) > today) return { day: x.toISOString().slice(0, 10), said: m[0] }; } return null;
 }
+/* « ajoute un rappel pour payer Maroc Connect » : la fiche garde « payer Maroc Connect ». */
+const NOTEHEAD = /^\s*(?:et |and |w |puis |و)?\s*(?:\p{L}+\s+){1,3}?(?:rapp?el+s?|reminders?|رابيل|رابل|تذكيرا?ً?|تذكيرًا)(?!\p{L})\s*(?:(?:pour|de|to|for|about|bach|باش)\s+|d['’]|ل(?=\p{L}{3,}))?/iu, FORTHAT = /^\s*(?:pour|de|to|for|bach|باش)\s+(?=\S)/iu;
 function remindOf(c, go) {
-  const { P, W } = c, later = inDays(c.raw, W.today) || onDay(c.raw, W.today), day = later ? later.day : P && !/^this_|^last_/.test(P) ? (P === 'today' || P === 'tomorrow' || /^\d{4}-\d\d-\d\d$/.test(P) ? P : dayOf(P, W.today)) : undefined, said = /(?:oublie[sz]? pas(?: de (?:me |nous )rappeler)?|don['’]?t forget(?: to remind me)?|mat?nsach(?: t?fe?kk?e?rni)?|rappell?e[sz]?[- ]?(?:le[- ])?(?:moi|nous)?|remind\s+me|t?fe?kk?e?rni|feker ?ni|لا تنسَ?(?: أن)?(?: تذك[ّ]?رني)?|ما ?تنساش(?: تفك[ّ]?رني)?|تذك[ّ]?رني|تفك[ّ]?رني|ذك[ّ]?رني|فك[ّ]?رني)/i;
-  const bare = day ? c.raw.replace(later ? later.said : WHENSAID, ' ').replace(/\s+/g, ' ') : c.raw, text = after(day ? after(bare, said).replace(LEAD, '') : after(bare, said), /^/).replace(/^ب(?=[\u0621-\u064a]{3,})/, ''); return go('change', { free: 1, kind: 'reminder', text: text.length > 2 ? text : after(c.raw, said), date: day }, null, 0.9, { whole: true, strong: true });
+  const { P, W } = c, later = inDays(c.raw, W.today) || onDay(c.raw, W.today), day = later ? later.day : P && !/^this_|^last_/.test(P) ? (P === 'today' || P === 'tomorrow' || /^\d{4}-\d\d-\d\d$/.test(P) ? P : dayOf(P, W.today)) : undefined, said = /(?:oublie[sz]? pas(?: de (?:me |nous )rappeler)?|don['’]?t forget(?: to remind me)?|mat?nsach(?: t?fe?kk?e?rni)?|rappell?e[sz]?[- ]?(?:le[- ])?(?:moi|nous)?|remind\s+me|t?f[ae]?kk?[ae]?rni|feker ?ni|لا تنسَ?(?: أن)?(?: تذك[ّ]?رني)?|ما ?تنساش(?: تفك[ّ]?رني)?|تذك[ّ]?رني|تفك[ّ]?رني|ذك[ّ]?رني|فك[ّ]?رني)/i;
+  const head = c.raw.replace(NOTEHEAD, '') || c.raw, told = head === c.raw ? head : head.replace(/^\s*(?:demain|tomorrow|ghd+a|غدا|today|aujourd['’]hui|lyoum)\s+/iu, '').replace(FORTHAT, ''), bare = day ? told.replace(later ? later.said : WHENSAID, ' ').replace(/\s+/g, ' ') : told, text = after(day ? after(bare, said).replace(LEAD, '') : after(bare, said), /^/).replace(/^ب(?=[\u0621-\u064a]{3,})/, ''); return go('change', { free: 1, kind: 'reminder', text: text.length > 2 ? text : after(c.raw, said), date: day }, null, 0.9, { whole: true, strong: true });
 }
 /* « J'ai payé 500 dh au plombier », « khellest 300 dh dyal gaz », « enregistre 1 200 dh de gaz » : une dépense à inscrire, pas une question. */
 const GAVE = M('(?:j ai|on a|nous avons|(?:je|on) viens? de|on vient de) (?:deja |bien |juste )?(?:pay\\w*|achet\\w*|depens\\w*|regl\\w*|vers\\w*|donn\\w*)|(?:i|we) (?:(?:ve|have|just|already) )*(?:paid|spent|bought|purchased|gave|settled)|khe?ll?e?s[tn]a?|chri[tn]a?|sra?f[tn]a?|3ti[tn]a?', 'خلصت|خلصنا|شريت|شرينا|صرفت|صرفنا|عطيت|عطينا|دفعت|دفعنا|اشتريت|اشترينا|انفقت|اديت|سددت'), EXPENSE1 = M('depense|expense|masr?ou?f|masrouf', 'مصروف|المصروف'), OVER = M('plus de|au dessus|au dela|moins de|superieur\\w*|inferieur\\w*|depass\\w*|over|above|more than|less than|under|below|kter me?n|9e?ll? me?n|fo9', 'فوق|اكثر من|كثر من|اقل من|قل من|يفوق|تفوق'), GAVE0 = /^ ?(?:paye|achete|depense|regle|verse|paid|spent|bought) (?=.*\d)/, OFWHAT = /\d(?: dh)? (?:de|d|of|for|pour|dyal|dial|d l|ديال|من|على) (?!plus |moins |more |less |marge |margin |remise |reduction |discount )\S/;
@@ -744,8 +766,8 @@ function expenseOf(c) {
 }
 function paidOut(c, it) {
   /* « الما » est de l'eau, pas « ما ». */
-  const { has, say, dh, money, iff, P, s0, rest } = c, asks = /\?/.test(s0) || has('howmuch', 'who', 'why', 'when', 'where', 'how', 'is') || WORDS.which.test(rest.replace(/ (?:ال|لل|ل)ما(?= )/g, ' ')), told = say(GAVE) || GAVE0.test(s0); if (iff || asks || has(...NOTPAID) || (P && !/^(today|yesterday|\d{4}-\d\d-\d\d)$/.test(P))) return null; const noted = dh.length && say(EXPENSE1) && !say(OVER) && !has('remove', 'compare'); if (money == null) { const who = told && !has('salary', 'cnss', 'vat', 'tax', 'ae', 'declare', 'team', 'expense') && !c.person() ? (c.supplier() || { names: [] }).names[0] || someone(c, PAIDX) : null; if (!who) return null; const trade = !c.supplier() && (spentOn(who) !== 'other' || new RegExp(` (?:le|la|l|les|au|aux|the|my|mon|ma) ${norm(who)} `).test(` ${norm(c.raw)} `)); return { ...expenseOf(c), amount: undefined, supplier: trade ? undefined : who, text: trade ? who : undefined }; }
-  if (!(told || noted || dh.length && has('add') && OFWHAT.test(s0) && !it && !c.shelf())) return null;
+  const { has, say, dh, money, iff, P, s0, rest } = c, asks = /\?/.test(s0) || has('howmuch', 'who', 'why', 'when', 'where', 'how', 'is') || WORDS.which.test(rest.replace(/ (?:ال|لل|ل)ما(?= )/g, ' ')), told = say(GAVE) || GAVE0.test(s0); if (iff || asks || has(...NOTPAID) || (P && !/^(today|yesterday|\d{4}-\d\d-\d\d)$/.test(P))) return null; const noted = (dh.length || has('add') && c.any.filter((v) => v >= 10).length === 1) && say(EXPENSE1) && !say(OVER) && !has('remove', 'compare'); if (money == null) { const who = told && !has('salary', 'cnss', 'vat', 'tax', 'ae', 'declare', 'team', 'expense') && !c.person() ? (c.supplier() || { names: [] }).names[0] || someone(c, PAIDX) : null; if (!who) return null; const trade = !c.supplier() && (spentOn(who) !== 'other' || new RegExp(` (?:le|la|l|les|au|aux|the|my|mon|ma) ${norm(who)} `).test(` ${norm(c.raw)} `)); return { ...expenseOf(c), amount: undefined, supplier: trade ? undefined : who, text: trade ? who : undefined }; }
+  if (!(told || noted || dh.length && has('add') && OFWHAT.test(s0) && (!it || !it.full && !!c.ingredient()) && !c.shelf())) return null;
   const x = expenseOf(c); if (noted && !told) x.text = paidFor(c.raw.replace(/^.*?(?:d[ée]pense|expense|masr?ou?f|مصروف)(?=[\s:]+\S)/iu, ''), x.supplier) || x.text; return x.text || x.supplier || told ? x : null;
 }
 /* Ce qui a été payé, dans les mots du patron : on ôte le verbe, le montant, la date, le moyen de paiement et le fournisseur. */
@@ -766,11 +788,13 @@ function asked(c) {
 }
 const KNOWN = Object.values(WORDS).concat(OWING, DUTY, NOWW, HEADS, WEEKQ, PAGEW, REPORTW, BILAN, HANDOVER, KIWIP, PLANQ, EARN, MONEYGO, JOBW, HELLO, THANKS, IF, PLACE, EMPTY, GRAVE, AGAIN, LAWQ, PLANW, TOOLQ, FORME, RULES, PEAK, CALM, DOIT, MAYI, HOWDAY, NOLOSS, PRICEY, LOYAL, CAMEBACK, SHAREQ, WINBACK, POPULAR, REGULAR, ANYONE, EXPORTS, AIMS);
 const unknownWord = (w) => w.length > 2 && !/^\d/.test(w) && !FILLER.has(w) && !KNOWN.some((r) => { const m = r.exec(w); return m && m[0].trim().length >= w.length; });
+const BYCARD = M('(?:par|b|bla|en|with|by|via|avec|f) (?:la |l )?(?:carte|card|carta|tpe)(?: cb| bancaire| bleue)?(?= ?$| (?:lyoum|lyouma|aujourd|today|et |w |ce |cette |had ))', 'ب(?:ال)?(?:كارط|كارت|بطاقه)');
+const WHICHONE = M('^(?:et )?c (?:est|etait) (?:quel|quelle|lequel|laquelle)(?: (?:article|produit|plat|client|facture|piece|jour))?$|^which (?:one|item) (?:was|is) (?:it|that)$|^kan(?:t|et)? (?:ina|achmen|chmen|anhi)(?: \\w+)?$', '^(?:شمن|اشمن|اما|اي) (?:واحد|منتوج|سلعه)(?: كان| كانت)?$');
 /* Les mots que rien n'explique : ni une date, ni un nom du commerce, ni un sujet, ni un mot de liaison. */
 function strangers(c) {
   const said = new Set(['item', 'cat', 'person', 'supplier', 'ingredient', 'client'].flatMap((k) => (c[k]() || { said: [] }).said)), own = new Set(tokens(norm(c.W.name || '')));
   const t = c.rest, seen = new Uint8Array(t.length); for (const r of KNOWN) for (const m of t.matchAll(new RegExp(r.source, 'g'))) seen.fill(1, m.index, m.index + m[0].length);
-  return tokens([...t].map((ch, i) => (seen[i] ? ' ' : ch)).join('')).filter((w) => !said.has(w) && !own.has(w) && !FILLER.has(w) && w.length > 2 && !/^\d/.test(w) && !(NUMBER[w] > 0) && !sense(w));
+  return tokens([...t].map((ch, i) => (seen[i] ? ' ' : ch)).join('')).filter((w) => !said.has(w) && !own.has(w) && !FILLER.has(w) && !(w[0] === 'و' && w.length > 2 && FILLER.has(w.slice(1))) && w.length > 2 && !/^\d/.test(w) && !(NUMBER[w] > 0) && !sense(w));
 }
 
 /* « Où est… », « ouvre… », « comment connecter l'imprimante » */
@@ -808,6 +832,7 @@ function followUp(c) {
   const sure = (calls, focus) => ({ calls, focus, conf: 0.9, strong: true }), stay = !P && !it;
   { const x = decideNext(c, daysSaid(c.s0, c.ps.map(wdOf))); if (x) return x; }
   if (bare) { const x = owingNext(c, last, put); if (x) return { ...x, strong: true }; }
+  { const x = thread(c, prev, sure); if (x) return x; }
   if (n === 'item' && a.item !== 'all' && !it) { const x = pricingOf(c, (name, { free, ...args }, focus, conf) => ({ calls: [{ name, args: Object.fromEntries(Object.entries(args).filter(([, v]) => v != null)) }], ...(focus ? { focus } : {}), conf }), { it, before: a.item, pa: a, held: prev.held }); if (x) return { ...x, strong: true }; }
   /* La personne ou les gens que la réponse d'avant montrait : « elle achète quoi ? », « rappelle-les ». */
   if (n === 'customers' && !it && !c.client() && !who) {
@@ -856,7 +881,7 @@ function followUp(c) {
   }
   const slot = it || (n === 'sales' ? cup : null) || who || cat || cl || P || has('cash', 'card') || channelOf(c) || pc.length || dh.length; if (!slot) return null;
   if (cmp && n === 'sales' && periods.length > 1) return put({ compare: undefined, ...compareOf(c) });
-  if (P && cmp && n === 'sales') return put({ compare: periods[0].year && P === 'last_year' ? 'last_year' : P });
+  if (P && cmp && n === 'sales') return put({ compare: periods[0].year && P === 'last_year' ? 'last_year' : P === a.period || sameDay(P, a.period, W.today) ? 'previous' : P });
   if (P && ahead(P, W.today) && (n === 'sales' || n === 'why_changed')) return { calls: [{ name: 'forecast', args: { period: P } }], conf: 0.88 };
   if (P && periods[0].year && P === 'last_year' && n === 'sales' && a.period && !/year|^\d{4}$/.test(a.period)) return put({ compare: 'last_year' });
   if (n === 'sales' && has('best', 'worst', 'why', 'units', 'ticket', 'avg', 'discount', 'refund')) return null;
@@ -896,7 +921,7 @@ const aboutWhat = (c) => (c.item() || c.client() || c.supplier() || c.person() |
 /* Un mot écrit comme il faut, ou qui est dans un nom de la boutique, garde son orthographe. */
 const owns = new WeakMap(), spelled = (W) => { let own = owns.get(W); if (!own) { own = new Set(); for (const L of Object.values(lists(W))) for (const n of L) for (const w of tokens(norm(n))) own.add(w); owns.set(W, own); } return (w) => own.has(w) || !unknownWord(w) || !!sense(w); };
 /* La phrase telle qu'elle sera lue : tailles, orthographe, mots du métier, politesses en moins. */
-export const readAs = (raw, W, prev = null) => plainly(trade(respell(unglue(norm(markSizes(raw, W)), W), spelled(W)), lists(W).suppliers), (t) => aboutWhat(open(pad(t), W, null, raw)), !!prev);
+export const readAs = (raw, W, prev = null) => plainly(trade(tidy(slips(respell(elide(unglue(norm(markSizes(raw, W)), W), spelled(W)), spelled(W)), spelled(W))), lists(W).suppliers), (t) => aboutWhat(open(pad(t), W, null, raw)), !!prev);
 function reading(text, W, prev, { screen = 'fr' } = {}, seen = {}) {
   const typed = String(text || '').trim(), raw = uncall(typed, lists(W).team), s = readAs(raw, W, prev), said = tongue(s, screen === 'ar' ? 'ar' : screen), lang = prev && prev.lang && tokens(s).length < 4 && !speaks(s, said) && (mute(s) || /[\u0600-\u06ff]/.test(s) === /ar|dj/.test(prev.lang)) ? prev.lang : said, base = { text: typed, lang, calls: [], sure: false };
   if (!s) return { ...base, reply: 'empty', sure: true, conf: 1 };
@@ -910,6 +935,8 @@ function reading(text, W, prev, { screen = 'fr' } = {}, seen = {}) {
   if (HELLO.test(s) && talk(HELLO) && !self(s)) return { ...base, reply: 'hello', sure: true, conf: 0.97 };
   if (THANKS.test(s) && talk(THANKS) && !/^(?:wach|wash|واش|هل|is|est ce)(?= )/.test(s) && !self(s) && !(prev && EMPTY.test(s) && s.split(' ').length < 2)) return { ...base, reply: 'thanks', sure: true, conf: 0.95 };
 
+  /* deux ordres dans un message : deux fiches (read/atonce.mjs) */
+  const alone1 = (seg) => topic(open(pad(seg), W, null, seg)), two = orders(s, alone1); if (two) { seen.c = c; return { ...base, ...two, sure: true }; }
   const follow = followUp(c), own = topic(c), et = EMPTY.test(pad(s).slice(0, 14)) || short(c); let best = own;
   /* Une suite l'emporte quand elle ne peut parler que de la réponse d'avant, ou quand la phrase n'a pas de sujet à elle. */
   if (follow && (follow.strong || !own || (!own.reply && own.conf < 0.86))) best = follow;
@@ -926,8 +953,11 @@ function reading(text, W, prev, { screen = 'fr' } = {}, seen = {}) {
     }
   }
   if (!(best && best.decided)) best = arrange(best, c);
+  /* « les œufs et le lait » : la même recherche, une fois par nom */
+  best = each(best, c, (seg) => open(pad(seg), W, null, seg));
+  if (best && !(best.calls || [])[1]) best = questions(best, s, (seg) => { const d = open(pad(seg), W, null, seg), r = topic(d); return r && { ...r, dated: !!d.P, odd: strangers(d).length }; });
   const gone = best && !best.reply && !best.focus && best.calls.length === 1 && /^(?:sales|expenses)$/.test(best.calls[0].name) && noSuchDay(c.s0, W.today); if (gone) best = { ...best, focus: 'no_such_day', about: gone };
-  const odd = strangers(c), missed = best && best.decided ? [] : unheard(best, c); void left0;
+  const odd = strangers(c).filter((w) => !(best && best.heard || []).includes(w)), missed = best && best.decided ? [] : unheard(best, c); void left0;
   if (!best) return { ...base, conf: 0, odd };
   if (missed.length) best = { ...best, conf: Math.min(best.conf, 0.6) };
   seen.conf = best.conf;
@@ -943,7 +973,12 @@ export const rules = (text, W, prev = null, o) => reading(text, W, prev, o);
 export const DOUBT = [[0.78, 0.5, 0], [0.87, 0.1, 0], [9, 0.01, 0.6]];
 /* Les règles, puis la seconde lecture (read/second.mjs). Elle n'a que deux droits : douter tout haut d'une lecture qui ne ressemble
  * à rien de connu, et confirmer une lecture qu'un seul mot inconnu retenait. Elle ne choisit jamais la réponse à leur place. */
-export function understand(text, W, prev = null, o) { const seen = {}, r = weigh(text, W, prev, o, seen); return seen.c ? { ...r, saw: { periods: seen.c.ps, margin: seen.c.has('margin'), year: seen.c.periods.some((p) => p.year) || YEARSAID.test(seen.c.s0), said: seen.c.s0, ...alone('who', seen.c.person()), ...alone('client', seen.c.client()), ...alone('item', seen.c.item()) } } : r; }
+export function understand(text, W, prev = null, o) {
+  /* « hors loyer », « de plus de 1 000 » : la phrase se lit sans eux, puis la recherche les reçoit (read/apart.mjs). */
+  const cut = apart(norm(text), W); if (cut) { const r = cut.rest ? entire(spentRest(cut), W, prev, o) : { conf: 0, calls: [] }, k = hold(r, cut, prev, W), full = entire(text, W, prev, o); return k ? { ...k, lang: full.lang } : kept(full, cut); }
+  return entire(text, W, prev, o);
+}
+function entire(text, W, prev, o) { const seen = {}, r = weigh(text, W, prev, o, seen); return seen.c ? { ...r, saw: { periods: seen.c.ps, margin: seen.c.has('margin'), year: seen.c.periods.some((p) => p.year) || YEARSAID.test(seen.c.s0), said: seen.c.s0, ...alone('who', seen.c.person()), ...alone('client', seen.c.client()), ...alone('item', seen.c.item()) } } : r; }
 /* saw : ce que la phrase a dit en toutes lettres, pour reconnaître ce que l'IA y ajoute (read/both.mjs) et ce qu'elle oublie (read/mend.mjs). Un nom : quand il n'y en a qu'un. */
 const alone = (key, x) => (x && x.names && x.names.length === 1 ? { [key]: x.names[0] } : {});
 const YEARSAID = M('ans?|annees?|years?|l?3am|202\\d', 'عام|العام|سنه|السنه');

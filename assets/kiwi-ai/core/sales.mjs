@@ -113,7 +113,9 @@ export async function sales(shop, a, lang = 'fr') {
   }
   if (size && item && item.length === 1) { const x = ((await shop.catalog()).products || []).find((q) => q.name === item[0]), own = x ? sizeNames({ sizes: ((await shop.catalog()).variants || []).filter((v) => v.productId === x.id) }) : []; if (own.length && !own.some((s) => sameSize(s, size))) throw new Ask('size-unknown', { item: item[0], asked: size, sizes: own }); }
   if (size) facts.size = size;
-  if (item || cat || size) {
+  /* « le pire dessert » : le classement à l'intérieur du rayon, pas le total du rayon. */
+  const among = size || a.by !== 'item' || !(cat || item && item.length > 1) ? null : cat || String(a.item || a.category).slice(0, 40), inside = (l) => (cat ? l.cat === cat : item.includes(l.k));
+  if (!among && (item || cat) || size) {
     const get = async (q) => when((await read(q)).filter((l) => (item ? item.includes(l.k) : !cat || l.cat === cat) && (!size || sameSize(l.size, size)) && (!q.days || q.days.includes(l.day))));
     const cur = group(await get(p)), was = whole ? group(await get(cmp)) : [], t = tot(cur), w = tot(was), against_ = periodName(cmp, shop.today, lang);
     Object.assign(facts, { ...(who ? { seller: who.name } : {}), ...(by_ ? { channel: by_ } : {}), what: item ? (item.length > 1 ? String(a.item || a.category).slice(0, 40).toLowerCase() : item[0]) : cat || '', sold: pcs(t), amount: mad(t.net), before: whole ? { period: against_, sold: pcs(w), amount: mad(w.net), change_pct: rise(t.net, w.net) } : none });
@@ -151,16 +153,17 @@ export async function sales(shop, a, lang = 'fr') {
   const days = p.days || list(p.from, p.to), byDay = roll(cur.rows, (r) => r.day);
   let by = BY[a.by] ? a.by : per === 'week' ? 'week' : p.days || (days.length > 1 && days.length <= 62) ? 'day' : days.length > 62 ? 'month' : 'hour';
   if (by === 'item' || by === 'category') {
-    const L = group(when((await shop.lines({ from: p.from, to: p.to, by: by === 'item' ? 'item' : 'cat', time: !!(p.days || at), filter })).filter((l) => !p.days || p.days.includes(l.day)))).filter((x) => x.net > 0);
+    const L = group(when((await shop.lines({ from: p.from, to: p.to, by: by === 'item' ? 'item' : 'cat', time: !!(p.days || at), filter })).filter((l) => (!p.days || p.days.includes(l.day)) && (!among || inside(l))))).filter((x) => x.net > 0), all = among ? L.reduce((s, x) => s + x.net, 0) : T;
     const W = new Map(group(whole && !p.days ? when(await shop.lines({ from: cmp.from, to: cmp.to, by: by === 'item' ? 'item' : 'cat', time: !!at, filter })) : []).map((x) => [x.k, x])), k = a.order === 'worst' ? 1 : a.order === 'quantity' ? 'q' : a.order === 'margin' ? 'm' : a.order === 'low_margin' ? 'r' : 'net';
     for (const x of L) x.m = x.costed ? left(x, by === 'item' ? x.cat : x.k) : 0; facts.items_sold = pcs(tot(L));
     /* La marge la plus faible, en part du prix sans TVA ; un article vendu deux fois, ou sans coût connu, ne dit rien. */
     if (k === 'r') { for (const x of L) x.r = x.m + x.cost > 0 ? r1(x.m / (x.m + x.cost) * 100) : null; const K = L.filter((x) => x.costed > 0 && x.r != null), many = K.filter((x) => x.q >= 5); L.splice(0, L.length, ...(many.length ? many : K)); }
     const sorted = L.sort((x, y) => (k === 1 ? x.net - y.net : k === 'r' ? x.r - y.r : y[k] - x[k])), n = Math.min(15, a.limit || 8);
-    facts.rows = sorted.slice(0, n).map((x) => ({ name: x.k || '?', sold: pcs(x), amount: mad(x.net), share_pct: r1(x.net / (T || 1) * 100), ...(x.costed ? { margin: mad(x.m) } : {}), ...(k === 'r' ? { margin_pct: x.r } : {}), ...(W.has(x.k) && !p.live ? { change_pct: rise(x.net, W.get(x.k).net) } : {}) }));
+    facts.rows = sorted.slice(0, n).map((x) => ({ name: x.k || '?', sold: pcs(x), amount: mad(x.net), share_pct: r1(x.net / (all || 1) * 100), ...(x.costed ? { margin: mad(x.m) } : {}), ...(k === 'r' ? { margin_pct: x.r } : {}), ...(W.has(x.k) && !p.live ? { change_pct: rise(x.net, W.get(x.k).net) } : {}) }));
     if (k === 'r') facts.margin_rate_is = V.none || !V.rate ? 'share of the price' : 'share of the price without VAT';
     facts.sorted_by = k === 'q' ? 'quantity' : k === 'm' ? 'margin' : k === 'r' ? 'smallest margin rate' : k === 1 ? 'smallest sales' : 'sales';
     card.rows = facts.rows.map((x) => ({ name: x.name, value: k === 'm' || k === 'r' ? x.margin : x.amount, n: x.sold, change: x.change_pct })); card.rowKind = k === 'm' || k === 'r' ? 'margin' : 'sales';
+    if (among) { for (const f of ['tickets', 'average_ticket', 'before', 'refunds', 'discounts', 'tips', 'average', 'by_app']) delete facts[f]; Object.assign(facts, { among, total: mad(all) }, L.length ? {} : { what: among, sold: 0 }); Object.assign(card, { hero: mad(all), name: among, sub: { sold: facts.items_sold }, change: null, was: null, against: undefined, average: undefined }); }
   } else if (by === 'method') {
     const M = at ? byKey(when(await shop.methods({ from: p.from, to: p.to, time: true, filter }))) : await shop.methods({ from: p.from, to: p.to, filter }), all = M.reduce((s, x) => s + x.cents, 0) || 1;
     facts.rows = M.filter((x) => x.cents).map((x) => ({ name: x.k || '?', amount: mad(x.cents), share_pct: r1(x.cents / all * 100), payments: x.n })); card.rows = facts.rows.map((x) => ({ key: 'pay.' + x.name, name: x.name, value: x.amount, share: x.share_pct })); card.rowKind = 'share'; if (t.neg) card.given = mad(t.neg);

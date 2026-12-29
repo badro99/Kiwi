@@ -1,0 +1,33 @@
+/* Kiwi AI · les questions de tous les jours, telles qu'on les tape : ce qu'il faut laisser de côté, les montants, les listes, deux
+ * ordres d'un coup, les dettes, les classements dans un rayon, les suites, les fautes, les tailles, ce que la boutique ne tient pas.
+ *
+ *   node tools/kiwi-ai-everyday-test.mjs            lit tools/kiwi-ai/everyday.txt
+ *   node tools/kiwi-ai-everyday-test.mjs --garde    réécrit les lectures attendues (à relire à l'œil, réponse par réponse)
+ *
+ * 29 déc. 2026 : 320 conversations écrites par une autre IA dans les cinq écritures, notées puis vérifiées une à une. Chaque famille
+ * corrigée est ici, avec ses sosies : la phrase voisine qui veut dire autre chose. Une ligne : boutique | question || suite => lecture. */
+import assert from 'node:assert/strict';
+import { everyday } from './kiwi-ai/books.mjs';
+import { desk } from './kiwi-ai/desk.mjs';
+import { tag } from './kiwi-ai/talk-ai.mjs';
+
+const keep = process.argv.includes('--garde'), { read: understood, ask, done, test } = await desk(['atlas', 'nour']);
+const book = everyday(), moved = [], out = [], said = new Map(); let n = 0;
+for (const line of book) {
+  if (!line.trim() || line.startsWith('#')) { out.push(line); continue; }
+  const [left, want] = line.split(' => '), [shop, talk] = left.split(' | '), Q = talk.split(' || '); let prev = null, got = '', text = '';
+  for (const q of Q) { const U = understood(shop, q, prev); if (!U.sure) { got = 'IA'; text = ''; continue; } const r = await ask(shop, q, prev); got = tag(U); text = r.text; prev = r.memory || prev; }
+  n++; said.set(talk, text.replace(/\s+/g, ' ')); out.push(`${left} => ${got}`); if (got !== want) moved.push(`${left}\n    voulu ${want}\n    lu    ${got}`);
+}
+if (keep) { everyday(out); console.log(`${moved.length} lecture(s) réécrites, ${n} en tout`); process.exit(0); }
+await test(`${n} questions de tous les jours se lisent comme elles ont été relues`, () => assert.equal(moved.length, 0, `${moved.length} lecture(s) ont changé :\n${moved.slice(0, 15).join('\n')}`));
+
+/* Ce que l'écran dit, là où une lecture juste pourrait encore mal répondre. */
+await test('la réponse dit ce qui a été écarté, compté ou introuvable', () => {
+  for (const [q, re] of [
+    ['total depenses hors marchandise depuis le 1er decembre', /4 597 MAD\*\* hors marchandise/], ['les factures de plus de 1000 ce mois', /17 factures de plus de 1 000 MAD/], ['factures de moins de 500 dh ce mois', /5 factures de moins de 500 MAD/],
+    ['combien me doit Mounir ?', /Je ne trouve pas « Mounir »/], ['il reste combien d\'oeufs et de fromage', /140 pièces\*\* d’œufs.*3,5 kg\*\* de fromage/], ['how many eggs left', /140 pieces/], ['il reste des gobelets en noir en stock', /Je ne trouve pas « gobelets »/],
+    ['la boisson la moins rentable', /dans Boissons, la marge la plus faible/], ['qui vend le plus de desserts', /Youssef Amrani/], ['top 3 plats hier', /Tajine poulet citron.*Tajine bœuf pruneaux.*Brochettes de poulet \(520 MAD\)\./], ['machi lyoum, lbare7 ch7al b3na', /^Lbare7/],
+  ]) { assert.ok(said.has(q), `absente du carnet : ${q}`); assert.match(said.get(q), re, q); }
+});
+done();

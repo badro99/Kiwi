@@ -24,6 +24,8 @@ export function books() {
 }
 /* Les nôtres : { shop, kind, q }. */
 export const heard = () => read('kiwi-ai/heard.txt').split('\n').filter((l) => l && l[0] !== '#').map((l) => { const [shop, kind, ...q] = l.split('|'); return { shop, kind, q: q.join('|') }; });
+/* Les questions de tous les jours, lignes brutes : « boutique | question || suite => lecture ». Un second argument les réécrit (--garde). */
+export const everyday = (lines) => (lines ? fs.writeFileSync(new URL('./everyday.txt', import.meta.url), lines.join('\n')) : read('kiwi-ai/everyday.txt').split('\n'));
 /* L'argent à payer : les phrases du café dont on attend une recherche nommée. */
 export const owed = () => read('kiwi-ai/owed-phrases.txt').split('\n').filter((l) => l && l[0] !== '#' && !l.includes(' >> ')).map((l) => { const [q, want] = l.split(' => '), kind = /^([a-z_]+)(?=[{ ]|$)/.exec((want || '').trim()); return { shop: 'atlas', kind: kind && kind[1], q: q.trim() }; }).filter((x) => x.kind);
 /* Le nôtre, relu à l'œil : chaque lecture entière (la recherche, ses réglages, la loupe) : { shop, q, want, kind }. */

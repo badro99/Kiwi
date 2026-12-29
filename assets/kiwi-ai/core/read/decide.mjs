@@ -5,7 +5,7 @@
  * qu'elles rendent est sûr (`decided`), donc tout ce qu'une réponse ne dirait pas (un nom, un client) la fait renoncer ici même.
  * Les phrases : core/say/decide.mjs. */
 import { motif as M, norm, tongue } from './norm.mjs';
-import { findName } from './names.mjs';
+import { findName, goodsWord } from './names.mjs';
 import { channelOf } from '../channel.mjs';
 import { RATE } from './losing.mjs';
 import { FILLER } from './words.mjs';
@@ -133,7 +133,7 @@ export function unexplained(c) {
 }
 /* La décision, sûre quand toute la phrase est comprise ; sinon une piste (`guessed`) que l'IA confirme ou corrige. */
 export function decide(c, go, x) {
-  const r = decision(c, go, x), left = r ? unexplained(c) : []; return left.length ? { ...r, conf: 0.6, guessed: true, left } : r;
+  const r = decision(c, go, x), left = r ? unexplained(c).filter((w) => r.focus !== 'promo_worth' || !goodsWord(w)) : []; return left.length ? { ...r, conf: 0.6, guessed: true, left } : r;
 }
 
 function decision(c, go, x = {}) {

@@ -35,6 +35,8 @@ export async function answer(U, look) {
   if (U.calls.length) {
     const R = await look(U.calls, lang);
     U.calls.forEach((c, i) => { const focus = U.focuses ? U.focuses[i] : U.calls.length === 1 || i === 0 ? U.focus : null, r0 = R[i] || { ask: 'failed' }, r = r0.cards && r0.cards[focus] ? { ...r0, card: r0.cards[focus] } : r0; out.parts.push({ name: c.name, args: c.args, r, focus, text: compose(c.name, r, lang, focus, U.about ?? U.amount) }); });
+    /* « les sacs et les emballages » : la même case, le même chiffre ; il ne se dit et ne se montre qu'une fois. */
+    if (out.parts.length > 1) { const seen = new Set(); out.parts = out.parts.filter((/** @type {any} */ p) => { const f = p.r && p.r.facts, id = p.name + JSON.stringify(f ? { ...f, asked: 0, for: f.box || f.for } : p.text); if (seen.has(id)) return false; seen.add(id); return true; }); }
     const said = out.parts.map((/** @type {any} */ p) => p.text).filter(Boolean); out.text = [out.text, ...said].filter(Boolean).join('\n\n');
     out.memory = { calls: out.parts.map((/** @type {any} */ p) => ({ name: p.name, args: p.args })), focus: U.focus || null, about: U.about ?? null, lang, held: heldFrom(out.parts) };
   }
