@@ -42,7 +42,7 @@ const UNDER = new RegExp(` (?:qui |li |lli |اللي |لي |التي |الذي )
 export function apart(s, W) {
   let t = ` ${s} `; const /** @type {any} */ out = { except: [], off: [] };
   EXC.lastIndex = 0; for (let m = EXC.exec(t), k = 0; m && k < 4; m = EXC.exec(t), k++) {
-    const next = t.slice(m.index + m[0].length).trim().split(' ').filter(Boolean), got = next[0] === 'ما' && /^[نتي]/.test(next[1] || '') ? null : things(next, W); if (!got) { if (next.length && !NOLOSS.test(next[0])) out.stuck = true; continue; }
+    const next = t.slice(m.index + m[0].length).trim().split(' ').filter(Boolean), got = next[0] === 'ما' && /^[نتي]/.test(next[1] || '') ? null : things(next, W); if (!got) { if (next.length && !NOLOSS.test(next[0])) { out.stuck = true; if (/^(?:tva|vat|(?:ال)?ضريبه)$/.test(next[0]) || /^(?:la|l|the)$/.test(next[0]) && /^(?:tva|vat)$/.test(next[1] || '')) out.vat = true; } continue; }
     for (const x of got.out) (x.off ? out.off : out.except).push(x.say); t = `${t.slice(0, m.index).trimEnd()} ${got.rest.join(' ')} `.replace(/^(?! )/, ' '); EXC.lastIndex = Math.max(0, m.index - 1);
   }
   for (const [k, re] of [['over', OVER], ['under', UNDER]]) { const m = re.exec(t); if (m) { out[k] = +m[1]; t = `${t.slice(0, m.index)} ${t.slice(m.index + m[0].length)}`; } }
@@ -62,6 +62,11 @@ export function hold(r, cut, prev, W) {
   if (!cut.off.length && bare && last && last.name === 'expenses') return put([last], add);
   /* « stock sous 3 », « lli 9ell mn 2 f stock » */
   if (cut.under != null && !cut.except.length && cut.under <= 50 && LOWISH.test(` ${cut.rest} `) && (calls.length ? calls.every((k) => k.name === 'stock') && !calls[0].args.item : true)) return put([{ name: 'stock', args: {} }], { what: 'low', under: cut.under });
+  /* « les meilleurs desserts sauf le cheesecake » : le classement sait se passer d'un article */
+  const shown = [...cut.off, ...cut.except].map((x) => { const y = findName(x, [...(W.items || []), ...(W.cats || [])], norm, { common: dull }); return y ? y.names[0] : null; });
+  /* « et net sans TVA ? » : le bénéfice l'est déjà */
+  if (cut.vat && !shown.length && cut.over == null && cut.under == null && last && last.name === 'profit' && cut.rest.split(' ').length < 6) return put([last], {});
+  if (shown.length && shown.every(Boolean) && !cut.stuck && cut.over == null && cut.under == null && calls.length === 1 && calls[0].name === 'sales' && /^(?:item|category)$/.test(calls[0].args.by || '') && !calls[0].args.item && calls[0].args.order !== 'none' && (r.conf || 0) >= 0.55) return { ...put(calls, { except: [...new Set(shown)].slice(0, 4).join(', ') }), focus: r.focus || null };
   if (calls.length && calls.every((k) => k.name === 'expenses')) { if (!cut.off.length && !cut.stuck && (r.conf || 0) >= 0.55) return put(calls, add); return { ...r, sure: false, conf: Math.min(r.conf, 0.6), missed: ['except'] }; }
   /* « les ventes sans le café noir », « le bénéfice hors loyer » : aucune recherche ne retire un article d'un total. */
   if ((cut.off.length || cut.except.length || cut.stuck) && calls.length && calls.every((k) => /^(?:sales|profit)$/.test(k.name) && !k.args.item && !k.args.category)) { const it = cut.off.find((n) => (W.items || []).includes(n)); return { ...r, sure: false, conf: Math.min(r.conf, 0.6), missed: ['except'], calls: it && calls[0].name === 'sales' ? [calls[0], { name: 'sales', args: { ...calls[0].args, item: it } }] : calls }; }

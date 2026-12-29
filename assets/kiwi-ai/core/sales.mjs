@@ -157,6 +157,8 @@ export async function sales(shop, a, lang = 'fr') {
   if (by === 'item' || by === 'category') {
     const L = group(when((await shop.lines({ from: p.from, to: p.to, by: by === 'item' ? 'item' : 'cat', time: !!(p.days || at), filter })).filter((l) => (!p.days || p.days.includes(l.day)) && (!among || inside(l))))).filter((x) => x.net > 0), all = among ? L.reduce((s, x) => s + x.net, 0) : T;
     const W = new Map(group(whole && !p.days ? when(await shop.lines({ from: cmp.from, to: cmp.to, by: by === 'item' ? 'item' : 'cat', time: !!at, filter })) : []).map((x) => [x.k, x])), k = a.order === 'worst' ? 1 : a.order === 'quantity' ? 'q' : a.order === 'margin' ? 'm' : a.order === 'low_margin' ? 'r' : 'net';
+    /* « les meilleurs desserts, sans le cheesecake » : la liste, moins lui. */
+    if (a.except) { const off = String(a.except).split(',').flatMap((w) => match(w, L.map((x) => x.k || ''))); if (off.length) { const kept = L.filter((x) => !off.includes(x.k)); L.splice(0, L.length, ...kept); facts.without = [...new Set(off)]; } }
     for (const x of L) x.m = x.costed ? left(x, by === 'item' ? x.cat : x.k) : 0; facts.items_sold = pcs(tot(L));
     /* La marge la plus faible, en part du prix sans TVA ; un article vendu deux fois, ou sans coût connu, ne dit rien. */
     if (k === 'r') { for (const x of L) x.r = x.m + x.cost > 0 ? r1(x.m / (x.m + x.cost) * 100) : null; const K = L.filter((x) => x.costed > 0 && x.r != null), many = K.filter((x) => x.q >= 5); L.splice(0, L.length, ...(many.length ? many : K)); }

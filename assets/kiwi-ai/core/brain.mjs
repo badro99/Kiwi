@@ -20,7 +20,7 @@ export function compose(name, r, lang, focus, about) {
 /* La personne que la réponse vient de montrer : « et elle, elle achète quoi ? », « envoie-lui un message ». Un seul nom, ou le premier d'un classement ; jamais une liste. */
 function shownBy(p) {
   const c = p && p.r && p.r.card, one = c && Array.isArray(c.rows) && c.rows[0]; if (!one || !one.name) return null;
-  if (p.name === 'sales' && p.args.by === 'seller' && p.args.order === 'best') return { who: one.name, as: 'team' };
+  if (p.name === 'sales' && p.args.by === 'seller' && p.args.order !== 'worst' && p.focus !== 'last_seller') return { who: one.name, as: 'team' };
   if (p.name !== 'customers') return null;
   return (c.type === 'clients' && /^(?:best|one)$/.test(c.kind || '') && c.hero == null) || (c.type === 'debts' && c.rows.length === 1) ? { who: one.name, as: 'client' } : null;
 }

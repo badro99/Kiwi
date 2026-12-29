@@ -7,6 +7,7 @@ import { going, hoursName } from '../clock.mjs';
 import { sizeWords } from './size.mjs';
 import { portionWords } from './portions.mjs';
 import { splitWords } from './split.mjs';
+import { without } from './less.mjs';
 export default (u) => {
   const { m, mx, nx, e, n, p, d, cap, name, list } = u, s = (k, one, many) => `${n(k)} ${k > 1 ? many : one}`, left = (k) => (k < 1 ? 'moins d’un jour' : s(k, 'jour', 'jours')), more = (c) => (c > 0 ? 'de plus' : 'de moins'), others = (k) => s(k, 'autre', 'autres');
   const since = (f) => (f.estimated_from_sales_since ? ` C’est une estimation : Kiwi compte vos ventes depuis le ${u.dy(f.estimated_from_sales_since)}.` : '');
@@ -41,7 +42,7 @@ export default (u) => {
       if (!f.tickets && !f.among) return `${P}${live ? ' jusqu’ici' : ''}, aucune vente enregistrée.`;
       const who = f.seller ? `**${f.seller}** a fait ` : 'vous avez fait ', R = f.rows || [], head = `${P}${live ? ' jusqu’ici' : ''}, ${who}**${m(f.total)}** avec ${s(f.tickets, 'ticket', 'tickets')}, soit ${m(f.average_ticket)} en moyenne.`;
       const G = f.biggest_tickets; if (G && G.length) return `${P}${live ? ' jusqu’ici' : ''}, votre plus gros ticket est de **${m(G[0].amount)}**, le ${G[0].date.slice(0, 4) === f.period.to.slice(0, 4) ? d(G[0].date) : u.dy(G[0].date)} à ${G[0].time}${G[0].seller ? ` (${G[0].seller})` : ''}.${G[1] ? ` Le suivant : ${m(G[1].amount)}, le ${d(G[1].date)}.` : ''} En moyenne, un ticket fait ${m(f.average_ticket)}.`;
-      const by = f.sorted_by, P1 = f.among ? `${P}, dans ${f.among}` : P; if (by === 'smallest margin rate' && R.length) return Z.thin(f, P1);
+      const by = f.sorted_by, P1 = (f.among ? `${P}, dans ${f.among}` : P) + (f.without ? `, ${without(f.without, 'fr')}` : ''); if (by === 'smallest margin rate' && R.length) return Z.thin(f, P1);
       if (by && R.length) {
         const w = by === 'smallest sales' ? 'Ce qui se vend le moins' : by === 'quantity' ? 'Le plus demandé' : by === 'margin' ? 'Celui qui vous laisse le plus' : 'Le premier';
         return `${P1}, ${w.toLowerCase()} : **${R[0].name}**, ${n(R[0].sold)} vendus pour ${m(R[0].amount)}${by === 'margin' && R[0].margin ? `, dont ${m(R[0].margin)} de marge` : ''}.${R.length > 1 ? ` Ensuite ${list(R.slice(1, 5).map((x) => `${x.name} (${by === 'quantity' ? n(x.sold) : m(by === 'margin' ? x.margin : x.amount)})`))}.` : ''}`;
@@ -107,7 +108,7 @@ export default (u) => {
       if (f.owes != null) return f.owes ? `**${f.client || 'Ce client'}** vous doit **${m(f.owes)}**${f.since ? `, depuis le ${d(f.since)}` : ''}.` : `**${f.client || 'Ce client'}** ne vous doit rien, d’après Kiwi.`;
       if (f.total_owed != null) return f.people ? `**${s(f.people, 'client', 'clients')}** vous ${f.people > 1 ? 'doivent' : 'doit'} **${m(f.total_owed)}** : ${u.some(f.list.map((x) => `${x.name} ${m(x.owes)}`), 5, others)}. Les rappels WhatsApp sont prêts si vous voulez.` : 'Personne ne vous doit d’argent, d’après Kiwi.';
       if (f.new_clients != null) return `${when(f.period)}, **${s(f.new_clients, 'nouveau client', 'nouveaux clients')}**${f.came_back_already ? `, dont ${n(f.came_back_already)} déjà ${f.came_back_already > 1 ? 'revenus' : 'revenu'}` : ''}. Ils ont dépensé ${m(f.spent)}.`;
-      if (f.if_one_in_four_comes_back_once != null) return f.people ? `**${s(f.people, 'habitué ne vient plus', 'habitués ne viennent plus')}** depuis 45 jours ou plus : ${list(f.list.slice(0, 3).map((x) => x.name))}. Ils avaient dépensé ${m(f.spent_in_the_past)} chez vous. Si un sur quatre revient une fois, c’est ${m(f.if_one_in_four_comes_back_once)}.` : 'Aucun habitué perdu : ils sont tous revenus ces 45 derniers jours.';
+      if (f.if_one_in_four_comes_back_once != null) return f.people ? `**${s(f.people, 'habitué ne vient plus', 'habitués ne viennent plus')}** depuis ${n(f.days || 45)} jours ou plus : ${list(f.list.slice(0, 3).map((x) => x.name))}. Ils avaient dépensé ${m(f.spent_in_the_past)} chez vous. Si un sur quatre revient une fois, c’est ${m(f.if_one_in_four_comes_back_once)}.` : `Aucun habitué perdu : ils sont tous revenus ces ${n(f.days || 45)} derniers jours.`;
       const B = f.best || []; return B.length ? `Votre meilleur client : **${B[0].name}**, ${m(B[0].spent)} en ${s(B[0].visits, 'visite', 'visites')}.${B.length > 1 ? ` Ensuite ${list(B.slice(1, 4).map((x) => `${x.name} (${m(x.spent)})`))}.` : ''}` : 'Aucun client enregistré pour l’instant.';
     },
     forecast(f) { const it = f.likely_best_sellers, sp = f.special || []; return `${f.weekday ? cap(f.for) : when(f.for)}, attendez-vous à **${m(f.total)}**, entre ${m(f.range[0])} et ${m(f.range[1])}${f.already_sold ? `, dont ${m(f.already_sold)} déjà faits` : ''}.${it && it.length ? ` À préparer : ${list(it.slice(0, 3).map((x) => `${x.item} (${n(x.about)})`))}.` : f.goods_to_buy ? ` Prévoyez environ ${m(f.goods_to_buy)} de marchandise.` : ''}${sp.includes('ramadan') ? ' Le ramadan est compté dedans.' : sp.includes('public_holiday') ? ' Un jour férié est compté dedans.' : ''}`; },

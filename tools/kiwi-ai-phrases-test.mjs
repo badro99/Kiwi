@@ -65,8 +65,8 @@ await test('un produit et un canal : les cafés livrés, et la phrase le dit', a
 await test('une dépense, une échéance, une panne : jamais le reste de la question d’avant', async () => {
   for (const [q, name, a] of [['ajoute une dépense de 300 dh de loyer', 'change', { kind: 'expense', amount: 300, items: null }], ['mes échéances', 'taxes', { what: 'dates' }], ['échéances de janvier', 'taxes', { what: 'dates', period: '2027-01' }], ['et si internet coupe ?', 'how_to', { topic: 'offline' }], ['et si le wifi tombe ?', 'how_to', { topic: 'offline' }], ['qu’est-ce qui va bientôt périmer ?', 'how_to', { topic: 'expiry' }]]) is((await chain('atlas', 'mets le tajine poulet citron à 78', q))[1], name, a, q);
   is((await chain('atlas', 'échéances de janvier', 'et février ?'))[1], 'taxes', { what: 'dates', period: '2027-02' }, 'février qui vient');
-  /* L'échéance d'un crédit n'est pas un impôt : l'IA la prend. */
-  for (const q of ['échéance de mon crédit', 'date limite de la traite']) assert.ok(!read('atlas', q).sure, q);
+  /* L'échéance d'un crédit n'est pas un impôt : Kiwi dit qu'il ne suit pas les crédits. Celle d'une « traite » reste à l'IA. */
+  assert.equal(read('atlas', 'échéance de mon crédit').reply, 'loan'); assert.ok(!read('atlas', 'date limite de la traite').sure, 'date limite de la traite');
 });
 await test('une boutique toute neuve : une vraie réponse, jamais un fichier vide', async () => {
   L.db.prepare("INSERT OR REPLACE INTO merchant_config(merchant,account_id,features,name,type,status,plan,city,till_epoch,updated_ts) VALUES('neuf','acc-neuf','{}','Chez Samir','cafe','active','pro','Fès',0,?)").run(NOW);

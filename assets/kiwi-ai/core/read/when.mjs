@@ -4,7 +4,7 @@
  *   when(' et novembre de l annee derniere ? ', '2026-12-24') → { found: [{ key: '2025-11', … }], rest, flags } */
 import { namedDays } from './days.mjs';
 import { motif, numWord, toNum } from './norm.mjs';
-import { add, addMonth, dow, iso, at, monthEnd } from '../period.mjs';
+import { add, addMonth, dow, iso, at, monthEnd, period } from '../period.mjs';
 import { finer } from './dates.mjs';
 
 const WD = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -106,7 +106,8 @@ export function when(text, today, { future = false } = {}) {
   take(re('(?:the )?week ?end (?:before|prior|earlier)(?: last| that)?|(?:le |celui du )?week ?end (?:d avant|precedent)|week ?end li 9bel(?:ha|o)?|الويكاند اللي قبل\\S*'), () => ({ key: `${add(today, -((dow(today) + 6) % 7) - 9)}..${add(today, -((dow(today) + 6) % 7) - 8)}`, earlier: true }));
   take(re(`(?:le |ce )?week ?end (?:${LASTF})|(?:last|previous|past) week ?end|weekend ${LASTZ}|(?:نهايه الاسبوع|الويكاند|ويكاند) ${LASTA}`), () => 'last_weekend');
   take(re(`(?:le |ce )?week ?end (?:${NEXTF})|next week ?end|(?:نهايه الاسبوع|الويكاند) ${NEXTA}`), () => 'next_weekend');
-  take(re('(?:le |ce |this |the |f |au |had )?week ?end|نهايه الاسبوع|هاد الويكاند|الويكاند'), () => (future || dow(today) === 6 || dow(today) === 0 ? 'this_weekend' : { key: 'last_weekend', soft: true }));
+  if (!future) take(re('(?:on |les |le |f |fi |every |chaque |tous les |pendant les |during )?(?:the )?week ?ends|(?:on|chaque|every|kol|koul|tous les) week ?end|(?:ف|في )?(?:ال)?(?:ويكاندات|نهايات الاسبوع)'), () => ({ key: 'last_8_weekends', habit: true }));
+  take(re('(?:le |ce |this |the |f |au |had )?week ?end|نهايه الاسبوع|هاد الويكاند|(?:ف|فال|ف ال|ال)?ويكاند'), () => (future || dow(today) === 6 || dow(today) === 0 ? 'this_weekend' : { key: 'last_weekend', soft: true }));
 
   /* Un jour de la semaine : dernier, prochain, ou l'habitude (« le samedi », « on Saturdays »). */
   take(re(`(?:le |nhar |نهار |يوم )?(${wdAll}) (?:${LASTF}|${LASTZ}|${LASTA})`), (_, w) => { const k = idx(DAYW, w); return k < 0 ? null : { key: `last_${WD[k]}`, wd: k, before: true }; });
@@ -115,9 +116,13 @@ export function when(text, today, { future = false } = {}) {
   /* « مبيعات يوم الثلاثاء » : mardi dernier. L'habitude se dit autrement : « كل ثلاثاء », « ايام الثلاثاء », « شحال كنبيعو نهار السبت ». */
   if (!/ (?:ka[a-z]\w+|ta[nyt]\w+|dima|daym\w*|3ada\w*|koll?|a7san|a7sen|afdal|mo3addal\w*|معدل|شمن|اشمن|achmen|ach?mn|ك[نتي]\S+|عاده\S*|غالبا|دايما|كل|معدل\S*|متوسط\S*|افضل|احسن|اضعف|اسوا) /.test(` ${s} `)) take(re(`(?:يوم|نهار|nhar|on(?= \\S+day(?!s))) (${wdAll})`), (_, w) => { const k = idx(DAYW, w); return k < 0 ? null : { key: future ? `next_${WD[k]}` : dow(today) === k ? 'today' : `last_${WD[k]}`, wd: k, soft: true }; });
   take(re(`(?:le|les|chaque|tous les|mes|on|every|each|f|nhar|kol|كل|نهار|ايام|يوم) (${wdAll})|(sundays|mondays|tuesdays|wednesdays|thursdays|fridays|saturdays|dimanches|lundis|mardis|mercredis|jeudis|vendredis|samedis)`), (_, a, b) => { const k = idx(DAYW, a || b); return k < 0 ? null : { key: future ? `next_${WD[k]}` : `last_8_${WD[k]}s`, wd: k, habit: true }; });
+  /* « جاب من التلات », « ch7al dkhel mn tlata » : de mardi à aujourd'hui. « من الاثنين حتى الجمعة » est une autre phrase. */
+  if (!future && !/(?:kter|ktar|9ell|7sen|a7san|اكثر|كتر|اقل|قل|احسن|حسن) (?:\S+ )?(?:mn|men|من)/.test(s)) take(re(`(?:mn|men|من) (?:nhar |نهار |يوم )?(${wdAll})(?= *(?:\\?|؟|$|l ?daba|l ?db|لدابا|لليوم|ل دابا))`), (_, w) => { const k = idx(DAYW, w); if (k < 0) return null; const n = (dow(today) - k + 7) % 7 || 7; return { key: `${add(today, -n)}..${today}`, wd: k, named: true }; });
   take(re(`(?:ce |this |had |هاد |هذا )?(${wdAll})`), (g, w) => { const k = idx(DAYW, w); return k < 0 || /^(tlat|sbt|7ed|تلات)$/.test(w) ? null : { key: future ? `next_${WD[k]}` : dow(today) === k ? 'today' : `last_${WD[k]}`, wd: k, soft: true }; });
 
   /* Hier, aujourd'hui, demain, le mois, l'année. */
+  /* « since ramadan » : du ramadan à aujourd'hui */
+  take(re('(?:depuis|since|mnd|منذ|مند) (?:le |the |chhr |chher |شهر )?(?:debut (?:de |du )?|fin (?:de |du )?|end of |start of )?(?:ramadan|ramadane|ramdan|رمضان)'), (g) => { const p = period('ramadan', today); return p && p.to < today ? `${/fin|end/.test(g) ? add(p.to, 1) : p.from}..${today}` : null; });
   take(re('(?:le |pendant (?:le )?|during |f |au |l |في |ف|خلال )?(?:mois (?:de |du )?)?(?:ramadan|ramadane|ramdan|رمضان)(?: (20\\d\\d)| (?:de |of )?(?:cette annee|this year)| dernier| (?:ديال |ف|في )?(?:هاد العام|هذا العام|هذه السنه))?'), (_, yy) => ({ key: yy ? `ramadan_${yy}` : 'ramadan', ramadan: true }));
   take(re('avant hier|the day before yesterday|day before yesterday|wel lbare7|wlbare7|اول امس|ول البارح|لبارح لاول'), () => add(today, -2));
   take(re('apres demain|the day after tomorrow|day after tomorrow|b3d ghda|بعد غد|بعد غدا|من بعد غدا'), () => add(today, 2));

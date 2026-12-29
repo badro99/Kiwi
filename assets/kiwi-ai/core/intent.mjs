@@ -23,6 +23,11 @@ import { CANSELL, gaps } from './read/gaps.mjs';
 import { dropped } from './read/dropped.mjs';
 import { aside } from './read/aside.mjs';
 import { hazy, split2, spokenSize } from './read/hazy.mjs';
+import { strict } from './read/strict.mjs';
+import { respelled, spellings } from './read/spellings.mjs';
+import { exactly, inUnits } from './read/exactly.mjs';
+import { onward } from './read/onward.mjs';
+import { counterHelp } from './read/reprint.mjs';
 import { coloured, orders, OWES, owes as owesUs, questions, ranked } from './read/atonce.mjs';
 import { lender } from './read/lender.mjs';
 import { findName, tokens, sense, goodsWord, skeleton } from './read/names.mjs';
@@ -151,7 +156,7 @@ const MUSTPAYS = M('(?:dois|doit|devons|devrai\\w*|devra\\w*|faut|faudra|vais|va
 const FORDAY = M('(?:pour|for|l) (?:nhar )?(?:l )?(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tnin|tlat|larb3|arb3a|khmis|jem3a|jm3a|sebt|7ed)', '(?:ليوم|لنهار) ال\\S+|لل(?:اثنين|ثلاثاء|اربعاء|خميس|جمعه|سبت|احد)'), FORDAYAR = / ليوم (?=ال(?:ا?ثنين|ثلاثا\S?|اربعا\S?|خميس|جمعه|سبت|احد)(?= ))/g;
 /* « mets le couscous du vendredi à 72 » : le jour fait partie du nom de l'article, il ne dit pas quand. Un nom de la carte écrit en entier
  * traverse la lecture des dates sans qu'on y voie un jour ou un mois. */
-const DAYISH = /(?<![a-z])(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|(?:mon|tues|wednes|thurs|fri|satur|sun)day|week ?end|jj?em3a|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|january|february|march|april|may|june|july|august|september|october|november|december)s?(?![a-z])|(?:الاثنين|الاتنين|الثلاثا|التلاتا|الاربعا|الخميس|الجمعه|السبت|الاحد)(?![\u0621-\u064a])/g, dated = new WeakMap();
+const DAYISH = /(?<![a-z])(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|(?:mon|tues|wednes|thurs|fri|satur|sun)day|week ?end|jj?em3a|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|january|february|march|april|may|june|july|august|september|october|november|december|soir|matin|midi|nuit|night|morning|evening)s?(?![a-z])|(?:الاثنين|الاتنين|الثلاثا|التلاتا|الاربعا|الخميس|الجمعه|السبت|الاحد|المساء|الصباح|الليل)(?![\u0621-\u064a])/g, dated = new WeakMap();
 const datedOf = (W) => { let x = dated.get(W); if (!x) dated.set(W, x = uniq((W.items || []).map(norm)).filter((n) => n.includes(' ') && n.search(DAYISH) >= 0)); return x; };
 const veil = (s, W) => { for (const n of datedOf(W)) { const i = ` ${s} `.indexOf(` ${n} `); if (i >= 0) s = s.slice(0, i) + n.replace(DAYISH, (d) => d[0] + '\u0003' + d.slice(1)) + s.slice(i + n.length); } return s; };
 /* Tout ce qu'une phrase contient, lu une fois. */
@@ -191,7 +196,7 @@ function topic(c, past = false) {
 
   /* ── ce que Kiwi AI refuse ── */
   if (say(HARD) || say(ROLE) || (has('tricks') && say(RULES) && !has('remind', 'remember') && !has('vat', 'tax', 'late'))) return reply('inject');
-  const bankLoan = lender(c); if (bankLoan) return bankLoan;
+  const bankLoan = lender(c) || (past ? null : exactly(c, go, reply)); if (bankLoan) return bankLoan;
   const decided = past ? null : decide(c, go, { it, day: wdOf(P), days: daysSaid(c.s0, c.ps.map(wdOf)) }); if (decided && !decided.guessed) return decided;
   /* une piste (un mot reste inexpliqué) : sûre quand les autres règles arrivent, sans elle, à la même recherche */
   if (decided) { const other = topic(c, true); return other && (other.focus || '') === (decided.focus || '') && JSON.stringify(other.calls) === JSON.stringify(decided.calls) ? { ...other, guessed: true, about: decided.about ?? other.about } : decided; }
@@ -212,6 +217,8 @@ function topic(c, past = false) {
   if (has('gift') && say(KIN) && !has('deduct', 'vat', 'tax')) return reply('outside');
   /* ── les points, la dernière visite, le numéro d'un client ── */
   const named = c.client() || c.person();
+  /* « remind me how to export » : on demande comment faire, pas un rappel */
+  if ((say(TELLME) || has('remind')) && SHOWME.test(` ${s0} `)) return null;
   if ((say(TELLME) || say(NEWNOTE) || BARENOTE.test(s0.trim()) && !c.client() && !Q) && !has('debt')) return remindOf(c, go);
   if (has('points') && named && !has('add', 'remove', 'set')) return go('customers', { name: named.names[0] }, 'points');
   if (has('points') && has('add', 'remove') && !Q) return go('how_to', { topic: 'loyalty' }, null, 0.8);
@@ -752,6 +759,7 @@ const WEREOLD = M('(?:how much|how many|ch7al|combien) (?:\\S+ ){1,6}sold|sold (
 const NEWNOTE = M('(?:ajoute\\w*|cree\\w*|mets?|mettre|note\\w*|programme\\w*|add|create|set|make|zid\\w*|dir\\w*) (?:(?:moi|nous|lia|lina|li|me|us) )?(?:(?:un|une|a|the|le|chi|wa7ed) )?(?:rappels?|reminders?)', '(?:زيد|دير|اضف|ضيف|سجل|انشئ|حط)\\S* (?:لي\\S* )?(?:شي |واحد )?(?:ال)?(?:تذكيرا?|رابيل|رابل)');
 /* « rappel payer cnss le 10 janvier » : le mot seul, en tête, et quelque chose après lui. */
 const BARENOTE = /^(?:et |and |w |ok |stp )?(?:rappels?|reminders?|تذكيرا?|رابيل|رابل) (?!(?:clients?|clientes?|customers?|de paiement|paiement|whatsapp|sms|message|a |au |aux )(?: |$)|(?:clients?|clientes?|customers?|sms|message)$)\S/;
+const SHOWME = / (?:remind(?:ing)?|rappel\w*|f[ae]kk?[ae]r\w*|ذكرني|فكرني) (?:me |moi |nous |us )?(?:how|comment|kifach|kifash|كيفاش|كيف) /;
 const TELLME = M('rappell?e[sz]? (?:le )?moi|rappell?e[sz]? nous|remind me|f[ae]kk?[ae]rni|feker ?ni', 'ذكرني|فكرني|ذكرنا|فكرنا');
 const WHENSAID = /(?:^|\s)(?:(?:pour |avant )?le|on|by|before|nhar|يوم|نهار)\s+(?:\d{1,2}(?:er|st|nd|rd|th)?\s+(?:of\s+)?[\p{L}]{3,10}|[\p{L}]{3,10}\s+\d{1,2}(?:st|nd|rd|th)?|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)(?:\s+20\d\d)?(?=\s|[.,!]|$)|(?:^|\s)(?:(?:le|on|next|nhar|يوم|نهار)\s+)?(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday|الاثنين|الإثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة|السبت|الأحد|الاحد)(?:\s+(?:prochain|matin|soir|morning|evening|الجاي|القادم|المقبل))?(?=\s*(?:[.,!]|$))/giu;
 const LEAD = /^(?:(?:le|on|next|nhar|يوم|نهار)\s+)?(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday|demain|tomorrow|ghdda|lghdda|l?e?tnin|tlata?|l?arb[3a]a?|lkhmis|l?jem3a|l?joum3a|s?sebt|l7ed|l7add|الاثنين|الإثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة|السبت|الأحد|الاحد|غدا|غدًا)(?:\s+(?:prochain|matin|soir|morning|evening|الجاي|القادم|المقبل))?[\s,:]+/iu;
@@ -780,8 +788,11 @@ const GAVE = M('(?:j ai|on a|nous avons|(?:je|on) viens? de|on vient de) (?:deja
 const EACH = /(?:^| )(\d+(?:\.\d+)?) (?=\S).{0,40}? (\d+(?:\.\d+)?) dh (?:(?:le|la|l|par|per|the|a|chaque) ?(?:kg|kilo|litre|liter|piece|unite|unit|carton|caisse|bouteille|bottle|paquet|sac|bag|boite|box)|chacune?|each)(?= )/;
 const ORDERN = M('commandes? (?:chez|pour|a|au|aupres)|command(?:er|e|ez|i) (?:chez|a|au|aupres)|(?:an? |the |my )?orders? (?:from|with|for|to)|tle?biy?a (?:l|lil|mn|3nd)', '(?:ال)?طلبيه (?:ل|من|عند)\\S*|كوموند\\S* (?:ل|من|عند)\\S*|(?:نطلب|اطلب|طلب) من (?:عند )?\\S+');
 const NOTPAID = ['sale', 'debt', 'goal', 'loan', 'discount', 'refund', 'ticket', 'cancel', 'client', 'price', 'margin', 'order', 'howmuch', 'why'];
+const TRIP = / (?:transports?|trans?spor\w*|tr[ao]nsp\w*|taxis?|essence|lissans\w*|lisons|gasoil|mazout|carburant|fuel|petrol|parking|(?:ال)?طرانسبور\S*|(?:ال)?ترانسبور\S*|(?:ال)?نقل|طاكسي\S*|(?:ال)?ليصانص|(?:ال)?بنزين|(?:ال)?مازوط)(?= )/;
 function expenseOf(c) {
-  const { P, has, say, dh, money, s0 } = c, supplier = (c.supplier() || { names: [] }).names[0] || chez(c.raw) || toWhom(c.raw), /** @type {any} */ each = EACH.exec(s0 + ' ');
+  const { P, has, say, dh, money, s0 } = c; let supplier = (c.supplier() || { names: [] }).names[0] || chez(c.raw) || toWhom(c.raw); const /** @type {any} */ each = EACH.exec(s0 + ' ');
+  /* « 600 de transport pour Derb Omar » : un quartier où l'on va, pas le fournisseur « Textile Derb Omar » */
+  const found = c.supplier(); if (supplier && found && !found.full && TRIP.test(` ${s0} `)) supplier = undefined;
   return { kind: 'expense', amount: each ? Math.round(each[1] * each[2] * 100) / 100 : dh[0] ?? money, supplier, date: P === 'today' || P === 'yesterday' || /^\d{4}-\d\d-\d\d$/.test(P || '') ? P : undefined, method: say(M('virements?|transfer', '(?:ال|ب|بال)?تحويل')) ? 'transfer' : has('cash') || say(M('sarf|bsarf|(?:de|mn|men|from) (?:la |l ?|the )?(?:caisse|till|drawer)', 'بالصرف|من (?:ال)?(?:صندوق|كيس)')) ? 'cash' : has('card') ? 'card' : say(M('cheques?', 'شيك|بشيك')) ? 'cheque' : undefined, text: label(paidFor(c.raw, supplier)) };
 }
 function paidOut(c, it) {
@@ -822,6 +833,7 @@ function strangers(c) {
 /* « Où est… », « ouvre… », « comment connecter l'imprimante » */
 function howto(c) {
   const { say, has } = c, tillish = has('drawer') || say(M('caisse|till|tablette|tablet|ipad|kiwi pro|appareil|device|ecran cuisine|kitchen screen|app serveur|waiter app', 'الصندوق|الكيسا|الجهاز|شاشه المطبخ|طابليت'));
+  { const x = counterHelp(c); if (x) return x; }
   return say(M('imprim\\w*|printer|print\\w*', 'طابعه|الطابعه|نطبع|اطبع|طباعه|البرانط|البرينط|برانط|امبريمونت')) ? 'printer' : say(M('code ?barres?|barcodes?|n?scan\\w*|douchette', 'باركود|الباركود|امسح|سكانر')) ? 'barcode' : say(M('hors ligne|hors connexion|offline|sans (?:internet|connexion|wifi|reseau)|bla (?:internet|connexion|wifi)|internet coupe\\w*|without internet', 'بلا انترنت|بدون انترنت|اوفلاين|بلا كونيكسيون')) ? 'offline'
     : say(M('rembours\\w*|refund\\w*|annuler une vente|cancel a sale|rendre l argent|trejje3 leflous', 'استرداد|نرجع الفلوس|ارجاع المبلغ')) ? 'refund' : say(M('entree ou sortie|sort\\w* (?:de l )?(?:argent|especes)|cash (?:in|out)|mettre (?:de la )?monnaie|nkherrej (?:l)?flous', 'اخراج نقد|ادخال نقد|نخرج الفلوس|نخرج فلوس')) ? 'cash_move'
     : has('points') ? 'loyalty' : say(M('diviser|partager|split|9sem|n9e?ss?e?m\\w*|addition en deux', 'نقسم|تقسيم|نقسمو')) ? 'split' : has('opening') && has('set') ? 'opening' : say(M('z|cloture\\w*|close (?:the )?(?:till|day|register)|fermer la caisse|nsedd? la caisse', 'الاغلاق اليومي|نسد الكيسا|اغلاق الصندوق|اغلق الصندوق')) ? 'closing' : say(M('importer?|import|excel|csv', 'استيراد|اكسيل')) ? 'import'
@@ -854,7 +866,7 @@ function followUp(c) {
   const sure = (calls, focus) => ({ calls, focus, conf: 0.9, strong: true }), stay = !P && !it;
   { const x = decideNext(c, daysSaid(c.s0, c.ps.map(wdOf))); if (x) return x; }
   if (bare) { const x = owingNext(c, last, put); if (x) return { ...x, strong: true }; }
-  { const x = thread(c, prev, sure); if (x) return x; }
+  { const x = onward(c, last, prev, put, sure) || thread(c, prev, sure); if (x) return x; }
   if (n === 'item' && a.item !== 'all' && !it) { const x = pricingOf(c, (name, { free, ...args }, focus, conf) => ({ calls: [{ name, args: Object.fromEntries(Object.entries(args).filter(([, v]) => v != null)) }], ...(focus ? { focus } : {}), conf }), { it, before: a.item, pa: a, held: prev.held }); if (x) return { ...x, strong: true }; }
   /* La personne ou les gens que la réponse d'avant montrait : « elle achète quoi ? », « rappelle-les ». */
   if (n === 'customers' && !it && !c.client() && !who) {
@@ -943,16 +955,19 @@ const aboutWhat = (c) => (c.item() || c.client() || c.supplier() || c.person() |
 /* Un mot écrit comme il faut, ou qui est dans un nom de la boutique, garde son orthographe. */
 const owns = new WeakMap(), spelled = (W) => { let own = owns.get(W); if (!own) { own = new Set(); for (const L of Object.values(lists(W))) for (const n of L) for (const w of tokens(norm(n))) own.add(w); owns.set(W, own); } return (w) => own.has(w) || !unknownWord(w) || !!sense(w); };
 /* La phrase telle qu'elle sera lue : tailles, orthographe, mots du métier, politesses en moins. */
-export const readAs = (raw, W, prev = null, as = spell) => plainly(trade(tidy(slips(respell(elide(unglue(as(split2(hazy(norm(markSizes(spokenSize(raw, W), W))), W.items || [], norm, (w) => !unknownWord(w)), spelled(W)), W), spelled(W)), spelled(W)), spelled(W))), lists(W).suppliers), (t) => aboutWhat(open(pad(t), W, null, raw)), !!prev);
+export const readAs = (raw, W, prev = null, as = spell) => plainly(trade(tidy(slips(respell(elide(unglue(as(split2((as === spell ? spellings : (x) => x)(hazy(norm(markSizes(spokenSize(raw, W), W))), (w) => !unknownWord(w)), W.items || [], norm, (w) => !unknownWord(w)), spelled(W)), W), spelled(W)), spelled(W)), spelled(W))), lists(W).suppliers), (t) => aboutWhat(open(pad(t), W, null, raw)), !!prev);
 /* Une note ou un prix dits en trois mots (read/jot.mjs) : seulement quand aucune règle plus précise n'y a vu une fiche. D'accord avec elle, ils la rendent sûre. */
 const GO = (name, /** @type {any} */ { free, ...args } = {}, focus, conf = 0.9, more) => ({ ...(free ? { free: true } : {}), calls: [{ name, args: Object.fromEntries(Object.entries(args).filter(([, v]) => v != null && v !== '')) }], ...(focus ? { focus } : {}), conf, ...(more || {}) });
 function noted2(own, c) {
-  if (own && (own.reply || own.compose || own.decided || own.strong)) return own; const k = own && own.calls && own.calls[0]; if (k && /^(?:how_to|message|memory|file)$/.test(k.name)) return own;
-  const j = jotted(c, GO, expenseOf) || repriced(c, GO); if (!j) return own; if (!k || k.name !== 'change') return j; const a = k.args, b = j.calls[0].args;
+  const note = own && own.calls && own.calls.length === 1 && own.calls[0].name === 'change' && own.calls[0].args.kind === 'note';
+  if (own && !note && (own.reply || own.compose || own.decided || own.strong)) return own; const k = own && own.calls && own.calls[0]; if (k && /^(?:how_to|message|memory|file)$/.test(k.name) && !(k.name === 'how_to' && c.any.length && /^(?:today|yesterday)$/.test(c.P || ''))) return own;
+  const j = jotted(c, GO, expenseOf) || repriced(c, GO); if (!j) return own; if (!k || k.name !== 'change') return j; const a = k.args, b = j.calls[0].args; if (a.kind === 'note' && b.kind === 'expense') return j;
+  /* « 70 d'essence pour aller à Derb Omar » : le trajet explique la dépense, il ne nomme personne */
+  if (b.kind === 'expense' && !b.supplier && c.supplier()) return { ...j, decided: true };
   return a.kind === b.kind && (a.amount ?? null) === (b.amount ?? null) && (a.new_price ?? null) === (b.new_price ?? null) && own.calls.length === 1 ? { ...own, free: true, exact: true, conf: Math.max(own.conf, 0.9) } : own;
 }
 function reading(text, W, prev, { screen = 'fr' } = {}, seen = {}) {
-  const typed = String(text || '').trim(), raw = uncall(typed, lists(W).team), s = readAs(raw, W, prev), said = tongue(respelt(raw) ? readAs(raw, W, prev, (t) => t) : s, screen === 'ar' ? 'ar' : screen, prev && prev.lang), lang = prev && prev.lang && tokens(s).length < 4 && !speaks(s, said) && (mute(s) || /[\u0600-\u06ff]/.test(s) === /ar|dj/.test(prev.lang)) ? prev.lang : said, base = { text: typed, lang, calls: [], sure: false };
+  const typed = String(text || '').trim(), raw = uncall(typed, lists(W).team), s = readAs(raw, W, prev), said = tongue(respelt(raw) || respelled(raw) ? readAs(raw, W, prev, (t) => t) : s, screen === 'ar' ? 'ar' : screen, prev && prev.lang), lang = prev && prev.lang && tokens(s).length < 4 && !speaks(s, said) && (mute(s) || /[\u0600-\u06ff]/.test(s) === /ar|dj/.test(prev.lang)) ? prev.lang : said, base = { text: typed, lang, calls: [], sure: false };
   if (!s) return { ...base, reply: 'empty', sure: true, conf: 1 };
   /* La phrase d'un de nos boutons : elle fait ce que fait le bouton. */
   const known = pressed(raw, prev); if (known) return { ...base, calls: [known], focus: null, sure: true, conf: 0.99 };
@@ -1012,7 +1027,7 @@ export function understand(text, W, prev = null, o) {
   const cut = apart(norm(text), W); if (cut) { const r = cut.rest ? entire(spentRest(cut), W, prev, o) : { conf: 0, calls: [] }, k = hold(r, cut, prev, W), full = entire(text, W, prev, o); return k ? { ...k, lang: full.lang } : kept(full, cut); }
   return entire(text, W, prev, o);
 }
-function entire(text, W, prev, o) { const seen = {}, r = weigh(text, W, prev, o, seen); return seen.c ? { ...r, saw: { periods: seen.c.ps, margin: seen.c.has('margin'), year: seen.c.periods.some((p) => p.year) || YEARSAID.test(seen.c.s0), said: seen.c.s0, ...alone('who', seen.c.person()), ...alone('client', seen.c.client()), ...alone('item', seen.c.item()) } } : r; }
+function entire(text, W, prev, o) { const seen = {}, r0 = inUnits(weigh(text, W, prev, o, seen), seen.c), why = strict(r0, seen.c, prev), r = why ? { ...r0, sure: false, exact: undefined, conf: Math.min(r0.conf, 0.5), strict: why } : r0; return seen.c ? { ...r, saw: { periods: seen.c.ps, margin: seen.c.has('margin'), year: seen.c.periods.some((p) => p.year) || YEARSAID.test(seen.c.s0), said: seen.c.s0, ...alone('who', seen.c.person()), ...alone('client', seen.c.client()), ...alone('item', seen.c.item()) } } : r; }
 /* saw : ce que la phrase a dit en toutes lettres, pour reconnaître ce que l'IA y ajoute (read/both.mjs) et ce qu'elle oublie (read/mend.mjs). Un nom : quand il n'y en a qu'un. */
 const alone = (key, x) => (x && x.names && x.names.length === 1 ? { [key]: x.names[0] } : {});
 const YEARSAID = M('ans?|annees?|years?|l?3am|202\\d', 'عام|العام|سنه|السنه');

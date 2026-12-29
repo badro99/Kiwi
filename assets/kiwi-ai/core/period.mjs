@@ -56,6 +56,8 @@ function read(text, today, { ramadan = RAMADAN, whole = false, begin = null } = 
     else { let d = add(today, -1); while (dow(d) !== w) d = add(d, -1); for (let i = n - 1; i >= 0; i--) out.push(add(d, -7 * i)); }
     return P(out[0], out[out.length - 1], s, out.length > 1 ? out : undefined);
   }
+  /* « les week-ends » : les samedis et les dimanches des dernières semaines */
+  if ((x = /^last_(\d{1,2})_weekends$/.exec(s))) { const n = Math.max(1, Math.min(12, +x[1])), sat = add(monday(today), -2), out = []; for (let i = n - 1; i >= 0; i--) out.push(add(sat, -7 * i), add(sat, 1 - 7 * i)); return P(out[0], out[out.length - 1], s, out); }
   const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(at(d)) && iso(at(d)) === d;
   if ((x = /^(\d{4})-?q([1-4])$/.exec(s))) return P(...clip(quarter(+x[1], +x[2])));
   if (/^\d{4}$/.test(s)) return P(...clip([s + '-01-01', s + '-12-31']));
@@ -87,7 +89,7 @@ export function against(p, today, kind = 'previous') {
     const back = (d) => { const v = +d.slice(0, 4) - 1 + d.slice(4); return v.endsWith('02-29') ? v.slice(0, 8) + '28' : v; };
     return P(back(p.from), whole && p.to === monthEnd(p.to.slice(0, 7)) ? monthEnd(back(p.from).slice(0, 7)) : back(p.to));
   }
-  if (p.days) return P(add(p.days[0], -7 * p.days.length), add(p.days[p.days.length - 1], -7 * p.days.length), p.days.map((d) => add(d, -7 * p.days.length)));
+  if (p.days) { const back7 = -7 * (/_weekends$/.test(p.key || '') ? p.days.length / 2 : p.days.length), D = p.days.map((d) => add(d, back7)); return P(D[0], D[D.length - 1], D); }
   if (whole) { const k = addMonth(p.from.slice(0, 7), -1), end = monthEnd(k); return P(k + '-01', p.to === monthEnd(p.to.slice(0, 7)) || +p.to.slice(8) > +end.slice(8) ? end : k + p.to.slice(7)); }
   if (few) return P(add(p.from, -7), add(p.to, -7));
   return P(add(p.from, -n), add(p.from, -1));
@@ -114,6 +116,8 @@ export function dayName(d, lang = 'fr', { week = true, year = false } = {}) {
 export const quarterName = (y, k, lang = 'fr') => (lang === 'en' ? `Q${k} ${y}` : lang === 'ar' ? `الفصل ${['الأول', 'الثاني', 'الثالث', 'الرابع'][k - 1]} ${y}` : `${k}${k === 1 ? 'er' : 'e'} trimestre ${y}`);
 /* « les 8 derniers samedis », « les 8 samedis d'avant », « les 3 prochains lundis ». */
 function weekly(days, today, lang) {
+  const pairs = days.length > 3 && days.length % 2 === 0 && days.every((d, i) => dow(d) === (i % 2 ? 0 : 6) && (i < 2 || d === add(days[i - 2], 7)));
+  if (pairs) { const k = days.length / 2, old = days[days.length - 1] < add(today, -8); return { fr: old ? `les ${k} week-ends d’avant` : `les ${k} derniers week-ends`, en: old ? `the ${k} weekends before` : `the last ${k} weekends`, ar: old ? `نهايات الأسبوع الـ${k} التي قبلها` : `آخر ${k} نهايات أسبوع` }[lang]; }
   const n = days.length, w = dow(days[0]); if (n < 2 || !days.every((d, i) => !i || d === add(days[i - 1], 7))) return null;
   const next = days[0] >= today, old = days[n - 1] < add(today, -7), x = DAYS[lang][w], bare = lang === 'ar' ? x.replace(/^ال/, '') : x;
   if (lang === 'fr') return next ? `les ${n} prochains ${x}s` : old ? `les ${n} ${x}s d’avant` : `les ${n} derniers ${x}s`;

@@ -33,9 +33,9 @@ export async function wages(shop, month) {
 
 /* Les ventes sans la TVA, rayon par rayon : un plat à 10 % et une boisson à 20 % ne se divisent pas pareil. */
 export async function netSales(shop, from, to) {
-  const vat = await vatOf(shop), L = group(await shop.lines({ from, to, by: 'cat' })), T = (await shop.tickets({ from, to })).reduce((t, r) => ({ pos: t.pos + r.pos, neg: t.neg + r.neg }), { pos: 0, neg: 0 }), ttc = net(T);
+  const vat = await vatOf(shop), L = group(await shop.lines({ from, to, by: 'cat' })), T = (await shop.tickets({ from, to })).reduce((t, r) => ({ pos: t.pos + r.pos, neg: t.neg + r.neg, n: t.n + (r.n || 0) }), { pos: 0, neg: 0, n: 0 }), ttc = net(T);
   const lineTtc = L.reduce((t, x) => t + x.net, 0) || 1, htShare = L.reduce((t, x) => t + vat.ht(x.net, x.k, to), 0) / lineTtc, sales = ttc * (L.length ? htShare : 1 / (1 + (vat.rate || 0) / 100));
-  return { L, ttc, lineTtc, sales };
+  return { L, ttc, lineTtc, sales, tickets: T.n };
 }
 /* L'équipe, ses charges d'employeur, et tout le reste sauf la marchandise, sur une période. Les charges de l'employeur manquent presque
  * toujours dans Mes charges : on les ajoute, et on le dit. */
@@ -47,11 +47,11 @@ async function running(shop, from, to) {
 }
 /* Le résultat d'une période : ventes sans TVA - marchandise - équipe - charges - autres dépenses. */
 export async function result(shop, from, to) {
-  const { L, ttc, lineTtc, sales } = await netSales(shop, from, to);
+  const { L, ttc, lineTtc, sales, tickets } = await netSales(shop, from, to);
   const costedTtc = L.reduce((t, x) => t + x.costed, 0), cost = L.reduce((t, x) => t + x.cost, 0), known = costedTtc / lineTtc, cogs = known > 0.5 ? cost / known : cost;
   const { o, staff, extra, other } = await running(shop, from, to), by = Object.fromEntries(o.list.map((x) => [x.cat, x.cents]));
   const total = other.reduce((t, x) => t + x.cents, 0) + staff + extra;
-  return { ttc, sales, vat: ttc - sales, cogs, known, staff, extra, other, by, total, profit: sales - cogs - total, extras: o.extras };
+  return { ttc, tickets, sales, vat: ttc - sales, cogs, known, staff, extra, other, by, total, profit: sales - cogs - total, extras: o.extras };
 }
 /* « et si le loyer passe à 16 000 ? » : une charge du mois, son nouveau montant, et ce que cela change au résultat et aux ventes qu'il faut. */
 export const PARTS = { staff: (r) => r.staff + r.extra, goods: (r) => r.cogs }, SHARED = ['staff', 'goods', 'repairs', 'packaging', 'transport'];   // ce qu'on peut rapporter aux ventes, sans « et si »
@@ -75,7 +75,7 @@ export async function profit(shop, a = {}, lang = 'fr') {
   const r = await result(shop, p.from, p.to), days = list(p.from, p.to).length, big = await oneOffs(shop, p.from, p.to, r), paid = (((await shop.team()) || {}).members || []).filter((m) => m.pay > 0 || m.hourly > 0).length;
   const fixedMonthly = (r.staff + r.extra + (r.total - r.staff - r.extra - big.reduce((t, x) => t + x.amount * 100, 0))) / days * 30.4, rate = r.sales > 0 ? (r.sales - r.cogs) / r.sales : 0, beHt = rate > 0 ? fixedMonthly / 30.4 / rate : 0, factor = r.sales > 0 ? r.ttc / r.sales : 1;
   const spend = [{ name: 'goods', amount: mad(r.cogs) }, { name: 'staff_pay', amount: mad(r.staff) }, ...(r.extra ? [{ name: 'employer_social_charges_estimate', amount: mad(r.extra) }] : []), ...r.other.map((x) => ({ name: x.cat, amount: mad(x.cents) }))].filter((x) => x.amount > 0).sort((x, y) => y.amount - x.amount);
-  const /** @type {any} */ facts = { period: periodName(p, shop.today, lang), in_progress: p.live || undefined, sales_with_vat: mad(r.ttc), ...(r.vat > 1 ? { vat_inside: mad(r.vat) } : {}), sales_without_vat: mad(r.sales), cost_of_goods: mad(r.cogs), gross_margin: mad(r.sales - r.cogs), gross_margin_pct: r1(rate * 100), costs: spend.filter((x) => x.name !== 'goods'), total_costs_besides_goods: mad(r.total), ...(r.staff > 0 && paid ? { people_paid: paid } : {}), result_before_income_tax: mad(r.profit), result_pct_of_sales: r.sales ? r1(r.profit / r.sales * 100) : null, biggest_cost: spend[0], ...(big.length ? { one_off_purchases_included: big, result_without_one_off: mad(r.profit + big.reduce((t, x) => t + x.amount * 100, 0)) } : {}), break_even_sales_per_day_with_vat: mad(beHt * factor), average_sales_per_day_with_vat: mad(r.ttc / days), ...(r.known < 0.98 ? { cost_known_for_pct_of_sales: r1(r.known * 100) } : {}), missing: [...(r.staff ? [] : ['no salaries entered']), ...(r.other.length ? [] : ['no rent or bills entered']), ...(r.known < 0.5 ? ['most items have no cost price'] : [])] };
+  const /** @type {any} */ facts = { period: periodName(p, shop.today, lang), in_progress: p.live || undefined, sales_with_vat: mad(r.ttc), ...(r.vat > 1 ? { vat_inside: mad(r.vat) } : {}), sales_without_vat: mad(r.sales), cost_of_goods: mad(r.cogs), gross_margin: mad(r.sales - r.cogs), gross_margin_pct: r1(rate * 100), costs: spend.filter((x) => x.name !== 'goods'), total_costs_besides_goods: mad(r.total), ...(r.staff > 0 && paid ? { people_paid: paid } : {}), result_before_income_tax: mad(r.profit), result_pct_of_sales: r.sales ? r1(r.profit / r.sales * 100) : null, biggest_cost: spend[0], ...(big.length ? { one_off_purchases_included: big, result_without_one_off: mad(r.profit + big.reduce((t, x) => t + x.amount * 100, 0)) } : {}), break_even_sales_per_day_with_vat: mad(beHt * factor), average_sales_per_day_with_vat: mad(r.ttc / days), ...(r.tickets ? { average_ticket: mad(r.ttc / r.tickets) } : {}), ...(r.known < 0.98 ? { cost_known_for_pct_of_sales: r1(r.known * 100) } : {}), missing: [...(r.staff ? [] : ['no salaries entered']), ...(r.other.length ? [] : ['no rent or bills entered']), ...(r.known < 0.5 ? ['most items have no cost price'] : [])] };
   if (!facts.missing.length) delete facts.missing;
   if (p.live) { const end = await monthEndAt(shop, p, big.reduce((t, x) => t + x.amount * 100, 0)); if (end != null) facts.month_end_at_this_pace = end; }
   if (a.cost) { const c = PARTS[a.cost] ? PARTS[a.cost](r) : (r.other.find((x) => x.cat === a.cost) || {}).cents || 0; facts.cost_share = { cost: a.cost, amount: mad(c), pct_of_sales: r.sales > 0 ? r1(c / r.sales * 100) : null }; }
