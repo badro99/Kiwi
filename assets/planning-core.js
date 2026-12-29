@@ -306,16 +306,25 @@
     return new Date(stamp - mondayOffset * DAY_MS).toISOString().slice(0, 10);
   }
 
+  /* Une période d'ouverture en minutes. « 24:00 » est une vraie fermeture (hours.js
+   * l'écrit) que minutes() refuse : un magasin ouvert jusqu'à minuit, ou 24 h/24,
+   * passait pour fermé et chaque service y levait une alerte. */
+  function openingSpan(period) {
+    const from = minutes(period && (period.start || period.from));
+    const raw = period && (period.end || period.to);
+    let to = raw === "24:00" ? 1440 : minutes(raw);
+    if (from == null || to == null || from === to) return null;
+    if (to <= from) to += 1440;
+    return { start: from, end: to };
+  }
+
   /* Split the venue's real opening periods into a requested number of shifts.
    * A lunch closure is never turned into paid time: every generated shift
    * remains inside one recorded opening period. */
   function openingSlots(periods, count) {
     const spans = (Array.isArray(periods) ? periods : []).map((period) => {
-      const start = minutes(period && period.from);
-      let end = minutes(period && period.to);
-      if (start == null || end == null || start === end) return null;
-      if (end <= start) end += 1440;
-      return { start, end, duration:end - start };
+      const span = openingSpan(period);
+      return span && { start:span.start, end:span.end, duration:span.end - span.start };
     }).filter(Boolean);
     count = Math.max(1, Math.floor(Number(count) || 1));
     if (!spans.length) return { slots:[], error:"closed" };
@@ -343,7 +352,12 @@
   }
 
   function openingIntervals(day, periods) {
-    return (Array.isArray(periods) ? periods : []).map((period) => shiftInterval(day, { start:period && (period.start || period.from), end:period && (period.end || period.to) })).filter(Boolean);
+    const base = Date.parse(day + "T00:00:00Z");
+    return (Array.isArray(periods) ? periods : []).map((period) => {
+      const span = openingSpan(period);
+      /* Ouvert 24 h/24 : un service de nuit continue le lendemain sans sortir des horaires. */
+      return span && { start:base + span.start * 60000, end:base + (span.start === 0 && span.end === 1440 ? 2880 : span.end) * 60000 };
+    }).filter(Boolean);
   }
 
   /* Une fiche employé porte firstName/lastName — jamais `name`. Le repli sur

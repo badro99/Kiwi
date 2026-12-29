@@ -320,8 +320,8 @@
     "sha": "8c1728d96dcb2ec8"
   },
   "assets/caisse-accounting.js": {
-    "v": "123",
-    "sha": "b80e4c0346ddc3cb"
+    "v": "124",
+    "sha": "ae25621d7ec578d8"
   },
   "assets/caisse-app.js": {
     "v": "104",
@@ -364,12 +364,12 @@
     "sha": "a2545286af60a3c0"
   },
   "assets/caisse-lang-words.js": {
-    "v": "51",
-    "sha": "1eee4dc0caf0751a"
+    "v": "52",
+    "sha": "80bc954fd48b28d9"
   },
   "assets/caisse-lang.js": {
-    "v": "319",
-    "sha": "a5c5b863db223acc"
+    "v": "320",
+    "sha": "efa5dc2e801170ce"
   },
   "assets/caisse-link.js": {
     "v": "32",
@@ -416,8 +416,8 @@
     "sha": "9a026843c2f56b01"
   },
   "assets/caisse-pwa.js": {
-    "v": "689",
-    "sha": "44f749969a79909a"
+    "v": "690",
+    "sha": "b5681ffa30819f76"
   },
   "assets/caisse-refresh.js": {
     "v": "18",
@@ -788,8 +788,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "662",
-    "sha": "52a9818df0390441"
+    "v": "663",
+    "sha": "0a0f07969765ac95"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -872,16 +872,16 @@
     "sha": "eb02342d012f22ad"
   },
   "assets/day-report-conflicts.js": {
-    "v": "2",
-    "sha": "c280918a4865ae88"
+    "v": "3",
+    "sha": "369adfbcbcca32c1"
   },
   "assets/day-report-dash.js": {
-    "v": "74",
-    "sha": "a5b28fbeaa7645e3"
+    "v": "75",
+    "sha": "0fe2262d09c14aa4"
   },
   "assets/day-report-export.js": {
-    "v": "36",
-    "sha": "9af8a4776dfc9fd4"
+    "v": "37",
+    "sha": "f7e5a14a2a9c0248"
   },
   "assets/day-report-refused.js": {
     "v": "2",
@@ -892,8 +892,8 @@
     "sha": "a2109aa389e653f3"
   },
   "assets/day-report.js": {
-    "v": "82",
-    "sha": "2ccf587f18582343"
+    "v": "83",
+    "sha": "e16ad6c631d4cc94"
   },
   "assets/delivery-collect.js": {
     "v": "4",
@@ -1004,8 +1004,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "699",
-    "sha": "74ed7f95140838c7"
+    "v": "700",
+    "sha": "33a7bf53a0bae546"
   },
   "assets/employee-planning.js": {
     "v": "39",
@@ -1040,8 +1040,8 @@
     "sha": "43d0c87422fc61c2"
   },
   "assets/escpos.js": {
-    "v": "41",
-    "sha": "99a95d2a49b3a992"
+    "v": "42",
+    "sha": "6142dcf3e251dd9c"
   },
   "assets/exchange-queue.js": {
     "v": "2",
@@ -1708,7 +1708,7 @@
     "sha": "9eb78d1b03733361"
   },
   "assets/kiwi-ai/host.js": {
-    "v": "56",
+    "v": "57",
     "sha": "7efc6ad170e29e97"
   },
   "assets/kiwi-chime.js": {
@@ -1804,8 +1804,8 @@
     "sha": "d35ec858c772f626"
   },
   "assets/live-link.js": {
-    "v": "169",
-    "sha": "96beb2bd7870cdbe"
+    "v": "170",
+    "sha": "c227b6628367338a"
   },
   "assets/live-link/kept-ledger.js": {
     "v": "7",
@@ -2288,8 +2288,8 @@
     "sha": "942212ac3857d2a8"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "784",
-    "sha": "e5548385ab78607d"
+    "v": "785",
+    "sha": "839922a033f89dcd"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2336,8 +2336,8 @@
     "sha": "041bf2aefcbbf098"
   },
   "assets/planning-core.js": {
-    "v": "16",
-    "sha": "a6fcdb8a3ecdcceb"
+    "v": "17",
+    "sha": "13e2bd1be2b1d982"
   },
   "assets/planning-ui.css": {
     "v": "30",
@@ -3084,16 +3084,16 @@
     "sha": "7a261ea17ba2f9c2"
   },
   "assets/printer-bridge.js": {
-    "v": "133",
-    "sha": "573aa98e1b561590"
+    "v": "135",
+    "sha": "c711303bfa604543"
   },
   "assets/printer-health.js": {
     "v": "5",
     "sha": "a70226c28443f990"
   },
   "assets/printer/pairing-lang.js": {
-    "v": "38",
-    "sha": "a0150c2b223bb550"
+    "v": "39",
+    "sha": "70b1c331afe24227"
   },
   "assets/printer/pairing-ui.js": {
     "v": "22",
@@ -3584,8 +3584,8 @@
     "sha": "b0d1a0f6143148a9"
   },
   "assets/team.js": {
-    "v": "393",
-    "sha": "21de0a8748454752"
+    "v": "394",
+    "sha": "afbe4c84368d3a42"
   },
   "assets/team/access-rules.js": {
     "v": "14",
@@ -3624,8 +3624,8 @@
     "sha": "17b78c59aee1e9d7"
   },
   "assets/team/merge.js": {
-    "v": "4",
-    "sha": "6281b7cca368b9a8"
+    "v": "5",
+    "sha": "18d548444d4e4fb1"
   },
   "assets/team/pay-rule.js": {
     "v": "5",
@@ -3824,7 +3824,7 @@
     "sha": "6a9ea58471b088ee"
   },
   "assets/z-reconciliation.js": {
-    "v": "47",
-    "sha": "cc0e413085288dbf"
+    "v": "48",
+    "sha": "a276fcac74e2b595"
   }
 }

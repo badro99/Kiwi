@@ -1160,7 +1160,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
       /* Two open snapshots are normal progress, not an irreconcilable
          closure. Their expected/count values will be replaced by the more
          recent row selected by preferDrawer(). */
-      if (!old || (!old.closedAt && !r.closedAt)) return;
+      if (!old || (!old.closedAt && !r.closedAt) || [old, r].some(function (x) { return !x.closedAt && cashMetric(x, 'counted') == null; })) return;   /* ni fermé ni compté : la photo du service en cours, pas une clôture */
       if (num(old.closedAt) === num(r.closedAt) && String(old.closedBy || '') === String(r.closedBy || '') &&
           cashMetric(old, 'expected') === cashMetric(r, 'expected') &&
           cashMetric(old, 'counted') === cashMetric(r, 'counted') &&
@@ -1481,7 +1481,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
     /* classeur */
     save: save, load: load, list: list, days: days,
     storeSlug: storeSlug, isReal: isReal,
-    deliveryApart: deliveryApart,
+    deliveryApart: deliveryApart, /* l'écart compté aux passations, compris dans l'attendu : la ligne sans laquelle le tiroir ne s'additionne pas */ drawerGap: function (c) { return !c || c.expected == null ? 0 : round2(num(c.expected) - KiwiDayReportModel.expectedCash(num(c.opening), num(c.sales), num(c.tips), num(c.movesIn), num(c.movesOut), 0)); },
     /* serveur */
     push: push, pull: pull, flush: flush,
     subscribe: function (fn) { subs.add(fn); return function () { subs.delete(fn); }; },
