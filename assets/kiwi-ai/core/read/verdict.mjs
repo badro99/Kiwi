@@ -23,7 +23,7 @@ export function verdict(d) {
     case 'raise': return one('profit', MONTH, 'raise_pay', { amount: within(amount, 20, 20000), pct, who: d.all === true ? undefined : who, all: d.all === true, bonus: act === 'bonus' });
     case 'hire': return one('salary', { hire: true, net: within(amount, 1000, 60000), job: amount >= 1000 ? undefined : text(d.job) || who });
     case 'fire': return one('team', MONTH, 'cut');
-    case 'hours': return one('sales', { period: 'last_90_days', by: 'hour' }, 'close_hours', { kind: act === 'open' ? 'open' : 'close', hour });
+    case 'hours': return one('sales', { period: 'last_90_days', by: 'hour' }, 'close_hours', { kind: act === 'stay' || act === 'open' && hour != null && (hour < 5 || hour >= 20) ? 'stay' : act === 'open' ? 'open' : 'close', hour });
     case 'day': { const i = DAYS.indexOf(String(d.day || '').toLowerCase()); return one('sales', { period: 'last_90_days', by: 'weekday' }, 'open_day', i < 0 ? undefined : i); }
     case 'second_shop': return one('profit', MONTH, 'expand');
     case 'loan': return one('profit', MONTH, 'loan');
@@ -36,7 +36,7 @@ export function verdict(d) {
     case 'supplier': return one('supplier_prices', { item, supplier: item ? undefined : text(d.supplier) }, 'change_supplier', { one: !!(item || text(d.supplier)) });
     case 'prices_up': return item ? one('item', { item, price: pct ? undefined : amount, percent: pct }, amount || pct ? null : 'price') : pct ? one('item', { item: 'all', percent: pct }) : one('menu_review', { what: 'reprice' });
     case 'prices_down': return item ? one('item', { item, price: pct ? undefined : amount, percent: pct ? -pct : undefined }, amount || pct ? null : 'price') : pct ? one('item', { item: 'all', percent: -pct }) : one('profit', MONTH, 'lower_prices', {});
-    case 'too_high': { const cost = String(d.cost || '').toLowerCase(); return COSTED.split(' ').includes(cost) ? one('profit', MONTH, 'cost_high', { cost }) : cost ? null : one('profit', MONTH, 'save'); }
+    case 'too_high': { const L = COSTED.split(' '), cost = [d.cost, d.type, d.item, ...Object.keys(d)].map((x) => String(x || '').toLowerCase()).find((x) => L.includes(x)) || (d.cost || d.type ? '?' : ''); return L.includes(cost) ? one('profit', MONTH, 'cost_high', { cost }) : cost ? null : one('profit', MONTH, 'save'); }
     case 'save': return one('profit', MONTH, 'save');
     case 'clients': return one('customers', { what: 'lost' }, 'advice');
     case 'quiet_hours': return one('sales', { period: 'last_30_days', by: 'hour' }, 'fill_hours', { part: /^(?:morning|lunch|afternoon|evening)$/.test(String(d.part || '')) ? d.part : undefined });
@@ -46,7 +46,8 @@ export function verdict(d) {
 }
 
 /* « 12k », « 3 mille », « 2.000 » : le montant peut s'écrire autrement que dans la phrase, mais il doit y être. */
-const written = (v, said) => { const s = said.replace(/(\d)[ .,](?=\d{3}(?!\d))/g, '$1'); return new RegExp(`(?<![\\d.])${v}(?![\\d.]*\\d)`).test(s) || v % 1000 === 0 && new RegExp(`(?<![\\d.])${v / 1000} ?(?:k|mil|mille|thousand|alf|alaf|الف|الاف)`).test(s) || !/\d/.test(s); };
+const SPELT = /(?<![a-z])(?:cents?|mille|hundred|thousand|grand|million|alf|alaf|miya|mya|dix|vingt|trente|quarante|cinquante|moitie|half|ten|twenty|thirty|fifty|(?:un|one|two|deux|five|cinq|jouj|khamsa|3achra) ?(?:h|dh|pm|am|heures?|%|percent|pour cent))(?![a-z])|ميه|ميتين|الف|الاف|مليون|عشره|عشرين|خمسين|نص/;
+const written = (v, said) => { const s = said.replace(/(\d)[ .,](?=\d{3}(?!\d))/g, '$1'); return new RegExp(`(?<![\\d.])${v}(?![\\d.]*\\d)`).test(s) || v % 1000 === 0 && new RegExp(`(?<![\\d.])${v / 1000} ?(?:k|mil|mille|thousand|alf|alaf|الف|الاف)`).test(s) || !/\d/.test(s) && SPELT.test(s); };
 export function accept(R, U, W) {
   const said = String((U.saw || {}).said || ''), calls = R.calls.map((c) => ({ name: c.name, args: { ...c.args } })), a = calls[0].args; let { focus, about } = R; if (about && typeof about === 'object') about = { ...about };
   for (const k of ['price', 'percent', 'net']) if (a[k] != null && !written(Math.abs(a[k]), said)) delete a[k];

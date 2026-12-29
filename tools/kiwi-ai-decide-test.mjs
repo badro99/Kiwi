@@ -5,30 +5,60 @@
  *
  * Le carnet (kiwi-ai/decide.json) garde des questions tapées comme un patron les tape, dans les cinq écritures, avec la lecture relue à
  * l'œil, et des phrases qui leur ressemblent sans demander un avis : celles-là ne doivent jamais recevoir une réponse de décision.
+ * Une phrase dont un mot reste inexpliqué n'est pas répondue par les règles : elles donnent leur piste, et l'IA choisit (verdict.mjs).
  * Les seuils des réponses sont recomptés ici à partir des faits de la boutique, sans passer par le code qui les écrit. */
 import assert from 'node:assert/strict';
 import { desk } from './kiwi-ai/desk.mjs';
 import { of, writer } from '../assets/kiwi-ai/core/say.mjs';
 import { decideWords } from '../assets/kiwi-ai/core/say/decide.mjs';
+import { settle } from '../assets/kiwi-ai/core/read/both.mjs';
+import { tidy } from '../functions/api/agent/_reader.js';
+import { words as known } from '../assets/kiwi-ai/core/known.mjs';
+import { localShop } from './kiwi-ai/shop-local.mjs';
 import book from './kiwi-ai/decide.json' with { type: 'json' };
 
 const { ask, read, test, done } = await desk(['atlas', 'nour']), LANGS = ['fr', 'en', 'ar', 'dj', 'az'], show = process.argv.includes('--lu');
 const tag = (U) => U.calls.map((c) => c.name + JSON.stringify(c.args)).join(' + ') + (U.focus ? ' ·' + U.focus : '') + (U.about != null ? ' ' + JSON.stringify(U.about) : '');
 const words = (lang) => decideWords(writer(lang), lang, of(lang).by), count = (t) => t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 const clean = (t, why) => { assert.ok(t && t.trim(), `${why} : rien`); assert.doesNotMatch(t, /undefined|NaN|\[object|—|Infinity/, `${why} · ${t}`); assert.ok(count(t) <= 85, `${why} · ${count(t)} mots : ${t}`); };
+const quoted = new Map(), keepQuotes = (t, lang) => { for (const m of t.matchAll(/[«“] ?([^»”]{12,}?[?؟]) ?[»”]/g)) quoted.set(m[1].trim(), lang); };
 const facts = async (shop, q) => (await ask(shop, q)).p.facts;
 
 await test(`${book.yes.length} questions de décision : la bonne recherche, la bonne langue, une réponse courte`, async () => {
-  const moved = [];
+  const moved = []; let alone = 0, hint = 0, open = 0;
   for (const [lang, q, want] of book.yes) {
-    const U = read('atlas', q), got = U.sure ? tag(U) : 'laissée à l’IA'; if (got !== want) { moved.push(`${q}\n    voulu ${want}\n    lu    ${got}`); continue; }
+    const U = read('atlas', q), got = tag(U); if (!U.sure && !U.guessed) { open++; if (show) console.log(`laissée à l’IA, sans piste : ${q}`); continue; }
+    if (got !== want) { moved.push(`${q}\n    voulu ${want}\n    lu    ${got}`); continue; } if (!U.sure) { hint++; continue; } alone++;
     if (lang) assert.ok(U.lang === lang || [U.lang, lang].every((x) => x === 'ar' || x === 'dj'), `${q} · répondu en ${U.lang}`);
-    clean((await ask('atlas', q)).text, q);
+    const t = (await ask('atlas', q)).text; clean(t, q); keepQuotes(t, U.lang);
   }
-  if (show) console.log(moved.join('\n')); assert.equal(moved.length, 0, `${moved.length} lecture(s) ont changé :\n${moved.slice(0, 12).join('\n')}`);
+  if (show) console.log(moved.join('\n'), { alone, hint, open }); assert.equal(moved.length, 0, `${moved.length} lecture(s) ont changé :\n${moved.slice(0, 12).join('\n')}`);
+  assert.ok(alone >= 330, `${alone} répondues sans l’IA`); assert.ok(open <= 8, `${open} sans piste`);
 });
 await test(`${book.no.length} phrases qui y ressemblent : jamais une réponse de décision`, async () => {
   const taken = book.no.filter((q) => { const U = read('atlas', q); return U.sure && U.decided; }); assert.deepEqual(taken, []);
+});
+
+/* Ce que le vrai petit modèle a répondu (29 déc. 2026) à des phrases neuves, écrites par un autre que l'auteur des règles. */
+const HEARD = [
+  ['worth putting 500dh into insta ads this weekend?', '{"tool":"decide","args":{"about":"ads","amount":500}}', 'profit ·marketing {"kind":"raise","amount":500}'],
+  ['Glovo wants 30% from me, do I still make anything if i sign up', '{"tool":"decide","args":{"about":"delivery_app","app":"glovo","percent":30}}', 'sales profit ·delivery_decide {"kind":"start","channel":"glovo","pct":30}'],
+  ['Thinking of staying open till 1am on Fridays, worth the extra hours?', '{"tool":"decide","args":{"about":"hours","do":"open","hour":1}}', 'sales ·close_hours {"kind":"stay","hour":1}'],
+  ['almost a third of sales goes on wages... is that normal for us', '{"tool":"decide","args":{"about":"health"}}', 'profit ·cost_high {"cost":"staff"}'],
+  ['ندفع ٧ آلاف درهم إيجار في حي شعبي هل هذا كثير مقارنة بمبيعاتنا؟', '{"tool":"think","args":{"about":"too_high","cost":7000,"type":"rent"}}', 'profit ·cost_high {"cost":"rent"}'],
+  ['People keep asking for tacos but we would need a bunch of new ingredients, should we add them', '{"tool":"decide","args":{"about":"add_dish","item":"tacos"}}', 'profit ·dish_add'],
+  ['should i cut the price of the lobster', '{"tool":"decide","args":{"about":"prices_down","item":"lobster"}}', null],   // un plat que la boutique n'a pas : le grand modèle
+  ['would a free coffee with breakfast bring in enough extra sales?', '{"tool":"think"}', null],
+  ['nboosté reel dyal burger wla nkheli reach naturel ?', '{"tool":"decide","args":{"about":"ads","amount":300}}', 'profit ·marketing {"kind":"raise"}'],   // 300 n'est pas dans la phrase
+  ['my cook wants more money, can we manage', '{"tool":"decide","args":{"about":"raise","who":"Karim"}}', 'profit ·raise_pay {}'],   // Karim non plus
+];
+await test('l’IA choisit le sujet, jamais un chiffre ni un nom que la phrase ne dit pas', async () => {
+  const { shop } = await localShop('atlas'), W = (await known(shop)).card;
+  for (const [q, raw, want] of HEARD) {
+    const V = settle(read('atlas', q), tidy(raw), W, null); if (want == null) { assert.ok(!V.sure && V.deep, `${q} · ${tag(V)}`); continue; }
+    assert.ok(V.sure, q); const got = V.calls.map((c) => c.name).join(' ') + ' ·' + V.focus + (V.about != null ? ' ' + JSON.stringify(V.about) : ''); assert.equal(got, want, q);
+  }
+  for (const raw of ['{"tool":"decide","args":{"about":"the weather"}}', '{"tool":"decide"}', '{"tool":"think","args":{"about":"The owner asks a lot"}}']) assert.deepEqual(tidy(raw), { think: true }, raw);
 });
 
 await test('publicité : le seuil couvre la dépense, en ventes à la caisse', async () => {
@@ -43,11 +73,11 @@ await test('publicité : le seuil couvre la dépense, en ventes à la caisse', a
 await test('promotion et baisse des prix : combien d’articles en plus, et jamais « rentable » sous la marge', async () => {
   const f = await facts('atlas', 'should I lower my prices?'), x = f.gross_margin_pct;
   for (const lang of LANGS) for (const kind of ['promo_worth', 'lower_prices']) for (const pct of [5, 10, 20, 30]) {
-    const t = words(lang).profit[kind](f, { pct }), more = (x / (x - pct) - 1) * 100, up = [...Array(100)].map((_, i) => i + 1).find((v) => t.includes(`**${writer(lang).p(v)} `)); clean(t, `${lang} ${kind} ${pct}`);
+    const t = words(lang).profit[kind](f, { pct }), more = (x / (x - pct) - 1) * 100, up = [...Array(100)].map((_, i) => i + 1).find((v) => [' ', '**'].some((z) => t.includes(`**${writer(lang).p(v)}${z}`) && !(v === pct && z === '**'))); clean(t, `${lang} ${kind} ${pct}`);
     assert.ok(up >= more - 0.1 && up < more + 1.1, `${lang} ${kind} ${pct} : ${up} au lieu de ${more} · ${t}`);
   }
   for (const lang of LANGS) { const thin = { ...f, gross_margin_pct: 18 }, t = words(lang).profit.promo_worth(thin, { pct: 20 }); clean(t, lang); assert.ok(!t.includes(writer(lang).p(20) + ' '.repeat(1) + 'd’articles')); assert.match(t, /perte|loss|خسارة|khsara/, t); }
-  const two = words('en').profit.promo_worth(f, { pct: 50, free: true }), k = x / (x - 50), said = +/\*\*([\d.]+) times/.exec(two)[1]; assert.ok(said >= k && said <= k + 0.5, `${said} pour ${k}`);
+  const two = words('en').profit.promo_worth(f, { pct: 50, free: true }), k = x / (x - 50), said = +/\*\*([\d.]+) times/.exec(two)[1]; assert.ok(said >= k && said <= k + 0.11, `${said} pour ${k}`);
 });
 await test('augmentation : le vrai coût, comparé à ce qui reste ; sans salaire entré, on le dit', async () => {
   const f = await facts('atlas', 'should I give my team a 10% raise?'), sum = (...k) => f.costs.filter((x) => k.includes(x.name)).reduce((t, x) => t + x.amount, 0), net = sum('staff_pay'), all = net + sum('employer_social_charges_estimate');
@@ -56,7 +86,7 @@ await test('augmentation : le vrai coût, comparé à ce qui reste ; sans salair
     assert.ok(one.includes(u.m(Math.round(500 * all / net / 10) * 10)) && one.includes('Salma'), one); assert.ok(team.includes(u.m(Math.round(all * 0.1 / 100) * 100)), team); assert.ok(prize.includes(u.m(Math.round(1000 * all / net / 100) * 100)), prize);
     const loss = words(lang).profit.raise_pay({ ...f, result_before_income_tax: -4000, result_without_one_off: undefined, one_off_purchases_included: [] }, { amount: 500 }); clean(loss, lang); assert.ok(loss.includes(u.m(4000)) && !/[-−]\s?4/.test(loss), loss);
   }
-  assert.match((await ask('nour', 'should I give my staff a raise?')).text, /no salary is entered in Team/); assert.match((await ask('nour', 'are my salaries too high?')).text, /Enter the salaries in Team/);
+  assert.match((await ask('nour', 'should I give my staff a raise?')).text, /no salaries are entered in Team/); assert.match((await ask('nour', 'are my salaries too high?')).text, /Enter the salaries in Team/);
 });
 await test('heures : la moyenne par jour recomptée ; une heure après minuit vient après 23 h', async () => {
   const f = await facts('atlas', 'should I close at 21h?'), days = (Date.parse(f.period.to) - Date.parse(f.period.from)) / 864e5 + 1, from = f.hours.filter((x) => { const h = parseInt(x.name, 10); return h >= 21 || h < 5; }).reduce((t, x) => t + x.amount, 0);
@@ -80,10 +110,38 @@ await test('un plat, du matériel, un décor, un fournisseur : le chiffre vient 
   const d = (await ask('atlas', 'should I remove mint tea from the menu?')).p.facts, f = await facts('atlas', 'should I lower my prices?'), g = await facts('atlas', 'should I change supplier?'), keeps = f.gross_margin / f.sales_with_vat;
   for (const lang of LANGS) {
     const u = writer(lang), W = words(lang), off = W.item.dish_off(d); clean(off, lang); assert.ok(off.includes(u.m(d.margin_per_unit * d.last_30_days.sold)), off); clean(W.item.dish_off({ item: 'Café noir', last_30_days: { sold: 0 } }), lang);
-    const add = W.profit.dish_add(f), price = [...Array(60)].map((_, i) => i + 1).find((v) => add.includes(`**${u.m(v)}**`)), exVat = price / (f.sales_with_vat / f.sales_without_vat); clean(add, lang); assert.ok((exVat - 10) / exVat * 100 >= f.gross_margin_pct && price < 10 / (1 - f.gross_margin_pct / 100) * 1.25, `${price} · ${add}`);
+    const add = W.profit.dish_add(f), price = [...Array(120)].map((_, i) => i + 1).find((v) => add.includes(`**${u.m(v)}**`)), exVat = price / (f.sales_with_vat / f.sales_without_vat); clean(add, lang); assert.ok((exVat - 20) / exVat * 100 >= f.gross_margin_pct && price < 20 / (1 - f.gross_margin_pct / 100) * 1.25, `${price} · ${add}`);
     const look = W.profit.decor(f, { amount: 5000 }), back = [...Array(300)].map((_, i) => (i + 1) * 50).find((v) => look.includes(`**${u.m(v)} `)); clean(look, lang); assert.ok(back * keeps >= 5000 && back * keeps < 5600, `${back} · ${look}`); clean(W.profit.buy_gear(f), lang);
     const x = g.went_up[0], sup = W.supplier_prices.change_supplier(g); clean(sup, lang); assert.ok(sup.includes(x.supplier) && sup.includes(u.m(x.price_now)) && sup.includes(u.m(x.price_before)) && sup.includes(u.m(x.extra_cost_per_month)), sup);
   }
+});
+await test('un plat vendu à perte, un coût inconnu, un achat sans hausse : la réponse change de sens', async () => {
+  const base = { item: 'Jus de grenade', price: 20, cost: 23, margin_per_unit: -3, last_30_days: { sold: 40, sales: 800 } };
+  for (const lang of LANGS) {
+    const u = writer(lang), W = words(lang), off = W.item.dish_off(base); clean(off, lang); assert.ok(off.includes(u.m(120)) && !/[-−]\s?120/.test(off) && !off.includes(u.m(800)), off);
+    const blind = W.item.dish_off({ ...base, cost: null, margin_per_unit: null }); clean(blind, lang); assert.ok(blind.includes(u.m(800)), blind);
+    const none = W.supplier_prices.change_supplier({ went_up: [], went_down: [], unchanged: [] }), flat = W.supplier_prices.change_supplier({ went_up: [], went_down: [], unchanged: ['Lait'] }); clean(none, lang); clean(flat, lang); assert.notEqual(none, flat);
+    const up1 = { went_up: [{ item: 'Œufs', supplier: 'Ferme A', unit: 'plateau', price_before: 40, price_now: 45, extra_cost_per_month: 200, cheaper_at: { supplier: 'Ferme B', price: 47 } }] }, t = W.supplier_prices.change_supplier(up1); clean(t, lang); assert.ok(t.includes('/ plateau') && !t.includes('Ferme B'), t);
+    assert.ok(W.supplier_prices.change_supplier({ went_up: [{ ...up1.went_up[0], cheaper_at: { supplier: 'Ferme B', price: 41 } }] }).includes('Ferme B'));
+  }
+  assert.match(words('fr').item.dish_off(base), /^Oui/); assert.match(words('en').item.dish_off(base), /^Yes/);
+});
+await test('rester ouvert, ouvrir plus tard : la bonne heure et le bon conseil', async () => {
+  const f = { period: { from: '2026-12-01', to: '2026-12-10' }, hours: [{ name: '8h', amount: 500 }, { name: '12h', amount: 6000 }, { name: '21h', amount: 1500 }] };
+  for (const lang of LANGS) {
+    const u = writer(lang), H = words(lang).sales.close_hours, stay = H(f, { kind: 'stay', hour: 1 }), later = H(f, { kind: 'open', later: true }); clean(stay, lang); clean(later, lang);
+    assert.ok(stay.includes(u.m(150)) && !stay.includes(u.m(800)), stay); assert.ok(later.includes(u.m(50)), later); assert.notEqual(stay, H(f, { kind: 'close', hour: 21 }));
+  }
+  assert.deepEqual(['should I close at 8pm?', 'should I stay open until midnight?', 'should I open later?'].map((q) => JSON.parse(JSON.stringify(read('atlas', q).about))), [{ kind: 'close', hour: 20 }, { kind: 'stay', hour: 24 }, { kind: 'open', later: true }]);
+});
+await test('un achat exceptionnel sort de son propre poste', async () => {
+  const f = await facts('atlas', 'is my rent too high?'), two = { ...f, vat_inside: 0, costs: [...f.costs.filter((x) => !['equipment', 'repairs'].includes(x.name)), { name: 'equipment', amount: 900 }, { name: 'repairs', amount: 12000 }], one_off_purchases_included: [{ what: 'Four', category: 'repairs', amount: 11000 }], result_without_one_off: 30000 };
+  const t = words('fr').profit.cost_high(two, { cost: 'repairs' }); assert.ok(t.includes(writer('fr').m(1000)), t); assert.ok(words('fr').profit.cost_high(two, { cost: 'equipment' }).includes(writer('fr').m(900)));
+});
+await test('les questions que la réponse propose de poser sont comprises', async () => {
+  const f = await facts('atlas', 'is my rent too high?'), h = await facts('atlas', 'should I close at 21h?');
+  for (const lang of LANGS) { const W = words(lang); for (const k of ['staff', 'goods', 'rent', 'other']) keepQuotes(W.profit.cost_high({ ...f, costs: [...f.costs, { name: 'other', amount: 50 }] }, { cost: k }), lang); for (const t of [W.profit.save(f), W.profit.buy_gear(f), W.profit.raise_pay(f, {}), W.sales.fill_hours(h, {})]) keepQuotes(t, lang); }
+  const lost = [...quoted].filter(([q]) => { const U = read('atlas', q); return !U.sure; }); assert.deepEqual(lost, []); assert.ok(quoted.size >= 20, String(quoted.size));
 });
 await test('la langue de la question est celle de la réponse', async () => {
   for (const [q, lang] of [['buy one get one free, good idea?', 'en'], ['does 20% discount bring real clients or just cheap people', 'en'], ['wach l affaire mrglan ola la', 'az'], ['un acheté un offert, bonne idée ?', 'fr']]) assert.equal(read('atlas', q).lang, lang, q);

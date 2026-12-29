@@ -68,7 +68,7 @@ async function monthEndAt(shop, p, own) {
   const m = shop.today.slice(0, 7), eve = add(shop.today, -1), n = list(p.from, eve).length, all = monthDays(m); if (p.from !== m + '-01' || n < 5 || n >= all) return null;
   const r = await result(shop, p.from, eve), gone = (await oneOffs(shop, p.from, eve, r)).reduce((t, x) => t + x.amount * 100, 0); return mad((r.profit + gone) / n * all - own);
 }
-const oneOffs = async (shop, from, to, r) => (await shop.spent(from, to)).filter((e) => ['equipment', 'repairs', 'other'].includes(e.category || e.cat) && (e.cents ?? e.amountCents) > r.sales * 0.05).map((e) => ({ what: e.supplier || e.note || e.category, amount: mad(e.cents ?? e.amountCents) }));
+const oneOffs = async (shop, from, to, r) => (await shop.spent(from, to)).filter((e) => ['equipment', 'repairs', 'other'].includes(e.category || e.cat) && (e.cents ?? e.amountCents) > r.sales * 0.05).map((e) => ({ what: e.supplier || e.note || e.category, category: e.category || e.cat, amount: mad(e.cents ?? e.amountCents) }));
 export async function profit(shop, a = {}, lang = 'fr') {
   const p = readPeriod(shop, a.period, 'last_month'), first = await shop.firstDay(); if (!first) throw new Ask('no-sales-yet'); if (p.to < first) throw new Ask('before-first-sale', { first_sale: first }); if (p.from < first) p.from = first;   // un loyer d'avant la première vente n'est pas une perte
   const r = await result(shop, p.from, p.to), days = list(p.from, p.to).length, big = await oneOffs(shop, p.from, p.to, r);
