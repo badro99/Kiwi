@@ -26,6 +26,15 @@ function shownBy(p) {
 }
 /* Le prix dit et le prix proposé : « oui, fais-le » et « et à 85 ? » les reprennent. Deux nombres, jamais la fiche. L'écran garde la même chose (ui/ask.mjs). */
 export function heldFrom(parts) {
+  const one = parts.length === 1 && parts[0];
+  if (one && one.name === 'sales' && one.args.by === 'day' && /^(?:best|worst)$/.test(one.focus)) {
+    const day = one.r.facts?.[one.focus === 'best' ? 'best' : 'weakest']?.name;
+    if (/^\d{4}-\d\d-\d\d$/.test(day)) return { day };
+  }
+  if (one && one.name === 'customers' && one.focus === 'largest_debt') {
+    const [a, b] = one.r.card?.rows || [];
+    if (a && (!b || a.owes > b.owes)) return { who: a.name, as: 'client', debt: true };
+  }
   const who = shownBy(parts[parts.length - 1]); if (who) return who;
   const p = parts[parts.length - 1], f = p && p.name === 'item' && p.r && p.r.facts; if (!f || !(f.price > 0)) return null;
   const to = f.advice ? f.advice.price_idea : f.what_if ? f.what_if.rounded : null; return to > 0 ? { price: f.price, to } : { price: f.price };
@@ -36,8 +45,9 @@ export async function answer(U, look) {
   if (U.calls.length) {
     const R = await look(U.calls, lang);
     U.calls.forEach((c, i) => { const focus = U.focuses ? U.focuses[i] : U.calls.length === 1 || i === 0 ? U.focus : null, r0 = R[i] || { ask: 'failed' }, r = r0.cards && r0.cards[focus] ? { ...r0, card: r0.cards[focus] } : r0; out.parts.push({ name: c.name, args: c.args, r, focus, text: compose(c.name, r, lang, focus, U.about ?? U.amount) }); });
-    /* « les sacs et les emballages » : la même case, le même chiffre ; il ne se dit et ne se montre qu'une fois. */
-    if (out.parts.length > 1) { const seen = new Set(); out.parts = out.parts.filter((/** @type {any} */ p) => { const f = p.r && p.r.facts, id = p.name + JSON.stringify(f ? { ...f, asked: 0, for: f.box || f.for } : p.text); if (seen.has(id)) return false; seen.add(id); return true; }); }
+    /* « ventes et remboursements » : mêmes chiffres, deux réponses.
+     * « les sacs et les emballages » : la même case, le même chiffre ; il ne se dit et ne se montre qu'une fois. */
+    if (out.parts.length > 1) { const seen = new Set(); out.parts = out.parts.filter((/** @type {any} */ p) => { const f = p.r && p.r.facts, id = p.name + (p.name === 'sales' && p.args.by !== 'method' ? p.focus || '' : '') + JSON.stringify(f ? { ...f, asked: 0, for: f.box || f.for } : p.text); if (seen.has(id)) return false; seen.add(id); return true; }); }
     const said = out.parts.map((/** @type {any} */ p) => p.text).filter(Boolean); out.text = [out.text, U.duel ? duelWords(U.duel, out.parts, lang) : gapWords(out.parts, lang), ...said].filter(Boolean).join('\n\n');
     out.memory = { calls: out.parts.map((/** @type {any} */ p) => ({ name: p.name, args: p.args })), focus: U.focus || null, about: U.about ?? null, lang, held: heldFrom(out.parts) };
   }

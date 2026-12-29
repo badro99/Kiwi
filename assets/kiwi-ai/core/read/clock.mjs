@@ -34,7 +34,7 @@ const clean = (n, m) => { const v = Number(n), p = String(m || '').replace(/ /g,
 const BETWEEN = new RegExp(`${B}(?:entre|between|from|de|d|mn|men|ma ?bin|bin|من|ما بين|مابين|بين)${AR} ${H} (?:et|a|and|to|till|until|w|o|7tta l?|7tal|tal|l|و|ل|الي|حتي|حتي ل|حتال) ?(?:الساعه )?${H}${E}`, 'g');
 const TWO = new RegExp(`${B}(\\d{1,2}) h (?:a |- ?)?(\\d{1,2}) h${E}`, 'g');
 const AFTER = new RegExp(`${B}(?:apres|after|past|a partir de|depuis|since|from|des|mn b3d|men be3d|be3d|b3d|mora|mor|moura|من مورا|مورا|من ورا|ورا|من بعد|بعد|ابتدا من|انطلاقا من)${AR} ${H}${E}`, 'g');
-const BEFORE = new RegExp(`${B}(?:avant|before|jusqu a|until|till|9bel|9bl|9bal|qbel|qbl|7tta l|قبل|حتي|حتي ل)${AR} ${H}${E}`, 'g');
+const BEFORE = new RegExp(`${B}(?:avant|before|b4|jusqu a|until|till|9bel|9bl|9bal|qbel|qbl|7tta l|قبل|حتي|حتي ل)${AR} ${H}${E}`, 'g');
 const AT = new RegExp(`${B}(?:a|vers|at|around|about|m3a|f|ف|مع|علي|في)${AR} ${H}${E}`, 'g'), CLOCKED = new RegExp(`${B}(?:الساعه|ساعه) (\\d{1,2})()${E}`, 'g');
 
 const SOFAR = motif('so far|jusqu ici|jusqu a (?:maintenant|present)|pour l instant|until now|up to now|(?:7tta|7ta|tal|7tal) (?:l )?daba|l ?7ed daba', '(?:لحد|حتي|الي حد|حتال|تال|الي) (?:ال)?(?:الان|دابا|الساعه|اللحظه|الحين)'), LONGER = motif('mois|months?|semaines?|weeks?|ch?h?har|chh?er|simana|annee|an|years?|l?3am|hier|yesterday|lbar[ae7]h?', 'شهر|سيمانه|اسبوع|عام|سنه|البارح|امس');
@@ -54,7 +54,7 @@ export function clock(text0) {
   cut(TWO, (_, a, b) => pair(a, 'h', b, 'h')); cut(BETWEEN, (g, a, ua, ma, b, ub) => (said(g, ua || ub) ? pair(a, ua, b, ub) : /^(?:entre|between|ma ?bin|bin|ما ?بين|بين)/.test(g) && (+a < +b || +a > 8 && +b < 8) && +a < 13 && +b < 13 && !PRICES.test(text) ? pair(+a < 8 ? +a + 12 : a, 'h', +a < 8 || +a > +b ? +b + 12 : b, 'h') : null));
   cut(AFTER, (g, a, u) => at(g, a, u, (v) => `${v}-`)); cut(BEFORE, (g, a, u) => at(g, a, u, (v) => `-${v}`)); cut(AT, (g, a, u) => at(g, a, u, (v) => `${v}-${(v + 1) % 24 || 24}`)); cut(CLOCKED, (_, a) => (Number(a) < 24 ? `${Number(a)}-${Number(a) + 1}` : null));
   cut(BEFORENOON, () => '-12'); cut(AFTERNOON, (g) => (/lunch|dejeuner|ghda|غدا/.test(g) ? '15-' : '12-'));
-  for (const [v, d, r] of RULES) cut(r, (g, now, all) => { const k = d || (now ? 'today' : null); if (hours && v !== hours) return null; if (k && !days.includes(k)) days.push(k); each = each || !!all; return v; });
+  for (const [v, d, r] of RULES) cut(r, (g, now, all) => { const k = d || (now ? 'today' : null); if (hours && v !== hours && !(now && v === '-12' && /^-\d+$/.test(hours) && +hours.slice(1) <= 12)) return null; if (k && !days.includes(k)) days.push(k); each = each || !!all; return hours || v; });
   /* « les espèces ce matin jusqu'ici », « مبيعات الصباح لحد الان » : aujourd'hui, pas les matins du mois. */
   if (hours && !days.length && !each && SOFAR.test(text) && !LONGER.test(text)) days.push('today');
   return { hours, days, each, rest: hours || since ? s.replace(/[\ue000-\uf8ff]/g, (x) => String.fromCharCode(x.charCodeAt(0) - 0xe000)).replace(/\s+/g, ' ') : text };

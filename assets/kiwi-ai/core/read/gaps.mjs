@@ -9,7 +9,7 @@
  * Tourne en dernier, sur la lecture choisie. Dans le doute, la lecture n'est plus sûre et l'IA la reçoit comme piste. */
 import { OVERDUE } from './owing.mjs';
 import { motif as M, norm } from './norm.mjs';
-import { goodsWord, loud, skeleton, sounds, tokens } from './names.mjs';
+import { findName, goodsWord, loud, skeleton, sounds, tokens } from './names.mjs';
 import { FILLER } from './words.mjs';
 
 const unsure = (best) => ({ ...best, conf: Math.min(best.conf, 0.5), strong: undefined });
@@ -31,7 +31,7 @@ const LASTBILL = M('(?:derniere|last|latest|most recent|lekher|a[kj]h?ir|akher) 
 const COUNTS = { deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, two: 2, three: 3, four: 4, five: 5, seven: 7, eight: 8, جوج: 2, تلاته: 3, ثلاثه: 3, تلت: 3, ثلاث: 3, اربعه: 4, ربعه: 4, خمسه: 5, خمس: 5 };
 const CW = Object.keys(COUNTS).join('|'), TOPN = new RegExp(`(?<![a-z0-9\\u0621-\\u064a])(?:(?:top|les|mes|the|my|our|nos|a7san|a7sen|احسن|افضل|اكبر) (\\d|${CW})(?![\\d.,h%])|(\\d|${CW}) (?:meilleur|best|top|biggest|plus gros|premier))`);
 const PRICIEST = M('(?:plus|moins) cher(?:e|s|es)?|(?:most|least) expensive|cheapest|dearest|priciest|(?:le |la |l)?(?:aghla|r?rkhe?s|arkhas)', '(?:ال)?(?:اغلي|ارخص)'), SOLD = M('vend\\w*|sold|sell\\w*|sales', 'تباع\\S*|كيتباع\\S*|مبيع\\S*'), OFFLINE = M('hors ligne|hors connexion|offline|sans (?:internet|connexion|reseau|wifi)|bla (?:internet|connexion|wifi)', '(?:بدون|بلا|من غير) (?:ال)?(?:انترنيت|انترنت|اتصال|كونيكسيون|ويفي)');
-const BREAKFAST = /^(?:l |le |les |the )?(?:breakfasts?|ftour|ftor|lftour|lftor|petits? dej\w*|(?:ال)?فطور|(?:ال)?فطار)$/, MOST = M('kter|ktar|ktr|bzaf|mezyan|mzyan|mieux|le plus|most|best|meilleure?s?|a7sen|a7san', '(?:ال)?(?:اكثر|كثر|كتر|احسن|افضل)|مزيان|بزاف');
+const BREAKFAST = /^(?:l |le |les |the )?(?:breakfasts?|ftour|ftor|lftour|lftor|petits? dej\w*(?: jeuners?)?|(?:ف?ال|فل|ل)?فطور|(?:ف?ال|فل|ل)?فطار)$/, MOST = M('kter|ktar|ktr|bzaf|mezyan|mzyan|mieux|le plus|most|best|meilleure?s?|a7sen|a7san', '(?:ال)?(?:اكثر|كثر|كتر|احسن|افضل)|مزيان|بزاف');
 const THANWHEN = M('(?:plus|moins|mieux|better|more|less|worse|kter|ktar|7sen|9ell)(?: [^ ]+){0,4}? (?:que|qu|than|men|mn) (?:le |la |l |en |au |f |lors )?(?:hier|yesterday|lbar[a-z7]*|last|previous|samedi|dimanche|lundi|mardi|mercredi|jeudi|vendredi|semaine|mois|an(?:nee)?|chher|simana|l ?3am|janv|fev|mars|avril|mai|juin|juil|aout|sept|oct|nov|dec|jan|feb|march|april|june|july|aug)[a-z]*', '(?:اكثر|اقل|احسن|افضل|كثر|كتر|حسن|قل)(?: [^ ]+){0,4}? من (?:البارح|امس|الشهر|شهر|السيمانه|الاسبوع|العام|السنه|يناير|فبراير|مارس|ابريل|ماي|يونيو|يوليو|غشت|شتنبر|اكتوبر|نونبر|نوفمبر|دجنبر)');
 const LASTPAID = M('derni\\w* (?:versement|paiement|reglement|acompte)s?|last (?:payment|instalment|installment)|(?:a[kj]?ha?r|lekher) (?:khelsa|def3a)', '(?:ال)?اخر (?:دفع\\S*|خلصه|اداء|تسديد\\S*)');
 const BYEND = M('(?:avant|d ici|before|by) (?:la )?(?:fin|the end|end)|9bel (?:l)?(?:akhir|lekher|tali)', 'قبل (?:نهايه|اخر|متم|ما يسالي)');
@@ -91,6 +91,15 @@ export function gaps(best, c, prev) {
   if (k.name === 'sales' && on(CANSELL)) return unsure(best);
   /* « la boisson la plus chère », « le plat le moins cher » : le prix affiché, pas les ventes. « ventes hors ligne » : Kiwi ne les compte pas à part. */
   if (k.name === 'sales' && (on(PRICIEST) && !say(SOLD) || on(OFFLINE))) return unsure(best);
+  /* Le rayon du petit déjeuner passe avant le raccourci « le matin ». */
+  if (k.name === 'sales' && !a.category && best.focus !== 'day_parts' && !/ramadan/.test((a.period || '') + (a.compare || '')) && !/ (?:apres|after|ba3d|b3d|mora|mor|بعد|مورا|من بعد) (?:l |le |the )?\S*(?:ftour|ftor|iftar|فطور|فطار)/.test(` ${c.s0} `) && !(c.item() || {}).full && (BREAKFAST.test(norm(a.item)) || tokens(c.rest).some((w) => BREAKFAST.test(w)))) {
+    const cat = (c.W.cats || []).filter((x) => BREAKFAST.test(norm(x)));
+    if (cat.length === 1 && a.item && !BREAKFAST.test(norm(a.item))) {
+      const t = tokens(norm(a.item)).map((w) => BREAKFAST.test(w) ? norm(cat[0]) : w).join(' '), x = findName(t, c.W.items || [], norm);
+      if (x?.full && x.names.length === 1 && x.said.length === tokens(t).length) return put({ item: x.names[0] });
+    }
+    if (cat.length === 1 && (!a.item || BREAKFAST.test(norm(a.item)))) return put({ item: undefined, category: cat[0], ...(!a.by && has('best', 'worst') ? { by: 'item', order: has('worst') ? 'worst' : 'best' } : {}) });
+  }
   /* « breakfast sales », « ftour ch7al bi3na » sans formule de ce nom à la carte : les ventes du matin */
   if (k.name === 'sales' && a.item && !c.item() && BREAKFAST.test(norm(String(a.item)))) return put({ item: undefined, hours: '-12' });
   /* « achmen boisson katba3 kter ? » : le premier du rayon, pas le total du rayon */

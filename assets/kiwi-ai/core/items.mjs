@@ -168,7 +168,15 @@ export async function pantry(shop, ing, horizon = list(shop.today, add(shop.toda
 async function kitchen(shop, a, ing, lang) {
   const horizon = a.until ? list(shop.today, readPeriod(shop, a.until).to) : list(shop.today, add(shop.today, 3)), rows = await pantry(shop, ing, horizon);
   if (a.item) {
-    const n = match(a.item, rows.map((x) => x.name)); if (!n.length) { const all = await goods(shop), p = await portions(shop, a.item, rows, all, horizon[horizon.length - 1]); if (p) return p; throw new Ask('ingredient-unknown', { asked: a.item, near: alike(a.item, [...all.map((x) => x.name), ...rows.map((x) => x.name)]), in_stock: rows.map((x) => x.name) }); }
+    const n = match(a.item, rows.map((x) => x.name));
+    /* Un nom exact sur la carte prime sur une ressemblance dans le garde-manger. */
+    if (!n.length || !n.some((x) => fold(x) === fold(a.item))) {
+      const all = await goods(shop);
+      if (!n.length || all.some((x) => fold(x.name) === fold(a.item))) {
+        const p = await portions(shop, a.item, rows, all, horizon[horizon.length - 1]); if (p) return p;
+        throw new Ask('ingredient-unknown', { asked: a.item, near: alike(a.item, [...all.map((x) => x.name), ...rows.map((x) => x.name)]), in_stock: rows.map((x) => x.name) });
+      }
+    }
     /* « du poulet » : le blanc et les cuisses, chacun son compte ; des kilos et des pièces ne s'additionnent pas. */
     if (n.length > 1) { const L = rows.filter((y) => n.includes(y.name)); return { facts: { asked: String(a.item).slice(0, 60), ingredients: L.slice(0, 8).map((y) => ({ name: y.name, in_stock: y.have, unit: y.unit, days_left: y.days_left, ...(y.order ? { order: y.order } : {}) })) }, card: { type: 'stock', rows: L.slice(0, 8), until: horizon[horizon.length - 1] } }; }
     const x = rows.find((y) => y.name === n[0]), facts = { ingredient: x.name, in_stock: x.have, unit: x.unit, minimum: x.minimum, used_per_day: x.per_day, days_left: x.days_left, needed_until: { date: horizon[horizon.length - 1], quantity: x.need }, enough: x.need == null ? 'unknown, no recipe uses it' : x.have >= x.need, order_suggestion: x.order || undefined, supplier: x.supplier, unit_price: x.unit_price };

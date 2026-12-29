@@ -45,7 +45,7 @@ export default (u) => {
       const by = f.sorted_by, P1 = (f.among ? `${P}, dans ${f.among}` : P) + (f.without ? `, ${without(f.without, 'fr')}` : ''); if (by === 'smallest margin rate' && R.length) return Z.thin(f, P1);
       if (by && R.length) {
         const w = /^smallest (?:sales|quantity)$/.test(by) ? 'Ce qui se vend le moins' : by === 'quantity' ? 'Le plus demandé' : by === 'margin' ? 'Celui qui vous laisse le plus' : 'Le premier';
-        return `${P1}, ${w.toLowerCase()} : **${R[0].name}**, ${n(R[0].sold)} vendus pour ${m(R[0].amount)}${by === 'margin' && R[0].margin ? `, dont ${m(R[0].margin)} de marge` : ''}.${R.length > 1 ? ` Ensuite ${list(R.slice(1, 5).map((x) => `${x.name} (${by === 'quantity' ? n(x.sold) : m(by === 'margin' ? x.margin : x.amount)})`))}.` : ''}`;
+        return `${P1}, ${w.toLowerCase()} : **${R[0].name}**, ${n(R[0].sold)} vendus pour ${m(R[0].amount)}${by === 'margin' && R[0].margin ? `, dont ${m(R[0].margin)} de marge` : ''}.${R.length > 1 ? ` Ensuite ${list(R.slice(1, 5).map((x) => `${x.name} (${/quantity$/.test(by) ? n(x.sold) : m(by === 'margin' ? x.margin : x.amount)})`))}.` : ''}`;
       }
       if (f.split === 'method' && R.length) return `${P}, ${name('pay', R[0].name).toLowerCase()} : **${p(R[0].share_pct)}** (${m(R[0].amount)})${R[1] ? `, ${name('pay', R[1].name).toLowerCase()} : **${p(R[1].share_pct)}** (${m(R[1].amount)})` : ''}.`;
       if (f.split === 'channel' && R.length) return `${P}, sur **${m(f.total)}** : ${list(R.slice(0, 4).map((x) => `${u.chan(x.name)} ${m(x.amount)} (${p(x.share_pct)})`))}.`;

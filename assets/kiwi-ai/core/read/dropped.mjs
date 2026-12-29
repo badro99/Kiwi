@@ -13,7 +13,7 @@ import { motif as M, norm } from './norm.mjs';
 import { tokens } from './names.mjs';
 
 const unsure = (best) => ({ ...best, conf: Math.min(best.conf, 0.5), strong: undefined, exact: undefined });
-const HEADS = M('couverts?|covers|(?:par|per|by|each|chaque) (?:tables?|tete|head|guest|convives?|personnes? a table)|tables? (?:servies?|served|turned|turnover)|convives?|guests?', '(?:لكل|كل|ل) (?:طاوله|مايده|طبله|شخص)|(?:عدد )?(?:ال)?(?:طاولات|موايد|طبالي)');
+const HEADS = M('couverts?|covers|(?:par|per|by|each|chaque|b kol|f kol) (?:tables?|tete|head|guest|convives?|personnes? a table)|tables? (?:servies?|served|turned|turnover)|(?:combien de|how many|ch7al mn|ch7al men) (?:tables?|twabl|tbali|tabla)|convives?|guests?', '(?:لكل|كل|ل) (?:طاوله|مايده|طبله|شخص)|(?:(?:عدد|كم|شحال من) )?(?:ال)?(?:طاولات|موايد|طبالي|طابلات)|(?:شحال من|كم|لكل) (?:طابله|طبله|طاوله|مايده)');
 const HAVE = M('kilos?|kg|grammes?|litres?|(?:3nd|3and)(?:na|i|ek|kom) (?:chi|xi|bqa)?|do we have|have we got|on a (?:encore|assez)|il y a|ya t il|assez|enough|b9a|ba9i|kayn\\w*', 'كيلو|(?:عندنا|عندي) (?:شي)?|واش كاين\\S*|كاين\\S*|باقي\\S*|يكفي\\S*');
 const FELL = M('baisse|diminue|descendu|dropped|went down|fell|consomme\\w*|utilise\\w*|used|habt\\w*|hbat|ta7|n9es|n9as', 'طاح\\S*|هبط\\S*|نقص\\S*|نزل\\S*|استهلك\\S*|استعمل\\S*');
 const ATLOSS = M('(?:ventes?|vendu\\w*|sales?|sold) (?:a perte|at a loss|below cost)|a perte|below cost|under cost|bl?khsara', 'بالخساره|تحت الكلفه|اقل من (?:ال)?(?:كلفه|تكلفه)'), UNDER = M('sous|moins de|inferieur\\w*|en dessous|under|below|less than|9ell men|t7t', 'تحت|اقل من|قل من');
@@ -46,7 +46,7 @@ export function dropped(best, c, prev) {
   if (one && k.name === 'team' && best.focus === 'payroll' && L && /^(?:owed|expenses)$/.test(L.name) && L.args && L.args.supplier && !has('team') && !c.person()) return { ...best, calls: [{ name: 'expenses', args: { supplier: L.args.supplier, period: a.period } }], focus: null, conf: 0.88 };
   if (one && k.name === 'customers' && a.what === 'debts' && say(HEWAITS)) { const S = c.supplier(), r = { ...best, calls: [{ name: 'owed', args: S ? { supplier: S.names[0] } : {} }], focus: null, conf: 0.88 }; return a.name || !S && tokens(c.rest).some((w) => !FILLER.has(w) && !HEWAITS.test(` ${w} `)) ? unsure(r) : r; }
   if (one && /^(?:goal|profit|sales|forecast)$/.test(k.name) && TOEND.test(c.s0) && !c.dh.length && !c.any.length && !has('goal', 'sale', 'profit')) return { ...best, calls: [{ name: 'cash_ahead', args: { until: 'rest_of_month' } }], focus: null, conf: 0.88 };
-  if (one && /^(?:sales|expenses|forecast)$/.test(k.name) && best.focus !== 'per_ticket' && say(HEADS) && !c.person()) return unsure(best);
+  if (best.calls.some((x) => /^(?:sales|team|expenses|forecast)$/.test(x.name)) && best.focus !== 'per_ticket' && say(HEADS)) return unsure(best);
   /* la couleur, quand la taille a déjà partagé la question en deux */
   if (!one && (W.sizes || []).length && all((x) => x.name === 'stock' && x.args.item && !x.args.color)) { const h = hue(c, a); if (h) return { ...best, calls: best.calls.map((x) => ({ ...x, args: { ...x.args, color: h } })) }; }
   /* « œufs » n'est pas le tajine « bœuf » : un ingrédient écrit en entier passe avant un plat qui lui ressemble */

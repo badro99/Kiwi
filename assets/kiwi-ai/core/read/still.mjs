@@ -12,12 +12,13 @@ import { soon } from './gaps.mjs';
 
 const NOTSOLD = M('(?:pas|jamais|plus) (?:ete )?vendue?s?|(?:ne |n )?(?:se |s )?(?:vend|vendent|vendaient|vendu|vendus|partent) (?:pas|plus|jamais)|aucune vente|zero (?:sales?|ventes?|vendus?)|0 (?:sales?|ventes?)|(?:no|without) (?:any |a single )?sales?|(?:didn|hasn|haven|doesn|don|not|never|isn|wasn|weren) ?t? (?:been )?(?:sell|sells|selling|sold)|unsold|invendue?s?|ma ?(?:ka|ta|k|t)?(?:y|t)?t?ba3\\w*(?:ch|sh)|matba3\\w*ch|ma ?(?:ka)?t7a?rr?e?k\\w*(?:ch|sh)', 'ما ?ت?حرك\\S*ش|ما ?(?:ك|ت)?(?:ي|ت)?ت?باع\\S*ش|ما ?تباع(?:و|ت)?ش|لم ت?(?:بع|يبع|تبع|تباع|يباع)|لا (?:تباع|يباع)|لم يتم بيع\\S*|بدون (?:اي )?مبيعات|بلا بيع');
 /* « aucune vente ce matin ? » : la caisse, pas les articles. */
+const ONLYIN = M('uniquement|seulement|only|just in|dans (?:le rayon|la categorie)|ghir|ghi', 'غير|غي|فقط|حصرا|في (?:قسم|فئه)');
 const NOSALE = M('aucune vente|zero (?:sales?|ventes?)|0 (?:sales?|ventes?)|(?:no|without) (?:any |a single )?sales?', 'بدون (?:اي )?مبيعات|بلا بيع');
 const ASLEEP = M('dorment|dort|endormi\\w*|dead|na3s\\w*|naa?3es', 'راقد\\S*|ناعس\\S*|راكد\\S*'), THINGS = M('articles?|produits?|plats?|items?|products?|dish(?:es)?|anything|things?|quoi|what|chno|chnou|achno|chi 7aja|lproduit\\w*|sel3a|rien', '(?:ال)?(?:اصناف|صنف|منتج\\S*|منتوج\\S*|اطباق|طبق|سلعه|سلع|اشياء|بلا\\S*)|شنو|اشنو|ما الذي|ماذا|شي حاجه|لي');
 export function stillAsk(c, go) {
   const { has, say, P, W } = c; if (c.iff || c.dh.length || has('client', 'team', 'supplier', 'why', 'value', 'expense', 'size', 'remove', 'change', 'compare', 'best') || has('promo') && !/(?<![a-z])sold(?![a-z])/.test(c.s0) || c.person() || c.client() || c.supplier()) return null;
   /* Un rayon, sans période : « ce qui ne se vend pas », c'est la marchandise qui dort (stock), avec l'argent bloqué dedans. */
-  if (W.shelves && !P) return null; const no = say(NOTSOLD), sleeps = !no && say(ASLEEP) && (P || W.kitchen) && !has('stock'); if (!no && !sleeps) return null; const it = c.item(), cat = c.cat(), thing = say(THINGS); if (it && !(cat && cat.full)) return null; if (!thing && !(cat && cat.full) && (say(NOSALE) || !P)) return null;
+  if (W.shelves && !P) return null; const no = say(NOTSOLD), sleeps = !no && say(ASLEEP) && (P || W.kitchen) && !has('stock'); if (!no && !sleeps) return null; const it = c.item(), cat = c.cat() || (say(ONLYIN) && c.shelf()), thing = say(THINGS); if (it && !(cat && cat.full)) return null; if (!thing && !(cat && cat.full) && (say(NOSALE) || !P)) return null;
   return go('sales', { free: 1, period: P || 'last_30_days', by: 'item', order: 'none', ...(cat && cat.full ? { category: cat.names[0] } : {}) }, null, 0.9, { whole: true, exact: true });
 }
 

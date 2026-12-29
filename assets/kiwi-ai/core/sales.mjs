@@ -182,6 +182,11 @@ export async function sales(shop, a, lang = 'fr') {
     let out = [...m].map(([k, x]) => ({ k, name: label(k), amount: mad(net(x)), tickets: x.n, ...(by === 'weekday' ? { average_per_day: mad(net(x) / (nOf(k) || 1)) } : {}) })).filter((x) => by !== 'weekday' || x.tickets).sort((x, y) => (order(x.k) < order(y.k) ? -1 : 1));   // un dimanche fermé où l'on n'a fait que rembourser n'est pas un jour de vente
     const rank = [...out].sort((/** @type {any} */ x, /** @type {any} */ y) => (by === 'weekday' ? y.average_per_day - x.average_per_day : y.amount - x.amount));
     if (rank.length > 1) { facts.best = { ...strip(rank[0]) }; const low = rank.filter((x) => x.k !== now && !(by === 'day' && !x.tickets)); if (low.length > 1) facts.weakest = { ...strip(low[low.length - 1]) }; if (by === 'day') { for (const x of [facts.best, facts.weakest]) if (x && /^\d{4}-/.test(x.name) && x.name.slice(0, 4) !== shop.today.slice(0, 4)) x.year = x.name.slice(0, 4); facts.best.weekday = DAYS[lang][dow(rank[0].k)]; if (full.length > 2) facts.average_per_open_day = mad(full.reduce((s, d) => s + net(byDay.get(d)), 0) / full.length); } }
+    if (by === 'weekday') {
+      const weekend = cur.rows.filter((x) => [0, 6].includes(dow(x.day)));
+      facts.weekend_sales = mad(net(sumT(weekend)));
+      facts.weekday_sales = mad(T - net(sumT(weekend)));
+    }
     if (by === 'hour') facts.open_days = open.length;
     if (out.length <= 14 || by === 'hour' || by === 'month') facts[by === 'day' ? 'days' : by + 's'] = out.map((x) => ({ ...strip(x), ...(by === 'day' ? { weekday: DAYS[lang][dow(x.k)] } : {}) }));
     card.series = (by === 'day' ? days.map((d) => ({ d, v: byDay.has(d) ? mad(net(byDay.get(d))) : 0 })) : out.map((x) => ({ l: x.name, v: by === 'weekday' ? x.average_per_day : x.amount }))); card.seriesBy = by;

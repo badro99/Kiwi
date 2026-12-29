@@ -44,6 +44,7 @@ import { duel } from './read/duel.mjs';
 import { fit } from './read/nearer.mjs';
 import { again, ahead as dayBefore, tonight } from './read/reminding.mjs';
 import { inThose } from './read/weekdays.mjs';
+import { specificRequest } from './read/coverage.mjs';
 import { unmet } from './read/unmet.mjs';
 import { evident, lapsed, onDuty, stillAsk } from './read/still.mjs';
 import { rhythmOf } from './read/rhythm.mjs';
@@ -1010,6 +1011,7 @@ function reading(text, W, prev, { screen = 'fr' } = {}, seen = {}) {
   best = duel(best, c, (seg) => open(pad(seg), W, null, seg)) || each(best, c, (seg) => open(pad(seg), W, null, seg));
   if (best && !(best.calls || [])[1]) best = questions(best, s, (seg) => { const d = open(pad(seg), W, null, seg), r = topic(d); return r && { ...r, dated: !!d.P, odd: strangers(d).length }; });
   best = aside(dropped(gaps(best, c, prev), c, prev), c, prev);
+  if (specificRequest(best, c)) best = { ...best, conf: 0.5, exact: undefined, strong: undefined };
   const gone = best && !best.reply && !best.focus && best.calls.length === 1 && /^(?:sales|expenses)$/.test(best.calls[0].name) && noSuchDay(c.s0, W.today); if (gone) best = { ...best, focus: 'no_such_day', about: gone };
   const odd = strangers(c).filter((w) => !(best && best.heard || []).includes(w)), missed = best && best.decided ? [] : unheard(best, c).filter((w) => !(best && (best.duel && w === 'compare' || best.exact && best.focus === 'margin' && w === 'mot:margin'))); void left0;
   if (!best) return { ...base, conf: 0, odd };
@@ -1034,7 +1036,7 @@ export function understand(text, W, prev = null, o) {
   const cut = apart(norm(text), W); if (cut) { const r = cut.rest ? entire(spentRest(cut), W, prev, o) : { conf: 0, calls: [] }, k = hold(r, cut, prev, W), full = entire(text, W, prev, o); return k ? { ...k, lang: full.lang } : kept(full, cut); }
   return entire(text, W, prev, o);
 }
-function entire(text, W, prev, o) { const seen = {}, r0 = unmet(fit(inThose(inUnits(weigh(text, W, prev, o, seen), seen.c), seen.c, prev), seen.c, strangers), seen.c, prev), why = strict(r0, seen.c, prev), r = why ? { ...r0, sure: false, exact: undefined, conf: Math.min(r0.conf, 0.5), strict: why } : r0; return seen.c ? { ...r, saw: { periods: seen.c.ps, margin: seen.c.has('margin'), year: seen.c.periods.some((p) => p.year) || YEARSAID.test(seen.c.s0), said: seen.c.s0, ...alone('who', seen.c.person()), ...alone('client', seen.c.client()), ...alone('item', seen.c.item()) } } : r; }
+function entire(text, W, prev, o) { const seen = {}, r0 = unmet(fit(inThose(inUnits(weigh(text, W, prev, o, seen), seen.c), seen.c, prev), seen.c, strangers), seen.c, prev, text), why = strict(r0, seen.c, prev), r = why ? { ...r0, sure: false, exact: undefined, conf: Math.min(r0.conf, 0.5), strict: why } : r0; return seen.c ? { ...r, saw: { periods: seen.c.ps, margin: seen.c.has('margin'), year: seen.c.periods.some((p) => p.year) || YEARSAID.test(seen.c.s0), said: seen.c.s0, ...alone('who', seen.c.person()), ...alone('client', seen.c.client()), ...alone('item', seen.c.item()) } } : r; }
 /* saw : ce que la phrase a dit en toutes lettres, pour reconnaître ce que l'IA y ajoute (read/both.mjs) et ce qu'elle oublie (read/mend.mjs). Un nom : quand il n'y en a qu'un. */
 const alone = (key, x) => (x && x.names && x.names.length === 1 ? { [key]: x.names[0] } : {});
 const YEARSAID = M('ans?|annees?|years?|l?3am|202\\d', 'عام|العام|سنه|السنه');

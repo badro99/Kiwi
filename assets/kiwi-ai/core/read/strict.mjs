@@ -18,6 +18,7 @@ import { lone } from './twofold.mjs';
 
 const VS = M('par rapport (?:a|au|aux|l|la|b|m3a)|compar\\w*|versus|vs|contre|compared (?:to|with)|against|mo9aran\\w*|m9arn\\w*|mou?9arana|than', '(?:ب|بال|ال)?مقارنه|قارن\\S*|بالمقارنه|مقابل');
 /* « إلا زدت 2 درهم » veut dire « si », « sans vider ma caisse » et « what's not moving » n'écartent rien. */
+const OMITVOID = / (?:sans|hors|excluding|without|bla|بلا|بدون|من غير) (?:les |the |l )?(?:annul\w*|cancellations?|voids?|(?:ال)?(?:الغاءات|الغاء|ملغاه))(?= )/g;
 const NOT = /(?<= )(?:sauf|excepte|except|excluding|excl|(?:but|and|,) not|not (?:the|including|counting)|hors|sans(?! (?:doute|faute|probleme|compter|tva|taxe|ht|arret|oublier|internet|connexion|\S+(?:er|ir|re) ))|without(?! (?:vat|tax|fail|doubt|\S+ing ))|illa|mn ghir|men ghir|min ghir|ma ?3ada|ما ?عدا|باستثنا|من غير|بلا(?! (?:ما|شك|زعاف|مشكل)))(?= )/;
 const ONLY = / (?:only|seulement|uniquement|exclusivement|فقط|حصرا|(?:ghir|ghi|غير) (?:f|l|fl?\w+|ف\S+|ل\S+)) /;
 const SINCE = /(?:^| )(?:depuis|since|from|des|mn|men|min|melli|mlli|من|منذ|مند|ملي)(?: (?:le|la|les|l|the|debut|nhar|bdayt|bdaya|early|start|of|de|du|بدايه|نهار|يوم|اول|ليله))* ,/, MORETHAN = /(?:plus|moins|mieux|more|less|better|worse|kter|ktar|ktr|7sen|a7sen|a7san|9ell|a9ell|khayb|اكثر|اكتر|كثر|كتر|احسن|حسن|افضل|اقل|قل)(?: \S+){0,3} $/;
@@ -28,7 +29,7 @@ const CANNED = /^(?:source|codes|fraud|others|plans|outside|offbooks|file_taxes)
 const NAMED = ['item', 'items', 'category', 'seller', 'person', 'name', 'to', 'supplier', 'ingredient', 'about', 'channel', 'size', 'color', 'text'];
 const BESTSELLER = / (?:best|top|worst) ?sell(?:er|ers|ing) /, PAIDBY = M('(?:par|en|by|in|b|f|fel|bel|avec) ?(?:la |l |le )?(?:carte|cb|card|especes?|cash|liquide)|tpe|cash|especes', '(?:ب|بال|نقد|ف)?(?:الكارط|كارط|الكاش|كاش|نقدا|البطاقه|بطاقه)');
 const SHARE = / (?:(?:la |quelle )?part (?:de|du|des)|share|pourcentage|percentage|proportion|نسبه) /, BUNDLE = / (?:packs?|bundles?|combos?|باك|باكات) /;
-const THANWHAT = / (?:plus|moins|mieux|more|less|better|worse|kter|ktar|a7san|اكثر|احسن|كثر|كتر) (?:\S+ ){0,2}(?:que|than|mn|men|من)(?! (?:ناحيه|حيث|بين|na7iya)) /;
+const THANWHAT = / (?:plus|moins|mieux|more|less|better|worse|kter|ktar|ktr|a7san|اكثر|احسن|كثر|كتر) (?:\S+ ){0,2}(?:que|than|mn|men|من)(?! (?:ناحيه|حيث|بين|na7iya)) /;
 const MYPLAN = / (?:abonnement|subscription|forfait|اشتراك\S*|لابونمون) /, PAIDFOR = / (?:j ai paye|i paid|paid|khlest|khelest|دفعت|خلصت|اديت) /, NOTGOODS = / (?:mn ghir|men ghir|sauf|except|hors|a part|من غير|ما عدا|باستثنا) (?!vente|vendre|sale|sell|bi3|لبيع|بيع)\S/;
 const ABOUTFILE = /^ (?:(?:et|w|and|و) )?(?:avec|with|m3a|مع|chno (?:li )?na9s|chno khass|il manque|qu est ce qu il manque|what s missing|whats missing|شنو (?:اللي |لي )?ناقص|شنو خاص|ماذا ينقص) ?/, NOTTHAT = /^ (?:non )?(?:pas|not|no|machi|mchi|ليس|ماشي|مشي) /;
 /* « the » n'est pas du thé, « مايو » est un mois ; un repas dit une heure, pas un plat. */
@@ -56,7 +57,7 @@ export function strict(r, c, prev) {
   { const x = beyond(r, c, prev) || lone(c, r, prev); if (x) return x; }
   const said = values(calls.map((x) => x.args)).concat(values(r.about)).join(' '), one = calls.length === 1, arg = (...ks) => calls.some((x) => ks.some((y) => (x.args || {})[y] != null));
   /* l'exception dite, et que la recherche ne porte pas */
-  if (!arg('except') && !(a.order === 'none' && !NOTGOODS.test(s)) && NOT.test(s) && k.name !== 'message' && k.name !== 'file' && !/^(?:before|no)_vat$/.test(r.focus || '')) return 'except';
+  if (!arg('except') && !(a.order === 'none' && !NOTGOODS.test(s)) && NOT.test(calls.every((x) => x.name === 'sales') ? s.replace(OMITVOID, ' ') : s) && k.name !== 'message' && k.name !== 'file' && !/^(?:(?:before|no)_vat|no_float)$/.test(r.focus || '')) return 'except';
   if (k.name === 'change' && ONLY.test(s)) return 'only';
   /* deux moments comparés, un seul compté */
   if (one && !arg('compare', 'against') && (say(VS) || has('compare') && c.ps.length > 1) && /^(?:sales|team|forecast|cancellations|customers|expenses|goal|profit|supplier_prices|taxes)$/.test(k.name) && (c.ps.length || prev) && a.by !== 'weekday' && a.by !== 'hour' && !(a.by && !say(VS))) return 'compare';
@@ -75,7 +76,7 @@ export function strict(r, c, prev) {
   if (k.name === 'shop_info' && a.what === 'hours' && WHO.test(s)) return 'who';
   if (k.name === 'sales' && WHO.test(s) && !arg('seller') && a.by !== 'seller' && !has('client')) return 'who';
   /* « le jeudi », « les week-ends » : ces jours-là, pas tous */
-  if (/^last_\d+_\w+days$/.test(c.P || '') && a.by !== 'weekday' && !values(calls.map((x) => x.args)).includes(c.P) && !values(calls.map((x) => x.args)).some((v) => String(v).endsWith(':' + c.P.replace(/^last_\d+_/, '')))) return 'days';
+  if (/^last_\d+_\w+days$/.test(c.P || '') && a.by !== 'weekday' && !a.period?.endsWith(':weekends') && !values(calls.map((x) => x.args)).includes(c.P) && !values(calls.map((x) => x.args)).some((v) => String(v).endsWith(':' + c.P.replace(/^last_\d+_/, '')))) return 'days';
   /* « annulés par Yusuf », « chaimae sales yesterday » : un prénom que Kiwi ne connaît pas, et une réponse sur toute la boutique. */
   const odd = [...new Set(r.odd || [])].filter((w) => w.length > 2), any = NAMED.some((x) => arg(x));
   if (one && !any && /^(?:sales|expenses|cancellations|why_changed|margin_trend|team|customers|profit)$/.test(k.name) && odd.some((w) => s.includes(` par ${w} `) || s.includes(` by ${w} `) && !/^(?:money|amount|value|spend|number|size|weight)/.test(w) || s.startsWith(` ${w} sales `) || s.startsWith(` ${w} s sales `) || s.startsWith(` ventes ${w} `) || s.startsWith(` ventes de ${w} `))) return 'stranger';

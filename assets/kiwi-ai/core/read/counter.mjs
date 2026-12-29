@@ -118,7 +118,7 @@ export function counter(c, go, x) {
   if (say(PLUG) && !sum && !it && !P && !has('howmuch', 'cost', 'price', 'expense', 'sale')) return go('how_to', { free: 1, topic: say(SCANNER) ? 'barcode' : 'printer' }, null, 0.88);
   if (has('ticket') && say(ONTK) && (say(CHG) || how) && !named && !sum) return go('how_to', { free: 1, topic: 'receipt' }, null, 0.9);
   if (say(START) && !named && !cat && !sum && !has('sale', 'stock', 'client', 'vat', 'tax', 'cnss', 'price', 'bill', 'supplier', 'salary', 'margin', 'debt', 'ticket', 'drawer', 'goal', 'expense', 'promo', 'file', 'remind', 'hire') && !(has('item') && !say(ANYTHING)) && (!P || /^(?:today|this_week)$/.test(P))) return go('today_list', { free: 1 }, null, 0.88);
-  if (say(RUSH) && (say(HOURQ) || has('hour')) && !named && !sum && !has('opening', 'team', 'client')) return go('sales', { free: 1, period: past && !/^today$/.test(past) ? past : 'last_30_days', by: 'hour' }, say(CALM) ? 'calm' : 'hour', 0.9);
+  if (say(RUSH) && (say(HOURQ) || has('hour')) && !named && !sum && !has('opening', 'team', 'client')) return go('sales', { free: 1, period: past || 'last_30_days', by: 'hour' }, say(CALM) ? 'calm' : 'hour', 0.9);
   if (say(BIGGEST) && has('cost', 'expense', 'charge') && !named && !sum && !has('sale', 'item', 'margin', 'team', 'client', 'supplier') && !how) return go('expenses', { free: 1, period: past || 'this_month' }, null, 0.88);
 
   /* ── la règle ── */

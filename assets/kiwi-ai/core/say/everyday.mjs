@@ -39,6 +39,16 @@ const build = (u, by, W, noDay = (g) => (g && g.month ? { before: W.noDay(u.cap(
   },
   profit: {
     draw: (f) => { const k = kept(f), all = f.result_before_income_tax; return k.amount > 0 && all > 0 ? W.draw(W.when(f.period), all, k.apart ? k.amount : null, once(f)) : k.amount > 0 ? W.apart(W.when(f.period), k.amount, once(f)) : W.nothing(W.when(f.period), all); },
+    fixed_share: (f) => {
+      const { L, total } = steady(f), sales = f.sales_with_vat; if (!total || !(sales > 0)) return '';
+      const T = '**' + u.m(total) + '**', Q = '**' + u.p(100 * total / sales) + '**', V = u.m(sales), P = u.cap(f.period), y = f.in_progress;
+      return { fr: `${P}${y ? ', à ce jour' : ''} : vos charges fixes font ${T}, soit ${Q} de vos ventes (${V}).`, en: `${P}${y ? ' so far' : ''}: your fixed costs come to ${T}, that is ${Q} of your sales (${V}).`, ar: `${P}${y ? ' إلى الآن' : ''}: مصاريفك الثابتة ${T}، أي ${Q} من مبيعاتك (${V}).`, dj: `${P}${y ? ' لحد دابا' : ''}: المصاريف القارة ديالك ${T}، يعني ${Q} من البيع ديالك (${V}).`, az: `${P}${y ? ' 7tal daba' : ''}: les charges fixes dyalek ${T}, ya3ni ${Q} mn lbi3 dyalek (${V}).` }[u.lang] + '\n' + u.list(L.map((x) => u.name('cat', x.name) + ' ' + u.m(x.amount)));
+    },
+    fixed_month: (f) => {
+      const { L, total } = steady(f), A = '**' + u.m(total) + '**', B = u.list(L.map((x) => u.name('cat', x.name) + ' ' + u.m(x.amount)));
+      const t = { fr: ['Charges fixes', 'à ce jour'], en: ['Fixed costs', 'so far'], ar: ['المصاريف الثابتة', 'حتى الآن'], dj: ['المصاريف القارة', 'حتى لدابا'], az: ['Les charges fixes', '7tal daba'] }[u.lang];
+      return L.length ? t[0] + ' · ' + f.period + (f.in_progress ? ' ' + t[1] : '') + ' · ' + A + '\n' + B : '';
+    },
     fixed: (f) => { const { L, total } = steady(f); return total ? W.fixed(total, W.inside(f.period), L.slice(0, 5).map((x) => [u.name('cat', x.name), u.m(x.amount)]), f.break_even_sales_per_day_with_vat) : ''; },
   },
   expenses: { no_such_day: (f, g) => noDay(g), bills: (f) => (f.bills ? W.bills(W.when(f.period), f.bills, f.total, (f.by_category || [])[0]) : '') },

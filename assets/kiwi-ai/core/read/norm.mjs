@@ -12,7 +12,8 @@ export function norm(text) {
   s = s.replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ء/g, '').replace(/[ڭگ]/g, 'ك').replace(/پ/g, 'ب').replace(/ڤ/g, 'ف').replace(/چ/g, 'ش').replace(/(?<![\u0621-\u064a])كا(?=(?:ي(?!ن)|ت(?=بيع|مشي|دير|شري|خرج|خدم|خلص|سوي|طلب|كون))[\u0621-\u064a]{2})/g, 'ك'); /* « كايتباع » et « كيتباع » : le même mot */
   s = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/[’'`´ʼ]/g, ' ').replace(/[\u00a0\u202f\u2009]/g, ' ').replace(/−/g, '-');
   s = s.replace(/(?<![\d.,/-])(\d{1,3})((?:[ ,.]\d{3})+)(?![\d/-])/g, (_, a, b) => a + b.replace(/[ ,.]/g, '')).replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2');
-  s = dirhams(digits(s));
+  /* « avant 11:00 » se lit « avant 11 h ». */
+  s = dirhams(digits(s)).replace(/(?<=\b(?:avant|apres|before|after|b4|9bel|9bl|qbel|mora|mor|b3d) |(?:قبل|بعد|مورا) (?:الساعه )?)([01]?\d|2[0-3]):00(?![\d:]|\s*(?:am|pm))/g, '$1 h');
   s = s.replace(/(?<![a-z0-9])(\d+(?:\.\d+)?) ?k(?![a-z0-9])/g, (_, a) => String(a * 1000)).replace(/(?<![a-z0-9])(\d+(?:\.\d+)?) ?(?:mille|alf|alaf|الف|الاف)(?![a-z0-9\u0621-\u064a])/g, (_, a) => String(a * 1000));
   s = s.replace(/(?<![a-z0-9])(\d+(?:\.\d+)?) ?(?:dhs?|mads?|dirhams?|derhams?|derhem|drhm|درهما|درهم|دراهم|دهم)(?![a-z0-9\u0621-\u064a])/g, '$1 dh').replace(/(?<![a-z0-9])(\d+(?:\.\d+)?) ?(?:%|pour ?cents?|pourcents?|percent|per cent|fl?[ -]?l?m[iy]{1,2}a|فالميه|في الميه|بالميه|في المايه|فالمايه|بالمايه)(?![a-z0-9\u0621-\u064a])/g, '$1 % ');
   s = s.replace(/(\d)([hj]|kg|er|eme|ème)(?=\d|\b)/g, '$1 $2 ').replace(/(?<!\d)-(?!\d)|(?<=[a-z\u0621-\u064a])-(?=\d)|(?<=\d)-(?=[a-z])/g, ' ').replace(/[!"«»“”()[\]{}:;…*_~<>=|\\#@]/g, ' ').replace(/([?,])/g, ' $1 ').replace(/\.(?!\d)|(?<!\d)\./g, ' . ').replace(/(?<!\d)\/|\/(?!\d)/g, ' ').replace(/\+/g, ' + ');

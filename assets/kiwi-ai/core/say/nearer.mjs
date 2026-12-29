@@ -1,6 +1,8 @@
 /* Kiwi AI · la phrase qui répond au plus près : la plus grosse facture, le bénéfice à la fin du mois, le plus gros poste salaires compris,
  * les tailles d'un article une par une, la moyenne d'une heure, la marge à un prix donné, les dettes au-dessus d'un montant. Cinq écritures. */
 import { writer } from '../say.mjs';
+import { hoursName } from '../clock.mjs';
+import { add } from '../period.mjs';
 
 export function nearerWords(lang) {
   const u = writer(lang), { n, m, p, d, list } = u, pick = (o) => o[lang] || o.fr, one = (v, a, b) => `${n(v)} ${v === 1 || lang === 'fr' && v < 2 ? a : b}`, sep = lang === 'ar' || lang === 'dj' ? '، ' : ', ', low = (t) => (lang === 'fr' || lang === 'en' ? t.charAt(0).toLowerCase() + t.slice(1) : t);
@@ -39,9 +41,49 @@ export function nearerWords(lang) {
   };
   /* « l'abaya Nour, par taille » : chacune, même vide. */
   const sizes = (f) => {
-    const Z = Object.entries(f.sizes || {}); if (!f.item || Z.length < 2) return ''; const N = `**${f.item}**`, L = Z.slice(0, 14).map(([k, v]) => `${k} : ${n(v)}`.replace(' :', lang === 'fr' ? ' :' : ':')).join(sep);
+    const Z = Object.entries(f.sizes || {}); if (!f.item || !Z.length) return '';
+    if (Z.length === 1 && Z[0][0] === '-') return { before: pick({ fr: 'Les tailles ne sont pas renseignées.', en: 'Sizes are not recorded.', ar: 'المقاسات غير مسجلة.', dj: 'القياسات ما مسجلينش.', az: 'Les tailles ma msejlinch.' }) }; const N = `**${f.item}**`, L = Z.slice(0, 14).map(([k, v]) => `${k} : ${n(v)}`.replace(' :', lang === 'fr' ? ' :' : ':')).join(sep);
     return pick({ fr: `${N}, ${one(f.stock, 'pièce', 'pièces')} en stock. Par taille : ${L}.`, en: `${N}, ${one(f.stock, 'piece', 'pieces')} in stock. By size: ${L}.`, ar: `${N}، في المخزون ${n(f.stock)}. حسب المقاس: ${L}.`, dj: `${N}، كاين ${n(f.stock)} ف السطوك. على حساب القياس: ${L}.`, az: `${N}, kayn ${n(f.stock)} f stock. 3la 7sab l9iyas: ${L}.` });
   };
+  /* Le classement habituel des heures est en dirhams. Les ex æquo comptent aussi. */
+  const rankedHours = (f) => {
+    if (!f.hours?.length) return '';
+    const k = Math.max(...f.hours.map((x) => x.tickets)), H = list(f.hours.filter((x) => x.tickets === k).map((x) => x.name.replace('h', ':00'))), P = f.period.name + (f.period.hours ? sep + hoursName(f.period.hours, lang) : '');
+    return pick({ fr: `${u.cap(P)}, le plus de tickets à **${H}** (${n(k)}).`, en: `${u.cap(P)}, most tickets at **${H}** (${n(k)}).`, ar: `${P}، أكبر عدد من التذاكر في **${H}** (${n(k)}).`, dj: `${P}، كتر عدد ديال التيكيات ف **${H}** (${n(k)}).`, az: `${u.cap(P)}, kter dyal les tickets f **${H}** (${n(k)}).` });
+  };
+  const weekParts = (f) => {
+    if (f.weekend_sales == null) return '';
+    const P = f.period.name + (f.period.hours ? sep + hoursName(f.period.hours, lang) : '');
+    const [a, b] = pick({ fr: ['Samedi et dimanche', 'Du lundi au vendredi'], en: ['Saturday and Sunday', 'Monday to Friday'], ar: ['السبت والأحد', 'من الاثنين إلى الجمعة'], dj: ['السبت والحد', 'من الاثنين للجمعة'], az: ['Sebt w l7ed', 'Mn tnin l jem3a'] });
+    return u.cap(P) + '\n' + a + ' · **' + m(f.weekend_sales) + '**\n' + b + ' · **' + m(f.weekday_sales) + '**';
+  };
+  const salesHours = (f, amounts = false) => {
+    if (!f.hours?.length) return '';
+    const P = f.period.name + (f.period.hours ? sep + hoursName(f.period.hours, lang) : '');
+    if (amounts) return u.cap(P) + ' · ' + m(f.total) + '\n' + f.hours.map((x) => x.name.replace('h', ':00') + '  ' + m(x.amount)).join('\n');
+    return u.cap(P) + ' · ' + pick({ fr: 'Tickets', en: 'Tickets', ar: 'التذاكر', dj: 'التيكيات', az: 'Tickets' }) + '\n' + f.hours.map((x) => x.name.replace('h', ':00') + '  ' + n(x.tickets)).join('\n');
+  };
+  const recordedHours = (f) => {
+    const L = f.people || [], H = L.length === 1 ? L[0].hours : f.total_hours;
+    if (H == null) return '';
+    const A = pick({ fr: 'Heures travaillées', en: 'Hours worked', ar: 'ساعات العمل', dj: 'سوايع الخدمة', az: 'Sway3 lkhedma' });
+    return [L.length === 1 && L[0].name, A, f.period, '**' + u.nx(H) + '**'].filter(Boolean).join(' · ');
+  };
+  /* Les semaines de bord sont bornées au mois demandé. */
+  const salesWeeks = (f) => {
+    if (!f.weeks?.length) return '';
+    const P = f.period, L = f.weeks.map((x) => {
+      const a = x.name < P.from ? P.from : x.name, b = add(x.name, 6) > P.to ? P.to : add(x.name, 6);
+      return (a === b ? d(a) : d(a) + ' – ' + d(b)) + '  **' + m(x.amount) + '**';
+    });
+    return [u.cap(P.name) + ' · ' + m(f.total), ...L].join('\n');
+  };
+  const noFloat = (f) => {
+    if (!f.open || f.opening_float == null || f.should_hold == null) return '';
+    const A = '**' + m(f.should_hold - f.opening_float) + '**', B = m(f.opening_float);
+    return pick({ fr: `En caisse, hors fond de caisse de ${B}, il devrait rester ${A}.`, en: `Excluding the ${B} opening float, there should be ${A} in the drawer.`, ar: `بعد استبعاد رصيد البداية (${B})، يفترض أن يكون في الصندوق ${A}.`, dj: `بلا الفون ديال ${B}، خاص يكون فالكيسا ${A}.`, az: `Bla le fond dyal ${B}, khass ykoun f la caisse ${A}.` });
+  };
+  const noVatFile = () => ({ before: pick({ fr: 'La boutique ne facture pas de TVA. Le dossier contient les ventes sans rubrique TVA.', en: 'The shop does not charge VAT. The file includes sales without a VAT section.', ar: 'المحل لا يفرض الضريبة على القيمة المضافة، لذلك لا يتضمن ملف المبيعات خانة لها.', dj: 'المحل ما كيحسبش TVA، داكشي علاش ما كايناش فالملف.', az: 'Lma7al ma kay7sebch TVA, dakchi 3lach ma kaynach f fichier.' }) });
   /* « la moyenne par heure le vendredi » : une heure d'une de ces journées. */
   const hourly = (f) => {
     const H = (f.hours || []).filter((x) => x.tickets), k = f.open_days; if (!(k > 0) || H.length < 2 || !(f.total > 0)) return ''; const a = m(Math.round(f.total / k / H.length)), B = f.best, W = f.weakest, P = f.period.name, h = (x) => (lang === 'fr' ? x.name.replace('h', ' h') : lang === 'en' ? `${x.name.replace('h', '')}:00` : x.name.replace('h', lang === 'az' ? 'h' : '')), v = (x) => m(Math.round(x.amount / k));
@@ -73,5 +115,5 @@ export function nearerWords(lang) {
     return pick({ fr: `${ok ? `Oui, l’objectif du jour est atteint : ${G} pour ${T} visés.` : `Pas encore : pour aujourd’hui il faut ${T}, vous en êtes à ${G}. Il reste ${R}.`} Sur le mois : ${D} sur ${O}${est ? ' (mes prévisions plus 5 %, car vous n’avez pas fixé d’objectif)' : ''}.`, en: `${ok ? `Yes, today’s goal is reached: ${G} against ${T}.` : `Not yet: today needs ${T} and you are at ${G}. ${R} to go.`} For the month: ${D} of ${O}${est ? ' (my forecast plus 5%, since you have not set a goal)' : ''}.`,
       ar: `${ok ? `نعم، تحقق هدف اليوم: ${G} مقابل ${T}.` : `ليس بعد: هدف اليوم ${T} ووصلت إلى ${G}. بقي ${R}.`} وفي الشهر: ${D} من ${O}${est ? ' (توقعاتي زائد 5%، لأنك لم تحدد هدفا)' : ''}.`, dj: `${ok ? `آه، هدف اليوم توصل: ${G} على ${T}.` : `مازال: اليوم خاص ${T} ونتا ف ${G}. باقي ${R}.`} وف الشهر: ${D} من ${O}${est ? ' (التوقعات ديالي زايد 5٪، حيت ما درتيش هدف)' : ''}.`, az: `${ok ? `Ah, l’objectif dyal lyoum weslti lih: ${G} 3la ${T}.` : `Mazal: lyoum khass ${T} w nta f ${G}. Ba9i ${R}.`} W f chher: ${D} men ${O}${est ? ' (les prévisions dyali zayed 5 %, 7it ma dertich objectif)' : ''}.` });
   };
-  return { goal: { today: goalToday }, owed: { biggest: bill }, profit: { month_end: monthEnd, no_vat: noVat, before_vat: beforeVat }, expenses: { top_kind: topKind }, stock: { sizes }, sales: { hourly }, item: { at_price: atPrice }, customers: { over, often } };
+  return { goal: { today: goalToday }, owed: { biggest: bill }, profit: { month_end: monthEnd, no_vat: noVat, before_vat: beforeVat }, expenses: { top_kind: topKind }, stock: { sizes }, sales: { hourly, hour_tickets: rankedHours, hour_rows: (f) => salesHours(f), hour_amounts: (f) => salesHours(f, true), week_parts: weekParts, week_rows: salesWeeks }, team: { hours_worked: recordedHours }, shop_info: { no_float: noFloat }, file: { no_vat_file: noVatFile }, item: { at_price: atPrice }, customers: { over, often } };
 }

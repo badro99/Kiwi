@@ -8,7 +8,7 @@ const CUT = / (?:vs|versus|v s|contre|ou|or|wla|wlla|ola|olla|ou bien|et|and|w|o
 const WHICH = M('lequel|laquelle|which|qui|who|chkoun|achmen|ina|mieux|better|best|plus|more|most|kter|ktar|7sen|compar\\w*|difference', 'شكون|اشمن|شمن|اي|ايهما|احسن|افضل|اكثر|كثر|كتر|قارن\\S*|مقارنه|الفرق');
 const EARNS = M('rapport\\w*|gagn\\w*|laisse\\w*|rentab\\w*|earn\\w*|profit\\w*|marge?s?|margins?|rb[ae]?7|ka?yrb7\\w*|kay?rbe7\\w*|kay?dkhel\\w*|makes? (?:me |us )?more', 'ربح\\S*|مربح\\S*|هامش|كيربح\\S*|كيدخل\\S*|الفايده');
 /* « se vend mieux que le tajine », « better than the couscous », « kter men latay » : la même chose qu'un « vs ». */
-const THAN = /((?:^| )(?:mieux|plus|moins|better|more|less|worse|kter|ktar|7sen|a7san|9ell|كثر|كتر|اكثر|احسن|حسن|افضل|قل|اقل)(?: [^ ]+){0,3}?) (?:que|qu|than|men|mn|من) (?=(?:le |la |les |l |de |d |du |des |the |my |ال)?[^ ]{3,})/;
+const THAN = /((?:^| )(?:mieux|plus|moins|better|more|less|worse|kter|ktar|ktr|7sen|a7san|9ell|كثر|كتر|اكثر|احسن|حسن|افضل|قل|اقل)(?: [^ ]+){0,3}?) (?:que|qu|than|men|mn|من) (?=(?:le |la |les |l |de |d |du |des |the |my |ال)?[^ ]{3,})/;
 const alone = (d) => { const w = tokens(d.rest).filter((t) => !FILLER.has(t) && !/\d/.test(t) && (goodsWord(t) || !d.known(t))); return w.length === 1 && w[0].length > 2; };
 export function duel(best, c, open) {
   const { has, say } = c, tea = /th[é]/iu.test(c.raw), S = ` ${c.s0} `.replace(THAN, '$1 vs '); if (!best || best.reply || best.compose || best.decided || best.each || (best.calls || []).length > 1 || c.iff || c.dh.length || c.pc.length || has('stock', 'left', 'missing', 'change', 'remove', 'promo', 'client', 'supplier', 'expense', 'why', 'salary')) return null;

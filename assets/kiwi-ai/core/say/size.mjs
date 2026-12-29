@@ -47,7 +47,11 @@ export function sizeWords(u, lang) {
   const S = L[lang](u), { n, list } = u;
   return {
     /* P : la période déjà dite. vs : la comparaison, dite par le fichier de la langue. */
-    sales(f, P, vs) { if (f.split === 'size' || f.split === 'color') { const R = f.rows || [], hue = f.split === 'color', Z0 = f.nothing_sold_in || []; if (f.sorted_by === 'smallest sales' && (R.length || Z0.length)) return S.least(P, f, R, Z0, hue); return R.length ? S[hue ? 'hue' : 'rank'](P, f, R) : S[hue ? 'noHue' : 'noRank'](P, f); } if (!f.sold) return S.none(P, f); const b = f.before; return S.sold(P, f) + (b && (b.amount || b.sold) ? vs(b.change_pct) : ''); },
+    sales(f, P, vs) { if (f.split === 'size' || f.split === 'color') { const R = f.rows || [], hue = f.split === 'color', Z0 = f.nothing_sold_in || []; if (hue && R.length === 1 && !Z0.length && f.sorted_by === 'smallest sales') {
+        const x = '**' + R[0].name + '** (' + n(R[0].sold) + ')' + (f.what ? ' · ' + f.what : '');
+        return { fr: P + ', une seule couleur vendue enregistrée, ' + x + '.', en: P + ', only one colour recorded in sales, ' + x + '.', ar: P + '، سُجّل لون واحد فقط في المبيعات، ' + x + '.', dj: P + '، تسجل غير لون واحد فالبيع، ' + x + '.', az: P + ', tsjjel ghir loun wa7ed f lbi3, ' + x + '.' }[lang];
+      }
+      if (f.sorted_by === 'smallest sales' && (R.length || Z0.length)) return S.least(P, f, R, Z0, hue); return R.length ? S[hue ? 'hue' : 'rank'](P, f, R) : S[hue ? 'noHue' : 'noRank'](P, f); } if (!f.sold) return S.none(P, f); const b = f.before; return S.sold(P, f) + (b && (b.amount || b.sold) ? vs(b.change_pct) : ''); },
     thin(f, P) { const R = f.rows || []; return S.thin(P, R[0], list(R.slice(1, 5).map((x) => `${x.name} (${u.p(x.margin_pct)})`)), /without VAT/.test(f.margin_rate_is || '')); },
     stock(f) {
       if (!f.item) { const z = f.empty_in_this_size || []; return S.all(f, list((f.items_left || []).slice(0, 6).map((x) => `${x.item} (${n(x.in_stock)})`)), list(z.slice(0, 5))); }
