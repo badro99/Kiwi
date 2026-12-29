@@ -85,7 +85,7 @@ function vData(table, range) {
       return merged ?? table?.cafeAtlas?.[eff] ?? table?.cafeAtlas?.trenteJours;
     }
     const shape = table?.[v]?.[eff] ?? table?.cafeAtlas?.[eff] ?? table?.[v]?.trenteJours ?? table?.cafeAtlas?.trenteJours;
-    return demoLedgerProjection(table, eff, shape);
+    return demoLedgerProjection(table, eff, shape, range === 'personnalise' ? __state.customRange : null);
 
   }
 
@@ -101,17 +101,20 @@ function priorLedgerRows(range, selected, days, day) {
     return prior;
   }
 
-function demoLedgerProjection(table, range, shape) {
+function demoLedgerProjection(table, range, shape, pick) {
     const clock = window.KiwiDemoClock, dr = window.KiwiDayReport;
     if (!shape || !dr || !['aujourdhui','hier','septJours','trenteJours'].includes(range)
       || ![__state.heroDataByVenue,__state.goalByVenue,__state.kpiByVenue,__state.revChartByVenue,__state.mixByVenue].includes(table) || !clock?.getSimState?.()) return shape;
-    const day = dr.today(), days = range === 'septJours' ? 7 : range === 'trenteJours' ? 30 : 1;
-    const selected = range === 'hier' ? dr.shiftDay(day,-1) : day;
-    const rows = days === 1 ? clock.getDaySales(selected) : clock.getSales(days);
+    /* Une période choisie (pick) est lue sur SES jours, jamais sur les 7 ou 30 jours les plus proches. */
+    const today = dr.today(), day = pick ? __state.dateToIso(pick.end) : today, base = range === 'septJours' ? 7 : range === 'trenteJours' ? 30 : 1;
+    const days = pick ? __state.RANGE_DAYS.personnalise : base;
+    if (pick && days === 1) range = day === today ? 'aujourdhui' : 'hier';
+    const selected = range === 'hier' && !pick ? dr.shiftDay(day,-1) : day;
+    const rows = days === 1 ? clock.getDaySales(selected) : pick ? Array.from({length:days},(_,i)=>clock.getDaySales(dr.shiftDay(day,-i))).flat() : clock.getSales(days);
     const sum = __state.ledgerSum;
     const total = sum(rows), count = rows.length;
     if (table === __state.heroDataByVenue) return {...shape,amount:total,netAfterKiwi:total,deltaHier:null,deltaSemaine:null,deltaMois:null};
-    if (table === __state.goalByVenue) return {...shape,current:total};
+    if (table === __state.goalByVenue) return {...shape,current:total,...(pick && {goal:Math.round(shape.goal/base*days)})};
     // One ledger, one tender definition across the donut and card/cash KPI.
     const tenders = entries => {
       const by = {};
@@ -154,7 +157,9 @@ function demoLedgerProjection(table, range, shape) {
       rev = keys.map(key=>sum(clock.getDaySales(key)));
       revPrev = keys.map(key=>sum(clock.getDaySales(dr.shiftDay(key,-days))));
       xLabels = keys.map(key=>new Date(key+'T12:00:00').toLocaleDateString(__state.getLang()==='ar'?'ar-MA':__state.getLang()==='en'?'en-GB':'fr-FR',{weekday:'short',day:'numeric'}));
-      visibleXIdx = keys.map((_,i)=>i).filter(i=>days===7 || i%5===0 || i===days-1);
+      const step = days <= 10 ? 1 : days <= 31 ? 5 : Math.ceil(days / 7);
+      visibleXIdx = keys.map((_,i)=>i).filter(i=>i%step===0 || i===days-1);
+      if (pick) cursor = {dayKeys:keys};
     } else {
       const bounds=dr.dayBounds(selected), before=dr.shiftDay(selected,-1), prior=clock.getDaySales(before), old=dr.dayBounds(before);
       const progress = range==='aujourdhui' ? Math.min(24,(Date.now()-bounds.from)/(bounds.to-bounds.from)*24) : 24;

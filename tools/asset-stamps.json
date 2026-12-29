@@ -764,8 +764,8 @@
     "sha": "eeb808a728a5c888"
   },
   "assets/dark-fixes.js": {
-    "v": "7",
-    "sha": "4f4522182835240c"
+    "v": "8",
+    "sha": "90cd5d26ec45ea55"
   },
   "assets/dashboard-extra.js": {
     "v": "27",
@@ -828,8 +828,8 @@
     "sha": "66ffc0473aec4d93"
   },
   "assets/dateRange.js": {
-    "v": "197",
-    "sha": "7c2193fce05afdfc"
+    "v": "198",
+    "sha": "96c4f3367755600a"
   },
   "assets/daterange/activity.js": {
     "v": "12",
@@ -848,20 +848,20 @@
     "sha": "b2363f4809f39b3d"
   },
   "assets/daterange/kpi.js": {
-    "v": "36",
-    "sha": "69291123711189bd"
+    "v": "37",
+    "sha": "a4ab8ffea22bb563"
   },
   "assets/daterange/ledger.js": {
-    "v": "13",
-    "sha": "0e05479294d16a33"
+    "v": "14",
+    "sha": "c2b4b08f06bff2c4"
   },
   "assets/daterange/presentation.js": {
     "v": "8",
     "sha": "7ba1f364112ef475"
   },
   "assets/daterange/renderers.js": {
-    "v": "86",
-    "sha": "4b127142aab19e15"
+    "v": "87",
+    "sha": "51545f565c81c547"
   },
   "assets/daterange/revenue.js": {
     "v": "13",
@@ -3471,9 +3471,17 @@
     "v": "417",
     "sha": "f55528119752c288"
   },
+  "assets/sky/door.css": {
+    "v": "2",
+    "sha": "a4ec03155cc9fb9a"
+  },
   "assets/sky/home.css": {
-    "v": "4",
-    "sha": "f83eaff0c0ac0052"
+    "v": "5",
+    "sha": "78501277979930fb"
+  },
+  "assets/sky/sheet.css": {
+    "v": "2",
+    "sha": "4b4514a375e47ba6"
   },
   "assets/smart-inventory.js": {
     "v": "2",

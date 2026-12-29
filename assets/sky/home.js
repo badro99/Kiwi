@@ -37,8 +37,8 @@
   function series() {
     const m = model(), c = m.chart; if (!c || !c.rev) return null; let a, b = null, labels, names, now = -1, by = 'd', edges = null;
     if (c.hourly) {
-      by = 'h'; a = steps(c.rev, c.own); b = c.prev ? steps(c.prev, c.own) : null; const L = c.labels.slice(0, a.length).map((x) => x.replace('h', '')), nx = (i) => c.labels[i + 1] ? c.labels[i + 1].replace('h', '') : String((+L[i] + 1) % 24).padStart(2, '0'); labels = L.map((x) => x + ' h'); names = L.map((x, i) => `${x} h ${w('to')} ${nx(i)} h`);
-      if (c.range === 'aujourdhui') { now = c.own ? a.reduce((k, v, i) => v != null ? i : k, 0) : Math.max(0, c.tip - 1); if (!c.own && c.tip < 0) now = a.reduce((k, v, i) => v != null ? i : k, 0); }
+      by = 'h'; a = steps(c.rev, c.own); b = c.prev ? steps(c.prev, c.own) : null; const L = c.labels.slice(0, a.length).map((x) => x.replace('h', '')), nx = (i) => c.labels[i + 1] ? c.labels[i + 1].replace('h', '') : String((+L[i] + 1) % 24).padStart(2, '0'); labels = L.map((x) => x + (lang() === 'fr' ? ' h' : ':00')); names = L.map((x, i) => `${x} h ${w('to')} ${nx(i)} h`);
+      if (c.range === 'aujourdhui' || a.some((v) => v == null)) { now = c.own ? a.reduce((k, v, i) => v != null ? i : k, 0) : Math.max(0, c.tip - 1); if (!c.own && c.tip < 0) now = a.reduce((k, v, i) => v != null ? i : k, 0); }
       const future = a.map((v) => v == null); a = a.map((v) => Math.max(0, v || 0)); if (b) b = b.map((v) => Math.max(0, v || 0));
       /* quiet hours at both ends are left out, at least twelve hours stay */
       let i0 = 0, i1 = a.length - 1; const quiet = (i) => !(a[i] > 0) && !(b && b[i] > 0) && i !== now; while (i1 - i0 > 11 && quiet(i0)) i0++; while (i1 - i0 > 11 && quiet(i1)) i1--; const cut = (x) => x && x.slice(i0, i1 + 1);
@@ -59,12 +59,12 @@
   }
 
   /* ── words around the figure ── */
-  const title = () => S.title || (S.range === 'aujourdhui' ? w('day') : S.range === 'hier' ? w('yest') : ($('[data-dr-label]') || {}).textContent || w('day'));
+  const title = () => S.title || (S.range === 'aujourdhui' ? w('day') : S.range === 'hier' ? w('yest') : (($('[data-dr-label]') || {}).textContent || w('day')).replace(new RegExp('\\s' + new Date().getFullYear() + '$'), ''));
   function versus() {
     const p = $('.sk-pill', top), v = $('.sk-vs', top); if (!(S.prev > 0)) { p.hidden = true; v.textContent = ''; return; } const pct = (S.value / S.prev - 1) * 100, diff = Math.round(S.value - S.prev), n = S.b ? S.b.length : 0; p.hidden = false; p.classList.toggle('dn', pct < 0);
     p.textContent = Math.abs(pct) < .05 ? w('same') : `${num(Math.abs(pct), 1)} % ${pct < 0 ? w('less') : w('more')}`;
     const x = document.createElement('i'), y = document.createElement('b'); y.textContent = `${diff < 0 ? '−' : '+'}${num(Math.abs(diff))} ${unit()}`; v.replaceChildren(x, y);
-    x.textContent = `${S.range === 'aujourdhui' ? w('vsDay') : S.range === 'hier' ? w('vsYest') : /^(septJours|trenteJours)$/.test(S.range) ? w('vsN').replace('{n}', num(n)) : w('vsAny')}`;
+    x.textContent = `${S.range === 'aujourdhui' ? w('vsDay') : S.range === 'hier' ? w('vsYest') : S.by === 'h' ? w(S.future.some(Boolean) ? 'vsDay' : 'vsYest') : S.by === 'd' && n > 1 ? w('vsN').replace('{n}', num(n)) : w('vsAny')}`; y.hidden = x.scrollWidth > x.clientWidth + 1; /* room for one of the two: the words stay */
   }
   function head(i = -1) {
     const n = $('.sk-num', top), t = $('.sk-t', top);
@@ -87,9 +87,11 @@
     bars.draw({ a: S.a, b: comparing() ? S.b : null, labels: S.labels, now: S.now }, { ...o, replay: o.replay || was != null && was !== S.key }); $('.sk-plot', top).setAttribute('aria-label', w('chart').replace('{t}', title()) + ' : ' + num(S.value) + ' ' + unit()); hello(); place();
   }
   /* top bar: the greeting and the date, then the day's figure once the sheet has covered the big one */
-  function hello() { const h = $('.sk-hi'), g = $('.greet-text'); if (!h) return; const t = g ? g.textContent.replace(/[,،\s]+$/, '') : '', d = new Intl.DateTimeFormat({ fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[lang()], { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()), v = S ? num(S.value) + ' ' + unit() : ''; [h.children[0], h.children[1], h.children[2]].forEach((e, i) => { const x = [t, d[0].toUpperCase() + d.slice(1), v][i]; if (e.textContent !== x) e.textContent = x; }); }
+  /* the shop card of the menu speaks like the rest: no capitals, one line */
+  function card() { const n = $('.sidebar .loc-switch .badge span'), m = $('.sidebar .loc-switch .meta'), t = n && n.textContent.trim(); if (t && /\p{Lu}{2}/u.test(t) && t === t.toUpperCase()) n.textContent = t[0] + t.slice(1).toLowerCase(); if (m && !m.children.length && m.textContent.includes(' · ')) m.textContent = m.textContent.split(' · ')[0]; }
+  function hello() { card(); const h = $('.sk-hi'), g = $('.greet-text'); if (!h) return; const t = g ? g.textContent.replace(/[,،\s]+$/, '') : '', d = new Intl.DateTimeFormat({ fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[lang()], { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()), v = S ? num(S.value) + ' ' + unit() : ''; [h.children[0], h.children[1], h.children[2]].forEach((e, i) => { const x = [t, d[0].toUpperCase() + d.slice(1), v][i]; if (e.textContent !== x) e.textContent = x; }); }
   function place() {
-    if (!S || !window.KiwiSky.mounted) return; const c = $('.sk-ch', top).getBoundingClientRect(), p = $('.sk-plot', top).getBoundingClientRect(), t = S.now >= 0 && bars.tip(S.now), x = t ? t[0] : p.left + p.width * .82, d = new Date(), side = $('.sidebar').getBoundingClientRect(), wide = innerWidth > 900, y = c.height ? c.top + c.height / 2 : p.top;
+    if (!S || !window.KiwiSky.mounted || !root.classList.contains('sk-ready')) return; const c = $('.sk-ch', top).getBoundingClientRect(), p = $('.sk-plot', top).getBoundingClientRect(), t = S.now >= 0 && bars.tip(S.now), x = t ? t[0] : p.left + p.width * .82, d = new Date(), side = $('.sidebar').getBoundingClientRect(), wide = innerWidth > 900, y = c.height ? c.top + c.height / 2 : p.top;
     if (scrollY < 40 && root.dataset.sky === 'home') place.line = y / innerHeight; window.KiwiSky.show(place.at != null ? place.at : d.getHours() * 60 + d.getMinutes(), { sun: root.dir === 'rtl' ? x / innerWidth : x / innerWidth, line: place.line || .45, left: wide && root.dir !== 'rtl' ? side.right / innerWidth : 0 });
   }
 
@@ -98,15 +100,15 @@
 
   function build() {
     const std = $('#kw-main .dash-standard'), ctl = $('.dr-control'), rep = $('.vexel-report-btn'), svg = $('[data-rev-svg]'), cmp = $('[data-rev-compare-btn]'); if (!std || !ctl || !svg || !window.KiwiDateRange || !window.gsap || !window.KiwiSky || !window.KiwiHomeChannels) return false;
-    const au = document.createElement('div'); au.className = 'sk-au'; au.setAttribute('aria-hidden', 'true'); document.body.prepend(au); window.KiwiSky.mount(au);
+    window.KiwiSky.ground();
     top = document.createElement('section'); top.className = 'sk-top';
-    top.innerHTML = '<div class="sk-r sk-r1"><h2 class="sk-t"></h2><p class="sk-w"><em class="sk-pill" hidden></em><span class="sk-vs"></span></p><span class="sk-sp"></span></div><p class="sk-big"><span class="sk-num"></span><i class="sk-u"></i></p><div class="sk-r sk-r2"><div class="sk-ch" role="group" hidden></div><span class="sk-sp"></span><div class="sk-mode" data-lens-demo role="group"><button type="button" data-lens-item data-m="h" class="on" aria-pressed="true"></button><button type="button" data-lens-item data-m="c" aria-pressed="false"></button></div></div><div class="sk-plot" role="img"><div class="sk-bars"></div></div>';
+    top.innerHTML = '<div class="sk-r sk-r1 dash-date-range"><h2 class="sk-t"></h2><p class="sk-w"><em class="sk-pill" hidden></em><span class="sk-vs"></span></p><span class="sk-sp"></span></div><p class="sk-big"><span class="sk-num"></span><i class="sk-u"></i></p><div class="sk-r sk-r2"><div class="sk-ch" role="group" hidden></div><span class="sk-sp"></span><div class="sk-mode" data-lens-demo role="group"><button type="button" data-lens-item data-m="h" class="on" aria-pressed="true"></button><button type="button" data-lens-item data-m="c" aria-pressed="false"></button></div></div><div class="sk-plot" role="img"><div class="sk-bars"></div></div>';
     $('.sk-r1', top).append(ctl); if (rep) $('.sk-r1', top).append(rep); if (cmp) $('.sk-mode', top).before(cmp); $('.sk-plot', top).append(svg);
-    [['[data-feed]', 'sk-feed'], ['[data-hh-row]', 'sk-hours']].forEach(([q, c]) => { const b = $(q, std); if (b && b.closest('.block')) b.closest('.block').classList.add(c); });
     const rule = document.createElement('div'); rule.className = 'sk-rule'; rule.setAttribute('aria-hidden', 'true'); std.prepend(top, rule); bars = window.KiwiSkyBars($('.sk-bars', top), rule, (i) => { if (S) head(i); });
     const hi = document.createElement('p'), bc = $('.topbar .breadcrumb'); hi.className = 'sk-hi'; hi.innerHTML = '<b></b><span></span><b class="sk-mini"></b>'; if (bc) bc.before(hi);
     /* the comparison is part of this page: on, unless the owner ever chose otherwise */
     try { if (localStorage.getItem('kiwiRevCompare') == null) window.KiwiDateRange.setShowComparison(true); } catch (_) {}
+    calendar(ctl);
     top.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return; const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
       if (b.dataset.sk) { only = only === b.dataset.sk ? null : b.dataset.sk; $$('[data-sk]', top).forEach((q) => q.setAttribute('aria-pressed', q.dataset.sk === only)); window.KiwiSky.ripple(x, y, .9); const p = $('.sk-bars', top).getBoundingClientRect(); paint({ wave: Math.max(1, Math.round((x - p.left) / p.width * (S ? S.a.length : 1))) }); }
@@ -126,14 +128,23 @@
   }
 
   /* ── the opening: waits until the page has finished its heavy work, then plays in one go ── */
-  function quiet(done) { let last = performance.now(), good = 0; const t0 = last, f = (t) => { good = t - last < 24 ? good + 1 : 0; last = t; if (good >= 5 || t - t0 > 2600) done(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }
+  function quiet(done) { let last = performance.now(), good = 0; const t0 = last, f = (t) => { good = t - last < 24 ? good + 1 : 0; last = t; if (good >= 3 || t - t0 > 1200) done(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }
   function intro() {
     ready = true; root.classList.add('sk-ready'); const g = window.gsap, n = $('.sk-num', top); if (calm.matches || !S) { paint(); return; } roll(n, n._t || num(S.value), { force: true, delay: .1 }); bars.draw({ a: S.a, b: comparing() ? S.b : null, labels: S.labels, now: S.now }, { replay: true, delay: .22 });
     g.fromTo($$('.sk-r1>*,.sk-u,.sk-ch>button,.sk-r2>:not(.sk-ch)', top).filter((e) => e.offsetWidth), { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: .7, stagger: .028, delay: .16, ease: 'expo.out', clearProps: 'transform,opacity' });
-    g.fromTo($$('.vexel-day-goal,.kpi-band>.kpi-m,.kpi-band-head'), { y: 34, opacity: 0 }, { y: 0, opacity: 1, duration: .9, stagger: .05, delay: .4, ease: 'expo.out', clearProps: 'transform,opacity' });
+    if (innerWidth > 860) g.fromTo('.sidebar', { x: root.dir === 'rtl' ? 60 : -60, opacity: 0 }, { x: 0, opacity: 1, duration: .8, ease: 'expo.out', clearProps: 'transform,opacity' }); g.fromTo('.topbar-inner', { y: -28, opacity: 0 }, { y: 0, opacity: 1, duration: .7, delay: .08, ease: 'expo.out', clearProps: 'transform,opacity' });
+    g.fromTo($$('.ns-figs>*'), { y: 34, opacity: 0 }, { y: 0, opacity: 1, duration: .9, stagger: .05, delay: .4, ease: 'expo.out', clearProps: 'transform,opacity' });
+  }
+  /* the calendar opens from its button, above the sheet: inside the sky it would slide under it */
+  function calendar(c) {
+    const watch = new MutationObserver((m) => m.forEach((x) => x.addedNodes.forEach((p) => {
+      if (!p.classList || !p.classList.contains('dr-popover') || p.classList.contains('sk-cal')) return; if (p.classList.contains('dr-sheet')) { p.classList.add('sk-cal'); return; } const b = $('.dr-pill-custom', c).getBoundingClientRect(), rtl = root.dir === 'rtl', g = window.gsap; p.classList.add('sk-cal'); document.body.append(p); const w = p.offsetWidth, h = p.offsetHeight, x0 = Math.max(12, Math.min(innerWidth - w - 12, rtl ? b.left : b.right - w)), y0 = Math.max(12, Math.min(innerHeight - h - 12, b.bottom + 10));
+      p.style.left = x0 + 'px'; p.style.top = y0 + 'px'; window.KiwiSky.ripple(b.left + b.width / 2, b.top + b.height / 2, .7); if (calm.matches) return; const ox = b.left + b.width / 2 - x0;
+      g.fromTo(p, { scale: .86, opacity: 0, transformOrigin: `${ox}px -14px` }, { scale: 1, opacity: 1, duration: .62, ease: 'elastic.out(1,.8)', clearProps: 'transform' }); g.fromTo($$('.drp-head,.drp-preset,.drp-month,.drp-foot', p), { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: .5, stagger: .025, delay: .06, ease: 'expo.out', clearProps: 'transform,opacity' });
+    }))); watch.observe(c, { childList: true }); watch.observe(document.body, { childList: true });
   }
   function start() {
-    let tries = 0; const go = () => { if (build()) { root.classList.add('sk-on'); run({ instant: true }); window.KiwiSkyHome.up = true; dispatchEvent(new Event('kiwi:sky-up')); const open = () => { if (root.hasAttribute('data-kiwi-locked')) return setTimeout(open, 80); quiet(intro); }; open(); } else if (tries++ < 200) setTimeout(go, 50); }; go();
+    let tries = 0; const go = () => { if (build()) { root.classList.add('sk-on'); run({ instant: true }); window.KiwiSkyHome.up = true; dispatchEvent(new Event('kiwi:sky-up')); window.KiwiSkyDoor ? window.KiwiSkyDoor.then(() => quiet(intro)) : quiet(intro); } else if (tries++ < 200) setTimeout(go, 50); }; go();
   }
   window.KiwiSkyHome = { up: false, get bars() { return bars; }, get data() { return S; }, paint, place, setHour: (m) => { place.at = m; place(); }, again: () => { if (S) { const n = $('.sk-num', top); roll(n, num(S.value), { force: true }); bars.rise(); } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();

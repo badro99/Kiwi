@@ -6,12 +6,12 @@
   'use strict';
   const scripts = [
     'assets/daterange/hero.js?v=19',
-    'assets/daterange/kpi.js?v=36',
+    'assets/daterange/kpi.js?v=37',
     'assets/daterange/revenue.js?v=13',
     'assets/daterange/activity.js?v=12',
     'assets/daterange/date-picker.js?v=10',
     'assets/daterange/cards.js?v=17',
-    'assets/daterange/ledger.js?v=13',
+    'assets/daterange/ledger.js?v=14',
     'assets/daterange/presentation.js?v=8',
   ];
   if (typeof document !== 'undefined' && document.readyState === 'loading' && typeof document.write === 'function' && !window.__kiwiHomeRenderers) {

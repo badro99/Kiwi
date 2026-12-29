@@ -109,8 +109,10 @@ void main(){
   function ripple(x, y, k = 1) { if (!V || V.still) return; const r = V.host.getBoundingClientRect(); V.rip.push({ x: (x - r.left) / r.width, y: (y - r.top) / r.height, t: performance.now(), k }); kick(); }
   function stop() { if (!V) return; cancelAnimationFrame(V.raf); V.ro.disconnect(); V.c.remove(); V = null; }
   calm.addEventListener('change', () => { if (V) { V.still = calm.matches || slow; kick(); } });
+  /* the sky stands behind the code screen first, then behind the page: one canvas for both */
+  function ground() { if (document.querySelector('.sk-au')) return; const h = document.createElement('div'); h.className = 'sk-au'; h.setAttribute('aria-hidden', 'true'); document.body.prepend(h); mount(h); }
   return Object.freeze({
-    skies: S.map((s) => s.k), at: (t) => at(t).k, mount, show: (t, o) => { const s = show(t, o); return s && s.k; }, ripple, stop, repaint: () => { if (V) paint(performance.now()); },
+    ground, skies: S.map((s) => s.k), at: (t) => at(t).k, mount, show: (t, o) => { const s = show(t, o); return s && s.k; }, ripple, stop, repaint: () => { if (V) paint(performance.now()); },
     run: (on) => { if (V) { V.on = on; if (on) kick(); } }, force: (k) => { forced = S.find((s) => s.k === k) || null; },
     get still() { return !V || V.still; }, get mounted() { return !!V; }
   });

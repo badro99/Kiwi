@@ -70,61 +70,6 @@ html[data-sky] .sk-plot [data-rev-svg] text:not(.rev-tip text){fill:var(--sk-fg2
 html[data-sky] .sk-plot [data-rev-svg]{overflow:hidden;position:absolute;inset:0;width:100%;height:100%;opacity:0;visibility:hidden}html[data-sky] [data-mode=c]>.sk-plot [data-rev-svg]{opacity:1;visibility:visible}
 .sk-top [data-rev-svg] .rev-cmp,.sk-top [data-rev-svg] [class*=cmp]:is(path){stroke:var(--sk-on);stroke-opacity:.34;stroke-width:3}.sk-top[data-mode=c] [data-rev-svg] .rev-line{stroke:var(--sk-on);stroke-width:5;filter:none}
 .sk-rule{position:relative;z-index:2;grid-column:1/-1;display:flex;height:42px;margin:0 -14px 14px -18px}.sk-rule span{flex:1;padding-top:15px;color:var(--sh-fg2);font-size:12px;font-weight:500;text-align:center;white-space:nowrap}.sk-rule .on{color:var(--sh-fg);font-weight:600}.sk-rule .now{color:var(--sh-fg)}
-html[data-sky] #kw-main .vexel-compose>:is(.dash-date-range,.vexel-utilities),html[data-sky] #kw-main .hero-today{display:none!important}
-
-/* ── the white sheet: one grid, every shipped block in it ── */
-html[data-sky] #kw-main .dash-standard>:is(.vexel-compose,.dash-cols),html[data-sky] #kw-main :is(.vexel-revenue-row,.vexel-revenue-rail,.vexel-bottom-row),html[data-sky] #kw-main .dash-standard>.dash-cols>.dash-col{display:contents!important}
-html[data-sky] #kw-main .dash-standard :is(.vexel-compose>*,.vexel-revenue-rail>*,.vexel-bottom-row>*,.pfc-card,.oppo-band,.dash-more-wrap,.dash-more-clip),html[data-sky] #kw-main .dash-standard>.dash-cols>.dash-col>*,html[data-sky] #kw-main .dash-standard>*:not(.sk-top,.sk-rule){position:relative;z-index:2;grid-column:1/-1;grid-row:auto;order:90;min-width:0;margin:84px 0 0}
-
-/* what stands where: figures · live and tonight · tomorrow and stock · channels and payment · hours and regulars · advice · more */
-html[data-sky] #kw-main .dash-standard .vexel-revenue-rail>.vexel-day-goal{order:1;grid-column:var(--g1);margin-top:0}
-html[data-sky] #kw-main .dash-standard .vexel-compose>.vexel-kpi-section{order:2;grid-column:var(--g2);margin-top:0}
-html[data-sky] #kw-main .dash-standard>.dash-cols>.dash-col>.sk-feed{order:10;grid-column:var(--gl)}
-html[data-sky] #kw-main .dash-standard>.dash-cols>.dash-col>.settle{order:11;grid-column:var(--gr)}
-html[data-sky] #kw-main .dash-standard>.pfc-card{order:20;grid-column:var(--gl)}
-html[data-sky] #kw-main .dash-standard>.dash-cols>.dash-col>[data-stock-card]{order:21;grid-column:var(--gr)}
-html[data-sky] #kw-main .dash-standard .vexel-bottom-row>.vexel-goals-card{order:30;grid-column:var(--gh)}
-html[data-sky] #kw-main .dash-standard .vexel-bottom-row>[data-mix-block]{order:31;grid-column:var(--gi)}
-html[data-sky] #kw-main .dash-standard>.dash-cols>.dash-col>.sk-hours{order:40;grid-column:var(--gl)}
-html[data-sky] #kw-main .dash-standard .vexel-revenue-rail>.vexel-clients{order:41;grid-column:var(--gr)}
-html[data-sky] #kw-main .dash-standard .vexel-compose>.vexel-insights-row{order:50}
-html[data-sky] #kw-main .dash-standard>.oppo-band{order:60}
-html[data-sky] body:not([data-venue-type=restaurant]) #kw-main .dash-standard .vexel-revenue-rail>.vexel-clients{order:11}
-html[data-sky] body:not([data-venue-type=restaurant]) #kw-main .dash-standard>.dash-cols>.dash-col>.sk-hours{grid-column:1/-1}
-html[data-sky] #kw-main .dash-standard>.dash-more-wrap{order:98}html[data-sky] #kw-main .dash-standard>.dash-more-clip{order:99;margin-top:0}
-
-/* no boxes: the sheet is the only surface */
-html[data-sky] #kw-main .dash-standard :is(.oppo-card,.kpi-m,.vexel-rail-card,.vexel-goals-card,.vexel-insights-row,.block,.settle){border:0!important;box-shadow:none!important}
-html[data-sky] #kw-main .dash-standard :is(.kpi-m,.vexel-rail-card,.vexel-goals-card,.vexel-insights-row,.block,.settle){padding:0!important;border-radius:0;background-color:transparent!important;color:var(--sh-fg);overflow:visible;backdrop-filter:none;transform:none}
-html[data-sky] #kw-main .dash-standard :is(.kpi-m,.vexel-rail-card,.vexel-goals-card,.vexel-insights-row,.block,.settle,.oppo-card,.block .t,.vexel-rail-label,.vexel-client-label,.vexel-goals-card h2,.kpi-m .l,.oppo-t,.hai-title,.settle .lbl)::before,html[data-sky] #kw-main .dash-standard :is(.kpi-m,.vexel-rail-card,.vexel-goals-card,.vexel-insights-row,.block,.settle,.oppo-card,.block .t,.vexel-rail-label,.vexel-client-label,.vexel-goals-card h2,.kpi-m .l,.oppo-t,.hai-title,.settle .lbl)::after,html[data-sky] body.design-vexel[data-vexel-mode] .sidebar :is(nav a,.loc-switch)::before,html[data-sky] body.design-vexel[data-vexel-mode] .topbar::before,html[data-sky] body.design-vexel[data-vexel-mode] .topbar::after,html[data-sky] body.design-vexel[data-vexel-mode]::before,html[data-sky] body.design-vexel[data-vexel-mode]::after{content:none!important}
-html[data-sky] #kw-main .dash-standard :is(.block-head .t,.vexel-goals-card h2,.vexel-client-label,.hai-title,.settle .lbl){margin:0;padding:0;color:var(--sh-fg);font:600 27px/1.15 'Inter Tight',sans-serif;letter-spacing:-.04em;text-transform:none}
-html[data-sky] #kw-main .dash-standard :is(.block-head .s,.vexel-goals-card>p,.settle .sub){margin:5px 0 0;color:var(--sh-fg2);font:500 14px/1.45 'Inter Tight',sans-serif;letter-spacing:-.008em}
-html[data-sky] #kw-main .dash-standard .block-head{margin-bottom:20px;padding:0;border:0}
-html[data-sky] #kw-main .dash-standard .pulse-dot{display:none}
-
-/* figures */
-html[data-sky] #kw-main .kpi-band{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr))!important;gap:22px 26px;margin:0}
-html[data-sky] #kw-main .kpi-m{min-height:0;cursor:pointer}html[data-sky] #kw-main .kpi-m>.l{margin:0;color:var(--sh-fg2);font:500 14px/1.4 'Inter Tight',sans-serif;letter-spacing:-.008em;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html[data-sky] #kw-main .kpi-m .v{color:var(--sh-fg);font:600 clamp(28px,3vw,43px)/1.14 'Inter Tight',sans-serif;letter-spacing:-.055em;white-space:nowrap;font-feature-settings:normal}html[data-sky] #kw-main .kpi-m .v .u{margin-inline-start:5px;color:var(--sh-fg2);font-size:15px;font-weight:500;letter-spacing:-.01em}
-html[data-sky] #kw-main .vexel-kpi-comparison{display:flex;gap:5px;margin:2px 0 0;font-size:13.5px;white-space:nowrap}html[data-sky] #kw-main .vexel-kpi-cmp{color:var(--sh-fg2)}html[data-sky] #kw-main .kpi-m .d{font-size:inherit;font-weight:600}
-html[data-sky] #kw-main .vexel-kpi-section{display:flex;flex-direction:column}html[data-sky] #kw-main .vexel-kpi-section>.kpi-band-head{order:2;display:flex;justify-content:flex-end;gap:8px;margin:20px 0 0}
-html[data-sky] #kw-main .dash-standard :is(.kpi-customize,.btn-slim,.hai-chip){height:36px;min-height:36px;padding:0 15px;border:0;border-radius:99px;background:var(--sh-fill);box-shadow:none;color:var(--sh-fg);font:600 13px/1 'Inter Tight',sans-serif;letter-spacing:-.01em}
-html[data-sky] #kw-main .vexel-day-goal{display:flex;flex-direction:column;align-items:flex-start}html[data-sky] #kw-main .vexel-rail-label{margin:0;color:var(--sh-fg2);font:500 14px/1.4 'Inter Tight',sans-serif;letter-spacing:-.008em;text-transform:none}
-html[data-sky] #kw-main .vexel-goal-foot{display:contents}html[data-sky] #kw-main [data-vexel-goal-pct]{order:1;color:var(--sh-fg2);font:500 15px/1.14 'Inter Tight',sans-serif}html[data-sky] #kw-main [data-vexel-goal-pct] bdi{color:var(--sh-fg);font-size:clamp(28px,3vw,43px);font-weight:600;letter-spacing:-.055em}
-html[data-sky] #kw-main .vexel-goal-track{order:2;width:100%;height:10px;margin:7px 0 10px;border-radius:9px;background:var(--sh-fill);overflow:hidden}html[data-sky] #kw-main .vexel-goal-track i{display:block;height:100%;border-radius:9px;background:var(--sh-ch)}
-html[data-sky] #kw-main .vexel-goal-values{order:3;display:flex;gap:5px;margin:0;font-size:14px}html[data-sky] #kw-main .vexel-goal-values :is(strong,span){color:var(--sh-fg2);font:500 14px/1.4 'Inter Tight',sans-serif;letter-spacing:-.008em}html[data-sky] #kw-main .vexel-goal-values strong{color:var(--sh-fg);font-weight:600}html[data-sky] #kw-main [data-vexel-goal-rest]{order:4;color:var(--sh-fg2);font-size:14px}html[data-sky] #kw-main .vexel-goal-compare{order:5;font-size:13px;color:var(--sh-fg2)}html[data-sky] #kw-main .vexel-goal-cmp{display:flex;gap:6px;text-transform:lowercase}
-
-/* lists */
-html[data-sky] #kw-main .feed{margin:0;padding:0;border:0}html[data-sky] #kw-main .feed-row{min-height:60px;padding:0 10px;margin:0 -10px;border:0;border-radius:16px;background:none;box-shadow:inset 0 1px 0 var(--sh-sep);transition:background-color .15s}html[data-sky] #kw-main .feed-row:first-child{box-shadow:none}html[data-sky] #kw-main .feed-row:hover{background:var(--sh-fill)}
-html[data-sky] #kw-main .feed-row :is(.t,.who,.sub,.cur){color:var(--sh-fg2);font-family:'Inter Tight',sans-serif;font-size:14px}html[data-sky] #kw-main .feed-row .primary{color:var(--sh-fg);font-size:15px;font-weight:600}html[data-sky] #kw-main .feed-row .amt{color:var(--sh-fg);font-size:16px;font-weight:600;letter-spacing:-.02em}
-html[data-sky] #kw-main .settle .big{margin:10px 0 4px;color:var(--sh-fg);font:600 76px/.95 'Inter Tight',sans-serif;letter-spacing:-.06em}html[data-sky] #kw-main .settle .big span{font-size:20px!important;letter-spacing:-.02em}
-html[data-sky] #kw-main .settle .instant{border:0;border-radius:99px;background:var(--sh-fill);color:var(--sh-fg)}
-html[data-sky] #kw-main .stock-reorder-cta{height:50px;border-radius:99px!important;background:var(--sh-acc)!important;color:var(--sh-acci)!important;font-size:14px;font-weight:600}
-html[data-sky] #kw-main .pfc-row{border-color:var(--sh-sep)}html[data-sky] #kw-main .pfc-n{font-size:15px;font-weight:500}html[data-sky] #kw-main .pfc-q{font:600 25px/1.1 'Inter Tight',sans-serif;letter-spacing:-.04em}html[data-sky] #kw-main .pfc-q small{letter-spacing:0}
-html[data-sky] #kw-main .vexel-clients{align-self:start;display:block}html[data-sky] #kw-main .vexel-client-body{display:flex;align-items:center;gap:26px;margin-top:22px}html[data-sky] #kw-main .vexel-client-foot{flex:1;align-items:flex-start}html[data-sky] #kw-main [data-vexel-client-value]{font:600 76px/.95 'Inter Tight',sans-serif;letter-spacing:-.06em;color:var(--sh-fg)}
-html[data-sky] #kw-main .hai-eyebrow{color:var(--sh-fg2);font:500 13px/1.4 'Inter Tight',sans-serif;letter-spacing:0;text-transform:none}
-html[data-sky] #kw-main .hai-input{height:56px;border:0;border-radius:99px;background:var(--sh-fill);box-shadow:none}
-html[data-sky] #kw-main .oppo-card{border-radius:28px;background-color:var(--sh-fill)!important;color:var(--sh-fg)}html[data-sky] #kw-main .oppo-eyebrow::first-letter{text-transform:uppercase}html[data-sky] #kw-main .oppo-eyebrow{margin:0 0 20px;color:var(--sh-fg);font:600 27px/1.15 'Inter Tight',sans-serif;letter-spacing:-.04em;text-transform:lowercase}html[data-sky] #kw-main .oppo-t{font-size:18px;font-weight:600;letter-spacing:-.025em}
 
 /* ── the next page: the same sheet, risen ── */
 .sk-page{position:fixed;z-index:15;inset:calc(var(--sk-bar) + 6px) 14px 0 var(--sk-side);pointer-events:none}[dir=rtl] .sk-page{inset:calc(var(--sk-bar) + 6px) var(--sk-side) 0 14px}/* kept drawn while away, so the first press has nothing left to prepare */
@@ -137,9 +82,6 @@ html[data-sky] #kw-main .oppo-card{border-radius:28px;background-color:var(--sh-
 [data-sc=aube]{--sk-ink:linear-gradient(#081236 8%,#3F78EE 58%,#C4D6FF 84%,#FFF1DC)}[data-sc=matin]{--sk-ink:linear-gradient(150deg,#A9C6FF,#C9BDF8 45%,#FBC4D4 80%)}[data-sc=midi]{--sk-ink:linear-gradient(160deg,#2B50FF 22%,#2A1A7A 40%,#E1432B 60%,#F89A3E 86%)}[data-sc=aprem]{--sk-ink:linear-gradient(160deg,#FFC257,#FF9A62 45%,#FF6F52 85%)}[data-sc=coucher]{--sk-ink:linear-gradient(#2A0FB8 10%,#7A1FE0 38%,#E23A3A 64%,#FF8E3A 90%)}[data-sc=soir]{--sk-ink:linear-gradient(160deg,#0C4128,#24853F 45%,#8AD34A 90%)}[data-sc=nuit]{--sk-ink:linear-gradient(#1B1650 10%,#5B3A8E 50%,#E79BB4 86%)}
 [data-sky=page] #kw-main>.container,[data-sky=page] #kw-main>.status-bar{visibility:hidden}[data-sky=page]{overflow:hidden}
 @media(max-width:1180px){html[data-sky] #kw-main .dash-standard{padding-inline:32px;column-gap:26px}.sk-top{margin-inline:-32px;padding-inline:22px 26px}}
-html[data-sky] #kw-main .dash-standard>.dash-cols>.dash-col>.sk-feed{align-self:start}html[data-sky] #kw-main .dash-standard .sk-hours .hh-ai{border:0;border-radius:24px;background:var(--sh-fill)}html[data-sky] #kw-main .vexel-goals-card .vexel-rings{border:0}
-html[data-sky] #kw-main .dash-standard :is(.t,.lbl,h2,.vexel-client-label){position:static;padding-inline-start:0}
-html[data-sky] #kw-main .dash-standard :is(.vexel-kpi-baseline,.kpi-m .v){margin:0;padding:0}html[data-sky] #kw-main .vexel-kpi-baseline{display:flex;align-items:flex-end;min-height:clamp(32px,3.42vw,49px)}html[data-sky] #kw-main .settle>div[style*="border-top"]{border-color:var(--sh-sep)!important}
 
 /* ── smaller screens: one column, the figure and its bars first ── */
 @media(max-width:1100px){[data-sky]{--g1:1/-1;--g2:1/-1;--gl:1/-1;--gr:1/-1;--gh:1/-1;--gi:1/-1}html[data-sky] #kw-main .dash-standard .vexel-compose>.vexel-kpi-section{margin-top:34px}html[data-sky] #kw-main .dash-standard>*:not(.sk-top,.sk-rule),html[data-sky] #kw-main .dash-standard .vexel-compose>*{margin-top:64px}.sk-r1{flex-wrap:wrap}}
@@ -158,3 +100,5 @@ html[data-sky] #kw-main .kpi-band{grid-template-columns:1fr 1fr!important;gap:26
 html[data-sky] #kw-main .oppo-grid{gap:12px}}
 @container (max-width:960px){.sk-r2{flex-wrap:wrap;row-gap:10px}.sk-ch{flex:1 0 100%}.sk-r2>.sk-sp{display:none}.sk-top [data-rev-compare-btn]{margin-inline-start:auto}}
 @media(min-width:861px) and (max-width:1100px){[data-sky]{--sk-fl:max(540px,calc(100svh - var(--sk-bar) - 176px))}.sk-big{font-size:min(calc(88cqw/(var(--k,9)*.487)),19svh);margin-bottom:clamp(24px,4svh,40px)}}
+html[data-sky] .sk-top .sk-r1.dash-date-range{justify-content:flex-start;gap:12px;margin:0;padding:0;border:0;background:none;box-shadow:none}
+html[data-sky]:not(.sk-ready) .app{opacity:0;pointer-events:none;transition:none}html[data-sky] .app{filter:none;transform:none}

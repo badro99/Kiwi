@@ -77,7 +77,7 @@ function renderKpiBand() {
         data = {
           ...data,
           tx:         data.tx       ? { ...data.tx,       value: sim.cumTx } : data.tx,
-          panier:     data.panier   ? { ...data.panier,   value: sim.panierMoyen || data.panier.value } : data.panier,
+          panier:     data.panier   ? { ...data.panier,   value: sim.cumTx ? sim.cumRevenue / sim.cumTx : data.panier.value } : data.panier,
           regulars:   data.regulars ? { ...data.regulars, value: sim.cumRegulars, unit: `/ ${Math.max(1, sim.cumTx)}` } : data.regulars,
           // success / tauxRetour stay at their static daily values
         };

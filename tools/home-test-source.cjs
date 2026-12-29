@@ -23,6 +23,31 @@ function live() { return metadata().parts.map(p => read(p.file)).join('\n') + '\
 /* 24 déc. 2026 · le jour de chaque vente, sans relire le fuseau et l'heure de bascule à chacune
  * (home-sale-days-test.mjs) : [maintenant, à la découpe]. */
 const SINCE = [
+  /* 29 déc. 2026 · le panier moyen de la démo n'est plus arrondi avant de servir aux ventes nettes. */
+  [`value: sim.cumTx ? sim.cumRevenue / sim.cumTx : data.panier.value }`, `value: sim.panierMoyen || data.panier.value }`],
+  /* 29 déc. 2026 · la boutique de démonstration lit une période choisie sur ses vrais jours. */
+  [`    return demoLedgerProjection(table, eff, shape, range === 'personnalise' ? __state.customRange : null);
+`, `    return demoLedgerProjection(table, eff, shape);
+`],
+  [`function demoLedgerProjection(table, range, shape, pick) {`, `function demoLedgerProjection(table, range, shape) {`],
+  [`    /* Une période choisie (pick) est lue sur SES jours, jamais sur les 7 ou 30 jours les plus proches. */
+    const today = dr.today(), day = pick ? __state.dateToIso(pick.end) : today, base = range === 'septJours' ? 7 : range === 'trenteJours' ? 30 : 1;
+    const days = pick ? __state.RANGE_DAYS.personnalise : base;
+    if (pick && days === 1) range = day === today ? 'aujourdhui' : 'hier';
+    const selected = range === 'hier' && !pick ? dr.shiftDay(day,-1) : day;
+    const rows = days === 1 ? clock.getDaySales(selected) : pick ? Array.from({length:days},(_,i)=>clock.getDaySales(dr.shiftDay(day,-i))).flat() : clock.getSales(days);
+`, `    const day = dr.today(), days = range === 'septJours' ? 7 : range === 'trenteJours' ? 30 : 1;
+    const selected = range === 'hier' ? dr.shiftDay(day,-1) : day;
+    const rows = days === 1 ? clock.getDaySales(selected) : clock.getSales(days);
+`],
+  [`    if (table === __state.goalByVenue) return {...shape,current:total,...(pick && {goal:Math.round(shape.goal/base*days)})};
+`, `    if (table === __state.goalByVenue) return {...shape,current:total};
+`],
+  [`      const step = days <= 10 ? 1 : days <= 31 ? 5 : Math.ceil(days / 7);
+      visibleXIdx = keys.map((_,i)=>i).filter(i=>i%step===0 || i===days-1);
+      if (pick) cursor = {dayKeys:keys};
+`, `      visibleXIdx = keys.map((_,i)=>i).filter(i=>days===7 || i%5===0 || i===days-1);
+`],
   /* 29 déc. 2026 · sous le ciel (assets/sky/), un changement de dates dessine le grand chiffre d'abord puis les autres
    * blocs entre deux images, et le graphique publie ses journées : [maintenant, à la découpe]. */
   [`      value: restingVal, prevValue: restingPrev,
