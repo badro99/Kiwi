@@ -764,8 +764,8 @@
     "sha": "eeb808a728a5c888"
   },
   "assets/dark-fixes.js": {
-    "v": "9",
-    "sha": "fddc8a193cf5d6e8"
+    "v": "10",
+    "sha": "8547ee5c386e12de"
   },
   "assets/dashboard-extra.js": {
     "v": "27",
@@ -3472,16 +3472,16 @@
     "sha": "f55528119752c288"
   },
   "assets/sky/dialog.css": {
-    "v": "2",
-    "sha": "6c630a217c5514a2"
+    "v": "3",
+    "sha": "1cbae91a0c0fd4e7"
   },
   "assets/sky/door.css": {
     "v": "4",
     "sha": "bd38df857ed93da3"
   },
   "assets/sky/home.css": {
-    "v": "5",
-    "sha": "78501277979930fb"
+    "v": "6",
+    "sha": "1fb7e6ec44b135e2"
   },
   "assets/sky/orders.css": {
     "v": "2",
@@ -3492,8 +3492,8 @@
     "sha": "93d60bbc6b88aa35"
   },
   "assets/sky/sheet.css": {
-    "v": "6",
-    "sha": "436113cbd761be7a"
+    "v": "7",
+    "sha": "a4d196d4a3d48d34"
   },
   "assets/smart-inventory.js": {
     "v": "2",

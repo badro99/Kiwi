@@ -70,7 +70,7 @@
   /* `.bqx-vr-bc svg` : le code-barres d'une variante, posé sur du papier en
    * sombre pour rester lisible, comme l'étiquette imprimée. L'assombrir, c'est
    * remettre des barres encre sur fond noir. */
-  const SKIP = '[data-sky] .sidebar, [data-sky] .kiwi-lock, .sk-cal, .ns, .sk-page, [data-sky] .topbar, .sk-top, .sk-page, .sk-fly, .sk-au, .sk-rule, .gk-qr, .btn-slim, .kc-sw, mark, .ai-btn, .bqx-vr-bc svg, .rmw-ico'; // .rmw-ico : un glyphe Material peint par sa couleur de fond (masque), pas une carte
+  const SKIP = '[data-sky] .kw-tabbar, [data-sky] .kiwi-modal, [data-sky] .kiwi-toast, [data-sky] .sidebar, [data-sky] .kiwi-lock, .sk-cal, .ns, .sk-page, [data-sky] .topbar, .sk-top, .sk-page, .sk-fly, .sk-au, .sk-rule, .gk-qr, .btn-slim, .kc-sw, mark, .ai-btn, .bqx-vr-bc svg, .rmw-ico'; // .rmw-ico : un glyphe Material peint par sa couleur de fond (masque), pas une carte
 
   /* Each pass reads every element first, then writes the tags. Reading a
    * computed style right after a class was added forces the browser to
