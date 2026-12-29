@@ -25,6 +25,7 @@
   const STAY = '.merchant-logout,a[href^="/auth/"],[data-sk],[data-m],[data-action="date-range"],[data-action="open-date-picker"],[data-action="rev-compare"],[data-action="toggle-theme"],[data-action="notifications"],[data-action="search"],[data-action="profile-menu"],[data-action="venue-toggle"],.venue-dropdown *,.kiwi-menu *,.vexel-report-btn,[data-ns-x],.kw-hamburger,[data-kw-tab="menu"],.dr-pop *,.dr-popover *,[data-date-picker] *,[data-hai-input]';
   /* the menu too: on a phone it lives outside the page's frame */
   const PRESS = [':is(.app,.sidebar) :is(button,a,[role="button"],[data-action])', '.kw-tabbar button'].join();
+  let bar = () => {};
   let page, sheet, door, h1, tl = null, here = null, home0 = 0, fly, cur = '';
   /* which built page a press leads to, and what it asks to see there */
   const P = () => window.KiwiSkyPages || {}, TO = { 'feed-view-all': 'transactions', 'open-order': 'transactions', commandes: 'transactions', 'nav-rapport': 'rapport', 'nav-transactions': 'transactions' };
@@ -51,7 +52,7 @@
   function go(e, ev, ask) {
     if (tl) { tl.progress(1); tl = null; } if (here) { return turn(e, ev, ask); }
     const id = pageOf(e), arg = ask || argOf(e), t = id ? P()[id].title() : words(e), src = source(e, t), r = src.getBoundingClientRect(), flies = r.right > 0 && r.left < innerWidth && (!id || src.textContent.trim().startsWith(t.slice(0, 8))), box = e.getBoundingClientRect(), cs = getComputedStyle(src), nav = e.closest('.sidebar nav a'), solid = !nav && /rgb/.test(getComputedStyle(e).backgroundColor) && !/, 0\)|rgba\(.*0\.\d+\)/.test(getComputedStyle(e).backgroundColor) && box.height < 80;
-    if (nav) menu(nav); else menu(id ? $(`.sidebar nav a[data-nav="${id}"]`) : null); text(t); here = t; cur = id; own(id); $('.sk-in', page).scrollTop = 0; page.inert = false; const top = Math.max(0, homeTop()), pr = page.getBoundingClientRect(), from = Math.min(pr.height, Math.max(0, top - pr.top)); home0 = scrollY;
+    if (nav) menu(nav); else menu(id ? $(`.sidebar nav a[data-nav="${id}"]`) : null); text(t); here = t; cur = id; own(id); $('.sk-in', page).scrollTop = 0; page.inert = false; bar(); const top = Math.max(0, homeTop()), pr = page.getBoundingClientRect(), from = Math.min(pr.height, Math.max(0, top - pr.top)); home0 = scrollY;
     const hr = h1.getBoundingClientRect(), x = ev && ev.clientX || box.left + box.width / 2, y = ev && ev.clientY || box.top + box.height / 2; window.KiwiSky.ripple(x, y, 1.2); history.pushState({ sky: t }, '');
     const G = g(), front = $('.sk-top'), k = parseFloat(cs.fontSize) / parseFloat(getComputedStyle(h1).fontSize);
     root.dataset.sky = 'trip'; if (calm.matches) { end(); if (id) enter(id, arg); return; }
@@ -82,7 +83,7 @@
   const shake = () => g().fromTo(h1, { x: -7 }, { x: 0, duration: .6, ease: 'elastic.out(1.4,.3)' });
   function back() {
     if (!here) return; if (tl) { tl.progress(1); tl = null; } const G = g(), left = cur && $('.sk-own.is', page); here = null; quit(); menu($('.sidebar nav a[data-nav="accueil"]')); const front = [$('.sk-top'), $('.sk-rule')]; root.dataset.sky = 'trip'; scrollTo(0, home0);
-    const done = () => { own(''); if (left) G.set(left, { clearProps: 'transform,opacity' }); page.inert = true; root.dataset.sky = 'home'; G.set(front, { clearProps: 'all' }); G.set(sheet, { y: 0, opacity: 1 }); window.KiwiSkyHome.place(); }; if (calm.matches) return done();
+    const done = () => { own(''); if (left) G.set(left, { clearProps: 'transform,opacity' }); page.inert = true; root.dataset.sky = 'home'; G.set(front, { clearProps: 'all' }); G.set(sheet, { y: 0, opacity: 1 }); window.KiwiSkyHome.place(); bar(); }; if (calm.matches) return done();
     const pr = page.getBoundingClientRect(), to = Math.min(pr.height, Math.max(0, homeTop() - pr.top)); window.KiwiSky.ripple(innerWidth * .6, innerHeight * .5, .8);
     tl = G.timeline({ onComplete: done }); tl.to($$('.sk-404 i', page), { yPercent: 112, duration: .32, stagger: { each: .03, from: 'end' }, ease: 'power2.in' }, 0).to([h1, left, ...$$('.sk-say > *', page)].filter(Boolean), { y: 22, opacity: 0, duration: .24, ease: 'power2.in', stagger: .02 }, 0)
       .to(sheet, { y: to, duration: .74, ease: 'expo.inOut' }, .1).fromTo(front, { opacity: 0, y: -46 }, { opacity: 1, y: 0, duration: .62, ease: 'expo.out' }, .46).add(() => window.KiwiSkyHome.again(), .5).to(sheet, { opacity: 0, duration: .3, ease: 'none' }, .66).set([h1, ...$$('.sk-say > *', page)], { clearProps: 'transform,opacity' });
@@ -117,7 +118,7 @@
     /* every press answers under the finger, at once */
     document.addEventListener('pointerdown', (e) => { const b = e.target.closest && e.target.closest(':is(.app,.sidebar) button:not([data-lens-item]),[data-ns] .ns-row'); if (!b || calm.matches || b.disabled) return; const big = b.offsetWidth > 260; g().to(b, { scale: big ? .985 : .94, duration: .12, ease: 'power2.out' }); const up = () => { g().to(b, { scale: 1, duration: .7, ease: 'elastic.out(1.1,.42)', clearProps: 'scale,transform' }); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }; addEventListener('pointerup', up); addEventListener('pointercancel', up); });
     /* once the sheet has covered the sky, the top bar joins it */
-    let solid = null; const bar = () => { if (!root.hasAttribute('data-sky')) return; const s = scrollY > innerHeight * .05 && homeTop() < 96; if (s !== solid) { solid = s; root.toggleAttribute('data-sk-solid', s); } window.KiwiSky.run(here ? true : homeTop() > -40 || innerWidth > 900); }; addEventListener('scroll', () => { if (!bar.q) { bar.q = true; requestAnimationFrame(() => { bar.q = false; bar(); }); } }, { passive: true }); bar();
+    let solid = null; bar = () => { if (!root.hasAttribute('data-sky')) return; const s = !here && scrollY > innerHeight * .05 && homeTop() < 96; if (s !== solid) { solid = s; root.toggleAttribute('data-sk-solid', s); } window.KiwiSky.run(here ? true : homeTop() > -40 || innerWidth > 900); }; addEventListener('scroll', () => { if (!bar.q) { bar.q = true; requestAnimationFrame(() => { bar.q = false; bar(); }); } }, { passive: true }); bar();
   }
   if (window.KiwiSkyHome && window.KiwiSkyHome.up) wire(); else addEventListener('kiwi:sky-up', wire, { once: true });
 })();

@@ -155,6 +155,7 @@
 <link rel="stylesheet" href="assets/sky/orders.css?v=3">
 <link rel="stylesheet" href="assets/sky/report.css?v=5">
 <link rel="stylesheet" href="assets/sky/reports.css?v=4">
+<link rel="stylesheet" href="assets/sky/products.css?v=3">
 <link rel="stylesheet" href="assets/sky/door.css?v=5">
 <link rel="stylesheet" href="assets/onboarding.css?v=8">
   <link rel="stylesheet" href="assets/boutique-promos-dashboard.css?v=12">
@@ -1073,7 +1074,7 @@
 <script type="kiwi/later" data-src="assets/pressing-numbering.js?v=12"></script>
 <script type="kiwi/later" data-src="assets/pressing-catalog.js?v=11"></script>
 <script type="kiwi/later" data-src="assets/pressing-dashboard.js?v=42"></script>
-<script src="assets/demoClock.js?v=8" defer></script>
+<script src="assets/demoClock.js?v=9" defer></script>
 <script src="assets/sales-history.js?v=27" defer></script>
 <script src="assets/daterange/renderers.js?v=91"></script>
 <script src="assets/dateRange.js?v=202" defer></script>
@@ -1223,7 +1224,7 @@
 
 <script type="kiwi/later" data-src="assets/clients-directory.js?v=73"></script>
 <script type="kiwi/later" data-src="assets/customer-retention.js?v=28"></script>
-<script src="assets/pages/dashboard-startup.js?v=777" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=778" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1250,7 +1251,7 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=777"></script>
+<script src="assets/pages/dashboard-startup.js?v=778"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=30">
 <link rel="stylesheet" href="assets/briefing-items.css?v=1">
 <link rel="stylesheet" href="assets/help-centre.css?v=9">
@@ -2417,8 +2418,8 @@
 (function () { var s = document.createElement('script'), m = /[?&]setup=(classic|studio)\b/.exec(location.search); s.src = 'assets/setup/studio.js?v=4'; s.async = true; if (m) s.setAttribute('data-setup', m[1]); document.head.appendChild(s); })();
 </script>
 <script>
-/* Le ciel de l'accueil : onze fichiers, chargés seulement quand il est allumé. */
-(function () { if (document.documentElement.hasAttribute('data-sky')) ['gsap.min.js?v=1', 'engine.js?v=1', 'door.js?v=1', 'channels.js?v=1', 'bars.js?v=1', 'home.js?v=1', 'sheet.js?v=1', 'orders.js?v=1', 'report.js?v=1', 'reports.js?v=1', 'trip.js?v=1'].forEach(function (f) { var s = document.createElement('script'); s.src = 'assets/sky/' + f; s.async = false; document.body.appendChild(s); }); })();
+/* Le ciel de l'accueil : douze fichiers, chargés seulement quand il est allumé. */
+(function () { if (document.documentElement.hasAttribute('data-sky')) ['assets/sky/gsap.min.js?v=1', 'assets/sky/engine.js?v=2', 'assets/sky/door.js?v=2', 'assets/sky/channels.js?v=2', 'assets/sky/bars.js?v=2', 'assets/sky/home.js?v=2', 'assets/sky/products.js?v=5', 'assets/sky/sheet.js?v=4', 'assets/sky/orders.js?v=2', 'assets/sky/report.js?v=2', 'assets/sky/reports.js?v=2', 'assets/sky/trip.js?v=3'].forEach(function (f) { var s = document.createElement('script'); s.src = f; s.async = false; document.body.appendChild(s); }); })();
 </script>
 </body>
 </html>

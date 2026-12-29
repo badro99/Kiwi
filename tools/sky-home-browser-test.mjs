@@ -67,6 +67,11 @@ try {
     const out = await page.evaluate(() => { const a = document.querySelector('.merchant-logout'); let reached = false; const f = (e) => { reached = true; e.preventDefault(); e.stopImmediatePropagation(); }; a.addEventListener('click', f); a.click(); a.removeEventListener('click', f); return reached && document.documentElement.dataset.sky === 'home'; });
     assert.equal(out, true, 'the preview does not swallow the sign-out link');
   })));
+  await h.S.run('every script of the sky has its own version number', async () => {
+    /* « sheet.js?v=1 » for a whole night: a browser that had been here kept the old script under the new styles (29 Dec 2026) */
+    const list = fs.readFileSync(new URL('../dashboard.html', import.meta.url), 'utf8').match(/\['assets\/sky\/gsap[^\]]*\]/)[0].match(/assets\/sky\/[\w.]+/g), sealed = fs.readFileSync(new URL('./asset-stamps.json', import.meta.url), 'utf8');
+    for (const f of fs.readdirSync(new URL('../assets/sky/', import.meta.url)).filter((x) => /\.(js|css)$/.test(x))) { assert.ok(sealed.includes('"assets/sky/' + f + '"'), f + ' is watched by bump-stamp'); if (f.endsWith('.js')) assert.ok(list.includes('assets/sky/' + f), f + ' is loaded'); }
+  });
   await h.S.run('the code screen', async (t) => {
     const { ctx, page } = await openStore(h, 'cafe', { data: { storage: { kiwiSky: '1' } } }); t.defer(() => ctx.close()); t.watch(page);
     await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForSelector('.sk-pad button', { timeout: 20000 }); await page.waitForFunction(() => window.__kiwiLock && window.KiwiSkyHome && window.KiwiSkyHome.up, { timeout: 20000 });
