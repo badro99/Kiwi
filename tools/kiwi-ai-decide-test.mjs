@@ -144,6 +144,13 @@ await test('rester ouvert, ouvrir plus tard : la bonne heure et le bon conseil',
   }
   assert.deepEqual(['should I close at 8pm?', 'should I stay open until midnight?', 'should I open later?'].map((q) => JSON.parse(JSON.stringify(read('atlas', q).about))), [{ kind: 'close', hour: 20 }, { kind: 'stay', hour: 24 }, { kind: 'open', later: true }]);
 });
+/* « Nour » ferme le dimanche : deux remboursements faits ce jour-là en faisaient un jour à −300 DH. */
+await test('un jour fermé n’est pas un mauvais jour, et le midi n’est pas « creux » quand c’est le meilleur moment', async () => {
+  const day = (await ask('nour', 'should I open on Sundays?')).text; assert.match(day, /closed on Sundays/); assert.doesNotMatch(day, /[−-]\d/);
+  assert.doesNotMatch((await ask('nour', 'quel est mon jour le plus faible ?')).text, /dimanche/);
+  const noon = (await ask('atlas', 'how do I pull more walk-ins at lunch?')).text; assert.match(noon, /^At lunch, .*sell the most/); assert.doesNotMatch(noon, /quietest/);
+  assert.match((await ask('atlas', 'comment remplir le café aux heures creuses ?')).text, /^Vos heures les plus creuses/);
+});
 await test('un achat exceptionnel sort de son propre poste', async () => {
   const f = await facts('atlas', 'is my rent too high?'), two = { ...f, vat_inside: 0, costs: [...f.costs.filter((x) => !['equipment', 'repairs'].includes(x.name)), { name: 'equipment', amount: 900 }, { name: 'repairs', amount: 12000 }], one_off_purchases_included: [{ what: 'Four', category: 'repairs', amount: 11000 }], result_without_one_off: 30000 };
   const t = words('fr').profit.cost_high(two, { cost: 'repairs' }); assert.ok(t.includes(writer('fr').m(1000)), t); assert.ok(words('fr').profit.cost_high(two, { cost: 'equipment' }).includes(writer('fr').m(900)));
