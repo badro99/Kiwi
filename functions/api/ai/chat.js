@@ -26,6 +26,8 @@ import { quotaOk, quotaBody, DAILY_CAPS } from './_quota.js';
 import { budgets, estimateNeurons, adjustNeurons } from './_neurons.js';
 
 const SLOW = 9000, LONG = 1200;
+/* Ce qu'une version déjà installée (l'app iPhone) ne sait pas dire : pour elle, le grand modèle répond. */
+export const newer = (R) => (R.calls || []).some((x) => x.name === 'how_to' && /^(?:exchange|sizes_colors)$/.test((x.args || {}).topic) || x.name === 'customers' && (x.args || {}).what === 'last_buys');
 /* Un flux qui a vraiment commencé : le premier morceau est arrivé. */
 async function started(stream) {
   const r = stream.getReader(), first = await r.read(); let sent = false;
@@ -72,11 +74,12 @@ export async function onRequestPost({ request, env: base, waitUntil }) {
         const last = past[past.length - 1], prev = last && !last.general && last.calls.length ? last.calls[last.calls.length - 1] : null, prevGeneral = last && last.general && past.length >= 2 && past[past.length - 2].role === 'user' ? past[past.length - 2].text : null; let R = null;
         /* check : { call, focus, said }, la réponse que cette lecture a donnée. Une panne ne la défait pas. */
         const said = b.check && typeof b.check === 'object' && b.check.call && typeof b.check.call.name === 'string' ? b.check : null;
-        if (said) { let C = null; try { C = await checking({ shop, W, people, q, prev, call: said.call, focus: said.focus, said: said.said, run: (payload) => call(payload)(BRAIN), settle: (usage, payload) => settle(BRAIN, usage, payload) }); } catch (e) { if (state.denied || /neuron quota|parti/.test(String(e && e.message)) || !busy(e)) throw e; } send({ check: C || { ok: true } }); send({ done: { calls: [], turns: 0 } }); return; }
-        try { R = await reading({ shop, W, people, q, prev, prevGeneral, run: (payload) => call(payload)(BRAIN), settle: (usage, payload) => settle(BRAIN, usage, payload) }); } catch (e) { if (state.denied || /neuron quota|parti/.test(String(e && e.message)) || !busy(e)) throw e; }
-        /* La loi va aux règles vérifiées de Kiwi. Une version déjà installée (l'app iPhone) ne sait ni signaler un conseil général, ni redemander : pour elle, comme avant. */
-        if (R && (R.law || (R.general || R.unclear) && b.general !== true)) R = { think: true };
-        send({ read: R }); if (b.keep === true || (R && (R.calls || R.unclear))) { send({ done: { calls: (R && R.calls) || [], turns: 0 } }); return; }
+        if (said) { let C = null; try { C = await checking({ shop, W, people, q, prev, call: said.call, focus: said.focus, said: said.said, run: (payload) => call(payload)(BRAIN), settle: (usage, payload) => settle(BRAIN, usage, payload) }); } catch (e) { if (state.denied || /neuron quota|parti/.test(String(e && e.message)) || !busy(e)) throw e; } send({ check: (C && C.calls && b.many !== true && (C.calls.length > 1 || newer(C)) ? { think: true } : C) || { ok: true } }); send({ done: { calls: [], turns: 0 } }); return; }
+        try { R = await reading({ shop, W, people, q, prev, prevGeneral, draft: b.draft && typeof b.draft === 'object' ? b.draft : null, run: (payload) => call(payload)(BRAIN), settle: (usage, payload) => settle(BRAIN, usage, payload) }); } catch (e) { if (state.denied || /neuron quota|parti/.test(String(e && e.message)) || !busy(e)) throw e; }
+        /* La loi va aux règles vérifiées de Kiwi. Une version déjà installée (l'app iPhone) ne sait ni signaler un conseil général, ni redemander, ni recevoir deux recherches : pour elle, comme avant. */
+        if (R && b.many !== true && newer(R)) R = { think: true };
+        if (R && (R.law || (R.general || R.unclear) && b.general !== true || R.calls && R.calls.length > 1 && !R.decided && b.many !== true)) R = { think: true };
+        send({ read: R }); if (b.keep === true || (R && (R.calls || R.unclear || R.ok))) { send({ done: { calls: (R && R.calls) || [], turns: 0 } }); return; }
         if (R && R.general && !legal(q)) { const G = await general({ people, lang, q, history: past, run: (model, payload) => race(call(payload), model), emit: send, settle, model: BRAIN }); if (G.text) return; }
       }
       const guess = b.guess && Array.isArray(b.guess.calls) ? { calls: b.guess.calls.slice(0, 3).filter((c) => c && typeof c.name === 'string') } : null;

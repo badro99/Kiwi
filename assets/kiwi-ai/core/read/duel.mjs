@@ -5,6 +5,8 @@ import { goodsWord, tokens } from './names.mjs';
 import { FILLER } from './words.mjs';
 
 const CUT = / (?:vs|versus|v s|contre|ou|or|wla|wlla|ola|olla|ou bien|et|and|w|o|compare a|compared to|par rapport a|مقابل|ضد|او|ولا|والا|و) (?=\S)| و(?=(?:ال)?[\u0621-\u064a]{3,})/, FACE = / (?:vs|versus|contre|ou|or|wla|wlla|ola|compared to|par rapport a|مقابل|ضد|او|ولا|والا) /;
+/* « entre les abayas et les robes, laquelle rapporte le plus » */
+const BETWEEN2 = / (?:entre|between|bin|ma ?bin|بين|ما بين|مابين) \S+(?: \S+){0,3}? (?:et|and|w|o|و)|(?:^| )(?:بين|ما بين|مابين) \S+(?: \S+){0,2} و/;
 const WHICH = M('lequel|laquelle|which|qui|who|chkoun|achmen|ina|mieux|better|best|plus|more|most|kter|ktar|7sen|compar\\w*|difference', 'شكون|اشمن|شمن|اي|ايهما|احسن|افضل|اكثر|كثر|كتر|قارن\\S*|مقارنه|الفرق');
 const EARNS = M('rapport\\w*|gagn\\w*|laisse\\w*|rentab\\w*|earn\\w*|profit\\w*|marge?s?|margins?|rb[ae]?7|ka?yrb7\\w*|kay?rbe7\\w*|kay?dkhel\\w*|makes? (?:me |us )?more', 'ربح\\S*|مربح\\S*|هامش|كيربح\\S*|كيدخل\\S*|الفايده');
 /* « se vend mieux que le tajine », « better than the couscous », « kter men latay » : la même chose qu'un « vs ». */
@@ -12,7 +14,7 @@ const THAN = /((?:^| )(?:mieux|plus|moins|better|more|less|worse|kter|ktar|ktr|7
 const alone = (d) => { const w = tokens(d.rest).filter((t) => !FILLER.has(t) && !/\d/.test(t) && (goodsWord(t) || !d.known(t))); return w.length === 1 && w[0].length > 2; };
 export function duel(best, c, open) {
   const { has, say } = c, tea = /th[é]/iu.test(c.raw), S = ` ${c.s0} `.replace(THAN, '$1 vs '); if (!best || best.reply || best.compose || best.decided || best.each || (best.calls || []).length > 1 || c.iff || c.dh.length || c.pc.length || has('stock', 'left', 'missing', 'change', 'remove', 'promo', 'client', 'supplier', 'expense', 'why', 'salary')) return null;
-  if (!FACE.test(S) && !has('compare') || !say(WHICH) && !/ (?:vs|versus|contre|مقابل|ضد) /.test(S)) return null; const segs = S.split(CUT).map((x) => (tea ? x.trim().replace(/^the(?= |$)/, 'le the') : x.trim())).filter(Boolean); if (segs.length < 2 || segs.length > 4) return null;
+  const between = BETWEEN2.test(S); if (!FACE.test(S) && !between && !has('compare') || !say(WHICH) && !/ (?:vs|versus|contre|مقابل|ضد) /.test(S)) return null; const segs = S.split(CUT).map((x) => (tea ? x.trim().replace(/^the(?= |$)/, 'le the') : x.trim())).filter(Boolean); if (segs.length < 2 || segs.length > 4) return null;
   const L = [], D = segs.map(open); for (const d of D) { const p = d.person(), it = d.item(), cat = d.cat(), x = p && !p.other && p.names.length === 1 ? { who: p.names[0] } : cat && cat.full && !(it && it.full) ? { cat: cat.names[0] } : it ? (it.names.length === 1 ? { item: it.names[0] } : { item: d.typed(it.said), many: true }) : null; if (x && !L.some((y) => y.who === x.who && y.item === x.item && y.cat === x.cat)) L.push(x); }
   /* « des jus ou des smoothies » : l'un des deux n'est pas à la carte, on ne répond pas pour l'autre seul */
   if (L.length === 1 && segs.length === 2 && !L[0].who && D.some((d) => !d.item() && !d.cat() && !d.person() && alone(d))) return { ...best, conf: Math.min(best.conf, 0.5), strong: undefined };

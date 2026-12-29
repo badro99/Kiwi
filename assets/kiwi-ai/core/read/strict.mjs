@@ -88,7 +88,7 @@ export function strict(r, c, prev) {
     /* de l'équipe, en espèces, une part : le mot est là, pas la recherche */
     if (has('team') && !arg('seller') && !calls.some((x) => x.args.by === 'seller') && !BESTSELLER.test(s)) return 'team';
     if (PAIDBY.test(s) && !arg('method') && !calls.some((x) => x.args.by === 'method')) return 'method';
-    if (SHARE.test(s) && !a.by) return 'share';
+    if (SHARE.test(s) && !a.by && r.focus !== 'share') return 'share';
   }
   if (one && k.name === 'sales' && THANWHAT.test(s) && !arg('compare', 'against', 'over', 'under', 'by')) return 'than';
   if (BUNDLE.test(s) && (k.name !== 'change' || a.kind === 'price' && c.item() && !/pack|bundle|combo|باك/i.test(c.item().names[0]))) return 'bundle';

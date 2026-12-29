@@ -1,0 +1,94 @@
+/* Kiwi AI · le moteur et l'IA, à deux sur la même question.
+ *
+ * Mesuré le 29 déc. 2026 : les réponses à moitié venaient toutes du même endroit. « Combien aujourd'hui et qui me doit encore ? » : le
+ * moteur était sûr d'une moitié, l'IA n'avait droit qu'à une recherche et répondait « il faut réfléchir », et Kiwi gardait la moitié.
+ *
+ *   draft(U)               ce que le moteur montre à l'IA : ses recherches, les mots qu'il n'a pas compris, et s'il sait avoir perdu un détail
+ *   weave(U, R, W, prev)   ce qu'on fait de sa réponse (functions/api/agent/_reader.js) :
+ *       { ok }              le brouillon dit tout : il part
+ *       { calls, parts }    deux ou trois questions dans une : l'IA donne les mots de chacune, le moteur relit chaque part comme une
+ *                           question entière, et les deux se mettent d'accord part par part (both.mjs)
+ *       { think, missing }  des mots qu'aucune recherche ne sait porter : vérifiés dans la phrase, ils retirent au moteur sa réponse
+ *       le reste            une seule lecture, comme avant (both.mjs › settle)
+ * L'IA ne donne jamais un chiffre. Ce qu'elle avance se prouve dans la phrase, ou tombe. */
+import { understand } from '../intent.mjs';
+import { recheck, settle } from './both.mjs';
+import { tokens } from './names.mjs';
+import { norm } from './norm.mjs';
+import { written } from './proof.mjs';
+import { FILLER } from './words.mjs';
+
+const focusAt = (U, i) => (U.focuses ? U.focuses[i] : i === 0 ? U.focus : null) || null;
+export function draft(U) {
+  if (U.reply || U.compose || U.decided || U.deep || !(U.calls || []).length || U.conf < 0.45) return null;
+  const odd = [...new Set([...(U.odd || []), ...(U.loose || [])])].slice(0, 6);
+  return { calls: U.calls.slice(0, 4).map((c, i) => ({ name: c.name, args: c.args, ...(typeof focusAt(U, i) === 'string' ? { focus: focusAt(U, i) } : {}) })), ...(odd.length ? { odd } : {}), ...(U.strict || (U.missed || []).length ? { lost: true } : {}) };
+}
+
+/* Les traces d'un doute n'ont plus lieu d'être une fois la lecture retenue. */
+const clean = ({ doubt, maybe, deep, missed, odd, loose, strict, duel, about, amount, focuses, exact, ...rest }) => { void [doubt, maybe, deep, missed, odd, loose, strict, duel, about, amount, focuses, exact]; return rest; };
+/* half : ce que le moteur tenait n'était qu'une partie (ui/ask.mjs garde sa réponse en réserve). */
+const think = (U) => ({ ...U, sure: false, deep: true, half: true, by: 'ai' });
+const heavy = (s) => tokens(norm(s)).filter((w) => w.length > 2 && !FILLER.has(w));
+const has = (said, w) => said.includes(w.length > 4 ? w.slice(0, 4) : w);
+
+/* Ce que l'IA dit manquant : des mots de la phrase, que les recherches du moteur ne portent pas déjà. */
+function lost(U, missing, W) {
+  const L = heavy(missing), said = norm(U.text || ''), dates = (understand(missing, W, null).saw || {}).periods || [], kept = norm((U.calls || []).flatMap((c) => Object.values(c.args || {}).flat()).filter((v) => typeof v === 'string').join(' '));
+  if (!L.length || !L.every((w) => has(said, w)) || L.every((w) => has(kept, w))) return false;
+  return !(dates.length && (U.calls || []).some((c) => Object.values(c.args || {}).some((v) => dates.includes(v))));
+}
+
+/* La part de la phrase que l'IA a découpée, si ce sont bien ses mots ; sinon la phrase entière. */
+const NAMES = ['item', 'category', 'seller', 'person', 'name', 'to', 'supplier', 'ingredient', 'size', 'color'];
+const share = (part, text) => { const L = tokens(norm(part || '')), said = norm(text); return L.length && L.filter((w) => said.includes(w)).length >= L.length * 0.8 ? String(part) : text; };
+/* Des morceaux coupés dans l'ordre de la phrase vont chacun jusqu'au suivant : « le stock de pulls Atlas », « les robes », et « b kolchi
+ * les tailles » entre les deux n'est à personne. Le mot oublié revient au morceau qui le précède, la fin au dernier. */
+const LINK = /[\s,;:.!?،؛؟]*(?:\s(?:et|and|plus|puis|then|w|o|wa|aussi|also|و|ثم))*[\s,;:.!?،؛؟]*$/iu;
+export function reach(parts, text) {
+  const low = String(text).toLowerCase(), at = []; let from = 0; for (const p of parts || []) { const q = String(p || '').trim().toLowerCase(), i = q ? low.indexOf(q, from) : -1; if (i < 0) return null; at.push(i); from = i + q.length; }
+  return at.length > 1 ? at.map((i, k) => String(text).slice(k ? i : 0, k + 1 < at.length ? at[k + 1] : undefined).replace(LINK, '')) : null;
+}
+const key = (c, f) => JSON.stringify([c.name, Object.entries(c.args).filter(([, v]) => v != null).sort(), f || null]);
+function several(U, R, W, prev) {
+  if (U.reply && U.sure) return { ...U, by: 'rules' };
+  const text = U.text || '', all = norm(text), dates = (U.saw || {}).periods || [], names = (U.calls || []).flatMap((c) => Object.values(c.args || {})).filter((v) => typeof v === 'string'), got = [], wide = reach(R.parts, text), mine = (c) => { const j = (U.calls || []).findIndex((k) => key(k, null) === key(c, null)); return j < 0 ? null : focusAt(U, j); };
+  for (let i = 0; i < R.calls.length; i++) {
+    const c = R.calls[i], u = understand(wide ? wide[i] : share((R.parts || [])[i], text), W, prev, { screen: U.lang }), saw = u.saw || {}, own = (saw.periods || []).length > 0;
+    /* Le moteur est sûr de ce morceau et l'IA dit la même chose, un détail en moins : sa lecture, avec le détail. */
+    const k0 = (u.calls || [])[0], alike = u.sure && !u.reply && !u.decided && u.calls.length === 1 && k0.name === c.name && Object.entries(c.args).every(([x, v]) => v == null || k0.args[x] === v || x === 'period' && !own) && (!(R.focuses || [])[i] || R.focuses[i] === u.focus);
+    const V = alike ? { ...u, calls: [{ name: k0.name, args: { ...k0.args } }] } : settle({ ...u, ...(u.reply ? { reply: undefined, sure: false, calls: [] } : {}), saw: { ...saw, names, said: saw.said || all, periods: own ? saw.periods : dates, year: saw.year || (U.saw || {}).year } }, { calls: [c], focus: (R.focuses || [])[i] || null, ...((R.abouts || [])[i] != null ? { about: R.abouts[i] } : {}), ...((R.days || [])[i] ? { days: R.days[i] } : {}) }, W, prev);
+    if (!V.sure || V.reply || !(V.calls || []).length) return think(U);
+    V.calls.forEach((k, j) => {
+      const a = { ...k.args }; if (j === 0 && k.name === c.name) {
+        /* « les ventes et le bénéfice d'hier » : la date et le nom dits une fois valent pour les deux */
+        if (!own && c.args.period && dates.includes(c.args.period)) a.period = c.args.period;
+        for (const x of NAMES) if (a[x] == null && typeof c.args[x] === 'string' && written(c.args[x], all, names)) a[x] = c.args[x];
+      }
+      got.push({ c: { name: k.name, args: a }, f: focusAt(V, j) || mine({ name: k.name, args: a }), b: j === 0 ? V.about : undefined });
+    });
+  }
+  const L = got.filter((x, i) => got.findIndex((y) => key(y.c, y.f) === key(x.c, x.f)) === i).slice(0, 4), base = { ...clean(U), reply: undefined, compose: undefined, sure: true, conf: 0.9, by: 'ai' };
+  /* Le moteur tenait déjà autant de moitiés : les siennes, il les a lues mot à mot. */
+  const guide = (X) => X.some((c) => c.name === 'how_to'); if (U.sure && U.calls.length >= L.length && !(guide(U.calls) && !guide(L.map((x) => x.c)))) return { ...U, by: 'rules' };
+  if (L.length === 1) return { ...base, calls: [L[0].c], focus: L[0].f, ...(L[0].b != null ? { about: L[0].b } : {}) };
+  return { ...base, calls: L.map((x) => x.c), focus: null, focuses: L.map((x) => x.f), abouts: L.map((x) => x.b ?? null) };
+}
+
+/* « la différence entre un ticket en attente et un crédit ? » : deux modes d'emploi côte à côte n'expliquent rien. « ajoute-lui qu'il reste à
+ * confirmer », après un message préparé : le message, pas une note pour soi. Le grand modèle écrit les deux. */
+const DIFF = /(?<![a-z])(?:differen(?:ce|t)\w*|lfer9|fer9|lfar9|far9)(?![a-z])|(?<![\u0621-\u064a])(?:ال)?فرق(?![\u0621-\u064a])/;
+const beside = (U, R, prev) => { const L = R.calls || [], was = prev && prev.calls && prev.calls[prev.calls.length - 1]; return L.length > 1 && L.every((c) => c.name === 'how_to') && DIFF.test(norm(U.text || '')) || L.length === 1 && L[0].name === 'change' && L[0].args.kind === 'note' && !!was && was.name === 'message' && !(U.sure && (U.calls[0] || {}).name === 'change'); };
+export function weave(U, R, W, prev = null) {
+  if (R && beside(U, R, prev)) return { ...U, sure: false, deep: true, by: 'ai' };
+  if (R && R.ok) return U.sure ? { ...U, by: 'both' } : draft(U) ? { ...clean(U), focus: U.focus, ...(U.focuses ? { focuses: U.focuses } : {}), ...(U.about != null ? { about: U.about } : {}), ...(U.amount != null ? { amount: U.amount } : {}), ...(U.duel ? { duel: U.duel } : {}), sure: true, conf: 0.9, by: 'ai' } : { ...U, by: 'rules' };
+  if (R && !R.decided && (R.calls || []).length > 1) return several(U, R, W, prev);
+  if (R && R.think && R.missing && U.sure && !U.reply && lost(U, R.missing, W)) return think(U);
+  return settle(U, R, W, prev);
+}
+
+/* La réponse finie, relue par l'IA (both.mjs › doubtful) : « il en manque une » vaut aussi à ce moment-là. */
+export function review(U, V, C, W, prev = null) {
+  if (!C || !(C.calls && C.calls.length > 1 && !C.decided)) return recheck(U, V, C, W, prev);
+  return several({ ...U, sure: false }, C, W, prev);
+}

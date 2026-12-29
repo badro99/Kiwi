@@ -9,7 +9,7 @@
 import { understand } from './intent.mjs';
 import { say } from './say.mjs';
 import { lead, talk } from './lead.mjs';
-import { duelWords, gapWords } from './say/duel.mjs';
+import { duelWords, gapWords, shareWords, sumWords } from './say/duel.mjs';
 
 /* Le texte d'une recherche : la phrase qui répond à ce qui était demandé, puis la phrase de la fiche. */
 export function compose(name, r, lang, focus, about) {
@@ -31,6 +31,8 @@ export function heldFrom(parts) {
     const day = one.r.facts?.[one.focus === 'best' ? 'best' : 'weakest']?.name;
     if (/^\d{4}-\d\d-\d\d$/.test(day)) return { day };
   }
+  /* « mon pire article ? » → « mets-le en promo » : le premier du classement */
+  if (one && one.name === 'sales' && one.args.by === 'item' && /^(?:best|worst|margin|low_margin|quantity)$/.test(one.args.order || '')) { const x = (one.r.facts && one.r.facts.rows || [])[0]; if (x && x.name) return { item: x.name }; }
   if (one && one.name === 'customers' && one.focus === 'largest_debt') {
     const [a, b] = one.r.card?.rows || [];
     if (a && (!b || a.owes > b.owes)) return { who: a.name, as: 'client', debt: true };
@@ -43,12 +45,13 @@ export async function answer(U, look) {
   const lang = U.lang, /** @type {any} */ out = { lang, parts: [], text: '', reply: U.reply || null, memory: null };
   if (U.reply) out.text = talk(U.reply, lang);
   if (U.calls.length) {
-    const R = await look(U.calls, lang);
-    U.calls.forEach((c, i) => { const focus = U.focuses ? U.focuses[i] : U.calls.length === 1 || i === 0 ? U.focus : null, r0 = R[i] || { ask: 'failed' }, r = r0.cards && r0.cards[focus] ? { ...r0, card: r0.cards[focus] } : r0; out.parts.push({ name: c.name, args: c.args, r, focus, text: compose(c.name, r, lang, focus, U.about ?? U.amount) }); });
+    /* « la part des desserts » : le même moment, tout compris, pour dire combien ça pèse. */
+    const part = U.focus === 'share' && U.calls.length === 1 && U.calls[0].name === 'sales' ? U.calls[0].args : null, R = await look(part ? [...U.calls, { name: 'sales', args: Object.fromEntries(['period', 'days'].filter((x) => part[x] != null).map((x) => [x, part[x]])) }] : U.calls, lang);
+    U.calls.forEach((c, i) => { const focus = U.focuses ? U.focuses[i] : U.calls.length === 1 || i === 0 ? U.focus : null, r0 = R[i] || { ask: 'failed' }, r = r0.cards && r0.cards[focus] ? { ...r0, card: r0.cards[focus] } : r0; out.parts.push({ name: c.name, args: c.args, r, focus, text: compose(c.name, r, lang, focus, (U.abouts ? U.abouts[i] : U.about) ?? U.amount) }); });
     /* « ventes et remboursements » : mêmes chiffres, deux réponses.
      * « les sacs et les emballages » : la même case, le même chiffre ; il ne se dit et ne se montre qu'une fois. */
     if (out.parts.length > 1) { const seen = new Set(); out.parts = out.parts.filter((/** @type {any} */ p) => { const f = p.r && p.r.facts, id = p.name + (p.name === 'sales' && p.args.by !== 'method' ? p.focus || '' : '') + JSON.stringify(f ? { ...f, asked: 0, for: f.box || f.for } : p.text); if (seen.has(id)) return false; seen.add(id); return true; }); }
-    const said = out.parts.map((/** @type {any} */ p) => p.text).filter(Boolean); out.text = [out.text, U.duel ? duelWords(U.duel, out.parts, lang) : gapWords(out.parts, lang), ...said].filter(Boolean).join('\n\n');
+    const said = out.parts.map((/** @type {any} */ p) => p.text).filter(Boolean); out.text = [out.text, U.duel ? duelWords(U.duel, out.parts, lang) : (part ? shareWords(R[0], R[1], lang) : gapWords(out.parts, lang) || sumWords(out.parts, lang)), ...said].filter(Boolean).join('\n\n');
     out.memory = { calls: out.parts.map((/** @type {any} */ p) => ({ name: p.name, args: p.args })), focus: U.focus || null, about: U.about ?? null, lang, held: heldFrom(out.parts) };
   }
   return out;

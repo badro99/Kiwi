@@ -42,6 +42,8 @@ export function tongue(s, screen = 'fr', home = null) {
   if (/^(?:zid|n9as|9iyed|9eyed|9yd|sift|fakk?e?rni|fkk?e?rni|beddel|bdel|rja3|redd?|7iyed|kteb|wajjed|kharrej|jma3) /.test(s) || /(?<![a-z])had (?:sba7|semaine|simana|mois|ch|lyo|3a|l)/.test(s)) z += 1.5;
   /* « why? », « pourquoi ? » : un mot qui n'existe que dans une langue la dit à lui seul. */
   if (home && t.length < 7) { if (home === 'en' && !(f && !e && t.some((w) => /^(?:pourquoi|combien|comment|quand|quel(?:le)?s?|lequel|laquelle)$/.test(w)))) e += 1; else if (home === 'fr' && !(e && !f && t.some((w) => /^(?:why|how|when|what|who|where|which)$/.test(w)))) f += 1; else if (home === 'az' && z) z += 1.5; else if (home === 'az' && !e && f < 2) z = f + 1.1; }
+  /* « كم دفعنا لـ Marché de gros » : la question est en lettres arabes, le nom de la maison ne la change pas */
+  if (ar > 4 && z < 1 && (ASKS.ar.test(s) || ASKS.dj.test(s)) && !ASKS.fr.test(s) && !ASKS.en.test(s)) return arabic();
   if (ar > 2 && !f && !e && !z) return arabic(); /* « خلصت Distrib » : le nom d'une maison ne change pas la langue */
   if (ar > 2) z += 1.5;
   if (/(?<![a-z])(?:net|gross) (?:profit|margin|sales|income)(?![a-z])/.test(s)) e += 2;

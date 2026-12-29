@@ -34,6 +34,9 @@ const clean = (n, m) => { const v = Number(n), p = String(m || '').replace(/ /g,
 const BETWEEN = new RegExp(`${B}(?:entre|between|from|de|d|mn|men|ma ?bin|bin|من|ما بين|مابين|بين)${AR} ${H} (?:et|a|and|to|till|until|w|o|7tta l?|7tal|tal|l|و|ل|الي|حتي|حتي ل|حتال) ?(?:الساعه )?${H}${E}`, 'g');
 const TWO = new RegExp(`${B}(\\d{1,2}) h (?:a |- ?)?(\\d{1,2}) h${E}`, 'g');
 const AFTER = new RegExp(`${B}(?:apres|after|past|a partir de|depuis|since|from|des|mn b3d|men be3d|be3d|b3d|mora|mor|moura|من مورا|مورا|من ورا|ورا|من بعد|بعد|ابتدا من|انطلاقا من)${AR} ${H}${E}`, 'g');
+/* « mn 9h l daba », « depuis 14h jusqu'à maintenant » : à partir de cette heure, aujourd'hui */
+const SINCEW = /(?:^|[^a-z\u0621-\u064a])(?:depuis|since|mn|men|منذ)(?![a-z])/, DATED = motif('hier|yesterday|lbare7|lbar7|albare7|semaines?|weeks?|s?simana|mois|months?|chh?e?r|ann?ees?|years?|3am|\\w+day|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|week ?ends?|jours?|days?|matins?|soirs?|midis?|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|january|february|march|april|may|june|july|august|september|october|november|december|chaque|every|kol|toujours|always', 'البارح|امس|(?:ال)?(?:اسبوع|سيمانه|شهر|عام|سنه|يوم|ايام|نهار|صباح|مسا|ليل)\\S*|كل|دجنبر|نونبر|اكتوبر');
+const TILLNOW = new RegExp(`${B}(?:depuis|since|from|des|de|mn|men|من|منذ)${AR} ${H} (?:l|a|to|till|until|jusqu a|7tta l?|7tta|7ta|7tal|tal|ل|حتي|حتي ل|حتال|تال|لحد|الي) ?(?:daba|db|maintenant|now|دابا|الان|دبا)${E}`, 'g');
 const BEFORE = new RegExp(`${B}(?:avant|before|b4|jusqu a|until|till|9bel|9bl|9bal|qbel|qbl|7tta l|قبل|حتي|حتي ل)${AR} ${H}${E}`, 'g');
 const AT = new RegExp(`${B}(?:a|vers|at|around|about|m3a|f|ف|مع|علي|في)${AR} ${H}${E}`, 'g'), CLOCKED = new RegExp(`${B}(?:الساعه|ساعه) (\\d{1,2})()${E}`, 'g');
 
@@ -52,7 +55,8 @@ export function clock(text0) {
   const pair = (a, ua, b, ub) => { let x = clean(a, ua || (/pm|p m/.test(ub || '') && Number(a) < 12 && Number(a) < Number(b) ? 'pm' : '')), y = clean(b, ub); if (x == null || y == null || x === y) return null; if (y < x && y < 8 && !ub) y += 12; return `${x}-${y}`; };
   const at = (g, a, u, put) => { const v = said(g, u) ? clean(a, u) : null; return v == null ? null : put(v); };
   cut(TWO, (_, a, b) => pair(a, 'h', b, 'h')); cut(BETWEEN, (g, a, ua, ma, b, ub) => (said(g, ua || ub) ? pair(a, ua, b, ub) : /^(?:entre|between|ma ?bin|bin|ما ?بين|بين)/.test(g) && (+a < +b || +a > 8 && +b < 8) && +a < 13 && +b < 13 && !PRICES.test(text) ? pair(+a < 8 ? +a + 12 : a, 'h', +a < 8 || +a > +b ? +b + 12 : b, 'h') : null));
-  cut(AFTER, (g, a, u) => at(g, a, u, (v) => `${v}-`)); cut(BEFORE, (g, a, u) => at(g, a, u, (v) => `-${v}`)); cut(AT, (g, a, u) => at(g, a, u, (v) => `${v}-${(v + 1) % 24 || 24}`)); cut(CLOCKED, (_, a) => (Number(a) < 24 ? `${Number(a)}-${Number(a) + 1}` : null));
+  cut(TILLNOW, (_, a, u) => { const v = clean(a, u || 'h'); if (v == null) return null; if (!days.includes('today')) days.push('today'); return `${v}-`; });
+  cut(AFTER, (g, a, u) => at(g, a, u, (v) => { if (SINCEW.test(g) && !days.length && !DATED.test(text)) days.push('today'); return `${v}-`; })); cut(BEFORE, (g, a, u) => at(g, a, u, (v) => `-${v}`)); cut(AT, (g, a, u) => at(g, a, u, (v) => `${v}-${(v + 1) % 24 || 24}`)); cut(CLOCKED, (_, a) => (Number(a) < 24 ? `${Number(a)}-${Number(a) + 1}` : null));
   cut(BEFORENOON, () => '-12'); cut(AFTERNOON, (g) => (/lunch|dejeuner|ghda|غدا/.test(g) ? '15-' : '12-'));
   for (const [v, d, r] of RULES) cut(r, (g, now, all) => { const k = d || (now ? 'today' : null); if (hours && v !== hours && !(now && v === '-12' && /^-\d+$/.test(hours) && +hours.slice(1) <= 12)) return null; if (k && !days.includes(k)) days.push(k); each = each || !!all; return hours || v; });
   /* « les espèces ce matin jusqu'ici », « مبيعات الصباح لحد الان » : aujourd'hui, pas les matins du mois. */

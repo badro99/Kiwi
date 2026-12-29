@@ -64,6 +64,8 @@ export function apart(s, W) {
 const BILLS = M('factures?|bills?|invoices?|fatoura?t?|fawatir|lfatoura?t?|lfawatir|achats?|purchases?', '(?:ال)?(?:فاتوره|فواتير|فاتورات|مشتريات)'), NOTPAID = M('tva|vat|impay\\w*|(?:non|pas|not|ma) (?:encore |yet )?(?:pay|paid|regl|sold|khel)\\w*|unpaid|owe\\w*|dois|due|payer|regler|pay|client\\w*|customer\\w*|vente\\w*|sales?|ticket\\w*|khelle?s|nkhelle?s', '(?:ال)?(?:ضريب\\S*|زبون|زبناء|كليان|مبيعات)|نخلص|خاصني|علي');
 const NOVAT = /^(?:sans|hors|without|before|excl\w*|bla|la|l|the|tva|vat|tax\w*|ht|net|بلا|بدون|دون|احتساب|(?:ال)?ضريبه)$/;
 const JUST = M('seulement|juste|uniquement|only|just|ghir|ceux|celles|those|ones|qui|who|li|lli|lihom', 'فقط|غير|من|الي|اللي|لي|الذين|هم');
+/* « sous 4 pièces, seulement en taille S » : la liste ne se trie pas par taille, l'IA répond */
+const INSIZE = / (?:tailles?|sizes?|taya|taille|9yas|(?:ال)?(?:مقاس|قياس|طاي)) (\S+) /;
 const SMALL = M('et|and|w|o|alors|ok|donc|then|mes|my|les|the', 'و|طيب|صافي'), LOWISH = M('stock|reste\\w*|left|pieces?|b9a\\w*|ba9\\w*', 'ستوك|السطوك|مخزون\\S*|باقي\\S*|بقا\\S*');
 /* « les factures de plus de 1 000 ce mois » : celles qu'on a payées, donc des dépenses, sauf si la phrase parle de TVA, de dette ou de vente. */
 export const spentRest = (cut) => ((cut.over != null || cut.under != null) && !cut.off.length && !cut.stuck && !UNPAIDW.test(cut.rest) && !NOTPAID.test(` ${cut.rest} `) ? ` ${cut.rest} `.replace(BILLS, (m) => (ARABIC.test(m) ? 'المصاريف' : 'depenses')).trim() : cut.rest);
@@ -79,7 +81,8 @@ export function hold(r, cut, prev, W) {
   if ((cut.over != null || cut.under != null) && !cut.off.length && !cut.stuck && !cut.except.length) { if (calls.length === 1 && debts(calls[0])) return (r.missed || []).length ? { ...r, sure: false, conf: Math.min(r.conf || 0, 0.6) } : put([{ name: 'customers', args: { what: 'debts' } }], add); if (bare && debts(last)) return put([{ name: 'customers', args: { what: 'debts' } }], add); }
   if (!cut.off.length && bare && last && last.name === 'expenses') return put([last], add);
   /* « stock sous 3 », « lli 9ell mn 2 f stock » */
-  if (cut.under != null && !cut.except.length && cut.under <= 50 && LOWISH.test(` ${cut.rest} `) && (calls.length ? calls.every((k) => k.name === 'stock') && !calls[0].args.item : true)) return put([{ name: 'stock', args: {} }], { what: 'low', under: cut.under });
+  const sized = INSIZE.exec(` ${cut.rest} `), only = sized && (W.sizes || []).some((z) => norm(z).trim() === sized[1]);
+  if (cut.under != null && !only && !cut.except.length && cut.under <= 50 && LOWISH.test(` ${cut.rest} `) && (calls.length ? calls.every((k) => k.name === 'stock') && !calls[0].args.item : true)) return put([{ name: 'stock', args: {} }], { what: 'low', under: cut.under });
   /* « les meilleurs desserts sauf le cheesecake » : le classement sait se passer d'un article */
   const shown = [...cut.off, ...cut.except].map((x) => { const y = findName(x, [...(W.items || []), ...(W.cats || [])], norm, { common: dull }); return y ? y.names[0] : null; });
   /* Une exception seule reprend le classement, avec son ordre et ses filtres. */

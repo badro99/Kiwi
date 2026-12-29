@@ -5,7 +5,7 @@
  * Elles passent juste avant everyday.mjs. `x` : l'article dit (`it`, `item`), l'ingrédient, la période d'un classement (`month`). */
 import { motif as M } from './norm.mjs';
 import { HOURQ, truly } from './used.mjs';
-import { held, near } from './owing.mjs';
+import { dueBy, held, near } from './owing.mjs';
 
 /* ── ce que je dois ── */
 const BILLW = M('factures?|bills?|invoices?|fatour\\w*|facturat?', '(?:ب|ل)?(?:ال)?(?:فاتور|فواتير|فاكتور)\\S*');
@@ -70,7 +70,7 @@ export function counter(c, go, x) {
 
   /* ── ce que je dois aux fournisseurs ── */
   if (!how && !iff && !sum && !cl && !who && !(it && it.full) && !(past && !FAIR.test(past)) && !has('vat', 'tax', 'cnss', 'deduct', 'price', 'stock', 'sale', 'client', 'salary', 'order', 'cost', 'delivery', 'add', 'write', 'remind', 'team', 'file')) {
-    const house = has('supplier') || !!sup, until = P && (x.ahead || near(P, W.today)) ? P : undefined;
+    const house = has('supplier') || !!sup, until = dueBy(c) || (P && x.ahead ? P : undefined);
     if (house && (say(TOPAY) || has('left') || say(BEHIND) || say(IOWE) || has('paid') && !past && !has('howmuch') && (has('is') || say(ALLOF))) || bill && (say(TOPAY) || has('late') || say(BEHIND)) || say(IOWE) && say(ANYONEW) && !P) return go('owed', { free: 1, supplier: sup ? sup.names[0] : undefined, until }, null, 0.9);
     if (say(IOWE) && x.ahead) return go('cash_ahead', { free: 1, until: P }, 'bills', 0.88);
   }

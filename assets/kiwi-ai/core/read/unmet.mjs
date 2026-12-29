@@ -18,8 +18,11 @@ const FORWHAT = M('(?:for|sur|pour|de) (?:which|what|quel\\w*|quoi)|(?:3la|dyal|
 const WHENEVER = /^\s*(?:when(?:ever)?|if|once|quand|lorsque?|si|dès|des que|as soon as|mli|melli|fach|ila|ملي|فاش|الى|إلى|إيلا|ايلا|إذا|اذا|عندما|حين|لما)(?![\p{L}\d])/iu;
 const DATEONLY = /^(?:(?:le|la|l|ce|cette|on|at|a|à|vers|in|the|this|next|f|fl|nhar|m3a|في|يوم|نهار|على|مع|الساعة)?\s*(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|(?:mon|tues|wednes|thurs|fri|satur|sun)day|matin|soir|midi|morning|evening|afternoon|noon|apr[eè]s|sba7|l3chiya|demain|tomorrow|ghedda|ghda|غدا|غدًا|صباحا|مساء|الصباح|العشية|(?:ال)?(?:اثنين|إثنين|ثلاثاء|أربعاء|خميس|جمعة|سبت|أحد)|\d{1,2}\s?(?:h\d{0,2}|:\d{2}|am|pm)?)[\s,.]*)+$/iu;
 const WEEKGOAL = M('(?:l ?)?(?:objectif|obj|goal|target|cible)\\w* (?:de |d |du |of |for |the |pour |dyal |cette |la |l |had |this )*(?:semaines?|s?simana|weeks?|weekly|hebdo\\w*|hebdomadaire)|weekly (?:goal|target)', '(?:ال)?هدف\\S* (?:ديال |د |هاد |ل |هذا )*(?:ال)?(?:اسبوع\\S*|سيمانه)');
-const VARIANT = M('couleurs?|coloris|tailles?|colou?rs?|sizes?|variantes?|variants?|declinaisons?|loun|lwan|alwan|taya|9yas|deja (?:cree?|existant\\w*|fait\\w*)|existing|already (?:created|there|in)', '(?:ال)?(?:لون|الوان|مقاس|مقاسات|قياس|قياسات|طاي)\\S*|موجود\\S*');
-const UNDO = M('(?:annule[rz]?|cancel|void|undo|supprimer?|delete|remove|lghi|nlghi|nel?ghi|nmse7|n7eyed|reverse) (?:\\w+ ){0,3}(?:tickets?|ventes?|sales?|bons?|commandes?|orders?|tiki\\w*|transactions?)', '(?:نلغي|الغي|نحيد|نمسح|الغاء) (?:\\S+ )?(?:(?:ال)?(?:تيكي|تذكره|بيع\\S*|طلب\\S*|فاتوره))'), HOWTO = M('comment|how|kifach|kifash|kif|chno ndir|que faire', 'كيفاش|كيف|شنو ندير');
+export const VARIANT = M('couleurs?|coloris|tailles?|colou?rs?|sizes?|variantes?|variants?|declinaisons?|loun|lwan|alwan|taya|9yas|deja (?:cree?|existant\\w*|fait\\w*)|existing|already (?:created|there|in)', '(?:ال)?(?:لون|الوان|مقاس|مقاسات|قياس|قياسات|طاي)\\S*|موجود\\S*');
+export const ALREADY = M('deja (?:cree?|existant\\w*|fait\\w*)|existing|already (?:created|there|in)', 'موجود\\S*'),
+  SWAPIT = M('echang\\w*|exchang\\w*|swaps?|swapping', '(?:ال)?(?:استبدال|تبديل|تبدال)\\S*|(?:ا|ن|كن|ي|كي)?ستبدل\\S*'), SWAPISH = M('n?b[ae]?dd?e?l\\w*|tbd[ei]*l\\w*|tebd[ei]*l\\w*', '(?:ا|ن|كن|ي|كي|ت|كت)?بدل\\S*'),
+  PIECE = M('pieces?|clients?|clientes?|klian\\w*|kliy?an\\w*|customers?', '(?:ال|ل)?(?:قطعه|قطع|بياسه|بياس|زبون\\S*|كليان\\S*|عميل)'), HEARD = 'exchange exchanging swap swapping another other piece autre echange echanger echanges'.split(' ');
+export const UNDO = M('(?:annule[rz]?|cancel|void|undo|supprimer?|delete|remove|lghi|nlghi|nel?ghi|nmse7|n7eyed|reverse) (?:\\w+ ){0,3}(?:tickets?|ventes?|sales?|bons?|commandes?|orders?|tiki\\w*|transactions?)', '(?:(?:ن|كن|كا?ن)?(?:لغي|حيد|مسح)|الغي|الغاء) (?:\\S+ )?(?:(?:ال)?(?:تيكي|تذكره|بيع\\S*|طلب\\S*|فاتوره))'); export const HOWTO = M('comment|how|kifach|kifash|kif|chno ndir|que faire', 'كيفاش|كيف|شنو ندير');
 const WRONGPAY = M('(?:instead of|au lieu (?:de|d)|a la place|f blast|blast|mistake|erreur|par erreur|bl?ghalat|trompe\\w*|wrong)', 'بدل|بلاصه|بالغلط|غلط\\S*|عوض');
 const CAMEMOST = M('(?:vien\\w*|venue?s?|pass\\w*|came?|comes?|visit\\w*|kayji\\w*|ja|jat|kateji|katji) (?:\\w+ ){0,3}(?:(?:le |la )?plus(?: souvent)?|(?:the )?most(?: often)?|kter|ktar|bezzaf)|(?:most|plus de|le plus de|kter) (?:visits?|visites?|passages?|merrat)|(?:le |the )?(?:plus|most) (?:frequent\\w*|regulier\\w*|regular)', '(?:كيجي|كتجي|جا|جات|يزور\\S*|زار\\S*|ياتي) (?:\\S+ ){0,2}(?:كتر|كثر|اكثر|بزاف)|اكثر (?:\\S+ )?(?:زياره|زيارات|تردد\\S*)');
 const TOLD = / (?:bla|bela|sans|sauf|hors|except|without|excluding|not counting|men ghir|mn ghir|illa|بلا|من غير|ما عدا|باستثناء|الا|بدون) (?:had |dok |hadok |tous |all |ga3 |كاع |هاد |دوك |هادوك )*(?:li|lli|elli|ceux|celles|those|the ones|ones|اللي|لي|الذين|اللذين|التي) /;
@@ -39,7 +42,7 @@ const PAYW = M('salaires?|la paie|les paies|salar(?:y|ies)|wages?|payroll|lkhlas
 const CLOSED = M('z|le z|cloture\\w*|closed|closing|yesterday|hier|lbare7|lbar7|deja (?:ferme|encaisse|paye)\\w*|last week|mois dernier|archive\\w*', '(?:ال)?(?:بارح|مسدود|مغلق\\S*|امس)|زيد');
 const RIGHTS = M('permissions?|autorisations?|(?:les |ses |leurs? )?droits?|acces|access|roles?|sala7iyat', '(?:ال)?صلاحيات\\S*');
 const HISONE = M('(?:pour|a|for|to) (?:lui|elle|him|her)|(?:lui|him|her) (?:envoyer|ecrire|rappeler)|(?:send|write|remind|text) (?:him|her)|(?:envoi\\w*|envoy\\w*|ecri\\w*|redig\\w*|rappell?\\w*|relanc\\w*|prepar\\w*) (?:le|la|lui)(?! (?:rappel|message|relance|facture|liste|note))|lih|liha', 'له|لها|ليه|ليها');
-const HUEW = M('couleurs?|coloris|colou?rs?|loun|lwan|alwan', '(?:ال|ب|ف)?(?:لون|الوان)'), SIZEW = M('(?:quelles?|chaque|which|what|all|each|toutes les|toutes|les|kol|ga3|achmen|ina) (?:tailles?|sizes?|taya|9yas|9iyas)|par taille|by size', '(?:اش|شمن|اشمن|اي|كل|جميع|كاع|حسب) (?:من )?(?:ال)?(?:مقاس|مقاسات|قياس|قياسات|طاي)');
+const HUEW = M('couleurs?|coloris|colou?rs?|loun|lwan|alwan', '(?:ال|ب|ف)?(?:لون|الوان)'), SIZEW = M('(?:quelles?|chaque|which|what|all|each|toutes les|toutes|les|kol|ga3|achmen|ina) (?:tailles?|sizes?|taya|9yas|9iyas)|par taille|by size', '(?:و)?(?:ب|ف)?(?:اش|شمن|اشمن|اي|كل|جميع|كاع|حسب) (?:من )?(?:ال)?(?:مقاس|مقاسات|قياس|قياسات|طاي)');
 const SHORT = /^(?:today|yesterday|last_weekend|this_weekend|last_\w+day|\d{4}-\d\d-\d\d)$/, LONG = /^(?:\d{4}-\d\d|(?:this|last)_(?:month|quarter)|this_year|\d{4})$/;
 const EARNQ = M('gains?|marges?|margin|profit|benefices?|reste\\w*|rapport\\w*|gagn\\w*|earn\\w*|rb[ae]?7|combien|how much|ch7al|chhal', '(?:ال)?(?:ربح|هامش|فايده)|شحال|كم'), ORDERED = /^\s*(?:(?:please|pls|svp|stp|je veux|i want to|bghit|عافاك|بغيت)\s+)*(?:mets?|mettez|passe[rz]?|fai[st]e?s?|cr[eé]e[rz]?|lance[rz]?|pr[eé]pare[rz]?|make|set|put|create|launch|run|start|dir|diri?|n?dir|zid|n9e?s|دير|ديري|نقص|زيد|ضع|اعمل|انشئ|أنشئ|raise|increase|lower|reduce|drop|cut|change[rz]?|augmente[rz]?|monte[rz]?|baisse[rz]?|modifie[rz]?|bdd?el|بدل|غير|طلع|هبط)(?![\p{L}\d])/iu;
 /* Neuvième tour : une moitié de la question comprise, l'autre perdue. */
@@ -47,13 +50,21 @@ const LISTED = M('list|liste[rz]?|show(?: me)?|montre\\w*|affiche\\w*|donne\\w*|
 const DUEBY = M('(?:before|by|until|till|due|avant|d ici|jusqu ?au?|9bel|qbel|7tta l|hta l)', '(?:قبل|حتي|الي غايه)'), FEEW = M('commissions?|frais|fees?|cut|3omola|lkomission', '(?:ال)?(?:عموله|عمولات|كوميسيون)');
 const LEFTTO = M('(?:il )?(?:me |nous )?(?:reste|manque)\\w*|left|remaining|still need|ba9i|b9a|b9at|khassni mazal|na9esni', '(?:بقا|بقي|باقي|بقات|ناقصني|يتبقي|تبقي)(?: (?:لي|ليا|لينا))?'), LOST = M('perdu\\w*|pertes?|gaspill\\w*|jete\\w*|casse\\w*|lost|loss(?:es)?|wasted?|spoil\\w*|thrown|khser\\w*|khsarna|khserna|khsart|dya3|day3|tl7o|tle7na', '(?:خسر\\S*|ضاع\\S*|ضيع\\S*|تلف\\S*|طيش\\S*|لحنا|رمينا|خساره|هدر)');
 const SOLDBEST = M('(?:le |la |les )?plus vend\\w*|best (?:sell\\w*|sold)|most sold|top sell\\w*|(?:kter|ktar) (?:7aja )?(?:tba3\\w*|kat?tba3)|se vend\\w* le (?:plus|mieux)', '(?:الاكثر|اكثر|كثر|كتر) (?:\\S+ )?(?:مبيعا|بيعا|تباع\\S*|كيتباع)'), SOLDLEAST = M('(?:le |la |les )?moins vend\\w*|worst (?:sell\\w*|sold)|least (?:sold|selling)|slowest|se vend\\w* le moins', '(?:الاقل|اقل|قل) (?:\\S+ )?(?:مبيعا|بيعا|تباع\\S*|كيتباع)');
-const SHARE = M('(?:en|as a|in) (?:pour ?cent\\w*|percent\\w*)|(?:pour ?cent\\w*|percent\\w*|part|share) (?:du|de|d|of|men|mn)', '(?:نسبه|بالميه|في الميه|كنسبه)'), ITSSALES = M('ventes?|sales?|ca|chiffres?|turnover|revenues?|recettes?|(?:on|nous|we|i) (?:a|avons|did|made|do|make)(?: fait)?|lbi3|bi3|mabi3at|lmabi3at|dkhel|mdakhil', '(?:ال)?(?:مبيعات|بيع|رقم|مداخيل|دخل)|بعنا|درنا');
+const NOTAMATE = /^(?:overtime|supp?s?|supplementaires?|retards?|absences?|conges?|primes?|bonus|commissions?|avances?|pourboires?|tips?|pauses?|breaks?|shifts?|hours?|heures?|salaires?|sa3at|swaye3|total|autres?|others?|reste|\d.*)$/;
+const WHICHOFTHEM = M('(?:le|la|les)?quel(?:le)?s?(?: des deux)?|which (?:one|of them)|who|qui|chkoun|chkon|anahou|ina wa7ed', 'شكون|اشمن|اينا|ايهما|من منهما|اي منهما|ايهم');
+const RIGHTNOW = /(?:^| )(?:now|rn|right now|maintenant|en ce moment|daba|deba|دابا|الان)(?= |$)/;
+const SOMEORDER = M('qui|who|chkoun|chkon|le (?:plus|moins|mieux)|meilleur\\w*|best|worst|most|more|least|top|entre|between|compare\\w*|ou|or|wla|vs|versus|contre|against|classe\\w*|rank\\w*', 'شكون|من|اكثر|كثر|احسن|افضل|اقل|بين|او|ولا|مقابل|ضد|قارن');
+/* « la part des frais fixes », sans dire de quoi : des ventes, et la réponse le dit. De tout le reste : pas ici. */
+const OFELSE = M('depenses|benefices?|marges?|profit|total\\w*|couts?(?! fixes?)|(?<!fixed )costs?|expenses|masrof|rb7', 'ربح|الربح|الارباح|المجموع|الاجمالي|هامش');
+const DAYTOTAL = M('total (?:de la |du |de |of the |for the |dyal )?(?:journee|jour|day|nhar|lyoum)|(?:toute|sur) la journee|(?:the )?(?:whole|full|entire) day|(?:nhar|lyoum) (?:kamel|kaml|kollo)', '(?:ال)?(?:نهار|يوم) (?:كامل\\S*|كلو|كله)|(?:مجموع|اجمالي) (?:ال)?(?:يوم|نهار)');
+const PARTOF = M('(?:quelle |la |en |a )?parts? (?:de|du|des|d|vien\\w*)|represent\\w*|pese\\w*|share|(?:pour ?cent|percent)\\w*|proportion|(?:ch7al|chhal) f ?l?m[iy]?ya|n[ei]sba\\w*', 'نسبه|النسبه|حصه|(?:ي|ت|كي|كت)مثل\\S*|فالميه|ف الميه|في الميه|بالميه'), PCTOF = /% ?(?:du|de|des|of|men|mn|من|ديال) /;
+const SHARE = M('(?:en|as a|in) (?:pour ?cent\\w*|percent\\w*)|(?:pour ?cent\\w*|percent\\w*|part|share) (?:du|des|de|d|of|men|mn)', '(?:نسبه|بالميه|في الميه|كنسبه)'), ITSSALES = M('ventes?|sales?|ca|chiffres?|turnover|revenues?|recettes?|(?:on|nous|we|i) (?:a|avons|did|made|do|make)(?: fait)?|lbi3|bi3|mabi3at|lmabi3at|dkhel|mdakhil', '(?:ال)?(?:مبيعات|بيع|رقم|مداخيل|دخل)|بعنا|درنا');
 const NOCANCEL = M('(?:bla|bela|sans|hors|without|excluding|except|sauf|not counting|men ghir|mn ghir) (?:les |the |l |le |compter les )?(?:annul\\w*|cancel\\w*|voids?|voided|lghaw\\w*|rembours\\w*)', '(?:بلا|بدون|من غير|ما عدا|دون) (?:ال)?(?:الغاء\\S*|ملغ\\S*|الغاءات)');
 const FOLKS = M('gens|clients?|clientes?|people|customers?|everyone|anyone|nas|lnas|n nas|klian|lklian|habitues?|regulars?|etudiants?|students?', '(?:ال|ل|لل)?(?:ناس|زبناء|زبائن|زبون|كليان|زباين|طلبه)'), ASKHOW = /^\s*(?:comment|how (?:do|can|to|should|would)|kifach|kifash|kifech|kif (?:n|t|y)|كيفاش|كيف|شنو الطريقة)(?![\p{L}\d])/iu;
 const ISTHERE = M('(?:est ce qu ?)?il y a|y a t il|y a|is there|are there|any|kayna?|wach kayn\\w*|en cours|running|active', '(?:واش )?كاين\\S*|هل (?:هناك|يوجد|توجد)');
 const BUNDLE = /(?:^|\s)(?:[2-9]|deux|trois|quatre|two|three|four|jouj|joj|tlata|جوج|تلاتة|تلاتا|ثلاثة|ربعة|زوج)\s+(?:d\s+|د\s+)?\p{L}{3,}/iu;
 /* les fournisseurs écrits en toutes lettres : « distrib boissons » n'est pas le rayon Boissons */
-const dayOf = (p, today) => (p === 'today' ? today : p === 'yesterday' ? new Date(Date.parse(today) - 864e5).toISOString().slice(0, 10) : /^\d{4}-\d\d-\d\d$/.test(p || '') ? p : '');
+const dayOf = (p, today) => (p === 'today' ? today : p === 'yesterday' ? new Date(Date.parse(today) - 864e5).toISOString().slice(0, 10) : /^\d{4}-\d\d-\d\d$/.test(p || '') ? p : /^last_\w+day$/.test(p || '') ? (period(p, today) || {}).from || '' : '');
 const houses = (c, s) => (c.W.suppliers || []).filter((x) => { const n = norm(x); return n.includes(' ') && s.includes(` ${n} `); });
 const less = (r) => ({ ...r, sure: false, exact: undefined, conf: Math.min(r.conf || 0, 0.6), missed: [...(r.missed || []), 'extra'] });
 
@@ -67,14 +78,32 @@ function withScope(r, c, prev) {
   if (!r || !c || !r.sure || r.reply || !(r.calls || []).length) return r;
   const { say, has } = c, one = r.calls.length === 1, k = r.calls[0], a = k.args || {}, s = ` ${c.s0} `, put = (x, focus) => ({ ...r, calls: [{ ...k, args: { ...a, ...x } }], ...(focus !== undefined ? { focus } : {}) });
   if (r.calls.some((x) => x.name === 'goal') && say(WEEKGOAL)) return less(r);
+  /* « hier contre mercredi dernier », un jeudi : c'est le même jour, il veut celui d'avant */
+  if (one && k.name === 'sales' && a.compare && a.period !== a.compare && dayOf(a.period, c.W.today) && dayOf(a.period, c.W.today) === dayOf(a.compare, c.W.today)) return put({ compare: 'previous' }, null);
+  /* « les ventes du matin et le total de la journée » : deux chiffres, pas un */
+  if (one && k.name === 'sales' && a.hours && !a.by && DAYTOTAL.test(s)) return less(r);
   if (TOLD.test(s) && r.calls.every((x) => /^(?:sales|profit|expenses|customers|stock|item)$/.test(x.name))) return less(r);
   if (!one && c.W.shelves && say(HUEW) && say(FIRST) && r.calls.every((x) => x.name === 'sales' && x.args.item && !x.args.by && !x.args.size)) return { ...r, duel: undefined, calls: r.calls.map((x) => ({ ...x, args: { ...x.args, by: 'color', order: 'best' } })) };
   if (r.calls.every((x) => x.name === 'sales') && say(HUEW) && !r.calls.some((x) => /^(?:color|size)$/.test((x.args || {}).by || '') || (x.args || {}).color)) return less(r);
   const named = houses(c, s), all = JSON.stringify(r.calls), kept = r.calls.filter((x) => x.name !== 'cancellations'), profit = r.calls.some((x) => x.name === 'profit');
   if (say(NOCANCEL) && kept.length && kept.length < r.calls.length) return withScope({ ...r, calls: kept, both: kept.length > 1 ? r.both : undefined }, c, prev);
+  /* « combien chez Médina et chez Distrib ? » → « lequel a augmenté ses tarifs ? » : ces deux-là, pas toute la liste. */
+  const pair = one && k.name === 'supplier_prices' && !a.supplier && !a.item && say(WHICHOFTHEM) ? [...new Set(((prev && prev.calls) || []).map((x) => (x.args || {}).supplier).filter(Boolean))] : []; if (pair.length === 2) return { ...r, both: true, calls: pair.map((x) => ({ name: k.name, args: { ...a, supplier: x } })) };
   /* deux fournisseurs nommés, une seule réponse : les deux, ou l'IA */
   if (named.length && !named.some((x) => all.includes(x)) && r.calls.every((x) => /^(?:sales|profit|stock|item)$/.test(x.name))) return less(r);
   if (named.length === 2 && one && k.name === 'expenses' && a.supplier && !a.by) return { ...r, both: true, calls: named.map((x) => ({ name: 'expenses', args: { ...a, supplier: x } })) };
+  /* « slow morning, best drink rn ? » : une heure de la journée et « là, maintenant », sans date : aujourd'hui. */
+  if (one && !c.P && !(prev && prev.calls && prev.calls.length) && c.hours && a.hours && a.period === 'this_month' && RIGHTNOW.test(s)) return put({ period: 'today' });
+  /* « les heures d'Omar et de Salma », et Omar n'est pas de l'équipe : les deux noms partent, et la réponse dit qui elle ne trouve pas.
+   * « combien Salma et Youssef ont vendu » : eux deux, pas le classement de toute l'équipe. */
+  const slot = { team: 'person', salary: 'person', sales: 'seller' }[k.name], mate = one && slot && !say(SOMEORDER) && c.person(), JOIN = '(?: \\S+)? (?:et|and|w|o|wa|plus|avec|و) (?:d |de |l |dyal |of )?', AR = '(?: \\S+)? و';
+  if (mate && a[slot] && !a.what && mate.names.length === 1) {
+    const lone = [...(r.odd || []), ...((c.client() || {}).said || [])].filter((w) => !mate.said.includes(w) && !NOTAMATE.test(w)), sure = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), next = lone.find((w) => mate.said.some((v) => new RegExp(` ${sure(w)}(?:${JOIN}|${AR})${sure(v)} | ${sure(v)}(?:${JOIN}|${AR})${sure(w)} `).test(s)));
+    if (next && new Set(lone).size === 1) return { ...r, both: true, odd: undefined, calls: [c.typed([next]) || next, a[slot]].map((n) => ({ ...k, args: { ...a, [slot]: n } })) };
+    /* « combien Salma a vendu à Omar » : à quelqu'un, pas à tout le monde. */
+    if (lone.some((w) => mate.said.some((v) => s.includes(` ${v} a ${w} `) || s.includes(` ${v} to ${w} `)))) return less(r);
+  }
+  if (mate && k.name === 'sales' && a.by === 'seller' && !a.order && !r.focus && mate.names.length === 2) return { ...r, both: true, calls: mate.names.map((n) => ({ ...k, args: { ...a, by: undefined, seller: n } })) };
   /* « X contre Y ce trimestre » → « non, depuis septembre » : les deux, sur la nouvelle période */
   const was = (prev && prev.calls) || []; if (one && was.length === 2 && was.every((x) => x.name === k.name && x.args) && c.P && a.period && !named.length) { const bare = (x) => JSON.stringify(Object.entries(x).filter(([q, v]) => v != null && !/^(?:period|compare)$/.test(q)).sort()); if (bare(was[0].args) !== bare(was[1].args) && was.some((x) => bare(x.args) === bare(a))) return { ...r, both: true, calls: was.map((x) => ({ ...x, args: { ...x.args, period: a.period } })) }; }
   if (!one && say(SOLDBEST) && say(SOLDLEAST)) { const w = r.calls.find((x) => x.name === 'sales' && (x.args || {}).by === 'item'); if (w && r.calls.every((x) => x === w || (x.name === 'stock' && (x.args || {}).what === 'dead'))) return { ...r, focus: null, both: true, calls: ['best', 'worst'].map((order) => ({ name: 'sales', args: { ...w.args, order } })) }; }
@@ -87,12 +116,18 @@ function withScope(r, c, prev) {
       return { ...x, args: { ...x.args, period: c.P } };
     }) };
   }
+  /* « la part des desserts dans mes ventes », « avant midi, en % du total » : ce morceau, et ce qu'il pèse sur le tout. */
+  if (one && k.name === 'sales' && !a.by && !a.order && !a.compare && !a.per && !(r.focus && r.focus !== 'units') && ['item', 'category', 'seller', 'hours', 'size'].filter((x) => a[x]).length === 1 && (say(PARTOF) || PCTOF.test(String(c.raw || '').toLowerCase())) && !has('margin', 'profit', 'cost', 'client', 'expense', 'refund', 'discount', 'tip'))
+    return { ...r, calls: [{ name: 'sales', args: { ...a, period: c.P || (a.period === 'today' ? 'this_month' : a.period) } }], focus: 'share', sure: true, conf: Math.max(r.conf, 0.9), strict: undefined };
   if (profit && say(SHARE) && (r.focus === 'fixed' || say(FIXEDW))) {
-    if (c.ps.length !== 1 || !say(ITSSALES) || c.hours || c.item() || c.person() || c.supplier() || !r.calls.every((x) => /^(?:sales|profit)$/.test(x.name))) return less(r);
+    if (c.ps.length !== 1 || !say(ITSSALES) && (r.focus !== 'fixed' || say(OFELSE)) || c.hours || c.item() || c.person() || c.supplier() || !r.calls.every((x) => /^(?:sales|profit)$/.test(x.name))) return less(r);
     return { ...r, calls: [{ name: 'profit', args: { period: c.P } }], focuses: undefined, focus: 'fixed_share' };
   }
   if (!one && r.calls.some((x) => x.name === 'customers' && (x.args || {}).name) && r.calls.some((x) => x.name === 'sales') && !say(ITSSALES)) return less(r);
   if (r.calls.some((x) => x.name === 'change') && ASKHOW.test(c.raw)) return less(r);
+  /* « Mehdi et Othmane, ce mois » : le même mois pour les deux */
+  if (!one && c.P && c.ps.length === 1 && r.calls.every((x) => x.name === 'customers' && x.args.name && !x.args.what && !x.args.period) && !(r.focuses || []).some(Boolean) && !r.focus) return { ...r, calls: r.calls.map((x) => ({ ...x, args: { ...x.args, period: c.P } })) };
+  if (!one && c.W.shelves && SIZEW.test(s)) { const at = r.calls.findIndex((x) => x.name === 'stock' && x.args.item && !x.args.size); if (at >= 0 && !(r.focuses || [])[at]) return { ...r, focus: null, focuses: r.calls.map((_, i) => (i === at ? 'sizes' : (r.focuses || [])[i] || (i === 0 && !r.focuses ? r.focus : null) || null)) }; }
   if (!one) return r;
   if (k.name === 'taxes' && a.what === 'vat' && a.about && say(M('collect\\w*|facture\\w* aux clients|sur (?:mes|les|nos) ventes|on sales', '(?:ال)?محصل\\S*'))) return put({ about: undefined });
   if (k.name === 'change' && a.kind === 'owe' && (say(ABOVE) || say(LISTED)) && !ORDERED.test(c.raw)) return { ...less(r), calls: [{ name: 'owed', args: {} }] };
@@ -102,7 +137,6 @@ function withScope(r, c, prev) {
   if (k.name === 'sales' && a.channel && say(FEEW)) return less(r);
   if (k.name === 'sales' && (a.item || a.category) && say(LOST)) return less(r);
   if (k.name === 'sales' && r.focus === 'two_days' && has('hour')) return less(r);
-  if (k.name === 'sales' && a.compare && a.period !== a.compare && dayOf(a.period, c.W.today) && dayOf(a.period, c.W.today) === dayOf(a.compare, c.W.today)) return put({ compare: 'previous' }, null);
   if (k.name === 'change' && /^(?:price|promo)$/.test(a.kind || '') && has('promo') && a.new_price > 0 && BUNDLE.test(c.raw)) return less(r);
   if (k.name === 'change' && /^(?:price|promo)$/.test(a.kind || '') && say(FOLKS) && (a.items || []).length && !a.items.some((x) => (c.W.items || []).includes(x))) return less(r);
   /* « comparé à décembre 2025, on est mieux cette année ? » : ce décembre-ci, pas l'année entière */
@@ -139,7 +173,11 @@ function withScope(r, c, prev) {
   const last = prev && prev.calls && prev.calls.length === 1 ? prev.calls[0] : null, b = last && last.args || {};
   if (last && k.name === 'sales' && last.name === 'sales' && b.compare && !a.compare && !c.P && a.period === b.period && !a.by && !b.by && (a.item || a.category || a.seller || a.channel || a.hours || a.size)) return put({ compare: b.compare });
   if (k.name === 'goal' && !r.focus && a.amount == null && say(DAYGOAL) && !c.dh.length) return put({}, 'today');
-  if (k.name === 'how_to' && a.topic === 'add_item' && say(VARIANT)) return less(r);
+  /* « échanger une taille », « نبدل قطعة لكليان » : un échange à la caisse, pas le prix ni la fiche du client. « changer la taille d'un article » : sa fiche. */
+  if (k.name === 'how_to' && c.W.shelves && (say(SWAPIT) || say(SWAPISH) && say(PIECE)) && !has('price')) return { ...put({ topic: 'exchange' }), odd: undefined, conf: 0.9, heard: HEARD.concat(r.heard || []) };
+  if (k.name === 'how_to' && /^(?:add_item|price)$/.test(a.topic || '') && say(VARIANT) && !(a.topic === 'price' && has('price', 'cost'))) return c.W.shelves && !say(ALREADY) ? put({ topic: 'sizes_colors' }) : less(r);
+  /* « sous 4 pièces, seulement en S ou M » : la liste ne sait pas trier par taille */
+  if (k.name === 'stock' && a.under > 0 && !a.size && (c.size || (c.more || []).length)) return less(r);
   if (k.name === 'how_to' && a.topic === 'cancelled' && say(UNDO) && (say(HOWTO) || !has('where', 'howmuch', 'who', 'which'))) return say(WRONGPAY) && has('method', 'paid') ? less(r) : put({ topic: 'refund' });
   return r;
 }

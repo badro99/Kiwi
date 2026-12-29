@@ -14,13 +14,14 @@ import { cleanArgs, TOOLS } from '../../../assets/kiwi-ai/core/tools.mjs';
 import { TOPICS } from '../../../assets/kiwi-ai/core/law-notes.mjs';
 import { HOW } from '../../../assets/kiwi-ai/core/how.mjs';
 import { WEEK } from '../../../assets/kiwi-ai/core/read/both.mjs';
+import { norm } from '../../../assets/kiwi-ai/core/read/norm.mjs';
 import { COSTED, SUBJECTS, verdict } from '../../../assets/kiwi-ai/core/read/verdict.mjs';
 import { makeMask } from './_mask.js';
 import { read } from './_brain.js';
 
 /* Les angles que chaque recherche sait dire (core/lead/*.mjs). Un angle inconnu est oublié. */
 export const ANGLES = {
-  sales: 'tickets average units hour calm weekday two_days open_day compare refunds discounts tips cash card season ramadan', item: 'price margin cost advice how_many clearance',
+  sales: 'tickets average units hour calm weekday two_days open_day compare refunds discounts tips cash card season ramadan share', item: 'price margin cost advice how_many clearance',
   profit: 'break_even target afford loan expand share margin per_day draw runway worth fixed why', expenses: 'per_month per_day biggest bills', supplier_prices: 'paid bought', cash_ahead: 'bills', team: 'payroll most_hours cut',
   cancellations: 'theft', customers: 'points phone visit buys loyal advice', forecast: 'profit tickets staff', taxes: 'when recover forgot next_year', shop_info: 'first late pause', today_list: 'advice', goal: 'per_day progress', stock: 'order', owed: 'late',
 };
@@ -28,7 +29,7 @@ export const ANGLES = {
 /* Le modèle lit les noms des sujets : ceux-ci disent leur sens, et redeviennent les nôtres au retour. */
 const NAMED = { receipt: 'invoice_or_ticket_for_a_customer', invoice_for_vat: 'supplier_bill_to_get_vat_back', cash_salary: 'wages_paid_in_cash' }, OURS = new Map(Object.entries(NAMED).map(([k, v]) => [v, k]));
 
-export const READ = `You read ONE message from the owner of a small shop in Morocco and turn it into ONE lookup in the shop's own books. Messages are in French, English, Arabic or Moroccan Darija, written in Arabic letters or in Latin letters with digits ("ch7al bi3na lyoum" = how much did we sell today). You never answer the message.
+export const READ = `You read ONE message from the owner of a small shop in Morocco and turn it into a lookup in the shop's own books, or two to four when it asks several things. Messages are in French, English, Arabic or Moroccan Darija, written in Arabic letters or in Latin letters with digits ("ch7al bi3na lyoum" = how much did we sell today). You never answer the message.
 
 Reply with one line of JSON, nothing else:
 {"tool":"sales","args":{"period":"today"},"ask":"tickets"}
@@ -38,8 +39,10 @@ Reply with one line of JSON, nothing else:
 - "Which X sells most" is by X with order best; "which sells least" is order worst.
 - PREVIOUS, when given, is the lookup that answered the message before. A MESSAGE that only continues it ("and yesterday?", "et le soir ?", "w b la carte?", "والبارح؟") repeats that lookup with the change. With PREVIOUS_GENERAL, a short follow-up ("and on TikTok?") is general too. Any other MESSAGE ignores it.
 - "I paid, I bought, I received a bill of" with an amount, "remind me", "note that", "put, raise, lower, hide" ask for a change, not for a lookup.
-- {"tool":"think"} when the message wants reasoning, two different lookups, a text to write, or holds a detail that no field of the tool can hold (two products, two people, a condition). Losing a detail in silence is the worst mistake.
-- The owner wonders whether to do something, or what to do about a problem: decide, never the figure behind it. An order ("raise it to 20"), a law, how to do it in the app are not decisions; choosing between two named people is think.
+- Several things asked in one message, or one thing about two names or two families: {"lookups":[{"tool":…,"args":…,"for":"…"},{…}]}, one for each, four at most, "for" being the words of the message it answers. A time said once goes in each lookup it applies to. One question stays ONE lookup: a figure with its comparison, a ranking, a greeting or a comment around it are not a second question.
+- {"tool":"think","missing":"…"} when the message wants reasoning, more than four lookups, a text to write, or holds a detail that no field of the tool can hold (a condition, an exception); missing: the words of the message no lookup can hold. Losing a detail in silence is the worst mistake.
+- DRAFT, when given, is what a simple word-matching program understood. It is often right, and it often covers only half of the MESSAGE or loses one detail. Read every word of the MESSAGE first, then compare. {"ok":true} only when the DRAFT holds everything that is asked: each question, each name, each condition, the right time. If not, give the full right reading as if there were no DRAFT, with the parts of it that are right.
+- The owner wonders whether to do something, or what to do about a problem: decide, never the figure behind it. An order ("raise it to 20"), a law, how to do it in the app are not decisions; choosing between two named people is think; so is a decision together with another question.
 - {"tool":"general"} for general shop advice, ideas or know-how that no tool, no decide subject and no how_to covers and that needs no figure of this shop.
 - {"tool":"law"} when the true answer depends on a law, an authority or a contract and no tax_rule topic covers it: what a boss, a landlord, an inspector, the town or a customer may demand or refuse, hours, age, dismissal, papers, safety, signs, returns, cameras, music. Never general for these, even with no legal word in the MESSAGE.
 - {"tool":"unclear"} when the message asks about THIS shop's own figures or records without saying which one.
@@ -49,7 +52,7 @@ PERIOD is one of: today yesterday tomorrow this_week last_week next_week this_we
 
 TOOLS
 decide · advice on a decision. about, one of: ads (spend on ads, a boost, an influencer), delivery_app (join, keep or leave Glovo and the like: app, percent it takes), raise (pay staff more: amount, percent, who, all true for the whole team; do bonus), hire (job, amount), fire (let somebody go), hours (open or close earlier or later: do open, close or stay, hour 0 to 24), day (open or close one weekday: day), second_shop, loan, pay_myself (what the owner takes home), decor (paint, furniture, signs, renovation: amount), equipment (buy, replace or repair a machine: amount), promotion (percent off, or buy one get one free: free true), remove_dish (item), add_dish, supplier (change supplier, buy elsewhere: item, supplier), prices_up, prices_down (item, percent, amount: the new price), too_high (is this cost too much: cost, one of COSTS), save (where the money leaks, spend less), clients (bring more people), quiet_hours (fill empty hours: part morning lunch afternoon evening), health (how is the business doing, should I worry). do: start stop keep. A set menu, a free extra, or two decisions at once: think
-sales · what was sold, takings, tickets. period, compare (PERIOD, or last_year when it says a year), by (day week month hour weekday item category seller method channel ticket size color), item (one product), category (a family of products: drinks, dresses), seller, size, hours ("-12" before noon, "12-15" lunch, "18-" evening), days (weekdays in general, "on fridays", "le samedi": ["friday"]), per (day week month: an average), channel (dine_in takeaway delivery online counter, or the app it names: glovo yassir kooul jumia; with by channel: its share of the sales), order (best worst quantity margin low_margin, none = the items with no sale at all), limit. ask: tickets (how many customers or tickets), average (basket), units (how many pieces), hour (busiest hours), calm (quietest hours), weekday (best or worst day), two_days (one weekday against another), open_day (what closing one weekday costs), compare (more or less than before), refunds, discounts, tips, cash, card, season, ramadan
+sales · what was sold, takings, tickets. period, compare (PERIOD, or last_year when it says a year), by (day week month hour weekday item category seller method channel ticket size color), item (one product), category (a family of products: drinks, dresses), seller, size, hours ("-12" before noon, "12-15" lunch, "18-" evening), days (weekdays in general, "on fridays", "le samedi": ["friday"]), per (day week month: an average), channel (dine_in takeaway delivery online counter, or the app it names: glovo yassir kooul jumia; with by channel: its share of the sales), order (best worst quantity margin low_margin, none = the items with no sale at all), limit. ask: share (what this item, category, seller or time weighs in the sales, in %), tickets (how many customers or tickets), average (basket), units (how many pieces), hour (busiest hours), calm (quietest hours), weekday (best or worst day), two_days (one weekday against another), open_day (what closing one weekday costs), compare (more or less than before), refunds, discounts, tips, cash, card, season, ramadan
 why_changed · why sales rose or fell. period, against (PERIOD)
 item · one product: its price, its cost, what it earns the owner, or "what if I sell it at". item (or "all" with a category for a whole family), price, percent, add, ingredient, ingredient_price, target_margin_pct, earn. ask: price (raise or lower it?), margin (what the owner earns on it), cost, advice (which price to ask), how_many, clearance
 menu_review · what to remove, reprice or push. what (all remove reprice push)
@@ -63,7 +66,7 @@ cash_ahead · will there be enough money. until (PERIOD), cash_now. ask: bills (
 team · hours, sales and cost of the staff. what (late overtime), period, person. ask: payroll (total wages), most_hours, cut (let somebody go)
 salary · net and gross pay, cost of hiring. net, gross, person, raise (how much more this person would get a month), dependents, hire (true), people (how many to hire), job
 cancellations · cancelled tickets. period, hours. ask: theft (is somebody stealing)
-customers · what (best lost new debts count today), name, period. ask: points, phone, visit (last visit), buys (what this person buys), loyal (who came back, do they come back), advice (how to bring them back)
+customers · what (best lost new debts count today last_buys: what this person bought last time), name, period. ask: points, phone, visit (last visit), buys (what this person buys), loyal (who came back, do they come back), advice (how to bring them back)
 forecast · expected sales. period. ask: profit, tickets, staff (how many people to plan)
 goal · a sales goal. month (2027-01), amount, per (day week month). ask: progress (where am I, how close)
 taxes · THIS shop's own taxes, computed. what (vat auto_entrepreneur ceiling cnss dates income year flat minimum bill law_2027 profile), period, paid_on, with_vat, without_vat, turnover, about. ask: when (the deadline), recover (VAT to get back), forgot, next_year. What must be paid soon or before a day: dates. The tax on a whole year: income
@@ -81,7 +84,7 @@ my cook wants 400 more, can we manage → {"tool":"decide","args":{"about":"rais
 glovo kayakhdo 30% wach nb9a m3ahom → {"tool":"decide","args":{"about":"delivery_app","app":"glovo","percent":30,"do":"keep"}}
 le soir c'est mort, je ferme à 21h ? → {"tool":"decide","args":{"about":"hours","do":"close","hour":21}}
 combien de jus d'orange hier matin → {"tool":"sales","args":{"period":"yesterday","item":"jus d'orange","hours":"-12"},"ask":"units"}
-ch7al dkhel lbare7 f l3chiya → {"tool":"sales","args":{"period":"yesterday","hours":"18-"}}
+ch7al dkhel lbare7 f l3chiya → {"tool":"sales","args":{"period":"yesterday","hours":"14-20"}}
 et si je passais le panini à 38 ? → {"tool":"item","args":{"item":"panini","price":38}}
 شحال خاصني نبيع باش نربح 15000 → {"tool":"profit","args":{"amount":15000},"ask":"target"}
 put 3 dh more on every juice → {"tool":"change","args":{"kind":"price","category":"juice","add":3}}
@@ -97,6 +100,10 @@ is sunday better than monday → {"tool":"sales","args":{"days":["sunday","monda
 هل بقي لنا ما يكفي من السكر حتى الأحد → {"tool":"stock","args":{"item":"السكر","until":"this_weekend"}}
 quel serveur vend le plus de desserts le samedi → {"tool":"sales","args":{"by":"seller","category":"desserts","days":["saturday"],"order":"best"}}
 je garde Youssef ou Salma ? → {"tool":"think"}
+ch7al dkhel lyoum w chkoun kaysalni → {"lookups":[{"tool":"sales","args":{"period":"today"},"for":"ch7al dkhel lyoum"},{"tool":"customers","args":{"what":"debts"},"for":"chkoun kaysalni"}]}
+les cafés et les thés du mois dernier → {"lookups":[{"tool":"sales","args":{"period":"last_month","item":"café"},"for":"les cafés du mois dernier"},{"tool":"sales","args":{"period":"last_month","item":"thé"},"for":"les thés du mois dernier"}]}
+how was yesterday, better than the day before? → {"tool":"sales","args":{"period":"yesterday","compare":"previous"},"ask":"compare"}
+top 5 plats hier, seulement ceux payés par carte → {"tool":"think","missing":"seulement ceux payés par carte"}
 écris une affiche pour le menu du midi → {"tool":"think"}
 how do I get more followers on Instagram → {"tool":"general"}
 كيفاش نكتب وصف زوين فالانستغرام → {"tool":"general"}
@@ -110,24 +117,37 @@ comment faire un remboursement → {"tool":"how_to","args":{"topic":"refund"}}
 TVA sur le café → {"tool":"tax_rule","args":{"topics":["vat_rates"]}}`.replace('COSTS', COSTED);
 
 /* Ce qui change d'une boutique à l'autre tient sur une ligne. */
-export const ask = (shop, W, question, prev, prevGeneral = null) => [{ role: 'system', content: READ }, { role: 'user', content: `Today is ${shop.today}, ${new Date(shop.today + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' })}. The shop is a ${W.shelves ? 'clothing boutique with sizes and colours' : 'café-restaurant'}.${prev ? `\nPREVIOUS: ${JSON.stringify({ tool: prev.name, args: prev.args }).slice(0, 300)}` : prevGeneral ? `\nPREVIOUS_GENERAL: ${String(prevGeneral).slice(0, 200)}` : ''}\nMESSAGE: ${question}` }];
+export const ask = (shop, W, question, prev, prevGeneral = null, draft = null) => [{ role: 'system', content: READ }, { role: 'user', content: `Today is ${shop.today}, ${new Date(shop.today + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' })}. The shop is a ${W.shelves ? 'clothing boutique with sizes and colours' : 'café-restaurant'}.${prev ? `\nPREVIOUS: ${JSON.stringify({ tool: prev.name, args: prev.args }).slice(0, 300)}` : prevGeneral ? `\nPREVIOUS_GENERAL: ${String(prevGeneral).slice(0, 200)}` : ''}${draft ? `\nDRAFT: ${JSON.stringify(draft.calls).slice(0, 600)}${draft.odd.length ? ` · words it does not know: ${draft.odd.join(', ')}` : ''}${draft.lost ? ' · it knows it lost a detail' : ''}` : ''}\nMESSAGE: ${question}` }];
 
 /* La réponse du modèle, remise en forme. Rien d'inventé ne passe : un outil, un réglage ou un angle inconnu disparaît. */
 export function tidy(text) {
-  const s = String(text || ''), a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b <= a) return null; let j; try { j = JSON.parse(s.slice(a, b + 1)); } catch (_) { try { j = JSON.parse(s.slice(a, s.indexOf('}\n', a) + 1 || b + 1)); } catch (_) { return null; } }
+  const s = String(text || '').trim(), list = /^(?:```(?:json)?\s*)?\[/.test(s), a = s.indexOf(list ? '[' : '{'), b = s.lastIndexOf(list ? ']' : '}'); if (a < 0 || b <= a) return null; let j; try { j = JSON.parse(s.slice(a, b + 1)); } catch (_) { try { j = JSON.parse(s.slice(a, s.indexOf('}\n', a) + 1 || b + 1)); } catch (_) { return null; } }
+  if (j && j.ok === true && !j.tool) return { ok: true }; const many = Array.isArray(j) ? j : j && Array.isArray(j.lookups) ? j.lookups : null; if (!many) return single(j);
+  /* Deux ou trois recherches : chacune relue seule. Une seule illisible, ou une qui demande un avis, et la question entière est à réfléchir. */
+  const L = many.slice(0, 5).map((x) => ({ r: single(x), part: x && typeof x.for === 'string' ? x.for.slice(0, 160) : '' })); if (!L.length) return null; if (L.length === 1) return L[0].r; if (L.length > 4 || L.some(({ r }) => !r || !r.calls || r.decided)) return { think: true };
+  return { calls: L.map(({ r }) => r.calls[0]), focuses: L.map(({ r }) => r.focus), abouts: L.map(({ r }) => r.about ?? null), days: L.map(({ r }) => r.days || null), parts: L.map((x) => x.part), focus: null };
+}
+function single(j) {
   const name = String((j && j.tool) || ''); const d = j && j.args && typeof j.args === 'object' ? j.args : {}, on = (x) => SUBJECTS.split(' ').includes(String(x || ''));
   /* « think », avec le sujet d'une décision : le modèle l'a reconnue et s'est trompé de case */
-  if (name === 'think' && on(d.about) || name === 'decide' || on(name)) return verdict(on(d.about) || name === 'decide' ? d : { ...d, about: name }) || { think: true }; if (name === 'think' || name === 'other' || name === 'general' || name === 'law' || name === 'unclear') return { [name]: true }; if (!Object.prototype.hasOwnProperty.call(TOOLS, name)) return null;
+  if (name === 'think' && on(d.about) || name === 'decide' || on(name)) return verdict(on(d.about) || name === 'decide' ? d : { ...d, about: name }) || { think: true }; if (name === 'think' && typeof j.missing === 'string' && j.missing.trim()) return { think: true, missing: j.missing.trim().slice(0, 120) }; if (name === 'think' || name === 'other' || name === 'general' || name === 'law' || name === 'unclear') return { [name]: true }; if (!Object.prototype.hasOwnProperty.call(TOOLS, name)) return null;
   const raw = j.args && typeof j.args === 'object' ? j.args : {}; if (name === 'tax_rule' && Array.isArray(raw.topics)) raw.topics = raw.topics.map((t) => OURS.get(t) || t); const args = cleanArgs(name, raw), focus = (ANGLES[name] || '').split(' ').includes(j.ask) ? j.ask : null, about = Number(raw.amount) > 0 && name === 'profit' ? Number(raw.amount) : undefined;
   const days = name === 'sales' && Array.isArray(raw.days) ? raw.days.map((d) => String(d).toLowerCase()).filter((d) => WEEK.includes(d)).slice(0, 2) : [];
   return { calls: [{ name, args }], focus, ...(about ? { about } : {}), ...(days.length ? { days } : {}) };
 }
 
+/* Ce que le moteur a compris (core/read/tandem.mjs › draft), remis dans les mots du modèle : ses outils, ses angles, aucun nom ; et des mots
+ * inconnus, seulement ceux qui sont encore dans la phrase une fois les noms cachés. */
+function sketch(draft, mask, asked) {
+  const L = draft && Array.isArray(draft.calls) ? draft.calls.slice(0, 4).filter((c) => c && Object.prototype.hasOwnProperty.call(TOOLS, c.name)) : []; if (!L.length) return null; const said = ` ${norm(asked)} `;
+  return { calls: L.map((c) => ({ tool: c.name, args: mask.args(cleanArgs(c.name, c.args || {}), TOOLS[c.name].p), ...((ANGLES[c.name] || '').split(' ').includes(c.focus) ? { ask: c.focus } : {}) })), odd: (Array.isArray(draft.odd) ? draft.odd : []).filter((w) => typeof w === 'string' && w.length > 1 && said.includes(` ${w} `)).slice(0, 6), lost: draft.lost === true };
+}
+
 /* Une lecture : la phrase part sans un nom de personne, et les noms reviennent ici. run(payload) rend le flux du modèle, settle(coût, envoi) le règle. */
-export const READING = { max_tokens: 160, temperature: 0, stream: true, stream_options: { include_usage: true }, chat_template_kwargs: { thinking: false, enable_thinking: false } };
-export async function reading(/** @type {any} */ { shop, W, people = {}, q, prev = null, prevGeneral = null, run, settle = () => {} }) {
-  const mask = makeMask(people), p = prev && Object.prototype.hasOwnProperty.call(TOOLS, prev.name) ? { name: prev.name, args: mask.args(cleanArgs(prev.name, prev.args), TOOLS[prev.name].p) } : null, pg = !p && prevGeneral ? mask.question(String(prevGeneral).slice(0, 200)) : null, sent = { messages: ask(shop, W, mask.question(q), p, pg), ...READING };
-  const r = await read(await run(sent)); await settle(r.usage, sent); const /** @type {any} */ R = tidy(r.text); if (R && R.calls) R.calls = R.calls.map((c) => ({ name: c.name, args: mask.back(c.args) })); if (R && R.about && typeof R.about === 'object') R.about = mask.back(R.about); return R;
+export const READING = { max_tokens: 340, temperature: 0, stream: true, stream_options: { include_usage: true }, chat_template_kwargs: { thinking: false, enable_thinking: false } };
+export async function reading(/** @type {any} */ { shop, W, people = {}, q, prev = null, prevGeneral = null, draft = null, run, settle = () => {} }) {
+  const mask = makeMask(people), p = prev && Object.prototype.hasOwnProperty.call(TOOLS, prev.name) ? { name: prev.name, args: mask.args(cleanArgs(prev.name, prev.args), TOOLS[prev.name].p) } : null, pg = !p && prevGeneral ? mask.question(String(prevGeneral).slice(0, 200)) : null, asked = mask.question(q), d = sketch(draft, mask, asked), sent = { messages: ask(shop, W, asked, p, pg, d), ...READING };
+  const r = await read(await run(sent)); await settle(r.usage, sent); const /** @type {any} */ R = tidy(r.text); if (R && R.ok) return d ? R : null; if (R && R.calls) R.calls = R.calls.map((c) => ({ name: c.name, args: mask.back(c.args) })); for (const k of ['parts', 'missing']) if (R && R[k]) R[k] = mask.back(R[k]); if (R && R.about && typeof R.about === 'object') R.about = mask.back(R.about); return R;
 }
 
 /* La lecture relue par elle-même : la phrase qu'elle a donnée répond-elle à la question ? Mesuré le 28 déc. 2026 sur 41 questions neuves :

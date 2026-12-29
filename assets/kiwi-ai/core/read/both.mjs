@@ -31,7 +31,7 @@ const TIMEISH = /^(?:auj|ojd|tod|lyo|lyu|youm|lly|now|main|daba|mat|soi|mor|eve|
 export function honest(R, U, W, prev) {
   const { name, args } = R.calls[0], a = { ...args }, S = U.saw, was = prev && prev.calls && prev.calls[prev.calls.length - 1], kept = (k) => !!was && was.args && was.args[k] === a[k]; let focus = R.focus;
   if (S) {
-    if (/^(?:today|this_month)$/.test(a.period || '') && !S.periods.length && !kept('period') && !(NOWISH.test(S.said || '') && !a.item && !a.category) && !(U.odd || []).some((w) => TIMEISH.test(w))) delete a.period;
+    if (/^(?:today|this_month)$/.test(a.period || '') && !S.periods.length && !kept('period') && !(NOWISH.test(S.said || '') && (a.hours || !a.item && !a.category)) && !(U.odd || []).some((w) => TIMEISH.test(w))) delete a.period;
     if (a.compare === 'last_year' && !S.year && !kept('compare')) a.compare = 'previous';
     if (name === 'profit' && focus === 'margin' && !S.margin) focus = null;
   }

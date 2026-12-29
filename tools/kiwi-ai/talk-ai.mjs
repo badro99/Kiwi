@@ -1,4 +1,4 @@
-/* Kiwi AI · des conversations entières, comme dans l'application : les règles lisent, le vrai modèle relit (_reader.js), settle() tranche,
+/* Kiwi AI · des conversations entières, comme dans l'application : les règles lisent, le vrai modèle relit avec leur brouillon (_reader.js), weave() tranche,
  * la recherche répond. Ce que la conversation retient (prev) passe d'une question à la suivante, comme à l'écran (ui/ask.mjs).
  *
  *   node tools/kiwi-ai/talk-ai.mjs <liste.json> [--sans] [--garde] [--grand]
@@ -15,16 +15,17 @@ import cf from './cf.mjs';
 import { understand } from '../../assets/kiwi-ai/core/intent.mjs';
 import { runTool } from '../../assets/kiwi-ai/core/tools.mjs';
 import { answer, heldFrom } from '../../assets/kiwi-ai/core/brain.mjs';
-import { doubtful, recheck, settle } from '../../assets/kiwi-ai/core/read/both.mjs';
+import { doubtful } from '../../assets/kiwi-ai/core/read/both.mjs';
+import { draft, review, weave } from '../../assets/kiwi-ai/core/read/tandem.mjs';
 import { ask as asked, checking, reading } from '../../functions/api/agent/_reader.js';
 import { BRAIN } from '../../functions/api/agent/_brain.js';
 
 const DIR = new URL('../../.kiwi/notes/reader/', import.meta.url), MEMO = new URL('talk.jsonl', DIR); fs.mkdirSync(DIR, { recursive: true });
 const known = new Map(fs.existsSync(MEMO) ? fs.readFileSync(MEMO, 'utf8').trim().split('\n').filter(Boolean).map((l) => { const x = JSON.parse(l); return [x.key, x.read]; }) : []);
-export async function readBy(T, q, prev) {
-  const last = prev && prev.calls && prev.calls.length ? prev.calls[prev.calls.length - 1] : null, key = crypto.createHash('sha1').update(BRAIN + JSON.stringify(asked(T.shop, T.W, q, last))).digest('hex'); if (known.has(key)) return known.get(key);
+export async function readBy(T, q, prev, D = null) {
+  const last = prev && prev.calls && prev.calls.length ? prev.calls[prev.calls.length - 1] : null, key = crypto.createHash('sha1').update(BRAIN + JSON.stringify(asked(T.shop, T.W, q, last)) + (D ? JSON.stringify(D) : '')).digest('hex'); if (known.has(key)) return known.get(key);
   /* Une coupure de réseau : une seconde fois. L'application, elle, garde la lecture des règles. */
-  const go = () => reading({ shop: T.shop, W: T.W, people: T.people, q, prev: last, run: (p) => cf.run(BRAIN, p) }), read = await go().catch((e) => { if (e.status === 402) throw e; return go(); }); known.set(key, read); fs.appendFileSync(MEMO, JSON.stringify({ key, q, read }) + '\n'); return read;
+  const go = () => reading({ shop: T.shop, W: T.W, people: T.people, q, prev: last, draft: D, run: (p) => cf.run(BRAIN, p) }), read = await go().catch((e) => { if (e.status === 402) throw e; return go(); }); known.set(key, read); fs.appendFileSync(MEMO, JSON.stringify({ key, q, read }) + '\n'); return read;
 }
 /* Sa propre réponse, montrée à l'IA (checking) : gardée elle aussi, par question, recherche et phrase. */
 async function checkBy(T, q, prev, V, said) {
@@ -34,8 +35,8 @@ async function checkBy(T, q, prev, V, said) {
 export const tag = (x) => (!x ? '(rien)' : x.think || x.deep ? 'RÉFLÉCHIR' : x.other ? 'AUTRE' : x.reply ? 'reply:' + x.reply : (x.calls || []).map((c) => c.name + JSON.stringify(c.args)).join(' + ') + (x.focus ? ' ·' + x.focus : ''));
 /* Une question : ce que les règles ont lu, ce que l'IA a lu, ce qui est retenu, et la réponse. */
 export async function turn(T, q, prev, { lang = 'fr', ai = true, said, verdict } = {}) {
-  const U = understand(q, T.W, prev, { screen: lang }), R = said !== undefined ? said : ai && !(U.sure && (U.reply || U.conf >= 0.99)) ? await readBy(T, q, prev) : null, look = (calls, l) => Promise.all(calls.map((c) => runTool(T.shop, c.name, c.args, l))); let S = R ? settle(U, R, T.W, prev) : U, C = null, full = null;
-  if (S.sure && R && doubtful(U, S)) { full = await answer(S, look); if (full.text && !full.parts.some((p) => p.r.ask)) { C = verdict !== undefined ? verdict : said !== undefined ? { ok: true } : await checkBy(T, q, prev, S, full.text); const N = recheck(U, S, C, T.W, prev); if (N !== S) { S = N; full = null; } } }
+  const U = understand(q, T.W, prev, { screen: lang }), R = said !== undefined ? said : ai && !(U.sure && (U.reply || U.conf >= 0.99)) ? await readBy(T, q, prev, draft(U)) : null, look = (calls, l) => Promise.all(calls.map((c) => runTool(T.shop, c.name, c.args, l))); let S = R ? weave(U, R, T.W, prev) : U, C = null, full = null;
+  if (S.sure && R && doubtful(U, S)) { full = await answer(S, look); if (full.text && !full.parts.some((p) => p.r.ask)) { C = verdict !== undefined ? verdict : said !== undefined ? { ok: true } : await checkBy(T, q, prev, S, full.text); const N = review(U, S, C, T.W, prev); if (N !== S) { S = N; full = null; } } }
   if (!S.sure) return { U, R, C, S, text: ai ? '→ LE GRAND MODÈLE' : '→ pas sûr', prev };
   full = full || await answer(S, look);
   return { U, R, C, S, text: full.text, cards: full.parts.map((p) => p.r && p.r.card && p.r.card.type).filter(Boolean), prev: full.parts.length ? { calls: full.parts.map((p) => ({ name: p.name, args: p.args })), focus: S.focus || null, lang: S.lang, held: heldFrom(full.parts) } : prev };

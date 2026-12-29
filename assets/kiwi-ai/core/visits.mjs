@@ -21,3 +21,9 @@ export async function buys(shop, c, p, { row, lang }) {
   return { facts: { client: { name: c.name, visits: one.visits, spent: one.spent, last_visit_days_ago: one.last_visit_days_ago }, ...(p ? { period: name, in_progress: p.live || undefined } : {}), buys: L.slice(0, 8).map((x) => ({ item: x.k, times: x.tickets, units: Math.round(x.q * 10) / 10, amount: mad(x.net) })), different_items: L.length },
     card: L.length ? { type: 'sales', title: p ? `${c.name} · ${name}` : c.name, hero: mad(L.reduce((t, x) => t + x.net, 0)), rows: L.slice(0, 6).map((x) => ({ name: x.k, value: mad(x.net), n: Math.round(x.q * 10) / 10 })), rowKind: 'sales' } : null };
 }
+/* « qu'est-ce que Hanane a pris la dernière fois ? » : les articles de ce jour-là, à son nom. */
+export async function lastBuys(shop, c, { row }) {
+  const day = shop.businessDay(c.last), L = group(await shop.lines({ from: day, to: day, filter: { client: c.id } })).filter((x) => x.q > 0).sort((x, y) => y.net - x.net), one = row(c), units = (x) => Math.round(x.q * 10) / 10;
+  return { facts: { client: { name: c.name, visits: one.visits, spent: one.spent, last_visit_days_ago: one.last_visit_days_ago }, last_visit: day, last_bought: L.slice(0, 8).map((x) => ({ item: x.k, units: units(x), amount: mad(x.net) })), last_amount: mad(L.reduce((t, x) => t + x.net, 0)) },
+    card: L.length ? { type: 'sales', title: c.name, hero: mad(L.reduce((t, x) => t + x.net, 0)), rows: L.slice(0, 6).map((x) => ({ name: x.k, value: mad(x.net), n: units(x) })), rowKind: 'sales' } : null };
+}

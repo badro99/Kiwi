@@ -103,7 +103,7 @@ export function when(text, today, { future = false } = {}) {
   take(re(`(?:la |cette )?semaine (?:${LASTF})|(?:last|previous|past) week|(?:had )?(?:l |l|s)?s?(?:imana|emana) ${LASTZ}|${AP}(?:سيمانه|اسبوع) ${LASTA}|derniere semaine`), () => 'last_week');
   take(re(`(?:(?:la )?fin de )?(?:la )?semaine (?:${NEXTF})|(?:(?:the )?end of )?(?:next|coming|the coming) week|(?:l |l|s)?s?(?:imana|emana) ${NEXTZ}|(?:السيمانه|الاسبوع|سيمانه) ${NEXTA}`), () => 'next_week');
   /* « la fin de la semaine », pas « fin de semaine » ni « نهاية الأسبوع », qui disent le week-end. */
-  take(re('(?:la )?fin de (?:la|cette) semaine|(?:the )?end of (?:the |this )?week|(?:l)?(?:akher|lkher d) (?:had )?s?simana|(?:ل)?(?:اخر|لاخر) (?:هاد )?(?:ال)?سيمانه'), () => ({ key: 'this_week', end: true }));
+  take(re('(?:avant|d ici|jusqu a|pour) (?:la )?fin de (?:la |cette )?semaine|(?:la )?fin de (?:la|cette) semaine|(?:the )?end of (?:the |this )?week|(?:l)?(?:akher|lkher d) (?:had )?s?simana|(?:ل)?(?:اخر|لاخر) (?:هاد )?(?:ال)?سيمانه'), () => ({ key: 'this_week', end: true }));
   take(re('(?:cette |la |ma )?semaine(?: la| en cours| ci)?|this week|the week|had (?:l |l|s)?s?(?:imana|emana)|هاد السيمانه|(?:هذا|هاد|هدا) الاسبوعي?|السيمانه هادي'), (g) => (/^(?:la |ma )?semaine$|^the week$/.test(g.trim()) && !future ? { key: 'this_week', soft: true } : 'this_week'));
   /* « vs le week-end d'avant », après avoir parlé du dernier : encore sept jours plus tôt */
   take(re('(?:the )?week ?end (?:before|prior|earlier)(?: last| that)?|(?:le |celui du )?week ?end (?:d avant|precedent)|week ?end li 9bel(?:ha|o)?|الويكاند اللي قبل\\S*'), () => ({ key: `${add(today, -((dow(today) + 6) % 7) - 9)}..${add(today, -((dow(today) + 6) % 7) - 8)}`, earlier: true }));

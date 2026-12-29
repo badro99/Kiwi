@@ -9,6 +9,16 @@ export function gapWords(parts, lang) {
   return { fr: `**${m(d)} de ${up ? 'plus' : 'moins'}** : ${m(x)} de bénéfice (${so(a, ', pas encore fini')}) contre ${m(y)} (${so(b, ', pas encore fini')}).`, en: `**${m(d)} ${up ? 'more' : 'less'}**: ${m(x)} of profit (${so(a, ', not over yet')}) against ${m(y)} (${so(b, ', not over yet')}).`, ar: `**${up ? 'أكثر' : 'أقل'} بـ ${m(d)}**: ربح ${m(x)} (${so(a, '، لم ينته بعد')}) مقابل ${m(y)} (${so(b, '، لم ينته بعد')}).`,
     dj: `**${up ? 'كتر' : 'قل'} بـ ${m(d)}**: ${m(x)} د الربح (${so(a, '، مازال ما سالا')}) مقابل ${m(y)} (${so(b, '، مازال ما سالا')}).`, az: `**${m(d)} ${up ? 'kter' : '9ell'}**: ${m(x)} d rbe7 (${so(a, ', mazal ma sala')}) 9bal ${m(y)} (${so(b, ', mazal ma sala')}).` }[lang];
 }
+/* « les heures d'Omar et de Salma » : chacun les siennes, et les deux ensemble. */
+export function sumWords(parts, lang) {
+  const F = parts.map((p) => (p.name === 'team' && p.r && p.r.facts ? p.r.facts : null)); if (F.length < 2 || F.some((f) => !f || (f.people || []).length !== 1 || !(f.people[0].hours > 0)) || new Set(F.map((f) => String(f.period))).size > 1 || new Set(F.map((f) => f.people[0].name)).size < F.length) return '';
+  const h = writer(lang).n(Math.round(F.reduce((t, f) => t + f.people[0].hours, 0) * 10) / 10); return { fr: `Ensemble : **${h} h**.`, en: `Together: **${h} h**.`, ar: `المجموع: **${h} ساعة**.`, dj: `المجموع: **${h} ساعة**.`, az: `Lmajmou3: **${h} sa3a**.` }[lang];
+}
+/* « la part des desserts dans mes ventes » : ce qu'elle pèse, puis ses chiffres. */
+export function shareWords(x, y, lang) {
+  const [a, t] = [x, y].map((r) => { const f = r && r.facts; return f ? Number(f.amount ?? f.total) : NaN; }); if (!(a >= 0) || !(t > 0) || a > t) return '';
+  const { m, p } = writer(lang), q = p(Math.round(a / t * 1000) / 10); return { fr: `**${q}** de vos ventes : ${m(a)} sur ${m(t)}.`, en: `**${q}** of your sales: ${m(a)} out of ${m(t)}.`, ar: `**${q}** من مبيعاتك: ${m(a)} من أصل ${m(t)}.`, dj: `**${q}** من المبيعات ديالك: ${m(a)} من ${m(t)}.`, az: `**${q}** men lbi3 dyalek: ${m(a)} men ${m(t)}.` }[lang];
+}
 export function duelWords(kind, parts, lang) {
   const u = writer(lang), n = u.n, m = u.m, F = parts.map((p) => p.r && p.r.facts); if (F.length !== 2 || F.some((f) => !f)) return '';
   const S = kind === 'margin' ? F.map((f) => ({ name: f.item, a: f.margin_per_unit == null || !f.last_30_days ? null : Math.round(f.margin_per_unit * f.last_30_days.sold), b: f.margin_per_unit })) : F.map((f) => ({ name: f.seller || f.what, a: kind === 'kept' ? f.margin ?? null : f.amount ?? f.total, b: f.sold ?? null })); if (S.some((x) => x.a == null || !x.name)) return '';

@@ -1,0 +1,95 @@
+/* Kiwi AI · le moteur et l'IA à deux sur la même question (core/read/tandem.mjs, functions/api/agent/_reader.js).
+ *
+ *   node tools/kiwi-ai-tandem-test.mjs
+ *
+ * Le modèle est faux ici. On vérifie ce qu'il reçoit (le brouillon du moteur, jamais un nom), ce que Kiwi fait de ce qu'il répond (rien
+ * d'oublié, rien d'inventé), que l'app iPhone déjà installée ne voit pas de différence, et ce que le patron a sous les yeux. */
+import assert from 'node:assert/strict';
+import { localShops } from './kiwi-ai/shop-local.mjs';
+import { fake } from './kiwi-ai/fake-ai.mjs';
+import { NOW } from './kiwi-ai/world.mjs';
+import { openPreview } from './kiwi-ai/preview.mjs';
+import { openShop } from '../functions/api/agent/_shop-data.js';
+import { reading, tidy } from '../functions/api/agent/_reader.js';
+import { BRAIN } from '../functions/api/agent/_brain.js';
+import { onRequestPost } from '../functions/api/ai/chat.js';
+import { makeSession, SESS_COOKIE } from '../functions/auth/_lib.js';
+import { words } from '../assets/kiwi-ai/core/known.mjs';
+import { understand } from '../assets/kiwi-ai/core/intent.mjs';
+import { doubtful } from '../assets/kiwi-ai/core/read/both.mjs';
+import { draft, reach, review, weave } from '../assets/kiwi-ai/core/read/tandem.mjs';
+
+let n = 0; const test = async (name, fn) => { await fn(); n++; console.log('✓', name); }, says = JSON.stringify;
+const L = await localShops({ fresh: true }), S = {}, W = {}, P = {}; for (const k of ['atlas', 'nour']) { S[k] = await openShop(L.env, L.shops[k].merchant, { now: NOW }); W[k] = (await words(S[k])).card; P[k] = { clients: [...await S[k].clients(), ...await S[k].debtors()].map((c) => c.name), team: (await S[k].team()).members.map((m) => m.name) }; }
+const one = (tool, args = {}, more = {}) => ({ tool, args, ...more }), two = (...l) => says({ lookups: l });
+const both = (q, raw, k = 'atlas', prev = null) => { const U = understand(q, W[k], prev, { screen: 'fr' }), V = weave(U, raw == null ? null : tidy(raw), W[k], prev); return { U, V, names: (V.calls || []).map((c) => c.name), args: (V.calls || []).map((c) => c.args) }; };
+
+await test('deux recherches, « tout y est », « il manque ceci » : lus, bornés, rien d’inventé', () => {
+  const R = tidy(two(one('sales', { period: 'today', magie: 1 }, { ask: 'tickets', for: 'combien de tickets' }), one('customers', { what: 'debts' }, { ask: 'inconnu', for: 'qui me doit' }))); assert.deepEqual(R.calls, [{ name: 'sales', args: { period: 'today' } }, { name: 'customers', args: { what: 'debts' } }]); assert.deepEqual(R.focuses, ['tickets', null]); assert.deepEqual(R.parts, ['combien de tickets', 'qui me doit']);
+  assert.deepEqual(tidy('[' + says(one('sales', { period: 'today' })) + ',' + says(one('owed')) + ']').calls.map((c) => c.name), ['sales', 'owed'], 'une liste toute nue'); assert.deepEqual(tidy(two(one('sales', { period: 'today' }))), tidy(says(one('sales', { period: 'today' }))), 'une liste d’une seule');
+  assert.deepEqual(tidy('{"ok":true}'), { ok: true }); assert.deepEqual(tidy(says({ tool: 'think', missing: 'payés par carte' })), { think: true, missing: 'payés par carte' });
+  for (const bad of [two(one('sales'), one('delete_everything')), two(one('sales'), one('think')), two(one('sales'), one('decide', { about: 'ads' })), two(one('sales'), one('owed'), one('stock'), one('team'), one('goal'))]) assert.deepEqual(tidy(bad), { think: true }, bad); assert.equal(tidy(says({ lookups: [] })), null);
+});
+await test('le brouillon qui part : les recherches du moteur, ses mots inconnus, jamais un nom', async () => {
+  const who = P.nour.clients.find((x) => x.startsWith('Mehdi Berrada')) || P.nour.clients[0], q = `${who} me doit combien et les zblorgs aussi`, f = fake({ text: '{"ok":true}' });
+  const R = await reading({ shop: S.nour, W: W.nour, people: P.nour, q, draft: { calls: [{ name: 'customers', args: { what: 'debts', name: who } }, { name: 'effacer', args: {} }], odd: ['zblorgs', who.split(' ')[0].toLowerCase(), 'absent'], lost: true }, run: (p) => f.run(BRAIN, p) }), out = f.sent[0].messages[1].content;
+  assert.deepEqual(R, { ok: true }); assert.match(out, /DRAFT: \[\{"tool":"customers"/); assert.match(out, /does not know: zblorgs ·/); assert.match(out, /lost a detail/); assert.ok(!/effacer|absent/.test(out)); for (const w of who.split(' ').filter((x) => x.length > 3)) assert.ok(!out.toLowerCase().includes(w.toLowerCase()), w); assert.ok(out.indexOf('DRAFT') < out.indexOf('MESSAGE'), 'la question vient en dernier');
+  const g = fake({ text: '{"ok":true}' }); assert.equal(await reading({ shop: S.nour, W: W.nour, people: P.nour, q, run: (p) => g.run(BRAIN, p) }), null, '« tout y est » sans brouillon ne veut rien dire'); assert.ok(!/DRAFT/.test(g.sent[0].messages[1].content));
+  const h = fake({ text: two(one('customers', { what: 'debts', name: '[C1]' }, { for: '[C1] me doit combien' }), one('sales', { period: 'today' }, { for: 'les ventes' })) }), B = await reading({ shop: S.nour, W: W.nour, people: P.nour, q: `${who} me doit combien et les ventes`, run: (p) => h.run(BRAIN, p) }); assert.equal(B.calls[0].args.name, who, 'le nom revient dans la recherche'); assert.ok(B.parts[0].startsWith(who), 'et dans sa part de la phrase');
+  assert.equal(draft(understand('bonjour', W.atlas)), null); assert.equal(draft(understand('est-ce que je devrais faire plus de pub ?', W.atlas)), null, 'une décision se lit sans brouillon');
+});
+await test('« tout y est » : la réponse du moteur part ; quand il doutait, elle est relue une fois finie', () => {
+  const a = both('combien j’ai vendu hier ?', '{"ok":true}'); assert.equal(a.V.by, 'both'); assert.equal(a.V.sure, true); assert.deepEqual(a.V.calls, a.U.calls); assert.equal(doubtful(a.U, a.V), false);
+  const U = { ...understand('combien j’ai vendu hier ?', W.atlas), sure: false, conf: 0.5, strict: 'two' }, V = weave(U, { ok: true }, W.atlas); assert.equal(V.sure, true); assert.equal(V.by, 'ai'); assert.equal(V.strict, undefined); assert.equal(doubtful(U, V), true);
+  const no = weave({ ...U, calls: [] }, { ok: true }, W.atlas); assert.equal(no.sure, false, 'rien à confirmer');
+});
+await test('deux questions dans une : les deux partent, chacune lue par le moteur', () => {
+  const a = both('dis-moi la recette du jour, après tu me sors la liste des gens qui ont une ardoise', two(one('sales', { period: 'today' }, { for: 'la recette du jour' }), one('customers', { what: 'debts' }, { for: 'la liste des gens qui ont une ardoise' }))); assert.deepEqual(a.names, ['sales', 'customers']); assert.equal(a.args[0].period, 'today'); assert.equal(a.args[1].what, 'debts'); assert.equal(a.V.sure, true); assert.equal(a.V.focuses.length, 2);
+  /* La date dite une fois vaut pour les deux ; le nom d'une moitié n'entre pas dans l'autre. */
+  const mate = P.atlas.team.find((x) => /Salma/.test(x)), b = both('hier : le chiffre, puis les heures de Salma', two(one('sales', { period: 'yesterday' }, { for: 'le chiffre' }), one('team', { period: 'yesterday', person: mate }, { for: 'les heures de Salma' }))); assert.deepEqual(b.names, ['sales', 'team']); assert.equal(b.args[0].period, 'yesterday'); assert.equal(b.args[0].seller, undefined); assert.equal(b.args[1].period, 'yesterday'); assert.equal(b.args[1].person, mate);
+  /* Une part que l'IA n'a pas prise dans la phrase ne compte pas : la phrase entière la remplace. Deux fois la même recherche n'en font qu'une. */
+  const c = both('combien j’ai vendu hier ?', two(one('sales', { period: 'yesterday' }, { for: 'combien hier' }), one('sales', { period: 'yesterday' }, { for: 'combien hier' }))); assert.equal(c.V.calls.length, 1); assert.equal(c.V.by, 'rules');
+  /* Les mots entre deux morceaux reviennent au premier : « toutes les tailles » n'est perdu pour personne. Des morceaux dans le désordre ne s'étirent pas. */
+  assert.deepEqual(reach(['ventes du jour', 'le stock de pulls'], 'dis moi ventes du jour depuis 9h et le stock de pulls par taille stp'), ['dis moi ventes du jour depuis 9h', 'le stock de pulls par taille stp']); assert.equal(reach(['le stock', 'les ventes'], 'les ventes et le stock'), null); assert.equal(reach(['les ventes'], 'les ventes'), null);
+  const d = both('donne le chiffre du jour depuis 9h et puis il reste combien d’Abaya Nour et dans quelles tailles', two(one('sales', { period: 'today' }, { for: 'le chiffre du jour' }), one('stock', { item: 'Abaya Nour' }, { for: 'il reste combien d’Abaya Nour' })), 'nour'); assert.equal(d.args[0].hours, '9-', 'l’heure dite après le morceau'); assert.equal((d.V.focuses || [])[1], 'sizes', 'les tailles demandées');
+  /* Quatre demandes tiennent, quatre partent. */
+  const e = both('hier : le chiffre, les dettes, les retards et le stock bas', two(one('sales', { period: 'yesterday' }, { for: 'le chiffre' }), one('customers', { what: 'debts' }, { for: 'les dettes' }), one('team', { what: 'late', period: 'yesterday' }, { for: 'les retards' }), one('stock', { what: 'low' }, { for: 'le stock bas' }))); assert.equal(e.names.length, 4, says(e.V.calls));
+});
+await test('« il manque ceci » : seulement si la phrase le dit et que le moteur ne l’a pas déjà', () => {
+  const q = 'combien de cafés hier ?', w = (missing) => both(q, says({ tool: 'think', missing })).V; assert.equal(both(q, null).U.sure, true); assert.equal(w('hier').by, 'rules', 'il a la date'); assert.equal(w('payés par carte').by, 'rules', 'la phrase ne le dit pas'); assert.equal(both(q, says({ tool: 'think' })).V.by, 'rules', 'sans preuve, le moteur garde sa réponse');
+  const U = { ...understand('combien de cafés hier ?', W.atlas), text: 'combien de cafés hier sur la terrasse ?' }, V = weave(U, { think: true, missing: 'sur la terrasse' }, W.atlas); assert.equal(V.sure, false); assert.equal(V.half, true);
+});
+await test('chacun ce qu’il sait mieux : nos noms, nos heures, ce dont on parlait ; ce qui n’a pas de recherche va à l’IA', () => {
+  /* L'IA recopie du brouillon le nom de la carte ; la phrase le dit autrement. Il reste. */
+  const a = both('كم بقي من القهوة والبيض', two(one('stock', { item: 'Café en grains' }, { for: 'القهوة' }), one('stock', { item: 'Œufs' }, { for: 'البيض' }))); assert.deepEqual(a.args.map((x) => x.item), ['Café en grains', 'Œufs']);
+  /* « l3chiya » : de 14 h à 20 h, même quand l'IA dit autre chose. */
+  const U = { ...understand('ch7al dkhel lbare7 f l3chiya', W.atlas), sure: false, conf: 0.5 }, b = weave(U, tidy(says(one('sales', { period: 'yesterday', hours: '18-' }))), W.atlas); assert.equal(b.sure, true); assert.equal(b.calls[0].args.hours, '14-20');
+  /* « mets-le en promo » : l'article du classement qu'on vient de montrer. */
+  const prev = { calls: [{ name: 'sales', args: { period: 'this_month', by: 'item', order: 'worst' } }], focus: 'worst', about: null, lang: 'fr', held: { item: 'Crème caramel' } }, c = both('ok mets le en promo à 20 % alors', says(one('change', { kind: 'promo', percent: 20 })), 'atlas', prev); assert.equal(c.names[0], 'change'); assert.match(says(c.args[0]), /Crème caramel/);
+  /* « la différence entre » deux façons de faire, « ajoute » à un message déjà écrit : aucune recherche ne le porte. */
+  const d = both('c’est quoi la différence entre remise et promo dans l’appli', two(one('how_to', { topic: 'discount' }, { for: 'remise' }), one('how_to', { topic: 'promo' }, { for: 'promo' }))); assert.equal(d.V.sure, false);
+  const msg = { calls: [{ name: 'message', args: { to: P.atlas.clients[0], what: 'ready' } }], focus: null, about: null, lang: 'fr' }, e = both('ajoute que c’est avant 14h', says(one('change', { kind: 'note', text: 'avant 14h' })), 'atlas', msg); assert.equal(e.V.sure, false, 'une note n’est pas la suite du message');
+});
+await test('la réponse finie, relue : « il en manque une » y vaut aussi', () => {
+  const q = 'la recette du jour et les dettes des clients', U = { ...understand('la recette du jour', W.atlas), text: q }, V = { ...U, by: 'ai' }, X = review(U, V, tidy(two(one('sales', { period: 'today' }, { for: 'la recette du jour' }), one('customers', { what: 'debts' }, { for: 'les dettes des clients' }))), W.atlas); assert.deepEqual(X.calls.map((c) => c.name), ['sales', 'customers']); assert.equal(review(U, V, { ok: true }, W.atlas), V); assert.equal(review(U, V, null, W.atlas), V, 'une panne ne change rien');
+});
+await test('la vraie route : l’app déjà installée ne reçoit rien qu’elle ne sache lire', async () => {
+  const KEY = 'banc-tandem-kiwi-ai-secret-01', m = L.shops.atlas.merchant, cookie = `${SESS_COOKIE}=${await makeSession('acc-atlas', KEY, 0, 'f'.repeat(32))}`, jobs = [];
+  const post = async (ai, body) => { const r = await onRequestPost({ env: { ...L.env, AUTH_SECRET: KEY, AI: { run: (x, p) => ai.run(x, p) } }, waitUntil: (p) => jobs.push(p), request: new Request('https://kiwi.test/api/ai/chat', { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: says({ merchant: m, lang: 'fr', q: 'la recette du jour et les dettes des clients', read: true, keep: true, general: true, ...body }) }) }), t = await r.text(); await Promise.all(jobs.splice(0)); return t.split('\n').filter((l) => l.startsWith('data:')).map((l) => JSON.parse(l.slice(5))); };
+  const L2 = two(one('sales', { period: 'today' }, { for: 'la recette du jour' }), one('customers', { what: 'debts' }, { for: 'les dettes des clients' })), D = { calls: [{ name: 'sales', args: { period: 'today' } }] };
+  const neuf = await post(fake({ text: L2 }), { many: true, draft: D }); assert.deepEqual(neuf[0].read.calls.map((c) => c.name), ['sales', 'customers']); assert.ok(neuf[1].done); const vieux = await post(fake({ text: L2 }), {}); assert.deepEqual(vieux[0], { read: { think: true } });
+  const ok = await post(fake({ text: '{"ok":true}' }), { many: true, draft: D, keep: false }); assert.deepEqual(ok[0], { read: { ok: true } }); assert.ok(ok[1].done, 'rien d’autre ne part'); const odd = await post(fake({ text: '{"ok":true}' }), { many: true, draft: 'n’importe quoi', keep: true }); assert.deepEqual(odd[0], { read: null });
+  const check = { call: D.calls[0], said: 'Aujourd’hui, 1 000 MAD.' }; assert.deepEqual((await post(fake({ text: L2 }), { check }))[0], { check: { think: true } }); assert.equal((await post(fake({ text: L2 }), { check, many: true }))[0].check.calls.length, 2);
+  /* Un sujet ajouté depuis (l'échange, les tailles, la dernière visite) : elle ne le connaît pas, le grand modèle répond. */
+  for (const x of [one('how_to', { topic: 'exchange' }), one('how_to', { topic: 'sizes_colors' }), one('customers', { what: 'last_buys', name: P.atlas.clients[0] })]) { const q = x.tool === 'how_to' ? 'comment échanger un article' : `${P.atlas.clients[0]} a pris quoi la dernière fois`, raw = says(x); assert.deepEqual((await post(fake({ text: raw }), { q }))[0], { read: { think: true } }, raw); assert.equal((await post(fake({ text: raw }), { q, many: true, draft: D }))[0].read.calls[0].name, x.tool, raw); }
+});
+
+const V = await openPreview(); let sent = [];
+await test('à l’écran : les deux réponses, une seule fois ; et la moitié ne passe plus pour un tout', async () => {
+  const p = await V.page({ shop: 'nour', ai: 'on' }), text = () => p.in((root) => [...root.querySelectorAll('.it')].pop().innerText.replace(/[\u202f\u00a0]/g, ' '));
+  V.reads_((b) => { sent.push(b); return { calls: [{ name: 'sales', args: { period: 'yesterday' } }, { name: 'customers', args: { what: 'debts', name: 'Mehdi Berrada' } }], focuses: [null, null], abouts: [null, null], days: [null, null], parts: ['la caisse d’hier', 'Mehdi Berrada il me doit combien'], focus: null }; });
+  await p.ask('fais-moi la caisse d’hier puis Mehdi Berrada il me doit combien'); assert.equal(sent.length, 1); assert.equal(sent[0].many, true); const t = await text(); assert.match(t, /880 MAD/); assert.match(t, /Mehdi Berrada vous doit 210 MAD/);
+  /* Le moteur sûr de lui, et l'IA qui montre ce qu'il a laissé : le grand modèle répond, pas la moitié. */
+  V.reads_(() => ({ think: true, missing: 'pendant la prière' })); await p.ask('combien j’ai vendu hier pendant la prière ?'); assert.match(await text(), /Je regarde vos ventes/); assert.deepEqual(p.errors, []);
+});
+await V.stop(); console.log(`à deux : ${n} groupes, tout est juste.`); process.exit(0);

@@ -11,9 +11,10 @@ const L = {
     pieces: (k) => `${n(k)} pièce${k > 1 ? 's' : ''}`, days: (k) => (k < 1 ? 'moins d’un jour' : `${n(k)} jour${k >= 2 ? 's' : ''}`), times: (k) => `${n(k)} fois`, more: (k) => `${n(k)} autres`,
     left: (pc, l) => `Il vous reste **${pc}** : ${l}.`, gone: (l) => `Il n’en reste plus : ${l}.`, worth: (a, b) => ` Au prix de vente, cela fait **${a}**${b ? ` ; cela vous a coûté ${b}` : ''}.`,
     ing: (l) => `Il vous reste ${l}.`, one: (q, x, d) => `**${q}** de ${x.toLowerCase()}${d ? ` (${d})` : ''}`, buy: (l) => ` À commander : ${l}.`,
-    buys: (c, P, x, k, l) => `${P ? `${P}, ` : ''}**${c}** achète surtout **${x}** (${k})${l ? `, puis ${l}` : ''}.`, once: (c, P, l) => `${P ? `${P}, ` : ''}**${c}** n’a rien acheté deux fois. Sur ses tickets : ${l}.`, nothing: (c, P) => `${P ? `${P}, je` : 'Je'} ne vois aucun article sur les tickets de **${c}**.`,
+    lastly: (c, d, l, t) => `La dernière fois, ${d < 1 ? 'aujourd’hui' : d < 2 ? 'hier' : `il y a ${d} jours`}, **${c}** ${l ? `a pris ${l}, pour ${t}` : 'n’a aucun article noté sur son ticket'}.`, buys: (c, P, x, k, l) => `${P ? `${P}, ` : ''}**${c}** achète surtout **${x}** (${k})${l ? `, puis ${l}` : ''}.`, once: (c, P, l) => `${P ? `${P}, ` : ''}**${c}** n’a rien acheté deux fois. Sur ses tickets : ${l}.`, nothing: (c, P) => `${P ? `${P}, je` : 'Je'} ne vois aucun article sur les tickets de **${c}**.`,
     back: (P, k, a) => `${P}, **${n(k)} client${k > 1 ? 's sont revenus' : ' est revenu'}**, sur ${n(a)} clients enregistrés passés vous voir.`, share: (x, P, a, p, ht) => `**${x}**, ${P} : **${a}**, soit **${p}** de vos ventes${ht ? ' sans la TVA' : ''}.`, noShare: (x, P) => `**${x}**, ${P} : je ne vois aucune dépense de ce genre dans vos comptes.`, staff: 'Salaires et charges',
     came: (P, k, l) => `${P}, **${n(k)} personne${k > 1 ? 's ont' : ' a'} pointé** : ${l}.`, first: (P, x, h, l) => `${P}, le premier pointage est celui de **${x}**, à ${h}.${l ? ` Ensuite ${l}.` : ''}`, nobody: (P) => `${P}, personne n’a encore pointé.`,
+    ends: (d) => ` L’ancien prix ne revient pas tout seul : je peux vous le rappeler ${d}.`,
     wait: (d) => ` Le prix change dès que vous appuyez, pas ${d}. Pour attendre, je peux vous le rappeler ce jour-là.`, hold: (d) => ` Cela se fait dès que vous appuyez, pas ${d}. Pour attendre, je peux vous le rappeler ce jour-là.`,
     rest: (l) => ` Chez un autre fournisseur : ${l}.`, usual: ' J’ai repris les quantités de la dernière livraison.', blank: (l) => ` Ajoutez la quantité pour ${l}.`, ready: (l) => `Votre commande est prête : ${l}. Je ne sais pas encore qui vous livre ces produits : choisissez le contact dans WhatsApp.`, 'which-client': (l) => `De quel client parlez-vous ?${l ? ` Par exemple ${l}.` : ''}` }),
   en: ({ n }) => ({
@@ -22,9 +23,10 @@ const L = {
     pieces: (k) => `${n(k)} piece${k === 1 ? '' : 's'}`, days: (k) => (k < 1 ? 'less than a day' : `${n(k)} day${k === 1 ? '' : 's'}`), times: (k) => (k === 1 ? 'once' : `${n(k)} times`), more: (k) => `${n(k)} others`,
     left: (pc, l) => `You have **${pc}** left: ${l}.`, gone: (l) => `None left: ${l}.`, worth: (a, b) => ` At selling price that is **${a}**${b ? `; it cost you ${b}` : ''}.`,
     ing: (l) => `You have ${l} left.`, one: (q, x, d) => `**${q}** of ${x.toLowerCase()}${d ? ` (${d})` : ''}`, buy: (l) => ` To order: ${l}.`,
-    buys: (c, P, x, k, l) => `${P ? `${P}, ` : ''}**${c}** mostly bought **${x}** (${k})${l ? `, then ${l}` : ''}.`, once: (c, P, l) => `${P ? `${P}, ` : ''}**${c}** has not bought anything twice. On their tickets: ${l}.`, nothing: (c, P) => `${P ? `${P}, ` : ''}I see no items on **${c}**’s tickets.`,
+    lastly: (c, d, l, t) => `Last time, ${d < 1 ? 'today' : d < 2 ? 'yesterday' : `${d} days ago`}, **${c}** ${l ? `bought ${l}, for ${t}` : 'has no item noted on the ticket'}.`, buys: (c, P, x, k, l) => `${P ? `${P}, ` : ''}**${c}** mostly bought **${x}** (${k})${l ? `, then ${l}` : ''}.`, once: (c, P, l) => `${P ? `${P}, ` : ''}**${c}** has not bought anything twice. On their tickets: ${l}.`, nothing: (c, P) => `${P ? `${P}, ` : ''}I see no items on **${c}**’s tickets.`,
     back: (P, k, a) => `${P}, **${n(k)} customer${k === 1 ? '' : 's'}** came back, out of ${n(a)} known customers who came in.`, share: (x, P, a, p, ht) => `**${x}**, ${P}: **${a}**, which is **${p}** of your sales${ht ? ' before VAT' : ''}.`, noShare: (x, P) => `**${x}**, ${P}: I see no such cost in your books.`, staff: 'Wages and charges',
     came: (P, k, l) => `${P}, **${k === 1 ? 'one person' : `${n(k)} people`} clocked in**: ${l}.`, first: (P, x, h, l) => `${P}, **${x}** clocked in first, at ${h}.${l ? ` Then ${l}.` : ''}`, nobody: (P) => `${P}, nobody has clocked in yet.`,
+    ends: (d) => ` The old price does not come back by itself: I can remind you ${d}.`,
     wait: (d) => ` The price changes as soon as you tap, not ${d}. If you would rather wait, I can remind you that day.`, hold: (d) => ` It happens as soon as you tap, not ${d}. If you would rather wait, I can remind you that day.`,
     rest: (l) => ` From another supplier: ${l}.`, usual: ' I used the quantities from the last delivery.', blank: (l) => ` Add the quantity for ${l}.`, ready: (l) => `Your order is ready: ${l}. I do not know yet who delivers these to you: pick the contact in WhatsApp.`, 'which-client': (l) => `Which customer do you mean?${l ? ` For example ${l}.` : ''}` }),
   ar: ({ n }) => ({
@@ -33,9 +35,10 @@ const L = {
     pieces: (k) => ar3(k, 'قطعة واحدة', 'قطعتان', 'قطع', 'قطعة', n), days: (k) => (k < 1 ? 'أقل من يوم' : ar3(k, 'يوم واحد', 'يومان', 'أيام', 'يوما', n)), times: (k) => ar3(k, 'مرة واحدة', 'مرتين', 'مرات', 'مرة', n), more: (k) => `${n(k)} أخرى`,
     left: (pc, l) => `بقي لك **${pc}**: ${l}.`, gone: (l) => `نفد تماما: ${l}.`, worth: (a, b) => ` قيمتها بثمن البيع **${a}**${b ? `، وقد كلفتك ${b}` : ''}.`,
     ing: (l) => `بقي لك ${l}.`, one: (q, x, d) => `**${q}** من ${x}${d ? ` (تكفي ${d})` : ''}`, buy: (l) => ` يجب أن تطلب: ${l}.`,
-    buys: (c, P, x, k, l) => `${P ? `${P}، ` : ''}أكثر ما يشتريه **${c}**: **${x}** (${k})${l ? `، ثم ${l}` : ''}.`, once: (c, P, l) => `${P ? `${P}، ` : ''}لم يتكرر أي منتج في مشتريات **${c}**. في تذاكره: ${l}.`, nothing: (c, P) => `${P ? `${P}، ` : ''}لا أرى أي منتج في تذاكر **${c}**.`,
+    lastly: (c, d, l, t) => `في آخر زيارة (${d < 1 ? 'اليوم' : d < 2 ? 'أمس' : d < 3 ? 'قبل يومين' : `قبل ${d} ${d < 11 ? 'أيام' : 'يوما'}`})، ${l ? `اشترى **${c}**: ${l}، بمبلغ ${t}` : `لا يوجد أي منتج مسجل في تذكرة **${c}**`}.`, buys: (c, P, x, k, l) => `${P ? `${P}، ` : ''}أكثر ما يشتريه **${c}**: **${x}** (${k})${l ? `، ثم ${l}` : ''}.`, once: (c, P, l) => `${P ? `${P}، ` : ''}لم يتكرر أي منتج في مشتريات **${c}**. في تذاكره: ${l}.`, nothing: (c, P) => `${P ? `${P}، ` : ''}لا أرى أي منتج في تذاكر **${c}**.`,
     back: (P, k, a) => `${P}، رجع إليك **${ar3(k, 'زبون واحد', 'زبونان', 'زبائن', 'زبونا', n)}** من أصل ${n(a)} من الزبائن المسجلين الذين زاروك.`, share: (x, P, a, p, ht) => `**${x}**، ${P}: **${a}**، أي **${p}** من مبيعاتك${ht ? ' دون الضريبة' : ''}.`, noShare: (x, P) => `**${x}**، ${P}: لا أرى أي مصروف من هذا النوع في حساباتك.`, staff: 'الأجور والاشتراكات',
     came: (P, k, l) => `${P}، سجل الحضور **${ar3(k, 'شخص واحد', 'شخصان', 'أشخاص', 'شخصا', n)}**: ${l}.`, first: (P, x, h, l) => `${P}، أول من سجل الحضور: **${x}**، على الساعة ${h}.${l ? ` ثم ${l}.` : ''}`, nobody: (P) => `${P}، لم يسجل أحد حضوره بعد.`,
+    ends: (d) => ` لا يعود الثمن القديم وحده: يمكنني أن أذكرك ${d}.`,
     wait: (d) => ` يتغير الثمن فور ضغطك على الزر، وليس ${d}. إن أردت الانتظار، يمكنني أن أذكرك في ذلك اليوم.`, hold: (d) => ` يتم ذلك فور ضغطك على الزر، وليس ${d}. إن أردت الانتظار، يمكنني أن أذكرك في ذلك اليوم.`,
     rest: (l) => ` عند مورد آخر: ${l}.`, usual: ' أخذت كميات آخر توصيل.', blank: (l) => ` أضف كمية ${l}.`, ready: (l) => `طلبيتك جاهزة: ${l}. لا أعرف بعد من يوصل إليك هذه المنتجات: اختر جهة الاتصال في واتساب.`, 'which-client': (l) => `أي زبون تقصد؟${l ? ` مثلا ${l}.` : ''}` }),
   dj: ({ n }) => ({
@@ -44,9 +47,10 @@ const L = {
     pieces: (k) => ar3(k, 'حبة وحدة', 'جوج حبات', 'د الحبات', 'حبة', n), days: (k) => (k < 1 ? 'قل من نهار' : ar3(k, 'نهار واحد', 'يوماين', 'أيام', 'يوم', n)), times: (k) => (k === 1 ? 'مرة وحدة' : k === 2 ? 'جوج مرات' : `${n(k)} د المرات`), more: (k) => `${n(k)} خرين`,
     left: (pc, l) => `بقاو ليك **${pc}**: ${l}.`, gone: (l) => `ما بقا والو: ${l}.`, worth: (a, b) => ` ف ثمن البيع كيسواو **${a}**${b ? `، ونتا شريتيهم بـ ${b}` : ''}.`,
     ing: (l) => `باقي عندك ${l}.`, one: (q, x, d) => `**${q}** ديال ${x}${d ? ` (كيكفي ${d})` : ''}`, buy: (l) => ` خاصك تكوموندي: ${l}.`,
-    buys: (c, P, x, k, l) => `${P ? `${P} ` : ''}**${c}** كيشري كتر **${x}** (${k})${l ? `، ومن بعد ${l}` : ''}.`, once: (c, P, l) => `${P ? `${P} ` : ''}**${c}** ما شرا حتى حاجة جوج مرات. ف التيكيات ديالو: ${l}.`, nothing: (c, P) => `${P ? `${P} ` : ''}ما كنشوف حتى حاجة ف التيكيات ديال **${c}**.`,
+    lastly: (c, d, l, t) => `آخر مرة (${d < 1 ? 'اليوم' : d < 2 ? 'البارح' : d < 3 ? 'هادي يومين' : `هادي ${d} ${d < 11 ? 'يام' : 'يوم'}`})، ${l ? `المشتريات ديال **${c}**: ${l}، بـ ${t}` : `ما كاين حتى منتوج مقيد ف التيكي ديال **${c}**`}.`, buys: (c, P, x, k, l) => `${P ? `${P} ` : ''}**${c}** كيشري كتر **${x}** (${k})${l ? `، ومن بعد ${l}` : ''}.`, once: (c, P, l) => `${P ? `${P} ` : ''}**${c}** ما شرا حتى حاجة جوج مرات. ف التيكيات ديالو: ${l}.`, nothing: (c, P) => `${P ? `${P} ` : ''}ما كنشوف حتى حاجة ف التيكيات ديال **${c}**.`,
     back: (P, k, a) => `${P} رجعو ليك **${n(k)} د الكليان**، من ${n(a)} د الكليان المسجلين اللي جاو.`, share: (x, P, a, p, ht) => `**${x}**، ${P}: **${a}**، يعني **${p}** من المبيعات ديالك${ht ? ' بلا TVA' : ''}.`, noShare: (x, P) => `**${x}**، ${P}: ما كنشوف حتى مصروف بحال هكا ف الحسابات ديالك.`, staff: 'الخلصة والتصريح',
     came: (P, k, l) => `${P} **بوانطاو ${n(k)} د الناس**: ${l}.`, first: (P, x, h, l) => `${P} اللول اللي بوانطا: **${x}**، مع ${h}.${l ? ` من بعد ${l}.` : ''}`, nobody: (P) => `${P} حتى واحد ما بوانطا لحد دابا.`,
+    ends: (d) => ` الثمن القديم ما كيرجعش بوحدو: نقدر نفكرك ${d}.`,
     wait: (d) => ` الثمن كيتبدل غير تبرك على الزر، ماشي ${d}. إلا بغيتي تستنى، نقدر نفكرك داك النهار.`, hold: (d) => ` كتدوز غير تبرك على الزر، ماشي ${d}. إلا بغيتي تستنى، نقدر نفكرك داك النهار.`,
     rest: (l) => ` عند فورنيسور آخر: ${l}.`, usual: ' درت الكميات ديال آخر ليفريزون.', blank: (l) => ` زيد الكمية ديال ${l}.`, ready: (l) => `الكوموند ديالك واجدة: ${l}. مازال ما كنعرفش شكون كيجيب ليك هاد السلعة: ختار النمرة ف واتساب.`, 'which-client': (l) => `شمن كليان؟${l ? ` مثلا ${l}.` : ''}` }),
   az: ({ n }) => ({
@@ -55,14 +59,15 @@ const L = {
     pieces: (k) => ar3(k, '7ebba we7da', 'jouj 7ebbat', 'd l7ebbat', '7ebba', n), days: (k) => (k < 1 ? '9ell men nhar' : ar3(k, 'nhar wa7ed', 'youmayn', 'iyam', 'youm', n)), times: (k) => (k === 1 ? 'merra we7da' : k === 2 ? 'jouj merrat' : `${n(k)} d lmerrat`), more: (k) => `${n(k)} khrin`,
     left: (pc, l) => `B9aw lik **${pc}**: ${l}.`, gone: (l) => `Ma b9a walou: ${l}.`, worth: (a, b) => ` F taman dyal lbi3 kayswaw **${a}**${b ? `, w nta chritihom b ${b}` : ''}.`,
     ing: (l) => `Ba9i 3endek ${l}.`, one: (q, x, d) => `**${q}** dyal ${x.toLowerCase()}${d ? ` (kaykfi ${d})` : ''}`, buy: (l) => ` Khassek tcommander: ${l}.`,
-    buys: (c, P, x, k, l) => `${P ? `${P} ` : ''}**${c}** kaychri kter **${x}** (${k})${l ? `, w men be3d ${l}` : ''}.`, once: (c, P, l) => `${P ? `${P} ` : ''}**${c}** ma chra 7ta 7aja jouj merrat. F les tickets dyalo: ${l}.`, nothing: (c, P) => `${P ? `${P} ma` : 'Ma'} kanchouf 7ta 7aja f les tickets dyal **${c}**.`,
+    lastly: (c, d, l, t) => `Akher merra (${d < 1 ? 'lyouma' : d < 2 ? 'lbare7' : `hadi ${d} youm`}), ${l ? `les achats dyal **${c}**: ${l}, b ${t}` : `ma kayn 7ta produit m9eyyed f ticket dyal **${c}**`}.`, buys: (c, P, x, k, l) => `${P ? `${P} ` : ''}**${c}** kaychri kter **${x}** (${k})${l ? `, w men be3d ${l}` : ''}.`, once: (c, P, l) => `${P ? `${P} ` : ''}**${c}** ma chra 7ta 7aja jouj merrat. F les tickets dyalo: ${l}.`, nothing: (c, P) => `${P ? `${P} ma` : 'Ma'} kanchouf 7ta 7aja f les tickets dyal **${c}**.`,
     back: (P, k, a) => `${P} rej3ou lik **${n(k)} d lclients**, men ${n(a)} d lclients msejjlin li jaw.`, share: (x, P, a, p, ht) => `**${x}**, ${P}: **${a}**, ya3ni **${p}** men lmabi3at dyalek${ht ? ' bla TVA' : ''}.`, noShare: (x, P) => `**${x}**, ${P}: ma kanchouf 7ta masrouf b7al haka f le7sabat dyalek.`, staff: 'Lkhelsa w CNSS',
     came: (P, k, l) => `${P} **pointaw ${n(k)} d nas**: ${l}.`, first: (P, x, h, l) => `${P} louwel li pointa: **${x}**, m3a ${h}.${l ? ` Men be3d ${l}.` : ''}`, nobody: (P) => `${P} 7ta wa7ed ma pointa 7tal daba.`,
+    ends: (d) => ` Taman l9dim ma kayrje3ch b wa7dou: n9der nfekkrek ${d}.`,
     wait: (d) => ` Taman kaytbeddel ghir tberrek 3la lbouton, machi ${d}. Ila bghiti tsenna, n9der nfekkrek dak nhar.`, hold: (d) => ` Katdouz ghir tberrek 3la lbouton, machi ${d}. Ila bghiti tsenna, n9der nfekkrek dak nhar.`,
     rest: (l) => ` 3end fournisseur akhor: ${l}.`, usual: ' Dert les quantités dyal akher livraison.', blank: (l) => ` Zid la quantité dyal ${l}.`, ready: (l) => `La commande dyalek wajda: ${l}. Mazal ma kan3refch chkoun kayjib lik had sel3a: khtar nemra f WhatsApp.`, 'which-client': (l) => `Chmen client?${l ? ` Matalan ${l}.` : ''}` }),
 };
 export function moreWords(u, lang, when) {
-  const W = L[lang](u), { n, m, p, d, list, some, name } = u, h = HOUR[lang], qty = (x) => `${n(x.in_stock)} ${x.unit || ''}`.trim(), P = (f) => (f.period ? when(f.period) : ''), day = (f) => when(f.asked_for), at = (l) => some(l.map((x) => `${x.name} (${h(x.at)})`), 5, W.more);
+  const W = L[lang](u), { n, m, p, d, list, some, name } = u, h = HOUR[lang], qty = (x) => `${n(x.in_stock)} ${x.unit || ''}`.trim(), P = (f) => (f.period ? when(f.period) : ''), at = (l) => some(l.map((x) => `${x.name} (${h(x.at)})`), 5, W.more);
   return {
     /* Un rayon, plusieurs ingrédients, ou la valeur d'un seul article ; '' : la phrase habituelle suffit. */
     stock(f, a) {
@@ -72,6 +77,7 @@ export function moreWords(u, lang, when) {
       return W.left(W.pieces(f.pieces), some(f.left.map((x) => `${x.item} (${n(x.in_stock)})`), 7, W.more, f.items - f.left.length)) + W.worth(m(f.stock_value_at_selling_price), f.stock_value_at_cost ? m(f.stock_value_at_cost) : '');
     },
     customers(f) {
+      if (f.last_bought) return W.lastly(f.client.name, f.client.last_visit_days_ago, list(f.last_bought.map((x) => `${x.item}${x.units > 1 ? ` (${n(x.units)})` : ''}`)), m(f.last_amount));
       if (!f.buys) return ''; const c = f.client.name, B = f.buys; if (!B.length) return W.nothing(c, P(f)); if (B[0].times < 2) return W.once(c, P(f), some(B.map((x) => x.item), 5, W.more, f.different_items - B.length));
       return W.buys(c, P(f), B[0].item, W.times(B[0].times), list(B.slice(1, 4).map((x) => `${x.item} (${W.times(x.times)})`)));
     },
@@ -90,7 +96,7 @@ export function moreWords(u, lang, when) {
     came: (f) => W.came(P(f), f.came.length, some(f.came.map((x) => `**${x.name}** (${h(x.at)})`), 8, W.more)),
     first: (f) => { const l = f.came || []; return l.length ? W.first(P(f), l[0].name, h(l[0].at), at(l.slice(1))) : f.now ? W.nobody(P(f)) : ''; },
     /* « à partir de demain » : la caisse change tout de suite. On le dit avant le doigt, pas après. */
-    wait: (f) => (f.asked_for ? W[f.price_change ? 'wait' : 'hold'](day(f).charAt(0).toLowerCase() + day(f).slice(1)) : ''),
+    wait: (f) => { const low = (x) => { const w = when(x); return w.charAt(0).toLowerCase() + w.slice(1); }; return f.asked_for ? W[f.price_change ? 'wait' : 'hold'](low(f.asked_for)) : f.ends_asked ? W.ends(low(f.ends_asked)) : ''; },
     noHouse: (f) => W.ready(some(f.lines.map((x) => (x.quantity ? `${u.qty(`${x.quantity} ${x.unit || ''}`.trim())} ${x.item}` : x.item)), 6, W.more)),
     order: (f) => (f.quantities_from_last_delivery ? W.usual : '') + ((f.no_quantity || []).length ? W.blank(list(f.no_quantity)) : '') + ((f.other_suppliers || []).length ? W.rest(list(f.other_suppliers.map((x) => `${x.item} (${x.supplier})`))) : ''),
     ask: { 'which-client': (i) => W['which-client'](list((i.names || []).slice(0, 3))) },
