@@ -104,7 +104,7 @@ export function makeMask({ clients = [], team = [] } = {}) {
   /* Tous ceux du carnet qui portent ce nom, dans les deux écritures et toutes ses orthographes (« rhita » et Ghita, « raja » et رجاء). */
   const kin = (v) => { const out = new Map([...other(v, true), ...(word.get(v) || [])]); if (given(v)) for (const g of ['a', 'l']) for (const n of heard.get(g + given(v)) || []) for (const [a, b] of word.get(n) || []) out.set(a, b); return out; };
   /* Le mot d'à côté est-il quelqu'un : un code déjà posé, ou un nom du carnet ? */
-  const who = (x) => !!x && (/^[ce]\d+$/.test(x) || /^(?:autre|prenom)$/.test(sort(x)) && !vague(x) && kin(x).size > 0);
+  const who = (x) => !!x && (/^[ce]\d+$/.test(x) || (/^(?:autre|prenom)$/.test(sort(x)) || !!given(x)) && kin(x).size > 0 || /^و./.test(x) && who(x.slice(1)));
   /* Un prénom ou un nom seul : « Bonjour karim », « imane travaille demain ? ». typed : ce que le patron a tapé, où « lina » peut vouloir dire « à nous ». */
   const lone = (s, typed) => s.replace(WORD, (w, i, all) => {
     /* « لghita » : la petite lettre arabe collée à un nom latin. */
@@ -114,7 +114,7 @@ export function makeMask({ clients = [], team = [] } = {}) {
      * si la phrase parle de quelqu'un. Dans le doute sur l'équipe, on cache : un nom parti en clair ne revient pas. */
     const v = typed && !own ? nameIn(k) : ''; if (v) {
       const ar = ARABIC.test(v), kind = sort(v), c = around(all, i, w.length), soft = ar ? (WORDY.has(k) || (PHRASES[v] ? PHRASES[v](c, k) && !someone(c, v, true) && !BESIDE.has(c.q) : vague(v))) : !/^(?:autre|prenom)$/.test(kind), P = [...kin(v).values()], ours = P.filter(([n, t]) => t === 'E' || code.has(flat(n)));
-      if (P.length && (!WORDY.has(k) || c.alone || who(c.p) || someone(c, v, true))) {
+      if (P.length && (!WORDY.has(k) || c.alone || who(c.p) || !/^ل/.test(c.q || '') && who(c.q) || someone(c, v, true))) {
         if (soft && !WORDY.has(k) && PHRASES[v]) return w;
         const spoken = v !== k && /^[lدلd]/.test(k) || someone(c, v, soft && !ar && kind !== 'double') || BY.has(c.p) || PERSON.test(` ${flat(all)} `) || (ar && (LATIN.test(c.p || '') || LATIN.test(c.q || '')));
         if (soft && !WORDY.has(k) && !spoken && !(ours.length && (ar || kind === 'double') && !idiom(c, v))) return w;
