@@ -14,6 +14,7 @@ import { ARABIC, norm, tongue, speaks, mute, motif, NUMBER } from './read/norm.m
 import { amountWords } from './read/numbers.mjs';
 import { noSuchDay, when } from './read/when.mjs';
 import { WORDS, FILLER, PLACE, dull, whole } from './read/words.mjs';
+import { advice } from './read/advice.mjs';
 import { findName, tokens, sense, goodsWord } from './read/names.mjs';
 import { named } from './read/named.mjs';
 import { folk, match } from './match.mjs';
@@ -930,7 +931,8 @@ function reading(text, W, prev, { screen = 'fr' } = {}, seen = {}) {
   if (!best) return { ...base, conf: 0, odd };
   if (missed.length) best = { ...best, conf: Math.min(best.conf, 0.6) };
   seen.conf = best.conf;
-  const conf = Math.max(0, best.conf - (best.reply || best.free || best.strong ? 0 : Math.min(0.45, odd.length * 0.13))), deep = !best.reply && !best.strong && thinks(c, best, odd);
+  const conf = Math.max(0, best.conf - (best.reply || best.free || best.strong ? 0 : Math.min(0.45, odd.length * 0.13))), tip = advice(c.s0, best), deep = tip || !best.reply && !best.strong && thinks(c, best, odd);
+  if (tip) return { ...base, conf: Math.min(conf, 0.4), deep: true, advice: true, ...(odd.length ? { odd } : {}) };
   return { ...base, ...best, calls: best.calls || [], conf: Math.round(conf * 100) / 100, sure: conf >= 0.7 && !best.compose && !deep, ...(deep ? { deep } : {}), ...(odd.length ? { odd } : {}), ...(missed.length ? { missed } : {}) };
 }
 /* La lecture des règles, seule. */

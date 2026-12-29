@@ -1,6 +1,6 @@
 /* Kiwi AI dans le vrai tableau de bord : ce que partagent les essais de la porte (assets/kiwi-ai/host.js).
  *
- *   const H = await openHost();          le vrai serveur local, les commerces d'essai, Chrome
+ *   const H = await openHost();          le vrai serveur local, les commerces d'essai, Chrome ; { ai: <fichier> } branche une fausse IA
  *   H.test('nom', async () => { const d = await H.dash('atlas', 'phone'); … });
  *   await H.run();                       [mot…] sur la ligne de commande choisit ; KIWI_SHOTS=<dossier> garde les photos
  *
@@ -12,8 +12,8 @@ import { openStage, ROOT } from './stage.mjs';
 
 export { ROOT };
 export const nap = (ms) => new Promise((r) => setTimeout(r, ms));
-export async function openHost() {
-const stage = await openStage({}), SHOTS = process.env.KIWI_SHOTS && path.resolve(ROOT, process.env.KIWI_SHOTS); if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+export async function openHost(with_ = {}) {
+const stage = await openStage(with_), SHOTS = process.env.KIWI_SHOTS && path.resolve(ROOT, process.env.KIWI_SHOTS); if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const jobs = [], test = (name, fn) => jobs.push([name, fn]);
 /* Une page du tableau de bord, seconde vague passée, avec de quoi parler à Kiwi AI. */
 async function dash(shop = 'atlas', view = 'phone', lang = 'fr', o = {}) {

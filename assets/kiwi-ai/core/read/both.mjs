@@ -100,7 +100,8 @@ export function settle(U, R0, W, prev = null) {
   }
   /* « et sans le matériel ? » : aucune recherche ne sait enlever ; le grand modèle, si */
   if (R.calls && R.calls.length && !U.sure && WITHOUT.test((U.saw || {}).said || '')) return { ...U, sure: false, deep: true, by: 'ai' };
-  if (R.think || R.other || !R.calls || !R.calls.length) return holds(U) ? { ...U, by: 'rules' } : { ...U, sure: false, deep: true, by: 'ai' };
+  if (R.unclear) return holds(U) ? { ...U, by: 'rules' } : { ...U, sure: false, unclear: true, by: 'ai' };
+  if (R.general || R.think || R.other || !R.calls || !R.calls.length) return holds(U) ? { ...U, by: 'rules' } : { ...U, sure: false, deep: true, by: 'ai' };
   /* le 31 novembre n'existe pas : c'est la réponse, quoi qu'on ait lu d'autre */
   if (U.sure && (U.reply || U.focus === 'no_such_day')) return { ...U, by: 'rules' };
   const V = mend(complete(R, today), { R, U, W, prev, today }), k = V.calls[0], mine = (U.calls || []).find((c) => c.name === k.name);

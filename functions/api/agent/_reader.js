@@ -36,10 +36,13 @@ Reply with one line of JSON, nothing else:
 - A person or a product named in the message is always in args. With PREVIOUS, "he", "elle", "lui", "it", "en" is the one PREVIOUS names.
 - ask: the angle, only when one listed for that tool fits.
 - "Which X sells most" is by X with order best; "which sells least" is order worst.
-- PREVIOUS, when given, is the lookup that answered the message before. A MESSAGE that only continues it ("and yesterday?", "et le soir ?", "w b la carte?", "والبارح؟") repeats that lookup with the change. Any other MESSAGE ignores it.
+- PREVIOUS, when given, is the lookup that answered the message before. A MESSAGE that only continues it ("and yesterday?", "et le soir ?", "w b la carte?", "والبارح؟") repeats that lookup with the change. With PREVIOUS_GENERAL, a short follow-up ("and on TikTok?") is general too. Any other MESSAGE ignores it.
 - "I paid, I bought, I received a bill of" with an amount, "remind me", "note that", "put, raise, lower, hide" ask for a change, not for a lookup.
 - {"tool":"think"} when the message wants reasoning, two different lookups, a text to write, or holds a detail that no field of the tool can hold (two products, two people, a condition). Losing a detail in silence is the worst mistake.
 - The owner wonders whether to do something, or what to do about a problem: decide, never the figure behind it. An order ("raise it to 20"), a law, how to do it in the app are not decisions; choosing between two named people is think.
+- {"tool":"general"} for general shop advice, ideas or know-how that no tool, no decide subject and no how_to covers and that needs no figure of this shop.
+- {"tool":"law"} when the true answer depends on a law, an authority or a contract and no tax_rule topic covers it: what a boss, a landlord, an inspector, the town or a customer may demand or refuse, hours, age, dismissal, papers, safety, signs, returns, cameras, music. Never general for these, even with no legal word in the MESSAGE.
+- {"tool":"unclear"} when the message asks about THIS shop's own figures or records without saying which one.
 - {"tool":"other"} when it has nothing to do with running this shop.
 
 PERIOD is one of: today yesterday tomorrow this_week last_week next_week this_weekend last_weekend this_month last_month next_month rest_of_month this_quarter last_quarter this_year last_year last_monday last_tuesday last_wednesday last_thursday last_friday last_saturday last_sunday (that ONE past day: "how was saturday", "samedi on a fait combien") last_7_days last_30_days last_3_months last_12_months all (since the beginning), or 2026-11, 2026-q4, 2026-11-15, 2026-11-01..2026-11-15.
@@ -94,17 +97,27 @@ is sunday better than monday → {"tool":"sales","args":{"days":["sunday","monda
 هل بقي لنا ما يكفي من السكر حتى الأحد → {"tool":"stock","args":{"item":"السكر","until":"this_weekend"}}
 quel serveur vend le plus de desserts le samedi → {"tool":"sales","args":{"by":"seller","category":"desserts","days":["saturday"],"order":"best"}}
 je garde Youssef ou Salma ? → {"tool":"think"}
-écris une affiche pour le menu du midi → {"tool":"think"}`.replace('COSTS', COSTED);
+écris une affiche pour le menu du midi → {"tool":"think"}
+how do I get more followers on Instagram → {"tool":"general"}
+كيفاش نكتب وصف زوين فالانستغرام → {"tool":"general"}
+ما أفضل طريقة للرد على تقييم سيء → {"tool":"general"}
+kifach n9ad google maps dyal lma7al → {"tool":"general"}
+my 16 year old cousin wants to work until 11pm → {"tool":"law"}
+مول المحل بغا يزيد فالكرا واش من حقو → {"tool":"law"}
+how do I sell more → {"tool":"decide","args":{"about":"clients"}}
+should I spend more on ads → {"tool":"decide","args":{"about":"ads"}}
+comment faire un remboursement → {"tool":"how_to","args":{"topic":"refund"}}
+TVA sur le café → {"tool":"tax_rule","args":{"topics":["vat_rates"]}}`.replace('COSTS', COSTED);
 
 /* Ce qui change d'une boutique à l'autre tient sur une ligne. */
-export const ask = (shop, W, question, prev) => [{ role: 'system', content: READ }, { role: 'user', content: `Today is ${shop.today}, ${new Date(shop.today + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' })}. The shop is a ${W.shelves ? 'clothing boutique with sizes and colours' : 'café-restaurant'}.${prev ? `\nPREVIOUS: ${JSON.stringify({ tool: prev.name, args: prev.args }).slice(0, 300)}` : ''}\nMESSAGE: ${question}` }];
+export const ask = (shop, W, question, prev, prevGeneral = null) => [{ role: 'system', content: READ }, { role: 'user', content: `Today is ${shop.today}, ${new Date(shop.today + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' })}. The shop is a ${W.shelves ? 'clothing boutique with sizes and colours' : 'café-restaurant'}.${prev ? `\nPREVIOUS: ${JSON.stringify({ tool: prev.name, args: prev.args }).slice(0, 300)}` : prevGeneral ? `\nPREVIOUS_GENERAL: ${String(prevGeneral).slice(0, 200)}` : ''}\nMESSAGE: ${question}` }];
 
 /* La réponse du modèle, remise en forme. Rien d'inventé ne passe : un outil, un réglage ou un angle inconnu disparaît. */
 export function tidy(text) {
   const s = String(text || ''), a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b <= a) return null; let j; try { j = JSON.parse(s.slice(a, b + 1)); } catch (_) { try { j = JSON.parse(s.slice(a, s.indexOf('}\n', a) + 1 || b + 1)); } catch (_) { return null; } }
   const name = String((j && j.tool) || ''); const d = j && j.args && typeof j.args === 'object' ? j.args : {}, on = (x) => SUBJECTS.split(' ').includes(String(x || ''));
   /* « think », avec le sujet d'une décision : le modèle l'a reconnue et s'est trompé de case */
-  if (name === 'think' && on(d.about) || name === 'decide' || on(name)) return verdict(on(d.about) || name === 'decide' ? d : { ...d, about: name }) || { think: true }; if (name === 'think' || name === 'other') return { [name]: true }; if (!Object.prototype.hasOwnProperty.call(TOOLS, name)) return null;
+  if (name === 'think' && on(d.about) || name === 'decide' || on(name)) return verdict(on(d.about) || name === 'decide' ? d : { ...d, about: name }) || { think: true }; if (name === 'think' || name === 'other' || name === 'general' || name === 'law' || name === 'unclear') return { [name]: true }; if (!Object.prototype.hasOwnProperty.call(TOOLS, name)) return null;
   const raw = j.args && typeof j.args === 'object' ? j.args : {}; if (name === 'tax_rule' && Array.isArray(raw.topics)) raw.topics = raw.topics.map((t) => OURS.get(t) || t); const args = cleanArgs(name, raw), focus = (ANGLES[name] || '').split(' ').includes(j.ask) ? j.ask : null, about = Number(raw.amount) > 0 && name === 'profit' ? Number(raw.amount) : undefined;
   const days = name === 'sales' && Array.isArray(raw.days) ? raw.days.map((d) => String(d).toLowerCase()).filter((d) => WEEK.includes(d)).slice(0, 2) : [];
   return { calls: [{ name, args }], focus, ...(about ? { about } : {}), ...(days.length ? { days } : {}) };
@@ -112,8 +125,8 @@ export function tidy(text) {
 
 /* Une lecture : la phrase part sans un nom de personne, et les noms reviennent ici. run(payload) rend le flux du modèle, settle(coût, envoi) le règle. */
 export const READING = { max_tokens: 160, temperature: 0, stream: true, stream_options: { include_usage: true }, chat_template_kwargs: { thinking: false, enable_thinking: false } };
-export async function reading(/** @type {any} */ { shop, W, people = {}, q, prev = null, run, settle = () => {} }) {
-  const mask = makeMask(people), p = prev && Object.prototype.hasOwnProperty.call(TOOLS, prev.name) ? { name: prev.name, args: mask.args(cleanArgs(prev.name, prev.args), TOOLS[prev.name].p) } : null, sent = { messages: ask(shop, W, mask.question(q), p), ...READING };
+export async function reading(/** @type {any} */ { shop, W, people = {}, q, prev = null, prevGeneral = null, run, settle = () => {} }) {
+  const mask = makeMask(people), p = prev && Object.prototype.hasOwnProperty.call(TOOLS, prev.name) ? { name: prev.name, args: mask.args(cleanArgs(prev.name, prev.args), TOOLS[prev.name].p) } : null, pg = !p && prevGeneral ? mask.question(String(prevGeneral).slice(0, 200)) : null, sent = { messages: ask(shop, W, mask.question(q), p, pg), ...READING };
   const r = await read(await run(sent)); await settle(r.usage, sent); const /** @type {any} */ R = tidy(r.text); if (R && R.calls) R.calls = R.calls.map((c) => ({ name: c.name, args: mask.back(c.args) })); if (R && R.about && typeof R.about === 'object') R.about = mask.back(R.about); return R;
 }
 

@@ -96,20 +96,22 @@ export function asker(app) {
     if (!U.sure) { const yes = await allowed(run); if (gone(run)) return; if (!yes) return alone(run, q, U, 'alone'); }
     /* La recherche des règles part en même temps que la relecture : si les deux disent pareil, la réponse est déjà là. */
     const early = !deep && U.sure && !U.calls.some((c) => PREPARES.has(c.name)) ? { key: JSON.stringify(U.calls), got: app.x.call(U.calls, U.lang) } : null; if (U.sure && !deep) U.calls.forEach((c) => a.step(c.name));
-    let text = '', done = null, err = null, V = null, timer = 0; const got = [], ctl = new AbortController(), wait = (ms) => { clearTimeout(timer); timer = setTimeout(() => { err = 'busy'; ctl.abort(); }, ms); }; run.ctl.signal.addEventListener('abort', () => ctl.abort()); wait(U.sure && !deep ? SECOND : 75000);
+    let text = '', done = null, err = null, V = null, gen = false, unclear = false, timer = 0; const got = [], ctl = new AbortController(), wait = (ms) => { clearTimeout(timer); timer = setTimeout(() => { err = 'busy'; ctl.abort(); }, ms); }; run.ctl.signal.addEventListener('abort', () => ctl.abort()); wait(U.sure && !deep ? SECOND : 75000);
     try {
-      await streamChat(app.o, deep ? { lang: U.lang, q, history: T.said() } : { lang: U.lang, q, history: T.said(), guess: hint(U), read: true, keep: holds(U) }, (e) => {
-        if (gone(run) || ctl.signal.aborted) return; if ('read' in e) { const S = settle(U, e.read, W, run.T.prev); if (S.sure) { V = S; ctl.abort(); } else wait(75000); return; } if (e.step) a.step(e.step); if (e.reset) { text = ''; a.say(''); } if (e.text) { text += e.text; a.say(text); app.toEnd(a, true); } if (e.card) got.push({ name: e.name, args: e.args || {}, r: { card: e.card, facts: e.facts || {}, args: e.args || {} } }); if (e.done) done = e.done; if (e.error) err = e.error;
+      await streamChat(app.o, deep ? { lang: U.lang, q, history: T.said() } : { lang: U.lang, q, history: T.said(), guess: hint(U), read: true, keep: holds(U), general: true }, (e) => {
+        if (gone(run) || ctl.signal.aborted) return; if ('read' in e) { const S = settle(U, e.read, W, run.T.prev); if (S.sure) { V = S; ctl.abort(); } else if (S.unclear) { unclear = true; ctl.abort(); } else wait(75000); return; } if (e.general) gen = true; if (e.step) a.step(e.step); if (e.reset) { text = ''; gen = false; a.say(''); } if (e.text) { text += e.text; a.say(text); app.toEnd(a, true); } if (e.card) got.push({ name: e.name, args: e.args || {}, r: { card: e.card, facts: e.facts || {}, args: e.args || {} } }); if (e.done) done = e.done; if (e.error) err = e.error;
       }, ctl.signal);
-    } catch (e) { if (gone(run)) return; if (!V) err = err || (e && e.name === 'NotAllowedError' ? 'refused' : online() ? 'failed' : 'offline'); } finally { clearTimeout(timer); }
+    } catch (e) { if (gone(run)) return; if (!V && !unclear) err = err || (e && e.name === 'NotAllowedError' ? 'refused' : online() ? 'failed' : 'offline'); } finally { clearTimeout(timer); }
     if (gone(run)) return; if (spare && !text.trim()) return local(run, q, spare);
     if (V && doubtful(U, V)) { const X = await sureOf(run, q, U, V, W); if (gone(run)) return; if (X.V.sure) return local(run, q, X.V, X.early, U.sure ? U : null); return cloud(run, q, U, W, true, V); }
-    if (V) return local(run, q, V, early, U.sure && V.by === 'ai' ? U : null); if (U.sure && !text.trim()) return local(run, q, U, early);
+    if (V) return local(run, q, V, early, U.sure && V.by === 'ai' ? U : null);
+    if (unclear) { end(run); const { w, lang: l } = a.speak(U.lang).x, near = offers([...(U.maybe || []), 'why_changed', 'sales', 'expenses', 'profit'], l); show(run, [], w('unclear'), { q, lang: U.lang }); return a.chips(near.slice(0, 4).map((s) => ({ label: s.label, go: () => direct(s.name, s.args, s.label, l) }))); }
+    if (U.sure && !text.trim()) return local(run, q, U, early);
     if (err === 'refused') return alone(run, q, U, 'alone'); if (err === 'quota') return alone(run, q, U, 'quotaOut');
     end(run); if (!done && !err) err = 'cut'; if (err && !text.trim()) return a.fail(err === 'busy' ? 'busyNow' : err === 'offline' ? 'offline' : 'aiFailed', again);
     /* Les recherches de l'IA servent à comprendre « et hier ? » juste après. */
-    const { a: box } = run; box.say(text); got.forEach((p) => box.card(p.r.card)); if (err) box.fail('cutShort', again); else { const main = got[got.length - 1]; box.done(main ? main.r : null, main && main.name); }
-    T.keep({ q, text, lang: U.lang, calls: done ? done.calls.filter((c) => c.name !== 'calc').slice(-3) : got.map((p) => ({ name: p.name, args: p.args })), cards: got.map((p) => p.r.card), focus: null, held: heldFrom(got) }); app.saved(T); app.toEnd(a, true);
+    const { a: box } = run, isGen = gen || !!(done && done.general); box.say(text); got.forEach((p) => box.card(p.r.card)); if (err) box.fail('cutShort', again); else { const main = got[got.length - 1]; box.done(main ? main.r : null, main && main.name, isGen ? { general: true } : null); }
+    T.keep({ q, text, lang: U.lang, calls: done ? done.calls.filter((c) => c.name !== 'calc').slice(-3) : got.map((p) => ({ name: p.name, args: p.args })), cards: got.map((p) => p.r.card), focus: null, held: heldFrom(got), ...(isGen && !err ? { general: true } : {}) }); app.saved(T); app.toEnd(a, true);
   }
   /* Sans IA : la réponse la plus proche, dite comme telle, ou des questions que Kiwi sait traiter. */
   async function alone(run, q, U, why) {

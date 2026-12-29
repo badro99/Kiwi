@@ -9,7 +9,8 @@
  *
  * read : d'abord une lecture (../agent/_reader.js), cinq neurones au lieu de cent cinquante. Une phrase devient une recherche, et le
  * navigateur la lance et l'écrit lui-même. Il ne reste au modèle entier que ce qui demande de réfléchir, dans le même flux ;
- * keep : ses règles ont déjà une réponse solide, rien ne suit la lecture.
+ * keep : ses règles ont déjà une réponse solide, rien ne suit la lecture ;
+ * general : l'écran sait signaler un conseil général (../agent/_general.js) et redemander quel chiffre ({ read: { unclear: true } }).
  *
  * La porte et les droits sont ceux des recherches (../agent/_door.js), les noms des gens partent en
  * codes (../agent/_mask.js), un chiffre qui ne vient de nulle part ne s'affiche pas (../agent/_figures.js). */
@@ -18,6 +19,7 @@ import { aiDoor, bodyOf, lookup, LANGS } from '../agent/_door.js';
 import { openShop } from '../agent/_shop-data.js';
 import { converse, spent, busy, BRAIN, SPARE, MAX_TOKENS } from '../agent/_brain.js';
 import { checking, reading } from '../agent/_reader.js';
+import { general, legal } from '../agent/_general.js';
 import { words } from '../../../assets/kiwi-ai/core/known.mjs';
 import { runAiWithGateway } from './_run.js';
 import { quotaOk, quotaBody, DAILY_CAPS } from './_quota.js';
@@ -39,7 +41,7 @@ export function race(call, model, slow = SLOW) {
     timer = setTimeout(second, slow); go(BRAIN).then(win, (e) => { mainErr = e; if (!busy(e) || (spare && spare.dead)) { clearTimeout(timer); return no(e); } second(); });
   });
 }
-const history = (l) => (Array.isArray(l) ? l : []).slice(-6).filter((m) => m && typeof m.text === 'string').map((m) => ({ role: m.role === 'kiwi' ? 'kiwi' : 'user', text: m.text.slice(0, 900), calls: (Array.isArray(m.calls) ? m.calls : []).slice(0, 3).filter((c) => c && typeof c.name === 'string').map((c) => ({ name: c.name.slice(0, 40), args: c.args && typeof c.args === 'object' ? c.args : {} })) }));
+const history = (l) => (Array.isArray(l) ? l : []).slice(-6).filter((m) => m && typeof m.text === 'string').map((m) => ({ role: m.role === 'kiwi' ? 'kiwi' : 'user', text: m.text.slice(0, 900), calls: (Array.isArray(m.calls) ? m.calls : []).slice(0, 3).filter((c) => c && typeof c.name === 'string').map((c) => ({ name: c.name.slice(0, 40), args: c.args && typeof c.args === 'object' ? c.args : {} })), ...(m.general === true ? { general: true } : {}) }));
 
 export async function onRequestPost({ request, env: base, waitUntil }) {
   const b = await bodyOf(request); if (!b) return json({ error: 'body' }, 400);
@@ -67,12 +69,15 @@ export async function onRequestPost({ request, env: base, waitUntil }) {
       const settle = async (model, usage, payload) => { const real = spent(model, usage); if (real != null && state.day) await adjustNeurons(env, door.merchant, state.day, real - reserved(model, payload)).catch(() => {}); };
       const past = history(b.history);
       if (b.read === true) {
-        const last = past[past.length - 1]; let R = null;
+        const last = past[past.length - 1], prev = last && !last.general && last.calls.length ? last.calls[last.calls.length - 1] : null, prevGeneral = last && last.general && past.length >= 2 && past[past.length - 2].role === 'user' ? past[past.length - 2].text : null; let R = null;
         /* check : { call, focus, said }, la réponse que cette lecture a donnée. Une panne ne la défait pas. */
         const said = b.check && typeof b.check === 'object' && b.check.call && typeof b.check.call.name === 'string' ? b.check : null;
-        if (said) { let C = null; try { C = await checking({ shop, W, people, q, prev: last && last.calls.length ? last.calls[last.calls.length - 1] : null, call: said.call, focus: said.focus, said: said.said, run: (payload) => call(payload)(BRAIN), settle: (usage, payload) => settle(BRAIN, usage, payload) }); } catch (e) { if (state.denied || /neuron quota|parti/.test(String(e && e.message)) || !busy(e)) throw e; } send({ check: C || { ok: true } }); send({ done: { calls: [], turns: 0 } }); return; }
-        try { R = await reading({ shop, W, people, q, prev: last && last.calls.length ? last.calls[last.calls.length - 1] : null, run: (payload) => call(payload)(BRAIN), settle: (usage, payload) => settle(BRAIN, usage, payload) }); } catch (e) { if (state.denied || /neuron quota|parti/.test(String(e && e.message)) || !busy(e)) throw e; }
-        send({ read: R }); if (b.keep === true || (R && R.calls)) { send({ done: { calls: (R && R.calls) || [], turns: 0 } }); return; }
+        if (said) { let C = null; try { C = await checking({ shop, W, people, q, prev, call: said.call, focus: said.focus, said: said.said, run: (payload) => call(payload)(BRAIN), settle: (usage, payload) => settle(BRAIN, usage, payload) }); } catch (e) { if (state.denied || /neuron quota|parti/.test(String(e && e.message)) || !busy(e)) throw e; } send({ check: C || { ok: true } }); send({ done: { calls: [], turns: 0 } }); return; }
+        try { R = await reading({ shop, W, people, q, prev, prevGeneral, run: (payload) => call(payload)(BRAIN), settle: (usage, payload) => settle(BRAIN, usage, payload) }); } catch (e) { if (state.denied || /neuron quota|parti/.test(String(e && e.message)) || !busy(e)) throw e; }
+        /* La loi va aux règles vérifiées de Kiwi. Une version déjà installée (l'app iPhone) ne sait ni signaler un conseil général, ni redemander : pour elle, comme avant. */
+        if (R && (R.law || (R.general || R.unclear) && b.general !== true)) R = { think: true };
+        send({ read: R }); if (b.keep === true || (R && (R.calls || R.unclear))) { send({ done: { calls: (R && R.calls) || [], turns: 0 } }); return; }
+        if (R && R.general && !legal(q)) { const G = await general({ people, lang, q, history: past, run: (model, payload) => race(call(payload), model), emit: send, settle, model: BRAIN }); if (G.text) return; }
       }
       const guess = b.guess && Array.isArray(b.guess.calls) ? { calls: b.guess.calls.slice(0, 3).filter((c) => c && typeof c.name === 'string') } : null;
       await converse({
