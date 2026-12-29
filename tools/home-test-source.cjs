@@ -23,6 +23,12 @@ function live() { return metadata().parts.map(p => read(p.file)).join('\n') + '\
 /* 24 déc. 2026 · le jour de chaque vente, sans relire le fuseau et l'heure de bascule à chacune
  * (home-sale-days-test.mjs) : [maintenant, à la découpe]. */
 const SINCE = [
+  /* 29 déc. 2026 · les tickets de la démo : une livraison n'a pas de table, un chèque se dit chèque. */
+  [`      method:sale.method === 'card' ? 'visa' : sale.method === 'wallet' ? 'qr' : sale.method === 'cheque' ? 'cheque' : 'cash',
+`, `      method:sale.method === 'card' ? 'visa' : sale.method === 'wallet' ? 'qr' : 'cash',
+`],
+  [`primary:sale.method === 'card' ? 'Visa' : sale.method === 'wallet' ? 'Kiwi Wallet QR' : sale.method === 'cheque' ? ({en:'Cheque',ar:'شيك'}[(window.KiwiI18n?.getLang?.() || 'fr')] || 'Chèque') : (`, `primary:sale.method === 'card' ? 'Visa' : sale.method === 'wallet' ? 'Kiwi Wallet QR' : (`],
+  [`ctx:sale.customer + (sale.table ? ' · T' + sale.table : ''),`, `ctx:sale.customer + ' · T' + sale.table,`],
   /* 29 déc. 2026 · le panier moyen de la démo n'est plus arrondi avant de servir aux ventes nettes. */
   [`value: sim.cumTx ? sim.cumRevenue / sim.cumTx : data.panier.value }`, `value: sim.panierMoyen || data.panier.value }`],
   /* 29 déc. 2026 · la boutique de démonstration lit une période choisie sur ses vrais jours. */
@@ -71,6 +77,7 @@ function fanOut(id) {
     const rest = all.filter(fn => !first(fn));
     const step = () => {
       if (mine !== turn) return;
+      if (document.documentElement.dataset.sky === 'page') { setTimeout(step, 400); return; }   // une autre page est ouverte : l'accueil attend qu'on y revienne
       const t = performance.now();
       while (rest.length && performance.now() - t < 5) call(rest.shift());
       if (rest.length) requestAnimationFrame(() => setTimeout(step, 0));

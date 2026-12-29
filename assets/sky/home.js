@@ -23,7 +23,7 @@
 
   /* ── the big figure: digits roll one by one, the final text is always the exact figure ── */
   function roll(e, txt, o = {}) {
-    if (e._t === txt && !o.force) return; const old = o.force ? null : e._t; e._t = txt; e.setAttribute('aria-label', txt); e.parentElement.style.setProperty('--k', Math.max(4, txt.length));
+    if (e._t === txt && !o.force) return; if (e.isConnected === false) return; const old = o.force ? null : e._t; e._t = txt; e.setAttribute('aria-label', txt); e.parentElement.style.setProperty('--k', Math.max(4, txt.length));
     if (calm.matches || o.plain || !ready && !o.force) { e.textContent = txt; return; }
     const a = [...(old || '')], b = [...txt], off = b.length - a.length, f = document.createDocumentFragment(), inn = [], out = [];
     b.forEach((c, i) => { const s = document.createElement('span'); s.className = 'sd'; const p = a[i - off]; if (old != null && p === c) s.textContent = c; else { const n = document.createElement('span'); n.textContent = c; s.append(n); inn.push(n); if (p) { const q = document.createElement('span'); q.className = 'so'; q.textContent = p; s.append(q); out.push(q); } } f.append(s); });
@@ -42,18 +42,18 @@
       const future = a.map((v) => v == null); a = a.map((v) => Math.max(0, v || 0)); if (b) b = b.map((v) => Math.max(0, v || 0));
       /* quiet hours at both ends are left out, at least twelve hours stay */
       let i0 = 0, i1 = a.length - 1; const quiet = (i) => !(a[i] > 0) && !(b && b[i] > 0) && i !== now; while (i1 - i0 > 11 && quiet(i0)) i0++; while (i1 - i0 > 11 && quiet(i1)) i1--; const cut = (x) => x && x.slice(i0, i1 + 1);
-      if (c.own && window.KiwiDateRange.bounds) { const f = window.KiwiDateRange.bounds(c.range)[0]; edges = Array.from({ length: i1 - i0 + 2 }, (_, i) => f + (i0 + i) * 36e5); }
+      if (window.KiwiDateRange.bounds) { const f = window.KiwiDateRange.bounds(c.range)[0]; edges = Array.from({ length: i1 - i0 + 2 }, (_, i) => f + (i0 + i) * 36e5); }
       return { by, a: cut(a), b: cut(b), labels: cut(labels), names: cut(names), future: cut(future), now: now < 0 ? -1 : now - i0, edges, value: c.value, prev: c.prevValue, range: c.range, own: c.own, key: c.range + i0 + '-' + i1 };
     }
     a = c.rev.map((v) => +v || 0); b = c.prev ? c.prev.map((v) => +v || 0) : null; names = c.labels.slice(); labels = c.labels.map((x) => String(x).split(' ').slice(0, 1).join('')); const keys = c.dayKeys, loc = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[lang()];
     if (keys) { const f = (k, o) => new Intl.DateTimeFormat(loc, { ...o, timeZone: 'UTC' }).format(new Date(k + 'T12:00:00Z')); names = keys.map((k) => f(k, { weekday: 'long', day: 'numeric', month: 'long' })); labels = keys.map((k) => a.length <= 10 ? f(k, { weekday: 'short' }) : f(k, { day: 'numeric' })); if (a.length > 62) { const mo = a.length > 130, G = []; keys.forEach((k, i) => { const id = mo ? k.slice(0, 7) : Math.floor(i / 7), g = G[G.length - 1]; if (!g || g.id !== id) G.push({ id, k, a: a[i], b: b ? b[i] : 0 }); else { g.a += a[i]; if (b) g.b += b[i]; } }); by = mo ? 'm' : 'w'; a = G.map((g) => g.a); b = b ? G.map((g) => g.b) : null; labels = G.map((g) => f(g.k, mo ? { month: 'short' } : { day: 'numeric', month: 'short' })); names = G.map((g) => f(g.k, mo ? { month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long' })); } }
-    if (keys && by === 'd' && c.own && window.KiwiDateRange.bounds) { const f = window.KiwiDateRange.bounds(c.range)[0]; edges = Array.from({ length: a.length + 1 }, (_, i) => f + i * 864e5); }
+    if (keys && by === 'd' && window.KiwiDateRange.bounds) { const f = window.KiwiDateRange.bounds(c.range)[0]; edges = Array.from({ length: a.length + 1 }, (_, i) => f + i * 864e5); }
     return { by, a, b, labels, names, future: a.map(() => false), now: -1, edges, value: c.value, prev: c.prevValue, range: c.range, own: c.own, key: c.range + a.length };
   }
   /* one channel: same books, same split as the ring of that channel */
   function share(s) {
     const C = window.KiwiHomeChannels.read(), k = C.list.find((x) => x.id === only); if (!k) { only = null; return s; } const r = { ...s, value: k.amount, prev: null, title: k.label };
-    if (C.demo || !s.edges) { const q = C.total ? k.amount / C.total : 0; r.a = s.a.map((v) => v * q); r.b = s.b && C.demo ? s.b.map((v) => v * q) : null; r.prev = C.demo && s.prev ? s.prev * q : null; }
+    if (!s.edges) { const q = C.total ? k.amount / C.total : 0; r.a = s.a.map((v) => v * q); r.b = s.b && C.demo ? s.b.map((v) => v * q) : null; r.prev = C.demo && s.prev ? s.prev * q : null; }
     else { r.a = window.KiwiHomeChannels.slice(only, s.edges); const back = s.by === 'h' ? 864e5 : s.a.length * 864e5, p = window.KiwiHomeChannels.slice(only, s.edges.map((t) => t - back)); r.b = p.some((v) => v > 0) ? p : null; if (r.b) { const end = Math.min(Date.now(), s.edges[s.edges.length - 1]); r.prev = window.KiwiHomeChannels.slice(only, [s.edges[0] - back, end - back])[0]; } }
     return r;
   }
@@ -138,14 +138,14 @@
   /* the calendar opens from its button, above the sheet: inside the sky it would slide under it */
   function calendar(c) {
     const watch = new MutationObserver((m) => m.forEach((x) => x.addedNodes.forEach((p) => {
-      if (!p.classList || !p.classList.contains('dr-popover') || p.classList.contains('sk-cal')) return; if (p.classList.contains('dr-sheet')) { p.classList.add('sk-cal'); return; } const b = $('.dr-pill-custom', c).getBoundingClientRect(), rtl = root.dir === 'rtl', g = window.gsap; p.classList.add('sk-cal'); document.body.append(p); const w = p.offsetWidth, h = p.offsetHeight, x0 = Math.max(12, Math.min(innerWidth - w - 12, rtl ? b.left : b.right - w)), y0 = Math.max(12, Math.min(innerHeight - h - 12, b.bottom + 10));
-      p.style.left = x0 + 'px'; p.style.top = y0 + 'px'; window.KiwiSky.ripple(b.left + b.width / 2, b.top + b.height / 2, .7); if (calm.matches) return; const ox = b.left + b.width / 2 - x0;
+      if (!p.classList || !p.classList.contains('dr-popover') || p.classList.contains('sk-cal')) return; if (p.classList.contains('dr-sheet')) { p.classList.add('sk-cal'); return; } const b = (calendar.by || $('.dr-pill-custom', c)).getBoundingClientRect(), rtl = root.dir === 'rtl', g = window.gsap; p.classList.add('sk-cal'); document.body.append(p); const w = p.offsetWidth, h = p.offsetHeight, x0 = Math.max(12, Math.min(innerWidth - w - 12, rtl ? b.left : b.right - w)), y0 = Math.max(12, Math.min(innerHeight - h - 12, b.bottom + 10));
+      p.style.left = x0 + 'px'; p.style.top = y0 + 'px'; calendar.by = null; window.KiwiSky.ripple(b.left + b.width / 2, b.top + b.height / 2, .7); if (calm.matches) return; const ox = b.left + b.width / 2 - x0;
       g.fromTo(p, { scale: .86, opacity: 0, transformOrigin: `${ox}px -14px` }, { scale: 1, opacity: 1, duration: .62, ease: 'elastic.out(1,.8)', clearProps: 'transform' }); g.fromTo($$('.drp-head,.drp-preset,.drp-month,.drp-foot', p), { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: .5, stagger: .025, delay: .06, ease: 'expo.out', clearProps: 'transform,opacity' });
     }))); watch.observe(c, { childList: true }); watch.observe(document.body, { childList: true });
   }
   function start() {
     let tries = 0; const go = () => { if (build()) { root.classList.add('sk-on'); run({ instant: true }); window.KiwiSkyHome.up = true; dispatchEvent(new Event('kiwi:sky-up')); window.KiwiSkyDoor ? window.KiwiSkyDoor.then(() => quiet(intro)) : quiet(intro); } else if (tries++ < 200) setTimeout(go, 50); }; go();
   }
-  window.KiwiSkyHome = { up: false, get bars() { return bars; }, get data() { return S; }, paint, place, setHour: (m) => { place.at = m; place(); }, again: () => { if (S) { const n = $('.sk-num', top); roll(n, num(S.value), { force: true }); bars.rise(); } } };
+  window.KiwiSkyHome = { up: false, roll, num, unit, calendar: (b) => { calendar.by = b; $('.sk-top .dr-pill-custom').click(); }, get bars() { return bars; }, get data() { return S; }, paint, place, setHour: (m) => { place.at = m; place(); }, again: () => { if (S) { const n = $('.sk-num', top); roll(n, num(S.value), { force: true }); bars.rise(); } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })();

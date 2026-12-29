@@ -1,0 +1,51 @@
+#!/usr/bin/env node
+// Commandes under the living sky (assets/sky/orders.js). In the sample shop: every figure, filter,
+// search and period is the sum of the very tickets it shows, only the lines on screen exist, and an
+// order pressed on the home page is the one that opens. In a true shop (a real till, the real
+// server code, a real database): the page equals the books, a cancellation takes two presses and
+// leaves them, the journal says so, and a page not drawn yet is today's shipped page.
+import assert from 'node:assert/strict';
+import { harness, sleep } from './surface-matrix-lib.mjs';
+import { openStore } from './page-template-lib.mjs';
+import { openShop } from './shop-world.mjs';
+
+const h = await harness('sky-orders');
+const see = (page) => page.evaluate(() => { const s = window.KiwiSkyPages.transactions.state, n = (e) => parseFloat(e.getAttribute('aria-label').replace(/[^\d,.-]/g, '').replace(',', '.')), f = [...document.querySelectorAll('.op-figs b')].map(n), sum = s.V.reduce((q, o) => q + o.v, 0), t = document.querySelector('.op-paper');
+  return { all: s.L.length, seen: s.V.length, sum: Math.round(sum * 100) / 100, money: f[0], count: f[1], avg: f[2], lines: document.querySelectorAll('.op-row').length, sky: document.documentElement.dataset.sky, ticket: t ? t.innerText.replace(/\s+/g, ' ') : '', picked: s.sel && s.sel.id }; });
+const go = async (page) => { await page.evaluate(() => document.querySelector('.sidebar [data-nav="transactions"]').click()); await page.waitForFunction(() => document.documentElement.dataset.sky === 'page' && window.KiwiSkyPages.transactions.state.M && document.querySelector('.op-figs b'), { timeout: 8000 }); await sleep(900); };
+const same = (r, why) => { assert.equal(r.money, r.sum, why + ': the total is the sum of what is listed'); assert.equal(r.count, r.seen, why + ': so is the count'); if (r.count) assert.equal(r.avg, Math.round(r.sum / r.seen), why + ': and the basket'); assert.ok(r.lines <= 26, 'only the lines on screen exist (' + r.lines + ' of ' + r.seen + ')'); };
+try {
+  await Promise.all([['cafe', 'wide', 'light'], ['boutique', 'phone', 'dark']].map(([store, size, theme]) => h.S.run([store, size, theme].join(' '), async (t) => {
+    const { ctx, page } = await openStore(h, store, { size, theme, data: { storage: { kiwiSky: '1' } } }); t.defer(() => ctx.close()); t.watch(page);
+    await page.waitForFunction(() => document.documentElement.classList.contains('sk-ready') && window.KiwiSkyHome.data, { timeout: 20000 });
+    const day = await page.evaluate(() => window.KiwiDateRange.home().hero.amount); await go(page);
+    t.step('the day: the same figure as the home page, and as its own tickets'); let r = await see(page); same(r, 'today'); assert.equal(r.money, Math.round(day * 100) / 100); assert.ok(r.all > 0);
+    t.step('a payment filter and a search keep only what they say');
+    for (const i of [1, 2]) { await page.evaluate((k) => document.querySelectorAll('.op-chips button')[k].click(), i); await sleep(500); const f = await see(page); same(f, 'filter ' + i); assert.ok(f.seen < r.all); } await page.evaluate(() => document.querySelector('.op-chips button').click()); await sleep(300);
+    const word = await page.evaluate(() => window.KiwiSkyPages.transactions.state.L.find((o) => o.s.lines.length).s.lines[0].name); await page.type('.op-find input', word); await sleep(500); r = await see(page); same(r, 'search');
+    assert.equal(await page.evaluate((w) => { const s = window.KiwiSkyPages.transactions.state; return s.V.every((o) => o.s.lines.some((l) => l.name === w)) && s.V.length === s.L.filter((o) => o.s.lines.some((l) => l.name === w)).length; }, word), true, 'every order with that article, and no other'); await page.evaluate(() => { const i = document.querySelector('.op-find input'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(300);
+    t.step('thirty days: the period is shared with the home page'); await page.evaluate(() => document.querySelector('.op-per [data-r=trenteJours]').click()); await sleep(1800); r = await see(page); same(r, '30 days'); assert.ok(r.all > 900); assert.equal(r.money, await page.evaluate(() => Math.round(window.KiwiDateRange.home().hero.amount * 100) / 100));
+    await page.evaluate(() => document.querySelector('.op-per [data-r=aujourdhui]').click()); await sleep(1000);
+    t.step('the ticket adds up'); await page.evaluate(() => { document.querySelectorAll('.op-row')[1].click(); }); await sleep(900); const paper = await page.evaluate(() => { const v = (e) => parseFloat(e.textContent.replace(/[^\d,]/g, '').replace(',', '.')); return { total: v(document.querySelector('.op-am bdi')), lines: [...document.querySelectorAll('.op-paper li b')].map(v) }; }); assert.equal(paper.lines.reduce((a, b) => a + b, 0), paper.total);
+    if (size === 'phone') { assert.equal(await page.evaluate(() => { const b = document.querySelector('.op-paper nav button').getBoundingClientRect(); return !!document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2).closest('.op-paper'); }), true, 'nothing lies over the ticket'); await page.keyboard.press('Escape'); await sleep(700); assert.equal((await see(page)).sky, 'page', 'Escape closes the ticket first'); }
+    t.step('Escape goes home; an order pressed there is the one that opens'); await page.keyboard.press('Escape'); await page.waitForFunction(() => document.documentElement.dataset.sky === 'home', { timeout: 6000 }); await sleep(500);
+    const at = await page.evaluate(() => { const e = document.querySelectorAll('.ns-row')[2]; e.scrollIntoView({ block: 'center' }); const a = e.dataset.at; e.click(); return a; }); await page.waitForFunction(() => document.documentElement.dataset.sky === 'page', { timeout: 6000 }); await sleep(1500);
+    assert.equal(await page.evaluate(() => { const s = window.KiwiSkyPages.transactions.state.sel; return s.t + '|' + s.v; }), at);
+  })));
+} finally { await h.close(); }
+
+const shop = await openShop({ type: 'boutique', name: 'ciel' }), books = () => ({ ...shop.sql('SELECT count(*) n, COALESCE(sum(amount_cents),0) c FROM sales WHERE void_ts IS NULL')[0] });
+try {
+  await h.S.run('a true shop: the page is the books', async (t) => {
+    const d = await shop.till(null, 'tablet', { printer: true }), add = async (id) => { await d.hit('.', { sel: `[data-bq-item=${id}]` }); await sleep(400); if (await d.see('#bq-sheet-add')) await d.hit('.', { sel: '#bq-sheet-add' }); await sleep(400); await d.hit('^Encaisser'); await d.hit('.', { sel: '[data-bq-m=especes]' }); await d.hit('.', { sel: '#bq-cash-ok' }); await sleep(1800); };
+    await d.hit('^Ouvrir la caisse$'); await d.keys('300'); await d.hit('.', { sel: '[data-w=commit]' }); await d.until(() => !document.querySelector('k-cash-count')); await sleep(700); await add('p_foulard'); await add('p_ceinture');
+    const o = await shop.dashboard(t, 'desktop', { storage: { kiwiSky: '1' } }), page = o.page; await page.waitForFunction(() => document.documentElement.classList.contains('sk-ready') && window.KiwiSkyHome.data, { timeout: 20000 }); await sleep(1500);
+    await go(page); await sleep(900); let r = await see(page); same(r, 'two sales'); assert.deepEqual({ n: r.count, c: Math.round(r.money * 100) }, books());
+    t.step('one press asks, and says what to do with the money; nothing has moved'); await page.evaluate(() => [...document.querySelectorAll('.op-row')].find((x) => /Foulard/.test(x.textContent)).click()); await sleep(900); await page.evaluate(() => document.querySelector('[data-do=cancel]').click()); await sleep(400); r = await see(page); assert.match(r.ticket, /Annuler cette vente \?.*Rendez la somme en espèces/); assert.equal(books().n, 2);
+    t.step('the second press cancels: it leaves the books and the page, and the journal keeps it'); await page.evaluate(() => document.querySelector('[data-do=yes]').click()); await sleep(3000); assert.deepEqual(books(), { n: 1, c: 12000 }); r = await see(page); assert.equal(r.money, 120); assert.equal(r.count, 1); assert.match(await page.evaluate(() => document.querySelector('.op-chips').innerText), /Annulations\s*1/); assert.match(await page.evaluate(() => document.querySelector('.op-list').innerText), /Vente annulée/);
+    t.step('a page not drawn yet is the shipped one, and the sky comes back with the home page'); await page.evaluate(() => document.querySelector('.sidebar [data-nav="equipe"]').click()); await page.waitForFunction(() => document.body.classList.contains('page-equipe'), { timeout: 8000 }); await sleep(500);
+    assert.deepEqual(await page.evaluate(() => [document.documentElement.hasAttribute('data-sky'), !!document.querySelector('.sk-404')?.offsetWidth, [...document.querySelectorAll('.sk-au,.sk-page')].some((e) => e.offsetWidth)]), [false, false, false]);
+    await page.evaluate(() => document.querySelector('.sidebar [data-nav="accueil"]').click()); await page.waitForFunction(() => document.documentElement.dataset.sky === 'home', { timeout: 6000 }); assert.deepEqual(o.errors.filter((e) => !/WebSocket/.test(e)), []);
+  });
+} finally { await shop.stop(); }
+await h.S.finish(); await shop.S.finish();

@@ -60,54 +60,71 @@
     const venue = window.KiwiVenue?.getVenue?.() || 'cafeAtlas';
     return TARGETS[venue] ? venue : null;
   }
-  /* Les trois plats de la démo, dans la langue de l'écran. Ce sont des
-     données de démonstration, pas la carte d'un commerçant : sous EN et AR,
-     « Menu du jour » restait le seul français du rapport journalier. */
-  const DEMO_DISHES = {
-    fr: ['Menu Atlas', 'Menu du jour', 'Menu dégustation'],
-    en: ['Atlas menu', 'Menu of the day', 'Tasting menu'],
-    ar: ['قائمة أطلس', 'قائمة اليوم', 'قائمة التذوق'],
+  /* La carte de la démo : ce qui se vend, à quel prix, dans la langue de l'écran.
+     Un ticket est fait de ces articles, donc son total est leur somme, et les
+     ventes du jour, les plats les plus vendus, l'équipe et les canaux sont tous
+     lus sur les mêmes tickets (29 déc. 2026). [fr, en, ar, prix, photo, poids]. */
+  const CARD = {
+    cafeAtlas: {
+      plat: [['Tajine kefta œuf', 'Kefta and egg tagine', 'طاجين كفتة بالبيض', 85, 'dishes/tajine-kefta', 34], ['Tajine poulet citron', 'Lemon chicken tagine', 'طاجين دجاج بالحامض', 95, 'dishes/tajine-poulet', 17],
+        ['Couscous végétarien', 'Vegetable couscous', 'كسكس بالخضر', 65, 'dishes/couscous-legumes', 15], ['Brochettes de poulet', 'Chicken skewers', 'أسياخ دجاج', 78, 'dishes/brochettes-poulet', 14], ['Pastilla au poulet', 'Chicken pastilla', 'بسطيلة بالدجاج', 90, 'dishes/pastilla-poulet', 10]],
+      entree: [['Salade marocaine', 'Moroccan salad', 'سلطة مغربية', 32, 'dishes/salade-marocaine', 6], ['Harira', 'Harira soup', 'حريرة', 22, 'dishes/harira', 5]],
+      doux: [['Msemen beurre & miel', 'Msemen with butter and honey', 'مسمن بالزبدة والعسل', 12, 'dishes/msemen', 7], ['Baghrir', 'Baghrir pancakes', 'بغرير', 15, 'dishes/baghrir', 4], ['Crème brûlée', 'Crème brûlée', 'كريم بروليه', 38, 'dishes/creme-brulee', 3]],
+      boisson: [['Thé à la menthe', 'Mint tea', 'أتاي بالنعناع', 12, 'dishes/mint-tea', 9], ['Orange pressée', 'Fresh orange juice', 'عصير برتقال', 18, 'dishes/orange-juice', 5], ['Café noir', 'Black coffee', 'قهوة سوداء', 14, 'dishes/espresso', 5]],
+    },
+    maisonMansour: { tout: [['Foulard en soie', 'Silk scarf', 'وشاح حرير', 180, 'retail-photos/foulard', 26], ['Huile d’argan', 'Argan oil', 'زيت أركان', 120, 'retail-photos/argan', 24], ['Coussin tissé', 'Woven cushion', 'وسادة منسوجة', 240, 'retail-photos/coussin', 20],
+      ['Babouches en cuir', 'Leather babouches', 'بلغة جلدية', 450, 'retail-photos/babouche', 12], ['Théière argentée', 'Silver teapot', 'براد فضي', 680, 'retail-photos/theiere', 4], ['Lampe artisanale', 'Handmade lamp', 'مصباح تقليدي', 920, 'retail-photos/lampe', 2], ['Caftan brodé', 'Embroidered caftan', 'قفطان مطرز', 1890, 'retail-photos/caftan', 1]] },
+    spaBahia: { tout: [['Hammam traditionnel', 'Traditional hammam', 'حمام تقليدي', 350, '', 30], ['Gommage corps', 'Body scrub', 'تقشير الجسم', 400, '', 18], ['Massage relaxant 60 min', 'Relaxing massage, 60 min', 'تدليك استرخاء 60 دقيقة', 550, '', 18], ['Soin du visage', 'Facial', 'عناية بالوجه', 650, '', 10], ['Modelage pieds', 'Foot massage', 'تدليك القدمين', 280, '', 14], ['Forfait Argan', 'Argan package', 'باقة أركان', 850, '', 5]] },
   };
+  const CREW = { cafeAtlas: [['Fatima Khalki', 36], ['Hamid Jelloul', 29], ['Sofia Belkadi', 21], ['Youssef Amrani', 14]], maisonMansour: [['Karima Idrissi', 48], ['Aicha Benali', 30], ['Rania Tazi', 22]], spaBahia: [['Nour El Hassan', 44], ['Salma Benkirane', 34], ['Yasmine Bouchikhi', 22]] };
+  /* L'heure des ventes, de 7 h à minuit : midi et le soir au restaurant. */
+  const FLOW = { cafeAtlas: [2, 5, 5, 4, 5, 10, 12, 8, 4, 4, 5, 5, 8, 11, 8, 4, 2, 1], maisonMansour: [0, 0, 2, 6, 10, 9, 5, 5, 7, 10, 13, 13, 10, 6, 3, 1, 0, 0], spaBahia: [0, 1, 4, 10, 12, 9, 6, 9, 13, 12, 9, 7, 5, 3, 1, 0, 0, 0] };
+  const WAYS = { cafeAtlas: [['dining', 50], ['takeaway', 19], ['delivery', 14], ['orderpro', 17]], maisonMansour: [['counter', 72], ['delivery', 16], ['cheque', 12]], spaBahia: [['onsite', 100]] };
+  const REGULARS = ['Karim B.', 'Sara L.', 'Youssef A.', 'Nawal K.', 'Hassan J.', 'Imane M.', 'Mehdi R.', 'Lina S.', 'Yasmine H.', 'Omar F.'];
+  const LANGS = { fr: 0, en: 1, ar: 2 };
   function demoLang() {
     let l = 'fr';
     try { l = (window.KiwiI18n && window.KiwiI18n.getLang && window.KiwiI18n.getLang()) || 'fr'; } catch (_) {}
-    return DEMO_DISHES[l] ? l : 'fr';
+    return l in LANGS ? l : 'fr';
   }
-  function demoDishNames() { return DEMO_DISHES[demoLang()]; }
+  /* Le même jour donne toujours les mêmes tickets. */
+  function dice(seed) { let t = seed >>> 0; return () => { t = (t + 0x6D2B79F5) >>> 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r; return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
+  function draw(list, at, roll) { let q = roll * list.reduce((n, x) => n + x[at], 0); for (const x of list) { q -= x[at]; if (q < 0) return x; } return list[list.length - 1]; }
+  function basket(venue, hour, away, roll) {
+    const card = CARD[venue], put = new Map(), add = (x) => put.set(x, (put.get(x) || 0) + 1);
+    if (card.tout) { add(draw(card.tout, 5, roll())); if (roll() < .22) add(draw(card.tout, 5, roll())); return [...put]; }
+    const meal = (hour >= 11 && hour < 15) || (hour >= 19 && hour < 23), covers = 1 + Math.floor(roll() * (away ? 1.7 : meal ? 2.7 : 2.2));
+    for (let c = 0; c < covers; c++) {
+      if (meal) { add(draw(card.plat, 5, roll())); if (roll() < .3) add(draw(card.entree, 5, roll())); if (roll() < .18) add(draw(card.doux, 5, roll())); } else { add(draw(card.doux, 5, roll())); if (roll() < .3) add(draw(card.plat, 5, roll())); }
+      if (roll() < .85) add(draw(card.boisson, 5, roll()));
+    }
+    return [...put];
+  }
   function getDaySales(day) {
     const venue = demoVenue(), context = dayContext(day);
     if (!venue || !context) return [];
     const { from, to } = context, target = TARGETS[venue];
-    /* La langue entre dans la clé : les plats de démo sont nommés dans la
-       langue de l'écran, et changer de langue doit relire le grand livre. */
+    /* La langue entre dans la clé : les articles sont nommés dans la langue de
+       l'écran, et changer de langue doit relire le grand livre. */
     const key = venue + ':' + context.day + ':' + from + ':' + to + ':' + demoLang();
     if (!ledgerCache.has(key)) {
-      // Each business day gets its own deterministic volume (about ±9 %), so
-      // "vs yesterday" reads like a real week instead of a flat 0 %.
-      let seed = Array.from(context.day).reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
-      seed = Math.imul(seed ^ (seed >>> 16), 0x45d9f3b) >>> 0; seed = (seed ^ (seed >>> 16)) >>> 0;
-      const swing = ((seed % 1000) / 1000 - 0.5) * 0.18, txSwing = (((seed >>> 10) % 1000) / 1000 - 0.5) * 0.12;
-      const count = Math.max(1, Math.round(target.tx * (1 + txSwing)));
-      const rows = [], cents = Math.round(target.revenue * (1 + swing) * 100);
-      const names = demoDishNames();
-      const weights = Array.from({length:count}, (_, i) => 1 + (i * 37 % 9));
-      const weightTotal = weights.reduce((sum, value) => sum + value, 0);
-      let used = 0;
+      /* Chaque jour a son propre nombre de tickets (environ ±6 %) et ses propres
+         tickets : « vs hier » se lit comme une vraie semaine. */
+      const roll = dice(Array.from(context.day + venue).reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261)), at = LANGS[demoLang()];
+      const count = Math.max(1, Math.round(target.tx * (1 + (roll() - 0.5) * 0.12))), flow = FLOW[venue], all = flow.reduce((n, x) => n + x, 0), rows = [];
       for (let i = 0; i < count; i++) {
-        const next = used + weights[i];
-        const amount = (Math.floor(cents * next / weightTotal) - Math.floor(cents * used / weightTotal)) / 100;
-        used = next;
-        // Service hours 07:00 to 01:00, busier at lunch and dinner, never at 4 am.
-        const x = (i + 0.5) / count, shaped = x + 0.06 * Math.sin(4 * Math.PI * x);
-        const ts = from + 2 * 3600000 + Math.floor((to - from - 6 * 3600000) * shaped);
-        const method = i % 4 === 0 ? 'cash' : i % 4 === 1 ? 'wallet' : 'card';
-        const line = { name: names[i % names.length], qty: 1, total: amount, price: amount, cat: 'demo' };
-        rows.push({ id: 'DEMO-' + context.day + '-' + (i + 1), ref: 'D-' + (i + 1), ts,
-          amount, method, tip: 0, table: String(i % 12 + 1), staff: 'Yassir K.',
-          customer: 'Client ' + (i % 25 + 1), lines: [line] });
+        // Service hours 07:00 to 01:00, never at 4 am.
+        let q = (i + 0.5) / count * all, h = 0;
+        while (h < flow.length - 1 && q >= flow[h]) q -= flow[h++];
+        const ts = from + Math.floor((2 + h + q / flow[h]) * 3600000), hour = (7 + h) % 24, way = draw(WAYS[venue], 1, roll())[0], seated = way === 'dining' || way === 'orderpro';
+        const lines = basket(venue, hour, !seated, roll).map(([x, qty]) => ({ name: x[at], qty, total: x[3] * qty, price: x[3], cat: 'demo', photo: x[4] }));
+        const method = way === 'cheque' ? 'cheque' : i % 4 === 0 ? 'cash' : i % 4 === 1 ? 'wallet' : 'card', known = roll() < target.regularsRatio;
+        rows.push({ id: 'DEMO-' + context.day + '-' + (i + 1), ref: 'D-' + (i + 1), ts, amount: lines.reduce((n, l) => n + l.total, 0), method, tip: 0, channel: way,
+          table: venue === 'cafeAtlas' && seated ? String(1 + Math.floor(roll() * 12)) : null, staff: draw(CREW[venue], 1, roll())[0], known,
+          customer: known ? REGULARS[Math.floor(roll() * REGULARS.length)] : 'Client ' + (i % 25 + 1), lines });
       }
       ledgerCache.set(key, rows);
-      if (ledgerCache.size > 64) ledgerCache.delete(ledgerCache.keys().next().value);
+      if (ledgerCache.size > 200) ledgerCache.delete(ledgerCache.keys().next().value);
     }
     return ledgerCache.get(key).filter(row => row.ts <= Date.now()).map(row => ({...row, lines: row.lines.map(line => ({...line}))}));
   }

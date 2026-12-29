@@ -6,6 +6,8 @@
 // The calendar reads exactly the days that were chosen, and the code screen types into the shipped
 // field without ever showing a digit.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
 import { harness, sleep } from './surface-matrix-lib.mjs';
 import { openStore } from './page-template-lib.mjs';
 
@@ -14,7 +16,7 @@ const cents = (v) => Math.round(v * 100) / 100;
 const read = (page) => page.evaluate(() => {
   const n = (t) => parseFloat(String(t).replace(/[^\d,.-]/g, '').replace(',', '.')), c = window.KiwiDateRange.home().chart, C = window.KiwiHomeChannels.read(), S = window.KiwiSkyHome.data;
   return { shown: n(document.querySelector('.sk-num').getAttribute('aria-label')), value: c.value, bars: S.a.reduce((x, y) => x + y, 0), channels: C.total, known: C.known, chips: [...document.querySelectorAll('.sk-ch b')].map((b) => n(b.textContent)),
-    rings: [...document.querySelectorAll('.vexel-ring-item strong')].map((b) => n(b.textContent)), sky: document.documentElement.dataset.sky };
+    books: window.KiwiHomeChannels.read().list.map((c) => Math.round(window.KiwiHomeChannels.rows(...window.KiwiDateRange.bounds()).filter((x) => x.channel === c.id).reduce((q, x) => q + x.amount, 0))), sky: document.documentElement.dataset.sky };
 });
 /* the small things: a ring, an outline, a circle that is not round, a word cut in two */
 const flaws = (page) => page.evaluate(() => {
@@ -39,7 +41,7 @@ try {
       assert.ok(Math.abs(r.bars - r.value) < 1.01 || range === 'aujourdhui', 'the bars add up to it (' + r.bars + ' / ' + r.value + ')');
       assert.equal(r.known, true); assert.ok(Math.abs(r.channels - r.value) < .02, 'the channels share exactly that amount');
       assert.ok(Math.abs(r.chips.reduce((a, b) => a + b, 0) - r.value) <= r.chips.length, 'the chips add up to it, rounded to the dirham');
-      if (range !== 'hier') assert.deepEqual(r.chips, r.rings, 'the chips say what the rings say');
+      assert.deepEqual(r.chips, r.books, 'each chip is the sum of its own tickets');
       const n = await page.evaluate(() => { const v = (e) => parseFloat(e.firstElementChild.textContent.replace(/[^\d,]/g, '').replace(',', '.')), L = (q) => [...document.querySelectorAll(q)].map(v); return { team: L('.ns-t .ns-e b'), prod: L('.ns-p>li>b'), old: [...document.querySelectorAll('.dash-standard > *')].filter((e) => e.offsetWidth && !e.matches('.sk-top,.sk-rule,.ns')).length }; });
       assert.ok(Math.abs(n.team.reduce((a, b) => a + b, 0) - r.value) <= n.team.length, 'the team shares out the very same day (' + n.team + ' / ' + r.value + ')');
       assert.ok(n.prod.length && n.prod.reduce((a, b) => a + b, 0) <= r.value + n.prod.length, 'the best sellers never exceed it'); assert.equal(n.old, 0, 'no shipped block shows on the new sheet');
@@ -68,9 +70,10 @@ try {
     await page.evaluate(() => document.querySelector('.sk-pad [data-k=x]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))); await sleep(60); assert.equal(await page.$$eval('.kiwi-pin-cell.is-filled', (L) => L.length), 2, 'the erase key takes one back');
     t.step('the door opens on the home page'); await press(); await press(); await page.waitForFunction(() => document.documentElement.classList.contains('sk-ready') && !document.querySelector('.kiwi-lock'), { timeout: 12000 }); assert.equal((await read(page)).sky, 'home');
   });
-  await h.S.run('a real shop', async (t) => {
-    const { ctx, page } = await openStore(h, 'cafe', { data: { storage: { kiwiSky: '1', kiwiDemos: '0' } } }).catch(() => ({}));
-    if (!ctx) return; t.defer(() => ctx.close());
-    t.step('the preview cannot be switched on outside the local demo'); assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-sky')), false);
+  await h.S.run('online, no link and no setting can switch it on', async () => {
+    const page = fs.readFileSync(new URL('../dashboard.html', import.meta.url), 'utf8'), code = page.split('<script>').find((x) => x.includes('var demosAllowed')).split('</script>')[0];
+    const on = (hostname) => { const at = {}, cls = new Set(), root = { setAttribute: (k, v) => { at[k] = v; }, getAttribute: (k) => at[k], classList: { add: (x) => cls.add(x), contains: (x) => cls.has(x), remove() {} } }, kept = { kiwiSky: '1' };
+      vm.runInNewContext(code, { document: { documentElement: root, querySelectorAll: () => [], querySelector: () => null, addEventListener() {} }, location: { protocol: 'https:', hostname, search: '?sky=1', pathname: '/dashboard.html' }, localStorage: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; }, removeItem: (k) => { delete kept[k]; } }, URLSearchParams, Date, window: {}, matchMedia: () => ({ matches: false }), navigator: { language: 'fr' } }); return 'data-sky' in at; };
+    assert.equal(on('localhost'), true, 'the check itself sees it on'); for (const host of ['kiwi-os.com', 'kiwi-maroc.pages.dev', 'www.kiwi-os.com']) assert.equal(on(host), false, host);
   });
 } finally { await h.close(); await h.S.finish(); }

@@ -199,8 +199,8 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
   }
 
   /* Le tableau de bord du propriétaire : session ouverte, code tapé à chaque ouverture, comme en vrai. */
-  async function dashboard(t, view = 'desktop', { lang = 'fr', nav = '', who = 'owner' } = {}) {
-    const d = await device(t, view, lang, [ownerCookie]);
+  async function dashboard(t, view = 'desktop', { lang = 'fr', nav = '', who = 'owner', storage = {} } = {}) {
+    const d = await device(t, view, lang, [ownerCookie], storage);
     const locked = () => { const l = document.querySelector('[data-kiwi-lock]'); return !l || l.classList.contains('is-unlocking') || getComputedStyle(l).display === 'none'; };
     d.nav = async (id) => { await page0(id); if (!(await d.until((x) => window.Kiwi && window.Kiwi.activePage === x, id))) throw new Error('la page « ' + id + ' » ne s’est pas ouverte'); await sleep(700); };
     const page0 = (id) => d.page.evaluate((x) => { const el = document.querySelector(`[data-nav="${x}"]`); if (el) el.click(); else window.Kiwi.handlers.nav?.(null, x); }, id);

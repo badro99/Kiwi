@@ -268,6 +268,25 @@
     setTimeout(() => K.toast(L.cheque, { type: 'warning', duration: 12000, desc: L.chequeDesc, action: { label: L.chequeGo, onClick: () => { const h = K.handlers['nav-cheques']; if (h) h(null, 'cheque:' + id); } } }), 400);
   }
 
+  /* Ce qu'il faut rendre, dit avant de toucher « Oui » : c'est la question de tout commerçant. */
+  function tell(f) {
+    const L = str();
+    const give = [f.taken.length ? (f.taken.length === 1 && L.back[f.taken[0].method]) || L.back.other : '', f.credit ? L.back.credit : '', f.platform ? L.back.platform : ''].filter(Boolean).join(' ') || L.back.none;
+    return [f.booked ? L.out(`\u2066${money(f.booked)} MAD\u2069`) : L.logged, f.items.length ? (TILL_STOCK.test(trade()) ? L.stockTill : L.stock) : '', give, f.giftCard ? L.cardOff : ''].filter(Boolean).join(' ');
+  }
+  /* Une annulation demandée hors du tiroir (assets/sky/orders.js) : même serveur, mêmes refus, mêmes suites. */
+  function cancelSale(key) {
+    const sale = find(key), L = str();
+    if (!sale || !cancellable(sale)) return Promise.reject({ text: L.err.generic, final: false });
+    return post(sale).then((done) => { apply(sale); K.toast(L.done, { type: 'success' }); if (Array.isArray(done.cheques) && done.cheques.length) offerCheque(done.cheques); return done; },
+      (e) => { const k = ERR[e && e.code] || 'generic'; throw { text: L.err[k], final: FINAL.test(k) }; });
+  }
+  function sendReceipt(sale) {
+    const L = str();
+    window.open('https://wa.me/?text=' + encodeURIComponent(receiptText(sale, facts(sale))), '_blank', 'noopener');
+    K.toast(L.sent, { type: 'info', desc: L.sentDesc });
+  }
+
   function open(sale) {
     const L = str(), v = view(sale), f = v.f;
     let refused = '';   // un refus définitif du serveur remplace la question : la fiche ne repropose plus d'annuler
@@ -277,9 +296,7 @@
     const box = K.drawer({ title: v.title, subtitle: v.subtitle, width: 460, body: `<div data-sale-sheet="${esc(sale.cursor || '')}">${v.body}</div>`, foot: foot() });
     const root = box.el, bar = root.querySelector('.kiwi-drawer-foot');
     let busy = false;
-    /* Ce qu'il faut rendre, dit avant de toucher « Oui » : c'est la question de tout commerçant. */
-    const give = [f.taken.length ? (f.taken.length === 1 && L.back[f.taken[0].method]) || L.back.other : '', f.credit ? L.back.credit : '', f.platform ? L.back.platform : ''].filter(Boolean).join(' ') || L.back.none;
-    const told = [f.booked ? L.out(`\u2066${money(f.booked)} MAD\u2069`) : L.logged, f.items.length ? (TILL_STOCK.test(trade()) ? L.stockTill : L.stock) : '', give, f.giftCard ? L.cardOff : ''].filter(Boolean).join(' ');
+    const told = tell(f);
     const ask = () => {
       bar.innerHTML = `<div class="ksh-ask" role="group" aria-labelledby="ksh-q"><b id="ksh-q">${esc(L.ask)}</b><p>${esc(told)}</p>
         <p class="ksh-err" role="alert" data-ksh-err></p><div class="ksh-two"><button class="kb ghost" type="button" data-ksh-keep>${esc(L.keep)}</button><button class="kb danger" type="button" data-activation="write" data-ksh-yes>${esc(L.yes)}</button></div></div>`;
@@ -307,10 +324,7 @@
       else if (at('[data-ksh-keep]')) { bar.innerHTML = foot(); bar.querySelector('[data-ksh-cancel]')?.focus(); }
       else if (at('[data-ksh-yes]')) cancel(at('[data-ksh-yes]'));
       else if (at('[data-ksh-fix]')) { box.close(); K.saleMethod.open(sale.cursor); }
-      else if (at('[data-ksh-send]')) {
-        window.open('https://wa.me/?text=' + encodeURIComponent(receiptText(sale, f)), '_blank', 'noopener');
-        K.toast(L.sent, { type: 'info', desc: L.sentDesc });
-      }
+      else if (at('[data-ksh-send]')) sendReceipt(sale);
     });
     return box;
   }
@@ -351,5 +365,5 @@
     (document.head || document.documentElement).appendChild(css);
   })();
 
-  K.saleSheet = Object.freeze({ facts, view, clientName, cancellable, open: (key) => { const s = find(key); return s ? open(s) : null; } });
+  K.saleSheet = Object.freeze({ facts, view, clientName, cancellable, words: str, find, tell: (s) => tell(facts(s)), cancel: cancelSale, send: sendReceipt, open: (key) => { const s = find(key); return s ? open(s) : null; } });
 })();

@@ -192,7 +192,7 @@ handlers['nav-transactions'] = () => {
       : activeRange === 'hier' ? clock?.getDaySales?.(yesterday)
       : clock?.getSales?.(activeRange === 'sept' ? 7 : 30);
     return (sales || []).map(s => ({ ...s, sale:s, t: new Date(s.ts).toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit',timeZone:(globalThis.KiwiZoneLaw?.effectiveZone(window.KiwiDayReport?.timezone?.(), s.ts) || window.KiwiDayReport?.timezone?.())}),
-      simIdx:s.ts, n:s.method === 'cash' ? T.cash : s.method === 'wallet' ? 'Kiwi Wallet' : T.cards,
+      simIdx:s.ts, n:s.method === 'cash' ? T.cash : s.method === 'wallet' ? 'Kiwi Wallet' : s.method === 'cheque' ? ({ en: 'Cheque', ar: 'شيك' })[lang] || 'Chèque' : T.cards,
       mask:'', cat:s.method === 'cash' ? T.cash : s.method === 'wallet' ? T.mobile : T.cards,
       c:s.customer, amt:s.amount, status:'ok' }));
   }

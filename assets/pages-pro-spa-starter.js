@@ -901,8 +901,11 @@
    * querySelector('[data-real-tx]') therefore says nothing about which page is
    * visible. Live-Link's sales subscription used that stale node as permission
    * to call nav-transactions on every poll, pulling the owner out of Accueil. */
+  /* La page Commandes du ciel (assets/sky/orders.js) lit ici les mêmes ventes, par les mêmes calculs, et les
+     dessine elle-même : elle répond à cet événement tant qu'elle est ouverte. */
+  const skyAsk = () => { const d = { from: 0, to: 0, take: null }; try { document.dispatchEvent(new CustomEvent('kiwi-orders-ask', { detail: d })); } catch (_) {} return d.take ? d : null; };
   function transactionsOnScreen() {
-    return window.Kiwi?.activePage === 'transactions'
+    return !!skyAsk() || window.Kiwi?.activePage === 'transactions'
       && document.body.classList.contains('page-genpage')
       && !!document.querySelector('.dash-genpage [data-real-tx], .dash-genpage [data-starter-nav="transactions"]');
   }
@@ -955,7 +958,7 @@
    * (see live-link.js). Newest first, with a running total. Falls back to the
    * starter (below) when there are no sales yet. */
   function renderRealTransactions(nav, meta) {
-    ensureRtxStyles();
+    const sky = skyAsk(); ensureRtxStyles();
     const KV = window.KiwiVenue;
     const vd = KV?.getCurrentVenueData?.() || {};
     const lang = window.KiwiI18n?.getLang?.() || 'fr';
@@ -997,7 +1000,7 @@
      * au lieu de le dire. */
     const merchant = auditMerchant() || String(vd.id || vd.name || 'venue');
     const rememberedDay = String(salesDayByMerchant[merchant] || '');
-    const selectedMethods = (salesMethodsByMerchant[merchant] || []).filter(salesMethodOk);
+    const selectedMethods = sky ? [] : (salesMethodsByMerchant[merchant] || []).filter(salesMethodOk);
     const now = Date.now();
     const R = window.KiwiDayReport;
     const addDay = (day, delta) => {
@@ -1041,9 +1044,8 @@
     const dayOffset = selectedKey === todayKey ? 0
       : selectedKey === (R?.shiftDay ? R.shiftDay(todayKey, -1, merchant) : addDay(todayKey, -1)) ? 1 : -1;
     const selectedWindow = R?.dayBounds ? R.dayBounds(selectedKey, merchant) : fallbackBounds(selectedKey);
-    const lo = selectedWindow.from;
-    const hi = selectedWindow.to;
-    cancelAuditWindow = { merchant: auditMerchant(), from: lo, to: hi };
+    const lo = sky ? sky.from : selectedWindow.from, hi = sky ? sky.to : selectedWindow.to;
+    cancelAuditWindow = hi - lo > 32 * 864e5 ? null : { merchant: auditMerchant(), from: lo, to: hi };
     loadCancelAudit();
     const activity = cancelAuditMerchant === `${auditMerchant()}:${lo}:${hi}` ? cancelAudit : [];
     // Refund audit metadata enriches the existing receipt, never adds a second
@@ -1068,7 +1070,7 @@
     const financialWindow = selectedMethods.length
       ? daySales.filter((s) => salesMethodHit(s, selectedMethods))
       : daySales;
-    const selectedKind = salesKindByMerchant[auditMerchant()] || 'all';
+    const selectedKind = sky ? 'all' : salesKindByMerchant[auditMerchant()] || 'all';
     const inWindow = financialWindow.filter(s => selectedKind === 'all' ||
       (selectedKind === 'refund' ? s.kind === 'refund' || s.amount < 0 : selectedKind === 'sale' && s.kind !== 'refund' && s.amount >= 0));
     const kindButtons = [
@@ -1089,18 +1091,43 @@
     const chans = new Map(dch.channels.filter((c) => c && /^[a-z]{2,24}$/.test(String(c.id))).map((c) => ['ch-' + c.id, String(c.name || c.id)])); daySales.forEach((s) => { const k = chanKey(s); if (k && !chans.has(k) && dch.isChannel && dch.isChannel(s.channel)) chans.set(k, (dch.labelOf && dch.labelOf(s.channel)) || s.channel); }); selectedMethods.filter((m) => m.startsWith('ch-') && !chans.has(m)).forEach((m) => chans.set(m, (dch.labelOf && dch.labelOf(m.slice(3))) || m.slice(3)));
     chans.forEach((name, k) => { methodLabels[k] = name; });
     const seenMethods = daySales.filter((s) => s.kind !== 'refund').flatMap(salesMethodKeys).filter(salesMethodOk).filter((m) => !(resto && m === 'platform'));   /* Santos, 30/10 : 2 virements invisibles sous tous les filtres ; « platform » se lit par canal */
-    const methodButtons = ['all', ...new Set(['cash', 'card', 'transfer', 'cheque', 'delivery', ...seenMethods, ...selectedMethods.filter((m) => !m.startsWith('ch-'))].filter((m) => (apart || resto ? ['cash', 'card'] : ['cash', 'card', 'delivery']).includes(m) || seenMethods.includes(m) || selectedMethods.includes(m))), ...chans.keys()].map((method) => {
+    const methodIds = ['all', ...new Set(['cash', 'card', 'transfer', 'cheque', 'delivery', ...seenMethods, ...selectedMethods.filter((m) => !m.startsWith('ch-'))].filter((m) => (apart || resto ? ['cash', 'card'] : ['cash', 'card', 'delivery']).includes(m) || seenMethods.includes(m) || selectedMethods.includes(m))), ...chans.keys()];
+    const methodButtons = methodIds.map((method) => {
       const active = method === 'all' ? selectedMethods.length === 0 : selectedMethods.includes(method);
       return `<button data-activation=write role="tab" data-kpg-item class="${active ? 'on' : ''}" type="button" data-action="sales-method" data-arg="${escS(method)}" aria-pressed="${active}">${escS(methodLabels[method] || L[method] || method)}</button>`;
     }).join('');
-    const collected = financialWindow.reduce((a, s) => a + Math.max(0, Math.round(salesAmountFor(s, selectedMethods) * 100)), 0) / 100;
-    const returned = financialWindow.reduce((a, s) => a + Math.max(0, -Math.round(salesAmountFor(s, selectedMethods) * 100)), 0) / 100;
-    const total = Math.round((collected - returned) * 100) / 100;
-    /* Un ticket réglé entièrement par avoir vaut 0 MAD encaissé, mais c'est une
-       vente : la liste le montre, l'en-tête doit le compter. Un ticket offert à
-       0 MAD (restaurant) reste hors du compte, comme avant. */
-    const count = financialWindow.filter((s) => s.kind !== 'refund' && (Number(s.amount) > 0
-      || (Number(s.amount) === 0 && /^(credit|avoir|delivery|livraison)/i.test(String(s.method || ''))))).length; const receivable = financialWindow.reduce((a, s) => a + (s.kind === 'refund' ? 0 : (Array.isArray(s.paymentParts) ? s.paymentParts : []).reduce((b, p) => b + (p && /^(delivery|livraison)$/i.test(String(p.method || p.m || '')) && (!selectedMethods.length || selectedMethods.includes('delivery')) ? Math.max(0, Math.round(Number(p.amountCents) || 0)) : 0), 0)), 0) / 100;   /* une livraison n'est pas encaissée : elle se lit à part, « à recevoir » */
+    /* Encaissé, rendu, net, compte et livraisons à recevoir d'une liste de ventes, sous un filtre de paiement. */
+    const sums = (list, chosen) => {
+      const collected = list.reduce((a, s) => a + Math.max(0, Math.round(salesAmountFor(s, chosen) * 100)), 0) / 100;
+      const returned = list.reduce((a, s) => a + Math.max(0, -Math.round(salesAmountFor(s, chosen) * 100)), 0) / 100;
+      /* Un ticket réglé entièrement par avoir vaut 0 MAD encaissé, mais c'est une
+         vente : la liste le montre, l'en-tête doit le compter. Un ticket offert à
+         0 MAD (restaurant) reste hors du compte, comme avant. */
+      const count = list.filter((s) => s.kind !== 'refund' && (Number(s.amount) > 0
+        || (Number(s.amount) === 0 && /^(credit|avoir|delivery|livraison)/i.test(String(s.method || ''))))).length;
+      const receivable = list.reduce((a, s) => a + (s.kind === 'refund' ? 0 : (Array.isArray(s.paymentParts) ? s.paymentParts : []).reduce((b, p) => b + (p && /^(delivery|livraison)$/i.test(String(p.method || p.m || '')) && (!chosen.length || chosen.includes('delivery')) ? Math.max(0, Math.round(Number(p.amountCents) || 0)) : 0), 0)), 0) / 100;   /* une livraison n'est pas encaissée : elle se lit à part, « à recevoir » */
+      return { collected, returned, total: Math.round((collected - returned) * 100) / 100, count, receivable };
+    };
+    const activityText = (v) => {
+      const detail = (v.lines || []).map(l => `${Number(l.qty) || 1} × ${l.name || 'Article'}`).join(' · ') || v.label || 'Vente';
+      const label = v.kind === 'takeout-handover' ? T({ fr: 'Commande remise au client', en: 'Order handed to customer', ar: 'سُلِّم الطلب إلى العميل' })
+        : v.kind === 'closure' ? T({ fr: 'Table fermée / remise à zéro', en: 'Table closed / reset', ar: 'إغلاق / إعادة ضبط الطاولة' })
+        : v.kind === 'order-cancel' ? T({ fr: 'Commande annulée', en: 'Order cancelled', ar: 'طلب ملغى' })
+        : v.kind === 'item-void' ? T({ fr: 'Article annulé après envoi en cuisine', en: 'Item cancelled after kitchen send', ar: 'صنف أُلغي بعد إرساله إلى المطبخ' })
+        : v.kind === 'restore' ? T({ fr: 'Vente rétablie', en: 'Sale restored', ar: 'استعادة البيع' }) : T({ fr: 'Vente annulée', en: 'Sale voided', ar: 'بيع ملغى' });
+      const who = v.actor || v.actorId || T({ fr: 'Identité non enregistrée', en: 'Identity not recorded', ar: 'الهوية غير مسجلة' });
+      const cashNote = ['closure', 'takeout-handover', 'order-cancel', 'item-void'].includes(v.kind) ? T({ fr: 'Sans mouvement d’argent', en: 'No cash movement', ar: 'بدون حركة مالية' }) : T({ fr: 'Correction de vente, pas un remboursement', en: 'Sale correction, not a refund', ar: 'تصحيح بيع، وليس استردادًا' });
+      const source = v.source === 'caisse' ? T({ fr: 'Caisse', en: 'Till', ar: 'الصندوق' }) : v.source || '';
+      const orderValue = ['closure', 'takeout-handover'].includes(v.kind) ? v.orderAmountCents : v.amountCents;
+      const refs = ['closure', 'takeout-handover'].includes(v.kind)
+        ? (v.kind === 'takeout-handover' ? `${T({ fr: 'Commande', en: 'Order', ar: 'الطلب' })} ${(v.orders || []).map(o => '#' + o.number).join(', ')}` : `${T({ fr: 'Table', en: 'Table', ar: 'طاولة' })} ${v.tableNo || '?'} · ${(v.orders || []).map(o => '#' + o.number).join(', ')}`)
+        : v.kind === 'item-void' ? (v.tableNo ? `${T({ fr: 'Table', en: 'Table', ar: 'طاولة' })} ${v.tableNo}` : T({ fr: 'À emporter', en: 'Takeaway', ar: 'للأخذ' })) + (v.note === 'pending' ? ' · ' + T({ fr: 'en attente de la cuisine', en: 'awaiting the kitchen', ar: 'بانتظار المطبخ' }) : '')
+        : v.ref || v.originalRef || v.saleId;
+      return { detail, label, who, cashNote, source, orderValue, refs };
+    };
+    if (sky) return sky.take({ rows: daySales, events: activity.filter((v) => v.kind !== 'refund' && v.ts >= lo && v.ts < hi), refundedOf, methods: methodIds.slice(1).map((id) => ({ id, label: methodLabels[id] || L[id] || id })), labels: L, sums,
+      hit: salesMethodHit, amountOf: salesAmountFor, keysOf: salesMethodKeys, textOf: activityText, soldWhat, clientOf: (s) => window.Kiwi.saleSheet?.clientName?.(s) || '', zone, loading: cancelAuditLoading, failed: cancelAuditError, whole: !!cancelAuditWindow, past: !!window.KiwiEnv?.isReal?.() });
+    const { collected, returned, total, count, receivable } = sums(financialWindow, selectedMethods);
     const rowClock = inWindow.length ? new (globalThis.KiwiZoneLaw?.DateTimeFormat || Intl.DateTimeFormat)(lang === 'ar' ? 'ar-MA-u-nu-latn' : lang, { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : null;
     const rows = inWindow.slice().sort((a, b) => (+b.ts || 0) - (+a.ts || 0)).map((s, i) => {
       const isRefund = s.kind === 'refund' || Number(s.amount) < 0;
@@ -1176,20 +1203,7 @@
     const renderActivityRows = (sourceRows) => sourceRows.map((v) => {
       const d = new Date(v.ts || Date.now());
       const when = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-      const detail = (v.lines || []).map(l => `${Number(l.qty) || 1} × ${l.name || 'Article'}`).join(' · ') || v.label || 'Vente';
-      const label = v.kind === 'takeout-handover' ? T({ fr: 'Commande remise au client', en: 'Order handed to customer', ar: 'سُلِّم الطلب إلى العميل' })
-        : v.kind === 'closure' ? T({ fr: 'Table fermée / remise à zéro', en: 'Table closed / reset', ar: 'إغلاق / إعادة ضبط الطاولة' })
-        : v.kind === 'order-cancel' ? T({ fr: 'Commande annulée', en: 'Order cancelled', ar: 'طلب ملغى' })
-        : v.kind === 'item-void' ? T({ fr: 'Article annulé après envoi en cuisine', en: 'Item cancelled after kitchen send', ar: 'صنف أُلغي بعد إرساله إلى المطبخ' })
-        : v.kind === 'restore' ? T({ fr: 'Vente rétablie', en: 'Sale restored', ar: 'استعادة البيع' }) : T({ fr: 'Vente annulée', en: 'Sale voided', ar: 'بيع ملغى' });
-      const who = v.actor || v.actorId || T({ fr: 'Identité non enregistrée', en: 'Identity not recorded', ar: 'الهوية غير مسجلة' });
-      const cashNote = ['closure', 'takeout-handover', 'order-cancel', 'item-void'].includes(v.kind) ? T({ fr: 'Sans mouvement d’argent', en: 'No cash movement', ar: 'بدون حركة مالية' }) : T({ fr: 'Correction de vente, pas un remboursement', en: 'Sale correction, not a refund', ar: 'تصحيح بيع، وليس استردادًا' });
-      const source = v.source === 'caisse' ? T({ fr: 'Caisse', en: 'Till', ar: 'الصندوق' }) : v.source || '';
-      const orderValue = ['closure', 'takeout-handover'].includes(v.kind) ? v.orderAmountCents : v.amountCents;
-      const refs = ['closure', 'takeout-handover'].includes(v.kind)
-        ? (v.kind === 'takeout-handover' ? `${T({ fr: 'Commande', en: 'Order', ar: 'الطلب' })} ${(v.orders || []).map(o => '#' + o.number).join(', ')}` : `${T({ fr: 'Table', en: 'Table', ar: 'طاولة' })} ${v.tableNo || '?'} · ${(v.orders || []).map(o => '#' + o.number).join(', ')}`)
-        : v.kind === 'item-void' ? (v.tableNo ? `${T({ fr: 'Table', en: 'Table', ar: 'طاولة' })} ${v.tableNo}` : T({ fr: 'À emporter', en: 'Takeaway', ar: 'للأخذ' })) + (v.note === 'pending' ? ' · ' + T({ fr: 'en attente de la cuisine', en: 'awaiting the kitchen', ar: 'بانتظار المطبخ' }) : '')
-        : v.ref || v.originalRef || v.saleId;
+      const { detail, label, who, cashNote, source, orderValue, refs } = activityText(v);
       return `<div class="rtx-activity-row"><span class="rtx-t">${escS(when)}</span><div><div class="rtx-identity"><span class="rtx-activity-tag">${escS(label)}</span><strong>${escS(refs)}</strong></div><div class="rtx-source">${escS(who)}${source ? ' · ' + escS(source) : ''}</div><details class="rtx-detail"><summary>${escS(T({ fr: 'Voir les détails', en: 'View details', ar: 'عرض التفاصيل' }))}</summary><p>${escS(detail)}</p><p>${escS(v.reason || '')} · ${escS(d.toLocaleString(lang))}</p><p>${escS(v.sessionId || v.saleId || '')}</p>${v.detailsTruncated ? `<p>${escS(T({ fr: 'Détail partiel (250 commandes maximum)', en: 'Partial detail (250 orders maximum)', ar: 'تفاصيل جزئية (250 طلبًا كحد أقصى)' }))}</p>` : ''}</details></div><div class="rtx-activity-value">${fmt(orderValue / 100)} MAD<small>${escS(cashNote)}</small></div></div>`;
     }).join('');
     const voidRows = renderActivityRows(voids.filter(v => v.kind !== 'takeout-handover'));

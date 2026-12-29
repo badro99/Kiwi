@@ -30,6 +30,7 @@ function fanOut(id) {
     const rest = all.filter(fn => !first(fn));
     const step = () => {
       if (mine !== turn) return;
+      if (document.documentElement.dataset.sky === 'page') { setTimeout(step, 400); return; }   // une autre page est ouverte : l'accueil attend qu'on y revienne
       const t = performance.now();
       while (rest.length && performance.now() - t < 5) call(rest.shift());
       if (rest.length) requestAnimationFrame(() => setTimeout(step, 0));

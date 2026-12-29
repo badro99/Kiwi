@@ -290,10 +290,10 @@ function buildLiveFeed(venue) {
     const rows = window.KiwiDemoClock?.getDaySales?.() || [];
     const fmt = n => (window.KiwiNumber?.format(n, {minimumFractionDigits:2, maximumFractionDigits:2}) ?? n.toLocaleString(document.documentElement?.lang === 'en' ? 'en-GB' : 'fr-FR', {minimumFractionDigits:2, maximumFractionDigits:2}));
     return rows.slice(-10).reverse().map((sale, slot) => ({
-      method:sale.method === 'card' ? 'visa' : sale.method === 'wallet' ? 'qr' : 'cash',
-      primary:sale.method === 'card' ? 'Visa' : sale.method === 'wallet' ? 'Kiwi Wallet QR' : ({en:'Cash',ar:'نقداً'}[(window.KiwiI18n?.getLang?.() || 'fr')] || 'Espèces'),
+      method:sale.method === 'card' ? 'visa' : sale.method === 'wallet' ? 'qr' : sale.method === 'cheque' ? 'cheque' : 'cash',
+      primary:sale.method === 'card' ? 'Visa' : sale.method === 'wallet' ? 'Kiwi Wallet QR' : sale.method === 'cheque' ? ({en:'Cheque',ar:'شيك'}[(window.KiwiI18n?.getLang?.() || 'fr')] || 'Chèque') : ({en:'Cash',ar:'نقداً'}[(window.KiwiI18n?.getLang?.() || 'fr')] || 'Espèces'),
       sub:'', flag:'ma', customer:sale.customer, table:sale.table,
-      ctx:sale.customer + ' · T' + sale.table,
+      ctx:sale.customer + (sale.table ? ' · T' + sale.table : ''),
       amt:fmt(sale.amount), amtRaw:sale.amount, neg:false, receiptNo:sale.ref,
       server:sale.staff, covers:1, serviceMinutes:0,
       items:sale.lines.map(line => ({n:line.name, name:line.name, q:line.qty, qty:line.qty, p:line.price, price:line.price, total:line.total})),
