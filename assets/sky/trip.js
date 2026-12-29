@@ -7,18 +7,20 @@
  *
  * PREVIEW (owner, 29 Dec 2026: « make only the dashboard, with all the buttons
  * clickable [...] but they lead to 404 »): every destination opens the 404 page
- * below. It only listens under <html data-sky>, which only ?sky=1 sets. */
+ * below. It only listens in the local demo (html.kiwi-local-demo) with ?sky=1:
+ * a real shop can never be sent to a 404 by a link. */
 (function () {
   'use strict';
   const root = document.documentElement, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion: reduce)');
-  if (!root.hasAttribute('data-sky') || root.classList.contains('kiwi-native')) return;
+  if (!root.hasAttribute('data-sky') || !root.classList.contains('kiwi-local-demo') || root.classList.contains('kiwi-native')) return;
   const W = {
     fr: { t: 'Cette page n’est pas encore construite.', s: 'Vous êtes au bon endroit. C’est ici qu’elle ouvrira.', b: 'Retour à l’accueil', order: 'Commande' },
     en: { t: 'This page is not built yet.', s: 'You are in the right place. This is where it will open.', b: 'Back to the home page', order: 'Order' },
     ar: { t: 'هذه الصفحة لم تُبنَ بعد.', s: 'أنت في المكان الصحيح. هنا ستفتح.', b: 'العودة إلى الرئيسية', order: 'طلب' }
   }, w = (k) => (W[root.lang] || W.fr)[k];
   /* what works on the home page itself and never leaves it */
-  const STAY = '[data-sk],[data-m],[data-action="date-range"],[data-action="open-date-picker"],[data-action="rev-compare"],[data-action="toggle-theme"],[data-dash-more-toggle],[data-oppo-dismiss],.kw-hamburger,.dr-pop *,.dr-popover *,[data-date-picker] *,[data-hai-input]';
+  /* signing out always signs out */
+  const STAY = '.merchant-logout,a[href^="/auth/"],[data-sk],[data-m],[data-action="date-range"],[data-action="open-date-picker"],[data-action="rev-compare"],[data-action="toggle-theme"],[data-dash-more-toggle],[data-oppo-dismiss],.kw-hamburger,[data-kw-tab="menu"],.dr-pop *,.dr-popover *,[data-date-picker] *,[data-hai-input]';
   let page, sheet, door, h1, tl = null, here = null, home0 = 0, fly;
   const g = () => window.gsap;
 
@@ -78,8 +80,8 @@
   function wire() {
     build(); const n = $('.sidebar nav'); if (n) { const p = document.createElement('i'); p.className = 'sk-nav'; p.setAttribute('aria-hidden', 'true'); n.prepend(p); glide(true); new MutationObserver(() => { if (!here && !$('.sidebar nav a.active')) menu($('.sidebar nav a[data-nav="accueil"]')); else if (!tl || !tl.isActive()) glide(true); }).observe(n, { childList: true, subtree: true }); }
     window.addEventListener('click', (e) => {
-      const b = e.target.closest && e.target.closest('.app button,.app a,.app [role="button"],.app [data-action]'); if (!b || b.closest('.sk-page') || b.matches(STAY) || b.disabled || e.metaKey || e.ctrlKey) return; e.preventDefault(); e.stopImmediatePropagation();
-      if (b.matches('[data-nav="accueil"],.kw-topbar-brand,.brand,.brand *')) { if (here) { history.state && history.state.sky ? history.back() : back(); } else { scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); window.KiwiSkyHome.again(); } return; } go(b, e);
+      const b = e.target.closest && e.target.closest('.app button,.app a,.app [role="button"],.app [data-action],.kw-tabbar button'); if (!b || b.closest('.sk-page') || b.matches(STAY) || b.disabled || e.metaKey || e.ctrlKey) return; e.preventDefault(); e.stopImmediatePropagation();
+      if (b.matches('[data-nav="accueil"],[data-kw-tab="accueil"],.kw-topbar-brand,.brand,.brand *')) { if (here) { history.state && history.state.sky ? history.back() : back(); } else { scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); window.KiwiSkyHome.again(); } return; } go(b, e);
     }, true);
     window.addEventListener('submit', (e) => { const f = e.target.closest('.hai-input'); if (f) { e.preventDefault(); e.stopImmediatePropagation(); go($('.hai-send', f), null); } }, true);
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && here) history.state && history.state.sky ? history.back() : back(); if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[role="button"]') && !e.target.matches('button,a')) { e.preventDefault(); e.stopImmediatePropagation(); e.target.click(); } }, true);

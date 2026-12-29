@@ -27,9 +27,9 @@
     if (calm.matches || o.plain || !ready && !o.force) { e.textContent = txt; return; }
     const a = [...(old || '')], b = [...txt], off = b.length - a.length, f = document.createDocumentFragment(), inn = [], out = [];
     b.forEach((c, i) => { const s = document.createElement('span'); s.className = 'sd'; const p = a[i - off]; if (old != null && p === c) s.textContent = c; else { const n = document.createElement('span'); n.textContent = c; s.append(n); inn.push(n); if (p) { const q = document.createElement('span'); q.className = 'so'; q.textContent = p; s.append(q); out.push(q); } } f.append(s); });
-    e.replaceChildren(f); const g = window.gsap;
-    g.fromTo(inn, { yPercent: o.force ? 105 : 46, opacity: 0 }, { yPercent: 0, opacity: 1, duration: o.force ? 1.05 : .55, delay: o.delay || 0, stagger: o.force ? .055 : { each: .022, from: 'end' }, ease: 'expo.out' });
-    if (out.length) g.fromTo(out, { yPercent: 0, opacity: 1 }, { yPercent: -46, opacity: 0, duration: .3, ease: 'power2.in', stagger: { each: .012, from: 'end' }, onComplete: () => out.forEach((x) => x.remove()) });
+    e.replaceChildren(f); /* on the graphics card, like the bars: a page that calculates cannot hold a digit back */
+    const up = 'cubic-bezier(.16,1,.3,1)', big = o.force; inn.forEach((n, i) => n.animate([{ transform: `translateY(${big ? 105 : 46}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: big ? 1050 : 550, delay: (o.delay || 0) * 1000 + (big ? i * 55 : (inn.length - 1 - i) * 22), easing: up, fill: 'backwards' }));
+    out.forEach((q, i) => { q.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-46%)', opacity: 0 }], { duration: 300, delay: (out.length - 1 - i) * 12, easing: 'cubic-bezier(.5,0,.9,.4)', fill: 'both' }).onfinish = () => q.remove(); });
   }
 
   /* ── the series behind the bars, read from what the home just drew ── */

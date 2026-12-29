@@ -573,31 +573,6 @@
     return out;
   }
 
-  /* Le ciel de l'accueil (assets/sky/home.js) lit les canaux ICI : mêmes livres, même
-   * répartition que les anneaux. `slice` découpe la part d'un canal sur une fenêtre. */
-  window.KiwiHomeChannels = {
-    read: function () {
-      var channels = currentChannels(), split = channelAmounts(channels), amounts = split.amounts, demo = false;
-      /* La démo partage le montant PUBLIÉ : lu à l'écran, il est faux tant que le grand chiffre compte. */
-      if (!split.partial && !Object.keys(amounts).length && !split.total) { var home = window.KiwiDateRange && window.KiwiDateRange.home(); amounts = demoChannelAmounts(channels, home && home.chart ? home.chart.value : null); demo = true; }
-      var total = channels.reduce(function (n, c) { return n + (amounts[c.id] || 0); }, 0);
-      return { demo: demo, partial: !!split.partial, known: !split.partial && Object.keys(amounts).length > 0, total: total,
-        list: channels.map(function (c) { return { id: c.id, label: c.label, amount: amounts[c.id] || 0 }; }) };
-    },
-    slice: function (id, edges) {
-      var channels = currentChannels(), ids = channels.map(function (c) { return c.id; });
-      var venue = window.KiwiVenue && window.KiwiVenue.getVenue && window.KiwiVenue.getVenue(), rows = [], refunds = [];
-      try { rows = window.KiwiSales.list(venue) || []; } catch (_) { rows = []; }
-      try { refunds = (window.KiwiRefunds && window.KiwiRefunds.list && window.KiwiRefunds.list(venue)) || []; } catch (_) { refunds = []; }
-      var from = edges[0], to = edges[edges.length - 1], inside = function (r) { var ts = +(r && r.ts) || 0; return ts >= from && ts < to; };
-      rows = rows.filter(inside);
-      return edges.slice(1).map(function (end, i) {
-        var out = window.KiwiChannelSales.breakdown(rows, ids, edges[i], end, window.KiwiTrades, activeTrade(), refunds);
-        return (out && out.amounts && out.amounts[id]) || 0;
-      });
-    }
-  };
-
   /* Poids de démonstration, un par canal du registre métier. Ils ne sont pas
    * une donnée : ils habillent le jeu de démo au même titre que « Visa 48 % »
    * dans le mix de paiement, et ne sortent jamais de ce chemin — `realSession()`
@@ -618,9 +593,9 @@
     return node ? numberFrom(node.textContent) : 0;
   }
 
-  function demoChannelAmounts(channels, known) {
+  function demoChannelAmounts(channels) {
     if (realSession()) return {};
-    var total = known == null ? periodRevenue() : known;
+    var total = periodRevenue();
     if (!(total > 0) || !channels.length) return {};
     var weights = channels.map(function (c) { return DEMO_CHANNEL_WEIGHT[c.id] || 20; });
     var sum = weights.reduce(function (a, b) { return a + b; }, 0);

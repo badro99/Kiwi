@@ -80,18 +80,23 @@
       s.buffer = b; s.connect(ctx.destination); s.start(0);
     } catch (_) {}
   }
+  /* Ouvrir la carte son fige la page (80 ms mesurés, parfois une demi-seconde). Fait au
+   * premier geste, c'était le premier clic de chaque journée qui accrochait. Chrome et ses
+   * cousins n'ont besoin d'aucun geste EN COURS pour sonner, un geste passé suffit : la carte
+   * s'ouvre alors quand plus personne ne touche la page depuis 6 s, ou au premier son.
+   * Safari (iPad, iPhone) exige le geste : rien ne change pour lui. */
+  var anyTime = !!(navigator.userAgentData && navigator.userActivation), calmTimer = 0;
+  function whenCalm() {
+    clearTimeout(calmTimer);
+    if (ctx) return;
+    calmTimer = setTimeout(function () { if (activated() && enabled()) (window.requestIdleCallback || setTimeout)(function () { build(); }); else whenCalm(); }, 6000);
+  }
   ['pointerdown', 'keydown', 'touchend'].forEach(function (type) {
     window.addEventListener(type, function once() {
-      wake();
+      if (anyTime) whenCalm(); else wake();
       if (ready()) window.removeEventListener(type, once, true);
     }, true);
   });
-
-  /* Ouvrir la carte son fige la page 80 ms : fait au premier clic, c'était le premier
-   * clic de chaque journée qui accrochait. On la prépare d'avance, muette, quand la
-   * page n'a plus rien à faire ; le geste n'a plus qu'à la réveiller. */
-  function early() { if (!ctx && enabled()) build(); }
-  if (typeof window.requestIdleCallback === 'function') window.addEventListener('load', function () { setTimeout(function () { window.requestIdleCallback(early, { timeout: 8000 }); }, 2500); }, { once: true });
 
   /* Une pièce : les partiels d'un disque de métal (rapports inharmoniques),
    * chacun avec sa propre chute, très courte : ça tinte, ça ne sonne pas. */

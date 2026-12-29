@@ -13,19 +13,26 @@ window.KiwiSkyBars = function (host, ruler, onHot) {
   function build(n) {
     N = n; host.textContent = ''; ruler.textContent = ''; host.style.setProperty('--n', n);
     cols = Array.from({ length: n }, () => { const c = el('sb-c', host); return { c, b: el('sb-b', c), a: el('sb-a', c), vb: 0, va: 0, r: ruler.appendChild(document.createElement('span')) }; });
-    window.gsap.set(cols.flatMap((k) => [k.a, k.b]), { yPercent: 102 });
+    cols.forEach((k) => [k.a, k.b].forEach((e) => { e._y = 102; e.style.transform = T(102); }));
+  }
+  /* GSAP's elastic curves, handed to the browser as a list of points: the movement
+   * then runs on the graphics card and goes on gliding while the page calculates. */
+  const curve = (n) => { const f = window.gsap.parseEase(n), k = 44; return 'linear(' + Array.from({ length: k + 1 }, (_, i) => f(i / k).toFixed(4)).join(',') + ')'; };
+  let SOFT = null, FULL = null; const T = (y) => `translateY(${y.toFixed(2)}%)`;
+  function move(e, y, ms, delay, ease, from) {
+    const live = e.getAnimations().length, y0 = from != null ? from : live ? new DOMMatrix(getComputedStyle(e).transform).m42 / (e.offsetHeight || 1) * 100 : e._y; e.getAnimations().forEach((a) => a.cancel()); e._y = y; e.style.transform = T(y); if (!ms || calm.matches || y0 === y) return;
+    e.animate([{ transform: T(y0) }, { transform: T(y) }], { duration: ms, delay, easing: ease, fill: 'backwards' });
   }
   function draw(d, o = {}) {
+    if (!SOFT) { SOFT = curve('elastic.out(1,.86)'); FULL = curve('elastic.out(1,.82)'); if (!CSS.supports('transition-timing-function', SOFT)) SOFT = FULL = 'cubic-bezier(.22,1.2,.36,1)'; }
     const fresh = d.a.length !== N; if (fresh) build(d.a.length); D = d;
-    const top = Math.max(1, ...d.a, ...(d.b || [0])) * 1.03, w = host.clientWidth / N, every = w < 17 ? 6 : w < 26 ? 4 : w < 46 ? 2 : 1, g = window.gsap;
+    const top = Math.max(1, ...d.a, ...(d.b || [0])) * 1.03, w = host.clientWidth / N, every = w < 17 ? 6 : w < 26 ? 4 : w < 46 ? 2 : 1;
     cols.forEach((k, i) => {
       const t = i % every ? '' : d.labels[i]; if (k.r.textContent !== t) k.r.textContent = t; k.r.classList.toggle('now', i === d.now);
-      const va = d.a[i] / top, vb = d.b ? d.b[i] / top : 0;
-      [['a', va], ['b', vb]].forEach(([n, v]) => {
+      [['a', d.a[i] / top], ['b', d.b ? d.b[i] / top : 0]].forEach(([n, v]) => {
         if (!o.replay && !fresh && Math.abs(v - k['v' + n]) < .0004) return; k['v' + n] = v; const y = v > 0 ? (1 - v) * 100 : 102;
-        if (calm.matches || o.instant) return g.set(k[n], { yPercent: y, overwrite: true });
-        if (o.replay || fresh) g.fromTo(k[n], { yPercent: 102 }, { yPercent: y, duration: n === 'a' ? 1.15 : .95, delay: (o.delay || 0) + i * .022 + (n === 'a' ? .1 : 0), ease: 'elastic.out(1,.82)', overwrite: true });
-        else g.to(k[n], { yPercent: y, duration: .75, delay: o.wave ? Math.abs(i - o.wave) * .018 : 0, ease: 'elastic.out(1,.86)', overwrite: true });
+        if (o.instant) move(k[n], y, 0); else if (o.replay || fresh) move(k[n], y, n === 'a' ? 1150 : 950, ((o.delay || 0) + i * .022 + (n === 'a' ? .1 : 0)) * 1000, FULL, 102);
+        else move(k[n], y, 750, o.wave ? Math.abs(i - o.wave) * 18 : 0, SOFT);
       });
     });
   }
@@ -41,7 +48,7 @@ window.KiwiSkyBars = function (host, ruler, onHot) {
     draw, get hot() { return hot; },
     /* the top of one bar, on the screen */
     tip(i) { const k = cols[i]; if (!k) return null; const r = k.c.getBoundingClientRect(); return [r.left + r.width / 2, r.bottom - k.va * r.height]; },
-    drop(done) { const g = window.gsap; if (calm.matches) return done && done(); g.to(cols.flatMap((k) => [k.b, k.a]), { yPercent: 102, duration: .34, ease: 'power2.in', stagger: .003, overwrite: true, onComplete: done }); },
+    drop() { cols.forEach((k, i) => [k.a, k.b].forEach((e) => move(e, 102, 340, i * 3, 'cubic-bezier(.5,0,.9,.4)'))); },
     rise() { if (D) draw(D, { replay: true }); },
     resize() { if (D) { box = null; draw(D, { instant: true }); } }
   };

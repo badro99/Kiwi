@@ -23,6 +23,37 @@ function live() { return metadata().parts.map(p => read(p.file)).join('\n') + '\
 /* 24 déc. 2026 · le jour de chaque vente, sans relire le fuseau et l'heure de bascule à chacune
  * (home-sale-days-test.mjs) : [maintenant, à la découpe]. */
 const SINCE = [
+  /* 29 déc. 2026 · sous le ciel (assets/sky/), un changement de dates dessine le grand chiffre d'abord puis les autres
+   * blocs entre deux images, et le graphique publie ses journées : [maintenant, à la découpe]. */
+  [`      value: restingVal, prevValue: restingPrev,
+      /* Un vrai livre range chaque heure à sa FIN (24 points), la démo à sa borne (25). */
+      own: !!__state.ownData(), dayKeys: isHourly ? null : (data.dayKeys || keysFromLabels(data.xLabels) || []).slice(),
+`,
+   `      value: restingVal, prevValue: restingPrev,
+`],
+  [`    fanOut(id);
+`, `    __state.subscribers.forEach(fn => { try { fn(id); } catch (_) {} });
+`],
+  [`/* Sous le ciel (assets/sky/), le grand chiffre et ses barres d'abord, puis les autres
+ * blocs un par un entre deux images : 40 000 ventes relues d'un trait figeaient la
+ * page une demi-seconde au moment même où elle bouge. Un nouveau choix annule la suite. */
+let turn = 0;
+function fanOut(id) {
+    const all = [...__state.subscribers], call = fn => { try { fn(id); } catch (_) {} }, mine = ++turn;
+    if (!document.documentElement.hasAttribute?.('data-sky')) return all.forEach(call);
+    const first = [__state.renderRevChart, __state.renderHero, __state.renderGoal];
+    all.filter(fn => first.includes(fn)).forEach(call);
+    const rest = all.filter(fn => !first.includes(fn));
+    const step = () => {
+      if (mine !== turn) return;
+      const t = performance.now();
+      while (rest.length && performance.now() - t < 5) call(rest.shift());
+      if (rest.length) requestAnimationFrame(() => setTimeout(step, 0));
+    };
+    requestAnimationFrame(() => setTimeout(step, 0));
+  }
+
+`, ''],
   [`    /* Les bornes des journées, lues une fois. Demander son jour à chaque vente relisait le fuseau et
        l'heure de bascule 10 000 fois : 0,4 s figée sur un téléphone à chaque « 30 jours ». */
     const out = new Array(days).fill(0), slug = __state.activeMerchantSlug(), startDay = merchantDayKey(start, slug);

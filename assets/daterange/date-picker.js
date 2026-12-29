@@ -15,7 +15,26 @@ function setDateRange(id) {
     __state.currentRange = id;
     try { localStorage.setItem(__state.STORAGE_KEY, id); } catch (_) {}
     __state.renderSelector();
-    __state.subscribers.forEach(fn => { try { fn(id); } catch (_) {} });
+    fanOut(id);
+  }
+
+/* Sous le ciel (assets/sky/), le grand chiffre et ses barres d'abord, puis les autres
+ * blocs un par un entre deux images : 40 000 ventes relues d'un trait figeaient la
+ * page une demi-seconde au moment même où elle bouge. Un nouveau choix annule la suite. */
+let turn = 0;
+function fanOut(id) {
+    const all = [...__state.subscribers], call = fn => { try { fn(id); } catch (_) {} }, mine = ++turn;
+    if (!document.documentElement.hasAttribute?.('data-sky')) return all.forEach(call);
+    const first = [__state.renderRevChart, __state.renderHero, __state.renderGoal];
+    all.filter(fn => first.includes(fn)).forEach(call);
+    const rest = all.filter(fn => !first.includes(fn));
+    const step = () => {
+      if (mine !== turn) return;
+      const t = performance.now();
+      while (rest.length && performance.now() - t < 5) call(rest.shift());
+      if (rest.length) requestAnimationFrame(() => setTimeout(step, 0));
+    };
+    requestAnimationFrame(() => setTimeout(step, 0));
   }
 
 function commitCustomRange(start, end) {
