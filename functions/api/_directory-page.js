@@ -144,7 +144,18 @@ function searchForm(lang, { q = '', city = '', trade = '' } = {}) {
 export const variant = (key) => { let h = 0; for (const ch of String(key)) h = (h * 31 + Number(ch.codePointAt(0))) >>> 0; return h % 6; };
 const otherScript = (city, lang) => { const c = cityBySlug(city); return c ? { text: lang === 'ar' ? c.label.fr : c.label.ar, lang: lang === 'ar' ? 'fr' : 'ar' } : null; };
 const logoSrc = (slug, v) => `/api/directory/logo?slug=${esc(slug)}&amp;v=${Number(v)}`;
+/* Les marques dont le logo entier, nom compris, prend toute la couverture et la bannière, le symbole
+ * seul allant dans le carré de profil. Le propriétaire les nomme une à une (29 déc. 2026). `bg` : le
+ * fond du logo ; `mark` : largeur, gauche et haut de l'image dans le carré, en %, pour n'y voir que
+ * le symbole (à refaire si le logo change). */
+const FULL_LOGO = {
+  'dar-bouazza-immo-casablanca': { bg: '#fff', mark: [261, 3.4, 5.9] },
+};
+const fullLogo = (slug, logo) => (logo && Object.hasOwn(FULL_LOGO, slug) ? FULL_LOGO[slug] : null);
+const logoMark = (full, slug, logo, cls) => `<span class="dir-mark ${cls}" style="background:${full.bg}" aria-hidden="true"><img src="${logoSrc(slug, logo)}" alt="" style="width:${full.mark[0]}%;left:${full.mark[1]}%;top:${full.mark[2]}%" decoding="async"></span>`;
 function cover(r, lang, logo = 0) {
+  const full = fullLogo(r.slug, logo);
+  if (full) return `<span class="dir-cover dir-cover--full" style="background:${full.bg}" aria-hidden="true"><img class="dir-full" src="${logoSrc(r.slug, logo)}" alt="" loading="lazy" decoding="async"></span>`;
   const t = tradeById(r.trade);
   const alt = otherScript(r.city, lang);
   const mark = logo
@@ -172,9 +183,10 @@ function card(r, lang, logos = {}) {
   const s = STR[lang];
   const t = tradeById(r.trade);
   const summary = r.description ? r.description.replace(/\s+/g, ' ').slice(0, 180) : '';
+  const full = fullLogo(r.slug, logos[r.slug]);
   return `<li class="dir-card${r.client ? ' dir-card--client' : ''}"><article aria-labelledby="dir-${esc(r.slug)}"><a class="dir-card-link" href="${BASE[lang]}${esc(r.slug)}/">
 ${cover(r, lang, logos[r.slug] || 0)}<span class="dir-card-body">
-<span class="dir-card-top"><span class="dir-card-trade">${icon(t ? t.icon : 'storefront')}<span>${esc(tradeName(r.trade, lang))}</span></span>${r.client ? `<span class="dir-badge">${icon('verified')}${esc(s.clientBadge)}</span>` : ''}</span>
+<span class="dir-card-top">${full ? logoMark(full, r.slug, logos[r.slug], 'dir-mark--card') : ''}<span class="dir-card-trade">${icon(t ? t.icon : 'storefront')}<span>${esc(tradeName(r.trade, lang))}</span></span>${r.client ? `<span class="dir-badge">${icon('verified')}${esc(s.clientBadge)}</span>` : ''}</span>
 <h3 class="card-title" id="dir-${esc(r.slug)}">${bdi(r.name)}</h3>${summary ? `<span class="dir-card-summary">${bdi(summary)}</span>` : ''}
 <span class="dir-card-meta">${icon('location_on')}<span class="dir-card-place">${placeLine(r.address, cityName(r.city, lang), lang)}</span><span class="dir-card-go">${icon('arrow_forward', 'flip')}</span></span>
 </span></a></article></li>`;
@@ -404,7 +416,8 @@ async function listing(env, lang, slug) {
   const openPill = !st ? '' : st.open
     ? `<span class="dir-open is-open"><i class="dir-dot" aria-hidden="true"></i>${esc(s.openNow)} · ${esc(s.openUntil).replace('{t}', tm(st.until))}</span>`
     : `<span class="dir-open is-closed">${icon('schedule')}${esc(s.closedNow)} · ${esc(st.inDays === 0 ? s.opensToday : st.inDays === 1 ? s.opensTomorrow : s.opensDay).replace('{day}', esc(dayWord(st.day))).replace('{t}', tm(st.from))}</span>`;
-  const logo = logoTs
+  const full = fullLogo(r.slug, logoTs);
+  const logo = full ? logoMark(full, r.slug, logoTs, 'dir-logo') : logoTs
     ? `<img class="dir-logo" src="${logoSrc(r.slug, logoTs)}" alt="" width="112" height="112">`
     : `<span class="dir-logo dir-logo--icon">${icon(t ? t.icon : 'storefront')}</span>`;
   const badges = (r.client ? `<span class="dir-badge">${icon('verified')}${esc(s.clientBadge)}</span>` : '') + openPill;
@@ -418,7 +431,8 @@ async function listing(env, lang, slug) {
   const kiwi = r.client ? '' : `<section class="dir-panel dir-kiwi" aria-labelledby="dir-kiwi"><h2 id="dir-kiwi">${esc(s.kiwiTitle)}</h2><p>${esc(s.kiwiText)}</p>${arrowBtn(`/${lang}/`, s.kiwiBtn, 'button--small')}</section>`;
   /* La bannière : le zellige de la fiche, et la ville en grand dans l'autre écriture. */
   const alt = otherScript(r.city, lang);
-  const banner = `<div class="dir-banner dir-cover--v${variant(r.slug)}${r.client ? ' dir-banner--client' : ''}" aria-hidden="true">${alt ? `<span class="dir-banner-city" lang="${alt.lang}">${esc(alt.text)}</span>` : ''}</div>`;
+  const banner = full ? `<div class="dir-banner dir-banner--full" style="background:${full.bg}" aria-hidden="true"><img class="dir-full" src="${logoSrc(r.slug, logoTs)}" alt="" decoding="async"></div>`
+    : `<div class="dir-banner dir-cover--v${variant(r.slug)}${r.client ? ' dir-banner--client' : ''}" aria-hidden="true">${alt ? `<span class="dir-banner-city" lang="${alt.lang}">${esc(alt.text)}</span>` : ''}</div>`;
   /* Sur téléphone, appeler, écrire et y aller restent sous le pouce. */
   const dock = [
     r.phone ? [telHref(r.phone), 'call', s.call, ''] : null,
