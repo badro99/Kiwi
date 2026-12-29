@@ -710,6 +710,8 @@
       R('  ' + (m.ts ? new Date(m.ts).toTimeString().slice(0, 5) + ' ' : '') + (m.reason || (m.type === 'in' ? 'Entrée' : 'Sortie')) + (m.who ? ' · ' + m.who : ''),
         (m.type === 'in' ? '+ ' : '- ') + money(m.amount));
     });
+    var hg = window.KiwiEscPos && window.KiwiEscPos.drawerGap ? window.KiwiEscPos.drawerGap(cash) : 0;
+    if (hg) R('Écart à la passation', (hg > 0 ? '+ ' : '- ') + money(Math.abs(hg)));
     /* Même ligne que le Z thermique (escpos.js) : la journée sans le fond. */
     var dayCash = Math.round(((+cash.expected || 0) - (+cash.opening || 0)) * 100) / 100;
     R(o.dayCashWord || 'ESPÈCES DU JOUR', (dayCash < 0 ? '- ' : '') + money(Math.abs(dayCash)), 'kpr-b');
@@ -1047,7 +1049,7 @@
     if (langLoad) return langLoad;
     langLoad = new Promise(function (resolve) {
       var script = document.createElement('script');
-      script.src = '/assets/printer/pairing-lang.js?v=38';
+      script.src = '/assets/printer/pairing-lang.js?v=39';
       script.onload = function () { resolve(); };
       script.onerror = function () { langLoad = null; script.remove(); resolve(); };
       document.head.appendChild(script);

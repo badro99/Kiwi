@@ -98,6 +98,7 @@
     cashIn:    { fr: 'Espèces encaissées', en: 'Cash taken', ar: 'النقد المقبوض' },
     cashBack:  { fr: 'Remboursé en espèces, déjà déduit', en: 'Refunded in cash, already deducted', ar: 'مُرجَع نقدًا، مخصوم مسبقًا' },
     cashTips:  { fr: 'Pourboires espèces', en: 'Cash tips', ar: 'إكراميات نقدية' },
+    handGap:   { fr: 'Écart compté à la passation', en: 'Difference counted at handover', ar: 'فرق محسوب عند تسليم الصندوق' },
     expected:  { fr: 'Attendu en caisse', en: 'Expected in drawer', ar: 'المتوقع في الدرج' },
     counted:   { fr: 'Compté', en: 'Counted', ar: 'المحسوب' },
     ecart:     { fr: 'Écart', en: 'Difference', ar: 'الفرق' },
@@ -317,8 +318,7 @@
     var rows = [], seen = Object.create(null), A = apartHere();   /* Santos : la frise et les comparaisons sans livraisons */
     /* Lues une fois pour tout le dessin : la frise compte quinze jours, et chacun relisait toutes les ventes du commerce. */
     var all = feedTotals.all || (feedTotals.all = dashSales().map(function (s) { try { s = A ? A.shopPart(s) : s; return s && d.normSale(s); } catch (_) { return null; } }));
-    Promise.resolve().then(function () { feedTotals.all = null; });
-    all.forEach(function (s) {
+    Promise.resolve().then(function () { feedTotals.all = null; }); all.forEach(function (s) {
       if (!s || s.ts < b.from || s.ts >= b.to) return;
       var k = s.id || (s.ts + ':' + s.amount + ':' + s.ref);
       if (seen[k]) return;
@@ -878,7 +878,8 @@
       (cash.movements || []).forEach(function (m) {
         cr += row(m.reason || (m.type === 'in' ? '↑' : '↓'), (m.type === 'in' ? '+ ' : '− ') + money(m.amount) + ' ' + CUR(), 'sub');
       });
-      cr += row(T(L.expected), money(cash.expected) + ' ' + CUR(), 'total');
+      var hg = d.drawerGap ? d.drawerGap(cash) : 0;   /* dans l'attendu : sans sa ligne, le tiroir ne s'additionne pas (Jon's Burgers, 27 déc. 2026) */
+      if (hg) cr += row(T(L.handGap), (hg > 0 ? '+ ' : '− ') + money(Math.abs(hg)) + ' ' + CUR()); cr += row(T(L.expected), money(cash.expected) + ' ' + CUR(), 'total');
       cr += cash.counted != null
         ? row(T(L.counted), money(cash.counted) + ' ' + CUR())
           + row(T(L.ecart), ((cash.ecart > 0 ? '+ ' : cash.ecart < 0 ? '− ' : '') + money(Math.abs(cash.ecart)) + ' ' + CUR()))
@@ -1112,7 +1113,7 @@
       (cash.movements || []).forEach(function (m) {
         out.push(q([m.reason || m.type, (m.type === 'out' ? '-' : '') + raw2(m.amount)]));
       });
-      out.push(q([T(L.expected), raw2(cash.expected)]));
+      var hg = DR() && DR().drawerGap ? DR().drawerGap(cash) : 0; if (hg) out.push(q([T(L.handGap), raw2(hg)])); out.push(q([T(L.expected), raw2(cash.expected)]));
       out.push(q([T(L.counted), cash.counted == null ? T(drawer.closedAt || r.day !== DR().today() ? L.notCount : L.notYet) : raw2(cash.counted)]));
       if (cash.counted != null) out.push(q([T(L.ecart), raw2(cash.ecart)]));
       });

@@ -453,6 +453,13 @@
    * tableau de bord fait douter de tout le reste. */
   /* Le bloc TVA du rapport : calculé ici pour les deux papiers, le thermique et la feuille du
      système (printer-bridge.js). */
+  /* L'écart compté aux passations, compris dans l'attendu : ce que les autres lignes du
+     tiroir n'expliquent pas. Même calcul que KiwiDayReport.drawerGap (day-report-conflicts-test). */
+  function drawerGapOf(c) {
+    if (!c || c.expected == null) return 0;
+    return (Math.round((+c.expected || 0) * 100) - Math.round(((+c.opening || 0) + (+c.sales || 0) + (+c.tips || 0) + (+c.movesIn || 0) - (+c.movesOut || 0)) * 100)) / 100;
+  }
+
   function vatBlockOf(r, o, money) {
     return r.vat && typeof window !== 'undefined' && window.KiwiDayReportVat
       ? window.KiwiDayReportVat.ticketBlock(r.vat, o.lang, money) : null;
@@ -642,6 +649,9 @@
       b.line(row('  ' + (m.ts ? new Date(m.ts).toTimeString().slice(0, 5) + ' ' : '') + (m.reason || (m.type === 'in' ? 'Entrée' : 'Sortie')) + (m.who ? ' · ' + m.who : ''),
         (m.type === 'in' ? '+ ' : '- ') + money(m.amount), paper));
     });
+    /* L'écart compté à une passation est dans l'attendu : on le dit, sinon le ticket ne s'additionne pas. */
+    var hg = drawerGapOf(cash);
+    if (hg) b.line(row('Écart à la passation', (hg > 0 ? '+ ' : '- ') + money(Math.abs(hg)), paper));
     /* Les espèces que la JOURNÉE doit laisser, fond d'ouverture à part :
        ventes en espèces moins les sorties (frais, fournisseur), plus les
        entrées. Demandé par un commerçant (29 nov.) : « 1 500 de ventes, 100 de
@@ -727,7 +737,7 @@
     kitchenTicket: kitchenTicket,
     label: label,
     dayReport: dayReport,
-    vatBlock: vatBlockOf,
+    vatBlock: vatBlockOf, drawerGap: drawerGapOf,
     testSlip: testSlip,
     /* Single source of truth for the settings dropdown, so the widths the owner
      * can pick and the widths the encoder knows how to lay out can never drift. */

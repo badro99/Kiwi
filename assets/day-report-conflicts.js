@@ -43,7 +43,10 @@
      retenu. Si les deux (ou aucun) ressemblent à l'affichage, la clôture la plus
      récente fait foi, comme preferDrawer() dans day-report.js. */
   function view(r) {
-    return ((r && r.snapshotConflicts) || []).map(function (c) {
+    /* Un côté ni fermé ni compté est la photo du service en cours, pas une
+       clôture : les rapports déjà enregistrés en portent, on ne les montre plus. */
+    var closing = function (s) { return !!s && (+s.closedAt > 0 || num(s.counted) != null); };
+    return ((r && r.snapshotConflicts) || []).filter(function (c) { return closing(c.left) && closing(c.right); }).map(function (c) {
       var a = { side: c.left, kept: isKept(r, c.left) }, b = { side: c.right, kept: isKept(r, c.right) };
       if (a.kept === b.kept) { var newer = +c.right.closedAt >= +c.left.closedAt; a.kept = !newer; b.kept = newer; }
       return { key: c.key, sides: [a, b] };
