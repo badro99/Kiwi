@@ -57,3 +57,6 @@ html[data-sky] body.design-vexel[data-vexel-mode] .sk-top .vexel-report-btn:focu
 html[data-sky] body.design-vexel[data-vexel-mode] .sidebar a.active:focus-visible:not(._):not(._):not(._){background:color-mix(in srgb,var(--sk-oni) 26%,transparent)!important}
 html[data-sky] body.design-vexel[data-vexel-mode] .kw-tab:focus-visible:not(._):not(._):not(._){background:rgba(255,255,255,.24)}
 html[data-sky] body>a.skip-link:focus-visible:focus-visible{outline:0;background:var(--sk-on);color:var(--sk-oni)}
+/* Kiwi AI is on the sky (ai.js): what the page had written there leaves, whole, and comes back whole */
+html[data-sky] body>.app,html[data-sky] body>.kw-tabbar{transition:opacity .34s}html[data-sk-ai] body>.app,html[data-sk-ai] body>.kw-tabbar,html[data-sk-ai] body>button{visibility:hidden;opacity:0;transition:opacity .2s,visibility 0s .2s}
+html[data-sk-hop] .sk-top .sk-num,html[data-sk-hop] .sk-top .sk-u{visibility:hidden}html[data-sky] body>[data-kiwi-ai-veil]{background:none!important}html[data-sky] body>[data-kiwi-ai-veil]>div{background:var(--sk-on)!important;box-shadow:none!important}

@@ -1,0 +1,111 @@
+/* Kiwi · the sample shop, as Kiwi AI reads it (assets/sky/ai.js). Never a real shop: open() is only
+ * called when nobody's books are on screen.
+ *
+ * Kiwi AI asks a shop the questions of functions/api/agent/_shop-data.js. Here the answers are added up
+ * from the very tickets the sample pages draw (KiwiHomeChannels.rows) and from the sample stock list, so
+ * the assistant and the pages can never disagree. What the sample shop does not hold (salaries, bills,
+ * cheques, clients) is answered as « nothing yet », never made up.
+ *
+ * What the visitor teaches it (a goal, a note, the tax questions) lives in this page and dies with it. */
+window.KiwiSkyAIShop = (function () {
+  'use strict';
+  const D = 864e5, PAST = 398, num = (v) => (Number.isFinite(+v) ? +v : 0), cents = (v) => Math.round(num(v) * 100), low = (s) => String(s == null ? '' : s).toLowerCase();
+  const R = () => window.KiwiDayReport, at = (day) => R().dayBounds(day).from, move = (day, n) => new Date(Date.parse(day + 'T12:00:00Z') + n * D).toISOString().slice(0, 10);
+  const core = (n) => import(new URL('assets/kiwi-ai/core/' + n + '.mjs', document.baseURI).href);
+  let memo = {}, days = new Map(), whose = '', born;
+
+  /* one day of tickets, kept: a year of questions reads it once */
+  function dayOf(d, now) {
+    const t = R().businessDay(now), kept = days.get(d); if (kept && (d < t || kept.till === Math.floor(now / 6e4))) return kept.L;
+    const L = window.KiwiHomeChannels.rows(at(d), at(move(d, 1))).map((r) => ({ ts: r.ts, h: Math.floor((r.ts - at(d)) / 36e5), c: cents(r.amount), tip: cents(r.tip), who: r.staff || '', chan: r.channel || '', method: r.method || '', lines: r.lines || [], id: r.id }));
+    days.set(d, { L, till: Math.floor(now / 6e4) }); return L;
+  }
+
+  async function open(now = Date.now()) {
+    const [{ covers }, { hoursOf, within }] = await Promise.all([core('channel'), core('clock')]);
+    const V = window.KiwiVenue.getCurrentVenueData() || {}, id = String(V.id || 'demo'), cutoff = 5, today = R().businessDay(now), first = move(today, -PAST), start = (d) => at(d); if (whose !== id) { whose = id; days = new Map(); memo = {}; born = undefined; }
+    const list = (a, b) => { const out = []; for (let d = a < first ? first : a, z = b > today ? today : b; d <= z; d = move(d, 1)) out.push(d); return out; };
+    const fits = (x) => { const f = x || {}, C = f.channel != null && covers(f.channel); return (r) => (f.seller == null || r.who === String(f.seller)) && (!C || C.names.includes(r.chan) || C.more && r.chan.startsWith('pf')) && (f.method == null || r.method === String(f.method)) && f.client == null && !(num(f.before) > 0 && r.ts >= num(f.before)); };
+    /* add up over days: put(day, hour, ticket) names the drawer and fills it */
+    const walk = (from, to, f, each) => { const ok = fits(f); for (const d of list(from, to)) for (const r of dayOf(d, now)) if (ok(r)) each(r, d, (cutoff + r.h) % 24); };
+    const KEY = { seller: (r) => r.who, channel: (r) => r.chan, client: () => '', method: (r) => r.method };
+    const dishes = () => { const by = new Map(); walk(move(today, -90), today, null, (r) => { for (const l of r.lines) { const x = by.get(l.name) || { id: 'sky-' + by.size, name: l.name, cat: l.cat || '', price: 0, cost: null }; x.price = num(l.price); if (l.qty && l.cost != null) x.cost = Math.round(l.cost / l.qty * 100) / 100; by.set(l.name, x); } }); return [...by.values()]; };
+    let menu = null; const all = () => menu || (menu = dishes()), cats = () => [...new Set(all().map((x) => x.cat))].filter(Boolean).map((name, i) => ({ id: 'c' + i, name }));
+    const larder = () => { try { return window.KiwiRestaurantStock.rows() || []; } catch (_) { return []; } }, dealer = (s) => String(s || '').split(' · ')[0], shelf = () => larder().map((x) => ({ id: x.id, name: x.name, unit: x.unit, currentStock: num(x.currentStock), parLevel: num(x.parLevel), reorderLevel: num(x.reorderLevel), costPerUnit: num(x.costPerUnit) }));
+    const crew = () => { const S = new Set(); walk(move(today, -30), today, null, (r) => r.who && S.add(r.who)); return [...S].map((n) => ({ id: n, first: n.split(' ')[0], name: n, job: '', contract: '', from: '', until: '', pay: 0, hourly: 0, week: 44, past: [] })); };
+    const none = async () => [], holiday = (d) => { try { return window.KiwiMoroccoCalendar.isHoliday(d); } catch (_) { return false; } };
+
+    const shop = {
+      merchant: id, name: V.name || '', type: V.type || '', city: V.location || '', plan: 'pro', country: 'MA', currency: 'MAD', zone: 'Africa/Casablanca', cutoff, now, today, flags: {},
+      hour: Math.floor((now - at(today)) / 36e5) + cutoff, minute: Math.floor(((now - at(today)) % 36e5) / 6e4), calendar: { features: (d) => ({ holiday: holiday(d) ? 'national' : null, ramadan: null }), nextRamadan: () => null },
+      start, businessDay: (ts) => R().businessDay(ts), hm: (ts) => { const m = Math.floor((ts - at(R().businessDay(ts))) / 6e4) + cutoff * 60; return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; },
+      async tickets({ from, to, by, filter }) {
+        const M = new Map(), k = by && KEY[by]; walk(from, to, filter, (r, day, hour) => { const key = day + hour + (k ? '\u0000' + k(r) : ''), x = M.get(key) || { ...(k ? { k: k(r), nm: by === 'seller' ? r.who : '' } : {}), day, hour, h: Math.floor(r.ts / 36e5), n: 0, pos: 0, nref: 0, neg: 0, disc: 0, tips: 0 }; if (r.c < 0) { x.nref++; x.neg -= r.c; } else { x.n++; x.pos += r.c; x.tips += r.tip; } M.set(key, x); }); return [...M.values()];
+      },
+      async topTickets({ from, to, filter, days: only, hours }) {
+        const H = hours && hoursOf(hours), W = H && within(H, cutoff), L = []; walk(from, to, filter, (r, day, hour) => { if (r.c > 0 && (!only || only.includes(day)) && (!W || W(hour))) L.push({ cents: r.c, ts: r.ts, day, nm: r.who }); }); return L.sort((a, b) => b.cents - a.cents || b.ts - a.ts).slice(0, 5);
+      },
+      async lines({ from, to, by = 'item', time = false, item, cat, filter }) {
+        const M = new Map(); walk(from, to, filter, (r, day, hour) => {
+          const seen = new Set(); for (const l of r.lines) {
+            if (item && low(l.name) !== low(item) || cat && low(l.cat) !== low(cat)) continue; const k = by === 'cat' ? l.cat || '' : by === 'seller' ? r.who : by === 'channel' ? r.chan : by === 'variant' ? l.name + '\u001f\u001f' + l.name : l.name, key = time ? k + '\u0000' + day + hour : k, x = M.get(key) || { k, cat: l.cat || '', id: '', ...(by === 'seller' ? { nm: r.who } : {}), ...(time ? { day, hour, h: Math.floor(r.ts / 36e5) } : {}), q: 0, net: 0, cost: 0, costed: 0, tickets: 0, loose: 0 };
+            x.q += num(l.qty); x.net += cents(l.total); if (l.cost != null) { x.cost += cents(l.cost); x.costed += cents(l.total); } if (!seen.has(key)) { seen.add(key); x.tickets++; } M.set(key, x);
+          }
+        }); return [...M.values()];
+      },
+      async lastSold(names) { const left = new Map(names.map((n) => [low(n), n])), out = new Map(); for (let d = today; d >= first && left.size; d = move(d, -1)) for (const r of dayOf(d, now)) for (const l of r.lines) { const n = left.get(low(l.name)); if (n) { out.set(n, d); left.delete(low(l.name)); } } return out; },
+      async methods({ from, to, time = false, filter }) { const M = new Map(); walk(from, to, filter, (r, day, hour) => { const key = r.method + (time ? day + hour : ''), x = M.get(key) || { k: r.method, ...(time ? { day, hour } : {}), cents: 0, n: 0, back: 0 }; if (r.c < 0) x.back -= r.c; else { x.cents += r.c; x.n++; } M.set(key, x); }); return [...M.values()].sort((a, b) => b.cents - a.cents); },
+      /* the day of its first ticket: a shop that has sold nothing has no past, and nothing is forecast for it */
+      firstDay: async () => { if (born === undefined) { born = null; for (let d = first; d <= today; d = move(d, 1)) if (dayOf(d, now).length) { born = d; break; } } return born; }, voids: none, sellers: async () => crew().map((x) => x.name),
+      doc: async (f) => (f === 'stock' ? { items: shelf() } : f === 'costs' ? { recipes: {} } : null),
+      menu: async () => ({ cats: cats(), items: all().map((x) => ({ id: x.id, name: x.name, catId: (cats().find((c) => c.name === x.cat) || {}).id, price: x.price, avail: true })), old: [] }), catalog: async () => null,
+      unitCosts: async () => ({ id: {}, name: Object.fromEntries(all().filter((x) => x.cost != null).map((x) => [low(x.name), x.cost])) }), vat: async () => ({ rate: 10, included: true, periods: [] }),
+      team: async () => ({ members: crew(), left: [], hours: {}, shifts: {} }), payRule: () => ({ rows: [], total: 0 }), onShift: async () => ({ used: false, rows: [] }), punches: async () => null, tables: async () => null, drawer: none,
+      cashSince: async (ts) => { let sales = 0, tips = 0; walk(R().businessDay(ts), today, { method: 'cash' }, (r) => { if (r.ts >= ts) { sales += r.c; tips += r.tip; } }); return { sales, refunds: 0, tips }; },
+      spent: none, overheads: async () => ({ list: [], total: 0, goods: 0, fixed: 0, staff: 0, extras: { total: 0 } }), bills: none, byCheque: none, owed: async () => ({ list: [], waiting: 0 }), cheques: none, charges: none,
+      suppliers: async () => [...new Set(larder().map((x) => dealer(x.supplier)))].filter(Boolean).map((name) => ({ id: name, name, phone: '', ice: '', terms_days: 0 })),
+      purchases: async () => larder().filter((x) => x.supplier).map((x) => ({ item_id: x.id, label: x.name, unit: x.unit, supplier: dealer(x.supplier), supplier_id: dealer(x.supplier), unit_cents: cents(x.costPerUnit), qty: 0, ts: at(move(today, -1)), day: move(today, -1) })),
+      clients: none, carnets: () => [], debtorNames: none, debtors: none, written: async () => new Map(), memo: async () => memo,
+    };
+    return shop;
+  }
+
+  /* the same days, read ahead between two pictures; another shop starts again from nothing */
+  async function warm(calmly) {
+    await Promise.all(['channel', 'clock', 'tools', 'home', 'known', 'do', 'files', 'sales'].map(core)); const now = Date.now(), V = window.KiwiVenue.getCurrentVenueData() || {}, id = String(V.id || 'demo'); if (whose !== id) { whose = id; days = new Map(); memo = {}; born = undefined; }
+    let d = R().businessDay(now), n = PAST; const step = (idle) => { if (whose !== id) return; do { dayOf(d, now); d = move(d, -1); } while (--n > 0 && idle.timeRemaining() > 4); if (n > 0) calmly(step); else ahead(calmly); }; calmly(step);
+  }
+  /* the first screen, worked out before it is asked for; used only if not one ticket has come since */
+  let ready = null; const lang2 = () => (document.documentElement.lang || 'fr').slice(0, 2), sign = (l) => { const now = Date.now(), d = R().businessDay(now); return [String((window.KiwiVenue.getCurrentVenueData() || {}).id || 'demo'), l, d, dayOf(d, now).length].join('|'); };
+  function ahead(calmly) { const l = lang2(), k = sign(l), m = memo; if (ready && ready.k === k && ready.m === m) return; calmly(async () => { ready = null; const r = await call([{ name: 'home' }, { name: 'words' }], l); if (sign(l) === k && memo === m) ready = { k, m, r }; }); }
+
+  /* what the server does with a list of questions (functions/api/agent/_door.js › lookup) */
+  async function call(calls, lang) {
+    if (ready && calls.length === 2 && calls[0].name === 'home' && calls[1].name === 'words' && ready.m === memo && ready.k === sign(lang)) return structuredClone(ready.r);
+    const [T, H, K, N, F, S] = await Promise.all(['tools', 'home', 'known', 'do', 'files', 'sales'].map(core)), shop = await open(), out = [], l = lang === 'dj' ? 'ar' : lang === 'az' ? 'fr' : lang;
+    for (const c of calls) {
+      const n = c.name || c[0], a = c.args || c[1] || {}; try {
+        out.push(n === 'now' ? await N.now(shop, a.ids) : n === 'words' ? { card: (await K.words(shop, {}, lang)).card, args: {} } : n === 'home' ? await H.home(shop, l) : n === 'file_data' ? { file: await F.fileData(shop, a, lang) } : await T.runTool(shop, n, T.cleanArgs(n, a), lang));
+      } catch (e) { if (!(e instanceof S.Ask)) console.warn('kiwi ai sample', n, e); out.push({ ask: e.code || 'failed', info: e.info }); }
+    }
+    return out;
+  }
+
+  /* a goal, a reminder, a note, the tax questions: the same drawers as functions/api/agent/save.js, kept in this page */
+  const put = (L, id, row) => [...(L || []).filter((x) => x.id !== id), ...(row ? [row] : [])], KEEP = {
+    goal: (b) => { const g = { ...memo.goals }; if (b.amount == null) delete g[b.month]; else g[b.month] = { amount: Math.round(+b.amount), at: Date.now() }; memo = { ...memo, goals: g }; },
+    reminder: (b) => { const was = (memo.reminders || []).find((x) => x.id === b.id); memo = { ...memo, reminders: put(memo.reminders, b.id, b.off ? null : { ...was, id: b.id, ...(b.text != null ? { text: String(b.text).slice(0, 200), day: b.day } : {}), done: b.done === true, at: Date.now() }) }; },
+    note: (b) => { memo = { ...memo, notes: put(memo.notes, b.id, b.off ? null : { id: b.id, text: String(b.text || '').slice(0, 200), at: Date.now() }) }; },
+    tax: (b) => { const t = { ...memo.tax }; for (const [k, v] of Object.entries(b.answers || {})) if (v === null) delete t[k]; else t[k] = v; memo = { ...memo, tax: { ...t, at: Date.now() } }; },
+    filed: (b) => { const f = { ...memo.filed }; if (b.off) delete f[b.id]; else f[b.id] = { at: Date.now(), amount: num(b.amount), credit: num(b.credit) }; memo = { ...memo, filed: f }; },
+  };
+  const W = { fr: 'Je n’ai pas de réponse calculée pour cette question. Dans cette boutique d’essai, je réponds avec les calculs de Kiwi, sans IA. Essayez\u00a0: «\u00a0combien hier\u00a0?\u00a0», «\u00a0mes meilleurs plats\u00a0» ou «\u00a0qui vend le plus\u00a0?\u00a0».', en: 'I have no worked-out answer to that one. In this sample shop I answer with Kiwi’s own calculations, without AI. Try “how much yesterday?”, “my best dishes” or “who sells the most?”.', ar: 'ليس عندي جواب محسوب لهذا السؤال. في هذا المتجر التجريبي أجيب بحسابات كيوي، بدون ذكاء اصطناعي. جرّب: «كم بعت أمس؟» أو «أفضل أطباقي» أو «من يبيع أكثر؟».' };
+  /* nothing leaves this page: every door of the assistant is answered here */
+  async function fetched(url, init) {
+    const p = new URL(url, location.href).pathname, b = (() => { try { return JSON.parse(init.body); } catch (_) { return {}; } })(), json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
+    if (p.endsWith('/agent/save')) { if (!KEEP[b.op]) return json({ ok: false, error: 'demo' }, 403); KEEP[b.op](b); return json({ ok: true, memo }); }
+    if (p.endsWith('/ai/chat')) return new Response(`data: ${JSON.stringify({ text: W[b.lang] || W.fr })}\ndata: ${JSON.stringify({ done: true })}\n`, { headers: { 'content-type': 'text/event-stream' } });
+    return json({ ok: false, error: 'demo' }, 503);
+  }
+  return Object.freeze({ open, call, warm, ahead, fetch: fetched });
+})();
