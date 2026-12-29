@@ -138,14 +138,17 @@
   /* the calendar opens from its button, above the sheet: inside the sky it would slide under it */
   function calendar(c) {
     const watch = new MutationObserver((m) => m.forEach((x) => x.addedNodes.forEach((p) => {
-      if (!p.classList || !p.classList.contains('dr-popover') || p.classList.contains('sk-cal')) return; if (p.classList.contains('dr-sheet')) { p.classList.add('sk-cal'); return; } const b = (calendar.by || $('.dr-pill-custom', c)).getBoundingClientRect(), rtl = root.dir === 'rtl', g = window.gsap; p.classList.add('sk-cal'); document.body.append(p); const w = p.offsetWidth, h = p.offsetHeight, x0 = Math.max(12, Math.min(innerWidth - w - 12, rtl ? b.left : b.right - w)), y0 = Math.max(12, Math.min(innerHeight - h - 12, b.bottom + 10));
+      if (!p.classList || !p.classList.contains('dr-popover') || p.classList.contains('sk-cal')) return; if (p.classList.contains('dr-sheet')) { p.classList.add('sk-cal'); return; } const b = (calendar.by || $('.dr-pill-custom', c)).getBoundingClientRect(), rtl = root.dir === 'rtl', g = window.gsap; p.classList.add('sk-cal'); document.body.append(p); const w = p.offsetWidth, h = p.offsetHeight, left = rtl ? b.right - w > 12 : b.left + w < innerWidth - 12, x0 = Math.max(12, Math.min(innerWidth - w - 12, left ? (rtl ? b.right - w : b.left) : rtl ? b.left : b.right - w)), y0 = Math.max(12, Math.min(innerHeight - h - 12, b.bottom + 10));
       p.style.left = x0 + 'px'; p.style.top = y0 + 'px'; calendar.by = null; window.KiwiSky.ripple(b.left + b.width / 2, b.top + b.height / 2, .7); if (calm.matches) return; const ox = b.left + b.width / 2 - x0;
       g.fromTo(p, { scale: .86, opacity: 0, transformOrigin: `${ox}px -14px` }, { scale: 1, opacity: 1, duration: .62, ease: 'elastic.out(1,.8)', clearProps: 'transform' }); g.fromTo($$('.drp-head,.drp-preset,.drp-month,.drp-foot', p), { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: .5, stagger: .025, delay: .06, ease: 'expo.out', clearProps: 'transform,opacity' });
-    }))); watch.observe(c, { childList: true }); watch.observe(document.body, { childList: true });
+    }))); watch.observe(c, { childList: true }); if (!calendar.on) { calendar.on = true; watch.observe(document.body, { childList: true }); }
   }
   function start() {
     let tries = 0; const go = () => { if (build()) { root.classList.add('sk-on'); run({ instant: true }); window.KiwiSkyHome.up = true; dispatchEvent(new Event('kiwi:sky-up')); window.KiwiSkyDoor ? window.KiwiSkyDoor.then(() => quiet(intro)) : quiet(intro); } else if (tries++ < 200) setTimeout(go, 50); }; go();
   }
-  window.KiwiSkyHome = { up: false, roll, num, unit, calendar: (b) => { calendar.by = b; $('.sk-top .dr-pill-custom').click(); }, get bars() { return bars; }, get data() { return S; }, paint, place, setHour: (m) => { place.at = m; place(); }, again: () => { if (S) { const n = $('.sk-num', top); roll(n, num(S.value), { force: true }); bars.rise(); } } };
+  window.KiwiSkyHome = {
+    /* an amount as it is written, back to a number: in English the comma parts the thousands */
+    val: (t) => { const s = String(t).replace(/[^\d,.-]/g, ''); return parseFloat(root.lang === 'en' ? s.replace(/,/g, '') : s.replace(',', '.')) || 0; },
+    up: false, roll, num, unit, calendar: (b, own) => { calendar.by = b; const c = own ? own() : $('.sk-top .dr-control'); if (own) calendar(c); $('.dr-pill-custom', c).click(); }, get bars() { return bars; }, get data() { return S; }, paint, place, setHour: (m) => { place.at = m; place(); }, again: () => { if (S) { const n = $('.sk-num', top); roll(n, num(S.value), { force: true }); bars.rise(); } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })();

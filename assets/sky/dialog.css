@@ -25,3 +25,5 @@ html[data-sky] body.design-vexel .kp.kp input.kp-input,html[data-sky] body.desig
 html[data-sky] body.design-vexel .topbar .vexel-topbar-merchant:is(:focus,:focus-visible){outline:0;box-shadow:none}html[data-sky] body.design-vexel .topbar .vexel-topbar-merchant:focus-visible .avatar{background:var(--ac);color:var(--aci)}
 /* the report: its choices are filled, not outlined */
 html[data-sky] body.design-vexel :is(.kdx-opt,.kdx-format,.kdx-preset,.kdx-note){border:0;border-radius:22px;background:var(--sh-fill);box-shadow:none;color:var(--sh-fg)}html[data-sky] body.design-vexel .kdx-preset{border-radius:99px;font-weight:600}html[data-sky] body.design-vexel :is(.kdx-opt,.kdx-format):is(.on,.is-on,.checked,:has(input:checked)){background:color-mix(in srgb,var(--ac) 20%,var(--sh));box-shadow:none}html[data-sky] body.design-vexel :is(.kdx-opt,.kdx-format) input{accent-color:var(--sh-fg)}
+/* in the dark, what floats is a little lighter than what it floats on */
+html[data-sky][data-theme=dark] :is(.sk-cal,.kiwi-modal,.kiwi-drawer,.kiwi-menu,.kp,.venue-dropdown){--sh:#181A21;--sh-fill:#262932;--sh-sep:#30343F}

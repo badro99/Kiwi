@@ -10,6 +10,8 @@
  * Cost: 24 pictures a second at rest, none when the tab is hidden, the sky is
  * covered or motion is reduced. A machine that cannot keep up gets ONE still
  * picture per part of the day; without WebGL 2 the stylesheet paints a gradient. */
+/* the pages drawn under the sky register here: orders.js, report.js */
+window.KiwiSkyPages = {};
 window.KiwiSky = (function () {
   'use strict';
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);

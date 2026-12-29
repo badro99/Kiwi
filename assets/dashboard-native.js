@@ -124,6 +124,8 @@
    *    horizon. Tapping routes to the Transactions destination. ── */
   (function toasts() {
     if (document.documentElement.classList.contains('kiwi-native')) return;
+    /* Under the living sky every amount on screen is one of the shop's own tickets. */
+    if (document.documentElement.hasAttribute('data-sky')) return;
     /* This is demo scenery, never merchant activity. Real/custom venues must
      * not receive fabricated restaurant sales (especially on non-food stores). */
     try {

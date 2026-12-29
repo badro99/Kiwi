@@ -23,6 +23,8 @@ function live() { return metadata().parts.map(p => read(p.file)).join('\n') + '\
 /* 24 déc. 2026 · le jour de chaque vente, sans relire le fuseau et l'heure de bascule à chacune
  * (home-sale-days-test.mjs) : [maintenant, à la découpe]. */
 const SINCE = [
+  /* 29 déc. 2026 · la photo du plat suit le ticket de la démo. */
+  [`items:sale.lines.map(line => ({n:line.name, name:line.name, q:line.qty, qty:line.qty, p:line.price, price:line.price, total:line.total, photo:line.photo})),`, `items:sale.lines.map(line => ({n:line.name, name:line.name, q:line.qty, qty:line.qty, p:line.price, price:line.price, total:line.total})),`],
   /* 29 déc. 2026 · les tickets de la démo : une livraison n'a pas de table, un chèque se dit chèque. */
   [`      method:sale.method === 'card' ? 'visa' : sale.method === 'wallet' ? 'qr' : sale.method === 'cheque' ? 'cheque' : 'cash',
 `, `      method:sale.method === 'card' ? 'visa' : sale.method === 'wallet' ? 'qr' : 'cash',

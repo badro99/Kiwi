@@ -40,7 +40,7 @@
   }
   function load() {
     if (!on) return; const [a, z] = span(); if (window.KiwiHomeChannels.demo()) { take(example(a, z), a, z); return; }
-    const go = window.Kiwi && window.Kiwi.handlers && window.Kiwi.handlers['nav-transactions']; if (go) go();
+    const go = window.Kiwi && window.Kiwi.handlers && window.Kiwi.handlers['nav-transactions']; if (go) (go.shipped || go)();
   }
   document.addEventListener('kiwi-orders-ask', (e) => { if (!on || window.KiwiHomeChannels.demo()) return; const [a, z] = span(); e.detail.from = a; e.detail.to = z; e.detail.take = (m) => take(m, a, z); });
   const kindOf = (o) => (o.ev ? (o.s.kind === 'takeout-handover' ? 'handover' : 'cancel') : o.back ? 'refund' : 'sale');
@@ -205,7 +205,8 @@
   }
   function words() { if (!host) return; $('.op-find', host).setAttribute('aria-label', w(food() ? 'find' : 'findS')); el.find.placeholder = w(food() ? 'find' : 'findS'); $('[data-action=export-xlsx] span', host).textContent = w('xls'); $('[data-action=past-sales-open] span', host).textContent = w('past'); $$('[data-r]', el.per).forEach((b) => { b.textContent = w(b.dataset.r === 'personnalise' ? 'cal' : b.dataset.r); }); el.cv.setAttribute('aria-label', w('ribbon')); el.list.setAttribute('aria-label', w('list')); el.t.setAttribute('aria-label', w('ref')); $('.op-x', el.t).setAttribute('aria-label', w('close')); }
 
-  window.KiwiSkyPages = Object.assign(window.KiwiSkyPages || {}, { transactions: {
+  Object.assign(window.KiwiSkyPages, { transactions: {
+    photo,
     title: () => { const v = window.KiwiVenue && window.KiwiVenue.getVocab && window.KiwiVenue.getVocab('navOrders'); return v || ($('.sidebar [data-nav="transactions"] span') || {}).textContent || w(food() ? 't' : 'ts'); },
     mount,
     /* the sheet has risen: the page draws itself, all at once, in the order it is read */

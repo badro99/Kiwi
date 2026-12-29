@@ -240,7 +240,7 @@
     openKpiCustomizer: { get: () => openKpiCustomizer },
   }));
   let partFunctions = null, partLoading = null;
-  const partUrl = 'assets/daterange/renderers.js?v=88';
+  const partUrl = 'assets/daterange/renderers.js?v=89';
   function installPart() {
     if (!partFunctions && window.__kiwiDateRangeParts) partFunctions = window.__kiwiDateRangeParts(partState);
     return partFunctions;
@@ -2294,7 +2294,7 @@
   /* Publish before init. The truth reader remains available even if an optional
    * dashboard renderer fails during first paint. */
   window.KiwiDateRange = {
-    getDateRange, setDateRange, subscribe, tickLiveRevenue,
+    getDateRange, setDateRange, commitCustomRange, subscribe, tickLiveRevenue,
     kpiComparisonLabel: () => KPI_DELTA_SUFFIX[getLang()]?.[currentRange] || KPI_DELTA_SUFFIX.fr[currentRange],
     mountDaySelector: mountDaySelector,
     selectedBusinessDay: (range = currentRange) => {

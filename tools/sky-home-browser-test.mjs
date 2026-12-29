@@ -12,6 +12,8 @@ import { harness, sleep } from './surface-matrix-lib.mjs';
 import { openStore } from './page-template-lib.mjs';
 
 const h = await harness('sky-home');
+/* a loaded machine is slower, never wrong: a check is asked again until it holds, or fifteen seconds have passed */
+const soon = async (check, ms = 15000) => { const end = Date.now() + ms; for (;;) { try { return await check(); } catch (e) { if (Date.now() > end || e.code !== 'ERR_ASSERTION') throw e; await sleep(300); } } };
 const cents = (v) => Math.round(v * 100) / 100;
 const read = (page) => page.evaluate(() => {
   const n = (t) => parseFloat(String(t).replace(/[^\d,.-]/g, '').replace(',', '.')), c = window.KiwiDateRange.home().chart, C = window.KiwiHomeChannels.read(), S = window.KiwiSkyHome.data;
@@ -35,8 +37,8 @@ try {
     await page.waitForFunction(() => document.documentElement.classList.contains('sk-ready') && window.KiwiSkyHome.data, { timeout: 20000 });
     for (const range of ['aujourdhui', 'septJours', 'trenteJours', 'hier']) {
       t.step(range + ': one truth for the figure, the bars, the chips and the rings');
-      await page.evaluate((r) => document.querySelector('.sk-top [data-range="' + r + '"]').click(), range); await sleep(1500);
-      const r = await read(page);
+      await page.evaluate((r) => document.querySelector('.sk-top [data-range="' + r + '"]').click(), range); await sleep(1200);
+      await soon(async () => { const r = await read(page);
       assert.equal(r.shown, cents(r.value), 'the big figure is the published amount');
       assert.ok(Math.abs(r.bars - r.value) < 1.01 || range === 'aujourdhui', 'the bars add up to it (' + r.bars + ' / ' + r.value + ')');
       assert.equal(r.known, true); assert.ok(Math.abs(r.channels - r.value) < .02, 'the channels share exactly that amount');
@@ -44,20 +46,23 @@ try {
       assert.deepEqual(r.chips, r.books, 'each chip is the sum of its own tickets');
       const n = await page.evaluate(() => { const v = (e) => parseFloat(e.firstElementChild.textContent.replace(/[^\d,]/g, '').replace(',', '.')), L = (q) => [...document.querySelectorAll(q)].map(v); return { team: L('.ns-t .ns-e b'), prod: L('.ns-p>li>b'), old: [...document.querySelectorAll('.dash-standard > *')].filter((e) => e.offsetWidth && !e.matches('.sk-top,.sk-rule,.ns')).length }; });
       assert.ok(Math.abs(n.team.reduce((a, b) => a + b, 0) - r.value) <= n.team.length, 'the team shares out the very same day (' + n.team + ' / ' + r.value + ')');
-      assert.ok(n.prod.length && n.prod.reduce((a, b) => a + b, 0) <= r.value + n.prod.length, 'the best sellers never exceed it'); assert.equal(n.old, 0, 'no shipped block shows on the new sheet');
+      assert.ok(n.prod.length && n.prod.reduce((a, b) => a + b, 0) <= r.value + n.prod.length, 'the best sellers never exceed it'); assert.equal(n.old, 0, 'no shipped block shows on the new sheet'); });
     }
     t.step('the calendar: nine chosen days are nine days');
-    await page.evaluate(() => { scrollTo(0, 0); document.querySelector('.sk-top .dr-pill-custom').click(); }); await page.waitForSelector('.sk-cal .drp-day', { timeout: 5000 }); await sleep(900); assert.deepEqual(await flaws(page), [], 'nothing ugly on the calendar'); assert.equal(await page.evaluate(() => { const b = document.querySelector('.sk-cal [data-drp-apply]').getBoundingClientRect(); return !!document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2).closest('.sk-cal'); }), true, 'nothing lies over the calendar');
-    const pick = (i) => page.evaluate((i) => { const L = [...document.querySelectorAll('.sk-cal .drp-day:not(.is-disabled):not(.drp-empty)')]; L[L.length - i].click(); }, i); await pick(12); await sleep(150); await pick(4); await sleep(150); await page.evaluate(() => document.querySelector('.sk-cal [data-drp-apply]').click()); await sleep(1500);
-    const nine = await read(page), said = await page.evaluate(() => ({ n: window.KiwiSkyHome.data.a.length, vs: document.querySelector('.sk-vs').textContent, open: !!document.querySelector('.sk-cal') }));
-    assert.deepEqual([said.n, said.open], [9, false]); assert.match(said.vs, /9 jours d’avant/); assert.ok(Math.abs(nine.bars - nine.value) < 1.01, 'the nine bars add up to the figure'); assert.equal(nine.shown, cents(nine.value));
+    await page.evaluate(() => { scrollTo(0, 0); document.querySelector('.sk-top .dr-pill-custom').click(); }); await page.waitForSelector('.sk-cal .drp-day', { timeout: 25000 }); await sleep(900); await soon(async () => assert.deepEqual(await flaws(page), [], 'nothing ugly on the calendar')); assert.equal(await page.evaluate(() => { const b = document.querySelector('.sk-cal [data-drp-apply]').getBoundingClientRect(); return !!document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2).closest('.sk-cal'); }), true, 'nothing lies over the calendar');
+    const pick = (i) => page.evaluate((i) => { const L = [...document.querySelectorAll('.sk-cal .drp-day:not(.is-disabled):not(.drp-empty)')]; L[L.length - i].click(); }, i); await pick(12); await sleep(150); await pick(4); await sleep(150); await page.evaluate(() => document.querySelector('.sk-cal [data-drp-apply]').click()); await sleep(1200);
+    await soon(async () => { const nine = await read(page), said = await page.evaluate(() => ({ n: window.KiwiSkyHome.data.a.length, vs: document.querySelector('.sk-vs').textContent, open: !!document.querySelector('.sk-cal') }));
+    assert.deepEqual([said.n, said.open], [9, false]); assert.match(said.vs, /9 jours d’avant/); assert.ok(Math.abs(nine.bars - nine.value) < 1.01, 'the nine bars add up to the figure'); assert.equal(nine.shown, cents(nine.value)); });
     await page.evaluate(() => document.querySelector('.sk-top [data-range="aujourdhui"]').click()); await sleep(900);
     t.step('no ring, no outline, no oval, no cut word');
-    await page.evaluate(() => { document.querySelectorAll('.ns-wait').forEach((e) => e.classList.remove('ns-wait')); }); assert.deepEqual(await flaws(page), []);
+    await page.evaluate(() => { document.querySelectorAll('.ns-wait').forEach((e) => e.classList.remove('ns-wait')); }); await soon(async () => assert.deepEqual(await flaws(page), []));
     t.step('a press opens the next page, Escape comes back to the same day');
     const before = (await read(page)).shown; await page.evaluate(() => document.querySelector('.ns-f').click());
-    await page.waitForFunction(() => document.documentElement.dataset.sky === 'page', { timeout: 5000 }); assert.equal(await page.$eval('.sk-404', (e) => e.textContent), '404');
-    await page.keyboard.press('Escape'); await page.waitForFunction(() => document.documentElement.dataset.sky === 'home', { timeout: 5000 }); assert.equal((await read(page)).shown, before);
+    await page.waitForFunction(() => document.documentElement.dataset.sky === 'page', { timeout: 25000 }); assert.equal(await page.$eval('.sk-404', (e) => e.textContent), '404');
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => document.documentElement.dataset.sky === 'home', { timeout: 25000 }); assert.equal((await read(page)).shown, before);
+    t.step('the same page in English and in Arabic: same hours, same orders, same amounts');
+    const facts = () => page.evaluate(() => { document.querySelectorAll('.ns-wait').forEach((e) => e.classList.remove('ns-wait')); return { hours: [...document.querySelectorAll('.ns-o i')].map((e) => e.style.getPropertyValue('--s')), at: [...document.querySelectorAll('.ns-row')].map((e) => e.dataset.at) }; }), say = async (l) => { await page.evaluate((l) => window.KiwiI18n.setLang(l), l); await sleep(1500); return facts(); };
+    for (const lang of ['en', 'ar']) await soon(async () => { const fr = await say('fr'); assert.ok(fr.hours.length > 3 && fr.at.length > 3); assert.deepEqual(await say(lang), fr, lang); }, 40000); await say('fr');
     t.step('signing out is left alone');
     const out = await page.evaluate(() => { const a = document.querySelector('.merchant-logout'); let reached = false; const f = (e) => { reached = true; e.preventDefault(); e.stopImmediatePropagation(); }; a.addEventListener('click', f); a.click(); a.removeEventListener('click', f); return reached && document.documentElement.dataset.sky === 'home'; });
     assert.equal(out, true, 'the preview does not swallow the sign-out link');

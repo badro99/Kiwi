@@ -315,9 +315,10 @@
     var b;
     try { b = d.dayBounds(day); } catch (_) { return null; }
     var rows = [], seen = Object.create(null), A = apartHere();   /* Santos : la frise et les comparaisons sans livraisons */
-    dashSales().map(function (s) { return A ? A.shopPart(s) : s; }).filter(Boolean).forEach(function (raw) {
-      var s = null;
-      try { s = d.normSale(raw); } catch (_) {}
+    /* Lues une fois pour tout le dessin : la frise compte quinze jours, et chacun relisait toutes les ventes du commerce. */
+    var all = feedTotals.all || (feedTotals.all = dashSales().map(function (s) { try { s = A ? A.shopPart(s) : s; return s && d.normSale(s); } catch (_) { return null; } }));
+    Promise.resolve().then(function () { feedTotals.all = null; });
+    all.forEach(function (s) {
       if (!s || s.ts < b.from || s.ts >= b.to) return;
       var k = s.id || (s.ts + ':' + s.amount + ':' + s.ref);
       if (seen[k]) return;
@@ -396,7 +397,7 @@
   function resolve(day) {
     var d = DR(); if (!d) return null;
     var snap = null; try { snap = d.load(day); } catch (_) {}
-    if (!snap || snap.detailTrimmed) snap = d.archive ? d.archive.fill(d.storeSlug(), day, snap, function () { if (current === day && document.querySelector('.dash-genpage [data-kdr]')) render(); }) : snap;   /* journée élaguée : relue dans l'archive (scorecard 91) */
+    if (!snap || snap.detailTrimmed) snap = d.archive ? d.archive.fill(d.storeSlug(), day, snap, function () { if (current === day && document.querySelector('.dash-genpage [data-kdr]')) render(); else document.dispatchEvent(new CustomEvent('kiwi-report-changed')); }) : snap;   /* journée élaguée : relue dans l'archive (scorecard 91) */
     if (archivedDay(day)) return (apartHere() ? null : snap) || historicalReport(day);
     if (snap && !feedIsAuthoritative(day) && !snapMissesSales(snap, day)) return snap;
     var built = null, opts = { day: day, sales: dashSales(), session: snap ? sessionOf(snap) : {},
@@ -712,9 +713,10 @@
   }
 
   if (window.KiwiSalesSummary?.subscribe) window.KiwiSalesSummary.subscribe(function () {
-    if (current && archivedDay(current) && document.querySelector('.dash-genpage [data-kdr]')) render();
+    if (current && archivedDay(current)) document.dispatchEvent(new CustomEvent('kiwi-report-changed'));
   });
   function render(day) {
+    feedTotals.all = null;
     ensureStyles();
     idxMemo = null;
     var d = DR();
@@ -1170,21 +1172,20 @@
      un instantané qui redescend du serveur : la page se repeint si elle est à
      l'écran, et seulement dans ce cas. */
   window.addEventListener('load', function () {
+    document.addEventListener('kiwi-report-changed', function () { if (document.querySelector('.dash-genpage [data-kdr]')) render(); });   /* et qui la dessine autrement (assets/sky/report.js) l'entend aussi */
     if (window.KiwiDayReport && window.KiwiDayReport.subscribe) {
-      window.KiwiDayReport.subscribe(function () {
-        if (document.querySelector('.dash-genpage [data-kdr]')) render();
-      });
+      window.KiwiDayReport.subscribe(function () { document.dispatchEvent(new CustomEvent('kiwi-report-changed')); });
     }
     if (window.KiwiSales && window.KiwiSales.subscribe) {
       window.KiwiSales.subscribe(function () {
-        if (document.querySelector('.dash-genpage [data-kdr]')) render();
+        document.dispatchEvent(new CustomEvent('kiwi-report-changed'));
       });
     }
     /* Changement d'établissement : le rapport suit le magasin à l'écran. */
     if (window.KiwiVenue && window.KiwiVenue.subscribe) {
       window.KiwiVenue.subscribe(function () {
         current = picked = null;
-        if (document.querySelector('.dash-genpage [data-kdr]')) render(null);
+        document.dispatchEvent(new CustomEvent('kiwi-report-changed'));
       });
     }
   });

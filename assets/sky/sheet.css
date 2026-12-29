@@ -67,3 +67,4 @@ html[data-sky] .kw-tab .kw-tab-badge.kw-tab-badge{top:3px;min-width:17px;height:
 @media(max-width:860px){html[data-sky][dir=rtl] body.design-vexel.design-vexel[data-vexel-mode] #kw-main>.container{padding:0}}
 /* the till's little lamp */
 html[data-sky] body.design-vexel.design-vexel #kcl-chip{border:0;background:var(--sk-gls);box-shadow:none;color:var(--sk-fg);-webkit-backdrop-filter:none;backdrop-filter:none}html[data-sky] body.design-vexel #kcl-chip .kcl-dot.kcl-dot{width:7px;height:7px;background:currentColor;box-shadow:none}html[data-sky] body.design-vexel #kcl-chip:not([data-state=on]) .kcl-dot.kcl-dot{background:#E5484D}
+.ns-ic{overflow:hidden}.ns-ic img{width:100%;height:100%;object-fit:cover}.ns-row .ns-e small{display:flex;justify-content:flex-end;gap:8px}.ns-row .ns-e time{color:var(--sh-fg)}

@@ -296,7 +296,7 @@ function buildLiveFeed(venue) {
       ctx:sale.customer + (sale.table ? ' · T' + sale.table : ''),
       amt:fmt(sale.amount), amtRaw:sale.amount, neg:false, receiptNo:sale.ref,
       server:sale.staff, covers:1, serviceMinutes:0,
-      items:sale.lines.map(line => ({n:line.name, name:line.name, q:line.qty, qty:line.qty, p:line.price, price:line.price, total:line.total})),
+      items:sale.lines.map(line => ({n:line.name, name:line.name, q:line.qty, qty:line.qty, p:line.price, price:line.price, total:line.total, photo:line.photo})),
       subtotal:fmt(sale.amount), tva:fmt(0), tvaRate:0, total:fmt(sale.amount),
       t:new Date(sale.ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:(globalThis.KiwiZoneLaw?.effectiveZone(window.KiwiDayReport?.timezone?.(), sale.ts) || window.KiwiDayReport?.timezone?.())}), isNew:slot===0
     }));

@@ -76,6 +76,8 @@
       ['Babouches en cuir', 'Leather babouches', 'بلغة جلدية', 450, 'retail-photos/babouche', 12], ['Théière argentée', 'Silver teapot', 'براد فضي', 680, 'retail-photos/theiere', 4], ['Lampe artisanale', 'Handmade lamp', 'مصباح تقليدي', 920, 'retail-photos/lampe', 2], ['Caftan brodé', 'Embroidered caftan', 'قفطان مطرز', 1890, 'retail-photos/caftan', 1]] },
     spaBahia: { tout: [['Hammam traditionnel', 'Traditional hammam', 'حمام تقليدي', 350, '', 30], ['Gommage corps', 'Body scrub', 'تقشير الجسم', 400, '', 18], ['Massage relaxant 60 min', 'Relaxing massage, 60 min', 'تدليك استرخاء 60 دقيقة', 550, '', 18], ['Soin du visage', 'Facial', 'عناية بالوجه', 650, '', 10], ['Modelage pieds', 'Foot massage', 'تدليك القدمين', 280, '', 14], ['Forfait Argan', 'Argan package', 'باقة أركان', 850, '', 5]] },
   };
+  const KIND = { plat: ['Plats', 'Mains', 'الأطباق'], entree: ['Entrées', 'Starters', 'المقبلات'], doux: ['Douceurs', 'Sweets', 'الحلويات'], boisson: ['Boissons', 'Drinks', 'المشروبات'], maisonMansour: ['Artisanat', 'Crafts', 'الصناعة التقليدية'], spaBahia: ['Soins', 'Treatments', 'العلاجات'] };
+  Object.keys(CARD).forEach((v) => Object.keys(CARD[v]).forEach((k) => CARD[v][k].forEach((x) => { x[6] = KIND[k] || KIND[v]; })));
   const CREW = { cafeAtlas: [['Fatima Khalki', 36], ['Hamid Jelloul', 29], ['Sofia Belkadi', 21], ['Youssef Amrani', 14]], maisonMansour: [['Karima Idrissi', 48], ['Aicha Benali', 30], ['Rania Tazi', 22]], spaBahia: [['Nour El Hassan', 44], ['Salma Benkirane', 34], ['Yasmine Bouchikhi', 22]] };
   /* L'heure des ventes, de 7 h à minuit : midi et le soir au restaurant. */
   const FLOW = { cafeAtlas: [2, 5, 5, 4, 5, 10, 12, 8, 4, 4, 5, 5, 8, 11, 8, 4, 2, 1], maisonMansour: [0, 0, 2, 6, 10, 9, 5, 5, 7, 10, 13, 13, 10, 6, 3, 1, 0, 0], spaBahia: [0, 1, 4, 10, 12, 9, 6, 9, 13, 12, 9, 7, 5, 3, 1, 0, 0, 0] };
@@ -117,7 +119,7 @@
         let q = (i + 0.5) / count * all, h = 0;
         while (h < flow.length - 1 && q >= flow[h]) q -= flow[h++];
         const ts = from + Math.floor((2 + h + q / flow[h]) * 3600000), hour = (7 + h) % 24, way = draw(WAYS[venue], 1, roll())[0], seated = way === 'dining' || way === 'orderpro';
-        const lines = basket(venue, hour, !seated, roll).map(([x, qty]) => ({ name: x[at], qty, total: x[3] * qty, price: x[3], cat: 'demo', photo: x[4] }));
+        const lines = basket(venue, hour, !seated, roll).map(([x, qty]) => ({ name: x[at], qty, total: x[3] * qty, price: x[3], cat: x[6][at], photo: x[4], taxRate: venue === 'cafeAtlas' ? 10 : 20 }));
         const method = way === 'cheque' ? 'cheque' : i % 4 === 0 ? 'cash' : i % 4 === 1 ? 'wallet' : 'card', known = roll() < target.regularsRatio;
         rows.push({ id: 'DEMO-' + context.day + '-' + (i + 1), ref: 'D-' + (i + 1), ts, amount: lines.reduce((n, l) => n + l.total, 0), method, tip: 0, channel: way,
           table: venue === 'cafeAtlas' && seated ? String(1 + Math.floor(roll() * 12)) : null, staff: draw(CREW[venue], 1, roll())[0], known,
