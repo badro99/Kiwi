@@ -20,12 +20,13 @@ function setDateRange(id) {
 
 /* Sous le ciel (assets/sky/), le grand chiffre et ses barres d'abord, puis les autres
  * blocs un par un entre deux images : 40 000 ventes relues d'un trait figeaient la
- * page une demi-seconde au moment même où elle bouge. Un nouveau choix annule la suite. */
+ * page une demi-seconde au moment même où elle bouge. Un nouveau choix annule la suite.
+ * La page ouverte sur laquelle on vient de choisir (fn.page) est servie tout de suite. */
 let turn = 0;
 function fanOut(id) {
     const all = [...__state.subscribers], call = fn => { try { fn(id); } catch (_) {} }, mine = ++turn;
     if (!document.documentElement.hasAttribute?.('data-sky')) return all.forEach(call);
-    const first = fn => /^render(RevChart|Hero|Goal)$/.test(fn.name);
+    const first = fn => fn.page || /^render(RevChart|Hero|Goal)$/.test(fn.name);
     all.filter(first).forEach(call);
     const rest = all.filter(fn => !first(fn));
     const step = () => {

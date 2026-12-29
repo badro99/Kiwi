@@ -33,8 +33,8 @@
     const gone = (rtl ? a.slice(0, a.length - k) : a.slice(k)).join(''), at = rtl ? b.length - k - 1 : k, host = f.children[at]; let q = null;
     if (gone) { q = document.createElement('span'); q.className = 'so'; q.textContent = gone; const edge = host ? (!rtl && k ? kern(e, a[k - 1], a[k]) - kern(e, b[k - 1], b[k]) : 0) + 'em' : '100%'; q.style.cssText = `font-size:${size};top:auto;bottom:0;${rtl ? 'left:auto;right' : 'left'}:${edge}`; (host || (rtl ? f.firstChild : f.lastChild)).append(q); }
     e.style.whiteSpace = 'nowrap'; /* cut into digits it could break after any of them */ e.replaceChildren(f); /* on the graphics card, like the bars: a page that calculates cannot hold a digit back */
-    const up = 'cubic-bezier(.16,1,.3,1)', big = o.force; inn.forEach((n, i) => n.animate([{ transform: `translateY(${big ? 105 : 46}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: big ? 1050 : 550, delay: (o.delay || 0) * 1000 + (q ? 105 : 0) + (big ? i * 55 : (inn.length - 1 - i) * 22), easing: up, fill: 'backwards' }));
-    if (q) q.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-40%)', opacity: 0 }], { duration: 160, easing: 'cubic-bezier(.4,0,.8,.6)', fill: 'both' }).onfinish = () => q.remove();
+    const up = 'cubic-bezier(.16,1,.3,1)', big = o.force, way = old && window.KiwiSkyHome.val(txt) < window.KiwiSkyHome.val(old) ? -1 : 1; /* a figure that went down comes down */ inn.forEach((n, i) => n.animate([{ transform: `translateY(${big ? 105 : 46 * way}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: big ? 1050 : 550, delay: (o.delay || 0) * 1000 + (q ? 105 : 0) + (big ? i * 55 : (inn.length - 1 - i) * 22), easing: up, fill: 'backwards' }));
+    if (q) q.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${-40 * way}%)`, opacity: 0 }], { duration: 160, easing: 'cubic-bezier(.4,0,.8,.6)', fill: 'both' }).onfinish = () => q.remove();
     if (u) { const d = x0 - u.getBoundingClientRect().left; if (Math.abs(d) > 1) u.animate([{ translate: d + 'px 0' }, { translate: '0 0' }], { duration: 620, easing: up }); }
   }
 

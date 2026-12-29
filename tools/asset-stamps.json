@@ -828,8 +828,8 @@
     "sha": "66ffc0473aec4d93"
   },
   "assets/dateRange.js": {
-    "v": "202",
-    "sha": "0bc00de92e1b3ff4"
+    "v": "203",
+    "sha": "f55371aae0d3d27c"
   },
   "assets/daterange/activity.js": {
     "v": "14",
@@ -840,8 +840,8 @@
     "sha": "4ee95b6925479727"
   },
   "assets/daterange/date-picker.js": {
-    "v": "11",
-    "sha": "c6ee30d7ac042c1a"
+    "v": "12",
+    "sha": "eb8ad39eff6e0080"
   },
   "assets/daterange/hero.js": {
     "v": "19",
@@ -860,8 +860,8 @@
     "sha": "7ba1f364112ef475"
   },
   "assets/daterange/renderers.js": {
-    "v": "91",
-    "sha": "1538c62f92d90e6f"
+    "v": "92",
+    "sha": "808e604db918123c"
   },
   "assets/daterange/revenue.js": {
     "v": "13",
@@ -3523,6 +3523,10 @@
     "v": "4",
     "sha": "63d9d5c33ad46912"
   },
+  "assets/sky/flow.js": {
+    "v": "4",
+    "sha": "38b5f20859d68f9b"
+  },
   "assets/sky/form-kit.js": {
     "v": "5",
     "sha": "dbe992c728a67a08"
@@ -3548,8 +3552,8 @@
     "sha": "a326b42f2123da76"
   },
   "assets/sky/forms-money.js": {
-    "v": "6",
-    "sha": "50d10540ba72d20a"
+    "v": "7",
+    "sha": "808aac876b1ebf15"
   },
   "assets/sky/forms-promo.js": {
     "v": "4",
@@ -3576,12 +3580,12 @@
     "sha": "56ee30af67e898e6"
   },
   "assets/sky/graph-draw.js": {
-    "v": "2",
-    "sha": "58d395c25c0d5419"
+    "v": "4",
+    "sha": "9afeb689308ef1f2"
   },
   "assets/sky/graph.js": {
-    "v": "3",
-    "sha": "c196d87443c0105c"
+    "v": "5",
+    "sha": "7c93991c89aefb1b"
   },
   "assets/sky/gsap.min.js": {
     "v": "1",
@@ -3592,8 +3596,8 @@
     "sha": "85548bc520d19a61"
   },
   "assets/sky/home.js": {
-    "v": "6",
-    "sha": "5827dfaccff13f04"
+    "v": "8",
+    "sha": "d418bf4e8422e82f"
   },
   "assets/sky/live-draw.js": {
     "v": "8",
@@ -3675,6 +3679,10 @@
     "v": "7",
     "sha": "44a00c448d740ce0"
   },
+  "assets/sky/report-chart.js": {
+    "v": "4",
+    "sha": "e0d42ec8dfbc44ca"
+  },
   "assets/sky/report.css": {
     "v": "8",
     "sha": "78ab44903edc39ee"
@@ -3684,12 +3692,12 @@
     "sha": "29a7e702e91afa45"
   },
   "assets/sky/reports.css": {
-    "v": "6",
-    "sha": "f206f04bb2d4a103"
+    "v": "9",
+    "sha": "c8a62496733414bb"
   },
   "assets/sky/reports.js": {
-    "v": "5",
-    "sha": "f463920db6e3e32c"
+    "v": "7",
+    "sha": "82c2be5a145d4a2a"
   },
   "assets/sky/rows.js": {
     "v": "5",
@@ -3708,8 +3716,8 @@
     "sha": "d81c2fa5e59fd9fc"
   },
   "assets/sky/trip.js": {
-    "v": "18",
-    "sha": "47358aacbee83cbf"
+    "v": "19",
+    "sha": "1ce83f0d4bc3ad6b"
   },
   "assets/smart-inventory.js": {
     "v": "2",

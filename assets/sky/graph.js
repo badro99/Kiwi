@@ -18,20 +18,22 @@ window.KiwiSkyGraph = function (plot, rule, on) {
     try { if (!c.transferControlToOffscreen || !window.Worker) return here(); const me = document.querySelector('script[src*="sky/graph-draw.js"]'); if (!me) return here(); const w = new Worker(me.src), o = c.transferControlToOffscreen(); w.postMessage(['canvas', o], [o]); w.onmessage = (e) => { if (e.data[0] === 'state') asked.splice(0).forEach((f) => f(e.data[1])); else still = true; }; tell = (...x) => { still = false; w.postMessage(x); }; } catch (_) { here(); }
   })();
   const ink = () => { const m = /(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(getComputedStyle(plot).color); return m ? m.slice(1, 4).join() : '11,12,18'; };
-  function look() { tell('look', { ink: ink(), rtl: rtl(), calm: calm.matches }); }
+  /* on a page's sheet the bar takes the sky's colour, what is behind it and the line over it the ink of the words (--gh) */
+  const ground = () => { const v = getComputedStyle(plot).getPropertyValue('--gh').trim(), m = v && (/^#(..)(..)(..)$/.exec(v.length === 4 ? v.replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3') : v)); return m ? m.slice(1, 4).map((x) => parseInt(x, 16)).join() : ink(); };
+  function look() { tell('look', { ink: ink(), ground: ground(), rtl: rtl(), calm: calm.matches }); }
   function size() { const r = plot.getBoundingClientRect(); if (!r.width) return false; const w = Math.round(r.width), h = Math.round(r.height), d = Math.min(2, devicePixelRatio || 1); if (w === W && h === H && size.d === d) return true; W = w; H = h; size.d = d; box = null; tell('size', W, H, d); return true; }
 
   /* ── drawing ── */
   function draw(d, o = {}) {
     if (!size()) return; const was = D; D = d; L = D0.layout(d, W, H, rtl()); if (!was) look(); const other = was && (was.a.length !== d.a.length || was.mode !== d.mode); if (other) { hot = -1; sel = null; stuck = false; tell('hot', -1); tell('sel', null); }
-    tell('set', { a: d.a, b: d.b, mode: d.mode, goal: d.goal, now: d.now }, o); words(); hint(); under();
+    tell('set', { a: d.a, b: d.b, c: d.c, mode: d.mode, goal: d.goal, now: d.now, cap: d.cap, flat: d.flat }, o); words(); hint(); under();
   }
   function words() {
     const n = D.a.length, w = W / n, every = w < 13 ? 7 : w < 19 ? 5 : w < 27 ? 3 : w < 46 ? 2 : 1, key = D.labels.join() + every; if (names.dataset.k !== key) { names.dataset.k = key; names.replaceChildren(...D.labels.map((t, i) => { const s = document.createElement('span'); s.textContent = i % every ? '' : t; return s; })); } [...names.children].forEach((s, i) => s.classList.toggle('now', i === D.now));
   }
   /* at rest the graph says two things by itself: its best bar, and in « Cumul » the goal */
   function hint() {
-    const quiet = hot < 0 && !sel, best = D.a.indexOf(Math.max(...D.a)), p = !L.sum && quiet && D.a[best] > 0 && D.a.length > 3; put(peak, p, D.tip && p ? D.tip(best) : '', p ? L.cols[best].x + L.cols[best].w / 2 : 0, p ? H - Math.max(L.cols[best].t, L.cols[best].gt) - 9 : 0);
+    const quiet = hot < 0 && !sel, best = D.a.indexOf(Math.max(...D.a)), p = !L.sum && quiet && D.a[best] > 0 && D.a.length > 3; put(peak, p, D.tip && p ? D.tip(best) : '', p ? L.cols[best].x + L.cols[best].w / 2 : 0, p ? H - Math.max(L.cols[best].t, L.cols[best].gt, L.cols[best].c + (L.cols[best].c ? 6 : 0)) - 9 : 0);
     const q = L.goal > 0; put(goal, q, D.goalText || '', rtl() ? W : 0, H - L.goal - 9, true);
   }
   function put(e, show, t, x, y, edge) { if (!show) { e.hidden = true; return; } if (e.textContent !== t) e.textContent = t; const fresh = e.hidden; e.hidden = false; const w = e.offsetWidth, to = `translate(${Math.round(edge ? (rtl() ? W - w : 0) : Math.max(0, Math.min(W - w, x - w / 2)))}px,${Math.round(y - e.offsetHeight)}px)`; if (fresh && !calm.matches) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 380, fill: 'backwards' }); e.style.transform = to; }

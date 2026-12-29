@@ -17,4 +17,8 @@
   /* the reports that leave as a file */
   F.add('.kdx-list', { w: 660, order: (L) => { /* the month's file is another road: last */ const i = L.findIndex((x) => x.k === 'act' && x.el.matches('[data-kdx-month]')); if (i >= 0) L.push(...L.splice(i, 1)); return L; } });
   F.add('[data-kmr-month]', { w: 640 });
+  /* the owner's money: what they put in or took back, then every line of it, the last one first */
+  F.add('.cp', { w: 620, lead: '[name=amount]', main: '.cp-go', on: [
+    ['.cp-sum', (e, a) => ({ k: 'stats', el: e, rows: a.$$(':scope>div', e).map((q) => [a.tx(a.$('span', q)), a.tx(a.$('b', q))]) })],
+    ['.cp-it', (e, a) => ({ k: 'took', el: e, t: `${a.tx(a.$('.t b', e))}, ${a.tx(a.$('.a', e))}`, s: a.tx(a.$('.t span', e)).replace(/\s·\s/g, ', '), btns: a.$$('.x button', e).map((b) => { const ask = b.classList.contains('sure'), del = b.dataset.cp === 'delete'; return F.kit.btn(b, del && !ask ? '' : a.tx(b), del && !ask ? a.mi('delete') : '', { a: del && !ask ? b.getAttribute('aria-label') : '' }); }) })]] });
 })();

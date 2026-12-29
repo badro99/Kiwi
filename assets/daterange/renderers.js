@@ -9,7 +9,7 @@
     'assets/daterange/kpi.js?v=37',
     'assets/daterange/revenue.js?v=13',
     'assets/daterange/activity.js?v=14',
-    'assets/daterange/date-picker.js?v=11',
+    'assets/daterange/date-picker.js?v=12',
     'assets/daterange/cards.js?v=17',
     'assets/daterange/ledger.js?v=16',
     'assets/daterange/presentation.js?v=8',
