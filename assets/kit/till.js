@@ -900,7 +900,7 @@
           var closing = self.str('mode', 'close') !== 'open';
           if (closing && self.__stage === 'cash' && self.cardKiwi != null) { self.__stage = 'card'; turn(); return; }
           self.__gid = g;
-          self.emit(closing ? 'close' : 'open', null, { counts: self.__n, counted: self.__any || !self.lax() ? self.counted() : null, difference: self.diff(),
+          self.emit(closing ? 'close' : 'open', null, { counts: self.__n, counted: self.__any || !self.lax() ? self.counted() : null, difference: self.blind() ? null : self.diff(),
             reason: self.outside() ? self.__reason : null, cardTotal: self.__stage === 'card' && !self.unchecked() ? C.keypad.value(self.__card) : null, gestureId: g });
         } else if (el.getAttribute('data-w') === 'card-back') { self.__stage = 'cash'; turn();
         } else if (el.getAttribute('data-w') === 'enter-total') {
@@ -924,6 +924,10 @@
     typesTotal: function () { return this.str('mode', 'close') === 'open' || this.str('start', '') !== ''; },
     totalMode: function () { return this.typesTotal() && !(this.__detail == null ? this.str('start', '') === 'notes' : this.__detail); },
     lax: function () { return this.str('mode', 'close') !== 'open' && this.hasAttribute('optional'); },
+    /* A blind close (God mode › blindCount): the person counts and types what
+       they found. What Kiwi expects, the difference and its reasons are never
+       written here, not even in the page (assets/caisse/blind-count.js). */
+    blind: function () { return this.str('mode', 'close') !== 'open' && this.hasAttribute('blind'); },
     /* A card total nobody typed while Kiwi took cards: not checked, never « 0 ». */
     unchecked: function () { return this.lax() && this.__card === '' && cents(this.cardKiwi) !== 0; },
     /* The reasons wait for the last key: a figure half typed is always far
@@ -946,7 +950,7 @@
     diff: function () { return fromCents(cents(this.counted()) - cents(this.expected())); },
     tol: function () { return Number(this.str('tolerance', '20')) || 20; },
     /* A close whose difference is beyond the tolerance is offered a reason. */
-    outside: function () { return this.str('mode', 'close') !== 'open' && this.__any && Math.abs(this.diff()) > this.tol(); },
+    outside: function () { return this.str('mode', 'close') !== 'open' && !this.blind() && this.__any && Math.abs(this.diff()) > this.tol(); },
     /* One Paid on the frame the close is committed; Commit for the opening
        float's local write (§15.3). */
     committed: function () {
@@ -966,12 +970,12 @@
         (cents(s.handoverGap) ? part('count.handover_gap', Math.abs(s.handoverGap), s.handoverGap < 0 ? '− ' : '+ ') : '') +
         '<div class="sl ex"' + (this.__any || always ? '' : ' style="visibility:hidden"') + '><span class="k-body">' + th('count.expected') + '</span><span class="k-heading k-num" data-k-total>' + numHtml(money(this.expected())) + '</span></div>';
     },
-    gapTone: function () { var a = Math.abs(this.diff()), tol = this.tol(); return !this.__any || a <= tol ? 'neutral' : (a > 5 * tol ? 'danger' : 'warning'); },
+    gapTone: function () { var a = Math.abs(this.diff()), tol = this.tol(); return !this.__any || this.blind() || a <= tol ? 'neutral' : (a > 5 * tol ? 'danger' : 'warning'); },
     reasons: function () {
       return this.outside() ? '<div class="rs" data-reasons><p class="k-callout rq">' + th('count.reason') + '</p>' +
         C.chip.group({ options: GAP_REASONS.map(function (r) { return { value: r[0], label: t(r[1]) }; }), value: this.__reason, label: t('count.reason') }) + '</div>' : '';
     },
-    dayLink: function () { return this.c().day ? C.button.render({ variant: 'plain', label: t('count.day_detail'), id: 'dy', attrs: ' data-w="day"' }) : ''; },
+    dayLink: function () { return this.c().day && !this.blind() ? C.button.render({ variant: 'plain', label: t('count.day_detail'), id: 'dy', attrs: ' data-w="day"' }) : ''; },
     /* « Clôturer » only where it closes: with the card step still to come, the
        button continues. */
     commitBtn: function (ready, why) {
@@ -993,13 +997,14 @@
       };
       var fig, figLabel, tone = 'neutral';
       if (open) { fig = money(this.counted()); figLabel = t('count.opening_float'); }
+      else if (this.blind()) { fig = money(this.counted()); figLabel = t('count.cash_counted'); }
       else if (!this.__any) { fig = money(this.expected()); figLabel = t('count.expected'); }
       else {
         var d = this.diff();
         fig = f ? f.signedMoney(d, 2) : String(d); figLabel = t('count.difference');
         tone = this.gapTone();
       }
-      var summary = open ? '' : this.drawer(false) +
+      var summary = open ? '' : this.blind() ? '<p class="k-callout k-ink2" data-blind-hint>' + th('count.blind_hint') + '</p>' : this.drawer(false) +
         /* Counted is read against Expected, never added into it: no data-k-part. */
         (this.__any ? '<div class="sl"><span class="k-body k-ink2">' + th('count.counted') + '</span><span class="k-body k-num">' + numHtml(money(this.counted())) + '</span></div>' : '');
       var reasons = this.reasons();
@@ -1044,15 +1049,15 @@
     /* The close that types its total: the amount leads, the gap under it, and
        the drawer's lines say where the expected figure comes from. */
     renderTotalClose: function () {
-      var s = this.c(), f = F(), d = this.diff(), lines = this.drawer(true), hint = this.lax() ? 'count.total_hint' : '';
+      var s = this.c(), f = F(), d = this.diff(), blind = this.blind(), lines = blind ? '' : this.drawer(true), hint = blind ? 'count.blind_hint' : this.lax() ? 'count.total_hint' : '';
       /* The column keeps the room of the reasons: the window is centred, and growing moved the keypad. */
       var room = 390 + 28 * (lines.match(/data-k-part/g) || []).length;
       this.shadowRoot.innerHTML = '<div class="cc cc--t"><div class="col" style="--room:' + room + 'px">' +
         '<h2 class="k-heading ti">' + th('count.title') + '</h2>' + (s.meta ? '<p class="k-callout k-ink2 me">' + esc(s.meta) + '</p>' : '') +
         '<div class="fig"><span class="k-foot k-ink2">' + th('count.cash_counted') + '</span>' +
         '<span class="k-display k-num' + (this.__any ? '' : ' k-ink3') + '" data-key-figure>' + numHtml(money(this.counted())) + '</span></div>' +
-        '<p class="k-body gp" data-tone="' + this.gapTone() + '" aria-live="polite">' + (this.__any || hint ? '<span class="k-ink2">' + th(this.__any ? 'count.difference' : hint) + '</span>' : '') +
-        (this.__any ? ' <span class="k-num" data-gap>' + numHtml(f ? f.signedMoney(d, 2) : String(d)) + '</span>' : '') + '</p>' +
+        '<p class="k-body gp" data-tone="' + this.gapTone() + '" aria-live="polite">' + (this.__any || hint ? '<span class="k-ink2">' + th(this.__any && !blind ? 'count.difference' : hint) + '</span>' : '') +
+        (this.__any && !blind ? ' <span class="k-num" data-gap>' + numHtml(f ? f.signedMoney(d, 2) : String(d)) + '</span>' : '') + '</p>' +
         (this.__calm ? this.reasons() : '') +
         '<div class="sum sum--t">' + lines + '</div></div>' +
         this.side(C.keypad.render({ label: t('count.cash_counted') }) + this.commitBtn(this.__any, t('count.close_hint')), '',
@@ -1060,7 +1065,7 @@
     },
     /* The card step: the terminal's Z total typed beside Kiwi's own. */
     renderCard: function () {
-      var f = F(), typed = C.keypad.value(this.__card), kiwi = Number(this.cardKiwi) || 0, typedIt = this.__card !== '', has = typedIt || !cents(kiwi);   /* no card sale in Kiwi: 0 is already the answer, « Clôturer » is ready */
+      var f = F(), typed = C.keypad.value(this.__card), kiwi = Number(this.cardKiwi) || 0, typedIt = this.__card !== '', blind = this.blind(), has = typedIt || (!blind && !cents(kiwi));   /* no card sale in Kiwi: 0 is already the answer, « Clôturer » is ready */
       var cd = fromCents(cents(typed) - cents(kiwi));
       this.shadowRoot.innerHTML = '<div class="cc"><div class="col">' +
         '<div class="hd">' + C.button.render({ variant: 'icon', icon: 'chevron_left', label: t('action.back'), id: 'cb', attrs: ' data-w="card-back"' }) +
@@ -1068,14 +1073,14 @@
         '<div class="fig"><span class="k-display k-num' + (typedIt ? '' : ' k-ink3') + '" data-key-figure>' + numHtml(money(typed)) + '</span></div>' +   /* the title is the figure's label: it was printed twice */
         /* The gap keeps its line before the first key; until then it holds the
            hint, unless the disabled button already says it (audit 6). */
-        '<p class="k-body gp" aria-live="polite">' + (typedIt ? '<span class="k-ink2">' + th('count.difference') + '</span> <span class="k-num">' + numHtml(f ? f.signedMoney(cd, 2) : String(cd)) + '</span>'
+        '<p class="k-body gp" aria-live="polite">' + (typedIt && !blind ? '<span class="k-ink2">' + th('count.difference') + '</span> <span class="k-num">' + numHtml(f ? f.signedMoney(cd, 2) : String(cd)) + '</span>'
           : this.lax() ? '<span class="k-ink2">' + th('count.card_hint') + '</span>' : '') + '</p>' +
-        '<p class="k-body cw">' + th('count.card_kiwi', { amount: money(kiwi) }) + '</p></div>' +
+        (blind ? '' : '<p class="k-body cw">' + th('count.card_kiwi', { amount: money(kiwi) }) + '</p>') + '</div>' +
         '<div class="kp">' + C.keypad.render({ label: t('count.card_title') }) + this.commitBtn(has, t('count.card_hint')) + '</div></div>';
     }
   });
   K.define('k-cash-count', KCashCount, {
-    attrs: ['mode', 'tolerance', 'start', 'optional'], props: ['count', 'cardKiwi'],
+    attrs: ['mode', 'tolerance', 'start', 'optional', 'blind'], props: ['count', 'cardKiwi'],
     css: C.button.css + C.chip.css + C.keypad.css + ':host{display:block}' +
       '.cc{display:grid;grid-template-columns:minmax(0,360px) 288px;gap:24px}' +
       '@media (max-width:719px){.cc{grid-template-columns:minmax(0,1fr)}}' +

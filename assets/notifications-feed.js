@@ -48,6 +48,7 @@
       'z-gap': ['Clôture du {day} à vérifier', '{n} clôtures à vérifier', 'Compté en caisse : {reported}. Enregistré dans Kiwi : {server}. Différence : {amount}.',
         'Les deux totaux sont égaux ({reported}), mais une vente n’a pas le même montant ou le même moyen de paiement des deux côtés.',
         'Ventes pas encore reçues : {missing}. Ouvrez la caisse avec internet, elle les renvoie toute seule.'],
+      'close-ok': ['Caisse juste, écart 0 MAD', 'Compté {counted}, exactement ce qui était attendu.'],
       'close-gap': ['Il manque {amount} à la clôture', '{amount} en trop à la clôture', 'Caisse fermée sans compter', 'Attendu {expected}, compté {counted}.', 'Attendu {expected}. Personne n’a compté le tiroir.', 'Clôture faite par {by}.', 'Motif : {reason}.'],
       'close-why': { counting: 'erreur de comptage', change: 'erreur de monnaie rendue', unrecorded: 'vente ou sortie non saisie', other: 'autre' }, 'close-view': 'Voir le rapport',
       'z-view': 'Voir les ventes du jour', 'z-ok': 'C’est vérifié', 'z-busy': 'Enregistrement…',
@@ -89,6 +90,7 @@
       'z-gap': ['Closing of {day} to check', '{n} closings to check', 'Counted at the till: {reported}. Recorded in Kiwi: {server}. Difference: {amount}.',
         'Both totals are equal ({reported}), but one sale has a different amount or payment method on each side.',
         'Sales not received yet: {missing}. Open the till with internet, it sends them again by itself.'],
+      'close-ok': ['Till balanced, difference 0 MAD', 'Counted {counted}, exactly what was expected.'],
       'close-gap': ['Till closed {amount} short', 'Till closed {amount} over', 'Till closed without a count', 'Expected {expected}, counted {counted}.', 'Expected {expected}. Nobody counted the drawer.', 'Closed by {by}.', 'Reason: {reason}.'],
       'close-why': { counting: 'counting error', change: 'wrong change given', unrecorded: 'sale or cash out not entered', other: 'other' }, 'close-view': 'View the report',
       'z-view': 'View the day’s sales', 'z-ok': 'All checked', 'z-busy': 'Saving…',
@@ -130,6 +132,7 @@
       'z-gap': ['إغلاق {day} للتحقق', '{n} إغلاقات للتحقق', 'المحسوب في الصندوق: {reported}. المسجل في Kiwi: {server}. الفرق: {amount}.',
         'المجموعان متساويان ({reported})، لكن مبلغ إحدى المبيعات أو طريقة دفعها مختلفة بين الجهتين.',
         'مبيعات لم تصل بعد: {missing}. افتح الصندوق مع الإنترنت وسيعيد إرسالها تلقائيا.'],
+      'close-ok': ['الصندوق مضبوط، الفرق 0 MAD', 'المعدود {counted}، وهو المتوقع بالضبط.'],
       'close-gap': ['نقص {amount} عند إقفال الصندوق', 'زيادة {amount} عند إقفال الصندوق', 'أُقفل الصندوق دون عدّ', 'المتوقع {expected}، المعدود {counted}.', 'المتوقع {expected}. لم يَعُدّ أحد نقود الصندوق.', 'أقفله {by}.', 'السبب: {reason}.'],
       'close-why': { counting: 'خطأ في العدّ', change: 'خطأ في ردّ الباقي', unrecorded: 'بيع أو سحب لم يُسجَّل', other: 'سبب آخر' }, 'close-view': 'عرض التقرير',
       'z-view': 'عرض مبيعات اليوم', 'z-ok': 'تم التحقق', 'z-busy': 'جارٍ الحفظ…',
@@ -153,7 +156,7 @@
   /* lu par un lecteur d'écran, invisible à l'œil (le tableau de bord n'a pas de classe pour ça) */
   const SR = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
   const ICON = { 'print-incident': 'print', 'print-failed': 'print', 'till-offline': 'wifi_off', 'web-orders': 'shopping_bag',
-    'orders-pending': 'receipt_long', approvals: 'gavel', 'z-gap': 'warning', 'close-gap': 'payments', contracts: 'assignment', 'team-check': 'assignment',
+    'orders-pending': 'receipt_long', approvals: 'gavel', 'z-gap': 'warning', 'close-gap': 'payments', 'close-ok': 'check_circle', contracts: 'assignment', 'team-check': 'assignment',
     bookings: 'event_available', voids: 'block', 'kitchen-voids': 'restaurant', refunds: 'undo', discounts: 'percent',
     'stock-low': 'inventory_2', 'stock-price': 'trending_up', 'stock-orders': 'local_shipping', 'stock-orders-todo': 'shopping_cart' };
   const POLL_MS = 120000;
@@ -196,8 +199,9 @@
     const s = S(), w = s[it.kind];
     if (!w) return null;
     if (it.kind === 'print-incident') { const p = w[it.sub]; return p ? { title: p[0], desc: p[1] } : null; }
-    if (it.kind === 'close-gap') {
-      const cents = Number(it.cents) || 0, uncounted = it.counted == null, why = s['close-why'][it.reason];
+    if (it.kind === 'close-ok' && !Number(it.cents)) return { title: w[0], desc: [fill(w[1], { counted: money(it.counted || 0) }), it.by && fill(s['close-gap'][5], it)].filter(Boolean).join(' ') };
+    if (it.kind === 'close-gap' || it.kind === 'close-ok') {
+      const cents = Number(it.cents) || 0, uncounted = it.counted == null, why = s['close-why'][it.reason], w = s['close-gap'];
       const v = { amount: money(Math.abs(cents)), expected: money(it.expected || 0), counted: money(it.counted || 0), by: it.by, reason: why };
       return { title: fill(uncounted ? w[2] : cents < 0 ? w[0] : w[1], v), desc: [uncounted ? w[4] : w[3], it.by && w[5], why && w[6]].filter(Boolean).map((x) => fill(x, v)).join(' ') };
     }
@@ -229,7 +233,7 @@
     /* « Voir » seulement si la page existe ici (un espace chargé plus tard n'a pas encore son handler). */
     const H = window.Kiwi && window.Kiwi.handlers;
     const go = it.nav && it.nav.action && (!H || typeof H[it.nav.action] === 'function')
-      ? `<button type="button" class="kb ghost" style="margin-top:10px;min-height:44px" data-notif-go="${esc(it.nav.action)}"${it.nav.arg ? ` data-notif-arg="${esc(it.nav.arg)}"` : ''}>${esc(it.kind === 'z-gap' ? S()['z-view'] : it.kind === 'close-gap' ? S()['close-view'] : it.kind === 'team-check' ? S()['team-view'] : S().open)}</button>` : '';
+      ? `<button type="button" class="kb ghost" style="margin-top:10px;min-height:44px" data-notif-go="${esc(it.nav.action)}"${it.nav.arg ? ` data-notif-arg="${esc(it.nav.arg)}"` : ''}>${esc(it.kind === 'z-gap' ? S()['z-view'] : it.kind === 'close-gap' || it.kind === 'close-ok' ? S()['close-view'] : it.kind === 'team-check' ? S()['team-view'] : S().open)}</button>` : '';
     const ok = it.kind === 'z-gap' && it.day ? okHtml(it.day) : it.kind === 'close-gap' && it.ref ? okHtml('close:' + it.ref) : it.kind === 'team-check' ? okHtml(it.kind) : '';
     const tone = it.severity === 'action' ? ' style="background:color-mix(in srgb, var(--warn-ink) 14%, var(--surface));color:var(--warn-ink)"' : '';
     return `<div class="notif${unread ? ' unread' : ''}" role="listitem" data-notif-kind="${esc(it.kind)}" data-notif-id="${esc(it.id || it.kind)}">`

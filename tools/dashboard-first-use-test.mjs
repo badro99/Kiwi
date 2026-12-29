@@ -44,7 +44,7 @@ const startupTags = [...emitted.matchAll(/<script (?:src="([^"]+)" (defer)[^>]*|
 // then the sheet of a real sale, with its cancel (sale-sheet.js), 25 Dec.
 // Since 23 Dec the list has two waves: what the lock and the home page draw with stays `defer`; pages, drawers and the
 // assistant wait as `kiwi/later` and run in this same order once the page is open (dashboard-second-wave-browser-test.mjs).
-assert.equal(startupTags.length, 82, 'startup providers retain one ordered deferred execution each');
+assert.equal(startupTags.length, 83, 'startup providers retain one ordered deferred execution each');
 assert.match(emitted, /<script type="kiwi\/later" data-module data-src="assets\/team\.js\?/, 'team entry imports its pieces as an ordered module');
 for (const { url, first, later } of startupTags) {
   assert.ok(first !== later, 'one wave each: ' + url);

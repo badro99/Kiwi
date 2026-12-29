@@ -746,11 +746,11 @@
     var ico = function (n) { return '<i data-icon="' + n + '" aria-hidden="true"></i>'; };
     var monthBtn = '<button type="button" class="kb kmr-month-btn" data-kdr="month">' + ico('calendar_month') + '<span>' + esc(T({fr:'Rapport de fin de mois',en:'End of Month Report',ar:'تقرير نهاية الشهر'})) + '</span></button>';
     var nav = '<div class="kpg-toolbar" data-zone="toolbar"><div data-kdr-day-selector></div>';
-    var acts = monthBtn;
+    var gapsBtn = window.Kiwi.handlers?.['cash-gaps']?.button?.() || '', acts = gapsBtn + monthBtn;   /* « Écarts de caisse » : comptage à l'aveugle (cash-gaps.js) */
     if (hasSales && !r.historical) {
       nav += '<span class="kpg-badge ' + state.tone + '">' + esc(state.label) + '</span>';
       var moreBtns = '<button type="button" class="kb" data-kdr="csv">' + ico('download') + '<span>' + esc(T(L.csv)) + '</span></button>' + monthBtn;
-      acts = (window.Kiwi.pageMore ? window.Kiwi.pageMore(moreBtns) : moreBtns)
+      acts = (window.Kiwi.pageMore ? window.Kiwi.pageMore(moreBtns) : moreBtns) + gapsBtn
         + '<button data-activation=write type="button" class="kb" data-kdr="print">' + ico('print') + '<span>' + esc(T(L.print)) + '</span></button>';
     }
     nav += '</div>';

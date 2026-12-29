@@ -86,6 +86,7 @@
       const r        = posteRollup(openedAt.getTime());
       handoverState.expected = major(minor(posteOpeningFloat) + r.cashC + r.cashTipsC + r.movesInC - r.movesOutC);
 
+      const blind = typeof blindCountSync === 'function' && blindCountSync();   // comptage à l'aveugle (blind-count.js)
       $('#ho-count-sub').textContent =
         drawerHolder() === currentCashier ? `${currentCashier.name} termine son poste et compte le tiroir.` : 'Le caissier sortant compte le tiroir.';
 
@@ -93,7 +94,7 @@
         ['Poste ouvert à', `${pad2HO(openedAt.getHours())}:${pad2HO(openedAt.getMinutes())}`],
         ['Durée du poste', durHO(durMin)],
         ['Transactions',   String(r.txns)],
-        ['Encaissé',       fmtMAD(r.revenue)],
+        ...(blind ? [] : [['Encaissé',       fmtMAD(r.revenue)]]),
       ];
       $('#ho-recap').innerHTML = recap.map(x =>
         `<div class="ho-recap-row"><span class="k">${x[0]}</span><span class="v">${x[1]}</span></div>`
@@ -257,7 +258,7 @@
     function renderHandoverSlip(rec) {
       const d        = new Date(rec.time);
       const opened   = new Date(rec.posteOpenedAt);
-      const ecartCls = Math.abs(rec.ecart) <= 5 ? 'is-ok' : 'is-off';
+      const ecartCls = Math.abs(rec.ecart) <= 5 ? 'is-ok' : 'is-off', blind = typeof blindCountOn === 'function' && blindCountOn();   // le bon ne dit que le compté
       $('#ho-done-sub').textContent =
         `${rec.toName} reprend la caisse, ${rec.fromName} est dégagé de toute responsabilité sur la suite.`;
       $('#ho-slip').innerHTML =
@@ -266,14 +267,14 @@
         +   `<div class="ho-slip-date">${storeName()} · ${pad2HO(d.getDate())}/${pad2HO(d.getMonth()+1)}/${d.getFullYear()} · ${pad2HO(d.getHours())}:${pad2HO(d.getMinutes())}</div>`
         + `</div>`
         + `<div class="ho-slip-row"><span class="k">Poste ouvert à</span><span class="v mono">${pad2HO(opened.getHours())}:${pad2HO(opened.getMinutes())}</span></div>`
-        + `<div class="ho-slip-row"><span class="k">Attendu en caisse</span><span class="v mono">${fmtMAD(rec.expected)}</span></div>`
+        + (blind ? '' : `<div class="ho-slip-row"><span class="k">Attendu en caisse</span><span class="v mono">${fmtMAD(rec.expected)}</span></div>`)
         + `<div class="ho-slip-row"><span class="k">Espèces comptées</span><span class="v mono">${fmtMAD(rec.counted)}</span></div>`
-        + `<div class="ho-slip-ecart ${ecartCls}"><span>Écart constaté</span><span class="mono">${fmtEcart(rec.ecart)}</span></div>`
+        + (blind ? '' : `<div class="ho-slip-ecart ${ecartCls}"><span>Écart constaté</span><span class="mono">${fmtEcart(rec.ecart)}</span></div>`)
         + `<div class="ho-slip-row" style="margin-top:8px;"><span class="k">Caisse transmise</span><span class="v mono">${fmtMAD(rec.counted)}</span></div>`
         + (rec.cardTerminal == null ? '' :
-            `<div class="ho-slip-row" style="margin-top:8px;"><span class="k">Cartes encaissées</span><span class="v mono">${fmtMAD(rec.cardKiwi)}</span></div>`
+            (blind ? '' : `<div class="ho-slip-row" style="margin-top:8px;"><span class="k">Cartes encaissées</span><span class="v mono">${fmtMAD(rec.cardKiwi)}</span></div>`)
           + `<div class="ho-slip-row"><span class="k">Total carte du terminal</span><span class="v mono">${fmtMAD(rec.cardTerminal)}</span></div>`
-          + `<div class="ho-slip-ecart ${rec.cardGap === 0 ? 'is-ok' : 'is-off'}"><span>Résultat</span><span class="mono">${rec.cardGap === 0 ? 'Rapproché' : (rec.cardGap > 0 ? 'Terminal + ' : 'Kiwi + ') + fmtMAD(Math.abs(rec.cardGap))}</span></div>`)
+          + (blind ? '' : `<div class="ho-slip-ecart ${rec.cardGap === 0 ? 'is-ok' : 'is-off'}"><span>Résultat</span><span class="mono">${rec.cardGap === 0 ? 'Rapproché' : (rec.cardGap > 0 ? 'Terminal + ' : 'Kiwi + ') + fmtMAD(Math.abs(rec.cardGap))}</span></div>`))
         + `<div class="ho-slip-sign">`
         +   `<div class="ho-slip-sign-col"><div class="ho-slip-sign-name">${rec.fromName}</div><div class="ho-slip-sign-role">Caissier sortant</div></div>`
         +   `<div class="ho-slip-sign-col"><div class="ho-slip-sign-name">${rec.toName}</div><div class="ho-slip-sign-role">Caissier entrant</div></div>`
