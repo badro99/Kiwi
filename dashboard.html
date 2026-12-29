@@ -1931,9 +1931,9 @@
     }
     /* While the onboarding wizard is up, the lock is hidden · let it own the keyboard. */
     if (lock.style.display === 'none') return;
-    /* Escape collapses the intro from either the lock or the greeting. */
+    if (!lock.isConnected) return; /* door open: Escape belongs to the page, it no longer skips an intro that has ended (it went home) */
+    /* Escape collapses the intro from the lock (the greeting is handled above). */
     if (e.key === 'Escape') { if (demosOn()) skipToApp(); return; }
-    if (!lock.isConnected) return;
     /* Don't steal focus while the user Tabs to / rests on the Skip
      * button · otherwise it is unreachable from the keyboard. */
     if (e.key === 'Tab' || document.activeElement === skipBtn) return;

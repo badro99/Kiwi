@@ -1916,7 +1916,7 @@ section('Whole-project regressions');
     'transactions-nav-stability-browser-test.mjs', 'sale-method-dashboard-browser-test.mjs',
     'shared-day-selector-browser-test.mjs',
     'date-controls-browser-test.mjs',
-    'overlay-stack-test.mjs',
+    'overlay-stack-test.mjs', 'escape-after-unlock-browser-test.mjs',
     'entitlement-held-gesture-test.mjs',
     'entitlement-panel-language-test.mjs',
     'discount-policy-test.mjs', 'return-window-till-test.mjs', 'r20-retail-till-test.mjs', 'returns-keyset-pagination-test.mjs', 'returns-summary-test.mjs', 'money-format-lang-test.mjs', 'retail-balances-status-test.mjs', 'ret-window-test.mjs', 'return-day-inflight-test.mjs', 'return-window-server-test.mjs', 'policy-editors-test.mjs', 'pressing-b2b-rate-test.mjs', 'spa-cure-grandfather-test.mjs',
