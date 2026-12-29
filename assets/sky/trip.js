@@ -54,7 +54,7 @@
   /* the element that carries those words, to fly from its exact place */
   function source(e, t) { const c = [e, ...e.querySelectorAll('*')].filter((x) => x.childElementCount === 0 && x.offsetWidth && x.textContent.trim().startsWith(t.slice(0, 8))); return c[c.length - 1] || e; }
   let want = '';
-  function menu(a) { const n = $('.sidebar nav'); if (!n) return; want = a ? a.dataset.nav || a.dataset.action : ''; $$('a.active', n).forEach((x) => { x.classList.remove('active'); x.removeAttribute('aria-current'); }); if (a) { a.classList.add('active'); a.setAttribute('aria-current', 'page'); } glide(); }
+  function menu(a) { /* what was open on the page that is left goes with it */ dispatchEvent(new Event('kw:trip')); const n = $('.sidebar nav'); if (!n) return; want = a ? a.dataset.nav || a.dataset.action : ''; $$('a.active', n).forEach((x) => { x.classList.remove('active'); x.removeAttribute('aria-current'); }); if (a) { a.classList.add('active'); a.setAttribute('aria-current', 'page'); } glide(); }
   /* the entry that is lit: the page's own, or none at all (a page of the account has no entry) */
   const lit = (nav, id) => id && link(id) || (nav && nav.dataset.nav !== 'accueil' ? nav : null);
   /* the pill travels with its own copy of the names, in its own colour: a name is never black on black, nor white on the sky, wherever the pill is */

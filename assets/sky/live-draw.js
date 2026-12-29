@@ -142,5 +142,5 @@
     /* what is under the hand is said in the title's own line */
     h.addEventListener('pointerover', (e) => { const c = e.target.closest('[data-tip]'), s = c && c.closest('[data-says]') || c && c.closest('section,.lv-side'), p = s && ($('.lv-tip', s) || $('.ns-h p', s)); if (mount.p && mount.p !== p) { mount.p.textContent = mount.p._t; mount.p = null; } if (!p) return; if (mount.p !== p) { p._t = p.textContent; mount.p = p; } p.textContent = c.dataset.tip; });
   }
-  window.KiwiSkyDrawing = { SP, AL, mount, draw, enter, busy, kinds: (o) => Object.assign(D, o), D };
+  window.KiwiSkyDrawing = { morph, SP, AL, mount, draw, enter, busy, kinds: (o) => Object.assign(D, o), D };
 })();
