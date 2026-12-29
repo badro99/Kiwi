@@ -18,6 +18,9 @@ import { words } from '../assets/kiwi-ai/core/known.mjs';
 import { understand } from '../assets/kiwi-ai/core/intent.mjs';
 import { doubtful } from '../assets/kiwi-ai/core/read/both.mjs';
 import { draft, reach, review, weave } from '../assets/kiwi-ai/core/read/tandem.mjs';
+import { astray } from '../assets/kiwi-ai/core/read/uncarried.mjs';
+import { answer } from '../assets/kiwi-ai/core/brain.mjs';
+import { lookup } from '../functions/api/agent/_door.js';
 
 let n = 0; const test = async (name, fn) => { await fn(); n++; console.log('✓', name); }, says = JSON.stringify;
 const L = await localShops({ fresh: true }), S = {}, W = {}, P = {}; for (const k of ['atlas', 'nour']) { S[k] = await openShop(L.env, L.shops[k].merchant, { now: NOW }); W[k] = (await words(S[k])).card; P[k] = { clients: [...await S[k].clients(), ...await S[k].debtors()].map((c) => c.name), team: (await S[k].team()).members.map((m) => m.name) }; }
@@ -104,6 +107,40 @@ await test('l’essai avec la vraie IA (29 déc. 2026) : l’article précis, et
   const r = both('ch7al rb7t had chher w wach n9der nkhless lkra', two(one('profit', { period: 'this_month' }, { for: 'ch7al rb7t had chher' }), one('profit', { period: 'this_month', cost: 'rent' }, { ask: 'afford', for: 'wach n9der nkhless lkra' })), 'nour'); assert.equal(r.V.sure, false, says(r.V.calls)); assert.equal(r.V.deep, true);
   const t = both('combien aujourd’hui et combien de tickets', two(one('sales', { period: 'today' }, { for: 'combien aujourd’hui' }), one('sales', { period: 'today' }, { ask: 'tickets', for: 'combien de tickets' }))); assert.equal(t.V.sure, true, 'une question prouvée reste à Kiwi');
 });
+await test('l’essai avec la vraie IA : les noms, les détails perdus, et les questions voisines qui ne bougent pas', () => {
+  const big = (x, why) => { assert.equal(x.V.sure, false, `${why} · ${says(x.V.calls)}`); assert.equal(x.V.deep, true, why); }, mine = (x, why) => assert.equal(x.V.sure, true, `${why} · ${says(x.V.calls)}`);
+  /* Un nom arabe que le moteur avait trouvé, l'IA le recopie tel quel. */
+  assert.deepEqual(both('شنو تمشا كتر فهاذ السيمانة بروشيت الدجاج ولا الكفتة المشوية', two(one('sales', { item: 'بروشيت الدجاج', period: 'this_week' }, { ask: 'units', for: 'بروشيت الدجاج' }), one('sales', { item: 'الكفتة المشوية', period: 'this_week' }, { ask: 'units', for: 'الكفتة المشوية' }))).args.map((a) => a.item), ['Brochettes de poulet', 'Kefta grillée']);
+  assert.deepEqual(both('نقص ليا ثمن السمطة المضفورة ب 30 درهم عفاك', says(one('change', { kind: 'price', items: ['السمطة المضفورة'], add: -30 })), 'nour').args[0].items, ['Ceinture tressée']);
+  const k = both('السلام، شحال من بسطيلة بالحوت باعت الكوزينة البارح؟', says(one('sales', { item: 'بسطيلة بالحوت', category: 'الكوزينة', period: 'yesterday' }, { ask: 'units' }))); assert.equal(k.args[0].item, 'Pastilla au poisson'); assert.equal(k.args[0].category, undefined, 'la cuisine n’est pas un rayon');
+  assert.equal(both('breakfast vs desserts revenue this month', two(one('sales', { category: 'breakfast', period: 'this_month' }, { for: 'breakfast' }), one('sales', { category: 'desserts', period: 'this_month' }, { for: 'desserts revenue this month' }))).args[0].category, 'Petit-déjeuner');
+  /* Un détail que rien ne porte : le grand modèle. Le même détail porté, ou une phrase voisine : Kiwi. */
+  big(both('ch7al mn commande glovo t annulat had simana', says(one('cancellations', { period: 'this_week' }))), 'les annulations de Glovo'); mine(both('ch7al mn commande t annulat had simana', says(one('cancellations', { period: 'this_week' }))), 'toutes les annulations'); mine(both('ch7al b3na f glovo had simana', says(one('sales', { period: 'this_week', channel: 'glovo' }))), 'les ventes Glovo');
+  big(both('Prépare une promo pour demain midi : couscous du vendredi plus thé à la menthe à 85 DH.', says(one('change', { kind: 'promo', items: ['couscous du vendredi', 'thé à la menthe'], new_price: 85, date: 'tomorrow' }))), 'un prix pour les deux'); mine(both('mets le cheesecake et la crème caramel à 30 dh', says(one('change', { kind: 'price', items: ['cheesecake', 'crème caramel'], new_price: 30 }))), 'le même prix, chacun');
+  big(both('Comment on fait pour annuler une ligne sur un ticket déjà envoyé en cuisine ?', says(one('how_to', { topic: 'cancelled' }))), 'une ligne en cuisine'); big(both('Bonjour, comment puis-je enregistrer un paiement partiel par chèque ?', says(one('how_to', { topic: 'expense' })), 'nour'), 'un paiement partiel'); mine(both('comment annuler une vente', says(one('how_to', { topic: 'refund' }))), 'annuler une vente');
+  big(both('اشنو هي أكثر بياسة تباعت هاد السيمانة وشحال الربح ديالنا فيها', two(one('sales', { period: 'this_week', by: 'item', order: 'best' }, { for: 'اشنو هي أكثر بياسة تباعت هاد السيمانة' }), one('profit', { period: 'this_week' }, { for: 'وشحال الربح ديالنا فيها' })), 'nour'), 'le bénéfice de cette pièce'); big(both('average revenue per staff member last week', says(one('sales', { period: 'last_week', by: 'seller' }))), 'une moyenne par personne'); mine(both('qui a vendu le plus la semaine dernière', says(one('sales', { period: 'last_week', by: 'seller', order: 'best' }))), 'le classement');
+  /* Deux fois la même réponse, à un détail sans effet près. */
+  const f = both('What is our net profit for December so far, and how much are our fixed costs including rent?', two(one('profit', { period: 'this_month' }, { for: 'What is our net profit for December so far' }), one('profit', { period: 'this_month', cost: 'rent' }, { for: 'how much are our fixed costs including rent' }))); assert.ok(!f.V.sure || f.V.focuses.includes('fixed'), says(f.V));
+  /* « combien a acheté Samira » : une somme. « elle achète quoi » : des articles. */
+  const who = P.nour.clients[0]; assert.equal(both(`combien a acheté ${who} depuis le début de l'année`, says(one('customers', { name: who, period: 'this_year' }, { ask: 'buys' })), 'nour').args[0].what, undefined); assert.equal(both(`${who} achète quoi d'habitude`, says(one('customers', { name: who }, { ask: 'buys' })), 'nour').args[0].what, 'buys');
+  assert.equal(both('مبيعات فئة الأطباق خلال الأسبوعين الأخيرين', says(one('sales', { period: 'last_7_days', category: 'الأطباق' }))).args[0].period, 'last_2_weeks'); assert.match(both('set a reminder monday 10am to pay al manar', says(one('change', { kind: 'reminder', date: '2026-12-28', text: 'pay al manar' })), 'nour').args[0].text, /10 ?am/i);
+});
+await test('un nom que la boutique ne connaît pas, donné par l’IA : pas encore une réponse', () => {
+  const part = (args, ask) => [{ args, r: ask ? { ask } : { facts: {} } }]; assert.equal(astray(part({ supplier: 'Siham' }, 'supplier-unknown'), { by: 'ai' }, W.atlas), true); assert.equal(astray(part({ supplier: 'Siham' }, 'supplier-unknown'), { by: 'rules' }, W.atlas), false, 'les règles seules'); assert.equal(astray(part({}, 'which-client'), { by: 'ai' }, W.atlas), false, 'une vraie question en retour');
+  assert.equal(astray(part({ item: W.atlas.items[0] }, 'item-not-sold'), { by: 'ai' }, W.atlas), false, 'un article de la carte, sans vente'); assert.equal(astray(part({ about: 'wifi' }, 'expense-unknown'), { by: 'ai' }, W.atlas), false); assert.equal(astray(part({}), { by: 'ai' }, W.atlas), false);
+});
+await test('plusieurs clients du même prénom : Kiwi demande lequel, au lieu d’en prendre un', async () => {
+  const same = (n) => W.nour.clients.filter((x) => x.startsWith(n + ' ')), first = 'Btissam'; assert.ok(same(first).length > 2, 'la boutique d’essai en a plusieurs');
+  const ask = async (q) => { const U = understand(q, W.nour); return { U, r: (await answer(U, (calls, l) => Promise.all(calls.map((c) => lookup(S.nour, c.name, c.args, l, { owner: true }))))) }; };
+  for (const q of ['btissam est venue combien de fois cette année', 'dernière visite de btissam', 'ch7al chrat btissam had l3am', 'بتسام شحال صرفات هاد العام']) { const { U, r } = await ask(q); assert.equal(U.calls[0].args.name, first, q); assert.equal(r.parts[0].r.ask, 'several-items-match', q); for (const n of same(first)) assert.ok(r.text.includes(n), `${q} · ${n}`); }
+  assert.match((await ask('btissam me doit combien')).r.text, /\*\*Btissam\*\* ne vous doit rien/); assert.equal((await ask('lahlou me doit combien')).r.parts[0].r.ask, 'several-items-match', 'deux Lahlou doivent de l’argent'); assert.match((await ask('reda me doit combien')).r.text, /Reda Lahlou/, 'un seul Reda en doit');
+  assert.match((await ask('btissam bennani est venue combien de fois cette année')).r.text, /Btissam Bennani/); const { U: m } = await ask('envoie un message à btissam pour lui dire que sa robe est prête'); assert.equal(m.calls[0].args.to, first, 'jamais un message à la mauvaise');
+});
+await test('des dates ne sont pas un client ; « t2anoulaw » est une annulation ; un classement n’est pas une part', async () => {
+  for (const [q, shop] of [['ما هي تواريخ الشيكات', 'atlas'], ['قائمة الشيكات مع التواريخ', 'atlas']]) { const U = understand(q, W[shop]); assert.equal(U.calls[0].name, 'cheques', q); assert.equal(U.calls[0].args.name, undefined, q); }
+  assert.equal(understand('3tini tickets li t2anoulaw had chher', W.nour).calls[0].name, 'cancellations'); assert.equal(understand('3tini tickets dyal had chher', W.nour).calls[0].name, 'sales');
+  const look = (calls, l) => Promise.all(calls.map((c) => lookup(S.atlas, c.name, c.args, l, { owner: true }))), U = { lang: 'fr', calls: [{ name: 'sales', args: { period: 'this_month', by: 'channel' } }], focus: 'share', sure: true }; assert.ok(!/100 ?%/.test((await answer(U, look)).text), 'pas « 100 % de vos ventes »');
+});
 await test('la réponse finie, relue : « il en manque une » y vaut aussi', () => {
   const q = 'la recette du jour et les dettes des clients', U = { ...understand('la recette du jour', W.atlas), text: q }, V = { ...U, by: 'ai' }, X = review(U, V, tidy(two(one('sales', { period: 'today' }, { for: 'la recette du jour' }), one('customers', { what: 'debts' }, { for: 'les dettes des clients' }))), W.atlas); assert.deepEqual(X.calls.map((c) => c.name), ['sales', 'customers']); assert.equal(review(U, V, { ok: true }, W.atlas), V); assert.equal(review(U, V, null, W.atlas), V, 'une panne ne change rien');
 });
@@ -124,6 +161,8 @@ await test('à l’écran : les deux réponses, une seule fois ; et la moitié n
   V.reads_((b) => { sent.push(b); return { calls: [{ name: 'sales', args: { period: 'yesterday' } }, { name: 'customers', args: { what: 'debts', name: 'Mehdi Berrada' } }], focuses: [null, null], abouts: [null, null], days: [null, null], parts: ['la caisse d’hier', 'Mehdi Berrada il me doit combien'], focus: null }; });
   await p.ask('fais-moi la caisse d’hier puis Mehdi Berrada il me doit combien'); assert.equal(sent.length, 1); assert.equal(sent[0].many, true); const t = await text(); assert.match(t, /880 MAD/); assert.match(t, /Mehdi Berrada vous doit 210 MAD/);
   /* Le moteur sûr de lui, et l'IA qui montre ce qu'il a laissé : le grand modèle répond, pas la moitié. */
-  V.reads_(() => ({ think: true, missing: 'pendant la prière' })); await p.ask('combien j’ai vendu hier pendant la prière ?'); assert.match(await text(), /Je regarde vos ventes/); assert.deepEqual(p.errors, []);
+  V.reads_(() => ({ think: true, missing: 'pendant la prière' })); await p.ask('combien j’ai vendu hier pendant la prière ?'); assert.match(await text(), /Je regarde vos ventes/);
+  /* L'IA prend une cliente pour un fournisseur : « je ne trouve pas ce fournisseur » n'est pas la réponse, le grand modèle cherche. */
+  V.reads_(() => ({ calls: [{ name: 'expenses', args: { period: 'this_month', supplier: 'Zohra Benkirane' } }], focus: null })); await p.ask('raconte-moi ce que Zohra Benkirane a pris comme dépenses ce mois'); const z = await text(); assert.doesNotMatch(z, /Je ne trouve pas/); assert.match(z, /Je regarde vos ventes/); assert.deepEqual(p.errors, []);
 });
 await V.stop(); console.log(`à deux : ${n} groupes, tout est juste.`); process.exit(0);

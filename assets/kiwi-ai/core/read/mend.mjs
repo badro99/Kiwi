@@ -34,6 +34,8 @@ const COUNT = { deux: 2, trois: 3, quatre: 4, cinq: 5, two: 2, three: 3, four: 4
 export const howMany = (said) => { const m = /^ ?(?:et |and |w |o |و ?)?(?:pour |for |si j en (?:prends|embauche) |l )?(\d{1,2}|[a-z0-9]+|[\u0621-\u064a]+)(?: (?:personnes?|people|serveurs?|serveuses?|employes?|nas|ناس|اشخاص))? ?\??$/.exec(said.trim()); const n = m && (COUNT[m[1]] || Number(m[1])); return n >= 2 && n <= 20 ? n : null; };
 const WEEKEND = /(?<![a-z])(?:le |les |f |fl ?|l)?week ?ends?(?![a-z])|(?:ال|ف)?ويكاند|نهايه الاسبوع/;
 
+/* « كم اشترت سميرة منذ بداية السنة؟ » : une somme. « elle achète quoi ? » : des articles. */
+const HOWMANYDH = /(?<![\p{L}\d])(?:combien|how much|ch7al|chhal|montant|amount|total|شحال|كم|(?:ال)?مبلغ|(?:ال)?مجموع)(?![\p{L}\d])/u, WHATITEMS = /(?<![\p{L}\d])(?:quoi|qu est ce|quels?|quelles?|what|which|chno|chnou|achmen|ach|شنو|اش|اشمن|ماذا|ما الذي|اي)(?![\p{L}\d])/u, CLOCK = /(?<![\p{L}\d])\d{1,2} ?(?:h(?:\d\d)?|am|pm|:\d\d)(?![\p{L}\d])/iu;
 export function mend(V, { R, U, W = {}, prev, today }) {
   const k = V.calls[0], a = k.args = { ...k.args }, S = U.saw || {}, said = S.said || '', P = (S.periods || []).length === 1 ? S.periods[0] : null, raw = R.calls[0].args || {}, was = prev && prev.calls && prev.calls[prev.calls.length - 1], had = (was && was.args) || {}, held = (prev && prev.held) || {};
   const plain = (/** @type {any} */ f) => { V.focus = f || null; delete V.about; };
@@ -46,11 +48,14 @@ export function mend(V, { R, U, W = {}, prev, today }) {
   /* « كيفاش كنلغي تيكي » : l'annuler, pas la page des annulations. « ajouter une couleur à la robe » : sa fiche, pas un nouveau produit. */
   if (k.name === 'how_to') { const s = ` ${said} `; if (a.topic === 'cancelled' && UNDO.test(s) && HOWTO.test(s)) a.topic = 'refund'; else if (W.shelves && SWAPIT.test(s) && /^(?:refund|cancelled|price|add_item|stock|clients)$/.test(a.topic || '')) a.topic = 'exchange'; else if (W.shelves && a.topic === 'add_item' && VARIANT.test(s) && !ALREADY.test(s)) a.topic = 'sizes_colors'; }
   if (k.name === 'stock' && a.item && a.what === 'low') delete a.what;
+  if (k.name === 'customers' && a.name && a.what === 'buys' && HOWMANYDH.test(said) && !WHATITEMS.test(said)) { delete a.what; plain(V.focus === 'buys' ? null : V.focus); }
+  /* « les deux dernières semaines » : l'IA n'a que « sept jours » dans sa liste, les règles ont lu la vraie durée. */
+  if (a.period === 'last_7_days' && P && P !== a.period && a.compare == null) a.period = P;
   /* « la marge des abayas » : `item` sur tout un rayon sert à changer ses prix. Sans prix à changer, le grand modèle répond. */
   if (k.name === 'item' && a.category && (!a.item || a.item === 'all') && !['price', 'percent', 'add'].some((x) => a[x] != null)) { V.sure = false; V.deep = true; return V; }
   /* « combien par jour, seulement le week-end ? » : la moyenne de tous les jours ne le dit pas. */
   if (k.name === 'sales' && a.per === 'day' && WEEKEND.test(` ${said} `)) { V.sure = false; V.deep = true; return V; }
-  if (k.name === 'change' && dated(a, said, today)) a.kind = 'reminder'; if (k.name === 'change' && a.kind === 'reminder' && a.text) a.text = moment(a.text, said);
+  if (k.name === 'change' && dated(a, said, today)) a.kind = 'reminder'; if (k.name === 'change' && a.kind === 'reminder' && a.text) { a.text = moment(a.text, said); const mine0 = ((U.calls || [])[0] || {}).args || {}; if (U.sure && mine0.kind === 'reminder' && mine0.text && CLOCK.test(said) && !CLOCK.test(a.text)) a.text = mine0.text; }
   /* « شحال خسر عثمان هاد الشهر » : ce mois-ci, pas depuis toujours */
   if (k.name === 'customers' && a.name && !a.what && !a.period && !V.focus && P && P !== 'all') a.period = P;
   if (k.name === 'item' && !a.item && typeof had.item === 'string' && !a.category) a.item = had.item;

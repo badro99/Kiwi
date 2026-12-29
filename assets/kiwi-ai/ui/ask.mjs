@@ -17,6 +17,7 @@ import { offers, starters } from '../core/next.mjs';
 import { gesture, nod } from '../core/read/gesture.mjs';
 import { doubtful, holds } from '../core/read/both.mjs';
 import { draft, review, weave } from '../core/read/tandem.mjs';
+import { astray } from '../core/read/uncarried.mjs';
 
 /* Une question en retour qui porte une liste : chaque réponse devient un bouton. */
 const LIST = { 'several-items-match': 'which_one', 'which-person': 'team', 'person-unknown': 'team', 'which-supplier': 'suppliers', 'supplier-unknown': 'suppliers', 'nothing-to-order-from-them': 'others', 'client-unknown': ['near', 'who_owes'], 'category-unknown': 'categories', 'item-unknown': ['near', 'categories'], 'item-not-sold': 'near', 'ingredient-unknown': 'near', 'expense-unknown': 'suppliers', 'too-many-items': 'categories', 'which-item': 'some_items' };
@@ -74,6 +75,8 @@ export function asker(app) {
   async function local(run, q, U, early = null, or = null) {
     U.calls.forEach((c) => run.a.step(c.name)); const same = (calls) => early && early.key === JSON.stringify(calls), r = await answer(U, (calls, lang) => (same(calls) ? early.got : app.x.call(calls, lang))); if (gone(run)) return;
     if (or && r.parts.length && r.parts.every((p) => p.r.ask && !DEAD.has(p.r.ask))) { const mine = await answer(or, (calls, lang) => (same(calls) ? early.got : app.x.call(calls, lang))); if (gone(run)) return; if (mine.parts.length && !mine.parts.some((p) => p.r.ask)) return local(run, q, or, early); }
+    /* L'IA a écrit un nom que la boutique ne connaît pas : le grand modèle cherche le bon avant que Kiwi dise « je ne trouve pas ». Cette phrase-là reste en réserve. */
+    if (online() && app.cloud() === true) { const W = await app.words(); if (gone(run)) return; if (W && astray(r.parts, U, W)) return cloud(run, q, { ...U, sure: false, deep: true }, W, true, { ...U, by: 'last' }); }
     end(run); const down = r.parts.length && r.parts.every((p) => DEAD.has(p.r.ask)); if (down) return run.a.fail(r.parts[0].r.ask, () => ask(q)); show(run, r.parts, r.text, { q, lang: U.lang, focus: U.focus, about: U.about });
   }
 
