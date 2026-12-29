@@ -1,6 +1,7 @@
 /* Kiwi AI · les articles : ce qu'ils coûtent, ce qu'ils rapportent, ce qu'on gagne à changer un prix,
  * ce qu'on retire de la carte, ce qui dort en rayon, ce qui manque et ce qu'il faut commander. */
 import { portions } from './portions.mjs';
+import { goods } from './base.mjs';
 import { pcs } from './count.mjs';
 import { add, list, dow, periodName, DAYS } from './period.mjs';
 import { mad, r1, pct, match, group, tot, fold, Ask, readPeriod, vatOf } from './sales.mjs';
@@ -8,17 +9,6 @@ import { alike, isShelf } from './match.mjs';
 import { inOrder, leftIn, realColor, sameHue, sameSize, sizeNames } from './sizes.mjs';
 
 const r2 = (x) => Math.round(x * 100) / 100;
-/* La carte ou le catalogue, dans une seule forme. `off` : avec ce qui est archivé au catalogue, pour le remettre en vente. */
-export async function goods(shop, off = false) {
-  const m = await shop.menu(), c = await shop.catalog(), uc = await shop.unitCosts(), costOf = (id, name) => uc.id[id] ?? uc.name[String(name).trim().toLowerCase()] ?? null, out = [];
-  if (m) { const cats = Object.fromEntries((m.cats || []).map((x) => [x.id, x.name])); for (const i of m.items) out.push({ id: i.id, name: i.name, cat: cats[i.catId] || '', price: Number(i.price) || 0, cost: costOf(i.id, i.name), on: i.avail !== false, from: 'menu' }); }
-  if (c) {
-    const cats = Object.fromEntries((c.categories || []).map((x) => [x.id, x.name])), vs = {};
-    for (const v of c.variants || []) if (!v.archived && !v.deleted) (vs[v.productId] = vs[v.productId] || []).push({ size: v.size || '', color: v.colorLabel || '', stock: Number(v.stock) || 0, ...(v.under ? { under: v.under } : {}) });
-    for (const p of c.products || []) if ((off || !p.archived) && !p.deleted) out.push({ id: p.id, name: p.name, cat: cats[p.categoryId] || '', price: Number(p.priceMAD) || 0, cost: costOf(p.id, p.name) ?? (Number(p.cost) > 0 ? Number(p.cost) : null), on: !p.archived, from: 'catalog', reorder: Number(p.reorderLevel) || 0, par: Number(p.parLevel) || 0, sizes: vs[p.id] || [], stock: (vs[p.id] || []).reduce((t, v) => t + Math.max(0, v.stock), 0), created: p.createdAt || 0 });
-  }
-  return out;
-}
 /* « smoothies » n'est pas à la carte : la réponse montre les rayons, pas quatre plats pris au hasard. */
 export const shelvesOf = (all) => [...new Set(all.map((x) => x.cat).filter(Boolean))].slice(0, 12);
 export const noItem = (name, all) => new Ask('item-unknown', { asked: String(name).slice(0, 60), near: alike(name, all.map((x) => x.name)), ...(all.length ? {} : { empty: true }), categories: shelvesOf(all), some_items: all.slice(0, 12).map((x) => x.name) });
@@ -223,4 +213,4 @@ function inSize(a, rows, all, sold) {
   return { facts: { size, pieces: some.reduce((t, r) => t + r.n, 0), items_left: some.slice(0, 12).map((r) => ({ item: r.x.name, in_stock: r.n })), empty_in_this_size: none.slice(0, 12).map((r) => r.x.name) }, card: { type: 'shelf', rows: [...none, ...some].slice(0, 8).map((r) => shelf(r.x)), size } };
 }
 const shelf = (x) => ({ name: x.name, stock: x.stock, sizes: x.sizes, empty: x.empty, week: x.week, weeks: x.weeks == null ? null : r1(x.weeks) });
-export { r2, periodName, DAYS, pct, vatOf };
+export { goods, r2, periodName, DAYS, pct, vatOf };

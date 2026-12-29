@@ -1,7 +1,7 @@
 /* Kiwi AI · « il me reste combien de kefta ? » : un plat n'est pas dans le stock, ses ingrédients si.
  * Ce qui reste, divisé par la recette : le nombre de portions, et l'ingrédient qui manquera le premier. */
 import { match, fold } from './match.mjs';
-import { Ask } from './sales.mjs';
+import { Ask } from './base.mjs';
 
 /* `rows` : le garde-manger (items.mjs › pantry). Rend null quand le nom n'est pas celui d'un plat. */
 export async function portions(shop, said, rows, menu, until) {

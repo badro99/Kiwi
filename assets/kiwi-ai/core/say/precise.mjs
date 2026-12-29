@@ -1,6 +1,6 @@
 /* Kiwi AI · la même réponse, dans l'unité demandée : le seuil en tickets par jour ou par mois, le gain d'un prix par jour,
  * une marge « nette » qui dit ce qu'elle ne compte pas. */
-import { writer } from '../say.mjs';
+import { writer } from './writer.mjs';
 
 export function preciseWords(lang) {
   const u = writer(lang), n = u.n, m = u.m, pick = (o) => o[lang] || o.fr, k = (v) => Math.ceil(v), some = (v, one, many) => `${n(v)} ${v === 1 || lang === 'fr' && v < 2 ? one : many}`;

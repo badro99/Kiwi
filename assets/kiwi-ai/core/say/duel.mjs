@@ -1,5 +1,5 @@
 /* Kiwi AI · la première phrase d'un face-à-face (read/duel.mjs) : qui gagne, et de combien. */
-import { writer } from '../say.mjs';
+import { writer } from './writer.mjs';
 const LOW = { fr: ' par mois', en: ' a month', ar: ' في الشهر', dj: ' ف الشهر', az: ' f chher' };
 /* « et par rapport à novembre ? », après le bénéfice de décembre : l'écart d'abord, puis chaque mois. */
 export function gapWords(parts, lang) {

@@ -20,6 +20,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { onRequestPost as queue } from '../functions/api/order/queue.js';
+import { MAX_LINES } from '../functions/api/order/_queue-shared.js';
 import { tillToken, TILL_COOKIE, tillActorProof } from '../functions/auth/_lib.js';
 
 const sql = new DatabaseSync(':memory:');
@@ -196,11 +197,11 @@ await check('un menu gardé garde ses parts, un menu retiré les emporte', async
 });
 
 await check('trop de lignes : refus, rien d\'écrit', async () => {
-  const id = await sent(Array.from({ length: 59 }, (_, i) => dish('l' + i, 'Plat' + i, 10))), was = row(id);
+  const id = await sent(Array.from({ length: MAX_LINES - 1 }, (_, i) => dish('l' + i, 'Plat' + i, 10))), was = row(id);
   const r = await more(id, [harira('a'), harira('b')]);
-  assert.deepEqual([r.status, r.body.error, r.body.max, r.body.sent], [400, 'too-many-lines', 60, 61]);
+  assert.deepEqual([r.status, r.body.error, r.body.max, r.body.sent], [400, 'too-many-lines', MAX_LINES, MAX_LINES + 1]);
   assert.deepEqual(row(id), was);
-  assert.equal((await more(id, [harira('a')])).status, 200, 'la soixantième passe');
+  assert.equal((await more(id, [harira('a')])).status, 200, 'la dernière place reste ouverte');
 });
 
 await check('commande inconnue : à réessayer si elle vient de naître, jamais sinon', async () => {

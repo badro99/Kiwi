@@ -1,5 +1,5 @@
 /* Kiwi AI · « la dernière facture de Volailles Chaouia » : celle-là, pas le total de l'année ; « les 3 meilleurs clients » : trois, pas quatre. */
-import { writer } from '../say.mjs';
+import { writer } from './writer.mjs';
 export function latestWords(lang) {
   const u = writer(lang), n = u.n, m = u.m, L = lang === 'ar' || lang === 'dj' ? '، ' : ', ';
   const lastBill = (f) => {

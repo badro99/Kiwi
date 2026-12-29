@@ -1,6 +1,6 @@
 /* Kiwi AI · la phrase qui répond au plus près : la plus grosse facture, le bénéfice à la fin du mois, le plus gros poste salaires compris,
  * les tailles d'un article une par une, la moyenne d'une heure, la marge à un prix donné, les dettes au-dessus d'un montant. Cinq écritures. */
-import { writer } from '../say.mjs';
+import { writer } from './writer.mjs';
 import { hoursName } from '../clock.mjs';
 import { add } from '../period.mjs';
 

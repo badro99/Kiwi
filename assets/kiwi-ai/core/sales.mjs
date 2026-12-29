@@ -11,8 +11,9 @@ import { pcs } from './count.mjs';
 import { APPS, canon } from './channel.mjs';
 import { crew } from './crew.mjs';
 import { unsold } from './unsold.mjs';
+import { Ask, group } from './base.mjs';
 import { bySize, colorsOf, sameSize, sizeNames, sizesOf, soldInSizes } from './sizes.mjs';
-export { fold, match };
+export { Ask, fold, group, match };
 
 export const mad = (cents) => Math.round(cents) / 100;
 export const pct = (a, b) => (b ? Math.round((a - b) / b * 1000) / 10 : null);
@@ -21,7 +22,6 @@ export const r1 = (x) => Math.round(x * 10) / 10;
 export const rise = (a, b) => { const v = pct(a, b); return v != null && v > 900 ? null : v; };
 /* Un jeudi habituel : les quatre jeudis d'avant. La même règle à l'accueil et dans « pourquoi ? », sinon deux chiffres disent la même journée. */
 export const sameDays = (day) => [1, 2, 3, 4].map((k) => add(day, -7 * k));
-export class Ask extends Error { constructor(code, info = {}) { super(code); this.code = code; this.info = info; } }
 
 export function readPeriod(shop, text, dflt = 'this_month', o) {
   const p = period(text || dflt, shop.today, { begin: shop.begin, ...o });
@@ -200,7 +200,6 @@ function shares(rows, key, people) {
   const L = [...m].filter(([, x]) => x.n), all = L.reduce((s, [, x]) => s + net(x), 0) || 1; return L.map(([k, x]) => ({ name: people ? x.nm || k || '?' : k, amount: mad(net(x)), tickets: x.n, average_ticket: mad(net(x) / x.n), share_pct: r1(net(x) / all * 100) })).sort((x, y) => y.amount - x.amount);
 }
 export function roll(rows, key) { const m = new Map(); for (const r of rows) { const k = key(r), x = m.get(k) || { n: 0, pos: 0, neg: 0, nref: 0, disc: 0, tips: 0 }; for (const f of ['n', 'pos', 'neg', 'nref', 'disc', 'tips']) x[f] += r[f]; m.set(k, x); } return m; }
-export function group(rows) { const m = new Map(); for (const l of rows) { const x = m.get(l.k) || { k: l.k, cat: l.cat, id: l.id, q: 0, net: 0, cost: 0, costed: 0, tickets: 0 }; x.q += l.q; if (l.loose) x.loose = 1; x.net += l.net; x.cost += l.cost || 0; x.costed += l.costed || 0; x.tickets += l.tickets || 0; m.set(l.k, x); } return [...m.values()]; }
 export const tot = (g) => g.reduce((t, x) => ({ q: t.q + x.q, net: t.net + x.net, cost: t.cost + x.cost, costed: t.costed + x.costed, loose: t.loose || x.loose || 0 }), { q: 0, net: 0, cost: 0, costed: 0, loose: 0 });
 
 /* « Pourquoi ? » : la journée (ou la période) contre ses pareilles, et ce qui explique l'écart. */

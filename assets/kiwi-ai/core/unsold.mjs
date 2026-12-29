@@ -1,7 +1,6 @@
 /* Kiwi AI · ce dont rien n'est parti : « ma tba3ch mn septembre », « what didn't sell this month ».
  * Tout ce qui est encore à la carte (ou au catalogue) et n'a pas une seule vente sur la période. */
-import { goods } from './items.mjs';
-import { group } from './sales.mjs';
+import { goods, group } from './base.mjs';
 import { fold } from './match.mjs';
 import { pcs } from './count.mjs';
 
