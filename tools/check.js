@@ -1838,7 +1838,7 @@ section('Whole-project regressions');
     'caisse-app-split-test.mjs',
     'core-split-test.mjs',
     'home-split-test.mjs',
-    'home-boundary-test.mjs', 'home-composition-browser-test.mjs', 'sky-home-browser-test.mjs', 'sky-orders-browser-test.mjs', 'sky-report-browser-test.mjs',
+    'home-boundary-test.mjs', 'home-composition-browser-test.mjs', 'sky-home-browser-test.mjs', 'sky-orders-browser-test.mjs', 'sky-report-browser-test.mjs', 'sky-reports-browser-test.mjs',
     'r13-a-test.mjs',
     'home-sparkline-a11y-test.mjs',
     'dashboard-first-use-test.mjs',
@@ -2035,7 +2035,7 @@ section('Whole-project regressions');
     'native-premium-feel-test.mjs',
     'native-pass3-gates-test.mjs',
     'native-pass3-locale-test.mjs',
-    'native-pass4-test.mjs', 'demo-days-test.mjs',
+    'native-pass4-test.mjs', 'demo-days-test.mjs', 'reports-demo-tickets-test.mjs',
     'native-pass5-test.mjs',
     'native-pass7-test.mjs',
     /* Haptiques (design 2027, §15) : le module KiwiHaptics, le plugin

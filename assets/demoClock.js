@@ -78,11 +78,13 @@
   };
   const KIND = { plat: ['Plats', 'Mains', 'الأطباق'], entree: ['Entrées', 'Starters', 'المقبلات'], doux: ['Douceurs', 'Sweets', 'الحلويات'], boisson: ['Boissons', 'Drinks', 'المشروبات'], maisonMansour: ['Artisanat', 'Crafts', 'الصناعة التقليدية'], spaBahia: ['Soins', 'Treatments', 'العلاجات'] };
   Object.keys(CARD).forEach((v) => Object.keys(CARD[v]).forEach((k) => CARD[v][k].forEach((x) => { x[6] = KIND[k] || KIND[v]; })));
+  /* Ce que coûte un article, en part de son prix (HT) : les rapports en tirent la marge. */
+  const COST = { Plats: .31, 'Entrées': .24, Douceurs: .22, Boissons: .16, Artisanat: .44, Soins: .19 };
   const CREW = { cafeAtlas: [['Fatima Khalki', 36], ['Hamid Jelloul', 29], ['Sofia Belkadi', 21], ['Youssef Amrani', 14]], maisonMansour: [['Karima Idrissi', 48], ['Aicha Benali', 30], ['Rania Tazi', 22]], spaBahia: [['Nour El Hassan', 44], ['Salma Benkirane', 34], ['Yasmine Bouchikhi', 22]] };
   /* L'heure des ventes, de 7 h à minuit : midi et le soir au restaurant. */
   const FLOW = { cafeAtlas: [2, 5, 5, 4, 5, 10, 12, 8, 4, 4, 5, 5, 8, 11, 8, 4, 2, 1], maisonMansour: [0, 0, 2, 6, 10, 9, 5, 5, 7, 10, 13, 13, 10, 6, 3, 1, 0, 0], spaBahia: [0, 1, 4, 10, 12, 9, 6, 9, 13, 12, 9, 7, 5, 3, 1, 0, 0, 0] };
   const WAYS = { cafeAtlas: [['dining', 50], ['takeaway', 19], ['delivery', 14], ['orderpro', 17]], maisonMansour: [['counter', 72], ['delivery', 16], ['cheque', 12]], spaBahia: [['onsite', 100]] };
-  const REGULARS = ['Karim B.', 'Sara L.', 'Youssef A.', 'Nawal K.', 'Hassan J.', 'Imane M.', 'Mehdi R.', 'Lina S.', 'Yasmine H.', 'Omar F.'];
+  const REGULARS = ['Karim B.', 'Sara L.', 'Youssef A.', 'Nawal K.', 'Hassan J.', 'Imane M.', 'Mehdi R.', 'Lina S.', 'Yasmine H.', 'Omar F.', 'Fatima Z.', 'Rachid O.', 'Ahmed T.', 'Kenza M.', 'Anas B.', 'Salma D.', 'Othmane G.', 'Rim J.', 'Ilyas N.', 'Douae B.', 'Hiba M.', 'Reda H.', 'Zineb O.', 'Adam S.', 'Meryem Z.', 'Amine C.'];
   const LANGS = { fr: 0, en: 1, ar: 2 };
   function demoLang() {
     let l = 'fr';
@@ -102,8 +104,9 @@
     }
     return [...put];
   }
-  function getDaySales(day) {
-    const venue = demoVenue(), context = dayContext(day);
+  /* `shop` : un autre commerce de la démo (les rapports les mettent côte à côte) ; sans lui, celui de l'écran. */
+  function ledger(day, shop) {
+    const venue = shop ? (simulationAllowed() && TARGETS[shop] ? shop : null) : demoVenue(), context = dayContext(day);
     if (!venue || !context) return [];
     const { from, to } = context, target = TARGETS[venue];
     /* La langue entre dans la clé : les articles sont nommés dans la langue de
@@ -119,7 +122,7 @@
         let q = (i + 0.5) / count * all, h = 0;
         while (h < flow.length - 1 && q >= flow[h]) q -= flow[h++];
         const ts = from + Math.floor((2 + h + q / flow[h]) * 3600000), hour = (7 + h) % 24, way = draw(WAYS[venue], 1, roll())[0], seated = way === 'dining' || way === 'orderpro';
-        const lines = basket(venue, hour, !seated, roll).map(([x, qty]) => ({ name: x[at], qty, total: x[3] * qty, price: x[3], cat: x[6][at], photo: x[4], taxRate: venue === 'cafeAtlas' ? 10 : 20 }));
+        const lines = basket(venue, hour, !seated, roll).map(([x, qty]) => ({ name: x[at], qty, total: x[3] * qty, price: x[3], cat: x[6][at], photo: x[4], taxRate: venue === 'cafeAtlas' ? 10 : 20, cost: Math.round(x[3] * COST[x[6][0]] * qty * 100) / 100 }));
         const method = way === 'cheque' ? 'cheque' : i % 4 === 0 ? 'cash' : i % 4 === 1 ? 'wallet' : 'card', known = roll() < target.regularsRatio;
         rows.push({ id: 'DEMO-' + context.day + '-' + (i + 1), ref: 'D-' + (i + 1), ts, amount: lines.reduce((n, l) => n + l.total, 0), method, tip: 0, channel: way,
           table: venue === 'cafeAtlas' && seated ? String(1 + Math.floor(roll() * 12)) : null, staff: draw(CREW[venue], 1, roll())[0], known,
@@ -128,7 +131,10 @@
       ledgerCache.set(key, rows);
       if (ledgerCache.size > 200) ledgerCache.delete(ledgerCache.keys().next().value);
     }
-    return ledgerCache.get(key).filter(row => row.ts <= Date.now()).map(row => ({...row, lines: row.lines.map(line => ({...line}))}));
+    return ledgerCache.get(key);
+  }
+  function getDaySales(day) {
+    return ledger(day).filter(row => row.ts <= Date.now()).map(row => ({...row, lines: row.lines.map(line => ({...line}))}));
   }
   function getSales(days = 30) {
     const context = dayContext();
@@ -264,7 +270,7 @@
 
   window.KiwiDemoClock = {
     getSimState,
-    getDaySales, getSales,
+    getDaySales, getSales, ledger,
     subscribe,
     isActive: () => started,
     HOURS,

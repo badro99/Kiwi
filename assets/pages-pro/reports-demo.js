@@ -778,5 +778,8 @@
     return KiwiReportCsv.reportCsv(data.report, data, i, labels);
   }
 
-  window.KiwiReportDemo = { SITES: SITES.map((s) => ({ merchant: s.merchant, name: s.name })), build, csv };
+  /* Les tickets de l'accueil d'abord (reports-demo-tickets.js) : un rapport de la démo additionne les mêmes ventes que
+     le reste du tableau de bord. Le générateur d'ici ne sert que là où ces tickets n'existent pas. */
+  const answer = (st, now) => (window.KiwiReportTickets && window.KiwiReportTickets(st, now, { Words, period, rnd, SITES, CHARGES: DEMO_CHARGES })) || build(st, now);
+  window.KiwiReportDemo = { SITES: SITES.map((s) => ({ merchant: s.merchant, name: s.name })), build: answer, csv };
 })();

@@ -90,7 +90,8 @@
   /* the search, the bell and the assistant open pages too, by name: they take the same road */
   const link = (id) => $(`.sidebar nav a[data-nav="${id}"]`);
   function open(id, ask) { const a = link(id); if (!P()[id] || !a) return false; if (cur === id) { if (P()[id].ask) P()[id].ask(ask || {}); return true; } land(); go(a, null, ask); return true; }
-  function claim(name, id, asks) { const H = window.Kiwi.handlers; let was = H[name]; const mine = (el, x) => { if (!open(id, asks && asks(x)) && was) was(el, x); }; mine.shipped = (...a) => was && was(...a); Object.defineProperty(H, name, { configurable: true, enumerable: true, get: () => mine, set: (f) => { was = f; } }); }
+  /* a page that loads on first use watches its own name (assets/pages-pro.js): what is written goes through to it */
+  function claim(name, id, asks) { const H = window.Kiwi.handlers, own = Object.getOwnPropertyDescriptor(H, name) || {}; let was = H[name]; const old = () => (own.get ? own.get.call(H) : was), mine = (el, x) => { if (P()[id].quiet || !open(id, asks && asks(x))) { const f = old(); if (f) f(el, x); } }; mine.shipped = (...a) => { const f = old(); return f && f(...a); }; Object.defineProperty(H, name, { configurable: true, enumerable: true, get: () => mine, set: (f) => { was = f; if (own.set) own.set.call(H, f); } }); }
   /* one of today's pages is open and a drawn one is asked for: the sky comes back first */
   function land() { if (root.hasAttribute('data-sky')) return; window.Kiwi.pageShell(); window.Kiwi.setActivePage('accueil'); rejoin(); }
   /* a real shop: while one of today's pages is open, the sky is not there at all */
@@ -102,6 +103,7 @@
 
   function wire() {
     build(); const day = (d) => /^\d{4}-\d\d-\d\d$/.test(d || '') && new Date(d + 'T12:00:00');
+    if (P().reports) claim('nav-reports', 'reports');
     claim('nav-rapport', 'rapport', (d) => (day(d) ? { day: d } : null)); ['nav-transactions', 'nav-transactions-day'].forEach((n) => claim(n, 'transactions', (d) => { const x = day(d); if (x) window.KiwiDateRange.commitCustomRange(x, x); return null; })); const n = $('.sidebar nav'); if (n) { const p = document.createElement('i'); p.className = 'sk-nav'; p.setAttribute('aria-hidden', 'true'); n.prepend(p); glide(true); new MutationObserver(() => { if (!root.hasAttribute('data-sky') || !trial && away()) return; if (!here && !$('.sidebar nav a.active')) menu($('.sidebar nav a[data-nav="accueil"]')); else { const q = $('a.active', n), a = here && link(want); /* the shipped menu marks its own page a moment later: ours stays */ if (a && q !== a) menu(a); else if (!tl || !tl.isActive()) glide(true); } }).observe(n, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); }
     window.addEventListener('click', (e) => {
       const b = e.target.closest && e.target.closest(PRESS); if (!b || b.closest('.sk-page') || b.matches(STAY) || b.disabled || e.metaKey || e.ctrlKey) return; const home = b.matches('[data-nav="accueil"],[data-kw-tab="accueil"],.kw-topbar-brand,.brand,.brand *'); const lost = !root.hasAttribute('data-sky'); if (lost && pageOf(b)) land(); else if (lost || !trial && !pageOf(b) && !(home && !away())) return; e.preventDefault(); e.stopImmediatePropagation();

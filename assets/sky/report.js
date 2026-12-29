@@ -107,6 +107,6 @@
     /* the finger is down: the report is written before the page starts to move */
     prepare() { if (!on) ahead = write(''); },
     enter(arg) { on = true; sig = ''; day = ''; load(arg && arg.day || '', { first: true }); if (!D || !g() || calm.matches) return; g().fromTo([$('.op-top', host), ...$('.op-bar', host).children, el.date, el.unit, el.vs, el.say], { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: .8, stagger: .045, ease: 'expo.out', clearProps: 'transform,opacity' }); g().fromTo($$('.rp-days i', host), { scaleY: 0 }, { scaleY: 1, duration: 1, stagger: .03, delay: .1, ease: 'elastic.out(1,.75)', clearProps: 'transform' }); g().fromTo(el.rest.children, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .9, stagger: .07, delay: .22, ease: 'expo.out', clearProps: 'transform,opacity' }); setTimeout(() => { if (on) grow(el.rest); }, 240); },
-    ask(x) { if (x.day) load(x.day); }, leave() { on = false; }, back: () => false, get state() { return { D, day }; }
+    photo, ask(x) { if (x.day) load(x.day); }, leave() { on = false; }, back: () => false, get state() { return { D, day }; }
   } });
 })();

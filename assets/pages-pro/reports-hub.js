@@ -105,7 +105,10 @@
 
   /* La réponse d'une lecture ne redessine que si la page est encore à
      l'écran : appPage() l'y ramènerait (24 déc. 2026). */
-  const repaint = () => { if (window.Kiwi.activePage === 'reports') render(); };
+  const repaint = () => { if (window.Kiwi.activePage === 'reports' || skyAsk()) render(); };
+  /* La page Rapports du ciel (assets/sky/reports.js) dessine elle-même ce que cette page calcule : elle répond à cet
+     événement tant qu'elle est ouverte. */
+  const skyAsk = () => { const d = { take: null }; try { document.dispatchEvent(new CustomEvent('kiwi-reports-ask', { detail: d })); } catch (_) {} return d.take; };
 
   /* Le choix d'établissement vaut pour la boutique ouverte : on en change,
      Rapports, son CSV et son impression la suivent (24 déc. 2026). */
@@ -195,8 +198,14 @@
   function render() {
     const W = V();
     if (!W) return;
+    const multi = state.sites.length > 1, sky = skyAsk();
+    if (sky) {
+      const now = state.data && state.data.report === state.report && !state.error ? state.data : null, name = (r) => ({ id: r.id, t: r.t(), icon: r.icon });
+      return sky({ report: state.report, reports: REPORTS.filter((r) => (r.id !== 'sites' || multi || !isReal()) && shown(r)).map(name), others: OTHERS.map((r) => ({ ...name(r), d: r.d() })), presets: PRESETS.map(([id, t]) => ({ id, t: t() })), preset: state.preset,
+        sites: state.sites, site: state.site || (now && now.site) || here(), multi, name: siteName(), d: now, loading: state.loading, html: state.error ? errorBody() : now && !state.loading ? reportBody(now) : '', lede: now ? W.lede(now, versusLabel(), { title: reportTitle(now) }) : '',
+        pick: (site) => { state.site = site; state.offset = 0; load(); }, again: () => open(state.report) });
+    }
     W.css();
-    const multi = state.sites.length > 1;
     const lensBtn = (action, key, label, on, extra) => `<button type="button" data-kpg-item class="${on ? 'on' : ''}" data-action="${action}" data-arg="${key}" aria-pressed="${on}">${extra || ''}${esc(label)}</button>`;
     const tabs = REPORTS.filter((r) => (r.id !== 'sites' || multi || !isReal()) && shown(r))
       .map((r) => lensBtn('rp-tab', r.id, r.t(), state.report === r.id, W.ic(r.icon))).join('');
