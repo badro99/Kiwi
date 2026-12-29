@@ -32,6 +32,7 @@ const THISWEEK = /cette semaine|semaine (?:derniere|passee)|(?:this|last) week|h
 const COUNT = { deux: 2, trois: 3, quatre: 4, cinq: 5, two: 2, three: 3, four: 4, five: 5, jouj: 2, zouj: 2, tlata: 3, rb3a: 4, khamsa: 5, جوج: 2, زوج: 2, اثنان: 2, اثنين: 2, ثلاثه: 3, تلاته: 3, ربعه: 4, اربعه: 4, خمسه: 5 };
 /* « et deux ? », « et 3 personnes ? » : rien d'autre dans la phrase. */
 export const howMany = (said) => { const m = /^ ?(?:et |and |w |o |و ?)?(?:pour |for |si j en (?:prends|embauche) |l )?(\d{1,2}|[a-z0-9]+|[\u0621-\u064a]+)(?: (?:personnes?|people|serveurs?|serveuses?|employes?|nas|ناس|اشخاص))? ?\??$/.exec(said.trim()); const n = m && (COUNT[m[1]] || Number(m[1])); return n >= 2 && n <= 20 ? n : null; };
+const WEEKEND = /(?<![a-z])(?:le |les |f |fl ?|l)?week ?ends?(?![a-z])|(?:ال|ف)?ويكاند|نهايه الاسبوع/;
 
 export function mend(V, { R, U, W = {}, prev, today }) {
   const k = V.calls[0], a = k.args = { ...k.args }, S = U.saw || {}, said = S.said || '', P = (S.periods || []).length === 1 ? S.periods[0] : null, raw = R.calls[0].args || {}, was = prev && prev.calls && prev.calls[prev.calls.length - 1], had = (was && was.args) || {}, held = (prev && prev.held) || {};
@@ -44,6 +45,11 @@ export function mend(V, { R, U, W = {}, prev, today }) {
   for (const x of ['person', 'seller', 'name', 'to', 'item', 'supplier', 'ingredient']) if (typeof a[x] === 'string' && a[x] !== 'all' && !written(a[x], said, seen)) delete a[x];
   /* « كيفاش كنلغي تيكي » : l'annuler, pas la page des annulations. « ajouter une couleur à la robe » : sa fiche, pas un nouveau produit. */
   if (k.name === 'how_to') { const s = ` ${said} `; if (a.topic === 'cancelled' && UNDO.test(s) && HOWTO.test(s)) a.topic = 'refund'; else if (W.shelves && SWAPIT.test(s) && /^(?:refund|cancelled|price|add_item|stock|clients)$/.test(a.topic || '')) a.topic = 'exchange'; else if (W.shelves && a.topic === 'add_item' && VARIANT.test(s) && !ALREADY.test(s)) a.topic = 'sizes_colors'; }
+  if (k.name === 'stock' && a.item && a.what === 'low') delete a.what;
+  /* « la marge des abayas » : `item` sur tout un rayon sert à changer ses prix. Sans prix à changer, le grand modèle répond. */
+  if (k.name === 'item' && a.category && (!a.item || a.item === 'all') && !['price', 'percent', 'add'].some((x) => a[x] != null)) { V.sure = false; V.deep = true; return V; }
+  /* « combien par jour, seulement le week-end ? » : la moyenne de tous les jours ne le dit pas. */
+  if (k.name === 'sales' && a.per === 'day' && WEEKEND.test(` ${said} `)) { V.sure = false; V.deep = true; return V; }
   if (k.name === 'change' && dated(a, said, today)) a.kind = 'reminder'; if (k.name === 'change' && a.kind === 'reminder' && a.text) a.text = moment(a.text, said);
   /* « شحال خسر عثمان هاد الشهر » : ce mois-ci, pas depuis toujours */
   if (k.name === 'customers' && a.name && !a.what && !a.period && !V.focus && P && P !== 'all') a.period = P;

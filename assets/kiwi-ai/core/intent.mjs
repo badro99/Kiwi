@@ -45,7 +45,7 @@ import { fit } from './read/nearer.mjs';
 import { again, ahead as dayBefore, tonight } from './read/reminding.mjs';
 import { inThose } from './read/weekdays.mjs';
 import { specificRequest } from './read/coverage.mjs';
-import { unmet, HEARD, HUES, SWAPIT, WHICHHUE } from './read/unmet.mjs';
+import { unmet, HEARD, HUES, SWAPIT, WHICHHUE, ONTICKET } from './read/unmet.mjs';
 import { evident, lapsed, onDuty, stillAsk } from './read/still.mjs';
 import { rhythmOf } from './read/rhythm.mjs';
 import { atSupplier, costSaid, pricingOf, seeksPrice } from './read/pricing.mjs';
@@ -276,6 +276,7 @@ function topic(c, past = false) {
   if (has('payslip')) return how && !c.person() ? go('how_to', { topic: 'employee' }, null, 0.6) : go('file', { free: 1, kind: 'payslip', person: (c.person() || { names: [] }).names[0] || someone(c, OFWHOM), period: P });
   if (say(NONET) && !has('sale', 'cost', 'supplier')) return go('how_to', { free: 1, topic: 'offline' }, null, 0.88);
   if (say(EXPIRY) && !has('sale', 'profit')) return go('how_to', { free: 1, topic: 'expiry' }, null, 0.9);
+  if (how && has('promo', 'discount') && say(PREPARE) && !say(FORBID) && !pc.length && !dh.length && !P && !it && !has('howmuch', 'sale', 'client', 'best', 'worst', 'refund')) return say(ONTICKET) ? null : go('how_to', { free: 1, topic: 'promo' }, null, 0.88);
   if (how && W.shelves && say(SWAPIT) && !has('price')) return go('how_to', { topic: 'exchange' }, null, 0.9, { heard: HEARD });
   if (how && say(NEWDISH) && !it && has('item') && !has('price', 'stock', 'sale')) return go('how_to', { topic: 'add_item' }, null, 0.88);
   if (how && !iff && !has('theft', 'lost', 'illicit') && !(has('advice') || has('goal') && !say(TOOLQ)) && !has('vat', 'tax', 'cnss', 'ae') && !dh.length && !pc.length) {
@@ -617,6 +618,7 @@ function taxTopic(c, go, reply, last, pn, pa) {
 /* ── les clients ── */
 const WINBACK = M('(?:faire )?revenir|fidelis\\w*|garder|retenir|perdre|reconquer\\w*|(?:bring|win|get) .{0,14}back|keep|retain|los(?:e|ing)|n?rejje?3\\w*|n7afed\\w*|nkhser', 'نرجع\\S*|نحافظ\\S*|نحتفظ\\S*|يرجعو\\S*|نخسر\\S*|استرجع'), HOWIS = M('comment (?:va|vont)|how (?:is|are|s) (?:my|the|our)', '');
 const IMPORTS = M('import\\w*', 'استيراد|ندخل');
+const PREPARE = M('fai[rst]\\w*|cre\\w*|mett?\\w*|lanc\\w*|ajout\\w*|prepar\\w*|program\\w*|do|make|create|set|add|run|start|n?dir\\w*|nzid|nsawb|activ\\w*', '(?:ن|كن)?(?:دير|زيد|صاوب|وجد|طلق)\\S*|(?:ا|ن)(?:ضيف|نشي)\\S*|انشاء|اضافه|عمل|اعمل'), FORBID = M('bloqu\\w*|interdi\\w*|limit\\w*|empech\\w*|enlev\\w*|annul\\w*|supprim\\w*|sans|code|block|forbid|prevent|stop|remove|cancel|delete|7eyed|n7eyed|bla', 'منع|امنع|نحيد|حيد|حذف|الغي|الغاء|بلا|بدون|كود');
 const CAMEBACK = M('(?:sont|est) (?:deja )?revenue?s?|came back|(?:have|has|who) returned|rej3ou|rje3ou|rj3ou|3awdou jaw', 'رجعو|رجعوا|عادوا|عاودو جاو');
 const LOYAL = M('revien\\w*|fideles?|loyal|come back|coming back|return\\w*|kayrej3\\w*|kayrje3\\w*|kay3awdou\\w*', 'كيرجع\\S*|يرجع\\S*|يعود\\S*|اوفياء|وفي\\S*|كيعاود\\S*');
 function clientTopic(c, go, pn, pa, month) {

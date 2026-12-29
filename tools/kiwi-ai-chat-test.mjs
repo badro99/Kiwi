@@ -143,8 +143,13 @@ await test('un gérant : ni coût, ni bénéfice, ni impôt dans ce qui part au 
 await test('un nom entier dans l’autre écriture : une personne, un code', () => {
   const N = makeMask({ clients: ['Zineb Idrissi', 'Zineb Amrani', 'Rachid Idrissi', 'Mehdi Berrada', 'Samira Berrada', 'Khadija Bennani', 'Ikram Tazi'], team: ['Imane Tazi', 'Salma Idrissi', 'Nadia Berrada'] });
   assert.equal(N.question('زينب الإدريسي إمتى آخر مرة جات عندنا؟'), '[C1] إمتى آخر مرة جات عندنا؟'); assert.equal(N.back('[C1]'), 'Zineb Idrissi');
-  const two = N.question('سميرة برادة وخديجة بناني شكون لي كتشري بزاف'); assert.match(two, /^\[C2\] \[C3\] /); assert.deepEqual(['[C2]', '[C3]'].map((x) => N.back(x)), ['Samira Berrada', 'Khadija Bennani']);
+  const two = N.question('سميرة برادة وخديجة بناني شكون لي كتشري بزاف'); assert.match(two, /^\[C2\] و\[C3\] /); assert.deepEqual(['[C2]', '[C3]'].map((x) => N.back(x)), ['Samira Berrada', 'Khadija Bennani']);
   assert.equal(N.back(N.question('صيفط ميساج لإكرام التازي')), 'صيفط ميساج Ikram Tazi', 'pas la cliente et la serveuse'); assert.equal(N.back(N.question('Berrada Mehdi me doit combien')), 'Mehdi Berrada me doit combien', 'le nom de famille d’abord');
+  /* Les noms d'une ou deux consonnes (Alaoui, Sanae, Asmae, Ghita, Ali) partaient en clair ; les mots de tous les jours qui leur ressemblent restent. */
+  const K = makeMask({ clients: ['Ghita Alaoui', 'Younes Alaoui', 'Sanae Lahlou', 'Asmae El Fassi', 'Abderrahim Bennani', 'Omar Tazi', 'Mouna Alami', 'Ali Bennis', 'Walid Tazi'], team: ['Nour Amrani'] });
+  for (const [t, name] of [['واش غيثة العلوي دازت عندنا', 'Ghita Alaoui'], ['شحال شرات أسماء الفاسي', 'Asmae El Fassi'], ['عبد الرحيم بناني شحال كيسالني', 'Abderrahim Bennani'], ['عمر التازي جا اليوم؟', 'Omar Tazi'], ['منى العلمي', 'Mouna Alami'], ['علي بنيس', 'Ali Bennis'], ['واش سناء جات', 'Sanae Lahlou'], ['واش غيثة جات', 'Ghita Alaoui']]) { const q = K.question(t); assert.match(q, /\[C\d+\]/, t); assert.doesNotMatch(q, /غيثة|العلوي|أسماء|الفاسي|الرحيم|بناني|عمر|منى|العلمي|بنيس|سناء/, q); assert.ok(K.back(q).includes(name), K.back(q)); }
+  assert.match(K.question('غيثة العلوي ووليد التازي'), /^\[C\d+\] و\[C\d+\]$/);
+  for (const t of ['شحال علي هاد الشهر', 'هادي مني أنا', 'هنا كاين مشكل', 'شحال فعمر هاد السلعة', 'عباية نور شحال باقي', 'رضا الزبناء', 'كتاب علمي']) assert.equal(K.question(t), t);
   assert.equal(N.question('بيع عباية نور البارح'), 'بيع عباية نور البارح', 'un article n’est personne');
 });
 await test('le masque et les phrases, à part', async () => {

@@ -18,7 +18,7 @@ import { findName, tokens } from './names.mjs';
 import { ARABIC, motif as M, norm } from './norm.mjs';
 import { written } from './proof.mjs';
 import { tidy } from './slips.mjs';
-import { HOWTO } from './unmet.mjs';
+import { HOWTO, ONTICKET } from './unmet.mjs';
 import { FILLER } from './words.mjs';
 
 const focusAt = (U, i) => (U.focuses ? U.focuses[i] : i === 0 ? U.focus : null) || null;
@@ -53,6 +53,8 @@ export function reach(parts, text) {
   return at.length > 1 ? at.map((i, k) => String(text).slice(k ? i : 0, k + 1 < at.length ? at[k + 1] : undefined).replace(LINK, '')) : null;
 }
 const key = (c, f) => JSON.stringify([c.name, Object.entries(c.args).filter(([, v]) => v != null).sort(), f || null]);
+/* « depuis lundi, cheesecake ou crème caramel ? » : la même mesure de deux choses nommées ; la date dite une fois vaut pour les deux. */
+const WHOSE = ['item', 'category', 'seller', 'name', 'person', 'supplier'], faced = (L) => L.every((x) => x.name === L[0].name) && WHOSE.some((k) => L.every((x) => x.args[k] != null) && new Set(L.map((x) => x.args[k])).size === L.length);
 function several(U, R, W, prev) {
   if (U.reply && U.sure) return { ...U, by: 'rules' };
   const text = U.text || '', all = norm(text), dates = (U.saw || {}).periods || [], names = [...((U.saw || {}).names || []), ...(U.calls || []).flatMap((c) => Object.values(c.args || {}))].filter((v) => typeof v === 'string'), got = [], wide = reach(R.parts, text), mine = (c) => { const j = (U.calls || []).findIndex((k) => key(k, null) === key(c, null)); return j < 0 ? null : focusAt(U, j); };
@@ -61,11 +63,11 @@ function several(U, R, W, prev) {
     /* Le moteur est sûr de ce morceau et l'IA dit la même chose, un détail en moins : sa lecture, avec le détail. */
     const k0 = (u.calls || [])[0], alike = u.sure && !u.reply && !u.decided && u.calls.length === 1 && k0.name === c.name && Object.entries(c.args).every(([x, v]) => v == null || k0.args[x] === v || x === 'period' && !own) && (!(R.focuses || [])[i] || R.focuses[i] === u.focus);
     const V = alike ? { ...u, calls: [{ name: k0.name, args: { ...k0.args } }] } : settle({ ...u, ...(u.reply ? { reply: undefined, sure: false, calls: [] } : {}), saw: { ...saw, names, said: saw.said || all, periods: own ? saw.periods : dates, year: saw.year || (U.saw || {}).year } }, { calls: [c], focus: (R.focuses || [])[i] || null, ...((R.abouts || [])[i] != null ? { about: R.abouts[i] } : {}), ...((R.days || [])[i] ? { days: R.days[i] } : {}) }, W, prev);
-    if (!V.sure || V.reply || !(V.calls || []).length) return think(U);
+    if (u.reply === 'loan' && u.sure || !V.sure || V.reply || !(V.calls || []).length) return think(U);
     V.calls.forEach((k, j) => {
       const a = { ...k.args }; if (j === 0 && k.name === c.name) {
         /* « les ventes et le bénéfice d'hier » : la date et le nom dits une fois valent pour les deux */
-        if (!own && c.args.period && dates.includes(c.args.period)) a.period = c.args.period;
+        if (!own && c.args.period && dates.includes(c.args.period)) a.period = c.args.period; else if (!own && dates.length === 1 && a.period && a.period !== dates[0] && faced(R.calls)) a.period = dates[0];
         for (const x of NAMES) if (a[x] == null && typeof c.args[x] === 'string' && written(c.args[x], all, names)) a[x] = c.args[x];
       }
       got.push({ c: { name: k.name, args: a }, f: focusAt(V, j) || mine({ name: k.name, args: a }), b: j === 0 ? V.about : undefined });
@@ -75,7 +77,7 @@ function several(U, R, W, prev) {
   const twin = (x, i) => x.c.name === 'sales' && x.f === 'units' && got.some((y, j) => j !== i && !y.f && key(y.c, null) === key(x.c, null));
   const L = got.filter((x, i) => !twin(x, i) && got.findIndex((y) => key(y.c, y.f) === key(x.c, x.f)) === i).slice(0, 4), base = { ...clean(U), reply: undefined, compose: undefined, sure: true, conf: 0.9, by: 'ai' };
   /* Le moteur tenait déjà autant de moitiés : les siennes, il les a lues mot à mot. */
-  const guide = (X) => X.some((c) => c.name === 'how_to'); if (U.sure && U.calls.length >= L.length && !(guide(U.calls) && !guide(L.map((x) => x.c)))) return { ...U, by: 'rules' };
+  const guide = (X) => X.some((c) => c.name === 'how_to'); if (U.sure && U.calls.length >= L.length && !(guide(U.calls) && !guide(L.map((x) => x.c))) && !(L.length > 1 && faced(L.map((x) => x.c)) && L[0].c.name === 'stock' && new Set(U.calls.map((c) => c.name)).size > 1)) return { ...U, by: 'rules' };
   if (L.length === 1) return { ...base, calls: [L[0].c], focus: L[0].f, ...(L[0].b != null ? { about: L[0].b } : {}) };
   return { ...base, calls: L.map((x) => x.c), focus: null, focuses: L.map((x) => x.f), abouts: L.map((x) => x.b ?? null) };
 }
@@ -85,7 +87,7 @@ function several(U, R, W, prev) {
 const DIFF = /(?<![a-z])(?:differen(?:ce|t)\w*|lfer9|fer9|lfar9|far9)(?![a-z])|(?<![\u0621-\u064a])(?:ال)?فرق(?![\u0621-\u064a])/;
 /* « الفطور البلدي », « عصير الأفوكادو » : l'IA rend le nom comme il est écrit. Le moteur sait à quel article de la boutique il correspond. */
 const BOOK = { item: ['items', 'cats', 'ingredients'], items: ['items'], category: ['cats'], ingredient: ['ingredients'], supplier: ['suppliers'] };
-const ours = (v, key, W) => { if (typeof v !== 'string' || !ARABIC.test(v)) return v; for (const l of BOOK[key]) { const m = match(v, W[l] || []); if (m.length) return m.length === 1 ? m[0] : v; } const said = tidy(norm(v)).replace(/(?<![a-z\u0621-\u064a])(?:(?:ال)?فطور|l?ftour|breakfast)(?![a-z\u0621-\u064a])/g, 'petit dejeuner'); for (const l of BOOK[key]) { const f = findName(said, W[l] || [], norm); if (f && f.names.length === 1 && (f.full || f.said.length >= tokens(said).filter((w) => !FILLER.has(w)).length)) return f.names[0]; } return v; };
+const ours = (v, key, W) => { if (typeof v !== 'string' || !ARABIC.test(v)) return v; for (const l of BOOK[key]) { const m = match(v, W[l] || []); if (m.length) return m.length === 1 ? m[0] : v; } const said = tidy(norm(v)).replace(/(?<![a-z\u0621-\u064a])(?:(?:ال)?فطور|l?ftour|breakfast)(?![a-z\u0621-\u064a])/g, 'petit dejeuner').replace(/(?<![\u0621-\u064a])(?:د|ديال )?الجمعه(?![\u0621-\u064a])/g, 'vendredi'); for (const l of BOOK[key]) { const f = findName(said, W[l] || [], norm); if (f && f.names.length === 1 && (f.full || f.said.length >= tokens(said).filter((w) => !FILLER.has(w)).length)) return f.names[0]; } return v; };
 /* … et ce nom-là compte comme écrit dans la phrase (proof.mjs). */
 const told = (U, R, R0) => { const L = R && R !== R0 ? R.calls.flatMap((c, i) => Object.entries(c.args).filter(([k, v]) => BOOK[k] && JSON.stringify(v) !== JSON.stringify(R0.calls[i].args[k])).flatMap(([, v]) => v)) : []; return L.length ? { ...U, saw: { ...(U.saw || {}), names: [...((U.saw || {}).names || []), ...L] } } : U; };
 /* « شحال باقي ديال لافوكا » : l'avocat du stock, pas le jus. Quand un plat et un ingrédient portent le mot, le moteur choisit avec sa règle. */
@@ -95,13 +97,20 @@ const beside = (U, R, prev) => { const L = R.calls || [], was = prev && prev.cal
 /* « comment j'annule un ticket » → « et ça revient dans le stock tout seul ? » : redire le même mode d'emploi ne répond pas. « je peux l'envoyer
  * direct à Samira ? » : une personne précise, aucun mode d'emploi ne parle d'elle. */
 const SENDS = M('envo[iy]\\w*|send\\w*|sift\\w*|n?sifet\\w*|n?seft\\w*|partag\\w*|share', '(?:ن|كن)?(?:ا)?صيفط\\S*|نرسل\\S*|ارسل\\S*');
-const parrot = (V, U, prev) => { const L = V.calls || [], was = prev && prev.calls && prev.calls[prev.calls.length - 1], s = ` ${(U.saw || {}).said || norm(U.text || '')} `; return !!V.sure && L.length === 1 && L[0].name === 'how_to' && (!!was && was.name === 'how_to' && was.args.topic === L[0].args.topic && !HOWTO.test(s) || !!(U.saw || {}).client && SENDS.test(s)); };
+const parrot = (V, U, prev) => { const L = V.calls || [], was = prev && prev.calls && prev.calls[prev.calls.length - 1], s = ` ${(U.saw || {}).said || norm(U.text || '')} `; return !!V.sure && L.length === 1 && L[0].name === 'how_to' && (L[0].args.topic === 'promo' && ONTICKET.test(s) || !!was && was.name === 'how_to' && was.args.topic === L[0].args.topic && !HOWTO.test(s) || !!(U.saw || {}).client && SENDS.test(s)); };
 export function weave(U0, R0, W, prev = null) {
   const R = named(R0, W), U = told(U0, R, R0), V = woven(U, R, W, prev); return parrot(V, U, prev) ? { ...U, sure: false, deep: true, by: 'ai' } : V;
 }
 function woven(U, R, W, prev) {
+  /* « annuler une vente payée par chèque » : le geste, pas la liste des annulations. Sûr de son mode d'emploi, le moteur le garde. */
+  if (U.sure && !U.reply && [U.calls, (R || {}).calls].every((X) => X && X.length === 1 && X[0].name === 'how_to')) return { ...U, by: 'rules' };
   if (R && beside(U, R, prev)) return { ...U, sure: false, deep: true, by: 'ai' };
+  /* « comment j'annule une vente payée par chèque ? » : le geste, pas l'écran où les annulations se lisent (mend.mjs le fait pour l'IA). */
+  if (R && R.ok && !U.sure && (U.calls || []).length === 1 && U.calls[0].name === 'how_to' && U.calls[0].args.topic === 'cancelled') return settle(U, { calls: U.calls, focus: null }, W, prev);
   if (R && R.ok) return U.sure ? { ...U, by: 'both' } : draft(U) ? { ...clean(U), focus: U.focus, ...(U.focuses ? { focuses: U.focuses } : {}), ...(U.about != null ? { about: U.about } : {}), ...(U.amount != null ? { amount: U.amount } : {}), ...(U.duel ? { duel: U.duel } : {}), sure: true, conf: 0.9, by: 'ai' } : { ...U, by: 'rules' };
+  /* « plutôt le midi ou le matin ? » : l'IA en fait deux demandes, le moteur a déjà la réponse qui les met face à face. La date de l'IA, si la
+   * phrase n'en dit pas : celle de la question d'avant. */
+  if (R && U.sure && !U.reply && U.focus === 'day_parts' && (R.calls || []).length === 2 && R.calls.every((c) => c.name === 'sales' && c.args.hours)) { const p = [...new Set(R.calls.map((c) => c.args.period))], k = U.calls[0]; return { ...U, calls: !((U.saw || {}).periods || []).length && p.length === 1 && p[0] ? [{ name: k.name, args: { ...k.args, period: p[0] } }] : U.calls, by: 'rules' }; }
   if (R && !R.decided && (R.calls || []).length > 1) return several(U, R, W, prev);
   if (R && R.think && R.missing && U.sure && !U.reply && lost(U, R.missing, W)) return think(U);
   return settle(U, R, W, prev);

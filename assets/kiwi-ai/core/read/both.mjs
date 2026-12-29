@@ -107,6 +107,8 @@ export function settle(U, R0, W, prev = null) {
   /* le 31 novembre n'existe pas : c'est la réponse, quoi qu'on ait lu d'autre */
   if (U.sure && (U.reply || U.focus === 'no_such_day')) return { ...U, by: 'rules' };
   const V = mend(complete(R, today), { R, U, W, prev, today }), k = V.calls[0], mine = (U.calls || []).find((c) => c.name === k.name);
+  /* aucune recherche ne répond à ce qui est demandé (mend.mjs) : le grand modèle */
+  if (V.sure === false) return { ...U, sure: false, deep: true, by: 'ai' };
   /* « le midi marche mieux que le soir ? » : deux moments de la journée, l'IA n'en dit qu'un */
   if (U.sure && U.focus === 'day_parts' && VERSUS.test((U.saw || {}).said || '')) return { ...U, by: 'rules' };
   /* « combien je gagne par jour ? » : ce qui reste, pas le ticket moyen */

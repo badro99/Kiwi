@@ -6,6 +6,7 @@
  * l'écran du patron. Un numéro de téléphone n'existe pas dans les faits (assets/kiwi-ai/core/people.mjs),
  * et ceux que quelqu'un tape sont cachés pareil. */
 import { norm, ARABIC } from '../../../assets/kiwi-ai/core/read/norm.mjs';
+import { given, servant, vague } from '../../../assets/kiwi-ai/core/read/given.mjs';
 import { ordinary, sounds, skeleton, strip } from '../../../assets/kiwi-ai/core/read/names.mjs';
 import { FILLER } from '../../../assets/kiwi-ai/core/read/words.mjs';
 import { when } from '../../../assets/kiwi-ai/core/read/when.mjs';
@@ -75,15 +76,16 @@ export function makeMask({ clients = [], team = [] } = {}) {
   /* « كريم » pour Karim Lahlou, « salma » pour سلمى : le même nom dans l'autre écriture, reconnu à ses consonnes. Un nom de deux consonnes
    * (Imane, Saïd) ressemble à trop de mots : on ne le cherche que dans l'équipe et parmi les gens dont on parle déjà. */
   let heard = null; const mates = new Set(team.flatMap((n) => flat(n).split(' ')).filter((w) => w.length > 2));
-  const other = (k) => {
+  const other = (k, beside = false) => {
     const ar = ARABIC.test(k), forms = [...new Set([k, strip(k)])], out = new Map(), add = (n) => { for (const [a, b] of word.get(n) || []) out.set(a, b); };
-    if (!heard) { heard = new Map(); for (const n of word.keys()) { const b = skeleton(n), id = (ARABIC.test(n) ? 'a' : 'l') + b; if (b.length > 2) (heard.get(id) || heard.set(id, []).get(id)).push(n); } }
-    for (const f of forms) { const b = skeleton(f); if (b.length > 2) (heard.get((ar ? 'l' : 'a') + b) || []).forEach(add); }
-    if (!out.size) for (const n of [...mates, ...[...code.keys()].flatMap((x) => x.split(' '))]) if (n.length > 2 && ARABIC.test(n) !== ar && forms.some((f) => f.length > 2 && sounds(f, n))) add(n); return out;
+    if (!heard) { heard = new Map(); for (const n of word.keys()) { const b = skeleton(n), id = (ARABIC.test(n) ? 'a' : 'l') + b; if (b.length > 2) (heard.get(id) || heard.set(id, []).get(id)).push(n); if (given(n)) { const g = (ARABIC.test(n) ? 'a' : 'l') + given(n); (heard.get(g) || heard.set(g, []).get(g)).push(n); } } }
+    for (const f of forms) { const b = skeleton(f); if (b.length > 2) (heard.get((ar ? 'l' : 'a') + b) || []).forEach(add); if (given(f) && (beside || !vague(f))) (heard.get((ar ? 'l' : 'a') + given(f)) || []).forEach(add); }
+    if (!out.size && (beside || !forms.some((f) => vague(f)))) for (const n of [...mates, ...[...code.keys()].flatMap((x) => x.split(' '))]) if (n.length > 2 && ARABIC.test(n) !== ar && forms.some((f) => f.length > 2 && sounds(f, n))) add(n); return out;
   };
   /* Un prénom ou un nom seul : « Bonjour karim », « imane travaille demain ? ». typed : ce que le patron a tapé, où « lina » peut vouloir dire « à nous ». */
   const lone = (s, typed) => s.replace(WORD, (w, i, all) => {
     if (w[0] === '[') return w; const k = flat(w), as = PLAIN.has(w) ? 'rien' : sort(k); if (as === 'rien') return w; let own = word.get(k); const exact = (kind) => token(w[0].toUpperCase() + w.slice(1), kind);
+    if (as === 'prenom' && typed && !own && given(k) && !vague(k)) { const P = [...other(k).values()], one = P.length === 1 ? P : P.filter(([n]) => code.has(flat(n))); if (P.length) return one.length === 1 ? token(one[0][0], one[0][1]) : exact(P[0][1]); }
     if (as !== 'autre') {
       const us = mate.has(k), c = own && (first.has(k) || as === 'titre') ? around(all, i, w.length) : null; if (!c) return w; const yes = exact.bind(null, [...own.values()][0][1]);
       if (as === 'prenom') return yes(); if (as === 'titre') return !typed || someone(c, k) ? yes() : w;
@@ -102,15 +104,16 @@ export function makeMask({ clients = [], team = [] } = {}) {
     return exact(people[0][1]);
   });
   /* « زينب الإدريسي », « Berrada Mehdi » : deux mots à la suite pour une seule personne du carnet, un seul code. Deux codes en faisaient deux clients. */
-  const near = (k) => { const own = word.get(k); return own && own.size ? own : other(k); }, bears = (name, k, not) => flat(name).split(' ').some((n) => n !== not && n.length > 1 && (n === k || strip(k) === n || (ARABIC.test(n) !== ARABIC.test(k) && [k, strip(k)].some((f) => f.length > 2 && sounds(f, n)))));
+  const near = (k) => { const own = word.get(k); return own && own.size ? own : other(k, true); }, bears = (name, k, not) => flat(name).split(' ').some((n) => n !== not && n.length > 1 && (n === k || strip(k) === n || (ARABIC.test(n) !== ARABIC.test(k) && [k, strip(k)].some((f) => f.length > 2 && (sounds(f, n) || given(f) && given(f) === given(n))))));
   const pair = (x, y) => {
     if ([x, y].some((k) => k.length < 3 || sort(k) === 'rien' || sort(strip(k)) === 'rien')) return null; const A = near(x), B = near(y), hit = new Map();
     for (const [k, v] of A) if (k.split(' ').some((n) => bears(n, x) && bears(v[0], y, n))) hit.set(k, v); if (!hit.size) for (const [k, v] of B) if (k.split(' ').some((n) => bears(n, y) && bears(v[0], x, n))) hit.set(k, v);
     return hit.size === 1 ? [...hit.values()][0] : null;
   };
-  const twos = (s) => { const T = [...s.matchAll(WORD)]; let out = '', at = 0; for (let i = 0; i + 1 < T.length; i++) { const p = T[i], q = T[i + 1], e = p.index + p[0].length; if (p[0][0] === '[' || q[0][0] === '[' || !/^\s+$/.test(s.slice(e, q.index))) continue; const w = pair(flat(p[0]), flat(q[0])); if (!w) continue; out += s.slice(at, p.index) + token(w[0], w[1]); at = q.index + q[0].length; i++; } return out + s.slice(at); };
+  const twos = (s) => { const T = [...s.matchAll(WORD)]; let out = '', at = 0; for (let i = 0; i + 1 < T.length; i++) { const p = T[i], q = T[i + 1], e = p.index + p[0].length; if (p[0][0] === '[' || q[0][0] === '[' || !/^\s+$/.test(s.slice(e, q.index))) continue; const w = pair(flat(p[0]), flat(q[0])); if (!w) continue; const and = /^وو/.test(p[0]) || /^و./.test(p[0]) && !flat(w[0]).split(' ').some((n) => /^(?:w|ou|v|و)/.test(n)); out += s.slice(at, p.index) + (and ? 'و' : '') + token(w[0], w[1]); at = q.index + q[0].length; i++; } return out + s.slice(at); };
   /* Ce que le patron a tapé : la question, une note, le réglage d'une recherche. */
-  const question = (text) => lone(twos(wholes(String(text || '').replace(PHONE, (p) => { const t = `[T${++count.T}]`; real.set(t, p); return t; }))), true);
+  const abd = (s) => s.replace(/(?<![\u0621-\u064a])([وبل]?)(عبد)\s+(ال[\u0621-\u064a]{2,})/g, (t, g, x, y) => { const k = servant(x, flat(y)); return k && near(k).size ? g + k : t; });
+  const question = (text) => lone(twos(abd(wholes(String(text || '').replace(PHONE, (p) => { const t = `[T${++count.T}]`; real.set(t, p); return t; })))), true);
   /* Les faits d'une recherche et les réponses déjà écrites : un nom exact, un nom dans une phrase, un prénom. */
   const line = (s) => { const k = flat(s), w = whole.get(k); return w && !/^\d{1,4}$/.test(k) ? token(w[0], w[1]) : lone(wholes(s.replace(PHONE, '[number hidden]')), false); };
   const isName = (k) => /^\p{Lu}|[\u0600-\u06ff]/u.test(k) || (whole.has(flat(k)) && (k.includes(' ') || /^(?:autre|prenom|double)$/.test(sort(flat(k)))));

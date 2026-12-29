@@ -46,12 +46,13 @@ export async function answer(U, look) {
   if (U.reply) out.text = talk(U.reply, lang);
   if (U.calls.length) {
     /* « la part des desserts » : le même moment, tout compris, pour dire combien ça pèse. */
-    const part = U.focus === 'share' && U.calls.length === 1 && U.calls[0].name === 'sales' ? U.calls[0].args : null, R = await look(part ? [...U.calls, { name: 'sales', args: Object.fromEntries(['period', 'days'].filter((x) => part[x] != null).map((x) => [x, part[x]])) }] : U.calls, lang);
-    U.calls.forEach((c, i) => { const focus = U.focuses ? U.focuses[i] : U.calls.length === 1 || i === 0 ? U.focus : null, r0 = R[i] || { ask: 'failed' }, r = r0.cards && r0.cards[focus] ? { ...r0, card: r0.cards[focus] } : r0; out.parts.push({ name: c.name, args: c.args, r, focus, text: compose(c.name, r, lang, focus, (U.abouts ? U.abouts[i] : U.about) ?? U.amount) }); });
+    const shares = U.calls.map((c, i) => c.name === 'sales' && (U.focuses ? U.focuses[i] : i === 0 && U.calls.length === 1 ? U.focus : null) === 'share' && Object.keys(c.args).some((x) => !/^(?:period|days|compare)$/.test(x))), all = U.calls.filter((_, i) => shares[i]).map((c) => ({ name: 'sales', args: Object.fromEntries(['period', 'days'].filter((x) => c.args[x] != null).map((x) => [x, c.args[x]])) })), R = await look(all.length ? [...U.calls, ...all] : U.calls, lang);
+    const weighs = (i) => (shares[i] ? shareWords(R[i], R[U.calls.length + shares.slice(0, i).filter(Boolean).length], lang) : ''), part = U.calls.length === 1 && shares[0];
+    U.calls.forEach((c, i) => { const focus = U.focuses ? U.focuses[i] : U.calls.length === 1 || i === 0 ? U.focus : null, r0 = R[i] || { ask: 'failed' }, r = r0.cards && r0.cards[focus] ? { ...r0, card: r0.cards[focus] } : r0; out.parts.push({ name: c.name, args: c.args, r, focus, text: [U.calls.length > 1 ? weighs(i) : '', compose(c.name, r, lang, focus, (U.abouts ? U.abouts[i] : U.about) ?? U.amount)].filter(Boolean).join(' ') }); });
     /* « ventes et remboursements » : mêmes chiffres, deux réponses.
      * « les sacs et les emballages » : la même case, le même chiffre ; il ne se dit et ne se montre qu'une fois. */
     if (out.parts.length > 1) { const seen = new Set(); out.parts = out.parts.filter((/** @type {any} */ p) => { const f = p.r && p.r.facts, id = p.name + (p.name === 'sales' && p.args.by !== 'method' ? p.focus || '' : '') + JSON.stringify(f ? { ...f, asked: 0, for: f.box || f.for } : p.text); if (seen.has(id)) return false; seen.add(id); return true; }); }
-    const said = out.parts.map((/** @type {any} */ p) => p.text).filter(Boolean); out.text = [out.text, U.duel ? duelWords(U.duel, out.parts, lang) : (part ? shareWords(R[0], R[1], lang) : gapWords(out.parts, lang) || sumWords(out.parts, lang)), ...said].filter(Boolean).join('\n\n');
+    const said = out.parts.map((/** @type {any} */ p) => p.text).filter(Boolean); out.text = [out.text, U.duel ? duelWords(U.duel, out.parts, lang) : (part ? weighs(0) : gapWords(out.parts, lang) || sumWords(out.parts, lang)), ...said].filter(Boolean).join('\n\n');
     out.memory = { calls: out.parts.map((/** @type {any} */ p) => ({ name: p.name, args: p.args })), focus: U.focus || null, about: U.about ?? null, lang, held: heldFrom(out.parts) };
   }
   return out;

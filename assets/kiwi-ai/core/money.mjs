@@ -158,7 +158,7 @@ export async function supplierPrices(shop, a = {}, lang = 'fr') {
   let names = [...new Set(all.map((l) => l.label))]; const suppliers = [...new Set(all.map((l) => l.supplier))]; let sel = all, house = null;
   if (a.supplier) { const n = house = oneHouse(a.supplier, suppliers);
     /* Une maison qu'on connaît par ses factures, sans le prix des articles : on le dit, elle n'est pas « introuvable ». */
-    if (!n) { const cards = (await shop.suppliers()).map((s) => s.name), k = oneHouse(a.supplier, cards); if (k && !a.item) return { facts: { supplier: k, no_item_prices: true, went_up: [] } }; throw noHouse(a.supplier, [...new Set([...suppliers, ...cards])]); }
+    if (!n) { const cards = (await shop.suppliers()).map((s) => s.name), k = oneHouse(a.supplier, cards); if (k) return { facts: { supplier: k, no_item_prices: true, went_up: [] } }; throw noHouse(a.supplier, [...new Set([...suppliers, ...cards])]); }
     sel = sel.filter((l) => l.supplier === n); } if (a.item) { const n = match(a.item, names); if (!n.length) throw new Ask('ingredient-unknown', { asked: String(a.item).slice(0, 60) }); sel = sel.filter((l) => l.label === n[0]); if (!sel.length) throw new Ask('ingredient-unknown', { asked: n[0] }); }
   names = [...new Set(sel.map((l) => l.label + '|' + l.supplier))]; const out = [];
   for (const k of names) {
