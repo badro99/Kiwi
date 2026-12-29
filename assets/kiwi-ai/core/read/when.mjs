@@ -57,7 +57,7 @@ export function when(text, today, { future = false } = {}) {
   fine.inside();
   /* Les mois : « novembre 2025 », « novembre de l’année dernière », « ce mois de janvier ». */
   const YL = `(?:de |d |of |in |dyal |ديال )?(?:l annee|l an|the year|year|l ?3am|عام|العام|السنه|سنه)? ?(?:${LASTF}|${LASTZ}|${LASTA})|last year|the year before|l annee (?:derniere|passee|d avant)|l an (?:dernier|passe)|3am li fat`, YT = '(?:de |of |f |ف)?(?:cette annee|this year|had l ?3am|هاد العام|هذا العام|هذه السنه)';
-  take(re(`(?:last|previous) (${MON.map(([l]) => l).join('|')})(?! \\d)`), (_, mo) => { const k = idx(MON, mo), v = month(k); return +v.slice(0, 4) === y && k + 1 < m ? { key: v, last: true } : v; });
+  take(re(`(?:last|previous) (${MON.map(([l]) => l).join('|')})(?! \\d)`), (_, mo) => { const k = idx(MON, mo), v = month(k); return +v.slice(0, 4) === y && k + 1 < m ? { key: v, last: true } : +v.slice(0, 4) === y && k + 1 === m ? { key: `${y - 1}${v.slice(4)}`, last: true } : v; });   // « last december », dit en décembre : celui de l'an passé
   take(re(`(?:next|this coming) (${MON.map(([l]) => l).join('|')})`), (_, mo) => { const k = idx(MON, mo); return `${k + 1 > m ? y : y + 1}-${String(k + 1).padStart(2, '0')}`; });
   take(re(`(?:this )?(${moAll}) (?:${YT})`), (_, mo) => `${y}-${String(idx(MON, mo) + 1).padStart(2, '0')}`);
   take(re(`(${moAll}) (?:${NEXTF}|${NEXTZ}|${NEXTA})`), (_, mo) => { const k = idx(MON, mo); return k < 0 ? null : `${k + 1 > m ? y : y + 1}-${String(k + 1).padStart(2, '0')}`; });
@@ -66,6 +66,7 @@ export function when(text, today, { future = false } = {}) {
   take(re('(?<=(?:compare|vs|versus) )(may)(?! i(?![a-z]))'), () => month(4));
   take(re('(?:in|of|for|last|since|this|during) (may)(?: (\\d{4}))?|(may) (\\d{4})|(may)(?= (?:vs|versus|compared|sales|revenue|was|is)(?![a-z]))'), (_, a, yy, b, y2) => ({ key: month(4, yy || y2), bare: !(yy || y2) }));
   /* « شهر 5 », « chhar 11 », « mois 3 » : le mois par son numéro. */
+  take(re(`(?:f |dyal |d |ف |ف|ديال |du |le )?(?:mois|month|chh?[ae]r|شهر) (1[0-2]|0?[1-9]) (?:(?:dyal |de |d |of |in |f |ديال |د |من |ف )?(20\\d\\d)(?! ?(?:dh|mad|درهم))|(${YT})|(${YL}))`), (g, n, yy, now, ago) => ({ key: `${yy || (now ? y : y - 1)}-${String(+n).padStart(2, '0')}`, last: !yy && !now }));
   take(re('(?:f |dyal |d |ف |ف|ديال |du |le )?(?:mois|month|chh?[ae]r|شهر) (1[0-2]|0?[1-9])(?! ?(?:\\.\\d|dh|%|h(?![a-z])|jours?|ايام))'), (_, n) => month(Number(n) - 1));
 
   fine.alone();
@@ -135,6 +136,7 @@ export function when(text, today, { future = false } = {}) {
   take(re(`(?:le |du |au )?mois (?:${NEXTF})|next month(?: s)?|the coming month|(?:l ?)?chh?[ae]r ${NEXTZ}|(?:الشهر|شهر) ${NEXTA}`), () => 'next_month');
   take(re('(?:a |d ici |avant )?(?:la |le |au |the |by |until )?(?:fin (?:du|de ce|de|d) mois|fin mois|(?:month )?end of (?:the |this )?month|month ?end(?: s)?|rest of the month|reste du mois)|(?:l)?(?:akher|fin|akhir|lkher d) (?:had )?chh?er|(?:9bel |qbel )?(?:ma )?(?:y|t)?(?:ssali|sali|sale|kmel|kemmel) (?:had )?(?:l )?chh?[ae]r|(?:ب|ل|ف|حتي ل|في |ل)?(?:اخر|نهايه|لاخر|باقي) (?:هاد |هذا )?(?:ال)?شهر'), () => ({ key: 'rest_of_month', end: true }));
   take(re('(?:ce|le|du|pour ce|this|current|l?had|for the|of the|the) (?:mois|moi|month|(?:l )?ch ?h?[ae]r)(?: ci| la| en cours| ici)?|mois (?:en cours|actuel|ci)|(?:هاد|هذا|هد) (?:ال)?شهر|(?:ال)?شهر (?:الحالي|هذا|هادا)|du moi'), (g) => (/^(?:le|the|du) (?:mois|moi|month)$/.test(g.trim()) ? { key: 'this_month', soft: true } : 'this_month'));
+  take(re(`(?:(?:la |le |les |the )?(?:memes?|same) (?:semaines?|mois|jours?|periodes?|dates?|week|month|day|period|days|time)|(?:nefs|nfs|nafs) (?:l)?(?:simana|smana|chher|chhar|nhar|modda|we9t)|نفس ${AP}(?:سيمانه|اسبوع|شهر|نهار|يوم|مده|فتره|وقت|ايام)) (?:(?:de|d|of|in|dyal|d|f|من|ديال|د|ف|في) )?(?:(?:l |the )?(?:annee|an) (?:${LASTF})|(?:last|previous|past) year|(?:l ?)?3am ${LASTZ}|${AP}(?:عام|سنه) (?:${LASTA}|(?:ال)?(?:لي|اللي) ?فات\\S*))`), () => ({ key: 'last_year', year: true }));
   take(re(`(?:l |the )?(?:annee|an) (?:${LASTF})|(?:last|previous|past) year(?: s)?|(?:l ?)?3am ${LASTZ}|${AP}(?:عام|سنه) ${LASTA}|عام اول|3am lowel|un an plus tot|a year ago|il y a un an`), () => ({ key: 'last_year', year: true }));
   take(re(`(?:l |the )?(?:annee|an) (?:${NEXTF})|next year|(?:l ?)?3am ${NEXTZ}|(?:العام|السنه) ${NEXTA}`), () => ({ key: `${y + 1}`, year: true, next: true }));
   if (future) take(re('(?:le |the |l )?(?:nouvel an|jour de l an|new year(?: s)?(?: eve| day)?|ras (?:l |l)?3am|saint sylvestre)|راس (?:العام|السنه)'), () => ({ key: 'this_year', year: true, end: true }));
