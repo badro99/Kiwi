@@ -155,3 +155,26 @@ const fingerprintReplay = { ...base, id: 'bill-fingerprint' };
 assert.equal((await splitClient.queueClose({ ...report, day: fingerprintDay, txns: 1, gross: 50, net: 50 },
   [fingerprintReplay])).ok, true, 'saved and current fingerprint collapse to one payment');
 assert.deepEqual(Array.from([...rows.values()][0].payload.entries, row => row.id), ['bill-original']);
+
+/* Le tableau de bord redemande ce total dès qu'une vente arrive : sans cela « Vendu aujourd'hui »
+   restait jusqu'à une minute en retard sur la vente que l'écran venait d'annoncer. */
+{
+  let told = null, asked = 0, sales = [{ amount: 75 }];
+  const later = []; const events = [];
+  const Live = { merchant: () => 'restaurant-fixture' };
+  const KiwiDateRange = { selectedBusinessDay: () => '2026-02-14', subscribe() {} };
+  const KiwiDashboardBoot = { whenUnlocked: fn => fn() };
+  const win = { KiwiLive: Live, KiwiDateRange, KiwiDashboardBoot, addEventListener: (n, fn) => { if (n === 'kiwi:sold') told = fn; }, dispatchEvent: e => events.push(e.type) };
+  vm.runInContext(source, vm.createContext({ window: win, KiwiLive: Live, KiwiDateRange, KiwiDashboardBoot, navigator: { onLine: true },
+    localStorage: { getItem: () => null, setItem() {} }, CustomEvent: class { constructor(type) { this.type = type; } },
+    document: { readyState: 'complete', documentElement: { getAttribute: () => '' }, getElementById: () => ({}), querySelector: () => null, addEventListener() {} },
+    location: { pathname: '/dashboard.html' }, setInterval() {}, setTimeout: fn => later.push(fn), clearTimeout: id => { if (id) later[id - 1] = null; }, Promise, Date, Set, console,
+    fetch: async () => { asked++; const cents = sales.reduce((n, x) => n + x.amount * 100, 0); return { ok: true, json: async () => ({ daySummary: { day: '2026-02-14', source: 'live-ledger', referenceCents: cents } }) }; } }));
+  const run = async () => { later.splice(0).forEach(fn => fn && fn()); for (let i = 0; i < 6; i++) await new Promise(r => setImmediate(r)); };
+  await run();
+  const before = asked;
+  assert.equal(win.KiwiZReconciliation.reference().referenceCents, 7500);
+  sales = [...sales, { amount: 63 }]; told(); told(); told(); await run();
+  assert.equal(asked, before + 1, 'a burst of sales asks once');
+  assert.equal(win.KiwiZReconciliation.reference().referenceCents, 13800, 'the total follows the new sale at once');
+}

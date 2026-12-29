@@ -2,6 +2,11 @@
 (function (root) {
   'use strict';
   const snapshots = new WeakMap();
+  /* Hours the time clock counted: this device copied them from the server, nobody typed them.
+     An open clock-in grows every second, so two dashboards stamped two different values as two
+     edits and said « deux modifications en même temps » at every login (29 Dec 2026). */
+  const clocked = new Map();
+  function clock(venue, hours) { clocked.set(venue, hours || {}); }
   function doc(state, venue) {
     return { members:state.byVenue[venue] || [], hours:state.hoursByVenue[venue] || {}, shifts:state.shiftsByVenue[venue] || {}, planning:state.planningByVenue[venue] || {}, fieldEdits:(state.mergeByVenue || {})[venue] };
   }
@@ -12,7 +17,10 @@
   }
   function stamp(state, venue) {
     const previous = snapshots.get(state)?.get(venue) || {};
-    const next = root.KiwiFieldMerge.stamp(doc(state, venue), previous);
+    const next = root.KiwiFieldMerge.stamp(doc(state, venue), previous, 0, (path) => {
+      const [part, id, day] = path, seen = part === 'hours' && path.length === 3 ? (clocked.get(venue) || {})[id] : null;
+      return !!seen && seen[day] != null && seen[day] === ((state.hoursByVenue[venue] || {})[id] || {})[day];
+    });
     (state.mergeByVenue || (state.mergeByVenue = {}))[venue] = next.fieldEdits;
     remember(state, venue);
   }
@@ -34,5 +42,5 @@
   function notice(doc) { root.KiwiFieldMerge?.notice(doc, 'team'); }
   /* Team-internal part: handed to team.js on the Kiwi namespace, like
      Kiwi.__teamProfileCore, instead of a new window global. */
-  if (root.Kiwi) Object.defineProperty(root.Kiwi, '__teamMerge', { value: Object.freeze({ remember, stamp, merge, notice }), configurable: true });
+  if (root.Kiwi) Object.defineProperty(root.Kiwi, '__teamMerge', { value: Object.freeze({ remember, stamp, merge, notice, clock }), configurable: true });
 })(window);

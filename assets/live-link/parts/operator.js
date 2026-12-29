@@ -65,7 +65,7 @@
          complete ledger after every page made mature merchants progressively
          slower. The final short page sets feedComplete before this callback. */
       if (!backfill || feedComplete[tenant]) bridgeToStore();
-      if (!backfill) sales.forEach(notifySale);
+      if (!backfill && sales.length) { sales.forEach(notifySale); window.dispatchEvent(new CustomEvent('kiwi:sold')); }   // le total de référence se redemande (z-reconciliation.js)
     }, null, { oneShot: !!snapshot, onState: snapshot ? function (state) { snapshotFeed = state; bridgeSnapshot(); } : null });
     // Re-run the bridge whenever the venue settles/changes — the operator scoped
     // venue and the real-merchant "own" venue both resolve AFTER this first poll,

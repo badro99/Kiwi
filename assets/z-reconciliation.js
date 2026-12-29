@@ -326,6 +326,10 @@
       window.addEventListener('kiwi:dashboard-unlocked', unlocked);
       if (window.KiwiDashboardBoot && KiwiDashboardBoot.whenUnlocked) KiwiDashboardBoot.whenUnlocked(unlocked);
       if (window.KiwiDateRange && KiwiDateRange.subscribe) KiwiDateRange.subscribe(repainted);
+      /* Une vente qui arrive change ce total : on le redemande aussitôt, une fois par rafale.
+         Sinon « Vendu aujourd'hui » restait une minute en retard sur la vente annoncée. */
+      var soldTimer = 0;
+      window.addEventListener('kiwi:sold', function () { clearTimeout(soldTimer); soldTimer = setTimeout(showDashboard, 200); });   // live-link.js
       document.addEventListener('kiwi:operator-snapshot', repainted);
       document.addEventListener('kiwi-config', repainted);
       setInterval(showDashboard, 60000);
