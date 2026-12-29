@@ -5,6 +5,7 @@
  *   « bla li 3tithom cadeau »                           une exception racontée, pas un rayon
  *   « which client came in the most »                   le plus de visites, pas la plus grosse dépense
  *   « comment j'annule un ticket »                      le geste à la caisse, pas la liste des annulations */
+import { moment } from './moment.mjs';
 import { period } from '../period.mjs';
 import { resumeScope } from './resume.mjs';
 import { readCoverage } from './coverage.mjs';
@@ -22,7 +23,7 @@ export const VARIANT = M('couleurs?|coloris|tailles?|colou?rs?|sizes?|variantes?
 export const ALREADY = M('deja (?:cree?|existant\\w*|fait\\w*)|existing|already (?:created|there|in)', 'موجود\\S*'),
   SWAPIT = M('echang\\w*|exchang\\w*|swaps?|swapping', '(?:ال)?(?:استبدال|تبديل|تبدال)\\S*|(?:ا|ن|كن|ي|كي)?ستبدل\\S*'), SWAPISH = M('n?b[ae]?dd?e?l\\w*|tbd[ei]*l\\w*|tebd[ei]*l\\w*', '(?:ا|ن|كن|ي|كي|ت|كت)?بدل\\S*'),
   PIECE = M('pieces?|clients?|clientes?|klian\\w*|kliy?an\\w*|customers?', '(?:ال|ل)?(?:قطعه|قطع|بياسه|بياس|زبون\\S*|كليان\\S*|عميل)'), HEARD = 'exchange exchanging swap swapping another other piece autre echange echanger echanges'.split(' ');
-export const UNDO = M('(?:annule[rz]?|cancel|void|undo|supprimer?|delete|remove|lghi|nlghi|nel?ghi|nmse7|n7eyed|reverse) (?:\\w+ ){0,3}(?:tickets?|ventes?|sales?|bons?|commandes?|orders?|tiki\\w*|transactions?)', '(?:(?:ن|كن|كا?ن)?(?:لغي|حيد|مسح)|الغي|الغاء) (?:\\S+ )?(?:(?:ال)?(?:تيكي|تذكره|بيع\\S*|طلب\\S*|فاتوره))'); export const HOWTO = M('comment|how|kifach|kifash|kif|chno ndir|que faire', 'كيفاش|كيف|شنو ندير');
+export const UNDO = M('(?:annule[rz]?|(?:ka|kan)?[nty]?an+ul+[aeiy]\\w*|cancel|void|undo|supprimer?|delete|remove|lghi|nlghi|nel?ghi|nmse7|n7eyed|reverse) (?:\\w+ ){0,3}(?:tickets?|ventes?|sales?|bons?|commandes?|orders?|tiki\\w*|transactions?)', '(?:(?:ن|كن|كا?ن)?(?:لغي|حيد|مسح)|الغي|الغاء) (?:\\S+ )?(?:(?:ال)?(?:تيكي|تذكره|بيع\\S*|طلب\\S*|فاتوره))'); export const HOWTO = M('comment|how|kifach|kifash|kif|chno ndir|que faire', 'كيفاش|كيف|شنو ندير');
 const WRONGPAY = M('(?:instead of|au lieu (?:de|d)|a la place|f blast|blast|mistake|erreur|par erreur|bl?ghalat|trompe\\w*|wrong)', 'بدل|بلاصه|بالغلط|غلط\\S*|عوض');
 const CAMEMOST = M('(?:vien\\w*|venue?s?|pass\\w*|came?|comes?|visit\\w*|kayji\\w*|ja|jat|kateji|katji) (?:\\w+ ){0,3}(?:(?:le |la )?plus(?: souvent)?|(?:the )?most(?: often)?|kter|ktar|bezzaf)|(?:most|plus de|le plus de|kter) (?:visits?|visites?|passages?|merrat)|(?:le |the )?(?:plus|most) (?:frequent\\w*|regulier\\w*|regular)', '(?:كيجي|كتجي|جا|جات|يزور\\S*|زار\\S*|ياتي) (?:\\S+ ){0,2}(?:كتر|كثر|اكثر|بزاف)|اكثر (?:\\S+ )?(?:زياره|زيارات|تردد\\S*)');
 const TOLD = / (?:bla|bela|sans|sauf|hors|except|without|excluding|not counting|men ghir|mn ghir|illa|بلا|من غير|ما عدا|باستثناء|الا|بدون) (?:had |dok |hadok |tous |all |ga3 |كاع |هاد |دوك |هادوك )*(?:li|lli|elli|ceux|celles|those|the ones|ones|اللي|لي|الذين|اللذين|التي) /;
@@ -42,7 +43,9 @@ const PAYW = M('salaires?|la paie|les paies|salar(?:y|ies)|wages?|payroll|lkhlas
 const CLOSED = M('z|le z|cloture\\w*|closed|closing|yesterday|hier|lbare7|lbar7|deja (?:ferme|encaisse|paye)\\w*|last week|mois dernier|archive\\w*', '(?:ال)?(?:بارح|مسدود|مغلق\\S*|امس)|زيد');
 const RIGHTS = M('permissions?|autorisations?|(?:les |ses |leurs? )?droits?|acces|access|roles?|sala7iyat', '(?:ال)?صلاحيات\\S*');
 const HISONE = M('(?:pour|a|for|to) (?:lui|elle|him|her)|(?:lui|him|her) (?:envoyer|ecrire|rappeler)|(?:send|write|remind|text) (?:him|her)|(?:envoi\\w*|envoy\\w*|ecri\\w*|redig\\w*|rappell?\\w*|relanc\\w*|prepar\\w*) (?:le|la|lui)(?! (?:rappel|message|relance|facture|liste|note))|lih|liha', 'له|لها|ليه|ليها');
-const HUEW = M('couleurs?|coloris|colou?rs?|loun|lwan|alwan', '(?:ال|ب|ف)?(?:لون|الوان)'), SIZEW = M('(?:quelles?|chaque|which|what|all|each|toutes les|toutes|les|kol|ga3|achmen|ina) (?:tailles?|sizes?|taya|9yas|9iyas)|par taille|by size', '(?:و)?(?:ب|ف)?(?:اش|شمن|اشمن|اي|كل|جميع|كاع|حسب) (?:من )?(?:ال)?(?:مقاس|مقاسات|قياس|قياسات|طاي)');
+export const HUES = 'couleur couleurs coloris color colors colour colours loun lwan alwan لون اللون الوان الالوان فالوان بالوان'.split(' ');
+export const WHICHHUE = M('(?:quel(?:le)?s?|which|what|all|each|toutes les|toutes|les|kol|ga3|achmen|chmen|chmn|ach ?men|ash ?men|ina) (?:couleurs?|coloris|colou?rs?|loun|lwan|alwan)|par couleur|by colou?r', '(?:و)?(?:ب|ف)?(?:اش|شمن|اشمن|اي|كل|جميع|كاع|حسب|شنو|شنوما|شنو هما) (?:من )?(?:ال)?(?:لون|الوان)');
+const HUEW = M('couleurs?|coloris|colou?rs?|loun|lwan|alwan', '(?:ال|ب|ف)?(?:لون|الوان)'), SIZEW = M('(?:quel(?:le)?s?|chaque|which|what|all|each|toutes les|toutes|les|kol|ga3|achmen|chmen|chmn|ach ?men|ash ?men|ina) (?:tailles?|sizes?|taya|9yas|9iyas)|par taille|by size', '(?:و)?(?:ب|ف)?(?:اش|شمن|اشمن|اي|كل|جميع|كاع|حسب) (?:من )?(?:ال)?(?:مقاس|مقاسات|قياس|قياسات|طاي)');
 const SHORT = /^(?:today|yesterday|last_weekend|this_weekend|last_\w+day|\d{4}-\d\d-\d\d)$/, LONG = /^(?:\d{4}-\d\d|(?:this|last)_(?:month|quarter)|this_year|\d{4})$/;
 const EARNQ = M('gains?|marges?|margin|profit|benefices?|reste\\w*|rapport\\w*|gagn\\w*|earn\\w*|rb[ae]?7|combien|how much|ch7al|chhal', '(?:ال)?(?:ربح|هامش|فايده)|شحال|كم'), ORDERED = /^\s*(?:(?:please|pls|svp|stp|je veux|i want to|bghit|عافاك|بغيت)\s+)*(?:mets?|mettez|passe[rz]?|fai[st]e?s?|cr[eé]e[rz]?|lance[rz]?|pr[eé]pare[rz]?|make|set|put|create|launch|run|start|dir|diri?|n?dir|zid|n9e?s|دير|ديري|نقص|زيد|ضع|اعمل|انشئ|أنشئ|raise|increase|lower|reduce|drop|cut|change[rz]?|augmente[rz]?|monte[rz]?|baisse[rz]?|modifie[rz]?|bdd?el|بدل|غير|طلع|هبط)(?![\p{L}\d])/iu;
 /* Neuvième tour : une moitié de la question comprise, l'autre perdue. */
@@ -59,6 +62,7 @@ const OFELSE = M('depenses|benefices?|marges?|profit|total\\w*|couts?(?! fixes?)
 const DAYTOTAL = M('total (?:de la |du |de |of the |for the |dyal )?(?:journee|jour|day|nhar|lyoum)|(?:toute|sur) la journee|(?:the )?(?:whole|full|entire) day|(?:nhar|lyoum) (?:kamel|kaml|kollo)', '(?:ال)?(?:نهار|يوم) (?:كامل\\S*|كلو|كله)|(?:مجموع|اجمالي) (?:ال)?(?:يوم|نهار)');
 const PARTOF = M('(?:quelle |la |en |a )?parts? (?:de|du|des|d|vien\\w*)|represent\\w*|pese\\w*|share|(?:pour ?cent|percent)\\w*|proportion|(?:ch7al|chhal) f ?l?m[iy]?ya|n[ei]sba\\w*', 'نسبه|النسبه|حصه|(?:ي|ت|كي|كت)مثل\\S*|فالميه|ف الميه|في الميه|بالميه'), PCTOF = /% ?(?:du|de|des|of|men|mn|من|ديال) /;
 const SHARE = M('(?:en|as a|in) (?:pour ?cent\\w*|percent\\w*)|(?:pour ?cent\\w*|percent\\w*|part|share) (?:du|des|de|d|of|men|mn)', '(?:نسبه|بالميه|في الميه|كنسبه)'), ITSSALES = M('ventes?|sales?|ca|chiffres?|turnover|revenues?|recettes?|(?:on|nous|we|i) (?:a|avons|did|made|do|make)(?: fait)?|lbi3|bi3|mabi3at|lmabi3at|dkhel|mdakhil', '(?:ال)?(?:مبيعات|بيع|رقم|مداخيل|دخل)|بعنا|درنا');
+const TAKINGS = M('revenues?|turnover|chiffres?|ca|recettes?|sales|ventes?|takings', '(?:ال)?(?:مداخيل|مبيعات|رقم)');   // « la recette moyenne par employé » n'est pas le ticket moyen de chacun
 const NOCANCEL = M('(?:bla|bela|sans|hors|without|excluding|except|sauf|not counting|men ghir|mn ghir) (?:les |the |l |le |compter les )?(?:annul\\w*|cancel\\w*|voids?|voided|lghaw\\w*|rembours\\w*)', '(?:بلا|بدون|من غير|ما عدا|دون) (?:ال)?(?:الغاء\\S*|ملغ\\S*|الغاءات)');
 const FOLKS = M('gens|clients?|clientes?|people|customers?|everyone|anyone|nas|lnas|n nas|klian|lklian|habitues?|regulars?|etudiants?|students?', '(?:ال|ل|لل)?(?:ناس|زبناء|زبائن|زبون|كليان|زباين|طلبه)'), ASKHOW = /^\s*(?:comment|how (?:do|can|to|should|would)|kifach|kifash|kifech|kif (?:n|t|y)|كيفاش|كيف|شنو الطريقة)(?![\p{L}\d])/iu;
 const ISTHERE = M('(?:est ce qu ?)?il y a|y a t il|y a|is there|are there|any|kayna?|wach kayn\\w*|en cours|running|active', '(?:واش )?كاين\\S*|هل (?:هناك|يوجد|توجد)');
@@ -107,6 +111,12 @@ function withScope(r, c, prev) {
   /* « X contre Y ce trimestre » → « non, depuis septembre » : les deux, sur la nouvelle période */
   const was = (prev && prev.calls) || []; if (one && was.length === 2 && was.every((x) => x.name === k.name && x.args) && c.P && a.period && !named.length) { const bare = (x) => JSON.stringify(Object.entries(x).filter(([q, v]) => v != null && !/^(?:period|compare)$/.test(q)).sort()); if (bare(was[0].args) !== bare(was[1].args) && was.some((x) => bare(x.args) === bare(a))) return { ...r, both: true, calls: was.map((x) => ({ ...x, args: { ...x.args, period: a.period } })) }; }
   if (!one && say(SOLDBEST) && say(SOLDLEAST)) { const w = r.calls.find((x) => x.name === 'sales' && (x.args || {}).by === 'item'); if (w && r.calls.every((x) => x === w || (x.name === 'stock' && (x.args || {}).what === 'dead'))) return { ...r, focus: null, both: true, calls: ['best', 'worst'].map((order) => ({ name: 'sales', args: { ...w.args, order } })) }; }
+  if (one && k.name === 'sales' && k.args.by === 'seller' && r.focus === 'average' && has('avg') && say(TAKINGS) && !has('ticket') && !say(M('panier|basket|cart', '(?:ال)?سله'))) return less(r);
+  /* « novembre vs décembre, le chiffre et le ticket moyen » : chaque moitié compare les deux mois */
+  if (!one && c.ps.length === 2 && has('compare') && c.ps.every((x) => period(x, c.W.today))) {
+    const [old, now] = [...c.ps].sort((x, y) => (period(x, c.W.today).from < period(y, c.W.today).from ? -1 : 1)), held = r.calls.every((x) => x.args && x.args.compare && x.args.period);
+    if (!held) { if (r.calls.every((x) => x.name === 'sales' && !x.args.by && !x.args.per)) r = { ...r, calls: r.calls.map((x) => ({ ...x, args: { ...x.args, period: now, compare: old } })) }; else if (!r.calls.some((x) => x.args && c.ps[0] === x.args.period) || !r.calls.some((x) => x.args && c.ps[1] === x.args.period)) return less(r); }
+  }
   /* « ventes et annulations du mois » : le mois vaut pour les deux */
   if (!one && c.ps.length === 1 && !has('compare') && r.calls.some((x) => x.args?.period === c.P) && r.calls.every((x) => /^(?:sales|expenses|cancellations|team)$/.test(x.name) && !x.args.compare && !x.args.per)) {
     const p = period(c.P, c.W.today);
@@ -127,7 +137,7 @@ function withScope(r, c, prev) {
   if (r.calls.some((x) => x.name === 'change') && ASKHOW.test(c.raw)) return less(r);
   /* « Mehdi et Othmane, ce mois » : le même mois pour les deux */
   if (!one && c.P && c.ps.length === 1 && r.calls.every((x) => x.name === 'customers' && x.args.name && !x.args.what && !x.args.period) && !(r.focuses || []).some(Boolean) && !r.focus) return { ...r, calls: r.calls.map((x) => ({ ...x, args: { ...x.args, period: c.P } })) };
-  if (!one && c.W.shelves && SIZEW.test(s)) { const at = r.calls.findIndex((x) => x.name === 'stock' && x.args.item && !x.args.size); if (at >= 0 && !(r.focuses || [])[at]) return { ...r, focus: null, focuses: r.calls.map((_, i) => (i === at ? 'sizes' : (r.focuses || [])[i] || (i === 0 && !r.focuses ? r.focus : null) || null)) }; }
+  if (!one && c.W.shelves && (SIZEW.test(s) || WHICHHUE.test(s))) { const at = r.calls.findIndex((x) => x.name === 'stock' && x.args.item && !x.args.size); if (at >= 0 && !(r.focuses || [])[at]) return { ...r, focus: null, focuses: r.calls.map((_, i) => (i === at ? 'sizes' : (r.focuses || [])[i] || (i === 0 && !r.focuses ? r.focus : null) || null)) }; }
   if (!one) return r;
   if (k.name === 'taxes' && a.what === 'vat' && a.about && say(M('collect\\w*|facture\\w* aux clients|sur (?:mes|les|nos) ventes|on sales', '(?:ال)?محصل\\S*'))) return put({ about: undefined });
   if (k.name === 'change' && a.kind === 'owe' && (say(ABOVE) || say(LISTED)) && !ORDERED.test(c.raw)) return { ...less(r), calls: [{ name: 'owed', args: {} }] };
@@ -145,7 +155,7 @@ function withScope(r, c, prev) {
   if (k.name === 'sales' && !a.per && SHORT.test(a.period || '') && LONG.test(a.compare || '')) return less(r);
   if (k.name === 'sales' && !a.by && !a.item && has('bill') && say(OVERDUE)) return less(r);
   if (k.name === 'team' && a.what === 'overtime' && say(PAYW)) return less(r);
-  if (k.name === 'stock' && a.item && !a.size && SIZEW.test(s) && c.W.shelves) return put({}, 'sizes');
+  if (k.name === 'stock' && a.item && !a.size && (SIZEW.test(s) || WHICHHUE.test(s)) && c.W.shelves) return put({}, 'sizes');
   if (k.name === 'message' && a.kind === 'debt' && !a.to && prev && say(HISONE)) return prev.held?.debt ? put({ to: prev.held.who }) : less(r);
   if (k.name === 'customers' && a.what === 'debts' && !a.name && say(RANKEDDEBT) && !c.any.length && !c.dh.length) return put({}, 'largest_debt');
   if (k.name === 'shop_info' && a.what === 'drawer' && c.P && c.P !== 'today') return less(r);
@@ -164,7 +174,7 @@ function withScope(r, c, prev) {
     const d = (c.W.cats || []).find((x) => DRINK.test(norm(x)) || DRINK.test(x)); if (d && !DRINK.test(s)) return put({ except: d }); }
   if (k.name === 'customers' && a.what === 'debts' && !a.name && say(AGED)) return less(r);
   if (k.name === 'change' && a.kind === 'reminder' && SENDIT.test(a.text || '') && MESSAGEW.test(a.text || '')) return less(r);
-  if (k.name === 'change' && a.kind === 'reminder') { if (WHENEVER.test(a.text || '')) return less(r); if (DATEONLY.test(a.text || '')) return prev ? less(r) : put({ text: '' }); }
+  if (k.name === 'change' && a.kind === 'reminder') { if (WHENEVER.test(a.text || '')) return less(r); if (DATEONLY.test(a.text || '')) return prev ? less(r) : put({ text: '' }); const t = moment(a.text, c.s0); if (t !== (a.text || '')) return put({ text: t }); }
   if (k.name === 'customers' && a.name && say(VISITS)) return less(r);
   if (k.name === 'customers' && a.what === 'debts' && a.name && say(FORWHAT)) return less(r);
   if (k.name === 'customers' && (a.what || 'best') === 'best' && !a.name && say(CAMEMOST)) return put({ what: 'best', order: 'visits' }, null);

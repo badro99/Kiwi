@@ -13,9 +13,12 @@
  * L'IA ne donne jamais un chiffre. Ce qu'elle avance se prouve dans la phrase, ou tombe. */
 import { understand } from '../intent.mjs';
 import { recheck, settle } from './both.mjs';
-import { tokens } from './names.mjs';
-import { norm } from './norm.mjs';
+import { match } from '../match.mjs';
+import { findName, tokens } from './names.mjs';
+import { ARABIC, motif as M, norm } from './norm.mjs';
 import { written } from './proof.mjs';
+import { tidy } from './slips.mjs';
+import { HOWTO } from './unmet.mjs';
 import { FILLER } from './words.mjs';
 
 const focusAt = (U, i) => (U.focuses ? U.focuses[i] : i === 0 ? U.focus : null) || null;
@@ -52,7 +55,7 @@ export function reach(parts, text) {
 const key = (c, f) => JSON.stringify([c.name, Object.entries(c.args).filter(([, v]) => v != null).sort(), f || null]);
 function several(U, R, W, prev) {
   if (U.reply && U.sure) return { ...U, by: 'rules' };
-  const text = U.text || '', all = norm(text), dates = (U.saw || {}).periods || [], names = (U.calls || []).flatMap((c) => Object.values(c.args || {})).filter((v) => typeof v === 'string'), got = [], wide = reach(R.parts, text), mine = (c) => { const j = (U.calls || []).findIndex((k) => key(k, null) === key(c, null)); return j < 0 ? null : focusAt(U, j); };
+  const text = U.text || '', all = norm(text), dates = (U.saw || {}).periods || [], names = [...((U.saw || {}).names || []), ...(U.calls || []).flatMap((c) => Object.values(c.args || {}))].filter((v) => typeof v === 'string'), got = [], wide = reach(R.parts, text), mine = (c) => { const j = (U.calls || []).findIndex((k) => key(k, null) === key(c, null)); return j < 0 ? null : focusAt(U, j); };
   for (let i = 0; i < R.calls.length; i++) {
     const c = R.calls[i], u = understand(wide ? wide[i] : share((R.parts || [])[i], text), W, prev, { screen: U.lang }), saw = u.saw || {}, own = (saw.periods || []).length > 0;
     /* Le moteur est sûr de ce morceau et l'IA dit la même chose, un détail en moins : sa lecture, avec le détail. */
@@ -68,7 +71,9 @@ function several(U, R, W, prev) {
       got.push({ c: { name: k.name, args: a }, f: focusAt(V, j) || mine({ name: k.name, args: a }), b: j === 0 ? V.about : undefined });
     });
   }
-  const L = got.filter((x, i) => got.findIndex((y) => key(y.c, y.f) === key(x.c, x.f)) === i).slice(0, 4), base = { ...clean(U), reply: undefined, compose: undefined, sure: true, conf: 0.9, by: 'ai' };
+  /* « la quantité et le chiffre du jus d'orange » : la même phrase dit les deux */
+  const twin = (x, i) => x.c.name === 'sales' && x.f === 'units' && got.some((y, j) => j !== i && !y.f && key(y.c, null) === key(x.c, null));
+  const L = got.filter((x, i) => !twin(x, i) && got.findIndex((y) => key(y.c, y.f) === key(x.c, x.f)) === i).slice(0, 4), base = { ...clean(U), reply: undefined, compose: undefined, sure: true, conf: 0.9, by: 'ai' };
   /* Le moteur tenait déjà autant de moitiés : les siennes, il les a lues mot à mot. */
   const guide = (X) => X.some((c) => c.name === 'how_to'); if (U.sure && U.calls.length >= L.length && !(guide(U.calls) && !guide(L.map((x) => x.c)))) return { ...U, by: 'rules' };
   if (L.length === 1) return { ...base, calls: [L[0].c], focus: L[0].f, ...(L[0].b != null ? { about: L[0].b } : {}) };
@@ -78,8 +83,23 @@ function several(U, R, W, prev) {
 /* « la différence entre un ticket en attente et un crédit ? » : deux modes d'emploi côte à côte n'expliquent rien. « ajoute-lui qu'il reste à
  * confirmer », après un message préparé : le message, pas une note pour soi. Le grand modèle écrit les deux. */
 const DIFF = /(?<![a-z])(?:differen(?:ce|t)\w*|lfer9|fer9|lfar9|far9)(?![a-z])|(?<![\u0621-\u064a])(?:ال)?فرق(?![\u0621-\u064a])/;
+/* « الفطور البلدي », « عصير الأفوكادو » : l'IA rend le nom comme il est écrit. Le moteur sait à quel article de la boutique il correspond. */
+const BOOK = { item: ['items', 'cats', 'ingredients'], items: ['items'], category: ['cats'], ingredient: ['ingredients'], supplier: ['suppliers'] };
+const ours = (v, key, W) => { if (typeof v !== 'string' || !ARABIC.test(v)) return v; for (const l of BOOK[key]) { const m = match(v, W[l] || []); if (m.length) return m.length === 1 ? m[0] : v; } const said = tidy(norm(v)).replace(/(?<![a-z\u0621-\u064a])(?:(?:ال)?فطور|l?ftour|breakfast)(?![a-z\u0621-\u064a])/g, 'petit dejeuner'); for (const l of BOOK[key]) { const f = findName(said, W[l] || [], norm); if (f && f.names.length === 1 && (f.full || f.said.length >= tokens(said).filter((w) => !FILLER.has(w)).length)) return f.names[0]; } return v; };
+/* … et ce nom-là compte comme écrit dans la phrase (proof.mjs). */
+const told = (U, R, R0) => { const L = R && R !== R0 ? R.calls.flatMap((c, i) => Object.entries(c.args).filter(([k, v]) => BOOK[k] && JSON.stringify(v) !== JSON.stringify(R0.calls[i].args[k])).flatMap(([, v]) => v)) : []; return L.length ? { ...U, saw: { ...(U.saw || {}), names: [...((U.saw || {}).names || []), ...L] } } : U; };
+/* « شحال باقي ديال لافوكا » : l'avocat du stock, pas le jus. Quand un plat et un ingrédient portent le mot, le moteur choisit avec sa règle. */
+const both = (v, W) => typeof v === 'string' && ARABIC.test(v) && [W.items, W.ingredients].every((l) => match(v, l || []).length || findName(tidy(norm(v)), l || [], norm));
+const named = (R, W) => (R && R.calls ? { ...R, calls: R.calls.map((c) => ({ ...c, args: Object.fromEntries(Object.entries(c.args || {}).map(([k, v]) => [k, !BOOK[k] || c.name === 'stock' && k === 'item' && both(v, W) ? v : Array.isArray(v) ? v.map((x) => ours(x, k, W)) : ours(v, k, W)])) })) } : R);
 const beside = (U, R, prev) => { const L = R.calls || [], was = prev && prev.calls && prev.calls[prev.calls.length - 1]; return L.length > 1 && L.every((c) => c.name === 'how_to') && DIFF.test(norm(U.text || '')) || L.length === 1 && L[0].name === 'change' && L[0].args.kind === 'note' && !!was && was.name === 'message' && !(U.sure && (U.calls[0] || {}).name === 'change'); };
-export function weave(U, R, W, prev = null) {
+/* « comment j'annule un ticket » → « et ça revient dans le stock tout seul ? » : redire le même mode d'emploi ne répond pas. « je peux l'envoyer
+ * direct à Samira ? » : une personne précise, aucun mode d'emploi ne parle d'elle. */
+const SENDS = M('envo[iy]\\w*|send\\w*|sift\\w*|n?sifet\\w*|n?seft\\w*|partag\\w*|share', '(?:ن|كن)?(?:ا)?صيفط\\S*|نرسل\\S*|ارسل\\S*');
+const parrot = (V, U, prev) => { const L = V.calls || [], was = prev && prev.calls && prev.calls[prev.calls.length - 1], s = ` ${(U.saw || {}).said || norm(U.text || '')} `; return !!V.sure && L.length === 1 && L[0].name === 'how_to' && (!!was && was.name === 'how_to' && was.args.topic === L[0].args.topic && !HOWTO.test(s) || !!(U.saw || {}).client && SENDS.test(s)); };
+export function weave(U0, R0, W, prev = null) {
+  const R = named(R0, W), U = told(U0, R, R0), V = woven(U, R, W, prev); return parrot(V, U, prev) ? { ...U, sure: false, deep: true, by: 'ai' } : V;
+}
+function woven(U, R, W, prev) {
   if (R && beside(U, R, prev)) return { ...U, sure: false, deep: true, by: 'ai' };
   if (R && R.ok) return U.sure ? { ...U, by: 'both' } : draft(U) ? { ...clean(U), focus: U.focus, ...(U.focuses ? { focuses: U.focuses } : {}), ...(U.about != null ? { about: U.about } : {}), ...(U.amount != null ? { amount: U.amount } : {}), ...(U.duel ? { duel: U.duel } : {}), sure: true, conf: 0.9, by: 'ai' } : { ...U, by: 'rules' };
   if (R && !R.decided && (R.calls || []).length > 1) return several(U, R, W, prev);
@@ -88,7 +108,8 @@ export function weave(U, R, W, prev = null) {
 }
 
 /* La réponse finie, relue par l'IA (both.mjs › doubtful) : « il en manque une » vaut aussi à ce moment-là. */
-export function review(U, V, C, W, prev = null) {
+export function review(U0, V, C0, W, prev = null) {
+  const C = named(C0, W), U = told(U0, C, C0);
   if (!C || !(C.calls && C.calls.length > 1 && !C.decided)) return recheck(U, V, C, W, prev);
   return several({ ...U, sure: false }, C, W, prev);
 }

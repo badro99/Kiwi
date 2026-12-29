@@ -6,6 +6,7 @@
  * devine : on ne remet que ce que la phrase dit en toutes lettres (U.saw), ou la personne que la réponse d'avant montrait.
  *
  *   mend(V, { R, U, prev, today })   V : la lecture de l'IA complétée (both.mjs) ; R : ce qu'elle a vraiment écrit */
+import { dated, moment } from './moment.mjs';
 import { costIn } from './house.mjs';
 import { goodsWord, tokens } from './names.mjs';
 import { norm } from './norm.mjs';
@@ -43,6 +44,7 @@ export function mend(V, { R, U, W = {}, prev, today }) {
   for (const x of ['person', 'seller', 'name', 'to', 'item', 'supplier', 'ingredient']) if (typeof a[x] === 'string' && a[x] !== 'all' && !written(a[x], said, seen)) delete a[x];
   /* « كيفاش كنلغي تيكي » : l'annuler, pas la page des annulations. « ajouter une couleur à la robe » : sa fiche, pas un nouveau produit. */
   if (k.name === 'how_to') { const s = ` ${said} `; if (a.topic === 'cancelled' && UNDO.test(s) && HOWTO.test(s)) a.topic = 'refund'; else if (W.shelves && SWAPIT.test(s) && /^(?:refund|cancelled|price|add_item|stock|clients)$/.test(a.topic || '')) a.topic = 'exchange'; else if (W.shelves && a.topic === 'add_item' && VARIANT.test(s) && !ALREADY.test(s)) a.topic = 'sizes_colors'; }
+  if (k.name === 'change' && dated(a, said, today)) a.kind = 'reminder'; if (k.name === 'change' && a.kind === 'reminder' && a.text) a.text = moment(a.text, said);
   /* « شحال خسر عثمان هاد الشهر » : ce mois-ci, pas depuis toujours */
   if (k.name === 'customers' && a.name && !a.what && !a.period && !V.focus && P && P !== 'all') a.period = P;
   if (k.name === 'item' && !a.item && typeof had.item === 'string' && !a.category) a.item = had.item;

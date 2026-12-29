@@ -101,8 +101,16 @@ export function makeMask({ clients = [], team = [] } = {}) {
     if (typed) { const known = people.length === 1 ? people : people.filter(([n]) => code.has(flat(n))); if (known.length === 1) return token(known[0][0], known[0][1]); }
     return exact(people[0][1]);
   });
+  /* « زينب الإدريسي », « Berrada Mehdi » : deux mots à la suite pour une seule personne du carnet, un seul code. Deux codes en faisaient deux clients. */
+  const near = (k) => { const own = word.get(k); return own && own.size ? own : other(k); }, bears = (name, k, not) => flat(name).split(' ').some((n) => n !== not && n.length > 1 && (n === k || strip(k) === n || (ARABIC.test(n) !== ARABIC.test(k) && [k, strip(k)].some((f) => f.length > 2 && sounds(f, n)))));
+  const pair = (x, y) => {
+    if ([x, y].some((k) => k.length < 3 || sort(k) === 'rien' || sort(strip(k)) === 'rien')) return null; const A = near(x), B = near(y), hit = new Map();
+    for (const [k, v] of A) if (k.split(' ').some((n) => bears(n, x) && bears(v[0], y, n))) hit.set(k, v); if (!hit.size) for (const [k, v] of B) if (k.split(' ').some((n) => bears(n, y) && bears(v[0], x, n))) hit.set(k, v);
+    return hit.size === 1 ? [...hit.values()][0] : null;
+  };
+  const twos = (s) => { const T = [...s.matchAll(WORD)]; let out = '', at = 0; for (let i = 0; i + 1 < T.length; i++) { const p = T[i], q = T[i + 1], e = p.index + p[0].length; if (p[0][0] === '[' || q[0][0] === '[' || !/^\s+$/.test(s.slice(e, q.index))) continue; const w = pair(flat(p[0]), flat(q[0])); if (!w) continue; out += s.slice(at, p.index) + token(w[0], w[1]); at = q.index + q[0].length; i++; } return out + s.slice(at); };
   /* Ce que le patron a tapé : la question, une note, le réglage d'une recherche. */
-  const question = (text) => lone(wholes(String(text || '').replace(PHONE, (p) => { const t = `[T${++count.T}]`; real.set(t, p); return t; })), true);
+  const question = (text) => lone(twos(wholes(String(text || '').replace(PHONE, (p) => { const t = `[T${++count.T}]`; real.set(t, p); return t; }))), true);
   /* Les faits d'une recherche et les réponses déjà écrites : un nom exact, un nom dans une phrase, un prénom. */
   const line = (s) => { const k = flat(s), w = whole.get(k); return w && !/^\d{1,4}$/.test(k) ? token(w[0], w[1]) : lone(wholes(s.replace(PHONE, '[number hidden]')), false); };
   const isName = (k) => /^\p{Lu}|[\u0600-\u06ff]/u.test(k) || (whole.has(flat(k)) && (k.includes(' ') || /^(?:autre|prenom|double)$/.test(sort(flat(k)))));

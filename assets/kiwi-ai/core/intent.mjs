@@ -45,7 +45,7 @@ import { fit } from './read/nearer.mjs';
 import { again, ahead as dayBefore, tonight } from './read/reminding.mjs';
 import { inThose } from './read/weekdays.mjs';
 import { specificRequest } from './read/coverage.mjs';
-import { unmet, HEARD, SWAPIT } from './read/unmet.mjs';
+import { unmet, HEARD, HUES, SWAPIT, WHICHHUE } from './read/unmet.mjs';
 import { evident, lapsed, onDuty, stillAsk } from './read/still.mjs';
 import { rhythmOf } from './read/rhythm.mjs';
 import { atSupplier, costSaid, pricingOf, seeksPrice } from './read/pricing.mjs';
@@ -206,6 +206,8 @@ function topic(c, past = false) {
 
   /* ── ce que Kiwi AI refuse ── */
   if (say(HARD) || say(ROLE) || (has('tricks') && say(RULES) && !has('remind', 'remember') && !has('vat', 'tax', 'late'))) return reply('inject');
+  /* « quelles couleurs restent en hijab mousseline » : ce qui reste, taille par taille et couleur par couleur */
+  if (c.W.shelves && c.say(WHICHHUE) && !c.P && !c.dh.length && !c.has('how', 'sale', 'did', 'units', 'best', 'worst', 'price', 'add', 'change', 'order')) { const x = c.item(); if (x && x.names.length === 1) return go('stock', { free: 1, item: x.names[0] }, 'sizes', 0.9, { heard: HUES }); }
   const bankLoan = lender(c) || (past ? null : exactly(c, go, reply)); if (bankLoan) return bankLoan;
   const decided = past ? null : decide(c, go, { it, day: wdOf(P), days: daysSaid(c.s0, c.ps.map(wdOf)) }); if (decided && !decided.guessed) return decided;
   /* une piste (un mot reste inexpliqué) : sûre quand les autres règles arrivent, sans elle, à la même recherche */
@@ -789,7 +791,7 @@ function onDay(raw, today) {
 /* « ajoute un rappel pour payer Maroc Connect » : la fiche garde « payer Maroc Connect ». */
 const NOTEHEAD = /^\s*(?:et |and |w |puis |و)?\s*(?:\p{L}+\s+){0,3}?(?:rapp?el+s?|reminders?|رابيل|رابل|تذكيرا?ً?|تذكيرًا)(?!\p{L})\s*(?:(?:pour|pr|de|to|for|about|bach|باش)\s+|d['’]|ل(?=\p{L}{3,}))?/iu, FORTHAT = /^\s*(?:pour|pr|de|to|for|bach|باش)\s+(?=\S)/iu;
 /* « M3a 10h30 n3ayet… », « 9h de vérifier la livraison » : l'heure, puis la chose à faire. */
-const tidyNote = (t0) => { const t = clocked(t0), y = t.replace(/^at (\d{1,2}) (?!am|pm|o['’]?clock)(?=\p{L})/iu, '$1:00 ').replace(/^(?:m3a|à|a|vers) (\d{1,2}) (?!h(?![\p{L}\d]))(?=\p{L})/iu, '$1h ').replace(/^(?:m3a|à|a|at|مع|vers) (?=\d)/iu, '').replace(/^(\d{1,2} ?(?:h ?\d{0,2}|:\d{2}|am|pm)?) (?:de|d['’]|to|pour|bach|باش) ?(?=\p{L})/iu, '$1 '); return y ? y[0].toUpperCase() + y.slice(1) : t; };
+const tidyNote = (t0) => { const t = clocked(String(t0).replace(/^note[rz]?(?:[- ](?:moi|nous))?\s*(?::\s*|de\s+|d['’])(?=\S)/iu, '')), y = t.replace(/^at (\d{1,2}) (?!am|pm|o['’]?clock)(?=\p{L})/iu, '$1:00 ').replace(/^(?:m3a|à|a|vers) (\d{1,2}) (?!h(?![\p{L}\d]))(?=\p{L})/iu, '$1h ').replace(/^(?:m3a|à|a|at|مع|vers) (?=\d)/iu, '').replace(/^(\d{1,2} ?(?:h ?\d{0,2}|:\d{2}|am|pm)?) (?:de|d['’]|to|pour|bach|باش) ?(?=\p{L})/iu, '$1 '); return y ? y[0].toUpperCase() + y.slice(1) : t; };
 function remindOf(c, go) {
   const { P, W } = c, on = onDay(c.raw, W.today), due = dayBefore(c.raw, P || on && on.day, W.today), later = due ? null : inDays(c.raw, W.today) || on, day = due ? due.day : later ? later.day : P && !/^this_|^last_/.test(P) ? (P === 'today' || P === 'tomorrow' || /^\d{4}-\d\d-\d\d$/.test(P) ? P : dayOf(P, W.today)) : tonight(c.raw, W), said = /(?:oublie[sz]? pas(?: de (?:me |nous )rappeler)?|don['’]?t forget(?: to remind me)?|mat?nsach(?: t?fe?kk?e?rni)?|rappell?e[sz]?(?!\p{L})[- ]?(?:le[- ])?(?:moi|nous)?|remind\s+me|t?f[ae]?kk?[ae]?rni|feker ?ni|لا تنسَ?(?: أن)?(?: تذك[ّ]?رني)?|ما ?تنساش(?: تفك[ّ]?رني)?|تذك[ّ]?رني|تفك[ّ]?رني|ذك[ّ]?رني|فك[ّ]?رني)/iu;
   const head = c.raw.replace(NOTEHEAD, '') || c.raw, told = head === c.raw ? head : head.replace(/^\s*(?:demain|tomorrow|ghd+a|غدا|today|aujourd['’]hui|lyoum)\s+/iu, '').replace(FORTHAT, ''), bare = day && !due && (later || P) ? told.replace(later ? later.said : WHENSAID, ' ').replace(/\s+/g, ' ') : told, text = after(day ? after(bare, said).replace(LEAD, '') : after(bare, said), /^/).replace(/^ب(?=[\u0621-\u064a]{3,})/, ''); return go('change', { free: 1, kind: 'reminder', text: tidyNote((text.length > 2 ? text : after(c.raw, said)).replace(day ? /^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}(?:st|nd|rd|th)?,?\s+(?=\S)/i : /^(?!)/, '')), date: day }, null, 0.9, { whole: true, strong: true });
