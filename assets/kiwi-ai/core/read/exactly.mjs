@@ -13,6 +13,7 @@ import { FILLER } from './words.mjs';
 import { period } from '../period.mjs';
 import { spentOn } from '../spent-on.mjs';
 import { offOf } from './onward.mjs';
+import { closer } from './nearer.mjs';
 
 const WEOWE = M('(?:on|je|nous|i|we) (?:lui |leur )?(?:dois|doit|devons|owe)|combien (?:on|je) (?:lui |leur )?(?:doit|dois)', '');
 /* « le meilleur vendeur », « chkoun li ba3 kter » : quelqu'un. « best seller » en anglais est un article, sauf « best seller by staff ». */
@@ -46,8 +47,8 @@ export function exactly(c, make, reply) {
   /* « si je fais moins 15 sur les abayas » : quinze pour cent */
   const off = c.iff ? offOf(c) : null; if (off) { const cat = c.cat(), it = c.item(); if (cat && cat.full) return go('item', { free: 1, item: 'all', category: cat.names[0], percent: off }, null, 0.9); if (it) return go('item', { free: 1, item: it.names[0], percent: off }, null, 0.9); }
   /* « à 350, je gagne combien sur le pull Atlas ? » : la marge à ce prix */
-  if (!has('sale', 'stock', 'expense', 'client', 'supplier', 'remind') && (has('margin', 'profit') || say(EARNW)) && !c.pc.length && !c.hours) { const m = ATPRICE.exec(s), it = m && c.item(); if (it && it.full && +m[1] >= 5 && (+m[1] >= 100 || /dh|mad/.test(m[0]) || / b | a | at | ب/.test(m[0]))) return go('item', { free: 1, item: it.names[0], price: +m[1] }, null, 0.9); }
-  if (c.iff) return null;
+  if (!has('sale', 'stock', 'expense', 'client', 'supplier', 'remind') && (has('margin', 'profit') || say(EARNW)) && !c.pc.length && !c.hours) { const m = ATPRICE.exec(s), it = m && c.item(); if (it && it.full && +m[1] >= 5 && (+m[1] >= 100 || /dh|mad/.test(m[0]) || / b | a | at | ب/.test(m[0]))) return go('item', { free: 1, item: it.names[0], price: +m[1] }, c.flags.perDay ? 'price_per_day' : 'at_price', 0.9); }
+  if (c.iff) return null; const close = closer(c, go); if (close) return close;
   if (THANKED.test(s) && say(HELPED) && !/\?/.test(s) && tokens(c.rest).filter((w) => !FILLER.has(w) && w.length > 2).length < 6 && !has('sale', 'howmuch', 'expense', 'stock')) return reply('thanks', 0.95);
   if (sup && say(WEOWE) && !c.dh.length && !c.any.length && !c.client() && !has('client', 'sale')) return go('owed', { free: 1, supplier: sup.names[0] }, null, 0.92);
   if (DAYGOAL.test(s) && !c.dh.length && !c.any.length) return go('goal', { free: 1, month: T.slice(0, 7) }, null, 0.9);
@@ -78,7 +79,7 @@ export function exactly(c, make, reply) {
     if (ONEDAY.test(s) && past && !OFWEEK.test(s) && /^(?:all|this_|last_(?:month|year|\d+_(?:days|weeks|months))|\d{4}(?:-\d{2})?$|.*\.\.|\d{4}-q)/.test(past) && !/week$/.test(past)) return go('sales', { free: 1, period: past, by: 'day' }, LOWDAY.test(s) ? 'worst' : 'best', 0.9);
     if (WASQUIET.test(s) && past && period(past, T) && period(past, T).from === period(past, T).to) return go('sales', { free: 1, period: past, hours: c.hours || undefined }, null, 0.9);
     if (say(BADHOUR)) return go('sales', { free: 1, period: many(c) || past || 'last_30_days', by: 'hour' }, 'calm', 0.9);
-    if (say(PERHOUR)) return go('sales', { free: 1, period: many(c) || past || 'last_30_days', by: 'hour' }, null, 0.88);
+    if (say(PERHOUR)) return go('sales', { free: 1, period: many(c) || past || 'last_30_days', by: 'hour' }, 'hourly', 0.88);
     const wd = WEEKDAY.exec(P || ''); if (wd && INGENERAL.test(s) && has('sale', 'did', 'avg')) return go('sales', { free: 1, period: `last_8_${wd[1]}s`, per: 'day' }, 'per', 0.9);
   }
 

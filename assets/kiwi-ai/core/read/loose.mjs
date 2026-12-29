@@ -36,7 +36,7 @@ const TIED = {
   cash_ahead: 'ykfiwni everyone hta khasso l3ajil sortir tiendra tiens tient urgence ykhrej المتاحه خاصو ضروري فوق يتخلص',
   cheques: 'dazch donnes m9bel passent recu recus القادمه عطيت يدوز يصرف',
   customers: 'ago anciens balance balances call chri connus credit cumules database eleve file identified identifies inscrits kayshriw known manger mayseddch money names nkhelli parmi people pieds profiles repertoire saved spends tabs tard venaient venir vient vue wa3rin الاخيره الانفاق البيانات التواصل العوده الفيديليتي القدام المجي المحفوظين المسجلون المسجلين المعروفون المعروفين انفاقا بياناتي تبين تجمعات جمعت حضروا حميد حيث خلا دفتر زيارتنا سجلي سداد سميت صاحب طويل طويله عليهم فالداتا فالفichier فالكونط فحساب فحسابها فقاعده فكناش فيش فيشه كانوا كيجي كيجيو لديها لفلوس للمره ليسته متصدر مجمعه مجي مده مديونيه مروا مزيدا مستحقات ناحيه نخلي هوياتهم واعرين وفا يزورنا يزورون',
-  expenses: 'fssel kay9am khsarna mcha mis money فصل يتبقي',
+  expenses: 'poste postes lourd lourde lourds lourdes elevee elevees eleve eleves grosses grosse fssel kay9am khsarna mcha mis money فصل يتبقي',
   forecast: 'annonce financially finir ici ndirou ndkhel rythme selon ta9riban tkoun twa9e3 الجاي القادم الوتيره',
   goal: 'b3id faisable track بعيدين سابلغ ل50 لاصل للوصك',
   item: 'adjust error fair faux fix gain ghali goes hbett high jaugmente longue makaybi3ch money montais nsalio rbeht rdit simulate ytra yw9e3 ziydo اسعاري الساك تحضير زاد عالي فتره كتقام كنشريها مابغاش يتباع',

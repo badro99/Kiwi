@@ -56,10 +56,13 @@ export function strict(r, c, prev) {
   { const x = beyond(r, c, prev) || lone(c, r, prev); if (x) return x; }
   const said = values(calls.map((x) => x.args)).concat(values(r.about)).join(' '), one = calls.length === 1, arg = (...ks) => calls.some((x) => ks.some((y) => (x.args || {})[y] != null));
   /* l'exception dite, et que la recherche ne porte pas */
-  if (!arg('except') && !(a.order === 'none' && !NOTGOODS.test(s)) && NOT.test(s) && k.name !== 'message' && k.name !== 'file') return 'except';
+  if (!arg('except') && !(a.order === 'none' && !NOTGOODS.test(s)) && NOT.test(s) && k.name !== 'message' && k.name !== 'file' && !/^(?:before|no)_vat$/.test(r.focus || '')) return 'except';
   if (k.name === 'change' && ONLY.test(s)) return 'only';
   /* deux moments comparés, un seul compté */
   if (one && !arg('compare', 'against') && (say(VS) || has('compare') && c.ps.length > 1) && /^(?:sales|team|forecast|cancellations|customers|expenses|goal|profit|supplier_prices|taxes)$/.test(k.name) && (c.ps.length || prev) && a.by !== 'weekday' && a.by !== 'hour' && !(a.by && !say(VS))) return 'compare';
+  if (one && k.name === 'sales' && a.by === 'hour' && !arg('compare') && say(VS) && c.ps.filter((x) => !/^last_\d+_/.test(x)).length > 1) return 'compare';
+  /* « la semaine dernière contre celle d'avant », puis « seulement la carte » : la comparaison tient toujours */
+  { const was = prev && (prev.calls || []).length === 1 && prev.calls[0]; if (one && was && was.name === 'sales' && (was.args || {}).compare && k.name === 'sales' && !arg('compare') && !c.P && ONLY.test(s)) return 'compare'; }
   if (arg('compare') && a.compare !== 'previous' && /^(?:item|category|seller|method|channel|size|color|ticket)$/.test(a.by || '')) return 'compare';
   /* un nombre qui n'a servi à rien */
   if (COUNTED.test(k.name) && !INSTEAD.test(s) && !(LONGAGO.test(s) && /^(?:lost|dead)$/.test(a.what || ''))) {

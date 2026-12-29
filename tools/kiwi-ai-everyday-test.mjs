@@ -28,6 +28,8 @@ await test('la réponse dit ce qui a été écarté, compté ou introuvable', ()
     ['total depenses hors marchandise depuis le 1er decembre', /4 597 MAD\*\* hors marchandise/], ['les factures de plus de 1000 ce mois', /17 factures de plus de 1 000 MAD/], ['factures de moins de 500 dh ce mois', /5 factures de moins de 500 MAD/],
     ['combien me doit Mounir ?', /Je ne trouve pas « Mounir »/], ['il reste combien d\'oeufs et de fromage', /140 pièces\*\* d’œufs.*3,5 kg\*\* de fromage/], ['how many eggs left', /140 pieces/], ['il reste des gobelets en noir en stock', /Je ne trouve pas « gobelets »/],
     ['la boisson la moins rentable', /dans Boissons, la marge la plus faible/], ['qui vend le plus de desserts', /Youssef Amrani/], ['top 3 plats hier', /Tajine poulet citron.*Tajine bœuf pruneaux.*Brochettes de poulet \(520 MAD\)\./], ['machi lyoum, lbare7 ch7al b3na', /^Lbare7/],
+    ['ventes ht ce mois', /hors taxe.*153 504 MAD.*168 854 MAD.*15 350 MAD de TVA/], ['bénéfice novembre vs octobre', /^\*\*40 768 MAD de moins\*\*/], ['resultat provisoire decembre || et net sans tva', /déjà sans TVA/], ['la plus grosse facture à payer', /plus grosse facture à payer/],
+    ['quel poste me coûte le plus', /plus gros poste : \*\*viande et volaille/], ['bénéfice estimé en décembre', /À ce rythme, vous finirez le mois/], ['combien il reste de l\'abaya nour par taille', /Abaya Nour/],
   ]) { assert.ok(said.has(q), `absente du carnet : ${q}`); assert.match(said.get(q), re, q); }
 });
 done();

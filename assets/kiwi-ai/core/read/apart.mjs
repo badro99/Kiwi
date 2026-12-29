@@ -10,6 +10,7 @@ import { findName, goodsWord } from './names.mjs';
 import { dull } from './words.mjs';
 import { norm } from './norm.mjs';
 import { BOUGHT, STAFF } from './spent.mjs';
+import { plainSales } from './nearer.mjs';
 import { monthly, spentOn } from '../spent-on.mjs';
 
 const EXC = new RegExp(`(?<= )(?:hors|en dehors (?:de|du|des)|sauf|excepte\\w*|(?:mis )?a part|a l exception (?:de|du|des)|sans (?:compter|inclure|prendre en compte)|sans|except(?: for)?|excluding|exclude|excl|apart from|aside from|besides|(?:not|without) (?:counting|including)|without|other than|minus|moins(?= (?:le|la|les|l) )|bla(?: ma (?:n?7e?s[ae]?b\\w*|nhseb\\w*))?|(?:men|mn|min) ?gh[ie]r|ma ?3ada|و?بلا(?: ما (?:نحسب|تحسب)\\S*)?|و?بدون(?: احتساب| حساب)?|(?:من )?دون(?: احتساب| حساب)?|من غير|ما ?عدا|باستثنا|خارج) `, 'g');
@@ -22,7 +23,7 @@ const paid = (w) => { const b = bare(w); return !NEVER.test(w) && !NEVER.test(b)
 
 /* La chose écartée, au début de `w` : { n: mots lus, say: ce qu'elle nomme, off: ce n'est pas une dépense mais on la reconnaît }. */
 function thing(w, W) {
-  let i = 0; while (i < w.length && ART.test(w[i]) && i < 3) i++; if (i >= w.length) return null;
+  let i = 0; while (i < w.length && ART.test(w[i]) && i < 3) i++; if (i >= w.length || /^(?:tva|vat|tax(?:es?)?|(?:ال)?ضريبه)$/.test(w[i])) return null;   // « hors taxe novembre » : hors taxe, en novembre
   for (let k = Math.min(3, w.length - i); k > 0; k--) { const t = w.slice(i, i + k).join(' '), s = findName(t, W.suppliers || [], norm, { common: dull }); if (s && s.names.length === 1 && s.said.length === k && (s.full || k === 1 && !dull(w[i]) && !paid(w[i]))) return { n: i + k, say: s.names[0] }; }
   if (paid(w[i]) && !CHANNEL.test(w[i])) return { n: i + 1, say: bare(w[i]) };
   for (const k of [3, 2]) { const t = w.slice(i, i + k); if (t.length === k && !dull(t[k - 1]) && !NEVER.test(t[k - 1]) && spentOn(t.join(' ')) !== 'other') return { n: i + k, say: t.join(' ') }; }
@@ -42,13 +43,15 @@ const UNDER = new RegExp(` (?:qui |li |lli |اللي |لي |التي |الذي )
 export function apart(s, W) {
   let t = ` ${s} `; const /** @type {any} */ out = { except: [], off: [] };
   EXC.lastIndex = 0; for (let m = EXC.exec(t), k = 0; m && k < 4; m = EXC.exec(t), k++) {
-    const next = t.slice(m.index + m[0].length).trim().split(' ').filter(Boolean), got = next[0] === 'ما' && /^[نتي]/.test(next[1] || '') ? null : things(next, W); if (!got) { if (next.length && !NOLOSS.test(next[0])) { out.stuck = true; if (/^(?:tva|vat|(?:ال)?ضريبه)$/.test(next[0]) || /^(?:la|l|the)$/.test(next[0]) && /^(?:tva|vat)$/.test(next[1] || '')) out.vat = true; } continue; }
+    const next = t.slice(m.index + m[0].length).trim().split(' ').filter(Boolean), got = next[0] === 'ما' && /^[نتي]/.test(next[1] || '') ? null : things(next, W); if (!got) { if (next.length && !NOLOSS.test(next[0])) { out.stuck = true; if (/^(?:tva|vat|tax(?:es?)?|(?:ال)?ضريبه)$/.test(next[0]) || /^(?:la|l|the)$/.test(next[0]) && /^(?:tva|vat)$/.test(next[1] || '')) out.vat = true; } continue; }
     for (const x of got.out) (x.off ? out.off : out.except).push(x.say); t = `${t.slice(0, m.index).trimEnd()} ${got.rest.join(' ')} `.replace(/^(?! )/, ' '); EXC.lastIndex = Math.max(0, m.index - 1);
   }
   for (const [k, re] of [['over', OVER], ['under', UNDER]]) { const m = re.exec(t); if (m) { out[k] = +m[1]; t = `${t.slice(0, m.index)} ${t.slice(m.index + m[0].length)}`; } }
   return out.except.length || out.off.length || out.stuck || out.over != null || out.under != null ? { ...out, rest: t.replace(/\s+/g, ' ').trim() } : null;
 }
 const BILLS = M('factures?|bills?|invoices?|fatoura?t?|fawatir|lfatoura?t?|lfawatir|achats?|purchases?', '(?:ال)?(?:فاتوره|فواتير|فاتورات|مشتريات)'), NOTPAID = M('tva|vat|impay\\w*|(?:non|pas|not|ma) (?:encore |yet )?(?:pay|paid|regl|sold|khel)\\w*|unpaid|owe\\w*|dois|due|payer|regler|pay|client\\w*|customer\\w*|vente\\w*|sales?|ticket\\w*|khelle?s|nkhelle?s', '(?:ال)?(?:ضريب\\S*|زبون|زبناء|كليان|مبيعات)|نخلص|خاصني|علي');
+const NOVAT = /^(?:sans|hors|without|before|excl\w*|bla|la|l|the|tva|vat|tax\w*|ht|net|بلا|بدون|دون|احتساب|(?:ال)?ضريبه)$/;
+const JUST = M('seulement|juste|uniquement|only|just|ghir|ceux|celles|those|ones|qui|who|li|lli|lihom', 'فقط|غير|من|الي|اللي|لي|الذين|هم');
 const SMALL = M('et|and|w|o|alors|ok|donc|then|mes|my|les|the', 'و|طيب|صافي'), LOWISH = M('stock|reste\\w*|left|pieces?|b9a\\w*|ba9\\w*', 'ستوك|السطوك|مخزون\\S*|باقي\\S*|بقا\\S*');
 /* « les factures de plus de 1 000 ce mois » : celles qu'on a payées, donc des dépenses, sauf si la phrase parle de TVA, de dette ou de vente. */
 export const spentRest = (cut) => ((cut.over != null || cut.under != null) && !cut.off.length && !cut.stuck && !NOTPAID.test(` ${cut.rest} `) ? ` ${cut.rest} `.replace(BILLS, (m) => (ARABIC.test(m) ? 'المصاريف' : 'depenses')).trim() : cut.rest);
@@ -58,14 +61,20 @@ export function hold(r, cut, prev, W) {
   const calls = r.calls || [], put = (L, x) => ({ ...r, reply: null, compose: undefined, deep: undefined, odd: undefined, missed: undefined, doubt: undefined, maybe: undefined, like: undefined, focus: /^(?:per_month|per_day)$/.test(r.focus || '') ? r.focus : null, calls: L.map((k) => ({ name: k.name, args: { ...k.args, ...x } })), conf: Math.max(r.conf || 0, 0.88), sure: true });
   /* « dépenses de plus de 2 000 ce trimestre » : la liste, pas « où part l'argent ». */
   if ((cut.over != null || cut.under != null) && !cut.off.length && !cut.stuck && calls.length === 1 && calls[0].name === 'profit' && r.focus === 'save') return put([{ name: 'expenses', args: calls[0].args.period ? { period: calls[0].args.period } : {} }], add);
-  const bare = cut.rest.split(' ').filter((w) => w && !SMALL.test(` ${w} `) && w !== '?').length === 0;
+  const bare = cut.rest.split(' ').filter((w) => w && !SMALL.test(` ${w} `) && !JUST.test(` ${w} `) && w !== '?').length === 0;
+  /* « qui me doit plus de 400 », puis « seulement plus de 1 000 » : les dettes, triées par leur montant */
+  const debts = (k) => k && k.name === 'customers' && k.args.what === 'debts' && !k.args.name;
+  if ((cut.over != null || cut.under != null) && !cut.off.length && !cut.stuck && !cut.except.length) { if (calls.length === 1 && debts(calls[0])) return (r.missed || []).length ? { ...r, sure: false, conf: Math.min(r.conf || 0, 0.6) } : put([{ name: 'customers', args: { what: 'debts' } }], add); if (bare && debts(last)) return put([{ name: 'customers', args: { what: 'debts' } }], add); }
   if (!cut.off.length && bare && last && last.name === 'expenses') return put([last], add);
   /* « stock sous 3 », « lli 9ell mn 2 f stock » */
   if (cut.under != null && !cut.except.length && cut.under <= 50 && LOWISH.test(` ${cut.rest} `) && (calls.length ? calls.every((k) => k.name === 'stock') && !calls[0].args.item : true)) return put([{ name: 'stock', args: {} }], { what: 'low', under: cut.under });
   /* « les meilleurs desserts sauf le cheesecake » : le classement sait se passer d'un article */
   const shown = [...cut.off, ...cut.except].map((x) => { const y = findName(x, [...(W.items || []), ...(W.cats || [])], norm, { common: dull }); return y ? y.names[0] : null; });
+  if (cut.vat && r.focus === 'before_vat') return { ...r, missed: undefined, sure: true };
+  /* « ventes sans TVA », « et sans TVA ? » après les ventes : le total hors taxe, pas la TVA à payer */
+  if (cut.vat && !shown.length && cut.over == null && cut.under == null) { const only = cut.rest.split(' ').every((w) => !w || w === '?' || NOVAT.test(w) || SMALL.test(` ${w} `) || JUST.test(` ${w} `)), one = calls.length === 1 && calls[0].name === 'sales' ? calls[0] : only && last && last.name === 'sales' ? last : null; if (one) return plainSales(one.args) ? { ...put([{ name: 'profit', args: { period: one.args.period || 'this_month' } }], {}), focus: 'before_vat' } : { ...r, sure: false, conf: Math.min(r.conf || 0, 0.6), missed: ['vat'] }; }
   /* « et net sans TVA ? » : le bénéfice l'est déjà */
-  if (cut.vat && !shown.length && cut.over == null && cut.under == null && last && last.name === 'profit' && cut.rest.split(' ').length < 6) return put([last], {});
+  if (cut.vat && !shown.length && cut.over == null && cut.under == null && last && last.name === 'profit' && cut.rest.split(' ').length < 6) return { ...put([last], {}), focus: 'no_vat' };
   if (shown.length && shown.every(Boolean) && !cut.stuck && cut.over == null && cut.under == null && calls.length === 1 && calls[0].name === 'sales' && /^(?:item|category)$/.test(calls[0].args.by || '') && !calls[0].args.item && calls[0].args.order !== 'none' && (r.conf || 0) >= 0.55) return { ...put(calls, { except: [...new Set(shown)].slice(0, 4).join(', ') }), focus: r.focus || null };
   if (calls.length && calls.every((k) => k.name === 'expenses')) { if (!cut.off.length && !cut.stuck && (r.conf || 0) >= 0.55) return put(calls, add); return { ...r, sure: false, conf: Math.min(r.conf, 0.6), missed: ['except'] }; }
   /* « les ventes sans le café noir », « le bénéfice hors loyer » : aucune recherche ne retire un article d'un total. */

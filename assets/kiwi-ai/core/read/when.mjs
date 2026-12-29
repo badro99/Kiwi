@@ -6,6 +6,7 @@ import { namedDays } from './days.mjs';
 import { motif, numWord, toNum } from './norm.mjs';
 import { add, addMonth, dow, iso, at, monthEnd, period } from '../period.mjs';
 import { finer } from './dates.mjs';
+import { spans, WEEKLY } from './spans.mjs';
 
 const WD = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const DAYW = [['dimanches?|sundays?|l7ed|7ed|lhed|had nhar l7ed|nhar l7ed', 'الاحد|الحد(?! (?:الادني|الاقصي|الاعلي))|لحد(?! (?:الان|دابا|الساعه|اليوم|هاد|هنا))'], ['lundis?|mondays?|letnin|ltnin|tnin|ltnine|letnine', 'الاثنين|الاتنين|اثنين|اتنين|التنين|لتنين'], ['mardis?|tuesdays?|ttlat|tlat|ttlata|nhar tlata|nhar ttlata|tlata(?= li (?:fat|daz|jay))', 'الثلاثا|التلاتا|التلات|تلات|الثلاث'], ['mercredis?|wednesdays?|larb3|larb3a|larbe3|larba3|l2arb3a|lerb3', 'الاربعا|الاربع|لاربع|لربع|الاربعاء'], ['jeudis?|thursdays?|lkhmiss?|khmiss?|elkhmis|lkhemis|khemis', 'الخميس|لخميس'], ['vendredis?|fridays?|jj?em3a|ljj?em3a|jj?m3a|ljj?m3a|(?:l ?)?jj?ou?mo?u?3a|jomo3a', 'الجمعه|جمعه|لجمعه'], ['samedis?|saturdays?|sebt|ssebt|essebt|lsebt|sbt', 'السبت|سبت|لسبت|السبوته']];
@@ -24,12 +25,13 @@ export function when(text, today, { future = false } = {}) {
   const month = (k, year) => { let yy = year ? Number(year) : null; if (!yy) { yy = y; if (future ? k + 1 < m : k + 1 > m) yy += future ? 1 : -1; } return `${yy}-${String(k + 1).padStart(2, '0')}`; };
   const day = (d, k, year) => { const n = Number(d); let mo = month(k, year), v = `${mo}-${String(n).padStart(2, '0')}`; if (!year && !future && v > today) v = `${+mo.slice(0, 4) - 1}${v.slice(4)}`; return n >= 1 && iso(at(v)) === v ? v : null; };
   const fine = finer({ take, re, month, day, idx, MON, DAYW, moAll, wdAll, LASTF, LASTZ, LASTA, today, future, text });
+  spans({ take, re, day, idx, MON, moAll, today, future, text });
   /* « par mois », « chaque jour » : un rythme, pas une date. */
   const beat = (r, k) => { s = s.replace(r, (a) => { flags[k] = true; return '\u0001'.repeat(a.length); }); };
   beat(re(`mois par mois|month by month|شهر بشهر|par mois|chaque mois|tous les mois|mensuel(?:le)?s?|mensuellement|per month|a month(?! ago)|each month|every month|monthly|kol chher|koll chher|kola chher|fch?h?er(?= *\\?)|f chh?[ae]r(?! *(?:li|lli|ja|lj|dyal|d |\\d))|شهريا|شهري|الشهريه?|كل شهر|ف ?الشهر(?! *(?:اللي|لي|الجاي|الماضي|ديال|الف|هادا|هذا|\\d))|في الشهر(?! *(?:ال|اللي))`), 'perMonth');
   beat(re(`jour par jour|day by day|nhar b ?nhar|يوم بيوم|نهار بنهار|par jour|chaque jour|tous les jours|quotidien(?:ne)?(?:ment)?|per day|a day(?! ago)|each day|every day|daily|kol nhar|koll nhar|f nhar|يوميا|كل يوم|فاليوم|فالنهار|ف النهار(?! *(?:اللي|لي))|في اليوم(?! *ال)`), 'perDay');
   beat(re(`par an|chaque annee|annuel(?:le)?(?:ment)?|a l annee|per year|a year(?! ago)|yearly|annual(?:ly)?|f l ?3am|f 3am|فالعام(?! *(?:اللي|لي|ال))|سنويا|في السنه(?! *ال)`), 'perYear');
-  beat(re(`semaine par semaine|week by week|par semaine|chaque semaine|toutes les semaines|hebdomadaire|per week|a week(?! ago)|weekly|f simana|kol simana|اسبوعيا|كل اسبوع|فالسيمانه(?! *(?:اللي|لي|الجا))`), 'perWeek');
+  beat(re(`semaine par semaine|week by week|par semaine|chaque semaine|toutes les semaines|hebdomadaire|per week|a week(?! ago)|weekly|${WEEKLY}|kol simana|اسبوعيا|كل اسبوع|فالسيمانه(?! *(?:اللي|لي|الجا))`), 'perWeek');
 
   /* Une date écrite en chiffres. */
   take(re('(\\d{4})-(\\d{2})-(\\d{2})'), (_, a, b, c) => (iso(at(`${a}-${b}-${c}`)) === `${a}-${b}-${c}` ? `${a}-${b}-${c}` : null));
@@ -115,7 +117,7 @@ export function when(text, today, { future = false } = {}) {
   take(re(`(?:le |ce |nhar |نهار |يوم )?(${wdAll}) (?:${NEXTF}|${NEXTZ}|${NEXTA})|(?:next|this coming) (${DAYW.map(([l]) => l).join('|')})`), (_, a, b) => { const k = idx(DAYW, a || b); return k < 0 ? null : { key: `next_${WD[k]}`, wd: k, next: true }; });
   /* « مبيعات يوم الثلاثاء » : mardi dernier. L'habitude se dit autrement : « كل ثلاثاء », « ايام الثلاثاء », « شحال كنبيعو نهار السبت ». */
   if (!/ (?:ka[a-z]\w+|ta[nyt]\w+|dima|daym\w*|3ada\w*|koll?|a7san|a7sen|afdal|mo3addal\w*|معدل|شمن|اشمن|achmen|ach?mn|ك[نتي]\S+|عاده\S*|غالبا|دايما|كل|معدل\S*|متوسط\S*|افضل|احسن|اضعف|اسوا) /.test(` ${s} `)) take(re(`(?:يوم|نهار|nhar|on(?= \\S+day(?!s))) (${wdAll})`), (_, w) => { const k = idx(DAYW, w); return k < 0 ? null : { key: future ? `next_${WD[k]}` : dow(today) === k ? 'today' : `last_${WD[k]}`, wd: k, soft: true }; });
-  take(re(`(?:le|les|chaque|tous les|mes|on|every|each|f|nhar|kol|كل|نهار|ايام|يوم) (${wdAll})|(sundays|mondays|tuesdays|wednesdays|thursdays|fridays|saturdays|dimanches|lundis|mardis|mercredis|jeudis|vendredis|samedis)`), (_, a, b) => { const k = idx(DAYW, a || b); return k < 0 ? null : { key: future ? `next_${WD[k]}` : `last_8_${WD[k]}s`, wd: k, habit: true }; });
+  take(re(`(?:le|les|des|aux|chaque|tous les|mes|on|every|each|f|nhar|kol|كل|نهار|ايام|يوم) (${wdAll})|(sundays|mondays|tuesdays|wednesdays|thursdays|fridays|saturdays|dimanches|lundis|mardis|mercredis|jeudis|vendredis|samedis)`), (_, a, b) => { const k = idx(DAYW, a || b); return k < 0 ? null : { key: future ? `next_${WD[k]}` : `last_8_${WD[k]}s`, wd: k, habit: true }; });
   /* « جاب من التلات », « ch7al dkhel mn tlata » : de mardi à aujourd'hui. « من الاثنين حتى الجمعة » est une autre phrase. */
   if (!future && !/(?:kter|ktar|9ell|7sen|a7san|اكثر|كتر|اقل|قل|احسن|حسن) (?:\S+ )?(?:mn|men|من)/.test(s)) take(re(`(?:mn|men|من) (?:nhar |نهار |يوم )?(${wdAll})(?= *(?:\\?|؟|$|l ?daba|l ?db|لدابا|لليوم|ل دابا))`), (_, w) => { const k = idx(DAYW, w); if (k < 0) return null; const n = (dow(today) - k + 7) % 7 || 7; return { key: `${add(today, -n)}..${today}`, wd: k, named: true }; });
   take(re(`(?:ce |this |had |هاد |هذا )?(${wdAll})`), (g, w) => { const k = idx(DAYW, w); return k < 0 || /^(tlat|sbt|7ed|تلات)$/.test(w) ? null : { key: future ? `next_${WD[k]}` : dow(today) === k ? 'today' : `last_${WD[k]}`, wd: k, soft: true }; });

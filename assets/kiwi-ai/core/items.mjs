@@ -205,9 +205,9 @@ function together(said, L) {
 function inSize(a, rows, all, sold) {
   const size = sold.find((s) => sameSize(s, a.size)); if (!size) throw new Ask('size-unknown', { asked: String(a.size).slice(0, 12), sizes: sold });
   const have = rows.map((x) => ({ x, n: leftIn(x, size) })).filter((r) => r.n != null);
-  if (a.item) {
-    const n = match(a.item, rows.map((x) => x.name)); if (!n.length) throw noItem(a.item, all);
-    const hit = have.filter((r) => n.includes(r.x.name)); if (!hit.length) throw new Ask('size-unknown', { item: n[0], asked: size, sizes: sizeNames(rows.find((y) => y.name === n[0])) });
+  if (a.item || a.category) {
+    const said = a.item || a.category, n = named(said, rows); if (!n.length) throw noItem(said, all);
+    const hit = have.filter((r) => n.includes(r.x.name)); if (!hit.length) throw new Ask('size-unknown', { item: n.length > 1 ? String(said).slice(0, 40) : n[0], asked: size, sizes: sold.filter((z) => rows.some((y) => n.includes(y.name) && sizeNames(y).includes(z))) });
     if (hit.length === 1) { const { x, n: left } = hit[0]; return { facts: { item: x.name, size, left_in_this_size: left, stock: x.stock, sizes: Object.fromEntries(sizeNames(x).map((s) => [s, leftIn(x, s)])), sold_per_week: x.week }, card: { type: 'shelf', rows: [shelf(x)], single: true, size } }; }
     have.splice(0, have.length, ...hit);
   }

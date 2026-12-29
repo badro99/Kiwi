@@ -7,6 +7,8 @@ import { motif as M } from './norm.mjs';
 
 const BANKDEBT = M('prets?|loans?|emprunts?|mortgage|credits? (?:bancaires?|(?:a|de|avec|chez) (?:la )?(?:banque|banka)|(?:dyal |d |dial |mn |men )?(?:l ?)?banka)|(?:lcredit|credit|lkridi|kridi|salaf|9ard|l9ard) (?:dyal|d|dial|mn|men|f) (?:l ?)?banka|(?:my|mon) (?:bank )?credit|bank (?:loan|credit|debt)|9ard|l9ard', '(?:ال|ف|فال|لل)?قرض(?:ي)?|(?:ال)?كريدي (?:ديال |د |من |ف )?(?:ال)?بنك\\S*|سلف (?:البنك|لبنك)');
 /* « le prêt du frigo », « la mensualité du crédit », « القسط القادم » : un prêt déjà pris, et ce qu'il en reste. */
+/* « la mensualité est bien incluse dans mes charges ? » : il faut regarder les charges, une phrase toute faite n'y répond pas */
+const COUNTED = M('inclus\\w*|comprise?s?|comptee?s? dans|included?|counted in|m7soub\\w*|me7soub\\w*', 'محسوب\\S*|مشمول\\S*');
 const MYLOAN = M('(?:le |la |mon |ma |du |the |my |on |sur )?(?:\\w+ ){0,2}(?:pret|loan|emprunt|leasing)(?: \\w+){0,3}|credit (?:bancaire|banque|sur|machine|voiture|auto|frigo|materiel)|(?:mensualite|traite|echeance|instal?lment|l9ist|9ist|l9ost)s? (?:\\w+ ){0,2}(?:pret|loan|credit|emprunt|banque|bank|banka|leasing)', '(?:ال|ف|فال|لل|ب)?قرض\\S*(?: \\S+){0,2}|(?:ال)?(?:قسط|اقساط|تريتا|تريته|طريطه)(?: \\S+){0,2}|(?:ال)?كريدي (?:ديال |د |ف )?(?:ال)?(?:بنك|طوموبيل|ماكينه|سياره)\\S*');
 const WHENEND = M('ends?|ending|finish\\w*|over|fini\\w*|termin\\w*|echeances?|mensualites?|instal?l?ments?|combien de mois|how many months|principal|capital|tsali|ysali|kaysali|imta|traites?', 'ينتهي|تنتهي|يسالي|تسالي|كيسالي|القسط|قسط|اقساط|امتي|متي|شهر باقي|تريتا|تريته');
 const THEBANK = M('(?:a|to|la|the|l|chez|with) ?(?:la |the )?(?:banque|bank|banka)|lbanka', '(?:ل|لل|ال|لل)بنك\\S*|البنك\\S*');
@@ -20,7 +22,7 @@ const TAKE = M('prendre|prends|take|taking|get|getting|demander|demande|obtenir|
 export function lender(c) {
   const S = c.s0; if (c.iff || c.client() || c.supplier() || c.item() || c.has('salary', 'client', 'vat', 'tax', 'cnss', 'sale')) return null;
   if (INBANK.test(S) && (LEFT.test(S) || HOWBIG.test(S)) && !BANKDEBT.test(S) && !TAKE.test(S) && !c.dh.length && !c.has('supplier', 'sale', 'card', 'cheques')) return { reply: 'bank', conf: 0.9, calls: [] };
-  if (MYLOAN.test(S) && (LEFT.test(S) || OWE.test(S) || WHENEND.test(S)) && !TAKE.test(S) && !c.dh.length && !c.has('profit', 'cheques')) return { reply: 'loan', conf: 0.93, calls: [] };
+  if (MYLOAN.test(S) && (LEFT.test(S) || OWE.test(S) || WHENEND.test(S)) && !TAKE.test(S) && !COUNTED.test(S) && !c.dh.length && !c.has('profit', 'cheques')) return { reply: 'loan', conf: 0.93, calls: [] };
   const debt = BANKDEBT.test(S); if (!debt && !(THEBANK.test(S) && OWE.test(S)) || TAKE.test(S)) return null;
   return LEFT.test(S) || OWE.test(S) || debt && HOWBIG.test(S) ? { reply: 'bank', conf: 0.93, calls: [] } : null;
 }

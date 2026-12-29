@@ -69,11 +69,11 @@ export async function clients(shop, a = {}, lang = 'fr') {
   const what = a.what || 'best', all = await shop.clients(); if (!all.length && what !== 'debts') throw new Ask('no-clients-yet');
   const ago = (ts) => Math.floor((shop.now - ts) / DAYS_), row = (c) => ({ id: c.id, name: c.name, visits: c.visits, spent: mad(c.cents), last_visit_days_ago: ago(c.last), phone: !!c.phone, consent: c.consent !== 0 });
   if (what === 'debts') {
-    const d = await shop.debtors(), total = d.reduce((t, x) => t + x.owedCents, 0), rows = d.slice(0, 20).map((x) => ({ name: x.name || '?', owes: mad(x.owedCents), since: x.since || x.oldestDay || undefined, id: x.key }));
+    const every = await shop.debtors(), d = a.name ? every : every.filter((x) => (!(a.over > 0) || x.owedCents > a.over * 100) && (!(a.under > 0) || x.owedCents < a.under * 100)), total = d.reduce((t, x) => t + x.owedCents, 0), rows = d.slice(0, 20).map((x) => ({ name: x.name || '?', owes: mad(x.owedCents), since: x.since || x.oldestDay || undefined, id: x.key }));
     /* « Combien me doit Karim ? » : lui, ou rien. Jamais la liste des autres. */
     if (a.name) { const n = folk(a.name, d.map((x) => x.name || '?')); if (n.length > 1) throw new Ask('several-items-match', { which_one: n.slice(0, 8), slot: 'name' }); if (n.length) { const y = d.find((x) => x.name === n[0]), x = { name: y.name, owes: mad(y.owedCents), since: y.since || y.oldestDay || undefined, id: y.key }; return { facts: { client: x.name, owes: x.owes, since: x.since }, card: { type: 'debts', rows: [x], total: x.owes } }; }
       const who = oneOf(a.name, all.map((c) => c.name), 'name', () => stranger(a.name, [...d.map((x) => x.name), ...all.map((c) => c.name)])); return { facts: { client: who, owes: 0, note: 'this customer owes nothing according to Kiwi' }, card: null }; }
-    return { facts: { people: d.length, total_owed: mad(total), list: rows.slice(0, 10).map(({ id, ...x }) => x), ...(d.length ? {} : { none: 'nobody owes money according to Kiwi' }) }, card: { type: 'debts', rows, total: mad(total) } };
+    return { facts: { ...(a.over > 0 ? { owing_more_than: a.over } : {}), ...(a.under > 0 ? { owing_less_than: a.under } : {}), ...(d.length < every.length ? { people_owing_in_all: every.length } : {}), people: d.length, total_owed: mad(total), list: rows.slice(0, 10).map(({ id, ...x }) => x), ...(d.length ? {} : { none: 'nobody owes money according to Kiwi' }) }, card: { type: 'debts', rows, total: mad(total) } };
   }
   /* Une période demandée ne se répond pas avec toute la vie du commerce. */
   const inside = a.period && ['best', 'count', 'buys'].includes(what) ? readPeriod(shop, a.period) : null;

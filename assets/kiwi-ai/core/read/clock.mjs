@@ -11,6 +11,9 @@ const G = (la, ar) => new RegExp(motif(la, ar).source, 'g');
 const HI = G('good (?:morning|evening|afternoon|night)|sba7 (?:l)?(?:khir|kheir|nour|nor)|sbah (?:l)?(?:khir|kheir|nour)|msa (?:l)?(?:khir|kheir)|bonne (?:journee|soiree|nuit)|petits? dejeuners?|p tit dej', 'صباح (?:الخير|النور)|مسا (?:الخير|النور)');
 /* « depuis ce matin », « since this morning », « men sbah » : toute la journée jusqu'à maintenant, pas la matinée seule. */
 const SINCE = G('(?:depuis|since|des|from) (?:ce matin|this morning|le matin)|(?:men|mn) (?:had )?(?:s)?(?:sba7|sbah|sbe7)(?! (?:l|tal|7tal|7tta|7ta)(?! (?:daba|db|now|lyoum)))', '(?:من|منذ) (?:هاد |هذا |بدايه )?(?:ال)?(?:صباح|صبح)(?! (?:ل|الي|حتي|تال|حتال)(?! (?:دابا|الان|الحين|هاد الساعه)))');
+/* « avant midi », « before noon », « قبل الظهر » : la matinée, pas l'heure du déjeuner. « depuis midi », « after lunch » : la suite. */
+const NOONW = '(?:le |l |the |we?9t )?(?:midi|noon|midday|dejeuner|lunch|l?eghda|lghda)(?! (?:et|and|a|to) \\d)', NOONZ = '(?:ال|وقت )?(?:ظهر|ظهيره|زوال|غدا|منتصف النهار|نص النهار)';
+const BEFORENOON = G(`(?:juste |just |right )?(?:avant|before|until|till|jusqu a|9bel|9bl|qbel|7tta l?) ${NOONW}`, `(?:قبل|حتي|الي) (?:من )?${NOONZ}`), AFTERNOON = G(`(?:depuis|since|a partir de|from|past) ${NOONW}|(?:after|apres|mor|mora|be3d|b3d|men be3d) (?:le |l |the |we?9t )?(?:dejeuner|lunch|l?eghda|lghda|noon)`, '(?:منذ|من بعد|بعد|مورا|من) (?:وقت )?(?:ال)?(?:غدا|منتصف النهار)');
 /* fenêtre, mots latins, mots arabes, et le jour que ces mots disent déjà */
 const PARTS = [
   ['12-18', 'apres midis?|afternoons?', 'بعد (?:ال)?(?:زوال|ظهر)|عصر'],
@@ -31,7 +34,7 @@ const clean = (n, m) => { const v = Number(n), p = String(m || '').replace(/ /g,
 const BETWEEN = new RegExp(`${B}(?:entre|between|from|de|d|mn|men|ma ?bin|bin|من|ما بين|مابين|بين)${AR} ${H} (?:et|a|and|to|till|until|w|o|7tta l?|7tal|tal|l|و|ل|الي|حتي|حتي ل|حتال) ?(?:الساعه )?${H}${E}`, 'g');
 const TWO = new RegExp(`${B}(\\d{1,2}) h (?:a |- ?)?(\\d{1,2}) h${E}`, 'g');
 const AFTER = new RegExp(`${B}(?:apres|after|past|a partir de|depuis|since|from|des|mn b3d|men be3d|be3d|b3d|mora|mor|moura|من مورا|مورا|من ورا|ورا|من بعد|بعد|ابتدا من|انطلاقا من)${AR} ${H}${E}`, 'g');
-const BEFORE = new RegExp(`${B}(?:avant|before|jusqu a|until|till|9bel|qbel|7tta l|قبل|حتي|حتي ل)${AR} ${H}${E}`, 'g');
+const BEFORE = new RegExp(`${B}(?:avant|before|jusqu a|until|till|9bel|9bl|9bal|qbel|qbl|7tta l|قبل|حتي|حتي ل)${AR} ${H}${E}`, 'g');
 const AT = new RegExp(`${B}(?:a|vers|at|around|about|m3a|f|ف|مع|علي|في)${AR} ${H}${E}`, 'g'), CLOCKED = new RegExp(`${B}(?:الساعه|ساعه) (\\d{1,2})()${E}`, 'g');
 
 const SOFAR = motif('so far|jusqu ici|jusqu a (?:maintenant|present)|pour l instant|until now|up to now|(?:7tta|7ta|tal|7tal) (?:l )?daba|l ?7ed daba', '(?:لحد|حتي|الي حد|حتال|تال|الي) (?:ال)?(?:الان|دابا|الساعه|اللحظه|الحين)'), LONGER = motif('mois|months?|semaines?|weeks?|ch?h?har|chh?er|simana|annee|an|years?|l?3am|hier|yesterday|lbar[ae7]h?', 'شهر|سيمانه|اسبوع|عام|سنه|البارح|امس');
@@ -50,6 +53,7 @@ export function clock(text0) {
   const at = (g, a, u, put) => { const v = said(g, u) ? clean(a, u) : null; return v == null ? null : put(v); };
   cut(TWO, (_, a, b) => pair(a, 'h', b, 'h')); cut(BETWEEN, (g, a, ua, ma, b, ub) => (said(g, ua || ub) ? pair(a, ua, b, ub) : /^(?:entre|between|ma ?bin|bin|ما ?بين|بين)/.test(g) && (+a < +b || +a > 8 && +b < 8) && +a < 13 && +b < 13 && !PRICES.test(text) ? pair(+a < 8 ? +a + 12 : a, 'h', +a < 8 || +a > +b ? +b + 12 : b, 'h') : null));
   cut(AFTER, (g, a, u) => at(g, a, u, (v) => `${v}-`)); cut(BEFORE, (g, a, u) => at(g, a, u, (v) => `-${v}`)); cut(AT, (g, a, u) => at(g, a, u, (v) => `${v}-${(v + 1) % 24 || 24}`)); cut(CLOCKED, (_, a) => (Number(a) < 24 ? `${Number(a)}-${Number(a) + 1}` : null));
+  cut(BEFORENOON, () => '-12'); cut(AFTERNOON, (g) => (/lunch|dejeuner|ghda|غدا/.test(g) ? '15-' : '12-'));
   for (const [v, d, r] of RULES) cut(r, (g, now, all) => { const k = d || (now ? 'today' : null); if (hours && v !== hours) return null; if (k && !days.includes(k)) days.push(k); each = each || !!all; return v; });
   /* « les espèces ce matin jusqu'ici », « مبيعات الصباح لحد الان » : aujourd'hui, pas les matins du mois. */
   if (hours && !days.length && !each && SOFAR.test(text) && !LONGER.test(text)) days.push('today');
