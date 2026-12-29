@@ -14,10 +14,11 @@ import { decideWords } from '../assets/kiwi-ai/core/say/decide.mjs';
 import { settle } from '../assets/kiwi-ai/core/read/both.mjs';
 import { tidy } from '../functions/api/agent/_reader.js';
 import { words as known } from '../assets/kiwi-ai/core/known.mjs';
+import { understand } from '../assets/kiwi-ai/core/intent.mjs';
 import { localShop } from './kiwi-ai/shop-local.mjs';
 import book from './kiwi-ai/decide.json' with { type: 'json' };
 
-const { ask, read, test, done } = await desk(['atlas', 'nour']), LANGS = ['fr', 'en', 'ar', 'dj', 'az'], show = process.argv.includes('--lu');
+const { ask, read: understood, test, done } = await desk(['atlas', 'nour']), LANGS = ['fr', 'en', 'ar', 'dj', 'az'], show = process.argv.includes('--lu');
 const tag = (U) => U.calls.map((c) => c.name + JSON.stringify(c.args)).join(' + ') + (U.focus ? ' ·' + U.focus : '') + (U.about != null ? ' ' + JSON.stringify(U.about) : '');
 const words = (lang) => decideWords(writer(lang), lang, of(lang).by), count = (t) => t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 const clean = (t, why) => { assert.ok(t && t.trim(), `${why} : rien`); assert.doesNotMatch(t, /undefined|NaN|\[object|—|Infinity/, `${why} · ${t}`); assert.ok(count(t) <= 85, `${why} · ${count(t)} mots : ${t}`); };
@@ -27,7 +28,7 @@ const facts = async (shop, q) => (await ask(shop, q)).p.facts;
 await test(`${book.yes.length} questions de décision : la bonne recherche, la bonne langue, une réponse courte`, async () => {
   const moved = []; let alone = 0, hint = 0, open = 0;
   for (const [lang, q, want] of book.yes) {
-    const U = read('atlas', q), got = tag(U); if (!U.sure && !U.guessed) { open++; if (show) console.log(`laissée à l’IA, sans piste : ${q}`); continue; }
+    const U = understood('atlas', q), got = tag(U); if (!U.sure && !U.guessed) { open++; if (show) console.log(`laissée à l’IA, sans piste : ${q}`); continue; }
     if (got !== want) { moved.push(`${q}\n    voulu ${want}\n    lu    ${got}`); continue; } if (!U.sure) { hint++; continue; } alone++;
     if (lang) assert.ok(U.lang === lang || [U.lang, lang].every((x) => x === 'ar' || x === 'dj'), `${q} · répondu en ${U.lang}`);
     const t = (await ask('atlas', q)).text; clean(t, q); keepQuotes(t, U.lang);
@@ -37,12 +38,12 @@ await test(`${book.yes.length} questions de décision : la bonne recherche, la b
 });
 /* La façon la plus courte de le demander : « should I do ads? », « كيفاش نبيع كتر؟ ». Celles-là n'attendent jamais l'IA. */
 await test(`${book.plain.length} questions dites au plus simple : toutes répondues sans l’IA`, async () => {
-  const moved = book.plain.filter(([, q, want]) => { const U = read('atlas', q); return !U.sure || tag(U) !== want; }).map(([, q, want]) => `${q}\n    voulu ${want}\n    lu    ${tag(read('atlas', q)) || 'rien'}`);
+  const moved = book.plain.filter(([, q, want]) => { const U = understood('atlas', q); return !U.sure || tag(U) !== want; }).map(([, q, want]) => `${q}\n    voulu ${want}\n    lu    ${tag(understood('atlas', q)) || 'rien'}`);
   assert.equal(moved.length, 0, `${moved.length} lecture(s) ont changé :\n${moved.slice(0, 12).join('\n')}`);
   for (const [, q] of book.plain) clean((await ask('atlas', q)).text, q);
 });
 await test(`${book.no.length} phrases qui y ressemblent : jamais une réponse de décision`, async () => {
-  const taken = book.no.filter((q) => { const U = read('atlas', q); return U.sure && U.decided; }); assert.deepEqual(taken, []);
+  const taken = book.no.filter((q) => { const U = understood('atlas', q); return U.sure && U.decided; }); assert.deepEqual(taken, []);
 });
 
 /* Ce que le vrai petit modèle a répondu (29 déc. 2026) à des phrases neuves, écrites par un autre que l'auteur des règles. */
@@ -65,7 +66,7 @@ const HEARD = [
 await test('l’IA choisit le sujet, jamais un chiffre ni un nom que la phrase ne dit pas', async () => {
   const { shop } = await localShop('atlas'), W = (await known(shop)).card;
   for (const [q, raw, want] of HEARD) {
-    const V = settle(read('atlas', q), tidy(raw), W, null); if (want == null) { assert.ok(!V.sure && V.deep, `${q} · ${tag(V)}`); continue; }
+    const V = settle(understood('atlas', q), tidy(raw), W, null); if (want == null) { assert.ok(!V.sure && V.deep, `${q} · ${tag(V)}`); continue; }
     assert.ok(V.sure, q); const got = V.calls.map((c) => c.name).join(' ') + ' ·' + V.focus + (V.about != null ? ' ' + JSON.stringify(V.about) : ''); assert.equal(got, want, q);
   }
   for (const raw of ['{"tool":"decide","args":{"about":"the weather"}}', '{"tool":"decide"}', '{"tool":"think","args":{"about":"The owner asks a lot"}}']) assert.deepEqual(tidy(raw), { think: true }, raw);
@@ -142,7 +143,7 @@ await test('rester ouvert, ouvrir plus tard : la bonne heure et le bon conseil',
     const u = writer(lang), H = words(lang).sales.close_hours, stay = H(f, { kind: 'stay', hour: 1 }), later = H(f, { kind: 'open', later: true }); clean(stay, lang); clean(later, lang);
     assert.ok(stay.includes(u.m(150)) && !stay.includes(u.m(800)), stay); assert.ok(later.includes(u.m(50)), later); assert.notEqual(stay, H(f, { kind: 'close', hour: 21 }));
   }
-  assert.deepEqual(['should I close at 8pm?', 'should I stay open until midnight?', 'should I open later?'].map((q) => JSON.parse(JSON.stringify(read('atlas', q).about))), [{ kind: 'close', hour: 20 }, { kind: 'stay', hour: 24 }, { kind: 'open', later: true }]);
+  assert.deepEqual(['should I close at 8pm?', 'should I stay open until midnight?', 'should I open later?'].map((q) => JSON.parse(JSON.stringify(understood('atlas', q).about))), [{ kind: 'close', hour: 20 }, { kind: 'stay', hour: 24 }, { kind: 'open', later: true }]);
 });
 /* « Nour » ferme le dimanche : deux remboursements faits ce jour-là en faisaient un jour à −300 DH. */
 await test('un jour fermé n’est pas un mauvais jour, et le midi n’est pas « creux » quand c’est le meilleur moment', async () => {
@@ -158,9 +159,25 @@ await test('un achat exceptionnel sort de son propre poste', async () => {
 await test('les questions que la réponse propose de poser sont comprises', async () => {
   const f = await facts('atlas', 'is my rent too high?'), h = await facts('atlas', 'should I close at 21h?');
   for (const lang of LANGS) { const W = words(lang); for (const k of ['staff', 'goods', 'rent', 'other']) keepQuotes(W.profit.cost_high({ ...f, costs: [...f.costs, { name: 'other', amount: 50 }] }, { cost: k }), lang); for (const t of [W.profit.save(f), W.profit.buy_gear(f), W.profit.raise_pay(f, {}), W.sales.fill_hours(h, {})]) keepQuotes(t, lang); }
-  const lost = [...quoted].filter(([q]) => { const U = read('atlas', q); return !U.sure; }); assert.deepEqual(lost, []); assert.ok(quoted.size >= 20, String(quoted.size));
+  const lost = [...quoted].filter(([q]) => { const U = understood('atlas', q); return !U.sure; }); assert.deepEqual(lost, []); assert.ok(quoted.size >= 20, String(quoted.size));
 });
 await test('la langue de la question est celle de la réponse', async () => {
-  for (const [q, lang] of [['buy one get one free, good idea?', 'en'], ['does 20% discount bring real clients or just cheap people', 'en'], ['wach l affaire mrglan ola la', 'az'], ['un acheté un offert, bonne idée ?', 'fr']]) assert.equal(read('atlas', q).lang, lang, q);
+  for (const [q, lang] of [['buy one get one free, good idea?', 'en'], ['does 20% discount bring real clients or just cheap people', 'en'], ['wach l affaire mrglan ola la', 'az'], ['un acheté un offert, bonne idée ?', 'fr']]) assert.equal(understood('atlas', q).lang, lang, q);
+});
+/* « kifach nbi3 kter? » tapé après une question en français recevait sa réponse en français : trop court, il suivait la conversation. */
+await test('une question courte garde sa langue au milieu d’une conversation, et une suite garde celle de la conversation', async () => {
+  const card = (await known((await localShop('atlas')).shop)).card, first = { fr: 'combien j’ai vendu hier ?', en: 'how much did I sell yesterday?', az: 'ch7al be3t lbare7?', dj: 'شحال بعت البارح؟', ar: 'كم بعت أمس؟' }, prev = Object.fromEntries(LANGS.map((l) => [l, understand(first[l], card, null, { screen: 'fr' })]));
+  const kin = (a, b) => a === b || [a, b].every((x) => x === 'ar' || x === 'dj'), lost = [];
+  for (const [l, q] of book.plain) if (l) for (const p of LANGS) { const got = understand(q, card, prev[p], { screen: 'fr' }).lang; if (!kin(got, l)) lost.push(`${p} → ${l} : ${got} · ${q}`); }
+  assert.deepEqual(lost, []);
+  for (const [p, q, want] of [['fr', 'kifach nbi3 kter?', 'az'], ['ar', 'واش نسد بكري؟', 'dj'], ['fr', 'why?', 'en'], ['az', 'et hier ?', 'az'], ['az', 'merci', 'az'], ['en', 'latte?', 'en'], ['fr', 'w lbare7?', 'fr'], ['dj', 'والبارح؟', 'dj']]) assert.equal(understand(q, card, prev[p], { screen: 'fr' }).lang, want, `${p} → ${q}`);
+});
+/* Le conseil parlait d'un prix à revoir, et la fiche dessous de la TVA à payer. */
+await test('« comment vendre plus ? » : la fiche montre les points du texte, et la liste du jour reste entière', async () => {
+  for (const s of ['atlas', 'nour']) for (const q of ['comment vendre plus ?', 'how do I sell more?', 'kifach nbi3 kter?']) {
+    const { parts, text } = await ask(s, q), rows = parts[0].r.card.rows; assert.equal(rows.length, (text.match(/^\d\. /gm) || []).length, `${s} · ${q}`); assert.ok(!rows.some((r) => r.id === 'tax' || r.id === 'owed'), `${s} · ${q}`);
+    const line = text.match(/^\d\. .*$/gm); rows.forEach((r, i) => { const name = r.reprice || r.remove || (r.first ? [].concat(r.first)[0] : r.item); assert.ok(line[i].includes(name), `${s} · ${q} · ${name} · ${line[i]}`); });
+  }
+  assert.doesNotMatch((await ask('nour', 'comment vendre plus ?')).text, /plats?\b/); assert.ok((await ask('atlas', 'quoi de neuf aujourd’hui ?')).parts[0].r.card.rows.some((r) => r.id === 'tax'));
 });
 done(); process.exit(0);

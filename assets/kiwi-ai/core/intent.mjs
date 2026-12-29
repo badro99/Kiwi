@@ -10,7 +10,7 @@
  * W : les mots de la boutique (outil `words`) : today, items, cats, team, suppliers, ingredients,
  * clients, debtors, regime, kitchen, shelves, vat, name. Pur : pas d'horloge, pas de réseau. */
 import { second } from './read/second.mjs';
-import { ARABIC, norm, tongue, motif, NUMBER } from './read/norm.mjs';
+import { ARABIC, norm, tongue, speaks, motif, NUMBER } from './read/norm.mjs';
 import { amountWords } from './read/numbers.mjs';
 import { noSuchDay, when } from './read/when.mjs';
 import { WORDS, FILLER, PLACE, dull, whole } from './read/words.mjs';
@@ -895,7 +895,7 @@ const owns = new WeakMap(), spelled = (W) => { let own = owns.get(W); if (!own) 
 /* La phrase telle qu'elle sera lue : tailles, orthographe, mots du métier, politesses en moins. */
 export const readAs = (raw, W, prev = null) => plainly(trade(respell(unglue(norm(markSizes(raw, W)), W), spelled(W)), lists(W).suppliers), (t) => aboutWhat(open(pad(t), W, null, raw)), !!prev);
 function reading(text, W, prev, { screen = 'fr' } = {}, seen = {}) {
-  const typed = String(text || '').trim(), raw = uncall(typed, lists(W).team), s = readAs(raw, W, prev), said = tongue(s, screen === 'ar' ? 'ar' : screen), lang = prev && prev.lang && tokens(s).length < 4 && (/[\u0600-\u06ff]/.test(s) === /ar|dj/.test(prev.lang)) ? prev.lang : said, base = { text: typed, lang, calls: [], sure: false };
+  const typed = String(text || '').trim(), raw = uncall(typed, lists(W).team), s = readAs(raw, W, prev), said = tongue(s, screen === 'ar' ? 'ar' : screen), lang = prev && prev.lang && tokens(s).length < 4 && !speaks(s, said) && (/[\u0600-\u06ff]/.test(s) === /ar|dj/.test(prev.lang)) ? prev.lang : said, base = { text: typed, lang, calls: [], sure: false };
   if (!s) return { ...base, reply: 'empty', sure: true, conf: 1 };
   /* La phrase d'un de nos boutons : elle fait ce que fait le bouton. */
   const known = pressed(raw, prev); if (known) return { ...base, calls: [known], focus: null, sure: true, conf: 0.99 };

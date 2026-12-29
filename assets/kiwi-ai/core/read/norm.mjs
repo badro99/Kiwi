@@ -37,6 +37,11 @@ export function tongue(s, screen = 'fr') {
   return screen === 'dj' || screen === 'ar' ? 'fr' : screen === 'az' ? 'az' : screen;
 }
 
+/* Une question courte suit la langue de la conversation (« et hier ? »), sauf si son mot de question dit la sienne :
+   « kifach nbi3 kter? » après une réponse en français se répond en darija. */
+const ASKS = { fr: /(?:^| )(?:comment|combien|pourquoi|quand|quel(?:le)?s?|qui|est ce|dois je|puis je)(?= |$|\?)/, en: /(?:^| )(?:how|what|why|when|which|who|where|should|can|is|are|am|do|does|did)(?= |$|\?)/, az: /(?:^| )(?:wa?ch|wa?sh|kifa(?:ch|sh)|kif|ch7al|chhal|bch7al|3la(?:ch|sh)|fin|fo9a(?:ch|sh)|fuqach|imta|chkoun|chkon|chno|chnou|achno|ach)(?= |$|\?)/, dj: /(?:^| )(?:واش|كيفاش|شحال|بشحال|علاش|فين|فوقاش|وقتاش|شكون|شنو|اشنو)(?= |$|؟|\?)/, ar: /(?:^| )(?:هل|كم|بكم|كيف|لماذا|متي|ماذا|اين)(?= |$|؟|\?)/ };
+export const speaks = (s, lang) => !!ASKS[lang] && ASKS[lang].test(s);
+
 /* Un nombre écrit en lettres, de un à trente. */
 const NUM = { 1: 'un une one wa7d wahd واحد وحده', 2: 'deux two jouj joj zouj جوج زوج اثنين اثنان تنين', 3: 'trois three tlata tlt telt تلاته ثلاث ثلاثه تلت', 4: 'quatre four reb3a rb3a arb3a ربعه اربع اربعه', 5: 'cinq five khmsa khamsa خمس خمسه', 6: 'six stta sta ست سته', 7: 'sept seven seb3a سبع سبعه', 8: 'huit eight tmnya تمنيه ثمان ثمانيه', 9: 'neuf nine tes3a تسع تسعه تسعود', 10: 'dix ten 3chra عشر عشره', 11: 'onze eleven', 12: 'douze twelve طناش tnach', 15: 'quinze fifteen', 20: 'vingt twenty 3chrin عشرين', 25: 'vingt cinq', 30: 'trente thirty tlatin ثلاثين تلاتين', 50: 'cinquante fifty khmsin خمسين', 75: 'خمسه وسبعين' };
 export const NUMBER = {}; for (const [n, l] of Object.entries(NUM)) for (const w of l.split(' ')) NUMBER[w] = Number(n);

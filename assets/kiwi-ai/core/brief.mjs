@@ -2,6 +2,7 @@
  *
  * Chaque signal vaut par l'argent ou l'urgence qu'il porte ; les plus forts passent devant.
  * Un signal sans donnée se tait. Les phrases vivent dans say.mjs, les chiffres viennent d'ici. */
+import { gains } from './lead/figures.mjs';
 import { add, list, dayName, monthEnd, span } from './period.mjs';
 import { mad, r1, pct, rise, sameDays, net, roll } from './sales.mjs';
 import { stock, menuReview } from './items.mjs';
@@ -44,5 +45,6 @@ export async function signals(shop, lang = 'fr') {
   const W = { act: 2, watch: 1, good: 0 };
   return out.sort((a, b) => W[b.level] - W[a.level] || b.money - a.money);
 }
-export async function brief(shop, a = {}, lang = 'fr') { const L = await signals(shop, lang); if (!L.length) return { facts: { nothing: 'no sales in Kiwi yet' }, card: null }; const t = (await shop.tickets({ from: shop.today, to: shop.today })).reduce((s, r) => ({ n: s.n + r.n, c: s.c + r.pos - r.neg }), { n: 0, c: 0 }); return { facts: { today: shop.today, today_so_far: { total: mad(t.c), tickets: t.n }, what_matters_most_first: L.slice(0, 9).map(({ ask, money, level, ...x }) => ({ importance: level, ...x })) }, card: { type: 'brief', rows: L.slice(0, 6) } }; }
+export async function brief(shop, a = {}, lang = 'fr') { const L = await signals(shop, lang); if (!L.length) return { facts: { nothing: 'no sales in Kiwi yet' }, card: null }; const t = (await shop.tickets({ from: shop.today, to: shop.today })).reduce((s, r) => ({ n: s.n + r.n, c: s.c + r.pos - r.neg }), { n: 0, c: 0 }), G = gains({ what_matters_most_first: L.slice(0, 9) }); /* « comment vendre plus ? » : la fiche montre les points du texte, pas la TVA à payer */
+  return { facts: { today: shop.today, today_so_far: { total: mad(t.c), tickets: t.n }, what_matters_most_first: L.slice(0, 9).map(({ ask, money, level, ...x }) => ({ importance: level, ...x })) }, card: { type: 'brief', rows: L.slice(0, 6) }, ...(G.length ? { cards: { advice: { type: 'brief', rows: G } } } : {}) }; }
 export { net, roll };

@@ -34,7 +34,7 @@ export async function answer(U, look) {
   if (U.reply) out.text = talk(U.reply, lang);
   if (U.calls.length) {
     const R = await look(U.calls, lang);
-    U.calls.forEach((c, i) => { const r = R[i] || { ask: 'failed' }, focus = U.focuses ? U.focuses[i] : U.calls.length === 1 || i === 0 ? U.focus : null; out.parts.push({ name: c.name, args: c.args, r, focus, text: compose(c.name, r, lang, focus, U.about ?? U.amount) }); });
+    U.calls.forEach((c, i) => { const focus = U.focuses ? U.focuses[i] : U.calls.length === 1 || i === 0 ? U.focus : null, r0 = R[i] || { ask: 'failed' }, r = r0.cards && r0.cards[focus] ? { ...r0, card: r0.cards[focus] } : r0; out.parts.push({ name: c.name, args: c.args, r, focus, text: compose(c.name, r, lang, focus, U.about ?? U.amount) }); });
     const said = out.parts.map((/** @type {any} */ p) => p.text).filter(Boolean); out.text = [out.text, ...said].filter(Boolean).join('\n\n');
     out.memory = { calls: out.parts.map((/** @type {any} */ p) => ({ name: p.name, args: p.args })), focus: U.focus || null, lang, held: heldFrom(out.parts) };
   }
