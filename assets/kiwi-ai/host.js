@@ -10,7 +10,7 @@
  * localStorage.kiwiAi = 'classic' garde l'ancien partout, sans mise en ligne. */
 (function () {
   'use strict';
-  const APP = 'assets/kiwi-ai/kiwi-ai.js', PRINT = 'hd9799b8995', USED = 'kiwiAiUsed', SLOW = 15000; /* PRINT : écrite par tools/build-kiwi-ai.mjs */
+  const APP = 'assets/kiwi-ai/kiwi-ai.js', PRINT = 'h2ae4582755', USED = 'kiwiAiUsed', SLOW = 15000; /* PRINT : écrite par tools/build-kiwi-ai.mjs */
   const html = document.documentElement, W = window;
   const mem = (k) => { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } };
   const slug = () => { try { return String(W.KiwiCloudDoc.currentSlug() || ''); } catch (_) { return ''; } };
