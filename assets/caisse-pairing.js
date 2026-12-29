@@ -821,7 +821,7 @@ var fetchDeadline = function (url, options, readBody, controller) { controller =
         else bootVertical(venue);
         return;
       }
-      if (inside() && (askStaff.online || window.KiwiCaissePairing.offlineKnows((window.KiwiStaff || {}).id))) return;   // ouverte hors ligne par quelqu'un qui n'est plus dans l'équipe : le pavé revient
+      if (inside() && askStaff.online) return;   // ouverte sur un code gardé ici : le serveur répond, il doit le juger (même règle qu'au retour du réseau, plus bas)
       pinVenue = venue; pinList = pins; pinBuf = '';
       showPinPad(venue);
     }).catch(function () {
@@ -971,7 +971,7 @@ var fetchDeadline = function (url, options, readBody, controller) { controller =
         var f = firstNameOf(who.name);
         return refuse((f ? f + ', ce' : 'Ce') + ' code n’ouvre pas la caisse.');
       }
-      askStaff.open = askStaff.n; askStaff.online = false; setStaff(who);   // the till now knows whose shift this is
+      askStaff.open = askStaff.n; askStaff.online = !who.offline; setStaff(who);   // the till now knows whose shift this is
       if (scr) scr.style.display = 'none';
       bootVertical(venue);
     }

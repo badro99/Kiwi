@@ -75,7 +75,10 @@ try {
     t.step('la caisse ne se verrouille pas seule quand son code n’est pas connu ici');
     const idle = () => d.page.evaluate(() => { tillLockLast -= 6 * 60000; return tillLockCheck(); });
     await d.page.evaluate(() => { window.__pins = Object.entries(localStorage).filter(([k]) => k.startsWith('kiwi:caisse:offline-pins')); window.__pins.forEach(([k]) => localStorage.removeItem(k)); });
-    assert.equal(await idle(), 'no-way-back');
+    shop.internet.set('hang'); assert.equal(await idle(), 'no-way-back'); await sleep(4800);
+    assert.equal(await d.see('#cp-pin-screen'), false, 'le serveur se tait : la caisse reste ouverte'); shop.internet.set('ok');
+    await d.page.evaluate(() => { tillLockAsked = 0; tillLockLast -= 6 * 60000; tillLockCheck(); });
+    assert.ok(await d.until(() => tillLockCovered, null, 6000), 'le serveur répond : la caisse se verrouille, même sans code connu ici'); await d.code(); assert.ok(await d.until(() => !tillLockCovered, null, 12000), 'et le code la rouvre');
     await d.page.evaluate(() => window.__pins.forEach(([k, v]) => localStorage.setItem(k, v)));
     assert.equal(await idle(), 'lock');
 

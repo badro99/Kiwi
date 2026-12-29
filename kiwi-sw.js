@@ -16,7 +16,7 @@
  * waiting for every tab to close; it does NOT force a reload, so a caisse sale in
  * progress is never interrupted · fresh assets are simply served on the next load. */
 'use strict';
-var CACHE = 'kiwi-app-v716';
+var CACHE = 'kiwi-app-v717';
 var SHELL = [
   '/assets/qrcode.js?v=3',
   '/assets/fonts/plex-arabic-700.css?v=4',
@@ -30,7 +30,7 @@ var SHELL = [
   '/assets/image-proof.js?v=3',
   '/assets/vertical-state.js?v=16',
   '/assets/kiwi-select.css?v=4',
-  '/assets/caisse/till-lock.js?v=4',
+  '/assets/caisse/till-lock.js?v=6',
   '/assets/caisse/blind-count.js?v=2',
   '/assets/stock/orders.js?v=4',
   '/assets/stock/loss-form.js?v=6',
@@ -477,7 +477,7 @@ var SHELL = [
   '/assets/prep-forecast.js?v=2',
   '/assets/merchant-health.js?v=6',
   '/assets/merchant-health.css?v=5',
-  '/assets/dashboard-pwa.js?v=666',
+  '/assets/dashboard-pwa.js?v=667',
   '/assets/dashboard-native.js?v=5',
   '/assets/pwa-update.js?v=369',
   '/assets/caisse-skin.css?v=12',
@@ -486,7 +486,7 @@ var SHELL = [
   '/assets/caisse/menu-pills.css?v=2',
   '/assets/pos-mobile.css?v=20',
   '/assets/caisse-motion.js?v=9',
-  '/assets/caisse-pwa.js?v=693',
+  '/assets/caisse-pwa.js?v=694',
   '/assets/vendor/dexie.min.js?v=1',
   '/assets/offline-db.js?v=15',
   '/assets/platform-kernel.js?v=7',
@@ -631,7 +631,7 @@ var SHELL = [
   '/assets/restaurant-recipes.js?v=36',
   '/assets/menu-option-stock.js?v=4',
   '/assets/restaurant-units.js?v=2',
-  '/assets/employee-live.js?v=703',
+  '/assets/employee-live.js?v=704',
   '/assets/serveur/my-commission.js?v=1',
   '/assets/employee-planning.js?v=39',
   '/assets/employee-trade-shell.css?v=4',
@@ -843,7 +843,7 @@ var SHELL = [
   '/assets/refund-split.js?v=2',
   '/assets/pos-maison/inventory.js?v=337',
   '/assets/pos-maison.js?v=427',
-  '/assets/caisse-pairing.js?v=101',
+  '/assets/caisse-pairing.js?v=102',
   '/assets/caisse-doctor.js?v=3',
   /* Réimprimer un ticket. Dans la coquille hors-ligne parce que c'est un geste
      de panne : le rouleau bourre, le réseau est tombé, et c'est précisément là
@@ -1174,7 +1174,7 @@ var SUMS = {
   "assets/image-proof.js": "3 e9876fe9bc352dcb",
   "assets/vertical-state.js": "16 684cbd669a2a457b",
   "assets/kiwi-select.css": "4 82aa2acf017f2881",
-  "assets/caisse/till-lock.js": "4 316acb4ffb08b23d",
+  "assets/caisse/till-lock.js": "6 a52e7c9205f93fac",
   "assets/caisse/blind-count.js": "2 8f0f1ee347082c0a",
   "assets/stock/orders.js": "4 8e092da1534f2ffd",
   "assets/stock/loss-form.js": "6 d486449bcb943fd9",
@@ -1616,7 +1616,7 @@ var SUMS = {
   "assets/prep-forecast.js": "2 3b22505619fca12c",
   "assets/merchant-health.js": "6 2309729ecdbb3eae",
   "assets/merchant-health.css": "5 9f00058a9dddf78f",
-  "assets/dashboard-pwa.js": "666 e896b66b93e3ed1c",
+  "assets/dashboard-pwa.js": "667 7ff2347ff61cbf51",
   "assets/dashboard-native.js": "5 52cdd8ad3877070e",
   "assets/pwa-update.js": "369 562c7104b54fb48a",
   "assets/caisse-skin.css": "12 a6298238843f7298",
@@ -1624,7 +1624,7 @@ var SUMS = {
   "assets/caisse/menu-pills.css": "2 6fcbea938a34ec02",
   "assets/pos-mobile.css": "20 5052aa0cb5ea1863",
   "assets/caisse-motion.js": "9 bc4e39b2ec83412d",
-  "assets/caisse-pwa.js": "693 a399733a10bc81e5",
+  "assets/caisse-pwa.js": "694 01164ff64b37b2c4",
   "assets/vendor/dexie.min.js": "1 2694f0f0758f6871",
   "assets/offline-db.js": "15 3455560cb7ec77b7",
   "assets/platform-kernel.js": "7 6cd6f61c374d9efd",
@@ -1743,7 +1743,7 @@ var SUMS = {
   "assets/restaurant-recipes.js": "36 bac4471adee44aea",
   "assets/menu-option-stock.js": "4 6501135912e67931",
   "assets/restaurant-units.js": "2 03a4739910a8c154",
-  "assets/employee-live.js": "703 6c99a11ee7b9f260",
+  "assets/employee-live.js": "704 479a46432e99bdb8",
   "assets/serveur/my-commission.js": "1 d8e9cb7fea38589b",
   "assets/employee-planning.js": "39 e1b72ae2e8a598aa",
   "assets/employee-trade-shell.css": "4 6bd542196b531d17",
@@ -1939,7 +1939,7 @@ var SUMS = {
   "assets/refund-split.js": "2 422d6def67a58025",
   "assets/pos-maison/inventory.js": "337 4c5595e87afdb839",
   "assets/pos-maison.js": "427 c6467d4971238846",
-  "assets/caisse-pairing.js": "101 2e87818e3bf75751",
+  "assets/caisse-pairing.js": "102 29f2d947d57b96a1",
   "assets/caisse-doctor.js": "3 7a0f2fc17092e0fd",
   "assets/pos-reprint.js": "41 f0d1cf2e696039ff",
   "assets/pressing-caisse.js": "145 449cd96a89045752",

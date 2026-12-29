@@ -21,7 +21,9 @@
  * Jamais sans pouvoir rouvrir : la caisse ne se couvre que si le code de la
  * personne en poste est connu de l'appareil, même quand tout a l'air en ligne.
  * Un Wi-Fi sans internet derrière se dit « en ligne » (Sweet Browse, 28 déc.
- * 2026) : la caisse se couvrait, puis aucun code ne passait.
+ * 2026) : la caisse se couvrait, puis aucun code ne passait. Code inconnu ici
+ * (retiré de l'équipe, pas tapé depuis trois jours) : on demande d'abord au
+ * serveur s'il répond VRAIMENT, et la caisse se couvre s'il répond.
  *
  * Script classique de la liste data-caisse-script (kiwi-caisse.html), lu par
  * till-frame.js après `typeof … === 'function'`. Le code est jugé par
@@ -108,7 +110,19 @@
       if (tillLockCovered && !tillLockPadShown()) { tillLockCover(); return 'covered'; }   // l'ouverture qui finissait en retard a caché le pavé
       const why = tillLockDecide(tillLockState());
       if (why === 'lock') tillLockCover();
+      else if (why === 'no-way-back' && Date.now() - tillLockLast >= TILL_LOCK_MS) tillLockIfAnswered();
       return why;
+    }
+    /* Une question par minute au plus, 4 s pour répondre. Une réponse, même un
+       refus, dit que le code pourra être jugé ; un silence ne couvre rien. */
+    let tillLockAsked = 0;
+    function tillLockIfAnswered() {
+      if (Date.now() - tillLockAsked < 60000) return;
+      tillLockAsked = Date.now();
+      const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 4000);
+      fetch('/api/config?merchant=' + encodeURIComponent(String(currentMerchantSlug() || '')), { cache: 'no-store', signal: stop.signal }).then((res) => {
+        if (res.status < 500 && tillLockDecide({ ...tillLockState(), canReopen: true }) === 'lock') tillLockCover();
+      }).catch(() => {}).finally(() => clearTimeout(timer));
     }
 
     ['pointerdown', 'touchstart', 'keydown', 'wheel', 'input'].forEach((ev) => {
