@@ -1056,28 +1056,28 @@
     "sha": "4b7585f3d725454b"
   },
   "assets/expenses/engine.js": {
-    "v": "13",
-    "sha": "72a7f784f5bff899"
+    "v": "14",
+    "sha": "298d620bcfcbb9d5"
   },
   "assets/expenses/index.js": {
-    "v": "34",
-    "sha": "8bf55e1e9cb963ea"
+    "v": "36",
+    "sha": "c843b3469a675e0b"
   },
   "assets/expenses/sheet.js": {
-    "v": "19",
-    "sha": "bbbcdb042feba822"
+    "v": "20",
+    "sha": "dd13fd12a27d8974"
   },
   "assets/expenses/strings.js": {
-    "v": "6",
-    "sha": "a10cd75290d6fc7b"
+    "v": "7",
+    "sha": "4734051767f6b0db"
   },
   "assets/expenses/style.js": {
     "v": "8",
     "sha": "d31952fabb27f19d"
   },
   "assets/expenses/view.js": {
-    "v": "10",
-    "sha": "644789bc5776486a"
+    "v": "12",
+    "sha": "c524117209ea03af"
   },
   "assets/features.js": {
     "v": "38",
@@ -2292,8 +2292,8 @@
     "sha": "05ea086287b95af9"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "243",
-    "sha": "942212ac3857d2a8"
+    "v": "245",
+    "sha": "9c0d806689ac7162"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "786",

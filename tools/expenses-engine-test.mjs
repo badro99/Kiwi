@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {
   parseAmount, completionId, nextStamp,
   CATEGORIES, classifyReason, isBankDeposit, notAnExpense, uncountedCashOuts, normalize, mergeDocs,
-  cashOutRows, monthView, toCsv, docPrefill, docDuplicate,
+  cashOutRows, monthView, keptCents, toCsv, docPrefill, docDuplicate,
 } from '../assets/expenses/engine.js';
 
 let n = 0;
@@ -42,6 +42,15 @@ const floatEv = { id: 'f1', event_type: 'movement', movement_kind: 'out', moveme
 assert.deepEqual(cashOutRows([floatEv], []), []);
 assert.deepEqual(uncountedCashOuts([floatEv]).map((r) => [r.id, r.kind, r.amountCents]), [['f1', 'float', 13900]]);
 ok('till corrections and float moves are shown apart, never counted as spending');
+
+/* « Il vous reste » : la marge du rapport (marchandise, emballages et commissions
+   déjà retirés) moins loyer, salaires et dépenses. */
+assert.equal(keptCents({ totals: { cur: { net: 100000, margin: 60000 } }, money: { expensesTotal: 45000, expenses: [] } }), 15000);
+assert.equal(keptCents({ totals: { cur: { net: 100000, margin: 60000, packaging: 3000 } }, money: { expensesTotal: 45000, expenses: [{ cat: 'packaging', cents: 5000 }, { cat: 'rent', cents: 40000 }] } }), 20000);
+assert.equal(keptCents({ totals: { cur: { net: 100000, margin: 10000 } }, money: { expensesTotal: 45000 } }), -35000);
+assert.equal(keptCents({ totals: { cur: { net: 100000, margin: null } }, money: { expensesTotal: 45000 } }), null);
+assert.equal(keptCents(null), null);
+ok('what is left takes out goods, rent, wages and expenses');
 
 /* excludesBankDeposit */
 assert.equal(isBankDeposit('Dépôt banque'), true);

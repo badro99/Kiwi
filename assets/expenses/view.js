@@ -3,7 +3,7 @@
  * stockage, aucun réseau. Tout texte du commerçant (fournisseur, note, motif de
  * caisse) passe par esc(). Les chiffres portent data-cents : la vérité du
  * montant, lisible par les tests et par un lecteur d'écran via aria-label. */
-import { tr, lang } from './strings.js?v=6';
+import { tr, lang } from './strings.js?v=7';
 
 export const CAT_ICON = {
   meat: 'kebab_dining', produce: 'eco', grocery: 'local_grocery_store', drinks: 'local_drink',
@@ -101,13 +101,13 @@ function barHtml(m) {
 }
 
 function figuresHtml(v) {
-  const over = v.outCents > v.inCents;
+  const k = v.keep || { cents: v.leftCents, note: '' }, over = k.cents != null && k.cents < 0;
   const top = v.byCategory[0];
   const unit = `<span class="u">${esc(tr('cur'))}</span>`;
-  const share = v.inCents <= 0 ? esc(tr('insightNoIn')) : esc(tr('insightShare', { pct: Math.round((v.outCents / v.inCents) * 100) }));
+  const share = v.inCents <= 0 ? esc(tr('insightNoIn')) : k.note ? esc(tr(k.note)) : '';
   const where = top && v.outCents > 0 ? tr('insightTop', { cat: esc(catLabel(top.category)), pct: Math.round((top.cents / v.outCents) * 100) }) : '';
   return `<div class="kx-kpi-strip cols-3" data-zone="figures">
-    <div class="kx-kpi${over ? ' warn' : ''}"><div class="l">${esc(tr('left'))}</div><div class="v" data-xp="left" data-cents="${v.leftCents}">${money(v.leftCents)}${unit}</div><div class="d">${over && v.inCents > 0 ? esc(tr('overspent')) : share}</div></div>
+    <div class="kx-kpi${over ? ' warn' : ''}"><div class="l">${esc(tr(over ? 'short' : 'left'))}</div><div class="v" data-xp="left" data-cents="${k.cents == null ? '' : k.cents}">${k.cents == null ? '…' : money(Math.abs(k.cents)) + unit}</div><div class="d">${share}</div></div>
     <div class="kx-kpi"><div class="l">${esc(tr('in'))}</div><div class="v" data-xp="in" data-cents="${v.inCents}">${money(v.inCents)}${unit}</div></div>
     <div class="kx-kpi"><div class="l">${esc(tr('out'))}</div><div class="v" data-xp="out" data-cents="${v.outCents}">${money(v.outCents)}${unit}</div><div class="d">${where}</div></div>
   </div>`;

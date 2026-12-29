@@ -116,7 +116,7 @@ const PNG_FILE = path.join(T.resultsDir, 'ticket.png');
 fs.mkdirSync(T.resultsDir, { recursive: true });
 fs.writeFileSync(PNG_FILE, png());
 
-async function bench(t, { cashOuts = [], salesDays = [], ocr = null, summaryDelay = 0, staff = [] } = {}) {
+async function bench(t, { cashOuts = [], salesDays = [], ocr = null, summaryDelay = 0, staff = [], report = null } = {}) {
   const ctx = await browser.createBrowserContext();
   t.defer(() => ctx.close());
   const page = t.watch(await ctx.newPage());
@@ -130,6 +130,7 @@ async function bench(t, { cashOuts = [], salesDays = [], ocr = null, summaryDela
     if (u.startsWith(base + '/api/')) {
       page.calls.push({ url: u, method: r.method(), body: r.postData() || '' });
       if (u.includes('/api/expenses/summary')) return void setTimeout(() => r.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, month: MONTH, zone: 'Africa/Casablanca', cutoff: 5, salesDays, cashOuts, staff }) }), summaryDelay);
+      if (report && u.includes('/api/reports?')) return r.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(report) });
       if (u.includes('/api/ai/expense-ocr')) return ocr ? r.respond(ocr) : r.respond({ status: 503, contentType: 'application/json', body: '{"error":"offline"}' });
       if (u.includes('/api/expenses/receipt')) return r.respond({ status: 200, contentType: 'application/json', body: '{"ok":true,"key":"private/expenses/pasta-bench/x.jpg"}' });
       return r.respond({ status: 404, contentType: 'application/json', body: '{}' });
@@ -168,6 +169,18 @@ await T.run('opensWithHistory · les retraits de caisse arrivent classés, le d�
   const text = await page.$eval('.xp', (el) => el.textContent);
   assert.match(text, /banque/i, 'the deposit is named, as not counted');
   assert.equal(page.calls.filter((c) => c.url.includes('/api/expenses/summary') && c.url.includes('merchant=pasta-bench') && c.url.includes('month=' + MONTH)).length >= 1, true);
+  assert.deepEqual(page.errors, []);
+});
+
+await T.run('left · « Il vous reste » retire la marchandise, le loyer et les salaires', async (t) => {
+  const page = await bench(t, {
+    salesDays: [{ day: D1, salesCents: 500000 }],
+    report: { ok: true, totals: { cur: { net: 500000, margin: 300000 } }, money: { expensesTotal: 180000, fixed: 120000, staff: 60000, expenses: [] } },
+  });
+  await page.waitForFunction(() => document.querySelector('[data-xp="left"]')?.getAttribute('data-cents') === '120000', { timeout: 8000 });
+  assert.match(await page.$eval('[data-zone="figures"]', (el) => el.textContent), /Une fois tout payé/);
+  const call = page.calls.find((c) => c.url.includes('/api/reports?'));
+  assert.ok(call.url.includes('report=summary') && call.url.includes('from=' + MONTH + '-01'), call.url);
   assert.deepEqual(page.errors, []);
 });
 
