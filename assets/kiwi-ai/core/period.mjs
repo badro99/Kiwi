@@ -58,6 +58,10 @@ function read(text, today, { ramadan = RAMADAN, whole = false, begin = null } = 
   }
   /* « les week-ends » : les samedis et les dimanches des dernières semaines */
   if ((x = /^last_(\d{1,2})_weekends$/.exec(s))) { const n = Math.max(1, Math.min(12, +x[1])), sat = add(monday(today), -2), out = []; for (let i = n - 1; i >= 0; i--) out.push(add(sat, -7 * i), add(sat, 1 - 7 * i)); return P(out[0], out[out.length - 1], s, out); }
+  /* « 2026-11:saturdays » : les samedis de novembre ; « this_year:weekends » */
+  if ((x = /^([^:]+):(sunday|monday|tuesday|wednesday|thursday|friday|saturday|weekend)s$/.exec(s))) {
+    const p = read(x[1], today, { ramadan, begin }), w = WD.indexOf(x[2]), far = add(today, -1400), out = p && !p.days ? list(p.from < far ? far : p.from, p.to).filter((d) => (w < 0 ? dow(d) % 6 === 0 : dow(d) === w)) : []; return out.length ? { ...P(out[0], out[out.length - 1], s, out.length > 1 ? out : undefined), within: p } : null;
+  }
   const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(at(d)) && iso(at(d)) === d;
   if ((x = /^(\d{4})-?q([1-4])$/.exec(s))) return P(...clip(quarter(+x[1], +x[2])));
   if (/^\d{4}$/.test(s)) return P(...clip([s + '-01-01', s + '-12-31']));
@@ -72,6 +76,8 @@ function read(text, today, { ramadan = RAMADAN, whole = false, begin = null } = 
   return null;
 }
 
+/* « mon meilleur samedi depuis l'ouverture » : les samedis d'avant la première vente ne comptent pas. */
+export const opened = (p, first) => { if (!p.within || !p.days || !first || p.from >= first) return p; const days = p.days.filter((d) => d >= first); return days.length > 1 ? { ...p, days, from: days[0] } : p; };
 /* Combien de mois dans une période : des mois entiers se comptent un par un, le reste au jour près. */
 export const monthsIn = (from, to) => (from.endsWith('-01') && monthEnd(to.slice(0, 7)) === to ? new Set(list(from, to).map((d) => d.slice(0, 7))).size : list(from, to).length / 30.4);
 /* La période juste avant, de même longueur et du même genre : le mois d'avant pour un mois,
@@ -89,6 +95,8 @@ export function against(p, today, kind = 'previous') {
     const back = (d) => { const v = +d.slice(0, 4) - 1 + d.slice(4); return v.endsWith('02-29') ? v.slice(0, 8) + '28' : v; };
     return P(back(p.from), whole && p.to === monthEnd(p.to.slice(0, 7)) ? monthEnd(back(p.from).slice(0, 7)) : back(p.to));
   }
+  /* les week-ends d'un mois : autant de semaines en arrière */
+  if (p.days && p.within && /:weekends$/.test(p.key || '')) { const w = new Set(p.days.map((d) => monday(d))).size, D = p.days.map((d) => add(d, -7 * w)); return { ...P(D[0], D[D.length - 1], D), weeks: w }; }
   if (p.days) { const back7 = -7 * (/_weekends$/.test(p.key || '') ? p.days.length / 2 : p.days.length), D = p.days.map((d) => add(d, back7)); return P(D[0], D[D.length - 1], D); }
   if (whole) { const k = addMonth(p.from.slice(0, 7), -1), end = monthEnd(k); return P(k + '-01', p.to === monthEnd(p.to.slice(0, 7)) || +p.to.slice(8) > +end.slice(8) ? end : k + p.to.slice(7)); }
   if (few) return P(add(p.from, -7), add(p.to, -7));
@@ -125,10 +133,19 @@ function weekly(days, today, lang) {
   const many = n === 2 ? `يومي ${bare}` : n > 10 ? `${n} يوم ${bare}` : `${n} أيام ${bare}`;
   return next ? `${many} القادمة` : old ? `أيام ${x} الـ${n} التي قبلها` : `آخر ${many}`;
 }
+/* « les 4 samedis de novembre 2026 », « les 51 dimanches de 2026 ». */
+function those(p, today, lang) {
+  const pairs = /:weekends$/.test(p.key || ''), n = pairs ? new Set(p.days.map((d) => monday(d))).size : p.days.length, x = DAYS[lang][dow(p.days[0])], In = p.within.key === 'all' ? null : periodName(p.within, today, lang);
+  if (lang === 'fr') return `les ${n} ${pairs ? 'week-end' : x}s ${!In ? 'depuis l’ouverture' : /^du /.test(In) ? In : /trimestre/.test(In) ? 'du ' + In : (/^[aeého]/i.test(In) ? 'd’' : 'de ') + In}`;
+  if (lang === 'en') return `the ${n} ${pairs ? 'weekend' : x}s ${!In ? 'since you opened' : / to /.test(In) ? 'from ' + In : 'of ' + In}`;
+  return `${pairs ? 'نهايات الأسبوع' : 'أيام ' + x} الـ${n} ${In ? 'من ' + In : 'منذ الافتتاح'}`;
+}
 export function periodName(p, today, lang = 'fr') {
   const Y = p.from.slice(0, 4) !== today.slice(0, 4), one = p.from === p.to;
   const W = { fr: ['aujourd’hui', 'hier', 'demain', 'du', 'au', 'jusqu’à aujourd’hui', 'trimestre'], en: ['today', 'yesterday', 'tomorrow', 'from', 'to', 'so far', 'quarter'], ar: ['اليوم', 'أمس', 'غداً', 'من', 'إلى', 'إلى اليوم', 'الفصل'] }[lang];
   if (p.key === 'all') return { fr: 'depuis le ', en: 'since ', ar: 'منذ ' }[lang] + dayName(p.from, lang, { week: false, year: true });
+  if (p.days && p.within) return those(p, today, lang);
+  if (p.days && p.weeks) return { fr: `les ${p.weeks} week-ends d’avant`, en: `the ${p.weeks} weekends before`, ar: `نهايات الأسبوع الـ${p.weeks} التي قبلها` }[lang];
   if (p.days) return weekly(p.days, today, lang) || p.days.map((d) => dayName(d, lang, { week: false })).join(', ');
   if (one) return p.from === today ? W[0] : p.from === add(today, -1) ? W[1] : p.from === add(today, 1) ? W[2] : dayName(p.from, lang, { year: Y });
   const m = p.from.slice(0, 7);

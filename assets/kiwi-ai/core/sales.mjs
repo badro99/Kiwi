@@ -2,7 +2,7 @@
  *
  * Chaque recherche rend { facts, card } : `facts` est ce que le modèle lit (peu de mots, des
  * montants en dirhams déjà calculés), `card` ce que l'écran dessine. Le modèle n'additionne rien. */
-import { period, against, evenly, periodName, list, dow, span, add, DAYS, monthEnd, monthsIn } from './period.mjs';
+import { period, opened, against, evenly, periodName, list, dow, span, add, DAYS, monthEnd, monthsIn } from './period.mjs';
 import { alike, fold, folk, kin, match } from './match.mjs';
 import { houses } from './house.mjs';
 import { hoursName, hoursOf, later, within } from './clock.mjs';
@@ -80,7 +80,7 @@ const BY = { day: 1, week: 1, month: 1, hour: 1, weekday: 1, item: 1, category: 
 export async function sales(shop, a, lang = 'fr') {
   /* « Glovo, ça représente combien ? » : sa part, donc à côté des autres. « Karim, par vendeur » : Karim. */
   let part = null; if (a.by === 'channel' && a.channel && !a.item && !a.category) { part = a.channel; a = { ...a, channel: undefined }; } if (a.by === 'seller' && a.seller) a = { ...a, by: undefined };
-  const per = PER[a.per] ? a.per : null, p0 = readPeriod(shop, a.period || PER[per]), p = per ? finished(shop, p0) : p0, first = await known(shop, p), facts = { period: { from: p.from, to: p.to, name: periodName(p, shop.today, lang), in_progress: p.live || undefined } };
+  const per = PER[a.per] ? a.per : null, p0 = readPeriod(shop, a.period || PER[per]), p1 = per ? finished(shop, p0) : p0, first = await known(shop, p1), p = opened(p1, first), facts = { period: { from: p.from, to: p.to, name: periodName(p, shop.today, lang), in_progress: p.live || undefined } };
   const filter = {}; let item = null, cat = null, who = null;
   /* « hier soir », « entre 12 h et 15 h » : les mêmes comptes, sur ces heures-là seulement, des deux côtés de la comparaison. */
   const H = hoursOf(a.hours), at = H && within(H, shop.cutoff), when = (rows) => (at ? rows.filter((r) => at(r.hour)) : rows);
@@ -158,7 +158,7 @@ export async function sales(shop, a, lang = 'fr') {
     const L = group(when((await shop.lines({ from: p.from, to: p.to, by: by === 'item' ? 'item' : 'cat', time: !!(p.days || at), filter })).filter((l) => (!p.days || p.days.includes(l.day)) && (!among || inside(l))))).filter((x) => x.net > 0), all = among ? L.reduce((s, x) => s + x.net, 0) : T;
     const W = new Map(group(whole && !p.days ? when(await shop.lines({ from: cmp.from, to: cmp.to, by: by === 'item' ? 'item' : 'cat', time: !!at, filter })) : []).map((x) => [x.k, x])), k = a.order === 'worst' ? 1 : a.order === 'least' ? 'l' : a.order === 'quantity' ? 'q' : a.order === 'margin' ? 'm' : a.order === 'low_margin' ? 'r' : 'net';
     /* « les meilleurs desserts, sans le cheesecake » : la liste, moins lui. */
-    if (a.except) { const off = String(a.except).split(',').flatMap((w) => match(w, L.map((x) => x.k || ''))); if (off.length) { const kept = L.filter((x) => !off.includes(x.k)); L.splice(0, L.length, ...kept); facts.without = [...new Set(off)]; } }
+    if (a.except) { const cats = by === 'item' ? [...new Set(L.map((x) => x.cat).filter(Boolean))] : [], off = String(a.except).split(',').flatMap((w) => { const g = cats.filter((x) => fold(x) === fold(w)); return g.length ? g : match(w, L.map((x) => x.k || '')); }); if (off.length) { const kept = L.filter((x) => !off.includes(x.k) && !(cats.includes(x.cat) && off.includes(x.cat))); L.splice(0, L.length, ...kept); facts.without = [...new Set(off)]; } }
     for (const x of L) x.m = x.costed ? left(x, by === 'item' ? x.cat : x.k) : 0; facts.items_sold = pcs(tot(L));
     /* La marge la plus faible, en part du prix sans TVA ; un article vendu deux fois, ou sans coût connu, ne dit rien. */
     if (k === 'r') { for (const x of L) x.r = x.m + x.cost > 0 ? r1(x.m / (x.m + x.cost) * 100) : null; const K = L.filter((x) => x.costed > 0 && x.r != null), many = K.filter((x) => x.q >= 5); L.splice(0, L.length, ...(many.length ? many : K)); }
@@ -181,7 +181,7 @@ export async function sales(shop, a, lang = 'fr') {
     const label = (k) => (by === 'weekday' ? DAYS[lang][k] : by === 'hour' ? k + 'h' : k), order = by === 'hour' ? (k) => (k - shop.cutoff + 24) % 24 : by === 'weekday' ? (k) => (k + 6) % 7 : (k) => k;
     let out = [...m].map(([k, x]) => ({ k, name: label(k), amount: mad(net(x)), tickets: x.n, ...(by === 'weekday' ? { average_per_day: mad(net(x) / (nOf(k) || 1)) } : {}) })).filter((x) => by !== 'weekday' || x.tickets).sort((x, y) => (order(x.k) < order(y.k) ? -1 : 1));   // un dimanche fermé où l'on n'a fait que rembourser n'est pas un jour de vente
     const rank = [...out].sort((/** @type {any} */ x, /** @type {any} */ y) => (by === 'weekday' ? y.average_per_day - x.average_per_day : y.amount - x.amount));
-    if (rank.length > 1) { facts.best = { ...strip(rank[0]) }; const low = rank.filter((x) => x.k !== now && !(by === 'day' && !x.tickets)); if (low.length > 1) facts.weakest = { ...strip(low[low.length - 1]) }; if (by === 'day') { facts.best.weekday = DAYS[lang][dow(rank[0].k)]; if (full.length > 2) facts.average_per_open_day = mad(full.reduce((s, d) => s + net(byDay.get(d)), 0) / full.length); } }
+    if (rank.length > 1) { facts.best = { ...strip(rank[0]) }; const low = rank.filter((x) => x.k !== now && !(by === 'day' && !x.tickets)); if (low.length > 1) facts.weakest = { ...strip(low[low.length - 1]) }; if (by === 'day') { for (const x of [facts.best, facts.weakest]) if (x && /^\d{4}-/.test(x.name) && x.name.slice(0, 4) !== shop.today.slice(0, 4)) x.year = x.name.slice(0, 4); facts.best.weekday = DAYS[lang][dow(rank[0].k)]; if (full.length > 2) facts.average_per_open_day = mad(full.reduce((s, d) => s + net(byDay.get(d)), 0) / full.length); } }
     if (by === 'hour') facts.open_days = open.length;
     if (out.length <= 14 || by === 'hour' || by === 'month') facts[by === 'day' ? 'days' : by + 's'] = out.map((x) => ({ ...strip(x), ...(by === 'day' ? { weekday: DAYS[lang][dow(x.k)] } : {}) }));
     card.series = (by === 'day' ? days.map((d) => ({ d, v: byDay.has(d) ? mad(net(byDay.get(d))) : 0 })) : out.map((x) => ({ l: x.name, v: by === 'weekday' ? x.average_per_day : x.amount }))); card.seriesBy = by;

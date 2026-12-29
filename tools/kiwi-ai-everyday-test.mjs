@@ -30,6 +30,10 @@ await test('la réponse dit ce qui a été écarté, compté ou introuvable', ()
     ['la boisson la moins rentable', /dans Boissons, la marge la plus faible/], ['qui vend le plus de desserts', /Youssef Amrani/], ['top 3 plats hier', /Tajine poulet citron.*Tajine bœuf pruneaux.*Brochettes de poulet \(520 MAD\)\./], ['machi lyoum, lbare7 ch7al b3na', /^Lbare7/],
     ['ventes ht ce mois', /hors taxe.*153 504 MAD.*168 854 MAD.*15 350 MAD de TVA/], ['bénéfice novembre vs octobre', /^\*\*40 768 MAD de moins\*\*/], ['resultat provisoire decembre || et net sans tva', /déjà sans TVA/], ['la plus grosse facture à payer', /plus grosse facture à payer/],
     ['quel poste me coûte le plus', /plus gros poste : \*\*viande et volaille/], ['bénéfice estimé en décembre', /À ce rythme, vous finirez le mois/], ['combien il reste de l\'abaya nour par taille', /Abaya Nour/],
+    ['ventes des samedis en novembre', /4 samedis de novembre 2026/], ['ventes des week-ends en novembre', /les 5 week-ends d’avant/], ['mon meilleur samedi depuis l\'ouverture', /samedi 20 décembre 2025/], ['quel client est venu le plus en novembre', /vient le plus \(novembre 2026\).*visites/],
+    ['set a reminder to call froid service maroc before 4pm about the freezer seal', /Thursday \*\*24 December/], ['rappelle-moi lundi matin', /Que dois-je retenir/],
+    ['qui encaisse le plus entre nadia et salma ce mois', /^\*\*Salma Idrissi\*\* a vendu le plus/], ['augmente le prix de la pastilla', /À quel prix/], ['quel est le plat le plus commandé le soir ce mois', /hors boissons.*Tajine poulet citron/], ['top 5 articles ce mois sans les boissons', /hors boissons, le premier/],
+    ['on a atteint l\'objectif du jour ?', /^Pas encore : pour aujourd’hui il faut \*\*8 650 MAD/], ['how did last saturday compare to the saturday before', /116\.6% more\*\* than on Saturday 12 December/],
   ]) { assert.ok(said.has(q), `absente du carnet : ${q}`); assert.match(said.get(q), re, q); }
 });
 done();

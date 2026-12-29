@@ -9,8 +9,16 @@ import { tokens } from './names.mjs';
 import { FILLER } from './words.mjs';
 
 const BEFOREDAY = /(?:^|\s)(?:avant|before|9bel|9bal|qbel|qbl|9bl|قبل)\s+(?!\d{1,2}\s?(?:h|am|pm|:|heures?|o['’]?clock)|midi|noon|(?:ال)?(?:ظهر|فجر|عصر|مغرب|عشاء))(\S+)/iu;
+/* « avant mardi », « before the 10th » : un jour. « before bank », « avant la livraison » : pas un jour, la date dite reste la date. */
+const ADAY = /^(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|(?:mon|tues|wednes|thurs|fri|satur|sun)day|demain|tomorrow|ghd+a|ghedda|week-?end|\d{1,2}(?!\s?(?:h|am|pm|:))|1er|janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre|(?:jan|feb|apr|jun|jul|aug|sep|oct|nov|dec)\w*|march|may|next|(?:n?har )?(?:l|el|ej|lj)?-?(?:7ed+|tnin|tlat\w*|a?rbe?3a?|khmis|jj?e?m3a|sebt|sbt)|غد[اًا]*|(?:ال)?(?:أحد|احد|اثنين|إثنين|تنين|ثلاثاء|تلات|أربعاء|اربعاء|ربعاء|خميس|جمعة|سبت)|يوم|نهار)(?![\p{L}\d])/iu;
+const LITTLE = /^(?:le|la|l['’]|les|the|end of|la fin|fin|nhar|el|l)\s*(?:de la|de|du|of the|of)?\s*/iu, THEEND = /^(?:la )?(?:fin|end)/iu;
 export function ahead(raw, P, today) {
-  if (!BEFOREDAY.test(String(raw))) return null; const p = P && !/^this_|^last_/.test(P) ? period(P, today) : null; if (!p || p.from <= today) return null; return { day: add(p.from, -1) < today ? today : add(p.from, -1) };
+  const at = BEFOREDAY.exec(String(raw)); if (!at) return null; const next = String(raw).slice(at.index + at[0].length - at[1].length); if (!ADAY.test(next) && !ADAY.test(next.replace(LITTLE, '')) && !THEEND.test(next)) return null; const p = P && !/^this_|^last_/.test(P) ? period(P, today) : null; if (!p || p.from <= today) return null; return { day: add(p.from, -1) < today ? today : add(p.from, -1) };
+}
+/* « before 4pm », « à 18h » sans jour, et l'heure n'est pas passée : aujourd'hui, pas demain. « à 5h », dit en journée : 17 h. */
+export function tonight(raw, W) {
+  const m = /(?<![\d/.,])(\d{1,2})\s?(?:(h|:)\s?(\d{2})?|(am|pm)|o['’]?clock)(?![\p{L}\d])/iu.exec(String(raw)), n = m && +m[1]; if (!m || n > 23 || W.hour == null || /\d\s?(?:dh|mad|درهم)/iu.test(m[0])) return undefined;
+  const h = m[4] ? (/pm/i.test(m[4]) ? (n % 12) + 12 : n % 12) : n > 0 && n < 6 ? n + 12 : n; return h > W.hour ? 'today' : undefined;
 }
 /* « a 9h plutôt », « non mardi », « اجعل التذكير الساعة العاشرة » : rien d'autre dans la phrase qu'une date, une heure et ces mots-là. */
 const TURN = new Set(('non no nn pardon plutot mieux rather instead better actually finalement en fait make it set move change mets met mettez decale decaler repousse repousser avance le la les l un pour a at to on by du matin soir morning evening afternoon apres midi aprem jour day heure heures h am pm rappel rappels reminder tnbih dir dirha dirou khelliha khellih bdel beddel beddelha f fl m3a sba7 l3chiya lla la machi ghir ma3a '

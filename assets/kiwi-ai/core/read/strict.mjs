@@ -75,7 +75,7 @@ export function strict(r, c, prev) {
   if (k.name === 'shop_info' && a.what === 'hours' && WHO.test(s)) return 'who';
   if (k.name === 'sales' && WHO.test(s) && !arg('seller') && a.by !== 'seller' && !has('client')) return 'who';
   /* « le jeudi », « les week-ends » : ces jours-là, pas tous */
-  if (/^last_\d+_\w+days$/.test(c.P || '') && a.by !== 'weekday' && !values(calls.map((x) => x.args)).includes(c.P)) return 'days';
+  if (/^last_\d+_\w+days$/.test(c.P || '') && a.by !== 'weekday' && !values(calls.map((x) => x.args)).includes(c.P) && !values(calls.map((x) => x.args)).some((v) => String(v).endsWith(':' + c.P.replace(/^last_\d+_/, '')))) return 'days';
   /* « annulés par Yusuf », « chaimae sales yesterday » : un prénom que Kiwi ne connaît pas, et une réponse sur toute la boutique. */
   const odd = [...new Set(r.odd || [])].filter((w) => w.length > 2), any = NAMED.some((x) => arg(x));
   if (one && !any && /^(?:sales|expenses|cancellations|why_changed|margin_trend|team|customers|profit)$/.test(k.name) && odd.some((w) => s.includes(` par ${w} `) || s.includes(` by ${w} `) && !/^(?:money|amount|value|spend|number|size|weight)/.test(w) || s.startsWith(` ${w} sales `) || s.startsWith(` ${w} s sales `) || s.startsWith(` ventes ${w} `) || s.startsWith(` ventes de ${w} `))) return 'stranger';
