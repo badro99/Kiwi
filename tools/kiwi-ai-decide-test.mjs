@@ -170,7 +170,7 @@ await test('une question courte garde sa langue au milieu d’une conversation, 
   const kin = (a, b) => a === b || [a, b].every((x) => x === 'ar' || x === 'dj'), lost = [];
   for (const [l, q] of book.plain) if (l) for (const p of LANGS) { const got = understand(q, card, prev[p], { screen: 'fr' }).lang; if (!kin(got, l)) lost.push(`${p} → ${l} : ${got} · ${q}`); }
   assert.deepEqual(lost, []);
-  for (const [p, q, want] of [['fr', 'kifach nbi3 kter?', 'az'], ['ar', 'واش نسد بكري؟', 'dj'], ['fr', 'why?', 'en'], ['az', 'et hier ?', 'az'], ['az', 'merci', 'az'], ['en', 'latte?', 'en'], ['fr', 'w lbare7?', 'fr'], ['dj', 'والبارح؟', 'dj']]) assert.equal(understand(q, card, prev[p], { screen: 'fr' }).lang, want, `${p} → ${q}`);
+  for (const [p, q, want] of [['fr', 'kifach nbi3 kter?', 'az'], ['ar', 'واش نسد بكري؟', 'dj'], ['fr', 'why?', 'en'], ['az', 'et hier ?', 'az'], ['az', 'merci', 'az'], ['en', 'latte?', 'en'], ['fr', 'w lbare7?', 'fr'], ['dj', 'والبارح؟', 'dj'], ['ar', '10%', 'ar'], ['dj', '300 dh', 'dj'], ['az', '5 %', 'az'], ['en', '2000', 'en'], ['fr', '21h ?', 'fr']]) assert.equal(understand(q, card, prev[p], { screen: 'fr' }).lang, want, `${p} → ${q}`);
 });
 /* Le conseil parlait d'un prix à revoir, et la fiche dessous de la TVA à payer. */
 await test('« comment vendre plus ? » : la fiche montre les points du texte, et la liste du jour reste entière', async () => {

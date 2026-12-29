@@ -40,6 +40,8 @@ export function tongue(s, screen = 'fr') {
 /* Une question courte suit la langue de la conversation (« et hier ? »), sauf si son mot de question dit la sienne :
    « kifach nbi3 kter? » après une réponse en français se répond en darija. */
 const ASKS = { fr: /(?:^| )(?:comment|combien|pourquoi|quand|quel(?:le)?s?|qui|est ce|dois je|puis je)(?= |$|\?)/, en: /(?:^| )(?:how|what|why|when|which|who|where|should|can|is|are|am|do|does|did)(?= |$|\?)/, az: /(?:^| )(?:wa?ch|wa?sh|kifa(?:ch|sh)|kif|ch7al|chhal|bch7al|3la(?:ch|sh)|fin|fo9a(?:ch|sh)|fuqach|imta|chkoun|chkon|chno|chnou|achno|ach)(?= |$|\?)/, dj: /(?:^| )(?:واش|كيفاش|شحال|بشحال|علاش|فين|فوقاش|وقتاش|شكون|شنو|اشنو)(?= |$|؟|\?)/, ar: /(?:^| )(?:هل|كم|بكم|كيف|لماذا|متي|ماذا|اين)(?= |$|؟|\?)/ };
+/* « 10 % », « 300 dh » : un nombre n'a pas de langue, il garde celle de la conversation. */
+export const mute = (s) => /\d/.test(s) && !/[a-z\u0621-\u064a]/.test(s.replace(/(?<![a-z])(?:dhs?|mad|h|kg|g|l|cl)(?![a-z])/g, ''));
 export const speaks = (s, lang) => !!ASKS[lang] && ASKS[lang].test(s);
 
 /* Un nombre écrit en lettres, de un à trente. */
