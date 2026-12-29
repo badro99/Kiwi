@@ -21,12 +21,13 @@ html[data-sky] #kw-main>.status-bar{position:relative;z-index:2;background:none;
 
 /* menu */
 html[data-sky] body.design-vexel[data-vexel-mode] .sidebar nav{position:relative;gap:1px}
-html[data-sky] body.design-vexel[data-vexel-mode] .sidebar nav a{position:relative;z-index:1;min-height:40px;height:40px;margin:0;padding:0 12px;border:0;border-radius:13px;background:none;box-shadow:none;color:var(--sk-fg);font-size:14px;font-weight:500;letter-spacing:-.012em;transition:color .2s,background-color .15s}
+html[data-sky] body.design-vexel[data-vexel-mode] .sidebar nav a{position:relative;z-index:1;min-height:40px;height:40px;margin:0;padding:0 12px;border:0;border-radius:13px;background:none;box-shadow:none;color:var(--sk-fg);font-size:14px;font-weight:500;letter-spacing:-.012em;transition:background-color .15s}
 html[data-sky] body.design-vexel[data-vexel-mode] .sidebar nav a:not(.active):hover{background:var(--sk-hov)}
 html[data-sky] body.design-vexel[data-vexel-mode] .sidebar nav a.active{color:var(--sk-oni);font-weight:600}
 html[data-sky] body.design-vexel[data-vexel-mode] .sidebar nav a::before,html[data-sky] body.design-vexel[data-vexel-mode] .sidebar nav a::after{display:none}
 html[data-sky] body.design-vexel[data-vexel-mode] .sidebar nav a svg{color:inherit;fill:currentColor;opacity:1}
 html[data-sky] body.design-vexel[data-vexel-mode] .sidebar nav a .count, html[data-sky] body.design-vexel[data-vexel-mode] .sidebar nav a .tag{margin-inline-start:auto;padding:2px 8px;border:0;border-radius:99px;background:var(--sk-hov);color:inherit;font:600 11px/1.45 var(--sans,'Inter Tight',sans-serif);letter-spacing:0;box-shadow:none}
+.sk-nt{position:absolute;inset:0;z-index:2;background:var(--sk-on);pointer-events:none}html[data-sky] body.design-vexel[data-vexel-mode] .sidebar nav.sk-gl a.active{color:var(--sk-fg)}html[data-sky] body.design-vexel[data-vexel-mode] .sidebar nav .sk-nt a:not(._){position:absolute;inset-inline:0;background:none;color:var(--sk-oni)}
 .sk-nav{position:absolute;inset-inline:0;top:0;height:40px;border-radius:13px;background:var(--sk-on);transition:background-color .7s;will-change:transform}
 html[data-sky] body.design-vexel[data-vexel-mode] .sidebar .sect{padding:14px 12px 6px;color:var(--sk-fg2);font:500 12px/1.4 'Inter Tight',sans-serif;letter-spacing:0;text-transform:none}
 html[data-sky] body.design-vexel[data-vexel-mode] .sidebar .loc-switch{border:0;border-radius:18px;background:var(--sk-gls);box-shadow:none;color:var(--sk-fg);transition:background-color .2s}html[data-sky] body.design-vexel[data-vexel-mode] .sidebar .loc-switch:hover{background:var(--sk-glh)}html[data-sky] body.design-vexel[data-vexel-mode] .sidebar .loc-switch::before,html[data-sky] body.design-vexel[data-vexel-mode] .sidebar .loc-switch::after{display:none}
@@ -51,6 +52,8 @@ html[data-sky][data-sk-solid] body.design-vexel[data-vexel-mode] .topbar{--sk-fg
 /* ── the sky part of the page: it stays, the sheet slides over it ── */
 html[data-sky] #kw-main .dash-standard{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:36px;padding:0 44px 90px;color:var(--sh-fg)}
 html[data-sky] #kw-main .dash-standard::before{content:"";position:absolute;z-index:1;inset:var(--sk-fl) 0 0;border-radius:40px;background:var(--sh)}
+/* the old entrance stayed pinned on these for good, and held back every fade of ours; the old light drifted on under the sky, unseen */
+html[data-sky] .dash-standard.dash-standard>.sk-top,html[data-sky] .dash-standard.dash-standard>.sk-rule,html[data-sky] .dash-standard.dash-standard>.ns{animation:none}html[data-sky] body.design-vexel.design-vexel::before{display:none}
 .sk-top{position:sticky;top:var(--sk-bar);z-index:0;grid-column:1/-1;grid-row:1;height:var(--sk-fl);margin:0 -44px;padding:18px 30px 0 26px;display:flex;flex-direction:column;color:var(--sk-fg);transition:color .7s;container-type:inline-size;opacity:0}.sk-ready .sk-top{opacity:1}
 .sk-r{position:relative;z-index:3;display:flex;align-items:center;gap:12px;min-width:0}.sk-r2{z-index:2}.sk-sp{flex:1}
 .sk-top .sk-t{margin:0;color:inherit;font:600 20px/1.2 'Inter Tight',sans-serif;letter-spacing:-.025em;white-space:nowrap}

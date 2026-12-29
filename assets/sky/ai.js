@@ -8,6 +8,8 @@
  *            itself, media="not all") and laid over the assistant's sheet inside its shadow root.
  * mood()   : where the question bar stands and whether the white sheet is up, read from what the assistant
  *            shows; whatever has moved glides from where it was. Only transforms and opacity ever move.
+ * turn()   : from one page to the next. There is one white sheet and one question bar: they travel together,
+ *            the page that leaves keeps its shape until it is gone, and its words are out before the new ones come.
  * In the sample shop, where the real door stays shut (assets/kiwi-ai/host.js › can), start() opens the same
  * assistant and lends it the sample tickets (assets/sky/ai-shop.js). A real shop never passes here. */
 window.KiwiSkyAI = (function () {
@@ -25,35 +27,55 @@ window.KiwiSkyAI = (function () {
 
   /* ── where everything stands ── */
   const known = new WeakMap(), page = (el) => el.view.querySelector(':scope > :not(.passing)');
+  const MOVE = 620, runs = new WeakMap(), white = (P) => P && P.querySelector('.hero ~ .cols'), play = (P, n, frames, o) => { const a = n.animate(frames, { easing: EXPO, fill: 'both', ...o }); runs.set(P, [...(runs.get(P) || []), a]); return a; }, hush = (P) => { (runs.get(P) || []).forEach((a) => a.cancel()); runs.delete(P); };
   function mood(el, quick) {
-    const k = el.k, m = known.get(k); if (!k || !m) return; const C = k.classList, v = k.dataset.view, P = page(el), blank = v === 'talk' && !!k.querySelector('.thread > .blank'), day = (v === 'home' || v === 'tax') && P, cols = day && P.querySelector('.hero ~ .cols'), iv = v === 'tax' && !cols && !!k.querySelector('.iv'), big = wide();
-    const y = el.stage.scrollTop, lead = big && (blank || v === 'home' && !!cols), up = lead && y <= 12, sheet = !blank && !iv && !cols, set = (c, on) => { if (C.contains(c) !== !!on) C.toggle(c, !!on); }, bar = el.form, moved = up !== m.up || sheet !== m.sheet || v !== m.v || big !== m.big;
+    const k = el.k, m = known.get(k); if (!k || !m) return; const C = k.classList, v = k.dataset.view, P = page(el), blank = v === 'talk' && !!k.querySelector('.view > :not(.passing) .thread > .blank, .view > :not(.passing).thread > .blank'), day = (v === 'home' || v === 'tax') && P, cols = day && white(P), iv = v === 'tax' && !cols && !!P && !!P.querySelector('.iv'), big = wide();
+    const y = el.stage.scrollTop, lead = big && (blank || v === 'home' && !!cols), up = lead && y <= 12, sheet = !blank && !iv && !cols, set = (c, on, L = C) => { if (L.contains(c) !== !!on) L.toggle(c, !!on); }, bar = el.form, moved = up !== m.up || sheet !== m.sheet || v !== m.v || big !== m.big, next = !!m.v && v !== m.v;
+    /* what a page looks like is written on the page itself: it leaves as it was */
+    if (P) { set('sk-q', iv, P.classList); set('sk-n', blank, P.classList); set('sk-l', lead, P.classList); }
     if (moved) {
-      const b = m.v && bar.getBoundingClientRect(), edge = m.edge, was = m.sheet, from = m.v; bar.getAnimations().forEach((a) => { if (!('transitionProperty' in a)) a.cancel(); });
-      set('sk-blank', blank); set('sk-iv', iv); set('sk-lead', lead); set('sk-up', up); set('sk-sheet', sheet); Object.assign(m, { up, sheet, v, big }); if (lead) seatBar(el, blank);
-      if (b && !quick && !calm.matches) {
-        const c = bar.getBoundingClientRect(); if (Math.abs(b.y - c.y) > 2 || Math.abs(b.x - c.x) > 2) bar.animate([{ translate: `${b.x - c.x}px ${b.y - c.y}px` }, { translate: '0 0' }], { duration: 640, easing: GLIDE });
-        if (sheet !== was) { const top = k.getBoundingClientRect().height * (sheet ? 1 : 0), now = cols ? cols.getBoundingClientRect().top : innerHeight, s = sheet ? [edge || top, 0] : [0, now]; k.animate([{ translate: `0 ${s[0]}px` }, { translate: `0 ${s[1]}px` }], { duration: 620, easing: GLIDE, pseudoElement: '::before' }); }
-        if (v !== from) words(el, was && !sheet, sheet !== was ? 170 : 40);
-      } else if (b && v !== from) el.stage.scrollTop = 0;
+      const b = m.v && bar.getBoundingClientRect(), go = next && !quick && !calm.matches, old = next && el.view.querySelector(':scope > .passing'), y0 = old && old.getBoundingClientRect().top, was = m.sheet, now = m.run && m.run.playState === 'running' ? m.a + (m.b - m.a) * m.run.effect.getComputedTiming().progress : was ? m.rest : m.edge || innerHeight; bar.getAnimations().forEach((a) => { if (!('transitionProperty' in a)) a.cancel(); });
+      set('sk-blank', blank); set('sk-iv', iv); set('sk-lead', lead); set('sk-up', up); set('sk-sheet', sheet); Object.assign(m, { up, sheet, v, big }); if (lead) seatBar(el, blank); if (sheet) m.rest = el.stage.getBoundingClientRect().top; if (next && !go) el.stage.scrollTop = 0; if (P && next) hush(P);
+      if (old) old.style.top = (parseFloat(old.style.top) || 0) + y0 - old.getBoundingClientRect().top + 'px';
+      if (b && !quick && !calm.matches) { const c = bar.getBoundingClientRect(); if (Math.abs(b.y - c.y) > 2 || Math.abs(b.x - c.x) > 2) bar.animate([{ translate: `${b.x - c.x}px ${b.y - c.y}px` }, { translate: '0 0' }], { duration: MOVE, easing: GLIDE }); }
+      if (go) turn(el, old, P, now, sheet ? m.rest : cols ? cols.getBoundingClientRect().top : innerHeight, was, sheet); /* a page that was left half dissolved comes back whole */ if (next) { m.thin = true; thin(el); } m.soon();
     } else if (lead && y <= 12) seatBar(el, blank);
-    const top = cols ? cols.getBoundingClientRect().top : sheet ? 0 : innerHeight; if (cols) m.edge = top; else if (!sheet) m.edge = 0; set('sk-solid', !sheet && top < (innerWidth < 1100 ? 54 : 46)); set('sk-veil', !up && !iv && !blank && (sheet || top < innerHeight - 170));
+    const top = cols ? cols.offsetParent ? foot(cols, k) - cols.offsetHeight - y : innerHeight : sheet ? 0 : innerHeight; m.edge = cols ? top : 0; set('sk-solid', !sheet && top < (innerWidth < 1100 ? 54 : 46)); set('sk-veil', !up && !iv && !blank && (sheet || top < innerHeight - 170));
   }
+  function turn(el, old, P, a, b, was, sheet) {
+    const m = known.get(el.k), move = { duration: MOVE, easing: GLIDE }, S0 = old && (was ? old : white(old)), S1 = sheet ? P : white(P), d = b - a, out = { duration: 95, easing: 'ease-out' }; m.a = a; m.b = b; m.run = null;
+    if (was || sheet) el.k.animate([{ translate: `0 ${a - m.rest}px` }, { translate: `0 ${b - m.rest}px` }], { ...move, pseudoElement: '::before' });
+    if (S1 && d) m.run = play(P, S1, [{ transform: `translateY(${-d}px)` }, { transform: 'none' }], { ...move, fill: 'none' });
+    if (S1 && S0) [...S1.children].forEach((n, i) => play(P, n, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 100 + Math.min(4, i) * 30, easing: 'ease-out', fill: 'backwards' })); else if (!S1) play(P, P, [{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: 90, easing: 'linear', fill: 'backwards' });
+    if (!sheet) words(el, was && S1 ? 200 : 100);
+    if (!old) return; old.getAnimations().forEach((x) => x.cancel()); hush(old); clearTimeout(old.leaves);
+    /* its words go first; its sheet goes with the sheet, and leaves the white to the one that comes */
+    (was ? [...old.children] : old.querySelector('.hero') ? [...old.children].flatMap((n) => (n === S0 ? [] : n.matches('.hero') ? [...n.children] : [n])) : [...old.children]).forEach((n) => play(old, n, [{ opacity: getComputedStyle(n).opacity }, { opacity: 0 }], out));
+    if (S0 && d) { const r = play(old, S0, [{ transform: 'none' }, { transform: `translateY(${d}px)` }], move); if (!m.run) m.run = r; } if (S0 && S1 && !was) { play(old, S0, [{ backgroundColor: 'transparent' }, { backgroundColor: 'transparent' }], move); [...S0.children].forEach((n) => play(old, n, [{ opacity: 1 }, { opacity: 0 }], out)); }
+    old.leaves = setTimeout(() => { hush(old); old.classList.remove('passing'); old.inert = false; old.style.top = ''; if (old.parentNode === el.view) old.remove(); }, S0 && !S1 ? MOVE : 140);
+  }
+  /* where a thing ends once everything has settled: what is moving it does not count */
+  const foot = (n, k) => { let y = n.offsetHeight; for (let e = n; e && e !== k; e = e.offsetParent) y += e.offsetTop; return y; };
   /* what goes up towards the top bar dissolves before it reaches it: nothing is ever read through the logo or the tabs */
   function thin(el) {
     const m = known.get(el.k), P = page(el), v = el.k.dataset.view, L = (v === 'home' || v === 'tax') && P ? [...P.querySelectorAll(':scope > .title, .hero > .hl > *, .hero > .day')] : [], y = el.stage.scrollTop; if (y < 1 && !m.thin) return; m.thin = y >= 1; const bar = innerWidth < 720 ? 60 : innerWidth < 1100 ? 74 : 40;
     L.map((n) => { const b = n.getBoundingClientRect(), day = n.classList.contains('day'); return [n, y < 1 ? 1 : Math.max(0, Math.min(1, day ? (b.top - bar + 64) / 84 : (b.top - bar * .62) / 46))]; }).forEach(([n, o]) => { const t = o > .995 ? '' : o.toFixed(3); if (n.style.opacity !== t) n.style.opacity = t; });
   }
   /* under the greeting, whatever its length */
-  function seatBar(el, blank) { const t = el.view.querySelector(blank ? '.blank h2' : '.view > :not(.passing) > .title:not(:empty)') || el.view.querySelector('.hero.empty p'); if (!t) return; const y = Math.round(t.getBoundingClientRect().bottom - el.k.getBoundingClientRect().top + el.stage.scrollTop + 30) + 'px'; if (known.get(el.k).y !== y) { known.get(el.k).y = y; el.k.style.setProperty('--sk-y', y); } }
+  function seatBar(el, blank) { const t = el.view.querySelector(blank ? '.blank h2' : '.view > :not(.passing) > .title:not(:empty)') || el.view.querySelector('.hero.empty p'); if (!t) return; const y = Math.round(foot(t, el.k) + 30) + 'px'; if (known.get(el.k).y !== y) { known.get(el.k).y = y; el.k.style.setProperty('--sk-y', y); } }
   /* the words of the page that has just come: one after another, from below */
-  function words(el, down, wait) {
-    const P = page(el); if (!P || calm.matches) return; const L = ['.title', '.hero.empty h1', '.hl', '.day', '.mt', '.memo', '.blank h2', '.blank .asks button', '.ivt', '.ivq', '.ivn', '.iv .opt', '.me', '.it'].flatMap((s) => [...P.querySelectorAll(s)]).slice(0, 16);
-    L.forEach((n, i) => n.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: wait + i * 34, easing: EXPO, fill: 'backwards' }));
-    const c = P.querySelector('.hero ~ .cols'); if (c && !down) c.animate([{ transform: 'translateY(38vh)' }, { transform: 'none' }], { duration: 760, easing: EXPO, fill: 'backwards' }); if (c) [...c.children].forEach((n, i) => n.animate([{ opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: wait + 110 + i * 60, easing: EXPO, fill: 'backwards' }));
+  function words(el, wait) {
+    const P = page(el); if (!P || calm.matches) return; ['.title', '.hero.empty h1', '.hl', '.day', '.mt', '.memo', '.blank h2', '.blank .asks button', '.ivt', '.ivq', '.ivn', '.iv .opt', '.me', '.it'].flatMap((s) => [...P.querySelectorAll(s)]).slice(0, 16).forEach((n, i) => play(P, n, [{ opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'none' }], { duration: 540, delay: wait + i * 28, fill: 'backwards' }));
+  }
+  /* the black pill carries its own copy of the names: a name is never black on black, nor white on the sky, wherever the pill is */
+  function twin(host, B, lens) {
+    const t = document.createElement('i'), is = (b) => b.classList.contains('on') || b.getAttribute('aria-selected') === 'true'; t.className = 'sk-tw'; t.setAttribute('aria-hidden', 'true'); B.forEach((b) => { const c = document.createElement('span'); c.append(...[...b.childNodes].map((n) => n.cloneNode(true))); t.append(c); }); host.append(t); lens.hidden = true; let cur = null;
+    const at = (b) => [b.offsetTop, host.clientWidth - b.offsetLeft - b.offsetWidth, host.clientHeight - b.offsetTop - b.offsetHeight, b.offsetLeft], say = (r) => `inset(${r.map((n) => Math.max(0, n) + 'px').join(' ')} round var(--tw))`;
+    const place = (still) => { const b = B.find(is) || null; t.classList.toggle('no', !b); if (!b || !b.offsetWidth || b === cur && !still) return; const z = at(b), from = cur && cur !== b && !still && !calm.matches && at(cur), a = from && getComputedStyle(t).clipPath; t.getAnimations().forEach((x) => { if (!('transitionProperty' in x)) x.cancel(); }); t.style.clipPath = say(z); cur = b; if (from) t.animate([{ clipPath: a, easing: 'cubic-bezier(.3,0,.4,1)' }, { clipPath: say(z.map((n, i) => Math.min(n, from[i]))), offset: .36, easing: 'cubic-bezier(.3,1.2,.5,1)' }, { clipPath: say(z) }], { duration: 360 }); };
+    new MutationObserver(() => place()).observe(host, { subtree: true, attributes: true, attributeFilter: ['class', 'aria-selected'] }); new ResizeObserver(() => place(true)).observe(host); B.forEach((b) => new ResizeObserver(() => place(true)).observe(b)); place(true);
   }
   function tend(el) {
-    if (known.has(el.k)) return; known.set(el.k, { up: null, sheet: null, v: '', big: null, edge: 0 }); let q = 0; const soon = () => { if (!q) q = requestAnimationFrame(() => { q = 0; if (el.k) { mood(el); thin(el); } }); };
+    if (known.has(el.k)) return; let q = 0; const soon = () => { if (!q) q = requestAnimationFrame(() => { q = 0; if (el.k) { mood(el); thin(el); } }); }; known.set(el.k, { up: null, sheet: null, v: '', big: null, edge: 0, rest: 0, soon }); twin(el.pill.parentNode, el.navs, el.pill); const sg = $('.lens', el.seg); if (sg) twin(el.seg, [...el.seg.querySelectorAll('button')], sg);
     new MutationObserver(() => mood(el)).observe(el.k, { attributes: true, attributeFilter: ['class', 'data-view'] }); new MutationObserver(() => { hop(el); if (el.k.dataset.view !== 'talk' || known.get(el.k).up || el.k.classList.contains('sk-blank')) mood(el); }).observe(el.view, { childList: true, subtree: true });
     el.stage.addEventListener('scroll', soon, { passive: true }); new ResizeObserver(() => mood(el, true)).observe(el.k);
   }
@@ -78,7 +100,7 @@ window.KiwiSkyAI = (function () {
     if (b) bar.animate([{ translate: `${b.x - r.x}px ${b.y - r.y}px`, clipPath: `inset(0px ${Math.max(0, r.width - b.width)}px ${Math.max(0, r.height - b.height)}px 0px round 38px)` }, { translate: '0px 0px', clipPath: 'inset(-70px -70px -90px -70px round 99px)' }], { duration: 720, easing: GLIDE });
     else bar.animate([{ opacity: 0, translate: '0 40px' }, { opacity: 1, translate: '0 0' }], { duration: 620, easing: EXPO });
     const side = el.rail; if (innerWidth >= 1100) [...side.children].forEach((n, i) => n.animate([{ opacity: 0, transform: `translateX(${rtl ? 26 : -26}px)` }, { opacity: 1, transform: 'none' }], { duration: 560, delay: 60 + i * 40, easing: EXPO, fill: 'backwards' }));
-    k.querySelectorAll('.top > *').forEach((n) => n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 160, fill: 'backwards' })); if (known.get(k).sheet) k.animate([{ translate: '0 100%' }, { translate: '0 0' }], { duration: 720, easing: GLIDE, pseudoElement: '::before' }); words(el, false, 150);
+    k.querySelectorAll('.top > *').forEach((n) => n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 160, fill: 'backwards' })); if (known.get(k).sheet) k.animate([{ translate: '0 100%' }, { translate: '0 0' }], { duration: 720, easing: GLIDE, pseudoElement: '::before' }); words(el, 150); const cl = white(page(el)); if (cl) play(page(el), cl, [{ transform: 'translateY(38vh)' }, { transform: 'none' }], { duration: 760, fill: 'backwards' });
   }
   /* back to its button: the bar alone makes the way, the page is already there */
   function leave(el) {

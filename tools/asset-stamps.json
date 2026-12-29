@@ -3480,12 +3480,12 @@
     "sha": "8b9c5e809c6eb6f4"
   },
   "assets/sky/ai.css": {
-    "v": "4",
-    "sha": "8770cdcae8c58b38"
+    "v": "5",
+    "sha": "9d4818d6bd02ac0e"
   },
   "assets/sky/ai.js": {
-    "v": "3",
-    "sha": "12d2a717d1442e76"
+    "v": "4",
+    "sha": "b1e3c571981239ef"
   },
   "assets/sky/bell.js": {
     "v": "4",
@@ -3536,12 +3536,12 @@
     "sha": "3d1bea374ab1b703"
   },
   "assets/sky/home.css": {
-    "v": "9",
-    "sha": "02b39cf6251644a4"
+    "v": "10",
+    "sha": "89fb52a14350b68e"
   },
   "assets/sky/home.js": {
-    "v": "4",
-    "sha": "e8f23fef5229548e"
+    "v": "5",
+    "sha": "f787e47a1df1d303"
   },
   "assets/sky/live-draw.js": {
     "v": "3",
@@ -3568,12 +3568,12 @@
     "sha": "f61911d1ea1a48a8"
   },
   "assets/sky/orders.css": {
-    "v": "4",
-    "sha": "b7a21d27f8eaf2a5"
+    "v": "5",
+    "sha": "7548424ee58b1928"
   },
   "assets/sky/orders.js": {
-    "v": "3",
-    "sha": "a2097d7ff52e8d5e"
+    "v": "4",
+    "sha": "047baa0e7f7c0806"
   },
   "assets/sky/page-goods.js": {
     "v": "2",
@@ -3616,8 +3616,8 @@
     "sha": "6f4f1c04bf3184ef"
   },
   "assets/sky/report.css": {
-    "v": "6",
-    "sha": "c7f2a4a05e42c6cd"
+    "v": "7",
+    "sha": "109150796be526df"
   },
   "assets/sky/report.js": {
     "v": "2",
@@ -3628,8 +3628,8 @@
     "sha": "413340277114100f"
   },
   "assets/sky/reports.js": {
-    "v": "3",
-    "sha": "adb4ebd32ccfb442"
+    "v": "4",
+    "sha": "151446061f987680"
   },
   "assets/sky/sheet.css": {
     "v": "12",
@@ -3644,8 +3644,8 @@
     "sha": "d81c2fa5e59fd9fc"
   },
   "assets/sky/trip.js": {
-    "v": "12",
-    "sha": "5d1b55db7b9ca12f"
+    "v": "13",
+    "sha": "cc7dca288f8be5f4"
   },
   "assets/smart-inventory.js": {
     "v": "2",
