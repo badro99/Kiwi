@@ -57,7 +57,7 @@
 
   function go(e, ev, ask, as) {
     if (tl) { tl.progress(1); tl = null; } if (here) { return turn(e, ev, ask, as); }
-    const id = as || pageOf(e); ready(id); const arg = ask || argOf(e), t = id ? P()[id].title() : words(e), src = source(e, t), r = src.getBoundingClientRect(), flies = r.right > 0 && r.left < innerWidth && (!id || src.textContent.trim().startsWith(t.slice(0, 8))), box = e.getBoundingClientRect(), cs = getComputedStyle(src), nav = e.closest('.sidebar nav a'), solid = !nav && /rgb/.test(getComputedStyle(e).backgroundColor) && !/, 0\)|rgba\(.*0\.\d+\)/.test(getComputedStyle(e).backgroundColor) && box.height < 80;
+    const id = as || pageOf(e); ready(id); const arg = ask || argOf(e), t = id ? P()[id].title() : words(e), src = source(e, t), r = src.getBoundingClientRect(), flies = r.right > 0 && r.left < innerWidth && (!id || src.textContent.trim().startsWith(t.slice(0, 8))), pop = e.closest('.pp'), box = (pop || e).getBoundingClientRect(), cs = getComputedStyle(src), nav = e.closest('.sidebar nav a'), solid = !nav && !pop && /rgb/.test(getComputedStyle(e).backgroundColor) && !/, 0\)|rgba\(.*0\.\d+\)/.test(getComputedStyle(e).backgroundColor) && box.height < 80;
     menu(nav || id && link(id) || null); text(t); here = t; cur = id; own(id); $('.sk-in', page).scrollTop = 0; page.inert = false; bar(); const top = Math.max(0, homeTop()), pr = page.getBoundingClientRect(), from = Math.min(pr.height, Math.max(0, top - pr.top)); home0 = scrollY;
     const hr = h1.getBoundingClientRect(), x = ev && ev.clientX || box.left + box.width / 2, y = ev && ev.clientY || box.top + box.height / 2; window.KiwiSky.ripple(x, y, 1.2); history.pushState({ sky: t }, '');
     const G = g(), front = $('.sk-top'), k = parseFloat(cs.fontSize) / parseFloat(getComputedStyle(h1).fontSize);
@@ -66,13 +66,15 @@
     tl = G.timeline({ onComplete: end });
     tl.to([front, $('.sk-rule')], { opacity: 0, y: -46, duration: .34, ease: 'power2.in' }, 0);
     if (solid) { door.style.backgroundColor = getComputedStyle(e).backgroundColor; const i = `inset(${box.top - pr.top}px ${pr.right - box.right}px ${pr.bottom - box.bottom}px ${box.left - pr.left}px round ${Math.min(40, box.height / 2)}px)`; G.set(sheet, { y: 0, opacity: 1 }); tl.fromTo(sheet, { clipPath: i }, { clipPath: 'inset(0px 0px 0px 0px round 40px)', duration: .72, ease: 'expo.inOut' }, .02).fromTo(door, { opacity: 1 }, { opacity: 0, duration: .42, ease: 'power1.inOut' }, .26); }
+    /* chosen in a panel: the panel becomes the page */
+    else if (pop) { G.set(door, { opacity: 0 }); G.set(sheet, { y: 0, opacity: 1 }); tl.fromTo(sheet, { clipPath: `inset(${Math.max(0, box.top - pr.top)}px ${pr.right - box.right}px ${pr.bottom - box.bottom}px ${box.left - pr.left}px round 36px)` }, { clipPath: 'inset(0px 0px 0px 0px round 40px)', duration: .74, ease: 'expo.inOut' }, 0); }
     else { G.set(door, { opacity: 0 }); G.set(sheet, { y: from, clipPath: 'none', opacity: 0 }); tl.to(sheet, { opacity: 1, duration: .16, ease: 'none' }, 0).to(sheet, { y: 0, duration: .78, ease: 'expo.inOut' }, .04); }
     if (id) tl.add(() => enter(id, arg), .56).to({}, { duration: .3 }, .56); else arrive(tl, .42); tl.add(() => { root.dataset.sky = 'page'; }, .8);
   }
   function flyFrom(src, r, cs, hr, k) {
-    const G = g(), f = getComputedStyle(h1), rtl = root.dir === 'rtl'; fly.textContent = h1.textContent; Object.assign(fly.style, { font: f.font, letterSpacing: f.letterSpacing, left: hr.left + 'px', top: hr.top + 'px', width: hr.width + 'px', color: f.color, textAlign: rtl ? 'right' : 'left' }); h1.style.visibility = 'hidden';
+    const G = g(), f = getComputedStyle(h1), rtl = root.dir === 'rtl'; if (src.closest('.pp')) { fly.style.zIndex = 9100; src.style.visibility = 'hidden'; } else fly.style.zIndex = ''; fly.textContent = h1.textContent; Object.assign(fly.style, { font: f.font, letterSpacing: f.letterSpacing, left: hr.left + 'px', top: hr.top + 'px', width: hr.width + 'px', color: f.color, textAlign: rtl ? 'right' : 'left' }); h1.style.visibility = 'hidden';
     G.killTweensOf(fly); const dx = rtl ? r.right - hr.right : r.left - hr.left; G.set(fly, { display: 'block', opacity: 1, transformOrigin: rtl ? '100% 0' : '0 0' });
-    G.fromTo(fly, { x: dx, y: r.top - hr.top + (r.height - hr.height * k) / 2, scale: k, color: cs.color }, { x: 0, y: 0, scale: 1, duration: .84, ease: 'expo.inOut' }); G.to(fly, { color: f.color, duration: .35, delay: .34 });
+    G.fromTo(fly, { x: dx, y: r.top - hr.top + (r.height - hr.height * k) / 2, scale: k, color: cs.color }, { x: 0, y: 0, scale: 1, duration: .84, ease: 'expo.inOut' }); G.to(fly, src.closest('.pp') ? { color: f.color, duration: .22, delay: .04 } : { color: f.color, duration: .35, delay: .34 });
   }
   const arrive = (t, at) => t.fromTo($$('.sk-404 i', page), { yPercent: 112 }, { yPercent: 0, duration: 1.05, stagger: .07, ease: 'elastic.out(1,.78)' }, at).fromTo($$('.sk-say > *', page), { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: .6, stagger: .07, ease: 'expo.out' }, at + .22);
   function end() { h1.style.visibility = ''; g().set(fly, { display: 'none' }); g().set(sheet, { clipPath: 'none', y: 0, opacity: 1 }); g().set(door, { opacity: 0 }); root.dataset.sky = 'page'; g().set([$('.sk-top'), $('.sk-rule')], { opacity: 0, y: -46 }); h1.focus({ preventScroll: true }); }
@@ -102,7 +104,7 @@
   const link = (x) => { const id = Lv().main(x); return $(`.sidebar nav a:is([data-nav="${id}"],[data-action="${id}"])`); };
   /* the last thing pressed, when a page is opened by a dialog, a menu or a word of the search */
   let pressed = null; const from = (id) => link(id) || pressed && pressed.isConnected && pressed.checkVisibility() && !pressed.closest(Lv().shell) && pressed || link('accueil');
-  function open(id, ask) { const a = link(id); if (!P()[id] || !a) return false; if (cur === id) { if (P()[id].ask) P()[id].ask(ask || {}); return true; } land(); go(a, null, ask, id); return true; }
+  function open(id, ask, el) { const a = el || link(id); if (!P()[id] || !a) return false; if (cur === id) { if (P()[id].ask) P()[id].ask(ask || {}); return true; } land(); go(a, null, ask, id); return true; }
   /* a window that nothing here has drawn (pop.js): its name, the 404, and the way back to the page it was asked from */
   function missing(t, el) {
     const e = el && el.isConnected && el.checkVisibility() ? el : link('accueil'); called = String(t || '').trim() || words(e); if (tl) { tl.progress(1); tl = null; }
@@ -126,7 +128,7 @@
     if (P().reports) claim('nav-reports', 'reports');
     claim('nav-rapport', 'rapport', (d) => (day(d) ? { day: d } : null)); ['nav-transactions', 'nav-transactions-day'].forEach((n) => claim(n, 'transactions', (d) => { const x = day(d); if (x) window.KiwiDateRange.commitCustomRange(x, x); return null; })); const n = $('.sidebar nav'); if (n) { const p = document.createElement('i'); p.className = 'sk-nav'; p.setAttribute('aria-hidden', 'true'); n.prepend(p); glide(true); new MutationObserver(() => { if (!root.hasAttribute('data-sky') || !trial && away()) return; if (!here && !$('.sidebar nav a.active')) menu($('.sidebar nav a[data-nav="accueil"]')); else { const q = $('a.active', n), a = here && link(want); /* the shipped menu marks its own page a moment later: ours stays */ if (a && q !== a) menu(a); else if (!tl || !tl.isActive()) glide(true); } }).observe(n, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); }
     window.addEventListener('click', (e) => {
-      const b = e.target.closest && e.target.closest(PRESS); if (!b || b.closest('.sk-page,' + Lv().shell) || b.matches(STAY) || b.disabled || e.metaKey || e.ctrlKey) return; const home = b.matches('[data-nav="accueil"],[data-kw-tab="accueil"],.kw-topbar-brand,.brand,.brand *'); const lost = !root.hasAttribute('data-sky'); if (lost && pageOf(b)) land(); else if (lost || !trial && !pageOf(b) && !(home && !away())) return; e.preventDefault(); e.stopImmediatePropagation();
+      const b = e.target.closest && e.target.closest(PRESS); if (!b || b.closest('.sk-page,' + Lv().shell) || b.matches(STAY) || b.disabled || e.metaKey || e.ctrlKey) return; const home = b.matches('[data-nav="accueil"],[data-kw-tab="accueil"],.kw-topbar-brand,.brand,.brand *'); const lost = !root.hasAttribute('data-sky'); if (lost && pageOf(b)) land(); else if (lost || !trial && !pageOf(b) && !(home && (here || !away()))) return; e.preventDefault(); e.stopImmediatePropagation();
       if (home) { if (here) { history.state && history.state.sky ? history.back() : back(); } else { scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); window.KiwiSkyHome.again(); } return; } go(b, e);
     }, true);
     /* the finger is down: the page it leads to can already gather its orders */

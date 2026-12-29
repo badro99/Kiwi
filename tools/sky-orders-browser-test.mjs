@@ -44,9 +44,14 @@ try {
     await go(page); await sleep(900); let r = await see(page); same(r, 'two sales'); assert.deepEqual({ n: r.count, c: Math.round(r.money * 100) }, books());
     t.step('one press asks, and says what to do with the money; nothing has moved'); await page.evaluate(() => [...document.querySelectorAll('.op-row')].find((x) => /Foulard/.test(x.textContent)).click()); await sleep(900); await page.evaluate(() => document.querySelector('[data-do=cancel]').click()); await sleep(400); r = await see(page); assert.match(r.ticket, /Annuler cette vente \?.*Rendez la somme en espèces/); assert.equal(books().n, 2);
     t.step('the second press cancels: it leaves the books and the page, and the journal keeps it'); await page.evaluate(() => document.querySelector('[data-do=yes]').click()); await sleep(3000); assert.deepEqual(books(), { n: 1, c: 12000 }); r = await see(page); assert.equal(r.money, 120); assert.equal(r.count, 1); assert.match(await page.evaluate(() => document.querySelector('.op-chips').innerText), /Annulations\s*1/); assert.match(await page.evaluate(() => document.querySelector('.op-list').innerText), /Vente annulée/);
-    t.step('a page not drawn yet is the shipped one, and the sky comes back with the home page'); await page.evaluate(() => document.querySelector('.sidebar [data-nav="equipe"]').click()); await page.waitForFunction(() => document.body.classList.contains('page-equipe'), { timeout: 25000 }); await sleep(500);
-    assert.deepEqual(await page.evaluate(() => [document.documentElement.hasAttribute('data-sky'), !!document.querySelector('.sk-404')?.offsetWidth, [...document.querySelectorAll('.sk-au,.sk-page')].some((e) => e.offsetWidth)]), [false, false, false]);
-    await page.evaluate(() => document.querySelector('.sidebar [data-nav="accueil"]').click()); await page.waitForFunction(() => document.documentElement.dataset.sky === 'home', { timeout: 25000 }); assert.deepEqual(o.errors.filter((e) => !/WebSocket/.test(e)), []);
+    t.step('another page is drawn from the shop itself, never a 404, and every way home leads home');
+    const at = (sky, id) => page.waitForFunction((k, i) => document.documentElement.dataset.sky === k && window.KiwiSkyTrip.page === i, { timeout: 25000 }, sky, id), nav = (id) => page.evaluate((i) => document.querySelector(`.sidebar [data-nav="${i}"]`).click(), id), away = () => page.evaluate(() => [...document.body.classList].some((c) => c.startsWith('page-')));
+    for (const way of ['menu', 'Escape', 'back', 'through another page']) {
+      await nav('equipe'); await at('page', 'equipe'); await sleep(700); assert.deepEqual(await page.evaluate(() => [!!document.querySelector('.sk-404')?.offsetWidth, document.querySelector('.sk-own.is').textContent.trim().length > 20]), [false, true], way);
+      if (way === 'Escape') await page.keyboard.press('Escape'); else if (way === 'back') await page.evaluate(() => history.back()); else { if (way !== 'menu') { await nav('transactions'); await at('page', 'transactions'); await sleep(700); } await nav('accueil'); }
+      await at('home', '').catch(async () => assert.fail(way + ': ' + JSON.stringify(await page.evaluate(() => [document.documentElement.dataset.sky, window.KiwiSkyTrip.page, document.body.className, location.hash])))); await sleep(300); assert.equal(await away(), false, way + ': the page underneath is closed too');
+    }
+    assert.deepEqual(o.errors.filter((e) => !/WebSocket/.test(e)), []);
   });
 } finally { await shop.stop(); }
 await h.S.finish(); await shop.S.finish();

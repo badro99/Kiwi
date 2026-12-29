@@ -46,7 +46,7 @@
 
   P.door('.sk-look', (b, e) => { open(b, e); });
   /* asked for by name: the profile, the search, the settings */
-  window.KiwiSkyLook = { open: (from, e) => open(from && from.isConnected && from.checkVisibility() ? from : btn, e), name: () => w('t') };
+  window.KiwiSkyLook = { open: (from, e) => open(from && from.isConnected && from.checkVisibility() ? from : btn, e), name: () => w('t'), skies: () => S().skies.map((k) => [k, w('n')[k]]) };
   os.addEventListener('change', dress); addEventListener('kiwi:langchange', name); addEventListener('kiwi:sky', drop);
   addEventListener('kiwi:themechange', () => { S().again(); setTimeout(() => { drop(); const e = $('.lk'); if (e) shots(e); }, 30); });
   const start = () => { put(); dress(); new MutationObserver(() => { if (!btn.isConnected) { btn = null; put(); } }).observe($('.topbar') || document.body, { childList: true, subtree: true }); };

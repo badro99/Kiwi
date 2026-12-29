@@ -1838,7 +1838,7 @@ section('Whole-project regressions');
     'caisse-app-split-test.mjs',
     'core-split-test.mjs',
     'home-split-test.mjs',
-    'home-boundary-test.mjs', 'home-composition-browser-test.mjs', 'sky-home-browser-test.mjs', 'sky-graph-browser-test.mjs', 'sky-orders-browser-test.mjs', 'sky-report-browser-test.mjs', 'sky-reports-browser-test.mjs', 'sky-products-browser-test.mjs',
+    'home-boundary-test.mjs', 'home-composition-browser-test.mjs', 'sky-home-browser-test.mjs', 'sky-graph-browser-test.mjs', 'sky-find-browser-test.mjs', 'sky-orders-browser-test.mjs', 'sky-report-browser-test.mjs', 'sky-reports-browser-test.mjs', 'sky-products-browser-test.mjs',
     'r13-a-test.mjs',
     'home-sparkline-a11y-test.mjs',
     'dashboard-first-use-test.mjs',

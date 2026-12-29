@@ -37,10 +37,10 @@ window.KiwiSkyPop = (function () {
     const el = document.createElement('div'), sh = document.createElement('i'), veil = document.createElement('div'); veil.className = 'pp-veil' + (o.clear ? ' clear' : ''); sh.className = 'pp-sh'; el.className = 'pp ' + (o.cls || ''); el.setAttribute('role', o.role || 'dialog'); if (!o.role) el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', o.label || ''); el.tabIndex = -1;
     el.innerHTML = `<div class="pp-in">${o.html}</div>` + (o.x === false ? '' : `<button type="button" class="pp-x" aria-label="${w('x')}">${X}</button>`); document.body.append(veil, sh, el);
     const p = { o, el, sh, veil, from, c: null, tl: null }; up = p; from.setAttribute('aria-expanded', 'true');
-    const api = p.api = { el, body: $('.pp-in', el), close: (then, fast) => close(p, then, fast), grow: () => regrow(p), get up() { return up === p; } }; if (o.after) o.after(el, api); place(p); const x = $('.pp-x', el); if (x) x.onclick = () => api.close();
+    const api = p.api = { el, body: $('.pp-in', el), close: (then, fast) => close(p, then, fast), grow: () => regrow(p), melt: (then) => close(p, then, false, true), get up() { return up === p; } }; if (o.after) o.after(el, api); place(p); const x = $('.pp-x', el); if (x) x.onclick = () => api.close();
     veil.addEventListener('pointerdown', (e) => { e.preventDefault(); api.close(); }); veil.addEventListener('wheel', (e) => e.preventDefault(), { passive: false }); veil.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
     p.key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!(o.back && o.back())) api.close(); } else if (e.key === 'Tab') { const F = $$('button,a[href],input,select,textarea,[tabindex="0"]', el).filter((q) => !q.disabled && q.checkVisibility()); if (!F.length) return; const a = document.activeElement, i = F.indexOf(a); if (e.shiftKey ? i <= 0 : i === F.length - 1) { e.preventDefault(); F[e.shiftKey ? F.length - 1 : 0].focus(); } } }; addEventListener('keydown', p.key, true);
-    p.size = () => { if (innerWidth !== p.vw) api.close(null, true); }; p.vw = innerWidth; addEventListener('resize', p.size);
+    p.size = () => { clearTimeout(p.sz); p.sz = setTimeout(() => { if (!p.gone && innerWidth !== p.vw) api.close(null, true); }, 140); }; p.vw = innerWidth; addEventListener('resize', p.size);
     if (window.KiwiSky && !calm.matches && !o.quiet) { const r = p.r; window.KiwiSky.ripple(o.at ? o.at.clientX || r.left + r.width / 2 : r.left + r.width / 2, o.at ? o.at.clientY || r.top + r.height / 2 : r.top + r.height / 2, o.wave || .9); }
     (o.focus ? $(o.focus, el) || el : el).focus({ preventScroll: true });
     if (calm.matches || !g()) { el.style.opacity = sh.style.opacity = veil.style.opacity = 1; if (o.shown) o.shown(); return api; }
@@ -55,10 +55,12 @@ window.KiwiSkyPop = (function () {
   }
   /* its contents changed height: the lower edge follows */
   function regrow(p) { if (up !== p || p.o.fix) return; const h0 = p.box.h; p.el.style.height = ''; place(p); const h = p.box.h; if (Math.abs(h - h0) < 2 || calm.matches || !g() || p.tl) return; p.c = { t: 0, r: 0, b: Math.max(0, h - h0), l: 0, k: 36 }; if (h > h0) { cut(p); g().to(p.c, { b: 0, duration: .5, ease: 'expo.out', onUpdate: () => cut(p), onComplete: () => { p.el.style.clipPath = ''; } }); } }
-  function close(p, then, fast) {
+  /* melt: what was chosen opens a page. The surface does not go back to its button, it stays white where it is and the page grows from it (trip.js) */
+  function close(p, then, fast, melt) {
     if (p.gone) return; p.gone = true; if (up === p) up = null; removeEventListener('keydown', p.key, true); removeEventListener('resize', p.size); const { el, sh, veil, from, o } = p, G = g(); from.removeAttribute('aria-expanded'); el.inert = true; veil.style.pointerEvents = 'none';
     const end = () => { el.remove(); sh.remove(); veil.remove(); if (o.closed) o.closed(); }; if (!up && el.contains(document.activeElement)) { const f = from.matches('button,a,input,[tabindex]') ? from : null; if (f) f.focus({ preventScroll: true }); } if (then) then();
     if (fast || calm.matches || !G) return end(); if (p.tl) p.tl.kill(); G.killTweensOf([el, sh, veil, ...$$('[data-r]', el)]); const z = p.c = p.tl && p.c ? p.c : { t: 0, r: 0, b: 0, l: 0, k: 36 }, to = shut(p), D = .4;
+    if (melt) { G.timeline({ onUpdate: () => cut(p), onComplete: end }).to([$('.pp-in', el), $('.pp-x', el)].filter(Boolean), { opacity: 0, duration: .2, ease: 'power1.out' }, 0).to([sh, veil], { opacity: 0, duration: .3, ease: 'none' }, 0).to(el, { opacity: 0, duration: .16, ease: 'none' }, .2); return; }
     G.timeline({ onUpdate: () => cut(p), onComplete: end }).to($('.pp-in', el), { opacity: 0, duration: .16, ease: 'power1.in' }, 0).to($('.pp-x', el) || {}, { opacity: 0, rotate: 60, duration: .2 }, .06).to([sh, veil], { opacity: 0, duration: .22, ease: 'none' }, 0).to(z, { ...to, duration: D, ease: 'power3.inOut' }, 0).to(el, { opacity: 0, duration: .1, ease: 'none' }, D - .08)
       .add(() => { if (from.isConnected) G.fromTo(from, { scale: .9 }, { scale: 1, duration: .7, ease: 'elastic.out(1.1,.45)', clearProps: 'scale,transform' }); }, D - .06);
   }
