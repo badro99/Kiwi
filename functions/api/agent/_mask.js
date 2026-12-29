@@ -54,9 +54,18 @@ const IDIOM = { lina: /^(?:ka|y|t)?(?:y|t)?(?:b[q9]a|b[q9]at|ba[q9]i|bqaw|dkhl|d
 IDIOM.mai = IDIOM.june = IDIOM.april = IDIOM.august = IDIOM.avril = IDIOM.mars = IDIOM.summer = /^(?:en|de|du|mois|fin|debut|mi|pour|avant|apres|depuis|le|in|of|for|since|by|last|this|next|\d+)$/; IDIOM.noel = IDIOM.ramadan = /^(?:a|de|du|pour|avant|apres|depuis|pendant|le|f|had|in|for|before|after|during)$/;
 const MODAL = /^(?:i|we|you|it|they|he|she|this|that|there|my|the|sales|be|have)$/, idiom = (c, k) => (!!IDIOM[k] && IDIOM[k].test(c.p || '')) || ((k === 'will' || k === 'may') && MODAL.test(c.q || ''));
 /* La phrase entière parle d'une personne : une dette, un message, un numéro. */
-const BY = new Set('خلص خلصات شرا شرات باع باعت خدم خدمات صرف صرفات جا جات دفع دفعت اشترى اشترت'.split(' ')), LATIN = /^[a-z]{2,}$/;
+/* « ورقية » n'est pas « و » + رقية, ni « فعلي » « ف » + علي. */
+const WORDY = new Set(['ورقيه', 'فعلي']);
+/* Des prénoms courants, rarement un simple mot : cachés d'office, sauf dans leurs tournures (« عيد سعيد », « بأسماء الزبناء », « نقط الوفاء »). k : le
+ * mot tel qu'écrit. */
+const PHRASES = {
+  اسما: (c) => /^ال(?:زب|كلي|عمل|مدين|موظف|خدام|مورد|فورنيس|سلع|منت|اصناف|اطباق|ناس|مواد|شرك)/.test(c.q || ''), وفا: (c, k) => /^[وبل]?ال|^لل/.test(k) || /^(?:نقط|نقاط|برنامج|بطاقه|كارت)$/.test(c.p || ''),
+  امين: (c) => /^(?:الصندوق|المال|المخزن|المستودع)$/.test(c.q || ''), سعيد: (c) => /^(?:عيد|عيدكم|عام|نهار|يوم|رمضان|حظ|عمر)$/.test(c.p || ''), سعيده: (c) => /^(?:سنه|ايام|ليله|عطله|مناسبه)$/.test(c.p || ''),
+  عزيز: (c) => /^(?:علينا|عليا|علي)$/.test(c.q || ''), عزيزه: (c) => /^(?:علينا|عليا|علي)$/.test(c.q || ''),
+};
+const BY = new Set('فاتوره الفاتوره حساب ملف كريدي طلب طلبيه كوموند خلص خلصات شرا شرات باع باعت خدم خدمات صرف صرفات جا جات دفع دفعت اشترى اشترت'.split(' ')), LATIN = /^[a-z0-9]*[a-z][a-z0-9]+$/;
 const PERSON = / (?:كيسالني|كتسالني|كيسالنا|كتسالنا|كيسال|كتسال|كنسالو|كنسالها|ميساج|رساله|نمره|نمرت\S*|رقم|تيليفون) /;
-Object.assign(IDIOM, { نور: /^(?:عبايه|عبايا|عبايات|روب|قفطان|كسوه|فستان|حجاب|فولار)$/, امل: /^(?:عندي|عندنا|كاين|كاع|علي)$/, مني: /^(?:هادي|هادشي|هادو|طلب|طلبو|طلبات|بغا|بغاو|قريب)$/, لينا: /^(?:ك?ي?ت?بقا|بقات|باقي|باقا|دخل|دخلات|كيدخل|خاص|كاين|كاينه|جاب|عطا|عطات|قال|قالت|صيفط|خرج|طلع|وصل|وصلات)$/, علي: /^(?:شحال|اش|شنو|كاين|كاينه|دازت|داز|كانت|كان|خاص|واجب)$/, هادي: /^(?:واش|و|شنو|علاش|شحال|هاد|من|ف|بحال)?$/, كامل: /^(?:الشهر|شهر|النهار|نهار|اليوم|العام|السيمانه|الاسبوع|المبلغ|هادشي)$/, زيد: /^(?:و|عافاك)?$/, رمضان: /^(?:ف|في|هاد|شهر|قبل|بعد)$/, عيد: /^(?:ف|في|هاد|قبل|بعد)$/, جمعه: /^(?:نهار|يوم|كل)$/ });
+Object.assign(IDIOM, { نور: /^(?:عبايه|عبايا|عبايات|روب|قفطان|كسوه|فستان|حجاب|فولار)$/, امل: /^(?:عندي|عندنا|كاين|كاع|علي)$/, مني: /^(?:هادي|هادشي|هادو|طلبو|بغا|بغاو|قريب)$/, لينا: /^(?:ك?ي?ت?بقا|بقات|باقي|باقا|دخل|دخلات|كيدخل|خاص|كاين|كاينه|جاب|عطا|عطات|قال|قالت|صيفط|خرج|طلع|وصل|وصلات)$/, علي: /^(?:شحال|اش|شنو|كاين|كاينه|دازت|داز|كانت|كان|خاص|واجب)$/, هادي: /^(?:واش|و|شنو|علاش|شحال|هاد|من|ف|بحال)?$/, كامل: /^(?:الشهر|شهر|النهار|نهار|اليوم|العام|السيمانه|الاسبوع|المبلغ|هادشي)$/, زيد: /^(?:و|عافاك)?$/, رمضان: /^(?:ف|في|هاد|شهر|قبل|بعد)$/, عيد: /^(?:ف|في|هاد|قبل|بعد)$/, جمعه: /^(?:نهار|يوم|كل)$/ });
 
 /* Qui une recherche nomme d'après les ventes : un vendeur sans fiche d'équipe n'est dans aucun carnet. */
 const named = (v, out = []) => { if (Array.isArray(v)) v.forEach((x) => named(x, out)); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if (k === 'seller' || k === 'person') out.push(x); else if (Array.isArray(x) && (k === 'by_person' || (k === 'rows' && v.split === 'seller'))) x.forEach((r) => out.push(r && r.name)); named(x, out); } return out; };
@@ -82,13 +91,13 @@ export function makeMask({ clients = [], team = [] } = {}) {
   const other = (k, beside = false) => {
     const ar = ARABIC.test(k), forms = [...new Set([k, strip(k)])], out = new Map(), add = (n) => { for (const [a, b] of word.get(n) || []) out.set(a, b); };
     if (!heard) { heard = new Map(); for (const n of word.keys()) { const b = skeleton(n), id = (ARABIC.test(n) ? 'a' : 'l') + b; if (b.length > 2) (heard.get(id) || heard.set(id, []).get(id)).push(n); if (given(n)) { const g = (ARABIC.test(n) ? 'a' : 'l') + given(n); (heard.get(g) || heard.set(g, []).get(g)).push(n); } } }
-    for (const f of forms) { const b = skeleton(f); if (b.length > 2) (heard.get((ar ? 'l' : 'a') + b) || []).forEach(add); if (given(f) && (beside || !vague(f))) (heard.get((ar ? 'l' : 'a') + given(f)) || []).forEach(add); }
+    for (const f of forms) { const b = skeleton(f); if (b.length > 2) (heard.get((ar ? 'l' : 'a') + b) || []).forEach(add); if (given(f) && (f === k || !WORDY.has(k) && k[0] !== 'ك') && (beside || !vague(f))) (heard.get((ar ? 'l' : 'a') + given(f)) || []).forEach(add); }
     if (!out.size && (beside || !forms.some((f) => vague(f)))) for (const n of [...mates, ...[...code.keys()].flatMap((x) => x.split(' '))]) if (n.length > 2 && ARABIC.test(n) !== ar && forms.some((f) => f.length > 2 && sounds(f, n))) add(n); return out;
   };
   /* Le nom que porte ce mot, sa petite lettre collée ôtée (« لغيثة », « وطه », « ليونس ») : un nom de la table, ou un mot du carnet. Un mot entier qui
    * sonne déjà comme quelqu'un (« كريمة ») passe devant. */
   const nameIn = (k) => {
-    if (given(k)) return k; if (!ARABIC.test(k)) { const b = strip(k); return b !== k && given(b) ? b : ''; } if (!/^[وفبلد]/.test(k)) { const b = strip(k); return b !== k && word.has(b) && given(b) ? b : ''; }
+    if (given(k)) return k; if (!ARABIC.test(k)) return [strip(k), /^[ld]/.test(k) ? k.slice(1) : k].find((x) => x !== k && x.length > 2 && given(x)) || ''; if (WORDY.has(k)) return ''; if (!/^[وفبلد]/.test(k)) { const b = /^ال/.test(k) ? strip(k) : k; return b !== k && word.has(b) && given(b) ? b : ''; }
     const b = [strip(k), k.slice(1)].find((x) => x !== k && x.length > 1 && (given(x) || word.has(x) && sort(x) === 'autre')); if (!b) return ''; other(k); const y = skeleton(k); return y.length > 2 && heard.has('l' + y) ? '' : b;
   };
   /* Tous ceux du carnet qui portent ce nom, dans les deux écritures et toutes ses orthographes (« rhita » et Ghita, « raja » et رجاء). */
@@ -96,17 +105,18 @@ export function makeMask({ clients = [], team = [] } = {}) {
   /* Un prénom ou un nom seul : « Bonjour karim », « imane travaille demain ? ». typed : ce que le patron a tapé, où « lina » peut vouloir dire « à nous ». */
   const lone = (s, typed) => s.replace(WORD, (w, i, all) => {
     /* « لghita » : la petite lettre arabe collée à un nom latin. */
-    const glued = typed && /^([وفبلد]{1,2})([a-z]{3,})$/i.exec(w); if (glued) return glued[1] + lone(glued[2], typed);
+    const glued = typed && (/^([وفبلد]{1,2})([a-z]{3,})$/i.exec(w) || /^([ldfbw])([\u0621-\u065f\u0670\u0671]{2,})$/i.exec(w)); if (glued) return glued[1] + lone(glued[2], typed);
     if (w[0] === '[') return w; const k = flat(w), as = PLAIN.has(w) ? 'rien' : sort(k); if (as === 'rien') return w; let own = word.get(k); const exact = (kind) => token(w[0].toUpperCase() + w.slice(1), kind);
     /* « عمر », « نور », « رضا » : un prénom et un mot de tous les jours. L'équipe et ceux dont on parle déjà : caché, sauf tournure. Un client : caché
      * si la phrase parle de quelqu'un. Dans le doute sur l'équipe, on cache : un nom parti en clair ne revient pas. */
     const v = typed && !own ? nameIn(k) : ''; if (v) {
-      const ar = ARABIC.test(v), kind = sort(v), soft = ar ? vague(v) : !/^(?:autre|prenom)$/.test(kind), P = [...kin(v).values()], c = around(all, i, w.length), ours = P.filter(([n, t]) => t === 'E' || code.has(flat(n)));
+      const ar = ARABIC.test(v), kind = sort(v), c = around(all, i, w.length), soft = ar ? (PHRASES[v] ? PHRASES[v](c, k) : vague(v)) : !/^(?:autre|prenom)$/.test(kind), P = [...kin(v).values()], ours = P.filter(([n, t]) => t === 'E' || code.has(flat(n)));
       if (P.length) {
-        const spoken = someone(c, v, soft && !ar && kind !== 'double') || BY.has(c.p) || PERSON.test(` ${flat(all)} `) || (ar && (LATIN.test(c.p || '') || LATIN.test(c.q || '')));
+        if (soft && PHRASES[v]) return w;
+        const spoken = v !== k && /^[lدلd]/.test(k) || someone(c, v, soft && !ar && kind !== 'double') || BY.has(c.p) || PERSON.test(` ${flat(all)} `) || (ar && (LATIN.test(c.p || '') || LATIN.test(c.q || '')));
         if (soft && !spoken && !(ours.length && (ar || kind === 'double') && !idiom(c, v))) return w;
         /* Une seule personne, écrite pareil ou dans l'autre écriture : c'est elle. Une autre orthographe : le mot est caché tel quel, sans décider qui c'est. */
-        const L = ours.length ? ours : P, N = flat(L[0][0]).split(' '), her = L.length === 1 && (N.includes(v) || !N.some((n) => ARABIC.test(n) === ar)); return (v === k ? '' : w.slice(0, w.length - v.length)) + (her ? token(L[0][0], L[0][1]) : token(v[0].toUpperCase() + v.slice(1), L[0][1]));
+        const L = ours.length ? ours : P, N = flat(L[0][0]).split(' '), her = L.length === 1 && (N.includes(v) || !N.some((n) => ARABIC.test(n) === ar)); return w.slice(0, k.length - v.length) + (her ? token(L[0][0], L[0][1]) : token(v[0].toUpperCase() + v.slice(1), L[0][1]));
       }
     }
     if (as !== 'autre') {
@@ -120,7 +130,7 @@ export function makeMask({ clients = [], team = [] } = {}) {
     /* « Karim2 », « 2karim » : le nom est dans les lettres. */
     if (!own && /\p{N}/u.test(k) && /\p{L}/u.test(k)) return w.replace(/[\p{L}\p{M}]{3,}/gu, (part) => (word.has(flat(part)) ? lone(part, typed) : part));
     /* « ولينا ؟ », « ميساج لعلي » : le petit mot collé devant. */
-    const bare = typed && !own ? strip(k) : k, two = bare !== k && first.has(bare) && sort(bare); if ((two === 'double' || two === 'prenom') && (two === 'prenom' || /^[lدلd]/.test(k) || met.has(bare) || someone(around(all, i, w.length), bare))) return w.slice(0, w.length - bare.length) + token(bare, [...word.get(bare).values()][0][1]);
+    const bare = typed && !own ? strip(k) : k, two = bare !== k && first.has(bare) && sort(bare); if ((two === 'double' || two === 'prenom') && (two === 'prenom' || /^[lدلd]/.test(k) || met.has(bare) || someone(around(all, i, w.length), bare))) return w.slice(0, k.length - bare.length) + token(bare, [...word.get(bare).values()][0][1]);
     if (!own && typed && sort(strip(k)) === 'autre') own = other(k); if (!own || !own.size) return w; const people = [...own.values()];
     /* Trois Karim au carnet : si l'un d'eux est déjà dans la conversation, c'est de lui qu'on parle. */
     if (typed) { const known = people.length === 1 ? people : people.filter(([n]) => code.has(flat(n))); if (known.length === 1) return token(known[0][0], known[0][1]); }
