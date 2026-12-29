@@ -41,9 +41,9 @@ let turn = 0;
 function fanOut(id) {
     const all = [...__state.subscribers], call = fn => { try { fn(id); } catch (_) {} }, mine = ++turn;
     if (!document.documentElement.hasAttribute?.('data-sky')) return all.forEach(call);
-    const first = [__state.renderRevChart, __state.renderHero, __state.renderGoal];
-    all.filter(fn => first.includes(fn)).forEach(call);
-    const rest = all.filter(fn => !first.includes(fn));
+    const first = fn => /^render(RevChart|Hero|Goal)$/.test(fn.name);
+    all.filter(first).forEach(call);
+    const rest = all.filter(fn => !first(fn));
     const step = () => {
       if (mine !== turn) return;
       const t = performance.now();
