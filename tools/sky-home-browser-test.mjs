@@ -27,8 +27,8 @@ const flaws = (page) => page.evaluate(() => {
   } return [...new Set(out)];
 });
 try {
-  await Promise.all([['cafe', 'wide'], ['boutique', 'wide'], ['cafe', 'phone']].map(([store, size]) => h.S.run(store + ' ' + size, async (t) => {
-    const { ctx, page } = await openStore(h, store, { size, data: { storage: { kiwiSky: '1' } } });
+  await Promise.all([['cafe', 'wide', 'dark'], ['boutique', 'wide', 'light'], ['cafe', 'phone', 'light']].map(([store, size, theme]) => h.S.run([store, size, theme].join(' '), async (t) => {
+    const { ctx, page } = await openStore(h, store, { size, theme, data: { storage: { kiwiSky: '1' } } });
     t.defer(() => ctx.close()); t.watch(page);
     await page.waitForFunction(() => document.documentElement.classList.contains('sk-ready') && window.KiwiSkyHome.data, { timeout: 20000 });
     for (const range of ['aujourdhui', 'septJours', 'trenteJours', 'hier']) {
@@ -45,7 +45,7 @@ try {
       assert.ok(n.prod.length && n.prod.reduce((a, b) => a + b, 0) <= r.value + n.prod.length, 'the best sellers never exceed it'); assert.equal(n.old, 0, 'no shipped block shows on the new sheet');
     }
     t.step('the calendar: nine chosen days are nine days');
-    await page.evaluate(() => { scrollTo(0, 0); document.querySelector('.sk-top .dr-pill-custom').click(); }); await page.waitForSelector('.sk-cal .drp-day', { timeout: 5000 }); await sleep(900); assert.deepEqual(await flaws(page), [], 'nothing ugly on the calendar');
+    await page.evaluate(() => { scrollTo(0, 0); document.querySelector('.sk-top .dr-pill-custom').click(); }); await page.waitForSelector('.sk-cal .drp-day', { timeout: 5000 }); await sleep(900); assert.deepEqual(await flaws(page), [], 'nothing ugly on the calendar'); assert.equal(await page.evaluate(() => { const b = document.querySelector('.sk-cal [data-drp-apply]').getBoundingClientRect(); return !!document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2).closest('.sk-cal'); }), true, 'nothing lies over the calendar');
     const pick = (i) => page.evaluate((i) => { const L = [...document.querySelectorAll('.sk-cal .drp-day:not(.is-disabled):not(.drp-empty)')]; L[L.length - i].click(); }, i); await pick(12); await sleep(150); await pick(4); await sleep(150); await page.evaluate(() => document.querySelector('.sk-cal [data-drp-apply]').click()); await sleep(1500);
     const nine = await read(page), said = await page.evaluate(() => ({ n: window.KiwiSkyHome.data.a.length, vs: document.querySelector('.sk-vs').textContent, open: !!document.querySelector('.sk-cal') }));
     assert.deepEqual([said.n, said.open], [9, false]); assert.match(said.vs, /9 jours d’avant/); assert.ok(Math.abs(nine.bars - nine.value) < 1.01, 'the nine bars add up to the figure'); assert.equal(nine.shown, cents(nine.value));
