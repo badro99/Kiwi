@@ -160,6 +160,10 @@ await test('un nom entier dans l’autre écriture : une personne, un code', () 
   const X = () => makeMask({ clients: ['Lina Amrani', 'Said Alaoui', 'Asmae Filali', 'Wafae Tazi', 'Aziz Naji', 'Ali Bennis'], team: ['Mouna Alami'] });
   for (const [t, want] of [['fatoura dlina', 'fatoura d[C1]'], ['فاتورة سعيد', 'فاتورة [C1]'], ['مبيعات أسماء هاد الشهر', 'مبيعات [C1] هاد الشهر'], ['شحال شرات وفاء', 'شحال شرات [C1]'], ['آخر طلب عزيز', 'آخر طلب [C1]'], ['fatoura dali', 'fatoura d[C1]'], ['الفاتورة دعلي', 'الفاتورة د[C1]'], ['آخر طلب منى', 'آخر طلب [E1]']]) assert.equal(X().question(t), want, t);
   for (const t of ['عيد سعيد', 'أسماء الزبناء اللي كيسالو', 'نقط الوفاء', 'زبونة عزيزة علينا', 'fatoura li bqat lina']) assert.equal(X().question(t), t);
+  /* Les exceptions tombent dès que quelqu'un est à côté, et ne valent que pour le mot entier (« المديني » n'est pas « المدينين »). */
+  const besideSomeone = () => makeMask({ clients: ['Rokaya Naji', 'Sanae Lahlou', 'Asmae Filali', 'Wafae Tazi', 'Said Alaoui', 'Aziz Naji'], team: ['Salma Idrissi'] });
+  for (const [t, want] of [['شحال كيسالني سناء ورقية', 'شحال كيسالني [C1] و[C2]'], ['سلمى ورقية', '[E1] و[C1]'], ['ورقية ؟', 'و[C1] ؟'], ['أسماء المديني خلصات', '[C1] المديني خلصات'], ['شحال نقط وفاء', 'شحال نقط [C1]'], ['نهار سعيد جا للمحل', 'نهار [C1] جا للمحل'], ['عيد سعيد لسعيد', 'عيد سعيد ل[C1]'], ['عزيز علي شحال كيسالو', '[C1] علي شحال كيسالو'], ['شحال خلصات كسناء', 'شحال خلصات ك[C1]']]) assert.equal(besideSomeone().question(t), want, t);
+  for (const t of ['فاتورة ورقية', 'برنامج وفاء', 'أسماء المدينين']) assert.equal(besideSomeone().question(t), t);
   for (const t of ['شحال تباع كريم كراميل', 'نسخ ورقية من الفواتير', 'الربح الفعلي']) assert.equal(makeMask({ clients: ['Rim Tazi', 'Roukaya Naji', 'ريم بناني'], team: ['Ali Bennis'] }).question(t), t);
   for (const t of ['ملف اكسل بأسماء المدينين', 'شحال ديال نقط الوفاء عطينا', 'عيد سعيد', 'he said he paid']) assert.equal(Y().question(t), t);
   assert.equal(N.question('بيع عباية نور البارح'), 'بيع عباية نور البارح', 'un article n’est personne');

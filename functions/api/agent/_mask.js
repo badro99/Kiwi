@@ -54,14 +54,15 @@ const IDIOM = { lina: /^(?:ka|y|t)?(?:y|t)?(?:b[q9]a|b[q9]at|ba[q9]i|bqaw|dkhl|d
 IDIOM.mai = IDIOM.june = IDIOM.april = IDIOM.august = IDIOM.avril = IDIOM.mars = IDIOM.summer = /^(?:en|de|du|mois|fin|debut|mi|pour|avant|apres|depuis|le|in|of|for|since|by|last|this|next|\d+)$/; IDIOM.noel = IDIOM.ramadan = /^(?:a|de|du|pour|avant|apres|depuis|pendant|le|f|had|in|for|before|after|during)$/;
 const MODAL = /^(?:i|we|you|it|they|he|she|this|that|there|my|the|sales|be|have)$/, idiom = (c, k) => (!!IDIOM[k] && IDIOM[k].test(c.p || '')) || ((k === 'will' || k === 'may') && MODAL.test(c.q || ''));
 /* La phrase entière parle d'une personne : une dette, un message, un numéro. */
-/* « ورقية » n'est pas « و » + رقية, ni « فعلي » « ف » + علي. */
-const WORDY = new Set(['ورقيه', 'فعلي']);
+/* « ورقية » n'est pas « و » + رقية, ni « فعلي » « ف » + علي, sauf juste à côté de quelqu'un (« سناء ورقية »). */
+const WORDY = new Set(['ورقيه', 'فعلي']), WITHK = new Set('كريم كريمه كريمات كامل كامله'.split(' '));
+const LISTED = new Set('الزبنا الزباين الزبونات الكليان الكليانات العملا العمال المدينين الموظفين الخدامه الموردين الفورنيسورات السلع السلعه المنتجات المنتوجات الاصناف الاطباق الناس المواد الشركات'.split(' '));
 /* Des prénoms courants, rarement un simple mot : cachés d'office, sauf dans leurs tournures (« عيد سعيد », « بأسماء الزبناء », « نقط الوفاء »). k : le
  * mot tel qu'écrit. */
 const PHRASES = {
-  اسما: (c) => /^ال(?:زب|كلي|عمل|مدين|موظف|خدام|مورد|فورنيس|سلع|منت|اصناف|اطباق|ناس|مواد|شرك)/.test(c.q || ''), وفا: (c, k) => /^[وبل]?ال|^لل/.test(k) || /^(?:نقط|نقاط|برنامج|بطاقه|كارت)$/.test(c.p || ''),
+  اسما: (c) => LISTED.has(c.q), وفا: (c, k) => /^[وبل]?ال|^لل/.test(k) || c.p === 'برنامج',
   امين: (c) => /^(?:الصندوق|المال|المخزن|المستودع)$/.test(c.q || ''), سعيد: (c) => /^(?:عيد|عيدكم|عام|نهار|يوم|رمضان|حظ|عمر)$/.test(c.p || ''), سعيده: (c) => /^(?:سنه|ايام|ليله|عطله|مناسبه)$/.test(c.p || ''),
-  عزيز: (c) => /^(?:علينا|عليا|علي)$/.test(c.q || ''), عزيزه: (c) => /^(?:علينا|عليا|علي)$/.test(c.q || ''),
+  عزيز: (c) => /^(?:علينا|عليا)$/.test(c.q || ''), عزيزه: (c) => /^(?:علينا|عليا)$/.test(c.q || ''),
 };
 const BY = new Set('فاتوره الفاتوره حساب ملف كريدي طلب طلبيه كوموند خلص خلصات شرا شرات باع باعت خدم خدمات صرف صرفات جا جات دفع دفعت اشترى اشترت'.split(' ')), LATIN = /^[a-z0-9]*[a-z][a-z0-9]+$/;
 const PERSON = / (?:كيسالني|كتسالني|كيسالنا|كتسالنا|كيسال|كتسال|كنسالو|كنسالها|ميساج|رساله|نمره|نمرت\S*|رقم|تيليفون) /;
@@ -91,17 +92,19 @@ export function makeMask({ clients = [], team = [] } = {}) {
   const other = (k, beside = false) => {
     const ar = ARABIC.test(k), forms = [...new Set([k, strip(k)])], out = new Map(), add = (n) => { for (const [a, b] of word.get(n) || []) out.set(a, b); };
     if (!heard) { heard = new Map(); for (const n of word.keys()) { const b = skeleton(n), id = (ARABIC.test(n) ? 'a' : 'l') + b; if (b.length > 2) (heard.get(id) || heard.set(id, []).get(id)).push(n); if (given(n)) { const g = (ARABIC.test(n) ? 'a' : 'l') + given(n); (heard.get(g) || heard.set(g, []).get(g)).push(n); } } }
-    for (const f of forms) { const b = skeleton(f); if (b.length > 2) (heard.get((ar ? 'l' : 'a') + b) || []).forEach(add); if (given(f) && (f === k || !WORDY.has(k) && k[0] !== 'ك') && (beside || !vague(f))) (heard.get((ar ? 'l' : 'a') + given(f)) || []).forEach(add); }
+    for (const f of forms) { const b = skeleton(f); if (b.length > 2) (heard.get((ar ? 'l' : 'a') + b) || []).forEach(add); if (given(f) && (f === k || !WORDY.has(k) && !WITHK.has(k)) && (beside || !vague(f))) (heard.get((ar ? 'l' : 'a') + given(f)) || []).forEach(add); }
     if (!out.size && (beside || !forms.some((f) => vague(f)))) for (const n of [...mates, ...[...code.keys()].flatMap((x) => x.split(' '))]) if (n.length > 2 && ARABIC.test(n) !== ar && forms.some((f) => f.length > 2 && sounds(f, n))) add(n); return out;
   };
   /* Le nom que porte ce mot, sa petite lettre collée ôtée (« لغيثة », « وطه », « ليونس ») : un nom de la table, ou un mot du carnet. Un mot entier qui
    * sonne déjà comme quelqu'un (« كريمة ») passe devant. */
   const nameIn = (k) => {
-    if (given(k)) return k; if (!ARABIC.test(k)) return [strip(k), /^[ld]/.test(k) ? k.slice(1) : k].find((x) => x !== k && x.length > 2 && given(x)) || ''; if (WORDY.has(k)) return ''; if (!/^[وفبلد]/.test(k)) { const b = /^ال/.test(k) ? strip(k) : k; return b !== k && word.has(b) && given(b) ? b : ''; }
-    const b = [strip(k), k.slice(1)].find((x) => x !== k && x.length > 1 && (given(x) || word.has(x) && sort(x) === 'autre')); if (!b) return ''; other(k); const y = skeleton(k); return y.length > 2 && heard.has('l' + y) ? '' : b;
+    if (given(k)) return k; if (!ARABIC.test(k)) return [strip(k), /^[ld]/.test(k) ? k.slice(1) : k].find((x) => x !== k && x.length > 2 && given(x)) || ''; if (!/^[وفبلدك]/.test(k)) { const b = /^ال/.test(k) ? strip(k) : k; return b !== k && word.has(b) && given(b) ? b : ''; }
+    if (WITHK.has(k)) return ''; const b = [strip(k), k.slice(1)].find((x) => x !== k && x.length > 1 && (given(x) || word.has(x) && sort(x) === 'autre')); if (!b) return ''; other(k); const y = skeleton(k); return y.length > 2 && heard.has('l' + y) ? '' : b;
   };
   /* Tous ceux du carnet qui portent ce nom, dans les deux écritures et toutes ses orthographes (« rhita » et Ghita, « raja » et رجاء). */
   const kin = (v) => { const out = new Map([...other(v, true), ...(word.get(v) || [])]); if (given(v)) for (const g of ['a', 'l']) for (const n of heard.get(g + given(v)) || []) for (const [a, b] of word.get(n) || []) out.set(a, b); return out; };
+  /* Le mot d'à côté est-il quelqu'un : un code déjà posé, ou un nom du carnet ? */
+  const who = (x) => !!x && (/^[ce]\d+$/.test(x) || /^(?:autre|prenom)$/.test(sort(x)) && !vague(x) && kin(x).size > 0);
   /* Un prénom ou un nom seul : « Bonjour karim », « imane travaille demain ? ». typed : ce que le patron a tapé, où « lina » peut vouloir dire « à nous ». */
   const lone = (s, typed) => s.replace(WORD, (w, i, all) => {
     /* « لghita » : la petite lettre arabe collée à un nom latin. */
@@ -110,11 +113,11 @@ export function makeMask({ clients = [], team = [] } = {}) {
     /* « عمر », « نور », « رضا » : un prénom et un mot de tous les jours. L'équipe et ceux dont on parle déjà : caché, sauf tournure. Un client : caché
      * si la phrase parle de quelqu'un. Dans le doute sur l'équipe, on cache : un nom parti en clair ne revient pas. */
     const v = typed && !own ? nameIn(k) : ''; if (v) {
-      const ar = ARABIC.test(v), kind = sort(v), c = around(all, i, w.length), soft = ar ? (PHRASES[v] ? PHRASES[v](c, k) : vague(v)) : !/^(?:autre|prenom)$/.test(kind), P = [...kin(v).values()], ours = P.filter(([n, t]) => t === 'E' || code.has(flat(n)));
-      if (P.length) {
-        if (soft && PHRASES[v]) return w;
+      const ar = ARABIC.test(v), kind = sort(v), c = around(all, i, w.length), soft = ar ? (WORDY.has(k) || (PHRASES[v] ? PHRASES[v](c, k) && !someone(c, v, true) && !BESIDE.has(c.q) : vague(v))) : !/^(?:autre|prenom)$/.test(kind), P = [...kin(v).values()], ours = P.filter(([n, t]) => t === 'E' || code.has(flat(n)));
+      if (P.length && (!WORDY.has(k) || c.alone || who(c.p) || someone(c, v, true))) {
+        if (soft && !WORDY.has(k) && PHRASES[v]) return w;
         const spoken = v !== k && /^[lدلd]/.test(k) || someone(c, v, soft && !ar && kind !== 'double') || BY.has(c.p) || PERSON.test(` ${flat(all)} `) || (ar && (LATIN.test(c.p || '') || LATIN.test(c.q || '')));
-        if (soft && !spoken && !(ours.length && (ar || kind === 'double') && !idiom(c, v))) return w;
+        if (soft && !WORDY.has(k) && !spoken && !(ours.length && (ar || kind === 'double') && !idiom(c, v))) return w;
         /* Une seule personne, écrite pareil ou dans l'autre écriture : c'est elle. Une autre orthographe : le mot est caché tel quel, sans décider qui c'est. */
         const L = ours.length ? ours : P, N = flat(L[0][0]).split(' '), her = L.length === 1 && (N.includes(v) || !N.some((n) => ARABIC.test(n) === ar)); return w.slice(0, k.length - v.length) + (her ? token(L[0][0], L[0][1]) : token(v[0].toUpperCase() + v.slice(1), L[0][1]));
       }
