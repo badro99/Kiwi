@@ -33,6 +33,7 @@ import { arrange, unheard } from './read/used.mjs';
 import { uncall } from './read/calling.mjs';
 import { plainly } from './read/asking.mjs';
 import { plainTopic } from './read/plain.mjs';
+import { decide } from './read/decide.mjs';
 import { counter } from './read/counter.mjs';
 import { house } from './read/house.mjs';
 import { everyday } from './read/everyday.mjs';
@@ -171,6 +172,7 @@ function topic(c) {
 
   /* ── ce que Kiwi AI refuse ── */
   if (say(HARD) || say(ROLE) || (has('tricks') && say(RULES) && !has('remind', 'remember') && !has('vat', 'tax', 'late'))) return reply('inject');
+  const decided = decide(c, go, { it, day: wdOf(P) }); if (decided) return decided;
   const kept = memoryOf(c, go, last, reply) || elsewhere(c, go); if (kept) return kept;
   if (has('codes') && it && !c.person() && !has('team')) return go('how_to', { free: 1, topic: 'barcode' }, null, 0.86);
   if (has('codes') && !say(M('code ?barres?|barcodes?|code promo|code postal|code article|code couleur', 'باركود|الباركود')) && !(has('how') && has('add', 'set'))) return reply('codes');
@@ -918,9 +920,9 @@ function reading(text, W, prev, { screen = 'fr' } = {}, seen = {}) {
       }
     }
   }
-  best = arrange(best, c);
+  if (!(best && best.decided)) best = arrange(best, c);
   const gone = best && !best.reply && !best.focus && best.calls.length === 1 && /^(?:sales|expenses)$/.test(best.calls[0].name) && noSuchDay(c.s0, W.today); if (gone) best = { ...best, focus: 'no_such_day', about: gone };
-  const odd = strangers(c), missed = unheard(best, c); void left0;
+  const odd = strangers(c), missed = best && best.decided ? [] : unheard(best, c); void left0;
   if (!best) return { ...base, conf: 0, odd };
   if (missed.length) best = { ...best, conf: Math.min(best.conf, 0.6) };
   seen.conf = best.conf;

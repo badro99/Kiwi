@@ -37,6 +37,11 @@ const T = {
 /* « environ 8 200 » : une projection ne se donne pas au dirham près. */
 const about100 = (v) => { const x = Math.abs(v), k = x >= 1000 ? 100 : 10; return Math.max(k, Math.round(x / k) * k); };
 
+/* « jusqu'ici » pour un mois en cours, et ce qui n'est pas encore entré : les réponses de décision le disent avec les mêmes mots. */
+export function losingParts(lang) {
+  const W = T[lang] || T.fr;
+  return { so: W.so, lack: (f) => { if (!(f.missing || []).length) return ''; const L = f.missing.map((x) => W.lack[/salar/.test(x) ? 'pay' : /rent|bill/.test(x) ? 'bills' : 'cost']); return (L.length === 1 && W.care1 && L[0] === W.lack.cost ? W.care1 : W.care)(L.join(W.and)); } };
+}
 export function losingWords(u, lang, when) {
   const W = T[lang] || T.fr, { m, name } = u;
   return function losing(f, about) {
@@ -47,7 +52,7 @@ export function losingWords(u, lang, when) {
     const end = f.month_end_at_this_pace; if (end != null && Math.abs(end) >= 5) out.push(end < 0 ? W.endDown(m(about100(end))) : W.endUp(m(about100(end))));
     const b = f.break_even_sales_per_day_with_vat, a = f.average_sales_per_day_with_vat; if (b > 0) { if (a >= b) { if (!down) out.push((live ? W.from : W.fromed)(m(Math.round(b)), m(Math.round(a)))); } else if (Math.round(b) > Math.round(a)) out.push((live ? W.need : W.needed)(m(Math.round(b)), m(Math.round(a)), m(Math.round(b) - Math.round(a)))); }
     if (down && !o && f.biggest_cost) { const n = name('cat', f.biggest_cost.name); out.push(W.big(lang === 'ar' || lang === 'dj' ? n : n.charAt(0).toLowerCase() + n.slice(1), m(f.biggest_cost.amount))); }
-    if (f.missing) { const L = f.missing.map((x) => W.lack[/salar/.test(x) ? 'pay' : /rent|bill/.test(x) ? 'bills' : 'cost']); out.push((L.length === 1 && W.care1 && L[0] === W.lack.cost ? W.care1 : W.care)(L.join(W.and))); }
+    const lack = losingParts(lang).lack(f); if (lack) out.push(lack);
     return out.join(' ');
   };
 }

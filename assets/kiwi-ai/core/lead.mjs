@@ -9,6 +9,7 @@ import fr from './lead/fr.mjs';
 import en from './lead/en.mjs';
 import ar from './lead/ar.mjs';
 import { dj, az } from './lead/darija.mjs';
+import { decideWords } from './say/decide.mjs';
 
 const MAKERS = { fr, en, ar, dj, az }, made = {};
 const on = (lang) => { const l = MAKERS[lang] ? lang : 'fr', S = of(l); return made[l] || (made[l] = MAKERS[l](S.u, S.by)); };
@@ -16,6 +17,7 @@ const clean = (t) => String(t || '').replace(/ +/g, ' ').replace(/…\./g, '…'
 
 export function lead(name, r, focus, lang, about) {
   const L = on(lang), f = r.facts || {}, old = L.lead[name] || {}, T = { ...old, ...of(lang).first[name] };
+  Object.assign(T, decideWords(of(lang).u, MAKERS[lang] ? lang : 'fr', of(lang).by)[name] || {});
   /* « un résumé » : le total d'abord, puis le classement. */
   if (focus === 'summary') return f.split === 'item' && f.tickets ? { text: say(name, { facts: { ...f, split: undefined, sorted_by: undefined, rows: undefined } }, lang) } : null;
   const fn = focus === 'sure' ? T.sure || L.sure : T[focus]; if (!fn) return null;
