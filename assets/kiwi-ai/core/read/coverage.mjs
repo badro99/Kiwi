@@ -21,6 +21,7 @@ const BAREHOUR = M('(?:avant|apres|before|after|b4|9bel|9bl|qbel|mora|mor|b3d|ba
 /* « après le 20 » n'est pas le 20 : c'est du 21 à aujourd'hui. « avant le 12 » n'a pas de début : on ne le devine pas. */
 const UPTODATE = M('avant et apres|before and after|(?:avant|before|9bel|9bl|qbel|qbl) (?:le |the |nhar |l )?(?:\\d|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|mon|tue|wed|thu|fri|sat|sun)\\w*', 'قبل و ?بعد|(?:قبل|من قبل) (?:يوم |نهار )?(?:ال)?(?:\\d|اثنين|تلات|ثلاثاء|اربعاء|خميس|جمعه|سبت|احد|حد)\\S*');
 const PASTDATE = M('(?:apres|after|mora|mor|b3d|ba3d) (?:le |the |nhar |l )?(?:\\d|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|mon|tue|wed|thu|fri|sat|sun)\\w*', '(?:بعد|من بعد|مورا) (?:يوم |نهار )?(?:ال)?(?:\\d|اثنين|تلات|ثلاثاء|اربعاء|خميس|جمعه|سبت|احد|حد)\\S*');
+const CHEQUEW = M('cheques?|checks?|chi?kat?|chik', '\\S*شيك\\S*'), RENTW = M('loyers?|rent|l?kra', '\\S*كراء?'), TRANSFERW = M('virements?|transfers?|wire|virma\\w*', '\\S*(?:تحويل|فيرمان)\\S*'), LOANW = M('prets?|credits?|emprunt\\w*|loans?|mensualites?|kridi|9ard|qard', '\\S*(?:قرض|كريدي|سلف)\\S*');
 const GIFTW = M('gratuit\\w*|offerte?s?|free|for free|fabor|faboor|cadeaux?|gift', 'فابور|مجان\\S*|هديه|كادو'), PAIDBY = M('(?:par|en|by|in|b) (?:carte|cb|card|especes?|cash|cheques?|virement)|(?:card|cash) only|carte uniquement|especes uniquement', '(?:ب|بال)(?:كارط|كارت|كاش|نقد|بطاقه|شيك)\\S*');
 const BYPHONE = M('whats ?app|wtsp|watsap|sms|par mail|by email|sans (?:l |le |la )?imprimer|without printing', 'واتساب|واتس|بلا طباعه|بدون طباعه'), ACCOUNTW = M('comptes?|account|solde|balance|credit|doit|owes?|3lih|kaysal', 'حساب\\S*|رصيد\\S*|عليه|كريدي');
 const SENDTO = M('(?:envoi\\w*|envoy\\w*|send|sift|sifet|seft|rsel) (?:\\S+ ){0,3}(?:rappel|reminder|relance|tadkir)', '(?:ارسل|صيفط|سيفط|بعث) (?:\\S+ ){0,3}(?:تذكير|رابيل)');
@@ -101,6 +102,9 @@ export function readCoverage(r, c, prev, less, text) {
   if (!c || !r.sure) return r;
   const { say, has, W } = c, one = calls.length === 1, k = calls[0], a = k && k.args || {};
   if (r.reply === 'others' && say(SHOPLAW)) return { ...less(r), reply: undefined };
+  /* La banque nommée en passant : la question porte sur les chèques, le loyer ou un virement attendu. */
+  if (r.reply === 'bank' && (say(CHEQUEW) || say(RENTW))) return { ...less(r), reply: undefined };
+  if (one && k.name === 'profit' && r.focus === 'loan' && say(TRANSFERW) && !say(LOANW)) return { ...r, reply: 'bank', calls: [], focus: null, focuses: undefined };
   if (!k || r.reply) return r;
   if (k.name === 'item' && a.price && say(DELTAASK) && !has('margin', 'profit')) return less(r);
   if (prev && one && (k.name === 'sales' || a.kind === 'hide')) {
