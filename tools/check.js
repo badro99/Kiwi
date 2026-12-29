@@ -1631,7 +1631,7 @@ section('Whole-project regressions');
     'kitchen-recovery-test.mjs',
     'kitchen-void-slip-test.mjs',
     'course-firing-browser-test.mjs',
-    'close-open-tables-browser-test.mjs',
+    'close-open-tables-browser-test.mjs', 'outside-tap-browser-test.mjs',
     'kds-recall-test.mjs', 'closed-service-kitchen-test.mjs',
     'kds-recall-browser-test.mjs', 'ghost-tap-browser-test.mjs', 'recipe-unit-missing-browser-test.mjs', 'recipe-import-browser-test.mjs',
     'kds-course-following-browser-test.mjs',
