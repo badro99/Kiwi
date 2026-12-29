@@ -253,7 +253,7 @@ function renderRevChart() {
       prev: data.revPrev ? data.revPrev.slice() : null, tip: liveTipIdx, within: data._simWithin || 0,
       value: restingVal, prevValue: restingPrev,
       /* Un vrai livre range chaque heure à sa FIN (24 points), la démo à sa borne (25). */
-      own: !!__state.ownData(), dayKeys: data.dayKeys ? data.dayKeys.slice() : null,
+      own: !!__state.ownData(), dayKeys: isHourly ? null : (data.dayKeys || keysFromLabels(data.xLabels) || []).slice(),
     });
     const linePath = smoothPath(data.rev);
     const cmpPath  = smoothPath(data.revPrev);

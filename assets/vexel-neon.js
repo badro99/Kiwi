@@ -67,6 +67,7 @@
   function isVexelHome() {
     var b = document.body;
     return !!b &&
+           !document.documentElement.hasAttribute('data-sky') &&   /* le ciel n'a pas de halo à suivre */
            b.classList.contains('design-vexel') &&
            !!b.getAttribute('data-vexel-mode') &&
            !!document.querySelector('.dash-standard');

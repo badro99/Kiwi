@@ -87,6 +87,12 @@
     }, true);
   });
 
+  /* Ouvrir la carte son fige la page 80 ms : fait au premier clic, c'était le premier
+   * clic de chaque journée qui accrochait. On la prépare d'avance, muette, quand la
+   * page n'a plus rien à faire ; le geste n'a plus qu'à la réveiller. */
+  function early() { if (!ctx && enabled()) build(); }
+  if (typeof window.requestIdleCallback === 'function') window.addEventListener('load', function () { setTimeout(function () { window.requestIdleCallback(early, { timeout: 8000 }); }, 2500); }, { once: true });
+
   /* Une pièce : les partiels d'un disque de métal (rapports inharmoniques),
    * chacun avec sa propre chute, très courte : ça tinte, ça ne sonne pas. */
   var COIN = [[1, 1, 0.35], [2.76, 0.5, 0.22], [5.4, 0.3, 0.12], [8.93, 0.15, 0.07]];

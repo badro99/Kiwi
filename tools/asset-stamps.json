@@ -416,8 +416,8 @@
     "sha": "9a026843c2f56b01"
   },
   "assets/caisse-pwa.js": {
-    "v": "672",
-    "sha": "a8755a8c0ba3b82d"
+    "v": "674",
+    "sha": "9135f75f70f34514"
   },
   "assets/caisse-refresh.js": {
     "v": "18",
@@ -764,8 +764,8 @@
     "sha": "eeb808a728a5c888"
   },
   "assets/dark-fixes.js": {
-    "v": "6",
-    "sha": "7b70a9e356ec48ab"
+    "v": "7",
+    "sha": "4f4522182835240c"
   },
   "assets/dashboard-extra.js": {
     "v": "27",
@@ -828,8 +828,8 @@
     "sha": "66ffc0473aec4d93"
   },
   "assets/dateRange.js": {
-    "v": "192",
-    "sha": "d75246c1779bf2dc"
+    "v": "193",
+    "sha": "983f406925aa2e78"
   },
   "assets/daterange/activity.js": {
     "v": "12",
@@ -860,12 +860,12 @@
     "sha": "7ba1f364112ef475"
   },
   "assets/daterange/renderers.js": {
-    "v": "81",
-    "sha": "60fce50f9e126446"
+    "v": "82",
+    "sha": "b594fdfae1cbbd78"
   },
   "assets/daterange/revenue.js": {
-    "v": "11",
-    "sha": "1ae123ebb0c3707a"
+    "v": "12",
+    "sha": "135b8899d3f58eeb"
   },
   "assets/day-report-archive.js": {
     "v": "7",
@@ -956,8 +956,8 @@
     "sha": "65aa80dadf795f18"
   },
   "assets/design-vexel-layout.js": {
-    "v": "2118",
-    "sha": "db67663be0ce4417"
+    "v": "2119",
+    "sha": "f03c73ecde572985"
   },
   "assets/design-vexel-light.css": {
     "v": "4",
@@ -1712,8 +1712,8 @@
     "sha": "674eef739e8e13ce"
   },
   "assets/kiwi-chime.js": {
-    "v": "4",
-    "sha": "cfe2d3bdfe0d0b53"
+    "v": "5",
+    "sha": "e2410f09a96596ae"
   },
   "assets/kiwi-country.js": {
     "v": "10",
@@ -2288,8 +2288,8 @@
     "sha": "942212ac3857d2a8"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "768",
-    "sha": "2e6380455b65d948"
+    "v": "769",
+    "sha": "0e8bc676ea0e8143"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3471,6 +3471,10 @@
     "v": "417",
     "sha": "f55528119752c288"
   },
+  "assets/sky/home.css": {
+    "v": "1",
+    "sha": "7c18c90a31986a34"
+  },
   "assets/smart-inventory.js": {
     "v": "2",
     "sha": "7b5edd7735f50156"
@@ -3780,8 +3784,8 @@
     "sha": "684cbd669a2a457b"
   },
   "assets/vexel-neon.js": {
-    "v": "2049",
-    "sha": "640ed8c4c8c5aec8"
+    "v": "2050",
+    "sha": "614c03254ffe2476"
   },
   "assets/view-link.js": {
     "v": "2",

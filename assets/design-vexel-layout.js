@@ -578,7 +578,8 @@
   window.KiwiHomeChannels = {
     read: function () {
       var channels = currentChannels(), split = channelAmounts(channels), amounts = split.amounts, demo = false;
-      if (!split.partial && !Object.keys(amounts).length && !split.total) { amounts = demoChannelAmounts(channels); demo = true; }
+      /* La démo partage le montant PUBLIÉ : lu à l'écran, il est faux tant que le grand chiffre compte. */
+      if (!split.partial && !Object.keys(amounts).length && !split.total) { var home = window.KiwiDateRange && window.KiwiDateRange.home(); amounts = demoChannelAmounts(channels, home && home.chart ? home.chart.value : null); demo = true; }
       var total = channels.reduce(function (n, c) { return n + (amounts[c.id] || 0); }, 0);
       return { demo: demo, partial: !!split.partial, known: !split.partial && Object.keys(amounts).length > 0, total: total,
         list: channels.map(function (c) { return { id: c.id, label: c.label, amount: amounts[c.id] || 0 }; }) };
@@ -617,9 +618,9 @@
     return node ? numberFrom(node.textContent) : 0;
   }
 
-  function demoChannelAmounts(channels) {
+  function demoChannelAmounts(channels, known) {
     if (realSession()) return {};
-    var total = periodRevenue();
+    var total = known == null ? periodRevenue() : known;
     if (!(total > 0) || !channels.length) return {};
     var weights = channels.map(function (c) { return DEMO_CHANNEL_WEIGHT[c.id] || 20; });
     var sum = weights.reduce(function (a, b) { return a + b; }, 0);

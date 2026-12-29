@@ -240,7 +240,7 @@
     openKpiCustomizer: { get: () => openKpiCustomizer },
   }));
   let partFunctions = null, partLoading = null;
-  const partUrl = 'assets/daterange/renderers.js?v=81';
+  const partUrl = 'assets/daterange/renderers.js?v=82';
   function installPart() {
     if (!partFunctions && window.__kiwiDateRangeParts) partFunctions = window.__kiwiDateRangeParts(partState);
     return partFunctions;
@@ -997,7 +997,7 @@
     // année, kept from the old range menu) is chosen from the calendar, so the
     // calendar pill is the one lit. Lighting none left the lens on
     // « Aujourd'hui » under a « Mois dernier » title.
-    const pills = [...document.querySelectorAll('.dash-date-range .dr-pill')];
+    const pills = [...document.querySelectorAll(':is(.dash-date-range, .sk-top) .dr-pill')];
     const lit = pills.some(p => p.dataset.range === currentRange) ? currentRange : 'personnalise';
     pills.forEach(p => {
       const on = p.dataset.range === lit;
