@@ -103,7 +103,7 @@
 
   function render() { bell(); announce(); paint(); }
   async function decide(row, action) {
-    if (busy || !window.confirm(text(action === 'decline' ? 'declineConfirm' : row.kind === 'refund' ? 'approveRefund' : 'approveSale'))) return;
+    if (busy || !await (window.Kiwi.ask || window.confirm)(text(action === 'decline' ? 'declineConfirm' : row.kind === 'refund' ? 'approveRefund' : 'approveSale'))) return;
     busy = true;
     if (shown()) panel.el.querySelectorAll('[data-quarantine-list] button').forEach(function (b) { b.disabled = true; });
     var selected = tenant;

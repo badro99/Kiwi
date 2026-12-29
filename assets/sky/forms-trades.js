@@ -12,7 +12,7 @@
     ['.bqx-cat-sw', (e, a) => { const l = a.$('label', e.parentElement); return { k: 'choice', shape: 'chips', el: e, label: l ? a.tx(l) : '', opts: a.$$('button', e).map((b) => ({ el: b, t: b.getAttribute('aria-label'), on: b.matches('.on'), ic: `<i class="dt" style="background:${getComputedStyle(b).backgroundColor}"></i>` })) }; }]] });
   F.add('[data-bqx-crename]', { w: 480 });
   F.add('.pl-form', { w: 620, lead: '[data-n]', ask: { fr: 'Nom du tarif', en: 'Price list name', ar: 'اسم التعرفة' } });
-  F.add('.ws-piece', { w: 640 });
+  F.add('[data-wo-force]', { w: 520, on: [['ul', (e, a) => ({ k: 'rows', el: e, rows: a.$$('li', e).map((l) => { const [t, v] = a.tx(l).split(' : ').map((x) => x.replace(/\s·\s/g, ', ').replace(/^1 demandé.*/, '1 demandé')); return { t, s: [v] }; }) })]] });
   F.add('[data-bqx-reassign]', { w: 480 });
   /* a promotion: what one writes on one side, what it will do to the prices on the other */
   F.add('[data-bpd-shell]', { w: 1060, sky: true, drop: '.bpd-preview,.bpd-problem', lead: '.bpd-step:first-of-type .bpd-field:first-child .bpd-input', ask: { fr: 'Nom de la promotion', en: 'Name of the promotion', ar: 'اسم العرض' },
@@ -29,6 +29,8 @@
 
   /* ── a question before something is done for good ── */
   F.add('[data-confirm],[data-cf-ok]', { w: 460 });
+  /* Kiwi's own question (ask.js): to stay is an answer too when it has a name of its own */
+  F.add('[data-kq-yes]', { w: 460, main: '[data-kq-yes]', on: [['[data-kq-no]', (e, a) => ({ k: 'act', el: e, t: a.tx(e) })]] });
   /* a window that only says one thing */
   F.add('.kiwi-modal-body>:only-child:not(:has(*)),.kiwi-drawer-body>:only-child:not(:has(*))', { w: 480 });
 })();

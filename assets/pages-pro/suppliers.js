@@ -953,7 +953,7 @@ ${st.openingCents ? `<tr><td></td><td>${esc(LX(lg, 'Solde reporté', 'Brought fo
     const b = S.detail && S.detail.balance ? S.detail.balance.balanceCents : 0;
     const msg = b ? L('Ce fournisseur a encore un solde. Il sortira de la liste, son relevé reste consultable.', 'This supplier still has a balance. It leaves the list, its statement stays readable.', 'هاد المورد باقي عندو رصيد. غادي يخرج من اللائحة والكشف ديالو يبقى.')
       : L('Il sortira de la liste, son relevé reste consultable.', 'It leaves the list, its statement stays readable.', 'غادي يخرج من اللائحة والكشف ديالو يبقى.');
-    if (!window.confirm(msg)) return;
+    if (!await (K.ask || window.confirm)(msg, { t: L('Archiver ce fournisseur ?', 'Archive this supplier?', 'نأرشفو هاد المورد؟'), yes: L('Archiver', 'Archive', 'أرشفة') })) return;
     try {
       if (!isReal()) DEMO.edit(id, { archived: true });
       else await api('/api/suppliers', { action: 'archive', id });
@@ -978,7 +978,7 @@ ${st.openingCents ? `<tr><td></td><td>${esc(LX(lg, 'Solde reporté', 'Brought fo
   handlers['sup-bill'] = (_el, id) => denied() || billModal(String(id || ''));
   handlers['sup-void'] = async (_el, arg) => { if (denied()) return;
     const raw = String(arg || ''), cash = raw.startsWith('cash:'), id = cash ? raw.slice(5) : raw;
-    if (!window.confirm(L('Annuler cette ligne ? Elle sort du solde et reste dans l\'historique.', 'Void this entry? It leaves the balance and stays in the history.', 'نلغيو هاد السطر؟ غادي يخرج من الرصيد ويبقى فالتاريخ.'))) return;
+    if (!await (K.ask || window.confirm)(L('Annuler cette ligne ? Elle sort du solde et reste dans l\'historique.', 'Void this entry? It leaves the balance and stays in the history.', 'نلغيو هاد السطر؟ غادي يخرج من الرصيد ويبقى فالتاريخ.'), { yes: L('Annuler la ligne', 'Void', 'إلغاء السطر'), no: L('Garder', 'Keep', 'إبقاء'), danger: true })) return;
     try {
       if (!isReal()) DEMO.void(id);
       else await api(cash ? '/api/cashbook' : '/api/suppliers/entry', { action: 'archive', id });

@@ -25,6 +25,8 @@
   if (!window.Kiwi) return;
   const { toast, modal, handlers } = window.Kiwi;
   const L = (fr, en, ar) => { const l = window.KiwiI18n?.getLang?.(); return l === 'en' ? en : l === 'ar' ? ar : fr; };
+  /* la question de Kiwi quand la page en a une (assets/sky/ask.js), sinon la boîte du navigateur */
+  const ask = (text, o) => (window.Kiwi.ask || window.confirm)(text, o);
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (n, d) => window.KiwiNumber?.format(n, { minimumFractionDigits: d, maximumFractionDigits: d }) ?? (+n).toFixed(d);
   const mad = (cents) => (cents == null ? '·' : num(cents / 100, cents % 100 ? 2 : 0) + ' MAD');
@@ -401,15 +403,15 @@
   };
   handlers['pl-tab'] = async (el, arg) => {
     const k = argOf(el, arg);
-    if (Object.keys(state.draft).length && !window.confirm(L('Quitter sans enregistrer les prix ?', 'Leave without saving the prices?', 'المغادرة دون حفظ الأثمان؟'))) return;
+    if (Object.keys(state.draft).length && !await ask(L('Quitter sans enregistrer les prix ?', 'Leave without saving the prices?', 'المغادرة دون حفظ الأثمان؟'), { yes: L('Quitter', 'Leave', 'مغادرة'), no: L('Rester', 'Stay', 'البقاء') })) return;
     state.tab = TABS.includes(k) ? k : 'lists'; state.open = null; state.draft = {}; state.invalid = new Set(); state.query = ''; state.itemData = null;
     if (state.tab === 'clients') { render(); await loadClients(); }
     if (state.tab === 'sales') { state.sales = null; render(); try { state.sales = await API().sales(30); } catch (_) { state.sales = { error: true }; } }
     repaint();
   };
   handlers['pl-open'] = (el, arg) => openList(argOf(el, arg));
-  handlers['pl-back'] = () => {
-    if (Object.keys(state.draft).length && !window.confirm(L('Quitter sans enregistrer les prix ?', 'Leave without saving the prices?', 'المغادرة دون حفظ الأثمان؟'))) return;
+  handlers['pl-back'] = async () => {
+    if (Object.keys(state.draft).length && !await ask(L('Quitter sans enregistrer les prix ?', 'Leave without saving the prices?', 'المغادرة دون حفظ الأثمان؟'), { yes: L('Quitter', 'Leave', 'مغادرة'), no: L('Rester', 'Stay', 'البقاء') })) return;
     state.open = null; state.draft = {}; state.invalid = new Set(); state.query = '';
     render();
   };
@@ -452,7 +454,7 @@
 
   handlers['pl-rename-main'] = async () => {
     const cur = nm(state.lists.find((l) => l.isMain));
-    const name = window.prompt(L('Nom du tarif principal', 'Main price list name', 'اسم التسعيرة الأساسية'), cur);
+    const said = L('Nom du tarif principal', 'Main price list name', 'اسم التسعيرة الأساسية'), name = await (window.Kiwi.ask ? window.Kiwi.ask(said, { value: cur, yes: L('Enregistrer', 'Save', 'حفظ') }) : window.prompt(said, cur));
     if (name == null || !name.trim()) return;
     try { await API().update('main', { name: name.trim() }); await loadLists(); repaint(); } catch (e) { failToast(e); }
   };
@@ -480,7 +482,7 @@
     /* 0 MAD : le patron confirme que l'article est offert ; sinon rien ne part. */
     const zero = rows.filter((r) => r.price === 0);
     if (zero.length) {
-      if (!window.confirm(L(`${zero.length} article(s) à 0 MAD : les offrir dans ce tarif ?`, `${zero.length} item(s) at 0 MAD: give them away in this list?`, `${zero.length} سلعة بـ0 درهم: تقديمها مجاناً في هذه التسعيرة؟`))) return;
+      if (!await ask(L(`${zero.length} article(s) à 0 MAD : les offrir dans ce tarif ?`, `${zero.length} item(s) at 0 MAD: give them away in this list?`, `${zero.length} سلعة بـ0 درهم: تقديمها مجاناً في هذه التسعيرة؟`), { yes: L('Offrir', 'Give away', 'تقديمها مجاناً'), no: L('Corriger', 'Correct', 'تصحيح') })) return;
       zero.forEach((r) => { r.free = true; });
     }
     const btn = el && el.closest ? el : null;

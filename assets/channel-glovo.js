@@ -200,8 +200,8 @@
     }
     var menuSay = said('menu', el('div', 'glv-say'));
     var pushRow = el('div', 'glv-row');
-    var pushBtn = button(S.push, 'is-go', function () {
-      if (!window.confirm(fill(S.pushAsk, { max: max, left: Math.max(0, max - used) }))) return null;
+    var pushBtn = button(S.push, 'is-go', async function () {
+      if (!await (window.Kiwi.ask || window.confirm)(fill(S.pushAsk, { max: max, left: Math.max(0, max - used) }), { yes: S.push })) return null;
       return api('/api/channel/glovo/menu', { merchant: merchant, action: 'push', storeId: store.storeId }).then(function (j) {
         if (j.ok) { keep('menu', S.pushed); return reload(); }
         if (j.error === 'menu-invalid') {

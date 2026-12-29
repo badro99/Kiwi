@@ -29,7 +29,7 @@
   }
   const scripts = [
     'assets/pages-pro-office.js?v=62',
-    'assets/pages-pro.js?v=2345',
+    'assets/pages-pro.js?v=2346',
     'assets/pages-pro-boutique.js?v=105',
     'assets/inventory-scan.js?v=1',
     'assets/owner-approvals.js?v=6',
@@ -104,7 +104,7 @@
     'assets/hotel-language.js?v=28',
     'assets/hotel-housekeeping.js?v=3',
     'assets/hotel/model.js?v=13',
-    'assets/hotel.js?v=115',
+    'assets/hotel.js?v=116',
     'assets/agent-doc-followup.js?v=2',
     'assets/kiwi-ai/host.js?v=39',
     'assets/packaging-setup.js?v=2',

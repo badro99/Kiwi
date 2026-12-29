@@ -554,8 +554,8 @@
       var paid = row ? Number(row.paid) || 0 : 0;
       var ask = L('Confirmer l’annulation de la commande ', 'Confirm cancelling order ', 'تأكيد إلغاء الطلب ') + id + ' ?' +
         (paid > 0 ? '\n\n' + mad(paid) + ' ' + L('ont déjà été encaissés sur cette commande. L’annulation ne rembourse rien : ces encaissements restent au journal des ventes.', 'were already collected on this order. Cancelling does not refund anything: those payments stay in the sales journal.', 'تم تحصيلها مسبقًا على هذا الطلب. الإلغاء لا يردّ أي مبلغ: تبقى هذه المدفوعات في سجل المبيعات.') : '');
-      if (confirm(ask)) {
-        cancel.disabled = true;
+      Promise.resolve((typeof Kiwi !== 'undefined' && Kiwi.ask || confirm)(ask, { yes: L('Annuler la commande', 'Cancel the order', 'إلغاء الطلب'), no: L('Garder', 'Keep', 'إبقاء'), danger: true })).then(function (yes) {
+        if (!yes) return; cancel.disabled = true;
         cancelOnServer(id).then(function (res) {
           cancel.disabled = false;
           if (!res.ok) { if (typeof Kiwi !== 'undefined' && Kiwi.toast) Kiwi.toast(cancelMessage(res.error), { type: 'warn', force: true }); return; }
@@ -566,7 +566,7 @@
             else renderHome();
           }
         });
-      }
+      });
       return;
     }
     var page = e.target.closest && e.target.closest('[data-pxd-page]');

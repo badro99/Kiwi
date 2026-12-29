@@ -358,7 +358,7 @@
       const del = el.closest('[data-khi-delcash]');
       if (del) {
         const day = del.getAttribute('data-khi-delcash');
-        if (!window.confirm(t('confirmDel', dayText(day)))) return;
+        if (!await (window.Kiwi.ask || window.confirm)(t('confirmDel', dayText(day)), { danger: true })) return;
         const r = await post('/api/past-cash', { days: [{ day, shifts: [], moves: [] }] });
         if (r.status !== 200) { try { window.Kiwi.toast(errText(r), { type: 'error' }); } catch (_) {} return; }
         await loadCash(); render();

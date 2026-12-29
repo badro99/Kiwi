@@ -636,16 +636,16 @@
     "sha": "c6f34430823b9c01"
   },
   "assets/channel-glovo.js": {
-    "v": "1",
-    "sha": "3100c8611fdcc881"
+    "v": "2",
+    "sha": "921bb95cc7a1c66f"
   },
   "assets/channel-health.js": {
     "v": "12",
     "sha": "5d0ac3b27d347a62"
   },
   "assets/channel-link.js": {
-    "v": "202608272341",
-    "sha": "ff7ca2ff3938df46"
+    "v": "202608272342",
+    "sha": "ef3e5c91585819a5"
   },
   "assets/channel-sales.js": {
     "v": "17",
@@ -1176,8 +1176,8 @@
     "sha": "678d9bc605104f74"
   },
   "assets/history-import/ui.js": {
-    "v": "2",
-    "sha": "40969cb6a2fed6e5"
+    "v": "3",
+    "sha": "12b88ababbd3d190"
   },
   "assets/home-top-sellers.js": {
     "v": "5",
@@ -1244,8 +1244,8 @@
     "sha": "2585c3cafb496cca"
   },
   "assets/hotel.js": {
-    "v": "115",
-    "sha": "9a8ada39b98588ce"
+    "v": "116",
+    "sha": "42f466d04ce06293"
   },
   "assets/hotel/arrivals.js": {
     "v": "14",
@@ -2000,8 +2000,8 @@
     "sha": "e9fa9bee2facf7b9"
   },
   "assets/operations-ui.js": {
-    "v": "43",
-    "sha": "877cdf1fbee7e6de"
+    "v": "44",
+    "sha": "68e0844519b2f692"
   },
   "assets/operations.js": {
     "v": "21",
@@ -2160,8 +2160,8 @@
     "sha": "376785e1aec4822f"
   },
   "assets/pages-pro.js": {
-    "v": "2345",
-    "sha": "595a194d64af408d"
+    "v": "2346",
+    "sha": "feb2c3ecf34421b2"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
     "v": "37",
@@ -2172,8 +2172,8 @@
     "sha": "e9a9a4e2ce0e9dcf"
   },
   "assets/pages-pro/boutique-web-orders.js": {
-    "v": "22",
-    "sha": "c6a0ef4bb87d7e81"
+    "v": "23",
+    "sha": "435e37517de3ac6f"
   },
   "assets/pages-pro/boutique-web-parcels.js": {
     "v": "2",
@@ -2224,8 +2224,8 @@
     "sha": "2fdd7c9d0a8ad767"
   },
   "assets/pages-pro/price-lists.js": {
-    "v": "11",
-    "sha": "15ca158d3b91d166"
+    "v": "12",
+    "sha": "0738362674fda91b"
   },
   "assets/pages-pro/product-media.js": {
     "v": "7",
@@ -2280,20 +2280,20 @@
     "sha": "d1615567941f7eca"
   },
   "assets/pages-pro/suppliers.js": {
-    "v": "16",
-    "sha": "cc26928a0bfa6f65"
+    "v": "17",
+    "sha": "439e99fa44998aee"
   },
   "assets/pages.js": {
     "v": "21",
     "sha": "05ea086287b95af9"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "245",
-    "sha": "fa48b3c6659a1c0b"
+    "v": "246",
+    "sha": "b1d9098e8d75222c"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "782",
-    "sha": "1bfcd10d38b619a4"
+    "v": "783",
+    "sha": "41c3afb9d6b72e67"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2316,8 +2316,8 @@
     "sha": "6de061c7ee12b006"
   },
   "assets/past-sales.js": {
-    "v": "5",
-    "sha": "5ff49a481bab04df"
+    "v": "6",
+    "sha": "185051dd2443a31d"
   },
   "assets/permissions-catalog.js": {
     "v": "7",
@@ -2924,8 +2924,8 @@
     "sha": "b56440df82e0c58e"
   },
   "assets/pressing-dashboard.js": {
-    "v": "42",
-    "sha": "bb0e6ba873b965d2"
+    "v": "43",
+    "sha": "3852de4e0da1dc0d"
   },
   "assets/pressing-numbering.js": {
     "v": "12",
@@ -3144,8 +3144,8 @@
     "sha": "afef51e355342e0e"
   },
   "assets/quarantine-ui.js": {
-    "v": "7",
-    "sha": "bd10177ac673f7ac"
+    "v": "8",
+    "sha": "b7a530ee19ed381b"
   },
   "assets/queue-recovery.js": {
     "v": "18",
@@ -3487,6 +3487,10 @@
     "v": "4",
     "sha": "b1e3c571981239ef"
   },
+  "assets/sky/ask.js": {
+    "v": "1",
+    "sha": "6806f933ac2649cc"
+  },
   "assets/sky/bell.js": {
     "v": "4",
     "sha": "db37bb79075e0fd2"
@@ -3532,12 +3536,12 @@
     "sha": "dbe992c728a67a08"
   },
   "assets/sky/form.css": {
-    "v": "6",
-    "sha": "69d85c8efccb748d"
+    "v": "7",
+    "sha": "2735a7d8831af048"
   },
   "assets/sky/form.js": {
-    "v": "6",
-    "sha": "3e806137b81bf6c1"
+    "v": "7",
+    "sha": "4f30cf934adba21c"
   },
   "assets/sky/forms-hotel.js": {
     "v": "4",
@@ -3576,8 +3580,12 @@
     "sha": "38f98707c400fb01"
   },
   "assets/sky/forms-trades.js": {
-    "v": "5",
-    "sha": "56ee30af67e898e6"
+    "v": "6",
+    "sha": "bb567c51fb157a61"
+  },
+  "assets/sky/frame.js": {
+    "v": "1",
+    "sha": "cf0c578cc475b96e"
   },
   "assets/sky/graph-draw.js": {
     "v": "4",
@@ -3600,16 +3608,16 @@
     "sha": "d418bf4e8422e82f"
   },
   "assets/sky/live-draw.js": {
-    "v": "8",
-    "sha": "29da554bd7fa4619"
+    "v": "9",
+    "sha": "f8469f53f1ddcfe1"
   },
   "assets/sky/live.css": {
     "v": "7",
     "sha": "5330187d95caaf64"
   },
   "assets/sky/live.js": {
-    "v": "7",
-    "sha": "4817dc9f1d837be2"
+    "v": "8",
+    "sha": "cf5ea59404fa21bd"
   },
   "assets/sky/look.js": {
     "v": "3",
@@ -3659,9 +3667,13 @@
     "v": "4",
     "sha": "97e082359f42d538"
   },
+  "assets/sky/page-web.js": {
+    "v": "1",
+    "sha": "3a666e6e7a1c837e"
+  },
   "assets/sky/pages.css": {
-    "v": "8",
-    "sha": "85da6c314922180b"
+    "v": "10",
+    "sha": "41a5fbfc3f5e1231"
   },
   "assets/sky/pop.css": {
     "v": "12",

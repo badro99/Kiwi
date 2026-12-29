@@ -224,7 +224,7 @@
   }
 
   /* L'import de l'historique (Excel, CSV, tickets, services), chargé à la demande. */
-  const IMPORTER = ['assets/pages-pro/catalog-bulk/xlsx.js?v=3', 'assets/history-import/engine.js?v=1', 'assets/history-import/ui.js?v=2'];
+  const IMPORTER = ['assets/pages-pro/catalog-bulk/xlsx.js?v=3', 'assets/history-import/engine.js?v=1', 'assets/history-import/ui.js?v=3'];
 
   /* ───────────── UI ───────────── */
   function css() {
@@ -422,7 +422,7 @@
       const del = e.target.closest('[data-kps-del]');
       if (del) {
         const day = del.getAttribute('data-kps-del');
-        if (!window.confirm(t('confirmDel', day))) return;
+        if (!await (window.Kiwi.ask || window.confirm)(t('confirmDel', day), { danger: true })) return;
         await send([{ day, lines: [] }], t('removed'));
         return;
       }

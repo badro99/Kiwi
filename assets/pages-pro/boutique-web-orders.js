@@ -817,10 +817,10 @@
     startPoll();
     trackParcels('refresh');
   };
-  handlers['wo-tab'] = (el, arg) => {
+  handlers['wo-tab'] = async (el, arg) => {
     const k = typeof el === 'string' ? el : arg;
     if (state.tab === 'settings' && k !== 'settings' && state.dirty
-      && !window.confirm(L('Quitter sans enregistrer les réglages ?', 'Leave without saving the settings?', 'المغادرة دون حفظ الإعدادات؟'))) return;
+      && !await (window.Kiwi.ask || window.confirm)(L('Quitter sans enregistrer les réglages ?', 'Leave without saving the settings?', 'المغادرة دون حفظ الإعدادات؟'), { yes: L('Quitter', 'Leave', 'مغادرة'), no: L('Rester', 'Stay', 'البقاء') })) return;
     if (state.tab === 'settings' && k !== 'settings') resetDraft();
     state.tab = TABS.includes(k) ? k : 'overview';
     render();
@@ -1121,7 +1121,7 @@
     if (!p) return;
     const t = ((state.settings && state.settings.pieces) || {})[id] || {};
     const m = modal({
-      title: esc(p.name),
+      title: p.name,
       body: `<div class="ws-piece">
         <label for="wp-about">${esc(L('Texte de la pièce', 'About this piece', 'نص القطعة'))}<small>${esc(L('ce que le client lit sous le prix : la tenue, le tissu, comment elle taille, l’entretien', 'what the customer reads under the price: how it wears, the fabric, how it fits, care', 'ما يقرؤه الزبون تحت السعر: القماش والمقاس والعناية'))}</small></label>
         <textarea id="wp-about" rows="6" maxlength="600" data-wp="about">${esc(t.about || '')}</textarea>

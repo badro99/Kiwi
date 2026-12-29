@@ -872,8 +872,8 @@
         });
         body.appendChild(modes);
         var off = el('button', 'oz-off', s.disconnect); off.type = 'button';
-        off.addEventListener('click', function () {
-          if (!window.confirm(s.confirmOff)) return;
+        off.addEventListener('click', async function () {
+          if (!await (window.Kiwi.ask || window.confirm)(s.confirmOff, { yes: s.disconnect, danger: true })) return;
           ozJson('/api/ozon/account?merchant=' + encodeURIComponent(store.merchant), { method: 'DELETE' })
             .then(function () { toast(s.off, { type: 'success' }); paint({ connected: false }); })
             .catch(function (e) { toast((s.err[e.message] || s.load), { type: 'warn' }); });

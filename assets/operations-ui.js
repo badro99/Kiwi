@@ -2293,6 +2293,6 @@
    here so the dashboard keeps its script count: assets/quarantine-ui.js. */
 (function () {
   var s = document.createElement('script');
-  s.src = 'assets/quarantine-ui.js?v=7'; s.defer = true;
+  s.src = 'assets/quarantine-ui.js?v=8'; s.defer = true;
   document.head.appendChild(s);
 })();

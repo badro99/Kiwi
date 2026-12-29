@@ -20,7 +20,7 @@
   /* ── words, icons ── */
   const shown = (e) => e.checkVisibility();
   function raw(e) { let t = ''; for (const n of e.childNodes) { if (n.nodeType === 3) t += n.data; else if (n.nodeType === 1 && !n.matches(SR) && n.localName !== 'svg' && !n.hidden) t += n.localName === 'br' ? ' ' : /^(bdi|b|em|strong|i|wbr|u|a)$/.test(n.localName) ? raw(n) : ' ' + raw(n) + ' '; } return t; }
-  const T = (e) => (e ? raw(e).replace(/[ \t\r\n]+/g, ' ').replace(/\u202f/g, '\u00a0').replace(/ ([,.;)])/g, '$1').trim().replace(/^· | ·$|\s*✓$/g, '').replace(/Orderpro/g, 'OrderPro') : ''), one = (s, r) => (r ? T($(s, r)) : '');
+  const T = (e) => (e ? raw(e).replace(/[ \t\r\n]+/g, ' ').replace(/\u202f/g, '\u00a0').replace(/ ([,.)])/g, '$1').trim().replace(/^· | ·$|\s*✓$/g, '').replace(/Orderpro/g, 'OrderPro') : ''), one = (s, r) => (r ? T($(s, r)) : '');
   const own = (e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join(' ').replace(/\s+/g, ' ').trim();
   function icon(e) { const s = e && (e.localName === 'svg' ? e : $('svg', e)); if (!s || s.childElementCount > 6) return ''; return `<svg viewBox="${s.getAttribute('viewBox') || '0 0 24 24'}" ${/^(currentColor|#|rgb)/.test(s.getAttribute('stroke') || '') ? 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"' : 'fill="currentColor"'} aria-hidden="true">${s.innerHTML.replace(/\s(class|style|width|height)="[^"]*"/g, '')}</svg>`; }
   const tone = (e) => ['good', 'warn', 'bad'].find((c) => e.classList.contains(c)) || (/(^|\s)(is-)?(danger|late|neg|down|error)(\s|$)/.test(e.className) ? 'bad' : ''), pct = (e, p = 'width') => { const s = e && (e.style[p] || e.style.getPropertyValue('--w') || e.style.getPropertyValue('--h') || e.style.getPropertyValue('--p')); return s ? parseFloat(s) / 100 : null; };
@@ -38,7 +38,7 @@
     if (e.localName === 'select') return { k: 'select', v: e.selectedOptions[0] ? e.selectedOptions[0].textContent.trim() : '', l: e.getAttribute('aria-label') || '', off: e.disabled || undefined, i: at(e) };
     if (/^(checkbox|radio)$/.test(e.type)) return { k: 'check', on: e.checked, radio: e.type === 'radio' || undefined, off: e.disabled || undefined, i: at(e) };
     if (e.type === 'file') return { k: 'file', i: at(e) };
-    return { k: 'input', type: e.localName === 'textarea' ? 'area' : e.type, v: e.value, ph: e.placeholder, l: e.getAttribute('aria-label') || '', mode: e.inputMode || (e.type === 'number' ? 'decimal' : ''), off: e.disabled || e.readOnly || undefined, i: at(e) };
+    return { k: 'input', type: e.localName === 'textarea' ? 'area' : e.type, v: e.value, ph: e.placeholder, l: e.getAttribute('aria-label') || '', mode: e.inputMode || (e.type === 'number' ? 'decimal' : ''), mx: e.maxLength > 0 ? e.maxLength : undefined, off: e.disabled || e.readOnly || undefined, i: at(e) };
   }
   const FIELD = 'input:not([type=hidden]),textarea,select', TRACK = '[data-kpg-lens],[data-kw-lens],.kpg-tabs,[role=tablist],[role=radiogroup]';
   /* the enhanced select hides the native one: it is there as long as its line is */

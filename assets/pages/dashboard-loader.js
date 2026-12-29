@@ -10,7 +10,7 @@
       'assets/order-qr.js?v=6',
       'assets/ramadan.js?v=3',
       'assets/catalog-import.js?v=31',
-      'assets/past-sales.js?v=5',
+      'assets/past-sales.js?v=6',
       'assets/ai-image-import.js?v=10',
       'assets/menu-scan-reader.js?v=9',
       'assets/menu-scan.js?v=22',
@@ -46,7 +46,7 @@
     /* « Marge réelle » (restaurant, café) : la cascade CA → résultat net, au premier clic. */
     marge: { dependencies: [], scripts: ['assets/marge-reelle.js?v=6'] },
     /* Intégrations → Glovo : le panneau du patron (adresses, carte, fermeture), au premier clic. */
-    glovo: { dependencies: [], scripts: ['assets/channel-glovo.js?v=1'] },
+    glovo: { dependencies: [], scripts: ['assets/channel-glovo.js?v=2'] },
     /* Programme de fidélité → « Carte Wallet » : la section se pose dans la fenêtre ouverte. */
     wallet: { dependencies: [], scripts: ['assets/wallet-dashboard.js?v=17', 'assets/loyalty-performance.js?v=1'] },
     /* « Ajouter Karim ? » : les noms tapés à la caisse, proposés au patron après le chargement (le module attend et se tait hors d'une vraie session). */
