@@ -79,7 +79,7 @@
         station: '', ...catStation[(it.catId && labels[it.catId]) ? it.catId : ''],
         opts: Array.isArray(it.opts) ? it.opts.slice() : [],
         packs: Array.isArray(it.packs) && !(it.formula && Array.isArray(it.formula.slots) && it.formula.slots.length) ? it.packs.map(String) : [],   // ses packs (« Brunch it »), jamais sur une formule (assets/serveur/packs.js)
-        formula: it.formula || null,
+        formula: it.formula || null, combo: it.combo === true, comboPeople: +it.comboPeople || 0,
         avail: it.avail !== false,
         formulaOnly: it.formulaOnly === true,
         archived: it.archived === true,

@@ -16,7 +16,7 @@
   const later = (url, module) => '<script type="kiwi/later"' + (module ? ' data-module' : '') + ' data-src="' + url + '"><\/script>';
   if (document.currentScript?.dataset.startup === 'menu') {
     const menuScripts = [
-      'assets/menu-catalog/state.js?v=36',
+      'assets/menu-catalog/state.js?v=37',
       'assets/menu-catalog/modifiers.js?v=8',
       'assets/menu-catalog/formulas.js?v=3',
       'assets/menu-catalog/item-editor.js?v=11',
@@ -48,7 +48,7 @@
     'assets/food-trade-settings.js?v=4',
     'assets/menu-promos.js?v=31',
     'assets/menu-promos-dashboard.js?v=14',
-    'assets/menu-promos-studio.js?v=6',
+    'assets/menu-promos-studio.js?v=7',
     'assets/restaurant-menu/strings.js?v=46',
     'assets/restaurant-menu/recipes.js?v=29',
     'assets/restaurant-menu/styles.js?v=30',

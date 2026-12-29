@@ -6,6 +6,7 @@ import { merchantZone } from '../_business-day.js';
 import { resolveMenu } from '../_rules-promotion-pricing.js';
 import { sideStations, alsoStations, stationsOf } from '../_rules-kitchen-sides.js';
 import { dishGroups, packLabel } from '../_rules-packs.js';
+import { subKey } from '../_rules-combos.js';
 /* ── Le prix, décidé ici et nulle part ailleurs ────────────────────────────
  * Le téléphone envoyait son propre total et ses propres prix unitaires, et on
  * les écrivait tels quels. Une requête modifiée créait donc une commande à
@@ -53,6 +54,36 @@ const price2 = (v) => {
   const n = Number(v);
   return Number.isFinite(n) ? Math.max(0, Math.round(n * 100) / 100) : 0;
 };
+
+/* Les étapes d'un plat choisi dans un combo : chacune dans ses bornes, chaque
+ * choix à la carte. Un appareil resté sur l'ancienne page n'envoie aucune étape :
+ * son combo passe comme avant (le plat seul), plutôt que d'être refusé. */
+function dishStepsFit(slotId, unit, qty, dish, nestedLines, qtyOf, take) {
+  const subs = dish && dish.formula ? dish.formula.slots : [];
+  const steps = subs.map((sub) => ({ sub, picks: nestedLines.filter((line) => String(line.formulaSlotId) === subKey(slotId, unit, sub.id)) }));
+  if (!steps.some((step) => step.picks.length)) return true;
+  return steps.every(({ sub, picks }) => {
+    const n = picks.reduce((sum, line) => sum + qtyOf(line), 0);
+    return n >= sub.min * qty && n <= sub.max * qty && picks.every((line) => take(line, sub.choices));
+  });
+}
+
+/* Les options d'un plat de combo (« Extra Parmigiano » +13), au prix de la carte.
+ * L'identité et le nombre des choix sont vérifiés plus bas, avec ceux des plats seuls. */
+function optionsPrice(dish, line, optionIndex) {
+  const seen = new Set();
+  let total = 0;
+  for (const picked of (Array.isArray(line && line.optionChoices) ? line.optionChoices.slice(0, 40) : [])) {
+    const id = String((picked && picked.group) || '').slice(0, 40);
+    const group = dish && dish.opts && dish.opts.has(id) ? optionIndex.get(id) : null;
+    const choice = group && ((group.choicesById.get(String((picked.choiceId || picked.id) || '').trim().slice(0, 40)))
+      || group.choices.get(String(picked.label || '').trim().toLocaleLowerCase('fr')));
+    if (!choice) continue;
+    total += choice.price + (seen.has(id) ? 0 : group.price);
+    seen.add(id);
+  }
+  return total;
+}
 
 export async function priceOrder(env, merchant, rawLines, opts = {}) {
   /* The moment the order is priced: a promotion is frozen on the line as of
@@ -156,6 +187,7 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
             avail: it.avail !== false,
             formulaOnly: it.formulaOnly === true,
             archived: it.archived === true,
+            combo: it.combo === true,
             opts: new Set((Array.isArray(it.opts) ? it.opts : []).map(String)),
             optList: (Array.isArray(it.opts) ? it.opts : []).map(String),
             packs: (Array.isArray(it.packs) ? it.packs : []).map(String),
@@ -262,10 +294,29 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
        deux menus donnent droit à deux boissons, pas à quatre-vingt-dix-neuf. */
     const parentQty = Math.min(MAX_LINE_QTY, Math.max(1, Math.round(Number(parent && parent.qty) || 1)));
     const childQty = (child) => Math.min(MAX_LINE_QTY, Math.max(1, Math.round(Number(child && child.qty) || 1)));
+    /* Un combo (_rules-combos.js) : le plat choisi peut avoir ses propres
+       étapes et ses options. Leurs lignes portent « étape.unité.étape du plat »
+       et ne comptent pas dans l'étape du combo. */
+    const slotIds = new Set(slots ? slots.map((slot) => slot.id) : []);
+    const composed = !!(slots && (parentRef.combo || slots.some((slot) => [...slot.choices.keys()].some((id) => index.get(id)?.formula))));
+    const nested = (child) => composed && String((child && child.formulaSlotId) || '').includes('.') && !slotIds.has(String(child.formulaSlotId));
+    const take = (child, choices) => {
+      const childId = String((child && child.id) || '');
+      if (!choices.has(childId)) return false;
+      assigned.add(children.indexOf(child));
+      const choiceExtra = price2((choices.get(childId) || 0) + (composed ? optionsPrice(index.get(childId), child, optionIndex) : 0));
+      choiceExtras.set(child, choiceExtra);
+      /* Le supplément suit les unités du composant, pas ses lignes : une
+         ligne « ×2 » pour un menu prenait deux boissons à supplément pour
+         un seul (CodeRabbit #348). Les appareils envoient un composant à
+         la quantité du menu, donc rien ne change pour eux. */
+      extraCents += Math.round(choiceExtra * 100) * childQty(child);
+      return true;
+    };
     if (valid) {
       for (const slot of slots) {
         const selected = children.filter((child, childIndex) => {
-          if (assigned.has(childIndex)) return false;
+          if (assigned.has(childIndex) || nested(child)) return false;
           const explicitSlot = String((child && child.formulaSlotId) || '');
           const lineId = String((child && child.lineId) || '');
           const label = String((child && child.slotLabel) || '').trim();
@@ -280,19 +331,8 @@ export async function priceOrder(env, merchant, rawLines, opts = {}) {
         });
         const takenQty = selected.reduce((n, child) => n + childQty(child), 0);
         if (takenQty < slot.min * parentQty || takenQty > slot.max * parentQty) { valid = false; break; }
-        for (const child of selected) {
-          const childIndex = children.indexOf(child);
-          const childId = String((child && child.id) || '');
-          if (!slot.choices.has(childId)) { valid = false; break; }
-          assigned.add(childIndex);
-          const choiceExtra = slot.choices.get(childId) || 0;
-          choiceExtras.set(child, choiceExtra);
-          /* Le supplément suit les unités du composant, pas ses lignes : une
-             ligne « ×2 » pour un menu prenait deux boissons à supplément pour
-             un seul (CodeRabbit #348). Les appareils envoient un composant à
-             la quantité du menu, donc rien ne change pour eux. */
-          extraCents += Math.round(choiceExtra * 100) * childQty(child);
-        }
+        valid = selected.every((child, at) => take(child, slot.choices)
+          && dishStepsFit(slot.id, at + 1, childQty(child), index.get(String(child.id)), children.filter(nested), childQty, take));
         if (!valid) break;
       }
       if (assigned.size !== children.length) valid = false;

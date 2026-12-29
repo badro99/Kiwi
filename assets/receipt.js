@@ -512,7 +512,7 @@
        * server-authoritative amount. Subtracting the choice rows from the
        * parent is presentation only and keeps the printed rows equal to the
        * amount actually paid (40 + 0 + 12 = 52, never 52 + 12). */
-      var choices = (Array.isArray(l && l.formulaChoices) ? l.formulaChoices : []).slice(0, 30).map(function (choice) {
+      var choices = (Array.isArray(l && l.formulaChoices) ? l.formulaChoices : []).slice(0, 60).map(function (choice) {
         return {
           name: str(choice && choice.name, 60) || T.article,
           qty: num(choice && choice.qty) || qty,

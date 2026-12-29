@@ -28,7 +28,9 @@ import { alertRecipients } from './_support-triage.js';
 const ACTOR = 'system:formula-watch';
 const ORDER_ID = /sale-(ord-[a-z0-9]+-[a-z0-9]+)/i;
 
-const plateKey = (parts) => parts.map((p) => String((p && (p.n ?? p.name)) || '').trim().toLowerCase()).sort().join('|');
+/* Le reçu écrit les options d'un plat de combo dans son nom (« Penne (Poulet) »),
+ * la commande les range à part : on compare le nom du plat seul. */
+const plateKey = (parts) => parts.map((p) => String((p && (p.n ?? p.name)) || '').split(' (')[0].trim().toLowerCase()).sort().join('|');
 
 /* The order's plates: each `formula` line with the parts that share its uid. */
 export function orderPlates(lines) {
@@ -68,10 +70,12 @@ export async function formulaFlags(env, merchant, saleId, linesText, ctx = {}) {
     const plates = lines.filter((l) => l && Array.isArray(l.fc) && l.fc.length);
     if (!plates.length) return [];
     const flags = [];
-    const twice = plates.filter((l) => (Number(l.q) || 1) === 1 && doubled(l.fc));
-    if (twice.length) flags.push({ code: 'formula-doubled', detail: { plates: twice.map((l) => l.fc.map((c) => c.n).join(' / ')) } });
     const orders = await linkedOrders(env, merchant, saleId, ctx);
     const want = orders.flatMap((o) => { try { return orderPlates(JSON.parse(o.lines || '[]')); } catch (_) { return []; } });
+    /* Un combo pour deux peut porter deux fois les mêmes plats : écrit pareil sur la commande, ce n'est pas un doublon. */
+    const asked = new Set(want.map(plateKey));
+    const twice = plates.filter((l) => (Number(l.q) || 1) === 1 && doubled(l.fc) && !asked.has(plateKey(l.fc)));
+    if (twice.length) flags.push({ code: 'formula-doubled', detail: { plates: twice.map((l) => l.fc.map((c) => c.n).join(' / ')) } });
     if (want.length) {
       const pool = want.map(plateKey);
       const extra = plates.filter((l) => { const i = pool.indexOf(plateKey(l.fc)); if (i < 0) return true; pool.splice(i, 1); return false; });

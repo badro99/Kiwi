@@ -145,6 +145,34 @@ try {
     check(/99 MAD/.test(cc) && /117 MAD/.test(cc), `the gallery card strikes the separate price (${cc})`);
     await shoot(page, '04-gallery');
 
+    check(combo.comboPeople === 1 && combo.formula.slots.every((s) => s.min === 1 && s.max === 1), 'for one person: one dish per step');
+
+    tr.step('the same combo, now for five with one dessert to share');
+    const open = async () => { await page.click('[data-promo-card][data-promo-of="combo"] [data-ps-act="edit"]'); await page.waitForSelector('[data-ps-people]', { visible: true }); await new Promise((r) => setTimeout(r, 500)); };
+    const counts = () => page.evaluate(() => ['people', 0, 1, 2].map((k) => +document.querySelector(`[data-ps-count-n="${k}"]`).textContent));
+    await open();
+    check(/Pour combien de personnes/.test(await text(page, '[data-ps-form] .ps-sec')), 'the sheet first asks for how many people');
+    await page.click('[data-ps-people="2"]');
+    check((await counts()).join() === '2,2,2,2', 'Duo: every step follows');
+    await page.waitForFunction(() => /234 MAD/.test(document.querySelector('[data-promo-preview]')?.textContent || ''));
+    check(true, 'the struck price counts two of each');
+    await page.click('[data-ps-count="2"][data-by="-1"]');
+    await page.click('[data-ps-people="4"]');
+    await page.click('[data-ps-count="people"][data-by="1"]');
+    check((await counts()).join() === '5,5,5,1', 'Family of five: dishes and drinks follow, the dessert the owner set stays at one');
+    check(await page.evaluate(() => document.querySelector('[data-ps-people="4"]').classList.contains('on')), '« Famille » stays lit for five');
+    await shoot(page, '03b-combo-people');
+    await page.click('[data-promo-save]');
+    await page.waitForFunction(() => !document.querySelector('[data-promo-save]'));
+    const five = await page.evaluate(() => window.KiwiMenuStore.data().items.find((i) => i.combo));
+    check(five.comboPeople === 5 && five.formula.slots.map((s) => s.min + '-' + s.max).join() === '5-5,5-5,1-1' && five.id === combo.id && five.formula.slots.map((s) => s.id).join() === combo.formula.slots.map((s) => s.id).join(), 'saved: 5 dishes, 5 drinks, 1 dessert, same combo');
+    check(/Pour 5 personnes/.test(await text(page, '[data-promo-card][data-promo-of="combo"]')), 'the card says for how many');
+    await open();
+    check((await counts()).join() === '5,5,5,1', 'opened again, the numbers are there');
+    await page.click('[data-promo-save]');
+    await page.waitForFunction(() => !document.querySelector('[data-promo-save]'));
+    check(await page.evaluate(() => window.KiwiMenuStore.data().items.find((i) => i.combo).comboPeople) === 5, 'saving it untouched keeps them');
+
     tr.step('pause and resume the offer');
     await page.click('[data-promo-card][data-promo-of="deal"] [data-ps-act="pause"]');
     await page.waitForFunction(() => document.querySelector('[data-promo-card][data-promo-of="deal"] [data-promo-status]')?.dataset.promoStatus === 'paused');

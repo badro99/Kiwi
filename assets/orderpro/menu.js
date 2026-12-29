@@ -210,6 +210,7 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
       for (const opt of item.options) {
         const sel = line.options?.[opt.key];
         if (sel == null) continue;
+        if (opt.combo) { parts.push(...comboWords(opt, sel)); continue; }
         if (opt.type === 'single') {
           /* Tout choix fait est écrit, y compris celui que la carte appelait
              « par défaut » : une ligne « Espresso » qui cache « Sucré » laisse
@@ -227,6 +228,16 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
         }
       }
       return parts.join(' · ');
+    }
+
+    /* Un combo en clair : « Prépare ton Plat (Penne, Arrabiata) · Coca · Tiramisù ». */
+    function comboWords(opt, value) {
+      const out = [];
+      KiwiOrderMenu.combo.parts(opt, value).forEach(p => {
+        if (!p.nested) { out.push([choiceLabel('combo', p.id), p.picks.map(o => choiceLabel(o.g, o.c))]); return; }
+        out[out.length - 1][1].push(choiceLabel('combo', p.id));
+      });
+      return out.map(([dish, picks]) => dish + (picks.length ? ` (${picks.join(', ')})` : ''));
     }
 
     function describeOptionChoices(line) {
@@ -256,6 +267,7 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
       for (const opt of item.options) {
         if (regularOnly && opt.formulaSlotId) continue;
         const sel = line.options?.[opt.key];
+        if (opt.combo) { comboWords(opt, sel).forEach(name => out.push({ emoji: '', name })); continue; }
         const ids = opt.type === 'multi' ? (Array.isArray(sel) ? sel : []) : (!sel ? [] : [sel]);
         ids.forEach(id => {
           if (!id) return;
@@ -326,6 +338,7 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
       const opts = $('#custom-options');
       const manyWords = opt => t('opt_choose_many') + (!opt.formulaSlotId && opt.max ? ` · max. ${opt.max}` : '');
       opts.innerHTML = (item.options || []).map(opt => {
+        if (opt.combo) return `<div data-combo>${comboHTML(opt)}</div>`;
         /* Le pack : une case à cocher, son nom et son prix. Ses étapes suivent,
            cachées tant qu'il n'est pas pris (syncPackSteps). */
         if (opt.pack) {
@@ -377,6 +390,7 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
          était choisi, moins ce que la carte ne propose plus. Sinon tout part vide. */
       const from = kept || (editingKey ? cart.get(editingKey) : null);
       if (from) (item.options || []).forEach(opt => [].concat(from.options?.[opt.key] || []).forEach(id => {
+        if (opt.combo) { customizerSelections.combo = KiwiOrderMenu.combo.keep(opt, id); paintCombo(opt); return; }
         if (opt.choices.some(c => c.id === id)) selectCustomizerChoice(opt.key, id, opt.type);
       }));
       $('#custom-note-input').value = from?.note || '';
@@ -402,6 +416,8 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
 
     function selectCustomizerChoice(optKey, choiceId, type) {
       draft.selectChoice(optKey, choiceId, type);
+      const combo = optKey === 'combo' && (customizerItem.options || []).find(opt => opt.combo);
+      if (combo) { paintCombo(combo, choiceId); refreshCustomizerPrice(); syncCustomizerGate(); return; }
       // Update chip visuals
       const group = document.querySelector(`.option-group[data-opt="${CSS.escape(String(optKey))}"]`);
       if (!group) return;
@@ -419,6 +435,22 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
       syncPackSteps();
       refreshCustomizerPrice();
       syncCustomizerGate();
+    }
+
+    /* Un combo se redessine en entier : un plat pris amène ses questions. */
+    function comboHTML(opt) {
+      return KiwiOrderMenu.combo.html(opt, customizerSelections.combo, {
+        t, esc: escapeHtml, money, group: groupLabel, icon: name => (window.KiwiIcon ? window.KiwiIcon.svg(name) : ''),
+        choice: (id, name, group) => choiceLabel(group || 'combo', id) || name,
+      });
+    }
+
+    function paintCombo(opt, tapped) {
+      const box = document.querySelector('#custom-options [data-combo]');
+      if (!box) return;
+      box.innerHTML = comboHTML(opt);
+      const chip = tapped && Array.from(box.querySelectorAll('.option-chip')).find(c => c.dataset.choice === tapped);
+      if (chip) chip.focus({ preventScroll: true });
     }
 
     /* Un pack coché montre ses étapes ; décoché, il les cache, et leurs choix
@@ -453,6 +485,7 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
       if (!customizerItem) return;
       const invalidRequiredOption = (customizerItem.options || []).find((opt) => {
         if (opt.packOf && !customizerSelections[opt.packOf]) return false;
+        if (opt.combo) return KiwiOrderMenu.combo.missing(opt, customizerSelections.combo).length > 0;
         const selected = customizerSelections[opt.key];
         const count = Array.isArray(selected) ? selected.length : (selected ? 1 : 0);
         const minimum = opt.formulaSlotId ? Math.max(0, Number(opt.min) || 0) : (opt.required ? 1 : 0);
@@ -460,8 +493,9 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
         return count < minimum || count > maximum;
       });
       if (invalidRequiredOption) {
+        const short = invalidRequiredOption.combo ? KiwiOrderMenu.combo.missing(invalidRequiredOption, customizerSelections.combo)[0] : null;
         const group = Array.from(document.querySelectorAll('.option-group'))
-          .find(el => el.dataset.opt === invalidRequiredOption.key);
+          .find(el => el.dataset.opt === (short ? 'combo:' + short.key : invalidRequiredOption.key));
         if (group) {
           group.classList.add('is-invalid');
           group.setAttribute('aria-invalid', 'true');
@@ -469,7 +503,7 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
           /* Le groupe, pas son premier choix : l'anneau du focus le faisait passer pour déjà pris. */
           window.setTimeout(() => group.focus({ preventScroll: true }), 260);
         }
-        const optGroupName = groupLabel(invalidRequiredOption.key) || '';
+        const optGroupName = short ? short.label : (groupLabel(invalidRequiredOption.key) || '');
         showToast(t('opt_required_missing').replace('{name}', optGroupName));
         return;
       }
@@ -562,14 +596,16 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
         return asked.filter(g => !g.packOf || asked.some(p => p.pack && p.key === g.packOf));
       };
       for (const it of items) {
-        const formulaOptions = it.formula && Array.isArray(it.formula.slots) ? it.formula.slots.map(s => {
+        const combo = globalThis.KiwiOrderMenu && KiwiOrderMenu.combo ? KiwiOrderMenu.combo.option(it, allItems, data.opts) : null;
+        if (combo === false) continue;   // une étape sans plat à servir : le combo ne se vend pas
+        const formulaOptions = combo ? [combo] : it.formula && Array.isArray(it.formula.slots) ? it.formula.slots.map(s => {
           const g = { key: 'formula_' + String(it.id) + '_' + String(s.id), formulaSlotId: String(s.id), label: String(s.label || ''), type: (+s.max || 1) > 1 ? 'multi' : 'single', default: '', required: (+s.min || 0) > 0, min: Math.max(0, +s.min || 0), max: Math.max(1, +s.max || 1), _src: s,
             choices: (Array.isArray(s.choices) ? s.choices : []).map(c => { const target=allItems.find(x=>String(x.id)===String(c.itemId) && !x.archived && x.avail !== false); return target ? {id:String(c.itemId),label:String(target.name),emoji:'',delta:Math.max(0,Number(c.extra)||0),photo:target.showPhotoInFormulas === true ? String(target.photo || '') : '', targetItem: target, _src: target} : null; }).filter(Boolean) };
           OPT[g.key] = g;
           if (!OPT['formula_' + String(s.id)]) OPT['formula_' + String(s.id)] = g;
           return g;
         }).filter(g=>g.choices.length) : [];
-        const formulaBroken = it.formula && Array.isArray(it.formula.slots)
+        const formulaBroken = !combo && it.formula && Array.isArray(it.formula.slots)
           && it.formula.slots.some((slot) => {
             const mapped = formulaOptions.find((opt) => opt.formulaSlotId === String(slot.id));
             return !mapped || mapped.choices.length < Math.max(0, Number(slot.min) || 0);

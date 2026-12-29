@@ -34,6 +34,11 @@
     .opt-c:hover { background: var(--k-surface-3, #E4E0D6); }
     .opt-c.on { background: var(--k-accent, #0B6E4F); color: var(--k-on-accent, #FFFDFA); font-weight: 600; }
     .opt-c b { font-weight: 500; font-size: 12px; opacity: .8; }
+    /* Un combo (caisse/combos.js) : un plat pris porte son nombre et un « − », ses questions suivent sous son nom. */
+    .opt-many { display: inline-flex; align-items: center; gap: 6px; }
+    .opt-less { width: 44px; height: 44px; border-radius: 999px; background: var(--k-surface-2, #EFECE5); color: var(--k-ink-1, #0A0F0D); font-size: 20px; }
+    .opt-c[disabled] { opacity: .45; }
+    .opt-dish { display: flex; gap: 8px; font-size: 14px; font-weight: 600; color: var(--k-accent-ink, #0B6E4F); }
     /* Ce qui manque, dit avant le bouton et non après : on lit la raison au
        moment où l'on cherche pourquoi « Ajouter » ne répond pas. */
     .opt-miss { font-size: 13px; color: var(--k-warning, #8A5300); margin: 12px 0 2px; }

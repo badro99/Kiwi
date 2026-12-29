@@ -718,7 +718,7 @@ function postSale(entry) {
           if (r) o.r = r;
           if (sp) o.sp = sp;
           if (Array.isArray(l.formulaChoices)) {
-            var formulaChoices = l.formulaChoices.slice(0, 30).map(function (choice) {
+            var formulaChoices = l.formulaChoices.slice(0, 60).map(function (choice) {
               var fc = {
                 n: String((choice && choice.name) || 'Choix').slice(0, 60),
                 q: Math.round(Math.max(0, +(choice && choice.qty) || 1) * 1000) / 1000 || 1,

@@ -269,7 +269,7 @@
           i18n: it.i18n || null,
           /* Les groupes d'options que ce produit demande. Des identifiants : le
              libellé vit une seule fois, dans carteState.opts. */
-          opts: Array.isArray(it.opts) ? it.opts.slice() : [], packs: Array.isArray(it.packs) ? it.packs.map(String) : [], formula: it.formula || null,   /* packs : caisse/packs.js */
+          opts: Array.isArray(it.opts) ? it.opts.slice() : [], packs: Array.isArray(it.packs) ? it.packs.map(String) : [], formula: it.formula || null, combo: it.combo === true, comboPeople: +it.comboPeople || 0,   /* packs : caisse/packs.js */
           /* Sa photo de carte (nos médias, une image) passe avant la bibliothèque. */
           photo: /^\/api\/media\/[A-Za-z0-9/_-]{1,200}\.(?:jpe?g|png|webp|avif|gif)$/i.test(it.photo || '') ? it.photo : '',
           avail: it.avail !== false, formulaOnly: it.formulaOnly === true, archived: it.archived === true };
@@ -985,6 +985,7 @@
     }
 
     function openCaisseFormula(item, onChosen, initial) {
+      if (typeof openTillCombo === 'function' && tillComboOpens(item)) { openTillCombo(item, onChosen, initial); return; }   /* un combo, ou un plat à étapes dans une formule : caisse/combos.js */
       const slots = (fs => typeof dlvSlots === 'function' ? dlvSlots(item, fs) : fs)(item.formula.slots.filter(s => s && Array.isArray(s.choices) && s.choices.length));
       if (!slots.length) return;
       const groups = itemOptGroups(item).filter(g => !g.pack);   // une formule ne propose pas de pack

@@ -67,6 +67,16 @@ export async function formulaMenus(env, sites) {
           })),
         });
       }
+      /* Un combo dont un plat a ses propres étapes (« Prépare ton Plat ») : ses
+         pâtes et sa sauce suivent le plat dans la vente, on les compte sous lui. */
+      for (const f of out.formulas.values()) {
+        const steps = [];
+        for (const id of new Set(f.slots.flatMap((sl) => [...sl.ids]))) {
+          const dish = out.formulas.get(id);
+          if (dish && dish !== f) dish.slots.forEach((sl) => steps.push({ ...sl, id: id + '.' + sl.id, dish: id, dishName: key(dish.name), label: [dish.name, sl.label].filter(Boolean).join(' · '), min: 0, max: 99 }));
+        }
+        f.nested = steps;
+      }
     } catch (_) { /* pas de carte : les choix restent comptés, sans étape */ }
     return out;
   }));
@@ -95,6 +105,19 @@ export function assignSlots(choices, slots) {
   return at;
 }
 
+/* Les choix restés sans étape appartiennent au dernier plat choisi avant eux. */
+function assignNested(choices, at, def) {
+  const steps = (def && def.nested) || [];
+  if (!steps.length) return at;
+  let dish = '';
+  return at.map((k, x) => {
+    const c = choices[x];
+    if (k >= 0) { dish = c.i || (steps.find((s) => s.dishName === key(c.n)) || {}).dish || ''; return k; }
+    const y = steps.findIndex((s) => s.dish === dish && (c.i ? s.ids.has(c.i) : s.names.has(key(c.n))));
+    return y < 0 ? -1 : def.slots.length + y;
+  });
+}
+
 const NO = /^(sans|pas de|no|without|بدون)\b/i;
 const label = (s, k) => s.label || ('Étape ' + (k + 1));
 
@@ -112,7 +135,7 @@ export function buildFormulas(ctx, rows, grossRows, menus) {
       const def = menu.formulas.get(String(r.fk)) || null;
       f = { key: fid, id: String(r.fk), site, def, name: (def && def.name) || String(r.fname || r.fk),
         units: 0, prevUnits: 0, sales: 0, prevSales: 0, tickets: 0, extras: 0, bare: 0,
-        slots: (def ? def.slots : []).map((s, k) => ({ id: s.id, label: label(s, k), min: s.min, max: s.max, picks: 0, choices: new Map() })),
+        slots: (def ? def.slots.concat(def.nested || []) : []).map((s, k) => ({ id: s.id, label: label(s, k), min: s.min, max: s.max, nested: !!s.dish, picks: 0, choices: new Map() })),
         other: new Map(), combos: new Map() };
       F.set(fid, f);
     }
@@ -128,7 +151,7 @@ export function buildFormulas(ctx, rows, grossRows, menus) {
     /* Une ligne de formule sans choix écrits (ancienne caisse) : comptée dans
        les ventes, hors des parts des étapes. */
     if (!choices.length && r.pd !== 'p') f.bare += q;
-    const at = assignSlots(choices, f.def ? f.def.slots : []);
+    const at = assignNested(choices, assignSlots(choices, f.def ? f.def.slots : []), f.def);
     choices.forEach((c, x) => {
       const units = c.q * n;
       const k = at[x];
@@ -154,12 +177,13 @@ export function buildFormulas(ctx, rows, grossRows, menus) {
   const pctOf = (a, b) => (b > 0 ? Math.round((a / b) * 1000) / 10 : null);
   const list = [...F.values()].filter((f) => f.units > 0 || f.prevUnits > 0).map((f) => {
     const seen = Math.max(0, f.units - f.bare);
-    const sortCh = (m) => [...m.values()].filter((c) => c.units > 0 || c.prevUnits > 0)
-      .map((c) => ({ id: c.id, name: c.name, none: c.none, units: r1(c.units), prevUnits: r1(c.prevUnits), extras: c.extras, share: pctOf(c.units, seen) }))
+    const sortCh = (m, of = seen) => [...m.values()].filter((c) => c.units > 0 || c.prevUnits > 0)
+      .map((c) => ({ id: c.id, name: c.name, none: c.none, units: r1(c.units), prevUnits: r1(c.prevUnits), extras: c.extras, share: pctOf(c.units, of) }))
       .sort((a, b) => b.units - a.units || b.prevUnits - a.prevUnits || a.name.localeCompare(b.name));
     const slots = f.slots.map((s) => {
       const skipped = s.min === 0 && s.max === 1 ? Math.max(0, r1(seen - s.picks)) : 0;
-      return { id: s.id, label: s.label, optional: s.min === 0, picks: r1(s.picks), skipped, skippedShare: skipped ? pctOf(skipped, seen) : null, choices: sortCh(s.choices) };
+      return { id: s.id, label: s.label, optional: s.min === 0, picks: r1(s.picks), skipped, skippedShare: skipped ? pctOf(skipped, seen) : null, /* Un Duo prend deux plats : la part se lit sur les plats, pas sur les combos. */
+        choices: sortCh(s.choices, s.nested ? s.picks : seen * Math.max(1, s.min)) };
     }).filter((s) => s.choices.length || s.skipped);
     const combo = [...f.combos.values()].sort((a, b) => b.units - a.units)[0] || null;
     return { key: f.key, id: f.id, name: f.name, site: multi ? (ctx.sites[f.site] || {}).name || '' : '',

@@ -29,6 +29,10 @@ const env = { DB: { prepare: () => ({ bind: () => ({ first: async () => ({ data:
 const site = { merchant: 'browse', name: 'Browse' };
 const menus = await formulaMenus(env, [site]);
 const slots = menus[0].formulas.get('nord').slots;
+const comboMenu = { items: menu.items.concat([{ id: 'penne', name: 'Penne' }, { id: 'las', name: 'Lasagne' },
+  { id: 'own', name: 'Prépare ton Plat', formula: { slots: [{ id: 'sl_1', label: 'Pâtes', min: 1, max: 1, choices: [{ itemId: 'penne' }] }] } },
+  { id: 'duo', name: 'Duo', combo: true, formula: { slots: [{ id: 's1', label: 'Plat', min: 2, max: 2, choices: [{ itemId: 'own' }, { itemId: 'las' }] }, { id: 's2', label: 'Boisson', min: 2, max: 2, choices: [{ itemId: 'oj' }] }] } }]) };
+const comboMenus = await formulaMenus({ DB: { prepare: () => ({ bind: () => ({ first: async () => ({ data: JSON.stringify(comboMenu) }) }) }) } }, [site]);
 
 ok('un choix à deux étapes prend l’étape libre', () => {
   assert.deepEqual(assignSlots([{ i: 'oj', n: 'Orange Juice' }, { i: 'no', n: 'Sans Boisson' }], slots), [0, 1]);
@@ -93,5 +97,12 @@ ok('la requête regroupe dans D1, ventes seules', () => {
   const sql = formulasQuery();
   assert.match(sql, /s\.rf = 0/);
   assert.match(sql, /GROUP BY pd, site, fk, fc/);
+});
+ok('un combo pour deux : les étapes d’un plat se comptent sous ce plat', () => {
+  const duo = { id: 'duo', fc: fc({ n: 'Prépare ton Plat', q: 1, t: 0, i: 'own' }, { n: 'Penne', q: 1, t: 0, i: 'penne' }, { n: 'Lasagne', q: 1, t: 0, i: 'las' }, { n: 'Orange Juice', q: 1, t: 0, i: 'oj' }, { n: 'Orange Juice', q: 1, t: 0, i: 'oj' }) };
+  const r = buildFormulas({ sites: [site] }, [{ pd: 'c', site: 0, fk: 'duo', fname: 'Duo', fc: duo.fc, n: 3, q: 3, t: 53700, tickets: 3 }], [{ pd: 'c', gross: 53700 }], comboMenus).rows[0];
+  assert.deepEqual(r.slots.map((s) => [s.label, s.choices.map((c) => [c.name, c.units, c.share])]), [
+    ['Plat', [['Lasagne', 3, 50], ['Prépare ton Plat', 3, 50]]], ['Boisson', [['Orange Juice', 6, 100]]], ['Prépare ton Plat · Pâtes', [['Penne', 3, 100]]]]);
+  assert.equal(r.other.length, 0);
 });
 console.log(`reports-formulas-test · ${pass} ok`);

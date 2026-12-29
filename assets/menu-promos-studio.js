@@ -48,7 +48,8 @@
       name: 'Nom', namePhDeal: 'Le dessert du soir', namePhCombo: 'Menu midi',
       always: 'Toujours', moments: 'Certains moments', daysLbl: 'Jours', hours: 'Heures', dates: 'Dates', optional: 'facultatif',
       startAria: 'Heure de début', endAria: 'Heure de fin', fromAria: 'Premier jour', toAria: 'Dernier jour',
-      steps: 'Les étapes du combo', stepsHint: 'le client choisit un plat par étape', addStep: 'Ajouter une étape', removeStep: 'Retirer l’étape',
+      steps: 'Les étapes du combo', stepsHint: 'Combien en choisir à chaque étape. Le même plat peut être pris plusieurs fois.',
+      people: 'Pour combien de personnes ?', sizes: ['Solo', 'Duo', 'Trio', 'Famille'], person: 'personne', persons: 'personnes', forN: 'Pour {n} personnes', less: 'Un de moins', more: 'Un de plus', toPick: 'à choisir', addStep: 'Ajouter une étape', removeStep: 'Retirer l’étape',
       stepLbl: 'Étape {n}', stepDefaults: ['Plat', 'Boisson', 'Dessert', 'Accompagnement', 'Entrée', 'Extra'],
       price: 'Prix du combo', badge: 'Pastille', badgePh: 'Combo',
       insteadOf: 'au lieu de {p}', saves: 'Le client économise {p}', noSaving: 'Ce prix ne fait rien économiser : la carte n’affichera pas de prix barré.',
@@ -79,7 +80,8 @@
       name: 'Name', namePhDeal: 'Tonight’s dessert', namePhCombo: 'Lunch menu',
       always: 'Always', moments: 'At set times', daysLbl: 'Days', hours: 'Hours', dates: 'Dates', optional: 'optional',
       startAria: 'Start time', endAria: 'End time', fromAria: 'First day', toAria: 'Last day',
-      steps: 'Combo steps', stepsHint: 'the guest picks one dish per step', addStep: 'Add a step', removeStep: 'Remove the step',
+      steps: 'Combo steps', stepsHint: 'How many to pick at each step. The same dish can be taken more than once.',
+      people: 'For how many people?', sizes: ['Solo', 'Duo', 'Trio', 'Family'], person: 'person', persons: 'people', forN: 'For {n} people', less: 'One less', more: 'One more', toPick: 'to pick', addStep: 'Add a step', removeStep: 'Remove the step',
       stepLbl: 'Step {n}', stepDefaults: ['Main', 'Drink', 'Dessert', 'Side', 'Starter', 'Extra'],
       price: 'Combo price', badge: 'Badge', badgePh: 'Combo',
       insteadOf: 'instead of {p}', saves: 'The guest saves {p}', noSaving: 'This price saves nothing: the menu will show no struck price.',
@@ -110,7 +112,8 @@
       name: 'الاسم', namePhDeal: 'حلوى الليلة', namePhCombo: 'قائمة الغداء',
       always: 'دائماً', moments: 'في أوقات محددة', daysLbl: 'الأيام', hours: 'الساعات', dates: 'التواريخ', optional: 'اختياري',
       startAria: 'ساعة البداية', endAria: 'ساعة النهاية', fromAria: 'اليوم الأول', toAria: 'اليوم الأخير',
-      steps: 'مراحل الكومبو', stepsHint: 'الزبون يختار طبقاً في كل مرحلة', addStep: 'زيد مرحلة', removeStep: 'حيّد المرحلة',
+      steps: 'مراحل الكومبو', stepsHint: 'شحال يتختار في كل مرحلة. نفس الطبق يقدر يتاخد أكثر من مرة.',
+      people: 'لكم من شخص؟', sizes: ['فردي', 'ثنائي', 'ثلاثي', 'عائلي'], person: 'شخص', persons: 'أشخاص', forN: 'لـ {n} أشخاص', less: 'ناقص واحد', more: 'زائد واحد', toPick: 'للاختيار', addStep: 'زيد مرحلة', removeStep: 'حيّد المرحلة',
       stepLbl: 'المرحلة {n}', stepDefaults: ['الطبق', 'المشروب', 'الحلوى', 'المرافق', 'المقبلات', 'إضافة'],
       price: 'ثمن الكومبو', badge: 'الشارة', badgePh: 'كومبو',
       insteadOf: 'عوض {p}', saves: 'الزبون كيربح {p}', noSaving: 'هاد الثمن ما كيربّح والو: القائمة ما غاديش تبيّن ثمن مشطوب.',
@@ -233,7 +236,7 @@
       <div class="ps-meta">
         <div class="ps-meta-top"><span class="kpg-badge ${Panel()?.tone?.(e.st) || 'neutral'}" data-promo-status="${e.st}" ${isPromo ? `data-mp-status="${e.st}"` : ''}>${esc(tr(e.st))}</span><span class="ps-kind">${esc(tr(e.kind))}</span>${code}</div>
         ${e.item && e.name === e.item.name ? '' : `<div class="ps-name">${esc(e.name)}</div>`}
-        <div class="ps-when">${scope ? esc(scope) + '<br>' : ''}${esc(whenLabel(e.when))}</div>${resultHTML(e.id)}
+        <div class="ps-when">${e.kind === 'combo' && e.item.comboPeople > 1 ? esc(tr('forN', { n: e.item.comboPeople })) + '<br>' : ''}${scope ? esc(scope) + '<br>' : ''}${esc(whenLabel(e.when))}</div>${resultHTML(e.id)}
         <div class="ps-acts">
           <button type="button" class="kb sm" ${act}="edit" data-activation=write>${UI().ic('edit')}${esc(tr('edit'))}</button>
           <button type="button" class="kb sm" ${act}="pause">${UI().ic(paused ? 'play_arrow' : 'pause')}${esc(tr(paused ? 'resume' : 'pause'))}</button>
@@ -270,6 +273,7 @@
   const dishTile = (it, on) => `<button type="button" class="ps-dish${on ? ' on' : ''}" data-ps-item="${esc(it.id)}" aria-pressed="${on}">
       <span class="ps-dish-media">${it.photo ? `<img src="${esc(it.photo)}" alt="" loading="lazy">` : `<span>${esc(dishName(it.name).trim().charAt(0).toUpperCase())}</span>`}</span>
       <span class="ps-dish-t">${esc(dishName(it.name))}</span><span class="ps-dish-p">${esc(cash(it.price))}</span>${icon('check', 'ps-dish-ok')}</button>`;
+  const PEOPLE_MAX = 10;
   const PRESETS = [['p11', 1, 1, 100], ['p21', 2, 1, 100], ['p150', 1, 1, 50]];
 
   function sheet(kind, existing) {
@@ -281,8 +285,9 @@
     const isCombo = kind === 'combo';
     const draft = isCombo
       ? { id: existing?.id || '', name: existing?.name || '', price: existing ? existing.price : '', badge: existing?.comboBadge || '',
-          steps: existing?.formula ? existing.formula.slots.map((s) => ({ label: s.label, items: s.choices.map((c) => c.itemId) }))
-            : [0, 1, 2].map((n) => ({ label: tr('stepDefaults')[n], items: [] })),
+          people: Math.min(PEOPLE_MAX, Math.max(1, +existing?.comboPeople || Math.max(1, ...(existing?.formula?.slots || []).map((s) => +s.min || 1)))),
+          steps: existing?.formula ? existing.formula.slots.map((s) => ({ id: s.id, label: s.label, qty: Math.min(PEOPLE_MAX, Math.max(1, +s.min || 1)), items: s.choices.map((c) => c.itemId), extras: Object.fromEntries(s.choices.map((c) => [c.itemId, +c.extra || 0])) }))
+            : [0, 1, 2].map((n) => ({ label: tr('stepDefaults')[n], qty: 1, items: [] })),
           when: Object.assign(comboWin(existing || {}), {}) }
       : Object.assign({ id: '', name: '', buy: 1, get: 1, off: 100, all: false, cats: [], items: [], paused: false }, existing || {},
           { when: { days: (existing?.days || []).slice(), start: existing?.start || '', end: existing?.end || '', from: existing?.from || '', to: existing?.to || '' } });
@@ -298,14 +303,18 @@
       + section(2, tr('s2'), `<p class="ps-hint">${esc(tr('catsHint'))}</p><div class="ps-pills" data-ps-cats><button type="button" class="ps-pill${draft.all ? ' on' : ''}" data-ps-cat="__all">${esc(tr('allCats'))}</button>${cats.map((c) => `<button type="button" class="ps-pill${!draft.all && draft.cats.indexOf(c.id) >= 0 ? ' on' : ''}" data-ps-cat="${esc(c.id)}">${esc(dishName(c.name))}</button>`).join('')}</div>
         <div class="ps-dishes" data-ps-dishes>${dishes.map((it) => dishTile(it, draft.items.indexOf(it.id) >= 0)).join('')}</div>`)
       + section(3, tr('s3'), `<div data-ps-whenbox>${whenHTML(draft.when)}</div>`);
-    const stepHTML = (s, n) => `<div class="ps-step" data-ps-step="${n}"><div class="ps-step-h"><input class="kf-input ps-step-l" data-ps-steplabel="${n}" maxlength="60" value="${esc(s.label)}" aria-label="${esc(tr('stepLbl', { n: n + 1 }))}">${draft.steps.length > 2 ? `<button type="button" class="ps-btn ps-danger" data-ps-dropstep="${n}" aria-label="${esc(tr('removeStep'))}">${icon('close')}</button>` : ''}</div>
+    /* « − 2 + » : le nombre de personnes, et le nombre de plats de chaque étape. */
+    const stepper = (what, n, label) => `<span class="ps-count" role="group" aria-label="${esc(label)}"><button type="button" class="ps-count-b" data-ps-count="${what}" data-by="-1" aria-label="${esc(tr('less'))}"${n <= 1 ? ' disabled' : ''}>${icon('remove')}</button><b data-ps-count-n="${what}">${n}</b><button type="button" class="ps-count-b" data-ps-count="${what}" data-by="1" aria-label="${esc(tr('more'))}"${n >= PEOPLE_MAX ? ' disabled' : ''}>${icon('add')}</button></span>`;
+    const peopleHTML = () => `<div class="ps-people"><div class="ps-seg" data-lens-demo role="tablist">${tr('sizes').map((l, i) => { const on = Math.min(4, draft.people) === i + 1; return `<button type="button" class="ps-segb${on ? ' on' : ''}" data-lens-item role="tab" aria-selected="${on}" data-ps-people="${i + 1}">${esc(l)}</button>`; }).join('')}</div>${stepper('people', draft.people, tr('people'))}<span class="ps-hint" data-ps-people-l>${esc(tr(draft.people > 1 ? 'persons' : 'person'))}</span></div>`;
+    const stepHTML = (s, n) => `<div class="ps-step" data-ps-step="${n}"><div class="ps-step-h"><input class="kf-input ps-step-l" data-ps-steplabel="${n}" maxlength="60" value="${esc(s.label)}" aria-label="${esc(tr('stepLbl', { n: n + 1 }))}">${stepper(n, s.qty, `${s.label} · ${tr('toPick')}`)}<span class="ps-hint">${esc(tr('toPick'))}</span>${draft.steps.length > 2 ? `<button type="button" class="ps-btn ps-danger" data-ps-dropstep="${n}" aria-label="${esc(tr('removeStep'))}">${icon('close')}</button>` : ''}</div>
         <div class="ps-dishes ps-dishes-sm">${dishes.map((it) => dishTile(it, s.items.indexOf(it.id) >= 0).replace('data-ps-item=', `data-ps-stepitem="${n}" data-ps-item=`)).join('')}</div></div>`;
-    const comboForm = () => section(1, tr('steps'), `<p class="ps-hint">${esc(tr('stepsHint'))}</p><div data-ps-steps>${draft.steps.map(stepHTML).join('')}</div>${draft.steps.length < 6 ? `<button type="button" class="ps-add" data-ps-addstep>${icon('add')}<span>${esc(tr('addStep'))}</span></button>` : ''}`)
-      + section(2, tr('price'), `<label class="ps-lbl" for="ps-name">${esc(tr('name'))}</label><input class="kf-input" id="ps-name" data-ps-field="name" maxlength="120" placeholder="${esc(tr('namePhCombo'))}" value="${esc(draft.name)}">
+    const comboForm = () => section(1, tr('people'), `<div data-ps-peoplebox>${peopleHTML()}</div>`)
+      + section(2, tr('steps'), `<p class="ps-hint">${esc(tr('stepsHint'))}</p><div data-ps-steps>${draft.steps.map(stepHTML).join('')}</div>${draft.steps.length < 6 ? `<button type="button" class="ps-add" data-ps-addstep>${icon('add')}<span>${esc(tr('addStep'))}</span></button>` : ''}`)
+      + section(3, tr('price'), `<label class="ps-lbl" for="ps-name">${esc(tr('name'))}</label><input class="kf-input" id="ps-name" data-ps-field="name" maxlength="120" placeholder="${esc(tr('namePhCombo'))}" value="${esc(draft.name)}">
         <div class="ps-row"><label><span class="ps-lbl">${esc(tr('price'))} (MAD)</span><input class="kf-input" type="number" min="0" step="0.5" inputmode="decimal" data-ps-field="price" value="${esc(draft.price)}"></label>
         <label><span class="ps-lbl">${esc(tr('badge'))} <span class="ps-hint">· ${esc(tr('optional'))}</span></span><input class="kf-input" maxlength="18" data-ps-field="badge" placeholder="${esc(tr('badgePh'))}" value="${esc(draft.badge)}"></label></div>
         <p class="ps-save-line" data-ps-saving></p>`)
-      + section(3, tr('s3'), `<div data-ps-whenbox>${whenHTML(draft.when)}</div>`);
+      + section(4, tr('s3'), `<div data-ps-whenbox>${whenHTML(draft.when)}</div>`);
 
     const body = `<div class="ps-sheet"><div class="ps-form" data-ps-form>${isCombo ? comboForm() : dealForm()}<p class="ps-err" data-ps-err hidden></p></div>
       <aside class="ps-phone-wrap"><div class="ps-lbl">${esc(tr('preview'))}</div><div class="ps-phone" data-promo-preview></div><p class="ps-hint">${esc(tr('previewSub'))}</p></aside></div>`;
@@ -322,9 +331,12 @@
       if (q('.ps-moments')?.hidden) { w.days = []; w.start = w.end = w.from = w.to = ''; return; }
       w.start = val('start'); w.end = val('end'); w.from = val('from'); w.to = val('to');
     };
-    const comboItem = () => ({ id: draft.id || '_preview', name: val('name') || tr('namePhCombo'), price: +String(val('price')).replace(',', '.') || 0, combo: true,
+    const comboItem = () => ({ id: draft.id || '_preview', name: val('name') || tr('namePhCombo'), price: +String(val('price')).replace(',', '.') || 0, combo: true, comboPeople: draft.people,
       comboBadge: val('badge') || '', photo: (dishes.find((i) => draft.steps[0] && draft.steps[0].items.indexOf(i.id) >= 0) || {}).photo || '',
-      formula: { slots: draft.steps.filter((s) => s.items.length).map((s, n) => ({ id: 's' + (n + 1), label: s.label, min: 1, max: 1, choices: s.items.map((id) => ({ itemId: id, extra: 0 })) })) } });
+      formula: { slots: draft.steps.filter((s) => s.items.length).map((s) => ({ id: s.id, label: s.label, min: s.qty, max: s.qty, choices: s.items.map((id) => ({ itemId: id, extra: (s.extras && s.extras[id]) || 0 })) })) } });
+    /* Une étape garde son identifiant d'un enregistrement à l'autre ; une nouvelle prend le premier libre. */
+    const nameSteps = () => draft.steps.forEach((s) => { for (let n = 1; !s.id; n++) if (!draft.steps.some((x) => x.id === 's' + n)) s.id = 's' + n; });
+    if (isCombo) nameSteps();
     const dealRule = () => ({ id: draft.id || '_preview', name: val('name') || 'x', buy: draft.buy, get: draft.get, off: draft.off, all: draft.all, cats: draft.cats, items: draft.items });
 
     function preview() {
@@ -388,11 +400,22 @@
         return preview();
       }
       if (t.closest('[data-ps-addstep]')) {
-        draft.steps.push({ label: tr('stepDefaults')[draft.steps.length] || tr('stepLbl', { n: draft.steps.length + 1 }), items: [] });
+        draft.steps.push({ label: tr('stepDefaults')[draft.steps.length] || tr('stepLbl', { n: draft.steps.length + 1 }), qty: draft.people, items: [] });
+        nameSteps();
         return redrawCombo();
       }
       const drop = t.closest('[data-ps-dropstep]');
       if (drop) { draft.steps.splice(+drop.dataset.psDropstep, 1); return redrawCombo(); }
+      const size = t.closest('[data-ps-people]'), count = t.closest('[data-ps-count]');
+      if (size) return setPeople(+size.dataset.psPeople);
+      if (count) {
+        const what = count.dataset.psCount, by = +count.dataset.by;
+        if (what === 'people') return setPeople(draft.people + by);
+        const s = draft.steps[+what];
+        s.qty = Math.min(PEOPLE_MAX, Math.max(1, s.qty + by));
+        syncCount(what, s.qty);
+        return preview();
+      }
       const wb = t.closest('[data-ps-when]');
       if (wb) {
         const moments = wb.dataset.psWhen === 'moments';
@@ -415,6 +438,20 @@
       if (f === 'buy' || f === 'get' || f === 'off') draft[f] = Math.max(1, Math.min(f === 'off' ? 100 : 9, Math.round(+e.target.value || 1)));
       preview();
     });
+    function syncCount(what, n) {
+      q(`[data-ps-count-n="${what}"]`).textContent = n;
+      qa(`[data-ps-count="${what}"]`).forEach((b) => { b.disabled = +b.dataset.by < 0 ? n <= 1 : n >= PEOPLE_MAX; });
+    }
+    /* Les étapes suivent le nombre de personnes, sauf celles que le patron a réglées à part. */
+    function setPeople(n) {
+      const was = draft.people;
+      draft.people = Math.min(PEOPLE_MAX, Math.max(1, n));
+      draft.steps.forEach((s, i) => { if (s.qty === was) { s.qty = draft.people; syncCount(i, s.qty); } });
+      syncCount('people', draft.people);
+      qa('[data-ps-people]').forEach((b) => { const on = +b.dataset.psPeople === Math.min(4, draft.people); b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+      q('[data-ps-people-l]').textContent = tr(draft.people > 1 ? 'persons' : 'person');
+      preview();
+    }
     function redrawCombo() {
       readWhen();
       const keep = { name: val('name'), price: val('price'), badge: val('badge'), open: !q('.ps-moments')?.hidden };
@@ -438,7 +475,7 @@
         if (it.formula.slots.length < 2) return fail('errSteps');
         if (!(it.price > 0)) return fail('errPrice');
         const id = S().saveCombo({ id: draft.id || undefined, catId: existing?.catId, name, price: it.price, formula: it.formula, avail: existing ? existing.avail !== false : true,
-          comboBadge: val('badge').trim(), comboDays: days, comboStart: w.start, comboEnd: w.end, comboFrom: w.from, comboTo: w.to });
+          comboPeople: draft.people, comboBadge: val('badge').trim(), comboDays: days, comboStart: w.start, comboEnd: w.end, comboFrom: w.from, comboTo: w.to });
         if (!id) return fail('errSteps');
         m.close(); paint(); K.toast?.(tr('savedCombo'), { desc: tr('savedDesc'), type: 'success' });
         return;
@@ -515,7 +552,7 @@
   function injectCss() {
     if (document.getElementById('ps-css')) return;
     const l = document.createElement('link');
-    l.id = 'ps-css'; l.rel = 'stylesheet'; l.href = 'assets/menu-promos-studio.css?v=5';
+    l.id = 'ps-css'; l.rel = 'stylesheet'; l.href = 'assets/menu-promos-studio.css?v=6';
     document.head.appendChild(l);
   }
   function mount(el) {

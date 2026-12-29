@@ -49,6 +49,7 @@ KiwiOrderMenu.orderProParts.run('draft', function () {
       return (item && item.options || []).find((opt) => {
         /* Une étape de pack n'est demandée que quand son pack est coché. */
         if (opt.packOf && !selections[opt.packOf]) return false;
+        if (opt.combo) return KiwiOrderMenu.combo.missing(opt, selections.combo).length > 0;   // un combo : ses plats, et les étapes de chacun
         const selected = selections[opt.key];
         const count = Array.isArray(selected) ? selected.length : (selected ? 1 : 0);
         const minimum = opt.formulaSlotId ? Math.max(0, Number(opt.min) || 0) : (opt.required ? 1 : 0);
@@ -58,7 +59,8 @@ KiwiOrderMenu.orderProParts.run('draft', function () {
 
     /* Un choix déjà pris que la carte ne propose plus : un supplément épuisé, une étape de formule finie. */
     function lostChoice(item, selections) {
-      const offered = item && item.options || [];
+      const offered = item && item.options || [], combo = offered.find((opt) => opt.combo);
+      if (selections && selections.combo) { if (!combo || KiwiOrderMenu.combo.lost(combo, selections.combo)) return true; selections = { ...selections, combo: '' }; }
       return Object.keys(selections || {}).some((key) => [].concat(selections[key] || []).filter(Boolean)
         .some((id) => !offered.some((opt) => opt.key === key && opt.choices.some((c) => c.id === id))));
     }
@@ -82,6 +84,15 @@ KiwiOrderMenu.orderProParts.run('draft', function () {
         const children = [];
         formulaSlots.forEach(slot => {
           const selected = l.options?.[slot.key];
+          /* Un combo : chaque plat, puis ses choix derrière lui (_rules-combos.js). */
+          if (slot.combo) {
+            KiwiOrderMenu.combo.parts(slot, selected, formulaUid).forEach(p => children.push({
+              id: p.id, qty: l.qty, kind: 'formula-part', formulaUid, formulaName: nameOf(l.id),
+              slotLabel: p.slotLabel, formulaSlotId: p.formulaSlotId, lineId: p.lineId,
+              ...(p.picks.length ? { options: p.picks.map(o => `${o.gn}: ${o.cn}`).join(' · '), optionChoices: p.picks.map(o => ({ group: o.g, choiceId: o.c, label: o.cn })), visuals: p.picks.map(o => ({ emoji: o.e, name: o.cn })) } : {}),
+            }));
+            return;
+          }
           /* Une étape facultative jamais touchée vaut '' (initialCustomizerSelections),
              pas `undefined` : `== null` la laissait passer et on envoyait un
              composant d'identifiant vide. Le serveur ne le trouvait dans aucun
@@ -108,6 +119,7 @@ KiwiOrderMenu.orderProParts.run('draft', function () {
       let p = toCentimes(customizerItem.price);
       for (const opt of customizerItem.options || []) {
         const sel = customizerSelections[opt.key];
+        if (opt.combo) { p += toCentimes(KiwiOrderMenu.combo.extra(opt, sel)); continue; }
         // L'option elle-même, comptée une fois dès qu'un de ses choix est pris.
         if (Array.isArray(sel) ? sel.length : sel) p += toCentimes(opt.price);
         if (opt.type === 'single' && sel) {
@@ -128,6 +140,7 @@ KiwiOrderMenu.orderProParts.run('draft', function () {
 // extract:selection:start
       if (type === 'single') {
         const definition = (customizerItem.options || []).find(opt => opt.key === optKey);
+        if (definition && definition.combo) { customizerSelections[optKey] = KiwiOrderMenu.combo.tap(definition, customizerSelections[optKey], choiceId); return; }
         const mayClear = !definition || (!definition.required && !(definition.formulaSlotId && Math.max(0, Number(definition.min) || 0) > 0));
         customizerSelections[optKey] = mayClear && customizerSelections[optKey] === choiceId ? '' : choiceId;
         /* Un pack décoché emporte les choix de ses étapes. */

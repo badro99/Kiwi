@@ -334,6 +334,7 @@ function computeFmlUnitExtra(slots, uSlots) {
 function openFormulaSheet(itemId, qty = 1) {
       const item = menuItems.find(m => m.id === itemId);
       if (!item || !itemHasFormula(itemId)) return;
+      if (typeof svComboOpens === 'function' && svComboOpens(item)) { openSvCombo(item); return; }   /* un combo, ou un plat à étapes : combos.js */
       const slots = item.formula.slots;
       const count = Math.max(1, qty || 1);
       const units = [];
