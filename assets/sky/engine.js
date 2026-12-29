@@ -1,0 +1,117 @@
+/* Kiwi · the living sky behind the dashboard: seven grainy gradients drawn by the
+ * graphics card, one per part of the shop's day (owner, 29 Dec 2026).
+ *
+ * KiwiSky.mount(host) puts one canvas in `host`; show(minutes, { sun, line, left })
+ * picks the sky of that minute and says where the light stands (sun: 0..1 across),
+ * where the horizon passes (line: 0..1 down) and how wide the menu is (left: 0..1).
+ * ripple(x, y, k) sends one wave from a point of the screen. <html data-lum> says
+ * whether text on the sky is dark ("ink") or white ("lit").
+ *
+ * Cost: 24 pictures a second at rest, none when the tab is hidden, the sky is
+ * covered or motion is reduced. A machine that cannot keep up gets ONE still
+ * picture per part of the day; without WebGL 2 the stylesheet paints a gradient. */
+window.KiwiSky = (function () {
+  'use strict';
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  /* from = first minute of the slot. m: 0 horizon, 1 arc, 2 veils, 3 aurora. lum: ink = dark text, lit = white text. a: arc x, y, radius, width */
+  const S = [
+    { k: 'aube', from: 300, m: 0, lum: 'lit', c: ['#081236', '#123A9C', '#3F78EE', '#C4D6FF', '#FFF1DC', '#0C0810'] },
+    { k: 'matin', from: 510, m: 2, lum: 'ink', c: ['#B9C8FF', '#D5DBFF', '#FBF3EC', '#FBD5DF', '#D8C2F7', '#A9C6FF'], d: ['#070A18', '#0D1A3E', '#1C3F86', '#3C7AC4', '#1B2A66', '#0A1026'] },
+    { k: 'midi', from: 690, m: 1, lum: 'ink', a: [1.03, 1.5, -.02, .5, 1], s: [0, .16, .34, .52, .76, 1], g: .3, c: ['#FBF0DF', '#2B50FF', '#2A1A7A', '#E1432B', '#F89A3E', '#FFD9A0'], d: ['#07080E', '#2246F0', '#EADFD0', '#F29A48', '#D8452C', '#4A120E'] },
+    { k: 'aprem', from: 900, m: 2, lum: 'ink', c: ['#FFB347', '#FFD88C', '#FFF0CF', '#FF9A62', '#FF6F52', '#FFC257'], d: ['#140808', '#4A1712', '#A23A1E', '#D9742E', '#5A1A3A', '#1C0A14'] },
+    { k: 'coucher', from: 1080, m: 1, lum: 'lit', a: [.6, -1.5, 1.72, .42, -1], s: [0, .3, .56, .8, .9, 1], g: .16, c: ['#2A0FB8', '#7A1FE0', '#E23A3A', '#FF8E3A', '#B6F5CF', '#0A0622'] },
+    { k: 'soir', from: 1230, m: 3, lum: 'lit', c: ['#050B0A', '#0C4128', '#24853F', '#8AD34A', '#1F8C86', '#040807'] },
+    { k: 'nuit', from: 1440, m: 0, lum: 'lit', c: ['#07081F', '#1B1650', '#5B3A8E', '#E79BB4', '#FFD9C2', '#08060F'] }
+  ];
+  const VS = '#version 300 es\nin vec2 q;void main(){gl_Position=vec4(q,0.,1.);}';
+  const FS = `#version 300 es
+precision highp float;out vec4 o;
+uniform vec2 R;uniform float T,X,px;uniform vec3 L;uniform int mA,mB;uniform vec3 cA[6],cB[6];uniform float sA[6],sB[6],gA,gB,aA[5],aB[5];uniform vec4 rp[4];
+float h(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 p){return n(p)*.55+n(p*2.03+7.1)*.3+n(p*4.1+3.7)*.15;}
+vec3 ramp(vec3 c[6],float s[6],float v){vec3 r=c[0];for(int i=0;i<5;i++)r=mix(r,c[i+1],smoothstep(s[i],s[i+1],v));return r;}
+float stars(vec2 f,float k){vec2 c=floor(f/3.);float a=h(c+11.);return a>.9986?k*(.25+.75*h(c+3.)):0.;}
+vec3 sc(int m,vec3 c[6],float s[6],float gr,float a[5],vec2 u,vec2 p,float asp,float g,vec2 f){
+  float menu=L.z>0.?smoothstep(L.z*.2,L.z+.22,u.x):1.,free=L.z>0.?step(L.z,u.x):1.;
+  if(m==0){
+    float hy=L.y+.015+.13*pow((u.x-.56)*1.25,2.)+.008*sin(u.x*5.+T*.05),d=hy-u.y,w=exp(-pow((u.x-L.x)*2.1,2.));
+    float v=exp(-max(d,0.)*mix(8.5,5.2,w))*mix(.42,1.,w);v+=(g-.5)*.16*(.35+v);v*=mix(.45,1.,menu);
+    vec3 r=mix(c[0],c[1],smoothstep(0.,.3,v));r=mix(r,c[2],smoothstep(.22,.55,v));r=mix(r,c[3],smoothstep(.55,.98,v));
+    r+=stars(f,free)*(1.-smoothstep(.1,.45,v))*.8;
+    float in_=smoothstep(.0025,-.0025,d);vec3 gd=mix(c[5],c[2],exp(d*26.)*w*.5);gd+=(g-.5)*.05;r=mix(r,gd,in_);
+    r+=c[4]*exp(-abs(d)*260.)*(.12+.88*w)*mix(.3,1.,menu);
+    vec2 z=vec2((u.x-L.x)*asp,u.y-(L.y+.015+.13*pow((L.x-.56)*1.25,2.)));float gl=exp(-length(z)*26.)*.9+exp(-abs(z.x)*190.)*exp(-abs(z.y)*13.)*.5+exp(-abs(z.y)*260.)*exp(-abs(z.x)*7.)*.55;
+    return r+c[4]*gl;
+  }
+  if(m==1){
+    vec2 C=vec2(a[0]*asp,a[1]);float wv=(fb(p*1.3+vec2(T*.02,0.))-.5)*.16;float R0=a[4]>0.?a[1]-L.y-a[2]:a[2];float t=a[4]*(R0-length(p-C)+wv)/a[3];
+    if(a[4]<0.){t+=(L.y-.5)*-1.2;t=mix(min(t,.1),t,L.z>0.?smoothstep(L.z,L.z+.2,u.x):1.);}
+    float e=smoothstep(-.25,.1,t)*(1.-smoothstep(.95,1.3,t));t+=(g-.5)*gr*(.35+e);
+    vec3 r=ramp(c,s,t);return r+(g-.5)*.045;
+  }
+  if(m==2){
+    vec2 q=mat2(.86,-.5,.5,.86)*p;float w=fb(q*.9+vec2(T*.025,-T*.018));float v=.5+.5*sin(q.y*3.1+w*3.4+q.x*.7+.6+(L.x-.5)*1.4);float k=.5+.5*sin(q.y*1.7-w*2.6-q.x*1.3+T*.03+2.);
+    v+=(g-.5)*.17;vec3 r=mix(c[0],c[1],smoothstep(.0,.35,v));r=mix(r,c[2],smoothstep(.3,.62,v));r=mix(r,c[3],smoothstep(.6,.95,v));r=mix(r,c[4],smoothstep(.45,1.,k+(g-.5)*.12)*.75);r=mix(r,c[5],smoothstep(.55,0.,k)*.35);
+    float cr=sin(q.y*3.1+w*3.4+q.x*.7+.6+(L.x-.5)*1.4+1.1),rd=pow(max(0.,1.-abs(cr)),9.)*smoothstep(.35,.75,w+.12);r=mix(r,c[2],rd*.75);r*=1.-.1*pow(max(0.,1.-abs(cr+.22)),4.);return r+(g-.5)*.05;
+  }
+  vec3 r=c[0];float tot=0.;
+  for(int i=0;i<3;i++){float j=float(i);float yb=i==0?.03+.3*pow(u.x,1.6):i==1?L.y+.17-.2*(u.x-.4):1.02-.12*u.x;yb+=.045*sin(u.x*4.+j*2.4+T*.05)+.1*(fb(vec2(u.x*1.7+j*9.,T*.025))-.5);
+    float d=u.y-yb;float s1=d<0.?exp(-d*d*(i==0?60.:i==1?38.:26.)):exp(-d*d*(i==0?150.:i==1?420.:200.));float st=.72+.4*(n(vec2(u.x*15.+j*5.+d*5.,T*.06+j))-.5)+.5*(fb(vec2(u.x*2.6+j*3.,T*.03+j))-.5)*2.;
+    float v=s1*clamp(st,0.,1.2)*(i==0?.35+.75*smoothstep(.35,.95,u.x):i==1?.62*smoothstep(.1,.5,u.x):.6);v+=(g-.5)*.34*v;v*=mix(.3,1.,menu);if(i==0&&asp<1.)v*=.42;tot+=v;
+    vec3 cc=mix(c[1],c[2],smoothstep(.1,.5,v));cc=mix(cc,c[3],smoothstep(.45,1.,v));if(i==1)cc=mix(cc,c[4],.55);r=mix(r,cc,clamp(v*1.6,0.,1.));}
+  r+=stars(f,free)*(1.-smoothstep(.05,.5,tot))*.75;return r+(g-.5)*.05;
+}
+void main(){
+  vec2 f=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y),u=f/R;float asp=R.x/R.y,lift=0.;
+  for(int i=0;i<4;i++){if(rp[i].z<=0.)continue;vec2 z=(u-rp[i].xy)*vec2(asp,1.);float l=length(z)+1e-4,q=rp[i].z,b=l-q*1.5,k=exp(-b*b*90.)*exp(-q*2.2)*rp[i].w;u-=z/l*k*.075*vec2(1./asp,1.)*sin(b*24.);lift+=k*.09;}
+  vec2 p=vec2(u.x*asp,u.y);float g=h(floor(f/px))*.65+h(floor(f/px)+91.7)*.35;
+  vec3 r=sc(mA,cA,sA,gA,aA,u,p,asp,g,f);if(X>0.){vec3 b=sc(mB,cB,sB,gB,aB,u,p,asp,g,f);r=mix(r,b,smoothstep(0.,1.,clamp(X*1.6-.6*(1.-u.y)+(g-.5)*.3*(X*(1.-X))*4.,0.,1.)));}
+  o=vec4(r+lift,1.);
+}`;
+  let V = null, slow = false;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  try { slow = sessionStorage.getItem('kiwiSkyStill') === '1'; } catch (_) {}
+  const at = (t) => { t = (t + 1440) % 1440; return t < 300 ? S[6] : [...S].reverse().find((s) => t >= s.from) || S[0]; };
+  const dark = () => document.documentElement.dataset.theme === 'dark', cols = (s) => (dark() && s.d ? s.d : s.c).flatMap(hex);
+  function mount(host) {
+    stop(); host.classList.remove('no-gl'); const c = document.createElement('canvas'); c.className = 'sky'; host.append(c); const gl = c.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power', preserveDrawingBuffer: false }); if (!gl) { c.remove(); host.classList.add('no-gl'); return; }
+    c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (V && V.c === c) { stop(); host.classList.add('no-gl'); } });
+    const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); return x; }, P = gl.createProgram(); gl.attachShader(P, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(P, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(P); gl.useProgram(P);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const q = gl.getAttribLocation(P, 'q'); gl.enableVertexAttribArray(q); gl.vertexAttribPointer(q, 2, gl.FLOAT, false, 0, 0);
+    const U = new Proxy({}, { get: (o, k) => k in o ? o[k] : (o[k] = gl.getUniformLocation(P, k)) });
+    V = { c, gl, U, host, A: null, B: null, x: 0, x0: 0, sun: .5, sunTo: .5, line: .5, left: 0, rip: [], raf: 0, last: 0, t0: performance.now(), slow: 0, n: 0, on: true, still: calm.matches || slow }; size(); V.ro = new ResizeObserver(size); V.ro.observe(host);
+  }
+  function size() { if (!V) return; const w = V.host.clientWidth, h = V.host.clientHeight; if (!w || !h) return; const d = Math.max(1, Math.min(1.5, window.devicePixelRatio || 1, Math.sqrt(2.7e6 / (w * h)))); V.d = d; V.c.width = Math.round(w * d); V.c.height = Math.round(h * d); V.gl.viewport(0, 0, V.c.width, V.c.height); if (V.A) paint(performance.now()); }
+  const put = (k, s) => { const { gl, U } = V; gl.uniform1i(U['m' + k], s.m); gl.uniform3fv(U['c' + k + '[0]'], cols(s)); gl.uniform1fv(U['s' + k + '[0]'], s.s || [0, .2, .4, .6, .8, 1]); gl.uniform1f(U['g' + k], s.g || .2); gl.uniform1fv(U['a' + k + '[0]'], s.a || [0, 0, 1, 1, 1]); };
+  function paint(now) {
+    if (!V || !V.A) return; const { gl, U } = V, e = V.B ? Math.min(1, (now - V.x0) / 1700) : 0; if (V.B && e >= 1) { V.A = V.B; V.B = null; } V.x = V.B ? e : 0; V.sun += (V.sunTo - V.sun) * (V.still ? 1 : .05);
+    put('A', V.A); if (V.B) put('B', V.B); gl.uniform2f(U.R, V.c.width, V.c.height); gl.uniform1f(U.T, V.still ? 40 : 40 + (now - V.t0) / 1000); gl.uniform1f(U.X, V.x); gl.uniform1f(U.px, Math.max(1, V.d)); gl.uniform3f(U.L, V.sun, V.line, V.left);
+    V.rip = V.rip.filter((r) => now - r.t < 2200); const a = new Float32Array(16); V.rip.slice(-4).forEach((r, i) => a.set([r.x, r.y, Math.max(.001, (now - r.t) / 1000), r.k], i * 4)); gl.uniform4fv(U['rp[0]'], a); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  /* 24 pictures a second while nothing happens, full speed during a change; nothing at all when hidden or scrolled away */
+  function loop(now) { if (!V) return; V.raf = 0; const hot = V.B || V.rip.length || Math.abs(V.sunTo - V.sun) > .002; if (now - V.last > (hot ? 0 : 40)) { const gap = now - V.last; V.last = now; paint(now); if (hot && gap < 400) weigh(gap); } if (!V.still && !document.hidden && V.on !== false) V.raf = requestAnimationFrame(loop); }
+  /* Forty pictures during a change, half of them later than 45 ms: this machine is
+   * too slow for a moving sky. It keeps the picture and stops moving it. */
+  function weigh(gap) {
+    V.n += 1; if (gap > 45) V.slow += 1; if (V.n < 40) return;
+    if (V.slow > 20) { slow = true; V.still = true; V.A = V.B || V.A; V.B = null; V.rip = []; try { sessionStorage.setItem('kiwiSkyStill', '1'); } catch (_) {} paint(performance.now()); }
+    V.n = 0; V.slow = 0;
+  }
+  const kick = () => { if (!V) return; if (V.still) paint(performance.now()); else if (!V.raf) V.raf = requestAnimationFrame(loop); };
+  document.addEventListener('visibilitychange', kick);
+  let forced = null;
+  function show(t, o = {}) {
+    const s = forced || at(t); document.documentElement.dataset.lum = dark() ? 'lit' : s.lum; document.documentElement.dataset.sc = s.k; if (!V) return s; if (o.sun != null) V.sunTo = o.sun; if (o.line != null) V.line = o.line; if (o.left != null) V.left = o.left; const cur = V.B || V.A;
+    if (!V.A) { V.A = s; V.sun = V.sunTo; } else if (cur !== s) { if (V.still) V.A = s; else { if (V.B) V.A = V.B; V.B = s; V.x0 = performance.now(); } }
+    kick(); return s;
+  }
+  function ripple(x, y, k = 1) { if (!V || V.still) return; const r = V.host.getBoundingClientRect(); V.rip.push({ x: (x - r.left) / r.width, y: (y - r.top) / r.height, t: performance.now(), k }); kick(); }
+  function stop() { if (!V) return; cancelAnimationFrame(V.raf); V.ro.disconnect(); V.c.remove(); V = null; }
+  calm.addEventListener('change', () => { if (V) { V.still = calm.matches || slow; kick(); } });
+  return Object.freeze({
+    skies: S.map((s) => s.k), at: (t) => at(t).k, mount, show: (t, o) => { const s = show(t, o); return s && s.k; }, ripple, stop, repaint: () => { if (V) paint(performance.now()); },
+    run: (on) => { if (V) { V.on = on; if (on) kick(); } }, force: (k) => { forced = S.find((s) => s.k === k) || null; },
+    get still() { return !V || V.still; }, get mounted() { return !!V; }
+  });
+})();

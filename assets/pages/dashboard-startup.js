@@ -98,7 +98,7 @@
     'assets/data-export.js?v=1',
     'assets/booking-share.js?v=4',
     'assets/design-2026.js?v=2',
-    'assets/design-vexel-layout.js?v=2117',
+    'assets/design-vexel-layout.js?v=2118',
     'assets/kpi-picker.js?v=4',
     'assets/liquid-glass.js?v=2',
     'assets/hotel-language.js?v=28',
