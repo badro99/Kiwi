@@ -86,7 +86,7 @@ export const holds = (U) => !!U.sure && (U.like == null || U.like >= HOLD);
 const WITHOUT = /(?:^| )(?:sans|hors|without|excluding|except|bla|بلا|بدون|من غير)(?: |$)/, VERSUS = /mieux|plus (?:que|fort)|moins (?:que|bien)|compare|contre| ou |than|better|versus| or |7sen|kter|wla|احسن|اكثر|ولا/, EARNS = /gagn|benef|rapport|marge|profit|earn|rbe7|reb7|ربح|نربح/;
 export function settle(U, R0, W, prev = null) {
   const today = W.today, vague = R0 && R0.calls && R0.calls[0] && R0.calls[0].name === 'how_to' && !R0.calls[0].args.topic, R = vague ? { think: true } : R0 && !R0.decided && R0.calls && R0.calls.length ? honest(R0, U, W, prev) : R0;
-  if (!R) return { ...U, by: 'rules' };
+  if (!R || U.sure && U.exact) return { ...U, by: 'rules' };
   /* une décision : la même réponse que celle des règles ; quand elles l'ont vue aussi, leurs détails sont les plus sûrs */
   if (R.decided) {
     if (U.sure && (U.reply || U.strong && !U.decided)) return { ...U, by: 'rules' };

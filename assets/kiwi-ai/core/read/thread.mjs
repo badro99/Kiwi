@@ -12,6 +12,7 @@ import { goodsWord, tokens } from './names.mjs';
 
 const WEAKEST = M('pires?|moins (?:bon\\w*|vendu\\w*|rentable\\w*|fort\\w*)|plus (?:faible|bas)\\w*|worst|weakest|lowest|least|a?9ell?|khayb\\w*|d3if\\w*', '(?:ال)?(?:اضعف|اسوا|اقل|خايب|ضعيف)\\S*');
 const BEFORE = M('(?:celui|celle|le|la|jour|mois|semaine) d avant|precedent\\w*|prior|(?:the )?(?:one |day |week |month )?before|previous|last (?:week|month)|(?:mois|semaine) dernier\\w*|(?:li|lli) (?:9b[e]?l\\w*|fat\\w*|daz\\w*)|9bel (?:mnou|menha|mnha)', '(?:ال)?(?:لي|اللي|الذي|التي) (?:قبل\\S*|فات\\S*|دازت?|سبق\\S*)|قبل(?:ها|و|ه|منها|منو)|السابق\\S*');
+const ONLY = M('only|just|seulement|uniquement|juste|que|ghir|ghi|8ir', 'غير|فقط|بس|سوي'), EXTRA = M('heures? sup\\w*|overtime|over time|extra hours?|sway3 (?:zayd\\w*|sup\\w*)', '(?:ال)?(?:ساعات|سوايع) (?:ال)?(?:اضافيه|زايد\\S*|سوب\\S*)|اوفرتايم');
 const VERSUS = M('par rapport|compar\\w*|vs|versus|mieux|plus que|moins que|better|worse|more than|less than|against|kter|ktar|7sen|a7san|9ell mn', 'مقارنه|قارن\\S*|احسن|حسن|افضل|كثر|كتر|اكثر|قل من|اقل من');
 const HEAVY = M('(?:quel|quelle|which|what|chmen|chno|ina|anhi) (?:est (?:la |le )?)?(?:categorie|category|poste|type|catigori\\w*|supplier|fournisseur)|(?:qui )?pique', '(?:شمن|اشمن|اي|ما|اما) (?:ال)?(?:كاتيكوري\\S*|صنف|فيه|نوع|بند)');
 /* La même durée, juste avant. */
@@ -31,6 +32,10 @@ export function thread(c, prev, sure) {
   if (n === 'sales' && has('margin') && alone && !P && !has('client', 'team', 'day', 'month', 'expense') && !say(WEAKEST)) {
     const L = all.filter((k) => k.name === 'sales' && k.args.item); if (L.length) return sure(L.map((k) => ({ name: 'item', args: { item: k.args.item } })), 'margin'); if (a.category && !a.by) return sure([last], 'margin');
   }
+  /* « le pire le soir ? » → « seulement les desserts » : le même classement, dans ce rayon. */
+  if (n === 'sales' && a.by === 'item' && cat && cat.full && !(it && it.full) && !who && !cl && say(ONLY) && !has('stock', 'price', 'margin')) return sure([{ name: n, args: with_({ category: cat.names[0], item: undefined, ...(P ? { period: P } : {}) }) }], prev.focus || undefined);
+  /* « Salma hier ? » → « et ses heures sup ? » : les siennes. */
+  if (/^(?:team|salary)$/.test(n) && a.person && alone && say(EXTRA) && !has('sale', 'cost')) return sure([{ name: 'team', args: { what: 'overtime', person: a.person, period: P || (/month|week|^\d{4}-\d\d$/.test(a.period || '') ? a.period : 'this_month') } }]);
   if (n === 'cancellations' && alone && (has('day', 'hour', 'item') || has('when', 'which') && !has('who')) && !P) return maybe([last]);
   if (n === 'sales' && alone && !P && !has('day', 'hour', 'month', 'team', 'client', 'ticket') && (a.by === 'item' || a.category && !a.by) && a.order !== 'low_margin') {
     const low = has('worst') || say(WEAKEST), high = !low && has('best') && /worst/.test(a.order || ''); if (low && a.order !== 'worst') { const thin = a.order === 'margin' || has('margin'); return sure([{ name: n, args: with_({ by: 'item', order: thin ? 'low_margin' : 'worst' }) }], thin ? undefined : 'worst'); } if (high) return sure([{ name: n, args: with_({ order: 'best' }) }]);
@@ -38,7 +43,7 @@ export function thread(c, prev, sure) {
   if (n === 'sales' && prev.focus === 'refunds' && alone && !P && has('item', 'who', 'when', 'why')) return maybe([last], 'refunds');
   if (n === 'sales' && alone && versus && say(BEFORE) && (a.item || a.category || a.seller || a.hours || a.channel) && !a.by) return sure([{ name: n, args: with_({ compare: 'previous' }) }], 'compare');
   if (n === 'profit' && alone && has('month') && has('best', 'worst')) return maybe([{ name: 'sales', args: with_({ by: 'month', cost: undefined }) }]);
-  if ((n === 'profit' || n === 'expenses') && alone && versus && !has('sale') && a.period) { const p = P && P !== a.period ? P : say(BEFORE) ? earlier(a.period) : null; if (p) return n === 'expenses' && p === earlier(a.period) ? sure([{ name: n, args: with_({ compare: 'previous' }) }]) : sure([last, { name: n, args: with_({ period: p }) }], prev.focus && prev.focus !== 'sure' ? prev.focus : undefined); }
+  if ((n === 'profit' || n === 'expenses') && alone && versus && !has('sale', 'why') && a.period) { const p = P && P !== a.period ? P : say(BEFORE) ? earlier(a.period) : null; if (p) return n === 'expenses' && p === earlier(a.period) ? sure([{ name: n, args: with_({ compare: 'previous' }) }]) : sure([last, { name: n, args: with_({ period: p }) }], prev.focus && prev.focus !== 'sure' ? prev.focus : undefined); }
   if (n === 'expenses' && alone && versus && has('sale')) return maybe([last, { name: 'sales', args: { period: P || a.period } }]);
   if (n === 'expenses' && alone && !has('sale') && (has('category') || say(HEAVY))) return sure([{ name: n, args: with_({ about: undefined, supplier: undefined, over: undefined, under: undefined, ...(P ? { period: P } : {}) }) }], 'biggest');
   if (n === 'expenses' && alone && P && has('why') && (a.about || a.supplier || a.category)) return sure([{ name: n, args: with_({ period: P, compare: undefined }) }]);

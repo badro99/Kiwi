@@ -4,6 +4,7 @@
  * { before } quand la phrase habituelle doit suivre. Les calculs sont en haut, une seule fois ; en bas, seulement des mots. */
 import { going, hoursOf, hoursName, within } from '../clock.mjs';
 import { kept, weekdayOf } from '../lead/figures.mjs';
+const on = (name) => (/^(?:between|after|before) /.test(name) ? name : `for ${name}`);
 
 const sum = (l, k) => l.reduce((t, x) => t + (x[k] || 0), 0), big = (k) => (a, b) => b[k] - a[k];
 /* « le midi ou le soir ? » : les heures de chaque moment ; la journée tourne à 5 h, comme les ventes. */
@@ -85,7 +86,7 @@ const WORDS = {
     const { m, e, n, p, d, list, name } = u, low = (t) => (/^(VAT|CNSS|Kiwi|I)\b/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1)), hr = (t) => { const [h, k] = t.split(':').map(Number); return `${h % 12 || 12}${k ? `:${String(k).padStart(2, '0')}` : ''} ${h < 12 ? 'am' : 'pm'}`; }, P = (x) => `${when(x.name || x)}${going(x) ? ' so far' : ''}`;
     const MO = { '-12': 'the morning', '12-15': 'lunch', '12-18': 'the afternoon', '14-20': 'the late afternoon', '18-': 'the evening' }, moment = (w) => MO[w] || hoursName(hoursOf(w), 'en'), T = (k) => s(k, 'ticket', 'tickets');
     return { when: P, inside: (x) => String(x.name || x), moment,
-      parts: (w, a, b, what) => `${w}, **${a.name}** brings in more${what ? ` for ${what}` : ''}: **${m(a.amount)}**${a.tickets && !what ? ` in ${T(a.tickets)}` : ''}, against ${m(b.amount)} for ${b.name}.${a.mean && b.mean && !what ? ` Average ticket: ${m(a.mean)} for ${a.name}, ${m(b.mean)} for ${b.name}.` : ''}`,
+      parts: (w, a, b, what) => `${w}, **${a.name}** brings in more${what ? ` for ${what}` : ''}: **${m(a.amount)}**${a.tickets && !what ? ` in ${T(a.tickets)}` : ''}, against ${m(b.amount)} ${on(b.name)}.${a.mean && b.mean && !what ? ` Average ticket: ${m(a.mean)} ${on(a.name)}, ${m(b.mean)} ${on(b.name)}.` : ''}`,
       two: (w, a, b, c) => `${w}, a **${a.name}** makes **${m(a.average_per_day)}** on average, against ${m(b.average_per_day)} for a ${b.name}${c != null && c >= 1 ? `: ${p(c)} more` : ''}.`,
       basket: (w, L, all, worst) => `${w}, **${L[0].name}** has the ${worst ? 'lowest' : 'highest'} average ticket: **${m(L[0].average_ticket)}**.${L.length > 1 ? ` Then ${list(L.slice(1, 4).map((x) => `${x.name} (${m(x.average_ticket)})`))}.` : ''}${all ? ` The shop average: ${m(all)}.` : ''}`,
       least: (w, x) => `${w}, **${x.name}** sold the least: **${m(x.amount)}** in ${T(x.tickets)}. Check everyone’s hours before you conclude: fewer hours means fewer sales.`,

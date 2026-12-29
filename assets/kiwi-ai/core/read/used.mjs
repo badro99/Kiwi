@@ -110,7 +110,7 @@ export function unheard(best, c) {
   if (names.has('sales')) {
     if (c.has('compare') && !arg('compare') && !arg('by') && c.ps.length < 2) out.push('compare');
     const ch = channelsOf(c); if (ch.length && !arg('channel') && !is('by', 'channel')) out.push('channel');
-    if (c.has('worst') && !c.has('best') && best.focus !== 'last_seller' && best.about !== 'worst' && !is('order', 'worst', 'low_margin') && !is('by', 'hour', 'weekday', 'day', 'month', 'week')) out.push('worst');
+    if (c.has('worst') && !c.has('best') && best.focus !== 'last_seller' && best.about !== 'worst' && !is('order', 'worst', 'low_margin', 'none') && !is('by', 'hour', 'weekday', 'day', 'month', 'week')) out.push('worst');
     if (c.say(PAYWAY) && !is('by', 'method') && !best.focus) out.push('method');
   }
   /* « combien m'a coûté le comptable ? », « l'internet » : le mot est la chose payée, il a servi. */

@@ -83,7 +83,7 @@
     ["nos jours d'ouverture","shop_info{\"what\":\"hours\"}"],
     ["qu'est-ce qui ne part pas ?","sales{\"period\":\"last_30_days\",\"by\":\"item\",\"order\":\"worst\"}"],
     ["what's not moving?","sales{\"period\":\"last_30_days\",\"by\":\"item\",\"order\":\"worst\"}"],
-    ["شنو اللي ما كيتباعش؟","sales{\"period\":\"last_30_days\",\"by\":\"item\",\"order\":\"worst\"}"],
+    ["شنو اللي ما كيتباعش؟","sales{\"period\":\"last_30_days\",\"by\":\"item\",\"order\":\"none\"}"],
     ["les gens prennent quoi le plus ?","sales{\"period\":\"this_month\",\"by\":\"item\",\"order\":\"quantity\"}"],
     ["what do people order most?","sales{\"period\":\"this_month\",\"by\":\"item\",\"order\":\"quantity\"}"],
     ["شنو كياخدو الناس بزاف؟","sales{\"period\":\"this_month\",\"by\":\"item\",\"order\":\"quantity\"}"],

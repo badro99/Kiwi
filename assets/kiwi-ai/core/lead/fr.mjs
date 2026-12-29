@@ -2,14 +2,15 @@
 import { big, perHand } from '../say/less.mjs';
 import { strong, calm, seasons, of100, kept, fixedCosts, targetPerDay, weekdayOf, refusedBill, promo, deadline, gains, teamByHours, counted } from './figures.mjs';
 import { average } from '../say/spent.mjs';
-import { going } from '../clock.mjs';
+import { going, hoursName } from '../clock.mjs';
 import { rhythm } from '../say/rhythm.mjs';
 import { paying, pricing } from '../say/price.mjs';
+const de = (x) => (/^(?:[aeiouyàâéèêëîïôöùûœ]|hu[iî]|herb)/i.test(x) ? 'd’' : 'de ') + x;
 export default (u, by) => {
   const { m, e, n, p, d, name, list } = u, { s, when, ref, left, late, due, row } = by, low = (t) => (/^(TVA|CNSS|Kiwi)/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
-  const at = (x) => { const w = when(x); return /^(En|Au|Sur) /.test(w) ? low(w) : ref(x); }, P = (f) => `${when(f.period.name)}${going(f.period) ? ' jusqu’ici' : ''}`, h = (x) => String(x).replace('h', ' h'), vat = (f) => (f.vat_included_pct ? ' une fois la TVA retirée' : '');
+  const at = (x) => { const w = when(x); return /^(En|Au|Sur) /.test(w) ? low(w) : ref(x); }, P = (f) => `${when(f.period.name)}${f.period.hours ? `, ${hoursName(f.period.hours, 'fr')}` : going(f.period) ? ' jusqu’ici' : ''}`, h = (x) => String(x).replace('h', ' h'), vat = (f) => (f.vat_included_pct ? ' une fois la TVA retirée' : '');
   const than = (b, k) => (b && b[k] ? `, contre ${k === 'tickets' ? n(b[k]) : m(b[k])} ${at(b.period)}${b.counted_until_same_hour ? ' à la même heure' : ''}` : ''), part = (v, f) => p(v / ((f.total || 0) + v || 1) * 100);
-  const PAY = { cash: ['les espèces font', 'Les espèces'], card: ['la carte fait', 'La carte'] }, by1 = (key) => (f) => { const R = f.rows || [], x = R.find((r) => r.name === key), o = R.filter((r) => r !== x).slice(0, 2); if (!x) return `${P(f)}, aucun paiement ${key === 'cash' ? 'en espèces' : 'par carte'}.`; return `${P(f)}, ${PAY[key][0]} **${p(x.share_pct)}** de vos ventes : **${m(x.amount)}** en ${s(x.payments, 'paiement', 'paiements')}.${o.length ? ` ${list(o.map((r) => `${PAY[r.name] ? PAY[r.name][1] : name('pay', r.name)} : ${p(r.share_pct)} (${m(r.amount)})`))}.` : ''}`; };
+  const PAY = { cash: ['les espèces font', 'Les espèces'], card: ['la carte fait', 'La carte'] }, by1 = (key) => (f) => { const R = f.rows || [], x = R.find((r) => r.name === key), o = R.filter((r) => r !== x).slice(0, 2); if (!x) return `${P(f)}, aucun paiement ${key === 'cash' ? 'en espèces' : 'par carte'}.`; return `${P(f)}, ${PAY[key][0]} **${p(x.share_pct)}** de vos ventes : **${m(x.amount)}** en ${s(x.payments, 'paiement', 'paiements')}.${o.length ? ` ${list(o.map((r, i) => `${((t) => (i ? t[0].toLowerCase() + t.slice(1) : t))(PAY[r.name] ? PAY[r.name][1] : name('pay', r.name))} : ${p(r.share_pct)} (${m(r.amount)})`))}.` : ''}`; };
   const keeps = (f) => { const k = kept(f); return `${k.amount < 0 ? `une perte de **${m(-k.amount)}**` : `**${m(k.amount)}** avant l’impôt`} ${at(f.period)}${k.apart ? ', sans compter l’achat exceptionnel' : ''}`; }, empty = (f) => (kept(f).amount > 0 ? '' : kept(f).amount < 0 ? `${when(f.period)}, vos dépenses ont dépassé vos ventes de **${m(-kept(f).amount)}** : c’est le premier point à régler.` : `${when(f.period)}, il ne vous est rien resté une fois tout payé.`);
   const TAX = { vat: (x) => `La TVA de ${x.period}`, ae: (x) => `Votre ${x.period}`, cnss: (x) => `La CNSS de ${x.period}`, cm: () => 'La cotisation minimale' };
 
@@ -76,7 +77,7 @@ export default (u, by) => {
       most_hours: (f) => { const T = teamByHours(f), x = T[0]; return x && x.hours ? `**${x.name}**, avec **${n(x.hours, 1)} h** ${at(f.period)}${x.hours_over_44_per_week > 0.5 ? `, soit ${n(x.hours_over_44_per_week, 1)} h au-dessus des 44 h par semaine` : ''}.${T.length > 1 ? ` Ensuite ${list(T.slice(1, 4).map((y) => `${y.name} (${n(y.hours, 1)} h)`))}.` : ''}` : ''; },
     },
     stock: {
-      order: (f) => (f.order_suggestion > 0 ? `Commandez **${n(f.order_suggestion)} ${f.unit}** de ${low(f.ingredient)}${f.supplier && f.supplier !== '?' ? ` chez ${f.supplier}` : ''} : il vous en reste ${n(f.in_stock)} ${f.unit}${f.days_left != null ? `, de quoi tenir ${left(f.days_left)}` : ''}.${f.unit_price ? ` Environ ${m(f.order_suggestion * f.unit_price)}.` : ''}` : ''),
+      order: (f) => (f.order_suggestion > 0 ? `Commandez **${u.qty(`${f.order_suggestion} ${f.unit}`)}** ${de(low(f.ingredient))}${f.supplier && f.supplier !== '?' ? ` chez ${f.supplier}` : ''} : il vous en reste ${u.qty(`${f.in_stock} ${f.unit}`)}${f.days_left != null ? `, de quoi tenir ${left(f.days_left)}` : ''}.${f.unit_price ? ` Environ ${m(f.order_suggestion * f.unit_price)}.` : ''}` : ''),
       prevent: () => ({ before: 'En commandant avant d’en manquer. Je regarde ce que vous utilisez chaque jour et je vous dis quoi racheter.' }),
       loss: (f) => { const x = (f.missing_sizes || [])[0]; return x ? `Environ **${m(f.missing_sizes.reduce((t, y) => t + y.sales_missed_per_month_estimate, 0))} de ventes par mois**. **${x.item}** n’a plus de taille ${list(x.empty_sizes)}, et vous en vendiez ${n(x.sold_per_week)} par semaine.` : ''; },
     },

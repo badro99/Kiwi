@@ -10,6 +10,7 @@ import { SPLITS, splitSold } from './split.mjs';
 import { pcs } from './count.mjs';
 import { APPS, canon } from './channel.mjs';
 import { crew } from './crew.mjs';
+import { unsold } from './unsold.mjs';
 import { bySize, colorsOf, sameSize, sizeNames, sizesOf, soldInSizes } from './sizes.mjs';
 export { fold, match };
 
@@ -87,6 +88,7 @@ export async function sales(shop, a, lang = 'fr') {
   if (a.item) { const all = await soldNames(shop), m = match(a.item, all); if (!m.length) throw new Ask('item-not-sold', { asked: String(a.item).slice(0, 60), near: alike(a.item, all) }); item = m; }
   if (a.category) { const cats = [...new Set((await shop.lines({ from: add(shop.today, -120), to: shop.today })).map((l) => l.cat))], m = match(a.category, cats, { strict: true }), like = m.length || item ? [] : match(a.category, await soldNames(shop), { strict: true }); if (!m.length && !like.length) throw new Ask('category-unknown', { asked: String(a.category).slice(0, 60), categories: cats }); if (m.length) cat = m[0]; else item = like; }
   if (a.seller) { const t = await shop.team(), L = crew(t, a.seller), one = oneOf(a.seller, L.map((y) => y.name), 'seller', () => new Ask('person-unknown', { asked: String(a.seller).slice(0, 60), slot: 'seller', team: t.members.map((y) => y.first) })); who = L.find((x) => x.name === one); filter.seller = who.id; }
+  if (a.order === 'none') return unsold(shop, p, { cat, facts, when });
   /* Une boutique n'a pas de salle : « en boutique », c'est le comptoir. */
   const retail = a.channel || a.by === 'channel' ? !(await shop.menu()) && !!(await shop.catalog()) : false, side = (k) => { const x = canon(k); return retail && (x === 'counter' || x === 'dine-in') ? 'walkin' : x; };
   if (retail && a.channel === 'dine_in') a = { ...a, channel: 'counter' }; if (a.channel) filter.channel = a.channel; const by_ = a.channel === 'counter' && retail ? 'walkin' : a.channel;

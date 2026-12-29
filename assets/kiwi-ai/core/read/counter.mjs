@@ -100,7 +100,7 @@ export function counter(c, go, x) {
   }
   if (!named && !sum && !pc.length && !how && !iff && !has('client', 'stock', 'vat', 'tax', 'supplier', 'goal', 'cash', 'drawer')) {
     if (say(NEEDSELL) && say(COVER)) return go('profit', { free: 1, period: monthly }, 'break_even', 0.9);
-    if (say(ALLPAID) && (say(KEPTW) || has('profit', 'left')) && !has('sale', 'team', 'units', 'item')) return go('profit', { free: 1, period: monthly }, null, 0.88);
+    if (say(ALLPAID) && (say(KEPTW) || has('profit', 'left')) && !has('sale', 'team', 'units', 'item')) return go('profit', { free: 1, period: c.P && (/^this_(?:month|year|quarter)$/.test(c.P) || c.W.today.startsWith(c.P)) ? c.P : monthly }, null, 0.9, { exact: true });
   }
 
   /* ── l'équipe ── */

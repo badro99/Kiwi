@@ -2,6 +2,7 @@
  * « ces 3 derniers mois ». Chaque date trouvée devient un mot de period.mjs ; aucun calcul d'argent ici.
  *
  *   when(' et novembre de l annee derniere ? ', '2026-12-24') → { found: [{ key: '2025-11', … }], rest, flags } */
+import { namedDays } from './days.mjs';
 import { motif, numWord, toNum } from './norm.mjs';
 import { add, addMonth, dow, iso, at, monthEnd } from '../period.mjs';
 import { finer } from './dates.mjs';
@@ -50,6 +51,7 @@ export function when(text, today, { future = false } = {}) {
   take(re(`(?:depuis|since|mn|men|mnd|من|منذ|ابتدا من) (?:le |debut |the |bdayt |بدايه |start of |(?:le )?mois (?:de |d )|شهر |chher )?(${moAll})(?: (\\d{4}))?`), (g, mo, yy) => (/^(mn|men|من) /.test(g) && !/\d{4}$/.test(g) ? null : `${month(idx(MON, mo), yy)}..${today}`));
   take(re('(?:7tta |hta |7ta |b9a |jusqu a |jusqu au |avant |before |until |till |to )?(?:(?:l )?(?:ras|rass|akher|akhir) (?:l )?(?:chher|chhar|chehr|chahr)|(?:حتي ?)?(?:ل|ال)?(?:راس|اخر|نهايه) ?(?:ديال )?(?:هاد |هذا )?(?:ال)?شهر)(?! (?:ديال |de )?(?:\\S+))'), () => 'rest_of_month');
   take(re('(?:depuis|since) (?:le )?(?:debut d(?:e l |u |e cette )?annee|start of the year|beginning of the year)|mn bdayt l ?3am|من بدايه (?:العام|السنه)|depuis cette annee'), () => 'this_year');
+  namedDays(take, re, today, future, s);
   fine.inside();
   /* Les mois : « novembre 2025 », « novembre de l’année dernière », « ce mois de janvier ». */
   const YL = `(?:de |d |of |in |dyal |ديال )?(?:l annee|l an|the year|year|l ?3am|عام|العام|السنه|سنه)? ?(?:${LASTF}|${LASTZ}|${LASTA})|last year|the year before|l annee (?:derniere|passee|d avant)|l an (?:dernier|passe)|3am li fat`, YT = '(?:de |of |f |ف)?(?:cette annee|this year|had l ?3am|هاد العام|هذا العام|هذه السنه)';
@@ -75,6 +77,8 @@ export function when(text, today, { future = false } = {}) {
 
   /* « les trois derniers samedis », « last 6 months », « فستة شهور ». */
   const many = (n, w) => (n == null ? null : `last_${Math.min(12, n)}_${WD[w]}s`);
+  /* « التلات ايام الاخيرة », « ف هاد 3 ايام » : trois jours, pas mardi. */
+  take(re(`(?:خلال |في |ف |هاد |هذه |اخر )*(?:ال)?(ثلاثه|ثلاث|تلات|تلاته|تلت|اربعه|اربع|ربع|خمسه|خمس|سته|ست|سبعه|سبع|عشره|عشر) (?:ال)?(?:ايام|يام)(?: (?:ال)?(?:اخيره|ماضيه|لخره|فايته|الفايتين|اللخرين|الاخرين))?`), (_, w) => `last_${{ ث: 3, ت: 3, ا: 4, ر: 4, خ: 5, س: /^سب/.test(w) ? 7 : 6, ع: 10 }[w[0]]}_days`);
   take(re(`(?:les |mes |ces |nos |the |my |our )?${N} (?:${LASTF}) (${wdAll})`), (_, n, w) => many(toNum(n), idx(DAYW, w)));
   take(re(`(?:the |my |our )?(?:last|past|previous) ${N} (${wdAll})`), (_, n, w) => many(toNum(n), idx(DAYW, w)));
   take(re(`(?:اخر|akher|akhir) ${N} (?:ديال |dyal |d |ايام )?(${wdAll})`), (_, n, w) => many(toNum(n), idx(DAYW, w)));
@@ -98,6 +102,8 @@ export function when(text, today, { future = false } = {}) {
   /* « la fin de la semaine », pas « fin de semaine » ni « نهاية الأسبوع », qui disent le week-end. */
   take(re('(?:la )?fin de (?:la|cette) semaine|(?:the )?end of (?:the |this )?week|(?:l)?(?:akher|lkher d) (?:had )?s?simana|(?:ل)?(?:اخر|لاخر) (?:هاد )?(?:ال)?سيمانه'), () => ({ key: 'this_week', end: true }));
   take(re('(?:cette |la |ma )?semaine(?: la| en cours| ci)?|this week|the week|had (?:l |l|s)?s?(?:imana|emana)|هاد السيمانه|(?:هذا|هاد|هدا) الاسبوعي?|السيمانه هادي'), (g) => (/^(?:la |ma )?semaine$|^the week$/.test(g.trim()) && !future ? { key: 'this_week', soft: true } : 'this_week'));
+  /* « vs le week-end d'avant », après avoir parlé du dernier : encore sept jours plus tôt */
+  take(re('(?:the )?week ?end (?:before|prior|earlier)(?: last| that)?|(?:le |celui du )?week ?end (?:d avant|precedent)|week ?end li 9bel(?:ha|o)?|الويكاند اللي قبل\\S*'), () => ({ key: `${add(today, -((dow(today) + 6) % 7) - 9)}..${add(today, -((dow(today) + 6) % 7) - 8)}`, earlier: true }));
   take(re(`(?:le |ce )?week ?end (?:${LASTF})|(?:last|previous|past) week ?end|weekend ${LASTZ}|(?:نهايه الاسبوع|الويكاند|ويكاند) ${LASTA}`), () => 'last_weekend');
   take(re(`(?:le |ce )?week ?end (?:${NEXTF})|next week ?end|(?:نهايه الاسبوع|الويكاند) ${NEXTA}`), () => 'next_weekend');
   take(re('(?:le |ce |this |the |f |au |had )?week ?end|نهايه الاسبوع|هاد الويكاند|الويكاند'), () => (future || dow(today) === 6 || dow(today) === 0 ? 'this_weekend' : { key: 'last_weekend', soft: true }));
@@ -106,6 +112,8 @@ export function when(text, today, { future = false } = {}) {
   take(re(`(?:le |nhar |نهار |يوم )?(${wdAll}) (?:${LASTF}|${LASTZ}|${LASTA})`), (_, w) => { const k = idx(DAYW, w); return k < 0 ? null : { key: `last_${WD[k]}`, wd: k, before: true }; });
   take(re(`(?:last|previous|past) (${DAYW.map(([l]) => l).join('|')})`), (_, w) => ({ key: `last_${WD[idx(DAYW, w)]}`, wd: idx(DAYW, w), before: true }));
   take(re(`(?:le |ce |nhar |نهار |يوم )?(${wdAll}) (?:${NEXTF}|${NEXTZ}|${NEXTA})|(?:next|this coming) (${DAYW.map(([l]) => l).join('|')})`), (_, a, b) => { const k = idx(DAYW, a || b); return k < 0 ? null : { key: `next_${WD[k]}`, wd: k, next: true }; });
+  /* « مبيعات يوم الثلاثاء » : mardi dernier. L'habitude se dit autrement : « كل ثلاثاء », « ايام الثلاثاء », « شحال كنبيعو نهار السبت ». */
+  if (!/ (?:ك[نتي]\S+|عاده\S*|غالبا|دايما|كل|معدل\S*|متوسط\S*|افضل|احسن|اضعف|اسوا) /.test(` ${s} `)) take(re(`(?:يوم|on(?= \\S+day(?!s))) (${wdAll})`), (_, w) => { const k = idx(DAYW, w); return k < 0 ? null : { key: future ? `next_${WD[k]}` : dow(today) === k ? 'today' : `last_${WD[k]}`, wd: k, soft: true }; });
   take(re(`(?:le|les|chaque|tous les|mes|on|every|each|f|nhar|kol|كل|نهار|ايام|يوم) (${wdAll})|(sundays|mondays|tuesdays|wednesdays|thursdays|fridays|saturdays|dimanches|lundis|mardis|mercredis|jeudis|vendredis|samedis)`), (_, a, b) => { const k = idx(DAYW, a || b); return k < 0 ? null : { key: future ? `next_${WD[k]}` : `last_8_${WD[k]}s`, wd: k, habit: true }; });
   take(re(`(?:ce |this |had |هاد |هذا )?(${wdAll})`), (g, w) => { const k = idx(DAYW, w); return k < 0 || /^(tlat|sbt|7ed|تلات)$/.test(w) ? null : { key: future ? `next_${WD[k]}` : dow(today) === k ? 'today' : `last_${WD[k]}`, wd: k, soft: true }; });
 
@@ -113,7 +121,7 @@ export function when(text, today, { future = false } = {}) {
   take(re('(?:le |pendant (?:le )?|during |f |au |l |في |ف|خلال )?(?:mois (?:de |du )?)?(?:ramadan|ramadane|ramdan|رمضان)(?: (20\\d\\d)| (?:de |of )?(?:cette annee|this year)| dernier| (?:ديال |ف|في )?(?:هاد العام|هذا العام|هذه السنه))?'), (_, yy) => ({ key: yy ? `ramadan_${yy}` : 'ramadan', ramadan: true }));
   take(re('avant hier|the day before yesterday|day before yesterday|wel lbare7|wlbare7|اول امس|ول البارح|لبارح لاول'), () => add(today, -2));
   take(re('apres demain|the day after tomorrow|day after tomorrow|b3d ghda|بعد غد|بعد غدا|من بعد غدا'), () => add(today, 2));
-  take(re('hiers?|ier|yesterday(?: s)?|lbare7|lbar7|lbareh|lbar[ae]h|elbare7|l?bareh|bare7|n?har li (?:fat|daz)|امس|البارح|لبارح|البارحه|بارح|يوم امس|(?:ف|في )?النهار (?:اللي|لي) (?:فات|داز)|اليوم الماضي'), () => 'yesterday');
+  take(re('hiers?|ier|yesterday(?: s)?|lbare7|lbara7|lbar7|lbareh|lbar[ae]h|elbare7|l?bareh|bare7|n?har li (?:fat|daz)|امس|(?:ب)?الامس|البارح|لبارح|البارحه|بارح|يوم امس|(?:ف|في )?النهار (?:اللي|لي) (?:فات|داز)|اليوم الماضي'), () => 'yesterday');
   take(re(`demain(?: matin| soir)?|dmain|tomorrow(?: s)?|ghdd?a|lghedd?a|ghedda|(?:و?(?:ف|ب|ل|د|من |في )?)(?:غدا|غد|الغد|غدوه)`), () => 'tomorrow'); /* « الغداء » est le déjeuner */
   take(re(`aujourd ?hui|aujourdhui|auj|ajd|today(?: s)?|tonight|ce soir|ce matin|cet apres midi|du jour|de la journee|la journee|this (?:morning|evening|afternoon)|lyoum|lyom|lyouma|lyoma|liyoma|liouma|had nhar|nhar lyoum|${AP}(?:اليوم|ليوم(?! (?:ال)?(?:اثنين|ثلاثاء|اربعاء|خميس|جمعه|سبت|احد|حد|تلات|اربع))|الليله|هاد النهار|النهار ديال اليوم)|هذا اليوم`), () => 'today');
   take(re(`(?:le |du |au )?mois (?:${LASTF})|(?:last|previous|past) month(?: s)?|(?:l ?)?ch?h?[ae]r ${LASTZ}|${AP}شهر ${LASTA}|dernier mois`), () => 'last_month');

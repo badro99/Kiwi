@@ -2,12 +2,12 @@
 import { big, perHand } from '../say/less.mjs';
 import { strong, calm, seasons, of100, kept, fixedCosts, targetPerDay, weekdayOf, refusedBill, promo, deadline, gains, teamByHours, counted } from './figures.mjs';
 import { average } from '../say/spent.mjs';
-import { going } from '../clock.mjs';
+import { going, hoursName } from '../clock.mjs';
 import { rhythm } from '../say/rhythm.mjs';
 import { paying, pricing } from '../say/price.mjs';
 export default (u, by) => {
   const { m, e, n, p, d, name, list } = u, { s, when, by0, tickets, days, hr, late, due, row } = by;
-  const P = (f) => `${when(f.period.name)}${going(f.period) ? ' إلى الآن' : ''}`, vat = (f) => (f.vat_included_pct ? ' بعد خصم الضريبة' : ''), visits = (k) => s(k, 'زيارة واحدة', 'زيارتان', 'زيارات', 'زيارة'), months = (k) => s(k, 'شهر واحد', 'شهرين', 'أشهر', 'شهرا'), sold = (k) => s(k, 'وحدة واحدة', 'وحدتين', 'وحدات', 'وحدة');
+  const P = (f) => `${when(f.period.name)}${f.period.hours ? `، ${hoursName(f.period.hours, 'ar')}` : going(f.period) ? ' إلى الآن' : ''}`, vat = (f) => (f.vat_included_pct ? ' بعد خصم الضريبة' : ''), visits = (k) => s(k, 'زيارة واحدة', 'زيارتان', 'زيارات', 'زيارة'), months = (k) => s(k, 'شهر واحد', 'شهرين', 'أشهر', 'شهرا'), sold = (k) => s(k, 'وحدة واحدة', 'وحدتين', 'وحدات', 'وحدة');
   const than = (b, k) => (b && b[k] ? `، مقابل ${k === 'tickets' ? n(b[k]) : m(b[k])} ${when(b.period)}${b.counted_until_same_hour ? ' في نفس الساعة' : ''}` : ''), part = (v, f) => p(v / ((f.total || 0) + v || 1) * 100);
   const PAY = { cash: ['الأداء نقدا يمثل', 'نقدا'], card: ['الأداء بالبطاقة يمثل', 'بالبطاقة'] }, by1 = (key) => (f) => { const R = f.rows || [], x = R.find((r) => r.name === key), o = R.filter((r) => r !== x).slice(0, 2); if (!x) return `${P(f)}، لا يوجد أي أداء ${PAY[key][1]}.`; return `${P(f)}، ${PAY[key][0]} **${p(x.share_pct)}** من مبيعاتك: **${m(x.amount)}** في ${s(x.payments, 'عملية واحدة', 'عمليتين', 'عمليات', 'عملية')}.${o.length ? ` ${list(o.map((r) => `${PAY[r.name] ? PAY[r.name][1] : name('pay', r.name)}: ${p(r.share_pct)} (${m(r.amount)})`))}.` : ''}`; };
   const keeps = (f) => { const k = kept(f); return `${k.amount < 0 ? `خسارة قدرها **${m(-k.amount)}**` : `**${m(k.amount)}** قبل الضريبة على الدخل`} ${when(f.period)}${k.apart ? '، دون احتساب الشراء الاستثنائي' : ''}`; }, empty = (f) => (kept(f).amount > 0 ? '' : kept(f).amount < 0 ? `${when(f.period)}، كانت مصاريفك أكبر من مبيعاتك بـ **${m(-kept(f).amount)}**: ابدأ بهذا أولا.` : `${when(f.period)}، لم يبق لك شيء بعد أداء كل المصاريف.`);
