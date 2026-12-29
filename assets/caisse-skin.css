@@ -57,7 +57,7 @@
    * at ~0.67×. Clip is deliberate: `hidden` would turn html/body into scroll
    * containers and break the fixed sheet + sticky chrome on iOS. */
   html, body { overflow-x: clip; max-width: 100%; }
-  .shell { height: 100dvh; min-width: 0; }
+  .shell { min-width: 0; }
   .main { min-width: 0; max-width: 100%; }
 
   .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 40;
