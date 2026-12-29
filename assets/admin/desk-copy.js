@@ -138,6 +138,7 @@ window.KiwiDeskCopy = {
   "reçue le {d}": ["received {d}", "وصلت في {d}"],
   "vue par {p}": ["reviewed by {p}", "راجعها {p}"],
   "message envoyé, noté le {d} par {p}": ["message sent, noted {d} by {p}", "أُرسلت الرسالة، سجّلها {p} في {d}"],
+  "Préparer l’email": ["Prepare the email", "تحضير البريد"],
   "Pas encore envoyé": ["Not sent yet", "لم تُرسل بعد"],
   "Email envoyé": ["Email sent", "أُرسل البريد"],
   "Message envoyé": ["Message sent", "أُرسلت الرسالة"],

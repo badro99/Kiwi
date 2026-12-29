@@ -16,6 +16,31 @@
   function told(l, on) { return patch({ id: l.id, action: 'told', on: on }); }
   function patch(body) { return D.api('/directory', { method: 'PATCH', body: JSON.stringify(body) }); }
 
+  /* « Votre fiche est en ligne », prêt à partir de la messagerie de l'opérateur, dans la langue de l'inscription.
+     Le logo n'est demandé que s'il manque, le téléphone que s'il n'est pas sur la fiche. Sans prénom : certains sont faux. */
+  var MAIL = {
+    fr: { subject: 'Votre fiche {n} est en ligne', lines: ['Bonjour,', 'Merci d’avoir inscrit {n} dans l’annuaire Kiwi. Votre fiche est en ligne :', '{u}'], bye: 'Bien cordialement,\nL’équipe Kiwi',
+      logo: 'Si vous le souhaitez, envoyez-nous votre logo en réponse à cet e-mail et nous l’ajouterons à votre fiche. Une image PNG ou JPEG suffit, idéalement en format large avec le nom de l’entreprise.',
+      hidden: 'Votre numéro de téléphone n’est pas affiché pour le moment. Si vous voulez que les clients puissent vous appeler directement depuis la fiche, dites-le-nous et nous l’activerons.',
+      none: 'Vous pouvez aussi nous envoyer un numéro de téléphone ou WhatsApp si vous voulez que les clients puissent vous contacter directement depuis la fiche.',
+      end: 'L’inscription est gratuite. Si vous voyez quelque chose à corriger, il suffit de nous répondre.' },
+    en: { subject: 'Your {n} listing is online', lines: ['Hello,', 'Thank you for adding {n} to the Kiwi directory. Your listing is online:', '{u}'], bye: 'Kind regards,\nThe Kiwi team',
+      logo: 'If you like, reply to this email with your logo and we’ll add it to your listing. A PNG or JPEG image is enough, ideally a wide one with the business name.',
+      hidden: 'Your phone number isn’t shown for now. If you’d like customers to call you straight from the listing, tell us and we’ll switch it on.',
+      none: 'You can also send us a phone or WhatsApp number if you’d like customers to contact you straight from the listing.',
+      end: 'The listing is free. If you see anything to correct, just reply to this email.' },
+    ar: { subject: 'بطاقة {n} منشورة الآن', lines: ['مرحباً،', 'شكراً على تسجيل {n} في دليل Kiwi. بطاقتكم منشورة الآن:', '{u}'], bye: 'مع أطيب التحيات،\nفريق Kiwi',
+      logo: 'إذا رغبتم، أرسلوا لنا شعاركم رداً على هذه الرسالة وسنضيفه إلى بطاقتكم. تكفي صورة PNG أو JPEG، ويُفضَّل أن تكون عريضة وتحمل اسم النشاط.',
+      hidden: 'رقم هاتفكم غير ظاهر حالياً. إذا أردتم أن يتصل بكم الزبناء مباشرة من البطاقة، أخبرونا وسنُظهره.',
+      none: 'يمكنكم أيضاً أن ترسلوا لنا رقم هاتف أو واتساب إذا أردتم أن يتواصل معكم الزبناء مباشرة من البطاقة.',
+      end: 'التسجيل مجاني. إذا لاحظتم شيئاً يحتاج إلى تصحيح، يكفي أن تردوا على هذه الرسالة.' }
+  };
+  function mail(l) {
+    var lang = MAIL[l.lang] ? l.lang : 'fr', m = MAIL[lang], fill = function (s) { return s.replace('{n}', function () { return l.name; }).replace('{u}', function () { return 'https://kiwi-os.com' + BASE[lang] + encodeURIComponent(l.slug) + '/'; }); };
+    var body = m.lines.map(fill).concat(Number(l.logo_ts) ? [] : m.logo, l.contact_phone ? Number(l.show_phone) ? [] : m.hidden : m.none, m.end, m.bye).join('\n\n');
+    return 'mailto:' + encodeURIComponent(l.contact_email).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(fill(m.subject)) + '&body=' + encodeURIComponent(body.replace(/\n/g, '\r\n'));
+  }
+
   /* La fiche, telle qu'elle est ou sera en ligne. */
   function preview(l) {
     var place = [l.address, word(cities, l.city)].filter(Boolean).join(', '), web = String(l.website || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
@@ -44,7 +69,7 @@
     var remove = function (label) { return D.sure(label, t('Retirer de l’annuaire ?'), 'remove', l.id, { cls: 'quiet' }); };
     var foot = l.status === 'pending' ? D.button(t('Refuser'), 'decide', 'reject', { cls: 'quiet' }) + D.button(t('Approuver et publier'), 'decide', 'approve', { cls: 'primary', icon: 'check' })
       : l.status === 'approved' ? remove(t('Retirer')) + D.link(t('Voir la fiche'), publicUrl(l.slug), { icon: 'open_in_new', attrs: { target: '_blank', rel: 'noopener' } })
-        + (l.kind !== 'public' ? '' : Number(l.told_ts) ? D.button(t('Pas encore envoyé'), 'told', '', { icon: 'undo' }) : D.button(l.contact_email ? t('Email envoyé') : t('Message envoyé'), 'told', 'yes', { cls: 'primary', icon: 'check' }))
+        + (l.kind !== 'public' ? '' : Number(l.told_ts) ? D.button(t('Pas encore envoyé'), 'told', '', { icon: 'undo' }) : (l.contact_email ? D.link(t('Préparer l’email'), mail(l), { icon: 'edit_note' }) : '') + D.button(l.contact_email ? t('Email envoyé') : t('Message envoyé'), 'told', 'yes', { cls: 'primary', icon: 'check' }))
       : l.status === 'off' ? remove(t('Retirer, le client ne pourra plus la rallumer')) : D.button(l.kind === 'client' ? t('Rendre la main au client') : t('Remettre en attente'), 'decide', 'restore', { icon: 'undo' });
     var holder = l.kind === 'client' ? '<li>' + D.icon('storefront') + D.shop(l.merchant) + '</li>' : (l.contact_name ? '<li>' + D.icon('person') + '<bdi>' + esc(l.contact_name) + '</bdi></li>' : '')
       + (l.contact_phone ? '<li>' + D.icon('call') + '<a href="tel:' + esc(l.contact_phone) + '"><bdi dir="ltr">' + esc(l.contact_phone) + '</bdi></a>' + (Number(l.show_phone) ? '' : ' <small>' + esc(t('non affiché')) + '</small>') + '</li>' : '') + (l.contact_email ? '<li>' + D.icon('send') + '<a href="mailto:' + esc(l.contact_email) + '"><bdi dir="ltr">' + esc(l.contact_email) + '</bdi></a></li>' : '');
