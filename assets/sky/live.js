@@ -192,7 +192,7 @@
   const isOpen = (nav) => !!shell() && (window.Kiwi.activePage === nav || !!cur && cur.nav === nav && !!cur.key);
   function start(nav) {
     const h = $(`.sk-own[data-own="${nav}"]`); if (cur && cur.nav === nav) { cur.host = h; return; } stop(); cur = { nav, host: h, on: false, say() {} }; lim = 60; watch();
-    if (!isOpen(nav)) { const f = opener(nav), y = window.scrollTo; window.scrollTo = () => {}; try { if (f) f($(`.sidebar nav :is([data-nav="${nav}"],[data-action="${nav}"])`), nav); } finally { window.scrollTo = y; } } if (shell() && window.Kiwi.activePage === 'accueil') window.Kiwi.setActivePage(nav); if (shell()) cur.key = window.Kiwi.activePage; refresh(true);
+    if (!isOpen(nav)) { const f = opener(nav), y = scrollY; try { if (f) f($(`.sidebar nav :is([data-nav="${nav}"],[data-action="${nav}"])`), nav); } finally { if (scrollY !== y) window.scroll({ top: y, behavior: 'instant' }); } } if (shell() && window.Kiwi.activePage === 'accueil') window.Kiwi.setActivePage(nav); if (shell()) cur.key = window.Kiwi.activePage; refresh(true);
   }
   function stop() { clearTimeout(due); if (obs) obs.disconnect(); obs = null; if (cur && PAGES[cur.nav] && PAGES[cur.nav].leave) PAGES[cur.nav].leave(); cur = null; R.clear(); }
   /* the shop's own page is put away with its class: home is home again */

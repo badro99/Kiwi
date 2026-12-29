@@ -24,6 +24,7 @@
 
       /* Keep first paint aligned with KiwiDashTheme: a fresh dashboard starts
          light and does not inherit the public site's or the OS preference. */
+      if (localStorage.getItem('kiwiSkyMode') === 'auto') localStorage.setItem('kiwiDashTheme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       var theme = localStorage.getItem('kiwiDashTheme');
       var isDark = theme === 'dark';
       document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
@@ -54,7 +55,7 @@
       if (isLocal && !nativeReal) {
         var sky = new URLSearchParams(location.search).get('sky');
         if (sky === '1') localStorage.setItem('kiwiSky', '1'); else if (sky === '0') localStorage.removeItem('kiwiSky');
-        if (localStorage.getItem('kiwiSky') === '1' && document.documentElement.classList.contains('design-vexel')) { var sh = new Date(), sm = sh.getHours() * 60 + sh.getMinutes(); document.documentElement.setAttribute('data-sky', 'home'); document.documentElement.setAttribute('data-lum', isDark || sm < 510 || sm >= 1080 ? 'lit' : 'ink'); }
+        if (localStorage.getItem('kiwiSky') === '1' && document.documentElement.classList.contains('design-vexel')) { var sh = new Date(), sm = sh.getHours() * 60 + sh.getMinutes(); document.documentElement.setAttribute('data-sky', 'home'); document.documentElement.setAttribute('data-lum', isDark ? 'lit' : (localStorage.getItem('kiwiSkyPick') || '').split(':')[1] || (sm < 510 || sm >= 1080 ? 'lit' : 'ink')); }
       }
       if (!demosAllowed) {
         document.documentElement.classList.add('kiwi-hosted');
@@ -156,9 +157,10 @@
 <link rel="stylesheet" href="assets/sky/report.css?v=6">
 <link rel="stylesheet" href="assets/sky/reports.css?v=5">
 <link rel="stylesheet" href="assets/sky/products.css?v=3">
-<link rel="stylesheet" href="assets/sky/live.css?v=2">
-<link rel="stylesheet" href="assets/sky/pages.css?v=2">
+<link rel="stylesheet" href="assets/sky/live.css?v=3">
+<link rel="stylesheet" href="assets/sky/pages.css?v=3">
 <link rel="stylesheet" href="assets/sky/door.css?v=5">
+<link rel="stylesheet" href="assets/sky/pop.css?v=5">
 <link rel="stylesheet" href="assets/onboarding.css?v=8">
   <link rel="stylesheet" href="assets/boutique-promos-dashboard.css?v=12">
 </head>
@@ -1052,7 +1054,7 @@
      morts depuis le chantier, aucun point d'entrée sur le tableau de bord. growth-crm aussi,
      le 1er déc. 2026 (tools/growth-crm-retired-test.mjs). -->
 
-<script src="assets/dark-fixes.js?v=10" defer></script>
+<script src="assets/dark-fixes.js?v=11" defer></script>
 
 <link rel="preload" href="assets/report.js?v=12" as="script">
 <script src="assets/channel-link.js?v=202608272341" defer></script>
@@ -2420,8 +2422,8 @@
 (function () { var s = document.createElement('script'), m = /[?&]setup=(classic|studio)\b/.exec(location.search); s.src = 'assets/setup/studio.js?v=4'; s.async = true; if (m) s.setAttribute('data-setup', m[1]); document.head.appendChild(s); })();
 </script>
 <script>
-/* Le ciel de l'accueil : treize fichiers, chargés seulement quand il est allumé. */
-(function () { if (document.documentElement.hasAttribute('data-sky')) ['assets/sky/gsap.min.js?v=1', 'assets/sky/engine.js?v=3', 'assets/sky/door.js?v=2', 'assets/sky/channels.js?v=2', 'assets/sky/graph-draw.js?v=2', 'assets/sky/graph.js?v=3', 'assets/sky/home.js?v=4', 'assets/sky/products.js?v=5', 'assets/sky/sheet.js?v=5', 'assets/sky/orders.js?v=2', 'assets/sky/report.js?v=2', 'assets/sky/reports.js?v=2', 'assets/sky/live-draw.js?v=2', 'assets/sky/live.js?v=2', 'assets/sky/page-money.js?v=2', 'assets/sky/page-people.js?v=2', 'assets/sky/page-goods.js?v=2', 'assets/sky/page-trades.js?v=1', 'assets/sky/trip.js?v=6'].forEach(function (f) { var s = document.createElement('script'); s.src = f; s.async = false; document.body.appendChild(s); }); })();
+/* Le ciel de l'accueil : ses fichiers, chargés seulement quand il est allumé. */
+(function () { if (document.documentElement.hasAttribute('data-sky')) ['assets/sky/gsap.min.js?v=1', 'assets/sky/engine.js?v=5', 'assets/sky/door.js?v=2', 'assets/sky/channels.js?v=2', 'assets/sky/graph-draw.js?v=2', 'assets/sky/graph.js?v=3', 'assets/sky/home.js?v=4', 'assets/sky/products.js?v=5', 'assets/sky/sheet.js?v=5', 'assets/sky/orders.js?v=2', 'assets/sky/report.js?v=2', 'assets/sky/reports.js?v=2', 'assets/sky/live-draw.js?v=2', 'assets/sky/live.js?v=3', 'assets/sky/page-money.js?v=2', 'assets/sky/page-people.js?v=2', 'assets/sky/page-goods.js?v=2', 'assets/sky/page-trades.js?v=1', 'assets/sky/pop.js?v=5', 'assets/sky/look.js?v=2', 'assets/sky/bell.js?v=3', 'assets/sky/trip.js?v=7'].forEach(function (f) { var s = document.createElement('script'); s.src = f; s.async = false; document.body.appendChild(s); }); })();
 </script>
 </body>
 </html>

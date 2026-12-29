@@ -16,17 +16,17 @@
   const root = document.documentElement, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion: reduce)');
   if (!root.hasAttribute('data-sky') || root.classList.contains('kiwi-native')) return; const trial = root.classList.contains('kiwi-local-demo');
   const W = {
-    fr: { t: 'Cette page n’est pas encore construite.', s: 'Vous êtes au bon endroit. C’est ici qu’elle ouvrira.', b: 'Retour à l’accueil', order: 'Commande' },
-    en: { t: 'This page is not built yet.', s: 'You are in the right place. This is where it will open.', b: 'Back to the home page', order: 'Order' },
-    ar: { t: 'هذه الصفحة لم تُبنَ بعد.', s: 'أنت في المكان الصحيح. هنا ستفتح.', b: 'العودة إلى الرئيسية', order: 'طلب' }
+    fr: { t: 'Cette page n’est pas encore construite.', s: 'Vous êtes au bon endroit. C’est ici qu’elle ouvrira.', b: 'Retour à l’accueil', r: 'Revenir à {n}', order: 'Commande' },
+    en: { t: 'This page is not built yet.', s: 'You are in the right place. This is where it will open.', b: 'Back to the home page', r: 'Back to {n}', order: 'Order' },
+    ar: { t: 'هذه الصفحة لم تُبنَ بعد.', s: 'أنت في المكان الصحيح. هنا ستفتح.', b: 'العودة إلى الرئيسية', r: 'العودة إلى {n}', order: 'طلب' }
   }, w = (k) => (W[root.lang] || W.fr)[k];
   /* what works on the home page itself and never leaves it */
   /* signing out always signs out */
-  const STAY = '.merchant-logout,a[href^="/auth/"],[data-sk],[data-m],.sk-back,.gr-pill,[data-action="date-range"],[data-action="open-date-picker"],[data-action="rev-compare"],[data-action="toggle-theme"],[data-action="notifications"],[data-action="search"],[data-action="profile-menu"],[data-action="venue-toggle"],.venue-dropdown *,.kiwi-menu *,.vexel-report-btn,[data-ns-x],.kw-hamburger,[data-kw-tab="menu"],.dr-pop *,.dr-popover *,[data-date-picker] *,[data-hai-input]';
+  const STAY = '.merchant-logout,a[href^="/auth/"],[data-sk],[data-m],.sk-back,.gr-pill,[data-action="date-range"],[data-action="open-date-picker"],[data-action="rev-compare"],[data-action="toggle-theme"],[data-ns-x],.kw-hamburger,[data-kw-tab="menu"],.dr-pop *,.dr-popover *,[data-date-picker] *,[data-hai-input]';
   /* the menu too: on a phone it lives outside the page's frame */
   const PRESS = [':is(.app,.sidebar) :is(button,a,[role="button"],[data-action])', '.kw-tabbar button'].join();
   let bar = () => {}, down = '';
-  let page, sheet, door, h1, tl = null, here = null, home0 = 0, fly, cur = '';
+  let page, sheet, door, h1, tl = null, here = null, home0 = 0, fly, cur = '', called = '', prev = null;
   /* which built page a press leads to, and what it asks to see there */
   const P = () => window.KiwiSkyPages || {}, Lv = () => window.KiwiSkyLive, TO = { 'feed-view-all': 'transactions', 'open-order': 'transactions', commandes: 'transactions', 'nav-rapport': 'rapport', 'nav-transactions': 'transactions' };
   const pageOf = (e) => { const c = e.dataset.action || '', n = e.dataset.to || e.dataset.nav || TO[c] || TO[e.dataset.kwTab] || (/^nav-/.test(c) ? c.slice(4) : e.closest('.sidebar nav a') && c) || (e.closest('[data-ns=live]') && e.dataset.go !== 'filter' ? 'transactions' : ''); return n && (P()[n] || Lv().add(n)) ? n : ''; }, argOf = (e) => (e.dataset.at ? { at: e.dataset.at } : null);
@@ -48,7 +48,7 @@
     /* the giant 404 leans away from the pointer, digit by digit */
     if (!calm.matches && matchMedia('(hover:hover)').matches) { const d = $$('.sk-404 i', page), to = d.map((e) => g().quickTo(e, 'yPercent', { duration: .9, ease: 'elastic.out(1,.5)' })); page.addEventListener('pointermove', (e) => { if (tl && tl.isActive()) return; const x = e.clientX / innerWidth; to.forEach((f, i) => f((.5 - Math.abs(x - (.3 + i * .2))) * -9)); }); }
   }
-  const words = (e) => { const L = e.dataset.word ? e.dataset.word : e.dataset.action === 'open-order' ? w('order') : (e.querySelector('.l [data-i18n], .n, .oppo-t') || {}).textContent || ([...e.querySelectorAll('span,b')].filter((s) => s.offsetWidth && !s.matches('.count,.tag,.k,.badge,[aria-hidden]') && s.textContent.trim()).map((s) => s.textContent)[0]) || e.getAttribute('aria-label') || e.textContent; return L.replace(/\s*[→›]\s*$/, '').replace(/\s+/g, ' ').replace(/\s\d+$/, '').trim().slice(0, 44) || '404'; };
+  const words = (e) => { if (called) return called; const L = e.dataset.word ? e.dataset.word : e.dataset.action === 'open-order' ? w('order') : (e.querySelector('.l [data-i18n], .n, .oppo-t') || {}).textContent || ([...e.querySelectorAll('span,b')].filter((s) => s.offsetWidth && !s.matches('.count,.tag,.k,.badge,[aria-hidden]') && s.textContent.trim()).map((s) => s.textContent)[0]) || e.getAttribute('aria-label') || e.textContent; return L.replace(/\s*[→›]\s*$/, '').replace(/\s+/g, ' ').replace(/\s\d+$/, '').trim().slice(0, 44) || '404'; };
   /* the element that carries those words, to fly from its exact place */
   function source(e, t) { const c = [e, ...e.querySelectorAll('*')].filter((x) => x.childElementCount === 0 && x.offsetWidth && x.textContent.trim().startsWith(t.slice(0, 8))); return c[c.length - 1] || e; }
   let want = '';
@@ -76,7 +76,7 @@
   }
   const arrive = (t, at) => t.fromTo($$('.sk-404 i', page), { yPercent: 112 }, { yPercent: 0, duration: 1.05, stagger: .07, ease: 'elastic.out(1,.78)' }, at).fromTo($$('.sk-say > *', page), { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: .6, stagger: .07, ease: 'expo.out' }, at + .22);
   function end() { h1.style.visibility = ''; g().set(fly, { display: 'none' }); g().set(sheet, { clipPath: 'none', y: 0, opacity: 1 }); g().set(door, { opacity: 0 }); root.dataset.sky = 'page'; g().set([$('.sk-top'), $('.sk-rule')], { opacity: 0, y: -46 }); h1.focus({ preventScroll: true }); }
-  function text(t) { put(t); $('.sk-say b', page).textContent = w('t'); $('.sk-say span', page).textContent = w('s'); $('.sk-home', page).textContent = w('b'); }
+  function text(t) { put(t); $('.sk-say b', page).textContent = w('t'); $('.sk-say span', page).textContent = w('s'); $('.sk-home', page).textContent = prev ? w('r').replace('{n}', prev.t) : w('b'); }
   /* from one page to another: the sheet stays, only what is written on it changes */
   /* what was written stays an instant and lifts away while the next is set */
   function ghost(gone, half) { const c = gone.cloneNode(true); $$('canvas', gone).forEach((q, i) => { const z = $$('canvas', c)[i]; z.width = q.width; z.height = q.height; z.getContext('2d').drawImage(q, 0, 0); }); $$('[id]', c).forEach((x) => x.removeAttribute('id')); c.inert = true; c.setAttribute('aria-hidden', 'true'); const b = $('.sk-in', page).getBoundingClientRect(), q = gone.getBoundingClientRect(); Object.assign(c.style, { position: 'absolute', top: q.top - b.top + 'px', insetInline: '44px', margin: 0 }); c.classList.add('is', 'ghost'); $('.sk-sheet', page).append(c); if (half) c.classList.add('half'); g().to(c, { opacity: 0, y: -26, duration: .28, ease: 'power2.in', onComplete: () => c.remove() }); }
@@ -92,7 +92,7 @@
   }
   const shake = () => g().fromTo(h1, { x: -7 }, { x: 0, duration: .6, ease: 'elastic.out(1.4,.3)' });
   function back() {
-    if (!here) return; if (tl) { tl.progress(1); tl = null; } const G = g(), left = cur && $('.sk-own.is', page); here = null; quit(); Lv().shut(); menu($('.sidebar nav a[data-nav="accueil"]')); const front = [$('.sk-top'), $('.sk-rule')]; root.dataset.sky = 'trip'; scrollTo(0, home0);
+    if (!here) return; prev = null; if (tl) { tl.progress(1); tl = null; } const G = g(), left = cur && $('.sk-own.is', page); here = null; quit(); Lv().shut(); menu($('.sidebar nav a[data-nav="accueil"]')); const front = [$('.sk-top'), $('.sk-rule')]; root.dataset.sky = 'trip'; scrollTo(0, home0);
     const done = () => { own(''); if (left) G.set(left, { clearProps: 'transform,opacity' }); page.inert = true; root.dataset.sky = 'home'; G.set(front, { clearProps: 'all' }); G.set(sheet, { y: 0, opacity: 1 }); window.KiwiSkyHome.place(); bar(); }; if (calm.matches) return done();
     const pr = page.getBoundingClientRect(), to = Math.min(pr.height, Math.max(0, homeTop() - pr.top)); window.KiwiSky.ripple(innerWidth * .6, innerHeight * .5, .8);
     tl = G.timeline({ onComplete: done }); tl.to($$('.sk-404 i', page), { yPercent: 112, duration: .32, stagger: { each: .03, from: 'end' }, ease: 'power2.in' }, 0).to([h1, left, ...$$('.sk-say > *', page)].filter(Boolean), { y: 22, opacity: 0, duration: .24, ease: 'power2.in', stagger: .02 }, 0)
@@ -103,6 +103,13 @@
   /* the last thing pressed, when a page is opened by a dialog, a menu or a word of the search */
   let pressed = null; const from = (id) => link(id) || pressed && pressed.isConnected && pressed.checkVisibility() && !pressed.closest(Lv().shell) && pressed || link('accueil');
   function open(id, ask) { const a = link(id); if (!P()[id] || !a) return false; if (cur === id) { if (P()[id].ask) P()[id].ask(ask || {}); return true; } land(); go(a, null, ask, id); return true; }
+  /* a window that nothing here has drawn (pop.js): its name, the 404, and the way back to the page it was asked from */
+  function missing(t, el) {
+    const e = el && el.isConnected && el.checkVisibility() ? el : link('accueil'); called = String(t || '').trim() || words(e); if (tl) { tl.progress(1); tl = null; }
+    try { if (here && cur) { prev = { id: cur, t: here, y: $('.sk-in', page).scrollTop }; history.pushState({ sky: called }, ''); turn(e, null); } else if (here) turn(e, null); else go(e, null); } finally { called = ''; }
+  }
+  function ret() { const p = prev; prev = null; if (!p || !open(p.id)) return back(); const o = $('.sk-in', page); if (p.y) setTimeout(() => o.scrollTo({ top: p.y }), 700); }
+  window.KiwiSkyTrip = Object.freeze({ missing, open, get here() { return here; }, get page() { return cur; } });
   /* a page that loads on first use watches its own name (assets/pages-pro.js): what is written goes through to it */
   function claim(name, id, asks) { const H = window.Kiwi.handlers, own = Object.getOwnPropertyDescriptor(H, name) || {}; let was = H[name]; const old = () => (own.get ? own.get.call(H) : was), mine = (el, x) => { if (P()[id].quiet || !open(id, asks && asks(x))) { const f = old(); if (f) f(el, x); } }; mine.shipped = (...a) => { const f = old(); return f && f(...a); }; Object.defineProperty(H, name, { configurable: true, enumerable: true, get: () => mine, set: (f) => { was = f; if (own.set) own.set.call(H, f); } }); }
   /* one of today's pages is open and a drawn one is asked for: the sky comes back first */
@@ -127,8 +134,8 @@
     /* the finger went elsewhere: the page that was made ready is put away */
     window.addEventListener('pointerup', () => { if (!down) return; const id = down; down = ''; setTimeout(() => { if (!here && !cur && Lv().holds(id)) Lv().shut(); }, 90); }, true); addEventListener('pointercancel', () => { down = ''; if (!here && !cur) Lv().shut(); });
     window.addEventListener('submit', (e) => { const f = trial && e.target.closest('.ns-form'); if (f) { e.preventDefault(); e.stopImmediatePropagation(); go($('[type=submit]', f), null); } }, true);
-    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && here && $('.dr-popover,.kiwi-backdrop,.kiwi-drawer-backdrop,.kiwi-menu')) return; if (e.key === 'Escape' && here && cur && P()[cur].back()) { e.stopPropagation(); return; } if (e.key === 'Escape' && here) history.state && history.state.sky ? history.back() : back(); if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[role="button"]') && !e.target.matches('button,a')) { e.preventDefault(); e.stopImmediatePropagation(); e.target.click(); } }, true);
-    addEventListener('popstate', (e) => { if (here && !(e.state && e.state.sky)) back(); });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && here && $('.pp,.dr-popover,.kiwi-backdrop,.kiwi-drawer-backdrop,.kiwi-menu')) return; if (e.key === 'Escape' && here && cur && P()[cur].back()) { e.stopPropagation(); return; } if (e.key === 'Escape' && here) history.state && history.state.sky ? history.back() : back(); if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[role="button"]') && !e.target.matches('button,a')) { e.preventDefault(); e.stopImmediatePropagation(); e.target.click(); } }, true);
+    addEventListener('popstate', (e) => { if (prev && here && e.state && e.state.sky) return ret(); if (here && !(e.state && e.state.sky)) back(); });
     /* every press answers under the finger, at once */
     document.addEventListener('pointerdown', (e) => { const b = e.target.closest && e.target.closest(':is(.app,.sidebar) button:not([data-lens-item]),[data-ns] .ns-row'); if (!b || calm.matches || b.disabled) return; const big = b.offsetWidth > 260; g().to(b, { scale: big ? .985 : .94, duration: .12, ease: 'power2.out' }); const up = () => { g().to(b, { scale: 1, duration: .7, ease: 'elastic.out(1.1,.42)', clearProps: 'scale,transform' }); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }; addEventListener('pointerup', up); addEventListener('pointercancel', up); });
     /* once the sheet has covered the sky, the top bar joins it */

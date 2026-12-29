@@ -1,0 +1,92 @@
+/* Kiwi · what opens from a button, under the living sky. Inert unless <html data-sky>.
+ *
+ * One surface for everything that opens over a page: it grows out of the button that was pressed, from
+ * its exact shape, and goes back into it. The cross stands where the button stood, so the same place
+ * opens and closes. Drawn once, then only uncovered (clip-path): nothing is laid out again on the way.
+ *
+ *   KiwiSkyPop.open({ from, w, cls, label, html, after(el, api), closed(), x })  → api { el, close(then), grow() }
+ *   KiwiSkyPop.door(selector, (button, event) => …)   : what a press opens, before anything of today's hears it
+ *   KiwiSkyPop.menu(button, [{ label, icon, active, danger, onClick }])          : the short list, same movement
+ *
+ * THE RULE (owner, 29 Dec 2026: « if something is not built specifically for kiwi 2.0 don't put it or make it
+ * take to 404 »): in the local demo, a window of today's that nothing here has drawn is never shown. It is put
+ * away before the first picture and its name opens the 404 (trip.js › missing). In a real shop it still opens. */
+window.KiwiSkyPop = (function () {
+  'use strict';
+  const root = document.documentElement; if (!root.hasAttribute('data-sky') || root.classList.contains('kiwi-native')) return null;
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], g = () => window.gsap, calm = matchMedia('(prefers-reduced-motion: reduce)'), trial = root.classList.contains('kiwi-local-demo');
+  const W = { fr: { x: 'Fermer' }, en: { x: 'Close' }, ar: { x: 'إغلاق' } }, w = (k) => (W[root.lang] || W.fr)[k];
+  const X = '<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z"/></svg>';
+  /* a weight on a spring, no bounce: it leaves the button at rest, so the eye sees it leave */
+  const SP = (t) => (t >= 1 ? 1 : (1 - (1 + 9.2 * t) * Math.exp(-9.2 * t)) / .99897);
+  let up = null; const doors = [];
+
+  /* where it stands: its corner on the button, as large as the window allows */
+  function place(p) {
+    const r = p.from.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, m = vw < 640 ? 8 : 14, W0 = Math.min(p.o.w || 440, vw - m * 2), end = r.left + r.width / 2 > vw / 2, over = p.o.over, low = !over && r.top > vh * .6, e = p.el;
+    const pad = over ? 0 : r.height > 60 ? 0 : 14, left = Math.round(over ? Math.min(vw - m - W0, Math.max(m, r.left + (r.width - W0) / 2)) : end ? Math.max(m, Math.min(vw - m, r.right + pad) - W0) : Math.min(vw - m - W0, Math.max(m, r.left - pad)));
+    e.style.width = W0 + 'px'; e.style.left = left + 'px'; e.style.maxHeight = ''; let top = Math.round(Math.max(m, r.top - pad)), max = vh - top - m; if (low) max = Math.min(vh - m * 2, r.bottom + pad - m); max = Math.min(max, p.o.h || 1e4); e.style.maxHeight = max + 'px';
+    const h = p.o.fix ? max : Math.min(max, e.offsetHeight); if (p.o.fix) e.style.height = h + 'px'; if (low) top = Math.round(Math.max(m, Math.min(vh - m, r.bottom + pad) - h)); e.style.top = top + 'px'; Object.assign(p.sh.style, { left: left + 'px', top: top + 'px', width: W0 + 'px', height: h + 'px' });
+    p.box = { l: left, t: top, w: W0, h }; p.r = r; const x = $('.pp-x', e); if (x && !p.o.x && Math.abs(r.width - r.height) < 6 && !low) { x.style.insetInlineEnd = 'auto'; x.style.left = r.left + r.width / 2 - left - 22 + 'px'; x.style.top = r.top + r.height / 2 - top - 22 + 'px'; }
+  }
+  const shut = (p) => { const r = p.from.isConnected && p.from.checkVisibility() ? p.from.getBoundingClientRect() : p.r, b = p.box; return { t: Math.max(0, r.top - b.t), r: Math.max(0, b.l + b.w - r.right), b: Math.max(0, b.t + b.h - r.bottom), l: Math.max(0, r.left - b.l), k: Math.min(r.height / 2, 40) }; };
+  const cut = (p) => { const c = p.c; p.el.style.clipPath = `inset(${c.t}px ${c.r}px ${c.b}px ${c.l}px round ${c.k}px)`; };
+
+  function open(o) {
+    const from = o.from; if (up && up.from === from) { up.api.close(); return null; } if (up) up.api.close();
+    const el = document.createElement('div'), sh = document.createElement('i'), veil = document.createElement('div'); veil.className = 'pp-veil' + (o.clear ? ' clear' : ''); sh.className = 'pp-sh'; el.className = 'pp ' + (o.cls || ''); el.setAttribute('role', o.role || 'dialog'); if (!o.role) el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', o.label || ''); el.tabIndex = -1;
+    el.innerHTML = `<div class="pp-in">${o.html}</div>` + (o.x === false ? '' : `<button type="button" class="pp-x" aria-label="${w('x')}">${X}</button>`); document.body.append(veil, sh, el);
+    const p = { o, el, sh, veil, from, c: null, tl: null }; up = p; from.setAttribute('aria-expanded', 'true');
+    const api = p.api = { el, body: $('.pp-in', el), close: (then, fast) => close(p, then, fast), grow: () => regrow(p), get up() { return up === p; } }; if (o.after) o.after(el, api); place(p); const x = $('.pp-x', el); if (x) x.onclick = () => api.close();
+    veil.addEventListener('pointerdown', (e) => { e.preventDefault(); api.close(); }); veil.addEventListener('wheel', (e) => e.preventDefault(), { passive: false }); veil.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+    p.key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!(o.back && o.back())) api.close(); } else if (e.key === 'Tab') { const F = $$('button,a[href],input,select,textarea,[tabindex="0"]', el).filter((q) => !q.disabled && q.checkVisibility()); if (!F.length) return; const a = document.activeElement, i = F.indexOf(a); if (e.shiftKey ? i <= 0 : i === F.length - 1) { e.preventDefault(); F[e.shiftKey ? F.length - 1 : 0].focus(); } } }; addEventListener('keydown', p.key, true);
+    p.size = () => { if (innerWidth !== p.vw) api.close(null, true); }; p.vw = innerWidth; addEventListener('resize', p.size);
+    if (window.KiwiSky && !calm.matches && !o.quiet) { const r = p.r; window.KiwiSky.ripple(o.at ? o.at.clientX || r.left + r.width / 2 : r.left + r.width / 2, o.at ? o.at.clientY || r.top + r.height / 2 : r.top + r.height / 2, o.wave || .9); }
+    (o.focus ? $(o.focus, el) || el : el).focus({ preventScroll: true });
+    if (calm.matches || !g()) { el.style.opacity = sh.style.opacity = veil.style.opacity = 1; if (o.shown) o.shown(); return api; }
+    /* the two far sides do not leave together: it pours out of the button rather than being unfolded */
+    const G = g(), z = p.c = shut(p), far = z.l > z.r ? 'l' : 'r', near = far === 'l' ? 'r' : 'l', deep = z.b > z.t ? 'b' : 't', high = deep === 'b' ? 't' : 'b', R = innerWidth < 640 ? 32 : 36; cut(p); el.style.opacity = 1; el.style.transformOrigin = `${p.r.left + p.r.width / 2 - p.box.l}px ${p.r.top + p.r.height / 2 - p.box.t}px`;
+    const parts = $$('[data-r]', el), tl = p.tl = G.timeline({ onUpdate: () => cut(p), onComplete: () => { el.style.clipPath = ''; p.tl = null; if (o.shown) o.shown(); } }), d = o.small ? .8 : 1;
+    tl.to(z, { [far]: 0, duration: .62 * d, ease: SP }, 0).to(z, { [deep]: 0, duration: .78 * d, ease: SP }, .04 * d).to(z, { [near]: 0, [high]: 0, duration: .46 * d, ease: SP }, 0).to(z, { k: R, duration: .5 * d, ease: SP }, 0)
+      .to(veil, { opacity: 1, duration: .4, ease: 'none' }, 0).fromTo(sh, { opacity: 0 }, { opacity: 1, duration: .5, ease: 'power1.inOut' }, .32).fromTo(el, { scale: .97 }, { scale: 1, duration: .8 * d, ease: 'elastic.out(1,.62)', clearProps: 'transform' }, 0);
+    if (x) tl.fromTo(x, { opacity: 0, rotate: -90, scale: .5 }, { opacity: 1, rotate: 0, scale: 1, duration: .5, ease: 'back.out(1.6)', clearProps: 'transform,opacity' }, .06);
+    if (parts.length) G.fromTo(parts, { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: .72, delay: .16, stagger: Math.min(.05, .34 / parts.length), ease: 'expo.out', clearProps: 'transform,opacity' });
+    if (o.enter) o.enter(tl, el); return api;
+  }
+  /* its contents changed height: the lower edge follows */
+  function regrow(p) { if (up !== p || p.o.fix) return; const h0 = p.box.h; p.el.style.height = ''; place(p); const h = p.box.h; if (Math.abs(h - h0) < 2 || calm.matches || !g() || p.tl) return; p.c = { t: 0, r: 0, b: Math.max(0, h - h0), l: 0, k: 36 }; if (h > h0) { cut(p); g().to(p.c, { b: 0, duration: .5, ease: 'expo.out', onUpdate: () => cut(p), onComplete: () => { p.el.style.clipPath = ''; } }); } }
+  function close(p, then, fast) {
+    if (p.gone) return; p.gone = true; if (up === p) up = null; removeEventListener('keydown', p.key, true); removeEventListener('resize', p.size); const { el, sh, veil, from, o } = p, G = g(); from.removeAttribute('aria-expanded'); el.inert = true; veil.style.pointerEvents = 'none';
+    const end = () => { el.remove(); sh.remove(); veil.remove(); if (o.closed) o.closed(); }; if (!up && el.contains(document.activeElement)) { const f = from.matches('button,a,input,[tabindex]') ? from : null; if (f) f.focus({ preventScroll: true }); } if (then) then();
+    if (fast || calm.matches || !G) return end(); if (p.tl) p.tl.kill(); G.killTweensOf([el, sh, veil, ...$$('[data-r]', el)]); const z = p.c = p.tl && p.c ? p.c : { t: 0, r: 0, b: 0, l: 0, k: 36 }, to = shut(p), D = .4;
+    G.timeline({ onUpdate: () => cut(p), onComplete: end }).to($('.pp-in', el), { opacity: 0, duration: .16, ease: 'power1.in' }, 0).to($('.pp-x', el) || {}, { opacity: 0, rotate: 60, duration: .2 }, .06).to([sh, veil], { opacity: 0, duration: .22, ease: 'none' }, 0).to(z, { ...to, duration: D, ease: 'power3.inOut' }, 0).to(el, { opacity: 0, duration: .1, ease: 'none' }, D - .08)
+      .add(() => { if (from.isConnected) G.fromTo(from, { scale: .9 }, { scale: 1, duration: .7, ease: 'elastic.out(1.1,.45)', clearProps: 'scale,transform' }); }, D - .06);
+  }
+
+  /* ── presses ── */
+  const door = (sel, f) => { doors.push([sel, f]); };
+  addEventListener('click', (e) => { if (!root.hasAttribute('data-sky') || !e.target.closest || e.metaKey || e.ctrlKey) return; for (const [s, f] of doors) { const b = e.target.closest(s); if (b && !b.closest('.pp') && f(b, e) !== false) { e.preventDefault(); e.stopImmediatePropagation(); return; } } }, true);
+
+  /* ── the short list ── */
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  const TICK = '<svg class="tk" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></svg>';
+  function menu(b, items) {
+    const L = items.filter((i) => !i.sep && !i.head), a = open({ from: b, w: Math.max(230, Math.min(360, b.getBoundingClientRect().width + 28)), cls: 'mn', role: 'menu', x: false, small: true, quiet: true, clear: true, html: L.map((it, i) => `<button type="button" role="menuitem" data-n="${i}" class="${it.active ? 'on' : ''}${it.danger ? ' no' : ''}"${it.disabled ? ' disabled' : ''}>${it.sky || ''}<span>${esc(it.label)}</span>${it.active ? TICK : ''}</button>`).join('') }); if (!a) return () => {};
+    const F = $$('button', a.el), go = (n) => F[(n + F.length) % F.length].focus(), i0 = Math.max(0, L.findIndex((i) => i.active)); F[i0].focus({ preventScroll: true }); F[i0].scrollIntoView({ block: 'nearest' });
+    a.el.addEventListener('click', (e) => { const q = e.target.closest('[data-n]'); if (q) { const f = L[+q.dataset.n].onClick; a.close(() => { if (f) f(); }); } }); a.el.addEventListener('keydown', (e) => { const i = F.indexOf(document.activeElement); if (e.key === 'ArrowDown') go(i + 1); else if (e.key === 'ArrowUp') go(i - 1); else if (e.key === 'Home') go(0); else if (e.key === 'End') go(F.length - 1); else return; e.preventDefault(); }); return a.close;
+  }
+
+  /* ── the rule ── */
+  const OLD = '.kiwi-backdrop,.kiwi-drawer-backdrop,.kiwi-menu,.venue-dropdown,.profile-dropdown,[role=dialog],[role=alertdialog]', MINE = '.pp,.pp-veil,.pp-sh,.dr-popover,.sk-page,.lock,[data-sk-ok],kiwi-ai,.kiwi-toast,.kiwi-fullpage';
+  const isOld = (n) => n.nodeType === 1 && n.parentElement === document.body && !n.matches(MINE) && (n.matches(OLD) || n.childElementCount < 6 && !!n.querySelector(':scope>[role=dialog],:scope>[role=alertdialog]') && !n.matches('.app,script,style'));
+  let pressed = null; addEventListener('pointerdown', (e) => { pressed = e.target.closest && e.target.closest('button,a,[role=button],[data-action]') || pressed; }, { capture: true, passive: true });
+  const named = (n) => { const h = n.querySelector('h1,h2,h3,.kiwi-menu-head'), t = h && h.textContent.trim() || n.getAttribute('aria-label') || (n.querySelector('[aria-label]') || { getAttribute() {} }).getAttribute('aria-label') || pressed && (pressed.textContent.trim() || pressed.getAttribute('aria-label')) || ''; return t.replace(/\s+/g, ' ').slice(0, 44); };
+  function rule() {
+    if (!trial) return; new MutationObserver((L) => { if (!root.hasAttribute('data-sky')) return; for (const m of L) for (const n of m.addedNodes) if (isOld(n)) { n.style.setProperty('display', 'none', 'important'); const t = named(n), from = pressed; setTimeout(() => { const c = n.__kiwiClose || (() => { const b = n.querySelector('.kiwi-modal-close,.kiwi-drawer-close,[data-dismiss]'); if (b) b.click(); else n.remove(); }); try { c(); } catch (_) { n.remove(); } setTimeout(() => n.remove(), 320); if (window.KiwiSkyTrip) window.KiwiSkyTrip.missing(t, from); }, 0); } }).observe(document.body, { childList: true });
+  }
+  if (document.body) rule(); else addEventListener('DOMContentLoaded', rule, { once: true });
+  /* a list of choices asked for by any page is drawn here */
+  function lend() { const K = window.Kiwi; if (!K || !K.menu) return void setTimeout(lend, 200); const was = K.menu; K.menu = (b, items) => (root.hasAttribute('data-sky') ? menu(b, items) : was(b, items)); }
+  lend();
+  return { open, door, menu, esc, get up() { return !!up; }, close: () => { if (up) up.api.close(); } };
+})();

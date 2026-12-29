@@ -27,8 +27,10 @@ const bare = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').trim();
 function selectors(file) {
   const src = read(file);
   if (file.endsWith('.css')) return rules(src).flatMap((r) => splitList(src.slice(r.from, r.to)).map(bare));
-  return [...src.matchAll(/(?:^|[`'"}\n;])\s*([.#:\[a-zA-Z*][^`'"{};\n]*(?::(?:is|where)\(|\[class)[^`{};\n]*)\{/g)].flatMap((m) => splitList(m[1]).map(bare));
+  return [...src.matchAll(/(?:^|[`'"}\n;])\s*([.#:\[a-zA-Z*][^`'"{};\n]*(?::(?:is|where)\(|\[class)[^`{};\n]*)\{/g)].flatMap((m) => cut(m[1]).map(bare));
 }
+/* un sélecteur coupé par un `${…}` au milieu d'un guillemet n'est pas lisible : on le laisse, comme `parsed` plus bas */
+function cut(s) { try { return splitList(s); } catch (_) { return []; } }
 const last = (sel) => { const c = compounds(sel); return c[c.length - 1].text; };
 const parsed = (sel) => { try { compounds(sel); last(sel) && indexed(last(sel)); return true; } catch (_) { return false; } };
 
