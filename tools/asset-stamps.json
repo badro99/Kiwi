@@ -96,16 +96,16 @@
     "sha": "be835097f83b1906"
   },
   "assets/admin/desk-copy.js": {
-    "v": "8",
-    "sha": "5bfc3f5a74ef1728"
+    "v": "9",
+    "sha": "535271f17be4a174"
   },
   "assets/admin/desk-demos.js": {
     "v": "2",
     "sha": "510fbeae3f6cd3b8"
   },
   "assets/admin/desk-directory.js": {
-    "v": "2",
-    "sha": "ab5c09c5d27876fa"
+    "v": "3",
+    "sha": "af26210398858bcc"
   },
   "assets/admin/desk-followups.js": {
     "v": "2",
@@ -136,12 +136,12 @@
     "sha": "e138d44a7cf26bcc"
   },
   "assets/admin/desk.css": {
-    "v": "8",
-    "sha": "2aab7d0cf9eae7fb"
+    "v": "9",
+    "sha": "ce2cb12755c7a553"
   },
   "assets/admin/desk.js": {
-    "v": "4",
-    "sha": "1498f20ddba3bb5a"
+    "v": "5",
+    "sha": "66ca19870881d402"
   },
   "assets/agent-action-center.js": {
     "v": "4",

@@ -7,15 +7,31 @@
  * Suivis et notes : tools/operator-followups-browser-test.mjs.
  *   node tools/console-desk-browser-test.mjs [--shots dossier] */
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import zlib from 'node:zlib';
 import { forLocales } from './test-locales.mjs';
 import { harness, realPage, verify } from './surface-matrix-lib.mjs';
 import { fillSecret, secret } from './browser-trace.mjs';
+import { directoryDb } from './directory-fixture.mjs';
+import { onRequestGet as directoryGet, onRequestPatch as directoryPatch } from '../functions/api/admin/directory.js';
+import { operatorToken, operatorIdToken } from '../functions/auth/_lib.js';
 
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : '';
 const SHOPS = [['cafe-essai', 'Café Essai', 'cafe', 'Tanger'], ['boutique-essai', 'Boutique Essai', 'boutique', 'Rabat'], ['forno-essai', 'Forno Essai', 'pizzeria', 'Casablanca']];
 const PAGES = ['support', 'articles', 'demos', 'directory', 'glovo', 'onboarding', 'operators', 'health', 'site'];
 const table = (rows) => ({ available: true, rows });
 const h = await harness('console-desk');
+
+/* Un vrai PNG lourd : du bruit, que rien ne compresse. */
+function noisyPng(w, h) {
+  const raw = randomBytes((w * 3 + 1) * h); for (let i = 0; i < h; i++) raw[i * (w * 3 + 1)] = 0;
+  const chunk = (type, data) => { const body = Buffer.concat([Buffer.from(type), data]), n = Buffer.alloc(4), crc = Buffer.alloc(4); n.writeUInt32BE(data.length); crc.writeUInt32BE(zlib.crc32(body)); return Buffer.concat([n, body, crc]); };
+  const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
 
 function world() {
   const w = { now: Date.now(), sent: [], refuse: null };
@@ -106,6 +122,30 @@ try {
     await remove(); await until(() => [...document.querySelectorAll('.dk-detail button')].some((b) => b.textContent.includes('Retirer de l’annuaire ?'))); assert.equal(w.listings[0].status, 'approved', 'un seul appui ne retire rien');
     await remove(); await until(() => document.querySelector('.dk-toast')?.textContent.includes('retirée')); assert.equal(w.listings[0].status, 'removed');
     await press('.dk-toast button'); await until(() => document.querySelector('.dk-row')); assert.equal(w.listings[0].status, 'approved');
+  });
+
+  /* 29 déc. 2026, le propriétaire : « The save button doesn't work ». Le logo pesait 1,09 Mo, le serveur
+     le refusait (600 Ko), et le refus s'écrivait dans un message invisible. Ici le vrai serveur répond,
+     les clics sont de vrais clics, et un message compte seulement s'il se voit. */
+  await h.S.run('annuaire · un gros logo s’enregistre, un refus se lit, puis la fiche se publie', async (t) => {
+    const { sql, DB } = directoryDb({ seed: false }), env = { DB, AUTH_SECRET: ['essai', 'annuaire', 'console', '0123456789abcdef'].join('-') };
+    sql.exec("INSERT INTO operators(id,label,salt,hash,created_ts) VALUES('op-logo','Équipe','','',1)");
+    sql.exec("INSERT INTO directory_listings(id,slug,name,trade,city,address,description,contact_phone,created_ts,updated_ts) VALUES('g1','immo-essai','Immo Essai','autre','casablanca','Rue Essai','Des biens à louer.','0612345678',2,2),('g2','autre-essai','Autre Essai','autre','rabat','Rue Essai','Un commerce.','',1,1)");
+    const cookie = `kiwi_op=${await operatorToken(env.AUTH_SECRET)}; kiwi_op_id=${await operatorIdToken(env.AUTH_SECRET, 'op-logo')}`;
+    const real = (fn) => async (req) => { const r = await fn({ env, request: new Request('https://kiwi-os.com/api/admin/directory' + new URL(req.url()).search, { method: req.method(), headers: { Cookie: cookie, 'Content-Type': 'application/json' }, ...(req.method() === 'PATCH' ? { body: req.postData() || (await req.fetchPostData()) } : {}) }) }); return { status: r.status, body: r.status === 200 && !/json/.test(r.headers.get('Content-Type')) ? {} : await r.json() }; };
+    const { w, page, go, until } = await open(t, 'fr', 'desktop'); w.routes['GET /api/admin/directory'] = real(directoryGet); w.routes['PATCH /api/admin/directory'] = real(directoryPatch);
+    const row = () => sql.prepare("SELECT * FROM directory_listings WHERE id='g1'").get(), logo = () => sql.prepare("SELECT mime, length(data) AS n FROM directory_logos WHERE listing_id='g1'").get();
+    const said = async (words) => { await until((x) => { const n = document.querySelector('.dk-toast'); return n && n.textContent.includes(x) && getComputedStyle(n).opacity === '1'; }, words); };
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiwi-logo-')); t.defer(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const big = path.join(dir, 'grand.png'), broken = path.join(dir, 'casse.png'); fs.writeFileSync(big, noisyPng(1000, 400)); fs.writeFileSync(broken, 'pas une image'); assert.ok(fs.statSync(big).size > 1024 * 1024);
+    const edit = async () => { await page.click('.dk-detail [data-dk=edit]'); await page.waitForSelector('[data-dk-form=edit] [name=logo]'); }, save = () => page.click('[data-dk-form=edit] [type=submit]');
+    await go('directory'); await page.evaluate(() => window.KiwiDesk.read(true)); await page.waitForSelector('[data-key=row-g1]'); await page.click('[data-key=row-g1]'); await edit();
+    t.step('un fichier illisible : le refus se voit, le formulaire reste'); await (await page.$('[name=logo]')).uploadFile(broken); await save(); await said('Ce logo n’a pas pu être lu'); assert.ok(await page.$('[data-dk-form=edit]')); assert.equal(logo(), undefined);
+    t.step('WhatsApp emmène le téléphone affiché'); await page.click('[name=whatsapp]'); assert.ok(await page.$eval('[name=showPhone]', (e) => e.checked));
+    t.step('un logo de plus d’un mégaoctet'); await (await page.$('[name=logo]')).uploadFile(big); await save(); await said('Fiche enregistrée'); assert.ok(logo().n < 820000, 'réduit avant l’envoi'); assert.deepEqual([row().show_phone, row().whatsapp, row().status], [1, 1, 'pending']); assert.ok(await page.waitForSelector('.dk-dir-logo'));
+    t.step('un champ refusé est nommé'); await edit(); await page.click('[name=description]'); await page.keyboard.type(' https://essai.example '); await save(); await said('Vérifiez ce champ : Présentation'); await page.click('[data-dk-form=edit] [data-dk=edit]'); await page.waitForSelector('[data-dk=decide][data-value=approve]');
+    t.step('publier'); await page.click('[data-dk=decide][data-value=approve]'); await said('publiée'); assert.equal(row().status, 'approved');
+    t.step('le bouton Annuler du message se touche'); await page.waitForSelector('[data-dk=decide][data-value=reject]'); await page.click('[data-dk=decide][data-value=reject]'); await said('refusée'); await page.click('.dk-toast button'); await until(() => document.querySelector('[data-key=row-g2]')); assert.equal(sql.prepare("SELECT status FROM directory_listings WHERE id='g2'").get().status, 'pending');
   });
 
   await h.S.run('santé, équipe · rien d’inventé, rien de perdu', async (t) => {

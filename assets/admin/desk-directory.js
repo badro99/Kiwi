@@ -9,6 +9,7 @@
   var VIEWS = { pending: 'À vérifier', requests: 'Signalements', approved: 'Publiées', clients: 'Clients Kiwi', removed: 'Retirées', rejected: 'Refusées' };
   var STATUS = { pending: 'En attente', approved: 'Publiée', rejected: 'Refusée', removed: 'Retirée', off: 'Éteinte par le client' };
   var SAID = { approve: 'publiée', reject: 'refusée', remove: 'retirée', restore: 'rétablie' }, BASE = { fr: '/fr/annuaire/', en: '/en/directory/', ar: '/ar/annuaire/' };
+  var FIELDS = { name: 'Nom', trade: 'Métier', city: 'Ville', description: 'Présentation', website: 'Site web', phone: 'Téléphone' };
   function word(list, id) { var x = list.find(function (y) { return y[0] === id; }); return x ? x[1][D.lang()] || x[1].fr : id ? id.charAt(0).toUpperCase() + id.slice(1) : ''; }
   function publicUrl(slug) { return BASE[D.lang()] + encodeURIComponent(slug) + '/'; }
   function current(S) { return (S.list || []).find(function (x) { return x.id === S.shown; }); }
@@ -30,8 +31,8 @@
     return '<form class="dk-form" data-dk-form="edit" data-key="edit-' + esc(l.id) + '"><div class="dk-body"><div class="dk-two">' + line('name', t('Nom'), l.name)
       + (trades.length ? '<label class="op-field">' + esc(t('Métier')) + '<select name="trade">' + options(trades, l.trade) + '</select></label><label class="op-field">' + esc(t('Ville')) + '<select name="city">' + options(cities, l.city) + '</select></label>' : '')
       + line('address', t('Adresse'), l.address) + line('website', t('Site web'), l.website) + line('phone', t('Téléphone'), l.contact_phone) + '<label class="op-field wide">' + esc(t('Présentation')) + '<textarea name="description" rows="4">' + esc(l.description) + '</textarea></label>'
-      + '<label class="dk-check"><input type="checkbox" name="showPhone"' + (Number(l.show_phone) ? ' checked' : '') + '>' + esc(t('Afficher le téléphone')) + '</label><label class="dk-check"><input type="checkbox" name="whatsapp"' + (Number(l.whatsapp) ? ' checked' : '') + '>' + esc(t('Proposer WhatsApp')) + '</label>'
-      + (l.kind === 'public' ? '<label class="op-field wide">' + esc(Number(l.logo_ts) ? t('Remplacer le logo (PNG, JPEG ou WebP)') : t('Logo (PNG, JPEG ou WebP)')) + '<input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label>' + (Number(l.logo_ts) ? '<label class="dk-check"><input type="checkbox" name="dropLogo">' + esc(t('Retirer le logo')) + '</label>' : '') : '') + '</div></div>'
+      + '<label class="dk-check"><input type="checkbox" name="showPhone" data-dk-change="reach"' + (Number(l.show_phone) ? ' checked' : '') + '>' + esc(t('Afficher le téléphone')) + '</label><label class="dk-check"><input type="checkbox" name="whatsapp" data-dk-change="reach"' + (Number(l.whatsapp) ? ' checked' : '') + '>' + esc(t('Proposer WhatsApp')) + '</label>'
+      + (l.kind === 'public' ? '<label class="op-field wide">' + esc(Number(l.logo_ts) ? t('Remplacer le logo (image, réduite automatiquement)') : t('Logo (image, réduite automatiquement)')) + '<input type="file" name="logo" accept="image/*"></label>' + (Number(l.logo_ts) ? '<label class="dk-check"><input type="checkbox" name="dropLogo">' + esc(t('Retirer le logo')) + '</label>' : '') : '') + '</div></div>'
       + '<div class="dk-foot">' + D.button(t('Annuler'), 'edit', '', { cls: 'quiet' }) + '<button class="op-btn primary" type="submit">' + esc(label) + '</button></div></form>';
   }
   function listing(l, S) {
@@ -62,7 +63,7 @@
       S.counts = j.counts || {}; S.list = j.requests || j.listings || []; badge(S.counts);
     },
     clear: function (S) { S.list = null; S.editing = false; },
-    why: function (e) { return e.code === 'logo-not-ready' ? t('Les logos attendent la migration 0047 sur la base.') : e.code === 'logo' ? t('Ce logo n’a pas pu être lu : PNG, JPEG ou WebP, 600 Ko au plus.') : e.code === 'directory-not-ready' ? t('L’annuaire n’est pas encore installé sur la base.') : e.code === 'invalid' ? t('Un champ n’est pas valable. Vérifiez le nom, la ville et le téléphone.') : ''; },
+    why: function (e) { return e.code === 'logo-not-ready' ? t('Les logos attendent la migration 0047 sur la base.') : e.code === 'logo' ? t('Ce logo n’a pas pu être lu. Enregistrez-le en PNG ou en JPEG, puis réessayez.') : e.code === 'directory-not-ready' ? t('L’annuaire n’est pas encore installé sur la base.') : e.code === 'invalid' ? (FIELDS[e.body && e.body.field] ? t('Non enregistré. Vérifiez ce champ : {f}.', { f: t(FIELDS[e.body.field]) }) : t('Un champ n’est pas valable. Vérifiez le nom, la ville et le téléphone.')) : ''; },
     verdict: function (S) {
       var c = S.counts; if (!c) return esc(t('Lecture en cours…')); var p = c.pending || 0, r = c.requests || 0;
       return esc(!p && !r ? t('L’annuaire est à jour') : t(p && r ? '{a} et {b} à examiner' : '{a} à examiner', { a: p ? D.many(p, '{n} inscription', '{n} inscriptions') : D.many(r, '{n} signalement', '{n} signalements'), b: D.many(r, '{n} signalement', '{n} signalements') }));
@@ -81,6 +82,8 @@
     detail: function (x, S) { return S.filter === 'requests' ? report(x, S) : listing(x, S); },
     act: {
       edit: function (S, v) { S.editing = v; },
+      /* WhatsApp passe par le numéro affiché : le serveur éteint l'un sans l'autre, le formulaire le montre. */
+      reach: function (S, v, el) { var f = el.form.elements; if (el === f.whatsapp && el.checked) f.showPhone.checked = true; if (el === f.showPhone && !el.checked) f.whatsapp.checked = false; },
       decide: async function (S, v) { var l = current(S); if (!l) return; await D.done(l.id, function () { return patch({ id: l.id, action: v }); }); D.tell(l.name + ' · ' + t(SAID[v]), v === 'reject' ? function () { return patch({ id: l.id, action: 'restore' }).then(function () { return D.read(true); }); } : null); },
       remove: async function (S) { var l = current(S); if (!l) return; S.asking = ''; await D.done(l.id, function () { return patch({ id: l.id, action: 'remove' }); }); D.tell(l.name + ' · ' + t(SAID.remove), function () { return patch({ id: l.id, action: 'restore' }).then(function () { return D.read(true); }); }); },
       answer: async function (S, v) { var r = current(S); if (!r) return; S.asking = ''; await D.done(r.id, function () { return patch({ requestId: r.id, action: v }); }); D.tell(v === 'remove' ? t('Fiche retirée, signalement clos.') : t('Signalement clos.')); }
@@ -96,8 +99,28 @@
       }
     }
   });
-  /* Le logo choisi dans la console, lu en data: URL ; le serveur le vérifie (logoFromDataUrl). */
-  function readLogo(file) { return new Promise(function (ok, ko) { var r = new FileReader(); r.onload = function () { ok(String(r.result || '')); }; r.onerror = function () { ko(new Error('logo')); }; r.readAsDataURL(file); }); }
+  /* Le logo choisi dans la console. Un logo reçu par e-mail pèse souvent plus que les 600 Ko du
+     serveur : il est redessiné ici (800 px au plus), en PNG s'il reste léger, sinon en WebP. Le
+     serveur vérifie toujours les octets (logoFromDataUrl). */
+  function readLogo(file) {
+    return new Promise(function (ok, ko) {
+      var url = URL.createObjectURL(file), img = new Image(), bad = function () { URL.revokeObjectURL(url); ko(Object.assign(new Error('logo'), { code: 'logo' })); };
+      img.onerror = bad;
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || 800, h = img.naturalHeight || 800, sides = [800, 480, 240], out = '';
+          for (var i = 0; i < sides.length; i++) {
+            var k = sides[i] / Math.max(w, h), c = document.createElement('canvas'); if (file.type !== 'image/svg+xml') k = Math.min(1, k);
+            c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            out = c.toDataURL('image/png'); if (out.length > 270000) out = c.toDataURL('image/webp', .92);
+            if (out.length < 780000) break;
+          }
+          URL.revokeObjectURL(url); ok(out);
+        } catch (_) { bad(); }
+      };
+      img.src = url;
+    });
+  }
   function badge(c) { D.count('directory', (c.pending || 0) + (c.requests || 0)); }
   D.watch({ every: 600000, read: async function () { badge((await D.api('/directory?view=pending')).counts || {}); } });
 })();

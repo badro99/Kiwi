@@ -88,7 +88,7 @@
   var toastTimer = 0;
   function tell(text, undo) {
     var old = document.querySelector('.op-toast'); if (old) old.remove();
-    var n = document.createElement('div'); n.className = 'op-toast dk-toast'; n.setAttribute('role', 'status');
+    var n = document.createElement('div'); n.className = 'op-toast dk-toast show'; n.setAttribute('role', 'status');
     var s = document.createElement('span'); s.textContent = text; n.appendChild(s);
     if (undo) { var b = document.createElement('button'); b.type = 'button'; b.textContent = t('Annuler'); b.onclick = function () { n.remove(); run(undo); }; n.appendChild(b); }
     document.body.appendChild(n); clearTimeout(toastTimer); toastTimer = setTimeout(function () { n.remove(); }, undo ? 8000 : 5000);
