@@ -149,7 +149,11 @@ await test('un nom entier dans l’autre écriture : une personne, un code', () 
   const K = makeMask({ clients: ['Ghita Alaoui', 'Younes Alaoui', 'Sanae Lahlou', 'Asmae El Fassi', 'Abderrahim Bennani', 'Omar Tazi', 'Mouna Alami', 'Ali Bennis', 'Walid Tazi'], team: ['Nour Amrani'] });
   for (const [t, name] of [['واش غيثة العلوي دازت عندنا', 'Ghita Alaoui'], ['شحال شرات أسماء الفاسي', 'Asmae El Fassi'], ['عبد الرحيم بناني شحال كيسالني', 'Abderrahim Bennani'], ['عمر التازي جا اليوم؟', 'Omar Tazi'], ['منى العلمي', 'Mouna Alami'], ['علي بنيس', 'Ali Bennis'], ['واش سناء جات', 'Sanae Lahlou'], ['واش غيثة جات', 'Ghita Alaoui']]) { const q = K.question(t); assert.match(q, /\[C\d+\]/, t); assert.doesNotMatch(q, /غيثة|العلوي|أسماء|الفاسي|الرحيم|بناني|عمر|منى|العلمي|بنيس|سناء/, q); assert.ok(K.back(q).includes(name), K.back(q)); }
   assert.match(K.question('غيثة العلوي ووليد التازي'), /^\[C\d+\] و\[C\d+\]$/);
-  for (const t of ['شحال علي هاد الشهر', 'هادي مني أنا', 'هنا كاين مشكل', 'شحال فعمر هاد السلعة', 'عباية نور شحال باقي', 'رضا الزبناء', 'كتاب علمي']) assert.equal(K.question(t), t);
+  for (const t of ['شحال علي هاد الشهر', 'هادي مني أنا', 'هنا كاين مشكل', 'العمر ديال هاد السلعة', 'عباية نور شحال باقي', 'رضا الزبناء', 'كتاب علمي']) assert.equal(makeMask({ clients: ['Ghita Alaoui', 'Omar Tazi', 'Mouna Alami', 'Ali Bennis', 'Hana Tazi', 'Reda Lahlou'], team: ['Nour Amrani'] }).question(t), t);
+  /* Un prénom qui est aussi un mot, tout seul : celui de l'équipe et celui dont on parle déjà sont cachés ; un client, quand la phrase parle de quelqu'un. */
+  const Z = makeMask({ clients: ['Reda Lahlou', 'Mouna Alami', 'Taha Bennis', 'Ghita Alaoui'], team: ['Omar Tazi', 'Nour Amrani', 'Amal Idrissi'] });
+  for (const [t, code] of [['عمر خدام غدا؟', '[E1] خدام غدا؟'], ['شحال خلصات نور', 'شحال خلصات [E2]'], ['واش أمل خدامة غدا', 'واش [E3] خدامة غدا'], ['واش رضا خلص', 'واش [C1] خلص'], ['صيفط ميساج لمنى', 'صيفط ميساج ل[C2]'], ['شحال شرا طه', 'شحال شرا [C3]'], ['صيفط ميساج لغيثة', 'صيفط ميساج ل[C4]'], ['مبيعات رضا هاد الشهر', 'مبيعات [C1] هاد الشهر'], ['صيفط ميساج لطه', 'صيفط ميساج ل[C3]'], ['صيفط ميساج لghita', 'صيفط ميساج ل[C4]']]) assert.equal(Z.question(t), code, t);
+  for (const t of ['عباية نور شحال باقي', 'عندي أمل نربح هاد الشهر', 'هادي مني أنا']) assert.equal(Z.question(t), t);
   assert.equal(N.question('بيع عباية نور البارح'), 'بيع عباية نور البارح', 'un article n’est personne');
 });
 await test('le masque et les phrases, à part', async () => {
