@@ -16,9 +16,21 @@
  * waiting for every tab to close; it does NOT force a reload, so a caisse sale in
  * progress is never interrupted · fresh assets are simply served on the next load. */
 'use strict';
-var CACHE = 'kiwi-app-v715';
+var CACHE = 'kiwi-app-v716';
 var SHELL = [
-  '/assets/caisse/till-lock.js?v=3',
+  '/assets/qrcode.js?v=3',
+  '/assets/fonts/plex-arabic-700.css?v=4',
+  '/assets/employee-pwa.js?v=7',
+  '/assets/kds-reminder.js?v=4',
+  '/assets/cuisine-courses.js?v=2',
+  '/assets/caisse-pairs.js?v=5',
+  '/assets/caisse-menu-availability.js?v=15',
+  '/assets/procurement.js?v=11',
+  '/assets/inventory-consumption.js?v=32',
+  '/assets/image-proof.js?v=3',
+  '/assets/vertical-state.js?v=16',
+  '/assets/kiwi-select.css?v=4',
+  '/assets/caisse/till-lock.js?v=4',
   '/assets/caisse/blind-count.js?v=2',
   '/assets/stock/orders.js?v=4',
   '/assets/stock/loss-form.js?v=6',
@@ -228,7 +240,7 @@ var SHELL = [
   '/assets/caisse-kitchen.js?v=97',
   '/assets/caisse/receipts.js?v=13',
   '/assets/caisse/closing.js?v=8',
-  '/assets/caisse/delivery.js?v=35', '/assets/caisse/counter-flow.js?v=15', '/assets/kds-pair.js?v=4', '/assets/caisse/courses.js?v=8', '/assets/caisse/packs.js?v=1', '/assets/caisse-takeaway-more.js?v=9', '/assets/kitchen-table-void.js?v=8', '/assets/caisse/paid-stay.js?v=9', '/assets/caisse-cash-recovery.js?v=1', '/assets/caisse-cash-refund.js?v=4',
+  '/assets/caisse/delivery.js?v=35', '/assets/caisse/counter-flow.js?v=15', '/assets/kds-pair.js?v=5', '/assets/caisse/courses.js?v=8', '/assets/caisse/packs.js?v=1', '/assets/caisse-takeaway-more.js?v=9', '/assets/kitchen-table-void.js?v=8', '/assets/caisse/paid-stay.js?v=9', '/assets/caisse-cash-recovery.js?v=1', '/assets/caisse-cash-refund.js?v=4',
   '/assets/caisse/workflows-loader.js?v=6',
   '/assets/caisse/dish-words.js?v=1',
   '/assets/caisse/catalogue.js?v=69',
@@ -465,7 +477,7 @@ var SHELL = [
   '/assets/prep-forecast.js?v=2',
   '/assets/merchant-health.js?v=6',
   '/assets/merchant-health.css?v=5',
-  '/assets/dashboard-pwa.js?v=665',
+  '/assets/dashboard-pwa.js?v=666',
   '/assets/dashboard-native.js?v=5',
   '/assets/pwa-update.js?v=369',
   '/assets/caisse-skin.css?v=12',
@@ -474,7 +486,7 @@ var SHELL = [
   '/assets/caisse/menu-pills.css?v=2',
   '/assets/pos-mobile.css?v=20',
   '/assets/caisse-motion.js?v=9',
-  '/assets/caisse-pwa.js?v=692',
+  '/assets/caisse-pwa.js?v=693',
   '/assets/vendor/dexie.min.js?v=1',
   '/assets/offline-db.js?v=15',
   '/assets/platform-kernel.js?v=7',
@@ -619,7 +631,7 @@ var SHELL = [
   '/assets/restaurant-recipes.js?v=36',
   '/assets/menu-option-stock.js?v=4',
   '/assets/restaurant-units.js?v=2',
-  '/assets/employee-live.js?v=702',
+  '/assets/employee-live.js?v=703',
   '/assets/serveur/my-commission.js?v=1',
   '/assets/employee-planning.js?v=39',
   '/assets/employee-trade-shell.css?v=4',
@@ -753,7 +765,7 @@ var SHELL = [
   '/assets/pos-boutique/avoir-edit.js?v=3',
   '/assets/pos-boutique/gift-card.js?v=5',
   '/assets/wallet-link.js?v=1',
-  '/assets/wallet-till.js?v=7',
+  '/assets/wallet-till.js?v=8',
   '/assets/wallet-dashboard.js?v=17',
   '/assets/loyalty-performance.js?v=1',
   '/assets/pos-boutique/till-clock.js?v=2',
@@ -831,7 +843,7 @@ var SHELL = [
   '/assets/refund-split.js?v=2',
   '/assets/pos-maison/inventory.js?v=337',
   '/assets/pos-maison.js?v=427',
-  '/assets/caisse-pairing.js?v=100',
+  '/assets/caisse-pairing.js?v=101',
   '/assets/caisse-doctor.js?v=3',
   /* Réimprimer un ticket. Dans la coquille hors-ligne parce que c'est un geste
      de panne : le rouleau bourre, le réseau est tombé, et c'est précisément là
@@ -877,6 +889,7 @@ var SHELL = [
  * till-auto-update.js). Un fichier sans empreinte connue garde l'ancien
  * comportement. */
 var INSTALL_WAIT = [2000, 5000, 10000, 20000, 30000];   // ~67 s au plus, seulement pour un fichier faux
+var PAGE_WAIT = 4000;                                   // ouvrir la caisse, la cuisine ou la page serveur : internet a 4 s
 var FETCH_WAIT = [800, 2500];                           // en cours d'utilisation : ~3 s au plus
 function sumFor(url) {
   var m = /[?&]v=([0-9]+)/.exec(url.search);
@@ -920,6 +933,13 @@ function fetchSure(req, want, delays) {
   }
   return attempt(0);
 }
+/* Une page vient de s'ouvrir sur sa copie parce qu'internet ne répond plus. Un fichier absent de la copie retiendrait
+   toute la page : pendant une minute, il a PAGE_WAIT pour arriver, puis la page continue sans lui. */
+var deadAt = 0;
+function inTime(p) {
+  if (Date.now() - deadAt > 60000) return p;
+  return Promise.race([p, wait(PAGE_WAIT).then(function () { throw new TypeError('offline'); })]);
+}
 function keep(req, res) {
   return caches.open(CACHE).then(function (c) { return c.put(req, res); }).catch(function () {});
 }
@@ -930,9 +950,24 @@ function keep(req, res) {
 function drop(res) {
   if (res && res.body && !res.bodyUsed) res.body.cancel().catch(function () {});
 }
+/* Une tablette pas encore appairée reçoit 401 sur la caisse et la cuisine ; la même page, à l'adresse d'appairage, est
+   ouverte à tous. Sans cela l'installation se terminait sans aucune copie de la caisse. */
+function fetchPage(u) {
+  return fetch(u).then(function (res) {
+    if (res.status !== 401 || !/^\/kiwi-(caisse|cuisine)\.html$/.test(u)) return res;
+    drop(res);
+    return fetch(u + '?pair=1');
+  });
+}
 function precacheOne(c, u) {
   var want = sumFor(new URL(u, self.location.origin));
-  if (!want) return fetch(u).then(function (res) { return res.ok ? c.put(u, res) : drop(res); }).catch(function () { /* skip missing */ });
+  if (!want) return fetchPage(u).then(function (res) {
+    if (!res.ok) return drop(res);
+    /* Cloudflare Pages répond à « /kiwi-caisse.html » par un 308 vers « /kiwi-caisse ». La réponse suivie porte la marque
+       « redirigée », et un navigateur refuse d'ouvrir une page avec (ERR_FAILED) : la copie était là, et la caisse rouverte
+       sans internet montrait « Ce site est inaccessible » (Sweet Browse, 28 et 29 déc. 2026). On range une réponse neuve. */
+    return res.redirected ? plain(res).then(function (own) { return c.put(u, own); }) : c.put(u, res);
+  }).catch(function () { /* skip missing */ });
   /* Une version neuve ne retélécharge que ce qui a changé : la génération d'avant est encore là
      pendant l'installation, et un fichier dont les octets donnent l'empreinte attendue passe d'un
      cache à l'autre. (Chaque mise à jour refaisait descendre les ~360 fichiers sur chaque appareil.) */
@@ -1040,40 +1075,52 @@ self.addEventListener('fetch', function (e) {
   }
 
   if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req).then(function (res) { return put(req, res); }).catch(function () {
-        return caches.match(req).then(function (hit) {
-          if (hit) return hit;
-          /* Le repli doit rendre LA MÊME application, pas une autre. Un écran
-             cuisine hors ligne qui se rouvre sur le tableau de bord du patron
-             n'est pas un repli, c'est une panne déguisée · et sur une tablette
-             murale sans clavier, personne ne s'en sortira. */
-          var p = url.pathname;
-          if (p.indexOf('/kiwi-cuisine') === 0) return caches.match('/kiwi-cuisine.html');
-          if (p.indexOf('/kiwi-caisse') === 0) return caches.match('/kiwi-caisse.html');
-          if (p.indexOf('/kiwi-serveur') === 0) return caches.match('/kiwi-serveur');
-          /* La page publique de réservation. Elle n'est pas « une page de
-             l'application » : elle est ouverte par une cliente, et le repli
-             lui servait la coquille du tableau de bord du PATRON — un écran
-             d'authentification qu'elle ne peut ni comprendre ni franchir. */
-          if (p.indexOf('/booking') === 0) {
-            return caches.match('/booking.html').then(function (page) {
-              return page || offlineNotice(url);
-            });
-          }
-          /* Et le repli par défaut cesse d'être le tableau de bord pour
-             N'IMPORTE QUELLE adresse. Une page publique inconnue, hors ligne,
-             doit dire qu'elle est hors ligne — pas ouvrir la porte de service
-             du commerçant devant un visiteur. */
-          if (p === '/' || p.indexOf('/dashboard') === 0 || p.indexOf('/app') === 0) {
-            return caches.match('/dashboard.html').then(function (page) {
-              return page || offlineNotice(url);
-            });
-          }
-          return caches.match(req).then(function (page) { return page || offlineNotice(url); });
-        });
-      })
-    );
+    var p = url.pathname;
+    /* La copie de CETTE page, ou rien. */
+    var saved = function () {
+      return caches.match(req).then(function (hit) {
+        if (hit) return hit;
+        /* Le repli doit rendre LA MÊME application, pas une autre. Un écran
+           cuisine hors ligne qui se rouvre sur le tableau de bord du patron
+           n'est pas un repli, c'est une panne déguisée · et sur une tablette
+           murale sans clavier, personne ne s'en sortira. */
+        if (p.indexOf('/kiwi-cuisine') === 0) return caches.match('/kiwi-cuisine.html');
+        if (p.indexOf('/kiwi-caisse') === 0) return caches.match('/kiwi-caisse.html');
+        if (p.indexOf('/kiwi-serveur') === 0) return caches.match('/kiwi-serveur');
+        /* La page publique de réservation. Elle n'est pas « une page de
+           l'application » : elle est ouverte par une cliente, et le repli
+           lui servait la coquille du tableau de bord du PATRON — un écran
+           d'authentification qu'elle ne peut ni comprendre ni franchir. */
+        if (p.indexOf('/booking') === 0) return caches.match('/booking.html');
+        /* Et le repli par défaut cesse d'être le tableau de bord pour
+           N'IMPORTE QUELLE adresse. Une page publique inconnue, hors ligne,
+           doit dire qu'elle est hors ligne — pas ouvrir la porte de service
+           du commerçant devant un visiteur. */
+        if (p === '/' || p.indexOf('/dashboard') === 0 || p.indexOf('/app') === 0) return caches.match('/dashboard.html');
+        return undefined;
+      });
+    };
+    var service = /^\/kiwi-(caisse|cuisine|serveur)/.test(p);
+    e.respondWith(new Promise(function (resolve) {
+      var shown = false;
+      function show(res) { if (res && !shown) { shown = true; resolve(res); } }
+      fetch(req).then(function (res) {
+        put(req, res);
+        if (shown) return drop(res);   // arrivée après la copie : rangée pour la prochaine fois
+        /* Le serveur est en panne (5xx) : pour une caisse, la copie vaut mieux qu'une page d'attente. Un refus (401) reste un refus. */
+        if (service && res.status >= 500) return saved().then(function (page) { if (page) drop(res); show(page || res); }, function () { show(res); });
+        show(res);
+      }).catch(function () {
+        return saved().then(function (page) { show(page || offlineNotice(url)); }, function () { show(offlineNotice(url)); });
+      });
+      /* Le Wi-Fi est là, internet est mort : la demande ne tombe pas, elle ne revient jamais, et la caisse restait blanche
+         tant que la panne durait. Les écrans du service n'attendent que PAGE_WAIT, puis s'ouvrent sur leur copie. Les autres
+         pages gardent le réseau seul : une page de compte se lit en direct. */
+      if (service) wait(PAGE_WAIT).then(function () { return shown ? null : saved(); }).then(function (page) {
+        if (page && !shown) deadAt = Date.now();
+        show(page);
+      }, function () {});
+    }));
     return;
   }
 
@@ -1096,12 +1143,12 @@ self.addEventListener('fetch', function (e) {
   var want = stamped ? sumFor(url) : null;
   var answer = caches.match(req).then(function (hit) {
     if (hit && stamped) return hit;
-    if (want) return fetchSure(req, want, FETCH_WAIT).then(function (r) {
+    if (want) return inTime(fetchSure(req, want, FETCH_WAIT)).then(function (r) {
       if (r.ok) keep(req, r.res.clone());
       return r.res;   // faux après les essais : servi pour cette fois, jamais gardé
     }, function () { return hit; });
     var net = fetch(req).then(function (res) { put(req, res); if (hit) drop(res); return res; }).catch(function () { return hit; });
-    return hit || net;
+    return hit || inTime(net);
   });
   // L'événement reste ouvert jusqu'à la réponse. Sans cela, au rechargement du
   // tableau de bord (~260 scripts servis d'un coup depuis le cache), Chrome
@@ -1115,7 +1162,19 @@ self.addEventListener('fetch', function (e) {
 
 /* SUMS:begin · généré par tools/bump-stamp.js depuis tools/asset-stamps.json, ne pas éditer à la main */
 var SUMS = {
-  "assets/caisse/till-lock.js": "3 7df56894ee6344db",
+  "assets/qrcode.js": "3 afef51e355342e0e",
+  "assets/fonts/plex-arabic-700.css": "4 ad2d220057b06190",
+  "assets/employee-pwa.js": "7 46a70d543488e721",
+  "assets/kds-reminder.js": "4 ffa53b971a2d0346",
+  "assets/cuisine-courses.js": "2 1f0f711b328b2cce",
+  "assets/caisse-pairs.js": "5 2b16f407897e2e9e",
+  "assets/caisse-menu-availability.js": "15 eb0f5e0500201a1e",
+  "assets/procurement.js": "11 813031400c9cf205",
+  "assets/inventory-consumption.js": "32 2ee427df3fd5fd4b",
+  "assets/image-proof.js": "3 e9876fe9bc352dcb",
+  "assets/vertical-state.js": "16 684cbd669a2a457b",
+  "assets/kiwi-select.css": "4 82aa2acf017f2881",
+  "assets/caisse/till-lock.js": "4 316acb4ffb08b23d",
   "assets/caisse/blind-count.js": "2 8f0f1ee347082c0a",
   "assets/stock/orders.js": "4 8e092da1534f2ffd",
   "assets/stock/loss-form.js": "6 d486449bcb943fd9",
@@ -1332,7 +1391,7 @@ var SUMS = {
   "assets/caisse/closing.js": "8 dac07e1cc5514235",
   "assets/caisse/delivery.js": "35 75a1ba53ffca0100",
   "assets/caisse/counter-flow.js": "15 ff670a5a0eaf1081",
-  "assets/kds-pair.js": "4 aecbca5ad4aff67d",
+  "assets/kds-pair.js": "5 bb5fdd5734679991",
   "assets/caisse/courses.js": "8 4ff162e75e2a0bcf",
   "assets/caisse/packs.js": "1 735dbbe6a1bd2c36",
   "assets/caisse-takeaway-more.js": "9 bd51f5369596f62a",
@@ -1557,7 +1616,7 @@ var SUMS = {
   "assets/prep-forecast.js": "2 3b22505619fca12c",
   "assets/merchant-health.js": "6 2309729ecdbb3eae",
   "assets/merchant-health.css": "5 9f00058a9dddf78f",
-  "assets/dashboard-pwa.js": "665 823ed10011e68537",
+  "assets/dashboard-pwa.js": "666 e896b66b93e3ed1c",
   "assets/dashboard-native.js": "5 52cdd8ad3877070e",
   "assets/pwa-update.js": "369 562c7104b54fb48a",
   "assets/caisse-skin.css": "12 a6298238843f7298",
@@ -1565,7 +1624,7 @@ var SUMS = {
   "assets/caisse/menu-pills.css": "2 6fcbea938a34ec02",
   "assets/pos-mobile.css": "20 5052aa0cb5ea1863",
   "assets/caisse-motion.js": "9 bc4e39b2ec83412d",
-  "assets/caisse-pwa.js": "692 92990abfa1dc97b6",
+  "assets/caisse-pwa.js": "693 a399733a10bc81e5",
   "assets/vendor/dexie.min.js": "1 2694f0f0758f6871",
   "assets/offline-db.js": "15 3455560cb7ec77b7",
   "assets/platform-kernel.js": "7 6cd6f61c374d9efd",
@@ -1684,7 +1743,7 @@ var SUMS = {
   "assets/restaurant-recipes.js": "36 bac4471adee44aea",
   "assets/menu-option-stock.js": "4 6501135912e67931",
   "assets/restaurant-units.js": "2 03a4739910a8c154",
-  "assets/employee-live.js": "702 366ab5e5f9df44e4",
+  "assets/employee-live.js": "703 6c99a11ee7b9f260",
   "assets/serveur/my-commission.js": "1 d8e9cb7fea38589b",
   "assets/employee-planning.js": "39 e1b72ae2e8a598aa",
   "assets/employee-trade-shell.css": "4 6bd542196b531d17",
@@ -1803,7 +1862,7 @@ var SUMS = {
   "assets/pos-boutique/avoir-edit.js": "3 af87d450e4d4ee9d",
   "assets/pos-boutique/gift-card.js": "5 bf3c7940a002d367",
   "assets/wallet-link.js": "1 e1852673a2c8ac31",
-  "assets/wallet-till.js": "7 1c1ed3d83794ebb1",
+  "assets/wallet-till.js": "8 31f54f49eb767c70",
   "assets/wallet-dashboard.js": "17 9de6a4276b2ae16a",
   "assets/loyalty-performance.js": "1 9c7c60768a223206",
   "assets/pos-boutique/till-clock.js": "2 49703036f82b6427",
@@ -1880,7 +1939,7 @@ var SUMS = {
   "assets/refund-split.js": "2 422d6def67a58025",
   "assets/pos-maison/inventory.js": "337 4c5595e87afdb839",
   "assets/pos-maison.js": "427 c6467d4971238846",
-  "assets/caisse-pairing.js": "100 60be40babb414207",
+  "assets/caisse-pairing.js": "101 2e87818e3bf75751",
   "assets/caisse-doctor.js": "3 7a0f2fc17092e0fd",
   "assets/pos-reprint.js": "41 f0d1cf2e696039ff",
   "assets/pressing-caisse.js": "145 449cd96a89045752",

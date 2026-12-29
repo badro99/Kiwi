@@ -18,8 +18,10 @@
  *
  * On compare des HEURES, on ne compte pas des tics : un iPad en veille gèle les
  * minuteurs, donc le retour à l'écran juge aussi (comme assets/idle-lock.js).
- * Jamais sans pouvoir rouvrir : hors ligne, la caisse ne se couvre que si le
- * code de la personne en poste est connu de l'appareil.
+ * Jamais sans pouvoir rouvrir : la caisse ne se couvre que si le code de la
+ * personne en poste est connu de l'appareil, même quand tout a l'air en ligne.
+ * Un Wi-Fi sans internet derrière se dit « en ligne » (Sweet Browse, 28 déc.
+ * 2026) : la caisse se couvrait, puis aucun code ne passait.
  *
  * Script classique de la liste data-caisse-script (kiwi-caisse.html), lu par
  * till-frame.js après `typeof … === 'function'`. Le code est jugé par
@@ -43,7 +45,7 @@
       if (s.covered) return 'covered';
       if (!s.open) return 'not-open';          // pavé, ouverture du service ou écran cuisine à l'écran
       if (!s.staff) return 'nobody';           // magasin sans code, ou vue support
-      if (!s.canReopen) return 'no-way-back';  // hors ligne et code inconnu ici
+      if (!s.canReopen) return 'no-way-back';  // code inconnu ici : une coupure l'enfermerait
       return s.idleMs >= TILL_LOCK_MS ? 'lock' : 'recent';
     }
 
@@ -53,13 +55,12 @@
       const venue = door && door.pairedVenue ? door.pairedVenue() : null;
       let support = false, known = false;
       try { support = !!sessionStorage.getItem('kiwi:tillOperator:v1'); } catch (_) {}
-      const away = navigator.onLine === false || !!(door && door.lastRequestFailed && door.lastRequestFailed());
-      if (away && staff && door && door.offlineKnows) known = door.offlineKnows(staff.id);
+      if (staff && door && door.offlineKnows) known = door.offlineKnows(staff.id);
       return {
         on: tillLockOn(), covered: tillLockCovered,
         open: !!(venue && venue.merchant && window.KiwiTillPin && window.KiwiTillPin.lock && body.classList.contains('is-unlocked')
           && !body.classList.contains('is-kitchen') && !body.classList.contains('is-pos') && !tillLockPadShown()),
-        staff: !!(staff && !support), canReopen: !away || known, idleMs: Date.now() - tillLockLast,
+        staff: !!(staff && !support), canReopen: known, idleMs: Date.now() - tillLockLast,
       };
     }
     function tillLockPadShown() {
