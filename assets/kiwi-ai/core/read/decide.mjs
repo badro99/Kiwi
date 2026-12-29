@@ -100,6 +100,8 @@ const SURE = M('should|can i|can we|dois|devrais|faut|peux|pouvons|khas\\w*|n9de
 const TOHIM = M('nzid(?:ou|o|ha|hom)? (?:lih|liha|lihom|lou)|nzidou|nzidha|n3tih|n3tiha', 'نزيد (?:ليه|ليها|ليهم)|نزيدو|نزيدها|ازيده|ازيدها|نعطيه|نعطيها');
 const CANPAY = M('n9der(?:ou)? 3la|n9edr?ou? 3la', '(?:نقدر|نقدرو|اقدر) علي');
 
+/* La phrase parle-t-elle de chez qui on achète, ou à quel prix ? */
+export const supplying = (s) => SUPW.test(s) || PRICEW.test(s) || SWAPV.test(s.replace(/(?<![\u0621-\u064a])بدل(?![\u0621-\u064a])/g, ''));   // « بدل » seul : « au lieu de »
 const future = (p, today) => !p || /^(?:tomorrow|next_|rest_of_)/.test(p) || /^\d{4}-\d{2}-\d{2}$/.test(p) && p > today || /^\d{4}-\d{2}$/.test(p) && p > today.slice(0, 7);
 const jobIn = (s) => { const m = JOB.exec(s); if (!m) return undefined; const w = m[0].trim(); return /serba|سرباي|نادل/.test(w) ? 'serveur' : /طباخ/.test(w) ? 'cuisinier' : w; };
 /* « à 22 h », « m3a 10 », « jusqu'à minuit » : fermer « à 10 » veut dire dix heures du soir. */

@@ -17,7 +17,8 @@ export function verdict(d) {
   if (!d || typeof d !== 'object') return null;
   const amount = within(d.amount, 1, 1e7), pct = within(d.percent, 1, 99), item = text(d.item), who = text(d.who), act = String(d.do || '').toLowerCase(), hour = within(d.hour, 0, 24), stop = /^(?:stop|cut|leave|close)$/.test(act);
   const one = (name, args, focus = null, about) => ({ calls: [{ name, args: tidy(args) }], focus, decided: true, ...(about == null ? {} : { about: typeof about === 'object' ? tidy(about) : about }) });
-  switch (String(d.about || '')) {
+  /* « raise » d'un plat : son prix, pas une paie */
+  switch (d.about === 'raise' && item && !who && d.all !== true ? 'prices_up' : String(d.about || '')) {
     case 'ads': return one('profit', MONTH, 'marketing', { kind: stop ? 'cut' : /^(?:keep|check)$/.test(act) ? 'work' : 'raise', amount });
     case 'delivery_app': { const channel = APP.test(String(d.app || '').toLowerCase()) ? String(d.app).toLowerCase() : 'delivery'; return { calls: [{ name: 'sales', args: { ...MONTH, channel } }, { name: 'profit', args: { ...MONTH } }], focus: 'delivery_decide', focuses: ['delivery_decide', 'commission'], whole: true, decided: true, about: tidy({ kind: stop ? 'stop' : act === 'start' ? 'start' : 'worth', channel, pct }) }; }
     case 'raise': return one('profit', MONTH, 'raise_pay', { amount: within(amount, 20, 20000), pct, who: d.all === true ? undefined : who, all: d.all === true, bonus: act === 'bonus' });

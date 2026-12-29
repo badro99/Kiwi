@@ -50,6 +50,10 @@ const HEARD = [
   ['should i cut the price of the lobster', '{"tool":"decide","args":{"about":"prices_down","item":"lobster"}}', null],   // un plat que la boutique n'a pas : le grand modèle
   ['would a free coffee with breakfast bring in enough extra sales?', '{"tool":"think"}', null],
   ['nboosté reel dyal burger wla nkheli reach naturel ?', '{"tool":"decide","args":{"about":"ads","amount":300}}', 'profit ·marketing {"kind":"raise"}'],   // 300 n'est pas dans la phrase
+  ['Le loyer bouffe 20% du chiffre c’est trop pour un café à Maarif ?', '{"tool":"decide","args":{"about":"save"}}', 'profit ·cost_high {"cost":"rent"}'],
+  ['الموز يفسد بسرعة عندنا هل أطلب نصف الكمية كل يومين بدل طلبية الأسبوع؟', '{"tool":"decide","args":{"about":"supplier"}}', null],   // une quantité, pas un fournisseur
+  ['هل أترك المخبزة التي نتعامل معها وأشتري الخبز من الفرن المجاور بسعر أقل؟', '{"tool":"decide","args":{"about":"supplier"}}', 'supplier_prices ·change_supplier {}'],
+  ['ثمن البيض زاد مرتين هل أرفع سعر الفطور درهمين', '{"tool":"think","args":{"about":"raise","item":"breakfast","amount":2}}', null],   // un prix, pas une paie
   ['my cook wants more money, can we manage', '{"tool":"decide","args":{"about":"raise","who":"Karim"}}', 'profit ·raise_pay {}'],   // Karim non plus
 ];
 await test('l’IA choisit le sujet, jamais un chiffre ni un nom que la phrase ne dit pas', async () => {

@@ -9,6 +9,7 @@
  *   mend(V, …)             ce que la phrase dit et que l'IA a laissé tomber : une date, un nom, un mot précis (mend.mjs)
  *   settle(U, R, W, prev)  → U avec la lecture retenue, et `by` : 'rules', 'ai', ou 'both' quand les deux disent la même chose */
 import { match } from '../match.mjs';
+import { supplying } from './decide.mjs';
 import { mend, NOWISH, WEEK } from './mend.mjs';
 import { norm } from './norm.mjs';
 import { tokens } from './names.mjs';
@@ -91,8 +92,9 @@ export function settle(U, R0, W, prev = null) {
     if (U.sure && (U.reply || U.strong && !U.decided)) return { ...U, by: 'rules' };
     if ((U.decided || U.guessed) && (U.focus || null) === (R.focus || null) && U.calls.length === R.calls.length && U.calls[0].name === R.calls[0].name) return { ...U, sure: true, conf: 0.93, by: 'both' };
     /* « un tiers des ventes en salaires, c'est normal ? » : les règles ont vu quel poste, l'IA seulement l'inquiétude */
-    if (U.guessed && R.focus === 'losing') return { ...U, sure: true, conf: 0.9, by: 'both' };
-    const D = accept(R, U, W); if (!D) return { ...U, sure: false, deep: true, by: 'ai' };
+    if (U.guessed && /^(?:losing|save)$/.test(R.focus || '')) return { ...U, sure: true, conf: 0.9, by: 'both' };
+    /* « je commande la moitié tous les deux jours ? » : une quantité, pas un fournisseur */
+    const D = R.focus === 'change_supplier' && !supplying((U.saw || {}).said || '') ? null : accept(R, U, W); if (!D) return { ...U, sure: false, deep: true, by: 'ai' };
     return { text: U.text, lang: U.lang, saw: U.saw, ...D, sure: true, conf: 0.9, by: 'ai' };
   }
   /* « et sans le matériel ? » : aucune recherche ne sait enlever ; le grand modèle, si */
