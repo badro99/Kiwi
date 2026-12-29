@@ -2035,7 +2035,7 @@ section('Whole-project regressions');
     'native-premium-feel-test.mjs',
     'native-pass3-gates-test.mjs',
     'native-pass3-locale-test.mjs',
-    'native-pass4-test.mjs',
+    'native-pass4-test.mjs', 'demo-days-test.mjs',
     'native-pass5-test.mjs',
     'native-pass7-test.mjs',
     /* Haptiques (design 2027, §15) : le module KiwiHaptics, le plugin

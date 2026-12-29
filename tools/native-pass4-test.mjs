@@ -31,7 +31,6 @@ const serveur = serveurTestSource(read('kiwi-serveur.html'));
 const printQueue = read('assets/kitchen-print-queue.js');
 const account = read('assets/account.js');
 const vexel = readStylesheet('assets/design-vexel.css');
-const demoClock = read('assets/demoClock.js');
 const dateRange = read('assets/dateRange.js');
 const support = read('support.html');
 
@@ -85,7 +84,7 @@ ok(!/kiwi:toast/.test(runtime), 'a toast never buzzes (design 2027, §15.6): the
 ok(/pin-dots[\s\S]{0,200}shake[\s\S]{0,120}hapticFailed\('pin-wrong:/.test(runtime), 'a wrong Team code gives a Failed haptic through KiwiHaptics');
 
 // Demo numbers are not flat day to day
-ok(/Math\.imul\(seed \^ \(seed >>> 16\), 0x45d9f3b\)/.test(demoClock), 'demo days vary, so "vs yesterday" is never a flat 0 %');
+// demo days vary: tools/demo-days-test.mjs runs them.
 ok(/pct\(/.test(dateRange), 'demo KPI deltas come from the previous window');
 
 // French sweep: every till toast key carries both English and Arabic

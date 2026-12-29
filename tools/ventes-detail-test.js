@@ -21,7 +21,7 @@ const checks = [
   // 716a3f15: a ticket paid two ways is listed under each method it was paid by.
   ['daySales.filter((s) => salesMethodHit(s, selectedMethods))', 'sale rows are filtered by payment type'],
   ['salesMethodKeys(s).some((k) => chosen.includes(k))', 'a split ticket matches every method of its parts'],
-  ['financialWindow.reduce(', 'the cash summary uses the payment-filtered rows independently of activity type'],
+  ['sums(financialWindow, selectedMethods)', 'the cash summary uses the payment-filtered rows independently of activity type'],
   ['String(s.ref || s.label || \'\')', 'each sale resolves its caisse/order reference'],
   ["origin === 'employee'", 'employee-origin sales are labelled separately'],
   ["origin === 'orderpro'", 'OrderPro-origin sales are labelled separately'],

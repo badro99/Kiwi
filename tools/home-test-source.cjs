@@ -23,6 +23,8 @@ function live() { return metadata().parts.map(p => read(p.file)).join('\n') + '\
 /* 24 déc. 2026 · le jour de chaque vente, sans relire le fuseau et l'heure de bascule à chacune
  * (home-sale-days-test.mjs) : [maintenant, à la découpe]. */
 const SINCE = [
+  /* 29 déc. 2026 · une page du ciel peut demander un jour précis (la cloche, la recherche). */
+  [`getDateRange, setDateRange, commitCustomRange, subscribe, tickLiveRevenue,`, `getDateRange, setDateRange, subscribe, tickLiveRevenue,`],
   /* 29 déc. 2026 · la photo du plat suit le ticket de la démo. */
   [`items:sale.lines.map(line => ({n:line.name, name:line.name, q:line.qty, qty:line.qty, p:line.price, price:line.price, total:line.total, photo:line.photo})),`, `items:sale.lines.map(line => ({n:line.name, name:line.name, q:line.qty, qty:line.qty, p:line.price, price:line.price, total:line.total})),`],
   /* 29 déc. 2026 · les tickets de la démo : une livraison n'a pas de table, un chèque se dit chèque. */
@@ -162,9 +164,11 @@ function fanOut(id) {
    "        const rows = prods.map((p) => { const stock = cat.productStock(p.id); return { id: p.id, name: p.name, stock, threshold: __state.LOW_STOCK_SEUIL, cover: daysOfCover(stock, sold.get(String(p.id)) || 0, 14) }; })\n          .filter((r) => r.stock <= __state.LOW_STOCK_SEUIL).sort((a, b) => a.stock - b.stock).slice(0, 5);\n        return { rows, tracked: prods.length, configured: prods.length, source: 'boutique' };\n"],
 ];
 function normalize(text) {
-  /* Le fichier d'avant la découpe n'avait pas __state (core-split-test.mjs) : les deux écritures. */
-  const plain = (code) => code.replaceAll('__state.', '');
-  for (const [now, then] of SINCE) text = text.replace(now, () => then).replace(plain(now), () => plain(then));
+  /* Le fichier d'avant la découpe n'avait pas __state (core-split-test.mjs) : les deux écritures se lisent, et
+     le fichier entier rend celle d'avant. */
+  const whole = text.includes('window.KiwiDateRange = {'), plain = (code) => code.replaceAll('__state.', '');
+  const either = (code, gone) => new RegExp((whole && gone && code.endsWith('\n\n') ? '\\n?' : '') + code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll('__state\\.', '(?:__state\\.)?').replace(/\n\n$/, '\n\n?'));
+  for (const [now, then] of SINCE) text = text.replace(either(now, !then), () => (whole ? plain(then) : then));
   return text.replace(/try \{ return c \? c\.derive\(data, ctx\) : \(data\[k\] \|\| null\); \}\n      catch \(_\) \{ return \{text: '·', unit: '', delta: null\}; \}/g, 'return c ? c.derive(data, ctx) : (data[k] || null);')
     .replaceAll(".catch(() => { e.data = null; e.error = 'unavailable'; e.changed = true; })", ".catch(() => { if (!e.data) { e.error = 'unavailable'; e.changed = true; } })")
     /* 23 déc. 2026 · un seul compte à la fois sur un chiffre (dark-startup-browser-test.mjs). */
