@@ -124,7 +124,7 @@ async function pad(reply, { online = true } = {}) {
     window: {}, navigator: { onLine: online }, toasts, staff, pinBuf: '4821', pinSubmitting: false,
     lastVerify: { status: 0, wait: 0, offline: false }, lastFailed: false, Object, Number, Math, String, JSON, Promise,
     activeVenue: () => ({ merchant: 'cafe-banc' }), document: { getElementById: () => null }, setTimeout,
-    toast: (m) => toasts.push(m), renderPinDots() {}, setStaff: (w) => staff.push(w), bootVertical() {}, firstNameOf: (n) => String(n).split(' ')[0],
+    toast: (m) => toasts.push(m), renderPinDots() {}, setStaff: (w) => staff.push(w), askStaff: Object.assign(() => {}, { n: 3 }), bootVertical() {}, firstNameOf: (n) => String(n).split(' ')[0],
     offlineBudget: { check: () => false }, verifyOfflinePin: async () => null, offlinePinRows() {}, rememberOfflinePin() {},
     fetchDeadline: async () => { if (reply === 'network') throw new TypeError('Failed to fetch');
       return { status: reply.status, ok: reply.status >= 200 && reply.status < 300,
@@ -133,7 +133,7 @@ async function pad(reply, { online = true } = {}) {
   vm.runInContext(fromLive(pad_, 'verifyCode') + '\n' + fromLive(pad_, 'submitPin'), ctx);
   ctx.submitPin();
   for (let i = 0; i < 8; i++) await new Promise((r) => setImmediate(r));
-  return { toasts, staff, last: ctx.lastVerify };
+  return { toasts, staff, last: ctx.lastVerify, gate: ctx.askStaff };
 }
 const pad_ = padSource;
 await okAsync('the pad remembers a 429 and its wait, and says so instead of « Code incorrect »', async () => {
@@ -153,6 +153,7 @@ await okAsync('a lockout never counts as an approval (manager codes still fail c
   assert.equal(r.staff.length, 0, 'no shift opens on a 429');
   const yes = await pad({ status: 200, body: { ok: true, staff: { id: 's1', name: 'Hind', role: 'manager' } } });
   assert.equal(yes.staff.length, 1, 'the same body on a 200 does open it (the harness is live)');
+  assert.deepEqual([yes.gate.open, yes.gate.online], [3, true], 'the server judged this code: the pad does not ask for it again'); assert.equal(r.gate.open, undefined);
 });
 
 console.log('dashboard lock · run');

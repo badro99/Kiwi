@@ -56,7 +56,7 @@ export async function change(shop, a = {}, lang = 'fr') {
   if (a.kind === 'reminder' || a.kind === 'note') return remember(shop, a, lang);
   let why = null; if (a.ingredient && a.kind === 'price') { const k = await keepMargin(shop, a); a = { kind: 'price', items: k.items }; why = k.why; }
   /* « −30 % sur ce qui ne se vend pas » : les articles qui dorment, ceux de la fiche « Ce qui dort ». */
-  if (aimsAsleep(a)) { const L = ((await stock(shop, { what: 'dead' }, lang)).facts || {}).sleeping || []; if (!L.length) throw new Ask('nothing-asleep'); a = { ...a, items: L.map((x) => x.item) }; }
+  if (aimsAsleep(a)) { const L = (/** @type {any} */ ((await stock(shop, { what: 'dead' }, lang)).facts) || {}).sleeping || []; if (!L.length) throw new Ask('nothing-asleep'); a = { ...a, items: L.map((x) => x.item) }; }
   const T = aimed(await goods(shop, a.kind === 'show'), a), whole = { ...(typeof T.whole === 'string' ? { category: T.whole } : {}), ...(why ? { because: why } : {}) };
   if (T.loose && a.new_price != null) throw new Ask('several-items-match', { which_one: T.picked.slice(0, 8).map((x) => ({ name: x.name, price: x.price })) });
   if (T.picked.length > MOST) throw new Ask('too-many-items', { items: T.picked.length, categories: shelvesOf(T.picked) });

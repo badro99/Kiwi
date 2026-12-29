@@ -34,9 +34,9 @@ const COUNT = { deux: 2, trois: 3, quatre: 4, cinq: 5, two: 2, three: 3, four: 4
 export const howMany = (said) => { const m = /^ ?(?:et |and |w |o |و ?)?(?:pour |for |si j en (?:prends|embauche) |l )?(\d{1,2}|[a-z0-9]+|[\u0621-\u064a]+)(?: (?:personnes?|people|serveurs?|serveuses?|employes?|nas|ناس|اشخاص))? ?\??$/.exec(said.trim()); const n = m && (COUNT[m[1]] || Number(m[1])); return n >= 2 && n <= 20 ? n : null; };
 const WEEKEND = /(?<![a-z])(?:le |les |f |fl ?|l)?week ?ends?(?![a-z])|(?:ال|ف)?ويكاند|نهايه الاسبوع/;
 
-export function mend(V, { R, U, W = {}, prev, today }) {
+export function mend(V, /** @type {any} */ { R, U, W = {}, prev, today }) {
   const k = V.calls[0], a = k.args = { ...k.args }, S = U.saw || {}, said = S.said || '', P = (S.periods || []).length === 1 ? S.periods[0] : null, raw = R.calls[0].args || {}, was = prev && prev.calls && prev.calls[prev.calls.length - 1], had = (was && was.args) || {}, held = (prev && prev.held) || {};
-  const plain = (/** @type {any} */ f) => { V.focus = f || null; delete V.about; };
+  const plain = (/** @type {any} */ f = null) => { V.focus = f || null; delete V.about; };
 
   /* Rien que la phrase ne dise pas (proof.mjs). « elle » n'est le nom de rien : la case se vide, et le vrai nom y revient plus bas. */
   if (V.focus && !proven(k.name, V.focus, said, (prev || {}).focus)) plain();

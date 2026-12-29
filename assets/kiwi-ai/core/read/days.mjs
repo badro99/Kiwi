@@ -28,10 +28,10 @@ export function namedDays(take, re, today, future, text) {
   const y = +today.slice(0, 4), side = (f) => { const now = f(y); return future ? (now >= today ? now : f(y + 1)) : now <= today ? now : f(y - 1); };
   /* « plus que le black friday », « kter mn black friday » : ce jour-là, pas depuis */
   const than = MORETHAN.test(` ${text} `);
-  for (const [f, r] of DAYS) take(re(`(${SINCE})?(?:${r})(?: (20\\d\\d))?`), (g, from0) => { const from = than ? undefined : from0; const n = /(20\d\d) ?$/.exec(g), d = n ? f(+n[1]) : from ? (f(y) <= today ? f(y) : f(y - 1)) : side(f); return { key: from && d < today ? `${d}..${today}` : d, named: true }; });
+  for (const [f, r] of /** @type {any} */ (DAYS)) take(re(`(${SINCE})?(?:${r})(?: (20\\d\\d))?`), (g, from0) => { const from = than ? undefined : from0; const n = /(20\d\d) ?$/.exec(g), d = n ? f(+n[1]) : from ? (f(y) <= today ? f(y) : f(y - 1)) : side(f); return { key: from && d < today ? `${d}..${today}` : d, named: true }; });
   /* « l'effet de l'été », « cet été je vais faire combien » : d'autres réponses s'en chargent, mois par mois. */
   if (future || EFFECT.test(` ${text} `) || HABIT.test(` ${text} `) && !NAMED.test(` ${text} `)) return;
-  for (const [m, r] of SEASONS) take(re(`((?:depuis|since|mn|men|mnd|من|منذ|مند) (?:le |the )?(?:debut (?:de |du )?|start of |beginning of |bdayt |بدايه )?)?(?:${r})(?: (20\\d\\d))?`), (g, from) => {
+  for (const [m, r] of /** @type {any} */ (SEASONS)) take(re(`((?:depuis|since|mn|men|mnd|من|منذ|مند) (?:le |the )?(?:debut (?:de |du )?|start of |beginning of |bdayt |بدايه )?)?(?:${r})(?: (20\\d\\d))?`), (g, from) => {
     const n = /(20\d\d) ?$/.exec(g), at = (yy) => [iso(yy, m, 1).slice(0, 7), iso(m === 12 ? yy + 1 : yy, (m + 1) % 12 + 1, 1).slice(0, 7)]; let yy = n ? +n[1] : y; if (!n && at(yy)[0] > today.slice(0, 7)) yy--;
     /* une saison en cours s'arrête aujourd'hui */
     const [a, b] = at(yy); return { key: `${a}..${b >= today.slice(0, 7) || from && !than ? today : b}`, season: true };

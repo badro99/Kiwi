@@ -23,7 +23,7 @@ export function inThose(r, c, prev) {
     if (day && month && k.name === 'sales' && !VERSUS.test(` ${c.s0} `) && !c.has('compare') && [a.period, a.compare].includes(day[0]) && (!a.compare || [a.period, a.compare].includes(month))) { const { compare, ...rest } = a; return { ...r, focus: r.focus === 'compare' ? null : r.focus, missed: undefined, sure: true, conf: Math.max(r.conf || 0, 0.9), calls: [{ ...k, args: { ...rest, period: `${month}:${day[1]}s`, ...(rest.by || rest.item ? {} : { by: 'day' }) } }] }; }
   }
   if (r && c && !r.reply && (r.calls || []).length === 1 && WIDE.test((r.calls[0].args || {}).period || '')) {
-    const day = PLURAL.find(([re]) => re.test(` ${c.s0} `)), k = r.calls[0]; if (day) return { ...r, calls: [{ ...k, args: { ...k.args, period: `${k.args.period}:${day[1]}s`, ...(k.name === 'sales' && !k.args.by && !k.args.item && !k.args.per ? { by: 'day' } : {}) } }] };
+    const day = /** @type {any} */ (PLURAL).find(([re]) => re.test(` ${c.s0} `)), k = r.calls[0]; if (day) return { ...r, calls: [{ ...k, args: { ...k.args, period: `${k.args.period}:${day[1]}s`, ...(k.name === 'sales' && !k.args.by && !k.args.item && !k.args.per ? { by: 'day' } : {}) } }] };
   }
   if (!r || !c || r.reply || !(r.calls || []).length || !r.calls.some((k) => DAYSOF.test((k.args || {}).period || ''))) return r;
   const said = wide(c.ps), L = prev && prev.calls && prev.calls[prev.calls.length - 1], held = !said && r.followUp !== false && L && r.calls.some((k) => k.name === L.name) && c.ps.every((x) => DAYSOF.test(x)) && !COUNTED.test(` ${c.s0} `) ? wide([(L.args || {}).period]) : null, base = said || held; if (!base) return r;

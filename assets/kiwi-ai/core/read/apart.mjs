@@ -58,7 +58,7 @@ export function apart(s, W) {
     const next = t.slice(m.index + m[0].length).trim().split(' ').filter(Boolean), got = next[0] === 'ما' && /^[نتي]/.test(next[1] || '') ? null : things(next, W); if (!got) { if (next.length && !NOLOSS.test(next[0])) { out.stuck = true; if (/^(?:tva|vat|tax(?:es?)?|(?:ال)?ضريبه)$/.test(next[0]) || /^(?:la|l|the)$/.test(next[0]) && /^(?:tva|vat)$/.test(next[1] || '')) out.vat = true; } continue; }
     for (const x of got.out) (x.off ? out.off : out.except).push(x.say); t = `${t.slice(0, m.index).trimEnd()} ${got.rest.join(' ')} `.replace(/^(?! )/, ' '); EXC.lastIndex = Math.max(0, m.index - 1);
   }
-  for (const [k, re] of [['over', OVER], ['under', UNDER]]) { const m = re.exec(t); if (m) { out[k] = +m[1]; t = `${t.slice(0, m.index)} ${t.slice(m.index + m[0].length)}`; } }
+  for (const [k, re] of /** @type {[string, RegExp][]} */ ([['over', OVER], ['under', UNDER]])) { const m = re.exec(t); if (m) { out[k] = +m[1]; t = `${t.slice(0, m.index)} ${t.slice(m.index + m[0].length)}`; } }
   return out.except.length || out.off.length || out.stuck || out.over != null || out.under != null ? { ...out, rest: t.replace(/\s+/g, ' ').trim() } : null;
 }
 const BILLS = M('factures?|bills?|invoices?|fatoura?t?|fawatir|lfatoura?t?|lfawatir|achats?|purchases?', '(?:ال)?(?:فاتوره|فواتير|فاتورات|مشتريات)'), NOTPAID = M('tva|vat|impay\\w*|(?:non|pas|not|ma) (?:encore |yet )?(?:pay|paid|regl|sold|khel)\\w*|unpaid|owe\\w*|dois|due|payer|regler|pay|client\\w*|customer\\w*|vente\\w*|sales?|ticket\\w*|khelle?s|nkhelle?s', '(?:ال)?(?:ضريب\\S*|زبون|زبناء|كليان|مبيعات)|نخلص|خاصني|علي');
@@ -91,7 +91,7 @@ export function hold(r, cut, prev, W) {
     if (/^(?:item|category)$/.test(a.by) && a.order !== 'none' && !cut.stuck && cut.over == null && cut.under == null) {
       for (const word of [...cut.off, ...cut.except]) {
         const group = findName(word, W.cats || [], norm, { weak: true }), it = findName(word, W.items || [], norm);
-        const names = group?.full ? group.names : a.by === 'item' && it?.names;
+        const names = /** @type {any} */ (group?.full ? group.names : a.by === 'item' && it?.names);
         if (!names?.length) return { ...r, sure: false, conf: 0.5 };
         for (const x of names) off.add(x);
       }

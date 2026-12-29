@@ -15,8 +15,8 @@ const tidy = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != 
 
 export function verdict(d) {
   if (!d || typeof d !== 'object') return null;
-  const amount = within(d.amount, 1, 1e7), pct = within(d.percent, 1, 99), item = text(d.item), who = text(d.who), act = String(d.do || '').toLowerCase(), hour = within(d.hour, 0, 24), stop = /^(?:stop|cut|leave|close)$/.test(act);
-  const one = (name, args, focus = null, about) => ({ calls: [{ name, args: tidy(args) }], focus, decided: true, ...(about == null ? {} : { about: typeof about === 'object' ? tidy(about) : about }) });
+  const amount = /** @type {any} */ (within(d.amount, 1, 1e7)), pct = within(d.percent, 1, 99), item = text(d.item), who = text(d.who), act = String(d.do || '').toLowerCase(), hour = within(d.hour, 0, 24), stop = /^(?:stop|cut|leave|close)$/.test(act);
+  const one = (name, args, /** @type {any} */ focus = null, /** @type {any} */ about = undefined) => ({ calls: [{ name, args: tidy(args) }], focus, decided: true, ...(about == null ? {} : { about: typeof about === 'object' ? tidy(about) : about }) });
   /* « raise » d'un plat : son prix, pas une paie */
   switch (d.about === 'raise' && item && !who && d.all !== true ? 'prices_up' : String(d.about || '')) {
     case 'ads': return one('profit', MONTH, 'marketing', { kind: stop ? 'cut' : /^(?:keep|check)$/.test(act) ? 'work' : 'raise', amount });

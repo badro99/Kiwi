@@ -32,7 +32,7 @@ export async function wages(shop, month) {
 }
 
 /* Les ventes sans la TVA, rayon par rayon : un plat à 10 % et une boisson à 20 % ne se divisent pas pareil. */
-export async function netSales(shop, from, to, only = null) {
+export async function netSales(shop, from, to, /** @type {any} */ only = null) {
   const vat = await vatOf(shop), on = (r) => !only || only.includes(r.day), L = group((await shop.lines({ from, to, by: 'cat', ...(only ? { time: true } : {}) })).filter(on)), T = (await shop.tickets({ from, to })).filter(on).reduce((t, r) => ({ pos: t.pos + r.pos, neg: t.neg + r.neg, n: t.n + (r.n || 0) }), { pos: 0, neg: 0, n: 0 }), ttc = net(T);
   const lineTtc = L.reduce((t, x) => t + x.net, 0) || 1, htShare = L.reduce((t, x) => t + vat.ht(x.net, x.k, to), 0) / lineTtc, sales = ttc * (L.length ? htShare : 1 / (1 + (vat.rate || 0) / 100));
   return { L, ttc, lineTtc, sales, tickets: T.n };
@@ -116,9 +116,9 @@ async function everything(shop, from, to, bills, skip = [], every = bills) {
 }
 /* Ce que la question écarte : « hors loyer et marchandises », « au-dessus de 1 000 ». `keys` : les cases entières, que l'équipe et les charges fixes quittent aussi. */
 async function leaving(shop, a, lang) {
-  const said = String(a.except || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 4), out = { names: [], keys: [], sized: a.over > 0 || a.under > 0, keep: (_) => true }; if (!said.length && !out.sized) return out;
+  const said = String(a.except || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 4), out = /** @type {any} */ ({ names: [], keys: [], sized: a.over > 0 || a.under > 0, keep: (_) => true }); if (!said.length && !out.sized) return out;
   const year = said.length ? await shop.spent(add(shop.today, -400), shop.today) : [], charges = said.length ? await shop.charges(shop.today.slice(0, 7)) : [], houses = [...new Set(year.map((e) => e.supplier).filter(Boolean))], drop = [];
-  for (const x of said) { const house = oneHouse(x, houses), staff = STAFF.test(norm(x)), on = house ? { text: house, in: (e) => e.supplier === house } : staff ? { key: 'staff', in: (e) => (e.category || e.cat) === 'staff' } : spentFor(x, year, charges); if (!on) throw new Ask('expense-unknown', { asked: x.slice(0, 60), suppliers: kin(x, houses) }); drop.push(on.in); out.names.push(on.text || nameOf('cat', on.key, lang)); if (!on.text) out.keys.push(...(on.key === 'goods' ? GOODS_CATS : [on.key])); }
+  for (const x of said) { const house = oneHouse(x, houses), staff = STAFF.test(norm(x)), on = /** @type {any} */ (house ? { text: house, in: (e) => e.supplier === house } : staff ? { key: 'staff', in: (e) => (e.category || e.cat) === 'staff' } : spentFor(x, year, charges)); if (!on) throw new Ask('expense-unknown', { asked: x.slice(0, 60), suppliers: kin(x, houses) }); drop.push(on.in); out.names.push(on.text || nameOf('cat', on.key, lang)); if (!on.text) out.keys.push(...(on.key === 'goods' ? GOODS_CATS : [on.key])); }
   out.keep = (e) => !drop.some((f) => f(e)) && !(a.over > 0 && amount(e) <= a.over * 100) && !(a.under > 0 && amount(e) >= a.under * 100); return out;
 }
 /* « par mois », « par jour » : depuis la première facture entrée, jamais sur des mois où Kiwi n'avait encore rien. */
