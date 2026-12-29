@@ -4,7 +4,9 @@
  *   « les clients qui ne viennent plus »          les habitués perdus
  *   « qui bosse demain pour le couscous ? »       le planning, pas le stock de légumes du couscous
  *   « chkoun khdam nhar l 31 ? »                  le 31 qui vient */
-import { motif as M } from './norm.mjs';
+import { motif as M, norm } from './norm.mjs';
+import { tokens } from './names.mjs';
+import { FILLER } from './words.mjs';
 import { shiftDay } from './lender.mjs';
 import { soon } from './gaps.mjs';
 
@@ -45,9 +47,12 @@ export function onDuty(c, go) {
 const COULD = M('can|could|should|must|will|would|peux|peut|pourrai\\w*|puis|dois|doit|faut|faudrait|vais|vendre|n9d[ae]r|ymken|khass\\w*|ghadi|ghan\\w*', 'نقدر|يمكن\\S*|خاص\\S*|غادي|سابيع|يجب|ممكن');
 const BOUGHT = M('achet\\w*|bought|buy|spent|depens\\w*|chr[ae]\\w*|chra|visit\\w*', 'اشتر\\S*|شر[ايت]\\S*|صرف\\S*|زار\\S*');
 const EITHER = /(?<![a-z\u0621-\u064a])(?:ou|or|wla|wlla|vs|versus|than|et|and|w|contre|sans|without|bla|ولا|ام|او|من غير|بلا|بدون)(?![a-z\u0621-\u064a])/;
+const bare = (c) => { const said = new Set(c.item().said || []), own = new Set(tokens(norm(c.item().names[0]))); return tokens(c.rest).every((w) => said.has(w) || own.has(w) || w.length < 3 || FILLER.has(w)); };
 export function evident(best, c, odd) {
   if (!best || best.exact || best.reply || best.compose || best.decided || (best.calls || []).length !== 1 || (odd || []).length) return false; const { has } = c, k = best.calls[0], a = k.args || {}, s = ` ${c.s0} `;
   if (EITHER.test(s) || c.say(COULD) || has('why', 'who', 'compare', 'forecast', 'change', 'write', 'file', 'remove')) return false; const only = (x, v) => !!x && x.names.length === 1 && x.names[0] === v;
+  /* « café noir hier », « burger atlas ce mois » : l'article, la date, et rien d'autre */
+  if (k.name === 'sales' && a.item && a.period && !a.by && !best.focus && c.P && only(c.item(), a.item) && c.item().full && bare(c)) return true;
   if (k.name === 'sales') return !!a.item && !a.by && !a.seller && !best.focus && has('howmuch', 'units') && has('sale') && only(c.item(), a.item) && !has('client', 'team', 'stock', 'margin', 'profit', 'avg');
   if (k.name === 'item') return best.focus === 'margin' && has('margin') && only(c.item(), a.item) && !has('sale', 'best', 'worst');
   if (k.name === 'customers') return !!a.name && only(c.client(), a.name) && (a.what === 'debts' ? has('debt') : !a.what && !best.focus && has('howmuch') && BOUGHT.test(s)) && !has('avg', 'points');
