@@ -708,8 +708,8 @@
     "sha": "37a2aef46e6a64d5"
   },
   "assets/clients-directory.js": {
-    "v": "73",
-    "sha": "867fde236c013fae"
+    "v": "74",
+    "sha": "2cf079ac4406e064"
   },
   "assets/clients-store-vault.js": {
     "v": "40",
@@ -1812,8 +1812,8 @@
     "sha": "d35ec858c772f626"
   },
   "assets/live-link.js": {
-    "v": "170",
-    "sha": "c227b6628367338a"
+    "v": "171",
+    "sha": "1bbf58b7fe8e0bf6"
   },
   "assets/live-link/kept-ledger.js": {
     "v": "7",
