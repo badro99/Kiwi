@@ -18,7 +18,7 @@ import { understand } from '../assets/kiwi-ai/core/intent.mjs';
 import { localShop } from './kiwi-ai/shop-local.mjs';
 import book from './kiwi-ai/decide.json' with { type: 'json' };
 
-const { ask, read: understood, test, done } = await desk(['atlas', 'nour']), LANGS = ['fr', 'en', 'ar', 'dj', 'az'], show = process.argv.includes('--lu');
+const { ask, read: understood, chain, test, done } = await desk(['atlas', 'nour']), LANGS = ['fr', 'en', 'ar', 'dj', 'az'], show = process.argv.includes('--lu');
 const tag = (U) => U.calls.map((c) => c.name + JSON.stringify(c.args)).join(' + ') + (U.focus ? ' ·' + U.focus : '') + (U.about != null ? ' ' + JSON.stringify(U.about) : '');
 const words = (lang) => decideWords(writer(lang), lang, of(lang).by), count = (t) => t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 const clean = (t, why) => { assert.ok(t && t.trim(), `${why} : rien`); assert.doesNotMatch(t, /undefined|NaN|\[object|—|Infinity/, `${why} · ${t}`); assert.ok(count(t) <= 85, `${why} · ${count(t)} mots : ${t}`); };
@@ -179,5 +179,26 @@ await test('« comment vendre plus ? » : la fiche montre les points du texte, e
     const line = text.match(/^\d\. .*$/gm); rows.forEach((r, i) => { const name = r.reprice || r.remove || (r.first ? [].concat(r.first)[0] : r.item); assert.ok(line[i].includes(name), `${s} · ${q} · ${name} · ${line[i]}`); });
   }
   assert.doesNotMatch((await ask('nour', 'comment vendre plus ?')).text, /plats?\b/); assert.ok((await ask('atlas', 'quoi de neuf aujourd’hui ?')).parts[0].r.card.rows.some((r) => r.id === 'tax'));
+});
+/* « dois-je fermer le lundi ? » puis « et dimanche ? » : la conversation ne retenait que le sujet, et répondait « votre jour le plus calme est le dimanche ». */
+await test('la suite d’une décision repart avec le nouveau détail : un jour, une heure, un poste, un pourcentage, un montant', async () => {
+  const NEXT = [['should I close on Mondays?', 'and Sundays?', 'open_day', 0], ['dois-je fermer le lundi ?', 'et mardi ?', 'open_day', 2], ['wach nsedd nhar tnin?', 'w l7ed?', 'open_day', 0], ['واش نسد نهار الاثنين؟', 'والأحد؟', 'open_day', 0], ['هل أغلق يوم الاثنين؟', 'والجمعة؟', 'open_day', 5], ['should I close on Mondays?', 'tuesday and wednesday?', 'open_day', [2, 3]],
+    ['dois-je fermer à 21h ?', 'et à 22h ?', 'close_hours', { kind: 'close', hour: 22 }], ['comment remplir le café le matin ?', 'et le soir ?', 'fill_hours', { part: 'evening' }], ['est-ce que je paie trop mes employés ?', 'et le loyer ?', 'cost_high', { cost: 'rent' }], ['is my rent too high?', 'and in October?', 'cost_high', { cost: 'rent' }], ['wach lkra ghali bezzaf?', 'w f octobre?', 'cost_high', { cost: 'rent' }],
+    ['dois-je baisser mes prix ?', 'et de 5 % ?', 'lower_prices', { pct: 5 }], ['dois-je faire une promo ?', '20 %', 'promo_worth', { pct: 20 }], ['should I give my staff a raise?', '300 dh', 'raise_pay', { amount: 300, all: true }], ['should I buy a new oven?', 'for 30,000', 'afford', 30000]];
+  const plain = (x) => JSON.parse(JSON.stringify(x)); for (const [q, then, focus, about] of NEXT) { const [, b] = await chain('atlas', q, then); assert.equal(b.U.focus, focus, `${q} ▸ ${then}`); assert.deepEqual(plain(b.U.about), about, `${q} ▸ ${then}`); }
+  const [, fee] = await chain('atlas', 'est-ce que Glovo vaut le coup ?', 'et avec 25 % ?'); assert.match(fee.text, /Avec 25\s%\sde commission/u); const [, pay] = await chain('atlas', 'should I hire someone?', 'at 4,000'); assert.equal(pay.call.args.net, 4000);
+  /* Ce qui a son propre sujet reste une question à lui, et une suite à deux sens va à l'IA. */
+  for (const [q, then, name, period] of [['should I close on Mondays?', 'and last Sunday?', 'sales', 'last_sunday'], ['should I close on Mondays?', 'and yesterday?', 'sales', 'yesterday'], ['should I close on Mondays?', 'how much did I sell last Sunday?', 'sales', 'last_sunday']]) { const [, b] = await chain('atlas', q, then); assert.equal(b.call.name, name); assert.equal(b.call.args.period, period); assert.ok(!b.U.focus, then); }
+  for (const [q, then] of [['should I close on Mondays?', 'and at 9pm?'], ['should I close at 9pm?', 'and on Sundays?'], ['dois-je faire une promo ?', '-30% sur latte']]) { const one = await ask('atlas', q); assert.ok(!understood('atlas', then, one.memory).sure, `${q} ▸ ${then}`); }
+});
+/* « 300 dh de plus pour l'équipe » prenait 10 % de la masse salariale et disait « pour une personne ». */
+await test('une augmentation pour toute l’équipe se compte par personne payée, et deux jours se comptent tous les deux', async () => {
+  const f = await facts('atlas', 'should I give my staff a 300 dh raise?'), sum = (...k) => f.costs.filter((x) => k.includes(x.name)).reduce((t, x) => t + x.amount, 0), net = sum('staff_pay'), rate = (net + sum('employer_social_charges_estimate')) / net, team = (await (await localShop('atlas')).shop.team()).members.filter((m) => m.pay > 0 || m.hourly > 0).length; assert.ok(team > 1); assert.equal(f.people_paid, team);
+  for (const lang of LANGS) {
+    const u = writer(lang), W = words(lang).profit, t = W.raise_pay(f, { amount: 300, all: true }), alone = W.raise_pay({ ...f, people_paid: undefined }, { amount: 300, all: true }); clean(t, lang); clean(alone, lang);
+    assert.ok(t.includes(u.m(Math.round(300 * team * rate / 100) * 100)) && t.includes(String(team)), t); assert.ok(alone.includes(u.m(Math.round(300 * rate / 10) * 10)) && !alone.includes(u.m(f.result_without_one_off)), alone);
+  }
+  const days = (await ask('atlas', 'how much do I sell per weekday in the last 90 days?')).p.facts.weekdays, of = (n) => days.find((x) => x.name === n).average_per_day;
+  for (const [q, l, a, b] of [['should I close on Mondays and Tuesdays?', 'en', 'Monday', 'Tuesday'], ['wach nsedd tnin w tlata?', 'az', 'Monday', 'Tuesday'], ['should I close weekends?', 'en', 'Saturday', 'Sunday'], ['هل أغلق السبت والأحد؟', 'ar', 'Saturday', 'Sunday']]) { const t = (await ask('atlas', q)).text, u = writer(l); for (const x of [of(a), of(b), Math.round((of(a) + of(b)) * 0.0433) * 100]) assert.ok(t.includes(u.m(x)), `${q} · ${u.m(x)} · ${t}`); }
 });
 done(); process.exit(0);

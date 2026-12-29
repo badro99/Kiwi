@@ -33,7 +33,8 @@ import { arrange, unheard } from './read/used.mjs';
 import { uncall } from './read/calling.mjs';
 import { plainly } from './read/asking.mjs';
 import { plainTopic } from './read/plain.mjs';
-import { decide } from './read/decide.mjs';
+import { decide, daysSaid } from './read/decide.mjs';
+import { decideNext } from './read/decide-next.mjs';
 import { counter } from './read/counter.mjs';
 import { house } from './read/house.mjs';
 import { everyday } from './read/everyday.mjs';
@@ -172,7 +173,7 @@ function topic(c, past = false) {
 
   /* ── ce que Kiwi AI refuse ── */
   if (say(HARD) || say(ROLE) || (has('tricks') && say(RULES) && !has('remind', 'remember') && !has('vat', 'tax', 'late'))) return reply('inject');
-  const decided = past ? null : decide(c, go, { it, day: wdOf(P) }); if (decided && !decided.guessed) return decided;
+  const decided = past ? null : decide(c, go, { it, day: wdOf(P), days: daysSaid(c.s0, c.ps.map(wdOf)) }); if (decided && !decided.guessed) return decided;
   /* une piste (un mot reste inexpliqué) : sûre quand les autres règles arrivent, sans elle, à la même recherche */
   if (decided) { const other = topic(c, true); return other && (other.focus || '') === (decided.focus || '') && JSON.stringify(other.calls) === JSON.stringify(decided.calls) ? { ...other, guessed: true, about: decided.about ?? other.about } : decided; }
   const kept = memoryOf(c, go, last, reply) || elsewhere(c, go); if (kept) return kept;
@@ -804,6 +805,7 @@ function followUp(c) {
   const last = prev.calls[prev.calls.length - 1], a = last.args || {}, n = last.name, bare = strangers(c).length === 0, put = (args, focus = prev.focus, conf = 0.88) => ({ calls: [{ name: n, args: Object.fromEntries(Object.entries({ ...a, ...args }).filter(([, v]) => v != null)) }], ...(focus && focus !== 'sure' ? { focus } : {}), conf });
   const it = c.item(), who = c.person(), cat = c.cat(), cl = c.client(), cmp = has('compare') || say(M('mieux|better|plus que|more than|7sen|a7san', 'حسن|احسن|افضل'));
   const sure = (calls, focus) => ({ calls, focus, conf: 0.9, strong: true }), stay = !P && !it;
+  { const x = decideNext(c, daysSaid(c.s0, c.ps.map(wdOf))); if (x) return x; }
   if (bare) { const x = owingNext(c, last, put); if (x) return { ...x, strong: true }; }
   if (n === 'item' && a.item !== 'all' && !it) { const x = pricingOf(c, (name, { free, ...args }, focus, conf) => ({ calls: [{ name, args: Object.fromEntries(Object.entries(args).filter(([, v]) => v != null)) }], ...(focus ? { focus } : {}), conf }), { it, before: a.item, pa: a, held: prev.held }); if (x) return { ...x, strong: true }; }
   /* La personne ou les gens que la réponse d'avant montrait : « elle achète quoi ? », « rappelle-les ». */

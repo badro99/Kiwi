@@ -18,7 +18,9 @@ export const kept = (f) => ({ amount: f.result_without_one_off ?? f.result_befor
 /* « garder 10 000 par mois » : les ventes qu'il faut par jour, à la marge d'aujourd'hui. */
 export function targetPerDay(f, x) { const rate = f.sales_with_vat > 0 ? f.gross_margin / f.sales_with_vat : 0; return rate > 0 && x > 0 && f.break_even_sales_per_day_with_vat ? f.break_even_sales_per_day_with_vat + x / 30.4 / rate : null; }
 /* Un jour de la semaine (0 = dimanche) : ce qu'il fait, son rang, et les deux jours les plus calmes. */
+/* i : un jour, ou plusieurs (« lundi et mardi ») ; asked dit alors que ce sont les siens, pas les plus calmes. */
 export function weekdayOf(f, i, u) {
+  if (Array.isArray(i)) { const rows = i.map((x) => weekdayOf(f, x, u)).filter((x) => x.row).map((x) => x.row); return rows.length > 1 ? { n: rows.length, asked: true, calm: rows, lost: rows.reduce((t, x) => t + x.average_per_day, 0) * 4.33 } : weekdayOf(f, rows.length ? i.find((x) => weekdayOf(f, x, u).row) : i[0], u); }
   const L = [...(f.weekdays || [])].sort((a, b) => a.average_per_day - b.average_per_day), name = i == null ? null : u.wd(`2026-12-${20 + Number(i)}`), row = name && L.find((x) => x.name === name), n = L.length;
   return { name, row, n, weak: L[0], calm: L.slice(0, 2), best: row && L[n - 1] === row, worst: row && L[0] === row, rank: row ? n - L.indexOf(row) : null, lost: L.slice(0, 2).reduce((t, x) => t + x.average_per_day, 0) * 4.33 };
 }

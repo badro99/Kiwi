@@ -46,7 +46,7 @@ export function asker(app) {
     else if (one && one.r.info && one.r.info.empty) a.chips([{ label: w('addGoods'), go: () => app.x.openPage('menu') }]);
     else if (one && one.r.ask === 'tax-profile-missing') a.chips([{ label: w('start'), go: () => app.go('tax') }]);
     const main = good[good.length - 1] || parts[0]; a.done(main && { ...main.r, args: main.args, focus: main.focus }, main && main.name);
-    T.keep({ q: turn.q, text: text || '', lang: turn.lang, calls: parts.map((p) => ({ name: p.name, args: p.args })), cards: good.map((p) => p.r.card), focus: turn.focus || null, held: heldFrom(parts) }); app.saved(T); app.toEnd(a, true);
+    T.keep({ q: turn.q, text: text || '', lang: turn.lang, calls: parts.map((p) => ({ name: p.name, args: p.args })), cards: good.map((p) => p.r.card), focus: turn.focus || null, about: turn.about ?? null, held: heldFrom(parts) }); app.saved(T); app.toEnd(a, true);
   }
 
   /* Un bouton ou une question déjà comprise : la recherche part telle quelle. */
@@ -72,7 +72,7 @@ export function asker(app) {
   async function local(run, q, U, early = null, or = null) {
     U.calls.forEach((c) => run.a.step(c.name)); const same = (calls) => early && early.key === JSON.stringify(calls), r = await answer(U, (calls, lang) => (same(calls) ? early.got : app.x.call(calls, lang))); if (gone(run)) return;
     if (or && r.parts.length && r.parts.every((p) => p.r.ask && !DEAD.has(p.r.ask))) { const mine = await answer(or, (calls, lang) => (same(calls) ? early.got : app.x.call(calls, lang))); if (gone(run)) return; if (mine.parts.length && !mine.parts.some((p) => p.r.ask)) return local(run, q, or, early); }
-    end(run); const down = r.parts.length && r.parts.every((p) => DEAD.has(p.r.ask)); if (down) return run.a.fail(r.parts[0].r.ask, () => ask(q)); show(run, r.parts, r.text, { q, lang: U.lang, focus: U.focus });
+    end(run); const down = r.parts.length && r.parts.every((p) => DEAD.has(p.r.ask)); if (down) return run.a.fail(r.parts[0].r.ask, () => ask(q)); show(run, r.parts, r.text, { q, lang: U.lang, focus: U.focus, about: U.about });
   }
 
   /* La permission : dans l'app iPhone, sa propre feuille s'ouvre au premier envoi ; ailleurs, la nôtre, une fois par compte. */
