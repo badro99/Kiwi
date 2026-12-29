@@ -73,9 +73,9 @@
     // dashboard reads. Idempotent (cursor-deduped), so extra calls never double-count.
     try {
       if (window.KiwiVenue && window.KiwiVenue.subscribe) {
-        window.KiwiVenue.subscribe(function () {
+        var shopAt = merchant(); window.KiwiVenue.subscribe(function () {   // autre magasin : ses ventes se lisent tout de suite
           if (snapshot) bridgeSnapshot();
-          else bridgeToStore();
+          else { bridgeToStore(); if (merchant() !== shopAt) { shopAt = merchant(); document.dispatchEvent(new CustomEvent('kiwi:request-wake', { detail: { source: 'shop', features: ['sale'] } })); } }
         });
       }
     } catch (_) { console.warn("[live-link] bridgeSnapshot failed"); }

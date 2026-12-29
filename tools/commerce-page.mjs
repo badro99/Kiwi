@@ -39,9 +39,9 @@ const PANELS = [
 ];
 
 const DASH = [
-  ['home', 'Votre journée', 'Les ventes du magasin et du site, ensemble, en direct.', 'Tableau de bord Kiwi : les ventes du jour'],
+  ['home', 'Votre journée', 'Les commandes et les ventes de votre site, en direct.', 'Tableau de bord Kiwi : les ventes du jour'],
   ['money', 'Où va votre argent', 'Ce qui est entré, ce qui est sorti, ce qui vous reste.', 'Rapport Kiwi : où est passé l’argent des ventes'],
-  ['spend', 'Vos dépenses', 'Loyer, salaires, factures. Kiwi fait l’addition.', 'Page Dépenses de Kiwi, avec les charges fixes'],
+  ['spend', 'Vos dépenses', 'Publicité, emballages, livraison, salaires. Kiwi fait l’addition.', 'Page Dépenses de Kiwi, avec les charges fixes'],
   ['shop', 'Votre boutique en ligne', 'Les commandes arrivent, les colis partent, vous suivez chaque livraison.', 'Page Boutique en ligne de Kiwi'],
 ];
 
@@ -155,8 +155,8 @@ export function commercePage(locale, h) {
     <section class="section k-dash" data-dash aria-labelledby="dash-title">
       <div class="d-top"><div class="section-head"><h2 class="title" id="dash-title">${t('Votre site vend, Kiwi tient les comptes.')}</h2><p class="lede">${t('Chaque site est livré avec le tableau de bord Kiwi.')}</p></div></div>
       <div class="d-pin"><div class="d-stage">
-        <div class="d-side"><ol class="d-list">${dashList}</ol><p class="d-note">${t('Boutique d’exemple, chiffres inventés.')}</p></div>
-        <div class="d-view"><div class="d-frame"><div class="d-track">${dashTrack}</div></div>${dashCard('fixed', 2, 'Charges fixes : loyer, électricité, comptable, internet, assurance, personnel')}${dashCard('track', 3, 'Suivi des colis : à ramasser, en route, livrés, payés')}</div>
+        <div class="d-side"><ol class="d-list">${dashList}</ol><p class="d-note">${t('Boutique d’exemple, sans magasin. Chiffres inventés.')}</p></div>
+        <div class="d-view"><div class="d-frame"><div class="d-track">${dashTrack}</div></div>${dashCard('fixed', 2, 'Charges fixes : local de stockage, photos des articles, comptable, internet, application photo, personnel')}${dashCard('track', 3, 'Suivi des colis : à ramasser, en route, livrés, payés')}</div>
       </div></div>
       <div class="wrap k-kiwi"><ul class="k-kiwi-grid">${FACTS.map(([claim, title, line]) => `<li data-claim="${claim}"><b>${t(title)}</b>${t(line)}</li>`).join('')}</ul></div>
     </section>
