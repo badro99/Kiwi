@@ -53,9 +53,9 @@ sales · what was sold, takings, tickets. period, compare (PERIOD, or last_year 
 why_changed · why sales rose or fell. period, against (PERIOD)
 item · one product: its price, its cost, what it earns the owner, or "what if I sell it at". item (or "all" with a category for a whole family), price, percent, add, ingredient, ingredient_price, target_margin_pct, earn. ask: price (raise or lower it?), margin (what the owner earns on it), cost, advice (which price to ask), how_many, clearance
 menu_review · what to remove, reprice or push. what (all remove reprice push)
-stock · what is left, what to order. what (order low dead value), item (a product, an ingredient or a whole family), size, until (PERIOD)
+stock · what is left, what to order. what (order low dead value), item (a product, an ingredient or a whole family), size, color, until (PERIOD)
 profit · what the owner keeps once everything is paid. period, cost (rent energy utilities telecom insurance accounting software cleaning marketing financing staff) with new_cost or add_cost. ask: break_even (sales needed to cover the costs), target (sales needed to earn an amount), afford (can I buy this), loan, expand (a second shop), share (one cost as a part of sales: give cost), margin (only when it says margin), per_day, draw (pay myself), runway, worth, fixed, why. amount: for target, afford and loan
-expenses · bills entered, money spent. period, compare (previous last_year), supplier, about (what it paid for, in the owner's word). ask: per_month, per_day, biggest, bills (how many)
+expenses · bills entered, money spent. period, compare (previous last_year), supplier, about (what it paid for, in the owner's word), except (left out: "rent, salaries"), over, under (bills above or below an amount). ask: per_month, per_day, biggest, bills (how many)
 supplier_prices · what ingredients cost, who is cheapest, who raised prices. item, supplier, period. ask: paid (the price paid), bought (the quantity bought)
 owed · what the shop owes its suppliers. supplier, until (PERIOD)
 cheques · cheques given or received. what (given received), until, name

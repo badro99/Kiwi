@@ -6,11 +6,12 @@
 import { motif as M } from './norm.mjs';
 import { goodsWord, tokens } from './names.mjs';
 import { FILLER } from './words.mjs';
+import { halfHeard } from './gaps.mjs';
 
 const CUT = / (?:et|and|w|o|puis|ainsi que|as well as|ou|or|و) (?=\S)| , | \+ | و(?=(?:ال|لل|ب|ف|د)?[\u0621-\u064a]{3,})/;
 const OR = / (?:ou|or|wla|wlla|ola|او|ولا) /, VERSUS = M('compar\\w*|vs|versus|mieux|better|entre|between|lequel|laquelle|which|7sen|plus que|par rapport', 'قارن|مقارنه|احسن|افضل|بين|شمن|اي');
 /* Ce que chaque recherche sait prendre comme nom. */
-const SLOT = { stock: ['item', 'category'], item: ['item'], sales: ['item', 'category', 'seller'], owed: ['supplier'], expenses: ['supplier'], supplier_prices: ['item', 'supplier'], team: ['person'], customers: ['name'] };
+const SLOT = { stock: ['item', 'category'], item: ['item'], sales: ['item', 'category', 'seller'], owed: ['supplier'], expenses: ['supplier'], supplier_prices: ['item', 'supplier'], team: ['person'], salary: ['person'], customers: ['name'] };
 const PRICED = ['price', 'percent', 'add', 'cost', 'ingredient', 'ingredient_price', 'target_margin_pct', 'target_margin'], one = (d, x) => (x.full || x.names.length === 1 ? x.names[0] : d.typed(x.said));
 
 /* Le nom que ce morceau donne à la recherche : { key, value, said }. */
@@ -32,7 +33,7 @@ export function each(best, c, open) {
   if (c.size && c.more.length && /^(?:stock|sales)$/.test(k.name) && (a.item || a.category)) return go([c.size, ...c.more].slice(0, 4).map((size) => ({ name: k.name, args: { ...a, size } })), 'size', []);
   const S = ` ${c.s0} `, segs = S.split(CUT).map((x) => x.trim()).filter(Boolean); if (segs.length < 2 || segs.length > 6) return best;
   const whole = c.item(), spans = whole && whole.full && whole.names.length === 1 && whole.said.length > 1 && !segs.some((s) => whole.said.every((w) => tokens(s).includes(w)));
-  const found = []; for (const s of segs) { const x = nameIn(open(s), k.name, slots); if (x && !found.some((y) => y.value === x.value)) found.push(x); } if (found.length < 2 || spans && !found.every((x) => x.full)) return best;
+  const found = []; for (const s of segs) { const x = nameIn(open(s), k.name, slots); if (x && !found.some((y) => y.value === x.value)) found.push(x); } if (/^(?:stock|item|salary)$/.test(k.name) && halfHeard(best, segs, open, found)) return { ...best, conf: Math.min(best.conf, 0.5), strong: undefined }; if (found.length < 2 || spans && !found.every((x) => x.full)) return best;
   /* un vendeur et un article (« Nadia et le café ») : deux filtres d'une même recherche, pas deux recherches */
   const people = found.filter((x) => /^(?:person|seller|name)$/.test(x.key)); if (people.length && people.length < found.length) return best;
   /* « notre meilleure cliente, Karim ou Leila ? » : il faut choisir entre les deux, pas les raconter l'un après l'autre. */

@@ -21,6 +21,12 @@ export function earlier(P) {
 export function thread(c, prev, sure) {
   const { P, has, say, dh, pc, iff } = c, all = prev.calls, last = all[all.length - 1], a = last.args || {}, n = last.name, it = c.item(), who = c.person(), cl = c.client(), cat = c.cat(), maybe = (calls, focus) => ({ calls, focus, conf: 0.5, strong: true });
   if (iff || dh.length || pc.length || has('remind', 'write', 'phone', 'add', 'set', 'remove', 'advice')) return null; const alone = !it && !who && !cl && !cat, versus = has('compare') || say(VERSUS), with_ = (x) => { const y = { ...a, ...x }; for (const k of Object.keys(y)) if (y[k] == null) delete y[k]; return y; };
+  /* « tomates et semoule » → « assez pour demain ? » : les deux, pas la dernière. */
+  if (n === 'stock' && all.length > 1 && all.every((k) => k.name === n && k.args.item) && alone && !has('sale', 'price', 'margin', 'expense', 'dead', 'value') && (has('enough') || P && !/^(?:last_|this_|yesterday)/.test(P))) return sure(all.map((k) => ({ name: n, args: { ...k.args, ...(P && P !== 'today' ? { until: P } : {}) } })));
+  /* « le foulard et la ceinture ? » → « et ces 15 derniers jours ? » : les deux */
+  if (n === 'sales' && all.length > 1 && all.every((k) => k.name === n && k.args.item) && alone && P && !it && !has('best', 'worst', 'why', 'margin', 'compare', 'method', 'avg', 'team', 'stock', 'refund')) return sure(all.map((k) => ({ name: n, args: { ...k.args, period: P } })));
+  /* « le crédit de Mehdi ? » → « et ses points ? » */
+  if (n === 'customers' && a.name && alone && has('points') && !cl && !P) return sure([{ name: n, args: { name: a.name } }], 'points');
   if (n === 'team' && a.what && who && who.names.length === 1 && who.names[0] !== a.person && !has('sale', 'salary', 'cost', 'hour', 'work', 'cnss')) { const x = { name: n, args: with_({ person: who.names[0], ...(P ? { period: P } : {}) }) }; return sure(versus && a.person ? [last, x] : [x]); }
   if (n === 'sales' && has('margin') && alone && !P && !has('client', 'team', 'day', 'month', 'expense') && !say(WEAKEST)) {
     const L = all.filter((k) => k.name === 'sales' && k.args.item); if (L.length) return sure(L.map((k) => ({ name: 'item', args: { item: k.args.item } })), 'margin'); if (a.category && !a.by) return sure([last], 'margin');

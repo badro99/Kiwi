@@ -134,7 +134,7 @@ const WORDS = {
       pause: (L, k, o) => `في الاستراحة الآن: ${L}.${o ? ` وفي العمل ${n(o)}.` : ''}`, nopause: 'لا أحد في الاستراحة الآن.' };
   },
   dj: (u, { t, when, per, T, F, D }) => {
-    const { m, e, n, p, d, list, name, lang } = u, az = lang === 'az', hr = (x) => (az ? x.replace(/^0/, '').replace(/:00$/, 'h').replace(':', 'h') : x.replace(/^0/, '')), P = (x) => `${when(x.name || x)}${going(x) ? t(' لحد دابا', ' l7ed daba') : ''}`, day = (x) => per(x);
+    const { m, e, n, p, d, list, name, lang } = u, az = lang === 'az', hr = (x) => (az ? x.replace(/^0/, '').replace(/:00$/, 'h').replace(':', 'h') : x.replace(/^0/, '')), P = (x) => `${when(x.name || x)}${going(x) ? t(' لحد دابا', ' 7tal daba') : ''}`, day = (x) => per(x);
     const MO = { '-12': t('الصباح', 'sba7'), '12-15': t('الغدا', 'leghda'), '12-18': t('العشية', 'l3chiya'), '14-20': t('العشية', 'l3chiya'), '18-': t('الليل', 'lil') }, moment = (w) => MO[w] || hoursName(hoursOf(w), az ? 'az' : 'dj'), ASK = t('سولني « واش غادي يكفيوني الفلوس حتى لآخر الشهر؟ ».', 'soulni « wach ghadi ykfiwni lflous 7ta l akher chher ? ».');
     return { when: P, inside: (x) => per(x.name || x), moment,
       parts: (w, a, b, what) => `${w}, ${t('اللي كيدخل كتر', 'li kaydkhel kter')}${what ? ` ${t('ف', 'f')} ${what}` : ''} ${t('هو', 'howa')} **${a.name}**: **${m(a.amount)}**${a.tickets && !what ? ` ${t('ف', 'f')} ${T(a.tickets)}` : ''}, ${t('و', 'w ')}${b.name} ${m(b.amount)}.${a.mean && b.mean && !what ? ` ${t('التيكي ف المتوسط', 'Ticket f lmoyenne')}: ${m(a.mean)} (${a.name}) ${t('و', 'w ')}${m(b.mean)} (${b.name}).` : ''}`,

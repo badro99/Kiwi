@@ -1,4 +1,5 @@
 /* Kiwi AI · the first sentence, in English. It answers the question that was asked, not the one next to it. */
+import { big, perHand } from '../say/less.mjs';
 import { strong, calm, seasons, of100, kept, fixedCosts, targetPerDay, weekdayOf, refusedBill, promo, deadline, gains, teamByHours, counted } from './figures.mjs';
 import { average } from '../say/spent.mjs';
 import { going } from '../clock.mjs';
@@ -17,10 +18,10 @@ export default (u, by) => {
     sales: {
       ...beat.sales,
       open_day: (f, i) => { const w = weekdayOf(f, i, u); if (!w.n) return ''; if (!w.name) return `${w.asked ? 'Those days' : 'Your quietest days'}: ${list(w.calm.map((x) => `**${x.name}** (${m(x.average_per_day)} on average)`))}. Closing them would take away about **${m(Math.round(w.lost / 100) * 100)} of sales a month**, and not every customer will come back on another day.`; if (!w.row) return `You’re closed on ${w.name}s, so I have no sales to look at. Your quietest day, ${w.weak.name}, makes ${m(w.weak.average_per_day)}. Open three trial ${w.name}s, then compare with that figure, counting the extra pay.`; return `${w.name} makes **${m(w.row.average_per_day)}** on average: it’s your ${w.best ? 'best day' : w.worst ? 'quietest day' : `number ${w.rank} day out of ${w.n}`}. Closing it would take away about **${m(Math.round(w.row.average_per_day * 52 / 1200) * 100)} of sales a month**. Keep it open as long as its margin covers that day’s pay.`; },
-      average: (f) => { const b = f.before || {}, c = b.average_ticket ? (f.average_ticket / b.average_ticket - 1) * 100 : null; return `${P(f)}, your average ticket is **${m(f.average_ticket)}**${than(b, 'average_ticket')}.${c == null ? '' : Math.abs(c) < 1 ? ' That is about the same.' : ` That is ${p(Math.abs(c))} ${c > 0 ? 'more' : 'less'}.`} You made ${m(f.total)} in ${s(f.tickets, 'ticket', 'tickets')}.`; },
+      average: (f) => { const H = perHand(f, u, 'en'); if (H) return `${P(f)}, ${H}`; const b = f.before || {}, c = b.average_ticket ? (f.average_ticket / b.average_ticket - 1) * 100 : null; return `${P(f)}, your average ticket is **${m(f.average_ticket)}**${than(b, 'average_ticket')}.${c == null ? '' : Math.abs(c) < 1 ? ' That is about the same.' : ` That is ${p(Math.abs(c))} ${c > 0 ? 'more' : 'less'}.`} You made ${m(f.total)} in ${s(f.tickets, 'ticket', 'tickets')}.`; },
       tickets: (f) => (f.tickets ? `${P(f)}, you had **${s(f.tickets, 'ticket', 'tickets')}**${than(f.before, 'tickets')}. They come to ${m(f.total)}, or ${m(f.average_ticket)} each.` : ''),
       units: (f) => (f.items_sold ? `${P(f)}, you sold **${s(f.items_sold, 'item', 'items')}** in ${s(f.tickets, 'ticket', 'tickets')}. Most ordered: ${list((f.rows || []).slice(0, 3).map((x) => `${x.name} (${n(x.sold)})`))}.` : ''),
-      refunds: (f) => { const r = f.refunds; return r && r.count ? `${P(f)}, you refunded **${s(r.count, 'ticket', 'tickets')}** for **${m(r.amount)}**, or ${part(r.amount, f)} of your sales.` : `${P(f)}, no refunds.`; },
+      refunds: (f) => { const r = f.refunds; return r && r.count ? `${P(f)}, you refunded **${s(r.count, 'ticket', 'tickets')}** for **${m(r.amount)}**${big(r, f) ? '' : `, or ${part(r.amount, f)} of your sales`}.` : `${P(f)}, no refunds.`; },
       discounts: (f) => (f.discounts ? `${P(f)}, you gave **${m(f.discounts)} in discounts**, or ${part(f.discounts, f)} of your sales.` : `${P(f)}, no discounts.`),
       tips: (f) => (f.tips ? `${P(f)}, your customers left **${m(f.tips)} in tips**, or ${m(f.tips / (f.tickets || 1))} a ticket.` : `${P(f)}, no tips recorded on the till.`),
       card: by1('card'), cash: by1('cash'),

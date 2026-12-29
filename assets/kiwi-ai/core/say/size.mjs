@@ -1,4 +1,5 @@
 /* Kiwi AI · les phrases des tailles, des couleurs et de la marge la plus faible, dans les cinq écritures. Une seule place : les ventes et le stock y passent. */
+import { noHue } from './less.mjs';
 const ar3 = (k, one, two, few, many, n) => (k === 1 ? one : k === 2 ? two : `${n(k)} ${k % 100 >= 3 && k % 100 <= 10 ? few : many}`);
 const L = {
   fr: (u) => { const { n, m, list } = u, pc = (k) => `${n(k)} pièce${k >= 2 ? 's' : ''}`, by = (r) => list(r.map((x) => `${x.name} (${n(x.sold)})`)); return {
@@ -52,6 +53,6 @@ export function sizeWords(u, lang) {
       if (!f.item) { const z = f.empty_in_this_size || []; return S.all(f, list((f.items_left || []).slice(0, 6).map((x) => `${x.item} (${n(x.in_stock)})`)), list(z.slice(0, 5))); }
       if (f.left_in_this_size > 0) return S.left(f); const o = Object.entries(f.sizes || {}).filter(([, v]) => v > 0).slice(0, 6).map(([k, v]) => `${k} (${n(v)})`); return S.gone(f, o.length ? list(o) : '');
     },
-    ask: { 'size-unknown': S['size-unknown'], 'no-sizes': S['no-sizes'], 'no-colors': S['no-colors'] },
+    ask: { 'size-unknown': S['size-unknown'], 'no-sizes': S['no-sizes'], 'no-colors': S['no-colors'], 'no-such-color': noHue(lang) },
   };
 }

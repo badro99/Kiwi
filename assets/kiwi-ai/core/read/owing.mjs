@@ -31,6 +31,8 @@ const UNPAID = M([
   '(?:unpaid|outstanding|overdue|open|pending|late) (?:supplier )?(?:bills?|invoices?)|(?:bills?|invoices?) (?:(?:that|which) )?(?:(?:are|is|still|i) )*(?:to (?:be )?pa(?:y|id)|due|overdue|outstanding|unpaid|open|pending|not (?:yet )?paid|(?:haven t|have not|didn t) (?:yet )?pa(?:y|id))|(?:i|we) (?:haven t|have not|didn t) (?:yet )?pa(?:y|id)|(?:haven t|have|didn t) (?:i|we) (?:not )?(?:yet )?pa(?:y|id)',
   '(?:ba9i|baqi|mazal|mazel) (?:ana )?ma ?khe?ll?e?st\\w*|ma ?khe?ll?e?stch\\w*|(?:l)?(?:facturat|factures?|fwater|fatourat) (?:li |lli )?(?:(?:ba9in|ba9yin|ba9i|mazal|mazalin) )+(?:ma ?t?khe?ll?\\w*)?',
 ].join('|'), '(?:باقي|مازال) (?:انا )?ما ?خلصت\\S*|ما ?خلصتش|(?:فاتورات|فواتير|فاكتورات|فاتوره|فاكتوره) (?:اللي |لي |التي )?(?:باقي\\S*|مازال\\S*|ما ?تخلص\\S*|لم|(?:ال)?غير|المستحق\\S*|المتاخر\\S*|المعلق\\S*|المتبقي\\S*|للاداء|للدفع)|لم (?:ادفع|اسدد|اود)(?:ها|هم)?');
+/* « srm facture échue ou pas », « فواتير … غير المؤداة » : le mot peut être loin de « facture » */
+export const OVERDUE = M('echue?s?|impayee?s?|overdue|unpaid|outstanding', '(?:ال)?غير (?:ال)?(?:مودا\\S*|مخلص\\S*|خالص\\S*|مسدد\\S*|مدفوع\\S*)');
 /* « facture pas encore payée », « acheté à crédit » : une dette qu'on note. */
 const LATER = M('a credit|on credit|sans payer|(?:je |j )?(?:paierai|payerai|payer|regler|paye|pay|paying) (?:plus tard|later|apres)|pas (?:encore )?(?:paye|regle)\\w*|non (?:paye|regle)\\w*|impaye\\w*|a (?:payer|regler)|to pay|not paid|unpaid|due|b ?(?:l)?(?:kridi|credi|credit)|nkhelles\\w* men be3d|ma ?khe?ll?e?st\\w*', 'بالكريدي|بالدين|بلا ما نخلص\\S*|(?:باقي )?ما ?خلصت\\S*|ما ?خلصتش|غير (?:ال)?(?:مدفوع|موداه|مسدد)\\S*|للاداء|نخلص\\S* من بعد|سادفع\\S* لاحقا');
 const BOUGHT = M('ach?et\\w*|recu\\w*|livr\\w*|pris|bought|purchased|received|got|delivered|chri[tn]a?|khdi[tn]a?|jatni|jabou?li|wsla?tni', 'شريت|شرينا|خديت|خدينا|جاتني|وصلاتني|توصلت|اشتريت|اشترينا|استلمت');
@@ -123,7 +125,7 @@ export function owingAsk(c, go, odd = []) {
   if (sup && (say(MUSTPAY) || say(LEFTPAY)) && !past) return go('owed', { supplier: sup.names[0] }, null, 0.9);
   /* « combien je dois à Omar ? » : quelqu'un de l'équipe, c'est sa paie. Un client : ce n'est pas ce que doit la boutique à ses fournisseurs. */
   if (!sup && !has('supplier', 'bill') && (say(IOWE) || say(MUSTPAY))) { const p = c.person(), k = c.client(), names = new Set([p, k].flatMap((x) => (x ? x.said : []))); /* « كريم » est quelqu'un avant d'être de la crème */ if ((!names.size && (c.ingredient() || c.item())) || tokens(c.rest).some((w) => !names.has(w) && goodsWord(w))) return null; if (p && p.full) return go('salary', { person: p.names[0] }, null, 0.88); if ((p || k) && !say(HEISOWED)) return null; if (k || p) return go('owed', { free: 1, supplier: (k || p).names[0] }, null, 0.86); const t = typed(c) || (say(KAYSAL) && odd.length < 4 ? c.typed(odd) : ''); if (t && tokens(norm(t)).some((w) => odd.includes(w))) return go('owed', { free: 1, supplier: t }, null, 0.86); if (odd.length) return null; }
-  if (!say(IOWE) && !say(UNPAID) && !(has('debt') && (has('supplier') || sup && sup.full))) return say(PAYWHAT) && until && !has('charge', 'bill', 'supplier') ? go('cash_ahead', { until }, 'bills', 0.86) : null;
+  if (!say(IOWE) && !say(UNPAID) && !((sup || has('bill')) && say(OVERDUE)) && !(has('debt') && (has('supplier') || sup && sup.full))) return say(PAYWHAT) && until && !has('charge', 'bill', 'supplier') ? go('cash_ahead', { until }, 'bills', 0.86) : null;
   if (!sup && say(PAYWHAT) && until && !has('bill', 'supplier')) return go('cash_ahead', { until }, 'bills', 0.86);
   if (past || has('sale', 'order', 'price') || (!sup && (c.client() || c.person() || {}).full)) return null;
   return go('owed', { supplier: sup ? sup.names[0] : undefined, until: sup ? undefined : until }, has('late') ? 'late' : null, 0.92);
@@ -150,4 +152,4 @@ export function owingNext(c, last, put) {
   return Object.keys(x).length ? put(x, null) : null;
 }
 /* Ce que l'on reconnaît à coup sûr. « sortir », « passer », « donner » n'en sont pas : ailleurs qu'autour d'un chèque, ils ne disent rien. */
-export const OWING = [IOWE, UNPAID, LATER, PAIDUP, PAYWHAT, MUSTPAY, LEFTPAY, CHEQUE, BOUNCED, PAYS, NEED];
+export const OWING = [IOWE, UNPAID, OVERDUE, LATER, PAIDUP, PAYWHAT, MUSTPAY, LEFTPAY, CHEQUE, BOUNCED, PAYS, NEED];

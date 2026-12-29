@@ -56,6 +56,8 @@ export const spentRest = (cut) => ((cut.over != null || cut.under != null) && !c
 export function hold(r, cut, prev, W) {
   const add = { ...(cut.except.length ? { except: [...new Set(cut.except)].slice(0, 4).join(', ') } : {}), ...(cut.over != null ? { over: cut.over } : {}), ...(cut.under != null ? { under: cut.under } : {}) }, last = prev && prev.calls && prev.calls[prev.calls.length - 1];
   const calls = r.calls || [], put = (L, x) => ({ ...r, reply: null, compose: undefined, deep: undefined, odd: undefined, missed: undefined, doubt: undefined, maybe: undefined, like: undefined, focus: /^(?:per_month|per_day)$/.test(r.focus || '') ? r.focus : null, calls: L.map((k) => ({ name: k.name, args: { ...k.args, ...x } })), conf: Math.max(r.conf || 0, 0.88), sure: true });
+  /* « dépenses de plus de 2 000 ce trimestre » : la liste, pas « où part l'argent ». */
+  if ((cut.over != null || cut.under != null) && !cut.off.length && !cut.stuck && calls.length === 1 && calls[0].name === 'profit' && r.focus === 'save') return put([{ name: 'expenses', args: calls[0].args.period ? { period: calls[0].args.period } : {} }], add);
   const bare = cut.rest.split(' ').filter((w) => w && !SMALL.test(` ${w} `) && w !== '?').length === 0;
   if (!cut.off.length && bare && last && last.name === 'expenses') return put([last], add);
   /* « stock sous 3 », « lli 9ell mn 2 f stock » */

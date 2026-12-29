@@ -20,6 +20,8 @@ export function markSizes(raw, W) {
     t = t.replace(new RegExp(`(?<!${A})(${SAID})(?:\\s*:\\s*|\\s+)(?:(?:en|de|du|le|la|l|dyal|ديال)\\s+)?${z}${end}`, 'giu'), (_, w) => `${w}${put}`);
     if (letters && s.length > 1) t = t.replace(new RegExp(`(?<!${A})(?:l['’\\s]?)?${z}${end}`, 'giu'), put);
     else if (letters && !shout) t = t.replace(new RegExp(`(?<!${A}|['’])(?:(?:[lL]['’])(?=${z}))?${z}${end}(?!\\s+\\p{Lu}\\p{Ll})`, 'gu'), put);
+    /* « la yasmine en m », « abaya nour l noir » : en minuscule, seulement après « en » ou devant une couleur. */
+    if (letters && s.length === 1) t = t.replace(new RegExp(`(?<!${A})(en|in|f|size)\\s+${z}(?!\\s+(?:an|annee|absence|autre|etat|eau)(?!\\p{L}))${end}`, 'giu'), put).replace(new RegExp(`(?<=\\p{L}{3,}\\s)${z}(?=\\s+(?:noire?|blanc|blanche|rouge|bleue?|verte?|beige|rose|black|white|red|blue|green|k7[ae]?l|ka7la|bida|7mer|7amra|ze?r9a|zre9)(?!\\p{L}))`, 'giu'), put);
     if (num) t = t.replace(new RegExp(`(?<!${A})(${IN})\\s+${z}${end}(?!\\s*(?:dh|mad|درهم|%|h\\b|jours?|days?|mois|months?|minutes?|تيكي|tickets?|clients?))`, 'giu'), (m, w) => (/^(?:du|le|la|l|ل|ال|ب|بـ)$/i.test(w) ? m : put));
     /* « robe lina 36 in stock ? » : le nombre collé au nom d'un article, juste avant la fin ou le stock. */
     if (num && !priced) t = t.replace(new RegExp(`(?<=(${'\\p{L}'}{3,})\\s)${z}(?=\\s*(?:$|[?!.؟,]|(?:in|en|f|ف) ?(?:le |ال)?(?:stock|rayon|ستوك)|dispo|avail|left\\b|kayn|متوفر|كاين|باقي))`, 'giu'), (m, w) => (ours.has(w.toLowerCase()) ? put : m));

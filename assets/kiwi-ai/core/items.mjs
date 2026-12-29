@@ -5,7 +5,7 @@ import { pcs } from './count.mjs';
 import { add, list, dow, periodName, DAYS } from './period.mjs';
 import { mad, r1, pct, match, group, tot, fold, Ask, readPeriod, vatOf } from './sales.mjs';
 import { alike, isShelf } from './match.mjs';
-import { inOrder, leftIn, sameSize, sizeNames } from './sizes.mjs';
+import { inOrder, leftIn, realColor, sameHue, sameSize, sizeNames } from './sizes.mjs';
 
 const r2 = (x) => Math.round(x * 100) / 100;
 /* La carte ou le catalogue, dans une seule forme. `off` : avec ce qui est archivé au catalogue, pour le remettre en vente. */
@@ -140,10 +140,12 @@ export async function menuReview(shop, a = {}) {
 
 /* Le stock. Boutique : tailles vides, faible, ce qui dort, valeur. Cuisine : ce qui reste, combien de jours, quoi commander. */
 export async function stock(shop, a = {}, lang = 'fr') {
-  const cat = await shop.catalog(), ing = ((await shop.doc('stock')) || {}).items || [];
+  if (a.color && !(a.item || a.category || a.size)) a = { ...a, color: undefined }; const cat = await shop.catalog(), ing = ((await shop.doc('stock')) || {}).items || [];
   if (a.under > 0 && (ing.length || cat)) return below(shop, a, ing);
   if (ing.length && !((a.what === 'dead' || a.size) && cat)) return kitchen(shop, a, ing, lang);
-  if (cat) return shelves(shop, a, lang);
+  if (cat) { /* les couleurs de l'article demandé, pas celles de toute la boutique */
+    const own = a.color ? await goods(shop) : [], said = a.item || a.category, who = said ? named(said, own) : own.map((x) => x.name), hues = [...new Set(own.filter((x) => who.includes(x.name)).flatMap((x) => x.sizes.map((v) => v.color)).filter(realColor))], hue = hues.length ? sameHue(a.color, hues) : null;
+    if (hues.length && !hue) throw new Ask('no-such-color', { asked: String(a.color).slice(0, 20), colors: hues.slice(0, 10), ...(who.length === 1 ? { item: who[0] } : {}) }); const r = await shelves(shop, hue ? { ...a, hue } : a, lang); if (a.color) r.facts = { ...r.facts, ...(hue ? { color: hue } : { color_not_kept: a.color }) }; return r; }
   throw new Ask('no-stock-yet', { hint: 'the owner has not entered any stock in Kiwi' });
 }
 /* « ce qui est sous 3 en stock » : un article entier, ou seulement la taille qui manque. */
@@ -178,7 +180,7 @@ async function kitchen(shop, a, ing, lang) {
   return { facts, card: { type: 'order', groups: [...by].map(([supplier, l]) => ({ supplier, rows: l })), total: facts.total_estimated_cost, until: facts.covers_until } };
 }
 async function shelves(shop, a, lang) {
-  const all = await goods(shop), from = add(shop.today, -60), L = new Map(group(await shop.lines({ from, to: shop.today })).map((x) => [fold(x.k), x])), vat = await vatOf(shop);
+  const all = (await goods(shop)).map((x) => { if (!a.hue) return x; const sizes = x.sizes.filter((v) => v.color === a.hue); return { ...x, sizes, stock: sizes.reduce((t, v) => t + Math.max(0, v.stock), 0) }; }).filter((x) => !a.hue || x.sizes.length), from = add(shop.today, -60), L = new Map(group(await shop.lines({ from, to: shop.today })).map((x) => [fold(x.k), x])), vat = await vatOf(shop);
   const rows = all.map((x) => { const l = L.get(fold(x.name)), q = l ? l.q : 0; return { ...x, q60: q, loose: !!(l && l.loose), week: r1(q / 60 * 7), empty: x.sizes.filter((v) => v.stock <= 0 && x.sizes.length > 1).map((v) => [v.color && new Set(x.sizes.map((s) => s.color)).size > 1 ? v.color : '', v.size].filter(Boolean).join(' ')), weeks: q ? x.stock / (q / 60 * 7) : null }; });
   if (a.size) return inSize(a, rows, all, inOrder(new Set(all.flatMap(sizeNames))));
   if (a.item || a.category) { const said = a.item || a.category, n = named(said, rows); if (!n.length) throw noItem(said, all); if (n.length > 1) return together(said, rows.filter((y) => n.includes(y.name))); const /** @type {any} */ x = rows.find((y) => y.name === n[0]); const facts = { item: x.name, stock: x.stock, stock_value_at_selling_price: Math.round(x.price * x.stock), ...(x.cost == null ? {} : { stock_value_at_cost: Math.round(x.cost * x.stock) }), sizes: sizesOf(x), sold_last_60_days: pcs({ q: x.q60, loose: x.loose }), sold_per_week: x.week, weeks_left: x.weeks == null ? null : r1(x.weeks), empty_sizes: x.empty }; return { facts, card: { type: 'shelf', rows: [x].map(shelf), single: true } }; }

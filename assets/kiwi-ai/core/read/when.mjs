@@ -32,6 +32,10 @@ export function when(text, today, { future = false } = {}) {
 
   /* Une date écrite en chiffres. */
   take(re('(\\d{4})-(\\d{2})-(\\d{2})'), (_, a, b, c) => (iso(at(`${a}-${b}-${c}`)) === `${a}-${b}-${c}` ? `${a}-${b}-${c}` : null));
+  const slash = (d, k, yy) => (+k >= 1 && +k <= 12 ? day(d, +k - 1, yy ? (yy.length === 2 ? '20' + yy : yy) : null) : null), D1 = '(\\d{1,2})/(\\d{1,2})(?:/(\\d{2,4}))?';
+  /* « entre le 10/12 et le 20/12 », « mn 12/12 » */
+  take(re(`(?:(?:du|entre|from|between|btwn|betw|btw|bw|de|men|mn|من|ما بين|بين) )?(?:le )?${D1} ?(?:au|et|to|and|a|l|w|7tta l?|7tal|حتي|الي|ل|و|-) ?(?:le )?${D1}`), (_, a, b, y1, x, z, y2) => { const p = slash(a, b, y1 || y2), q = slash(x, z, y2); return p && q && p <= q ? `${p}..${q}` : null; });
+  take(re(`(?:depuis|since|a partir du|mn|men|من|منذ|ابتدا من) (?:le |the |nhar |نهار |يوم )?${D1}`), (_, a, b, yy) => { const v = slash(a, b, yy); return v && v <= today ? (v === today ? v : `${v}..${today}`) : null; });
   take(re('(\\d{1,2})/(\\d{1,2})(?:/(\\d{2,4}))?'), (_, d, k, yy) => (+k >= 1 && +k <= 12 ? day(d, +k - 1, yy ? (yy.length === 2 ? '20' + yy : yy) : null) : null));
   take(re('(\\d{1,2})[-.](\\d{1,2})[-.](\\d{4})'), (_, d, k, yy) => (+k >= 1 && +k <= 12 ? day(d, +k - 1, yy) : null));
   fine.around();
@@ -43,7 +47,7 @@ export function when(text, today, { future = false } = {}) {
   take(re(`(?:le |the |nhar |نهار |يوم )?(\\d{1,2})(?: er| st| nd| rd| th)?(?: of| d| dyal| ديال| من)? (${moAll})(?: (\\d{4}))?`), (_, d, mo, yy) => day(d, idx(MON, mo), yy));
   take(re(`(?!mar |mai |may )(${moAll}) (\\d{1,2})(?: st| nd| rd| th)?(?! *(?:dh|%))(?:,? (\\d{4}))?`), (_, mo, d, yy) => (Number(d) <= 31 ? day(d, idx(MON, mo), yy) : null));
   /* « depuis le 1er janvier », « depuis septembre » */
-  take(re(`(?:depuis|since|mn|men|mnd|من|منذ|ابتدا من) (?:le |debut |the |bdayt |بدايه |start of )?(${moAll})(?: (\\d{4}))?`), (g, mo, yy) => (/^(mn|men|من) /.test(g) && !/\d{4}$/.test(g) ? null : `${month(idx(MON, mo), yy)}..${today}`));
+  take(re(`(?:depuis|since|mn|men|mnd|من|منذ|ابتدا من) (?:le |debut |the |bdayt |بدايه |start of |(?:le )?mois (?:de |d )|شهر |chher )?(${moAll})(?: (\\d{4}))?`), (g, mo, yy) => (/^(mn|men|من) /.test(g) && !/\d{4}$/.test(g) ? null : `${month(idx(MON, mo), yy)}..${today}`));
   take(re('(?:7tta |hta |7ta |b9a |jusqu a |jusqu au |avant |before |until |till |to )?(?:(?:l )?(?:ras|rass|akher|akhir) (?:l )?(?:chher|chhar|chehr|chahr)|(?:حتي ?)?(?:ل|ال)?(?:راس|اخر|نهايه) ?(?:ديال )?(?:هاد |هذا )?(?:ال)?شهر)(?! (?:ديال |de )?(?:\\S+))'), () => 'rest_of_month');
   take(re('(?:depuis|since) (?:le )?(?:debut d(?:e l |u |e cette )?annee|start of the year|beginning of the year)|mn bdayt l ?3am|من بدايه (?:العام|السنه)|depuis cette annee'), () => 'this_year');
   fine.inside();
@@ -79,6 +83,10 @@ export function when(text, today, { future = false } = {}) {
   take(re(`(?:sur |over |pendant |during |dans |in |for |خلال |ف)?(?:les |ces |the |mes )?${N} (?:${LASTF}) (${U})`), (_, n, u) => unit(toNum(n), u));
   take(re(`(?:sur |over |pendant |during |dans |in |for )?(?:les |ces |the |mes )?(?:last|past|previous) ${N} (${U})`), (_, n, u) => unit(toNum(n), u));
   take(re(`(?:خلال |في |ف)?(?:ال)?(?:اخر|akher|akhir) ${N} (${U})`), (_, n, u) => unit(toNum(n), u));
+  /* « اخر اسبوعين », « هاد 3 شهور », « ces 3 mois » */
+  take(re('(?:خلال |في |ف)?(?:ال)?(?:اخر|هاد|هاذ) (?:ال)?(يومين|اسبوعين|شهرين)|(?:خلال |في |ف)?(?:اليومين|الاسبوعين|الشهرين) (?:الاخيرين|الماضيين|الاخيره|الماضيه|اللي فاتو)'), (g) => unit(2, /يوم/.test(g) ? 'jour' : /سبوع/.test(g) ? 'sem' : 'mois'));
+  take(re(`(?:خلال |في |ف )?(?:ال)?${N} (${U}) (?:ا?للي|لي|li|lli) (?:فات\\S*|داز\\S*|fat\\w*|daz\\w*)`), (_, n, u) => unit(toNum(n), u));
+  take(re(`(?:هاد|هاذ|هذه|had|hadou|ces|these|les) (?:ال|l )?${N} (${U})`), (_, n, u) => unit(toNum(n), u));
   take(re(`(?:خلال |في |ف)?(?:الاشهر|الايام|الاسابيع) (?:ال)?(${numWord}) (?:الماضيه|الاخيره|الفايته)`), (g, n) => unit(toNum(n), /اشهر/.test(g) ? 'mois' : /ايام/.test(g) ? 'jour' : 'sem'));
   take(re(`(?:sur|over|on|3la|f|ف|علي|خلال|في) ?(?:les )?${N} (${U})`), (_, n, u) => unit(toNum(n), u));
   take(re('(?:sur|over) (?:un an|a year|one year|12 mois)|(?:خلال|علي مدي) (?:سنه|عام)|فعام'), () => 'last_12_months');

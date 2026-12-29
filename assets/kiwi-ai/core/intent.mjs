@@ -19,6 +19,7 @@ import { apart, hold, kept, spentRest } from './read/apart.mjs';
 import { each } from './read/each.mjs';
 import { elide, slips, tidy } from './read/slips.mjs';
 import { thread } from './read/thread.mjs';
+import { gaps } from './read/gaps.mjs';
 import { coloured, orders, OWES, owes as owesUs, questions, ranked } from './read/atonce.mjs';
 import { lender } from './read/lender.mjs';
 import { findName, tokens, sense, goodsWord } from './read/names.mjs';
@@ -315,6 +316,8 @@ function topic(c, past = false) {
   { const k = c.cat(), i = it && !(k && k.score > it.score), x = rhythmOf(c, go, { it: i ? it : null, item: i ? (items.length > 1 && !it.full ? common(it) : one) : undefined, cat: !i && k ? k.names[0] : undefined, other: () => { const { named } = unlisted(c); return named.length && named.length < 3 ? asTyped(c, named) : null; } }); if (x) return x; }
 
   /* ── la caisse, une page, les horaires ── */
+  /* « cash left right now », « solde de la caisse » */
+  if (say(INTILL) && !/^(?:yesterday|last_|\d)/.test(P || '') && !iff && !has('after', 'bill', 'salary', 'expense', 'profit', 'paid', 'supplier', 'team', 'client', 'goal', 'vat', 'rent', 'compare', 'theft', 'opening', 'close')) return go('shop_info', { what: 'drawer' }, null, 0.86);
   if (has('drawer') && !has('ticket') && (has('cash', 'howmuch', 'which') || say(NOWW)) && !how && !iff && !has('sale', 'theft', 'set', 'add', 'best', 'worst', 'compare', 'card', 'team', 'client', 'opening', 'loss', 'cancel') && !/^(yesterday|last_)/.test(P || '')) return go('shop_info', { what: 'drawer' }, null, 0.86);
   if ((say(PAGEW) || has('open') && say(REPORTW)) && !P && !has('lost') && !has('howmuch', 'why', 'best', 'worst')) { const pg = page(c); if (pg) return go('how_to', { topic: pg }, null, 0.85); }
   if (has('add') && has('points') && !Q) return go('how_to', { topic: 'loyalty' }, null, 0.8);
@@ -467,6 +470,7 @@ function changing(c, go, it, doit, moving) {
  * être aussi celui d'un client, ou sonner comme un plat (« كريم », crème) : on parle ici de travail et de paie. */
 const HOURS = M('sw?a?ye3|sway3|swaye3|sa3at?|heures?|hours?', 'سوايع|ساعه|ساعات|السوايع'), EARNS = M('kaychd|kaychedd?|katchedd?|katchd|touche|gagne|earns?|gets? paid|(?:does|did) \\S+ (?:make|earn|get)', 'كيشد|كتشد|يتقاضي|تتقاضي');
 const PAYWORD = M('salaires?|salary|wages?|paie|paye|ojra|khlas|lkhlas|khelsa|lkhelsa|pay', 'راتب|الراتب|اجر|الاجر|اجره|الاجره|خلصه|الخلصه|صالير|الصالير');
+const INTILL = M('cash (?:left|remaining|on hand|in hand)|(?:solde|reste) (?:de |dans |en |d )?(?:la |ma )?caisse|(?:till|drawer|cash) balance|balance (?:of|in) (?:the |my )?(?:till|drawer)', 'رصيد (?:ال)?(?:صندوق|كيسه|كاسه)');
 const NOTNAME = M('check|policy|setup|set up|contract|contrat|leave|balance|tracker|template|base|gerante?s?|patronn?e?s?|manager|directeur|chauffeur|plongeur|livreur|menage|apprentie?|stagiaires?|moyenn?e?|average|mensuel\\w*|monthly|horaire|annuel|total|exact|legal\\w*|creuses?|pleines?|sup|supp|supplementaires?|nuit|table|fermeture|normale?s?|calmes?|mortes?|extra|overtime|peak|busy|busiest|quiet|slow|dead|rush|open\\w*|clos\\w*|chaque|each|every|tous?|toutes?|all|mon|mes|my|moi|myself|own|cher|high|low|eleve|bas|juste|fair', 'الذروه|الاضافيه|اضافيه|زايده|العمل|الفتح|الاغلاق|المدير|الشيفور|كاع|جميع|كل|ديالي|ديالنا');
 const LINKED = /^(?:de|d|du|dyal|dial|fait|faites|bosse|par|by|of|did|has|does|for|pour|a|ديال|دار|دارت|عند)$/, WORKED = /^(?:worked?|work|did|dar|darha|khdem|bosse|travaille\w*|touche|gagne|gets?|earns?|makes?|earn|خدم|خدمت|دار)$/;
 function someone(c, at = working) {
@@ -587,7 +591,9 @@ const CAMEBACK = M('(?:sont|est) (?:deja )?revenue?s?|came back|(?:have|has|who)
 const LOYAL = M('revien\\w*|fideles?|loyal|come back|coming back|return\\w*|kayrej3\\w*|kayrje3\\w*|kay3awdou\\w*', 'كيرجع\\S*|يرجع\\S*|يعود\\S*|اوفياء|وفي\\S*|كيعاود\\S*');
 function clientTopic(c, go, pn, pa, month) {
   const { has, say, P, rest } = c, cl = c.client(), it = c.item();
-  if (has('avg') && (has('client', 'ticket') || say(M('panier|basket|cart', 'سله|السله')))) return go('sales', { period: month }, 'average');
+  /* « remboursements clients cette semaine » : l'argent rendu, pas les meilleurs clients */
+  if (has('refund') && !cl && has('client') && !has('best', 'lost', 'new', 'debt', 'write', 'how', 'why', 'points', 'supplier', 'file') && !/ (?:rembourser|refund) /.test(` ${c.s0} `)) return go('sales', { period: month }, 'refunds', 0.88);
+  if (has('avg') && (has('client', 'ticket') || say(M('panier|basket|cart', 'سله|السله|(?:ال)?فاتوره')) && !c.supplier() && !has('expense', 'supplier'))) return go('sales', { period: month }, 'average');
   if (has('item') && has('best', 'worst') && say(BUYS) && !has('who')) return null;
   if (has('howmuch') && has('client') && say(M('dans (?:mon|le|notre) (?:carnet|fichier)|f (?:l)?karni|carnet clients?', 'فالكارني|فكناش|كناش\\S*|فملف|ملف الزبنا\\S*')) && !say(M('doi\\w*|ow\\w+|argent|flous', 'كيسال\\S*|فلوس'))) return go('customers', { what: 'count' });
   if (has('debt') && !has('supplier', 'vat', 'tax', 'cnss')) return go('customers', { free: 1, what: 'debts', name: cl ? cl.names[0] : someone(c, DEBTOR) });
@@ -750,9 +756,9 @@ function onDay(raw, today) {
   for (let i = 0; i < 4; i++) { const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + i, n)); if (x.getUTCDate() === n && x.toISOString().slice(0, 10) > today) return { day: x.toISOString().slice(0, 10), said: m[0] }; } return null;
 }
 /* « ajoute un rappel pour payer Maroc Connect » : la fiche garde « payer Maroc Connect ». */
-const NOTEHEAD = /^\s*(?:et |and |w |puis |و)?\s*(?:\p{L}+\s+){1,3}?(?:rapp?el+s?|reminders?|رابيل|رابل|تذكيرا?ً?|تذكيرًا)(?!\p{L})\s*(?:(?:pour|de|to|for|about|bach|باش)\s+|d['’]|ل(?=\p{L}{3,}))?/iu, FORTHAT = /^\s*(?:pour|de|to|for|bach|باش)\s+(?=\S)/iu;
+const NOTEHEAD = /^\s*(?:et |and |w |puis |و)?\s*(?:\p{L}+\s+){1,3}?(?:rapp?el+s?|reminders?|رابيل|رابل|تذكيرا?ً?|تذكيرًا)(?!\p{L})\s*(?:(?:pour|pr|de|to|for|about|bach|باش)\s+|d['’]|ل(?=\p{L}{3,}))?/iu, FORTHAT = /^\s*(?:pour|pr|de|to|for|bach|باش)\s+(?=\S)/iu;
 function remindOf(c, go) {
-  const { P, W } = c, later = inDays(c.raw, W.today) || onDay(c.raw, W.today), day = later ? later.day : P && !/^this_|^last_/.test(P) ? (P === 'today' || P === 'tomorrow' || /^\d{4}-\d\d-\d\d$/.test(P) ? P : dayOf(P, W.today)) : undefined, said = /(?:oublie[sz]? pas(?: de (?:me |nous )rappeler)?|don['’]?t forget(?: to remind me)?|mat?nsach(?: t?fe?kk?e?rni)?|rappell?e[sz]?[- ]?(?:le[- ])?(?:moi|nous)?|remind\s+me|t?f[ae]?kk?[ae]?rni|feker ?ni|لا تنسَ?(?: أن)?(?: تذك[ّ]?رني)?|ما ?تنساش(?: تفك[ّ]?رني)?|تذك[ّ]?رني|تفك[ّ]?رني|ذك[ّ]?رني|فك[ّ]?رني)/i;
+  const { P, W } = c, later = inDays(c.raw, W.today) || onDay(c.raw, W.today), day = later ? later.day : P && !/^this_|^last_/.test(P) ? (P === 'today' || P === 'tomorrow' || /^\d{4}-\d\d-\d\d$/.test(P) ? P : dayOf(P, W.today)) : undefined, said = /(?:oublie[sz]? pas(?: de (?:me |nous )rappeler)?|don['’]?t forget(?: to remind me)?|mat?nsach(?: t?fe?kk?e?rni)?|rappell?e[sz]?(?!\p{L})[- ]?(?:le[- ])?(?:moi|nous)?|remind\s+me|t?f[ae]?kk?[ae]?rni|feker ?ni|لا تنسَ?(?: أن)?(?: تذك[ّ]?رني)?|ما ?تنساش(?: تفك[ّ]?رني)?|تذك[ّ]?رني|تفك[ّ]?رني|ذك[ّ]?رني|فك[ّ]?رني)/iu;
   const head = c.raw.replace(NOTEHEAD, '') || c.raw, told = head === c.raw ? head : head.replace(/^\s*(?:demain|tomorrow|ghd+a|غدا|today|aujourd['’]hui|lyoum)\s+/iu, '').replace(FORTHAT, ''), bare = day ? told.replace(later ? later.said : WHENSAID, ' ').replace(/\s+/g, ' ') : told, text = after(day ? after(bare, said).replace(LEAD, '') : after(bare, said), /^/).replace(/^ب(?=[\u0621-\u064a]{3,})/, ''); return go('change', { free: 1, kind: 'reminder', text: text.length > 2 ? text : after(c.raw, said), date: day }, null, 0.9, { whole: true, strong: true });
 }
 /* « J'ai payé 500 dh au plombier », « khellest 300 dh dyal gaz », « enregistre 1 200 dh de gaz » : une dépense à inscrire, pas une question. */
@@ -788,7 +794,7 @@ function asked(c) {
 }
 const KNOWN = Object.values(WORDS).concat(OWING, DUTY, NOWW, HEADS, WEEKQ, PAGEW, REPORTW, BILAN, HANDOVER, KIWIP, PLANQ, EARN, MONEYGO, JOBW, HELLO, THANKS, IF, PLACE, EMPTY, GRAVE, AGAIN, LAWQ, PLANW, TOOLQ, FORME, RULES, PEAK, CALM, DOIT, MAYI, HOWDAY, NOLOSS, PRICEY, LOYAL, CAMEBACK, SHAREQ, WINBACK, POPULAR, REGULAR, ANYONE, EXPORTS, AIMS);
 const unknownWord = (w) => w.length > 2 && !/^\d/.test(w) && !FILLER.has(w) && !KNOWN.some((r) => { const m = r.exec(w); return m && m[0].trim().length >= w.length; });
-const BYCARD = M('(?:par|b|bla|en|with|by|via|avec|f) (?:la |l )?(?:carte|card|carta|tpe)(?: cb| bancaire| bleue)?(?= ?$| (?:lyoum|lyouma|aujourd|today|et |w |ce |cette |had ))', 'ب(?:ال)?(?:كارط|كارت|بطاقه)');
+const BYCARD = M('(?:par|b|bla|en|with|by|via|avec|f) (?:la |l )?(?:carte|card|carta|tpe)(?: cb| bancaire| bleue)?(?= ?$| (?:ch7al|chhal|combien|how much|lyoum|lyouma|aujourd|today|et |w |ce |cette |had ))', 'ب(?:ال)?(?:كارط|كارت|بطاقه)');
 const WHICHONE = M('^(?:et )?c (?:est|etait) (?:quel|quelle|lequel|laquelle)(?: (?:article|produit|plat|client|facture|piece|jour))?$|^which (?:one|item) (?:was|is) (?:it|that)$|^kan(?:t|et)? (?:ina|achmen|chmen|anhi)(?: \\w+)?$', '^(?:شمن|اشمن|اما|اي) (?:واحد|منتوج|سلعه)(?: كان| كانت)?$');
 /* Les mots que rien n'explique : ni une date, ni un nom du commerce, ni un sujet, ni un mot de liaison. */
 function strangers(c) {
@@ -956,6 +962,7 @@ function reading(text, W, prev, { screen = 'fr' } = {}, seen = {}) {
   /* « les œufs et le lait » : la même recherche, une fois par nom */
   best = each(best, c, (seg) => open(pad(seg), W, null, seg));
   if (best && !(best.calls || [])[1]) best = questions(best, s, (seg) => { const d = open(pad(seg), W, null, seg), r = topic(d); return r && { ...r, dated: !!d.P, odd: strangers(d).length }; });
+  best = gaps(best, c, prev);
   const gone = best && !best.reply && !best.focus && best.calls.length === 1 && /^(?:sales|expenses)$/.test(best.calls[0].name) && noSuchDay(c.s0, W.today); if (gone) best = { ...best, focus: 'no_such_day', about: gone };
   const odd = strangers(c).filter((w) => !(best && best.heard || []).includes(w)), missed = best && best.decided ? [] : unheard(best, c); void left0;
   if (!best) return { ...base, conf: 0, odd };

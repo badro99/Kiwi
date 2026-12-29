@@ -35,6 +35,7 @@ export async function voids(shop, a = {}, lang = 'fr') {
   const sold = roll((await shop.tickets({ from: p.from, to: p.to, by: 'seller' })).filter((r) => !at || at(r.hour)), (r) => r.k), /** @type {any} */ facts = { period: periodName(p, shop.today, lang), ...(H ? { hours: H } : {}), cancelled_tickets: total, amount: mad(list_.reduce((t, x) => t + x.cents, 0)), share_of_tickets_pct: r1(total / (tickets + total || 1) * 100), by_person: list_.slice(0, 6).map((x) => ({ name: x.name, cancelled: x.n, amount: mad(x.cents), paid_in_cash: x.cashN, share_pct: r1(x.n / (total || 1) * 100) })) };
   for (const /** @type {any} */ x of facts.by_person) { const m = everyone(T).find((y) => y.name === x.name), s = m && sold.get(m.id); if (s) x.tickets_served = s.n; }
   if (top && total >= 5 && top.n / total > 0.5 && list_.length > 1) facts.unusual = { person: top.name, cancelled: top.n, others_average: r1((total - top.n) / (list_.length - 1)), mostly_cash: top.cashN / top.n > 0.7 };
+  if (a.why && total) facts.reasons = 'not known here: the search does not return the reason of a cancellation';
   facts.advice = 'a cancelled ticket can be a typing mistake or a customer who left; check the list and talk with the person before thinking of anything else, never call it theft';
   return { facts, card: { type: 'voids', title: H ? `${facts.period}, ${hoursName(H, lang)}` : facts.period, hero: total, amount: facts.amount, rows: facts.by_person.map((x) => ({ name: x.name, value: x.cancelled, amount: x.amount, cash: x.paid_in_cash })) } };
 }

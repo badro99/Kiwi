@@ -7,6 +7,7 @@ import { motif as M } from './norm.mjs';
 
 const BANKDEBT = M('prets?|loans?|emprunts?|mortgage|credits? (?:bancaires?|(?:a|de|avec|chez) (?:la )?(?:banque|banka)|(?:dyal |d |dial |mn |men )?(?:l ?)?banka)|(?:lcredit|credit|lkridi|kridi|salaf|9ard|l9ard) (?:dyal|d|dial|mn|men|f) (?:l ?)?banka|(?:my|mon) (?:bank )?credit|bank (?:loan|credit|debt)|9ard|l9ard', '(?:ال|ف|فال|لل)?قرض(?:ي)?|(?:ال)?كريدي (?:ديال |د |من |ف )?(?:ال)?بنك\\S*|سلف (?:البنك|لبنك)');
 const THEBANK = M('(?:a|to|la|the|l|chez|with) ?(?:la |the )?(?:banque|bank|banka)|lbanka', '(?:ل|لل|ال|لل)بنك\\S*|البنك\\S*');
+const INBANK = M('(?:en|a la|dans (?:la|ma)|sur (?:le|mon) compte(?: en| de la)?|in (?:the|my)|at the|f|f l|fl) ?(?:banque|bank|banka)|(?:bank|bancaire) balance|solde (?:bancaire|en banque|du compte)|compte (?:en banque|bancaire)|flbanka', '(?:ف|في|فال|ب)\\s?(?:ال)?(?:بنك|بانكا|بانكه|بنكه)\\S*|رصيد (?:ال)?(?:بنك|حساب)\\S*|(?:ال)?حساب (?:ال)?بنكي');
 const LEFT = M('balance|solde|left|remain\\w*|outstanding|still owe|reste\\w*|restant\\w*|encore a payer|b9a|ba9i|ba9ya|ba9e?|mazal', 'باقي\\S*|بقي\\S*|بقا|الباقي|تبقي|يتبقي|المتبقي|مازال|رصيد');
 const OWE = M('owe|dois|doit|devons|katsalni|kaysalni|kaysalouni|tsalni|salni', 'كتسالني|كيسالوني|كيسالني|مدين');
 const HOWBIG = M('combien|how (?:much|big)|what (?:is|s)|ch7al|chhal|cb|c est quoi', 'شحال|كم|ما هو|شنو');
@@ -15,6 +16,7 @@ const TAKE = M('prendre|prends|take|taking|get|getting|demander|demande|obtenir|
 /* Kiwi ne voit pas la banque : la réponse le dit, et dit ce qu'il voit. */
 export function lender(c) {
   const S = c.s0; if (c.iff || c.client() || c.supplier() || c.item() || c.has('salary', 'client', 'vat', 'tax', 'cnss', 'sale')) return null;
+  if (INBANK.test(S) && (LEFT.test(S) || HOWBIG.test(S)) && !BANKDEBT.test(S) && !TAKE.test(S) && !c.dh.length && !c.has('supplier', 'sale', 'card', 'cheques')) return { reply: 'bank', conf: 0.9, calls: [] };
   const debt = BANKDEBT.test(S); if (!debt && !(THEBANK.test(S) && OWE.test(S)) || TAKE.test(S)) return null;
   return LEFT.test(S) || OWE.test(S) || debt && HOWBIG.test(S) ? { reply: 'bank', conf: 0.93, calls: [] } : null;
 }

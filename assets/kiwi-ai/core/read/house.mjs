@@ -56,7 +56,9 @@ export function house(c, go, x) {
   }
 
   /* ── les heures au-delà de 44 par semaine : ce qu'elles coûtent ; la règle seule reste à la loi ── */
-  if (say(EXTRAH) && !cl && !sup && !has('sale', 'opening', 'hire', 'vat') && (who || say(TRACK) || !say(ONEHOUR) && !say(HOWPAID) && (!say(PAYS) || has('howmuch') || P))) return go('team', { free: 1, what: 'overtime', period: past || undefined, person: who ? who.names[0] : undefined }, null, 0.9);
+  /* « ساعات العمل الاضافية » : pas les heures d'ouverture */
+  const OT = /(?:ساعات|ساعه|سوايع) (?:ال)?(?:عمل|خدمه) (?:ال)?(?:اضافيه|زايد)/.test(c.rest);
+  if (say(EXTRAH) && !cl && !sup && (OT || !has('opening')) && !has('sale', 'hire', 'vat') && (who || say(TRACK) || !say(ONEHOUR) && !say(HOWPAID) && (!say(PAYS) || has('howmuch') || P))) return go('team', { free: 1, what: 'overtime', period: past || undefined, person: who ? who.names[0] : undefined }, null, 0.9);
 
   if (say(EXTRAH) && (say(ONEHOUR) || say(HOWPAID)) && !say(TRACK) && !cl && !sup && !has('sale', 'opening', 'hire')) return go('tax_rule', { free: 1, topics: ['overtime'] }, null, 0.9);
 

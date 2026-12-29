@@ -231,6 +231,8 @@ export async function whyChanged(shop, a, lang = 'fr') {
   }
   if (Math.abs(facts.average_ticket.effect) > Math.abs(facts.tickets.effect)) causes.push({ kind: down ? 'smaller_tickets' : 'bigger_tickets', now: facts.average_ticket.now, usual: facts.average_ticket.usual });
   else causes.push({ kind: down ? 'fewer_tickets' : 'more_tickets', now: nT, usual: r1(nW) });
+  /* « 0 ticket au lieu de 0 » n'explique rien */
+  if (nT === r1(nW) && /_tickets$/.test(causes[causes.length - 1].kind) && !/^(?:smaller|bigger)/.test(causes[causes.length - 1].kind)) causes.pop();
   facts.main_causes = causes; facts.direction = down ? 'down' : 'up';
   const card = { type: 'why', title: facts.period, hero: facts.total, was: facts.usual, change: facts.change_pct, against: facts.compared_with, versusDay: one ? dow(target) : null, moments: facts.moments, items: facts.items_moved, causes };
   if (p.days) { const m = roll(all.filter((r) => p.days.includes(r.day)), (r) => r.day), extra = p.days.filter((d) => !m.has(d)); const more = extra.length ? roll((await shop.tickets({ from: p.from, to: p.to })).filter((r) => p.days.includes(r.day)), (r) => r.day) : m; facts.days = p.days.map((d) => ({ date: d, name: periodName({ from: d, to: d }, shop.today, lang), amount: more.has(d) ? mad(net(more.get(d))) : 0, tickets: more.has(d) ? more.get(d).n : 0 })); card.series = facts.days.map((x) => ({ d: x.date, v: x.amount })); }

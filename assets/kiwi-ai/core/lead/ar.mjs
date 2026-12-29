@@ -1,4 +1,5 @@
 /* Kiwi AI · الجملة الأولى بالعربية: تجيب عن السؤال المطروح، لا عن سؤال قريب منه. */
+import { big, perHand } from '../say/less.mjs';
 import { strong, calm, seasons, of100, kept, fixedCosts, targetPerDay, weekdayOf, refusedBill, promo, deadline, gains, teamByHours, counted } from './figures.mjs';
 import { average } from '../say/spent.mjs';
 import { going } from '../clock.mjs';
@@ -17,10 +18,10 @@ export default (u, by) => {
     sales: {
       ...beat.sales,
       open_day: (f, i) => { const w = weekdayOf(f, i, u); if (!w.n) return ''; if (!w.name) return `${w.asked ? 'هذه الأيام' : 'أهدأ أيامك'}: ${list(w.calm.map((x) => `**${x.name}** (${m(x.average_per_day)} في المتوسط)`))}. إغلاقها ينقص حوالي **${m(Math.round(w.lost / 100) * 100)} من المبيعات في الشهر**، ولن يعود كل الزبناء في يوم آخر.`; if (!w.row) return `محلك مغلق يوم ${w.name}، لذلك لا توجد مبيعات أنظر إليها. أهدأ يوم عندك، ${w.weak.name}، يحقق ${m(w.weak.average_per_day)}. جرب الفتح ثلاث مرات وقارن مع هذا المبلغ، مع احتساب الأجور الإضافية.`; return `يوم ${w.name} يحقق لك **${m(w.row.average_per_day)}** في المتوسط، ${w.best ? 'وهو أقوى أيامك' : w.worst ? 'وهو أهدأ أيامك' : `وهو في المرتبة ${w.rank} من ${w.n}`}. إغلاقه ينقص حوالي **${m(Math.round(w.row.average_per_day * 52 / 1200) * 100)} من المبيعات في الشهر**. اتركه مفتوحا ما دام هامشه يغطي أجور ذلك اليوم.`; },
-      average: (f) => { const b = f.before || {}, c = b.average_ticket ? (f.average_ticket / b.average_ticket - 1) * 100 : null; return `${P(f)}، معدل التذكرة عندك **${m(f.average_ticket)}**${than(b, 'average_ticket')}.${c == null ? '' : Math.abs(c) < 1 ? ' الفرق شبه منعدم.' : ` أي ${by0(c)}.`} بعت بـ ${m(f.total)} في ${tickets(f.tickets)}.`; },
+      average: (f) => { const H = perHand(f, u, 'ar'); if (H) return `${P(f)}، ${H}`; const b = f.before || {}, c = b.average_ticket ? (f.average_ticket / b.average_ticket - 1) * 100 : null; return `${P(f)}، معدل التذكرة عندك **${m(f.average_ticket)}**${than(b, 'average_ticket')}.${c == null ? '' : Math.abs(c) < 1 ? ' الفرق شبه منعدم.' : ` أي ${by0(c)}.`} بعت بـ ${m(f.total)} في ${tickets(f.tickets)}.`; },
       tickets: (f) => (f.tickets ? `${P(f)}، سجلت **${tickets(f.tickets)}**${than(f.before, 'tickets')}. مجموعها ${m(f.total)}، بمعدل ${m(f.average_ticket)} للتذكرة.` : ''),
       units: (f) => (f.items_sold ? `${P(f)}، بعت **${sold(f.items_sold)}** في ${tickets(f.tickets)}. الأكثر طلبا: ${list((f.rows || []).slice(0, 3).map((x) => `${x.name} (${n(x.sold)})`))}.` : ''),
-      refunds: (f) => { const r = f.refunds; return r && r.count ? `${P(f)}، أرجعت للزبائن **${m(r.amount)}** في **${tickets(r.count)}**، أي ${part(r.amount, f)} من مبيعاتك.` : `${P(f)}، لم ترجع أي مبلغ.`; },
+      refunds: (f) => { const r = f.refunds; return r && r.count ? `${P(f)}، أرجعت للزبائن **${m(r.amount)}** في **${tickets(r.count)}**${big(r, f) ? '' : `، أي ${part(r.amount, f)} من مبيعاتك`}.` : `${P(f)}، لم ترجع أي مبلغ.`; },
       discounts: (f) => (f.discounts ? `${P(f)}، بلغت التخفيضات التي منحتها **${m(f.discounts)}**، أي ${part(f.discounts, f)} من مبيعاتك.` : `${P(f)}، لا يوجد أي تخفيض.`),
       tips: (f) => (f.tips ? `${P(f)}، ترك الزبائن **${m(f.tips)}** بقشيشا، بمعدل ${m(f.tips / (f.tickets || 1))} للتذكرة.` : `${P(f)}، لا يوجد بقشيش مسجل في الصندوق.`),
       card: by1('card'), cash: by1('cash'),

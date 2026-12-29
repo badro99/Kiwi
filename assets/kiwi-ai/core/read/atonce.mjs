@@ -60,18 +60,24 @@ export function coloured(c) {
   return !!(it || cat && cat.full || c.size || c.more.length || tokens(t).some((w) => goodsWord(w)) || c.has('stock', 'left') && !c.has('sale'));
 }
 
-export const OWES = M('(?:il |elle )?(?:me |nous )?(?:doit|doivent)(?! (?:\\w+ )?\\w{2,}(?:er|ir|re)(?= |$))|owes?|still owe|ba[9q]i (?:li(?:ya|na)? )?(?:3la|3 ?nd|3end)|3lih chi|reste a (?:payer|regler) (?:par|pour)', 'مدين\\S*|باقي (?:لي\\S* )?(?:علي|عند)|عليه شي'), THEYOWE = M('(?:nous|me) doi(?:t|vent)|doivent (?:me |nous )?(?:les |mes |nos )?(?:clients?|gens)|(?:clients?|gens)(?: qui)?(?: me| nous)? doivent|customers? owe|(?:total|ch7al|chhal)(?: \\w+){0,3} l?(?:credit|kridi|credi)(?: \\w+)? (?:3 ?nd|3end|3la|dyal|d) l?(?:kl[iy]+an|clients?|zboun\\w*|zbayen|nas)', 'يدين\\S* (?:لي|لنا)|(?:ال)?(?:زبناء|زبائن|زبنا|كليان) (?:مدين\\S*)');
+export const OWES = M('(?:il |elle )?(?:me |nous )?(?:doit|doivent)(?! (?!encore)(?:\\w+ )?(?!encore)\\w{2,}(?:er|ir|re)(?= |$))|owes?|still owe|ba[9q]i (?:li(?:ya|na)? )?(?:3la|3 ?nd|3end)|3lih chi|(?:ch7al|chhal|combien|how much) (?:mazal |ba[9q]i |b[9q]a )+(?:3lih|3liha|3lihom|3la)|reste a (?:payer|regler) (?:par|pour)', 'مدين\\S*|باقي (?:لي\\S* )?(?:علي|عند)|عليه شي'), THEYOWE = M('(?:nous|me) doi(?:t|vent)|doivent (?:me |nous )?(?:les |mes |nos )?(?:clients?|gens)|(?:clients?|gens)(?: qui)?(?: me| nous)? doivent|customers? owe|(?:total|ch7al|chhal)(?: \\w+){0,3} l?(?:credit|kridi|credi)(?: \\w+)? (?:3 ?nd|3end|3la|dyal|d) l?(?:kl[iy]+an|clients?|zboun\\w*|zbayen|nas)', 'يدين\\S* (?:لي|لنا)|(?:ال)?(?:زبناء|زبائن|زبنا|كليان) (?:مدين\\S*)');
 /* « la facture de Distrib et celle de Volailles sont payées ou pas ? » */
 const SETTLED = M('(?:paye\\w*|regle\\w*|solde\\w*) ou (?:pas|non)|paid or not|(?:is|are|was|were) .{3,60} (?:paid|settled)(?: yet)?|(?:est ce que|sont|est elle|ont elles) .{0,60}(?:paye\\w*|regle\\w*)|(?:wach|wash) .{0,60}(?:mkhe?l?l[ae]?s\\w*|tkhe?l?l[ae]?s\\w*|khalsa|khalsin|khe?ll[ae]?s\\w*)|(?:mkhe?l?l[ae]?s\\w*|khalsa|khalsin) (?:wla|ola|wlla) (?:la|ba9i|mazal)', '(?:واش|هل) .{0,60}(?:مخلص\\S*|تخلص\\S*|خالص\\S*|مدفوع\\S*|مودا\\S*|دفعت)|(?:مخلص\\S*|خالص\\S*|مدفوع\\S*) (?:ولا|ام|او) (?:لا|باقي|مازال)');
 /* « lfacturat li mazal ma tkhalsouch 3nd Froid Service », « الفواتير غير المدفوعة » : ce qu'il reste à payer. */
 const UNPAID = M('(?:mazal|mazel|ba9i|baqi)\\w* (?:ma ?)?(?:t|m)?khe?a?ll?[ae]?s\\w*|ma ?t?khe?a?ll?[ae]?s\\w*ch', '(?:ال)?غير (?:ال)?(?:مدفوع\\S*|مسدد\\S*|مخلص\\S*)|(?:مازال|مزال|باقي)\\S* (?:ما ?)?(?:ت|م)?خلص\\S*|ما ?ت?خلص\\S*ش|لم (?:تدفع|تسدد)');
+const DRAWER = M('caisse|tiroir|till|drawer|register|cash|la ?caisse|sandou9|sendou9|lkissa|lcaisse|banque|banka|bank|compte', '(?:ل|ف|ب)?(?:ال)?(?:صندوق|كيسه|كاسه|درج|بنك|بنكه|بانكه|حساب)\\S*');
+const TAB = M('credits?|kridi|lkridi|balances?|soldes?|ardoise|l?karni|tab', '(?:ال)?(?:كريدي|رصيد|كارني)');
 const AGAINSAY = /^\s*(?:rappell?es?(?: |-)moi|remind me|fekkerni|fkerni|ذكرني|فكرني) (?:de )?(?:ce que?|combien|how much|what|ch7al|chno|شحال|كم|شنو)(?= )/;
+/* « الناس لي ما بقاوش كيجيو », « top clients qui n'ont pas acheté depuis 60 jours » : ceux qu'on ne voit plus, pas les meilleurs ni le stock. */
+const GONE = M('(?:l?nas|clients?|gens|people|customers?|clyan|klyan)(?: \\w+)? (?:li |lli |qui |who |that )?(?:ma ?ba?[9q]\\S+ (?:ka|ta)?[yt]?\\S*j\\S+|(?:n )?(?:ont|a) (?:pas|plus|rien) (?:re)?achete\\w*|(?:haven|hasn) t (?:bought|ordered|purchased)|(?:ne )?viennent plus)', '(?:ال)?(?:ناس|زبنا|كليان|زباين|زبائن|عملا)\\S* (?:لي |اللي |الذين )?(?:ما ?بقاو\\S*|لم يعودوا|ما ?عادو\\S*|لم يشتروا|ما ?شراو\\S*) ?\\S*');
 export function owes(c, go, stranger = false) {
+  if (c.say(GONE) && !c.has('points', 'debt', 'write', 'message', 'file', 'howmuch')) return go('customers', { free: 1, what: 'lost' }, null, 0.9);
   if ((c.has('bill') || c.supplier()) && c.say(UNPAID) && (c.supplier() || !c.client()) && !c.has('client', 'write', 'remind', 'file', 'vat', 'tax', 'salary', 'cnss') && !c.dh.length) return go('owed', { free: 1, ...(c.supplier() ? { supplier: c.supplier().names[0] } : {}) }, null, 0.9);
   if (c.supplier() && c.has('bill') && c.say(SETTLED) && !c.dh.length && !c.has('vat', 'tax', 'write', 'remind')) return go('owed', { free: 1, supplier: c.supplier().names[0] }, null, 0.9);
   if (c.has('supplier', 'vat', 'tax', 'cnss', 'salary') || c.supplier() || c.dh.length) return null; const cl = c.client();
   /* « rappelle-moi ce que Mehdi nous doit » : on le redemande, ce n'est pas un pense-bête. */
   if (cl && c.say(OWES) && AGAINSAY.test(c.s0)) return go('customers', { free: 1, what: 'debts', name: cl.names[0] }, null, 0.92);
+  if (cl && c.say(TAB) && !c.say(DRAWER) && !c.has('remind', 'write', 'prepare', 'points', 'stock', 'loan', 'add', 'set', 'team')) return go('customers', { free: 1, what: 'debts', name: cl.names[0] }, null, 0.88);
   if (cl && c.say(OWES) && !c.has('remind', 'write', 'prepare')) return go('customers', { free: 1, what: 'debts', name: cl.names[0] }, null, 0.9);
   return !cl && !stranger && c.say(THEYOWE) && !c.has('remind', 'write') ? go('customers', { free: 1, what: 'debts' }, null, 0.9) : null;
 }
