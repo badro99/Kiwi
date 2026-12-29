@@ -88,7 +88,7 @@ export function follow(tool, r, lang = 'fr') {
   else if (tool === 'item') add('menu', f.item && { label: ['Ses ventes ce mois', 'Its sales this month', 'مبيعاته هذا الشهر'][side(lang)], name: 'sales', args: { period: 'this_month', item: f.item } }, f.main_ingredients && 'supplier');
   else if (tool === 'menu_review') { const x = (c.reprice || [])[0]; add(x && { label: [`${x.name} : essayer un prix`, `${x.name}: try a price`, `${x.name}: جرّب ثمنا`][side(lang)], name: 'item', args: { item: x.name, price: x.price_idea } }, 'margin'); }
   else if (tool === 'stock') add(...(c.type === 'order' ? ['messages', 'how_much_tomorrow'] : [a.what !== 'dead' && 'asleep', a.what !== 'value' && 'worth']));
-  else if (tool === 'profit') add('money', 'hire', 'enough');
+  else if (tool === 'profit') add('money', f.result_before_income_tax < 0 ? 'supplier' : 'hire', 'enough');
   else if (SPENDING.has(tool)) add(tool !== 'supplier_prices' && 'supplier', tool !== 'margin_trend' && 'margin', 'keep');
   else if (tool === 'cash_ahead') add((c.rows || []).some((x) => x.who === 'supplier') && 'owed', a.until !== 'next_month' && 'next_month_too', 'dates', 'debts');
   else if (tool === 'owed') add('enough', 'cheques', 'debts');

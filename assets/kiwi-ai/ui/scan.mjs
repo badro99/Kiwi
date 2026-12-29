@@ -70,7 +70,7 @@ export function scanner(app, { begin, end, gone, allowed, record }) {
     async function press() { el.classList.add('busy'); for (const b of acts()) await b.press(); el.classList.remove('busy'); draw(); }
     Object.assign(el, { press, can: () => (el.hidden ? null : 'press') }); run.a.note(el); draw(); new MutationObserver(draw).observe(run.a.box, { subtree: true, attributes: true, attributeFilter: ['hidden'], childList: true }); app.x.pending(el);
   }
-  function hand(made) { const q = w('byHand'), run = begin(q); end(run); record(run, made.map(([, c]) => hold(blank(), c)), w('byHandNow'), { q, lang: app.x.lang }); }
+  function hand(made) { const q = w('byHand'), run = begin(q, 0, app.x.lang); end(run); record(run, made.map(([, c]) => hold(blank(), c)), w('byHandNow'), { q, lang: app.x.lang }); }
   return photos;
 }
 

@@ -37,6 +37,7 @@ import { counter } from './read/counter.mjs';
 import { house } from './read/house.mjs';
 import { everyday } from './read/everyday.mjs';
 import { trade } from './read/trades.mjs';
+import { losing } from './read/losing.mjs';
 import { respell } from './read/spell.mjs';
 import { asked as pressed } from './next.mjs';
 import { channelOf, channelsOf } from './channel.mjs';
@@ -279,6 +280,7 @@ function topic(c) {
   if (has('worthshop') && !it && !((dh[0] ?? any[0]) < 1000)) return go('profit', { period: 'last_month' }, 'worth', 0.78);
   if (has('expand') && !has('hire', 'fire')) return go('profit', { free: 1, period: 'last_month' }, 'expand', 0.8);
   if (has('loan') && !(has('debt') && has('client')) && !has('salary', 'cancel', 'hire', 'fire')) return go('profit', { period: 'last_month' }, 'loan', 0.78);
+  { const x = losing(c, go, { it, cat: c.cat(), ahead: ahead(P, W.today) }); if (x) return x; }
   if (has('breakeven') || say(NOLOSS) && !has('client', 'team', 'stock', 'why') && !it) return go('profit', { free: 1, period: 'last_month' }, 'break_even');
   if (has('hire') && !has('fire') || has('buy') && money == null && say(JOBW)) return go('salary', { net: say(M('brut|gross', 'خام')) ? undefined : money ?? undefined, gross: say(M('brut|gross', 'خام')) ? money : undefined, hire: true, job: money == null ? (JOBW.exec(s0) || [''])[0].trim() : undefined }, null, money != null ? 0.92 : 0.82);
   if (has('fire')) return go('team', { period: 'last_month' }, 'cut', 0.8);

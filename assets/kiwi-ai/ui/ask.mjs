@@ -10,6 +10,7 @@ import { btn } from './parts.mjs';
 import { streamChat } from './net.mjs';
 import { scanner } from './scan.mjs';
 import { understand } from '../core/intent.mjs';
+import { norm, tongue } from '../core/read/norm.mjs';
 import { answer, heldFrom, hint } from '../core/brain.mjs';
 import { offers, starters } from '../core/next.mjs';
 import { gesture, nod } from '../core/read/gesture.mjs';
@@ -30,17 +31,18 @@ const SECOND = 3000, PREPARES = new Set(['change', 'message', 'file']);
 const online = () => typeof navigator === 'undefined' || navigator.onLine !== false;
 
 export function asker(app) {
-  let now = null; const w = (k, v) => app.x.w(k, v);
-  function begin(text, pics = 0) { stop(); app.go('talk'); const T = app.talk(), me = T.user(text, pics), run = { T, a: T.answer(), ctl: new AbortController(), shots: me.shots }; now = run; app.working(true); app.toEnd(run.a); return run; }
+  let now = null;
+  /* La langue de la réponse est celle de la question : devinée dès l'envoi, puis celle que la lecture a trouvée (run.a.speak). Une photo n'en a pas. */
+  function begin(text, pics = 0, lang = pics ? app.x.lang : tongue(norm(text), app.x.lang)) { stop(); app.go('talk'); const T = app.talk(), me = T.user(text, pics), run = { T, a: T.answer(lang), ctl: new AbortController(), shots: me.shots }; now = run; app.working(true); app.toEnd(run.a); return run; }
   const end = (run) => { if (now === run) { now = null; app.working(false); } };
   function stop() { if (!now) return; const run = now; now = null; app.working(false); run.ctl.abort(); run.a.halt(); }
   const gone = (run) => run.ctl.signal.aborted;
 
   /* Les fiches, la suite, et ce que la conversation retient. */
   function show(run, parts, text, turn) {
-    const { a, T } = run; if (text) a.say(text); const good = parts.filter((p) => p.r.card); good.forEach((p) => a.card(p.r.card));
+    const { a, T } = run, { w, lang } = a.speak(turn.lang).x; if (text) a.say(text); const good = parts.filter((p) => p.r.card); good.forEach((p) => a.card(p.r.card));
     const one = parts.length === 1 && parts[0], key = one && one.r.ask && one.r.info && [].concat(LIST[one.r.ask] || []).find((k) => Array.isArray(one.r.info[k]) && one.r.info[k].length), list = key && one.r.info[key];
-    if (list) a.chips(list.slice(0, 8).map((v) => (typeof v === 'object' ? v.name : v)).filter(Boolean).map((v) => ({ label: v, go: () => direct(...pickOne(one, key, v), v) })));
+    if (list) a.chips(list.slice(0, 8).map((v) => (typeof v === 'object' ? v.name : v)).filter(Boolean).map((v) => ({ label: v, go: () => direct(...pickOne(one, key, v), v, lang) })));
     else if (one && one.r.info && one.r.info.empty) a.chips([{ label: w('addGoods'), go: () => app.x.openPage('menu') }]);
     else if (one && one.r.ask === 'tax-profile-missing') a.chips([{ label: w('start'), go: () => app.go('tax') }]);
     const main = good[good.length - 1] || parts[0]; a.done(main && { ...main.r, args: main.args, focus: main.focus }, main && main.name);
@@ -48,9 +50,9 @@ export function asker(app) {
   }
 
   /* Un bouton ou une question déjà comprise : la recherche part telle quelle. */
-  async function direct(name, args, label) {
-    const run = begin(label); run.a.step(name); const [r] = await app.x.call([{ name, args }]); if (gone(run)) return; end(run);
-    if (DEAD.has(r.ask)) return run.a.fail(r.ask, () => direct(name, args, label)); show(run, [{ name, args: r.args || args, r }], app.x.say(name, r), { q: label, lang: app.x.lang });
+  async function direct(name, args, label, lang = app.x.lang) {
+    const run = begin(label, 0, lang), { x } = run.a; run.a.step(name); const [r] = await x.call([{ name, args }]); if (gone(run)) return; end(run);
+    if (DEAD.has(r.ask)) return run.a.fail(r.ask, () => direct(name, args, label, lang)); show(run, [{ name, args: r.args || args, r }], x.say(name, r), { q: label, lang: x.lang });
   }
 
   /* La fiche à valider de la dernière réponse, si elle attend encore. */
@@ -58,10 +60,10 @@ export function asker(app) {
   async function ask(text) {
     const q = String(text || '').trim().slice(0, 1200); if (!q) return;
     const act = now ? null : open_(), can = act && act.can(), g = can && gesture(q); if (g && g === can) { act.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return act[g](); }
-    if (can === 'press' && nod(q)) { const r = begin(q); end(r); return show(r, [], w('notYet'), { q, lang: app.x.lang }); }
+    if (can === 'press' && nod(q)) { const r = begin(q); end(r); return show(r, [], r.a.x.w('notYet'), { q, lang: r.a.x.lang }); }
     const run = begin(q), again = () => ask(q), W = await app.words(); if (gone(run)) return;
     if (!W) { end(run); return run.a.fail(online() ? 'failed' : 'offline', again); }
-    const U = understand(q, W, run.T.prev, { screen: app.x.lang });
+    const U = understand(q, W, run.T.prev, { screen: app.x.lang }); run.a.speak(U.lang);
     /* Un bonjour, la phrase d'un de nos boutons, le mode privé, une panne : rien ne part, et rien n'attend. */
     if (U.sure && (U.reply || U.conf >= 0.99 || app.cloud() !== true || !online())) return local(run, q, U);
     return cloud(run, q, U, W);
@@ -75,7 +77,7 @@ export function asker(app) {
 
   /* La permission : dans l'app iPhone, sa propre feuille s'ouvre au premier envoi ; ailleurs, la nôtre, une fois par compte. */
   function allowed(run, what = 'ask') {
-    if (window.KiwiNativePrivacy) return true; const c = app.cloud(what); if (c != null) return c; const it = { ask: ['aiTitle', 'aiText', 'aiAlso'], photo: ['aiTitlePhoto', 'aiTextPhoto', 'aiAlsoPhoto'] }[what];
+    if (window.KiwiNativePrivacy) return true; const c = app.cloud(what); if (c != null) return c; const { w } = run.a.x, it = { ask: ['aiTitle', 'aiText', 'aiAlso'], photo: ['aiTitlePhoto', 'aiTextPhoto', 'aiAlsoPhoto'] }[what];
     return new Promise((ok) => {
       const pick = (yes) => { box.remove(); run.a.rest(false); app.setCloud(yes); ok(yes); }, box = h('section', { class: 'card agree' }, h('span', { class: 'ri' }, icon('verified_user')), h('div', null, h('h3', null, w(it[0])), h('p', null, w(it[1])), h('p', null, w(it[2])), h('p', { class: 'fine' }, w('aiOnce'), ' ', h('a', { href: '/privacy.html', target: '_blank', rel: 'noopener' }, w('aiPolicy')))), h('div', { class: 'acts' }, btn(w('aiYes'), { kind: 'solid', onclick: () => pick(true) }), btn(w('aiNo'), { onclick: () => pick(false) })));
       run.a.rest(true); run.a.note(box); app.reveal(box); run.ctl.signal.addEventListener('abort', () => { box.remove(); ok(null); });
@@ -111,10 +113,10 @@ export function asker(app) {
   }
   /* Sans IA : la réponse la plus proche, dite comme telle, ou des questions que Kiwi sait traiter. */
   async function alone(run, q, U, why) {
-    const near = !U.deep && U.calls && U.calls.length && U.conf >= 0.45; let r = null; if (near) { r = await answer(U, (calls, lang) => app.x.call(calls, lang)); if (gone(run)) return; }
+    const { w, lang: l } = run.a.speak(U.lang).x, near = !U.deep && U.calls && U.calls.length && U.conf >= 0.45; let r = null; if (near) { r = await answer(U, (calls, lang) => app.x.call(calls, lang)); if (gone(run)) return; }
     end(run); const turn = { q, lang: U.lang }, on = why === 'alone' ? [{ label: w('turnOn'), cls: 'main', go: () => app.turnOn(() => ask(q)) }] : [];
     if (r && r.text && !r.parts.some((p) => p.r.ask)) { show(run, r.parts, `${w(why === 'alone' ? 'closest' : why)}\n\n${r.text}`, turn); if (on.length) run.a.chips(on); return; }
-    const near2 = offers(U.maybe, app.x.lang), more = starters(app.card || {}, app.x.lang).filter((s) => !near2.some((o) => o.label === s.label)); show(run, [], w(why), turn); run.a.chips([...on, ...[...near2, ...more].slice(0, 4).map((s) => ({ label: s.label, go: () => direct(s.name, s.args, s.label) }))]);
+    const near2 = offers(U.maybe, l), more = starters(app.card || {}, l).filter((s) => !near2.some((o) => o.label === s.label)); show(run, [], w(why), turn); run.a.chips([...on, ...[...near2, ...more].slice(0, 4).map((s) => ({ label: s.label, go: () => direct(s.name, s.args, s.label, l) }))]);
   }
   /* Une photo lue : ses fiches (celles déjà à l'écran ne se redessinent pas), et la conversation qui les garde. */
   function record(run, cards, text, turn, shown = 0) { const { a, T } = run; a.say(text); cards.slice(shown).forEach((c) => a.card(c)); a.done(null); T.keep({ q: turn.q, text, lang: turn.lang, calls: [], cards, focus: null }); app.saved(T); }

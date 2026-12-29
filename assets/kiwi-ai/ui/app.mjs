@@ -51,17 +51,21 @@ class KiwiAi extends HTMLElement {
   retreat() { if (!this.back()) this.close(); }
   /* o : { merchant, account, person, lang, dark, who, today, fetch, call, host }. host : ce que le tableau de bord prête (assets/kiwi-ai/host.js). */
   open(o = {}) {
-    const was = this.o, first = !was, fresh = first || !!this.away; if (this.going) { this.going = null; this.inert = false; this.hold(); } if (this.away && Date.now() - this.away > 9e5) this.homeEl = null; this.away = 0; o = this.o = { ...this.o, ...o }; if (was && ['merchant', 'account', 'person', 'lang'].some((k) => was[k] !== this.o[k])) this.forget(); const lang = ['fr', 'en', 'ar'].includes(this.o.lang) ? this.o.lang : 'fr', u = writer(lang), w = words(lang), self = this;
-    const x = this.x = {
-      lang, u, w, cur: lang === 'ar' ? 'درهم' : 'MAD', who: this.o.who || '', today: this.o.today || new Date().toISOString().slice(0, 10),
+    const was = this.o, first = !was, fresh = first || !!this.away; if (this.going) { this.going = null; this.inert = false; this.hold(); } if (this.away && Date.now() - this.away > 9e5) this.homeEl = null; this.away = 0; o = this.o = { ...this.o, ...o }; if (was && ['merchant', 'account', 'person', 'lang'].some((k) => was[k] !== this.o[k])) this.forget(); const mine = ['fr', 'en', 'ar'].includes(this.o.lang) ? this.o.lang : 'fr', self = this;
+    /* Ce qui change avec la langue. Une réponse suit celle de sa question, l'écran garde la sienne : x.as('en') est le même écran, dit en anglais. */
+    const spoken = (y, lang, u = writer(lang), w = words(lang)) => Object.assign(y, {
+      lang, u, w, cur: lang === 'ar' ? 'درهم' : 'MAD',
       mon: (k) => MON[lang][+String(k).slice(5, 7) - 1] || k, day: (iso) => u.d(iso),
-      say: (tool, r) => say(tool, r, lang), signalText: (r) => sayRow(r, lang), signal: (r, i) => signalRow(r, x, i === 0), cause: (k) => sayCause(k, lang),
+      say: (tool, r) => say(tool, r, lang), signalText: (r) => sayRow(r, lang), signal: (r, i) => signalRow(r, y, i === 0), cause: (k) => sayCause(k, lang),
       owed: (r) => { const k = r.key || r.what, a = nameOf('due', k, lang), b = nameOf('cat', k, lang); return a !== k ? a : b !== k ? b : cap(r.what); },
-      call: async (calls, l = lang) => { const r = await (o.call ? o.call(calls, l) : callTools(o, calls, l)); if (self.k) self.k.classList.toggle('staff', o.owner === false); return r; }, run: (name, args, label) => self.asker.direct(name, args, label), go: (v, arg) => self.go(v, arg), done: (r, el) => self.tick(r, el), copy: (t, el) => self.copy(t, el),
+      call: async (calls, l = lang) => { const r = await (o.call ? o.call(calls, l) : callTools(o, calls, l)); if (self.k) self.k.classList.toggle('staff', o.owner === false); return r; }, run: (name, args, label) => self.asker.direct(name, args, label, lang),
+    }), made = {};
+    const x = this.x = spoken({
+      who: this.o.who || '', today: this.o.today || new Date().toISOString().slice(0, 10), as: (l) => { const k = l === 'dj' ? 'ar' : ['fr', 'en', 'ar'].includes(l) ? l : mine; return k === mine ? x : (made[k] ||= spoken(Object.create(x), k)); }, go: (v, arg) => self.go(v, arg), done: (r, el) => self.tick(r, el), copy: (t, el) => self.copy(t, el),
       host: this.o.host || null, pace: this.o.pace, lifted: () => self.lifted(), owner: () => self.o.owner !== false, save: async (body) => { const s = await saveOne(o, body); self.saved_ = Date.now(); return s; }, since: () => self.saved_ || 0, bare: () => !!(self.card && !self.card.regime), keep: () => { const T = self.mem.talk; if (T && T.turns.length) self.saved(T); }, pending: (el) => { self.mem.act = el; }, redo: (c) => self.redo(c),
       whatsapp: (phone, text) => window.open('https://wa.me/' + waNumber(phone) + '?text=' + encodeURIComponent(text), '_blank', 'noopener'), billPhoto: (id) => photoOf(o, id), shot: (c) => self.shots.get(c.id) || null, attach: (id, url) => sendPhoto(o, id, url), view: (url) => self.view_(url), pick: () => self.pick(), write: (t) => { self.input.value = t; self.grow(); self.input.focus(); self.input.setSelectionRange(t.length, t.length); },
       talks: { count: () => self.shelf.list().length, clear: () => { self.asker.stop(); self.mem.talk = null; self.shelf.clear(); self.drawPast(); } }, openPage: (page) => { const H = self.o.host; if (H && H.page) { self.close(); H.page(page); } }, fixBill: (b, key, value, el) => self.fixBill(b, key, value, el),
-    };
+    }, mine);
     const { ask, photos } = this.o; delete this.o.ask; delete this.o.photos; /* une question ou des photos arrivent avec l'ouverture : une fois, pas à la suivante */
     this.draw(); this.fresh = fresh; if (!ask && !photos) this.go(this.o.view || 'home'); else { if (first) this.home(); if (photos) this.asker.photos(photos); else this.asker.ask(ask); } this.fresh = false; const k = this.k; this.landed = fresh && bloom.open(k, this.o.from) || null; if (fresh && !this.landed) { k.classList.add('enter'); setTimeout(() => k.classList.remove('enter'), 1000); } this.fit(); document.documentElement.classList.add('kiwi-ai-open'); return this;
   }
@@ -170,7 +174,7 @@ class KiwiAi extends HTMLElement {
   }
   async copy(t, el) { try { await navigator.clipboard.writeText(t); } catch (_) { const a = h('textarea'); a.value = t; this.root.append(a); a.select(); try { document.execCommand('copy'); } catch (_e) { /* rien à faire */ } a.remove(); } if (el) { el.classList.add('copied'); setTimeout(() => el.classList.remove('copied'), 1400); } }
   /* La fiche a vieilli : la même demande, refaite avec les chiffres d'aujourd'hui. */
-  redo(c) { const T = this.mem.talk, t = T && T.turns.find((y) => (y.cards || []).includes(c)), k = t && (t.calls.find((y) => y.name === 'change') || t.calls[t.calls.length - 1]); if (k) this.asker.direct(k.name, k.args, t.q); }
+  redo(c) { const T = this.mem.talk, t = T && T.turns.find((y) => (y.cards || []).includes(c)), k = t && (t.calls.find((y) => y.name === 'change') || t.calls[t.calls.length - 1]); if (k) this.asker.direct(k.name, k.args, t.q, t.lang); }
   /* « C'est fait » sur un rappel : la ligne s'en va, et ne revient pas demain. */
   async tick(r, el) { if (!el || el.disabled) return; el.disabled = true; const s = await this.x.save({ op: 'reminder', id: r.key, done: true }); if (!s.ok) { el.disabled = false; return; } el.classList.add('gone'); setTimeout(() => el.remove(), 420); }
   /* Une facture complétée sur place : son numéro, l'ICE ou le nom du fournisseur, et la TVA se recalcule aussitôt. */

@@ -1,6 +1,6 @@
 /* Kiwi AI · la conversation. Une question à droite, la réponse à gauche : ce que Kiwi a regardé, la
  * phrase, la fiche, et deux ou trois suites. Le K s'éclaire tant qu'il travaille. */
-import { h, icon, mark, rich } from './dom.mjs';
+import { h, icon, mark, mirror, rich } from './dom.mjs';
 import { cardFor } from './cards.mjs';
 import { btn } from './parts.mjs';
 import { shotButton } from './scan.mjs';
@@ -19,15 +19,17 @@ export function talkView(x, old = null, shop = null) {
   function keep(t) { T.turns.push(t); if (t.calls.length) T.prev = { calls: t.calls, focus: t.focus || null, lang: t.lang, held: t.held || null }; }
   /* Les trois derniers échanges, pour l'IA. */
   function said() { return T.turns.slice(-3).flatMap((t) => [{ role: 'user', text: t.q }, { role: 'kiwi', text: t.text.slice(0, 900), calls: t.calls.slice(0, 3) }]); }
-  /* Une réponse qui s'écrit : étapes, texte, fiches, suites. */
-  function answer() {
-    const step = h('div', { class: 'step' }, h('span', null, x.w('s_think'))), body = h('div', { class: 'body' }), M = mark('work'), box = h('article', { class: 'it' }, h('div', { class: 'who' }, M, step), body); list.append(box);
+  /* Une réponse qui s'écrit : étapes, texte, fiches, suites. Tout y est dans la langue de la question (as) ; l'écran autour garde la sienne. */
+  const base = x;
+  function answer(lang) {
+    let x = base.as(lang); const step = h('div', { class: 'step' }, h('span', null, x.w('s_think'))), body = h('div', { class: 'body' }), M = mark('work'), box = h('article', { class: 'it' }, h('div', { class: 'who' }, M, step), body); list.append(box);
+    const turn = () => { const o = x !== base; if (o) { box.lang = x.lang; box.dir = x.lang === 'ar' ? 'rtl' : 'ltr'; } else { box.removeAttribute('lang'); box.removeAttribute('dir'); } box.classList.toggle('ltr', o && base.lang === 'ar'); }, build = (fn) => { mirror(x.lang === 'ar'); try { return fn(); } finally { mirror(base.lang === 'ar'); } }; turn();
     let text = null, last = null; const quiet = () => { M.classList.remove('work'); step.replaceChildren(); };
     const chips = (L) => { if (!L.length) return; const row = h('div', { class: 'next' }, L.map((s) => h('button', { type: 'button', class: s.cls, onclick: s.go }, s.label))); if (last) last.before(row); else body.append(row); };
     const me = {
-      box, step(name) { me.tell(stepName(name, x)); }, tell(t) { if (box.classList.contains('ok')) return; step.replaceChildren(h('span', null, t)); },
-      say(t) { if (!text) { if (!t) return; text = h('div', { class: 'say', dir: 'auto' }); body.prepend(text); } text.hidden = !t; text.replaceChildren(...rich(t)); },
-      card(c) { const k = cardFor(c, x); if (k) { k.classList.add('in'); body.append(k); /* Un montant corrigé sur la fiche : la phrase au-dessus ne dit plus l'ancien. */
+      box, get x() { return x; }, speak(l) { const y = base.as(l); if (y !== x) { x = y; turn(); } return me; }, step(name) { me.tell(stepName(name, x)); }, tell(t) { if (box.classList.contains('ok')) return; step.replaceChildren(h('span', null, t)); },
+      say(t) { if (!text) { if (!t) return; text = h('div', { class: 'say', dir: 'auto' }); body.prepend(text); } text.hidden = !t; text.replaceChildren(...build(() => rich(t))); },
+      card(c) { const k = build(() => cardFor(c, x)); if (k) { k.classList.add('in'); body.append(k); /* Un montant corrigé sur la fiche : la phrase au-dessus ne dit plus l'ancien. */
         k.addEventListener('retold', (e) => { const t = T.turns.find((z) => (z.cards || []).includes(c)); if (t && t.cards.length > 1) return; me.say(e.detail); if (t) { t.text = e.detail; x.keep(); } }); } return k; },
       note(n) { body.append(n); }, chips,
       /* Kiwi attend une réponse : le K se repose, puis reprend. */
@@ -42,6 +44,6 @@ export function talkView(x, old = null, shop = null) {
     };
     return me;
   }
-  for (const t of (old && old.turns) || []) { user(t.q); const a = answer(); a.say(t.text); (t.cards || []).forEach((c) => a.card(c)); a.done(null); keep(t); const k = t.again && t.calls[t.calls.length - 1]; if (k) a.chips([{ label: x.w('again'), go: () => x.run(k.name, k.args, t.q) }]); }
+  for (const t of (old && old.turns) || []) { user(t.q); const a = answer(t.lang); a.say(t.text); (t.cards || []).forEach((c) => a.card(c)); a.done(null); keep(t); const k = t.again && t.calls[t.calls.length - 1]; if (k) a.chips([{ label: a.x.w('again'), go: () => a.x.run(k.name, k.args, t.q) }]); }
   return T;
 }
