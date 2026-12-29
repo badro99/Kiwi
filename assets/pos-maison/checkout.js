@@ -1,8 +1,8 @@
-import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=427';
+import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=428';
 import { exchangeQueue, nextExchange, exchStartToast } from '../exchange-queue.js?v=2';
-import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=337';
-import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=337';
-import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=168';
+import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=338';
+import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=338';
+import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=169';
 import { paidCents } from '../pos-boutique/paid-share.js?v=2'; import { bonCode, useBon } from '../pos-boutique/ticket-scan.js?v=3'; import { maisonDocInput } from '../pos-boutique/receipt-doc.js?v=11';
 import '../money-cents.js?v=8';
 import { mzDeliveryCard } from './delivery.js?v=38';
@@ -1315,7 +1315,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       icons(); closeBtns();
       $('#mz-account-back', el).onclick = stepMethods;
       /* Plafond, note, « paiera le … », garde du double appui : assets/credit-book/till-credit.js accountCheckout. */
-      $('#mz-account-ok', el).onclick = (e) => { const btn = e.currentTarget; import('../credit-book/till-credit.js?v=23').then((C) => C.accountCheckout(btn, { merchant: merchantSlug(), source: 'client', customer: opts.customerId, name: who ? who.name : '', amountCents: Math.round(opts.amount * 100), toast: (t, d) => toast(t, undefined, undefined, d || undefined), demo: IS_DEMO }, async () => { await commit('account'); return committed; }), () => commit('account')); };
+      $('#mz-account-ok', el).onclick = (e) => { const btn = e.currentTarget; import('../credit-book/till-credit.js?v=24').then((C) => C.accountCheckout(btn, { merchant: merchantSlug(), source: 'client', customer: opts.customerId, name: who ? who.name : '', amountCents: Math.round(opts.amount * 100), toast: (t, d) => toast(t, undefined, undefined, d || undefined), demo: IS_DEMO }, async () => { await commit('account'); return committed; }), () => commit('account')); };
     };
 
     const commit = async (partial) => {

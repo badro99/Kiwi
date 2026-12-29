@@ -626,7 +626,7 @@ KiwiOrderMenu.orderProParts.define('menu', ["$","$$","I18N","ICON_CLASS","MENU",
           /* Publiés seulement quand la fiche est complète (functions/api/menu.js) :
              null = « on ne sait pas », jamais « sans allergène ». */
           allergens: Array.isArray(it.allergens) ? it.allergens.slice() : null,
-          options: dishOptions(it).concat(formulaOptions),
+          options: (combo ? KiwiOrderMenu.combo.own(combo, dishOptions(it)) : dishOptions(it)).concat(formulaOptions),
           formula: formulaOptions.length > 0,
           nutrition: it.nutritionComplete === true && it.nutrition ? { ...it.nutrition } : null,
           allergens: it.nutritionComplete === true && Array.isArray(it.allergens) ? it.allergens.slice() : [],

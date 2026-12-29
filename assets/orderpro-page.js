@@ -1406,7 +1406,7 @@
        sur son onglet, la fiche ouverte garde ses choix, son panier prend les prix
        publiés, et il lit lequel a changé AVANT d'envoyer. */
     async function takeMenu(res) {
-      if (globalThis.KiwiOrderMenu) await KiwiOrderMenu.configure(res);
+      if (globalThis.KiwiOrderMenu) await KiwiOrderMenu.configure(res, NET.slug);
       const at = activeMenuFilter(), names = new Map([...cart.values()].map((l) => [l.id, nameOf(l.id)]));
       bootRestaurant(res.menu);
       [at.split('::')[0], at].forEach((id) => { const tab = $$('.menu-tab').find((x) => x.dataset.tab === id); if (tab) pickTab(tab); });
@@ -1473,7 +1473,7 @@
       const hasMenu = !!(res.menu && Array.isArray(res.menu.items) && res.menu.items.length);
       if (browseOnly && !(OM && STORE.type !== 'boutique' && hasMenu)) { bootState('off', { icon: 'power_off' }); return; }
       if (OM) {
-        await OM.configure(res);
+        await OM.configure(res, NET.slug);
         OM.picker(currentLang);
         applyLang(OM.pick(savedOrderLang || currentLang));
         OM.setOrdering(!browseOnly, t);
@@ -1723,7 +1723,7 @@
 
   }
   }
-  const scripts = ["assets/orderpro/money.js?v=4","assets/orderpro/draft.js?v=9","assets/orderpro/transport.js?v=18","assets/orderpro/session.js?v=6","assets/orderpro/table.js?v=8","assets/orderpro/menu.js?v=19","assets/orderpro/cart.js?v=8","assets/orderpro/payment.js?v=26"];
+  const scripts = ["assets/orderpro/money.js?v=4","assets/orderpro/draft.js?v=9","assets/orderpro/transport.js?v=18","assets/orderpro/session.js?v=6","assets/orderpro/table.js?v=8","assets/orderpro/menu.js?v=20","assets/orderpro/cart.js?v=8","assets/orderpro/payment.js?v=26"];
   for (const src of scripts) {
     const script = document.createElement('script');
     script.async = false;

@@ -19,7 +19,7 @@ const bin = process.env.KIWI_CHROMIUM_BIN || ['/Applications/Google Chrome.app/C
 if (!bin) { console.log('○ skip: Chromium unavailable, browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
 
 const SHOTS = process.env.KIWI_COMBOS_SHOTS || '';
-const MERCHANT = 'combo-guest-test';
+const MERCHANT = 'pasta-corner';
 const slot = (id, label, min, max, ids) => ({ id, label, min, max, choices: ids.map(([itemId, extra]) => ({ itemId, extra: extra || 0 })) });
 const it = (id, name, price, more) => Object.assign({ id, catId: 'plats', name, price, avail: true }, more);
 const carte = {
@@ -58,14 +58,14 @@ try {
     await add('s3', 'tira');
     await tap(page, at('-', 's2', 'coca')); await add('s2', 'eau');
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, '06-guest-full.png') });
-    check(/207 MAD/.test(await price()), 'the price: 179 + 15 + 13', await price());
+    check(/192 MAD/.test(await price()), 'the price: 179 + 13, the extra; the sauce is in the combo', await price());
     await tap(page, '#custom-add-btn');
     await page.waitForFunction(() => !document.querySelector('#custom-sheet.is-open'), { timeout: 5000 });
     await sendCart(page);
     const { orders: accepted = [] } = await api.queue();
     const order = accepted[0] || {};
     const names = (order.lines || order.items || []).map((l) => l.id);
-    check(accepted.length === 1 && Number(order.total) === 207, 'the server accepts it at 207 MAD', order.total);
+    check(accepted.length === 1 && Number(order.total) === 192, 'the server accepts it at 192 MAD', order.total);
     check(names.join() === 'duo,own,penne,pesto,las,coca,eau,tira,tira', 'the kitchen gets each dish followed by its choices', names);
     check(page.errors.length === 0, 'no page error', page.errors);
   });
