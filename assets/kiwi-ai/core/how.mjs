@@ -97,7 +97,7 @@ export const HOW = {
     'In “Fixed costs”: rent, electricity, insurance, a loan. Enter them once and Kiwi counts them every month.',
     'في « المصاريف الثابتة »: الكراء والكهرباء والتأمين أو القرض. أدخلها مرة واحدة وKiwi يحسبها كل شهر.',
     'ف « المصاريف الثابتة »: الكرا، الضو، التأمين ولا الكريدي. دخلهم مرة وحدة وKiwi كيحسبهم كل شهر.',
-    'F « Charges fixes »: lkra, daw, l assurance wla l crédit. Dekhelhom merra we7da w Kiwi kay7sebhom koul ch7er.'],
+    'F « Charges fixes »: lkra, daw, l assurance wla l crédit. Dekhelhom merra we7da w Kiwi kay7sebhom koul chher.'],
   reports: ['nav-reports',
     'Dans Rapports : le résumé, les produits, les encaissements, la TVA et les clients. Choisissez les dates, puis exportez ou imprimez.',
     'In Reports: the summary, products, payments, VAT and customers. Pick the dates, then export or print.',

@@ -140,7 +140,7 @@ const darija = (z) => (u) => {
         return '';
       },
       customers(f) {
-        if (f.with_a_phone != null) return `${t('عندك', '3endek')} **${n(f.clients)} ${t('د الكليان مسجلين', 'd les clients msejjlin')}**: ${n(f.active_last_30_days)} ${t('جاو ف هاد 30 يوم اللخرة، و', 'jaw f had 30 youm lekhra, w ')}${n(f.new_this_month)} ${t('جداد هاد الشهر', 'jdad had ch7er')}.`;
+        if (f.with_a_phone != null) return `${t('عندك', '3endek')} **${n(f.clients)} ${t('د الكليان مسجلين', 'd les clients msejjlin')}**: ${n(f.active_last_30_days)} ${t('جاو ف هاد 30 يوم اللخرة، و', 'jaw f had 30 youm lekhra, w ')}${n(f.new_this_month)} ${t('جداد هاد الشهر', 'jdad had chher')}.`;
         if (f.came_today != null) return f.came_today ? `${t('جاو اليوم', 'Jaw lyouma')} **${n(f.came_today)} ${t('د الكليان المسجلين', 'd les clients msejjlin')}**: ${u.some(f.list.map((x) => `${x.name} (${h(x.at)})`), 5, others)}.` : t('اليوم باقي ما جا حتى كليان مسجل.', 'Lyouma ba9i ma ja 7ta client msejjel.');
       },
     },

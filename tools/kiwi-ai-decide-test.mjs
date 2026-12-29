@@ -21,7 +21,7 @@ import book from './kiwi-ai/decide.json' with { type: 'json' };
 const { ask, read: understood, chain, test, done } = await desk(['atlas', 'nour']), LANGS = ['fr', 'en', 'ar', 'dj', 'az'], show = process.argv.includes('--lu');
 const tag = (U) => U.calls.map((c) => c.name + JSON.stringify(c.args)).join(' + ') + (U.focus ? ' ·' + U.focus : '') + (U.about != null ? ' ' + JSON.stringify(U.about) : '');
 const words = (lang) => decideWords(writer(lang), lang, of(lang).by), count = (t) => t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
-const clean = (t, why) => { assert.ok(t && t.trim(), `${why} : rien`); assert.doesNotMatch(t, /undefined|NaN|\[object|—|Infinity/, `${why} · ${t}`); assert.ok(count(t) <= 85, `${why} · ${count(t)} mots : ${t}`); };
+const clean = (t, why) => { assert.ok(t && t.trim(), `${why} : rien`); assert.doesNotMatch(t, /undefined|NaN|\[object|—|Infinity|ch7er/, `${why} · ${t}`); assert.ok(count(t) <= 85, `${why} · ${count(t)} mots : ${t}`); };
 const quoted = new Map(), keepQuotes = (t, lang) => { for (const m of t.matchAll(/[«“] ?([^»”]{12,}?[?؟]) ?[»”]/g)) quoted.set(m[1].trim(), lang); };
 const facts = async (shop, q) => (await ask(shop, q)).p.facts;
 
@@ -200,5 +200,10 @@ await test('une augmentation pour toute l’équipe se compte par personne payé
   }
   const days = (await ask('atlas', 'how much do I sell per weekday in the last 90 days?')).p.facts.weekdays, of = (n) => days.find((x) => x.name === n).average_per_day;
   for (const [q, l, a, b] of [['should I close on Mondays and Tuesdays?', 'en', 'Monday', 'Tuesday'], ['wach nsedd tnin w tlata?', 'az', 'Monday', 'Tuesday'], ['should I close weekends?', 'en', 'Saturday', 'Sunday'], ['هل أغلق السبت والأحد؟', 'ar', 'Saturday', 'Sunday']]) { const t = (await ask('atlas', q)).text, u = writer(l); for (const x of [of(a), of(b), Math.round((of(a) + of(b)) * 0.0433) * 100]) assert.ok(t.includes(u.m(x)), `${q} · ${u.m(x)} · ${t}`); }
+});
+/* « f ch7er » et « f chher » dans la même conversation : le mois s'écrit d'une seule façon, et Kiwi comprend les deux. */
+await test('en darija, le mois s’écrit pareil partout, et les deux façons de le taper se comprennent', async () => {
+  let months = 0; for (const q of ['kifach nbi3 kter?', 'chno a7sen chher 3endi?', 'wach rbe7t had chher?', 'wach nzid f taman?', 'ch7al khasni nbi3 bach nkhelles kolchi?']) { const t = (await ask('atlas', q)).text; if (!t) continue; assert.doesNotMatch(t, /ch7er/, `${q} · ${t}`); months += (t.match(/chher/g) || []).length; } assert.ok(months > 0, 'aucune réponse ne parle du mois');
+  const pick = (q) => { const U = understood('atlas', q); return JSON.stringify([U.sure, U.focus, U.calls]); }; assert.equal(pick('wach ghadi nkhser f akher chher?'), pick('wach ghadi nkhser f akher ch7er?'));
 });
 done(); process.exit(0);

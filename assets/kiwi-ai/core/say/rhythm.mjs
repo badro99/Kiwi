@@ -31,7 +31,7 @@ export const rhythm = {
     }), profit: kept((f, x) => `${x >= 0 ? 'يبقى لك' : 'تخسر'} في المتوسط **${m(Math.abs(x))} في كل يوم عمل** بعد أداء كل شيء وقبل الضريبة على الدخل. ${when(f.period)}: ${m(f.result_before_income_tax)} من ${m(f.sales_with_vat)} مبيعات.`) };
   },
   dj: ({ m, n, cap }, { t, when, per, T, D }) => {
-    const BY = { day: t('ف النهار', 'f nhar'), week: t('ف السيمانة', 'f simana'), month: t('ف الشهر', 'f ch7er') }, mean = t('ف المتوسط', 'f lmoyenne');
+    const BY = { day: t('ف النهار', 'f nhar'), week: t('ف السيمانة', 'f simana'), month: t('ف الشهر', 'f chher') }, mean = t('ف المتوسط', 'f lmoyenne');
     return { sales: sales((f, a, tk) => {
       const k = T(round(a.tickets)), over = a.per === 'day' ? `${D(a.over)} ${t('د الخدمة', 'd lkhedma')}` : a.per === 'week' ? `${n(a.over)} ${t('د السيمانات', 'd simanat')}` : `${n(a.over)} ${t('د الشهور', 'd chhour')}`, by = a.weekday ? '' : ` ${BY[a.per]}`, one = a.weekday ? `${cap(per(f.period.name))}, ` : '', sell = t('كتبيع', one ? 'katbi3' : 'Katbi3');
       const head = f.what ? `**${f.what}**: ${one}${t('كتبيع', 'katbi3')} ${mean} **${n(round(a.sold))}${by}**, ${t('يعني', 'ya3ni')} ${m(a.amount)}.` : tk ? `${one}${t('كتدير', one ? 'katdir' : 'Katdir')} ${mean} **${k}${by}**, ${t('بـ', 'b')} ${m(a.amount)}.` : f.seller ? `${one}**${f.seller}** ${mean} **${m(a.amount)}${by}**, ${t('ف', 'f')} ${k}.` : `${one}${sell} ${mean} ${t('بـ', 'b')} **${m(a.amount)}${by}**, ${t('ف', 'f')} ${k}.`;

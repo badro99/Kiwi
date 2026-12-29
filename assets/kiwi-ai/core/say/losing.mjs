@@ -30,7 +30,7 @@ const T = {
   az: { so: ' l7ed daba', yes: 'Ah', no: 'La', loses: ['rak katkhser', 'khserti'], makes: ['rak katrbe7', 'rbe7ti'], not: ['Rak ma katkhserch.', 'Ma khsertich.'], even: ['Rak la rabe7 la khaser.', 'Saliti la rabe7 la khaser.'],
     over: (P, x, past) => `${P}, lmsarf dyalek ${past ? 'fato' : 'faytin'} lbi3 b **${x}**.`, left: (P, x, past) => `${P}, ${past ? 'b9a' : 'kayb9a'} lik **${x}** men be3d ma tkhelles kolchi w 9bel dariba.`,
     oneUp: (a, b) => `Sabab howa dik cherya dyal ${a}: bla biha kan ghadi yb9a lik ${b}.`, oneDown: (a, b) => `Wakha bla dik cherya dyal ${a}, kan ghadi yn9sek ${b}.`, one: (a, b) => `Bla dik cherya dyal ${a}, kan ghadi yb9a ${b}.`,
-    endDown: (x) => `Ila b9iti haka, ghadi ysali ch7er b khsara dyal ta9riban **${x}**.`, endUp: (x) => `Ila b9iti haka, ghadi yb9a lik ta9riban **${x}** f akher ch7er.`,
+    endDown: (x) => `Ila b9iti haka, ghadi ysali chher b khsara dyal ta9riban **${x}**.`, endUp: (x) => `Ila b9iti haka, ghadi yb9a lik ta9riban **${x}** f akher chher.`,
     need: (a, b, c) => `Bach ma tb9ach tkhser, khassek tbi3 b **${a} f nhar**. Daba katbi3 b ${b}: na9sek ${c} f nhar.`, from: (a, b) => `Katbda trbe7 men ${a} f nhar, w nta katbi3 b ${b}.`, needed: (a, b, c) => `Bach ma tkhserch, kan khassek tbi3 b **${a} f nhar**. B3ti b ${b}: n9sek ${c} f nhar.`, fromed: (a, b) => `Katbda trbe7 men ${a} f nhar, w nta b3ti b ${b}.`,
     big: (n, x) => `Akbar mesrouf: ${n}, ${x}.`, lack: { pay: 'lkhelsa dyal lkheddama', bills: 'lekra w lfactourat', cost: 'taman li kat9am bih chi sel3a' }, and: ' w ', care: (l) => `Red lbal: mazal ma dekhelti ${l} f Kiwi, ya3ni ra9m l7a9i9i 9ell men hadchi.` },
 };
