@@ -1,0 +1,67 @@
+/* Kiwi · the pages about goods, under the living sky: Menu & modificateurs, Stock.
+ * live.js reads today's page; this file says how a dish, a delivery and a level are drawn. */
+(function () {
+  'use strict';
+  const L = window.KiwiSkyLive; if (!L) return; const { $, $$, T, one, own, at, act, badge, pct, tone } = L.api, esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const plain = (t) => String(t).replace(/([\d\u00a0 ])([.,]00)(?!\d)/g, '$1'), fig = (t) => `<bdi dir="${/[\u0600-\u06ff]/.test(t) ? 'auto' : 'ltr'}">${esc(plain(t))}</bdi>`, cut = (t) => { const m = /^(.*\d)\s*(MAD|DH|درهم|%)(.*)$/.exec(plain(t)); return m ? `${fig(m[1])}<em>${esc(m[2] + m[3])}</em>` : fig(t); };
+  const D = () => window.KiwiSkyDrawing.D, photo = (n) => { const P = window.KiwiSkyPages.rapport; return (n && P && P.photo && P.photo(n)) || ''; }, more = (b) => (b.more ? `<button type="button" class="ns-l lv-next" data-more><span>+ ${b.more}</span></button>` : ''), dots = (A) => A.filter(Boolean).map(esc).join('<i></i>');
+
+  /* ── the menu: its sections above, a card for each dish ── */
+  L.kind('.rmw-rail', (e, a) => { const o = [{ k: 'track', L: $$('.rmw-cats button', e).map((b) => ({ t: one('.rmw-cat-name', b) || T(b), n: one('small', b), on: b.classList.contains('on'), i: at(b) })) }], x = $$('.rmw-rail-add,.rmw-rail-head button', e).filter(a.shown).map(act); return x.length ? [...o, { k: 'acts', L: x }] : o; });
+  L.kind('.rmw-list-head', () => null);
+  function dish(r) {
+    const v = $('.rmw-avail', r), m = $('.rmw-row-mods', r), n = m ? one('b', m) : '', q = $('.rmw-row-more', r), im = $('img', r);
+    return { n: one('.rmw-row-name', r), s: $$('.rmw-row-meta>span:not(.kpg-badge)', r).map((x) => own(x) || T(x)).join(' ').replace(/\s*·\s*$/, ''), b: $$('.kpg-badge', r).map(badge), v: one('.rmw-row-price', r), mods: n && n !== '0' ? $('.kpg-sr', m).textContent.trim() || n : '', img: im ? im.getAttribute('src') : '', off: r.matches('.rmw-off'), old: r.matches('.rmw-archived'), i: at($('.rmw-row-main', r)), av: v ? { sw: v.classList.contains('on') || v.getAttribute('aria-checked') === 'true' || v.getAttribute('aria-pressed') === 'true', t: v.getAttribute('aria-label') || '', off: v.disabled || undefined, i: at(v) } : null, q: q ? act(q) : null };
+  }
+  L.kind('.rmw-sec', (e, a) => { const h = $('.rmw-sec-head', e), R = $$('.rmw-row', e); return { k: 'dishes', t: h ? T($('span', h)) : '', a: h ? one('small', h) : '', L: R.slice(0, a.lim).map(dish), more: Math.max(0, R.length - a.lim) }; }, {
+    dishes: (b) => `${b.t ? `<header class="ns-h"><div><h3>${esc(b.t)}</h3>${b.a ? `<p>${esc(b.a)}</p>` : ''}</div></header>` : ''}<div class="pg-dishes">${b.L.map((x) => { const u = x.img || photo(x.n); return `<article data-key="${esc(x.n)}" class="${x.off ? 'off' : ''}${x.old ? ' old' : ''}${u ? '' : ' np'}" data-i="${x.i}" role="button" tabindex="0" aria-label="${esc(x.n + ', ' + x.v)}">${u ? `<img src="${esc(u)}" alt="" loading="lazy" decoding="async">` : `<span class="ini" aria-hidden="true">${esc([...x.n.trim()][0] || '')}</span>`}<h4>${esc(x.n)}</h4>${x.s ? `<p>${esc(x.s)}</p>` : ''}${x.b.length || x.mods ? `<div class="bs">${x.b.map((q) => `<span class="lv-b ${q.c}">${esc(q.t.replace(/ · /g, ', '))}</span>`).join('')}${x.mods ? `<span class="lv-b">${esc(x.mods)}</span>` : ''}</div>` : ''}<footer data-stop><b>${cut(x.v)}</b>${x.q ? D().act({ ...x.q, only: true }) : ''}${x.av ? D().act(x.av) : ''}</footer></article>`; }).join('')}</div>${more(b)}`
+  });
+
+  /* ── promotions: the offer first, then the dish that carries it ── */
+  L.kind('.ps-card', (e) => { const im = $('.ps-g-media img', e), q = $('.ps-when', e); return { k: 'promo', o: one('.ps-g-badge', e), n: one('.ps-g-name', e), img: im ? im.getAttribute('src') : '', v: one('.ps-g-now', e), was: one('.ps-g-price s', e), note: one('.ps-g-note', e), t: one('.ps-name', e) || one('.ps-g-name', e), w: q ? [...q.childNodes].map((x) => (x.nodeType === 3 ? x.data : x.localName === 'br' ? ' · ' : T(x))).join('').replace(/\s+/g, ' ').trim() : '', b: $$('.ps-meta .kpg-badge', e).map(badge), more: $$('.ps-meta>*:not(.ps-meta-top,.ps-name,.ps-when,.ps-acts)', e).map(T).filter(Boolean), off: !!$('[data-promo-status=paused]', e), acts: $$('.ps-acts button', e).map(act) }; }, {
+    promos: (b) => `<div class="pg-promos">${b.L.map((x) => { const u = x.img || photo(x.n); return `<article data-key="${esc(x.t + x.w)}" class="${x.off ? 'off' : ''}"><header><strong>${/^[−–-]?[\d.,\s\u00a0]+(MAD|DH|درهم|%)$/.test(x.o) ? cut(x.o) : esc(x.o)}</strong>${u ? `<img src="${esc(u)}" alt="" loading="lazy" decoding="async">` : ''}</header><h4>${esc(x.t)}</h4><p>${[x.t === x.n ? '' : esc(x.n), `<span>${cut(x.v)}${x.was ? ` <s>${cut(x.was)}</s>` : ''}</span>`, esc(x.note)].filter(Boolean).join('<i></i>')}</p><small>${esc(x.w).replace(/ · /g, ', ')}</small>${x.more.map((t) => `<small>${esc(t).replace(/ · /g, ', ')}</small>`).join('')}<footer>${x.b.map((q) => `<span class="lv-b ${q.c}">${esc(q.t)}</span>`).join('')}<span class="lv-do">${x.acts.map((q) => D().act({ ...q, only: true })).join('')}</span></footer></article>`; }).join('')}</div>`
+  });
+
+  /* ── the platforms: a line each; what one costs shows once it is on ── */
+  L.kind('.kdl-card', (e, a) => {
+    const im = $('.kdl-tile', e), sw = $('.kdl-sw', e), B = $('.kdl-body', e), open = B && a.shown(B), G = [], help = (x) => { const h = x && x.nextElementSibling; return h && h.matches('.kf-help') ? T(h) : ''; };
+    if (open) { $$('.kdl-grid>div', B).forEach((d) => { const f = $('input,select', d); if (f) G.push({ l: one('label', d), f: a.field(f), s: d.parentElement.lastElementChild === d ? help(d.parentElement) : '' }); }); $$('.kdl-check', B).forEach((d) => G.push({ l: T(d), f: a.field($('input', d)), s: help(d), wide: true })); $$('.kdl-fill', B).forEach((d) => { const l = d.previousElementSibling; G.push({ l: l && l.matches('label') ? T(l) : '', f: a.field($('input', d)), u: one('.kdl-pct-u', d), acts: $$('button', d).map(act), s: help(d), wide: true }); }); }
+    return { k: 'plat', n: one('.kdl-head b', e), img: im && im.localName === 'img' ? im.getAttribute('src') : '', ic: im && $('svg', im) ? L.api.icon(im) : '', c: im && im.matches('.kdl-letter') ? T(im) : '', sw: sw ? act(sw) : null, acts: $$('.kdl-head button:not(.kdl-sw)', e).map(act), open, G };
+  }, {
+    plat: (b) => `<div class="pg-plat${b.open ? ' on' : ''}" data-key="${esc(b.n)}"><header>${b.img ? `<img src="${esc(b.img)}" alt="">` : `<i>${b.ic || esc(b.c)}</i>`}<h4>${esc(b.n)}</h4>${b.acts.map((q) => D().act(q)).join('')}${b.sw ? D().act({ ...b.sw, t: b.n, sw: !!(b.sw.sw || b.sw.on) }) : ''}</header>${b.open ? `<div class="g">${b.G.map((x) => `<div class="${x.wide ? 'w' : ''}${x.f.k === 'check' ? ' c' : ''}"><span>${esc(x.l)}</span><div>${x.f.k === 'check' ? D().check({ ...x.f, t: x.l }) : D().input({ ...x.f, l: x.f.l || x.l })}${x.u ? `<u>${esc(x.u)}</u>` : ''}${(x.acts || []).map((q) => D().act(q)).join('')}</div>${x.s ? `<small>${esc(x.s)}</small>` : ''}</div>`).join('')}</div>` : ''}</div>`
+  });
+  L.kind('.kdl-add', (e, a) => ({ k: 'tools', L: [a.field($('input', e)), { k: 'acts', L: $$('button', e).map(act) }] }));
+  L.kind('.kdl-err', (e, a) => (a.shown(e) && T(e) ? { k: 'note', t: T(e), c: 'bad' } : null));
+
+  /* ── what is owed, by how long ── */
+  L.kind('.sp-age', (e) => { const g = e.nextElementSibling, S = g && g.matches('.sp-legend') ? $$('span', g) : []; return { k: 'split', acc: true, L: S.map((s) => { const c = ($('b', s) || {}).className || '', bar = c && $('.' + c, e), z = T(s).split(' · '); return { l: z[0], v: z.slice(1).join(' · '), p: bar ? pct(bar) || 0 : 0 }; }) }; });
+  L.kind('.sp-legend', (e) => { const p = e.previousElementSibling; return p && p.matches('.sp-age') ? null : { k: 'note', t: $$(':scope>span', e).map(T).join(', ') }; });
+
+  /* ── the forecast: a line for each article, a bar for each day, the figure written on it ── */
+  L.kind('.st-clip', (e) => { const s = $('.st-fc-svg', e), P = s ? $$('path.line', s) : []; if (!P.length) return undefined;
+    const Y = $$('.grid text', s).map((t) => [+t.previousElementSibling.getAttribute('y1'), +t.textContent]), [y0, v0] = Y[0], [y1, v1] = Y[Y.length - 1], X = $$('.axis text', s).map((t) => [+t.getAttribute('x'), T(t) || t.textContent]), N = $$('.st-fc-leg', e.parentElement).map(T);
+    return { k: 'fore', D: X.map((x) => x[1]), L: P.map((p, n) => ({ n: N[n] || '', V: p.getAttribute('d').split(/[ML]/).filter((q) => q.trim()).map((q) => Math.round(v0 + (y0 - +q.trim().split(/[ ,]+/)[1]) / (y0 - y1) * (v1 - v0))) })) };
+  }, { fore: (b) => { const top = Math.max(...b.L.flatMap((x) => x.V), 1); return `<div class="pg-fore" style="--n:${b.D.length}"><div class="h"><span></span>${b.D.map((d) => `<small>${esc(d)}</small>`).join('')}</div>${b.L.map((x) => { const u = photo(x.n), m = Math.max(...x.V); return `<div data-key="${esc(x.n)}"><span>${u ? `<img src="${esc(u)}" alt="" loading="lazy">` : ''}<b>${esc(x.n)}</b></span>${x.V.map((v) => `<em class="${v === m ? 'top' : ''}"><b>${fig(v)}</b><i style="--h:${(v / top).toFixed(3)}" data-up></i></em>`).join('')}</div>`; }).join('')}</div>`; } });
+  L.kind('.st-fc-legend', () => null);
+
+  /* the list of a section is the page: its search joins the tools above, its name is already the lit choice */
+  L.page('menu', { bar: true, compose(M, a) {
+    const O = [], c = M.L.find((b) => b.k === 'card' && b.L.some((x) => x.k === 'dishes')); if (!c) { const B = M.bar.filter((b) => !b.tabs && a.D[b.k]); if (B.length) O.push(['bar', 'div', 'lv-tools lv-main', B.map((b) => a.D[b.k](b)).join('')]); if (M.hero) O.push(a.hero(M.hero)); M.L.forEach((b) => { const P = b.k === 'pair' ? b.L.flat() : [b]; if (P.length && P.every((x) => x.k === 'promo')) O.push(['promos', 'section', 'rs-sec', a.D.promos({ L: P })]); else O.push(a.sec(b)); }); return O; }
+    c.t = c.a = ''; const f = c.tools.concat(c.L.filter((x) => x.k === 'tools').flatMap((x) => x.L)).filter((x) => x.k === 'find'); c.tools = []; c.L = c.L.filter((x) => x.k !== 'tools'); const bar = [...M.bar.filter((b) => !b.tabs && a.D[b.k]), ...f]; if (bar.length) O.push(['bar', 'div', 'lv-tools lv-main', bar.map((b) => a.D[b.k](b)).join('')]);
+    M.L.forEach((b) => { if (b === c) b.L.forEach((x, i) => O.push(a.sec({ ...x, id: 'd' + (x.t || i) }))); else O.push(a.sec(b)); }); return O;
+  } });
+
+  /* ── deliveries: seven days side by side ── */
+  L.kind('.st-days', (e) => ({ k: 'trucks', L: $$('.st-day', e).map((d) => { const S = $$(':scope>span', d).map((s) => { const z = one('small', s).split(' · '); return { n: own(s), h: z.length > 1 ? z[0] : '', v: z.length > 1 ? z.slice(1).join(' ') : z[0] }; }).filter((s) => s.n); return { d: one(':scope>b', d), m: one(':scope>small', d), on: d.classList.contains('on'), i: at(d), L: S, nil: S.length ? '' : [...new Set([...d.children].slice(2).map(T))].join(' ') || own(d) }; }) }), {
+    trucks: (b) => `<div class="pg-trucks" style="--n:${b.L.length}">${b.L.map((d) => `<button type="button" class="${d.on ? 'is' : ''}${d.L.some((x) => x.v || x.h) ? '' : ' nil'}" data-key="${esc(d.m)}" data-i="${d.i}"><b>${esc(d.d)}</b><small>${esc(d.m)}</small><span class="l">${d.L.map((x) => `<span class="v"><b>${esc(x.n)}</b><small>${x.h ? `${fig(x.h)}<i></i>` : ''}<span>${cut(x.v)}</span></small></span>`).join('')}${d.nil ? `<small>${esc(d.nil)}</small>` : ''}</span></button>`).join('')}</div>`
+  });
+
+  /* ── a level: what is there, what there should be ── */
+  function level(r) {
+    const c = [...r.children], q = $('.st-bar i', r), here = q ? q.closest('td') : null, goal = here ? here.nextElementSibling : null, N = c.filter((x) => x.matches('.n:not(.st-acts)')), last = N.length > 2 ? N[N.length - 1] : null, sup = c.find((x) => c.indexOf(x) > 5 && !x.matches('.n,.s') && !$('.st-bar,.kpg-badge', x)), B = $$('button', r).map(act);
+    return { n: one('b', c[0]) || T(c[0]), u: one('small', c[0]), cat: one('.s', r), v: here ? one('b', here) : '', p: q ? pct(q) || 0 : 0, t: q ? tone(q) : '', g: goal ? own(goal) || T(goal) : '', val: one('.k', r), days: T(last), dt: last ? tone(last) : '', sup: sup ? own(sup) || one('b', sup) : '', b: $$('.kpg-badge', r).map(badge), i: B.length ? B[0].i : undefined, acts: B.slice(1) };
+  }
+  L.kind('table.st-items', (e, a) => { const R = $$('tbody tr', e).filter((r) => r.children.length > 4); return R.length ? { k: 'levels', L: R.slice(0, a.lim).map(level), more: Math.max(0, R.length - a.lim) } : undefined; }, {
+    levels: (b) => `<div class="lv-rows pg-lev">${b.L.map((x) => { const u = photo(x.n); return `<div class="lv-row" data-key="${esc(x.n)}"${x.i ? ` data-i="${x.i}" role="button" tabindex="0"` : ''}>${u ? `<img class="lv-p" src="${esc(u)}" alt="" loading="lazy">` : ''}<span class="lv-w"><b>${esc(x.n)}</b><small>${dots([x.cat, x.sup])}</small></span><span class="lev ${x.t}"><span><b>${fig(x.v)}</b><small>${x.g ? '/ ' + fig(x.g) : ''}</small></span><i><i style="--p:${Math.min(1, x.p).toFixed(3)}" data-grow></i></i></span><span class="dy ${x.dt === 'bad' ? 'dn' : ''}">${fig(x.days)}</span><span class="lv-bs">${x.b.map((q) => `<span class="${q.c === 'good' ? 'sr-only' : 'lv-b ' + q.c}">${esc(q.t)}</span>`).join('')}</span><span class="lv-n"><b>${cut(x.val)}</b><small>${fig(x.u)}</small></span><span class="lv-do" data-stop>${x.acts.map((q) => D().act(q)).join('')}</span></div>`; }).join('')}</div>${more(b)}`
+  });
+})();

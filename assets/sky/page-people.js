@@ -1,0 +1,72 @@
+/* Kiwi · the pages about people, under the living sky: Clients, Équipe, Planning, Réservations.
+ * live.js reads today's page; this file says how each person is drawn. */
+(function () {
+  'use strict';
+  const L = window.KiwiSkyLive; if (!L) return; const { $, $$, T, one, at, act, badge } = L.api, root = document.documentElement, esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const W = {
+    fr: { size: 'Plus un client a dépensé, plus son cercle est grand', on: 'En service maintenant', add: 'Ajouter un horaire', off: 'Repos', day: 'Aujourd’hui, heure par heure', p: '{n} personnes' },
+    en: { size: 'The more a customer has spent, the bigger the circle', on: 'On shift now', add: 'Add a shift', off: 'Day off', day: 'Today, hour by hour', p: '{n} people' },
+    ar: { size: 'كلما أنفق الزبون أكثر كبرت دائرته', on: 'في الخدمة الآن', add: 'إضافة دوام', off: 'راحة', day: 'اليوم ساعة بساعة', p: '{n} أشخاص' }
+  }, w = (k, n) => (W[root.lang] || W.fr)[k].replace('{n}', n);
+  const num = (t) => parseFloat(String(t).replace(/[^\d,.-]/g, '').replace(',', '.')) || 0, D = () => window.KiwiSkyDrawing.D, first = (n) => n.split(' ')[0], tip = (...a) => ` data-tip="${esc(a.filter(Boolean).join(', '))}"`, rowsOf = (M, k) => M.L.flatMap((b) => (b.k === 'card' ? b.L : [b])).find((b) => b.k === k);
+  const PLUS = '<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>';
+  const more = (b) => (b.more ? `<button type="button" class="ns-l lv-next" data-more><span>+ ${b.more}</span></button>` : '');
+
+  /* ── customers: circles that never touch, the largest in the middle ── */
+  function pack(R, gap = .035) {
+    const P = []; R.forEach((r, i) => { if (!i) { P.push({ x: 0, y: 0, r }); return; } for (let k = 0; k < 1400; k++) { const d = k * .008, a = k * 2.399963, x = Math.cos(a) * d * 1.35, y = Math.sin(a) * d * .8; if (P.every((p) => (p.x - x) ** 2 + (p.y - y) ** 2 >= (p.r + r + gap) ** 2)) { P.push({ x, y, r }); break; } } });
+    const x0 = Math.min(...P.map((p) => p.x - p.r)), x1 = Math.max(...P.map((p) => p.x + p.r)), y0 = Math.min(...P.map((p) => p.y - p.r)), y1 = Math.max(...P.map((p) => p.y + p.r)), w0 = x1 - x0; return { L: P.map((p) => ({ x: (p.x - x0) / w0, y: (p.y - y0) / w0, r: p.r / w0 })), h: (y1 - y0) / w0 };
+  }
+  L.page('clients-directory', { compose(M, a) {
+    const O = [], t = rowsOf(M, 'table'), who = t ? t.rows.filter((r) => r.cells.length > 2).map((r) => ({ n: r.cells[0].v, av: r.cells[0].av, v: (r.cells.find((c) => c.k) || {}).v || '', i: r.i })).filter((x) => num(x.v) > 0).sort((x, y) => num(y.v) - num(x.v)).slice(0, 16) : [];
+    let html = ''; if (who.length > 2) { const max = num(who[0].v), P = pack(who.map((x) => Math.max(.17, Math.sqrt(num(x.v) / max) * .5))); html = `<div class="pg-side" data-says><div class="pg-pack" style="--h:${P.h.toFixed(4)}">${P.L.map((c, i) => { const x = who[i], tag = x.i ? 'button' : 'span'; return `<${tag}${x.i ? ` type="button" data-i="${x.i}"` : ''} class="p${Math.min(i, 5)}" data-key="${esc(x.n)}" data-pop style="left:${((c.x - c.r) * 100).toFixed(2)}%;top:${((c.y - c.r) / P.h * 100).toFixed(2)}%;width:${(c.r * 200).toFixed(2)}%;--r:${(c.r * 200).toFixed(2)}" aria-label="${esc(x.n + ', ' + x.v)}"${tip(x.n, a.plain(x.v))}><b>${esc(x.av || first(x.n).slice(0, 2))}</b></${tag}>`; }).join('')}</div><p class="lv-tip">${w('size')}</p></div>`; }
+    if (M.hero) O.push(a.hero(M.hero, html)); M.L.forEach((b) => O.push(a.sec(b))); return O;
+  } });
+
+  /* ── the team: a card each ── */
+  L.kind('table.kt-table', (e, a) => {
+    const R = $$('tr.kt-row', e); if (!R.length) return undefined;
+    return { k: 'team', L: R.slice(0, a.lim).map((r) => { const o = $('.kt-member-open', r), key = o && o.dataset.action, live = $('.kt-member-live', r); return { av: one('.kt-av', r), n: one('.kt-member-name', r), m: one('.kt-member-sub', r), r: one('.kt-c-fn', r) || one('.kt-member-role', r), on: !!live && live.classList.contains('good'), l: T(live), d: one('.kt-c-dept', r), c: one('.kt-c-contract', r), g: $$('.kt-c-lang .kpg-badge', r).map(T), i: o ? at(o) : undefined, acts: $$('.kt-actions button', r).filter((b) => b.dataset.action !== key).map(act) }; }), more: Math.max(0, R.length - a.lim) };
+  }, { team: (b) => `<div class="pg-team">${b.L.map((x) => `<article data-key="${esc(x.n + x.m)}" class="${x.on ? 'on' : ''}"${x.i ? ` data-i="${x.i}" role="button" tabindex="0"` : ''} aria-label="${esc([x.n, x.r, x.l].filter(Boolean).join(', '))}"><span class="pg-face">${esc(x.av)}${x.on ? '<i></i>' : ''}</span><h4>${esc(x.n)}</h4><p>${esc(x.r)}</p><small>${[x.l, x.c, x.d === x.r ? '' : x.d].filter(Boolean).map(esc).join('<i></i>')}</small>${x.g.length ? `<small class="g">${esc(x.g.join(', '))}</small>` : ''}<span class="lv-do" data-stop>${x.acts.map((q) => D().act(q)).join('')}</span></article>`).join('')}</div>${more(b)}` });
+  L.page('equipe', { compose(M, a) {
+    const O = [], t = rowsOf(M, 'team'), on = t ? t.L.filter((x) => x.on && x.i) : [];
+    if (M.hero) O.push(a.hero(M.hero, on.length ? `<div class="pg-side" data-says><div class="pg-faces">${on.slice(0, 8).map((x, i) => `<button type="button" class="p${i % 6}" data-key="${esc(x.n)}" data-pop data-i="${x.i}" aria-label="${esc(x.n + ', ' + x.r)}"${tip(x.n, x.r)}>${esc(x.av)}</button>`).join('')}</div><p class="lv-tip">${w('on')}</p></div>` : '')); M.L.forEach((b) => O.push(a.sec(b))); return O;
+  } });
+
+  /* ── the week: a person a line, a day a column, a shift is a shape ── */
+  const when = (t) => { const h = parseInt(t, 10); return h < 11 ? 'am' : h < 16 ? 'mid' : 'pm'; }, SHIFT = /(\d{1,2}[:h]\d{2})\D+(\d{1,2}[:h]\d{2})/, nil = (t) => !t || /^[·0]\s*(MAD|DH|درهم)?$/.test(t);
+  L.kind('.kt-plan-table', (e) => {
+    let now = -1; const H = $$('.kt-day-head', e).map((h) => ({ d: String(+T($('.d', h)) || T($('.d', h))), m: T($('.m', h)).replace('.', ''), sp: h.title, hol: h.classList.contains('is-holiday') ? one('.kt-day-special', h) || h.title.split(' · ')[0] : '', shut: h.classList.contains('is-closed') }));
+    const P = $$('tbody tr', e).map((r) => ({ av: one('.kt-av', r), n: one('.n', r), r: one('.r', r), tot: one('.kt-h-total', r), pay: one('.kt-h-pay', r), C: $$('.kt-plan-cell', r).map((c, i) => { const b = $('.kt-sh', c), on = c.classList.contains('on'), t = T(b), h = SHIFT.exec(t) || SHIFT.exec(b.title || ''); if (c.classList.contains('today')) now = i; return { i: at(b), off: b.disabled || undefined, k: on ? 'on' : c.classList.contains('off') ? 'rest' : '', a: h ? h[1] : on ? t : '', z: h ? h[2] : '', next: !!$('.kt-sh-next', c) }; }) }));
+    const f = $('tfoot tr', e); return { k: 'week', H, P, now, F: f ? [...f.children].filter((c) => !c.hasAttribute('colspan')).map(T) : [], heads: $$('.kt-h-totalhead', e).map(T) };
+  }, { week }, true);
+  L.kind('.kt-pd,.kt-plan-legend.is-off', () => null, null, true);
+  let day = -1; function week(b) {
+    if (day < 0 || day >= b.H.length) day = Math.max(0, b.now); const n = b.H.map((_, i) => b.P.filter((p) => p.C[i] && p.C[i].k === 'on').length), is = (i) => (i === day ? ' is' : '');
+    const cell = (p, c, i) => `<button type="button" class="c ${c.k === 'on' ? 'on' + (c.a ? ' ' + when(c.a) : '') : c.k || 'nil'}${b.H[i] && b.H[i].shut ? ' shut' : ''}${is(i)}" data-i="${c.i}"${c.off ? ' disabled' : ''} aria-label="${esc([p.n, b.H[i] ? b.H[i].m + ' ' + b.H[i].d : '', c.k === 'on' ? c.a + ' ' + c.z : c.k === 'rest' ? w('off') : w('add')].join(', '))}">${c.k === 'on' ? `<b><bdi dir="ltr">${esc(c.a)}</bdi></b>${c.z ? `<small><bdi dir="ltr">${esc(c.z)}</bdi>${c.next ? ' +1' : ''}</small>` : ''}` : c.k === 'rest' ? `<small>${w('off')}</small>` : PLUS}</button>`;
+    return `<div class="pg-week" style="--n:${b.H.length}"><div class="h"><span></span>${b.H.map((h, i) => `<button type="button" data-pick="${i}" class="c${i === b.now ? ' now' : ''}${h.shut ? ' shut' : ''}${is(i)}"${h.sp ? ` title="${esc(h.sp)}"` : ''}><small>${esc(h.m)}</small><b>${esc(h.d)}</b>${h.hol ? `<u>${esc(h.hol)}</u>` : ''}</button>`).join('')}<span class="t">${esc(b.heads[0] || '')}</span></div>${b.P.map((p) => `<div class="r" data-key="${esc(p.n)}"><span class="who"><span class="lv-av">${esc(p.av)}</span><span class="lv-w"><b>${esc(p.n)}</b><small>${esc(p.r)}</small></span></span>${p.C.map((c, i) => cell(p, c, i)).join('')}<span class="t"><b>${esc(p.tot)}</b>${nil(p.pay) ? '' : `<small>${esc(p.pay)}</small>`}</span></div>`).join('')}<div class="r f"><span class="who">${esc(b.F[0] || '')}</span>${n.map((x, i) => `<span class="c${is(i)}">${x || ''}</span>`).join('')}<span class="t"><b>${esc(b.F[1] || '')}</b>${nil(b.F[2]) ? '' : `<small>${esc(b.F[2])}</small>`}</span></div></div>`;
+  }
+  /* the state of the plan is the section's title; how it works is said under the week, not before it */
+  L.page('payroll', { compose(M, a) {
+    const O = [], c = M.L.find((b) => b.k === 'card' && b.L.some((x) => x.k === 'week')); if (M.hero) O.push(a.hero(M.hero));
+    if (c) { const N = c.L.filter((x) => x.k === 'note'), wk = c.L.filter((x) => x.k === 'week'), st = N.shift(), S = st ? st.t.split(' · ') : []; c.t = S.shift() || ''; c.a = S.join(', '); c.L = [...c.L.filter((x) => x.k !== 'note' && x.k !== 'week'), ...wk, ...N]; }
+    M.L.forEach((b) => O.push(a.sec(b))); return O;
+  } });
+  /* on a phone the week is read one day at a time: the days above choose which */
+  document.addEventListener('click', (e) => { const p = e.target.closest && e.target.closest('.pg-week [data-pick]'); if (!p) return; day = +p.dataset.pick; $$('.h,.r', p.closest('.pg-week')).forEach((r) => [...r.children].forEach((c, i) => c.classList.toggle('is', i === day + 1))); });
+
+  /* ── the bookings: the hour first ── */
+  L.kind('table.kr-rows', (e, a) => {
+    const R = [], hs = $$('thead th', e).map(T), press = (r) => $$('button,a[href]', r).filter((b) => a.shown(b) && T(b)).map(act);
+    $$('tbody tr', e).slice(0, a.lim * 2).forEach((r) => { if (r.matches('.kr-dep-row')) { const l = R[R.length - 1]; if (!l) return; l.acts.push(...press(r)); l.dep = [...new Set($$('small,p,span', r).filter((x) => !x.closest('button,a')).map(T).filter(Boolean))].join(', '); return; }
+      const c = [...r.children], d = T(c[1]), t = /(\d{1,2}:\d{2})/.exec(d); R.push({ n: T(c[0]), h: t ? t[1] : d, d: t ? d.replace(t[1], '').replace(/[,\s]+$/, '') : '', s: T(c[2]).split(' · '), who: T(c[3]), b: $$('.kpg-badge', r).map(badge), w: c.slice(4).filter((x) => !$('.kpg-badge,button', x)).map((x) => [hs[c.indexOf(x)], T(x)]).filter((x) => x[1] && !/^[·—-]$/.test(x[1])), acts: press(r) }); }); return { k: 'books', L: R };
+  }, { books: (b) => `<div class="lv-rows pg-books">${b.L.map((x) => `<div class="lv-row" data-key="${esc(x.n + x.h + x.d)}"><span class="pg-hour"><b><bdi dir="ltr">${esc(x.h)}</bdi></b>${x.d ? `<small>${esc(x.d)}</small>` : ''}</span><span class="lv-w"><b>${esc(x.n)}</b><small>${[...x.s, x.who, ...x.w.map((q) => q[1]), x.dep].filter(Boolean).map((t) => (/^[+\d\s]+$/.test(t) ? `<bdi dir="ltr">${esc(t)}</bdi>` : esc(t))).join('<i></i>')}</small></span><span class="lv-bs">${x.b.map((q) => `<span class="lv-b ${q.c}">${esc(q.t)}</span>`).join('')}</span><span class="lv-do" data-stop>${window.KiwiSkyDrawing.AL(x.acts)}</span></div>`).join('')}</div>` });
+  /* the shop's day begins at five: one in the morning comes after eleven at night */
+  const H24 = (t) => { const [h, m] = t.split(':').map(Number); return (h < 5 ? h + 24 : h) + (m || 0) / 60; }, found = (S, r) => S.map((t) => r.exec(t)).find(Boolean);
+  L.page('reservations', { compose(M, a) {
+    const O = [], b = rowsOf(M, 'books'), S = b ? b.L.filter((x) => !x.d && /:/.test(x.h)).map((x) => { const m = found(x.s, /(\d+)\s*min/), p = found(x.s, /^(\d+)\s*(pers|people|guest|شخص|أشخاص)/); return { n: x.n, h: x.h, a: H24(x.h), d: m ? m[1] / 60 : 1, p: p ? p[1] : '' }; }).sort((x, y) => x.a - y.a) : []; let html = '';
+    if (S.length) { const lo = Math.floor(S[0].a), hi = Math.max(lo + 4, Math.ceil(Math.max(...S.map((x) => x.a + x.d)))), Z = [], step = hi - lo > 9 ? 2 : 1, k = 100 / (hi - lo); S.forEach((x) => { let r = Z.findIndex((e) => e <= x.a + .01); if (r < 0) r = Z.length; Z[r] = x.a + x.d; x.r = r; });
+      html = `<div class="pg-side" data-says><div class="pg-eve" style="--rows:${Math.max(2, Z.length)}">${S.map((x) => `<span class="p${x.r % 3}" data-key="${esc(x.n + x.h)}" data-grow style="inset-inline-start:${((x.a - lo) * k).toFixed(2)}%;width:${(x.d * k).toFixed(2)}%;--r:${x.r}"${tip(x.h, x.n, x.p && w('p', x.p))}><b>${esc(first(x.n))}</b>${x.p ? `<small>${x.p}</small>` : ''}</span>`).join('')}<div>${Array.from({ length: Math.floor((hi - lo) / step) + 1 }, (_, i) => `<small style="inset-inline-start:${(i * step * k).toFixed(2)}%">${String((lo + i * step) % 24).padStart(2, '0')}</small>`).join('')}</div></div><p class="lv-tip">${w('day')}</p></div>`; }
+    if (M.hero) O.push(a.hero(M.hero, html)); M.L.forEach((x) => O.push(a.sec(x))); return O;
+  } });
+})();

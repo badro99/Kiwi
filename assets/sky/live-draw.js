@@ -1,0 +1,131 @@
+/* Kiwi · the drawing of every other page under the living sky. What to draw comes from live.js.
+ *
+ * One way of setting each thing (a figure, a line, a table, a choice), so that a merchant who
+ * has read one page can read them all. What is already on screen is kept and only corrected:
+ * a bar grows from where it was, a figure rolls, a field being typed in is never replaced. */
+(function () {
+  'use strict';
+  const root = document.documentElement; if (!root.hasAttribute('data-sky') || root.classList.contains('kiwi-native')) return;
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion: reduce)'), g = () => window.gsap, Hm = () => window.KiwiSkyHome;
+  const W = {
+    fr: { more: 'Autres actions', next: 'Afficher la suite ({n})', prev: 'Précédent', after: 'Suivant', wait: 'Un instant…' },
+    en: { more: 'More actions', next: 'Show the rest ({n})', prev: 'Previous', after: 'Next', wait: 'One moment…' },
+    ar: { more: 'إجراءات أخرى', next: 'عرض الباقي ({n})', prev: 'السابق', after: 'التالي', wait: 'لحظة…' }
+  }, w = (k, n) => (W[root.lang] || W.fr)[k].replace('{n}', n);
+  const I = { more: 'M240-400q-33 0-56.5-23.5T160-480q0-33 23.5-56.5T240-560q33 0 56.5 23.5T320-480q0 33-23.5 56.5T240-400Zm240 0q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm240 0q-33 0-56.5-23.5T640-480q0-33 23.5-56.5T720-560q33 0 56.5 23.5T800-480q0 33-23.5 56.5T720-400Z', down: 'M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z', find: 'M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z', go: 'M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z', prev: 'M560-240 320-480l240-240 56 56-184 184 184 184-56 56Z' };
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), ic = (k) => `<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="${I[k]}"/></svg>`;
+  const ar = (x) => /[\u0600-\u06ff]/.test(x), fig = (x) => `<bdi dir="${ar(x) ? 'auto' : 'ltr'}">${esc(x)}</bdi>`;
+  /* « 3 500,00 MAD » is 3 500 and its currency; cents that say something stay */
+  const plain = (t) => String(t).replace(/([\d\u00a0 ])([.,]00)(?!\d)/g, '$1').replace(/(\d) (?=(\d{3}|MAD|DH|درهم|%)(?![\d\p{L}]))/gu, '$1\u00a0'), money = (t) => { const m = /^(.*\d)\s*(MAD|DH|درهم)(.*)$/.exec(plain(t)); return m ? `${fig(m[1])}<em>${esc(m[2] + m[3])}</em>` : fig(plain(t)); };
+  const say = (t) => esc(plain(t)).replace(/ · /g, ', '), tip = (t) => (t ? ` data-tip="${esc(t)}"` : '');
+
+  /* ── each thing, once ── */
+  const A = (a, c = '') => (a.sw !== undefined ? sw(a) : `<button type="button" class="ns-l${a.k ? ' k' : ''}${a.bad ? ' dn' : ''}${a.only ? ' o' : ''}${c}" data-i="${a.i}"${a.off ? ' disabled' : ''}${a.tg || a.on ? ` aria-pressed="${!!a.on}"` : ''}${a.only ? ` aria-label="${esc(a.t)}" title="${esc(a.t)}"` : ''}>${a.ic || ''}${a.only && a.ic ? '' : `<span>${esc(a.t)}</span>`}${a.n ? `<small>${fig(plain(a.n))}</small>` : ''}</button>`);
+  /* a line shows two things to do; the others are under one button */
+  const AL = (L) => { if (L.some((a) => a.tg)) return L.map((a) => A(a)).join(''); const t = L.filter((a) => !a.only && a.sw === undefined); if (t.length < 3) return L.map((a) => A(a)).join(''); const keep = L.filter((a) => a.only || a.sw !== undefined || a === t[0]), rest = t.slice(1); return keep.map((a) => A(a)).join('') + `<button type="button" class="ns-l o" data-list="${esc(JSON.stringify(rest.map((a) => [a.t, a.i, a.off ? 1 : 0])))}" aria-haspopup="menu" aria-label="${w('more')}">${ic('more')}</button>`; };
+  const sw = (a) => `<button type="button" role="switch" class="lv-sw" aria-checked="${!!(a.sw || a.on)}" aria-label="${esc(a.t || a.l || '')}" data-i="${a.i}"${a.off ? ' disabled' : ''}><i></i></button>`, Bd = (b) => `<span class="lv-b ${b.c || ''}">${say(b.t)}</span>`;
+  const input = (f) => (f.type === 'area' ? `<textarea class="lv-in" rows="3" data-i="${f.i}" placeholder="${esc(f.ph)}"${f.off ? ' disabled' : ''} aria-label="${esc(f.l || f.ph)}">${esc(f.v)}</textarea>` : `<input class="lv-in" type="${/^(number|tel|email|url|password|time|date|month|color)$/.test(f.type) ? f.type : 'text'}" inputmode="${esc(f.mode)}" value="${esc(f.v)}" data-i="${f.i}" placeholder="${esc(f.ph)}"${f.off ? ' disabled' : ''} aria-label="${esc(f.l || f.ph)}">`);
+  const pickr = (f) => `<button type="button" class="lv-pick" data-select data-i="${f.i}" aria-haspopup="menu"${f.off ? ' disabled' : ''}${f.l ? ` aria-label="${esc(f.l + ', ' + f.v)}"` : ''}><span>${esc(f.v)}</span>${ic('down')}</button>`;
+  const F = (f) => (f.k === 'select' ? pickr(f) : f.k === 'check' ? sw({ ...f, t: f.l }) : f.k === 'file' ? '' : input(f));
+  const lead = (x, face) => { const u = x.img || (face && photo(x.t || x.v)); return u ? `<img class="lv-p" src="${esc(u)}" alt="" loading="lazy" decoding="async">` : x.av ? `<span class="lv-av" style="--t:${hue(x.t || x.v || x.av)}">${esc(x.av)}</span>` : x.ic ? `<span class="lv-ic">${x.ic}</span>` : ''; };
+  const hue = (s) => { let n = 0; for (const c of s) n = (n * 31 + c.charCodeAt(0)) % 997; return (n % 5) * 14 + 16; }, photo = (n) => { const P = window.KiwiSkyPages.rapport; return n && P && P.photo ? P.photo(n) : ''; };
+  const h3 = (b, extra = '', c = '') => { const t = b.t || b.h && b.h.t, s = b.a || b.h && b.h.s, a = b.acts && b.acts.length ? `<nav>${b.acts.map((x) => A(x)).join('')}</nav>` : ''; return t || s || a || extra ? `<header class="ns-h${c}"><div>${t ? `<h3>${say(t)}${(b.b || []).map(Bd).join('')}</h3>` : ''}${s ? `<p>${say(s)}</p>` : ''}</div>${extra}${a}</header>` : ''; };
+
+  const D = {
+    track: (b, o = {}) => { const long = !b.tabs && !o.lens && (b.L.length > 5 || b.L.some((x) => x.n)); return long ? `<div class="op-chips lv-chips" role="group" data-key="tr${b.L[0].t}">${b.L.map((x) => `<button type="button" data-i="${x.i}" aria-pressed="${x.on}">${x.ic || esc(x.t)}${x.n ? `<b>${fig(x.n)}</b>` : ''}</button>`).join('')}</div>` : `<div class="sk-mode op-per lv-tr" data-lens-demo role="group" data-key="tr${b.L[0].t}">${b.L.map((x) => `<button type="button" data-lens-item class="${x.on ? 'on' : ''}" data-i="${x.i}" aria-pressed="${x.on}"${x.ic ? ` aria-label="${esc(x.t)}"` : ''}>${x.ic || esc(x.t)}${x.n ? `<b>${fig(x.n)}</b>` : ''}${x.b ? `<em>${esc(x.b)}</em>` : ''}</button>`).join('')}</div>`; },
+    step: (b) => `<div class="lv-step"><button type="button" data-i="${b.a}"${b.ao ? ' disabled' : ''} aria-label="${w('prev')}">${ic('prev')}</button><b>${say(b.t)}</b><button type="button" data-i="${b.z}"${b.zo ? ' disabled' : ''} aria-label="${w('after')}">${ic('go')}</button></div>`,
+    find: (b) => `<label class="op-find lv-find">${ic('find')}<input type="text" enterkeyhint="search" autocomplete="off" spellcheck="false" value="${esc(b.v)}" data-i="${b.i}" placeholder="${esc(b.ph)}" aria-label="${esc(b.ph)}"></label>`,
+    select: pickr, input: (b) => input(b), check: (b) => sw(b), file: () => '',
+    field: (b) => `<label class="lv-f${b.f.k === 'check' ? ' c' : ''}"><span>${say(b.l)}${b.s ? `<small>${say(b.s)}</small>` : ''}</span>${F(b.f)}</label>`,
+    tools: (b) => `<div class="lv-tools">${b.L.map((x) => D[x.k](x)).join('')}</div>`,
+    acts: (b) => `<div class="lv-acts">${b.L.map((x) => A(x)).join('')}</div>`, act: (b) => A(b), chips: (b) => `<div class="lv-acts lv-wrap">${b.L.map((x) => A(x)).join('')}</div>`, tags: (b) => `<div class="lv-acts">${b.L.map(Bd).join('')}</div>`,
+    notice: (b) => `<div class="lv-note ${b.c}">${b.ic || ''}<div>${b.t ? `<b>${say(b.t)}</b>` : ''}${b.s ? `<p>${say(b.s)}</p>` : ''}</div>${b.acts.map((x) => A(x)).join('')}</div>`,
+    empty: (b) => `<div class="lv-nil"><h3>${say(b.t || b.s)}</h3>${b.t && b.s ? `<p>${say(b.s)}</p>` : ''}${b.acts.length ? `<div class="lv-acts">${b.acts.map((x) => A(x, ' b')).join('')}</div>` : ''}</div>`,
+    figs: (b) => `<div class="rp-figs lv-figs">${b.L.map(figure).join('')}</div>`,
+    note: (b) => (b.big ? `<p class="lv-say">${say(b.t)}</p>` : `<p class="rs-note ${b.c === 'bad' ? 'dn' : ''}">${say(b.t)}</p>`), none: () => '', says: (b) => `<ul class="rs-says">${b.L.map((t) => `<li>${say(t)}</li>`).join('')}</ul>`, steps: (b) => `<div class="rs-steps">${b.L.map((x) => `<div><span>${say(x.l)}</span><b>${money(x.v)}</b></div>`).join('')}</div>`,
+    more: (b) => `<details class="rs-d"${b.open ? ' open' : ''}><summary class="ns-l">${b.ic || ''}<span>${say(b.t)}</span></summary><div>${b.L.map(block).join('')}</div></details>`,
+    pair: (b) => `<div class="lv-pair n${b.L.length}">${b.L.map((l) => `<div>${l.map(block).join('')}</div>`).join('')}</div>`,
+    card: (b) => `${b.tools.length === 1 && b.tools[0].k === 'find' && (b.t || b.acts.length) ? h3(b, D.find(b.tools[0])) : h3(b)}${b.tools.length && !(b.tools.length === 1 && b.tools[0].k === 'find' && (b.t || b.acts.length)) ? `<div class="lv-tools">${b.tools.map((x) => D[x.k](x)).join('')}</div>` : ''}${b.L.map(block).join('')}`,
+    rows: (b) => `<div class="lv-rows${b.bars ? ' bars' : ''}">${b.L.map((x) => line(x)).join('')}</div>`,
+    table, svg: (b) => (b.html ? `<div class="rs-raw">${b.html}</div>` : ''), img: (b) => `<img class="lv-img" src="${esc(b.src)}" alt="${esc(b.alt)}" loading="lazy">`
+  };
+  const block = (b) => (b.h && b.k !== 'card' ? h3(b, '', ' in') : '') + (D[b.k] ? D[b.k](b) : '');
+  const figure = (x) => { const s = `<span>${say(x.l)}</span><p><b data-roll="${esc(plain(x.v))}"></b><i>${esc(x.u)}</i></p><small class="${x.c === 'bad' ? 'dn' : x.c === 'good' ? 'up' : ''}">${say(x.d) || '&nbsp;'}</small>`; return x.i ? `<button type="button" data-i="${x.i}">${s}</button>` : `<div>${s}</div>`; };
+  function line(x) {
+    const P = `${lead(x, true)}<span class="lv-w${x.t.length > 64 ? ' long' : ''}"><b>${say(x.t)}</b>${x.s.length || x.b.length ? `<small>${x.s.map((s) => (typeof s === 'string' ? say(s) : `<u class="${s.c === 'bad' ? 'dn' : s.c}">${say(s.t)}</u>`)).join('<i></i>')}</small>` : ''}</span>${x.b.length ? `<span class="lv-bs">${x.b.map(Bd).join('')}</span>` : ''}${x.p != null ? `<i class="lv-bar ${x.pc || ''}"><i style="--p:${Math.max(0, Math.min(1, x.p))}"></i></i>` : ''}${x.n.length ? `<span class="lv-n"><b>${money(x.n[0])}</b>${x.n.slice(1).map((n) => `<small>${money(n)}</small>`).join('')}</span>` : ''}`;
+    const tail = x.f.length || x.acts.length ? `<span class="lv-do" data-stop>${x.f.map(F).join('')}${AL(x.acts)}</span>` : '';
+    return `<div class="lv-row${x.dim ? ' dim' : ''}${x.on ? ' is' : ''}" data-key="${esc(x.t)}"${x.i ? ` data-i="${x.i}" role="button" tabindex="0"` : ''}>${P}${tail}</div>`;
+  }
+  const VOID = /^([·–—-]|0|)$/;
+  function table(b) {
+    const n = Math.max(...b.rows.map((r) => r.cells.length), b.hs.length, 1), body = b.rows.filter((r) => r.m !== 'group'), C = (r, i) => r.cells[i] || { v: '', s: [], b: [], n: [], f: [] }, keep = [...Array(n).keys()].filter((i) => !i || body.some((r) => { const c = C(r, i); return !c.gone && (!VOID.test(c.v) || c.b.length || c.f.length || c.n.length || c.p != null); }));
+    const nums = new Set(keep.filter((i) => i && ((b.hs[i] || {}).n && !body.some((r) => C(r, i).f.length) || body.some((r) => C(r, i).v) && body.filter((r) => C(r, i).v).every((r) => /^[−–+=-]?\s*[\d]/.test(C(r, i).v) && C(r, i).v.length < 18 && !/^(\+|0\d)[\d\s]{6,}$/.test(C(r, i).v))))), acts = body.some((r) => r.acts.length), hs = b.hs.length ? `<div class="lv-th">${keep.map((i) => { const h = b.hs[i] || { t: '' }; return h.i ? `<button type="button" class="${nums.has(i) ? 'e' : ''}" data-i="${h.i}">${say(h.t)}</button>` : `<span class="${nums.has(i) ? 'e' : ''}">${say(h.t)}</span>`; }).join('')}${acts ? '<span></span>' : ''}</div>` : '';
+    const cell = (r, i) => { const c = C(r, i), t = c.v ? (nums.has(i) || /MAD|DH|درهم/.test(c.v) ? money(c.v) : ar(c.v) || !/\d/.test(c.v) ? say(c.v) : fig(plain(c.v))) : ''; if (!i) return `<span class="n">${lead({ ...c, t: c.v }, true)}<span class="lv-w"><b>${say(c.v)}${c.b.map(Bd).join('')}</b>${c.s.length || r.more ? `<small>${[...c.s, r.more].filter(Boolean).map(say).join('<i></i>')}</small>` : ''}</span></span>`;
+      return `<span class="${nums.has(i) ? 'e' : ''}${c.k ? ' k' : ''}${c.z || VOID.test(c.v) && !c.b.length && !c.f.length ? ' z' : ''}${c.c === 'bad' ? ' dn' : c.c === 'good' ? ' up' : ''}" data-l="${esc((b.hs[i] || {}).t || c.l || '')}">${c.av ? lead(c) : ''}${t ? `<span>${t}</span>` : ''}${c.n.map((x) => `<span>${money(x)}</span>`).join('')}${c.b.map(Bd).join('')}${c.f.map(F).join('')}${c.p != null ? `<i class="lv-bar"><i style="--p:${Math.min(1, c.p)}"></i></i>` : ''}${c.s.length ? `<small>${c.s.map(say).join('<br>')}</small>` : ''}</span>`; };
+    return `<div class="lv-t${keep.length > 7 ? ' wide' : ''}${keep.length < 3 ? ' two' : ''}" style="--n:${keep.length - 1};--a:${acts ? 'max-content' : ''}">${hs}${b.rows.map((r, y) => (r.m === 'group' ? `<h4>${say(r.cells[0].v)}</h4>` : `<div class="lv-tr0 ${r.m}${r.dim ? ' dim' : ''}" data-key="${esc(r.cells[0] ? r.cells[0].v + (r.cells[0].s[0] || '') : y)}"${r.i ? ` data-i="${r.i}" role="button" tabindex="0"` : ''}>${keep.map((i) => cell(r, i)).join('')}${acts ? `<span class="lv-do" data-stop>${AL(r.acts)}</span>` : ''}</div>`)).join('')}</div>${b.more ? `<button type="button" class="ns-l lv-next" data-more><span>${w('next', b.more)}</span></button>` : ''}`;
+  }
+
+  /* the title has the first word: what does not fit beside it goes under one button */
+  const many = (M) => { const T0 = M.shown || M.title, room = .94 - T0.length / 46, need = M.acts.reduce((n, a) => n + (a.only ? 4 : a.t.length + 7), 0) / 105; return M.acts.length > 1 && (need > room || M.acts.length > 3) ? (T0.length > 21 || M.acts.length < 3 ? 1 : 2) : 0; };
+  /* ── a page: its line of facts, its tools, its great figure, what it holds ── */
+  function parts(M, P, api) {
+    const O = []; const cut = many(M), top = cut ? M.acts.slice(-cut) : M.acts, rest = cut ? M.acts.slice(0, -cut) : [];
+    O.push(['top', 'div', 'op-top lv-top', `${rest.length ? `<button type="button" class="ns-l o" data-rest aria-haspopup="menu" aria-label="${w('more')}">${ic('more')}</button>` : ''}${top.map((a, i) => A({ ...a, k: a.k && !top.slice(i + 1).some((z) => z.k) || top.length === 1 && !a.only })).join('')}`]);
+    const shop = M.facts.slice(1); O.push(['facts', 'p', 'lv-facts', shop.length ? shop.map(say).join('<i></i>') : say(M.facts[0] || '')]);
+    if (M.two) O.push(['two', 'div', 'op-bar lv-tabs lv-two', `<div class="sk-mode op-per" data-lens-demo role="group">${M.two.map((x) => `<button type="button" data-lens-item class="${x.on ? 'on' : ''}" data-half="${esc(x.nav)}" aria-pressed="${x.on}">${esc(x.t)}</button>`).join('')}</div>`]);
+    const bar = M.bar.filter((b) => D[b.k]), tabs = bar.filter((b) => b.tabs), tools = bar.filter((b) => !b.tabs); if (tabs.length) O.push(['tabs', 'div', 'op-bar lv-tabs', tabs.map((b) => D.track(b)).join('')]); if (tools.length && !P.bar) O.push(['bar', 'div', 'lv-tools lv-main', tools.map((b) => D[b.k](b)).join('')]);
+    M.L.forEach((b) => { if (b.k === 'card' && b.t && b.t === M.title) { b.t = ''; b.a = ''; } });
+    if (P.compose) { const r = P.compose(M, { ...api, D, A, F, h3, block, line, money, fig, say, esc, figure, Bd, lead, photo, hero, plain, ic, table, sec }); if (r) { O.push(...r.filter(Boolean)); return O; } }
+    if (M.hero) O.push(hero(M.hero)); M.L.forEach((b) => O.push(sec(b))); return O;
+  }
+  const sec = (b, c = '') => [b.id || b.k, 'section', `rs-sec b-${b.k}${c}`, block(b)];
+  const size = (v) => { const n = v.replace(/[\s\u00a0.,]/g, '').length + (v.match(/[\s\u00a0.,]/g) || []).length * .35; return n > 9 ? ' s3' : n > 7.4 ? ' s2' : n > 5.6 ? ' s1' : ''; };
+  /* the first figure is the page's own; the others stand beside it, or below when something is drawn there */
+  function hero(f, side = '', o = {}) {
+    const x = f.L[0], R = f.L.slice(1), v = plain(x.v), big = `<p class="rp-date">${say(o.date || x.l)}</p><p class="rp-big${size(v)}"><b data-roll="${esc(v)}"></b><i>${esc(x.u)}</i></p><p class="rp-vs ${x.c === 'bad' ? 'dn' : ''}">${say(x.d) || '&nbsp;'}</p>`, rest = R.length ? `<div class="rp-figs lv-figs">${R.map(figure).join('')}</div>` : '';
+    return ['hero', 'div', `lv-hero${side ? ' with' : ''}`, `<div class="rp-hero"><${x.i ? `button type="button" data-i="${x.i}"` : 'div'} class="lv-one">${big}</${x.i ? 'button' : 'div'}>${side ? `<div class="lv-side">${side}</div>` : rest ? `<div class="lv-side f">${rest}</div>` : ''}</div>${side ? rest : ''}`];
+  }
+
+  /* ── on screen: what is there is corrected, never thrown away ── */
+  const KEEP = '.kw-lens';
+  function attrs(a, b) {
+    for (const x of [...a.attributes]) if (!b.hasAttribute(x.name) && x.name !== 'style' && !(x.name === 'class') && !/^data-(kw|lens-|kb)/.test(x.name)) a.removeAttribute(x.name);
+    for (const x of b.attributes) { if (x.name === 'style') { for (const p of b.style) if (a.style.getPropertyValue(p) !== b.style.getPropertyValue(p)) a.style.setProperty(p, b.style.getPropertyValue(p)); continue; } if (a.getAttribute(x.name) !== x.value) a.setAttribute(x.name, x.value); }
+    if (a.matches('input,textarea') && a !== document.activeElement) { const v = a.localName === 'textarea' ? b.textContent : b.getAttribute('value') || ''; if (a.value !== v) a.value = v; }
+  }
+  const keyOf = (n) => (n.nodeType === 1 ? n.dataset.key || '' : '');
+  function morph(a, b) {
+    if (a.nodeType === 3) { if (a.data !== b.data) a.data = b.data; return; } if (a.nodeType !== 1) return; const was = a.dataset.roll; attrs(a, b); if (b.dataset.roll != null) { if (was !== b.dataset.roll) Hm().roll(a, b.dataset.roll, {}); return; } if (a.localName === 'svg') { if (a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; return; } if (a.localName === 'textarea' || a.hasAttribute('data-alive')) return;
+    const old = [...a.childNodes].filter((n) => !(n.nodeType === 1 && n.matches(KEEP))), byKey = new Map(); old.forEach((n) => { const k = keyOf(n); if (k && !byKey.has(k)) byKey.set(k, n); }); const used = new Set(); let i = 0, spot = null;
+    for (const n of [...b.childNodes]) { const k = keyOf(n); let m = k ? byKey.get(k) : null; if (m && used.has(m)) m = null; if (!m && !k) { while (i < old.length && (used.has(old[i]) || keyOf(old[i]))) i++; const c = old[i]; if (c && c.nodeType === n.nodeType && c.nodeName === n.nodeName && (c.nodeType !== 1 || kin(c, n))) { m = c; i++; } }
+      if (m && m.nodeType === n.nodeType && m.nodeName === n.nodeName) { used.add(m); morph(m, n); } else { m = n; if (m.nodeType === 1) rolls(m); used.add(m); }
+      const next = spot ? spot.nextSibling : a.firstChild; let q = next; while (q && q.nodeType === 1 && q.matches(KEEP)) q = q.nextSibling; if (q !== m && next !== m) a.insertBefore(m, q); spot = m; }
+    old.forEach((n) => { if (!used.has(n)) n.remove(); });
+  }
+  const first = (e) => (typeof e.className === 'string' ? e.className.split(' ')[0] : ''), kin = (a, b) => first(a) === first(b);
+  const rolls = (e) => { [...(e.matches('[data-roll]') ? [e] : []), ...$$('[data-roll]', e)].forEach((b) => { b.textContent = b._t = b.dataset.roll; b.setAttribute('aria-label', b.dataset.roll); }); };
+
+  let first0 = false; const busy = () => root.dataset.sky === 'trip' && !!(window.KiwiSkyLive.model);
+  function draw(cur, M, P, api) {
+    const box = $('.lv', cur.host); if (!box) return; const O = parts(M, P, api), sig = O.map((x) => x[0] + x[2] + x[3]); if (box._nav === M.nav && box._sig && box._lang === root.lang && sig.join('\n') === box._sig) return; box._sig = sig.join('\n'); box._lang = root.lang; box._nav = M.nav; const have = new Map([...box.children].map((e) => [e.dataset.b, e])), born = [];
+    let prev = null; O.forEach(([k, tag, cls, html]) => { let e = have.get(k); if (e && e.localName !== tag) { e.remove(); e = null; } if (!e) { e = document.createElement(tag); e.dataset.b = k; e.className = cls; e.innerHTML = html; e._h = html; rolls(e); born.push(e); } else { have.delete(k); if (e.className !== cls) e.className = cls; if (e._h !== html) { const t = document.createElement(tag); t.innerHTML = html; for (const n of ['_h']) e[n] = html; morphIn(e, t); } } const at = prev ? prev.nextSibling : box.firstChild; if (at !== e) box.insertBefore(e, at); prev = e; });
+    have.forEach((e) => e.remove()); if (P.after) P.after(box, M, api); $$('.lv-tr', box).forEach((t) => { const o = $('.on', t); if (o && t.scrollWidth > t.clientWidth && t._on !== o.dataset.i) { t._on = o.dataset.i; t.scrollLeft = o.offsetLeft - (t.clientWidth - o.offsetWidth) / 2; } });
+    if (cur.on && born.length && g() && !calm.matches && !first0) { g().fromTo(born, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .75, stagger: .05, ease: 'expo.out', clearProps: 'transform,opacity' }); born.forEach(grow); }
+  }
+  /* the block itself keeps its name and its class: only what it holds is corrected */
+  function morphIn(e, t) { t.dataset.b = e.dataset.b; t.className = e.className; morph(e, t); }
+  function grow(e) { if (calm.matches || !g()) return; const u = $$('[data-up]', e).slice(0, 120), q = $$('.lv-bar>i,[data-grow]', e).slice(0, 40); if (u.length) g().fromTo(u, { scaleY: 0 }, { scaleY: 1, duration: 1, stagger: { amount: .34 }, ease: 'elastic.out(1,.74)', clearProps: 'transform' }); if (q.length) g().fromTo(q, { scaleX: 0 }, { scaleX: 1, duration: .95, stagger: .02, ease: 'expo.out', clearProps: 'transform' }); }
+  function enter(cur, P, from) {
+    const box = $('.lv', cur.host); if (!g() || calm.matches || !box) return;
+    /* the other half of the same page: the lens slides across from the tab that was read */
+    if (from) { const B = $$('.lv-two button', box), set = (n) => B.forEach((b) => b.classList.toggle('on', b.dataset.half === n)); if (B.some((b) => b.dataset.half === from)) { set(from); requestAnimationFrame(() => requestAnimationFrame(() => set(cur.nav))); } }
+    const near = [...box.children].filter((e) => !(from && e.matches('.lv-two'))).slice(0, 9); g().fromTo(near.flatMap((e) => (e.matches('.lv-hero') ? [...$$('.lv-one>*,.lv-side,.lv-hero>.lv-figs', e)] : [e])), { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .85, stagger: .045, ease: 'expo.out', clearProps: 'transform,opacity' });
+    $$('.lv-one [data-roll]', box).forEach((b) => Hm().roll(b, b.dataset.roll, { force: true })); setTimeout(() => { if (cur.on) near.forEach(grow); if (cur.on && P.enter) P.enter(box); }, 160);
+  }
+  function mount(h) {
+    h.innerHTML = '<div class="lv"></div>'; h.addEventListener('click', (e) => { const z = e.target.closest('[data-list]'); if (z) { window.Kiwi.menu(z, JSON.parse(z.dataset.list).filter((a) => !a[2]).map((a) => ({ label: a[0], onClick: () => window.KiwiSkyLive.press(a[1], z) }))); return; } const b = e.target.closest('[data-rest]'); if (!b) return; const M = window.KiwiSkyLive.model; if (M) window.Kiwi.menu(b, M.acts.slice(0, -many(M)).map((a) => ({ label: a.t, onClick: () => window.KiwiSkyLive.press(a.i, b) }))); });
+    /* what is under the hand is said in the title's own line */
+    h.addEventListener('pointerover', (e) => { const c = e.target.closest('[data-tip]'), s = c && c.closest('[data-says]') || c && c.closest('section,.lv-side'), p = s && ($('.lv-tip', s) || $('.ns-h p', s)); if (mount.p && mount.p !== p) { mount.p.textContent = mount.p._t; mount.p = null; } if (!p) return; if (mount.p !== p) { p._t = p.textContent; mount.p = p; } p.textContent = c.dataset.tip; });
+  }
+  window.KiwiSkyDrawing = { AL, mount, draw, enter, busy, kinds: (o) => Object.assign(D, o), D };
+})();
