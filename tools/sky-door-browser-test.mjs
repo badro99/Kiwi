@@ -36,6 +36,9 @@ try {
     await page.evaluate(() => { const row = document.querySelector('[data-kiwi-pin]'), c = [...row.querySelectorAll('.kiwi-pin-cell')], e = document.querySelector('.kiwi-lock-help'); window.__help = e.innerHTML; c.forEach((x) => x.classList.add('is-filled')); setTimeout(() => { e.classList.add('is-error'); e.innerHTML = 'Refus <a href="#">ici</a>'; row.classList.add('is-wrong'); c.forEach((x) => x.classList.remove('is-filled')); }, 60); });
     await until(() => page.$eval('.kp-say', (e) => e.classList.contains('bad') + e.textContent), 'trueRefus ici'); assert.equal(await page.$$eval('.kp-say a', (L) => L.length), 1, 'a link in the message stays a link'); await until(() => dots(page), '0000');
     await page.evaluate(() => { const e = document.querySelector('.kiwi-lock-help'); document.querySelector('[data-kiwi-pin]').classList.remove('is-wrong'); e.classList.remove('is-error'); e.innerHTML = window.__help; }); await until(() => page.$eval('.kp-say', (e) => String(e.classList.contains('bad'))), 'false');
-    t.step('four keys, and the door opens'); for (const i of [1, 4, 7, 2]) { await press(page, i); await sleep(70); } await inside(page, still ? 'still' : 'moving');
+    t.step('four keys, and the door opens'); await page.evaluate(() => { window.__out = null; new MutationObserver((L, o) => { const e = document.querySelector('.sk-out'); if (!e) return; o.disconnect(); const c = getComputedStyle(e), i = getComputedStyle(e.querySelector('.kiwi-lock-inner')); window.__out = [c.backgroundImage, c.backgroundColor, i.opacity, i.animationName].join(' | '); }).observe(document.body, { childList: true }); });
+    for (const i of [1, 4, 7, 2]) { await press(page, i); await sleep(70); } await inside(page, still ? 'still' : 'moving');
+    /* what leaves is the screen that was there, over the moving sky: nothing stands between them (30 Dec: the refresh's still picture did) */
+    const out = await page.evaluate(() => window.__out); if (!still) assert.equal(out, 'none | rgba(0, 0, 0, 0) | 1 | none');
   });
 } finally { await h.close(); await h.S.finish(); }
