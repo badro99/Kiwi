@@ -1,13 +1,13 @@
-import { isMarket } from './market.js?v=30'; import { marketInventory } from './market-inv.js?v=61'; import { soldByHtml, soldByOf, noReturnOf, wireSoldBy, marketWords } from '../market-form.js?v=60';
-import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, bqMoney, switchView, rebuildCatalog, pruneTicket, STAFF, promoFor, variantStock, bqKitSkin, pvReal } from '../pos-boutique.js?v=689';
-import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, artOf, variantColor, colorDot, variantSource, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=578';
-import { openStockMoves } from './stock-move.js?v=251';
-import * as SZ from '../boutique-sizes.js?v=102';
-import { openLabelPicker } from './label-picker.js?v=79';
+import { isMarket } from './market.js?v=30'; import { marketInventory } from './market-inv.js?v=65'; import { soldByHtml, soldByOf, noReturnOf, wireSoldBy, marketWords } from '../market-form.js?v=64';
+import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, bqMoney, switchView, rebuildCatalog, pruneTicket, STAFF, promoFor, variantStock, bqKitSkin, pvReal } from '../pos-boutique.js?v=693';
+import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, artOf, variantColor, colorDot, variantSource, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=582';
+import { openStockMoves } from './stock-move.js?v=255';
+import * as SZ from '../boutique-sizes.js?v=106';
+import { openLabelPicker } from './label-picker.js?v=83';
 import { tillInventoryAllowed, tillInventoryRefusal } from '../till-inventory-access.js?v=22'; import { shown, stockList } from '../retail-pages.js?v=1';
 import { invSearch, invUnseenCount, invMarkSeen, invCountAsks, invPaint, lowAt } from './inv-tools.js?v=100';
 import { sisterStock } from './sister-stock.js?v=2'; import { fieldErr } from '../field-error.js?v=2'; import { invProducts, recountPill, gapLabel } from './oversell.js?v=5';
-import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normScan, openScannerTest } from './checkout.js?v=578';
+import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normScan, openScannerTest } from './checkout.js?v=582';
 
 
   /* ═══════════════════════ PROMOTIONS ═══════════════════════
@@ -703,10 +703,10 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
     const cat = catDB(), mk = isMarket();
     const panel = $('[data-bq-panel="inventaire"]', root);
     if (!cat) { panel.innerHTML = '<div class="bq-empty" style="margin:40px;">Base d\'inventaire indisponible.</div>'; return; }
-    const st = cat.stats();
+    const st = mk ? { ...cat.stats(), ...mkInv.tally(invProducts(cat, 'all', ''), lowAt) } : cat.stats();
     const cats = cat.listCategories();
     const filter = state.invFilter || 'all';
-    const invKey = filter + '|' + (state.invQuery || ''), products = invProducts(cat, filter, state.invQuery);   // filtre « À recompter » : les articles vendus sous zéro
+    const invKey = filter + '|' + (state.invQuery || ''), products = mkInv.only(invProducts(cat, /^mk-/.test(filter) ? 'all' : filter, state.invQuery), filter, lowAt);   // filtre « À recompter » : les articles vendus sous zéro
     invPaint(panel, `
       <div class="bqi">
         <header class="bq-head" style="padding:22px 22px 0;">
@@ -752,8 +752,8 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
     const ib = $('#bqi-intake', panel); if (ib) ib.onclick = () => openIntake();
     const nb = $('#bqi-new', panel); if (nb) nb.onclick = () => openNewProduct();
     const mv = $('#bqi-moves', panel); if (mv) mv.onclick = () => openStockMoves(moveKit());   // consulter (inv-moves.js) ou faire (stock-move.js)
-    if (!mk) import('./avance-restock.js?v=337').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   // avances expirées : scanner, remettre en stock, avoir (avance-restock.js)
-    if (mk) mkInv.wire(panel);
+    if (!mk) import('./avance-restock.js?v=341').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   // avances expirées : scanner, remettre en stock, avoir (avance-restock.js)
+    if (mk) mkInv.wire(panel, filter, (f) => { state.invFilter = f; renderInventaire(); });
     const pills = $('#bqi-pills', panel);
     if (pills) pills.addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { state.invFilter = b.dataset.f; renderInventaire(); } });
     stockList(panel, $('.bqi-list', panel), invKey, products, invRow, { open: openInvProduct, print: printProductLabels, icons });   // par pages (retail-pages.js)

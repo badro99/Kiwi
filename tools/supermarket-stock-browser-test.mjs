@@ -109,6 +109,15 @@ try {
   await d.nav('returns'); await sleep(3500); await shot('9-returns');
   const page = flat(await d.page.evaluate(() => (document.querySelector('.dash-genpage') || document.querySelector('main')).innerText));
   ok(/Huile de table 1 L.*21,50 MAD.*Remboursé/.test(page), 'the dashboard lists the refund', page.slice(0, 700));
+  /* « Stock bas » et « Épuisés » se touchent et montrent ce qu'il faut racheter. */
+  await t.page.evaluate(() => { const C = window.KiwiBoutiqueCatalog, cat = C.listCategories()[0]; [['Sel fin', 3], ['Levure', 0]].forEach(([name, stock]) => { const p = C.addProduct({ kind: 'tu', categoryId: cat.id, name, priceMAD: 3, cost: 2 }); C.ensureVariant({ productId: p.id, colorId: 'unique', size: 'TU', stock }); }); });
+  await t.page.keyboard.press('Escape'); await t.hit('.', { sel: '[data-id=inventaire]' }); await sleep(1500);
+  const names = () => t.page.$$eval('#pos-boutique .mki-row .bqi-info b', (l) => l.map((x) => x.textContent.trim()));
+  const tile = async (i) => { const l = await t.page.$$('#pos-boutique .bqi-kpi'); await l[i].click(); await sleep(500); return names(); };
+  const all = await names(), low = await tile(1), out = await tile(2), again = await tile(2);
+  const said = await t.page.$$eval('#pos-boutique .bqi-kpi .v', (l) => l.map((x) => +x.textContent));
+  ok(low.includes('Sel fin') && !low.includes('Levure') && low.length === said[1], '« Stock bas » shows only what runs low', [low, said]);
+  ok(out.includes('Levure') && !out.includes('Sel fin') && out.length === said[2] && again.length === all.length, '« Épuisés » shows what is gone, a second tap shows everything', [out, said, again.length, all.length]);
   ok(!d.errors.length && !t.errors.length, 'no error on either page', [d.errors, t.errors]);
 } finally { await shop.stop(); }
 console.log(bad ? '\n' + bad + ' échec(s), ' + n + ' ok' : '\n' + n + ' vérifications, tout est bon');
