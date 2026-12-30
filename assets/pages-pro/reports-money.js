@@ -217,9 +217,9 @@ html[dir="rtl"] .mn-svg{transform:scaleX(-1)}
     if (held) requestAnimationFrame(() => { if (held && (!document.activeElement || document.activeElement === document.body)) document.querySelector(`[data-mn-row][data-mn-k="${held}"]`)?.focus({ preventScroll: true }); });
     if (m.goodsSold == null) {
       return payoutCard(m) + `<section class="kpg-card mn-card"><div class="mn-head"><h3 style="margin:0">${esc(L('Combien vous reste-t-il ?', 'How much do you have left?', 'شحال بقا ليك ؟'))}</h3></div>
-        <p class="mn-say">${esc(L('Ajoutez vos prix d’achat (Inventaire produits) ou le coût de vos plats (fiches recettes). Kiwi dira ce que la marchandise vous a coûté et ce qu’il vous reste.',
-          'Add your purchase prices (Product inventory) or the cost of your dishes (recipes). Kiwi will tell you what your goods cost and what you have left.',
-          'زيد ثمن الشراء ديال السلع ديالك (المخزون) ولا التكلفة ديال الأطباق (الوصفات). Kiwi غادي يقول ليك شحال كلفاتك السلعة وشحال بقا ليك.'))}</p>
+        <p class="mn-say">${esc(link(['inventory'], '-') ? L('Ajoutez vos prix d’achat dans Inventaire produits. Kiwi dira ce que la marchandise vous a coûté et ce qu’il vous reste.', 'Add your purchase prices in Product inventory. Kiwi will tell you what your goods cost and what you have left.', 'زيد ثمن الشراء ديال السلع ديالك فالمخزون. Kiwi غادي يقول ليك شحال كلفاتك السلعة وشحال بقا ليك.') : L('Ajoutez vos prix d’achat ou le coût de vos plats (fiches recettes). Kiwi dira ce que la marchandise vous a coûté et ce qu’il vous reste.',
+          'Add your purchase prices or the cost of your dishes (recipes). Kiwi will tell you what your goods cost and what you have left.',
+          'زيد ثمن الشراء ديال السلع ديالك ولا التكلفة ديال الأطباق (الوصفات). Kiwi غادي يقول ليك شحال كلفاتك السلعة وشحال بقا ليك.'))}</p>
         ${link(['inventory', 'recipes', 'menu', 'stock'], L('Ajouter mes prix d’achat', 'Add my purchase prices', 'زيد ثمن الشراء'))}</section>`;
     }
     return moneyCard(d, m) + payoutCard(m) + valueCard(m);

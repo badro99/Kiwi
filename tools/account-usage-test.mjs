@@ -26,6 +26,11 @@ ok('un plat archivé et une ligne supprimée ne comptent plus', () => {
 ok('une boutique compte son inventaire, pas le stock de cuisine', () => {
   assert.equal(load({ KiwiVenue: venue(17), KiwiStockOperatingDay: { catalogue: () => many(6) } }).stock, 17);
 });
+ok('un commerce compte son catalogue, un restaurant sa carte', () => {
+  const both = (type) => ({ KiwiVenue: { ...venue(0), getVenueType: () => type }, KiwiBoutiqueCatalog: { listProducts: () => many(5) }, KiwiMenuStore: { items: () => many(type === 'boutique' ? 0 : 12) } });
+  assert.equal(load(both('boutique')).menu, 5); assert.equal(load(both('restaurant')).menu, 12);
+  assert.equal(load({ ...both('restaurant'), KiwiMenuStore: { items: () => [] } }).menu, 0, 'le catalogue d’une boutique du même compte ne compte pas ici');
+});
 ok('ce qui n’a pas été lu n’est pas dit vide', () => {
   assert.deepEqual(load({}), { menu: 0, stock: null, clients: null, bookings: null });
   assert.equal(load({ KiwiReservations: { get() { throw new Error('fermé'); } } }).bookings, null);

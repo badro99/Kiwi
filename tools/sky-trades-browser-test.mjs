@@ -78,10 +78,10 @@ try {
     h.S.run('a café', async (t) => {
       const { ctx, page } = await start('cafe'); t.defer(() => ctx.close()); t.watch(page);
       await nav(page, 'stock');
-      t.step('an advice keeps its title, and says its action once'); const A = await page.evaluate(() => { const c = [...document.querySelectorAll('.sk-own.is .lv>*')].find((e) => /^card:Conseils/.test(e.dataset.b || '')); return c.innerText; }); assert.equal(A.split('Écart de consommation détecté').length, 2, A); const L = A.split('\n').map((s) => s.trim()).filter((s) => s.length > 24); assert.equal(new Set(L).size, L.length, 'nothing is said twice');
+      t.step('no invented advice: what the page says comes from the levels, and nothing is said twice'); const A = await page.evaluate(() => document.querySelector('.sk-own.is[data-own]').innerText); assert.doesNotMatch(A, /Écart de consommation détecté|Conseils/); const S = A.split('\n').map((s) => s.trim()).filter((s) => s.length > 40); assert.ok(S.length > 0, 'the page says something'); assert.equal(new Set(S).size, S.length, 'nothing is said twice');
     }),
     h.S.run('on a phone', async (t) => {
-      const { ctx, page } = await start('fastfood', 'phone'); t.defer(() => ctx.close()); t.watch(page); await nav(page, 'menu'); await page.evaluate(() => { window.KiwiMenuStore.loadExample(window.KiwiVenue.getCurrentVenueData().id); }); await sleep(500); await press(page, 'Menu & modificateurs'); await press(page, 'Promotions'); await sleep(500);
+      const { ctx, page } = await start('fastfood', 'phone'); t.defer(() => ctx.close()); t.watch(page); await nav(page, 'menu'); await page.evaluate(() => { window.KiwiMenuStore.loadExample(window.KiwiVenue.getCurrentVenueData().id); }); await sleep(500); await page.evaluate(() => document.querySelector('.sk-own.is[data-own] .rw-b.big').click()); await sleep(500); await press(page, 'Promotions'); await sleep(500);
       for (const [q, title] of [['Réduction', 'Nouvelle promotion'], ['Combo', 'Nouveau combo']]) { t.step(title); await press(page, 'Nouvelle promotion'); await shown(page); await press(page, q); await shown(page, title); await sleep(500); assert.deepEqual(await cuts(page), []); await page.keyboard.press('Escape'); await nothing(page); }
     })
   ]);

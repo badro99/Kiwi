@@ -88,6 +88,12 @@ ok(after.low - before.low === 2, 'stats(): 4 under the default and 8 under its o
 C.addVariant({ productId: six.id, colorId: 'noir', size: 'L', stock: 0 });
 const holed = C.stats();
 ok(holed.sizesOut - after.sizesOut === 1 && holed.ruptures === after.ruptures, 'stats(): a sold-out size counts on its own, the model still has stock');
+/* la taille qui manque a un nom, et un article vide n'a pas de taille « épuisée » : il est épuisé tout entier (Stock, « À traiter maintenant ») */
+const named = (id) => JSON.parse(JSON.stringify(C.soldOut(id)));
+assert.equal(named(six.id).length, 1); ok(/ L$/.test(named(six.id)[0]) && /noir/i.test(named(six.id)[0]), 'soldOut(): the colour and the size that are gone: ' + named(six.id));
+ok(named(four.id).length === 0, 'soldOut(): nothing when every size is there');
+const none = C.addProduct({ name: 'Vide', priceMAD: 100 }); C.addVariant({ productId: none.id, colorId: 'noir', size: 'M', stock: 0 });
+ok(named(none.id).length === 0, 'soldOut(): an empty article is out of stock, not « a size is gone »');
 ok(C.compat().P[own.id].reorderLevel === 10 && C.compat().P[four.id].reorderLevel === 0, 'compat() hands reorderLevel to the till');
 
 console.log(`✓ boutique-low-stock-rule · ${n} checks`);

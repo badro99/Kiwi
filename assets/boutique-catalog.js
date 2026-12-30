@@ -1376,7 +1376,7 @@
     // .slice() : variantsOf() rend le tableau vivant de l'index (voir index()).
     // À l'intérieur du module on ne fait que le lire ; dehors, une copie, pour
     // qu'un appelant qui pousserait dedans ne fasse pas mentir l'index.
-    listVariants: (pid) => (load(), variantsOf(pid).slice()), addVariant: (d) => (load(), addVariant(d)),
+    /* les tailles et couleurs épuisées d'un article qui en a encore d'autres */ soldOut: (pid) => { load(); const V = variantsOf(pid), K = KC(); return V.some((v) => v.stock > 0) ? V.filter((v) => !(v.stock > 0)).map((v) => { const c = K && K.display ? K.display(v.colorId, v.colorLabel, v.colorHex) : { label: v.colorLabel || '' }; return [K && K.nameOf ? K.nameOf(c) : c.label, v.size === 'TU' ? '' : v.size].filter(Boolean).join(' '); }).filter(Boolean) : []; },     listVariants: (pid) => (load(), variantsOf(pid).slice()), addVariant: (d) => (load(), addVariant(d)),
     updateVariant: (id, p) => (load(), updateVariant(id, p)), renameColor: (id, label) => (load(), renameColor(id, label)),
     setStock: (id, n, why) => (load(), setStock(id, n, why)),
     // Le MOTIF fait partie de l'appel : sans lui, une vente arrive au journal

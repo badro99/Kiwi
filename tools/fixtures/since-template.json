@@ -33,7 +33,7 @@
 ""
 ],
 [
-"        reorderLevel: Math.max(0, +p.reorderLevel || 0), lowAt: C.lowAt?.(p) || 0, costPerUnit: Math.max(0, +p.cost || 0),\n        priceMAD: Math.max(0, +p.priceMAD || 0), usageThisWeek: (sold.get(String(p.id)) || 0) / 2, theoreticalUsage: 0,\n",
+"        reorderLevel: Math.max(0, +p.reorderLevel || 0), lowAt: C.lowAt?.(p) || 0, gone: C.soldOut?.(p.id) || [], costPerUnit: Math.max(0, +p.cost || 0),\n        priceMAD: Math.max(0, +p.priceMAD || 0), usageThisWeek: (sold.get(String(p.id)) || 0) / 2, theoreticalUsage: 0,\n",
 "        reorderLevel: Math.max(0, +p.reorderLevel || 0), costPerUnit: Math.max(0, +p.cost || 0),\n        priceMAD: Math.max(0, +p.priceMAD || 0), usageThisWeek: 0, theoreticalUsage: 0,\n"
 ],
 [
@@ -283,6 +283,10 @@
 "      kpiValueL: 'VALEUR STOCK TOTAL',\n      kpiAlertL: 'EN RUPTURE / FAIBLE',\n      kpiCostL: 'COÛT MATIÈRES · SEMAINE',\n      kpiDelivL: 'PROCHAINE LIVRAISON',\n"
 ],
 [
+"      kpiAlertOk: 'Tous les niveaux sont sains', goneN: (n) => (n > 1 ? `${n} variantes épuisées` : '1 variante épuisée'), goneIn: (names, more) => `épuisé en ${names}${more > 0 ? ` et ${more} ${more > 1 ? 'autres' : 'autre'}` : ''}`,\n",
+"      kpiAlertOk: 'Tous les niveaux sont sains',\n"
+],
+[
 "      statusOut: 'Rupture totale',\n      statusLow: 'Stock faible',\n",
 "      statusOut: 'RUPTURE TOTALE',\n      statusLow: 'STOCK FAIBLE',\n"
 ],
@@ -343,6 +347,10 @@
 "      ultra: '✦ ULTRA',\n      kpiValueL: 'TOTAL STOCK VALUE',\n      kpiAlertL: 'OUT / LOW STOCK',\n      kpiCostL: 'COST OF GOODS · WEEK',\n      kpiDelivL: 'NEXT DELIVERY',\n"
 ],
 [
+"      kpiAlertOk: 'All levels healthy', goneN: (n) => `${n} ${n === 1 ? 'variant' : 'variants'} sold out`, goneIn: (names, more) => `sold out in ${names}${more > 0 ? ` and ${more} more` : ''}`,\n",
+"      kpiAlertOk: 'All levels healthy',\n"
+],
+[
 "      statusOut: 'Out of stock', statusLow: 'Low stock',\n",
 "      statusOut: 'OUT OF STOCK', statusLow: 'LOW STOCK',\n"
 ],
@@ -393,6 +401,10 @@
 [
 "      ultra: 'Ultra',\n      kpiValueL: 'إجمالي قيمة المخزون', kpiAlertL: 'نفد أو منخفض', kpiCostL: 'تكلفة المواد هذا الأسبوع', kpiDelivL: 'التسليم القادم',\n      kpiValueSub: (n) => `المنتجات في المخزون: ${n}`,\n",
 "      ultra: '✦ ULTRA',\n      kpiValueL: 'إجمالي قيمة المخزون', kpiAlertL: 'نفد / منخفض', kpiCostL: 'تكلفة المواد · أسبوع',\n      kpiDelivL: 'التسليم القادم',\n      kpiValueSub: (n) => `${n} منتجًا في المخزون`,\n"
+],
+[
+"      kpiAlertOk: 'جميع المستويات صحية', goneN: (n) => `متغيّرات نافدة: ${n}`, goneIn: (names, more) => `نفد: ${names}${more > 0 ? ` و${more} أخرى` : ''}`,\n",
+"      kpiAlertOk: 'جميع المستويات صحية',\n"
 ],
 [
 "      level: 'المستوى', par: 'المستهدف',\n",
@@ -457,7 +469,11 @@
 "  const { esc, fmtDateShort, fmtMad, fmtPct, foodCostMonth, getInv, getSup, isFusion, isRetailStock, monthlyRevenue, overviewAlertRows, renderAlertCard, retailProcurementDoc, setupNotices, stShowReal, statusOf, stockBusinessDateDate, stockCalendarDates, svg, t, totalValue, weeklyRevenue } = S;\n"
 ],
 [
-"      return kit().figures([\n        [t('kpiValueL'), kit().amount(fmtMad(totalValue(items))), esc(t('kpiValueSub', items.length))],\n        [t('kpiAlertL'), String(totalAlertCount), esc(totalAlertCount ? t('kpiAlertSub', out.length, low.length + tierLow.length) : t('kpiAlertOk')), { warn: totalAlertCount > 0 }],\n        [t('buyL'), kit().amount(fmtMad(spend)), esc(t('buySub', (d.receipts || []).length))],\n        [t('ordStatActive'), String(activeOrders), esc(t('supSub', getSup().length))],\n      ]) + `<div data-zone=\"content\">${alertsCard(items, alerts)}</div>`;\n    }\n    const totalVal = totalValue(items);\n",
+"      const d = retailProcurementDoc(), gone = items.reduce((n, it) => n + (it.gone || []).length, 0);   // tailles épuisées d'articles encore en stock\n",
+"      const d = retailProcurementDoc();\n"
+],
+[
+"      return kit().figures([\n        [t('kpiValueL'), kit().amount(fmtMad(totalValue(items))), esc(t('kpiValueSub', items.length))],\n        [t('kpiAlertL'), String(totalAlertCount), esc([totalAlertCount ? t('kpiAlertSub', out.length, low.length + tierLow.length) : gone ? '' : t('kpiAlertOk'), gone ? t('goneN', gone) : ''].filter(Boolean).join(' · ')), { warn: totalAlertCount > 0 }],\n        [t('buyL'), kit().amount(fmtMad(spend)), esc(t('buySub', (d.receipts || []).length))],\n        [t('ordStatActive'), String(activeOrders), esc(t('supSub', getSup().length))],\n      ]) + `<div data-zone=\"content\">${alertsCard(items, alerts)}</div>`;\n    }\n    const totalVal = totalValue(items);\n",
 "      return `\n        <div class=\"st-kpis\">\n          <div class=\"st-kpi\"><div class=\"st-kpi-l\">${esc(t('kpiValueL'))}<span class=\"st-kpi-ico\">${svg('wallet', 14)}</span></div><div class=\"st-kpi-v\">${esc(fmtMad(totalValue(items)))}</div><div class=\"st-kpi-sub\">${esc(t('kpiValueSub', items.length))}</div></div>\n          <div class=\"st-kpi\"><div class=\"st-kpi-l\">${esc(t('kpiAlertL'))}<span class=\"st-kpi-ico ${totalAlertCount ? 'warn' : 'ok'}\">${svg('alertTriangle', 14)}</span></div><div class=\"st-kpi-v ${totalAlertCount ? 'warn' : 'ok'}\">${totalAlertCount}</div><div class=\"st-kpi-sub\">${esc(totalAlertCount ? t('kpiAlertSub', out.length, low.length + tierLow.length) : t('kpiAlertOk'))}</div></div>\n          <div class=\"st-kpi\"><div class=\"st-kpi-l\">ACHATS · 30 JOURS<span class=\"st-kpi-ico\">${svg('receipt', 14)}</span></div><div class=\"st-kpi-v\">${esc(fmtMad(spend))}</div><div class=\"st-kpi-sub\">${(d.receipts || []).length} réception(s) enregistrée(s)</div></div>\n          <div class=\"st-kpi\"><div class=\"st-kpi-l\">COMMANDES EN COURS<span class=\"st-kpi-ico\">${svg('truck', 14)}</span></div><div class=\"st-kpi-v\">${activeOrders}</div><div class=\"st-kpi-sub\">${getSup().length} fournisseur(s) actif(s)</div></div>\n        </div>\n        <div class=\"st-section\"><div class=\"st-section-head\"><h3>${esc(t('alertsT'))}</h3>${totalAlertCount ? `<span class=\"st-count-badge warn\">${totalAlertCount}</span>` : ''}</div><div class=\"st-alerts\">${alerts.length ? alerts.map(renderAlertCard).join('') : `<div style=\"padding:28px 16px;text-align:center;color:var(--n-500);font-size:13px;background:var(--paper-soft);border-radius:12px;border:1px solid var(--n-200);\">${esc(t('alertsEmpty'))}</div>`}</div></div>`;\n    }\n    const ok  = items.filter(it => statusOf(it) === 'ok');\n    const totalVal = totalValue(items);\n"
 ],
 [
@@ -527,6 +543,14 @@
 "          p2SupName: secondaryLot ? (secondaryLot.supplierName || 'Fournisseur secondaire') : (secondaryCard ? secondaryCard.supplierName : 'Fournisseur secondaire'),\n"
 ],
 [
+"    /* une boutique : l'article a du stock, une taille n'en a plus */\n    const gone = rows.filter(it => (it.gone || []).length && !out.includes(it) && !low.includes(it));\n",
+""
+],
+[
+"      ...gone.map(it => Object.assign({}, it, { alertKind: 'gone' })),\n",
+""
+],
+[
 "  const setupAsked = () => { try { return !isRetailStock() && stShowReal(); } catch (_) { return false; } };\n",
 ""
 ],
@@ -539,11 +563,7 @@
 "      if (isRetailStock() || !stShowReal()) return '';\n      return fichesNotice() + tillNotice();\n"
 ],
 [
-"  const notice = (attr, icon, title, body, button) => `<div class=\"kpg-notice warn\" data-zone=\"notice\" ${attr}>${kit().ic(icon)}<div><b>${esc(title)}</b><p>${esc(body)}</p></div>${button || ''}</div>`;\n  const moreRow = (n) => (n > 0 ? `<p class=\"st-foot\">${esc(fixCopy().more(n))}</p>` : '');\n  function incompleteFiches() {\n    try { return window.KiwiRestaurantRecipes?.diagnose?.(currentVenueId()) || []; } catch (_) { return []; }\n  }\n",
-""
-],
-[
-"  function fichesNotice() {\n    const list = incompleteFiches();\n",
+"  const notice = (attr, icon, title, body, button) => `<div class=\"kpg-notice warn\" data-zone=\"notice\" ${attr}>${kit().ic(icon)}<div><b>${esc(title)}</b><p>${esc(body)}</p></div>${button || ''}</div>`;\n  const moreRow = (n) => (n > 0 ? `<p class=\"st-foot\">${esc(fixCopy().more(n))}</p>` : '');\n  function incompleteFiches() {\n    try { return window.KiwiRestaurantRecipes?.diagnose?.(currentVenueId()) || []; } catch (_) { return []; }\n  }\n  function fichesNotice() {\n    const list = incompleteFiches();\n",
 "  function fichesNotice() {\n    let list = [];\n    try { list = window.KiwiRestaurantRecipes?.diagnose?.(currentVenueId()) || []; } catch (_) { list = []; }\n"
 ],
 [
@@ -583,6 +603,10 @@
 "      return `\n        <div class=\"st-alert tier-low\">\n          <div class=\"st-alert-ico\" style=\"color:var(--warning);\">${svg('alertTriangle', 18)}</div>\n          <div class=\"st-alert-body\">\n            <div class=\"st-alert-top\">\n              <span class=\"st-alert-name\">${esc(it.name)}</span>\n              <span class=\"st-alert-cat\">${esc(catLabel(it.category))}</span>\n              <span class=\"st-alert-status low\">${esc(L.status(fmtUnit(it.r1Qty, it.unit)))}</span>\n            </div>\n            <div class=\"st-alert-meta\">\n              ${esc(L.main)} : ${esc(fmtMad(it.p1Cost))}/${esc(it.unit)}${it.p2Cost != null ? ` · ${esc(L.next)} : ${esc(it.p2SupName)} (${esc(fmtMad(it.p2Cost))}/${esc(it.unit)}${priceDiff > 0 ? ` +${esc(fmtMad(priceDiff))}` : ''})` : ''}\n            </div>\n            <div class=\"st-alert-impact\">\n              ${esc(L.buffer)} : <b>${esc(fmtUnit(it.t1Threshold, it.unit))}</b> (${esc(L.basis)}) · ${esc(L.trans)}\n            </div>\n          </div>\n          <div class=\"st-alert-acts\">\n            <button data-activation=write class=\"st-btn primary\" type=\"button\" data-action=\"stock-reorder\" data-item-id=\"${esc(it.id)}\">${esc(L.order)}</button>\n          </div>\n        </div>\n      `;\n"
 ],
 [
+"    const spent = (it.gone || []).length ? esc(t('goneIn', it.gone.slice(0, 4).join(', '), it.gone.length - 4)) : '';\n    if (it.alertKind === 'gone') return alertLine(it, 'warn', t('goneN', it.gone.length), [spent], act('stock-reorder', t('btnReorder'), byId, true));\n",
+""
+],
+[
 "    const dailyUse = +it.usageThisWeek > 0 ? it.usageThisWeek / 7 : 0;\n",
 "    const dailyUse = +it.usageThisWeek > 0 ? it.usageThisWeek / 7 : 0;\n    const parPct = it.parLevel > 0 ? (cur / it.parLevel) * 100 : 0;\n"
 ],
@@ -591,7 +615,7 @@
 "    const failure = it.stockSyncFailed ? ({ fr: 'Mouvement non synchronisé, stock non confirmé', en: 'Movement not synced, stock unconfirmed', ar: 'الحركة غير متزامنة، المخزون غير مؤكد' }[lang()] || 'Stock non confirmé') : '';\n    const alertMeta = [esc(failure), deliveryMeta, supplierMeta].filter(Boolean).join('<span class=\"sep\">·</span>');\n"
 ],
 [
-"    return alertLine(it, isOut ? 'bad' : 'warn', isOut ? t('statusOut') : lowLabel, [\n      esc(failure),\n      ...(isOut\n        ? [blocked == null ? '' : blocked.length ? esc(t('impactBlocks', blocked.length, blocked.slice(0, 3).join(', ') + (blocked.length > 3 ? '…' : ''))) : esc(t('impactNone')), dailyUse ? esc(t('impactUsage', fmtUnit(dailyUse, it.unit))) : '']\n        : [`${esc(t('level'))} : ${esc(fmtUnit(cur, it.unit))}`, `${esc(t('par'))} : ${esc(fmtUnit(it.parLevel, it.unit))}`]),\n      deliveryMeta, supplierMeta,\n    ], isOut\n      ? (servesDishes() ? act('stock-mark-86', t('btnMark86'), byName) : '') + act('stock-urgent-order', t('btnUrgentOrder'), byId, true)\n      : act('stock-ignore-24h', t('btnIgnore'), byName) + act('stock-reorder', t('btnReorder'), byId, true));\n",
+"    return alertLine(it, isOut ? 'bad' : 'warn', isOut ? t('statusOut') : lowLabel, [\n      esc(failure), isOut ? '' : spent,\n      ...(isOut\n        ? [blocked == null ? '' : blocked.length ? esc(t('impactBlocks', blocked.length, blocked.slice(0, 3).join(', ') + (blocked.length > 3 ? '…' : ''))) : esc(t('impactNone')), dailyUse ? esc(t('impactUsage', fmtUnit(dailyUse, it.unit))) : '']\n        : [`${esc(t('level'))} : ${esc(fmtUnit(cur, it.unit))}`, `${esc(t('par'))} : ${esc(fmtUnit(it.parLevel, it.unit))}`]),\n      deliveryMeta, supplierMeta,\n    ], isOut\n      ? (servesDishes() ? act('stock-mark-86', t('btnMark86'), byName) : '') + act('stock-urgent-order', t('btnUrgentOrder'), byId, true)\n      : act('stock-ignore-24h', t('btnIgnore'), byName) + act('stock-reorder', t('btnReorder'), byId, true));\n",
 "\n    return `\n      <div class=\"st-alert ${isOut ? 'out' : ''}\">\n        <div class=\"st-alert-ico\">${svg(isOut ? 'alertCircle' : 'alertTriangle', 18)}</div>\n        <div class=\"st-alert-body\">\n          <div class=\"st-alert-top\">\n            <span class=\"st-alert-name\">${esc(it.name)}</span>\n            <span class=\"st-alert-cat\">${esc(catLabel(it.category))}</span>\n            <span class=\"st-alert-status ${isOut ? 'out' : 'low'}\">${esc(isOut ? t('statusOut') : lowLabel)}</span>\n          </div>\n          ${alertMeta ? `<div class=\"st-alert-meta\">${alertMeta}</div>` : ''}\n          ${isOut\n            ? `<div class=\"st-alert-impact\">${[blocked == null ? '' : blocked.length ? `<b>${esc(t('impactBlocks', blocked.length, blocked.slice(0, 3).join(', ') + (blocked.length > 3 ? '…' : '')))}</b>` : esc(t('impactNone')), dailyUse ? esc(t('impactUsage', fmtUnit(dailyUse, it.unit))) : ''].filter(Boolean).join('<span class=\"sep\">·</span>')}</div>`\n            : `<div class=\"st-alert-impact\">${esc(t('level'))} : <b>${esc(fmtUnit(cur, it.unit))}</b> · ${esc(t('par'))} : <b>${esc(fmtUnit(it.parLevel, it.unit))}</b></div>\n               <div class=\"st-alert-bar-wrap\"><div class=\"st-alert-bar\"><div class=\"st-alert-bar-fill\" data-stock-bar=\"${Math.min(100, parPct)}\"></div></div></div>`}\n        </div>\n        <div class=\"st-alert-acts\">\n          ${isOut\n            ? `<button data-activation=write class=\"st-btn primary\" type=\"button\" data-action=\"stock-urgent-order\" data-item-id=\"${esc(it.id)}\">${esc(t('btnUrgentOrder'))}</button>\n               <button class=\"st-btn\" type=\"button\" data-action=\"stock-mark-86\" data-item-name=\"${esc(it.name)}\">${esc(t('btnMark86'))}</button>`\n            : `<button data-activation=write class=\"st-btn primary\" type=\"button\" data-action=\"stock-reorder\" data-item-id=\"${esc(it.id)}\">${esc(t('btnReorder'))}</button>\n               <button class=\"st-btn\" type=\"button\" data-action=\"stock-ignore-24h\" data-item-name=\"${esc(it.name)}\">${esc(t('btnIgnore'))}</button>`}\n        </div>\n      </div>\n    `;\n"
 ],
 [

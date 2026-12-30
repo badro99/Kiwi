@@ -86,11 +86,14 @@ window.KiwiStockInternal.install('alerts', (S) => {
     const out = rows.filter(it => statusOf(it) === 'out');
     const low = rows.filter(it => statusOf(it) === 'low');
     const tierLow = computeTier1LowAlerts(rows);
+    /* une boutique : l'article a du stock, une taille n'en a plus */
+    const gone = rows.filter(it => (it.gone || []).length && !out.includes(it) && !low.includes(it));
     const alerts = [
       ...rows.filter(it => it.stockSyncFailed && !out.includes(it) && statusOf(it) !== 'low'),
       ...out,
       ...low.filter(it => !isAlertIgnored(it.name)).sort((a, b) => (daysOfStock(a) ?? Number.MAX_SAFE_INTEGER) - (daysOfStock(b) ?? Number.MAX_SAFE_INTEGER)),
       ...tierLow,
+      ...gone.map(it => Object.assign({}, it, { alertKind: 'gone' })),
     ].slice(0, 12);
     return { out, low, tierLow, alerts, totalAlertCount: out.length + low.length + tierLow.length };
   }
@@ -288,6 +291,8 @@ window.KiwiStockInternal.install('alerts', (S) => {
         `${esc(L.buffer)} : ${esc(fmtUnit(it.t1Threshold, it.unit))} (${esc(L.basis)})`, esc(L.trans),
       ], act('stock-reorder', L.order, byId, true));
     }
+    const spent = (it.gone || []).length ? esc(t('goneIn', it.gone.slice(0, 4).join(', '), it.gone.length - 4)) : '';
+    if (it.alertKind === 'gone') return alertLine(it, 'warn', t('goneN', it.gone.length), [spent], act('stock-reorder', t('btnReorder'), byId, true));
     const st = statusOf(it);
     const isOut = st === 'out';
     const days = isOut ? 0 : daysOfStock(it);
@@ -307,7 +312,7 @@ window.KiwiStockInternal.install('alerts', (S) => {
     const failure = it.stockSyncFailed ? ({ fr: 'Mouvement non synchronisé, stock non confirmé', en: 'Movement not synced, stock unconfirmed', ar: 'الحركة غير متزامنة، المخزون غير مؤكد' }[lang()] || 'Stock non confirmé') : '';
     const lowLabel = days == null ? t('statusLow') : `${t('statusLow')} · ${t('daysLeft', days)}`;
     return alertLine(it, isOut ? 'bad' : 'warn', isOut ? t('statusOut') : lowLabel, [
-      esc(failure),
+      esc(failure), isOut ? '' : spent,
       ...(isOut
         ? [blocked == null ? '' : blocked.length ? esc(t('impactBlocks', blocked.length, blocked.slice(0, 3).join(', ') + (blocked.length > 3 ? '…' : ''))) : esc(t('impactNone')), dailyUse ? esc(t('impactUsage', fmtUnit(dailyUse, it.unit))) : '']
         : [`${esc(t('level'))} : ${esc(fmtUnit(cur, it.unit))}`, `${esc(t('par'))} : ${esc(fmtUnit(it.parLevel, it.unit))}`]),

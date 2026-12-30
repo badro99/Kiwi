@@ -7,14 +7,14 @@ window.KiwiStockInternal.install('overview', (S) => {
     const items = getInv();
     const { out, low, tierLow, alerts, totalAlertCount } = overviewAlertRows(items);
     if (isRetailStock()) {
-      const d = retailProcurementDoc();
+      const d = retailProcurementDoc(), gone = items.reduce((n, it) => n + (it.gone || []).length, 0);   // tailles épuisées d'articles encore en stock
       const since = Date.now() - 30 * 86400000;
       const spend = (d.receipts || []).filter((r) => (+r.receivedAt || +r.createdAt || 0) >= since)
         .reduce((sum, r) => sum + (r.lines || []).reduce((s, line) => s + (+line.qty || 0) * (+line.unitCost || 0), 0), 0);
       const activeOrders = (d.orders || []).filter((o) => !['received', 'cancelled'].includes(o.status)).length;
       return kit().figures([
         [t('kpiValueL'), kit().amount(fmtMad(totalValue(items))), esc(t('kpiValueSub', items.length))],
-        [t('kpiAlertL'), String(totalAlertCount), esc(totalAlertCount ? t('kpiAlertSub', out.length, low.length + tierLow.length) : t('kpiAlertOk')), { warn: totalAlertCount > 0 }],
+        [t('kpiAlertL'), String(totalAlertCount), esc([totalAlertCount ? t('kpiAlertSub', out.length, low.length + tierLow.length) : gone ? '' : t('kpiAlertOk'), gone ? t('goneN', gone) : ''].filter(Boolean).join(' · ')), { warn: totalAlertCount > 0 }],
         [t('buyL'), kit().amount(fmtMad(spend)), esc(t('buySub', (d.receipts || []).length))],
         [t('ordStatActive'), String(activeOrders), esc(t('supSub', getSup().length))],
       ]) + `<div data-zone="content">${alertsCard(items, alerts)}</div>`;

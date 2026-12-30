@@ -8,8 +8,10 @@
 (function () {
   'use strict';
   const count = (read) => { try { const L = read(); return Array.isArray(L) ? L.filter((x) => x && !x.archived && !x.deleted).length : null; } catch (_) { return null; } };
+  const trade = () => { try { return String(window.KiwiVenue.getVenueType() || '').toLowerCase(); } catch (_) { return ''; } };
   window.KiwiAccountUsage = {
-    menu: () => count(() => window.KiwiMenuStore.items()) || count(() => window.KiwiMenu.items()) || 0,
+    /* un commerce vend un catalogue, pas une carte : c'est lui qui se compte */
+    menu: () => (/^(boutique|maison|epicerie|pharmacie|librairie|fleuriste|autre)$/.test(trade()) ? count(() => window.KiwiBoutiqueCatalog.listProducts()) : 0) || count(() => window.KiwiMenuStore.items()) || count(() => window.KiwiMenu.items()) || 0,
     /* une boutique tient un inventaire, une cuisine tient un stock */
     stock: () => count(() => { const V = window.KiwiVenue, v = V.getCurrentVenueData() || {}; return V.getInventory(v.id || v.slug || v.key); }) || count(() => window.KiwiStockOperatingDay.catalogue()),
     clients: () => count(() => window.KiwiClients.list()),

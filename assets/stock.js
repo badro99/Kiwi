@@ -569,7 +569,7 @@
         id: p.id, name: p.name, category: p.categoryId || '_uncat', unit: 'pièce',
         supplier: suppliers.get(String(p.supplierId || ''))?.name || '', supplierId: p.supplierId || '',
         stockGap: (C.listVariants?.(p.id) || []).reduce((n, v) => n + Math.min(0, +(v.ledgerStock ?? v.stock) || 0), 0), currentStock: C.productStock(p.id), parLevel: Math.max(0, +p.parLevel || 0),
-        reorderLevel: Math.max(0, +p.reorderLevel || 0), lowAt: C.lowAt?.(p) || 0, costPerUnit: Math.max(0, +p.cost || 0),
+        reorderLevel: Math.max(0, +p.reorderLevel || 0), lowAt: C.lowAt?.(p) || 0, gone: C.soldOut?.(p.id) || [], costPerUnit: Math.max(0, +p.cost || 0),
         priceMAD: Math.max(0, +p.priceMAD || 0), usageThisWeek: (sold.get(String(p.id)) || 0) / 2, theoreticalUsage: 0,
         lastDelivery: null, deliveryFrequency: '·', retail: true,
       }));
@@ -2200,8 +2200,8 @@
   const stockUrls = [
     'assets/stock/import.js?v=5',
     'assets/stock/movements.js?v=8',
-    'assets/stock/overview.js?v=11',
-    'assets/stock/alerts.js?v=13',
+    'assets/stock/overview.js?v=13',
+    'assets/stock/alerts.js?v=15',
     'assets/stock/loss.js?v=9',
     'assets/stock/loss-form.js?v=6',
     'assets/stock/counts.js?v=16',
