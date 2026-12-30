@@ -7,6 +7,7 @@ import { flagUnauthorized, provenActor } from './_permissions.js';
 import { OWNER_ACTOR_ID } from './_owner-approvals.js';
 import { CASH_CATEGORIES } from './_cash-category.js';
 import { readPayee, postSupplierCash } from './_till-payee.js';
+import { byOwner } from './_till-paid.js';
 import { alertCloseGap } from './_close-gap-alert.js';
 import { endQuiet } from './_poll-mode.js';
 
@@ -304,7 +305,8 @@ export async function onRequestPost({ request, env, waitUntil }) {
       } catch (_) { stored = null; }
       if (stored && stored.payee === 'supplier:' + payee.id) {
         await postSupplierCash(env, merchant, { eventId: id, supplierId: payee.id, amountCents: Number(stored.cents) || 0,
-          reason: stored.reason, occurredAt: Number(stored.at) || occurredAt, by: (proven && proven.name) || '' });
+          reason: stored.reason, occurredAt: Number(stored.at) || occurredAt, by: (proven && proven.name) || '',
+          ...(typeof body.payeeGoods === 'boolean' ? { goods: body.payeeGoods, name: String(body.payeeName || '').slice(0, 80), owner: await byOwner(env, merchant, proven) } : {}) });
       }
     }
     if (eventType === 'close' && fresh) {   // qui prévenir, et de quoi : _close-gap-alert.js (écart, sans comptage, ou chaque clôture d'un comptage à l'aveugle)

@@ -17,9 +17,9 @@
  * cliente a payé (paid-share), et chaque pièce rendue revient au stock par son
  * propre mouvement. */
 import { wireLine } from './by-weight.js?v=8';
-import { $, $$, esc, fmtMAD, icons, artOf, colorDot, colorLabel, renderExchNote, renderGrid, rayonOf, openSheet } from './sales.js?v=592';
-import { state, root, P, toast, findSale, saleClient, openVeil, closeVeil, issueAvoir, stableCreditIssueId, creditErrorDetail, recordReturn, refreshOps, persistStock, stockAdd, persistDay, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, merchantSlug, lineUnit, SALES, switchView } from '../pos-boutique.js?v=703';
-import { openPay, openVoucher, paidAmount, markLineReturned } from './checkout.js?v=592';
+import { $, $$, esc, fmtMAD, icons, artOf, colorDot, colorLabel, renderExchNote, renderGrid, rayonOf, openSheet } from './sales.js?v=598';
+import { state, root, P, toast, findSale, saleClient, openVeil, closeVeil, issueAvoir, stableCreditIssueId, creditErrorDetail, recordReturn, refreshOps, persistStock, stockAdd, persistDay, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, merchantSlug, lineUnit, SALES, switchView } from '../pos-boutique.js?v=709';
+import { openPay, openVoucher, paidAmount, markLineReturned } from './checkout.js?v=598';
 import { ticketOwner } from './ticket-owner.js?v=10';
 import { tillDate } from './till-clock.js?v=2'; import { sameArticle } from '../exchange-queue.js?v=2';
 const M = globalThis.KiwiMoney;

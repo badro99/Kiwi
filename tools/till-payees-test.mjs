@@ -183,6 +183,36 @@ await ok('« add » for a supplier creates the card and puts the past till payme
   const r = await get(getPayees, '/api/till-payees?merchant=' + M + '&newcomers=1', owner);
   assert.deepEqual(r.body.newcomers.map((x) => x.name), ['karim'], 'once added, no longer proposed');
 });
+/* Supermarché, 30 déc. 2026 : payé hors du tiroir, ou plus tard (./_till-paid.js). */
+await ok('« paid » : another shop is refused, the team waits for approval, the owner posts, a replay changes nothing', async () => {
+  const post = async (cookie, body) => {
+    const res = await postPayees({ env, request: new Request('https://kiwi.test/api/till-payees', { method: 'POST', headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, body: JSON.stringify({ merchant: M, action: 'paid', ...body }) }) });
+    return { status: res.status, body: await res.json() };
+  };
+  const rows = (key) => sqlite.prepare('SELECT kind, direction, method, amount_cents, status, ref, party_id FROM money_ledger WHERE merchant = ? AND idem_key LIKE ? ORDER BY idem_key').all(M, key + '%');
+  const drawer = () => sqlite.prepare("SELECT COUNT(*) AS n FROM cash_session_events WHERE merchant = ?").get(M).n;
+  const was = drawer();
+  const later = { id: 'paid-later-0001', method: 'later', category: 'drinks', amountCents: 40000, occurredAt: Date.now(), supplierId: 'sup-boucher', dueDays: 15 };
+  assert.equal((await post('', later)).status, 403, 'nobody');
+  assert.equal((await post(tillOther, later)).status, 403, 'the till of another shop');
+  assert.equal((await post(till, later)).status, 200);
+  assert.equal((await post(till, later)).status, 200, 'sent again');
+  let l = rows('paid:paid-later-0001');
+  assert.equal(l.length, 1, 'one bill');
+  assert.deepEqual([l[0].kind, l[0].direction, l[0].amount_cents, l[0].status], ['bill', 'in', 40000, 'pending'], 'a till without a proven owner waits for approval');
+  assert.match(l[0].ref, /^due:\d{4}-\d{2}-\d{2}$/);
+  assert.equal((await post(owner, { ...later, id: 'paid-own-000001', method: 'transfer', dueDays: undefined })).status, 200);
+  l = rows('paid:paid-own-000001');
+  assert.deepEqual(l.map((x) => [x.kind, x.method, x.status]), [['payment', 'transfer', 'posted'], ['bill', 'other', 'posted']], 'today\'s delivery: its bill and what pays it');
+  assert.equal((await post(owner, { id: 'paid-light-0001', method: 'own', category: 'energy', amountCents: 25000, occurredAt: Date.now() })).status, 200);
+  await post(owner, { id: 'paid-light-0001', method: 'own', category: 'energy', amountCents: 25000, occurredAt: Date.now() });
+  const list = JSON.parse(sqlite.prepare("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'expenses'").get(M).data).list.filter((x) => x.id === 'xp_till_paid-light-0001');
+  assert.deepEqual(list.map((x) => [x.amountCents, x.method, x.category]), [[25000, 'own', 'energy']], 'one expense, once');
+  assert.equal((await post(owner, { ...later, id: 'paid-noone-0001', supplierId: '' })).body.error, 'supplier-required', 'paying later needs to know whom');
+  assert.equal((await post(owner, { ...later, id: 'paid-cash-00001', method: 'cash' })).body.error, 'bad-method', 'drawer cash never goes this way');
+  assert.equal((await post(owner, { ...later, id: 'paid-neg-000001', amountCents: -5 })).body.error, 'bad-amount');
+  assert.equal(drawer(), was, 'the drawer journal never moved');
+});
 await ok('the roster helper drops deleted members and malformed ids', async () => {
   assert.deepEqual(staffFromTeam({ members: [{ id: 'a1', name: ' Nora  B ' }, { id: 'a1', name: 'dup' }, null, { id: 'x' }] }), [{ id: 'a1', name: 'Nora B', role: '' }]);
   assert.deepEqual(staffFromTeam(null), []);

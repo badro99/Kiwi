@@ -82,12 +82,16 @@
   };
   const icon = (k, cls) => `<svg class="sp-i${cls ? ' ' + cls : ''}" viewBox="0 -960 960 960" aria-hidden="true" fill="currentColor"><path d="${P[k]}"/></svg>`;
 
-  const METHODS = ['cash', 'transfer', 'cheque', 'card', 'other'];
+  const isMarket = () => { try { return window.KiwiVenue.getVenueType() === 'epicerie' || window.KiwiVenue.getCurrentVenueData().subtype === 'epicerie'; } catch (_) { return false; } };
+  /* Le coffre et l'argent perso : la caisse d'un supermarché les propose, cette page les lit partout. */
+  const METHODS = ['cash', 'transfer', 'cheque', 'card', 'safe', 'own', 'other'];
+  /* La référence d'une facture datée (« due:AAAA-MM-JJ », functions/api/_ledger.js › dueRef) se lit comme une date. */
+  const refTxt = (l, lg) => { const r = l.poNumber || l.ref || '', m = /^due:(.+)$/.exec(r); return m ? LX(lg || lang(), 'à payer le', 'due', 'للأداء يوم') + ' ' + dmy(m[1]) : r; };
   const methodLabel = (m, lg) => {
     const g = lg || lang();
     return ({
       cash: LX(g, 'Espèces', 'Cash', 'كاش'), transfer: LX(g, 'Virement', 'Transfer', 'تحويل'), cheque: LX(g, 'Chèque', 'Cheque', 'شيك'),
-      card: LX(g, 'Carte', 'Card', 'بطاقة'), other: LX(g, 'Autre', 'Other', 'أخرى'),
+      card: LX(g, 'Carte', 'Card', 'بطاقة'), safe: LX(g, 'Coffre', 'Safe', 'الخزنة'), own: LX(g, 'Argent perso', 'Own money', 'فلوس خاصة'), other: LX(g, 'Autre', 'Other', 'أخرى'),
     }[m] || m);
   };
   const kindLabel = (k, lg) => {
@@ -101,7 +105,7 @@
     }[k] || k);
   };
   /* Le libellé d'une ligne : son genre, son bon ou sa référence, son moyen. */
-  const lineLabel = (l, lg) => [kindLabel(l.kind, lg), l.poNumber || l.ref || '', l.kind === 'payment' && l.method && l.method !== 'other' ? methodLabel(l.method, lg) : ''].filter(Boolean).join(' · ');
+  const lineLabel = (l, lg) => [kindLabel(l.kind, lg), refTxt(l, lg), l.kind === 'payment' && l.method && l.method !== 'other' ? methodLabel(l.method, lg) : ''].filter(Boolean).join(' · ');
   /* Vu du fournisseur (relevé qu'on lui envoie) : livré / payé / repris. */
   const theirSide = (l, lg) => (l.direction === 'in'
     ? (l.kind === 'opening' ? LX(lg, 'Solde d\'avant', 'Earlier balance', 'رصيد سابق') : l.kind === 'cheque-rejected' ? LX(lg, 'Notre chèque revenu impayé', 'Our cheque bounced', 'الشيك ديالنا رجع بلا رصيد') : LX(lg, 'Livré par vous', 'Delivered by you', 'سلّمتوه لينا'))
@@ -157,6 +161,9 @@
 .sp-seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:var(--n-100,rgba(10,15,13,.06))}
 .sp-seg button{border:0;background:transparent;color:var(--n-600,#3a4440);font:inherit;font-size:13px;padding:7px 12px;border-radius:9px;cursor:pointer}
 .sp-seg button.on{color:var(--ink,#0A0F0D);font-weight:500}
+.sp-lbl{font-size:12.5px;color:var(--n-600,#3a4440);margin-bottom:6px}
+.sp-form label.sp-due-date{display:flex;align-items:center;gap:8px;margin-top:8px}
+.sp-due-amt{font-variant-numeric:tabular-nums;white-space:nowrap}
 .sp-hint{font-size:13px;color:var(--n-500,#667);margin:0}
 .sp-foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .sp-ring{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:16px;font-variant-numeric:tabular-nums;background:conic-gradient(var(--atlas,#0B6E4F) calc(var(--p) * 1%),var(--n-100,rgba(10,15,13,.08)) 0)}
@@ -355,9 +362,21 @@
     if (rows.length) return rows.map(rowHtml).join('');
     return all.length ? `<p class="sp-hint">${esc(L('Aucun fournisseur ne correspond.', 'No supplier matches.', 'حتى مورد ما كيطابق.'))}</p>` : '';
   }
+  /* L'échéancier d'un supermarché : chaque facture ouverte, le jour où elle se paie, la plus pressée d'abord. */
+  const daysTo = (ymd) => Math.round((Date.parse(ymd) - Date.parse(todayYmd())) / 86400000);
+  const DUE_MAX = 12;
+  function dueCard(d) {
+    const list = isMarket() ? d.due || [] : [];
+    if (!list.length) return '';
+    const shown = S.dueAll ? list : list.slice(0, DUE_MAX);
+    const when = (n) => (n < 0 ? `<span class="kpg-badge warn">${esc(L('en retard de', 'late by', 'متأخر بـ'))} ${esc(daysTxt(-n))}</span>` : `<span class="kpg-badge neutral">${esc(n ? L('dans', 'in', 'خلال') + ' ' + daysTxt(n) : L("aujourd'hui", 'today', 'اليوم'))}</span>`);
+    return card(L('À payer', 'To pay', 'للأداء'), '', `<div class="sp-list" data-sp-due>${shown.map((x) => `<div class="sp-line"><div><b>${esc(x.supplierName)}</b><small>${esc(L('à payer le', 'due', 'للأداء يوم') + ' ' + dmy(x.due) + ' · ' + L('facture du', 'bill of', 'فاتورة') + ' ' + dmy(x.date))}</small></div>
+      <div class="sp-side">${when(daysTo(x.due))}<b class="sp-due-amt">${esc(mad(x.leftCents))}</b>${btn('sup-pay', x.supplierId + '|' + x.leftCents, L('Payer', 'Pay', 'خلّص'), 'pay')}</div></div>`).join('')}</div>
+      ${list.length > shown.length ? btn('sup-due-all', null, L('Voir tout', 'See all', 'شوف كلشي') + ' · ' + list.length) : ''}`);
+  }
   function oweTab(d) {
     if (!(d.suppliers || []).length) return content(empty('truck', L('Aucun fournisseur', 'No supplier yet', 'ما كاين حتى مورد'), L('Ajoutez votre premier fournisseur : chaque réception de bon de commande inscrira ce que vous lui devez, chaque paiement le réduira.', 'Add your first supplier: every received purchase order records what you owe, every payment reduces it.', 'زيد أول مورد: كل سلعة توصلات كتتسجل عليك، وكل أداء كينقص منها.')));
-    return content(card(L('Ce que je dois', 'What I owe', 'شنو عليا'), '', `<div class="sp-list">${listHtml()}</div>`)
+    return content(dueCard(d) + card(L('Ce que je dois', 'What I owe', 'شنو عليا'), '', `<div class="sp-list">${listHtml()}</div>`)
       + card(L('Depuis quand je dois', 'How old is what I owe', 'من إمتى عليا هاد الدين'), '', ageBar((d.totals || {}).ageing)));
   }
 
@@ -420,6 +439,7 @@
       + strip([
         kpi(L('Vous devez à vos fournisseurs', 'You owe your suppliers', 'عليك للموردين'), big(t.weOweCents)),
         kpi(L('Dont en retard', 'Of which overdue', 'منها متأخر'), big(a.overdueCents), '', a.overdueCents > 0),
+        ...(isMarket() ? [kpi(L('À payer sous 7 jours', 'Due within 7 days', 'للأداء خلال 7 أيام'), big((d.due || []).filter((x) => { const n = daysTo(x.due); return n >= 0 && n <= 7; }).reduce((s, x) => s + x.leftCents, 0)))] : []),
         kpi(L('Avances chez eux', 'Advances with them', 'تسبيقات عندهم'), big(t.theyOweCents)),
       ])
       + (S.tab === 'inbox' ? inboxTab(d) : oweTab(d));
@@ -619,9 +639,12 @@
   function segHtml(on, items, attr) {
     return `<div class="sp-seg" data-lens-demo ${attr}>${items.map(([k, label]) => `<button type="button" data-lens-item data-k="${esc(k)}" class="${k === on ? 'on' : ''}" aria-pressed="${k === on}">${esc(label)}</button>`).join('')}</div>`;
   }
-  const methodItems = () => METHODS.map((m) => [m, methodLabel(m)]);
+  /* Quand on paie d'habitude : à la livraison, ou dans 7 à 90 jours. */
+  const TERMS = [0, 7, 15, 30, 45, 60, 90];
+  const termsHtml = (on) => segHtml(String(on), TERMS.map((n) => [String(n), n ? daysTxt(n) : L('À la livraison', 'On delivery', 'عند التسليم')]), SEG.terms);
+  const methodItems = () => METHODS.filter((m) => isMarket() || (m !== 'safe' && m !== 'own')).map((m) => [m, methodLabel(m)]);
   /* Hors des fenêtres : un nom d'attribut ou de langue n'est pas un libellé à traduire. */
-  const SEG = { methods: 'data-sp-methods', lang: 'data-sp-lang', langs: [['fr', 'Français'], ['ar', 'العربية'], ['en', 'English']] };
+  const SEG = { methods: 'data-sp-methods', terms: 'data-sp-terms', lang: 'data-sp-lang', langs: [['fr', 'Français'], ['ar', 'العربية'], ['en', 'English']] };
   function wireSeg(root, sel, onPick) {
     const seg = root.querySelector(sel);
     if (!seg) return;
@@ -644,6 +667,9 @@
     const o = opts || {};
     const key = idem();
     let method = o.method || METHODS[0];
+    const market = o.mode === 'bill' && isMarket();
+    let terms = Number(o.termsDays) || 0;
+    const dueOf = (from) => { const d = new Date(Date.parse(from || todayYmd()) + terms * 86400000); return d.toISOString().slice(0, 10); };
     const owed = Number(o.owedCents) || 0;
     const m = K.modal({
       tag: o.tag || '', title: o.title, width: 480,
@@ -652,6 +678,7 @@
         ${o.mode === 'payment' && owed > 0 ? `<button type="button" class="sp-link" data-sp-all>${esc(L('Tout payer', 'Pay it all', 'خلّص كلشي'))} · ${esc(mad(owed))}</button>` : ''}
         ${o.mode === 'bill' ? `<label style="display:flex;align-items:center;gap:8px;grid-template-columns:none"><input type="checkbox" name="opening" style="width:auto">${esc(L("C'est une dette d'avant Kiwi", 'This is a balance from before Kiwi', 'هادا دين من قبل Kiwi'))}</label>` : ''}
         ${o.mode === 'bill' ? '' : `<div><div style="font-size:12.5px;color:var(--n-600,#3a4440);margin-bottom:6px">${esc(L('Moyen', 'Method', 'طريقة الأداء'))}</div>${segHtml(method, methodItems(), SEG.methods)}</div>`}
+        ${market ? `<div data-sp-due-pick><div class="sp-lbl">${esc(L('À payer', 'To pay', 'للأداء'))}</div>${termsHtml(terms)}<label class="sp-due-date">${esc(L('Le', 'On', 'يوم'))}<input type="date" name="due" value="${esc(dueOf())}"></label></div>` : ''}
         <div class="two"><label>${esc(L('Date', 'Date', 'التاريخ'))}<input type="date" name="date" value="${esc(todayYmd())}" max="${esc(todayYmd())}"></label>
           <label>${esc(L('Note', 'Note', 'ملاحظة'))}<input name="note" maxlength="200" placeholder="${esc(o.notePh || '')}" value="${esc(o.note || '')}"></label></div>
         ${o.hint ? `<p class="sp-hint">${esc(o.hint)}</p>` : ''}
@@ -660,6 +687,10 @@
     });
     const form = m.el.querySelector('[data-sp-form]');
     wireSeg(form, '[data-sp-methods]', (k) => { method = k; });
+    if (market) {
+      wireSeg(form, '[data-sp-terms]', (k) => { terms = Number(k); form.due.value = dueOf(form.date.value); });
+      form.date.addEventListener('change', () => { form.due.value = dueOf(form.date.value); });
+    }
     form.addEventListener('click', (e) => { if (e.target.closest('[data-sp-all]')) form.amount.value = centsInput(owed); });
     setTimeout(() => { try { form.amount.focus(); } catch (_) {} }, 60);
     form.addEventListener('submit', async (e) => {
@@ -668,7 +699,7 @@
       if (!(cents > 0)) { K.toast(tr('bad-amount'), { type: 'warning' }); return; }
       const btn = form.querySelector('[type=submit]'); btn.disabled = true;
       try {
-        await o.save({ cents, method, date: form.date.value || todayYmd(), note: form.note.value.trim(), opening: !!(form.opening && form.opening.checked), idemKey: key });
+        await o.save({ cents, method, date: form.date.value || todayYmd(), note: form.note.value.trim(), opening: !!(form.opening && form.opening.checked), due: market ? form.due.value : '', idemKey: key });
         m.close();
       } catch (err) { btn.disabled = false; K.toast(tr(err && err.code), { type: 'warning' }); }
     });
@@ -704,17 +735,17 @@
     });
   }
 
-  async function billModal(id) {
+  async function billModal(id, preset) {
     if (!id || !(await ensureDetail(id))) return;
     if (S.detail.supplier.archived) { K.toast(tr('supplier-archived'), { type: 'warning' }); return; }
     moneyModal({
-      mode: 'bill', tag: currentName(id), title: L('Ajouter une facture', 'Add a bill', 'زيد فاتورة'), cta: L('Ajouter', 'Add', 'زيد'),
+      mode: 'bill', tag: currentName(id), termsDays: S.detail.supplier.termsDays, amountCents: preset && preset.cents, note: preset && preset.note, title: L('Ajouter une facture', 'Add a bill', 'زيد فاتورة'), cta: L('Ajouter', 'Add', 'زيد'),
       notePh: L('N° de facture ou de bon de livraison', 'Invoice or delivery note no.', 'رقم الفاتورة ولا وصل التسليم'),
       hint: L("Une marchandise reçue à crédit hors bon de commande. Une réception de bon de commande s'inscrit toute seule.", 'Goods received on credit outside a purchase order. A received purchase order is recorded automatically.', 'سلعة توصلتي بها بالكريدي بلا أمر شراء. أوامر الشراء كيتسجلو بوحدهم.'),
       async save(v) {
         const type = v.opening ? 'opening' : 'bill';
         if (!isReal()) DEMO.post(id, 'in', v.cents, type, 'other', v.note, v.date);
-        else await api('/api/suppliers/entry', { supplierId: id, type, amountCents: v.cents, method: 'other', date: v.date, note: v.note, idemKey: v.idemKey });
+        else await api('/api/suppliers/entry', { supplierId: id, type, amountCents: v.cents, method: 'other', date: v.date, note: v.note, idemKey: v.idemKey, ...(v.due && !v.opening ? { due: v.due } : {}) });
         K.toast(L('Facture ajoutée', 'Bill added', 'تزادت الفاتورة'), { type: 'success', desc: mad(v.cents) });
         refreshDetail();
       },
@@ -741,6 +772,7 @@
       body: `<form class="sp-form" data-sp-sup novalidate>
         ${fld.name}
         <div class="two">${fld.phone}${fld.email}</div>
+        <div><div class="sp-lbl">${esc(L('Je le paie', 'I pay them', 'كنخلّصو'))}</div>${termsHtml(Number(s.termsDays) || 0)}</div>
         <div class="two">${fld.ice}${fld.terms}</div>
         <div class="two">${fld.bank}${fld.rib}</div>
         ${fld.address}
@@ -749,6 +781,8 @@
       </form>`,
     });
     const form = m.el.querySelector('[data-sp-sup]');
+    wireSeg(form, '[data-sp-terms]', (k) => { form.termsDays.value = k; });
+    form.termsDays.addEventListener('input', () => form.querySelectorAll('[data-sp-terms] [data-k]').forEach((b) => { const on = Number(b.dataset.k) === (parseInt(form.termsDays.value, 10) || 0); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }));
     const key = 'sup-' + idem();
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -806,7 +840,7 @@
       LX(lg, 'Voici notre relevé', 'Here is our statement', 'هادا كشف الحساب ديالنا') + ' ' + periodText(p, lg) + (shopName() ? ' (' + shopName() + ')' : '') + '.',
       '',
       ...(st.openingCents ? [LX(lg, 'Solde reporté', 'Brought forward', 'الرصيد المرحّل') + ' : ' + balanceSentence(st.openingCents, lg), ''] : []),
-      ...lines.map((l) => `• ${dmy(l.date)} · ${theirSide(l, lg)}${l.poNumber || l.ref ? ' · ' + (l.poNumber || l.ref) : ''} · ${madX(lg, l.amountCents)}`),
+      ...lines.map((l) => `• ${dmy(l.date)} · ${theirSide(l, lg)}${refTxt(l, lg) ? ' · ' + refTxt(l, lg) : ''} · ${madX(lg, l.amountCents)}`),
       '',
       balanceSentence(closing, lg) + '.',
       LX(lg, 'Merci.', 'Thank you.', 'شكرا.'),
@@ -815,7 +849,7 @@
   function printHtml(d, p, lg) {
     const s = d.supplier, st = d.statement || {}, rtl = lg === 'ar';
     const closing = p.from || p.to ? st.closingCents : (d.balance && d.balance.balanceCents) || 0;
-    const rows = (st.lines || []).map((l) => `<tr><td>${esc(dmy(l.date))}</td><td>${esc(theirSide(l, lg))}${l.poNumber || l.ref ? ' · ' + esc(l.poNumber || l.ref) : ''}${l.note ? `<small>${esc(l.note)}</small>` : ''}</td>
+    const rows = (st.lines || []).map((l) => `<tr><td>${esc(dmy(l.date))}</td><td>${esc(theirSide(l, lg))}${refTxt(l, lg) ? ' · ' + esc(refTxt(l, lg)) : ''}${l.note ? `<small>${esc(l.note)}</small>` : ''}</td>
       <td class="n">${l.inCents ? esc(num(l.inCents / 100)) : ''}</td><td class="n">${l.outCents ? esc(num(l.outCents / 100)) : ''}</td><td class="n">${esc(num(l.runningCents / 100))}</td></tr>`).join('');
     return `<!doctype html><html lang="${esc(lg)}" dir="${rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>${esc(LX(lg, 'Relevé', 'Statement', 'كشف الحساب'))} ${esc(s.name)}</title>
 <style>@page{margin:16mm}body{font-family:'Inter Tight',${rtl ? "'IBM Plex Sans Arabic'," : ''}system-ui,sans-serif;color:#0A0F0D;margin:0;font-size:12.5px}h1{font-size:19px;font-weight:600;margin:0 0 4px}p{margin:2px 0;color:#3a4440}
@@ -970,7 +1004,9 @@ ${st.openingCents ? `<tr><td></td><td>${esc(LX(lg, 'Solde reporté', 'Brought fo
       refreshDetail();
     } catch (e) { K.toast(tr(e.code), { type: 'warning' }); }
   };
-  handlers['sup-pay'] = (_el, id) => denied() || payModal(String(id || ''));
+  /* « fiche|centimes » : le bouton Payer d'une échéance propose le reste de CETTE facture. */
+  handlers['sup-pay'] = (_el, arg) => { const [id, cents] = String(arg || '').split('|'); return denied() || payModal(id, Number(cents) > 0 ? { cents: Number(cents) } : null); };
+  handlers['sup-due-all'] = () => { S.dueAll = true; paint(); };
   handlers['sup-pay-po'] = (_el, arg) => { if (denied()) return;
     const [id, po, cents] = String(arg || '').split('|');
     payModal(id, { po: po || '', cents: Number(cents) || 0 });

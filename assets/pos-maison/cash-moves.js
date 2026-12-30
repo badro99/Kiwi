@@ -13,7 +13,8 @@
  * comme côté restaurant. Le sens et les motifs sont ceux de la caisse
  * restaurant, mêmes mots, mêmes traductions (caisse-lang.js). */
 
-import { mountPicker } from '../till-categories.js?v=9';
+import { mountPicker, NEW } from '../till-categories.js?v=14';
+import { DRAWER, GOODS, mountPaid, newPaidId, paidState, pt, sendPaid } from '../till-paid.js?v=2';
 
 /* Une sortie se classe avec la grille de Dépenses (till-categories.js) : la
    catégorie part avec le mouvement, le détail tapé reste le motif. L'entrée
@@ -44,6 +45,12 @@ export function mzReportMoves(shift) {
   return mzMoves(shift).map((m) => ({ ts: +m.ts, type: m.type, amount: cents(m.amount) / 100, reason: String(m.reason || 'Autre') }));
 }
 
+/* Ce que le service a réglé sans toucher au tiroir (supermarché) : gardé à part,
+   affiché avec les autres, jamais additionné ni envoyé au Z. */
+export function mzOffMoves(shift) {
+  return (shift && Array.isArray(shift.offMoves) ? shift.offMoves : []).filter((m) => m && cents(m.amount) > 0);
+}
+
 /* Ouvre la feuille. ctx : { shift() , save(), emit(kind, cents, reason, who),
  * expected() en MAD, fmt(MAD), toast(msg), actor() nom, off() vrai si coupé,
  * approve(label, kind, go(who)) : le code qui autorise le mouvement }. */
@@ -60,9 +67,10 @@ export function openMzCashMove(ctx) {
     veil.setAttribute('aria-modal', 'true');
     document.body.appendChild(veil);
   }
-  let type = 'out', reason = REASONS.out[0], picker = null;
+  let type = 'out', reason = REASONS.out[0], picker = null, paid = null;
+  const L = () => { const l = globalThis.window?.KiwiCaisseLang?.get?.(); return l === 'en' || l === 'ar' ? l : 'fr'; };
   const paint = () => {
-    const list = mzMoves(ctx.shift()).slice().reverse();
+    const list = mzMoves(ctx.shift()).concat(mzOffMoves(ctx.shift())).sort((a, b) => b.ts - a.ts);
     veil.innerHTML = `
       <div class="modal">
         <h3 class="modal-title">${escHtml(tr('Mouvement de caisse'))}</h3>
@@ -75,7 +83,9 @@ export function openMzCashMove(ctx) {
           <label class="cash-input-label" for="mzcm-amount">${escHtml(tr('Montant'))}</label>
           <input class="cash-input mono" id="mzcm-amount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" />
         </div>
+        <div class="tp" data-mzcm-paid hidden></div>
         <div class="cm-reasons">${REASONS[type].map((r) => `<button class="cm-reason" data-mzcm-reason="${escHtml(r)}">${escHtml(tr(r))}</button>`).join('')}</div>
+        <div class="tp" data-mzcm-more hidden></div>
         <div class="cm-custom-wrap">
           <label class="cash-input-label" for="mzcm-custom">${escHtml(tr(type === 'in' ? "Précisez le motif de l'entrée" : 'Précisez le motif de la sortie'))}</label>
           <input class="cm-custom-input" id="mzcm-custom" type="text" maxlength="80" placeholder="${escHtml(tr(type === 'in' ? "Ex. Fond d'appoint, remboursement..." : 'Ex. Pain, taxi, courses, réparation...'))}" autocomplete="off" enterkeyhint="done" />
@@ -89,14 +99,23 @@ export function openMzCashMove(ctx) {
           <div class="cm-list">${list.length ? list.map((m) => {
             const d = new Date(+m.ts);
             const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-            return `<div class="cm-row"><span class="cm-row-reason">${escHtml(m.reason)}${m.by ? ` · <span style="opacity:0.8">${escHtml(m.by)}</span>` : ''}</span>`
+            return `<div class="cm-row"><span class="cm-row-reason">${escHtml(m.reason)}${m.by ? ` · <span style="opacity:0.8">${escHtml(m.by)}</span>` : ''}${m.source ? ` · <span style="opacity:0.8" data-nolang>${escHtml([pt(m.source, L()), pt(paidState('', m.id) || 'off', L())].join(' · '))}</span>` : ''}</span>`
               + `<span class="cm-row-time">${hm}</span><span class="cm-row-amt cm-row-amt--${m.type}">${m.type === 'in' ? '+ ' : '− '}${escHtml(ctx.fmt(m.amount))}</span></div>`;
           }).join('') : `<div class="cm-empty">${escHtml(tr('Aucun mouvement enregistré.'))}</div>`}</div>
         </div>
       </div>`;
     veil.querySelectorAll('[data-mzcm-type]').forEach((b) => b.classList.toggle('is-active', b.dataset.mzcmType === type));
     veil.querySelectorAll('[data-mzcm-reason]').forEach((b) => b.classList.toggle('is-active', b.dataset.mzcmReason === reason));
-    picker = type === 'out' ? mountPicker(veil.querySelector('.cm-reasons'), { idPrefix: 'mzcm', shop: true, market: !!ctx.market, amountInput: veil.querySelector('#mzcm-amount') }) : null;
+    const out = type === 'out', top = veil.querySelector('[data-mzcm-paid]'), cats = veil.querySelector('.cm-reasons');
+    paid = null;
+    if (top && out && ctx.market) {
+      top.hidden = false;
+      const bank = (s) => { const b = cats.querySelector('[data-till-cat=bank]'); if (b) b.hidden = s !== DRAWER; };   /* un dépôt sort toujours du tiroir */
+      paid = mountPaid(top, veil.querySelector('[data-mzcm-more]'), { lang: L, onChange: (s) => { if (picker) { if (s !== DRAWER && picker.pick === 'bank') picker.drop(); picker.refresh(); } bank(s); } });
+    }
+    picker = out ? mountPicker(cats, { idPrefix: 'mzcm', shop: true, market: !!ctx.market, amountInput: veil.querySelector('#mzcm-amount'), ...(ctx.market ? { goods: GOODS, preset: ctx.preset,
+      onPayee: (p) => paid && paid.supplier(p && p.kind === 'supplier' ? p : null), supplierNew: (l) => pt('newSupplier', l), staffNote: (l) => (paid && paid.source !== DRAWER ? pt('staffOff', l) : '') } : {}) }) : null;
+    if (ctx.preset && ctx.preset.amount > 0 && out) veil.querySelector('#mzcm-amount').value = String(ctx.preset.amount);
     const wrap = veil.querySelector('.cm-custom-wrap'); if (wrap) wrap.hidden = !!picker || reason !== 'Autre';
   };
   const close = () => veil.classList.remove('is-open');
@@ -110,6 +129,8 @@ export function openMzCashMove(ctx) {
       ctx.toast(tr(type === 'in' ? "Précisez le motif de l'entrée" : 'Précisez le motif de la sortie'));
       return;
     }
+    const how = paid && picked ? paid.read() : null, off = !!how && how.source !== DRAWER, seller = picked && picked.payee && picked.payee.kind === 'supplier' ? picked.payee : null;
+    if (off && how.source === 'later' && !seller) { ctx.toast(pt('needSupplier', L())); return; }
     const said = picked ? picked.reason : reason === 'Autre' ? custom : reason;
     const category = picked ? picked.category : '';
     /* Une sortie de caisse justifie un tiroir plus léger : sans code, quiconque
@@ -117,16 +138,26 @@ export function openMzCashMove(ctx) {
        (requireTillOperator), le mouvement n'existe qu'une fois approuvé, et il
        porte le nom de celui qui l'a approuvé. ctx.approve refuse (fermé) quand
        le portier manque sur une vraie boutique. */
-    const asked = ctx.approve(`${tr(type === 'in' ? 'Entrée' : 'Sortie')} · ${ctx.fmt(amount)} · ${said}`, type, (who) => {
+    const asked = ctx.approve(`${tr(type === 'in' ? 'Entrée' : 'Sortie')} · ${ctx.fmt(amount)} · ${said}${off ? ' · ' + pt(how.source, L()) : ''}`, type, (who) => {
       const s = ctx.shift();
       if (!s) { close(); return; }
+      if (off) {
+        const at = Date.now(), id = newPaidId(), detail = String((veil.querySelector('#mzcm-detail') || {}).value || '').trim().slice(0, 80);
+        const kept = !ctx.real || !ctx.real() || sendPaid({ id, method: how.source, category, amountCents: cents(amount), occurredAt: at, note: detail,
+          ...(seller ? { supplierId: seller.id === NEW ? '' : seller.id, supplierName: seller.name, goods: how.goods } : {}), ...(how.source === 'later' ? { dueDays: how.days } : {}),
+          ...(picked.payee && !seller ? { payeeName: picked.payee.name } : {}) });
+        if (!kept) { ctx.toast(pt('refused', L())); return; }
+        s.offMoves = mzOffMoves(s).concat([{ id, ts: at, type: 'out', amount, reason: said, source: how.source, by: String((who && who.name) || ctx.actor() || '').slice(0, 80) }]);
+        ctx.save(); ctx.toast(`${ctx.fmt(amount)} · ${said} · ${pt(how.source, L())}`); close();
+        return;
+      }
       const move = { id: 'mzcm-' + Date.now(), ts: Date.now(), type, amount, reason: said, by: String((who && who.name) || ctx.actor() || '').slice(0, 80) };
       if (category) move.category = category;
       const payee = picked && picked.counterpartyActorId ? picked.counterpartyActorId : '';
       if (payee) move.payee = payee;
       s.moves = mzMoves(s).concat([move]);
       ctx.save();
-      try { ctx.emit(type, cents(amount), move.reason, who, category, payee); } catch (_) {}
+      try { ctx.emit(type, cents(amount), move.reason, who, category, payee, how && seller ? { payeeGoods: how.goods, payeeName: seller.name } : null); } catch (_) {}
       ctx.toast(`${tr(type === 'in' ? 'Entrée' : 'Sortie')} · ${ctx.fmt(amount)} · ${move.reason}`);
       close();
       if (ctx.drawer) ctx.drawer();   /* le supermarché : l'argent bouge, le tiroir s'ouvre */
@@ -171,11 +202,11 @@ export function openMzCashMove(ctx) {
  * fmt, toast }. L'attendu est celui de la clôture : fond + espèces + entrées −
  * sorties. Sur une vraie boutique, le code responsable (vérifié par le
  * serveur) autorise chaque mouvement ; sans portier, rien n'est écrit. */
-export function mzCashMoveFor(t) {
+export function mzCashMoveFor(t, preset) {
   const off = () => { try { const C = window.KiwiConfig; return !!(C && typeof C.off === 'function' && (C.off('cash-move') || C.off('cashMove'))); } catch (_) { return false; } };
   const expected = () => { const s = t.shift(), mv = mzMoveTotals(s); return Math.round(((s ? +s.float || 0 : 0) + (+t.cashToday() || 0) + mv.movesIn - mv.movesOut) * 100) / 100; };
   openMzCashMove({
-    shift: t.shift, save: t.save, off, expected, fmt: t.fmt, toast: t.toast, actor: t.name, drawer: t.drawer, market: t.market,
+    shift: t.shift, save: t.save, off, expected, fmt: t.fmt, toast: t.toast, actor: t.name, drawer: t.drawer, market: t.market, real: t.real, preset: t.market ? preset : null,
     approve: (label, kind, go) => {
       if (!t.real()) { go(null); return true; }
       if (typeof window.requireManager !== 'function') return false;
@@ -183,7 +214,7 @@ export function mzCashMoveFor(t) {
       window.requireManager(label, go);
       return true;
     },
-    emit: (kind, amountCents, reason, who, category, payee) => t.emit('movement', Object.assign({ movementKind: kind, movementAmountCents: amountCents, movementReason: reason, expectedCents: Math.round(expected() * 100) },
-      who && who.id ? { actorId: String(who.id).slice(0, 96) } : {}, category ? { movementCategory: category } : {}, payee ? { counterpartyActorId: payee } : {})),
+    emit: (kind, amountCents, reason, who, category, payee, more) => t.emit('movement', Object.assign({ movementKind: kind, movementAmountCents: amountCents, movementReason: reason, expectedCents: Math.round(expected() * 100) },
+      who && who.id ? { actorId: String(who.id).slice(0, 96) } : {}, category ? { movementCategory: category } : {}, payee ? { counterpartyActorId: payee } : {}, more || {})),
   });
 }

@@ -236,7 +236,7 @@
   <script src="assets/retail-scan.js?v=15" defer></script>
   <!-- La langue du comptoir. Après les modules de caisse : il greffe son
        sélecteur dans le rail du métier ouvert et rebalaye après chaque rendu. -->
-  <script src="assets/caisse-lang.js?v=428" defer></script>
+  <script src="assets/caisse-lang.js?v=433" defer></script>
   <script>/* Les mots anglais et arabes (130 Ko) ne partent avec la page que pour une caisse en anglais ou en arabe ; ailleurs caisse-lang.js les demande au premier changement de langue. */
     (function () { var l = ''; try { l = localStorage.getItem('kiwiCaisseLang'); } catch (_) {} if (l === 'en' || l === 'ar') document.write('<' + 'script src="assets/caisse-lang-words.js?v=100" defer></' + 'script>'); })();
   </script>
@@ -245,7 +245,7 @@
        each (assets/pos-<id>.{js,css}, assets/pressing-caisse.{js,css} pour le
        pressing). Tap the pin-foot note for the code legend.
        Any unlisted code still opens the restaurant caisse below. -->
-  <script src="assets/pos-dispatch.js?v=894" defer></script>
+  <script src="assets/pos-dispatch.js?v=900" defer></script>
   <link rel="stylesheet" href="assets/caisse-dna.css?v=11" />
   <link rel="stylesheet" href="assets/print-paper.css?v=3" />
   <script src="assets/caisse-dna.js?v=3" defer></script>
@@ -1940,7 +1940,7 @@
 
   <!-- Caisse declarations: parser-ordered classic scripts, before shared state. -->
   <link rel="preload" as="script" href="assets/caisse-strings.js?v=8" data-caisse-script><link rel="preload" as="script" href="assets/day-report-archive.js?v=7" data-caisse-script><link rel="preload" as="script" href="assets/wallet-till.js?v=8" data-caisse-script><link rel="preload" as="script" href="assets/caisse/dish-words.js?v=1" data-caisse-script><link rel="preload" as="script" href="assets/caisse/table-settlement.js?v=6" data-caisse-script><link rel="preload" as="script" href="assets/staff-perms-till.js?v=22" data-caisse-script><link rel="preload" as="script" href="assets/owner-approval.js?v=1" data-caisse-script><link rel="preload" as="script" href="assets/caisse/deals.js?v=10" data-caisse-script>
-  <link rel="preload" as="script" href="assets/caisse-accounting.js?v=128" data-caisse-script>
+  <link rel="preload" as="script" href="assets/caisse-accounting.js?v=137" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse-floor.js?v=62" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse-kitchen.js?v=97" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse/catalogue.js?v=70" data-caisse-script>

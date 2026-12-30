@@ -104,7 +104,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 /* Ce que la caisse enregistre. Le détail tapé est le motif ; sans détail, le
    nom français de la catégorie. « Divers » sans détail ne dit rien : refusé,
    comme l'ancien « Autre » sans motif. */
-export function reasonFor(pick, detail, payee) {
+export function reasonFor(pick, detail, payee, kind = PAYEE_KIND[pick]) {
   const d = String(detail == null ? '' : detail).trim().slice(0, 80);
   if (pick === BANK) return { ok: true, reason: d ? 'Dépôt banque · ' + d : 'Dépôt banque', category: '' };
   if (!isCategory(pick)) return { ok: false, error: 'needCat' };
@@ -112,7 +112,7 @@ export function reasonFor(pick, detail, payee) {
   /* Un bénéficiaire nommé (Personnel, Fournisseurs) : le motif le dit en
      clair pour le Z, l'identifiant part à côté (counterpartyActorId,
      functions/api/_till-payee.js) pour la paie et le relevé. */
-  const who = payee && PAYEE_KIND[pick] === payee.kind && payee.id && payee.name ? payee : null;
+  const who = payee && kind === payee.kind && payee.id && payee.name ? payee : null;
   if (who) {
     const head = (who.kind === 'staff' ? 'Avance · ' : 'Fournisseur · ') + String(who.name).trim();
     return { ok: true, reason: (d ? head + ' · ' + d : head).slice(0, 80), category: pick,
@@ -242,6 +242,8 @@ export function mountPicker(host, opts = {}) {
   let state = 'idle';         // idle | loading | ready | offline
   let slow = false;           // the placeholder waits 200 ms: a quick answer never shifts the sheet twice
   const slug = merchantSlug(opts);
+  /* Au supermarché, chaque marchandise nomme son fournisseur (opts.goods, till-paid.js › GOODS). */
+  const kindOf = (k) => PAYEE_KIND[k] || ((opts.goods || []).includes(k) ? 'supplier' : undefined);
   const inputId = (opts.idPrefix || 'tc') + '-detail';
   const amountInput = opts.amountInput || null;
   const amountCents = () => {
@@ -250,7 +252,7 @@ export function mountPicker(host, opts = {}) {
   };
 
   const people = () => {
-    const kind = PAYEE_KIND[pick];
+    const kind = kindOf(pick);
     if (!kind || !list) return [];
     const all = kind === 'staff' ? list.staff : list.suppliers;
     const q = query.trim().toLocaleLowerCase('fr');
@@ -263,9 +265,9 @@ export function mountPicker(host, opts = {}) {
     if (payee.id === NEW) {
       if (!String(payee.name || '').trim()) return '';
       return `<div class="tc-sum" data-till-payee-sum data-nolang><i data-icon="${staff ? 'person_add' : 'local_shipping'}" aria-hidden="true"></i>`
-        + `<div><b>${esc(head)}</b><span>${esc(tr(staff ? 'newStaff' : 'newSupplier', l))}</span></div></div>`;
+        + `<div><b>${esc(head)}</b><span>${esc((!staff && opts.supplierNew && opts.supplierNew(l)) || tr(staff ? 'newStaff' : 'newSupplier', l))}</span></div></div>`;
     }
-    const bits = [tr(staff ? 'staffNote' : 'supplierNote', l)];
+    const bits = [(staff && opts.staffNote && opts.staffNote(l)) || tr(staff ? 'staffNote' : 'supplierNote', l)];
     if (staff && payee.monthCents > 0) {
       bits.push(tr('already', l).replace('{a}', fmtMad(payee.monthCents)));
       if (amountCents()) bits.push(tr('withThis', l).replace('{a}', fmtMad(payee.monthCents + amountCents())));
@@ -274,7 +276,7 @@ export function mountPicker(host, opts = {}) {
       + `<div><b>${esc(head)}</b><span>${esc(bits.join(' · '))}</span></div></div>`;
   };
   const panel = (l) => {
-    const kind = PAYEE_KIND[pick];
+    const kind = kindOf(pick);
     if (!kind) return '';
     const title = tr(kind === 'staff' ? 'whoStaff' : 'whoSupplier', l);
     const all = list ? (kind === 'staff' ? list.staff : list.suppliers) : [];
@@ -322,6 +324,7 @@ export function mountPicker(host, opts = {}) {
     const l = lang();
     const old = host.querySelector('[data-till-payee-panel]');
     const html = panel(l);
+    if (typeof opts.onPayee === 'function') opts.onPayee(payee, pick);
     const focusSel = doc.activeElement && doc.activeElement.matches && ['[data-till-payee-find]', '[data-till-payee-name]'].find((q) => doc.activeElement.matches(q));
     const hadFocus = !!focusSel;
     const caret = hadFocus ? doc.activeElement.selectionStart : null;
@@ -348,7 +351,7 @@ export function mountPicker(host, opts = {}) {
     icons();
   };
   const ensureList = () => {
-    if (!PAYEE_KIND[pick] || list || state === 'loading') return;
+    if (!kindOf(pick) || list || state === 'loading') return;
     if (!slug) { state = 'offline'; return; }
     list = cached(slug);
     state = 'loading';
@@ -382,8 +385,8 @@ export function mountPicker(host, opts = {}) {
   };
   host.onclick = (e) => {
     const fresh = e.target.closest && e.target.closest('[data-till-payee-new]');
-    if (fresh && host.contains(fresh) && PAYEE_KIND[pick]) {
-      const kind = PAYEE_KIND[pick];
+    if (fresh && host.contains(fresh) && kindOf(pick)) {
+      const kind = kindOf(pick);
       payee = payee && payee.kind === kind && payee.id === NEW ? null : { kind, id: NEW, name: '', monthCents: 0 };
       paintPanel();
       const f = host.querySelector('[data-till-payee-name]');
@@ -392,12 +395,11 @@ export function mountPicker(host, opts = {}) {
     }
     const who = e.target.closest && e.target.closest('[data-till-payee]');
     if (who && host.contains(who)) {
-      const kind = PAYEE_KIND[pick];
+      const kind = kindOf(pick);
       const x = list && kind && (kind === 'staff' ? list.staff : list.suppliers).find((p) => p.id === who.dataset.tillPayee);
       if (!x) return;
-      payee = payee && payee.id === x.id && payee.kind === kind ? null : { kind, id: x.id, name: x.name, monthCents: Number(x.monthCents) || 0 };
+      payee = payee && payee.id === x.id && payee.kind === kind ? null : { kind, id: x.id, name: x.name, monthCents: Number(x.monthCents) || 0, ...(x.termsDays ? { termsDays: x.termsDays } : {}) };
       paintPanel();
-      if (typeof opts.onPayee === 'function') opts.onPayee(payee);
       return;
     }
     const b = e.target.closest && e.target.closest('[data-till-cat]');
@@ -434,16 +436,19 @@ export function mountPicker(host, opts = {}) {
     paintPanel();
   };
   if (amountInput) amountInput.addEventListener('input', () => { if (payee && payee.kind === 'staff' && payee.monthCents > 0) paintPanel(); });
+  if (opts.preset && isCategory(opts.preset.pick)) { pick = opts.preset.pick; payee = opts.preset.payee || null; ensureList(); }
   paint();
   return {
+    refresh: paintPanel,
+    drop() { pick = ''; payee = null; paint(); },
     read() {
       const input = host.querySelector('#' + inputId);
-      if (payee && payee.id === NEW && PAYEE_KIND[pick] === payee.kind && !String(payee.name || '').trim()) {
+      if (payee && payee.id === NEW && kindOf(pick) === payee.kind && !String(payee.name || '').trim()) {
         const f = host.querySelector('[data-till-payee-name]');
         if (f) f.focus();
         return { ok: false, error: 'needName', message: tr('needName') };
       }
-      const r = reasonFor(pick, input ? input.value : '', payee && payee.id === NEW ? { ...payee, name: String(payee.name).trim() } : payee);
+      const r = reasonFor(pick, input ? input.value : '', payee && payee.id === NEW ? { ...payee, name: String(payee.name).trim() } : payee, kindOf(pick));
       if (!r.ok) {
         r.message = tr(r.error);
         if (r.error === 'needDetail' && input) input.focus();

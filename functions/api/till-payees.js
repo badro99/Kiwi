@@ -15,6 +15,8 @@
 //   Les noms tapés rejoignent leur fiche (foldToTeam) ; ceux qui ne trouvent
 //   personne restent dans « others » sous le nom tapé. Lu par la page Équipe
 //   (assets/team/advances.js).
+// POST /api/till-payees { merchant, action:'paid', id, method, category, amountCents, … }   (caisse)
+//   Une dépense réglée hors du tiroir, ou à payer plus tard (./_till-paid.js).
 // POST /api/till-payees { merchant, action:'adopt-supplier', name }   (patron)
 //   Crée la fiche fournisseur et met ses paiements de caisse sur son relevé.
 //
@@ -26,6 +28,8 @@ import { listSuppliers } from './_suppliers.js';
 import Former from '../../assets/team/former.js';
 import { monthAdvanceTotals, monthAdvances, newcomers, adoptSupplier, nameKey } from './_till-payee.js';
 import { ledgerActor, readBody } from './suppliers/_access.js';
+import { provenActor } from './_permissions.js';
+import { byOwner, readPaid, recordPaid } from './_till-paid.js';
 
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const MEMBER_ID = /^[A-Za-z0-9._-]{1,80}$/;
@@ -91,7 +95,7 @@ export async function onRequestGet({ request, env }) {
   try {
     suppliers = (await listSuppliers(env, merchant))
       .filter((s) => Number(s.archived) !== 1)
-      .map((s) => ({ id: String(s.id), name: text(s.name, 80) }))
+      .map((s) => ({ id: String(s.id), name: text(s.name, 80), ...(Number(s.terms_days) > 0 ? { termsDays: Number(s.terms_days) } : {}) }))
       .filter((s) => s.name);
   } catch (_) { suppliers = []; }
   if (wantsNew) {
@@ -108,6 +112,24 @@ export async function onRequestPost({ request, env }) {
   if (read.error) return json({ error: read.error }, 400);
   const merchant = String(read.body.merchant || '').slice(0, 64);
   if (!SLUG.test(merchant)) return json({ error: 'bad-merchant' }, 400);
+  /* La caisse du magasin note ce qu'elle a réglé hors du tiroir, ou paiera plus
+     tard. L'auteur vient des preuves signées, jamais de la requête. */
+  if (read.body.action === 'paid') {
+    let till = false;
+    try { till = await isTillFor(request, env, merchant); } catch (_) { till = false; }
+    const boss = till ? null : await ledgerActor(request, env, merchant, { write: true });
+    if (!till && !boss) return json({ error: 'forbidden' }, 403);
+    const paid = readPaid(read.body);
+    if (!paid.value) return json({ error: paid.error }, 400);
+    let who = boss ? { name: boss.name, owner: true } : null;
+    if (till) {
+      const proven = await provenActor(env, merchant, { actProof: read.body.actProof, sellerProof: read.body.sellerProof },
+        { kind: 'cash', move: 'out', amountCents: paid.value.amountCents, at: paid.value.at, ref: paid.value.id });
+      who = { name: (proven && proven.name) || '', owner: await byOwner(env, merchant, proven) };
+    }
+    const res = await recordPaid(env, merchant, paid.value, who);
+    return json(res, res.ok ? 200 : res.error === 'unknown-supplier' || res.error === 'idempotency-conflict' ? 409 : 503);
+  }
   const actor = await ledgerActor(request, env, merchant, { write: true });
   if (!actor) return json({ error: 'owner-required' }, 403);
   if (read.body.action !== 'adopt-supplier') return json({ error: 'bad-action' }, 400);
