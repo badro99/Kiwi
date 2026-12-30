@@ -416,8 +416,8 @@
     "sha": "9a026843c2f56b01"
   },
   "assets/caisse-pwa.js": {
-    "v": "678",
-    "sha": "639e20b8aa4c9972"
+    "v": "679",
+    "sha": "32b1e577efa0080a"
   },
   "assets/caisse-refresh.js": {
     "v": "18",
@@ -788,8 +788,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "646",
-    "sha": "9015523f985d875e"
+    "v": "647",
+    "sha": "0e359c01589ef884"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -1004,8 +1004,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "683",
-    "sha": "6b68d7fc6c2b0e4d"
+    "v": "684",
+    "sha": "3148ff4f6fd2ec1f"
   },
   "assets/employee-planning.js": {
     "v": "39",
@@ -3476,16 +3476,16 @@
     "sha": "f55528119752c288"
   },
   "assets/sky/ai-shop.js": {
-    "v": "3",
-    "sha": "8b9c5e809c6eb6f4"
+    "v": "4",
+    "sha": "03c87e20fb1308cc"
   },
   "assets/sky/ai.css": {
     "v": "5",
     "sha": "9d4818d6bd02ac0e"
   },
   "assets/sky/ai.js": {
-    "v": "4",
-    "sha": "b1e3c571981239ef"
+    "v": "5",
+    "sha": "d589365fe01c87d8"
   },
   "assets/sky/ask.js": {
     "v": "1",
@@ -3504,12 +3504,12 @@
     "sha": "789007eba27d1d97"
   },
   "assets/sky/door.css": {
-    "v": "6",
-    "sha": "3a1942aeb591dde3"
+    "v": "8",
+    "sha": "45ffe5b58bef3e7d"
   },
   "assets/sky/door.js": {
-    "v": "2",
-    "sha": "efb63921dc5c568a"
+    "v": "3",
+    "sha": "bc3d6229539fde5e"
   },
   "assets/sky/due.js": {
     "v": "4",
@@ -3616,8 +3616,8 @@
     "sha": "93e4d508e42aaa63"
   },
   "assets/sky/home.js": {
-    "v": "14",
-    "sha": "a8a43e7bb276b2b5"
+    "v": "15",
+    "sha": "5d9b8afe6190eb99"
   },
   "assets/sky/live-draw.js": {
     "v": "38",
@@ -3764,8 +3764,8 @@
     "sha": "d0b98cfd9767c89b"
   },
   "assets/sky/sample-week.js": {
-    "v": "15",
-    "sha": "14cd38da4bc10177"
+    "v": "16",
+    "sha": "a386b8103809687a"
   },
   "assets/sky/sample.js": {
     "v": "9",

@@ -136,7 +136,7 @@ window.KiwiSkyAI = (function () {
   function shut() { root.style.overflow = ''; metas().forEach((m, i) => { if (tints[i]) m.content = tints[i]; }); const s = history.state; live = null; if (s && s.skai) history.back(); }
   if (trial) {
     /* the year behind this shop is added up while nobody is waiting, a day at a time */
-    const calmly = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(() => f({ timeRemaining: () => 6 }), 60)); setTimeout(() => { if (window.KiwiSkyAIShop) window.KiwiSkyAIShop.warm(calmly); }, 2600);
+    const calmly = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(() => f({ timeRemaining: () => 6 }), 60)); /* never while someone is coming in */ Promise.resolve(window.KiwiSkyDoor).then(() => setTimeout(() => { if (window.KiwiSkyAIShop) window.KiwiSkyAIShop.warm(calmly); }, 2600));
     addEventListener('popstate', (e) => { if (live && !(e.state && e.state.skai)) { if (live.back()) history.pushState({ ...(history.state || {}), skai: 1 }, ''); else live.close(); } });
     const early = (e) => { if (e.target.closest && e.target.closest(DOOR + ',.ns-form')) load().catch(() => {}); }; document.addEventListener('pointerdown', early, { capture: true, passive: true }); document.addEventListener('focusin', early, true); document.addEventListener('pointerover', (e) => { if (e.target.closest && e.target.closest(DOOR)) { load().catch(() => {}); if (window.KiwiSkyAIShop) window.KiwiSkyAIShop.ahead(calmly); } }, { passive: true });
     addEventListener('click', (e) => {

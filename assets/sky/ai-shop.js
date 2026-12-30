@@ -17,7 +17,7 @@ window.KiwiSkyAIShop = (function () {
   /* one day of tickets, kept: a year of questions reads it once */
   function dayOf(d, now) {
     const t = R().businessDay(now), kept = days.get(d); if (kept && (d < t || kept.till === Math.floor(now / 6e4))) return kept.L;
-    const L = window.KiwiHomeChannels.rows(at(d), at(move(d, 1))).map((r) => ({ ts: r.ts, h: Math.floor((r.ts - at(d)) / 36e5), c: cents(r.amount), tip: cents(r.tip), who: r.staff || '', chan: r.channel || '', method: r.method || '', lines: r.lines || [], id: r.id }));
+    const a = at(d), L = window.KiwiHomeChannels.rows(a, at(move(d, 1))).map((r) => ({ ts: r.ts, h: Math.floor((r.ts - a) / 36e5), c: cents(r.amount), tip: cents(r.tip), who: r.staff || '', chan: r.channel || '', method: r.method || '', lines: r.lines || [], id: r.id }));
     days.set(d, { L, till: Math.floor(now / 6e4) }); return L;
   }
 
