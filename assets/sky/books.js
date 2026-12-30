@@ -2,6 +2,7 @@
  * ask(report, period)  : a promise of what /api/reports answers, kept for a minute; null when this person may not read it
  * peek(report, period) : the same, if it is already here
  * tickets(from, to)    : the sales of the shop on screen between two moments, as the till wrote them
+ * before(period, n)    : what the shop had made n days before today (or yesterday), by the same minute; null while its past is still arriving
  * The sample shop answers from its own tickets, through the very report page that shows them. Nothing is worked out here. */
 (function () {
   'use strict';
@@ -30,5 +31,15 @@
     if (!real() && !(window.KiwiVenue.isCustom && window.KiwiVenue.isCustom())) return window.KiwiHomeChannels.rows(a, z);
     let L = []; try { L = window.KiwiSales.list(venue()) || []; } catch (_) {} return L.filter((r) => r && +r.ts >= a && +r.ts < z && +r.amount > 0 && r.kind !== 'refund');
   }
-  window.KiwiSkyBooks = { ask, peek, tickets, real, venue, later, /* whose figures these are: whoever keeps a count keeps this beside it */ shop: () => `${venue()}|${slug()}` };
+  /* counted with what the big figure is counted with, so the two can be set side by side; looked at again every twenty seconds */
+  const was = new Map();
+  function before(range, n) {
+    const D = R(), I = Dr() && Dr().__internal; if (!D || !I || range !== 'aujourdhui' && range !== 'hier') return null;
+    const now = Date.now(), over = range === 'hier', day = over ? D.shiftDay(D.today(), -1) : D.today(), k = [venue(), slug(), day, n].join('|'), had = was.get(k); if (had && now - had.at < 2e4) return had.v;
+    const own = real() || !!(window.KiwiVenue.isCustom && window.KiwiVenue.isCustom()), live = own && window.KiwiLive && window.KiwiLive.status && window.KiwiLive.status(); if (live && live.on && live.backfillComplete === false) return null;
+    const a = D.dayBounds(day), b = D.dayBounds(D.shiftDay(day, -n)), end = over ? b.to : Math.min(b.to, b.from + now - a.from);
+    const v = (own ? I.realMoneyList() : tickets(b.from, end)).reduce((s, r) => s + (+r.ts >= b.from && +r.ts < end ? Math.round((+r.amount || 0) * 100) : 0), 0) / 100;
+    if (was.size > 12) was.clear(); was.set(k, { at: now, v }); return v;
+  }
+  window.KiwiSkyBooks = { before, ask, peek, tickets, real, venue, later, /* whose figures these are: whoever keeps a count keeps this beside it */ shop: () => `${venue()}|${slug()}` };
 })();

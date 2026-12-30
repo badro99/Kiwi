@@ -48,6 +48,18 @@ try {
       assert.ok(Math.abs(n.team.reduce((a, b) => a + b, 0) - r.value) <= n.team.length, 'the team shares out the very same day (' + n.team + ' / ' + r.value + ')');
       assert.ok(n.prod.length && n.prod.reduce((a, b) => a + b, 0) <= r.value + n.prod.length, 'the best sellers never exceed it'); assert.equal(n.old, 0, 'no shipped block shows on the new sheet'); });
     }
+    t.step('the same weekday a week before: the tickets say so, for today and for yesterday, and for nothing else');
+    const weekday = (range) => page.evaluate((range) => {
+      const D = window.KiwiDayReport, B = window.KiwiSkyBooks, sum = (a, z) => B.tickets(a, z).reduce((n, r) => n + Math.round(r.amount * 100), 0) / 100, over = range === 'hier', day = D.shiftDay(D.today(), over ? -1 : 0), a = D.dayBounds(day), b = D.dayBounds(D.shiftDay(day, -7)), S = window.KiwiSkyHome.data;
+      const was = sum(b.from, over ? b.to : Math.min(b.to, b.from + Date.now() - a.from)), p = document.querySelector('.sk-wk'), e = p.firstElementChild, r = e.getBoundingClientRect();
+      return { t: p.classList.contains('on') ? e.textContent : '', want: was > 0 ? Math.round((S.value / was - 1) * 100) : null, name: new Intl.DateTimeFormat('fr-FR', { weekday: 'long', timeZone: 'UTC' }).format(new Date(day + 'T12:00:00Z')), fits: r.left >= 0 && r.right <= innerWidth };
+    }, range);
+    for (const range of ['aujourdhui', 'hier']) {
+      await page.evaluate((r) => document.querySelector('.sk-top [data-range="' + r + '"]').click(), range); await sleep(900);
+      await soon(async () => { const k = await weekday(range); assert.ok(k.want != null, 'the sample has a week of past'); assert.equal(k.t, k.want ? `${Math.abs(k.want)}\u00a0% ${k.want < 0 ? 'de moins' : 'de plus'} que ${k.name} dernier${range === 'hier' ? '' : ' à cette heure'}` : `Autant que ${k.name} dernier${range === 'hier' ? '' : ' à cette heure'}`, range); assert.equal(k.fits, true, 'the line stays on the screen'); });
+    }
+    await page.evaluate(() => document.querySelector('.sk-top [data-range="septJours"]').click()); await soon(async () => assert.equal((await weekday('hier')).t, '', 'seven days have no weekday')); await page.evaluate(() => document.querySelector('.sk-top [data-range="aujourdhui"]').click()); await soon(async () => assert.notEqual((await weekday('aujourdhui')).t, ''));
+    await page.evaluate(() => document.querySelector('.sk-ch').click()); await soon(async () => assert.equal((await weekday('aujourdhui')).t, '', 'one channel is not the whole day')); await page.evaluate(() => document.querySelector('.sk-ch').click()); await soon(async () => assert.notEqual((await weekday('aujourdhui')).t, ''));
     t.step('the calendar: nine chosen days are nine days');
     await page.evaluate(() => { scrollTo(0, 0); document.querySelector('.sk-top .dr-pill-custom').click(); }); await page.waitForSelector('.sk-cal .drp-day', { timeout: 25000 }); await sleep(900); await soon(async () => assert.deepEqual(await flaws(page), [], 'nothing ugly on the calendar')); assert.equal(await page.evaluate(() => { const b = document.querySelector('.sk-cal [data-drp-apply]').getBoundingClientRect(); return !!document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2).closest('.sk-cal'); }), true, 'nothing lies over the calendar');
     /* a phone shows one month: the day may be in the one before, or after */
@@ -72,6 +84,8 @@ try {
     await page.keyboard.press('Escape'); await page.waitForFunction(() => document.documentElement.dataset.sky === 'home', { timeout: 25000 }); assert.equal((await read(page)).shown, before);
     t.step('the same page in English and in Arabic: same hours, same orders, same amounts');
     const facts = () => page.evaluate(() => { document.querySelectorAll('.ns-wait').forEach((e) => e.classList.remove('ns-wait')); return { hours: [...document.querySelectorAll('.ns-o i')].map((e) => e.style.getPropertyValue('--s')), at: [...document.querySelectorAll('.ns-row')].map((e) => e.dataset.at) }; }), say = async (l) => { await page.evaluate((l) => window.KiwiI18n.setLang(l), l); await sleep(1500); return facts(); };
+    /* in Arabic the sign keeps to its number: it would be drawn at the far end of it */
+    await say('ar'); await soon(async () => assert.match(await page.$eval('.sk-vs b', (e) => e.textContent), /^\u2066[+−][\d.,\u00a0\u202f ]+\u2069/)); await say('fr');
     for (const lang of ['en', 'ar']) await soon(async () => { const fr = await say('fr'); assert.ok(fr.hours.length > 3 && fr.at.length > 3); assert.deepEqual(await say(lang), fr, lang); }, 40000); await say('fr');
     t.step('signing out is left alone');
     const out = await page.evaluate(() => { const a = document.querySelector('.merchant-logout'); let reached = false; const f = (e) => { reached = true; e.preventDefault(); e.stopImmediatePropagation(); }; a.addEventListener('click', f); a.click(); a.removeEventListener('click', f); return reached && document.documentElement.dataset.sky === 'home'; });

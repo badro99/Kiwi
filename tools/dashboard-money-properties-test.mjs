@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Dashboard functions, real ledger bridge and independent civil-day/centime oracles.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import {createRequire} from 'node:module';
 import {world} from './dashboard-money-harness.cjs';
 import {summarize} from '../functions/api/sales-summary.js';
@@ -39,6 +41,22 @@ await strict('23/24-hour daily curves finish at dashboard net; today uses its la
  const raw=prepare(cfg,rows),[from,to]=select(cfg,range);if(range==='hier'&&to-from>24*3600000)return;
  const series=w.c.realRevSeries(range),last=Array.from(series.rev).filter(v=>v!==null).at(-1);assert.equal(C(last),expected(raw,from,to).net);assert.equal(C(series.total),expected(raw,from,to).net);
 }));
+// « Qu'hier à cette heure » (30 déc. 2026) : la courbe ne connaît que des heures entières, et à 14 h 05 elle opposait la journée à hier jusqu'à 15 h.
+await strict('« qu’hier à cette heure » : yesterday stops at the same minute, never at the end of the hour',fc.property(config,ledger,fc.integer({min:0,max:1439}),(cfg0,rows,minute)=>{
+ const cfg={...cfg0,now:cfg0.now+minute*60000},raw=prepare(cfg,rows),[from]=select(cfg,'aujourdhui'),y=add(key(cfg.now,cfg.zone),-1),a=boundary(y,cfg.zone),z=boundary(add(y,1),cfg.zone),series=w.c.realRevSeries('aujourdhui');
+ if(!(expected(raw,a,z).net>0)){assert.equal(series.prevNow,null);return;}
+ assert.equal(C(series.prevNow),expected(raw,a,Math.min(z,a+cfg.now-from)).net);assert.equal(w.c.realRevSeries('hier').prevNow,null);
+}),[[{zone:'Africa/Casablanca',now:Date.parse('2026-10-22T12:00:00Z'),a:1,b:0},[{cents:10000,tip:0,ago:1,minute:480,kind:'sale',voided:false,duplicate:false,till:1,channel:'counter'},{cents:90000,tip:0,ago:1,minute:530,kind:'sale',voided:false,duplicate:false,till:1,channel:'counter'}],5]]);
+// Le nouvel accueil dit aussi « que mercredi dernier à cette heure » : assets/sky/books.js, avec le livre du grand chiffre.
+const sky=fs.readFileSync(path.join(ROOT,'assets/sky/books.js'),'utf8'),books=()=>{w.window.KiwiDateRange.__internal={realMoneyList:w.c.realMoneyList};vm.runInContext(sky,vm.createContext({window:w.window,Date:w.c.Date,document:{documentElement:{hasAttribute:()=>true,classList:{contains:()=>true}},addEventListener(){}}}));return w.window.KiwiSkyBooks;};
+await strict('the same day a week before (or n days) is counted with the very book of the big figure, up to the same minute',fc.property(config,ledger,fc.integer({min:0,max:1439}),fc.integer({min:1,max:7}),fc.constantFrom('aujourdhui','hier'),(cfg0,rows,minute,n,range)=>{
+ const cfg={...cfg0,now:cfg0.now+minute*60000},raw=prepare(cfg,rows),[from]=select(cfg,range),d=add(key(from,cfg.zone),-n),a=boundary(d,cfg.zone),z=boundary(add(d,1),cfg.zone);
+ assert.equal(C(books().before(range,n)),expected(raw,a,range==='hier'?z:Math.min(z,a+cfg.now-from)).net);assert.equal(books().before('septJours',n),null);
+}));
+// Le fuseau est relu à chaque passe et dès qu'il change, pas à chaque ticket.
+{const V=w.window.KiwiVenue,own=V.getCurrentVenueData;let asked=0;V.getCurrentVenueData=()=>{asked++;return own();};await null;w.set('Africa/Casablanca',Date.parse('2026-10-22T12:00:00Z'));const at=Date.parse('2026-10-22T03:30:00Z'),D=w.window.KiwiDayReport;
+ try{for(let i=0;i<5000;i++)D.hourOf(at+i);assert.ok(asked<=1,`asked ${asked} times`);assert.equal(D.hourOf(at),3);w.set('Europe/Paris',w.state.now);assert.equal(D.hourOf(at),5,'a zone declared in the middle of a pass is heard at once');await null;w.state.zone='UTC';assert.equal(D.hourOf(at),3,'the next pass reads the shop again');passed++;console.log('✓ the shop’s zone is asked once per pass, and again as soon as it changes');}
+ catch(e){failed++;console.error('✗ the shop’s zone is asked once per pass',e);}finally{V.getCurrentVenueData=own;await null;}}
 await strict('04:59:59 is previous business day; 05:00 is next, across Paris DST and Casablanca Ramadan',fc.property(zoneArb,stamp,(zone,now)=>{w.set(zone,now);const day=new Date(now).toISOString().slice(0,10),at=boundary(day,zone);assert.equal(w.c.merchantDayKey(at-1000),add(day,-1));assert.equal(w.c.merchantDayKey(at),day);assert.equal(w.window.KiwiDayReport.businessDay(at-1000),add(day,-1));assert.equal(w.window.KiwiDayReport.businessDay(at),day);assert.deepEqual(JSON.parse(JSON.stringify(w.c.merchantDayBounds(day))),{from:at,to:boundary(add(day,1),zone)});}),[['Europe/Paris',Date.parse('2026-03-29T12:00Z')],['Europe/Paris',Date.parse('2026-10-25T12:00Z')],['Africa/Casablanca',Date.parse('2026-02-15T12:00Z')],['Africa/Casablanca',Date.parse('2026-03-22T12:00Z')]]);
 await strict('daily 04:59/05:00 chart boundary assigns one sale to each neighboring bucket',fc.property(zoneArb,stamp,fc.integer({min:1,max:5_000_000}),(zone,now,cents)=>{w.reset();w.set(zone,now);const day=key(now,zone),at=boundary(day,zone),list=[{ts:at-60000,amount:cents/100},{ts:at,amount:cents/100}];const daily=Array.from(w.c.dailyTotals(list,boundary(add(day,-1),zone),2));assert.deepEqual(daily,[cents/100,cents/100]);}));
 await strict('zero comparison baseline returns null for every preset',fc.property(config,rangeArb,(cfg,range)=>{w.reset();w.set(cfg.zone,cfg.now);select(cfg,range);assert.equal(w.c.realDeltaPct(range,s=>s.revenue,undefined,()=>({revenue:0})),null);}));

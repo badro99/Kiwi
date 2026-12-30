@@ -565,10 +565,11 @@
     const cv = costVariance(days);
     const losses = model.lossesFrom(cv.site, cv.state === 'ok' ? '' : cv.state);
     const wf = model.waterfall({ steps, losses, staff: res && res.staff, fixed: res && res.fixed, extras: res && res.extras });
-    const kp = model.kpis({ steps, wf, breakEven: breakEven() });
     /* Une heure, un serveur : la même règle sur chaque tranche du registre, comptée quand on la demande
        (l'accueil n'écrit que ce qu'il reste : il n'attend pas après elles). */
     const once = (count) => { let kept = null; return () => (kept || (kept = count())); };
+    /* le seuil du mois relit six mois de tickets : seule la page qui l'affiche le demande */
+    const kp = once(() => model.kpis({ steps, wf, breakEven: breakEven() }));
     const idOf = (e) => String(e.saleId || e.id || (e.cursor ? 'c' + e.cursor : ''));
     const hours = once(() => model.slices(L, (s) => (window.KiwiDayReport && window.KiwiDayReport.hourOf ? window.KiwiDayReport.hourOf(num(s.ts)) : new Date(num(s.ts)).getHours()), stepsOf).sort((x, y) => x.key - y.key));
     const sellers = once(() => {
@@ -580,7 +581,7 @@
     try { basis = L.basis || C.basis(); } catch (_) { basis = null; }
     let perDay = '';
     try { perDay = esc(K.perDayText(res && res.perDay)); } catch (_) { perDay = ''; }
-    return { engine: true, steps, wf, kp, losses, res, perDay, days, cov, basis, groups: model.channels(steps.byChannel), get hours() { return hours(); }, get sellers() { return sellers(); } };
+    return { engine: true, steps, wf, get kp() { return kp(); }, losses, res, perDay, days, cov, basis, groups: model.channels(steps.byChannel), get hours() { return hours(); }, get sellers() { return sellers(); } };
   }
 
   /* ─────────────────────────── le dessin ─────────────────────────── */

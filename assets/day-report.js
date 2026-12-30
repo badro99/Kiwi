@@ -212,8 +212,12 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
      B24 · The store's zone is the one its owner declared (Horaires d'ouverture →
      /api/timezone), read back through /api/config; none declared = Casablanca.
      No device, the till included, imposes its own zone any more. */
+  var zoneSeen = null;
   function merchantTimezone(slug) {
-    var candidates = [];
+    /* Demandé pour chaque ticket : lu une fois par passe (oublié dès que le navigateur reprend la main), relu dès que l'établissement ou le fuseau change. */
+    var C = window.KiwiConfig || {}, V = window.KiwiVenue, key = [slug || '', V && V.getVenue ? V.getVenue() : '', C.timezone || C.timeZone || ''].join('|'), candidates = [];
+    if (!zoneSeen) { zoneSeen = new Map(); Promise.resolve().then(function () { zoneSeen = null; }); }
+    if (zoneSeen.has(key)) return zoneSeen.get(key);
     try {
       var vd = window.KiwiVenue && window.KiwiVenue.getCurrentVenueData && window.KiwiVenue.getCurrentVenueData();
       if (vd && (!slug || vd.slug === slug || vd.merchant === slug || vd.id === slug)) candidates.push(vd.timezone, vd.timeZone, vd.tz);
@@ -223,12 +227,8 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
       var pv = window.KiwiPlatform && window.KiwiPlatform.pairedVenue && window.KiwiPlatform.pairedVenue();
       candidates.push(pv && (pv.timezone || pv.timeZone || pv.tz));
     } catch (_) {}
-    for (var i = 0; i < candidates.length; i++) {
-      var zone = String(candidates[i] || '').trim();
-      if (!zone) continue;
-      if (civilFormatter(zone)) return zone;
-    }
-    return DEFAULT_TIMEZONE;
+    zoneSeen.set(key, candidates.map(function (z) { return String(z || '').trim(); }).find(function (z) { return z && civilFormatter(z); }) || DEFAULT_TIMEZONE);
+    return zoneSeen.get(key);
   }
   /* Un formateur Intl par fuseau, construit une fois. null = fuseau refusé par Intl. */
   var FORMATTERS = Object.create(null);

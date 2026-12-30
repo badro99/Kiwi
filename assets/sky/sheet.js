@@ -140,9 +140,14 @@
   let due = 0, more = false, drawing = false; const all = ['first', 'figs', 'due', 'live', 'night', 'tom', 'stock', 'money', 'hours', 'prod', 'team', 'reg', 'ask', 'you', 'foot'];
   /* one part per picture: a day with 40 000 sales never holds the page. What arrives while the parts are being written (what is
      left, counted a moment later) may concern one already written: they are gone through once more, or it would never be seen */
-  function refresh() {
+  /* another page covers this one: nothing is written under it while someone uses that page. What is owed is written once nothing
+     has changed for a moment, or as soon as the way back begins */
+  let owed = false, rest = 0; const covered = () => !/^(home|trip)$/.test(root.dataset.sky || '');
+  new MutationObserver(() => { if (owed && !covered()) refresh(true); }).observe(root, { attributes: true, attributeFilter: ['data-sky'] });
+  function refresh(now) {
+    if (now !== true && covered()) { owed = true; clearTimeout(rest); rest = setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { if (owed) refresh(true); }), 1500); return; } owed = false; clearTimeout(rest);
     if (due) { if (!drawing) more = true; return; } due = 1; more = false; const q = all.slice(); let moved = false;
-    const f = () => { const t = performance.now(); drawing = true; try { while (q.length && performance.now() - t < 5) moved = draw(q.shift()) || moved; } finally { drawing = false; } if (q.length) requestAnimationFrame(f); else { due = 0; if (moved) lay(); if (more) refresh(); } }; requestAnimationFrame(f);
+    const f = () => { const t = performance.now(); drawing = true; try { while (q.length && performance.now() - t < 5) moved = draw(q.shift()) || moved; } finally { drawing = false; } if (q.length) requestAnimationFrame(f); else { due = 0; if (moved) lay(); if (more) refresh(true); } }; requestAnimationFrame(f);
   }
 
   /* ── each part arrives once, when it is reached ── */

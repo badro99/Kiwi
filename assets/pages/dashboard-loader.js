@@ -44,7 +44,7 @@
     /* « Dépenses » (interrupteur par commerçant) : un module ES, ouvert au premier clic. */
     expenses: { dependencies: [], scripts: ['assets/expenses/index.js?v=63'], module: true },
     /* « Marge réelle » (restaurant, café) : la cascade CA → résultat net, au premier clic. */
-    marge: { dependencies: [], scripts: ['assets/marge-reelle.js?v=15'] },
+    marge: { dependencies: [], scripts: ['assets/marge-reelle.js?v=16'] },
     /* Intégrations → Glovo : le panneau du patron (adresses, carte, fermeture), au premier clic. */
     glovo: { dependencies: [], scripts: ['assets/channel-glovo.js?v=2'] },
     /* Programme de fidélité → « Carte Wallet » : la section se pose dans la fenêtre ouverte. */

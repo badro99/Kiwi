@@ -23,6 +23,25 @@ function live() { return metadata().parts.map(p => read(p.file)).join('\n') + '\
 /* 24 déc. 2026 · le jour de chaque vente, sans relire le fuseau et l'heure de bascule à chacune
  * (home-sale-days-test.mjs) : [maintenant, à la découpe]. */
 const SINCE = [
+  /* 30 déc. 2026 · « qu'hier à cette heure » s'arrête à la même minute (dashboard-money-properties-test.mjs). */
+  [`      restingPrev = data.prevNow != null ? data.prevNow : (data.revPrev && lastIdx >= 0) ? (data.revPrev[lastIdx] || 0) : null;
+`,
+   `      restingPrev = (data.revPrev && lastIdx >= 0) ? (data.revPrev[lastIdx] || 0) : null;
+`],
+  [`total = 0, prevTotal = 0, prevNow = null;
+`,
+   `total = 0, prevTotal = 0;
+`],
+  [`        /* « Qu'hier à cette heure » : la veille s'arrête à la même minute. La courbe ne connaît que des heures
+         * entières ; à 14 h 05 elle menait hier jusqu'à 15 h, et une bonne journée passait pour mauvaise. */
+        const cut = Math.min(previousWindow.to, previousWindow.from + Date.now() - base);
+        prevNow = list.reduce((s, e) => s + (+e.ts >= previousWindow.from && +e.ts < cut ? (+e.amount || 0) : 0), 0);
+`,
+   ``],
+  [`prevTotal: hasPrev ? prevTotal : null, prevNow: hasPrev ? prevNow : null,
+`,
+   `prevTotal: hasPrev ? prevTotal : null,
+`],
   [`      const lBtn = side !== 'right'
 `,
    `      const lBtn = side === 'left'

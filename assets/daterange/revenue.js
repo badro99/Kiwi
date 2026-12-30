@@ -225,7 +225,7 @@ function renderRevChart() {
     let restingVal, restingPrev;
     if (isHourly) {
       restingVal = lastIdx >= 0 ? (data.rev[lastIdx] || 0) : 0;
-      restingPrev = (data.revPrev && lastIdx >= 0) ? (data.revPrev[lastIdx] || 0) : null;
+      restingPrev = data.prevNow != null ? data.prevNow : (data.revPrev && lastIdx >= 0) ? (data.revPrev[lastIdx] || 0) : null;
       if (__state.isLiveDemo()) {
         // Resize and hydration must reuse the goal card snapshot, not sample
         // a later sub-second demo time and round to a different percentage.
@@ -740,7 +740,7 @@ function realRevSeries(range) {
     range = range == null ? __state.currentRange : range;
     const list = __state.realMoneyList();
     const hourly = (range === 'aujourdhui' || range === 'hier');
-    let rev = [], prev = [], xLabels = [], visibleXIdx = [], dayKeys = null, sub = '', rangeBadge = '', cmpPrefix = '', total = 0, prevTotal = 0;
+    let rev = [], prev = [], xLabels = [], visibleXIdx = [], dayKeys = null, sub = '', rangeBadge = '', cmpPrefix = '', total = 0, prevTotal = 0, prevNow = null;
 
     if (hourly) {
       const slug = __state.activeMerchantSlug();
@@ -763,6 +763,10 @@ function realRevSeries(range) {
       if (range === 'aujourdhui') {
         const nowIdx = Math.min(rev.length - 1, Math.max(0, Math.floor((Date.now() - base) / 3600000)));
         for (let i = nowIdx + 1; i < rev.length; i++) rev[i] = null;
+        /* « Qu'hier à cette heure » : la veille s'arrête à la même minute. La courbe ne connaît que des heures
+         * entières ; à 14 h 05 elle menait hier jusqu'à 15 h, et une bonne journée passait pour mauvaise. */
+        const cut = Math.min(previousWindow.to, previousWindow.from + Date.now() - base);
+        prevNow = list.reduce((s, e) => s + (+e.ts >= previousWindow.from && +e.ts < cut ? (+e.amount || 0) : 0), 0);
       }
       rangeBadge = (range === 'hier') ? 'HIER' : "AUJOURD'HUI";
       sub = (range === 'hier') ? 'Cumul horaire · hier' : 'Cumul horaire · aujourd\'hui';
@@ -801,7 +805,7 @@ function realRevSeries(range) {
     const yTicks = [0, top * 0.25, top * 0.5, top * 0.75, top].map(Math.round);
     const legendPrimary = (hourly ? 'Cumul' : ('Total ' + rev.length + ' jours')) + ' · ' + __state.frInt(total) + ' MAD';
     return {
-      rev, revPrev: hasPrev ? prev : null, total, prevTotal: hasPrev ? prevTotal : null,
+      rev, revPrev: hasPrev ? prev : null, total, prevTotal: hasPrev ? prevTotal : null, prevNow: hasPrev ? prevNow : null,
       yTicks, xLabels, visibleXIdx, dayKeys, sub, rangeBadge, legendPrimary,
       legendCompare: hasPrev ? (cmpPrefix + ' · ' + __state.frInt(prevTotal) + ' MAD') : '',
     };
