@@ -655,6 +655,7 @@
    * snapshot is never interpreted as zero stock. */
   function briefingStockItems() {
     stWanted();
+    if (!stPass) return inPass(briefingStockItems);   // la cloche le demande chaque minute : une passe, pas quatre lectures par article
     return getInv().map((it) => {
       const threshold = Number(it && it.reorderLevel);
       let history = [], balance = null;
@@ -714,7 +715,7 @@
     suppliers: () => getSup(),
     categories: () => allCategories(),
     overviewAlerts: (items) => overviewAlertRows(items),
-    pass: inPass, lastDelivery: actualLastDelivery, buy: (it) => stockParts.orders?.article(it), order: (name, date, picks) => stockParts.orders?.make(name, date, picks),
+    pass: inPass, rises: () => stockParts.purchasing?.priceTrend30d().articles || [], lastDelivery: actualLastDelivery, buy: (it) => stockParts.orders?.article(it), order: (name, date, picks) => stockParts.orders?.make(name, date, picks),
   };
   const variance = (it) => {
     const theoretical = theoreticalUsageFor(it);

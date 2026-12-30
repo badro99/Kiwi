@@ -55,6 +55,13 @@ test('stockage plein : pas de ronde sans fin, et le solde est repris quand la pl
   d.full = true; assert.deepEqual([...d.L.pass(() => draw(d.L))], SHELF.map((x) => x.qty)); assert.equal(told, 1); assert.equal(d.saved().rows.length, 0);
   d.full = false; d.L.pass(() => draw(d.L)); assert.equal(d.saved().rows.length, 300);
 });
+test('l\'historique d\'un article est le même dans une passe et hors d\'elle, et suit ce qu\'on y ajoute', () => {
+  const d = device(); d.L.pass(() => draw(d.L)); d.L.addMany(Array.from({ length: 900 }, (_, i) => ({ id: 'm' + i, itemId: 'it' + i % 300, qty: -1, reason: 'sale', occurredTs: 10 + i, locationId: i % 5 ? '' : 'reserve' })));
+  const all = (o) => JSON.stringify(SHELF.map((x) => d.L.history(x.id, o)));
+  for (const o of [undefined, { locationId: 'reserve' }, { locationId: d.L.locationId() }]) { const out = all(o); assert.equal(d.L.pass(() => all(o)), out); assert.ok(JSON.parse(out)[0].length); }
+  const n = d.L.pass(() => { const was = d.L.history('it4').length; d.L.add({ id: 'now', itemId: 'it4', qty: 3, reason: 'manual', occurredTs: 99 }); return [was, d.L.history('it4').length]; });
+  assert.deepEqual([...n], [4, 5]); assert.equal(d.L.pass(() => d.L.history('nobody')).length, 0); assert.equal(d.L.pass(() => d.L.history('')).length, 1201);
+});
 test('une erreur dans la passe laisse le registre en état', () => {
   const d = device(); assert.throws(() => d.L.pass(() => { draw(d.L); throw Error('dessin'); }), /dessin/);
   assert.equal(d.saved().rows.length, 300); d.L.add({ id: 'after', itemId: 'it0', qty: 1, reason: 'manual' }); assert.equal(d.saved().rows.length, 301);

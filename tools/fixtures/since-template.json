@@ -45,7 +45,7 @@
 "    return [...builtin, ...stUserCategories]\n"
 ],
 [
-"  function briefingStockItems() {\n    stWanted();\n",
+"  function briefingStockItems() {\n    stWanted();\n    if (!stPass) return inPass(briefingStockItems);   // la cloche le demande chaque minute : une passe, pas quatre lectures par article\n",
 "  function briefingStockItems() {\n"
 ],
 [
@@ -61,7 +61,7 @@
 "        supplier: String(it.supplier || ''), tracked: history.length > 0 && Number.isFinite(threshold) && threshold > 0\n"
 ],
 [
-"    pass: inPass, lastDelivery: actualLastDelivery, buy: (it) => stockParts.orders?.article(it), order: (name, date, picks) => stockParts.orders?.make(name, date, picks),\n",
+"    pass: inPass, rises: () => stockParts.purchasing?.priceTrend30d().articles || [], lastDelivery: actualLastDelivery, buy: (it) => stockParts.orders?.article(it), order: (name, date, picks) => stockParts.orders?.make(name, date, picks),\n",
 "    lastDelivery: actualLastDelivery,\n"
 ],
 [

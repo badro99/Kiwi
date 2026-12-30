@@ -240,7 +240,7 @@
   function pass(fn) {
     depth++;
     try { return fn(); }
-    finally { if (!--depth) { pin = null; known = null; flush(); } }
+    finally { if (!--depth) { pin = null; known = null; shelf = null; flush(); } }
   }
   function flush() {
     if (!staged.length) return;
@@ -538,10 +538,20 @@
     });
     return Math.round(total * 1000) / 1000;
   }
+  /* Le temps d'une passe, les lignes sont rangées par article : mille articles ne relisent pas mille fois tout le registre. */
+  var shelf = null;
+  function rowsOf(d, itemId) {
+    if (!depth || !itemId) return d.rows;
+    if (!shelf || shelf.rows !== d.rows || shelf.n !== d.rows.length) {
+      shelf = { rows: d.rows, n: d.rows.length, by: new Map() };
+      d.rows.forEach(function (r) { var l = shelf.by.get(r.itemId); if (l) l.push(r); else shelf.by.set(r.itemId, [r]); });
+    }
+    return shelf.by.get(itemId) || [];
+  }
   function history(itemId, opts) {
     var d = read(); opts = opts || {};
     var requestedLocation = opts.locationId == null ? null : effectiveLocation(d, opts.locationId);
-    return d.rows.filter(function (r) {
+    return rowsOf(d, itemId).filter(function (r) {
       if (itemId && r.itemId !== itemId) return false;
       return requestedLocation == null || effectiveLocation(d, r.locationId) === requestedLocation;
     }).map(function (r) {

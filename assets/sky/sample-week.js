@@ -85,6 +85,11 @@
     if (tom > 0) k = X.inv08.usageThisWeek / tom;
     V.getSuppliers().forEach((x) => { const b = from(x.name); if (!b) return; x.avgInvoice = b[3]; x.deliverySchedule = b[7]; x.monthlySpend = Math.round(bought().filter((e) => e.supplier === b[0] && e.date > since).reduce((q, e) => q + e.amountCents, 0) / 100); });
   }
+  /* what a supplier has raised: the change its own card tells, on each article the kitchen uses */
+  function dearer() {
+    const V = W.KiwiVenue, L = V.getInventory(SHOP) || []; return V.getSuppliers().filter((s) => s.priceChangeLast30d > 5).flatMap((s) => L.filter((x) => x.usageThisWeek > 0 && String(x.supplier || '').startsWith(s.name)).map((x) => ({ itemId: x.id, supplierName: s.name, after: x.costPerUnit, before: Math.round(x.costPerUnit / (1 + s.priceChangeLast30d / 100) * 100) / 100, pct: s.priceChangeLast30d })));
+  }
+  addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'prices' && here() && shop() === SHOP) e.detail.take(dearer()); });
   /* what the storeroom's page asks for: who comes that day, who came, what is on order, and a sentence whose weights follow */
   const swell = (t, f) => t.replace(/(\d+(?:[.,]\d+)?)(?=\s*(?:kg|bottes|MAD|كغ|درهم))/g, (q) => { const v = +q.replace(',', '.') * f; return /[.,]/.test(q) ? v.toFixed(1).replace('.', q.includes(',') ? ',' : '.') : String(Math.round(v)); });
   const LENT = {
