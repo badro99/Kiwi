@@ -8,8 +8,10 @@ import * as L from './page-template-lib.mjs';
 import { harness } from './surface-matrix-lib.mjs';
 const h = await harness('sky-recipes');
 const zz = (t) => new Promise((r) => setTimeout(r, t)), num = (t) => parseFloat(String(t).replace(/[^\d,.−-]/g, '').replace(/\s/g, '').replace(',', '.').replace('−', '-'));
-const open = async (t, extra = {}) => { const { ctx, page } = await L.openStore(h, 'cafe', { size: 'wide', lang: 'fr', locale: 'fr', data: { storage: { kiwiSky: '1', kiwiLang: 'fr' } }, ...extra }); t.defer(() => ctx.close()); t.watch(page); await page.waitForFunction(() => document.documentElement.classList.contains('sk-ready')); await zz(1200); return page; };
-const go = async (page, tab) => { await page.evaluate(() => { if (window.KiwiSkyTrip.page !== 'menu') document.querySelector('.sidebar [data-nav="menu"]').click(); }); await zz(900); if (tab) { await page.evaluate((x) => window.Kiwi.handlers['rmw-tab']({ dataset: { tab: x } }), tab); await zz(700); } };
+/* read until it is what is expected: a busy machine draws later, not differently */
+const until = async (page, f, want, ms = 15000) => { const end = Date.now() + ms, w = JSON.stringify(want); let v; do { v = await page.evaluate(f); if (JSON.stringify(v) === w) return v; await zz(150); } while (Date.now() < end); return v; };
+const open = async (t, extra = {}) => { const { ctx, page } = await L.openStore(h, 'cafe', { size: 'wide', lang: 'fr', locale: 'fr', data: { storage: { kiwiSky: '1', kiwiLang: 'fr' } }, ...extra }); t.defer(() => ctx.close()); t.watch(page); await page.waitForFunction(() => document.documentElement.classList.contains('sk-ready')); await page.waitForSelector('.sidebar [data-nav="menu"]'); await zz(600); return page; };
+const go = async (page, tab) => { await page.evaluate(() => { if (window.KiwiSkyTrip.page !== 'menu') document.querySelector('.sidebar [data-nav="menu"]').click(); }); await page.waitForSelector('.sk-own.is[data-own="menu"] .lv-find input, .sk-own.is[data-own="menu"] article'); await zz(500); if (tab) { await page.evaluate((x) => window.Kiwi.handlers['rmw-tab']({ dataset: { tab: x } }), tab); await until(page, () => document.querySelector('[data-action="rmw-tab"][aria-selected="true"]')?.dataset.tab, tab); await zz(700); } };
 
 await h.S.run('the menu, its recipes and its analysis say the same thing', async (t) => {
   const page = await open(t);
@@ -27,18 +29,21 @@ await h.S.run('the menu, its recipes and its analysis say the same thing', async
   t.step('Recettes: the same share, the dearest first, a portion that adds up'); await go(page, 'recipes');
   assert.equal(num(await page.evaluate(() => document.querySelector('.sk-own[data-own="menu"] .rp-big b').textContent)), Math.round(A.part));
   const C = await page.evaluate(() => [...document.querySelectorAll('.rc strong:not(.o)')].map((e) => e.textContent)); assert.equal(C.length, 15); C.map(num).forEach((v, i, S) => assert.ok(!i || S[i - 1] >= v, 'the dearest first'));
-  await page.evaluate(() => [...document.querySelectorAll('.rc>.f')].slice(0, 2).forEach((b) => b.click())); await zz(700);
+  /* the figure at the top and the list under it: if a line leaves more, the figure says which dishes it speaks of */
+  const V = await page.evaluate(() => ({ all: document.querySelector('.sk-own[data-own="menu"]').textContent, L: [...document.querySelectorAll('.rc')].map((r) => ({ n: r.querySelector('.n b').textContent, l: r.querySelector('strong.o').textContent })) })), D = await page.evaluate(() => Object.fromEntries(window.KiwiRestaurantMenuWorkspace.analysis.dishes(30).items.map((x) => [x.name, x.qty]))), S = V.L.filter((x) => D[x.n] > 0).sort((a, b) => num(b.l) - num(a.l))[0];
+  assert.ok(V.L.some((x) => num(x.l) > num(S.l)), 'in the sample a dish nobody buys leaves more'); assert.ok(V.all.includes(`${S.n}, parmi ceux qui se vendent`), `${S.n}: ${S.l}`);
+  await page.evaluate(() => [...document.querySelectorAll('.rc>.f')].slice(0, 2).forEach((b) => b.click())); await page.waitForFunction(() => document.querySelectorAll('.rc.on .rc-i strong').length >= 8);
   const P = await page.evaluate(() => [...document.querySelectorAll('.rc.on')].map((r) => ({ c: r.querySelector('.f>strong').textContent, L: [...r.querySelectorAll('.rc-i strong')].map((e) => e.textContent) }))); assert.equal(P.length, 2, 'two lines stay open'); P.forEach((p) => assert.ok(Math.abs(p.L.reduce((n, x) => n + num(x), 0) - num(p.c)) < .03, `${p.L.join(' + ')} for ${p.c}`));
-  await page.evaluate(() => document.querySelector('[data-mn="every"]').click()); await zz(400); const G = await page.evaluate(() => [...document.querySelectorAll('.ds-s .lv-n b')].map((e) => e.textContent)); assert.ok(Math.abs(G.reduce((n, x) => n + num(x), 0) - A.cost) <= G.length, 'the goods add up to what the analysis counts');
-  await page.evaluate(() => { const i = document.querySelector('.sk-own[data-own="menu"] .lv-find input'); i.value = 'crème'; i.dispatchEvent(new Event('input', { bubbles: true })); }); await zz(700); assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.rc .n b')].map((e) => e.textContent)), ['Crème brûlée']);
+  await page.evaluate(() => { window.__few = document.querySelectorAll('.ds-s .lv-n b').length; document.querySelector('[data-mn="every"]').click(); }); await page.waitForFunction(() => document.querySelectorAll('.ds-s .lv-n b').length > window.__few); const G = await page.evaluate(() => [...document.querySelectorAll('.ds-s .lv-n b')].map((e) => e.textContent)); assert.ok(Math.abs(G.reduce((n, x) => n + num(x), 0) - A.cost) <= G.length, 'the goods add up to what the analysis counts');
+  await page.evaluate(() => { const i = document.querySelector('.sk-own[data-own="menu"] .lv-find input'); i.value = 'crème'; i.dispatchEvent(new Event('input', { bubbles: true })); }); assert.deepEqual(await until(page, () => [...document.querySelectorAll('.rc .n b')].map((e) => e.textContent), ['Crème brûlée']), ['Crème brûlée']);
 
-  t.step('a dish without its recipe is asked for'); await page.evaluate(() => { const i = document.querySelector('.sk-own[data-own="menu"] .lv-find input'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); window.KiwiRestaurantRecipes.remove(window.KiwiMenuStore.items()[0].id); }); await zz(900);
-  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.rc')].filter((r) => /Coût saisi/.test(r.textContent)).map((r) => r.querySelector('.n b').textContent)), [R[0].n], 'its typed cost is still there, and said to be typed');
-  await page.evaluate(() => window.KiwiCost.setItemCost(window.KiwiMenuStore.items()[0].id, 0)); await zz(900);
-  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.rc-t b')].map((e) => e.textContent)), [R[0].n]); assert.equal(await page.evaluate(() => document.querySelectorAll('.rc').length), 14);
+  t.step('a dish without its recipe is asked for'); await page.evaluate(() => { const i = document.querySelector('.sk-own[data-own="menu"] .lv-find input'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); window.KiwiRestaurantRecipes.remove(window.KiwiMenuStore.items()[0].id); });
+  assert.deepEqual(await until(page, () => [...document.querySelectorAll('.rc')].filter((r) => /Coût saisi/.test(r.textContent)).map((r) => r.querySelector('.n b').textContent), [R[0].n]), [R[0].n], 'its typed cost is still there, and said to be typed');
+  await page.evaluate(() => window.KiwiCost.setItemCost(window.KiwiMenuStore.items()[0].id, 0));
+  assert.deepEqual(await until(page, () => [...document.querySelectorAll('.rc-t b')].map((e) => e.textContent), [R[0].n]), [R[0].n]); assert.equal(await page.evaluate(() => document.querySelectorAll('.rc').length), 14);
 
-  t.step('each figure leads to what it speaks of'); await go(page, 'menu'); await page.evaluate(() => document.querySelector('.mn-f [data-half="finance"]').click()); await zz(1200); assert.equal(await page.evaluate(() => window.KiwiSkyTrip.page), 'finance');
-  await go(page, 'menu'); await page.evaluate(() => document.querySelector('.mn-f [data-mn="cold"]').click()); await zz(1200); assert.equal(await page.evaluate(() => window.KiwiSkyTrip.page), 'products');
+  t.step('each figure leads to what it speaks of'); await go(page, 'menu'); await page.evaluate(() => document.querySelector('.mn-f [data-half="finance"]').click()); assert.equal(await until(page, () => window.KiwiSkyTrip.page, 'finance'), 'finance');
+  await go(page, 'menu'); await page.evaluate(() => document.querySelector('.mn-f [data-mn="cold"]').click()); assert.equal(await until(page, () => window.KiwiSkyTrip.page, 'products'), 'products');
 });
 
 await h.S.run('what the menu brings in is the owner’s alone', async (t) => {
