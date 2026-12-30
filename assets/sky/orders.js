@@ -28,6 +28,10 @@
 
   let host, sc, el = {}, on = false, M = null, L = [], V = [], F = { kind: 'all', pay: '', q: '' }, sel = null, sig = '', fresh = true, zone;
 
+  let visit = 0, pending = 0, queued = null, typing = 0, scroll = 0, resize, view, model, indexing = 0;
+  const asking = () => el.paper.classList.contains('asks');
+  function cancelChoice() { clearTimeout(pending); pending = 0; }
+
   /* ── 1 · the orders of the period ── */
   function span() { const [a, z] = K().bounds(K().getDateRange()), R = Dr(); return [a, z === Infinity ? R.dayBounds(R.today()).to : z]; }
   const DEMO = { cash: { fr: 'Espèces', en: 'Cash', ar: 'نقدًا' }, card: { fr: 'Carte', en: 'Card', ar: 'بطاقة' }, wallet: { fr: 'Kiwi Wallet', en: 'Kiwi Wallet', ar: 'Kiwi Wallet' }, cheque: { fr: 'Chèque', en: 'Cheque', ar: 'شيك' } };
@@ -37,20 +41,36 @@
     const labels = {}, ways = new Set(), chans = new Set(); Object.keys(DEMO).forEach((k) => { labels[k] = DEMO[k][lang()]; }); rows.forEach((s) => { ways.add(s.method); chans.add(s.channel); });
     return { rows, events: [], refundedOf: new Map(), labels, hit, amountOf: (s) => s.amount, keysOf: (s) => [s.method], example: true, channels: names, zone: Dr().timezone && Dr().timezone(), whole: true,
       methods: [...['cash', 'card', 'wallet', 'cheque'].filter((k) => ways.has(k)).map((id) => ({ id, label: labels[id] })), ...(chans.size > 1 ? Object.keys(names).filter((k) => chans.has(k) && k !== 'cheque').map((k) => ({ id: 'ch-' + k, label: names[k] })) : [])],
-      sums: (list) => { const t = list.reduce((n, s) => n + s.amount, 0); return { collected: t, returned: 0, total: t, count: list.length, receivable: 0 }; } };
+      sums: (list) => { const t = list.reduce((n, s) => n + Math.round(s.amount * 100), 0) / 100; return { collected: t, returned: 0, total: t, count: list.length, receivable: 0 }; } };
   }
   function load() {
     if (!on) return; const [a, z] = span(); if (window.KiwiHomeChannels.demo()) { take(example(a, z), a, z); return; }
     const go = window.Kiwi && window.Kiwi.handlers && window.Kiwi.handlers['nav-transactions']; if (go) (go.shipped || go)();
   }
-  document.addEventListener('kiwi-orders-ask', (e) => { if (!on || window.KiwiHomeChannels.demo()) return; const [a, z] = span(); e.detail.from = a; e.detail.to = z; e.detail.take = (m) => take(m, a, z); });
+  document.addEventListener('kiwi-orders-ask', (e) => { if (!on || window.KiwiHomeChannels.demo()) return; const [a, z] = span(); e.detail.from = a; e.detail.to = z; const mine = visit; e.detail.take = (m) => { if (on && visit === mine) take(m, a, z); }; });
   const kindOf = (o) => (o.ev ? (o.s.kind === 'takeout-handover' ? 'handover' : 'cancel') : o.back ? 'refund' : 'sale');
   function take(m, a, z) {
-    const r = m.rows, last = r[r.length - 1], first = r[0], s = [lang(), type(), a, z, r.length, first && first.ts, last && last.ts, last && (last.saleId || last.id), Math.round(r.reduce((n, x) => n + (+x.amount || 0), 0) * 100), m.events.length, m.refundedOf.size, m.loading, m.failed, r.map((x) => x.method).join('').length].join('|');
-    M = m; M.from = a; M.to = z; zone = m.zone; if (s === sig) return; M.days = []; for (let d = Dr().businessDay(a), n = 0, f; n < 800 && (f = Dr().dayBounds(d).from) < z; d = Dr().shiftDay(d, 1), n++) M.days.push({ d, f }); const had = L.length && sig.split('|').slice(0, 4).join() === s.split('|').slice(0, 4).join(), top = V[0]; sig = s;
-    L = r.map((x) => ({ s: x, ts: +x.ts || 0, v: +x.amount || 0, back: x.kind === 'refund' || +x.amount < 0, id: String(x.cursor || x.saleId || x.id || x.ts) })).concat(m.events.map((x) => ({ s: x, ev: true, ts: +x.ts || 0, v: 0, id: 'ev' + (x.eventId || x.ts) }))); L.sort((p, q) => q.ts - p.ts);
-    if (F.pay && !m.methods.some((x) => x.id === F.pay)) F.pay = ''; if (F.kind !== 'all' && !L.some((o) => kindOf(o) === F.kind)) F.kind = 'all'; if (sel) sel = L.find((o) => o.id === sel.id) || null;
-    chips(); sift({ grow: had && top && V.length && top !== V[0] }); note();
+    if (asking()) { queued = [m, a, z]; return; }
+    const r = m.rows, key = [lang(), type(), a, z, m.zone].join('|');
+    const s = JSON.stringify([key, r.length, m.events, [...m.refundedOf], m.methods, m.loading, m.failed, m.whole, m.example, m.past]);
+    /* The bridge makes a new array, even for an unchanged book. Totals alone miss tender corrections. */
+    if (sig === s && r.every((x, i) => x === M.rows[i] || JSON.stringify(x) === JSON.stringify(M.rows[i]))) return;
+    cancelAnimationFrame(indexing); indexing = 0;
+    const had = model && model.key === key, top = V[0]; sig = s; M = m; M.from = a; M.to = z; zone = m.zone;
+    M.days = []; for (let d = Dr().businessDay(a), n = 0, f; n < 800 && (f = Dr().dayBounds(d).from) < z; d = Dr().shiftDay(d, 1), n++) M.days.push({ d, f });
+    L = r.map((x) => ({ s: x, ts: +x.ts, v: +x.amount, back: x.kind === 'refund' || +x.amount < 0, id: String(x.cursor || x.saleId || x.id || x.ts) })).concat(m.events.map((x) => ({ s: x, ev: true, ts: +x.ts, v: 0, id: 'ev' + (x.eventId || x.ts) }))); L.sort((p, q) => q.ts - p.ts);
+    model = { key, days: z - a > 9e7, ids: new Map(), sales: new Map(), kinds: {}, views: new Map(), words: new Map(), indexed: 0, cuts: 0 };
+    for (const o of L) {
+      const k = kindOf(o); model.kinds[k] = (model.kinds[k] || 0) + 1;
+      o.group = model.days ? dayOf(o.ts) : Math.floor((o.ts - a) / 36e5); model.ids.set(o.id, o);
+      if (!o.ev) { const id = o.s.saleId ?? o.s.id; if (id != null) model.sales.set(String(id), o); }
+      else if (k === 'cancel' && o.s.kind !== 'restore') model.cuts++;
+    }
+    model.methods = M.methods.filter(m => L.some(o => !o.ev && M.hit(o.s, [m.id])));
+    if (F.pay && !m.methods.some((x) => x.id === F.pay)) F.pay = ''; if (F.kind !== 'all' && !model.kinds[F.kind]) F.kind = 'all';
+    if (sel) sel = model.ids.get(sel.id) || model.sales.get(String(sel.s.saleId ?? sel.s.id)) || null;
+    $('[data-action=past-sales-open]', host).hidden = !m.past;
+    chips(); sift({ grow: had && top && L.length && top.id !== L[0].id, fresh }); note(); fresh = false;
   }
 
   /* ── 2 · what an order says. Worked out when it is about to be seen, once ── */
@@ -60,13 +80,13 @@
   const PAY = (k) => (/cash/.test(k) ? 'cash' : /qr|wallet|tap/.test(k) ? 'qr' : /transfer/.test(k) ? 'bank' : /cheque/.test(k) ? 'cheque' : 'card');
   const flat = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   /* a menu can hold a hundred thousand dishes: their photos are gathered between two pictures */
-  let photos = null;
-  function gather() { photos = new Map(); const mine = photos; let A = []; try { A = window.KiwiMenuStore.items() || []; } catch (_) {} let i = 0; const go = () => { if (mine !== photos) return; const t = performance.now(); while (i < A.length && performance.now() - t < 4) for (let n = 0; n < 200 && i < A.length; n++, i++) { const x = A[i], u = x.photo || x.image || x.img; if (u && typeof u === 'string') mine.set(flat(x.name), u); } if (i < A.length) setTimeout(go, 12); else if (mine.size && on && L.length) { L.forEach((o) => { o.k = ''; }); redraw(); } }; setTimeout(go, 0); }
+  let photos = null, gathering = 0, photoRevision = 0;
+  function gather() { photos = new Map(); const mine = photos; let A = []; try { A = window.KiwiMenuStore.items() || []; } catch (_) {} let i = 0; const go = () => { if (mine !== photos) return; const t = performance.now(); while (i < A.length && performance.now() - t < 4) for (let n = 0; n < 200 && i < A.length; n++, i++) { const x = A[i], u = x.photo || x.image || x.img; if (u && typeof u === 'string') mine.set(flat(x.name), u); } if (i < A.length) gathering = setTimeout(go, 12); else { gathering = 0; photoRevision++; if (mine.size && on && L.length) redraw(); } }; gathering = setTimeout(go, 0); }
   function photo(l) {
     if (l.photo) return 'assets/' + l.photo + '.webp'; if (!photos) gather(); return photos.get(flat(l.name)) || '';
   }
   function look(o) {
-    if (o.k === lang()) return o; o.k = lang(); const s = o.s; o.t = clock(o.ts);
+    if (o.k === lang() && o.rev === photoRevision) return o; o.k = lang(); o.rev = photoRevision; const s = o.s; o.t = clock(o.ts);
     if (o.ev) { const x = M.textOf(s); o.title = x.label; o.sub = [x.refs, x.who].filter(Boolean).join(', '); o.pay = x.cashNote; o.icon = o.s.kind === 'takeout-handover' ? 'done' : 'off'; o.x = x; o.amount = x.orderValue ? num(x.orderValue / 100) : ''; o.lines = s.lines || []; return o; }
     const lines = o.lines = (Array.isArray(s.lines) ? s.lines : []).filter((l) => l && l.name), what = lines.map((l) => (l.qty > 1 ? l.qty + ' ' : '') + l.name).join(', ') || (M.soldWhat && M.soldWhat(String(s.label || ''))) || s.label || '', ch = String(s.channel || ''), way = (M.channels || {})[ch] || (M.methods.find((x) => x.id === 'ch-' + ch) || {}).label || '';
     const tb = food() ? s.table || s.tableNo || (/^(?:table|T)\s?(\w{1,4})$/i.exec(String(s.label || '')) || [])[1] : '', who = M.example ? (s.known ? s.customer : '') : M.clientOf(s);
@@ -78,14 +98,57 @@
   const hay = (o) => { if (o.hk !== lang()) { o.hk = lang(); look(o); o.hs = ' ' + flat([o.title, o.sub, o.pay, o.amount, o.amount.replace(/[^\d,.]/g, ''), o.t, o.s.ref, o.s.label, o.s.staff, o.s.seller, o.s.server, o.who, ...o.lines.map((l) => l.name)].join(' ')) + ' '; } return o.hs; };
 
   /* ── 3 · filters, figures ── */
-  const passes = (o) => (F.kind === 'all' || kindOf(o) === F.kind) && (!F.pay || M.hit(o.s, [F.pay]));
+  /* Index once, in short slices. Only the shortest posting list needs the full phrase check. */
+  function candidates(said, q) {
+    if (!q.length) return L;
+    const end = performance.now() + 4;
+    while (model.indexed < L.length) {
+      const x = L[model.indexed++], seen = new Set();
+      for (const word of hay(x).split(' ')) for (let i = 1; i <= 2 && i <= word.length; i++) {
+        const k = word.slice(0, i); if (seen.has(k)) continue; seen.add(k);
+        let list = model.words.get(k); if (!list) model.words.set(k, list = []); list.push(x);
+      }
+      if (L.length > 1000 && !(model.indexed % 64) && performance.now() >= end) return null;
+    }
+    let source = L; for (const t of q) { const hits = model.words.get(t.slice(0, 2)) || []; if (hits.length < source.length) source = hits; }
+    return source;
+  }
+  function filter(source, said, q) {
+    const methods = F.pay ? [F.pay] : [], exact = [], matches = [];
+    for (const x of source) {
+      if (F.kind !== 'all' && kindOf(x) !== F.kind || F.pay && (x.ev || !M.hit(x.s, methods))) continue;
+      if (!q.length) matches.push(x);
+      else if (x.hs.includes(' ' + said + ' ') || x.hs.includes(' ' + said + ',')) exact.push(x);
+      else if (!exact.length && q.every(t => x.hs.includes(' ' + t))) matches.push(x);
+    }
+    const rows = exact.length ? exact : matches, groups = [], where = new Map(), money = [], points = []; let head;
+    for (const x of rows) {
+      if (!head || x.group !== head.h) groups.push(head = { h: x.group, n: 0, cents: 0, c: 0, days: model.days, L: [] });
+      where.set(x, { g: head, i: head.L.length }); head.L.push(x);
+      if (x.ev) { if (kindOf(x) === 'cancel' && x.s.kind !== 'restore') head.c++; continue; }
+      const cents = Math.round(M.amountOf(x.s, methods) * 100); money.push(x.s); head.n += x.back ? 0 : 1; head.cents += cents;
+      if (!model.days && cents) points.push({ o: x, v: cents / 100 });
+    }
+    for (const g of groups) g.v = g.cents / 100;
+    return { rows, groups, where, points: points.reverse(), sums: M.sums(money, methods) };
+  }
   function sift(o = {}) {
-    const said = flat(F.q).trim(), q = said.split(/\s+/).filter(Boolean); V = L.filter(passes); /* the words as they were typed, side by side; else each one at the start of a word */
-    if (q.length) { const e = V.filter((x) => hay(x).includes(' ' + said + ' ') || hay(x).includes(' ' + said + ',')); V = e.length ? e : V.filter((x) => q.every((t) => hay(x).includes(' ' + t))); } L.forEach((x) => { x.on = false; }); V.forEach((x) => { x.on = true; });
-    figures(q); lay(o); ribbon.aim(o); if (sel && !sel.on) sel = null; if (!sel && V.length && wide()) sel = V[0]; mark(); ticket(sel, { quiet: !o.pick });
+    cancelAnimationFrame(indexing); indexing = 0;
+    const said = flat(F.q).trim(), q = said.split(/\s+/).filter(Boolean), key = [F.kind, F.pay, said].join('|');
+    let next = model.views.get(key);
+    if (!next) {
+      const source = candidates(said, q);
+      if (!source) { indexing = requestAnimationFrame(() => sift(o)); return; }
+      next = filter(source, said, q); model.views.set(key, next);
+      if (model.views.size > 6) model.views.delete(model.views.keys().next().value);
+    }
+    if (next === view) return;
+    if (run) run.progress(1); view = next; V = view.rows;
+    if (sel && !view.where.has(sel)) sel = null; if (!sel && V.length && wide()) sel = V[0];
+    figures(q); lay(o); ribbon.aim(o); mark(); if (wide() || modal) ticket(sel, { quiet: !o.pick });
   }
   function figures(q) {
-    const money = L.filter((x) => !x.ev && (!F.pay || M.hit(x.s, [F.pay])) && (!q.length || x.on)).map((x) => x.s), t = M.sums(money, F.pay ? [F.pay] : []), cut = L.filter((x) => kindOf(x) === 'cancel' && x.s.kind !== 'restore').length, A = [];
+    const t = view.sums, cut = model.cuts, A = [];
     A.push([w(t.returned ? 'net' : 'in'), num(t.total), unit()], [w(food() ? 'n' : 'ns'), num(t.count)]); /* no order, no average */ if (t.count) A.push([w('avg'), num(t.collected / t.count, 0), unit()]); if (t.returned) A.push([w('back'), num(t.returned), unit(), 'dn']); if (t.receivable) A.push([w('due'), num(t.receivable), unit()]); if (cut) A.push([w('cut'), num(cut)]);
     const W0 = el.figs.clientWidth || 600; el.figs.style.setProperty('--fs', Math.max(30, Math.min(54, (W0 - A.length * 52 - (A.length - 1) * 44) / (A.reduce((k, x) => k + x[1].length, 0) * .53))).toFixed(1) + 'px');
     const n = el.figs.children.length; if (n !== A.length || el.figs.dataset.l !== lang()) { el.figs.dataset.l = lang(); el.figs.innerHTML = A.map((x) => `<div class="${x[3] || ''}"><span></span><p><b></b><i></i></p></div>`).join(''); }
@@ -94,7 +157,7 @@
     if (x0) D.map((d) => d.offsetLeft).forEach((x, i) => { if (Math.abs(x - x0[i]) > 1) D[i].animate([{ translate: x0[i] - x + 'px 0' }, { translate: '0 0' }], { duration: 560, easing: 'cubic-bezier(.16,1,.3,1)' }); });
   }
   function chips() {
-    const n = {}; L.forEach((o) => { const k = kindOf(o); n[k] = (n[k] || 0) + 1; }); const many = M.methods.filter((m) => L.some((o) => !o.ev && M.hit(o.s, [m.id]))), list = [['', w('all')], ...(many.length > 1 || F.pay ? many.map((m) => [m.id, m.label]) : [])], kinds = ['refund', 'cancel', 'handover'].filter((k) => n[k]);
+    const n = model.kinds, many = model.methods, list = [['', w('all')], ...(many.length > 1 || F.pay ? many.map((m) => [m.id, m.label]) : [])], kinds = ['refund', 'cancel', 'handover'].filter((k) => n[k]);
     const s = lang() + JSON.stringify(list) + kinds.map((k) => k + n[k]); if (el.chips._s !== s) { el.chips._s = s; el.chips.innerHTML = list.map(([id, t]) => `<button type="button" data-pay="${esc(id)}">${esc(t)}</button>`).join('') + (kinds.length ? '<i></i>' : '') + kinds.map((k) => `<button type="button" data-kind="${k}">${esc(w(k))}<b>${n[k]}</b></button>`).join(''); }
     el.chips.style.display = list.length + kinds.length > 1 ? '' : 'none'; /* « all » alone is not a choice */ $$('button', el.chips).forEach((b) => b.setAttribute('aria-pressed', b.dataset.kind ? F.kind === b.dataset.kind : F.kind === 'all' && F.pay === b.dataset.pay)); const r = K().getDateRange(); $$('[data-r]', el.per).forEach((b) => { const y = b.dataset.r === r || b.dataset.r === 'personnalise' && !$(`[data-r="${r}"]`, el.per); b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); }); $('[data-r=personnalise]', el.per).textContent = r === 'personnalise' ? (($('[data-dr-label]') || {}).textContent || w('cal')).replace(new RegExp('\\s' + new Date().getFullYear() + '$'), '') : w('cal'); host.dispatchEvent(new Event('kw:drawn', { bubbles: true }));
   }
@@ -104,8 +167,9 @@
   const RH = 76, HH = 72, GAP = 26, CHEV = 'M480-345 240-585l56-56 184 184 184-184 56 56-240 240Z'; let T = [], pool = new Map(), who = new WeakMap(), opened = new Set(), reach = '', tall = 0, keep = false, cur = null, run = null, busy = false;
   const listed = () => !!F.q.trim() || F.kind !== 'all', topOf = () => el.list.getBoundingClientRect().top - sc.getBoundingClientRect().top, under = (x) => x.L.length * RH + GAP;
   function lay(o = {}) {
-    const days = M.to - M.from > 9e7, key = (x) => days ? dayOf(x.ts) : Math.floor((x.ts - M.from) / 36e5), was = T[0] && T[0].h, now = days + '|' + M.from; if (run) run.progress(1); if (reach !== now) { reach = now; opened.clear(); } T = []; let head;
-    V.forEach((x) => { const k = key(x); if (!head || k !== head.h) T.push(head = { h: k, n: 0, v: 0, c: 0, days, L: [], open: listed() || opened.has(k) }); if (!x.ev) { head.n += x.back ? 0 : 1; head.v += x.v; } else if (kindOf(x) === 'cancel' && x.s.kind !== 'restore') head.c++; x.g = head; x.i = head.L.length; head.L.push(x); });
+    const days = model.days, was = T[0] && T[0].h, now = days + '|' + M.from;
+    if (reach !== now) { reach = now; opened.clear(); }
+    T = view.groups; for (const x of T) x.open = listed() || opened.has(x.h);
     if (cur) cur = cur.L ? T.find((q) => q.h === cur.h) || null : sel; keep = false; place(); pool.forEach((p) => p.n.remove()); pool.clear(); el.list.classList.toggle('dy', days); el.void.hidden = V.length > 0; if (!V.length) el.void.innerHTML = `<b>${esc(w(L.length ? 'none' : 'free'))}</b><span>${esc(w(L.length ? 'noneS' : 'freeS'))}</span>${L.length ? `<button type="button" class="ns-l" data-clear><span>${esc(w('clear'))}</span></button>` : ''}`; see();
     if (o.grow && !calm.matches && g() && T[0]) { const p = pool.get(T[0]); if (T[0].h !== was) g().from(el.list, { y: -HH, duration: .8, ease: 'elastic.out(1,.85)', clearProps: 'transform' }); else if (p && T[0].open) { g().from(p.b, { y: -RH, duration: .8, ease: 'elastic.out(1,.85)', clearProps: 'transform' }); const f = p.r.get(0); if (f) g().from(f.firstElementChild, { opacity: 0, scale: .94, duration: .5, ease: 'expo.out', clearProps: 'all' }); } else if (p) g().from($$('.op-n,.op-v', p.n), { y: 12, opacity: 0, duration: .6, ease: 'expo.out', clearProps: 'all' }); }
   }
@@ -132,11 +196,11 @@
     if (run) run.progress(1); if (x.open === to) return; const p = pool.get(x), h = sc.clientHeight, full = under(x), still = !p || !g() || calm.matches || k.still; let s = 0;
     if (!to) { s = Math.max(0, -topOf() - x.y); keep = true; if (s) sc.scrollTop -= s; } x.open = to; if (!listed()) opened[to ? 'add' : 'delete'](x.h); place(); const X = topOf() + x.y + HH; if (p) { p.h.setAttribute('aria-expanded', to); p.n.classList.toggle('on', to); }
     const end = () => { run = null; busy = false; pool.forEach((q) => { q.n.style.transform = q.n.style.clipPath = ''; q.n.classList.remove('fo', 'fc'); }); if (p) { p.b.style.transform = ''; if (!x.open) { p.r.forEach((n) => n.remove()); p.r.clear(); } } see(); };
-    const s0 = sc.scrollTop, o = k.go, at = o ? X + o.i * RH : 0; let add = !to ? 0 : o ? (at < 90 || at > h - 130 ? Math.max(0, at - h * .4) : 0) : Math.max(0, X + Math.min(full, RH * 3.4) - h); add = Math.min(add, Math.max(0, sc.scrollHeight - h - s0));
+    const s0 = sc.scrollTop, o = k.go, at = o ? X + view.where.get(o).i * RH : 0; let add = !to ? 0 : o ? (at < 90 || at > h - 130 ? Math.max(0, at - h * .4) : 0) : Math.max(0, X + Math.min(full, RH * 3.4) - h); add = Math.min(add, Math.max(0, sc.scrollHeight - h - s0));
     if (still) { end(); if (add) sc.scrollTop = s0 + add; return; } const D = Math.max(0, Math.min(to ? full : full - s, h + 40 + add - X)), box = to ? full : 0; busy = true; see();
     const next = [...pool].filter(([q]) => q.y > x.y).map(([, q]) => q.n), c = { v: to ? 0 : D, p: 0 }; p.n.classList.add(to ? 'fo' : 'fc'); let hand = false; const free = () => { hand = true; }; sc.addEventListener('wheel', free, { once: true, passive: true });
     const draw = () => { const y = c.v - box; p.n.style.clipPath = `inset(0 -24px ${-y}px -24px)`; next.forEach((n) => { n.style.transform = `translateY(${y}px)`; }); if (!to) p.b.style.transform = `translateY(${-s + (c.v - D) * .3}px)`; if (add && !hand) sc.scrollTop = s0 + add * c.p; }; draw();
-    if (to) { const R = [...p.r].filter(([i]) => X + i * RH < h + add).map(([, n]) => n), pk = $$('.op-pk img', p.n), fly = new Map(p.s.map((q, i) => [p.r.get(q.i), pk[i]]).filter(([n, i]) => n && i && i.offsetWidth)); R.forEach((n, i) => { const im = fly.get(n), ic = $('.ns-ic', n), d = Math.min(.16, i * .018); if (im && ic) { const f = im.getBoundingClientRect(), t = ic.getBoundingClientRect(); g().fromTo(ic, { x: f.x + f.width / 2 - t.x - t.width / 2, y: f.y + f.height / 2 - t.y - t.height / 2, scale: f.width / t.width }, { x: 0, y: 0, scale: 1, duration: .56, delay: d * .5, ease: 'power3.out', clearProps: 'transform' }); } g().fromTo([...n.firstElementChild.children].filter((e) => e !== ic || !im), { y: -26, opacity: 0 }, { y: 0, opacity: 1, duration: .5, delay: (im ? .2 : .05) + d, ease: 'power3.out', clearProps: 'transform,opacity' }); }); }
+    if (to) { const R = [...p.r].filter(([i]) => X + i * RH < h + add).map(([, n]) => n), pk = $$('.op-pk img', p.n), fly = new Map(p.s.map((q, i) => [p.r.get(view.where.get(q).i), pk[i]]).filter(([n, i]) => n && i && i.offsetWidth)); R.forEach((n, i) => { const im = fly.get(n), ic = $('.ns-ic', n), d = Math.min(.16, i * .018); if (im && ic) { const f = im.getBoundingClientRect(), t = ic.getBoundingClientRect(); g().fromTo(ic, { x: f.x + f.width / 2 - t.x - t.width / 2, y: f.y + f.height / 2 - t.y - t.height / 2, scale: f.width / t.width }, { x: 0, y: 0, scale: 1, duration: .56, delay: d * .5, ease: 'power3.out', clearProps: 'transform' }); } g().fromTo([...n.firstElementChild.children].filter((e) => e !== ic || !im), { y: -26, opacity: 0 }, { y: 0, opacity: 1, duration: .5, delay: (im ? .2 : .05) + d, ease: 'power3.out', clearProps: 'transform,opacity' }); }); }
     run = g().to(c, { v: to ? D : 0, p: 1, duration: to ? .6 : .46, ease: 'power3.out', onUpdate: draw, onComplete: () => { sc.removeEventListener('wheel', free); end(); } });
   }
   function line(n, x) { look(x); n.setAttribute('aria-selected', x === sel); n.classList.toggle('is', x === sel); n.innerHTML = `<div><i class="ns-ic">${x.pic ? `<img src="${esc(x.pic)}" alt="" loading="lazy" decoding="async">` : icon(x.icon)}</i><span class="ns-m"><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span><span class="ns-e"><b class="${x.v < 0 || x.done ? 'dn' : x.ev ? 'mute' : ''}">${x.amount ? fig(x.amount) + `<em>${esc(unit())}</em>` : ''}</b><small><time>${fig(x.t)}</time>${esc(x.ev ? '' : x.pay)}</small></span></div>`; }
@@ -144,40 +208,92 @@
   function mark() { pool.forEach((p, x) => { p.h.classList.toggle('at', cur === x); if (cur === x) el.list.setAttribute('aria-activedescendant', p.h.id); p.r.forEach((n, i) => { const o = x.L[i], y = o === sel; if (n.classList.contains('is') !== y) { n.classList.toggle('is', y); n.setAttribute('aria-selected', y); } if (o === cur) el.list.setAttribute('aria-activedescendant', n.id); }); }); }
   /* what one looks for is brought into view: its hour opens, in view if it is there, at once if it is far */
   function reveal(o, smooth) {
-    const x = o && (o.L ? o : o.g); if (!x) return; if (o !== x && !x.open) { const y = topOf() + x.y; if (smooth && y > -HH && y < sc.clientHeight - HH) { fold(x, true, { go: o }); return; } fold(x, true, { still: true }); }
-    const top = topOf() + sc.scrollTop + x.y + (o === x ? 0 : HH + o.i * RH), h = sc.clientHeight; if (top < sc.scrollTop + (o === x ? 20 : 90) || top > sc.scrollTop + h - 130) sc.scrollTo({ top: Math.max(0, top - h * .4), behavior: smooth && !calm.matches ? 'smooth' : 'auto' });
+    const x = o && (o.L ? o : view.where.get(o)?.g); if (!x) return; if (o !== x && !x.open) { const y = topOf() + x.y; if (smooth && y > -HH && y < sc.clientHeight - HH) { fold(x, true, { go: o }); return; } fold(x, true, { still: true }); }
+    const top = topOf() + sc.scrollTop + x.y + (o === x ? 0 : HH + view.where.get(o).i * RH), h = sc.clientHeight; if (top < sc.scrollTop + (o === x ? 20 : 90) || top > sc.scrollTop + h - 130) sc.scrollTo({ top: Math.max(0, top - h * .4), behavior: smooth && !calm.matches ? 'smooth' : 'auto' });
   }
 
   /* ── 5 · the ribbon ── */
   const ribbon = (() => {
-    let c, x, B = [], rush = 1, days = false, A = 0, Z = 1, hot = null, lit = null, raf = 0, ink = {}, size = [0, 0, 1], max = 1, last = 0;
+    let c, x, B = [], rush, days, A, Z, hot, lit, raf = 0, ink = {}, size = [0, 0, 1], last, resize, theme, down = false, hits = [];
     const colours = () => { const s = getComputedStyle(host); ink = { fg: s.getPropertyValue('--sh-fg').trim(), ac: s.getPropertyValue('--ac').trim(), no: s.getPropertyValue('--sh-neg').trim(), sep: s.getPropertyValue('--sh-sep').trim(), dim: s.getPropertyValue('--sh-fg2').trim() }; };
-    function fit() { const r = c.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1); if (!r.width) return; size = [r.width, r.height, k]; c.width = Math.round(r.width * k); c.height = Math.round(r.height * k); }
+    function fit() {
+      const r = c.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1);
+      if (!r.width || size[0] === r.width && size[1] === r.height && size[2] === k) return false;
+      size = [r.width, r.height, k]; c.width = Math.round(r.width * k); c.height = Math.round(r.height * k); return true;
+    }
+    const position = t => ((t - M.from) / 36e5 + 5 - A) / (Z - A);
+    const pixel = p => Math.min(Math.ceil(size[0]) - 1, Math.floor(p * size[0]));
+    /* Keep the silhouette of overlapping strokes. Hit testing still sees every receipt. */
+    function columns(list) {
+      const bars = new Map();
+      for (const b of list) {
+        b.p = position(b.o.ts); b.id = pixel(b.p);
+        if (!bars.has(b.id) || Math.abs(b.v) > Math.abs(bars.get(b.id).v)) bars.set(b.id, b);
+      }
+      return bars;
+    }
+    function strokes() {
+      if (!model.base) {
+        A = 7; Z = 24; rush = 4; const count = {}; model.base = [];
+        for (let i = L.length - 1; i >= 0; i--) {
+          const o = L[i]; if (o.ev || !o.v) continue;
+          const h = (o.ts - M.from) / 36e5 + 5, k = Math.floor(h);
+          A = Math.min(A, k); Z = Math.max(Z, Math.ceil(h)); count[k] = (count[k] || 0) + 1; rush = Math.max(rush, count[k]);
+          model.base.push({ o, v: o.v });
+        }
+      }
+      const width = size[0];
+      if (model.width !== width) { model.width = width; model.bars = columns(model.base); }
+      if (view.width !== width) { view.width = width; view.bars = columns(view.points); }
+      hits = view.points;
+      return [...model.bars].map(([id, b]) => ({ ...(view.bars.get(id) || b), on: view.bars.has(id) }));
+    }
     function aim(o = {}) {
-      days = M.to - M.from > 9e7; if (o.fresh || o.replay) B = []; const old = new Map(B.map((b) => [b.id, b]));
-      if (days) { const by = new Map(), end = Date.now(); M.days.forEach((x2) => { if (x2.f < end) by.set(x2.d, { id: x2.d, v: 0, n: 0 }); }); V.forEach((o2) => { const b = !o2.ev && by.get(dayOf(o2.ts)); if (b) { b.v += o2.v; b.n += o2.back ? 0 : 1; b.o = b.o || o2; } }); const l = [...by.values()]; max = Math.max(1, ...l.map((b) => b.v)); B = l.map((b, i) => ({ ...b, p: (i + .5) / l.length, on: true, h: Math.max(0, b.v / max), c: (old.get(b.id) || { c: 0 }).c, s: 0, d: i / l.length })); }
-      else { const m = L.filter((o2) => !o2.ev && o2.v); let a = 7, z = 24; const R = (t) => (t - M.from) / 36e5 + 5; m.forEach((o2) => { const h = R(o2.ts); a = Math.min(a, Math.floor(h)); z = Math.max(z, Math.ceil(h)); }); A = a; Z = Math.max(z, a + 12); max = Math.max(1, ...m.map((o2) => Math.abs(o2.v))); B = m.map((o2) => { const p = (R(o2.ts) - A) / (Z - A), w0 = old.get(o2.id); return { id: o2.id, o: o2, p, on: o2.on, h: Math.max(.05, Math.sqrt(Math.abs(o2.v) / max)), c: w0 ? w0.c : 0, s: w0 ? w0.s : 0, a: w0 ? w0.a : 1, d: p }; }).sort((p, q) => p.p - q.p); const by = {}; B.forEach((b) => { const h = Math.floor(b.p * (Z - A)); by[h] = (by[h] || 0) + 1; }); rush = Math.max(4, ...Object.values(by)); }
-      last = performance.now(); aim.t = o.fresh || o.replay ? last : 0; if (calm.matches) B.forEach((b) => { b.c = b.h; b.a = b.on ? 1 : .13; }); hours(); kick();
+      days = model.days; lit = hot = null; el.tip.hidden = true;
+      const old = new Map(o.fresh ? [] : B.map(b => [b.id, b]));
+      if (days) {
+        const by = new Map(T.map(x => [x.h, x.v])), now = Date.now();
+        B = M.days.filter(x => x.f < now).map(x => ({ id: x.d, v: by.get(x.d) ?? 0, on: true }));
+        B.forEach((b, i) => { b.p = (i + .5) / B.length; }); hits = B;
+      } else B = strokes();
+      const max = B.reduce((n, b) => Math.max(n, Math.abs(b.v)), 1);
+      B.forEach((b, i) => {
+        const was = old.get(b.id); b.h = days ? Math.abs(b.v) / max : Math.max(.05, Math.sqrt(Math.abs(b.v) / max));
+        b.c = was ? was.c : 0; b.s = was ? was.s : 0; b.a = was ? was.a : 1; b.d = days ? i / B.length : b.p;
+      });
+      last = performance.now(); aim.t = o.fresh && !calm.matches ? last : 0; hours(); kick();
     }
     function hours() { const n = days ? B.length : Z - A, st = days ? Math.ceil(n / (size[0] < 480 ? 5 : 8)) : size[0] < 480 ? 4 : 2; let h = ''; for (let i = 0; i < n; i += st) h += `<span style="inset-inline-start:${((i + (days ? .5 : 0)) / n * 100).toFixed(3)}%">${esc(days ? fmt({ day: 'numeric', month: n > 8 ? 'short' : undefined, weekday: n > 8 ? undefined : 'short' }).format(Dr().dayBounds(B[i].id).from + 432e5) : `${String((A + i) % 24).padStart(2, '0')}${lang() === 'fr' ? ' h' : ':00'}`)}</span>`; el.hrs.innerHTML = h; el.hrs.classList.toggle('mid', days); }
-    const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
+    const alpha = b => !b.on ? .13 : lit && (days ? b.id : b.o.group) !== lit.h ? .2 : 1;
+    const kick = () => {
+      if (!on) return;
+      if (calm.matches) { cancelAnimationFrame(raf); raf = 0; B.forEach(b => { b.c = b.h; b.a = alpha(b); b.s = 0; }); paint(); }
+      else if (!raf) raf = requestAnimationFrame(step);
+    };
     function step(t) {
-      raf = 0; const dt = Math.min(.034, (t - last) / 1000 || .016); last = t; let live = false; B.forEach((b) => { const wait = aim.t && t - aim.t < b.d * 620, to = wait ? 0 : b.h * (b === hot ? 1.12 : 1), a = !b.on ? .13 : lit && (days ? b.id !== lit.h : b.o.g !== lit) ? .2 : 1; if (b.a == null) b.a = 1; b.s += ((to - b.c) * 190 - b.s * 19) * dt; b.c += b.s * dt; b.a += (a - b.a) * Math.min(1, dt * 12); if (wait || Math.abs(to - b.c) > .002 || Math.abs(b.s) > .01 || Math.abs(a - b.a) > .01) live = true; }); paint(); if (live) kick();
+      raf = 0; if (!on) return; if (calm.matches) return kick(); const dt = Math.min(.034, (t - last) / 1000 || .016); last = t; let live = false; B.forEach((b) => { const wait = aim.t && t - aim.t < b.d * 620, to = wait ? 0 : b.h * (hot && b.id === hot.id ? 1.12 : 1), a = alpha(b); b.s += ((to - b.c) * 190 - b.s * 19) * dt; b.c += b.s * dt; b.a += (a - b.a) * Math.min(1, dt * 12); if (wait || Math.abs(to - b.c) > .002 || Math.abs(b.s) > .01 || Math.abs(a - b.a) > .01) live = true; }); paint(); if (live) kick();
     }
     function paint() {
       const [W0, H0, k] = size; if (!W0) return; x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W0, H0); const rtl = root.dir === 'rtl', n = B.length || 1, bw = days ? Math.min(64, W0 / n * .7) : Math.max(1, Math.min(7, W0 / (Z - A) / rush * .46)), base = H0 - 2, room = H0 - 14; x.fillStyle = ink.sep; x.fillRect(0, base, W0, 1.5);
-      const cur = days ? null : sel && sel.id; B.forEach((b) => { const h = Math.max(b.on ? 2 : 1, b.c * room), px = (rtl ? 1 - b.p : b.p) * W0, me = b === hot || b.id === cur; x.globalAlpha = Math.max(0, Math.min(1, b.a)); x.fillStyle = me ? ink.ac : !days && b.o.back ? ink.no : ink.fg; const q = me && !days ? bw + 2.5 : bw, rr = days ? [Math.min(14, q / 3), Math.min(14, q / 3), 0, 0] : [q / 2, q / 2, 0, 0]; x.beginPath(); x.roundRect(px - q / 2, base - h, q, h, rr); x.fill(); }); x.globalAlpha = 1;
+      const cur = days || !sel ? null : pixel(position(sel.ts)); B.forEach((b) => { const h = Math.max(b.on ? 2 : 1, b.c * room), px = (rtl ? 1 - b.p : b.p) * W0, me = hot && b.id === hot.id || b.id === cur; x.globalAlpha = Math.max(0, Math.min(1, b.a)); x.fillStyle = me ? ink.ac : b.v < 0 ? ink.no : ink.fg; const q = me && !days ? bw + 2.5 : bw, rr = days ? [Math.min(14, q / 3), Math.min(14, q / 3), 0, 0] : [q / 2, q / 2, 0, 0]; x.beginPath(); if (x.roundRect) x.roundRect(px - q / 2, base - h, q, h, rr); else x.rect(px - q / 2, base - h, q, h); x.fill(); }); x.globalAlpha = 1;
     }
-    function near(cx) { const r = c.getBoundingClientRect(), q = (root.dir === 'rtl' ? r.right - cx : cx - r.left) / r.width; let best = null, d = 9; B.forEach((b) => { if (b.on && (days || b.o.on)) { const e = Math.abs(b.p - q); if (e < d) { d = e; best = b; } } }); return best; }
-    function point(b) { if (b === hot) return; hot = b; kick(); if (!b) { el.tip.hidden = true; return; } el.tip.hidden = false; el.tip.innerHTML = days ? `<b>${esc(dayText(b.id))}</b>${fig(num(b.v) + ' ' + unit())}` : `<b>${fig(clock(b.o.ts))}</b>${fig(look(b.o).amount + ' ' + unit())}`; const r = c.getBoundingClientRect(), p = root.dir === 'rtl' ? 1 - b.p : b.p, half = el.tip.offsetWidth / 2; el.tip.style.transform = `translateX(${Math.max(0, Math.min(r.width - half * 2, p * r.width - half))}px)`; if (!days && wide()) ticket(b.o, { scrub: true }); }
+    function near(cx) {
+      const r = c.getBoundingClientRect(), p = (root.dir === 'rtl' ? r.right - cx : cx - r.left) / r.width;
+      let a = 0, z = hits.length;
+      while (a < z) { const i = (a + z) >> 1; if (hits[i].p < p) a = i + 1; else z = i; }
+      return a && (!hits[a] || p - hits[a - 1].p <= hits[a].p - p) ? hits[a - 1] : hits[a] || null;
+    }
+    function point(b) { if (!on || b === hot || asking()) return; hot = b; kick(); if (!b) { el.tip.hidden = true; return; } el.tip.hidden = false; el.tip.innerHTML = days ? `<b>${esc(dayText(b.id))}</b>${fig(num(b.v) + ' ' + unit())}` : `<b>${fig(clock(b.o.ts))}</b>${fig(cash(Math.round(b.v * 100)) + ' ' + unit())}`; const r = c.getBoundingClientRect(), p = root.dir === 'rtl' ? 1 - b.p : b.p, half = el.tip.offsetWidth / 2; el.tip.style.transform = `translateX(${Math.max(0, Math.min(r.width - half * 2, p * r.width - half))}px)`; if (!days && wide()) ticket(b.o, { scrub: true }); }
     function wire() {
-      c = el.cv; x = c.getContext('2d'); colours(); let down = false; c.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || down) point(near(e.clientX)); }); c.addEventListener('pointerdown', (e) => { down = true; try { c.setPointerCapture(e.pointerId); } catch (_) {} point(near(e.clientX)); });
-      const leave = () => { down = false; if (hot) { point(null); if (!days) ticket(sel, { scrub: true }); } }; c.addEventListener('pointerup', () => { const b = hot; down = false; if (!b) return; if (days) { const x = T.find((q) => q.h === b.id); if (x) { reveal(x, true); fold(x, true); } } else choose(b.o, { from: 'ribbon' }); if (matchMedia('(hover:none)').matches) leave(); }); c.addEventListener('pointerleave', leave); c.addEventListener('pointercancel', leave);
-      new ResizeObserver(() => { fit(); if (M) { hours(); paint(); } }).observe(c); new MutationObserver(() => { colours(); if (M) paint(); }).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-sc'] });
+      c = el.cv; x = c.getContext('2d'); c.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || down) point(near(e.clientX)); }); c.addEventListener('pointerdown', (e) => { down = true; try { c.setPointerCapture(e.pointerId); } catch (_) {} point(near(e.clientX)); });
+      const leave = () => { down = false; if (hot) { point(null); if (!days && wide()) ticket(sel, { scrub: true }); } }; c.addEventListener('pointerup', () => { const b = hot; down = false; if (!b) return; if (days) { const x = T.find((q) => q.h === b.id); if (x) { reveal(x, true); fold(x, true); } } else choose(b.o, { from: 'ribbon' }); if (matchMedia('(hover:none)').matches) leave(); }); c.addEventListener('pointerleave', leave); c.addEventListener('pointercancel', leave);
+      resize = new ResizeObserver(() => { if (on && fit() && view) aim(); });
+      theme = new MutationObserver(() => { if (on && view) { colours(); paint(); } });
     }
-    /* one hour alone keeps its ink, the others step back */
-    function band(x) { if (lit === x) return; lit = x; last = performance.now(); if (calm.matches) B.forEach((b) => { b.a = !b.on ? .13 : lit && (days ? b.id !== lit.h : b.o.g !== lit) ? .2 : 1; }); kick(); }
-    return { wire, aim, band, paint: () => { fit(); colours(); paint(); }, kick };
+    function start() { fit(); colours(); resize.observe(c); theme.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-sc'] }); }
+    function stop() { resize.disconnect(); theme.disconnect(); cancelAnimationFrame(raf); raf = 0; B = []; hits = []; down = false; hot = lit = null; el.tip.hidden = true; }
+    function band(x) { if (!on || lit === x) return; lit = x; last = performance.now(); kick(); }
+    return { wire, start, stop, aim, band, kick };
   })();
 
   /* ── 6 · the ticket ── */
@@ -200,27 +316,74 @@
   }
   /* a reason written by a person is shown as written; a code of the program is said in words, or not at all */
   const why = (r) => { const t = String(r || '').trim(); return t === 'dashboard-cancel' ? w('desk') : /^[a-z]+(?:[-_][a-z]+)*$/.test(t) && !/\s/.test(t) ? '' : t; };
-  let shown = null;
+  let shown = null, modal = false, opener = null, confirming = 0, resetDrag;
   function ticket(o, k = {}) {
-    if (o === shown && !k.force) return; const was = shown; shown = o; const p = el.paper; if (!o) { el.t.classList.toggle('none', true); if (!wide()) drop(); return; } el.t.classList.remove('none');
+    if (asking() || o === shown && !k.force) return; const was = shown; shown = o; const p = el.paper; if (!o) { el.t.classList.toggle('none', true); if (!wide()) drop(); return; } el.t.classList.remove('none');
     if (k.scrub || k.quiet && was || calm.matches || !g() || !wide()) { g() && g().killTweensOf(p); p.style.transform = ''; p.innerHTML = paper(o); return; }
     /* the last one falls, the next one prints */
     if (was) { const q = p.cloneNode(true); q.classList.add('off'); q.inert = true; p.after(q); g().to(q, { yPercent: 108, rotation: root.dir === 'rtl' ? -3 : 3, opacity: 0, duration: .5, ease: 'power2.in', onComplete: () => q.remove() }); } p.innerHTML = paper(o); g().killTweensOf(p); g().fromTo(p, { yPercent: -103 }, { yPercent: 0, duration: .85, ease: 'expo.out', clearProps: 'transform' }); g().fromTo($$('li,.op-fx>div,nav button', p), { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: .5, stagger: .022, delay: .12, ease: 'expo.out', clearProps: 'transform,opacity' });
   }
-  function choose(o, k = {}) { if (!o) return; sel = cur = o; mark(); ribbon.kick(); if (k.from === 'ribbon' || k.go) reveal(o, true); if (wide()) ticket(o); else lift(o); }
+  function choose(o, k = {}) { if (!on || !o || asking() || !view.where.has(o)) return; cancelChoice(); sel = cur = o; mark(); ribbon.kick(); if (k.from === 'ribbon' || k.go) reveal(o, true); if (wide()) ticket(o); else lift(o); }
   /* on a phone it rises from the bottom and follows the finger down */
-  function lift(o) { shown = null; el.t.classList.remove('none'); el.paper.innerHTML = paper(o); shown = o; el.t.classList.add('up'); root.classList.add('sk-lift'); el.t.setAttribute('aria-modal', 'true'); el.veil.hidden = false; if (g() && !calm.matches) { g().killTweensOf([el.t, el.veil]); g().fromTo(el.t, { yPercent: 104 }, { yPercent: 0, y: 0, duration: .62, ease: 'expo.out' }); g().fromTo(el.veil, { opacity: 0 }, { opacity: 1, duration: .3 }); } setTimeout(() => $('.op-x', el.t).focus({ preventScroll: true }), 60); }
-  function drop() { if (!el.t.classList.contains('up')) return; root.classList.remove('sk-lift'); const end = () => { el.t.classList.remove('up'); el.veil.hidden = true; el.t.removeAttribute('aria-modal'); if (g()) g().set(el.t, { clearProps: 'transform' }); }; shown = null; if (!g() || calm.matches) end(); else { g().to(el.veil, { opacity: 0, duration: .25 }); g().to(el.t, { yPercent: 104, duration: .34, ease: 'power3.in', onComplete: end }); } const n = $('.op-row.is', el.list); if (n) el.list.focus({ preventScroll: true }); }
-  function drag() { let y0 = 0, d = 0, t0 = 0, live = false; const grip = $('.op-grip', el.t); grip.addEventListener('pointerdown', (e) => { if (!el.t.classList.contains('up')) return; live = true; y0 = e.clientY; t0 = e.timeStamp; d = 0; grip.setPointerCapture(e.pointerId); }); grip.addEventListener('pointermove', (e) => { if (!live) return; d = Math.max(-14, e.clientY - y0); g().set(el.t, { y: d }); }); const up = (e) => { if (!live) return; live = false; if (d > 120 || d > 24 && d / Math.max(1, e.timeStamp - t0) > .55) drop(); else g().to(el.t, { y: 0, duration: .5, ease: 'elastic.out(1,.8)' }); }; grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up); }
+  function contain(e) {
+    if (!modal || document.querySelector('dialog[open]')) return;
+    if (e.type === 'focusin') { if (!el.t.contains(e.target)) $('.op-x', el.t).focus({ preventScroll: true }); return; }
+    if (e.key !== 'Tab') return;
+    const buttons = $$('button:not([disabled]):not([tabindex="-1"])', el.t).filter(b => !b.hidden && !b.closest('[inert]') && !b.classList.contains('op-grip'));
+    const first = buttons[0], last = buttons[buttons.length - 1];
+    if (first && (e.shiftKey ? document.activeElement === first : document.activeElement === last)) { e.preventDefault(); (e.shiftKey ? last : first).focus({ preventScroll: true }); }
+  }
+  function lift(o) {
+    if (!modal) opener = document.activeElement; modal = true;
+    el.t.classList.remove('none'); el.paper.innerHTML = paper(o); shown = o; el.t.classList.add('up'); root.classList.add('sk-lift'); el.t.setAttribute('aria-modal', 'true'); el.veil.hidden = false;
+    document.addEventListener('keydown', contain, true); document.addEventListener('focusin', contain, true);
+    if (g() && !calm.matches) { g().killTweensOf([el.t, el.veil]); g().fromTo(el.t, { yPercent: 104 }, { yPercent: 0, y: 0, duration: .62, ease: 'expo.out' }); g().fromTo(el.veil, { opacity: 0 }, { opacity: 1, duration: .3 }); }
+    $('.op-x', el.t).focus({ preventScroll: true });
+  }
+  function drop(now = false) {
+    const active = modal; if (!active && !now) return;
+    modal = false; resetDrag(); document.removeEventListener('keydown', contain, true); document.removeEventListener('focusin', contain, true);
+    root.classList.remove('sk-lift'); el.t.removeAttribute('aria-modal');
+    if (g()) g().killTweensOf([el.t, el.veil]);
+    const end = () => { el.t.classList.remove('up'); el.veil.hidden = true; if (g()) g().set([el.t, el.veil], { clearProps: 'transform,opacity' }); };
+    if (now || !g() || calm.matches) end(); else { g().to(el.veil, { opacity: 0, duration: .25 }); g().to(el.t, { yPercent: 104, duration: .34, ease: 'power3.in', onComplete: end }); }
+    if (active) {
+      const back = opener && opener.isConnected && host.contains(opener) && !el.t.contains(opener) && !opener.disabled ? opener : el.list;
+      opener = null; back.focus({ preventScroll: true }); if (document.activeElement !== back) el.list.focus({ preventScroll: true });
+      if (!wide()) { shown = null; if (asking()) finish(); }
+    }
+  }
+  function drag() { let y0 = 0, d = 0, t0 = 0, live = false; resetDrag = () => { live = false; }; const grip = $('.op-grip', el.t); grip.addEventListener('pointerdown', (e) => { if (!modal || !g()) return; live = true; y0 = e.clientY; t0 = e.timeStamp; d = 0; grip.setPointerCapture(e.pointerId); }); grip.addEventListener('pointermove', (e) => { if (!live) return; d = Math.max(-14, e.clientY - y0); g().set(el.t, { y: d }); }); const up = (e) => { if (!live) return; live = false; if (d > 120 || d > 24 && d / Math.max(1, e.timeStamp - t0) > .55) drop(); else g().to(el.t, { y: 0, duration: .5, ease: 'elastic.out(1,.8)' }); }; grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up); }
 
   /* what a ticket can do: always the shipped action */
+  function finish(keep = false) {
+    confirming++; el.paper.inert = false; el.paper.classList.remove('asks');
+    const next = queued; queued = null;
+    if (next && on) take(...next);
+    if (keep && shown && on) {
+      ticket(shown, { force: true, scrub: true });
+      ($('[data-do=cancel]', el.paper) || (modal ? $('.op-x', el.t) : el.list)).focus({ preventScroll: true });
+    }
+  }
   function act(b) {
     const o = shown, k = b.dataset.do, s = o && o.s, A = window.Kiwi.handlers, say = (t) => { const e = $('.op-st', el.paper); if (e) e.textContent = t; }; if (!o) return; const id = String(s.saleId || s.id || '');
     if (k === 'print' && !M.example) A['sale-invoice-print'](null, id); if (k === 'pdf') A['sale-invoice-pdf'](null, id); if (k === 'send') sheet().send(s); if (k === 'fix') window.Kiwi.saleMethod.open(s.cursor); if (k === 'repay') say(w('repayS'));
     if (k === 'print' && M.example) { b.disabled = true; say(w('sending')); const P = window.KiwiPrinter; Promise.resolve(P && P.printReceipt ? P.printReceipt({ shop: 'Kiwi · ' + w('demo'), ref: s.ref, date: o.t, lines: s.lines.map((l) => ({ name: l.name, qty: l.qty, price: num(l.total, 2) + ' MAD' })), total: num(s.amount, 2) + ' MAD', method: o.pay, openDrawer: false }) : null).then((r) => say(w(r && r.ok ? 'sent' : 'noPrinter')), () => say(w('noPrinter'))).finally(() => { b.disabled = false; }); }
-    if (k === 'cancel') { const X = sheet().words(), n = $('.op-ex', el.paper); el.paper.classList.add('asks'); n.innerHTML = `<span class="op-q" role="group" aria-label="${esc(X.ask)}"><b>${esc(X.ask)}</b><small>${esc(sheet().tell(s))}</small><i role="alert"></i><button type="button" data-do="keep">${esc(X.keep)}</button><button type="button" data-do="yes" class="no">${esc(X.yes)}</button></span>`; $('[data-do=keep]', n).focus(); n.scrollIntoView({ block: 'nearest' }); if (g() && !calm.matches) g().from(n.firstElementChild, { y: 18, opacity: 0, duration: .45, ease: 'expo.out', clearProps: 'all' }); }
-    if (k === 'keep') { el.paper.classList.remove('asks'); ticket(o, { force: true, scrub: true }); }
-    if (k === 'yes') { const X = sheet().words(); b.disabled = true; b.textContent = X.busy; el.t.inert = true; sheet().cancel(s.cursor).then(() => { el.t.inert = false; el.paper.classList.remove('asks'); if (wide()) { sel = null; tear(); } else drop(); load(); }, (e) => { el.t.inert = false; const m = $('.op-q [role=alert]', el.paper); if (m) m.textContent = e.text; if (e.final) b.remove(); else { b.disabled = false; b.textContent = X.yes; } }); }
+    if (k === 'cancel') { cancelChoice(); sel = o; const X = sheet().words(), n = $('.op-ex', el.paper); el.paper.classList.add('asks'); n.innerHTML = `<span class="op-q" role="group" aria-label="${esc(X.ask)}"><b>${esc(X.ask)}</b><small>${esc(sheet().tell(s))}</small><i role="alert"></i><button type="button" data-do="keep">${esc(X.keep)}</button><button type="button" data-do="yes" class="no">${esc(X.yes)}</button></span>`; $('[data-do=keep]', n).focus(); n.scrollIntoView({ block: 'nearest' }); if (g() && !calm.matches) g().from(n.firstElementChild, { y: 18, opacity: 0, duration: .45, ease: 'expo.out', clearProps: 'all' }); }
+    if (k === 'keep') finish(true);
+    if (k === 'yes') {
+      const X = sheet().words(), mine = ++confirming; b.disabled = true; b.textContent = X.busy; el.paper.inert = true;
+      if (modal) $('.op-x', el.t).focus({ preventScroll: true });
+      sheet().cancel(s.cursor).then(() => {
+        if (!on || mine !== confirming) return;
+        if (wide()) { sel = null; tear(); } else drop(); finish(); load();
+      }, e => {
+        if (!on || mine !== confirming) return;
+        el.paper.inert = false; const m = $('.op-q [role=alert]', el.paper); if (m) m.textContent = e.text;
+        if (e.final) b.remove(); else { b.disabled = false; b.textContent = X.yes; }
+        $('[data-do=keep]', el.paper).focus();
+      });
+    }
   }
   function tear() { if (!g() || calm.matches) return; const p = el.paper, q = p.cloneNode(true); q.classList.add('off'); q.inert = true; p.after(q); shown = null; g().to(q, { rotation: -9, x: -40, yPercent: 120, opacity: 0, duration: .8, ease: 'power2.in', onComplete: () => q.remove() }); }
 
@@ -230,8 +393,14 @@
       <div class="op-bar"><div class="sk-mode op-per" data-lens-demo role="group">${['aujourdhui', 'hier', 'septJours', 'trenteJours', 'personnalise'].map((r) => `<button type="button" data-lens-item data-r="${r}"></button>`).join('')}</div><div class="op-chips" role="group"></div></div>
       <div class="op-two"><div class="op-l"><div class="op-figs"></div><div class="op-rb"><canvas role="img"></canvas><p class="op-tip" hidden></p><div class="op-hrs" aria-hidden="true"></div></div><p class="op-note" role="status" hidden></p><div class="op-list" role="tree" tabindex="0"></div><div class="op-void" hidden></div></div><i class="op-veil" hidden></i><aside class="op-t none" role="dialog"><i class="op-slot"></i><button type="button" class="op-grip" tabindex="-1" aria-hidden="true"></button><button type="button" class="op-x">${icon('x')}</button><div class="op-out"><div class="op-paper"></div></div></aside></div>`;
     el = { find: $('.op-find input', h), per: $('.op-per', h), chips: $('.op-chips', h), figs: $('.op-figs', h), cv: $('canvas', h), tip: $('.op-tip', h), hrs: $('.op-hrs', h), note: $('.op-note', h), list: $('.op-list', h), void: $('.op-void', h), t: $('.op-t', h), paper: $('.op-paper', h), veil: $('.op-veil', h) }; words(); ribbon.wire(); drag();
-    let q = 0; sc.addEventListener('scroll', () => { if (!q) q = requestAnimationFrame(() => { q = 0; see(); }); }, { passive: true }); new ResizeObserver(() => { if (on && M) see(); if (wide() && el.t.classList.contains('up')) { root.classList.remove('sk-lift'); el.t.classList.remove('up'); el.veil.hidden = true; if (g()) g().set(el.t, { clearProps: 'transform' }); } }).observe(sc);
-    let d = 0; el.find.addEventListener('input', () => { clearTimeout(d); d = setTimeout(() => { F.q = el.find.value; if (M) sift(); }, L.length > 4000 ? 180 : 40); });
+    sc.addEventListener('scroll', () => { if (on && !scroll) scroll = requestAnimationFrame(() => { scroll = 0; see(); }); }, { passive: true });
+    resize = new ResizeObserver(() => {
+      if (!on || !view) return;
+      if (wide() && el.t.classList.contains('up')) drop(true);
+      else if (!wide() && !modal && asking()) finish();
+      see();
+    });
+    el.find.addEventListener('input', () => { cancelChoice(); clearTimeout(typing); typing = setTimeout(() => { F.q = el.find.value; if (on && M) sift(); }, L.length > 4000 ? 180 : 40); });
     h.addEventListener('click', (e) => {
       const b = e.target.closest('button,.op-row,.op-hd,.op-veil'); if (!b) return; const r = b.getBoundingClientRect(), D = b.dataset; if (b.matches('.op-row')) { choose(who.get(b)); return; } if (b.matches('.op-hd')) { const x = who.get(b); cur = x; fold(x, !x.open); mark(); return; } if (b.matches('.op-veil,.op-x')) { drop(); return; } if (D.do) { act(b); return; }
       if (D.r === 'personnalise') { H().calendar(b); return; } if (D.r) { K().setDateRange(D.r); return; } if (D.again != null) { window.Kiwi.handlers['sales-activity-retry'](); return; } if (D.clear != null) { F = { kind: 'all', pay: '', q: '' }; el.find.value = ''; chips(); sift({}); return; }
@@ -241,7 +410,7 @@
     el.list.addEventListener('pointerdown', () => el.list.classList.remove('kb'));
     el.list.addEventListener('keydown', (e) => {
       el.list.classList.add('kb');
-      const A = T.flatMap((x) => (x.open ? [x, ...x.L] : [x])), i = A.indexOf(cur), rtl = root.dir === 'rtl', k = rtl ? { ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft' }[e.key] || e.key : e.key, n = { ArrowDown: i + 1, ArrowUp: i - 1, PageDown: i + 8, PageUp: i - 8, Home: 0, End: A.length - 1 }[k], go = k === 'Enter' || k === ' ', x = cur && (cur.L ? cur : cur.g); let to = n == null ? null : A[Math.max(0, Math.min(A.length - 1, n))];
+      const A = T.flatMap((x) => (x.open ? [x, ...x.L] : [x])), i = A.indexOf(cur), rtl = root.dir === 'rtl', k = rtl ? { ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft' }[e.key] || e.key : e.key, n = { ArrowDown: i + 1, ArrowUp: i - 1, PageDown: i + 8, PageUp: i - 8, Home: 0, End: A.length - 1 }[k], go = k === 'Enter' || k === ' ', x = cur && (cur.L ? cur : view.where.get(cur)?.g); let to = n == null ? null : A[Math.max(0, Math.min(A.length - 1, n))];
       if (x && cur === x && (go || k === 'ArrowRight' && !x.open || k === 'ArrowLeft' && x.open)) { e.preventDefault(); fold(x, !x.open); return; } if (x && cur !== x && k === 'ArrowLeft') to = x; if (x && cur === x && k === 'ArrowRight') to = x.L[0];
       if (to) { e.preventDefault(); if (run) run.progress(1); cur = to; if (!to.L) sel = to; reveal(to); see(); mark(); ribbon.band(to.L ? to : null); ribbon.kick(); if (!to.L && wide()) ticket(to, { scrub: true }); return; }
       if (go && cur) { e.preventDefault(); if (wide()) { const b = $('nav button', el.paper); if (b) b.focus(); } else lift(cur); }
@@ -249,7 +418,7 @@
     el.list.addEventListener('focus', () => { if (!cur && el.list.matches(':focus-visible')) { cur = T[0] || null; el.list.classList.add('kb'); mark(); } }); el.list.addEventListener('blur', () => { ribbon.band(null); if (cur && cur.L) { cur = null; mark(); } });
     /* resting on an hour lights its strokes on the ribbon */
     el.list.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') { const b = e.target.closest('.op-hd'); ribbon.band(b ? who.get(b) : null); } }); el.list.addEventListener('pointerleave', () => ribbon.band(null));
-    K().subscribe(() => { if (on) load(); }); addEventListener('kiwi:home-model', () => { if (on) load(); }); addEventListener('kiwi:langchange', () => { words(); sig = ''; if (on) load(); }); ['kiwi:venuechange', 'kiwi-menu-change'].forEach((n) => addEventListener(n, () => { photos = null; }));
+    load.page = true; K().subscribe(load); addEventListener('kiwi:home-model', () => { if (on) load(); }); addEventListener('kiwi:langchange', () => { words(); sig = ''; if (on) load(); }); ['kiwi:venuechange', 'kiwi-menu-change'].forEach((n) => addEventListener(n, () => { clearTimeout(gathering); gathering = 0; photos = null; photoRevision++; }));
   }
   function words() { if (!host) return; $('.op-find', host).setAttribute('aria-label', w(food() ? 'find' : 'findS')); el.find.placeholder = w(food() ? 'find' : 'findS'); $('[data-action=export-xlsx] span', host).textContent = w('xls'); $('[data-action=past-sales-open] span', host).textContent = w('past'); $$('[data-r]', el.per).forEach((b) => { b.textContent = w(b.dataset.r === 'personnalise' ? 'cal' : b.dataset.r); }); el.cv.setAttribute('aria-label', w('ribbon')); el.list.setAttribute('aria-label', w('list')); el.t.setAttribute('aria-label', w('ref')); $('.op-x', el.t).setAttribute('aria-label', w('close')); }
 
@@ -258,13 +427,32 @@
     title: () => { const v = window.KiwiVenue && window.KiwiVenue.getVocab && window.KiwiVenue.getVocab('navOrders'); return v || ($('.sidebar [data-nav="transactions"] span') || {}).textContent || w(food() ? 't' : 'ts'); },
     mount,
     /* the sheet has risen: the page draws itself, all at once, in the order it is read */
-    enter(arg) { on = true; sig = ''; fresh = true; opened.clear(); cur = null; F = { kind: 'all', pay: '', q: '' }; el.find.value = ''; sel = null; shown = null; sc.scrollTop = 0; $('[data-action=past-sales-open]', host).hidden = !(window.KiwiEnv && window.KiwiEnv.isReal && window.KiwiEnv.isReal()); load(); if (!M) return; ribbon.paint(); if (arg) this.ask(arg);
-      ribbon.aim({ fresh: true }); if (!g() || calm.matches) return; g().fromTo([$('.op-top', host), ...$('.op-bar', host).children, ...el.figs.children, $('.op-rb', host)], { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: .8, stagger: .05, ease: 'expo.out', clearProps: 'transform,opacity' }); g().fromTo([...el.list.children].slice(0, 14).flatMap((n) => [...n.children]).concat($('.op-slot', host)), { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .8, stagger: .022, delay: .16, ease: 'expo.out', clearProps: 'transform,opacity' }); if (wide() && shown) g().fromTo(el.paper, { yPercent: -103 }, { yPercent: 0, duration: 1.1, delay: .34, ease: 'expo.out', clearProps: 'transform' }); },
-    /* one ticket (its moment and its amount), a word, a way of paying or of selling */
-    ask(x) { if (!M) return; if (x.q || x.pay) { F = { kind: 'all', pay: x.pay && M.methods.some((m) => m.id === x.pay) ? x.pay : '', q: x.q || '' }; el.find.value = F.q; chips(); sift(); return; } const [t, v] = x.at ? x.at.split('|') : ['', x.v], o = (x.at || x.ts) && L.find((q) => (x.ts ? q.ts === x.ts : look(q).t === t) && Math.abs(Math.abs(q.v) - v) < .005); if (!o) return; if (!o.on) { F = { kind: 'all', pay: '', q: '' }; el.find.value = ''; chips(); sift(); } setTimeout(() => choose(o, { go: true }), calm.matches ? 0 : 480); },
-    leave() { on = false; root.classList.remove('sk-lift'); el.t.classList.remove('up'); el.veil.hidden = true; },
+    enter(arg) { visit++; on = true; sig = ''; model = view = M = null; resize.observe(sc); ribbon.start(); fresh = true; opened.clear(); cur = null; F = { kind: 'all', pay: '', q: '' }; el.find.value = ''; sel = null; shown = null; sc.scrollTop = 0; load(); if (arg) this.ask(arg);
+      if (!view) return; if (!g() || calm.matches) return; g().fromTo([$('.op-top', host), ...$('.op-bar', host).children, ...el.figs.children, $('.op-rb', host)], { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: .8, stagger: .05, ease: 'expo.out', clearProps: 'transform,opacity' }); g().fromTo([...el.list.children].slice(0, 14).flatMap((n) => [...n.children]).concat($('.op-slot', host)), { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .8, stagger: .022, delay: .16, ease: 'expo.out', clearProps: 'transform,opacity' }); if (wide() && shown) g().fromTo(el.paper, { yPercent: -103 }, { yPercent: 0, duration: 1.1, delay: .34, ease: 'expo.out', clearProps: 'transform' }); },
+    /* Home sends the receipt key. Only older callers need a time and amount. */
+    ask(x) {
+      cancelChoice(); if (!on || !M) return; const id = x.id != null && x.id !== '' ? String(x.id) : '';
+      if (!id && (x.q || x.pay)) { F = { kind: 'all', pay: x.pay && M.methods.some((m) => m.id === x.pay) ? x.pay : '', q: x.q || '' }; el.find.value = F.q; chips(); sift(); return; }
+      let o;
+      if (id) { o = model.ids.get(id); if (!o || o.ev) o = model.sales.get(id); }
+      if (!o && (x.at || x.ts)) {
+        const [t, v] = x.at ? x.at.split('|') : ['', x.v], same = L.filter(q => !q.ev && (x.ts ? q.ts === x.ts : look(q).t === t) && Math.abs(Math.abs(q.v) - v) < .005);
+        if (!id || same.length === 1) o = same[0]; /* a key that is not in the books never opens somebody else's receipt */
+      }
+      if (!o) return;
+      if (!view.where.has(o)) { F = { kind: 'all', pay: '', q: '' }; el.find.value = ''; chips(); sift(); }
+      const mine = visit, key = o.id;
+      pending = setTimeout(() => { pending = 0; if (on && mine === visit) choose(model.ids.get(key), { go: true }); }, calm.matches ? 0 : 480);
+    },
+    leave() {
+      on = false; visit++; cancelChoice(); clearTimeout(typing); cancelAnimationFrame(scroll); scroll = 0; cancelAnimationFrame(indexing);
+      if (gathering) { clearTimeout(gathering); gathering = 0; photos = null; }
+      resize.disconnect(); ribbon.stop(); if (run) run.progress(1);
+      queued = null; drop(true); finish(); if (g()) g().killTweensOf($$('*', host));
+      host.getAnimations?.({ subtree: true }).forEach(a => a.cancel()); $$('.op-paper.off', host).forEach(n => n.remove());
+    },
     /* Escape closes the ticket first */
-    back() { if (el.t && el.t.classList.contains('up')) { drop(); return true; } if (el.paper && el.paper.classList.contains('asks')) { el.paper.classList.remove('asks'); ticket(shown, { force: true, scrub: true }); return true; } if (document.activeElement === el.find && el.find.value) { el.find.value = ''; F.q = ''; sift(); return true; } return false; },
+    back() { if (modal) { drop(); return true; } if (el.paper && el.paper.classList.contains('asks')) { finish(true); return true; } if (document.activeElement === el.find && el.find.value) { el.find.value = ''; F.q = ''; sift(); return true; } return false; },
     get state() { return { M, L, V, T, F, sel }; }
   } });
 })();

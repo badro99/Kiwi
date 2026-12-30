@@ -42,51 +42,124 @@
   /* the sample shop's reports arrive with the first use of Rapports: they are asked for, unseen */
   async function sample(p) {
     if (!window.KiwiReportDemo) { const hush = (e) => { if (!e.detail.take) e.detail.take = () => {}; }; document.addEventListener('kiwi-reports-ask', hush); try { await window.Kiwi.handlers['rp-refresh'](); } finally { document.removeEventListener('kiwi-reports-ask', hush); } }
-    const at = window.KiwiVenue.getVenue(); return { card: [], ...window.KiwiReportDemo.build({ report: 'products', ...p, site: at, anchor: at, offset: 0, csv: true }, Date.now()) };
+    const at = Dr().__internal.getCurrentVenue(); return { card: [], ...window.KiwiReportDemo.build({ report: 'products', ...p, site: at, anchor: at, offset: 0, csv: true }, Date.now()) };
   }
-  async function shop(p) {
+  async function shop(p, signal) {
     const at = window.KiwiCloudDoc && window.KiwiCloudDoc.currentSlug() || ''; let all = [], first = null, total = 1;
     for (let offset = 0; offset < Math.min(total, CAP); offset += 200) {
       const q = new URLSearchParams({ merchant: at, site: at, report: 'products', limit: '200', offset: String(offset) }); if (p.from) { q.set('from', p.from); q.set('to', p.to); } else q.set('preset', p.preset);
-      const r = await fetch('/api/reports?' + q, { credentials: 'same-origin', headers: { Accept: 'application/json' } }); if (!r.ok) throw Object.assign(new Error('reports'), { deny: r.status === 403 }); const d = await r.json(); if (!first) { first = d; total = d.page.total; } all = all.concat(d.rows); if (!d.rows.length) break;
+      const r = await fetch('/api/reports?' + q, { signal, credentials: 'same-origin', headers: { Accept: 'application/json' } }); if (!r.ok) throw Object.assign(new Error('reports'), { deny: r.status === 403 }); const d = await r.json(); if (!first) { first = d; total = d.page.total; } all = all.concat(d.rows); if (!d.rows.length) break;
     }
-    return { ...first, rows: all, cut: total > all.length, card: card() };
+    return { ...first, rows: all, cut: total > all.length };
   }
-  /* what is on sale, whether or not it sells */
-  function card() {
-    const B = window.KiwiBoutiqueCatalog, N = window.KiwiMenuStore, live = (x) => x && x.name && !x.archived && x.active !== false;
-    try { if (trade() === 'product' && B) { const c = Object.fromEntries((B.listCategories() || []).map((x) => [x.id, x.name])); return B.listProducts().filter(live).map((x) => ({ name: x.name, category: c[x.categoryId] || '', sizes: B.listVariants(x.id).map((v) => flat(v.size)) })); } if (trade() === 'dish' && N) { const d = N.data(), c = Object.fromEntries((d.cats || []).map((x) => [x.id, x.name])); return (d.items || []).filter(live).map((x) => ({ name: x.name, category: c[x.catId] || '' })); } } catch (_) {} return [];
+  /* A large catalogue or sort yields between frames. A newer request owns the next frame. */
+  let building = 0, ranking = 0, request, revision = 0, unsubscribe, typing = 0, scroll = 0, resize;
+  function prepare(job, done, model = false) {
+    const resume = () => {
+      const until = performance.now() + 4;
+      do {
+        const part = job.next();
+        if (part.done) { if (model) building = 0; else ranking = 0; done(part.value); return; }
+      } while (performance.now() < until);
+      if (model) building = requestAnimationFrame(resume); else ranking = requestAnimationFrame(resume);
+    };
+    resume();
   }
-  /* the till sells « Robe Lina 42 · Noir »: the size and the colour belong to the article, they are not another one */
-  function fold(rows, cards) {
-    const at = new Map(cards.map((x) => [flat(x.name), x])), out = new Map(), total = rows.reduce((n, r) => n + r.net, 0);
-    const mine = (name) => { const f = flat(name); if (at.has(f)) return f; const b = f.split(' · ')[0]; if (at.has(b)) return b; const i = b.lastIndexOf(' '), x = i > 0 && at.get(b.slice(0, i)); return x && x.sizes && x.sizes.includes(b.slice(i + 1)) ? b.slice(0, i) : f; };
-    rows.forEach((r) => { const f = mine(r.name), c = at.get(f), x = out.get(f) || { id: f, n: c ? c.name : r.name, c: r.category || (c && c.category) || '', k: 0, v: 0, was: 0, m: null, cost: 0 }; x.k += r.qty; x.v += r.net; x.was += r.prevNet; x.p = x.of ? null : r.marginPct; x.of = (x.of || 0) + 1; if (r.margin != null) { x.m = (x.m || 0) + r.margin; x.cost += r.cost; } out.set(f, x); });
-    cards.forEach((c) => { const f = flat(c.name); if (!out.has(f)) out.set(f, { id: f, n: c.name, c: c.category || '', k: 0, v: 0, was: 0, m: null, cost: 0 }); });
-    return [...out.values()].map((x) => ({ ...x, k: Math.round(x.k * 1000) / 1000, p: x.of === 1 ? x.p : x.m != null && x.m + x.cost > 0 ? Math.round(x.m / (x.m + x.cost) * 1000) / 10 : null, d: x.v - x.was, ch: x.was > 0 ? (x.v - x.was) / x.was * 100 : null, share: total > 0 ? Math.round(x.v / total * 1000) / 10 : 0 }));
+  /* Read sizes only for products that could be the base of a sold variant. */
+  function* fold(d) {
+    const B = window.KiwiBoutiqueCatalog, N = window.KiwiMenuStore, at = new Map(), out = new Map(), cats = new Map(), L = [], sold = [];
+    let items = d.card, labels, boutique = false;
+    if (!items) {
+      if (trade() === 'product' && B) { boutique = true; items = B.listProducts(); labels = B.listCategories(); }
+      else if (trade() === 'dish' && N) { const data = N.data(); items = data.items; labels = data.cats; }
+    }
+    const names = new Map((labels || []).map(x => [x.id, x.name])), category = x => d.card ? x.category : names.get(boutique ? x.categoryId : x.catId);
+    let i = 0;
+    for (const x of items || []) { if (!(++i % 512)) yield; if (x && x.name && !x.archived && x.active !== false) at.set(flat(x.name), x); }
+    const mine = (name) => {
+      const f = flat(name); if (at.has(f)) return f; const b = f.split(' · ')[0]; if (at.has(b)) return b;
+      const i = b.lastIndexOf(' '), x = i > 0 && at.get(b.slice(0, i)); if (!x) return f;
+      const size = b.slice(i + 1); return (boutique ? B.listVariants(x.id).some(v => flat(v.size) === size) : x.sizes && x.sizes.includes(size)) ? b.slice(0, i) : f;
+    };
+    const total = d.totals.lines;
+    for (const r of d.rows) {
+      const f = mine(r.name), c = at.get(f), x = out.get(f) || { id: f, n: c ? c.name : r.name, c: r.category || (c && category(c)) || '', k: 0, v: 0, was: 0, m: null, cost: 0 };
+      x.k += r.qty; x.v += r.net; x.was += r.prevNet; x.p = x.of ? null : r.marginPct; x.of = (x.of || 0) + 1;
+      if (r.margin != null) { x.m = (x.m || 0) + r.margin; x.cost += r.cost; } out.set(f, x);
+      if (!(++i % 512)) yield;
+    }
+    const normalized = new Map(), add = x => { if (!normalized.has(x.c)) normalized.set(x.c, flat(x.c)); x.search = x.id + ' ' + normalized.get(x.c); if (x.c) cats.set(x.c, 1 + (cats.get(x.c) || 0)); L.push(x); };
+    for (const x of out.values()) {
+      if (d.cut && !x.k && !x.v) continue;
+      x.k = Math.round(x.k * 1000) / 1000; x.p = x.of === 1 ? x.p : x.m != null && x.m + x.cost > 0 ? Math.round(x.m / (x.m + x.cost) * 1000) / 10 : null;
+      x.d = x.v - x.was; x.ch = x.was > 0 ? x.d / x.was * 100 : null; x.share = total === 0 ? 0 : Math.round(x.v / total * 1000) / 10;
+      add(x); sold.push(x);
+    }
+    /* A partial report cannot tell us which items never sold. */
+    if (!d.cut) for (const [id, c] of at) {
+      if (!(++i % 512)) yield;
+      if (!out.has(id)) add({ id, n: c.name, c: category(c) || '', k: 0, v: 0, was: 0, m: null, cost: 0, p: null, d: 0, ch: null, share: 0 });
+    }
+    return { L, sold, cats, indexes: new Map(), cost: d.showCost !== false, cut: d.cut, fetched: d.rows.length };
   }
   async function load(o = {}) {
-    if (!on) return; const p = span(), my = ++seq, key = JSON.stringify(p) + lang(); if (key !== load.key) { host.classList.add('waits'); if (!S) say(w('load')); } let d;
-    try { d = await (demo() ? sample(p) : shop(p)); } catch (e) { if (my !== seq || !on) return; load.key = ''; S = null; host.classList.remove('waits'); fail(e.deny); return; }
-    if (my !== seq || !on) return; load.key = key; load.at = Date.now(); host.classList.remove('waits');
-    /* when only a part of the sales could be read, what is missing from it is not called unsold */
-    let L = fold(d.rows, d.card); if (d.cut) L = L.filter((x) => x.k || x.v);
-    const s = key + JSON.stringify(L.map((x) => [x.id, x.v, x.k, x.m, x.was])); if (s === sig && !o.force) return; sig = s; S = { L, cost: d.showCost !== false, cut: d.cut }; if (!S.cost && /^(margin|thin|push)$/.test(F.lens)) F.lens = 'top'; draw(o);
+    if (!on) return; clearTimeout(mount.t); cancelAnimationFrame(building); if (request) request.abort(); request = new AbortController();
+    const p = span(), my = ++seq, key = JSON.stringify(p) + lang(); if (key !== load.key) { host.classList.add('waits'); if (!S) say(w('load')); }
+    try {
+      const d = await (demo() ? sample(p) : shop(p, request.signal)); if (my !== seq || !on) return;
+      const s = key + JSON.stringify([revision, d.merchant, d.showCost, d.cut, d.totals.lines, d.rows, d.card]);
+      if (s === sig && !o.force) { load.at = Date.now(); host.classList.remove('waits'); return; }
+      prepare(fold(d), data => {
+        load.key = key; load.at = Date.now(); host.classList.remove('waits'); sig = s; S = data;
+        if (!S.cost && /^(margin|thin|push)$/.test(F.lens)) F.lens = 'top'; draw(o);
+      }, true);
+    } catch (e) { if (my !== seq || !on) return; cancelAnimationFrame(ranking); sig = load.key = ''; S = null; host.classList.remove('waits'); fail(e.deny); }
   }
 
   /* ── ranking ── */
   const by = () => (/^(top|low)$/.test(F.lens) ? (F.by === 'b' ? 'k' : 'v') : /^(margin|thin)$/.test(F.lens) ? (F.by === 'b' ? 'm' : 'p') : F.lens === 'push' ? 'p' : 'd');
-  function ranked() {
-    const L = S.L.filter((x) => (!F.cat || x.c === F.cat) && (!F.q || flat(x.n + ' ' + x.c).includes(F.q))), sold = L.filter((x) => x.v > 0), k = by(), down = (a, b) => b[k] - a[k] || b.v - a.v || a.n.localeCompare(b.n), up = (a, b) => a[k] - b[k] || a.v - b.v || a.n.localeCompare(b.n), priced = sold.filter((x) => x.p != null);
-    if (F.lens === 'top') return sold.sort(down); if (F.lens === 'low') return L.sort(up); if (F.lens === 'margin') return priced.sort(down); if (F.lens === 'thin') return priced.sort(up); if (F.lens === 'up') return L.filter((x) => x.d > 0).sort(down); if (F.lens === 'down') return L.filter((x) => x.d < 0).sort(up);
-    const mp = priced.reduce((n, x) => n + x.p, 0) / (priced.length || 1), mk = priced.reduce((n, x) => n + x.k, 0) / (priced.length || 1); return priced.filter((x) => x.p > mp && x.k < mk).sort(down);
+  /* Sort short runs, then merge them without blocking a frame on a million names. */
+  function* sorted(list, compare) {
+    const step = 1024; let a = new Array(list.length), b = list.length > step ? new Array(list.length) : [];
+    for (let i = 0; i < list.length; i += step) { const run = list.slice(i, i + step).sort(compare); for (let j = 0; j < run.length; j++) a[i + j] = run[j]; yield; }
+    for (let n = step; n < a.length; n *= 2) {
+      for (let i = 0; i < a.length; i += n * 2) {
+        const mid = Math.min(i + n, a.length), end = Math.min(mid + n, a.length); let l = i, r = mid;
+        for (let j = i; j < end; j++) { b[j] = r === end || l < mid && compare(a[l], a[r]) <= 0 ? a[l++] : a[r++]; if (!(j % 2048)) yield; }
+      }
+      [a, b] = [b, a];
+    }
+    return a;
+  }
+  function* ranked() {
+    const k = by(), lens = F.lens, key = lens + k, up = /^(low|thin|down)$/.test(lens) ? 1 : -1;
+    let index = S.indexes.get(key);
+    if (!index) {
+      const list = lens === 'low' ? S.L : S.sold.filter(x => lens === 'up' ? x.d > 0 : lens === 'down' ? x.d < 0 : x.v > 0 && (lens === 'top' || x.p != null));
+      const rows = yield* sorted(list, (a, b) => up * (a[k] - b[k] || a.v - b.v) || a.n.localeCompare(b.n));
+      index = { rows }; S.indexes.set(key, index);
+    }
+    const all = !F.cat && !F.q;
+    if (all && index.full) return index.full;
+    let rows = all ? index.rows : [], top = 1, never = 0, first, i = 0;
+    for (const x of index.rows) {
+      if (!(++i % 2048)) yield;
+      if (F.cat && x.c !== F.cat || F.q && !x.search.includes(F.q)) continue;
+      if (!all) rows.push(x); if (!x.k && !x.v) { never++; first = x; }
+      top = Math.max(top, Math.abs(k === 'p' ? 100 : x[k]));
+    }
+    if (lens === 'push') {
+      const mp = rows.reduce((n, x) => n + x.p, 0) / rows.length, mk = rows.reduce((n, x) => n + x.k, 0) / rows.length;
+      rows = rows.filter(x => x.p > mp && x.k < mk);
+    }
+    const result = { rows, top, never, first }; if (all) index.full = result; return result;
   }
   const main = (x) => { const k = by(); return !x.k && !x.v && k !== 'd' ? w('never') : k === 'v' ? mad(x.v) : k === 'k' ? num(x.k, 2) : k === 'p' ? num(x.p, 1) + '\u00a0%' : k === 'm' ? mad(x.m) : (x.d > 0 ? '+' : '−') + mad(Math.abs(x.d)); };
   const move = (x) => (!x.v && !x.was ? '' : !x.was ? w('new') : x.ch == null ? '' : Math.abs(x.ch) < .5 ? '=' : (x.ch > 0 ? '+' : '−') + num(Math.abs(x.ch), 1) + '\u00a0%'), way = (x) => (x.was && x.d ? (x.d > 0 ? ' up' : ' dn') : '');
   const under = (x, k = by()) => [k !== 'k' && x.k ? w(Math.abs(x.k) < 2 ? 'sold1' : 'sold', { k: num(x.k, 2) }) : '', k !== 'v' && x.v ? mad(x.v) : '', k !== 'p' && x.p != null ? w('mg', { p: num(x.p, 1) }) : ''].filter(Boolean).slice(0, 2).join(', ');
-  function sentence() {
+  function sentence(result) {
     const x = V[0]; if (!x) return w(F.q ? 'eFind' : { top: 'eTop', low: 'eTop', margin: 'eMargin', thin: 'eMargin', up: 'eUp', down: 'eDown', push: 'ePush' }[F.lens]); const p = x.p == null ? '' : num(x.p, 1), k = by();
-    if (F.lens === 'top') return k === 'k' ? w('sTopK', { n: x.n, k: num(x.k, 2) }) : w('sTop', { n: x.n, p: num(x.share, 1) }); if (F.lens === 'low') { const z = V.filter((y) => !y.k && !y.v).length; return z > 1 ? w('sNever', { k: num(z), t: num(V.length) }) : z ? w('sNever1', { n: x.n }) : w('sLow', { n: x.n, v: mad(x.v) }); }
+    if (F.lens === 'top') return k === 'k' ? w('sTopK', { n: x.n, k: num(x.k, 2) }) : w('sTop', { n: x.n, p: num(x.share, 1) }); if (F.lens === 'low') { const z = result.never; return z > 1 ? w('sNever', { k: num(z), t: num(V.length) }) : z ? w('sNever1', { n: result.first.n }) : w('sLow', { n: x.n, v: mad(x.v) }); }
     if (F.lens === 'margin') return k === 'm' ? w('sEarn', { n: x.n, v: mad(x.m) }) : w('sMargin', { n: x.n, p }); if (F.lens === 'thin') return k === 'm' ? `${x.n}, ${mad(x.m)}` : w('sThin', { n: x.n, p }); if (F.lens === 'push') return w('sPush', { n: x.n, p }); return w(F.lens === 'up' ? 'sUp' : 'sDown', { n: x.n, v: mad(Math.abs(x.d)) });
   }
 
@@ -94,21 +167,40 @@
   const say = (t) => { el.say.textContent = t; }, wide = () => innerWidth > 720, high = () => (wide() ? 74 : 82);
   function fail(deny) { say(w(deny ? 'deny' : 'fail')); el.note.innerHTML = deny ? '' : `<button type="button" class="ns-l" data-x="again"><span>${esc(w('again'))}</span></button>`; el.pod.innerHTML = ''; pool.forEach((n) => n.remove()); pool.clear(); V = []; el.list.style.height = 0; el.head.hidden = true; }
   function draw(o = {}) {
-    const before = new Map([...pool].map(([k, n]) => [k, n._y])); $$('button', el.nav).forEach((b) => { b.hidden = !S.cost && /^(margin|thin|push)$/.test(b.dataset.lens); const is = b.dataset.lens === F.lens; b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); if (is && el.nav.scrollWidth > el.nav.clientWidth) { const x = b.offsetLeft - (el.nav.clientWidth - b.offsetWidth) / 2; if (o.first || calm.matches || !g()) el.nav.scrollLeft = x; else g().to(el.nav, { scrollLeft: x, duration: .6, ease: 'expo.out' }); } });
+    cancelAnimationFrame(ranking); ranking = 0;
+    if (!S || !on) return;
+    if (F.cat && !S.cats.has(F.cat)) F.cat = '';
+    if (el.chips._cats !== S.cats) {
+      el.chips._cats = S.cats; el.chips.hidden = S.cats.size < 2;
+      el.chips.innerHTML = [['', S.L.length], ...S.cats].map(([c, n]) => `<button type="button" data-cat="${esc(c)}">${esc(c || w('all'))}<b>${num(n)}</b></button>`).join('');
+    }
+    $$('button', el.chips).forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === F.cat));
+    let active;
+    $$('button', el.nav).forEach((b) => { b.hidden = !S.cost && /^(margin|thin|push)$/.test(b.dataset.lens); const is = b.dataset.lens === F.lens; b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); if (is) active = b; });
+    if (active && el.nav.scrollWidth > el.nav.clientWidth) { const x = active.offsetLeft - (el.nav.clientWidth - active.offsetWidth) / 2; if (o.first || calm.matches || !g()) el.nav.scrollLeft = x; else g().to(el.nav, { scrollLeft: x, duration: .6, ease: 'expo.out' }); }
     const r = Dr().getDateRange(); $$('button', el.per).forEach((b) => { const is = b.dataset.r === r; b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); }); const two = { top: ['money', 'count'], low: ['money', 'count'], margin: ['pct', 'earn'], thin: ['pct', 'earn'] }[F.lens]; el.by.hidden = !two; if (two) $$('button', el.by).forEach((b, i) => { b.textContent = w(two[i]); const is = F.by === b.dataset.by; b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); });
-    const cats = [...S.L.reduce((m, x) => (x.c ? m.set(x.c, (m.get(x.c) || 0) + 1) : m), new Map())]; if (F.cat && !cats.some((c) => c[0] === F.cat)) F.cat = ''; el.chips.hidden = cats.length < 2; el.chips.innerHTML = [['', S.L.length], ...cats].map(([c, n]) => `<button type="button" data-cat="${esc(c)}" aria-pressed="${F.cat === c}">${esc(c || w('all'))}<b>${num(n)}</b></button>`).join(''); host.dispatchEvent(new Event('kw:drawn', { bubbles: true }));
-    V = ranked(); say(sentence()); el.note.textContent = F.lens === 'push' && V.length ? w('rule') : /^(up|down)$/.test(F.lens) ? w(r === 'aujourdhui' ? 'vsT' : r === 'hier' ? 'vsY' : 'vs') : S.cut ? w('cut', { n: num(CAP) }) : ''; const pod = !F.q && V.length > 4 ? V.slice(0, 3) : [];
+    host.dispatchEvent(new Event('kw:drawn', { bubbles: true }));
+    prepare(ranked(), result => show(result, r, o));
+  }
+  function show(result, r, o) {
+    const before = new Map([...pool].map(([k, n]) => [k, n._y]));
+    V = result.rows; rows.top = result.top; say(sentence(result)); el.note.textContent = F.lens === 'push' && V.length ? w('rule') : /^(up|down)$/.test(F.lens) ? w(r === 'aujourdhui' ? 'vsT' : r === 'hier' ? 'vsY' : 'vs') : S.cut ? w('cut', { n: num(S.fetched) }) : ''; const pod = !F.q && V.length > 4 ? V.slice(0, 3) : [];
     el.pod.hidden = !pod.length; el.pod.innerHTML = pod.map((x, i) => { const u = photo(x.n), m = main(x), q = /^(.*\d)\u00a0(\D+)$/.exec(m); return `<article class="p${i}${u ? '' : ' np'}">${u ? `<img src="${esc(u)}" alt="" decoding="async">` : ''}<h4>${esc(x.n)}</h4><p>${esc(under(x) || x.c)}</p><b>${q ? `${fig(q[1])}<em>${esc(q[2])}</em>` : fig(m)}</b></article>`; }).join('');
     rows(before, o); if (o.first || calm.matches || !g()) return; g().fromTo([el.say, ...el.pod.children], { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: .7, stagger: .05, ease: 'expo.out', clearProps: 'transform,opacity' });
   }
   function rows(before, o = {}) {
-    const H = high(), top = Math.max(1, ...V.map((x) => Math.abs(by() === 'p' ? 100 : x[by()] || 0))), skip = el.pod.hidden ? 0 : 3; el.list.dataset.by = by(); el.list.classList.toggle('bare', !V.slice(0, 300).some((x) => photo(x.n))); el.list.style.height = Math.max(0, V.length - skip) * H + 'px'; el.head.hidden = V.length <= skip; rows.at = { H, top, skip }; pool.forEach((n) => { n._k = 0; }); see(before, o);
+    const H = high(), top = rows.top, skip = el.pod.hidden ? 0 : 3, height = (V.length - skip) * H; el.list.dataset.by = by(); el.list.classList.toggle('bare', !V.slice(0, 300).some((x) => photo(x.n))); el.list.style.height = height + 'px'; el.head.hidden = V.length <= skip;
+    /* A browser may cap the height of the spacer. Scale the scroll distance, never the rows. */
+    rows.at = { H, top, skip, height, physical: el.list.offsetHeight || height }; pool.forEach((n) => { n._k = 0; }); see(before, o);
   }
   /* only the rows on screen exist, however long the catalogue; one that stays flies to its new place */
   function see(before, o = {}) {
-    if (!on || !S || !rows.at) return; const { H, top, skip } = rows.at, y0 = el.list.getBoundingClientRect().top - sc.getBoundingClientRect().top, a = Math.max(0, Math.floor(-y0 / H) - 3), z = Math.min(V.length - skip, Math.ceil((sc.clientHeight - y0) / H) + 3), want = new Set(); let fresh = 0;
+    if (!on || !S || !rows.at || ranking) return;
+    const { H, top, skip, height, physical } = rows.at, h = sc.clientHeight, y0 = el.list.getBoundingClientRect().top - sc.getBoundingClientRect().top;
+    const shift = height > physical ? Math.round((height - physical) * Math.max(0, Math.min(1, -y0 / (physical - h)))) : 0;
+    const a = Math.max(0, Math.floor((shift - y0) / H) - 3), z = Math.min(V.length - skip, Math.ceil((h + shift - y0) / H) + 3), want = new Set(); let fresh = 0;
     for (let i = a; i < z; i++) {
-      const x = V[i + skip], y = i * H; want.add(x.id); let n = pool.get(x.id); const isNew = !n; if (isNew) { n = document.createElement('div'); n.className = 'pr-r'; n.setAttribute('role', 'row'); el.list.append(n); pool.set(x.id, n); } if (n._k === rows.at) continue; n._k = rows.at; const from = before && before.has(x.id) ? before.get(x.id) : null; n._y = y; line(n, x, i + skip + 1, Math.max(0, Math.abs(by() === 'p' ? x.p : x[by()] || 0) / top));
+      const x = V[i + skip], y = i * H - shift; want.add(x.id); let n = pool.get(x.id); const isNew = !n; if (isNew) { n = document.createElement('div'); n.className = 'pr-r'; n.setAttribute('role', 'row'); el.list.append(n); pool.set(x.id, n); } if (n._k === rows.at) { if (n._y !== y) { n._y = y; n.style.transform = `translateY(${y}px)`; } continue; } n._k = rows.at; const from = before && before.has(x.id) ? before.get(x.id) : null; n._y = y; line(n, x, i + skip + 1, Math.max(0, Math.abs(by() === 'p' ? x.p : x[by()] || 0) / top));
       if (!g() || calm.matches || !before || o.first) { n.style.transform = `translateY(${y}px)`; n.style.opacity = ''; continue; } g().killTweensOf(n);
       if (from != null && !isNew) g().fromTo(n, { y: Math.max(y - 900, Math.min(y + 900, from)) }, { y, duration: .75, ease: 'expo.inOut', opacity: 1 }); else g().fromTo(n, { y: y + 34, opacity: 0 }, { y, opacity: 1, duration: .6, delay: .12 + Math.min(fresh++, 12) * .02, ease: 'expo.out' });
     }
@@ -125,13 +217,23 @@
       <p class="rs-say" aria-live="polite"></p><p class="rs-when"></p><div class="rp-top pr-top"></div><div class="op-chips pr-chips" role="group"></div><div class="pr-t" role="table"><div class="pr-h" role="row"></div><div class="pr-l" role="rowgroup"></div></div>`;
     el = { find: $('input', h), nav: $('.pr-nav', h), per: $('.op-per', h), by: $('.pr-by', h), say: $('.rs-say', h), note: $('.rs-when', h), pod: $('.pr-top', h), chips: $('.pr-chips', h), head: $('.pr-h', h), list: $('.pr-l', h) }; words();
     h.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const q = b.dataset, r = (b._by || b).getBoundingClientRect(); if (q.x === 'again') { load(); return; } if (q.r === 'personnalise') { Hm().calendar(b); return; } if (q.r) { Dr().setDateRange(q.r); return; } if (!S) return; if (q.lens) { if (q.lens === F.lens) return; F.lens = q.lens; F.by = 'a'; window.KiwiSky.ripple(r.left + r.width / 2, r.top + 20, .6); draw(); } else if (q.by) { F.by = q.by; draw(); } else if (q.cat != null) { F.cat = q.cat; draw(); } });
-    let d = 0; el.find.addEventListener('input', () => { clearTimeout(d); d = setTimeout(() => { F.q = flat(el.find.value); if (S) draw(); }, 60); }); let q = 0; sc.addEventListener('scroll', () => { if (!q && on) q = requestAnimationFrame(() => { q = 0; see(); }); }, { passive: true }); new ResizeObserver(() => { if (on && S && rows.at) { if (rows.at.H !== high()) rows(null); else see(); } }).observe(sc);
-    Dr().subscribe(() => { if (on) load(); }); addEventListener('kiwi:langchange', () => { words(); if (on) load({ force: true }); }); addEventListener('kiwi:home-model', () => { if (on && S && (demo() || Date.now() - load.at > 60000)) { clearTimeout(mount.t); mount.t = setTimeout(load, 400); } });
+    el.find.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(() => { F.q = flat(el.find.value); if (on && S) draw(); }, 60); });
+    sc.addEventListener('scroll', () => { if (!scroll && on) scroll = requestAnimationFrame(() => { scroll = 0; see(); }); }, { passive: true });
+    resize = new ResizeObserver(() => { if (on && S && rows.at) { if (rows.at.H !== high()) rows(null); else see(); } });
+    const reload = () => { if (on) load(); }; reload.page = true; Dr().subscribe(reload);
+    addEventListener('kiwi:langchange', () => { words(); if (on) load({ force: true }); }); addEventListener('kiwi:home-model', () => { if (on && S && (demo() || Date.now() - load.at > 60000)) { clearTimeout(mount.t); mount.t = setTimeout(load, 400); } });
   }
   function words() { if (!host) return; $$('button', el.nav).forEach((b) => { $('span', b).textContent = w(b.dataset.lens); }); $$('button', el.per).forEach((b) => { b.textContent = w(b.dataset.r === 'personnalise' ? 'cal' : b.dataset.r); }); el.find.placeholder = w('find'); el.find.setAttribute('aria-label', w('find')); { const b = $('[data-action=menu-edit]', host), t = w(trade() === 'dish' ? 'menu' : 'cat'); $('span', b).textContent = t; b.setAttribute('aria-label', t); } el.nav.setAttribute('aria-label', w('rank')); el.head.innerHTML = [['n', 'hN'], ['c k', 'hK'], ['c v', 'hV'], ['c m p', 'hM'], ['c d', 'hE']].map(([c, k]) => `<span role="columnheader" class="${c}">${esc(w(k))}</span>`).join(''); }
   Object.assign(window.KiwiSkyPages, { products: {
     title: () => w(trade()), mount,
-    enter(arg) { on = true; S = null; sig = load.key = ''; el.find.value = arg && arg.q || ''; F = { lens: 'top', by: 'a', cat: '', q: flat(el.find.value) }; load({ first: true }); if (!g() || calm.matches) return; g().fromTo([$('.op-top', host), el.nav, ...$('.op-bar', host).children, el.say, el.pod, el.chips, $('.pr-t', host)], { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .85, stagger: .045, ease: 'expo.out', clearProps: 'transform,opacity' }); },
-    ask(x) { if (x.q == null) return; el.find.value = x.q; F.q = flat(x.q); if (S) draw(); }, leave() { on = false; seq++; pool.forEach((n) => n.remove()); pool.clear(); }, back() { if (document.activeElement === el.find && el.find.value) { el.find.value = ''; F.q = ''; draw(); return true; } return false; }, get state() { return { S, V, F }; }
+    enter(arg) { on = true; resize.observe(sc);
+      const store = trade() === 'product' ? window.KiwiBoutiqueCatalog : window.KiwiMenuStore;
+      if (!demo() && store && store.subscribe) unsubscribe = store.subscribe(() => { revision++; if (on) { clearTimeout(mount.t); mount.t = setTimeout(load, 100); } });
+      S = null; sig = load.key = ''; el.find.value = arg && arg.q || ''; F = { lens: 'top', by: 'a', cat: '', q: flat(el.find.value) }; load({ first: true }); if (!g() || calm.matches) return; g().fromTo([$('.op-top', host), el.nav, ...$('.op-bar', host).children, el.say, el.pod, el.chips, $('.pr-t', host)], { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .85, stagger: .045, ease: 'expo.out', clearProps: 'transform,opacity' }); },
+    ask(x) { if (x.q == null) return; el.find.value = x.q; F.q = flat(x.q); if (S) draw(); }, leave() { on = false; seq++; if (request) request.abort(); if (typeof unsubscribe === 'function') unsubscribe(); unsubscribe = null;
+      resize.disconnect(); clearTimeout(typing); clearTimeout(mount.t); cancelAnimationFrame(scroll); scroll = 0; cancelAnimationFrame(ranking); cancelAnimationFrame(building);
+      if (g()) g().killTweensOf($$('*', host)); host.getAnimations?.({ subtree: true }).forEach(a => a.cancel());
+      el.list.replaceChildren(); pool.clear(); rows.at = S = null; V = []; sig = '';
+    }, back() { if (document.activeElement === el.find && el.find.value) { el.find.value = ''; F.q = ''; draw(); return true; } return false; }, get state() { return { S, V, F }; }
   } });
 })();

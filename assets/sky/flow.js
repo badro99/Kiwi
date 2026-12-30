@@ -45,9 +45,10 @@ window.KiwiSkyFlow = (function () {
   /* ── the drawing ── */
   const F = { a: [150, 22], h: [150, 22], b: [135, 19], g: [135, 19], al: [170, 26], split: [210, 29], mix: [170, 26] }, N = Object.keys(F);
   let el = null, C, g, m = null, G = null, X = 0, R = 1, K = new Map(), bar = { y: 0, h: 0, vy: 0, vh: 0 }, open = null, lit = null, run = false, then = 0, t0 = 0, light = null, fresh = true, seen = false, sig = '', hue = {}, wait = 0, far = 0;
+  let frame = 0, visible, resize, theme, owner, active = false;
   const rgb = (v) => { const c = rgb.c || (rgb.c = document.createElement('canvas').getContext('2d')); c.fillStyle = '#000'; c.fillStyle = v.trim(); const x = c.fillStyle; return [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)); }, mixed = (a, b, t) => a.map((x, i) => Math.round(x + (b[i] - x) * t)), ink = (c, a = 1) => `rgba(${c.join()},${Math.max(0, Math.min(1, a))})`;
   function look() { if (!el || !el.isConnected) return; const s = getComputedStyle(el), v = (k) => rgb(s.getPropertyValue(k)); hue = { ac: v('--ac'), sh: v('--sh'), fg: v('--sh-fg'), no: v('--sh-neg') }; hue.out = mixed(hue.sh, hue.fg, .15); hue.far = total(v('--aci')) < 380 ? [255, 255, 255] : [0, 0, 0]; wake(); }
-  const wake = () => { if (!run) { run = true; then = 0; requestAnimationFrame(tick); } };
+  const wake = () => { if (active && !run) { run = true; then = 0; frame = requestAnimationFrame(tick); } };
   /* a, h: where it leaves the body of money and how thick; b, g: where it arrives; al, mix: how present it is, how much of the sky's colour is left at its end */
   function aim(now) {
     const old = new Set(K.keys()); Object.entries(G.at).forEach(([k, q]) => { old.delete(k); let s = K.get(k); if (!s) { s = { v: {} }; N.forEach((f) => { s[f] = f === 'h' || f === 'g' || f === 'al' ? 0 : q[f]; s.v[f] = 0; }); s.a = q.a + q.h / 2; s.b = q.b + q.g / 2; K.set(k, s); } s.gone = false; s.q = { ...q }; const f = k.split('/')[0], i = k.slice(f.length + 1), on = lit == null || (open ? lit === i : lit === f); if (!on) s.q.al *= .16; else if (lit != null) s.q.mix = Math.max(q.mix, .5); });
@@ -59,7 +60,7 @@ window.KiwiSkyFlow = (function () {
     K.forEach((s, key) => { for (let r = 0; r < 3; r++) N.forEach((f) => step(s, s.v, f, s.q[f], F[f], s3)); let still = true; N.forEach((f) => { const e = f === 'al' || f === 'mix' || f === 'split' ? .004 : .05; if (Math.abs(s.q[f] - s[f]) > e || Math.abs(s.v[f]) > e * 12) still = false; }); if (still) { N.forEach((f) => { s[f] = s.q[f]; s.v[f] = 0; }); if (s.gone) K.delete(key); } else busy = true; });
     for (let r = 0; r < 3; r++) { bar.vy += (150 * (bar.qy - bar.y) - 22 * bar.vy) * s3; bar.y += bar.vy * s3; bar.vh += (150 * (bar.qh - bar.h) - 22 * bar.vh) * s3; bar.h += bar.vh * s3; } if (Math.abs(bar.qy - bar.y) + Math.abs(bar.qh - bar.h) > .1 || Math.abs(bar.vy) + Math.abs(bar.vh) > 1) busy = true; else { bar.y = bar.qy; bar.h = bar.qh; }
     let front = 1; if (t0) { front = Math.min(1, (now - t0) / 1500); if (front < 1) busy = true; else t0 = 0; } if (light) { light.p = (now - light.t) / 950; if (light.p >= 1) light = null; else busy = true; }
-    paint(1 - Math.pow(1 - front, 3)); if (busy) requestAnimationFrame(tick); else run = false;
+    paint(1 - Math.pow(1 - front, 3)); if (busy) frame = requestAnimationFrame(tick); else run = false;
   }
   /* one flow: straight from x0 to xa, then it bends to where it goes. rl: its corners on the left, rt and rb on the right */
   function flow(x0, xa, xb, y0, h0, y1, h1, rl, rt, rb) {
@@ -94,24 +95,39 @@ window.KiwiSkyFlow = (function () {
   }
   function rows() {
     const box = $('.fl-rows', el), have = new Map($$('[data-r]', box).filter((e) => !e.gone).map((e) => [e.dataset.r, e])), q = calm.matches || !seen; box.style.setProperty('--x', G.xe + (G.wide ? 22 : 14) + 'px');
+    const batch = document.createDocumentFragment(), order = [], moves = [];
     G.L.forEach((x, i) => {
-      const id = open ? open + '/' + i : x.k, p = G.place[i]; let e = have.get(id); have.delete(id); const make = !e; if (make) { e = document.createElement(open ? 'div' : 'button'); if (!open) { e.type = 'button'; e.setAttribute('aria-expanded', 'false'); } e.className = 'fl-r'; e.dataset.r = id; e.dataset.k = open ? i : x.k; e.innerHTML = `<span><b></b><small></small></span>${amount(x)}${open ? '' : icon(GO)}`; box.append(e); }
-      $('span>b', e).textContent = x.t; $('small', e).textContent = x.s; const n = $('bdi', e); if (!make && n.textContent !== x.n) Hm().roll(n, x.n, q ? { plain: true } : {}); else n.textContent = x.n; n._t = x.n; if (!open) e.setAttribute('aria-label', [x.t, `${x.n} ${x.u}`, x.s].filter(Boolean).join(', ')); e.style.height = p.h + 'px'; e.classList.toggle('keep', !!x.keep);
-      if (make) { e.style.transition = 'none'; e.style.transform = `translateY(${p.y}px)`; void e.offsetWidth; e.style.transition = ''; if (!q) e.animate([{ opacity: 0, translate: (rtl() ? 18 : -18) + 'px 0' }, { opacity: 1, translate: '0 0' }], { duration: 620, delay: (t0 ? 520 : 150) + i * 55, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }); } else e.style.transform = `translateY(${p.y}px)`;
+      const id = open ? open + '/' + i : x.k, p = G.place[i]; let e = have.get(id); have.delete(id); const make = !e; if (make) { e = document.createElement(open ? 'div' : 'button'); if (!open) { e.type = 'button'; e.setAttribute('aria-expanded', 'false'); } e.className = 'fl-r'; e.dataset.r = id; e.dataset.k = open ? i : x.k; e.innerHTML = `<span><b></b><small></small></span>${amount(x)}${open ? '' : icon(GO)}`; batch.append(e); }
+      $('span>b', e).textContent = x.t; $('small', e).textContent = x.s; const n = $('bdi', e); if (n._t !== x.n) n.textContent = n._t = x.n; $('b i', e).textContent = x.u; if (!open) e.setAttribute('aria-label', [x.t, `${x.n} ${x.u}`, x.s].filter(Boolean).join(', ')); e.style.height = p.h + 'px'; e.classList.toggle('keep', !!x.keep);
+      order.push(e); const dy = make ? 0 : e._y - p.y; e._y = p.y; e.style.transform = `translateY(${p.y}px)`;
+      if (!q && (make || dy)) moves.push({ e, dy, make, i });
     });
-    /* they are read, and gone through with the keyboard, in the order they are seen */
-    G.L.reduce((q, x, i) => { const e = $(`[data-r="${open ? open + '/' + i : x.k}"]:not([inert])`, box); if (q ? q.nextElementSibling !== e : box.firstElementChild !== e) { const f = document.activeElement === e; if (q) q.after(e); else box.prepend(e); if (f) e.focus({ preventScroll: true }); } return e; }, null);
+    /* The model already knows both positions. Keep focus when the reading order changes. */
+    const focus = document.activeElement; box.prepend(batch);
+    let next = box.firstElementChild;
+    for (const e of order) { if (e !== next) box.insertBefore(e, next); next = e.nextElementSibling; }
+    if (focus !== document.activeElement && box.contains(focus)) focus.focus({ preventScroll: true });
+    moves.forEach(({ e, dy, make, i }) => e.animate(make ? [{ opacity: 0, translate: (rtl() ? 18 : -18) + 'px 0' }, { opacity: 1, translate: '0 0' }] : [{ translate: '0 ' + dy + 'px' }, { translate: '0 0' }], { duration: make ? 620 : 700, delay: make ? (t0 ? 520 : 150) + i * 55 : 0, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }));
     have.forEach((e) => { e.gone = true; e.inert = true; if (q) e.remove(); else e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'both' }).onfinish = () => e.remove(); });
     /* what came in, written on it, or above it where it is too narrow to be written on */
     const src = $('.fl-src', el), f = open && m.rows.find((r) => r.k === open), key = [open, G.wide, m.src.map((s) => s.t + s.n).join(), f && f.s].join('|'); if (src.dataset.k !== key) { src.dataset.k = key; src.innerHTML = f ? (G.wide && f.s ? `<div class="big" style="--y:${G.H / 2}px"><b>${esc(f.s)}</b><span>${w(single() ? 'ofS' : 'ofC')}</span></div>` : '') : m.src.map((s, i) => { const p = G.S[i]; return `<div class="${s.bad ? 'bad' : ''}" style="--y:${p ? p.y + p.h / 2 : G.H / 2}px;--i:${i}"><span>${esc(s.t)}</span>${amount(s)}</div>`; }).join(''); if (!q) $$('div', src).forEach((e) => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 480, delay: t0 ? 160 : 180, fill: 'backwards' })); }
     src.style.setProperty('--w', (m.src.length < 2 || open ? G.xs : G.xp) + 'px'); src.hidden = !!open && !G.wide; el.style.setProperty('--s', open ? 0 : m.src.length);
-    const more = $('.fl-more', el), t = f ? f.notes.map((x) => `<p>${esc(x)}</p>`).join('') + (f.links.length ? `<div>${f.links.map(btn).join('')}</div>` : '') : ''; if (more.dataset.k !== t) { more.dataset.k = t; const was = more.offsetHeight, a = window.gsap; if (a) a.killTweensOf(more); more.style.height = ''; if (t) more.innerHTML = t; const to = t ? more.scrollHeight : 0; if (q || !a) { if (!t) more.innerHTML = ''; } else a.fromTo(more, { height: was, opacity: t ? 0 : 1 }, { height: to, opacity: t ? 1 : 0, duration: .55, ease: 'expo.out', onComplete() { more.style.height = more.style.opacity = ''; if (!more.dataset.k) more.innerHTML = ''; } }); }
+    const more = $('.fl-more', el), t = f ? f.notes.map((x) => `<p>${esc(x)}</p>`).join('') + (f.links.length ? `<div>${f.links.map(btn).join('')}</div>` : '') : ''; if (more.dataset.k !== t) { more.dataset.k = t; more.innerHTML = t; if (t && !q) more.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 140, easing: 'ease-out', fill: 'backwards' }); }
   }
   function size() { const b = $('.fl-st', el).getBoundingClientRect(), x = Math.round(b.width); if (!x) return false; const d = Math.min(2, devicePixelRatio || 1), tall = Math.ceil(Math.max(...[null, ...m.rows.map((r) => r.k)].map((k) => layout(m, x, k).H))); if (x !== X || d !== R || tall !== far) { X = x; R = d; far = tall; C.width = Math.round(X * R); C.height = Math.round((far + 80) * R); C.style.height = far + 80 + 'px'; } return true; }
   function put2(o = {}) { if (!size()) return false; G = layout(m, X, open); const st = $('.fl-st', el); st.style.height = G.H + 'px'; el.classList.toggle('wide', G.wide); if (!hue.ac) look(); aim(o.now); rows(); head(o.head); mark(); return true; }
   const mark = () => { el.classList.toggle('lit', lit != null); $$('.fl-r', el).forEach((e) => { const is = lit != null && e.dataset.k === String(lit); e.classList.toggle('is', is); }); };
-  function point(k) { if (k === lit || !G) return; lit = k; if (k != null && !open && !calm.matches) light = { k, t: performance.now(), p: 0 }; aim(); mark(); head({ plain: true, hold: true }); }
-  function enter(k) { const was = open; if (k === was) return; open = k; lit = null; light = null; put2(); const b = $('.sk-back', el), r = was && $(`.fl-rows>[data-r="${was}"]`, el); if (document.activeElement && (el.contains(document.activeElement) || document.activeElement === document.body)) (k ? b : r || b).focus({ preventScroll: true }); }
+  function point(k) { if (!active || k === lit || !G) return; lit = k; if (k != null && !open && !calm.matches) light = { k, t: performance.now(), p: 0 }; aim(); mark(); head({ plain: true, hold: true }); }
+  /* The drawing has its new height at once. All that stands under it slides there: the page is laid out a single time. */
+  function slide(change) {
+    const L = [], top = el.closest('.rs-body') || el; if (!calm.matches) for (let e = $('.fl-st', el); e && e !== top; e = e.parentElement) for (let n = e.nextElementSibling; n; n = n.nextElementSibling) L.push([n, n.getBoundingClientRect().top]);
+    const y0 = $('.fl-st', el).getBoundingClientRect().top; change(); const s = $('.fl-st', el).getBoundingClientRect().top - y0;
+    L.map(([n, y]) => [n, y + s - n.getBoundingClientRect().top]).forEach(([n, d]) => { if (Math.abs(d) > 1) n.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 640, easing: 'cubic-bezier(.16,1,.3,1)' }); });
+  }
+  function enter(k) { const was = open; if (k === was) return; open = k; lit = null; light = null; slide(put2);
+    const x = k ? m.rows.find((r) => r.k === k) : m.left;
+    $('.fl-status', el).textContent = [k ? x.t : m.q, x.n + ' ' + x.u, k ? x.s : m.say].filter(Boolean).join(', ');
+    const b = $('.sk-back', el), r = was && $(`.fl-rows>[data-r="${was}"]`, el); if (document.activeElement && (el.contains(document.activeElement) || document.activeElement === document.body)) (k ? b : r || b).focus({ preventScroll: true }); }
 
   /* ── the hand ── */
   function under(e) {
@@ -119,15 +135,28 @@ window.KiwiSkyFlow = (function () {
     K.forEach((q, k) => { const y0 = q.a + (q.b - q.a) * s, y1 = q.a + q.h + (q.b + q.g - q.a - q.h) * s, r = Math.max(0, 7 - (y1 - y0) / 2); if (q.al > .05 && y >= y0 - r && y <= y1 + r) hit = open ? k.split('/')[1] : k.split('/')[0]; }); return hit;
   }
   function build() {
-    el = document.createElement('div'); el.className = 'fl'; el.innerHTML = `<div class="fl-h"><button type="button" class="sk-back" hidden>${icon(BACK)}</button><div aria-live="polite"><span class="fl-q"></span><p class="fl-n"><b></b><i></i></p><p class="fl-s"></p></div><div class="fl-a"></div></div><div class="fl-st"><canvas aria-hidden="true"></canvas><div class="fl-src"></div><div class="fl-rows"></div></div><div class="fl-more"></div><div class="fl-todo"></div>`; C = $('canvas', el); g = C.getContext('2d'); const st = $('.fl-st', el);
+    el = document.createElement('div'); el.className = 'fl'; el.innerHTML = `<div class="fl-h"><button type="button" class="sk-back" hidden>${icon(BACK)}</button><div><span class="fl-q"></span><p class="fl-n"><b></b><i></i></p><p class="fl-s"></p></div><div class="fl-a"></div></div><span class="fl-status" role="status"></span><div class="fl-st"><canvas aria-hidden="true"></canvas><div class="fl-src"></div><div class="fl-rows"></div></div><div class="fl-more"></div><div class="fl-todo"></div>`; C = $('canvas', el); g = C.getContext('2d'); const st = $('.fl-st', el);
     st.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || !G) return; const r = e.target.closest('.fl-r'); const k = r ? r.dataset.k : under(e); st.style.cursor = !r && k != null && !open ? 'pointer' : ''; point(k); }); st.addEventListener('pointerleave', () => point(null));
     st.addEventListener('click', (e) => { if (!G) return; const r = e.target.closest('.fl-rows>button'), k = r ? r.dataset.k : open ? null : under(e); if (k != null) enter(k); });
     st.addEventListener('focusin', (e) => { const r = e.target.closest('.fl-rows>button'); if (r && r.matches(':focus-visible')) point(r.dataset.k); }); st.addEventListener('focusout', () => point(null));
     $('.sk-back', el).addEventListener('click', () => enter(null));
     el.addEventListener('keydown', (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key], L = $$('.fl-rows>button', el), i = L.indexOf(document.activeElement); if (d && i >= 0 && L[i + d]) { e.preventDefault(); L[i + d].focus(); } });
-    new IntersectionObserver((L) => { if (L[L.length - 1].isIntersecting && m && !seen) show(); }, { threshold: .22 }).observe(st);
-    new ResizeObserver(() => { if (!m || !seen) return; clearTimeout(wait); wait = setTimeout(() => { if (Math.round(st.getBoundingClientRect().width) !== X) { $('.fl-src', el).dataset.k = ''; put2({ now: true, head: { plain: true } }); } }, 60); }).observe(st);
-    new MutationObserver(() => setTimeout(look, 0)).observe(root, { attributes: true, attributeFilter: ['data-lum', 'data-sc', 'data-theme', 'dir'] });
+    visible = new IntersectionObserver((L) => { if (active && L[L.length - 1].isIntersecting && m && !seen) show(); }, { threshold: .22 });
+    resize = new ResizeObserver(() => { if (!active || !m || !seen) return; clearTimeout(wait); wait = setTimeout(() => { if (Math.round(st.getBoundingClientRect().width) !== X) { $('.fl-src', el).dataset.k = ''; put2({ now: true, head: { plain: true } }); } }, 60); });
+    theme = new MutationObserver(() => { if (active && seen) look(); });
+    owner = new MutationObserver(() => { if (!el.isConnected || !el.closest('.sk-own.is')) stop(); });
+    addEventListener('kw:trip', stop);
+  }
+  function watch() {
+    active = true; const st = $('.fl-st', el), page = el.closest('.sk-own'), body = el.closest('.rs-body');
+    visible.observe(st); resize.observe(st); theme.observe(root, { attributes: true, attributeFilter: ['data-lum', 'data-sc', 'data-theme', 'dir'] });
+    if (page) owner.observe(page, { attributes: true, attributeFilter: ['class'] });
+    if (body) owner.observe(body, { childList: true });
+  }
+  function stop() {
+    if (!active) return; active = run = false; fresh = true; t0 = 0; light = null;
+    clearTimeout(wait); cancelAnimationFrame(frame); visible.disconnect(); resize.disconnect(); theme.disconnect(); owner.disconnect();
+    el.getAnimations?.({ subtree: true }).forEach(a => a.cancel());
   }
   function show() { seen = true; if (!calm.matches) t0 = performance.now(); K.clear(); $('.fl-rows', el).replaceChildren(); $('.fl-src', el).dataset.k = ''; el.classList.add('in'); look(); put2({ now: true, head: { force: !calm.matches } }); }
 
@@ -136,9 +165,9 @@ window.KiwiSkyFlow = (function () {
     /* a new visit of the page: it will pour in again */
     again() { fresh = true; open = null; lit = null; },
     put(hole, model) {
-      if (!el) build(); hole.replaceWith(el); const s = JSON.stringify(model) + root.lang; if (s === sig && !fresh) { wake(); return el; } sig = s; m = model; if (open && !m.rows.some((r) => r.k === open)) open = null; lit = null;
+      if (!el) build(); hole.replaceWith(el); if (!active) watch(); const s = JSON.stringify(model) + root.lang; if (s === sig && !fresh) { wake(); return el; } sig = s; m = model; if (open && !m.rows.some((r) => r.k === open)) open = null; lit = null;
       $('.sk-back', el).setAttribute('aria-label', w('back')); $('.fl-a', el).innerHTML = m.own.map(btn).join(''); $('.fl-todo', el).innerHTML = m.todo.map((x) => `<p><span>${esc(x.t)}</span>${x.L.map(btn).join('')}</p>`).join('') + m.note.map((x) => `<p><span>${esc(x)}</span></p>`).join('');
-      if (fresh) { fresh = false; seen = false; el.classList.remove('in'); if (size()) { G = layout(m, X, open); $('.fl-st', el).style.height = G.H + 'px'; el.classList.toggle('wide', G.wide); head({ plain: true }); g.clearRect(0, 0, C.width, C.height); } } else if (seen) put2(); else if (size()) { G = layout(m, X, open); $('.fl-st', el).style.height = G.H + 'px'; head({ plain: true }); } return el;
+      if (fresh) { $('.fl-status', el).textContent = ''; fresh = false; seen = false; el.classList.remove('in'); if (size()) { G = layout(m, X, open); $('.fl-st', el).style.height = G.H + 'px'; el.classList.toggle('wide', G.wide); head({ plain: true }); g.clearRect(0, 0, C.width, C.height); } } else if (seen) put2(); else if (size()) { G = layout(m, X, open); $('.fl-st', el).style.height = G.H + 'px'; head({ plain: true }); } return el;
     },
     /* Escape: out of the branch that is on screen, and only then out of the page */
     back() { if (!open || !el.isConnected) return false; const b = el.getBoundingClientRect(); if (b.bottom < 90 || b.top > innerHeight - 90) return false; enter(null); return true; },

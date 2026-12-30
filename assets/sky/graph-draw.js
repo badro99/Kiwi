@@ -16,18 +16,22 @@
   const FOOT = 44;   /* the bars go on under the white sheet */
   /* where everything stands at rest. D: { a, b, c, mode, goal, now, cap, flat }, in the units of the figures */
   function layout(D, W, H, rtl) {
-    const n = D.a.length, pitch = W / n, sum = D.mode === 'c', slot = Math.max(1.5, Math.min(D.cap || 92, pitch * (n > 45 ? .8 : n > 20 ? .74 : .82))), off = D.b ? Math.min(slot * .24, 13) : 0, cum = (L) => { let s = 0; return L.map((v) => (s += v)); }, A = cum(D.a), B = D.b ? cum(D.b) : null, last = D.now >= 0 ? D.now : n - 1;
-    /* today is not over: what is left of it, at yesterday's pace */
-    const pace = sum && B && D.now >= 0 && D.now < n - 1 ? (i) => A[last] + B[i] - B[last] : null, end = pace ? pace(n - 1) : A[n - 1] || 0, top = Math.max(1, ...(sum ? [end, B ? B[n - 1] : 0, D.goal || 0] : [...D.a, ...(D.b || [])])) * (sum ? 1.05 : 1.03), y = (v) => v / top * H, most = Math.max(1, ...(D.c || []));
+    const n = D.a.length, pitch = W / n, sum = D.mode === 'c', slot = Math.max(1.5, Math.min(D.cap || 92, pitch * (n > 45 ? .8 : n > 20 ? .74 : .82))), off = D.b ? Math.min(slot * .24, 13) : 0, last = D.now >= 0 ? D.now : n - 1;
+    const series = (L) => { let s = 0; return L.map((v) => { const c = Math.round(v * 100); return sum ? (s += c) : c; }); };
+    const A = series(D.a), B = D.b ? series(D.b) : null;
+    /* Include every turn, even when the peak precedes a refund. */
+    if (sum && B) for (let i = last + 1; i < n; i++) A[i] = A[last] + B[i] - B[last];
+    const pad = sum ? 1.05 : 1.03, values = B ? A.concat(B) : A, low = Math.min(0, ...values) * pad, high = Math.max(0, sum && D.goal ? Math.round(D.goal * 100) : 0, ...values) * pad;
+    const top = high / 100, y = (v) => (v - low) / (high - low || 1) * H, zero = y(0), most = Math.max(1, ...(D.c || []));
     const cols = D.a.map((v, i) => {
-      const x = (i + .5) * pitch - slot / 2, late = i > last, lo = sum ? (late ? (pace ? pace(i - 1) : 0) : A[i] - v) : 0, hi = sum ? (late ? (pace ? pace(i) : 0) : A[i]) : v, c = { x: x + off, w: slot - off, t: y(hi), b: y(lo), al: late ? 0 : 1, base: sum && !late ? 1 : 0, gx: x, gw: slot - off, gt: B ? y(sum ? B[i] : D.b[i]) : 0, ga: B ? 1 : 0, late };
+      const x = (i + .5) * pitch - slot / 2, late = i > last, lo = sum && i ? A[i - 1] : 0, c = { x: x + off, w: slot - off, t: y(A[i]), b: y(lo), z: zero, al: late ? 0 : 1, base: sum && !late ? 1 : 0, gx: x, gw: slot - off, gt: B ? y(B[i]) : zero, ga: B ? 1 : 0, late };
       if (late) c.gx = x + off / 2; if (rtl) { c.x = W - c.x - c.w; c.gx = W - c.gx - c.gw; } c.mid = c.m = rtl ? W - (i + .5) * pitch : (i + .5) * pitch; c.c = D.c && !late ? D.c[i] / most * H * .8 : 0; c.ca = D.c && !late ? 1 : 0; return c;
     });
-    return { cols, top, sum, goal: sum && D.goal ? y(D.goal) : 0, pitch, hit: sum && D.goal ? A.findIndex((v, i) => i <= last && v >= D.goal) : -1 };
+    return { cols, top, zero, sum, goal: sum && D.goal ? y(Math.round(D.goal * 100)) : 0, pitch, hit: sum && D.goal ? A.findIndex((v, i) => i <= last && v >= Math.round(D.goal * 100)) : -1 };
   }
 
   /* k, c of each spring: the heights have a little life, the sides and the shades have none */
-  const F = { t: [185, 20], b: [185, 23], gt: [170, 24], x: [230, 30], w: [230, 30], gx: [230, 30], gw: [230, 30], al: [420, 41], ga: [260, 32], base: [220, 30], m: [230, 30], c: [170, 23], ca: [150, 26] }, NAMES = Object.keys(F);
+  const F = { t: [185, 20], b: [185, 23], z: [185, 23], gt: [170, 24], x: [230, 30], w: [230, 30], gx: [230, 30], gw: [230, 30], al: [420, 41], ga: [260, 32], base: [220, 30], m: [230, 30], c: [170, 23], ca: [150, 26] }, NAMES = Object.keys(F);
   function make(canvas, frame, done) {
     const g = canvas.getContext('2d'); let W = 1, H = 1, R = 1, D = null, L = null, K = [], ink = '11,12,18', ground = ink, rtl = false, calm = false, run = false, away = false, then = 0, hot = -1, sel = null, later = [], line = { y: 0, a: 0, vy: 0, va: 0, ty: 0, ta: 0 };
     const spring = (from) => { const s = { q: {}, v: {}, wait: 0 }; NAMES.forEach((f) => { s[f] = from[f]; s.q[f] = from[f]; s.v[f] = 0; }); return s; }, wake = () => { if (!run) { run = true; then = 0; frame(tick); } };
@@ -41,9 +45,9 @@
     /* o.rise: from the ground. o.plate: from the one bar that fills the graph. Otherwise the bars there are become the new ones. */
     function set(d, o = {}) {
       const old = K, was = L; D = d; L = layout(D, W, H, rtl); const n = L.cols.length;
-      if (!old.length || o.rise) K = L.cols.map((c, i) => { const k = spring({ ...c, t: 0, b: 0, gt: 0, base: 0, c: 0, ca: 0 }); k.wait = (o.delay || 0) + i * Math.min(24, 620 / n); return k; });
+      if (!old.length || o.rise) K = L.cols.map((c, i) => { const k = spring({ ...c, t: c.z, b: c.z, gt: c.z, base: 0, c: 0, ca: 0 }); k.wait = (o.delay || 0) + i * Math.min(24, 620 / n); return k; });
       else if (o.plate) { const p = o.plate; K = L.cols.map((c, i) => { const k = spring(p.join ? { ...c, c: 0, ca: 0, t: i === p.i ? p.t : 0, b: 0, gt: 0, base: 0, al: i === p.i ? 1 : 0, x: i === p.i ? 0 : c.x, w: i === p.i ? W : c.w } : { ...c, c: 0, ca: 0, x: (rtl ? n - 1 - i : i) * L.pitch - .4, w: L.pitch + .8, t: p.t, b: 0, gt: 0, ga: 0, base: 0, al: 1 }); k.wait = p.join ? (i === p.i ? 0 : 90 + Math.abs(i - p.i) * Math.min(22, 500 / n)) : 40 + Math.abs(i - (n - 1) / 2) * Math.min(20, 300 / n); return k; }); }
-      else if (old.length !== n) { const m = old.length; K = L.cols.map((c, j) => { const u0 = j / n * m, u1 = (j + 1) / n * m, i0 = Math.min(m - 1, Math.floor(u0 + 1e-6)), i1 = Math.min(m - 1, Math.max(i0, Math.ceil(u1 - 1e-6) - 1)), p = old[i0], q = old[i1], one = n > m, f0 = one ? u0 - i0 : 0, f1 = one ? Math.min(1, u1 - i0) : 1, span = (x, w) => { if (!one) { const l = Math.min(p[x], q[x]); return [l, Math.max(p[x] + p[w], q[x] + q[w]) - l]; } const a = rtl ? 1 - f1 : f0, z = rtl ? 1 - f0 : f1; return [p[x] + p[w] * a, p[w] * (z - a)]; }, S = span('x', 'w'), G = span('gx', 'gw'), avg = (f) => (p[f] + q[f]) / 2; const k = spring({ x: S[0], w: S[1], gx: G[0], gw: G[1], t: avg('t'), b: avg('b'), gt: avg('gt'), al: avg('al'), ga: avg('ga'), base: avg('base'), m: S[0] + S[1] / 2, c: avg('c'), ca: avg('ca') }); k.wait = j * Math.min(9, 240 / n); return k; }); }
+      else if (old.length !== n) { const m = old.length; K = L.cols.map((c, j) => { const u0 = j / n * m, u1 = (j + 1) / n * m, i0 = Math.min(m - 1, Math.floor(u0 + 1e-6)), i1 = Math.min(m - 1, Math.max(i0, Math.ceil(u1 - 1e-6) - 1)), p = old[i0], q = old[i1], one = n > m, f0 = one ? u0 - i0 : 0, f1 = one ? Math.min(1, u1 - i0) : 1, span = (x, w) => { if (!one) { const l = Math.min(p[x], q[x]); return [l, Math.max(p[x] + p[w], q[x] + q[w]) - l]; } const a = rtl ? 1 - f1 : f0, z = rtl ? 1 - f0 : f1; return [p[x] + p[w] * a, p[w] * (z - a)]; }, S = span('x', 'w'), G = span('gx', 'gw'), avg = (f) => (p[f] + q[f]) / 2; const k = spring({ x: S[0], w: S[1], gx: G[0], gw: G[1], t: avg('t'), b: avg('b'), z: avg('z'), gt: avg('gt'), al: avg('al'), ga: avg('ga'), base: avg('base'), m: S[0] + S[1] / 2, c: avg('c'), ca: avg('ca') }); k.wait = j * Math.min(9, 240 / n); return k; }); }
       else if (o.wave != null) K.forEach((k, i) => { k.wait = Math.abs(i - o.wave) * Math.min(18, 420 / n); }); else if (was && was.sum !== L.sum) K.forEach((k, i) => { k.wait = (L.sum ? i : n - 1 - i) * Math.min(17, 460 / n); });
       away = false; if (hot >= n) hot = -1; if (sel && sel[1] >= n) sel = null; aim();
     }
@@ -59,17 +63,29 @@
       [['y', 'vy', 'ty', .05], ['a', 'va', 'ta', .004]].forEach(([p, v, q, e]) => { line[v] += (170 * (line[q] - line[p]) - 26 * line[v]) * dt / 1000; line[p] += line[v] * dt / 1000; if (Math.abs(line[q] - line[p]) > e || Math.abs(line[v]) > e * 12) busy = true; else { line[p] = line[q]; line[v] = 0; } });
       paint(); if (busy) frame(tick); else { run = false; if (done) done(); }
     }
-    function shape(x, w, y0, y1, r, z) { const h = y1 - y0; if (h < .4 || w < .3) return false; const m = Math.min(w / 2, h / 2); r = Math.min(r, m); z = Math.min(z, m); g.beginPath(); g.roundRect(x, y0, w, h, [r, r, z, z]); return true; }
+    function shape(x, w, y0, y1, r, z) { const h = y1 - y0; if (h <= 0 || w < .3) return false; const m = Math.min(w / 2, h / 2); r = Math.min(r, m); z = Math.min(z, m); g.beginPath(); if (g.roundRect) g.roundRect(x, y0, w, h, [r, r, z, z]); else g.rect(x, y0, w, h); return true; }
     function paint() {
       g.setTransform(R, 0, 0, R, 0, 0); g.clearRect(0, 0, W, H + FOOT + PAD); g.translate(0, PAD); const solid = `rgb(${ink})`, pill = (w) => Math.min(15, w / 2), flat = !!(D && D.flat), end = flat ? H : H + FOOT, base = flat ? 5 : 0; g.fillStyle = solid;
       if (line.a > .01) { g.globalAlpha = .6 * line.a; const y = H - line.y, n = Math.floor(W / 9); g.beginPath(); for (let i = 0; i <= n; i++) { const x = i * W / n; g.moveTo(x + 1.4, y); g.arc(x, y, 1.4, 0, 6.3); } g.fill(); }
-      g.fillStyle = `rgb(${ground})`; K.forEach((k) => { if (k.ga > .01 && k.gt > .3 && shape(k.gx, k.gw, H - k.gt, end, pill(k.gw), base)) { g.globalAlpha = (flat ? .13 : .17) * Math.min(1, k.ga); g.fill(); } }); g.fillStyle = solid;
+      /* The free end is rounded, whichever way the bar runs. Only ground-level bars continue under the sheet. */
+      const bar = (x, w, t, b, z) => {
+        if (t === b) return false;
+        const foot = b === z && !z ? end : H - b, r = b === z ? base : 4;
+        return t > b ? shape(x, w, H - t, foot, pill(w), r) : shape(x, w, foot, H - t, r, pill(w));
+      };
+      g.fillStyle = `rgb(${ground})`; K.forEach((k) => { if (k.ga > .01 && bar(k.gx, k.gw, k.gt, k.z, k.z)) { g.globalAlpha = (flat ? .13 : .17) * Math.min(1, k.ga); g.fill(); } }); g.fillStyle = solid;
       K.forEach((k) => {
-        const lift = k.b > .6, t = lift ? Math.max(k.t, k.b + 4) : k.t, al = Math.max(0, Math.min(1, k.al)); if (al < .01 || t < .3) return;
-        /* what is behind a bar never shows through it */
-        const under = lift && k.base > .01; if (shape(k.x, k.w, H - t, under || !lift ? end : H - k.b, pill(k.w), base)) { g.globalCompositeOperation = 'destination-out'; g.globalAlpha = Math.min(1, al * 3); g.fill(); g.globalCompositeOperation = 'source-over'; }
-        if (under) { const top = H - k.b + 3, q = g.createLinearGradient(0, top, 0, H); q.addColorStop(0, `rgba(${ink},.46)`); q.addColorStop(1, `rgba(${ink},.1)`); g.fillStyle = q; g.globalAlpha = Math.min(1, k.base) * (al < 1 ? .35 + al * .65 : 1); if (shape(k.x, k.w, top, end, 4, 0)) g.fill(); g.fillStyle = solid; }
-        g.globalAlpha = al; if (shape(k.x, k.w, H - t, lift ? H - k.b : end, pill(k.w), lift ? 4 : base)) g.fill();
+        const { x, w, t, b, z } = k, al = Math.max(0, Math.min(1, k.al)); if (al < .01) return;
+        /* Shade only the balance between the step and zero. A refund may cross zero. */
+        const near = (t - z) * (b - z) > 0 ? (Math.abs(t - z) < Math.abs(b - z) ? t : b) : z;
+        const under = k.base > .01 && Math.abs(near - z) > 3, far = near === t ? b : t;
+        if (bar(x, w, under ? far : t, under ? z : b, z)) { g.globalCompositeOperation = 'destination-out'; g.globalAlpha = Math.min(1, al * 3); g.fill(); g.globalCompositeOperation = 'source-over'; }
+        if (under) { const edge = near + (near > z ? -3 : 3), q = g.createLinearGradient(0, H - edge, 0, H - z); q.addColorStop(0, `rgba(${ink},.46)`); q.addColorStop(1, `rgba(${ink},.1)`); g.fillStyle = q; g.globalAlpha = Math.min(1, k.base) * (al < 1 ? .35 + al * .65 : 1); if (shape(x, w, H - Math.max(edge, z), !z ? end : H - Math.min(edge, z), 4, 0)) g.fill(); g.fillStyle = solid; }
+        g.globalAlpha = al;
+        if (bar(x, w, t, b, z)) g.fill();
+        else if (under && t === b) { /* A quiet hour holds its balance. */
+          const y = H - t; if (shape(x, w, t > z ? y : y - 2, t > z ? y + 2 : y, 1, 1)) g.fill();
+        }
       }); thread(); g.globalAlpha = 1;
     }
     /* the tickets: one fine line that never goes past a point, on its own scale, with the sheet showing on both sides of it */

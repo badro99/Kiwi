@@ -26,7 +26,7 @@ window.KiwiSkyForm = (function () {
   /* ═════ reading today's window ═════ */
   const CTRL = 'input:not([type=hidden]),select,textarea', PRESS = 'button,a[href],[role=button],[role=radio],[role=tab]', INLINE = /^(b|strong|span|small|em|i|u|br|bdi|a|time|code|sup|sub|mark|abbr)$/, QUIT = /^(annuler|fermer|plus tard|cancel|close|later|not now|إلغاء|إغلاق|لاحقًا)$/i;
   const ids = new WeakMap(); let last = 0; const id = (e) => { if (!ids.has(e)) ids.set(e, 'k' + ++last); return ids.get(e); };
-  const live = (e) => e.checkVisibility(), alone = (e) => !e.matches('.kiwi-select,script,style,template,datalist,svg');
+  const live = (e) => e.checkVisibility?.() ?? e.getClientRects().length > 0, alone = (e) => !e.matches('.kiwi-select,script,style,template,datalist,svg');
   /* what an element says, without what is hidden, drawn or typed in it */
   /* « 1 voyageur(s) »: the number is known, so is the ending */
   const ends = (t) => (t.includes('(s)') ? t.replace(/(\d+)((?:[ \u00a0]\p{L}+\(s\))+)/gu, (m, n, q) => n + q.replace(/\(s\)/g, +n > 1 ? 's' : '')).replace(/\b1 (\p{L}+) ne sont pas encore attribués/u, '1 $1 n’est pas encore attribué') : t);
@@ -251,7 +251,7 @@ window.KiwiSkyForm = (function () {
   /* a drawing that fails never keeps anyone from their window */
   function failed(n, V, from) { if (V) { if (V.off) V.off(); const s = S; if (s && s.list.length > 1) { s.list = s.list.filter((q) => q !== V); s.top = s.list[s.list.length - 1]; } else if (s) { S = null; if (s.api) s.api.close(); } } for (const p of ['visibility', 'transition']) n.style.removeProperty(p); n.inert = false; n.removeAttribute('aria-hidden'); n.removeAttribute('data-sk-src'); P.refuse(n, from); }
   function start(V, from) {
-    const o = V.o, b = from && from.isConnected && from.checkVisibility() ? from : $('.sk-page h1') || $('.topbar') || document.body; S = { list: [V], top: V };
+    const o = V.o, b = from && from.isConnected && live(from) ? from : $('.sk-page h1') || $('.topbar') || document.body; S = { list: [V], top: V };
     const api = P.open({ from: b, w: o.w || 540, tall: true, cls: 'fm ' + (o.cls || ''), label: V.title, over: o.over || b.matches('h1,.topbar,body'), html: '<div class="fm-v"></div>', after(el, a) { S.api = a; const v = $('.fm-v', el); const f = document.createElement('footer'); f.className = 'fm-foot'; el.insertBefore(f, $('.pp-x', el)); S.foot = f; drawAll(V, v, false); f.innerHTML = footHtml(V); f.hidden = !f.innerHTML; events(el); }, leave() { const s = S; if (!s) return; s.leaving = true; [...s.list].reverse().forEach(quit); S = null; }, shown() { first(); } });
     if (!api) { S = null; quit(V); return; } S.api = api; lens(api.el); if (calm.matches) first(); soon(80, 400);
   }

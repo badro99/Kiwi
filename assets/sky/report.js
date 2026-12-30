@@ -49,7 +49,7 @@
   const write = (d) => memory(() => { const f = window.Kiwi.handlers['nav-rapport']; (f.shipped || f)(null, d || undefined); });
   /* what the books hold right now: while it does not move, the report is not written again */
   const books = () => { const S = window.KiwiSales && window.KiwiSales.list && window.KiwiSales.list(), h = window.KiwiDateRange.home().hero; return [S ? S.length : 0, S && S.length ? S[S.length - 1].ts : 0, h && h.amountText, Dr().today()].join(); };
-  let ahead = null, seen = '', due = 0;
+  let ahead = null, seen = '', due = 0, growth = 0;
   /* several things may say so at once: the page is written again a single time */
   const soon = () => { if (!on) { ahead = null; return; } clearTimeout(due); due = setTimeout(() => { if (on) load(); }, 90); };
   function load(d, o = {}) {
@@ -59,7 +59,7 @@
     const s = lang() + JSON.stringify(n); src = p; if (s === sig && !o.force) return; const was = D; sig = s; D = n; const sel = D.days && D.days.L.find((x) => x.is); day = sel ? sel.d : d || day; draw(was, o);
   }
   const dateText = () => { const t = (D.days && D.days.L.find((x) => x.is) || {}).name || D.sub.split(' · ').pop(); return t[0].toUpperCase() + t.slice(1); };
-  const h3 = (t, s = '') => `<header class="ns-h" data-r><div><h3>${esc(t)}</h3>${s ? `<p>${esc(s)}</p>` : ''}</div></header>`;
+  const h3 = (t, s = '', tip = false) => `<header class="ns-h" data-r><div><h3>${esc(t)}</h3>${s || tip ? `<p>${esc(s)}</p>` : ''}</div></header>`;
   /* a day that is not over is not compared with a whole one */
   const running = () => day === Dr().today() && !(D.badge && /cl[oô]tur|closed|مُ?قفل/i.test(D.badge.t));
   function versus(f) { if (!f.dt || running()) return ''; const d = f.dt.replace(f.d, '').replace(/^\s*(vs\.?|مقابل)\s*/i, '').split(' · ')[0].trim(), p = f.d.replace(/^[+−-]/, '').trim(); if (!f.d) return w('none', { d }); return /^[−-]/.test(f.d) ? w('less', { p, d }) : /^0/.test(p) ? w('same', { d }) : w('more', { p, d }); }
@@ -81,7 +81,7 @@
   function rest() {
     const A = [], F = D.figs.slice(1);
     if (F.length) A.push(`<section class="rp-figs">${F.map((x) => `<div${x.warn ? ' class="warn"' : ''}><span>${esc(x.l)}</span><p><b>${fig(x.v)}</b><i>${esc(x.u)}</i></p><small>${x.d && esc(versus(x)) || '&nbsp;'}</small></div>`).join('')}</section>`);
-    if (D.hours) A.push(`<section class="rp-hours">${h3(D.hours.t, [D.hours.a, D.hours.s].filter(Boolean).join('. ').replace(/ · (\p{Lu}(?=\p{Ll}))?/gu, (m, c) => ', ' + (c || '').toLowerCase()))}<div class="rp-hr">${D.hours.L.map((x) => `<div data-tip="${esc([x.h, x.v, x.k].filter(Boolean).join(', '))}"${x.top ? ' class="top"' : ''}><i style="--h:${x.v ? Math.max(.03, x.p) : .008}" data-up></i><small>${esc(x.h)}</small></div>`).join('')}</div></section>`);
+    if (D.hours) A.push(`<section class="rp-hours">${h3(D.hours.t, [D.hours.a, D.hours.s].filter(Boolean).join('. ').replace(/ · (\p{Lu}(?=\p{Ll}))?/gu, (m, c) => ', ' + (c || '').toLowerCase()), true)}<div class="rp-hr">${D.hours.L.map((x, i) => { const tip = esc([x.h, x.v, x.k].filter(Boolean).join(', ')); return `<div role="img" tabindex="${i ? -1 : 0}" aria-label="${tip}" data-tip="${tip}"${x.top ? ' class="top"' : ''}><i style="--h:${x.v ? Math.max(.03, x.p) : .008}" data-up></i><small>${esc(x.h)}</small></div>`; }).join('')}</div></section>`);
     if (D.top) A.push(`<section>${h3(w('podium'))}<div class="rp-top">${D.top.map((x, i) => { const u = photo(x.n); return `<article class="p${i}${u ? '' : ' np'}" data-r>${u ? `<img src="${esc(u)}" alt="" loading="lazy" decoding="async">` : ''}<h4>${esc(x.n)}</h4><p>${esc(x.k)}</p><b>${fig(amount(x.v))}<em>${esc(x.v.slice(amount(x.v).length).trim())}</em></b></article>`; }).join('')}</div></section>`);
     if (D.parts.length) A.push(`<section class="rp-two">${D.parts.map((p) => `<div class="rp-part" data-r><header><h3>${esc(p.t)}</h3>${p.a ? `<span>${fig(p.a)}</span>` : ''}</header>${p.rows.map((r, i, Q) => line(r, i, Q, p.t)).join('')}</div>`).join('')}</section>`);
     if (D.cats) A.push(`<section>${h3(D.cats.t)}<div class="rp-cats${D.cats.L.length < 2 ? ' one' : ''}">${D.cats.L.map((c) => { const m = Math.max(1, ...c.P.map((p) => val(p.v))); return `<div data-r><header><h4>${esc(c.n)}</h4><span>${esc(c.k)}</span><b>${fig(amount(c.v))}<em>${esc(c.v.slice(amount(c.v).length).trim())}</em></b></header><ul>${c.P.map((p) => { const u = photo(p.n); return `<li><i style="--p:${Math.max(0, val(p.v) / m).toFixed(4)}" data-grow></i>${u ? `<img src="${esc(u)}" alt="" loading="lazy" decoding="async">` : ''}<span>${esc(p.n)}<small>${fig(p.q)}</small></span><b>${fig(amount(p.v))}</b></li>`; }).join('')}</ul></div>`; }).join('')}</div>${D.cats.rows.length ? `<div class="rp-part end">${D.cats.rows.map(line).join('')}</div>` : ''}</section>`);
@@ -98,7 +98,16 @@
       const b = e.target.closest('button'); if (!b) return; const q = b.dataset, r = b.getBoundingClientRect(); if (q.x) { const s = src && $(`[data-kdr=${q.x}]`, src.el); if (s) s.click(); return; } const t = Dr().today();
       if (q.r === 'c') { Hm().calendar(b, (o) => { window.KiwiDateRange.mountDaySelector(el.pick, { value: day, offsets: [0, 1], onChange: (d) => load(d) }); return $('.dr-control', el.pick); }); return; } if (q.r) { load(q.r === 't' ? t : Dr().shiftDay(t, -1)); return; } if (q.day) { window.KiwiSky.ripple(r.left + r.width / 2, r.top, .5); load(q.day); }
     });
-    h.addEventListener('pointerover', (e) => { const b = e.target.closest('.rp-days button'), c = e.target.closest('[data-tip]'), s = $('.rp-hours .ns-h p', h); if (D && D.days) el.say.textContent = arc(b ? b.getAttribute('aria-label') : `${D.days.t}, ${D.days.a}`); if (s) { s._t = s._t || s.textContent; s.textContent = c ? c.dataset.tip : s._t; } });
+    const preview = (bar) => { const s = $('.rp-hours .ns-h p', h); if (s) { if (s._t == null) s._t = s.textContent; s.textContent = bar ? bar.dataset.tip : s._t; } };
+    h.addEventListener('pointerover', (e) => { const b = e.target.closest('.rp-days button'); if (D && D.days) el.say.textContent = arc(b ? b.getAttribute('aria-label') : `${D.days.t}, ${D.days.a}`); preview(e.target.closest('[data-tip]') || $('[data-tip]:focus', h)); });
+    h.addEventListener('pointerleave', () => preview($('[data-tip]:focus', h)));
+    el.rest.addEventListener('focusin', (e) => { if (e.target.matches('[data-tip]')) preview(e.target); });
+    el.rest.addEventListener('focusout', (e) => { if (e.target.matches('[data-tip]')) preview(null); });
+    el.rest.addEventListener('keydown', (e) => {
+      if (!e.target.matches('[data-tip]')) return; const L = $$('[data-tip]', el.rest), i = L.indexOf(e.target), d = root.dir === 'rtl' ? -1 : 1;
+      const j = { ArrowRight: i + d, ArrowLeft: i - d, Home: 0, End: L.length - 1 }[e.key]; if (j == null) return;
+      e.preventDefault(); if (L[j]) { e.target.tabIndex = -1; L[j].tabIndex = 0; L[j].focus(); }
+    });
     el.days.addEventListener('keydown', (e) => { const n = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!n) return; e.preventDefault(); const L = [...el.days.children], i = L.indexOf(document.activeElement), k = L[i + (root.dir === 'rtl' ? -n : n)]; if (k) k.focus(); });
     addEventListener('kiwi:home-model', () => { if (on && books() !== seen) soon(); }); document.addEventListener('kiwi-report-changed', soon); addEventListener('kiwi:langchange', () => { words(); if (on) load('', { force: true }); });
   }
@@ -107,7 +116,7 @@
     title: () => ($('.sidebar [data-nav="rapport"] span') || {}).textContent || 'Rapport journalier', mount,
     /* the finger is down: the report is written before the page starts to move */
     prepare() { if (!on) ahead = write(''); },
-    enter(arg) { on = true; sig = ''; day = ''; load(arg && arg.day || '', { first: true }); if (!D || !g() || calm.matches) return; g().fromTo([$('.op-top', host), ...$('.op-bar', host).children, el.date, el.unit, el.vs, el.say], { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: .8, stagger: .045, ease: 'expo.out', clearProps: 'transform,opacity' }); g().fromTo($$('.rp-days i', host), { scaleY: 0 }, { scaleY: 1, duration: 1, stagger: .03, delay: .1, ease: 'elastic.out(1,.75)', clearProps: 'transform' }); g().fromTo(el.rest.children, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .9, stagger: .07, delay: .22, ease: 'expo.out', clearProps: 'transform,opacity' }); setTimeout(() => { if (on) grow(el.rest); }, 240); },
-    photo, ask(x) { if (x.day) load(x.day); }, leave() { on = false; }, back: () => false, get state() { return { D, day }; }
+    enter(arg) { on = true; sig = ''; day = ''; load(arg && arg.day || '', { first: true }); if (!D || !g() || calm.matches) return; g().fromTo([$('.op-top', host), ...$('.op-bar', host).children, el.date, el.unit, el.vs, el.say], { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: .8, stagger: .045, ease: 'expo.out', clearProps: 'transform,opacity' }); g().fromTo($$('.rp-days i', host), { scaleY: 0 }, { scaleY: 1, duration: 1, stagger: .03, delay: .1, ease: 'elastic.out(1,.75)', clearProps: 'transform' }); g().fromTo(el.rest.children, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .9, stagger: .07, delay: .22, ease: 'expo.out', clearProps: 'transform,opacity' }); growth = setTimeout(() => { if (on) grow(el.rest); }, 240); },
+    photo, ask(x) { if (x.day) load(x.day); }, leave() { on = false; clearTimeout(due); clearTimeout(growth); }, back: () => false, get state() { return { D, day }; }
   } });
 })();
