@@ -74,7 +74,7 @@
       // Calendar
       calT: 'Livraisons à venir · 7 prochains jours',
       calEmpty: 'Aucune livraison',
-      today: "Aujourd'hui",
+      today: 'Aujourd’hui',
       // Tab 2
       colArticle: 'Article', colCat: 'Catégorie', colStock: 'Stock actuel', colPar: 'Stock cible', colMin: 'min',
       colVar: 'Variance', colValue: 'Valeur', colSupplier: 'Fournisseur', colDays: 'Jours restants',

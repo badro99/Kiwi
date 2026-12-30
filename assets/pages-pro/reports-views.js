@@ -29,7 +29,7 @@
     return L(`${n} rendu${r >= 2 ? 's' : ''}`, `${n} returned`, `أُرجع منه ${n}`);
   };
   const dayTxt = (day, opts) => {
-    try { return new Date(day + 'T12:00:00Z').toLocaleDateString(lang() === 'ar' ? 'ar-MA-u-nu-latn' : lang() === 'en' ? 'en-GB' : 'fr-FR', Object.assign({ timeZone: 'UTC', day: 'numeric', month: 'short' }, opts || {})); }
+    try { const s = new Date(day + 'T12:00:00Z').toLocaleDateString(lang() === 'ar' ? 'ar-MA-u-nu-latn' : lang() === 'en' ? 'en-GB' : 'fr-FR', Object.assign({ timeZone: 'UTC', day: 'numeric', month: 'short' }, opts || {})); return lang() === 'fr' ? s.replace(/(^| )1(?= )/, '$11er') : s; }
     catch (_) { return day; }
   };
   const rangeTxt = (p) => (p.fromDay === p.toDay ? dayTxt(p.fromDay, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
@@ -181,7 +181,10 @@
   /* L'écart avec la période d'avant : flèche, pourcentage, couleur. Une
      dépense (remboursement, remise, coût) qui monte n'est pas une bonne
      nouvelle : `invert` retourne la couleur, pas la flèche. */
-  function delta(cur, prev, invert) {
+  /* La période d'avant commence plus tôt que la première vente du commerce (/api/reports, previous.since) : rien à comparer. */
+  let since = '';
+  function delta(cur, prev, invert, group) {
+    if (since && !group) return '';
     if (!(prev > 0) && !cur) return `<span class="rp-d flat">=</span>`;
     if (!(prev > 0)) return `<span class="rp-d flat">${esc(L('nouveau', 'new', 'جديد'))}</span>`;
     const ch = ((cur - prev) / prev) * 100;
@@ -196,7 +199,7 @@
   function lede(data, versusLabel, opts) {
     const h = data.headline || {};
     const text = h[lang()] || h.fr || '';
-    const when = rangeTxt(data.period) + ' · ' + versusLabel + ' ' + rangeTxt(data.previous);
+    const when = rangeTxt(data.period) + ' · ' + versusLabel + ' ' + rangeTxt(data.previous) + (data.previous && data.previous.since ? L(', première vente le ', ', first sale on ', '، أول عملية بيع في ') + rangeTxt({ fromDay: data.previous.since, toDay: data.previous.since }) : '');
     const draft = (opts && opts.title ? opts.title + ' · ' : '') + rangeTxt(data.period) + '\n' + text + '\nKiwi';
     const wa = opts && opts.share === false ? '' : `<a class="kb sm" href="https://wa.me/?text=${encodeURIComponent(draft)}" target="_blank" rel="noopener noreferrer">${ic('share')}${esc(L('Brouillon WhatsApp', 'WhatsApp draft', 'مسودة واتساب'))}</a>`;
     return `<section class="kpg-card rp-say" data-zone="notice" aria-live="polite"><div><p>${esc(text)}</p>
@@ -212,7 +215,7 @@
     const v = cur == null ? '–' : money ? mad0(cur) : o.pct ? pctTxt(cur) : fmt(cur, o.dec || 0);
     const before = prev == null ? '' : money ? mad0(prev) : o.pct ? pctTxt(prev) : fmt(prev, o.dec || 0);
     return `<div class="kx-kpi"><div class="l">${esc(label)}</div><div class="v">${unit(v)}</div>
-      <div class="d">${cur != null && prev != null && !o.pct ? delta(cur, prev, o.invert) + ' ' : ''}${before ? esc(L('avant', 'before', 'قبل')) + ' ' + esc(before) : ''}${o.note ? (before ? ' · ' : '') + esc(o.note) : ''}</div></div>`;
+      <div class="d">${cur != null && prev != null && !o.pct ? delta(cur, prev, o.invert) + (since ? '' : ' ') : ''}${before ? esc(L('avant', 'before', 'قبل')) + ' ' + esc(before) : ''}${o.note ? (before ? ' · ' : '') + esc(o.note) : ''}</div></div>`;
   }
 
   /* La série par journée : barres pleines pour la période, barres pâles
@@ -298,8 +301,11 @@
 
   function detailRow(label, cur, prev, money, opts) {
     const o = opts || {}, show = (n) => (n == null ? '–' : money ? mad0(n) : fmt(n, o.dec || 0));
-    return `<tr>${td(esc(label) + (o.note ? `<small>${esc(o.note)}</small>` : ''))}${td(esc(show(cur)), 1)}${td(esc(show(prev)), 1, 1)}${td(cur != null && prev != null ? delta(cur, prev, o.invert) : '–', 1)}</tr>`;
+    return `<tr>${td(esc(label) + (o.note ? `<small>${esc(o.note)}</small>` : ''))}${td(esc(show(cur)), 1)}${td(esc(show(prev)), 1, 1)}${td((cur != null && prev != null && delta(cur, prev, o.invert)) || '–', 1)}</tr>`;
   }
+
+  /* des ventes sans aucun taux connu n'ont pas « 0 MAD » de TVA : elle est inconnue */
+  const vatKnown = (v) => (!v || (v.unknown > 0 && !v.ht) ? null : v.vat);
 
   function summary(d) {
     const c = d.totals.cur, p = d.totals.prev;
@@ -311,13 +317,14 @@
       kpiTile(L('Ventes nettes', 'Net sales', 'المبيعات الصافية'), c.net, p.net, true),
       d.showCost ? kpiTile(L('Marge réelle', 'Real margin', 'الهامش الحقيقي'), c.margin, p.margin, true, { note: c.marginPct != null ? L(`${pctTxt(c.marginPct)} des ventes HT`, `${pctTxt(c.marginPct)} of sales excl. VAT`, `${pctTxt(c.marginPct)} من المبيعات دون ضريبة`) + (costNote ? ' ' + costNote : '') : '' }) : '',
       kpiTile(L('Tickets', 'Tickets', 'التذاكر'), c.tickets, p.tickets, false),
-      kpiTile(L('Panier moyen', 'Average basket', 'متوسط السلة'), c.basket, p.basket, true),
+      /* l'accueil le compte net des remboursements : le dire quand il y en a */
+      kpiTile(L('Panier moyen', 'Average basket', 'متوسط السلة'), c.basket, p.basket, true, { note: c.refunds ? L('avant remboursements', 'before refunds', 'قبل المرجوعات') : '' }),
     ].join('');
     const detail = [
       detailRow(L('Ventes brutes', 'Gross sales', 'المبيعات الإجمالية'), c.gross, p.gross, true),
       detailRow(L('Remises', 'Discounts', 'التخفيضات'), c.discounts, p.discounts, true, { invert: true }),
       detailRow(L('Remboursements', 'Refunds', 'المرجوعات'), c.refunds, p.refunds, true, { invert: true, note: c.refundCount ? String(c.refundCount) + ' ' + L('tickets', 'tickets', 'تذاكر') : '' }),
-      detailRow(L('TVA collectée', 'VAT collected', 'الضريبة المحصّلة'), c.vat ? c.vat.vat : null, p.vat ? p.vat.vat : null, true),
+      detailRow(L('TVA collectée', 'VAT collected', 'الضريبة المحصّلة'), vatKnown(c.vat), vatKnown(p.vat), true),
       d.showCost ? detailRow(L('Coût d’achat des ventes (HT)', 'Cost of goods sold (excl. VAT)', 'ثمن شراء المبيعات (دون ضريبة)'), c.cogs, p.cogs, true, { invert: true }) : '',
       detailRow(L('Articles par ticket', 'Items per ticket', 'منتجات في كل تذكرة'), c.itemsPerTicket, p.itemsPerTicket, false, { dec: 1 }),
       detailRow(L('Pourboires', 'Tips', 'البقشيش'), c.tips, p.tips, true),
@@ -368,11 +375,11 @@
     if (d.showCost) head.push({ t: L('Marge', 'Margin', 'الهامش'), n: 1 });
     const rows = d.rows.map((r) => `<tr>${td(`${esc(r.name || L('Sans catégorie', 'No category', 'بدون قسم'))}${kind === 'products' && r.category ? `<small>${esc(r.category)}</small>` : ''}`)}${td(esc(qtyTxt(r.qty)), 1)}
       ${td(esc(mad(r.sold)), 1, 1)}${td(r.refunded ? esc(mad(r.refunded)) + (r.refundedQty ? `<small>${esc(returnedTxt(r.refundedQty))}</small>` : '') : '–', 1, 1)}
-      ${td(esc(mad(r.net)), 1)}${td(share(r.share), 0, 1)}${td(delta(r.net, r.prevNet), 1)}${d.showCost ? td(r.marginPct == null ? '<small>' + esc(L('coût inconnu', 'cost unknown', 'تكلفة غير معروفة')) + '</small>' : esc(pctTxt(r.marginPct)) + `<small>${esc(mad0(r.margin))}</small>`, 1) : ''}</tr>`);
+      ${td(esc(mad(r.net)), 1)}${td(share(r.share), 0, 1)}${td(delta(r.net, r.prevNet) || '–', 1)}${d.showCost ? td(r.marginPct == null ? '<small>' + esc(L('coût inconnu', 'cost unknown', 'تكلفة غير معروفة')) + '</small>' : esc(pctTxt(r.marginPct)) + `<small>${esc(mad0(r.margin))}</small>`, 1) : ''}</tr>`);
     const t = d.totals || {};
     const gap = '<td class="rp-s"></td><td class="rp-s"></td>';
     const rec = t.unattributed ? `<tr class="rec"><td colspan="2">${esc(L('Ventes sans détail d’article et retours non rattachés', 'Sales without item detail and unlinked refunds', 'مبيعات بدون تفاصيل المنتجات ومرجوعات غير مرتبطة بتذكرتها'))}</td>${gap}${td(esc(mad(t.unattributed)), 1)}<td class="rp-s"></td><td></td>${d.showCost ? '<td></td>' : ''}</tr>` : '';
-    const foot = rec + `<tr class="tot"><td colspan="2">${esc(L('Ventes nettes du résumé', 'Summary net sales', 'المبيعات الصافية في الملخص'))}</td>${gap}${td(esc(mad(t.net)), 1)}<td class="rp-s"></td>${td(delta(t.net, t.prevNet), 1)}${d.showCost ? '<td></td>' : ''}</tr>`;
+    const foot = rec + `<tr class="tot"><td colspan="2">${esc(L('Ventes nettes du résumé', 'Summary net sales', 'المبيعات الصافية في الملخص'))}</td>${gap}${td(esc(mad(t.net)), 1)}<td class="rp-s"></td>${td(delta(t.net, t.prevNet) || '–', 1)}${d.showCost ? '<td></td>' : ''}</tr>`;
     return `<section class="kpg-card">${table(head, rows, foot)}${pager(d.page, 'rp-page')}</section>`;
   }
 
@@ -384,7 +391,7 @@
     const best = Math.max(0, ...d.rows.filter((r) => !r.unassigned && r.tickets >= 3).map((r) => r.basket));
     const rows = d.rows.map((r) => `<tr>${td(esc(r.unassigned ? L('Sans vendeur', 'No seller', 'بدون بائع') : (r.name || r.id)) + (best && r.basket === best && !r.unassigned ? ` <span class="kpg-badge good">${esc(L('meilleur panier', 'best basket', 'أفضل سلة'))}</span>` : ''))}
       ${td(esc(fmt(r.tickets)), 1)}${td(esc(mad(r.sales)), 1)}${td(share(r.share))}${td(esc(mad(r.basket)), 1)}${td(esc(mad(r.discounts)), 1)}
-      ${td(esc(mad(r.refunds)) + (r.refundCount ? `<small>${esc(fmt(r.refundCount))}</small>` : ''), 1)}${td(esc(mad(r.tips)), 1)}${td(delta(r.sales, r.prevSales), 1)}</tr>`);
+      ${td(esc(mad(r.refunds)) + (r.refundCount ? `<small>${esc(fmt(r.refundCount))}</small>` : ''), 1)}${td(esc(mad(r.tips)), 1)}${td(delta(r.sales, r.prevSales) || '–', 1)}</tr>`);
     return `<section class="kpg-card">${table(head, rows)}<p class="rp-note">${esc(L('Un remboursement revient au vendeur de la vente d’origine.', 'A refund is charged to the seller of the original sale.', 'كل استرجاع يُحسب على بائع البيعة الأصلية.'))}</p></section>`;
   }
 
@@ -394,7 +401,7 @@
       { t: L('Nombre', 'Count', 'العدد'), n: 1 }, { t: L('Part', 'Share', 'الحصة') }, { t: L('Évolution', 'Change', 'التطور'), n: 1 }];
     if (kind === 'payments') head.push({ t: L('Remboursé', 'Refunded', 'المسترجع'), n: 1 });
     const rows = d.rows.map((r) => `<tr>${td(esc(labelOf(kind === 'payments' ? r.method : r.channel)))}${td(esc(mad(r.cents)), 1)}${td(esc(fmt(r.count)), 1)}
-      ${td(share(r.share))}${td(delta(r.cents, r.prevCents), 1)}${kind === 'payments' ? td(r.refunds ? esc(mad(r.refunds)) : '–', 1) : ''}</tr>`);
+      ${td(share(r.share))}${td(delta(r.cents, r.prevCents) || '–', 1)}${kind === 'payments' ? td(r.refunds ? esc(mad(r.refunds)) : '–', 1) : ''}</tr>`);
     return `<section class="kpg-card">${table(head, rows)}${kind === 'payments' ? `<p class="rp-note">${esc(L('Un ticket payé en plusieurs fois compte chaque part sur son moyen.', 'A ticket paid in several ways counts each part under its method.', 'التذكرة المؤداة بعدة وسائل تُحسب كل جزء منها على وسيلته.'))}</p>` : ''}</section>`;
   }
 
@@ -452,6 +459,13 @@
   }
 
   const WD = () => L('lun.,mar.,mer.,jeu.,ven.,sam.,dim.', 'Mon,Tue,Wed,Thu,Fri,Sat,Sun', 'الاثنين,الثلاثاء,الأربعاء,الخميس,الجمعة,السبت,الأحد').split(',');
+  /* de la première à la dernière heure vendue : une journée qui finit à trois heures du matin commence
+     après la plus longue suite d'heures sans vente, pas à minuit */
+  function openHours(by) {
+    let best = 0, from = -1;
+    for (let h = 0; h < 24; h++) { let n = 0; while (n < 24 && !(by[(h + n) % 24] > 0)) n++; if (n > best) { best = n; from = (h + n) % 24; } }
+    return best === 24 || from < 0 ? null : [from, (from + 24 - best) % 24];
+  }
   function heatmap(d) {
     if (!d.total) return empty();
     /* Moyenne par occurrence : un mois de 5 samedis ne gonfle pas le samedi. */
@@ -462,10 +476,10 @@
       const a = v > 0 ? 0.12 + 0.88 * (v / max) : 0;
       return `<i title="${esc(WD()[wd])} ${h}:00 · ${esc(mad0(v))}" style="${a ? `background:rgba(11,110,79,${a.toFixed(3)})` : ''}"></i>`;
     }).join('')).join('');
-    const hours = d.byHour.map((v, h) => ({ v, h })).filter((x) => x.v > 0);
+    const open = openHours(d.byHour);
     return `<section class="kpg-card"><h3>${esc(L('Ventes moyennes par jour et par heure', 'Average sales by day and hour', 'متوسط المبيعات حسب اليوم والساعة'))}</h3>
       <div class="rp-scroll"><div class="rp-heat">${head}${rows}</div></div>
-      <p class="rp-note">${esc(L('Heure de la boutique ; une vente après minuit compte dans la journée commerciale de la veille.', 'Store time; a sale after midnight belongs to the previous business day.', 'بتوقيت المحل؛ البيعة بعد منتصف الليل تُحسب في اليوم التجاري السابق.'))}${hours.length ? ' ' + esc(L(`Ouvert en pratique de ${hours[0].h} h à ${hours[hours.length - 1].h + 1} h.`, `Trading in practice from ${hours[0].h}:00 to ${hours[hours.length - 1].h + 1}:00.`, `العمل فعليا من ${hours[0].h}:00 إلى ${hours[hours.length - 1].h + 1}:00.`)) : ''}</p></section>`;
+      <p class="rp-note">${esc(L('Heure de la boutique ; une vente après minuit compte dans la journée commerciale de la veille.', 'Store time; a sale after midnight belongs to the previous business day.', 'بتوقيت المحل؛ البيعة بعد منتصف الليل تُحسب في اليوم التجاري السابق.'))}${open ? ' ' + esc(L(`Ouvert en pratique de ${open[0]} h à ${open[1]} h.`, `Trading in practice from ${open[0]}:00 to ${open[1]}:00.`, `العمل فعليا من ${open[0]}:00 إلى ${open[1]}:00.`)) : ''}</p></section>`;
   }
 
   function vat(d) {
@@ -473,8 +487,8 @@
     const head = [{ t: L('Taux', 'Rate', 'النسبة') }, { t: L('HT', 'Excl. VAT', 'دون ضريبة'), n: 1 }, { t: L('TVA', 'VAT', 'الضريبة'), n: 1 }, { t: L('TTC', 'Incl. VAT', 'بالضريبة'), n: 1, k: 1 }];
     const rows = d.rows.map((r) => `<tr>${td(r.rate == null ? esc(L('Taux inconnu', 'Unknown rate', 'نسبة غير معروفة')) + ' <span class="kpg-badge warn">!</span>' : esc(pctTxt(r.rate)))}${td(esc(mad(r.ht)), 1)}${td(esc(mad(r.vat)), 1)}${td(esc(mad(r.ttc)), 1)}</tr>`);
     const t = d.totals;
-    const foot = `<tr class="tot">${td(esc(L('Total', 'Total', 'المجموع')))}${td(esc(mad(t.ht)), 1)}${td(esc(mad(t.vat)), 1)}${td(esc(mad(t.ttc)), 1)}</tr>`;
-    return `<section class="kpg-card">${table(head, rows, foot)}<p class="rp-note">${esc(L('Remboursements déduits. Le taux d’une ligne : celui de son rayon à la date de la vente (Dossier du mois), sinon celui du ticket. Rien n’est deviné.', 'Refunds deducted. A line’s rate: its category’s rate on the sale date (Month pack), else the receipt rate. Nothing is guessed.', 'المرجوعات مخصومة. نسبة كل سطر: نسبة قسمه في تاريخ البيع (ملف الشهر)، وإلا نسبة التذكرة. لا شيء يُخمَّن.'))} ${esc(L('Période d’avant', 'Previous period', 'الفترة السابقة'))} : ${esc(mad(d.prevTotals.vat))}.</p></section>`;
+    const foot = `<tr class="tot">${td(esc(L('Total', 'Total', 'المجموع')))}${td(esc(vatKnown(t) == null ? '–' : mad(t.ht)), 1)}${td(esc(vatKnown(t) == null ? '–' : mad(t.vat)), 1)}${td(esc(mad(t.ttc)), 1)}</tr>`;
+    return `<section class="kpg-card">${table(head, rows, foot)}<p class="rp-note">${esc(L('Remboursements déduits. Le taux d’une ligne : celui de son rayon à la date de la vente (Dossier du mois), sinon celui du ticket. Rien n’est deviné.', 'Refunds deducted. A line’s rate: its category’s rate on the sale date (Month pack), else the receipt rate. Nothing is guessed.', 'المرجوعات مخصومة. نسبة كل سطر: نسبة قسمه في تاريخ البيع (ملف الشهر)، وإلا نسبة التذكرة. لا شيء يُخمَّن.'))}${vatKnown(d.prevTotals) == null ? '' : ` ${esc(L('Période d’avant', 'Previous period', 'الفترة السابقة'))} : ${esc(mad(d.prevTotals.vat))}.`}</p></section>`;
   }
 
   function customers(d) {
@@ -484,7 +498,7 @@
     const head = [{ t: L('Client', 'Customer', 'الزبون') }, { t: L('Visites', 'Visits', 'الزيارات'), n: 1 }, { t: L('Dépense', 'Spend', 'الإنفاق'), n: 1, k: 1 },
       { t: L('Panier moyen', 'Avg basket', 'متوسط السلة'), n: 1 }, { t: L('Dernière visite', 'Last visit', 'آخر زيارة'), n: 1 }, { t: L('Évolution', 'Change', 'التطور'), n: 1 }];
     const rows = d.rows.map((r) => `<tr>${td(esc(r.name || '#' + r.id.slice(0, 6)))}${td(esc(fmt(r.tickets)), 1)}${td(esc(mad(r.spend)), 1)}${td(esc(mad(r.basket)), 1)}
-      ${td(r.last ? esc(new Date(r.last).toLocaleDateString(lang() === 'en' ? 'en-GB' : lang() === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-FR', { day: 'numeric', month: 'short' })) : '–', 1)}${td(delta(r.spend, r.prevSpend), 1)}</tr>`);
+      ${td(r.last ? esc(new Date(r.last).toLocaleDateString(lang() === 'en' ? 'en-GB' : lang() === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-FR', { day: 'numeric', month: 'short' })) : '–', 1)}${td(delta(r.spend, r.prevSpend) || '–', 1)}</tr>`);
     return `<section class="kpg-card">${table(head, rows)}${pager(d.page, 'rp-page')}${note}</section>`;
   }
 
@@ -493,7 +507,7 @@
     const card = (r, extra) => `<section class="kpg-card rp-site-card${extra || ''}"><header><h4>${esc(r.name)}</h4>${r.merchant === d.best && d.rows.length > 1 ? ` <span class="kpg-badge good">${esc(L('meilleur', 'best', 'الأفضل'))}</span>` : r.merchant === d.worst ? `<span class="kpg-badge warn">${esc(L('à surveiller', 'watch', 'للمتابعة'))}</span>` : ''}</header>
       <div class="big">${esc(mad0(r.cur.net))}</div><div>${delta(r.cur.net, r.prev.net)} <small class="rp-note">${esc(L('avant', 'before', 'قبل'))} ${esc(mad0(r.prev.net))}</small></div>
       ${r.share != null ? share(r.share) : ''}
-      ${r.vsAverage && r.vsAverage.net != null && d.average && d.rows.filter((x) => x.cur.tickets || x.cur.refundCount).length > 1 ? `<div class="rp-vs"><span>${esc(L('Face à la moyenne du groupe', 'vs group average', 'مقارنة مع متوسط المجموعة'))}</span>${delta(r.cur.net, d.average.net)}</div>` : ''}
+      ${r.vsAverage && r.vsAverage.net != null && d.average && d.rows.filter((x) => x.cur.tickets || x.cur.refundCount).length > 1 ? `<div class="rp-vs"><span>${esc(L('Face à la moyenne du groupe', 'vs group average', 'مقارنة مع متوسط المجموعة'))}</span>${delta(r.cur.net, d.average.net, false, true)}</div>` : ''}
       <dl><dt>${esc(L('Tickets', 'Tickets', 'التذاكر'))}</dt><dd>${esc(fmt(r.cur.tickets))}</dd><dt>${esc(L('Panier moyen', 'Average basket', 'متوسط السلة'))}</dt><dd>${esc(mad0(r.cur.basket))}</dd>
       <dt>${esc(L('Remises', 'Discounts', 'التخفيضات'))}</dt><dd>${esc(mad0(r.cur.discounts))}</dd><dt>${esc(L('Remboursements', 'Refunds', 'المرجوعات'))}</dt><dd>${esc(mad0(r.cur.refunds))}</dd>
       ${d.showCost && r.cur.marginPct != null ? `<dt>${esc(L('Marge brute', 'Gross margin', 'الهامش الإجمالي'))}</dt><dd>${esc(pctTxt(r.cur.marginPct))}</dd>` : ''}</dl></section>`;
@@ -566,6 +580,6 @@ ${body}
   const methodTri = tri(METHOD), channelTri = tri(CHANNEL);
   const methodLabel = (m) => pick(methodTri(m)), channelLabel = (c) => pick(channelTri(c));
 
-  window.KiwiReportViews = { css, ic, esc, L, lang, mad, mad0, pctTxt, dayTxt, rangeTxt, lede, summary, margin, ranking, staff, bars, heatmap, vat, customers, sites, formulas, printable, delta,
+  window.KiwiReportViews = { css, ic, esc, L, lang, mad, mad0, pctTxt, dayTxt, rangeTxt, lede, summary, margin, ranking, staff, bars, heatmap, vat, customers, sites, formulas, printable, delta, since: (day) => { since = day || ''; },
     methodTri, channelTri, methodLabel, channelLabel };
 })();

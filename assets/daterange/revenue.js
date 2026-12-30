@@ -740,7 +740,7 @@ function realRevSeries(range) {
     range = range == null ? __state.currentRange : range;
     const list = __state.realMoneyList();
     const hourly = (range === 'aujourdhui' || range === 'hier');
-    let rev = [], prev = [], xLabels = [], visibleXIdx = [], dayKeys = null, sub = '', rangeBadge = '', cmpPrefix = '', total = 0, prevTotal = 0, prevNow = null;
+    let rev = [], prev = [], xLabels = [], visibleXIdx = [], dayKeys = null, sub = '', rangeBadge = '', cmpPrefix = '', total = 0, prevTotal = 0, prevNow = null, prevFrom = 0;
 
     if (hourly) {
       const slug = __state.activeMerchantSlug();
@@ -749,7 +749,7 @@ function realRevSeries(range) {
       const previousDay = __state.addMerchantDays(day, -1);
       const currentWindow = __state.merchantDayBounds(day, slug);
       const previousWindow = __state.merchantDayBounds(previousDay, slug);
-      const base = currentWindow.from;
+      const base = currentWindow.from; prevFrom = previousWindow.from;
       rev = hourlyCumul(list, currentWindow.from, currentWindow.to);
       prev = hourlyCumul(list, previousWindow.from, previousWindow.to);
       total = rev[rev.length - 1];
@@ -783,7 +783,7 @@ function realRevSeries(range) {
        * Objectif (realDeltaPct). Le 30 nov. 2026 à 12 h, le badge disait
        * « −73 % » (semaine d'avant entière, 5 008 MAD) et les tuiles « −71,9 % »
        * (arrêtée au dimanche 12 h, 4 808 MAD) : deux réponses à une question. */
-      const cut = end >= Date.now() ? previousStart + (end - start) : Infinity;
+      const cut = end >= Date.now() ? previousStart + (end - start) : Infinity; prevFrom = previousStart;
       prev = dailyTotals(cut === Infinity ? list : list.filter((e) => (+e.ts || 0) < cut), previousStart, days);
       dayKeys = [];
       for (let i = 0; i < days; i++) { dayKeys.push(__state.addMerchantDays(startDay, i)); const d = new Date(Date.parse(dayKeys[i] + 'T12:00:00Z')); xLabels.push(__state.DAY_ABBR[d.getUTCDay()] + ' ' + d.getUTCDate()); }
@@ -798,7 +798,9 @@ function realRevSeries(range) {
       cmpPrefix = days + ' jours précédents';
     }
 
-    const hasPrev = prevTotal > 0;
+    /* Une période d'avant qui commence avant la première journée du commerce n'est pas une comparaison (sales-history.js, unborn). */
+    const first = list.reduce((m, e) => (+e.ts > 0 && +e.ts < m ? +e.ts : m), Infinity);
+    const hasPrev = prevTotal > 0 && merchantDayKey(first, __state.activeMerchantSlug()) <= merchantDayKey(prevFrom + 1, __state.activeMerchantSlug());
     // The ceiling has to clear BOTH curves, or a stronger previous period gets
     // clipped off the top of the box the moment the comparison is switched on.
     const top = __state.niceCeil(Math.max(1, ...rev.filter(v => v != null), ...(hasPrev ? prev : [])));

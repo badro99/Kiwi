@@ -122,11 +122,18 @@ function peak(d, lang) {
 
 /* Le résumé : la tendance des ventes nettes, puis ce qui l'explique. */
 export function summarySentence(d) {
-  const cur = d.cur.net, prev = d.prev.net, change = deltaPct(cur, prev);
+  const cur = d.cur.net, prev = d.prev.net, change = d.young ? null : deltaPct(cur, prev);
   return each((lang) => {
     const vs = versus(d.period, lang);
     if (!d.cur.tickets && !d.cur.refundCount) {
       return { fr: 'Aucune vente enregistrée sur cette période.', en: 'No sales recorded in this period.', ar: 'لا توجد أي مبيعات مسجّلة في هذه الفترة.' }[lang];
+    }
+    if (d.young) {
+      return {
+        fr: `${money(cur, 'fr')} de ventes nettes sur la période. La période d’avant commence plus tôt que votre première vente : pas de comparaison.`,
+        en: `${money(cur, 'en')} in net sales this period. The period before starts earlier than your first sale, so there is no comparison.`,
+        ar: `${money(cur, 'ar')} من المبيعات الصافية في هذه الفترة. الفترة السابقة تبدأ قبل أول عملية بيع لك، لذلك لا توجد مقارنة.`,
+      }[lang] + peak(d, lang);
     }
     if (change == null) {
       return {
@@ -163,23 +170,26 @@ export function rankingSentence(kind, d) {
     const share = pct((top.value / total) * 100, lang);
     const name = top.name && typeof top.name === 'object' ? (top.name[lang] || top.name.fr) : top.name;
     top = Object.assign({}, top, { name });
-    const ch = deltaPct(top.value, top.prev);
+    const ch = d.young ? null : deltaPct(top.value, top.prev);
     const trend = ch == null || Math.abs(ch) < 1 ? '' : {
       fr: `, ${ch > 0 ? 'en hausse' : 'en baisse'} de ${pct(ch, 'fr')}`,
       en: `, ${ch > 0 ? 'up' : 'down'} ${pct(ch, 'en')}`,
       ar: `، ${ch > 0 ? 'بارتفاع' : 'بانخفاض'} ${pct(ch, 'ar')}`,
     }[lang];
-    const mover = d.mover && d.mover.name !== top.name ? d.mover : null;
+    const mover = d.mover && d.mover.name && !d.young && d.mover.name !== top.name ? d.mover : null;
     const moverText = !mover ? '' : {
       fr: ` ${mover.name} progresse le plus (${mover.delta > 0 ? '+' : ''}${money(mover.delta, 'fr')}).`,
       en: ` ${mover.name} grew the most (${mover.delta > 0 ? '+' : ''}${money(mover.delta, 'en')}).`,
       ar: ` أكبر تقدم كان من نصيب ${mover.name} (${mover.delta > 0 ? '+' : ''}${money(mover.delta, 'ar')}).`,
     }[lang];
-    const lead = {
+    /* des ventes sans catégorie n'ont pas de nom à mettre dans la phrase (« Le rayon pèse 100 % ») */
+    const lead = kind === 'categories' && !top.name ? {
+      fr: `${share} des ventes nettes viennent d’articles sans catégorie`, en: `${share} of net sales come from items with no category`, ar: `${share} من المبيعات الصافية لمنتجات بدون قسم`,
+    } : {
       products: { fr: `${top.name} mène avec ${share} des ventes nettes`, en: `${top.name} leads with ${share} of net sales`, ar: `${top.name} في الصدارة بـ${share} من المبيعات الصافية` },
       categories: { fr: `Le rayon ${top.name} pèse ${share} des ventes nettes`, en: `${top.name} makes up ${share} of net sales`, ar: `حصة قسم ${top.name} من المبيعات الصافية ${share}` },
       staff: { fr: `${top.name} a encaissé ${share} des ventes, panier moyen ${money(top.basket, 'fr')}`, en: `${top.name} rang up ${share} of sales, average basket ${money(top.basket, 'en')}`, ar: `حصة ${top.name} من المبيعات ${share}، بمتوسط سلة ${money(top.basket, 'ar')}` },
-      payments: { fr: `${top.name} représente ${share} des encaissements`, en: `${top.name} accounts for ${share} of payments`, ar: `حصة ${top.name} من المداخيل ${share}` },
+      payments: { fr: `${top.name} : ${share} des encaissements`, en: `${top.name} accounts for ${share} of payments`, ar: `حصة ${top.name} من المداخيل ${share}` },
       channels: { fr: `${top.name} apporte ${share} des ventes`, en: `${top.name} brings ${share} of sales`, ar: `حصة ${top.name} من المبيعات ${share}` },
       customers: { fr: `Vos 10 meilleurs clients font ${pct(d.topTenShare || 0, 'fr')} des ventes rattachées à un client ; ${top.name} arrive en tête`, en: `Your top 10 customers make ${pct(d.topTenShare || 0, 'en')} of sales tied to a customer; ${top.name} comes first`, ar: `أفضل 10 زبناء عندك يمثلون ${pct(d.topTenShare || 0, 'ar')} من المبيعات المرتبطة بزبون، وفي مقدمتهم ${top.name}` },
       sites: { fr: `${top.name} mène avec ${share} des ventes nettes du groupe`, en: `${top.name} leads with ${share} of group net sales`, ar: `${top.name} في الصدارة بـ${share} من المبيعات الصافية للمجموعة` },
@@ -195,7 +205,7 @@ export function heatmapSentence(d) {
     const share = pct((d.peak.cents / d.total) * 100, lang);
     const h = d.peak.hour, h2 = (h + 1) % 24;
     const wd = weekdayName(d.peak.weekday, lang);
-    if (lang === 'en') return `Your busiest hour is ${wd} from ${h}:00 to ${h2}:00, with ${share} of sales. ${d.quiet ? `${weekdayName(d.quiet, 'en')} is the quietest day.` : ''}`.trim();
+    if (lang === 'en') return `Your busiest hour is ${wd} from ${h}:00 to ${h2}:00, with ${share} of sales. ${d.quiet != null ? `${weekdayName(d.quiet, 'en')} is the quietest day.` : ''}`.trim();
     if (lang === 'ar') return `أقوى ساعة عندك هي يوم ${wd} بين ${h}:00 و${h2}:00، بـ${share} من المبيعات.${d.quiet != null ? ` وأهدأ يوم هو ${weekdayName(d.quiet, 'ar')}.` : ''}`;
     return `Votre heure la plus forte est le ${wd} entre ${h} h et ${h2} h, avec ${share} des ventes.${d.quiet != null ? ` Le ${weekdayName(d.quiet, 'fr')} est le jour le plus calme.` : ''}`;
   });
@@ -204,6 +214,8 @@ export function heatmapSentence(d) {
 export function vatSentence(d) {
   return each((lang) => {
     if (!(d.ttc > 0)) return { fr: 'Aucune vente taxable sur cette période.', en: 'No taxable sales in this period.', ar: 'لا توجد مبيعات خاضعة للضريبة في هذه الفترة.' }[lang];
+    /* aucun taux connu : la TVA n'est pas de 0 MAD, elle est inconnue */
+    if (d.unknown > 0 && !d.ht) return { fr: 'Aucun taux de TVA n’est connu pour ces ventes : réglez la TVA du ticket ou les taux par rayon.', en: 'No VAT rate is known for these sales: set the receipt VAT or rates per category.', ar: 'لا توجد نسبة ضريبة معروفة لهذه المبيعات: حدّد الضريبة في التذكرة أو نسبة كل قسم.' }[lang];
     const unknown = d.unknown > 0 ? {
       fr: ` ${pct((d.unknown / d.ttc) * 100, 'fr')} des ventes n’ont pas de taux connu : réglez la TVA du ticket ou les taux par rayon.`,
       en: ` ${pct((d.unknown / d.ttc) * 100, 'en')} of sales have no known rate: set the receipt VAT or rates per category.`,
@@ -225,7 +237,9 @@ export function marginSentence(steps, showCost) {
     else if (!steps || !(Number(steps.salesTTC) > 0)) out[lang] = { fr: 'Aucune vente sur cette période.', en: 'No sales in this period.', ar: 'لا توجد مبيعات في هذه الفترة.' }[lang];
     else if (steps.margin == null) {
       const p = pct(Number(steps.costedPct) || 0, lang);
-      out[lang] = { fr: `Le coût d’achat n’est connu que sur ${p} des ventes : la marge attend les coûts des articles.`,
+      out[lang] = !(Number(steps.costedPct) > 0) ? { fr: 'Aucun coût d’achat n’est encore connu : la marge attend les coûts des articles.',
+        en: 'No purchase cost is known yet: the margin needs your item costs.',
+        ar: 'لا توجد أي تكلفة شراء معروفة بعد: الهامش ينتظر تكاليف المنتجات.' }[lang] : { fr: `Le coût d’achat n’est connu que sur ${p} des ventes : la marge attend les coûts des articles.`,
         en: `Purchase cost is known on only ${p} of sales: the margin needs your item costs.`,
         ar: `تكلفة الشراء معروفة فقط في ${p} من المبيعات: الهامش ينتظر تكاليف المنتجات.` }[lang];
     } else {

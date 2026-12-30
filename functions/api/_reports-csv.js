@@ -77,7 +77,7 @@ function metricRows(cur, prev, lang) {
   const M = METRICS[lang] || METRICS.fr;
   return Object.keys(M).map((k) => {
     const fmt = (K) => {
-      const v = k === 'vat' ? (K.vat && K.vat.vat) : K[k];
+      const v = k === 'vat' ? (K.vat && !(K.vat.unknown > 0 && !K.vat.ht) ? K.vat.vat : null) : K[k];
       return MONEY.has(k) ? mad(v) : k === 'tickets' || k === 'refundCount' ? (v == null ? null : { n: String(v) }) : pc(v);
     };
     return [M[k], fmt(cur), fmt(prev), pc(k === 'net' ? deltaOf(cur.net, prev.net) : null)];
@@ -158,7 +158,9 @@ export function reportCsv(name, data, lang, labels) {
   if (name === 'vat') {
     const head = [h.rate, h.ht, h.vat, h.ttc];
     const rows = data.rows.map((r) => [r.rate == null ? h.unknownRate : pc(r.rate), mad(r.ht), mad(r.vat), mad(r.ttc)]);
-    rows.push([h.total, mad(data.totals.ht), mad(data.totals.vat), mad(data.totals.ttc)]);
+    /* aucun taux connu : le total hors taxe n'est pas zéro, il est inconnu, comme ses lignes */
+    const blind = data.rows.length > 0 && data.rows.every((r) => r.rate == null);
+    rows.push([h.total, mad(blind ? null : data.totals.ht), mad(blind ? null : data.totals.vat), mad(data.totals.ttc)]);
     return toCsv(head, rows);
   }
   if (name === 'customers') {

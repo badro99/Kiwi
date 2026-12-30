@@ -316,10 +316,20 @@
     }
     return { ...kept.got.get(key) };
   }
+  /* Cette fenêtre commence avant la première journée du commerce : elle ne se compare à rien. Trente jours contre les
+     seize premiers d'un commerce de six semaines disaient « 102 % de plus ». */
+  const firsts = new WeakMap();
+  function unborn(sales, from) {
+    if (!Array.isArray(sales) || !sales.length || !Number.isFinite(from)) return false;
+    let first = firsts.get(sales);
+    if (first === undefined) { first = sales.reduce((m, e) => (+e.ts > 0 && +e.ts < m ? +e.ts : m), Infinity); if (Object.isFrozen(sales)) firsts.set(sales, first); }
+    const R = clock(), m = merchant();
+    return first > from && first < Infinity && !!R && R.dayBounds(R.businessDay(from + 1, m), m).to <= first;
+  }
   function stats(sales, refunds, from, to, venueId) {
     const M = window.KiwiSalesMath, boundary = coverageStart(venueId);
     if (boundary === null) { const served = early(merchant(), from, to); if (served) return served; }
-    if (boundary === null || from >= boundary) return counted(sales, refunds, from, to);
+    if (boundary === null || from >= boundary) { const own = counted(sales, refunds, from, to); if (boundary === null && unborn(sales, from)) own.unborn = true; return own; }
     const end = Math.min(to, boundary), summary = get(from, end);
     const fallback = () => Object.assign(counted(sales, refunds, from, to), { partial: true });
     if (!summary || window.KiwiSalesReconcile?.proof(venueId)?.pending > 0) return fallback();

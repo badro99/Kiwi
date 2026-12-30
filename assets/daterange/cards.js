@@ -391,6 +391,7 @@ function renderProducts() {
     if (manageEl) manageEl.textContent = (isCustom && pe.manage) || __state.PRODUCTS_MANAGE[lang] || __state.PRODUCTS_MANAGE.fr;
     const list = document.querySelector('[data-products-list]');
     const card = list?.closest('.block');
+    if (list) list._kiwiTop = real && real.top;
     if (list && real && real.rows.length) {
       const cap = Math.max(1, ...real.rows.map((r) => r.qty));
       list.innerHTML = real.rows.map((r, i) => `
@@ -611,7 +612,8 @@ function realTopProducts(range) {
       });
     });
     const rows = [...by.values()].sort((a, b) => b.qty - a.qty || b.revenue - a.revenue).slice(0, 5);
-    return { rows, sales: sales.length, covered };
+    const top = [...by.values()].sort((a, b) => b.revenue - a.revenue || b.qty - a.qty).slice(0, 6);   // les mêmes comptes, rangés par montant (assets/sky/sheet.js)
+    return { rows, top, sales: sales.length, covered };
   }
 
 function realPairs(range) {

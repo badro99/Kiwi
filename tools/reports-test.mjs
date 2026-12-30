@@ -295,7 +295,7 @@ check(none && none.sales === 3000 && r.body.rows[r.body.rows.length - 1] === non
 r = await get(`merchant=atlas-casa&report=payments&${day(D)}`, owner);
 const cash = r.body.rows.find((x) => x.method === 'cash'), card = r.body.rows.find((x) => x.method === 'card');
 check(cash.cents === 11000 && card.cents === 7000 && cash.refunds === 2000, 'le paiement mixte compte chaque part sur son moyen ; remboursement en espèces', r.body.rows);
-check(/Espèces représente 61 % des encaissements/.test(r.body.headline.fr), 'la phrase nomme le premier moyen', r.body.headline.fr);
+check(/Espèces : 61 % des encaissements/.test(r.body.headline.fr), 'la phrase nomme le premier moyen', r.body.headline.fr);
 check(r.body.headline.ar.startsWith('حصة الأداء نقدا من المداخيل 61%'), 'en arabe, un nom ouvre la phrase (« حصة الأداء نقدا »), pas l’adverbe « نقدا »', r.body.headline.ar);
 r = await get(`merchant=atlas-casa&report=channels&${day(D)}`, owner);
 check(r.body.rows[0].channel === 'surplace' && r.body.rows[0].cents === 13000 && !r.body.rows.find((x) => x.channel === 'refund'), 'canaux : sur place d’abord, le remboursement n’est pas un canal', r.body.rows);
@@ -344,6 +344,24 @@ console.log('\nMulti-site · deux fuseaux');
 
 console.log('\nIsolation');
 check((await get(`merchant=atlas-casa&report=summary&${day(D)}`)).status === 403, 'sans session : refusé');
+
+console.log('L’heure de bascule jamais réglée, et une période d’avant plus vieille que le commerce');
+sql.prepare("UPDATE merchant_config SET business_cutoff = NULL WHERE merchant = 'atlas-casa'").run();
+const unset = (await get(`merchant=atlas-casa&report=summary&${day(D)}`, owner)).body.totals.cur;
+check(unset.tickets === 3 && unset.sales === 18000, 'rien de réglé = 05:00, pas minuit : la vente de 02:00 reste dans la journée, celle de 06:00 n’y entre pas', unset);
+sql.prepare("UPDATE merchant_config SET business_cutoff = 0 WHERE merchant = 'atlas-casa'").run();
+check((await get(`merchant=atlas-casa&report=summary&${day(D)}`, owner)).body.totals.cur.tickets === 2, 'minuit choisi par le commerçant reste minuit');
+sql.prepare("UPDATE merchant_config SET business_cutoff = 5 WHERE merchant = 'atlas-casa'").run();
+/* La première vente est du 11 : la semaine du 12 au 18 se compare au 5 – 11, qui n'a qu'une journée de commerce. */
+const week = 'from=2026-10-12&to=2026-10-18', fresh = await get(`merchant=atlas-casa&report=summary&${week}`, owner);
+check(fresh.body.previous.since === '2026-10-11' && fresh.body.totals.prev.net === 8000 && fresh.body.totals.change === null, 'le chiffre d’avant reste lisible, mais aucun pourcentage n’en sort', fresh.body.previous);
+check(/plus tôt que votre première vente/.test(fresh.body.headline.fr) && !/%/.test(fresh.body.headline.fr + fresh.body.headline.en + fresh.body.headline.ar), 'la phrase le dit, sans pourcentage', fresh.body.headline);
+for (const kind of ['products', 'categories', 'staff', 'payments', 'channels', 'customers', 'sites']) {
+  const b = (await get(`merchant=atlas-casa&report=${kind}&${week}`, owner)).body;
+  check(b.previous.since === '2026-10-11' && b.rows.length > 0 && b.rows.every((x) => x.change == null) && !/en hausse|en baisse|progresse/.test(b.headline.fr), `${kind} : ni évolution ni tendance`, b.headline);
+}
+const known = (await get(`merchant=atlas-casa&report=summary&${day(D)}`, owner)).body;
+check(!('since' in known.previous) && Math.round(known.totals.change) === 100, 'une veille entière se compare toujours', known.previous);
 check((await get(`merchant=atlas-casa&report=summary&${day(D)}`, rival)).status === 403, 'un autre commerçant : refusé, même pas replié sur sa propre boutique');
 check((await get(`merchant=atlas-casa&report=summary&site=rival&${day(D)}`, owner)).status === 403, 'demander la boutique d’un autre compte comme « site » : refusé');
 check((await get(`merchant=atlas-casa&report=summary&${day(D)}`, till)).status === 403, 'une caisse appairée n’ouvre pas les rapports');
@@ -483,6 +501,18 @@ console.log('\nLa démo et l’impression');
   check((neg.match(/class="n rp-s"/g) || []).length === 4 && /<th>Produit<\/th>/.test(neg),
     'sur téléphone, Vendu, Retours et Part se replient : la vente nette reste à l’écran');
   check(/Raccord avec le rapport journalier/.test(recHtml) && /data-action="rp-open" data-arg="z"/.test(recHtml), 'le résumé affiche le raccord et ouvre le Z d’un clic');
+  /* ce qu'on ne sait pas n'est pas zéro, et une journée finie à 3 h n'a pas commencé à minuit */
+  const Words = await import('../functions/api/_reports-words.js');
+  const blind = { rows: [{ rate: null, ht: null, vat: null, ttc: 5000 }], totals: { ht: 0, vat: 0, ttc: 5000, unknown: 5000 }, prevTotals: { ht: 0, vat: 0, ttc: 0, unknown: 0 } };
+  check(!/>0 MAD/.test(Views.vat(blind).split('<tfoot')[0]) && (Views.vat(blind).match(/>–</g) || []).length === 4, 'aucun taux connu : ni le HT ni la TVA du total ne valent « 0 MAD »', Views.vat(blind));
+  check(/^Aucun taux de TVA n’est connu/.test(Words.vatSentence({ ht: 0, vat: 0, ttc: 5000, unknown: 5000 }).fr) && /^TVA collectée : 0 MAD/.test(Words.vatSentence({ ht: 5000, vat: 0, ttc: 5000, unknown: 0 }).fr.replace(/\s/g, ' ')), 'la phrase non plus ; une boutique à 0 % garde son vrai zéro');
+  const byHour = Array.from({ length: 24 }, (_, h) => (h >= 9 || h < 4 ? 100 : 0)), grid = Array.from({ length: 7 }, () => byHour.slice());
+  check(/Ouvert en pratique de 9 h à 4 h/.test(Views.heatmap({ total: 1, grid, byHour, occurrences: Array(7).fill(1), peak: null })), 'ouvert de 9 h à 4 h du matin, pas « de 0 h à 24 h »');
+  const day9 = byHour.map((_, h) => (h >= 9 && h < 22 ? 1 : 0));
+  check(/Ouvert en pratique de 9 h à 22 h/.test(Views.heatmap({ total: 1, grid, byHour: day9, occurrences: Array(7).fill(1), peak: null })), 'et de 9 h à 22 h pour qui ferme le soir');
+  const none = Words.rankingSentence('categories', { total: 100, top: { name: '', value: 100, prev: 0 }, mover: { name: '', delta: 5 } });
+  check(/articles sans catégorie\.$/.test(none.fr) && !/undefined| {2}/.test(none.fr + none.en + none.ar), 'des ventes sans catégorie ne font pas « Le rayon pèse »', none);
+  check(/^Aucun coût d’achat/.test(Words.marginSentence({ salesTTC: 10, margin: null, costedPct: 0 }, true).fr), 'aucun coût connu se dit « aucun », pas « 0 % »');
   const lede = Views.lede(dt, 'comparé à', { title: 'Résumé' });
   check(/href="https:\/\/wa\.me\/\?text=/.test(lede) && !/api\.whatsapp|graph\.facebook/.test(lede), 'la phrase se partage en brouillon wa.me (rien n’est envoyé, aucun service payant)');
 }

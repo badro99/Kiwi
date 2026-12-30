@@ -25,7 +25,7 @@
 import { json, entitledMerchant, isOperator, activeAccountSession, storeOwner } from '../auth/_lib.js';
 import { sessionTierAtLeast } from '../auth/_session-tier.js';
 import { legacyBucketFor } from './_sales-scope.js';
-import { validZone, businessBoundary, DEFAULT_ZONE, DEFAULT_CUTOFF } from './_business-day.js';
+import { validZone, businessBoundary, businessDate, addBusinessDays, DEFAULT_ZONE, DEFAULT_CUTOFF } from './_business-day.js';
 import { resolvePeriod, windowFor } from './_reports-period.js';
 import { baseCte, Q, run } from './_reports-sql.js';
 import { buildSummary, buildRanking, buildStaff, buildPayments, buildChannels, buildHeatmap, buildVat, buildCustomers, buildSites, vatFor } from './_reports-build.js';
@@ -80,6 +80,21 @@ function cleanJSON(raw) { try { const v = JSON.parse(raw || '{}'); return v && t
 /* Les boutiques que l'appelant peut voir ensemble : celles du même compte,
    lues dans le registre. Un opérateur voit celles du propriétaire de la boutique
    ouverte ; une démo ou une boutique hors registre reste seule. */
+/* La période d'avant commence plus tôt que la première journée du commerce : trente jours contre seize
+   disaient « 102 % de plus ». Rend cette première journée, ou '' quand la comparaison est juste. */
+async function openedDuring(env, scoped, prev) {
+  try {
+    const all = scoped.flatMap((s) => s.buckets.map((b) => ({ b, s })));
+    const older = await Promise.all(all.map(({ b, s }) => env.DB.prepare('SELECT ts FROM sales WHERE merchant = ? AND ts < ? LIMIT 1')
+      .bind(b, businessBoundary(addBusinessDays(prev.fromDay, 1), s.cutoff, s.zone)).first()));
+    if (older.some(Boolean)) return '';
+    const first = await Promise.all(all.map(({ b, s }) => env.DB.prepare('SELECT MIN(ts) AS t FROM sales WHERE merchant = ? AND ts < ?').bind(b, s.prev.to).first()
+      .then((r) => (r && r.t ? businessDate(Number(r.t), s.cutoff, s.zone) : ''))));
+    return first.filter(Boolean).sort()[0] || '';
+  } catch (_) { return ''; }
+}
+const unchanged = (x) => { if (x && typeof x === 'object') { if ('change' in x) x.change = null; Object.values(x).forEach(unchanged); } };
+
 async function siblingStores(request, env, anchor) {
   let aid = '';
   try {
@@ -109,7 +124,7 @@ async function siblingStores(request, env, anchor) {
   const anchorRow = rows.find((r) => r.merchant === anchor);
   rows = [anchorRow].concat(rows.filter((r) => r !== anchorRow)).slice(0, MAX_SITES);
   return rows.map((r) => {
-    const cutoff = Number(r.business_cutoff);
+    const cutoff = r.business_cutoff;   // jamais Number() : NULL (rien de réglé) y devient 0, donc minuit au lieu de 05:00
     return {
       merchant: r.merchant, name: String(r.name || r.merchant).slice(0, 80),
       zone: validZone(r.timezone) || DEFAULT_ZONE,
@@ -231,7 +246,8 @@ export async function buildReport(env, request, url) {
   const csv = url.searchParams.get('format') === 'csv';
   const limit = csv ? CSV_ROWS : Math.max(1, Math.min(200, Math.floor(Number(url.searchParams.get('limit')) || 50)));
   const offset = csv ? 0 : Math.max(0, Math.min(100000, Math.floor(Number(url.searchParams.get('offset')) || 0)));
-  const ctx = { period, sites: scoped, showCost, page: { limit, offset } };
+  const young = await openedDuring(env, scoped, period.prev);
+  const ctx = { period, sites: scoped, showCost, page: { limit, offset }, young };
   const lang = LANGS.includes(q('lang', 2)) ? q('lang', 2) : 'fr';
   const L = labels(lang);
   /* Les noms des moyens et des canaux dans les trois langues : la phrase
@@ -320,11 +336,12 @@ export async function buildReport(env, request, url) {
     return { status: 500, body: { error: 'db' } };
   }
 
+  if (young) unchanged(data);
   const envelope = {
     report, merchant: anchor, scope: sites.length > 1 || want === 'all' ? 'all' : 'site', site: sites.length === 1 ? sites[0].merchant : 'all',
     sites: stores.map((s) => ({ merchant: s.merchant, name: s.name })),
     period: { preset: period.preset, fromDay: period.fromDay, toDay: period.toDay, days: period.days, live: period.live, today: period.today },
-    previous: period.prev, showCost, generatedAt: now,
+    previous: young ? { ...period.prev, since: young } : period.prev, showCost, generatedAt: now,
   };
   return { status: 200, body: Object.assign(envelope, data), lang, labels: L };
 }

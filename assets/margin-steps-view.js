@@ -40,7 +40,7 @@
       packHow: 'Par commande {a} · par article qui sort {b}', packNone: 'Aucun emballage réglé.', comHow: 'Paiements {a} · plateformes {b}', comNone: 'Aucune commission réglée.',
       tooFew: 'Le coût d’achat n’est connu que sur {p} % des ventes : la marge n’est pas calculée en dessous de 50 %. Renseignez d’abord le coût de vos meilleures ventes.',
       missing: 'À chiffrer en premier', setPack: 'Régler emballages et commissions',
-      tickets: '{n} ventes', byChannel: 'Par canal', byProduct: 'Par produit', channel: 'Canal', product: 'Produit', sales: 'Ventes HT', unknown: 'coût inconnu', partial: 'coût partiel',
+      ticket: '1 vente', tickets: '{n} ventes', byChannel: 'Par canal', byProduct: 'Par produit', channel: 'Canal', product: 'Produit', sales: 'Ventes HT', unknown: 'coût inconnu', partial: 'coût partiel',
       how: 'Les ventes HT retirent la TVA réglée dans votre caisse. Un remboursement rend sa vente et sa marchandise. Les canaux sont comptés avant remboursements.',
       ch: { '': 'Sans canal', dining: 'Sur place', surplace: 'Sur place', salle: 'Sur place', table: 'Sur place', qr: 'Commande à table', takeaway: 'À emporter', emporter: 'À emporter', delivery: 'Livraison', livraison: 'Livraison', counter: 'Comptoir', hotel: 'Hôtel' },
     },
@@ -60,7 +60,7 @@
       packHow: 'Per order {a} · per item that leaves {b}', packNone: 'No packaging set.', comHow: 'Payments {a} · platforms {b}', comNone: 'No commission set.',
       tooFew: 'Purchase cost is known on only {p} % of sales: the margin is not computed below 50 %. Set the cost of your best sellers first.',
       missing: 'Cost these first', setPack: 'Set packaging and commissions',
-      tickets: '{n} sales', byChannel: 'By channel', byProduct: 'By product', channel: 'Channel', product: 'Product', sales: 'Sales excl. VAT', unknown: 'cost unknown', partial: 'cost partly known',
+      ticket: '1 sale', tickets: '{n} sales', byChannel: 'By channel', byProduct: 'By product', channel: 'Channel', product: 'Product', sales: 'Sales excl. VAT', unknown: 'cost unknown', partial: 'cost partly known',
       how: 'Sales excl. VAT remove the VAT set on your till. A refund gives back its sale and its goods. Channels are counted before refunds.',
       ch: { '': 'No channel', dining: 'Dine-in', surplace: 'Dine-in', salle: 'Dine-in', table: 'Dine-in', qr: 'Table order', takeaway: 'Takeaway', emporter: 'Takeaway', delivery: 'Delivery', livraison: 'Delivery', counter: 'Counter', hotel: 'Hotel' },
     },
@@ -80,7 +80,7 @@
       packHow: 'لكل طلب {a} · لكل منتج يخرج {b}', packNone: 'لم يُضبط أي تغليف.', comHow: 'الأداءات {a} · المنصات {b}', comNone: 'لم تُضبط أي عمولة.',
       tooFew: 'تكلفة الشراء معروفة على {p} % فقط من المبيعات: لا يُحسب الهامش تحت 50 %. أدخل أولاً تكلفة أكثر منتجاتك مبيعاً.',
       missing: 'أدخل تكلفتها أولاً', setPack: 'ضبط التغليف والعمولات',
-      tickets: '{n} بيع', byChannel: 'حسب القناة', byProduct: 'حسب المنتج', channel: 'القناة', product: 'المنتج', sales: 'المبيعات دون ضريبة', unknown: 'تكلفة غير معروفة', partial: 'تكلفة جزئية',
+      ticket: 'بيع واحد', tickets: '{n} بيع', byChannel: 'حسب القناة', byProduct: 'حسب المنتج', channel: 'القناة', product: 'المنتج', sales: 'المبيعات دون ضريبة', unknown: 'تكلفة غير معروفة', partial: 'تكلفة جزئية',
       how: 'المبيعات دون ضريبة تُخصم منها الضريبة المضبوطة في صندوقك. المرجوع يُعيد بيعه وبضاعته. القنوات تُحسب قبل المرجوعات.',
       ch: { '': 'دون قناة', dining: 'في المحل', surplace: 'في المحل', salle: 'في المحل', table: 'في المحل', qr: 'طلب من الطاولة', takeaway: 'للأخذ', emporter: 'للأخذ', delivery: 'التوصيل', livraison: 'التوصيل', counter: 'الكونطوار', hotel: 'الفندق' },
     },
@@ -168,7 +168,7 @@
       + `</dl>`;
     const chans = (s.byChannel || []).filter((c) => c.salesTTC > 0);
     const byChannel = chans.length > 1 || (chans[0] && chans[0].channel) ? `<div class="ms-sec"><h3>${esc(t('byChannel'))}</h3><table class="ms-table"><thead><tr><th>${esc(t('channel'))}</th><th>${esc(t('sales'))}</th><th>${esc(t('margin'))}</th></tr></thead><tbody>`
-      + chans.map((c) => `<tr><td>${esc(chName(c.channel))}<small>${esc(t('tickets', { n: num(c.n) }))} · ${esc(t('pack'))} ${esc(mad(c.packaging))} · ${esc(t('com'))} ${esc(mad(c.commissions))}</small></td><td>${esc(mad(c.salesHT))}</td><td>${esc(c.margin == null ? '·' : mad(c.margin))}<small>${esc(pct(c.pct))}</small></td></tr>`).join('')
+      + chans.map((c) => `<tr><td>${esc(chName(c.channel))}<small>${esc(t(c.n === 1 ? 'ticket' : 'tickets', { n: num(c.n) }))} · ${esc(t('pack'))} ${esc(mad(c.packaging))} · ${esc(t('com'))} ${esc(mad(c.commissions))}</small></td><td>${esc(mad(c.salesHT))}</td><td>${esc(c.margin == null ? '·' : mad(c.margin))}<small>${esc(pct(c.pct))}</small></td></tr>`).join('')
       + `</tbody></table></div>` : '';
     const prods = (s.byProduct || []).filter((p) => p.salesHT > 0).slice(0, 12);
     const byProduct = prods.length ? `<div class="ms-sec"><h3>${esc(t('byProduct'))}</h3><table class="ms-table"><thead><tr><th>${esc(t('product'))}</th><th>${esc(t('sales'))}</th><th>${esc(t('margin'))}</th></tr></thead><tbody>`

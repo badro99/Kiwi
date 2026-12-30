@@ -109,7 +109,7 @@ export function buildSummary(ctx, [hours, lineTotals, drivers]) {
   const ups = drivers.filter((d) => num(d.delta) > 0).sort((a, b) => num(b.delta) - num(a.delta));
   const downs = drivers.filter((d) => num(d.delta) < 0).sort((a, b) => num(a.delta) - num(b.delta));
   const d = {
-    period, cur, prev,
+    period, cur, prev, young: ctx.young,
     drivers: { up: ups[0] ? { name: String(ups[0].k), delta: r0(ups[0].delta) } : null,
       down: downs[0] ? { name: String(downs[0].k), delta: r0(downs[0].delta) } : null },
     slots: slotDrivers(tc, tp, period.days % 7 === 0),
@@ -172,7 +172,7 @@ export function buildRanking(ctx, kind, [rows, lineTotals, hours]) {
   return { rows: out, page: { offset: page.offset, limit: page.limit, total: count },
     totals: { lines: r0(total), prevLines: r0(prevTotal), refunded: r0(refunded),
       unattributed: r0(k.net - total), prevUnattributed: r0(pk.net - prevTotal), net: k.net, prevNet: pk.net },
-    headline: rankingSentence(kind, { top: first && { name: first.name, value: first.net, prev: first.prevNet }, total,
+    headline: rankingSentence(kind, { young: ctx.young, top: first && { name: first.name, value: first.net, prev: first.prevNet }, total,
       mover: mover && { name: mover.name, delta: mover.net - mover.prevNet } }) };
 }
 
@@ -196,7 +196,7 @@ export function buildStaff(ctx, [rows, refunds], names) {
   })).sort((a, b) => (a.unassigned - b.unassigned) || b.sales - a.sales);
   const top = out.find((r) => !r.unassigned && r.sales > 0);
   return { rows: out, totals: { sales: total },
-    headline: rankingSentence('staff', { top: top && { name: top.name || top.id, value: top.sales, prev: top.prevSales, basket: top.basket }, total }) };
+    headline: rankingSentence('staff', { young: ctx.young, top: top && { name: top.name || top.id, value: top.sales, prev: top.prevSales, basket: top.basket }, total }) };
 }
 
 export function buildPayments(ctx, [rows, refunds], label) {
@@ -208,7 +208,7 @@ export function buildPayments(ctx, [rows, refunds], label) {
   for (const [m, cents] of ref) if (!out.find((r) => r.method === m) && cents) out.push({ method: m, cents: 0, count: 0, prevCents: 0, refunds: cents, share: 0, change: null });
   const top = out[0];
   return { rows: out, totals: { cents: total, refunds: [...ref.values()].reduce((a, b) => a + b, 0) },
-    headline: rankingSentence('payments', { top: top && { name: label(top.method), value: top.cents, prev: top.prevCents }, total }) };
+    headline: rankingSentence('payments', { young: ctx.young, top: top && { name: label(top.method), value: top.cents, prev: top.prevCents }, total }) };
 }
 
 export function buildChannels(ctx, [rows], label) {
@@ -218,7 +218,7 @@ export function buildChannels(ctx, [rows], label) {
     change: deltaPct(num(r.cents), num(r.pcents)) }));
   const top = out[0];
   return { rows: out, totals: { cents: total },
-    headline: rankingSentence('channels', { top: top && { name: label(top.channel), value: top.cents, prev: top.prevCents }, total }) };
+    headline: rankingSentence('channels', { young: ctx.young, top: top && { name: label(top.channel), value: top.cents, prev: top.prevCents }, total }) };
 }
 
 export function buildHeatmap(ctx, [hours]) {
@@ -299,7 +299,7 @@ export function vatFor(ctx, [lines, rest], pd) {
 export function buildVat(ctx, results) {
   const cur = vatFor(ctx, results, 'c'), prev = vatFor(ctx, results, 'p');
   return { rows: cur.rows, totals: cur.totals, prevTotals: prev.totals,
-    headline: vatSentence({ vat: cur.totals.vat, ttc: cur.totals.ttc, unknown: cur.totals.unknown }) };
+    headline: vatSentence({ ht: cur.totals.ht, vat: cur.totals.vat, ttc: cur.totals.ttc, unknown: cur.totals.unknown }) };
 }
 
 export function buildCustomers(ctx, [rows, topTen, hours]) {
@@ -315,7 +315,7 @@ export function buildCustomers(ctx, [rows, topTen, hours]) {
   return { rows: out, page: { offset: ctx.page.offset, limit: ctx.page.limit, total: rows.length ? num(rows[0].total) : 0 },
     totals: { tickets: k.tickets, attributedTickets: attributed, attributedCents,
       anonymousShare: k.tickets ? Math.round(((k.tickets - attributed) / k.tickets) * 1000) / 10 : null, topTenCents: topCents },
-    headline: rankingSentence('customers', { top: top && { name: top.name || '#' + top.id.slice(0, 6), value: top.spend, prev: top.prevSpend },
+    headline: rankingSentence('customers', { young: ctx.young, top: top && { name: top.name || '#' + top.id.slice(0, 6), value: top.spend, prev: top.prevSpend },
       total: k.sales, topTenShare: attributedCents > 0 ? (topCents / attributedCents) * 100 : 0 }) };
 }
 
@@ -347,6 +347,6 @@ export function buildSites(ctx, [hours, lineTotals]) {
   });
   return { rows, totals: { cur: total, prev: prevTotal, change: deltaPct(total.net, prevTotal.net) }, average: avg,
     best: best && best.merchant, worst: worst && worst.merchant,
-    headline: rankingSentence('sites', { top: best && { name: best.name, value: best.cur.net, prev: best.prev.net }, total: total.net,
+    headline: rankingSentence('sites', { young: ctx.young, top: best && { name: best.name, value: best.cur.net, prev: best.prev.net }, total: total.net,
       mover: mover && { name: mover.name, delta: mover.cur.net - mover.prev.net } }) };
 }

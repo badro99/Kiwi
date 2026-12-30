@@ -299,6 +299,10 @@
 "      par: 'Par',\n"
 ],
 [
+"      today: 'Aujourd’hui',\n",
+"      today: \"Aujourd'hui\",\n"
+],
+[
 "      colArticle: 'Article', colCat: 'Catégorie', colStock: 'Stock actuel', colPar: 'Stock cible', colMin: 'min',\n      colVar: 'Variance', colValue: 'Valeur', colSupplier: 'Fournisseur', colDays: 'Jours restants',\n      colStatus: 'Statut', colActions: 'Actions',\n",
 "      colArticle: 'ARTICLE', colCat: 'CATÉGORIE', colStock: 'STOCK ACTUEL', colPar: 'NIVEAU PAR',\n      colVar: 'VARIANCE', colValue: 'VALEUR', colSupplier: 'FOURNISSEUR', colDays: 'JOURS RESTANTS',\n      colStatus: 'STATUT', colActions: 'ACTIONS',\n"
 ],

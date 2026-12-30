@@ -511,6 +511,7 @@ function realDeltaPct(range, pick, backDays, stats = __state.realWindowStats, pt
     if (rangeBounds(range == null ? __state.currentRange : range)[1] === Infinity) {
       baseBounds[1] = Math.min(baseBounds[1], baseBounds[0] + (to - from));
     }
+    if (__state.realWindowStats(baseBounds[0], baseBounds[1])?.unborn) return null;   // le commerce n'était pas encore ouvert
     const base = pick(stats(baseBounds[0], baseBounds[1]));
     if (pts) {
       const cur = base == null || !Number.isFinite(+base) ? null : pick(stats(from, to));

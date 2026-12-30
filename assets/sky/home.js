@@ -90,13 +90,13 @@
     const a = H.slice(only, s.edges); if (!a) { only = null; return s; }
     const r = { ...s, a, b: null, value: add(a, 0, a.length - 1), prev: null, title: k.label };
     const now = Date.now(), i = s.edges.length - 2, live = now >= s.edges[i] && now < s.edges[i + 1];
-    if (s.before) {
+    if (s.prev != null && s.before) { /* no period before for the shop, none for one of its channels */
       const edges = s.before.slice();
       if (live && s.by !== 'h') edges[i + 1] = Math.min(edges[i + 1], edges[i] + now - s.edges[i] + 1);
       const p = H.slice(only, edges);
       if (p && p.some(Boolean)) { r.b = p; r.prev = add(p, 0, p.length - 1); }
     }
-    if (s.prior && (!s.before || now < s.edges[i + 1])) {
+    if (s.prev != null && s.prior && (!s.before || now < s.edges[i + 1])) {
       const end = Math.min(s.prior.to, s.prior.from + now - s.edges[0] + 1);
       if (end > s.prior.from) r.prev = H.slice(only, [s.prior.from, end])?.[0] ?? null;
     }
@@ -117,7 +117,7 @@
   function week(away) {
     const e = $('.sk-wk span', top), p = e.parentNode, R = S.range, B = window.KiwiSkyBooks, over = R === 'hier', D = window.KiwiDayReport; let t = '';
     if (!away && B && D && S.by === 'h' && !only && S.value > 0 && (over || R === 'aujourdhui')) { const was = B.before(R, 7), n = was > 0 ? Math.round((S.value / was - 1) * 100) : null, d = day(back(D.today(), over ? 1 : 0), { weekday: 'long' }), k = over ? 'wkY' : 'wk'; if (n != null && Math.abs(n) < 300) t = n ? `${num(Math.abs(n))}\u00a0% ${n < 0 ? w('less') : w('more')} ${w(k, { d })}` : w(k + 'S', { d }); }
-    const key = R + lang(); if (t === e._t) return; clearTimeout(e._w); const same = e._k === key; e._t = t; if (!t) { p.classList.remove('on'); return; } e._k = key;
+    const key = R + lang(); if (t === e._t) return; clearTimeout(e._w); const same = e._k === key; e._t = t; p.setAttribute('aria-hidden', String(!t)); if (!t) { p.classList.remove('on'); return; } e._k = key;
     if (same || !e.textContent) { e.textContent = t; p.classList.add('on'); return; } p.classList.remove('on'); e._w = setTimeout(() => { e.textContent = t; p.classList.add('on'); }, 170);
   }
   /* the home names its days from their French labels: in another language they come from the period itself */
@@ -149,7 +149,7 @@
     if (key !== chKey) { chKey = key; h.setAttribute('aria-label', w('ch')); h.replaceChildren(...L.map((c) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.sk = c.id; b.setAttribute('aria-pressed', c.id === only); const s = document.createElement('span'); s.textContent = c.label; b.append(s, document.createElement('b')); return b; })); }
     L.forEach((c) => { const b = $(`[data-sk="${c.id}"] b`, h), t = num(c.amount); if (b && b.textContent !== t) b.textContent = t; });
   }
-  function modes() { $$('.dr-control .dr-pill', top).forEach((b) => b.childNodes.forEach((n) => { if (!n.childElementCount && /\p{L}'\p{L}/u.test(n.textContent)) n.textContent = n.textContent.replace(/(\p{L})'(?=\p{L})/gu, '$1’'); })); const h = $('.sk-mode', top); $('[data-m=h]', h).textContent = w(S ? S.by : 'h'); $('[data-m=c]', h).textContent = w('c'); const q = $('[data-rev-compare-btn]', top); if (q) q.classList.toggle('on', q.getAttribute('aria-pressed') === 'true'); }
+  function modes() { $$('.dr-control .dr-pill', top).forEach((b) => b.childNodes.forEach((n) => { if (!n.childElementCount && /\p{L}'\p{L}/u.test(n.textContent)) n.textContent = n.textContent.replace(/(\p{L})'(?=\p{L})/gu, '$1’'); })); const h = $('.sk-mode', top); $('[data-m=h]', h).textContent = w(S ? S.by : 'h'); $('[data-m=c]', h).textContent = w('c'); const q = $('[data-rev-compare-btn]', top); if (q) { q.classList.toggle('on', q.getAttribute('aria-pressed') === 'true'); /* nothing to compare with: the switch is not offered */ q.classList.toggle('nil', !!S && !S.b); } }
   const comparing = () => { const q = $('[data-rev-compare-btn]', top); return !q || q.getAttribute('aria-pressed') === 'true'; };
 
   /* ── one pass, at most once per picture ── */
@@ -213,7 +213,9 @@
   function quiet(done) { let last = performance.now(), good = 0; const t0 = last, f = (t) => { good = t - last < 24 ? good + 1 : 0; last = t; if (!active() || good >= 3 || t - t0 > 1200) done(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }
   function intro() {
     ready = true; root.classList.add('sk-ready'); const g = window.gsap, n = $('.sk-num', top); if (!active() || calm.matches || !S) { paint(); return; } roll(n, n._t || num(S.value), { force: true, delay: .1 }); bars.draw(look(), { rise: true, delay: 220 });
-    g.fromTo($$('.sk-r1>*,.sk-u,.sk-ch>button,.sk-r2>:not(.sk-ch)', top).filter((e) => e.offsetWidth), { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: .7, stagger: .028, delay: .16, ease: 'expo.out', clearProps: 'transform,opacity' });
+    /* the unit moves by itself (roll): shared with gsap, a period chosen during the opening left it half way for good, on top of the figure */
+    $('.sk-u', top).animate([{ transform: 'translateY(14px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: 330, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
+    g.fromTo($$('.sk-r1>*,.sk-ch>button,.sk-r2>:not(.sk-ch)', top).filter((e) => e.offsetWidth), { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: .7, stagger: .028, delay: .16, ease: 'expo.out', clearProps: 'transform,opacity' });
     if (innerWidth > 860) g.fromTo('.sidebar', { x: root.dir === 'rtl' ? 60 : -60, opacity: 0 }, { x: 0, opacity: 1, duration: .8, ease: 'expo.out', clearProps: 'transform,opacity' }); g.fromTo('.topbar-inner', { y: -28, opacity: 0 }, { y: 0, opacity: 1, duration: .7, delay: .08, ease: 'expo.out', clearProps: 'transform,opacity' });
     g.fromTo($$('.ns-figs>*,.ns-first [data-r]').filter((e) => e.offsetWidth), { y: 34, opacity: 0 }, { y: 0, opacity: 1, duration: .9, stagger: .05, delay: .4, ease: 'expo.out', clearProps: 'transform,opacity' });
   }

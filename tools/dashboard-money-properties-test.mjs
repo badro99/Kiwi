@@ -130,4 +130,11 @@ await strict('DM-8 (corrigé 22/10) · displayed average basket rounds an exact 
 await strict('DM-9 (corrigé 22/10) · comparison delta rounding matches exact signed rational arithmetic',fc.property(fc.integer({min:1,max:5_000_000}),fc.integer({min:-5_000_000,max:5_000_000}),(previous,current)=>{
  w.reset();w.set('UTC',cfgExample.now);w.c.currentRange='hier';let call=0;const delta=w.c.realDeltaPct('hier',s=>s.revenue,undefined,()=>({revenue:(++call===1?previous:current)/100}));assert.equal(delta,rationalDelta(current,previous));
 }),[[80,79],[16,-4031625]]);
+// Un commerce de six semaines ne fait pas « 102 % de plus que les 30 jours d'avant » : ces 30 jours commencent avant sa première journée (30 déc. 2026).
+await strict('a period that begins before the shop’s first day is never a comparison; from that first day on, it is',fc.property(config,fc.constantFrom(['aujourdhui',1],['hier',2],['septJours',13],['trenteJours',59]),fc.integer({min:0,max:75}),fc.integer({min:1,max:5_000_000}),(cfg,[range,first],age,cents)=>{
+ w.reset();w.set(cfg.zone,cfg.now);const today=key(cfg.now,cfg.zone);if(cfg.now-boundary(today,cfg.zone)<2000)return;
+ w.ingest(Array.from({length:age+1},(_,i)=>({id:'d'+i,cursor:i+1,ts:boundary(add(today,-i),cfg.zone)+1000,amountCents:cents,method:'cash'})));select(cfg,range);
+ const delta=w.c.realDeltaPct(range,s=>s.revenue),series=w.c.realRevSeries(range);
+ if(age<first){assert.equal(delta,null);assert.equal(series.revPrev,null);}else{assert.equal(delta,0);assert.ok(series.revPrev);}
+}),[[{zone:'Africa/Casablanca',now:Date.parse('2026-10-22T12:00:00Z'),a:1,b:0},['trenteJours',59],45,10000]]);
 console.log(`dashboard-money-properties: ${passed} strict passed, ${failed} strict failed, ${known} known failures; ${RUNS} runs/property; seed=${SEED}`);if(failed)process.exitCode=1;

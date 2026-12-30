@@ -23,12 +23,40 @@ function live() { return metadata().parts.map(p => read(p.file)).join('\n') + '\
 /* 24 déc. 2026 · le jour de chaque vente, sans relire le fuseau et l'heure de bascule à chacune
  * (home-sale-days-test.mjs) : [maintenant, à la découpe]. */
 const SINCE = [
+  ["hier: 'Dernières du service d’hier'", "hier: 'Dernières du service de hier'"],
+  /* 30 déc. 2026 · les meilleures ventes rangées par montant, pour la page du ciel : les cinq plus vendus à l'unité cachaient un plat qui rapporte. */
+  [`    const top = [...by.values()].sort((a, b) => b.revenue - a.revenue || b.qty - a.qty).slice(0, 6);   // les mêmes comptes, rangés par montant (assets/sky/sheet.js)
+    return { rows, top, sales: sales.length, covered };
+`,
+   `    return { rows, sales: sales.length, covered };
+`],
+  [`    if (list) list._kiwiTop = real && real.top;
+`,
+   ``],
+  /* 30 déc. 2026 · une période d'avant qui commence avant la première journée du commerce ne se compare pas (dashboard-money-properties-test.mjs). */
+  [`      const base = currentWindow.from; prevFrom = previousWindow.from;
+`,
+   `      const base = currentWindow.from;
+`],
+  [`      const cut = end >= Date.now() ? previousStart + (end - start) : Infinity; prevFrom = previousStart;
+`,
+   `      const cut = end >= Date.now() ? previousStart + (end - start) : Infinity;
+`],
+  [`    /* Une période d'avant qui commence avant la première journée du commerce n'est pas une comparaison (sales-history.js, unborn). */
+    const first = list.reduce((m, e) => (+e.ts > 0 && +e.ts < m ? +e.ts : m), Infinity);
+    const hasPrev = prevTotal > 0 && merchantDayKey(first, __state.activeMerchantSlug()) <= merchantDayKey(prevFrom + 1, __state.activeMerchantSlug());
+`,
+   `    const hasPrev = prevTotal > 0;
+`],
+  [`    if (__state.realWindowStats(baseBounds[0], baseBounds[1])?.unborn) return null;   // le commerce n'était pas encore ouvert
+`,
+   ``],
   /* 30 déc. 2026 · « qu'hier à cette heure » s'arrête à la même minute (dashboard-money-properties-test.mjs). */
   [`      restingPrev = data.prevNow != null ? data.prevNow : (data.revPrev && lastIdx >= 0) ? (data.revPrev[lastIdx] || 0) : null;
 `,
    `      restingPrev = (data.revPrev && lastIdx >= 0) ? (data.revPrev[lastIdx] || 0) : null;
 `],
-  [`total = 0, prevTotal = 0, prevNow = null;
+  [`total = 0, prevTotal = 0, prevNow = null, prevFrom = 0;
 `,
    `total = 0, prevTotal = 0;
 `],

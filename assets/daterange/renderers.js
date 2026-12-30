@@ -7,11 +7,11 @@
   const scripts = [
     'assets/daterange/hero.js?v=19',
     'assets/daterange/kpi.js?v=37',
-    'assets/daterange/revenue.js?v=14',
+    'assets/daterange/revenue.js?v=15',
     'assets/daterange/activity.js?v=14',
     'assets/daterange/date-picker.js?v=13',
-    'assets/daterange/cards.js?v=17',
-    'assets/daterange/ledger.js?v=17',
+    'assets/daterange/cards.js?v=18',
+    'assets/daterange/ledger.js?v=18',
     'assets/daterange/presentation.js?v=9',
   ];
   if (typeof document !== 'undefined' && document.readyState === 'loading' && typeof document.write === 'function' && !window.__kiwiHomeRenderers) {

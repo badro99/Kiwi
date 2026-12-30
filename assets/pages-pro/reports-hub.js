@@ -154,7 +154,7 @@
 
   const versusLabel = () => L('comparé à', 'compared with', 'مقارنة مع');
   function reportBody(d) {
-    const W = V();
+    const W = V(); if (W.since) W.since(d.previous && d.previous.since);
     switch (d.report) {
       case 'summary': return W.summary(d);
       case 'margin': return W.margin(d);

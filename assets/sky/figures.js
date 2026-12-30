@@ -78,8 +78,8 @@
       /* its place is kept while it is read, where it was there the last time: nothing moves aside when it arrives */
       if (t && t.avg) { const q = p && p.avg ? t.avg - p.avg : 0, [v, u] = clock(t.avg), big = Math.abs(q) >= 15; L.push({ k: 'kitchen', l: w('kit'), v, u, d: big ? (q < 0 ? '−' : '+') + time(Math.abs(q)) : '', c: big ? (q < 0 ? 'up' : 'dn') : '' }); } else if (K === undefined && !gone(Bk().venue())) L.push({ k: 'kitchen', l: w('kit'), v: '', u: '', d: '', c: '' }); if (K !== undefined) gone(Bk().venue(), !(t && t.avg));
     }
-    /* how it was paid is drawn whole a little lower, and what was sold is the great number of the sky: when the row is full, they leave their place */
-    ['ratio', 'revenue'].forEach((k) => { const i = L.findIndex((t) => t.k === k); if (i >= 0 && L.length > 4) L.splice(i, 1); }); if (L.length % 2 && L[0] && L[0].k === 'kept') L[0].w = true; return { ...d, L };
+    /* what was sold is the great number of the sky, never said twice; how it was paid is drawn whole a little lower, and leaves its place when the row is full */
+    [['revenue', 2], ['ratio', 4]].forEach(([k, n]) => { const i = L.findIndex((t) => t.k === k); if (i >= 0 && L.length > n) L.splice(i, 1); }); if (L.length % 2 && L[0] && L[0].k === 'kept') L[0].w = true; return { ...d, L };
   }
   let asked = 0, put = ''; const gone = (v, is) => { try { if (is === undefined) return localStorage.getItem('kiwiSkyKitchen:' + v) === '0'; localStorage.setItem('kiwiSkyKitchen:' + v, is ? '0' : '1'); } catch (_) {} return false; };
   const kitchen = () => { try { return Bk().real() ? window.KiwiRestaurantMenuWorkspace.isRestaurant() : Bk().venue() === 'cafeAtlas'; } catch (_) { return false; } };

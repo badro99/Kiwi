@@ -149,12 +149,12 @@
   }
   function figures(q) {
     const t = view.sums, cut = model.cuts, A = [];
-    A.push([w(t.returned ? 'net' : 'in'), num(t.total), unit()], [w(food() ? 'n' : 'ns'), num(t.count)]); /* no order, no average */ if (t.count) A.push([w('avg'), num(t.collected / t.count, 0), unit()]); if (t.returned) A.push([w('back'), num(t.returned), unit(), 'dn']); if (t.receivable) A.push([w('due'), num(t.receivable), unit()]); if (cut) A.push([w('cut'), num(cut)]);
+    A.push([w(t.returned ? 'net' : 'in'), num(t.total), unit()], [w(food() ? 'n' : 'ns'), num(t.count)]); /* no order, no average */ /* net of refunds, as the home says it (docs/decisions/2026-10-24-wave-d.md, DM-1) */ if (t.count) A.push([w('avg'), num(t.total / t.count, 0), unit()]); if (t.returned) A.push([w('back'), num(t.returned), unit(), 'dn']); if (t.receivable) A.push([w('due'), num(t.receivable), unit()]); if (cut) A.push([w('cut'), num(cut)]);
     const W0 = el.figs.clientWidth || 600; el.figs.style.setProperty('--fs', Math.max(30, Math.min(54, (W0 - A.length * 52 - (A.length - 1) * 44) / (A.reduce((k, x) => k + x[1].length, 0) * .53))).toFixed(1) + 'px');
     const n = el.figs.children.length; if (n !== A.length || el.figs.dataset.l !== lang()) { el.figs.dataset.l = lang(); el.figs.innerHTML = A.map((x) => `<div class="${x[3] || ''}"><span></span><p><b></b><i></i></p></div>`).join(''); }
     const D = [...el.figs.children], x0 = on && !fresh && !calm.matches && !q.length && D.map((d) => d.offsetLeft); D.forEach((d, i) => { d.className = A[i][3] || ''; $('span', d).textContent = A[i][0]; H().roll($('b', d), A[i][1], { plain: q.length > 0 }); $('i', d).textContent = A[i][2] || ''; });
     /* a longer total pushes the figures beside it: they slide there */
-    if (x0) D.map((d) => d.offsetLeft).forEach((x, i) => { if (Math.abs(x - x0[i]) > 1) D[i].animate([{ translate: x0[i] - x + 'px 0' }, { translate: '0 0' }], { duration: 560, easing: 'cubic-bezier(.16,1,.3,1)' }); });
+    if (x0) D.map((d) => d.offsetLeft).forEach((x, i) => { if (Math.abs(x - x0[i]) > 1) for (const c of D[i].children) /* what is inside: the figure itself belongs to the arrival (gsap), which would keep a slide's place for good */ c.animate([{ translate: x0[i] - x + 'px 0' }, { translate: '0 0' }], { duration: 560, easing: 'cubic-bezier(.16,1,.3,1)' }); });
   }
   function chips() {
     const n = model.kinds, many = model.methods, list = [['', w('all')], ...(many.length > 1 || F.pay ? many.map((m) => [m.id, m.label]) : [])], kinds = ['refund', 'cancel', 'handover'].filter((k) => n[k]);
