@@ -420,8 +420,8 @@
     "sha": "9a026843c2f56b01"
   },
   "assets/caisse-pwa.js": {
-    "v": "758",
-    "sha": "209f02b68300f5de"
+    "v": "760",
+    "sha": "880a46ee77dd2753"
   },
   "assets/caisse-refresh.js": {
     "v": "18",
@@ -804,8 +804,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "731",
-    "sha": "edde749cb45cb1bb"
+    "v": "733",
+    "sha": "f074ab00e6a40ee4"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -1020,8 +1020,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "768",
-    "sha": "61b69f72fbb2a09f"
+    "v": "770",
+    "sha": "9c33c3ced4ba31cd"
   },
   "assets/employee-planning.js": {
     "v": "39",
@@ -2176,8 +2176,8 @@
     "sha": "bcaea753bd2c93a5"
   },
   "assets/pages-pro-spa-starter.js": {
-    "v": "31",
-    "sha": "e3df4ee052b7fb7e"
+    "v": "32",
+    "sha": "ca1ea3f247ce8b6d"
   },
   "assets/pages-pro-spa.css": {
     "v": "1",
@@ -2320,8 +2320,8 @@
     "sha": "75e1d16848a8d266"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "946",
-    "sha": "817aaf3dc8b0f26b"
+    "v": "947",
+    "sha": "f56f38e88bff7319"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3272,8 +3272,8 @@
     "sha": "3bdcd6722b75d502"
   },
   "assets/reservations.js": {
-    "v": "59",
-    "sha": "b39da4031c55444d"
+    "v": "61",
+    "sha": "2d9604c96634e656"
   },
   "assets/restaurant-menu-workspace.js": {
     "v": "178",

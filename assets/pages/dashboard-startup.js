@@ -35,7 +35,7 @@
     'assets/owner-approvals.js?v=6',
     'assets/boutique-stock-correct.js?v=5',
     'assets/boutique-categories-view.js?v=5',
-    'assets/pages-pro-spa-starter.js?v=31',
+    'assets/pages-pro-spa-starter.js?v=32',
     'assets/sale-method-fix.js?v=2',
     'assets/sale-sheet.js?v=11',
     'assets/restaurant-units.js?v=2',

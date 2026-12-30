@@ -1330,7 +1330,7 @@
     Object.entries(STARTERS).forEach(([nav, meta]) => {
       const key = 'nav-' + nav;
       const orig = H[key];
-      if (orig && orig.__kiwiStarter) return;
+      if (orig && (orig.__kiwiStarter || orig.__kiwiReservations)) return;   // le vrai agenda est déjà là : jamais la liste d'attente à sa place
       const wrapped = function () {
         if (nav === 'transactions') loadCancelAudit();
         const realOrCustom = window.KiwiVenue?.isCustom?.() || window.KiwiEnv?.isReal?.();
