@@ -219,7 +219,7 @@
 
     var now = new Date();
     return src.filter(function (e) {
-      if (!e) return false;
+      if (!e || e.otherTill === true) return false;   /* chaque caisse ses tickets */
       var d = new Date(e.ts);
       if (isNaN(d.getTime())) return false;
       /* Hors du jour : seulement avec le ticket figé. Sans lui, il faudrait le
@@ -415,15 +415,15 @@
     document.head.appendChild(st);
   }
 
-  /* ── LES VENTES DE LA BOUTIQUE, PAS SEULEMENT CELLES DE CE COMPTOIR ───────
-   * Le journal local ne contient que ce que CET appareil a encaissé. Sur une
-   * boutique à deux caisses, chacune ignore l'autre : une cliente servie au
-   * comptoir A qui redemande son ticket au comptoir B s'entendait répondre
-   * qu'aucune vente n'existait — pendant que le tableau de bord, qui lit le
-   * serveur, affichait bien les deux. Constaté chez un client le 30/07/2026 :
-   * 28 tickets sur un terminal, 2 sur l'autre, aucune passerelle.
+  /* ── LES VENTES DE CETTE CAISSE, ET D'ELLE SEULE ──────────────────────────
+   * Du 30 juillet au 30 décembre 2026, la liste réunissait toutes les caisses
+   * du magasin : les livraisons de l'étage de Santos Store s'affichaient au
+   * comptoir du bas. Le propriétaire a tranché : une caisse ne montre que ce
+   * qu'elle a vendu, le tableau de bord seul réunit tout. Le flux marque les
+   * ventes des autres caisses (`otherTill`), rows() les écarte.
    *
-   * On demande donc au serveur la journée du commerce. Deux règles :
+   * Le serveur reste lu pour les ventes de CE comptoir que cet appareil n'a
+   * plus (navigateur vidé) et pour celles de l'app serveur. Deux règles :
    *
    *  · LE LOCAL GAGNE. Une vente présente des deux côtés garde sa version
    *    locale, parce qu'elle seule porte le ticket FIGÉ (`rc`) — le document
@@ -466,7 +466,7 @@
     return (window.KiwiPosSale && window.KiwiPosSale.feedDay || function (u, o) { return fetch(u, o).then(function (r) { return r.ok ? r.json() : null; }); })('/api/feed?merchant=' + encodeURIComponent(m) + '&from=' + startOfToday(), {
       credentials: 'same-origin',
     }).then(function (j) {
-      var out = ((j && j.sales) || []).map(function (s) {
+      var out = ((j && j.sales) || []).filter(function (s) { return s && s.otherTill !== true; }).map(function (s) {
         return {
           saleId: String(s.id || ''),
           ts: +s.ts || 0,

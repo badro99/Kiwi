@@ -131,7 +131,7 @@
       /* Les ventes sorties des livres ne se réimpriment pas et ne se remboursent
          pas : les laisser dans la liste, c'est laisser un caissier rendre de
          l'argent sur une vente qui n'existe plus. */
-      let list = journal.filter(e => !e.voided).reverse();  // newest first
+      let list = ownJournal().filter(e => !e.voided).reverse();  // newest first
       if (journalFilter !== 'all') list = list.filter(e =>
         journalFilter === 'complimentary'
           ? (e.kind === 'complimentary' || e.settlementKind === 'complimentary' || e.method === 'complimentary')
@@ -228,7 +228,7 @@
     function renderRapportFoot() {
       const foot = $('#rp-foot');
       if (!foot) return;
-      const has = journal.some(e => !e.voided);
+      const has = ownJournal().some(e => !e.voided);
       let html = '';
       if (rpTab === 'items') {
         html = `<button class="rp-btn primary" data-rp-act="print-items"><i data-lucide="printer"></i><span>Imprimer les ventes par article</span></button>`;
@@ -268,7 +268,7 @@
        fréquent d'un comptoir, il mérite un bouton et pas une chasse dans la
        liste. Les ventes sorties des livres ne comptent pas. */
     function reprintLastTicket() {
-      const last = journal.slice().reverse().find(e => e && !e.voided && e.kind !== 'refund');
+      const last = ownJournal().reverse().find(e => !e.voided && e.kind !== 'refund');
       if (!last) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Aucun ticket à réimprimer')); return; }
       printSaleTicket(last, { copy: true });
     }

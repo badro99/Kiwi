@@ -1,8 +1,8 @@
-import { saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=475';
+import { zOther, zShown, saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=476';
 import { exchangeQueue, nextExchange, exchStartToast } from '../exchange-queue.js?v=2';
-import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=385';
-import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=385';
-import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=216';
+import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=386';
+import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=386';
+import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=217';
 import { paidCents } from '../pos-boutique/paid-share.js?v=2'; import { bonCode, useBon } from '../pos-boutique/ticket-scan.js?v=3'; import { maisonDocInput } from '../pos-boutique/receipt-doc.js?v=18';
 import '../money-cents.js?v=8';
 import { mzDeliveryCard } from './delivery.js?v=38';
@@ -50,7 +50,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
     const todayKey = dateKey(Date.now());
     const yesterdayKey = shiftDateKey(todayKey, -1), oldestKey = shiftDateKey(todayKey, -(RETAIN_DAYS - 1));
     if (state.retDate < oldestKey || state.retDate > todayKey) state.retDate = todayKey;
-    const hits = SALES.filter((s) => !s.voided && dateKey(s.at) === state.retDate && saleMatches(s, q));
+    const hits = SALES.filter((s) => !s.voided && dateKey(s.at) === state.retDate && saleMatches(s, q) && zShown(s, q));   /* une autre caisse : son numéro exact seulement */
     const ret = state.ret;
     box.innerHTML = `
         <header class="mz-head">
@@ -186,7 +186,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
              tout court ne dit pas si la vente est de ce matin ou de mardi. -->
         <span class="mz-sale-when">${whenLabel(s.at)} · par ${esc(s.by)}</span>
         <span class="mz-pill ${s.kind === 'echange' ? 'warn' : 'ok'}">${s.kind === 'echange' ? 'échange' : esc(s.methods)}</span>
-        ${hasRet ? '<span class="mz-pill warn">retour</span>' : ''}
+        ${zOther(s) ? '<span class="mz-pill warn">Autre caisse</span>' : ''}${hasRet ? '<span class="mz-pill warn">retour</span>' : ''}
         ${s.kind === 'acompte' ? '<span class="mz-pill warn">Acompte · retour suspendu, contacter le responsable</span>' : ''}
         <span class="mz-sale-who"><i data-lucide="${c ? 'user' : 'users'}"></i>${c ? esc(c.name) : 'Cliente de passage'} · ${fmtMAD(s.total)}</span>
         ${s.kind !== 'acompte' && s.lines.some((l) => lineAvailableQty(l) > 0) ? `<button type="button" class="mz-btn secondary mz-sale-cancel" data-mz-cancel-all="${esc(s.id)}"><i data-icon="block"></i>Annuler la vente</button>` : ''}

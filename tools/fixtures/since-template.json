@@ -261,7 +261,7 @@
 "    get ciqualPromise() { return ciqualPromise; }, set ciqualPromise(value) { ciqualPromise = value; },\n"
 ],
 [
-"    'assets/stock/movements.js?v=8',\n    'assets/stock/overview.js?v=13',\n    'assets/stock/alerts.js?v=15',\n    'assets/stock/loss.js?v=9',\n    'assets/stock/loss-form.js?v=6',\n    'assets/stock/counts.js?v=16',\n    'assets/stock/purchasing.js?v=32',\n    'assets/stock/intake.js?v=25',\n    'assets/stock/photo.js?v=2',\n    'assets/stock/sourcing.js?v=11',\n    'assets/stock/orders.js?v=6',\n    'assets/stock/catalog.js?v=20',\n",
+"    'assets/stock/movements.js?v=8',\n    'assets/stock/overview.js?v=13',\n    'assets/stock/alerts.js?v=15',\n    'assets/stock/loss.js?v=9',\n    'assets/stock/loss-form.js?v=6',\n    'assets/stock/counts.js?v=16',\n    'assets/stock/purchasing.js?v=36',\n    'assets/stock/intake.js?v=25',\n    'assets/stock/photo.js?v=2',\n    'assets/stock/sourcing.js?v=11',\n    'assets/stock/orders.js?v=6',\n    'assets/stock/catalog.js?v=20',\n",
 "    'assets/stock/movements.js?v=3',\n    'assets/stock/overview.js?v=5',\n    'assets/stock/alerts.js?v=9',\n    'assets/stock/loss.js?v=6',\n    'assets/stock/counts.js?v=14',\n    'assets/stock/purchasing.js?v=21',\n    'assets/stock/intake.js?v=24',\n    'assets/stock/photo.js?v=2',\n    'assets/stock/sourcing.js?v=10',\n    'assets/stock/catalog.js?v=14',\n"
 ],
 [

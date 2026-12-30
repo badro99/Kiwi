@@ -106,7 +106,7 @@ const promoCents = fc.option(fc.integer({ min: 50, max: 500000 }), { nil: null }
 function lineFor(shelf, promo, r, q) {
   const P = { p1: { price: shelf / 100, name: 'Article' } };
   const live = promo == null ? null : { price: promo / 100, badge: 'Promo', promo: { name: 'Promo', id: 'pr1' } };
-  const api = tillContext({ P, promoFor: () => live, merchantSlug: () => 'm', rayonOf: () => '', SALES: [], salesToday: () => [] });
+  const api = tillContext({ P, promoFor: () => live, merchantSlug: () => 'm', rayonOf: () => '', SALES: [], salesToday: () => [], shopToday: () => [], zOther: () => false });
   return { api, ln: { pid: 'p1', qty: q, remise: r, promo: null } };
 }
 
@@ -185,7 +185,7 @@ await strict('l’en-tête « N ventes · X MAD aujourd’hui » égale l’arge
   fc.property(fc.array(saleArb, { minLength: 1, maxLength: 6 }), (sales) => {
     const api = tillContext({
       P: { p1: { price: 1, name: 'Article' } }, promoFor: () => null, merchantSlug: () => 'm', rayonOf: () => '',
-      SALES: sales, salesToday: () => sales,
+      SALES: sales, salesToday: () => sales, shopToday: () => sales, zOther: () => false,
     });
     const server = sales.reduce((s, sale) => s + api.originalSalePayload(sale).amount, 0);
     return Math.abs(api.caToday() - server) < 0.005;
@@ -203,7 +203,7 @@ await strict('boutique · les lignes envoyées au serveur font exactement le tic
     const sale = { id: '1000', total: ticketCents / 100, parts: [{ m: 'carte', amount: ticketCents / 100 }], at: new Date(), lines };
     const api = tillContext({
       P: { p1: { price: 1, name: 'Article' } }, promoFor: () => null, merchantSlug: () => 'm', rayonOf: () => '',
-      SALES: [sale], salesToday: () => [sale], bqPaymentMethod: () => 'card', bqPaymentParts: (parts) => parts,
+      SALES: [sale], salesToday: () => [sale], shopToday: () => [sale], zOther: () => false, bqPaymentMethod: () => 'card', bqPaymentParts: (parts) => parts,
     });
     const sent = api.originalSalePayload(sale).lines;
     const sum = sent.reduce((s, ln) => s + Math.round(ln.total * 100), 0);
@@ -452,7 +452,7 @@ console.log('■ Prix d’une ligne de caisse Maison');
     fc.property(fc.array(maisonSale, { minLength: 1, maxLength: 6 }), (sales) => {
       const ctx = vm.createContext({
         Math, Number, Array, Date, String, Object, JSON, P: { p1: { name: 'Article', price: 1 } },
-        merchantSlug: () => 'm', rayonOf: () => '', salesToday: () => sales,
+        merchantSlug: () => 'm', rayonOf: () => '', salesToday: () => sales, shopToday: () => sales, zOther: () => false,
         bqPaymentMethod: () => 'cash', bqPaymentParts: (parts) => parts,
       });
       vm.runInContext(MAISON_DAY, ctx);

@@ -2003,7 +2003,7 @@
       'Sorties de caisse': ['Cash out', 'السحوبات النقدية'],
       'Écart à la passation': ['Difference at handover', 'فرق عند تسليم الصندوق'],
       'Attendu en caisse': ['Expected in drawer', 'المتوقع في الدرج'], 'Espèces du jour': ["Today's cash", 'نقد اليوم'],
-      'Espèces comptées': ['Cash counted', 'النقد المعدود'], "Espèces de l'autre caisse (son tiroir)": ["The other till's cash (in its drawer)", 'نقد الصندوق الآخر (في درجه)'],
+      'Espèces comptées': ['Cash counted', 'النقد المعدود'], "Espèces d'avant l'ouverture (déjà dans le fond)": ["Cash from before opening (already in the float)", 'نقد ما قبل الافتتاح (ضمن الرصيد الأول)'], 'Autre caisse': ['Other till', 'صندوق آخر'],
       'Écart': ['Difference', 'الفرق'],
       'Rapprochement carte': ['Card reconciliation', 'مطابقة البطاقات'],
       'journée commerciale': ['business day', 'يوم العمل'],

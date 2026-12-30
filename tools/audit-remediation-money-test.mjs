@@ -325,8 +325,8 @@ audit('a duplicate void is rejected without a second audit event',
 /* ── F04 · actual caisse picker / state rules ────────────────────────────── */
 const caisseSource = caisseTestSource(fs.readFileSync(path.join(ROOT, 'kiwi-caisse.html'), 'utf8'));
 audit('refund picker excludes voided originals',
-  caisseSource.includes(".filter(e => !e.voided && e.kind !== 'refund' && e.amount > 0)")
-  || caisseSource.includes(".filter(e => !e.voided && e.kind !== 'refund' && e.amount > 0)"));
+  /* and never lists another till's sale, only finds it by its exact number */
+  caisseSource.includes(".filter(e => !e.voided && e.kind !== 'refund' && e.amount > 0\n          && (e.otherTill !== true ||"));
 audit('refund sync has an explicit rejected state and preserves cash exceptions',
   caisseSource.includes("refundSyncStatus = 'rejected'")
   && caisseSource.includes('cashHandedOut')

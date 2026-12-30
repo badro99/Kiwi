@@ -55,7 +55,7 @@ const takeawayFinalize = between('    function settleVrapPayment() {', '    /* C
  * entre une vente au comptoir et une commande OrderPro. */
 const counterSaleRule = between('    function vrapIsCounterSale(o) {', '    function vrapOrderCard(o) {');
 const cashTerminal = between('    function cashTerminalId() {', '    function cashActorId');
-const dayReport = `${cashTerminal}\n${between('    function dayReportSession(counted) {', '    /* The local journal')}`;
+const dayReport = `${cashTerminal}\n${between('    function dayReportSession(counted, ownOnly) {', '    /* The local journal')}`;
 
 section('Partial split display and duplicate-payment path');
 {

@@ -151,7 +151,8 @@
         return { ledgerFigures, reportFigures, expectedCash, expectedCashCents };
       })();
       /* GENERATED SHARED KiwiDayReportModel END */
-      return KiwiDayReportModel.ledgerFigures(journal, cashMovements, sinceMs);
+      /* Les ventes de CETTE caisse seule (caisse/two-tills.js) ; le magasin entier est au tableau de bord. */
+      return KiwiDayReportModel.ledgerFigures(typeof ownJournal === 'function' ? ownJournal() : journal, cashMovements, sinceMs);
     }
 
     /* Roll up the ledger · single source of truth for revenue / tenders */
@@ -1059,8 +1060,8 @@
         attachReceipt(entry);
         window.KiwiTillTenant?.stamp(entry);
         journal.push(entry);
-        if (entry.channel === 'dining' || entry.channel === 'terrace'
-          || String(entry.id).endsWith('-emp')) shift.tablesPaid++;
+        if (entry.otherTill !== true && (entry.channel === 'dining' || entry.channel === 'terrace'
+          || String(entry.id).endsWith('-emp'))) shift.tablesPaid++;
         changed = true;
       });
       if (!changed) return 0;
@@ -2093,7 +2094,6 @@
         ["Fond d'ouverture",   fmtMAD(openingFloat),    ''],
         ['Espèces encaissées', '+ ' + fmtMAD(tot.cash), ''], ...(DZ ? DZ.drawer(tot.cash).map((x) => ['· ' + x.l, fmtMAD(x.v), 'is-sub']) : []), ...(tot.cashBack > 0 ? [['Remboursé en espèces, déjà déduit', fmtMAD(tot.cashBack), 'is-sub']] : []),
       ];
-      if (typeof otherTillCashCents === 'function' && otherTillCashCents() > 0) dLines.push(["Espèces de l'autre caisse (son tiroir)", '− ' + fmtMAD(otherTillCashCents() / 100), '']);
       if (tot.cashTips > 0) dLines.push(['Pourboires espèces', '+ ' + fmtMAD(tot.cashTips), '']);
       if (tot.movesIn  > 0) dLines.push(['Entrées de caisse', '+ ' + fmtMAD(tot.movesIn),  '']);
       if (tot.movesOut > 0) dLines.push(['Sorties de caisse', '− ' + fmtMAD(tot.movesOut), '']); const hoGap = handovers.reduce((n, h) => n + Math.round((Number(h && h.ecart) || 0) * 100), 0) / 100; if (hoGap) dLines.push(['Écart à la passation', (hoGap > 0 ? '+ ' : '− ') + fmtMAD(Math.abs(hoGap)), '']);   // déjà dans l'attendu
@@ -2157,7 +2157,7 @@
        l'instantané DÉFINITIF à la clôture, recalculé depuis le journal plutôt
        qu'accumulé : c'est ce qui rend la double clôture inoffensive.
     */
-    function dayReportSession(counted) {
+    function dayReportSession(counted, ownOnly) {   // ownOnly : le Z de cette caisse, sans les ventes des autres
       return {
         sessionId: cashSessionId(),
         terminalId: cashTerminalId(),
@@ -2169,8 +2169,8 @@
         discounts: shift.discounts,
         discountsCount: shift.discountsCount,
         cancels: shift.cancels,
-        countedCash: counted, otherTillCash: typeof otherTillCashCents === 'function' ? otherTillCashCents() / 100 : 0,   // dans le tiroir de l'autre caisse (two-tills.js, day-report.js)
-        terminalCardTotal: typeof terminalCardTotal === 'number' ? terminalCardTotal : null,
+        countedCash: counted, otherTillCash: !ownOnly && typeof otherTillCashCents === 'function' ? otherTillCashCents() / 100 : 0,   // dans le tiroir de l'autre caisse (two-tills.js, day-report.js)
+        terminalCardTotal: typeof terminalCardTotal === 'number' ? terminalCardTotal : null, otherTillCard: !ownOnly && typeof otherTillCard === 'function' ? otherTillCard() : 0,
         cardReconciliationSource: 'manual-z',
       };
     }
@@ -2189,10 +2189,10 @@
       const at = (x) => (x && x.time instanceof Date ? x.time.getTime() : Number(x && (x.ts || x.time)) || 0);
       return DR.businessDay(Math.max(shiftOpenedAt ? shiftOpenedAt.getTime() : 0, ...journal.filter(isReportableJournalEntry).map(at), ...(cashMovements || []).map(at)) || (window.KiwiLive?.now || Date.now)());
     }
-    function buildDayReport(counted, closedAt, shiftOnly) {   // shiftOnly : ce service seul, sans les services déjà clôturés du jour
+    function buildDayReport(counted, closedAt, shiftOnly) {   // shiftOnly : ce service de CETTE caisse seule ; sans lui, le jour entier du magasin, pour le tableau de bord
       const DR = window.KiwiDayReport;
       if (!DR) return null;
-      const sess = dayReportSession(counted);
+      const sess = dayReportSession(counted, shiftOnly);
       if (closedAt) {
         sess.closedAt = closedAt;
         sess.closedBy = (currentCashier && currentCashier.name) || '';
@@ -2200,7 +2200,7 @@
       const pv = storePaired() || {};
       const report = DR.build({
         day: currentBusinessDay(), shiftFrom: shiftOpenedAt ? shiftOpenedAt.getTime() : 0,   // tout le service, même commencé avant 5 h
-        sales: journal.filter(isReportableJournalEntry),
+        sales: (shiftOnly && typeof ownJournal === 'function' ? ownJournal() : journal).filter(isReportableJournalEntry),
         session: sess,
         store: { slug: DR.storeSlug(), name: storeName(), location: storeCity(), type: pv.type || '' },
         source: 'caisse',
@@ -2688,7 +2688,7 @@
       /* Les ventes sorties des livres ne se réimpriment pas et ne se remboursent
          pas : les laisser dans la liste, c'est laisser un caissier rendre de
          l'argent sur une vente qui n'existe plus. */
-      let list = journal.filter(e => !e.voided).reverse();  // newest first
+      let list = ownJournal().filter(e => !e.voided).reverse();  // newest first
       if (journalFilter !== 'all') list = list.filter(e =>
         journalFilter === 'complimentary'
           ? (e.kind === 'complimentary' || e.settlementKind === 'complimentary' || e.method === 'complimentary')
@@ -2785,7 +2785,7 @@
     function renderRapportFoot() {
       const foot = $('#rp-foot');
       if (!foot) return;
-      const has = journal.some(e => !e.voided);
+      const has = ownJournal().some(e => !e.voided);
       let html = '';
       if (rpTab === 'items') {
         html = `<button class="rp-btn primary" data-rp-act="print-items"><i data-lucide="printer"></i><span>Imprimer les ventes par article</span></button>`;
@@ -2825,7 +2825,7 @@
        fréquent d'un comptoir, il mérite un bouton et pas une chasse dans la
        liste. Les ventes sorties des livres ne comptent pas. */
     function reprintLastTicket() {
-      const last = journal.slice().reverse().find(e => e && !e.voided && e.kind !== 'refund');
+      const last = ownJournal().reverse().find(e => !e.voided && e.kind !== 'refund');
       if (!last) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Aucun ticket à réimprimer')); return; }
       printSaleTicket(last, { copy: true });
     }
@@ -2945,7 +2945,7 @@
         return { ledgerFigures, reportFigures, expectedCash, expectedCashCents };
       })();
       /* GENERATED SHARED KiwiDrawerReportModel END */
-      const t = journalTotals(); if (typeof otherTillCashCents === 'function') t.cashC -= otherTillCashCents();   // l'argent d'une autre caisse est dans son tiroir (two-tills.js)
+      const t = journalTotals();   // les ventes de cette caisse seule (two-tills.js › ownJournal)
       /* Once a signed handover has counted the physical drawer, its gap is no
          longer the incoming cashier's responsibility. Carry every signed gap
          into the final expected amount so the passation slips and Z reconcile

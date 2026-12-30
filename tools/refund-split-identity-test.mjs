@@ -57,7 +57,7 @@ assert.equal(vm.runInContext('refundOriginalFor', context)(legacyAmbiguous), nul
   'ambiguous legacy refund never attaches to a guessed split part');
 const journalBody = { innerHTML: '' };
 const journalContext = {
-  journal: [card, cash], journalSearch: '', journalFilter: 'all', lastSaleId: '', window: {},
+  ownJournal: () => [card, cash], journal: [card, cash], journalSearch: '', journalFilter: 'all', lastSaleId: '', window: {},
   $: (selector) => selector === '#journal-body' ? journalBody : null,
   fmtMAD: (n) => `${n} MAD`, rpEsc: String, escTeam: context.escTeam,
 };

@@ -154,8 +154,8 @@
         attachReceipt(entry);
         window.KiwiTillTenant?.stamp(entry);
         journal.push(entry);
-        if (entry.channel === 'dining' || entry.channel === 'terrace'
-          || String(entry.id).endsWith('-emp')) shift.tablesPaid++;
+        if (entry.otherTill !== true && (entry.channel === 'dining' || entry.channel === 'terrace'
+          || String(entry.id).endsWith('-emp'))) shift.tablesPaid++;
         changed = true;
       });
       if (!changed) return 0;
