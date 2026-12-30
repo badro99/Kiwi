@@ -88,6 +88,12 @@ it('a name found outside is plain text', () => {
   const name = String(L.productName({ product_name_fr: '<img src=x onerror=alert(1)>Eau', brands: 'Sidi "Ali"' }) || '');
   assert.ok(!/[<>]/.test(name), name);
 });
+it('a proposed name carries the brand, never the company', () => {
+  const name = (brands, product_name_fr, quantity) => L.productName({ brands, product_name_fr, quantity });
+  assert.equal(name('COCA-COLA SERVICES SA/NV', 'Coca-Cola', '330 ml'), 'Coca-Cola 330 ml');
+  assert.equal(name('Sidi Ali, سيدي علي', 'sidi ali', '33 cl'), 'Sidi Ali 33 cl');
+  assert.equal(name('Savola', 'Huile', '1.5 L'), 'Savola Huile 1,5 L');
+});
 it('« pour 20 dirhams » charges 20 dirhams, to the centime, and stays 20 after a reload', () => {
   for (const per of [3.5, 8, 12.95, 24.9, 60, 119.99, 120, 349]) for (let want = 100; want <= 20000; want += 37) {
     const pid = W.weighedPid('tom', 'kg', W.gramsFor(want / 100, per), per, want / 100), P = { tom: { id: 'tom', name: 'Tomates', price: per, cost: 1, soldBy: 'kg' } };

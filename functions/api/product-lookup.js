@@ -34,9 +34,10 @@ const plain = (v) => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 /* « Eau minérale » + « Sidi Ali » + « 1.5 L » → « Sidi Ali Eau minérale 1,5 L ». */
 export function productName(p) {
   const base = clean(p && (p.product_name_fr || p.product_name), 60);
-  const brand = clean(String((p && p.brands) || '').split(',')[0], 30);
+  /* La marque, pas la société : « COCA-COLA SERVICES SA/NV » ne se lit pas sur un rayon. */
+  const brand = clean(String((p && p.brands) || '').split(',').find((b) => b.trim() && !/(^|[\s/])(services?|s\.?a\.?|nv|s\.?r\.?l\.?|sarl|sas|gmbh|ltd|inc|company|groupe?)(?=[\s/.]|$)/i.test(b)) || '', 30);
   if (!base && !brand) return '';
-  const size = clean(p && p.quantity, 14).replace(/(\d)\.(\d)/g, '$1,$2').replace(/(\d)\s*(kg|g|l|ml|cl)\b/gi, (_, n, u) => `${n} ${u.toLowerCase() === 'l' ? 'L' : u.toLowerCase()}`);
+  const size = clean(p && p.quantity, 14).replace(/ e$/, '').replace(/(\d)\.(\d)/g, '$1,$2').replace(/(\d)\s*(kg|g|l|ml|cl)\b/gi, (_, n, u) => `${n} ${u.toLowerCase() === 'l' ? 'L' : u.toLowerCase()}`);
   const has = (part) => part && plain(base).replace(/ /g, '').includes(plain(part).replace(/ /g, ''));
   const name = [brand && !has(brand) ? brand : '', base, size && !has(size) ? size : ''].filter(Boolean).join(' ').slice(0, 80), letters = base.replace(/[^\p{L}]/gu, '');
   /* Une fiche écrite tout en minuscules ou tout en capitales : un nom de rayon a une majuscule par mot. */
