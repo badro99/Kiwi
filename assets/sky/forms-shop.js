@@ -28,6 +28,22 @@
   F.add('[data-kr-form]', { w: 640, main: '.kr-btn.primary', lead: '[name=name]', ask: { fr: 'À quel nom ?', en: 'In whose name?', ar: 'باسم من؟' }, on: [
     /* a table, a chair, a room: « where » */ ['.kr-field:has(>[name=resourceId])', (e, a) => ({ ...a.field(a.$('select', e)), label: { en: 'Where', ar: 'أين' }[document.documentElement.lang] || 'Où' })],
     ['.kr-lifecycle', (e, a) => K.go(a.$$('button', e).map((b) => ({ el: b, t: a.tx(b), no: b.dataset.krStatus === 'cancelled', ic: a.mi({ confirmed: 'check', checked_in: 'person', completed: 'done_all', no_show: 'event_busy', cancelled: 'close' }[b.dataset.krStatus] || 'check') })), { grid: true, find: false })]] });
+  /* what was paid ahead: how much, how, and who wrote it down */
+  const up = (t) => t.charAt(0).toUpperCase() + t.slice(1), told = (e, v) => { e.value = v; for (const n of ['input', 'change']) e.dispatchEvent(new Event(n, { bubbles: true })); };
+  F.add('[data-deposit-form]:has([name=amount])', { w: 540, main: '.kr-btn.primary', lead: '[name=amount]', on: [
+    ['.kr-field:has(>[name=amount])', (e, a) => ({ ...a.field(a.$('input', e)), label: a.tx(a.$('span', e)).replace(/ (en|in|ب)\s?(MAD|الدرهم|درهم)$/, '').replace(/ بالدرهم$/, ''), unit: 'MAD' })],
+    ['.kr-field:has(>[name=method])', (e, a) => { const q = a.$('select', e); return { k: 'choice', shape: 'chips', el: q, label: a.tx(a.$('span', e)), opts: [...q.options].map((o) => ({ t: up(o.textContent), on: o.selected, set: () => told(q, o.value) })) }; }]] });
+  /* from how many guests a booking is confirmed by message */
+  const MANY = { fr: ['Grandes tables', 'À partir de ce nombre, Kiwi vous propose un message WhatsApp pour confirmer la réservation. Laissez vide pour ne plus le proposer.', 'personnes'], en: ['Large tables', 'From this number on, Kiwi offers a WhatsApp message to confirm the booking. Leave it empty to stop.', 'guests'], ar: ['الطاولات الكبيرة', 'ابتداءً من هذا العدد، يقترح Kiwi رسالة واتساب لتأكيد الحجز. اتركه فارغًا لإيقاف ذلك.', 'أشخاص'] }, many = (n) => (MANY[document.documentElement.lang] || MANY.fr)[n];
+  F.add('[data-deposit-form]:has([name=threshold])', { w: 480, main: '.kr-btn.primary', title: () => many(0), sub: () => many(1), on: [
+    ['.kr-field:has(>[name=threshold])', (e, a) => { const q = a.$('input', e), b = (d) => { const x = document.createElement('button'); x.onclick = () => told(q, Math.max(1, Math.min(999, (+q.value || 0) + d))); return x; }; return { k: 'step', el: q, label: '', unit: many(2), btns: [b(-1), b(1)] }; }]] });
+  /* the link customers book on: the square to print, the link to send, the button for one's own site */
+  F.add('.kr-share', { w: 640, base: '.none', main: '.kr-btn.primary', on: [
+    ['.kr-share', (e, a) => {
+      const u = a.$('.kr-share-url', e), q = a.$('[data-bs-qr] svg', e), go = a.$('.kr-btn.primary', e), c = a.$('[data-bs-copy],[data-kr-copy]', e), wa = a.$('[data-bs-wa]', e), save = a.$('[data-bs-qrsave]', e), code = a.$('[data-bs-snippet]', e), B = [[c, 'content_copy'], [wa, 'chat'], [save, 'download']].filter((x) => x[0]), hint = save && a.tx(save.previousElementSibling);
+      return [{ k: 'own', el: e, cls: 'wide fm-cod fm-inv' + (q ? '' : ' alone'), btns: B.map((x) => x[0]), html: `${q ? `<div class="q">${q.outerHTML.replace(/#F7F5F0/gi, 'transparent')}</div>` : ''}<div class="t"><p class="u" dir="ltr">${esc(a.tx(u).replace(/^https?:\/\//, ''))}</p>${hint ? `<small class="h">${esc(hint)}</small>` : ''}<p class="bs">${B.map(([b, i], n) => `<button type="button" data-b="${n}">${a.mi(i)}${esc(a.tx(b))}</button>`).join('')}</p></div>` },
+        code && { k: 'own', el: code, cls: 'wide fm-pre', btns: [a.$('[data-bs-sitecopy]', e)], html: `<details><summary><b>${esc(a.tx(code.parentElement.children[0]))}</b>${a.ic('down')}</summary><p>${esc(a.tx(code.parentElement.children[1]))}</p><pre dir="ltr">${esc(code.value)}</pre><button type="button" data-b="0">${a.mi('content_copy')}${esc(a.tx(a.$('[data-bs-sitecopy]', e)))}</button></details>` }, a.press(go)].filter(Boolean);
+    }]] });
   /* the bookings: a base to start from, then the rules */
   F.add('.kr-settings', { w: 700, main: '.kr-btn.primary', on: [
     ['.kr-template-smart', (e, a) => ({ k: 'text', el: e, t: [...e.children].filter(a.live).map((x) => a.tx(x)).join(', ') })],

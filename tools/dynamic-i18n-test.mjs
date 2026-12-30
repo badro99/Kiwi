@@ -30,6 +30,7 @@ const iconCall = /^(?:icon|materialIcon|itSvg|logoHTML)$/; // logoHTML(platformI
 // Kiwi AI writes every word through w(key) (assets/kiwi-ai/ui/words*.mjs: French, English and Arabic side by side, one line per key).
 const kiwiAi = /^assets\/kiwi-ai\//;
 // The pages under the sky do the same: w(key) reads the W table at the top of each file (assets/sky/*.js: fr, en, ar), whose keys i18n-cross-system-test holds.
+// many(key, n) is w(key) in the singular or the plural, ic(name) and mi(name) draw an icon, $(selector) finds an element: none is a word a person reads.
 const sky = /^assets\/sky\//;
 const visibleKeys = /^(?:title|desc|description|message|body|content|html|label|text|confirmText|cancelText|placeholder)$/;
 const prop = n => ts.isPropertyAccessExpression(n) ? n.name.text : ts.isElementAccessExpression(n) && ts.isStringLiteral(n.argumentExpression) ? n.argumentExpression.text : '';
@@ -96,7 +97,7 @@ export function scan(source, filename = 'fixture.js') {
       // el.getAttribute('data-name') shows the attribute's value, never its name.
       if (name(n.expression) === 'getAttribute') return false;
       if (kitWord && name(n.expression) === 'th') return false;
-      if (translated.test(name(n.expression)) || (kiwiAi.test(filename) || sky.test(filename)) && name(n.expression) === 'w' || /^(?:window\.)?(?:KiwiStrings|KiwiCaisseLang|KiwiServeurLang|KiwiCaisseStrings)\./.test(n.expression.getText(tree))) return false;
+      if (translated.test(name(n.expression)) || (kiwiAi.test(filename) || sky.test(filename)) && name(n.expression) === 'w' || sky.test(filename) && /^(?:many|ic|mi|\$\$?)$/.test(name(n.expression)) || /^(?:window\.)?(?:KiwiStrings|KiwiCaisseLang|KiwiServeurLang|KiwiCaisseStrings)\./.test(n.expression.getText(tree))) return false;
       return n.arguments.some(a => raw(a, html, seen));
     }
     // Only the chosen branch of « a ? b : c » is displayed, never its condition.

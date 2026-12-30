@@ -1,7 +1,7 @@
 /* Kiwi · the windows of the team and of the customers, drawn for the living sky (form.js, form-kit.js). Inert unless <html data-sky>. */
 (function () {
   'use strict';
-  const F = window.KiwiSkyForm, K = F && F.kit; if (!K) return;
+  const F = window.KiwiSkyForm, K = F && F.kit; if (!K) return; const esc = F.esc;
   const said = (t) => t.replace(/\s·\s/g, ', ');
   /* someone who joins: their name is written at the top as it is typed, their initials with it */
   const typed = (d) => ['firstName', 'lastName'].map((n) => { const i = d.querySelector(`[data-f=${n}] input`); return i ? i.value.trim() : ''; }).filter(Boolean).join(' ');
@@ -25,6 +25,13 @@
     ['[data-kt-opt-row]', (e, a) => { const c = a.$('[data-kt-opt-pick]', e), p = a.$('[data-kt-opt-who]', e), [f, t] = a.$$('input[type=time]', e), g = a.$('[data-kt-opt-fig]', e), n = a.$('[data-kt-opt-warn]', e), warn = n && !n.hidden ? a.tx(n) : '', l = (q) => q.getAttribute('aria-label');
       return { k: 'set', el: e, pre: 1, cls: 'fm-tm' + (c.checked ? '' : ' out'), cols: '42px minmax(0,1fr) 122px 122px', cp: '42px calc(50% - 54px) minmax(0,1fr)', hint: warn || !c.checked ? '' : said(a.tx(g)), err: warn && c.checked ? warn.replace(/^./, (m) => m.toUpperCase()) : '', list: [{ ...a.field(p), k: 'pick', label: l(p), v: p.selectedOptions[0] ? p.selectedOptions[0].textContent.trim() : '', hint: '' }, { ...a.field(f), label: l(f), unit: '' }, { ...a.field(t), label: l(t), unit: '' }], btns: [K.btn(c, l(c), c.checked ? a.ic('tick') : '')] }; }],
     ['.kt-plan-issue', verdict]] });
+  /* the staff app, handed to each one: the square to scan, the link, then a message per person */
+  F.add('.kt-inv', { w: 640, tag: false, on: [
+    ['.kt-inv-top', (e, a) => {
+      const q = a.$('.kt-inv-qr svg', e), c = a.$('[data-kt-inv-copy]', e), any = a.$('.kt-inv-acts a', e), b = (n, ic, x) => `<button type="button" data-b="${n}">${a.mi(ic)}${esc(a.tx(x))}</button>`;
+      return { k: 'own', el: e, cls: 'wide fm-cod fm-inv' + (q ? '' : ' alone'), btns: [c, any], html: `${q ? `<div class="q">${q.outerHTML}</div>` : ''}<div class="t">${q ? `<small>${esc(a.tx(a.$('.kt-inv-k', e)))}</small>` : ''}<p class="u" dir="ltr">${esc(a.tx(a.$('.kt-inv-url', e)).replace(/^https?:\/\//, ''))}</p><p class="bs">${b(0, 'content_copy', c)}${b(1, 'chat', any)}</p></div>` };
+    }],
+    ['.kt-inv li', (e, a) => { const n = a.$('.who span', e), b = a.$('a', e); return { k: 'took', el: e, t: a.tx(a.$('.who b', e)), s: n ? a.tx(n) : '', btns: b ? [K.btn(b, a.tx(b), a.mi('chat'))] : [] }; }]] });
   /* a pay slip: what was already paid */
   F.add('.pay-w', { w: 600, on: [['.pay-advs', (e, a) => a.$$('.pay-adv', e).map((r) => K.line(a, a.$('input', r), a.tx(a.$('label', r)), { unit: 'MAD' }))]] });
   /* someone of the team, as they are known */

@@ -54,5 +54,5 @@
   }
   /* the room itself: the floor its owner chose, softened by the paper of the sheet */
   function shell(zone, plane) { const r = C().room(zone); return `<div class="rm-floor f-${/^[a-z]+$/.test(r.finish) ? r.finish : 'plain'}" style="--f:${hex(r.floor, '#FBF7EE')}"></div>`; }
-  window.KiwiSkyRoomDrawing = { hex, thing, table, chairs, stool, shell, esc };
+  window.KiwiSkyRoomDrawing = { hex, thing, table, chairs, stool, shell, esc, /* one table by itself, seen large */ alone: (t) => table({ ...t, x: 0, y: 0 }, 'div') };
 })();

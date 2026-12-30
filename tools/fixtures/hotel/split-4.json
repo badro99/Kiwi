@@ -1,5 +1,5 @@
 {
-  "sha256": "37cddaf4d7f09ae2e511745ed178bd0a72c0cbca2ec7be4c83276615d36a3c9e",
+  "sha256": "1758903e106e923a3b498ee3d0dab8ed38610d5408e3b74c0daf0749c1b1119f",
   "parts": [
     {
       "name": "arrivals",
@@ -417,8 +417,8 @@
       "replacement": "hotelSection('receptionState').replaceState(id, cuHydrate(doc));"
     },
     {
-      "start": 267109,
-      "end": 267140,
+      "start": 267155,
+      "end": 267186,
       "original": "CUSTOM_HX[id] = cuHydrate(doc);",
       "replacement": "hotelSection('receptionState').replaceState(id, cuHydrate(doc));"
     },
@@ -429,14 +429,14 @@
       "replacement": "cuWriteLocal(hotelSection('receptionState').stateFor(id), id);"
     },
     {
-      "start": 267149,
-      "end": 267181,
+      "start": 267195,
+      "end": 267227,
       "original": "cuWriteLocal(CUSTOM_HX[id], id);",
       "replacement": "cuWriteLocal(hotelSection('receptionState').stateFor(id), id);"
     },
     {
-      "start": 267190,
-      "end": 267211,
+      "start": 267236,
+      "end": 267257,
       "original": "return CUSTOM_HX[id];",
       "replacement": "return hotelSection('receptionState').stateFor(id);"
     },

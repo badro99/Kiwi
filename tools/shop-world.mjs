@@ -127,7 +127,7 @@ function localPrinter() {
  * rien ne revient jamais : le cas le plus fréquent d'une panne d'opérateur) ou 'down' (le serveur répond 503). Placé devant le serveur, il vaut aussi pour le
  * service worker, que l'interception de la page ne voit pas. Et comme Cloudflare Pages, « /page.html » y répond 308 vers
  * « /page » : le serveur d'essai ne le faisait pas, et une copie hors ligne inutilisable passait toutes les épreuves. */
-async function startNet(port) {
+async function startNet(port, host = 'localhost') {
   const http = await import('node:http'), live = new Set(), N = { mode: 'ok' };
   const server = http.createServer((q, a) => {
     if (N.mode === 'cut') return q.socket.destroy();
@@ -135,14 +135,14 @@ async function startNet(port) {
     if (N.mode === 'down') { a.writeHead(503, { 'Content-Type': 'text/plain' }); return a.end('panne'); }
     const page = q.url.match(/^\/(kiwi-[a-z-]+|dashboard|booking)\.html(\?.*)?$/);
     if (page) { a.writeHead(308, { Location: '/' + page[1] + (page[2] || '') }); return a.end(); }
-    const b = http.request({ port, host: '127.0.0.1', method: q.method, path: q.url, headers: q.headers }, (r) => {
+    const b = http.request({ port, host: '127.0.0.1', method: q.method, path: q.url, headers: host === 'localhost' ? q.headers : { ...q.headers, host: 'localhost:' + port, ...(q.headers.origin ? { origin: 'http://localhost:' + port } : {}) } }, (r) => {
       setTimeout(() => { if (N.mode !== 'ok') return; a.writeHead(r.statusCode, r.headers); r.pipe(a); }, N.slow && N.slow[0].test(q.url) ? N.slow[1] : 0); });   // N.slow = [/adresse/, ms] : une seule réponse lente
     b.on('error', () => q.socket.destroy()); q.pipe(b);
   });
   server.on('connection', (k) => { live.add(k); k.on('error', () => {}); k.on('close', () => live.delete(k)); });
   server.on('upgrade', (q, k) => k.destroy());
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  N.base = `http://localhost:${server.address().port}`; N.stop = () => { live.forEach((k) => k.destroy()); server.close(); };
+  N.base = `http://${host}:${server.address().port}`; N.stop = () => { live.forEach((k) => k.destroy()); server.close(); };
   N.set = (mode) => { N.mode = mode; if (mode !== 'hang') live.forEach((k) => k.destroy()); };   // une connexion restée muette ne se réveille pas toute seule
   return N;
 }
@@ -167,17 +167,18 @@ export function stockShop({ db, merchant, accountId }, { type = 'restaurant', pl
   return { doc, label, codes };
 }
 
-export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop-world', headless = true, internet = false } = {}) {
+/* `host` : le même commerce sous un nom qui n'est pas cet ordinateur (« kiwi.example »), pour voir ce que la page fait en ligne. */
+export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop-world', headless = true, internet = false, host = 'localhost' } = {}) {
   let puppeteer;
   try { puppeteer = createRequire(path.join(ROOT, 'app/package.json'))('puppeteer-core'); }
   catch { console.log('○ skip: puppeteer-core unavailable, browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
   const bin = process.env.KIWI_CHROMIUM_BIN || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
   if (!bin) { console.log('○ skip: Chromium unavailable, browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
   const { startNight } = await import('./service-night/stack.mjs');
-  const night = await startNight({ copy: false }), { db, merchant } = night, wire = internet ? await startNet(night.port) : null, base = wire ? wire.base : night.base, now = Date.now();
+  const night = await startNight({ copy: false }), { db, merchant } = night, wire = internet || host !== 'localhost' ? await startNet(night.port, host) : null, base = wire ? wire.base : night.base, now = Date.now();
   const { doc, label, codes } = stockShop(night, { type, plan, now });
 
-  const browser = await puppeteer.launch({ executablePath: bin, headless, args: ['--no-sandbox', '--lang=fr-FR', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost'] });
+  const browser = await puppeteer.launch({ executablePath: bin, headless, args: ['--no-sandbox', '--lang=fr-FR', ...(host === 'localhost' ? ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost'] : [`--host-resolver-rules=MAP ${host} 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1`, '--unsafely-treat-insecure-origin-as-secure=' + base])] });
   const S = suite(name, { browser }), stops = [];
   const [cookieName, ...cookieValue] = night.cookies.owner.split('='), ownerCookie = { name: cookieName, value: cookieValue.join('=') };
 
@@ -185,7 +186,7 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
     const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), size = typeof view === 'string' ? VIEWS[view] : view;
     if (t) { t.watch(page); t.defer(() => ctx.close().catch(() => {})); }
     const d = { page, ctx, taps: 0, errors: [], refused: [] };
-    for (const c of cookies) await page.setCookie({ ...c, domain: 'localhost', path: '/' });
+    for (const c of cookies) await page.setCookie({ ...c, domain: host, path: '/' });
     await page.setViewport(size); if (!offlineCopy) await page.setBypassServiceWorker(true); await page.emulateTimezone('Africa/Casablanca');
     await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
     page.setDefaultTimeout(20000); page.setDefaultNavigationTimeout(60000);

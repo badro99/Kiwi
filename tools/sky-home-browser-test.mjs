@@ -80,10 +80,13 @@ try {
     await page.evaluate(() => document.querySelector('.sk-pad [data-k=x]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))); await sleep(60); assert.equal(await page.$$eval('.kiwi-pin-cell.is-filled', (L) => L.length), 2, 'the erase key takes one back');
     t.step('the door opens on the home page'); await press(); await press(); await page.waitForFunction(() => document.documentElement.classList.contains('sk-ready') && !document.querySelector('.kiwi-lock'), { timeout: 12000 }); assert.equal((await read(page)).sky, 'home');
   });
-  await h.S.run('online, no link and no setting can switch it on', async () => {
+  await h.S.run('online, only the shop named in the page has it, and no link or setting gives it to another', async () => {
     const page = fs.readFileSync(new URL('../dashboard.html', import.meta.url), 'utf8'), code = page.split('<script>').find((x) => x.includes('var demosAllowed')).split('</script>')[0];
-    const on = (hostname) => { const at = {}, cls = new Set(), root = { setAttribute: (k, v) => { at[k] = v; }, getAttribute: (k) => at[k], classList: { add: (x) => cls.add(x), contains: (x) => cls.has(x), remove() {} } }, kept = { kiwiSky: '1' };
-      vm.runInNewContext(code, { document: { documentElement: root, querySelectorAll: () => [], querySelector: () => null, addEventListener() {} }, location: { protocol: 'https:', hostname, search: '?sky=1', pathname: '/dashboard.html' }, localStorage: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; }, removeItem: (k) => { delete kept[k]; } }, URLSearchParams, Date, window: {}, matchMedia: () => ({ matches: false }), navigator: { language: 'fr' } }); return 'data-sky' in at; };
-    assert.equal(on('localhost'), true, 'the check itself sees it on'); for (const host of ['kiwi-os.com', 'kiwi-maroc.pages.dev', 'www.kiwi-os.com']) assert.equal(on(host), false, host);
+    const on = (hostname, shop, search = '?sky=1', set = {}) => { const at = {}, cls = new Set(), root = { setAttribute: (k, v) => { at[k] = v; }, getAttribute: (k) => at[k], classList: { add: (x) => cls.add(x), contains: (x) => cls.has(x), remove() {} } }, kept = { kiwiSky: '1', ...(shop ? { kiwiLiveMerchant: shop } : {}), ...set };
+      vm.runInNewContext(code, { document: { documentElement: root, querySelectorAll: () => [], querySelector: () => null, addEventListener() {} }, location: { protocol: 'https:', hostname, search, pathname: '/dashboard.html' }, localStorage: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; }, removeItem: (k) => { delete kept[k]; } }, sessionStorage: { getItem: () => null, setItem() {} }, URLSearchParams, Date, window: {}, matchMedia: () => ({ matches: false }), navigator: { language: 'fr' } }); return 'data-sky' in at; };
+    assert.equal(on('localhost'), true, 'the check itself sees it on'); for (const host of ['kiwi-os.com', 'kiwi-maroc.pages.dev', 'www.kiwi-os.com']) {
+      assert.equal(on(host, 'amira-cafe', ''), true, host + ': the test account has it'); assert.equal(on(host, 'amira-cafe', '?sky=0'), false, host + ': it can be turned off'); assert.equal(on(host, 'amira-cafe', '', { kiwiSky: '0' }), false, host + ': and stays off');
+      for (const other of [undefined, 'cafe-atlas', 'amira-boutique', 'amira-cafe-2', 'xamira-cafe', 'AMIRA-CAFE']) assert.equal(on(host, other), false, host + ' ' + other); assert.equal(on(host, 'amira-cafe', '?merchant=cafe-atlas'), false, host + ': another shop asked for');
+    }
   });
 } finally { await h.close(); await h.S.finish(); }
