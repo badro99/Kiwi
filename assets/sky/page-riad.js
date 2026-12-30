@@ -53,7 +53,7 @@
   /* ── what Kiwi has to say about it, sentence by sentence ── */
   const told = { told: (b) => `<ul class="pg-told">${b.L.map((h) => `<li>${way(h.replace(/ → /g, ' › '))}</li>`).join('')}</ul>` };
   L.kind('.hx-content .kpg-card>[style*="line-height:1.8"]', (e) => ({ k: 'told', L: [...e.children].map(rich) }), told);
-  L.kind('.hx-content .kpg-card>[style*="line-height:1.7"]', (e) => ({ k: 'told', L: rich(e).split(/(?<=\.) (?=[\p{Lu}\u0600-\u06ff])/u) }));
+  L.kind('.hx-content .kpg-card>[style*="line-height:1.7"]', (e) => ({ k: 'told', L: rich(e).replace(/\. (?=[\p{Lu}\u0600-\u06ff])/gu, '.\u0000').split('\u0000') }));
   /* a name, and when or how */
   L.kind('.hx-content .kpg-card>[style*="line-height:1.9"],.hx-content .kpg-card>div:has(>div>span>.hx-ev)', (e) => { const R = [...e.children].map((r) => [T(r.firstElementChild), T(r.lastElementChild)]), ev = $('.hx-ev', e); return R.length && R.every((r) => r[0] && r[1]) ? { k: 'terms', L: R.map(([a, b]) => (ev ? { t: a, d: b.split(' · ') } : { t: a.split(', ')[0], d: [b, a.split(', ').slice(1).join(', ')] })) } : undefined; }, {
     terms: (b) => `<div class="pg-terms">${b.L.map((x) => `<div><b>${esc(x.t)}</b><p>${x.d.filter(Boolean).map(says).join('<br>')}</p></div>`).join('')}</div>`

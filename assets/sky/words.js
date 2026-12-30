@@ -10,5 +10,17 @@
     ar: list({ 'القائمة والإضافات': 'القائمة', 'المخزون والتموين': 'المخزون', 'الحجوزات والمواعيد': 'الحجوزات', 'خصّص هذا المخطط': 'استعمل هذا المخطط', 'Kiwi Wallet': 'تحويل بنكي', 'Kiwi Wallet QR': 'تحويل بنكي', 'QR / Wallet': 'تحويل بنكي', 'QR / محفظة': 'تحويل بنكي', 'محفظة': 'تحويل بنكي', 'المحفظة الإلكترونية': 'تحويل بنكي', 'تكلفة المواد النظرية': 'تكلفة المواد حسب وصفاتكم', 'تكلفة المواد الفعلية': 'تكلفة المواد حسب الجرد', 'التكلفة الأساسية': 'المواد واليد العاملة', 'على التكلفة النظرية': 'حسب وصفاتكم', 'وضع علامة 86': 'إخفاء الأطباق', 'تنبيهات 86': 'الأصناف النافدة', 'لا توجد تنبيهات 86.': 'لا شيء نافد.', '86 · غير متاح': 'نافد', 'نسبة النجاح': 'المدفوعات الناجحة' })
   };
   /* the sample shop brings the names of its own goods in the three languages (sample-recipes.js, demo only) */
-  window.KiwiSkyWords = Object.assign((t) => (M[root.lang] || M.fr).get(t) || t, { more: (o) => Object.keys(o).forEach((l) => (Array.isArray(o[l]) ? o[l] : Object.entries(o[l])).forEach(([k, v]) => M[l].set(k, v))) });
+  window.KiwiSkyWords = Object.assign((t) => (M[root.lang] || M.fr).get(t) || t, { more: (o) => Object.keys(o).forEach((l) => (Array.isArray(o[l]) ? o[l] : Object.entries(o[l])).forEach(([k, v]) => M[l].set(k, v))), keep });
+  /* this file comes first: what an iPad from before 2024 does not know is given to it here, and every page may count on it */
+  const El = window.Element && window.Element.prototype;
+  if (El && !El.checkVisibility) El.checkVisibility = function (o) {
+    const see = o || {}, own = getComputedStyle(this); if (!this.isConnected || own.display === 'contents' || (see.visibilityProperty || see.checkVisibilityCSS) && own.visibility !== 'visible') return false;
+    for (let e = this; e; e = e.parentElement) { const c = getComputedStyle(e); if (c.display === 'none' || (see.opacityProperty || see.checkOpacity) && +c.opacity === 0) return false; } return true;
+  };
+  /* Read from right to left, a sign goes to the far side of its number (« 28%+ ») and a phone number turns around, pair by pair:
+     each is kept whole, wherever a page of the new look writes one. What the shop's own page holds underneath is left as it is. */
+  function keep(t) { return String(t).replace(/^([+−]) (?=\d)/, '$1\u00a0').replace(/(^|[\s\u00a0(،])(\+\d{1,3}(?:[ \u00a0]\d{1,4}){2,5}(?!\d)|0\d(?:[ \u00a0]\d\d){4}(?!\d)|[+\-−]\u00a0?\d(?:[\d.,\u00a0\u202f]*\d)?(?:\u00a0?%)?(?!\d| \d))/g, '$1\u2066$2\u2069'); }
+  if (!window.MutationObserver || !document.addEventListener) return; const OURS = '.sk-own,.ns,.sk-top,.pp,.sk-cal', one = (n) => { const s = n.data; if (s.length < 2 || !/[+\-−][\u00a0 ]?\d|0\d[ \u00a0]\d\d[ \u00a0]/.test(s)) return; const p = n.parentElement, t = keep(s); if (t !== s && p && p.closest(OURS) && !p.closest('[dir=ltr],textarea,script,style')) n.data = t; };
+  const all = (n) => { if (n.nodeType === 3) one(n); else if (n.nodeType === 1) { const w = document.createTreeWalker(n, 4); while (w.nextNode()) one(w.currentNode); } }, eye = new MutationObserver((L) => L.forEach((m) => (m.type === 'characterData' ? one(m.target) : m.addedNodes.forEach(all))));
+  const set = () => { eye.disconnect(); if (root.dir === 'rtl' && document.body) { all(document.body); eye.observe(document.body, { childList: true, characterData: true, subtree: true }); } }; new MutationObserver(set).observe(root, { attributes: true, attributeFilter: ['dir'] }); set();
 })();

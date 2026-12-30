@@ -53,7 +53,8 @@
   }
   /* days of stock left, and days before it falls under its minimum */
   const ahead = (x) => (x.day > 0 ? x.cur / x.day : 1e6 + (x.goal ? x.cur / x.goal : 1)), margin = (x) => (x.day > 0 ? (x.cur - x.min) / x.day : null);
-  const users = (x) => { const R = Rec(); if (!R || !R.all || !R.usesStock) return []; const N = []; R.all().forEach((r) => { if (r.kind !== 'prep' && r.itemName && !N.includes(r.itemName) && R.usesStock(r, x.id)) N.push(r.itemName); }); return N; };
+  /* the dishes an article goes into: asked for once, then kept as long as the articles themselves are */
+  const users = (x) => { const R = Rec(), M = K && (K.use = K.use || new Map()); if (M && M.has(x.id)) return M.get(x.id); if (!R || !R.all || !R.usesStock) return []; const N = []; R.all().forEach((r) => { if (r.kind !== 'prep' && r.itemName && !N.includes(r.itemName) && R.usesStock(r, x.id)) N.push(r.itemName); }); if (M) M.set(x.id, N); return N; };
   const when = (iso) => { const d = new Date(iso + 'T12:00:00'); return Number.isNaN(+d) ? '' : S.plain(d.toLocaleDateString(LOC[lang()], { weekday: 'long', day: 'numeric', month: 'short' })); };
 
   const cost = (v) => { const r = Math.round(v * 100) / 100, d = Number.isInteger(r) ? 0 : 2; return `${S.plain(r.toLocaleString(LOC[lang()], { minimumFractionDigits: d, maximumFractionDigits: d }))}\u00a0${unit()}`; }, per = (v, x) => `${cost(v)} / ${qty(1, x.unit).replace(/^1\u00a0/, '')}`;
@@ -138,7 +139,7 @@
     },
     compose(M, a) {
       if (!kitchen(M)) return null; const t = place(M); if (M.nil) return [['nil', 'div', 'lv-hero sk-nil', `<p class="rp-big s3"><b>${w(M.nil === 'waste' ? 'noLoss' : 'noCount')}</b></p><p class="rp-vs">${w(M.nil === 'waste' ? 'noLossS' : 'noCountS')}</p>`]];
-      if (t !== 'overview') return null; if (!(kept && K)) K = read(); if (!K) return null; if (K.X.length) return stock(M, a); K = null;
+      if (t !== 'overview') return null; if (!(kept && K)) K = read(); if (!K) return null; if (K.X.length) { const R = Rec(); /* one reading of the stock for every line that is open */ return R && R.reading ? R.reading(() => stock(M, a)) : stock(M, a); } K = null;
       return [['first', 'div', 'lv-hero sk-nil', `<p class="rp-big s3"><b>${w('first')}</b></p><p class="rp-vs">${w('firstS')}</p><p class="sk-go">${[['stock-add-item', 'add', ' k b'], ['stock-scan-invoice', 'scan', ' b'], ['stock-import-list', 'imp', ' b']].map(([h, t, c]) => `<button type="button" class="ns-l${c}" data-sk="new" data-h="${h}" data-activation="write"><span>${w(t)}</span></button>`).join('')}</p>`]];
     }
   });

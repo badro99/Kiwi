@@ -22,6 +22,13 @@ for (const [n, name] of [[8, 'a long row of chips'], [3, 'a short row of tabs']]
   assert.equal(html.includes('onerror=alert(1)>'), false);
 });
 
+test('read from right to left, a sign stays with its number and a phone number keeps its order', () => {
+  const k = window.KiwiSkyWords.keep, whole = (t) => `\u2066${t}\u2069`;
+  for (const [t, want] of [['+28% ', whole('+28%') + ' '], ['ارتفاع +5,4\u00a0%', 'ارتفاع ' + whole('+5,4\u00a0%')], ['−6\u00a0557\u00a0درهم', whole('−6\u00a0557') + '\u00a0درهم'], ['+\u00a07\u00a0865 درهم', whole('+\u00a07\u00a0865') + ' درهم'], ['+ 7\u00a0865 درهم', whole('+\u00a07\u00a0865') + ' درهم'],
+    ['+212 6 22 14 28 36، آخر حركة 29/12/2026', whole('+212 6 22 14 28 36') + '، آخر حركة 29/12/2026'], ['06 22 14 28 36', whole('06 22 14 28 36')]]) { assert.equal(k(t), want); assert.equal(k(k(t)), want, 'once is enough: ' + t); }
+  for (const t of ['2026-12-30', '10-12', 'T-shirt', '14 460 MAD', 'Coca-Cola 33cl', '−', '12 : 30', '3 + 2']) assert.equal(k(t), t, t);
+});
+
 test('a trade word is said plainly, whole label only', () => {
   const { plain } = window.KiwiSkyDrawing; root.lang = 'fr';
   assert.equal(plain('CA HT'), 'Ventes hors TVA'); assert.equal(plain('Prime cost'), 'Matière et personnel');

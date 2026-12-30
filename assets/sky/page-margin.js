@@ -42,7 +42,7 @@
       known: 'ثمن الشراء معروف في {p} من المبيعات', few: 'ينقص الثمن', fewS: 'ثمن الشراء معروف في {p} من مبيعاتك. بعد النصف، يخبرك كيوي بما يبقى لك.', few0: 'أضف ثمن شراء منتجاتك: سيخبرك كيوي بما يبقى لك.', wait: 'قراءة مصاريفك',
       acc: 'مصطلحات محاسبك', ht: 'المبيعات دون ضريبة', theo: 'كلفة المواد النظرية', real: 'كلفة المواد الفعلية', prime: 'المواد والمستخدمون', contrib: 'هامش المساهمة', net: 'النتيجة الصافية قبل الضرائب', pcHT: '{p} من المبيعات دون ضريبة', un: 'لم تُقَس بعد' }
   };
-  const lang = () => (W[root.lang] ? root.lang : 'fr'), w = (k, o) => W[lang()][k].replace(/\{(\w+)\}/g, (_, x) => (o && o[x] != null ? o[x] : '')).replace(/(?<=\d) (?=h\b)/g, '\u00a0');
+  const lang = () => (W[root.lang] ? root.lang : 'fr'), w = (k, o) => W[lang()][k].replace(/\{(\w+)\}/g, (_, x) => (o && o[x] != null ? o[x] : '')).replace(/(\d) (?=h\b)/g, '$1\u00a0');
   const num = (v, d = 0) => new Intl.NumberFormat(lang() === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits: d }).format(v || 0).replace(/\u202f/g, '\u00a0').replace('-', '−'), unit = () => (lang() === 'ar' ? 'درهم' : 'MAD'), mad = (v) => num(v) + '\u00a0' + unit(), pc = (v) => num(v, 1) + (lang() === 'fr' ? '\u00a0%' : '%');
   /* an amount inside an Arabic sentence is read on its own */
   const at = (t) => (lang() === 'ar' ? `\u2068${t}\u2069` : t), sum = (A, f) => A.reduce((n, x) => n + f(x), 0), tickets = (n) => w(n === 1 ? 't1' : 'tn', { n: num(n) }), clock = (h) => (h + 19) % 24;
