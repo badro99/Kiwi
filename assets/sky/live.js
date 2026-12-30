@@ -14,7 +14,7 @@
   const root = document.documentElement; if (!root.hasAttribute('data-sky') || root.classList.contains('kiwi-native')) return;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   /* the shells today's pages are written in, and the names that are no page of their own */
-  const SHELL = '.dash-genpage,.dash-equipe,.dash-menu,.dash-stock,.dash-finance', NOT = new Set(['accueil', 'tables', 'assistant', 'orders', 'terminals', 'transactions-day', 'transactions', 'rapport', 'reports', 'products', 'kds']);
+  const SHELL = '.dash-genpage,.dash-equipe,.dash-menu,.dash-stock,.dash-finance', NOT = new Set(['accueil', 'tables', 'assistant', 'orders', 'terminals', 'terminaux', 'transactions-day', 'transactions', 'rapport', 'reports', 'products', 'kds']);
   const SR = '.kpg-sr,.sr-only,.visually-hidden,style,script,template,.kw-lens,.kiwi-select', KINDS = [], PAGES = {}, H = () => window.Kiwi.handlers;
 
   /* ── words, icons ── */
@@ -182,7 +182,8 @@
   const LINE = 'tr,li,article,[class*="row"],[class*="card"],[class*="item"],[class*="line"],[data-id],[data-arg]', data = (e) => (e ? JSON.stringify(Object.entries(e.dataset).filter(([k]) => !/^(kw|kpgLens|lens|kb)/.test(k)).sort()) : ''), called = (e) => (e ? T(e.matches('tr') ? e.children[0] : $('b,strong,h3,h4', e)) : '');
   const who = (o) => { const l = o.parentElement && o.parentElement.closest(LINE); return [o.localName, data(o), o.getAttribute('aria-label') || T(o), data(l), called(l)].join('|'); };
   function alive(o) { if (!o || o.isConnected) return o || null; const id = who(o); refresh(true); const L = [...new Set([...R.values()].flat())].filter((x) => x.isConnected && x.localName === o.localName && who(x) === id); return L.length === 1 ? L[0] : null; }
-  function press(i, m) { const o = alive(typeof i === 'string' ? orig(i) : i); if (!o) return; if (m) o.getBoundingClientRect = () => (m.isConnected ? m : host()).getBoundingClientRect(); hold = false; o.click(); soon(30); }
+  let by = null;
+  function press(i, m) { const o = alive(typeof i === 'string' ? orig(i) : i); if (!o) return; by = m || null; if (m) o.getBoundingClientRect = () => (m.isConnected ? m : host()).getBoundingClientRect(); hold = false; o.click(); soon(30); }
   const host = () => cur && cur.host;
   function type(m, ev) { const o = alive(orig(m.dataset.i)); if (!o) return; if (o.value !== m.value) o.value = m.value; o.dispatchEvent(new Event(ev, { bubbles: true })); }
   function choose(m) { const s = alive(orig(m.dataset.i)); if (!s) return; window.Kiwi.menu(m, [...s.options].map((x) => ({ label: x.textContent.trim(), active: x.selected, onClick: () => { const o = alive(s); if (!o) return; o.value = x.value; o.dispatchEvent(new Event('input', { bubbles: true })); o.dispatchEvent(new Event('change', { bubbles: true })); soon(30); } }))); }
@@ -191,7 +192,7 @@
   /* a long shipped name is said short: « Stock & approvisionnement » is « Stock » (words.js) */ const brief = (t) => (window.KiwiSkyWords ? window.KiwiSkyWords(t) : t);
   const named = (e) => one('h1', $('.genpage-head', e) || e), late = () => { const o = cur.old; if (!o) return false; if (shell() === o.e && named(o.e) === o.t && performance.now() < o.end) return true; cur.old = null; return false; };
   /* many of today's pages stand in the same frame, so nothing but their name says that a button led to another one: the trip goes there too */
-  const left = () => { const n = window.Kiwi.activePage, T = window.KiwiSkyTrip; if (!cur.key || n === cur.key || n === cur.nav || n === 'accueil' || !shell() || !T || T.page !== cur.nav || !(window.KiwiSkyPages[n] || add(n))) return false; const c = cur; setTimeout(() => { if (cur === c) T.open(n); }, 0); return true; };
+  const left = () => { const n = window.Kiwi.activePage, T = window.KiwiSkyTrip; if (!cur.key || n === cur.key || n === cur.nav || n === 'accueil' || !shell() || !T || T.page !== cur.nav || !(window.KiwiSkyPages[n] || add(n))) return false; const c = cur; setTimeout(() => { /* a page of the person has no entry in the menu: it comes from the button that led to it */ if (cur === c) T.open(n, null, entry(n) || (by && by.isConnected ? by : $('#sk-h1'))); }, 0); return true; };
   function refresh(now) { if (!cur) return; if (late()) { soon(40); return; } if (left()) return; if (!now && window.KiwiSkyDrawing.busy()) { soon(120); return; } const M = read(); if (!M) return; if (!cur.base) cur.base = M.title; if (!cur.key) cur.key = window.Kiwi.activePage; const two = mates(cur.nav); M.two = two && M.title === cur.base ? two.map((n) => ({ nav: n, t: name(n), on: n === cur.nav })) : null; M.shown = M.two ? title(cur.nav) : M.title; cur.M = M; const P = PAGES[cur.nav]; if (P && P.tune) P.tune(M); window.KiwiSkyDrawing.draw(cur, M, PAGES[cur.nav] || {}, api); if (cur.go) { const f = cur.go; cur.go = null; f(); } if (cur.on && M.title) cur.say(M.title === cur.base && mates(cur.nav) ? title(cur.nav) : M.title); }
   function watch() { if (obs) obs.disconnect(); obs = new MutationObserver((L) => { if (L.some((m) => !(m.type === 'attributes' && m.target.matches('.kw-lens,[class*="toast"]')))) soon(); }); obs.observe($('#kw-main > .container'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'disabled', 'aria-pressed', 'aria-selected', 'aria-checked', 'open'] }); }
 

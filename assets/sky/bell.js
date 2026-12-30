@@ -5,24 +5,26 @@
  * the hotel's desk, operations held back, the sound, the phone, what is new): that list is written
  * out of sight inside this panel, read line by line, drawn again here, and every press goes to it.
  * In the sample shop the same function writes the lines, from the sample shop's own state: the till
- * that is off on « Parc terminaux », the articles that are low on « Stock ». Nothing else is said. */
+ * that is off (the window of the tills lists the same one), the articles that are low on « Stock ». Nothing else is said. */
 (function () {
   'use strict';
   const root = document.documentElement, P = window.KiwiSkyPop; if (!root.hasAttribute('data-sky') || !P) return;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], esc = P.esc, calm = matchMedia('(prefers-reduced-motion: reduce)'), g = () => window.gsap, F = () => window.KiwiNotifFeed;
   const BELL = '.topbar button.icon-btn[aria-label^="Notifications"],button[data-mobile-notifications],button.icon-btn[aria-label^="الإشعارات"]';
   const W = {
-    fr: { t: 'Notifications', a: 'à traiter', i: 'nouvelle', is: 'nouvelles', all: 'Tout est en ordre', day: 'Dernières 24 heures', last: 'Dernier signe', now: 'Maintenant', out: 'épuisé', more: 'et {n} autres', more1: 'et 1 autre', exp: 'Attendu', got: 'Compté', reg: 'Dans Kiwi', term: 'Terrasse', of: 'sur' },
-    en: { t: 'Notifications', a: 'to look at', i: 'new', is: 'new', all: 'All is well', day: 'Last 24 hours', last: 'Last sign', now: 'Now', out: 'out', more: 'and {n} others', more1: 'and 1 other', exp: 'Expected', got: 'Counted', reg: 'In Kiwi', term: 'Terrace', of: 'of' },
-    ar: { t: 'الإشعارات', a: 'للمعالجة', i: 'جديد', is: 'جديدة', all: 'كل شيء على ما يرام', day: 'آخر 24 ساعة', last: 'آخر إشارة', now: 'الآن', out: 'نفد', more: 'و{n} أخرى', more1: 'وواحد آخر', exp: 'المتوقع', got: 'المعدود', reg: 'في Kiwi', term: 'التراس', of: 'من' }
+    fr: { t: 'Notifications', a: 'à traiter', i: 'nouvelle', is: 'nouvelles', all: 'Tout est en ordre', day: 'Dernières 24 heures', last: 'Dernier signe', now: 'Maintenant', out: 'épuisé', more: 'et {n} autres', more1: 'et 1 autre', exp: 'Attendu', got: 'Compté', reg: 'Dans Kiwi', term: 'Terrasse', sep: ', ', of: 'sur' },
+    en: { t: 'Notifications', a: 'to look at', i: 'new', is: 'new', all: 'All is well', day: 'Last 24 hours', last: 'Last sign', now: 'Now', out: 'out', more: 'and {n} others', more1: 'and 1 other', exp: 'Expected', got: 'Counted', reg: 'In Kiwi', term: 'Terrace', sep: ', ', of: 'of' },
+    ar: { t: 'الإشعارات', a: 'للمعالجة', i: 'جديد', is: 'جديدة', all: 'كل شيء على ما يرام', day: 'آخر 24 ساعة', last: 'آخر إشارة', now: 'الآن', out: 'نفد', more: 'و{n} أخرى', more1: 'وواحد آخر', exp: 'المتوقع', got: 'المعدود', reg: 'في Kiwi', term: 'التراس', sep: '، ', of: 'من' }
   }, w = (k) => (W[root.lang] || W.fr)[k];
   const real = () => { try { return window.KiwiEnv.isReal() || window.KiwiVenue.isCustom(); } catch (_) { return false; } }, num = (v, d) => window.KiwiNumber.number(v, d).replace(/\u202f/g, '\u00a0'), hm = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
   /* ── the sample shop: what is true there ── */
   const once = (k, v) => { try { return +sessionStorage.getItem(k) || (sessionStorage.setItem(k, v), v); } catch (_) { return v; } };
+  const quiet = () => { const now = Date.now(), d = new Date(now), V = window.KiwiVenue; d.setHours(9, 18, 0, 0); if (d.getTime() > now - 6e5) d.setDate(d.getDate() - 1); return { label: 'KiwiPad pro' + (V.getVenueType() === 'restaurant' ? w('sep') + w('term') : ''), at: d.getTime() }; };
+  addEventListener('kiwi:sample-till', (e) => { if (!real() && e.detail && e.detail.take) e.detail.take(quiet()); });
   function sample() {
     const now = Date.now(), L = [], H = window.Kiwi.handlers, shop = $('.sidebar nav');
-    if (shop && H['nav-terminaux']) { const d = new Date(now); d.setHours(9, 18, 0, 0); if (d.getTime() > now - 6e5) d.setDate(d.getDate() - 1); L.push({ id: 'till', kind: 'till-offline', severity: 'action', n: 1, label: 'KiwiPad pro, ' + w('term'), at: d.getTime(), nav: { action: 'nav-terminaux' } }); }
+    if (shop && H['nav-terminaux']) L.push({ id: 'till', kind: 'till-offline', severity: 'action', n: 1, ...quiet(), nav: { action: 'nav-terminaux' } });
     let S = []; try { if (H['nav-stock'] && $('.sidebar nav :is([data-nav="stock"],[data-action="nav-stock"])')) S = window.KiwiRestaurantStock.rows().filter((r) => r.status === 'out' || r.status === 'low'); } catch (_) { /* a shop without a stock says nothing about it */ }
     if (S.length) { const q = (r) => r.currentStock / r.parLevel; S.sort((a, b) => (a.status === 'out' ? 0 : 1) - (b.status === 'out' ? 0 : 1) || q(a) - q(b)); L.push({ id: 'stock', kind: 'stock-low', severity: 'action', n: S.length, at: once('kiwiSkyLow', now), nav: { action: 'nav-stock' }, items: S.slice(0, 4).map((r) => ({ name: r.name, status: r.status, left: num(r.currentStock, r.currentStock % 1 ? 1 : 0), have: r.currentStock, want: r.parLevel, unit: r.unit })) }); }
     return L.sort((a, b) => b.at - a.at);

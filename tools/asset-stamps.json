@@ -3504,8 +3504,8 @@
     "sha": "6806f933ac2649cc"
   },
   "assets/sky/bell.js": {
-    "v": "4",
-    "sha": "db37bb79075e0fd2"
+    "v": "5",
+    "sha": "c8293ad599b2dd17"
   },
   "assets/sky/books.js": {
     "v": "3",
@@ -3572,16 +3572,20 @@
     "sha": "395eeb6464e9db4e"
   },
   "assets/sky/form.css": {
-    "v": "19",
-    "sha": "22a4de80d4f00561"
+    "v": "21",
+    "sha": "6f07287b04c0ae25"
   },
   "assets/sky/form.js": {
-    "v": "16",
-    "sha": "854f12b718c8c575"
+    "v": "17",
+    "sha": "707bf404e6bb054f"
   },
   "assets/sky/forms-hotel.js": {
     "v": "5",
     "sha": "b52f2327e9d52573"
+  },
+  "assets/sky/forms-link.js": {
+    "v": "6",
+    "sha": "ca9f7e7b18338ba5"
   },
   "assets/sky/forms-me.js": {
     "v": "4",
@@ -3600,12 +3604,12 @@
     "sha": "80e579bb1168f74e"
   },
   "assets/sky/forms-room.js": {
-    "v": "2",
-    "sha": "f0916c0c384309df"
+    "v": "3",
+    "sha": "8d263922e5828cff"
   },
   "assets/sky/forms-set.js": {
-    "v": "8",
-    "sha": "59571463267cb084"
+    "v": "9",
+    "sha": "53ffee12cf548b75"
   },
   "assets/sky/forms-shop.js": {
     "v": "8",
@@ -3620,8 +3624,8 @@
     "sha": "c0ed0613034aa3a0"
   },
   "assets/sky/forms-till.js": {
-    "v": "6",
-    "sha": "a8ffd67d5b2cd809"
+    "v": "8",
+    "sha": "6dbfc1e9e7f8d8d9"
   },
   "assets/sky/forms-trades.js": {
     "v": "6",
@@ -3664,8 +3668,8 @@
     "sha": "6a4a909152aec6f9"
   },
   "assets/sky/live.js": {
-    "v": "25",
-    "sha": "5d011d01239ab10a"
+    "v": "27",
+    "sha": "0725f4a9164d2f20"
   },
   "assets/sky/look.js": {
     "v": "4",
@@ -3860,8 +3864,8 @@
     "sha": "4219a4148c33f0e0"
   },
   "assets/sky/sheet.js": {
-    "v": "23",
-    "sha": "c3a48f244387ca6a"
+    "v": "24",
+    "sha": "655798071b958378"
   },
   "assets/sky/shops.js": {
     "v": "2",
@@ -3880,8 +3884,8 @@
     "sha": "fdac404a1a018278"
   },
   "assets/sky/trip.js": {
-    "v": "36",
-    "sha": "472dd600a6306b90"
+    "v": "37",
+    "sha": "95140678e9548edd"
   },
   "assets/sky/unsold.css": {
     "v": "3",

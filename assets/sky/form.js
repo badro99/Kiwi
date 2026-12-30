@@ -270,5 +270,5 @@ window.KiwiSkyForm = (function () {
     if (b && !calm.matches && g()) { s.leaving = true; b.classList.add('ok'); const q = $('[data-a]', b); q.innerHTML = ic('tick'); g().fromTo($('svg', q), { scale: .3 }, { scale: 1, duration: .42, ease: 'back.out(2.4)' }); setTimeout(() => s.api.close(), 380); } else s.api.close();
   }
   const twin = (e) => { if (!S || !e) return null; const x = [...S.top.map.values()].find((q) => q.el === e || q.el && q.el.contains && q.el.contains(e)); return x ? $(`[data-k="${x.id}"] button,[data-k="${x.id}"] a`, S.api.el) : S.top.src.contains(e) ? S.at : null; };
-  return { kinds: (o) => Object.assign(DRAW, o), draw: (x) => DRAW[x.k](x), source: (e) => { const x = it(e); return x && x.el; }, box, under, w, mi, esc, say: SY, add, take, twin, known, when: calendar, get up() { return !!S; }, sync: () => soon(0), ic, tx, said };
+  return { /* two pieces of the same name: the second would draw the windows of the first */ kinds: (o) => { for (const k of Object.keys(o)) if (DRAW[k]) console.error('[sky-form] ' + k + ' is already the name of a piece'); Object.assign(DRAW, o); }, draw: (x) => DRAW[x.k](x), source: (e) => { const x = it(e); return x && x.el; }, box, under, w, mi, esc, say: SY, add, take, twin, known, when: calendar, get up() { return !!S; }, sync: () => soon(0), ic, tx, said };
 })();
