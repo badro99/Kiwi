@@ -534,7 +534,7 @@
   }
   function breakEven() {
     if (State.be && Date.now() - State.beAt < 60000) return State.be;
-    try { State.be = window.KiwiCharges.breakEven(); } catch (_) { State.be = null; }
+    try { State.be = window.KiwiCharges.breakEven(null, { track: false }); } catch (_) { State.be = null; }
     State.beAt = Date.now();
     return State.be;
   }
@@ -568,7 +568,7 @@
     /* Une heure, un serveur : la même règle sur chaque tranche du registre, comptée quand on la demande
        (l'accueil n'écrit que ce qu'il reste : il n'attend pas après elles). */
     const once = (count) => { let kept = null; return () => (kept || (kept = count())); };
-    /* le seuil du mois relit six mois de tickets : seule la page qui l'affiche le demande */
+    /* le seuil du mois relit trois fois les tickets : seule la page qui l'affiche le demande */
     const kp = once(() => model.kpis({ steps, wf, breakEven: breakEven() }));
     const idOf = (e) => String(e.saleId || e.id || (e.cursor ? 'c' + e.cursor : ''));
     const hours = once(() => model.slices(L, (s) => (window.KiwiDayReport && window.KiwiDayReport.hourOf ? window.KiwiDayReport.hourOf(num(s.ts)) : new Date(num(s.ts)).getHours()), stepsOf).sort((x, y) => x.key - y.key));

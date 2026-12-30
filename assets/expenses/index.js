@@ -84,6 +84,16 @@ let chargesBound = false;
    Ce qui a été lu reste affiché pendant qu'on le relit à la visite suivante. */
 const read = new Map();
 let since = 0, reading = false;
+/* Une longue période (six mois) est lue mois par mois, une lecture par temps libre, puis recollée : les listes à la suite,
+   les montants ajoutés. Chaque vente y retrouve ses lignes (l0). */
+const MONTH = 31 * 864e5;
+function joined(a, b) {
+  if (!a || !b) return a || b;
+  const at = a.lines.length, out = { ...a, to: b.to };
+  for (const k of Object.keys(b)) if (k !== 'from' && k !== 'to') { if (Array.isArray(b[k])) out[k] = a[k].concat(b[k]); else if (typeof b[k] === 'number') out[k] = a[k] + b[k]; }
+  for (let i = a.sales.length; i < out.sales.length; i++) out.sales[i] = { ...out.sales[i], l0: out.sales[i].l0 + at };
+  return out;
+}
 function ledgers(K) {
   const vid = window.KiwiStore?.currentVenue?.() || '', want = new Map();
   const of = (from, to) => {
@@ -97,8 +107,9 @@ function ledgers(K) {
     const L = [...want], idle = window.requestIdleCallback ? (f) => window.requestIdleCallback(f, { timeout: 1200 }) : (f) => setTimeout(f, 40);
     const step = () => {
       if (!onPage() || !L.length) { reading = false; if (onPage()) swap(K); return; }
-      const [k, [from, to]] = L.shift(); let out = null;
-      try { out = K.ledger(from, to); } catch (_) {}
+      const [k, [from, to], had] = L.shift(), end = Math.min(to, from + MONTH); let out = null;
+      try { out = joined(had, K.ledger(from, end)); } catch (_) {}
+      if (out && end < to) { L.unshift([k, [end, to], out]); idle(step); return; }
       read.set(k, { L: out, at: Date.now() });
       while (read.size > 12) read.delete(read.keys().next().value);
       idle(step);

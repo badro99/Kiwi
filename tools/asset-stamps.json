@@ -420,8 +420,8 @@
     "sha": "9a026843c2f56b01"
   },
   "assets/caisse-pwa.js": {
-    "v": "775",
-    "sha": "1a8758d0dc08bbfe"
+    "v": "776",
+    "sha": "601cdb3f64412c2a"
   },
   "assets/caisse-refresh.js": {
     "v": "18",
@@ -804,8 +804,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "748",
-    "sha": "bbd43382e738b814"
+    "v": "749",
+    "sha": "05b60d65ead43034"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -1020,8 +1020,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "785",
-    "sha": "cbd8679546a1035d"
+    "v": "786",
+    "sha": "b7c9ca0c86a8fcae"
   },
   "assets/employee-planning.js": {
     "v": "39",
@@ -1068,8 +1068,8 @@
     "sha": "57f6aaa58f5a5d7c"
   },
   "assets/expenses/index.js": {
-    "v": "63",
-    "sha": "166b3c63cc3ce154"
+    "v": "64",
+    "sha": "030bc9d1ea296514"
   },
   "assets/expenses/sheet.js": {
     "v": "38",
@@ -1876,8 +1876,8 @@
     "sha": "3af95dfe98aaf3f8"
   },
   "assets/marge-reelle.js": {
-    "v": "16",
-    "sha": "04aa0293e760ecd1"
+    "v": "17",
+    "sha": "f73c0e67e03a27be"
   },
   "assets/margin-steps-view.js": {
     "v": "10",
@@ -2320,8 +2320,8 @@
     "sha": "05ea086287b95af9"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "321",
-    "sha": "6a5e861b9ec6de22"
+    "v": "322",
+    "sha": "7cdfa7834c5355a6"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "991",

@@ -152,4 +152,16 @@ ok("pre-summed sales (the server reports) give the same steps as the sales one b
   near(sum.baseTTC, 165, "base of the costed share"); near(sum.costedTTC, 132, "costed sales");
 });
 
+/* Dépenses reads six months one month at a time (assets/expenses/index.js): glued back, it is the same ledger, each sale with its lines. */
+ok("months read one by one and glued back are one ledger", () => {
+  const code = fs.readFileSync(path.join(ROOT, "assets", "expenses", "index.js"), "utf8"), joined = new Function(code.slice(code.indexOf("function joined("), code.indexOf("function ledgers(")) + "; return joined;")();
+  const all = SALES.concat(SALES.map((x) => ({ ...x, id: x.id + "b", ts: x.ts + 20 })), [{ id: "void", ts: 33, amount: 90, voided: true, lines: [] }]), one = C.ledger(all, { from: 0, to: 60 });
+  for (const cuts of [[0, 12, 60], [0, 11, 14, 31, 60], [0, 5, 60], [0, 40, 60]]) {
+    const glued = cuts.slice(1).reduce((had, to, i) => joined(had, C.ledger(all, { from: cuts[i], to })), null);
+    for (const k of Object.keys(one)) if (typeof one[k] === "number") near(glued[k], one[k], k + " cut at " + cuts); else if (Array.isArray(one[k])) assert.equal(glued[k].length, one[k].length, k);
+    glued.sales.forEach((x) => assert.ok(glued.lines.slice(x.l0, x.l0 + x.ln).every((r) => r.saleId === x.id), "a sale keeps its own lines"));
+    const a = E.steps(DOC, { L: one, netOf: (x) => C.netOf(x) }), b = E.steps(DOC, { L: glued, netOf: (x) => C.netOf(x) }); for (const k of ["salesHT", "margin", "pct", "costedPct"]) near(b[k], a[k], k);
+  }
+});
+
 console.log(`✓ margin-steps · ${n} checks`);
