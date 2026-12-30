@@ -61,8 +61,8 @@
 "        supplier: String(it.supplier || ''), tracked: history.length > 0 && Number.isFinite(threshold) && threshold > 0\n"
 ],
 [
-"    pass: inPass, rises: () => stockParts.purchasing?.priceTrend30d().articles || [], lastDelivery: actualLastDelivery, buy: (it) => stockParts.orders?.article(it), order: (name, date, picks) => stockParts.orders?.make(name, date, picks),\n",
-"    lastDelivery: actualLastDelivery,\n"
+"    overviewAlerts: (items) => overviewAlertRows(items), hushed: (it) => isAlertIgnored(it.name),\n    pass: inPass, rises: () => stockParts.purchasing?.priceTrend30d().articles || [], lastDelivery: actualLastDelivery, buy: (it) => stockParts.orders?.article(it), order: (name, date, picks) => stockParts.orders?.make(name, date, picks),\n",
+"    overviewAlerts: (items) => overviewAlertRows(items),\n    lastDelivery: actualLastDelivery,\n"
 ],
 [
 "    return theoretical > 0 ? ((it.usageThisWeek - theoretical) / theoretical) * 100 : null;   // sans recette, aucun écart à annoncer : « 0,0 % » disait « tout va bien »\n",

@@ -714,7 +714,7 @@
     catalogue: () => { stEnsureOverlay(); return getInv(); },
     suppliers: () => getSup(),
     categories: () => allCategories(),
-    overviewAlerts: (items) => overviewAlertRows(items),
+    overviewAlerts: (items) => overviewAlertRows(items), hushed: (it) => isAlertIgnored(it.name),
     pass: inPass, rises: () => stockParts.purchasing?.priceTrend30d().articles || [], lastDelivery: actualLastDelivery, buy: (it) => stockParts.orders?.article(it), order: (name, date, picks) => stockParts.orders?.make(name, date, picks),
   };
   const variance = (it) => {

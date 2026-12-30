@@ -27,6 +27,10 @@ await shop.S.run('1 000 articles, 5 000 customers', async (t) => {
   t.step('Stock opens without reading the ledger once per article'); await go('stock'); await on('stock'); await page.waitForFunction(() => /articles/.test(document.querySelector('.sk-own.is[data-own="stock"]').innerText), { timeout: 15000 }); await sleep(900);
   const n = await page.evaluate(() => window.__n); assert.ok(n.get < ITEMS / 2, `the ledger was read ${n.get} times`); assert.ok(n.set < 5, `the ledger was written ${n.set} times`); assert.match(await text('stock'), /1 ?000 articles/);
 
+  t.step('the page looks again by itself without asking the whole alert rule once per article, and writes a dozen lines first');
+  const again = await page.evaluate(() => { const D = window.KiwiStockOperatingDay, was = D.overviewAlerts; let n = 0; D.overviewAlerts = (x) => { n++; return was(x); }; window.KiwiSkyLive.refresh(); D.overviewAlerts = was; return n; }); assert.ok(again < 3, `the rule was asked ${again} times`);
+  const todo = () => page.evaluate(() => document.querySelectorAll('.sk-own.is[data-own="stock"] .sk-todo .ds-r').length), few = await todo(); assert.ok(few > 0 && few <= 34, few + ' lines'); await page.evaluate(() => document.querySelector('.sk-own.is[data-own="stock"] [data-sk="still"]').click()); await page.waitForFunction((x) => document.querySelectorAll('.sk-own.is[data-own="stock"] .sk-todo .ds-r').length === x + 60, { timeout: 8000 }, few);
+
   t.step('the bell looks at the stock every minute, and opens the ledger once'); const bell = await page.evaluate(() => { window.__n.get = 0; const L = window.KiwiStockBriefing.items(); return [L.length, window.__n.get]; }); assert.equal(bell[0], ITEMS); assert.ok(bell[1] < 10, `the ledger was read ${bell[1]} times`);
 
   t.step('what a supplier has raised is said, with what it was; a price that did not move is not');
