@@ -1,9 +1,9 @@
-import { wireLine, basePid } from './by-weight.js?v=8'; import { isMarket, saySize, walkIn } from './market.js?v=30'; import { marketReturns } from './market-refund.js?v=44';
-import { tr, $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, fmtDayY, fmtValidUntil, barcode, $$, shelf, colorLabel, renderExchNote, renderGrid, rayonOf, fmtDT, clById, clientList, lookupScan, commitEan, openClientModal, openSheet } from './sales.js?v=576';
+import { wireLine, basePid } from './by-weight.js?v=8'; import { isMarket, saySize, walkIn } from './market.js?v=30'; import { marketReturns } from './market-refund.js?v=46';
+import { tr, $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, fmtDayY, fmtValidUntil, barcode, $$, shelf, colorLabel, renderExchNote, renderGrid, rayonOf, fmtDT, clById, clientList, lookupScan, commitEan, openClientModal, openSheet } from './sales.js?v=578';
 import { exchangeQueue, nextExchange, exchStartToast, sameArticle } from '../exchange-queue.js?v=2'; import { mountExchCut, cutFields } from './exch-cut.js?v=7'; import { mzSaleDiscount } from '../pos-maison/sale-discount.js?v=3';
-import { mkInv, invReading, invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=576';
+import { mkInv, invReading, invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=578';
 import { ticketDayIn, isTicketScan, bonCode, useBon } from './ticket-scan.js?v=3';
-import { _bqKey, bqActorId, syncReturnSales, freshSales, saleClient, root, state, retDayKey, retShiftDay, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistAvoirs, recordReturn, refreshOps, persistStock, stockAdd, persistDay, openVeil, closeVeil, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, merchantSlug, payExistingBalance, renderAll, creditIntent, creditRequest, creditFromServer, avoirExpired, refreshRemoteAvoirs, BY_EAN, lineUnit, ensureOriginalSale } from '../pos-boutique.js?v=687';
+import { _bqKey, bqActorId, syncReturnSales, freshSales, saleClient, root, state, retDayKey, retShiftDay, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistAvoirs, recordReturn, refreshOps, persistStock, stockAdd, persistDay, openVeil, closeVeil, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, merchantSlug, payExistingBalance, renderAll, creditIntent, creditRequest, creditFromServer, avoirExpired, refreshRemoteAvoirs, BY_EAN, lineUnit, ensureOriginalSale } from '../pos-boutique.js?v=689';
 import { retainDays, outsideWindow, windowSentence, reachDays, askLateExchange } from './return-window.js?v=30';
 import { ticketOwner } from './ticket-owner.js?v=10';
 import { windowHits, showMoreHits, moreHitsButton } from './ret-window.js?v=2';
@@ -16,7 +16,7 @@ import { receiptPrinterReady, receiptDocInput, isGiftCode, creditWord, creditLef
 import { retailModes, heldUntilText, accountOptionHtml, accountStep, avanceOptionHtml, avanceStep, dropOffMethods } from '../retail-avance.js?v=35'; import { walletCard } from '../wallet-link.js?v=1';
 const M = globalThis.KiwiMoney;
 let CX = null, CQ = null;   /* chargés à part (ils importent la caisse, pas l'inverse) : l'échange groupé (essai Amira Boutique) et le chèque reçu, qui rejoint le portefeuille (cheque-sheet.js ; absent, il s'encaisse comme avant) */
-import('./exch-combined.js?v=338').then((m) => { CX = m; }).catch(() => {});
+import('./exch-combined.js?v=340').then((m) => { CX = m; }).catch(() => {});
 import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
 
 
@@ -199,7 +199,7 @@ import('./cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() => {});
             <span class="mid"><span class="bq-line-name">${esc(p.name)}</span>
               <span class="bq-line-sub">
                 ${colorDot(l.color)}
-                <span class="sz">${esc(saySize(l.size))}</span> ${availableQty > 1 ? `× ${availableQty} disponibles` : ''} ${returnedQty ? `· ${returnedQty} déjà retournée${returnedQty > 1 ? 's' : ''}` : ''} ${l.remise ? `· remise −${l.remise} %` : ''} ${isMarket() ? mkRet().badge(l) : ''}
+                <span class="sz">${esc(saySize(l.size))}</span> ${availableQty > 1 ? `× ${availableQty} disponibles` : ''} ${returnedQty ? (isMarket() ? esc(tr('{n} déjà rendu').replace('{n}', returnedQty)) : `· ${returnedQty} déjà retournée${returnedQty > 1 ? 's' : ''}`) : ''} ${l.remise ? `${isMarket() ? '' : '· '}remise −${l.remise} %` : ''} ${isMarket() ? mkRet().badge(l) : ''}
               </span></span>
             <span class="amt">${fmtMAD(paidAmount(s, l, availableQty))}</span>
           </button>${sel.has(i) && availableQty > 1 ? `

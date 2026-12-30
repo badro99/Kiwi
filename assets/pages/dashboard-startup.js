@@ -30,7 +30,7 @@
   const scripts = [
     'assets/pages-pro-office.js?v=61',
     'assets/pages-pro.js?v=2348',
-    'assets/pages-pro-boutique.js?v=211',
+    'assets/pages-pro-boutique.js?v=215',
     'assets/inventory-scan.js?v=1',
     'assets/owner-approvals.js?v=6',
     'assets/boutique-stock-correct.js?v=5',
@@ -55,7 +55,7 @@
     'assets/restaurant-menu/fiche.js?v=5',
     'assets/restaurant-menu/packs.js?v=2',
     'assets/restaurant-menu-workspace.js?v=174',
-    'assets/sold-insights.js?v=49',
+    'assets/sold-insights.js?v=51',
     'assets/boutique-promos-dashboard.js?v=68',
     'assets/day-report.js?v=110',
     'assets/day-report-archive.js?v=7',

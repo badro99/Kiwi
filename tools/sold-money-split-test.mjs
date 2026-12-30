@@ -15,11 +15,11 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const src = fs.readFileSync(path.join(ROOT, 'assets/sold-insights.js'), 'utf8');
 
-function boot(langCode = 'fr', { till = false, sales = [] } = {}) {
+function boot(langCode = 'fr', { till = false, sales = [], type = '' } = {}) {
   const window = {
     KiwiBoutiqueCatalog: { listCategories: () => [], listProducts: () => [], listVariants: () => [] },
     KiwiBoutiqueDemoDay: () => sales,
-    addEventListener() {},
+    addEventListener() {}, KiwiVenue: { getCurrentVenueData: () => ({ type }) },
   };
   /* Le tableau de bord donne sa langue par KiwiI18n ; la caisse, par <html lang>. */
   if (!till) window.KiwiI18n = { getLang: () => langCode };
@@ -108,6 +108,18 @@ const today = { from: '2026-11-25', to: '2026-11-25' };
   const refund = { id: 'r', ref: '50001', ts: H(13, 0), amount: -100, amountCents: -10000, method: 'cash', lines: [line('Jupe', 1, 400)] };
   const a = S.analyze([refund, credit], today);
   ok(a.money.till === 10000 && a.money.courier === 0, 'payé 300 en avoir + 100 en espèces : 100 dans la caisse');
+}
+
+/* 3 bis. Un supermarché rend l'argent du tiroir : la page le déduit, et l'article
+   rendu ne compte pas comme vendu une deuxième fois (Supermarket Amira, 30 décembre 2026). */
+{
+  const sale = { id: 's', ref: '1005', ts: H(12, 0), amount: 54.5, amountCents: 5450, method: 'cash', lines: [line('Lait', 2, 9.5)] };
+  const refund = { id: 'r', ref: 'REM-1005', ts: H(13, 0), amount: -9.5, amountCents: -950, method: 'cash', lines: [line('Lait', 1, 9.5)] };
+  const shop = (type) => boot('fr', { type }).analyze([refund, sale], today);
+  const m = shop('epicerie'), b = shop('boutique');
+  ok(m.money.till === 4500 && m.money.refunded === 950 && m.money.counter === 1, 'supermarché : 54,50 moins 9,50 rendus, une seule vente');
+  ok(m.units === 2 && m.tickets === 1 && b.units === 2 && b.tickets === 1, 'deux laits vendus, un rendu : deux vendus, pas trois');
+  ok(b.money.till === 5450 && b.money.refunded === 0, 'une boutique garde son calcul');
 }
 
 /* 4. Ce que voit la personne à la caisse, et dans sa langue. Les ventes sont

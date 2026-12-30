@@ -206,10 +206,18 @@
       return { m: String(p && (p.method || p.m) || ''), c: p && p.amountCents != null ? Math.round(Number(p.amountCents)) || 0 : cts(p && p.amount) };
     });
   }
+  /* La ligne d'un remboursement nomme ce qui est RENDU : la compter vendait l'article une deuxième fois. */
+  function isRefund(raw) { return (raw.amountCents != null ? Number(raw.amountCents) : Number(raw.amount)) < 0; }
+  function market() {
+    var v = null;
+    try { v = tillPanel ? window.KiwiPlatform.pairedVenue() : window.KiwiVenue.getCurrentVenueData(); } catch (_) {}
+    return !!v && (v.subtype || v.type) === 'epicerie';
+  }
+  function refundNote(m) { return m.refunded ? L(fmt(m.refunded / 100) + ' MAD rendus aux clients, déjà déduits', fmt(m.refunded / 100) + ' MAD given back to clients, already deducted', 'أُعيد إلى الزبائن ' + fmt(m.refunded / 100) + ' درهم، وقد خُصم') : ''; }
   function moneySplit(source, span, cat) {
     var inSpan = function (ts) { return ts >= span.from && ts < span.to; };
     var rows = (source || []).filter(function (r) { return r && !r.voided; });
-    var out = { till:0, courier:0, counter:0, pending:0, deliveries:0, brought:0, list:[] };
+    var out = { till:0, courier:0, counter:0, pending:0, deliveries:0, brought:0, refunded:0, list:[] };
     var back = {}, seen = {}, tickets = {}, basket = {}, collected = [];
     /* Chaque ticket rejoint l'historique là où est son argent (voir body()). */
     var linesOf = function (r) { try { return cat ? normalize(r, cat).lines : []; } catch (_) { return []; } };
@@ -232,7 +240,10 @@
       if (parts) parts.forEach(function (p) { if (COURIER_M.test(p.m)) owed += Math.max(0, p.c); else if (!CREDIT_M.test(p.m)) cash += p.c; });
       if (r.amountCents != null) cash = Math.round(Number(r.amountCents)) || 0;
       else if (!parts) cash = cts(r.amount != null ? r.amount : r.total);
-      if (cash < 0) return;                       /* un remboursement : cette page ne déduit pas les retours */
+      if (cash < 0) {                             /* un remboursement : un supermarché rend l'argent du tiroir ; ailleurs, cette page ne déduit pas les retours */
+        if (market() && inSpan(tsOf(r)) && !CREDIT_M.test(String(r.method || ''))) { out.till += cash; out.refunded -= cash; }
+        return;
+      }
       if (!owed && COURIER_M.test(String(r.method || '')) && Array.isArray(r.lines)) {
         owed = r.lines.reduce(function (n, l) { return n + Math.max(0, cts(l && l.total)); }, 0);
       }
@@ -258,7 +269,7 @@
     var cat = catalog();
     var span = bounds(period), days = span.days, from = span.from, to = span.to, previousFrom = span.previousFrom;
     var seen = {};
-    var all = (source || []).filter(function (s) { return s && !s.voided && !isCollection(s); }).map(function (s) { return normalize(s, cat); }).filter(function (s) {
+    var all = (source || []).filter(function (s) { return s && !s.voided && !isCollection(s) && !isRefund(s); }).map(function (s) { return normalize(s, cat); }).filter(function (s) {
       if (!s.ts || !s.lines.length) return false;
       var key = s.ref || [s.ts,s.amount,s.lines.map(function(l){return l.name+':'+l.qty;}).join('|')].join(':');
       if (seen[key]) return false; seen[key] = 1; return true;
@@ -482,7 +493,7 @@
     return '<section class="ksold-money' + (fresh ? ' is-fresh' : '') + '">'
       + '<div class="ksold-money-top"><h2>' + (today ? L('L’argent du jour', 'Today’s money', 'أموال اليوم') : L('L’argent de la période', 'Money for the period', 'أموال الفترة')) + '</h2><div class="ksold-money-sum">' + sum + '</div></div>'
       + '<div class="ksold-money-bar" role="group" aria-label="' + esc(aria) + '">'
-      + block('is-till', ICON_TILL, L('Dans la caisse', 'In the till', 'في الصندوق'), m.till, [esc(tillNote), m.brought ? '<span>' + esc(L('Rapporté par le livreur', 'Brought back by the courier', 'أعاده عامل التوصيل')) + '</span> <b>' + mad(m.brought) + ' MAD</b>' : ''])
+      + block('is-till', ICON_TILL, L('Dans la caisse', 'In the till', 'في الصندوق'), m.till, [esc(tillNote), esc(refundNote(m)), m.brought ? '<span>' + esc(L('Rapporté par le livreur', 'Brought back by the courier', 'أعاده عامل التوصيل')) + '</span> <b>' + mad(m.brought) + ' MAD</b>' : ''])
       + (m.deliveries ? block('is-courier', ICON_RIDE, L('Chez le livreur', 'With the courier', 'عند عامل التوصيل'), m.courier, [esc(courierNote), d ? esc(L('Le livreur vous donne cet argent plus tard.', 'The courier gives you this money later.', 'يسلّمك عامل التوصيل هذا المال لاحقًا.')) : '']) : '')
       + '</div></section>';
   }
@@ -547,7 +558,7 @@
     var aria = L(mad(m.till) + ' MAD dans la caisse, ' + mad(m.courier) + ' MAD chez le livreur', mad(m.till) + ' MAD in the till, ' + mad(m.courier) + ' MAD with the courier', mad(m.till) + ' درهم في الصندوق، ' + mad(m.courier) + ' درهم عند عامل التوصيل');
     return '<section class="kpg-card"><header class="kpg-card-head"><h2>' + (today ? L('L’argent du jour', 'Today’s money', 'أموال اليوم') : L('L’argent de la période', 'Money for the period', 'أموال الفترة')) + '</h2><span class="ksp-sum"><b>' + mad(total) + '</b><small>MAD</small></span></header>'
       + '<div class="ksp-money" role="group" aria-label="' + esc(aria) + '">'
-      + block('is-till', ICON_TILL, L('Dans la caisse', 'In the till', 'في الصندوق'), m.till, [esc(tillNote), m.brought ? esc(L('Rapporté par le livreur', 'Brought back by the courier', 'أعاده عامل التوصيل')) + ' ' + mad(m.brought) + ' MAD' : ''])
+      + block('is-till', ICON_TILL, L('Dans la caisse', 'In the till', 'في الصندوق'), m.till, [esc(tillNote), esc(refundNote(m)), m.brought ? esc(L('Rapporté par le livreur', 'Brought back by the courier', 'أعاده عامل التوصيل')) + ' ' + mad(m.brought) + ' MAD' : ''])
       + (m.deliveries ? block('is-courier', ICON_RIDE, L('Chez le livreur', 'With the courier', 'عند عامل التوصيل'), m.courier, [esc(courierNote), d ? esc(L('Le livreur vous donne cet argent plus tard.', 'The courier gives you this money later.', 'يسلّمك عامل التوصيل هذا المال لاحقًا.')) : '']) : '')
       + '</div></section>';
   }

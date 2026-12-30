@@ -1628,7 +1628,7 @@
       'Livraison enregistrée': ['Delivery saved', 'تم حفظ التوصيل'],
       'Bon de livraison prêt à imprimer': ['Delivery note ready to print', 'إيصال التوصيل جاهز للطباعة'],
       'Impression bloquée par le navigateur': ['Printing blocked by the browser', 'المتصفح منع الطباعة'],
-      'Pièce déjà retournée, rien à reprendre dessus': ['Item already returned, nothing left to take back', 'تم إرجاع القطعة بالفعل، لا شيء للاسترجاع'],
+      'Pièce déjà retournée, rien à reprendre dessus': ['Item already returned, nothing left to take back', 'تم إرجاع القطعة بالفعل، لا شيء للاسترجاع'], '{n} déjà rendu': ['{n} already returned', 'تم إرجاع {n}'],
       'Remboursement original indisponible pour la catégorie B': ['Original refund not available for category B', 'الاسترداد الأصلي غير متاح للفئة B'],
       'Remboursement suspendu': ['Refund on hold', 'الاسترداد معلّق'],
       'Autorisation responsable indisponible': ['Manager approval unavailable', 'موافقة المسؤول غير متاحة'],

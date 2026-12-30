@@ -268,8 +268,11 @@ export async function onRequestPost({ request, env, quarantineSettlement = '' })
       && refundedLines(body.items, original.lines, [])) {
     return json({ error: 'already-refunded', refunded: refundedSoFar(previous), refundedCents: returned }, 409);
   }
-  const label = ('Remboursement · ' + String(original.label || original.ref || 'Vente')).slice(0, 80);
+  /* Ce qui est rendu, pas le premier article du ticket : un lait repris sur un ticket
+     de tomates se lisait « Remboursement · Tomates ». */
   const itemised = refundedLines(body && body.items, original.lines, previous);
+  const back = itemised && itemised.length && itemised[0].n ? itemised[0].n + (itemised.length > 1 ? ` +${itemised.length - 1} art.` : '') : '';
+  const label = ('Remboursement · ' + (back || String(original.label || original.ref || 'Vente'))).slice(0, 80);
   const impact = JSON.stringify({
     ...(itemised ? { refundedLines: itemised } : {}), ...(attempt ? { attempt } : {}),
     refundId, refundRef, originalSaleId, originalRef: String(original.ref || '').slice(0, 40),
