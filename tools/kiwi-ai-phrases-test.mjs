@@ -14,6 +14,7 @@ import { lookup } from '../functions/api/agent/_door.js';
 import { understand } from '../assets/kiwi-ai/core/intent.mjs';
 import { words } from '../assets/kiwi-ai/core/known.mjs';
 import { answer } from '../assets/kiwi-ai/core/brain.mjs';
+import { say } from '../assets/kiwi-ai/core/say.mjs';
 
 const { ask, chain, read, L, test, done } = await desk(['atlas', 'nour']);
 const is = (r, name, a, why) => { assert.equal(r.call && r.call.name, name, `${why} ${JSON.stringify(r.call)}`); for (const [k, v] of Object.entries(a)) assert.deepEqual(r.call.args[k], v === null ? undefined : v, `${why} · ${k} ${JSON.stringify(r.call.args)}`); };
@@ -67,6 +68,32 @@ await test('une dépense, une échéance, une panne : jamais le reste de la ques
   is((await chain('atlas', 'échéances de janvier', 'et février ?'))[1], 'taxes', { what: 'dates', period: '2027-02' }, 'février qui vient');
   /* L'échéance d'un crédit n'est pas un impôt : Kiwi dit qu'il ne suit pas les crédits. Celle d'une « traite » reste à l'IA. */
   assert.equal(read('atlas', 'échéance de mon crédit').reply, 'loan'); assert.ok(!read('atlas', 'date limite de la traite').sure, 'date limite de la traite');
+});
+/* « Quel plat retirer ? » répondait « Rien à changer : tout se vend et tout rapporte. » au-dessus d'une fiche qui proposait deux hausses
+ * de prix. La partie demandée est vide : on le dit pour elle seule, puis ce que la revue a trouvé. « Rien à changer » : tout est vide. */
+await test('la carte passée en revue : une partie vide ne cache pas les autres (quatre langues, les deux écritures de la darija)', async () => {
+  const DISH = { remove: 'Salade César', reprice: 'Tajine poulet', push: 'Cheesecake' }, FULL = { remove: [{ name: DISH.remove }], reprice: [{ name: DISH.reprice, price: 72, price_idea: 80, gain_per_month_if_same_quantity: 346 }], push_more: [{ name: DISH.push }] };
+  const KEY = { remove: 'remove', reprice: 'reprice', push: 'push_more' }, facts = (...on) => Object.fromEntries(Object.entries(KEY).map(([k, f]) => [f, on.includes(k) ? FULL[f] : []])), tell = (what, on, lang) => say('menu_review', { facts: facts(...on), args: what ? { what } : {} }, lang);
+  const NONE = {
+    fr: { remove: 'Rien à retirer.', reprice: 'Aucun prix à revoir.', push: 'Rien de plus à mettre en avant.', all: 'Rien à changer : tout se vend et tout rapporte.' },
+    en: { remove: 'Nothing to remove.', reprice: 'No price to review.', push: 'Nothing more to push.', all: 'Nothing to change: everything sells and everything pays.' },
+    ar: { remove: 'لا شيء يستحق الحذف.', reprice: 'لا ثمن يستحق المراجعة.', push: 'لا شيء يستحق ترويجا أكثر.', all: 'لا شيء يحتاج إلى تغيير: كل شيء يباع وكل شيء يربح.' },
+    dj: { remove: 'ما كاين ما يتحيد.', reprice: 'ما كاين حتى ثمن خاصو يتراجع.', push: 'ما كاين ما تزيد تبيّن.', all: 'ما كاين ما يتبدل: كلشي كيتباع وكلشي رابح.' },
+    az: { remove: 'Ma kayn ma yt7eyyed.', reprice: 'Ma kayn 7ta prix khassou ytraje3.', push: 'Ma kayn ma tzid tbeyyen.', all: 'Ma kayn ma ytbeddel: kolchi kaytba3 w kolchi rabe7.' },
+  };
+  for (const [lang, no] of Object.entries(NONE)) for (const what of Object.keys(KEY)) {
+    const others = Object.keys(KEY).filter((k) => k !== what), why = `${lang} · ${what}`;
+    /* Une seule autre partie remplie, puis les deux : la partie demandée d'abord, et mot pour mot ce que la revue en dit seule. */
+    for (const on of [[others[0]], [others[1]], others]) { const t = tell(what, on, lang); assert.equal(t, [no[what], ...on.map((k) => tell(k, [k], lang))].join(' '), why); for (const k of on) assert.ok(t.includes(`**${DISH[k]}**`), `${why} · ${k} · ${t}`); assert.ok(!t.includes(no.all), `${why} · ${t}`); }
+    /* Remplie : elle seule, comme avant. Tout vide : rien à changer. */
+    const full = tell(what, Object.keys(KEY), lang); assert.equal(full, tell(what, [what], lang), why); assert.ok(full.includes(DISH[what]), why); for (const k of others) assert.ok(!full.includes(DISH[k]), `${why} · ${full}`);
+    assert.equal(tell(what, [], lang), no.all, why); assert.equal(tell(null, [], lang), no.all, why); assert.doesNotMatch(Object.values(no).join(' '), /\u2014/, lang);
+  }
+  /* La vraie boutique : aucun prix à revoir, mais des robes qui dorment et une ceinture à montrer. La fiche et la phrase disent pareil. */
+  for (const [q, lang] of [['quels prix je dois augmenter ?', 'fr'], ['which prices should I raise?', 'en'], ['أي ثمن أرفع؟', 'ar'], ['شنو الثمن اللي نزيد فيه؟', 'dj'], ['chno taman li nzid fih ?', 'az']]) {
+    const r = await ask('nour', q); is(r, 'menu_review', { what: 'reprice' }, q); assert.deepEqual([r.card.reprice.length, r.card.remove.length > 0, r.card.push.length > 0], [0, true, true], q);
+    assert.ok(r.text.startsWith(NONE[lang].reprice), `${q} · ${r.text}`); for (const x of [...r.card.remove, ...r.card.push.slice(0, 3)]) assert.ok(r.text.includes(x.name), `${q} · ${x.name} · ${r.text}`);
+  }
 });
 await test('une boutique toute neuve : une vraie réponse, jamais un fichier vide', async () => {
   L.db.prepare("INSERT OR REPLACE INTO merchant_config(merchant,account_id,features,name,type,status,plan,city,till_epoch,updated_ts) VALUES('neuf','acc-neuf','{}','Chez Samir','cafe','active','pro','Fès',0,?)").run(NOW);

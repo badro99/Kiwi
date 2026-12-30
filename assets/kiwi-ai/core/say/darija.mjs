@@ -8,6 +8,7 @@ import { sizeWords } from './size.mjs';
 import { portionWords } from './portions.mjs';
 import { splitWords } from './split.mjs';
 import { without } from './less.mjs';
+import { reviewed } from './review.mjs';
 const make = (az) => (u) => {
   const { m, mx, nx, e, n, p, d, cap, name, list } = u, t = (a, b) => (az ? b : a), s = (k, one, many) => `${n(k)} ${k === 1 ? one : many}`;
   const since = (f) => (f.estimated_from_sales_since ? ` ${t('هادا غير تقدير: Kiwi كيحسب البيع ديالك من', 'Hada ghir ta9dir: Kiwi kay7seb lbi3 dyalek men')} ${u.dy(f.estimated_from_sales_since)}.` : '');
@@ -69,7 +70,7 @@ const make = (az) => (u) => {
     },
     menu_review(f, a) {
       const r = f.remove || [], x = f.reprice || [], q = f.push_more || [], A = r.length ? `${t('حيد', '7eyyed')} ${list(r.map((i) => `**${i.name}**`))}: ${t('كيتباعو قليل', 'kaytba3ou 9lil')}${f.remove_all_cost_per_month ? ` ${t('وما كيخليو ليك غير', 'w ma kaykhelliw lik ghir')} ${m(f.remove_all_cost_per_month)} ${Mo}` : ''}.` : '', B = x.length ? `${t('ثمن خاصو يتراجع', 'Prix khassou ytraje3')}: **${x[0].name}** ${t('بـ', 'b')} ${m(x[0].price_idea)} ${t('ف بلاصت', 'f blast')} ${m(x[0].price)}, ${m(x[0].gain_per_month_if_same_quantity, true)} ${Mo}.` : '', C = q.length ? `${t('زيد بيّن', 'Zid beyyen')} ${list(q.slice(0, 3).map((i) => `**${i.name}**`))}: ${t('فيهم الربح وما كيتطلبوش بزاف', 'fihom rbe7 w ma kayttelbouch bezzaf')}.` : '';
-      return (a.what === 'remove' ? [A] : a.what === 'reprice' ? [B] : a.what === 'push' ? [C] : [A, B, C]).filter(Boolean).join(' ') || t('ما كاين ما يتبدل: كلشي كيتباع وكلشي رابح.', 'Ma kayn ma ytbeddel: kolchi kaytba3 w kolchi rabe7.');
+      return reviewed(a.what, { remove: A, reprice: B, push: C }, t('dj', 'az'));
     },
     stock(f, a) {
       if (f.fewer_than) return scarce(f, u, t('dj', 'az'));

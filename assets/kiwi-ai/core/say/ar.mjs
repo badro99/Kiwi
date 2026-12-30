@@ -7,6 +7,7 @@ import { sizeWords } from './size.mjs';
 import { portionWords } from './portions.mjs';
 import { splitWords } from './split.mjs';
 import { without } from './less.mjs';
+import { reviewed } from './review.mjs';
 export default (u) => {
   const { m, mx, nx, e, n, p, d, name, list } = u, s = (k, one, two, few, many) => (k === 1 ? one : k === 2 ? two : `${n(k)} ${k % 100 >= 3 && k % 100 <= 10 ? few : many}`), hr = (x) => String(x).replace('h', ':').replace(/:$/, ':00');
   const since = (f) => (f.estimated_from_sales_since ? ` هذا تقدير: يحتسب Kiwi مبيعاتك منذ ${u.dy(f.estimated_from_sales_since)}.` : '');
@@ -62,7 +63,7 @@ export default (u) => {
     },
     menu_review(f, a) {
       const r = f.remove || [], x = f.reprice || [], q = f.push_more || [], A = r.length ? `احذف ${list(r.map((i) => `**${i.name}**`))}: مبيعات قليلة ${f.remove_all_cost_per_month ? `ولا تترك لك سوى ${m(f.remove_all_cost_per_month)} في الشهر` : 'ولا تترك لك شيئا يذكر'}.` : '', B = x.length ? `ثمن يستحق المراجعة: **${x[0].name}** بـ ${m(x[0].price_idea)} بدل ${m(x[0].price)}، أي ${m(x[0].gain_per_month_if_same_quantity, true)} في الشهر.` : '', C = q.length ? `روّج أكثر لـ ${list(q.slice(0, 3).map((i) => `**${i.name}**`))}: هامش جيد وطلب قليل.` : '';
-      return (a.what === 'remove' ? [A] : a.what === 'reprice' ? [B] : a.what === 'push' ? [C] : [A, B, C]).filter(Boolean).join(' ') || 'لا شيء يحتاج إلى تغيير: كل شيء يباع وكل شيء يربح.';
+      return reviewed(a.what, { remove: A, reprice: B, push: C }, 'ar');
     },
     stock(f, a) {
       if (f.fewer_than) return scarce(f, u, 'ar');

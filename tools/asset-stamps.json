@@ -416,8 +416,8 @@
     "sha": "9a026843c2f56b01"
   },
   "assets/caisse-pwa.js": {
-    "v": "704",
-    "sha": "d3e12d47f9184263"
+    "v": "705",
+    "sha": "47a99bb2062630b7"
   },
   "assets/caisse-refresh.js": {
     "v": "18",
@@ -800,8 +800,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "677",
-    "sha": "befd1af05f88f6b2"
+    "v": "678",
+    "sha": "d6dc62a1ca0ab03b"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -1016,8 +1016,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "714",
-    "sha": "d623198075872b35"
+    "v": "715",
+    "sha": "675f357c758f93f0"
   },
   "assets/employee-planning.js": {
     "v": "39",
@@ -1720,8 +1720,8 @@
     "sha": "9eb78d1b03733361"
   },
   "assets/kiwi-ai/host.js": {
-    "v": "70",
-    "sha": "d3a849a3dda11eb1"
+    "v": "71",
+    "sha": "69c9917d6c2d58c6"
   },
   "assets/kiwi-chime.js": {
     "v": "4",
@@ -2300,8 +2300,8 @@
     "sha": "9c0d806689ac7162"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "800",
-    "sha": "74beb5a623fd0f81"
+    "v": "801",
+    "sha": "c1744e6d1aebdebe"
   },
   "assets/pages/tables-data.js": {
     "v": "7",

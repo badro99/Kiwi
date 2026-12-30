@@ -7,6 +7,7 @@ import { sizeWords } from './size.mjs';
 import { portionWords } from './portions.mjs';
 import { splitWords } from './split.mjs';
 import { without } from './less.mjs';
+import { reviewed } from './review.mjs';
 export default (u) => {
   const { m, mx, nx, e, n, p, d, cap, name, list } = u, s = (k, one, many) => `${n(k)} ${k === 1 ? one : many}`, more = (c) => (c > 0 ? 'more' : 'less'), others = (k) => s(k, 'other', 'others'), left = (k) => (k < 1 ? 'less than a day' : s(k, 'day', 'days')), h1 = (x) => String(x).replace('h', ':').replace(/:$/, ':00');
   const since = (f) => (f.estimated_from_sales_since ? ` This is an estimate: Kiwi has counted your sales since ${u.dy(f.estimated_from_sales_since)}.` : '');
@@ -60,7 +61,7 @@ export default (u) => {
     },
     menu_review(f, a) {
       const r = f.remove || [], x = f.reprice || [], q = f.push_more || [], A = r.length ? `Remove: ${list(r.map((i) => `**${i.name}**`))}. ${r.length > 1 ? 'They sell little and leave' : 'It sells little and leaves'} you ${f.remove_all_cost_per_month ? `${m(f.remove_all_cost_per_month)} a month${r.length > 1 ? ' all together' : ''}` : 'almost nothing'}.` : '', B = x.length ? `A price to review: **${x[0].name}** at ${m(x[0].price_idea)} instead of ${m(x[0].price)}, ${m(x[0].gain_per_month_if_same_quantity, true)} a month.` : '', C = q.length ? `To push: ${list(q.slice(0, 3).map((i) => `**${i.name}**`))}, good margin but not ordered enough.` : '';
-      return (a.what === 'remove' ? [A] : a.what === 'reprice' ? [B] : a.what === 'push' ? [C] : [A, B, C]).filter(Boolean).join(' ') || 'Nothing to change: everything sells and everything pays.';
+      return reviewed(a.what, { remove: A, reprice: B, push: C }, 'en');
     },
     stock(f, a) {
       if (f.fewer_than) return scarce(f, u, 'en');
