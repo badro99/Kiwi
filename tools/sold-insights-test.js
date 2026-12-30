@@ -48,6 +48,8 @@ const dated = [
 ];
 const exact = window.KiwiSoldInsights.analyze(dated, { from:'2026-09-11', to:'2026-09-11' });
 ok('exact calendar day includes the whole selected day', exact.tickets === 1 && exact.sales[0].ref === 'D2');
+const whole = window.KiwiSoldInsights.analyze(dated, { from:'2026-09-11', to:'2026-09-11' });
+ok('a finished day is compared with the whole day before', whole.previousTickets === 1);
 const period = window.KiwiSoldInsights.analyze(dated, { from:'2026-09-10', to:'2026-09-11' });
 ok('calendar period includes both endpoints and excludes the next day', period.tickets === 2 && period.revenue === 300);
 {
@@ -59,6 +61,11 @@ ok('calendar period includes both endpoints and excludes the next day', period.t
     { ref:'T', ts:Date.now() - 1, amount:100, lines:[{name:'Chemise',qty:1,total:100}] },
   ], 1);
   ok('Aujourd\'hui excludes yesterday evening', todayOnly.tickets === 1 && todayOnly.sales[0].ref === 'T');
+  /* La journée en cours se compare à hier à la même heure, jamais à tout hier. */
+  const passed = Date.now() - todayOnly.from, before = new Date(todayOnly.from); before.setDate(before.getDate() - 1);
+  const sale = (ref, ts) => ({ ref, ts, amount:200, lines:[{name:'Jean',qty:2,total:200}] });
+  const fair = window.KiwiSoldInsights.analyze([sale('E', before.getTime() + passed - 1), sale('L', Math.min(todayOnly.from - 1, before.getTime() + passed + 60000)), sale('T', Date.now() - 1)], 1);
+  ok('today is compared with yesterday at the same hour', fair.previousTickets === 1 && fair.products[0].delta === 0);
 }
 
 const src = retailSource(coreTestSource.readFileSync(path.join(ROOT,'assets','sold-insights.js'),'utf8'));

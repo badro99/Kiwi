@@ -928,8 +928,8 @@
     "sha": "5e164bf93013953b"
   },
   "assets/demoClock.js": {
-    "v": "10",
-    "sha": "dd8dee210e02826a"
+    "v": "11",
+    "sha": "d17d64fb477170c9"
   },
   "assets/depenses.js": {
     "v": "13",
@@ -2292,8 +2292,8 @@
     "sha": "b1d9098e8d75222c"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "785",
-    "sha": "a00d390affadb582"
+    "v": "787",
+    "sha": "b1218a9ad9e1b790"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3727,6 +3727,10 @@
     "v": "5",
     "sha": "c83ef4b6c2ac3d17"
   },
+  "assets/sky/sample.js": {
+    "v": "5",
+    "sha": "219cbd810adb01dc"
+  },
   "assets/sky/sheet.css": {
     "v": "26",
     "sha": "de45ee1450a7da91"
@@ -3748,8 +3752,8 @@
     "sha": "7b5edd7735f50156"
   },
   "assets/sold-insights.js": {
-    "v": "29",
-    "sha": "2459262f4f4f70b0"
+    "v": "31",
+    "sha": "5492edb70c30274d"
   },
   "assets/staff-perms-till.js": {
     "v": "22",

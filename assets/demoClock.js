@@ -272,7 +272,7 @@
     getSimState,
     getDaySales, getSales, ledger,
     /* la carte d'un commerce de la démo, vendue ou non */
-    card: (shop) => (CARD[shop] && simulationAllowed() ? Object.values(CARD[shop]).flat().map((x) => ({ name: x[LANGS[demoLang()]], category: x[6][LANGS[demoLang()]] })) : []),
+    card: (shop) => (CARD[shop] && simulationAllowed() ? Object.values(CARD[shop]).flat().map((x) => ({ name: x[LANGS[demoLang()]], category: x[6][LANGS[demoLang()]], all: x.slice(0, 3), under: x[6], price: x[3], photo: x[4] ? 'assets/' + x[4] + '.webp' : '' })) : []),
     subscribe,
     isActive: () => started,
     HOURS,

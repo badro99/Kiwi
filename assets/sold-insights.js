@@ -15,8 +15,8 @@
   };
   function L(fr, en, ar) { var l = lang(); return l === 'en' ? en : l === 'ar' ? ar : fr; }
   /* English / Arabic counted nouns (French stays inline where it was). */
-  function enItems(n) { return n + (n === 1 ? ' item' : ' items'); }
-  function arItems(n, nom) { return n === 1 ? 'قطعة واحدة' : n === 2 ? (nom ? 'قطعتان' : 'قطعتين') : n + (n >= 3 && n <= 10 ? ' قطع' : ' قطعة'); }
+  function enItems(n) { return fmt(n) + (n === 1 ? ' item' : ' items'); }
+  function arItems(n, nom) { return n === 1 ? 'قطعة واحدة' : n === 2 ? (nom ? 'قطعتان' : 'قطعتين') : fmt(n) + (n >= 3 && n <= 10 ? ' قطع' : ' قطعة'); }
   function enDays(n) { return n + (n === 1 ? ' day' : ' days'); }
   function arDays(n) { return n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : n + (n >= 3 && n <= 10 ? ' أيام' : ' يومًا'); }
 
@@ -244,7 +244,11 @@
       if (seen[key]) return false; seen[key] = 1; return true;
     });
     var sales = all.filter(function (s) { return s.ts >= from && s.ts < to; });
-    var previous = all.filter(function (s) { return s.ts >= previousFrom && s.ts < from; });
+    /* Une période en cours se compare à la précédente arrêtée au même point :
+       à 15 h, la moitié d'une journée face à tout hier annonçait une baisse
+       pour chaque produit. Une période finie se compare entière. */
+    var now = Date.now(), until = now < to ? Math.min(from, previousFrom + Math.max(0, now - from)) : from;
+    var previous = all.filter(function (s) { return s.ts >= previousFrom && s.ts < until; });
     var products = {}, categories = {}, pairs = {}, revenue = 0, units = 0;
     function addLine(line, ts, target) {
       var k = line.name.toLocaleLowerCase('fr');
@@ -322,32 +326,38 @@
       : '<div class="ksold-date-fields"><label>'+L('Du','From','من')+'<input type="date" max="'+max+'" value="'+esc(p.from)+'" data-ksold-from></label><label>'+L('Au','To','إلى')+'<input type="date" max="'+max+'" value="'+esc(p.to)+'" data-ksold-to></label></div>';
     return '<div class="ksold-picker"><div class="ksold-picker-box"><div class="ksold-modes"><button type="button" class="'+(p.mode==='day'?'on':'')+'" data-ksold-mode="day">'+L('Jour exact','Exact day','يوم محدد')+'</button><button type="button" class="'+(p.mode==='range'?'on':'')+'" data-ksold-mode="range">'+L('Période','Period','الفترة')+'</button></div>'+fields+'<div class="ksold-picker-actions"><span class="ksold-date-error">'+esc(p.error||'')+'</span><button type="button" data-ksold-cancel>'+L('Annuler','Cancel','إلغاء')+'</button><button type="button" data-ksold-apply>'+L('Appliquer','Apply','تطبيق')+'</button></div></div></div>';
   }
+  /* « à la même heure » pour la journée en cours, « que la veille » pour un jour choisi. */
+  function against(a) {
+    if (a.days > 1) return L('par rapport aux ' + a.days + ' jours précédents', 'compared with the previous ' + enDays(a.days), 'مقارنة بالفترة السابقة (' + arDays(a.days) + ')');
+    return a.custom ? L('par rapport à la veille', 'compared with the day before', 'مقارنة باليوم السابق') : L('par rapport à hier à la même heure', 'compared with yesterday at this time', 'مقارنة بالأمس في نفس الساعة');
+  }
+  function frItems(n) { return fmt(n) + ' pièce' + (n >= 2 ? 's' : ''); }
   function recommendations(a) {
     var out = [];
     if (a.pairs[0] && a.pairs[0].count >= 2) {
       var pr = a.pairs[0];
       out.push({ title: L('Bundle suggéré', 'Suggested bundle', 'حزمة مقترحة'), text: L(
-        pr.a + ' + ' + pr.b + ' ont été achetés ensemble ' + pr.count + ' fois. Testez une offre groupée sans remiser avant d’avoir mesuré son effet.',
-        pr.a + ' + ' + pr.b + ' were bought together ' + pr.count + ' times. Test a bundle offer without discounting before you have measured its effect.',
-        'تم شراء ' + pr.a + ' + ' + pr.b + ' معًا ' + pr.count + ' مرات. جرّب عرضًا مجمّعًا دون تخفيض قبل قياس أثره.') });
+        pr.a + ' + ' + pr.b + ' ont été achetés ensemble ' + fmt(pr.count) + ' fois. Testez une offre groupée sans remiser avant d’avoir mesuré son effet.',
+        pr.a + ' + ' + pr.b + ' were bought together ' + fmt(pr.count) + ' times. Test a bundle offer without discounting before you have measured its effect.',
+        'تم شراء ' + pr.a + ' + ' + pr.b + ' معًا ' + fmt(pr.count) + ' مرات. جرّب عرضًا مجمّعًا دون تخفيض قبل قياس أثره.') });
     }
     if (a.products[0]) {
       var top = a.products[0];
       out.push({ title: L('Produit moteur', 'Top seller', 'المنتج الأبرز'), text: L(
-        top.name + ' mène la période avec ' + top.qty + ' pièce' + (top.qty>1?'s':'') + '. Placez les compléments les plus associés à proximité.',
+        top.name + ' mène la période avec ' + frItems(top.qty) + '. Placez les compléments les plus associés à proximité.',
         top.name + ' leads the period with ' + enItems(top.qty) + '. Place the products most often bought with it nearby.',
         top.name + ' يتصدّر الفترة بـ ' + arItems(top.qty) + '. ضع المنتجات المكمّلة الأكثر ارتباطًا به بالقرب منه.') });
     }
     var restock = a.products.filter(function(p){return Number.isFinite(p.stock) && p.stock <= Math.max(2,p.qty);})[0];
     if (restock) out.push({ title: L('Réassort à anticiper', 'Restock soon', 'تجديد المخزون قريبًا'), text: L(
-      restock.name + ' a vendu ' + restock.qty + ' pièce(s) sur la période et il en reste ' + restock.stock + '. Vérifiez le prochain arrivage avant une rupture.',
+      restock.name + ' a vendu ' + frItems(restock.qty) + ' sur la période et il en reste ' + restock.stock + '. Vérifiez le prochain arrivage avant une rupture.',
       restock.name + ' sold ' + enItems(restock.qty) + ' in the period and ' + restock.stock + ' left. Check the next delivery before you run out.',
       'تم بيع ' + arItems(restock.qty) + ' من ' + restock.name + ' خلال الفترة ويتبقى منه ' + restock.stock + '. تحقّق من موعد التوريد القادم قبل نفاد المخزون.') });
     var down = a.products.filter(function(p){return p.previousQty >= 2 && p.qty < p.previousQty;}).sort(function(x,y){return (x.qty-x.previousQty)-(y.qty-y.previousQty);})[0];
     if (down) out.push({ title: L('Sous-performance à regarder', 'Underperformer to watch', 'منتج متراجع يستحق المتابعة'), text: L(
-      down.name + ' passe de ' + down.previousQty + ' à ' + down.qty + ' pièce(s) par rapport aux ' + a.days + ' jours précédents. Vérifiez exposition, taille disponible et prix avant toute promotion.',
-      down.name + ' fell from ' + down.previousQty + ' to ' + enItems(down.qty) + ' compared with the previous ' + enDays(a.days) + '. Check display, available sizes and price before any promotion.',
-      'انخفضت مبيعات ' + down.name + ' من ' + down.previousQty + ' إلى ' + arItems(down.qty) + ' مقارنة بالفترة السابقة (' + arDays(a.days) + '). تحقّق من العرض والمقاس المتوفر والسعر قبل أي عرض ترويجي.') });
+      down.name + ' passe de ' + fmt(down.previousQty) + ' à ' + frItems(down.qty) + ' ' + against(a) + '. Vérifiez exposition, taille disponible et prix avant toute promotion.',
+      down.name + ' fell from ' + fmt(down.previousQty) + ' to ' + enItems(down.qty) + ' ' + against(a) + '. Check display, available sizes and price before any promotion.',
+      'انخفضت مبيعات ' + down.name + ' من ' + fmt(down.previousQty) + ' إلى ' + arItems(down.qty) + ' ' + against(a) + '. تحقّق من العرض والمقاس المتوفر والسعر قبل أي عرض ترويجي.') });
     if (!out.length) out.push({ title: L('Analyse en apprentissage', 'Analysis still learning', 'التحليل قيد التعلّم'), text: L(
       'Il faut au moins deux paniers avec plusieurs produits pour recommander un bundle fiable. Les ventes déjà enregistrées restent visibles ci-dessous.',
       'At least two baskets with several products are needed to recommend a reliable bundle. Sales already recorded remain visible below.',
@@ -515,7 +525,7 @@
     var total = m.till + m.courier; if (total <= 0) return '';
     var mad = function (c) { return fmt(c / 100); };
     var n = m.counter, d = m.pending;
-    var tillNote = n ? L(n + ' vente' + (n > 1 ? 's' : '') + ' payée' + (n > 1 ? 's' : '') + ' au comptoir', n + (n > 1 ? ' sales' : ' sale') + ' paid at the counter', 'عدد البيوع المدفوعة في المحل: ' + n) : '';
+    var tillNote = n ? L(fmt(n) + ' vente' + (n > 1 ? 's' : '') + ' payée' + (n > 1 ? 's' : '') + ' au comptoir', fmt(n) + (n > 1 ? ' sales' : ' sale') + ' paid at the counter', 'عدد البيوع المدفوعة في المحل: ' + fmt(n)) : '';
     var courierNote = d
       ? L(d + ' livraison' + (d > 1 ? 's' : '') + ' pas encore payée' + (d > 1 ? 's' : ''), d + (d > 1 ? ' deliveries' : ' delivery') + ' not paid yet', 'طلبات توصيل لم تُدفع بعد: ' + d)
       : L('Toutes les livraisons sont payées.', 'All deliveries are paid.', 'كل طلبات التوصيل مدفوعة.');
@@ -556,7 +566,7 @@
         + '<table class="kpg-rows ksp-table"><thead><tr>' + th(L('Ticket', 'Receipt', 'الإيصال')) + th(L('Date', 'Date', 'التاريخ')) + th(L('Détail', 'Detail', 'التفاصيل')) + th(L('Montant', 'Amount', 'المبلغ'), 1) + '</tr></thead><tbody>' + items.slice(0, HIST_MAX).map(row).join('') + '</tbody></table>'
         + (more > 0 ? '<p class="ksp-more">' + esc(L('+ ' + more + ' autre' + (more > 1 ? 's' : '') + ' ticket' + (more > 1 ? 's' : ''), '+ ' + more + ' more receipt' + (more > 1 ? 's' : ''), 'إيصالات أخرى: ' + more)) + '</p>' : '') + '</section>';
     };
-    var cnt = function (n) { return L(n + ' ticket' + (n > 1 ? 's' : ''), n + (n > 1 ? ' receipts' : ' receipt'), 'الإيصالات: ' + n); };
+    var cnt = function (n) { return L(fmt(n) + ' ticket' + (n > 1 ? 's' : ''), fmt(n) + (n > 1 ? ' receipts' : ' receipt'), 'الإيصالات: ' + fmt(n)); };
     var tillItems = list.filter(function (r) { return r.kind === 'till' || r.kind === 'brought'; });
     var courierItems = list.filter(function (r) { return r.kind === 'courier'; });
     var creditItems = list.filter(function (r) { return r.kind === 'credit'; });
@@ -568,7 +578,7 @@
     var dateFmt = function (ts, o) { return new Date(ts).toLocaleDateString(locale(), o); };
     var th = function (t, k) { return '<th' + (k ? ' class="k"' : '') + '>' + t + '</th>'; };
     var lb = { pr: L('Produit', 'Product', 'المنتج'), cat: L('Catégorie', 'Category', 'الفئة'), qty: L('Quantité', 'Quantity', 'الكمية'), rev: L('Chiffre', 'Revenue', 'الإيراد'), last: L('Dernière vente', 'Last sale', 'آخر بيع'), st: L('En stock', 'In stock', 'في المخزون'), pcs: L('Pièces', 'Items', 'القطع'), ass: L('Association', 'Pairing', 'الارتباط'), tm: L('Fois', 'Times', 'المرات') };
-    var qtyTxt = function (q) { return L(q + ' pce' + (q > 1 ? 's' : ''), enItems(q), arItems(q, true)); };
+    var qtyTxt = function (q) { return L(fmt(q) + ' pce' + (q > 1 ? 's' : ''), enItems(q), arItems(q, true)); };
     var products = '<section class="kpg-card"><header class="kpg-card-head"><h2>' + L('Produits', 'Products', 'المنتجات') + '</h2><span>' + L('Quantité, chiffre et dernière vente', 'Quantity, revenue and last sale', 'الكمية والإيراد وآخر بيع') + '</span></header>'
       + '<table class="kpg-rows ksp-table"><thead><tr>' + th(lb.pr) + th(lb.cat) + th(lb.qty) + th(lb.last) + th(lb.st) + th(lb.rev, 1) + '</tr></thead><tbody>'
       + a.products.slice(0, 20).map(function (p) {
@@ -601,9 +611,9 @@
     return products + recs + cats + pairs + hist;
   }
   function dashShell(a, loading) {
-    var figs = '<div class="kx-kpi-strip cols-3" data-zone="figures"><div class="kx-kpi"><div class="l">' + L('Pièces vendues', 'Items sold', 'القطع المباعة') + '</div><div class="v">' + a.units + '</div></div>'
+    var figs = '<div class="kx-kpi-strip cols-3" data-zone="figures"><div class="kx-kpi"><div class="l">' + L('Pièces vendues', 'Items sold', 'القطع المباعة') + '</div><div class="v">' + fmt(a.units) + '</div></div>'
       + '<div class="kx-kpi"><div class="l">' + L('Produits actifs', 'Active products', 'المنتجات النشطة') + '</div><div class="v">' + a.products.length + '</div></div>'
-      + '<div class="kx-kpi"><div class="l">' + L('Tickets analysés', 'Receipts analysed', 'الإيصالات المحلَّلة') + '</div><div class="v">' + a.tickets + '</div></div></div>';
+      + '<div class="kx-kpi"><div class="l">' + L('Tickets analysés', 'Receipts analysed', 'الإيصالات المحلَّلة') + '</div><div class="v">' + fmt(a.tickets) + '</div></div></div>';
     var tools = '<div class="kpg-toolbar" data-zone="toolbar"><div class="ksp-lens ksp-toolbar-lens" data-kpg-lens role="group" aria-label="' + esc(L('Période analysée', 'Period analysed', 'الفترة المحلَّلة')) + '">' + dashDays(a) + '</div></div>' + dashPicker();
     var content = a.sales.length ? dashMoney(a) + dashBody(a) : emptyState(a);
     return tools + figs + '<div data-zone="content">' + content + '</div>';
@@ -637,9 +647,14 @@
       .catch(function(){}).finally(function(){tillLoading=false;renderTillNoFetch(panel);});
   }
   function renderTillNoFetch(panel){ if(!panel)return;panel.innerHTML=shell(analyze(localTill().concat(tillSales),tillRange || tillDays),false,tillLoading);wire(panel,true); }
-  function dashboardSales() { try { return (window.KiwiSales && KiwiSales.list && KiwiSales.list()) || []; } catch (_) { return []; } }
+  /* La boutique d'exemple (assets/sky/sample.js) : ses ventes sont les mêmes tickets que l'accueil et les commandes. */
+  var sample = null;
+  function dashboardSales(period) {
+    var b = sample && bounds(period), rows = b && sample(b.previousFrom, b.to); if (rows) return rows;
+    try { return (window.KiwiSales && KiwiSales.list && KiwiSales.list()) || []; } catch (_) { return []; }
+  }
   function renderDashboard() {
-    dashStyle(); var a = analyze(dashboardSales(), (!dashboardPicked && sharedPeriod()) || dashboardRange || dashboardDays);
+    dashStyle(); var p = (!dashboardPicked && sharedPeriod()) || dashboardRange || dashboardDays, a = analyze(dashboardSales(p), p);
     if (!window.Kiwi || !Kiwi.appPage) return;
     Kiwi.appPage('sold',{title:L('Vendus','Sold','المباع'),subtitle:(function(){var v={};try{v=(window.KiwiVenue&&window.KiwiVenue.getCurrentVenueData&&window.KiwiVenue.getCurrentVenueData())||{};}catch(e){}var shop=v.fullDisplay||v.name||'';var f=L('ventes brutes, les retours ne sont pas déduits','gross sales, returns are not deducted','مبيعات إجمالية، لا تُخصم المرتجعات');return shop?shop+' · '+f:f;})(),body:dashShell(a,false)});
     wire(document, false);
@@ -679,6 +694,6 @@
       if (tillPanel && document.contains(tillPanel) && tillPanel.querySelector('.ksold')) renderTillNoFetch(tillPanel);
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   } catch (_) {}
-  window.KiwiSoldInsights = { analyze: analyze, renderTill: renderTill, renderDashboard: renderDashboard };
+  window.KiwiSoldInsights = { analyze: analyze, renderTill: renderTill, renderDashboard: renderDashboard, sampleFrom: function (f) { sample = f; } };
   window.addEventListener('load',function(){ installDashboard(); if(window.KiwiVenue&&KiwiVenue.subscribe)KiwiVenue.subscribe(installDashboard); if(window.KiwiSales&&KiwiSales.subscribe)KiwiSales.subscribe(function(){if(window.Kiwi&&Kiwi.activePage==='sold'&&document.querySelector('.ksold, .ksp-lens')&&!document.querySelector('[data-bq-panel="vendus"].is-on'))renderDashboard();}); });
 })();
