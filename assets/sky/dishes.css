@@ -45,3 +45,4 @@
 .ds-r>.in{padding:6px 16px 20px}.ds-r .s,.ds-in .s{font-size:21px}.ds-r .g,.ds-in .g{gap:24px;margin-top:20px}.ds-try{padding:20px 16px 18px}.ds-r dl,.ds-in dl{flex-wrap:nowrap;justify-content:space-between;gap:10px;margin:14px 0 26px}.ds-r dl>div,.ds-in dl>div{padding-inline-start:18px}.ds-r dd,.ds-in dd{font-size:18px}.ds-r .w,.ds-in .w{flex-basis:100%}.ds-w{gap:6px}.ds-pop>.pp-in>header{gap:14px}.ds-pop>.pp-in>header img,.ds-pop>.pp-in>header u{width:70px;height:70px}.ds-pop h2{font-size:26px}
 .ds-s .lv-rows.bars .lv-n{min-width:104px}.ds-s .lv-rows.bars .lv-bar{width:26%}.ds-m,.ds-m.n3,.ds-m.n2{grid-template-columns:minmax(0,1fr);gap:30px}.ds-end{padding:22px;border-radius:28px}}
 @media(prefers-reduced-motion:reduce){.ds-bar i,.ds-r>.f>svg{transition:none}}
+.sk-own[data-own=finance] .lv-one>.ns-l{margin-top:22px}

@@ -414,7 +414,7 @@ function hubBox(env) {
   const handlers = {}, pages = [], styles = [];
   const window = { Kiwi: { handlers, toast() {}, appPage: (key, o) => { pages.push((o.actions || '') + o.body); return o; } }, KiwiI18n: { getLang: () => 'fr' }, addEventListener() {} };
   if (env) window.KiwiEnv = env;
-  const document = { getElementById: () => null, querySelector: () => null, head: { appendChild() {} }, baseURI: 'https://k.invalid/dashboard.html',
+  const document = { getElementById: () => null, querySelector: () => null, addEventListener() {}, head: { appendChild() {} }, baseURI: 'https://k.invalid/dashboard.html',
     createElement: () => { const node = {}; Object.defineProperty(node, 'textContent', { set(v) { styles.push(v); } }); return node; } };
   const box = { window, document, URL, URLSearchParams, setTimeout, console, fetch: async () => { throw new Error('offline'); } };
   vmMod.createContext(box);

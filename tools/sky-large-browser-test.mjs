@@ -10,6 +10,8 @@ import { openShop, sleep } from './shop-world.mjs';
 const ITEMS = 1000, PEOPLE = 5000, shop = await openShop({ type: 'restaurant', name: 'sky-large' });
 const stock = shop.docOf('stock'), base = stock.items; stock.items = Array.from({ length: ITEMS }, (_, i) => ({ ...base[i % base.length], id: 'big' + i, name: `${base[i % base.length].name} ${i}`, currentStock: 1 + i % 9 }));
 shop.db.prepare("UPDATE store_docs SET data = ?, rev = rev + 1, updated_ts = ? WHERE merchant = ? AND feature = 'stock'").run(JSON.stringify(stock), Date.now(), shop.merchant);
+/* sales typed as an amount: the ticket names no dish */
+const sale = shop.db.prepare('INSERT INTO sales (id, merchant, amount, amount_cents, method, label, ref, ts, channel, received_ts) VALUES (?,?,?,?,?,?,?,?,?,?)'); for (let i = 0; i < 12; i++) { const ts = Date.now() - 864e5 - i * 6e5; sale.run('bare' + i, shop.merchant, 60, 6000, 'cash', 'Table 1', 'B' + i, ts, 'dinein', ts); }
 
 await shop.S.run('1 000 articles, 5 000 customers', async (t) => {
   const { page, errors } = await shop.dashboard(t, 'desktop', { lang: 'fr', storage: { kiwiSky: '1' } });
@@ -35,6 +37,8 @@ await shop.S.run('1 000 articles, 5 000 customers', async (t) => {
   t.step('the last of the book is found'); const field = await page.evaluateHandle(() => [...document.querySelectorAll('.sk-own.is[data-own="clients-directory"] input')].find((e) => e.checkVisibility())); await field.click(); await page.keyboard.type('Cliente 0003'); await page.waitForFunction(() => { const L = [...document.querySelectorAll('.sk-own.is[data-own="clients-directory"] .lv-tr0')]; return L.length === 1 && /Cliente 0003/.test(L[0].innerText); }, { timeout: 8000 });
 
   t.step('asked for from the search, someone far down the book opens'); await go('stock'); await on('stock'); await page.evaluate(() => window.KiwiSkyTrip.open('clients-directory', { id: 'x7', q: 'Cliente 0007' })); await page.waitForFunction(() => { const p = document.querySelector('.pp'); return p && /Cliente 0007/.test(p.innerText); }, { timeout: 15000 });
+  t.step('sales whose tickets name no dish are never called « nothing sold »'); await go('finance'); await on('finance'); const menu = await text('finance'); assert.match(menu, /Vos tickets ne disent pas quels plats/); assert.doesNotMatch(menu, /Rien de vendu/);
+  await page.evaluate(() => { const B = window.KiwiSkyBooks; B.tickets = () => []; window.KiwiSkyLive.now(); }); await page.waitForFunction(() => /Rien de vendu/.test(document.querySelector('.sk-own.is[data-own="finance"]').innerText), { timeout: 8000 });
   assert.deepEqual(errors, []);
 });
 await shop.S.finish();

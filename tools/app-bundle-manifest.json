@@ -42,6 +42,11 @@
     "assets/caisse-kitchen/": "déjà joint dans assets/caisse-kitchen.js",
     "assets/hotel-core/": "déjà joint dans assets/hotel.js",
     "assets/clients-store/": "déjà joint dans assets/clients-store.js",
-    "assets/simple-food-cost/": "déjà joint dans assets/simple-food-cost.js"
+    "assets/simple-food-cost/": "déjà joint dans assets/simple-food-cost.js",
+    "assets/caisse-pairing/": "déjà joint dans assets/caisse-pairing.js",
+    "assets/pages/tables-page/": "déjà joint dans assets/pages/tables.js",
+    "assets/pages/tables-operations/": "déjà joint dans assets/pages/tables-operations.js",
+    "assets/kiwi-ai/ui/": "déjà joint dans assets/kiwi-ai/kiwi-ai.js",
+    "assets/kiwi-ai/files/": "déjà joint dans assets/kiwi-ai/kiwi-ai-files.js"
   }
 }
