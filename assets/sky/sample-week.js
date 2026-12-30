@@ -1,0 +1,87 @@
+/* Kiwi · the sample shops have a week behind them and one ahead.
+ *
+ * The café's team is on the planning and has worked its shifts, its suppliers have been paid, its rent is known and
+ * tonight's tables are booked: what these pages say agrees with what the tickets sell (the purchases of a week are what
+ * its dishes cost, sample.js). Written through each page's own store, then left alone: a line someone adds, moves or
+ * erases stays as they left it until the next day. Local sample only, never in a real shop. */
+(() => {
+  'use strict';
+  const root = document.documentElement; if (!root.classList.contains('kiwi-local-demo')) return;
+  const SHOP = 'cafeAtlas', KEY = 'kiwiSkySampleWeek', DAY = 864e5, W = window, store = () => W.KiwiStore, shop = () => W.KiwiVenue && W.KiwiVenue.getVenue(), here = () => store() && shop() && !W.KiwiEnv.isReal();
+  const n = () => ({ en: 1, ar: 2 })[root.lang] || 0, iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  /* the working day starts at five */
+  const today = () => { const d = new Date(Date.now() - 5 * 36e5); d.setHours(12, 0, 0, 0); return d; }, plus = (d, k) => { const x = new Date(d); x.setDate(x.getDate() + k); return x; }, at = (d, h) => { const x = new Date(d); x.setHours(Math.floor(h), Math.round(h % 1 * 60), 0, 0); return +x; },
+    /* the same hour on the clock of the shop, wherever this screen is */ shopAt = (d, h) => { const t = at(d, h), H = W.KiwiHours, w = H && H.wall ? +H.wall(t) : t; return t - (w - t); };
+  /* the same day always gives the same figure */
+  const roll = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
+  const mine = (x) => String(x.id).startsWith('smp-'), theirs = (L) => (Array.isArray(L) ? L : []).filter((x) => !mine(x));
+
+  /* ── the team: early, middle or late, and one day of rest each ── */
+  const TURNS = [['09:00', '16:00'], ['10:00', '17:00'], ['17:00', '00:00'], ['11:00', '18:00'], ['08:00', '15:00'], ['17:00', '00:00'], ['16:00', '23:00'], ['07:00', '14:00']], hour = (t) => +t.slice(0, 2) + t.slice(3) / 60;
+  /* asked each time a team is first met: assets/team/member-state.js */
+  function team(R, key) {
+    const P = W.KiwiPlanningCore, M = R.byVenue[key]; if (!P || !M || !M.length || !here()) return;
+    const now = today(), monday = plus(now, -((now.getDay() + 6) % 7)), S = R.shiftsByVenue[key] = {}, H = R.hoursByVenue[key] = {}, clock = (Date.now() - at(now, 0)) / 36e5;
+    M.forEach((m) => { if (m.endDate && m.endDate < iso(plus(now, 60))) m.endDate = iso(plus(now, 150)); });
+    M.forEach((m, i) => { const t = TURNS[i % TURNS.length], long = (hour(t[1]) || 24) - hour(t[0]); S[m.id] = {}; H[m.id] = {};
+      for (let k = -35; k < 14; k++) { const d = plus(monday, k), day = iso(d), off = (d.getDay() + 6) % 7 === [0, 1, 2, 3, 1, 0, 2, 3][i % 8]; S[m.id][day] = off ? { off: true } : { start: t[0], end: t[1] };
+        if (d <= now) H[m.id][day] = off ? 0 : day === iso(now) ? Math.max(0, Math.min(long, Math.round((clock - hour(t[0])) * 2) / 2)) : long + [0, 0, 0, .5, -.5][Math.floor(roll(day + i) * 5)]; } });
+    const week = [0, 1, 2, 3, 4, 5, 6].map((k) => iso(plus(monday, k))); try { const r = P.publish(R.planningByVenue[key] || P.blank(), S, week, M, new Date(+at(plus(monday, -4), 18)).toISOString()); if (r && r.planning && r.ok !== false) R.planningByVenue[key] = r.planning; } catch (_) { /* stays a draft */ }
+  }
+
+  /* ── what the café buys: who comes on which day (0 is Sunday), what it costs, how it is paid ── */
+  const BUYS = [['Boucherie Errazi', 'meat', [2, 5], 8600, 'transfer', 0, '09h', 'mardi · vendredi'], ['Volailles Atlas', 'meat', [1, 4], 3400, 'cheque', 0, '08h', 'lundi · jeudi'], ['Marché Central Port', 'supplier', [2, 5], 2300, 'cash', 0, '06h', 'mardi · vendredi'], ['Marché de gros Inezgane', 'produce', [1, 3, 5], 2750, 'cash', 0, '06h', 'lundi · mercredi · vendredi'], ['Fruits Premium', 'produce', [2, 5], 1350, 'transfer', 0, '11h', 'mardi · vendredi'], ['Métro Casablanca', 'grocery', [4], 5920, 'card', 20, '14h', 'jeudi · 14h'], ['Centrale Danone', 'grocery', [1, 4], 1980, 'transfer', 20, '07h', 'lundi · jeudi'], ['Avicole Atlas', 'grocery', [1, 4], 960, 'cheque', 0, '08h', 'lundi · jeudi'], ['Minoterie Lazaar', 'grocery', [4], 1480, 'transfer', 0, '10h', 'hebdomadaire'], ['Huileries Sefrioui', 'grocery', [2], 1240, 'transfer', 10, '15h', 'hebdomadaire'], ['Bakery El Ouafy', 'grocery', [1, 3, 5], 430, 'cash', 0, '07h', 'lundi · mercredi · vendredi'], ['NABC', 'drinks', [5], 4180, 'cheque', 20, '13h', 'hebdomadaire'], ['Sidi Ali Distributeur', 'drinks', [3, 6], 830, 'transfer', 20, '11h', 'bi-hebdomadaire'], ['Atlas Hygiène', 'hygiene', [5], 640, 'card', 20], ['Emballages du Maarif', 'packaging', [1], 720, 'card', 20]];
+  const bare = (t) => String(t).toLowerCase().replace(/[^\p{L}]/gu, ''), from = (name) => BUYS.find((b) => bare(name).startsWith(bare(b[0]))), bought = () => ((store().get('expenses', SHOP) || {}).list || []).filter((x) => mine(x) && (from(x.supplier) || [])[6]);
+  function expenses() {
+    const now = today(), first = new Date(now.getFullYear(), now.getMonth() - 1, 1, 12), L = []; for (let d = first; d <= now; d = plus(d, 1)) BUYS.forEach(([supplier, category, on, sum, method, vat], i) => { if (!on.includes(d.getDay()) || (iso(d) === iso(now) && Date.now() < at(now, 9))) return; const day = iso(d), cents = Math.round(sum * (.9 + roll(day + supplier) * .2) / 5) * 500; L.push({ id: `smp-${day}-${i}`, date: day, amountCents: cents, category, method, supplier, note: '', vatCents: Math.round(cents * vat / (100 + vat)), source: 'manual', createdAt: at(d, 8.5 + i / 4), updatedAt: at(d, 8.5 + i / 4) }); });
+    const doc = store().get('expenses', SHOP) || {}; store().set('expenses', SHOP, { ...doc, list: [...theirs(doc.list), ...L] });
+  }
+  /* what comes back every month: named by its family, in the language on screen */
+  const RENT = { rent: 55000, utilities: 19500, telecom: 900, insurance: 3200, accounting: 3500, financing: 24000, software: 399, maintenance: 2500, marketing: 4000 };
+  function charges() {
+    const doc = store().get('charges', SHOP) || {}, from = iso(plus(today(), -400)).slice(0, 7), when = Date.now(); if ((doc.lines || []).some((l) => !mine(l))) return;
+    store().set('charges', SHOP, { v: 1, packaging: { channels: {}, items: {} }, ...doc, lines: Object.keys(RENT).map((cat) => ({ id: 'smp-' + cat, label: '', cat, freq: 'month', versions: [{ from, amount: RENT[cat] }], until: null, updatedAt: when })), social: { rate: 21.09 }, commissions: { methods: { card: 1.5, wallet: 1 }, channels: { delivery: 25 }, fees: {} }, updatedAt: when });
+  }
+  function hours() { const H = W.KiwiHours; if (!H || H.isConfigured(SHOP)) return; const w = H.blank(); Object.keys(w.week).forEach((d) => { w.week[d] = { open: true, periods: [{ from: '07:00', to: '01:00' }] }; }); H.set(w, SHOP); }
+
+  /* ── the storeroom: delivered this week, and it uses what the dishes sold have used ── */
+  let k = 0, sold = 0; const DATED = Date.UTC(2026, 4, 15);
+  function pantry() {
+    const V = W.KiwiVenue, L = V.getInventory(SHOP); if (k || !L || !L.length || !W.KiwiHomeChannels) return; const now = Date.now(); let spent = 0; W.KiwiHomeChannels.rows(now - 7 * DAY, now).forEach((t) => { sold += t.amount || 0; t.lines.forEach((l) => { spent += l.cost || 0; }); });
+    const used = L.reduce((q, x) => q + (+x.theoreticalUsage || 0) * (+x.costPerUnit || 0), 0), since = iso(plus(today(), -30)); k = used > 0 && spent > 0 ? spent / used : 1;
+    L.forEach((x) => { const whole = !/^(kg|l|g)$/i.test(x.unit), d = Date.parse(x.lastDelivery + 'T00:00:00Z'); ['currentStock', 'parLevel', 'reorderLevel', 'usageThisWeek', 'theoreticalUsage'].forEach((f) => { if (x[f]) x[f] = whole ? Math.max(1, Math.round(x[f] * k)) : Math.round(x[f] * k * 10) / 10; }); if (d) x.lastDelivery = iso(plus(today(), -Math.max(1, Math.round((DATED - d) / DAY)))); });
+    V.getSuppliers().forEach((x) => { const b = from(x.name); if (!b) return; x.avgInvoice = b[3]; x.deliverySchedule = b[7]; x.monthlySpend = Math.round(bought().filter((e) => e.supplier === b[0] && e.date > since).reduce((q, e) => q + e.amountCents, 0) / 100); });
+  }
+  /* what the storeroom's page asks for: who comes that day, who came, what is on order, and a sentence whose weights follow */
+  const swell = (t, f) => t.replace(/(\d+(?:[.,]\d+)?)(?=\s*(?:kg|bottes|MAD|كغ|درهم))/g, (q) => { const v = +q.replace(',', '.') * f; return /[.,]/.test(q) ? v.toFixed(1).replace('.', q.includes(',') ? ',' : '.') : String(Math.round(v)); });
+  const LENT = {
+    day: (dow) => BUYS.filter((b) => b[6] && b[2].includes(dow)).sort((a, b) => (a[6] < b[6] ? -1 : 1)).map((b) => ({ name: b[0], time: b[6], cost: b[3] })),
+    past: () => bought().slice(-9).reverse().map((x) => ({ date: x.date, sup: x.supplier, total: x.amountCents / 100 })),
+    orders: (L) => L.map((o) => { const b = from(o.sup); return b ? { ...o, total: b[3], items: swell(o.items, b[3] / o.total) } : o; }),
+    tell: (t) => swell(t, k || 1), get week() { return sold; },
+    due: () => { let q = 0; for (let d = today(), i = 0; i < 7; i++, d = plus(d, 1)) if (i) q += LENT.day(d.getDay()).reduce((s, x) => s + x.cost, 0); return q; }, month: () => bought().filter((x) => x.date.slice(0, 7) === iso(today()).slice(0, 7)).length,
+  };
+
+  /* ── the tables: the week that has passed, today, and the ten days to come ── */
+  const MEALS = [['Déjeuner', 'Lunch', 'الغداء'], ['Dîner', 'Dinner', 'العشاء']], TABLE = ['Table', 'Table', 'طاولة'], SEATS = [2, 2, 2, 2, 4, 4, 4, 4, 6, 6, 8, 8], GUESTS = ['Salma Idrissi', 'Yassine Benjelloun', 'Claire Moreau', 'Omar Tazi', 'Imane Chraibi', 'James Carter', 'Nadia El Fassi', 'Hicham Berrada', 'Laila Bennis', 'Sofia Rossi', 'Anas Kabbaj', 'Reda Lahlou', 'Kenza Mernissi', 'Marta Gómez', 'Othmane Guessous', 'Zineb Ouali'];
+  function tables() {
+    const now = today(), B = [], doc = store().get('reservations', SHOP) || {}, when = Date.now(); let g = 0;
+    for (let k = -7; k <= 10; k++) { const d = plus(now, k), day = iso(d), busy = [5, 6].includes(d.getDay()), used = new Set(); [[12.5, 0], [13, 0], [13.5, 0], [19.5, 1], [20, 1], [20.5, 1], [21, 1], [21.5, 1]].forEach(([h, meal], i) => {
+      const luck = roll(day + i), who = GUESTS[(g += 1 + Math.floor(luck * 3)) % GUESTS.length]; if (luck > (busy ? .92 : k > 3 ? .42 : .74)) return; const size = 2 + Math.floor(roll(who + day) * 5), free = SEATS.findIndex((s, t) => s >= size && !used.has(meal + '-' + t)); if (free < 0) return; used.add(meal + '-' + free); const start = shopAt(d, h), end = start + (meal ? 120 : 90) * 6e4;
+      const status = end < when ? (luck < .05 ? 'no_show' : 'completed') : start < when ? 'checked_in' : k > 0 && luck < .035 ? 'requested' : 'confirmed'; B.push({ id: `smp-${day}-${i}`, code: '', customer: { name: who, phone: '', email: '' }, serviceId: 'smp-meal-' + meal, resourceId: 'smp-table-' + (free + 1), startAt: start, endAt: end, partySize: size, status, source: luck < .4 ? 'public' : 'staff', note: '', createdAt: start - (1 + Math.floor(luck * 4)) * DAY, updatedAt: start - DAY }); }); }
+    store().set('reservations', SHOP, { ...doc, settings: { published: true, confirmation: 'instant', updatedAt: 1, ...(doc.settings || {}) }, services: [...theirs(doc.services), ...MEALS.map((m, i) => ({ id: 'smp-meal-' + i, name: m[n()], duration: i ? 120 : 90, price: 0, deposit: 0, capacity: 1, resourceIds: SEATS.map((_, t) => 'smp-table-' + (t + 1)), active: true, updatedAt: 1 }))], resources: [...theirs(doc.resources), ...SEATS.map((s, t) => ({ id: 'smp-table-' + (t + 1), name: `${TABLE[n()]} ${t + 1}`, kind: 'table', capacity: s, active: true, week: null, updatedAt: 1 }))], bookings: [...theirs(doc.bookings), ...B] });
+  }
+  /* The meals and the tables follow the language on screen, unless someone has renamed them. */
+  function follow() {
+    if (!here() || shop() !== SHOP) return; const doc = store().get('reservations', SHOP); if (!doc || !doc.services) return; let moved = false; const turn = (x, all) => { if (all.includes(x.name) && x.name !== all[n()]) { x.name = all[n()]; moved = true; } };
+    doc.services.forEach((x) => { const m = MEALS.find((w) => w.includes(x.name)); if (m) turn(x, m); }); doc.resources.forEach((x) => { const k = /\d+$/.exec(x.name); if (k) turn(x, TABLE.map((w) => `${w} ${k[0]}`)); }); if (moved) store().set('reservations', SHOP, doc);
+  }
+
+  const go = () => {
+    if (!here()) return; if (W.KiwiTeam && W.KiwiTeam.ready) W.KiwiTeam.ready(); if (shop() !== SHOP) return; pantry(); const day = iso(today()); let last = ''; try { last = localStorage.getItem(KEY); } catch (_) { return; }
+    if (last !== day) { try { localStorage.setItem(KEY, day); } catch (_) { return; } [hours, expenses, charges, tables].forEach((f) => { try { f(); } catch (_) { /* that page stays as it is */ } }); } follow();
+  };
+  addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'team') e.detail.take(team); if (e.detail.page === 'stock' && here() && shop() === SHOP) { pantry(); e.detail.take(LENT); } });
+  if (root.hasAttribute('data-kiwi-later')) document.addEventListener('kiwi:dashboard-owners-ready', go, { once: true }); else go();
+  addEventListener('kiwi:venuechange', () => setTimeout(go)); addEventListener('kiwi:langchange', () => setTimeout(follow));
+})();

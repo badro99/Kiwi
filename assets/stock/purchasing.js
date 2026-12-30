@@ -261,8 +261,8 @@ window.KiwiStockInternal.install('purchasing', (S) => {
     }
     return kit().figures([
       [t('ordStatActive'), '4', ''],
-      [t('ordStatPending'), kit().amount(fmtMad(12458)), ''],
-      [t('ordStatMonth'), '47', ''],
+      [t('ordStatPending'), kit().amount(fmtMad(lent() ? lent().due() : 12458)), ''],
+      [t('ordStatMonth'), lent() ? String(lent().month()) : '47', ''],
     ]) + `<div data-zone="content">
         ${kit().card(t('ordTitle'), '', renderActiveOrders())}
         ${renderSuggestedOrder()}
@@ -300,10 +300,12 @@ window.KiwiStockInternal.install('purchasing', (S) => {
         <thead><tr><th>${esc(t('colSupplier'))}</th><th>${esc(t('ordDate'))}</th><th>${esc(t('colStatus'))}</th><th class="n">${esc(t('mScanTotal'))}</th></tr></thead>
         <tbody>${rows.map((h) => `<tr><td><b>${esc(h.sup)}</b>${h.ref ? `<small>${esc(h.ref)}</small>` : ''}</td><td class="s">${esc(h.date)}</td><td>${kit().badge(h.tone, h.status)}</td><td class="n k">${esc(fmtMad(h.total))}</td></tr>`).join('')}</tbody></table>`);
 
+  /* la démo du café : ses achats sont ceux de ses dépenses (assets/sky/sample-week.js) */
+  const lent = () => { let l = null; if (!stShowReal() && window.dispatchEvent) window.dispatchEvent(new CustomEvent('kiwi:sample', { detail: { page: 'stock', take: (x) => { l = x; } } })); return l; };
   function renderActiveOrders() {
     const orders = [
       {
-        id: '2843', sup: 'Boucherie Errazi', when: `${t('ramTomorrow')} 06h`,
+        id: '2843', sup: 'Boucherie Errazi', when: `${t('ramFriday')} 09h`,
         items: 'Viande hachée 12 kg · Agneau épaule 14 kg · Merguez 4 kg',
         total: 3250, status: 'ok', statusLabel: t('stConfirmed'),
         acts: [['btnDetail', 'stock-ord-detail'], ['btnEditOrd', 'stock-ord-edit'], ['btnCancel', 'stock-ord-cancel']],
@@ -335,22 +337,23 @@ window.KiwiStockInternal.install('purchasing', (S) => {
       },
     ];
     const tones = { ok: 'good', pending: 'warn', rec: 'neutral', urgent: 'bad' };
-    return orders.map(o => orderLine({ ...o, id: t('ramOrder') + o.id, tone: tones[o.status], status: o.statusLabel,
+    return (lent() ? lent().orders(orders) : orders).map(o => orderLine({ ...o, id: t('ramOrder') + o.id, tone: tones[o.status], status: o.statusLabel,
       acts: o.acts.map(a => `<button data-activation=write class="kb sm" type="button" data-action="${a[1]}" data-order-id="${esc(o.id)}">${esc(t(a[0]))}</button>`).join('') })).join('');
   }
 
   function renderHistoryTable() {
-    const hist = [
-      { date: '2026-05-13', sup: 'Boucherie Errazi', total: 3120, status: t('stReceived'), cls: 'ok' },
-      { date: '2026-05-13', sup: 'Centrale Danone', total: 1180, status: t('stReceived'), cls: 'ok' },
-      { date: '2026-05-12', sup: 'Marché de gros Inezgane', total: 1720, status: t('stReceived'), cls: 'ok' },
-      { date: '2026-05-12', sup: 'NABC', total: 2160, status: t('stReceived'), cls: 'ok' },
-      { date: '2026-05-10', sup: 'Métro Casablanca', total: 4480, status: t('stReceived'), cls: 'ok' },
-      { date: '2026-05-09', sup: 'Minoterie Lazaar', total: 480, status: t('stReceived'), cls: 'ok' },
-      { date: '2026-05-08', sup: 'Marché Central · Port', total: 920, status: t('stPartial'), cls: 'warn' },
-      { date: '2026-05-07', sup: 'Huileries Sefrioui', total: 1680, status: t('stReceived'), cls: 'ok' },
-      { date: '2026-05-06', sup: 'Boucherie Errazi', total: 3540, status: t('stReceived'), cls: 'ok' },
-      { date: '2026-05-05', sup: 'Avicole Atlas', total: 480, status: t('stCancelled'), cls: 'bad' },
+    /* la démo : ses dernières livraisons sont celles de la semaine */ const ago = (n) => { const d = new Date(Date.now() - n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const hist = lent() ? lent().past().map((h) => ({ ...h, status: t('stReceived'), cls: 'ok' })) : [
+      { date: ago(1), sup: 'Boucherie Errazi', total: 3120, status: t('stReceived'), cls: 'ok' },
+      { date: ago(1), sup: 'Centrale Danone', total: 1180, status: t('stReceived'), cls: 'ok' },
+      { date: ago(2), sup: 'Marché de gros Inezgane', total: 1720, status: t('stReceived'), cls: 'ok' },
+      { date: ago(2), sup: 'NABC', total: 2160, status: t('stReceived'), cls: 'ok' },
+      { date: ago(4), sup: 'Métro Casablanca', total: 4480, status: t('stReceived'), cls: 'ok' },
+      { date: ago(5), sup: 'Minoterie Lazaar', total: 480, status: t('stReceived'), cls: 'ok' },
+      { date: ago(6), sup: 'Marché Central · Port', total: 920, status: t('stPartial'), cls: 'warn' },
+      { date: ago(7), sup: 'Huileries Sefrioui', total: 1680, status: t('stReceived'), cls: 'ok' },
+      { date: ago(8), sup: 'Boucherie Errazi', total: 3540, status: t('stReceived'), cls: 'ok' },
+      { date: ago(9), sup: 'Avicole Atlas', total: 480, status: t('stCancelled'), cls: 'bad' },
     ];
     const tones = { ok: 'good', warn: 'warn', bad: 'bad' };
     return historyCard(hist.map(h => ({ ...h, date: fmtDateShort(h.date), tone: tones[h.cls] })));

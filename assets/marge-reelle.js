@@ -495,7 +495,12 @@
   }
   /* Le journal de la caisse, comme la tuile Marge le lit (ventes « à la
    * vente », règlements de compte exclus), plus les remboursements. */
-  function money() {
+  /* La démo n'a pas de caisse : assets/sky/sample.js lui prête les tickets de son accueil. */
+  let sample = null;
+  if (root.dispatchEvent) root.dispatchEvent(new CustomEvent('kiwi:sample', { detail: { page: 'marge', take: (f) => { sample = f; } } }));
+  function money(from, to) {
+    const lent = sample && sample(from, to);
+    if (lent) return { list: lent, all: lent };
     const vid = venueId();
     let list = [];
     try { list = window.KiwiSales.list(vid) || []; } catch (_) { list = []; }
@@ -539,7 +544,7 @@
     const b = bounds(range);
     if (!b) return { engine: false };
     const [from, to, rawTo] = b;
-    const { list, all } = money();
+    const { list, all } = money(from, to);
     let L = null;
     try { L = C.ledger(all, { from, to }); } catch (_) { L = null; }
     if (!L) return { engine: false };
@@ -786,7 +791,7 @@
 
   function render() {
     style();
-    const a = model.access({ role: role(), real: real() });
+    const a = model.access({ role: role(), real: real() || !!sample });
     if (a === 'owner-only') { try { window.Kiwi.toast(t('ownerOnly'), { type: 'info' }); } catch (_) {} return null; }
     if (!State.range) {
       let r = '';

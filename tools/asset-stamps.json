@@ -928,8 +928,8 @@
     "sha": "5e164bf93013953b"
   },
   "assets/demoClock.js": {
-    "v": "11",
-    "sha": "d17d64fb477170c9"
+    "v": "12",
+    "sha": "90db6439a51a43aa"
   },
   "assets/depenses.js": {
     "v": "13",
@@ -1052,8 +1052,8 @@
     "sha": "72a7f784f5bff899"
   },
   "assets/expenses/index.js": {
-    "v": "34",
-    "sha": "8bf55e1e9cb963ea"
+    "v": "36",
+    "sha": "2b34b0f11e7a5eaf"
   },
   "assets/expenses/sheet.js": {
     "v": "19",
@@ -1084,8 +1084,8 @@
     "sha": "08f60210aa6e6438"
   },
   "assets/finance.js": {
-    "v": "32",
-    "sha": "50961fc3a32e7657"
+    "v": "33",
+    "sha": "8f93fb469df110c0"
   },
   "assets/find-bar.mjs": {
     "v": "2",
@@ -1860,8 +1860,8 @@
     "sha": "b47a605659750aa2"
   },
   "assets/marge-reelle.js": {
-    "v": "6",
-    "sha": "896fdbc7d8f05e2c"
+    "v": "8",
+    "sha": "383ad059e57f6a4c"
   },
   "assets/margin-steps-view.js": {
     "v": "10",
@@ -2288,12 +2288,12 @@
     "sha": "05ea086287b95af9"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "246",
-    "sha": "b1d9098e8d75222c"
+    "v": "249",
+    "sha": "63c8eaf22e9b19f7"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "787",
-    "sha": "b1218a9ad9e1b790"
+    "v": "793",
+    "sha": "c425cec76255bcec"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3228,8 +3228,8 @@
     "sha": "63905970bd939505"
   },
   "assets/restaurant-menu-workspace.js": {
-    "v": "174",
-    "sha": "4a28dfd1d425e8b1"
+    "v": "176",
+    "sha": "ed4540d92a01d045"
   },
   "assets/restaurant-menu/fiche.js": {
     "v": "5",
@@ -3604,20 +3604,20 @@
     "sha": "3d1bea374ab1b703"
   },
   "assets/sky/home.css": {
-    "v": "18",
-    "sha": "656131f9b2bbab93"
+    "v": "19",
+    "sha": "ea324958e6a6cc30"
   },
   "assets/sky/home.js": {
     "v": "13",
     "sha": "5322f54d7a21cacf"
   },
   "assets/sky/live-draw.js": {
-    "v": "28",
-    "sha": "3285626265b4ddaa"
+    "v": "30",
+    "sha": "77ded78d8985a9a1"
   },
   "assets/sky/live.css": {
-    "v": "15",
-    "sha": "a01d7343648aca0d"
+    "v": "16",
+    "sha": "3df3738218031c2c"
   },
   "assets/sky/live.js": {
     "v": "16",
@@ -3660,8 +3660,8 @@
     "sha": "68a8aac79137d59e"
   },
   "assets/sky/page-money.js": {
-    "v": "6",
-    "sha": "ac52913bc7ac0f3f"
+    "v": "10",
+    "sha": "91d5de4999932c20"
   },
   "assets/sky/page-people.js": {
     "v": "4",
@@ -3684,8 +3684,8 @@
     "sha": "22f1605d3b0b6dd9"
   },
   "assets/sky/pages.css": {
-    "v": "24",
-    "sha": "bb3c6c159208e429"
+    "v": "26",
+    "sha": "df6482a1ba891931"
   },
   "assets/sky/pop.css": {
     "v": "12",
@@ -3727,9 +3727,13 @@
     "v": "5",
     "sha": "c83ef4b6c2ac3d17"
   },
-  "assets/sky/sample.js": {
+  "assets/sky/sample-week.js": {
     "v": "5",
-    "sha": "219cbd810adb01dc"
+    "sha": "c79e231cb84eec88"
+  },
+  "assets/sky/sample.js": {
+    "v": "8",
+    "sha": "e43a94ff82d22d1c"
   },
   "assets/sky/sheet.css": {
     "v": "26",
@@ -3780,8 +3784,8 @@
     "sha": "71b2de664f6bf92e"
   },
   "assets/stock.js": {
-    "v": "205",
-    "sha": "01f30ec8b040b88e"
+    "v": "208",
+    "sha": "1284e287e695a519"
   },
   "assets/stock/alerts.js": {
     "v": "13",
@@ -3824,16 +3828,16 @@
     "sha": "8e092da1534f2ffd"
   },
   "assets/stock/overview.js": {
-    "v": "7",
-    "sha": "abd38749eda0557d"
+    "v": "9",
+    "sha": "d011afbe8088950c"
   },
   "assets/stock/photo.js": {
     "v": "2",
     "sha": "ac383672fe16c958"
   },
   "assets/stock/purchasing.js": {
-    "v": "25",
-    "sha": "02456a90ccd19507"
+    "v": "28",
+    "sha": "448796fb28d8c005"
   },
   "assets/stock/sourcing.js": {
     "v": "11",
@@ -3860,8 +3864,8 @@
     "sha": "b0d1a0f6143148a9"
   },
   "assets/team.js": {
-    "v": "393",
-    "sha": "21de0a8748454752"
+    "v": "394",
+    "sha": "57bff8c3f6dc877b"
   },
   "assets/team/access-rules.js": {
     "v": "14",
@@ -3896,8 +3900,8 @@
     "sha": "d8b13460105309ef"
   },
   "assets/team/member-state.js": {
-    "v": "24",
-    "sha": "17b78c59aee1e9d7"
+    "v": "25",
+    "sha": "6fa0e168520e6a0b"
   },
   "assets/team/merge.js": {
     "v": "4",

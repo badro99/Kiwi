@@ -933,6 +933,8 @@ const row = (kind, label, v, p, attrs) => line(label, esc(v), p, null, kind, att
     const tabs = `<div class="kpg-tabs" data-zone="tabs" data-kpg-lens role="tablist" aria-label="${esc(a.aria)}">` +
       FIN_TABS.map((k) => `<button type="button" role="tab" data-kpg-item data-fin-tab="${k}" class="${k === finTab ? 'on' : ''}" aria-selected="${k === finTab}">${esc(a.tabs[k])}</button>`).join('') +
       `</div>`;
+    /* La démo a les tickets de son accueil : la page s'y calcule comme chez un vrai commerce. L'écart avec les comptages, lui, demande des comptages. */
+    const lent = !!(A.sampled && A.sampled());
     let facts = t('pageSub', venueName(v), fmtMad(todayRevenue(v)));
     let zones = '';
     let body = '';
@@ -947,14 +949,14 @@ const row = (kind, label, v, p, attrs) => line(label, esc(v), p, null, kind, att
       const range = A.range ? A.range(finTab) : '';
       facts = venueName(v) + (range ? ` · ${range}` : '');
     }
-    else if (finShowReal(v)) {
+    else if (finShowReal(v) || lent) {
       const parts = finRealParts(v);
       if (parts.empty) { body = parts.empty; facts = venueName(v); }
       else { zones = parts.seg; body = parts.body; facts = parts.facts; }
     } else {
       body = demoBody();
     }
-    if (finTab === 'overview') body += varianceSlot;
+    if (finTab === 'overview' && !lent) body += varianceSlot;
     return `<div data-fin-tab-open="${finTab}">${pageHead(a.title, facts)}${tabs}${zones}${body ? `<div data-zone="content">${body}</div>` : ''}</div>`;
   }
   document.addEventListener('click', (e) => {

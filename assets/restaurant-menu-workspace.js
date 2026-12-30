@@ -300,7 +300,7 @@
       return `<tr data-find-row data-find-text="${esc(findText(x))}">${dishCell(x,[cat?t(cat.name):'',r?.ingredients?.length?ui('ingredientCount',{n:r.ingredients.length}):''])}<td>${K().badge(...badge)}</td><td class="rmw-nutri">${values}</td><td class="rmw-on" data-l="${esc(ui('colOnMenu'))}"><button type="button" class="rmw-avail" role="switch" aria-checked="${x.hideNutrition?'false':'true'}" data-action="rmw-nutrition-hide" data-arg="${esc(x.id)}" title="${esc(ui('nutritionHideHint'))}" aria-label="${esc(ui('nutritionVisibleToggle'))}: ${esc(t(x.name))}"><span></span></button></td><td class="st-acts">${sb('rmw-recipe-edit','',state==='todo'?ui('complete'):ui('viewAndEdit'),x.id)}</td></tr>`;};
     return `<div class="kpg-toolbar" data-zone="toolbar">${filters}</div>${feature?'':`<div class="kpg-notice" data-zone="notice">${K().ic('info')}<div><p>${esc(ui('nutritionDisabledNotice'))}</p></div></div>`}<div data-zone="content" data-find-scope>${K().card(ui('nutritionTitle'),`<span>${esc(ui('nutritionProgress',{done,total:items.length}))}</span>`,`<p class="st-hint">${esc(ui('nutritionSub'))}</p>${findSlot('nutrition',list.length)}${list.length?dishTable([[ui('colItem')],[ui('colSheet')],[ui('colPerPortion')],[ui('colOnMenu')],['']],list.map(row).join('')):`<p class="st-calm">${esc(items.length?ui('nutritionFilterEmpty'):ui('addItemsFirst'))}</p>`}`)}</div>`;
   }
-  function sales(){try{return window.KiwiSales?.list?.(venue())||[];}catch(_){return[];}}
+  let sample=null;const lent=(w)=>(sample&&sample(venue(),w))||null;  /* la démo : assets/sky/sample.js lui prête les tickets de son accueil */  function sales(w){const s=lent(w);if(s)return s;try{return window.KiwiSales?.list?.(venue())||[];}catch(_){return[];}}
   const norm=(v)=>String(v==null?'':v).trim().toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   /* IDs survive option labels and duplicate names (adult/kids menus). Never
    * let a Map's last duplicate silently claim another dish's sales. */
@@ -342,7 +342,7 @@
   /* Le flux du tableau de bord ne sert l'historique qu'au rythme de ses pages
    * (curseur). Tant que la reprise n'a pas atteint sa dernière page, la liste
    * locale n'est qu'un extrait : on le dit au lieu de l'appeler « 30 jours ». */
-  function feedCompleteness(){
+  function feedCompleteness(){if(sample&&lent({from:Date.now(),to:Date.now()}))return 'complete';
     try{const st=window.KiwiLive?.status?.();if(!st)return 'unknown';return st.backfillComplete?'complete':'loading';}catch(_){return 'unknown';}
   }
 
@@ -362,7 +362,7 @@
     rows=rows||D().items.map(x=>({item:x}));
     const R=recipeCostResolver(rows);
     let refunds=[];try{refunds=window.KiwiRefunds?.list?.(venue())||[];}catch(_){refunds=[];}
-    return C.ledger(sales(),{from:w.from,to:w.to,refunds,lineCost:R.line,fallbackPrice:(l)=>R.match(l)?.item.price});
+    return C.ledger(sales(w),{from:w.from,to:w.to,refunds,lineCost:R.line,fallbackPrice:(l)=>R.match(l)?.item.price});
   }
   const COST_SRC={recipe:'costSrcRecipe',frozen:'costSrcFrozen',flat:'costSrcFlat',variant:'costSrcVariant'};
   function performanceData(days=30){
@@ -1378,7 +1378,7 @@ const pos=e.target.selectionStart;const html=menuPanel();if(window.KiwiCatalogUI
       /* Le registre et le coût par plat que lit la Performance : la vue
          d'ensemble d'« Analyse du menu » les lit aussi, pour ne jamais
          afficher une autre marge que celle de l'onglet d'à côté. */
-      ledger(w){return menuLedger(w);},
+      ledger(w){return menuLedger(w);},sampleFrom(f){sample=f;},sampled(){return !!lent({from:Date.now(),to:Date.now()});},
       /* Les quadrants et leurs deux seuils, tels que la matrice les trace. */
       /* Souvent pris ensemble, tel que la section l'affiche. */
       pairs(days=30){const q=pairsData(days);return {tickets:q.tickets,enough:q.enough,min:q.min,pairs:q.pairs.map(x=>({from:x.from.id,to:x.to.id,together:x.together,share:x.share,lift:x.lift}))};},

@@ -87,7 +87,13 @@ function chargesPanel(view) {
   } catch (_) { return ''; }
 }
 
+/* La démo n'a pas de caisse : assets/sky/sample.js lui prête les ventes de son accueil, jour par jour. */
+let sample = null;
+window.dispatchEvent(new CustomEvent('kiwi:sample', { detail: { page: 'expenses', take: (f) => { sample = f; } } }));
+
 async function loadSummary(month) {
+  const lent = sample && sample(month);
+  if (lent) { S.summaries.set(month, { status: 'ok', data: lent }); if (S.month === month && onPage()) render(); return; }
   const slug = merchant();
   if (!slug) { S.summaries.set(month, { status: 'none', data: null }); return; }
   const prev = S.summaries.get(month);

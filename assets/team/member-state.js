@@ -540,13 +540,16 @@
     // on Paie & planning ("à payer · période" = base salaries + hours × rate), so
     // seeding one would quote the owner a wage bill for a shift that never
     // happened. A real store starts at zero and fills in from the planning grid.
-    if (!root.hoursByVenue[key]) {
+    const fresh = !root.hoursByVenue[key];
+    if (fresh) {
       root.hoursByVenue[key] = (venue && venue.custom)
         ? {}
         : seedHours(root.byVenue[key], buildPeriod(root.periodKind).days);
     }
     if (!root.planningByVenue[key]) root.planningByVenue[key] = window.KiwiPlanningCore?.blank?.() || {};
     root.planningByVenue[key] = window.KiwiPlanningCore?.normalize?.(root.planningByVenue[key], root.byVenue[key]) || root.planningByVenue[key];
+    /* la démo : une vraie semaine à la place d'heures au hasard (assets/sky/sample-week.js) */
+    if (fresh && !(venue && venue.custom) && window.dispatchEvent) window.dispatchEvent(new CustomEvent('kiwi:sample', { detail: { page: 'team', take: (f) => f(root, key) } }));
     return root;
   }
 

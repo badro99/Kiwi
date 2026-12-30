@@ -3,17 +3,18 @@
  * The café has a menu: the very dishes its sample tickets sell (assets/demoClock.js › card), with their
  * prices and their photos, so the menu, the orders and the reports tell one story. Put there once, through the menu's
  * own doors (KiwiMenuStore): from then on it is an ordinary menu, to rename, reprice or empty.
- * The boutique's « Vendu » reads the same tickets as its home and its orders. Never in a real shop. */
+ * The boutique's « Vendu », the café's menu analysis and the real margin read the same
+ * tickets as the home and the orders. Never in a real shop. */
 (() => {
   'use strict';
   const KEY = 'kiwiSkySampleMenu', SHOP = 'cafeAtlas', root = document.documentElement; if (!root.classList.contains('kiwi-local-demo')) return;
-  const S = () => window.KiwiMenuStore, here = () => S() && window.KiwiDemoClock && window.KiwiVenue && window.KiwiVenue.getVenue() === SHOP && !window.KiwiEnv.isReal();
-  const lang = () => ({ en: 1, ar: 2 })[root.lang] || 0, last = (L) => L[L.length - 1], words = (kind, id, all) => ['fr', 'en', 'ar'].forEach((l, i) => { if (all[i] !== all[lang()]) S().setI18nEntry(kind, id, null, l, { name: all[i] }); });
+  const S = () => window.KiwiMenuStore, here = () => S() && window.KiwiCost && window.KiwiDemoClock && window.KiwiVenue && window.KiwiVenue.getVenue() === SHOP && !window.KiwiEnv.isReal();
+  const lang = () => ({ en: 1, ar: 2 })[root.lang] || 0, last = (L) => L[L.length - 1], words = (kind, id, all) => ['fr', 'en', 'ar'].forEach((l, i) => { if (i !== lang()) S().setI18nEntry(kind, id, null, l, { name: all[i] }); });
   const put = () => {
     if (!here()) return; try { if (localStorage.getItem(KEY)) return; localStorage.setItem(KEY, '1'); } catch (_) { return; } if (!S().isEmpty(SHOP)) return; const at = new Map(), n = lang();
     window.KiwiDemoClock.card(SHOP).forEach((x) => {
       if (!at.has(x.under[0])) { S().addCategory(x.under[n]); at.set(x.under[0], last(S().categories(SHOP)).id); words('cat', at.get(x.under[0]), x.under); }
-      S().addItem({ name: x.all[n], price: x.price, catId: at.get(x.under[0]), photo: x.photo }); words('item', last(S().items(SHOP)).id, x.all);
+      S().addItem({ name: x.all[n], price: x.price, catId: at.get(x.under[0]), photo: x.photo }); const id = last(S().items(SHOP)).id; words('item', id, x.all); if (x.cost) window.KiwiCost.setItemCost(id, x.cost);
     });
   };
   /* The tickets name a dish in the language on screen: the menu follows, except a name someone has rewritten. */
@@ -21,7 +22,17 @@
     if (!here()) return; const n = lang(), card = window.KiwiDemoClock.card(SHOP), turn = (L, of, set) => L.forEach((o) => { const all = card.map(of).find((w) => w.includes(o.name)); if (all && all[n] !== o.name) set(o.id, all[n]); });
     turn(S().items(SHOP), (x) => x.all, (id, name) => S().updateItem(id, { name })); turn(S().categories(SHOP), (x) => x.under, (id, name) => S().renameCategory(id, name));
   };
-  /* A ticket's number starts again every day: over several days, the day goes before it (D-123017). */
-  const go = () => { put(); follow(); const D = window.KiwiSoldInsights, H = window.KiwiHomeChannels; if (D && H) D.sampleFrom((a, z) => (window.KiwiEnv.isReal() ? null : H.rows(a, z).map((r) => ({ ...r, ref: 'D-' + r.id.slice(10).replace(/-/g, '') })))); };
+  /* A ticket's number starts again every day: over several days, the day goes before it (D-123017). What a dish cost
+   * is written on its line, as a till writes it at the moment of the sale. */
+  const rows = (a, z) => window.KiwiHomeChannels.rows(a, z).map((r) => ({ ...r, ref: 'D-' + r.id.slice(10).replace(/-/g, ''), server: r.staff, lines: r.lines.map((l) => ({ ...l, unitCost: l.cost / l.qty })) }));
+  const lend = (a, z) => (window.KiwiEnv.isReal() ? null : rows(a, z)), desk = () => (window.KiwiRestaurantMenuWorkspace || {}).analysis;
+  const go = () => { put(); follow(); if (window.KiwiSoldInsights) window.KiwiSoldInsights.sampleFrom(lend); if (desk()) desk().sampleFrom((shop, w) => (shop === SHOP ? lend(w.from || 0, w.to || Date.now()) : null)); };
+  /* A month of sales, day by day, the day starting at five, as Dépenses reads it. */
+  const month = (m) => {
+    if (window.KiwiEnv.isReal()) return null; const [y, k] = m.split('-').map(Number), day = new Map(); rows(+new Date(y, k - 1, 1, 5), Math.min(Date.now(), +new Date(y, k, 1, 5))).forEach((r) => { const d = new Date(r.ts - 5 * 36e5), q = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; day.set(q, (day.get(q) || 0) + Math.round(r.amount * 100)); });
+    return { salesDays: [...day].map(([d, salesCents]) => ({ day: d, salesCents })), cashOuts: [], stockPayments: [], staff: [] };
+  };
+  /* Two pages come only when they are opened: they ask as they arrive. */
+  addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'marge') e.detail.take(lend); if (e.detail.page === 'expenses') e.detail.take(month); });
   go(); document.addEventListener('kiwi:dashboard-owners-ready', go, { once: true }); window.addEventListener('kiwi:venuechange', () => { put(); follow(); }); window.addEventListener('kiwi:langchange', () => setTimeout(follow));
 })();
