@@ -416,8 +416,8 @@
     "sha": "9a026843c2f56b01"
   },
   "assets/caisse-pwa.js": {
-    "v": "707",
-    "sha": "63bd1eac6ada0c4e"
+    "v": "708",
+    "sha": "2d6a8b1712980f58"
   },
   "assets/caisse-refresh.js": {
     "v": "18",
@@ -800,8 +800,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "680",
-    "sha": "73cf36ea3f1b94a2"
+    "v": "681",
+    "sha": "835785fc37fa4587"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -1016,8 +1016,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "717",
-    "sha": "9022e0da624f3f86"
+    "v": "718",
+    "sha": "1f4e0b11fd3e479f"
   },
   "assets/employee-planning.js": {
     "v": "39",
@@ -1872,8 +1872,8 @@
     "sha": "b47a605659750aa2"
   },
   "assets/marge-reelle.js": {
-    "v": "6",
-    "sha": "896fdbc7d8f05e2c"
+    "v": "7",
+    "sha": "1ef989a7e0577781"
   },
   "assets/margin-steps-view.js": {
     "v": "10",
@@ -2296,8 +2296,8 @@
     "sha": "05ea086287b95af9"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "245",
-    "sha": "9c0d806689ac7162"
+    "v": "246",
+    "sha": "8db4460c95f050ea"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "803",
