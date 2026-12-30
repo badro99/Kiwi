@@ -81,8 +81,8 @@ export function sky(file, { width = 1280, reduce = true, rounded = true } = {}) 
   document.createElement = t => new Node(t); document.createDocumentFragment = () => new Node('fragment');
   document.append(root); root.append(body); body.append(sc); sc.append(host); sc.className = 'sk-in'; host.className = 'sk-own is';
   document.activeElement = body; root.lang = 'en'; root.setAttribute('data-sky', 'page');
-  const w = { document, innerWidth: width, devicePixelRatio: 1, matchMedia: () => ({ matches: reduce }), performance, Event, URLSearchParams, AbortController,
-    addEventListener: document.addEventListener.bind(document), getComputedStyle: () => ({ getPropertyValue: () => '#111111' }),
+  const w = { document, innerWidth: width, devicePixelRatio: 1, matchMedia: () => ({ matches: reduce }), performance, Event, CustomEvent, URLSearchParams, AbortController,
+    addEventListener: document.addEventListener.bind(document), dispatchEvent: document.dispatchEvent.bind(document), getComputedStyle: () => ({ getPropertyValue: () => '#111111' }),
     MutationObserver: Observer, ResizeObserver: Observer, IntersectionObserver: Observer,
     requestAnimationFrame(fn) { frames.set(++serial, fn); return serial; }, cancelAnimationFrame: id => frames.delete(id),
     setTimeout(fn) { timers.set(++serial, fn); return serial; }, clearTimeout: id => timers.delete(id),

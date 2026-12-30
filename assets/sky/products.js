@@ -32,7 +32,7 @@
   const num = (v, d = 0) => new Intl.NumberFormat(lang() === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits: d }).format(v).replace(/\u202f/g, '\u00a0'), unit = () => (Dr().home().hero || {}).unit || 'MAD', mad = (c) => num(Math.round(c / 100)) + '\u00a0' + unit(), flat = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const demo = () => window.KiwiHomeChannels.demo(), LENS = ['top', 'low', 'margin', 'thin', 'up', 'down', 'push'], PER = ['aujourdhui', 'hier', 'septJours', 'trenteJours', 'personnalise'], CAP = 2000, photo = (n) => { const P = window.KiwiSkyPages.rapport; return P && P.photo ? P.photo(n) : ''; };
   const trade = () => { const t = document.body.dataset.venueType || 'restaurant'; return t === 'restaurant' ? 'dish' : t === 'spa' || t === 'hotel' ? 'service' : 'product'; };
-  let host, sc, el = {}, on = false, S = null, seq = 0, sig = '', V = [], F = { lens: 'top', by: 'a', cat: '', q: '' }; const pool = new Map();
+  let Un = null /* unsold.js */, host, sc, el = {}, on = false, S = null, seq = 0, sig = '', V = [], F = { lens: 'top', by: 'a', cat: '', q: '' }; const pool = new Map();
 
   /* ── reading ── */
   function span() {
@@ -83,8 +83,8 @@
     };
     const total = d.totals.lines;
     for (const r of d.rows) {
-      const f = mine(r.name), c = at.get(f), x = out.get(f) || { id: f, n: c ? c.name : r.name, c: r.category || (c && category(c)) || '', k: 0, v: 0, was: 0, m: null, cost: 0 };
-      x.k += r.qty; x.v += r.net; x.was += r.prevNet; x.p = x.of ? null : r.marginPct; x.of = (x.of || 0) + 1;
+      const f = mine(r.name), c = at.get(f), x = out.get(f) || { id: f, n: c ? c.name : r.name, c: r.category || (c && category(c)) || '', k: 0, v: 0, was: 0, kw: 0, m: null, cost: 0 };
+      x.k += r.qty; x.v += r.net; x.was += r.prevNet; x.kw += r.prevQty || 0; x.p = x.of ? null : r.marginPct; x.of = (x.of || 0) + 1;
       if (r.margin != null) { x.m = (x.m || 0) + r.margin; x.cost += r.cost; } out.set(f, x);
       if (!(++i % 512)) yield;
     }
@@ -102,6 +102,13 @@
     }
     return { L, sold, cats, indexes: new Map(), cost: d.showCost !== false, cut: d.cut, fetched: d.rows.length };
   }
+  /* What has sold over thirty days and what has not, whatever the period on screen: asked for by unsold.js. A shop that
+     was not selling before those thirty days cannot be told that something stopped, nor can a list that was cut short. */
+  const month = async () => {
+    const p = { preset: 'trenteJours' }, d = await (demo() ? sample(p) : shop(p)), job = fold(d); let part; while (!(part = job.next()).done) await new Promise(requestAnimationFrame);
+    return { L: d.cut ? [] : part.value.L, sold: part.value.sold, old: d.rows.some((r) => r.prevQty > 0) };
+  };
+  addEventListener('kiwi:unsold', (e) => e.detail.take(month));
   async function load(o = {}) {
     if (!on) return; clearTimeout(mount.t); cancelAnimationFrame(building); if (request) request.abort(); request = new AbortController();
     const p = span(), my = ++seq, key = JSON.stringify(p) + lang(); if (key !== load.key) { host.classList.add('waits'); if (!S) say(w('load')); }
@@ -182,11 +189,13 @@
     host.dispatchEvent(new Event('kw:drawn', { bubbles: true }));
     prepare(ranked(), result => show(result, r, o));
   }
+  /* while the page is still arriving, a report that comes in joins that arrival: two would fight over the same words */
+  let born = 0;
   function show(result, r, o) {
-    const before = new Map([...pool].map(([k, n]) => [k, n._y]));
-    V = result.rows; rows.top = result.top; say(sentence(result)); el.note.textContent = F.lens === 'push' && V.length ? w('rule') : /^(up|down)$/.test(F.lens) ? w(r === 'aujourdhui' ? 'vsT' : r === 'hier' ? 'vsY' : 'vs') : S.cut ? w('cut', { n: num(S.fetched) }) : ''; const pod = !F.q && V.length > 4 ? V.slice(0, 3) : [];
+    const none = el.un.hidden, before = new Map([...pool].map(([k, n]) => [k, n._y]));
+    V = result.rows; rows.top = result.top; say(sentence(result)); el.note.textContent = F.lens === 'push' && V.length ? w('rule') : /^(up|down)$/.test(F.lens) ? w(r === 'aujourdhui' ? 'vsT' : r === 'hier' ? 'vsY' : 'vs') : S.cut ? w('cut', { n: num(S.fetched) }) : ''; const still = Un && F.lens === 'low' && !F.q && !F.cat && Un.draw([w('low'), w(r === 'personnalise' ? 'cal' : r)]), pod = !still && !F.q && V.length > 4 ? V.slice(0, 3) : []; if (!still) el.un.hidden = true; else { if (still.say) say(still.say); el.note.textContent = still.note; }
     el.pod.hidden = !pod.length; el.pod.innerHTML = pod.map((x, i) => { const u = photo(x.n), m = main(x), q = /^(.*\d)\u00a0(\D+)$/.exec(m); return `<article class="p${i}${u ? '' : ' np'}">${u ? `<img src="${esc(u)}" alt="" decoding="async">` : ''}<h4>${esc(x.n)}</h4><p>${esc(under(x) || x.c)}</p><b>${q ? `${fig(q[1])}<em>${esc(q[2])}</em>` : fig(m)}</b></article>`; }).join('');
-    rows(before, o); if (o.first || calm.matches || !g()) return; g().fromTo([el.say, ...el.pod.children], { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: .7, stagger: .05, ease: 'expo.out', clearProps: 'transform,opacity' });
+    rows(before, o); if (performance.now() < born || o.quiet && !(still && none) || calm.matches || !g()) return; g().killTweensOf([el.say, el.note, el.un, el.pod]); g().set(el.pod, { clearProps: 'transform,opacity' }); g().fromTo([el.say, el.note, ...(still ? [el.un] : el.pod.children)], { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: .7, stagger: .05, ease: 'expo.out', clearProps: 'transform,opacity' });
   }
   function rows(before, o = {}) {
     const H = high(), top = rows.top, skip = el.pod.hidden ? 0 : 3, height = (V.length - skip) * H; el.list.dataset.by = by(); el.list.classList.toggle('bare', !V.slice(0, 300).some((x) => photo(x.n))); el.list.style.height = height + 'px'; el.head.hidden = V.length <= skip;
@@ -214,9 +223,10 @@
   function mount(h) {
     host = h; sc = h.closest('.sk-in'); h.innerHTML = `<div class="op-top"><label class="op-find">${icon('find')}<input type="search" autocomplete="off" enterkeyhint="search"></label><button type="button" class="ns-l" data-action="menu-edit">${icon('edit')}<span></span></button></div>
       <nav class="rs-nav pr-nav">${LENS.map((k) => `<button type="button" data-lens="${k}">${icon(k)}<span></span></button>`).join('')}</nav><div class="op-bar"><div class="sk-mode op-per" data-lens-demo role="group">${PER.map((r) => `<button type="button" data-lens-item data-r="${r}"></button>`).join('')}</div><div class="sk-mode op-per pr-by" data-lens-demo role="group"><button type="button" data-lens-item data-by="a"></button><button type="button" data-lens-item data-by="b"></button></div></div>
-      <p class="rs-say" aria-live="polite"></p><p class="rs-when"></p><div class="rp-top pr-top"></div><div class="op-chips pr-chips" role="group"></div><div class="pr-t" role="table"><div class="pr-h" role="row"></div><div class="pr-l" role="rowgroup"></div></div>`;
-    el = { find: $('input', h), nav: $('.pr-nav', h), per: $('.op-per', h), by: $('.pr-by', h), say: $('.rs-say', h), note: $('.rs-when', h), pod: $('.pr-top', h), chips: $('.pr-chips', h), head: $('.pr-h', h), list: $('.pr-l', h) }; words();
-    h.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const q = b.dataset, r = (b._by || b).getBoundingClientRect(); if (q.x === 'again') { load(); return; } if (q.r === 'personnalise') { Hm().calendar(b); return; } if (q.r) { Dr().setDateRange(q.r); return; } if (!S) return; if (q.lens) { if (q.lens === F.lens) return; F.lens = q.lens; F.by = 'a'; window.KiwiSky.ripple(r.left + r.width / 2, r.top + 20, .6); draw(); } else if (q.by) { F.by = q.by; draw(); } else if (q.cat != null) { F.cat = q.cat; draw(); } });
+      <p class="rs-say" aria-live="polite"></p><p class="rs-when"></p><section class="un" hidden></section><div class="rp-top pr-top"></div><div class="op-chips pr-chips" role="group"></div><div class="pr-t" role="table"><div class="pr-h" role="row"></div><div class="pr-l" role="rowgroup"></div></div>`;
+    el = { find: $('input', h), nav: $('.pr-nav', h), per: $('.op-per', h), by: $('.pr-by', h), say: $('.rs-say', h), note: $('.rs-when', h), un: $('.un', h), pod: $('.pr-top', h), chips: $('.pr-chips', h), head: $('.pr-h', h), list: $('.pr-l', h) }; words();
+    dispatchEvent(new CustomEvent('kiwi:products', { detail: { box: el.un, take(x) { Un = x; }, again() { if (on && S && !ranking && F.lens === 'low') draw({ quiet: true }); } } }));
+    h.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || el.un.contains(b)) return; born = 0; const q = b.dataset, r = (b._by || b).getBoundingClientRect(); if (q.x === 'again') { load(); return; } if (q.r === 'personnalise') { Hm().calendar(b); return; } if (q.r) { Dr().setDateRange(q.r); return; } if (!S) return; if (q.lens) { if (q.lens === F.lens) return; F.lens = q.lens; F.by = 'a'; if (Un) Un.first(); window.KiwiSky.ripple(r.left + r.width / 2, r.top + 20, .6); draw(); } else if (q.by) { F.by = q.by; draw(); } else if (q.cat != null) { F.cat = q.cat; draw(); } });
     el.find.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(() => { F.q = flat(el.find.value); if (on && S) draw(); }, 60); });
     sc.addEventListener('scroll', () => { if (!scroll && on) scroll = requestAnimationFrame(() => { scroll = 0; see(); }); }, { passive: true });
     resize = new ResizeObserver(() => { if (on && S && rows.at) { if (rows.at.H !== high()) rows(null); else see(); } });
@@ -229,11 +239,11 @@
     enter(arg) { on = true; resize.observe(sc);
       const store = trade() === 'product' ? window.KiwiBoutiqueCatalog : window.KiwiMenuStore;
       if (!demo() && store && store.subscribe) unsubscribe = store.subscribe(() => { revision++; if (on) { clearTimeout(mount.t); mount.t = setTimeout(load, 100); } });
-      S = null; sig = load.key = ''; el.find.value = arg && arg.q || ''; F = { lens: LENS.includes(arg) ? arg : 'top', by: 'a', cat: '', q: flat(el.find.value) }; load({ first: true }); if (!g() || calm.matches) return; g().fromTo([$('.op-top', host), el.nav, ...$('.op-bar', host).children, el.say, el.pod, el.chips, $('.pr-t', host)], { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .85, stagger: .045, ease: 'expo.out', clearProps: 'transform,opacity' }); },
+      S = null; sig = load.key = ''; el.find.value = arg && arg.q || ''; F = { lens: LENS.includes(arg) ? arg : 'top', by: 'a', cat: '', q: flat(el.find.value) }; if (Un) Un.first(); born = performance.now() + 1100; load({ first: true }); if (!g() || calm.matches) return; g().fromTo([$('.op-top', host), el.nav, ...$('.op-bar', host).children, el.say, el.note, el.un, el.pod, el.chips, $('.pr-t', host)], { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .85, stagger: .045, ease: 'expo.out', clearProps: 'transform,opacity' }); },
     ask(x) { if (x.q == null) return; el.find.value = x.q; F.q = flat(x.q); if (S) draw(); }, leave() { on = false; seq++; if (request) request.abort(); if (typeof unsubscribe === 'function') unsubscribe(); unsubscribe = null;
       resize.disconnect(); clearTimeout(typing); clearTimeout(mount.t); cancelAnimationFrame(scroll); scroll = 0; cancelAnimationFrame(ranking); cancelAnimationFrame(building);
       if (g()) g().killTweensOf($$('*', host)); host.getAnimations?.({ subtree: true }).forEach(a => a.cancel());
       el.list.replaceChildren(); pool.clear(); rows.at = S = null; V = []; sig = '';
-    }, back() { if (document.activeElement === el.find && el.find.value) { el.find.value = ''; F.q = ''; draw(); return true; } return false; }, get state() { return { S, V, F }; }
+    }, back() { if (document.activeElement === el.find && el.find.value) { el.find.value = ''; F.q = ''; draw(); return true; } return !el.un.hidden && !!Un && Un.close(); }, get state() { return { S, V, F }; }
   } });
 })();

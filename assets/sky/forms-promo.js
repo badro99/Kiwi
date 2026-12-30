@@ -41,12 +41,17 @@
     const i = a.$('.ps-g-media img', c), b = t('.ps-g-badge'), s = t('.ps-g-price s'), R = a.$('.ps-r-row', d), z = a.$('.ps-r-save', d), y = a.$('[data-ps-saving]', d), save = z ? a.tx(z) : y ? a.tx(a.$('b', y) || y) : '';
     return `<div class="fm-cu"><span class="l">${a.esc(w('view'))}</span><div>${i ? `<img src="${a.esc(i.src)}" alt="">` : `<i aria-hidden="true">${a.esc(t('.ps-g-initial'))}</i>`}${b ? `<em>${a.esc(b)}</em>` : ''}</div><b>${a.esc(t('.ps-g-name'))}</b><p>${a.esc(t('.ps-g-now'))}${s ? ` <s>${a.esc(s)}</s>` : ''}</p>${t('.ps-g-note') ? `<small>${a.esc(up1(t('.ps-g-note')))}</small>` : ''}${t('.ps-g-until') ? `<small>${a.esc(t('.ps-g-until'))}</small>` : ''}${R ? `<div class="r"><span>${a.esc(a.tx(R.firstElementChild))}</span><span><s>${a.esc(t('s', R))}</s> <strong>${a.esc(t('b', R))}</strong></span></div>` : ''}${save ? `<p class="s">${a.esc(up1(save))}</p>` : ''}</div>`;
   };
+  /* « 2 personnes », « 1 à choisir »: the number and its word on one side, less and more on the other */
+  const less = (b, n, i) => `<button type="button" class="fm-ib" data-b="${n}" aria-label="${F.esc(b.getAttribute('aria-label') || '')}"${b.disabled ? ' disabled' : ''}>${F.ic(i)}</button>`;
+  F.kinds({ count: (x) => F.box(x, 'fm-ct wide', `<div><p><b>${F.esc(x.n)}</b> ${F.esc(x.t)}</p>${less(x.btns[0], 0, 'minus')}${less(x.btns[1], 1, 'plus')}</div>`) });
+  const count = (a, e, t) => ({ k: 'count', el: e, n: a.tx(a.$('b', e)), t, btns: a.$$('button', e) });
   const both = {
     w: 980, main: '[data-promo-save]', lead: '#ps-name', drop: '.ps-phone-wrap,.ps-num,[data-ps-saving]', side: seen,
-    on: [['#ps-name', (e, a) => ({ ...a.field(e), hint: '' })], ['.ps-lbl', (e, a) => (e.localName === 'label' && a.$('input', e) ? undefined : null)],
+    on: [['.ps-people', (e, a) => [{ k: 'choice', shape: 'seg', el: a.$('.ps-seg', e), label: '', opts: a.$$('[data-ps-people]', e).map((b) => ({ el: b, t: a.tx(b), on: lit(b) })) }, count(a, a.$('.ps-count', e), a.tx(a.$('[data-ps-people-l]', e)))]],
+      ['#ps-name', (e, a) => ({ ...a.field(e), hint: '' })], ['.ps-lbl', (e, a) => (e.localName === 'label' && a.$('input', e) ? undefined : null)],
       ['[data-ps-presets]', (e, a) => chips(a, e, '', lit)], ['[data-ps-cats]', (e, a) => chips(a, e, '', lit, { hint: up1(a.tx(e.previousElementSibling)) })], ['.ps-hint', (e, a) => (e.matches(':has(+[data-ps-cats])') ? null : { k: 'text', el: e, t: up1(a.tx(e)) })], ['[data-ps-addstep]', (e, a) => ({ k: 'act', el: e, t: a.tx(e), ic: a.mi('add') })], ['label:has([data-ps-field=price])', (e, a) => ({ ...a.field(a.$('input', e)), label: w('price'), unit: 'MAD' })],
       ['[data-ps-dishes]', (e, a) => (a.$('[data-ps-item]', e) ? dishes(a, e, w('dishes')) : null)],
-      ['[data-ps-step]', (e, a) => { const t = a.$('[data-ps-steplabel]', e), x = a.$('[data-ps-dropstep]', e); return { k: 'card', el: e, list: [{ ...a.field(t), label: t.getAttribute('aria-label') }, dishes(a, a.$('.ps-dishes', e), w('from'))], btns: x ? [K.btn(x, x.getAttribute('aria-label'), a.mi('close'))] : [] }; }],
+      ['[data-ps-step]', (e, a) => { const t = a.$('[data-ps-steplabel]', e), x = a.$('[data-ps-dropstep]', e); return { k: 'card', el: e, list: [{ ...a.field(t), label: t.getAttribute('aria-label'), unit: '' }, ...(a.$('.ps-count', e) ? [count(a, a.$('.ps-count', e), a.tx(a.$('.ps-step-h .ps-hint', e)))] : []), dishes(a, a.$('.ps-dishes', e), w('from'))], btns: x ? [K.btn(x, x.getAttribute('aria-label'), a.mi('close'))] : [] }; }],
       ['.ps-seg', (e, a) => { const B = a.$$('[data-ps-when]', e); return { k: 'choice', shape: 'seg', el: e, label: '', opts: B.map((b) => ({ el: b, t: a.tx(b), on: lit(b) })) }; }],
       ['[data-ps-days]', (e, a) => chips(a, e, a.tx(before(e)), lit)],
       ['.ps-moments .ps-row', (e, a) => { const L = a.$$('input', e).map((i) => a.field(i)); L[0].hint = hint(a, before(e), '.ps-hint'); return L; }],

@@ -193,7 +193,9 @@
     const WEEK = [1, 2, 3, 4, 5, 6, 0];
     const dayChips = () => WEEK.map((n) => { const on = draft.days.indexOf(n) >= 0; return `<button type="button" class="mi-subchip${on ? ' on' : ''}" data-mp-day="${n}" aria-pressed="${on ? 'true' : 'false'}">${esc(tr('days')[n])}</button>`; }).join('');
     const chip = (id, label, on) => `<button type="button" class="mi-subchip${on ? ' on' : ''}" data-mp-scope="${esc(id)}" aria-pressed="${on ? 'true' : 'false'}">${esc(label)}</button>`;
-    const scopeChips = () => chip('__all', tr('allMenu'), draft.all) + cats.map((c) => chip(c.id, name(c.name), !draft.all && draft.cats.indexOf(c.id) >= 0)).join('');
+    /* les plats choisis un par un : on les voit, on les retire, on les remet */
+    const picked = (draft.items || []).map((id) => (d.items || []).find((x) => x && x.id === id)).filter(Boolean);
+    const scopeChips = () => picked.map((x) => chip('item:' + x.id, name(x.name), !draft.all && draft.items.indexOf(x.id) >= 0)).join('') + chip('__all', tr('allMenu'), draft.all) + cats.map((c) => chip(c.id, name(c.name), !draft.all && draft.cats.indexOf(c.id) >= 0)).join('');
     const body = `<div class="mp-form">
       <label class="kf-label" for="mp-name">${esc(tr('name'))}</label>
       <input class="kf-input" id="mp-name" data-mp-field="name" data-autofocus maxlength="60" placeholder="${esc(tr('namePh'))}" value="${esc(draft.name)}"/>
@@ -228,7 +230,7 @@
       <p class="mp-note">${esc(tr('formulaNote'))}</p>
       <p class="mp-err" data-mp-err hidden></p>
     </div>`;
-    const m = K.modal({ title: existing ? tr('editTitle') : tr('newTitle'), width: 520, body, foot: `<button class="kb ghost" data-mp-cancel>${esc(tr('cancel'))}</button><button data-activation=write class="eq-cta-gradient" data-mp-save>${esc(tr('save'))}</button>` });
+    const m = K.modal({ title: existing?.id ? tr('editTitle') : tr('newTitle'), width: 520, body, foot: `<button class="kb ghost" data-mp-cancel>${esc(tr('cancel'))}</button><button data-activation=write class="eq-cta-gradient" data-mp-save>${esc(tr('save'))}</button>` });
     if (!m || !m.el) return;
     const q = (s) => m.el.querySelector(s);
     q('[data-mp-field="kind"]').addEventListener('change', (e) => {
@@ -239,7 +241,8 @@
     q('[data-mp-scopes]').addEventListener('click', (e) => {
       const b = e.target.closest('[data-mp-scope]'); if (!b) return;
       const id = b.dataset.mpScope;
-      if (id === '__all') { draft.all = !draft.all; if (draft.all) draft.cats = []; }
+      if (id === '__all') { draft.all = !draft.all; if (draft.all) { draft.cats = []; draft.items = []; } }
+      else if (id.startsWith('item:')) { draft.all = false; const it = id.slice(5); draft.items = draft.items.indexOf(it) >= 0 ? draft.items.filter((x) => x !== it) : draft.items.concat(it); }
       else {
         draft.all = false;
         const i = draft.cats.indexOf(id);
@@ -341,5 +344,5 @@
   }
 
   window.KiwiMenuPromosPanel = { mount, html, emptyHtml, tone: (st) => TONE[st] || 'neutral', count: () => (studio ? studio.count() : list().length), addLabel: () => tr('add'), create: () => (studio ? studio.create() : editor(null)), enabled: () => !!(P() && S() && S().savePromo),
-    edit: editor, windowLabel, scopeLabel, tr, useStudio: (api) => { studio = api; } };
+    edit: editor, sheet: (kind, seed) => studio?.sheet(kind, seed), windowLabel, scopeLabel, tr, useStudio: (api) => { studio = api; } };
 })();

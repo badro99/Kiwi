@@ -139,7 +139,7 @@
   const row = () => $('.ns-figs'), tile = (k) => $$('.ns-f', row()).find((b) => b.dataset.fig === k), E = 'cubic-bezier(.22,1,.3,1)';
   /* it stands right after the row of the figure that was pressed: on a phone two figures make a row */
   function stand() {
-    const e = row(), b = open && tile(open); if (!e) return; $$('.ns-f', e).forEach((x) => { const on = x.dataset.fig === open; x.classList.toggle('is', on); if (kind(x.dataset.fig)) x.setAttribute('aria-expanded', on); }); e.classList.toggle('on', !!b); if (!b || !pane) { if (pane) { pane.remove(); pane = null; } return; }
+    const e = row(), b = open && tile(open); if (!e) return; $$('.ns-f', e).forEach((x) => { const on = x.dataset.fig === open; x.classList.toggle('is', on); if (kind(x.dataset.fig)) x.setAttribute('aria-expanded', on); }); e.classList.toggle('on', !!b); if (b) e.classList.add('used'); /* from now on they fade; before, it would fight the arrival */ if (!b || !pane) { if (pane) { pane.remove(); pane = null; } return; }
     pane.remove(); const y = b.offsetTop, L = $$('.ns-f', e).filter((x) => Math.abs(x.offsetTop - y) < 8), z = L[L.length - 1]; if (z.nextSibling !== pane) z.after(pane);
   }
   /* the sheet has written its row again: the open figure takes its place back, and a figure that was awaited comes in */

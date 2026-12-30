@@ -71,18 +71,24 @@ window.KiwiSkyAIShop = (function () {
   }
 
   /* the same days, read ahead between two pictures; another shop starts again from nothing */
+  /* All at once, its calculations hold the page for a third of a second, just when someone presses something: they come one by
+     one, each in a moment of its own, the ones the others lean on first. A name that has moved is simply passed over. */
+  const ONE = 'read/numbers read/norm channel clock period read/given read/goods read/words read/names match house count split crew sizes sales portions items spent-on read/spent money ahead journal law-notes tax-ma tax-year vat-bills tax owed visits people extra-hours do how lead/figures brief memory tools home known sheet files-lists files'.split(' ');
   async function warm(calmly) {
+    for (const n of ONE) { await new Promise(calmly); await core(n).catch(() => {}); }
     await Promise.all(['channel', 'clock', 'tools', 'home', 'known', 'do', 'files', 'sales'].map(core)); const now = Date.now(), V = window.KiwiVenue.getCurrentVenueData() || {}, id = String(V.id || 'demo'); if (whose !== id) { whose = id; days = new Map(); memo = {}; born = undefined; }
     let d = R().businessDay(now), n = PAST; const step = (idle) => { if (whose !== id) return; do { dayOf(d, now); d = move(d, -1); } while (--n > 0 && idle.timeRemaining() > 4); if (n > 0) calmly(step); else ahead(calmly); }; calmly(step);
   }
   /* the first screen, worked out before it is asked for; used only if not one ticket has come since */
   let ready = null; const lang2 = () => (document.documentElement.lang || 'fr').slice(0, 2), sign = (l) => { const now = Date.now(), d = R().businessDay(now); return [String((window.KiwiVenue.getCurrentVenueData() || {}).id || 'demo'), l, d, dayOf(d, now).length].join('|'); };
-  function ahead(calmly) { const l = lang2(), k = sign(l), m = memo; if (ready && ready.k === k && ready.m === m) return; calmly(async () => { ready = null; const r = await call([{ name: 'home' }, { name: 'words' }], l); if (sign(l) === k && memo === m) ready = { k, m, r }; }); }
+  function ahead(calmly) { const l = lang2(), k = sign(l), m = memo; if (ready && ready.k === k && ready.m === m) return; calmly(async () => { ready = null; const r = await call([{ name: 'home' }, { name: 'words' }], l, calmly); if (sign(l) === k && memo === m) ready = { k, m, r }; }); }
 
   /* what the server does with a list of questions (functions/api/agent/_door.js › lookup) */
-  async function call(calls, lang) {
+  /* worked out ahead, each thing the shop is asked waits for a moment when nothing moves; asked for by someone, it answers at once */
+  const gentle = (shop, calmly) => Object.fromEntries(Object.entries(shop).map(([k, f]) => [k, typeof f === 'function' && f.constructor.name === 'AsyncFunction' ? async (...a) => { await new Promise(calmly); return f(...a); } : f]));
+  async function call(calls, lang, calmly) {
     if (ready && calls.length === 2 && calls[0].name === 'home' && calls[1].name === 'words' && ready.m === memo && ready.k === sign(lang)) return structuredClone(ready.r);
-    const [T, H, K, N, F, S] = await Promise.all(['tools', 'home', 'known', 'do', 'files', 'sales'].map(core)), shop = await open(), out = [], l = lang === 'dj' ? 'ar' : lang === 'az' ? 'fr' : lang;
+    const [T, H, K, N, F, S] = await Promise.all(['tools', 'home', 'known', 'do', 'files', 'sales'].map(core)), own = await open(), shop = calmly ? gentle(own, calmly) : own, out = [], l = lang === 'dj' ? 'ar' : lang === 'az' ? 'fr' : lang;
     for (const c of calls) {
       const n = c.name || c[0], a = c.args || c[1] || {}; try {
         out.push(n === 'now' ? await N.now(shop, a.ids) : n === 'words' ? { card: (await K.words(shop, {}, lang)).card, args: {} } : n === 'home' ? await H.home(shop, l) : n === 'file_data' ? { file: await F.fileData(shop, a, lang) } : await T.runTool(shop, n, T.cleanArgs(n, a), lang));

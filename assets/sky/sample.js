@@ -12,6 +12,11 @@
   const lang = () => ({ en: 1, ar: 2 })[root.lang] || 0, last = (L) => L[L.length - 1], words = (kind, id, all) => ['fr', 'en', 'ar'].forEach((l, i) => { if (i !== lang()) S().setI18nEntry(kind, id, null, l, { name: all[i] }); });
   /* its receipts say the VAT its reports count: ten per cent, included, unless someone has set the receipt */
   const tax = () => { const R = window.KiwiReceipt, c = R && R.config && R.config(SHOP); if (c && !c.updatedAt) R.saveConfig({ ...c, vat: { mode: 'rate', rate: 10, included: true } }, SHOP); };
+  /* a browser that already holds the sample menu receives the dishes added since, once */
+  const add = () => {
+    try { if (localStorage.getItem(KEY + '2')) return; localStorage.setItem(KEY + '2', '1'); if (!localStorage.getItem(KEY)) return; } catch (_) { return; } const n = lang(), L = S().items(SHOP), C = S().categories(SHOP);
+    window.KiwiDemoClock.card(SHOP).forEach((x) => { if (L.some((i) => x.all.includes(i.name))) return; const c = C.find((k) => x.under.includes(k.name)); if (!c) return; S().addItem({ name: x.all[n], price: x.price, catId: c.id, photo: x.photo }); const id = last(S().items(SHOP)).id; words('item', id, x.all); if (x.cost) window.KiwiCost.setItemCost(id, x.cost); });
+  };
   const put = () => {
     if (!here()) return; tax(); try { if (localStorage.getItem(KEY)) return; localStorage.setItem(KEY, '1'); } catch (_) { return; } if (!S().isEmpty(SHOP)) return; const at = new Map(), n = lang();
     window.KiwiDemoClock.card(SHOP).forEach((x) => {
@@ -28,7 +33,7 @@
    * is written on its line, as a till writes it at the moment of the sale. */
   const rows = (a, z) => window.KiwiHomeChannels.rows(a, z).map((r) => ({ ...r, ref: 'D-' + r.id.slice(10).replace(/-/g, ''), server: r.staff, lines: r.lines.map((l) => ({ ...l, unitCost: l.cost / l.qty })) }));
   const lend = (a, z) => (window.KiwiEnv.isReal() ? null : rows(a, z)), desk = () => (window.KiwiRestaurantMenuWorkspace || {}).analysis;
-  const go = () => { put(); follow(); if (window.KiwiSoldInsights) window.KiwiSoldInsights.sampleFrom(lend); if (desk()) desk().sampleFrom((shop, w) => (shop === SHOP ? lend(w.from || 0, w.to || Date.now()) : null)); };
+  const go = () => { if (here()) add(); put(); follow(); if (window.KiwiSoldInsights) window.KiwiSoldInsights.sampleFrom(lend); if (desk()) desk().sampleFrom((shop, w) => (shop === SHOP ? lend(w.from || 0, w.to || Date.now()) : null)); };
   /* A month of sales, day by day, the day starting at five, as Dépenses reads it. */
   const month = (m) => {
     if (window.KiwiEnv.isReal()) return null; const [y, k] = m.split('-').map(Number), day = new Map(); rows(+new Date(y, k - 1, 1, 5), Math.min(Date.now(), +new Date(y, k, 1, 5))).forEach((r) => { const d = new Date(r.ts - 5 * 36e5), q = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; day.set(q, (day.get(q) || 0) + Math.round(r.amount * 100)); });

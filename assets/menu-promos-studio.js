@@ -318,7 +318,7 @@
 
     const body = `<div class="ps-sheet"><div class="ps-form" data-ps-form>${isCombo ? comboForm() : dealForm()}<p class="ps-err" data-ps-err hidden></p></div>
       <aside class="ps-phone-wrap"><div class="ps-lbl">${esc(tr('preview'))}</div><div class="ps-phone" data-promo-preview></div><p class="ps-hint">${esc(tr('previewSub'))}</p></aside></div>`;
-    const title = isCombo ? tr(existing ? 'editCombo' : 'newCombo') : tr(existing ? 'editDeal' : 'newDeal');
+    const title = isCombo ? tr(existing?.id ? 'editCombo' : 'newCombo') : tr(existing?.id ? 'editDeal' : 'newDeal');
     const m = K.modal({ title, width: 980, body, foot: `<button class="kb ghost" data-dismiss>${esc(tr('cancel'))}</button><button class="eq-cta-gradient" data-promo-save data-activation=write>${esc(tr('save'))}</button>` });
     if (!m || !m.el) return;
     m.el.querySelector('.kiwi-modal')?.classList.add('ps-modal');
