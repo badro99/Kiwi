@@ -718,7 +718,7 @@ handlers['nav-terminaux'] = () => {
     if (wrap) wrap.innerHTML = fleetHtml();
     const figs = document.getElementById('term-figs');
     if (figs) figs.innerHTML = figsHtml();
-    const sub = document.querySelector('.genpage-head > p');
+    const sub = document.querySelector('.dash-genpage .genpage-head > p');
     if (sub) sub.textContent = termSub();
     const cnt = document.querySelector('a[data-nav="terminaux"] .count');
     if (cnt) cnt.textContent = String(fleet.length);

@@ -48,6 +48,7 @@
     tools: (b) => `<div class="lv-tools">${b.L.map((x) => D[x.k](x)).join('')}</div>`,
     acts: (b) => `<div class="lv-acts">${b.L.map((x) => A(x)).join('')}</div>`, act: (b) => A(b), chips: (b) => `<div class="lv-acts lv-wrap">${b.L.map((x) => A(x)).join('')}</div>`, tags: (b) => `<div class="lv-acts">${b.L.map(Bd).join('')}</div>`,
     notice: (b) => `<div class="lv-note ${b.c}">${b.ic || ''}<div>${b.t ? `<b>${say(b.t)}</b>` : ''}${b.s ? `<p>${say(b.s)}</p>` : ''}</div>${b.acts.map((x) => A(x)).join('')}</div>`,
+    /* nothing for a second, then what one is waiting for */ way: (b) => `<div class="lv-nil${b.s ? '' : ' way'}"><h3>${say(b.t)}</h3>${b.s ? `<p>${say(b.s)}</p>` : ''}</div>`,
     /* two sentences in one title: the first is the title */ empty: (b) => { const q = b.t && !b.s && /^(.{4,64}?)[.]\s+(\S[\s\S]*)$/.exec(b.t), t = (q ? q[1] : b.t || b.s).replace(/^([^.]*)\.$/, '$1'), s = q ? q[2] : b.t && b.s; return `<div class="lv-nil"><h3>${say(t)}</h3>${s ? `<p>${say(s)}</p>` : ''}${b.acts.length ? `<div class="lv-acts">${b.acts.map((x) => A(x, ' b')).join('')}</div>` : ''}</div>`; },
     figs: (b) => `<div class="rp-figs lv-figs${b.L.length > 4 ? ' g' : ''}${b.L.some((x) => plain(x.v || '').length > 9) ? ' xl' : ''}">${b.L.map(figure).join('')}</div>`,
     note: (b) => (b.big ? `<p class="lv-say">${say(b.t)}</p>` : `<p class="rs-note ${b.c === 'bad' ? 'dn' : ''}">${say(b.t)}</p>`), none: () => '', says: (b) => `<ul class="rs-says">${b.L.map((t) => `<li>${say(t)}</li>`).join('')}</ul>`, steps: (b) => `<div class="rs-steps">${b.L.map((x) => `<div><span>${say(x.l)}</span><b>${money(x.v)}</b></div>`).join('')}</div>`,
@@ -62,7 +63,9 @@
   /* a search alone in its row stands where it stood beside the letters: they go away while one types, it does not cross the page */
   const block = (b) => safe(() => (b.h && b.k !== 'card' ? h3({ h: b.h }, '', ' in') : '') + (b.k === 'find' ? D.tools({ L: [b] }) : D[b.k] ? D[b.k](b) : ''), '');
   /* a figure that does not exist yet says so, a dot says nothing */
-  const figure = (x) => { const nil = /^[·.…\-–—\s]*$/.test(x.v || ''), s = `<span>${say(x.l)}</span><p>${nil ? /* the line keeps the height of a figure: the words under it stay level with their neighbours */ `<b class="nil"><span>${w('nil')}</span></b>` : `<b data-roll="${esc(plain(x.v))}"></b><i>${say(x.u || '')}</i>`}</p><small class="${x.c === 'bad' ? 'dn' : x.c === 'good' ? 'up' : ''}">${say(x.d) || '&nbsp;'}</small>`; const lg = plain(x.v).length > 7 ? ' class="lg"' : ''; return x.i ? `<button type="button"${lg} data-i="${x.i}">${s}</button>` : `<div${lg}>${s}</div>`; };
+  /* « … » is an amount on its way: nothing is said for a second, then the dots. « Pas encore » is for one that does not exist */
+  const nil0 = (v, q) => { const way = /^\s*…\s*$/.test(v), t = way ? '…' : w('nil'); return `<b class="nil${way ? ' way' : ''}">${q ? `<span>${t}</span>` : t}</b>`; };
+  const figure = (x) => { const nil = /^[·.…\-–—\s]*$/.test(x.v || ''), s = `<span>${say(x.l)}</span><p>${nil ? /* the line keeps the height of a figure: the words under it stay level with their neighbours */ nil0(x.v, true) : `<b data-roll="${esc(plain(x.v))}"></b><i>${say(x.u || '')}</i>`}</p><small class="${x.c === 'bad' ? 'dn' : x.c === 'good' ? 'up' : ''}">${say(x.d) || '&nbsp;'}</small>`; const lg = plain(x.v).length > 7 ? ' class="lg"' : ''; return x.i ? `<button type="button"${lg} data-i="${x.i}">${s}</button>` : `<div${lg}>${s}</div>`; };
   function line(x) {
     const P = `${lead(x, true)}<span class="lv-w${x.t.length > 64 ? ' long' : ''}"><b>${say(x.t)}</b>${x.s.length || x.b.length ? `<small>${line1(x.s.map((s) => (typeof s === 'string' ? say(s) : `<u class="${s.c === 'bad' ? 'dn' : s.c}">${say(s.t)}</u>`)))}</small>` : ''}</span>${x.b.length ? `<span class="lv-bs">${x.b.map(Bd).join('')}</span>` : ''}${x.p != null ? `<i class="lv-bar ${x.pc || ''}"><i style="--p:${Math.max(0, Math.min(1, x.p))}"></i></i>` : ''}${x.n.length ? `<span class="lv-n"><b>${money(x.n[0])}</b>${x.n.slice(1).map((n) => `<small>${money(n)}</small>`).join('')}</span>` : ''}`;
     const tail = x.f.length || x.acts.length ? `<span class="lv-do" data-stop>${x.f.map(F).join('')}${AL(x.acts)}</span>` : '';
@@ -102,14 +105,14 @@
     if (M.two) O.push(['two', 'div', 'op-bar lv-tabs lv-two', `<div class="sk-mode op-per" data-lens-demo role="group">${M.two.map((x) => `<button type="button" data-lens-item class="${x.on ? 'on' : ''}" data-half="${esc(x.nav)}" aria-pressed="${x.on}">${esc(plain(x.t))}</button>`).join('')}</div>`]);
     const bar = M.bar.filter((b) => D[b.k]), tabs = bar.filter((b) => b.tabs), tools = bar.filter((b) => !b.tabs); if (tabs.length && P.bar !== 'own') O.push(['tabs', 'div', 'op-bar lv-tabs', tabs.map((b) => D.track(b)).join('')]); if (tools.length && !P.bar) O.push(['bar', 'div', 'lv-tools lv-main', tools.map((b) => D[b.k](b)).join('')]);
     M.L.forEach((b) => { if (b.k === 'card' && b.t && b.t === M.title) { b.t = ''; b.a = ''; } });
-    if (P.compose) { const r = safe(() => P.compose(M, { ...api, D, A, F, h3, block, line, money, fig, say, esc, figure, Bd, lead, photo, hero, plain, ic, table, sec }), null); if (r) { O.push(...r.filter(Boolean)); return O; } }
+    if (P.compose && !M.way) { const r = safe(() => P.compose(M, { ...api, D, A, F, h3, block, line, money, fig, say, esc, figure, Bd, lead, photo, hero, plain, ic, table, sec }), null); if (r) { O.push(...r.filter(Boolean)); return O; } }
     if (M.hero) O.push(hero(M.hero)); M.L.forEach((b) => O.push(sec(b))); return O;
   }
   const sec = (b, c = '') => [b.id || b.k, 'section', `rs-sec b-${b.k}${c}`, block(b)];
   const size = (v) => { const n = v.replace(/[\s\u00a0.,]/g, '').length + (v.match(/[\s\u00a0.,]/g) || []).length * .35; return n > 9 ? ' s3' : n > 7.4 ? ' s2' : n > 5.6 ? ' s1' : ''; };
   /* the first figure is the page's own; the others stand beside it, or below when something is drawn there */
   function hero(f, side = '', o = {}) {
-    const x = f.L[0], R = f.L.slice(1), v = plain(x.v), big = `<p class="rp-date">${say(o.date || x.l)}</p><p class="rp-big${size(v)}">${/^[·.…\-–—\s]*$/.test(v) ? `<b class="nil">${w('nil')}</b>` : `<b data-roll="${esc(v)}"></b><i>${say(x.u || '')}</i>`}</p><p class="rp-vs ${x.c === 'bad' ? 'dn' : ''}">${say(x.d) || '&nbsp;'}</p>`, rest = R.length ? `<div class="rp-figs lv-figs${R.length === 4 ? ' q4' : ''}">${R.map(figure).join('')}</div>` : '';
+    const x = f.L[0], R = f.L.slice(1), v = plain(x.v), big = `<p class="rp-date">${say(o.date || x.l)}</p><p class="rp-big${size(v)}">${/^[·.…\-–—\s]*$/.test(v) ? nil0(v) : `<b data-roll="${esc(v)}"></b><i>${say(x.u || '')}</i>`}</p><p class="rp-vs ${x.c === 'bad' ? 'dn' : ''}">${say(x.d) || '&nbsp;'}</p>`, rest = R.length ? `<div class="rp-figs lv-figs${R.length === 4 ? ' q4' : ''}">${R.map(figure).join('')}</div>` : '';
     return ['hero', 'div', `lv-hero${side ? ' with' : ''}`, `<div class="rp-hero"><${x.i ? `button type="button" data-i="${x.i}"` : 'div'} class="lv-one">${big}</${x.i ? 'button' : 'div'}>${side ? `<div class="lv-side">${side}</div>` : rest ? `<div class="lv-side f">${rest}</div>` : ''}</div>${side ? rest : ''}`];
   }
 
@@ -179,7 +182,7 @@
     const far = innerHeight + 120, top = (e) => e.getBoundingClientRect().top, y0 = F.map(top), h0 = was ? was.offsetHeight : 0, ghost = was && was.cloneNode(true), at = was && was.offsetTop; change(); const now = inn(), y1 = F.map((e) => (e.isConnected ? top(e) : null)), o = { duration: Math.min(620, 380 + (now ? now.offsetHeight : h0) * .35), easing: 'cubic-bezier(.16,1,.3,1)' };
     F.forEach((e, i) => { if (y1[i] == null || y0[i] === y1[i] || Math.min(y0[i], y1[i]) > far) return; e.animate([{ transform: `translateY(${y0[i] - y1[i]}px)` }, { transform: 'none' }], o); });
     if (now && !was) now.animate([{ clipPath: 'inset(0 -20px 100% -20px)', opacity: .2 }, { clipPath: 'inset(0 -20px 0 -20px)', opacity: 1 }], o);
-    if (was && !now) { Object.assign(ghost.style, { position: 'absolute', insetInline: 0, top: at + 'px' }); ghost.inert = true; ghost.dataset.key = ''; row.append(ghost); ghost.animate([{ clipPath: 'inset(0 -20px 0 -20px)', opacity: 1 }, { clipPath: 'inset(0 -20px 100% -20px)', opacity: 0 }], o).finished.finally(() => ghost.remove()); }
+    if (was && !now) { Object.assign(ghost.style, { position: 'absolute', insetInline: 0, top: at + 'px' }); ghost.inert = true; ghost.dataset.key = ''; row.append(ghost); ghost.animate([{ clipPath: 'inset(0 -20px 0 -20px)', opacity: 1 }, { clipPath: 'inset(0 -20px 100% -20px)', opacity: 0 }], o).finished.then(() => ghost.remove(), () => ghost.remove()); }
   }
   /* lines that change places glide to the new one; those that were not there come in */
   function glide(host, sel, change) {

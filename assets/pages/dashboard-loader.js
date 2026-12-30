@@ -23,7 +23,7 @@
       'assets/hotel/rate-actions.js?v=6',
       'assets/hotel-rates.js?v=2',
       'assets/hotel-folio.js?v=15',
-      'assets/hotel-channels.js?v=11',
+      'assets/hotel-channels.js?v=12',
       'assets/hotel/views.js?v=19',
       'assets/hotel/forecast.js?v=2',
       'assets/hotel/rack-toolbar.js?v=1',
@@ -55,7 +55,7 @@
     goto: { dependencies: [], scripts: ['assets/shortcuts-goto.js?v=4'] },
     /* Cuisine › la vraie file en lecture seule pour un vrai restaurant (la démo garde son tableau). */
     /* Réservations › acompte reçu et confirmation WhatsApp : attend la page et ne touche à rien avant. */
-    reservationsDeposit: { dependencies: [], scripts: ['assets/reservations-deposit.js?v=7'] },
+    reservationsDeposit: { dependencies: [], scripts: ['assets/reservations-deposit.js?v=8'] },
     kitchenLive: { dependencies: [], scripts: ['assets/kitchen-live.js?v=6'] },
     dayShare: { dependencies: [], scripts: ['assets/day-report-share.js?v=2'] },
     kpiDrill: { dependencies: [], scripts: ['assets/kpi-drill.js?v=2'] },

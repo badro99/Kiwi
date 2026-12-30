@@ -52,7 +52,7 @@
   function take(m, a, z) {
     if (asking()) { queued = [m, a, z]; return; }
     const r = m.rows, key = [lang(), type(), a, z, m.zone].join('|');
-    const s = JSON.stringify([key, r.length, m.events, [...m.refundedOf], m.methods, m.loading, m.failed, m.whole, m.example, m.past]);
+    const s = JSON.stringify([key, r.length, m.events, [...m.refundedOf], m.methods, m.loading, m.failed, m.whole, m.example, m.past, r.length ? '' : window.KiwiSkyBooks.way('sales')]);
     /* The bridge makes a new array, even for an unchanged book. Totals alone miss tender corrections. */
     if (sig === s && r.every((x, i) => x === M.rows[i] || JSON.stringify(x) === JSON.stringify(M.rows[i]))) return;
     cancelAnimationFrame(indexing); indexing = 0;
@@ -147,9 +147,11 @@
     if (sel && !view.where.has(sel)) sel = null; if (!sel && V.length && wide()) sel = V[0];
     figures(q); lay(o); ribbon.aim(o); mark(); if (wide() || modal) ticket(sel, { quiet: !o.pick });
   }
+  /* nothing yet, and its orders are on their way: neither « nothing » nor nought */
+  const coming0 = () => !L.length && !M.failed && (window.KiwiSkyBooks.way('sales') || M.loading && 'load');
   function figures(q) {
-    const t = view.sums, cut = model.cuts, A = [];
-    A.push([w(t.returned ? 'net' : 'in'), num(t.total), unit()], [w(food() ? 'n' : 'ns'), num(t.count)]); /* no order, no average */ /* net of refunds, as the home says it (docs/decisions/2026-10-24-wave-d.md, DM-1) */ if (t.count) A.push([w('avg'), num(t.total / t.count, 0), unit()]); if (t.returned) A.push([w('back'), num(t.returned), unit(), 'dn']); if (t.receivable) A.push([w('due'), num(t.receivable), unit()]); if (cut) A.push([w('cut'), num(cut)]);
+    const t = view.sums, cut = model.cuts, A = [], bare = coming0();
+    A.push([w(t.returned ? 'net' : 'in'), num(t.total), unit()], [w(food() ? 'n' : 'ns'), num(t.count)]); /* no order, no average */ /* net of refunds, as the home says it (docs/decisions/2026-10-24-wave-d.md, DM-1) */ if (t.count) A.push([w('avg'), num(t.total / t.count, 0), unit()]); if (t.returned) A.push([w('back'), num(t.returned), unit(), 'dn']); if (t.receivable) A.push([w('due'), num(t.receivable), unit()]); if (cut) A.push([w('cut'), num(cut)]); if (bare) A.forEach((x) => { x[1] = x[2] = ''; });
     const W0 = el.figs.clientWidth || 600; el.figs.style.setProperty('--fs', Math.max(30, Math.min(54, (W0 - A.length * 52 - (A.length - 1) * 44) / (A.reduce((k, x) => k + x[1].length, 0) * .53))).toFixed(1) + 'px');
     const n = el.figs.children.length; if (n !== A.length || el.figs.dataset.l !== lang()) { el.figs.dataset.l = lang(); el.figs.innerHTML = A.map((x) => `<div class="${x[3] || ''}"><span></span><p><b></b><i></i></p></div>`).join(''); }
     const D = [...el.figs.children], x0 = on && !fresh && !calm.matches && !q.length && D.map((d) => d.offsetLeft); D.forEach((d, i) => { d.className = A[i][3] || ''; $('span', d).textContent = A[i][0]; H().roll($('b', d), A[i][1], { plain: q.length > 0 }); $('i', d).textContent = A[i][2] || ''; });
@@ -161,7 +163,7 @@
     const s = lang() + JSON.stringify(list) + kinds.map((k) => k + n[k]); if (el.chips._s !== s) { el.chips._s = s; el.chips.innerHTML = list.map(([id, t]) => `<button type="button" data-pay="${esc(id)}">${esc(t)}</button>`).join('') + (kinds.length ? '<i></i>' : '') + kinds.map((k) => `<button type="button" data-kind="${k}">${esc(w(k))}<b>${n[k]}</b></button>`).join(''); }
     el.chips.style.display = list.length + kinds.length > 1 ? '' : 'none'; /* « all » alone is not a choice */ $$('button', el.chips).forEach((b) => b.setAttribute('aria-pressed', b.dataset.kind ? F.kind === b.dataset.kind : F.kind === 'all' && F.pay === b.dataset.pay)); const r = K().getDateRange(); $$('[data-r]', el.per).forEach((b) => { const y = b.dataset.r === r || b.dataset.r === 'personnalise' && !$(`[data-r="${r}"]`, el.per); b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); }); $('[data-r=personnalise]', el.per).textContent = r === 'personnalise' ? (($('[data-dr-label]') || {}).textContent || w('cal')).replace(new RegExp('\\s' + new Date().getFullYear() + '$'), '') : w('cal'); host.dispatchEvent(new Event('kw:drawn', { bubbles: true }));
   }
-  function note() { const t = M.failed ? w('fail') : M.loading ? w('load') : !M.whole ? w('long') : ''; el.note.hidden = !t; el.note.innerHTML = t ? `<span>${esc(t)}</span>${M.failed ? `<button type="button" data-again>${esc(w('again'))}</button>` : ''}` : ''; }
+  function note() { const t = M.failed ? w('fail') : M.loading ? (L.length ? w('load') : '') : !M.whole ? w('long') : ''; el.note.hidden = !t; el.note.innerHTML = t ? `<span>${esc(t)}</span>${M.failed ? `<button type="button" data-again>${esc(w('again'))}</button>` : ''}` : ''; }
 
   /* ── 4 · the list: one line per hour or per day, closed until it is pressed, and only what is on screen exists ── */
   const RH = 76, HH = 72, GAP = 26, CHEV = 'M480-345 240-585l56-56 184 184 184-184 56 56-240 240Z'; let T = [], pool = new Map(), who = new WeakMap(), opened = new Set(), reach = '', tall = 0, keep = false, cur = null, run = null, busy = false;
@@ -171,7 +173,7 @@
     /* what is on the fire belongs to today, and leaves the place to what is looked for */ el.now.classList.toggle('no', !food() || listed() || K().getDateRange() !== 'aujourdhui');
     if (reach !== now) { reach = now; opened.clear(); }
     T = view.groups; for (const x of T) x.open = listed() || opened.has(x.h);
-    if (cur) cur = cur.L ? T.find((q) => q.h === cur.h) || null : sel; keep = false; place(); pool.forEach((p) => p.n.remove()); pool.clear(); el.list.classList.toggle('dy', days); el.void.hidden = V.length > 0; if (!V.length) el.void.innerHTML = `<b>${esc(w(L.length ? 'none' : 'free'))}</b><span>${esc(w(L.length ? 'noneS' : food() ? 'freeS' : 'freeSs'))}</span>${L.length ? `<button type="button" class="ns-l" data-clear><span>${esc(w('clear'))}</span></button>` : ''}`; see();
+    if (cur) cur = cur.L ? T.find((q) => q.h === cur.h) || null : sel; keep = false; place(); pool.forEach((p) => p.n.remove()); pool.clear(); el.list.classList.toggle('dy', days); el.void.hidden = V.length > 0; const bare = !V.length && coming0(), way = bare && (bare === 'load' ? { t: w('load') } : window.KiwiSkyBooks.way.say('sales')); el.void.classList.toggle('way', !!bare && bare !== 'off'); if (way) el.void.innerHTML = `<b>${esc(way.t)}</b><span>${esc(way.s || '')}</span>`; else if (!V.length) el.void.innerHTML = `<b>${esc(w(L.length ? 'none' : 'free'))}</b><span>${esc(w(L.length ? 'noneS' : food() ? 'freeS' : 'freeSs'))}</span>${L.length ? `<button type="button" class="ns-l" data-clear><span>${esc(w('clear'))}</span></button>` : ''}`; see();
     if (o.grow && !calm.matches && g() && T[0]) { const p = pool.get(T[0]); if (T[0].h !== was) g().from(el.list, { y: -HH, duration: .8, ease: 'elastic.out(1,.85)', clearProps: 'transform' }); else if (p && T[0].open) { g().from(p.b, { y: -RH, duration: .8, ease: 'elastic.out(1,.85)', clearProps: 'transform' }); const f = p.r.get(0); if (f) g().from(f.firstElementChild, { opacity: 0, scale: .94, duration: .5, ease: 'expo.out', clearProps: 'all' }); } else if (p) g().from($$('.op-n,.op-v', p.n), { y: 12, opacity: 0, duration: .6, ease: 'expo.out', clearProps: 'all' }); }
   }
   function place() { let y = 0; T.forEach((x) => { x.y = y; x.H = HH + (x.open ? under(x) : 0); y += x.H; const p = pool.get(x); if (p) { p.n.style.top = x.y + 'px'; p.n.style.height = x.H + 'px'; } }); tall = y; room(); }
@@ -423,7 +425,7 @@
     el.list.addEventListener('focus', () => { if (!cur && el.list.matches(':focus-visible')) { cur = T[0] || null; el.list.classList.add('kb'); mark(); } }); el.list.addEventListener('blur', () => { ribbon.band(null); if (cur && cur.L) { cur = null; mark(); } });
     /* resting on an hour lights its strokes on the ribbon */
     el.list.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') { const b = e.target.closest('.op-hd'); ribbon.band(b ? who.get(b) : null); } }); el.list.addEventListener('pointerleave', () => ribbon.band(null));
-    load.page = true; K().subscribe(load); addEventListener('kiwi:home-model', () => { if (on) load(); }); addEventListener('kiwi:langchange', () => { words(); sig = ''; if (on) load(); }); ['kiwi:venuechange', 'kiwi-menu-change'].forEach((n) => addEventListener(n, () => { clearTimeout(gathering); gathering = 0; photos = null; photoRevision++; }));
+    load.page = true; K().subscribe(load); document.addEventListener('kiwi:arrived', () => { if (on) load(); }); addEventListener('kiwi:home-model', () => { if (on) load(); }); addEventListener('kiwi:langchange', () => { words(); sig = ''; if (on) load(); }); ['kiwi:venuechange', 'kiwi-menu-change'].forEach((n) => addEventListener(n, () => { clearTimeout(gathering); gathering = 0; photos = null; photoRevision++; }));
   }
   function words() { if (!host) return; $('.op-find', host).setAttribute('aria-label', w(food() ? 'find' : 'findS')); el.find.placeholder = w(food() ? 'find' : 'findS'); $('[data-action=export-xlsx] span', host).textContent = w('xls'); $('[data-action=past-sales-open] span', host).textContent = w('past'); $$('[data-r]', el.per).forEach((b) => { b.textContent = w(b.dataset.r === 'personnalise' ? 'cal' : b.dataset.r); }); el.cv.setAttribute('aria-label', w('ribbon')); el.list.setAttribute('aria-label', w('list')); el.t.setAttribute('aria-label', w('ref')); $('.op-x', el.t).setAttribute('aria-label', w('close')); }
 

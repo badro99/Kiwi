@@ -54,21 +54,21 @@
   /* several things may say so at once: the page is written again a single time */
   const soon = () => { if (!on) { ahead = null; old = true; return; } clearTimeout(due); due = setTimeout(() => { if (on) load(); }, 90); };
   function load(d, o = {}) {
-    if (!on) return; const p = o.first && ahead ? ahead : write(d || day); ahead = null; seen = books(); old = false; spoke = lang(); if (!p) return; const n = read(p), to = n.days && (n.days.L.find((x) => x.is) || {}).d;
+    if (!on) return; const p = o.first && ahead ? ahead : write(d || day); ahead = null; seen = books(); old = false; spoke = lang(); if (!p) return; const n = read(p), to = n.days && (n.days.L.find((x) => x.is) || {}).d, B = window.KiwiSkyBooks, way = n.empty && !n.empty.wait && B && B.way('sales'); /* its sales are on their way: that is not a day without any */ if (way) Object.assign(n, { empty: { ...B.way.say('sales'), wait: true, way }, days: null, figs: [], parts: [] });
     /* a day already in the row: the row stays where it is, only the colour moves */
     if (D && D.days && !o.first && to && to !== day && D.days.L.some((x) => x.d === to)) n.days = { ...D.days, L: D.days.L.map((x) => ({ ...x, is: x.d === to })) };
-    const s = lang() + JSON.stringify(n); src = p; if (s === sig && !o.force) return; const was = D; sig = s; D = n; const sel = D.days && D.days.L.find((x) => x.is); day = sel ? sel.d : d || day; draw(was, o);
+    const s = lang() + JSON.stringify(n); src = p; if (s === sig && !o.force) return; const was = D; sig = s; D = n; const sel = D.days && D.days.L.find((x) => x.is); day = sel ? sel.d : way && to || d || day; draw(was, o);
   }
-  const dateText = () => { const t = (D.days && D.days.L.find((x) => x.is) || {}).name || D.sub.split(' · ').pop(); return t[0].toUpperCase() + t.slice(1); };
+  const dateText = () => { const t = (D.days && D.days.L.find((x) => x.is) || {}).name || D.sub.split(' · ').pop().replace(/ \d{4}$/, ''); return t[0].toUpperCase() + t.slice(1); };
   const h3 = (t, s = '', tip = false) => `<header class="ns-h" data-r><div><h3>${esc(t)}</h3>${s || tip ? `<p>${esc(s)}</p>` : ''}</div></header>`;
   /* a day that is not over is not compared with a whole one */
   const running = () => day === Dr().today() && !(D.badge && /cl[oô]tur|closed|مُ?قفل/i.test(D.badge.t));
-  function versus(f) { if (!f.dt || running()) return ''; const d = f.dt.replace(f.d, '').replace(/^\s*(vs\.?|مقابل)\s*/i, '').split(' · ')[0].trim(), p = f.d.replace(/^[+−-]/, '').trim(); if (!f.d) return w('none', { d }); return /^[−-]/.test(f.d) ? w('less', { p, d }) : /^0/.test(p) ? w('same', { d }) : w('more', { p, d }); }
+  function versus(f) { if (!f.dt || running() || /* the past is still arriving: a comparison with a part of it would be false */ window.KiwiSkyBooks && window.KiwiSkyBooks.way('sales')) return ''; const d = f.dt.replace(f.d, '').replace(/^\s*(vs\.?|مقابل|مقارنة\s+(?:مع|بـ?))\s*/i, '').split(' · ')[0].trim(), p = f.d.replace(/^[+−-]/, '').trim(); if (!f.d) return w('none', { d }); return /^[−-]/.test(f.d) ? w('less', { p, d }) : /^0/.test(p) ? w('same', { d }) : w('more', { p, d }); }
   function draw(was, o) {
     const f = D.figs[0], t = Dr().today(), y = Dr().shiftDay(t, -1); $$('[data-r]', el.per).forEach((b) => { const is = b.dataset.r === 't' ? day === t : b.dataset.r === 'y' ? day === y : day !== t && day !== y; b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); }); ['print', 'csv', 'month'].forEach((k) => { $(`[data-x=${k}]`, host).hidden = !D.can[k]; });
     el.date.textContent = dateText(); el.tag.hidden = !D.badge; if (D.badge) { el.tag.textContent = D.badge.t; el.tag.classList.toggle('ok', D.badge.ok); }
     el.big.hidden = !f; if (f) { Hm().roll(el.num, f.v, { force: o.first }); el.unit.textContent = f.u; const v = versus(f); el.vs.textContent = v ? `${f.l}. ${v}` : running() ? `${f.l}, ${w('sofar')}` : f.l; el.vs.className = 'rp-vs' + (!v ? '' : /^[−-]/.test(f.d) ? ' dn' : /^\+/.test(f.d) ? ' up' : ''); }
-    el.vs.hidden = !f; el.nil.hidden = !D.empty; el.nil.classList.toggle('wait', !!(D.empty && D.empty.wait)); if (D.empty) el.nil.innerHTML = `<b>${esc(D.empty.t)}</b><span>${esc(D.empty.s)}</span>${D.empty.go ? `<button type="button" class="ns-l" data-day="${esc(D.empty.go.d)}"><span>${esc(D.empty.go.t)}</span></button>` : ''}`;
+    el.vs.hidden = !f; el.nil.hidden = !D.empty; el.nil.classList.toggle('wait', !!(D.empty && D.empty.wait)); el.nil.classList.toggle('way', !!(D.empty && D.empty.way === 'read')); /* its date stands where it will stand */ el.nil.closest('.rp-hero').classList.toggle('wt', !!(D.empty && D.empty.way)); if (D.empty) el.nil.innerHTML = `<b>${esc(D.empty.t)}</b><span>${esc(D.empty.s)}</span>${D.empty.go ? `<button type="button" class="ns-l" data-day="${esc(D.empty.go.d)}"><span>${esc(D.empty.go.t)}</span></button>` : ''}`;
     days(); el.rest.innerHTML = rest(); if (o.first || calm.matches || !g()) return; g().fromTo(el.rest.children, { opacity: .2, y: 10 }, { opacity: 1, y: 0, duration: .55, stagger: .03, ease: 'expo.out', clearProps: 'transform,opacity' }); grow(el.rest);
   }
   /* fourteen days: each one a button, the chosen one in the colour of the sky */
@@ -110,7 +110,7 @@
       e.preventDefault(); if (L[j]) { e.target.tabIndex = -1; L[j].tabIndex = 0; L[j].focus(); }
     });
     el.days.addEventListener('keydown', (e) => { const n = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!n) return; e.preventDefault(); const L = [...el.days.children], i = L.indexOf(document.activeElement), k = L[i + (root.dir === 'rtl' ? -n : n)]; if (k) k.focus(); });
-    addEventListener('kiwi:home-model', () => { if (on && books() !== seen) soon(); }); document.addEventListener('kiwi-report-changed', soon); addEventListener('kiwi:venuechange', () => { src = ahead = null; }); addEventListener('kiwi:langchange', () => { words(); if (on) load('', { force: true }); });
+    addEventListener('kiwi:home-model', () => { if (on && books() !== seen) soon(); }); ['kiwi-report-changed', 'kiwi:arrived'].forEach((n) => document.addEventListener(n, soon)); addEventListener('kiwi:venuechange', () => { src = ahead = null; }); addEventListener('kiwi:langchange', () => { words(); if (on) load('', { force: true }); });
   }
   function words() { if (!host) return; ['month', 'csv', 'print'].forEach((k) => { $(`[data-x=${k}] span`, host).textContent = w(k); $(`[data-x=${k}]`, host).setAttribute('aria-label', w(k)); }); $('[data-r=t]', el.per).textContent = w('today'); $('[data-r=y]', el.per).textContent = w('yest'); $('[data-r=c]', el.per).textContent = w('cal'); el.days.setAttribute('aria-label', w('days')); }
   /* one entry of the menu for this page and the reports of a period (live.js): one title, one row of buttons (report-tabs.js) */

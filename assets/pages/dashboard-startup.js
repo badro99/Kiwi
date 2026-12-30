@@ -16,19 +16,19 @@
   const later = (url, module) => '<script type="kiwi/later"' + (module ? ' data-module' : '') + ' data-src="' + url + '"><\/script>';
   if (document.currentScript?.dataset.startup === 'menu') {
     const menuScripts = [
-      'assets/menu-catalog/state.js?v=37',
+      'assets/menu-catalog/state.js?v=38',
       'assets/menu-catalog/modifiers.js?v=8',
       'assets/menu-catalog/formulas.js?v=3',
       'assets/menu-catalog/item-editor.js?v=11',
       'assets/menu-catalog/media.js?v=3',
       'assets/menu-catalog/availability.js?v=3',
-      'assets/menu-catalog.js?v=54',
+      'assets/menu-catalog.js?v=55',
     ];
     document.write(menuScripts.map(url => later(url)).join('\n'));
     return;
   }
   const scripts = [
-    'assets/pages-pro-office.js?v=62',
+    'assets/pages-pro-office.js?v=63',
     'assets/pages-pro.js?v=2368',
     'assets/pages-pro-boutique.js?v=287',
     'assets/inventory-scan.js?v=1',
@@ -76,7 +76,7 @@
     'assets/catalog-workspace.js?v=9',
     'assets/planning-core.js?v=17',
     'assets/team/catalog.js?v=2',
-    'assets/team.js?v=396',
+    'assets/team.js?v=398',
     'assets/team/profile-ui.js?v=71',
     'assets/team-hours.js?v=72',
     'assets/team/job-labels.js?v=5',
@@ -92,7 +92,7 @@
     'assets/delivery.js?v=30',
     'assets/production-action-guard.js?v=13',
     'assets/staff-roles.js?v=8',
-    'assets/help-centre.js?v=9',
+    'assets/help-centre.js?v=10',
     'assets/account-plan.js?v=7',
     'assets/account-usage.js?v=3',
     'assets/account.js?v=51',

@@ -65,12 +65,12 @@
 
   /* ── the tiles ── */
   function tiles(d) {
-    const L = d.L.slice(), g = home(), rep = $('.vexel-report-btn'), r = range();
+    /* nothing of its sales has been read yet: each figure keeps its place, and says nothing */ const g = home(), rest = !((g.chart || {}).restingVal > 0) && Bk().way('sales'), L = d.L.map((x) => (rest ? { ...x, v: '', u: '', d: '', c: '' } : x)), rep = $('.vexel-report-btn'), r = range();
     /* « Générer le rapport »: that day's report, or the reports of the same period */
     if (rep) { rep.dataset.to = one(r) ? 'rapport' : 'reports'; if (one(r)) rep.dataset.day = window.KiwiDayReport.shiftDay(window.KiwiDayReport.today(), r === 'hier' ? -1 : 0); else delete rep.dataset.day; }
     if (mayKeep() && g.hero) {
       weigh(); const c = kept && kept.of === here() ? kept.c : null, f = c && fall(c), t = { k: 'kept', l: w('kept'), v: '', u: '', d: '', c: '', bar: 0 };
-      if (f && f.few) Object.assign(t, { v: w('few'), d: w('fewS'), z: true }); else if (f && !f.wait) Object.assign(t, { l: w(f.net < 0 ? 'miss' : 'kept'), v: num(Math.abs(f.net)), u: unit(), d: f.net < 0 ? w('pay') : f.part || f.bare ? w('before', { x: w(f.part && f.bare ? 'both' : f.part ? 'wages' : 'rent') }) : w('of', { p: num(Math.round(f.net / Math.max(1, f.sold) * 100)) }), bar: Math.max(0, Math.min(1, f.net / Math.max(1, f.sold))) });
+      if (rest) t.v = ''; else if (f && f.few) Object.assign(t, { v: w('few'), d: w('fewS'), z: true }); else if (f && !f.wait) Object.assign(t, { l: w(f.net < 0 ? 'miss' : 'kept'), v: num(Math.abs(f.net)), u: unit(), d: f.net < 0 ? w('pay') : f.part || f.bare ? w('before', { x: w(f.part && f.bare ? 'both' : f.part ? 'wages' : 'rent') }) : w('of', { p: num(Math.round(f.net / Math.max(1, f.sold) * 100)) }), bar: Math.max(0, Math.min(1, f.net / Math.max(1, f.sold))) });
       if (kept && kept.of === here() && !kept.c && !busy) t.v = null; if (t.v != null) L.unshift(t);
     }
     if (food() && kitchen()) {
@@ -79,7 +79,7 @@
       if (t && t.avg) { const q = p && p.avg ? t.avg - p.avg : 0, [v, u] = clock(t.avg), big = Math.abs(q) >= 15; L.push({ k: 'kitchen', l: w('kit'), v, u, d: big ? (q < 0 ? '−' : '+') + time(Math.abs(q)) : '', c: big ? (q < 0 ? 'up' : 'dn') : '' }); } else if (K === undefined && !gone(Bk().venue())) L.push({ k: 'kitchen', l: w('kit'), v: '', u: '', d: '', c: '' }); if (K !== undefined) gone(Bk().venue(), !(t && t.avg));
     }
     /* what was sold is the great number of the sky, never said twice; how it was paid is drawn whole a little lower, and leaves its place when the row is full */
-    [['revenue', 2], ['ratio', 4]].forEach(([k, n]) => { const i = L.findIndex((t) => t.k === k); if (i >= 0 && L.length > n) L.splice(i, 1); }); if (L.length % 2 && L[0] && L[0].k === 'kept') L[0].w = true; return { ...d, L };
+    [['revenue', 2], ['ratio', 4]].forEach(([k, n]) => { const i = L.findIndex((t) => t.k === k); if (i >= 0 && L.length > n) L.splice(i, 1); }); if (L.length % 2 && L[0] && L[0].k === 'kept') L[0].w = true; return { ...d, L, rest };
   }
   let asked = 0, put = ''; const gone = (v, is) => { try { if (is === undefined) return localStorage.getItem('kiwiSkyKitchen:' + v) === '0'; localStorage.setItem('kiwiSkyKitchen:' + v, is ? '0' : '1'); } catch (_) {} return false; };
   const kitchen = () => { try { return Bk().real() ? window.KiwiRestaurantMenuWorkspace.isRestaurant() : Bk().venue() === 'cafeAtlas'; } catch (_) { return false; } };

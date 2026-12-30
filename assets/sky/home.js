@@ -132,8 +132,10 @@
     x.vs = S.by === 'h' ? w(S.range === 'aujourdhui' ? 'thanY' : 'vsYest') : S.by === 'd' && D && i === j ? w('than', { d: day(back(D[i][0], len), { weekday: 'long', day: 'numeric', month: 'short' }) }) : D ? w('thanS', twixt(back(D[i][0], len), back(D[j][1], len), 'short')) : w('vsAny'); if (many && i === 0 && j === S.a.length - 1) { x.v = S.value; x.was = S.prev; } return x;
   }
   function word({ i, j }) { if (i !== j) return w({ h: 'nH', d: 'nD', w: 'nW', m: 'nM' }[S.by], { n: j - i + 1 }); return S.by === 'd' && S.days ? day(S.days[i][0], { weekday: 'short', day: 'numeric', month: 'short' }) : S.by === 'w' && S.days ? Object.values(twixt(...S.days[i], 'short')).join(' – ') : S.by === 'h' ? (lang() === 'fr' ? S.names[i] : `${S.hours[i]}:00`) : S.names[i]; }
+  /* its sales have never been read on this device: nothing is known of the day yet, and nought would be an answer */
+  const hold = () => { const B = window.KiwiSkyBooks, is = S && !S.value && B && B.way('sales'); return is ? { is, ...B.way.say('sales') } : null; };
   function head(r = null) {
-    const n = $('.sk-num', top), t = $('.sk-t', top), p = $('.sk-pill', top), v = $('.sk-vs', top); $('.sk-u', top).textContent = unit(); if (!r) { t.textContent = title(); roll(n, num(S.value), { plain: n._h }); n._h = false; versus(); week(); return; }
+    const n = $('.sk-num', top), t = $('.sk-t', top), p = $('.sk-pill', top), v = $('.sk-vs', top); const rest = hold(); v.classList.toggle('way', !!rest && rest.is === 'read'); $('.sk-u', top).textContent = rest ? '' : unit(); if (rest) { t.textContent = title(); roll(n, '', { plain: true }); n._h = false; p.hidden = true; v.textContent = rest.t; week(true); return; } if (!r) { t.textContent = title(); roll(n, num(S.value), { plain: n._h }); n._h = false; versus(); week(); return; }
     week(true);
     const x = reading(r); n._h = true; t.textContent = x.t[0].toUpperCase() + x.t.slice(1); roll(n, num(x.v), { plain: true, hold: true }); const pct = x.was > 0 ? (x.v / x.was - 1) * 100 : null; p.hidden = pct == null; if (pct == null) { v.textContent = x.note || ''; return; }
     p.classList.toggle('dn', pct < 0); p.textContent = Math.abs(pct) < .05 ? w('same') : `${num(Math.abs(pct), Math.abs(pct) < 100 ? 1 : 0)} % ${pct < 0 ? w('less') : w('more')}`; const a = document.createElement('i'), b = document.createElement('b'); a.textContent = x.vs; b.textContent = `${num(x.was)} ${unit()}`; v.replaceChildren(a, b);
@@ -170,7 +172,7 @@
   /* top bar: the greeting and the date, then the day's figure once the sheet has covered the big one */
   /* the shop card of the menu speaks like the rest: no capitals, one line */
   function card() { $$('.merchant .avatar').forEach((e) => e.classList.toggle('sk-who', e.textContent.trim() === '·')); /* nobody has said their name yet: the role stands alone, not under a dot */ $$('.sidebar .merchant .n').forEach((e) => e.parentElement.classList.toggle('sk-anon', /^[·\s]*$/.test(e.textContent))); const n = $('.sidebar .loc-switch .badge span'), m = $('.sidebar .loc-switch .meta'), t = n && n.textContent.trim(); if (t && /\p{Lu}{2}/u.test(t) && t === t.toUpperCase()) n.textContent = t[0] + t.slice(1).toLowerCase(); if (m && !m.children.length && m.textContent.includes(' · ')) m.textContent = m.textContent.split(' · ')[0]; }
-  function hello() { card(); const h = $('.sk-hi'), g = $('.greet-text'); if (!h) return; const said = g ? g.textContent.replace(/[,،\s]+$/, '') : '', K = window.__kiwiLock, t = (g && g.hasAttribute('data-i18n') && K && K.helloText ? K.helloText(said.split(' ').pop()) : said).replace(/[,،\s]+$/, ''), d = new Intl.DateTimeFormat({ fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[lang()], { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()), v = S ? num(S.value) + ' ' + unit() : ''; [h.children[0], h.children[1], h.children[2]].forEach((e, i) => { const x = [t, d[0].toUpperCase() + d.slice(1), v][i]; if (e.textContent !== x) e.textContent = x; }); }
+  function hello() { card(); const h = $('.sk-hi'), g = $('.greet-text'); if (!h) return; const said = g ? g.textContent.replace(/[,،\s]+$/, '') : '', K = window.__kiwiLock, t = (g && g.hasAttribute('data-i18n') && K && K.helloText ? K.helloText(said.split(' ').pop()) : said).replace(/[,،\s]+$/, ''), d = new Intl.DateTimeFormat({ fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[lang()], { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()), v = S && !hold() ? num(S.value) + ' ' + unit() : ''; [h.children[0], h.children[1], h.children[2]].forEach((e, i) => { const x = [t, d[0].toUpperCase() + d.slice(1), v][i]; if (e.textContent !== x) e.textContent = x; }); }
   function place() {
     if (!active() || !S || !window.KiwiSky.mounted || !root.classList.contains('sk-ready')) return; const c = $('.sk-ch', top).getBoundingClientRect(), p = $('.sk-plot', top).getBoundingClientRect(), t = S.now >= 0 && bars.tip(S.now), x = t ? t[0] : p.left + p.width * .82, d = new Date(), side = $('.sidebar').getBoundingClientRect(), wide = innerWidth > 900, y = c.height ? c.top + c.height / 2 : p.top;
     if (scrollY < 40 && root.dataset.sky === 'home') place.line = y / innerHeight; window.KiwiSky.show(place.at != null ? place.at : d.getHours() * 60 + d.getMinutes(), { sun: root.dir === 'rtl' ? x / innerWidth : x / innerWidth, line: place.line || .45, left: wide ? side.width / innerWidth : 0 });
@@ -198,7 +200,7 @@
       if (b === cmp) setTimeout(() => paint(), 0);
     });
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && trail.length && root.dataset.sky === 'home' && !$('.dr-popover,.kiwi-backdrop,.kiwi-drawer-backdrop,.kiwi-menu') && !bars.clear()) outside(); });
-    addEventListener('kiwi:home-model', () => { if (active()) { sale(); paint(); } }); addEventListener('kiwi:langchange', () => { chKey = ''; paint(); }); document.addEventListener('kiwi:history-ready', () => paint());
+    addEventListener('kiwi:home-model', () => { if (active()) { sale(); paint(); } }); addEventListener('kiwi:langchange', () => { chKey = ''; paint(); }); ['kiwi:history-ready', 'kiwi:arrived'].forEach((n) => document.addEventListener(n, () => paint()));
     const page = () => {
       if (active()) { if (!clock) clock = setInterval(place, 60000); paint(); return; }
       clearInterval(clock); clearTimeout(wait); clearTimeout(move); clearTimeout(rs); if (due) cancelAnimationFrame(due);
@@ -212,7 +214,7 @@
   /* ── the opening: waits until the page has finished its heavy work, then plays in one go ── */
   function quiet(done) { let last = performance.now(), good = 0; const t0 = last, f = (t) => { good = t - last < 24 ? good + 1 : 0; last = t; if (!active() || good >= 3 || t - t0 > 1200) done(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }
   function intro() {
-    ready = true; root.classList.add('sk-ready'); const g = window.gsap, n = $('.sk-num', top); if (!active() || calm.matches || !S) { paint(); return; } roll(n, n._t || num(S.value), { force: true, delay: .1 }); bars.draw(look(), { rise: true, delay: 220 });
+    ready = true; root.classList.add('sk-ready'); const g = window.gsap, n = $('.sk-num', top); if (!active() || calm.matches || !S) { paint(); return; } if (!hold()) roll(n, n._t || num(S.value), { force: true, delay: .1 }); bars.draw(look(), { rise: true, delay: 220 });
     /* the unit moves by itself (roll): shared with gsap, a period chosen during the opening left it half way for good, on top of the figure */
     $('.sk-u', top).animate([{ transform: 'translateY(14px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: 330, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
     g.fromTo($$('.sk-r1>*,.sk-ch>button,.sk-r2>:not(.sk-ch)', top).filter((e) => e.offsetWidth), { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: .7, stagger: .028, delay: .16, ease: 'expo.out', clearProps: 'transform,opacity' });
@@ -242,6 +244,6 @@
   window.KiwiSkyHome = {
     /* an amount as it is written, back to a number: in English the comma parts the thousands */
     val: (t) => { const s = String(t).replace(/[^\d,.-]/g, ''); return parseFloat(root.lang === 'en' ? s.replace(/,/g, '') : s.replace(',', '.')) || 0; },
-    up: false, roll, num, unit, calendar: (b, own) => { calendar.by = window.KiwiSkyRows ? window.KiwiSkyRows.stand(b) : b; const c = own ? own() : $('.sk-top .dr-control'); if (own) calendar(c); $('.dr-pill-custom', c).click(); }, get bars() { return bars; }, get data() { return S; }, paint, place, setHour: (m) => { place.at = m; place(); }, again: () => { if (S) { const n = $('.sk-num', top); roll(n, num(S.value), { force: true }); bars.rise(); } } };
+    up: false, roll, num, unit, calendar: (b, own) => { calendar.by = window.KiwiSkyRows ? window.KiwiSkyRows.stand(b) : b; const c = own ? own() : $('.sk-top .dr-control'); if (own) calendar(c); $('.dr-pill-custom', c).click(); }, get bars() { return bars; }, get data() { return S; }, paint, place, setHour: (m) => { place.at = m; place(); }, again: () => { if (S && !hold()) { const n = $('.sk-num', top); roll(n, num(S.value), { force: true }); bars.rise(); } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })();

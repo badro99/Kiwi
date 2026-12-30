@@ -11,7 +11,7 @@ const days = { dayBounds: (d) => ({ from: edge(d), to: edge(shiftDay(d, 1)) }), 
 function home(chart) {
   const events = {}, frames = new Map(), nodes = new Map(), intervals = new Set(), observers = [];
   let frame = 0, on, top, draws = 0, reads = 0;
-  const el = () => ({ dataset: {}, hasAttribute: () => true, classList: { contains: () => false, toggle() {}, add() {} },
+  const el = () => ({ dataset: {}, hasAttribute: () => true, classList: { contains: () => false, toggle() {}, add() {}, remove() {} }, parentNode: { setAttribute() {}, classList: { add() {}, remove() {} } },
     querySelector: get, querySelectorAll: () => [], addEventListener(k, f) { this[k] = f; },
     style: { setProperty() {} }, parentElement: { style: { setProperty() {} } }, append() {}, prepend(e) { top = e; },
     setAttribute(k, v) { this[k] = v; }, replaceChildren() {}, matches: () => false, getBoundingClientRect: () => ({ width: 100, left: 0 }) });
@@ -44,11 +44,16 @@ function home(chart) {
     read(i, j = i) { on.read({ i, j, many: i !== j }); return Number(get('.sk-num')['aria-label'].replace(',', '.')); } };
 }
 const hourly = () => ({ range: 'hier', hourly: true, own: true, rev: [100.10, 79.85, ...Array(23).fill(79.85)], value: 79.85, labels: Array.from({ length: 25 }, (_, i) => i + 'h') });
-const daily = () => ({ range: 'septJours', rev: [100, -20], labels: keys, dayKeys: keys, value: 80 });
+/* the shop itself has a period before this one: without it, none of its channels has one */
+const daily = () => ({ range: 'septJours', rev: [100, -20], labels: keys, dayKeys: keys, value: 80, prevValue: 60 });
 test('8 custom channel uses actual shop days and the preceding calendar days', () => {
   const h = home(daily()); h.click({ sk: 'dining' });
   assert.deepEqual(h.slices[0], [start, start + 25 * hour, start + 49 * hour]);
   assert.deepEqual(h.slices[1], [start - 48 * hour, start - 24 * hour, start]);
+});
+test('no period before for the shop: none is counted for one of its channels', () => {
+  const h = home({ ...daily(), prevValue: null }); h.click({ sk: 'dining' });
+  assert.equal(h.slices.length, 1); assert.equal(h.data().prev, null); assert.equal(h.data().b, null);
 });
 test('8 hourly custom range starts on the selected day', () => {
   const h = home(hourly()); h.click({ sk: 'dining' }); assert.equal(h.slices[0][0], start);

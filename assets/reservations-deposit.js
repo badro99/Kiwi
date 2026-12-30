@@ -73,8 +73,8 @@
     var api = root.KiwiReservations, shell = document.querySelector('[data-kr-root]'); if (!api || !shell) return;
     css();
     var doc = api.get(), t = copy[language()];
-    /* Le seuil de confirmation est un réglage de plus : il se range dans « Plus » de l'en-tête, avant l'action pleine. */
-    var actions = document.querySelector('.genpage-head .kpg-more-items');
+    /* Le seuil de confirmation est un réglage de plus : il se range dans « Plus » de l'en-tête, avant l'action pleine. L'en-tête de CETTE page : celui du Stock déjà visité est caché plus haut dans le document. */
+    var actions = (shell.closest('.dash-genpage') || document).querySelector('.genpage-head .kpg-more-items');
     if (actions && !actions.querySelector('[data-deposit-settings]')) { var s = button(t.settings, function () { editThreshold(api.get(), t); }, 'kb'); s.setAttribute('data-deposit-settings', ''); actions.appendChild(s); }
     shell.querySelectorAll('[data-kr-booking], [data-kr-edit]').forEach(function (row) {
       if (row.hasAttribute('data-deposit-ready') || row.matches('button[data-kr-edit]') && row.closest('[data-kr-booking]')) return;

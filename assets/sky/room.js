@@ -44,12 +44,14 @@
     });
   }
 
+  /* a room that has not been read yet is not an empty room */
+  function bare() { const no = !!R && !R.state.tables.length && !(ed && ed.on), B = window.KiwiSkyBooks, way = no && B && B.way('floorplan'), x = way && B.way.say('floorplan'); el.void.hidden = !no; el.void.classList.toggle('way', way === 'read'); el.void.innerHTML = way ? `<div><b>${esc(x.t)}</b>${x.s ? `<p>${esc(x.s)}</p>` : ''}</div>` : esc(w('empty')); }
   /* ── the rooms: one scale for all of them, so a small bar is small ── */
   function build() {
     const S = R.state, edit = !!(ed && ed.on), Z = S.zones.filter((z) => edit || S.zones.length === 1 || S.tables.some((t) => t.zone === z.id) || S.elements.some((e) => e.zone === z.id)), word = (k) => w(k);
     el.pan.innerHTML = Z.map((z) => { const p = R.plane(z), E = S.elements.filter((e) => e.zone === z.id).sort((a, b) => (a.type === 'tapis' ? 0 : 1) - (b.type === 'tapis' ? 0 : 1) || (a.z || 0) - (b.z || 0)); return `<section class="rm-room" dir="ltr" data-z="${esc(z.id)}" aria-label="${esc(R.zoneName(z))}" style="--rw:${p.w};--rh:${p.h}">${D().shell(z)}${E.map((e) => D().thing(e, word)).join('')}${S.tables.filter((t) => t.zone === z.id).map((t) => D().table(t)).join('')}</section>`; }).join('');
     const many0 = Z.length > 1; el.zones.hidden = !many0; if (many0) el.zones.innerHTML = Z.map((z) => `<button type="button" data-lens-item data-zone="${esc(z.id)}">${esc(R.zoneName(z))}</button>`).join(''); if (!Z.some((z) => z.id === zone)) zone = Z.some((z) => z.id === S.activeZone) ? S.activeZone : Z[0] ? Z[0].id : '';
-    el.void.hidden = edit || S.tables.length > 0; drawn = layout(); fit(); lit(); paint();
+    bare(); drawn = layout(); fit(); lit(); paint();
   }
   const layout = () => { const S = R.state; return JSON.stringify([lang(), S.zones.map((z) => [z.id, z.name, z.room]), S.tables.map((t) => [t.id, t.zone, t.x, t.y, t.w, t.h, t.rot, t.seats, t.shape, t.color, t.type]), S.elements.map((e) => [e.id, e.zone, e.x, e.y, e.w, e.h, e.rot, e.color, e.label, e.type, e.z])]); };
   function fit() {
@@ -151,11 +153,11 @@
     });
     h.addEventListener('keydown', (e) => { if (ed && ed.on) { ed.key(e); return; } const r = e.target.closest('.lv-row[role=button]'); if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); r.click(); } if (shown && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); step((e.key === 'ArrowRight') === (root.dir !== 'rtl') ? 1 : -1); } });
     let raf = 0; el.pan.addEventListener('scroll', () => { if (raf || !on || el.pan._to > performance.now()) return; raf = requestAnimationFrame(() => { raf = 0; const r = $$('.rm-room', el.pan).reduce((a, x) => (!a || Math.abs(mid(x)) < Math.abs(mid(a)) ? x : a), null); if (r && r.dataset.z !== zone) { zone = r.dataset.z; lit(); } }); }, { passive: true }); el.pan.addEventListener('scrollend', () => { el.pan._to = 0; });
-    addEventListener('kiwi:langchange', () => { if (ed) ed.stop(true); said(); if (on && R) { shut(true); setTimeout(call); } }); addEventListener('kiwi-reservations-changed', () => { if (on && R) { R.index(); draw(); } }); addEventListener('kiwi:venuechange', () => { if (ed) ed.stop(true); R = null; drawn = zone = crew = ''; wide = false; if (on && !trade()) { shut(true); setTimeout(call); } });
+    document.addEventListener('kiwi:arrived', () => { if (on && el) bare(); }); addEventListener('kiwi:langchange', () => { if (ed) ed.stop(true); said(); if (on && R) { shut(true); setTimeout(call); } }); addEventListener('kiwi-reservations-changed', () => { if (on && R) { R.index(); draw(); } }); addEventListener('kiwi:venuechange', (e) => { if (e.detail && e.detail.same) return; if (ed) ed.stop(true); R = null; drawn = zone = crew = ''; wide = false; if (on && !trade()) { shut(true); setTimeout(call); } });
   }
   /* the room is above: one goes back to it before something happens there */
   const reach = (f) => { const s = host.closest('.sk-in'), y = el.view.getBoundingClientRect(), far = y.top < s.getBoundingClientRect().top - 40 || y.bottom > innerHeight + 220; if (!far) { f(); return; } s.scrollTo({ top: Math.max(0, s.scrollTop + y.top - s.getBoundingClientRect().top - 150), behavior: calm.matches ? 'instant' : 'smooth' }); setTimeout(f, calm.matches ? 0 : 380); };
-  function said() { $$('button', el.views).forEach((b) => { b.textContent = w(b.dataset.view); }); el.zones.setAttribute('aria-label', w('rooms')); el.views.setAttribute('aria-label', w('views')); el.void.textContent = w('empty'); $$('[data-x]', el.stage).forEach((b) => { const t = w({ prev: 'prev', next: 'nxt', close: 'close' }[b.dataset.x]); b.setAttribute('aria-label', t); b.title = t; }); }
+  function said() { $$('button', el.views).forEach((b) => { b.textContent = w(b.dataset.view); }); el.zones.setAttribute('aria-label', w('rooms')); el.views.setAttribute('aria-label', w('views')); bare(); $$('[data-x]', el.stage).forEach((b) => { const t = w({ prev: 'prev', next: 'nxt', close: 'close' }[b.dataset.x]); b.setAttribute('aria-label', t); b.title = t; }); }
   const act = (name, attrs = {}, held = new Set()) => { R.state.activeZone = zone || R.state.activeZone; R.act(name, { getAttribute: (k) => (k in attrs ? attrs[k] : null), dataset: {} }, host, () => { R.keep(); draw(); if (ed && ed.on && R.state.activeZone !== zone) go(R.state.activeZone); }, held); };
   /* the room takes another size: it goes there from where the eye has it */
   function glide(a) { const r = $(`.rm-room[data-z="${CSS.escape(zone)}"]`, el.pan); if (!a || !r || calm.matches) return; const b = r.getBoundingClientRect(), p = el.pan.getBoundingClientRect(), s = a.width / b.width; if (Math.abs(s - 1) < .004 && Math.abs(a.top - b.top) < 2 && Math.abs(a.left - b.left) < 2) return; el.pan.animate([{ transform: `translate(${a.left - p.left - (b.left - p.left) * s}px,${a.top - p.top - (b.top - p.top) * s}px) scale(${s})` }, NONE], { duration: 620, easing: SOFT }); }

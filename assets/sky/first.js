@@ -73,7 +73,7 @@
 
   window.KiwiSkyFirst = { read, draw };
   addEventListener('resize', soon); addEventListener('kiwi:langchange', soon); /* the words are gone before the bar passes where they stood */ addEventListener('kiwi:home-model', () => { if (day1) read(); else soon(); });
-  addEventListener('kiwi:venuechange', () => { kept = null; sold = day1 = false; asked = 0; soon(); });
+  addEventListener('kiwi:venuechange', (e) => { asked = 0; if (!(e.detail && e.detail.same)) { kept = null; sold = day1 = false; } soon(); });
   let before = root.dataset.sky; new MutationObserver(() => { const s = root.dataset.sky; soon(); if (s === before) return; if (s === 'home' && before !== 'home') again(); before = s; }).observe(root, { attributes: true, attributeFilter: ['data-sky', 'class'] });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && root.dataset.sky === 'home') again(); });
   /* paper confetti in the greens of before has no place in this sky: it answers with its own light */

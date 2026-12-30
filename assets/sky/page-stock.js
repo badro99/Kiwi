@@ -137,6 +137,7 @@
       if (t === 'suppliers' && !(window.KiwiSkyBooks && window.KiwiSkyBooks.real())) { const c = $$('.kpg-card', M.el).filter((q) => $('.st-advice', q)).map((q) => L.api.one('h2,h3', q)); M.L = M.L.filter((b) => !c.includes(b.t)); }
       if (t === 'overview') { M.bar = M.bar.filter((b) => b.tabs); const R = window.KiwiRestaurantStock; if (R && R.items && !R.items().length) M.facts = []; } if (t === 'orders') { const c = $$('.kpg-card', M.el).filter((q) => $('[data-action="stock-send-suggested"]', q)).map((q) => L.api.one('h2,h3', q)); M.L = M.L.filter((b) => !c.includes(b.t)); M.L.forEach((b) => { if (b.t) b.t = b.t.replace(/\s·\s\d+$/, ''); }); }
     },
+    /* not one article on this device */ bare(M) { const R = window.KiwiRestaurantStock; return kitchen(M) && !!(R && R.items) && !R.items().length; },
     compose(M, a) {
       if (!kitchen(M)) return null; const t = place(M); if (M.nil) return [['nil', 'div', 'lv-hero sk-nil', `<p class="rp-big s3"><b>${w(M.nil === 'waste' ? 'noLoss' : 'noCount')}</b></p><p class="rp-vs">${w(M.nil === 'waste' ? 'noLossS' : 'noCountS')}</p>`]];
       if (t !== 'overview') return null; if (!(kept && K)) K = read(); if (!K) return null; if (K.X.length) { const R = Rec(); /* one reading of the stock for every line that is open */ return R && R.reading ? R.reading(() => stock(M, a)) : stock(M, a); } K = null;

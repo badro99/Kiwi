@@ -165,7 +165,7 @@
     const d = owner() ? read() : null; if (!d) return was.compose ? was.compose(M, a) : null; const O = [spans()], sold0 = sum(d.S, (x) => x.revenue); M.facts = []; M.acts = []; M.hero = null;
     if (d.state === 'loading') M.facts = [w('part')];
     /* tickets typed as an amount name no dish: that is not « nothing sold » */
-    if (!d.S.length) { const B = window.KiwiSkyBooks, now = Date.now(), some = B && (B.tickets(now - days * 864e5, now) || []).some((t) => +t.amount > 0); O.push(some ? nil(w('mute'), w('muteS')) : nil(w('none'), w('noneS'))); return O; }
+    if (!d.S.length) { const B = window.KiwiSkyBooks, now = Date.now(), some = B && (B.tickets(now - days * 864e5, now) || []).some((t) => +t.amount > 0); const way = !some && B && B.way('sales'), x = way && B.way.say('sales'); if (way) M.facts = []; O.push(some ? nil(w('mute'), w('muteS')) : way ? ['way', 'div', way === 'read' ? 'lv-hero way' : 'lv-hero', nil(x.t, x.s)[3]] : nil(w('none'), w('noneS'))); return O; }
     if (!d.M.length || d.costed / d.sold < .5) { const b = d.S.filter((x) => x.pricedQty > 0 && x.c == null).sort((x, y) => y.revenue - x.revenue)[0]; O.push(nil(w('bare'), esc(w('bareS', { v: at(mad(sold0)) })), b ? `<button type="button" class="ns-l k b" data-ds="recipe" data-id="${esc(b.id)}"><span>${w('costA')}</span></button>` : '')); }
     else {
       const top = d.M.slice().sort((x, y) => y.profit - x.profit)[0], cold = d.on.filter((x) => !x.qty && !x.off).length, part = d.costed / d.sold; if (part < .995) M.facts.push(w('known', { p: pc(Math.floor(part * 100)) }));
@@ -185,7 +185,7 @@
     const x = find(id); if (!x) return; const J = judge(x), same = J.p === x.p; $$(`[data-try="${CSS.escape(id)}"]`).forEach((h) => { $('[data-tp]', h).textContent = cents(J.p); const j = $('[data-tj]', h); j.textContent = J.T.join(' '); j.className = J.c; const s = $('[data-ts]', h), b = $('[data-tb]', h); s.hidden = same; $('span', s).textContent = w('save', { p: at(dh(J.p)) }); if (b) b.hidden = !same; $('[data-ds="less"]', h).disabled = J.p <= 1; });
   }
   let pop = null, guest = false;
-  const forget = () => { C.clear(); Q = moved = null; trial.clear(); kept.clear(); open.clear(); if (pop) pop.close(); }; window.addEventListener('kiwi:venuechange', forget);
+  const forget = () => { C.clear(); Q = moved = null; trial.clear(); kept.clear(); open.clear(); if (pop) pop.close(); }; window.addEventListener('kiwi:venuechange', (e) => { if (e.detail && e.detail.same) C.clear(); else forget(); });
   function show(b, id, to) {
     const x = find(id); if (!x) return; if (to) trial.set(id, to); const html = () => `<header data-r>${face(find(id))}<div><h2>${esc(x.name)}</h2><p>${esc([sold(x), w('d' + days)].join(S.CM))}</p></div></header><div class="ds-in${to ? ' now' : ''}" data-r>${inside(find(id))}</div>`;
     pop = window.KiwiSkyPop.open({ from: b, w: 900, cls: 'ds-pop', label: x.name, tall: true, html: html(), closed() { trial.delete(id); kept.delete(id); pop = null; if (guest) guest = false, Q = null; } }); if (pop) pop.again = () => { const n = document.createElement('div'); n.innerHTML = inside(find(id)); S.morph($('.ds-in', pop.el), n); };
