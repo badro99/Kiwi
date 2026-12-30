@@ -42,6 +42,6 @@ test('a name is joined as one says it, and a date or an hour is never cut in two
   const c = (partyName) => [{ kind: 'cheque', direction: 'received', status: 'received', amountCents: 184000, dueDate: '2026-12-29', partyName }], line = (who) => open('fr', { cheques: c(who) }).read().L[0].s;
   assert.equal(line('Agence Zellige'), 'Chèque d’Agence Zellige, depuis le 29\u00a0décembre'); assert.equal(line('Studio Medina'), 'Chèque de Studio Medina, depuis le 29\u00a0décembre'); assert.equal(line('Youssef'), 'Chèque de Youssef, depuis le 29\u00a0décembre');
   const b = [{ status: 'requested', startAt: +new Date('2027-01-01T20:30:00'), endAt: +new Date('2027-01-01T22:30:00'), partySize: 2, customer: { name: 'Claire' } }];
-  assert.equal(open('fr', { bookings: b }).read().L[0].s, 'Claire, 2 personnes, vendredi 1\u00a0janvier à\u00a020:30'); assert.equal(open('en', { bookings: b }).read().L[0].s, 'Claire, 2 people, Friday 1\u00a0January at\u00a020:30');
+  assert.equal(open('fr', { bookings: b }).read().L[0].s, 'Claire, 2\u00a0personnes, vendredi 1\u00a0janvier à\u00a020:30'); assert.equal(open('en', { bookings: b }).read().L[0].s, 'Claire, 2\u00a0people, Friday 1\u00a0January at\u00a020:30');
 });
 test('a line whose page is not in this shop’s menu is not said', () => { const x = [{ date: '2026-12-10', amountCents: 5000 }]; assert.equal(open('fr', { expenses: x, menu: ['stock'] }).read(), null); });
