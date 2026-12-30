@@ -509,15 +509,16 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   simulator up to the sign-in screen. What's New in French, English and Arabic, automatic release to all users at once,
   keep the existing rating. Submitted 19:38 local: "Waiting for Review". App Store Connect asks for the new age rating answers (location sharing, dating) by 15 January
   2027, and for two declarations by 31 January 2027 to stay on the App Store of mainland China.
-- **NEXT VERSION, 1.0.19: not built yet.** Build it from `main` at `3999d9ac2` or later. On the owner's word (29 Dec 2026) it
-  must carry « Encaisser » staying on screen (`ef198174f`, till page and `app/src/native-runtime.css`; `3999d9ac2`, waiter
-  page): in build 98 the till page still runs past the bottom edge by the height of the status bar. Before archiving, run
-  `node tools/till-pay-in-view-browser-test.mjs`; in TestFlight, open a long table bill on an iPad in landscape and check the
-  whole button. `MARKETING_VERSION` is already 1.0.19, and `tools/app-android-release.sh` takes the same number. Line for
-  What's New, to put with the rest of the version:
-  FR « Le bouton « Encaisser » reste entier à l'écran, même quand l'addition est longue. »
-  EN "The Take payment button stays fully on screen, even when the bill is long."
-  AR « زر «تحصيل» يبقى ظاهرا بالكامل على الشاشة، حتى عندما تكون الفاتورة طويلة. »
+- **Build 99 submitted for review, version 1.0.19** (`716349c00`, uploaded 30 Dec 2026, 07:49 local; submitted 07:53 local).
+  Everything both owners had pushed to `main` by then (75 commits since build 98): the code screen no longer comes back in the
+  middle of a sale when the internet drops, « Encaisser » stays whole on screen, combos (for how many people, questions
+  inside the combo), sales shown at once after switching shop, what is left after goods, rent and salaries, Kiwi AI on everyday
+  questions and in Darija. What's New in French, English and Arabic, automatic release to all users at once, keep the
+  existing rating. The full gate ran on that commit: 2,175 files passed (1,250 of them reused from the pass before, nine
+  after a rerun alone), and it ended red only on two CPU limits measured on an overloaded Mac (`page-template` 32 s,
+  `typecheck-ratchet` 49 s; about 15 s and 14 s once it was calm). The archive was then built without a new gate, on the
+  owner's word (« forget the gates for now »). Still to do by hand, in TestFlight: open a long table bill on an iPad in
+  landscape and check the whole « Encaisser » button. The next version needs `MARKETING_VERSION` 1.0.20 once 1.0.19 is public.
 - **1.0.18 (build 98) is public** since 29 Dec 2026, 15:37 local (App Store lookup). Its train is closed to new builds.
 - **Build 98 submitted for review, version 1.0.18** (`e2cee80f4`, uploaded 28 Dec 2026, 21:56 local; submitted 29 Dec, 00:02
   local: "Waiting for Review"). Build 97 plus Kiwi AI: the opening grows out of its button, pages switch without a blank or
