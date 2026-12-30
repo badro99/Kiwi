@@ -8,7 +8,7 @@
  * Every press goes to the true button of today's window: x.btns, x.opts[n].el. */
 (function () {
   'use strict';
-  const F = window.KiwiSkyForm; if (!F) return; const { esc, ic, box, under, w } = F;
+  const F = window.KiwiSkyForm; if (!F) return; const { esc, say: SY, ic, box, under, w } = F;
   const attr = (e) => ['inputmode', 'maxlength', 'placeholder', 'min', 'max', 'step', 'dir', 'lang'].filter((a) => e.getAttribute(a)).map((a) => ` ${a}="${esc(e.getAttribute(a))}"`).join('') + (e.type === 'number' && !e.hasAttribute('inputmode') ? ' inputmode="decimal"' : ''), say = (x) => (x.label ? `<span class="l">${esc(x.label)}</span>` : '');
   const small = (b, n) => `<button type="button" class="fm-ib${b.no ? ' no' : ''}" data-b="${n}" aria-label="${esc(b.t || '')}"${b.off ? ' disabled' : ''}>${b.ic || ''}</button>`;
   F.kinds({
@@ -23,8 +23,8 @@
     tags: (x) => box(x, 'fm-tg wide', `${say(x)}<div>${x.tags.map((t, n) => `<span>${esc(t)}<button type="button" data-b="${n}" aria-label="${esc(x.btns[n].as.t)} ${esc(t)}">${F.mi('close')}</button></span>`).join('')}</div>${under(x)}`),
     /* pictures in their order: the first one is the cover */
     shots: (x) => { let b = 0; return box(x, 'fm-sh wide', `${say(x)}<div data-dz>${x.pics.map((p) => `<figure><img src="${esc(p.src)}" alt="">${p.t ? `<figcaption>${esc(p.t)}</figcaption>` : ''}<span>${p.btns.map((q) => small(q.as, b++)).join('')}</span></figure>`).join('')}${x.add ? `<button type="button" class="add" data-b="${b}">${F.mi('add_photo_alternate')}<b>${esc(x.add.as.t)}</b></button>` : ''}</div>${under(x)}`); },
-    bill: (x) => box(x, 'fm-bl wide', `<h3><span>${esc(x.t)}</span>${x.end ? `<em>${esc(x.end)}</em>` : ''}</h3>${x.rows.length ? `<ul>${x.rows.map((q) => `<li><span>${esc(q.t)}${q.s ? `<small>${esc(q.s)}</small>` : ''}</span><em>${esc(q.end)}</em></li>`).join('')}</ul>` : ''}${x.note ? `<p>${esc(x.note)}</p>` : ''}`),
-    sum: (x) => box(x, 'fm-sum wide', `<b>${esc(x.v)}</b><small>${esc(x.t)}</small>`),
+    bill: (x) => box(x, 'fm-bl wide', `<h3><span>${esc(x.t)}</span>${x.end ? `<em>${SY(x.end)}</em>` : ''}</h3>${x.rows.length ? `<ul>${x.rows.map((q) => `<li><span>${esc(q.t)}${q.s ? `<small>${esc(q.s)}</small>` : ''}</span><em>${SY(q.end)}</em></li>`).join('')}</ul>` : ''}${x.note ? `<p>${esc(x.note)}</p>` : ''}`),
+    sum: (x) => box(x, 'fm-sum wide', `<b>${SY(x.v)}</b><small>${esc(x.t)}</small>`),
     /* how much of it, out of how much */
     bars: (x) => box(x, 'fm-bars wide', x.rows.map((r) => `<div><p><b>${esc(r.t)}</b>${r.s ? `<small>${esc(r.s)}</small>` : ''}<em>${esc(r.v)}</em></p><i><i style="width:${Math.max(0, Math.min(100, r.p)).toFixed(1)}%"></i></i></div>`).join('')),
     curve: (x) => box(x, 'fm-cv wide', `<div aria-hidden="true">${x.L.map((v) => `<i style="height:${Math.max(2, v).toFixed(1)}%"></i>`).join('')}</div><p><span>${esc(x.a)}</span><span>${esc(x.b)}</span></p>`),

@@ -9,12 +9,15 @@
     en: { tip: 'Kiwi suggests {v}', set: 'suggestion applied', nights: 'Nights sold', kept: '{v} to the channel', was: '{v} six months ago' },
     ar: { tip: 'Kiwi يقترح {v}', set: 'طُبّق الاقتراح', nights: 'الليالي المباعة', kept: '{v} للقناة', was: '{v} قبل ستة أشهر' }
   }, w = (k, v) => (W[root.lang] || W.fr)[k].replace('{v}', v);
-  const fig = (t) => `<bdi dir="${/[\u0600-\u06ff]/.test(t) ? 'auto' : 'ltr'}">${esc(t)}</bdi>`, cut = (t) => { const m = /^(.*\d)\s*(MAD|DH|درهم|%)(.*)$/.exec(t); return m ? `${fig(m[1])}<em>${fig(m[2] + m[3])}</em>` : fig(t); }, num = (t) => +String(t).replace(/[^\d]/g, '') || 0, CM = () => window.KiwiSkyDrawing.CM;
+  const fig = (t) => `<bdi dir="${/[\u0600-\u06ff]/.test(t) ? 'auto' : 'ltr'}">${esc(t)}</bdi>`, cut = (t) => { const m = /^(.*\d)\s*(MAD|DH|درهم|%)(.*)$/.exec(window.KiwiSkyDrawing.plain(t)); return m ? `${fig(m[1])}<em>${fig(m[2] + m[3])}</em>` : fig(t); }, num = (t) => +String(t).replace(/[^\d]/g, '') || 0, CM = () => window.KiwiSkyDrawing.CM;
   const says = (t) => window.KiwiSkyDrawing.say(t), tip = (...a) => ` data-tip="${esc(a.filter(Boolean).join(CM()))}"`, MI = (n) => `<i class="lv-mi" style="--m:url(${new URL(`assets/icons/material/${n}.svg`, document.baseURI).href})"></i>`;
   /* a sentence keeps what it sets in bold */
   const rich = (e) => { let h = ''; for (const n of e.childNodes) h += n.nodeType === 3 ? esc(n.data) : n.nodeType === 1 ? (/^(b|strong)$/.test(n.localName) ? `<b>${esc(T(n))}</b>` : esc(T(n))) : ''; h = h.replace(/[ \n\r\t]+/g, ' ').replace(/(\d) (?=%|MAD|\d{3}\b)/g, '$1\u00a0').trim().replace(/^· /, ''); return h; }, way = (h) => (root.dir === 'rtl' && !/[\u0600-\u06ff]/.test(h) ? `<bdi dir="ltr">${h}</bdi>` : h);
 
   /* ── a week of prices: a night Kiwi would sell for more is warmer, and says for how much ── */
+  /* who sleeps here tonight: the room, then the name */
+  L.kind('.hx-inhouse', (e) => ({ k: 'asleep', L: [...e.children].map((r) => ({ no: one('b', r).replace(/^\D+/, ''), t: own(r) })) }), { asleep: (b) => `<div class="pg-in">${b.L.map((x) => `<p data-key="${esc(x.no)}"><b>${fig(x.no)}</b><span>${says(x.t)}</span></p>`).join('')}</div>` });
+  L.kind('.hx-content .hx-hk', (e) => { const [n, s] = [...$('.hx-av+div', e).children]; return { k: 'rows', L: [{ av: one('.hx-av', e), t: T(n), s: T(s) ? T(s).split(' · ').map((x, i) => (i ? x.toLowerCase() : x)).join(', ').split('\n') : [], n: T(e.lastElementChild).split(' · '), b: [], f: [], acts: [] }] }; });
   L.kind('.hx-rates-wrap', (e) => {
     const g = $('.hx-rates', e), D = $$('.hd', g).slice(1).map((d) => { const m = /^(\D+?)\s*(\d+)/.exec(T(d)) || ['', T(d), '']; return { a: m[1], b: m[2], end: d.matches('.we') }; }), R = [];
     for (const c of g.children) { if (c.matches('.ty')) R.push({ t: T(c), L: [] }); else if (c.matches('.rc') && R.length) { const up = $('.ai.up', c); R[R.length - 1].L.push({ v: one('.base', c), up: up ? T(up).replace(/^\D+/, '') : '', ok: c.matches('.edited'), i: at(c) }); } }

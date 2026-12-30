@@ -71,7 +71,7 @@
     const p = $('.sk-pill', top), v = $('.sk-vs', top); if (!(S.prev > 0)) { p.hidden = true; v.textContent = ''; return; } const pct = (S.value / S.prev - 1) * 100, diff = Math.round(S.value - S.prev), n = S.b ? S.b.length : 0; p.hidden = false; p.classList.toggle('dn', pct < 0);
     p.textContent = Math.abs(pct) < .05 ? w('same') : `${num(Math.abs(pct), 1)} % ${pct < 0 ? w('less') : w('more')}`;
     const x = document.createElement('i'), y = document.createElement('b'); y.textContent = `${diff < 0 ? '−' : '+'}${num(Math.abs(diff))} ${unit()}`; v.replaceChildren(x, y);
-    x.textContent = `${S.range === 'aujourdhui' ? w('vsDay') : S.range === 'hier' ? w('vsYest') : S.by === 'h' ? w(S.future.some(Boolean) ? 'vsDay' : 'vsYest') : S.by === 'd' && n > 1 ? w('vsN').replace('{n}', num(n)) : w('vsAny')}`; y.hidden = x.scrollWidth > x.clientWidth + 1; /* room for one of the two: the words stay */
+    x.textContent = `${S.range === 'aujourdhui' ? w('vsDay') : S.range === 'hier' ? w('vsYest') : S.by === 'h' ? w(S.future.some(Boolean) ? 'vsDay' : 'vsYest') : S.by === 'd' && n > 1 ? w('vsN').replace('{n}', num(n)) : w('vsAny')}`;
   }
   /* the home names its days from their French labels: in another language they come from the period itself */
   function span(n) { const D = window.KiwiDayReport, R = window.KiwiDateRange, b = D && R.bounds && R.bounds(R.getDateRange()); if (!b || !b[0]) return null; const k = D.businessDay(b[0]), L = Array.from({ length: n }, (_, i) => back(k, -i)); return L[n - 1] === D.businessDay(b[1] - 1) || L[n - 1] === D.today() ? L : null; }
@@ -88,7 +88,7 @@
   function head(r = null) {
     const n = $('.sk-num', top), t = $('.sk-t', top), p = $('.sk-pill', top), v = $('.sk-vs', top); $('.sk-u', top).textContent = unit(); if (!r) { t.textContent = title(); roll(n, num(S.value), { plain: n._h }); n._h = false; versus(); return; }
     const x = reading(r); n._h = true; t.textContent = x.t[0].toUpperCase() + x.t.slice(1); roll(n, num(Math.round(x.v)), { plain: true, hold: true }); const pct = x.was > 0 ? (x.v / x.was - 1) * 100 : null; p.hidden = pct == null; if (pct == null) { v.textContent = x.note || ''; return; }
-    p.classList.toggle('dn', pct < 0); p.textContent = Math.abs(pct) < .05 ? w('same') : `${num(Math.abs(pct), Math.abs(pct) < 100 ? 1 : 0)} % ${pct < 0 ? w('less') : w('more')}`; const a = document.createElement('i'), b = document.createElement('b'); a.textContent = x.vs; b.textContent = `${num(Math.round(x.was))} ${unit()}`; v.replaceChildren(a, b); b.hidden = a.scrollWidth > a.clientWidth + 1;
+    p.classList.toggle('dn', pct < 0); p.textContent = Math.abs(pct) < .05 ? w('same') : `${num(Math.abs(pct), Math.abs(pct) < 100 ? 1 : 0)} % ${pct < 0 ? w('less') : w('more')}`; const a = document.createElement('i'), b = document.createElement('b'); a.textContent = x.vs; b.textContent = `${num(Math.round(x.was))} ${unit()}`; v.replaceChildren(a, b);
   }
   /* going inside a bar, and coming back out: the same graph all the way */
   const trail = []; let plate = null;

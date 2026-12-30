@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const L = window.KiwiSkyLive; if (!L) return; const { $, $$, T, one, own, at, act, badge, pct } = L.api, esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const plain = (t) => String(t).replace(/([\d\u00a0 ])([.,]00)(?!\d)/g, '$1'), fig = (t) => `<bdi dir="${/[\u0600-\u06ff]/.test(t) ? 'auto' : 'ltr'}">${esc(plain(t))}</bdi>`, cut = (t) => { const m = /^(.*\d)\s*(MAD|DH|درهم|%)(.*)$/.exec(plain(t)); return m ? `${fig(m[1])}<em>${esc(m[2] + m[3])}</em>` : fig(t); };
+  const plain = (t) => window.KiwiSkyDrawing.plain(t), fig = (t) => `<bdi dir="${/[\u0600-\u06ff]/.test(t) ? 'auto' : 'ltr'}">${esc(window.KiwiSkyDrawing.comma(plain(t).replace(/ · /g, ', ')))}</bdi>`, cut = (t) => { const m = /^(.*\d)\s*(MAD|DH|درهم|%)(.*)$/.exec(plain(t)); return m ? `${fig(m[1])}<em>${esc(m[2] + m[3])}</em>` : fig(t); };
   const D = () => window.KiwiSkyDrawing.D, tip = (t) => (t ? ` data-tip="${esc(t)}"` : ''), says = (t) => esc(t).replace(/ · /g, ', ');
 
   const MI = (n) => `<i class="lv-mi" style="--m:url(${new URL(`assets/icons/material/${n}.svg`, document.baseURI).href})"></i>`;
@@ -50,7 +50,7 @@
   L.kind('.hx-content .kpg-card>div', (e) => { const K = [...e.children]; if (K.length < 4 || !K.every((c) => c.localName === 'span' && PER.test(T(c)))) return undefined; return { k: 'strip', L: K.map((c) => { const m = PER.exec(T(c)); return { l: m[1], v: m[2], u: m[3] }; }) }; }, { strip: (b) => `<div class="pg-strip">${b.L.map((x) => `<span><small>${esc(x.l)}</small><b>${fig(x.v)}</b><small>${esc(x.u)}</small></span>`).join('')}</div>` });
 
   /* ── one figure, moved by hand ── */
-  L.kind('.hx-baserate', (e) => { const B = $$('button', e), v = $('.hx-baserate-v', e); return { k: 'dial', v: own(v), u: one('span', v), a: act(B[0]), z: act(B[1]) }; }, { dial: (b) => `<div class="pg-dial"><button type="button" data-i="${b.a.i}"><b>${fig(b.a.t)}</b></button><p>${/\d/.test(b.v) ? `<b data-roll="${esc(plain(b.v))}"></b>` : ''}<span>${esc(b.u)}</span></p><button type="button" data-i="${b.z.i}"><b>${fig(b.z.t)}</b></button></div>` });
+  L.kind('.hx-baserate', (e) => { const B = $$('button', e), v = $('.hx-baserate-v', e); return { k: 'dial', v: own(v), u: one('span', v), a: act(B[0]), z: act(B[1]) }; }, { dial: (b) => `<div class="pg-dial"><button type="button" data-i="${b.a.i}"><b>${fig(b.a.t)}</b></button><p>${/\d/.test(b.v) ? `<b data-roll="${esc(plain(b.v))}"></b><span>${window.KiwiSkyDrawing.say(b.u)}</span>` : `<b class="nil">${window.KiwiSkyDrawing.nil()}</b>`}</p><button type="button" data-i="${b.z.i}"><b>${fig(b.z.t)}</b></button></div>` });
   L.kind('.hx-exc-row', (e, a) => { const m = $('.hx-exc-meta', e); return { k: 'rows', L: [{ no: one('b', m), t: own(m).replace(/^·\s*/, ''), s: [one('span', m).replace(/^\(|\)$/g, '')].filter(Boolean), n: [], b: $$('.kpg-badge', e).map(badge), f: [], acts: $$('button', e).filter(a.shown).map(act) }] }; });
   L.kind('.hx-econ-unit', (e, a) => ({ k: 'rows', L: [{ t: one('.kind', e), s: [], n: [], b: [], acts: $$(':scope>button', e).filter(a.shown).map(act), f: a.fields(e).map(a.field).map((f) => (f.k === 'check' ? { ...f, l: T($('label', e)) } : f)) }] }));
   L.kind('.hx-econ-terminal', (e, a) => ({ k: 'rows', L: [{ t: one('label span', e), s: [], n: [], b: [], acts: $$(':scope>button', e).filter(a.shown).map(act), f: a.fields(e).map(a.field) }] }));

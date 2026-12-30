@@ -300,14 +300,6 @@
     if (real && !rxView) { const from = window.Kiwi.activePage; import('../returns-ledger.js').then((m) => { rxView = m; m.watchPeriod(() => onReturns() && handlers['nav-returns']()); if (window.Kiwi.activePage === from) handlers['nav-returns'](); }, (e) => console.warn('[retours] module indisponible, nouvel essai à la prochaine ouverture', e)); return; }
     bindLiveReturns();
     loadLiveCredits();
-    const demoPending = [
-      { id: 'R-7821', d: '24/04', name: 'Caftan brodé taille S',         amt: 2450,  reason: 'Taille',                client: 'Anna M. (DE)',     status: 'pend',  emoji: 'C' },
-      { id: 'R-7822', d: '23/04', name: 'Babouches cuir caramel',         amt: 380,   reason: 'Défaut · couture',      client: 'Sophie L. (FR)',   status: 'pend',  emoji: 'B' },
-      { id: 'R-7823', d: '23/04', name: 'Tapis berbère 1,2 × 1,8 m',     amt: 4200,  reason: 'Cadeau non désiré',     client: 'Karen B. (US)',    status: 'pend',  emoji: 'T' },
-      { id: 'R-7824', d: '22/04', name: 'Théière argentée gravée',       amt: 950,   reason: 'N\'a pas plu',          client: 'Carmen R. (ES)',   status: 'ok',    emoji: 'TH' },
-      { id: 'R-7825', d: '22/04', name: 'Coussin tissé Kilim',            amt: 290,   reason: 'Défaut · tache',        client: 'Hassan J. (MA)',   status: 'pend',  emoji: 'CO' },
-      { id: 'R-7826', d: '21/04', name: 'Bracelet argent berbère',       amt: 1200,  reason: 'Taille',                client: 'Karima O. (MA)',   status: 'neutral', emoji: 'BR' },
-    ];
     /* Le registre serveur ne connaît que le montant, le motif et le ticket :
        sans le journal de la caisse, chaque ligne disait « 1 × Retour » pour une
        « Cliente de passage », et un échange (qui ne passe pas par le registre)
@@ -334,7 +326,7 @@
       return out;
     };
     /* Période du sélecteur, ticket d'origine, montant crédité : returns-ledger.js. */
-    const pending = real ? rxView.returnRows(shownReturns(), _rL) : demoPending;
+    const pending = real ? rxView.returnRows(shownReturns(), _rL) : demoRets;
 
     const flagged = real ? [] : [
       { name: 'Diana K. (US)',  reason: _rL('4 retours en 28 j · 2 sur articles soldés', '4 returns in 28 days · 2 on sale items', '4 مرتجعات في 28 يومًا · 2 منها على أصناف مخفّضة'), amt: '4 280 MAD', risk: _rL('Élevé', 'High', 'مرتفعة') },
@@ -489,34 +481,49 @@ ${real && returnsState === 'ready' && liveReturns.truncated ? `<p role="status" 
 
   /* ═══════════════════ AUX · returns handlers ═══════════════════════════════ */
 
+  /* La démonstration : la fiche, le remboursement et l'échange parlent de la ligne touchée, et la réponse
+     donnée s'y lit ensuite. */
+  const demoRets = [
+    { id: 'R-7821', d: '24/04', name: 'Caftan brodé taille S',         amt: 2450,  reason: 'Taille',                client: 'Anna M. (DE)',     status: 'pend',  emoji: 'C' },
+    { id: 'R-7822', d: '23/04', name: 'Babouches cuir caramel',         amt: 380,   reason: 'Défaut · couture',      client: 'Sophie L. (FR)',   status: 'pend',  emoji: 'B' },
+    { id: 'R-7823', d: '23/04', name: 'Tapis berbère 1,2 × 1,8 m',     amt: 4200,  reason: 'Cadeau non désiré',     client: 'Karen B. (US)',    status: 'pend',  emoji: 'T' },
+    { id: 'R-7824', d: '22/04', name: 'Théière argentée gravée',       amt: 950,   reason: 'N\'a pas plu',          client: 'Carmen R. (ES)',   status: 'ok',    emoji: 'TH' },
+    { id: 'R-7825', d: '22/04', name: 'Coussin tissé Kilim',            amt: 290,   reason: 'Défaut · tache',        client: 'Hassan J. (MA)',   status: 'pend',  emoji: 'CO' },
+    { id: 'R-7826', d: '21/04', name: 'Bracelet argent berbère',       amt: 1200,  reason: 'Taille',                client: 'Karima O. (MA)',   status: 'neutral', emoji: 'BR' },
+  ];
+  const demoRet = (id) => demoRets.find((r) => r.id === id) || demoRets[0];
+  const retMad = (n) => fmtMAD(n, 0) + ' MAD';
+  const retDone = (id, status) => { demoRet(id).status = status; document.querySelectorAll('.kiwi-backdrop .kiwi-modal-close').forEach((b) => b.click()); if (onReturns()) handlers['nav-returns'](); };
+
   handlers['ret-detail'] = (el, arg) => {
     const id = argOf(el, arg);
+    const r = demoRet(id), told = r === demoRets[0], cap = (t, top) => `<div style="font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; color: var(--n-500); text-transform: uppercase; margin: ${top}px 0 8px;">${t}</div>`;
     const samplePhotos = ['mint-soft', 'rgba(217,154,43,0.16)', 'var(--paper-soft)', 'rgba(11,110,79,0.10)'];
     modal({
       tag: _rL('DEMANDE DE RETOUR', 'RETURN REQUEST', 'طلب إرجاع') + ' · ' + (id || '·'),
-      title: 'Caftan brodé taille S',
-      desc: _rL('Anna M. (DE) · achat le 17/04/2026 · ticket #T-21847', 'Anna M. (DE) · purchased 17/04/2026 · receipt #T-21847', 'Anna M. (DE) · اشترت في 17/04/2026 · إيصال #T-21847'),
+      title: r.name,
+      desc: told ? _rL('Anna M. (DE) · achat le 17/04/2026 · ticket #T-21847', 'Anna M. (DE) · purchased 17/04/2026 · receipt #T-21847', 'Anna M. (DE) · اشترت في 17/04/2026 · إيصال #T-21847') : r.client,
       width: 640,
       body: `
         <div class="kx-stat-3">
-          <div class="stat"><div class="l">${_rL('MONTANT', 'AMOUNT', 'المبلغ')}</div><div class="v">2 450</div><div class="sub">${_rL('MAD payés', 'MAD paid', 'MAD مدفوعة')}</div></div>
-          <div class="stat"><div class="l">${_rL('JOURS', 'DAYS', 'الأيام')}</div><div class="v">7 / 14</div><div class="sub">${_rL('restants', 'left', 'متبقية')}</div></div>
-          <div class="stat"><div class="l">${_rL('CLIENT', 'CUSTOMER', 'الزبون')}</div><div class="v">3</div><div class="sub">${_rL('achats antérieurs', 'previous purchases', 'مشتريات سابقة')}</div></div>
+          <div class="stat"><div class="l">${_rL('MONTANT', 'AMOUNT', 'المبلغ')}</div><div class="v">${fmtMAD(r.amt, 0)}</div><div class="sub">${_rL('MAD payés', 'MAD paid', 'MAD مدفوعة')}</div></div>
+          ${told ? `<div class="stat"><div class="l">${_rL('JOURS', 'DAYS', 'الأيام')}</div><div class="v">7 / 14</div><div class="sub">${_rL('restants', 'left', 'متبقية')}</div></div>
+          <div class="stat"><div class="l">${_rL('CLIENT', 'CUSTOMER', 'الزبون')}</div><div class="v">3</div><div class="sub">${_rL('achats antérieurs', 'previous purchases', 'مشتريات سابقة')}</div></div>` : `<div class="stat"><div class="l">${_rL('DEMANDE', 'REQUESTED', 'الطلب')}</div><div class="v">${r.d}</div><div class="sub">${_rL('reçue ce jour-là', 'received that day', 'وصل في هذا اليوم')}</div></div>`}
         </div>
 
-        <div style="font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; color: var(--n-500); text-transform: uppercase; margin: 14px 0 8px;">${_rL('MOTIF DÉTAILLÉ', 'DETAILED REASON', 'السبب بالتفصيل')}</div>
+        ${cap(told ? _rL('MOTIF DÉTAILLÉ', 'DETAILED REASON', 'السبب بالتفصيل') : _rL('MOTIF DU RETOUR', 'REASON FOR THE RETURN', 'سبب الإرجاع'), 14)}
         <div style="font-size: 13px; color: var(--n-700); line-height: 1.55; padding: 12px; background: var(--paper-soft); border-radius: 10px;">
-          « La taille S est trop serrée à l'épaule pour ma morphologie. Je souhaite échanger contre une taille M ou être remboursée. L'article n'a pas été porté, l'étiquette est encore présente. »
+          ${told ? '« La taille S est trop serrée à l\'épaule pour ma morphologie. Je souhaite échanger contre une taille M ou être remboursée. L\'article n\'a pas été porté, l\'étiquette est encore présente. »' : esc(r.reason)}
         </div>
 
-        <div style="font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; color: var(--n-500); text-transform: uppercase; margin: 16px 0 8px;">${_rL('PHOTOS FOURNIES', 'PHOTOS PROVIDED', 'الصور المرفقة')}</div>
+        ${told ? cap(_rL('PHOTOS FOURNIES', 'PHOTOS PROVIDED', 'الصور المرفقة'), 16) + `
         <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;">
           ${samplePhotos.map((c, i) => `
             <div style="aspect-ratio: 1; background: ${c}; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--n-500); font-size: 11px; font-family: var(--mono); border: 1px solid var(--n-200);">${_rL('PHOTO', 'PHOTO', 'صورة')} ${i+1}</div>
           `).join('')}
         </div>
 
-        <div style="font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; color: var(--n-500); text-transform: uppercase; margin: 16px 0 8px;">${_rL('HISTORIQUE CLIENTE · 3 ACHATS', 'CUSTOMER HISTORY · 3 PURCHASES', 'سجل الزبونة · 3 مشتريات')}</div>
+        ${cap(_rL('HISTORIQUE CLIENTE · 3 ACHATS', 'CUSTOMER HISTORY · 3 PURCHASES', 'سجل الزبونة · 3 مشتريات'), 16)}
         <div style="display: flex; flex-direction: column; gap: 6px;">
           ${[
             ['17/04/2026', 'Caftan brodé taille S',     '2 450 MAD', _rL('achat actuel', 'current purchase', 'الشراء الحالي')],
@@ -530,11 +537,11 @@ ${real && returnsState === 'ready' && liveReturns.truncated ? `<p role="status" 
               <div style="font-size: 11px; color: var(--n-500); font-family: var(--mono); letter-spacing: 0.04em;">${st}</div>
             </div>
           `).join('')}
-        </div>
+        </div>` : ''}
       `,
-      foot: `
+      foot: r.status !== 'pend' ? '' : `
         <button class="kb ghost" data-action="ret-refuse" data-arg="${id || ''}" data-bubble="stop" style="color: var(--danger);">${SVG.x} ${_rL('Refuser', 'Refuse', 'رفض')}</button>
-        <button data-activation=write class="kb ghost" data-action="ret-refund-credit" data-bubble="stop">${SVG.voucherSm} ${_rL('Crédit boutique', 'Store credit', 'رصيد المتجر')}</button>
+        <button data-activation=write class="kb ghost" data-action="ret-refund-credit" data-arg="${id || ''}" data-bubble="stop">${SVG.voucherSm} ${_rL('Crédit boutique', 'Store credit', 'رصيد المتجر')}</button>
         <button class="kb ghost" data-action="ret-exchange" data-arg="${id || ''}" data-bubble="stop">${SVG.swap} ${_rL('Échanger', 'Exchange', 'استبدال')}</button>
         <button data-activation=money class="kb atlas" data-action="ret-approve" data-arg="${id || ''}" data-bubble="stop">${SVG.check} ${_rL('Approuver remboursement', 'Approve refund', 'الموافقة على استرداد المبلغ')}</button>
       `,
@@ -546,13 +553,13 @@ ${real && returnsState === 'ready' && liveReturns.truncated ? `<p role="status" 
     modal({
       tag: _rL('CHOISIR LE CANAL', 'CHOOSE THE CHANNEL', 'اختر القناة'),
       title: _rL('Comment rembourser ?', 'How to refund?', 'كيف يتم استرداد المبلغ؟'),
-      desc: `${_rL('Demande', 'Request', 'الطلب')} ${id || '·'} · 2 450 MAD · Anna M. (DE)`,
+      desc: `${_rL('Demande', 'Request', 'الطلب')} ${id || '·'} · ${retMad(demoRet(id).amt)} · ${demoRet(id).client}`,
       width: 540,
       body: `
         <div style="display: grid; gap: 10px;">
           <div class="wiz-choice" data-channel="card">
             <div class="wc-ic">${SVG.card}</div>
-            <div><div class="wc-t">${_rL("Carte d'origine", 'Original card', 'البطاقة الأصلية')} · Visa ••4291</div><div class="wc-d">${_rL('Crédité en 1 à 3 jours ouvrés. Aucun frais.', 'Credited within 1 to 3 working days. No fees.', 'يُضاف المبلغ خلال 1 إلى 3 أيام عمل. دون أي رسوم.')}</div></div>
+            <div><div class="wc-t">${_rL("Carte d'origine", 'Original card', 'البطاقة الأصلية')}</div><div class="wc-d">${_rL('Crédité en 1 à 3 jours ouvrés. Aucun frais.', 'Credited within 1 to 3 working days. No fees.', 'يُضاف المبلغ خلال 1 إلى 3 أيام عمل. دون أي رسوم.')}</div></div>
           </div>
           <div class="wiz-choice" data-channel="credit">
             <div class="wc-ic">${SVG.voucher}</div>
@@ -568,8 +575,8 @@ ${real && returnsState === 'ready' && liveReturns.truncated ? `<p role="status" 
     }).el.addEventListener('click', (e) => {
       const ch = e.target.closest('[data-channel]');
       if (ch) {
-        e.target.closest('.kiwi-backdrop').querySelector('.kiwi-modal-close').click();
-        const labels = { card: _rL('sur la carte d\'origine', 'to the original card', 'على البطاقة الأصلية'), credit: _rL('en crédit boutique +10 %', 'as store credit +10%', 'كرصيد متجر +10 %'), cash: _rL('en espèces à la caisse', 'in cash at the till', 'نقدًا في الصندوق') };
+        retDone(id, 'ok');
+        const labels = { card: _rL('sur la carte d\'origine', 'to the original card', 'على البطاقة الأصلية'), credit: _rL('en crédit boutique, +10\u00a0%', 'as store credit, +10%', 'كرصيد متجر، +10\u00a0%'), cash: _rL('en espèces à la caisse', 'in cash at the till', 'نقدًا في الصندوق') };
         toast(_rL('Remboursement approuvé', 'Refund approved', 'تمت الموافقة على استرداد المبلغ'), { type: 'success', desc: _rL(`${id || 'Demande'} remboursée ${labels[ch.dataset.channel]}.`, `${id || 'Request'} refunded ${labels[ch.dataset.channel]}.`, `تم استرداد مبلغ ${id || 'الطلب'} ${labels[ch.dataset.channel]}.`), duration: 3500 });
       }
       if (e.target.closest('[data-cancel]')) e.target.closest('.kiwi-backdrop').querySelector('.kiwi-modal-close').click();
@@ -599,7 +606,7 @@ ${real && returnsState === 'ready' && liveReturns.truncated ? `<p role="status" 
     }).el.addEventListener('click', (e) => {
       if (e.target.closest('[data-cancel]')) e.target.closest('.kiwi-backdrop').querySelector('.kiwi-modal-close').click();
       if (e.target.closest('[data-confirm]')) {
-        e.target.closest('.kiwi-backdrop').querySelector('.kiwi-modal-close').click();
+        retDone(id, 'ref');
         toast(_rL('Demande refusée', 'Request refused', 'تم رفض الطلب'), { type: 'danger', desc: _rL('Notification SMS envoyée au client.', 'SMS notification sent to the customer.', 'تم إرسال إشعار نصي إلى الزبون.'), duration: 3200 });
       }
     });
@@ -607,24 +614,20 @@ ${real && returnsState === 'ready' && liveReturns.truncated ? `<p role="status" 
 
   handlers['ret-exchange'] = (el, arg) => {
     const id = argOf(el, arg);
-    const items = [
-      ['Caftan brodé taille M',     '2 450 MAD', 'En stock · 4'],
-      ['Caftan brodé taille L',     '2 450 MAD', 'En stock · 2'],
-      ['Caftan brodé taille XL',    '2 600 MAD', 'En stock · 1'],
-      ['Caftan brodé col V · M',    '2 700 MAD', 'En stock · 3'],
-      ['Caftan brodé Riad · M',     '3 200 MAD', '+ 750 MAD'],
-    ];
+    const r = demoRet(id), same = [r.name, r.amt];
+    const items = (r === demoRets[0] ? [['Caftan brodé taille M', 2450], ['Caftan brodé taille L', 2450], ['Caftan brodé taille XL', 2600], ['Caftan brodé col V, taille M', 2700], ['Caftan brodé Riad, taille M', 3200]] : [same, ...demoRets.filter((x) => x !== r).map((x) => [x.name, x.amt])])
+      .map(([n, a]) => [n, retMad(a), a === r.amt ? _rL('Même prix', 'Same price', 'نفس السعر') : a > r.amt ? _rL(`${retMad(a - r.amt)} à payer`, `${retMad(a - r.amt)} to pay`, `يُدفع ${retMad(a - r.amt)}`) : _rL(`${retMad(r.amt - a)} à rendre`, `${retMad(r.amt - a)} to give back`, `يُعاد ${retMad(r.amt - a)}`)]);
     modal({
       tag: _rL('ÉCHANGE', 'EXCHANGE', 'استبدال') + ' · ' + (id || '·'),
       title: _rL('Choisir un article de remplacement', 'Choose a replacement item', 'اختر منتجًا بديلًا'),
-      desc: _rL('Article retourné : Caftan brodé taille S · 2 450 MAD', 'Item returned: Caftan brodé taille S · 2 450 MAD', 'المنتج المرتجع: Caftan brodé taille S · 2 450 MAD'),
+      desc: `${_rL('Article retourné :', 'Item returned:', 'المنتج المرتجع:')} ${r.name} · ${retMad(r.amt)}`,
       width: 580,
       body: `
         <div class="kf-group">
           <label class="kf-label">${_rL('Rechercher dans le catalogue', 'Search the catalogue', 'البحث في الكتالوج')}</label>
-          <input class="kf-input" placeholder="Caftan brodé, babouches…" value="caftan brodé"/>
+          <input class="kf-input" placeholder="Caftan brodé, babouches…"/>
         </div>
-        <div style="font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; color: var(--n-500); text-transform: uppercase; margin: 14px 0 8px;">${_rL('5 RÉSULTATS', '5 RESULTS', '5 نتائج')}</div>
+        <div style="font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; color: var(--n-500); text-transform: uppercase; margin: 14px 0 8px;">${_rL(`${items.length} RÉSULTATS`, `${items.length} RESULTS`, `${items.length} نتائج`)}</div>
         <div style="display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto;">
           ${items.map(([n, p, st], idx) => `
             <div class="wiz-choice" data-pick="${idx}" style="padding: 12px 14px;">
@@ -642,8 +645,7 @@ ${real && returnsState === 'ready' && liveReturns.truncated ? `<p role="status" 
     }).el.addEventListener('click', (e) => {
       const pick = e.target.closest('[data-pick]');
       if (pick) {
-        const idx = +pick.dataset.pick;
-        e.target.closest('.kiwi-backdrop').querySelector('.kiwi-modal-close').click();
+        const idx = +pick.dataset.pick; retDone(id, 'neutral');
         toast(_rL('Échange enregistré', 'Exchange recorded', 'تم تسجيل الاستبدال'), { type: 'success', desc: _rL(`Nouveau ticket : ${items[idx][0]}. Étiquette d'expédition envoyée par WhatsApp.`, `New receipt: ${items[idx][0]}. Shipping label sent on WhatsApp.`, `إيصال جديد: ${items[idx][0]}. تم إرسال ملصق الشحن عبر واتساب.`), duration: 3600 });
       }
       if (e.target.closest('[data-cancel]')) e.target.closest('.kiwi-backdrop').querySelector('.kiwi-modal-close').click();
@@ -710,7 +712,7 @@ ${real && returnsState === 'ready' && liveReturns.truncated ? `<p role="status" 
   };
 
   handlers['ret-refund-original'] = () => toast(_rL('Remboursement carte d\'origine', 'Refund to original card', 'استرداد المبلغ إلى البطاقة الأصلية'), { type: 'success', desc: _rL('Crédité en 1-3 jours ouvrés. Confirmation par SMS au client.', 'Credited within 1-3 working days. Confirmation sent to the customer by SMS.', 'يُضاف المبلغ خلال 1-3 أيام عمل. يتلقى الزبون تأكيدًا برسالة نصية.'), duration: 3000 });
-  handlers['ret-refund-credit'] = () => toast(_rL('Crédit boutique émis', 'Store credit issued', 'تم إصدار رصيد المتجر'), { type: 'success', desc: _rL('Bon valable 12 mois · +10 % offerts en bonus de fidélité.', 'Voucher valid for 12 months · +10% loyalty bonus.', 'قسيمة صالحة 12 شهرًا · مكافأة ولاء 10 %.'), duration: 3000 });
+  handlers['ret-refund-credit'] = (el, arg) => { const id = argOf(el, arg); if (id) retDone(id, 'ok'); toast(_rL('Crédit boutique émis', 'Store credit issued', 'تم إصدار رصيد المتجر'), { type: 'success', desc: _rL('Bon valable 12 mois · +10 % offerts en bonus de fidélité.', 'Voucher valid for 12 months · +10% loyalty bonus.', 'قسيمة صالحة 12 شهرًا · مكافأة ولاء 10 %.'), duration: 3000 }); };
   handlers['ret-refund-whatsapp'] = () => toast(_rL('Lien WhatsApp envoyé', 'WhatsApp link sent', 'تم إرسال رابط واتساب'), { type: 'success', desc: _rL('Le client recevra un lien sécurisé pour confirmer son IBAN.', 'The customer will get a secure link to confirm their IBAN.', 'سيتلقى الزبون رابطًا آمنًا لتأكيد رقم الحساب البنكي (IBAN).'), duration: 3000 });
 
 })();

@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const L = window.KiwiSkyLive; if (!L) return; const { $, $$, T, one, own, icon, at, pct, tone } = L.api, esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const plain = (t) => String(t).replace(/([\d\u00a0 ])([.,]00)(?!\d)/g, '$1'), fig = (t) => `<bdi dir="${/[\u0600-\u06ff]/.test(t) ? 'auto' : 'ltr'}">${esc(plain(t))}</bdi>`, tip = (...a) => ` data-tip="${esc(plain(a.filter(Boolean).join(', ')).replace(/ · /g, ', '))}"`, cut = (t) => { const m = /^(.*\d)\s*(MAD|DH|درهم|%)(.*)$/.exec(plain(t)); return m ? `${fig(m[1])}<em>${esc(m[2] + m[3])}</em>` : fig(t); };
+  const plain = (t) => window.KiwiSkyDrawing.plain(t), fig = (t) => `<bdi dir="${/[\u0600-\u06ff]/.test(t) ? 'auto' : 'ltr'}">${esc(window.KiwiSkyDrawing.comma(plain(t).replace(/ · /g, ', ')))}</bdi>`, tip = (...a) => ` data-tip="${esc(plain(a.filter(Boolean).join(', ')).replace(/ · /g, ', '))}"`, cut = (t) => { const m = /^(.*\d)\s*(MAD|DH|درهم|%)(.*)$/.exec(plain(t)); return m ? `${fig(m[1])}<em>${esc(m[2] + m[3])}</em>` : fig(t); };
   /* a piece of a card is taken out to stand somewhere better; its card goes when nothing is left in it */
   const take = (M, k) => { let out = null; const walk = (A, home) => { for (let i = 0; i < A.length; i++) { const b = A[i]; if (b.k === k) { A.splice(i, 1); out = { b, t: home && home.t || b.h && b.h.t || '', a: home && home.a || b.h && b.h.s || '', tools: home && home.tools || [], acts: home && home.acts || [], rest: home ? home.L : [] }; return true; } if (b.k === 'pair') { for (const col of b.L) if (walk(col, null)) { b.L = b.L.filter((c) => c.length); if (b.L.length === 1) A.splice(i, 1, ...b.L[0]); return true; } } else if (b.L && b.k === 'card' && walk(b.L, b)) { if (!b.L.length) A.splice(i, 1); return true; } } return false; }; walk(M.L, null); return out; };
   L.api.take = take;
@@ -43,7 +43,7 @@
   L.kind('table', (e, a) => ($('tbody td:first-child .st-bar>i', e) && $('tbody tr', e).children.length === 2 ? { k: 'rows', bars: true, L: $$('tbody tr', e).slice(0, a.lim).map((r) => ({ t: one('b', r) || T(r.children[0]), s: [], b: [], n: [T(r.children[1])], p: pct($('.st-bar i', r)) || 0, acts: [], f: [] })) } : undefined));
 
   /* ── how the pages are laid out ── */
-  const side = (d, html) => `<div class="pg-side" data-says>${html}<p class="lv-tip">${esc([d.t, d.a].filter(Boolean).join(', '))}</p></div>`;
+  const side = (d, html) => `<div class="pg-side" data-says>${html}<p class="lv-tip">${window.KiwiSkyDrawing.say([d.t, d.a].filter(Boolean).join(', '))}</p></div>`;
   L.page('expenses', { compose(M, a) {
     const d = take(M, 'days'), s = take(M, 'share'), O = []; if (M.hero) O.push(a.hero(M.hero, d && d.b.L.some((x) => x.p) ? side(d, a.D.days(d.b)) : ''));
     if (s && s.b.L.length) O.push(['share', 'section', 'rs-sec', a.h3({ t: s.t, a: s.a }) + a.D.share(s.b)]); M.L.forEach((b) => O.push(a.sec(b))); return O;

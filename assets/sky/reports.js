@@ -16,7 +16,7 @@
     en: { csv: 'Export', print: 'Print', share: 'Share', per: 'Period', site: 'Location', kinds: 'Reports', others: 'And also', all: 'All locations', avg: '{d}, {h}:00, {v} on average', row: '{a} of {b}' },
     ar: { csv: 'تصدير', print: 'طباعة', share: 'مشاركة', per: 'الفترة', site: 'المؤسسة', kinds: 'التقارير', others: 'وأيضًا', all: 'كل المؤسسات', avg: '{d}، {h}:00، {v} في المعدل', row: '{a} من {b}' }
   };
-  const lang = () => (W[root.lang] ? root.lang : 'fr'), w = (k, o) => W[lang()][k].replace(/\{(\w+)\}/g, (_, x) => o[x]), esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), fig = (x) => `<bdi dir="${/[\u0600-\u06ff]/.test(x) ? 'auto' : 'ltr'}">${esc(x)}</bdi>`;
+  const lang = () => (W[root.lang] ? root.lang : 'fr'), w = (k, o) => W[lang()][k].replace(/\{(\w+)\}/g, (_, x) => o[x]), arc = (t) => window.KiwiSkyDrawing.comma(t), esc = (s) => String(s == null ? '' : arc(s)).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), fig = (x) => `<bdi dir="${/[\u0600-\u06ff]/.test(x) ? 'auto' : 'ltr'}">${esc(x)}</bdi>`;
   /* the spaces that hold « 5 % » together are kept */
   const T = (e) => (e ? e.textContent.replace(/[ \t\r\n]+/g, ' ').replace(/\u202f/g, '\u00a0').trim().replace(/Orderpro/g, 'OrderPro') : ''), one = (s, r) => (r ? T($(s, r)) : ''), icon = (k) => `<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="${I[k]}"/></svg>`, H = () => window.Kiwi.handlers;
   let host, el = {}, on = false, M = null, sig = '', first = false, quiet = false, ahead = null;
@@ -104,7 +104,7 @@
   }
 
   function draw(turned) {
-    const box = document.createElement('div'); box.innerHTML = M.lede; const [say, when, badge] = ['p', 'small', '.kpg-badge'].map((q) => one(q, box)); if (say || M.loading) el.say.textContent = say; el.when.textContent = when.replace(badge, '').replace(/ · /g, ', ').trim(); el.when.hidden = !el.when.textContent; const wa = $('a[href]', box); el.share.hidden = !wa; if (wa) el.share.href = wa.getAttribute('href');
+    const box = document.createElement('div'); box.innerHTML = M.lede; const [say, when, badge] = ['p', 'small', '.kpg-badge'].map((q) => one(q, box)); if (say || M.loading) el.say.textContent = say; el.when.textContent = arc(when.replace(badge, '').replace(/ · /g, ', ').trim()); el.when.hidden = !el.when.textContent; const wa = $('a[href]', box); el.share.hidden = !wa; if (wa) el.share.href = wa.getAttribute('href');
     host.classList.toggle('waits', M.loading); ['csv', 'print'].forEach((k) => { $(`[data-x=${k}]`, host).disabled = !M.d; });
     const ks = M.reports.map((r) => r.id + r.t).join(); if (el.nav.dataset.k !== ks) { el.nav.dataset.k = ks; el.nav.innerHTML = M.reports.map((r) => `<button type="button" data-kind="${r.id}">${V().ic(r.icon)}<span>${esc(r.t)}</span></button>`).join(''); }
     $$('button', el.nav).forEach((b) => { const is = b.dataset.kind === M.report; b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); });

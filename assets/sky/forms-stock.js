@@ -26,6 +26,8 @@
     ['.st-qo-qty', (e, a) => ({ k: 'step', el: a.$('input', e), label: a.tx(a.$('label', e.parentElement)), unit: a.tx(a.$('span', e)), btns: a.$$('button', e) })],
     ['.st-mb-field:has(.st-qo-qty)', (e, a) => a.walk(e).filter((x) => x.k === 'step')], ['.st-mb-field:has([data-stock-qo-sup])', (e, a) => ({ ...a.field(a.$('select', e), a.$('label', e)), wide: true })],
     ['.st-qo-summary', (e, a) => ({ k: 'sum', el: e, v: a.tx(a.$('.v', e)), t: a.tx(a.$('.l', e)).replace(/^\p{Lu}+\s\p{Lu}+/u, (m) => cap(m.toLowerCase())) })]] });
+  /* what one day brings: who comes, at what time, for how much */
+  F.add('.kiwi-modal-body > .st-md-list:has(> .st-md-list-row > .status-ok)', { w: 520, base: '.kiwi-modal-foot', on: [['.st-md-list', (e, a) => ({ k: 'rows', el: e, rows: a.$$('.st-md-list-row', e).map((r) => ({ t: a.tx(a.$('.n', r)), s: [a.tx(a.$('.d', r))].filter(Boolean), end: a.tx(a.$('.v', r)) })) })]] });
   /* a supplier, as the sales judge them */
   F.add('.sr-pro', { w: 700, sky: true, base: '.sr-sticky', main: '[data-sr-po]', drop: '.sr-pro-head,.sr-say', title: (d, a) => a.tx(a.$('.sr-name', d)), face: (d, a) => K.face(a.tx(a.$('.sr-name', d))), sub: (d, a) => [...a.$('.sr-pro-line', d).children].map((x) => a.tx(x).replace(/^[\s·]+/, '')).filter(Boolean).join(', '),
     art: (d, V, a) => { const s = a.$('.sr-say span', d), b = a.$('b', s); return `<div class="fm-score"><b>${a.esc(a.tx(a.$('.sr-ring b', d)))}<small>/ 100</small></b><p><strong>${a.esc(a.tx(b))}</strong> ${a.esc(a.tx(s, 'b'))}</p></div>`; }, on: [

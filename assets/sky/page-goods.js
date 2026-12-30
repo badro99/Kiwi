@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const L = window.KiwiSkyLive; if (!L) return; const { $, $$, T, one, own, at, act, badge, pct, tone } = L.api, esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const plain = (t) => String(t).replace(/([\d\u00a0 ])([.,]00)(?!\d)/g, '$1'), fig = (t) => `<bdi dir="${/[\u0600-\u06ff]/.test(t) ? 'auto' : 'ltr'}">${esc(plain(t))}</bdi>`, cut = (t) => { const m = /^(.*\d)\s*(MAD|DH|درهم|%)(.*)$/.exec(plain(t)); return m ? `${fig(m[1])}<em>${esc(m[2] + m[3])}</em>` : fig(t); };
+  const plain = (t) => window.KiwiSkyDrawing.plain(t), fig = (t) => `<bdi dir="${/[\u0600-\u06ff]/.test(t) ? 'auto' : 'ltr'}">${esc(window.KiwiSkyDrawing.comma(plain(t).replace(/ · /g, ', ')))}</bdi>`, cut = (t) => { const m = /^(.*\d)\s*(MAD|DH|درهم|%)(.*)$/.exec(plain(t)); return m ? `${fig(m[1])}<em>${esc(m[2] + m[3])}</em>` : fig(t); };
   const D = () => window.KiwiSkyDrawing.D, photo = (n) => { const P = window.KiwiSkyPages.rapport; return (n && P && P.photo && P.photo(n)) || ''; }, more = (b) => (b.more ? `<button type="button" class="ns-l lv-next" data-more><span>+ ${b.more}</span></button>` : ''), dots = (A) => A.filter(Boolean).map(esc).join(window.KiwiSkyDrawing.CM);
 
   /* ── the menu: its sections above, a card for each dish ── */
@@ -46,14 +46,14 @@
 
   /* the list of a section is the page: its search joins the tools above, its name is already the lit choice */
   L.page('menu', { bar: true, compose(M, a) {
-    const O = [], c = M.L.find((b) => b.k === 'card' && b.L.some((x) => x.k === 'dishes')); if (!c) { const B = M.bar.filter((b) => !b.tabs && a.D[b.k]); if (B.length) O.push(['bar', 'div', 'lv-tools lv-main', B.map((b) => a.D[b.k](b)).join('')]); if (M.hero) O.push(a.hero(M.hero)); M.L.forEach((b) => { const P = b.k === 'pair' ? b.L.flat() : [b]; if (P.length && P.every((x) => x.k === 'promo')) O.push(['promos', 'section', 'rs-sec', a.D.promos({ L: P })]); else O.push(a.sec(b)); }); return O; }
+    const O = [], c = M.L.find((b) => b.k === 'card' && b.L.some((x) => x.k === 'dishes')); if (!c) { /* nothing to arrange yet: the only thing to do is the first section */ const none = M.L.length === 1 && M.L[0].k === 'empty', B = M.bar.filter((b) => !b.tabs && a.D[b.k] && !(none && b.k === 'acts' && b.L.every((x) => x.only))); if (B.length) O.push(['bar', 'div', 'lv-tools lv-main', B.map((b) => a.D[b.k](b)).join('')]); if (M.hero) O.push(a.hero(M.hero)); M.L.forEach((b) => { const P = b.k === 'pair' ? b.L.flat() : [b]; if (P.length && P.every((x) => x.k === 'promo')) O.push(['promos', 'section', 'rs-sec', a.D.promos({ L: P })]); else O.push(a.sec(b)); }); return O; }
     c.t = c.a = ''; const f = c.tools.concat(c.L.filter((x) => x.k === 'tools').flatMap((x) => x.L)).filter((x) => x.k === 'find'); c.tools = []; c.L = c.L.filter((x) => x.k !== 'tools'); const bar = [...M.bar.filter((b) => !b.tabs && a.D[b.k]), ...f]; if (bar.length) O.push(['bar', 'div', 'lv-tools lv-main', bar.map((b) => a.D[b.k](b)).join('')]);
     M.L.forEach((b) => { if (b === c) b.L.forEach((x, i) => O.push(a.sec({ ...x, id: 'd' + (x.t || i) }))); else O.push(a.sec(b)); }); return O;
   } });
 
   /* ── deliveries: seven days side by side ── */
   L.kind('.st-days', (e) => ({ k: 'trucks', L: $$('.st-day', e).map((d) => { const S = $$(':scope>span', d).map((s) => { const z = one('small', s).split(' · '); return { n: own(s), h: z.length > 1 ? z[0] : '', v: z.length > 1 ? z.slice(1).join(' ') : z[0] }; }).filter((s) => s.n); return { d: one(':scope>b', d), m: one(':scope>small', d), on: d.classList.contains('on'), i: at(d), L: S, nil: S.length ? '' : [...new Set([...d.children].slice(2).map(T))].join(' ') || own(d) }; }) }), {
-    trucks: (b) => `<div class="pg-trucks" style="--n:${b.L.length}">${b.L.map((d) => `<button type="button" class="${d.on ? 'is' : ''}${d.L.some((x) => x.v || x.h) ? '' : ' nil'}" data-key="${esc(d.m)}" data-i="${d.i}"><b>${esc(d.d)}</b><small>${esc(d.m)}</small><span class="l">${d.L.map((x) => `<span class="v"><b>${esc(x.n)}</b><small>${x.h ? `${fig(x.h)}&nbsp;<i class="sp">·</i> ` : ''}<span>${cut(x.v)}</span></small></span>`).join('')}${d.nil ? `<small>${esc(d.nil)}</small>` : ''}</span></button>`).join('')}</div>`
+    trucks: (b) => `<div class="pg-trucks${b.L.every((d) => !d.L.length) ? ' none' : ''}" style="--n:${b.L.length}">${b.L.map((d) => `<button type="button" class="${d.on ? 'is' : ''}${d.L.some((x) => x.v || x.h) ? '' : ' nil'}" data-key="${esc(d.m)}" data-i="${d.i}"><b>${esc(d.d)}</b><small>${esc(d.m)}</small><span class="l">${d.L.map((x) => `<span class="v"><b>${esc(x.n)}</b><small>${x.h ? `${fig(x.h)}&nbsp;<i class="sp">·</i> ` : ''}<span>${cut(x.v)}</span></small></span>`).join('')}${d.nil ? `<small>${esc(d.nil)}</small>` : ''}</span></button>`).join('')}</div>`
   });
 
   /* ── a level: what is there, what there should be ── */
