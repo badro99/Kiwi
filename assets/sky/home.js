@@ -208,11 +208,20 @@
     if (innerWidth > 860) g.fromTo('.sidebar', { x: root.dir === 'rtl' ? 60 : -60, opacity: 0 }, { x: 0, opacity: 1, duration: .8, ease: 'expo.out', clearProps: 'transform,opacity' }); g.fromTo('.topbar-inner', { y: -28, opacity: 0 }, { y: 0, opacity: 1, duration: .7, delay: .08, ease: 'expo.out', clearProps: 'transform,opacity' });
     g.fromTo($$('.ns-figs>*,.ns-first [data-r]').filter((e) => e.offsetWidth), { y: 34, opacity: 0 }, { y: 0, opacity: 1, duration: .9, stagger: .05, delay: .4, ease: 'expo.out', clearProps: 'transform,opacity' });
   }
+  /* on a phone it rises from the foot of the screen, and goes back down */
+  function slide(p) {
+    if (calm.matches) { p.addEventListener('kiwi:bye', () => p.remove(), { once: true }); return; } const go = (a, b, duration, easing) => p.animate([{ transform: `translateY(${a})` }, { transform: `translateY(${b})` }], { duration, easing, fill: 'both' });
+    const up = go('100%', '0', 460, 'cubic-bezier(.22,1,.36,1)'); up.onfinish = () => up.cancel(); p.addEventListener('transitionend', (e) => e.stopPropagation(), true);
+    p.addEventListener('kiwi:bye', () => { p.style.pointerEvents = 'none'; go('0', '100%', 250, 'cubic-bezier(.45,0,.75,.6)').onfinish = () => p.remove(); }, { once: true });
+  }
   /* the calendar opens from its button, above the sheet: inside the sky it would slide under it */
   function calendar(c) {
     const watch = new MutationObserver((m) => m.forEach((x) => x.addedNodes.forEach((p) => {
-      if (!p.classList || !p.classList.contains('dr-popover') || p.classList.contains('sk-cal')) return; if (p.classList.contains('dr-sheet')) { p.classList.add('sk-cal'); return; } const b = (calendar.by || $('.dr-pill-custom', c)).getBoundingClientRect(), rtl = root.dir === 'rtl', g = window.gsap; p.classList.add('sk-cal'); document.body.append(p); const w = p.offsetWidth, h = p.offsetHeight, left = rtl ? b.right - w > 12 : b.left + w < innerWidth - 12, x0 = Math.max(12, Math.min(innerWidth - w - 12, left ? (rtl ? b.right - w : b.left) : rtl ? b.left : b.right - w)), y0 = Math.max(12, Math.min(innerHeight - h - 12, b.bottom + 10));
-      p.style.left = x0 + 'px'; p.style.top = y0 + 'px'; calendar.by = null; window.KiwiSky.ripple(b.left + b.width / 2, b.top + b.height / 2, .7); if (calm.matches) return; const ox = b.left + b.width / 2 - x0;
+      if (!p.classList || !p.classList.contains('dr-popover') || p.classList.contains('sk-cal')) return; if (p.classList.contains('dr-sheet')) { p.classList.add('sk-cal'); slide(p); return; } const b = (calendar.by || $('.dr-pill-custom', c)).getBoundingClientRect(), rtl = root.dir === 'rtl', g = window.gsap; p.classList.add('sk-cal'); document.body.append(p); const w = p.offsetWidth, h = p.offsetHeight, left = rtl ? b.right - w > 12 : b.left + w < innerWidth - 12, x0 = Math.max(12, Math.min(innerWidth - w - 12, left ? (rtl ? b.right - w : b.left) : rtl ? b.left : b.right - w)), y0 = Math.max(12, Math.min(innerHeight - h - 12, b.bottom + 10));
+      p.style.left = x0 + 'px'; p.style.top = y0 + 'px'; calendar.by = null; window.KiwiSky.ripple(b.left + b.width / 2, b.top + b.height / 2, .7); const ox = b.left + b.width / 2 - x0;
+      /* it goes back into its button at once; left to itself it stood there whole for a third of a second, over the bars already moving, and went out in one blink */
+      p.addEventListener('kiwi:bye', () => { if (calm.matches) { p.remove(); return; } g.killTweensOf(p); p.style.pointerEvents = 'none'; p.style.transformOrigin = `${ox}px -14px`; p.addEventListener('transitionend', (e) => { if (e.target !== p) e.stopPropagation(); }, true);
+        p.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.9)' }], { duration: 190, easing: 'cubic-bezier(.4,0,.7,1)', fill: 'forwards' }).onfinish = () => p.remove(); }, { once: true }); if (calm.matches) return;
       g.fromTo(p, { scale: .86, opacity: 0, transformOrigin: `${ox}px -14px` }, { scale: 1, opacity: 1, duration: .62, ease: 'elastic.out(1,.8)', clearProps: 'transform' }); g.fromTo($$('.drp-head,.drp-preset,.drp-month,.drp-foot', p), { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: .5, stagger: .025, delay: .06, ease: 'expo.out', clearProps: 'transform,opacity' });
     }))); watch.observe(c, { childList: true }); if (!calendar.on) { calendar.on = true; watch.observe(document.body, { childList: true }); }
   }

@@ -85,6 +85,7 @@ function closeCustomPicker() {
     if (!__state.dpEl) return;
     const pop = __state.dpEl;
     __state.dpEl = null;
+    pop.dispatchEvent(new Event('kiwi:bye'));
     pop.classList.remove('open');
     pop.removeAttribute('aria-modal');
     if (pop.__releaseScroll) pop.__releaseScroll();
@@ -169,6 +170,9 @@ function openCustomPicker(options) {
       }
       return null;
     }
+    /* Au téléphone, le ciel ne montre qu'un mois : le plus récent, où est aujourd'hui, et tout tient sans défiler. */
+    const sky = !!document.documentElement?.dataset?.sky, solo = sky && asSheet;
+    const oneDay = { fr: 'Ce jour, ou choisissez la fin', en: 'This day, or pick the end', ar: 'هذا اليوم، أو اختر النهاية' };
     const chev = (dir) => `<span class="dr-icon dr-icon-${dir === 'prev' ? 'prev' : 'next'}" aria-hidden="true"></span>`;
 
     function weekdayRow() {
@@ -199,10 +203,10 @@ function openCustomPicker(options) {
     }
     function monthCard(y, m, side) {
       const canNext = monIdx(view.y, view.m) < maxLeft;
-      const lBtn = side === 'left'
+      const lBtn = side !== 'right'
         ? `<button type="button" class="drp-nav" data-nav="prev" aria-label="${__state.dpEsc({fr:'Mois précédent',en:'Previous month',ar:'الشهر السابق'}[lang])}">${chev('prev')}</button>`
         : '<span class="drp-nav-gap"></span>';
-      const rBtn = side === 'right'
+      const rBtn = side !== 'left'
         ? `<button type="button" class="drp-nav" data-nav="next" aria-label="${__state.dpEsc({fr:'Mois suivant',en:'Next month',ar:'الشهر التالي'}[lang])}"${canNext ? '' : ' disabled'}>${chev('next')}</button>`
         : '<span class="drp-nav-gap"></span>';
       return `<div class="drp-month"><div class="drp-mhead">${lBtn}`
@@ -247,11 +251,11 @@ function openCustomPicker(options) {
           const n = __state.spanDays(lo, hi);
           hint.innerHTML = `<b>${n}</b> ${__state.dpEsc(n > 1 ? S.days : S.day)}`;
         } else {
-          hint.textContent = selStart ? S.hintEnd : S.hintStart;
+          hint.textContent = selStart ? (sky && oneDay[lang]) || S.hintEnd : S.hintStart;
         }
       }
       const apply = pop.querySelector('[data-drp-apply]');
-      if (apply) apply.disabled = !(selStart && selEnd);
+      if (apply) apply.disabled = !(selStart && (selEnd || sky));
       const ap = dayMode ? null : activePreset();
       pop.querySelectorAll('.drp-preset').forEach((p) => {
         p.classList.toggle('is-active', p.dataset.preset === ap);
@@ -271,7 +275,7 @@ function openCustomPicker(options) {
         + presets.map(([k, lbl]) =>
             `<button type="button" class="drp-preset" data-preset="${k}">${__state.dpEsc(lbl)}</button>`).join('')
         + `</div>`}<div class="drp-cal"><div class="drp-months">`
-        + monthCard(view.y, view.m, 'left') + monthCard(r.y, r.m, 'right')
+        + (solo ? monthCard(r.y, r.m, 'both') : monthCard(view.y, view.m, 'left') + monthCard(r.y, r.m, 'right'))
         + `</div></div></div>`
         + `<div class="drp-foot"><div class="drp-hint" data-drp-hint></div>`
         + `<div class="drp-acts">`
@@ -316,9 +320,12 @@ function openCustomPicker(options) {
       const pre = e.target.closest('[data-preset]');
       if (pre) { applyPreset(pre.dataset.preset); return; }
       if (e.target.closest('[data-drp-cancel]')) { closeCustomPicker(); return; }
-      if (e.target.closest('[data-drp-apply]') && selStart && selEnd) {
-        if (dayMode) options.onApply(__state.dateToIso(selStart));
-        else commitCustomRange(selStart, selEnd);
+      if (e.target.closest('[data-drp-apply]') && selStart && (selEnd || sky)) {
+        const from = selStart, to = selEnd || selStart;
+        const go = () => { if (dayMode) options.onApply(__state.dateToIso(from)); else commitCustomRange(from, to); };
+        /* Sous le ciel, le calendrier s'en va d'abord : sinon les barres bougeaient derrière lui. */
+        if (sky && !matchMedia('(prefers-reduced-motion: reduce)').matches) { closeCustomPicker(); setTimeout(go, asSheet ? 200 : 130); return; }
+        go();
         closeCustomPicker();
       }
     });

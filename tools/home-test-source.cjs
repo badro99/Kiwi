@@ -23,6 +23,55 @@ function live() { return metadata().parts.map(p => read(p.file)).join('\n') + '\
 /* 24 déc. 2026 · le jour de chaque vente, sans relire le fuseau et l'heure de bascule à chacune
  * (home-sale-days-test.mjs) : [maintenant, à la découpe]. */
 const SINCE = [
+  [`      const lBtn = side !== 'right'
+`,
+   `      const lBtn = side === 'left'
+`],
+  [`      const rBtn = side !== 'left'
+`,
+   `      const rBtn = side === 'right'
+`],
+  [`        + (solo ? monthCard(r.y, r.m, 'both') : monthCard(view.y, view.m, 'left') + monthCard(r.y, r.m, 'right'))
+`,
+   `        + monthCard(view.y, view.m, 'left') + monthCard(r.y, r.m, 'right')
+`],
+  [`    __state.dpEl = null;
+    pop.dispatchEvent(new Event('kiwi:bye'));
+    pop.classList.remove('open');
+`,
+   `    __state.dpEl = null;
+    pop.classList.remove('open');
+`],
+  [`      if (apply) apply.disabled = !(selStart && (selEnd || sky));
+`,
+   `      if (apply) apply.disabled = !(selStart && selEnd);
+`],
+  [`          hint.textContent = selStart ? (sky && oneDay[lang]) || S.hintEnd : S.hintStart;
+`,
+   `          hint.textContent = selStart ? S.hintEnd : S.hintStart;
+`],
+  [`      if (e.target.closest('[data-drp-apply]') && selStart && (selEnd || sky)) {
+        const from = selStart, to = selEnd || selStart;
+        const go = () => { if (dayMode) options.onApply(__state.dateToIso(from)); else commitCustomRange(from, to); };
+        /* Sous le ciel, le calendrier s'en va d'abord : sinon les barres bougeaient derrière lui. */
+        if (sky && !matchMedia('(prefers-reduced-motion: reduce)').matches) { closeCustomPicker(); setTimeout(go, asSheet ? 200 : 130); return; }
+        go();
+        closeCustomPicker();
+      }
+`,
+   `      if (e.target.closest('[data-drp-apply]') && selStart && selEnd) {
+        if (dayMode) options.onApply(__state.dateToIso(selStart));
+        else commitCustomRange(selStart, selEnd);
+        closeCustomPicker();
+      }
+`],
+  [`    /* Au téléphone, le ciel ne montre qu'un mois : le plus récent, où est aujourd'hui, et tout tient sans défiler. */
+    const sky = !!document.documentElement?.dataset?.sky, solo = sky && asSheet;
+    const oneDay = { fr: 'Ce jour, ou choisissez la fin', en: 'This day, or pick the end', ar: 'هذا اليوم، أو اختر النهاية' };
+    const chev = (dir) => \`<span class="dr-icon dr-icon-\${dir === 'prev' ? 'prev' : 'next'}" aria-hidden="true"></span>\`;
+`,
+   `    const chev = (dir) => \`<span class="dr-icon dr-icon-\${dir === 'prev' ? 'prev' : 'next'}" aria-hidden="true"></span>\`;
+`],
   /* 30 déc. 2026 · changer de période sans à-coup : les tickets de la démo lus sur place,
      et les chiffres cachés sous le ciel ne défilent plus. */
   [`/* Les tickets d'un jour, lus sur place : ici on ne fait que les additionner. */
