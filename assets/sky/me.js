@@ -17,17 +17,17 @@
   const PAGE = { me: 'account-profile', plan: 'account-billing', set: 'settings', help: 'account-help' }, LANG = [['fr', 'Français'], ['en', 'English'], ['ar', 'العربية']];
   const text = (s) => { const e = $('.vexel-topbar-merchant ' + s) || $('.sidebar .merchant ' + s); return e ? e.textContent.trim() : ''; }, word = (s) => s.replace(/\s*·\s*/g, ', ');
   const now = () => { const S = window.KiwiSky, n = window.KiwiSkyLook.skies().concat(S.now()).find((x) => x[0] === S.now()); return n ? n[1] : ''; }, tone = () => { const n = now(), t = w(window.KiwiDashTheme.get() === 'dark' ? 'dark' : 'light'); return n ? n + (root.lang === 'ar' ? '، ' : ', ') + t : t; };
-  const shop = () => word(($('[data-loc-name]') || { textContent: '' }).textContent.trim()), role = () => { const r = text('.r').split('·')[0].trim(); return [r, shop()].filter(Boolean).join(root.lang === 'ar' ? '، ' : ', '); };
+  const shop = () => word(($('[data-loc-name]') || { textContent: '' }).textContent.trim()), who = () => { const n = text('.n'); return /^[·\s]*$/.test(n) ? '' : n; }, role = () => { const r = text('.r').split('·')[0].trim(); return [who() && r, shop()].filter(Boolean).join(root.lang === 'ar' ? '، ' : ', '); };
   let S = null;
 
   const row = (k, end = '') => `<button type="button" class="me-r" data-k="${k}" data-r><i>${k === 'look' ? `<u style="background:${esc(window.KiwiSky.drop(window.KiwiSky.now()))}"></u>` : icon(k)}</i><span data-w="${k}">${esc(w(k))}</span>${end}</button>`;
   function open(from, e) {
     if (S) return; const can = (k) => !!H()[PAGE[k]];
-    const html = `<header><i class="me-a" aria-hidden="true"><u style="background:${esc(window.KiwiSky.paint(window.KiwiSky.now()))}"></u><s></s><b${text('.avatar') === '·' ? ' class="sk-who"' : ''}>${esc(text('.avatar'))}</b></i><h2 data-r>${esc(text('.n'))}</h2><p data-r>${esc(role())}</p></header>
+    const html = `<header><i class="me-a" aria-hidden="true"><u style="background:${esc(window.KiwiSky.paint(window.KiwiSky.now()))}"></u><s></s><b${text('.avatar') === '·' ? ' class="sk-who"' : ''}>${esc(text('.avatar'))}</b></i><h2 data-r>${esc(who() || text('.r').split('·')[0].trim())}</h2><p data-r>${esc(role())}</p></header>
       <div class="me-g">${['me', 'plan', 'set'].filter(can).map((k) => row(k)).join('')}${row('look', `<small>${esc(tone())}</small>`)}${can('help') ? row('help') : ''}</div>
       <div class="sk-mode op-per me-l" data-lens-demo role="group" aria-label="${esc(w('lang'))}" data-r>${LANG.map(([k, t]) => `<button type="button" data-lens-item lang="${k}" data-l="${k}" class="${k === root.lang ? 'on' : ''}" aria-pressed="${k === root.lang}">${t}</button>`).join('')}</div>
       <div class="me-e" data-r>${window.KiwiIdleLock ? `<button type="button" data-k="lock">${icon('lock')}<span data-w="lock">${esc(w('lock'))}</span></button>` : ''}<button type="button" data-k="out" class="no">${icon('out')}<span data-w="out">${esc(w('out'))}</span></button></div>`;
-    S = {}; const api = P.open({ from, at: e, w: 384, cls: 'me', label: text('.n') || w('me'), clear: true, html, enter: (tl, el) => travel(tl, el, from), after: (el) => { el.addEventListener('click', press); }, closed() { S = null; from.style.visibility = ''; } }); if (!api) { S = null; return; } S.api = api; S.from = from;
+    S = {}; const api = P.open({ from, at: e, w: 384, cls: 'me', label: who() || w('me'), clear: true, html, enter: (tl, el) => travel(tl, el, from), after: (el) => { el.addEventListener('click', press); }, closed() { S = null; from.style.visibility = ''; } }); if (!api) { S = null; return; } S.api = api; S.from = from;
   }
   /* the disc that was pressed is the disc of the panel */
   function travel(tl, el, from) {

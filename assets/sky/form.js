@@ -109,7 +109,7 @@ window.KiwiSkyForm = (function () {
     act: (x) => box(x, `fm-a${x.no ? ' no' : ''}${x.main ? ' k' : ''}${x.wide ? ' wide' : ''}`, `<${x.href ? `a href="${esc(x.href)}" target="_blank" rel="noopener"` : 'button type="button"'} data-a${x.off ? ' disabled' : ''}>${x.ic || ''}<span>${SY(soft(x.t))}</span></${x.href ? 'a' : 'button'}>`),
     own: (x) => box(x, `fm-own ${x.cls || 'wide'}`, x.html)
   };
-  const key = (x, i) => { x.id = x.id || (x.el ? id(x.el) + (x.k === 'own' ? 'o' : '') : 'n' + x.k + i); return x.id; };
+  /* a name may come from the shop (the id of a dish): written into the page and looked for in it, it keeps letters, figures and dashes only */ const key = (x, i) => { x.id = String(x.id || (x.el ? id(x.el) + (x.k === 'own' ? 'o' : '') : 'n' + x.k + i)).replace(/[^\w-]/g, (c) => '_' + c.charCodeAt(0).toString(36)); return x.id; };
 
   /* an icon of the house, by its name (assets/icons/material) */
   const mi = (n) => `<i class="fm-mi" style="--m:url(${new URL(`assets/icons/material/${n}.svg`, document.baseURI).href})"></i>`;
@@ -155,7 +155,7 @@ window.KiwiSkyForm = (function () {
 
   /* the window behind has changed: only what differs is drawn again, the field being typed in is left alone */
   function sync() {
-    if (!S) return; const V = S.top; if (closed(V.src)) { gone(V); return; } /* the same window, now showing something else (a scan, then what it read) */ const k = known(V.src); if (k && k[1] !== V.o) { V.turn(k[1]); V.read(); slide(V, 1); return; } const was = V.html, order = V.items.map((x) => x.id).join(), foot = V.foot.map((x) => x.id).join() + V.note, head = headHtml(V, S.list.length > 1), lead0 = V.lead && V.lead.id; V.read(); const G = $('.fm-g', V.host), now = new Map(every(V).map((x) => [x.id, x === V.lead ? leadHtml(x) : DRAW[x.k](x)])); let grew = false;
+    if (!S || S.leaving) return; const V = S.top; if (closed(V.src)) { gone(V); return; } /* the same window, now showing something else (a scan, then what it read) */ const k = known(V.src); if (k && k[1] !== V.o) { V.turn(k[1]); V.read(); slide(V, 1); return; } const was = V.html, order = V.items.map((x) => x.id).join(), foot = V.foot.map((x) => x.id).join() + V.note, head = headHtml(V, S.list.length > 1), lead0 = V.lead && V.lead.id; V.read(); const G = $('.fm-g', V.host), now = new Map(every(V).map((x) => [x.id, x === V.lead ? leadHtml(x) : DRAW[x.k](x)])); let grew = false;
     const h = headHtml(V, S.list.length > 1); if (h !== head) $('header', V.host).innerHTML = h;
     if (order !== V.items.map((x) => x.id).join()) { const old = new Map([...G.children].map((c) => [c.dataset.k, c])), fresh = []; /* everything has changed: one reads it from its beginning */ if (!V.items.some((x) => old.has(x.id))) S.api.body.scrollTop = 0; V.items.forEach((x, i) => { let c = old.get(x.id); if (!c) { c = make(now.get(x.id)); fresh.push(c); } old.delete(x.id); if (G.children[i] !== c) G.insertBefore(c, G.children[i] || null); }); old.forEach((c) => c.remove()); grew = true; if (fresh.length && g() && !calm.matches) g().fromTo(fresh, { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: .5, stagger: .03, ease: 'expo.out', clearProps: 'transform,opacity' }); }
     for (const [k, html] of now) { if (was.get(k) === html || !was.has(k)) continue; const c = $(`[data-k="${k}"]`, S.api.el); if (!c) continue; const x = every(V).find((q) => q.id === k); if (x.list && [...c.children].map((q) => q.dataset.k).join() === x.list.map((q) => q.id).join()) continue; repaint(c, html, x); grew = true; }
@@ -246,13 +246,13 @@ window.KiwiSkyForm = (function () {
   /* called by pop.js for a window of today's that has just been put in the page. True: it is drawn here */
   function take(n, from) {
     const k = known(n); if (!k) return false; hush(n); const o = k[1];
-    requestAnimationFrame(() => { if (closed(n) && !n.isConnected) return; let V = null; try { V = view(n, o); watch(V); if (S && S.api.el.isConnected && !S.leaving) deeper(V); else start(V, from); } catch (e) { failed(n, V, from); throw e; } }); return true;
+    requestAnimationFrame(() => { if (closed(n) && !n.isConnected) return; let V = null; try { V = view(n, o); watch(V); /* the one before was only saying « done »: it was making room for this one */ if (S && S.tick) { clearTimeout(S.tick); S.tick = 0; S.leaving = false; } if (S && S.api.el.isConnected && !S.leaving) deeper(V); else start(V, from); } catch (e) { failed(n, V, from); throw e; } }); return true;
   }
   /* a drawing that fails never keeps anyone from their window */
   function failed(n, V, from) { if (V) { if (V.off) V.off(); const s = S; if (s && s.list.length > 1) { s.list = s.list.filter((q) => q !== V); s.top = s.list[s.list.length - 1]; } else if (s) { S = null; if (s.api) s.api.close(); } } for (const p of ['visibility', 'transition']) n.style.removeProperty(p); n.inert = false; n.removeAttribute('aria-hidden'); n.removeAttribute('data-sk-src'); P.refuse(n, from); }
   function start(V, from) {
-    const o = V.o, b = from && from.isConnected && live(from) ? from : $('.sk-page h1') || $('.topbar') || document.body; S = { list: [V], top: V };
-    const api = P.open({ from: b, w: o.w || 540, tall: true, cls: 'fm ' + (o.cls || ''), label: V.title, over: o.over || b.matches('h1,.topbar,body'), html: '<div class="fm-v"></div>', after(el, a) { S.api = a; const v = $('.fm-v', el); const f = document.createElement('footer'); f.className = 'fm-foot'; el.insertBefore(f, $('.pp-x', el)); S.foot = f; drawAll(V, v, false); f.innerHTML = footHtml(V); f.hidden = !f.innerHTML; events(el); }, leave() { const s = S; if (!s) return; s.leaving = true; [...s.list].reverse().forEach(quit); S = null; }, shown() { first(); } });
+    const o = V.o, b = from && from.isConnected && live(from) ? from : $('.sk-page h1') || $('.topbar') || document.body, mine = S = { list: [V], top: V };
+    const api = P.open({ from: b, w: o.w || 540, tall: true, cls: 'fm ' + (o.cls || ''), label: V.title, over: o.over || b.matches('h1,.topbar,body'), html: '<div class="fm-v"></div>', after(el, a) { S.api = a; const v = $('.fm-v', el); const f = document.createElement('footer'); f.className = 'fm-foot'; el.insertBefore(f, $('.pp-x', el)); S.foot = f; drawAll(V, v, false); f.innerHTML = footHtml(V); f.hidden = !f.innerHTML; events(el); }, leave() { /* its own windows, never those of the one that takes its place */ mine.leaving = true; [...mine.list].reverse().forEach(quit); if (S === mine) S = null; }, shown() { first(); } });
     if (!api) { S = null; quit(V); return; } S.api = api; lens(api.el); if (calm.matches) first(); soon(80, 400);
   }
   /* on a screen with a keyboard, one can type straight away */
@@ -267,7 +267,7 @@ window.KiwiSkyForm = (function () {
   /* the window behind has closed by itself: what was asked is done */
   function gone(V) {
     V.off(); S.list = S.list.filter((q) => q !== V); if (S.list.length && !closed(S.list[S.list.length - 1].src)) { S.top = S.list[S.list.length - 1]; /* a list that does not follow what was saved over it is asked for again */ if (S.top.o.again) { const T = S.top; T.o.again(T.src); setTimeout(() => quit(T), 60); return; } S.top.read(); slide(S.top, -1); return; } const s = S, b = s.sent && Date.now() - s.sent < 9000 && $('.fm-a.k', s.api.el);
-    if (b && !calm.matches && g()) { s.leaving = true; b.classList.add('ok'); const q = $('[data-a]', b); q.innerHTML = ic('tick'); g().fromTo($('svg', q), { scale: .3 }, { scale: 1, duration: .42, ease: 'back.out(2.4)' }); setTimeout(() => s.api.close(), 380); } else s.api.close();
+    if (b && !calm.matches && g()) { s.leaving = true; b.classList.add('ok'); const q = $('[data-a]', b); q.innerHTML = ic('tick'); g().fromTo($('svg', q), { scale: .3 }, { scale: 1, duration: .42, ease: 'back.out(2.4)' }); s.tick = setTimeout(() => s.api.close(), 380); } else s.api.close();
   }
   /* a word said in passing is written as a window's: « 1 jour(s) · 60 MAD » is « 1 jour, 60 MAD ». Its box comes once, then its messages */
   const heard = new MutationObserver((L) => { for (const m of L) for (const n of m.addedNodes) { if (n.nodeType !== 1 || !root.hasAttribute('data-sky')) continue; if (n.matches('.kiwi-toasts')) heard.observe(n, { childList: true }); for (const e of n.matches('.kiwi-toast') ? [n] : $$('.kiwi-toast', n)) $$('.tm,.ts', e).forEach((t) => { const v = soft(ends(t.textContent)); if (v !== t.textContent) t.textContent = v; }); } });

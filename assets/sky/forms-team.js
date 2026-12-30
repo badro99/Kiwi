@@ -6,6 +6,23 @@
   /* someone who joins: their name is written at the top as it is typed, their initials with it */
   const typed = (d) => ['firstName', 'lastName'].map((n) => { const i = d.querySelector(`[data-f=${n}] input`); return i ? i.value.trim() : ''; }).filter(Boolean).join(' ');
   F.add('form.kt-ed', { w: 680, sky: true, title: (d, a) => typed(d) || a.tx(a.$('h3', d)), sub: (d, a) => { const r = a.$('[data-kt-role-prev]', d); return r ? a.tx(r) : ''; }, face: (d) => { const n = typed(d); return n ? K.face(n) : F.mi('person_add'); }, drop: '.kt-ed-who' });
+  /* one person, one day: when they start and when they finish. The hours the week already uses are one press away; a cell
+     that is empty has nothing to clear. Today's box closes on any press outside of itself: a press in ours is not outside */
+  const WEEK = { fr: 'Déjà dans la semaine', en: 'Already in the week', ar: 'مستعملة هذا الأسبوع' }; let cell = '';
+  for (const k of ['pointerdown', 'click']) addEventListener(k, (e) => { const c = e.target.closest && e.target.closest('.pg-week .r .c'); if (c) cell = c.className; }, { capture: true, passive: true });
+  addEventListener('mousedown', (e) => { if (e.target.closest && e.target.closest('.pp') && document.querySelector('body>.kt-shpop')) e.stopImmediatePropagation(); }, true);
+  const put = (i, v) => { i.value = v; for (const n of ['input', 'change']) i.dispatchEvent(new Event(n, { bubbles: true })); };
+  const used = () => {
+    const N = new Map(); document.querySelectorAll('.kt-plan-table .kt-plan-cell.on .kt-sh').forEach((b) => { const [x, y] = [...b.querySelectorAll('.kt-sh-t')].map((q) => (/\d\d:\d\d/.exec(q.textContent) || [''])[0]); if (x && y) N.set(x + ' ' + y, (N.get(x + ' ' + y) || 0) + 1); });
+    return [...N].sort((p, q) => q[1] - p[1]).slice(0, 4).map(([k]) => k.split(' ')).sort((p, q) => (p[0] < q[0] ? -1 : 1));
+  };
+  F.add('.kt-shpop', { w: 480, sky: true, base: '.kt-shpop-foot', main: '[data-sh-save]', drop: '.kt-shpop-head',
+    title: (d, a) => { d.__kiwiClose = () => document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); return a.tx(a.$('.kt-shpop-head b', d)); },
+    face: (d, a) => K.face(a.tx(a.$('.kt-shpop-head b', d))),
+    sub: (d, a) => { const t = a.tx(a.$('.kt-shpop-head span', d)); return t ? t[0].toUpperCase() + t.slice(1) : ''; }, on: [
+      ['.kt-shpop-times', (e, a) => { const I = a.$$('input', e), L = used(), chips = { k: 'choice', id: 'used', shape: 'chips', el: e, label: WEEK[document.documentElement.lang] || WEEK.fr, opts: L.map(([x, y]) => ({ t: `\u2066${x} – ${y}\u2069`, on: I[0].value === x && I[1].value === y, set() { put(I[0], x); put(I[1], y); } })) }; return [...I.map((i) => a.field(i)), ...(L.length ? [chips] : [])]; }],
+      ['.kt-shpop-sum', (e, a) => { const b = a.$('b', e), t = a.tx(e, 'b'); if (!e.textContent.trim()) return null; return { k: 'own', el: e, cls: 'fm-sum wide', html: b ? `<b>${esc(a.tx(b))}</b><small>${esc(t)}</small>` : `<small>${esc(a.tx(e))}</small>` }; }],
+      ['[data-sh-clear]', () => (/\b(on|rest)\b/.test(cell) ? undefined : null)], ['[data-sh-rest]', () => (/\brest\b/.test(cell) ? null : undefined)]] });
   /* the hours of a week, one line per day, and their sum */
   F.add('.kt-qe-form', { w: 560, on: [
     ['.kt-qe-week', (e, a) => a.$$('.kt-qe-day', e).map((l) => { const q = a.$('input', l); return K.line(a, q, F.said('full', q.dataset.ktQeDay), { unit: 'h' }); })],

@@ -156,7 +156,7 @@
   }
 
   const spans = () => ['bar', 'div', 'op-bar', `<div class="sk-mode op-per" data-lens-demo role="group" aria-label="${w('per')}">${SPAN.map((n) => `<button type="button" data-lens-item class="${n === days ? 'on' : ''}" data-ds="span" data-span="${n}" aria-pressed="${n === days}">${w('d' + n)}</button>`).join('')}</div>`];
-  const nil = (t, s, b = '') => ['hero', 'div', 'lv-hero', `<div class="rp-hero"><div class="lv-one"><p class="rp-big s3"><b>${t}</b></p><p class="rp-vs">${s}</p>${b}</div></div>`];
+  const nil = (t, s, b = '') => ['hero', 'div', 'lv-hero', `<div class="rp-hero"><div class="lv-one"><p class="rp-big s3 wd"><b>${t}</b></p><p class="rp-vs">${s}</p>${b}</div></div>`];
   /* the real cost told by the shop's own stock counts (assets/pages-pro/cost-variance.js): one sentence, and all of it for whoever asks */
   L.kind('[data-costvar-slot]', (e) => { const B = L.api.blocks([...e.children]).filter((b) => b && b.k !== 'none'); return B.length ? { k: 'gapbox', L: B } : null; }, { gapbox: (b) => b.L.map((x) => (S.D[x.k] ? `<div>${S.D[x.k](x)}</div>` : '')).join('') });
   let reach = null; document.dispatchEvent(new CustomEvent('kiwi:kept', { detail: { take(f) { reach = f; } } }));

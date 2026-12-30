@@ -1063,7 +1063,7 @@
 
     // ── Données réelles — lues dans les magasins qui existent VRAIMENT.
     // KiwiSales est le grand livre du tableau de bord (la caisse l'alimente
-    // par Live Link) ; KiwiMenu expose la carte du commerce actif ; le plan de
+    // par Live Link) ; la carte, le stock, les clients et l'agenda aussi ; le plan de
     // salle persiste sous kiwiPlanDeSalle:<tenant>. Rien n'est inventé : une
     // fonctionnalité sans trace mesurable affiche zéro — et passe alors dans
     // les « Recommandées », c'est exactement son rôle.
@@ -1125,16 +1125,12 @@
     try { (window.KiwiSales.list() || []).forEach((x) => { const t = +(x && x.ts) || 0; if (t > lastSaleTs) lastSaleTs = t; }); } catch (_) {}
     const daysSinceSale = lastSaleTs ? Math.floor((Date.now() - lastSaleTs) / 86400000) : null;
 
-    const menuCount = (() => { try { return (window.KiwiMenu?.items?.() || []).length; } catch (_) { return 0; } })();
-    const invCount = (() => {
-      try {
-        const cur = window.KiwiVenue?.getCurrentVenueData?.() || {};
-        return (window.KiwiVenue?.getInventory?.(cur.id || cur.slug || cur.key) || []).length;
-      } catch (_) { return 0; }
-    })();
-    const tableCount = scanCount('plandesalle', 'tables');
-    const clientsCount = scanCount('client', 'clients');
-    const resaCount = scanCount('reserv', 'reservations') || scanCount('resa', 'list');
+    /* lus dans les magasins qui tiennent ces données (assets/account-usage.js) */
+    const held = (k) => { try { return window.KiwiAccountUsage[k](); } catch (_) { return null; } };
+    const menuCount = held('menu'), invCount = held('stock');
+    /* le plan arrive sur l'appareil quand sa page s'ouvre : avant, on ne sait pas s'il est vide */
+    const tableCount = scanCount('plandesalle', 'tables') || null;
+    const clientsCount = held('clients'), resaCount = held('bookings');
     const teamCount = (() => {
       try {
         /* L'équipe du commerce affiché, pas la plus grande de toutes les équipes. */
@@ -1306,7 +1302,7 @@
         pitch: pick({ fr: 'Posez vos questions à la voix ou au clavier · marges, comparaisons, tendances.', en: 'Ask by voice or keyboard · margins, comparisons, trends.', ar: 'اسأل صوتياً أو كتابياً · الهوامش والمقارنات والاتجاهات.' }), cta: 'open-assistant', ctaLbl: pick({ fr: 'Essayer l\u2019assistant', en: 'Try the assistant', ar: 'جرّب المساعد' }) },
     ];
     const used = FEATURES.filter((f) => f.n > 0).sort((a, b) => b.n - a.n);
-    const reco = FEATURES.filter((f) => !f.n);
+    const reco = FEATURES.filter((f) => f.n === 0);
     const maxN = used.length ? used[0].n : 1;
 
     /* Trois cartes, trois états MESURÉS — plus de statut décoratif. */
@@ -1341,7 +1337,7 @@
       body: `
         <div class="kx-kpi-strip" data-zone="figures">
           ${fig(T.kpiVenues, venuesCount, T.kpiVenuesSub)}
-          ${fig(T.kpiProducts, fmtMAD(menuCount), T.kpiProductsSub)}
+          ${fig(T.kpiProducts, fmtMAD(menuCount || 0), T.kpiProductsSub)}
           ${fig(T.kpiTickets, fmtMAD(realSalesCount), T.kpiTicketsSub)}
           ${fig(T.kpiVolume, fmtMAD(realSalesVolume), T.kpiVolumeSub, 'MAD')}
         </div>

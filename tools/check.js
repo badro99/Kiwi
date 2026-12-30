@@ -2297,7 +2297,7 @@ section('Whole-project regressions');
        global que le tableau de bord déplace, et il a fait encaisser la boutique
        sous le café du même compte. */
     'till-store-identity-test.mjs',
-    'account-scope-test.mjs',
+    'account-scope-test.mjs', 'account-usage-test.mjs',
     'floorplan-lww-test.mjs', 'floorplan-two-screens-test.mjs', 'floorplan-long-run-test.mjs', 'floorplan-disjoint-edits-test.mjs', 'floorplan-live-fresh-test.mjs',
     'floorplan-clean-test.mjs',
     'tables-page-split-test.mjs',
