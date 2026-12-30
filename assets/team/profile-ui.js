@@ -1085,7 +1085,7 @@
                 ${edField(T, 'department', T.department, `<select class="kt-ed-in" name="department">${editing ? '' : `<option value=""${m.department ? '' : ' selected'}>${esc(T.edChooseDept)}</option>`}${deptOpts}</select>`)}
               </div>
               ${window.KiwiTeamJobLabels ? window.KiwiTeamJobLabels.fields({ m, lang: trLang(), esc, labels: { function: T.function, department: T.department }, known: (v) => !!window.KiwiTeamJobLabels.kiwiRow(v) }) + window.KiwiTeamJobLabels.otherFields({ lang: trLang(), esc }) + window.KiwiTeamJobLabels.otherFields({ lang: trLang(), esc, kind: 'department' }) : ''}
-              ${window.KiwiConfig?.features?.caisseInventoryAdmin === true ? `<div data-kt-tillinv><label class="kt-ed-check"><input type="hidden" name="tillInventoryShown" value="1"><input type="checkbox" name="tillInventory" value="1"${m.tillInventory === true ? ' checked' : ''}><span><b>${esc(T.edTillInv)}</b><small>${esc(T.edTillInvHint)}</small></span></label></div>` : ''}
+              ${window.KiwiConfig?.features?.caisseInventoryAdmin === true || (window.KiwiConfig?.type === 'epicerie' && window.KiwiConfig?.features?.caisseInventoryAdmin !== false) ? `<div data-kt-tillinv><label class="kt-ed-check"><input type="hidden" name="tillInventoryShown" value="1"><input type="checkbox" name="tillInventory" value="1"${m.tillInventory === true ? ' checked' : ''}><span><b>${esc(T.edTillInv)}</b><small>${esc(T.edTillInvHint)}</small></span></label></div>` : ''}
             </section>
 
             <section class="kt-ed-sec">

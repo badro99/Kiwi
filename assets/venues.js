@@ -849,7 +849,7 @@
     }
     /* Tous les sous-métiers boutique gardent la vue Vendus, même si leur
        profil plus ancien remplace la liste de navigation de la base. */
-    if (sect && (typeOverride || v.type) === 'boutique' && v.subtype !== 'pressing' && !sect.items.some((x) => x.nav === 'sold')) {
+    if (sect && ['boutique', 'epicerie'].includes(typeOverride || v.type) && v.subtype !== 'pressing' && !sect.items.some((x) => x.nav === 'sold')) {
       const sold = VERTICAL_SECTIONS.boutique.items.find((x) => x.nav === 'sold');
       sect = { ...sect, items: sect.items.concat(sold) };
     }

@@ -1,0 +1,91 @@
+#!/usr/bin/env node
+/* Kiwi · supermarket-rules-test · les règles d'argent et de stock d'un supermarché, sans écran.
+ *   node tools/supermarket-rules-test.mjs */
+import assert from 'node:assert/strict';
+
+const box = new Map();
+globalThis.localStorage = { getItem: (k) => (box.has(k) ? box.get(k) : null), setItem: (k, v) => box.set(k, String(v)), removeItem: (k) => box.delete(k) };
+globalThis.window = globalThis; globalThis.addEventListener = () => {}; globalThis.document = { addEventListener() {}, hidden: false };
+globalThis.KiwiRefundSplit = (await import('../assets/refund-split.js')).default;   /* à la caisse, un script classique le pose sur window */
+const W = await import('../assets/pos-boutique/by-weight.js');
+const R = await import('../assets/pos-boutique/market-refund.js');
+const F = await import('../assets/market-form.js');
+const S = await import('../assets/market-stock.js');
+const L = await import('../functions/api/product-lookup.js');
+let n = 0;
+const it = (name, fn) => { fn(); n++; console.log('  ✓ ' + name); };
+
+it('a weighing costs the same to the centime everywhere', () => {
+  assert.equal(W.weighedTotal(800, 1500), 12);
+  assert.equal(W.weighedTotal(1295, 333), 4.31);
+  for (let i = 0; i < 4000; i++) {
+    const per = 1 + ((i * 7919) % 90000), g = 1 + ((i * 104729) % 25000), t = W.weighedTotal(per, g);
+    assert.ok(Number.isInteger(Math.round(t * 100)) && Math.abs(t * 100 - (per * g) / 1000) <= 0.5 + 1e-6, `${per} × ${g} → ${t}`);
+  }
+});
+it('« pour 20 dirhams » gives the weight worth 20 dirhams', () => {
+  for (const per of [3, 7.5, 8, 12.95, 60]) assert.ok(Math.abs(W.weighedTotal(per * 100, W.gramsFor(20, per)) - 20) <= per / 2000 + 0.005, 'per ' + per);
+  assert.equal(W.gramsFor(20, 0), 0);
+});
+it('a weighed line reaches the server in kilos and comes back in grams', () => {
+  const P = { tom: { id: 'tom', name: 'Tomates', price: 8, cost: 5, soldBy: 'kg' } }, pid = W.weighedPid('tom', 'kg', 1500, 8);
+  assert.equal(W.basePid(pid), 'tom'); assert.equal(W.parseWeighed(pid).grams, 1500);
+  const w = W.wireLine({ pid, qty: 1 }, P); assert.equal(w.qty, 1.5); assert.equal(w.unit, 'kg'); assert.equal(w.name, 'Tomates');
+});
+it('a piece line is left exactly as a boutique writes it', () => {
+  const w = W.wireLine({ pid: 'huile', qty: 3 }, { huile: { id: 'huile', name: 'Huile', price: 21.5 } });
+  assert.equal(w.qty, 3); assert.equal(w.unit, 'piece');
+});
+it('scale labels are read, shop codes and maker codes are not', () => {
+  const ean = (b) => { let s = 0; for (let i = 0; i < 12; i++) s += +b[i] * (i % 2 ? 3 : 1); return b + ((10 - (s % 10)) % 10); };
+  const lab = W.scaleLabel(ean('210012301250')); assert.ok(lab && lab.value > 0);
+  assert.equal(W.scaleLabel(ean('611100000001')), null);
+  assert.equal(W.scaleLabel('2100123012509'.slice(0, 12) + 'x'), null);
+});
+it('weighed goods are not taken back unless the owner says so', () => {
+  assert.equal(F.noReturn({ soldBy: 'kg' }), true); assert.equal(F.noReturn({ soldBy: 'kg', noReturn: false }), false);
+  assert.equal(F.noReturn({}), false); assert.equal(F.noReturn({ noReturn: true }), true); assert.equal(F.noReturn(null), false);
+});
+it('expired and broken goods are lost, the rest goes back on the shelf', () => {
+  assert.deepEqual(R.MARKET_REASONS.map(R.isLost), [true, true, false, false]);
+});
+it('a refund never gives more than the ticket received', () => {
+  const sale = { total: 40, parts: [{ m: 'espèces', amount: 40 }] };
+  assert.equal(R.planRefund(sale, 4000, 'cash').moneyCents, 4000);
+  const again = R.planRefund({ ...sale, refundedCents: 3000 }, 2000, 'cash');
+  assert.ok(!(again.moneyCents > 1000), 'only 10,00 is left to give back, got ' + again.moneyCents);
+});
+it('a ticket on the account gives no cash', () => {
+  assert.equal(R.canRefund({ total: 40, received: 0, methods: 'compte', parts: [{ m: 'compte', amount: 40 }] }), false);
+});
+it('the same goods give the same refund id, a second piece another one', () => {
+  const lines = [{ pid: 'a', qty: 3 }], id = (done, q) => R.refundIdFor('sale-1', lines, new Map([[0, q]]), () => done, 2000);
+  assert.equal(id(0, 1), id(0, 1)); assert.notEqual(id(0, 1), id(1, 1)); assert.ok(/^[A-Za-z0-9:_-]{1,120}$/.test(id(0, 1)));
+});
+it('a refund leaves this drawer once, and only the till that paid it', () => {
+  const totals = () => ({ cash: 100, card: 0, transfer: 0, cheque: 0, moneyIn: 100, cashHere: 100 }), yes = () => true;
+  const own = R.refundTotals(totals(), [{ id: '1', ts: 1, method: 'cash', cents: 2150, here: true }], yes, yes);
+  assert.equal(own.cashHere, 78.5); assert.equal(own.cash, 78.5); assert.equal(own.refundCash, 21.5);
+  const other = R.refundTotals(totals(), [{ id: '1', ts: 1, method: 'cash', cents: 2150, here: false }], yes, yes);
+  assert.equal(other.cashHere, 100, 'the other drawer paid'); assert.equal(other.cash, 78.5);
+  const none = totals(); assert.equal(R.refundTotals(none, [], yes, yes), none); assert.deepEqual(none, totals());
+});
+it('a refund kept here and seen again in the shared list counts once', () => {
+  box.set('kiwi:mkRefunds', JSON.stringify({ m: 'shop', list: [{ id: 'rb-1', ts: 5, method: 'cash', cents: 500 }] }));
+  const log = [{ ts: 5, saleRef: '1000', refund: { id: 'rb-1', method: 'cash', cents: 500 } }, { ts: 6, saleRef: '1001', refund: { id: 'rb-2', method: 'cash', cents: 700 } }];
+  assert.deepEqual(R.refundRows(log, 'shop').map((r) => [r.id, r.here]), [['rb-1', true], ['rb-2', false]]);
+  assert.deepEqual(R.refundRows([], 'another-shop'), []);
+  assert.equal(R.withRefunds(null, log, 'shop', () => true), null);
+  assert.equal(R.withRefunds([], log, 'shop', () => true).reduce((a, r) => a + r.amount, 0), -12);
+});
+it('a typed quantity is a whole number, whatever the keyboard', () => {
+  assert.equal(S.wholeQty('24'), 24); assert.equal(S.wholeQty(' 1 200 '), 1200); assert.ok(Number.isInteger(S.wholeQty('2,6')));
+});
+it('a maker barcode is looked up, a shop code never is', () => {
+  assert.ok(L.makerCode('6111035000430')); assert.ok(!L.makerCode('2000000000015')); assert.ok(!L.makerCode('abc')); assert.ok(!L.makerCode(''));
+});
+it('a name found outside is plain text', () => {
+  const name = String(L.productName({ product_name_fr: '<img src=x onerror=alert(1)>Eau', brands: 'Sidi "Ali"' }) || '');
+  assert.ok(!/[<>]/.test(name), name);
+});
+console.log('\n' + n + ' règles, tout est bon');

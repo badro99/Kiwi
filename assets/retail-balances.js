@@ -313,6 +313,7 @@
       const label = el('label', 'krb-search'); label.appendChild(el('span', '', tr('Montant qu’elle donne')));
       const field = document.createElement('input'); field.type = 'text'; field.inputMode = 'decimal'; field.value = mad(amount);
       field.setAttribute('aria-label', tr('Montant qu’elle donne')); label.appendChild(field);
+      field.addEventListener('focus', () => setTimeout(() => { try { field.select(); } catch (_) {} }, 0));   // le montant tapé remplace le montant proposé
       const hint = el('small', 'krb-hint', '');
       const go = el('button', 'krb-go', ''); go.type = 'button';
       pay.append(label, hint, go); target.appendChild(pay);

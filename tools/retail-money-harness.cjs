@@ -71,6 +71,11 @@ function world(vertical) {
   vm.runInContext(moduleSource('assets/pos-boutique/method-fix.js')+'\nObject.assign(globalThis,{applySaleMethods});',c);
   // The loyalty reward of both shop tills (assets/retail-reward.js), the real one: an import the harness strips.
   vm.runInContext('(()=>{const wordMatcher=(w)=>KiwiLoyaltyRules.wordMatcher(w);'+moduleSource('assets/retail-reward.js').replace(/^import .*$/gm,'')+'\nObject.assign(globalThis,{rewardFits,dropEmptyReward});})();',c);
+  // The supermarket's modules (weights, words, money given back): the real pure ones; this bench is not a supermarket.
+  vm.runInContext('(()=>{'+moduleSource('assets/pos-boutique/by-weight.js').replace(/^import .*$/gm,'')+'\nObject.assign(globalThis,{basePid,isWeighed,wireLine,unwireLine,plainSize,moveKilos,weighedInject,weighedPromo});})();',c);
+  Object.assign(c,{isMarket:()=>false,saySize:s=>s,walkIn:()=>'Cliente de passage'});
+  vm.runInContext('(()=>{const noReturn=()=>false;'+moduleSource('assets/pos-boutique/market-refund.js').replace(/^import .*$/gm,'')+'\nglobalThis.mkRefund={refundRows,refundTotals,refundReportRows,refundJournal,refundedSum,withRefunds};globalThis.marketReturns=marketReturns;})();',c);
+  c.mkRet=()=>null;
   c.readDayRows=async()=>null;
   // The maison credit sheet (pos-maison/avoir-sheet.js) is a browser edge like the delivery card: its real
   // refusal rule and code cleaning run here, and a valid code reaches the real ctx.lookup → ctx.apply of checkout.js.

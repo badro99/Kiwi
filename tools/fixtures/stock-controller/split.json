@@ -499,6 +499,10 @@
     {
       "before": "      merge: stMergeOverlay,\n",
       "after": "      merge: stMergeOverlay,\n      durable: () => !stOverlayMem,   // le disque garde l'ancienne surcouche : au prochain chargement, le serveur fait foi\n"
+    },
+    {
+      "before": "category: p.categoryId || '_uncat', unit: 'pièce',",
+      "after": "category: p.categoryId || '_uncat', unit: p.soldBy === 'kg' ? 'kg' : p.soldBy === 'l' ? 'L' : 'pièce',"
     }
   ],
   "legacyBoundaries": {

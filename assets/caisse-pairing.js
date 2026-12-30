@@ -235,7 +235,7 @@
    * exact trade in `type` (and often no `subtype`), so both fields must pass
    * through the same registry lookup before the four base-type fallbacks.
    * restaurant/cafe → the main restaurant caisse (unlockApp), not a vertical. */
-  var SUB_ALIAS = { bakery: 'boulangerie', sport: 'gym' };
+  var SUB_ALIAS = { bakery: 'boulangerie', sport: 'gym', epicerie: 'boutique' };   // supermarché : la caisse boutique + le rayon (pos-boutique/market.js) ; pos-epicerie.js reste la démo 0010
   function registryIds() {
     var reg = (window.KiwiPosDispatch && window.KiwiPosDispatch.registry) || {};
     var ids = {};

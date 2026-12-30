@@ -439,7 +439,7 @@
     var d = DR();
     if (!d || !r || r.historical || !r.txns) return null;
     var type = String((r.store && r.store.type) || storeInfo().type || '').toLowerCase();
-    if (type !== 'boutique') return null;
+    if (type !== 'boutique' && type !== 'epicerie') return null;
     var f = feedTotals(day);
     var apart = apartHere(); if (!f || (!apart && f.txns < (+r.txns || 0))) return null;
     var sales = dashSales(), shop = [], away = [], disc = 0, discN = 0;

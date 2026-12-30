@@ -23,7 +23,7 @@
  * Boutique et maison seulement pour l'instant (le patron, 15 déc. 2026). */
 
 export const CAPITAL_KINDS = ['own', 'loan', 'draw', 'repay', 'transit'];
-export const CAPITAL_TRADES = new Set(['boutique', 'maison']);
+export const CAPITAL_TRADES = new Set(['boutique', 'maison', 'epicerie']);
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);

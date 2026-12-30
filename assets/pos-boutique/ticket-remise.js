@@ -5,6 +5,7 @@
 import { spreadTicket, maxPct, floorUnit } from './bargain.js?v=3';
 import { mountBargain } from './bargain-ui.js?v=4';
 
+import { walkIn } from './market.js?v=2';
 export function ticketRemise(d) {
   const { state, root, $, $$, tr, icons, toast, clById, firstName, ticketOwner,
     renderTicket, renderGrid, renderBadges, openVeil, closeVeil, openApprove } = d;
@@ -12,7 +13,7 @@ export function ticketRemise(d) {
   /* Le nom porté par le bouton « Clientes » du pied 2027. */
   function ticketClientLabel(t) {
     if (!t.client) return tr('Clients');
-    if (t.client === 'passage') return tr('Cliente de passage');
+    if (t.client === 'passage') return tr(walkIn());
     const c = clById(t.client);
     return c && c.name ? firstName(c.name) || c.name : tr('Clients');
   }

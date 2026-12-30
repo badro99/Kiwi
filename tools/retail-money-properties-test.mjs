@@ -25,7 +25,7 @@ const basket=fc.array(fc.record({price:fc.integer({min:1,max:16666}),promo:fc.in
 function ticket(w,rows,reward){w.c.P={};const lines=rows.map((r,i)=>{w.c.P['p'+i]={price:r.price/100};return{pid:'p'+i,qty:r.qty,remise:r.remise,promoPrice:Math.floor(r.price*(100-r.promo)/100)/100};});return{client:'customer',reward:{clientId:'customer',kind:'percent',value:reward},lines};}
 // The shared conversion is exercised through the production return journal writer.
 {
- const c=vm.createContext({IS_DEMO:false,tillNow:()=>Date.now(),P:{p:{name:'Article'}},STAFF:{},RETURN_LOG:[],saleClient:()=>null,persistReturnLog(){},ensureReturnCloud:()=>null});
+ const c=vm.createContext({walkIn:()=>'Cliente de passage',IS_DEMO:false,tillNow:()=>Date.now(),P:{p:{name:'Article'}},STAFF:{},RETURN_LOG:[],saleClient:()=>null,persistReturnLog(){},ensureReturnCloud:()=>null});
  load(c,'assets/pos-boutique.js',['bqMoney','recordReturn']);
  for(const amount of [1.005,-1.005,2.675,0,19.995]) {
    c.recordReturn({id:'sale',lines:[{pid:'p',unit:amount}]},[0],amount,'','avoir','');

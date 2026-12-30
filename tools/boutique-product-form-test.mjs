@@ -49,6 +49,7 @@ function boot(lang) {
     ${fnSrc('_bqxMoneyVal')}
     ${fnSrc('_bqxPfMark')}
     ${fnSrc('_bqxPfRead')}
+    const _bqxMk = null;   /* market-form.js : un supermarché seulement */
     function _bqxCopy() { return { defaultKind: 'tu' }; }
     return { _BQX_PF, _bqxPrice, _bqxMoneyIn, _bqxMoneyVal, _bqxPfRead };
   `);
@@ -105,7 +106,7 @@ console.log('the form · read and checked');
 ok('a valid form returns clean values, centimes included', () => {
   const { _bqxPfRead } = boot('fr');
   const f = _bqxPfRead(fakeForm({ name: '  Jean 501 ', price: '29,90', cost: '12,5', cat: 'c1', kind: 'taille' }));
-  assert.deepEqual(f, { name: 'Jean 501', priceMAD: 29.9, cost: 12.5, categoryId: 'c1', kind: 'taille' });
+  assert.deepEqual(f, { name: 'Jean 501', priceMAD: 29.9, cost: 12.5, categoryId: 'c1', kind: 'taille', soldBy: undefined, noReturn: undefined });   // au poids, non repris : un supermarché seulement
 });
 ok('an empty name, an empty or zero price and a malformed cost are each written under their field', () => {
   const { _bqxPfRead, _BQX_PF } = boot('fr');
@@ -153,7 +154,7 @@ console.log('what the inventory shows and prints');
 ok('the grid, the list, the sheet and the shelf label print the price and the cost to the centime', () => {
   assert.ok(!src.includes('_mad(p.priceMAD)') && !src.includes('_mad(data.product.priceMAD)'));
   assert.ok(!src.includes('_mad(cost)') && !src.includes('_mad(cost * '), 'the sheet printed a 12,50 cost as 13');
-  assert.match(src, /<span class="bqx-price">\$\{_bqxPrice\(p\.priceMAD\)\}<small>\$\{_esc\(t\.cur\)\}<\/small><\/span>/);
+  assert.match(src, /<span class="bqx-price">\$\{_bqxPrice\(p\.priceMAD\)\}<small>\$\{_esc\(t\.cur\)\}(?:\$\{_bqxMk \? _bqxMk\.perWord\(p\) : ''\})?<\/small><\/span>/);
   assert.match(src, /price: _bqxPrice\(p\.priceMAD\), code, format: fmt \};/);
 });
 ok('the edit tag is the product name, escaped once by modal()', () => {

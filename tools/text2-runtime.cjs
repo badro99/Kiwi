@@ -74,7 +74,7 @@ const probes = {
     for (const file of ['assets/pos-boutique.js', 'assets/pos-maison.js']) {
       let html = ''; const committed = {};
       const target = { set innerHTML(value) { html = value; throw committed; }, get innerHTML() { return html; } };
-      const mount = load(file, 'mount', { root: null, syncTillStaff(){}, ensureStockJournal(){}, topUpTicketLease(){}, window:{KiwiPlatform:{pairedVenue:()=>({name:'Test'})}}, IS_DEMO:false, pvReal:()=>true, camSupported:()=>false });
+      const mount = load(file, 'mount', { isMarket: () => false, noDelivery: () => false, root: null, syncTillStaff(){}, ensureStockJournal(){}, topUpTicketLease(){}, window:{KiwiPlatform:{pairedVenue:()=>({name:'Test'})}}, IS_DEMO:false, pvReal:()=>true, camSupported:()=>false });
       try { mount(target); } catch (error) { if (error !== committed) throw error; }
       assert.ok(html, 'mount commits the printer settings surface');
       const buttons = [...target.innerHTML.matchAll(/<button\b[^>]*data-action="([^"]+)"[^>]*>([\s\S]*?)<\/button>/g)];

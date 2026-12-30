@@ -352,6 +352,7 @@
     const _nn = { retour: ['retour', 'return', 'مرتجع', 'مرتجعات'], echange: ['échange', 'exchange', 'استبدال', 'عمليات استبدال'], bon: ['bon', 'voucher', 'قسيمة', 'قسائم'], demande: ['demande', 'request', 'طلب', 'طلبات'] };
     const plural = (n, k) => { const w = _nn[k]; const l = window.KiwiI18n?.getLang?.(); return l === 'en' ? `${n} ${w[1]}${n === 1 ? '' : 's'}` : l === 'ar' ? `${n} ${n === 1 ? w[2] : w[3]}` : `${n} ${n > 1 ? w[0] + 's' : w[0]}`; };
     const statusChip = (r) => {
+      if (real && r.kind === 'refund') return `<span class="kpg-badge good">${_rL('Remboursé', 'Refunded', 'تم الاسترجاع')}</span>`;
       if (real && _rL('fr', 'en', 'ar') !== 'fr') return r.kind === 'echange' ? `<span class="kpg-badge neutral">${_rL('', 'Exchanged', 'تم الاستبدال')}</span>` : `<span class="kpg-badge good">${_rL('', 'Returned', 'تم الإرجاع')}</span>`;
       if (real) return r.kind === 'echange' ? '<span class="kpg-badge neutral">Échangé</span>' : '<span class="kpg-badge good">Retourné</span>';
       return r.status === 'pend' ? `<span class="kpg-badge warn">${_rL('En attente', 'Pending', 'قيد الانتظار')}</span>` : r.status === 'ok' ? `<span class="kpg-badge good">${_rL('Approuvé', 'Approved', 'تمت الموافقة')}</span>`
@@ -698,7 +699,7 @@ ${real && returnsState === 'ready' && liveReturns.truncated ? `<p role="status" 
     if (!rows.length) { toast(_rL('Aucun retour à exporter', 'No returns to export', 'لا توجد مرتجعات للتصدير'), { type: 'info' }); return; }
     const cell = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const csv = [[_rL('Date', 'Date', 'التاريخ'), _rL('Référence', 'Reference', 'المرجع'), _rL('Article', 'Item', 'المنتج'), _rL('Motif', 'Reason', 'السبب'), _rL('Type', 'Type', 'النوع'), _rL('Client', 'Customer', 'الزبون'), _rL('Employé', 'Employee', 'الموظف'), _rL('Montant MAD', 'Amount MAD', 'المبلغ MAD')].map(cell).join(';')]
-      .concat(rows.map((r) => [r.d, r.ticket || r.id, r.name, r.reason, r.kind === 'echange' ? _rL('Échange', 'Exchange', 'استبدال') : _rL('Retour', 'Return', 'مرتجع'), r.client, r.actor, String(Number(r.amt) || 0).replace('.', ',')].map(cell).join(';')))
+      .concat(rows.map((r) => [r.d, r.ticket || r.id, r.name, r.reason, r.kind === 'echange' ? _rL('Échange', 'Exchange', 'استبدال') : r.kind === 'refund' ? _rL('Remboursement', 'Refund', 'استرجاع') : _rL('Retour', 'Return', 'مرتجع'), r.client, r.actor, String(Number(r.amt) || 0).replace('.', ',')].map(cell).join(';')))
       .join('\r\n');
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');

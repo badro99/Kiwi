@@ -70,7 +70,7 @@ function makeWorld() {
             const row = merchants.get(String(stmt.args[0]));
             return row ? { till_epoch: row.till_epoch } : null;
           }
-          if (q.startsWith('SELECT features FROM merchant_config')) {
+          if (q.startsWith('SELECT features, type FROM merchant_config')) {
             const row = merchants.get(String(stmt.args[0]));
             return row ? { features: row.features } : null;
           }

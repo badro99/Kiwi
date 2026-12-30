@@ -455,7 +455,7 @@
    * Le catalogue n'appelle ce journal que s'il est posé. On ne le pose que pour
    * « maison » et « boutique » : les autres métiers gardent leur comportement. */
   function isBoutique() {
-    try { return String((window.KiwiStoreTemplates && window.KiwiStoreTemplates.currentTrade && window.KiwiStoreTemplates.currentTrade()) || '').trim().toLowerCase() === 'boutique'; } catch (_) { return false; }
+    try { return /^(boutique|epicerie)$/.test(String((window.KiwiStoreTemplates && window.KiwiStoreTemplates.currentTrade && window.KiwiStoreTemplates.currentTrade()) || '').trim().toLowerCase()); } catch (_) { return false; }
   }
   function isMaison() {
     try {

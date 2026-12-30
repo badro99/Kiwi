@@ -6,7 +6,7 @@
  * lancement. La connexion et le pavé de codes se passent donc à la main, comme chez un client.
  *
  *   npm run shop                        # un restaurant
- *   npm run shop -- --type boutique     # une boutique (ou --plan basic, --port 8794)
+ *   npm run shop -- --type boutique     # une boutique (ou epicerie, un supermarché ; --plan basic, --port 8794)
  *
  * L'adresse s'affiche. L'e-mail, le mot de passe et les codes sont dans le fichier indiqué
  * (.kiwi/, ignoré par git, lisible par cet utilisateur seul), jamais dans le terminal. Ils
@@ -22,7 +22,7 @@ import { hashPassword } from '../functions/auth/_lib.js';
 import { startNight } from './service-night/stack.mjs';
 import { ROOT, stockShop } from './shop-world.mjs';
 
-const TYPES = ['restaurant', 'boutique'], PLANS = ['basic', 'plus', 'pro', 'ultra'];
+const TYPES = ['restaurant', 'boutique', 'epicerie'], PLANS = ['basic', 'plus', 'pro', 'ultra'];
 const option = (name, fallback) => { const i = process.argv.indexOf('--' + name); return i < 0 ? fallback : String(process.argv[i + 1] || ''); };
 const type = option('type', 'restaurant'), plan = option('plan', 'pro'), port = Number(option('port', process.env.PORT || 0));
 if (!TYPES.includes(type) || !PLANS.includes(plan) || !Number.isInteger(port) || port < 0 || port > 65535) {

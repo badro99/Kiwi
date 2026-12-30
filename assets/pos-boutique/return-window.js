@@ -47,8 +47,9 @@ export function askLateExchange(ticketRef, go, w = globalThis.window) {
   return true;
 }
 /* Le sous-titre de la page Échanges, avec la vraie fenêtre. */
-export function windowSentence() {
+export function windowSentence(market) {
   const n = windowDays();
+  if (market) return n === 0 ? 'Retour sur accord d’un responsable' : n === 1 ? 'Retour le jour de l’achat, avec le ticket' : `Retour sous ${n} jours, avec le ticket`;
   if (n === 0) return 'Retour sur accord d’un responsable seulement, échange ou avoir, jamais de remboursement espèces';
   if (n === 1) return 'Retour le jour de l’achat avec ticket, échange ou avoir, jamais de remboursement espèces';
   return `Retour sous ${n} jours avec ticket, échange ou avoir, jamais de remboursement espèces`;

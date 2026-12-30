@@ -203,7 +203,14 @@
     stock:       ['stock', 'quantite', 'qte', 'qty', 'quantity', 'stock_actuel', 'dispo'],
     code_barres: ['code_barres', 'codebarres', 'code_barre', 'barcode', 'ean', 'ean13', 'gencod', 'gencode', 'code', 'upc', 'sku'],
     type:        ['type', 'type_code', 'type_code_barres'],
+    /* Supermarché : « kg », « litre » ou « pièce ». Le prix est celui du kilo ou du litre. */
+    vendu_par:   ['vendu_par', 'vendu', 'unite', 'unite_de_vente', 'unite_vente', 'sold_by', 'unit'],
+    /* Supermarché : « non » = non repris au comptoir. Vide : la règle (au poids, non repris). */
+    repris:      ['repris', 'retour', 'retour_possible', 'returnable'],
   };
+  let marketShop = false; const market = () => marketShop;   // la page Inventaire le dit à l'ouverture (openBoutique({ market }))
+  const noReturnOf = (raw) => { const u = normKey(raw); return /^(non|no|0|false|non_repris|لا)$/.test(u) ? true : /^(oui|yes|1|true|repris|نعم)$/.test(u) ? false : null; };
+  const soldByOf = (raw) => { const u = normKey(raw); return /^(kg|kgs|kilo|kilos|kilogramme|kilogrammes|au_kilo|au_kg|au_poids|poids)$/.test(u) ? 'kg' : /^(l|lt|litre|litres|liter|au_litre)$/.test(u) ? 'l' : /^(piece|pieces|pc|pcs|u|unite|unites|a_la_piece|a_l_unite)$/.test(u) ? '' : null; };
   const MENU_COLS = {
     article:         ['article', 'produit', 'nom', 'name', 'plat', 'designation', 'libelle', 'item', 'nom_du_plat', 'nom_de_l_article', 'item_name', 'product', 'product_name'],
     categorie:       ['categorie', 'category', 'famille', 'section', 'carte', 'menu'],
@@ -321,6 +328,8 @@
         if (isFinite(p)) g.priceMAD = p;
         else issues.push({ line, level: 'warn', code: 'prix', msg: tx('prix illisible (« ' + rawPrice + ' ») · ignoré', 'unreadable price ("' + rawPrice + '") · ignored', 'سعر غير مقروء ("' + rawPrice + '") · تم تجاهله') });
       }
+      if (g.soldBy == null && idx.vendu_par != null) g.soldBy = soldByOf(cell(row, idx.vendu_par));
+      if (g.noReturn == null && idx.repris != null) g.noReturn = noReturnOf(cell(row, idx.repris));
       const rawCost = cell(row, idx.cout);
       if (rawCost && !isFinite(g.cost)) {
         const c = num(rawCost);
@@ -356,7 +365,7 @@
         rowCode = '';
       }
       const rowShade = cell(row, idx.couleur_saisie);
-      let colorId = hit ? hit.id : (normKey(colorLabel) || 'sans_couleur');
+      let colorId = hit ? hit.id : market() && normKey(colorLabel) === 'sans_couleur' ? 'unique' : (normKey(colorLabel) || 'sans_couleur');
       const priorVariants = g.existing ? CAT.listVariants(g.existing.id) : [];
       const sameSize = priorVariants.filter((x) => keyName(x.size) === keyName(size));
       let owned = null;
@@ -372,7 +381,9 @@
       /* Une quantité fractionnaire n'est pas arrondie : la boutique compte en
          unités entières (décision wave Q). La ligne garde son stock actuel et le
          dit, au lieu de faire de 1,5 un 2 sans un mot. */
-      const fractionStock = rawStock !== '' && isFinite(num(rawStock)) && !Number.isInteger(num(rawStock));
+      const fraction = rawStock !== '' && isFinite(num(rawStock)) && !Number.isInteger(num(rawStock));
+      const fractionStock = fraction && !g.soldBy;   // 12,5 kg de tomates : arrondi au kilo, et on le dit
+      if (fraction && g.soldBy) issues.push({ line, level: 'warn', code: 'stock-rounded', msg: tx('stock « ' + rawStock + ' » arrondi à ' + Math.round(num(rawStock)), 'stock "' + rawStock + '" rounded to ' + Math.round(num(rawStock)), 'المخزون "' + rawStock + '" قُرّب إلى ' + Math.round(num(rawStock))) });
       if (fractionStock) {
         issues.push({ line, level: 'warn', code: 'stock-fraction', msg: tx('stock fractionnaire (« ' + rawStock + ' ») · refusé, la boutique compte en unités entières ; pour le poids, utilisez le module Épicerie ou Stock', 'fractional stock ("' + rawStock + '") · refused, the shop counts whole units; for weighed goods, use the Grocery or Stock module', 'مخزون كسري ("' + rawStock + '") · مرفوض، المتجر يعدّ وحدات كاملة؛ للمنتجات بالوزن استعمل وحدة البقالة أو المخزون') });
       }
@@ -490,6 +501,8 @@
              celui que la boutique a déjà saisi. */
           if (isFinite(g.cost) && +prod.cost !== g.cost) patch.cost = g.cost;
           if (wantCat && prod.categoryId !== wantCat) patch.categoryId = wantCat;
+          if (g.soldBy != null && g.soldBy !== (prod.soldBy || '')) patch.soldBy = g.soldBy;
+          if (g.noReturn != null && g.noReturn !== prod.noReturn) patch.noReturn = g.noReturn;
           if (Object.keys(patch).length) CAT.updateProduct(prod.id, patch);
         } else {
           /* A missing price is not a free product. Explicit 0 remains valid. */
@@ -499,7 +512,7 @@
             categoryId: wantCat || null,
             priceMAD: g.priceMAD,
             cost: isFinite(g.cost) ? g.cost : 0,
-            kind: g.kind || 'taille',
+            kind: g.kind || 'taille', ...(g.soldBy ? { soldBy: g.soldBy } : {}), ...(g.noReturn != null ? { noReturn: g.noReturn } : {}),
           });
           res.products++;
         }
@@ -678,6 +691,11 @@
       + 'Chemise en lin,Chemises,Ivoire,L,320,2,,\n'
       + 'Chemise en lin,Chemises,Noir,M,320,6,3210000001234,imported\n'
       + 'Babouches brodées,Chaussures,Camel,42,180,3,,\n',
+    market: 'produit,categorie,vendu_par,prix_mad,cout,stock,code_barres,repris\n'
+      + 'Huile de table 1 L,Épicerie,piece,21.5,18.2,24,6111000000012,oui\n'
+      + 'Lait entier 1 L,Crèmerie,piece,9.5,8.1,40,6111000000029,non\n'
+      + 'Tomates,Fruits et légumes,kg,8,5.5,30,,non\n'
+      + 'Pain rond,Boulangerie,piece,1.5,1.1,60,,non\n',
     menu: 'article,categorie,sous_categorie,prix_mad,description,disponible\n'
       + 'Thé à la menthe,Boissons,Chaudes,12,Gunpowder et menthe fraîche,oui\n'
       + 'Orange pressée,Boissons,Froides,18,Pressée minute,oui\n'
@@ -688,8 +706,8 @@
      Prices and stock go in as numbers, a barcode stays text. If the workbook
      writer cannot be loaded, the CSV goes out with the « ; » French Excel expects. */
   async function downloadTemplate(kind) {
-    const rows = parse(TEMPLATES[kind] || TEMPLATES.boutique).all;
-    const numeric = rows[0].map((h) => h === 'prix_mad' || h === 'stock');
+    const rows = parse(kind !== 'menu' && market() ? TEMPLATES.market : TEMPLATES[kind] || TEMPLATES.boutique).all;
+    const numeric = rows[0].map((h) => h === 'prix_mad' || h === 'stock' || h === 'cout');
     const cells = rows.map((r, i) => r.map((c, j) => (i && numeric[j] && c !== '' ? Number(c) : c)));
     let bytes = null;
     try { bytes = await (await import('./sheet-file.mjs?v=2')).sheetBytes(cells, kind === 'menu' ? tx('Carte', 'Menu', 'القائمة') : tx('Inventaire', 'Inventory', 'المخزون')); } catch (_) {}
@@ -763,7 +781,7 @@
   }
 
   function open(kind, opts) {
-    opts = opts || {};
+    opts = opts || {}; marketShop = kind === 'boutique' && !!opts.market;
     kind = kind === 'menu' ? 'menu' : 'boutique';
     const L = LABELS[kind];
     ensureCss();

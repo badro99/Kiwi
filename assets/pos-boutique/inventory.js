@@ -1,12 +1,13 @@
-import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, bqMoney, switchView, rebuildCatalog, pruneTicket, STAFF, promoFor, variantStock, bqKitSkin, pvReal } from '../pos-boutique.js?v=623';
-import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, artOf, variantColor, colorDot, variantSource, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=512';
-import { openStockMoves } from './stock-move.js?v=185';
-import * as SZ from '../boutique-sizes.js?v=48';
-import { openLabelPicker } from './label-picker.js?v=25';
-import { tillInventoryAllowed, tillInventoryRefusal } from '../till-inventory-access.js?v=2'; import { shown, stockList } from '../retail-pages.js?v=1';
-import { invSearch, invUnseenCount, invMarkSeen, invCountAsks, invPaint, lowAt } from './inv-tools.js?v=44';
+import { isMarket } from './market.js?v=2'; import { marketInventory } from './market-inv.js?v=27'; import { soldByHtml, soldByOf, noReturnOf, wireSoldBy, marketWords } from '../market-form.js?v=28';
+import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, bqMoney, switchView, rebuildCatalog, pruneTicket, STAFF, promoFor, variantStock, bqKitSkin, pvReal } from '../pos-boutique.js?v=654';
+import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, artOf, variantColor, colorDot, variantSource, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=543';
+import { openStockMoves } from './stock-move.js?v=216';
+import * as SZ from '../boutique-sizes.js?v=74';
+import { openLabelPicker } from './label-picker.js?v=51';
+import { tillInventoryAllowed, tillInventoryRefusal } from '../till-inventory-access.js?v=22'; import { shown, stockList } from '../retail-pages.js?v=1';
+import { invSearch, invUnseenCount, invMarkSeen, invCountAsks, invPaint, lowAt } from './inv-tools.js?v=72';
 import { sisterStock } from './sister-stock.js?v=2'; import { fieldErr } from '../field-error.js?v=2'; import { invProducts, recountPill, gapLabel } from './oversell.js?v=5';
-import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normScan, openScannerTest } from './checkout.js?v=512';
+import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normScan, openScannerTest } from './checkout.js?v=543';
 
 
   /* ═══════════════════════ PROMOTIONS ═══════════════════════
@@ -696,8 +697,10 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
   const invStockList = () => Object.keys(P).filter((k) => P[k] && P[k].id === k).map((k) => [k, stockOf(P[k]), lowAt(P[k])]);
   const invUnseen = () => invUnseenCount(_bqKey, invStockList());
 
+  /* Supermarché : Réception, Comptage et − N + (market-inv.js). */
+  const mkInv = marketInventory({ cat: () => catDB(), merchant: () => _bqKey, actor: () => (STAFF.caissiere && STAFF.caissiere.name) || '', money: (n) => fmtMAD(n), allowed: () => tillInventoryAllowed(), camera: () => (camSupported() ? (cb) => openCamScan(cb) : null), blind: () => window.KiwiPosInventoryCount?.open?.({ engine: 'boutique', scan: invScanPort }), art: (p) => artOf(p), esc: (x) => esc(x), repaint: () => { if (state.view === 'inventaire') renderInventaire(); } });
   function renderInventaire() {
-    const cat = catDB();
+    const cat = catDB(), mk = isMarket();
     const panel = $('[data-bq-panel="inventaire"]', root);
     if (!cat) { panel.innerHTML = '<div class="bq-empty" style="margin:40px;">Base d\'inventaire indisponible.</div>'; return; }
     const st = cat.stats();
@@ -707,16 +710,16 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
     invPaint(panel, `
       <div class="bqi">
         <header class="bq-head" style="padding:22px 22px 0;">
-          <div><h1>Inventaire</h1><div class="bq-head-sub">Douchette + imprimante étiquettes · ${st.products} ${st.products > 1 ? 'produits' : 'produit'} · ${st.variants} ${st.variants > 1 ? 'variantes' : 'variante'}, base partagée avec le dashboard</div></div>
+          <div><h1>Inventaire</h1><div class="bq-head-sub">${mk ? `${st.products} ${st.products > 1 ? 'articles' : 'article'}` : `Douchette + imprimante étiquettes · ${st.products} ${st.products > 1 ? 'produits' : 'produit'} · ${st.variants} ${st.variants > 1 ? 'variantes' : 'variante'}, base partagée avec le dashboard`}</div></div>
           <!-- Dans l'en-tête, pas dans .bqi-tools : invPaint garde cette rangée d'une peinture à l'autre (le champ de
                recherche ne perd pas le curseur), et les réglages de l'établissement arrivent parfois après la première. -->
           ${tillInventoryAllowed() ? '<button class="bq-btn" id="bqi-new"><i data-icon="add"></i>Nouvel article</button>' : '<span class="bqi-dashboard-only">Articles et prix se gèrent dans le tableau de bord</span>'}
         </header>
         <div class="bqi-tools">
           <div class="bqi-scan"><i data-lucide="scan-line"></i><input id="bqi-scan" placeholder="Scannez un article, ou tapez un code…" autocomplete="off" /></div>
-          <button class="bq-btn primary" id="bqi-count"><i data-lucide="clipboard-check"></i>Inventaire physique</button>
+          ${mk ? mkInv.tools() : `<button class="bq-btn primary" id="bqi-count"><i data-lucide="clipboard-check"></i>Inventaire physique</button>
           <button class="bq-btn" id="bqi-moves"><i data-icon="history"></i>Mouvements de stock</button>
-          <button class="bq-btn" id="bqi-intake"><i data-lucide="scan-barcode"></i>Reprendre le stock</button>
+          <button class="bq-btn" id="bqi-intake"><i data-lucide="scan-barcode"></i>Reprendre le stock</button>`}
         </div>
         <div class="bqi-pills" id="bqi-pills">
           <button class="bqi-pill ${filter === 'all' ? 'on' : ''}" data-f="all">Tous · ${st.products}</button>${recountPill(cat, filter, 'bqi-pill')}
@@ -727,13 +730,13 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
                tableau de bord, l'équipe n'en a pas l'usage. Trois cases, une chose chacune. -->
           <div class="bqi-kpi"><span class="l">Pièces en stock</span><span class="v">${st.totalStock}</span></div>
           <div class="bqi-kpi ${st.low ? 'warn' : ''}"><span class="l">Stock bas</span><span class="v">${st.low}</span></div>
-          <div class="bqi-kpi ${st.sizesOut ? 'warn' : ''}"><span class="l">Tailles épuisées</span><span class="v">${st.sizesOut}</span></div>
+          <div class="bqi-kpi ${st.sizesOut ? 'warn' : ''}"><span class="l">${mk ? 'Épuisés' : 'Tailles épuisées'}</span><span class="v">${st.sizesOut}</span></div>
         </div>
         <div class="bqi-list">
           ${products.length ? products.slice(0, shown(panel, invKey)).map((p) => invRow(p)).join('') : `<div class="bq-empty bqi-first">
               <i data-lucide="scan-barcode"></i>
-              <b>Votre stock porte déjà des codes-barres ?</b>
-              <span>Touchez « Reprendre le stock » et scannez vos articles un par un : Kiwi garde le code du fournisseur tel quel. Aucune étiquette à réimprimer.</span>
+              <b>${mk ? 'Aucun article ici' : 'Votre stock porte déjà des codes-barres ?'}</b>
+              ${mk ? '<span>Touchez « Réception » et scannez vos articles un par un. Kiwi propose le nom, vous mettez le prix.</span>' : `<span>Touchez « Reprendre le stock » et scannez vos articles un par un : Kiwi garde le code du fournisseur tel quel. Aucune étiquette à réimprimer.</span>`}
               ${tillInventoryAllowed() ? '' : '<em>Pour créer un article ou modifier un prix, ouvrez le tableau de bord. Ici, vous pouvez reprendre le stock et les codes existants.</em>'}
             </div>`}
         </div>
@@ -749,7 +752,8 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
     const ib = $('#bqi-intake', panel); if (ib) ib.onclick = () => openIntake();
     const nb = $('#bqi-new', panel); if (nb) nb.onclick = () => openNewProduct();
     const mv = $('#bqi-moves', panel); if (mv) mv.onclick = () => openStockMoves(moveKit());   // consulter (inv-moves.js) ou faire (stock-move.js)
-    import('./avance-restock.js?v=271').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   // avances expirées : scanner, remettre en stock, avoir (avance-restock.js)
+    if (!mk) import('./avance-restock.js?v=302').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   // avances expirées : scanner, remettre en stock, avoir (avance-restock.js)
+    if (mk) mkInv.wire(panel);
     const pills = $('#bqi-pills', panel);
     if (pills) pills.addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { state.invFilter = b.dataset.f; renderInventaire(); } });
     stockList(panel, $('.bqi-list', panel), invKey, products, invRow, { open: openInvProduct, print: printProductLabels, icons });   // par pages (retail-pages.js)
@@ -759,7 +763,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
 
   function invRow(p) {
     const cat = catDB();
-    const d = cat.getProduct(p.id);
+    const d = cat.getProduct(p.id); if (isMarket()) return mkInv.row(p, d, lowAt(p));
     const nBc = d.variants.reduce((s, v) => s + ((v.barcodes && v.barcodes.length) ? 1 : 0), 0);
     /* Owner, 23/11/2026 : le compte s'affiche signé, -1 comme l'ancienne caisse
        (avant : 0 et « écart −N »). L'écart reste dit quand le total le cache. */
@@ -879,19 +883,20 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
     const lang = szLang();
     const f = SZ.formWords(lang);
     const catSel = state.invFilter && state.invFilter !== 'all' ? state.invFilter : '';
+    const mk = isMarket(), start = mk ? 'tu' : 'taille';   // supermarché : pas de tailles, « à la pièce, au kilo, au litre »
     const kinds = ['taille', 'pointure', 'tu'].map((k) => `<label class="bqx-pf-choice"><input type="radio" name="bqx-pf-kind" value="${k}"${k === 'taille' ? ' checked' : ''} />
       <b>${esc(f.kinds[k][0])}</b><small>${esc(f.kinds[k][1])}</small></label>`).join('');
     const cats = catDB().listCategories();
     const html = `
       <button class="bq-modal-x" data-inv-x aria-label="Fermer"><i data-lucide="x"></i></button>
-      <div class="bqi-modh"><div><h3>${esc(f.title)}</h3><span>${esc(f.desc)}</span></div></div>
+      <div class="bqi-modh"><div><h3>${esc(f.title)}</h3><span>${esc(mk ? marketWords(lang).desc : f.desc)}</span></div></div>
       <div class="kbs-form"><div class="bqx-pf" data-bqx-pf>
         <div class="bqx-pf-main">
           <section class="bqx-pf-sec">
             <h4>${esc(f.secItem)}</h4>
             <label class="bqx-pf-f">
               <span class="bqx-pf-l">${esc(f.name)}</span>
-              <input class="bqx-pf-in" maxlength="120" autocomplete="off" placeholder="${esc(f.ph)}" data-bqx-name aria-describedby="bqi-n-e-name" />
+              <input class="bqx-pf-in" maxlength="120" autocomplete="off" placeholder="${esc(mk ? marketWords(lang).ph : f.ph)}" data-bqx-name aria-describedby="bqi-n-e-name" />
               <span class="bqx-pf-err" id="bqi-n-e-name" data-bqi-err="name" hidden>${esc(f.nameErr)}</span>
             </label>
             <label class="bqx-pf-f">
@@ -899,17 +904,17 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
               <select class="bqx-pf-in" data-bqx-cat><option value="">${esc(f.catNone)}</option>${cats.map((c) => `<option value="${esc(c.id)}"${c.id === catSel ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
               <span class="bqx-pf-hint">${esc(f.catHint)}</span>
             </label>
-            <div class="bqx-pf-f">
+            ${mk ? soldByHtml(lang) : `<div class="bqx-pf-f">
               <span class="bqx-pf-l" id="bqi-n-kind-l">${esc(f.kind)}</span>
               <div class="bqx-pf-choices" role="radiogroup" aria-labelledby="bqi-n-kind-l">${kinds}</div>
-            </div>
+            </div>`}
           </section>
           <section class="bqx-pf-sec">
             <h4>${esc(f.secPrice)}</h4>
             <div class="bqx-pf-grid">
               <label class="bqx-pf-f">
                 <span class="bqx-pf-l">${esc(f.price)}</span>
-                <span class="bqx-pf-money"><input class="bqx-pf-in" inputmode="decimal" autocomplete="off" placeholder="1890" data-bqi-price aria-describedby="bqi-n-e-price" /><span class="bqx-pf-unit" aria-hidden="true">MAD</span></span>
+                <span class="bqx-pf-money"><input class="bqx-pf-in" inputmode="decimal" autocomplete="off" placeholder="${mk ? '21,50' : '1890'}" data-bqi-price aria-describedby="bqi-n-e-price" /><span class="bqx-pf-unit" aria-hidden="true">MAD</span></span>
                 <span class="bqx-pf-err" id="bqi-n-e-price" data-bqi-err="price" hidden>${esc(f.priceErr)}</span>
               </label>
               <label class="bqx-pf-f">
@@ -919,8 +924,8 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
               </label>
             </div>
           </section>
-          ${SZ.totalFieldHtml(lang, 'taille')}
-          ${SZ.codeFieldHtml(lang, 'taille')}
+          ${SZ.totalFieldHtml(lang, start)}
+          ${SZ.codeFieldHtml(lang, start)}
         </div>
         <aside class="bqx-pf-side">
           <div class="bqx-pf-card"><div class="bqx-pf-pn is-empty" data-bqi-pn>${esc(f.name)}</div><div class="bqx-pf-pm" data-bqi-pm>${esc(f.catNone)}</div><div class="bqx-pf-pp" data-bqi-pp hidden></div></div>
@@ -950,7 +955,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
       priceIn.addEventListener('input', () => { mark('price', false); paint(); });
       costIn.addEventListener('input', () => mark('cost', false));   // le coût d'achat est exigé (owner, 26 nov. 2026)
       catIn.addEventListener('change', paint);
-      SZ.wireTotal(el, lang);
+      SZ.wireTotal(el, lang); wireSoldBy(el, lang);
       /* Un article déjà étiqueté : la douchette remplit le champ du code. */
       const onScan = (c) => SZ.putCode(el, cat, lang, normScan(c));
       SZ.wireCode(el, cat, lang, (on) => (on ? armScanCapture(onScan) : disarmScanCapture(onScan)));
@@ -963,7 +968,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
         SZ.putCode(el, cat, lang, preset);
       }
       /* La photo de la caisse, choisie comme au tableau de bord. */
-      import('../retail-icon-picker.js?v=12').then((m) => m.mountTillPhoto(el, null, { lang, trade: 'boutique', media: () => false, demo: () => !pvReal(), merchant: () => _bqKey })).catch(() => {});
+      import('../retail-icon-picker.js?v=13').then((m) => m.mountTillPhoto(el, null, { lang, trade: mk ? 'epicerie' : 'boutique', media: () => false, demo: () => !pvReal(), merchant: () => _bqKey })).catch(() => {});
       import('../smart-inventory.js?v=2').then((m) => { if (m.smartInventoryOn()) m.mountSmartInventory(el, { cat, lang }); }).catch(() => {});   // inventaire intelligent (God mode) : catégorie, sous-catégorie, référence suivante
 
       const save = () => {
@@ -983,7 +988,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
         const ph = el.__kiwiTillPhoto || {};
         const made = SZ.createProduct(cat, {
           name, categoryId: (catIn.__kiwiSmartCat ? catIn.__kiwiSmartCat() : catIn.value) || null, kind, art: ph.art || '', artPicked: !!ph.artPicked, photo: ph.photo || '',
-          priceMAD: price, cost,
+          priceMAD: price, cost, soldBy: soldByOf(el), noReturn: noReturnOf(el),
         }, total, bc.code);
         if (!made.product) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Création impossible')); return; }
         disarmScanCapture();
@@ -1023,7 +1028,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
       <div class="bqi-modfoot"><button class="bq-btn secondary" data-inv-back>Retour</button><button class="bq-btn primary" id="bqi-e-save">Enregistrer</button></div>`;
     invSetModal(html, (el) => {
       SZ.formCss();   /* la photo de la caisse, comme à la création : la sienne (appareil photo, galerie) ou une toute prête */
-      import('../retail-icon-picker.js?v=12').then((m) => m.mountTillPhoto(el, p, { lang: szLang(), trade: 'boutique', nameInput: $('#bqi-e-name', el), side: $('[data-bqi-photo-slot]', el), photo: p.photo || '', demo: () => !pvReal(), merchant: () => _bqKey })).catch(() => {});
+      import('../retail-icon-picker.js?v=13').then((m) => m.mountTillPhoto(el, p, { lang: szLang(), trade: 'boutique', nameInput: $('#bqi-e-name', el), side: $('[data-bqi-photo-slot]', el), photo: p.photo || '', demo: () => !pvReal(), merchant: () => _bqKey })).catch(() => {});
       $('[data-inv-back]', el).addEventListener('click', () => openInvProduct(pid));
       const nameTaken = SZ.wireNameCheck($('#bqi-e-name', el), cat, szLang(), pid);
       $('#bqi-e-save', el).addEventListener('click', () => {
@@ -1932,4 +1937,4 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
       if (res && res.ok && res.via) toast(`${what} envoyée à l'imprimante`);
     });
   }
-export { intake, intakeReset, intakeTake, invReading, invSetModal, invUnseen, offerRegister, openGros, openInvProduct, renderInventaire };
+export { mkInv, intake, intakeReset, intakeTake, invReading, invSetModal, invUnseen, offerRegister, openGros, openInvProduct, renderInventaire };

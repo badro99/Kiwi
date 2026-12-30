@@ -45,7 +45,11 @@ const constLine = (src, name) => {
 
 const files = { boutique: read('assets/pos-boutique.js'), maison: read('assets/pos-maison.js') };
 const NAMES = ['bqZJournal', 'bqZQueue'];
-for (const n of NAMES) ok(grab(files.boutique, n) === grab(files.maison, n), `${n} is the same code in both tills`);
+/* Le supermarché rend de l'argent au comptoir (pos-boutique/market-refund.js) : la file du Z de la boutique
+   ajoute ces lignes et ne les compte pas comme des ventes. C'est le seul écart permis entre les deux caisses. */
+const MARKET_ONLY = [[/(?:ctx\.)?mkRefund\.withRefunds\(bqZJournal\(slug\), (?:ctx\.)?RETURN_LOG, slug, (?:ctx\.)?isToday\)/, 'bqZJournal(slug)'], ['sent.filter((e) => e.amount >= 0).length', 'sent.length']];
+const shared = (code) => MARKET_ONLY.reduce((s, [a, b]) => s.replace(a, b), code);
+for (const n of NAMES) ok(shared(grab(files.boutique, n)) === grab(files.maison, n), `${n} is the same code in both tills`);
 for (const [till, src] of Object.entries(files)) {
   const prov = grab(src, 'bqSaveProvisional');
   ok(/bqZQueue\(false\)/.test(prov) && prov.indexOf('bqZQueue(false)') < prov.indexOf('90000'),
@@ -87,6 +91,7 @@ function run(src, sales, { demo = false } = {}) {
     'function isToday(d) { var t = new Date(d).getTime(); return t >= ' + FROM + ' && t < ' + TO + '; }',
     constLine(src, 'BQ_SRV_METHOD'), grab(src, 'bqPaymentParts'), grab(src, 'bqPaymentMethod'),
     ...NAMES.map((n) => grab(src, n)),
+    'var RETURN_LOG = [], mkRefund = { withRefunds: function (j) { return j; } };',   // le supermarché seul rend de l'argent ici (tools/supermarket-stock-test.mjs)
     'this.zQueue = bqZQueue;',
   ].join('\n');
   vm.runInContext(till, ctx);

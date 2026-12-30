@@ -319,7 +319,7 @@
     `${ar} السقف دون موافقة مسؤول خلال الثلاثين يومًا الأخيرة.`);
   }
   function termCard(b) {
-    const ledger = (() => { try { return !!window.KiwiTradeWorkspaces?.config?.('credit'); } catch (_) { return false; } })();
+    const ledger = (() => { try { const W = window.KiwiTradeWorkspaces; return !!W?.config?.('credit') && (!W.oldBook || W.oldBook()); } catch (_) { return false; } })();
     return `<section class="kpg-card"><header class="kpg-card-head"><h2>${esc(L('Dette sans échéance', 'Debt without a date', 'دين بلا موعد'))}</h2></header>
       <p class="cb-note">${esc(L('Sans date convenue, une dette devient due ce nombre de jours après l’achat, puis entre dans « À relancer ».', 'Without an agreed date, a debt falls due this many days after the purchase, then joins “To remind”.', 'دون موعد متفق عليه، يصبح الدين مستحقًا بعد هذا العدد من الأيام من الشراء، ثم يدخل قائمة «للتذكير».'))}</p>
       <div class="cb-limit"><input inputmode="numeric" data-cb-term value="${esc(b.termDays == null ? 30 : b.termDays)}" aria-label="${esc(L('Délai en jours', 'Term in days', 'المهلة بالأيام'))}"><span>${esc(L('jours', 'days', 'يومًا'))}</span>

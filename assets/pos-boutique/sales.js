@@ -1,18 +1,18 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, isToday, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=623'; import { tillPriceList as tpl } from './price-list.js?v=7';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, isToday, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=654'; import { tillPriceList as tpl } from './price-list.js?v=7';
 import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
-import { bqBon, bqReal, openExchSummary, openVoucher, openScannerTest, normScan, paidAmount } from './checkout.js?v=512'; import { bonCode } from './ticket-scan.js?v=3';
-import { offerRegister } from './inventory.js?v=512';
+import { bqBon, bqReal, openExchSummary, openVoucher, openScannerTest, normScan, paidAmount } from './checkout.js?v=543'; import { bonCode } from './ticket-scan.js?v=3';
+import { offerRegister } from './inventory.js?v=543';
 import { ticketOwner } from './ticket-owner.js?v=10'; import { keptPrice } from '../exchange-queue.js?v=2';
-import { ticketRemise } from './ticket-remise.js?v=13';
+import { ticketRemise } from './ticket-remise.js?v=27';
 import { agreedUnit, maxPct } from './bargain.js?v=3';
 import { mountBargain } from './bargain-ui.js?v=4';
-import { bqKitTicketFoot } from './kit-2027.js?v=43'; import { openTickets } from '../retail-open-tickets.js?v=9'; import { lineGestures } from './line-gestures.js?v=5';
-import { sellSearch } from './search.js?v=39'; import { isLowStock } from './inv-tools.js?v=44';
+import { bqKitTicketFoot } from './kit-2027.js?v=43'; import { openTickets } from '../retail-open-tickets.js?v=9'; import { lineGestures } from './line-gestures.js?v=33';
+import { sellSearch } from './search.js?v=67'; import { isLowStock } from './inv-tools.js?v=72';
 import '../money-cents.js?v=8'; import { cardLine, clientReward, rewardHint, rewardCost, toggleReward } from '../retail-reward.js?v=4';
 import { photoImg } from '../retail-photos.js?v=8'; import { PAGE, shown, shelf as pageShelf, shelfHtml, shelfAdd, follow } from '../retail-pages.js?v=1'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
-import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=8'; import { oversellOk } from './oversell.js?v=5'; import { oddInject } from './odd-box.js?v=8';
+import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=35'; import { oversellOk } from './oversell.js?v=5'; import { oddInject } from './odd-box.js?v=36'; import { isMarket, walkIn, marketArt, marketDesk, perUnit, saySize, basePid } from './market.js?v=2';
 let CX_NOTE = null;   // l'échange groupé, chargé à part (pas d'import statique : cycle)
-import('./exch-combined.js?v=274').then((m) => { CX_NOTE = m; }).catch(() => {});
+import('./exch-combined.js?v=305').then((m) => { CX_NOTE = m; }).catch(() => {});
 
 
   /* ───────────────────────── helpers ───────────────────────── */
@@ -73,7 +73,7 @@ import('./exch-combined.js?v=274').then((m) => { CX_NOTE = m; }).catch(() => {})
      always renders a photo, the hanger when nothing matches (retail-photos.js). */
   const artOf = (p, colour) => (p && typeof p === 'object' && p.photo
     ? `<img class="bq-product-photo" ${(window.KiwiThumb ? window.KiwiThumb.attrs(p.photo) : 'src="' + esc(p.photo) + '"')} alt="" loading="lazy" decoding="async">`
-    : photoImg(p, 'bq-art-photo', 'cintre', colour));
+    : marketArt(p, esc, () => { if (root) { renderGrid(); renderTicket(); icons(); } }) || photoImg(p, 'bq-art-photo', 'cintre', colour));
   const ICON_LABELS = {
     tshirt: 'T-shirt / Haut', chemise: 'Chemise', debardeur: 'Débardeur', pull: 'Pull', sweat: 'Sweat / Hoodie',
     pantalon: 'Pantalon', jean: 'Jean', polo: 'Polo', manteau: 'Manteau',
@@ -265,7 +265,7 @@ import('./exch-combined.js?v=274').then((m) => { CX_NOTE = m; }).catch(() => {})
         <button class="bq-card ${stockOf(p) === 0 ? 'is-out' : ''}${pr ? ' is-promo' : ''}${flag ? ' has-flag' : ''}" data-bq-item="${esc(p.id)}" style="--i:${i < PAGE ? Math.min(i, 30) : 0}">
           <span class="bq-card-art">${productVisual(p)}</span>
           <span class="bq-card-name">${esc(p.name)}</span>
-          <span class="bq-card-price">${pr ? `<s>${fmtMAD(pr.was)}</s> ` : ''}${fmtMAD(pr ? pr.price : shelf(p.price))}</span>
+          <span class="bq-card-price">${pr ? `<s>${fmtMAD(pr.was)}</s> ` : ''}${fmtMAD(pr ? pr.price : shelf(p.price))}${perUnit(p)}</span>
           ${flag}
           ${pr ? `<span class="bq-card-promo" title="${esc(pr.promo.name)}">${esc(pr.badge)}</span>` : ''}
         </button>`; };
@@ -291,7 +291,7 @@ import('./exch-combined.js?v=274').then((m) => { CX_NOTE = m; }).catch(() => {})
     });
     wrap.onclick = (e) => {
       const b = e.target.closest('[data-bq-item]');
-      if (b) openSheet(b.dataset.bqItem, state.exchange ? { exchange: true } : null);
+      if (b && !mkDesk().tap(b.dataset.bqItem)) openSheet(b.dataset.bqItem, state.exchange ? { exchange: true } : null);
     };
   }
 
@@ -322,17 +322,17 @@ import('./exch-combined.js?v=274').then((m) => { CX_NOTE = m; }).catch(() => {})
   function clientRow(t) {
     if (!t.client) {
       return `<button class="bq-tk-row" id="bq-tk-client"><i data-lucide="user-plus"></i>
-        <span class="l"><b>Attacher une cliente</b><span>Téléphone d'abord, points et taille suivent</span></span>
+        <span class="l"><b>${isMarket() ? 'Attacher un client' : 'Attacher une cliente'}</b><span>${isMarket() ? 'Téléphone d’abord, les points suivent' : 'Téléphone d\'abord, points et taille suivent'}</span></span>
         <span class="edit">Chercher</span></button>`;
     }
     if (t.client === 'passage') {
       return `<button class="bq-tk-row is-set" id="bq-tk-client"><i data-lucide="user"></i>
-        <span class="l"><b>Cliente de passage</b><span>Sans fiche, retrouvable par n° de ticket</span></span>
+        <span class="l"><b>${walkIn()}</b><span>Sans fiche, retrouvable par n° de ticket</span></span>
         <span class="edit">Changer</span></button>`;
     }
     const c = clById(t.client);
     if (!c) return `<button class="bq-tk-row" id="bq-tk-client"><i data-lucide="user-plus"></i>
-        <span class="l"><b>Attacher une cliente</b><span>Téléphone d'abord, points et taille suivent</span></span>
+        <span class="l"><b>${isMarket() ? 'Attacher un client' : 'Attacher une cliente'}</b><span>${isMarket() ? 'Téléphone d’abord, les points suivent' : 'Téléphone d\'abord, points et taille suivent'}</span></span>
         <span class="edit">Chercher</span></button>`;
     const sub = [esc(c.phone) || '·', esc(cardLine(c)), c.taille ? 'taille ' + esc(c.taille) : ''].filter(Boolean).join(' · ');
     /* #105 · l'avoir de la cliente reste sous les yeux tant qu'elle est sur le
@@ -367,8 +367,11 @@ import('./exch-combined.js?v=274').then((m) => { CX_NOTE = m; }).catch(() => {})
 
   /* Tickets en attente : le ticket courant est vidé sur place (il garde son
      numéro), sa réserve d'articles rendue ; la reprise la reprend. */
+  let mk = null;   /* supermarché : un toucher vend, la pesée, le code inconnu (market.js) */
+  const mkDesk = () => mk || (mk = marketDesk({ root, $, esc, fmtMAD, icons, toast, openVeil, closeVeil, state, P: () => P, RAYONS: () => RAYONS, merchantSlug, promoFor, sizesOf, ticketOwner, addToTicket,
+    render: () => { renderTicket(); renderGrid(); renderBadges(); icons(); }, attach: (code) => offerRegister(code, commitEan), normal: (code) => commitEan(code) }));
   let otkDesk = null, lgDesk = null;   /* glisser une ligne la duplique, la toucher la rouvre (line-gestures.js) */
-  const lineDesk = () => lgDesk || (lgDesk = lineGestures({ state, product: (pid) => P[pid], ticketOwner, stockAdd, availableStock, firstFreeFor, oversellOk, colorLabel, openSheet, toast, tr, render: () => { renderTicket(); renderGrid(); renderBadges(); icons(); } }));
+  const lineDesk = () => lgDesk || (lgDesk = lineGestures({ state, product: (pid) => P[pid], ticketOwner, stockAdd, availableStock, firstFreeFor, oversellOk, colorLabel, openSheet, weighLine: (i) => mkDesk().tapLine(i), toast, tr, render: () => { renderTicket(); renderGrid(); renderBadges(); icons(); } }));
   const holdDesk = () => otkDesk || (otkDesk = openTickets({
       scope: 'boutique', tr, money: fmtMAD, demo: () => !pvReal(), slug: merchantSlug,
       who: () => (STAFF && STAFF.caissiere && STAFF.caissiere.name) || '',
@@ -457,7 +460,7 @@ import('./exch-combined.js?v=274').then((m) => { CX_NOTE = m; }).catch(() => {})
       /* « Souvent avec… » : « + » ouvre la fiche de l'article, comme un toucher
          dans la grille (taille, couleur, stock) ; « × » l'écarte de ce ticket. */
       const pairAdd = e.target.closest('[data-bq-pair-add]');
-      if (pairAdd) { openSheet(pairAdd.dataset.bqPairAdd); return; }
+      if (pairAdd) { if (!mkDesk().tap(pairAdd.dataset.bqPairAdd)) openSheet(pairAdd.dataset.bqPairAdd); return; }
       const pairNo = e.target.closest('[data-bq-pair-dismiss]');
       if (pairNo) { try { KiwiPairs.dismiss('ticket', pairNo.dataset.bqPairDismiss); } catch (_) {} renderTicket(); return; }
       const remLine = e.target.closest('[data-bq-rem-line]');
@@ -469,7 +472,7 @@ import('./exch-combined.js?v=274').then((m) => { CX_NOTE = m; }).catch(() => {})
       const ln = t.lines[idx];
       if (plus) {
         if (availableStock(ln.pid, ln.size, ln.color, t) <= 0
-          && !oversellOk(`${ln.pid}|${ln.color}|${ln.size}`, `${P[ln.pid].name} · ${ln.size}`, 0, toast)) return;
+          && !isMarket() && !oversellOk(`${ln.pid}|${ln.color}|${ln.size}`, `${P[ln.pid].name} · ${ln.size}`, 0, toast)) return;
         stockAdd(ln.pid, ln.size, -1);
         ticketOwner.changeQuantity(t, idx, 1);
       } else {
@@ -506,7 +509,7 @@ import('./exch-combined.js?v=274').then((m) => { CX_NOTE = m; }).catch(() => {})
         <span class="bq-line-name" title="${esc(p.name)}">${esc(p.name)}</span>
         <span class="bq-line-sub">
           ${colorDot(ln.color)}
-          <span class="sz">${esc(ln.size)}</span> ${esc(colorLabel(ln.color))}
+          <span class="sz">${esc(saySize(ln.size))}</span> ${esc(colorLabel(ln.color))}
           ${pr ? `<span class="bq-line-promo" title="${esc(pr.name || 'Promotion')}"><i data-lucide="tag"></i>${esc(pr.badge)}</span>` : ''}
         </span>
         <button type="button" class="bq-line-remb${(ln.remise || ln.agreed) ? ' on' : ''}" data-bq-rem-line="${i}"><i data-icon="percent"></i>${ln.remise >= 100 ? esc(tr('Offert')) : ln.remise ? `−${ln.remise} %` : ln.agreed ? esc(tr('Prix convenu')) : esc(tr('Remise'))}</button>
@@ -533,7 +536,7 @@ import('./exch-combined.js?v=274').then((m) => { CX_NOTE = m; }).catch(() => {})
     if (isDemoStore() || state.exchange || !window.KiwiPairs || !KiwiPairs.suggest || !KiwiPairs.say) return '';
     const ids = [];
     /* Les tickets envoient ln.pid tel quel (itemId) : c'est la clé des paires. */
-    t.lines.forEach((ln) => { const id = String(ln.pid); if (ids[ids.length - 1] !== id) ids.push(id); });
+    t.lines.forEach((ln) => { const id = String(basePid(ln.pid)); if (ids[ids.length - 1] !== id) ids.push(id); });
     let s = null;
     try { s = KiwiPairs.suggest(ids, pairSellable, 'ticket'); } catch (_) { s = null; }
     const m = s && P[s.id], lead = s && P[s.lead];
@@ -554,7 +557,7 @@ import('./exch-combined.js?v=274').then((m) => { CX_NOTE = m; }).catch(() => {})
   function addToTicket(pid, cfg, opts) {
     const p = P[pid];
     const available = availableStock(pid, cfg.size, cfg.color, state.ticket);
-    if (available < cfg.qty && !oversellOk(`${pid}|${cfg.color}|${cfg.size}`, `${p.name} · ${colorLabel(cfg.color)} · ${cfg.size}`,
+    if (available < cfg.qty && !isMarket() && !oversellOk(`${pid}|${cfg.color}|${cfg.size}`, `${p.name} · ${colorLabel(cfg.color)} · ${cfg.size}`,
       available, toast, opts && opts.scanned)) return false;
     stockAdd(pid, cfg.size, -cfg.qty);
     /* Le prix promo du moment est recopié sur la ligne et la fige : lineDeal()
@@ -567,7 +570,7 @@ import('./exch-combined.js?v=274').then((m) => { CX_NOTE = m; }).catch(() => {})
     renderTicket(); renderGrid(); renderBadges(); icons();
     /* Les imprimantes se réveillent pendant que la cliente choisit, pas à l'encaissement (printer/transports.js). */
     try { window.dispatchEvent(new CustomEvent('kiwi:sale-activity')); } catch (_) {}
-    if (!opts || !opts.quiet) toast(`${p.name} · ${cfg.size}, sur le ticket`);
+    if (!opts || !opts.quiet) toast(`${p.name}${saySize(cfg.size) ? ` · ${cfg.size}` : ''}, sur le ticket`);
     return true;
   }
 
@@ -631,7 +634,7 @@ import('./exch-combined.js?v=274').then((m) => { CX_NOTE = m; }).catch(() => {})
         <span class="l"><b>${esc(shPromo.promo.name)}</b><span>${esc(shPromo.badge)} · ${fmtMAD(shPromo.price)} au lieu de ${fmtMAD(shPromo.was)}</span></span>
       </div>` : ''}
 
-      <div class="bq-f">
+      <div class="bq-f"${sizesOf(p).some((s) => saySize(s)) ? '' : ' style="display:none"'}>
         <div class="bq-f-lbl">${sizeWord(p)} <span class="opt">· stock par taille en direct</span></div>
         <div class="bq-seg" data-lens-demo id="bq-size-seg">
           ${sizesOf(p).map((s) => {
@@ -811,8 +814,8 @@ import('./exch-combined.js?v=274').then((m) => { CX_NOTE = m; }).catch(() => {})
      garde son chemin, commitEan, et la tuile le sien, openSheet. */
   const wireSellSearch = (bar, input) => sellSearch(bar, input, bqKitSkin(), {
     commit: commitEan, money: fmtMAD, esc, icons, artOf,
-    open: (pid) => openSheet(pid, state.exchange ? { exchange: true } : null),
-    pick: (r) => openSheet(r.pid, { exchange: !!state.exchange, size: r.size, color: r.colorId || r.color, alt: r.color }),
+    open: (pid) => { if (!mkDesk().tap(pid)) openSheet(pid, state.exchange ? { exchange: true } : null); },
+    pick: (r) => mkDesk().tap(r.pid, r.size, r.colorId || r.color) || openSheet(r.pid, { exchange: !!state.exchange, size: r.size, color: r.colorId || r.color, alt: r.color }),
     catalog: () => ({ P, BY_EAN, promoFor, shelf, stockOf, availableStock, colorLabel }),
   });
 
@@ -1086,6 +1089,7 @@ import('./exch-combined.js?v=274').then((m) => { CX_NOTE = m; }).catch(() => {})
 
   /* Rayon (catégorie) auquel appartient un article, pour la fiche de vérif. */
   function rayonOf(pid) {
+    pid = basePid(pid);   // une pesée est du rayon de son article
     if (P[pid] && P[pid].odd) return P[pid].rayon || '';   // sans étiquette : le rayon choisi à la caisse
     const r = RAYONS.find((ry) => ry.items.some((it) => it.id === pid));
     return r ? r.label : '';
@@ -1330,6 +1334,7 @@ import('./exch-combined.js?v=274').then((m) => { CX_NOTE = m; }).catch(() => {})
     const hit = window.KiwiBoutiqueCatalog ? window.KiwiBoutiqueCatalog.resolveScan(code) : null;
     const pid = hit ? hit.pid : BY_EAN[code];
     if (!pid || !P[pid]) {
+      if (mkDesk().unknown(code)) return;
       toast(`Code ${code} inconnu, enregistrez-le sur un article`, undefined, 'warn');
       offerRegister(code, commitEan);
       return;
@@ -1349,12 +1354,13 @@ import('./exch-combined.js?v=274').then((m) => { CX_NOTE = m; }).catch(() => {})
     /* Pendant un échange, l'article scanné est le REMPLACEMENT : il ouvrait une
        vente ordinaire et l'échange restait en plan. */
     if (state.exchange) { openSheet(pid, { exchange: true, size, color }); return; }
+    if (isMarket() && p.soldBy) { mkDesk().tap(pid, size, color); return; }
     addToTicket(pid, { size, color, qty: 1, remise: 0 }, { quiet: true, scanned: !!hit });   // le code-barres scanné prouve la pièce
     /* A scanned item added to the bill is an Adjust, on the frame the line is added (design 2027, §20.3). */
     try { if (window.KiwiHaptics) window.KiwiHaptics.play('Adjust', window.KiwiHaptics.gid('scan-add')); } catch (_) {}
     /* « Bip, nom · taille, sur le ticket · prix » : la phrase garde ses morceaux
        séparés, pour que la caisse en arabe et en anglais la reconnaisse. */
-    toast(`Bip, ${p.name} · ${size}, sur le ticket · ${fmtMAD(shelf(p.price))}`);
+    toast(`Bip, ${p.name}${saySize(size) ? ` · ${size}` : ''}, sur le ticket · ${fmtMAD(shelf(p.price))}`);
     if (state.view === 'vente') renderTicket();
     renderBadges();
   }

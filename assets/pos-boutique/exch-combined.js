@@ -16,9 +16,10 @@
  * l'avoir est émis AVANT que le stock bouge, la valeur reprise est ce que la
  * cliente a payé (paid-share), et chaque pièce rendue revient au stock par son
  * propre mouvement. */
-import { $, $$, esc, fmtMAD, icons, artOf, colorDot, colorLabel, renderExchNote, renderGrid, rayonOf, openSheet } from './sales.js?v=512';
-import { state, root, P, toast, findSale, saleClient, openVeil, closeVeil, issueAvoir, stableCreditIssueId, creditErrorDetail, recordReturn, refreshOps, persistStock, stockAdd, persistDay, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, merchantSlug, lineUnit, SALES, switchView } from '../pos-boutique.js?v=623';
-import { openPay, openVoucher, paidAmount, markLineReturned } from './checkout.js?v=512';
+import { wireLine } from './by-weight.js?v=2';
+import { $, $$, esc, fmtMAD, icons, artOf, colorDot, colorLabel, renderExchNote, renderGrid, rayonOf, openSheet } from './sales.js?v=543';
+import { state, root, P, toast, findSale, saleClient, openVeil, closeVeil, issueAvoir, stableCreditIssueId, creditErrorDetail, recordReturn, refreshOps, persistStock, stockAdd, persistDay, newSaleId, variantStock, IS_DEMO, colorKey, showStockIssue, queueIfOffline, renderBadges, nextStandaloneTicketNumber, releaseTicketNumber, firstName, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, merchantSlug, lineUnit, SALES, switchView } from '../pos-boutique.js?v=654';
+import { openPay, openVoucher, paidAmount, markLineReturned } from './checkout.js?v=543';
 import { ticketOwner } from './ticket-owner.js?v=10';
 import { tillDate } from './till-clock.js?v=2'; import { sameArticle } from '../exchange-queue.js?v=2';
 const M = globalThis.KiwiMoney;
@@ -379,8 +380,8 @@ function settle(sale, ex, diffCents, el) {
           originalRef: sale.id, originalSale: sale, resellable: true,
           lines: returns.map((r) => {
             const ln = sale.lines[r.idx];
-            return { itemId: ln.pid, variantId: [ln.pid || '', ln.size || '', ln.color || ''].join(':'),
-              name: (P[ln.pid] && P[ln.pid].name) || ln.name || 'Article', size: ln.size || '', qty: r.qty,
+            return { itemId: wireLine(ln, P).itemId, variantId: wireLine(ln, P).variantId,
+              name: (P[ln.pid] && P[ln.pid].name) || ln.name || 'Article', size: ln.size || '', qty: wireLine(ln, P, r.qty).qty,
               unitCents: Math.round(M.toCents(paidAmount(sale, ln, r.qty)) / r.qty) };
           }),
         });

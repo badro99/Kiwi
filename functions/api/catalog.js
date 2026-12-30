@@ -178,6 +178,10 @@ function sanitize(raw) {
       fragile: !!(p && p.fragile),
       // Boutique en ligne : false = retiré de la vitrine, true = coché, null = jamais réglé.
       online: p && typeof p.online === 'boolean' ? p.online : null,
+      // Supermarché : vendu au kilo ou au litre (le prix est alors celui du kilo). Absent = à la pièce.
+      ...(p && (p.soldBy === 'kg' || p.soldBy === 'l') ? { soldBy: p.soldBy } : {}),
+      // Supermarché : repris ou non au comptoir. Absent = repris, sauf ce qui se vend au poids.
+      ...(p && typeof p.noReturn === 'boolean' ? { noReturn: p.noReturn } : {}),
       ownership: p && p.ownership === 'consignment' ? 'consignment' : 'outright',
       consignor: str(p && p.consignor, 120),
       sku: str(p && p.sku, 48),

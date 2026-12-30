@@ -73,10 +73,17 @@ function rightFor(me) {
   } catch (_) { return null; }
 }
 
+/* Un supermarché range son rayon à la caisse, douchette en main : là, la porte
+   est ouverte tant que l'opérateur ne l'a pas fermée (30 déc. 2026). */
+function doorOpen(c) {
+  const on = c && c.features ? c.features.caisseInventoryAdmin : false;
+  return on === true || (on !== false && String((c && c.type) || '') === 'epicerie' && !!c.features);
+}
+
 /** May the person signed in on this till create, edit or delete articles? */
 export function tillInventoryAllowed() {
   const c = config();
-  if (!(c && c.features && c.features.caisseInventoryAdmin === true)) return false;
+  if (!doorOpen(c)) return false;
   const slug = merchant();
   try { if (slug && sessionStorage.getItem(OPERATOR_KEY) === slug) return true; } catch (_) {}
   const me = window.KiwiStaff;
@@ -98,7 +105,7 @@ export function tillInventoryAllowed() {
 /** Why the till refuses, in the cashier's words. */
 export function tillInventoryRefusal() {
   const c = config();
-  if (!(c && c.features && c.features.caisseInventoryAdmin === true)) return 'Articles et prix se gèrent dans le tableau de bord.';
+  if (!doorOpen(c)) return 'Articles et prix se gèrent dans le tableau de bord.';
   return rightFor(window.KiwiStaff) === false
     ? "Vous n'avez pas le droit de gérer les articles depuis la caisse. Le propriétaire peut l'accorder dans Équipe › Droits."
     : "Votre profil ne permet pas de modifier l'inventaire. Le propriétaire peut l'autoriser dans Équipe.";

@@ -187,6 +187,7 @@ const basket = [{ itemId: 'p1', name: 'Caftan', qty: 1, total: 1200 }];
     Date, Math, Number, String, JSON, Array, Object, Map, Error,
   };
   vm.createContext(sandbox);
+  vm.runInContext('(()=>{' + fs.readFileSync(path.join(ROOT, 'assets/pos-boutique/by-weight.js'), 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '') + '\nglobalThis.wireLine = wireLine;})();', sandbox);   /* la vraie ligne telle qu'elle part au serveur */
   /* originalSalePayload envoie ses lignes par bqLineTotals (le panier au centime), défini plus bas dans le fichier. */
   const lineTotalsSrc = src.slice(src.indexOf('  function bqFoldBasket('), src.indexOf('  function bqZJournal('));
   /* et la remise qu'il envoie avec la vente (pos-maison/sale-discount.js, le vrai module). */

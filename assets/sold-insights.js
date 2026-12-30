@@ -160,7 +160,8 @@
       var total = Number(l && l.total);
       if (!Number.isFinite(total)) total = (Number(l && (l.unit || l.unitPrice)) || 0) * qty;
       var cid = String((l && (l.cat || l.category || l.categoryId)) || (p && p.categoryId) || '');
-      return { name: String((p && p.name) || (l && l.name) || L('Article', 'Item', 'صنف')), qty: qty, total: Math.max(0, total || 0), cat: cat.cats[cid] || String((l && (l.cat || l.category)) || L('Divers', 'Other', 'متفرقات')), stock: p && p._soldStock };
+      var by = String(l && l.unit != null && isNaN(l.unit) ? l.unit : (l && l.u) || '').toLowerCase(), kilo = by === 'kg' ? ' (kg)' : by === 'l' ? ' (L)' : '';   // une pesée est une pièce, ses kilos restent à sa ligne
+      return { name: String((p && p.name) || (l && l.name) || L('Article', 'Item', 'صنف')) + kilo, qty: qty, pieces: kilo ? 1 : qty, total: Math.max(0, total || 0), cat: cat.cats[cid] || String((l && (l.cat || l.category)) || L('Divers', 'Other', 'متفرقات')), stock: p && p._soldStock };
     }).filter(function (l) { return l.name; }) : [];
     return { ts: ts, amount: Math.max(0, Number(raw && (raw.amount || raw.total)) || 0), ref: String(raw && (raw.ref || raw.id) || ''), lines: lines };
   }
@@ -249,7 +250,7 @@
     function addLine(line, ts, target) {
       var k = line.name.toLocaleLowerCase('fr');
       var p = target[k] || (target[k] = { name: line.name, qty: 0, revenue: 0, category: line.cat, last: 0, stock: line.stock });
-      p.qty += line.qty; p.revenue += line.total; p.last = Math.max(p.last, ts);
+      p.qty = Math.round((p.qty + line.qty) * 1000) / 1000; p.revenue += line.total; p.last = Math.max(p.last, ts);
     }
     sales.forEach(function (sale) {
       /* Le chiffre de l'en-tête est la somme de ses lignes (ventes brutes). Il
@@ -259,9 +260,9 @@
       revenue += sale.lines.reduce(function (n, l) { return n + l.total; }, 0);
       var basket = {};
       sale.lines.forEach(function (line) {
-        addLine(line, sale.ts, products); units += line.qty;
+        addLine(line, sale.ts, products); units += line.pieces;
         var c = categories[line.cat] || (categories[line.cat] = { name: line.cat, qty: 0, revenue: 0 });
-        c.qty += line.qty; c.revenue += line.total; basket[line.name] = 1;
+        c.qty += line.pieces; c.revenue += line.total; basket[line.name] = 1;
       });
       var names = Object.keys(basket).sort();
       for (var i = 0; i < names.length; i++) for (var j = i + 1; j < names.length; j++) {
@@ -568,12 +569,13 @@
     var dateFmt = function (ts, o) { return new Date(ts).toLocaleDateString(locale(), o); };
     var th = function (t, k) { return '<th' + (k ? ' class="k"' : '') + '>' + t + '</th>'; };
     var lb = { pr: L('Produit', 'Product', 'المنتج'), cat: L('Catégorie', 'Category', 'الفئة'), qty: L('Quantité', 'Quantity', 'الكمية'), rev: L('Chiffre', 'Revenue', 'الإيراد'), last: L('Dernière vente', 'Last sale', 'آخر بيع'), st: L('En stock', 'In stock', 'في المخزون'), pcs: L('Pièces', 'Items', 'القطع'), ass: L('Association', 'Pairing', 'الارتباط'), tm: L('Fois', 'Times', 'المرات') };
+    var LANGC = L(',', '.', ',');
     var qtyTxt = function (q) { return L(q + ' pce' + (q > 1 ? 's' : ''), enItems(q), arItems(q, true)); };
     var products = '<section class="kpg-card"><header class="kpg-card-head"><h2>' + L('Produits', 'Products', 'المنتجات') + '</h2><span>' + L('Quantité, chiffre et dernière vente', 'Quantity, revenue and last sale', 'الكمية والإيراد وآخر بيع') + '</span></header>'
       + '<table class="kpg-rows ksp-table"><thead><tr>' + th(lb.pr) + th(lb.cat) + th(lb.qty) + th(lb.last) + th(lb.st) + th(lb.rev, 1) + '</tr></thead><tbody>'
       + a.products.slice(0, 20).map(function (p) {
         var hasStock = Number.isFinite(p.stock);
-        return '<tr><td data-l="' + esc(lb.pr) + '">' + esc(p.name) + '</td><td data-l="' + esc(lb.cat) + '">' + esc(p.category) + '</td><td data-l="' + esc(lb.qty) + '">' + qtyTxt(p.qty) + '</td>'
+        return '<tr><td data-l="' + esc(lb.pr) + '">' + esc(p.name) + '</td><td data-l="' + esc(lb.cat) + '">' + esc(p.category) + '</td><td data-l="' + esc(lb.qty) + '">' + (/ \((kg|L)\)$/.test(p.name) ? String(p.qty).replace('.', LANGC) + ' ' + RegExp.$1 : qtyTxt(p.qty)) + '</td>'
           + '<td data-l="' + esc(lb.last) + '">' + esc(dateFmt(p.last, { day: 'numeric', month: 'short' })) + '</td><td data-l="' + esc(lb.st) + '"' + (hasStock ? '' : ' class="z"') + '>' + (hasStock ? p.stock : '') + '</td>'
           + '<td class="k" data-l="' + esc(lb.rev) + '">' + fmt(p.revenue) + ' MAD</td></tr>';
       }).join('') + '</tbody></table></section>';
