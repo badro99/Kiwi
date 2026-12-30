@@ -459,7 +459,7 @@ html[data-theme=dark] .kt-col b,body[data-vexel-mode=dark] .kt-col b{background:
 
   /* La démo : des commandes tirées des heures de vente de la démo, regroupées
      comme D1 les regroupe, puis le même calcul que le serveur. */
-  const MIX = [['surplace', 0.46, 70], ['emporter', 0.2, 190], ['glovo', 0.22, 480], ['yassir', 0.12, 330]];
+  const MIX = [['surplace', 0.56, 70], ['emporter', 0.18, 190], ['glovo', 0.1, 480], ['OrderPro', 0.16, 330]];
   function demo(cells, dishes, rnd, label, cutoff) {
     const rows = { hours: [], prep: [], wait: [], channels: [], items: [], slow: [] };
     const slots = [], by = { prep: new Map(), wait: new Map(), channels: new Map(), items: new Map() };

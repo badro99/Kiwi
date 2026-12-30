@@ -48,6 +48,8 @@
   L.kind('.st-fc-legend', () => null);
 
   /* the list of a section is the page: its search joins the tools above, its name is already the lit choice */
+  /* the home page sends to one of its tabs: « Fournisseurs et historique » */
+  L.page('stock', { ask(x) { const f = window.Kiwi.handlers['stock-tab']; if (f && typeof x === 'string' && /^(overview|items|suppliers|orders|forecast)$/.test(x)) { f({ dataset: { tab: x } }); L.now(); } } });
   L.page('menu', { bar: true, compose(M, a) {
     const O = [], c = M.L.find((b) => b.k === 'card' && b.L.some((x) => x.k === 'dishes')); if (!c) { /* nothing to arrange yet: the only thing to do is the first section */ const none = M.L.length === 1 && M.L[0].k === 'empty', B = M.bar.filter((b) => !b.tabs && a.D[b.k] && !(none && b.k === 'acts' && b.L.every((x) => x.only))); if (B.length) O.push(['bar', 'div', 'lv-tools lv-main', B.map((b) => a.D[b.k](b)).join('')]); if (M.hero) O.push(a.hero(M.hero)); M.L.forEach((b) => { const P = b.k === 'pair' ? b.L.flat() : [b]; if (P.length && P.every((x) => x.k === 'promo')) O.push(['promos', 'section', 'rs-sec', a.D.promos({ L: P })]); else O.push(a.sec(b)); }); return O; }
     c.t = c.a = ''; const f = c.tools.concat(c.L.filter((x) => x.k === 'tools').flatMap((x) => x.L)).filter((x) => x.k === 'find'); c.tools = []; c.L = c.L.filter((x) => x.k !== 'tools'); const bar = [...M.bar.filter((b) => !b.tabs && a.D[b.k]), ...f]; if (bar.length) O.push(['bar', 'div', 'lv-tools lv-main', bar.map((b) => a.D[b.k](b)).join('')]);

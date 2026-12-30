@@ -25,14 +25,14 @@
   }, w = (k) => (W[root.lang] || W.fr)[k];
   /* what works on the home page itself and never leaves it */
   /* signing out always signs out */
-  const STAY = '.merchant-logout,a[href^="/auth/"],[data-sk],[data-m],.sk-back,.gr-pill,[data-action="date-range"],[data-action="open-date-picker"],[data-action="rev-compare"],[data-action="toggle-theme"],[data-ns-x],[data-ns-more],.kw-hamburger,[data-kw-tab="menu"],.dr-pop *,.dr-popover *,[data-date-picker] *,[data-hai-input]';
+  const STAY = '.merchant-logout,a[href^="/auth/"],[data-sk],[data-m],.sk-back,.gr-pill,[data-action="date-range"],[data-action="open-date-picker"],[data-action="rev-compare"],[data-action="toggle-theme"],[data-ns-x],[data-ns-more],[data-fig],[data-fig-edit],[data-fig-form] *,.kw-hamburger,[data-kw-tab="menu"],.dr-pop *,.dr-popover *,[data-date-picker] *,[data-hai-input]';
   /* the menu too: on a phone it lives outside the page's frame */
   const PRESS = [':is(.app,.sidebar) :is(button,a,[role="button"],[data-action])', '.kw-tabbar button'].join();
   let bar = () => {}, down = '', asked = null, born = Infinity; document.addEventListener('kiwi:dashboard-owners-ready', () => { born = performance.now(); }, { once: true });
   let page, sheet, door, h1, tl = null, here = null, home0 = 0, fly, cur = '', called = '', prev = null;
   /* which built page a press leads to, and what it asks to see there */
   const P = () => window.KiwiSkyPages || {}, Lv = () => window.KiwiSkyLive, TO = { 'feed-view-all': 'transactions', 'open-order': 'transactions', commandes: 'transactions', 'nav-rapport': 'rapport', 'nav-transactions': 'transactions' };
-  const pageOf = (e) => { const c = e.dataset.action || '', n = e.dataset.to || e.dataset.nav || TO[c] || TO[e.dataset.kwTab] || (/^nav-/.test(c) ? c.slice(4) : e.closest('.sidebar nav a') && c) || (e.closest('[data-ns=live]') && e.dataset.go !== 'filter' ? 'transactions' : ''); return n && (P()[n] && !P()[n].live || Lv().add(n)) ? n : ''; }, argOf = (e) => (e.dataset.at ? { id: e.dataset.sale, at: e.dataset.at } : e.dataset.ask || null);
+  const pageOf = (e) => { const c = e.dataset.action || '', has = (k) => P()[k] && !P()[k].live || Lv().add(k), n = (e.dataset.to || '').split(',').find((k) => k && has(k)) || e.dataset.nav || TO[c] || TO[e.dataset.kwTab] || (/^nav-/.test(c) ? c.slice(4) : e.closest('.sidebar nav a') && c) || (e.closest('[data-ns=live]') && e.dataset.go !== 'filter' ? 'transactions' : ''); return n && has(n) ? n : ''; }, argOf = (e) => (e.dataset.at ? { id: e.dataset.sale, at: e.dataset.at } : e.dataset.day ? { day: e.dataset.day } : e.dataset.ask || null);
   function own(id) { let h = $(`.sk-own[data-own="${id}"]`, page); if (id && !h) { h = document.createElement('div'); h.className = 'sk-own'; h.dataset.own = id; $('.sk-in', page).append(h); P()[id].mount(h); } $$('.sk-own:not(.ghost)', page).forEach((x) => x.classList.toggle('is', x === h)); if (id) page.dataset.p = id; else delete page.dataset.p; if (h) h.style.visibility = 'hidden'; return h; }
   /* a page drawn from its own figures does not need today's page any more: once everything is still, that one is closed for good */
   const tidy = (id) => setTimeout(() => { if (cur !== id) return; if (tl && tl.isActive()) return tidy(id); if (Lv().opened()) Lv().shut(); }, 900);

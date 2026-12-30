@@ -229,7 +229,7 @@
     enter(arg) { on = true; resize.observe(sc);
       const store = trade() === 'product' ? window.KiwiBoutiqueCatalog : window.KiwiMenuStore;
       if (!demo() && store && store.subscribe) unsubscribe = store.subscribe(() => { revision++; if (on) { clearTimeout(mount.t); mount.t = setTimeout(load, 100); } });
-      S = null; sig = load.key = ''; el.find.value = arg && arg.q || ''; F = { lens: 'top', by: 'a', cat: '', q: flat(el.find.value) }; load({ first: true }); if (!g() || calm.matches) return; g().fromTo([$('.op-top', host), el.nav, ...$('.op-bar', host).children, el.say, el.pod, el.chips, $('.pr-t', host)], { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .85, stagger: .045, ease: 'expo.out', clearProps: 'transform,opacity' }); },
+      S = null; sig = load.key = ''; el.find.value = arg && arg.q || ''; F = { lens: LENS.includes(arg) ? arg : 'top', by: 'a', cat: '', q: flat(el.find.value) }; load({ first: true }); if (!g() || calm.matches) return; g().fromTo([$('.op-top', host), el.nav, ...$('.op-bar', host).children, el.say, el.pod, el.chips, $('.pr-t', host)], { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .85, stagger: .045, ease: 'expo.out', clearProps: 'transform,opacity' }); },
     ask(x) { if (x.q == null) return; el.find.value = x.q; F.q = flat(x.q); if (S) draw(); }, leave() { on = false; seq++; if (request) request.abort(); if (typeof unsubscribe === 'function') unsubscribe(); unsubscribe = null;
       resize.disconnect(); clearTimeout(typing); clearTimeout(mount.t); cancelAnimationFrame(scroll); scroll = 0; cancelAnimationFrame(ranking); cancelAnimationFrame(building);
       if (g()) g().killTweensOf($$('*', host)); host.getAnimations?.({ subtree: true }).forEach(a => a.cancel());
