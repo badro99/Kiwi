@@ -83,9 +83,9 @@ export async function onRequestGet({ request, env, waitUntil }) {
   if (!code) return json({ ok: true, found: false });
 
   /* Le même code revient d'un magasin à l'autre : la réponse, qui ne dit rien
-     d'eux, se garde au bord du réseau. */
+     d'eux, se garde au bord du réseau. */   // v2 : les noms gardés portaient encore la société (30 déc. 2026)
   const shelf = globalThis.caches && globalThis.caches.default;
-  const key = new Request(`https://product-lookup.internal/v1/${code}`);
+  const key = new Request(`https://product-lookup.internal/v2/${code}`);
   if (shelf) { try { const kept = await shelf.match(key); if (kept) return json(await kept.json()); } catch (_) {} }
 
   const food = await ask(SOURCES[0], code);
