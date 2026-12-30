@@ -277,12 +277,15 @@
      * opened, as soon as anything was added to <body>. A page of the menu (Stock, Équipe, Dépenses…)
      * lights « Menu »: the bar said « Accueil » on every one of them. */
     const covered = () => document.querySelector('.kiwi-drawer-backdrop, .kiwi-backdrop');
+    let skyPage = '';
     function lightCurrent() {
-      const page = (window.Kiwi && window.Kiwi.activePage) || 'accueil';
+      const page = (skyPage && document.documentElement.hasAttribute('data-sky') && skyPage) || (window.Kiwi && window.Kiwi.activePage) || 'accueil';
       const key = page === 'transactions' ? 'commandes' : page === 'accueil' ? 'accueil' : 'menu';
       if (!covered() && !tabbar.querySelector('.kw-tab.on[data-kw-tab="' + key + '"]')) setActive(key);
     }
     document.addEventListener('kiwi:page', lightCurrent);
+    /* le ciel (assets/sky/trip.js) dit la page qu'il ouvre : Rapports n'a pas de page d'aujourd'hui derrière elle */
+    window.addEventListener('kw:trip', (e) => { if (typeof e.detail === 'string' && e.detail) { skyPage = e.detail; lightCurrent(); } });
 
     /* ── Live Commandes badge — mirrors the sidebar's orders count ──
      * Watched, not copied: the demo clock moves the count without a word to

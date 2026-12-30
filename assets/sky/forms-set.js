@@ -22,6 +22,11 @@
     P.forEach((p) => { const f = a.$('[data-act=from]', p), t = a.$('[data-act=to]', p), d = a.$('[data-act=del]', p), g = a.$('.kh-night', p), sep = a.$$('.kh-sep', p).pop(), u = min(f.value), v = min(t.value); rows.push({ from: pick(a, f, `${name}, ${f.value}`), to: pick(a, t, `${name}, ${t.value}`), to0: sep ? a.tx(sep) : '', del: d ? add(d) : null, night: g ? a.tx(g) : '' }); if (v > u) bars.push([u, v]); else bars.push([u, 1440], [0, v]); });
     return { k: 'day', el: e, label: name, now: now ? a.tx(now) : '', on: P.length > 0, shut: a.$('.kh-off', e) ? a.tx(a.$('.kh-off', e)) : '', rows, bars, btns, list: rows.flatMap((r) => [r.from, r.to]), more: a.$$('.kh-add', e).map(add) }; };
   const said = (t) => t.replace(/\d{4}-\d\d-\d\d/g, (d) => F.said('day', d)).replace(/\s·\s/g, ', ');
+  /* the hours of one day, given to others: every other day is one press */
+  const ALL = { fr: 'Tous les autres jours', en: 'Every other day', ar: 'كل الأيام الأخرى' };
+  F.add('[data-cp]', { w: 460, main: '#kh-cp-ok', title: (d, a) => a.tx(a.$('h3,h2', d)).split(/\s·\s/)[0], sub: (d, a) => a.tx(a.$('h3,h2', d)).split(/\s·\s/)[1] || '', on: [['div:has(>label>[data-cp])', (e, a) => {
+    const I = a.$$('[data-cp]', e), full = I.every((i) => i.checked); return { k: 'checks', shape: 'chips', el: e, label: '', opts: [{ t: tr(ALL), on: full, set() { I.forEach((i) => { if (i.checked === full) i.click(); }); } }, ...I.map((i) => ({ el: i, t: a.tx(i.closest('label')), on: i.checked }))] };
+  }]] });
   F.add('#kh-body', { w: 700, sky: true, sub: (d, a) => { const s = a.$('.kh-sum', d); return s ? a.tx(s) : ''; }, drop: '.kh-sum', order: (L) => { let z = L.findIndex((x) => x.el && x.el.id === 'kh-zone'); if (z < 0) return L; let n = z + 1; if (z && L[z - 1].k === 'head') z--; while (L[n] && L[n].k === 'text') n++; return [...L.slice(0, z), ...L.slice(n), ...L.slice(z, n)]; }, on: [
     ['.kh-eyebrow', (e, a) => { const n = e.nextElementSibling; return n && n.matches('.kh-row,.kh-zone') ? null : { k: 'head', el: e, t: a.tx(e) }; }], ['.kh-row', day],
     ['.kh-chips', (e, a) => ({ k: 'acts', el: e, list: a.$$('button', e).map((b) => a.press(b)) })],

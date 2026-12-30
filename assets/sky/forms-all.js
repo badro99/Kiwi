@@ -1,0 +1,60 @@
+/* Kiwi · the windows every shop has, drawn for the living sky (form.js): an amount taken from the dashboard, the keys that
+   save a trip to the mouse, who an invoice is for. And what the device has to say about itself (offline, being sent, about
+   to lock), said in one place and in one voice. Inert unless <html data-sky>. */
+(function () {
+  'use strict';
+  const F = window.KiwiSkyForm, D = document, root = D.documentElement; if (!F) return; const esc = F.esc;
+  const W = {
+    fr: { keys: 'Raccourcis clavier', find: 'Rechercher', ai: 'Demander à Kiwi', sale: 'Encaisser un montant', exp: 'Générer le rapport', out: 'Fermer', help: 'Revoir cette liste', go: 'Aller à une page', then: 'puis', type: 'Vous pouvez aussi le taper au clavier' },
+    en: { keys: 'Keyboard shortcuts', find: 'Search', ai: 'Ask Kiwi', sale: 'Take an amount', exp: 'Generate the report', out: 'Close', help: 'See this list again', go: 'Go to a page', then: 'then', type: 'You can type it on the keyboard too' },
+    ar: { keys: 'اختصارات لوحة المفاتيح', find: 'بحث', ai: 'اسأل Kiwi', sale: 'تحصيل مبلغ', exp: 'إنشاء التقرير', out: 'إغلاق', help: 'عرض هذه القائمة', go: 'الانتقال إلى صفحة', then: 'ثم', type: 'يمكنك أيضًا كتابته بلوحة المفاتيح' }
+  }, w = (k) => (W[root.lang] || W.fr)[k];
+
+  /* ── an amount, taken here ── */
+  /* what is typed so far, as today's window holds it: « 1250,5 » */
+  const typed = (d) => { const e = d.querySelector('[data-amt]'); return e ? [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim() : '0'; };
+  const read = (t) => { const [n, c] = t.split(','); return n.replace(/\B(?=(\d{3})+$)/g, '\u202f') + (c == null ? '' : ',' + c); };
+  /* seven figures and two decimals: no till takes more, and the line stays whole */
+  const fits = (t, k) => (k === '⌫' ? t !== '0' : k === ',' ? !t.includes(',') && t !== '0' : t.includes(',') ? t.split(',')[1].length < 2 : t === '0' ? k !== '0' : t.length < 7);
+  const hit = (d, k) => { const b = d.querySelector(`[data-key="${k}"]`); if (b && fits(typed(d), k)) b.click(); };
+  F.add('[data-amt]', { w: 430, tag: false, base: '.none', sub: false, live(host, d) {
+    const t = read(typed(d)), b = host.querySelector('.am'); if (!b || b.dataset.t === t) return; const was = b.dataset.t || '', more = t.length > was.length && was !== ''; b.dataset.t = t; b.classList.toggle('no', t === '0'); b.style.setProperty('--n', Math.max(6, t.length));
+    b.innerHTML = [...t].map((c, i) => `<span${more && i === t.length - 1 ? ' class="in"' : ''}>${esc(c)}</span>`).join(''); host.querySelectorAll('.fm-pays button').forEach((x) => { x.disabled = !(parseFloat(t.replace(/\s/g, '').replace(',', '.')) > 0); });
+  }, on: [
+    ['div:has(>[data-amt])', (e) => ({ k: 'own', id: 'amt', el: e, cls: 'wide fm-amt', html: '<p dir="ltr"><b class="am"></b><small>MAD</small></p>' })],
+    ['div:has(>[data-key])', (e, a) => { const K = a.$$('[data-key]', e), d = e.closest('.kiwi-backdrop'), of = (k) => { const b = D.createElement('button'); b.onclick = () => hit(d, k.dataset.key); return b; }; return { k: 'own', id: 'pad', el: e, cls: 'wide fm-pad', btns: K.map(of), html: K.map((k, n) => `<button type="button" data-b="${n}"${k.dataset.key === '⌫' ? ` class="o" aria-label="${esc(k.dataset.key)}">${a.mi('backspace')}` : `>${esc(k.dataset.key)}`}</button>`).join('') }; }],
+    ['div:has(>[data-method=cash])', (e, a) => { const P = a.$$('[data-method]', e); return { k: 'own', id: 'pays', el: e, cls: 'wide fm-pays', btns: P, html: P.map((p, n) => `<button type="button" data-b="${n}" disabled>${a.mi({ cash: 'payments', card: 'credit_card' }[p.dataset.method] || 'account_balance')}<span>${esc(a.tx(p))}</span></button>`).join('') }; }]] });
+  addEventListener('keydown', (e) => { const p = D.querySelector('.pp.fm:not([inert]) .fm-pad'), d = p && D.querySelector('.kiwi-backdrop:has([data-amt])'); if (!d || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key === 'Backspace' ? '⌫' : e.key === '.' ? ',' : e.key; if (!/^[\d,⌫]$/.test(k)) return; e.preventDefault(); e.stopPropagation(); hit(d, k); const n = [...d.querySelectorAll('[data-key]')].findIndex((q) => q.dataset.key === k), b = p.querySelector(`[data-b="${n}"]`); if (b) { b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 130); } }, true);
+
+  /* ── the keys: only those that answer here, and pages by the name the menu gives them ── */
+  const GO = { a: 'accueil', t: 'transactions', r: 'reports', c: 'clients-directory', e: 'equipe', s: 'stock', m: 'menu', b: 'reservations', d: 'expenses', p: 'payroll', o: 'promos' };
+  const key = (t) => `<span class="ky">${esc(t)}</span>`, line = (t, K) => `<li><span>${esc(t)}</span><span class="kk" dir="ltr">${K}</span></li>`;
+  F.add('.kb-overlay-backdrop', { w: 620, tag: false, sub: false, base: '.none', title: (d) => { d.__kiwiClose = () => d.click(); return w('keys'); }, on: [
+    ['.kb-head', () => null],
+    ['.kb-list', (e, a) => {
+      const cmd = /mac|iphone|ipad/i.test(navigator.platform || '') ? '⌘' : 'Ctrl', link = (n) => [...D.querySelectorAll(`.sidebar nav a[data-nav="${n}"],.sidebar nav a[data-action="${n}"]`)].find((x) => x.offsetParent);
+      const go = Object.keys(GO).filter((k) => link(GO[k])).map((k) => { const l = link(GO[k]), n = l.querySelector('.sk-name') || [...l.querySelectorAll('span')].find((x) => x.textContent.trim() && !x.matches('.count,.tag,.k,.badge')) || l; return line(n.textContent.trim(), key('G') + `<small>${esc(w('then'))}</small>` + key(k.toUpperCase())); });
+      return [{ k: 'own', id: 'main', el: e, cls: 'wide fm-hot', html: `<ul>${line(w('find'), key(cmd) + key('K'))}${line(w('sale'), key('N'))}${line(w('exp'), key('E'))}${line(w('help'), key('?'))}${line(w('out'), key('Esc'))}</ul>` },
+        ...(go.length ? [{ k: 'own', id: 'go', el: a.$('.kb-goto', e) || e.firstElementChild, cls: 'wide fm-hot', html: `<h4>${esc(w('go'))}</h4><ul>${go.join('')}</ul>` }] : [])];
+    }]] });
+
+  /* ── who an invoice is for ── */
+  F.add('[data-inv-cust-name]', { w: 520, tag: false, base: 'div:has(>[data-inv-cust-skip])', main: '[data-inv-cust-confirm]', face: () => F.mi('receipt_long'), sub: (d, a) => a.tx(a.$('h3+p', d)), on: [
+    ['h3,h3+p', () => null], ['div:has(>[data-inv-cust-name])', (e, a) => ({ ...a.field(a.$('input', e)), wide: true })], ['[data-inv-ice-error]', (e, a) => ({ k: 'text', el: e, t: a.tx(e), err: true })]] });
+
+  /* the invoice itself, when the browser would not open it beside: the same page, on the sheet */
+  F.add('.kiwi-invoice-preview', { w: 860, tag: false, sub: false, base: '.none', main: 'button', title: (d, a) => a.tx(a.$('strong', d)), on: [
+    ['iframe', (e) => ({ k: 'own', id: 'doc', el: e, cls: 'wide fm-doc', html: `<iframe title="${esc(e.title)}" sandbox="${esc(e.getAttribute('sandbox') || '')}" srcdoc="${esc(e.srcdoc)}"></iframe>` })],
+    ['.kiwi-invoice-preview>div', (e, a) => a.press(a.$('button', e))]] });
+
+  /* ── what the device says about itself ──
+     Today's bars come one by one, each with its own colours, over whatever is there. They are gathered at the foot of the
+     screen; the elements stay the ones their owners keep, so they still leave when it is over */
+  const SAYS = '#kiwi-offline,#kiwi-unsaved,#kiwi-unkept,#menu-publish-pending,[data-kiwi-idle-warn]'; let box = null;
+  function note(n) {
+    if (n.nodeType !== 1 || n.parentElement !== D.body || !n.matches(SAYS) || !root.hasAttribute('data-sky')) return; if (!box || !box.isConnected) { box = D.createElement('div'); box.className = 'sk-notes'; box.setAttribute('data-sk-ok', ''); D.body.append(box); }
+    for (const e of [n, ...n.querySelectorAll('[style]')]) e.removeAttribute('style'); if (!n.childElementCount) n.textContent = n.textContent.replace(/\s·\s/g, root.lang === 'ar' ? '، ' : ', '); box.append(n);
+  }
+  const start = () => { D.querySelectorAll(SAYS).forEach(note); new MutationObserver((L) => { for (const m of L) m.addedNodes.forEach(note); }).observe(D.body, { childList: true }); };
+  if (D.body) start(); else addEventListener('DOMContentLoaded', start, { once: true });
+})();

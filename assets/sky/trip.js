@@ -25,7 +25,7 @@
   }, w = (k) => (W[root.lang] || W.fr)[k];
   /* what works on the home page itself and never leaves it */
   /* signing out always signs out */
-  const STAY = '.merchant-logout,a[href^="/auth/"],[data-sk],[data-m],.sk-back,.gr-pill,[data-action="date-range"],[data-action="open-date-picker"],[data-action="rev-compare"],[data-action="toggle-theme"],[data-ns-x],[data-ns-more],[data-fig],[data-fig-edit],[data-fig-form] *,.kw-hamburger,[data-kw-tab="menu"],.dr-pop *,.dr-popover *,[data-date-picker] *,[data-hai-input]';
+  const STAY = '.merchant-logout,a[href^="/auth/"],[data-sk],[data-m],.sk-back,.gr-pill,[data-action="date-range"],[data-action="open-date-picker"],[data-action="rev-compare"],[data-action="toggle-theme"],[data-ns-x],[data-ns-more],[data-fig],[data-fig-edit],[data-fig-form] *,.kw-hamburger,[data-kw-tab="menu"],[data-kw-tab="vente"],.dr-pop *,.dr-popover *,[data-date-picker] *,[data-hai-input]';
   /* the menu too: on a phone it lives outside the page's frame */
   const PRESS = [':is(.app,.sidebar) :is(button,a,[role="button"],[data-action])', '.kw-tabbar button'].join();
   let bar = () => {}, down = '', asked = null, born = Infinity; document.addEventListener('kiwi:dashboard-owners-ready', () => { born = performance.now(); }, { once: true });
@@ -57,7 +57,7 @@
   /* the element that carries those words, to fly from its exact place */
   function source(e, t) { const c = [e, ...e.querySelectorAll('*')].filter((x) => x.childElementCount === 0 && x.offsetWidth && x.textContent.trim().startsWith(t.slice(0, 8))); return c[c.length - 1] || e; }
   let want = '';
-  function menu(a) { /* what was open on the page that is left goes with it */ dispatchEvent(new Event('kw:trip')); const n = $('.sidebar nav'); if (!n) return; want = a ? a.dataset.nav || a.dataset.action : ''; $$('a.active', n).forEach((x) => { x.classList.remove('active'); x.removeAttribute('aria-current'); }); if (a) { a.classList.add('active'); a.setAttribute('aria-current', 'page'); } glide(); }
+  function menu(a) { /* what was open on the page that is left goes with it */ want = a ? a.dataset.nav || a.dataset.action : ''; dispatchEvent(new CustomEvent('kw:trip', { detail: want })); const n = $('.sidebar nav'); if (!n) return; $$('a.active', n).forEach((x) => { x.classList.remove('active'); x.removeAttribute('aria-current'); }); if (a) { a.classList.add('active'); a.setAttribute('aria-current', 'page'); } glide(); }
   /* the entry that is lit: the page's own, or none at all (a page of the account has no entry) */
   const lit = (nav, id) => id && link(id) || (nav && nav.dataset.nav !== 'accueil' ? nav : null);
   /* the pill travels with its own copy of the names, in its own colour: a name is never black on black, nor white on the sky, wherever the pill is */
@@ -129,7 +129,7 @@
   const link = (x) => { const id = Lv().main(x); return $(`.sidebar nav a:is([data-nav="${id}"],[data-action="${id}"])`); };
   /* the last thing pressed, when a page is opened by a dialog, a menu or a word of the search */
   let pressed = null; const from = (id) => link(id) || pressed && pressed.isConnected && pressed.checkVisibility() && !pressed.closest(Lv().shell) && pressed || link('accueil');
-  function open(id, ask, el) { const a = el || link(id); if (!P()[id] || !a) return false; if (cur === id) { if (P()[id].ask) P()[id].ask(ask || {}); return true; } land(); go(a, null, ask, id); return true; }
+  function open(id, ask, el) { const a = el || link(id); /* a page nobody has opened yet is made on the way */ if (!P()[id] && a && Lv()) Lv().add(id); if (!P()[id] || !a) return false; if (cur === id) { if (P()[id].ask) P()[id].ask(ask || {}); return true; } land(); go(a, null, ask, id); return true; }
   /* a window that nothing here has drawn (pop.js): its name, the 404, and the way back to the page it was asked from */
   function missing(t, el) {
     const e = el && el.isConnected && el.checkVisibility() ? el : link('accueil'); called = String(t || '').trim() || words(e); if (tl) { tl.progress(1); tl = null; }
