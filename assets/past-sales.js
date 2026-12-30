@@ -91,7 +91,7 @@
   /* « 24 nov. 2026 », not « 2026-11-24 ». One formatter per language, built once. */
   const dayFmts = Object.create(null);
   const dayText = (iso) => {
-    const l = lang() === 'en' ? 'en-GB' : 'fr-FR';
+    const l = lang() === 'en' ? 'en-GB' : lang() === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-FR';
     const f = dayFmts[l] || (dayFmts[l] = new Intl.DateTimeFormat(l, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
     const ms = Date.parse(String(iso) + 'T12:00:00Z');
     return Number.isFinite(ms) ? f.format(ms) : String(iso || '');

@@ -10,7 +10,7 @@
       'assets/order-qr.js?v=6',
       'assets/ramadan.js?v=3',
       'assets/catalog-import.js?v=64',
-      'assets/past-sales.js?v=6',
+      'assets/past-sales.js?v=7',
       'assets/ai-image-import.js?v=10',
       'assets/menu-scan-reader.js?v=9',
       'assets/menu-scan.js?v=22',

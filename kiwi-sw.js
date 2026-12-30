@@ -16,7 +16,7 @@
  * waiting for every tab to close; it does NOT force a reload, so a caisse sale in
  * progress is never interrupted · fresh assets are simply served on the next load. */
 'use strict';
-var CACHE = 'kiwi-app-v770';
+var CACHE = 'kiwi-app-v771';
 var SHELL = [
   '/assets/pos-boutique/scan-guard.js?v=10',
   '/assets/pos-boutique/market-refund.js?v=58',
@@ -346,7 +346,7 @@ var SHELL = [
   '/assets/design-vexel-layout.js?v=2120',
   '/assets/kpi-picker.js?v=4',
   '/assets/pages/dashboard-startup.js?v=942',
-  '/assets/pages/dashboard-loader.js?v=280',
+  '/assets/pages/dashboard-loader.js?v=281',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=19',
   '/assets/hotel/reception-shift.js?v=4',
@@ -486,7 +486,7 @@ var SHELL = [
   '/assets/prep-forecast.js?v=2',
   '/assets/merchant-health.js?v=6',
   '/assets/merchant-health.css?v=5',
-  '/assets/dashboard-pwa.js?v=721',
+  '/assets/dashboard-pwa.js?v=722',
   '/assets/dashboard-native.js?v=7',
   '/assets/pwa-update.js?v=371',
   '/assets/caisse-skin.css?v=12',
@@ -495,7 +495,7 @@ var SHELL = [
   '/assets/caisse/menu-pills.css?v=2',
   '/assets/pos-mobile.css?v=20',
   '/assets/caisse-motion.js?v=9',
-  '/assets/caisse-pwa.js?v=748',
+  '/assets/caisse-pwa.js?v=749',
   '/assets/vendor/dexie.min.js?v=1',
   '/assets/offline-db.js?v=15',
   '/assets/platform-kernel.js?v=7',
@@ -640,7 +640,7 @@ var SHELL = [
   '/assets/restaurant-recipes.js?v=37',
   '/assets/menu-option-stock.js?v=4',
   '/assets/restaurant-units.js?v=2',
-  '/assets/employee-live.js?v=758',
+  '/assets/employee-live.js?v=759',
   '/assets/serveur/my-commission.js?v=1',
   '/assets/employee-planning.js?v=39',
   '/assets/employee-trade-shell.css?v=4',
@@ -666,7 +666,7 @@ var SHELL = [
   '/assets/menu-promos-dashboard.js?v=15',
   // Reprise du fichier d'articles de l'ancienne caisse (inventaire + carte).
   '/assets/catalog-import.js?v=64',
-  '/assets/past-sales.js?v=6',
+  '/assets/past-sales.js?v=7',
   // Scanner un menu · photo / PDF / lien → Kiwi AI → revue d'import.
   '/assets/ai-image-import.js?v=10',
   '/assets/menu-scan-reader.js?v=9',
@@ -1509,7 +1509,7 @@ var SUMS = {
   "assets/design-vexel-layout.js": "2120 24c79fafa0e5ffd3",
   "assets/kpi-picker.js": "4 3526aad59b84a6de",
   "assets/pages/dashboard-startup.js": "942 1e21b1cedfb01268",
-  "assets/pages/dashboard-loader.js": "280 6a8554863b9e5f66",
+  "assets/pages/dashboard-loader.js": "281 75e1d16848a8d266",
   "assets/hotel/model.js": "13 4d4e008b2fa8fd19",
   "assets/hotel/views.js": "19 6af451ee2d63076b",
   "assets/hotel/reception-shift.js": "4 53c8cbe7ff234935",
@@ -1635,7 +1635,7 @@ var SUMS = {
   "assets/prep-forecast.js": "2 3b22505619fca12c",
   "assets/merchant-health.js": "6 2309729ecdbb3eae",
   "assets/merchant-health.css": "5 9f00058a9dddf78f",
-  "assets/dashboard-pwa.js": "721 40c1afc938a68714",
+  "assets/dashboard-pwa.js": "722 cb62f071a556363c",
   "assets/dashboard-native.js": "7 1322aa28a04c5bfa",
   "assets/pwa-update.js": "371 a75e8c79479d1601",
   "assets/caisse-skin.css": "12 a6298238843f7298",
@@ -1643,7 +1643,7 @@ var SUMS = {
   "assets/caisse/menu-pills.css": "2 6fcbea938a34ec02",
   "assets/pos-mobile.css": "20 5052aa0cb5ea1863",
   "assets/caisse-motion.js": "9 bc4e39b2ec83412d",
-  "assets/caisse-pwa.js": "748 d309fc6cb8c5394e",
+  "assets/caisse-pwa.js": "749 511f768751dc5fc9",
   "assets/vendor/dexie.min.js": "1 2694f0f0758f6871",
   "assets/offline-db.js": "15 3455560cb7ec77b7",
   "assets/platform-kernel.js": "7 6cd6f61c374d9efd",
@@ -1762,7 +1762,7 @@ var SUMS = {
   "assets/restaurant-recipes.js": "37 7d7feba2e345aea6",
   "assets/menu-option-stock.js": "4 6501135912e67931",
   "assets/restaurant-units.js": "2 03a4739910a8c154",
-  "assets/employee-live.js": "758 9e27ad656cbb5d64",
+  "assets/employee-live.js": "759 d0563ca936f07185",
   "assets/serveur/my-commission.js": "1 d8e9cb7fea38589b",
   "assets/employee-planning.js": "39 e1b72ae2e8a598aa",
   "assets/employee-trade-shell.css": "4 6bd542196b531d17",
@@ -1787,7 +1787,7 @@ var SUMS = {
   "assets/restaurant-menu-workspace.js": "178 1235ff8cc4e2c8e7",
   "assets/menu-promos-dashboard.js": "15 f482c8ce7ed3633f",
   "assets/catalog-import.js": "64 37295c9afbaeba45",
-  "assets/past-sales.js": "6 185051dd2443a31d",
+  "assets/past-sales.js": "7 073144f03e197c2d",
   "assets/ai-image-import.js": "10 42b1dad2803d741c",
   "assets/menu-scan-reader.js": "9 f994e650eaba8d66",
   "assets/menu-scan.js": "22 d12fc5b0bbe6227e",
