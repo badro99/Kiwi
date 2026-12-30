@@ -24,7 +24,7 @@ const BASE = path.join(ROOT, 'tools/dynamic-i18n-baseline.json');
 // key has EN/AR); ct(key) reads the stock table (assets/stock/strings.js, FR/EN/AR, held by
 // stock-count-history-language-test); ozonLabel(fr) is the Ozon module's FR/EN/AR table; dlvT(key) is the
 // caisse delivery module's FR/EN/AR table (DLV_T, assets/caisse/delivery.js).
-const translated = /^(?:t|tr|courseTr|dt|mt|ui|translate|translateCore|i18n|L|text|formatMessage|employeePick|ozonLabel|kkt|kt|ct|dlvT|counterTr)$/; // counterTr : KiwiCaisseLang.tr (caisse/counter-flow.js) ; kkt, kt : KiwiKit.t par clé (caisse-kitchen.js, pos-boutique/me-menu.js) ; courseTr : KiwiCaisseLang.tr (caisse/courses.js)
+const translated = /^(?:t|tr|courseTr|dt|mt|ui|translate|translateCore|i18n|L|text|formatMessage|employeePick|ozonLabel|kkt|kt|ct|dlvT|counterTr|pt)$/; // pt(key, lang) : la table FR/EN/AR de assets/till-paid.js (supermarket-rules-test tient les trois langues) ; // counterTr : KiwiCaisseLang.tr (caisse/counter-flow.js) ; kkt, kt : KiwiKit.t par clé (caisse-kitchen.js, pos-boutique/me-menu.js) ; courseTr : KiwiCaisseLang.tr (caisse/courses.js)
 // An icon helper takes a Material Symbols name (« storefront », « lock »), never text a person reads.
 const iconCall = /^(?:icon|materialIcon|itSvg|logoHTML)$/; // logoHTML(platformId) draws a delivery platform's logo (assets/delivery.js)
 // Kiwi AI writes every word through w(key) (assets/kiwi-ai/ui/words*.mjs: French, English and Arabic side by side, one line per key).

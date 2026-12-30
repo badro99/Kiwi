@@ -32,7 +32,7 @@ const badge=vm.runInNewContext(card+';cardFlag', {stockOf:()=>-1,esc:String,wind
 assert.match(badge,/bq-card-flag out">−1 en stock</,'owner 23/11/2026: the card reads the signed total (−3 + 2)');
 assert.equal(ledger[0].ledgerStock,-3,'display never mutates ledger');
 const invRow=split.declaration(read('assets/pos-boutique/inventory.js'),'invRow');
-const row=vm.runInNewContext(invRow+';invRow',{catDB:()=>({getProduct:()=>({variants:ledger,stock:0,colors:[],sizes:['M'],category:null})}),artOf:()=>'',esc:String,fmtMAD:String,globalThis:{window:{KiwiCaisseLang:{tr:s=>s}}}})({id:'p',name:'Robe',priceMAD:100});
+const row=vm.runInNewContext(invRow+';invRow',{isMarket:()=>false,catDB:()=>({getProduct:()=>({variants:ledger,stock:0,colors:[],sizes:['M'],category:null})}),artOf:()=>'',esc:String,fmtMAD:String,globalThis:{window:{KiwiCaisseLang:{tr:s=>s}}}})({id:'p',name:'Robe',priceMAD:100});
 assert.match(row,/class="bqi-stock rupture">−1</,'owner 23/11/2026: the till inventory row reads the signed total');
 const source=read('assets/stock.js');
 for(const name of ['renderItemRow','renderItemCard']){
