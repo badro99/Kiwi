@@ -15,6 +15,9 @@
   'use strict';
   const root = document.documentElement, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion: reduce)');
   if (!root.hasAttribute('data-sky') || root.classList.contains('kiwi-native')) return; const trial = root.classList.contains('kiwi-local-demo');
+  /* Two rules of the shipped skin hang every descendant on the inline style of what holds it, so one movement of a page
+     restyles all of it: 25 ms a frame in a room of 240 tables, nothing without them. No drawing of the sky wears them. */
+  for (const s of document.styleSheets) if (/dashboard-shell-ultra|design-vexel-home/.test(s.href || '')) for (let R = s.cssRules, i = R.length; i--;) if (/\[style[^\]]*\]\s+[^\s,]/.test(R[i].selectorText || '')) s.deleteRule(i);
   const W = {
     fr: { t: 'Cette page n’est pas encore construite.', s: 'Vous êtes au bon endroit. C’est ici qu’elle ouvrira.', b: 'Retour à l’accueil', r: 'Revenir à {n}', order: 'Commande' },
     en: { t: 'This page is not built yet.', s: 'You are in the right place. This is where it will open.', b: 'Back to the home page', r: 'Back to {n}', order: 'Order' },

@@ -3740,12 +3740,12 @@
     "sha": "db6b4dcd021a5143"
   },
   "assets/sky/room.css": {
-    "v": "3",
-    "sha": "949c81744324cf84"
+    "v": "4",
+    "sha": "543694d9b821fd19"
   },
   "assets/sky/room.js": {
-    "v": "3",
-    "sha": "d7033e6987a60bea"
+    "v": "4",
+    "sha": "266e0d6e879a484f"
   },
   "assets/sky/rows.js": {
     "v": "6",
@@ -3776,8 +3776,8 @@
     "sha": "d81c2fa5e59fd9fc"
   },
   "assets/sky/trip.js": {
-    "v": "27",
-    "sha": "553bcefb5b078519"
+    "v": "28",
+    "sha": "499bdd4df6251a71"
   },
   "assets/smart-inventory.js": {
     "v": "2",
