@@ -19,9 +19,9 @@
  * pages pleines. Logique pure dans engine.js, rendu dans view.js, fiche dans
  * sheet.js, mots dans strings.js, style dans style.js. */
 import * as E from './engine.js?v=19';
-import { tr } from './strings.js?v=12';
-import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel, lineOf } from './view.js?v=21';
-import { openSheet, shrinkPhoto } from './sheet.js?v=36';
+import { tr } from './strings.js?v=13';
+import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel, lineOf } from './view.js?v=22';
+import { openSheet, shrinkPhoto } from './sheet.js?v=38';
 import { ensureStyle } from './style.js?v=8';
 
 const ZONE = 'Africa/Casablanca';
@@ -160,7 +160,9 @@ function keep(view) {
   const k = S.kept.get(keptKey(S.month));
   if (merchant() && (!k || k.wait)) return { cents: null, note: '' };
   if (k && k.cents != null) return { cents: k.cents, note: k.note };
-  return { cents: view.fixed ? view.fixed.afterFixedCents : view.leftCents, note: view.fixed ? 'keptNoGoods' : 'keptNeither' };
+  /* Des achats saisis en dépenses sont déjà retirés : dire « sans la marchandise » serait faux (30 déc. 2026). */
+  const bought = view.byCategory.some((c) => c.cents > 0 && E.GOODS_CATS.includes(c.category));
+  return { cents: view.fixed ? view.fixed.afterFixedCents : view.leftCents, note: view.fixed ? (bought ? 'keptBought' : 'keptNoGoods') : bought ? 'keptBoughtOnly' : 'keptNeither' };
 }
 
 /* La démo n'a pas de caisse : assets/sky/sample.js lui prête les ventes de son accueil, jour par jour. */
