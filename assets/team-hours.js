@@ -505,7 +505,7 @@ import { createShiftEditor } from './planning/shift-editor.js?v=8';
       format: 'csv', filename, periodStart: period.start, periodEnd: period.end,
       teamCount: members.length, rowCount: rows.length - 1, totalHours,
     })).then((result) => { if (result && result.ok === false) throw new Error('audit-not-recorded'); })
-      .catch(() => isCustomVenue() && Kiwi.toast(L.auditTitle, { type: 'warning', desc: L.auditDesc }));
+      .catch(() => Kiwi.toast(L.auditTitle, { type: 'warning', desc: L.auditDesc }));
   };
   /* ── CSV import: the export, read back ─────────────────────────────────────
    * The button used to answer « Glissez votre fichier · vérification
