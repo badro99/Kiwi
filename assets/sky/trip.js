@@ -25,7 +25,7 @@
   }, w = (k) => (W[root.lang] || W.fr)[k];
   /* what works on the home page itself and never leaves it */
   /* signing out always signs out */
-  const STAY = '.merchant-logout,a[href^="/auth/"],[data-sk],[data-m],.sk-back,.gr-pill,[data-action="date-range"],[data-action="open-date-picker"],[data-action="rev-compare"],[data-action="toggle-theme"],[data-ns-x],.kw-hamburger,[data-kw-tab="menu"],.dr-pop *,.dr-popover *,[data-date-picker] *,[data-hai-input]';
+  const STAY = '.merchant-logout,a[href^="/auth/"],[data-sk],[data-m],.sk-back,.gr-pill,[data-action="date-range"],[data-action="open-date-picker"],[data-action="rev-compare"],[data-action="toggle-theme"],[data-ns-x],[data-ns-more],.kw-hamburger,[data-kw-tab="menu"],.dr-pop *,.dr-popover *,[data-date-picker] *,[data-hai-input]';
   /* the menu too: on a phone it lives outside the page's frame */
   const PRESS = [':is(.app,.sidebar) :is(button,a,[role="button"],[data-action])', '.kw-tabbar button'].join();
   let bar = () => {}, down = '', asked = null, born = Infinity; document.addEventListener('kiwi:dashboard-owners-ready', () => { born = performance.now(); }, { once: true });
