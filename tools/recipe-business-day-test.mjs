@@ -78,4 +78,12 @@ ok('without the day-report module the rolling window still answers', () => {
   const R = recipes('2026-10-20T15:00:00Z', [sale('2026-10-19T15:00:00Z', 2), sale('2026-10-01T10:00:00Z', 9)], { withReport: false });
   assert.equal(sold(R), 2);
 });
+ok('one reading for many dishes counts as one by one does, and keeps nothing', () => {
+  const S = [sale('2026-10-19T12:00:00Z', 2), { ...sale('2026-10-19T13:00:00Z', 1), kind: 'refund' }, { id: 'n', ts: Date.parse('2026-10-19T14:00:00Z'), lines: [{ name: 'Plat', qty: 4 }, { itemId: 'soup', name: 'Plat', qty: 9 }] }], R = recipes('2026-10-20T15:00:00Z', S);
+  let asked = 0; S[Symbol.iterator] = function* () { asked += 1; for (let i = 0; i < 3; i++) yield this[i]; };
+  R.save('soup', { itemName: 'Soupe', portions: 2, ingredients: [{ stockId: 'tomato', name: 'Tomates', qty: 1, unit: 'kg' }] });
+  const all = () => ['dish', 'soup'].map((id) => { const m = R.metrics({ id, name: id === 'dish' ? 'Plat' : 'Soupe', price: 50 }, R.get(id), 'resto'); return [m.sold, m.theoreticalCost, R.theoreticalUsage('tomato', 'resto', 7)].join(); });
+  assert.deepEqual([...all()], ['5,10,9.5', '9,5,9.5']); asked = 0; assert.deepEqual([...R.reading(all)], ['5,10,9.5', '9,5,9.5']); assert.equal(asked, 1, 'the sales are read once');
+  S.push(sale('2026-10-19T15:00:00Z', 10)); S[Symbol.iterator] = Array.prototype[Symbol.iterator]; assert.equal(sold(R), 15, 'and a sale made since then counts');
+});
 console.log(`PASS recipe business-day window (${n} checks)`);

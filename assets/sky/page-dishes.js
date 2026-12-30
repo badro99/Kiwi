@@ -56,19 +56,22 @@
   const mine = () => L.now();
   /* Months of tickets are counted once per period and kept. They are counted again as soon as a price, a dish, a recipe or a cost changes,
      and after a minute for the sales, but then only while nothing is moving: reading a page must never make it stutter. */
-  const C = new Map(), idle = window.requestIdleCallback || ((f) => setTimeout(f, 200)); let asked = 0, touched = 0;
+  const shop = () => (window.KiwiSkyBooks ? window.KiwiSkyBooks.shop() : ''), C = new Map(), idle = window.requestIdleCallback || ((f) => setTimeout(f, 200)); let asked = 0, touched = 0;
   ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchmove'].forEach((t) => document.addEventListener(t, () => { touched = performance.now(); }, { passive: true, capture: true })); document.addEventListener('click', () => { touched = performance.now(); }, true);
-  const able = () => { const A = Flow() && Flow().isRestaurant && Flow().isRestaurant() && Flow().analysis; if (!A || !A.dishes || !Store()) return null; if (!bound) { bound = true; [Store(), window.KiwiCost, window.KiwiRestaurantRecipes].forEach((x) => x && x.subscribe && x.subscribe(() => C.clear())); } return A; };
+  const able = () => { const A = Flow() && Flow().isRestaurant && Flow().isRestaurant() && Flow().analysis; if (!A || !A.dishes || !Store()) return null; if (!bound) { bound = true; /* a recipe that changes changes a cost */ [Store(), window.KiwiCost].forEach((x) => x && x.subscribe && x.subscribe(() => C.clear())); } return A; };
   function count(A, n) {
-    const d = A.dishes(n), X = d.items.filter((x) => !x.item.archived && (!x.item.formulaOnly || x.qty)).map((x) => { const c = A.costOf(x.item), k = x.unitCost != null ? x.unitCost : c && c.mad > 0 ? +c.mad : null, p = +x.item.price || 0; return { ...x, id: String(x.item.id), p, c: k, l: k == null || !(p > 0) ? null : netOf(p) - k, off: x.item.avail === false }; });
-    const q = { ...d, X, at: performance.now(), lang: lang(), on: X.filter((x) => !x.item.formulaOnly), S: X.filter((x) => x.qty > 0), M: X.filter((x) => x.quadrant) }; C.set(n, q); return q;
+    const d = A.dishes(n), X = d.items.filter((x) => !x.item.archived && (!x.item.formulaOnly || x.qty)).map((x) => { const c = x.unitCost != null ? null : A.costOf(x.item), k = x.unitCost != null ? x.unitCost : c && c.mad > 0 ? +c.mad : null, p = +x.item.price || 0; return { ...x, id: String(x.item.id), p, c: k, l: k == null || !(p > 0) ? null : netOf(p) - k, off: x.item.avail === false }; });
+    const q = { ...d, X, at: performance.now(), lang: lang(), shop: shop(), on: X.filter((x) => !x.item.formulaOnly), S: X.filter((x) => x.qty > 0), M: X.filter((x) => x.quadrant) }; C.set(n, q); return q;
   }
-  const good = (q, ms) => q && q.lang === lang() && performance.now() - q.at < ms;
+  /* a count belongs to one shop: another one never sees it, and nothing is written from it there */
+  const good = (q, ms) => q && q.shop === shop() && q.lang === lang() && performance.now() - q.at < ms;
   /* the periods not yet asked for, one at a time, and the one on screen when it is a minute old */
   function ahead() { if (asked) return; asked = 1; setTimeout(() => idle(() => { asked = 0; const A = Q && able(); if (!A) return; if (performance.now() - touched < 2200) { ahead(); return; } const n = [days, ...SPAN].find((k) => !good(C.get(k), k === days ? 6e4 : 3e5)); if (!n) return; count(A, n); if (n === days) mine(); ahead(); }), 900); }
   function read() { const A = able(); if (!A) return null; Q = good(C.get(days), 3e5) ? C.get(days) : count(A, days); ahead(); return Q; }
   /* the finger is on its name: the count is ready before the page opens */
-  document.addEventListener('pointerover', (e) => { if (Q || !owner() || !e.target.closest || !e.target.closest('[data-nav="finance"]')) return; const A = able(); if (A && !good(C.get(days), 3e5)) count(A, days); }, { passive: true });
+  document.addEventListener('pointerover', (e) => { if (Q || !owner() || !e.target.closest || !e.target.closest('[data-nav="finance"],[data-nav="menu"]')) return; const A = able(); if (A && !good(C.get(days), 3e5)) count(A, days); }, { passive: true });
+  /* and before that, once the home page has long settled and nobody touches anything: the menu says these figures too */
+  const early = (n) => setTimeout(() => idle(() => { if (C.size || !owner() || n > 20) return; if (performance.now() - touched < 2200) { early(n + 1); return; } const A = able(); if (A) count(A, 30); }), 4000); early(0);
   const find = (id) => (Q && Q.X.find((x) => x.id === id)) || null, photo = (x) => x.item.photo || ((window.KiwiSkyPages.rapport || {}).photo || (() => ''))(x.name) || '';
   const face = (x) => { const u = photo(x); return u ? `<img src="${esc(u)}" alt="" loading="lazy" decoding="async">` : `<u>${esc([...x.name][0] || '')}</u>`; };
 
@@ -176,30 +179,31 @@
 
   /* ── presses ── */
   const act = (h, id) => { const f = window.Kiwi && window.Kiwi.handlers[h]; if (f) f(null, id); };
-  /* rows that change places glide to the new one; those that were not there come in */
-  function resort(host, change) {
-    const box = $('.ds-l', host), T0 = new Map($$('.ds-r', box).map((r) => [r.dataset.key, r.getBoundingClientRect().top])); change(); if (calm.matches) return; const b2 = $('.ds-l', host); if (!b2) return;
-    $$('.ds-r', b2).forEach((r) => { const t = T0.get(r.dataset.key), dy = t == null ? 0 : t - r.getBoundingClientRect().top; if (t == null) r.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' }); else if (Math.abs(dy) > 1) r.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.22,1,.3,1)' }); });
-  }
   /* the hand presses, the figure follows: nothing is drawn again */
   function follow(id) {
     const x = find(id); if (!x) return; const J = judge(x), same = J.p === x.p; $$(`[data-try="${CSS.escape(id)}"]`).forEach((h) => { $('[data-tp]', h).textContent = cents(J.p); const j = $('[data-tj]', h); j.textContent = J.T.join(' '); j.className = J.c; const s = $('[data-ts]', h), b = $('[data-tb]', h); s.hidden = same; $('span', s).textContent = w('save', { p: at(dh(J.p)) }); if (b) b.hidden = !same; $('[data-ds="less"]', h).disabled = J.p <= 1; });
   }
-  let pop = null;
+  let pop = null, guest = false;
+  const forget = () => { C.clear(); Q = moved = null; trial.clear(); kept.clear(); open.clear(); if (pop) pop.close(); }; window.addEventListener('kiwi:venuechange', forget);
   function show(b, id, to) {
     const x = find(id); if (!x) return; if (to) trial.set(id, to); const html = () => `<header data-r>${face(find(id))}<div><h2>${esc(x.name)}</h2><p>${esc([sold(x), w('d' + days)].join(S.CM))}</p></div></header><div class="ds-in${to ? ' now' : ''}" data-r>${inside(find(id))}</div>`;
-    pop = window.KiwiSkyPop.open({ from: b, w: 900, cls: 'ds-pop', label: x.name, tall: true, html: html(), closed() { trial.delete(id); kept.delete(id); pop = null; } }); if (pop) pop.again = () => { const n = document.createElement('div'); n.innerHTML = inside(find(id)); S.morph($('.ds-in', pop.el), n); };
+    pop = window.KiwiSkyPop.open({ from: b, w: 900, cls: 'ds-pop', label: x.name, tall: true, html: html(), closed() { trial.delete(id); kept.delete(id); pop = null; if (guest) guest = false, Q = null; } }); if (pop) pop.again = () => { const n = document.createElement('div'); n.innerHTML = inside(find(id)); S.morph($('.ds-in', pop.el), n); };
   }
-  const price = (id, p) => { const x = find(id), o = x.p; Store().updateItem(id, { price: p }); trial.delete(id); return o; }, after = () => { mine(); if (pop && pop.again) pop.again(); };
+  const price = (id, p) => { const x = find(id), o = x.p; Store().updateItem(id, { price: p }); trial.delete(id); return o; }, after = () => { if (guest) { const A = able(); if (A) Q = count(A, days); } mine(); if (pop && pop.again) pop.again(); };
   /* another place on the menu changes no figure: nothing is counted again */
   const place = (ids) => { const K = [...C]; Store().orderItems(ids); K.forEach(([n, q]) => C.set(n, q)); };
+  /* « Menu » says some of these figures too: the same count, and the same window on a dish, for the owner alone */
+  document.addEventListener('kiwi:menu-figures', (e) => {
+    const A = owner() && able(); if (!A) return; const n = 30, q = good(C.get(n), 3e5) ? C.get(n) : count(A, n);
+    e.detail.take({ q, at, num, unit, mad, dh, pc, few: (v) => nf(v, 0, v < 1 ? 2 : 1), net: netOf, taxed, face, bar, show(b, id) { if (!find(id) || !guest) { days = n; Q = q; guest = true; } show(b, id); if (!pop) { guest = false; Q = null; } } });
+  });
   const leave = (then) => { if (pop) { const p = pop; p.close(then); } else then(); };
   document.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('[data-ds]'); if (!b || !owner() || !(b.closest('.ds-pop') || b.closest('.sk-own[data-own="finance"]'))) return; const k = b.dataset.ds, id = b.dataset.id, x = id && find(id), host = b.closest('.sk-own');
+    const b = e.target.closest && e.target.closest('[data-ds]'); if (!b || !owner() || !(b.closest('.ds-pop') || b.closest('.sk-own[data-own="finance"]'))) return; if (Q && Q.shop !== shop()) { forget(); mine(); return; } const k = b.dataset.ds, id = b.dataset.id, x = id && find(id), host = b.closest('.sk-own');
     if (k === 'span') { const n = +b.dataset.span; if (n !== days) { days = n; mine(); } }
-    else if (k === 'by') { if (by !== b.dataset.by) resort(host, () => { by = b.dataset.by; mine(); }); }
-    else if (k === 'rest') resort(host, () => { all = true; mine(); });
-    else if (k === 'row') { const r = b.parentElement; S.unfold(r, () => { if (open.delete(id)) { trial.delete(id); kept.delete(id); } else open.add(id); mine(); }); if (open.has(id)) { const sc = r.closest('.sk-in'), low = r.getBoundingClientRect().bottom + (innerWidth <= 860 ? 120 : 28) - innerHeight, up = b.getBoundingClientRect().top - sc.getBoundingClientRect().top - 90; if (low > 0) sc.scrollBy({ top: Math.min(low, Math.max(0, up)), behavior: calm.matches ? 'auto' : 'smooth' }); } }
+    else if (k === 'by') { if (by !== b.dataset.by) S.glide(host, '.ds-r', () => { by = b.dataset.by; mine(); }); }
+    else if (k === 'rest') S.glide(host, '.ds-r', () => { all = true; mine(); });
+    else if (k === 'row') { const r = b.parentElement; S.unfold(r, () => { if (open.delete(id)) { trial.delete(id); kept.delete(id); } else open.add(id); mine(); }); if (open.has(id)) S.within(r); }
     else if (k === 'deep') S.unfold(b.closest('.ds-g'), () => { deep = !deep; mine(); });
     else if (k === 'dish' && x) show(b, id, +b.dataset.toPrice || 0);
     else if ((k === 'less' || k === 'plus') && x) { const p = trial.has(id) ? trial.get(id) : x.p; trial.set(id, Math.max(1, k === 'plus' ? Math.floor(p) + 1 : Math.ceil(p) - 1)); follow(id); }

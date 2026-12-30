@@ -162,7 +162,23 @@
     };
   }
   function preps(id) { return all(id).filter((r) => r.kind === 'prep'); }
-  function inventory(id) {
+  /* UNE LECTURE. Chiffrer un plat demande le stock et les ventes de la semaine de TOUTES les fiches,
+   * et le demandait à chaque ingrédient : 100 plats de 8 ingrédients relisaient les ventes 80 000 fois.
+   * Le temps d'une lecture (`reading(f)`, synchrone, qui n'écrit rien), chacun n'est lu qu'une fois ;
+   * rien n'est gardé après elle. */
+  let held = null;
+  function reading(f) {
+    if (held) return f();
+    held = new Map();
+    try { return f(); } finally { held = null; }
+  }
+  function once(key, f) {
+    if (!held) return f();
+    if (!held.has(key)) held.set(key, f());
+    return held.get(key);
+  }
+  function inventory(id) { return once('stock:' + venue(id), () => stockRows(id)); }
+  function stockRows(id) {
     try {
       const bridge = window.KiwiRestaurantStock;
       const rows = bridge?.rows ? bridge.rows(venue(id)) : (typeof bridge?.items === 'function' ? bridge.items(venue(id)) : (Array.isArray(bridge?.items) ? bridge.items : null));
@@ -280,29 +296,33 @@
     } catch (_) {}
     return Date.now() - n * 864e5;
   }
-  function salesFor(itemId, itemName, id, days) {
-    const since = windowStart(id, days);
-    let qty = 0;
+  /* Ce qui est parti, par article et, pour une ligne sans identifiant, par nom. */
+  function soldLines(id, days) {
+    const since = windowStart(id, days), byId = new Map(), byName = new Map();
     try {
       const seen = new Set();
       const sales = window.KiwiSales?.list?.(venue(id)) || [];
       const refunds = window.KiwiRefunds?.list?.(venue(id)) || [];
+      const back = new Set(refunds);
       [...sales, ...refunds].forEach((sale) => {
         if ((+sale.ts || 0) < since || sale.voided || sale.void_ts || sale.voidTs) return;
-        const refund = refunds.includes(sale) || sale.kind === 'refund' || sale.channel === 'refund' || Number(sale.amountCents ?? sale.amount) < 0;
+        const refund = back.has(sale) || sale.kind === 'refund' || sale.channel === 'refund' || Number(sale.amountCents ?? sale.amount) < 0;
         const key = String(sale.saleId || sale.id || sale.cursor || '');
         if (key && seen.has((refund ? 'r:' : 's:') + key)) return;
         if (key) seen.add((refund ? 'r:' : 's:') + key);
         (sale.lines || []).forEach((line) => {
-          const lineId = line.itemId || line.id;
-          if ((lineId && String(lineId) === String(itemId)) || (!lineId && norm(line.name) === norm(itemName))) {
-            const n = Number(line.qty);
-            if (Number.isFinite(n)) qty += refund ? -Math.abs(n) : n;
-          }
+          const lineId = line.itemId || line.id, n = Number(line.qty);
+          if (!Number.isFinite(n)) return;
+          const into = lineId ? byId : byName, k = lineId ? String(lineId) : norm(line.name);
+          into.set(k, (into.get(k) || 0) + (refund ? -Math.abs(n) : n));
         });
       });
     } catch (_) {}
-    return Math.max(0, qty);
+    return { byId, byName };
+  }
+  function salesFor(itemId, itemName, id, days) {
+    const L = once('sold:' + venue(id) + ':' + days, () => soldLines(id, days));
+    return Math.max(0, (L.byId.get(String(itemId)) || 0) + (L.byName.get(norm(itemName)) || 0));
   }
   // The list needs cost and status only. Keep full metrics for the editor and ingredient rows.
   function panelMetrics(item, recipe, id) {
@@ -311,7 +331,8 @@
     }
     return metrics(item, recipe, id);
   }
-  function metrics(item, recipe, id) {
+  function metrics(item, recipe, id) { return reading(() => costing(item, recipe, id)); }
+  function costing(item, recipe, id) {
     const r = normalizeRecipe(recipe, item?.id) || { portions: 1, ingredients: [] };
     const infos = r.ingredients.map((line) => ({ line, ...ingredientInfo(line, id) }));
     const known = infos.filter((x) => x.lineCost != null);
@@ -685,7 +706,8 @@
       out[stockId] = (out[stockId] || 0) + factor * converted;
     });
   }
-  function theoreticalUsageMap(id, days, sourceRows) {
+  function theoreticalUsageMap(id, days, sourceRows) { return reading(() => usageMap(id, days, sourceRows)); }
+  function usageMap(id, days, sourceRows) {
     const vid = venue(id);
     const rows = Array.isArray(sourceRows) ? sourceRows : inventory(vid);
     const out = Object.create(null);
@@ -699,7 +721,7 @@
   }
   function theoreticalUsage(stockId, id, days) {
     if (!stockId) return 0;
-    return theoreticalUsageMap(id, days)[String(stockId)] || 0;
+    return once('usage:' + venue(id) + ':' + days, () => theoreticalUsageMap(id, days))[String(stockId)] || 0;
   }
   /* Ce qu'UNE portion d'une fiche sort de chaque article, en unité de stock,
    * préparations dépliées : l'effet d'une hausse de prix sur le plat. */
@@ -711,7 +733,7 @@
   }
 
   window.KiwiRestaurantRecipes = {
-    all, get, panelBook, preps, newPrepId, save, tooLong, remove, inventory, stockFor, usesStock, ingredientInfo, metrics, panelMetrics, nutrition: nutritionResult,
+    all, get, panelBook, preps, newPrepId, save, tooLong, remove, inventory, stockFor, usesStock, ingredientInfo, metrics, panelMetrics, reading, nutrition: nutritionResult,
     recompute, recomputeForStock, recomputeAll, theoreticalUsage, theoreticalUsageMap, heal, diagnose, usagePerPortion, convert: convertFor,
     subscribe: (fn) => store.subscribe(fn), _store: store,
   };

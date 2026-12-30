@@ -163,5 +163,12 @@
     if (now && !was) now.animate([{ clipPath: 'inset(0 -20px 100% -20px)', opacity: .2 }, { clipPath: 'inset(0 -20px 0 -20px)', opacity: 1 }], o);
     if (was && !now) { Object.assign(ghost.style, { position: 'absolute', insetInline: 0, top: at + 'px' }); ghost.inert = true; ghost.dataset.key = ''; row.append(ghost); ghost.animate([{ clipPath: 'inset(0 -20px 0 -20px)', opacity: 1 }, { clipPath: 'inset(0 -20px 100% -20px)', opacity: 0 }], o).finished.finally(() => ghost.remove()); }
   }
-  window.KiwiSkyDrawing = { unfold, esc, ic, nil: () => w('nil'), morph, get CM() { return cm(); }, say, comma, plain, money, SP, AL, mount, draw, enter, busy, kinds: (o) => Object.assign(D, o), D };
+  /* lines that change places glide to the new one; those that were not there come in */
+  function glide(host, sel, change) {
+    const T0 = new Map($$(sel, host).map((r) => [r.dataset.key, r.getBoundingClientRect().top])); change(); if (calm.matches) return;
+    $$(sel, host).forEach((r) => { const t = T0.get(r.dataset.key), dy = t == null ? 0 : t - r.getBoundingClientRect().top; if (t == null) r.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' }); else if (Math.abs(dy) > 1) r.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.22,1,.3,1)' }); });
+  }
+  /* what a line has just opened is brought into sight, and the line that was pressed never leaves it */
+  function within(r) { const sc = r.closest('.sk-in'), low = r.getBoundingClientRect().bottom + (innerWidth <= 860 ? 120 : 28) - innerHeight, up = r.getBoundingClientRect().top - sc.getBoundingClientRect().top - 90; if (low > 0) sc.scrollBy({ top: Math.min(low, Math.max(0, up)), behavior: calm.matches ? 'auto' : 'smooth' }); }
+  window.KiwiSkyDrawing = { unfold, glide, within, esc, ic, nil: () => w('nil'), morph, get CM() { return cm(); }, say, comma, plain, money, SP, AL, mount, draw, enter, busy, kinds: (o) => Object.assign(D, o), D };
 })();

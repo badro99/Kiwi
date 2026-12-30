@@ -10,5 +10,6 @@
     ar: { 'خصّص هذا المخطط': 'استعمل هذا المخطط', 'Kiwi Wallet': 'تحويل بنكي', 'Kiwi Wallet QR': 'تحويل بنكي', 'QR / Wallet': 'تحويل بنكي', 'QR / محفظة': 'تحويل بنكي', 'محفظة': 'تحويل بنكي', 'المحفظة الإلكترونية': 'تحويل بنكي', 'تكلفة المواد النظرية': 'تكلفة المواد حسب وصفاتكم', 'تكلفة المواد الفعلية': 'تكلفة المواد حسب الجرد', 'التكلفة الأساسية': 'المواد واليد العاملة', 'على التكلفة النظرية': 'حسب وصفاتكم', 'وضع علامة 86': 'إخفاء الأطباق', 'تنبيهات 86': 'الأصناف النافدة', 'لا توجد تنبيهات 86.': 'لا شيء نافد.', '86 · غير متاح': 'نافد', 'نسبة النجاح': 'المدفوعات الناجحة' }
   };
   const M = {}; Object.keys(W).forEach((l) => { M[l] = new Map(Object.entries(W[l])); });
-  window.KiwiSkyWords = (t) => (M[root.lang] || M.fr).get(t) || t;
+  /* the sample shop brings the names of its own goods in the three languages (sample-recipes.js, demo only) */
+  window.KiwiSkyWords = Object.assign((t) => (M[root.lang] || M.fr).get(t) || t, { more: (o) => Object.keys(o).forEach((l) => Object.entries(o[l]).forEach(([k, v]) => M[l].set(k, v))) });
 })();

@@ -162,7 +162,7 @@
   let cur = null, lim = 60, obs = null, due = 0, hold = false; const R = new Map();
   const shell = () => { const c = $('#kw-main > .container'); return c && $$(':scope > :is(' + SHELL + ')', c).find((e) => getComputedStyle(e).display !== 'none' && e.childElementCount) || null; };
   function read() {
-    const e = shell(); if (!e) return null; R.clear(); const part = (k, f) => { key = k; refs = []; R.set(k, refs); return f(); }, h = $('.genpage-head', e), M = { nav: cur.nav, el: e, title: one('h1', h || e), facts: h ? $$('p .seg', h).map(T) : [], acts: [], bar: [], hero: null, L: [] };
+    const e = shell(); if (!e) return null; /* its icons are filled in a moment after it is written: read before that, a round button would be a word for a few frames and push its row */ if (window.KiwiIcon && $('i[data-icon],[data-lucide]', e)) window.KiwiIcon.render(e); R.clear(); const part = (k, f) => { key = k; refs = []; R.set(k, refs); return f(); }, h = $('.genpage-head', e), M = { nav: cur.nav, el: e, title: one('h1', h || e), facts: h ? $$('p .seg', h).map(T) : [], acts: [], bar: [], hero: null, L: [] };
     /* a hotel whose rooms were just added says « 5 chambres, 0 chambres »: the first one is the one that was counted again */ if (M.facts.length > 1 && M.nav === 'chambres' && /^\d/.test(M.facts[0])) M.facts = M.facts.slice(0, 1);
     if (h && !M.facts.length) { const p = $('p', h); if (p) M.facts = T(p).split(' · ').filter(Boolean); }
     if (h) M.acts = part('a', () => $$('.kpg-actions :is(button,a[href])', h).filter((b) => b.dataset.action !== 'page-more' && !b.hidden).map((b) => ({ ...act(b), fold: b.closest('.kpg-more-items') ? 1 : 0 }))).sort((x, y) => y.fold - x.fold);

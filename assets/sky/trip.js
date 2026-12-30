@@ -169,6 +169,6 @@
     let solid = null; bar = () => { if (!root.hasAttribute('data-sky')) return; const s = !here && scrollY > innerHeight * .05 && homeTop() < 96; if (s !== solid) { solid = s; root.toggleAttribute('data-sk-solid', s); } window.KiwiSky.run(here ? true : homeTop() > -40 || innerWidth > 900); }; addEventListener('scroll', () => { if (!bar.q) { bar.q = true; requestAnimationFrame(() => { bar.q = false; bar(); }); } }, { passive: true }); bar();
   }
   /* another shop: the way is always its own home page, as in venues.js (a café's menu never opens in a spa) */
-  if (window.KiwiVenue && window.KiwiVenue.subscribe) window.KiwiVenue.subscribe(() => { if (here && root.hasAttribute('data-sky')) back(); });
+  if (window.KiwiVenue && window.KiwiVenue.subscribe) window.KiwiVenue.subscribe(() => { if (here && root.hasAttribute('data-sky')) back(); /* and whoever keeps something of a shop learns that it is another one */ window.dispatchEvent(new CustomEvent('kiwi:venuechange')); });
   if (window.KiwiSkyHome && window.KiwiSkyHome.up) wire(); else addEventListener('kiwi:sky-up', wire, { once: true });
 })();

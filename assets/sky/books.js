@@ -28,5 +28,5 @@
     if (!real() && !(window.KiwiVenue.isCustom && window.KiwiVenue.isCustom())) return window.KiwiHomeChannels.rows(a, z);
     let L = []; try { L = window.KiwiSales.list(venue()) || []; } catch (_) {} return L.filter((r) => r && +r.ts >= a && +r.ts < z && +r.amount > 0 && r.kind !== 'refund');
   }
-  window.KiwiSkyBooks = { ask, peek, tickets, real, venue, later };
+  window.KiwiSkyBooks = { ask, peek, tickets, real, venue, later, /* whose figures these are: whoever keeps a count keeps this beside it */ shop: () => `${venue()}|${slug()}` };
 })();

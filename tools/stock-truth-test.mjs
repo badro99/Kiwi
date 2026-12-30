@@ -77,6 +77,7 @@ vm.runInContext([
   "const number = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : 0; };",
   "const venue = (id) => id || 'v1';",
   grab(RECIPES, 'function windowStart('),   /* wave 12: the sales window is the business days, rolling without the day report */
+  'const once = (key, f) => f();', RECIPES.slice(RECIPES.indexOf('function soldLines('), RECIPES.indexOf('function salesFor(')),   /* what one reading keeps is held by recipe-business-day-test */
   grab(RECIPES, 'function salesFor('),
   'this.salesFor = salesFor;',
 ].join('\n'), ctx);
