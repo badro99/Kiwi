@@ -51,7 +51,8 @@
   const RENT = { rent: 55000, utilities: 19500, telecom: 900, insurance: 3200, accounting: 3500, financing: 24000, software: 399, maintenance: 2500, marketing: 4000 };
   function charges() {
     const doc = store().get('charges', SHOP) || {}, from = iso(plus(today(), -400)).slice(0, 7), when = Date.now(); if ((doc.lines || []).some((l) => !mine(l))) return;
-    store().set('charges', SHOP, { v: 1, packaging: { channels: {}, items: {} }, ...doc, lines: Object.keys(RENT).map((cat) => ({ id: 'smp-' + cat, label: '', cat, freq: 'month', versions: [{ from, amount: RENT[cat] }], until: null, updatedAt: when })), social: { rate: 21.09 }, commissions: { methods: { card: 1.5, wallet: 1 }, channels: { glovo: 25 }, fees: {} }, updatedAt: when });
+    const own = (k, d) => (Object.keys((doc[k] || {}).channels || {}).length ? doc[k] : d); /* a rate changed here stays changed */
+    store().set('charges', SHOP, { v: 1, ...doc, packaging: own('packaging', { channels: { takeaway: 1.5, glovo: 3 }, items: {} }), lines: Object.keys(RENT).map((cat) => ({ id: 'smp-' + cat, label: '', cat, freq: 'month', versions: [{ from, amount: RENT[cat] }], until: null, updatedAt: when })), social: { rate: 21.09 }, commissions: own('commissions', { methods: { card: 1.5, wallet: 1 }, channels: { glovo: 25 }, fees: {} }), updatedAt: when });
   }
   function hours() { const H = W.KiwiHours; if (!H || H.isConfigured(SHOP)) return; const w = H.blank(); Object.keys(w.week).forEach((d) => { w.week[d] = { open: true, periods: [{ from: '07:00', to: '01:00' }] }; }); H.set(w, SHOP); }
 

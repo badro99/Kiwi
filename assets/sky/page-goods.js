@@ -49,8 +49,9 @@
 
   /* the list of a section is the page: its search joins the tools above, its name is already the lit choice */
   /* the home page sends to one of its tabs: « Fournisseurs et historique » */
-  L.page('stock', { ask(x) { const f = window.Kiwi.handlers['stock-tab']; if (f && typeof x === 'string' && /^(overview|items|suppliers|orders|forecast)$/.test(x)) { f({ dataset: { tab: x } }); L.now(); } } });
-  L.page('menu', { bar: true, compose(M, a) {
+  const within = (h, x) => { const f = window.Kiwi.handlers[h]; if (f) { f({ dataset: { tab: x, subview: x } }); L.now(); } };
+  L.page('stock', { ask(x) { if (/^(waste|counts)$/.test(x)) { within('stock-tab', 'items'); within('stock-subview', x); return; } const f = window.Kiwi.handlers['stock-tab']; if (f && typeof x === 'string' && /^(overview|items|suppliers|orders|forecast)$/.test(x)) { f({ dataset: { tab: x } }); L.now(); } } });
+  L.page('menu', { bar: true, /* the shelf that was asked for from another page */ ask(x) { if (/^(menu|recipes|stations|promos|alerts)$/.test(x)) within('rmw-tab', x); }, compose(M, a) {
     const O = [], c = M.L.find((b) => b.k === 'card' && b.L.some((x) => x.k === 'dishes')); if (!c) { /* nothing to arrange yet: the only thing to do is the first section */ const none = M.L.length === 1 && M.L[0].k === 'empty', B = M.bar.filter((b) => !b.tabs && a.D[b.k] && !(none && b.k === 'acts' && b.L.every((x) => x.only))); if (B.length) O.push(['bar', 'div', 'lv-tools lv-main', B.map((b) => a.D[b.k](b)).join('')]); if (M.hero) O.push(a.hero(M.hero)); M.L.forEach((b) => { const P = b.k === 'pair' ? b.L.flat() : [b]; if (P.length && P.every((x) => x.k === 'promo')) O.push(['promos', 'section', 'rs-sec', a.D.promos({ L: P })]); else O.push(a.sec(b)); }); return O; }
     c.t = c.a = ''; const f = c.tools.concat(c.L.filter((x) => x.k === 'tools').flatMap((x) => x.L)).filter((x) => x.k === 'find'); c.tools = []; c.L = c.L.filter((x) => x.k !== 'tools'); const bar = [...M.bar.filter((b) => !b.tabs && a.D[b.k]), ...f]; if (bar.length) O.push(['bar', 'div', 'lv-tools lv-main', bar.map((b) => a.D[b.k](b)).join('')]);
     M.L.forEach((b) => { if (b === c) b.L.forEach((x, i) => O.push(a.sec({ ...x, id: 'd' + (x.t || i) }))); else O.push(a.sec(b)); }); return O;

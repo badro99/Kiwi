@@ -108,7 +108,7 @@
   const size = (v) => { const n = v.replace(/[\s\u00a0.,]/g, '').length + (v.match(/[\s\u00a0.,]/g) || []).length * .35; return n > 9 ? ' s3' : n > 7.4 ? ' s2' : n > 5.6 ? ' s1' : ''; };
   /* the first figure is the page's own; the others stand beside it, or below when something is drawn there */
   function hero(f, side = '', o = {}) {
-    const x = f.L[0], R = f.L.slice(1), v = plain(x.v), big = `<p class="rp-date">${say(o.date || x.l)}</p><p class="rp-big${size(v)}">${/^[·.…\-–—\s]*$/.test(v) ? `<b class="nil">${w('nil')}</b>` : `<b data-roll="${esc(v)}"></b><i>${say(x.u || '')}</i>`}</p><p class="rp-vs ${x.c === 'bad' ? 'dn' : ''}">${say(x.d) || '&nbsp;'}</p>`, rest = R.length ? `<div class="rp-figs lv-figs">${R.map(figure).join('')}</div>` : '';
+    const x = f.L[0], R = f.L.slice(1), v = plain(x.v), big = `<p class="rp-date">${say(o.date || x.l)}</p><p class="rp-big${size(v)}">${/^[·.…\-–—\s]*$/.test(v) ? `<b class="nil">${w('nil')}</b>` : `<b data-roll="${esc(v)}"></b><i>${say(x.u || '')}</i>`}</p><p class="rp-vs ${x.c === 'bad' ? 'dn' : ''}">${say(x.d) || '&nbsp;'}</p>`, rest = R.length ? `<div class="rp-figs lv-figs${R.length === 4 ? ' q4' : ''}">${R.map(figure).join('')}</div>` : '';
     return ['hero', 'div', `lv-hero${side ? ' with' : ''}`, `<div class="rp-hero"><${x.i ? `button type="button" data-i="${x.i}"` : 'div'} class="lv-one">${big}</${x.i ? 'button' : 'div'}>${side ? `<div class="lv-side">${side}</div>` : rest ? `<div class="lv-side f">${rest}</div>` : ''}</div>${side ? rest : ''}`];
   }
 

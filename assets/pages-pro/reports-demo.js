@@ -622,6 +622,13 @@
      livraison, la commission Glovo et la carte. */
   const DEMO_CHARGES = { commissions: { methods: { card: 1.5 }, channels: { glovo: 25 } },
     packaging: { channels: { emporter: 1.5, glovo: 3, storefront: 12, whatsapp: 12 } } };
+  /* La boutique ouverte a ses propres réglages : ce sont eux qui comptent, comme dans Marge réelle.
+     La caisse écrit `takeaway` ce que ces rapports appellent `emporter`. */
+  const chargesOf = () => {
+    const d = window.KiwiCharges?.doc?.(), P = (d && d.packaging) || {}, C = P.channels || {};
+    if (!d || !d.commissions || !Object.keys(d.commissions.channels || {}).length) return DEMO_CHARGES;
+    return Object.assign({}, d, { packaging: Object.assign({}, P, { channels: Object.assign({}, C.takeaway == null ? {} : { emporter: C.takeaway }, C) }) });
+  };
   function build(st, now) {
     const p = period(st, now);
     const anchor = SITES.find((s) => s.merchant === st.anchor) || SITES[0];
@@ -686,7 +693,7 @@
         }
       }
       const share = cur.vat.ttc > 0 ? cur.vat.ht / cur.vat.ttc : 1;
-      const steps = E ? E.steps(E.normalize(DEMO_CHARGES), { L, netOf: (v) => v * share }) : null;
+      const steps = E ? E.steps(E.normalize(chargesOf()), { L, netOf: (v) => v * share }) : null;
       data = { steps, prevSteps: null, perSite: [], headline: Words.marginSentence(steps, true) };
     } else if (st.report === 'products' || st.report === 'categories') {
       const key = st.report === 'products' ? 'name' : 'category';
@@ -780,6 +787,6 @@
 
   /* Les tickets de l'accueil d'abord (reports-demo-tickets.js) : un rapport de la démo additionne les mêmes ventes que
      le reste du tableau de bord. Le générateur d'ici ne sert que là où ces tickets n'existent pas. */
-  const answer = (st, now) => (window.KiwiReportTickets && window.KiwiReportTickets(st, now, { Words, period, rnd, SITES, CHARGES: DEMO_CHARGES })) || build(st, now);
+  const answer = (st, now) => (window.KiwiReportTickets && window.KiwiReportTickets(st, now, { Words, period, rnd, SITES, CHARGES: chargesOf() })) || build(st, now);
   window.KiwiReportDemo = { SITES: SITES.map((s) => ({ merchant: s.merchant, name: s.name })), build: answer, csv };
 })();

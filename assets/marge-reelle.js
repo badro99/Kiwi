@@ -220,7 +220,7 @@
       try { st = stepsOf(subLedger(L, list)); } catch (_) { st = null; }
       const ht = st ? r2(st.salesHT) : 0;
       const m = st && st.margin != null ? r2(st.margin) : null;
-      return { key, n: list.length, salesHT: ht, contribution: m, pct: m == null || !(ht > 0) ? null : r4((m / ht) * 100), tooFew: !!(st && st.tooFew) };
+      return { key, n: list.length, salesTTC: st ? r2(st.salesTTC) : 0, salesHT: ht, contribution: m, pct: m == null || !(ht > 0) ? null : r4((m / ht) * 100), tooFew: !!(st && st.tooFew) };
     });
   }
 
@@ -792,7 +792,7 @@
   }
 
   function render() {
-    style();
+    style(); State.read = null;
     const a = model.access({ role: role(), real: real() || !!sample });
     if (a === 'owner-only') { try { window.Kiwi.toast(t('ownerOnly'), { type: 'info' }); } catch (_) {} return null; }
     if (!State.range) {
@@ -800,7 +800,7 @@
       try { r = window.KiwiDateRange.getDateRange(); } catch (_) { r = ''; }
       State.range = PERIODS.indexOf(r) >= 0 || r === 'personnalise' ? r : 'septJours';
     }
-    const d = a === 'real' ? collect(State.range) : null;
+    const d = State.read = a === 'real' ? collect(State.range) : null;
     const page = window.Kiwi.appPage('marge', { title: t('title'), subtitle: facts(d), body: html(a, d) });
     if (page && page.el) bind(page.el);
     return page;
@@ -844,5 +844,5 @@
   window.addEventListener('kiwi:langchange', () => { if (onPage()) render(); });
 
   window.Kiwi.handlers['nav-marge'] = show;
-  Object.assign(root.KiwiMarge, { show, render, html, collect });
+  Object.assign(root.KiwiMarge, { show, render, html, collect, read: () => (State.read ? { d: State.read, range: State.range } : null) });
 })(typeof window !== 'undefined' ? window : globalThis);
