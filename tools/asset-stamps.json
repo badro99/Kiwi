@@ -420,8 +420,8 @@
     "sha": "9a026843c2f56b01"
   },
   "assets/caisse-pwa.js": {
-    "v": "750",
-    "sha": "564b919a2cbfae0c"
+    "v": "751",
+    "sha": "3167d108ce87d137"
   },
   "assets/caisse-refresh.js": {
     "v": "18",
@@ -804,8 +804,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "723",
-    "sha": "a3e6bf693cd80c97"
+    "v": "724",
+    "sha": "e0c3d31f225e98cf"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -1020,8 +1020,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "760",
-    "sha": "3054cac71e16bf69"
+    "v": "761",
+    "sha": "684c87fe6c91dfb5"
   },
   "assets/employee-planning.js": {
     "v": "39",
@@ -3604,16 +3604,16 @@
     "sha": "6ea28aba3342a073"
   },
   "assets/sky/form-kit.js": {
-    "v": "12",
-    "sha": "e4003ba12d915ad8"
+    "v": "13",
+    "sha": "a547a19a35e5d113"
   },
   "assets/sky/form.css": {
-    "v": "26",
-    "sha": "b9b6ebdc64b9d534"
+    "v": "27",
+    "sha": "fda63d085296ce68"
   },
   "assets/sky/form.js": {
-    "v": "23",
-    "sha": "a1e292fa47f14c84"
+    "v": "24",
+    "sha": "4e1b38d9b918d571"
   },
   "assets/sky/forms-all.js": {
     "v": "5",
@@ -3636,8 +3636,8 @@
     "sha": "e74ad6817100bd99"
   },
   "assets/sky/forms-money.js": {
-    "v": "7",
-    "sha": "808aac876b1ebf15"
+    "v": "12",
+    "sha": "e8f1dc088ce363e6"
   },
   "assets/sky/forms-past.js": {
     "v": "2",
