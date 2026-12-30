@@ -136,7 +136,7 @@
     const box = $('.lv', cur.host); if (!box) return; const O = parts(M, P, api), sig = O.map((x) => x[0] + x[2] + x[3]); if (box._nav === M.nav && box._sig && box._lang === root.lang && sig.join('\n') === box._sig) return; box._sig = sig.join('\n'); box._lang = root.lang; box._nav = M.nav; const have = new Map([...box.children].map((e) => [e.dataset.b, e])), born = [];
     let prev = null; O.forEach(([k, tag, cls, html]) => { let e = have.get(k); if (e && e.localName !== tag) { e.remove(); e = null; } if (!e) { e = document.createElement(tag); e.dataset.b = k; e.className = cls; e.innerHTML = html; e._h = html; rolls(e); born.push(e); } else { have.delete(k); if (e.className !== cls) e.className = cls; if (e._h !== html) { const t = document.createElement(tag); t.innerHTML = html; for (const n of ['_h']) e[n] = html; morphIn(e, t); } } const at = prev ? prev.nextSibling : box.firstChild; if (at !== e) box.insertBefore(e, at); prev = e; });
     have.forEach((e) => e.remove()); if (P.after) P.after(box, M, api); box.dispatchEvent(new Event('kw:drawn', { bubbles: true }));
-    if (cur.on && !cur.go && born.length && g() && !calm.matches && !first0) { g().fromTo(born, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .75, stagger: .05, ease: 'expo.out', clearProps: 'transform,opacity' }); born.forEach(grow); }
+    if (cur.on && !cur.go && born.length && g() && !calm.matches && !first0) { /* what is under the screen is simply there when it is reached: a long page never keeps anyone waiting for its end */ const B = born.slice(0, 9); g().fromTo(B, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .75, stagger: .05, ease: 'expo.out', clearProps: 'transform,opacity' }); B.forEach(grow); }
   }
   /* the block itself keeps its name and its class: only what it holds is corrected */
   function morphIn(e, t) { t.dataset.b = e.dataset.b; t.className = e.className; morph(e, t); }
@@ -153,5 +153,15 @@
     /* what is under the hand is said in the title's own line */
     h.addEventListener('pointerover', (e) => { const c = e.target.closest('[data-tip]'), s = c && c.closest('[data-says]') || c && c.closest('section,.lv-side'), p = s && ($('.lv-tip', s) || $('.ns-h p', s)); if (mount.p && mount.p !== p) { mount.p.textContent = mount.p._t; mount.p = null; } if (!p) return; if (mount.p !== p) { p._t = p.textContent; mount.p = p; } p.textContent = comma(c.dataset.tip); });
   }
-  window.KiwiSkyDrawing = { nil: () => w('nil'), morph, get CM() { return cm(); }, say, comma, plain, money, SP, AL, mount, draw, enter, busy, kinds: (o) => Object.assign(D, o), D };
+  /* A line opens or closes: what follows slides by exactly what appears, the two edges move as one. Each place is read
+     once before and once after; in between only transforms and a clip move, so a list of a thousand lines costs the same. */
+  function unfold(row, change) {
+    const box = row.closest('.lv'), inn = () => $(':scope>.in', row), was = inn(), F = []; if (calm.matches || !box) { change(); return; }
+    for (let e = row; e && e !== box; e = e.parentElement) for (let n = e.nextElementSibling; n; n = n.nextElementSibling) F.push(n);
+    const far = innerHeight + 120, top = (e) => e.getBoundingClientRect().top, y0 = F.map(top), h0 = was ? was.offsetHeight : 0, ghost = was && was.cloneNode(true), at = was && was.offsetTop; change(); const now = inn(), y1 = F.map((e) => (e.isConnected ? top(e) : null)), o = { duration: Math.min(620, 380 + (now ? now.offsetHeight : h0) * .35), easing: 'cubic-bezier(.16,1,.3,1)' };
+    F.forEach((e, i) => { if (y1[i] == null || y0[i] === y1[i] || Math.min(y0[i], y1[i]) > far) return; e.animate([{ transform: `translateY(${y0[i] - y1[i]}px)` }, { transform: 'none' }], o); });
+    if (now && !was) now.animate([{ clipPath: 'inset(0 -20px 100% -20px)', opacity: .2 }, { clipPath: 'inset(0 -20px 0 -20px)', opacity: 1 }], o);
+    if (was && !now) { Object.assign(ghost.style, { position: 'absolute', insetInline: 0, top: at + 'px' }); ghost.inert = true; ghost.dataset.key = ''; row.append(ghost); ghost.animate([{ clipPath: 'inset(0 -20px 0 -20px)', opacity: 1 }, { clipPath: 'inset(0 -20px 100% -20px)', opacity: 0 }], o).finished.finally(() => ghost.remove()); }
+  }
+  window.KiwiSkyDrawing = { unfold, esc, ic, nil: () => w('nil'), morph, get CM() { return cm(); }, say, comma, plain, money, SP, AL, mount, draw, enter, busy, kinds: (o) => Object.assign(D, o), D };
 })();

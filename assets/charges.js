@@ -153,7 +153,7 @@
       beNoPace: 'Le rythme du mois se lira dès la fin de la première journée.',
       beNoCosts: 'Renseignez vos charges pour connaître le chiffre à atteindre.',
       beTooFew: 'Il faut connaître le coût d’au moins la moitié de vos ventes pour calculer un seuil juste.',
-      beNoSales: 'Pas assez de ventes sur 30 jours pour mesurer votre marge.',
+      beNoSales: 'Pas assez de ventes sur 30 jours pour mesurer votre marge.', beWait: 'Kiwi relit vos ventes.',
       beNegative: 'Sur 30 jours, coût matière et commissions dépassent vos ventes : aucun volume ne couvre les charges à ces prix.',
     },
     en: {
@@ -242,7 +242,7 @@
       beNoPace: 'The month’s pace shows once the first day is over.',
       beNoCosts: 'Enter your costs to see the figure to reach.',
       beTooFew: 'At least half of your sales need a cost to compute a fair break-even.',
-      beNoSales: 'Not enough sales over 30 days to measure your margin.',
+      beNoSales: 'Not enough sales over 30 days to measure your margin.', beWait: 'Kiwi is reading your sales.',
       beNegative: 'Over 30 days, cost of goods and fees exceed your sales: no volume covers the costs at these prices.',
     },
     ar: {
@@ -331,7 +331,7 @@
       beNoPace: 'تظهر وتيرة الشهر بعد انتهاء اليوم الأول.',
       beNoCosts: 'أدخل مصاريفك لمعرفة الرقم المطلوب.',
       beTooFew: 'يجب معرفة تكلفة نصف مبيعاتك على الأقل لحساب عتبة صحيحة.',
-      beNoSales: 'المبيعات غير كافية خلال 30 يومًا لقياس هامشك.',
+      beNoSales: 'المبيعات غير كافية خلال 30 يومًا لقياس هامشك.', beWait: 'يقرأ Kiwi مبيعاتك.',
       beNegative: 'خلال 30 يومًا، تكلفة المواد والعمولات تفوق مبيعاتك: لا يوجد حجم يغطي المصاريف بهذه الأسعار.',
     },
   };
@@ -566,7 +566,15 @@
         track = E.paceTrack(hist6, share);
       } catch (_) { track = null; }
     }
-    return Object.assign(be, { month, soldSoFar: Math.round(sold(sofar) * 100) / 100, socialSet: doc().social.rate != null, recent, track });
+    /* Le jour où le mois a été payé. Les remboursements du mois sont retirés d'emblée : la date peut être un peu
+     * tardive, jamais en avance. */
+    let reachedOn = '';
+    if (be.salesNeeded > 0 && sold(sofar) >= be.salesNeeded) {
+      let left = be.salesNeeded + (+sofar.cov.refunds || 0);
+      const hit = ((sofar.L && sofar.L.sales) || []).slice().sort((a, b) => a.ts - b.ts).find((x) => (left -= Math.max(0, +x.amount || 0)) <= 0);
+      if (hit) reachedOn = all.filter((d) => dayStart(d) <= hit.ts).pop() || '';
+    }
+    return Object.assign(be, { reachedOn, month, soldSoFar: Math.round(sold(sofar) * 100) / 100, socialSet: doc().social.rate != null, recent, track });
   }
   /* Ce que le commerce doit couvrir chaque mois : pour l'assistant et la
    * Santé Kiwi. L'équipe d'aujourd'hui, sans ceux qui l'ont quittée. */
@@ -730,7 +738,7 @@
     const pace = be.projection != null ? Math.max(0, Math.min(100, (be.projection / need) * 100)) : null;
     const state = be.gap == null ? `<div class="fin-note-line">${esc(c.beNoPace)}</div>`
       : `<div class="chg-be-state ${be.gap >= 0 ? 'up' : 'down'}" data-gap="${be.gap}">${esc(be.gap >= 0 ? c.beAhead(round0(be.gap)) : c.beBehind(round0(-be.gap)))}</div>`;
-    return `<div class="fin-card chg-be" data-charges-breakeven data-need="${need}">
+    return `<div class="fin-card chg-be" data-charges-breakeven data-need="${need}" data-sold="${be.soldSoFar}" data-perday="${be.perDay}" data-open="${be.daysAreOpenDays ? 1 : 0}" data-pace="${be.projection == null ? '' : be.projection}" data-reached="${be.reachedOn || ''}" data-today="${today()}">
       ${head}
       <div class="chg-be-v">${round0(need)}</div>
       <div class="chg-be-sub">${esc(c.bePerDay(round0(be.perDay), be.daysAreOpenDays))}</div>
@@ -872,9 +880,10 @@
     </section>`;
   }
 
-  function breakEvenPanel(ledgerFor) {
+  function breakEvenPanel(ledgerFor, waiting) {
     const c = S();
     if (!configured() && !(monthly().staff)) return '';
+    if (waiting) return `<section class="chg2-card" data-charges-breakeven data-reason="wait"><div class="chg2-head"><h2 class="chg2-h">${esc(c.beT)}</h2></div><p class="chg2-why">${icon('schedule', 18)}<span>${esc(c.beWait)}</span></p></section>`;
     const be = breakEven(ledgerFor);
     const head = `<div class="chg2-head"><h2 class="chg2-h">${esc(c.beT)}</h2><span class="chg2-tag">${esc(c.beSub(monthLabel(be.month)))}</span></div>`;
     if (be.salesNeeded == null) {
@@ -890,7 +899,7 @@
     if (!be.daysAreOpenDays) notes.push(`<li>${esc(c.beCivil)}</li>`);
     const state = be.gap == null ? `<p class="chg2-why">${icon('schedule', 18)}<span>${esc(c.beNoPace)}</span></p>`
       : `<div class="chg2-state ${be.gap >= 0 ? 'up' : 'down'}" data-gap="${be.gap}">${icon(be.gap >= 0 ? 'trending_up' : 'flag', 18)}<span>${esc(be.gap >= 0 ? c.beAhead(round0(be.gap)) : c.beBehind(round0(-be.gap)))}</span></div>`;
-    return `<section class="chg2-card" data-charges-breakeven data-need="${need}">
+    return `<section class="chg2-card" data-charges-breakeven data-need="${need}" data-sold="${be.soldSoFar}" data-perday="${be.perDay}" data-open="${be.daysAreOpenDays ? 1 : 0}" data-pace="${be.projection == null ? '' : be.projection}" data-reached="${be.reachedOn || ''}" data-today="${today()}">
       ${head}
       <div>
         <b class="chg2-big chg-be-v">${esc(numOnly(need))}<small>MAD</small></b>
@@ -913,7 +922,7 @@
     panelCss();
     const fixed = fixedPanel(o || {});
     let be = '';
-    try { be = breakEvenPanel(o && o.ledgerFor); } catch (_) { be = ''; }
+    try { be = breakEvenPanel(o && o.ledgerFor, o && o.waiting); } catch (_) { be = ''; }
     return `<div class="chg2${be ? '' : ' solo'}" data-charges-panel>${fixed}${be}</div>`;
   }
   document.addEventListener('click', (e) => {
@@ -1270,7 +1279,7 @@
   }
   try { window.KiwiCost.useCharges && window.KiwiCost.useCharges({ steps: (L) => E.steps(doc(), { L, netOf: (x) => window.KiwiCost.netOf(x) }), progress }); } catch (_) {}
   window.KiwiCharges = {
-    doc, store, open, result, perDayText, monthSoFar, breakEven, progress, elapsedShare, monthly, configured, card, breakEvenCard, panel, daysFor, today, channelLabel,
+    doc, store, open, result, perDayText, monthSoFar, breakEven, ledger: defaultLedger, breakEvenPanel: (f) => breakEvenPanel(f), progress, elapsedShare, monthly, configured, card, breakEvenCard, panel, daysFor, today, channelLabel,
     text: (k) => { const v = S()[k]; return typeof v === 'string' ? v : ''; },
     catLabel: (k) => S().cat[k] || S().cat.other,
     subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },

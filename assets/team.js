@@ -1,6 +1,6 @@
 import {} from './team/styles.js?v=14';
 import {} from './team/access-rules.js?v=14';
-import {} from './team/member-state.js?v=25';
+import {} from './team/member-state.js?v=26';
 import {} from './team/venue-scope.js?v=7';
 import {} from './team/invitations.js?v=9';
 import {} from './team/roster-list.js?v=11';

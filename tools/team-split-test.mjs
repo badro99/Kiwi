@@ -81,8 +81,9 @@ for (const lang of ['fr', 'en', 'ar']) {
   const after = realm(read('assets/planning-core.js') + '\n' + catalog + '\n' + runtime, lang);   // la page charge planning-core avant team.js
   assert.ok(Object.isFrozen(after.context.Kiwi.__teamProfileCore));
   /* jobName joined KiwiTeam on purpose (30 Nov 2026): the permissions page shows job titles in the reader's language. */
-  assert.deepEqual(Object.keys(after.context.KiwiTeam).filter((k) => k !== 'jobName').sort(), Object.keys(before.context.KiwiTeam).sort());
-  assert.equal(typeof after.context.KiwiTeam.jobName, 'function');
+  assert.deepEqual(Object.keys(after.context.KiwiTeam).filter((k) => k !== 'jobName' && k !== 'ready').sort(), Object.keys(before.context.KiwiTeam).sort());
+  /* ready joined on 30 Dec 2026: it meets the shop's team before its page is opened (assets/sky/sample-week.js, the real margin of the demo). Both are called: a name in the reader's language, and a team that is there. */
+  { const K = after.context.KiwiTeam; K.ready(); assert.ok(K.jobName('serveur') && K.roster().length > 0, 'KiwiTeam answers before its page is opened'); }
   /* 25 déc. 2026 (team/leaving.js) : retirer quelqu'un demande son dernier jour. La fenêtre est neuve (team-leaving-browser-test) et trois actions s'ajoutent. */
   const LEAVING = ['kt-confirm-erase', 'kt-erase-member', 'kt-stay-member'];
   assert.deepEqual(Object.keys(after.context.Kiwi.handlers).filter((k) => !LEAVING.includes(k)).sort(), Object.keys(before.context.Kiwi.handlers).sort());

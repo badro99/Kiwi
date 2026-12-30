@@ -497,7 +497,7 @@
    * vente », règlements de compte exclus), plus les remboursements. */
   /* La démo n'a pas de caisse : assets/sky/sample.js lui prête les tickets de son accueil. */
   let sample = null;
-  if (root.dispatchEvent) root.dispatchEvent(new CustomEvent('kiwi:sample', { detail: { page: 'marge', take: (f) => { sample = f; } } }));
+  if (typeof CustomEvent === 'function' && root.dispatchEvent) root.dispatchEvent(new CustomEvent('kiwi:sample', { detail: { page: 'marge', take: (f) => { sample = f; } } }));
   function money(from, to) {
     const lent = sample && sample(from, to);
     if (lent) return { list: lent, all: lent };

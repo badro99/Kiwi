@@ -48,7 +48,7 @@
   let k = 0, sold = 0; const DATED = Date.UTC(2026, 4, 15);
   function pantry() {
     const V = W.KiwiVenue, L = V.getInventory(SHOP); if (k || !L || !L.length || !W.KiwiHomeChannels) return; const now = Date.now(); let spent = 0; W.KiwiHomeChannels.rows(now - 7 * DAY, now).forEach((t) => { sold += t.amount || 0; t.lines.forEach((l) => { spent += l.cost || 0; }); });
-    const used = L.reduce((q, x) => q + (+x.theoreticalUsage || 0) * (+x.costPerUnit || 0), 0), since = iso(plus(today(), -30)); k = used > 0 && spent > 0 ? spent / used : 1;
+    const used = L.reduce((q, x) => q + (+x.theoreticalUsage || 0) * (+x.costPerUnit || 0), 0), since = iso(plus(today(), -30)); k = used > 0 && spent > 0 ? spent / used * 4 / 4.33 : 1; /* its page makes a week of a month of 4.33 divided by 4 */
     L.forEach((x) => { const whole = !/^(kg|l|g)$/i.test(x.unit), d = Date.parse(x.lastDelivery + 'T00:00:00Z'); ['currentStock', 'parLevel', 'reorderLevel', 'usageThisWeek', 'theoreticalUsage'].forEach((f) => { if (x[f]) x[f] = whole ? Math.max(1, Math.round(x[f] * k)) : Math.round(x[f] * k * 10) / 10; }); if (d) x.lastDelivery = iso(plus(today(), -Math.max(1, Math.round((DATED - d) / DAY)))); });
     V.getSuppliers().forEach((x) => { const b = from(x.name); if (!b) return; x.avgInvoice = b[3]; x.deliverySchedule = b[7]; x.monthlySpend = Math.round(bought().filter((e) => e.supplier === b[0] && e.date > since).reduce((q, e) => q + e.amountCents, 0) / 100); });
   }

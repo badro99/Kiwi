@@ -129,7 +129,7 @@
           customer: known ? REGULARS[Math.floor(roll() * REGULARS.length)] : 'Client ' + (i % 25 + 1), lines });
       }
       ledgerCache.set(key, rows);
-      if (ledgerCache.size > 200) ledgerCache.delete(ledgerCache.keys().next().value);
+      if (ledgerCache.size > 420) ledgerCache.delete(ledgerCache.keys().next().value);
     }
     return ledgerCache.get(key);
   }

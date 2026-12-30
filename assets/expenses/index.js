@@ -78,12 +78,53 @@ function fixedInputs() {
 /* Les charges fixes et le seuil (charges.js) : leur panneau vit ici, sur le
    mois en cours. Une charge enregistrée redessine la page. */
 let chargesBound = false;
+/* Le seuil relit six mois de ventes : fait d'un trait à l'ouverture, il figeait la page une demi-seconde, et plus chez
+   un gros commerce. La page se pose d'abord ; chaque période est lue ensuite, une par une, quand l'écran est libre.
+   Ce qui a été lu reste affiché pendant qu'on le relit à la visite suivante. */
+const read = new Map();
+let since = 0, reading = false;
+function ledgers(K) {
+  const vid = window.KiwiStore?.currentVenue?.() || '', want = new Map();
+  const of = (from, to) => {
+    const k = [vid, from, Date.now() - to < 120000 ? 'now' : to].join('|'), hit = read.get(k);
+    if (!hit || hit.at < since) want.set(k, [from, to]);
+    return hit ? hit.L : null;
+  };
+  const go = () => {
+    if (reading || !want.size) return;
+    reading = true;
+    const L = [...want], idle = window.requestIdleCallback ? (f) => window.requestIdleCallback(f, { timeout: 1200 }) : (f) => setTimeout(f, 40);
+    const step = () => {
+      if (!onPage() || !L.length) { reading = false; if (onPage()) swap(K); return; }
+      const [k, [from, to]] = L.shift(); let out = null;
+      try { out = K.ledger(from, to); } catch (_) {}
+      read.set(k, { L: out, at: Date.now() });
+      while (read.size > 12) read.delete(read.keys().next().value);
+      idle(step);
+    };
+    setTimeout(() => idle(step), 700);
+  };
+  return { of, go, missing: () => [...want.keys()].some((k) => !read.has(k)) };
+}
+/* Seule la carte du seuil change : la page entière redessinée sous le doigt avalerait un appui en cours. */
+function swap(K) {
+  const old = document.querySelector('.xp [data-charges-breakeven]');
+  if (!old) return;
+  const R = ledgers(K), html = K.breakEvenPanel(R.of);
+  R.go();
+  if (R.missing()) return;
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  if (t.content.firstElementChild) old.replaceWith(t.content.firstElementChild);
+}
 function chargesPanel(view) {
   try {
     const K = window.KiwiCharges;
     if (!K || !K.panel) return '';
     if (!chargesBound && K.subscribe) { K.subscribe(() => schedule()); chargesBound = true; }
-    return K.panel({ after: view && view.fixed ? view.fixed.afterFixedCents / 100 : null });
+    const after = view && view.fixed ? view.fixed.afterFixedCents / 100 : null, R = ledgers(K), html = K.panel({ after, ledgerFor: R.of });
+    R.go();
+    return R.missing() ? K.panel({ after, waiting: true }) : html;
   } catch (_) { return ''; }
 }
 
@@ -379,6 +420,7 @@ function show() {
   getStore();
   if (!S.month) S.month = businessToday().slice(0, 7);
   S.filter = { cat: '', day: '', q: '' };
+  since = Date.now();
   render({ enter: true });
   loadSummary(S.month);
 }

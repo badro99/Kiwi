@@ -204,7 +204,10 @@ try {
     await toExpenses(page);
     const xp = await xpText(page);
     check(/À couvrir chaque mois/.test(xp) && /Assurance[^%]*?500\s*MAD/.test(xp.replace(/[\u00a0\u202f]/g, ' ')), 'the card shows each cost per month: a 6 000 MAD yearly insurance is 500 MAD a month');
+    await page.waitForSelector('[data-charges-breakeven][data-need]', { timeout: 8000 });   // read once the page has landed, one period at a time
     const need = await page.$eval('[data-charges-breakeven]', (e) => e.getAttribute('data-need'));
+    const kind = await page.$eval('[data-charges-breakeven]', (e) => e.className + ' ' + (e.closest('[data-charges-panel]') ? 'in' : 'out'));
+    check(/chg2-card/.test(kind) && /in$/.test(kind), `the card swapped in is this page's own (${kind})`);
     check(need && +need > 0 && /Seuil de rentabilité/.test(xp), `the break-even card gives the month's sales to reach (${Math.round(+need)} MAD)`);
     check(!/[—]/.test(xp) && !/NaN|undefined|Infinity/.test(xp), 'no em dash, no NaN, no undefined on Dépenses');
 

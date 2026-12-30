@@ -29,9 +29,9 @@ window.KiwiStockInternal.install('overview', (S) => {
        calcul extrapolait la semaine à un mois (× 4,33), la redivisait par 4
        pour l'afficher, puis la comparait aux ventes RÉELLES de 30 jours : un
        commerce ouvert depuis huit jours lisait 15,7 % pour 3,6 % réels. */
-    const costWeek = !costKnown ? null : stShowReal() || lent() ? costMonth / 4.33 : costMonth / 4;
+    const costWeek = !costKnown ? null : stShowReal() ? costMonth / 4.33 : costMonth / 4;
     const wRev = stShowReal() ? weeklyRevenue() : null;
-    const mRev = stShowReal() ? null : lent() ? lent().week * 4.33 : monthlyRevenue();
+    const mRev = stShowReal() ? null : lent() ? lent().week * 4 : monthlyRevenue();
     const ratio = !costKnown ? null
       : stShowReal() ? (wRev > 0 ? (costWeek / wRev) * 100 : null)
       : (mRev > 0 ? (costMonth / mRev) * 100 : null);
@@ -99,7 +99,7 @@ window.KiwiStockInternal.install('overview', (S) => {
   }
 
   /* la démo du café : ses livraisons sont celles de ses dépenses (assets/sky/sample-week.js) */
-  const lent = () => { let l = null; if (!stShowReal() && window.dispatchEvent) window.dispatchEvent(new CustomEvent('kiwi:sample', { detail: { page: 'stock', take: (x) => { l = x; } } })); return l; };
+  const lent = () => { let l = null; if (!stShowReal() && typeof CustomEvent === 'function') document.dispatchEvent(new CustomEvent('kiwi:sample', { bubbles: true, detail: { page: 'stock', take: (x) => { l = x; } } })); return l; };
   function computeDeliveriesForDay(dow) {
     // Real / custom store → no demo supplier deliveries (this is the single
     // source for both the delivery strip and the "next delivery" KPI).
