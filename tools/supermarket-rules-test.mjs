@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Kiwi · supermarket-rules-test · les règles d'argent et de stock d'un supermarché, sans écran.
  *   node tools/supermarket-rules-test.mjs */
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const box = new Map();
@@ -83,6 +84,11 @@ it('a typed quantity is a whole number, whatever the keyboard', () => {
 });
 it('a maker barcode is looked up, a shop code never is', () => {
   assert.ok(L.makerCode('6111035000430')); assert.ok(!L.makerCode('2000000000015')); assert.ok(!L.makerCode('abc')); assert.ok(!L.makerCode(''));
+});
+it('every word of « how is it paid » exists in French, English and Arabic', () => {
+  const table = fs.readFileSync(new URL('../assets/till-paid.js', import.meta.url), 'utf8').match(/const WORDS = (\{[\s\S]*?\n\});/)[1], words = Function('return ' + table)();
+  assert.ok(Object.keys(words).length > 15);
+  for (const [k, w] of Object.entries(words)) assert.ok(w.length === 3 && w.every((x) => String(x).trim()) && /[\u0600-\u06FF]/.test(w[2]), k);
 });
 it('a name found outside is plain text', () => {
   const name = String(L.productName({ product_name_fr: '<img src=x onerror=alert(1)>Eau', brands: 'Sidi "Ali"' }) || '');

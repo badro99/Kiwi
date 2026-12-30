@@ -739,7 +739,7 @@ function _bqxPhotoSrc(p) {
   const src = String((p && p.photo) || '');
   return /^(https?:\/\/|\/)/.test(src) ? src : '';
 }
-const _bqxRedrawGrid = () => { const g = document.getElementById('bqx-grid'); if (g) g.innerHTML = _bqxGridHtml(); }; let _bqxTill; function _bqxThumb(p) {   // sans photo à soi, la photo que la caisse dessine (retail-photos.js), comme sur la caisse
+/* Un seul redessin par vague : chaque article sans photo en demandait un, 2 327 articles figeaient la page (30 déc. 2026). */ let _bqxRedraw = 0; const _bqxRedrawGrid = () => { if (!_bqxRedraw) _bqxRedraw = setTimeout(() => { _bqxRedraw = 0; const g = document.getElementById('bqx-grid'); if (g) g.innerHTML = _bqxGridHtml(); }, 0); }; let _bqxTill; function _bqxThumb(p) {   // sans photo à soi, la photo que la caisse dessine (retail-photos.js), comme sur la caisse
   const src = _bqxPhotoSrc(p);
   if (src) return `<img src="${_esc(src)}" alt="" loading="lazy" decoding="async" />`;
   if (_bqxCopy().market) { if (!_bqxMk) _bqxSz().then(() => _bqxRedrawGrid()).catch(() => {}); const g = _bqxMk && _bqxMk.groceryPhoto(p, () => _bqxRedrawGrid()); if (g) return `<img class="bqx-till" src="${_esc(g)}" alt="" loading="lazy" decoding="async" />`; }
