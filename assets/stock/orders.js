@@ -106,6 +106,8 @@ window.KiwiStockInternal.install('orders', (S) => {
   function open(date) {
     const T = L(), all = getInv().map(article), cart = new Map(), prices = new Map();
     if (!all.length) { window.Kiwi.toast(T.empty, { type: 'info' }); return; }
+    /* Le ciel a sa propre fenêtre de commande (assets/sky/order.js), avec le même jour déjà choisi. */
+    const sky = { day: typeof date === 'string' ? date : '', done: rerenderTabBody }; document.dispatchEvent(new CustomEvent('kiwi:order', { detail: sky })); if (sky.taken) return;
     const rank = { out: 0, low: 1, ok: 2 };
     all.sort((a, b) => rank[a.level] - rank[b.level] || a.name.localeCompare(b.name, 'fr'));
     const names = Array.from(new Set(getSup().map((s) => s.name).concat(all.map((a) => a.supplier)).filter(Boolean)));

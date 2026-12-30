@@ -37,6 +37,14 @@
     ['.st-qo-qty', (e, a) => ({ k: 'step', el: a.$('input', e), label: a.tx(a.$('label', e.parentElement)), unit: a.tx(a.$('span', e)), btns: a.$$('button', e) })],
     ['.st-mb-field:has(.st-qo-qty)', (e, a) => a.walk(e).filter((x) => x.k === 'step')], ['.st-mb-field:has([data-stock-qo-sup])', (e, a) => ({ ...a.field(a.$('select', e), a.$('label', e)), wide: true })],
     ['.st-qo-summary', (e, a) => ({ k: 'sum', el: e, v: a.tx(a.$('.v', e)), t: a.tx(a.$('.l', e)).replace(/^\p{Lu}+\s\p{Lu}+/u, (m) => cap(m.toLowerCase())) })]] });
+  /* the orders awaited on a day: what each one waits for is beside it */
+  F.add('[data-or-act=new]', { w: 520, main: '[data-or-act=new]', sub: (d, a) => cap(a.tx(a.$('.kiwi-modal-head p', d))), on: [
+    ['.st-or-day', (e, a) => { const b = a.$('button', e), [n, v] = a.$$('b', e); return { k: 'took', el: e, t: nm(a.tx(n)), s: [a.tx(v), nice(a.tx(a.$('small', e)))].filter(Boolean).join(', '), btns: [K.btn(b, a.tx(b))] }; }]] });
+  /* an order corrected, or what has arrived of it: one card per article */
+  F.add('[data-po-qty]', { w: 600, main: '[data-po-go]', on: [
+    ['.st-line', (e, a) => { const q = a.$('[data-po-qty]', e), p = a.$('[data-po-price]', e), S = a.tx(a.$('small', e)).split(/\s·\s/), pack = S.pop() || '', unit = pack.replace(/\s*\(.*\)$/, ''), name = nm(a.tx(a.$('b', e))), st = { k: 'step', el: q, label: '', say: name, unit, btns: a.$$('[data-po-step]', e) };
+      /* what was asked for, in the pack it was asked in */
+      return { k: 'card', el: e, label: name, hint: S[0] ? `${cap(S[0])}\u00a0${pack}` : pack === unit ? '' : cap(pack), list: p ? [{ ...st, span: 3 }, { ...a.field(p, p.parentElement), unit: 'MAD', span: 3 }] : [st] }; }]] });
   /* what one day brings: who comes, at what time, for how much */
   F.add('.kiwi-modal-body > .st-md-list:has(> .st-md-list-row > .status-ok)', { w: 520, base: '.kiwi-modal-foot', on: [['.st-md-list', (e, a) => ({ k: 'rows', el: e, rows: a.$$('.st-md-list-row', e).map((r) => ({ t: a.tx(a.$('.n', r)), s: [a.tx(a.$('.d', r))].filter(Boolean), end: a.tx(a.$('.v', r)) })) })]] });
   /* a supplier, as the sales judge them */

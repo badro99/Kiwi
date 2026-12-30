@@ -2197,6 +2197,10 @@
 ""
 ],
 [
+"    /* Le ciel a sa propre fenêtre de commande (assets/sky/order.js), avec le même jour déjà choisi. */\n    const sky = { day: typeof date === 'string' ? date : '', done: rerenderTabBody }; document.dispatchEvent(new CustomEvent('kiwi:order', { detail: sky })); if (sky.taken) return;\n",
+""
+],
+[
 "      cart.forEach((q, id) => { const a = byId.get(id); lines.push(lineOf(a, q, priceOf(a), prices.get(id) > 0)); });\n",
 "      cart.forEach((q, id) => { const a = byId.get(id); lines.push({ itemId: a.id, name: a.name, qty: q, unit: a.pu, packText: a.pack, factor: a.factor, stockUnit: a.unit, unitCost: priceOf(a), ...(prices.get(id) > 0 ? { priceAgreed: true } : {}), photo: a.photo, receivedQty: 0 }); });\n"
 ],

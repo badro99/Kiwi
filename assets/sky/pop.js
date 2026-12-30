@@ -33,7 +33,7 @@ window.KiwiSkyPop = (function () {
   const cut = (p) => { const c = p.c; p.el.style.clipPath = `inset(${c.t}px ${c.r}px ${c.b}px ${c.l}px round ${c.k}px)`; };
 
   function open(o) {
-    const from = window.KiwiSkyRows ? window.KiwiSkyRows.stand(o.from) : o.from; if (up && up.from === from) { up.api.close(); return null; } const under = o.nest && up; if (up && !under) up.api.close();
+    const from = window.KiwiSkyRows ? window.KiwiSkyRows.stand(o.from) : o.from; /* pressed again, a button closes what it opened; a page's title is no button: one window simply follows the other */ if (up && up.from === from && !from.matches('h1,.topbar,body')) { up.api.close(); return null; } const under = o.nest && up; if (up && !under) up.api.close();
     const el = document.createElement('div'), sh = document.createElement('i'), veil = document.createElement('div'); veil.className = 'pp-veil' + (o.clear ? ' clear' : ''); sh.className = 'pp-sh'; el.className = 'pp ' + (o.cls || ''); el.setAttribute('role', o.role || 'dialog'); if (!o.role) el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', o.label || ''); el.tabIndex = -1;
     el.innerHTML = `<div class="pp-in">${o.html}</div>` + (o.x === false ? '' : `<button type="button" class="pp-x" aria-label="${w('x')}">${X}</button>`); document.body.append(veil, sh, el); if (under) [veil, sh, el].forEach((q, i) => { q.style.zIndex = 9003 + i; });
     const p = { o, el, sh, veil, from, under, c: null, tl: null }; up = p; home.set(el, from); from.setAttribute('aria-expanded', 'true');

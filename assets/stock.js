@@ -2209,7 +2209,7 @@
     'assets/stock/intake.js?v=25',
     'assets/stock/photo.js?v=2',
     'assets/stock/sourcing.js?v=11',
-    'assets/stock/orders.js?v=5',
+    'assets/stock/orders.js?v=6',
     'assets/stock/catalog.js?v=20',
     'assets/stock/suppliers.js?v=8',
     'assets/stock/forecast.js?v=3',
