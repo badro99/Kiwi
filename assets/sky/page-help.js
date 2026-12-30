@@ -14,7 +14,9 @@
   }, w = (k, o) => Object.entries(o || {}).reduce((s, [a, b]) => s.replace('{' + a + '}', b), (W[root.lang] || W.fr)[k]), lang = () => (W[root.lang] ? root.lang : 'fr');
   /* the page each guide speaks of: only one that this shop, and this person, have in their menu */
   const TO = { team: ['equipe'], planning: ['payroll'], 'team-availability': ['payroll'], timeclock: ['payroll'], reservations: ['reservations'], appointments: ['agenda'], inventory: ['stock', 'products'], scanner: ['stock'], expiry: ['stock'], recipes: ['menu', 'recipes'], menu: ['menu'], catalog: ['menu'], kds: ['menu', 'stations'], 'kitchen-printing': ['menu', 'stations'], promotions: ['menu', 'promos'], tables: ['tables'], 'table-service': ['tables'], payments: ['transactions'], reporting: ['rapport'] };
-  const leads = (f) => { const t = TO[f], a = t && $(`.sidebar nav [data-nav="${t[0]}"]`); return a && !a.hidden ? { to: t[0], ask: t[1] || '' } : null; };
+  /* the tills are not a page: they are a window (forms-till.js) */
+  const till = () => { let t = null; dispatchEvent(new CustomEvent('kiwi:till', { detail: { take: (x) => { t = x; } } })); return t; };
+  const leads = (f) => { if (f === 'caisse') { const x = till(); return x ? { to: 'till', ask: '', n: x.name } : null; } const t = TO[f], a = t && $(`.sidebar nav [data-nav="${t[0]}"]`); return a && !a.hidden ? { to: t[0], ask: t[1] || '' } : null; };
   let open = new Set(), said = new Map(), cur = { k: '', s: '', L: null }, lent = null, dead = false;
 
   /* ── the guides ── */
@@ -44,7 +46,7 @@
   }
   const TICK = '<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></svg>';
   function row(g) {
-    const on = open.has(g.id), to = leads(g.feature_key), v = said.get(g.id), n = to && window.KiwiSkyWords(T($(`.sidebar nav [data-nav="${to.to}"] span:not(.sk-name,.count)`)));
+    const on = open.has(g.id), to = leads(g.feature_key), v = said.get(g.id), n = to && to.n || to && window.KiwiSkyWords(T($(`.sidebar nav [data-nav="${to.to}"] span:not(.sk-name,.count)`)));
     return `<div class="hc-r${on ? ' on' : ''}" data-key="${esc(g.id)}"><button type="button" class="f" data-hc="row" data-id="${esc(g.id)}" aria-expanded="${on}"><b>${esc(g.title)}</b>${S.ic('down')}</button>${on ? `<div class="in" data-key="in">${told(g)}<footer>${to && n ? `<button type="button" class="ns-l" data-hc="go" data-to="${to.to}" data-ask="${to.ask}"><span>${esc(w('go', { n }))}</span></button>` : ''}<span class="q${v === 'no' ? ' all' : ''}" data-key="${v || 'q'}">${v === 'yes' ? w('ok') : v === 'no' ? w('sorry') : w('did')}</span>${v === 'no' ? `<button type="button" class="ns-l k" data-hc="ask"><span>${w('ask')}</span></button>` : v ? '' : `<button type="button" class="ns-l w" data-hc="yes" data-id="${esc(g.id)}"><span>${w('yes')}</span></button><button type="button" class="ns-l w" data-hc="no" data-id="${esc(g.id)}"><span>${w('no')}</span></button>`}</footer></div>` : ''}</div>`;
   }
   const part = (t, A) => `<section class="hc-s" data-key="${esc(t)}"><h3>${esc((W[root.lang] || W.fr).T[t] || t)}</h3><div class="hc-l">${A.map(row).join('')}</div></section>`;
@@ -74,6 +76,7 @@
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-hc]'), h = b && b.closest('.sk-own[data-own="account-help"]'); if (!h) return; const k = b.dataset.hc, id = b.dataset.id;
     if (k === 'row') { const r = b.parentElement; S.unfold(r, () => { if (!open.delete(id)) open.add(id); L.now(); }); if (open.has(id)) S.within(r); }
+    else if (k === 'go' && b.dataset.to === 'till') { const x = till(); if (x) x.open(b); }
     else if (k === 'go' && L.add(b.dataset.to)) window.KiwiSkyTrip.open(b.dataset.to, b.dataset.ask || null, $('span', b));
     else if (k === 'yes' || k === 'no') { said.set(id, k); L.now(); if (!trial) fetch('/api/support/articles', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'feedback', article_id: id, helpful: k === 'yes', store_type: kind() }) }).catch(() => {}); }
     else if (k === 'ask') { const g = (guides() || []).find((x) => x.id === b.closest('.hc-r').dataset.key); ask(b, g ? g.title + (lang() === 'fr' ? ' : ' : ': ') : ''); }
