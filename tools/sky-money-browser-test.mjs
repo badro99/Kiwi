@@ -18,7 +18,7 @@ const books = (kind) => {
     if (window.BOOKS === 'many') { m.others = [['marketing', 41000], ['energy', 32000], ['packaging', 21500]].map(([cat, x]) => ({ cat, cents: x * n })); m.capital = { own: 0, loan: 250000 * n, draw: 90000 * n, repay: 0, transit: 0, debt: 0 }; m.basis = 'since-opening'; }
     m.cash = sales + (m.capital ? m.capital.loan : 0) - goods - m.fixed - m.staff - m.others.reduce((t, x) => t + x.cents, 0) - (m.capital ? m.capital.draw : 0); if (m.capital) m.result = (m.value = m.cash + m.stock.cents) - m.capital.loan + m.capital.draw; return m;
   };
-  Object.defineProperty(window, 'KiwiReportDemo', { configurable: true, get: () => kept, set: (v) => { const was = v.build; v.build = (...a) => { const d = was(...a); if (d.report === 'summary') d.money = money(d); return d; }; kept = v; } });
+  /* the home page may have brought the sample reports in already */ const early = window.KiwiReportDemo, lend = (v) => { const was = v.build; v.build = (...a) => { const d = was(...a); if (d.report === 'summary') d.money = money(d); return d; }; kept = v; }; if (early) lend(early); Object.defineProperty(window, 'KiwiReportDemo', { configurable: true, get: () => kept, set: lend });
 };
 const again = async (page, kind) => { await page.evaluate((k) => { window.BOOKS = k; window.KiwiSkyPages.reports.state.again(); }, kind); };
 const period = async (page, p) => { await page.evaluate((r) => document.querySelector(`.rs-per [data-per="${r}"]`).click(), p); await soon(async () => assert.equal(await page.evaluate(() => window.KiwiSkyPages.reports.state.d.period.preset), p)); };
