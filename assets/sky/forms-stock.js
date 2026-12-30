@@ -29,8 +29,12 @@
   /* a category: its name first, then what becomes of its items if it goes */
   F.add('[data-stock-cat-rename]', { w: 520, lead: '[data-stock-cat-rename]', ask: { fr: 'Nom de la catégorie', en: 'Category name', ar: 'اسم الفئة' }, base: '.kiwi-modal-body', main: '[data-stock-cat-rename-confirm]', on: [
     ['.st-mb-field:has([data-stock-cat-replacement])', (e, a) => ({ ...a.field(a.$('select', e), a.$('label', e)), label: (GONE[document.documentElement.lang] || GONE.fr).replace('{n}', (/\d+/.exec(a.tx(a.$('label', e))) || [''])[0]), wide: true })]] });
-  /* a supplier */
-  F.add('form.sp-form', { w: 620, lead: '[name=name]', ask: { fr: 'Nom du fournisseur', en: 'Supplier’s name', ar: 'اسم المورد' } });
+  /* a supplier: how long one has to pay, and right under it any other number of days */
+  const OTHER = { fr: 'Ou un autre nombre de jours', en: 'Or another number of days', ar: 'أو عدد آخر من الأيام' };
+  F.add('form.sp-form', { w: 620, lead: '[name=name]', ask: { fr: 'Nom du fournisseur', en: 'Supplier’s name', ar: 'اسم المورد' }, order: (L) => {
+    const is = (x, n) => x.el && x.el.name === n, days = L.find((x) => is(x, 'termsDays')), at = L.findIndex((x) => x.k === 'choice'); if (!days || at < 0) return L;
+    const R = L.filter((x) => x !== days).map((x) => (is(x, 'ice') ? { ...x, wide: true } : x)); R.splice(at + 1, 0, { ...days, wide: true, label: OTHER[document.documentElement.lang] || OTHER.fr }); return R;
+  } });
   /* an order: what is lowest comes first */
   F.add('[data-pick-item]', { w: 560, on: [['div:has(> [data-pick-item])', (e, a) => K.go(a.$$('[data-pick-item]', e).map((b) => { const [n, s] = a.$$('span', b); return { el: b, t: a.tx(n), end: s ? a.tx(s) : '' }; }))]] });
   F.add('[data-stock-qo-qty]', { w: 560, on: [
