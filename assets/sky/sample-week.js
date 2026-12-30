@@ -7,7 +7,7 @@
 (() => {
   'use strict';
   const root = document.documentElement; if (!root.classList.contains('kiwi-local-demo')) return;
-  const SHOP = 'cafeAtlas', KEY = 'kiwiSkySampleWeek', DAY = 864e5, W = window, store = () => W.KiwiStore, shop = () => W.KiwiVenue && W.KiwiVenue.getVenue(), here = () => store() && shop() && !W.KiwiEnv.isReal();
+  const SHOP = 'cafeAtlas', KEY = 'kiwiSkySampleWeek2', DAY = 864e5, W = window, store = () => W.KiwiStore, shop = () => W.KiwiVenue && W.KiwiVenue.getVenue(), here = () => store() && shop() && !W.KiwiEnv.isReal();
   const n = () => ({ en: 1, ar: 2 })[root.lang] || 0, iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   /* the working day starts at five */
   const today = () => { const d = new Date(Date.now() - 5 * 36e5); d.setHours(12, 0, 0, 0); return d; }, plus = (d, k) => { const x = new Date(d); x.setDate(x.getDate() + k); return x; }, at = (d, h) => { const x = new Date(d); x.setHours(Math.floor(h), Math.round(h % 1 * 60), 0, 0); return +x; },
@@ -71,14 +71,24 @@
     due: () => { let q = 0; for (let d = today(), i = 0; i < 7; i++, d = plus(d, 1)) if (i) q += LENT.day(d.getDay()).reduce((s, x) => s + x.cost, 0); return q; }, month: () => bought().filter((x) => x.date.slice(0, 7) === iso(today()).slice(0, 7)).length,
   };
 
-  /* ── the tables: the week that has passed, today, and the ten days to come ── */
-  const MEALS = [['Déjeuner', 'Lunch', 'الغداء'], ['Dîner', 'Dinner', 'العشاء']], TABLE = ['Table', 'Table', 'طاولة'], SEATS = [2, 2, 2, 2, 4, 4, 4, 4, 6, 6, 8, 8], GUESTS = ['Salma Idrissi', 'Yassine Benjelloun', 'Claire Moreau', 'Omar Tazi', 'Imane Chraibi', 'James Carter', 'Nadia El Fassi', 'Hicham Berrada', 'Laila Bennis', 'Sofia Rossi', 'Anas Kabbaj', 'Reda Lahlou', 'Kenza Mernissi', 'Marta Gómez', 'Othmane Guessous', 'Zineb Ouali'];
+  /* ── the tables: the week that has passed, today, and the ten days to come ──
+     Whoever booked is someone who sat down: a booking is one of the tickets of the day (assets/demoClock.js › seat), made
+     for the table and the hour of that ticket. So the book, the room and the sales tell one story. */
+  const MEALS = [['Déjeuner', 'Lunch', 'الغداء'], ['Dîner', 'Dinner', 'العشاء']], TABLE = ['Table', 'Table', 'طاولة'], SEATS = [['1', 4], ['2', 4], ['3', 2], ['4', 4], ['5', 6], ['6', 4], ['7', 6], ['8', 2], ['9', 8], ['10', 4], ['11', 2], ['12', 4], ['21', 2], ['22', 4], ['23', 4], ['24', 6], ['25', 4], ['26', 4], ['27', 4]], GUESTS = ['Salma Idrissi', 'Yassine Benjelloun', 'Claire Moreau', 'Omar Tazi', 'Imane Chraibi', 'James Carter', 'Nadia El Fassi', 'Hicham Berrada', 'Laila Bennis', 'Sofia Rossi', 'Anas Kabbaj', 'Reda Lahlou', 'Kenza Mernissi', 'Marta Gómez', 'Othmane Guessous', 'Zineb Ouali'];
+  const QUART = 15 * 6e4, wall = (t) => { const H = W.KiwiHours, d = new Date(H && H.wall ? +H.wall(t) : t); return d.getHours() + d.getMinutes() / 60; };
+  const booked = (day) => W.KiwiDemoClock.ledger(day, SHOP).map((r, i) => ({ r, i, luck: roll(day + 'b' + i), h: r.table && r.table[0] !== 'B' && r.guests > 1 ? wall(r.seatedAt) : 0 })).filter((x) => ((x.h >= 12.1 && x.h < 14.2) || (x.h >= 19.2 && x.h < 22.2)) && x.luck < (x.r.guests > 3 ? .3 : .09));
+  const state = (r, when) => (r.ts <= when ? 'completed' : r.seatedAt <= when ? 'checked_in' : 'confirmed');
   function tables() {
     const now = today(), B = [], doc = store().get('reservations', SHOP) || {}, when = Date.now(); let g = 0;
-    for (let k = -7; k <= 10; k++) { const d = plus(now, k), day = iso(d), busy = [5, 6].includes(d.getDay()), used = new Set(); [[12.5, 0], [13, 0], [13.5, 0], [19.5, 1], [20, 1], [20.5, 1], [21, 1], [21.5, 1]].forEach(([h, meal], i) => {
-      const luck = roll(day + i), who = GUESTS[(g += 1 + Math.floor(luck * 3)) % GUESTS.length]; if (luck > (busy ? .92 : k > 3 ? .42 : .74)) return; const size = 2 + Math.floor(roll(who + day) * 5), free = SEATS.findIndex((s, t) => s >= size && !used.has(meal + '-' + t)); if (free < 0) return; used.add(meal + '-' + free); const start = shopAt(d, h), end = start + (meal ? 120 : 90) * 6e4;
-      const status = end < when ? (luck < .05 ? 'no_show' : 'completed') : start < when ? 'checked_in' : k > 0 && luck < .035 ? 'requested' : 'confirmed'; B.push({ id: `smp-${day}-${i}`, code: '', customer: { name: who, phone: '', email: '' }, serviceId: 'smp-meal-' + meal, resourceId: 'smp-table-' + (free + 1), startAt: start, endAt: end, partySize: size, status, source: luck < .4 ? 'public' : 'staff', note: '', createdAt: start - (1 + Math.floor(luck * 4)) * DAY, updatedAt: start - DAY }); }); }
-    store().set('reservations', SHOP, { ...doc, settings: { published: true, confirmation: 'instant', updatedAt: 1, ...(doc.settings || {}) }, services: [...theirs(doc.services), ...MEALS.map((m, i) => ({ id: 'smp-meal-' + i, name: m[n()], duration: i ? 120 : 90, price: 0, deposit: 0, capacity: 1, resourceIds: SEATS.map((_, t) => 'smp-table-' + (t + 1)), active: true, updatedAt: 1 }))], resources: [...theirs(doc.resources), ...SEATS.map((s, t) => ({ id: 'smp-table-' + (t + 1), name: `${TABLE[n()]} ${t + 1}`, kind: 'table', capacity: s, active: true, week: null, updatedAt: 1 }))], bookings: [...theirs(doc.bookings), ...B] });
+    for (let k = -7; k <= 10; k++) { const day = iso(plus(now, k)); booked(day).forEach(({ r, i, luck, h }) => {
+      const who = GUESTS[(g += 1 + Math.floor(luck * 9)) % GUESTS.length], meal = h < 17 ? 0 : 1, start = Math.floor(r.seatedAt / QUART) * QUART, s = state(r, when), wait = s === 'confirmed' && k === 0 && roll(day + 'w' + i) < .3; if (k > 3 && luck > .16) return;
+      B.push({ id: `smp-${day}-${i}`, code: '', customer: { name: who, phone: '', email: '' }, serviceId: 'smp-meal-' + meal, resourceId: wait ? '' : 'smp-table-' + r.table, startAt: start, endAt: start + (meal ? 120 : 90) * 6e4, partySize: r.guests, status: k > 0 && roll(day + 'q' + i) < .14 ? 'requested' : s, source: roll(day + 's' + i) < .5 ? 'public' : 'staff', note: '', createdAt: start - (1 + Math.floor(luck * 12)) * DAY, updatedAt: start - DAY }); }); }
+    store().set('reservations', SHOP, { ...doc, settings: { published: true, confirmation: 'instant', updatedAt: 1, ...(doc.settings || {}) }, services: [...theirs(doc.services), ...MEALS.map((m, i) => ({ id: 'smp-meal-' + i, name: m[n()], duration: i ? 120 : 90, price: 0, deposit: 0, capacity: 1, resourceIds: SEATS.map(([t]) => 'smp-table-' + t), active: true, updatedAt: 1 }))], resources: [...theirs(doc.resources), ...SEATS.map(([t, s]) => ({ id: 'smp-table-' + t, name: `${TABLE[n()]} ${t}`, kind: 'table', capacity: s, active: true, week: null, updatedAt: 1 }))], bookings: [...theirs(doc.bookings), ...B] });
+  }
+  /* As the hours pass, the guests arrive, then leave: only what nobody has changed by hand moves on. */
+  function arrive() {
+    if (!here() || shop() !== SHOP || document.hidden) return; const doc = store().get('reservations', SHOP), day = iso(today()), when = Date.now(); if (!doc || !doc.bookings) return; let moved = false; const L = W.KiwiDemoClock.ledger(day, SHOP);
+    const list = doc.bookings.map((b) => { const r = b.id.startsWith(`smp-${day}-`) && L[+b.id.split('-').pop()], s = r && ['confirmed', 'checked_in'].includes(b.status) ? state(r, when) : b.status; if (s === b.status || s === 'confirmed') return b; moved = true; return { ...b, status: s, resourceId: b.resourceId || 'smp-table-' + r.table, updatedAt: when }; }); if (moved) store().set('reservations', SHOP, { ...doc, bookings: list });
   }
   /* The meals and the tables follow the language on screen, unless someone has renamed them. */
   function follow() {
@@ -88,9 +98,9 @@
 
   const go = () => {
     if (!here()) return; if (W.KiwiTeam && W.KiwiTeam.ready) W.KiwiTeam.ready(); if (shop() !== SHOP) return; pantry(); const day = iso(today()); let last = ''; try { last = localStorage.getItem(KEY); } catch (_) { return; }
-    if (last !== day) { try { localStorage.setItem(KEY, day); } catch (_) { return; } [hours, expenses, charges, tables].forEach((f) => { try { f(); } catch (_) { /* that page stays as it is */ } }); } follow();
+    if (last !== day) { try { localStorage.setItem(KEY, day); } catch (_) { return; } [hours, expenses, charges, tables].forEach((f) => { try { f(); } catch (_) { /* that page stays as it is */ } }); } arrive(); follow();
   };
   addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'team') e.detail.take(team); if (e.detail.page === 'cheques' && here() && shop() === SHOP) e.detail.take(cheques()); if (e.detail.page === 'stock' && here() && shop() === SHOP) { pantry(); e.detail.take(LENT); } });
   if (root.hasAttribute('data-kiwi-later')) document.addEventListener('kiwi:dashboard-owners-ready', go, { once: true }); else go();
-  addEventListener('kiwi:venuechange', () => setTimeout(go)); addEventListener('kiwi:langchange', () => setTimeout(follow));
+  addEventListener('kiwi:venuechange', () => setTimeout(go)); setInterval(arrive, 30000); addEventListener('kiwi:langchange', () => setTimeout(follow));
 })();

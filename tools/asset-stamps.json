@@ -928,8 +928,8 @@
     "sha": "5e164bf93013953b"
   },
   "assets/demoClock.js": {
-    "v": "13",
-    "sha": "9f3062bb946b7490"
+    "v": "14",
+    "sha": "3e6f9f0c795c40f5"
   },
   "assets/depenses.js": {
     "v": "13",
@@ -1100,8 +1100,8 @@
     "sha": "eb7a2a009fe0f8a2"
   },
   "assets/floorplan-live.js": {
-    "v": "28",
-    "sha": "3f16afa344f7dcab"
+    "v": "29",
+    "sha": "342bf611456833c7"
   },
   "assets/fonts/inter-tight-latin-ext.woff2": {
     "v": "3",
@@ -2160,8 +2160,8 @@
     "sha": "376785e1aec4822f"
   },
   "assets/pages-pro.js": {
-    "v": "2349",
-    "sha": "04b2bb733f2421e1"
+    "v": "2352",
+    "sha": "8e007829c6e0c5c7"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
     "v": "39",
@@ -2292,8 +2292,8 @@
     "sha": "17eaf1faa875bf77"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "796",
-    "sha": "0c6aa5060ca63c54"
+    "v": "799",
+    "sha": "e744c0bc526342ae"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2308,8 +2308,8 @@
     "sha": "a06b711ace18518d"
   },
   "assets/pages/tables.js": {
-    "v": "11",
-    "sha": "67edc6dc5c44bb66"
+    "v": "14",
+    "sha": "ab3402b31229bbdc"
   },
   "assets/pairing-commit.js": {
     "v": "15",
@@ -3512,8 +3512,8 @@
     "sha": "efb63921dc5c568a"
   },
   "assets/sky/due.js": {
-    "v": "1",
-    "sha": "5d611f7c0c7c0f73"
+    "v": "2",
+    "sha": "af7a1aa11020c1b8"
   },
   "assets/sky/engine.js": {
     "v": "5",
@@ -3735,13 +3735,29 @@
     "v": "10",
     "sha": "9a239248e3937c4d"
   },
+  "assets/sky/room-draw.js": {
+    "v": "2",
+    "sha": "db6b4dcd021a5143"
+  },
+  "assets/sky/room.css": {
+    "v": "3",
+    "sha": "949c81744324cf84"
+  },
+  "assets/sky/room.js": {
+    "v": "3",
+    "sha": "d7033e6987a60bea"
+  },
   "assets/sky/rows.js": {
     "v": "6",
     "sha": "3b4316149a465dba"
   },
+  "assets/sky/sample-room.js": {
+    "v": "2",
+    "sha": "1071e84822300ecb"
+  },
   "assets/sky/sample-week.js": {
-    "v": "7",
-    "sha": "8a76c83b114fe21e"
+    "v": "8",
+    "sha": "0c0611e54c567de4"
   },
   "assets/sky/sample.js": {
     "v": "8",

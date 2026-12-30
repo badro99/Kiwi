@@ -73,8 +73,8 @@
   }
 
   /* ── said in the language on screen ── */
-  const N = () => window.KiwiNumber, loc = () => ({ fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA-u-nu-latn' })[lang()], hm = (t) => (window.KiwiHours && window.KiwiHours.wall ? new Date(+window.KiwiHours.wall(t)) : new Date(t)).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  const mad = (c) => N().number(c / 100, c % 100 ? 2 : 0).replace(/\u202f/g, '\u00a0') + '\u00a0' + (window.KiwiSkyHome ? window.KiwiSkyHome.unit() : 'MAD'), day = (d) => new Date(d + 'T12:00:00').toLocaleDateString(loc(), { day: 'numeric', month: 'long' }), wday = (d) => new Date(d + 'T12:00:00').toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' });
+  const loc = () => ({ fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA-u-nu-latn' })[lang()], hm = (t) => (window.KiwiHours && window.KiwiHours.wall ? new Date(+window.KiwiHours.wall(t)) : new Date(t)).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const mad = (c) => window.KiwiSkyHome.num(c / 100, c % 100 ? 2 : 0).replace(/\u202f/g, '\u00a0') + '\u00a0' + window.KiwiSkyHome.unit(), day = (d) => new Date(d + 'T12:00:00').toLocaleDateString(loc(), { day: 'numeric', month: 'long' }), wday = (d) => new Date(d + 'T12:00:00').toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' });
   const near = (d, today) => (d === today ? w('tdy') : d === add(today, 1) ? w('tmr') : w(d < today ? 'since' : 'the', { d: day(d) })), when = (t, F) => { const d = iso(t - 5 * HOUR), h = hm(t); return d === F.today ? w('today', { h }) : d === add(F.today, 1) ? w('tomorrow', { h }) : w('on', { d: wday(d), h }); };
   const some = (L) => (L.length < 2 ? L[0] || '' : L.length === 2 ? L.join(w('and')) : w('oth', { a: L[0], n: L.length - 1 })), heads = (n) => (n > 1 ? w('p', { n }) : w('p1')), CM = () => (lang() === 'ar' ? '، ' : ', ');
   const SAY = {

@@ -651,6 +651,16 @@ handlers['nav-tables'] = () => {
   pdsLive = state;
   const cloud = pdsCloud(), read = cloud && cloud.bind();
   pdsIndexBookings(state);
+  /* Un autre dessin de la même salle peut se présenter (assets/sky/room.js) : il reçoit l'état vivant et les gestes de
+     cette page. L'enregistrement, l'annulation, la fusion et les confirmations restent donc ici, une seule fois. */
+  const room = {
+    state, T, eff: pdsEff, stats: pdsStatsOf, zoneName: pdsZoneName, geom: pdsGeom, plane: pdsPlane, servers: pdsServerIds, duty: pdsOnShift,
+    live: () => PDS_LIVE, book: () => PDS_BOOK, index: () => pdsIndexBookings(state), feed: (d) => { PDS_LIVE = d; },
+    push: () => pdsPush(state), keep: () => { pdsSave(state); pdsUndoPersist(); }, history: () => { pdsUndoRestore(); return PDS_UNDO; },
+    act: (name, btn, root, refresh, selection) => pdsHandleAction(name, btn, state, T, root, { el: root, close() {} }, refresh, selection),
+    leave: () => { if (pdsLive === state) pdsLive = null; },
+  };
+  if (!document.dispatchEvent(new CustomEvent('kiwi:floor-open', { cancelable: true, detail: room }))) return;
 
   if (pdsPhoneWanted()) { pdsOpenPhoneAssign(state, v, read); return; }
 

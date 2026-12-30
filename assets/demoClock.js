@@ -104,6 +104,16 @@
     }
     return [...put];
   }
+  /* Les tables du café et leurs places. Un ticket servi à table s'y est assis avant de payer : la plus petite table
+     libre qui convient, le temps d'un café ou celui d'un repas. Le plan de salle et les réservations lisent les mêmes. */
+  const TABLES = [['1', 4], ['2', 4], ['3', 2], ['4', 4], ['5', 6], ['6', 4], ['7', 6], ['8', 2], ['9', 8], ['10', 4], ['11', 2], ['12', 4], ['21', 2], ['22', 4], ['23', 4], ['24', 6], ['25', 4], ['26', 4], ['27', 4], ['B1', 1], ['B2', 1], ['B3', 1], ['B4', 2], ['B5', 2]];
+  function seat(row, free, pick) {
+    const eat = row.lines.reduce((n, l) => n + (l.cat !== KIND.boisson[LANGS[demoLang()]] ? l.qty : 0), 0), guests = Math.max(1, Math.min(8, eat)), meal = row.lines.some((l) => l.cat === KIND.plat[LANGS[demoLang()]]);
+    const stay = (meal ? 38 + guests * 4 : 20) * 6e4 + Math.floor(pick * (meal ? 26 : 24)) * 6e4, from = row.ts - stay, fit = TABLES.filter((t) => t[1] >= guests).sort((a, b) => a[1] - b[1]);
+    const open = fit.filter((t) => (free.get(t[0]) || 0) <= from), near = open.length ? open.filter((t) => t[1] <= open[0][1] + 2) : [fit.reduce((a, b) => ((free.get(b[0]) || 0) < (free.get(a[0]) || 0) ? b : a))], t = near[Math.floor(pick * near.length)];
+    row.table = t[0]; row.guests = guests; row.seatedAt = Math.min(row.ts - 12 * 6e4, Math.max(from, free.get(t[0]) || 0)); free.set(t[0], row.ts + 5 * 6e4);
+    row.staff = CREW.cafeAtlas[t[0][0] === 'B' ? 3 : t[0] > 20 ? 2 : t[0] > 6 ? 1 : 0][0]; /* celui qui sert ces tables */
+  }
   /* `shop` : un autre commerce de la démo (les rapports les mettent côte à côte) ; sans lui, celui de l'écran. */
   function ledger(day, shop) {
     const venue = shop ? (simulationAllowed() && TARGETS[shop] ? shop : null) : demoVenue(), context = dayContext(day);
@@ -116,7 +126,7 @@
       /* Chaque jour a son propre nombre de tickets (environ ±6 %) et ses propres
          tickets : « vs hier » se lit comme une vraie semaine. */
       const roll = dice(Array.from(context.day + venue).reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261)), at = LANGS[demoLang()];
-      const count = Math.max(1, Math.round(target.tx * (1 + (roll() - 0.5) * 0.12))), flow = FLOW[venue], all = flow.reduce((n, x) => n + x, 0), rows = [];
+      const count = Math.max(1, Math.round(target.tx * (1 + (roll() - 0.5) * 0.12))), flow = FLOW[venue], all = flow.reduce((n, x) => n + x, 0), rows = [], free = new Map();
       for (let i = 0; i < count; i++) {
         // Service hours 07:00 to 01:00, never at 4 am.
         let q = (i + 0.5) / count * all, h = 0;
@@ -125,8 +135,9 @@
         const lines = basket(venue, hour, !seated, roll).map(([x, qty]) => ({ name: x[at], qty, total: x[3] * qty, price: x[3], cat: x[6][at], photo: x[4], taxRate: venue === 'cafeAtlas' ? 10 : 20, cost: COST[x[0]] * qty }));
         const method = way === 'cheque' ? 'cheque' : i % 4 === 0 ? 'cash' : i % 4 === 1 ? 'wallet' : 'card', known = roll() < target.regularsRatio;
         rows.push({ id: 'DEMO-' + context.day + '-' + (i + 1), ref: 'D-' + (i + 1), ts, amount: lines.reduce((n, l) => n + l.total, 0), method, tip: 0, channel: way,
-          table: venue === 'cafeAtlas' && seated ? String(1 + Math.floor(roll() * 12)) : null, staff: draw(CREW[venue], 1, roll())[0], known,
+          table: null, pick: venue === 'cafeAtlas' && seated ? roll() : null, staff: draw(CREW[venue], 1, roll())[0], known,
           customer: known ? REGULARS[Math.floor(roll() * REGULARS.length)] : 'Client ' + (i % 25 + 1), lines });
+        const row = rows[i], pick = row.pick; delete row.pick; if (pick != null) seat(row, free, pick);
       }
       ledgerCache.set(key, rows);
       if (ledgerCache.size > 420) ledgerCache.delete(ledgerCache.keys().next().value);

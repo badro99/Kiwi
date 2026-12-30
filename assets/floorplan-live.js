@@ -72,13 +72,15 @@
   }
   var getRoomOverride = null;   // tests only (KiwiFloorLive._setFetcher)
 
+  /* the sample café has no till: its room is read off its own tickets (assets/sky/sample-room.js) */
+  function lent() { var room = null; try { window.dispatchEvent(new CustomEvent('kiwi:sample', { detail: { page: 'floor', take: function (f) { room = f(); } } })); } catch (_) {} return room; }
   function poll(force) {
     if (inflight || (!subs.length && force !== true)) return;
     if (document.visibilityState === 'hidden' && force !== true) return;
     var s = slug();
     if (!s || !isReal()) {
       lastSlug = s;
-      last = { ok: false, live: false, reason: 'demo', tables: {}, stats: {}, at: Date.now() };
+      last = lent() || { ok: false, live: false, reason: 'demo', tables: {}, stats: {}, at: Date.now() };
       emit();
       schedule();
       return;
