@@ -10,8 +10,10 @@
   const KEY = 'kiwiSkySampleMenu', SHOP = 'cafeAtlas', root = document.documentElement; if (!root.classList.contains('kiwi-local-demo')) return;
   const S = () => window.KiwiMenuStore, here = () => S() && window.KiwiCost && window.KiwiDemoClock && window.KiwiVenue && window.KiwiVenue.getVenue() === SHOP && !window.KiwiEnv.isReal();
   const lang = () => ({ en: 1, ar: 2 })[root.lang] || 0, last = (L) => L[L.length - 1], words = (kind, id, all) => ['fr', 'en', 'ar'].forEach((l, i) => { if (i !== lang()) S().setI18nEntry(kind, id, null, l, { name: all[i] }); });
+  /* its receipts say the VAT its reports count: ten per cent, included, unless someone has set the receipt */
+  const tax = () => { const R = window.KiwiReceipt, c = R && R.config && R.config(SHOP); if (c && !c.updatedAt) R.saveConfig({ ...c, vat: { mode: 'rate', rate: 10, included: true } }, SHOP); };
   const put = () => {
-    if (!here()) return; try { if (localStorage.getItem(KEY)) return; localStorage.setItem(KEY, '1'); } catch (_) { return; } if (!S().isEmpty(SHOP)) return; const at = new Map(), n = lang();
+    if (!here()) return; tax(); try { if (localStorage.getItem(KEY)) return; localStorage.setItem(KEY, '1'); } catch (_) { return; } if (!S().isEmpty(SHOP)) return; const at = new Map(), n = lang();
     window.KiwiDemoClock.card(SHOP).forEach((x) => {
       if (!at.has(x.under[0])) { S().addCategory(x.under[n]); at.set(x.under[0], last(S().categories(SHOP)).id); words('cat', at.get(x.under[0]), x.under); }
       S().addItem({ name: x.all[n], price: x.price, catId: at.get(x.under[0]), photo: x.photo }); const id = last(S().items(SHOP)).id; words('item', id, x.all); if (x.cost) window.KiwiCost.setItemCost(id, x.cost);

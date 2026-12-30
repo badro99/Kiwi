@@ -292,7 +292,7 @@
       kpi: {
         foodTheo: 'Coût matière théorique', foodReal: 'Coût matière réel', prime: 'Prime cost', primeSub: 'matière et personnel',
         primeTheo: 'sur le coût théorique', primeOver: 'les ventes ne couvrent pas encore la matière et le personnel', basket: 'Panier moyen', tickets: 'Tickets', be: 'Seuil de rentabilité',
-        beOf: '{a} sur {b} ce mois-ci', beNoCosts: 'saisissez vos charges', beTooFew: 'trop peu chiffré', beNoSales: 'pas assez de ventes', beNegative: 'non atteignable',
+        beOf: '{a} sur {b} ce mois-ci', beDone: 'Atteint', beDoneOf: '{a} vendus ce mois-ci, il en fallait {b}', beNoCosts: 'saisissez vos charges', beTooFew: 'trop peu chiffré', beNoSales: 'pas assez de ventes', beNegative: 'non atteignable',
       },
       chTitle: 'Par canal', chSub: 'Le personnel et les charges fixes ne sont pas répartis par canal : ils comptent seulement au total.',
       chNone: 'Aucune vente par canal sur la période.',
@@ -361,7 +361,7 @@
       kpi: {
         foodTheo: 'Theoretical food cost', foodReal: 'Actual food cost', prime: 'Prime cost', primeSub: 'food and labour',
         primeTheo: 'on theoretical cost', primeOver: 'sales do not cover food and labour yet', basket: 'Average ticket', tickets: 'Tickets', be: 'Break-even',
-        beOf: '{a} of {b} this month', beNoCosts: 'enter your costs', beTooFew: 'too few costs', beNoSales: 'not enough sales', beNegative: 'out of reach',
+        beOf: '{a} of {b} this month', beDone: 'Reached', beDoneOf: '{a} sold this month, {b} were needed', beNoCosts: 'enter your costs', beTooFew: 'too few costs', beNoSales: 'not enough sales', beNegative: 'out of reach',
       },
       chTitle: 'By channel', chSub: 'Staff and fixed costs are not split by channel: they only count in the total.',
       chNone: 'No sales by channel in this period.',
@@ -430,7 +430,7 @@
       kpi: {
         foodTheo: 'تكلفة المواد النظرية', foodReal: 'تكلفة المواد الفعلية', prime: 'التكلفة الأساسية', primeSub: 'المواد واليد العاملة',
         primeTheo: 'على التكلفة النظرية', primeOver: 'المبيعات لا تغطي بعد المواد واليد العاملة', basket: 'متوسط التذكرة', tickets: 'التذاكر', be: 'عتبة المردودية',
-        beOf: '{a} من {b} هذا الشهر', beNoCosts: 'أدخل مصاريفك', beTooFew: 'تكاليف غير كافية', beNoSales: 'مبيعات غير كافية', beNegative: 'غير قابلة للبلوغ',
+        beOf: '{a} من {b} هذا الشهر', beDone: 'تم بلوغها', beDoneOf: '{a} من المبيعات هذا الشهر، والمطلوب {b}', beNoCosts: 'أدخل مصاريفك', beTooFew: 'تكاليف غير كافية', beNoSales: 'مبيعات غير كافية', beNegative: 'غير قابلة للبلوغ',
       },
       chTitle: 'حسب القناة', chSub: 'المستخدمون والمصاريف الثابتة لا توزع حسب القناة: تُحتسب في المجموع فقط.',
       chNone: 'لا مبيعات حسب القناة في هذه الفترة.',
@@ -568,7 +568,7 @@
     const idOf = (e) => String(e.saleId || e.id || (e.cursor ? 'c' + e.cursor : ''));
     const who = new Map();
     list.forEach((e) => { if (e) who.set(idOf(e), String(e.server || e.seller || '').trim()); });
-    const hours = model.slices(L, (s) => new Date(num(s.ts)).getHours(), stepsOf).sort((x, y) => x.key - y.key);
+    const hours = model.slices(L, (s) => (window.KiwiDayReport && window.KiwiDayReport.hourOf ? window.KiwiDayReport.hourOf(num(s.ts)) : new Date(num(s.ts)).getHours()), stepsOf).sort((x, y) => x.key - y.key);
     const sellers = model.slices(L, (s) => who.get(String(s.id)) || '', stepsOf).sort((x, y) => (y.contribution == null ? -Infinity : y.contribution) - (x.contribution == null ? -Infinity : x.contribution) || y.salesHT - x.salesHT);
     let basis = null;
     try { basis = L.basis || C.basis(); } catch (_) { basis = null; }
@@ -727,7 +727,7 @@
       const reason = !be ? 'beNoCosts' : be.reason === 'too-few' ? 'beTooFew' : be.reason === 'no-sales' ? 'beNoSales' : be.reason === 'negative' ? 'beNegative' : 'beNoCosts';
       out.push(tile(t('kpi.be'), t('kpi.' + reason), '', true));
     } else {
-      out.push(tile(t('kpi.be'), pctTxt(be.progress), `${th('kpi.beOf', { a: madTxt(be.sold), b: madTxt(be.need) })}<span class="st-bar" aria-hidden="true"><i style="width:${num(be.progress).toFixed(1)}%"></i></span>`));
+      out.push(tile(t('kpi.be'), be.progress >= 100 ? t('kpi.beDone') : pctTxt(be.progress), `${th(be.progress >= 100 ? 'kpi.beDoneOf' : 'kpi.beOf', { a: madTxt(be.sold), b: madTxt(be.need) })}<span class="st-bar" aria-hidden="true"><i style="width:${num(be.progress).toFixed(1)}%"></i></span>`));
     }
     return `<div class="kx-kpi-strip" data-zone="figures">${out.join('')}</div>`;
   }

@@ -4,9 +4,9 @@
   'use strict';
   const L = window.KiwiSkyLive; if (!L) return; const { $, $$, T, one, at, act, badge } = L.api, root = document.documentElement, esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const W = {
-    fr: { size: 'Plus un client a dépensé, plus son cercle est grand', on: 'En service maintenant', add: 'Ajouter un horaire', off: 'Repos', day: 'Aujourd’hui, heure par heure', p: '{n} personnes' },
-    en: { size: 'The more a customer has spent, the bigger the circle', on: 'On shift now', add: 'Add a shift', off: 'Day off', day: 'Today, hour by hour', p: '{n} people' },
-    ar: { size: 'كلما أنفق الزبون أكثر كبرت دائرته', on: 'في الخدمة الآن', add: 'إضافة دوام', off: 'راحة', day: 'اليوم ساعة بساعة', p: '{n} أشخاص' }
+    fr: { size: 'Plus un client a dépensé, plus son cercle est grand', on: 'En service maintenant', add: 'Ajouter un horaire', off: 'Repos', day: 'Aujourd’hui, heure par heure', p: '{n} personnes', done: 'Planning publié', fest: '{n} personnes travaillent le {d}, {h}. Vérifiez la compensation.' },
+    en: { size: 'The more a customer has spent, the bigger the circle', on: 'On shift now', add: 'Add a shift', off: 'Day off', day: 'Today, hour by hour', p: '{n} people', done: 'Schedule published', fest: '{n} people work on {d}, {h}. Check their compensation.' },
+    ar: { size: 'كلما أنفق الزبون أكثر كبرت دائرته', on: 'في الخدمة الآن', add: 'إضافة دوام', off: 'راحة', day: 'اليوم ساعة بساعة', p: '{n} أشخاص', done: 'تم نشر الجدول', fest: '{n} أشخاص يعملون يوم {d}، {h}. راجع التعويض.' }
   }, w = (k, n) => (W[root.lang] || W.fr)[k].replace('{n}', n);
   const num = (t) => parseFloat(String(t).replace(/[^\d,.-]/g, '').replace(',', '.')) || 0, D = () => window.KiwiSkyDrawing.D, first = (n) => n.split(' ')[0], tip = (...a) => ` data-tip="${esc(a.filter(Boolean).join(', '))}"`, rowsOf = (M, k) => M.L.flatMap((b) => (b.k === 'card' ? b.L : [b])).find((b) => b.k === k);
   const PLUS = '<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>';
@@ -47,9 +47,16 @@
     return `<div class="pg-week" style="--n:${b.H.length}"><div class="h"><span></span>${b.H.map((h, i) => `<button type="button" data-pick="${i}" class="c${i === b.now ? ' now' : ''}${h.shut ? ' shut' : ''}${is(i)}"${h.sp ? ` title="${esc(h.sp)}"` : ''}><small>${esc(h.m)}</small><b>${esc(h.d)}</b>${h.hol ? `<u>${esc(h.hol)}</u>` : ''}</button>`).join('')}<span class="t">${esc(b.heads[0] || '')}</span></div>${b.P.map((p) => `<div class="r" data-key="${esc(p.n)}"><span class="who"><span class="lv-av">${esc(p.av)}</span><span class="lv-w"><b>${esc(p.n)}</b><small>${esc(p.r)}</small></span></span>${p.C.map((c, i) => cell(p, c, i)).join('')}<span class="t"><b>${esc(p.tot)}</b>${nil(p.pay) ? '' : `<small>${esc(p.pay)}</small>`}</span></div>`).join('')}<div class="r f"><span class="who">${esc(b.F[0] || '')}</span>${n.map((x, i) => `<span class="c${is(i)}">${x || ''}</span>`).join('')}<span class="t"><b>${esc(b.F[1] || '')}</b>${nil(b.F[2]) ? '' : `<small>${esc(b.F[2])}</small>`}</span></div></div>`;
   }
   /* the state of the plan is the section's title; how it works is said under the week, not before it */
+  /* eight people on the same holiday are one thing to know, not eight lines */
+  const FEST = [/^est planifié pendant (.+?) ; vérifiez la compensation$/, /^is scheduled on (.+?); review compensation$/, /^مجدول خلال (.+?)؛ راجع التعويض$/];
+  function festive(c) {
+    const N = c.L.filter((x) => x.k === 'note'), G = new Map(); N.forEach((x) => { const [who, day, what] = String(x.t).split(' · '), m = what && FEST.map((r) => r.exec(what)).find(Boolean); if (m) { const k = day + '|' + m[1]; G.set(k, [...(G.get(k) || []), x]); } });
+    const cut = N.filter((x) => /^\+\s?\d+\s/.test(x.t)); if (![...G.values()].some((L) => L.length > 1)) return; let left = G.size === 1 && cut.length === 1 && N.indexOf(cut[0]) > N.indexOf([...G.values()][0][0]) ? +/\d+/.exec(cut[0].t)[0] : 0;
+    G.forEach((L, k) => { const [d, h] = k.split('|'), n = L.length + left; if (n < 2) return; L[0].t = w('fest', n).replace('{d}', d).replace('{h}', h); const drop = new Set(L.slice(1)); if (left) drop.add(cut[0]); c.L = c.L.filter((x) => !drop.has(x)); });
+  }
   L.page('payroll', { compose(M, a) {
-    const O = [], c = M.L.find((b) => b.k === 'card' && b.L.some((x) => x.k === 'week')); if (M.hero) O.push(a.hero(M.hero));
-    if (c) { const N = c.L.filter((x) => x.k === 'note'), wk = c.L.filter((x) => x.k === 'week'), st = N.shift(), S = st ? st.t.split(' · ') : []; c.t = S.shift() || ''; c.a = S.join(', '); c.L = [...c.L.filter((x) => x.k !== 'note' && x.k !== 'week'), ...wk, ...N]; }
+    const O = [], c = M.L.find((b) => b.k === 'card' && b.L.some((x) => x.k === 'week')); M.L.forEach((b) => { if (b.k === 'card') festive(b); }); /* « 0 règles », « 0 conflits » : nothing to say is not said */ const nil = (t) => /^0\s/.test(String(t || '')); if (M.hero) { M.hero.L.forEach((x) => { if (nil(x.d)) x.d = ''; }); O.push(a.hero(M.hero)); }
+    if (c) { const N = c.L.filter((x) => x.k === 'note'), wk = c.L.filter((x) => x.k === 'week'), st = N.shift(), S = st ? st.t.split(' · ') : []; c.t = S.shift() || ''; if ((c.b || []).some((q) => q.c === 'good')) { c.t = w('done'); c.b = c.b.filter((q) => q.c !== 'good'); } c.a = S.filter((t) => !nil(t)).join(', '); c.L = [...c.L.filter((x) => x.k !== 'note' && x.k !== 'week'), ...wk, ...N]; }
     M.L.forEach((b) => O.push(a.sec(b))); return O;
   } });
   /* on a phone the week is read one day at a time: the days above choose which */

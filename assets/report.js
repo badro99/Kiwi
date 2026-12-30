@@ -338,7 +338,11 @@
           { label: copy.other, amount: current.methods.other, pct: current.methods.other / current.collected * 100 }
         ];
       }
-    } else if (period.id === 'aujourdhui') {
+    } else {
+      /* The sample shop has its own tickets: its sheet holds them, like any shop's. */
+      try { sourceRows = window.KiwiDemoClock.between(period.from, period.to); } catch (_) { sourceRows = []; }
+    }
+    if (!real && period.id === 'aujourdhui') {
       var sim = null;
       try { sim = window.KiwiDemoClock && window.KiwiDemoClock.getSimState && window.KiwiDemoClock.getSimState(); } catch (_) {}
       if (sim) {

@@ -80,10 +80,15 @@
   Object.keys(CARD).forEach((v) => Object.keys(CARD[v]).forEach((k) => CARD[v][k].forEach((x) => { x[6] = KIND[k] || KIND[v]; })));
   /* Ce que coûte chaque article, en dirhams HT : les rapports en tirent la marge. */
   const COST = { 'Tajine kefta œuf': 26, 'Tajine poulet citron': 33, 'Couscous végétarien': 15, 'Brochettes de poulet': 27, 'Pastilla au poulet': 34, 'Salade marocaine': 7, 'Harira': 5, 'Msemen beurre & miel': 2.5, 'Baghrir': 3, 'Crème brûlée': 9, 'Thé à la menthe': 1.5, 'Orange pressée': 6, 'Café noir': 2.5, 'Foulard en soie': 64, 'Huile d’argan': 52, 'Coussin tissé': 104, 'Babouches en cuir': 170, 'Théière argentée': 330, 'Lampe artisanale': 390, 'Caftan brodé': 760, 'Hammam traditionnel': 45, 'Gommage corps': 70, 'Massage relaxant 60 min': 95, 'Soin du visage': 140, 'Modelage pieds': 38, 'Forfait Argan': 190 };
-  const CREW = { cafeAtlas: [['Fatima Khalki', 36], ['Hamid Jelloul', 29], ['Sofia Belkadi', 21], ['Youssef Amrani', 14]], maisonMansour: [['Karima Idrissi', 48], ['Aicha Benali', 30], ['Rania Tazi', 22]], spaBahia: [['Nour El Hassan', 44], ['Salma Benkirane', 34], ['Yasmine Bouchikhi', 22]] };
+  const CREW = { maisonMansour: [['Karima Idrissi', 48], ['Aicha Benali', 30], ['Rania Tazi', 22]], spaBahia: [['Nour El Hassan', 44], ['Salma Benkirane', 34], ['Yasmine Bouchikhi', 22]] };
+  /* Qui est en salle au café, et de quelle heure à quelle heure : les tickets, le planning, le plan de salle et
+     l'accueil lisent la même équipe. Personne n'encaisse un jour où le planning le dit absent. */
+  const ROTA = [['Fatima Khalki', 7, 14], ['Lina Saidi', 10, 17], ['Hamid Jelloul', 17, 24], ['Youssef Amrani', 17, 24], ['Sofia Belkadi', 17, 24]];
+  function serving(area, hour) { const h = hour < 5 ? hour + 24 : hour, on = ROTA.filter((r) => h >= r[1] && h < r[2]), L = on.length ? on : ROTA.slice(2); return L[area % L.length][0]; }
+  const areaOf = (t) => (t[0] === 'B' ? 3 : t > 20 ? 2 : t > 6 ? 1 : 0);
   /* L'heure des ventes, de 7 h à minuit : midi et le soir au restaurant. */
   const FLOW = { cafeAtlas: [2, 5, 5, 4, 5, 10, 12, 8, 4, 4, 5, 5, 8, 11, 8, 4, 2, 1], maisonMansour: [0, 0, 2, 6, 10, 9, 5, 5, 7, 10, 13, 13, 10, 6, 3, 1, 0, 0], spaBahia: [0, 1, 4, 10, 12, 9, 6, 9, 13, 12, 9, 7, 5, 3, 1, 0, 0, 0] };
-  const WAYS = { cafeAtlas: [['dining', 50], ['takeaway', 19], ['delivery', 14], ['orderpro', 17]], maisonMansour: [['counter', 72], ['delivery', 16], ['cheque', 12]], spaBahia: [['cabin', 87], ['home', 13]] };
+  const WAYS = { cafeAtlas: [['dining', 50], ['takeaway', 19], ['glovo', 14], ['orderpro', 17]], maisonMansour: [['counter', 72], ['delivery', 16], ['cheque', 12]], spaBahia: [['cabin', 87], ['home', 13]] };
   const REGULARS = ['Karim B.', 'Sara L.', 'Youssef A.', 'Nawal K.', 'Hassan J.', 'Imane M.', 'Mehdi R.', 'Lina S.', 'Yasmine H.', 'Omar F.', 'Fatima Z.', 'Rachid O.', 'Ahmed T.', 'Kenza M.', 'Anas B.', 'Salma D.', 'Othmane G.', 'Rim J.', 'Ilyas N.', 'Douae B.', 'Hiba M.', 'Reda H.', 'Zineb O.', 'Adam S.', 'Meryem Z.', 'Amine C.'];
   const LANGS = { fr: 0, en: 1, ar: 2 };
   function demoLang() {
@@ -107,12 +112,12 @@
   /* Les tables du café et leurs places. Un ticket servi à table s'y est assis avant de payer : la plus petite table
      libre qui convient, le temps d'un café ou celui d'un repas. Le plan de salle et les réservations lisent les mêmes. */
   const TABLES = [['1', 4], ['2', 4], ['3', 2], ['4', 4], ['5', 6], ['6', 4], ['7', 6], ['8', 2], ['9', 8], ['10', 4], ['11', 2], ['12', 4], ['21', 2], ['22', 4], ['23', 4], ['24', 6], ['25', 4], ['26', 4], ['27', 4], ['B1', 1], ['B2', 1], ['B3', 1], ['B4', 2], ['B5', 2]];
-  function seat(row, free, pick) {
+  function seat(row, free, pick, hour) {
     const eat = row.lines.reduce((n, l) => n + (l.cat !== KIND.boisson[LANGS[demoLang()]] ? l.qty : 0), 0), guests = Math.max(1, Math.min(8, eat)), meal = row.lines.some((l) => l.cat === KIND.plat[LANGS[demoLang()]]);
     const stay = (meal ? 38 + guests * 4 : 20) * 6e4 + Math.floor(pick * (meal ? 26 : 24)) * 6e4, from = row.ts - stay, fit = TABLES.filter((t) => t[1] >= guests).sort((a, b) => a[1] - b[1]);
     const open = fit.filter((t) => (free.get(t[0]) || 0) <= from), near = open.length ? open.filter((t) => t[1] <= open[0][1] + 2) : [fit.reduce((a, b) => ((free.get(b[0]) || 0) < (free.get(a[0]) || 0) ? b : a))], t = near[Math.floor(pick * near.length)];
     row.table = t[0]; row.guests = guests; row.seatedAt = Math.min(row.ts - 12 * 6e4, Math.max(from, free.get(t[0]) || 0)); free.set(t[0], row.ts + 5 * 6e4);
-    row.staff = CREW.cafeAtlas[t[0][0] === 'B' ? 3 : t[0] > 20 ? 2 : t[0] > 6 ? 1 : 0][0]; /* celui qui sert ces tables */
+    row.staff = serving(areaOf(t[0]), hour); /* celui qui sert ces tables à cette heure */
   }
   /* `shop` : un autre commerce de la démo (les rapports les mettent côte à côte) ; sans lui, celui de l'écran. */
   function ledger(day, shop) {
@@ -135,9 +140,9 @@
         const lines = basket(venue, hour, !seated, roll).map(([x, qty]) => ({ name: x[at], qty, total: x[3] * qty, price: x[3], cat: x[6][at], photo: x[4], taxRate: venue === 'cafeAtlas' ? 10 : 20, cost: COST[x[0]] * qty }));
         const method = way === 'cheque' ? 'cheque' : i % 4 === 0 ? 'cash' : i % 4 === 1 ? 'wallet' : 'card', known = roll() < target.regularsRatio;
         rows.push({ id: 'DEMO-' + context.day + '-' + (i + 1), ref: 'D-' + (i + 1), ts, amount: lines.reduce((n, l) => n + l.total, 0), method, tip: 0, channel: way,
-          table: null, pick: venue === 'cafeAtlas' && seated ? roll() : null, staff: draw(CREW[venue], 1, roll())[0], known,
+          table: null, pick: venue === 'cafeAtlas' && seated ? roll() : null, staff: CREW[venue] ? draw(CREW[venue], 1, roll())[0] : serving(Math.floor(roll() * 4), hour), known,
           customer: known ? REGULARS[Math.floor(roll() * REGULARS.length)] : 'Client ' + (i % 25 + 1), lines });
-        const row = rows[i], pick = row.pick; delete row.pick; if (pick != null) seat(row, free, pick);
+        const row = rows[i], pick = row.pick; delete row.pick; if (pick != null) seat(row, free, pick, hour);
       }
       ledgerCache.set(key, rows);
       if (ledgerCache.size > 420) ledgerCache.delete(ledgerCache.keys().next().value);
@@ -155,6 +160,12 @@
       const day = new Date(Date.parse(context.day + 'T12:00:00Z') - i * 86400000).toISOString().slice(0,10);
       rows = rows.concat(getDaySales(day));
     }
+    return rows;
+  }
+  /* Les tickets d'exemple entre deux instants, quelle que soit la période (l'export Excel des ventes). */
+  function between(from, to) {
+    const rows = [];
+    for (let t = from, n = 0; t < to && n < 400; t += 864e5, n++) rows.push(...getDaySales(new Date(t - 5 * 36e5).toISOString().slice(0, 10)).filter((r) => r.ts >= from && r.ts < to));
     return rows;
   }
   function getRealFraction() {
@@ -281,7 +292,8 @@
 
   window.KiwiDemoClock = {
     getSimState,
-    getDaySales, getSales, ledger,
+    getDaySales, getSales, between, ledger, ways: (shop) => (WAYS[shop] || []).map((x) => x[0]),
+    rota: (shop) => (shop === 'cafeAtlas' ? ROTA : []), serving: (table, hour) => serving(areaOf(String(table)), hour),
     /* la carte d'un commerce de la démo, vendue ou non */
     card: (shop) => (CARD[shop] && simulationAllowed() ? Object.values(CARD[shop]).flat().map((x) => ({ name: x[LANGS[demoLang()]], category: x[6][LANGS[demoLang()]], all: x.slice(0, 3), under: x[6], price: x[3], cost: COST[x[0]] || 0, photo: x[4] ? 'assets/' + x[4] + '.webp' : '' })) : []),
     subscribe,

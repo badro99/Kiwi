@@ -20,8 +20,9 @@ window.KiwiHomeChannels = (function () {
   const ledgerRows = (api) => { const list = tryIt(() => api.list(venue()), empty); return list.length ? list : empty; };
   const sales = () => ledgerRows(window.KiwiSales), refunds = () => ledgerRows(window.KiwiRefunds);
   function channels(ledger) {
-    const T = window.KiwiTrades, C = window.KiwiChannelSales, t = trade(), list = T && T.channels ? T.channels(t) : []; if (!C || !C.rings || !real()) return list; const L = T.CHANNELS || {}, l = document.documentElement.lang;
-    return C.rings(list.map((c) => c.id), ledger, document.documentElement.getAttribute('data-kiwi-country') || '', T, t).map((id) => list.find((c) => c.id === id) || { id, label: (L[id] && (L[id][l] || L[id].fr)) || C.appName(id) });
+    const T = window.KiwiTrades, C = window.KiwiChannelSales, t = trade(), list = T && T.channels ? T.channels(t) : [], L = (T && T.CHANNELS) || {}, l = document.documentElement.lang, name = (id) => list.find((c) => c.id === id) || { id, label: (L[id] && (L[id][l] || L[id].fr)) || C.appName(id) };
+    if (!C || !C.rings) return list; if (!real()) { const D = window.KiwiDemoClock, own = D && D.ways ? D.ways(venue()) : []; return own.length ? own.map(name) : list; }
+    return C.rings(list.map((c) => c.id), ledger, document.documentElement.getAttribute('data-kiwi-country') || '', T, t).map(name);
   }
   function rows(a, z) { const R = window.KiwiDayReport, C = window.KiwiDemoClock, end = Math.min(z, Date.now() + 1), out = []; if (!R || !C || !(end > a)) return out; for (let d = R.businessDay(a), n = 0; n < 400 && R.dayBounds(d).from < end; d = R.shiftDay(d, 1), n++) out.push(...C.getDaySales(d).filter((r) => r.ts >= a && r.ts < end)); return out; }
   const cents = (v) => Math.round(v * 100);

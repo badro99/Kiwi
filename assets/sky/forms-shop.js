@@ -24,6 +24,9 @@
 
   /* ── the shop ── */
   F.add('[data-f=venueName]', { w: 560 });
+  /* a booking: who comes, how many, when; then what may be done with it */
+  F.add('[data-kr-form]', { w: 640, main: '.kr-btn.primary', lead: '[name=name]', ask: { fr: 'À quel nom ?', en: 'In whose name?', ar: 'باسم من؟' }, on: [
+    ['.kr-lifecycle', (e, a) => K.go(a.$$('button', e).map((b) => ({ el: b, t: a.tx(b), no: b.dataset.krStatus === 'cancelled', ic: a.mi({ confirmed: 'check', checked_in: 'person', completed: 'done_all', no_show: 'event_busy', cancelled: 'close' }[b.dataset.krStatus] || 'check') })), { grid: true, find: false })]] });
   /* the bookings: a base to start from, then the rules */
   F.add('.kr-settings', { w: 700, main: '.kr-btn.primary', on: [
     ['.kr-template-smart', (e, a) => ({ k: 'text', el: e, t: [...e.children].filter(a.live).map((x) => a.tx(x)).join(', ') })],

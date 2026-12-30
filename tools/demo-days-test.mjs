@@ -23,4 +23,13 @@ for (const [shop, rate] of [['cafeAtlas', 10], ['maisonMansour', 20], ['spaBahia
   for (const lang of ['en', 'ar']) assert.deepEqual(days(clock(shop, { lang })).map(sum), T, shop + ': the language never changes an amount');
   assert.equal(clock(shop, { real: true }).getDaySales(day(3)).length, 0, 'a real shop never sees a sample sale');
 }
+/* The café is one team: whoever takes a sale is on the planning at that hour, and each seller of the planning sells. */
+{
+  const c = clock('cafeAtlas'), rota = c.rota('cafeAtlas'), sold = new Set(), T = days(c).flat();
+  assert.equal(rota.length, 5); assert.equal(clock('spaBahia').rota('spaBahia').length, 0);
+  T.forEach((r) => { const h = (new Date(r.ts).getUTCHours() + (new Date(r.ts).getUTCHours() < 5 ? 24 : 0)) % 48, who = rota.find((x) => x[0] === r.staff); assert.ok(who, r.staff + ' is on the planning'); if (h < 24) assert.ok(h + 1 >= who[1] && h <= who[2], `${r.staff} sells at ${h}`); sold.add(r.staff); });
+  assert.equal(sold.size, 5); assert.deepEqual([...new Set(T.map((r) => r.channel))].sort(), [...c.ways('cafeAtlas')].sort(), 'a sale comes by a way the home names');
+  /* two whole days asked by their moments are those two days, no more */
+  const at = (i) => Date.parse(day(i) + 'T05:00:00Z'), two = c.between(at(3), at(5)); assert.ok(two.length > 100); assert.equal(two.length, new Set(two.map((r) => r.id)).size); assert.ok(two.every((r) => r.ts >= at(3) && r.ts < at(5)));
+}
 console.log('✓ demo-days · three shops, fourteen days, three languages');

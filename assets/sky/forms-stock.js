@@ -17,6 +17,8 @@
     ['[data-stock-dropzone]', (e, a) => ({ k: 'drop', el: e, ic: a.mi('document_scanner'), t: a.tx(a.$('.st-dropzone-t', e)), s: a.tx(a.$('.st-dropzone-s', e)), btns: a.$$('.st-dropzone-acts button', e).filter(a.live).map((b) => K.btn(b, a.tx(b), b.matches('[data-stock-pick-cam]') ? a.mi('photo_camera') : a.mi('attach_file'))) })],
     ['[data-stock-scan-manual]', (e, a) => ({ k: 'act', el: e, t: a.tx(e), ic: a.mi('edit') })]] });
   /* a new item: its name first */
+  /* an ingredient is missing: the dishes that wait for it, the ones whose recipe needs it already chosen */
+  F.add('[data-m86-dish]', { w: 640, main: '[data-m86-apply]', title: (d, a) => a.tx(a.$('h1,h2,h3', d)).replace(/\s*:[^:]*$/, '').replace(/^Plus de (?=[aeiouyhâàéèêîôœ])/i, 'Plus d’') });
   F.add('.st-if', { w: 660, lead: '[data-stock-add-name]', ask: { fr: 'Nom de l’article', en: 'Item name', ar: 'اسم المادة' } });
   /* a supplier */
   F.add('form.sp-form', { w: 620, lead: '[name=name]', ask: { fr: 'Nom du fournisseur', en: 'Supplier’s name', ar: 'اسم المورد' } });

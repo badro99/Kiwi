@@ -354,7 +354,7 @@
   const methodLabel = (m) => (S().method[m] || (m.charAt(0).toUpperCase() + m.slice(1)));
   const channelLabel = (c) => {
     const known = { glovo: 'Glovo', yassir: 'Yassir', kooul: 'Kooul', livraison: 'Livraison maison', jumia: 'Jumia Food', shopify: 'Shopify', whatsapp: 'WhatsApp', uber: 'Uber Eats', deliveroo: 'Deliveroo', kaalix: 'Kaalix' };
-    return known[c] || (/^pf[a-z]+$/.test(c) ? c.charAt(2).toUpperCase() + c.slice(3) : c.charAt(0).toUpperCase() + c.slice(1));   // pf + nom : une plateforme ajoutée (assets/delivery.js)
+    return known[c] || (S().chan || {})[c] || (/^pf[a-z]+$/.test(c) ? c.charAt(2).toUpperCase() + c.slice(3) : c.charAt(0).toUpperCase() + c.slice(1));   // pf + nom : une plateforme ajoutée (assets/delivery.js)
   };
   const icon = (name, size) => {
     try { return window.KiwiIcon && window.KiwiIcon.svg ? window.KiwiIcon.svg(name, size || 18) : ''; } catch (_) { return ''; }

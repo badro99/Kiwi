@@ -23,8 +23,10 @@
     const P = W.KiwiPlanningCore, M = R.byVenue[key]; if (!P || !M || !M.length || !here()) return;
     const now = today(), monday = plus(now, -((now.getDay() + 6) % 7)), S = R.shiftsByVenue[key] = {}, H = R.hoursByVenue[key] = {}, clock = (Date.now() - at(now, 0)) / 36e5;
     M.forEach((m) => { if (m.endDate && m.endDate < iso(plus(now, 60))) m.endDate = iso(plus(now, 150)); });
-    M.forEach((m, i) => { const t = TURNS[i % TURNS.length], long = (hour(t[1]) || 24) - hour(t[0]); S[m.id] = {}; H[m.id] = {};
-      for (let k = -35; k < 14; k++) { const d = plus(monday, k), day = iso(d), off = (d.getDay() + 6) % 7 === [0, 1, 2, 3, 1, 0, 2, 3][i % 8]; S[m.id][day] = off ? { off: true } : { start: t[0], end: t[1] };
+    /* who sells is on the planning at those very hours, and rests on a day that is neither today nor yesterday */
+    const rota = W.KiwiDemoClock && W.KiwiDemoClock.rota ? W.KiwiDemoClock.rota(shop()) : [], hh = (h) => String(h % 24).padStart(2, '0') + ':00', wd = (now.getDay() + 6) % 7;
+    M.forEach((m, i) => { const r = rota.findIndex((x) => x[0] === `${m.firstName} ${m.lastName}`), t = r < 0 ? TURNS[i % TURNS.length] : [hh(rota[r][1]), hh(rota[r][2])], rest = r < 0 ? [0, 1, 2, 3, 1, 0, 2, 3][i % 8] : (wd + 1 + r) % 7, long = (hour(t[1]) || 24) - hour(t[0]); S[m.id] = {}; H[m.id] = {};
+      for (let k = -35; k < 14; k++) { const d = plus(monday, k), day = iso(d), off = (d.getDay() + 6) % 7 === rest; S[m.id][day] = off ? { off: true } : { start: t[0], end: t[1] };
         if (d <= now) H[m.id][day] = off ? 0 : day === iso(now) ? Math.max(0, Math.min(long, Math.round((clock - hour(t[0])) * 2) / 2)) : long + [0, 0, 0, .5, -.5][Math.floor(roll(day + i) * 5)]; } });
     const week = [0, 1, 2, 3, 4, 5, 6].map((k) => iso(plus(monday, k))); try { const r = P.publish(R.planningByVenue[key] || P.blank(), S, week, M, new Date(+at(plus(monday, -4), 18)).toISOString()); if (r && r.planning && r.ok !== false) R.planningByVenue[key] = r.planning; } catch (_) { /* stays a draft */ }
   }
@@ -49,7 +51,7 @@
   const RENT = { rent: 55000, utilities: 19500, telecom: 900, insurance: 3200, accounting: 3500, financing: 24000, software: 399, maintenance: 2500, marketing: 4000 };
   function charges() {
     const doc = store().get('charges', SHOP) || {}, from = iso(plus(today(), -400)).slice(0, 7), when = Date.now(); if ((doc.lines || []).some((l) => !mine(l))) return;
-    store().set('charges', SHOP, { v: 1, packaging: { channels: {}, items: {} }, ...doc, lines: Object.keys(RENT).map((cat) => ({ id: 'smp-' + cat, label: '', cat, freq: 'month', versions: [{ from, amount: RENT[cat] }], until: null, updatedAt: when })), social: { rate: 21.09 }, commissions: { methods: { card: 1.5, wallet: 1 }, channels: { delivery: 25 }, fees: {} }, updatedAt: when });
+    store().set('charges', SHOP, { v: 1, packaging: { channels: {}, items: {} }, ...doc, lines: Object.keys(RENT).map((cat) => ({ id: 'smp-' + cat, label: '', cat, freq: 'month', versions: [{ from, amount: RENT[cat] }], until: null, updatedAt: when })), social: { rate: 21.09 }, commissions: { methods: { card: 1.5, wallet: 1 }, channels: { glovo: 25 }, fees: {} }, updatedAt: when });
   }
   function hours() { const H = W.KiwiHours; if (!H || H.isConfigured(SHOP)) return; const w = H.blank(); Object.keys(w.week).forEach((d) => { w.week[d] = { open: true, periods: [{ from: '07:00', to: '01:00' }] }; }); H.set(w, SHOP); }
 
@@ -103,7 +105,14 @@
   /* What Rapports needs to say where the money of the sales went: the stock at its purchase price, as the Stock page counts
      it, and the customers' cheques still to be cashed. */
   let shelf = null; const books = () => { const I = window.KiwiStockInternal; if (!shelf && I) I.install('sampleShelf', (x) => { shelf = x; return {}; }); pantry(); const L = shelf ? shelf.getInv() : [], due = cheques().filter((x) => x.direction === 'received' && ['received', 'deposited'].includes(x.status)).reduce((n, x) => n + x.amountCents, 0); return { stock: { cents: L.length ? Math.round(shelf.totalValue(L) * 100) : 0, units: 0, unpriced: 0 }, owed: { cents: due, inCash: due, cheques: due, platforms: 0 } }; };
-  addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'team') e.detail.take(team); if (e.detail.page === 'cheques' && here() && shop() === SHOP) e.detail.take(cheques()); if (e.detail.page === 'purse' && here() && shop() === SHOP) e.detail.take(books()); if (e.detail.page === 'stock' && here() && shop() === SHOP) { pantry(); e.detail.take(LENT); } });
+  /* what is short in the storeroom, and what brings it back to its level: the lines its own page says to deal with first */
+  const NEED = [['En rupture', '1 jour de stock', '{n} jours de stock'], ['Out of stock', '1 day left', '{n} days left'], ['نفد من المخزون', 'يكفي ليوم واحد', 'يكفي لعدد أيام: {n}']];
+  const need = () => { const O = W.KiwiStockOperatingDay; if (!O) return null; pantry(); const A = O.overviewAlerts(O.catalogue()).alerts.filter((x) => x.parLevel > (+x.currentStock || 0)).slice(0, 5); if (!A.length) return null; const say = (v) => W.KiwiSkyDrawing.plain((Math.round(v * 10) / 10).toLocaleString(['fr-FR', 'en-GB', 'ar-MA-u-nu-latn'][n()])), mad = ['MAD', 'MAD', 'درهم'][n()]; let sum = 0;
+    const L = A.map((x) => { const now = +x.currentStock || 0, q = x.parLevel - now, cost = q * (+x.costPerUnit || 0), d = x.usageThisWeek > 0 ? Math.round(now / (x.usageThisWeek / 7)) : null, T = NEED[n()]; sum += cost; return { n: x.name, s: [now ? d == null ? '' : d < 2 ? T[1] : T[2].replace('{n}', d) : T[0], String(x.supplier || '').split(' · ')[0]].filter(Boolean).join(', '), q: say(q) + ' ' + (n() < 2 && q >= 2 && /^\p{L}{3,}$/u.test(x.unit) && !/[sx]$/.test(x.unit) ? x.unit + 's' : x.unit), p: say(Math.round(cost)) + ' ' + mad, hot: !now }; });
+    return { L, tot: say(Math.round(sum)) + ' ' + mad }; };
+  /* who sells, on the planning and on the tickets alike */
+  const crew = () => { const T = W.KiwiTeam, C = W.KiwiDemoClock, on = new Set((C && C.rota ? C.rota(SHOP) : []).map((r) => r[0])), L = (T && T.roster ? T.roster() : []).filter((m) => on.has(m.name)); return L.length ? L.map((m) => ({ name: m.name, role: m.role, i: m.name.split(' ').map((q) => q[0]).join('').slice(0, 2) })) : null; };
+  addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'crew' && here() && shop() === SHOP) e.detail.take(crew()); if (e.detail.page === 'need' && here() && shop() === SHOP) e.detail.take(need()); if (e.detail.page === 'team') e.detail.take(team); if (e.detail.page === 'cheques' && here() && shop() === SHOP) e.detail.take(cheques()); if (e.detail.page === 'purse' && here() && shop() === SHOP) e.detail.take(books()); if (e.detail.page === 'stock' && here() && shop() === SHOP) { pantry(); e.detail.take(LENT); } });
   if (root.hasAttribute('data-kiwi-later')) document.addEventListener('kiwi:dashboard-owners-ready', go, { once: true }); else go();
   addEventListener('kiwi:venuechange', () => setTimeout(go)); setInterval(arrive, 30000); addEventListener('kiwi:langchange', () => setTimeout(follow));
 })();
