@@ -240,7 +240,7 @@ function suppliers() {
 
 function receiptUrl(id) {
   const slug = merchant();
-  return slug ? `/api/expenses/receipt?merchant=${encodeURIComponent(slug)}&id=${encodeURIComponent(id)}` : '';
+  return slug && !String(id).startsWith('smp-') ? `/api/expenses/receipt?merchant=${encodeURIComponent(slug)}&id=${encodeURIComponent(id)}` : '';
 }
 
 function upsert(row) {

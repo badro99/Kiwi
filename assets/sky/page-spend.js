@@ -37,7 +37,8 @@
   const seek = (t) => { const q = field(); if (!q) return; q.value = t; q.dispatchEvent(new Event('input', { bubbles: true })); };
   /* a month is long: the last seven days are there, the others come when they are asked for */
   const days = (B, a) => { const G = B.filter((x) => x.k === 'group' && !x.flat).length, cut = !all && G > WEEK + 1; let n = 0; return B.map((x) => (cut && x.k === 'group' && ++n > WEEK ? '' : a.block(x))).join('') + (cut ? `<button type="button" class="ns-l lv-next" data-alldays><span>${a.say(many('rest1', 'rest', G - WEEK))}</span></button>` : ''); };
-  L.page('expenses', { leave() { open.clear(); bare = all = false; kept = null; }, compose(M, a) {
+  const toList = (own) => { const l = $('[data-b="list"]', own), box = l && l.closest('.sk-in'); if (box) box.scrollTo({ top: box.scrollTop + l.getBoundingClientRect().top - box.getBoundingClientRect().top - 34, behavior: calm.matches ? 'auto' : 'smooth' }); };
+  L.page('expenses', { /* « Retrouver les tickets », pressed on the home page: the purchases that have none */ ask(x) { if (x !== 'bare') return; bare = true; L.now(); setTimeout(() => toList($('.sk-own[data-own="expenses"]')), 700); }, leave() { open.clear(); bare = all = false; kept = null; }, compose(M, a) {
     const S = window.KiwiSkyDrawing, d = L.api.take(M, 'days'), s = L.api.take(M, 'share'), due = L.api.take(M, 'dues'), ev = L.api.take(M, 'even'), O = [], m = (M.bar.find((b) => b.k === 'step') || {}).t || ''; if (m !== month) { month = m; open.clear(); kept = null; all = false; }
     if (M.hero) { if (due && due.b.aft && !M.hero.L.some((x) => x.l === due.b.aft.l)) M.hero.L.push({ l: due.b.aft.l, v: mad(due.b.aft.v).replace('\u00a0' + unit(), ''), u: unit(), d: '', c: due.b.aft.v < 0 ? 'bad' : '' }); O.push(a.hero(M.hero, d && d.b.L.some((x) => x.p) ? `<div class="pg-side" data-says>${a.D.days(d.b)}<p class="lv-tip">${a.say([d.t, d.a].filter(Boolean).join(', '))}</p></div>` : '')); }
     const list = M.L.findIndex((b) => b.L && b.L.some((x) => x.k === 'group')), rest = M.L.filter((b, i) => i !== list), box = $('.dash-genpage .xp') || M.el, now = asked() ? null : payees(box), P = (kept = now || kept) || payees(box), sought = (field() || {}).value || '';
@@ -53,7 +54,7 @@
   document.addEventListener('click', (e) => {
     const own = e.target.closest && e.target.closest('.sk-own[data-own="expenses"]'); if (!own) return; const f = e.target.closest('[data-fold]'), s = e.target.closest('[data-seek]'), b = e.target.closest('[data-bare]'), more = e.target.closest('[data-alldays]');
     if (more) { const from = more.previousElementSibling; all = true; L.now(); if (!calm.matches) { let n = from, i = 0; while (n = n && n.nextElementSibling) { if (i > 11) break; n.animate([{ opacity: 0, transform: 'translateY(-18px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: i++ * 22, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }); } } return; }
-    if (s) { const same = s.classList.contains('is'); seek(same ? '' : s.dataset.seek); L.now(); const l = $('[data-b="list"]', own); if (l && !same) scrollTo({ top: scrollY + l.getBoundingClientRect().top - 110, behavior: calm.matches ? 'auto' : 'smooth' }); return; } if (b) { bare = b.dataset.bare === '1'; L.now(); return; } if (!f) return; const t = f.dataset.fold, row = f.parentElement;
+    if (s) { const same = s.classList.contains('is'); seek(same ? '' : s.dataset.seek); L.now(); if (!same) toList(own); return; } if (b) { bare = b.dataset.bare === '1'; L.now(); return; } if (!f) return; const t = f.dataset.fold, row = f.parentElement;
     window.KiwiSkyDrawing.unfold(row, () => { if (open.has(t)) open.delete(t); else open.add(t); L.now(); });
   });
 })();

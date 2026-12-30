@@ -1,0 +1,36 @@
+#!/usr/bin/env node
+// Réservations and « Ce qui vous attend » under the living sky (assets/sky/page-book.js, due.js). An answer given on
+// the page is the one the shop's diary keeps; a refusal is asked twice; a line of the home page leads to what it speaks of.
+import assert from 'node:assert/strict';
+import { harness, sleep } from './surface-matrix-lib.mjs';
+import { openStore } from './page-template-lib.mjs';
+import { cutText } from './sky-cut-lib.mjs';
+
+const h = await harness('sky-book');
+const start = async (size, lang) => { const r = await openStore(h, 'cafe', { size, lang, data: { storage: { kiwiSky: '1', kiwiLang: lang } } }); await r.page.waitForFunction(() => window.KiwiSkyDue && window.KiwiSkyHome && window.KiwiSkyHome.up, { timeout: 25000 }); return r; };
+const nav = async (page, id) => { await page.evaluate((x) => document.querySelector(`.sidebar nav [data-nav="${x}"]`).click(), id); await page.waitForFunction((x) => window.KiwiSkyTrip.page === x && document.querySelector('.sk-own.is [data-b]'), { timeout: 15000 }, id); await sleep(600); };
+const asks = (page) => page.evaluate(() => [...document.querySelectorAll('.sk-own.is [data-b=asks] .bk')].map((e) => e.dataset.key.slice(2)));
+const kept = (page, id) => page.evaluate((id) => window.KiwiReservations.get().bookings.find((b) => b.id === id).status, id);
+const press = (page, id, sel) => page.evaluate((id, sel) => document.querySelector(`.sk-own.is .bk[data-key="b:${id}"] ${sel}`).click(), id, sel);
+
+try {
+  await h.S.run('an answer on the page is the answer the diary keeps', async (t) => {
+    const { ctx, page } = await start('wide', 'fr'); t.defer(() => ctx.close()); t.watch(page); await nav(page, 'reservations');
+    t.step('nobody has touched a booking later than now'); assert.equal(await page.evaluate(() => window.KiwiReservations.get().bookings.filter((b) => b.updatedAt > Date.now()).length), 0);
+    const L = await asks(page); assert.ok(L.length > 2, 'the sample café has requests waiting: ' + L.length);
+    t.step('« Confirmer »'); await press(page, L[1], '[data-book-set=confirmed]'); await sleep(250); assert.equal(await kept(page, L[1]), 'confirmed'); assert.equal((await asks(page)).includes(L[1]), false);
+    t.step('« Refuser » is asked twice, and the first press changes nothing'); await press(page, L[0], '[data-book-sure]'); await sleep(250); assert.equal(await kept(page, L[0]), 'requested'); await press(page, L[0], '[data-book-sure]'); await sleep(250); assert.equal(await kept(page, L[0]), 'cancelled'); assert.equal((await asks(page)).includes(L[0]), false);
+    t.step('left alone, the question goes away'); await press(page, L[2], '[data-book-sure]'); await sleep(4300); assert.equal(await page.evaluate((id) => document.querySelector(`.bk[data-key="b:${id}"] [data-book-sure]`).textContent.trim(), L[2]), 'Refuser'); assert.equal(await kept(page, L[2]), 'requested');
+    t.step('no word is cut'); assert.deepEqual(await page.evaluate(cutText), []);
+  });
+  await h.S.run('a line of the home page leads to what it speaks of', async (t) => {
+    const { ctx, page } = await start('wide', 'fr'); t.defer(() => ctx.close()); t.watch(page);
+    const n = await page.evaluate(() => { const d = window.KiwiStore.get('expenses', 'cafeAtlas'), m = window.KiwiDayReport.today().slice(0, 7); return d.list.filter((x) => String(x.date).startsWith(m) && !x.receiptKey && !x.deleted).length; }); assert.ok(n > 0 && n < 12, 'a few purchases of the month have no receipt: ' + n);
+    t.step('the cheques the shop has signed are in the list it is shown'); assert.ok(await page.evaluate(() => { let L = []; dispatchEvent(new CustomEvent('kiwi:sample', { detail: { page: 'cheques', take: (x) => { L = x; } } })); return L.filter((c) => c.direction === 'issued').length; }) > 5);
+    t.step('« Retrouver les tickets » opens the purchases that have none, on screen'); await page.evaluate(() => { const b = document.createElement('button'); b.type = 'button'; b.dataset.to = 'expenses'; b.dataset.ask = 'bare'; const like = document.querySelector('[data-ns=due] [data-to]'); like.closest('ul').append(b); b.click(); });
+    await page.waitForFunction(() => document.querySelector('.sk-own.is[data-own=expenses] [data-bare="1"].on'), { timeout: 15000 }); await sleep(1500);
+    const r = await page.evaluate(() => { const l = document.querySelector('.sk-own.is [data-b=list]'), box = l.closest('.sk-in'), b = box.getBoundingClientRect(), y = l.getBoundingClientRect(); return { count: +document.querySelector('.sk-own.is [data-bare="1"] b').textContent, top: Math.round(y.top - b.top), end: box.scrollHeight - box.clientHeight - box.scrollTop < 2, high: innerHeight }; });
+    assert.ok(r.count > 0); assert.ok(r.top >= 0 && (r.top < 60 || r.end && r.top < r.high * .7), 'the list is in front of the eyes, or the page has nothing more below: ' + JSON.stringify(r));
+  });
+} finally { await h.close(); }
+await h.S.finish();
