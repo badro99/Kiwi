@@ -420,8 +420,8 @@
     "sha": "9a026843c2f56b01"
   },
   "assets/caisse-pwa.js": {
-    "v": "780",
-    "sha": "87d2c3a3b46fbe27"
+    "v": "781",
+    "sha": "352ee1c56ea5c0f1"
   },
   "assets/caisse-refresh.js": {
     "v": "18",
@@ -804,8 +804,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "753",
-    "sha": "c412f73eb43e4a73"
+    "v": "754",
+    "sha": "ac54b2ea8a54207c"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -1020,8 +1020,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "790",
-    "sha": "f60f9fba646183c3"
+    "v": "791",
+    "sha": "36ef98f88cb33b04"
   },
   "assets/employee-planning.js": {
     "v": "39",
@@ -2192,8 +2192,8 @@
     "sha": "376785e1aec4822f"
   },
   "assets/pages-pro.js": {
-    "v": "2367",
-    "sha": "a31325711706ed8c"
+    "v": "2368",
+    "sha": "343aab3d4956cf7e"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
     "v": "46",
@@ -2272,8 +2272,8 @@
     "sha": "834dab763ef6bff9"
   },
   "assets/pages-pro/reports-demo.js": {
-    "v": "15",
-    "sha": "25740297ea1be361"
+    "v": "16",
+    "sha": "9190adf7c6152e78"
   },
   "assets/pages-pro/reports-hub.js": {
     "v": "14",
@@ -2288,8 +2288,8 @@
     "sha": "02ea63c50b69af95"
   },
   "assets/pages-pro/reports-views.js": {
-    "v": "25",
-    "sha": "a62a6b046b45da5a"
+    "v": "26",
+    "sha": "f2bb3db3e592594d"
   },
   "assets/pages-pro/restaurant-stations.js": {
     "v": "5",
@@ -2324,8 +2324,8 @@
     "sha": "7cdfa7834c5355a6"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "993",
-    "sha": "0ede84e0b34fe476"
+    "v": "994",
+    "sha": "e4e8e4f69d7b8030"
   },
   "assets/pages/tables-data.js": {
     "v": "7",

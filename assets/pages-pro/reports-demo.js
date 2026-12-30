@@ -229,7 +229,7 @@
         const wd = weekdayName(d.peak.weekday, lang);
         if (lang === 'en') return `Your busiest hour is ${wd} from ${h}:00 to ${h2}:00, with ${share} of sales. ${d.quiet != null ? `${weekdayName(d.quiet, 'en')} is the quietest day.` : ''}`.trim();
         if (lang === 'ar') return `أقوى ساعة عندك هي يوم ${wd} بين ${h}:00 و${h2}:00، بـ${share} من المبيعات.${d.quiet != null ? ` وأهدأ يوم هو ${weekdayName(d.quiet, 'ar')}.` : ''}`;
-        return `Votre heure la plus forte est le ${wd} entre ${h} h et ${h2} h, avec ${share} des ventes.${d.quiet != null ? ` Le ${weekdayName(d.quiet, 'fr')} est le jour le plus calme.` : ''}`;
+        return `Votre heure la plus forte est le ${wd} entre ${h}\u00a0h et ${h2}\u00a0h, avec ${share} des ventes.${d.quiet != null ? ` Le ${weekdayName(d.quiet, 'fr')} est le jour le plus calme.` : ''}`;
       });
     }
 

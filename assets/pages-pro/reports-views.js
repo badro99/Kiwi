@@ -199,7 +199,7 @@
   function lede(data, versusLabel, opts) {
     const h = data.headline || {};
     const text = h[lang()] || h.fr || '';
-    const when = rangeTxt(data.period) + ' · ' + versusLabel + ' ' + rangeTxt(data.previous) + (data.previous && data.previous.since ? L(', première vente le ', ', first sale on ', '، أول عملية بيع في ') + rangeTxt({ fromDay: data.previous.since, toDay: data.previous.since }) : '');
+    const when = rangeTxt(data.period) + ' · ' + (data.previous && data.previous.since ? L('période d’avant\u00a0: ', 'previous period: ', 'الفترة السابقة: ') : versusLabel + ' ') + rangeTxt(data.previous) + (data.previous && data.previous.since ? L(', première vente le ', ', first sale on ', '، أول عملية بيع في ') + rangeTxt({ fromDay: data.previous.since, toDay: data.previous.since }) : '');
     const draft = (opts && opts.title ? opts.title + ' · ' : '') + rangeTxt(data.period) + '\n' + text + '\nKiwi';
     const wa = opts && opts.share === false ? '' : `<a class="kb sm" href="https://wa.me/?text=${encodeURIComponent(draft)}" target="_blank" rel="noopener noreferrer">${ic('share')}${esc(L('Brouillon WhatsApp', 'WhatsApp draft', 'مسودة واتساب'))}</a>`;
     return `<section class="kpg-card rp-say" data-zone="notice" aria-live="polite"><div><p>${esc(text)}</p>
@@ -318,7 +318,7 @@
       d.showCost ? kpiTile(L('Marge réelle', 'Real margin', 'الهامش الحقيقي'), c.margin, p.margin, true, { note: c.marginPct != null ? L(`${pctTxt(c.marginPct)} des ventes HT`, `${pctTxt(c.marginPct)} of sales excl. VAT`, `${pctTxt(c.marginPct)} من المبيعات دون ضريبة`) + (costNote ? ' ' + costNote : '') : '' }) : '',
       kpiTile(L('Tickets', 'Tickets', 'التذاكر'), c.tickets, p.tickets, false),
       /* l'accueil le compte net des remboursements : le dire quand il y en a */
-      kpiTile(L('Panier moyen', 'Average basket', 'متوسط السلة'), c.basket, p.basket, true, { note: c.refunds ? L('avant remboursements', 'before refunds', 'قبل المرجوعات') : '' }),
+      kpiTile(L('Panier moyen', 'Average basket', 'متوسط السلة'), c.basket, p.basket, true, { note: c.refunds ? L('remboursements non déduits', 'refunds not deducted', 'المرجوعات غير مخصومة') : '' }),
     ].join('');
     const detail = [
       detailRow(L('Ventes brutes', 'Gross sales', 'المبيعات الإجمالية'), c.gross, p.gross, true),
@@ -479,7 +479,7 @@
     const open = openHours(d.byHour);
     return `<section class="kpg-card"><h3>${esc(L('Ventes moyennes par jour et par heure', 'Average sales by day and hour', 'متوسط المبيعات حسب اليوم والساعة'))}</h3>
       <div class="rp-scroll"><div class="rp-heat">${head}${rows}</div></div>
-      <p class="rp-note">${esc(L('Heure de la boutique ; une vente après minuit compte dans la journée commerciale de la veille.', 'Store time; a sale after midnight belongs to the previous business day.', 'بتوقيت المحل؛ البيعة بعد منتصف الليل تُحسب في اليوم التجاري السابق.'))}${open ? ' ' + esc(L(`Ouvert en pratique de ${open[0]} h à ${open[1]} h.`, `Trading in practice from ${open[0]}:00 to ${open[1]}:00.`, `العمل فعليا من ${open[0]}:00 إلى ${open[1]}:00.`)) : ''}</p></section>`;
+      <p class="rp-note">${esc(L('Heure de la boutique ; une vente après minuit compte dans la journée commerciale de la veille.', 'Store time; a sale after midnight belongs to the previous business day.', 'بتوقيت المحل؛ البيعة بعد منتصف الليل تُحسب في اليوم التجاري السابق.'))}${open ? ' ' + esc(L(`Ouvert en pratique de ${open[0]}\u00a0h à ${open[1]}\u00a0h.`, `Trading in practice from ${open[0]}:00 to ${open[1]}:00.`, `العمل فعليا من ${open[0]}:00 إلى ${open[1]}:00.`)) : ''}</p></section>`;
   }
 
   function vat(d) {
