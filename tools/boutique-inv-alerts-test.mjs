@@ -14,7 +14,7 @@ globalThis.document = { getElementById: () => null, createElement: () => ({}), h
 
 const src = readFileSync(new URL('../assets/pos-boutique/inv-tools.js', import.meta.url), 'utf8')
   .replace(/^import .*$/gm, '');                       // la logique de la pastille ne dépend pas de la liste
-const mod = await import('data:text/javascript;base64,' + Buffer.from(src + '\nfunction bqKitScanBar(){} function searchArticles(){ return []; }').toString('base64'));
+const mod = await import('data:text/javascript;base64,' + Buffer.from(src + '\nfunction bqKitScanBar(){} function searchArticles(){ return []; } const isMarket = () => false, saySize = (s) => s;').toString('base64'));
 const { invUnseenCount: unseen, invMarkSeen: seen } = mod;
 
 let ok = 0; const t = (name, fn) => { fn(); ok++; };
@@ -48,7 +48,7 @@ function inventoryHtml() {
   let html;
   const panel = { querySelectorAll: () => [] };
   shippedFunction(inventorySource, 'renderInventaire', {
-    catDB: () => ({ stats: () => ({ products: 0, variants: 0, totalStock: 91, low: 7, ruptures: 3, sizesOut: 5 }), listCategories: () => [], listProducts: () => [] }),
+    isMarket: () => false, saySize: (x) => x, catDB: () => ({ stats: () => ({ products: 0, variants: 0, totalStock: 91, low: 7, ruptures: 3, sizesOut: 5 }), listCategories: () => [], listProducts: () => [] }),
     $: (q) => q.startsWith('[data-bq-panel') ? panel : null, root: {}, state: {},
     invPaint: (_, value) => { html = value; }, invSearch() {}, invCountAsks() {}, sisterStock() {},
     bqKitSkin() {}, pvReal: () => false, _bqKey: K, fmtMAD: String, esc: String, icons() {}, artOf() {}, tillInventoryAllowed: () => false,
@@ -79,7 +79,7 @@ t('the till « Mouvements de stock » screen only reads, and only boutique rows'
   assert.ok(/id="bqi-count"[\s\S]{0,260}id="bqi-moves"/.test(renderedInventory), 'the button sits right after « Inventaire physique »');
   let historyArgs;
   shippedFunction(inventorySource, 'openInvProduct', {
-    catDB: () => ({ getProduct: () => ({ product: {}, variants: [] }) }),
+    isMarket: () => false, saySize: (x) => x, catDB: () => ({ getProduct: () => ({ product: {}, variants: [] }) }),
     window: { KiwiMaisonStock: { list: (q) => { historyArgs = q; return []; } } },
     esc: String, fmtMAD: String, artOf: String, invSetModal() {}, tillInventoryAllowed: () => false, invSub: () => '', szLang: () => 'fr',
   })('product-7');

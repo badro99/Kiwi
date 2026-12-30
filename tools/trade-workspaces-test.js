@@ -21,8 +21,8 @@ const css = read('assets/trade-workspaces.css') + read('assets/pos-workspaces.cs
 
 ['fastfood','bakery','pizzeria','traiteur','foodtruck','epicerie','pharmacie','librairie','fleuriste','spa','coiffure','sport','autre']
   .forEach((trade) => ok(new RegExp('^    ' + trade + ':', 'm').test(venues), trade + ' has an exact dashboard profile'));
-['channels','waste','delivery','quotes','deposits','vehicle','credit','suppliers','prescriptions','insurers','expiries','duty','bookorders','schoollists','flowerorders','freshness','packages','formulas','chairs','checkins','renewals','workflows']
-  .forEach((nav) => ok(venues.includes("nav: '" + nav + "'"), nav + ' has an exact trade route'));
+['channels','waste','delivery','quotes','deposits','vehicle','credit','prescriptions','insurers','expiries','duty','bookorders','schoollists','flowerorders','freshness','packages','formulas','chairs','checkins','renewals','workflows']
+  .forEach((nav) => ok(venues.includes("nav: '" + nav + "'"), nav + ' has an exact trade route'));   // épicerie : « fournisseurs » et « produits au poids » vivent dans Stock et sur la fiche article depuis le mode supermarché (30/12/2026)
 const stamps = JSON.parse(read('tools/asset-stamps.json'));
 function assetWithStamp(asset) {
   const ver = stamps[asset]?.v;

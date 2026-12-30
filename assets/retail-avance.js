@@ -33,7 +33,7 @@ export function retailModes(trade) {
   const f = (globalThis.window?.KiwiConfig?.features) || {};
   return {
     avance: f.retailAvance !== false,
-    credit: f.retailCredit === true || (trade === 'maison' && f.retailCredit !== false),
+    credit: f.retailCredit === true || ((trade === 'maison' || String(globalThis.window?.KiwiConfig?.type || '') === 'epicerie') && f.retailCredit !== false),   // le carnet du quartier : allumé en supermarché
     /* God mode › Caisse · Moyens de paiement. Espèces et carte ne se coupent
        pas. Clé absente = allumé (les magasins d'avant gardent tout) ; un
        nouveau magasin naît avec les trois coupés (functions/api/config.js ›

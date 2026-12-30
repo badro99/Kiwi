@@ -9,7 +9,7 @@
    le stock se vérifie comme à l'ajout (oversell.js : un second appui vend).
    Rien ici ne touche une ligne « sans étiquette » (odd-box.js), une ligne
    d'échange ou un ticket en cours d'encaissement. */
-import { isOddPid } from './odd-box.js?v=8';
+import { isOddPid } from './odd-box.js?v=58'; import { isWeighed } from './by-weight.js?v=8';
 
 const ARM = 72;     // px : au-delà, lâcher duplique
 const MAX = 132;    // px : la ligne ne glisse pas plus loin
@@ -37,7 +37,7 @@ function css() {
 export function lineGestures(d) {
   const lines = () => (d.state.ticket && d.state.ticket.lines) || [];
   const busy = () => !!(d.state.exchange || d.state.ret || d.state.checkoutBusy);
-  const usable = (ln) => !!(ln && !isOddPid(ln.pid) && d.product(ln.pid));
+  const usable = (ln) => !!(ln && !isOddPid(ln.pid) && !isWeighed(ln.pid) && d.product(ln.pid));
   /* Le ticket sans la ligne i : ce qu'il reste en stock pour la remplacer. */
   const without = (i) => ({ lines: lines().filter((_, j) => j !== i) });
   const label = (p, color, size) => `${p.name} · ${d.colorLabel(color)} · ${size}`;
@@ -112,6 +112,7 @@ export function lineGestures(d) {
     const row = e.target.closest && e.target.closest('[data-bq-line]');
     if (!row || busy() || e.target.closest('button')) return false;
     const i = +row.dataset.bqLine, ln = lines()[i];
+    if (ln && isWeighed(ln.pid)) return d.weighLine ? d.weighLine(i) : false;   // une pesée : on corrige le poids
     if (!usable(ln)) return false;
     d.openSheet(ln.pid, { size: ln.size, color: ln.color, edit: i });
     return true;

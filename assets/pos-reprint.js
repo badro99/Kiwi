@@ -227,7 +227,7 @@
       if (!sameBusinessDay(d.getTime(), now.getTime()) && !e.rc) return false;
       /* Un montant nul ou négatif n'a pas de ticket à ressortir : un différé
        * n'a rien encaissé, et un remboursement porte son propre reçu. */
-      return (+e.total || 0) > 0 && !e.voided;
+      return ((+e.total || 0) > 0 || (e.onAccount && e.rc)) && !e.voided;
     }).sort(function (a, b) { return (+b.ts || 0) - (+a.ts || 0); });
   }
 
@@ -582,7 +582,7 @@
         + '<button type="button" class="ma-btn" data-kx-rp-invoice>' + tr('Facture PDF') + '</button>' + methodBtn + cancelBtn + reopenBtn;
     box.innerHTML = '<div class="kx-rp-head"><h3>' + esc(entry.label || entry.ref || tr('Ticket')) + '</h3>'
       + '<p>' + esc(dayLabel(entry.ts) + ' · ' + hm(entry.ts) + ' · ' + methodLabel(entry.method || entry.raw))
-      + ' · ' + esc(mad(entry.total)) + '</p><p>' + tr('Ticket') + ' ' + esc(ticketNo(entry) || tr('identifiant indisponible')) + '</p></div>'
+      + ' · ' + esc(mad(entry.onAccount || entry.total)) + '</p><p>' + tr('Ticket') + ' ' + esc(ticketNo(entry) || tr('identifiant indisponible')) + '</p></div>'
       + '<div class="kx-rp-ticket"><div class="kx-rp-ticket-lines">' + (lines || '<div class="kx-rp-ticket-line">' + tr('Détail indisponible') + '</div>') + '</div>'
       + '<div class="kx-rp-ticket-actions">' + actions + '</div></div>';
     box.setAttribute('data-kx-rp-mode', mode);
@@ -863,11 +863,11 @@
            pastille, une ligne de détail, le montant, un chevron. */
         var m = String(e.method || '').toLowerCase(), kind = m === 'cash' || m === 'espèces' || m === 'especes' ? 'cash' : m === 'card' || m === 'carte' ? 'card' : 'other';
         var meta = hm(e.ts) + ' · ' + methodLabel(e.method || e.raw) + ' · ' + (ticketNo(e) || 'sans numéro');
-        body += '<button type="button" class="kx-rp-row" data-kx-rp="' + i + '" data-kx-rp-q="' + esc(((e.label || '') + ' ' + meta + ' ' + mad(e.total)).toLowerCase()) + '">'
+        body += '<button type="button" class="kx-rp-row" data-kx-rp="' + i + '" data-kx-rp-q="' + esc(((e.label || '') + ' ' + meta + ' ' + mad(e.onAccount || e.total)).toLowerCase()) + '">'
           + '<span class="kx-rp-ic kx-rp-ic--' + kind + '"><i data-icon="' + (kind === 'cash' ? 'payments' : kind === 'card' ? 'credit_card' : 'account_balance_wallet') + '"></i></span>'
           + '<span class="kx-rp-m"><span class="kx-rp-l">' + esc(e.label || 'Vente') + '</span>'
           + '<span class="kx-rp-r">' + esc(meta) + '</span></span>'
-          + '<span class="kx-rp-a">' + esc(mad(e.total)) + '</span><i class="kx-rp-go" data-icon="chevron_right"></i></button>';
+          + '<span class="kx-rp-a">' + esc(mad(e.onAccount || e.total)) + '</span><i class="kx-rp-go" data-icon="chevron_right"></i></button>';
       });
     } else {
       /* Dire POURQUOI c'est vide. « Aucun ticket » laisserait croire à une

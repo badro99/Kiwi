@@ -1,3 +1,4 @@
+import { saySize } from './market.js?v=30';
 import { bqKitScanBar, bqKitSellScroll } from './kit-2027.js?v=43';
 /* La recherche de la barre de vente (peau 2027). Un code se lit de gauche à
  * droite : on répond par PRÉFIXE de code-barres d'abord, puis par fragment,
@@ -30,7 +31,7 @@ export function searchArticles(raw, d, limit, opts) {
     const pr = promoFor(pid);
     out.push({
       pid, ean: ean || '', why, name: p.name,
-      detail: [hit && hit.size, color ? colorLabel(color) : ''].filter(Boolean).join(' · '),
+      detail: [hit && saySize(hit.size), color ? colorLabel(color) : ''].filter(Boolean).join(' · '),
       price: pr ? pr.price : shelf(p.price), was: pr ? pr.was : 0,
       stock: hit && hit.size ? availableStock(pid, hit.size, color || p.colors[0]) : stockOf(p),   // ce qui reste, ticket déduit
       art: p.art, artPicked: !!p.artPicked, colors: p.colors, photo: p.photo || '',

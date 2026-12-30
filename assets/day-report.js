@@ -575,7 +575,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
           qty: num(l.qty != null ? l.qty : l.q) || 0,
           total: num(l.soldTotal != null ? l.soldTotal : (l.total != null ? l.total : l.t)) || 0,
           cat: l.cat != null ? String(l.cat) : (l.c != null ? String(l.c) : ''),
-          rate: l.taxRate != null ? l.taxRate : l.vatRate,
+          rate: l.taxRate != null ? l.taxRate : l.vatRate, weighed: ({ kg: 'kg', l: 'L' })[String(l.unit != null && isNaN(l.unit) ? l.unit : (l.u || '')).toLowerCase()] || '',
         };
       }).filter(Boolean);
       if (!lines.length) lines = null;
@@ -777,12 +777,12 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
       if (s.lines) {
         var sign = isRefund ? -1 : 1;
         s.lines.forEach(function (l) {
-          var name = reportItemName(l, menu);
+          var name = reportItemName(l, menu) + (l.weighed ? ' (' + l.weighed + ')' : ''), pieces = l.weighed ? 1 : l.qty;   // une pesée est un article ; ses kilos restent à sa ligne
           var cat = l.cat || idx[name.trim().toLowerCase()] || UNCAT;
           var C = cats[cat] || (cats[cat] = { name: cat, qty: 0, total: 0, products: Object.create(null) });
           var P = C.products[name] || (C.products[name] = { name: name, qty: 0, total: 0 });
-          P.qty += sign * l.qty; P.total += sign * l.total; if (!isRefund) itemsSold += l.qty;
-          C.qty += sign * l.qty; C.total += sign * l.total;
+          P.qty += sign * l.qty; P.total += sign * l.total; if (!isRefund) itemsSold += pieces;
+          C.qty += sign * pieces; C.total += sign * l.total;
         });
       }
     });
@@ -845,7 +845,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
     /* « Réglé en avoir » relu des parts `credit` du feed (pas d'un instantané figé).
        Boutique et maison seulement : ailleurs `credit` est l'ardoise. */
     var avoirs = null, sa = sess.avoirs || {}, liveAv = { c: 0, n: 0 }, sold = { c: 0, n: 0 };   // sold : les cartes cadeaux vendues, déjà dans le total encaissé
-    if (sess.avoirs || type === 'boutique' || type === 'maison') rows.forEach(function (s) { if (s.kind === 'refund' || s.amount < 0) return; if (s.creditCents > 0) { liveAv.c += s.creditCents; liveAv.n++; } if (/^Carte cadeau CC-/.test(s.label)) { sold.c += s.amount; sold.n++; } });
+    if (sess.avoirs || type === 'boutique' || type === 'maison' || type === 'epicerie') rows.forEach(function (s) { if (s.kind === 'refund' || s.amount < 0) return; if (s.creditCents > 0) { liveAv.c += s.creditCents; liveAv.n++; } if (/^Carte cadeau CC-/.test(s.label)) { sold.c += s.amount; sold.n++; } });
     var avIss = round2(num(sa.issued)), avUsed = liveAv.c ? round2(liveAv.c / 100) : round2(num(sa.used));
     if (avIss || avUsed || sold.n) avoirs = { issued: avIss, issuedCount: num(sa.issuedCount) || 0, used: avUsed, usedCount: liveAv.c ? liveAv.n : num(sa.usedCount) || 0, ...(sold.n ? { gifts: round2(sold.c), giftsCount: sold.n } : {}) };
 

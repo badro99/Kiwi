@@ -63,7 +63,7 @@ function ui() {
   const document = { documentElement: { hasAttribute: () => true, lang: 'fr', classList: { contains: () => false } },
     createElement: () => ({}), querySelector: (s) => s.includes('lock') ? lock : pill };
   const lock = { getClientRects: () => [] };
-  const env = { window, document, matchMedia: () => ({}), innerWidth: 1000, innerHeight: 700, addEventListener: (k, f) => { events[k] = f; } };
+  const env = { window, document, MutationObserver: class { observe() {} }, matchMedia: () => ({}), innerWidth: 1000, innerHeight: 700, addEventListener: (k, f) => { events[k] = f; } };
   return { env, window, events, calls, lock, pill };
 }
 test('6 keyboard search respects a visible lock without checkVisibility', () => {

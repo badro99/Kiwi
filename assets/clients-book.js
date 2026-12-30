@@ -72,7 +72,7 @@
   function kitRail() { return document.documentElement.hasAttribute('data-k-till'); }
   function shouldShow() { return !tillLocked() && !integrationHost() && !kitRail() && !!KC.bookId() && (paired() || KC.count() > 0); }
   function toast(msg, desc) {
-    if (window.KiwiCaisseLang) { msg = window.KiwiCaisseLang.tr(msg); if (desc) desc = window.KiwiCaisseLang.tr(desc); }
+    if (KC.ui && KC.ui.say(msg, desc)) return; if (window.KiwiCaisseLang) { msg = window.KiwiCaisseLang.tr(msg); if (desc) desc = window.KiwiCaisseLang.tr(desc); }
     try {
       var stack = document.getElementById('toast-stack');
       if (stack) {
@@ -317,7 +317,7 @@
       ':is(html[data-theme="dark"],html[data-caisse-theme="dark"]) #kcb-root .kcb-searchwrap svg{color:#7e9489;}',
       ':is(html[data-theme="dark"],html[data-caisse-theme="dark"]) #kcb-root .kcb-cols{color:#9cb1a6;}',
       ':is(html[data-theme="dark"],html[data-caisse-theme="dark"]) #kcb-root .kcb-empty{color:#a3b8ad;}',
-      ':is(html[data-theme="dark"],html[data-caisse-theme="dark"]) .kcb-record .rl{color:#c0d1c7;}',
+      ':is(html[data-theme="dark"],html[data-caisse-theme="dark"]) .kcb-note :is(.rl,.txt.muted),:is(html[data-theme="dark"],html[data-caisse-theme="dark"]) .kcb-record .rl{color:#c0d1c7;}',
       ':is(html[data-theme="dark"],html[data-caisse-theme="dark"]) .kcb-pts small{color:#a3b8ad;}',
       ':is(html[data-theme="dark"],html[data-caisse-theme="dark"]) .kcb-num small{color:#9cb1a6;}',
       ':is(html[data-theme="dark"],html[data-caisse-theme="dark"]) .kcb-muted{color:#9cb1a6;}',
@@ -950,7 +950,7 @@
        the list of details at the bottom, and written from here. */
     var noteBlock = '<div class="kcb-note" id="kcb-note"><div class="rl"><span>' + tr('Note pour l’équipe') + '</span>' +
         '<button type="button" class="kcb-link" id="kcb-note-edit">' + tr(c.notes ? 'Modifier' : 'Ajouter') + '</button></div>' +
-      (c.notes ? '<div class="txt">' + esc(c.notes) + '</div>' : '<div class="txt muted">' + tr('Allergies, préférences, table habituelle…') + '</div>') + '</div>';
+      (c.notes ? '<div class="txt">' + esc(c.notes) + '</div>' : '<div class="txt muted">' + tr((KC.ui && KC.ui.note) || 'Allergies, préférences, table habituelle…') + '</div>') + '</div>';
     var purchaseHistory = (Array.isArray(c.history) ? c.history : []).slice();
     var returns = localReturns();
     function renderHistory(page) {
@@ -1034,7 +1034,7 @@
     sh.querySelector('#kcb-note-edit').onclick = function () {
       var box = sh.querySelector('#kcb-note');
       box.innerHTML = '<div class="rl"><label for="kcb-note-in">' + tr('Note pour l’équipe') + '</label></div>' +
-        '<textarea id="kcb-note-in" maxlength="1000" placeholder="' + esc(tr('Allergies, préférences, table habituelle…')) + '">' + esc(c.notes || '') + '</textarea>' +
+        '<textarea id="kcb-note-in" maxlength="1000" placeholder="' + esc(tr((KC.ui && KC.ui.note) || 'Allergies, préférences, table habituelle…')) + '">' + esc(c.notes || '') + '</textarea>' +
         '<div class="acts"><button type="button" class="kcb-btn primary" id="kcb-note-save">' + tr('Enregistrer') + '</button>' +
         '<button type="button" class="kcb-btn ghost" id="kcb-note-cancel">' + tr('Annuler') + '</button></div>';
       var ta = box.querySelector('#kcb-note-in');

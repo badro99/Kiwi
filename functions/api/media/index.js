@@ -73,10 +73,10 @@ export async function onRequestPost(context) {
        * cannot use a stale/compromised till-B cookie to write into B. */
       const account = await activeAccountSession(request, env);
       if (!account && await isTillFor(request, env, asked)) {
-        const row = await env.DB.prepare('SELECT features FROM merchant_config WHERE merchant = ?').bind(asked).first();
+        const row = await env.DB.prepare('SELECT features, type FROM merchant_config WHERE merchant = ?').bind(asked).first();
         let features = {};
         try { features = JSON.parse((row && row.features) || '{}') || {}; } catch (_) { features = {}; }
-        tillAllowed = features.caisseInventoryAdmin === true
+        tillAllowed = (features.caisseInventoryAdmin === true || (features.caisseInventoryAdmin == null && String((row && row.type) || '') === 'epicerie'))   // même règle que assets/till-inventory-access.js
           && !await storeSuspended(env, asked)
           && !await storeSubscriptionPending(env, asked);
       }

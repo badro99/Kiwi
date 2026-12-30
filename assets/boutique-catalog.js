@@ -813,6 +813,7 @@
       motif: String(data.motif || '').trim(),
       fragile: !!data.fragile,
       online: typeof data.online === 'boolean' ? data.online : null,
+      ...(data.soldBy === 'kg' || data.soldBy === 'l' ? { soldBy: data.soldBy } : {}), ...(typeof data.noReturn === 'boolean' ? { noReturn: data.noReturn } : {}),   // supermarché : le prix est celui du kilo ou du litre
       /* Voir le commentaire dans seed() : 'consignment' = dépôt-vente, la
        * marchandise est au déposant nommé par `consignor`. Toute autre valeur
        * retombe sur 'outright' — on ne devine pas une propriété tierce. */
@@ -846,7 +847,7 @@
     const mediaPatch = patch.photo !== undefined || patch.video !== undefined || patch.extraPhotos !== undefined;
     ['name', 'categoryId', 'priceMAD', 'cost', 'art', 'artPicked', 'kind', 'flag', 'grad', 'photo', 'video', 'sku',
      'marque', 'format', 'servicePieces', 'piecePriceMAD', 'motif', 'fragile', 'ownership', 'consignor',
-     'supplierId', 'parLevel', 'reorderLevel', 'online'].forEach((k) => {
+     'supplierId', 'parLevel', 'reorderLevel', 'online', 'soldBy', 'noReturn'].forEach((k) => {
       if (patch[k] !== undefined) {
         if (k === 'priceMAD' || k === 'cost' || k === 'piecePriceMAD' || k === 'parLevel' || k === 'reorderLevel') {
           p[k] = patch[k] == null ? null : (+patch[k] || 0);
@@ -854,8 +855,10 @@
           p[k] = patch[k] == null ? null : Math.max(1, parseInt(patch[k], 10) || 1);
         } else if (k === 'fragile' || k === 'artPicked') {
           p[k] = !!patch[k];
-        } else if (k === 'online') {
-          p[k] = patch[k] == null ? null : !!patch[k];
+        } else if (k === 'soldBy') {
+          if (patch[k] === 'kg' || patch[k] === 'l') p[k] = patch[k]; else delete p[k];   // absent = à la pièce
+        } else if (k === 'noReturn') { if (typeof patch[k] === 'boolean') p[k] = patch[k]; else delete p[k];   // absent = la règle du supermarché (market-form.js)
+        } else if (k === 'online') { p[k] = patch[k] == null ? null : !!patch[k];
         } else if (k === 'sku') {
           p[k] = skuNorm(patch[k]);
         } else if (k === 'format') {
@@ -1254,7 +1257,7 @@
       const item = {
         id: p.id, name: p.name, price: p.priceMAD, art: p.art, artPicked: !!p.artPicked, photo: p.photo || '', video: p.video || '', kind: p.kind, flag: p.flag, sku: p.sku || '',
         marque: p.marque || '',
-        format: p.format || 'piece',
+        format: p.format || 'piece', ...(p.soldBy ? { soldBy: p.soldBy } : {}), ...(typeof p.noReturn === 'boolean' ? { noReturn: p.noReturn } : {}),
         servicePieces: p.servicePieces || null,
         piecePriceMAD: p.piecePriceMAD || null,
         motif: p.motif || '',

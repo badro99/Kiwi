@@ -236,7 +236,9 @@ const IDENTICAL_OK = new Set(['Table', 'Pack', 'Bluetooth', 'Scan', 'Promotions'
   // Le filtre du comptage physique (2026-12-25).
   'Collection',
   // Le repas composé porte le même nom en anglais (2026-12-29).
-  'Combo']);
+  'Combo',
+  // La pesée au litre du supermarché (2026-12-30).
+  'Volume']);
 const lazy = enKeys.filter((k) => EN[k] === k && !IDENTICAL_OK.has(k));
 check(!lazy.length, `aucune traduction anglaise oubliée${lazy.length ? ' — ' + lazy.slice(0, 5).join(', ') : ''}`);
 /* Une paire mal tapée (['Ready'] sans l'arabe, ou une chaîne vide) fusionne

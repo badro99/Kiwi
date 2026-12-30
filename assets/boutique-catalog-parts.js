@@ -144,7 +144,7 @@ window.__kiwiBoutiqueCatalogParts.ledger = function (core) {
     const CATEGORY_FIELDS = ['name', 'color', 'order', 'parentId'];   // parentId : la sous-catégorie (un seul niveau, inventaire intelligent)
     const PRODUCT_FIELDS = ['legacyId', 'name', 'categoryId', 'priceMAD', 'cost', 'art', 'artPicked', 'kind', 'flag', 'grad',
       'marque', 'format', 'servicePieces', 'piecePriceMAD', 'motif', 'fragile', 'ownership', 'consignor',
-      'supplierId', 'parLevel', 'reorderLevel', 'sku', 'createdAt', 'archived', 'online'];
+      'supplierId', 'parLevel', 'reorderLevel', 'sku', 'createdAt', 'archived', 'online', 'soldBy', 'noReturn'];
     const VARIANT_FIELDS = ['productId', 'colorId', 'colorFamily', 'colorSource', 'colorSourceHex', 'colorWas',
       'colorLabel', 'colorHex', 'size', 'sku', 'note'];
     /* Fields a merchant reviews when two devices disagree. The others follow
@@ -1238,7 +1238,7 @@ window.__kiwiBoutiqueCatalogParts.csv = function (core) {
       variantsOf(p.id).forEach((v) => {
         const fam = COLOR_BY_ID(famOf(v));
         (v.barcodes.length ? v.barcodes : [{ code: '', type: '' }]).forEach((b) => {
-          rows.push([p.name, cat ? cat.name : '', fam ? fam.label : v.colorLabel, v.colorSource || '', v.size, p.priceMAD, p.cost || '', v.stock, b.code, b.type]);
+          rows.push([p.name, cat ? cat.name : '', fam ? fam.label : v.colorLabel, v.colorSource || '', v.size, p.priceMAD, p.cost || '', v.stock, b.code, b.type]); rows[rows.length - 1].by = p.soldBy;
         });
       });
     });
@@ -1247,7 +1247,7 @@ window.__kiwiBoutiqueCatalogParts.csv = function (core) {
       if (/^[\t\r ]*[=+\-@]/.test(s) && !/^-\d+([.,]\d+)?$/.test(s)) s = "'" + s;
       return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     };
-    return rows.map((r) => r.map(cell).join(',')).join('\n');
+    if (core.db.products.some((p) => p.soldBy)) rows.forEach((r, i) => r.push(i ? r.by || 'piece' : 'vendu_par')); return rows.map((r) => r.map(cell).join(',')).join('\n');
   }
 
   return { exportCsv };
@@ -1302,7 +1302,7 @@ window.__kiwiBoutiqueCatalogParts.well = function () {
 
 window.__kiwiBoutiqueCatalogParts.wholeQuantity = function (value) {
   if (Number.isInteger(Number(value))) return true;
-  const fr = 'La boutique utilise des unités entières. Pour les produits au poids, utilisez le module Épicerie ou Stock.';
+  const fr = 'Le stock se compte en unités entières, en kilos entiers pour un article au poids.';
   const layer = window.KiwiI18n;
   // The till translates the French itself; the dashboard reads its key, French last.
   const text = window.KiwiCaisseLang ? window.KiwiCaisseLang.tr(fr)

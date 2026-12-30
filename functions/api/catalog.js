@@ -40,7 +40,7 @@ import { json, entitledMerchant } from '../auth/_lib.js';
 // corrige une, les deux autres restent ouvertes.
 import { tenantFor, storeSubscriptionPending } from './_private.js';
 import { enqueueStockChanges, flushShopifyOutbox } from './shopify/_lib.js';
-import { catalogFamily, idTagFor, seedFromFamily, syncFamily } from './_catalog-family.js';
+import { catalogFamily, idTagFor, ownTag, seedFromFamily, syncFamily } from './_catalog-family.js';
 import { loadParts, packCatalog, runCatalogWrite } from './_catalog-parts.js';
 import { sessionGuard } from './_permissions.js';
 import { poke } from './_live.js';
@@ -178,6 +178,10 @@ function sanitize(raw) {
       fragile: !!(p && p.fragile),
       // Boutique en ligne : false = retiré de la vitrine, true = coché, null = jamais réglé.
       online: p && typeof p.online === 'boolean' ? p.online : null,
+      // Supermarché : vendu au kilo ou au litre (le prix est alors celui du kilo). Absent = à la pièce.
+      ...(p && (p.soldBy === 'kg' || p.soldBy === 'l') ? { soldBy: p.soldBy } : {}),
+      // Supermarché : repris ou non au comptoir. Absent = repris, sauf ce qui se vend au poids.
+      ...(p && typeof p.noReturn === 'boolean' ? { noReturn: p.noReturn } : {}),
       ownership: p && p.ownership === 'consignment' ? 'consignment' : 'outright',
       consignor: str(p && p.consignor, 120),
       sku: str(p && p.sku, 48),
@@ -441,15 +445,15 @@ export async function onRequestGet(context) {
     const have = /^\d{1,12}$/.test(haveRaw) ? +haveRaw : -1;
     const head = await env.DB.prepare('SELECT data, rev, updated_ts FROM catalogs WHERE merchant = ?').bind(merchant).first();
     if (head && have >= 0 && (head.rev || 0) === have) {
-      const idTag = idTagFor(await catalogFamily(env, merchant), merchant);
+      const seen = {}, idTag = idTagFor(await catalogFamily(env, merchant, seen), merchant) || ownTag(seen.type, merchant);
       return json(Object.assign({ merchant, rev: have, updated_ts: head.updated_ts || 0, same: true }, idTag ? { idTag } : {}));
     }
     const row = await loadParts(env.DB, merchant, head);
     /* Une boutique d'une famille (catalogue partagé, _catalog-family.js) reçoit
      * son étiquette d'identifiant, et, à sa première ouverture, les articles
      * de la famille à zéro pièce. */
-    const family = await catalogFamily(env, merchant);
-    const idTag = idTagFor(family, merchant);
+    const seen = {}, family = await catalogFamily(env, merchant, seen);
+    const idTag = idTagFor(family, merchant) || ownTag(seen.type, merchant);
     if (!row && family) {
       const seeded = await seedFromFamily(env, merchant, family, sanitize).catch(() => null);
       if (seeded) return json({ merchant, data: seeded.data, rev: seeded.rev, updated_ts: seeded.updated_ts, idTag });

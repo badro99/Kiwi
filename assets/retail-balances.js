@@ -178,7 +178,8 @@
       return slice;
     });
   }
-  const mad = value => (cents(value) / 100).toFixed(2);
+  let point = '.';   // la virgule au supermarché (opts.point), le point ailleurs, comme avant
+  const mad = value => (cents(value) / 100).toFixed(2).replace('.', point);
   const day = ts => { const d = new Date(Number(ts) || 0); return Number(ts) > 0 ? String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear() : ''; };
   function el(tag, className, text) {
     const node = document.createElement(tag); if (className) node.className = className;
@@ -198,6 +199,7 @@
      recherche, les cases et le montant tapé restent. */
   async function render(panel, opts) {
     if (!panel) return;
+    point = opts.point || '.';
     const live = panel.__krb;
     if (live && live.merchant === opts.merchant && live.root.isConnected && panel.contains(live.root)) return live.refresh(opts);
     const tr = text => (opts.tr ? opts.tr(text) : text);
@@ -212,7 +214,7 @@
     const input = panel.querySelector('input');
     const target = panel.querySelector('[data-retail-balance-list]');
     const search = panel.querySelector('.krb-search');
-    let generation = 0, groups = [];
+    let generation = 0, groups = [], waiting = 0;
     let pick = null; // la cliente ouverte : { customerId, sig, unchecked, typedCents }
     panel.__krb = { merchant: opts.merchant, root: panel.querySelector('.kiwi-retail-balances'), refresh: next => { opts = next; return refresh(); } };
     function note(className, text) { const p = el('p', className, text); p.role = 'status'; return p; }
@@ -221,6 +223,11 @@
       const { rows, status } = await listWithStatus(opts.merchant, '');
       if (current !== generation || !panel.isConnected) return;
       groups = groupByCustomer(rows);
+      total();
+      /* Un paiement encore en route se relit tout seul : la page disait
+         « Synchronisation en attente » jusqu'à ce qu'on en sorte. */
+      if (waiting) clearTimeout(waiting);
+      if (rows.some(row => cents(row.pendingCents) > 0)) waiting = setTimeout(() => { if (panel.isConnected && panel.contains(target)) refresh(); }, 3000);
       const want = opts.customerId || takeFocus(); opts.customerId = '';
       const reopen = want || (pick && pick.customerId);
       const open = reopen && groups.find(group => group.customerId === reopen);
@@ -234,6 +241,14 @@
     function signature(group) {
       return group.rows.map(row => [row.id, due(row), cents(row.pendingCents), row.expiresAt || 0].join(':')).join('|');
     }
+    function total() {
+      const box = panel.querySelector('[data-krb-total]');
+      if (!box) return;
+      box.hidden = !groups.length;
+      const sum = groups.reduce((acc, group) => acc + group.dueCents, 0);
+      box.replaceChildren(el('span', '', tr('Reste à encaisser')), el('b', '', mad(sum) + ' MAD'),
+        el('small', '', tr(groups.length > 1 ? `${groups.length} clientes` : `${groups.length} cliente`)));
+    }
     function list(status) {
       if (search) search.hidden = false;
       const needle = input.value.trim().toLowerCase();
@@ -241,13 +256,6 @@
         || group.rows.some(row => String(row.ticketRef).toLowerCase().includes(needle)));
       target.replaceChildren();
       if (status && status !== 'ok') target.appendChild(note('krb-empty krb-stale', 'Notes du serveur indisponibles : seules les notes de cet appareil sont affichées.'));
-      const total = panel.querySelector('[data-krb-total]');
-      if (total) {
-        total.hidden = !groups.length;
-        const sum = groups.reduce((acc, group) => acc + group.dueCents, 0);
-        total.replaceChildren(el('span', '', tr('Reste à encaisser')), el('b', '', mad(sum) + ' MAD'),
-          el('small', '', tr(groups.length > 1 ? `${groups.length} clientes` : `${groups.length} cliente`)));
-      }
       if (search) search.hidden = !groups.length && !needle;
       if (!groups.length) {
         const empty = note('krb-empty krb-none', '');
@@ -313,6 +321,7 @@
       const label = el('label', 'krb-search'); label.appendChild(el('span', '', tr('Montant qu’elle donne')));
       const field = document.createElement('input'); field.type = 'text'; field.inputMode = 'decimal'; field.value = mad(amount);
       field.setAttribute('aria-label', tr('Montant qu’elle donne')); label.appendChild(field);
+      field.addEventListener('focus', () => setTimeout(() => { try { field.select(); } catch (_) {} }, 0));   // le montant tapé remplace le montant proposé
       const hint = el('small', 'krb-hint', '');
       const go = el('button', 'krb-go', ''); go.type = 'button';
       pay.append(label, hint, go); target.appendChild(pay);

@@ -21,6 +21,7 @@
 const MODULE = 'boutique';
 const MAX_ROWS = 300;
 /* Ce que caisse-lang ne traduit pas encore (même forme que livraisons.js). */
+import { sayVariant } from './market.js?v=30';
 const PHRASES = {
   "Produit": ["Product","المنتج"],
   "Qté": ["Qty","الكمية"],
@@ -89,7 +90,7 @@ function table(rows, esc) {
     const io = m.dir > 0 ? 'in' : 'out';
     return '<tr>'
       + '<td class="bqm-mut">' + esc(when(m.at)) + (m.pending ? '<small>' + esc(tr('En attente de synchro')) + '</small>' : '') + '</td>'
-      + '<td><b>' + esc(m.product || '·') + '</b>' + (m.variant ? '<small>' + esc(m.variant) + '</small>' : '') + '</td>'
+      + '<td><b>' + esc(m.product || '·') + '</b>' + (sayVariant(m.variant) ? '<small>' + esc(sayVariant(m.variant)) + '</small>' : '') + '</td>'
       + '<td><span class="bqm-chip ' + io + '">' + esc(tr(m.typeLabel || 'Mouvement')) + '</span></td>'
       + '<td class="bqm-qty ' + io + '">' + ltr((m.dir > 0 ? '+' : '−') + Math.abs(m.qty)) + '</td>'
       + '<td class="bqm-mut">' + (m.before == null ? '·' : flow(esc(m.before), esc(m.after))) + '</td>'

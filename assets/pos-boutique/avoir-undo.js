@@ -20,6 +20,7 @@ function readDone() {
   try { const v = JSON.parse(localStorage.getItem(DONE_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; }
 }
 
+import { basePid, parseWeighed } from './by-weight.js?v=8';
 export function undoCancelledReturns({ credits, SALES, lineReturnedQty, persistDay }) {
   if (!Array.isArray(credits) || !Array.isArray(SALES)) return 0;
   const done = readDone();
@@ -42,8 +43,8 @@ export function undoCancelledReturns({ credits, SALES, lineReturnedQty, persistD
     parts.forEach(([idx, cumul], k) => {
       const ln = sale.lines[idx];
       if (!ln || lineReturnedQty(ln) !== cumul) return;
-      const src = issued.find((l) => l && l.itemId === ln.pid && String(l.size || '') === String(ln.size || '')) || issued[k];
-      const qty = Math.max(1, Math.min(cumul, Number(src && src.qty) || cumul));
+      const src = issued.find((l) => l && l.itemId === basePid(ln.pid) && String(l.size || '') === String(ln.size || '')) || issued[k];
+      const qty = Math.max(1, Math.min(cumul, Math.round((Number(src && src.qty) || 0) / (parseWeighed(ln.pid)?.kg || 1)) || cumul));
       ln.returnedQty = cumul - qty;
       ln.returned = false;
       ln.note = ln.returnedQty ? ln.note : '';

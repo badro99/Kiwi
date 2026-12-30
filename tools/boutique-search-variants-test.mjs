@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 globalThis.window = globalThis;
 const src = readFileSync(new URL('../assets/pos-boutique/search.js', import.meta.url), 'utf8')
   .replace(/^import .*$/gm, '');
-const mod = await import('data:text/javascript;base64,' + Buffer.from(src + '\nfunction bqKitScanBar(){} function bqKitSellScroll(){}').toString('base64'));
+const mod = await import('data:text/javascript;base64,' + Buffer.from(src + '\nfunction bqKitScanBar(){} function bqKitSellScroll(){} const saySize = (s) => s;').toString('base64'));
 const { searchArticles } = mod;
 
 const V = {

@@ -124,7 +124,7 @@
   const shop = () => {
     let tr = '';
     try { tr = String((window.KiwiStoreTemplates && window.KiwiStoreTemplates.currentTrade && window.KiwiStoreTemplates.currentTrade()) || (window.KiwiConfig && window.KiwiConfig.type) || '').toLowerCase(); } catch (_) {}
-    return tr === 'boutique' && !!window.KiwiBoutiqueCatalog;
+    return (tr === 'boutique' || tr === 'epicerie') && !!window.KiwiBoutiqueCatalog;
   };
   const T = () => (shop() ? Object.assign({}, STR[lang()], SHOP[lang()]) : STR[lang()]);
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

@@ -28,6 +28,7 @@ import * as CODES from './boutique-size-codes.js?v=4';
 const plainWord = (x) => String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 import * as COLORS from './boutique-size-colors.js?v=8';
 import * as DRAFT from './boutique-drafts.js?v=4';
+import { sheetWords } from './market-form.js?v=72';
 /* Le formulaire « Nouveau produit » garde sa saisie (caisse et tableau de bord). */
 export const rememberForm = DRAFT.rememberForm;
 
@@ -221,6 +222,7 @@ html[data-theme="dark"] .kbs, body[data-vexel-mode="dark"] .kbs { --kbs-card: #1
 .kbs-have.is-out { color: var(--danger, #cb5238); font-weight: 600; }
 .kbs-code { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
 .kbs-code svg { height: 20px; width: auto; max-width: 120px; }
+:is(html[data-theme="dark"], html[data-caisse-theme="dark"]) .kbs-code svg { height: 26px; padding: 3px 6px; border-radius: 5px; background: #F7F5F0; box-sizing: border-box; }
 .kbs-code code { font-family: var(--mono, 'JetBrains Mono', ui-monospace, monospace); font-size: 11.5px; color: var(--n-700, #3E4642); }
 .kbs-code .kbs-pending { color: var(--n-500, #77807B); }
 .kbs-bc { box-sizing: border-box; width: 100%; max-width: 240px; height: 38px; padding: 0 10px; border: 1px solid var(--kbs-line); border-radius: 10px; background: var(--kbs-field);
@@ -382,8 +384,8 @@ export function printLabelHtml(t, n, fresh) {
 export function mount(host, o) {
   if (!host || !o || !o.cat) return null;
   css();
-  const t = words(o.lang);
   const cat = o.cat;
+  const t = sheetWords(words(o.lang), o.lang, ((o.pid && cat.getProduct && cat.getProduct(o.pid)) || {}).product);   // supermarché : ni taille, ni « Ajouter une taille »
   /* Par défaut : le moteur de codes-barres partagé (assets/barcode.js). */
   const KB = () => (typeof window !== 'undefined' && window.KiwiBarcode) || null;
   o = Object.assign({
@@ -554,7 +556,7 @@ export function mount(host, o) {
       ${colorsHtml}
       ${matrix ? matrixHtml : shown.length ? `<div class="kbs-colhead" aria-hidden="true"><span>${esc(t.size)}</span><span>${creating ? '' : esc(t.stockCol)}</span><span>${ro ? '' : esc(creating ? t.add : t.addMore)}</span></div>
       <ul class="kbs-list">${rowsHtml}</ul>` : `<p class="kbs-msg">${esc(t.empty)}</p>`}
-      ${ro ? '' : `<div class="kbs-more"><button type="button" class="kbs-btn" data-kbs-more>${PLUS_SVG}<span>${esc(t.addSize)}</span></button></div>`}
+      ${ro || t.noSizes ? '' : `<div class="kbs-more"><button type="button" class="kbs-btn" data-kbs-more>${PLUS_SVG}<span>${esc(t.addSize)}</span></button></div>`}
       ${splitOn ? '<div data-kbs-split></div>' : ''}
       ${typing() ? `<p class="kbs-msg" data-kbs-bc-hint>${esc(ow.hint)}</p>` : ''}
       <p class="kbs-msg" data-kbs-msg>${creating && list.length > 1 ? esc(t.hintCreate) : ''}</p>

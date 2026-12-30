@@ -13,7 +13,7 @@
   /* ─── TRANSLATIONS ─── */
   const T = {
     fr: { "menuScan.priceTooHigh": "Prix lu au-delà de 99 999, laissé vide pour que vous le vérifiiez :", "menuScan.urlLabel": "Lien du menu", "menuScan.truncated": "Lecture partielle : {read} pages sur {total}. Ajoutez les pages manquantes avant de confirmer.", "menuScan.conflicts": "Des plats de même nom ont des prix ou descriptions différents. Vérifiez les deux lignes avant de confirmer.",
-      "catalog.wholeUnits": 'La boutique utilise des unités entières. Pour les produits au poids, utilisez le module Épicerie ou Stock.',
+      "catalog.wholeUnits": 'Le stock se compte en unités entières, en kilos entiers pour un article au poids.',
       "print.notPrinted": "Non imprimé",
       "print.reprint": "Réimprimer",
       "print.recoveryFailed": "Réimpression non confirmée. Vérifiez la connexion et le pont, puis réessayez.",
@@ -64,7 +64,7 @@
   "quarantine.view": "Examiner"
 },
     en: { "menuScan.priceTooHigh": "Price read above 99,999, left empty for you to check:", "menuScan.urlLabel": "Menu URL", "menuScan.truncated": "Partial scan: {read} of {total} pages read. Add missing pages before confirming.", "menuScan.conflicts": "Dishes with the same name have different prices or descriptions. Review both rows before confirming.",
-      "catalog.wholeUnits": 'The boutique uses whole units. For weighted goods, use the Grocery or Stock module.',
+      "catalog.wholeUnits": 'Stock is counted in whole units, whole kilos for an item sold by weight.',
       "print.notPrinted": "Not printed",
       "print.reprint": "Reprint",
       "print.recoveryFailed": "Reprint not confirmed. Check the connection and bridge, then retry.",
@@ -816,7 +816,7 @@
     },
 
     ar: { "menuScan.priceTooHigh": "سعر مقروء يتجاوز 99 999، تُرك فارغاً لتتحقق منه:", "menuScan.urlLabel": "رابط قائمة الطعام", "menuScan.truncated": "قراءة جزئية: تمت قراءة {read} من {total} صفحات. أضف الصفحات المتبقية قبل التأكيد.", "menuScan.conflicts": "أصناف بالاسم نفسه لها أسعار أو أوصاف مختلفة. راجع السطرين قبل التأكيد.",
-      "catalog.wholeUnits": 'تستخدم البوتيك وحدات كاملة. للمنتجات الموزونة، استخدم وحدة البقالة أو المخزون.',
+      "catalog.wholeUnits": 'المخزون يُحسب بوحدات كاملة، وبالكيلو الكامل للسلع الموزونة.',
       "print.notPrinted": "لم تتم الطباعة",
       "print.reprint": "إعادة الطباعة",
       "print.recoveryFailed": "لم يتم تأكيد إعادة الطباعة. تحقق من الاتصال والجسر، ثم أعد المحاولة.",

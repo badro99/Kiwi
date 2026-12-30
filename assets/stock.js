@@ -566,7 +566,7 @@
         });
       } catch (_) {}
       return (C.listProducts() || []).map((p) => ({
-        id: p.id, name: p.name, category: p.categoryId || '_uncat', unit: 'pièce',
+        id: p.id, name: p.name, category: p.categoryId || '_uncat', unit: p.soldBy === 'kg' ? 'kg' : p.soldBy === 'l' ? 'L' : 'pièce',
         supplier: suppliers.get(String(p.supplierId || ''))?.name || '', supplierId: p.supplierId || '',
         stockGap: (C.listVariants?.(p.id) || []).reduce((n, v) => n + Math.min(0, +(v.ledgerStock ?? v.stock) || 0), 0), currentStock: C.productStock(p.id), parLevel: Math.max(0, +p.parLevel || 0),
         reorderLevel: Math.max(0, +p.reorderLevel || 0), lowAt: C.lowAt?.(p) || 0, gone: C.soldOut?.(p.id) || [], costPerUnit: Math.max(0, +p.cost || 0),
@@ -2205,7 +2205,7 @@
     'assets/stock/loss.js?v=9',
     'assets/stock/loss-form.js?v=6',
     'assets/stock/counts.js?v=16',
-    'assets/stock/purchasing.js?v=31',
+    'assets/stock/purchasing.js?v=32',
     'assets/stock/intake.js?v=25',
     'assets/stock/photo.js?v=2',
     'assets/stock/sourcing.js?v=11',

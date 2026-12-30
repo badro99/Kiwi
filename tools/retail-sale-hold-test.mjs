@@ -140,6 +140,7 @@ for (const [name, src] of [['boutique', boutique], ['maison', maison]]) {
         { size: 'S', colorId: 'blanc' }, { size: 'S', colorId: 'bleu' }, { size: 'M', colorId: 'blanc' }] },
     },
     sizesOf: (item) => Object.keys(item.sizes || {}),
+    unwireLine: () => null,   /* rien de pesé ici (pos-boutique/by-weight.js) */
   };
   vm.createContext(ctx);
   vm.runInContext(grab(src, 'remoteLine') + '\nthis.f = remoteLine;', ctx);

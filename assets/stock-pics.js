@@ -224,7 +224,7 @@
       huile_olive: 'huile olive|زيت الزيتون|زيت العود',
       vinaigre: 'vinaigre|خل',
       eau_rose: 'eau rose|eau de rose|eau fleur oranger|eau de fleur|ماء الورد|ماء الزهر',
-      thon_conserve: '~thon|thon conserve|boite thon|تون',
+      thon_conserve: '~thon|thon conserve|thon huile|thon tomate|boite thon|تون',
       tomates_conserve: 'tomate concassee|tomate pelee|tomate conserve|pulpe tomate',
       concentre_tomate: 'concentre tomate|concentre|double concentre|معجون طماطم|ماطيشة مصبرة',
       mais_conserve: 'mai conserve|mai doux',

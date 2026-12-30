@@ -104,8 +104,8 @@ ok('_bqxN : le français met au singulier 0 et 1, pas 2', () => {
   assert.equal(run(c, "_bqxN(0,'pièce')"), '0 pièce');
 });
 
-ok('seules les caisses boutique et maison sont dites partager le catalogue', () => {
-  for (const [trade, reads] of [['boutique', true], ['maison', true], ['', true], ['epicerie', false], ['pharmacie', false], ['librairie', false], ['fleuriste', false], ['autre', false]]) {
+ok('seules les caisses boutique, maison et supermarché sont dites partager le catalogue', () => {
+  for (const [trade, reads] of [['boutique', true], ['maison', true], ['', true], ['epicerie', true], ['pharmacie', false], ['librairie', false], ['fleuriste', false], ['autre', false]]) {
     const c = pagesCtx({ trade });
     assert.equal(run(c, '_bqxTillReads()'), reads, trade || '(inconnu)');
     assert.equal(run(c, '_bqxShared()'), reads ? ' · base partagée avec la caisse' : '', trade || '(inconnu)');
@@ -201,7 +201,7 @@ ok('la page Promotions décide sur le métier, pas sur le type de base', () => {
   const body = grab(BPD, 'function tillApplies(');
   assert.match(body, /currentTrade/);
   assert.ok(!/getVenueType/.test(body.replace(/\/\*[\s\S]*?\*\//g, '')));
-  for (const [trade, expected] of [['boutique', true], ['maison', true], ['', true], ['epicerie', false], ['pharmacie', false]]) {
+  for (const [trade, expected] of [['boutique', true], ['maison', true], ['', true], ['epicerie', true], ['pharmacie', false]]) {
     const ctx = vm.createContext({ window: { KiwiStoreTemplates: { currentTrade: () => trade } }, String });
     vm.runInContext(body, ctx);
     assert.equal(vm.runInContext('tillApplies()', ctx), expected, trade || '(inconnu)');

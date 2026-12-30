@@ -67,6 +67,16 @@ export function refundedLines(asked, originalLines, previous) {
   return out.every(take) ? out : null;
 }
 
+/* Le total déjà rendu sur un ticket, article par article. */
+export function refundedSoFar(prior) {
+  const sum = new Map();
+  for (const row of prior || []) {
+    let lines = []; try { lines = JSON.parse(row.impact).refundedLines || []; } catch (_) {}
+    for (const l of lines) { const k = l.i || l.n, had = sum.get(k); sum.set(k, { i: l.i || '', n: l.n || '', q: Math.round(((had ? had.q : 0) + Number(l.q || 0)) * 1000) / 1000 }); }
+  }
+  return [...sum.values()];
+}
+
 async function liveOriginalId(env, merchant, id) {
   const live = "merchant = ? AND void_ts IS NULL AND COALESCE(amount_cents, amount * 100) >= 0";
   try {
@@ -107,6 +117,11 @@ export async function onRequestPost({ request, env, quarantineSettlement = '' })
   const approval = String((body && body.approval) || '').slice(0, 1400);
   const reason = String((body && body.reason) || 'refund').trim().slice(0, 80);
   const refundRef = String((body && body.ref) || '').trim().slice(0, 40);
+  /* Une caisse de supermarché rend des BILLETS sur la réponse. Elle signe donc
+     sa tentative : « ok » à une écriture déjà faite ne veut pas dire que c'est à
+     elle de payer. Et le ticket se vérifie article par article, pas seulement à
+     la somme (audit du 30 décembre 2026). Les autres caisses n'envoient rien. */
+  const attempt = cleanId(body && body.attempt, 48);
   if (!asked || !refundId || !originalSaleId) return json({ error: 'missing-fields' }, 400);
   if (/^chq(?:bounce|back)-/i.test(refundId)) return json({ error: 'reserved-id' }, 400);
   if (reservedSaleId(refundId)) return json({ error: 'reserved-id' }, 400);   // shp:, hist: aussi (functions/api/_reserved-sale-id.js)
@@ -249,10 +264,17 @@ export async function onRequestPost({ request, env, quarantineSettlement = '' })
     const closed = await returnWindowError(env, merchant, original.ts, proof, ts);
     if (closed) return json({ error: closed }, 403);
   }
-  const label = ('Remboursement · ' + String(original.label || original.ref || 'Vente')).slice(0, 80);
+  if (attempt && !replay && Array.isArray(body.items) && !refundedLines(body.items, original.lines, previous)
+      && refundedLines(body.items, original.lines, [])) {
+    return json({ error: 'already-refunded', refunded: refundedSoFar(previous), refundedCents: returned }, 409);
+  }
+  /* Ce qui est rendu, pas le premier article du ticket : un lait repris sur un ticket
+     de tomates se lisait « Remboursement · Tomates ». */
   const itemised = refundedLines(body && body.items, original.lines, previous);
+  const back = itemised && itemised.length && itemised[0].n ? itemised[0].n + (itemised.length > 1 ? ` +${itemised.length - 1} art.` : '') : '';
+  const label = ('Remboursement · ' + (back || String(original.label || original.ref || 'Vente'))).slice(0, 80);
   const impact = JSON.stringify({
-    ...(itemised ? { refundedLines: itemised } : {}),
+    ...(itemised ? { refundedLines: itemised } : {}), ...(attempt ? { attempt } : {}),
     refundId, refundRef, originalSaleId, originalRef: String(original.ref || '').slice(0, 40),
     allocations: actual, originalAmountCents: originalCents, lines: cleanLines(original.lines),
   });
@@ -290,7 +312,7 @@ export async function onRequestPost({ request, env, quarantineSettlement = '' })
           )${custody.sql}`
       ).bind(refundId, merchant, storedAmount, -moneyOut, refundMethod,
              label, refundRef, ts, JSON.stringify(actual.filter(p => p.method !== 'credit')), merchant, refundId, amountCents, originalCents, merchant, originalSaleId,
-             merchant, originalSaleId, merchant, merchant, originalSaleId, !creditCents ? 1 : 0, returned, merchant, originalSaleId, merchant, originalSaleId, ...custody.args),
+             merchant, originalSaleId, merchant, merchant, originalSaleId, !creditCents && !attempt ? 1 : 0, returned, merchant, originalSaleId, merchant, originalSaleId, ...custody.args),
       env.DB.prepare(
         `INSERT INTO sale_audit
            (merchant, sale_id, action, reason, note, actor, actor_id, amount, amount_cents,
@@ -377,7 +399,7 @@ export async function onRequestPost({ request, env, quarantineSettlement = '' })
       `SELECT id, amount_cents, method FROM sales WHERE merchant = ? AND id = ? AND channel = 'refund' LIMIT 1`
     ).bind(merchant, refundId).first();
     audit = await env.DB.prepare(
-      `SELECT sale_id, amount_cents, method FROM sale_audit
+      `SELECT sale_id, amount_cents, method, impact FROM sale_audit
         WHERE merchant = ? AND action = 'refund' AND note = ? ORDER BY id DESC LIMIT 1`
     ).bind(merchant, refundId).first();
   } catch (_) {}
@@ -405,7 +427,12 @@ export async function onRequestPost({ request, env, quarantineSettlement = '' })
      dans son moyen, et chaque avoir recrédité avec son code. */
   const codeOf = Object.fromEntries(redeemed.map((r) => [r.credit_id, r.code || '']));
   const done = actual.map((p) => (p.method === 'credit' ? { ...p, code: codeOf[p.creditId] || '' } : p));
-  return json({ ok: true, id: refundId, originalSaleId, amountCents, ref: refundRef, ts, allocations: done });
+  let signed = {};
+  if (attempt) {   // relu après l'écriture : deux caisses parties ensemble lisent la même signature, une seule est la sienne
+    let owner = ''; try { owner = String(JSON.parse(audit.impact).attempt || ''); } catch (_) {}
+    signed = { attempt: owner, ...(owner === attempt ? {} : { refunded: refundedSoFar([...previous, audit]), refundedCents: returned + amountCents }) };
+  }
+  return json({ ok: true, id: refundId, originalSaleId, amountCents, ref: refundRef, ts, allocations: done, ...signed });
 }
 
 // Dashboard register: both money refunds and return-funded credit issuance.

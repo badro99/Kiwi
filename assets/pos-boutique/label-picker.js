@@ -14,7 +14,7 @@
  * Couleur par couleur (propriétaire, 25 nov.) : les lignes et le tirage
  * suivent boutique-sizes.js › colourOrder, et chaque couleur a son bouton
  * « Imprimer cette couleur » qui laisse la fenêtre ouverte pour la suivante. */
-import * as SZ from '../boutique-sizes.js?v=48';
+import * as SZ from '../boutique-sizes.js?v=114';
 
 const MAX = 999;
 const PHRASES = {
@@ -49,7 +49,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 const clamp = (n) => Math.max(0, Math.min(MAX, Math.floor(Number(n) || 0)));
 const stockOf = (v) => Math.max(0, Math.floor(Number(v.stock) || 0));
 
-/* o : { pid, cat, label(pid, v) → étiquette | null, print(labels), lang, start: 'rec' | 'stock', icons? } */
+/* o : { pid, cat, label(pid, v) → étiquette | null, print(labels), lang, start: 'rec' | 'stock' | 'one', icons? } */
 export function openLabelPicker(o) {
   const d = o && o.cat && o.cat.getProduct(o.pid);
   if (!d) return null;
@@ -66,6 +66,7 @@ export function openLabelPicker(o) {
   const count = new Map();
   const preset = (kind) => { const m = kind === 'none' ? new Map() : plan(kind === 'rec' ? fresh : null); ok.forEach((r) => count.set(r.v.id, m.get(r.v.id) || 0)); };
   preset(o.start === 'stock' || !recN ? 'stock' : 'rec');
+  if (o.start === 'one') ok.forEach((r) => count.set(r.v.id, 1));   /* supermarché : l'étiquette du rayon, une par article */
 
   /* Par couleur, dans l'ordre du catalogue. */
   const groups = [];

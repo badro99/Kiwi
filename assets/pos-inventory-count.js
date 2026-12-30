@@ -207,7 +207,7 @@
               size: v.size || '',
               sku: v.sku || barcode,
               barcode: barcode,
-              unit: 'pièce',
+              unit: p.soldBy === 'kg' ? 'kg' : p.soldBy === 'l' ? 'L' : 'pièce',
               /* Le coût vit sur le PRODUIT, jamais sur la déclinaison. */
               unitCost: Number(p.cost || 0),
               /* Le compte matérialisé (socle + mouvements), sous zéro compris :

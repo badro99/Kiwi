@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+const marketRefund = () => import('../assets/pos-boutique/market-refund.js');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let controls = 0;
@@ -155,9 +156,11 @@ const caCtx = vm.createContext({ salesToday: () => [
   { total: 250, parts: [{ m: 'avoir', amount: 250 }] },
   { total: 400, parts: [{ m: 'avoir', amount: 100 }, { m: 'carte', amount: 300 }] },
   { total: 90 },
-] });
+], mkRefund: await marketRefund(), RETURN_LOG: [], merchantSlug: () => 'santos', inService: () => true });
 vm.runInContext(slice(boutique, 'const notCashedOf =', 'function queueIfOffline') + ';globalThis.out = caToday();', caCtx);
 ok(caCtx.out === 640, 'boutique : la recette du jour compte l\'argent encaissé, pas la part réglée en avoir');
+caCtx.RETURN_LOG.push({ ts: 1, saleRef: '1000', refund: { id: 'rb-1', method: 'cash', cents: 9000 } });
+ok(vm.runInContext('caToday()', caCtx) === 550, 'supermarché : un remboursement en espèces sort de la recette du jour');
 ok(/requireManager\(`Avoir \$\{fmtMAD\(amount\)\} · ticket \$\{ticketRef \|\| originalSaleId\}/.test(boutique)
   && /avoirApproval\(amount, requestId, fromSaleId, context && context\.originalRef\)/.test(boutique),
   'boutique : l\'accord du responsable nomme le numéro du ticket');

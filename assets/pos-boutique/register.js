@@ -100,6 +100,7 @@ export function bqRegister(ctx) {
        le registre des retours le sait, les lignes des ventes du jour non. Un
        avoir annulé a rendu sa pièce à la vente (avoir-undo.js) : il ne compte
        plus. La démo n'écrit pas ce registre, ses lignes répondent. */
+    ctx.mkRefund.refundTotals(t, only === 'delivery' ? [] : ctx.mkRefund.refundRows(ctx.RETURN_LOG, ctx.merchantSlug()), inDay, ctx.inService);   /* l'argent rendu au comptoir (market-refund.js) */
     const undone = new Set(ctx.AVOIRS.filter((a) => a && a.status === 'cancelled').map((a) => a.code));
     const sent = (r) => ctx.SALES.some((s) => s && s.id === r.saleRef && ctx.zAway(s, 'store'));
     const back = ctx.RETURN_LOG.filter((r) => r && inDay(r.ts) && !(r.reference && undone.has(r.reference)) && (!only || sent(r) === (only === 'delivery')))
@@ -120,11 +121,12 @@ export function bqRegister(ctx) {
     const out = [];
     const saleLabel = (s) => ctx.zIsCollection(s) ? 'Livraison reçue'
       : ({ echange: 'Différence échange', acompte: 'Acompte', 'acompte-reglement': 'Règlement acompte', 'carte-cadeau': 'Carte cadeau ' + s.id }[s.kind] || 'Vente');
+    const weighed = (ln) => { const w = ctx.wireLine(ln, ctx.P, +ln.qty); return { qty: w.qty, ...(w.unit === 'piece' ? {} : { unit: w.unit }) }; };
     ctx.zSalesFor(day || ctx.salesToday(), only).forEach((s) => {
       const at = (s.at instanceof Date ? s.at : new Date(s.at)).getTime(), away = ctx.zAway(s, only);
       const lines = (away ? [] : s.lines || []).filter((ln) => (+ln.qty || 0) > 0).map((ln) => ({
-        name: ((ctx.P[ln.pid] && ctx.P[ln.pid].name) || ln.name || 'Article') + (ln.size ? ' ' + ln.size : ''),
-        qty: +ln.qty, /* brut, comme les lignes du serveur : les pièces rendues sortent à part (itemsReturned) */
+        name: ctx.wireLine(ln, ctx.P).name || ((ctx.P[ln.pid] && ctx.P[ln.pid].name) || ln.name || 'Article') + (ctx.saySize(ln.size) ? ' ' + ctx.saySize(ln.size) : ''),
+        ...weighed(ln), /* en kilos pour une pesée ; brut, comme les lignes du serveur : les pièces rendues sortent à part (itemsReturned) */
         total: Math.round((+ln.unit || 0) * (+ln.qty) * 100) / 100,
         cat: ctx.rayonOf(ln.pid) || (ln.odd && ln.odd.rayon) || '',
       }));
@@ -153,7 +155,7 @@ export function bqRegister(ctx) {
         first = false;
       });
     });
-    return out;
+    return only === 'delivery' ? out : out.concat(ctx.mkRefund.refundReportRows(ctx.mkRefund.refundRows(ctx.RETURN_LOG, ctx.merchantSlug()), day ? ctx.isToday : ctx.inService));
   }
 
   function bqReportSession(counted, only, day) {
@@ -280,7 +282,7 @@ export function bqRegister(ctx) {
       const Z = window.KiwiZReconciliation, DR = window.KiwiDayReport;
       if (ctx.IS_DEMO || !Z || !DR || !DR.isReal || !DR.isReal()) return Promise.resolve({ ok: false, reason: 'not-real' });
       const slug = DR.storeSlug();
-      const journal = bqZJournal(slug);
+      const journal = ctx.mkRefund.withRefunds(bqZJournal(slug), ctx.RETURN_LOG, slug, ctx.isToday);
       if (!slug || !journal) return Promise.resolve({ ok: false, reason: 'unavailable' });
       const day = DR.businessDay(ctx.tillNow());
       /* Mêmes bornes que celles du module : une vente comptée ici et écartée
@@ -291,7 +293,7 @@ export function bqRegister(ctx) {
       const report = {
         store: { slug }, day, cutoff: DR.cutoff(slug),
         terminalId: (CS && CS.terminalId && CS.terminalId()) || 'boutique',
-        txns: sent.length, net: sent.reduce((sum, e) => sum + Math.round(e.amount * 100), 0) / 100,
+        txns: sent.filter((e) => e.amount >= 0).length, net: sent.reduce((sum, e) => sum + Math.round(e.amount * 100), 0) / 100,
       };
       return Promise.resolve(closed ? Z.queueClose(report, journal) : Z.queueSnapshot(report, journal))
         .catch(() => ({ ok: false, reason: 'queue-failed' }));
@@ -575,7 +577,7 @@ export function bqRegister(ctx) {
       ['Durée du service', (durMin < 60 ? `${durMin} mn` : `${Math.floor(durMin / 60)}h${ctx.pad2(durMin % 60)}`), false, ''],
       ctx.zStoreHead(), ['Transactions', String(t.txns), false, ''],
       ['Articles vendus', String(t.items), false, ''], ...(t.itemsReturned > 0 ? [['Articles rendus ou échangés', String(t.itemsReturned), false, '']] : []),
-      ['Total encaissé', ctx.fmtMAD(t.moneyIn), true, 'total'],
+      ...(t.refundsN ? [[`Remboursements (${t.refundsN})`, '− ' + ctx.fmtMAD(t.refunds), true, '']] : []), ['Total encaissé', ctx.fmtMAD(t.moneyIn), true, 'total'],
       ['dont Carte', ctx.fmtMAD(t.card), true, 'sub'],
       ['dont Espèces', ctx.fmtMAD(t.cash), true, 'sub'],
     ];
@@ -603,7 +605,7 @@ export function bqRegister(ctx) {
     const mv = ctx.mzMoveTotals(ctx.bqShift); ctx.bqCloExpected = Math.round(((ctx.bqShift ? ctx.bqShift.float : 0) + t.cashHere + ctx.zDrawerCash(ctx.salesToday()) + mv.movesIn - mv.movesOut) * 100) / 100;   /* + les espèces qu'un livreur a laissées au comptoir */
     const dLines = [
       ["Fond d'ouverture", ctx.fmtMAD(ctx.bqShift ? ctx.bqShift.float : 0), ''],
-      ['Espèces encaissées', '+ ' + ctx.fmtMAD(t.cash), ''], ...(t.cash > t.cashHere ? [["Espèces de l'autre caisse (son tiroir)", '− ' + ctx.fmtMAD(t.cash - t.cashHere), '']] : []), ...ctx.zDrawerRows(ctx.salesToday(), ctx.fmtMAD),
+      ['Espèces encaissées', '+ ' + ctx.fmtMAD(t.cash + (t.refundCash || 0)), ''], ...(t.refundCash ? [['Remboursé en espèces', '− ' + ctx.fmtMAD(t.refundCash), '']] : []), ...(t.cash > t.cashHere ? [["Espèces de l'autre caisse (son tiroir)", '− ' + ctx.fmtMAD(t.cash - t.cashHere), '']] : []), ...ctx.zDrawerRows(ctx.salesToday(), ctx.fmtMAD),
       ['Attendu en caisse', ctx.fmtMAD(ctx.bqCloExpected), 'is-total'],
     ]; if (mv.movesIn > 0) dLines.splice(dLines.length - 1, 0, ['Entrées de caisse', '+ ' + ctx.fmtMAD(mv.movesIn), '']); if (mv.movesOut > 0) dLines.splice(dLines.length - 1, 0, ['Sorties de caisse', '− ' + ctx.fmtMAD(mv.movesOut), '']);
     const dayCash = Math.round((ctx.bqCloExpected - (ctx.bqShift ? ctx.bqShift.float : 0)) * 100) / 100; dLines.splice(dLines.length - 1, 0, ['Espèces du jour', (dayCash < 0 ? '− ' : '') + ctx.fmtMAD(Math.abs(dayCash)), '']);   /* sans le fond : ventes − frais + entrées (comme le Z) */
