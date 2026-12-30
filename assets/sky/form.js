@@ -12,7 +12,7 @@
 window.KiwiSkyForm = (function () {
   'use strict';
   const root = document.documentElement, P = window.KiwiSkyPop; if (!root.hasAttribute('data-sky') || !P) return null;
-  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], esc = (t) => P.esc(root.lang === 'ar' && t != null ? String(t).replace(/\b(MAD|DH)\b/g, 'درهم') : t), calm = matchMedia('(prefers-reduced-motion: reduce)'), g = () => window.gsap;
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], esc = (t) => { const q = window.KiwiSkyWords && typeof t === 'string' ? window.KiwiSkyWords(t) : t; return P.esc(root.lang === 'ar' && q != null ? String(q).replace(/\b(MAD|DH)\b/g, 'درهم') : q); }, calm = matchMedia('(prefers-reduced-motion: reduce)'), g = () => window.gsap;
   const W = {
     fr: { back: 'Retour', find: 'Rechercher', none: 'Aucun résultat', pick: 'Choisir', day: 'Choisir une date', month: 'Choisir un mois', clear: 'Effacer', today: 'Aujourd’hui', prev: 'Mois précédent', next: 'Mois suivant', must: 'À compléter', more: 'Plus', less: 'Moins', hour: 'Heure', get: 'Télécharger', file: 'Choisir un fichier', empty: 'Rien à choisir pour l’instant' },
     en: { back: 'Back', find: 'Search', none: 'No results', pick: 'Choose', day: 'Choose a date', month: 'Choose a month', clear: 'Clear', today: 'Today', prev: 'Previous month', next: 'Next month', must: 'To be filled in', more: 'More', less: 'Less', hour: 'Time', get: 'Download', file: 'Choose a file', empty: 'Nothing to choose from yet' },
