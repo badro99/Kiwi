@@ -23,9 +23,13 @@
  * registre : c'est une vente. Mêmes articles et quantités, un prix de gros par
  * pièce, et « Mettre sur le ticket » les pose sur le ticket de la caisse
  * (wholesale.js), qui encaisse, imprime et compte comme toute vente. */
-import { sayVariant } from './market.js?v=30';
+import { sayVariant, isMarket } from './market.js?v=30';
 import { openMoves } from './inv-moves.js?v=26';
 import { shipChoices, startTransfer } from './transfers.js?v=10';
+/* Lu dès l'ouverture, pas au moment de « Mettre sur le ticket » : après une mise en
+   ligne, ce fichier tardif amenait une deuxième caisse dans la page, et la réparation
+   (till-repair.js) la rechargeait en pleine vente (30 déc. 2026). */
+import('./wholesale.js?v=261').catch(() => {});
 
 const MODULE = 'boutique';
 const MAX_LINES = 30;      // la capacité signée porte toutes les ids : on reste loin de sa limite
@@ -42,6 +46,7 @@ const PLACE = { 'transfert-out': 1, 'transfert-in': 1 };
 const GROS = 'gros';   // la vente en gros : une vente, pas un type du registre
 const EACH = [1, 2, 3, 6, 12];   // « 6 de chaque » : la même quantité sur toutes les lignes
 const CUTS = [0, 20, 30, 40, 50];   // « Prix public », −20 %, … : le prix de gros de toutes les lignes en un geste
+const MARKET_CUTS = [0, 5, 10, 15, 20];   // une épicerie marge autour de 10 % : −50 % n'y sert à personne
 /* Les motifs dans la langue de la CAISSE : le libellé du registre suit celle du
    tableau de bord (KiwiI18n), qu'une caisse en arabe ne règle pas. */
 const LABEL = {
@@ -158,6 +163,8 @@ const mad = (n) => { const r = Math.round(n * 100) / 100; return r.toLocaleStrin
    recalcule sur le prix de la caisse (promotion comprise) au moment du ticket. */
 const grosUnit = (raw, base) => { const n = typeof raw === 'number' ? raw : parseFloat(String(raw == null ? '' : raw).replace(/\s/g, '').replace(',', '.')); return n >= 0 && Number.isFinite(n) ? Math.min(base, Math.round(n * 100) / 100) : base; };
 const unitOf = (l) => grosUnit(l.unit == null ? l.base : l.unit, l.base);
+const grosLineTotal = (l, esc) => (unitOf(l) < l.base ? '<small><s>' + esc(mad(l.qty * l.base)) + '</s></small>' : '') + esc(mad(l.qty * unitOf(l)));
+const unitText = (n) => (isMarket() && n % 1 ? n.toFixed(2) : String(n)).replace('.', ',');
 const grosTotal = () => st.lines.reduce((s, l) => s + l.qty * unitOf(l), 0);
 const variantName = (v) => sayVariant([v.size, v.colorLabel || v.colorFamily || ''].filter(Boolean).join(' · '));
 const pieces = () => st.lines.reduce((s, l) => s + l.qty, 0);
@@ -376,7 +383,7 @@ function paintPick(el, d) {
   const cuts = gros() ? '<div class="bsm-two" hidden><div class="bsm-sec"><p class="bsm-lab">' + esc(tr('Pièces par ligne')) + '</p><div class="bsm-chips">'
     + EACH.map((n) => '<button type="button" class="bsm-chip" data-bsm-each="' + n + '">' + n + '</button>').join('') + '</div></div>'
     + '<div class="bsm-sec"><p class="bsm-lab">' + esc(tr('Prix de gros')) + '</p><div class="bsm-chips">'
-    + CUTS.map((c) => '<button type="button" class="bsm-chip" data-bsm-cut="' + c + '">' + esc(c ? '−' + c + ' %' : tr('Prix public')) + '</button>').join('') + '</div></div></div>' : '';
+    + (isMarket() ? MARKET_CUTS : CUTS).map((c) => '<button type="button" class="bsm-chip" data-bsm-cut="' + c + '">' + esc(c ? '−' + c + ' %' : tr('Prix public')) + '</button>').join('') + '</div></div></div>' : '';
   box.innerHTML = '<div class="bsm-sec"><p class="bsm-lab">' + esc(tr('Articles')) + '</p>'
     + '<div class="bsm-find"><i data-icon="search"></i><input id="bsm-q" type="search" autocomplete="off" value="' + esc(st.q) + '" placeholder="' + esc(tr('Nom de l’article ou code-barres')) + '" /></div>'
     + '<div id="bsm-hits"></div>'
@@ -467,7 +474,7 @@ function paintHits(el, d) {
     + set.map(({ p, v }) => {
     const stock = have(v);
     const off = out() && stock <= 0;
-    return '<button type="button" class="bsm-hit" data-bsm-add="' + esc(v.id) + '"' + (off ? ' disabled' : '') + '><span><b>' + esc(p.name || '·') + '</b><small>' + esc(variantName(v) || '·') + '</small></span>'
+    return '<button type="button" class="bsm-hit" data-bsm-add="' + esc(v.id) + '"' + (off ? ' disabled' : '') + '><span><b>' + esc(p.name || '·') + '</b><small>' + esc(variantName(v) || (isMarket() ? '' : '·')) + '</small></span>'
       + '<em>' + esc(tr('En stock')) + ' ' + sg(stock) + '</em><i data-icon="add_circle"></i></button>';
   }).join('')).join('') + (more ? '<div class="bsm-empty">' + esc(tr('Précisez la recherche pour voir la suite.')) + '</div>' : '') + '</div>';
   box.querySelectorAll('[data-bsm-all]').forEach((b) => b.addEventListener('click', () => {
@@ -551,13 +558,13 @@ function paintLines(el, d) {
     box.innerHTML = '<div class="bsm-lines">' + st.lines.map((l) => {
       const after = l.stock + dir * l.qty;
       if (gros()) {
-        return '<div class="bsm-line is-gros" data-bsm-line="' + esc(l.vid) + '"><span><b>' + esc(l.name || '·') + '</b><small>' + esc(l.variant || '·') + ' · ' + esc(tr('En stock')) + ' ' + l.stock + '</small></span>'
+        return '<div class="bsm-line is-gros" data-bsm-line="' + esc(l.vid) + '"><span><b>' + esc(l.name || '·') + '</b><small>' + (l.variant ? esc(l.variant) + ' · ' : '') + esc(tr('En stock')) + ' ' + l.stock + '</small></span>'
           + '<span class="bsm-step"><button type="button" data-bsm-dec aria-label="−">−</button><input type="number" inputmode="numeric" min="1" value="' + l.qty + '" aria-label="' + esc(l.name) + '" /><button type="button" data-bsm-inc aria-label="+">+</button></span>'
-          + '<label class="bsm-price"><small>' + esc(tr('Prix / pièce')) + '</small><input type="text" inputmode="decimal" data-bsm-unit value="' + esc(String(unitOf(l)).replace('.', ',')) + '" aria-label="' + esc(tr('Prix / pièce')) + ' · ' + esc(l.name) + '" /></label>'
-          + '<span class="bsm-after">' + (unitOf(l) < l.base ? '<small><s>' + esc(mad(l.qty * l.base)) + '</s></small>' : '') + esc(mad(l.qty * unitOf(l))) + '</span>'
+          + '<label class="bsm-price"><small>' + esc(tr('Prix / pièce')) + '</small><input type="text" inputmode="decimal" data-bsm-unit value="' + esc(unitText(unitOf(l))) + '" aria-label="' + esc(tr('Prix / pièce')) + ' · ' + esc(l.name) + '" /></label>'
+          + '<span class="bsm-after">' + grosLineTotal(l, esc) + '</span>'
           + '<button type="button" class="bsm-x" data-bsm-rm aria-label="' + esc(tr('Retirer')) + '"><i data-icon="delete"></i></button></div>';
       }
-      return '<div class="bsm-line" data-bsm-line="' + esc(l.vid) + '"><span><b>' + esc(l.name || '·') + '</b><small>' + esc(l.variant || '·') + '</small></span>'
+      return '<div class="bsm-line" data-bsm-line="' + esc(l.vid) + '"><span><b>' + esc(l.name || '·') + '</b><small>' + esc(l.variant || (isMarket() ? '' : '·')) + '</small></span>'
         + '<span><small>' + esc(tr('En stock')) + '</small>' + sg(l.stock) + '</span>'
         + '<span class="bsm-step"><button type="button" data-bsm-dec aria-label="−">−</button><input type="number" inputmode="numeric" min="1" value="' + l.qty + '" aria-label="' + esc(l.name) + '" /><button type="button" data-bsm-inc aria-label="+">+</button></span>'
         + '<span class="bsm-after ' + (dir > 0 ? 'in' : 'out') + '"><small>' + esc(tr('Après')) + '</small>' + sg(after) + '</span>'
@@ -577,6 +584,14 @@ function paintLines(el, d) {
       });
       row.querySelector('[data-bsm-rm]').addEventListener('click', () => { st.lines = st.lines.filter((x) => x !== l); paintLines(el, d); });
       const price = row.querySelector('[data-bsm-unit]');
+      /* Un appui choisit tout le prix : « 20 » tapé devant 21,50 donnait 2021,50, ramené sans rien dire au prix public.
+         Le total suit la frappe ; il attend 120 ms, pour qu'un scan passé ici n'écrive pas de prix. */
+      let wait = 0;
+      if (price) price.addEventListener('focus', () => setTimeout(() => { if (price.isConnected) price.select(); }, 0));
+      if (price) price.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(() => {
+        if (!price.isConnected) return;
+        l.unit = grosUnit(price.value, l.base); row.querySelector('.bsm-after').innerHTML = grosLineTotal(l, esc); paintSum(el, d);
+      }, 120); });
       if (price) price.addEventListener('change', () => { l.unit = grosUnit(price.value, l.base); paintLines(el, d); });
       const inp = row.querySelector('.bsm-step input');
       inp.addEventListener('change', () => {
@@ -617,7 +632,7 @@ function saveGros(el, d) {
   if (!st.lines.length || st.busy) return;
   st.busy = true; paintSum(el, d);
   /* Chargé à la demande : wholesale.js lit le ticket de la caisse (pos-boutique.js), qui charge ce module-ci. */
-  import('./wholesale.js?v=253').then((m) => { st.busy = false; grosDone(el, d, m); }, () => { st.busy = false; paintSum(el, d); d.toast(tr('Article introuvable. Rechargez la caisse.'), 5000, LEVEL.warn); });
+  import('./wholesale.js?v=261').then((m) => { st.busy = false; grosDone(el, d, m); }, () => { st.busy = false; paintSum(el, d); d.toast(tr('Article introuvable. Rechargez la caisse.'), 5000, LEVEL.warn); });
 }
 function grosDone(el, d, m) {
   const res = m.grosToTicket(st.lines.map((l) => ({ pid: l.pid, size: l.size, colorId: l.colorId, colorFamily: l.colorFamily, qty: l.qty, unit: unitOf(l), name: l.name })));

@@ -293,7 +293,7 @@ ok('le bouton des mouvements s\'affiche pour les deux métiers qui ont un regist
     window: tillWin, Date, Math, String, Promise, parseInt,
     document: { getElementById: () => ({}), createElement: () => ({}), head: { appendChild() {} } },
   };
-  vm.runInNewContext(caisse.replace(/^export function openMoves/m, 'function openMoves') + '\nglobalThis.__open = openMoves;', tillBox);
+  vm.runInNewContext('const sayVariant = (v) => v;\n' + caisse.replace(/^import \{ sayVariant \} from [^\n]+\n/m, '').replace(/^export function openMoves/m, 'function openMoves') + '\nglobalThis.__open = openMoves;', tillBox);
   const tools = { esc: (x) => String(x), icons() {}, setModal: (html, cb) => cb(tillEl), catDB: () => null };
   tillBox.__open(tools);
   const first = till.list[0] || {};

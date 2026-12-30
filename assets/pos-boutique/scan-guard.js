@@ -25,10 +25,11 @@ function guardAmounts(root, toast) {
       const burst = n >= MIN && now - last <= GAP * 2 && (last - first) / (n - 1) <= GAP;
       n = 0;
       if (!burst || !field || !field.isConnected) return;
-      e.preventDefault(); e.stopImmediatePropagation();
+      const takes = field.closest('.modal-veil')?.querySelector('#bsm-lines');   // vente en gros, mouvement : la fenêtre attend des scans
+      if (!takes) { e.preventDefault(); e.stopImmediatePropagation(); }
       if (field.matches('input')) { field.value = was; field.dispatchEvent(new Event('input', { bubbles: true })); }
       else field.dispatchEvent(new CustomEvent('kiwi:unscan'));
-      toast(tr('Terminez la fenêtre ouverte avant de scanner'), undefined, 'warn');
+      if (!takes) toast(tr('Terminez la fenêtre ouverte avant de scanner'), undefined, 'warn');
       return;
     }
     if (!e.key || e.key.length !== 1) return;

@@ -107,6 +107,24 @@ try {
   p = await paper(); ok(market ? p.kick >= 1 : p.kick === 0, market ? 'a gift card paid in cash opens it too' : 'nor does the gift card', p);
   await t.page.evaluate(() => { const b = document.querySelector('#bq-gift-card-sheet [data-gc-cancel]'); if (b) b.click(); }); await sleep(500);
 
+  /* Vente en gros : son fichier est lu dès l'ouverture (sinon une mise en ligne recharge la caisse au moment de vendre),
+     le total suit la frappe, et une épicerie propose de vraies remises d'épicerie. */
+  const net = await t.page.createCDPSession(); await net.send('Network.enable'); await net.send('Network.setBlockedURLs', { urls: ['*wholesale.js*'] });
+  await t.page.keyboard.press('Escape'); await sleep(300); await t.hit('^Plus$'); await sleep(500); await t.hit('^Vente en gros$'); await sleep(900); await scannerBurst(t.page, OIL); await sleep(700);
+  const cuts = await t.page.$$eval('[data-bsm-cut]', (l) => l.map((x) => x.dataset.bsmCut).join()), line = await text('.bsm-line.is-gros small');
+  ok(cuts === (market ? '0,5,10,15,20' : '0,20,30,40,50') && (!market || /^En stock/.test(line)), 'the wholesale window speaks this trade', [cuts, line]); await shot('4-scan');
+  await t.hit('.', { sel: '[data-bsm-each="6"]' }).catch(() => {}); await sleep(300); await t.page.click('[data-bsm-unit]'); await sleep(150); await t.type('20'); await sleep(300); await shot('4-gros');
+  const each = await t.page.$eval('.bsm-step input', (x) => +x.value), sum = await text('#bsm-sum');
+  ok(sum.includes(String(each * 20) + ' MAD'), 'the total follows what is typed', [each, sum, await val('[data-bsm-unit]')]);
+  await scannerBurst(t.page, OIL); await sleep(700);
+  const scanned = [await t.page.$eval('.bsm-step input', (x) => +x.value), await val('[data-bsm-unit]')];
+  ok(scanned[0] === each + 1 && scanned[1] === '20', 'a scan while the price is being typed adds a piece and leaves the price', scanned);
+  await t.page.click('[data-bsm-dec]'); await sleep(300);
+  await t.hit('.', { sel: '#bsm-save' }); await sleep(900);
+  ok((await text('.bq-ticket, #bq-ticket')).includes('Encaisser · ' + each * 20 + ' MAD') && !(await t.page.$('.modal-veil.is-open .bsm-line')), 'the wholesale lines land on the ticket, with nothing left to fetch', each);
+  await net.send('Network.setBlockedURLs', { urls: [] });
+  await t.hit('^Vider$').catch(() => {}); await sleep(500);
+
   await menu(market ? 'inventaire' : 'inventaire'); await t.hit('Huile', { sel: market ? '.mki-row' : '[data-inv-open]' }); await sleep(900);
   await t.hit('.', { sel: '[data-kbs-print]' }); await sleep(1500); await shot('3-label');
   const go = await text('[data-blp-go]');
