@@ -125,7 +125,9 @@ export async function menuReview(shop, a = {}) {
   const stars = known.filter((x) => x.q >= avgQ && x.rate >= avgRate - 4).sort((p, q) => q.total - p.total).slice(0, 4).map(line);
   const lost = remove.reduce((t, x) => t + (x.margin_per_month || 0), 0);
   const facts = { days_reviewed: days, items: rows.length, average_margin_pct: avgRate == null ? null : r1(avgRate), remove, remove_all_cost_per_month: lost, remove_note: 'margin lost per month at most, most customers will order something else', reprice: thin, push_more: push, stars, unknown_cost: rows.filter((x) => x.cost == null).slice(0, 8).map((x) => x.name) };
-  return { facts, card: { type: 'menu', remove, reprice: thin, push, stars, lost, days } };
+  /* La fiche s'ouvre sur ce qu'on a demandé. « et ça me rapporte combien ? » après toute la carte : sur les prix, comme la phrase (say/review.mjs). */
+  const card = { type: 'menu', remove, reprice: thin, push, stars, lost, days }, own = { remove, reprice: thin, push }[a.what] || [], open = own.length ? a.what : null, best = open || (thin.length ? 'reprice' : push.length ? 'push' : null);
+  return { facts, card: { ...card, ...(open ? { open } : {}) }, ...(best && best !== open ? { cards: { gain: { ...card, open: best } } } : {}) };
 }
 
 /* Le stock. Boutique : tailles vides, faible, ce qui dort, valeur. Cuisine : ce qui reste, combien de jours, quoi commander. */

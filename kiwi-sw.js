@@ -16,7 +16,7 @@
  * waiting for every tab to close; it does NOT force a reload, so a caisse sale in
  * progress is never interrupted · fresh assets are simply served on the next load. */
 'use strict';
-var CACHE = 'kiwi-app-v729';
+var CACHE = 'kiwi-app-v730';
 var SHELL = [
   '/assets/qrcode.js?v=3',
   '/assets/fonts/plex-arabic-700.css?v=4',
@@ -337,7 +337,7 @@ var SHELL = [
   '/assets/design-2026.js?v=2',
   '/assets/design-vexel-layout.js?v=2117',
   '/assets/kpi-picker.js?v=4',
-  '/assets/pages/dashboard-startup.js?v=802',
+  '/assets/pages/dashboard-startup.js?v=803',
   '/assets/pages/dashboard-loader.js?v=245',
   '/assets/hotel/model.js?v=13',
   '/assets/hotel/views.js?v=19',
@@ -376,7 +376,7 @@ var SHELL = [
   '/assets/agent-truth.js?v=12',
   '/assets/agent-voice.js?v=22',
   '/assets/agent-doc-followup.js?v=2',
-  '/assets/kiwi-ai/host.js?v=72',
+  '/assets/kiwi-ai/host.js?v=73',
   '/assets/i18n.js?v=77',
   /* Les milliers en arabe. Dans la coquille avec i18n : hors ligne, un
      commerçant arabophone lirait sinon son objectif du jour à l'envers. */
@@ -477,7 +477,7 @@ var SHELL = [
   '/assets/prep-forecast.js?v=2',
   '/assets/merchant-health.js?v=6',
   '/assets/merchant-health.css?v=5',
-  '/assets/dashboard-pwa.js?v=679',
+  '/assets/dashboard-pwa.js?v=680',
   '/assets/dashboard-native.js?v=5',
   '/assets/pwa-update.js?v=370',
   '/assets/caisse-skin.css?v=12',
@@ -486,7 +486,7 @@ var SHELL = [
   '/assets/caisse/menu-pills.css?v=2',
   '/assets/pos-mobile.css?v=20',
   '/assets/caisse-motion.js?v=9',
-  '/assets/caisse-pwa.js?v=706',
+  '/assets/caisse-pwa.js?v=707',
   '/assets/vendor/dexie.min.js?v=1',
   '/assets/offline-db.js?v=15',
   '/assets/platform-kernel.js?v=7',
@@ -631,7 +631,7 @@ var SHELL = [
   '/assets/restaurant-recipes.js?v=36',
   '/assets/menu-option-stock.js?v=4',
   '/assets/restaurant-units.js?v=2',
-  '/assets/employee-live.js?v=716',
+  '/assets/employee-live.js?v=717',
   '/assets/serveur/my-commission.js?v=1',
   '/assets/employee-planning.js?v=39',
   '/assets/employee-trade-shell.css?v=4',
@@ -1491,7 +1491,7 @@ var SUMS = {
   "assets/design-2026.js": "2 4600d76604d8462a",
   "assets/design-vexel-layout.js": "2117 24c79fafa0e5ffd3",
   "assets/kpi-picker.js": "4 3526aad59b84a6de",
-  "assets/pages/dashboard-startup.js": "802 f280e59e02f426d3",
+  "assets/pages/dashboard-startup.js": "803 bb25d49b27f7c74f",
   "assets/pages/dashboard-loader.js": "245 9c0d806689ac7162",
   "assets/hotel/model.js": "13 4d4e008b2fa8fd19",
   "assets/hotel/views.js": "19 6af451ee2d63076b",
@@ -1530,7 +1530,7 @@ var SUMS = {
   "assets/agent-truth.js": "12 fa682925c6280c1f",
   "assets/agent-voice.js": "22 30c8de89f6b2d25b",
   "assets/agent-doc-followup.js": "2 24cd3d07c8a854ef",
-  "assets/kiwi-ai/host.js": "72 bb695b0b78826912",
+  "assets/kiwi-ai/host.js": "73 bbf92237a6ba2df7",
   "assets/i18n.js": "77 c89d7d340ec8204d",
   "assets/rtl-numbers.js": "1 8abf8684b022329c",
   "assets/trades.js": "10 3f0b370d3f60047e",
@@ -1617,7 +1617,7 @@ var SUMS = {
   "assets/prep-forecast.js": "2 3b22505619fca12c",
   "assets/merchant-health.js": "6 2309729ecdbb3eae",
   "assets/merchant-health.css": "5 9f00058a9dddf78f",
-  "assets/dashboard-pwa.js": "679 0cd149fc583ef1c0",
+  "assets/dashboard-pwa.js": "680 73cf36ea3f1b94a2",
   "assets/dashboard-native.js": "5 52cdd8ad3877070e",
   "assets/pwa-update.js": "370 ffdf577cb9ef546f",
   "assets/caisse-skin.css": "12 a6298238843f7298",
@@ -1625,7 +1625,7 @@ var SUMS = {
   "assets/caisse/menu-pills.css": "2 6fcbea938a34ec02",
   "assets/pos-mobile.css": "20 5052aa0cb5ea1863",
   "assets/caisse-motion.js": "9 bc4e39b2ec83412d",
-  "assets/caisse-pwa.js": "706 a12cf77d5e55b99c",
+  "assets/caisse-pwa.js": "707 63bd1eac6ada0c4e",
   "assets/vendor/dexie.min.js": "1 2694f0f0758f6871",
   "assets/offline-db.js": "15 3455560cb7ec77b7",
   "assets/platform-kernel.js": "7 6cd6f61c374d9efd",
@@ -1744,7 +1744,7 @@ var SUMS = {
   "assets/restaurant-recipes.js": "36 bac4471adee44aea",
   "assets/menu-option-stock.js": "4 6501135912e67931",
   "assets/restaurant-units.js": "2 03a4739910a8c154",
-  "assets/employee-live.js": "716 9118dc2e29993c84",
+  "assets/employee-live.js": "717 9022e0da624f3f86",
   "assets/serveur/my-commission.js": "1 d8e9cb7fea38589b",
   "assets/employee-planning.js": "39 e1b72ae2e8a598aa",
   "assets/employee-trade-shell.css": "4 6bd542196b531d17",

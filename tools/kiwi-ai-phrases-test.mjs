@@ -127,6 +127,14 @@ await test('« et ça me rapporte combien ? » après la carte : le prix, le pla
     for (const focus of ['gain', 'loss']) assert.equal(told({}, focus, lang, 'reprice'), undefined, lang); assert.doesNotMatch(T.join(' '), /\u2014|undefined|NaN/);
   }
 });
+/* La phrase parlait des prix et la fiche s'ouvrait sur « À retirer ». Elle s'ouvre sur la partie dont on parle, la suite aussi. */
+await test('la fiche de la carte s’ouvre sur la partie demandée, et la suite sur celle que la phrase chiffre', async () => {
+  const opens = async (who, q, next) => { const a = await ask(who, q), r = next ? await ask(who, next, a.memory) : a, c = r.p.card; assert.equal(c.type, 'menu', q); if (c.open) assert.ok(c[c.open].length, `${q} · une partie vide`); return c.open || null; };
+  for (const [q, part] of [['quels prix je dois augmenter ?', 'reprice'], ['which prices should I raise?', 'reprice'], ['ما الأسعار التي يجب أن أرفعها', 'reprice'], ['chno taman li nzid fih ?', 'reprice'], ['quoi mettre en avant ?', 'push'], ['quel plat retirer de la carte ?', 'remove'], ['analyse ma carte', null]]) assert.equal(await opens('atlas', q), part, q);
+  for (const [q, next, part] of [['quels prix je dois augmenter ?', 'et ça me rapporte combien ?', 'reprice'], ['quels prix je dois augmenter ?', 'et je perds combien ?', 'reprice'], ['quoi mettre en avant ?', 'et ça me rapporte combien ?', 'push'], ['quel plat retirer de la carte ?', 'et je perds combien ?', 'remove'], ['review my menu', 'how much would that bring me?', 'reprice'], ['review my menu', 'how much would I lose?', null]]) assert.equal(await opens('atlas', q, next), part, `${q} ${next}`);
+  /* Aucun prix à revoir : la fiche s'ouvre comme avant, et la suite sur l'article à pousser, le seul que la phrase chiffre. */
+  assert.equal(await opens('nour', 'quels prix je dois augmenter ?'), null); assert.equal(await opens('nour', 'quels prix je dois augmenter ?', 'et ça me rapporte combien ?'), 'push');
+});
 await test('une boutique toute neuve : une vraie réponse, jamais un fichier vide', async () => {
   L.db.prepare("INSERT OR REPLACE INTO merchant_config(merchant,account_id,features,name,type,status,plan,city,till_epoch,updated_ts) VALUES('neuf','acc-neuf','{}','Chez Samir','cafe','active','pro','Fès',0,?)").run(NOW);
   const shop = await openShop(L.env, 'neuf', { now: NOW }), W = (await words(shop)).card, say = async (q, prev) => { const U = understand(q, W, prev); assert.ok(U.sure, q); const r = await answer(U, (calls, l) => Promise.all(calls.map((c) => lookup(shop, c.name, c.args, l, { owner: true })))); return { U, text: r.text, ask: r.parts[0] && r.parts[0].r.ask, info: r.parts[0] && r.parts[0].r.info }; };
