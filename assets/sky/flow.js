@@ -68,20 +68,22 @@ window.KiwiSkyFlow = (function () {
   }
   function paint(front) {
     g.setTransform(R, 0, 0, R, 0, 0); g.clearRect(0, 0, X, far + 80); g.translate(0, 40); if (rtl()) { g.translate(X, 0); g.scale(-1, 1); }
-    const { xs, xp, xe } = G, r = G.wide ? 30 : 12, trunk = m.bad && !open ? mixed(hue.out, hue.fg, .06) : hue.ac, end = G.wide ? 14 : 9;
+    const { xs, xp, xe } = G, r = G.wide ? 30 : 12, trunk = m.bad && !open ? mixed(hue.out, hue.fg, .06) : hue.ac, end = G.wide ? 20 : 10, body = !G.S.length, x0 = body ? 0 : xs, g0 = body ? xs * .6 : xs, g1 = xs + (xe - xs) * .94;
     /* what came in: one body, or one piece for each source, that join */
     if (G.S.length) G.S.forEach((s, i) => { const own = s.bad ? mixed(hue.no, hue.sh, .12) : mixed(hue.ac, hue.far, i * .16), q = g.createLinearGradient(xp * .62, 0, xs, 0); q.addColorStop(0, ink(own)); q.addColorStop(1, ink(trunk)); g.fillStyle = q; flow(0, xp, xs + 1, s.y, s.h, s.a + bar.y - G.top, s.g + .6, G.wide ? 24 : 7, 0, 0); g.fill(); });
-    else { g.fillStyle = ink(trunk); g.beginPath(); g.roundRect(0, bar.y, xs + 1, bar.h, [Math.min(r, bar.h / 2), 0, 0, Math.min(r, bar.h / 2)]); g.fill(); }
+    /* one body: every branch is a single shape from the first edge to the last, so nothing shows where it leaves. What lies under them only fills the instants when they move apart. */
+    g.save(); if (body) { const c = Math.min(r, bar.h / 2), q = g.createLinearGradient(0, 0, xs, 0); q.addColorStop(0, ink(trunk)); q.addColorStop(.6, ink(trunk)); q.addColorStop(1, ink(trunk, 0)); g.fillStyle = q; g.beginPath(); g.roundRect(0, bar.y, xs, bar.h, [c, 0, 0, c]); g.fill(); g.beginPath(); g.roundRect(0, bar.y - 1, xs + 1, bar.h + 2, [c, 0, 0, c]); g.rect(xs * .5, -40, X, far + 80); g.clip(); }
     /* where it went: whole while it is only one branch among others, in pieces once it is entered */
-    const fam = new Map(); K.forEach((s, k) => { const f = k.split('/')[0]; if (!fam.has(f)) fam.set(f, []); fam.get(f).push(s); });
+    const fam = new Map(); K.forEach((s, k) => { const f = k.split('/')[0]; if (!fam.has(f)) fam.set(f, []); fam.get(f).push(s); }); const ends = [...fam.keys()].pop();
     fam.forEach((L, f) => {
       const cut = L.some((s) => s.split > .02), a = L[0], z = L[L.length - 1], list = cut ? L : [{ ...a, h: z.a + z.h - a.a, g: z.b + z.g - a.b }];
       list.forEach((s, i) => {
-        if (s.al < .01 || s.h < .2 && s.g < .2) return; const to = mixed(hue.out, hue.ac, s.mix), q = g.createLinearGradient(xs, 0, xe, 0), mid = mixed(trunk, to, .55); q.addColorStop(0, ink(trunk)); q.addColorStop(.26, ink(mixed(trunk, to, .22), .06 + s.al * .94)); q.addColorStop(.5, ink(mid, s.al)); q.addColorStop(.86, ink(to, s.al)); q.addColorStop(1, ink(to, s.al)); g.fillStyle = q;
-        const e = cut ? Math.max(0, s.split) : 1, first = i === 0, last = i === list.length - 1; flow(xs, xs, xe, s.a, Math.max(0, s.h), s.b, Math.max(0, s.g), 0, first ? end : end * e, last ? end : end * e); g.fill();
-        if (light && light.k === f && !open) { const p = xs + (xe - xs) * (light.p * 1.7 - .35), b = (xe - xs) * .3, o = g.createLinearGradient(p - b, 0, p + b, 0), al = .5 * Math.sin(Math.PI * Math.min(1, light.p)); o.addColorStop(0, ink(hue.sh, 0)); o.addColorStop(.5, ink(hue.sh, al)); o.addColorStop(1, ink(hue.sh, 0)); g.fillStyle = o; g.fill(); }
+        if (s.al < .01 || s.h < .2 && s.g < .2) return; const to = mixed(hue.sh, mixed(hue.out, hue.ac, s.mix), Math.max(0, Math.min(1, s.al))), q = g.createLinearGradient(g0, 0, g1, 0); for (let j = 0; j <= 8; j++) { const t = j / 8; q.addColorStop(t, ink(mixed(trunk, to, t * t * (3 - 2 * t)))); } g.fillStyle = q;
+        const e = cut ? Math.max(0, s.split) : 1, first = i === 0, last = i === list.length - 1; flow(x0, xs, xe, s.a, Math.max(0, s.h) + (body && !(f === ends && last) ? .7 : 0), s.b, Math.max(0, s.g), 0, first ? end : end * e, last ? end : end * e); g.fill();
+        if (light && light.k === f && !open) { const b = (xe - x0) * .32, p = x0 - b + (xe - x0 + 2 * b) * light.p, o = g.createLinearGradient(p - b, 0, p + b, 0), al = .34 * Math.sin(Math.PI * Math.min(1, light.p)); o.addColorStop(0, ink(hue.sh, 0)); o.addColorStop(.25, ink(hue.sh, al * .32)); o.addColorStop(.5, ink(hue.sh, al)); o.addColorStop(.75, ink(hue.sh, al * .32)); o.addColorStop(1, ink(hue.sh, 0)); g.fillStyle = o; g.fill(); }
       });
     });
+    g.restore();
     /* poured in from the side it comes from */
     if (front < 1) { const b = xe * .34, x = front * (xe + b), q = g.createLinearGradient(x - b, 0, x, 0); q.addColorStop(0, '#000'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'destination-in'; g.fillStyle = q; g.fillRect(0, -40, X, far + 80); g.globalCompositeOperation = 'source-over'; }
   }

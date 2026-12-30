@@ -135,7 +135,7 @@ void main(){
   function paint(now) {
     if (!V || !V.A) return; const { gl, U } = V, e = V.B ? Math.min(1, (now - V.x0) / 1700) : 0; if (V.B && e >= 1) { V.A = V.B; V.B = null; } V.x = V.B ? e : 0; V.sun += (V.sunTo - V.sun) * (V.still ? 1 : .05);
     put('A', V.A); if (V.B) put('B', V.B); gl.uniform2f(U.R, V.c.width, V.c.height); if (!rest) V.tm += Math.max(0, Math.min(.1, (now - V.tl) / 1000)); V.tl = now; gl.uniform1f(U.T, V.still ? 40 : V.tm); gl.uniform1f(U.X, V.x); gl.uniform1f(U.px, Math.max(1, V.d)); const flip = document.documentElement.dir === 'rtl'; gl.uniform1f(U.F, flip ? 1 : 0); gl.uniform3f(U.L, flip ? 1 - V.sun : V.sun, V.line, V.left);
-    V.rip = V.rip.filter((r) => now - r.t < 2200); const a = new Float32Array(16); V.rip.slice(-4).forEach((r, i) => a.set([r.x, r.y, Math.max(.001, (now - r.t) / 1000), r.k], i * 4)); gl.uniform4fv(U['rp[0]'], a); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    V.rip = V.rip.filter((r) => now - r.t < 2200); const a = new Float32Array(16); V.rip.slice(-4).forEach((r, i) => a.set([r.x, r.y, Math.max(.001, (now - r.t) / 1000), r.k], i * 4)); gl.uniform4fv(U['rp[0]'], a); gl.drawArrays(gl.TRIANGLES, 0, 3); if (!V.lit) { V.lit = true; V.c.classList.add('on'); }
   }
   /* 24 pictures a second while nothing happens, full speed during a change; nothing at all when hidden or scrolled away */
   function loop(now) { if (!V) return; V.raf = 0; const hot = V.B || V.rip.length || Math.abs(V.sunTo - V.sun) > .002; if (now - V.last > (hot ? 0 : 40)) { const gap = now - V.last; V.last = now; paint(now); if (hot && gap < 400) weigh(gap); } if (!V.still && !document.hidden && V.on !== false && (!rest || hot)) V.raf = requestAnimationFrame(loop); }
@@ -151,8 +151,18 @@ void main(){
   let forced = S.find((s) => s.k === (kept('kiwiSkyPick') || '').split(':')[0]) || null, last = [new Date().getHours() * 60, {}];
   function show(t, o = {}) {
     last = [t, { ...last[1], ...o }]; const s = look(forced || at(t)); if (bare) bare.style.background = css(s.k); document.documentElement.dataset.lum = dark() ? 'lit' : s.lum; document.documentElement.dataset.sc = s.k; if (!V) return s; if (o.sun != null) V.sunTo = o.sun; if (o.line != null) V.line = o.line; if (o.left != null) V.left = o.left; const cur = V.B || V.A;
-    if (!V.A) { V.A = s; V.sun = V.sunTo; } else if (cur !== s) { if (V.still) V.A = s; else { if (V.B) V.A = V.B; V.B = s; V.x0 = performance.now(); } }
+    if (cur !== s) recall(); if (!V.A) { V.A = s; V.sun = V.sunTo; } else if (cur !== s) { if (V.still) V.A = s; else { if (V.B) V.A = V.B; V.B = s; V.x0 = performance.now(); } }
     kick(); return s;
+  }
+  /* The next opening starts with this sky, before any script has run: a thumbnail of the code screen's view, kept on
+   * this device (dashboard.html puts it in --sky0). Made once for each sky, when nothing else is happening. */
+  let mem = 0;
+  function recall() { clearTimeout(mem); mem = setTimeout(() => (window.requestIdleCallback || setTimeout)(keepsake), 1100); }
+  function keepsake() {
+    if (!V || !V.A || V.B || document.hidden) return; const { gl, U } = V, rtl = document.documentElement.dir === 'rtl', id = [V.A.k, dark() ? 'lit' : V.A.lum, +dark(), +rtl, V.c.width > V.c.height ? 'w' : 't'].join(':'); if ((kept('kiwiSkyLast') || '').split('|')[0] === id) return;
+    const w = Math.min(V.c.width, 320), h = Math.min(V.c.height, Math.round(w * V.c.height / V.c.width)), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 80; c.height = Math.max(1, Math.round(80 * h / w));
+    gl.viewport(0, 0, w, h); put('A', V.A); gl.uniform2f(U.R, w, h); gl.uniform1f(U.X, 0); gl.uniform1f(U.F, rtl ? 1 : 0); gl.uniform1f(U.px, 1); gl.uniform3f(U.L, rtl ? .32 : .68, .56, 0); gl.uniform4fv(U['rp[0]'], new Float32Array(16)); gl.drawArrays(gl.TRIANGLES, 0, 3); x.imageSmoothingQuality = 'high'; x.drawImage(V.c, 0, V.c.height - h, w, h, 0, 0, c.width, c.height); gl.viewport(0, 0, V.c.width, V.c.height); paint(performance.now());
+    keep('kiwiSkyLast', id + '|' + c.toDataURL('image/jpeg', .95));
   }
   /* small skies: drawn in a corner of the same canvas, copied, and the large one is put back before anything shows */
   function swatch(L) {

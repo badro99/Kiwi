@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   const root = document.documentElement, lock = document.querySelector('[data-kiwi-lock]'), $ = (s, r = lock) => r.querySelector(s), $$ = (s, r = lock) => [...r.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion: reduce)');
-  if (!root.hasAttribute('data-sky') || root.classList.contains('kiwi-native')) return; window.KiwiSky.ground();
+  if (!root.hasAttribute('data-sky')) return; if (root.classList.contains('kiwi-native')) { if (lock) lock.classList.add('kp-on'); return; } window.KiwiSky.ground();
   let open; window.KiwiSkyDoor = new Promise((r) => { open = r; }); if (!lock) { open(); return; }
   const W = {
     fr: { hi: ['Bonjour', 'Bonjour', 'Bonsoir'], ask: 'Entrez votre code à 4 chiffres', wait: 'Vérification…', erase: 'Effacer', pad: 'Clavier du code' },
@@ -40,6 +40,8 @@
   /* the shops of the account (lock-till.js): words apart by a comma, as everywhere else */
   new MutationObserver(() => $$('.klt-txt small,.klt-paper small').forEach((e) => { if (e.textContent.includes(' · ')) e.textContent = e.textContent.replaceAll(' · ', root.lang === 'ar' ? '، ' : ', '); })).observe(inner, { childList: true });
   say(); new MutationObserver(say).observe(help, { attributes: true, childList: true, characterData: true, subtree: true });
+
+  lock.classList.add('kp-on'); /* all of it is there: it may show itself, once (door.css) */
 
   /* ── keys ── */
   let from = null, held = 0;
