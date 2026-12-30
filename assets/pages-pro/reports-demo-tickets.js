@@ -101,7 +101,7 @@
     } else if (k === 'margin') {
       const E = window.KiwiChargesEngine, L = { gross: 0, refunds: 0, sales: [], lines: [] };
       per.forEach((x) => x.c.forEach((t) => window.KiwiDemoClock.ledger(t.day, x.site.merchant).forEach((r) => { if (t.day === p.today && r.ts > now) return; L.sales.push({ channel: ({ takeaway: 'emporter', delivery: 'delivery' })[r.channel] || WAY[r.channel] || r.channel, amount: r.amount, orders: 1, fee: 0, l0: L.lines.length, ln: r.lines.length, parts: [{ method: r.method, amountCents: r0(r.amount * 100) }] }); r.lines.forEach((l) => L.lines.push({ itemId: l.name, name: l.name, qty: l.qty, collected: l.total, cost: l.cost || 0 })); L.gross += r.amount; })));
-      const share = cur.vat.ttc > 0 ? cur.vat.ht / cur.vat.ttc : 1, steps = E ? E.steps(E.normalize(kit.CHARGES), { L, netOf: (v) => v * share }) : null;
+      const one = per.every((x) => x.site.vat === per[0].site.vat), share = one ? 1 / (1 + per[0].site.vat / 100) /* un seul taux : le taux même, pas le rapport de deux montants arrondis */ : cur.vat.ttc > 0 ? cur.vat.ht / cur.vat.ttc : 1, steps = E ? E.steps(E.normalize(kit.CHARGES), { L, netOf: (v) => v * share }) : null;
       data = { steps, prevSteps: null, perSite: [], headline: Words.marginSentence(steps, true) };
     } else if (k === 'kitchen') {
       const own = (f) => cells(per.filter((x) => x.site.merchant === 'cafeAtlas').flatMap((x) => x[f])), fire = [9, 8, 7, 6, 5, 3, 1], names = Object.values(merge(cd, 'item')).sort((a, b) => b.cents - a.cents).slice(0, 7).map((x, i) => [x.key, fire[i]]);
