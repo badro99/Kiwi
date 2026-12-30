@@ -12,10 +12,10 @@ import { openShop } from './shop-world.mjs';
 const h = await harness('sky-reports');
 const soon = async (check, ms = 20000) => { const end = Date.now() + ms; for (;;) { try { return await check(); } catch (e) { if (Date.now() > end || e.code !== 'ERR_ASSERTION') throw e; await sleep(300); } } };
 /* every text of the shipped page that is not on the new one; the drawn charts say theirs in their own way:
-   where the sales stop is where their colour stops */
+   where the sales stop is where their colour stops; a word the new look renames (assets/sky/words.js) is looked for under its new name */
 const missing = (page) => page.evaluate(() => {
   const M = window.KiwiSkyPages.reports.state, flat = (t) => t.replace(/Orderpro/g, 'OrderPro').replace(/ · /g, ', ').replace(/\s+/g, ''), box = document.createElement('div'), out = []; box.innerHTML = M.html; const seen = flat(document.querySelector('.sk-own.is').textContent + (window.INSIDE || ''));
-  const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.data.trim(); if (!t || n.parentElement.closest('svg,style,.mn-cap,.rp-ax,.rp-peak,.rp-legend,.kt-axis,.call,.rp-heat')) continue; if (!seen.includes(flat(t)) && !flat(t).split(',').every((x) => seen.includes(x))) out.push(t.slice(0, 60)); }
+  const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = window.KiwiSkyWords(n.data.trim()); if (!t || n.parentElement.closest('svg,style,.mn-cap,.rp-ax,.rp-peak,.rp-legend,.kt-axis,.call,.rp-heat')) continue; if (!seen.includes(flat(t)) && !flat(t).split(',').every((x) => seen.includes(x))) out.push(t.slice(0, 60)); }
   return { report: M.report, n: box.textContent.length, out: [...new Set(out)], over: document.querySelector('.sk-in').scrollWidth - document.querySelector('.sk-in').clientWidth, waits: M.loading };
 });
 /* the flow of the money is drawn when it is reached, and each branch says the rest once it is entered */

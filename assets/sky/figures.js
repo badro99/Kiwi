@@ -42,8 +42,10 @@
 
   /* ── what is left ── */
   let kept = null, busy = false, cost = 0, later = 0;
-  const mayKeep = () => (window.__kiwiRole || 'owner') === 'owner' && window.KiwiCost && window.KiwiCharges;
-  const sold = () => [Bk().venue(), range(), (home().hero || {}).amountText, unit()].join('|'), here = () => [Bk().venue(), range()].join('|');
+  /* what is left once wages and rent are paid is the owner's alone, as Marge réelle is: the figure, what it is made of, and
+     every other figure that would open it (« Seuil de rentabilité »). What was read for one role is never shown to another. */
+  const role = () => window.__kiwiRole || 'owner', mayKeep = () => role() === 'owner' && !!window.KiwiCost && !!window.KiwiCharges;
+  const sold = () => [Bk().venue(), range(), (home().hero || {}).amountText, unit()].join('|'), here = () => [Bk().venue(), range(), role()].join('|');
   /* the page « Marge réelle » is asked, once it is there, when nothing moves; a shop whose books are long to read is asked less often */
   function weigh() {
     if (busy || !window.KiwiCost || !window.KiwiCharges) return; const since = kept ? Date.now() - kept.t : 1e9, rest = Math.max(12e3, cost * 60); if (kept && kept.of === here() && since < rest) { if (kept.at !== sold() && !later) later = setTimeout(() => { later = 0; weigh(); }, rest - since + 50); return; } if (kept && kept.at === sold() && since < 60e3) return; busy = true;
@@ -88,7 +90,7 @@
   const plain = (R) => { const top = Math.max(1, ...R.map((r) => r.q)); return R.map((r) => ({ ...r, a: 0, z: Math.max(0, r.q / top) })); };
   const SAY = {
     kept() {
-      const c = whole(); if (!c) return null; const f = fall(c); if (f.few) return { say: w('fewS'), sub: w('noCost', { p: num(f.known) }), rows: [], go: ['menu', w('toMenu')] };
+      const c = mayKeep() ? whole() : null; if (!c) return null; const f = fall(c); if (f.few) return { say: w('fewS'), sub: w('noCost', { p: num(f.known) }), rows: [], go: ['menu', w('toMenu')] };
       let left = f.sold; const today = range() === 'aujourdhui', R = f.L.map((r) => { if (r.k === 'sold') return { n: w('sold'), v: mad(r.v), a: 0, z: 1, c: 'tot' }; const z = Math.max(0, left), n = left += r.v; return { n: w(r.k), s: today && /^(labour|fixed)$/.test(r.k) ? w('soFar') : '', v: mad(r.v), a: Math.max(0, n) / f.sold, z: z / f.sold }; });
       R.push({ n: w(f.net < 0 ? 'miss' : 'kept'), v: mad(Math.abs(f.net)), a: 0, z: Math.max(0, f.net) / f.sold, c: 'end' });
       let sub = ''; const need = c.res && c.res.perDay && c.res.perDay.perDay; if (f.part || f.bare) sub = w('noPay'); else if (one(range()) && need > 0) { let run = 0, h = null; c.hours.slice().sort((a, b) => order(a.key) - order(b.key)).forEach((x) => { run += x.contribution || 0; if (h == null && run >= need) h = x.key; }); sub = h == null ? (today ? w('short', { v: mad(Math.ceil(need - run)) }) : '') : w(today ? 'paid' : 'paidY', { h: (h + 1) % 24 }); } else if (c.days.length > 1 && f.net > 0) sub = w('perD', { v: mad(Math.round(f.net / c.days.length)) });
@@ -111,7 +113,7 @@
       return { say: S ? w('slow', { h: S.hour, m: time(S.avg) }) : '', sub: t.wait ? w('wait', { m: time(t.wait) }) : w('noWait', { n: num(t.measured) }), rows: C.map((c) => ({ n: c.label && c.label.fr ? c.label[lang()] || c.label.fr : c.label, s: c.wait ? w('then', { m: time(c.wait) }) : '', v: time(c.prep), a: 0, z: c.prep / top, b: (c.prep + (c.wait || 0)) / top })), go: ['reports', w('toKit'), { report: 'kitchen' }] };
     },
     goal() {
-      const g = home().goal || {}, edit = own() || one(range()) ? ['', w(g.unset || g.suggested ? 'gNew' : 'gSet'), { edit: 'goal' }] : null; if (g.unset) return { say: w('gNone'), sub: '', rows: [], go: edit };
+      const g = home().goal || {}, edit = role() === 'owner' && (own() || one(range())) ? ['', w(g.unset || g.suggested ? 'gNew' : 'gSet'), { edit: 'goal' }] : null; if (g.unset) return { say: w('gNone'), sub: '', rows: [], go: edit };
       const D = window.KiwiDayReport, R = one(range()), t = D.today(), n = 7, days = Array.from({ length: n }, (_, i) => D.shiftDay(t, i - n + 1)), day = (k) => new Intl.DateTimeFormat({ fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA-u-nu-latn' }[lang()], { weekday: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(k + 'T12:00:00Z')), left = g.goal - g.current;
       let L = []; if (R) { const S = days.map(() => 0), a = D.dayBounds(days[0]).from; Bk().tickets(a, Date.now() + 1).forEach((r) => { const i = days.indexOf(D.businessDay(r.ts)); if (i >= 0) S[i] += +r.amount || 0; }); const top = Math.max(g.goal, ...S); L = days.map((k, i) => ({ n: k === t ? w('today') : day(k)[0].toUpperCase() + day(k).slice(1), v: mad(S[i]), q: S[i], a: 0, z: S[i] / top, m: g.goal / top, c: S[i] >= g.goal ? '' : 'no' })).filter((r) => r.q > 0).reverse(); }
       const past = L.filter((r, i) => range() !== 'aujourdhui' || i > 0), hit = past.filter((r) => r.q >= g.goal).length;
@@ -121,9 +123,9 @@
   /* the goal is written where it is read: the sample shop keeps its own in this browser, a real one in its sheet, as « Paramètres » does */
   const own = () => { try { return Bk().real() || window.KiwiVenue.isCustom(); } catch (_) { return false; } };
   function ask() { const g = home().goal || {}, day = own() ? +(window.KiwiVenue.getCurrentVenueData() || {}).goal || 0 : one(range()) ? g.goal : 0, L = $('[data-fig-edit]', pane); if (!L) return; const F = document.createElement('form'); F.dataset.figForm = ''; F.innerHTML = `<label><small>${esc(w('gAsk'))}</small><span><input inputmode="numeric" autocomplete="off" maxlength="9" value="${day ? num(day) : ''}" aria-label="${esc(w('gAsk'))}"><i>${esc(unit())}</i></span></label><button type="submit" class="ns-l k">${esc(w('save'))}</button>`; L.replaceWith(F); const i = $('input', F); i.focus({ preventScroll: true }); i.select(); if (!calm.matches) move(F, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 380 }); }
-  function save(F) { const n = +$('input', F).value.replace(/[^\d]/g, ''); if (!(n > 0)) { $('input', F).focus(); return; } F.remove(); pane._h = ''; if (own()) window.KiwiVenue.updateVenue(Bk().venue(), { goal: n }); else try { localStorage.setItem('kiwiSet:goal', String(n)); } catch (_) {} window.KiwiDateRange.setDateRange(range()); again(); refresh(); }
+  function save(F) { if (role() !== 'owner') return; const n = +$('input', F).value.replace(/[^\d]/g, ''); if (!(n > 0)) { $('input', F).focus(); return; } F.remove(); pane._h = ''; if (own()) window.KiwiVenue.updateVenue(Bk().venue(), { goal: n }); else try { localStorage.setItem('kiwiSet:goal', String(n)); } catch (_) {} window.KiwiDateRange.setDateRange(range()); again(); refresh(); }
   /* the shipped tiles have their own names in each trade */
-  const KIND = { tx: 'orders', panier: 'avg', marge: 'margin', profit: 'margin', cogs: 'margin', seuil: 'kept', kept: 'kept', kitchen: 'kitchen', goal: 'goal' }, kind = (k) => KIND[k] || '';
+  const KIND = { tx: 'orders', panier: 'avg', marge: 'margin', profit: 'margin', cogs: 'margin', seuil: 'kept', kept: 'kept', kitchen: 'kitchen', goal: 'goal' }, kind = (k) => { const q = KIND[k] || ''; return q === 'kept' && !mayKeep() ? '' : q; };
 
   /* ── the drawing ── */
   function html(k) {
@@ -141,7 +143,7 @@
     pane.remove(); const y = b.offsetTop, L = $$('.ns-f', e).filter((x) => Math.abs(x.offsetTop - y) < 8), z = L[L.length - 1]; if (z.nextSibling !== pane) z.after(pane);
   }
   /* the sheet has written its row again: the open figure takes its place back, and a figure that was awaited comes in */
-  const settle = () => { if (open && !tile(open)) open = ''; if (open && pane && !writes()) { const h = html(open); if (pane._h !== h) { pane._h = h; pane.firstChild.innerHTML = h; } } stand(); $$('.ns-f', row()).forEach((e) => { const k = e.dataset.fig, v = $('.v', e).textContent.trim(); if (v && blank.has(k) && !calm.matches) [$('.v', e), $('.d', e), $('.ns-bar', e)].forEach((x, i) => x && x.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 620, delay: i * 40, easing: E, fill: 'backwards' })); if (v) blank.delete(k); else blank.add(k); }); };
+  const settle = () => { if (open && (!tile(open) || !kind(open))) open = ''; if (open && pane && !writes()) { const h = html(open); if (pane._h !== h) { pane._h = h; pane.firstChild.innerHTML = h; } } stand(); $$('.ns-f', row()).forEach((e) => { const k = e.dataset.fig, v = $('.v', e).textContent.trim(); if (v && blank.has(k) && !calm.matches) [$('.v', e), $('.d', e), $('.ns-bar', e)].forEach((x, i) => x && x.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 620, delay: i * 40, easing: E, fill: 'backwards' })); if (v) blank.delete(k); else blank.add(k); }); };
   const blank = new Set(), writes = () => !!$('[data-fig-form]', pane);
   function refresh() { if (open && pane && root.dataset.sky === 'home' && !writes()) { const h = html(open); if (pane._h !== h) { const was = pane.offsetHeight, F = below(), y0 = F.map(top); pane._h = h; pane.firstChild.innerHTML = h; grow(pane.firstChild); if (was !== pane.offsetHeight) F.forEach((e, i) => slide(e, y0[i] - top(e))); } } }
   /* one more reading of the row, by the sheet that draws it */
@@ -171,6 +173,6 @@
   addEventListener('kw:trip', () => { if (open) setTimeout(() => { if (open && root.dataset.sky !== 'home') { open = ''; stand(); } }, 900); });
   document.addEventListener('pointerover', (e) => { const b = e.target.closest && e.target.closest('.ns-f[data-fig]'); if (!b) return; weigh(); if (kind(b.dataset.fig) === 'margin' && Bk().peek('products') === undefined) Bk().ask('products').then(refresh); }, { passive: true });
   /* what the sheet cannot see change by itself: the two figures it does not hold */
-  const mark = () => [kept && kept.of === here() ? kept.t : '', ((Bk().peek('kitchen') || {}).totals || { cur: {} }).cur.avg || ''].join();
-  addEventListener('kiwi:sheet', (e) => { sheet = e.detail; sheet.take({ tiles, settle, press, mark, opens: (k) => k === 'ratio' || !!SAY[kind(k)] }); });
+  const mark = () => [role(), kept && kept.of === here() ? kept.t : '', ((Bk().peek('kitchen') || {}).totals || { cur: {} }).cur.avg || ''].join();
+  addEventListener('kiwi:sheet', (e) => { sheet = e.detail; sheet.take({ tiles, settle, press, mark, opens: (k) => k === 'ratio' || !!kind(k) }); });
 })();
