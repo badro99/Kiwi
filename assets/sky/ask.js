@@ -16,7 +16,7 @@
     const m = /^([^?؟]*?[^?؟\s]\s*[?؟]|[^.]+\.)\s+([\s\S]+)$/.exec(s); return m ? [m[1], m[2]] : [s, ''];
   }
   K.ask = (text, o = {}) => new Promise((done) => {
-    const w = W[root.lang] || W.fr, [t, more] = cut(text, o.t), typed = o.value !== undefined;
+    const w = W[root.lang] || W.fr, D = window.KiwiSkyDrawing, [t, more] = cut(text, o.t && D ? D.plain(o.t.split(' · ').join(D.CM)) : o.t), typed = o.value !== undefined;
     const m = K.modal({ title: t, width: 460, body: (more ? `<p>${esc(more)}</p>` : '') + (typed ? `<input type="text" data-kq-value aria-label="${esc(w[3])}" maxlength="80" value="${esc(o.value)}">` : ''),
       foot: `<button type="button" class="kb ghost" data-dismiss${o.no ? ' data-kq-no' : ''}>${esc(o.no || w[1])}</button><button type="button" class="kb ${o.danger ? 'danger' : 'atlas'}" data-kq-yes>${esc(o.yes || w[o.danger ? 2 : 0])}</button>` });
     const f = m.el.querySelector('[data-kq-value]'), no = typed ? null : false, M = new MutationObserver(() => { if (m.el.style.pointerEvents === 'none' && !m.el.classList.contains('in')) end(no); });

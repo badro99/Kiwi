@@ -420,8 +420,8 @@
     "sha": "9a026843c2f56b01"
   },
   "assets/caisse-pwa.js": {
-    "v": "734",
-    "sha": "e8d857689ba423d4"
+    "v": "735",
+    "sha": "85d7d19080af3394"
   },
   "assets/caisse-refresh.js": {
     "v": "18",
@@ -804,8 +804,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "707",
-    "sha": "d7dac1111279d407"
+    "v": "708",
+    "sha": "7e0758a323fd3b76"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -1020,8 +1020,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "744",
-    "sha": "5cbfc77e24c93c58"
+    "v": "745",
+    "sha": "044d9113111df9e7"
   },
   "assets/employee-planning.js": {
     "v": "39",
@@ -2016,8 +2016,8 @@
     "sha": "e9fa9bee2facf7b9"
   },
   "assets/operations-ui.js": {
-    "v": "44",
-    "sha": "68e0844519b2f692"
+    "v": "45",
+    "sha": "856786fdd2e27ec5"
   },
   "assets/operations.js": {
     "v": "21",
@@ -3160,8 +3160,8 @@
     "sha": "afef51e355342e0e"
   },
   "assets/quarantine-ui.js": {
-    "v": "8",
-    "sha": "b7a530ee19ed381b"
+    "v": "9",
+    "sha": "163845f8fd6b74b7"
   },
   "assets/queue-recovery.js": {
     "v": "18",
@@ -3504,8 +3504,8 @@
     "sha": "d589365fe01c87d8"
   },
   "assets/sky/ask.js": {
-    "v": "1",
-    "sha": "6806f933ac2649cc"
+    "v": "2",
+    "sha": "ea8d59a0dd2e8a14"
   },
   "assets/sky/bell.js": {
     "v": "6",
@@ -3580,12 +3580,12 @@
     "sha": "a2c7e463de229603"
   },
   "assets/sky/form.js": {
-    "v": "22",
-    "sha": "ef327c4258de602c"
+    "v": "23",
+    "sha": "a1e292fa47f14c84"
   },
   "assets/sky/forms-all.js": {
-    "v": "3",
-    "sha": "bca38cce075c711a"
+    "v": "4",
+    "sha": "65c4a52703709477"
   },
   "assets/sky/forms-hotel.js": {
     "v": "5",

@@ -34,7 +34,7 @@
       const D1 = window.KiwiSkyDrawing, [kind, sum] = a.tx(a.$('strong', e)).split(' · '), P = a.$$('p', e).map((p) => a.tx(p)), B = a.$$('button', e), R = a.tx(a.$('small', e)).split(' · '), pair = [];
       const low = (t) => (/^.\p{Ll}/u.test(t) ? t[0].toLowerCase() + t.slice(1) : t); for (let i = 0; i < R.length; i += 2) pair.push([i ? low(R[i]) : R[i], R[i + 1]].filter(Boolean).join('\u00a0'));
       const when = P[0].split(' · '), facts = [when[0], low(when[1] || '')].filter(Boolean).join(D1.CM);
-      return { k: 'own', el: e, id: 'op-' + R[1], cls: 'wide fm-op', btns: B, html: `<header><h4>${esc(kind)}</h4><b><bdi>${esc(D1.plain(sum || ''))}</bdi></b></header><p>${D1.say(facts)}</p><p>${D1.say(pair.join(D1.CM))}</p>${P.slice(1).map((t) => `<p class="y">${D1.say(t)}</p>`).join('')}<footer>${B.map((b, n) => `<button type="button" class="ns-l${n ? '' : ' k'}" data-b="${n}"${b.disabled ? ' disabled' : ''}>${esc(a.tx(b))}</button>`).join('')}</footer>` };
+      return { k: 'own', el: e, /* by its own number: a sale and its refund carry the same receipt */ id: 'op-' + e.dataset.op, cls: 'wide fm-op', btns: B, html: `<header><h4>${esc(kind)}</h4><b><bdi>${esc(D1.plain(sum || ''))}</bdi></b></header><p>${D1.say(facts)}</p><p>${D1.say(pair.join(D1.CM))}</p>${P.slice(1).map((t) => `<p class="y">${D1.say(t)}</p>`).join('')}<footer>${B.map((b, n) => `<button type="button" class="ns-l${n ? '' : ' k'}" data-b="${n}"${b.disabled ? ' disabled' : ''}>${esc(a.tx(b))}</button>`).join('')}</footer>` };
     }]] });
 
   /* ── the keys: only those that answer here, and pages by the name the menu gives them ── */

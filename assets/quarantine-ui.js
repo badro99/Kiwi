@@ -63,6 +63,10 @@
       + '<button type="button" class="kb ghost" style="margin-top:10px;min-height:44px" data-action="quarantine-open">' + esc(text('view')) + '</button></div></div>';
   }
 
+  /* What an operation is, in the list and again in the question that settles it. */
+  function what(row) {
+    return text(row.kind) + ' · ' + new Intl.NumberFormat(document.documentElement.lang || 'fr', { style: 'currency', currency: 'MAD' }).format(row.amountCents / 100);
+  }
   /* The review list · only inside its drawer. */
   function paint() {
     if (!shown()) return;
@@ -75,10 +79,9 @@
     var list = el('ul'); list.style.cssText = 'list-style:none;padding:0;margin:12px 0;display:grid;gap:16px';
     var lang = document.documentElement.lang || 'fr';
     entries.forEach(function (row) {
-      var item = el('li'); item.style.cssText = 'padding-block:12px;border-block-start:1px solid var(--atlas);overflow-wrap:anywhere';
-      var amount = new Intl.NumberFormat(lang, { style: 'currency', currency: 'MAD' }).format(row.amountCents / 100);
+      var item = el('li'); item.dataset.op = row.id; item.style.cssText = 'padding-block:12px;border-block-start:1px solid var(--atlas);overflow-wrap:anywhere';
       var date = Number(row.ts) > 0 ? new Date(Number(row.ts)).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' }) : '';
-      var title = el('strong', text(row.kind) + ' · ' + amount); title.dir = 'auto'; title.style.cssText = 'display:block;font-size:15px';
+      var title = el('strong', what(row)); title.dir = 'auto'; title.style.cssText = 'display:block;font-size:15px';
       var receipt = el('small', text('receipt') + ' · ' + row.ref + (row.originalSaleId ? ' · ' + text('original') + ' · ' + row.originalSaleId : ''));
       receipt.dir = 'auto'; receipt.style.cssText = 'display:block;margin-top:2px;color:var(--n-600,#55524C)';
       item.append(title, receipt, el('p', date + ' · ' + text(/^(cash|card|transfer|cheque|credit)$/.test(row.method) ? row.method : 'other')),
@@ -103,7 +106,8 @@
 
   function render() { bell(); announce(); paint(); }
   async function decide(row, action) {
-    if (busy || !await (window.Kiwi.ask || window.confirm)(text(action === 'decline' ? 'declineConfirm' : row.kind === 'refund' ? 'approveRefund' : 'approveSale'))) return;
+    var ask = text(action === 'decline' ? 'declineConfirm' : row.kind === 'refund' ? 'approveRefund' : 'approveSale');
+    if (busy || !await (window.Kiwi.ask ? window.Kiwi.ask(ask, { t: what(row) }) : window.confirm(what(row) + '\n' + ask))) return;
     busy = true;
     if (shown()) panel.el.querySelectorAll('[data-quarantine-list] button').forEach(function (b) { b.disabled = true; });
     var selected = tenant;
