@@ -54,7 +54,7 @@
     'assets/restaurant-menu/styles.js?v=30',
     'assets/restaurant-menu/fiche.js?v=5',
     'assets/restaurant-menu/packs.js?v=2',
-    'assets/restaurant-menu-workspace.js?v=176',
+    'assets/restaurant-menu-workspace.js?v=177',
     'assets/sold-insights.js?v=31',
     'assets/boutique-promos-dashboard.js?v=41',
     'assets/day-report.js?v=83',

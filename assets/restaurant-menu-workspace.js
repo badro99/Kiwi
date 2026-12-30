@@ -306,7 +306,7 @@
    * let a Map's last duplicate silently claim another dish's sales. */
   function saleLineMatcher(rows){
     const byId=new Map(rows.map(r=>[String(r.item.id),r]));
-    return line=>{
+    const seen=new Map(),find=line=>{
       const id=line?.itemId??line?.id??line?.i;
       if(id!=null&&byId.has(String(id)))return byId.get(String(id));
       const name=norm(line?.baseName||line?.bn||line?.name||line?.n);
@@ -315,8 +315,8 @@
       const category=norm(line?.cat||line?.category||line?.c);
       if(category&&candidates.length>1)candidates=candidates.filter(r=>category===norm(cat(r.item.catId)?.name)||category===norm(r.item.catId));
       return candidates.length===1?candidates[0]:null;
-    };
-  }
+    };/* a month of sales names the same few dishes thousands of times: each is looked for once */
+    return line=>{const k=[line?.itemId??line?.id??line?.i,line?.baseName||line?.bn||line?.name||line?.n,line?.cat||line?.category||line?.c].join('\u0000');if(!seen.has(k))seen.set(k,find(line));return seen.get(k);};}
   function median(values){if(!values.length)return 0;const a=[...values].sort((x,y)=>x-y),m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2;}
   /* ── La période analysée ──
    * « 30 derniers jours » = les 30 journées COMMERCIALES qui finissent
@@ -365,10 +365,10 @@
     return C.ledger(sales(w),{from:w.from,to:w.to,refunds,lineCost:R.line,fallbackPrice:(l)=>R.match(l)?.item.price});
   }
   const COST_SRC={recipe:'costSrcRecipe',frozen:'costSrcFrozen',flat:'costSrcFlat',variant:'costSrcVariant'};
-  function performanceData(days=30){
+  function performanceData(days=30,read=null){
     const w=analysisWindow(days),items=D().items.map(x=>({item:x,qty:0,pricedQty:0,costedQty:0,revenue:0,net:0,cost:0,todayCostQty:0,srcs:{},unitCost:null,unitProfit:null,profit:null,marginPct:null,quadrant:null,costSource:null,observedCost:null}));
     const R=recipeCostResolver(items),offMenu=new Map();
-    const L=menuLedger(w,items)||{grossN:0,gross:0,refundN:0,refunds:0,net:0,dupN:0,dupAmt:0,unitemisedN:0,unitemisedAmt:0,collected:0,discounts:0,lines:[],basis:{mode:'none'}};
+    const L=read||menuLedger(w,items)||{grossN:0,gross:0,refundN:0,refunds:0,net:0,dupN:0,dupAmt:0,unitemisedN:0,unitemisedAmt:0,collected:0,discounts:0,lines:[],basis:{mode:'none'}};
     const ledger={grossN:L.grossN,gross:L.gross,refundN:L.refundN,refunds:L.refunds,net:L.net,itemised:L.collected,attributed:0,offMenu:0,freeAmount:0,unitemisedN:L.unitemisedN,unitemised:L.unitemisedAmt,discounts:L.discounts,dupN:L.dupN,dupAmt:L.dupAmt,todayCostQty:0,basis:L.basis,completeness:feedCompleteness()};
     L.lines.forEach(x=>{
       const line=x.line,qty=x.qty,row=R.match(line);
@@ -570,9 +570,9 @@
      ce n'est pas le client qui les associe. Sous PAIR_MIN_TICKETS tickets, on
      dit qu'on ne sait pas encore. */
   const PAIR_MIN_TICKETS=40,PAIR_MIN_TOGETHER=5,PAIR_MIN_LIFT=1.2,PAIR_SHOWN=5;
-  function pairsData(days=30){
+  function pairsData(days=30,read=null){
     const w=analysisWindow(days),rows=D().items.map(x=>({item:x})),match=saleLineMatcher(rows);
-    const L=menuLedger(w,rows),byTicket=new Map();
+    const L=read||menuLedger(w,rows),byTicket=new Map();
     (L?L.lines:[]).forEach(x=>{
       if(!(x.listed>0))return;
       const row=match(x.line);if(!row)return;
@@ -753,13 +753,13 @@
   /* L'heure d'une vente dans le fuseau du COMMERCE, pas du navigateur : un
      tableau de bord ouvert depuis Paris rangeait le coup de feu de 21 h
      marocain dans la case 22 h. */
-  let zoneClock=null,zoneClockZone='';
+  let zoneClock=null,zoneClockZone='',zoneHours=new Map(); /* inside one hour the shop's clock only moves by the minute: it is asked once an hour, not once a sale */
   function merchantMinute(ts){
     const zone=(()=>{try{return window.KiwiDayReport?.timezone?.()||'';}catch(_){return '';}})();
     if(!zone){const d=new Date(ts);return d.getHours()*60+d.getMinutes();}
-    if(!zoneClock||zoneClockZone!==zone){try{zoneClock=new (globalThis.KiwiZoneLaw?.DateTimeFormat || Intl.DateTimeFormat)('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});zoneClockZone=zone;}catch(_){zoneClock=null;const d=new Date(ts);return d.getHours()*60+d.getMinutes();}}
-    const parts=zoneClock.formatToParts(new Date(ts));let h=0,m=0;parts.forEach(x=>{if(x.type==='hour')h=+x.value;if(x.type==='minute')m=+x.value;});return (h%24)*60+m;
-  }
+    if(!zoneClock||zoneClockZone!==zone){try{zoneClock=new (globalThis.KiwiZoneLaw?.DateTimeFormat || Intl.DateTimeFormat)('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});zoneClockZone=zone;zoneHours=new Map();}catch(_){zoneClock=null;const d=new Date(ts);return d.getHours()*60+d.getMinutes();}}
+    const slot=Math.floor(ts/36e5),past=Math.floor((ts-slot*36e5)/6e4);if(zoneHours.has(slot))return (zoneHours.get(slot)+past)%1440;
+    const parts=zoneClock.formatToParts(new Date(slot*36e5));let h=0,m=0;parts.forEach(x=>{if(x.type==='hour')h=+x.value;if(x.type==='minute')m=+x.value;});zoneHours.set(slot,(h%24)*60+m);return ((h%24)*60+m+past)%1440;}
   function minuteInService(ts,service){const plain=merchantMinute(ts),m=service.to>1440&&plain<service.to-1440?plain+1440:plain;return m>=service.from&&m<service.to;}
   /* Les lignes du même registre que la Performance (KiwiCost.ledger) :
      annulations, doublons et remises y suivent les mêmes règles. */
@@ -1383,7 +1383,7 @@ const pos=e.target.selectionStart;const html=menuPanel();if(window.KiwiCatalogUI
       /* Souvent pris ensemble, tel que la section l'affiche. */
       pairs(days=30){const q=pairsData(days);return {tickets:q.tickets,enough:q.enough,min:q.min,pairs:q.pairs.map(x=>({from:x.from.id,to:x.to.id,together:x.together,share:x.share,lift:x.lift}))};},
       quadrants(days=30){const p=performanceData(days);return {popularFrom:p.medQty,averageContribution:p.medProfit,items:p.measured.map(x=>({id:x.item?.id??x.id??null,name:x.item?.name??x.name??'',qty:x.qty,unitProfit:x.unitProfit,quadrant:x.quadrant}))};},
-      insights(){const p=performanceData(30),est=costEstimates();return perfInsights(p,est).map(x=>({key:x.key,text:x.text,item:x.item?x.item.id:null}));},
+      /* Tout ce que la page dit d'un plat, lu une fois : ce qu'il laisse, ses heures, ce qu'on prend avec. */ dishes(days=30){const w=analysisWindow(days),L=menuLedger(w),p=performanceData(days,L),q=pairsData(days,L),match=saleLineMatcher(p.items);let at=null,s=null;(L?L.lines:[]).forEach(x=>{const row=x.qty?match(x.line):null;if(row&&x.ts!==at){at=x.ts;s=SERVICE_WINDOWS.find(z=>minuteInService(at,z));}if(row&&s){row.by=row.by||{};row.by[s.id]=(row.by[s.id]||0)+x.qty;}});p.items.forEach(x=>{const c=cat(x.item.catId);x.name=t(x.item.name);x.section=c?.name?t(c.name):'';});return {days,window:w,state:p.ledger.completeness,tickets:q.tickets,popularFrom:p.medQty,average:p.medProfit,sold:p.totalRevenue,costed:p.costedRevenue,left:p.grossProfit,net:p.measured.reduce((n,x)=>n+x.net,0),cost:p.measured.reduce((n,x)=>n+x.cost,0),items:p.items,off:p.offMenu,moments:SERVICE_WINDOWS,pairs:q.pairs.map(x=>({from:x.from.id,to:x.to.id,together:x.together,share:x.share}))};},insights(){const p=performanceData(30),est=costEstimates();return perfInsights(p,est).map(x=>({key:x.key,text:x.text,item:x.item?x.item.id:null}));},
       costOf(item){const hit=recipeCostResolver([{item}]).of({item});if(hit)return hit;try{return window.KiwiCost?.of?.({kind:'menu',id:item.id,name:item.name})||null;}catch(_){return null;}}
     }};
     if(!S()){setTimeout(boot,50);return;}
