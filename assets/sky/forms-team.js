@@ -10,6 +10,21 @@
   F.add('.kt-qe-form', { w: 560, on: [
     ['.kt-qe-week', (e, a) => a.$$('.kt-qe-day', e).map((l) => { const q = a.$('input', l); return K.line(a, q, F.said('full', q.dataset.ktQeDay), { unit: 'h' }); })],
     ['.kt-qe-sum', (e, a) => ({ k: 'own', el: e, cls: 'fm-sum wide', html: `<b>${a.esc(a.tx(a.$('b', e)))}</b><small>${a.esc(a.tx(a.$('span', e)))}</small>` })]] });
+  /* what the rules of the shop say of a proposal: what is missing, day by day, or that nothing is */
+  const verdict = (e, a) => { const L = a.$$('em', e), h = a.$('strong', e), t = said(a.tx(h || a.$('span', e))); return L.length ? { k: 'bill', el: e, t, end: '', rows: L.map((q) => { const p = a.tx(q).split(' · '); return { t: p.slice(0, -1).join(', '), end: p[p.length - 1] }; }) } : { k: 'text', el: e, t, err: e.matches('.is-blocker') ? ' ' : '' }; };
+  if (window.KiwiSkyWords) window.KiwiSkyWords.more({ fr: { 'Nombre de shifts par jour': 'Nombre de services par jour' } });
+  /* the week shared out fairly: how many hours each one gets, before anything is written */
+  F.add('.kt-fair-review', { w: 560, main: '[data-action=kt-plan-fair-confirm]', title: (d, a) => said(a.tx(a.$('.kt-opt-summary strong', d))).replace(/affectation/, 'service').replace(/assignment/, 'shift'), sub: (d, a) => a.tx(a.$('.kt-opt-summary p', d)), on: [
+    ['.kt-opt-summary', () => null],
+    ['.kt-fair-review', (e, a) => { const R = a.$$('.kt-fair-review-row', e).map((r) => { const v = a.tx(a.$('span', r)).replace(/\s*h$/, document.documentElement.lang === 'ar' ? '\u00a0س' : '\u00a0h'); return { t: a.tx(a.$('b', r)), v, n: parseFloat(v.replace(/[^\d.,]/g, '').replace(',', '.')) || 0 }; }), top = Math.max(1, ...R.map((r) => r.n)), P = a.$$('.kt-opt-summary p', e.parentElement); return [R.length ? { k: 'bars', el: e, rows: R.map((r) => ({ t: r.t, v: r.v, p: r.n / top * 100 })) } : null, P[1] ? { k: 'text', el: P[1], t: a.tx(P[1]) } : null]; }],
+    ['.kt-plan-issue', verdict]] });
+  /* the shifts that would fill the gaps, one line each: who, from when to when, and what it costs */
+  F.add('[data-kt-opt-row]', { w: 720, main: '[data-action=kt-plan-optimize-confirm]', sub: (d, a) => [a.tx(a.$('[data-kt-opt-head]', d)), said(a.tx(a.$('[data-kt-opt-total]', d)))].filter(Boolean).join(', '), on: [
+    ['.kt-opt-summary', () => null],
+    ['.kt-opt-dayhead', (e, a) => { const s = a.$('span', e); return { k: 'bill', cls: 'dy', el: e, t: F.said('full', s.dataset.ktOptDay), end: said(a.tx(s)), rows: [] }; }],
+    ['[data-kt-opt-row]', (e, a) => { const c = a.$('[data-kt-opt-pick]', e), p = a.$('[data-kt-opt-who]', e), [f, t] = a.$$('input[type=time]', e), g = a.$('[data-kt-opt-fig]', e), n = a.$('[data-kt-opt-warn]', e), warn = n && !n.hidden ? a.tx(n) : '', l = (q) => q.getAttribute('aria-label');
+      return { k: 'set', el: e, pre: 1, cls: 'fm-tm' + (c.checked ? '' : ' out'), cols: '42px minmax(0,1fr) 122px 122px', cp: '42px calc(50% - 54px) minmax(0,1fr)', hint: warn || !c.checked ? '' : said(a.tx(g)), err: warn && c.checked ? warn.replace(/^./, (m) => m.toUpperCase()) : '', list: [{ ...a.field(p), k: 'pick', label: l(p), v: p.selectedOptions[0] ? p.selectedOptions[0].textContent.trim() : '', hint: '' }, { ...a.field(f), label: l(f), unit: '' }, { ...a.field(t), label: l(t), unit: '' }], btns: [K.btn(c, l(c), c.checked ? a.ic('tick') : '')] }; }],
+    ['.kt-plan-issue', verdict]] });
   /* a pay slip: what was already paid */
   F.add('.pay-w', { w: 600, on: [['.pay-advs', (e, a) => a.$$('.pay-adv', e).map((r) => K.line(a, a.$('input', r), a.tx(a.$('label', r)), { unit: 'MAD' }))]] });
   /* someone of the team, as they are known */

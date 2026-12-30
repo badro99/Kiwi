@@ -48,7 +48,7 @@
   }
   function press(e) {
     const d = e.target.closest('[data-do]'), r = e.target.closest('.sh-r'), m = S; if (!m) return;
-    if (d) { const k = d.dataset.do, T = window.KiwiSkyTrip; if (k === 'add') { m.api.close(() => { if (real()) H().onboard(d); else T.missing(w('add'), m.from); }); return; } m.api.melt(() => T.open('reports', { report: 'sites' }, d)); return; }
+    if (d) { const k = d.dataset.do, T = window.KiwiSkyTrip; if (k === 'add') { m.api.close(() => H().onboard(d)); return; } m.api.melt(() => T.open('reports', { report: 'sites' }, d)); return; }
     if (!r) return; const s = m.L[+r.dataset.n]; if (s.on) { m.api.close(); return; }
     /* the tick jumps to it at once; the shop changes as the panel goes back into its card */
     const t = $('.sh-r.on>svg', m.el), was = $('.sh-r.on', m.el); if (was) was.classList.remove('on'); r.classList.add('on'); if (t) r.append(t); if (t && !calm.matches && window.gsap) window.gsap.fromTo(t, { scale: 0 }, { scale: 1, duration: .5, ease: 'back.out(2.2)' }); $$('.sh-b i', m.el).forEach((q) => q.classList.toggle('on', q.dataset.n === r.dataset.n));
