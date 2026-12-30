@@ -25,11 +25,13 @@ const shares = (features) => {
 /* Les boutiques de la famille de `merchant`, elle comprise, ou null. Même
  * compte et même métier obligatoires : l'interrupteur seul ne relie jamais
  * deux comptes. Une boutique suspendue ne reçoit plus rien. */
-export async function catalogFamily(env, merchant) {
+/** @param {any} env @param {string} merchant @param {{ type?: string }} [seen] reçoit le métier lu, pour ownTag */
+export async function catalogFamily(env, merchant, seen = {}) {
   if (!env || !env.DB || !merchant) return null;
   try {
     const me = await env.DB.prepare('SELECT account_id, type, features FROM merchant_config WHERE merchant = ?')
       .bind(merchant).first();
+    seen.type = (me && me.type) || '';
     if (!me || !me.account_id || !shares(me.features)) return null;
     const rs = await env.DB.prepare(
       'SELECT merchant, features, status FROM merchant_config WHERE account_id = ? AND type IS ? ORDER BY merchant',
@@ -58,6 +60,15 @@ export function idTagFor(family, merchant) {
     if (family.members.filter((m) => tag(m) === mine).length === 1) return mine;
   }
   return fnv(merchant).toString(36);
+}
+
+/* Un supermarché a son étiquette même seul. Le registre des mouvements a un
+ * identifiant unique TOUTES boutiques confondues, et le stock de départ y porte
+ * celui de la déclinaison : « ini-var_70 » existait déjà chez une autre, le
+ * serveur le refusait, et 95 entrées sur 100 manquaient à l'historique d'un
+ * magasin neuf (30 décembre 2026). Les autres métiers gardent les leurs. */
+export function ownTag(type, merchant) {
+  return type === 'epicerie' ? fnv(merchant).toString(36).padStart(7, '0').slice(-7) : '';
 }
 
 /* Ce qui voyage : tout, sauf le stock. */

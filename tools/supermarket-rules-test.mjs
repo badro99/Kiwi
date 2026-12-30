@@ -88,4 +88,10 @@ it('a name found outside is plain text', () => {
   const name = String(L.productName({ product_name_fr: '<img src=x onerror=alert(1)>Eau', brands: 'Sidi "Ali"' }) || '');
   assert.ok(!/[<>]/.test(name), name);
 });
+const { ownTag } = await import('../functions/api/_catalog-family.js');
+it('two supermarkets never give two articles the same id, and a boutique keeps its own', () => {
+  const [x, y] = [ownTag('epicerie', 'supermarche-un'), ownTag('epicerie', 'supermarche-deux')];
+  assert.match(x, /^[a-z0-9]{7}$/); assert.notEqual(x, y); assert.equal(x, ownTag('epicerie', 'supermarche-un'));
+  for (const type of ['boutique', 'maison', 'restaurant', '', undefined]) assert.equal(ownTag(type, 'santos-store'), '');
+});
 console.log('\n' + n + ' règles, tout est bon');

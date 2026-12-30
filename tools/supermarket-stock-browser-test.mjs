@@ -86,6 +86,7 @@ try {
   await d.hit('Mettre', { sel: '[data-mks-apply]' }); await sleep(1000);
   st = await stock(); ok(st['Huile de table 1 L'] === 24, 'the count replaces the stock', st);
   await d.hit('Fermer', { sel: '.mks-foot [data-mks-close]' }).catch(() => {}); await sleep(2500);
+  const water = (shop.catalogue().products || []).find((p) => /^Eau min/.test(p.name)) || {}; ok(/_[a-z0-9]{7}$/.test(water.id), 'an article made here carries an id no other shop can have', water.id);
   const saved = JSON.stringify(shop.catalogue() || {}); ok(saved.includes(NEW) && saved.includes(MINT), 'the server has the articles and their codes', saved.slice(0, 300));
 
   /* Une vente et un retour à la caisse, lus au tableau de bord. */
