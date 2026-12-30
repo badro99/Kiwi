@@ -148,7 +148,7 @@
       fromage_frais: 'fromage frai|fromage blanc|fromage tartiner|kiri|cream cheese|جبن',
       parmesan: 'parmesan|parmigiano',
       emmental: 'emmental|gruyere|edam|gouda|~fromage|جبنة',
-      yaourt: 'yaourt|yogourt|ياغورت|رايبي',
+      yaourt: 'yaourt|yogourt|danone|ياغورت|رايبي',
       lben: 'lben|leben|lait fermente|لبن',
       oeufs_plateau: 'plateau oeuf|plateau de 30|oeuf plateau|oeuf x30',
       oeufs: 'oeuf|douzaine oeuf|بيض|بيضة',

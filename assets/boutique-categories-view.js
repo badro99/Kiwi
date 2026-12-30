@@ -87,14 +87,14 @@
       const hex = hexOf(c.color);
       const pct = Math.round(((+c.count || 0) / total) * 100);
       const pal = tags.map((g) => `<button type="button" class="bqcv-sw${light(g.hex) ? ' is-light' : ''}" style="--s:${g.hex}" data-action="bqx-cat-color" data-arg="${esc(c.id)}::${esc(g.id)}" aria-pressed="${g.id === c.color}" title="${esc(ctx.tagName ? ctx.tagName(g) : g.name)}" aria-label="${esc(ctx.tagName ? ctx.tagName(g) : g.name)}">${g.id === c.color ? ic('check', 15) : ''}</button>`).join('');
-      return `<article class="bqcv-card kpg-card" style="--c:${hex}" data-bqcv-card data-name="${esc(String(c.name).toLocaleLowerCase())}">
+      return `<article class="bqcv-card kpg-card" style="--c:${hex}" data-bqcv-card data-name="${esc(String(c.name + ' ' + (c.words || '')).toLocaleLowerCase())}">
         <span class="kpg-chips bqcv-pick"><button type="button" class="bqcv-tile${light(hex) ? ' is-light' : ''}" data-bqcv-color aria-expanded="false" aria-label="${esc(t.changeColor + ' ' + c.name)}">${esc(initial(c.name))}</button></span>
         <div class="bqcv-main"><h3>${esc(c.name)}</h3><p>${esc(t.products(+c.count || 0))}${ctx.products ? ` · ${esc(t.share(pct))}` : ''}</p><div class="bqcv-meter" aria-hidden="true" title=""><i style="width:${Math.min(100, pct)}%"></i></div></div>
         <div class="bqcv-acts">
           <button type="button" class="kb-icon sm" data-action="bqx-cat-rename" data-arg="${esc(c.id)}" title="${esc(t.rename)}" aria-label="${esc(t.rename + ' ' + c.name)}">${ic('edit')}</button>
           <button type="button" data-activation=write class="kb-icon sm" data-action="bqx-cat-del" data-arg="${esc(c.id)}" title="${esc(t.del)}" aria-label="${esc(t.del + ' ' + c.name)}">${ic('delete')}</button>
         </div>
-        <div class="bqcv-pal" data-bqcv-pal hidden><span>${esc(t.color)}</span>${pal}</div>
+        <div class="bqcv-pal" data-bqcv-pal hidden><span>${esc(t.color)}</span>${pal}</div>${c.under || ''}
       </article>`;
     }).join('');
     const none = ctx.uncategorised ? `<article class="bqcv-card kpg-card is-none" data-bqcv-card data-name="${esc(t.none.toLocaleLowerCase())}">

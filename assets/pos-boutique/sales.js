@@ -1,18 +1,18 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, isToday, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=709'; import { tillPriceList as tpl } from './price-list.js?v=7';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, isToday, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=731'; import { tillPriceList as tpl } from './price-list.js?v=7';
 import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
-import { armScanCapture, disarmScanCapture, handleWedge, bqBon, bqReal, openExchSummary, openVoucher, openScannerTest, normScan, paidAmount } from './checkout.js?v=598'; import { bonCode } from './ticket-scan.js?v=3';
-import { offerRegister } from './inventory.js?v=598';
+import { armScanCapture, disarmScanCapture, handleWedge, bqBon, bqReal, openExchSummary, openVoucher, openScannerTest, normScan, paidAmount } from './checkout.js?v=620'; import { bonCode } from './ticket-scan.js?v=3';
+import { offerRegister } from './inventory.js?v=620';
 import { ticketOwner } from './ticket-owner.js?v=10'; import { keptPrice } from '../exchange-queue.js?v=2';
-import { ticketRemise } from './ticket-remise.js?v=55';
+import { ticketRemise } from './ticket-remise.js?v=69';
 import { agreedUnit, maxPct } from './bargain.js?v=3';
 import { mountBargain } from './bargain-ui.js?v=4';
-import { bqKitTicketFoot } from './kit-2027.js?v=43'; import { openTickets } from '../retail-open-tickets.js?v=9'; import { lineGestures } from './line-gestures.js?v=55';
-import { sellSearch } from './search.js?v=95'; import { isLowStock } from './inv-tools.js?v=100';
+import { bqKitTicketFoot } from './kit-2027.js?v=43'; import { openTickets } from '../retail-open-tickets.js?v=9'; import { lineGestures } from './line-gestures.js?v=69';
+import { shelfTabs, shelfSubs, inShelfOrder } from '../market-shelf.js?v=2'; import { sellSearch } from './search.js?v=109'; import { isLowStock } from './inv-tools.js?v=114';
 import '../money-cents.js?v=8'; import { cardLine, clientReward, rewardHint, rewardCost, toggleReward } from '../retail-reward.js?v=4';
 import { photoImg } from '../retail-photos.js?v=8'; import { PAGE, shown, shelf as pageShelf, shelfHtml, shelfAdd, follow } from '../retail-pages.js?v=1'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
-import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=35'; import { oversellOk } from './oversell.js?v=5'; import { oddInject } from './odd-box.js?v=58'; import { isMarket, walkIn, marketArt, marketDesk, perUnit, saySize, basePid } from './market.js?v=30';
+import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=35'; import { oversellOk } from './oversell.js?v=5'; import { oddInject } from './odd-box.js?v=72'; import { isMarket, walkIn, marketArt, marketDesk, perUnit, saySize, basePid } from './market.js?v=44';
 let CX_NOTE = null;   // l'échange groupé, chargé à part (pas d'import statique : cycle)
-import('./exch-combined.js?v=360').then((m) => { CX_NOTE = m; }).catch(() => {});
+import('./exch-combined.js?v=382').then((m) => { CX_NOTE = m; }).catch(() => {});
 
 
   /* ───────────────────────── helpers ───────────────────────── */
@@ -210,15 +210,15 @@ import('./exch-combined.js?v=360').then((m) => { CX_NOTE = m; }).catch(() => {})
     $('#bq-cats', root).innerHTML =
       (best ? `<button class="bq-cat is-best ${state.rayon === '_best' ? 'on' : ''}" data-bq-cat="_best">${esc(tr(BEST_LABEL))} <span class="bq-cat-ct">${best.length}</span></button>` : '') + `<button class="bq-cat ${state.rayon === 'tous' ? 'on' : ''}" data-bq-cat="tous">Tous <span class="bq-cat-ct">${all}</span></button>` +
       (promoN ? `<button class="bq-cat is-promo ${state.rayon === '_promo' ? 'on' : ''}" data-bq-cat="_promo">En promo <span class="bq-cat-ct">${promoN}</span></button>` : '') +
-      RAYONS.map((r) =>
+      (isMarket() ? shelfTabs(RAYONS, state.rayon, esc) : RAYONS.map((r) =>
         `<button class="bq-cat ${state.rayon === r.id ? 'on' : ''}" data-bq-cat="${esc(r.id)}">${esc(r.label)} <span class="bq-cat-ct">${r.items.length}</span></button>`
-      ).join('');
+      ).join(''));
     $('#bq-cats', root).onclick = (e) => {
       const b = e.target.closest('[data-bq-cat]');
       if (!b) return;
       state.rayon = b.dataset.bqCat; bestTouched(merchantSlug());
       renderCats(); renderGrid(); icons();
-    };
+    }; if (isMarket()) shelfSubs($('#bq-cats', root), RAYONS, state.rayon, esc, window.KiwiCaisseLang?.get?.());
   }
 
   function cardFlag(p) {
@@ -251,7 +251,7 @@ import('./exch-combined.js?v=360').then((m) => { CX_NOTE = m; }).catch(() => {})
       const ids = promoedIds();
       rayons = RAYONS.map((r) => ({ ...r, items: r.items.filter((it) => ids.has(it.id)) })).filter((r) => r.items.length);
     } else {
-      rayons = state.rayon === '_best' ? [{ id: '_best', label: tr(BEST_LABEL), items: bestItems(merchantSlug(), RAYONS, (p) => stockOf(p) > 0) || [] }] : state.rayon === 'tous' ? RAYONS : RAYONS.filter((r) => r.id === state.rayon);
+      rayons = state.rayon === '_best' ? [{ id: '_best', label: tr(BEST_LABEL), items: bestItems(merchantSlug(), RAYONS, (p) => stockOf(p) > 0) || [] }] : state.rayon === 'tous' ? (isMarket() ? inShelfOrder(RAYONS) : RAYONS) : RAYONS.filter((r) => r.id === state.rayon || (r.parent && r.parent === state.rayon));
     }
     const wrap = $('#bq-gridwrap', root);
     const head = (r) => `<div class="bq-cat-head">${esc(r.label)}</div>`;

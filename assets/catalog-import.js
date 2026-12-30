@@ -208,9 +208,11 @@
     /* Supermarché : « non » = non repris au comptoir. Vide : la règle (au poids, non repris). */
     repris:      ['repris', 'retour', 'retour_possible', 'returnable'],
   };
-  let marketShop = false; const market = () => marketShop;   // la page Inventaire le dit à l'ouverture (openBoutique({ market }))
+  let marketShop = false, shelf = null; const market = () => marketShop;   // la page Inventaire le dit à l'ouverture (openBoutique({ market }))
   const noReturnOf = (raw) => { const u = normKey(raw); return /^(non|no|0|false|non_repris|لا)$/.test(u) ? true : /^(oui|yes|1|true|repris|نعم)$/.test(u) ? false : null; };
   const soldByOf = (raw) => { const u = normKey(raw); return /^(kg|kgs|kilo|kilos|kilogramme|kilogrammes|au_kilo|au_kg|au_poids|poids)$/.test(u) ? 'kg' : /^(l|lt|litre|litres|liter|au_litre)$/.test(u) ? 'l' : /^(piece|pieces|pc|pcs|u|unite|unites|a_la_piece|a_l_unite)$/.test(u) ? '' : null; };
+  /* Supermarché : la sous-catégorie et le fournisseur, en plus (assets/market-shelf.js les range). */
+  const shopCols = () => (market() && shelf ? Object.assign({}, BOUTIQUE_COLS, { sous_categorie: MENU_COLS.sous_categorie, fournisseur: ['fournisseur', 'fournisseurs', 'nom_fournisseur', 'nom_du_fournisseur', 'supplier', 'vendor', 'grossiste', 'distributeur'] }) : BOUTIQUE_COLS);
   const MENU_COLS = {
     article:         ['article', 'produit', 'nom', 'name', 'plat', 'designation', 'libelle', 'item', 'nom_du_plat', 'nom_de_l_article', 'item_name', 'product', 'product_name'],
     categorie:       ['categorie', 'category', 'famille', 'section', 'carte', 'menu'],
@@ -279,8 +281,9 @@
     const CAT = window.KiwiBoutiqueCatalog;
     if (!CAT) return { ok: false, error: 'catalogue-absent' };
 
-    parsed = withHeader(parsed, BOUTIQUE_COLS, 'produit');
-    const idx = mapColumns(parsed.header, BOUTIQUE_COLS);
+    const cols = shopCols(), tree = cols !== BOUTIQUE_COLS;
+    parsed = withHeader(parsed, cols, 'produit');
+    const idx = mapColumns(parsed.header, cols);
     if (idx.produit == null) {
       return { ok: false, error: 'colonne-produit', headerRaw: parsed.headerRaw };
     }
@@ -293,7 +296,7 @@
 
     const issues = [];
     const groups = new Map();     // keyName(produit) → group
-    const newCategories = [];
+    const newCategories = [], newSubs = new Set(), newSuppliers = new Set();
     const seenCodes = new Map();  // code → { line, product }
 
     parsed.rows.forEach((row, i) => {
@@ -315,7 +318,19 @@
       /* Product-level fields: first non-empty value wins, so repeating the
          price on every line of a product (what most exports do) is fine, and
          leaving it blank on continuation lines is fine too. */
-      const catName = cell(row, idx.categorie);
+      let catName = cell(row, idx.categorie);
+      if (tree) {
+        /* « Boissons › Eau » dans une seule colonne, ou deux colonnes. Un nom qui
+           est déjà une sous-catégorie retrouve son rayon. */
+        let subName = cell(row, idx.sous_categorie); const cut = /^(.+?)\s*[›>]\s*(.+)$/.exec(catName), all = CAT.listCategories();
+        if (cut) { catName = cut[1]; subName = subName || cut[2]; }
+        if (!catName && subName && !g.categoryName) { const now = g.existing && shelf.topId(CAT, g.existing.categoryId); catName = now ? all.find((c) => c.id === now).name : subName; if (!now) subName = ''; }
+        const known = !subName && catName && !shelf.tops(CAT).some((c) => keyName(c.name) === keyName(catName)) && all.find((c) => keyName(c.name) === keyName(catName));
+        if (known) { subName = known.name; catName = all.find((c) => c.id === known.parentId).name; }
+        if (subName && !g.subName) { g.subName = subName; const top = shelf.tops(CAT).find((c) => keyName(c.name) === keyName(catName)); if (!top || !shelf.kids(CAT, top.id).some((c) => keyName(c.name) === keyName(subName))) newSubs.add(keyName(catName) + '\u0000' + keyName(subName)); }
+        const sup = cell(row, idx.fournisseur);
+        if (sup && !g.supplierName) { g.supplierName = sup; if (!shelf.supplierList().some((s) => keyName(s.name) === keyName(sup))) newSuppliers.add(keyName(sup)); }
+      }
       if (catName && !g.categoryName) {
         g.categoryName = catName;
         if (!catByName.has(keyName(catName)) && !newCategories.some((n) => keyName(n) === keyName(catName))) {
@@ -466,7 +481,7 @@
         refusedProducts: products.filter((g) => !g.existing && !isFinite(g.priceMAD)).length,
         updatedProducts: products.filter((g) => g.existing).length,
         newVariants, updatedVariants, newCodes, missingCodes,
-        newCategories: newCategories.length,
+        newCategories: newCategories.length, newSubs: newSubs.size, newSuppliers: newSuppliers.size,
         skipped: issues.filter((x) => x.level === 'skip').length,
       },
     };
@@ -489,9 +504,17 @@
       catch (_) { res.failed.push(tx('catégorie ', 'category ', 'الفئة ') + name); }
     });
 
+    /* Où ranger, qui livre : créés une fois, quel que soit le nombre d'articles. */
+    const placed = new Map(), once = (k, make) => { if (!placed.has(k)) placed.set(k, make()); return placed.get(k); };
+    const shelfOf = (g) => {
+      const top = once('a' + keyName(g.categoryName), () => shelf.ensureAisle(CAT, g.categoryName));
+      if (g.subName) return once('s' + top + '\u0000' + keyName(g.subName), () => shelf.ensureSub(CAT, top, g.subName));
+      return g.existing && shelf.topId(CAT, g.existing.categoryId) === top ? g.existing.categoryId : top;   // le fichier ne dit rien de la sous-catégorie : elle reste
+    };
     plan.products.forEach((g) => {
       try {
-        const wantCat = g.categoryName ? catId.get(keyName(g.categoryName)) : null;
+        const wantCat = !g.categoryName ? null : market() && shelf ? shelfOf(g) : catId.get(keyName(g.categoryName));
+        const wantSup = g.supplierName && shelf && (g.existing || isFinite(g.priceMAD)) ? once('f' + keyName(g.supplierName), () => shelf.ensureSupplier(g.supplierName)) : '';
         let prod = g.existing;
         if (prod) {
           const patch = {};
@@ -501,6 +524,7 @@
              celui que la boutique a déjà saisi. */
           if (isFinite(g.cost) && +prod.cost !== g.cost) patch.cost = g.cost;
           if (wantCat && prod.categoryId !== wantCat) patch.categoryId = wantCat;
+          if (wantSup && prod.supplierId !== wantSup) patch.supplierId = wantSup;
           if (g.soldBy != null && g.soldBy !== (prod.soldBy || '')) patch.soldBy = g.soldBy;
           if (g.noReturn != null && g.noReturn !== prod.noReturn) patch.noReturn = g.noReturn;
           if (Object.keys(patch).length) CAT.updateProduct(prod.id, patch);
@@ -509,7 +533,7 @@
           if (!isFinite(g.priceMAD)) { res.failed.push(g.name + tx(' · prix manquant ou illisible, produit non créé', ' · missing or unreadable price, item not created', ' · السعر مفقود أو غير مقروء، لم يُنشأ الصنف')); return; }
           prod = CAT.addProduct({
             name: g.name,
-            categoryId: wantCat || null,
+            categoryId: wantCat || null, ...(wantSup ? { supplierId: wantSup } : {}),
             priceMAD: g.priceMAD,
             cost: isFinite(g.cost) ? g.cost : 0,
             kind: g.kind || 'taille', ...(g.soldBy ? { soldBy: g.soldBy } : {}), ...(g.noReturn != null ? { noReturn: g.noReturn } : {}),
@@ -691,11 +715,13 @@
       + 'Chemise en lin,Chemises,Ivoire,L,320,2,,\n'
       + 'Chemise en lin,Chemises,Noir,M,320,6,3210000001234,imported\n'
       + 'Babouches brodées,Chaussures,Camel,42,180,3,,\n',
-    market: 'produit,categorie,vendu_par,prix_mad,cout,stock,code_barres,repris\n'
-      + 'Huile de table 1 L,Épicerie,piece,21.5,18.2,24,6111000000012,oui\n'
-      + 'Lait entier 1 L,Crèmerie,piece,9.5,8.1,40,6111000000029,non\n'
-      + 'Tomates,Fruits et légumes,kg,8,5.5,30,,non\n'
-      + 'Pain rond,Boulangerie,piece,1.5,1.1,60,,non\n',
+    market: 'produit,categorie,sous_categorie,fournisseur,vendu_par,prix_mad,cout,stock,code_barres,repris\n'
+      + 'Eau minérale 1.5 L,Boissons,Eau,Grossiste boissons,piece,6,4.6,48,6111000000050,oui\n'
+      + 'Cola 1 L,Boissons,Colas et sodas,Grossiste boissons,piece,9,7.4,36,6111000000067,oui\n'
+      + 'Huile de table 1 L,Épicerie,Huiles,Grossiste épicerie,piece,21.5,18.2,24,6111000000012,oui\n'
+      + 'Lait entier 1 L,Produits laitiers,Lait,Laiterie,piece,9.5,8.1,40,6111000000029,non\n'
+      + 'Tomates,Fruits et légumes,Légumes,Marché de gros,kg,8,5.5,30,,non\n'
+      + 'Pain rond,Boulangerie,Pain,,piece,1.5,1.1,60,,non\n',
     menu: 'article,categorie,sous_categorie,prix_mad,description,disponible\n'
       + 'Thé à la menthe,Boissons,Chaudes,12,Gunpowder et menthe fraîche,oui\n'
       + 'Orange pressée,Boissons,Froides,18,Pressée minute,oui\n'
@@ -781,9 +807,9 @@
   }
 
   function open(kind, opts) {
-    opts = opts || {}; marketShop = kind === 'boutique' && !!opts.market;
+    opts = opts || {}; marketShop = kind === 'boutique' && !!opts.market; shelf = (marketShop && opts.shelf) || null;
     kind = kind === 'menu' ? 'menu' : 'boutique';
-    const L = LABELS[kind];
+    const L = marketShop ? { tag: LABELS.boutique.tag, title: LABELS.boutique.title, required: 'produit', cols: 'produit, categorie, sous_categorie, fournisseur, vendu_par, prix_mad, cout, stock, code_barres, repris' } : LABELS[kind];
     ensureCss();
 
     if (!window.Kiwi || !Kiwi.modal) {
@@ -828,7 +854,7 @@
       const c = p.counts;
       /* Merged hardening: refused rows are not creations — the created
        * count excludes them (they get their own explicit KPI below). */
-      const createdCount = c.newProducts - (c.refusedProducts || 0);
+      const createdCount = c.newProducts;   // newProducts ne compte déjà que les lignes acceptées
       const kpis = kind === 'boutique' ? [
         ['new', createdCount, plr(createdCount, ['article à créer', 'articles à créer'], ['item to create', 'items to create'], ['صنف سيُنشأ', 'أصناف ستُنشأ'])],
         ['warn', c.refusedProducts || 0, plr(c.refusedProducts || 0, ['article refusé', 'articles refusés'], ['item rejected', 'items rejected'], ['صنف مرفوض', 'أصناف مرفوضة'])],
@@ -836,6 +862,7 @@
         ['new', c.newVariants, plr(c.newVariants, ['variante', 'variantes'], ['variant', 'variants'], ['متغيّر', 'متغيّرات'])],
         ['', c.newCodes, plr(c.newCodes, ['code-barres', 'codes-barres'], ['barcode', 'barcodes'], ['رمز شريطي', 'رموز شريطية'])],
         ['', c.newCategories, plr(c.newCategories, ['catégorie', 'catégories'], ['category', 'categories'], ['فئة', 'فئات'])],
+        ...(shelf ? [['', c.newSubs, plr(c.newSubs, ['sous-catégorie', 'sous-catégories'], ['subcategory', 'subcategories'], ['فئة فرعية', 'فئات فرعية'])], ['', c.newSuppliers, plr(c.newSuppliers, ['fournisseur', 'fournisseurs'], ['supplier', 'suppliers'], ['مورد', 'موردون'])]] : []),
       ] : [
         ['new', c.newItems, plr(c.newItems, ['article à créer', 'articles à créer'], ['item to create', 'items to create'], ['صنف سيُنشأ', 'أصناف ستُنشأ'])],
         ['', c.updatedItems, plr(c.updatedItems, ['article à mettre à jour', 'articles à mettre à jour'], ['item to update', 'items to update'], ['صنف سيُحدَّث', 'أصناف ستُحدَّث'])],
@@ -847,7 +874,7 @@
         ? p.products.slice(0, 60).map((g) => '<tr><td>' + esc(g.name)
             + (g.existing ? '' : ' <span class="kci-tag new">' + tx('nouveau', 'new', 'جديد') + '</span>')
             + (!g.existing && !isFinite(g.priceMAD) ? ' <span class="kci-tag warn">' + tx('prix manquant · refusé', 'missing price · rejected', 'السعر مفقود · مرفوض') + '</span>' : '') + '</td><td>'
-            + esc(g.categoryName || '·') + '</td><td>' + esc(mad(g.priceMAD))
+            + esc((g.categoryName || '·') + (g.subName ? ' › ' + g.subName : '')) + (shelf ? '</td><td>' + esc(g.supplierName || '·') : '') + '</td><td>' + esc(mad(g.priceMAD))
             + '</td><td>' + g.variants.length + '</td></tr>').join('')
         : p.rows.slice(0, 60).map((r) => '<tr><td>' + esc(r.name)
             + (r.existing ? '' : ' <span class="kci-tag new">' + tx('nouveau', 'new', 'جديد') + '</span>') + '</td><td>'
@@ -855,9 +882,9 @@
             + esc(mad(r.price)) + '</td><td>' + (r.avail ? tx('oui', 'yes', 'نعم') : tx('non', 'no', 'لا')) + '</td></tr>').join('');
 
       const head = kind === 'boutique'
-        ? '<tr><th>' + tx('Article', 'Item', 'الصنف') + '</th><th>' + tx('Catégorie', 'Category', 'الفئة') + '</th><th>' + tx('Prix', 'Price', 'السعر') + '</th><th>' + tx('Var.', 'Var.', 'المتغيّرات') + '</th></tr>'
+        ? '<tr><th>' + tx('Article', 'Item', 'الصنف') + '</th><th>' + tx('Catégorie', 'Category', 'الفئة') + (shelf ? '</th><th>' + tx('Fournisseur', 'Supplier', 'المورد') : '') + '</th><th>' + tx('Prix', 'Price', 'السعر') + '</th><th>' + tx('Var.', 'Var.', 'المتغيّرات') + '</th></tr>'
         : '<tr><th>' + tx('Article', 'Item', 'الصنف') + '</th><th>' + tx('Catégorie', 'Category', 'الفئة') + '</th><th>' + tx('Prix', 'Price', 'السعر') + '</th><th>' + tx('Dispo', 'Avail.', 'متاح') + '</th></tr>';
-      const total = kind === 'boutique' ? c.newProducts + c.updatedProducts - (c.refusedProducts || 0) : p.rows.length;
+      const total = kind === 'boutique' ? c.newProducts + c.updatedProducts : p.rows.length;
 
       const issues = p.issues.slice(0, 12);
       body.innerHTML = [

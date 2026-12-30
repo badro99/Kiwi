@@ -96,12 +96,13 @@
   /* Only the boutique and maison tills read KiwiPromos at checkout. The page is
    * also offered to pharmacie, librairie, fleuriste and autre, where
    * « Synchronisé avec la caisse » and « la caisse est à jour » were false. */
+  function tradeNow() {
+    try { return String((window.KiwiStoreTemplates && window.KiwiStoreTemplates.currentTrade && window.KiwiStoreTemplates.currentTrade()) || '').toLowerCase(); } catch (_) { return ''; }
+  }
   function tillApplies() {
     /* Le MÉTIER (sous-type), pas le type de base : getVenueType() renvoie
      * « boutique » pour la pharmacie aussi, dont la caisse ne lit pas les promotions. */
-    var t = '';
-    try { t = String((window.KiwiStoreTemplates && window.KiwiStoreTemplates.currentTrade && window.KiwiStoreTemplates.currentTrade()) || ''); } catch (_) {}
-    t = t.toLowerCase();
+    var t = tradeNow();
     return !t || t === 'boutique' || t === 'maison' || t === 'epicerie';
   }
   function venueKey() { return window.KiwiBoutiqueVenueKey ? window.KiwiBoutiqueVenueKey() : 'maisonMansour'; }
@@ -116,6 +117,13 @@
       if (window.KiwiCloudDoc) PRM().cloud(function () { return window.KiwiCloudDoc.slugFor(key); });
     } catch (_) {}
     var c = cat.compat();
+    /* Supermarché : une sous-catégorie se lit « Boissons › Eau », et ses articles suivent aussi une promotion du rayon. */
+    if (tradeNow() === 'epicerie') {
+      var all = cat.listCategories(), up = {};
+      all.forEach(function (x) { var m = x.parentId && all.find(function (y) { return y.id === x.parentId; }); if (m) up[x.id] = m; });
+      (c.RAYONS || []).forEach(function (r) { if (up[r.id]) r.label = up[r.id].name + ' › ' + r.label; });
+      Object.keys(c.P || {}).forEach(function (id) { var p = c.P[id]; if (p && up[p.rayon]) p.rayonUp = up[p.rayon].id; });
+    }
     return { cat: cat, key: key, rayons: c.RAYONS || [], products: c.P || {}, byEan: c.BY_EAN || {} };
   }
 

@@ -1143,8 +1143,8 @@
      le rayon (gros catalogues) en UN fichier, assets/boutique-catalog-till.js
      (cat boutique-catalog-parts.js boutique-catalog-shelf.js, comme la caisse :
      aucune balise de plus), AVANT le fichier principal qui les appelle. -->
-<script type="kiwi/later" data-src="assets/boutique-catalog-till.js?v=42"></script>
-<script type="kiwi/later" data-src="assets/boutique-catalog.js?v=86"></script>
+<script type="kiwi/later" data-src="assets/boutique-catalog-till.js?v=55"></script>
+<script type="kiwi/later" data-src="assets/boutique-catalog.js?v=99"></script>
 <!-- Les rayons tout prêts proposés à un magasin qui démarre (Maison / arts de
      la table). APRÈS boutique-catalog.js, dont il écrit les catégories et les
      articles ; il ne fait rien tant que personne ne l'ouvre. -->
@@ -1158,7 +1158,7 @@
 <!-- Promotions use the same per-boutique catalogue key. The owner edits them
      here; the caisse only consumes the resulting prices. -->
 <script type="kiwi/later" data-src="assets/promo-rules.js?v=26"></script>
-<script type="kiwi/later" data-src="assets/promos.js?v=34"></script>
+<script type="kiwi/later" data-src="assets/promos.js?v=47"></script>
 <script src="assets/venue-store.js?v=11" defer fetchpriority="low"></script>
 <script type="kiwi/later" data-src="assets/discount-policy.js?v=7"></script>
 <script src="assets/phone.js?v=1" defer fetchpriority="low"></script>
@@ -1208,7 +1208,7 @@
 
 <script type="kiwi/later" data-src="assets/clients-directory.js?v=74"></script>
 <script type="kiwi/later" data-src="assets/customer-retention.js?v=28"></script>
-<script src="assets/pages/dashboard-startup.js?v=951" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=985" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1235,11 +1235,11 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=951"></script>
+<script src="assets/pages/dashboard-startup.js?v=985"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=30">
 <link rel="stylesheet" href="assets/briefing-items.css?v=1">
 <link rel="stylesheet" href="assets/help-centre.css?v=9">
-<script type="kiwi/later" data-src="assets/pages/dashboard-loader.js?v=298"></script>
+<script type="kiwi/later" data-src="assets/pages/dashboard-loader.js?v=311"></script>
 <script type="kiwi/later" data-src="assets/trade-workspace-schema.js?v=17"></script>
 <script type="kiwi/later" data-src="assets/trade-workspaces.js?v=55"></script>
 <script type="kiwi/later" data-src="assets/delivery-receivables.js?v=5"></script>

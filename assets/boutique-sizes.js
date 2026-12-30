@@ -28,7 +28,7 @@ import * as CODES from './boutique-size-codes.js?v=4';
 const plainWord = (x) => String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 import * as COLORS from './boutique-size-colors.js?v=8';
 import * as DRAFT from './boutique-drafts.js?v=4';
-import { sheetWords } from './market-form.js?v=79';
+import { sheetWords } from './market-form.js?v=108';
 /* Le formulaire « Nouveau produit » garde sa saisie (caisse et tableau de bord). */
 export const rememberForm = DRAFT.rememberForm;
 
@@ -981,10 +981,11 @@ let dash = null;
 export function openDashboard(o) {
   if (dash) dash.close();
   const hd = (o.heading && o.heading()) || ['', ''];
-  const m = o.modal({ title: hd[0], desc: esc(hd[1]), width: 680, body: `<div data-kbs-host></div>${o.extraHtml || ''}`, foot: o.foot });
+  const m = o.modal({ title: hd[0], desc: esc(hd[1]), width: 680, body: `${o.topHtml ? `<div data-kbs-top>${o.topHtml()}</div>` : ''}<div data-kbs-host></div>${o.extraHtml || ''}`, foot: o.foot });
   if (!m || !m.el) return null;
   if (o.modalClass) m.el.classList.add(o.modalClass);
   const head = () => {
+    const top = o.topHtml && m.el.querySelector('[data-kbs-top]'); if (top) top.innerHTML = o.topHtml();
     const now = o.heading && o.heading();
     if (!now) return;
     const h = m.el.querySelector('.kiwi-modal-head h3'); if (h) h.textContent = now[0];

@@ -664,6 +664,7 @@
 
   /* Une fenêtre de saisie de montant. `mode` : payment | bill | cash-in | cash-out. */
   function moneyModal(opts) {
+    css();   // ouverte aussi depuis une réception, hors de la page Fournisseurs
     const o = opts || {};
     const key = idem();
     let method = o.method || METHODS[0];
@@ -711,6 +712,8 @@
     return d ? d.name : '';
   }
 
+  /* Un fournisseur né dans l'inventaire il y a un instant n'est pas encore au registre : on l'y met, sous le même identifiant. */
+  async function known(id, name) { if (name && isReal()) { try { await api('/api/suppliers', { action: 'create', id, supplier: { name } }); } catch (_) { /* la suite dira ce qui manque */ } } }
   async function ensureDetail(id) {
     if (S.detail && S.detail.supplier && S.detail.supplier.id === id) return true;
     return loadDetail(id);
@@ -1011,7 +1014,7 @@ ${st.openingCents ? `<tr><td></td><td>${esc(LX(lg, 'Solde reporté', 'Brought fo
     const [id, po, cents] = String(arg || '').split('|');
     payModal(id, { po: po || '', cents: Number(cents) || 0 });
   };
-  handlers['sup-bill'] = (_el, id) => denied() || billModal(String(id || ''));
+  handlers['sup-bill'] = (_el, arg) => { const [id, cents, ...name] = String(arg || '').split('|'); return denied() || known(id, name.join('|')).then(() => billModal(id, Number(cents) > 0 ? { cents: Number(cents) } : null)); };
   handlers['sup-void'] = async (_el, arg) => { if (denied()) return;
     const raw = String(arg || ''), cash = raw.startsWith('cash:'), id = cash ? raw.slice(5) : raw;
     if (!window.confirm(L('Annuler cette ligne ? Elle sort du solde et reste dans l\'historique.', 'Void this entry? It leaves the balance and stays in the history.', 'نلغيو هاد السطر؟ غادي يخرج من الرصيد ويبقى فالتاريخ.'))) return;

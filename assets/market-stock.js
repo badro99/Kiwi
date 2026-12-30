@@ -19,6 +19,8 @@
  * validation : une vente encaissée entre les deux reste déduite. */
 
 import { scaleLabel, scaleKeys } from './pos-boutique/by-weight.js?v=8';
+import { AISLES, plain, placeHtml, wirePlace, readPlace, ensureSupplier, supplierName, shelfPath, tops } from './market-shelf.js?v=2';
+export { AISLES, plain };
 
 const W = {
   fr: { stock: 'Stock', in: 'Réception', count: 'Comptage', scan: 'Scannez, ou tapez un nom', cam: 'Scanner avec l’appareil photo', close: 'Fermer',
@@ -31,7 +33,7 @@ const W = {
     looking: 'Recherche du nom…', found: 'Nom proposé par Open Food Facts. Vérifiez-le.', name: 'Nom', namePh: 'Ex. Lait Jaouda 1 L', optional: 'facultatif', aisle: 'Rayon', noAisle: 'Sans rayon', usual: 'Rayons courants', newAisle: 'Autre rayon…', newAislePh: 'Nom du rayon',
     sold: 'Vendu', by: ['À la pièce', 'Au kilo', 'Au litre'], save: 'Enregistrer', skip: 'Passer', attach: 'Il existe déjà dans l’inventaire', attachPh: 'Tapez son nom', attached: 'Code ajouté à', refused: 'Ce code-barres ne peut pas être enregistré.',
     need: 'Il manque le nom ou le prix.', finish: 'Terminez cet article, ou touchez Passer.', dup: 'Un article porte déjà ce nom.', noCost: 'Sans prix d’achat, son bénéfice ne sera pas calculé.', ask: 'Demandez au responsable de l’ajouter.', create: (n) => `Créer « ${n} »`, none: 'Aucun article à ce nom.',
-    whole: 'Le stock se tient au kilo entier.', wholeL: 'Le stock se tient au litre entier.', kept: 'ajouté à la liste', failed: 'Le stock n’a pas bougé. Réessayez.', wiped: 'Un article retiré du catalogue a été sauté.', clear: 'Tout effacer', sure: 'Effacer cette saisie ?', loss: 'Vendu moins cher qu’acheté.' },
+    whole: 'Le stock se tient au kilo entier.', wholeL: 'Le stock se tient au litre entier.', kept: 'ajouté à la liste', failed: 'Le stock n’a pas bougé. Réessayez.', wiped: 'Un article retiré du catalogue a été sauté.', clear: 'Tout effacer', sure: 'Effacer cette saisie ?', loss: 'Vendu moins cher qu’acheté.', worth: 'Marchandise reçue', noCostN: (n) => (n > 1 ? `${n} articles sans prix d’achat ne sont pas comptés.` : '1 article sans prix d’achat n’est pas compté.'), pay: 'Régler ou payer plus tard', bill: 'Ajouter sa facture' },
   en: { stock: 'Stock', in: 'Delivery', count: 'Count', scan: 'Scan, or type a name', cam: 'Scan with the camera', close: 'Close',
     inEmpty: 'Scan the first item', inHelp: 'Each scan adds one. For a box, scan once then tap +12, or type the quantity.',
     countEmpty: 'Scan an aisle, item by item', countHelp: 'Each scan counts one. You can also type the quantity. Items you do not scan stay as they are.',
@@ -42,7 +44,7 @@ const W = {
     looking: 'Looking up the name…', found: 'Name suggested by Open Food Facts. Check it.', name: 'Name', namePh: 'E.g. Jaouda milk 1 L', optional: 'optional', aisle: 'Aisle', noAisle: 'No aisle', usual: 'Usual aisles', newAisle: 'Another aisle…', newAislePh: 'Aisle name',
     sold: 'Sold', by: ['By the piece', 'By the kilo', 'By the litre'], save: 'Save', skip: 'Skip', attach: 'It is already in the inventory', attachPh: 'Type its name', attached: 'Code added to', refused: 'This barcode cannot be saved.',
     need: 'The name or the price is missing.', finish: 'Finish this item, or tap Skip.', dup: 'An item already has this name.', noCost: 'Without a cost, its profit cannot be worked out.', ask: 'Ask the manager to add it.', create: (n) => `Create “${n}”`, none: 'No item with this name.',
-    whole: 'Stock is kept in whole kilos.', wholeL: 'Stock is kept in whole litres.', kept: 'added to the list', failed: 'Stock did not change. Try again.', wiped: 'An item removed from the catalogue was skipped.', clear: 'Clear all', sure: 'Clear this list?', loss: 'Sold for less than it costs.' },
+    whole: 'Stock is kept in whole kilos.', wholeL: 'Stock is kept in whole litres.', kept: 'added to the list', failed: 'Stock did not change. Try again.', wiped: 'An item removed from the catalogue was skipped.', clear: 'Clear all', sure: 'Clear this list?', loss: 'Sold for less than it costs.', worth: 'Goods received', noCostN: (n) => (n > 1 ? `${n} items without a cost are not included.` : '1 item without a cost is not included.'), pay: 'Pay now or later', bill: 'Add the bill' },
   ar: { stock: 'المخزون', in: 'استلام', count: 'جرد', scan: 'امسح الرمز أو اكتب الاسم', cam: 'المسح بالكاميرا', close: 'إغلاق',
     inEmpty: 'امسح أول سلعة', inHelp: 'كل مسح يضيف قطعة. للكرتونة، امسح مرة ثم اضغط +12 أو اكتب الكمية.',
     countEmpty: 'امسح الرف سلعة بسلعة', countHelp: 'كل مسح يحسب قطعة. يمكنك أيضا كتابة الكمية. السلع التي لا تمسحها لا تتغير.',
@@ -53,13 +55,7 @@ const W = {
     looking: 'جاري البحث عن الاسم…', found: 'اسم مقترح من Open Food Facts. تحقق منه.', name: 'الاسم', namePh: 'مثال: حليب جودة 1 لتر', optional: 'اختياري', aisle: 'الرف', noAisle: 'بدون رف', usual: 'رفوف معتادة', newAisle: 'رف آخر…', newAislePh: 'اسم الرف',
     sold: 'يباع', by: ['بالقطعة', 'بالكيلو', 'باللتر'], save: 'حفظ', skip: 'تخطي', attach: 'موجودة من قبل في المخزون', attachPh: 'اكتب اسمها', attached: 'أضيف الرمز إلى', refused: 'لا يمكن حفظ هذا الرمز.',
     need: 'الاسم أو الثمن ناقص.', finish: 'أكمل هذه السلعة أو اضغط تخطي.', dup: 'توجد سلعة بهذا الاسم.', noCost: 'بدون ثمن الشراء لن يحسب ربحها.', ask: 'اطلب من المسؤول إضافتها.', create: (n) => `إنشاء « ${n} »`, none: 'لا توجد سلعة بهذا الاسم.',
-    whole: 'المخزون بالكيلو الكامل.', wholeL: 'المخزون باللتر الكامل.', kept: 'أضيف إلى القائمة', failed: 'لم يتغير المخزون. حاول مجددا.', wiped: 'تم تخطي سلعة محذوفة.', clear: 'مسح الكل', sure: 'مسح هذه القائمة؟', loss: 'ثمن البيع أقل من ثمن الشراء.' },
-};
-/* Les rayons d'un petit supermarché. Proposés, jamais créés sans qu'un article y entre. */
-const AISLES = {
-  drinks: ['Boissons', 'Drinks', 'مشروبات'], dairy: ['Produits laitiers', 'Dairy', 'ألبان'], dry: ['Épicerie', 'Groceries', 'مواد غذائية'], canned: ['Conserves et sauces', 'Tins and sauces', 'معلبات وصلصات'],
-  breakfast: ['Petit-déjeuner', 'Breakfast', 'فطور'], sweets: ['Biscuits et confiserie', 'Biscuits and sweets', 'بسكويت وحلويات'], bakery: ['Boulangerie', 'Bakery', 'مخبزة'], fresh: ['Fruits et légumes', 'Fruit and vegetables', 'خضر وفواكه'],
-  frozen: ['Surgelés', 'Frozen', 'مجمدات'], hygiene: ['Hygiène', 'Personal care', 'نظافة شخصية'], cleaning: ['Entretien', 'Cleaning', 'تنظيف'], baby: ['Bébé', 'Baby', 'أطفال'],
+    whole: 'المخزون بالكيلو الكامل.', wholeL: 'المخزون باللتر الكامل.', kept: 'أضيف إلى القائمة', failed: 'لم يتغير المخزون. حاول مجددا.', wiped: 'تم تخطي سلعة محذوفة.', clear: 'مسح الكل', sure: 'مسح هذه القائمة؟', loss: 'ثمن البيع أقل من ثمن الشراء.', worth: 'السلع المستلمة', noCostN: (n) => `${n} سلع بدون ثمن شراء غير محسوبة.`, pay: 'الأداء الآن أو لاحقا', bill: 'إضافة الفاتورة' },
 };
 const ICON = {
   add: 'M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z',
@@ -81,7 +77,6 @@ function pick(i) {
   sel(); i.addEventListener('mouseup', (e) => { e.preventDefault(); }, { once: true }); setTimeout(() => { if (document.activeElement === i && i.value === was) sel(); }, 0);
 }
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const plain = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9\u0621-\u064a]+/g, ' ').trim();
 
 /* ───────────── les règles, sans écran (tools/supermarket-stock-test.mjs) ───────────── */
 /* L'étiquette d'une balance désigne l'article, pas une pièce de plus. */
@@ -114,14 +109,22 @@ export function bump(lines, vid, d, seen) {
 export function plan(mode, lines) {
   return lines.map((l) => ({ v: l.v, d: mode === 'count' ? l.q - (l.seen || 0) : l.q })).filter((m) => m.d);
 }
-export function applyPlan(cat, mode, lines, actor) {
+export function applyPlan(cat, mode, lines, actor, supplierId) {
   const known = new Map(); cat.listProducts({ includeArchived: true }).forEach((p) => { const d = cat.getProduct(p.id); if (d) d.variants.forEach((v) => known.set(v.id, v)); });
-  const todo = plan(mode, lines), done = []; let skipped = 0;
+  const todo = plan(mode, lines), done = [], from = supplierId ? supplierName(supplierId) : '', fed = new Set(); let skipped = 0;
   cat.batch(() => todo.forEach((m) => {
     if (!known.has(m.v)) { skipped++; return; }
-    if (cat.adjustStock(m.v, m.d, mode === 'count' ? 'comptage' : 'reception', { actor: actor || '' })) done.push(m); else skipped++;
+    if (cat.adjustStock(m.v, m.d, mode === 'count' ? 'comptage' : 'reception', { actor: actor || '', ...(from ? { supplier: from } : {}) })) { done.push(m); if (from) fed.add(known.get(m.v).productId); } else skipped++;
   }));
+  /* Qui livre l'article devient son fournisseur, s'il n'en avait pas. */
+  if (from) cat.batch(() => fed.forEach((pid) => { const d = cat.getProduct(pid); if (d && !d.product.supplierId) cat.updateProduct(pid, { supplierId }); }));
   return { done, skipped };
+}
+/* Ce que vaut une livraison, au prix d'achat. `blank` : les articles sans prix d'achat. */
+export function worth(cat, done) {
+  let cents = 0, blank = 0; const by = new Map(); cat.listProducts({ includeArchived: true }).forEach((p) => { const d = cat.getProduct(p.id); if (d) d.variants.forEach((v) => by.set(v.id, p)); });
+  done.forEach((m) => { const p = by.get(m.v), c = Number(p && p.cost) || 0; if (c > 0) cents += Math.round(c * 100) * m.d; else blank++; });
+  return { amount: cents / 100, blank };
 }
 
 /* Le nom d'un code-barres fabricant, demandé au serveur (functions/api/product-lookup.js). null sans réseau. */
@@ -135,8 +138,8 @@ export function readDraft(merchant) {
   try {
     const d = JSON.parse(localStorage.getItem(KEY(merchant)) || 'null');
     const ok = (a) => (Array.isArray(a) ? a : []).filter((l) => l && typeof l.v === 'string' && Number.isFinite(l.q)).slice(0, 2000);
-    return { in: ok(d && d.in), count: ok(d && d.count), aisle: (d && d.aisle) || '' };
-  } catch (_) { return { in: [], count: [], aisle: '' }; }
+    return { in: ok(d && d.in), count: ok(d && d.count), aisle: (d && d.aisle) || '', supplier: (d && typeof d.supplier === 'string' && d.supplier) || '' };
+  } catch (_) { return { in: [], count: [], aisle: '', supplier: '' }; }
 }
 function writeDraft(merchant, d) { try { localStorage.setItem(KEY(merchant), JSON.stringify(d)); } catch (_) { /* mémoire pleine : la saisie reste à l'écran */ } }
 /* Le nombre d'articles d'une saisie laissée en route, pour le bouton de l'inventaire. */
@@ -188,7 +191,7 @@ export const stockScanOpen = () => !!live;
 export function openStockScan(o) {
   if (live) { live.close(); }
   css();
-  const t = W[o.lang] || W.fr, li = o.lang === 'en' ? 1 : o.lang === 'ar' ? 2 : 0, cat = o.cat, draft = readDraft(o.merchant);
+  const t = W[o.lang] || W.fr, cat = o.cat, draft = readDraft(o.merchant);
   const st = { mode: o.mode === 'count' ? 'count' : 'in', form: null, edit: '', step: 'list', say: '', bad: false, hits: [] };
   const lines = () => draft[st.mode];
   const save = () => writeDraft(o.merchant, draft);
@@ -200,6 +203,7 @@ export function openStockScan(o) {
         <button type="button" class="mks-x" data-mks-close aria-label="${esc(t.close)}">${icon('close')}</button></header>
       <div class="mks-find"><label class="mks-scan">${icon('barcode_scanner')}<input data-mks-find autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="${esc(t.scan)}" aria-label="${esc(t.scan)}"></label>
         ${o.camera ? `<button type="button" class="mks-cam" data-mks-cam aria-label="${esc(t.cam)}">${icon('photo_camera')}</button>` : ''}<div class="mks-hits" data-mks-hits hidden></div></div>
+      <div class="mks-from" data-mks-from hidden></div>
       <div class="mks-body" data-mks-body></div>
       <p class="mks-say" data-mks-say role="status" aria-live="polite" hidden></p>
       <footer class="mks-foot" data-mks-foot></footer></section>`;
@@ -211,7 +215,7 @@ export function openStockScan(o) {
   function index() {
     if (seenDb) return seenDb;
     const by = new Map();
-    cat.listProducts({}).forEach((p) => { const d = cat.getProduct(p.id); if (d) d.variants.forEach((v) => by.set(v.id, { p: d.product, v, one: d.variants.length <= 1, aisle: d.category ? d.category.name : '' })); });
+    cat.listProducts({}).forEach((p) => { const d = cat.getProduct(p.id); if (d) d.variants.forEach((v) => by.set(v.id, { p: d.product, v, one: d.variants.length <= 1, aisle: d.category ? shelfPath(cat, d.category.id) : '' })); });
     return (seenDb = by);
   }
   const unit = (p, n) => (p.soldBy === 'kg' ? 'kg' : p.soldBy === 'l' ? 'L' : n == null ? '' : Math.abs(n) > 1 ? t.pieces : t.piece);
@@ -265,15 +269,9 @@ export function openStockScan(o) {
     if (!d || !d.found || !n || n.value.trim()) return;
     n.value = d.name; check();
     const sel = q('[data-mks-f="aisle"]');
-    if (sel && AISLES[d.aisle] && !sel.dataset.touched) { const has = cat.listCategories().find((c) => AISLES[d.aisle].some((x) => plain(x) === plain(c.name))); sel.value = has ? has.id : '+' + d.aisle; }
+    if (sel && AISLES[d.aisle] && !sel.dataset.touched) { const has = tops(cat).find((c) => AISLES[d.aisle].some((x) => plain(x) === plain(c.name))); sel.value = has ? has.id : '+' + d.aisle; sel.dispatchEvent(new Event('change', { bubbles: true })); delete sel.dataset.touched; }
     if (document.activeElement === n) q('[data-mks-f="price"]').focus({ preventScroll: true });
   }
-  const aisleOptions = () => {
-    const cats = cat.listCategories(), have = new Set(cats.map((c) => plain(c.name)));
-    const more = Object.entries(AISLES).filter(([, n]) => !n.some((x) => have.has(plain(x))));
-    return `<option value="">${esc(t.noAisle)}</option>${cats.map((c) => `<option value="${esc(c.id)}"${c.id === draft.aisle ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}
-      ${more.length ? `<optgroup label="${esc(t.usual)}">${more.map(([k, n]) => `<option value="+${k}">${esc(n[li])}</option>`).join('')}</optgroup>` : ''}<option value="new">${esc(t.newAisle)}</option>`;
-  };
   function formHtml() {
     const f = st.form, inp = (k, label, extra, tag) => `<label class="mks-f"><span data-mks-l="${k}">${esc(label)}${tag ? ` <small>${esc(tag)}</small>` : ''}</span><input data-mks-f="${k}" autocomplete="off" ${extra}></label>`;
     return `<form class="mks-form" data-mks-form novalidate>
@@ -282,8 +280,7 @@ export function openStockScan(o) {
       ${inp('name', t.name, `maxlength="80" placeholder="${esc(t.namePh)}" enterkeyhint="next"`)}
       <div class="mks-by" data-lens-demo role="group" aria-label="${esc(t.sold)}">${['', 'kg', 'l'].map((b, i) => `<button type="button" data-lens-item data-mks-by="${b}" class="${f.by === b ? 'on' : ''}" aria-pressed="${f.by === b}">${esc(t.by[i])}</button>`).join('')}</div>
       <div class="mks-3">${inp('price', t.price, 'inputmode="decimal" enterkeyhint="next"')}${inp('cost', t.cost, 'inputmode="decimal" enterkeyhint="next"', t.optional)}${inp('qty', t.qty, 'inputmode="numeric" enterkeyhint="done" value="1"')}</div>
-      <label class="mks-f"><span>${esc(t.aisle)}</span><select data-mks-f="aisle">${aisleOptions()}</select></label>
-      <label class="mks-f" data-mks-newaisle hidden><span>${esc(t.newAislePh)}</span><input data-mks-f="newaisle" maxlength="40" autocomplete="off"></label>`}
+      <div class="msf-2">${placeHtml({ cat, lang: o.lang, categoryId: draft.aisle, ui: 'mks', only: 'aisle', attr: { aisle: 'data-mks-f="aisle"', newaisle: 'data-mks-f="newaisle"' } })}</div>`}
       <p class="mks-warn" data-mks-warn hidden></p>
       <div class="mks-form-a"><button type="button" class="mks-b" data-mks-skip>${esc(t.skip)}</button>${f.code && !f.attach ? `<button type="button" class="mks-link" data-mks-toattach>${esc(t.attach)}</button>` : ''}
         ${f.attach ? '' : `<button type="submit" class="mks-b is-main">${esc(t.save)}</button>`}</div></form>`;
@@ -303,12 +300,11 @@ export function openStockScan(o) {
   function saveForm(quiet) {
     const f = st.form;
     if (!check(true)) { const bad = q('.mks-form [aria-invalid="true"]'); if (bad && !quiet) bad.focus(); return false; }
-    let aisle = val('aisle'), made = null, coded = true;
+    let aisle = '', made = null, coded = true;
     const qty = wholeQty(val('qty')), by = f.by;
     cat.batch(() => {
-      const label = aisle === 'new' ? val('newaisle') : aisle[0] === '+' ? AISLES[aisle.slice(1)][li] : '';
-      if (aisle === 'new' || aisle[0] === '+') { const has = label && cat.listCategories().find((c) => plain(c.name) === plain(label)); aisle = has ? has.id : label ? cat.addCategory(label).id : ''; }
-      const p = cat.addProduct({ name: val('name'), categoryId: aisle || null, kind: 'tu', priceMAD: money(val('price')), cost: money(val('cost')), soldBy: by });
+      aisle = readPlace(q('[data-mks-form]'), { cat, lang: o.lang }).categoryId || '';
+      const p = cat.addProduct({ name: val('name'), categoryId: aisle || null, kind: 'tu', priceMAD: money(val('price')), cost: money(val('cost')), soldBy: by, ...(st.mode === 'in' && draft.supplier ? { supplierId: draft.supplier } : {}) });
       const ev = p && cat.ensureVariant({ productId: p.id, colorId: 'unique', size: 'TU', stock: 0 });
       if (ev && ev.variant) { made = { v: ev.variant.id, name: p.name }; if (f.code) coded = !!(cat.attachBarcode(ev.variant.id, f.code) || {}).ok; }
     });
@@ -352,15 +348,15 @@ export function openStockScan(o) {
     if (!live) return;
     veil.querySelectorAll('[data-mks-mode]').forEach((b) => { const on = b.dataset.mksMode === st.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     const body = q('[data-mks-body]'), foot = q('[data-mks-foot]'), T = totals(), keep = st.form && q('[data-mks-form]');
-    q('.mks-find').hidden = st.step !== 'list';
+    q('.mks-find').hidden = st.step !== 'list'; from();
     if (st.step === 'gaps') {
       body.innerHTML = gapsHtml();
       foot.innerHTML = `<button type="button" class="mks-b" data-mks-back>${esc(t.back)}</button><button type="button" class="mks-b is-main" data-mks-apply>${esc(t.apply)}</button>`;
       return;
     }
     if (st.step === 'done') {
-      body.innerHTML = `<div class="mks-empty"><span class="mks-ok">${icon('check_circle')}</span><b>${esc(st.say)}</b>${st.bad ? `<p>${esc(t.wiped)}</p>` : ''}</div>`;
-      foot.innerHTML = `<button type="button" class="mks-b" data-mks-again>${esc(t.again)}</button><button type="button" class="mks-b is-main" data-mks-close>${esc(t.close)}</button>`;
+      body.innerHTML = `<div class="mks-empty"><span class="mks-ok">${icon('check_circle')}</span><b>${esc(st.say)}</b>${st.bad ? `<p>${esc(t.wiped)}</p>` : ''}${st.due ? `<p class="mks-due"><span>${esc(t.worth)} · ${esc(st.due.supplier.name)}</span><strong>${esc(o.money(st.due.amount))}</strong></p>${st.due.blank ? `<p>${esc(t.noCostN(st.due.blank))}</p>` : ''}` : ''}</div>`;
+      foot.innerHTML = `<button type="button" class="mks-b" data-mks-again>${esc(t.again)}</button>${st.due ? `<button type="button" class="mks-b" data-mks-close>${esc(t.close)}</button><button type="button" class="mks-b is-main" data-mks-pay>${esc(o.bill ? t.bill : t.pay)}</button>` : `<button type="button" class="mks-b is-main" data-mks-close>${esc(t.close)}</button>`}`;
       return;
     }
     const list = T.n ? `<ul class="mks-list">${lines().slice(0, 200).map(row).join('')}</ul>` : st.form ? '' : `<div class="mks-empty"><span>${icon('barcode_scanner')}</span><b>${esc(st.mode === 'count' ? t.countEmpty : t.inEmpty)}</b><p>${esc(st.mode === 'count' ? t.countHelp : t.inHelp)}</p></div>`;
@@ -369,6 +365,12 @@ export function openStockScan(o) {
     foot.innerHTML = `<span class="mks-sum">${T.n ? `<b>${esc(nItems(T.n))}</b> ${T.pieces ? esc(nPieces(T.pieces)) : ''} <button type="button" class="mks-link is-in" data-mks-clear>${esc(t.clear)}</button>` : ''}</span>
       <button type="button" class="mks-b is-main" data-mks-go${T.n && !st.form ? '' : ' disabled'}>${esc(st.mode === 'count' ? t.doCount : t.doIn)}</button>`;
   }
+  /* Qui livre : choisi une fois pour toute la livraison, gardé avec elle. */
+  function from() {
+    const box = q('[data-mks-from]'), on = st.mode === 'in' && st.step === 'list'; box.hidden = !on;
+    if (on && box.dataset.of !== draft.supplier) { box.dataset.of = draft.supplier; box.innerHTML = placeHtml({ cat, lang: o.lang, supplierId: draft.supplier, ui: 'mks', only: 'supplier', noNew: !o.mayCreate }); }
+  }
+  function setFrom(id) { draft.supplier = id || ''; save(); from(); }
   function say(text, bad) { const s = q('[data-mks-say]'); s.hidden = !text; s.textContent = text || ''; s.classList.toggle('is-bad', !!bad); }
   const coarse = () => { try { return matchMedia('(pointer: coarse)').matches; } catch (_) { return false; } };
   const refocus = () => { if (!coarse()) find.focus({ preventScroll: true }); else if (document.activeElement && veil.contains(document.activeElement)) document.activeElement.blur(); };
@@ -383,11 +385,13 @@ export function openStockScan(o) {
   }
 
   function validate() {
-    const res = applyPlan(cat, st.mode, lines(), o.actor);
+    const typed = q('[data-msf-newsup]'); if (st.mode === 'in' && typed && !typed.closest('[hidden]') && typed.value.trim()) setFrom(ensureSupplier(typed.value));
+    const by = st.mode === 'in' ? draft.supplier : '', res = applyPlan(cat, st.mode, lines(), o.actor, by);
     if (!res.done.length && plan(st.mode, lines()).length) { say(t.failed, true); return; }
     const T = totals();
     st.say = st.mode === 'count' ? t.doneCount : t.doneIn(nItems(T.n), T.pieces ? nPieces(T.pieces) : nItems(T.n)); st.bad = !!res.skipped;
-    draft[st.mode] = []; save(); seenDb = null; st.step = 'done'; say(''); paint();
+    const w = by && o.onPay && res.done.length ? worth(cat, res.done) : null; st.due = w && w.amount > 0 ? { ...w, supplier: { id: by, name: supplierName(by) } } : null;
+    draft[st.mode] = []; if (st.mode === 'in') setFrom(''); save(); seenDb = null; st.step = 'done'; say(''); paint();
   }
   const lineOf = (el) => { const r = el.closest('[data-mks-v]'); return r && lines().find((l) => l.v === r.dataset.mksV); };
   function setQty(l, n) { l.q = Math.max(0, Math.min(99999, n)); if (st.mode === 'count') { const r = index().get(l.v); if (r) l.seen = heldOf(r.v); } save(); }
@@ -414,6 +418,7 @@ export function openStockScan(o) {
     else if ('mksGo' in d) { if (st.mode === 'count') { st.step = 'gaps'; say(''); paint(); q('[data-mks-body]').scrollTop = 0; } else validate(); }
     else if ('mksBack' in d) { st.step = 'list'; paint(); }
     else if ('mksApply' in d) validate();
+    else if ('mksPay' in d) { const due = st.due; close(); o.onPay(due.supplier, due.amount); }
     else if ('mksAgain' in d) { st.step = 'list'; paint(); refocus(); }
   });
   veil.addEventListener('submit', (e) => { e.preventDefault(); saveForm(); });
@@ -429,7 +434,9 @@ export function openStockScan(o) {
   });
   veil.addEventListener('change', (e) => {
     const i = e.target, d = i.dataset;
-    if (d.mksF === 'aisle') { i.dataset.touched = '1'; const x = q('[data-mks-newaisle]'); x.hidden = i.value !== 'new'; if (!x.hidden) x.querySelector('input').focus(); }
+    if (d.mksF === 'aisle') i.dataset.touched = '1';
+    else if ('msfSup' in d) { if (i.value !== 'new') setFrom(i.value); }
+    else if ('msfNewsup' in d) { const id = ensureSupplier(i.value); if (id) setFrom(id); }
     else if (d.mksE) { const l = lineOf(i), r = l && index().get(l.v), n = money(i.value); if (!r) return; if (!(n >= 0) || (d.mksE === 'priceMAD' && !(n > 0))) { i.setAttribute('aria-invalid', 'true'); return; } i.setAttribute('aria-invalid', 'false'); if (n !== Number(r.p[d.mksE] || 0)) { cat.updateProduct(r.p.id, { [d.mksE]: n }); seenDb = null; } }
   });
   veil.addEventListener('focusin', (e) => { if ('mksQty' in e.target.dataset || e.target.dataset.mksF === 'qty') pick(e.target); });
@@ -446,6 +453,7 @@ export function openStockScan(o) {
     else if (d.mksF === 'name' || d.mksF === 'price' || d.mksF === 'cost') { e.preventDefault(); q(`[data-mks-f="${{ name: 'price', price: 'cost', cost: 'qty' }[d.mksF]}"]`).focus(); }
   });
 
+  wirePlace(veil, { cat, lang: o.lang });
   const offScan = wedge(() => !!live && live.veil === veil, take);
   const offCat = cat.subscribe(() => { seenDb = null; const a = document.activeElement; if (!(a && veil.contains(a) && a.tagName === 'INPUT' && a !== find)) paint(); });
   function close() { if (!live || live.veil !== veil) return; live = null; offScan(); offCat(); save(); veil.remove(); try { if (back && back.isConnected) back.focus({ preventScroll: true }); } catch (_) {} if (o.onClose) o.onClose(); }
@@ -467,6 +475,8 @@ html[data-theme="dark"] .mks-veil, body[data-vexel-mode="dark"] .mks-veil, html[
 .mks { display: flex; flex-direction: column; width: min(780px, 100%); height: min(860px, 100%); overflow: hidden; border-radius: 22px; background: var(--m-bg); color: var(--m-ink); font: 500 15px/1.4 var(--sans, 'Inter Tight', system-ui, sans-serif); box-shadow: 0 24px 70px rgba(10,15,13,.28); }
 .mks svg, .mks-step svg { width: 22px; height: 22px; fill: currentColor; flex: none; }
 .mks button, .mks-step button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.mks-from { padding: 0 22px 10px; } .mks-from[hidden] { display: none; } .mks-from .mks-f { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; margin: 0; } .mks-from .mks-f + .mks-f { margin-top: 8px; }
+.mks-due { display: flex; align-items: baseline; justify-content: center; gap: 12px; } .mks-due strong { font-size: 20px; color: var(--m-ink); }
 .mks-head { display: flex; align-items: center; gap: 16px; padding: 16px 18px 12px 22px; }
 .mks-head h2 { margin: 0; font: 600 21px/1.2 var(--sans, inherit); letter-spacing: -.01em; color: var(--m-ink); }
 .mks-seg, .mks-by { position: relative; display: flex; padding: 4px; border-radius: 14px; background: var(--m-soft); }

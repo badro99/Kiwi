@@ -676,7 +676,7 @@ function _bqxInvT() { return _BQX_INV[_bqxPfLang()]; }
 function _bqxVisibleProducts() {
   let products = _bqxFilter === _BQX_ARCHIVED
     ? CAT().listProducts({ includeArchived: true, q: _bqxQuery }).filter((p) => p.archived)
-    : _bqxFilter === _BQX_NOCAT ? CAT().listProducts({ q: _bqxQuery }).filter((p) => !CAT().listCategories().some((c) => c.id === p.categoryId)) : CAT().listProducts({ categoryId: _bqxFilter, q: _bqxQuery });
+    : _bqxFilter === _BQX_NOCAT ? CAT().listProducts({ q: _bqxQuery }).filter((p) => !CAT().listCategories().some((c) => c.id === p.categoryId)) : _bqxShelf() ? _bqxMkD.shelfProducts(CAT(), _bqxFilter, _bqxQuery) : CAT().listProducts({ categoryId: _bqxFilter, q: _bqxQuery });
   // Filtrer par couleur, c'est filtrer par FAMILLE : on cherche « du bleu », pas
   // « du bleu nuit ». Une variante marine et une variante turquoise répondent
   // toutes les deux, et restent malgré tout deux articles distincts.
@@ -1008,6 +1008,7 @@ function _bqxTemplatesOn() {
   } catch (_) { return false; }
 }
 
+const _bqxSubRow = (cat, pill) => { const h = _bqxShelf() ? _bqxMkD.subPills(cat, _bqxFilter, _bqxPfLang(), (id, label, n, on) => pill(on, id, label, n)) : ''; return h ? `<div class="bqx-cats bqx-subcats" data-kpg-lens data-pill-group="bqx-sub" role="group">${h}</div>` : ''; };
 function _renderInventory() {
   const cat = CAT();
   cat.use(_bqxVenue());
@@ -1050,16 +1051,16 @@ function _renderInventory() {
         <button type="button" class="kx-kpi bqx-kpi-btn${need ? ' warn' : ''}${_bqxLowOnly ? ' is-on' : ''}" data-action="bqx-low" aria-pressed="${_bqxLowOnly}"${need ? '' : ' disabled'}>
           <div class="l">${_esc(t.kRestock)}</div><div class="v">${need}</div>
           <div class="d">${_esc(_bqxLowOnly ? t.kFilterOn : (need ? _bqxPfFill(t.kLowOut, { low: st.low, out: st.ruptures }) : t.kNone) + (st.sizesOut > st.ruptures ? ' · ' + t.kOutVar(st.sizesOut) : ''))}</div></button>
-        <div class="kx-kpi"><div class="l">${_esc(t.kShelves)}</div><div class="v">${st.categories + (noCatN ? 1 : 0)}</div><div class="d">${_esc(t.kShelvesSub)}</div></div>
+        <div class="kx-kpi"><div class="l">${_esc(t.kShelves)}</div><div class="v">${(_bqxShelf() ? _bqxMkD.tops(cat).length : st.categories) + (noCatN ? 1 : 0)}</div><div class="d">${_esc(t.kShelvesSub)}</div></div>
       </div>
 
       <div class="bqx-content" data-zone="content">
       ${bare ? '' : `      <div class="kpg-toolbar bqx-tools">
         <div class="bqx-cats" data-kpg-lens data-pill-group="bqx-cat" role="group" aria-label="${_esc(t.all)}">
           ${pill(_bqxFilter === 'all', 'all', t.all, st.products)}
-          ${cats.map((c) => pill(_bqxFilter === c.id, c.id, c.name, cat.categoryCount(c.id))).join('')}${noCatN ? pill(_bqxFilter === _BQX_NOCAT, _BQX_NOCAT, t.noCat, noCatN) : ''}
+          ${(_bqxShelf() ? _bqxMkD.tops(cat) : cats).map((c) => pill(_bqxShelf() ? _bqxMkD.topId(cat, _bqxFilter) === c.id : _bqxFilter === c.id, c.id, c.name, _bqxShelf() ? _bqxMkD.countOf(cat, c.id) : cat.categoryCount(c.id))).join('')}${noCatN ? pill(_bqxFilter === _BQX_NOCAT, _BQX_NOCAT, t.noCat, noCatN) : ''}
           ${archivedN || _bqxFilter === _BQX_ARCHIVED ? pill(_bqxFilter === _BQX_ARCHIVED, _BQX_ARCHIVED, t.archivedPill, archivedN) : ''}
-        </div>
+        </div>${_bqxSubRow(cat, pill)}
         ${_bqxColorBar(cat)}
         <label class="kpg-search">${_ICN.search}<input data-bqx-search placeholder="${_esc(t.search)}" value="${_esc(_bqxQuery)}" aria-label="${_esc(t.searchAria)}" /></label>
         <div class="bqx-view" data-kpg-lens role="group" aria-label="${_esc(t.view)}">
@@ -1215,8 +1216,8 @@ handlers['bqx-sel-restore'] = () => {
 handlers['bqx-sel-move'] = () => {
   const ids = [..._bqxSel];
   if (!ids.length) return;
-  const cats = CAT().listCategories();
-  const t = _bqxInvT();
+  const cats = CAT().listCategories(), t = _bqxInvT();
+  if (_bqxShelf()) { _bqxModal = _bqxMkD.bulkPlace({ ids, cat: CAT(), lang: _bqxPfLang(), modal, done: (msg) => (msg ? _bqxSelDone(msg) : _renderInventory()) }); return; }
   _bqxModal = modal({
     title: t.move, width: 440,
     desc: _esc(_bqxPfFill(t.moveDesc, { sel: t.selected(ids.length) })),
@@ -1278,11 +1279,11 @@ handlers['bqx-import'] = () => {
     toast(t.importNA, { desc: t.importNADesc, type: 'warn' });
     return;
   }
-  window.KiwiCatalogImport.openBoutique({ onDone: () => _renderInventory(), market: !!_bqxCopy().market });
+  window.KiwiCatalogImport.openBoutique({ onDone: () => _renderInventory(), market: !!_bqxCopy().market, shelf: _bqxMkD });
 };
 handlers['bqx-export'] = () => {
   try {
-    const csv = CAT().exportCsv();
+    const csv = CAT().exportCsv(_bqxShelf() ? _bqxMkD.shelfColumns(CAT()) : null);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
     const _vd = (window.KiwiVenue && window.KiwiVenue.getCurrentVenueData && window.KiwiVenue.getCurrentVenueData()) || {};
@@ -1791,10 +1792,10 @@ function _bqxProductBody(pid) {
 const _bqxSrcHtml = (pid) => (import(new URL('assets/boutique-sourcing.js?v=3', document.baseURI).href).catch(() => {}), `<div data-bqs-slot="${_esc(pid)}"></div>`);   // fournisseurs en concurrence : assets/boutique-sourcing.js, chargé à la première fiche, remplit la place
 function _bqxSheetSub(data) {
   const t = _bqxShT();
-  return `${data.category ? data.category.name : t.noCat} · ${_bqxPrice(data.product.priceMAD)} ${t.cur}${_bqxMk ? _bqxMk.perWord(data.product) : ''} · ${_bqxPfFill(t.inStock, { n: data.stock })} · ${_bqxPfFill(t.lowAt, { n: CAT().lowAt(data.product) })}`;
+  return `${_bqxShelf() ? '' : (data.category ? data.category.name : t.noCat) + ' · '} ${_bqxPrice(data.product.priceMAD)} ${t.cur}${_bqxMk ? _bqxMk.perWord(data.product) : ''} · ${_bqxPfFill(t.inStock, { n: data.stock })} · ${_bqxPfFill(t.lowAt, { n: CAT().lowAt(data.product) })}`;
 }
 
-let _bqxMk = null, _bqxMkD = null; /* market-form.js et market-dash.js, la fiche et l'inventaire d'un supermarché */ let _bqxSzMod = null, _bqxSzView = null; const _bqxSz = () => (_bqxSzMod ? Promise.resolve(_bqxSzMod) : import(new URL('assets/boutique-sizes.js?v=121', document.baseURI).href).then((m) => (_bqxCopy().market ? Promise.all([import(new URL('assets/market-form.js?v=79', document.baseURI).href), import(new URL('assets/market-dash.js?v=113', document.baseURI).href)]).then(([k, d]) => { _bqxMk = k; _bqxMkD = d; d.serve((arg) => ({ cat: CAT(), merchant: _bqxVenue(), mode: arg, lang: _bqxPfLang(), price: _bqxPrice, cur: _bqxInvT().cur, onClose: () => { if (_bqxOnInv()) _renderInventory(); } })); }) : Promise.resolve()).then(() => (_bqxSzMod = m))));
+let _bqxMk = null, _bqxMkD = null; const _bqxShelf = () => !!_bqxMkD && !!_bqxCopy().market; /* market-form.js et market-dash.js, la fiche et l'inventaire d'un supermarché */ let _bqxSzMod = null, _bqxSzView = null; const _bqxSz = () => (_bqxSzMod ? Promise.resolve(_bqxSzMod) : import(new URL('assets/boutique-sizes.js?v=141', document.baseURI).href).then((m) => (_bqxCopy().market ? Promise.all([import(new URL('assets/market-form.js?v=108', document.baseURI).href), import(new URL('assets/market-dash.js?v=147', document.baseURI).href)]).then(([k, d]) => { _bqxMk = k; _bqxMkD = d; d.serve((arg) => ({ cat: CAT(), merchant: _bqxVenue(), mode: arg, lang: _bqxPfLang(), price: _bqxPrice, cur: _bqxInvT().cur, onClose: () => { if (_bqxOnInv()) _renderInventory(); } })); }) : Promise.resolve()).then(() => (_bqxSzMod = m))));
 function _bqxOpenProduct(pid, target, drawerOnly) {
   const t = _bqxShT();
   const data = CAT().getProduct(pid);
@@ -1803,7 +1804,7 @@ function _bqxOpenProduct(pid, target, drawerOnly) {
   _bqxShCss();
   const foot = `<button class="kb ghost" data-dismiss>${_esc(t.close)}</button><button class="kb ghost danger-text" data-action="bqx-prod-del" data-arg="${_esc(pid)}">${_bqxIc('delete')}${_esc(t.delete)}</button><button data-activation=write class="kb ghost" data-action="bqx-stock-fix" data-arg="${_esc(pid)}">${_bqxIc('tune')}${_esc(t.fixStock)}</button><button data-activation=write class="kb atlas" data-action="bqx-prod-edit" data-arg="${_esc(pid)}">${_bqxIc('edit')}${_esc(t.edit)}</button>`;
   if (!drawerOnly && /^(boutique|epicerie)$/.test(_bqxCopy().trade)) {   // boutique : au centre, sur ses tailles (assets/boutique-sizes.js, comme à la caisse) ; les autres métiers gardent le tiroir
-    _bqxSz().then((S) => { _bqxPfCss(); _bqxDrawerPid = pid; _bqxSzView = S.openDashboard({ modal, modalClass: 'bqx-pf-modal', foot, extraHtml: _bqxSrcHtml(pid) + _bqxHistoryHtml(pid), heading: () => { const d = CAT().getProduct(pid); return d && [d.product.name, _bqxSheetSub(d)]; },
+    _bqxSz().then((S) => { _bqxPfCss(); _bqxDrawerPid = pid; _bqxSzView = S.openDashboard({ modal, modalClass: 'bqx-pf-modal', foot, topHtml: _bqxShelf() ? () => { const d = CAT().getProduct(pid); return d ? _bqxMkD.factsHtml(CAT(), d.product, _bqxPfLang(), `data-action="bqx-prod-edit" data-arg="${_esc(pid)}"`) : ''; } : null, extraHtml: _bqxSrcHtml(pid) + _bqxHistoryHtml(pid), heading: () => { const d = CAT().getProduct(pid); return d && [d.product.name, _bqxSheetSub(d)]; },
       onClose: (v) => { if (_bqxSzView === v) { _bqxSzView = null; _bqxDrawerPid = null; } if (_bqxOnInv()) _renderInventory(); },
       mount: { cat: CAT(), pid, lang: _bqxPfLang(), target, label: _bqxLabelFor, register: (vid) => handlers['bqx-var-reg'](null, vid), toast: (title, desc) => toast(title, { desc, type: 'success' }) } }); }).catch(() => _bqxOpenProduct(pid, 0, true)); return;
   }
@@ -3194,11 +3195,11 @@ function _bqxPfBody(p, catSel) {
             <input class="bqx-pf-in" value="${_esc(p ? p.name : '')}" placeholder="${_esc(ph)}" maxlength="120" required autocomplete="off" data-bqx-name aria-describedby="bqx-pf-e-name" />
             <span class="bqx-pf-err" id="bqx-pf-e-name" data-bqx-pf-err="name" hidden>${_esc(t.nameErr)}</span>
           </label>
-          <label class="bqx-pf-f">
+          ${_bqxShelf() ? _bqxMkD.placeHtml({ cat: CAT(), lang: _bqxPfLang(), categoryId: catSel, supplierId: p ? p.supplierId : '', ui: 'pf', attr: { aisle: 'data-bqx-cat' } }) : `<label class="bqx-pf-f">
             <span class="bqx-pf-l">${_esc(t.cat)}</span>
             <select class="bqx-pf-in" data-bqx-cat>${catOpts}</select>
             ${_bqxTillReads() ? `<span class="bqx-pf-hint">${_esc(t.catTill)}</span>` : ''}
-          </label>
+          </label>`}
           ${copy.market && _bqxMk ? _bqxMk.soldByHtml(_bqxPfLang(), p) : `<div class="bqx-pf-f">
             <span class="bqx-pf-l" id="bqx-pf-kind-l">${_esc(t.kind)}</span>
             <div class="bqx-pf-choices" role="radiogroup" aria-labelledby="bqx-pf-kind-l">${kindCards}</div>
@@ -3268,7 +3269,7 @@ function _bqxPfRead(b) {
   const kind = b.querySelector('[data-bqx-kind]:checked');
   return {
     name, priceMAD: price.n, cost: cost.empty ? 0 : cost.n, ...(lowIn ? { reorderLevel: low.n || 0 } : {}),
-    categoryId: b.querySelector('[data-bqx-cat]').value || null,
+    categoryId: b.querySelector('[data-bqx-cat]').value || null, ...(_bqxMkD ? _bqxMkD.readPlace(b, { cat: CAT(), lang: _bqxPfLang() }) : {}),   // rayon, sous-catégorie, fournisseur du supermarché
     kind: kind ? kind.value : undefined, soldBy: _bqxMk ? _bqxMk.soldByOf(b) : undefined, noReturn: _bqxMk ? _bqxMk.noReturnOf(b) : undefined, ...(b.__kiwiTillPhoto || {}),
   };
 }
@@ -3301,7 +3302,7 @@ function _bqxPfWire(b, p) {
     const pn = q('[data-bqx-pf-pn]');
     pn.textContent = name || t.name;
     pn.classList.toggle('is-empty', !name);
-    q('[data-bqx-pf-pc]').textContent = c ? c.name : t.catNone;
+    q('[data-bqx-pf-pc]').textContent = c ? c.name : (_bqxShelf() && catIn.value && catIn.selectedOptions[0] && catIn.value !== 'new' && catIn.selectedOptions[0].textContent) || t.catNone;
     const pr = _bqxMoneyIn(priceIn.value);
     const pp = q('[data-bqx-pf-pp]');
     pp.hidden = !(pr.n > 0);
@@ -3360,7 +3361,7 @@ function _bqxPfOpen(p) {
   if (!b) return;
   b.classList.add('bqx-pf-modal');
   _bqxSz().then((m) => { if (b.isConnected && m.wireNameCheck) b.__kbsNameTaken = m.wireNameCheck(b.querySelector('[data-bqx-name]'), CAT(), _bqxPfLang(), p ? p.id : undefined); }).catch(() => {});   // un nom déjà dans l'inventaire
-  _bqxPfWire(b, p); if (_bqxMk) _bqxMk.wireSoldBy(b, _bqxPfLang()); _bqxPfDraft = null; const _dTok = (_bqxPfOpen.n = (_bqxPfOpen.n || 0) + 1); if (!p) import(new URL('assets/boutique-drafts.js?v=4', document.baseURI).href).then((m) => { if (_dTok === _bqxPfOpen.n && b.isConnected) _bqxPfDraft = m.rememberForm(b, 'new-product:dash:' + (_bqxVenue() || 'local'), _bqxPfLang()); }).catch(() => {});   // fermée par erreur, la saisie revient (chaque boutique la sienne)
+  _bqxPfWire(b, p); if (_bqxMk) _bqxMk.wireSoldBy(b, _bqxPfLang()); if (_bqxMkD) _bqxMkD.wirePlace(b, { cat: CAT(), lang: _bqxPfLang() }); _bqxPfDraft = null; const _dTok = (_bqxPfOpen.n = (_bqxPfOpen.n || 0) + 1); if (!p) import(new URL('assets/boutique-drafts.js?v=4', document.baseURI).href).then((m) => { if (_dTok === _bqxPfOpen.n && b.isConnected) _bqxPfDraft = m.rememberForm(b, 'new-product:dash:' + (_bqxVenue() || 'local'), _bqxPfLang()); }).catch(() => {});   // fermée par erreur, la saisie revient (chaque boutique la sienne)
   if (!p) setTimeout(() => { const i = b.querySelector('[data-bqx-name]'); if (i) i.focus(); }, 60);
 }
 /* The open product form, not just the first backdrop on the page. */
@@ -3393,7 +3394,7 @@ handlers['bqx-new-save'] = () => {
   const bc = (S && S.readCode) ? S.readCode(b, CAT(), _bqxPfLang()) : { code: '' };   // un code déjà collé sur l'article
   if (!bc) { _bqxPfFail(b); return; }
   const data = {
-    name: f.name, categoryId: f.categoryId, soldBy: f.soldBy, noReturn: f.noReturn, kind: f.kind || _bqxCopy().defaultKind, art: f.art, artPicked: f.artPicked,
+    name: f.name, categoryId: f.categoryId, supplierId: f.supplierId, soldBy: f.soldBy, noReturn: f.noReturn, kind: f.kind || _bqxCopy().defaultKind, art: f.art, artPicked: f.artPicked,
     priceMAD: f.priceMAD,
     cost: f.cost,
     /* Option éteinte → `ab` est nul : addProduct retombe alors sur « achetée
@@ -3428,7 +3429,7 @@ handlers['bqx-prod-edit-save'] = (_el, arg) => {
     ownership: ab ? ab.ownership : undefined,
     consignor: ab ? ab.consignor : undefined,
     name: f.name,
-    categoryId: f.categoryId,
+    categoryId: f.categoryId, supplierId: f.supplierId,
     kind: f.kind, soldBy: f.soldBy, noReturn: f.noReturn, art: f.art, artPicked: f.artPicked,
     priceMAD: f.priceMAD,
     cost: f.cost, reorderLevel: f.reorderLevel,
@@ -3480,18 +3481,18 @@ const _catPr = (n) => _catL(`${n} produit${n > 1 ? 's' : ''}`, `${n} product${n 
 function _renderCategories() {
   const cat = CAT(), _catView = window.Kiwi.categoriesView;
   cat.use(_bqxVenue());
-  const cats = cat.listCategories();
-  const st = cat.stats();
+  if (_bqxCopy().market && !_bqxMkD && !_renderCategories.asked) { _renderCategories.asked = true; _bqxSz().then(_renderCategories).catch(() => {}); }
+  const mk = _bqxShelf(), cats = mk ? _bqxMkD.tops(cat) : cat.listCategories(), st = cat.stats();
   window.Kiwi.appPage('categories', {
     title: _catL('Catégories', 'Categories', 'الفئات'),
     subtitle: `${_bqxShop()}${_bqxShared()}`,
     actions: cats.length ? `<button data-activation=write class="kb atlas" data-action="bqx-cat-new">${_bqxIc('add')}${_catL('Nouvelle catégorie', 'New category', 'فئة جديدة')}</button>` : '',
     body: _catView ? _catView.body({ kpis: `<div class="kx-kpi-strip cols-3" data-zone="figures">
-        <div class="kx-kpi"><div class="l">${_catL('Catégories', 'Categories', 'الفئات')}</div><div class="v">${cats.length}</div><div class="d">${_catL('Créez / supprimez librement', 'Create or delete freely', 'أنشئ أو احذف بحرية')}</div></div>
+        <div class="kx-kpi"><div class="l">${_catL('Catégories', 'Categories', 'الفئات')}</div><div class="v">${cats.length}</div><div class="d">${(mk && _bqxMkD.subsCount(cat, _bqxPfLang())) || _catL('Créez / supprimez librement', 'Create or delete freely', 'أنشئ أو احذف بحرية')}</div></div>
         <div class="kx-kpi"><div class="l">${_catL('Produits référencés', 'Products listed', 'المنتجات المدرجة')}</div><div class="v">${st.products}</div><div class="d">${cat.listProducts({ categoryId: 'all' }).filter((p) => !p.categoryId).length} ${_catL('sans catégorie', 'uncategorised', 'بدون فئة')}</div></div>
         <div class="kx-kpi"><div class="l">${_catL('Valeur de stock', 'Stock value', 'قيمة المخزون')}</div><div class="v">${_bqxStockKPI(st).shown}<span class="u">MAD</span></div><div class="d">${_catL('Toutes catégories', 'All categories', 'جميع الفئات')}${_bqxStockKPI(st).note}</div></div>
       </div>`,
-      cats: cats.map((c) => ({ id: c.id, name: c.name, color: c.color, count: cat.categoryCount(c.id) })), products: st.products, uncategorised: cat.listProducts({ categoryId: 'all' }).filter((p) => !p.categoryId).length, tags: _TAGS, tagName: _catTone,
+      cats: cats.map((c) => ({ id: c.id, name: c.name, color: c.color, count: mk ? _bqxMkD.countOf(cat, c.id) : cat.categoryCount(c.id), ...(mk ? { under: _bqxMkD.subsHtml(cat, c.id, _bqxPfLang()), words: _bqxMkD.kids(cat, c.id).map((x) => x.name).join(' ') } : {}) })), products: st.products, uncategorised: cat.listProducts({ categoryId: 'all' }).filter((p) => !p.categoryId).length, tags: _TAGS, tagName: _catTone,
       hint: (_bqxTillReads() ? _catL('Vos catégories deviennent les rayons de la caisse', 'Your categories become the sections on the till', 'تصبح فئاتك أقسام الصندوق') + _bqxTillHint() + '. ' : '') + _catL('Supprimer une catégorie déplace ses produits vers « Sans catégorie » ou une catégorie de votre choix.', 'Deleting a category moves its products to "Uncategorised" or to a category of your choice.', 'حذف فئة ينقل منتجاتها إلى «بدون فئة» أو إلى فئة تختارها.') })
       : cats.map((c) => `<div class="bqx-cat-row"><div class="bqx-cat-info"><div class="n">${_esc(c.name)}</div></div><button class="kb ghost xs" data-action="bqx-cat-rename" data-arg="${c.id}">${_ICN.edit}</button><button class="kb ghost xs danger-text" data-action="bqx-cat-del" data-arg="${c.id}">${_ICN.trash}</button></div>`).join(''),
   });
@@ -3556,13 +3557,13 @@ handlers['bqx-cat-del'] = (_el, arg) => {
   const c = cat.listCategories().find((x) => x.id === arg);
   if (!c) return;
   const count = cat.categoryCount(arg);
-  const others = cat.listCategories().filter((x) => x.id !== arg);
+  const others = (_bqxShelf() ? _bqxMkD.shelfList(cat).map((x) => ({ id: x.id, name: x.path })) : cat.listCategories()).filter((x) => x.id !== arg), nKids = cat.listCategories().filter((x) => x.parentId === arg).length;
   _bqxModal = modal({
     title: _catL('Supprimer cette catégorie ?', 'Delete this category?', 'حذف هذه الفئة؟'), width: 480,
     desc: _catL(`« ${_esc(c.name)} » contient ${count} produit${count > 1 ? 's' : ''}. Choisissez où les déplacer.`, `"${_esc(c.name)}" contains ${_catPr(count)}. Choose where to move them.`, `«${_esc(c.name)}» تحتوي على ${_catPr(count)}. اختر وجهة نقلها.`),
     body: `<div class="kf-group"><label class="kf-label">${_catL('Déplacer les produits vers', 'Move the products to', 'نقل المنتجات إلى')}</label>
       <select class="kf-input" data-bqx-reassign><option value="">${_catL('Sans catégorie', 'Uncategorised', 'بدون فئة')}</option>${others.map((o) => `<option value="${o.id}">${_esc(o.name)}</option>`).join('')}</select></div>
-      <div class="kx-warn-box danger"><div class="hd">${_catL('Suppression', 'Deletion', 'الحذف')}</div><ul><li>${_catL('La catégorie disparaît de la caisse et du dashboard.', 'The category disappears from the till and the dashboard.', 'تختفي الفئة من الصندوق ولوحة التحكم.')}</li><li>${_catL('Les produits sont conservés et déplacés, jamais supprimés.', 'Products are kept and moved, never deleted.', 'تُحفظ المنتجات وتُنقل ولا تُحذف أبدًا.')}</li></ul></div>`,
+      <div class="kx-warn-box danger"><div class="hd">${_catL('Suppression', 'Deletion', 'الحذف')}</div><ul>${nKids ? `<li>${_catL('Ses sous-catégories deviennent des rayons, avec leurs articles.', 'Its subcategories become aisles, with their items.', 'فئاتها الفرعية تصبح رفوفا مع سلعها.')}</li>` : ''}<li>${_catL('La catégorie disparaît de la caisse et du dashboard.', 'The category disappears from the till and the dashboard.', 'تختفي الفئة من الصندوق ولوحة التحكم.')}</li><li>${_catL('Les produits sont conservés et déplacés, jamais supprimés.', 'Products are kept and moved, never deleted.', 'تُحفظ المنتجات وتُنقل ولا تُحذف أبدًا.')}</li></ul></div>`,
     foot: `<button class="kb ghost" data-dismiss>${_catL('Annuler', 'Cancel', 'إلغاء')}</button><button data-activation=write class="kb danger" data-action="bqx-cat-del-ok" data-arg="${arg}">${_ICN.trash}${_catL('Supprimer', 'Delete', 'حذف')}</button>`,
   });
 };

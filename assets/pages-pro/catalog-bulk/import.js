@@ -197,9 +197,9 @@
 
     function createCategories(names, subs) {
       const before = new Set(ctx.categories.map((c) => c.id));
-      if (ctx.kind === 'boutique' && window.KiwiBoutiqueCatalog) names.forEach((n) => window.KiwiBoutiqueCatalog.addCategory(n));
+      if (ctx.kind === 'boutique' && window.KiwiBoutiqueCatalog) names.forEach((n) => window.KiwiBulkSource.makeCategory(n));
       else if (window.KiwiMenuStore) names.forEach((n) => window.KiwiMenuStore.addCategory(n));
-      const all = ctx.kind === 'boutique' && window.KiwiBoutiqueCatalog ? window.KiwiBoutiqueCatalog.listCategories() : (window.KiwiMenuStore ? window.KiwiMenuStore.categories() : []);
+      const all = ctx.kind === 'boutique' && window.KiwiBoutiqueCatalog ? window.KiwiBoutiqueCatalog.listCategories().map((c) => ({ id: c.id, name: window.KiwiBulkSource.shelfName(c) })) : (window.KiwiMenuStore ? window.KiwiMenuStore.categories() : []);
       const M = window.KiwiMenuStore;
       if (ctx.kind === 'menu' && M) {
         (subs || []).forEach((x) => {

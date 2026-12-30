@@ -624,7 +624,7 @@ window.__kiwiBoutiqueCatalogParts.ledger = function (core) {
     journal({
       id: entry.id, variant: v, at: entry.at, delta: d,
       before: before, after: held(v),
-      why: entry.why, actor: entry.actor || '', ref: entry.ref || '', note: (extra && extra.note) || '',
+      why: entry.why, actor: entry.actor || '', ref: entry.ref || '', note: (extra && extra.note) || '', supplier: (extra && extra.supplier) || '',
     });
     return v;
   }
@@ -1231,14 +1231,14 @@ window.__kiwiBoutiqueCatalogParts.csv = function (core) {
      le stock — et avec lui la valorisation et la marge. L'import lit cette
      colonne (BOUTIQUE_COLS.cout dans assets/catalog-import.js) : les deux bouts
      doivent bouger ensemble. */
-  function exportCsv() {
+  function exportCsv(dress) {   // dress : les colonnes d'un métier (market-shelf.js)
     const rows = [['produit', 'categorie', 'couleur', 'couleur_saisie', 'taille', 'prix_mad', 'cout', 'stock', 'code_barres', 'type']];
     core.db.products.filter((p) => !p.archived).forEach((p) => {
       const cat = catById(p.categoryId);
       variantsOf(p.id).forEach((v) => {
         const fam = COLOR_BY_ID(famOf(v));
         (v.barcodes.length ? v.barcodes : [{ code: '', type: '' }]).forEach((b) => {
-          rows.push([p.name, cat ? cat.name : '', fam ? fam.label : v.colorLabel, v.colorSource || '', v.size, p.priceMAD, p.cost || '', v.stock, b.code, b.type]); rows[rows.length - 1].by = p.soldBy;
+          rows.push([p.name, cat ? cat.name : '', fam ? fam.label : v.colorLabel, v.colorSource || '', v.size, p.priceMAD, p.cost || '', v.stock, b.code, b.type]); Object.assign(rows[rows.length - 1], { by: p.soldBy, cat: cat, sup: p.supplierId });
         });
       });
     });
@@ -1247,7 +1247,7 @@ window.__kiwiBoutiqueCatalogParts.csv = function (core) {
       if (/^[\t\r ]*[=+\-@]/.test(s) && !/^-\d+([.,]\d+)?$/.test(s)) s = "'" + s;
       return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     };
-    if (core.db.products.some((p) => p.soldBy)) rows.forEach((r, i) => r.push(i ? r.by || 'piece' : 'vendu_par')); return rows.map((r) => r.map(cell).join(',')).join('\n');
+    if (typeof dress === 'function') dress(rows); if (core.db.products.some((p) => p.soldBy)) rows.forEach((r, i) => r.push(i ? r.by || 'piece' : 'vendu_par')); return rows.map((r) => r.map(cell).join(',')).join('\n');
   }
 
   return { exportCsv };
