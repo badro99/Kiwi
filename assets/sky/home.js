@@ -52,7 +52,7 @@
   function trim(s) {
     const { a, b, now } = s, quiet = (i) => !a[i] && !(b && b[i]) && i !== now;
     let i = 0, j = a.length - 1; while (j - i > 11 && quiet(i)) i++; while (j - i > 11 && quiet(j)) j--;
-    for (const k of ['a', 'b', 'labels', 'names', 'future', 'hours', 'edges', 'before']) if (s[k]) s[k] = s[k].slice(i, j + (['hours', 'edges', 'before'].includes(k) ? 2 : 1));
+    for (const k of ['a', 'b', 'keys', 'labels', 'names', 'future', 'hours', 'edges', 'before']) if (s[k]) s[k] = s[k].slice(i, j + (['hours', 'edges', 'before'].includes(k) ? 2 : 1));
     s.now = now < 0 ? -1 : now - i; s.key += i + '-' + j; return s;
   }
   function series() {
@@ -66,7 +66,7 @@
         return Array.from({ length: a.length }, (_, i) => from + i * step).concat(to); };
       const edges = D && hours(d), prior = D && D.dayBounds(back(d, 1));
       const before = prior && (!c.own || Math.ceil((prior.to - prior.from) / 36e5) === a.length) ? hours(back(d, 1)) : null;
-      return { by, a, b, labels, names, hours: L.concat(nx(a.length - 1)), future, now, edges, before, prior, value: c.value, prev: c.prevValue, range, own: c.own, key: c.range };
+      return { by, a, b, keys: L.map((x) => 'h' + x), labels, names, hours: L.concat(nx(a.length - 1)), future, now, edges, before, prior, value: c.value, prev: c.prevValue, range, own: c.own, key: c.range };
     }
     a = c.rev.map((v) => +v || 0); b = c.prev ? c.prev.map((v) => +v || 0) : null; names = c.labels.slice(); labels = c.labels.map((x) => String(x).split(' ').slice(0, 1).join('')); const keys = c.dayKeys && c.dayKeys.length === a.length ? c.dayKeys : span(a.length); let days = keys ? keys.map((k) => [k, k]) : null; const loc = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[lang()];
     if (keys) {
@@ -81,7 +81,7 @@
         labels = G.map((g) => label(g.k)); names = G.map((g) => name(g.k));
       } else { names = keys.map(fmt({ weekday: 'long', day: 'numeric', month: 'long' })); labels = keys.map(fmt(a.length <= 10 ? { weekday: 'short' } : { day: 'numeric' })); }
     }
-    return { by, a, b, labels, names, days, future: a.map(() => false), now: -1, ...periods(days, keys && keys.length), value: c.value, prev: c.prevValue, range: window.KiwiDateRange.getDateRange(), own: c.own, key: c.range + a.length };
+    return { by, a, b, keys: (days || a.map((_, i) => [i])).map((d) => by + d[0]), labels, names, days, future: a.map(() => false), now: -1, ...periods(days, keys && keys.length), value: c.value, prev: c.prevValue, range: window.KiwiDateRange.getDateRange(), own: c.own, key: c.range + a.length };
   }
   /* A ring share cannot tell us when any of its money was received. */
   function share(s, C) {
@@ -151,13 +151,13 @@
     if (!active()) return; const s = series(); if (!s || !top) return; const was = S && S.key, id = [s.range, s.by, ...window.KiwiDateRange.bounds(window.KiwiDateRange.getDateRange())].join(), moved = was != null && run.id !== id; if (moved && plate) { const left = plate.at + 360 - performance.now(); if (left > 0) { clearTimeout(wait); wait = setTimeout(() => paint(o), left); return; } } if (moved && !plate) trail.length = 0; run.id = id;
     const C = window.KiwiHomeChannels.read(4);
     if (C.busy) { paint(o); if (S && !moved) return; }
-    S = only && !C.busy ? share(s, C) : s; if (S.by === 'h') trim(S); chips(C); modes(); way(); bars.draw(look(), { ...o, plate: moved ? plate : null });
+    S = only && !C.busy ? share(s, C) : s; if (S.by === 'h') trim(S); chips(C); modes(); way(); bars.draw(look(), { ...o, turn: moved, plate: moved ? plate : null });
     const h = bars.hot, sel = bars.sel;
     head(moved ? null : sel ? { i: sel[0], j: sel[1], many: true } : h >= 0 ? { i: h, j: h } : null); if (moved) plate = null; $('.sk-plot', top).setAttribute('aria-label', w('chart').replace('{t}', title()) + ' : ' + num(S.value) + ' ' + unit()); hello(); place();
   }
   /* the hour or the day the goal was reached, read on the same bars */
   function reached(v) { let s = 0; const i = S.a.findIndex((x) => (s += cents(x)) >= cents(v)); return i < 0 ? '' : S.by === 'h' ? w('hitH', { h: S.hours[i + 1] }) : S.by === 'd' && S.days ? w('hitD', { d: day(S.days[i][1], { day: 'numeric', month: 'long' }) }) : ''; }
-  function look() { const g = model().goal, v = mode === 'c' && !only && g && !g.unset && g.goal > 0 ? g.goal : 0; return { a: S.a, b: comparing() ? S.b : null, labels: S.labels, now: S.now, mode, goal: v, goalText: v ? w('goal', { v: num(v) }) + reached(v) : '', tip: (i) => num(S.a[i]) }; }
+  function look() { const g = model().goal, v = mode === 'c' && !only && g && !g.unset && g.goal > 0 ? g.goal : 0; return { a: S.a, b: comparing() ? S.b : null, keys: S.keys, labels: S.labels, now: S.now, mode, goal: v, goalText: v ? w('goal', { v: num(v) }) + reached(v) : '', tip: (i) => num(S.a[i]) }; }
   /* top bar: the greeting and the date, then the day's figure once the sheet has covered the big one */
   /* the shop card of the menu speaks like the rest: no capitals, one line */
   function card() { $$('.merchant .avatar').forEach((e) => e.classList.toggle('sk-who', e.textContent.trim() === '·')); const n = $('.sidebar .loc-switch .badge span'), m = $('.sidebar .loc-switch .meta'), t = n && n.textContent.trim(); if (t && /\p{Lu}{2}/u.test(t) && t === t.toUpperCase()) n.textContent = t[0] + t.slice(1).toLowerCase(); if (m && !m.children.length && m.textContent.includes(' · ')) m.textContent = m.textContent.split(' · ')[0]; }

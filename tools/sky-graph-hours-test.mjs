@@ -81,9 +81,9 @@ test('17 leaving cancels pending Home work, returning paints the latest model', 
 const self = { document: {} }; load('graph-draw', { self });
 const draw = self.KiwiSkyDraw;
 function paint(d, rounded = true) {
-  const boxes = [], frames = [], g = { beginPath() {}, setTransform() {}, clearRect() {}, translate() {},
-    fill() { if (this.globalCompositeOperation !== 'destination-out') boxes.push(this.box); },
-    rect(...a) { this.box = a; },
+  const boxes = [], frames = [], /* one filling may hold several bars */ g = { path: [], beginPath() { this.path = []; }, setTransform() {}, clearRect() {}, translate() {},
+    fill() { if (this.globalCompositeOperation !== 'destination-out') boxes.push(...this.path); },
+    rect(...a) { this.path.push(a); },
     createLinearGradient: () => ({ addColorStop() {} }) };
   if (rounded) g.roundRect = g.rect;
   const graph = draw.make({ getContext: () => g }, (f) => frames.push(f));

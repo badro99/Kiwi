@@ -58,7 +58,7 @@ window.KiwiSkyReportChart = (function () {
     let wide = 0; new ResizeObserver((L) => { const x = Math.round(L[0].contentRect.width); if (!x || x === wide) return; const was = wide; wide = x; if (was && seen) { clearTimeout(due); due = setTimeout(() => G.resize(), 90); } }).observe($('.rg-plot', el));
   }
   const keys = () => { const h = S.by === 'h', L = [['', w(h ? 'day' : 'now')]]; if (S.b) L.push(['b', w(h ? 'prevH' : 'prev')]); if (S.c) L.push(['c', w('n')]); $('.rg-key', el).innerHTML = L.map(([k, t]) => (k ? `<button type="button" class="rg-k" data-g="${k}" aria-pressed="${on[k]}" title="${w('show')}"><i class="${k}"></i>${t}</button>` : `<span class="rg-k"><i></i>${t}</span>`)).join(''); };
-  function paint(o = {}) { if (!S || !seen) return; G.draw({ a: S.a, b: on.b ? S.b : null, c: on.c ? S.c : null, mode: 'd', now: S.live, labels: S.labels, cap: 58, flat: true, tip: (i) => num(Math.round(S.raw[i])) + ' ' + Hm().unit() }, o); }
+  function paint(o = {}) { if (!S || !seen) return; G.draw({ a: S.a, b: on.b ? S.b : null, c: on.c ? S.c : null, keys: S.days ? S.days.map((d) => S.by + d[0]) : S.hours.map((x) => 'h' + x), mode: 'd', now: S.live, labels: S.labels, cap: 58, flat: true, tip: (i) => num(Math.round(S.raw[i])) + ' ' + Hm().unit() }, o); }
 
   return {
     /* a new visit of the page: it will rise again */
@@ -67,7 +67,7 @@ window.KiwiSkyReportChart = (function () {
     put(hole, m) {
       const s = series(m.d); if (!s) { hole.remove(); trail.length = 0; plate = null; return null; } if (!el) build(); hole.replaceWith(el); M = m; const p = m.d.period || {}, k = [m.report, m.site, p.fromDay, p.toDay, lang()].join(), moved = id !== k; if (moved && !plate) trail.length = 0; id = k; S = s; el.dataset.by = s.by;
       const b = $('.sk-back', el); b.hidden = !trail.length; b.setAttribute('aria-label', w('back')); $('.rg-plot', el).setAttribute('aria-label', w('chart', { t: V().rangeTxt ? V().rangeTxt(p) : '' })); keys(); if (fresh) { fresh = false; seen = false; } if (moved || G.hot < 0 && !G.sel) read(null);
-      if (plate && !moved) return el; const go = plate, wait = go ? Math.max(0, go.at + 360 - performance.now()) : 0; plate = null; if (wait) setTimeout(() => paint({ plate: go }), wait); else paint(go ? { plate: go } : {}); return el;
+      if (plate && !moved) return el; const go = plate, wait = go ? Math.max(0, go.at + 360 - performance.now()) : 0; plate = null; if (wait) setTimeout(() => paint({ plate: go }), wait); else paint(go ? { plate: go } : { turn: moved }); return el;
     },
     get graph() { return G; }, get data() { return S; }, get trail() { return trail.length; }
   };
