@@ -20,8 +20,8 @@
  * sheet.js, mots dans strings.js, style dans style.js. */
 import * as E from './engine.js?v=13';
 import { tr } from './strings.js?v=6';
-import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel } from './view.js?v=10';
-import { openSheet, shrinkPhoto } from './sheet.js?v=19';
+import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel, lineOf } from './view.js?v=11';
+import { openSheet, shrinkPhoto } from './sheet.js?v=20';
 import { ensureStyle } from './style.js?v=8';
 
 const ZONE = 'Africa/Casablanca';
@@ -304,6 +304,17 @@ function openRow(id) {
   const stored = doc().list.find((x) => x.id === id) || r;
   openSheet({ shopType: shopType(), mode: 'edit', row: stored, today: businessToday(), suppliers: suppliers(), receiptUrl: stored.receiptKey ? receiptUrl(id) : '' }, callbacks);
 }
+
+/* Ce que le mois affiché contient, sans filtre, et le mois d'avant quand on le demande (assets/sky/spend.js). */
+window.addEventListener('kiwi:expense-month', (e) => {
+  const d = e.detail, prev = S.month && shiftMonth(S.month, -1);
+  if (!d || !S.view) return;
+  Object.assign(d, { month: S.month, today: businessToday(), open: openRow, rows: () => S.view.rows.map(lineOf), async before(take) {
+    if (!S.summaries.get(prev)?.data) await loadSummary(prev);
+    const sum = S.summaries.get(prev) || {};
+    take(sum.status === 'error' ? null : E.spentRows({ expenses: doc().list, ...(sum.data || {}) }).filter((r) => String(r.date).slice(0, 7) === prev), prev);
+  } });
+});
 
 /* « Garder les catégories devinées » : chaque retrait que le motif a classé
    devient la même ligne que la fiche « Compléter » écrirait (identifiant tiré

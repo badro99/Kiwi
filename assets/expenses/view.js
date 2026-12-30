@@ -51,9 +51,14 @@ export function filterRows(rows, filter) {
     && (!q || fold([r.supplier, r.note, catLabel(r.category)].join(' ')).includes(q)));
 }
 
+const isRaw = (r) => r.source === 'till' && !!r.guessed;
+const titleOf = (r) => (isRaw(r) ? (r.note || tr('tillWithdrawal')) : (r.supplier || r.note || catLabel(r.category)));
+/* La même ligne, en mots : pour un autre dessin de la page (assets/sky/spend.js). */
+export const lineOf = (r) => ({ id: r.id, date: r.date, day: dayLabel(r.date), cents: r.amountCents, cat: r.category, title: titleOf(r), how: isRaw(r) ? '' : tr('m.' + r.method), raw: isRaw(r) });
+
 function rowHtml(r) {
-  const raw = r.source === 'till' && r.guessed;
-  const title = raw ? (r.note || tr('tillWithdrawal')) : (r.supplier || r.note || catLabel(r.category));
+  const raw = isRaw(r);
+  const title = titleOf(r);
   const bits = [esc(catLabel(r.category))];
   if (!raw) bits.push(esc(tr('m.' + r.method)));
   if (!raw && r.supplier && r.note) bits.push(esc(r.note));

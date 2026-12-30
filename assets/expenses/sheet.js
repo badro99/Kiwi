@@ -9,7 +9,7 @@
  * laisse la fiche vide avec une phrase simple, et la photo reste jointe. */
 import { CATEGORIES, METHODS, catsFor, classifyReason, parseAmount, completionId, nextStamp } from './engine.js?v=13';
 import { tr, lang } from './strings.js?v=6';
-import { CAT_ICON, esc, catLabel, dayLabel } from './view.js?v=10';
+import { CAT_ICON, esc, catLabel, dayLabel } from './view.js?v=11';
 
 /* Les catégories de la lecture de tickets (functions/api/ai/expense-ocr.js). */
 export const OCR_CATEGORY = {
