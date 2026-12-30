@@ -13,7 +13,7 @@
  * comme côté restaurant. Le sens et les motifs sont ceux de la caisse
  * restaurant, mêmes mots, mêmes traductions (caisse-lang.js). */
 
-import { mountPicker } from '../till-categories.js?v=7';
+import { mountPicker } from '../till-categories.js?v=9';
 
 /* Une sortie se classe avec la grille de Dépenses (till-categories.js) : la
    catégorie part avec le mouvement, le détail tapé reste le motif. L'entrée
@@ -96,7 +96,7 @@ export function openMzCashMove(ctx) {
       </div>`;
     veil.querySelectorAll('[data-mzcm-type]').forEach((b) => b.classList.toggle('is-active', b.dataset.mzcmType === type));
     veil.querySelectorAll('[data-mzcm-reason]').forEach((b) => b.classList.toggle('is-active', b.dataset.mzcmReason === reason));
-    picker = type === 'out' ? mountPicker(veil.querySelector('.cm-reasons'), { idPrefix: 'mzcm', shop: true, amountInput: veil.querySelector('#mzcm-amount') }) : null;
+    picker = type === 'out' ? mountPicker(veil.querySelector('.cm-reasons'), { idPrefix: 'mzcm', shop: true, market: !!ctx.market, amountInput: veil.querySelector('#mzcm-amount') }) : null;
     const wrap = veil.querySelector('.cm-custom-wrap'); if (wrap) wrap.hidden = !!picker || reason !== 'Autre';
   };
   const close = () => veil.classList.remove('is-open');
@@ -175,7 +175,7 @@ export function mzCashMoveFor(t) {
   const off = () => { try { const C = window.KiwiConfig; return !!(C && typeof C.off === 'function' && (C.off('cash-move') || C.off('cashMove'))); } catch (_) { return false; } };
   const expected = () => { const s = t.shift(), mv = mzMoveTotals(s); return Math.round(((s ? +s.float || 0 : 0) + (+t.cashToday() || 0) + mv.movesIn - mv.movesOut) * 100) / 100; };
   openMzCashMove({
-    shift: t.shift, save: t.save, off, expected, fmt: t.fmt, toast: t.toast, actor: t.name, drawer: t.drawer,
+    shift: t.shift, save: t.save, off, expected, fmt: t.fmt, toast: t.toast, actor: t.name, drawer: t.drawer, market: t.market,
     approve: (label, kind, go) => {
       if (!t.real()) { go(null); return true; }
       if (typeof window.requireManager !== 'function') return false;

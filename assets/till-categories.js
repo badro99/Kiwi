@@ -22,6 +22,12 @@ export const BANK = 'bank';
 /* Une boutique ne cuisine pas : ces tuiles ne lui sont pas proposées
    (opts.shop ; même liste qu'engine.js › FOOD_CATS). Les clés restent valables. */
 export const FOOD_CATS = ['meat', 'produce', 'grocery', 'drinks'];
+/* Un supermarché paie ses livreurs au tiroir toute la journée (opts.market) : la
+   marchandise d'abord, dont les quatre tuiles qu'une boutique n'a pas ; ni publicité
+   ni réseaux sociaux. Quinze tuiles et la banque : quatre rangées pleines. */
+export const MARKET_CATS = ['supplier', 'produce', 'meat', 'grocery', 'drinks', 'packaging', 'hygiene', 'transport',
+  'staff', 'energy', 'rent', 'repairs', 'equipment', 'taxes', 'other'];
+export const tilesFor = (opts = {}) => (opts.market ? MARKET_CATS : CATEGORIES.filter((c) => !opts.shop || !FOOD_CATS.includes(c)));
 
 export const ICON = {
   meat: 'kebab_dining', produce: 'eco', grocery: 'local_grocery_store', drinks: 'local_drink',
@@ -363,10 +369,10 @@ export function mountPicker(host, opts = {}) {
     const keep = host.querySelector('#' + inputId);
     const detail = keep ? keep.value : '';
     const l = lang();
-    const tile = (k) => `<button type="button" class="tc-tile${k === BANK ? ' tc-bank' : ''}" data-till-cat="${k}" aria-pressed="${pick === k}" data-nolang>`
-      + `<i data-icon="${opts.shop && k === 'equipment' ? 'chair' : ICON[k]}" aria-hidden="true"></i><span>${esc(tr(k, l))}</span></button>`;
+    const tile = (k) => `<button type="button" class="tc-tile${k === BANK && !opts.market ? ' tc-bank' : ''}" data-till-cat="${k}" aria-pressed="${pick === k}" data-nolang>`
+      + `<i data-icon="${k !== 'equipment' ? ICON[k] : opts.market ? 'scale' : opts.shop ? 'chair' : ICON[k]}" aria-hidden="true"></i><span>${esc(tr(k, l))}</span></button>`;
     host.innerHTML = `<div class="tc-k" data-nolang>${esc(tr('pick', l))}</div>
-      <div class="tc-grid" role="group" aria-label="${esc(tr('pick', l))}">${[...CATEGORIES.filter((c) => !opts.shop || !FOOD_CATS.includes(c)), BANK].map(tile).join('')}</div>
+      <div class="tc-grid" role="group" aria-label="${esc(tr('pick', l))}">${[...tilesFor(opts), BANK].map(tile).join('')}</div>
       <div class="tc-detail"><label for="${inputId}" data-nolang>${esc(tr(pick === 'other' ? 'detailNeed' : 'detail', l))}</label>
         <input class="cm-custom-input" id="${inputId}" type="text" maxlength="80" autocomplete="off" enterkeyhint="done"
           placeholder="${esc(tr(pick === 'other' ? 'detailNeed' : 'detailPh', l))}" data-nolang></div>`;
