@@ -400,7 +400,7 @@
     if (!snap || snap.detailTrimmed) snap = d.archive ? d.archive.fill(d.storeSlug(), day, snap, function () { if (current === day && document.querySelector('.dash-genpage [data-kdr]')) render(); else document.dispatchEvent(new CustomEvent('kiwi-report-changed')); }) : snap;   /* journée élaguée : relue dans l'archive (scorecard 91) */
     if (archivedDay(day)) return (apartHere() ? null : snap) || historicalReport(day);
     if (snap && !feedIsAuthoritative(day) && !snapMissesSales(snap, day)) return snap;
-    var built = null, opts = { day: day, sales: dashSales(), session: snap ? sessionOf(snap) : {},
+    var built = null, opts = { day: day, sales: dashSales(), session: snap ? sessionOf(snap) : (function (x) { window.dispatchEvent(new CustomEvent('kiwi:sample', { detail: { page: 'day', day: day, take: function (v) { x = v || x; } } })); return x; })({}),   /* un commerce d'exemple prête son service ; un vrai n'en a pas : {} */
                                store: storeInfo(), source: 'dashboard', categoryIndex: catIndex() };
     try { built = d.build(opts); } catch (_) { return snap; }
     if (!built) return snap;
@@ -411,7 +411,7 @@
       built.revisions = snap.revisions || []; built.snapshotConflicts = snap.snapshotConflicts || [];
       if (d.inheritDrawers) d.inheritDrawers(built, snap, opts);
     } else {
-      built.live = true;   /* aucun instantané : le tiroir est inconnu */
+      built.live = !opts.session.openedAt;   /* aucun instantané : le tiroir est inconnu */
     }
     return built;
   }

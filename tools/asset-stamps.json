@@ -876,8 +876,8 @@
     "sha": "369adfbcbcca32c1"
   },
   "assets/day-report-dash.js": {
-    "v": "79",
-    "sha": "8b61a5b2597e8623"
+    "v": "80",
+    "sha": "0d4076cacc0c09cb"
   },
   "assets/day-report-export.js": {
     "v": "37",
@@ -928,8 +928,8 @@
     "sha": "5e164bf93013953b"
   },
   "assets/demoClock.js": {
-    "v": "17",
-    "sha": "4511319031780264"
+    "v": "18",
+    "sha": "50e4eed148078857"
   },
   "assets/depenses.js": {
     "v": "13",
@@ -2292,8 +2292,8 @@
     "sha": "f2b67b66a3970570"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "801",
-    "sha": "649bb398183ee485"
+    "v": "803",
+    "sha": "e2121d3e0021f20c"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3520,8 +3520,8 @@
     "sha": "6efb4e197b2f1d79"
   },
   "assets/sky/find-data.js": {
-    "v": "3",
-    "sha": "25cd48ebac05ce0f"
+    "v": "4",
+    "sha": "b34b3050033000a8"
   },
   "assets/sky/find.css": {
     "v": "4",
@@ -3616,8 +3616,8 @@
     "sha": "a8a43e7bb276b2b5"
   },
   "assets/sky/live-draw.js": {
-    "v": "37",
-    "sha": "23cca938dbefcf1e"
+    "v": "38",
+    "sha": "b8099311a73c1114"
   },
   "assets/sky/live.css": {
     "v": "18",
@@ -3644,8 +3644,8 @@
     "sha": "b9b3670bbb31386a"
   },
   "assets/sky/orders.js": {
-    "v": "7",
-    "sha": "7ec5a9a53fb7dbee"
+    "v": "9",
+    "sha": "bca101ab9b1270ee"
   },
   "assets/sky/page-book.js": {
     "v": "1",
@@ -3672,8 +3672,8 @@
     "sha": "50ed76855f2f8b07"
   },
   "assets/sky/page-people.js": {
-    "v": "6",
-    "sha": "0b37fc5ce5a2973d"
+    "v": "7",
+    "sha": "8f5c74a3cd51d248"
   },
   "assets/sky/page-riad.js": {
     "v": "5",
@@ -3720,8 +3720,8 @@
     "sha": "e0d42ec8dfbc44ca"
   },
   "assets/sky/report.css": {
-    "v": "10",
-    "sha": "100227012535ef33"
+    "v": "11",
+    "sha": "9c7a0bf708c2bba1"
   },
   "assets/sky/report.js": {
     "v": "6",
@@ -3756,8 +3756,8 @@
     "sha": "d0b98cfd9767c89b"
   },
   "assets/sky/sample-week.js": {
-    "v": "14",
-    "sha": "a98aa0dd012cb352"
+    "v": "15",
+    "sha": "14cd38da4bc10177"
   },
   "assets/sky/sample.js": {
     "v": "9",
@@ -3768,8 +3768,8 @@
     "sha": "78501cef9f2da478"
   },
   "assets/sky/sheet.js": {
-    "v": "14",
-    "sha": "5026cd7e325fceee"
+    "v": "15",
+    "sha": "02b16957a2eaf4bb"
   },
   "assets/sky/shops.js": {
     "v": "1",
@@ -3780,8 +3780,8 @@
     "sha": "968d9e9362c86cf5"
   },
   "assets/sky/words.js": {
-    "v": "3",
-    "sha": "c452a9da4ed9332d"
+    "v": "4",
+    "sha": "f4c9f63c6bf452b2"
   },
   "assets/smart-inventory.js": {
     "v": "2",

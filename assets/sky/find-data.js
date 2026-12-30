@@ -42,7 +42,7 @@ window.KiwiSkyFindData = (function () {
 
   /* ── the shop ── */
   let S = null, gen = null;
-  const wayName = { cash: { fr: 'Espèces', en: 'Cash', ar: 'نقدًا' }, card: { fr: 'Carte', en: 'Card', ar: 'بطاقة' }, wallet: { fr: 'Kiwi Wallet', en: 'Kiwi Wallet', ar: 'Kiwi Wallet' }, cheque: { fr: 'Chèque', en: 'Cheque', ar: 'شيك' }, transfer: { fr: 'Virement', en: 'Bank transfer', ar: 'تحويل' } }, tableWord = 'table t طاوله';
+  const wayName = { cash: { fr: 'Espèces', en: 'Cash', ar: 'نقدًا' }, card: { fr: 'Carte', en: 'Card', ar: 'بطاقة' }, wallet: { fr: 'Virement', en: 'Bank transfer', ar: 'تحويل بنكي' }, cheque: { fr: 'Chèque', en: 'Cheque', ar: 'شيك' }, transfer: { fr: 'Virement', en: 'Bank transfer', ar: 'تحويل' } }, tableWord = 'table t طاوله';
   const make = (g, id, t, o) => ({ g, id, t, s: '', w: 0, ...o, T: flat(t), H: flat([t, o.s, o.x].filter(Boolean).join(' ')) });
   const cents = (v) => Math.round((+v || 0) * 100), plus = (a, b) => (cents(a) + cents(b)) / 100;
   function sales(from) {

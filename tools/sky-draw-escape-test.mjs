@@ -26,6 +26,7 @@ test('a trade word is said plainly, whole label only', () => {
   const { plain } = window.KiwiSkyDrawing; root.lang = 'fr';
   assert.equal(plain('CA HT'), 'Ventes hors TVA'); assert.equal(plain('Prime cost'), 'Matière et personnel');
   assert.equal(plain('Tajine CA HT'), 'Tajine CA HT', 'a name that contains the word is left alone');
+  ['Kiwi Wallet', 'QR / Wallet', 'Portefeuille'].forEach((t) => assert.equal(plain(t), 'Virement', 'the till calls it a transfer')); assert.equal(window.KiwiSkyDrawing.comma('Portefeuille'), 'Virement'); assert.equal(window.KiwiSkyDrawing.comma(12), 12);
   root.lang = 'en'; assert.equal(plain('Prime cost'), 'Food and staff'); assert.equal(plain('CA HT'), 'CA HT');
   root.lang = 'ar'; assert.equal(plain('517.293'), '517\u00a0293', 'one way to write a thousand'); assert.equal(plain('31,2'), '31,2'); assert.equal(plain('12.5'), '12.5'); root.lang = 'fr';
 });

@@ -31,5 +31,6 @@ for (const [shop, rate] of [['cafeAtlas', 10], ['maisonMansour', 20], ['spaBahia
   assert.equal(sold.size, 5); assert.deepEqual([...new Set(T.map((r) => r.channel))].sort(), [...c.ways('cafeAtlas')].sort(), 'a sale comes by a way the home names');
   /* two whole days asked by their moments are those two days, no more */
   const at = (i) => Date.parse(day(i) + 'T05:00:00Z'), two = c.between(at(3), at(5)); assert.ok(two.length > 100); assert.equal(two.length, new Set(two.map((r) => r.id)).size); assert.ok(two.every((r) => r.ts >= at(3) && r.ts < at(5)));
+  const some = c.between(at(3) + 9 * 36e5, at(5) + 3 * 36e5); assert.equal(some.map((r) => r.id).sort().join(), T.filter((r) => r.ts >= at(3) + 9 * 36e5 && r.ts < at(5) + 3 * 36e5).map((r) => r.id).sort().join(), 'from one hour to another, days apart');
 }
 console.log('✓ demo-days · three shops, fourteen days, three languages');

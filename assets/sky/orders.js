@@ -20,7 +20,7 @@
     ar: { t: 'الطلبات', ts: 'المبيعات', find: 'طاولة، طبق، زبون، مبلغ…', findS: 'منتج، زبون، مبلغ…', xls: 'Excel', past: 'المبيعات السابقة', aujourdhui: 'اليوم', hier: 'أمس', septJours: '7 أيام', trenteJours: '30 يومًا', cal: 'التواريخ', all: 'الكل', refund: 'المبالغ المستردة', cancel: 'الإلغاءات', handover: 'التسليمات', in: 'المقبوض', net: 'صافي المقبوض', back: 'المسترد', due: 'للتحصيل', n: 'الطلبات', ns: 'المبيعات', avg: 'متوسط السلة', cut: 'الإلغاءات', one: 'طلب واحد', many: '{n} طلبات', cut1: 'إلغاء واحد', cutn: '{n} إلغاءات', moves: '{n} في السجل', oneS: 'بيعة واحدة', manyS: '{n} مبيعات', table: 'طاولة {n}', refunded: 'مسترد', refundOf: 'استرداد', free: 'لا شيء في هذه الفترة', freeS: 'تظهر الطلبات هنا لحظة تحصيلها.', none: 'لا شيء يطابق', noneS: 'جرّب كلمة أخرى أو أزل الفلتر.', clear: 'عرض الكل', load: 'جارٍ تحميل السجل…', fail: 'السجل غير متاح. قد تنقص بعض المبالغ المستردة أو الإلغاءات.', long: 'تُقرأ الإلغاءات على 32 يومًا كحد أقصى.', again: 'إعادة المحاولة', pick: 'اختر طلبًا', print: 'طباعة', pdf: 'فاتورة', send: 'إرسال', close: 'إغلاق', ref: 'التذكرة', time: 'الوقت', why: 'السبب', orig: 'البيعة الأصلية', repay: 'استرداد', repayS: 'لم يُحصَّل أي مبلغ لهذا المثال. لاسترداد دفعة حقيقية افتح الصندوق ثم الاستردادات.', sending: 'جارٍ الإرسال إلى الطابعة…', sent: 'أُرسل إلى الطابعة.', noPrinter: 'لا توجد طابعة متصلة.', ribbon: 'الطلبات ساعة بساعة', list: 'قائمة الطلبات', sync: 'الفاتورة متاحة بعد مزامنة البيعة', who: 'بواسطة', demo: 'مثال', desk: 'من لوحة التحكم' }
   };
   const lang = () => (W[root.lang] ? root.lang : 'fr'), w = (k, o) => W[lang()][k].replace(/\{(\w+)\}/g, (_, x) => o[x]), loc = () => ({ fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA-u-nu-latn' })[lang()];
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), fig = (x) => `<bdi dir="${/[\u0600-\u06ff]/.test(x) ? 'auto' : 'ltr'}">${esc(x)}</bdi>`;
+  const esc = (s) => String(s == null ? '' : window.KiwiSkyWords ? window.KiwiSkyWords(String(s)) : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), fig = (x) => `<bdi dir="${/[\u0600-\u06ff]/.test(x) ? 'auto' : 'ltr'}">${esc(x)}</bdi>`;
   const icon = (k, c = '') => `<svg class="${c}" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="${I[k]}"/></svg>`;
   const K = () => window.KiwiDateRange, Dr = () => window.KiwiDayReport, H = () => window.KiwiSkyHome, num = (v, d) => H().num(v, d), unit = () => H().unit(), g = () => window.gsap;
   const type = () => { try { return window.KiwiVenue.getVenueType() || 'restaurant'; } catch (_) { return 'restaurant'; } }, food = () => type() === 'restaurant';
@@ -34,7 +34,7 @@
 
   /* ── 1 · the orders of the period ── */
   function span() { const [a, z] = K().bounds(K().getDateRange()), R = Dr(); return [a, z === Infinity ? R.dayBounds(R.today()).to : z]; }
-  const DEMO = { cash: { fr: 'Espèces', en: 'Cash', ar: 'نقدًا' }, card: { fr: 'Carte', en: 'Card', ar: 'بطاقة' }, wallet: { fr: 'Kiwi Wallet', en: 'Kiwi Wallet', ar: 'Kiwi Wallet' }, cheque: { fr: 'Chèque', en: 'Cheque', ar: 'شيك' } };
+  const DEMO = { cash: { fr: 'Espèces', en: 'Cash', ar: 'نقدًا' }, card: { fr: 'Carte', en: 'Card', ar: 'بطاقة' }, wallet: { fr: 'Virement', en: 'Bank transfer', ar: 'تحويل بنكي' }, cheque: { fr: 'Chèque', en: 'Cheque', ar: 'شيك' } };
   /* the sample shop: its own tickets, with the sums any list of them has */
   function example(a, z) {
     const rows = window.KiwiHomeChannels.rows(a, z), hit = (s, p) => !p.length || p.includes(s.method) || p.includes('ch-' + s.channel), names = {}; window.KiwiHomeChannels.read().list.forEach((c) => { names[c.id] = c.label; });
@@ -77,7 +77,7 @@
   const clocks = {}; const fmt = (o) => { const k = lang() + zone + JSON.stringify(o), Z = globalThis.KiwiZoneLaw, D = (Z && Z.DateTimeFormat) || Intl.DateTimeFormat; let tz = zone; try { tz = (Z && Z.effectiveZone && Z.effectiveZone(zone, Date.now())) || zone; } catch (_) {} return clocks[k] || (clocks[k] = new D(loc(), { ...o, timeZone: tz || undefined })); };
   const clock = (ts) => fmt({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ts), dayOf = (ts) => { const A = M.days; if (!A) return Dr().businessDay(ts); let a = 0, b = A.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (A[m].f <= ts) a = m; else b = m - 1; } return A[a].d; }, dayText = (d) => { const x = fmt({ weekday: innerWidth < 480 ? 'short' : 'long', day: 'numeric', month: 'long' }).format(Dr().dayBounds(d).from + 432e5); return x[0].toUpperCase() + x.slice(1); };
   const WAY = { takeaway: 'bag', delivery: 'moto', glovo: 'moto', orderpro: 'qr' };
-  const PAY = (k) => (/cash/.test(k) ? 'cash' : /qr|wallet|tap/.test(k) ? 'qr' : /transfer/.test(k) ? 'bank' : /cheque/.test(k) ? 'cheque' : 'card');
+  const PAY = (k) => (/cash/.test(k) ? 'cash' : /qr|tap/.test(k) ? 'qr' : /transfer|wallet/.test(k) ? 'bank' : /cheque/.test(k) ? 'cheque' : 'card');
   const flat = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   /* a menu can hold a hundred thousand dishes: their photos are gathered between two pictures */
   let photos = null, gathering = 0, photoRevision = 0;

@@ -165,7 +165,7 @@
   /* Les tickets d'exemple entre deux instants, quelle que soit la période (l'export Excel des ventes). */
   function between(from, to) {
     const rows = [];
-    for (let t = from, n = 0; t < to && n < 400; t += 864e5, n++) rows.push(...getDaySales(new Date(t - 5 * 36e5).toISOString().slice(0, 10)).filter((r) => r.ts >= from && r.ts < to));
+    for (let t = from - (((from - 5 * 36e5) % 864e5) + 864e5) % 864e5, n = 0; t < to && n < 400; t += 864e5, n++) rows.push(...getDaySales(new Date(t - 5 * 36e5).toISOString().slice(0, 10)).filter((r) => r.ts >= from && r.ts < to));
     return rows;
   }
   function getRealFraction() {
