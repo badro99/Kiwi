@@ -31,7 +31,7 @@ const TIMEISH = /^(?:auj|ojd|tod|lyo|lyu|youm|lly|now|main|daba|mat|soi|mor|eve|
 export function honest(R, U, W, prev) {
   const { name, args } = R.calls[0], a = { ...args }, S = U.saw, was = prev && prev.calls && prev.calls[prev.calls.length - 1], kept = (k) => !!was && was.args && was.args[k] === a[k]; let focus = R.focus;
   if (S) {
-    if (/^(?:today|this_month)$/.test(a.period || '') && !S.periods.length && !kept('period') && !(NOWISH.test(S.said || '') && !a.item && !a.category) && !(U.odd || []).some((w) => TIMEISH.test(w))) delete a.period;
+    if (/^(?:today|this_month)$/.test(a.period || '') && !S.periods.length && !kept('period') && !(NOWISH.test(S.said || '') && (a.hours || !a.item && !a.category)) && !(U.odd || []).some((w) => TIMEISH.test(w))) delete a.period;
     if (a.compare === 'last_year' && !S.year && !kept('compare')) a.compare = 'previous';
     if (name === 'profit' && focus === 'margin' && !S.margin) focus = null;
   }
@@ -86,7 +86,7 @@ export const holds = (U) => !!U.sure && (U.like == null || U.like >= HOLD);
 const WITHOUT = /(?:^| )(?:sans|hors|without|excluding|except|bla|بلا|بدون|من غير)(?: |$)/, VERSUS = /mieux|plus (?:que|fort)|moins (?:que|bien)|compare|contre| ou |than|better|versus| or |7sen|kter|wla|احسن|اكثر|ولا/, EARNS = /gagn|benef|rapport|marge|profit|earn|rbe7|reb7|ربح|نربح/;
 export function settle(U, R0, W, prev = null) {
   const today = W.today, vague = R0 && R0.calls && R0.calls[0] && R0.calls[0].name === 'how_to' && !R0.calls[0].args.topic, R = vague ? { think: true } : R0 && !R0.decided && R0.calls && R0.calls.length ? honest(R0, U, W, prev) : R0;
-  if (!R) return { ...U, by: 'rules' };
+  if (!R || U.sure && U.exact) return { ...U, by: 'rules' };
   /* une décision : la même réponse que celle des règles ; quand elles l'ont vue aussi, leurs détails sont les plus sûrs */
   if (R.decided) {
     if (U.sure && (U.reply || U.strong && !U.decided)) return { ...U, by: 'rules' };
@@ -100,10 +100,15 @@ export function settle(U, R0, W, prev = null) {
   }
   /* « et sans le matériel ? » : aucune recherche ne sait enlever ; le grand modèle, si */
   if (R.calls && R.calls.length && !U.sure && WITHOUT.test((U.saw || {}).said || '')) return { ...U, sure: false, deep: true, by: 'ai' };
-  if (R.think || R.other || !R.calls || !R.calls.length) return holds(U) ? { ...U, by: 'rules' } : { ...U, sure: false, deep: true, by: 'ai' };
+  if (R.unclear) return holds(U) ? { ...U, by: 'rules' } : { ...U, sure: false, unclear: true, by: 'ai' };
+  if (R.general || R.think || R.other || !R.calls || !R.calls.length) return holds(U) ? { ...U, by: 'rules' } : { ...U, sure: false, deep: true, by: 'ai' };
+  /* « et sans le matériel ? », « plus de 1 000 » : les règles ont mis de côté ce que l'IA vient de chercher, l'exact contraire */
+  if (holds(U) && (U.calls || []).some((c) => c.args && (c.args.except != null || c.args.over != null || c.args.under != null))) return { ...U, by: 'rules' };
   /* le 31 novembre n'existe pas : c'est la réponse, quoi qu'on ait lu d'autre */
   if (U.sure && (U.reply || U.focus === 'no_such_day')) return { ...U, by: 'rules' };
   const V = mend(complete(R, today), { R, U, W, prev, today }), k = V.calls[0], mine = (U.calls || []).find((c) => c.name === k.name);
+  /* aucune recherche ne répond à ce qui est demandé (mend.mjs) : le grand modèle */
+  if (V.sure === false) return { ...U, sure: false, deep: true, by: 'ai' };
   /* « le midi marche mieux que le soir ? » : deux moments de la journée, l'IA n'en dit qu'un */
   if (U.sure && U.focus === 'day_parts' && VERSUS.test((U.saw || {}).said || '')) return { ...U, by: 'rules' };
   /* « combien je gagne par jour ? » : ce qui reste, pas le ticket moyen */

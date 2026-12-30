@@ -64,7 +64,7 @@ const C = {
     const T = [['remove', c.remove, x.w('mRemove')], ['reprice', c.reprice, x.w('mPrice')], ['push', c.push, x.w('mPush')], ['stars', c.stars, x.w('mStars')]].filter((t) => (t[1] || []).length), list = h('div', { class: 'rows' });
     if (!T.length) return null;
     const show = (i) => { const [k, L] = T[i]; list.replaceChildren(...L.map((r) => row({ name: r.name, sub: x.w('perWeek', { n: x.u.n(r.sold_per_week) }) + (r.margin_pct != null ? ' · ' + x.w('marginIs', { p: x.u.p(r.margin_pct) }) : ''), val: k === 'reprice' ? h('span', { class: 'chg' }, h('s', null, x.u.nx(r.price)), ' ', x.u.mx(r.price_idea)) : r.margin_per_month != null ? x.u.m(r.margin_per_month) : x.u.m(r.sales), side: k === 'reprice' ? x.w('gainMonth', { m: x.u.m(r.gain_per_month_if_same_quantity, true) }) : r.margin_per_month != null ? x.w('perMonth') : null, onclick: () => x.run('item', { item: r.name, ...(k === 'reprice' ? { price: r.price_idea } : {}) }, r.name), end: icon('chevron_right', 'go') }))); };
-    show(0); return box(x.w('menuTitle'), { x, side: h('small', null, x.w('days', { n: c.days })) }, T.length > 1 ? tabs(T.map((t) => t[2]), show) : null, list);
+    const at = Math.max(0, T.findIndex((t) => t[0] === c.open)); show(at); return box(x.w('menuTitle'), { x, side: h('small', null, x.w('days', { n: c.days })) }, T.length > 1 ? tabs(T.map((t) => t[2]), show, at) : null, list);
   },
   stock(c, x) {
     /* « il reste quoi comme poulet ? » : chaque produit, son compte et ses jours, et la commande de ce qui va manquer. */

@@ -24,14 +24,14 @@ const L = {
   dj: (u, h) => { const { n, m, p, list, d } = u; return {
     seller: (P, f, R) => `${P} اللي باع كتر ديال ${f.what} هو **${R[0].name}**: **${n(R[0].sold)}** من ${n(f.sold)}.${R.length > 1 ? ` من بعد: ${list(R.slice(1, 5).map((x) => `${x.name} (${n(x.sold)})`))}.` : ''}`,
     channel: (P, f, R) => `${P} من **${n(f.sold)} ${f.what}**: ${list(R.map((x) => `${h.chan(x.name)} ${n(x.sold)} (${p(x.share_pct)})`))}.`,
-    hour: (P, f, b, w) => `${P} ${f.what} كيمشي كتر مع **${h.hr(b.name)}**: ${n(b.sold)} من ${n(f.sold)}.${w ? ` والساعة الهانية ${h.hr(w.name)} (${n(w.sold)}).` : ''}`,
+    hour: (P, f, b, w) => `${P} ${f.what} كيمشي كتر مع **${h.hr(b.name)}**: ${n(b.sold)} من ${n(f.sold)}.${w ? ` والساعة الضعيفة ${h.hr(w.name)} (${n(w.sold)}).` : ''}`,
     weekday: (P, f, b, w) => `${P} أحسن نهار ديال ${f.what} هو **${b.name}**: ${n(b.sold)} ف المعدل.${w ? ` والنهار الضعيف هو ${w.name} (${n(w.sold)}).` : ''}`,
     best: (P, f, b, by) => `${P} بعتي **${n(f.sold)} ${f.what}** بـ **${m(f.amount)}**. ${by === 'day' ? `أحسن نهار: ${b.weekday} ${d(b.name)}` : by === 'week' ? `أحسن سيمانة: ديال ${d(b.name)}` : `أحسن شهر: ${u.month(b.name)}`}، ${n(b.sold)}.`,
     each: (R) => ` نهار بنهار: ${R.map((x) => `${x.weekday} ${n(x.sold)}`).join('، ')}.` }; },
   az: (u, h) => { const { n, m, p, list, d } = u; return {
     seller: (P, f, R) => `${P} li ba3 kter dyal ${f.what} howa **${R[0].name}**: **${n(R[0].sold)}** men ${n(f.sold)}.${R.length > 1 ? ` Men be3d: ${list(R.slice(1, 5).map((x) => `${x.name} (${n(x.sold)})`))}.` : ''}`,
     channel: (P, f, R) => `${P} men **${n(f.sold)} ${f.what}**: ${list(R.map((x) => `${h.chan(x.name)} ${n(x.sold)} (${p(x.share_pct)})`))}.`,
-    hour: (P, f, b, w) => `${P} ${f.what} kaymchi kter m3a **${h.hr(b.name)}**: ${n(b.sold)} men ${n(f.sold)}.${w ? ` Sa3a lhanya: ${h.hr(w.name)} (${n(w.sold)}).` : ''}`,
+    hour: (P, f, b, w) => `${P} ${f.what} kaymchi kter m3a **${h.hr(b.name)}**: ${n(b.sold)} men ${n(f.sold)}.${w ? ` Sa3a d3ifa: ${h.hr(w.name)} (${n(w.sold)}).` : ''}`,
     weekday: (P, f, b, w) => `${P} a7sen nhar dyal ${f.what} howa **${b.name}**: ${n(b.sold)} f lmo3eddal.${w ? ` Nhar d3if: ${w.name} (${n(w.sold)}).` : ''}`,
     best: (P, f, b, by) => `${P} b3ti **${n(f.sold)} ${f.what}** b **${m(f.amount)}**. ${by === 'day' ? `A7sen nhar: ${b.weekday} ${d(b.name)}` : by === 'week' ? `A7sen simana: dyal ${d(b.name)}` : `A7sen chher: ${u.month(b.name)}`}, ${n(b.sold)}.`,
     each: (R) => ` Nhar b nhar: ${R.map((x) => `${x.weekday} ${n(x.sold)}`).join(', ')}.` }; },

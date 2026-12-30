@@ -6,7 +6,8 @@
  * tombe, et la réponse d'ensemble reste, qui n'est jamais fausse. Un angle absent de PROOF n'est pas jugé.
  *
  * Les mots sont écrits comme norm() les laisse : sans accents, en minuscules, les trois écritures côte à côte. */
-import { norm } from './norm.mjs';
+import { ARABIC, norm } from './norm.mjs';
+import { skeleton, sounds } from './names.mjs';
 
 const PROOF = {
   sales: { refunds: /rembours|retour|echang|avoir|refund|return|rej3|rje3|ترجيع|رجع|استرجاع|مرتجع/, discounts: /remise|reduc|discount|promo|offert|rabais|cadeau|gratuit|free|tkhfid|تخفيض|خصم|فابور/, tips: /pourboire|\btips?\b|بوربوار|اكراميه|بقشيش/, season: /saison|periode|mois|annee|season|month|year|mousem|فصل|موسم|شهر|عام|سنه/, ramadan: /ramad|rmda|رمضان/, calm: /calme|creu|vide|mort|tranquil|quiet|slow|dead|calm|khaw|هاد[يء]|خاوي|فارغ/ },
@@ -25,7 +26,9 @@ export const proven = (tool, focus, said, before = null) => { const re = (PROOF[
 /* Un nom rendu par l'IA est-il dans la phrase ? Ses premières lettres suffisent : « burgers » pour « burger », « 7wayej » reste tel quel. */
 const bits = (v) => norm(v).trim().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2);
 export const EMPTYNAME = /^(?:elle|elles|il|ils|lui|leur|la|le|les|ca|cela|celui|celle|en|y|it|this|that|she|he|him|her|them|hiya|howa|houwa|hadi|hada|hadchi|هي|هو|هم|ليه|ليها|هادي|هذا|هذه|هادشي)$/;
-export const written = (value, said, kept = []) => { if (EMPTYNAME.test(norm(value).trim())) return false; const B = bits(value); if (!B.length) return true; const s = said.replace(/[^\p{L}\p{N}]+/gu, ' '); return B.some((w) => s.includes(w.slice(0, 4))) || kept.some((k) => typeof k === 'string' && norm(k) === norm(value)); };
+/* « طارق العمراني » dans la phrase, « Tarik Amrani » au carnet : le même nom dans l'autre écriture. */
+const across = (B, s) => ARABIC.test(s) !== ARABIC.test(B.join('')) && s.split(' ').some((t) => t.length > 2 && ARABIC.test(t) !== ARABIC.test(B[0]) && B.some((w) => sounds(t, w) > 0 || skeleton(w).length > 2 && skeleton(w) === skeleton(t)));
+export const written = (value, said, kept = []) => { if (EMPTYNAME.test(norm(value).trim())) return false; const B = bits(value); if (!B.length) return true; const s = said.replace(/[^\p{L}\p{N}]+/gu, ' '); return B.some((w) => s.includes(w.slice(0, 4))) || across(B, s) || kept.some((k) => typeof k === 'string' && norm(k) === norm(value)); };
 
 /* « une remise de 10 % » baisse, « augmente de 5 % » monte : le mot du patron décide du signe, jamais l'IA. */
 const LESS = /remise|reduc|rabais|promo|sold(?:e|er|es)|baiss|diminu|descend|moins cher|discount|\boff\b|lower|cheaper|reduce|drop|n9es|na9es|n9ess|tkhfid|hbet|نقص|خفض|تخفيض|هبط|صولد|خصم/, MORE = /augment|hauss|mont|plus cher|raise|increase|higher|zid|zed|tale3|tla3|زيد|زاد|رفع|ارفع|طلع/;

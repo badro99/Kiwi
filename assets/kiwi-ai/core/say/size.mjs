@@ -1,10 +1,11 @@
 /* Kiwi AI · les phrases des tailles, des couleurs et de la marge la plus faible, dans les cinq écritures. Une seule place : les ventes et le stock y passent. */
+import { noHue } from './less.mjs';
 const ar3 = (k, one, two, few, many, n) => (k === 1 ? one : k === 2 ? two : `${n(k)} ${k % 100 >= 3 && k % 100 <= 10 ? few : many}`);
 const L = {
   fr: (u) => { const { n, m, list } = u, pc = (k) => `${n(k)} pièce${k >= 2 ? 's' : ''}`, by = (r) => list(r.map((x) => `${x.name} (${n(x.sold)})`)); return {
     rank: (P, f, R) => `${P}, la taille qui part le plus est **${R[0].name}** : **${n(R[0].sold)}** sur ${pc(f.pieces)}${f.what ? ` (${f.what})` : ''}.${R.length > 1 ? ` Ensuite ${by(R.slice(1, 6))}.` : ''}`, noRank: (P, f) => `${P}, aucune taille vendue${f.what ? ` pour ${f.what}` : ''}.`,
     hue: (P, f, R) => `${P}, la couleur qui part le plus est **${R[0].name}** : **${n(R[0].sold)}** sur ${pc(f.pieces)}${f.what ? ` (${f.what})` : ''}.${R.length > 1 ? ` Ensuite ${by(R.slice(1, 6))}.` : ''}`, least: (P, f, R, Z, hue) => (Z.length ? `${P}, rien n’est parti en ${list(Z.slice(0, 6).map((k) => `**${k}**`))}${f.what ? ` (${f.what})` : ''}.${R.length ? ` Ensuite, les moins vendues : ${by(R.slice(0, 3))}.` : ''}` : `${P}, la ${hue ? 'couleur' : 'taille'} qui part le moins est **${R[0].name}** : **${n(R[0].sold)}** sur ${pc(f.pieces)}${f.what ? ` (${f.what})` : ''}.${R.length > 1 ? ` Ensuite ${by(R.slice(1, 4))}.` : ''}`), noHue: (P, f) => `${P}, aucune vente avec une couleur connue${f.what ? ` pour ${f.what}` : ''}.`, 'no-colors': () => 'Vos articles n’ont pas de couleurs dans Kiwi.',
-    thin: (P, x, l, ht) => `${P}, la marge la plus faible est celle de **${x.name}** : il vous laisse **${u.p(x.margin_pct)}** de son prix${ht ? ' hors TVA' : ''}, soit ${m(x.margin)} pour ${n(x.sold)} vendus.${l ? ` Ensuite ${l}.` : ''}`,
+    thin: (P, x, l, ht) => `${P}, la marge la plus faible : **${x.name}**, avec **${u.p(x.margin_pct)}** du prix${ht ? ' hors TVA' : ''}, soit ${m(x.margin)} pour ${n(x.sold)} vendus.${l ? ` Ensuite ${l}.` : ''}`,
     none: (P, f) => `${P}, aucune vente en **${f.size}**${f.what ? ` pour ${f.what}` : ''}.`, sold: (P, f) => `${P}, vous avez vendu **${f.what ? `${n(f.sold)} ${f.what}` : pc(f.sold)}** en **${f.size}** pour **${m(f.amount)}**.`,
     left: (f) => `Il vous reste **${n(f.left_in_this_size)} ${f.item}** en **${f.size}**.${f.stock > f.left_in_this_size ? ` Toutes tailles confondues : ${pc(f.stock)}.` : ''}`, gone: (f, o) => `**${f.item}** en **${f.size}** : il n’en reste plus.${o ? ` Il reste ${o}.` : ' Les autres tailles sont vides aussi.'}`,
     all: (f, a, z) => `${f.pieces ? `En **${f.size}**, il vous reste **${pc(f.pieces)}** : ${a}.` : `Il ne vous reste rien en **${f.size}**.`}${z ? ` Plus rien en ${f.size} pour ${z}.` : ''}`,
@@ -46,12 +47,16 @@ export function sizeWords(u, lang) {
   const S = L[lang](u), { n, list } = u;
   return {
     /* P : la période déjà dite. vs : la comparaison, dite par le fichier de la langue. */
-    sales(f, P, vs) { if (f.split === 'size' || f.split === 'color') { const R = f.rows || [], hue = f.split === 'color', Z0 = f.nothing_sold_in || []; if (f.sorted_by === 'smallest sales' && (R.length || Z0.length)) return S.least(P, f, R, Z0, hue); return R.length ? S[hue ? 'hue' : 'rank'](P, f, R) : S[hue ? 'noHue' : 'noRank'](P, f); } if (!f.sold) return S.none(P, f); const b = f.before; return S.sold(P, f) + (b && (b.amount || b.sold) ? vs(b.change_pct) : ''); },
+    sales(f, P, vs) { if (f.split === 'size' || f.split === 'color') { const R = f.rows || [], hue = f.split === 'color', Z0 = f.nothing_sold_in || []; if (hue && R.length === 1 && !Z0.length && f.sorted_by === 'smallest sales') {
+        const x = '**' + R[0].name + '** (' + n(R[0].sold) + ')' + (f.what ? ' · ' + f.what : '');
+        return { fr: P + ', une seule couleur vendue enregistrée, ' + x + '.', en: P + ', only one colour recorded in sales, ' + x + '.', ar: P + '، سُجّل لون واحد فقط في المبيعات، ' + x + '.', dj: P + '، تسجل غير لون واحد فالبيع، ' + x + '.', az: P + ', tsjjel ghir loun wa7ed f lbi3, ' + x + '.' }[lang];
+      }
+      if (f.sorted_by === 'smallest sales' && (R.length || Z0.length)) return S.least(P, f, R, Z0, hue); return R.length ? S[hue ? 'hue' : 'rank'](P, f, R) : S[hue ? 'noHue' : 'noRank'](P, f); } if (!f.sold) return S.none(P, f); const b = f.before; return S.sold(P, f) + (b && (b.amount || b.sold) ? vs(b.change_pct) : ''); },
     thin(f, P) { const R = f.rows || []; return S.thin(P, R[0], list(R.slice(1, 5).map((x) => `${x.name} (${u.p(x.margin_pct)})`)), /without VAT/.test(f.margin_rate_is || '')); },
     stock(f) {
       if (!f.item) { const z = f.empty_in_this_size || []; return S.all(f, list((f.items_left || []).slice(0, 6).map((x) => `${x.item} (${n(x.in_stock)})`)), list(z.slice(0, 5))); }
       if (f.left_in_this_size > 0) return S.left(f); const o = Object.entries(f.sizes || {}).filter(([, v]) => v > 0).slice(0, 6).map(([k, v]) => `${k} (${n(v)})`); return S.gone(f, o.length ? list(o) : '');
     },
-    ask: { 'size-unknown': S['size-unknown'], 'no-sizes': S['no-sizes'], 'no-colors': S['no-colors'] },
+    ask: { 'size-unknown': S['size-unknown'], 'no-sizes': S['no-sizes'], 'no-colors': S['no-colors'], 'no-such-color': noHue(lang) },
   };
 }

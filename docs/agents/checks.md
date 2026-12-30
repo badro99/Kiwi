@@ -229,6 +229,17 @@ GitHub (22 and 23 Dec 2026) unless it is declared as pending in
 `docs/ops/SCHEMA-FALLBACKS.md` and `tools/schema-fallback-baseline.json`; the
 pre-commit hook now refuses it.
 
+**A screen behind a code?** Open the test copy: `npm run shop` (or
+`npm run shop -- --type boutique`, `--plan basic`). It runs the real server and
+screens on this Mac with an invented shop, on `localhost` only. Sign in and type
+the codes by hand, as a merchant would: the e-mail, password and codes are in the
+`.kiwi/test-shop-<port>.json` it names, made up at each launch, erased when it
+stops (Ctrl-C, or by itself after 4 hours). Read them there; never put them in a
+reply or a commit. From the dashboard, « Caisse connectée » opens the till, the
+kitchen screen and the server app. It starts with no sales. Each launch has a new
+port, so there is no old service worker or paired till to clear. Real shops are
+still off limits: there, their own people type their codes.
+
 **Verifying locally?** Unregister the service worker *and* `caches.delete()` every
 key first, or you'll test a stale shell. Confirm what actually loaded with
 `performance.getEntriesByType('resource')` rather than trusting a reload.

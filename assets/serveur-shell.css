@@ -266,6 +266,8 @@
     @supports (height: 100dvh) {
       :root { --app-height: 100dvh; }
     }
+    /* Android: Chrome can keep the taller dvh while its address bar shows (caisse-shell.css, 29 Dec 2026). */
+    @supports (height: 100svh) and (not (-webkit-touch-callout: none)) { :root { --app-height: 100svh; } }
 
     /* ── LA NUIT ──────────────────────────────────────────────────────────────
        Pas un négatif du jour : une salle éclairée à la bougie. Le noir est

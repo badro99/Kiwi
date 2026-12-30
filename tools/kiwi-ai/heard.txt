@@ -971,7 +971,7 @@ nour|item|wach le prix dyal robe sofia mzyan
 nour|item|هاد الساك كاباس مابغاش يتباع
 nour|item|dir discount l les abaya nour
 nour|item|apply a flash sale on blazer ivoire
-nour|item|kifach nbedel taman dyal sac cabas
+nour|how_to|kifach nbedel taman dyal sac cabas
 nour|item|combien la chemise rita me rapporte net
 nour|item|chhal rbeht f l'robe lina
 nour|item|شحال ربحت ف هاد لبلوزة
@@ -1451,3 +1451,72 @@ atlas|cash_ahead|عندي 12000 درهم واش نقدر نخلص كلشي
 atlas|cash_ahead|3endi 20000 wach n9der nkhelles kolchi
 nour|cash_ahead|can I pay everyone with 9000?
 nour|cash_ahead|j'ai 9000 dh, ça suffit pour payer mes factures ?
+atlas|expenses|dépenses sans oublier le loyer
+atlas|profit|combien me payer sans vider ma caisse?
+atlas|customers|combien me doit Mounir ?
+atlas|customers|combien me doivent les clients
+atlas|customers|total dyal lcredit 3nd lklian
+atlas|sales|la boisson la moins rentable
+atlas|sales|اضعف مشروب مبيعا هذا الشهر
+atlas|sales|qui vend le plus de desserts
+atlas|sales|les desserts qui partent le mieux
+atlas|sales|ventes de desserts ce mois
+atlas|stock|il reste des gobelets en noir en stock
+nour|stock|il reste des gobelets en stock
+nour|stock|il reste quoi en stock
+atlas|expenses|biggest expences this month
+atlas|sales|shnu li kaytba3 bzzaf had shhar
+atlas|stock|l7am mafroum ch7al b9a
+atlas|stock|how many eggs left
+atlas|sales|what did I sell the most yesterday
+atlas|taxes|la tva d'une facture de plus de 1000
+atlas|taxes|une facture de 1000 combien de tva
+atlas|cash_ahead|شحال خاصني نخلص فالفواتير اللي فوق 1000
+atlas|sales|machi lyoum, lbare7 ch7al b3na
+atlas|sales|not today, yesterday how much did we sell
+atlas|expenses|pas ce mois, le mois dernier : mes dépenses
+atlas|sales|ماشي اليوم، البارح شحال بعنا
+atlas|shop_info|on est ouvert aujourd'hui
+atlas|customers|les 3 meilleurs clients
+atlas|sales|top 3 plats hier
+atlas|stock|chno li ghadi ysali f stock
+atlas|expenses|combien coûte le loyer
+nour|sales|c'est quel article qui se vend le plus
+nour|customers|الكليان لي ما بقاوش كيجيو
+atlas|sales|ch7al mn ptit dej tba3
+atlas|change|جهز تعديل سعر سلطة سيزر الى 55
+atlas|expenses|cest quoi mes depenses de mai
+atlas|sales|jai vendu combien de cafes lannee derniere
+atlas|team|combien dheures a fait youssef amrani cette sem
+atlas|goal|cest combien lobjectif
+atlas|shop_info|jusqua quelle heure on est ouvert
+atlas|sales|mais cest quoi le total dhier
+atlas|stock|whats left in stock
+atlas|customers|who hasnt come back
+atlas|sales|combien par carte aujourd'hui
+atlas|sales|ch7al b la carte lyoum
+atlas|sales|combien on a fait ce matin
+atlas|sales|combien on a fait depuis ce matin
+nour|sales|كم بلغت المبيعات من بداية الصباح وحتى الان وهل الدفع اكثر نقدا ام بطاقة
+atlas|sales|total tips collected this week
+atlas|sales|sba7 ch7al b3na
+atlas|sales|mn sba7 l 12 ch7al b3na
+atlas|sales|combien par carte
+atlas|shop_info|combien d'articles sur la carte
+atlas|shop_info|combien de plats dans la carte
+atlas|sales|combien en especes
+atlas|sales|payes par carte ou en especes le plus
+nour|message|prepare un whatsapp gentil a houda tazzi pour lui rappeler ce quelle doit
+atlas|message|اكتب رسالة مهذبة للزبونة سميره الشريبي تذكرها فيها بالمبلغ المتبقي عليها
+nour|message|كتب ليا واحد الميساج خفيف ل سفيان الحلو باش نذكرو بالباقي لي عليه
+atlas|message|kteb msg l hamza chraibi tfkro b lkridi li 3lih
+atlas|change|rappelle moi d'appeler mehdi alaoui
+atlas|message|ecris a leila benjelloun que sa commande est prete
+atlas|customers|combien nous doit mehdi alaoui
+atlas|owed|chno lfacturat li mazal ma tkhalsouch 3nd froid service
+atlas|owed|factures pas encore payees a volailles chaouia
+atlas|owed|اعرض لي كل فواتير مجزرة الامل غير المدفوعة
+atlas|expenses|factures de volailles chaouia ce mois
+atlas|owed|شنو هي الفواتير لي مازال ما تخلصو
+atlas|customers|lkliyan li mazal ma khelsouch
+atlas|owed|chno lfacturat li mazal ma tkhalsouch

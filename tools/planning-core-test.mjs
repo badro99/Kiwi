@@ -169,4 +169,9 @@ assert.equal(P.openingIssue(days[0],{start:'09:00',end:'17:00'},[{from:'09:00',t
 
 for (const day of ["2026-02-31", "2026-13-01", "2026-04-31"]) assert.equal(P.createOpenShift(P.blank(), { day, start: "09:00", end: "17:00" }, "2026-01-01T00:00:00Z").error, "open-shift-invalid", day + " is not a calendar day");
 assert.equal(P.createOpenShift(P.blank(), { day: "2028-02-29", start: "09:00", end: "17:00" }, "2026-01-01T00:00:00Z").ok, true, "a real leap day stays valid");
-console.log("planning-core-test: 69 controls passed");
+/* « 24:00 » est une vraie fermeture (hours.js) : ouvert jusqu'à minuit, ou 24 h/24, n'est pas fermé. */
+const late=[{from:'18:00',to:'24:00'}], always=[{from:'00:00',to:'24:00'}];
+assert.equal(P.openingIssue(days[0],{start:'18:00',end:'23:30'},late),null,'a shift inside hours that end at midnight raises nothing');
+assert.equal(P.openingIssue(days[0],{start:'22:00',end:'06:00'},always),null,'a night shift in a shop open 24 h raises nothing');
+assert.equal(P.openingSlots(late,2).slots.length,2,'hours that end at midnight can be split into shifts');
+console.log("planning-core-test: 72 controls passed");

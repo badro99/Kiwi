@@ -1,0 +1,36 @@
+/* Kiwi AI · l'écriture des nombres, de l'argent, des dates et des listes, dans les cinq écritures.
+ * À part de say.mjs, qui importe les phrases : une phrase peut ainsi écrire un montant sans l'importer en retour. */
+import { nameOf } from '../names.mjs';
+import { monthName, dow, span, DAYS } from '../period.mjs';
+
+const NB = '\u202f';
+const CUR = { fr: 'MAD', en: 'MAD', ar: 'درهم', dj: 'درهم', az: 'dh' };
+/* 1 188 MAD · 99,72 MAD · −4 643 MAD. Les centimes ne comptent que sous cent ; e() les garde pour les impôts. */
+const UNIT = Object.fromEntries(Object.entries({
+  pièce: [['piece', 'pieces'], ['قطعة', 'قطعة'], ['حبة', 'حبة'], ['7ebba', '7ebba']], botte: [['bunch', 'bunches'], ['حزمة', 'حزمة'], ['ربطة', 'ربطة'], ['rebta', 'rebta']], boîte: [['box', 'boxes'], ['علبة', 'علبة'], ['باكية', 'باكية'], ['bakiya', 'bakiya']],
+  bouteille: [['bottle', 'bottles'], ['قنينة', 'قنينة'], ['قرعة', 'قرعة'], ['9er3a', '9er3a']], sachet: [['bag', 'bags'], ['كيس', 'كيس'], ['ميكة', 'ميكة'], ['sachet', 'sachets']],
+}).map(([k, [en, ar, dj, az]]) => [k, { en, ar, dj, az }]));
+export function writer(lang = 'fr') {
+  const en = lang === 'en', dec = en ? '.' : ',', sep = en ? ',' : NB, tight = lang === 'fr' || lang === 'az' ? '\u00a0' : '';
+  const n = (v, digits) => { const x = Number(v) || 0, k = digits != null ? digits : Math.abs(x) >= 100 || Number.isInteger(x) ? 0 : 2, [i, f] = Math.abs(x).toFixed(k).split('.'), z = f && digits == null && /^0+$/.test(f) ? '' : f; return (x < 0 && Number(Math.abs(x).toFixed(k)) ? '\u2212' : '') + i.replace(/\B(?=(\d{3})+$)/g, sep) + (z ? dec + (digits == null && z.length === 2 && z[1] === '0' && k === 2 && Math.abs(x) < 20 ? z[0] : z) : ''); };
+  const e = (v) => n(v, Math.abs(Number(v) || 0) >= 1000 || Number.isInteger(Math.round((Number(v) || 0) * 100) / 100) ? 0 : 2) + '\u00a0' + CUR[lang];
+  /* 7,20 MAD, jamais 7,2 : un prix se lit avec ses deux chiffres, ou sans centimes. */
+  const cash = (v) => { const x = Number(v) || 0; return n(x, Math.abs(x) >= 100 || Number.isInteger(Math.round(x * 100) / 100) ? 0 : 2); };
+  const m = (v, sign) => (sign && Number(v) > 0 ? '+' : '') + cash(v) + '\u00a0' + CUR[lang], p = (v) => n(Math.round((Number(v) || 0) * 10) / 10, Math.abs(Number(v)) >= 1000 || Number.isInteger(Math.round((Number(v) || 0) * 10) / 10) ? 0 : 1) + tight + '%';
+  /* Ce qui va s'écrire ou s'envoyer garde ses centimes : on n'approuve pas « 1 201 MAD » pour en payer 1 200,50. */
+  const nx = (v) => { const r = Math.round((Number(v) || 0) * 100) / 100; return n(r, Number.isInteger(r) ? 0 : 2); }, mx = (v) => nx(v) + '\u00a0' + CUR[lang];
+  const L = lang === 'dj' ? 'ar' : lang === 'az' ? 'fr' : lang;
+  const d = (iso) => { const [y, mo, da] = String(iso || '').split('-').map(Number); if (!da) return String(iso || ''); const name = monthName(`${y}-${String(mo).padStart(2, '0')}`, L).replace(/\s*\d{4}\s*$/, ''); return en ? `${da} ${name}` : `${da === 1 && L === 'fr' ? '1er' : da} ${name}`; };
+  const AND = { fr: ' et ', en: ' and ', ar: ' و', dj: ' و', az: ' w ' }[lang], OR = { fr: ' ou ', en: ' or ', ar: ' أو ', dj: ' ولا ', az: ' wla ' }[lang];
+  const list = (a, or) => { const l = (a || []).filter(Boolean); return l.length < 2 ? l[0] || '' : l.slice(0, -1).join(lang === 'ar' || lang === 'dj' ? '، ' : ', ') + (or ? OR : AND) + l[l.length - 1]; };
+  /* « 12.5 kg » écrit comme les autres nombres ; le jour de la semaine d'une date. */
+  /* l'unité du stock, notée en français, dans la langue de la réponse : « 140 pieces », « 28 حزمة ». */
+  const qty = (t) => { const [v, ...r] = String(t == null ? '' : t).split(' '); return Number.isFinite(Number(v)) ? [n(Number(v), Number.isInteger(Number(v)) ? 0 : 1), ...r.map((w) => (UNIT[w.toLowerCase()] && lang !== 'fr' ? UNIT[w.toLowerCase()][lang][Number(v) === 1 ? 0 : 1] : lang === 'fr' && Number(v) > 1 && /^[a-zà-ÿ]{4,}$/.test(w) && !/[sxz]$/.test(w) ? w + 's' : w))].join(' ') : String(t); }, gap = (a, b) => span(a, b) - 1, wd = (iso) => DAYS[L][dow(iso)], sunday = (iso) => dow(iso) === 0;
+  /* Une date avec son année ; une liste coupée qui finit par « 7 autres ». */
+  const dy = (iso) => `${d(iso)} ${String(iso || '').slice(0, 4)}`, some = (a, k, rest, more = 0) => list(a.length + more > k + 1 ? [...a.slice(0, k), rest(a.length + more - Math.min(k, a.length))] : a);
+  /* « +5 % », « −2 MAD » : un écart, son signe et son unité dans la langue. */
+  const chg = (t) => { const v = parseFloat(t) || 0, x = /%/.test(t) ? p(Math.abs(v)) : m(Math.abs(v)); return (v < 0 ? '\u2212' : '+') + x; };
+  return { lang, chg, qty, wd, gap, sunday, dy, some, m, mx, nx, e, n, p, d, list, cap: (s) => String(s || '').replace(/^(\**)(\p{L})/u, (_, a, b) => a + b.toUpperCase()), month: (x) => monthName(x, L), name: (g, k) => nameOf(g, k, lang), chan: (k) => { const t = nameOf('chan', k, lang); return (lang === 'fr' || lang === 'en') && COMMON.test(k) ? t.toLowerCase() : t; } };
+}
+/* Un canal est un nom commun, sauf « Glovo ». */
+const COMMON = /^(?:dine-in|dine_in|surplace|takeaway|emporter|delivery|online|storefront|walkin|counter|terrace|historique)$/;

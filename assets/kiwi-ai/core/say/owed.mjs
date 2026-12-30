@@ -38,6 +38,7 @@ const fr = (u) => {
         const G = f.given_not_debited_yet, R = f.received_to_cash, B = f.came_back_unpaid, out = [], g = G && G.list[0], r = R && R.list[0];
         if (g) out.push(`${G.count > 1 ? `**${n(G.count)} chèques** donnés ne sont pas encore débités, pour **${m(G.total)}**. Le prochain` : 'Un chèque donné n’est pas encore débité'} : ${cheque(g)}${g.date_passed ? ', il peut passer à tout moment' : `, le **${d(g.date)}**`}.`);
         if (r) out.push(`À encaisser : **${m(R.total)}**${R.count > 1 ? `, ${n(R.count)} chèques` : r.name ? `, de ${r.name}` : ''}${r.at_the_bank ? ', déjà déposé à la banque' : r.date_passed ? ', à déposer dès maintenant' : `, à partir du ${d(r.date)}`}.`);
+        if (!g && !r && B && f.until) out.push(`Aucun chèque ${G && !R ? 'donné' : R && !G ? 'reçu' : ''} en attente d’ici au ${d(f.until)}.`.replace('  ', ' '));
         if (B) out.push(`Attention : ${B.count > 1 ? `**${n(B.count)} chèques** sont revenus impayés, pour **${m(B.total)}**` : `un chèque de **${m(B.total)}** est revenu impayé`}${B.list[0].name ? ` (${list(B.list.slice(0, 3).map((x) => x.name))})` : ''}.`);
         return out.join(' ') || `Aucun chèque ${G && !R ? 'donné' : R && !G ? 'reçu' : ''} en attente${f.until ? ` d’ici au ${d(f.until)}` : ''}.`;
       },
@@ -88,6 +89,7 @@ const en = (u) => {
         const G = f.given_not_debited_yet, R = f.received_to_cash, B = f.came_back_unpaid, out = [], g = G && G.list[0], r = R && R.list[0];
         if (g) out.push(`${G.count > 1 ? `**${n(G.count)} cheques** you gave have not been debited yet, **${m(G.total)}** in all. The next one` : 'One cheque you gave has not been debited yet'}: ${m(g.amount)}${g.name ? ` to ${g.name}` : ''}${g.date_passed ? ', it can clear any day' : `, on **${d(g.date)}**`}.`);
         if (r) out.push(`To cash: **${m(R.total)}**${R.count > 1 ? `, ${n(R.count)} cheques` : r.name ? `, from ${r.name}` : ''}${r.at_the_bank ? ', already at the bank' : r.date_passed ? ', you can deposit it now' : `, from ${d(r.date)}`}.`);
+        if (!g && !r && B && f.until) out.push(`No cheque ${G && !R ? 'given' : R && !G ? 'received' : ''} is pending by ${d(f.until)}.`.replace('  ', ' '));
         if (B) out.push(`Careful: ${B.count > 1 ? `**${n(B.count)} cheques** came back unpaid, **${m(B.total)}** in all` : `a cheque of **${m(B.total)}** came back unpaid`}${B.list[0].name ? ` (${list(B.list.slice(0, 3).map((x) => x.name))})` : ''}.`);
         return out.join(' ') || `No cheque ${G && !R ? 'given' : R && !G ? 'received' : ''} is pending${f.until ? ` by ${d(f.until)}` : ''}.`;
       },
@@ -138,6 +140,7 @@ const ar = (u) => {
         const G = f.given_not_debited_yet, R = f.received_to_cash, B = f.came_back_unpaid, out = [], g = G && G.list[0], r = R && R.list[0], C = (k) => s(k, 'شيك واحد', 'شيكان', 'شيكات', 'شيكا');
         if (g) out.push(`${G.count > 1 ? `**${C(G.count)}** ${G.count === 2 ? 'سلمتهما ولم يخصما' : 'سلمتها ولم تخصم'} بعد، بمجموع **${m(G.total)}**. ${G.count === 2 ? 'أقربهما' : 'أقربها'}` : 'شيك واحد سلمته ولم يخصم بعد'}: ${m(g.amount)}${g.name ? ` لـ ${g.name}` : ''}${g.date_passed ? '، وقد يخصم في أي وقت' : `، يوم **${d(g.date)}**`}.`);
         if (r) out.push(`للاستخلاص: **${m(R.total)}**${R.count > 1 ? `، ${C(R.count)}` : r.name ? `، من ${r.name}` : ''}${r.at_the_bank ? '، وهو الآن في البنك' : r.date_passed ? '، يمكنك إيداعه الآن' : `، ابتداء من ${d(r.date)}`}.`);
+        if (!g && !r && B && f.until) out.push(`لا يوجد أي شيك ${G && !R ? 'سلمته' : R && !G ? 'استلمته' : ''} في الانتظار إلى غاية ${d(f.until)}.`.replace('  ', ' '));
         if (B) out.push(`انتبه: ${B.count > 1 ? `**${C(B.count)}** ${B.count === 2 ? 'رجعا' : 'رجعت'} دون أداء، بمجموع **${m(B.total)}**` : `شيك بمبلغ **${m(B.total)}** رجع دون أداء`}${B.list[0].name ? ` (${list(B.list.slice(0, 3).map((x) => x.name))})` : ''}.`);
         return out.join(' ') || `لا يوجد أي شيك ${G && !R ? 'سلمته' : R && !G ? 'استلمته' : ''} في الانتظار${f.until ? ` إلى غاية ${d(f.until)}` : ''}.`;
       },
@@ -189,6 +192,7 @@ const darija = (az) => (u) => {
         const G = f.given_not_debited_yet, R = f.received_to_cash, B = f.came_back_unpaid, out = [], g = G && G.list[0], r = R && R.list[0], C = (k) => few(k, t('شيك واحد', 'chèque wa7ed'), t('جوج شيكات', 'jouj chèques'), t('د الشيكات', 'd les chèques'), t('شيك', 'chèque'));
         if (g) out.push(`${G.count > 1 ? `**${C(G.count)}** ${t('عطيتيهم وباقي ما دازو', '3titihom w ba9i ma dazou')}, **${m(G.total)}** ${t('ف المجموع. اللول', 'f lmejmou3. Lewel')}` : t('شيك واحد عطيتيه وباقي ما داز', 'Chèque wa7ed 3titih w ba9i ma daz')}: ${m(g.amount)}${g.name ? ` ${t('لـ', 'l')} ${g.name}` : ''}${g.date_passed ? t('، يقدر يدوز ف أي وقت', ', y9der ydouz f ay we9t') : `, ${t('نهار', 'nhar')} **${d(g.date)}**`}.`);
         if (r) out.push(`${t('خاصهم يتصرفو', 'Khasshom ytserfou')}: **${m(R.total)}**${R.count > 1 ? `, ${C(R.count)}` : r.name ? `, ${t('من عند', 'men 3end')} ${r.name}` : ''}${r.at_the_bank ? t('، راه ف البنكة', ', rah f lbanka') : r.date_passed ? t('، تقدر تحطو دابا', ', t9der t7ettou daba') : `, ${t('من', 'men')} ${d(r.date)}`}.`);
+        if (!g && !r && B && f.until) out.push(`${t('ما كاين حتى شيك كيتسنى', 'Ma kayn 7ta chèque kaytsenna')} ${t('حتى لـ', '7ta l')} ${d(f.until)}.`);
         if (B) out.push(`${t('رد البال', 'Red lbal')}: ${B.count > 1 ? `**${C(B.count)}** ${t('رجعو بلا خلاص', 'rej3ou bla khlas')}, **${m(B.total)}**` : `${t('شيك ديال', 'chèque dyal')} **${m(B.total)}** ${t('رجع بلا خلاص', 'rje3 bla khlas')}`}${B.list[0].name ? ` (${list(B.list.slice(0, 3).map((x) => x.name))})` : ''}.`);
         return out.map(cap).join(' ') || `${t('ما كاين حتى شيك كيتسنى', 'Ma kayn 7ta chèque kaytsenna')}${f.until ? ` ${t('حتى لـ', '7ta l')} ${d(f.until)}` : ''}.`;
       },

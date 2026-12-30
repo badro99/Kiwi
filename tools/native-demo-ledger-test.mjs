@@ -81,7 +81,7 @@ try {
   await page.click('[data-kiwi-skip]'); await sleep(2200);
   for (const range of ['aujourdhui','hier','septJours','trenteJours']) {
     await page.click('.dr-pill[data-range="'+range+'"]'); await sleep(1200);
-    const values = await page.evaluate(range=>{
+    const read = () => page.evaluate(range=>{
       const dr=KiwiDayReport, clock=KiwiDemoClock;
       const rows=range==='aujourdhui'?clock.getDaySales():range==='hier'?clock.getDaySales(dr.shiftDay(dr.today(),-1)):clock.getSales(range==='septJours'?7:30);
       const amount=Math.round(rows.reduce((s,r)=>s+Math.round(r.amount*100),0)/100);
@@ -99,6 +99,8 @@ try {
       return {amount,shown,collected,ratio,expectedRatio:`${share}/${100-share}%`,labels,
         unit:document.querySelector('[data-mix-center-amt]').parentElement.querySelector('.slash').textContent};
     },range);
+    // Le chiffre défile jusqu'à sa valeur : une machine chargée le finit après la seconde d'attente.
+    let values = await read(); for (let i=0; i<20 && Math.round(Number(values.shown))!==values.amount; i++) { await sleep(300); values = await read(); }
     check(Math.round(Number(values.shown))===values.amount, 'visible home '+range+' total matches ledger');
     check(Math.round(values.collected)===values.amount && values.unit==='MAD collected',range+': collected center and label match ledger');
     check(values.ratio===values.expectedRatio,range+': card/cash ratio uses ledger, excluding wallet from denominator');

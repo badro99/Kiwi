@@ -553,7 +553,7 @@
       return d;
     });
   }
-  const COMBO_KEYS = ['comboBadge', 'comboDays', 'comboStart', 'comboEnd', 'comboFrom', 'comboTo'];
+  const COMBO_KEYS = ['comboPeople', 'comboBadge', 'comboDays', 'comboStart', 'comboEnd', 'comboFrom', 'comboTo'];
   function saveCombo(data) {
     let savedId = '';
     store.update((d) => {

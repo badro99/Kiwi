@@ -36,7 +36,9 @@ export function glide(lens, a, b, down) {
 /* Des onglets : la lentille glisse d'un choix à l'autre. */
 export function tabs(names, onpick, start = 0) {
   const lens = h('i', { class: 'lens' }), el = h('div', { class: 'seg', role: 'tablist' }, lens), B = names.map((n, i) => h('button', { type: 'button', role: 'tab', onclick: () => pick(i) }, n)); el.append(...B); let cur = -1;
-  const spot = (b) => b && b.offsetWidth ? [b.offsetLeft, b.offsetWidth] : null, place = (from) => { const b = spot(B[cur]); if (b) glide(lens, spot(B[from]), b); };
+  const spot = (b) => b && b.offsetWidth ? [b.offsetLeft, b.offsetWidth] : null, place = (from) => { const b = spot(B[cur]); if (b) { glide(lens, spot(B[from]), b); bring(b, from); } };
+  /* Sur un petit téléphone la rangée dépasse : l'onglet choisi vient en entier, avec un bout du voisin. */
+  const bring = ([at, w], from) => { const l = el.scrollLeft, to = at - 16 < l ? at - 16 : at + w + 16 > l + el.clientWidth ? at + w + 16 - el.clientWidth : l; if (to !== l && el.scrollWidth > el.clientWidth) el.scrollTo({ left: to, behavior: from < 0 || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); };
   function pick(i, quiet) { if (i === cur) return; const from = cur; cur = i; B.forEach((b, j) => b.setAttribute('aria-selected', j === i ? 'true' : 'false')); place(from); if (!quiet) onpick(i); }
   /* Les lettres arabes arrivent après la première mesure : chaque bouton est suivi, pas seulement la rangée. */
   pick(start, true); if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => place(-1)); ro.observe(el); B.forEach((b) => ro.observe(b)); } el.pick = pick; return el;

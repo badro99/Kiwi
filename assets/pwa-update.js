@@ -241,3 +241,70 @@
   window.KiwiPWAUpdate = { watch: watch, show: show, check: check, POLL_MS: POLL_MS,
     readySince: function () { return shown ? shownAt : 0; } };
 })();
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * A stray tap never throws work away (till and waiter app)
+ *
+ * Browse, 29 Dec 2026: « tu touches par erreur un bout de l'écran, la fenêtre
+ * se ferme et tu dois tout reprendre à zéro ». Every window of the till and of
+ * the waiter app closes on a tap beside it. That stays true for a window
+ * nobody has touched; once something was typed in it (or chosen, for the
+ * windows in CHOICES), the tap beside it does nothing and its own button
+ * closes it. The closing report never closes that way.
+ *
+ * One listener in the capture phase, ahead of each window's own: no window
+ * has to know about it. The kit's sheets (assets/kit/overlays.js) live in
+ * their shadow root and carry their own rule. The dashboard loads this file
+ * too and keeps its own windows as they are.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  var VEIL = '.modal-veil,.cloture-veil,.drawer-veil,.cf-veil,.vc-veil,.ozs-veil,.bq-tr-veil,.blp-veil,.kc-credit-veil';
+  var ALWAYS = '#cloture-modal,#bq-cloture,#mz-cloture';
+  /* Windows built up tap by tap: a choice is work, like a typed word. */
+  var CHOICES = '.opt-veil,#opt-modal,#formula-modal,#split-modal,#refund-modal,#handover-modal,#void-reason-modal';
+  var WAY_OUT = /cancel|close|annul|ferm|retour|continue|إلغاء|إغلاق/i;
+  var worked = new WeakMap();   /* window → the observer that forgets it once closed */
+
+  function here() { return !!document.getElementById('cash-modal'); }   /* the till and the waiter app */
+  function shown(v) {
+    return v.isConnected && !v.hidden && getComputedStyle(v).display !== 'none' &&
+      (!v.__byClass || v.classList.contains('is-open'));
+  }
+  function mark(v) {
+    if (worked.has(v)) return;
+    v.__byClass = v.classList.contains('is-open');
+    var o = new MutationObserver(function () { if (!shown(v)) { o.disconnect(); worked.delete(v); } });
+    o.observe(v, { attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
+    worked.set(v, o);
+  }
+  /* A window without a visible way out keeps closing on the tap: nobody is trapped. */
+  function hasWayOut(v) {
+    return Array.prototype.some.call(v.querySelectorAll('button,a,[role="button"]'), function (b) {
+      if (!b.getClientRects().length) return false;
+      var said = b.id + ' ' + b.className + ' ' + b.textContent + ' ' + (b.getAttribute('aria-label') || '');
+      for (var i = 0; i < b.attributes.length; i++) if (b.attributes[i].name.indexOf('data-') === 0) said += ' ' + b.attributes[i].name + ' ' + b.attributes[i].value;
+      return WAY_OUT.test(said);
+    });
+  }
+  function typed(e) {
+    var f = e.target;
+    if (!e.isTrusted || !here() || !f.closest || !f.matches('input:not([type="search"]),textarea,select')) return;
+    var v = f.closest(VEIL);
+    if (v) mark(v);
+  }
+  document.addEventListener('input', typed, true);
+  document.addEventListener('change', typed, true);
+  document.addEventListener('click', function (e) {
+    var el = e.target;
+    if (!el || !el.matches || !here()) return;
+    if (!el.matches(VEIL)) {
+      var v = el.closest(CHOICES);
+      if (v && e.isTrusted && el.closest('button,label,[role="button"],[role="radio"],[role="checkbox"]')) mark(v);
+      return;
+    }
+    if (!(worked.has(el) || el.matches(ALWAYS)) || !hasWayOut(el)) return;
+    e.stopPropagation();
+    e.preventDefault();
+  }, true);
+})();

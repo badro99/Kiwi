@@ -4,6 +4,7 @@
  * { before } quand la phrase habituelle doit suivre. Les calculs sont en haut, une seule fois ; en bas, seulement des mots. */
 import { going, hoursOf, hoursName, within } from '../clock.mjs';
 import { kept, weekdayOf } from '../lead/figures.mjs';
+const on = (name) => (/^(?:between|after|before) /.test(name) ? name : `for ${name}`);
 
 const sum = (l, k) => l.reduce((t, x) => t + (x[k] || 0), 0), big = (k) => (a, b) => b[k] - a[k];
 /* « le midi ou le soir ? » : les heures de chaque moment ; la journée tourne à 5 h, comme les ventes. */
@@ -38,6 +39,16 @@ const build = (u, by, W, noDay = (g) => (g && g.month ? { before: W.noDay(u.cap(
   },
   profit: {
     draw: (f) => { const k = kept(f), all = f.result_before_income_tax; return k.amount > 0 && all > 0 ? W.draw(W.when(f.period), all, k.apart ? k.amount : null, once(f)) : k.amount > 0 ? W.apart(W.when(f.period), k.amount, once(f)) : W.nothing(W.when(f.period), all); },
+    fixed_share: (f) => {
+      const { L, total } = steady(f), sales = f.sales_with_vat; if (!total || !(sales > 0)) return '';
+      const T = '**' + u.m(total) + '**', Q = '**' + u.p(100 * total / sales) + '**', V = u.m(sales), P = u.cap(f.period), y = f.in_progress;
+      return { fr: `${P}${y ? ', à ce jour' : ''} : vos charges fixes font ${T}, soit ${Q} de vos ventes (${V}).`, en: `${P}${y ? ' so far' : ''}: your fixed costs come to ${T}, that is ${Q} of your sales (${V}).`, ar: `${P}${y ? ' إلى الآن' : ''}: مصاريفك الثابتة ${T}، أي ${Q} من مبيعاتك (${V}).`, dj: `${P}${y ? ' لحد دابا' : ''}: المصاريف القارة ديالك ${T}، يعني ${Q} من البيع ديالك (${V}).`, az: `${P}${y ? ' 7tal daba' : ''}: les charges fixes dyalek ${T}, ya3ni ${Q} mn lbi3 dyalek (${V}).` }[u.lang] + '\n' + u.list(L.map((x) => u.name('cat', x.name) + ' ' + u.m(x.amount)));
+    },
+    fixed_month: (f) => {
+      const { L, total } = steady(f), A = '**' + u.m(total) + '**', B = u.list(L.map((x) => u.name('cat', x.name) + ' ' + u.m(x.amount)));
+      const t = { fr: ['Charges fixes', 'à ce jour'], en: ['Fixed costs', 'so far'], ar: ['المصاريف الثابتة', 'حتى الآن'], dj: ['المصاريف القارة', 'حتى لدابا'], az: ['Les charges fixes', '7tal daba'] }[u.lang];
+      return L.length ? t[0] + ' · ' + f.period + (f.in_progress ? ' ' + t[1] : '') + ' · ' + A + '\n' + B : '';
+    },
     fixed: (f) => { const { L, total } = steady(f); return total ? W.fixed(total, W.inside(f.period), L.slice(0, 5).map((x) => [u.name('cat', x.name), u.m(x.amount)]), f.break_even_sales_per_day_with_vat) : ''; },
   },
   expenses: { no_such_day: (f, g) => noDay(g), bills: (f) => (f.bills ? W.bills(W.when(f.period), f.bills, f.total, (f.by_category || [])[0]) : '') },
@@ -62,7 +73,7 @@ const WORDS = {
       parts: (w, a, b, what) => `${w}, c’est **${a.name}** qui rapporte le plus${what ? ` pour ${what}` : ''} : **${m(a.amount)}**${a.tickets && !what ? ` en ${T(a.tickets)}` : ''}, contre ${m(b.amount)} ${b.name}.${a.mean && b.mean && !what ? ` Un ticket fait ${m(a.mean)} ${a.name} et ${m(b.mean)} ${b.name}.` : ''}`,
       two: (w, a, b, c) => `${w}, un **${a.name}** fait en moyenne **${m(a.average_per_day)}**, contre ${m(b.average_per_day)} un ${b.name}${c != null && c >= 1 ? ` : ${p(c)} de plus` : ''}.`,
       basket: (w, L, all, worst) => `${w}, **${L[0].name}** a le ticket moyen le plus ${worst ? 'bas' : 'élevé'} : **${m(L[0].average_ticket)}**.${L.length > 1 ? ` Ensuite ${list(L.slice(1, 4).map((x) => `${x.name} (${m(x.average_ticket)})`))}.` : ''}${all ? ` La moyenne de la maison : ${m(all)}.` : ''}`,
-      least: (w, x) => `${w}, c’est **${x.name}** qui a le moins vendu : **${m(x.amount)}** en ${T(x.tickets)}. Regardez aussi les heures de chacun avant de conclure : qui travaille moins vend moins.`,
+      least: (w, x) => `${w}, c’est **${x.name}** qui a le moins vendu : **${m(x.amount)}**${x.tickets ? ` en ${T(x.tickets)}` : x.sold ? `, ${s(x.sold, 'pièce', 'pièces')}` : ''}. Regardez aussi les heures de chacun avant de conclure : qui travaille moins vend moins.`,
       draw: (w, all, apart, one) => `${w}, il vous est resté **${m(all)}** une fois tout payé, avant l’impôt${apart ? ` (${m(apart)} sans l’achat exceptionnel de ${m(one)})` : ''}. Prenez moins que ça, et mettez de côté l’impôt sur ce bénéfice. Avant de sortir l’argent, regardez aussi ce qui arrive : demandez-moi « est-ce que j’aurai assez jusqu’à la fin du mois ? ».`,
       apart: (w, k, one) => `${w}, l’achat exceptionnel de ${m(one)} a tout pris. Sans lui, il vous serait resté **${m(k)}** avant l’impôt : c’est la limite à ne pas dépasser. Avant de sortir l’argent, demandez-moi « est-ce que j’aurai assez jusqu’à la fin du mois ? ».`,
       nothing: (w, all) => `${w}, il ne vous est rien resté une fois tout payé (${m(all)}). Vous verser de l’argent maintenant, ce serait prendre sur celui des factures.`,
@@ -85,10 +96,10 @@ const WORDS = {
     const { m, e, n, p, d, list, name } = u, low = (t) => (/^(VAT|CNSS|Kiwi|I)\b/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1)), hr = (t) => { const [h, k] = t.split(':').map(Number); return `${h % 12 || 12}${k ? `:${String(k).padStart(2, '0')}` : ''} ${h < 12 ? 'am' : 'pm'}`; }, P = (x) => `${when(x.name || x)}${going(x) ? ' so far' : ''}`;
     const MO = { '-12': 'the morning', '12-15': 'lunch', '12-18': 'the afternoon', '14-20': 'the late afternoon', '18-': 'the evening' }, moment = (w) => MO[w] || hoursName(hoursOf(w), 'en'), T = (k) => s(k, 'ticket', 'tickets');
     return { when: P, inside: (x) => String(x.name || x), moment,
-      parts: (w, a, b, what) => `${w}, **${a.name}** brings in more${what ? ` for ${what}` : ''}: **${m(a.amount)}**${a.tickets && !what ? ` in ${T(a.tickets)}` : ''}, against ${m(b.amount)} for ${b.name}.${a.mean && b.mean && !what ? ` Average ticket: ${m(a.mean)} for ${a.name}, ${m(b.mean)} for ${b.name}.` : ''}`,
+      parts: (w, a, b, what) => `${w}, **${a.name}** brings in more${what ? ` for ${what}` : ''}: **${m(a.amount)}**${a.tickets && !what ? ` in ${T(a.tickets)}` : ''}, against ${m(b.amount)} ${on(b.name)}.${a.mean && b.mean && !what ? ` Average ticket: ${m(a.mean)} ${on(a.name)}, ${m(b.mean)} ${on(b.name)}.` : ''}`,
       two: (w, a, b, c) => `${w}, a **${a.name}** makes **${m(a.average_per_day)}** on average, against ${m(b.average_per_day)} for a ${b.name}${c != null && c >= 1 ? `: ${p(c)} more` : ''}.`,
       basket: (w, L, all, worst) => `${w}, **${L[0].name}** has the ${worst ? 'lowest' : 'highest'} average ticket: **${m(L[0].average_ticket)}**.${L.length > 1 ? ` Then ${list(L.slice(1, 4).map((x) => `${x.name} (${m(x.average_ticket)})`))}.` : ''}${all ? ` The shop average: ${m(all)}.` : ''}`,
-      least: (w, x) => `${w}, **${x.name}** sold the least: **${m(x.amount)}** in ${T(x.tickets)}. Check everyone’s hours before you conclude: fewer hours means fewer sales.`,
+      least: (w, x) => `${w}, **${x.name}** sold the least: **${m(x.amount)}**${x.tickets ? ` in ${T(x.tickets)}` : x.sold ? `, ${x.sold} sold` : ''}. Check everyone’s hours before you conclude: fewer hours means fewer sales.`,
       draw: (w, all, apart, one) => `${w}, **${m(all)}** was left once everything was paid, before tax${apart ? ` (${m(apart)} without the one-off purchase of ${m(one)})` : ''}. Take less than that, and set aside the tax on that profit. Before you take the money out, look at what is coming too: ask me “will I have enough until the end of the month?”.`,
       apart: (w, k, one) => `${w}, the one-off purchase of ${m(one)} took everything. Without it, **${m(k)}** would have been left before tax: that is the limit not to go over. Before you take the money out, ask me “will I have enough until the end of the month?”.`,
       nothing: (w, all) => `${w}, nothing was left once everything was paid (${m(all)}). Paying yourself now would mean taking the money meant for your bills.`,
@@ -114,7 +125,7 @@ const WORDS = {
       parts: (w, a, b, what) => `${w}، الأقوى${what ? ` بالنسبة إلى ${what}` : ''} هو **${a.name}**: **${m(a.amount)}**${a.tickets && !what ? ` في ${tickets(a.tickets)}` : ''}، مقابل ${m(b.amount)} (${b.name}).${a.mean && b.mean && !what ? ` معدل التذكرة: ${m(a.mean)} (${a.name}) و${m(b.mean)} (${b.name}).` : ''}`,
       two: (w, a, b, c) => `${w}، يوم **${a.name}** يحقق في المعدل **${m(a.average_per_day)}**، ويوم ${b.name} ${m(b.average_per_day)}${c != null && c >= 1 ? `: أي ${p(c)} أكثر` : ''}.`,
       basket: (w, L, all, worst) => `${w}، ${worst ? 'أقل' : 'أعلى'} معدل للتذكرة عند **${L[0].name}**: **${m(L[0].average_ticket)}**.${L.length > 1 ? ` بعد ذلك ${list(L.slice(1, 4).map((x) => `${x.name} (${m(x.average_ticket)})`))}.` : ''}${all ? ` والمعدل العام ${m(all)}.` : ''}`,
-      least: (w, x) => `${w}، أقل المبيعات عند **${x.name}**: **${m(x.amount)}** في ${tickets(x.tickets)}. انظر أيضا إلى ساعات كل واحد قبل أن تحكم: من يعمل ساعات أقل يبيع أقل.`,
+      least: (w, x) => `${w}، أقل المبيعات عند **${x.name}**: **${m(x.amount)}**${x.tickets ? ` في ${tickets(x.tickets)}` : x.sold ? ` (العدد: ${x.sold})` : ''}. انظر أيضا إلى ساعات كل واحد قبل أن تحكم: من يعمل ساعات أقل يبيع أقل.`,
       draw: (w, all, apart, one) => `${w}، بقي لك **${m(all)}** بعد أداء كل شيء وقبل الضريبة${apart ? ` (${m(apart)} دون الشراء الاستثنائي بقيمة ${m(one)})` : ''}. خذ أقل من ذلك، واترك جانبا الضريبة على هذا الربح. وقبل سحب المال، انظر إلى ما هو قادم: ${ASK}`,
       apart: (w, k, one) => `${w}، الشراء الاستثنائي بقيمة ${m(one)} أخذ كل شيء. من دونه كان سيبقى لك **${m(k)}** قبل الضريبة: هذا هو الحد الذي لا يجب تجاوزه. وقبل سحب المال، ${ASK}`,
       nothing: (w, all) => `${w}، لم يبق لك شيء بعد أداء كل المصاريف (${m(all)}). إذا أخذت مالا لنفسك الآن، فسيكون من مال الفواتير.`,
@@ -134,13 +145,13 @@ const WORDS = {
       pause: (L, k, o) => `في الاستراحة الآن: ${L}.${o ? ` وفي العمل ${n(o)}.` : ''}`, nopause: 'لا أحد في الاستراحة الآن.' };
   },
   dj: (u, { t, when, per, T, F, D }) => {
-    const { m, e, n, p, d, list, name, lang } = u, az = lang === 'az', hr = (x) => (az ? x.replace(/^0/, '').replace(/:00$/, 'h').replace(':', 'h') : x.replace(/^0/, '')), P = (x) => `${when(x.name || x)}${going(x) ? t(' لحد دابا', ' l7ed daba') : ''}`, day = (x) => per(x);
+    const { m, e, n, p, d, list, name, lang } = u, az = lang === 'az', hr = (x) => (az ? x.replace(/^0/, '').replace(/:00$/, 'h').replace(':', 'h') : x.replace(/^0/, '')), P = (x) => `${when(x.name || x)}${going(x) ? t(' لحد دابا', ' 7tal daba') : ''}`, day = (x) => per(x);
     const MO = { '-12': t('الصباح', 'sba7'), '12-15': t('الغدا', 'leghda'), '12-18': t('العشية', 'l3chiya'), '14-20': t('العشية', 'l3chiya'), '18-': t('الليل', 'lil') }, moment = (w) => MO[w] || hoursName(hoursOf(w), az ? 'az' : 'dj'), ASK = t('سولني « واش غادي يكفيوني الفلوس حتى لآخر الشهر؟ ».', 'soulni « wach ghadi ykfiwni lflous 7ta l akher chher ? ».');
     return { when: P, inside: (x) => per(x.name || x), moment,
       parts: (w, a, b, what) => `${w}, ${t('اللي كيدخل كتر', 'li kaydkhel kter')}${what ? ` ${t('ف', 'f')} ${what}` : ''} ${t('هو', 'howa')} **${a.name}**: **${m(a.amount)}**${a.tickets && !what ? ` ${t('ف', 'f')} ${T(a.tickets)}` : ''}, ${t('و', 'w ')}${b.name} ${m(b.amount)}.${a.mean && b.mean && !what ? ` ${t('التيكي ف المتوسط', 'Ticket f lmoyenne')}: ${m(a.mean)} (${a.name}) ${t('و', 'w ')}${m(b.mean)} (${b.name}).` : ''}`,
       two: (w, a, b, c) => `${w}, ${t('نهار', 'nhar')} **${day(a.name)}** ${t('كيدير ف المتوسط', 'kaydir f lmoyenne')} **${m(a.average_per_day)}**, ${t('ونهار', 'w nhar')} ${day(b.name)} ${m(b.average_per_day)}${c != null && c >= 1 ? `: ${t('زايد بـ', 'zayed b')} ${p(c)}` : ''}.`,
       basket: (w, L, all, worst) => `${w}, ${worst ? t('أقل تيكي ف المتوسط عند', '9ell ticket f lmoyenne 3end') : t('أكبر تيكي ف المتوسط عند', 'kber ticket f lmoyenne 3end')} **${L[0].name}**: **${m(L[0].average_ticket)}**.${L.length > 1 ? ` ${t('من بعد', 'Men be3d')} ${list(L.slice(1, 4).map((x) => `${x.name} (${m(x.average_ticket)})`))}.` : ''}${all ? ` ${t('المتوسط ديال المحل', 'Lmoyenne dyal lma7al')}: ${m(all)}.` : ''}`,
-      least: (w, x) => `${w}, ${t('اللي باع قل هو', 'li ba3 9ell howa')} **${x.name}**: **${m(x.amount)}** ${t('ف', 'f')} ${T(x.tickets)}. ${t('شوف حتى السوايع ديال كل واحد قبل ما تحكم: اللي خدم قل كيبيع قل.', 'Chouf 7ta sway3 dyal koll wa7ed 9bel ma t7kem: li khdem 9ell kaybi3 9ell.')}`,
+      least: (w, x) => `${w}, ${t('اللي باع قل هو', 'li ba3 9ell howa')} **${x.name}**: **${m(x.amount)}**${x.tickets ? ` ${t('ف', 'f')} ${T(x.tickets)}` : x.sold ? ` (${x.sold} ${t('حبة', '7ebba')})` : ''}. ${t('شوف حتى السوايع ديال كل واحد قبل ما تحكم: اللي خدم قل كيبيع قل.', 'Chouf 7ta sway3 dyal koll wa7ed 9bel ma t7kem: li khdem 9ell kaybi3 9ell.')}`,
       draw: (w, all, apart, one) => `${w} ${t('بقا ليك', 'b9a lik')} **${m(all)}** ${t('من بعد ما تخلص كلشي وقبل الضريبة', 'men be3d ma tkhelles kolchi w 9bel l impôt')}${apart ? ` (${m(apart)} ${t('بلا الشرية الكبيرة ديال', 'bla chriya lkbira dyal')} ${m(one)})` : ''}. ${t('جبد قل من هادشي، وخلي على جنب فلوس الضريبة. وقبل ما تجبد، شوف شنو جاي:', 'Jbed 9ell men hadchi, w khelli 3la jenb flous l impôt. W 9bel ma tjbed, chouf chno jay:')} ${ASK}`,
       apart: (w, k, one) => `${w}, ${t('الشرية الكبيرة ديال', 'chriya lkbira dyal')} ${m(one)} ${t('كلات كلشي. بلا بيها كان غادي يبقى ليك', 'klat kolchi. Bla biha kan ghadi yb9a lik')} **${m(k)}** ${t('قبل الضريبة: ما تفوتش هاد الحد. وقبل ما تجبد', '9bel l impôt: ma tfoutch had l7edd. W 9bel ma tjbed')}, ${ASK}`,
       nothing: (w, all) => `${w} ${t('ما بقا ليك والو من بعد ما تخلص كلشي', 'ma b9a lik walou men be3d ma tkhelles kolchi')} (${m(all)}). ${t('إلا جبدتي لراسك دابا، غادي تجبد من فلوس الفاكتورات.', 'Ila jbedti l rassek daba, ghadi tjbed men flous les factures.')}`,

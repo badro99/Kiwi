@@ -245,7 +245,7 @@ function bumpSwGeneration() {
 if (PRECACHE) {
   let sw = S.read(S.SW);
   for (const asset of targets) {
-    if (!S.exists(asset) || !/^assets\/[A-Za-z0-9._/-]+\.m?js$/.test(asset)) throw new Error('Invalid precache asset: ' + asset);
+    if (!S.exists(asset) || !/^assets\/[A-Za-z0-9._/-]+\.(?:m?js|css)$/.test(asset)) throw new Error('Invalid precache asset: ' + asset);
     if (!/\b(?:const|var|let) SHELL\s*=\s*\[/.test(sw)) throw new Error('Missing SHELL precache list');
     if (!sw.includes("'/" + asset + "'") && !sw.includes("'/" + asset + '?v=')) {
       sw = sw.replace(/(\b(?:const|var|let) SHELL\s*=\s*\[)/, "$1\n  '/" + asset + "',");

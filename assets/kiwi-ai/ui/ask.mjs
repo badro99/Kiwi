@@ -1,8 +1,9 @@
 /* Kiwi AI · une question tapée, dictée, un bouton, ou une photo (scan.mjs).
  *
  * 1. Le navigateur lit la question (core/intent.mjs) ; le serveur de Kiwi calcule, et la phrase s'écrit ici.
- * 2. Si la personne l'a permis (demandé une fois), l'IA relit la même question (/api/ai/chat) : elle dit quoi chercher, jamais le
- *    résultat. core/read/both.mjs choisit. Trois secondes au plus quand les règles étaient sûres : après, leur réponse part.
+ * 2. Si la personne l'a permis (demandé une fois), l'IA relit la même question (/api/ai/chat), le brouillon de Kiwi sous les yeux : elle
+ *    dit s'il est complet, ce qui manque, ou quoi chercher, jamais le résultat. core/read/tandem.mjs réunit les deux. Trois secondes au plus
+ *    quand les règles étaient sûres : après, leur réponse part.
  * 3. Ce qui demande de réfléchir va à l'IA entière, dans le même flux.
  * 4. En mode privé, ou quand l'IA manque, Kiwi répond seul, ou montre ce qu'il a compris de plus proche, et le dit. */
 import { h, icon } from './dom.mjs';
@@ -14,7 +15,9 @@ import { norm, tongue } from '../core/read/norm.mjs';
 import { answer, heldFrom, hint } from '../core/brain.mjs';
 import { offers, starters } from '../core/next.mjs';
 import { gesture, nod } from '../core/read/gesture.mjs';
-import { doubtful, holds, recheck, settle } from '../core/read/both.mjs';
+import { doubtful, holds } from '../core/read/both.mjs';
+import { draft, review, weave } from '../core/read/tandem.mjs';
+import { astray } from '../core/read/uncarried.mjs';
 
 /* Une question en retour qui porte une liste : chaque réponse devient un bouton. */
 const LIST = { 'several-items-match': 'which_one', 'which-person': 'team', 'person-unknown': 'team', 'which-supplier': 'suppliers', 'supplier-unknown': 'suppliers', 'nothing-to-order-from-them': 'others', 'client-unknown': ['near', 'who_owes'], 'category-unknown': 'categories', 'item-unknown': ['near', 'categories'], 'item-not-sold': 'near', 'ingredient-unknown': 'near', 'expense-unknown': 'suppliers', 'too-many-items': 'categories', 'which-item': 'some_items' };
@@ -72,6 +75,8 @@ export function asker(app) {
   async function local(run, q, U, early = null, or = null) {
     U.calls.forEach((c) => run.a.step(c.name)); const same = (calls) => early && early.key === JSON.stringify(calls), r = await answer(U, (calls, lang) => (same(calls) ? early.got : app.x.call(calls, lang))); if (gone(run)) return;
     if (or && r.parts.length && r.parts.every((p) => p.r.ask && !DEAD.has(p.r.ask))) { const mine = await answer(or, (calls, lang) => (same(calls) ? early.got : app.x.call(calls, lang))); if (gone(run)) return; if (mine.parts.length && !mine.parts.some((p) => p.r.ask)) return local(run, q, or, early); }
+    /* L'IA a écrit un nom que la boutique ne connaît pas : le grand modèle cherche le bon avant que Kiwi dise « je ne trouve pas ». Cette phrase-là reste en réserve. */
+    if (online() && app.cloud() === true) { const W = await app.words(); if (gone(run)) return; if (W && astray(r.parts, U, W)) return cloud(run, q, { ...U, sure: false, deep: true }, W, true, { ...U, by: 'last' }); }
     end(run); const down = r.parts.length && r.parts.every((p) => DEAD.has(p.r.ask)); if (down) return run.a.fail(r.parts[0].r.ask, () => ask(q)); show(run, r.parts, r.text, { q, lang: U.lang, focus: U.focus, about: U.about });
   }
 
@@ -87,8 +92,8 @@ export function asker(app) {
   async function sureOf(run, q, U, V, W) {
     V.calls.forEach((c) => run.a.step(c.name)); const got = app.x.call(V.calls, V.lang), r = await answer(V, () => got), early = { key: JSON.stringify(V.calls), got }; if (gone(run) || !r.text || r.parts.some((p) => p.r.ask)) return { V, early };
     let C = null; const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), SECOND); run.ctl.signal.addEventListener('abort', () => ctl.abort());
-    try { await streamChat(app.o, { lang: V.lang, q, history: run.T.said(), read: true, check: { call: V.calls[0], focus: V.focus || null, said: r.text } }, (e) => { if (e.check) C = e.check; }, ctl.signal); } catch (_) { /* elle reste */ } finally { clearTimeout(timer); }
-    return { V: recheck(U, V, C, W, run.T.prev), early };
+    try { await streamChat(app.o, { lang: V.lang, q, history: run.T.said(), read: true, many: true, check: { call: V.calls[0], focus: V.focus || null, said: r.text } }, (e) => { if (e.check) C = e.check; }, ctl.signal); } catch (_) { /* elle reste */ } finally { clearTimeout(timer); }
+    return { V: review(U, V, C, W, run.T.prev), early };
   }
   /* deep : la relecture a dit que la réponse trouvée (spare) était à côté ; le grand modèle prend la question, et elle revient s'il ne peut pas. */
   async function cloud(run, q, U, W, deep = false, spare = null) {
@@ -96,20 +101,24 @@ export function asker(app) {
     if (!U.sure) { const yes = await allowed(run); if (gone(run)) return; if (!yes) return alone(run, q, U, 'alone'); }
     /* La recherche des règles part en même temps que la relecture : si les deux disent pareil, la réponse est déjà là. */
     const early = !deep && U.sure && !U.calls.some((c) => PREPARES.has(c.name)) ? { key: JSON.stringify(U.calls), got: app.x.call(U.calls, U.lang) } : null; if (U.sure && !deep) U.calls.forEach((c) => a.step(c.name));
-    let text = '', done = null, err = null, V = null, timer = 0; const got = [], ctl = new AbortController(), wait = (ms) => { clearTimeout(timer); timer = setTimeout(() => { err = 'busy'; ctl.abort(); }, ms); }; run.ctl.signal.addEventListener('abort', () => ctl.abort()); wait(U.sure && !deep ? SECOND : 75000);
+    let text = '', done = null, err = null, V = null, half = false, gen = false, unclear = false, timer = 0; const got = [], ctl = new AbortController(), wait = (ms) => { clearTimeout(timer); timer = setTimeout(() => { err = 'busy'; ctl.abort(); }, ms); }; run.ctl.signal.addEventListener('abort', () => ctl.abort()); wait(U.sure && !deep ? SECOND : 75000);
     try {
-      await streamChat(app.o, deep ? { lang: U.lang, q, history: T.said() } : { lang: U.lang, q, history: T.said(), guess: hint(U), read: true, keep: holds(U) }, (e) => {
-        if (gone(run) || ctl.signal.aborted) return; if ('read' in e) { const S = settle(U, e.read, W, run.T.prev); if (S.sure) { V = S; ctl.abort(); } else wait(75000); return; } if (e.step) a.step(e.step); if (e.reset) { text = ''; a.say(''); } if (e.text) { text += e.text; a.say(text); app.toEnd(a, true); } if (e.card) got.push({ name: e.name, args: e.args || {}, r: { card: e.card, facts: e.facts || {}, args: e.args || {} } }); if (e.done) done = e.done; if (e.error) err = e.error;
+      await streamChat(app.o, deep ? { lang: U.lang, q, history: T.said() } : { lang: U.lang, q, history: T.said(), guess: hint(U), read: true, keep: holds(U), general: true, many: true, draft: draft(U) }, (e) => {
+        if (gone(run) || ctl.signal.aborted) return; if ('read' in e) { const S = weave(U, e.read, W, run.T.prev); if (S.sure) { V = S; ctl.abort(); } else if (S.half && holds(U)) { half = true; ctl.abort(); } else if (S.unclear) { unclear = true; ctl.abort(); } else wait(75000); return; } if (e.general) gen = true; if (e.step) a.step(e.step); if (e.reset) { text = ''; gen = false; a.say(''); } if (e.text) { text += e.text; a.say(text); app.toEnd(a, true); } if (e.card) got.push({ name: e.name, args: e.args || {}, r: { card: e.card, facts: e.facts || {}, args: e.args || {} } }); if (e.done) done = e.done; if (e.error) err = e.error;
       }, ctl.signal);
-    } catch (e) { if (gone(run)) return; if (!V) err = err || (e && e.name === 'NotAllowedError' ? 'refused' : online() ? 'failed' : 'offline'); } finally { clearTimeout(timer); }
+    } catch (e) { if (gone(run)) return; if (!V && !unclear && !half) err = err || (e && e.name === 'NotAllowedError' ? 'refused' : online() ? 'failed' : 'offline'); } finally { clearTimeout(timer); }
     if (gone(run)) return; if (spare && !text.trim()) return local(run, q, spare);
+    /* Le moteur n'avait que la moitié, et aucune recherche ne sait dire le reste : l'IA entière, sa réponse à lui en réserve. */
+    if (half) return cloud(run, q, U, W, true, U);
     if (V && doubtful(U, V)) { const X = await sureOf(run, q, U, V, W); if (gone(run)) return; if (X.V.sure) return local(run, q, X.V, X.early, U.sure ? U : null); return cloud(run, q, U, W, true, V); }
-    if (V) return local(run, q, V, early, U.sure && V.by === 'ai' ? U : null); if (U.sure && !text.trim()) return local(run, q, U, early);
+    if (V) return local(run, q, V, early, U.sure && V.by === 'ai' ? U : null);
+    if (unclear) { end(run); const { w, lang: l } = a.speak(U.lang).x, near = offers([...(U.maybe || []), 'why_changed', 'sales', 'expenses', 'profit'], l); show(run, [], w('unclear'), { q, lang: U.lang }); return a.chips(near.slice(0, 4).map((s) => ({ label: s.label, go: () => direct(s.name, s.args, s.label, l) }))); }
+    if (U.sure && !text.trim()) return local(run, q, U, early);
     if (err === 'refused') return alone(run, q, U, 'alone'); if (err === 'quota') return alone(run, q, U, 'quotaOut');
-    end(run); if (!done && !err) err = 'cut'; if (err && !text.trim()) return a.fail(err === 'busy' ? 'busyNow' : err === 'offline' ? 'offline' : 'aiFailed', again);
+    end(run); if (!err && (!done || !text.trim() && !got.length)) err = 'cut'; if (err && !text.trim()) return a.fail(err === 'busy' ? 'busyNow' : err === 'offline' ? 'offline' : 'aiFailed', again);
     /* Les recherches de l'IA servent à comprendre « et hier ? » juste après. */
-    const { a: box } = run; box.say(text); got.forEach((p) => box.card(p.r.card)); if (err) box.fail('cutShort', again); else { const main = got[got.length - 1]; box.done(main ? main.r : null, main && main.name); }
-    T.keep({ q, text, lang: U.lang, calls: done ? done.calls.filter((c) => c.name !== 'calc').slice(-3) : got.map((p) => ({ name: p.name, args: p.args })), cards: got.map((p) => p.r.card), focus: null, held: heldFrom(got) }); app.saved(T); app.toEnd(a, true);
+    const { a: box } = run, isGen = gen || !!(done && done.general); box.say(text); got.forEach((p) => box.card(p.r.card)); if (err) box.fail('cutShort', again); else { const main = got[got.length - 1]; box.done(main ? main.r : null, main && main.name, isGen ? { general: true } : null); }
+    T.keep({ q, text, lang: U.lang, calls: done ? done.calls.filter((c) => c.name !== 'calc').slice(-3) : got.map((p) => ({ name: p.name, args: p.args })), cards: got.map((p) => p.r.card), focus: null, held: heldFrom(got), ...(isGen && !err ? { general: true } : {}) }); app.saved(T); app.toEnd(a, true);
   }
   /* Sans IA : la réponse la plus proche, dite comme telle, ou des questions que Kiwi sait traiter. */
   async function alone(run, q, U, why) {

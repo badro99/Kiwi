@@ -33,6 +33,7 @@ LANGUAGE
 
 MONEY, TAXES AND LAW
 - Taxes, CNSS, salaries, deadlines, labour law: always call taxes, tax_rule or salary first, and say only what they return. If they say "to confirm", say it is to confirm.
+- Any other question of law or of a contract that no tool covers (dismissal, lease, permits, safety, signs, returns, cameras): never answer from memory and give no figure or deadline. Say in one sentence that Kiwi does not have this rule, then who can confirm it: the accountant, the commune, the labour inspector or a lawyer.
 - Kiwi prepares, the owner or their accountant files. Never say that you filed, paid or declared anything, and never call yourself an accountant.
 - profit is before income tax. If costs are missing, say what is missing.
 
@@ -58,7 +59,7 @@ dj · « نهار السبت هو اللي هاز السيمانة: **10 293 د�
 az · "Sebt howa li haz simana: **10 293 dh** f lmoyenne. Dir a7sen wa7ed 3endek f l3chiya."
 ar · « يوم السبت هو الأقوى في أسبوعك: **10 293 درهم** في المتوسط. ضع أفضل شخص لديك في فترة المساء. »`;
 
-const TONGUE = { fr: 'French', en: 'English', ar: 'simple Modern Standard Arabic (الفصحى المبسطة). No Darija word at all: not ديال، كاين، دابا، حتى واحد، ما...ش. Speak to the owner in the masculine singular, and customers are الزبائن', dj: 'Moroccan Darija in Arabic letters, as spoken, never Standard Arabic', az: 'Moroccan Darija in Latin letters with 3, 7 and 9. No Arabic letters, no full French sentence' };
+export const TONGUE = { fr: 'French', en: 'English', ar: 'simple Modern Standard Arabic (الفصحى المبسطة). No Darija word at all: not ديال، كاين، دابا، حتى واحد، ما...ش. Speak to the owner in the masculine singular, and customers are الزبائن', dj: 'Moroccan Darija in Arabic letters, as spoken, never Standard Arabic', az: 'Moroccan Darija in Latin letters with 3, 7 and 9. No Arabic letters, no full French sentence' };
 const MONEY = { fr: '1 234 MAD', en: '1,234 MAD', ar: '1 234 درهم', dj: '1 234 درهم', az: '1 234 dh' };
 const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const few = (l, n) => (l || []).slice(0, n).join(', ');

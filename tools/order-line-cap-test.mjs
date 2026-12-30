@@ -62,7 +62,8 @@ const ticket = (n) => ({
 });
 
 const MAX = Number(queue.match(/const MAX_LINES = (\d+)/)[1]);
-ok('le plafond de lignes est bien celui du fichier livré', MAX === 60);
+/* 60 → 120 le 29 déc. 2026 : un combo pour cinq fait à lui seul 25 lignes (chaque plat, puis ses choix). */
+ok('le plafond de lignes est bien celui du fichier livré', MAX === 120);
 
 /* Le refus doit être une RÉPONSE, pas une erreur : si la garde disparaît, le
  * bon file vers la base et le bac à sable explose · on le rattrape pour que

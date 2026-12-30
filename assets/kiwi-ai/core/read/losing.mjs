@@ -33,7 +33,7 @@ const ON = M(`(?:lo+s+ing|making|loo?se|make|earn\\w*) (?:any |some )?(?:money|p
 const THEN = '(?= *(?:$|\\?|ce mois|cette|le mois|a la fin|au final|a la sortie|une fois|apres|en poche|this|last|at the end|after|over|in the end))';
 const LEFT = M(`(?:combien|qu est ce qu|ce qu|qu) (?:est ce qu )?(?:il )?(?:me|nous) (?:reste|restera|restait)(?: t il)?${THEN}|how much (?:money )?(?:do (?:i|we) have |is |will be |will (?:i|we) have |did (?:i|we) have )?left${THEN}`, '(?:كم|شحال) (?:سي|غادي ي|كي|ي)?بق[يا] (?:لي|ليا|لنا|لينا)(?= *(?:$|\\?|هذا|هاد|في نهايه|ف اخر|فاخر|اخر))');
 const COSTS = M(`(?:what (?:are|were|is|was)|how much (?:are|were)|show me|give me) (?:my|our|the) (?:total |monthly |all )?costs?${THEN.replace('$|', '$|in |for ')}`, '');
-export function losing(c, go, { it, cat, ahead } = {}) {
+export function losing(c, go, /** @type {any} */ { it, cat, ahead } = {}) {
   /* La phrase entière : ailleurs, « le mois » est déjà retiré, et « boucler le mois en positif » ne se lirait plus. */
   const { has, P } = c, say = (re) => re.test(c.s0), bare = () => !(it || cat || c.person() || c.supplier() || c.client() || c.iff || c.dh.length || c.pc.length || ahead && P !== 'rest_of_month') && !has('stock', 'debt', 'drawer', 'vat', 'tax', 'goal', 'points', 'hour');
   if (say(LEFT) && bare()) return go('profit', { free: 1, period: P === 'rest_of_month' || !P && say(ENDING) ? 'this_month' : P || 'last_month' }, 'losing', 0.9);

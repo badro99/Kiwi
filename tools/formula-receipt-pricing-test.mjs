@@ -92,7 +92,7 @@ assert.ok(caisse.includes('function formulaPartSupplement(parent, part)')
     items: [
       { id: 'gnocchi', name: 'Gnocchi', price: 30, catId: 'pates' },
       { id: 'rosa', name: 'Rosa Pomodoro', price: 25, catId: 'sauces' },
-      { id: 'plat', name: 'Prépare ton Plat', price: 40, catId: 'formules', combo: true,
+      { id: 'plat', name: 'Prépare ton Plat', price: 40, catId: 'formules',
         formula: { slots: [
           { id: 'p', label: 'Pâte', min: 1, max: 1, choices: [{ itemId: 'gnocchi', extra: 0 }] },
           { id: 's', label: 'Sauce', min: 1, max: 1, choices: [{ itemId: 'rosa', extra: 12 }] },

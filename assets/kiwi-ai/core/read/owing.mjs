@@ -31,6 +31,8 @@ const UNPAID = M([
   '(?:unpaid|outstanding|overdue|open|pending|late) (?:supplier )?(?:bills?|invoices?)|(?:bills?|invoices?) (?:(?:that|which) )?(?:(?:are|is|still|i) )*(?:to (?:be )?pa(?:y|id)|due|overdue|outstanding|unpaid|open|pending|not (?:yet )?paid|(?:haven t|have not|didn t) (?:yet )?pa(?:y|id))|(?:i|we) (?:haven t|have not|didn t) (?:yet )?pa(?:y|id)|(?:haven t|have|didn t) (?:i|we) (?:not )?(?:yet )?pa(?:y|id)',
   '(?:ba9i|baqi|mazal|mazel) (?:ana )?ma ?khe?ll?e?st\\w*|ma ?khe?ll?e?stch\\w*|(?:l)?(?:facturat|factures?|fwater|fatourat) (?:li |lli )?(?:(?:ba9in|ba9yin|ba9i|mazal|mazalin) )+(?:ma ?t?khe?ll?\\w*)?',
 ].join('|'), '(?:باقي|مازال) (?:انا )?ما ?خلصت\\S*|ما ?خلصتش|(?:فاتورات|فواتير|فاكتورات|فاتوره|فاكتوره) (?:اللي |لي |التي )?(?:باقي\\S*|مازال\\S*|ما ?تخلص\\S*|لم|(?:ال)?غير|المستحق\\S*|المتاخر\\S*|المعلق\\S*|المتبقي\\S*|للاداء|للدفع)|لم (?:ادفع|اسدد|اود)(?:ها|هم)?');
+/* « srm facture échue ou pas », « فواتير … غير المؤداة » : le mot peut être loin de « facture » */
+export const OVERDUE = M('echue?s?|impayee?s?|overdue|unpaid|outstanding', '(?:ال)?غير (?:ال)?(?:مودا\\S*|مخلص\\S*|خالص\\S*|مسدد\\S*|مدفوع\\S*)');
 /* « facture pas encore payée », « acheté à crédit » : une dette qu'on note. */
 const LATER = M('a credit|on credit|sans payer|(?:je |j )?(?:paierai|payerai|payer|regler|paye|pay|paying) (?:plus tard|later|apres)|pas (?:encore )?(?:paye|regle)\\w*|non (?:paye|regle)\\w*|impaye\\w*|a (?:payer|regler)|to pay|not paid|unpaid|due|b ?(?:l)?(?:kridi|credi|credit)|nkhelles\\w* men be3d|ma ?khe?ll?e?st\\w*', 'بالكريدي|بالدين|بلا ما نخلص\\S*|(?:باقي )?ما ?خلصت\\S*|ما ?خلصتش|غير (?:ال)?(?:مدفوع|موداه|مسدد)\\S*|للاداء|نخلص\\S* من بعد|سادفع\\S* لاحقا');
 const BOUGHT = M('ach?et\\w*|recu\\w*|livr\\w*|pris|bought|purchased|received|got|delivered|chri[tn]a?|khdi[tn]a?|jatni|jabou?li|wsla?tni', 'شريت|شرينا|خديت|خدينا|جاتني|وصلاتني|توصلت|اشتريت|اشترينا|استلمت');
@@ -69,6 +71,15 @@ function typed(c) {
   const m = TO.exec(c.raw), here = new Set(tokens(c.rest)), out = []; if (!m) return '';
   for (const w of m[1].trim().replace(LEAD, '').split(/\s+/)) { const t = tokens(norm(w)); if (!t.length || t.some((x) => !here.has(x) || (FILLER.has(x) && x.length < 4) || (out.length && whole(CHEQUE, x)))) break; out.push(w); } return tokens(norm(out.join(' '))).every((x) => whole(CHEQUE, x) || FILLER.has(x)) ? '' : out.join(' ');
 }
+/* « avant fin décembre » : dix jours pour une vente, une échéance ici, donc son dernier jour. « avant fin janvier », dit en décembre, est à venir. */
+const BYTHEN = M('avant|d ici|jusqu\\w*|before|by|until|9bel|qbel|7tal|7etta|a payer|a regler|to pay', 'قبل|حتي|الي');
+const BEFORE = / (?:avant|before|9bel|qbel|قبل) /, MONTHEND = / (?:fin|end|lekher|lakher|akher|akhir|lakhir) | (?:ال)?(?:نهايه|اخر|لاخر) /;
+export function dueBy(c) {
+  const { P, W, s0 } = c, last = (k) => (/^\d{4}-\d\d-\d\d\.\.(\d{4}-\d\d-\d\d)$/.exec(k) || [])[1], ok = (k) => (k && near(k, W.today) ? k : undefined); if (!P) return undefined;
+  /* « avant janvier » s'arrête au 31 décembre ; « avant fin janvier » va jusqu'au 31. */
+  const short = (k) => { if (!k || !/^\d{4}-\d\d$/.test(k) || k <= W.today.slice(0, 7) || !BEFORE.test(s0) || MONTHEND.test(s0)) return k; const d = new Date(k + '-01T00:00:00Z'); d.setUTCDate(0); return d.toISOString().slice(0, 10); };
+  return short(ok(P)) || ok(last(P)) || (/^\d{4}-\d\d(?:$|-)/.test(P) && c.say(BYTHEN) ? when(s0, W.today, { future: true }).found.map((x) => short(ok(x.key) || ok(last(x.key)))).find(Boolean) : undefined);
+}
 const near1 = (a, b) => a === b || (a.length > 3 && (b.startsWith(a) || a.startsWith(b) || lev(a, b) < 2));
 function maker(c) { const sup = c.supplier(), t = typed(c); if (!sup) return t || undefined; const own = tokens(norm(sup.names[0])); return t && tokens(norm(t)).some((w) => !FILLER.has(w) && !own.some((o) => near1(w, o))) ? t : sup.names[0]; }
 /* Un jour qui n'est pas passé : l'échéance d'une facture. */
@@ -101,7 +112,7 @@ const TOPAY = /(?:payer|paye|regler|pay|khe?ll?e?ss?|facture|bill|cheque|نخل�
 export const held = ({ say, dh, any }) => { const L = dh.length ? dh : any.filter((v) => v >= 500 && !(v > 2000 && v < 2100)); return L.length > 1 && say(HOLD) ? L.reduce((t, v) => t + v, 0) : L[0]; };
 const MONEY = M('argent|sous|fric|money|cash|funds|flous|lflous|treso\\w*', 'فلوس|الفلوس|المال|كاش|السيوله'), HAVE = M('ai je|j ai|est ce que j ai|i have|do i have|have i|3endi|3ndi', 'عندي|لدي');
 export function enoughAsk(c, go) {
-  const { has, say, P, W, dh, any, s0 } = c, until = P && near(P, W.today) ? P : undefined, holds = say(M('tiens|tient|tenir|tiendr\\w+', 'نصمد')) || / (?:will|can|could|do) (?:i|we|it|this|that) (?:last|hold|make it|survive) /.test(s0);
+  const { has, say, P, W, dh, any, s0 } = c, until = dueBy(c), holds = say(M('tiens|tient|tenir|tiendr\\w+', 'نصمد')) || / (?:will|can|could|do) (?:i|we|it|this|that) (?:last|hold|make it|survive) /.test(s0);
   if (has('item', 'stock', 'client') || (has('sale') && !holds) || c.item() || c.ingredient() || c.supplier()) return null;
   /* « combien je dois payer de TVA pour novembre ? » : le montant de la TVA, pas la caisse. */
   if (has('vat', 'tax', 'cnss') && !has('enough', 'salary', 'charge') && !say(EVERY) && !dh.length && !holds) return null;
@@ -114,7 +125,7 @@ export function enoughAsk(c, go) {
 /* « كيسالني كريم » : c'est lui qui attend de l'argent. */
 const KAYSAL = M('k[ae]?y?t?sa?lni|kaysalna|kaytsalni|ysalni', 'كيسالني|كيسالنا|كتسالني|يسالني'), HEISOWED = M('k[ae]?y?t?sa?lni|kaysalna|kaytsalni|ysalni|i owe|we owe|(?:je|j|on|nous) (?:lui |leur )?(?:dois|doit|devons)(?! (?:lui |leur |encore )*(?:payer|verser|regler|donner))', 'كيسالني|كيسالنا|كتسالني|يسالني');
 export function owingAsk(c, go, odd = []) {
-  const { has, say, P, W } = c, until = P && near(P, W.today) ? P : undefined, past = P && !until;
+  const { has, say, P, W } = c, until = dueBy(c), past = P && !until;
   if (say(CHEQUE) && !say(BYCHEQUE) && !say(SOLD) && !say(NOTE) && !has('how', 'vat', 'tax', 'expense')) {
     const ahead = until || (past && near(dated(c) || '', W.today) ? dated(c) : undefined); if (past && !ahead) return null; const bad = say(BOUNCED), got = say(GOT), gave = say(GIVEN), who = [c.supplier(), c.client()].filter(Boolean).sort((x, y) => (y.full ? 1 : 0) - (x.full ? 1 : 0))[0], lost = odd.filter((w) => !whole(GIVEN, w) && !whole(GOT, w)), m = !who && lost.length ? OFWHO.exec(c.raw) : null, name = who ? who.names[0] : m && tokens(norm(m[1])).some((w) => lost.includes(w)) ? m[1].trim().replace(LEAD, '') : undefined;
     return go('cheques', { free: 1, name, what: bad ? undefined : gave && !got ? 'given' : got && !gave ? 'received' : undefined, until: bad ? undefined : ahead }, bad ? 'bounced' : null, name ? 0.86 : 0.9 - 0.13 * lost.length);
@@ -123,7 +134,7 @@ export function owingAsk(c, go, odd = []) {
   if (sup && (say(MUSTPAY) || say(LEFTPAY)) && !past) return go('owed', { supplier: sup.names[0] }, null, 0.9);
   /* « combien je dois à Omar ? » : quelqu'un de l'équipe, c'est sa paie. Un client : ce n'est pas ce que doit la boutique à ses fournisseurs. */
   if (!sup && !has('supplier', 'bill') && (say(IOWE) || say(MUSTPAY))) { const p = c.person(), k = c.client(), names = new Set([p, k].flatMap((x) => (x ? x.said : []))); /* « كريم » est quelqu'un avant d'être de la crème */ if ((!names.size && (c.ingredient() || c.item())) || tokens(c.rest).some((w) => !names.has(w) && goodsWord(w))) return null; if (p && p.full) return go('salary', { person: p.names[0] }, null, 0.88); if ((p || k) && !say(HEISOWED)) return null; if (k || p) return go('owed', { free: 1, supplier: (k || p).names[0] }, null, 0.86); const t = typed(c) || (say(KAYSAL) && odd.length < 4 ? c.typed(odd) : ''); if (t && tokens(norm(t)).some((w) => odd.includes(w))) return go('owed', { free: 1, supplier: t }, null, 0.86); if (odd.length) return null; }
-  if (!say(IOWE) && !say(UNPAID) && !(has('debt') && (has('supplier') || sup && sup.full))) return say(PAYWHAT) && until && !has('charge', 'bill', 'supplier') ? go('cash_ahead', { until }, 'bills', 0.86) : null;
+  if (!say(IOWE) && !say(UNPAID) && !((sup || has('bill')) && say(OVERDUE)) && !(has('debt') && (has('supplier') || sup && sup.full))) return say(PAYWHAT) && until && !has('charge', 'bill', 'supplier') ? go('cash_ahead', { until }, 'bills', 0.86) : null;
   if (!sup && say(PAYWHAT) && until && !has('bill', 'supplier')) return go('cash_ahead', { until }, 'bills', 0.86);
   if (past || has('sale', 'order', 'price') || (!sup && (c.client() || c.person() || {}).full)) return null;
   return go('owed', { supplier: sup ? sup.names[0] : undefined, until: sup ? undefined : until }, has('late') ? 'late' : null, 0.92);
@@ -138,7 +149,7 @@ export function owingNext(c, last, put) {
   const { say, has, P, W, dh, any, s0 } = c, n = last.name, a = last.args || {}, yes = () => true; if (!/^(?:owed|cheques|cash_ahead|change)$/.test(n) || (n === 'change' && !/^(?:expense|pay|owe)$/.test(a.kind))) return null;
   const still = a.kind === 'expense' && !/[?؟]/.test(s0) && !has('howmuch', 'who') && (say(LATER) || say(PAYLATER) || say(UNPAID) || NOTYET.test(s0));
   if (!NOPE.test(s0) && !still && (owingDo(c, yes) || (n !== 'owed' && n !== 'cheques' && owingAsk(c, yes)))) return null;
-  const sup = c.supplier(), until = P && near(P, W.today) ? P : undefined, sum = dh[0] ?? any.find((v) => v >= 10), mine = new Set(sup ? sup.said : []), extra = n === 'cheques' ? [CHEQUE, GIVEN, GOT] : n === 'change' ? [BANK, M('cash|especes?|liquide|cartes?|cards?|cheques?|bancaires?|tpe', 'كاش|نقد\\S*|الكارط|كارط|بطاقه|شيك'), ...(NOPE.test(s0) ? [M('paye\\w*|regle\\w*|paid|dois|owe', 'خلصت|دفعت')] : []), STILL, ...(still ? [UNPAID, LATER, PAYLATER] : [])] : [];
+  const sup = c.supplier(), until = dueBy(c), sum = dh[0] ?? any.find((v) => v >= 10), mine = new Set(sup ? sup.said : []), extra = n === 'cheques' ? [CHEQUE, GIVEN, GOT] : n === 'change' ? [BANK, M('cash|especes?|liquide|cartes?|cards?|cheques?|bancaires?|tpe', 'كاش|نقد(?!ر)\\S*|الكارط|كارط|بطاقه|شيك'), ...(NOPE.test(s0) ? [M('paye\\w*|regle\\w*|paid|dois|owe', 'خلصت|دفعت')] : []), STILL, ...(still ? [UNPAID, LATER, PAYLATER] : [])] : [];
   if (tokens(c.rest).some((w) => !/^\d/.test(w) && w !== 'dh' && !mine.has(w) && !FILLER.has(w) && !whole(GLUE, w) && !extra.some((r) => whole(r, w)))) return null;
   if (n === 'owed') return sup || until ? put({ supplier: sup ? sup.names[0] : undefined, until: sup ? undefined : until }, null) : null;
   if (n === 'cheques') return say(GIVEN) || say(GOT) || until ? put({ what: say(GIVEN) ? 'given' : say(GOT) ? 'received' : a.what, until: until || a.until }, null) : null;
@@ -150,4 +161,4 @@ export function owingNext(c, last, put) {
   return Object.keys(x).length ? put(x, null) : null;
 }
 /* Ce que l'on reconnaît à coup sûr. « sortir », « passer », « donner » n'en sont pas : ailleurs qu'autour d'un chèque, ils ne disent rien. */
-export const OWING = [IOWE, UNPAID, LATER, PAIDUP, PAYWHAT, MUSTPAY, LEFTPAY, CHEQUE, BOUNCED, PAYS, NEED];
+export const OWING = [IOWE, UNPAID, OVERDUE, LATER, PAIDUP, PAYWHAT, MUSTPAY, LEFTPAY, CHEQUE, BOUNCED, PAYS, NEED];

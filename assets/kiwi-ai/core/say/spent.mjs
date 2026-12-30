@@ -1,11 +1,13 @@
 /* Kiwi AI · les bouts de phrase d'une dépense, dans chaque langue : « en loyer », « pour « plombier » », « chez Distrib Boissons »,
  * et ce qui sort en moyenne chaque mois ou chaque jour. Lus par say/*.mjs et lead/*.mjs. */
-const boxOf = (f, name) => (f.box ? name('cat', f.box) : f.part === 'box' ? String(f.for) : null);
+import { without } from './less.mjs';
+
+const but = (f, lang) => (f.without ? ` ${without(f.without, lang)}` : ''), boxOf = (f, name) => (f.box ? name('cat', f.box) : f.part === 'box' ? String(f.for) : null);
 export const forWhat = {
-  fr: (f, name) => (!f.for ? '' : boxOf(f, name) ? ` en **${boxOf(f, name).toLowerCase()}**` : f.part ? ` pour « ${f.for} »` : ` chez **${f.for}**`),
-  en: (f, name) => (!f.for ? '' : boxOf(f, name) ? ` on **${boxOf(f, name).toLowerCase()}**` : f.part ? ` for “${f.for}”` : ` at **${f.for}**`),
-  ar: (f, name) => (!f.for ? '' : boxOf(f, name) ? ` على **${boxOf(f, name)}**` : f.part ? ` على «${f.for}»` : ` عند **${f.for}**`),
-  dj: (f, name, t) => (!f.for ? '' : boxOf(f, name) ? ` ${t('على', '3la')} **${boxOf(f, name)}**` : f.part ? ` ${t('على', '3la')} « ${f.for} »` : ` ${t('عند', '3end')} **${f.for}**`),
+  fr: (f, name) => (!f.for ? '' : boxOf(f, name) ? ` en **${boxOf(f, name).toLowerCase()}**` : f.part ? ` pour « ${f.for} »` : ` chez **${f.for}**`) + but(f, 'fr'),
+  en: (f, name) => (!f.for ? '' : boxOf(f, name) ? ` on **${boxOf(f, name).toLowerCase()}**` : f.part ? ` for “${f.for}”` : ` at **${f.for}**`) + but(f, 'en'),
+  ar: (f, name) => (!f.for ? '' : boxOf(f, name) ? ` على **${boxOf(f, name)}**` : f.part ? ` على «${f.for}»` : ` عند **${f.for}**`) + but(f, 'ar'),
+  dj: (f, name, t) => (!f.for ? '' : boxOf(f, name) ? ` ${t('على', '3la')} **${boxOf(f, name)}**` : f.part ? ` ${t('على', '3la')} « ${f.for} »` : ` ${t('عند', '3end')} **${f.for}**`) + but(f, t('dj', 'az')),
 };
 /* « combien je dépense par mois ? » : tout ce qui sort, pas seulement les factures. */
 const parts = (f, per, words) => { const e = f[`${per}_with_everything`]; return e ? [[f[per], words[0]], [e.salaries, words[1]], [e.fixed_costs, words[2]]].filter(([v]) => v > 0) : []; };

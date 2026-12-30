@@ -20,10 +20,14 @@ export function markSizes(raw, W) {
     t = t.replace(new RegExp(`(?<!${A})(${SAID})(?:\\s*:\\s*|\\s+)(?:(?:en|de|du|le|la|l|dyal|ديال)\\s+)?${z}${end}`, 'giu'), (_, w) => `${w}${put}`);
     if (letters && s.length > 1) t = t.replace(new RegExp(`(?<!${A})(?:l['’\\s]?)?${z}${end}`, 'giu'), put);
     else if (letters && !shout) t = t.replace(new RegExp(`(?<!${A}|['’])(?:(?:[lL]['’])(?=${z}))?${z}${end}(?!\\s+\\p{Lu}\\p{Ll})`, 'gu'), put);
+    /* « la yasmine en m », « abaya nour l noir » : en minuscule, seulement après « en » ou devant une couleur. */
+    if (letters && s.length === 1) t = t.replace(new RegExp(`(?<!${A})(en|in|f|size)\\s+${z}(?!\\s+(?:an|annee|absence|autre|etat|eau)(?!\\p{L}))${end}`, 'giu'), put).replace(new RegExp(`(?<=\\p{L}{3,}\\s)${z}(?=\\s+(?:noire?|blanc|blanche|rouge|bleue?|verte?|beige|rose|black|white|red|blue|green|k7[ae]?l|ka7la|bida|7mer|7amra|ze?r9a|zre9)(?!\\p{L}))`, 'giu'), put);
     if (num) t = t.replace(new RegExp(`(?<!${A})(${IN})\\s+${z}${end}(?!\\s*(?:dh|mad|درهم|%|h\\b|jours?|days?|mois|months?|minutes?|تيكي|tickets?|clients?))`, 'giu'), (m, w) => (/^(?:du|le|la|l|ل|ال|ب|بـ)$/i.test(w) ? m : put));
     /* « robe lina 36 in stock ? » : le nombre collé au nom d'un article, juste avant la fin ou le stock. */
-    if (num && !priced) t = t.replace(new RegExp(`(?<=(${'\\p{L}'}{3,})\\s)${z}(?=\\s*(?:$|[?!.؟,]|(?:in|en|f|ف) ?(?:le |ال)?(?:stock|rayon|ستوك)|dispo|avail|left\\b|kayn|متوفر|كاين|باقي))`, 'giu'), (m, w) => (ours.has(w.toLowerCase()) ? put : m));
+    if (num && !priced) t = t.replace(new RegExp(`(?<=(${'\\p{L}'}{3,})\\s)${z}(?=\\s*(?:$|[?!.؟,]|(?:${sizes.filter((x) => /^\d/.test(x)).map(esc).join('|')})(?![\\d.,%])(?!\\s*(?:dh|mad|درهم))|(?:(?:in|en|f|ف) ?(?:le |ال)?)?(?:stock|rayon|ستوك)|(?:qui |il |il en )?reste|dispo|avail|left\\b|kayn|متوفر|كاين|باقي))`, 'giu'), (m, w) => (ours.has(w.toLowerCase()) ? put : m));
   });
+  /* « taille m w s », « en 38 et 40 » : la suite d'une taille en est une aussi. */
+  for (let k = 0, was = ''; k < 4 && was !== t; k++) { was = t; sizes.forEach((s, i) => { t = t.replace(new RegExp(`(zzsize[a-z]{2}\\s+(?:(?:,|/|&|et|and|w|o|ou|or|wla|و|او|ولا)\\s*)+(?:(?:en|f|in|ف|في)\\s+)?)${esc(s)}(?!${A}|['’.,-]?\\p{L}|[.,]\\d|\\s*(?:dh|mad|درهم|%))`, 'giu'), `$1 ${code(i)} `); if (/^\d/.test(s)) t = t.replace(new RegExp(`(zzsize[a-z]{2}\\s+)${esc(s)}(?!${A}|[.,]\\d|\\s*(?:dh|mad|درهم|%|pieces?|jours?|days?|fois))`, 'giu'), `$1${code(i)} `); }); }
   return t;
 }
 const STAYS = M('dispo\\w*|available|encore|still|kayna?|kaynin|kayen|il y a|ya|y a|in stock|on the shelf|en rayon|chez (?:moi|nous)|b9at|b9aw', 'متوفر\\S*|موجود\\S*|كاين\\S*|كاينه|عندي|عندنا|باقي\\S*'), GOES = M('part|partent|sort\\w*|marche\\w*|tourne\\w*|moving|moves?|move|popular|demand\\w*|prefer\\w*|kaymchi\\w*|kayt?khrej|kaytba3\\w*', 'كيمشي\\S*|كيتباع\\S*|كيخرج\\S*|مطلوب|مطلوبه|الطلب علي|تباع|يباع');

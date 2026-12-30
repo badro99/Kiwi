@@ -12,14 +12,14 @@ const SPENT = new RegExp(`(?:^| )(?:depense[szr]?|depensons|depenser|claque[rz]?
 const GLUED = /(?:صرفت|صرفنا|كنصرف|كنصرفو|انفقت|خلصت|كنخلص|خسرت|كنخسر)(?: (?:فلوس|الفلوس|شحال))? ([فبل]\S{2,}.*)/, OWN = /(?:^| )(?:مصاريف|مصروف) (ال\S{2,}.*)/;
 const COSTS = /(?:^| )(?:coute|coutent|cost|costs|kay?te?9am|كلفني|كيكلفني|كلفنا|كيتقام)(?: (?:me|us|moi|3li?ya|3lia|عليا))? (.{2,60})/, MINE = /(?: (?:me|nous|m a|m ont|nous a|t a) (?:coute|coutent|revient)| (?:coute|coutent|costs?) (?:me|us|mon|ma|mes|notre|nos|my|our) |كلفني|كيكلفني|كلفنا|3li?ya|3lia|عليا)/;
 const WEIGHED = / (?:kilo|kg|litre|liter|piece|unite|unit|pack|carton|caisse)s? /, WHOLE = /^(?:charges?|depenses?|expenses?|frais|factures?|bills?|costs?|masarif|lmasarif|masrouf|(?:ال)?(?:مصاريف|مصروف|فواتير|فاتورات|فاكتورات)|tout|toute|total|totalite|moyenne|moy|general|all|average|lmejmou3|kolchi|koulchi|كلشي|المجموع|المعدل|المتوسط|الكل|chher|chhar|nhar|simana|الشهر|النهار|اليوم|السيمانه|الاسبوع|العام|السنه)$/;
-export const BOUGHT = M('marchandises?|merchandise|goods|sel3a|sl3a|matieres? premieres?|stock', '(?:ال)?(?:سلعه|بضاعه|بضائع|تقديه|مواد الاوليه)');
+export const BOUGHT = M('marchandises?|merchandise|goods|l?s[ei]?l3a|l?sla3[ae]?|l?slou3a?|matieres? premieres?|stock', '(?:ال)?(?:سلعه|بضاعه|بضائع|تقديه|مواد الاوليه)');
 /* « how much did the accountant cost me? », « l'internet me coûte combien ? », « المحاسب شحال كيكلفني؟ » : la chose vient avant. */
 const NOTIT = '(?!(?:me|m|nous|ca|cela|c|il|elle|ils|elles|tu|vous|it|that|this|they|he|she|combien|cb)(?: |$))', HOWM = '(?:how much|what|combien|cb|شحال|كم|بشحال|ch7al|chhal|bch7al)';
 const FRONT = new RegExp(`^ ${HOWM}(?: (?:did|does|do|has|have|is|est ce que|est ce qu))* ${NOTIT}(.{2,40}?) (?:ca )?(?:me |nous |m a |m ont |nous a |nous ont )?(?:cost|costs|costing|coute|coutent|couter|revient|reviennent)(?= |$)`);
 const TOPIC = new RegExp(`^ ${NOTIT}(.{2,40}?) (?:(?:ca |il |elle |ils |elles )?(?:me |nous |m a |m ont |nous a |nous ont )(?:coute|coutent|revient|reviennent)|(?:شحال|كم|بشحال|ch7al|chhal|bch7al) (?:كيكلفني|كلفني|كلفنا|كيتقام عليا|kay?te?9am 3li?ya|kay9am 3li?ya))(?= |$)`);
 const MONTHLY = ['rent', 'energy'], EATEN = ['meat', 'produce', 'drinks', 'grocery'], GOODS = [...EATEN, 'other', 'supplier', 'staff'], DONE = / (?:did|m a|m ont|nous a|nous ont|has|كلفني|كلفنا) /;
 const MYCHARGE = M('(?:quel(?:le)? (?:est|sont)|c est quoi|c est combien|combien|how much|what|what s|chhal|ch7al|chno|achno|كم|شحال|شنو|ما هو)', 'كم|شحال|شنو|اشنو|ما هو|بشحال'), CHARGE = /(?:^| )(loyers?|rent|lkra|kra|electricite|electricity|ddow|dow|internet|assurances?|insurance|الكرا|كرا|الكراء|ايجار|الايجار|الضو|الكهربا|الكهرباء|التامين|الانترنت)(?= |$)/;
-const STAFF = /^(?:staff|team|equipe|employes?|employees|personnel|salaries?|salaires?|wages|paies?|payroll|k?hd?ama|lkhdama|(?:ال)?(?:موظفين|خدامه|عمال|اجور|رواتب|خلصه|صاليرات|مستخدمين))$/;
+export const STAFF = /^(?:staff|team|equipe|employes?|employees|personnel|salaries?|salaires?|wages|paies?|payroll|k?hd?ama|lkhdama|(?:ال)?(?:موظفين|خدامه|عمال|اجور|رواتب|خلصه|صاليرات|مستخدمين))$/;
 const SHOP = / (?:mon|notre|ce|my|our|this|had l?) ?(?:cafe|resto|restaurant|boutique|shop|magasin|7anout|ma7al) /;
 const bare = (w) => (ARABIC.test(w) ? w.replace(/^لل(?=\S{2,})/, 'ال').replace(/^[فبل](?=\S{3,})/, '') : w), AND = /^(?:et|and|w|ou|or|aussi|plus|و|او)$/;
 

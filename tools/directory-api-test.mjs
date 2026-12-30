@@ -236,6 +236,22 @@ await ok('a phone shown by choice appears, with tel: and WhatsApp links', async 
   assert.match(one.html, /href="https:\/\/wa\.me\/212661000002"/);
   assert.match(one.html, /"telephone":"\+212661000002"/);
 });
+await ok('« message envoyé » is noted once, by whom, and never counts as a report', async () => {
+  const id = rows().find((r) => r.name === 'TEST KIWI Snack Phone').id, pending = rows().find((r) => r.name === 'TEST KIWI Pressing Form').id;
+  const seen = async () => (await admin('GET', '?view=approved')).data.listings.find((l) => l.id === id);
+  const before = (await admin('GET', '?view=approved')).data.counts.requests, stamp = (await seen()).updated_ts;
+  assert.equal((await seen()).told_ts, 0);
+  const r = await admin('PATCH', '', { id, action: 'told', on: true });
+  assert.equal(r.status, 200); assert.ok(r.data.listing.told_ts > 0); assert.ok(r.data.listing.told_by);
+  await admin('PATCH', '', { id, action: 'told', on: true });
+  assert.equal((await seen()).told_ts, r.data.listing.told_ts, 'a second tap keeps the first date');
+  assert.equal((await seen()).updated_ts, stamp, 'the public listing does not move');
+  assert.equal((await admin('GET', '?view=approved')).data.counts.requests, before);
+  assert.ok(!(await admin('GET', '?view=requests')).data.requests.some((x) => x.kind === 'told'));
+  await admin('PATCH', '', { id, action: 'told', on: false });
+  assert.equal((await seen()).told_ts, 0);
+  assert.equal((await admin('PATCH', '', { id: pending, action: 'told', on: true })).status, 409, 'only a published listing');
+});
 await ok('a rejected listing stays invisible', async () => {
   const id = rows().find((r) => r.name === 'TEST KIWI Pressing Form').id;
   await admin('PATCH', '', { id, action: 'reject' });

@@ -2371,12 +2371,12 @@
     function showPostClose(report) {
       closedReport = report;
       if (tillKitOn() && window.KiwiTillZ && window.KiwiTillZ.open({
-        report, n: tillKitZNumber(),
+        report, n: tillKitZNumber(), blind: typeof blindCountOn === 'function' && blindCountOn(),
         onPrint: (again) => doPrintDayReport(report, again ? 'DUPLICATA' : ''),
         onDone: finishClose,
       })) return;
       const veil = $('#zsheet-modal');
-      if (!veil) { finishClose(); return; }
+      if (!veil || (typeof blindCountOn === 'function' && blindCountOn())) { finishClose(); return; }
       /* Le vocabulaire du métier dans la langue de la caisse : « 34 dishes » et non
          « 34 plats » sur un comptoir réglé en anglais. */
       const V = window.KiwiDayReport ? window.KiwiDayReport.vocab(undefined, carteLang()) : { items: 'articles' };
@@ -2542,7 +2542,7 @@
         actorId: cashActorId(), openedAt: shiftOpenedAt.getTime(), occurredAt: closedAt
       });
       document.dispatchEvent(new CustomEvent('kiwi:till-closed', { detail: { slug: report.store?.slug || '', day: report.day,   /* pour l'ouverture suivante */
-        closedAt, expectedCents, countedCents, gapCents, reason: closeGapReason || null, zIssue, by: (currentCashier && currentCashier.name) || '',
+        closedAt, ...(typeof blindCountOn === 'function' && blindCountOn() ? { expectedCents: null, countedCents, gapCents: 0 } : { expectedCents, countedCents, gapCents }), reason: closeGapReason || null, zIssue, by: (currentCashier && currentCashier.name) || '',
         zReason: zIssue ? String((zQueued && zQueued.reason) || 'unknown').slice(0, 32) : null } }));
 
       /* From here the close is recorded. Whatever happens next, the only way

@@ -5,7 +5,7 @@
  * Elles passent juste avant everyday.mjs. `x` : l'article dit (`it`, `item`), l'ingrédient, la période d'un classement (`month`). */
 import { motif as M } from './norm.mjs';
 import { HOURQ, truly } from './used.mjs';
-import { held, near } from './owing.mjs';
+import { dueBy, held, near } from './owing.mjs';
 
 /* ── ce que je dois ── */
 const BILLW = M('factures?|bills?|invoices?|fatour\\w*|facturat?', '(?:ب|ل)?(?:ال)?(?:فاتور|فواتير|فاكتور)\\S*');
@@ -70,7 +70,7 @@ export function counter(c, go, x) {
 
   /* ── ce que je dois aux fournisseurs ── */
   if (!how && !iff && !sum && !cl && !who && !(it && it.full) && !(past && !FAIR.test(past)) && !has('vat', 'tax', 'cnss', 'deduct', 'price', 'stock', 'sale', 'client', 'salary', 'order', 'cost', 'delivery', 'add', 'write', 'remind', 'team', 'file')) {
-    const house = has('supplier') || !!sup, until = P && (x.ahead || near(P, W.today)) ? P : undefined;
+    const house = has('supplier') || !!sup, until = dueBy(c) || (P && x.ahead ? P : undefined);
     if (house && (say(TOPAY) || has('left') || say(BEHIND) || say(IOWE) || has('paid') && !past && !has('howmuch') && (has('is') || say(ALLOF))) || bill && (say(TOPAY) || has('late') || say(BEHIND)) || say(IOWE) && say(ANYONEW) && !P) return go('owed', { free: 1, supplier: sup ? sup.names[0] : undefined, until }, null, 0.9);
     if (say(IOWE) && x.ahead) return go('cash_ahead', { free: 1, until: P }, 'bills', 0.88);
   }
@@ -100,7 +100,7 @@ export function counter(c, go, x) {
   }
   if (!named && !sum && !pc.length && !how && !iff && !has('client', 'stock', 'vat', 'tax', 'supplier', 'goal', 'cash', 'drawer')) {
     if (say(NEEDSELL) && say(COVER)) return go('profit', { free: 1, period: monthly }, 'break_even', 0.9);
-    if (say(ALLPAID) && (say(KEPTW) || has('profit', 'left')) && !has('sale', 'team', 'units', 'item')) return go('profit', { free: 1, period: monthly }, null, 0.88);
+    if (say(ALLPAID) && (say(KEPTW) || has('profit', 'left')) && !has('sale', 'team', 'units', 'item')) return go('profit', { free: 1, period: c.P && (/^(?:this_(?:month|year|quarter|week)|today)$/.test(c.P) || c.W.today.startsWith(c.P)) ? c.P : monthly }, null, 0.9, { exact: true });
   }
 
   /* ── l'équipe ── */
@@ -118,7 +118,7 @@ export function counter(c, go, x) {
   if (say(PLUG) && !sum && !it && !P && !has('howmuch', 'cost', 'price', 'expense', 'sale')) return go('how_to', { free: 1, topic: say(SCANNER) ? 'barcode' : 'printer' }, null, 0.88);
   if (has('ticket') && say(ONTK) && (say(CHG) || how) && !named && !sum) return go('how_to', { free: 1, topic: 'receipt' }, null, 0.9);
   if (say(START) && !named && !cat && !sum && !has('sale', 'stock', 'client', 'vat', 'tax', 'cnss', 'price', 'bill', 'supplier', 'salary', 'margin', 'debt', 'ticket', 'drawer', 'goal', 'expense', 'promo', 'file', 'remind', 'hire') && !(has('item') && !say(ANYTHING)) && (!P || /^(?:today|this_week)$/.test(P))) return go('today_list', { free: 1 }, null, 0.88);
-  if (say(RUSH) && (say(HOURQ) || has('hour')) && !named && !sum && !has('opening', 'team', 'client')) return go('sales', { free: 1, period: past && !/^today$/.test(past) ? past : 'last_30_days', by: 'hour' }, say(CALM) ? 'calm' : 'hour', 0.9);
+  if (say(RUSH) && (say(HOURQ) || has('hour')) && !named && !sum && !has('opening', 'team', 'client')) return go('sales', { free: 1, period: past || 'last_30_days', by: 'hour' }, say(CALM) ? 'calm' : 'hour', 0.9);
   if (say(BIGGEST) && has('cost', 'expense', 'charge') && !named && !sum && !has('sale', 'item', 'margin', 'team', 'client', 'supplier') && !how) return go('expenses', { free: 1, period: past || 'this_month' }, null, 0.88);
 
   /* ── la règle ── */

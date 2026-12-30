@@ -64,18 +64,18 @@ class KiwiAi extends HTMLElement {
       who: this.o.who || '', today: this.o.today || new Date().toISOString().slice(0, 10), as: (l) => { const k = l === 'dj' ? 'ar' : ['fr', 'en', 'ar'].includes(l) ? l : mine; return k === mine ? x : (made[k] ||= spoken(Object.create(x), k)); }, go: (v, arg) => self.go(v, arg), done: (r, el) => self.tick(r, el), copy: (t, el) => self.copy(t, el),
       host: this.o.host || null, pace: this.o.pace, lifted: () => self.lifted(), owner: () => self.o.owner !== false, save: async (body) => { const s = await saveOne(o, body); self.saved_ = Date.now(); return s; }, since: () => self.saved_ || 0, bare: () => !!(self.card && !self.card.regime), keep: () => { const T = self.mem.talk; if (T && T.turns.length) self.saved(T); }, pending: (el) => { self.mem.act = el; }, redo: (c) => self.redo(c),
       whatsapp: (phone, text) => window.open('https://wa.me/' + waNumber(phone) + '?text=' + encodeURIComponent(text), '_blank', 'noopener'), billPhoto: (id) => photoOf(o, id), shot: (c) => self.shots.get(c.id) || null, attach: (id, url) => sendPhoto(o, id, url), view: (url) => self.view_(url), pick: () => self.pick(), write: (t) => { self.input.value = t; self.grow(); self.input.focus(); self.input.setSelectionRange(t.length, t.length); },
-      talks: { count: () => self.shelf.list().length, clear: () => { self.asker.stop(); self.mem.talk = null; self.shelf.clear(); self.drawPast(); } }, openPage: (page) => { const H = self.o.host; if (H && H.page) { self.close(); H.page(page); } }, fixBill: (b, key, value, el) => self.fixBill(b, key, value, el),
+      talks: { count: () => self.shelf.list().length, clear: () => { self.asker.stop(); self.mem.talk = null; self.shelf.clear(); self.drawPast(); } }, openPage: (page) => { const H = self.o.host; if (H && H.page) { self.close(); if (self.homeAsk && self.homeAsk.done) self.homeAsk = null; H.page(page); } }, fixBill: (b, key, value, el) => self.fixBill(b, key, value, el),
     }, mine);
     const { ask, photos } = this.o; delete this.o.ask; delete this.o.photos; /* une question ou des photos arrivent avec l'ouverture : une fois, pas à la suivante */
     this.draw(); this.fresh = fresh; if (!ask && !photos) this.go(this.o.view || 'home'); else { if (first) this.home(); if (photos) this.asker.photos(photos); else this.asker.ask(ask); } this.fresh = false; const k = this.k; this.landed = fresh && bloom.open(k, this.o.from) || null; if (fresh && !this.landed) { k.classList.add('enter'); setTimeout(() => k.classList.remove('enter'), 1000); } this.fit(); document.documentElement.classList.add('kiwi-ai-open'); return this;
   }
   /* Une autre boutique, un autre compte, une autre langue : rien de l'écran d'avant ne reste. */
-  forget() { this.asker.stop(); if (this.voice) this.voice.cancel(); this.mem = { talk: null }; this.shots.clear(); this.homeEl = this.ghost = this.shown = this.tax = this.kept = this.W = this.card = this.book = this.said = null; if (this.o) delete this.o.owner; }
+  forget() { this.asker.stop(); if (this.voice) this.voice.cancel(); this.mem = { talk: null }; this.shots.clear(); this.homeEl = this.ghost = this.shown = this.tax = this.kept = this.W = this.card = this.book = this.said = this.homeAsk = null; if (this.o) delete this.o.owner; }
   /* La page de derrière reprend la main tout de suite ; le grand vert retourne à son bouton, ou l'écran s'efface. L'accueil et les noms de la boutique sont
    * gardés un quart d'heure : rouvrir montre la journée aussitôt, puis la met à jour. La conversation, non. */
   close() {
     if (this.going) return; this.asker.stop(); this.voice.cancel(); this.release(); document.documentElement.classList.remove('kiwi-ai-open');
-    const { homeEl, shown, card, W, Wat } = this, k = this.k, done = this.o.onclose; this.forget(); Object.assign(this, { homeEl, shown, card, W, Wat, big: null, away: Date.now() });
+    const { homeEl, shown, card, W, Wat, homeAsk } = this, k = this.k, done = this.o.onclose; this.forget(); Object.assign(this, { homeEl, shown, card, W, Wat, homeAsk, big: null, away: Date.now() });
     const end = this.going = () => { if (this.going !== end) return; this.going = null; this.inert = false; this.removeAttribute('style'); this.root.replaceChildren(); this.remove(); };
     /* Déjà poussé dehors par le doigt (app/src/native-navigation.js) : il n'y a plus rien à animer. */
     if (bloom.still() || this.style.transform) end(); else { this.inert = true; bloom.shut(k, this.o.from, end); }
@@ -122,11 +122,19 @@ class KiwiAi extends HTMLElement {
   /* L'heure est sur le côté, plus bas que l'en-tête (iPhone pliant fermé) : elle reste sur le vert tant qu'il n'est pas passé au-dessus d'elle. */
   beside() { const P = getComputedStyle(this.stage.firstElementChild), b = this.view.querySelector('.hero'); return Math.max(parseFloat(P.paddingLeft), parseFloat(P.paddingRight)) > 40 && !!b && b.getBoundingClientRect().bottom > 155; }
   talk(old) { if (old || !this.mem.talk) this.mem.talk = talkView(this.x, old, this.card); return this.mem.talk; }
+  /* L'accueil relit un an de ventes : rouvert pendant que sa réponse arrive, ou dans les quinze secondes, il la reprend au lieu de la redemander.
+   * Ce qui s'enregistre entre-temps la périme ; une autre boutique, un autre compte ou une autre langue l'oublient (forget). */
+  figures() {
+    const a = this.homeAsk, now = Date.now(); if (a && a.at > this.x.since() && (a.done ? now - a.done < 15e3 : now - a.at < 2e4)) return a.p;
+    const o = this.o, b = this.homeAsk = { at: now, done: 0 }, lost = () => { if (this.homeAsk === b) this.homeAsk = null; };
+    b.p = this.x.call(this.W ? [{ name: 'home' }] : [{ name: 'home' }, { name: 'words' }]).then(([r, n]) => { if (r && r.card) b.done = Date.now(); else lost(); return [r, n, o.owner]; }, (e) => { lost(); throw e; }); return b.p;
+  }
   async home() {
     const el = this.homeEl || this.ghost || (this.ghost = waitHome(this.x, hail(this.x, new Date().getHours()))); this.show(el);
     /* L'accueil et les noms de la boutique dans le même appel : la première question se lit sans attendre. */
-    const x = this.x, first = !this.W, [r, n] = await x.call(first ? [{ name: 'home' }, { name: 'words' }] : [{ name: 'home' }]); await this.lifted(); if (x !== this.x) return; /* la boutique a changé pendant l'attente : ces chiffres ne sont pas les siens */
-    if (first && n && n.card) this.known(n.card); if (r.card) { this.card = r.card; if (r.card.today) this.x.today = r.card.today; } this.drawPast(); if (this.k.dataset.view !== 'home') return;
+    const x = this.x, [r, n, owner] = await this.figures(); await this.lifted(); if (x !== this.x) return; /* la boutique a changé pendant l'attente : ces chiffres ne sont pas les siens */
+    if (this.o.owner == null && typeof owner === 'boolean') { this.o.owner = owner; this.k.classList.toggle('staff', !owner); }
+    if (!this.W && n && n.card) this.known(n.card); if (r.card) { this.card = r.card; if (r.card.today) this.x.today = r.card.today; } this.drawPast(); if (this.k.dataset.view !== 'home') return;
     if (!r.card) { this.homeEl = this.ghost = null; this.show(h('div', { class: 'home' }, h('div', { class: 'card calm' }, icon(r.ask === 'owner-only' ? 'lock' : 'cloud_off'), h('span', null, this.x.w(r.ask === 'offline' ? 'offline' : r.ask === 'owner-only' ? 'ownerOnly' : 'failed')), btn(this.x.w('retry'), { cls: 'sm', onclick: () => this.home() })))); return; }
     /* Rien n'a changé depuis tout à l'heure : l'écran ne bouge pas. Sinon il se met à jour sur place. */
     const now = JSON.stringify(r.card), once = !this.homeEl; if (!once && this.shown && this.shown.x === x && this.shown.now === now) return;

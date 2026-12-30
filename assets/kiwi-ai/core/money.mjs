@@ -1,13 +1,14 @@
 /* Kiwi AI · l'argent : ce qui reste vraiment, le seuil du jour, les dépenses, les fournisseurs qui
  * montent. Ce qu'il y aura en caisse quand il faudra payer : cash.mjs. */
-import { add, list, addMonth, monthEnd, periodName, monthName, against, monthsIn } from './period.mjs';
+import { add, list, addMonth, monthEnd, periodName, monthName, against, monthsIn, dayName } from './period.mjs';
 import { mad, r1, pct, rise, match, group, net, noHouse, oneHouse, readPeriod, Ask, fold } from './sales.mjs';
 import { vatOf, r2 } from './items.mjs';
 import { spentOn, twin } from './spent-on.mjs';
 import { nameOf } from './names.mjs';
 import { ARABIC, norm } from './read/norm.mjs';
 import { sense, tokens } from './read/names.mjs';
-import { BOUGHT } from './read/spent.mjs';
+import { BOUGHT, STAFF } from './read/spent.mjs';
+import { without } from './say/less.mjs';
 import { CATEGORIES, CHARGE_CAT, GOODS_CATS } from '../../expenses/engine.js';
 import { kin, same } from './match.mjs';
 import { payslip, grossFor } from './tax-ma.mjs';
@@ -31,10 +32,10 @@ export async function wages(shop, month) {
 }
 
 /* Les ventes sans la TVA, rayon par rayon : un plat à 10 % et une boisson à 20 % ne se divisent pas pareil. */
-export async function netSales(shop, from, to) {
-  const vat = await vatOf(shop), L = group(await shop.lines({ from, to, by: 'cat' })), T = (await shop.tickets({ from, to })).reduce((t, r) => ({ pos: t.pos + r.pos, neg: t.neg + r.neg }), { pos: 0, neg: 0 }), ttc = net(T);
+export async function netSales(shop, from, to, /** @type {any} */ only = null) {
+  const vat = await vatOf(shop), on = (r) => !only || only.includes(r.day), L = group((await shop.lines({ from, to, by: 'cat', ...(only ? { time: true } : {}) })).filter(on)), T = (await shop.tickets({ from, to })).filter(on).reduce((t, r) => ({ pos: t.pos + r.pos, neg: t.neg + r.neg, n: t.n + (r.n || 0) }), { pos: 0, neg: 0, n: 0 }), ttc = net(T);
   const lineTtc = L.reduce((t, x) => t + x.net, 0) || 1, htShare = L.reduce((t, x) => t + vat.ht(x.net, x.k, to), 0) / lineTtc, sales = ttc * (L.length ? htShare : 1 / (1 + (vat.rate || 0) / 100));
-  return { L, ttc, lineTtc, sales };
+  return { L, ttc, lineTtc, sales, tickets: T.n };
 }
 /* L'équipe, ses charges d'employeur, et tout le reste sauf la marchandise, sur une période. Les charges de l'employeur manquent presque
  * toujours dans Mes charges : on les ajoute, et on le dit. */
@@ -46,11 +47,18 @@ async function running(shop, from, to) {
 }
 /* Le résultat d'une période : ventes sans TVA - marchandise - équipe - charges - autres dépenses. */
 export async function result(shop, from, to) {
-  const { L, ttc, lineTtc, sales } = await netSales(shop, from, to);
+  const { L, ttc, lineTtc, sales, tickets } = await netSales(shop, from, to);
   const costedTtc = L.reduce((t, x) => t + x.costed, 0), cost = L.reduce((t, x) => t + x.cost, 0), known = costedTtc / lineTtc, cogs = known > 0.5 ? cost / known : cost;
   const { o, staff, extra, other } = await running(shop, from, to), by = Object.fromEntries(o.list.map((x) => [x.cat, x.cents]));
   const total = other.reduce((t, x) => t + x.cents, 0) + staff + extra;
-  return { ttc, sales, vat: ttc - sales, cogs, known, staff, extra, other, by, total, profit: sales - cogs - total, extras: o.extras };
+  return { ttc, tickets, sales, vat: ttc - sales, cogs, known, staff, extra, other, by, total, profit: sales - cogs - total, extras: o.extras };
+}
+/* « combien je gagne le dimanche ? » : les ventes de ces jours-là, et leur part du loyer, des salaires et du reste. Un four acheté un mardi n'est pas une charge du dimanche. */
+async function resultOn(shop, p) {
+  const all = await result(shop, p.from, p.to), { L, ttc, lineTtc, sales, tickets } = await netSales(shop, p.from, p.to, p.days), share = p.days.length / list(p.from, p.to).length, once = await oneOffs(shop, p.from, p.to, all);
+  const costed = L.reduce((t, x) => t + x.costed, 0), cost = L.reduce((t, x) => t + x.cost, 0), known = costed / lineTtc, cogs = known > 0.5 ? cost / known : cost, big = (k) => once.reduce((t, x) => t + (x.category === k ? x.amount * 100 : 0), 0);
+  const other = all.other.map((x) => ({ ...x, cents: Math.max(0, x.cents - big(x.cat)) * share })), staff = all.staff * share, extra = all.extra * share, total = other.reduce((t, x) => t + x.cents, 0) + staff + extra;
+  return { ...all, ttc, tickets, sales, vat: ttc - sales, cogs, known, staff, extra, other, total, profit: sales - cogs - total };
 }
 /* « et si le loyer passe à 16 000 ? » : une charge du mois, son nouveau montant, et ce que cela change au résultat et aux ventes qu'il faut. */
 export const PARTS = { staff: (r) => r.staff + r.extra, goods: (r) => r.cogs }, SHARED = ['staff', 'goods', 'repairs', 'packaging', 'transport'];   // ce qu'on peut rapporter aux ventes, sans « et si »
@@ -71,10 +79,11 @@ async function monthEndAt(shop, p, own) {
 const oneOffs = async (shop, from, to, r) => (await shop.spent(from, to)).filter((e) => ['equipment', 'repairs', 'other'].includes(e.category || e.cat) && (e.cents ?? e.amountCents) > r.sales * 0.05).map((e) => ({ what: e.supplier || e.note || e.category, category: e.category || e.cat, amount: mad(e.cents ?? e.amountCents) }));
 export async function profit(shop, a = {}, lang = 'fr') {
   const p = readPeriod(shop, a.period, 'last_month'), first = await shop.firstDay(); if (!first) throw new Ask('no-sales-yet'); if (p.to < first) throw new Ask('before-first-sale', { first_sale: first }); if (p.from < first) p.from = first;   // un loyer d'avant la première vente n'est pas une perte
-  const r = await result(shop, p.from, p.to), days = list(p.from, p.to).length, big = await oneOffs(shop, p.from, p.to, r), paid = (((await shop.team()) || {}).members || []).filter((m) => m.pay > 0 || m.hourly > 0).length;
+  if (p.days) p.days = p.days.filter((d) => d >= p.from && d <= shop.today);
+  const some = !!(p.days && p.days.length), r = some ? await resultOn(shop, p) : await result(shop, p.from, p.to), days = some ? p.days.length : list(p.from, p.to).length, big = some ? [] : await oneOffs(shop, p.from, p.to, r), paid = (((await shop.team()) || {}).members || []).filter((m) => m.pay > 0 || m.hourly > 0).length;
   const fixedMonthly = (r.staff + r.extra + (r.total - r.staff - r.extra - big.reduce((t, x) => t + x.amount * 100, 0))) / days * 30.4, rate = r.sales > 0 ? (r.sales - r.cogs) / r.sales : 0, beHt = rate > 0 ? fixedMonthly / 30.4 / rate : 0, factor = r.sales > 0 ? r.ttc / r.sales : 1;
   const spend = [{ name: 'goods', amount: mad(r.cogs) }, { name: 'staff_pay', amount: mad(r.staff) }, ...(r.extra ? [{ name: 'employer_social_charges_estimate', amount: mad(r.extra) }] : []), ...r.other.map((x) => ({ name: x.cat, amount: mad(x.cents) }))].filter((x) => x.amount > 0).sort((x, y) => y.amount - x.amount);
-  const /** @type {any} */ facts = { period: periodName(p, shop.today, lang), in_progress: p.live || undefined, sales_with_vat: mad(r.ttc), ...(r.vat > 1 ? { vat_inside: mad(r.vat) } : {}), sales_without_vat: mad(r.sales), cost_of_goods: mad(r.cogs), gross_margin: mad(r.sales - r.cogs), gross_margin_pct: r1(rate * 100), costs: spend.filter((x) => x.name !== 'goods'), total_costs_besides_goods: mad(r.total), ...(r.staff > 0 && paid ? { people_paid: paid } : {}), result_before_income_tax: mad(r.profit), result_pct_of_sales: r.sales ? r1(r.profit / r.sales * 100) : null, biggest_cost: spend[0], ...(big.length ? { one_off_purchases_included: big, result_without_one_off: mad(r.profit + big.reduce((t, x) => t + x.amount * 100, 0)) } : {}), break_even_sales_per_day_with_vat: mad(beHt * factor), average_sales_per_day_with_vat: mad(r.ttc / days), ...(r.known < 0.98 ? { cost_known_for_pct_of_sales: r1(r.known * 100) } : {}), missing: [...(r.staff ? [] : ['no salaries entered']), ...(r.other.length ? [] : ['no rent or bills entered']), ...(r.known < 0.5 ? ['most items have no cost price'] : [])] };
+  const /** @type {any} */ facts = { period: periodName(p, shop.today, lang), in_progress: p.live || undefined, ...(some ? { only_these_days: days, shared_costs: 'rent, salaries and bills counted for their share of the days' } : {}), sales_with_vat: mad(r.ttc), ...(r.vat > 1 ? { vat_inside: mad(r.vat) } : {}), sales_without_vat: mad(r.sales), cost_of_goods: mad(r.cogs), gross_margin: mad(r.sales - r.cogs), gross_margin_pct: r1(rate * 100), costs: spend.filter((x) => x.name !== 'goods'), total_costs_besides_goods: mad(r.total), ...(r.staff > 0 && paid ? { people_paid: paid } : {}), result_before_income_tax: mad(r.profit), result_pct_of_sales: r.sales ? r1(r.profit / r.sales * 100) : null, biggest_cost: spend[0], ...(big.length ? { one_off_purchases_included: big, result_without_one_off: mad(r.profit + big.reduce((t, x) => t + x.amount * 100, 0)) } : {}), break_even_sales_per_day_with_vat: mad(beHt * factor), average_sales_per_day_with_vat: mad(r.ttc / days), ...(r.tickets ? { average_ticket: mad(r.ttc / r.tickets) } : {}), ...(r.known < 0.98 ? { cost_known_for_pct_of_sales: r1(r.known * 100) } : {}), missing: [...(r.staff ? [] : ['no salaries entered']), ...(r.other.length ? [] : ['no rent or bills entered']), ...(r.known < 0.5 ? ['most items have no cost price'] : [])] };
   if (!facts.missing.length) delete facts.missing;
   if (p.live) { const end = await monthEndAt(shop, p, big.reduce((t, x) => t + x.amount * 100, 0)); if (end != null) facts.month_end_at_this_pace = end; }
   if (a.cost) { const c = PARTS[a.cost] ? PARTS[a.cost](r) : (r.other.find((x) => x.cat === a.cost) || {}).cents || 0; facts.cost_share = { cost: a.cost, amount: mad(c), pct_of_sales: r.sales > 0 ? r1(c / r.sales * 100) : null }; }
@@ -100,32 +109,42 @@ function spentFor(said, year, charges) {
 export async function picked(shop, said, lang) { const /** @type {any} */ on = spentFor(said, await shop.spent(add(shop.today, -400), shop.today), await shop.charges(shop.today.slice(0, 7))); return on && { in: on.in, key: on.text ? null : on.key, name: on.text || nameOf('cat', on.key, lang) }; }
 /* Des mois entiers se comptent en mois ; le reste, en jours. */
 /* Factures + équipe + charges qu'aucune facture ne dit encore (une facture d'électricité entrée remplace l'électricité prévue). */
-async function everything(shop, from, to, bills) {
+async function everything(shop, from, to, bills, skip = [], every = bills) {
   const first = await shop.firstDay(), start = first && first > from ? first : from; if (start > to) return null;
-  const r = await running(shop, start, to), own = bills.filter((e) => !GOODS_CATS.includes(e.category || e.cat) && e.date >= start).reduce((t, e) => t + amount(e), 0), staff = r.staff + r.extra, fixed = Math.max(0, r.other.reduce((t, x) => t + x.cents, 0) - own); if (staff + fixed < 100) return null;
+  const r = await running(shop, start, to), own = every.filter((e) => !GOODS_CATS.includes(e.category || e.cat) && !skip.includes(e.category || e.cat) && e.date >= start).reduce((t, e) => t + amount(e), 0), staff = skip.includes('staff') ? 0 : r.staff + r.extra, fixed = Math.max(0, r.other.reduce((t, x) => t + (skip.includes(x.cat) ? 0 : x.cents), 0) - own); if (staff + fixed < 100) return null;
   return { salaries: mad(staff), fixed_costs: mad(fixed), total: mad(bills.reduce((t, e) => t + amount(e), 0) + staff + fixed), months: monthsIn(start, to), days: list(start, to).length };
+}
+/* Ce que la question écarte : « hors loyer et marchandises », « au-dessus de 1 000 ». `keys` : les cases entières, que l'équipe et les charges fixes quittent aussi. */
+async function leaving(shop, a, lang) {
+  const said = String(a.except || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 4), out = /** @type {any} */ ({ names: [], keys: [], sized: a.over > 0 || a.under > 0, keep: (_) => true }); if (!said.length && !out.sized) return out;
+  const year = said.length ? await shop.spent(add(shop.today, -400), shop.today) : [], charges = said.length ? await shop.charges(shop.today.slice(0, 7)) : [], houses = [...new Set(year.map((e) => e.supplier).filter(Boolean))], drop = [];
+  for (const x of said) { const house = oneHouse(x, houses), staff = STAFF.test(norm(x)), on = /** @type {any} */ (house ? { text: house, in: (e) => e.supplier === house } : staff ? { key: 'staff', in: (e) => (e.category || e.cat) === 'staff' } : spentFor(x, year, charges)); if (!on) throw new Ask('expense-unknown', { asked: x.slice(0, 60), suppliers: kin(x, houses) }); drop.push(on.in); out.names.push(on.text || nameOf('cat', on.key, lang)); if (!on.text) out.keys.push(...(on.key === 'goods' ? GOODS_CATS : [on.key])); }
+  out.keep = (e) => !drop.some((f) => f(e)) && !(a.over > 0 && amount(e) <= a.over * 100) && !(a.under > 0 && amount(e) >= a.under * 100); return out;
 }
 /* « par mois », « par jour » : depuis la première facture entrée, jamais sur des mois où Kiwi n'avait encore rien. */
 function average(p, total, today, rows, was) {
+  if (p.days) { const own = p.days.filter((d) => d <= today).length; return own > 1 ? { per_day: mad(total / own) } : {}; }
   const days = list(p.from, p.to > today ? today : p.to), first = was.length ? days[0] : rows.reduce((t, e) => (!t || e.date < t ? e.date : t), null); if (!first || days.length < 7) return {}; const own = days.filter((d) => d >= first);
   return { per_day: mad(total / own.length), ...(own.length > 45 ? { per_month: mad(total / monthsIn(first.slice(0, 7) === p.from.slice(0, 7) ? days[0] : first, days[days.length - 1])) } : {}) };
 }
 /* Les dépenses : par catégorie, par fournisseur, une seule maison ou un seul rayon. */
 export async function expenses(shop, a = {}, lang = 'fr') {
   /* « en moyenne », dans une boutique qui n'a pas encore un mois entier : les jours qu'elle a. */
-  const whole6 = readPeriod(shop, a.period, 'last_month'), open = a.period === 'last_6_months' ? await shop.firstDay() : null, p = open && open > whole6.to ? readPeriod(shop, 'last_30_days') : whole6, rows = await shop.spent(p.from, p.to), c = against(p, shop.today, a.compare === 'last_year' ? 'last_year' : 'previous'), was = await shop.spent(c.from, c.to);
+  const whole6 = readPeriod(shop, a.period, 'last_month'), open = a.period === 'last_6_months' ? await shop.firstDay() : null, p = open && open > whole6.to ? readPeriod(shop, 'last_30_days') : whole6, c = against(p, shop.today, a.compare === 'last_year' ? 'last_year' : 'previous'), those = (q) => (e) => !q.days || q.days.includes(e.date), rows = (await shop.spent(p.from, p.to)).filter(those(p)), was = (await shop.spent(c.from, c.to)).filter(those(c));   // « les dépenses des dimanches » : ces jours-là, pas ceux d'entre deux
   let sel = rows, old = was, who = null, /** @type {any} */ on = null;
   if (a.supplier) { const names = [...new Set([...rows, ...await shop.spent(add(shop.today, -400), shop.today)].map((e) => e.supplier).filter(Boolean))], cards = (await shop.suppliers()).map((s) => s.name); who = oneHouse(a.supplier, names) || oneHouse(a.supplier, cards); if (who) { sel = rows.filter((e) => e.supplier === who); old = was.filter((e) => e.supplier === who); } else if (a.about == null) a = { ...a, supplier: undefined, about: a.supplier, house: [...new Set([...names, ...cards])] }; }
   if (a.about) { const year = await shop.spent(add(shop.today, -400), shop.today), names = a.house || [...new Set([...year.map((e) => e.supplier), ...(await shop.suppliers()).map((s) => s.name)].filter(Boolean))]; on = spentFor(a.about, year, await shop.charges(shop.today.slice(0, 7))); if (!on || (a.house && on.key)) throw a.house ? noHouse(a.about, names) : new Ask('expense-unknown', { asked: String(a.about).slice(0, 60), suppliers: kin(a.about, names) }); who = on.text || nameOf('cat', on.key, lang); sel = rows.filter(on.in); old = was.filter(on.in); }
   if (a.category) { const cats = [...new Set(rows.map((e) => e.category || e.cat))], n = match(a.category, cats); if (n.length) { sel = sel.filter((e) => (e.category || e.cat) === n[0]); old = old.filter((e) => (e.category || e.cat) === n[0]); who = who || n[0]; } else throw new Ask('category-unknown', { categories: cats }); }
+  /* « hors loyer », « de plus de 1 000 » : les mêmes factures en moins, des deux côtés de la comparaison. */
+  const cut = await leaving(shop, a, lang); sel = sel.filter(cut.keep); old = old.filter(cut.keep);
   /* Les factures n'étaient pas encore toutes entrées : « 500 % de plus que l'an dernier » ne dirait rien de vrai. */
   const grace = add(c.from, Math.max(6, Math.round(list(c.from, c.to).length / 10))), whole = was.some((e) => e.date <= grace) || (await shop.spent(add(c.from, -45), add(c.from, -1))).length > 0;
   const total = sel.reduce((t, e) => t + amount(e), 0), before = old.reduce((t, e) => t + amount(e), 0), by = (key) => { const m = new Map(); for (const e of sel) { const k = key(e) || '?', x = m.get(k) || { cents: 0, n: 0 }; x.cents += amount(e); x.n++; m.set(k, x); } return [...m].map(([name, x]) => ({ name, amount: mad(x.cents), bills: x.n, share_pct: r1(x.cents / (total || 1) * 100) })).sort((x, y) => y.amount - x.amount).slice(0, 10); };
   /* « Combien je dépense ? » : les factures ne sont pas tout. L'équipe et le loyer sortent aussi. */
-  const days = list(p.from, p.to > shop.today ? shop.today : p.to), all = !who && days.length >= 28 ? await everything(shop, days[0], days[days.length - 1], sel) : null, avg = average(p, total, shop.today, rows, was);
+  const days = list(p.from, p.to > shop.today ? shop.today : p.to), all = !who && !cut.sized && !p.days && days.length >= 28 ? await everything(shop, days[0], days[days.length - 1], sel, cut.keys, rows) : null, avg = average(p, total, shop.today, rows, was);
   const cats = by((e) => e.category || e.cat), sup = by((e) => e.supplier || (on && String(e.note || '').slice(0, 40)));
-  const facts = { period: periodName(p, shop.today, lang), ...(who ? { for: who, ...(on || a.category ? { part: on && on.text ? 'word' : 'box' } : {}) } : {}), ...(on && !on.text ? { box: on.key } : {}), ...(on && on.asked ? { asked: on.asked } : {}), ...(on && on.planned ? { planned_per_month_in_charges: mad(on.planned) } : {}), total: mad(total), bills: sel.length, before: whole ? { period: periodName(c, shop.today, lang), total: mad(before), change_pct: rise(total, before) } : { none: 'nothing to compare: the bills of that earlier period are not all in Kiwi' }, ...avg, ...(all ? { with_salaries_and_fixed_costs: all, ...Object.fromEntries([['per_month', all.months], ['per_day', all.days]].filter(([k, n]) => avg[k] && n).map((/** @type {any} */ [k, n]) => [`${k}_with_everything`, { salaries: r2(all.salaries / n), fixed_costs: r2(all.fixed_costs / n), total: r2(avg[k] + (all.salaries + all.fixed_costs) / n) }])) } : {}), ...(a.category || on ? {} : { by_category: cats }), ...(a.supplier ? { last_bills: sel.slice(-4).map((e) => ({ date: e.date, amount: mad(amount(e)), note: String(e.note || '').slice(0, 60) })) } : { by_supplier: sup.slice(0, 6) }), biggest_bills: a.supplier || on ? undefined : [...sel].sort((x, y) => amount(y) - amount(x)).slice(0, 3).map((e) => ({ date: e.date, to: e.supplier || e.note, amount: mad(amount(e)) })), note: 'bills and purchases entered in Kiwi; salaries and rent set in Mes charges are not in this total' };
-  return { facts, card: { type: 'spend', title: facts.period, name: who, hero: facts.total, change: facts.before.change_pct, against: facts.before.period, rows: (a.category || a.supplier || on ? sup : cats).map((x) => ({ key: a.category || a.supplier || on ? undefined : 'cat.' + x.name, name: x.name, value: x.amount, share: x.share_pct })) } };
+  const facts = { period: periodName(p, shop.today, lang), ...(who ? { for: who, ...(on || a.category ? { part: on && on.text ? 'word' : 'box' } : {}) } : {}), ...(on && !on.text ? { box: on.key } : {}), ...(on && on.asked ? { asked: on.asked } : {}), ...(on && on.planned ? { planned_per_month_in_charges: mad(on.planned) } : {}), ...(cut.names.length ? { without: cut.names } : {}), ...(a.over > 0 ? { bills_over: a.over } : {}), ...(a.under > 0 ? { bills_under: a.under } : {}), total: mad(total), bills: sel.length, before: whole ? { period: periodName(c, shop.today, lang), total: mad(before), change_pct: rise(total, before) } : { none: 'nothing to compare: the bills of that earlier period are not all in Kiwi' }, ...avg, ...(all ? { with_salaries_and_fixed_costs: all, ...Object.fromEntries([['per_month', all.months], ['per_day', all.days]].filter(([k, n]) => avg[k] && n).map((/** @type {any} */ [k, n]) => [`${k}_with_everything`, { salaries: r2(all.salaries / n), fixed_costs: r2(all.fixed_costs / n), total: r2(avg[k] + (all.salaries + all.fixed_costs) / n) }])) } : {}), ...(a.category || on ? {} : { by_category: cats }), ...(a.supplier ? { last_bills: sel.slice(-4).map((e) => ({ date: e.date, amount: mad(amount(e)), note: String(e.note || '').slice(0, 60) })) } : { by_supplier: sup.slice(0, 6) }), biggest_bills: (a.supplier || on) && !cut.sized ? undefined : [...sel].sort((x, y) => amount(y) - amount(x)).slice(0, 3).map((e) => ({ date: e.date, to: e.supplier || e.note, amount: mad(amount(e)) })), note: 'bills and purchases entered in Kiwi; salaries and rent set in Mes charges are not in this total' };
+  return { facts, card: { type: 'spend', title: facts.period, name: [who, without(cut.names, lang)].filter(Boolean).join(' ') || null, hero: facts.total, change: facts.before.change_pct, against: facts.before.period, rows: cut.sized ? [...sel].sort((x, y) => amount(y) - amount(x)).slice(0, 10).map((e) => ({ name: `${e.supplier || String(e.note || '').slice(0, 40) || nameOf('cat', e.category || e.cat, lang)} · ${dayName(e.date, lang)}`, value: mad(amount(e)), share: r1(amount(e) / (total || 1) * 100) })) : (a.category || a.supplier || on ? sup : cats).map((x) => ({ key: a.category || a.supplier || on ? undefined : 'cat.' + x.name, name: x.name, value: x.amount, share: x.share_pct })) } };
 }
 
 /* Qui a augmenté, de combien, depuis quand, et ce que ça coûte par mois. */
@@ -136,8 +155,11 @@ async function sheetPrice(shop, said, period, lang) {
 }
 export async function supplierPrices(shop, a = {}, lang = 'fr') {
   const from = add(shop.today, -(a.days || 365)), all = await shop.purchases(from, shop.today); if (a.item && !a.supplier && !match(a.item, [...new Set(all.map((l) => l.label))]).length) { const x = await sheetPrice(shop, a.item, a.period, lang); if (x) return x; } if (!all.length) throw new Ask('no-purchases-yet', { hint: 'the owner has not entered purchase orders with prices' });
-  let names = [...new Set(all.map((l) => l.label))]; const suppliers = [...new Set(all.map((l) => l.supplier))]; let sel = all;
-  if (a.supplier) { const n = oneHouse(a.supplier, suppliers); if (!n) throw noHouse(a.supplier, suppliers); sel = sel.filter((l) => l.supplier === n); } if (a.item) { const n = match(a.item, names); if (!n.length) throw new Ask('ingredient-unknown', { asked: String(a.item).slice(0, 60) }); sel = sel.filter((l) => l.label === n[0]); if (!sel.length) throw new Ask('ingredient-unknown', { asked: n[0] }); }
+  let names = [...new Set(all.map((l) => l.label))]; const suppliers = [...new Set(all.map((l) => l.supplier))]; let sel = all, house = null;
+  if (a.supplier) { const n = house = oneHouse(a.supplier, suppliers);
+    /* Une maison qu'on connaît par ses factures, sans le prix des articles : on le dit, elle n'est pas « introuvable ». */
+    if (!n) { const cards = (await shop.suppliers()).map((s) => s.name), k = oneHouse(a.supplier, cards); if (k) return { facts: { supplier: k, no_item_prices: true, went_up: [] } }; throw noHouse(a.supplier, [...new Set([...suppliers, ...cards])]); }
+    sel = sel.filter((l) => l.supplier === n); } if (a.item) { const n = match(a.item, names); if (!n.length) throw new Ask('ingredient-unknown', { asked: String(a.item).slice(0, 60) }); sel = sel.filter((l) => l.label === n[0]); if (!sel.length) throw new Ask('ingredient-unknown', { asked: n[0] }); }
   names = [...new Set(sel.map((l) => l.label + '|' + l.supplier))]; const out = [];
   for (const k of names) {
     const L = sel.filter((l) => l.label + '|' + l.supplier === k), last = L[L.length - 1], first = L[0].unit_cents, now = last.unit_cents, steps = L.filter((l, i) => i > 0 && l.unit_cents !== L[i - 1].unit_cents), recent = L.filter((l) => l.day >= add(shop.today, -60)), spanD = Math.max(30, Math.min(60, list(L[0].day, shop.today).length)), per = recent.reduce((t, l) => t + l.qty, 0) / spanD * 30.4;
@@ -146,7 +168,7 @@ export async function supplierPrices(shop, a = {}, lang = 'fr') {
   }
   let got = null; if (a.item && a.period) { const p = readPeriod(shop, a.period), L = sel.filter((l) => l.day >= p.from && l.day <= p.to); got = { period: periodName(p, shop.today, lang), item: sel[0].label, quantity: r1(L.reduce((t, l) => t + l.qty, 0)), unit: sel[0].unit, amount: mad(L.reduce((t, l) => t + l.qty * l.unit_cents, 0)), suppliers: [...new Set(L.map((l) => l.supplier))] }; }
   const paid = a.item ? out.map((x, i) => ({ item: x.item, supplier: x.supplier, unit: x.unit, price: x.price_now, last_bought: x._s[x._s.length - 1].d, bought_since: x._s[0].d, ...(x.price_now !== x.price_before ? { price_before: x.price_before, change_pct: x.change_pct, changed_since: x.first_change, extra_cost_per_month: x.extra_cost_per_month } : {}), ...(x.cheaper_at ? { cheaper_at: x.cheaper_at } : {}) })).sort((x, y) => (x.last_bought < y.last_bought ? 1 : -1)).slice(0, 4) : null;
-  const up = out.filter((x) => x.price_now > x.price_before).sort((x, y) => y.extra_cost_per_month - x.extra_cost_per_month), facts = { since: from, ...(paid ? { paid_now: paid } : {}), ...(got ? { bought: got } : {}), went_up: up.slice(0, 6).map(({ _s, ...x }) => x), went_down: out.filter((x) => x.price_now < x.price_before).slice(0, 4).map(({ _s, ...x }) => x), unchanged: out.filter((x) => x.price_now === x.price_before).slice(0, 8).map((x) => x.item), extra_cost_per_month_total: r2(up.reduce((t, x) => t + x.extra_cost_per_month, 0)) };
+  const up = out.filter((x) => x.price_now > x.price_before).sort((x, y) => y.extra_cost_per_month - x.extra_cost_per_month), facts = { since: from, ...(house ? { supplier: house } : {}), ...(paid ? { paid_now: paid } : {}), ...(got ? { bought: got } : {}), went_up: up.slice(0, 6).map(({ _s, ...x }) => x), went_down: out.filter((x) => x.price_now < x.price_before).slice(0, 4).map(({ _s, ...x }) => x), unchanged: out.filter((x) => x.price_now === x.price_before).slice(0, 8).map((x) => x.item), extra_cost_per_month_total: r2(up.reduce((t, x) => t + x.extra_cost_per_month, 0)) };
   return { facts, card: { type: 'prices', rows: (up.length ? up : out).slice(0, 5).map(({ _s, ...x }) => ({ ...x, series: _s.slice(-60) })) } };
 }
 

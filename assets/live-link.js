@@ -1,4 +1,4 @@
-import {} from './live-link/queue-store.js?v=38';
+import {} from './live-link/queue-store.js?v=39';
 import {} from './live-link/sale-identity.js?v=4'; import {} from './live-link/recovery-loader.js?v=3';
 import { keptLedger } from './live-link/kept-ledger.js?v=7';
 /* Kiwi Live Link — le pont ventes ↔ serveur (Cloudflare Pages Functions + D1).
@@ -1227,7 +1227,7 @@ import { keptLedger } from './live-link/kept-ledger.js?v=7';
          complete ledger after every page made mature merchants progressively
          slower. The final short page sets feedComplete before this callback. */
       if (!backfill || feedComplete[tenant]) bridgeToStore();
-      if (!backfill) sales.forEach(notifySale);
+      if (!backfill && sales.length) { sales.forEach(notifySale); window.dispatchEvent(new CustomEvent('kiwi:sold')); }   // le total de référence se redemande (z-reconciliation.js)
     }, null, { oneShot: !!snapshot, onState: snapshot ? function (state) { snapshotFeed = state; bridgeSnapshot(); } : null });
     // Re-run the bridge whenever the venue settles/changes — the operator scoped
     // venue and the real-merchant "own" venue both resolve AFTER this first poll,
@@ -1235,9 +1235,9 @@ import { keptLedger } from './live-link/kept-ledger.js?v=7';
     // dashboard reads. Idempotent (cursor-deduped), so extra calls never double-count.
     try {
       if (window.KiwiVenue && window.KiwiVenue.subscribe) {
-        window.KiwiVenue.subscribe(function () {
+        var shopAt = merchant(); window.KiwiVenue.subscribe(function () {   // autre magasin : ses ventes se lisent tout de suite
           if (snapshot) bridgeSnapshot();
-          else bridgeToStore();
+          else { bridgeToStore(); if (merchant() !== shopAt) { shopAt = merchant(); document.dispatchEvent(new CustomEvent('kiwi:request-wake', { detail: { source: 'shop', features: ['sale'] } })); } }
         });
       }
     } catch (_) { console.warn("[live-link] bridgeSnapshot failed"); }

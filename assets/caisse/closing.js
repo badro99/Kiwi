@@ -27,6 +27,7 @@
       sheet.setAttribute('size', 'count');
       const cc = document.createElement('k-cash-count');
       cc.setAttribute('mode', 'close'); cc.setAttribute('start', 'notes');
+      if (typeof blindCountSync === 'function' && blindCountSync()) cc.setAttribute('blind', '');   // comptage à l'aveugle (blind-count.js)
       sheet.appendChild(cc);
       document.body.appendChild(sheet);
       tillKitCount = { sheet, cc };

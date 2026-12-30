@@ -7,7 +7,7 @@ import { flagUnauthorized, provenActor } from './_permissions.js';
 import { OWNER_ACTOR_ID } from './_owner-approvals.js';
 import { CASH_CATEGORIES } from './_cash-category.js';
 import { readPayee, postSupplierCash } from './_till-payee.js';
-import { alertCloseGap, GAP_ALERT_MIN_CENTS } from './_close-gap-alert.js';
+import { alertCloseGap } from './_close-gap-alert.js';
 import { endQuiet } from './_poll-mode.js';
 
 const EVENT_TYPES = new Set(['open', 'movement', 'handover', 'close']);
@@ -307,7 +307,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
           reason: stored.reason, occurredAt: Number(stored.at) || occurredAt, by: (proven && proven.name) || '' });
       }
     }
-    if (eventType === 'close' && fresh && (counted == null || (gapFinal != null && Math.abs(gapFinal) >= GAP_ALERT_MIN_CENTS))) {   // sans comptage : _close-gap-alert.js › uncountedMatters
+    if (eventType === 'close' && fresh) {   // qui prévenir, et de quoi : _close-gap-alert.js (écart, sans comptage, ou chaque clôture d'un comptage à l'aveugle)
       const alert = alertCloseGap(env, merchant, { gapCents: gapFinal, expectedCents: expectedFinal, countedCents: counted,
         by: (proven && proven.name) || '', byId: (proven && proven.id) || '', byOwner: !!(proven && proven.id === OWNER_ACTOR_ID), reason: gapReason, terminalId, at: occurredAt, ref: id }).catch(() => null);
       if (typeof waitUntil === 'function') waitUntil(alert); else await alert;

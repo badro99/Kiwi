@@ -1,24 +1,14 @@
 /* Kiwi AI · les articles : ce qu'ils coûtent, ce qu'ils rapportent, ce qu'on gagne à changer un prix,
  * ce qu'on retire de la carte, ce qui dort en rayon, ce qui manque et ce qu'il faut commander. */
 import { portions } from './portions.mjs';
+import { goods } from './base.mjs';
 import { pcs } from './count.mjs';
 import { add, list, dow, periodName, DAYS } from './period.mjs';
 import { mad, r1, pct, match, group, tot, fold, Ask, readPeriod, vatOf } from './sales.mjs';
 import { alike, isShelf } from './match.mjs';
-import { inOrder, leftIn, sameSize, sizeNames } from './sizes.mjs';
+import { inOrder, leftIn, realColor, sameHue, sameSize, sizeNames } from './sizes.mjs';
 
 const r2 = (x) => Math.round(x * 100) / 100;
-/* La carte ou le catalogue, dans une seule forme. `off` : avec ce qui est archivé au catalogue, pour le remettre en vente. */
-export async function goods(shop, off = false) {
-  const m = await shop.menu(), c = await shop.catalog(), uc = await shop.unitCosts(), costOf = (id, name) => uc.id[id] ?? uc.name[String(name).trim().toLowerCase()] ?? null, out = [];
-  if (m) { const cats = Object.fromEntries((m.cats || []).map((x) => [x.id, x.name])); for (const i of m.items) out.push({ id: i.id, name: i.name, cat: cats[i.catId] || '', price: Number(i.price) || 0, cost: costOf(i.id, i.name), on: i.avail !== false, from: 'menu' }); }
-  if (c) {
-    const cats = Object.fromEntries((c.categories || []).map((x) => [x.id, x.name])), vs = {};
-    for (const v of c.variants || []) if (!v.archived && !v.deleted) (vs[v.productId] = vs[v.productId] || []).push({ size: v.size || '', color: v.colorLabel || '', stock: Number(v.stock) || 0, ...(v.under ? { under: v.under } : {}) });
-    for (const p of c.products || []) if ((off || !p.archived) && !p.deleted) out.push({ id: p.id, name: p.name, cat: cats[p.categoryId] || '', price: Number(p.priceMAD) || 0, cost: costOf(p.id, p.name) ?? (Number(p.cost) > 0 ? Number(p.cost) : null), on: !p.archived, from: 'catalog', reorder: Number(p.reorderLevel) || 0, par: Number(p.parLevel) || 0, sizes: vs[p.id] || [], stock: (vs[p.id] || []).reduce((t, v) => t + Math.max(0, v.stock), 0), created: p.createdAt || 0 });
-  }
-  return out;
-}
 /* « smoothies » n'est pas à la carte : la réponse montre les rayons, pas quatre plats pris au hasard. */
 export const shelvesOf = (all) => [...new Set(all.map((x) => x.cat).filter(Boolean))].slice(0, 12);
 export const noItem = (name, all) => new Ask('item-unknown', { asked: String(name).slice(0, 60), near: alike(name, all.map((x) => x.name)), ...(all.length ? {} : { empty: true }), categories: shelvesOf(all), some_items: all.slice(0, 12).map((x) => x.name) });
@@ -131,19 +121,31 @@ export async function menuReview(shop, a = {}) {
   const remove = weak.slice(0, Math.min(12, Math.max(3, Math.ceil(rows.length / 6)))).map(line), gone = new Set(remove.map((x) => x.name));
   const push = known.filter((x) => !gone.has(x.name) && x.rate > avgRate && x.unit > 0 && x.q < avgQ).sort((p, q) => q.unit - p.unit).slice(0, 4).map(line);
   const pace = new Map(group(await shop.lines({ from: add(shop.today, -30), to: add(shop.today, -1) })).map((x) => [fold(x.k), x.q]));   // le gain d'un prix se compte sur 30 jours, comme sur la fiche de l'article
-  const thin = known.filter((x) => !gone.has(x.name) && x.q >= avgQ * 0.8 && x.rate < avgRate - 4).sort((p, q) => q.q * (avgRate - q.rate) - p.q * (avgRate - p.rate)).slice(0, 4).map((x) => { const rate = vat.at(x.cat, shop.today), p2 = ideaPrice(x.price, x.cost, avgRate, rate); return { ...line(x), price_idea: p2, gain_per_month_if_same_quantity: Math.round((p2 - x.price) / (1 + rate / 100) * (pace.get(fold(x.name)) || 0)) }; }).filter((x) => x.price_idea > x.price);
+  const thin = known.filter((x) => !gone.has(x.name) && x.q >= avgQ * 0.8 && x.rate < avgRate - 4).sort((p, q) => q.q * (avgRate - q.rate) - p.q * (avgRate - p.rate)).slice(0, 4).map((x) => { const rate = vat.at(x.cat, shop.today), p2 = ideaPrice(x.price, x.cost, avgRate, rate), m2 = p2 / (1 + rate / 100) - x.cost; return { ...line(x), price_idea: p2, ...(x.unit > 0 && m2 > x.unit ? { can_lose_up_to_sales_pct: r1((1 - x.unit / m2) * 100) } : {}), gain_per_month_if_same_quantity: Math.round((p2 - x.price) / (1 + rate / 100) * (pace.get(fold(x.name)) || 0)) }; }).filter((x) => x.price_idea > x.price);
   const stars = known.filter((x) => x.q >= avgQ && x.rate >= avgRate - 4).sort((p, q) => q.total - p.total).slice(0, 4).map(line);
   const lost = remove.reduce((t, x) => t + (x.margin_per_month || 0), 0);
   const facts = { days_reviewed: days, items: rows.length, average_margin_pct: avgRate == null ? null : r1(avgRate), remove, remove_all_cost_per_month: lost, remove_note: 'margin lost per month at most, most customers will order something else', reprice: thin, push_more: push, stars, unknown_cost: rows.filter((x) => x.cost == null).slice(0, 8).map((x) => x.name) };
-  return { facts, card: { type: 'menu', remove, reprice: thin, push, stars, lost, days } };
+  /* La fiche s'ouvre sur ce qu'on a demandé. « et ça me rapporte combien ? » après toute la carte : sur les prix, comme la phrase (say/review.mjs). */
+  const card = { type: 'menu', remove, reprice: thin, push, stars, lost, days }, own = { remove, reprice: thin, push }[a.what] || [], open = own.length ? a.what : null, best = open || (thin.length ? 'reprice' : push.length ? 'push' : null);
+  return { facts, card: { ...card, ...(open ? { open } : {}) }, ...(best && best !== open ? { cards: { gain: { ...card, open: best } } } : {}) };
 }
 
 /* Le stock. Boutique : tailles vides, faible, ce qui dort, valeur. Cuisine : ce qui reste, combien de jours, quoi commander. */
 export async function stock(shop, a = {}, lang = 'fr') {
-  const cat = await shop.catalog(), ing = ((await shop.doc('stock')) || {}).items || [];
+  if (a.color && !(a.item || a.category || a.size)) a = { ...a, color: undefined }; const cat = await shop.catalog(), ing = ((await shop.doc('stock')) || {}).items || [];
+  if (a.under > 0 && (ing.length || cat)) return below(shop, a, ing);
   if (ing.length && !((a.what === 'dead' || a.size) && cat)) return kitchen(shop, a, ing, lang);
-  if (cat) return shelves(shop, a, lang);
+  if (cat) { /* les couleurs de l'article demandé, pas celles de toute la boutique */
+    const own = a.color ? await goods(shop) : [], said = a.item || a.category, who = said ? named(said, own) : own.map((x) => x.name), hues = [...new Set(own.filter((x) => who.includes(x.name)).flatMap((x) => x.sizes.map((v) => v.color)).filter(realColor))], hue = hues.length ? sameHue(a.color, hues) : null;
+    if (hues.length && !hue) throw new Ask('no-such-color', { asked: String(a.color).slice(0, 20), colors: hues.slice(0, 10), ...(who.length === 1 ? { item: who[0] } : {}) }); const r = await shelves(shop, hue ? { ...a, hue } : a, lang); if (a.color) r.facts = { ...r.facts, ...(hue ? { color: hue } : { color_not_kept: a.color }) }; return r; }
   throw new Ask('no-stock-yet', { hint: 'the owner has not entered any stock in Kiwi' });
+}
+/* « ce qui est sous 3 en stock » : un article entier, ou seulement la taille qui manque. */
+async function below(shop, a, ing) {
+  const limit = a.under, few = (v) => v < limit, by = (x, y) => x.left - y.left;
+  if (ing.length) { const rows = (await pantry(shop, ing)).filter((x) => few(x.have)), items = rows.map((x) => ({ item: x.name, left: x.have, unit: x.unit })).sort(by); return { facts: { fewer_than: { limit, count: items.length, items: items.slice(0, 20) } }, card: rows.length ? { type: 'stock', rows: rows.sort((x, y) => x.have - y.have).slice(0, 8) } : null }; }
+  const rows = (await goods(shop)).filter((x) => x.sizes).map((x) => ({ x, sizes: x.sizes.filter((v) => few(v.stock) && x.sizes.length > 1) })).filter(({ x, sizes }) => few(x.stock) || sizes.length), items = rows.map(({ x, sizes }) => (few(x.stock) ? { item: x.name, left: x.stock } : { item: x.name, left: Math.min(...sizes.map((v) => v.stock)), sizes: sizes.slice(0, 6).map((v) => ({ size: [new Set(x.sizes.map((s) => s.color)).size > 1 ? v.color : '', v.size].filter(Boolean).join(' '), left: v.stock })) })).sort(by);
+  return { facts: { fewer_than: { limit, count: items.length, items: items.slice(0, 20) } }, card: rows.length ? { type: 'shelf', rows: rows.map((r) => r.x).slice(0, 8).map(shelf) } : null };
 }
 /* Chaque ingrédient : ce qui reste, ce qu'il s'en consomme d'après les recettes, ce qu'il faudra d'ici à la fin de `horizon`, qui le livre et à quel prix. */
 export async function pantry(shop, ing, horizon = list(shop.today, add(shop.today, 3))) {
@@ -158,7 +160,15 @@ export async function pantry(shop, ing, horizon = list(shop.today, add(shop.toda
 async function kitchen(shop, a, ing, lang) {
   const horizon = a.until ? list(shop.today, readPeriod(shop, a.until).to) : list(shop.today, add(shop.today, 3)), rows = await pantry(shop, ing, horizon);
   if (a.item) {
-    const n = match(a.item, rows.map((x) => x.name)); if (!n.length) { const all = await goods(shop), p = await portions(shop, a.item, rows, all, horizon[horizon.length - 1]); if (p) return p; throw new Ask('ingredient-unknown', { asked: a.item, near: alike(a.item, [...all.map((x) => x.name), ...rows.map((x) => x.name)]), in_stock: rows.map((x) => x.name) }); }
+    const n = match(a.item, rows.map((x) => x.name));
+    /* Un nom exact sur la carte prime sur une ressemblance dans le garde-manger. */
+    if (!n.length || !n.some((x) => fold(x) === fold(a.item))) {
+      const all = await goods(shop);
+      if (!n.length || all.some((x) => fold(x.name) === fold(a.item))) {
+        const p = await portions(shop, a.item, rows, all, horizon[horizon.length - 1]); if (p) return p;
+        throw new Ask('ingredient-unknown', { asked: a.item, near: alike(a.item, [...all.map((x) => x.name), ...rows.map((x) => x.name)]), in_stock: rows.map((x) => x.name) });
+      }
+    }
     /* « du poulet » : le blanc et les cuisses, chacun son compte ; des kilos et des pièces ne s'additionnent pas. */
     if (n.length > 1) { const L = rows.filter((y) => n.includes(y.name)); return { facts: { asked: String(a.item).slice(0, 60), ingredients: L.slice(0, 8).map((y) => ({ name: y.name, in_stock: y.have, unit: y.unit, days_left: y.days_left, ...(y.order ? { order: y.order } : {}) })) }, card: { type: 'stock', rows: L.slice(0, 8), until: horizon[horizon.length - 1] } }; }
     const x = rows.find((y) => y.name === n[0]), facts = { ingredient: x.name, in_stock: x.have, unit: x.unit, minimum: x.minimum, used_per_day: x.per_day, days_left: x.days_left, needed_until: { date: horizon[horizon.length - 1], quantity: x.need }, enough: x.need == null ? 'unknown, no recipe uses it' : x.have >= x.need, order_suggestion: x.order || undefined, supplier: x.supplier, unit_price: x.unit_price };
@@ -170,7 +180,7 @@ async function kitchen(shop, a, ing, lang) {
   return { facts, card: { type: 'order', groups: [...by].map(([supplier, l]) => ({ supplier, rows: l })), total: facts.total_estimated_cost, until: facts.covers_until } };
 }
 async function shelves(shop, a, lang) {
-  const all = await goods(shop), from = add(shop.today, -60), L = new Map(group(await shop.lines({ from, to: shop.today })).map((x) => [fold(x.k), x])), vat = await vatOf(shop);
+  const all = (await goods(shop)).map((x) => { if (!a.hue) return x; const sizes = x.sizes.filter((v) => v.color === a.hue); return { ...x, sizes, stock: sizes.reduce((t, v) => t + Math.max(0, v.stock), 0) }; }).filter((x) => !a.hue || x.sizes.length), from = add(shop.today, -60), L = new Map(group(await shop.lines({ from, to: shop.today })).map((x) => [fold(x.k), x])), vat = await vatOf(shop);
   const rows = all.map((x) => { const l = L.get(fold(x.name)), q = l ? l.q : 0; return { ...x, q60: q, loose: !!(l && l.loose), week: r1(q / 60 * 7), empty: x.sizes.filter((v) => v.stock <= 0 && x.sizes.length > 1).map((v) => [v.color && new Set(x.sizes.map((s) => s.color)).size > 1 ? v.color : '', v.size].filter(Boolean).join(' ')), weeks: q ? x.stock / (q / 60 * 7) : null }; });
   if (a.size) return inSize(a, rows, all, inOrder(new Set(all.flatMap(sizeNames))));
   if (a.item || a.category) { const said = a.item || a.category, n = named(said, rows); if (!n.length) throw noItem(said, all); if (n.length > 1) return together(said, rows.filter((y) => n.includes(y.name))); const /** @type {any} */ x = rows.find((y) => y.name === n[0]); const facts = { item: x.name, stock: x.stock, stock_value_at_selling_price: Math.round(x.price * x.stock), ...(x.cost == null ? {} : { stock_value_at_cost: Math.round(x.cost * x.stock) }), sizes: sizesOf(x), sold_last_60_days: pcs({ q: x.q60, loose: x.loose }), sold_per_week: x.week, weeks_left: x.weeks == null ? null : r1(x.weeks), empty_sizes: x.empty }; return { facts, card: { type: 'shelf', rows: [x].map(shelf), single: true } }; }
@@ -195,9 +205,9 @@ function together(said, L) {
 function inSize(a, rows, all, sold) {
   const size = sold.find((s) => sameSize(s, a.size)); if (!size) throw new Ask('size-unknown', { asked: String(a.size).slice(0, 12), sizes: sold });
   const have = rows.map((x) => ({ x, n: leftIn(x, size) })).filter((r) => r.n != null);
-  if (a.item) {
-    const n = match(a.item, rows.map((x) => x.name)); if (!n.length) throw noItem(a.item, all);
-    const hit = have.filter((r) => n.includes(r.x.name)); if (!hit.length) throw new Ask('size-unknown', { item: n[0], asked: size, sizes: sizeNames(rows.find((y) => y.name === n[0])) });
+  if (a.item || a.category) {
+    const said = a.item || a.category, n = named(said, rows); if (!n.length) throw noItem(said, all);
+    const hit = have.filter((r) => n.includes(r.x.name)); if (!hit.length) throw new Ask('size-unknown', { item: n.length > 1 ? String(said).slice(0, 40) : n[0], asked: size, sizes: sold.filter((z) => rows.some((y) => n.includes(y.name) && sizeNames(y).includes(z))) });
     if (hit.length === 1) { const { x, n: left } = hit[0]; return { facts: { item: x.name, size, left_in_this_size: left, stock: x.stock, sizes: Object.fromEntries(sizeNames(x).map((s) => [s, leftIn(x, s)])), sold_per_week: x.week }, card: { type: 'shelf', rows: [shelf(x)], single: true, size } }; }
     have.splice(0, have.length, ...hit);
   }
@@ -205,4 +215,4 @@ function inSize(a, rows, all, sold) {
   return { facts: { size, pieces: some.reduce((t, r) => t + r.n, 0), items_left: some.slice(0, 12).map((r) => ({ item: r.x.name, in_stock: r.n })), empty_in_this_size: none.slice(0, 12).map((r) => r.x.name) }, card: { type: 'shelf', rows: [...none, ...some].slice(0, 8).map((r) => shelf(r.x)), size } };
 }
 const shelf = (x) => ({ name: x.name, stock: x.stock, sizes: x.sizes, empty: x.empty, week: x.week, weeks: x.weeks == null ? null : r1(x.weeks) });
-export { r2, periodName, DAYS, pct, vatOf };
+export { goods, r2, periodName, DAYS, pct, vatOf };

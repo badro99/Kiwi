@@ -61,6 +61,10 @@ async function tap(page, how, timeout = 4000) {
   }
   if (!found) return { ok: false, why: 'missing: ' + alts.map((h) => h.sel || h.text).join(' or ') };
   if (!found.ok) return { ok: false, why: `covered: ${found.label || found.el} is under ${found.hit}` };
+  /* An optional control may be on its way out: a code pad closing after its last
+     digit on a slow machine. Tap it only if it is still there a moment later, or
+     the tap lands on whatever is behind it (a dish, 30 Dec 2026). */
+  if (how.optional) { await sleep(400); return tap(page, { ...how, optional: false }, 300); }
   await page.mouse.click(found.x, found.y);
   await sleep(500);
   return { ok: true, label: found.label };

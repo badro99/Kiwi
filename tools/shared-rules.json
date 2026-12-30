@@ -201,6 +201,16 @@
         "assets/serveur/lang.js",
         "assets/orderpro-menu.js"
       ]
+    },
+    {
+      "name": "KiwiCombos",
+      "source": "functions/api/_rules-combos.js",
+      "targets": [
+        "assets/caisse/combos.js",
+        "assets/serveur/combos.js",
+        "assets/serveur/lang.js",
+        "assets/orderpro-menu.js"
+      ]
     }
   ]
 }

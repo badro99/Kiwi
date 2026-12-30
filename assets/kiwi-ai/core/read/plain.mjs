@@ -2,7 +2,9 @@
  *
  * Écrit à partir de sept cents phrases jamais vues : chaque règle ici corrige une cause, pas une phrase. Elles passent
  * juste après les refus, avant les règles par sujet de intent.mjs. `x` : l'article dit (`it`, `item`), l'ingrédient, et la période d'un classement. */
+import { OVERDUE } from './owing.mjs';
 import { motif as M } from './norm.mjs';
+import { shiftDay } from './lender.mjs';
 
 const RECAP = M('recap\\w*|resume\\w*|summar\\w*|sum up|rapport (?:du |de |de la |de l )?(?:fin de |fin du )?(?:mois|semaine|journee|annee)|(?:end of (?:the )?month|month end|monthly|weekly|daily|month|week) (?:report|summary|recap)|(?:l )?bilan rapide', 'ملخص|خلاصه|ريكاب|الريكاب|تقرير (?:الشهر|نهايه الشهر|الاسبوع|اليوم|السيمانه)'), INMONTH = M('mois|month\\w*|chh?ar|chh?er|mensuel\\w*', 'شهر|الشهر|الشهري|شهري'), INWEEK = M('semaine|week\\w*|simana|hebdo\\w*', 'السيمانه|الاسبوع|اسبوعي|سيمانه'), INYEAR = M('annee|year\\w*|annuel\\w*|annual\\w*|l ?3am', 'العام|السنه|سنوي|السنوي');
 const CLOSEM = M('(?:clotur\\w*|closing|close|boucl\\w*|sedd? l|nsedd? l) (?:comptable |l |mensuelle )*(?:le |the |l |du |of |mon |my )?(?:mois|month|chh?ar|chh?er)(?! (?:en|by))', '(?:اغلاق|اقفال|نسد|سد) (?:ال)?شهر');
@@ -10,7 +12,7 @@ const TOPAY = M('(?:reste\\w*|b9a\\w*|remain\\w*|left) .{0,14}(?:payer|regler|pa
 const NEEDCASH = M('(?:besoin|faut|faudra|need|nee?eded|n7taj|ghan7taj|n7tajo) .{0,24}(?:mois prochain|next month|chh?a?h?r (?:li )?j+a?y\\w*)|(?:combien|how much|ch7al) .{0,20}(?:besoin|need|n7taj|ghan7taj)', '(?:غنحتاج|نحتاج|احتاج|غانحتاج|ساحتاج)');
 const RULEW = M('limit\\w*|maxim\\w*|max|plafond|seuil|regles?|rules?|regulation\\w*|reglement\\w*|autoris\\w*|permis|allowed|legal\\w*|interdit\\w*|(?:peux|puis|peut|pouvons|on a le droit)(?: je| on)?|can i|may i|could i|are we allowed|n9e?de?r|ne9de?r|ye?mken|ymken|momkin|mesmou7', 'الحد|ماكسيموم|سقف|السقف|قانون\\S*|القانون|قواعد|مسموح|يمكن\\S*|يمكني|ممكن|نقدر|واش عندي الحق'), CASHW = M('cash|especes?|liquide|kash|kach|naqd\\w*', 'كاش|الكاش|نقد|نقدا|النقد|بالكاش'), CHQ = M('cheques?|chiques?|chek|chèque', 'شيك|الشيك|بالشيك|شيكات|الشيكات'), TAKEW = M('encaiss\\w*|recevoir|recois|accept\\w*|take|taking|receive\\w*|nakhod|naakhod|na9bel|n9bel|nched', 'ناخد|نقبل|نشد|استلم|نستلم|اقبل|اخد');
 const NEWW = M('nouve(?:au|l|lle|aux|lles)|new|jdid\\w*|jded|jdad|embauch\\w*|recrut\\w*|hir(?:e|ing)|engag\\w*|ndekhel|ndekkhel', 'جديد\\S*|توظيف|نوظف|تشغيل|ندخل|نخدم'), WORKER = M('employe\\w*|salarie\\w*|staff|serveu\\w*|cuisinier\\w*|vendeu\\w*|khe?dda?m\\w*|worker|person\\w*|someone|quelqu un|affili\\w*|embauch\\w*|recrut\\w*|hir(?:e|ing)', 'خدام\\S*|الخدام\\S*|موظف\\S*|الموظف\\S*|عامل|عمال|شي واحد|واحد|توظيف|مستخدم\\S*'), PAPERS = M('documents?|papiers?|paperwork|wra9|wera9|lwra9|formalit\\w*|demarches?|declar\\w*|inscri\\w*|setup|set up|regist\\w*|onboard\\w*', 'وراق|الوراق|وثاءق|وثايق|الوثايق|تسجيل|تصريح|التصريح|نصرح'), CONTRACT = M('(?:type|types|modele|kind) (?:de |of )?contrats?|contracts? types?|contrats?|contracts?|cdi|cdd|anapec', 'كونطرا|الكونطرا|عقد|العقد|عقود');
-export const EXTRAH = M('heures? (?:sup\\w*|en (?:plus|trop))|overtime|extra hours?|sa3at (?:zayd\\w*|sup\\w*|zaid\\w*)|sway?a?3 zayd\\w*|swaye3 zayd\\w*', '(?:ال)?(?:سوايع|ساعات|ساعه) (?:ال)?(?:زايد\\S*|اضافيه|الاضافيه)');
+export const EXTRAH = M('heures? (?:sup\\w*|en (?:plus|trop))|overtime|extra hours?|sa3at (?:zayd\\w*|sup\\w*|zaid\\w*)|sway?a?3 zayd\\w*|swaye3 zayd\\w*', '(?:ال)?(?:سوايع|ساعات|ساعه) (?:(?:ال)?(?:عمل|خدمه) )?(?:ال)?(?:زايد\\S*|اضافيه|الاضافيه)');
 export const PAYS = M('n?7seb\\w*|n7ss?eb\\w*|pay\\w*|paie\\w*|majorat\\w*|taux|rate|rules?|regles?|nkhe?ll?e?ss?\\w*|khelss?\\w*|calcul\\w*|cost\\w*|coute\\w*', 'نخلص\\S*|كيتخلص\\S*|خلاص|كيتحسب\\S*|نحسب\\S*|حساب|ثمن');
 const WITHHELD = M('retenues? a la source|withh\\w*|(?:difference|farq|far9|l?farq|ecart) .{0,18}(?:net|brut|impot|gross)|(?:du )?brut (?:au|en|vers) net|gross (?:to|and) net|net (?:et|and|w|ou|or) (?:le |l )?(?:brut|gross|impot)', '(?:الاقتطاع|اقتطاع) .{0,8}(?:المصدر|المنبع)|(?:الضريبه|نقص|غنقص|نقتطع) .{0,20}(?:المصدر|المنبع)|الفرق (?:بين|ما بين) .{0,24}(?:net|brut|الصافي|الخام|الضريبه)');
 const AUDIT = M('controle fiscal|tax (?:audit|inspection|control|check)|verification (?:fiscale|de comptabilite)|controleur (?:fiscal|des impots)|fiscal control', 'مراقبه ضريبيه|المراقبه الضريبيه|مراجعه ضريبيه|المراجعه الضريبيه|تفتيش ضريبي');
@@ -97,7 +99,7 @@ export function plainTopic(c, go, x) {
   if (say(TOPAY) && !named && !has('tax', 'vat', 'cnss', 'client', 'supplier', 'salary', 'loan', 'profit')) return go('cash_ahead', { free: 1, until: P && /^next_|rest_of|\d{4}-/.test(P) ? P : 'this_month' }, 'bills', 0.88);
   if (say(OPENBILLS) && !cl && !who && !has('client')) return go('owed', { free: 1, supplier: sup ? sup.names[0] : undefined }, null, 0.88);
   if (say(NEEDCASH) && P && /^next_(?:month|week)$/.test(P) && !named && !has('sale', 'stock', 'order', 'team', 'goal') && !x.ingredient) return go('cash_ahead', { free: 1, until: P }, null, 0.84);
-  if (say(FORGOT) && has('expense', 'bill', 'paid') || has('add') && has('expense', 'bill') && !amount && !how && !has('howmuch', 'client', 'vat', 'deduct') && !say(M('note|notes', 'ملاحظه'))) return go('change', { free: 1, kind: 'expense', supplier: sup ? sup.names[0] : undefined }, null, 0.86);
+  if (say(FORGOT) && has('expense', 'bill', 'paid') || has('add') && has('expense', 'bill') && !amount && c.any.filter((v) => v >= 10).length !== 1 && !how && !has('howmuch', 'client', 'vat', 'deduct') && !say(M('note|notes', 'ملاحظه'))) return go('change', { free: 1, kind: 'expense', supplier: sup ? sup.names[0] : undefined }, null, 0.86);
 
   /* « le poulet est arrivé ? » : Kiwi ne suit pas les camions des fournisseurs. */
   if (has('delivery') && !has('sale', 'client', 'ticket', 'howmuch') && (x.ingredient && !(it && it.full) || say(ARRIVED) && !sup) && !P) return NOTHING;
@@ -145,7 +147,7 @@ export function plainTopic(c, go, x) {
   if (say(PAIDIN) && (say(BYCARD) || say(CASHW)) && !sup && !named && !has('expense', 'salary', 'tax', 'how')) return go('sales', { free: 1, period: x.month, by: 'method' }, say(BYCARD) ? 'card' : 'cash', 0.88);
   if (has('who') && say(SERVED) && has('best', 'worst') && !it && !cat && !has('client') && !who) return go('sales', { free: 1, period: P || 'this_month', by: 'seller' }, null, 0.88);
   if (x.ingredient && !(it && it.full) && say(DEARER) && !how && !has('sale', 'why', 'margin', 'profit', 'set') && !dh.length && !c.pc.length && !sup) return go('supplier_prices', { free: 1, item: x.ingredient }, null, 0.88);
-  if (sup && has('bill') && !has('why') && !amount && !has('vat', 'deduct', 'declare', 'late', 'paid', 'order', 'write', 'debt', 'add', 'when', 'price', 'theft', 'remove')) return go('expenses', { free: 1, supplier: sup.names[0], period: P || 'this_year' }, null, 0.86);
+  if (sup && has('bill') && !say(OVERDUE) && !has('why') && !amount && !has('vat', 'deduct', 'declare', 'late', 'paid', 'order', 'write', 'debt', 'add', 'when', 'price', 'theft', 'remove')) return go('expenses', { free: 1, supplier: sup.names[0], period: P || 'this_year' }, null, 0.86);
   if (cat && !it && has('bill') && !has('why', 'deduct', 'sale', 'ticket', 'vat', 'client', 'add', 'debt', 'late')) return go('expenses', { free: 1, about: cat.names[0], period: P || 'this_year' }, null, 0.82);
   if (has('refund') && how && !has('howmuch', 'vat', 'tax', 'lost', 'best') && !(has('which') && !say(M('procedure|demarche|etapes?|steps?', 'اجراءات|خطوات'))) && !cl) return go('how_to', { free: 1, topic: 'refund' }, null, 0.88);
   if (CLOSEM.test(c.s0) && !has('sale', 'expense', 'hour')) return go('file', { free: 1, kind: 'accountant', period: 'this_month' }, 'bilan', 0.84);
@@ -166,6 +168,6 @@ export function plainTopic(c, go, x) {
 
   /* ── qui travaille avec elle, qui travaille demain ── */
   if (who && say(REPORTS) && !has('payslip', 'salary', 'sale', 'client', 'accountant')) return go('team', { free: 1, person: who.names[0], period: P || 'this_month' }, null, 0.86);
-  if (has('who') && (has('work') || say(ATWORK)) && !has('sale', 'hour', 'best', 'worst', 'salary', 'howmuch') && (who ? say(TOGETHER) : !P || /^(?:tomorrow|next_\w+day|today|\d{4}-\d{2}-\d{2})$/.test(P))) return go('shop_info', { free: 1, what: 'on_shift', day: P && P !== 'today' && !/^(?:yesterday|last_)/.test(P) ? P : undefined }, null, 0.9);
+  if (has('who') && (has('work') || say(ATWORK)) && !has('sale', 'hour', 'best', 'worst', 'salary', 'howmuch') && (who ? say(TOGETHER) : shiftDay(c.s0, P, c.W.today) != null)) return go('shop_info', { free: 1, what: 'on_shift', day: shiftDay(c.s0, P, c.W.today) || undefined }, null, 0.9);
   return null;
 }

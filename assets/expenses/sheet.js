@@ -7,9 +7,9 @@
  * Ce que la lecture remplit est marqué « à vérifier » ; elle ne réécrit jamais
  * un champ que le patron a déjà tapé. Un ticket illisible ou un quota épuisé
  * laisse la fiche vide avec une phrase simple, et la photo reste jointe. */
-import { CATEGORIES, METHODS, catsFor, classifyReason, parseAmount, completionId, nextStamp } from './engine.js?v=13';
-import { tr, lang } from './strings.js?v=6';
-import { CAT_ICON, esc, catLabel, dayLabel } from './view.js?v=11';
+import { CATEGORIES, METHODS, catsFor, classifyReason, parseAmount, completionId, nextStamp } from './engine.js?v=14';
+import { tr, lang } from './strings.js?v=7';
+import { CAT_ICON, esc, catLabel, dayLabel } from './view.js?v=13';
 
 /* Les catégories de la lecture de tickets (functions/api/ai/expense-ocr.js). */
 export const OCR_CATEGORY = {

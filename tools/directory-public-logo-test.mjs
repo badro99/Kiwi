@@ -110,6 +110,19 @@ await ok('the team sees it before approving, and can set, replace or remove it',
   assert.equal(logoRow(l.id), undefined, 'removed');
 });
 
+await ok('a brand the owner named wears its whole logo as cover and banner, its symbol as profile; the others keep theirs', async () => {
+  const put = (id, slug) => { sql.prepare("INSERT INTO directory_listings(id,slug,name,trade,city,status,created_ts,updated_ts) VALUES(?,?,?,'autre','casablanca','approved',1,1)").run(id, slug, slug); sql.prepare('INSERT INTO directory_logos VALUES(?,?,?,1)').run(id, 'image/png', Buffer.from(PNG).toString('base64')); };
+  put('full-1', 'dar-bouazza-immo-casablanca'); put('full-2', 'essai-ordinaire-casablanca');
+  const read = async (p) => (await directoryPage({ env, request: new Request('https://kiwi-os.com' + BASE.fr + p) }, 'fr')).text();
+  const hub = await read('casablanca/'), cards = hub.split('<li class="dir-card');
+  const named = cards.find((c) => c.includes('dir-dar-bouazza')), plain = cards.find((c) => c.includes('dir-essai-ordinaire'));
+  assert.match(named, /dir-cover--full/); assert.match(named, /class="dir-mark dir-mark--card"/); assert.doesNotMatch(named, /dir-cover-logo/);
+  assert.match(plain, /dir-cover-logo/); assert.doesNotMatch(plain, /dir-cover--full|dir-mark/);
+  const own = await read('dar-bouazza-immo-casablanca/'); assert.match(own, /dir-banner--full/); assert.match(own, /class="dir-mark dir-logo"/);
+  sql.exec("DELETE FROM directory_logos WHERE listing_id='full-1'"); assert.doesNotMatch(await read('dar-bouazza-immo-casablanca/'), /dir-banner--full/, 'no logo, no empty white banner');
+  sql.exec("DELETE FROM directory_logos WHERE listing_id='full-2'; DELETE FROM directory_listings WHERE id IN ('full-1','full-2')");
+});
+
 await ok('without the table (migration not applied yet) the form still files the listing', async () => {
   sql.exec('DROP TABLE directory_logos');
   const r = await send(await fields({ name: 'TEST KIWI Avant Migration', email: 'avant@test.invalid' }), { bytes: PNG, type: 'image/png', name: 'logo.png' });

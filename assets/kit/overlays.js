@@ -133,8 +133,11 @@
       });
       this.emit('open');
     },
-    /* A dirty sheet asks first: the owner decides, then sets open=false. */
+    /* A dirty sheet asks first: the owner decides, then sets open=false.
+       A count (opening, close) never leaves on a stray tap beside it or a
+       swipe: Browse, 29 Dec 2026, lost the whole drawer count that way. */
     requestClose: function (why) {
+      if (this.str('size') === 'count' && (why === 'scrim' || why === 'drag')) return false;
       if (this.flag('dirty')) { this.emit('dismiss-request', null, { reason: why }); return false; }
       this.removeAttribute('open');
       this.emit('close', null, { reason: why });
@@ -230,7 +233,7 @@
         var dy = Math.max(0, e.clientY - st.y);
         var p = self.$('.panel');
         p.style.transition = '';
-        if (dy > st.h * DISMISS_FRACTION || (st.v || 0) > FLING) { self.requestClose('drag'); if (self.flag('dirty')) settle(p, dy, 0, st.v); return; }
+        if (dy > st.h * DISMISS_FRACTION || (st.v || 0) > FLING) { if (!self.requestClose('drag')) settle(p, dy, 0, st.v); return; }
         settle(p, dy, 0, st.v || 0);
       }
       function settle(p, from, to, v) {

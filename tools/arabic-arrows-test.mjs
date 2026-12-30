@@ -13,6 +13,8 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 const root = path.resolve(import.meta.dirname, '..');
 const OUT = /(?:^|\/)(?:vendor|agent|comptable)\/|\.min\.js$|hotel|pressing|economat|\/agent[^/]*\.js$|\/accounting\.js$/;
+/* Kiwi AI est servi en un fichier assemblé et réduit, où cette lecture par guillemets se décale : on lit ses sources. */
+const AI = /^assets\/kiwi-ai\/.*\.mjs$/, PACKED = /^assets\/kiwi-ai\/kiwi-ai(?:-files)?\.js$/;
 const AR = /[\u0600-\u06ff]/, BACK = /^\s*→ ?(?:رجوع|العودة|عودة|ارجع)/;
 
 /* Les textes entre guillemets d'une ligne ; un gabarit perd ses `${…}` (chacun porte ses propres langues). */
@@ -40,7 +42,7 @@ function strings(line) {
 
 const files = [], walk = (dir) => fs.readdirSync(path.join(root, dir), { withFileTypes: true }).forEach((e) => {
   const rel = dir + '/' + e.name;
-  if (e.isDirectory()) { if (!OUT.test(rel + '/')) walk(rel); } else if (rel.endsWith('.js') && !OUT.test(rel)) files.push(rel);
+  if (e.isDirectory()) { if (!OUT.test(rel + '/')) walk(rel); } else if ((rel.endsWith('.js') || AI.test(rel)) && !OUT.test(rel) && !PACKED.test(rel)) files.push(rel);
 });
 walk('assets');
 assert.ok(files.length > 500, files.length + ' fichiers lus');

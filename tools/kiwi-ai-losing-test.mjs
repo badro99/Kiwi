@@ -67,4 +67,9 @@ await test('la fiche d’une perte : son nom, en rouge, sous le zéro, et rien n
   }
   rent(14000);
 });
+/* Une phrase qui plante rend null sans bruit : en darija, le ticket moyen n'en avait plus (29 déc. 2026). */
+await test('les chiffres du jour ont leur première phrase dans les cinq langues', async () => {
+  const shop = await open(), gone = []; for (const f of ['average', 'tickets', 'units', 'refunds', 'discounts', 'tips', 'card', 'cash']) for (const l of LANGS) { const r = await lookup(shop, 'sales', { period: 'last_30_days', ...(/^ca/.test(f) ? { by: 'method' } : f === 'units' ? { by: 'item' } : {}) }, l, OWNER); if (!(lead('sales', r, f, l) || {}).text) gone.push(`${l} ${f}`); }
+  assert.deepEqual(gone, []);
+});
 await V.stop(); console.log(`\n${n} groupes, tout est juste.`); process.exit(0);

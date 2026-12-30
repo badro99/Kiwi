@@ -476,6 +476,8 @@
   const pctTxt = (v) => (v == null ? '·' : signed(Math.round(num(v) * 10) / 10, 1) + ' %');
   /* La première vente du jour face aux salaires de la journée : « 1 269 % » est juste et ne dit rien. */
   const costPct = (v) => (num(v) > 100 ? '> 100 %' : pctTxt(v));
+  /* Le même jour vu du résultat : « −1 042,0 % » du chiffre d'affaires ne dit rien non plus. */
+  const totalPct = (v) => (num(v) < -100 ? '< −100 %' : pctTxt(v));
 
   const State = { range: '', open: new Set(), cv: new Map(), be: null, beAt: 0, timer: 0 };
   const PERIODS = ['aujourdhui', 'hier', 'septJours', 'trenteJours', 'moisDernier', 'trimestre', 'annee'];
@@ -702,7 +704,7 @@
         return `<button type="button" class="${cls}" data-mr-row="${r.key}" aria-expanded="${open}">`
           + `<span class="l">${esc(pre + t('rows.' + r.key))}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`
           + `<span class="v${v.na ? ' is-na' : ''}">${v.na ? esc(v.txt) : bdi(v.txt)}</span>`
-          + `<span class="p">${r.pct == null ? '' : bdi((r.kind === 'minus' ? costPct : pctTxt)(r.pct))}</span>`
+          + `<span class="p">${r.pct == null ? '' : bdi((r.kind === 'minus' ? costPct : totalPct)(r.pct))}</span>`
           + CHEVRON + `<span class="st-bar" aria-hidden="true"><i style="width:${width.toFixed(1)}%"></i></span></button>`
           + `<div class="mr-why" data-mr-why="${r.key}"${open ? '' : ' hidden'}>${w2.text.map((x) => `<p>${x}</p>`).join('')}${w2.fix || ''}</div>`;
       }).join('')

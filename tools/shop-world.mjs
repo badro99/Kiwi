@@ -123,14 +123,33 @@ function localPrinter() {
   };
 }
 
-export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop-world', headless = true } = {}) {
-  let puppeteer;
-  try { puppeteer = createRequire(path.join(ROOT, 'app/package.json'))('puppeteer-core'); }
-  catch { console.log('○ skip: puppeteer-core unavailable, browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
-  const bin = process.env.KIWI_CHROMIUM_BIN || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
-  if (!bin) { console.log('○ skip: Chromium unavailable, browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
-  const { startNight } = await import('./service-night/stack.mjs');
-  const night = await startNight({ copy: false }), { db, merchant, accountId, base } = night, now = Date.now();
+/* Internet, entre l'appareil et le serveur : 'ok', 'cut' (chaque connexion tombe tout de suite) ou 'hang' (le Wi-Fi est là,
+ * rien ne revient jamais : le cas le plus fréquent d'une panne d'opérateur) ou 'down' (le serveur répond 503). Placé devant le serveur, il vaut aussi pour le
+ * service worker, que l'interception de la page ne voit pas. Et comme Cloudflare Pages, « /page.html » y répond 308 vers
+ * « /page » : le serveur d'essai ne le faisait pas, et une copie hors ligne inutilisable passait toutes les épreuves. */
+async function startNet(port) {
+  const http = await import('node:http'), live = new Set(), N = { mode: 'ok' };
+  const server = http.createServer((q, a) => {
+    if (N.mode === 'cut') return q.socket.destroy();
+    if (N.mode === 'hang') return;
+    if (N.mode === 'down') { a.writeHead(503, { 'Content-Type': 'text/plain' }); return a.end('panne'); }
+    const page = q.url.match(/^\/(kiwi-[a-z-]+|dashboard|booking)\.html(\?.*)?$/);
+    if (page) { a.writeHead(308, { Location: '/' + page[1] + (page[2] || '') }); return a.end(); }
+    const b = http.request({ port, host: '127.0.0.1', method: q.method, path: q.url, headers: q.headers }, (r) => {
+      setTimeout(() => { if (N.mode !== 'ok') return; a.writeHead(r.statusCode, r.headers); r.pipe(a); }, N.slow && N.slow[0].test(q.url) ? N.slow[1] : 0); });   // N.slow = [/adresse/, ms] : une seule réponse lente
+    b.on('error', () => q.socket.destroy()); q.pipe(b);
+  });
+  server.on('connection', (k) => { live.add(k); k.on('error', () => {}); k.on('close', () => live.delete(k)); });
+  server.on('upgrade', (q, k) => k.destroy());
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  N.base = `http://localhost:${server.address().port}`; N.stop = () => { live.forEach((k) => k.destroy()); server.close(); };
+  N.set = (mode) => { N.mode = mode; if (mode !== 'hang') live.forEach((k) => k.destroy()); };   // une connexion restée muette ne se réveille pas toute seule
+  return N;
+}
+
+/* Le commerce lui-même, posé dans la base : son nom, sa formule, son équipe avec un code par personne, son stock.
+ * Les épreuves (openShop) et la copie d'essai (tools/test-shop.mjs) partent du même. */
+export function stockShop({ db, merchant, accountId }, { type = 'restaurant', plan = 'pro', now = Date.now() } = {}) {
   const doc = (feature, data) => db.prepare('INSERT OR REPLACE INTO store_docs (merchant, feature, data, rev, updated_ts) VALUES (?, ?, ?, 1, ?)').run(merchant, feature, JSON.stringify(data), now);
   /* Le nom donne le même identifiant que le commerce, comme chez un vrai client. */
   const label = merchant.replace(/-/g, ' ').replace(/^test kiwi/, 'TEST KIWI');
@@ -145,17 +164,29 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
   doc('team', { members: [...roster, { id: 'st_manager', firstName: 'Karim', lastName: 'Test', function: 'manager', department: 'Management', pinCode: codes.manager }, { id: 'st_cashier', firstName: 'Sara', lastName: 'Test', function: 'cashier', department: 'Caisse', pinCode: codes.cashier }] });
   if (type === 'restaurant') doc('stock', larder());
   else db.prepare('INSERT OR REPLACE INTO catalogs(merchant, data, rev, updated_ts) VALUES(?,?,1,?)').run(merchant, JSON.stringify(shelf(now)), now);
+  return { doc, label, codes };
+}
+
+export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop-world', headless = true, internet = false } = {}) {
+  let puppeteer;
+  try { puppeteer = createRequire(path.join(ROOT, 'app/package.json'))('puppeteer-core'); }
+  catch { console.log('○ skip: puppeteer-core unavailable, browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
+  const bin = process.env.KIWI_CHROMIUM_BIN || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
+  if (!bin) { console.log('○ skip: Chromium unavailable, browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
+  const { startNight } = await import('./service-night/stack.mjs');
+  const night = await startNight({ copy: false }), { db, merchant } = night, wire = internet ? await startNet(night.port) : null, base = wire ? wire.base : night.base, now = Date.now();
+  const { doc, label, codes } = stockShop(night, { type, plan, now });
 
   const browser = await puppeteer.launch({ executablePath: bin, headless, args: ['--no-sandbox', '--lang=fr-FR', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost'] });
   const S = suite(name, { browser }), stops = [];
   const [cookieName, ...cookieValue] = night.cookies.owner.split('='), ownerCookie = { name: cookieName, value: cookieValue.join('=') };
 
-  async function device(t, view, lang, cookies = [], storage = {}, printer = false) {
+  async function device(t, view, lang, cookies = [], storage = {}, printer = false, offlineCopy = false) {
     const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), size = typeof view === 'string' ? VIEWS[view] : view;
     if (t) { t.watch(page); t.defer(() => ctx.close().catch(() => {})); }
     const d = { page, ctx, taps: 0, errors: [], refused: [] };
     for (const c of cookies) await page.setCookie({ ...c, domain: 'localhost', path: '/' });
-    await page.setViewport(size); await page.setBypassServiceWorker(true); await page.emulateTimezone('Africa/Casablanca');
+    await page.setViewport(size); if (!offlineCopy) await page.setBypassServiceWorker(true); await page.emulateTimezone('Africa/Casablanca');
     await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
     page.setDefaultTimeout(20000); page.setDefaultNavigationTimeout(60000);
     page.on('pageerror', (e) => d.errors.push(String(e.stack || e).split('\n').slice(0, 3).join(' < ').slice(0, 300)));
@@ -166,8 +197,8 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
       /* Une fois par appareil : la page consomme kiwiPairHandoff, le reposer à chaque rechargement rejouait l'ouverture depuis le tableau de bord. */
       try { if (!localStorage.getItem('shopWorldSeeded')) { for (const [k, v] of Object.entries(entries)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); localStorage.setItem('shopWorldSeeded', '1'); } } catch (_) {}
       try { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; window.open = (u) => { (window.__opened = window.__opened || []).push(String(u)); return null; }; } catch (_) {}
-      try { Object.defineProperty(navigator.serviceWorker, 'register', { value: () => new Promise(() => {}), configurable: true }); } catch (_) {}
-    }, { kiwiDemos: '0', kiwiLang: lang, kiwiCaisseLang: lang, kiwiServeurLang: lang, ...storage });
+      if (!entries.shopWorldOfflineCopy) try { Object.defineProperty(navigator.serviceWorker, 'register', { value: () => new Promise(() => {}), configurable: true }); } catch (_) {}
+    }, { ...(offlineCopy ? { shopWorldOfflineCopy: '1' } : {}), kiwiDemos: '0', kiwiLang: lang, kiwiCaisseLang: lang, kiwiServeurLang: lang, ...storage });
 
     if (printer) {
       const { escposText } = await import('./service-night/devices.mjs');
@@ -220,9 +251,9 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
   }
 
   /* La caisse appairée, ouverte avec le code d'une personne de l'équipe. */
-  async function till(t, view = 'tablet', { lang = 'fr', who = 'owner', printer = false } = {}) {
+  async function till(t, view = 'tablet', { lang = 'fr', who = 'owner', printer = false, offlineCopy = false } = {}) {
     const handoff = () => JSON.stringify({ merchant, type, name: label, subtype: type, location: '', ts: Date.now() });
-    const d = await device(t, view, lang, [ownerCookie], { kiwiPairHandoff: handoff() }, printer);
+    const d = await device(t, view, lang, [ownerCookie], { kiwiPairHandoff: handoff() }, printer, offlineCopy);
     // coverage: surface=caisse-entry locale=fr viewport=desktop
     await d.page.goto(base + '/kiwi-caisse.html?pair=1', { waitUntil: 'domcontentloaded' });
     await d.page.waitForFunction((m) => { try { return JSON.parse(localStorage.getItem('kiwiPairedVenue') || 'null')?.merchant === m; } catch (_) { return false; } }, { timeout: 30000 }, merchant);
@@ -248,10 +279,10 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
   }
 
   return {
-    S, night, base, db, merchant, label, codes, doc, device, dashboard, till, printers, browser, ownerCookie,
+    S, night, base, internet: wire, db, merchant, label, codes, doc, device, dashboard, till, printers, browser, ownerCookie,
     sql: (q, ...args) => db.prepare(q).all(...args),
     docOf: (feature) => { const r = db.prepare('SELECT data FROM store_docs WHERE merchant = ? AND feature = ?').get(merchant, feature); return r ? JSON.parse(r.data) : null; },
     catalogue: () => JSON.parse(db.prepare('SELECT data FROM catalogs WHERE merchant = ?').get(merchant).data),
-    async stop() { stops.forEach((f) => f()); await browser.close().catch(() => {}); night.stop(); },
+    async stop() { stops.forEach((f) => f()); await browser.close().catch(() => {}); if (wire) wire.stop(); night.stop(); },
   };
 }

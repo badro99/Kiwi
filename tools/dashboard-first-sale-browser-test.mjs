@@ -20,8 +20,11 @@ import { openShop, sleep } from './shop-world.mjs';
 
 const w = await openShop({ type: 'restaurant', name: 'dashboard-first-sale' });
 const team = w.docOf('team');
-for (const m of team.members) if (m.id === 'st_cashier') Object.assign(m, { baseSalary: 9000, status: 'active' });
-w.doc('team', team);
+const salary = (mad) => { for (const m of team.members) if (m.id === 'st_cashier') Object.assign(m, { baseSalary: mad, status: 'active' }); w.doc('team', team); };
+/* La paie du jour se compte à mesure que la journée passe (05:00 à 05:00, heure du magasin). Avec 9 000 MAD
+ * par mois, une vente de 25 MAD la couvrait encore à 06:30 et le résultat ne passait sous −1 000 % qu'après
+ * 03:00 : l'essai changeait de réponse avec l'heure. Une grosse paie dit la même chose à toute heure. */
+salary(900000);
 w.doc('costs', { items: { e_harira: { cost: 6, at: Date.now() } }, ingredients: [], recipes: {}, charges: [], targets: {}, seq: 0, removed: { items: {}, recipes: {} } });
 
 try {
@@ -41,7 +44,9 @@ try {
     assert.match(tile, /> 100 ?% les ventes ne couvrent pas encore la matière et le personnel/);
     const page = await d.page.evaluate(() => document.querySelector('.dash-genpage').innerText.replace(/[\s\u00a0\u202f]+/g, ' '));
     assert.doesNotMatch(page, /\d \d{3}(,\d)? ?%/, 'no figure in thousands of per cent anywhere on the page');
+    assert.match(page, /Résultat net −[\d ,]+ MAD < −100 ?%/, 'the net result says it in words too');
   });
+  salary(9000);
 
   await w.S.run('a new computer has the salaries right after the code, without touching anything', async (t) => {
     const d = await w.dashboard(t, 'desktop', { nav: 'equipe' });

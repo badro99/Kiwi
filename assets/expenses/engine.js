@@ -350,6 +350,19 @@ export function extraCosts({ rows, from, to, plannedFor, goods, shareOf } = {}) 
   return { list, total: list.reduce((t, x) => t + x.cents, 0), goods: bought, month: months };
 }
 
+/* Ce qui reste une fois TOUT payé, lu dans le rapport du mois (/api/reports,
+   « summary ») : sa marge a déjà retiré marchandise, emballages et commissions,
+   il ne manque que loyer, salaires et dépenses. Les emballages achetés sont dans
+   la marge quand la recette les compte : on ne les retire pas deux fois.
+   Rend null sans prix d'achat ou sans accès aux coûts. */
+/** @param {any} d */
+export function keptCents(d) {
+  const c = d && d.totals && d.totals.cur, m = d && d.money;
+  if (!c || !m || c.margin == null) return null;
+  const bought = num(c.packaging) > 0 ? (m.expenses || []).reduce((t, x) => t + (x.cat === 'packaging' ? num(x.cents) : 0), 0) : 0;
+  return Math.round(num(c.margin) - Math.max(0, num(m.expensesTotal) - bought));
+}
+
 /** @param {any} [o] */
 export function monthView({ month, today, expenses, cashOuts, stockPayments, salesDays, charges, salaries, staff, share } = {}) {
   if (!isMonth(month)) throw new Error('month');

@@ -124,8 +124,8 @@ ok('real roster keeps salaries out of the list and honest attendance provenance 
 {
   const hours = { hoursByVenue: {}, removedByVenue: {} };
   let reply = { ok: true, merchant: 'shop', members: [{ id: 'a' }], pointedHours: { a: { '2026-10-06': 8 } } };
-  let renders = 0, writes = 0;
-  const c = vm.createContext({ document: { hidden: false }, liveTeamBusy: false,
+  let renders = 0, writes = 0, clocked = null;
+  const c = vm.createContext({ document: { hidden: false }, window: { Kiwi: { __teamMerge: { clock: (venue, rows) => { clocked = [venue, rows]; } } } }, liveTeamBusy: false,
     isCustomVenue: () => true, teamSlug: () => 'shop', teamVenueKey: () => 'v',
     liveTeamSignature: '', liveTeamRoster: '', liveTeamHoursOnly: false, liveTeamDelay: 1000, LIVE_TEAM_FAST_MS: 1000,
     fetchDeadline: async () => ({ ok: true, json: async () => reply }),
@@ -135,6 +135,7 @@ ok('real roster keeps salaries out of the list and honest attendance provenance 
   vm.runInContext(grabBlock('function pollLiveTeam(', readFileSync(path.join(ROOT, 'assets/team.js'), 'utf8')), c);
   await c.pollLiveTeam();
   assert.equal(renders, 1, 'a changed roster publishes to the visible team');
+  assert.deepEqual(JSON.parse(JSON.stringify(clocked)), ['v', reply.pointedHours], 'hours read from the time clock are named as such, never stamped as typed');
   assert.equal(writes, 1, 'new pointed hours persist once');
   assert.equal(hours.hoursByVenue.v.a['2026-10-06'], 8);
   await c.pollLiveTeam();

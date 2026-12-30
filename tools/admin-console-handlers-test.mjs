@@ -173,7 +173,7 @@ console.log('\npins · codes d’équipe, accès et refus');
   const swap = await rest(await pins(cookies.op, { ...payload, pin: '5103', name: 'Nadia', role: 'proprietaire', replaceOwner: true }));
   ok('replaceOwner : le nouveau code patron remplace les autres lignes propriétaire, dans le même lot', swap.status === 200 && swap.body.replaced === 2 && ownerRows().join() === 'Nadia', JSON.stringify(swap.body));
   const swapped = f.sql.prepare("SELECT * FROM account_audit WHERE action = 'staff-pin-delete' AND reason = 'owner-replaced'").all();
-  ok('chaque ligne remplacée laisse sa trace, jamais un code', swapped.length === 2 && !/510[123]/.test(JSON.stringify(f.sql.prepare('SELECT * FROM account_audit').all())));
+  ok('chaque ligne remplacée laisse sa trace, jamais un code', swapped.length === 2 && !/510[123]/.test(JSON.stringify(f.sql.prepare('SELECT * FROM account_audit').all().map(({ id, account_id, actor_id, ts, ...said }) => said)).replace(/[0-9a-f]{8}-[0-9a-f-]{27}|\b\d{13}\b/gi, '#')));   // un horodatage ou un identifiant tiré au sort peut contenir ces chiffres (rouge du 30 déc. 2026)
   const notOwner = await rest(await pins(cookies.op, { ...payload, pin: '5104', name: 'Karim', role: 'caisse', replaceOwner: true }));
   ok('le signal sur un rôle d’équipe ne retire rien', notOwner.status === 200 && !notOwner.body.replaced && ownerRows().join() === 'Nadia');
   const taken = await rest(await pins(cookies.op, { ...payload, pin: '5104', name: 'Nadia 2', role: 'proprietaire', replaceOwner: true }));

@@ -26,7 +26,7 @@ await test('une maison inconnue n’est pas une maison connue qui partage un mot
   const r = await ask('atlas', 'combien j’ai dépensé chez le boucher ?'); assert.equal(r.call.args.supplier, 'Boucherie El Amal'); near(r.p.facts.total, total('atlas', '2026-01-01', TODAY, (x) => x.supplier === 'Boucherie El Amal'), 'le boucher');
 });
 await test('une dette de zéro se dit : « ne vous doit rien », jamais ses achats', async () => {
-  assert.match((await ask('atlas', 'combien me doit Karim Lahlou ?')).text, /ne vous doit rien/); assert.match((await ask('atlas', 'how much does Karim Lahlou owe me?')).text, /owes you nothing/); assert.match((await ask('atlas', 'شحال كنسال كريم لحلو')).text, /ما كتسال والو/); assert.match((await ask('atlas', 'ch7al katsal Karim Lahlou ?')).text, /Ma katsal walou/);
+  assert.match((await ask('atlas', 'combien me doit Karim Lahlou ?')).text, /ne vous doit rien/); assert.match((await ask('atlas', 'how much does Karim Lahlou owe me?')).text, /owes you nothing/); assert.match((await ask('atlas', 'شحال كنسال كريم لحلو')).text, /ما كتسال \*\*Karim Lahlou\*\* والو/); assert.match((await ask('atlas', 'ch7al katsal Karim Lahlou ?')).text, /Ma katsal \*\*Karim Lahlou\*\* walou/);
 });
 
 const YEAR = ['2026-01-01', TODAY], NOV = ['2026-11-01', '2026-11-30'];

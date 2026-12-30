@@ -593,7 +593,7 @@ import {} from './team/leaving.js?v=4';
           venueHours[memberId] = merged;
           touched = true;
         });
-        if (touched) persistTeams();
+        window.Kiwi?.__teamMerge?.clock(venueKey, data.pointedHours); if (touched) persistTeams();
         // Pointages envoyés plus tard depuis le téléphone : marqués sur la grille des heures.
         (root.deferredByVenue || (root.deferredByVenue = {}))[venueKey] = data.deferredPunches || {};
         (root.correctionsByVenue || (root.correctionsByVenue = {}))[venueKey] = data.pendingCorrections || [];

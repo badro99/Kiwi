@@ -264,6 +264,11 @@
     .option-group.is-pack.is-on .pack-switch::after { transform: translateX(16px); }
     [dir="rtl"] .option-group.is-pack.is-on .pack-switch::after { transform: translateX(-16px); }
     .option-group.is-pack-step { margin-inline-start: 6px; padding-inline-start: 12px; border-inline-start: 2px solid var(--mint-edge); }
+    .combo-dish { display: block; margin-bottom: 2px; font-weight: 700; color: var(--forest); } /* un combo : le plat dont viennent les questions */
+    .combo-many { display: flex; gap: 6px; }
+    .combo-many .option-chip:first-child { flex: 1; min-width: 0; }
+    .option-group .option-chip.combo-less { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; min-height: 44px; padding: 0; font-size: 20px; }
+    .option-chip[aria-disabled="true"] { opacity: .45; }
 
     .custom-note-section { margin-top: 18px; }
     .custom-note-label {
