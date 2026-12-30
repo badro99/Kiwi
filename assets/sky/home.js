@@ -101,7 +101,7 @@
     if (key !== chKey) { chKey = key; h.setAttribute('aria-label', w('ch')); h.replaceChildren(...L.map((c) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.sk = c.id; b.setAttribute('aria-pressed', c.id === only); const s = document.createElement('span'); s.textContent = c.label; b.append(s, document.createElement('b')); return b; })); }
     L.forEach((c) => { const b = $(`[data-sk="${c.id}"] b`, h), t = num(c.amount, 0); if (b && b.textContent !== t) b.textContent = t; });
   }
-  function modes() { const h = $('.sk-mode', top); $('[data-m=h]', h).textContent = w(S ? S.by : 'h'); $('[data-m=c]', h).textContent = w('c'); const q = $('[data-rev-compare-btn]', top); if (q) q.classList.toggle('on', q.getAttribute('aria-pressed') === 'true'); }
+  function modes() { $$('.dr-control .dr-pill', top).forEach((b) => b.childNodes.forEach((n) => { if (!n.childElementCount && /\p{L}'\p{L}/u.test(n.textContent)) n.textContent = n.textContent.replace(/(\p{L})'(?=\p{L})/gu, '$1’'); })); const h = $('.sk-mode', top); $('[data-m=h]', h).textContent = w(S ? S.by : 'h'); $('[data-m=c]', h).textContent = w('c'); const q = $('[data-rev-compare-btn]', top); if (q) q.classList.toggle('on', q.getAttribute('aria-pressed') === 'true'); }
   const comparing = () => { const q = $('[data-rev-compare-btn]', top); return !q || q.getAttribute('aria-pressed') === 'true'; };
 
   /* ── one pass, at most once per picture ── */

@@ -13,7 +13,7 @@ const shop = async (t, store, size, lang, width) => {
   const { ctx, page } = await openStore(h, store, { size, lang, data: { storage: { kiwiSky: '1', kiwiLang: lang } } }); t.defer(() => ctx.close()); t.watch(page);
   if (width) await page.setViewport({ width, height: 820, deviceScaleFactor: 1 }); await page.waitForFunction(() => window.KiwiSkyRows && window.KiwiSkyLive && window.KiwiSkyHome && window.KiwiSkyHome.up, { timeout: 25000 }); await sleep(900); return page;
 };
-const go = async (page, id) => { await page.evaluate((i) => document.querySelector(`.sidebar nav :is([data-nav="${i}"],[data-action="${i}"])`).click(), id); await sleep(900); };
+const go = async (page, id) => { await page.evaluate((i) => document.querySelector(`.sidebar nav :is([data-nav="${i}"],[data-action="${i}"])`).click(), id); await page.waitForFunction((i) => window.KiwiSkyTrip.page === i || window.KiwiSkyTrip.page === window.KiwiSkyLive.main(i), { timeout: 15000 }, id); await sleep(900); };
 const whole = async (page, where) => assert.deepEqual(await page.evaluate(cutText), [], where);
 const row = (page) => page.evaluate(() => { const n = document.querySelector('.rs-nav'), f = n.nextElementSibling; return { one: n.hasAttribute('data-kw-fold'), seen: [...n.querySelectorAll('button')].filter((b) => b.offsetWidth).length, says: f && f.matches('.rw-b') ? f.querySelector('span').textContent : '' }; });
 

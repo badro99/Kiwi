@@ -3,7 +3,7 @@
  * live.js reads today's page; this file says how each of them is drawn. */
 (function () {
   'use strict';
-  const L = window.KiwiSkyLive; if (!L) return; const { $, $$, T, one, own, at } = L.api, root = document.documentElement, esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const L = window.KiwiSkyLive; if (!L) return; const { $, $$, T, one, own, at } = L.api, root = document.documentElement, esc = (s) => String(s == null ? '' : s).replace(/(\p{L})'(?=\p{L})/gu, '$1’').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const W = {
     fr: { tip: 'Kiwi conseille {v}', set: 'conseil appliqué', nights: 'Nuitées vendues', kept: '{v} pour le canal', was: '{v} il y a six mois' },
     en: { tip: 'Kiwi suggests {v}', set: 'suggestion applied', nights: 'Nights sold', kept: '{v} to the channel', was: '{v} six months ago' },

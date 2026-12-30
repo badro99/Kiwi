@@ -53,9 +53,11 @@ try {
     const at = (sky, id) => page.waitForFunction((k, i) => document.documentElement.dataset.sky === k && window.KiwiSkyTrip.page === i, { timeout: 25000 }, sky, id), nav = (id) => page.evaluate((i) => document.querySelector(`.sidebar [data-nav="${i}"]`).click(), id), away = () => page.evaluate(() => [...document.body.classList].some((c) => c.startsWith('page-')));
     for (const way of ['menu', 'Escape', 'back', 'through another page']) {
       await nav('equipe'); await at('page', 'equipe'); await sleep(700); assert.deepEqual(await page.evaluate(() => [!!document.querySelector('.sk-404')?.offsetWidth, document.querySelector('.sk-own.is').textContent.trim().length > 20]), [false, true], way);
-      if (way === 'Escape') await page.keyboard.press('Escape'); else if (way === 'back') await page.evaluate(() => history.back()); else { if (way !== 'menu') { await nav('transactions'); await at('page', 'transactions'); await sleep(700); } await nav('accueil'); }
+      if (way === 'Escape') await page.keyboard.press('Escape'); else if (way === 'back') await page.evaluate(() => history.back()); else { if (way !== 'menu') { await nav('transactions'); await at('page', 'transactions'); await sleep(1500); /* long enough for the first page to be closed for good underneath: home must not open it again */ } await nav('accueil'); }
       await at('home', '').catch(async () => assert.fail(way + ': ' + JSON.stringify(await page.evaluate(() => [document.documentElement.dataset.sky, window.KiwiSkyTrip.page, document.body.className, location.hash])))); await sleep(300); assert.equal(await away(), false, way + ': the page underneath is closed too');
     }
+    t.step('the page is loaded again while another page is open: it opens there, and one press leads home');
+    await nav('equipe'); await at('page', 'equipe'); await sleep(1200); await page.reload({ waitUntil: 'load' }); await at('page', 'equipe'); await sleep(1200); await nav('accueil'); await at('home', ''); await sleep(1200); assert.deepEqual([await away(), await page.evaluate(() => window.KiwiSkyTrip.page)], [false, ''], 'home, and it stays home');
     assert.deepEqual(o.errors.filter((e) => !/WebSocket/.test(e)), []);
   });
 } finally { await shop.stop(); }
