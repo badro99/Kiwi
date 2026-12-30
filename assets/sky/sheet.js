@@ -40,6 +40,7 @@
 
   /* ── what each part reads ── */
   const READ = {
+    first() { return window.KiwiSkyFirst ? window.KiwiSkyFirst.read() : null; },
     figs() {
       const h = home(), g = h.goal, L = (h.tiles && h.tiles.items || []).map((t) => { const d = $(`.kpi-m[data-kpi="${t.key}"] [data-kpi-delta]`, std); return { k: t.key, l: t.label, v: t.value, u: t.unit, d: t.dash ? '' : t.deltaText || '', c: !d || d.classList.contains('neutral') ? '' : d.classList.contains('dn') ? 'dn' : 'up', src: () => $(`.kpi-m[data-kpi="${t.key}"]`, std) }; });
       const days = { septJours: 7, trenteJours: 30 }[h.range]; return { g: g && { ...g, l: /^(aujourdhui|hier)$/.test(h.range) ? w('goal') : days ? w('goalN', { n: days }) : w('goalP') }, L };
@@ -78,6 +79,7 @@
   /* the same line as on the Commandes page: what was eaten, and under the amount how and when */
   const row = (r, i) => { const t = r.tb ? w('table', { n: r.tb }) : r.what || r.who || r.m, sub = [r.who, r.what].filter((x) => x && x !== t).join(', ') || r.s; return `<div class="ns-row" role="button" tabindex="0" data-at="${esc(r.t)}|${Math.abs(window.KiwiSkyHome.val(r.a))}" data-go="${i}" data-word="${esc(t)}" data-r><i class="ns-ic">${r.pic ? `<img src="${esc(r.pic)}" alt="" loading="lazy" decoding="async">` : ic(r.i)}</i><span class="ns-m"><b>${esc(t)}</b><small>${esc(sub)}</small></span><span class="ns-e"><b${r.neg ? ' class="dn"' : ''}>${f(r.a)}<em>${esc(unit())}</em></b><small>${esc(r.m)}<time>${f(r.t)}</time></small></span></div>`; };
   const DRAW = {
+    first: (d) => window.KiwiSkyFirst.draw(d),
     figs: (d) => { const g = d.g, L = []; if (g) { const left = g.goal - g.current; L.push(`<button type="button" class="ns-f ns-goal" data-go="goal" data-word="${esc(g.l)}"><span class="l">${esc(g.l)}</span>${g.unset ? `<b class="v z">${w('none')}</b><span class="d">${w('set')}</span>` : `<b class="v">${f(num(g.pct))}<i>%</i></b><span class="ns-bar"><i style="--r:${(100 - 100 * Math.min(1, Math.max(0, g.ratio || 0))).toFixed(2)}%"></i></span><span class="d">${left > 0 ? w('left', { v: mad(left) }) : w('over', { v: mad(-left) })}</span>`}</button>`); }
       d.L.forEach((t, i) => L.push(`<button type="button" class="ns-f" data-go="${i}" data-word="${esc(t.l)}"><span class="l">${esc(t.l)}</span><b class="v">${f(t.v)}${t.u ? `<i>${esc(t.u)}</i>` : ''}</b><span class="d ${t.c}">${t.d ? f(t.d) : '&nbsp;'}</span></button>`)); V.el.figs.style.setProperty('--n', d.L.length || 1); return L.join(''); },
     live: (d) => h3(w(food() ? 'live' : 'liveB'), esc(d.sub.split(' · ').slice(-1)[0]), `<nav>${link('filter', w('filter'))}${link('all', w('all'))}</nav>`) + (d.rows.length ? `<div class="ns-list">${d.rows.map(row).join('')}</div>` : `<p class="ns-no" data-r><b>${esc(d.empty.title)}</b>${esc(d.empty.sub)}</p>`),
@@ -96,9 +98,9 @@
   const SRC = { figs: (d, k) => k === 'goal' ? { click: () => window.Kiwi.handlers.settings && window.Kiwi.handlers.settings() } : d.L[+k].src(), live: (d, k) => k === 'all' ? $('[data-action="feed-view-all"]', std) : k === 'filter' ? $('[data-action="filter-tx"]', std) : d.rows[+k].src(), ask: (d, k) => k === 'send' ? $('.hai-send', std) : $$('.hai-chip', std)[+k], you: (d, k) => d.L[+k].src() }, from = (id, k) => { const d = V[id], f = SRC[id]; return f ? f(d, k) : typeof d.src === 'function' ? d.src() : d.src[k](); };
 
   /* ── who stands next to whom ── */
-  const ROWS = () => { const has = (k) => !!V[k], night = has('night') ? 'night' : has('reg') ? 'reg' : null, R = [['figs'], ['live', night], ['tom', 'stock'], ['money'], ['hours'], ['prod', 'team'], [night === 'reg' ? null : 'reg', 'ask'], ['you'], ['foot']]; return R.map((r) => r.filter((k) => k && has(k))).filter((r) => r.length); };
+  const ROWS = () => { const has = (k) => !!V[k], night = has('night') ? 'night' : has('reg') ? 'reg' : null, day1 = has('first') && V.first.day1, /* a shop that has never sold: its first steps, not three zeros and an empty list */ R = [[day1 ? 'first' : 'figs'], day1 ? [] : ['live', night], ['tom', 'stock'], ['money'], ['hours'], ['prod', 'team'], [night === 'reg' ? null : 'reg', 'ask'], [day1 ? null : 'first'], ['you'], ['foot']]; return R.map((r) => r.filter((k) => k && has(k))).filter((r) => r.length); };
   const WIDE = { live: 7, night: 5, reg: 5, tom: 7, stock: 5, prod: 6, team: 6, ask: 7 };
-  function lay() { let n = 0; ROWS().forEach((r) => r.forEach((k) => { const e = V.el[k]; e.style.order = n++; e.style.setProperty('--w', r.length === 1 ? 12 : WIDE[k]); e.classList.toggle('lone', r.length === 1); e.hidden = false; })); Object.keys(V.el).forEach((k) => { if (!V[k]) V.el[k].hidden = true; }); }
+  function lay() { let n = 0; ROWS().forEach((r) => r.forEach((k) => { const e = V.el[k]; e.style.order = n++; e.style.setProperty('--w', r.length === 1 ? 12 : WIDE[k]); e.classList.toggle('lone', r.length === 1); e.hidden = false; })); const on = new Set(ROWS().flat()); Object.keys(V.el).forEach((k) => { if (!on.has(k)) V.el[k].hidden = true; }); }
 
   const plain = (d) => JSON.stringify(d, (k, v) => k === 'src' ? undefined : v);
   function draw(id) {
@@ -107,7 +109,7 @@
     const list = id === 'live' && was && was.rows.length && d.rows.length && $('.ns-list', e); if (list && was.rows[0].id !== d.rows[0].id && was.rows[0].id === (d.rows[1] || {}).id) { const o = $('.ns-h p', e); if (o) o.textContent = d.sub.split(' · ').slice(-1)[0]; list.insertAdjacentHTML('afterbegin', row(d.rows[0], 0)); [...list.children].forEach((x, i) => { x.dataset.go = i; if (i >= d.rows.length) x.remove(); }); const x = list.firstElementChild; if (!calm.matches && window.gsap) window.gsap.from(x, { height: 0, opacity: 0, duration: .8, ease: 'elastic.out(1,.8)', clearProps: 'all' }); return true; }
     e.innerHTML = DRAW[id](d); if (!first && !e.classList.contains('ns-wait') && !calm.matches && window.gsap && id !== 'figs') window.gsap.fromTo($$('[data-r]', e), { opacity: .25 }, { opacity: 1, duration: .4, ease: 'power1.out', clearProps: 'opacity' }); return true;
   }
-  let due = 0; const all = ['figs', 'live', 'night', 'tom', 'stock', 'money', 'hours', 'prod', 'team', 'reg', 'ask', 'you', 'foot'];
+  let due = 0; const all = ['first', 'figs', 'live', 'night', 'tom', 'stock', 'money', 'hours', 'prod', 'team', 'reg', 'ask', 'you', 'foot'];
   /* one part per picture: a day with 40 000 sales never holds the page */
   function refresh() { if (due) return; due = 1; const q = all.slice(); let moved = false; const f = () => { const t = performance.now(); while (q.length && performance.now() - t < 5) moved = draw(q.shift()) || moved; if (q.length) requestAnimationFrame(f); else { due = 0; if (moved) lay(); } }; requestAnimationFrame(f); }
 
@@ -121,7 +123,7 @@
 
   function build() {
     std = $('#kw-main .dash-standard'); if (!std || !$('.sk-rule', std)) return; host = document.createElement('div'); host.className = 'ns'; V = { el: {}, sig: {} };
-    all.forEach((k) => { const e = document.createElement(k === 'foot' ? 'footer' : 'section'); e.className = 'ns-' + k + (k === 'figs' ? '' : ' ns-wait'); e.dataset.ns = k; V.el[k] = e; host.append(e); }); $('.sk-rule', std).after(host); V.width = host.clientWidth || 1000; all.forEach(draw); lay();
+    all.forEach((k) => { const e = document.createElement(k === 'foot' ? 'footer' : 'section'); e.className = 'ns-' + k + (k === 'figs' || k === 'first' ? '' : ' ns-wait'); e.dataset.ns = k; V.el[k] = e; host.append(e); }); $('.sk-rule', std).after(host); V.width = host.clientWidth || 1000; all.forEach(draw); lay();
     host.addEventListener('click', (e) => { const x = e.target.closest('[data-ns-x]'); if (x) { const c = x.closest('article'), o = $(`[data-oppo-dismiss="${x.dataset.nsX}"]`, std), end = () => { if (o) o.click(); refresh(); }; if (calm.matches || !window.gsap) end(); else window.gsap.to(c, { scale: .9, opacity: 0, duration: .26, ease: 'power2.in', onComplete: end }); return; } const b = e.target.closest('[data-go]'), s = b && b.closest('[data-ns]'), o = s && from(s.dataset.ns, b.dataset.go); if (o) { e.preventDefault(); o.click(); } });
     host.addEventListener('submit', (e) => { e.preventDefault(); const i = $('.hai-input [data-hai-input]', std), v = $('input', e.target).value; if (i) { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); $('.hai-send', std).click(); } });
     host.addEventListener('pointerover', (e) => { const c = e.target.closest('[data-h]'), t = $('.j-h', host); if (t) { t._d = t._d || t.textContent; t.textContent = c ? c.dataset.h : t._d; } }); V.el.hours.addEventListener('pointerleave', () => { const t = $('.j-h', host); if (t && t._d) t.textContent = t._d; });

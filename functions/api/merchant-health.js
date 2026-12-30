@@ -24,6 +24,9 @@ import { computeHealth, baseOf } from './_merchant-health.js';
 const WINDOW_DAYS = 30;
 const DAY = 86400000;
 const CACHE_MS = 120000;
+/* A shop in its first days ticks its steps off one by one and comes straight
+ * back to see it: two minutes later is too late, and it has little to count. */
+const FIRST_DAYS_CACHE_MS = 5000;
 const cache = new Map();
 /* Tests build a new database per scenario on the same store name. */
 export function resetHealthCache() { cache.clear(); }
@@ -237,7 +240,7 @@ export async function onRequestGet({ request, env }) {
   if (!merchant || merchant !== asked) return json({ error: 'forbidden' }, 403);
   const hit = cache.get(merchant);
   const now = Date.now();
-  if (hit && now - hit.at < CACHE_MS) return json({ ...hit.body, cached: true }, 200, { 'Cache-Control': 'private, no-store' });
+  if (hit && now - hit.at < (hit.body.activation ? FIRST_DAYS_CACHE_MS : CACHE_MS)) return json({ ...hit.body, cached: true }, 200, { 'Cache-Control': 'private, no-store' });
   const body = { merchant, at: now, ...computeHealth(await gatherFacts(env, merchant, now)) };
   cache.set(merchant, { at: now, body });
   if (cache.size > 500) cache.delete(cache.keys().next().value);

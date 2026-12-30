@@ -60,4 +60,4 @@ try {
     t.step('from one of today’s pages, a press in the menu opens the drawn page'); await page.evaluate(() => document.querySelector('.sidebar [data-nav="equipe"]').click()); await page.waitForFunction(() => document.body.classList.contains('page-equipe'), { timeout: 25000 }); await page.evaluate(() => document.querySelector('.sidebar [data-nav="transactions"]').click()); await page.waitForFunction(() => document.querySelector('.sk-own[data-own=transactions].is .op-figs b'), { timeout: 25000 }); assert.deepEqual(o.errors.filter((e) => !/WebSocket/.test(e)), []);
   });
 } finally { await shop.stop(); }
-await h.S.finish(); await shop.S.finish();
+const ends = [await h.S.finish({ exit: false }), await shop.S.finish({ exit: false })]; await h.close(); process.exit(ends.includes(1) ? 1 : Math.max(...ends)); // a failure in either world is a failure

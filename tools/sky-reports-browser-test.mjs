@@ -57,4 +57,4 @@ try {
     assert.deepEqual(o.errors.filter((e) => !/WebSocket/.test(e)), []);
   });
 } finally { await shop.stop(); }
-await h.S.finish(); await shop.S.finish();
+const ends = [await h.S.finish({ exit: false }), await shop.S.finish({ exit: false })]; await h.close(); process.exit(ends.includes(1) ? 1 : Math.max(...ends)); // a failure in either world is a failure

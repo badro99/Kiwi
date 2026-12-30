@@ -35,7 +35,7 @@
     e.style.whiteSpace = 'nowrap'; /* cut into digits it could break after any of them */ e.replaceChildren(f); /* on the graphics card, like the bars: a page that calculates cannot hold a digit back */
     const up = 'cubic-bezier(.16,1,.3,1)', big = o.force, way = old && window.KiwiSkyHome.val(txt) < window.KiwiSkyHome.val(old) ? -1 : 1; /* a figure that went down comes down */ inn.forEach((n, i) => n.animate([{ transform: `translateY(${big ? 105 : 46 * way}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: big ? 1050 : 550, delay: (o.delay || 0) * 1000 + (q ? 105 : 0) + (big ? i * 55 : (inn.length - 1 - i) * 22), easing: up, fill: 'backwards' }));
     if (q) q.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${-40 * way}%)`, opacity: 0 }], { duration: 160, easing: 'cubic-bezier(.4,0,.8,.6)', fill: 'both' }).onfinish = () => q.remove();
-    if (u) { const d = x0 - u.getBoundingClientRect().left; if (Math.abs(d) > 1) u.animate([{ translate: d + 'px 0' }, { translate: '0 0' }], { duration: 620, easing: up }); }
+    if (u) { const d = x0 - u.getBoundingClientRect().left; if (Math.abs(d) > parseFloat(size) * .7) /* further than a digit it would cross the new ones: it leaves from where it was and comes back in its place */ u.animate([{ translate: d + 'px 0', opacity: 1 }, { translate: d + 'px 0', opacity: 0, offset: .14 }, { translate: (d > 0 ? 16 : -16) + 'px 0', opacity: 0, offset: .3, easing: up }, { translate: '0 0', opacity: 1 }], { duration: 760 }); else if (Math.abs(d) > 1) u.animate([{ translate: d + 'px 0' }, { translate: '0 0' }], { duration: 620, easing: up }); }
   }
 
   /* ── the series behind the bars, read from what the home just drew ── */
@@ -115,7 +115,7 @@
   function look() { const g = model().goal, v = mode === 'c' && !only && g && !g.unset && g.goal > 0 ? g.goal : 0; return { a: S.a, b: comparing() ? S.b : null, labels: S.labels, now: S.now, mode, goal: v, goalText: v ? w('goal', { v: num(v) }) + reached(v) : '', tip: (i) => num(Math.round(S.a[i])) }; }
   /* top bar: the greeting and the date, then the day's figure once the sheet has covered the big one */
   /* the shop card of the menu speaks like the rest: no capitals, one line */
-  function card() { const n = $('.sidebar .loc-switch .badge span'), m = $('.sidebar .loc-switch .meta'), t = n && n.textContent.trim(); if (t && /\p{Lu}{2}/u.test(t) && t === t.toUpperCase()) n.textContent = t[0] + t.slice(1).toLowerCase(); if (m && !m.children.length && m.textContent.includes(' · ')) m.textContent = m.textContent.split(' · ')[0]; }
+  function card() { $$('.merchant .avatar').forEach((e) => e.classList.toggle('sk-who', e.textContent.trim() === '·')); const n = $('.sidebar .loc-switch .badge span'), m = $('.sidebar .loc-switch .meta'), t = n && n.textContent.trim(); if (t && /\p{Lu}{2}/u.test(t) && t === t.toUpperCase()) n.textContent = t[0] + t.slice(1).toLowerCase(); if (m && !m.children.length && m.textContent.includes(' · ')) m.textContent = m.textContent.split(' · ')[0]; }
   function hello() { card(); const h = $('.sk-hi'), g = $('.greet-text'); if (!h) return; const t = g ? g.textContent.replace(/[,،\s]+$/, '') : '', d = new Intl.DateTimeFormat({ fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[lang()], { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()), v = S ? num(S.value) + ' ' + unit() : ''; [h.children[0], h.children[1], h.children[2]].forEach((e, i) => { const x = [t, d[0].toUpperCase() + d.slice(1), v][i]; if (e.textContent !== x) e.textContent = x; }); }
   function place() {
     if (!S || !window.KiwiSky.mounted || !root.classList.contains('sk-ready')) return; const c = $('.sk-ch', top).getBoundingClientRect(), p = $('.sk-plot', top).getBoundingClientRect(), t = S.now >= 0 && bars.tip(S.now), x = t ? t[0] : p.left + p.width * .82, d = new Date(), side = $('.sidebar').getBoundingClientRect(), wide = innerWidth > 900, y = c.height ? c.top + c.height / 2 : p.top;
@@ -154,7 +154,7 @@
     ready = true; root.classList.add('sk-ready'); const g = window.gsap, n = $('.sk-num', top); if (calm.matches || !S) { paint(); return; } roll(n, n._t || num(S.value), { force: true, delay: .1 }); bars.draw(look(), { rise: true, delay: 220 });
     g.fromTo($$('.sk-r1>*,.sk-u,.sk-ch>button,.sk-r2>:not(.sk-ch)', top).filter((e) => e.offsetWidth), { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: .7, stagger: .028, delay: .16, ease: 'expo.out', clearProps: 'transform,opacity' });
     if (innerWidth > 860) g.fromTo('.sidebar', { x: root.dir === 'rtl' ? 60 : -60, opacity: 0 }, { x: 0, opacity: 1, duration: .8, ease: 'expo.out', clearProps: 'transform,opacity' }); g.fromTo('.topbar-inner', { y: -28, opacity: 0 }, { y: 0, opacity: 1, duration: .7, delay: .08, ease: 'expo.out', clearProps: 'transform,opacity' });
-    g.fromTo($$('.ns-figs>*'), { y: 34, opacity: 0 }, { y: 0, opacity: 1, duration: .9, stagger: .05, delay: .4, ease: 'expo.out', clearProps: 'transform,opacity' });
+    g.fromTo($$('.ns-figs>*,.ns-first [data-r]').filter((e) => e.offsetWidth), { y: 34, opacity: 0 }, { y: 0, opacity: 1, duration: .9, stagger: .05, delay: .4, ease: 'expo.out', clearProps: 'transform,opacity' });
   }
   /* the calendar opens from its button, above the sheet: inside the sky it would slide under it */
   function calendar(c) {

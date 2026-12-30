@@ -23,7 +23,7 @@
   const row = (k, end = '') => `<button type="button" class="me-r" data-k="${k}" data-r><i>${k === 'look' ? `<u style="background:${esc(window.KiwiSky.drop(window.KiwiSky.now()))}"></u>` : icon(k)}</i><span data-w="${k}">${esc(w(k))}</span>${end}</button>`;
   function open(from, e) {
     if (S) return; const can = (k) => !!H()[PAGE[k]];
-    const html = `<header><i class="me-a" aria-hidden="true"><u style="background:${esc(window.KiwiSky.paint(window.KiwiSky.now()))}"></u><s></s><b>${esc(text('.avatar'))}</b></i><h2 data-r>${esc(text('.n'))}</h2><p data-r>${esc(role())}</p></header>
+    const html = `<header><i class="me-a" aria-hidden="true"><u style="background:${esc(window.KiwiSky.paint(window.KiwiSky.now()))}"></u><s></s><b${text('.avatar') === '·' ? ' class="sk-who"' : ''}>${esc(text('.avatar'))}</b></i><h2 data-r>${esc(text('.n'))}</h2><p data-r>${esc(role())}</p></header>
       <div class="me-g">${['me', 'plan', 'set'].filter(can).map((k) => row(k)).join('')}${row('look', `<small>${esc(tone())}</small>`)}${can('help') ? row('help') : ''}</div>
       <div class="sk-mode op-per me-l" data-lens-demo role="group" aria-label="${esc(w('lang'))}" data-r>${LANG.map(([k, t]) => `<button type="button" data-lens-item lang="${k}" data-l="${k}" class="${k === root.lang ? 'on' : ''}" aria-pressed="${k === root.lang}">${t}</button>`).join('')}</div>
       <div class="me-e" data-r>${window.KiwiIdleLock ? `<button type="button" data-k="lock">${icon('lock')}<span data-w="lock">${esc(w('lock'))}</span></button>` : ''}<button type="button" data-k="out" class="no">${icon('out')}<span data-w="out">${esc(w('out'))}</span></button></div>`;

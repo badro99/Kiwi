@@ -51,4 +51,4 @@ try {
     t.step('what nobody bought is first among the least sold'); await lens(page, 'low'); const low = await seen(page), none = low.V.filter((x) => !x.k); assert.ok(none.length > 0, 'the catalogue holds more than three articles'); assert.deepEqual(none.map((x) => x.n).filter((n) => /Foulard soie|Ceinture|Robe Lina/.test(n)), [], 'what was sold is never called unsold'); assert.ok(low.V.slice(0, none.length).every((x) => !x.v)); assert.equal(low.V.length, none.length + 3); drawn(low, 'low'); if (process.env.PIC) await page.screenshot({ path: process.env.PIC.replace('.png', '-low.png') }); assert.deepEqual(o.errors.filter((e) => !/WebSocket/.test(e)), []);
   });
 } finally { await shop.stop(); }
-await h.S.finish(); await shop.S.finish();
+const ends = [await h.S.finish({ exit: false }), await shop.S.finish({ exit: false })]; await h.close(); process.exit(ends.includes(1) ? 1 : Math.max(...ends)); // a failure in either world is a failure
