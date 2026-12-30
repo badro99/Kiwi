@@ -36,6 +36,17 @@
     const stats = {}; Object.keys({ ...sums, ...tables }).forEach((k) => { const s = sums[k] || { turns: 0, min: 0, revenueCents: 0 }; stats[k] = { turns: s.turns, open: tables[k] && tables[k].status !== 'khlass' ? 1 : 0, avgMinutes: s.turns ? Math.round(s.min / s.turns) : 0, revenueCents: s.revenueCents }; });
     return { ok: true, live: true, stale: false, tables, stats, dayStart: B.from, dayEnd: B.to, partial: {}, tillSeen: now, at: now, skew: 0 };
   };
+  /* what its kitchen has in hand: the guests of a table order six minutes after they sat down (before that, the plan
+     says « à commander »), a paid takeaway is made at once. Coffee is quick, a dish takes ten to sixteen minutes. */
+  const kitchen = () => {
+    if (!here()) return null; const now = Date.now(), O = [], cup = (L) => L.every((l) => ['Boissons', 'Drinks', 'المشروبات'].includes(l.cat));
+    W.KiwiDemoClock.ledger(W.KiwiDayReport.today()).forEach((r) => {
+      const from = r.table ? r.seatedAt + 6 * MIN : r.ts; if (from > now || now - from > 40 * MIN || r.table && r.ts < now) return; const L = r.table && r.lines.length > 1 ? r.lines.slice(0, -1) : r.lines, x = Math.floor(from / 1000) % 97, made = from + (cup(L) ? 2 + x % 4 : x % 19 === 0 ? 24 : 10 + x % 7) * MIN; if (now > made + (1 + x % 4) * MIN) return;
+      O.push({ id: r.id, number: r.table ? '' : r.ref, mode: r.table ? 'table' : 'takeout', table: r.table || '', channel: r.channel, status: now < made ? 'accepted' : 'ready', created_ts: from, updated_ts: now < made ? from : made, lines: L.map((l) => ({ name: l.name, qty: l.qty, stationReady: now >= made })) }); });
+    /* its kitchen says « ready » */
+    return { ok: true, now, orders: O.concat({ id: 'said', status: 'served', kitchen_done_ts: 1, lines: [] }) };
+  };
+  addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'kitchen' && root.hasAttribute('data-sky') && here()) e.detail.take(kitchen); });
   addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'floor' && root.hasAttribute('data-sky') && here()) e.detail.take(live); });
   put(); document.addEventListener('kiwi:dashboard-owners-ready', put, { once: true }); addEventListener('kiwi:venuechange', () => setTimeout(put));
 })();

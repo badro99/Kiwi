@@ -13,7 +13,7 @@ function open(lang = 'fr', shop = {}) {
   class Clock extends Date { constructor(...a) { if (a.length) super(...a); else super(now); } static now() { return now; } }
   const window = { KiwiSkyHome: { num: (v, d) => v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }), unit: () => 'MAD' }, KiwiVenue: { getVenue: () => 'shop', isCustom: () => false }, KiwiEnv: { isReal: () => false },
     KiwiDayReport: { today: () => today }, KiwiReservations: { get: () => ({ bookings: shop.bookings || [] }) }, KiwiStore: { get: () => ({ list: shop.expenses || [] }) } };
-  vm.runInNewContext(readFileSync(new URL('../assets/sky/due.js', import.meta.url), 'utf8'), { window, document, Date: Clock, Intl, Map, CustomEvent, Event, MutationObserver: class { observe() {} }, setInterval() {}, addEventListener() {}, dispatchEvent: (e) => { if (e.type === 'kiwi:sample' && shop.cheques) e.detail.take(shop.cheques); } }, { filename: 'due.js' });
+  vm.runInNewContext(readFileSync(new URL('../assets/sky/due.js', import.meta.url), 'utf8'), { window, document, Date: Clock, Intl, Map, CustomEvent, Event, MutationObserver: class { observe() {} }, setInterval() {}, addEventListener() {}, dispatchEvent: (e) => { if (e.type === 'kiwi:sample' && shop.cheques) e.detail.take(shop.cheques); if (e.type === 'kiwi:kitchen' && shop.kitchen) e.detail.take(shop.kitchen); } }, { filename: 'due.js' });
   return window.KiwiSkyDue;
 }
 const D = open(), weigh = (F) => D.weigh({ now, today, ...F }).map((x) => x.k), at = (h) => now + h * H, table = (o) => ({ status: 'confirmed', startAt: at(1), endAt: at(3), size: 4, who: 'Leïla', ...o });
@@ -43,5 +43,11 @@ test('a name is joined as one says it, and a date or an hour is never cut in two
   assert.equal(line('Agence Zellige'), 'Chèque d’Agence Zellige, depuis le 29\u00a0décembre'); assert.equal(line('Studio Medina'), 'Chèque de Studio Medina, depuis le 29\u00a0décembre'); assert.equal(line('Youssef'), 'Chèque de Youssef, depuis le 29\u00a0décembre');
   const b = [{ status: 'requested', startAt: +new Date('2027-01-01T20:30:00'), endAt: +new Date('2027-01-01T22:30:00'), partySize: 2, customer: { name: 'Claire' } }];
   assert.equal(open('fr', { bookings: b }).read().L[0].s, 'Claire, 2\u00a0personnes, vendredi 1\u00a0janvier à\u00a020:30'); assert.equal(open('en', { bookings: b }).read().L[0].s, 'Claire, 2\u00a0people, Friday 1\u00a0January at\u00a020:30');
+});
+test('a customer who is waiting right now comes before money, and only what the kitchen said is repeated', () => {
+  const c = [{ kind: 'cheque', direction: 'issued', status: 'issued', dueDate: '2026-12-31', amountCents: 340000, partyName: 'Volailles Atlas' }];
+  assert.equal(weigh({ cheques: c, kitchen: [{ k: 'cook', age: 26, where: 'Table 7' }, { k: 'ask', age: 5, where: 'À emporter' }] }).join(), 'wait,keep,fire'); assert.equal(weigh({ kitchen: [] }).length, 0); assert.equal(weigh({ kitchen: null }).length, 0);
+  const said = (lang, kitchen) => { const x = open(lang, { kitchen, menu: ['transactions'] }).read().L[0]; return [x.t, x.s, x.a, x.to].join(' | ').replace(/\u00a0/g, ' '); };
+  assert.equal(said('fr', [{ k: 'cook', age: 26, where: 'Table 7' }]), 'Une commande tarde en cuisine | Table 7, depuis 26 min | Voir la commande | transactions'); assert.equal(said('en', [{ k: 'ask', age: 5, where: 'Takeaway' }, { k: 'ask', age: 4, where: 'Table 2' }]), '2 orders are waiting to be accepted | Takeaway, for 5 min | See the orders | transactions');
 });
 test('a line whose page is not in this shop’s menu is not said', () => { const x = [{ date: '2026-12-10', amountCents: 5000 }]; assert.equal(open('fr', { expenses: x, menu: ['stock'] }).read(), null); });
