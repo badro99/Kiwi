@@ -35,6 +35,24 @@
       cogs, costCoverage: 100, margin: ht - cogs, marginPct: ht > 0 ? Math.round(((ht - cogs) / ht) * 1000) / 10 : null, vat: { ttc: sales, vat: sales - ht, ht, unknown: 0 } };
   }
 
+  /* Où est passé l'argent des ventes : la même addition que functions/api/_reports-money.js, sur les livres du commerce
+   * d'exemple qui est ouvert. La marchandise vient des tickets, le loyer et les salaires de la règle de Marge réelle
+   * (KiwiCharges), le reste des dépenses que sa page Dépenses montre. Un autre commerce n'a pas ses livres sous la main : rien. */
+  const GOODS = ['supplier', 'meat', 'produce', 'grocery', 'drinks'], MONTH = ['rent', 'energy', 'staff', 'taxes'];
+  function purse(shop, p, cur, now) {
+    const K = window.KiwiCharges, S = window.KiwiStore; if (!K || !S || !window.KiwiVenue || window.KiwiVenue.getVenue() !== shop || !cur.tickets) return null;
+    const days = Array.from({ length: p.days }, (_, i) => add(p.fromDay, i)), r = K.result({ days, now }), by = {}, here = K.result({ days: [p.today], now }).perDay || { fixed: 0, staff: 0 };
+    /* the shared rule pays nobody before the first sale the till knows, and a sample café has no till: its past months are paid like this one */
+    const month = p.today.slice(0, 7), wages = days.reduce((n, d) => (d.slice(0, 7) < month ? n + here.staff / new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7), 0)).getUTCDate() : n), 0), day = r.perDay && { ...r.perDay, staff: here.staff, perDay: r.perDay.perDay + (r.perDay.staff ? 0 : here.staff / r.perDay.days) };
+    ((S.get('expenses', shop) || {}).list || []).forEach((x) => { if (!x.deleted && x.date >= p.fromDay && x.date <= p.toDay) by[x.category] = (by[x.category] || 0) + x.amountCents; });
+    const fixed = r0(r.fixed.total * 100), staff = r0((((r.staff || {}).total || 0) + wages) * 100), supplierPaid = GOODS.reduce((n, k) => n + (by[k] || 0), 0), others = Object.keys(by).filter((k) => !GOODS.includes(k) && !MONTH.includes(k)).map((cat) => ({ cat, cents: by[cat] })).sort((a, b) => b.cents - a.cents);
+    let shelf = {}; window.dispatchEvent(new CustomEvent('kiwi:sample', { detail: { page: 'purse', take: (x) => { shelf = x; } } }));
+    /* what comes in on a Tuesday feeds the whole week: only over a month does buying more than was sold say something */
+    const purchases = p.days < 28 ? cur.cogs : Math.max(cur.cogs, supplierPaid), expensesTotal = fixed + staff + others.reduce((n, x) => n + x.cents, 0);
+    return { sales: cur.net, goodsSold: cur.cogs, stockBought: 0, supplierPaid: p.days < 28 ? 0 : supplierPaid, unexplained: purchases - cur.cogs, purchases, enRoute: 0, stock: shelf.stock || { cents: 0, units: 0, unpriced: 0 }, expensesTotal, fixed, staff, others, owed: shelf.owed || { cents: 0, inCash: 0 }, platforms: { waiting: [], paid: [] },
+      cash: cur.net - purchases - expensesTotal, value: null, basis: 'renewed', capital: null, oneDay: p.days === 1, opened: '', today: r.todayShare, perDay: day && day.fixed + day.staff > 0 ? { month: day.month, fixed: r0(day.fixed * 100), staff: r0(day.staff * 100), cents: r0(day.perDay * 100), days: day.days, open: day.open } : null };
+  }
+
   window.KiwiReportTickets = function (st, now, kit) {
     const C = window.KiwiDemoClock, R = window.KiwiDayReport; if (!C || !C.ledger || !R || !R.today) return null;
     const { Words, SITES } = kit, p = kit.period(st, now); if (p.today !== R.today()) return null;
@@ -57,7 +75,7 @@
       [[cd, 1], [qd, -1]].forEach(([L, sign]) => cells(L).forEach((c) => { const q = (p.days % 7 === 0 ? c.wd + ':' : '') + Words.daypart(c.hour); slots.set(q, (slots.get(q) || 0) + sign * c.c); }));
       const slot = (want) => { let best = null; for (const [q, v] of slots) if (want * v > 0 && (!best || want * v > want * best[1])) best = [q, v]; if (!best) return null; const z = best[0].split(':'); return z.length === 2 ? { weekday: +z[0], part: z[1] } : { weekday: null, part: z[0] }; };
       const drivers = { up: moves[0] && moves[0].delta > 0 ? moves[0] : null, down: last && last.delta < 0 ? last : null }, d = { period: p, cur, prev, drivers, slots: { up: slot(1), down: slot(-1) }, peakHour };
-      data = { totals: { cur, prev, change: change(cur.net, prev.net) }, series, hourly, peakHour, hoursSoFar: hourly && p.live ? p.cutH : null, drivers, slots: d.slots, perSite: per.map((x) => ({ merchant: x.site.merchant, name: x.site.name, cur: x.cur, prev: x.prev })), headline: Words.summarySentence(d) };
+      data = { totals: { cur, prev, change: change(cur.net, prev.net) }, series, hourly, peakHour, hoursSoFar: hourly && p.live ? p.cutH : null, drivers, slots: d.slots, money: chosen.length === 1 ? purse(chosen[0].merchant, p, cur, now) : null, perSite: per.map((x) => ({ merchant: x.site.merchant, name: x.site.name, cur: x.cur, prev: x.prev })), headline: Words.summarySentence(d) };
     } else if (k === 'products' || k === 'categories') {
       const rows = pair(k === 'products' ? 'item' : 'cat').map((x) => ({ key: x.key, name: x.key, category: x.cat, sold: x.cents, refunded: 0, refundedQty: 0, net: x.cents, gross: x.cents, qty: x.qty, prevQty: x.was.qty, prevNet: x.was.cents, tickets: x.n, cost: x.cost, share: pct(x.cents, cur.net), change: change(x.cents, x.was.cents) }));
       rows.forEach((r) => { const rate = per[0].site.vat, ht = r.net / (1 + rate / 100); r.margin = r0(ht - r.cost); r.marginPct = ht > 0 ? Math.round(((ht - r.cost) / ht) * 1000) / 10 : null; });

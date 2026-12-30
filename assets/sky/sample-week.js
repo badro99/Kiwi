@@ -100,7 +100,10 @@
     if (!here()) return; if (W.KiwiTeam && W.KiwiTeam.ready) W.KiwiTeam.ready(); if (shop() !== SHOP) return; pantry(); const day = iso(today()); let last = ''; try { last = localStorage.getItem(KEY); } catch (_) { return; }
     if (last !== day) { try { localStorage.setItem(KEY, day); } catch (_) { return; } [hours, expenses, charges, tables].forEach((f) => { try { f(); } catch (_) { /* that page stays as it is */ } }); } arrive(); follow();
   };
-  addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'team') e.detail.take(team); if (e.detail.page === 'cheques' && here() && shop() === SHOP) e.detail.take(cheques()); if (e.detail.page === 'stock' && here() && shop() === SHOP) { pantry(); e.detail.take(LENT); } });
+  /* What Rapports needs to say where the money of the sales went: the stock at its purchase price, as the Stock page counts
+     it, and the customers' cheques still to be cashed. */
+  let shelf = null; const books = () => { const I = window.KiwiStockInternal; if (!shelf && I) I.install('sampleShelf', (x) => { shelf = x; return {}; }); pantry(); const L = shelf ? shelf.getInv() : [], due = cheques().filter((x) => x.direction === 'received' && ['received', 'deposited'].includes(x.status)).reduce((n, x) => n + x.amountCents, 0); return { stock: { cents: L.length ? Math.round(shelf.totalValue(L) * 100) : 0, units: 0, unpriced: 0 }, owed: { cents: due, inCash: due, cheques: due, platforms: 0 } }; };
+  addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'team') e.detail.take(team); if (e.detail.page === 'cheques' && here() && shop() === SHOP) e.detail.take(cheques()); if (e.detail.page === 'purse' && here() && shop() === SHOP) e.detail.take(books()); if (e.detail.page === 'stock' && here() && shop() === SHOP) { pantry(); e.detail.take(LENT); } });
   if (root.hasAttribute('data-kiwi-later')) document.addEventListener('kiwi:dashboard-owners-ready', go, { once: true }); else go();
   addEventListener('kiwi:venuechange', () => setTimeout(go)); setInterval(arrive, 30000); addEventListener('kiwi:langchange', () => setTimeout(follow));
 })();

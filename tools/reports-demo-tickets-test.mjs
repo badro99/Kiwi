@@ -15,7 +15,7 @@ function world(shop, { lang = 'fr', real = false } = {}) {
   const window = { Kiwi: { toast() {}, handlers: {} }, KiwiEnv: { isReal: () => real }, KiwiVenue: { getVenue: () => shop, isCustom: () => false }, KiwiI18n: { getLang: () => lang },
     KiwiDayReport: { today: () => today, dayBounds: (d) => ({ from: from(d), to: from(d) + 864e5 }), hourOf: (t) => new Date(t).getUTCHours() } };
   class Now extends Date { static now() { return NOW; } }
-  const box = vm.createContext({ window, document: { readyState: 'loading', addEventListener() {}, createElement: () => ({ style: {} }), head: { append() {}, appendChild() {} }, getElementById: () => null, documentElement: { lang } }, localStorage: { getItem: () => null }, setTimeout() {}, setInterval() {}, requestAnimationFrame() {}, performance, console, Date: Now, Intl });
+  const box = vm.createContext({ window, CustomEvent: class { constructor(type, o) { Object.assign(this, { type }, o); } }, document: { readyState: 'loading', addEventListener() {}, createElement: () => ({ style: {} }), head: { append() {}, appendChild() {} }, getElementById: () => null, documentElement: { lang } }, localStorage: { getItem: () => null }, setTimeout() {}, setInterval() {}, requestAnimationFrame() {}, performance, console, Date: Now, Intl });
   for (const f of ['demoClock.js', 'charges-engine.js', 'pages-pro/reports-views.js', 'pages-pro/reports-kitchen.js', 'pages-pro/reports-demo-tickets.js', 'pages-pro/reports-demo.js']) vm.runInContext(file(f), box, { filename: f });
   return window;
 }
@@ -35,6 +35,22 @@ for (const shop of ['cafeAtlas', 'maisonMansour', 'spaBahia']) for (const lang o
   }
   const S = build('summary', 'aujourdhui'), y = w.KiwiDemoClock.ledger(add(today, -1), shop).filter((r) => r.ts <= NOW - 864e5).reduce((n, r) => n + Math.round(r.amount * 100), 0); same(S.totals.prev.net, y, shop + ': yesterday at this same instant');
   for (const k of ['margin', 'customers', 'kitchen']) assert.ok(build(k, 'septJours').headline, shop + ' ' + k); checks += 4;
+}
+// « Où est passé l'argent des ventes »: once vanished from the sample café without a word. Every part is there in every
+// period, the parts add up to the net sales, a past month pays its team, and only the shop in front answers.
+{
+  const w = world('cafeAtlas'), list = [{ date: '2026-12-10', category: 'packaging', amountCents: 41000 }, { date: '2026-12-11', category: 'meat', amountCents: 900000 }, { date: '2026-12-12', category: 'packaging', amountCents: 5000, deleted: true }];
+  const month = (d) => new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7), 0)).getUTCDate(), over = (days, m) => days.reduce((n, d) => n + m / month(d), 0);
+  w.KiwiStore = { get: (k) => (k === 'expenses' ? { list } : null) }; w.dispatchEvent = (e) => { if (e.detail.page === 'purse') e.detail.take({ stock: { cents: 4000000, units: 0, unpriced: 0 }, owed: { cents: 420000, inCash: 420000 } }); };
+  /* the shared rule: rent every day, wages only since the first sale the till knows, here the first of this month */
+  w.KiwiCharges = { result: ({ days }) => { const paid = days.filter((d) => d >= '2026-12-01'); return { fixed: { total: over(days, 31000) }, staff: { total: over(paid, 62000) }, perDay: { month: '2026-12', fixed: 31000, staff: 62000, days: 31, open: 31, perDay: 3000 }, todayShare: null }; } };
+  const money = (preset, site = 'cafeAtlas') => w.KiwiReportDemo.build({ report: 'summary', preset, site, anchor: 'cafeAtlas', offset: 0, csv: true }, NOW);
+  for (const preset of ['aujourdhui', 'hier', 'septJours', 'trenteJours', 'moisDernier', 'trimestre', 'annee']) {
+    const S = money(preset), m = S.money; assert.ok(m, preset + ': the money is told'); same(m.sales, S.totals.cur.net, preset + ': it starts from the net sales'); assert.ok(m.goodsSold > 0 && m.fixed > 0 && m.staff > 0, preset + ': goods, rent and wages');
+    same(m.goodsSold + m.unexplained, m.purchases, preset); same(m.purchases + m.fixed + m.staff + sum(m.others, 'cents') + m.cash, m.sales, preset + ': the parts are the whole'); checks += 5;
+  }
+  const last = money('moisDernier').money; assert.ok(Math.abs(last.staff - 6200000) <= 2, 'a past month pays its whole team'); same(sum(money('trenteJours').money.others, 'cents'), 41000, 'goods are not an expense, a deleted line is not either'); same(money('trenteJours').money.stock.cents, 4000000);
+  assert.equal(money('hier', 'spaBahia').money, null, 'another shop has not lent its books'); delete w.KiwiCharges; assert.equal(money('hier').money, null, 'without the rule, no invented figure'); checks += 5;
 }
 assert.equal(world('cafeAtlas', { real: true }).KiwiDemoClock.ledger(today, 'cafeAtlas').length, 0, 'a real shop never sees a sample ticket');
 console.log(`✓ reports-demo-tickets · ${checks} checks`);

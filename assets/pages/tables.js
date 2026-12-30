@@ -657,6 +657,7 @@ handlers['nav-tables'] = () => {
     state, T, eff: pdsEff, stats: pdsStatsOf, zoneName: pdsZoneName, geom: pdsGeom, plane: pdsPlane, servers: pdsServerIds, duty: pdsOnShift,
     live: () => PDS_LIVE, book: () => PDS_BOOK, index: () => pdsIndexBookings(state), feed: (d) => { PDS_LIVE = d; },
     push: () => pdsPush(state), keep: () => { pdsSave(state); pdsUndoPersist(); }, history: () => { pdsUndoRestore(); return PDS_UNDO; },
+    tools: { setStatus: pdsSetStatus, setServers: pdsSetServerIds, sweep: pdsSweepGroups, syncGroup: pdsSyncGroupService, nextNum: pdsNextNum, numKey: pdsNumKey, twins: pdsDuplicateNums, typeFor: pdsTypeFor, freeSpot: pdsFreeSpot, today: pdsTodayKey, real: pdsIsRealStore, max: PDS_MAX_TABLE_SERVERS },
     act: (name, btn, root, refresh, selection) => pdsHandleAction(name, btn, state, T, root, { el: root, close() {} }, refresh, selection),
     leave: () => { if (pdsLive === state) pdsLive = null; },
   };
