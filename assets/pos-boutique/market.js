@@ -15,7 +15,7 @@
 import { lookupProduct } from '../market-stock.js?v=13';
 import { basePid, gramsFor, isWeighed, parseWeighed, plainSize, scaleKeys, scaleLabel, sellsByWeight, weighedPid, weighedProduct, weighedPromo, weighedTotal, weightLabel } from './by-weight.js?v=8';
 
-const tr = (s) => (globalThis.window?.KiwiCaisseLang ? window.KiwiCaisseLang.tr(s) : s);
+export const tr = (s) => (globalThis.window?.KiwiCaisseLang ? window.KiwiCaisseLang.tr(s) : s);
 let seen = { at: 0, on: false };
 /* Le magasin appairé est-il un supermarché ? Relu au plus une fois par seconde :
    la grille pose la question à chaque carte. */
@@ -100,7 +100,7 @@ export function marketArt(p, esc, onReady) {
   startWords();
   if (!p || typeof p !== 'object' || p.photo) return null;
   injectCss();
-  const K = pics(onReady), key = K ? K.photoKey(p) : '';
+  const K = pics(onReady), key = K && !/^(biscuit|savon|nectar)/i.test(p.name || '') ? K.photoKey(p) : '';   // un paquet de biscuits au chocolat n'est pas une tablette
   if (key) return `<img class="bq-product-photo mk-pic" src="${esc(K.src(key))}" alt="" loading="lazy" decoding="async">`;
   const w = String(p.name || '').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/);
   return `<span class="mk-ini" aria-hidden="true">${esc(((w[0] || '?')[0] + ((w[1] || '')[0] || '')).toUpperCase())}</span>`;

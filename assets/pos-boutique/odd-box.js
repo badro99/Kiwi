@@ -15,7 +15,7 @@
  * variantStock). Le nom reçu dit « sans étiquette » : la patronne les voit dans
  * ses ventes. Aucun code gérante (pas de blocage au comptoir). */
 import { weighedInject } from './by-weight.js?v=8';
-import { isMarket } from './market.js?v=26';
+import { isMarket } from './market.js?v=30';
 const PREFIX = 'odd-';
 export const isOddPid = (pid) => String(pid || '').startsWith(PREFIX);
 
@@ -95,6 +95,11 @@ function open(d, tr) {
     cents = Math.min(99999999, (Number(whole) || 0) * 100 + Number((frac + '00').slice(0, 2)));
     paint();
   };
+  /* L'article suivant scanné trop tôt : le prix tapé revient (scan-guard.js). */
+  let kept = '';
+  const box = el.querySelector('.odd-box');
+  box.addEventListener('kiwi:prescan', () => { kept = typed; });
+  box.addEventListener('kiwi:unscan', () => setTyped(kept));
   el.querySelector('.odd-pad').addEventListener('click', (e) => {
     const k = e.target.closest('[data-odd-key]');
     if (!k) return;

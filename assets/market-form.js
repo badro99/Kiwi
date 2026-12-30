@@ -97,7 +97,7 @@ export function groceryPhoto(p, onReady) {
   if (K) { const key = K.match(p && p.name); return key ? K.src(key) : ''; }
   if (!asked) {
     asked = true;
-    import(new URL('assets/stock-pics.js?v=4', document.baseURI).href).then(() => { if (onReady) onReady(); }).catch(() => {});
+    import(new URL('assets/stock-pics.js?v=8', document.baseURI).href).then(() => { if (onReady) onReady(); }).catch(() => {});
   }
   return '';
 }

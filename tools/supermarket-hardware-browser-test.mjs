@@ -68,6 +68,20 @@ try {
     await t.page.$eval('#mk-price', (e) => { e.value = '2'; e.dispatchEvent(new Event('input', { bubbles: true })); });
     await t.hit('.', { sel: '#mk-save' }); await sleep(700); await scannerBurst(t.page, OIL); await sleep(500);
     ok(/Pain.*2 MAD/.test(await inTicket()) && /Huile.*21,50/.test(await inTicket()), 'then the bread sells at 2 and scanning works again', await inTicket());
+    /* La même chose dans les fenêtres qui ne sont pas celles du supermarché (pos-boutique/scan-guard.js). */
+    const had = await inTicket();
+    await t.hit('Sans étiquette'); await sleep(500);
+    for (const k of ['7', ',', '5']) await t.hit('.', { sel: '[data-odd-key="' + k + '"]' });
+    await sleep(200); await scannerBurst(t.page, OIL); await sleep(400);
+    ok(await text('#odd-val') === '7,50' && await inTicket() === had, 'a scan during « Sans étiquette » leaves 7,50 and sells nothing', [await text('#odd-val'), await inTicket()]);
+    await t.page.click('#odd-name'); await t.type('Menthe'); await sleep(200); await scannerBurst(t.page, OIL); await sleep(400);
+    ok(await val('#odd-name') === 'Menthe' && await inTicket() === had, 'nor does it land in its name', [await val('#odd-name'), await inTicket()]);
+    await t.hit('.', { sel: '#bq-approvem [data-bq-close]' }); await sleep(300);
+    await t.hit('Encaisser'); await sleep(500); await t.hit('Espèces'); await sleep(400);
+    await t.page.click('#bq-cash-in'); const due = await val('#bq-cash-in'); await sleep(200); await scannerBurst(t.page, OIL); await sleep(500); await shot('3-cash');
+    ok(await val('#bq-cash-in') === due && !shop.sql('SELECT ref FROM sales').length, 'a scan in « Espèces reçues » keeps the amount and confirms nothing', [due, await val('#bq-cash-in')]);
+    await t.page.keyboard.type('5'); await sleep(200); ok(await val('#bq-cash-in') !== due, 'the keyboard still types there');
+    await t.page.keyboard.press('Escape'); await sleep(300); await t.hit('.', { sel: '.modal-veil.is-open [data-bq-close]' }).catch(() => {}); await sleep(400);
   } else { await scannerBurst(t.page, OIL); await sleep(500); }
 
   await t.hit('Encaisser'); await sleep(500); await t.hit('Espèces'); await sleep(400); await t.hit('.', { sel: '#bq-cash-ok' }); await sleep(3500);

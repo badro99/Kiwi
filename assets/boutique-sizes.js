@@ -28,7 +28,7 @@ import * as CODES from './boutique-size-codes.js?v=4';
 const plainWord = (x) => String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 import * as COLORS from './boutique-size-colors.js?v=8';
 import * as DRAFT from './boutique-drafts.js?v=4';
-import { sheetWords } from './market-form.js?v=47';
+import { sheetWords } from './market-form.js?v=58';
 /* Le formulaire « Nouveau produit » garde sa saisie (caisse et tableau de bord). */
 export const rememberForm = DRAFT.rememberForm;
 
