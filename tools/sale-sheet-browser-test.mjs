@@ -11,9 +11,10 @@
  *   · la caisse gardait l'ancien solde d'une carte rendue depuis le tableau de bord. */
 import assert from 'node:assert/strict';
 import { openShop, sleep } from './shop-world.mjs';
+import { scannerBurst } from './scanner-burst.mjs';
 
 const flat = (t) => String(t || '').replace(/[\u2066\u2069]/g, '').replace(/[\s\u00a0\u202f]+/g, ' ').trim();
-const scan = async (d, code) => { for (const c of code) await d.page.keyboard.press(c, { delay: 1 }); await d.page.keyboard.press('Enter'); await sleep(900); };
+const scan = async (d, code) => { await scannerBurst(d.page, code); await sleep(900); };
 const opened = async (d) => { await d.hit('^Ouvrir la caisse$'); await d.keys('300'); await d.hit('.', { sel: '[data-w=commit]' }); await d.until(() => !document.querySelector('k-cash-count')); await sleep(700); };
 const add = async (d, id) => { await d.hit('.', { sel: `[data-bq-item=${id}]` }); await sleep(400); if (await d.see('#bq-sheet-add')) await d.hit('.', { sel: '#bq-sheet-add' }); await sleep(400); };
 const cash = async (d, id) => { await add(d, id); await d.hit('^Encaisser'); await d.hit('.', { sel: '[data-bq-m=especes]' }); await d.hit('.', { sel: '#bq-cash-ok' }); await sleep(1800); };

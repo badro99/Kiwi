@@ -11,9 +11,10 @@
  * Les règles d'ordre sont dans boutique-own-sizes-test.mjs. */
 import assert from 'node:assert/strict';
 import { openShop, sleep } from './shop-world.mjs';
+import { scannerBurst } from './scanner-burst.mjs';
 
 const flat = (t) => String(t || '').replace(/[\s\u00a0\u202f]+/g, ' ').trim();
-const scan = async (d, code) => { for (const c of code) await d.page.keyboard.press(c, { delay: 1 }); await d.page.keyboard.press('Enter'); await d.until(() => !!document.querySelector('.kbs-row, .kbm')); await sleep(300); };
+const scan = async (d, code) => { await scannerBurst(d.page, code); await d.until(() => !!document.querySelector('.kbs-row, .kbm')); await sleep(300); };
 /* la fenêtre : ses tailles, « ? » quand elle n'existe pas encore, « +n » quand une quantité est tapée, « * » quand la ligne est marquée */
 const rows = (d) => d.page.evaluate(() => [...document.querySelectorAll('.kbs-row')].map((r) => {
   const size = r.querySelector('.kbs-size'), colour = size.querySelector('small'), field = r.querySelector('.kbs-in');

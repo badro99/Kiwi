@@ -12,11 +12,12 @@
 import assert from 'node:assert/strict';
 import { openShop, sleep } from './shop-world.mjs';
 import { waitCodePad, typeCode } from './till-code-pad.mjs';
+import { scannerBurst } from './scanner-burst.mjs';
 
 const flat = (t) => String(t || '').replace(/[\s\u00a0\u202f]+/g, ' ').trim();
 const quiet = (d) => d.errors.filter((e) => !/WebSocket/.test(e));
 const openDay = async (d) => { await d.hit('^Ouvrir la caisse$'); await d.keys('300'); await d.hit('.', { sel: '[data-w=commit]' }); await d.until(() => !document.querySelector('k-cash-count')); await sleep(700); };
-const scan = async (d, code) => { for (const c of code) await d.page.keyboard.press(c, { delay: 1 }); await d.page.keyboard.press('Enter'); await sleep(500); };
+const scan = async (d, code) => { await scannerBurst(d.page, code); await sleep(500); };
 const reload = async (d, sel) => { await d.page.reload({ waitUntil: 'domcontentloaded' }); await d.code(); await d.ready(); await d.until((s) => !!document.querySelector(s)?.getClientRects().length, sel); await sleep(900); };
 /* le ticket tel qu'on le lit : ses lignes, son total, son tarif */
 const ticket = (d, at = '#bq-ticket') => d.page.evaluate((s) => document.querySelector(s).innerText.replace(/[\s\u00a0\u202f]+/g, ' ').replace(/Vider |Remise |− 1 \+ |Encaisser.*$/g, '').trim(), at);

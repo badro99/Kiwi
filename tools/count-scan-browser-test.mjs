@@ -13,9 +13,10 @@
  *   · le propriétaire lisait « écart net 0 » quand une pièce manquait et qu'une autre était en trop. */
 import assert from 'node:assert/strict';
 import { openShop, sleep } from './shop-world.mjs';
+import { scannerBurst } from './scanner-burst.mjs';
 
 const flat = (t) => String(t || '').replace(/[\s\u00a0\u202f]+/g, ' ').trim();
-const scan = async (d, code) => { for (const c of code) await d.page.keyboard.press(c, { delay: 1 }); await d.page.keyboard.press('Enter'); await sleep(500); };
+const scan = async (d, code) => { await scannerBurst(d.page, code); await sleep(500); };
 const opened = async (d) => { await d.hit('^Ouvrir la caisse$'); await d.keys('300'); await d.hit('.', { sel: '[data-w=commit]' }); await d.until(() => !document.querySelector('k-cash-count')); await sleep(700); };
 const toCount = async (d) => { await d.hit('.', { sel: '[data-id=inventaire]' }); await sleep(600); await d.hit('^Inventaire physique$'); await d.until(() => !!document.querySelector('#sk-modal.is-open .kcnt-card')); await sleep(300); };
 const UNKNOWN = '9999999999994';
