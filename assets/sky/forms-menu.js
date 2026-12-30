@@ -43,8 +43,8 @@
     ['.cbi-drop', (e, a) => { const f = a.$('input', e); return { k: 'drop', el: e, t: a.tx(a.$('b', e)), s: a.tx(a.$('span', e)).split(' · ').slice(1).join(', '), btns: [K.btn(f, F.w('file'))] }; }]], order: (L) => [...L.filter((x) => x.k !== 'took'), ...L.filter((x) => x.k === 'took')] });
   F.add('[data-sti-body]', { w: 640, main: '[data-sti-go]', on: [['[data-sti-body]', (e, a) => { const p = a.$('[data-sti-pick]', e), t = a.$('[data-sti-tpl]', e), z = a.$('[data-sti-paste]', e), r = a.$('[data-sti-read]', e), s = a.$('p', e); if (!p || !z) return undefined; return [{ k: 'drop', el: p.parentElement, t: a.tx(p), s: '', btns: [K.btn(p, F.w('file'))] }, { ...a.field(z), label: z.placeholder.replace(/^./, (m) => m.toUpperCase()), type: 'area', wide: true }, r && a.press(r), { k: 'took', el: t, t: a.tx(t), s: '', btns: [K.btn(t, F.w('get'), a.mi('download'))] }, s && { k: 'text', el: s, t: a.tx(s) }]; }]] });
   F.add('#eco-item,[data-stock-cat-name],[data-stock-sup-name],[data-stock-sheet-print],[data-credit-delta],[data-wo-reason],[data-action=spa-cli-add-confirm]', { w: 600 });
-  /* where a margin comes from, and what a till could not send */
-  F.add('.ms-wrap,[data-quarantine-list]', { w: 640 });
+  /* where a margin comes from */
+  F.add('.ms-wrap', { w: 640 });
 
   /* what goes out with an order: the boxes, the bags */
   F.add('[data-pack-editor]', { w: 640, main: '[data-pk=save]', on: [

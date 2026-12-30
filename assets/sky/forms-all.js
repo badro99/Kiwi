@@ -26,6 +26,17 @@
     ['div:has(>[data-method=cash])', (e, a) => { const P = a.$$('[data-method]', e); return { k: 'own', id: 'pays', el: e, cls: 'wide fm-pays', btns: P, html: P.map((p, n) => `<button type="button" data-b="${n}" disabled>${a.mi({ cash: 'payments', card: 'credit_card' }[p.dataset.method] || 'account_balance')}<span>${esc(a.tx(p))}</span></button>`).join('') }; }]] });
   addEventListener('keydown', (e) => { const p = D.querySelector('.pp.fm:not([inert]) .fm-pad'), d = p && D.querySelector('.kiwi-backdrop:has([data-amt])'); if (!d || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key === 'Backspace' ? '⌫' : e.key === '.' ? ',' : e.key; if (!/^[\d,⌫]$/.test(k)) return; e.preventDefault(); e.stopPropagation(); hit(d, k); const n = [...d.querySelectorAll('[data-key]')].findIndex((q) => q.dataset.key === k), b = p.querySelector(`[data-b="${n}"]`); if (b) { b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 130); } }, true);
 
+  /* ── what the till sent and the server would not take: the owner says what really happened ── */
+  F.add('[data-quarantine-list]', { w: 560, base: '.none', main: '.none', on: [
+    /* the list keeps itself up to date: the button is only for when it could not */
+    ['[data-quarantine-list]>button', (e, a) => (a.$('[role=status]', e.parentElement) ? undefined : null)],
+    ['li', (e, a) => {
+      const D1 = window.KiwiSkyDrawing, [kind, sum] = a.tx(a.$('strong', e)).split(' · '), P = a.$$('p', e).map((p) => a.tx(p)), B = a.$$('button', e), R = a.tx(a.$('small', e)).split(' · '), pair = [];
+      const low = (t) => (/^.\p{Ll}/u.test(t) ? t[0].toLowerCase() + t.slice(1) : t); for (let i = 0; i < R.length; i += 2) pair.push([i ? low(R[i]) : R[i], R[i + 1]].filter(Boolean).join('\u00a0'));
+      const when = P[0].split(' · '), facts = [when[0], low(when[1] || '')].filter(Boolean).join(D1.CM);
+      return { k: 'own', el: e, id: 'op-' + R[1], cls: 'wide fm-op', btns: B, html: `<header><h4>${esc(kind)}</h4><b><bdi>${esc(D1.plain(sum || ''))}</bdi></b></header><p>${D1.say(facts)}</p><p>${D1.say(pair.join(D1.CM))}</p>${P.slice(1).map((t) => `<p class="y">${D1.say(t)}</p>`).join('')}<footer>${B.map((b, n) => `<button type="button" class="ns-l${n ? '' : ' k'}" data-b="${n}"${b.disabled ? ' disabled' : ''}>${esc(a.tx(b))}</button>`).join('')}</footer>` };
+    }]] });
+
   /* ── the keys: only those that answer here, and pages by the name the menu gives them ── */
   const GO = { a: 'accueil', t: 'transactions', r: 'reports', c: 'clients-directory', e: 'equipe', s: 'stock', m: 'menu', b: 'reservations', d: 'expenses', p: 'payroll', o: 'promos' };
   const key = (t) => `<span class="ky">${esc(t)}</span>`, line = (t, K) => `<li><span>${esc(t)}</span><span class="kk" dir="ltr">${K}</span></li>`;

@@ -43,7 +43,7 @@
       if (e.matches('[data-notif-phone]')) { M.sw.push({ id: 'phone', t: T($('div>div', e)), s: T($('.n-desc', e)), on: !!$('.kset-toggle.on', e), o: e }); return; }
       if (!e.matches('.notif')) { if (T(e)) M.stale = T(e); return; }
       const id = e.dataset.notifId || e.dataset.notifKind || T($('.n-title', e)) + T($('.n-time', e)), t = $('.n-title', e), c = t && t.cloneNode(true); if (c) $$('span[style*="position"]', c).forEach((q) => q.remove());
-      M.L.push({ id, kind: e.dataset.notifKind || '', act, unread: e.classList.contains('unread'), ic: ($('.n-ico svg', e) || {}).outerHTML || '', t: T(c), d: T($('.n-desc', e)), w: T($('.n-time', e)), raw: raw.get(id), go: $$('button', e).map((b) => ({ t: T(b), k: !b.classList.contains('ghost'), off: b.disabled, o: b })) });
+      M.L.push({ id, kind: e.dataset.notifKind || '', act, unread: e.classList.contains('unread'), ic: ($('.n-ico svg', e) || {}).outerHTML || (window.KiwiSkyForm ? window.KiwiSkyForm.mi('warning') : ''), many: e.id === 'kiwi-quarantine-alert' && +(/\d+/.exec(T(t)) || [1])[0] || 1, t: T(c), d: T($('.n-desc', e)), w: T($('.n-time', e)), raw: raw.get(id), go: $$('button', e).map((b) => ({ t: T(b), k: !b.classList.contains('ghost'), off: b.disabled, o: b })) });
     }); return M;
   }
 
@@ -67,10 +67,10 @@
 
   /* ── the panel ── */
   function draw(first) {
-    if (!S) return; const M = S.M = read(S.src, S.D), el = S.el, h = $('h2', el), list = $('.bl-l', el), A = M.L.filter((l) => l.act), n = A.length || M.L.length;
+    if (!S) return; const M = S.M = read(S.src, S.D), el = S.el, h = $('h2', el), list = $('.bl-l', el), A = M.L.filter((l) => l.act), n = (A.length ? A : M.L).reduce((s, l) => s + l.many, 0);
     const head = M.busy ? esc(w('t')) : n ? `<b class="bl-n">${n}</b> <span>${esc(A.length ? w('a') : n === 1 ? w('i') : w('is'))}</span>` : esc(M.note && M.note.r ? M.note.t : M.note ? M.note.t || w('all') : w('all')); if (h.innerHTML !== head) h.innerHTML = head;
     const want = M.L.map((l) => ({ id: l.id, cls: 'bl-c' + (l.unread ? ' new' : ''), html: card(l), l })); const cut = M.L.findIndex((l) => !l.act); if (A.length && cut > 0) want.splice(cut, 0, { id: '-day', cls: 'bl-h', html: esc(w('day')) });
-    if (M.busy) want.push(...[0, 1].map((i) => ({ id: '-w' + i, cls: 'bl-c wait', html: '' }))); else if (M.note && (M.note.d || M.note.r)) want.push({ id: '-n', cls: 'bl-e', html: `<p>${esc(M.note.d)}</p>${M.note.r ? `<button type="button" class="ns-l k" data-retry>${esc(M.note.r.t)}</button>` : ''}` }); if (M.stale) want.unshift({ id: '-s', cls: 'bl-e', html: `<p>${esc(M.stale)}</p>` });
+    if (M.busy) want.push(...[0, 1].map((i) => ({ id: '-w' + i, cls: 'bl-c wait', html: '' }))); else if (M.note && (M.note.d && !M.L.length || M.note.r)) want.push({ id: '-n', cls: 'bl-e', html: `<p>${esc(M.note.d)}</p>${M.note.r ? `<button type="button" class="ns-l k" data-retry>${esc(M.note.r.t)}</button>` : ''}` }); if (M.stale) want.unshift({ id: '-s', cls: 'bl-e', html: `<p>${esc(M.stale)}</p>` });
     M.sw.forEach((s) => want.push({ id: '-' + s.id, cls: 'bl-s', html: `<span><b>${esc(s.t)}</b><small>${esc(s.s)}</small></span>${s.x ? `<button type="button" class="ns-l" data-listen="${s.id}">${esc(s.x.t)}</button>` : ''}<button type="button" class="pp-sw" role="switch" aria-checked="${s.on}" aria-label="${esc(s.t)}" data-sw="${s.id}"><i></i></button>` }));
     const had = new Map([...list.children].filter((c) => !c.inert).map((c) => [c.dataset.id, c])), keep = new Set(want.map((x) => x.id)), born = [];
     had.forEach((c, id) => { if (keep.has(id)) return; if (first || calm.matches || id.startsWith('-w')) { c.remove(); return; } c.inert = true; g().timeline({ onComplete: () => { c.remove(); if (S) S.api.grow(); } }).to(c, { x: root.dir === 'rtl' ? -90 : 90, opacity: 0, duration: .26, ease: 'power2.in' }).to(c, { height: 0, paddingTop: 0, paddingBottom: 0, marginTop: -10, duration: .34, ease: 'power3.inOut' }, .16); });
@@ -79,6 +79,7 @@
   }
   /* what the shipped list needs around it to believe it is open */
   function panel(from, e, o) {
+    /* what a notice was saying is in here now */ $$('.kiwi-toasts .kiwi-toast .tx').forEach((b) => b.click());
     const src = document.createElement('div'); src.className = 'kiwi-drawer-backdrop bl-src'; src.hidden = true; src.innerHTML = `<div class="kiwi-drawer"><div class="kiwi-drawer-body">${o && o.body || ''}</div></div>`; const badge = $('.badge:not([hidden])', from), was = badge && badge.checkVisibility() && +T(badge) > 0 ? badge.getBoundingClientRect() : null, D = o ? null : sample();
     if (D) { $('.kiwi-drawer-body', src).innerHTML = (D.length ? F().listHtml({ items: D, seenAt: seen(), now: Date.now() }) : '') + '<div data-chime-slot></div>'; document.dispatchEvent(new CustomEvent('kiwi:chime-mount', { detail: { el: $('[data-chime-slot]', src) } })); }
     let mo; const api = P.open({ from, at: e, w: 468, cls: 'bl', label: w('t'), html: '<h2 data-r aria-live="polite"></h2><div class="bl-l" role="list"></div>',

@@ -28,7 +28,9 @@
       figs: $$('.acc-stat', e).map((s) => ({ l: one('.l', s), v: own($('.v', s)), u: one('.v span', s) })), legal: $$('.acc-legal>div', e).map((q) => ({ l: one('.k', q), v: T($('.v', q)), no: !!$('.v>span:not(.kpg-ltr)', q) })).filter((q) => q.v && q.v !== '·'),
       A: A.filter((b) => b.dataset.action !== 'settings').map((b) => ({ t: one('.acc-act-t', b), s: [...$('.acc-act-v', b).childNodes].filter((c) => c.nodeType === 3).map((c) => c.data.trim()).join(''), sub: one('.acc-act-sub', b), bad: /danger|warning/.test(($('.dot', b) || { style: {} }).style.background || ''), ic: icon(b), i: at(b), off: b.disabled })) };
   });
-  L.kind('.acc-plan', (e) => { const p = $('.acc-plan-price', e), s = $('small', p), [n, v] = own(p).split(' · '); return { k: 'plan', l: one('.acc-plan-name', e), n, v: v || '', per: T(s), s: one('.acc-plan-meta', e), A: $$('button', e).map(act) }; });
+  /* several short facts become one sentence: only the first begins with a capital */
+  const low = (t) => t.split(' · ').map((x, i) => (i && /^.\p{Ll}/u.test(x) ? x[0].toLowerCase() + x.slice(1) : x)).join(' · ');
+  L.kind('.acc-plan', (e) => { const p = $('.acc-plan-price', e), s = $('small', p), [n, v] = own(p).split(' · '); return { k: 'plan', l: one('.acc-plan-name', e), n, v: v || '', per: T(s), s: low(one('.acc-plan-meta', e)), A: $$('button', e).map(act) }; });
 
   const list = (M) => M.L.flatMap((b) => (b.k === 'card' ? b.L : [b]));
   const isOpen = (s) => !!shut && (shut.on.has(s.id || s.n) || shut.first === (s.id || s.n));
@@ -56,7 +58,7 @@
   });
   /* « Mon Kiwi »: the plan first. The sample has no books on this device: what it cannot count is not shown as 0,
      and its functions are not called unused while its own pages show them at work */
-  L.kind('.kpg-card:has(.acc-plan-badge)', (e) => ({ k: 'plan', l: one('h2', e), n: one('.acc-plan-badge', e), v: '', per: '', s: one('.acc-status-line', e), A: [] }));
+  L.kind('.kpg-card:has(.acc-plan-badge)', (e) => ({ k: 'plan', l: one('h2', e), n: one('.acc-plan-badge', e), v: '', per: '', s: low(one('.acc-status-line', e)), A: [] }));
   /* a contract without its dates yet: what is missing is the sentence, not how it would have been worked out */
   L.kind('.kap-sched-empty', (e) => ({ k: 'nosched', t: T(e) }));
   /* the top of the menu says whether the shop's till answers: this page looked at the browser it is open in, and said « no till » under it */
