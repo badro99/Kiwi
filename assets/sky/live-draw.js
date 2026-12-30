@@ -145,7 +145,7 @@
     const box = $('.lv', cur.host); if (!g() || calm.matches || !box) return;
     /* the other half of the same page: its tabs came with it, and settle in their place from where they were */
     if (from) { const w = $('.lv-two', box); if (w && w._y != null) { const y = w._y - (w.getBoundingClientRect().top - (g().getProperty(w, 'y') || 0)); w._y = null; g().fromTo(w, { y }, { y: 0, duration: .6, ease: 'expo.out', clearProps: 'transform' }); } }
-    const near = [...box.children].filter((e) => !(from && e.matches('.lv-two'))).slice(0, 9); g().fromTo(near.flatMap((e) => (e.matches('.lv-hero') ? [...$$('.lv-one>*,.lv-side,.lv-hero>.lv-figs', e)] : [e])), { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .85, stagger: .045, ease: 'expo.out', clearProps: 'transform,opacity' });
+    const near = [...box.children].filter((e) => !(from && e.matches('.lv-two'))).slice(0, 9); g().fromTo(near.flatMap((e) => (e.matches('.lv-hero') ? [...$$('.lv-one>*,.lv-side,.lv-hero>.lv-figs', e)] : [e])), { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .85, delay: from ? .1 : 0, stagger: .045, ease: 'expo.out', clearProps: 'transform,opacity' });
     $$('.lv-one [data-roll]', box).forEach((b) => Hm().roll(b, b.dataset.roll, { force: true })); setTimeout(() => { if (cur.on) near.forEach(grow); if (cur.on && P.enter) P.enter(box); }, 160);
   }
   function mount(h) {

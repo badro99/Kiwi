@@ -50,11 +50,11 @@
   const write = (d) => memory(() => { const f = window.Kiwi.handlers['nav-rapport']; (f.shipped || f)(null, d || undefined); });
   /* what the books hold right now: while it does not move, the report is not written again */
   const books = () => { const S = window.KiwiSales && window.KiwiSales.list && window.KiwiSales.list(), h = window.KiwiDateRange.home().hero; return [S ? S.length : 0, S && S.length ? S[S.length - 1].ts : 0, h && h.amountText, Dr().today()].join(); };
-  let ahead = null, seen = '', due = 0, growth = 0;
+  let ahead = null, seen = '', due = 0, growth = 0, old = false, spoke = '';
   /* several things may say so at once: the page is written again a single time */
-  const soon = () => { if (!on) { ahead = null; return; } clearTimeout(due); due = setTimeout(() => { if (on) load(); }, 90); };
+  const soon = () => { if (!on) { ahead = null; old = true; return; } clearTimeout(due); due = setTimeout(() => { if (on) load(); }, 90); };
   function load(d, o = {}) {
-    if (!on) return; const p = o.first && ahead ? ahead : write(d || day); ahead = null; seen = books(); if (!p) return; const n = read(p), to = n.days && (n.days.L.find((x) => x.is) || {}).d;
+    if (!on) return; const p = o.first && ahead ? ahead : write(d || day); ahead = null; seen = books(); old = false; spoke = lang(); if (!p) return; const n = read(p), to = n.days && (n.days.L.find((x) => x.is) || {}).d;
     /* a day already in the row: the row stays where it is, only the colour moves */
     if (D && D.days && !o.first && to && to !== day && D.days.L.some((x) => x.d === to)) n.days = { ...D.days, L: D.days.L.map((x) => ({ ...x, is: x.d === to })) };
     const s = lang() + JSON.stringify(n); src = p; if (s === sig && !o.force) return; const was = D; sig = s; D = n; const sel = D.days && D.days.L.find((x) => x.is); day = sel ? sel.d : d || day; draw(was, o);
@@ -91,8 +91,8 @@
   function grow(r) { if (calm.matches || !g()) return; const u = $$('[data-up]', r), q = $$('[data-grow]', r).slice(0, 40); if (u.length) g().fromTo(u, { scaleY: 0 }, { scaleY: 1, duration: .95, stagger: .018, ease: 'elastic.out(1,.72)', clearProps: 'transform' }); if (q.length) g().fromTo(q, { scaleX: 0 }, { scaleX: 1, duration: .9, stagger: .02, delay: .1, ease: 'expo.out', clearProps: 'transform' }); }
 
   function mount(h) {
-    host = h; h.innerHTML = `<div class="op-top">${['month', 'csv', 'print'].map((k) => `<button type="button" class="ns-l${k === 'print' ? ' k' : ''}" data-x="${k}">${ic(k)}<span></span></button>`).join('')}</div>
-      <div class="op-bar"><div class="sk-mode op-per" data-lens-demo role="group"><button type="button" data-lens-item data-r="t"></button><button type="button" data-lens-item data-r="y"></button><button type="button" data-lens-item data-r="c"></button></div><em class="rp-tag" hidden></em></div><div class="rp-pick" hidden></div>
+    host = h; h.innerHTML = `<div class="op-top rs-top">${['month', 'csv', 'print'].map((k) => `<button type="button" class="ns-l${k === 'print' ? ' k' : ''}" data-x="${k}">${ic(k)}<span></span></button>`).join('')}</div>
+      <div class="rs-slot"></div><div class="op-bar"><div class="sk-mode op-per" data-lens-demo role="group"><button type="button" data-lens-item data-r="t"></button><button type="button" data-lens-item data-r="y"></button><button type="button" data-lens-item data-r="c"></button></div><em class="rp-tag" hidden></em></div><div class="rp-pick" hidden></div>
       <div class="rp-hero"><div><p class="rp-date"></p><p class="rp-big"><b></b><i></i></p><p class="rp-vs"></p><div class="rp-empty" hidden></div></div><div class="rp-week"><div class="rp-days" role="group"></div><p></p></div></div><div class="rp-rest"></div>`;
     el = { per: $('.op-per', h), tag: $('.rp-tag', h), date: $('.rp-date', h), big: $('.rp-big', h), num: $('.rp-big b', h), unit: $('.rp-big i', h), vs: $('.rp-vs', h), nil: $('.rp-empty', h), days: $('.rp-days', h), say: $('.rp-week p', h), rest: $('.rp-rest', h), pick: $('.rp-pick', h) }; words();
     h.addEventListener('click', (e) => {
@@ -110,14 +110,16 @@
       e.preventDefault(); if (L[j]) { e.target.tabIndex = -1; L[j].tabIndex = 0; L[j].focus(); }
     });
     el.days.addEventListener('keydown', (e) => { const n = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!n) return; e.preventDefault(); const L = [...el.days.children], i = L.indexOf(document.activeElement), k = L[i + (root.dir === 'rtl' ? -n : n)]; if (k) k.focus(); });
-    addEventListener('kiwi:home-model', () => { if (on && books() !== seen) soon(); }); document.addEventListener('kiwi-report-changed', soon); addEventListener('kiwi:langchange', () => { words(); if (on) load('', { force: true }); });
+    addEventListener('kiwi:home-model', () => { if (on && books() !== seen) soon(); }); document.addEventListener('kiwi-report-changed', soon); addEventListener('kiwi:venuechange', () => { src = ahead = null; }); addEventListener('kiwi:langchange', () => { words(); if (on) load('', { force: true }); });
   }
   function words() { if (!host) return; ['month', 'csv', 'print'].forEach((k) => { $(`[data-x=${k}] span`, host).textContent = w(k); $(`[data-x=${k}]`, host).setAttribute('aria-label', w(k)); }); $('[data-r=t]', el.per).textContent = w('today'); $('[data-r=y]', el.per).textContent = w('yest'); $('[data-r=c]', el.per).textContent = w('cal'); el.days.setAttribute('aria-label', w('days')); }
+  /* one entry of the menu for this page and the reports of a period (live.js): one title, one row of buttons (report-tabs.js) */
+  const joined = () => { const a = $('.sidebar [data-nav="rapport"]'); return !!a && a.classList.contains('sk-half'); };
   Object.assign(window.KiwiSkyPages, { rapport: {
-    title: () => ($('.sidebar [data-nav="rapport"] span') || {}).textContent || 'Rapport journalier', mount,
+    title: () => ($(`.sidebar [data-nav="${joined() ? 'reports' : 'rapport'}"] span`) || {}).textContent || 'Rapport journalier', mount,
     /* the finger is down: the report is written before the page starts to move */
     prepare() { if (!on) ahead = write(''); },
-    enter(arg) { on = true; sig = ''; day = ''; load(arg && arg.day || '', { first: true }); if (!D || !g() || calm.matches) return; g().fromTo([$('.op-top', host), ...$('.op-bar', host).children, el.date, el.unit, el.vs, el.say], { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: .8, stagger: .045, ease: 'expo.out', clearProps: 'transform,opacity' }); g().fromTo($$('.rp-days i', host), { scaleY: 0 }, { scaleY: 1, duration: 1, stagger: .03, delay: .1, ease: 'elastic.out(1,.75)', clearProps: 'transform' }); g().fromTo(el.rest.children, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .9, stagger: .07, delay: .22, ease: 'expo.out', clearProps: 'transform,opacity' }); growth = setTimeout(() => { if (on) grow(el.rest); }, 240); },
+    enter(arg, say, from) { /* back from the reports of a period, and nothing was sold meanwhile: the day that was being read, as it was left */ const again = from === 'reports' && !(arg && arg.day) && src && !old && spoke === lang() && seen === books(); on = true; if (again) ahead = src; else { sig = ''; day = ''; } if (joined()) host.dispatchEvent(new CustomEvent('kiwi:report-tabs', { bubbles: true, detail: { id: 'rapport' } })); load(arg && arg.day || '', { first: true }); if (!D || !g() || calm.matches) return; const late = from === 'reports' ? .1 : 0; g().fromTo([...(from === 'reports' ? [] : [$('.op-top', host), $('.rs-slot', host)]), ...$('.op-bar', host).children, el.date, el.unit, el.vs, el.say], { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: .8, delay: late, stagger: .045, ease: 'expo.out', clearProps: 'transform,opacity' }); g().fromTo($$('.rp-days i', host), { scaleY: 0 }, { scaleY: 1, duration: 1, stagger: .03, delay: .1 + late, ease: 'elastic.out(1,.75)', clearProps: 'transform' }); g().fromTo(el.rest.children, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .9, stagger: .07, delay: .22 + late, ease: 'expo.out', clearProps: 'transform,opacity' }); growth = setTimeout(() => { if (on) grow(el.rest); }, 240 + late * 1000); },
     photo, ask(x) { if (x.day) load(x.day); }, leave() { on = false; clearTimeout(due); clearTimeout(growth); }, back: () => false, get state() { return { D, day }; }
   } });
 })();

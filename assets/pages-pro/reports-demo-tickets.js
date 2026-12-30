@@ -19,10 +19,10 @@
   /* Une journée d'un commerce : ses totaux, et les mêmes par heure, article, rayon, vendeur, moyen, canal et client. */
   function tally(shop, day, until) {
     const key = [shop, day, lang()].join(), whole = until === Infinity; if (whole && kept.has(key)) return kept.get(key);
-    const hourOf = window.KiwiDayReport && window.KiwiDayReport.hourOf, t = { day, wd: wdOf(day), cents: 0, n: 0, items: 0, cost: 0, ht: 0, known: 0, by: { hour: {}, item: {}, cat: {}, staff: {}, method: {}, channel: {}, client: {} } };
+    const DR = window.KiwiDayReport, H = new Map(), hourOf = DR && DR.hourOf && ((ts) => { const q = Math.floor(ts / 9e5); if (!H.has(q)) H.set(q, DR.hourOf(q * 9e5, shop)); return H.get(q); }), t = { day, wd: wdOf(day), cents: 0, n: 0, items: 0, cost: 0, ht: 0, known: 0, by: { hour: {}, item: {}, cat: {}, staff: {}, method: {}, channel: {}, client: {} } };
     const put = (g, k, c, more) => { const x = t.by[g][k] || (t.by[g][k] = { cents: 0, n: 0, qty: 0, cost: 0 }); x.cents += c; x.n += 1; if (more) Object.keys(more).forEach((f) => { x[f] = typeof more[f] === 'number' ? (x[f] || 0) + more[f] : more[f]; }); };
     window.KiwiDemoClock.ledger(day, shop).forEach((r) => {
-      if (r.ts > until) return; const c = r0(r.amount * 100), h = hourOf ? hourOf(r.ts, shop) : new Date(r.ts).getUTCHours();
+      if (r.ts > until) return; const c = r0(r.amount * 100), h = hourOf ? hourOf(r.ts) : new Date(r.ts).getUTCHours();
       t.cents += c; t.n += 1; put('hour', h, c); put('staff', r.staff, c); put('method', r.method, c); put('channel', WAY[r.channel] || r.channel, c); if (r.known) { t.known += 1; put('client', r.customer, c); if (!(t.by.client[r.customer].last > r.ts)) t.by.client[r.customer].last = r.ts; }
       const cats = new Set(); r.lines.forEach((l) => { const lc = r0(l.total * 100), cost = r0((l.cost || 0) * 100); t.items += l.qty; t.cost += cost; t.ht += r0(lc / (1 + (l.taxRate || 0) / 100)); put('item', l.name, lc, { qty: l.qty, cost, cat: l.cat }); const first = !cats.has(l.cat); cats.add(l.cat); put('cat', l.cat, lc, { qty: l.qty, cost }); if (!first) t.by.cat[l.cat].n -= 1; });
     });
@@ -114,5 +114,5 @@
     return { ...env, ...data };
   };
   /* Une année se compte à l'avance, par petits morceaux, pour que son bouton réponde tout de suite. */
-  window.KiwiReportTickets.warm = (shop, n, stop) => { let i = 1; const step = () => { if (stop() || i > n) return; const t = performance.now(); while (i <= n && performance.now() - t < 8) tally(shop, add(window.KiwiDayReport.today(), -i++), Infinity); setTimeout(step, 24); }; step(); };
+  window.KiwiReportTickets.warm = (shop, n, stop) => { let i = 1; const idle = window.requestIdleCallback ? (f) => window.requestIdleCallback(f, { timeout: 1500 }) : (f) => setTimeout(f, 24), step = () => { if (stop() || i > n) return; const t = performance.now(); while (i <= n && performance.now() - t < 5) tally(shop, add(window.KiwiDayReport.today(), -i++), Infinity); idle(step); }; /* jamais pendant que la page arrive */ setTimeout(() => idle(step), 1300); };
 })();

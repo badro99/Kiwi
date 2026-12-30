@@ -110,6 +110,10 @@
      événement tant qu'elle est ouverte. */
   const skyAsk = () => { const d = { take: null }; try { document.dispatchEvent(new CustomEvent('kiwi-reports-ask', { detail: d })); } catch (_) {} return d.take; };
 
+  /* Ses onglets, sans calculer un seul rapport : la rangée qu'il partage avec le Rapport journalier (assets/sky/report-tabs.js). */
+  const listed = () => REPORTS.filter((r) => (r.id !== 'sites' || state.sites.length > 1 || !isReal()) && shown(r)).map((r) => ({ id: r.id, t: r.t(), icon: r.icon }));
+  document.addEventListener('kiwi-reports-list', (e) => e.detail.take(listed()));
+
   /* Le choix d'établissement vaut pour la boutique ouverte : on en change,
      Rapports, son CSV et son impression la suivent (24 déc. 2026). */
   function followShop() {
@@ -201,7 +205,7 @@
     const multi = state.sites.length > 1, sky = skyAsk();
     if (sky) {
       const now = state.data && state.data.report === state.report && !state.error ? state.data : null, name = (r) => ({ id: r.id, t: r.t(), icon: r.icon });
-      return sky({ report: state.report, reports: REPORTS.filter((r) => (r.id !== 'sites' || multi || !isReal()) && shown(r)).map(name), others: OTHERS.map((r) => ({ ...name(r), d: r.d() })), presets: PRESETS.map(([id, t]) => ({ id, t: t() })), preset: state.preset,
+      return sky({ report: state.report, reports: listed(), others: OTHERS.map((r) => ({ ...name(r), d: r.d() })), presets: PRESETS.map(([id, t]) => ({ id, t: t() })), preset: state.preset,
         sites: state.sites, site: state.site || (now && now.site) || here(), multi, name: siteName(), d: now, loading: state.loading, html: state.error ? errorBody() : now && !state.loading ? reportBody(now) : '', lede: now ? W.lede(now, versusLabel(), { title: reportTitle(now) }) : '',
         pick: (site) => { state.site = site; state.offset = 0; load(); }, again: () => open(state.report) });
     }
