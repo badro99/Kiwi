@@ -61,7 +61,7 @@
   /* ── what the device says about itself ──
      Today's bars come one by one, each with its own colours, over whatever is there. They are gathered at the foot of the
      screen; the elements stay the ones their owners keep, so they still leave when it is over */
-  const SAYS = '#kiwi-offline,#kiwi-unsaved,#kiwi-unkept,#menu-publish-pending,[data-kiwi-idle-warn]'; let box = null;
+  const SAYS = '#kiwi-offline,#kiwi-unsaved,#kiwi-unkept,#menu-publish-pending,[data-kiwi-idle-warn],.px-note'; let box = null;
   function note(n) {
     if (n.nodeType !== 1 || n.parentElement !== D.body || !n.matches(SAYS) || !root.hasAttribute('data-sky')) return; if (!box || !box.isConnected) { box = D.createElement('div'); box.className = 'sk-notes'; box.setAttribute('data-sk-ok', ''); D.body.append(box); }
     for (const e of [n, ...n.querySelectorAll('[style]')]) e.removeAttribute('style'); if (!n.childElementCount) n.textContent = n.textContent.replace(/\s·\s/g, root.lang === 'ar' ? '، ' : ', '); box.append(n);

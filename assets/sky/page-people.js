@@ -60,7 +60,8 @@
     const cut = N.filter((x) => /^\+\s?\d+\s/.test(x.t)); if (![...G.values()].some((L) => L.length > 1)) return; let left = G.size === 1 && cut.length === 1 && N.indexOf(cut[0]) > N.indexOf([...G.values()][0][0]) ? +/\d+/.exec(cut[0].t)[0] : 0;
     G.forEach((L, k) => { const [d, h] = k.split('|'), n = L.length + left; if (n < 2) return; L[0].t = w('fest', n).replace('{d}', d).replace('{h}', h); const drop = new Set(L.slice(1)); if (left) drop.add(cut[0]); c.L = c.L.filter((x) => !drop.has(x)); });
   }
-  L.page('payroll', { compose(M, a) {
+  /* once the schedule is out there is nothing left to do: its button stays, it no longer calls */
+  L.page('payroll', { tune(M) { if (M.L.some((b) => b.L && b.L.some((x) => x.k === 'week') && (b.b || []).some((q) => q.c === 'good'))) M.acts.forEach((x) => { x.k = false; x.calm = true; }); }, compose(M, a) {
     const O = [], c = M.L.find((b) => b.k === 'card' && b.L.some((x) => x.k === 'week')); M.L.forEach((b) => { if (b.k === 'card') festive(b); }); /* « 0 règles », « 0 conflits » : nothing to say is not said */ const nil = (t) => /^0\s/.test(String(t || '')); if (M.hero) { M.hero.L.forEach((x) => { if (nil(x.d)) x.d = ''; }); O.push(a.hero(M.hero)); }
     if (c) { const N = c.L.filter((x) => x.k === 'note'), wk = c.L.filter((x) => x.k === 'week'), st = N.shift(), S = st ? st.t.split(' · ') : []; c.t = S.shift() || ''; if ((c.b || []).some((q) => q.c === 'good')) { c.t = w('done'); c.b = c.b.filter((q) => q.c !== 'good'); } c.a = S.filter((t) => !nil(t)).join(', '); c.L = [...c.L.filter((x) => x.k !== 'note' && x.k !== 'week'), ...wk, ...N]; }
     M.L.forEach((b) => O.push(a.sec(b))); return O;

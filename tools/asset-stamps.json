@@ -420,8 +420,8 @@
     "sha": "9a026843c2f56b01"
   },
   "assets/caisse-pwa.js": {
-    "v": "744",
-    "sha": "3588349cb89ae8fb"
+    "v": "747",
+    "sha": "8f16affc322c6f8a"
   },
   "assets/caisse-refresh.js": {
     "v": "18",
@@ -804,8 +804,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "717",
-    "sha": "99b0179ddb1a7831"
+    "v": "720",
+    "sha": "194c298abf0a5ec1"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -1020,8 +1020,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "754",
-    "sha": "94838340ecf5c87c"
+    "v": "757",
+    "sha": "79ee5fdb7507c294"
   },
   "assets/employee-planning.js": {
     "v": "39",
@@ -2320,8 +2320,8 @@
     "sha": "6a8554863b9e5f66"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "939",
-    "sha": "bccf285dfaf1842c"
+    "v": "941",
+    "sha": "dc84f02f871fc3ff"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3608,16 +3608,16 @@
     "sha": "e4003ba12d915ad8"
   },
   "assets/sky/form.css": {
-    "v": "25",
-    "sha": "a2c7e463de229603"
+    "v": "26",
+    "sha": "b9b6ebdc64b9d534"
   },
   "assets/sky/form.js": {
     "v": "23",
     "sha": "a1e292fa47f14c84"
   },
   "assets/sky/forms-all.js": {
-    "v": "4",
-    "sha": "65c4a52703709477"
+    "v": "5",
+    "sha": "434558c15b3d9514"
   },
   "assets/sky/forms-hotel.js": {
     "v": "5",
@@ -3708,8 +3708,8 @@
     "sha": "fb5c1aef67c19ffd"
   },
   "assets/sky/live-draw.js": {
-    "v": "44",
-    "sha": "a9d9f5c92b21350f"
+    "v": "45",
+    "sha": "c7e3dce2ef01de1f"
   },
   "assets/sky/live.css": {
     "v": "25",
@@ -3792,8 +3792,8 @@
     "sha": "293e644dd5f4c0b2"
   },
   "assets/sky/page-people.js": {
-    "v": "11",
-    "sha": "077b6e0a95fa2c8e"
+    "v": "12",
+    "sha": "40e75bc5e80541a5"
   },
   "assets/sky/page-riad.js": {
     "v": "5",
@@ -4060,8 +4060,8 @@
     "sha": "3cb977732d0c9fb3"
   },
   "assets/team-hours.js": {
-    "v": "70",
-    "sha": "b0d1a0f6143148a9"
+    "v": "71",
+    "sha": "de25a3a3d8756953"
   },
   "assets/team.js": {
     "v": "396",
@@ -4112,7 +4112,7 @@
     "sha": "ca6738687c158ad2"
   },
   "assets/team/profile-ui.js": {
-    "v": "69",
+    "v": "71",
     "sha": "62d60b4103165adc"
   },
   "assets/team/roster-list.js": {

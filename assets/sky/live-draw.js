@@ -96,7 +96,7 @@
   }
   function compose(M, P, api) {
     const O = []; const cut = many(M), top = cut ? M.acts.slice(-cut) : M.acts, rest = cut ? M.acts.slice(0, -cut) : [];
-    O.push(['top', 'div', 'op-top lv-top', `${rest.length === 1 ? A({ ...rest[0], ic: rest[0].ic || ic('more'), only: true, k: false }) : rest.length ? `<button type="button" class="ns-l o" data-rest aria-haspopup="menu" aria-label="${w('more')}">${ic('more')}</button>` : ''}${top.map((a, i) => A({ ...a, k: a.k && !top.slice(i + 1).some((z) => z.k) || top.length === 1 && !a.only })).join('')}`]);
+    O.push(['top', 'div', 'op-top lv-top', `${rest.length === 1 ? A({ ...rest[0], ic: rest[0].ic || ic('more'), only: true, k: false }) : rest.length ? `<button type="button" class="ns-l o" data-rest aria-haspopup="menu" aria-label="${w('more')}">${ic('more')}</button>` : ''}${top.map((a, i) => A({ ...a, k: a.k && !top.slice(i + 1).some((z) => z.k) || top.length === 1 && !a.only && !a.calm })).join('')}`]);
     const said = ['facts', 'p', 'lv-facts', '']; O.push(said);
     if (M.two) O.push(['two', 'div', 'op-bar lv-tabs lv-two', `<div class="sk-mode op-per" data-lens-demo role="group">${M.two.map((x) => `<button type="button" data-lens-item class="${x.on ? 'on' : ''}" data-half="${esc(x.nav)}" aria-pressed="${x.on}">${esc(plain(x.t))}</button>`).join('')}</div>`]);
     const bar = M.bar.filter((b) => D[b.k]), tabs = bar.filter((b) => b.tabs), tools = bar.filter((b) => !b.tabs); if (tabs.length && P.bar !== 'own') O.push(['tabs', 'div', 'op-bar lv-tabs', tabs.map((b) => D.track(b)).join('')]); if (tools.length && !P.bar) O.push(['bar', 'div', 'lv-tools lv-main', tools.map((b) => D[b.k](b)).join('')]);
