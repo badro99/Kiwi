@@ -93,7 +93,9 @@
     G.fromTo(fly, { x: dx, y: r.top - hr.top + (r.height - hr.height * k) / 2, scale: k, color: cs.color }, { x: 0, y: 0, scale: 1, duration: d, ease: 'expo.inOut' }); G.to(fly, src.closest('.pp') ? { color: f.color, duration: .22, delay: .04 } : { color: f.color, duration: .35, delay: .34 });
   }
   const arrive = (t, at) => t.fromTo($$('.sk-404 i', page), { yPercent: 112 }, { yPercent: 0, duration: 1.05, stagger: .07, ease: 'elastic.out(1,.78)' }, at).fromTo($$('.sk-say > *', page), { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: .6, stagger: .07, ease: 'expo.out' }, at + .22);
-  function end() { h1.style.visibility = ''; g().set(fly, { display: 'none' }); g().set(sheet, { clipPath: 'none', y: 0, opacity: 1 }); g().set(door, { opacity: 0 }); root.dataset.sky = 'page'; g().set([$('.sk-top'), $('.sk-rule')], { opacity: 0, y: -46 }); h1.focus({ preventScroll: true }); }
+  /* a page that has arrived is read from its title, unless someone is already at work in it: a hand can be faster than the way in */
+  function named() { const a = document.activeElement; if (!a || !a.closest('.sk-own.is[data-own],.pp')) h1.focus({ preventScroll: true }); }
+  function end() { h1.style.visibility = ''; g().set(fly, { display: 'none' }); g().set(sheet, { clipPath: 'none', y: 0, opacity: 1 }); g().set(door, { opacity: 0 }); root.dataset.sky = 'page'; g().set([$('.sk-top'), $('.sk-rule')], { opacity: 0, y: -46 }); named(); }
   function text(t) { put(t); $('.sk-say b', page).textContent = w('t'); $('.sk-say span', page).textContent = w('s'); $('.sk-home', page).textContent = prev ? w('r').replace('{n}', prev.t) : w('b'); }
   /* from one page to another: the sheet stays, only what is written on it changes */
   /* what was written stays an instant and lifts away while the next is set */
@@ -113,7 +115,7 @@
     if (gone) ghost(gone);
     own(id); $('.sk-in', page).scrollTop = 0;
     const old = fly.cloneNode(false), q = h1.getBoundingClientRect(), f = getComputedStyle(h1); old.textContent = h1.textContent; Object.assign(old.style, { display: 'block', font: f.font, letterSpacing: f.letterSpacing, left: q.left + 'px', top: q.top + 'px', width: q.width + 'px', color: f.color }); document.body.append(old); G.to(old, { y: -40, opacity: 0, duration: .3, ease: 'power2.in', onComplete: () => old.remove() });
-    tl = G.timeline({ onComplete: () => { h1.style.visibility = ''; G.set(fly, { display: 'none' }); h1.focus({ preventScroll: true }); } }); tl.to($$('.sk-404 i', page), { yPercent: 112, duration: .26, stagger: .03, ease: 'power2.in' }, 0).to($$('.sk-say > *', page), { y: -16, opacity: 0, duration: .2 }, 0).add(() => { $('.sk-say b', page).textContent = w('t'); }, .3); text(t); flyFrom(src, r, cs, h1.getBoundingClientRect(), k, .68); if (id) tl.add(() => enter(id, arg), .33).to({}, { duration: .5 }, .33); else arrive(tl, .44);
+    tl = G.timeline({ onComplete: () => { h1.style.visibility = ''; G.set(fly, { display: 'none' }); named(); } }); tl.to($$('.sk-404 i', page), { yPercent: 112, duration: .26, stagger: .03, ease: 'power2.in' }, 0).to($$('.sk-say > *', page), { y: -16, opacity: 0, duration: .2 }, 0).add(() => { $('.sk-say b', page).textContent = w('t'); }, .3); text(t); flyFrom(src, r, cs, h1.getBoundingClientRect(), k, .68); if (id) tl.add(() => enter(id, arg), .33).to({}, { duration: .5 }, .33); else arrive(tl, .44);
   }
   /* a new step in the browser's history. The shipped page has already written its address on the entry we are leaving, and that entry is home: it is given back its own, or « Accueil » would open again the page just left */
   function step(t) { const { sky, ...rest } = history.state || {}, url = location.href; history.replaceState(rest, '', location.pathname + location.search); history.pushState({ sky: t }, '', url); }

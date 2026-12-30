@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Someone types a name in a search field, at the speed of a hand. The new dashboard draws today's page again while they
 // type: the field was taken out of the page after the first letter (Menu kept « t » of « tajine »), jumped from the tools
-// into the head of the list, or slid because the page above it became shorter. What is typed lands whole, the cursor
+// into the head of the list, or slid because the page above it became shorter; and a page that finished arriving took the
+// cursor for its title. What is typed lands whole, the cursor
 // stays, the field does not move, and the page takes its own height back once nothing is looked for.
 import assert from 'node:assert/strict';
 import { openShop, sleep } from './shop-world.mjs';
@@ -38,6 +39,14 @@ await shop.S.run('letters land whole and the field stays', async (t) => {
   await page.evaluate(() => { const L = Array.from({ length: 300 }, (_, i) => ({ id: 'x' + i, name: `Cliente ${String(i).padStart(4, '0')}`, phone: '06' + (10000000 + i), email: '', city: 'Casablanca', visits: 1 + i % 40, spend: 40 + i, points: 0, stamps: 0, lastSeen: Date.now() - (i % 200) * 864e5, firstSeen: Date.now() - 3e10, history: [] })); Object.assign(window.KiwiClients, { list: () => L, count: () => L.length, hasBook: () => true, get: (id) => L.find((c) => c.id === id) }); });
   await open('stock'); await open('clients-directory'); await page.waitForFunction(() => document.querySelectorAll('.sk-own.is[data-own="clients-directory"] .lv-tr0').length > 20, { timeout: 15000 }); const round = () => page.evaluate(() => document.querySelectorAll('.sk-own.is[data-own="clients-directory"] .pg-pack>*').length), many = await round(); assert.ok(many > 2, 'the circles are there');
   await types('clients-directory', 'Cliente 0003', [() => document.querySelectorAll('.sk-own.is[data-own="clients-directory"] .lv-tr0').length === 1]); assert.equal(await round(), many, 'the circles are those of everybody'); await clear('clients-directory');
+
+  t.step('a hand faster than the page: the title does not take the cursor from who types already');
+  for (const id of ['transactions', 'equipe', 'menu', 'clients-directory']) {
+    await page.evaluate((x) => document.querySelector(`.sidebar nav :is([data-nav="${x}"],[data-action="${x}"],[data-action="nav-${x}"])`).click(), id);
+    const f = await page.waitForFunction((x) => { const e = document.querySelector(`.sk-own.is[data-own="${x}"]`); return e && [...e.querySelectorAll('input')].find((i) => i.checkVisibility({ visibilityProperty: true }) && /text|search/.test(i.type)); }, { timeout: 15000, polling: 20 }, id);
+    await f.focus(); for (const c of 'abcdefgh') { await page.keyboard.type(c); await sleep(110); } await sleep(700); const s = await state(id); assert.equal(s.mine, true, id + ': the cursor was taken away'); assert.equal(s.v, 'abcdefgh', id + ': letters were lost'); for (let n = 8; n; n--) await page.keyboard.press('Backspace');
+  }
+  await page.evaluate(() => { document.activeElement.blur(); document.querySelector('.sidebar nav [data-nav="reservations"],.sidebar nav [data-action="reservations"],.sidebar nav [data-action="nav-reservations"]').click(); }); await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'sk-h1', { timeout: 15000 });
 
   t.step('a window: a nought waits to be replaced'); await open('menu'); await page.evaluate(() => [...document.querySelectorAll('.sk-own.is[data-own="menu"] .lv-top button')].find((b) => /Nouvel article/.test(b.textContent)).click());
   const price = await page.waitForFunction(() => [...document.querySelectorAll('.pp input')].find((e) => e.checkVisibility() && e.value === '0'), { timeout: 10000 }); await sleep(800); await price.evaluate((e) => e.scrollIntoView({ block: 'center' })); await sleep(500); await price.click(); await page.keyboard.type('27', { delay: 110 }); assert.equal(await price.evaluate((e) => e.value), '27');
