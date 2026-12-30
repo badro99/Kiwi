@@ -273,7 +273,9 @@
     L.ensureOpening(row.id, initial, { unitCost: +row.costPerUnit || null });
     return L.balance(row.id);
   }
-  function materialize() {
+  /* Tout le rayon d'affilée : le registre n'est lu qu'une fois, et les soldes initiaux d'une tablette neuve s'écrivent ensemble (inventory-ledger.js, « une passe »). */
+  function materialize() { var L = window.KiwiInventory; return L && L.pass ? L.pass(shelf) : shelf(); }
+  function shelf() {
     var d = read(); var deleted = new Set(d.delItems || []);
     return (d.items || []).filter(function (row) { return row && row.id && !deleted.has(row.id); })
       .map(function (row) {

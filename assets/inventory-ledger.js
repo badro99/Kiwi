@@ -228,7 +228,37 @@
     var id = String(value || 'principal').slice(0, 80);
     return id === 'principal' && d.economatLocationId ? d.economatLocationId : id;
   }
+  /* UNE PASSE : le stock de tout un rayon, lu d'affilée. Le registre n'est chargé
+   * et comparé qu'une fois (jusqu'à 1,5 Mo de texte chez un commerce qui tourne,
+   * relu cinq fois par article sinon), et les soldes initiaux qui manquent
+   * partent ensemble à la fin. Un par un, chaque écriture était annoncée,
+   * l'annonce relançait le rendu et le rendu écrivait le suivant, l'un DANS
+   * l'autre : 200 articles sur un appareil neuf, 8 s d'écran figé (30 déc. 2026).
+   * Un autre onglet a pu écrire pendant la passe : `flush` relit, garde ses
+   * lignes et n'ajoute que les soldes qui n'y sont pas. */
+  var depth = 0, pin = null, known = null, staged = [], flushing = false;
+  function pass(fn) {
+    depth++;
+    try { return fn(); }
+    finally { if (!--depth) { pin = null; known = null; flush(); } }
+  }
+  function flush() {
+    if (!staged.length) return;
+    var rows = staged; staged = [];
+    /* L'annonce de cette écriture relance un rendu, donc une passe. Stockage plein, elle retrouverait les mêmes soldes et tournerait en rond : la prochaine passe les reprendra. */
+    if (flushing) { cachedKey = ''; cachedRaw = null; cachedDoc = null; cachedSnapshotDoc = null; cachedSnapshot = null; return; }
+    var d = read(), ids = new Set(d.rows.map(function (r) { return r.id; }).concat(d.opened));
+    rows.forEach(function (m) { if (!ids.has(m.id)) { d.rows.push(m); d.queued.push(m.id); } });
+    flushing = true;
+    try { write(d); } finally { flushing = false; }
+    setTimeout(sync, 0);
+  }
   function read() {
+    if (pin) return pin;
+    var d = load(); if (depth) pin = d;
+    return d;
+  }
+  function load() {
     if (!real() || !merchant()) return blank();
     try {
       var k = key();
@@ -300,6 +330,7 @@
    * échoue encore, l'état le dit (`status().storageError`) et le battement de la
    * caisse le remonte à la console : avant, la vente ne laissait aucune trace. */
   function write(d, batch) {
+    pin = null; known = null;
     var k = key(); var next = d; var raw;
     if (health.corruptUnsaved && health.corrupt && health.corrupt.indexOf(k + ':corrupt:') === 0) {
       health.storageError = true;
@@ -365,6 +396,7 @@
     if (!raw.locationId) raw.locationId = locationId();
     var m = clean(raw);
     if (!m.itemId || !m.qty) return null;
+    pin = null;
     var d = read();
     if (d.rows.some(function (r) { return r.id === m.id; })) return m;
     d.rows.push(m); d.queued.push(m.id); write(d);
@@ -439,13 +471,33 @@
     var targetLocation = opts.locationId || locationId();
     var seed = [merchant(), itemId, opts.variantId || '', targetLocation].join('|');
     var openId = 'inv-open-' + hash(seed);
-    if (read().opened.indexOf(openId) >= 0) return null;
-    return add({
+    if (depth ? knows(openId) : read().opened.indexOf(openId) >= 0) return null;
+    return (depth ? stage : add)({
       id: openId, itemId: itemId, variantId: opts.variantId,
       locationId: targetLocation, qty: qty, reason: 'opening', unitCost: opts.unitCost,
       refType: 'opening', refId: itemId, note: opts.note || 'Solde initial migré',
       occurredTs: opts.occurredTs,
     });
+  }
+  function knows(id) {
+    if (!known) { var d = read(); known = new Set(d.opened); d.rows.forEach(function (r) { known.add(r.id); }); }
+    return known.has(id);
+  }
+  /* Dans une passe : la ligne compte tout de suite dans le solde, elle s'écrit à la fin. */
+  function stage(raw) {
+    if (!real() || !merchant()) return null;
+    var m = clean(raw); if (!m.itemId || !m.qty) return null;
+    var d = read(); d.rows.push(m); d.queued.push(m.id); known.add(m.id); staged.push(m);
+    if (cachedSnapshotDoc === d && cachedSnapshot) {
+      var k = balanceKey(m, d), p = k.split('|'), idx = balanceIndexes.get(cachedSnapshot);
+      var qty = cachedSnapshot[k] = Math.round(((+cachedSnapshot[k] || 0) + m.qty) * 1000) / 1000;
+      if (idx) {
+        var L = idx.get(p[0]); if (!L) idx.set(p[0], L = []);
+        var had = L.find(function (x) { return x.variant === p[1] && x.location === p[2]; });
+        if (had) had.qty = qty; else L.push({ variant: p[1], location: p[2], qty: qty });
+      }
+    }
+    return m;
   }
   function snapshotFor(d) {
     if (cachedSnapshotDoc === d && cachedSnapshot) return cachedSnapshot;
@@ -796,7 +848,7 @@
 
   window.KiwiInventory = {
     shortRef: shortRef, isReal: real, merchant: merchant, terminalId: terminalId, unitId: unitId, locationId: locationId,
-    add: add, addMany: addMany, acknowledge: acknowledge, reverse: reverse, hold: hold, release: release,
+    pass: pass, add: add, addMany: addMany, acknowledge: acknowledge, reverse: reverse, hold: hold, release: release,
     ensureOpening: ensureOpening, balance: balance, snapshot: snapshot, history: history, between: between,
     sync: sync, pace: pace, pending: function () { return read().queued.length; }, status: status,
     synced: function () { return !!read().synced; }, refused: refused, approveRefused: approveRefused,

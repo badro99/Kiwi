@@ -1,0 +1,40 @@
+#!/usr/bin/env node
+// A shop with a very large book, on the new dashboard: 1 000 articles in stock and 5 000 customers.
+// On a device that had never seen the shop, each article wrote its opening balance alone and redrew the page to write the
+// next one: 200 articles held the home page for 8 s, 1 000 never opened. The customers page wrote 5 000 lines (7 s).
+// Nothing here is timed (a busy machine would lie): what is counted is how often the stock ledger is read and written,
+// and how many lines a page writes. What is looked for, sorted and counted still covers the whole book.
+import assert from 'node:assert/strict';
+import { openShop, sleep } from './shop-world.mjs';
+
+const ITEMS = 1000, PEOPLE = 5000, shop = await openShop({ type: 'restaurant', name: 'sky-large' });
+const stock = shop.docOf('stock'), base = stock.items; stock.items = Array.from({ length: ITEMS }, (_, i) => ({ ...base[i % base.length], id: 'big' + i, name: `${base[i % base.length].name} ${i}`, currentStock: 1 + i % 9 }));
+shop.db.prepare("UPDATE store_docs SET data = ?, rev = rev + 1, updated_ts = ? WHERE merchant = ? AND feature = 'stock'").run(JSON.stringify(stock), Date.now(), shop.merchant);
+
+await shop.S.run('1 000 articles, 5 000 customers', async (t) => {
+  const { page, errors } = await shop.dashboard(t, 'desktop', { lang: 'fr', storage: { kiwiSky: '1' } });
+  await page.waitForFunction(() => document.documentElement.classList.contains('sk-ready') && window.KiwiRestaurantStock && window.KiwiInventory, { timeout: 25000 });
+  const go = (id) => page.evaluate((x) => document.querySelector(`.sidebar nav :is([data-nav="${x}"],[data-action="${x}"])`).click(), id), on = (id) => page.waitForFunction((x) => window.KiwiSkyTrip.page === x && document.querySelector(`.sk-own.is[data-own="${x}"]`), { timeout: 20000 }, id);
+  /* a page on its way in has no words yet: they are waited for */
+  const text = async (id) => (await page.waitForFunction((x) => { const e = document.querySelector(`.sk-own.is[data-own="${x}"]`); return e && e.innerText.length > 80 && e.innerText.replace(/[\s\u00a0\u202f]+/g, ' '); }, { timeout: 15000 }, id)).jsonValue();
+
+  t.step('every opening balance is there, written together');
+  await page.waitForFunction((n) => window.KiwiRestaurantStock.rows().length === n && window.KiwiInventory.synced() && Object.keys(window.KiwiInventory.snapshot()).length === n, { timeout: 20000 }, ITEMS);
+  await page.evaluate(() => { const g = Storage.prototype.getItem, s = Storage.prototype.setItem; window.__n = { get: 0, set: 0 }; const L = (k) => String(k).startsWith('kiwi:inventoryLedger:v1:'); Storage.prototype.getItem = function (k) { if (L(k)) window.__n.get++; return g.call(this, k); }; Storage.prototype.setItem = function (k, v) { if (L(k)) window.__n.set++; return s.call(this, k, v); }; });
+
+  t.step('Stock opens without reading the ledger once per article'); await go('stock'); await on('stock'); await page.waitForFunction(() => /articles/.test(document.querySelector('.sk-own.is[data-own="stock"]').innerText), { timeout: 15000 }); await sleep(900);
+  const n = await page.evaluate(() => window.__n); assert.ok(n.get < ITEMS / 2, `the ledger was read ${n.get} times`); assert.ok(n.set < 5, `the ledger was written ${n.set} times`); assert.match(await text('stock'), /1 ?000 articles/);
+
+  t.step('5 000 customers: the page writes the first lines and says how many wait');
+  await page.evaluate((N) => { const L = Array.from({ length: N }, (_, i) => ({ id: 'x' + i, name: `Cliente ${String(i).padStart(4, '0')}`, phone: '06' + String(10000000 + i), email: '', city: 'Casablanca', visits: 1 + i % 40, spend: 40 + i, points: 0, stamps: 0, lastSeen: Date.now() - (i % 200) * 864e5, firstSeen: Date.now() - 3e10, history: [] })); Object.assign(window.KiwiClients, { list: () => L, count: () => N, hasBook: () => true, get: (id) => L.find((c) => c.id === id) }); }, PEOPLE);
+  await go('clients-directory'); await on('clients-directory'); const lines = () => page.evaluate(() => [document.querySelectorAll('.cd-rows tbody tr').length, document.querySelectorAll('.sk-own.is[data-own="clients-directory"] .lv-tr0').length]);
+  await page.waitForFunction(() => document.querySelectorAll('.sk-own.is[data-own="clients-directory"] .lv-tr0').length > 20, { timeout: 15000 }); let [kept, seen] = await lines(); assert.ok(kept <= 260, kept + ' lines written'); const said = await text('clients-directory'); assert.match(said, /5 ?000/); assert.match(said, new RegExp(`Afficher la suite \\(${String(PEOPLE - seen).replace(/(\d)(\d{3})$/, '$1 $2')}\\)`));
+
+  t.step('more, as far as one wants'); for (let i = 0; i < 3; i++) { const was = seen; await page.evaluate(() => document.querySelector('.sk-own.is[data-own="clients-directory"] [data-more]').click()); await page.waitForFunction((x) => document.querySelectorAll('.sk-own.is[data-own="clients-directory"] .lv-tr0').length > x, { timeout: 8000 }, was); [kept, seen] = await lines(); } assert.ok(seen > 260 && kept >= seen, `${seen} drawn, ${kept} written`);
+
+  t.step('the last of the book is found'); const field = await page.evaluateHandle(() => [...document.querySelectorAll('.sk-own.is[data-own="clients-directory"] input')].find((e) => e.checkVisibility())); await field.click(); await page.keyboard.type('Cliente 0003'); await page.waitForFunction(() => { const L = [...document.querySelectorAll('.sk-own.is[data-own="clients-directory"] .lv-tr0')]; return L.length === 1 && /Cliente 0003/.test(L[0].innerText); }, { timeout: 8000 });
+
+  t.step('asked for from the search, someone far down the book opens'); await go('stock'); await on('stock'); await page.evaluate(() => window.KiwiSkyTrip.open('clients-directory', { id: 'x7', q: 'Cliente 0007' })); await page.waitForFunction(() => { const p = document.querySelector('.pp'); return p && /Cliente 0007/.test(p.innerText); }, { timeout: 15000 });
+  assert.deepEqual(errors, []);
+});
+await shop.S.finish();

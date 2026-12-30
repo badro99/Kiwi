@@ -37,7 +37,7 @@
       ago: function (d) { return d == null ? '·' : d === 0 ? "aujourd'hui" : 'il y a ' + d + ' j'; }, never: 'Jamais venu à la caisse', close: 'Fermer',
       detail: 'Fiche client', call: 'Appeler', whatsapp: 'WhatsApp', mail: 'E-mail', birthday: 'Anniversaire', gender: 'Genre', address: 'Adresse', notes: 'Notes', consent: 'Consentement', consentWa: 'WhatsApp / SMS', consentEmail: 'Email', firstSeen: 'Client depuis',
       previousPage: 'Page précédente', nextPage: 'Page suivante', audit: 'Télécharger le journal complet', auditError: 'Journal indisponible. Réessayez.', history: 'Historique des achats', noHistory: 'Aucun détail d’achat enregistré.', noHistorySub: 'Les prochains tickets attachés à ce client apparaîtront ici.', ticket: 'Ticket', unknownDate: 'Date inconnue', unknownPayment: 'Mode non renseigné', purchase: 'Achat enregistré',
-      newShort: 'Nouveau client', loyalty: 'Fidélité', emptyTitle: 'Votre carnet est encore vide', emptyText: 'Ajoutez une fiche ici, ou enregistrez un client sur la caisse : il apparaîtra automatiquement.', noMatch: 'Aucun client ne correspond', noMatchText: 'Essayez un autre nom, numéro ou segment.', clear: 'Tout afficher', noneYet: 'Aucun pour l’instant', ofBook: 'du carnet', shared: 'Partagé avec la caisse', currency: 'MAD',
+      more: 'Afficher {n} de plus', newShort: 'Nouveau client', loyalty: 'Fidélité', emptyTitle: 'Votre carnet est encore vide', emptyText: 'Ajoutez une fiche ici, ou enregistrez un client sur la caisse : il apparaîtra automatiquement.', noMatch: 'Aucun client ne correspond', noMatchText: 'Essayez un autre nom, numéro ou segment.', clear: 'Tout afficher', noneYet: 'Aucun pour l’instant', ofBook: 'du carnet', shared: 'Partagé avec la caisse', currency: 'MAD',
       form: { title: 'Nouveau client', sub: 'La fiche rejoint le carnet partagé, avec ou sans caisse.', save: 'Ajouter', cancel: 'Annuler',
         needNameOrPhone: 'Renseignez au moins un nom ou un numéro.', badPhone: 'Numéro invalide · pour l’étranger, ajoutez + et l’indicatif pays.',
         consentHint: 'Facultatif · cochez uniquement les canaux acceptés par le client pour les communications marketing.', alreadyExists: 'Client déjà enregistré', added: 'Client ajouté' } },
@@ -50,7 +50,7 @@
       ago: function (d) { return d == null ? '·' : d === 0 ? 'today' : d + 'd ago'; }, never: 'Never seen at the till', close: 'Close',
       detail: 'Customer', call: 'Call', whatsapp: 'WhatsApp', mail: 'Email', birthday: 'Birthday', gender: 'Gender', address: 'Address', notes: 'Notes', consent: 'Consent', consentWa: 'WhatsApp / SMS', consentEmail: 'Email', firstSeen: 'Customer since',
       previousPage: 'Previous page', nextPage: 'Next page', audit: 'Download complete audit history', auditError: 'History unavailable. Please retry.', history: 'Purchase history', noHistory: 'No purchase details recorded.', noHistorySub: 'Future tickets attached to this customer will appear here.', ticket: 'Ticket', unknownDate: 'Unknown date', unknownPayment: 'Payment method unavailable', purchase: 'Recorded purchase',
-      newShort: 'New customer', loyalty: 'Loyalty', emptyTitle: 'Your book is still empty', emptyText: 'Add a record here, or save a customer on the till: it shows up here automatically.', noMatch: 'No customer matches', noMatchText: 'Try another name, number or segment.', clear: 'Show all', noneYet: 'None yet', ofBook: 'of the book', shared: 'Shared with the till', currency: 'MAD',
+      more: 'Show {n} more', newShort: 'New customer', loyalty: 'Loyalty', emptyTitle: 'Your book is still empty', emptyText: 'Add a record here, or save a customer on the till: it shows up here automatically.', noMatch: 'No customer matches', noMatchText: 'Try another name, number or segment.', clear: 'Show all', noneYet: 'None yet', ofBook: 'of the book', shared: 'Shared with the till', currency: 'MAD',
       form: { title: 'New customer', sub: 'The record joins the shared book, with or without a till.', save: 'Add', cancel: 'Cancel',
         needNameOrPhone: 'Enter at least a name or a phone number.', badPhone: 'Invalid number · abroad, add + and the country code.',
         consentHint: 'Optional · select only the channels the customer has agreed to for marketing messages.', alreadyExists: 'Customer already on file', added: 'Customer added' } },
@@ -63,7 +63,7 @@
       ago: function (d) { return d == null ? '·' : d === 0 ? 'اليوم' : 'منذ ' + d + ' ي'; }, never: 'لم يأتِ إلى الصندوق بعد', close: 'إغلاق',
       detail: 'بطاقة العميل', call: 'اتصال', whatsapp: 'واتساب', mail: 'بريد', birthday: 'الميلاد', gender: 'الجنس', address: 'العنوان', notes: 'ملاحظات', consent: 'الموافقة', consentWa: 'واتساب / SMS', consentEmail: 'بريد', firstSeen: 'عميل منذ',
       previousPage: 'الصفحة السابقة', nextPage: 'الصفحة التالية', audit: 'تنزيل السجل الكامل', auditError: 'السجل غير متاح. حاول مجدداً.', history: 'سجل المشتريات', noHistory: 'لا توجد تفاصيل مشتريات مسجلة.', noHistorySub: 'ستظهر هنا التذاكر القادمة المرتبطة بهذا العميل.', ticket: 'التذكرة', unknownDate: 'تاريخ غير معروف', unknownPayment: 'طريقة الدفع غير مسجلة', purchase: 'عملية شراء مسجلة',
-      newShort: 'عميل جديد', loyalty: 'الوفاء', emptyTitle: 'دفترك ما زال فارغاً', emptyText: 'أضف بطاقة هنا، أو سجّل عميلاً على الصندوق وسيظهر هنا تلقائياً.', noMatch: 'لا يوجد عميل مطابق', noMatchText: 'جرّب اسماً أو رقماً أو فئة أخرى.', clear: 'عرض الكل', noneYet: 'لا أحد بعد', ofBook: 'من الدفتر', shared: 'مشترك مع الصندوق', currency: 'درهم',
+      more: 'عرض {n} إضافية', newShort: 'عميل جديد', loyalty: 'الوفاء', emptyTitle: 'دفترك ما زال فارغاً', emptyText: 'أضف بطاقة هنا، أو سجّل عميلاً على الصندوق وسيظهر هنا تلقائياً.', noMatch: 'لا يوجد عميل مطابق', noMatchText: 'جرّب اسماً أو رقماً أو فئة أخرى.', clear: 'عرض الكل', noneYet: 'لا أحد بعد', ofBook: 'من الدفتر', shared: 'مشترك مع الصندوق', currency: 'درهم',
       form: { title: 'عميل جديد', sub: 'ينضم الملف إلى الدفتر المشترك، بالصندوق أو بدونه.', save: 'إضافة', cancel: 'إلغاء',
         needNameOrPhone: 'أدخل الاسم أو رقم الهاتف على الأقل.', badPhone: 'رقم غير صالح · للخارج أضف + ورمز البلد.',
         consentHint: 'اختياري · حدّد فقط القنوات التي وافق العميل على استخدامها للرسائل التسويقية.', alreadyExists: 'العميل مسجل مسبقاً', added: 'تمت إضافة العميل' } },
@@ -152,7 +152,7 @@
   /* La page d'accueil (assets/sky/regulars.js) et la recherche lisent le même carnet, en plus court, et savent quand il change. */
   document.addEventListener('kiwi-clients-ask', function (e) { e.detail.take(load(true).rows); });
   var changed = function () { document.dispatchEvent(new CustomEvent('kiwi:clients-changed')); };
-  if (window.KiwiClients && KiwiClients.subscribe) KiwiClients.subscribe(changed); changed();
+  if (window.KiwiClients && window.KiwiClients.subscribe) window.KiwiClients.subscribe(changed); changed();
 
   var CSS = [
     '.cd{display:block;min-width:0;}',
@@ -198,7 +198,7 @@
     '@media(max-width:760px){.cd-field input,.cd-field select,.cd-f-grid input,.cd-f-grid select,.cd-f-grid textarea{font-size:16px;}}',
   ].join('');
   /* Carnet · Fidélisation : one Clients destination, two pages (owner, 29 Nov 2026); the tabs are the template's. */
-  CSS += '.cd-pickbtns{display:flex;gap:8px;}.cd-pickbtns button[disabled]{opacity:.45;cursor:not-allowed;}#cd-pickbar:empty{display:none;}.cd-rows tr.cd-picked .cd-av{background:var(--atlas);color:var(--paper);}';
+  CSS += '.cd-pickbtns{display:flex;gap:8px;}.cd-pickbtns button[disabled]{opacity:.45;cursor:not-allowed;}#cd-pickbar:empty{display:none;}.cd-more{margin:16px 0 0;text-align:center;}.cd-rows tr.cd-picked .cd-av{background:var(--atlas);color:var(--paper);}';
   var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
 
   function csvExport(rows, T) {
@@ -242,7 +242,7 @@
     if (hotel) T = Object.assign({}, T, { title: H.title, sub: H.sub, empty: H.empty });
     var data = load();
     var all = data.rows.slice().sort(function (a, b) { return (b.spend || 0) - (a.spend || 0); });
-    var state = { q: '', seg: 'all', sort: 'spend', pick: null, has: '' };   /* has : la tuile choisie (téléphone, e-mail, contactables) filtre la liste */
+    var state = { q: '', seg: 'all', sort: 'spend', pick: null, has: '', max: 240 /* lignes écrites ; chercher, trier et compter portent sur tout le carnet */ };   /* has : la tuile choisie (téléphone, e-mail, contactables) filtre la liste */
     /* Qui doit un solde (notes ouvertes) et qui porte un avoir : lus sur le
        serveur, règles partagées avec la caisse (assets/client-filters.js). Tant
        qu'ils ne sont pas arrivés, ces deux puces comptent zéro, jamais un faux. */
@@ -319,11 +319,12 @@
         return '<div class="kx-empty cd-empty"><h3>' + esc(T.noMatch) + '</h3><p>' + esc(T.noMatchText) + '</p>' +
           '<button type="button" class="kb" data-cd-clear>' + esc(T.clear) + '</button></div>';
       }
+      var rest = rows.length > state.max + 20 ? rows.length - state.max : 0; if (rest) rows = rows.slice(0, state.max);
       var heads = hotel ? [T.th.name, T.th.phone, H.nationality, H.room, T.th.spend, T.th.last]
         : ['name', 'contact', 'visits', 'spend', 'seg', 'last'].map(function (k) { return T.th[k]; });
-      return '<section class="kpg-card"><table class="kpg-rows cd-rows' + (hotel ? '' : ' cd-cards') + '" aria-label="' + esc(T.title) + '"><thead><tr>' +
+      return '<section class="kpg-card"><table class="kpg-rows cd-rows' + (hotel ? '' : ' cd-cards') + '" aria-label="' + esc(T.title) + '"' + (rest ? ' data-rest="' + rest + '"' : '') + '><thead><tr>' +
         heads.map(function (label) { return '<th scope="col">' + esc(label) + '</th>'; }).join('') +
-        '</tr></thead><tbody>' + rows.map(rowHtml).join('') + '</tbody></table></section>';
+        '</tr></thead><tbody>' + rows.map(rowHtml).join('') + '</tbody></table>' + (rest ? '<p class="cd-more"><button type="button" class="kb" data-cd-more>' + esc(T.more.replace('{n}', fmt(Math.min(240, rest)))) + '</button></p>' : '') + '</section>';
     }
     var SEGS = ['all', 'owes', 'avoir', 'once', 'reg', 'vip', 'new', 'win'];
     function segCount(id) { return id === 'all' ? all.length : all.filter(function (c) { return segMatch(c, id); }).length; }
@@ -387,31 +388,7 @@
     } catch (_) {}
     if (window.KiwiKit) KiwiKit.reveal(d.el.querySelector('.gk-reveal-root'));
     var root = d.el;
-    /* What the page draws, published for a reader. The 2027 dashboard's
-       Customers page was that reader and was removed (owner, 2026-10-27), so
-       this publishes to nobody today; the shipped book is unaffected. */
-    var kitModel = null;
-    function kitPublish() {
-      var rows = filtered();
-      kitModel = {
-        seg: state.seg, q: state.q, known: all.length, contactable: contactable(),
-        counts: SEGS.reduce(function (o, id) { o[id] = segCount(id); return o; }, {}),
-        rows: rows.map(function (c) {
-          return { id: c.id, name: c.name || c.phone || T.none, city: c.city || '', last: T.ago(c.last),
-            spend: fmt(c.spend) + ' ' + T.currency, seg: c.seg, status: SEG_LBL(T, c.seg) };
-        }),
-        empty: rows.length ? null : (all.length ? { title: T.noMatch, text: T.noMatchText, clear: T.clear } : { title: T.emptyTitle, text: T.emptyText, add: T.newShort }),
-        /* The overflow holds what the shipped bar shows (a module that is off
-           hides its button). */
-        more: ['exp', 'loyalty'].filter(function (k) {
-          var b = root.querySelector('#cd-' + k);
-          return b && getComputedStyle(b).display !== 'none' && !b.hidden;
-        })
-      };
-      try { window.dispatchEvent(new CustomEvent('kiwi:customers-model')); } catch (_) {}
-    }
-    window.KiwiClientsPage = { model: function () { return kitModel; }, page: function () { return root; } };
-    function rerenderTable() { root.querySelector('#cd-pickbar').innerHTML = pickBar(); root.querySelector('#cd-table').innerHTML = tableHtml(); kitPublish(); }
+    function rerenderTable() { root.querySelector('#cd-pickbar').innerHTML = pickBar(); root.querySelector('#cd-table').innerHTML = tableHtml(); }
     function sameClient(ids) {
       var book = KiwiClients.bookId();
       import('./client-merge.js?v=1').then(function (lib) {
@@ -447,6 +424,7 @@
       var kp = e.target.closest('[data-cd-kpi]');
       if (kp) { var kid = kp.getAttribute('data-cd-kpi'); state.has = kid === 'total' || state.has === kid ? '' : kid; rerenderStats(); rerenderTable(); return; }
       if (e.target.closest('#cd-same')) { state.pick = state.pick ? null : []; rerenderTable(); return; }
+      if (e.target.closest('[data-cd-more]')) { state.max += 240; rerenderTable(); return; }
       if (e.target.closest('[data-cd-pick-cancel]')) { state.pick = null; rerenderTable(); return; }
       if (e.target.closest('[data-cd-pick-go]')) { if (state.pick && state.pick.length === 2) sameClient(state.pick.slice()); return; }
       if (e.target.closest('#cd-new,[data-cd-new]')) { openNewClient(); return; }
@@ -539,7 +517,6 @@
       if (KiwiClients.pull) KiwiClients.pull(function (ch) { if (ch) refreshData(); });
       if (KiwiClients.subscribe) offSub = KiwiClients.subscribe(function () { refreshData(); });
     }
-    kitPublish();
   };
 
   /* La fiche ouvre le même écran « Même client » que la sélection du carnet (assets/client-merge.js) :

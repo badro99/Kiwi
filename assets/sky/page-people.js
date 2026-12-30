@@ -19,7 +19,8 @@
   }
   /* asked for from the home page or the search: one customer's card, or the list with that name already looked for */
   const find = (q) => { const i = document.querySelector('#cd-q'); if (!i) return; i.value = q; i.dispatchEvent(new Event('input', { bubbles: true })); L.now(); };
-  L.page('clients-directory', { ask(x) { const id = typeof x === 'string' ? x : x && x.id, card = () => id && document.querySelector(`[data-cd-id="${CSS.escape(id)}"]`), o = card(); if (o) setTimeout(() => { const c = card(); if (c) L.press(c); }, 420); else if (x && x.q) find(x.q); },
+  L.kind('.cd-more', () => null, null, true); /* the drawing has its own */
+  L.page('clients-directory', { ask(x) { const id = typeof x === 'string' ? x : x && x.id, card = () => id && document.querySelector(`[data-cd-id="${CSS.escape(id)}"]`); let o = card(); if (!o && x && x.q) { find(x.q); o = card(); } if (o) setTimeout(() => { const c = card(); if (c) L.press(c); }, 420); },
   /* a book nobody is in yet: nothing to sort, to look for or to count, only the way to begin */
   tune(M) { const has = (L) => L.some((b) => b.k === 'empty' || b.k === 'card' && has(b.L)); if (M.hero && has(M.L) && M.hero.L.every((x) => String(window.KiwiSkyDrawing.plain(x.v)) === '0')) { M.hero = null; M.bar = M.bar.filter((b) => b.tabs); } }, compose(M, a) {
     const O = [], t = rowsOf(M, 'table'), who = t ? t.rows.filter((r) => r.cells.length > 2).map((r) => ({ n: r.cells[0].v, av: r.cells[0].av, v: (r.cells.find((c) => c.k) || {}).v || '', i: r.i })).filter((x) => num(x.v) > 0).sort((x, y) => num(y.v) - num(x.v)).slice(0, 16) : [];

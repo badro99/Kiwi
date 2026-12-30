@@ -40,7 +40,9 @@
   function road() {
     const P = window.KiwiProcurement, R = new Map(), O = (P && P.doc && P.doc().orders) || []; O.forEach((o) => { if (!o || !/^(draft|sent|partial)$/.test(o.status)) return; (o.lines || []).forEach((l) => { const q = Math.max(0, (+l.qty || 0) - (+l.receivedQty || 0)) * (+l.factor || 1), k = String(l.itemId || ''); if (!q || !k) return; const r = R.get(k) || { q: 0, d: '', draft: false }; r.q += q; r.draft = r.draft || o.status === 'draft'; if (o.expectedDate && (!r.d || o.expectedDate < r.d)) r.d = o.expectedDate; R.set(k, r); }); }); return R;
   }
-  function read() {
+  /* every article is asked for in a row: the ledger is opened once for all of them, not once each */
+  const read = () => { const D = Day(); return D && D.pass ? D.pass(count) : count(); };
+  function count() {
     const D = Day(), R = window.KiwiRestaurantStock, B = window.KiwiSkyBooks; if (!D || !D.buy || !R) return null; const who = goods ? goods.sellers() : (it, x) => x, own = B && B.real() ? null : new Map(D.catalogue().map((x) => [String(x.id), +x.theoreticalUsage || 0])), way = road();
     const X = R.items().map((it) => { const id = String(it.id), cur = Math.max(0, +it.currentStock || 0), min = +it.reorderLevel || 0, goal = Math.max(+it.parLevel || 0, min), theo = own ? own.get(id) || 0 : +it.theoreticalUsage || 0, day = (+it.usageThisWeek || theo) / 7, price = +it.costPerUnit || 0, st = D.alertState(it, +it.currentStock || 0).status, buy = D.buy(it), need = buy ? buy.want * buy.factor : 0, on = way.get(id); return { id, item: it, name: nm(it.name), unit: it.unit, cur, min, goal, day, price, theo, st, need, on: on && on.q > 0 ? on : null, val: cur * price, sup: who(it, String(it.supplier || '').split(' · ')[0]), cat: String(it.category || '') }; });
     const quiet = (x) => x.st === 'low' && !D.overviewAlerts([x.item]).alerts.length, short = X.filter((x) => x.st !== 'ok' && !quiet(x)).sort((a, b) => (a.st === 'out' ? 0 : 1) - (b.st === 'out' ? 0 : 1) || ahead(a) - ahead(b)), safe = (x) => x.on && x.on.q >= x.need;

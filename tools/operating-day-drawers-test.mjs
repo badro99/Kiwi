@@ -17,7 +17,7 @@ const document = {
 };
 let dashPage = null;
 const ctx = { console, Date, Intl, localStorage:storage, setTimeout(){},
-  window:{ localStorage:storage, KiwiEnv:{isReal:()=>true}, addEventListener(){},
+  CustomEvent, window:{ localStorage:storage, KiwiEnv:{isReal:()=>true}, addEventListener(){}, dispatchEvent(){},
     KiwiCloudDoc:null, KiwiI18n:{getLang:()=> 'fr'},
     KiwiVenue:{ isCustom:()=>true, getCurrentVenue:()=> 'qa-drawers', getCurrentVenueData:()=>({slug:'qa-drawers',name:'QA'}) },
     Kiwi:{ handlers:{}, appPage:(_nav,data)=>{ dashPage=data; return {el:node()}; } },

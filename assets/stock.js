@@ -552,7 +552,8 @@
   }
   /* Une passe de rendu lit le catalogue, chaque solde et les usages une fois, pas une fois par ligne (N × N : 3,8 s sous 600 articles, 30 nov. 2026). */
   let stPass = null;
-  const inPass = (fn) => { if (stPass) return fn(); stPass = { inv: null, stock: new WeakMap(), usage: null }; try { return fn(); } finally { stPass = null; } };
+  const ledgerPass = (fn) => { const L = window.KiwiInventory; return L && L.pass ? L.pass(fn) : fn(); };   // le registre aussi n'est lu qu'une fois, et ses soldes initiaux s'écrivent ensemble
+  const inPass = (fn) => { if (stPass) return fn(); stPass = { inv: null, stock: new WeakMap(), usage: null }; return ledgerPass(() => { try { return fn(); } finally { stPass = null; } }); };
   function getInv() {
     if (stPass) { const p = stPass; if (!p.inv) { stPass = null; try { p.inv = getInv(); } finally { stPass = p; } } return p.inv.slice(); }
     const C = retailCatalog();
@@ -713,7 +714,7 @@
     suppliers: () => getSup(),
     categories: () => allCategories(),
     overviewAlerts: (items) => overviewAlertRows(items),
-    lastDelivery: actualLastDelivery, buy: (it) => stockParts.orders?.article(it), order: (name, date, picks) => stockParts.orders?.make(name, date, picks),
+    pass: inPass, lastDelivery: actualLastDelivery, buy: (it) => stockParts.orders?.article(it), order: (name, date, picks) => stockParts.orders?.make(name, date, picks),
   };
   const variance = (it) => {
     const theoretical = theoreticalUsageFor(it);
@@ -2250,7 +2251,7 @@
     text: fmtUnit,   // « 3 bottes », « 14,8 kg », « 5 قطع » : l'accueil écrit une quantité comme cette page
     items: () => {
       stWanted();
-      const rows = getInv().map((it) => ({ ...it, currentStock: currentStockFor(it) }));
+      const rows = ledgerPass(() => getInv().map((it) => ({ ...it, currentStock: currentStockFor(it) })));
       const recipeUsage = window.KiwiRestaurantRecipes?.theoreticalUsageMap
         ? window.KiwiRestaurantRecipes.theoreticalUsageMap(currentVenueId(), 7, rows)
         : null;
@@ -2264,7 +2265,7 @@
      * in the first place: enriching the rows it consumes would recurse. */
     rows: () => {
       stWanted();
-      return getInv().map((it) => ({ ...it, currentStock: currentStockFor(it) }));
+      return ledgerPass(() => getInv().map((it) => ({ ...it, currentStock: currentStockFor(it) })));
     },
     theoreticalUsage: (stockId) => {
       stEnsureOverlay();

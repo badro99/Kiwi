@@ -25,7 +25,7 @@ for(const n of [4,17,50]) {
   }
   doc.items=Object.fromEntries(menu.items.map(x=>[x.id,{itemName:x.name,totalCost:random(8000)/1000+0.001}]));
   const expected=oldPanel();
-  assert.equal(reads.sales,n);
+  assert.equal(reads.sales,1,'the full panel reads the sales once, however many dishes it shows');
   assert.equal(render(),expected);
   assert.equal(reads.sales+reads.refunds,0,'typed-only panel must skip both ledgers');
   assert.equal(api.metrics(menu.items[0],api.get('id0')).sold,5,'full metrics still calculate units sold');

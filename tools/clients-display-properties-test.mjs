@@ -7,8 +7,8 @@ const stores = {}, storage = new Map([['kiwiLive','1']]);
 const window = { KiwiStore: { define(name, opts) { return stores[name] = {
   get(k) { return this[k] || opts.blank(); }, set(v,k) { this[k] = v; }, subscribe() {} }; }, currentVenue: () => 'display-fixture' },
   Kiwi: { handlers: {} }, addEventListener() {} };
-const document = { documentElement: { lang: 'fr' }, createElement: () => ({}), head: { appendChild() {} } };
-const ctx = vm.createContext({ fetch: async () => ({ok:false}), window, KiwiStore: window.KiwiStore, document, console, Intl, localStorage: {
+const document = { addEventListener() {}, dispatchEvent() {}, documentElement: { lang: 'fr' }, createElement: () => ({}), head: { appendChild() {} } };
+const ctx = vm.createContext({ CustomEvent, fetch: async () => ({ok:false}), window, KiwiStore: window.KiwiStore, document, console, Intl, localStorage: {
   getItem: k => storage.get(k) || null, setItem: (k,v) => storage.set(k,v), removeItem: k => storage.delete(k)
 }, setInterval() {}, setTimeout() {}, navigator: { onLine: false } });
 vm.runInContext(fs.readFileSync('assets/clients-store.js','utf8'),ctx);
