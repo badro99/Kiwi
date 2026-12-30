@@ -5,6 +5,7 @@ import { average } from '../say/spent.mjs';
 import { going, hoursName } from '../clock.mjs';
 import { rhythm } from '../say/rhythm.mjs';
 import { paying, pricing } from '../say/price.mjs';
+import { weighed } from '../say/review.mjs';
 export default (u, by) => {
   const { m, e, n, p, d, name, list } = u, { s, when, on, left, late, due, row } = by, low = (t) => (/^(VAT|CNSS|Kiwi)/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
   const P = (f) => `${when(f.period.name)}${f.period.hours ? `, ${hoursName(f.period.hours, 'en')}` : going(f.period) ? ' so far' : ''}`, h = (x) => String(x).replace('h', ':00'), vat = (f) => (f.vat_included_pct ? ' once VAT is taken out' : '');
@@ -38,7 +39,7 @@ export default (u, by) => {
       margin: (f) => (typeof f.cost !== 'number' ? '' : `**${f.item}** leaves you **${m(f.margin_per_unit)}** a sale, or ${p(f.margin_pct)}${vat(f)}. It sells at ${m(f.price)} and costs you ${m(f.cost)}.${f.last_30_days.sold ? ` With ${s(f.last_30_days.sold, 'sale', 'sales')} in 30 days, that is about **${m(f.last_30_days.sold * f.margin_per_unit)}**.` : ''}`),
       clearance: (f) => { const x = f.clearance_idea ? null : promo(f); return !x ? '' : x.then <= 0 ? `No: with ${p(x.pct)} off, **${f.item}** would sell at a loss. It costs you ${m(f.cost)}.` : `With ${p(x.pct)} off, **${f.item}** would leave you ${m(x.then)} instead of ${m(x.now)}: you would need to sell **${p(x.need)} more** to earn the same. You sold ${n(f.last_30_days.sold)} in 30 days.`; },
     },
-    menu_review: { loss: (f) => (f.remove_all_cost_per_month ? `At most **${m(f.remove_all_cost_per_month)} of margin a month**, and probably less: most customers will order something else instead.` : 'Nothing: they no longer sell.') },
+    menu_review: weighed(u, 'en'),
     profit: {
       ...beat.profit,
       break_even: (f) => { const b = f.break_even_sales_per_day_with_vat, a = f.average_sales_per_day_with_vat; return b ? `You start making money at **${m(b)} of sales a day**. ${when(f.period)}, you averaged ${m(a)}: ${a >= b ? `${m(a - b)} above it` : `you are **${m(b - a)} a day** short`}.` : ''; },

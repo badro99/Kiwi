@@ -6,7 +6,8 @@
  *   plainly(' verifie la marge de chemise rita ', (t) => …) → ' montre la marge de chemise rita ' */
 import { motif as M } from './norm.mjs';
 
-const SENDME = M('(?:envoi\\w*|transmet\\w*)[ -]?(?:moi|nous)|(?:send|bring|get) (?:me|us)|s(?:i|e|ay|ai)?fe?t\\w* ?(?:lia|liya|lya|lina|li)|jib ?(?:lia|liya|lya|lina)', '(?:صيفط|صيفطي|سيفط|ارسل|ارسلي|ابعث|ابعثي|جيب|جيبي) ?(?:ليا|لي|لينا|لنا)|صيفطلي|صيفطليا|ارسللي');
+/* « bring me the sales » : montre. « how much would that bring me? » : ce que ça rapporte. */
+const SENDME = M('(?:envoi\\w*|transmet\\w*)[ -]?(?:moi|nous)|(?<!(?:would|will|could|might|did|does|that|this|it|they|ll) )(?:send|bring|get) (?:me|us)|s(?:i|e|ay|ai)?fe?t\\w* ?(?:lia|liya|lya|lina|li)|jib ?(?:lia|liya|lya|lina)', '(?:صيفط|صيفطي|سيفط|ارسل|ارسلي|ابعث|ابعثي|جيب|جيبي) ?(?:ليا|لي|لينا|لنا)|صيفطلي|صيفطليا|ارسللي');
 const LETTER = M('messages?|msgs?|sms|rappels?|relances?|reminders?|whats ?app|mails?|emails?', 'رساله|ميساج|تذكير|واتساب|ايميل');
 const VERIFY = M('(?:peux tu |tu peux |tu pourrais |can you |could you |please |pls )?(?:(?:re ?)?verifi\\w*|recalcul\\w*|controle[rsz]?|(?:double |re ?)?check(?: on)?|verify|make sure|chouf wach|t2e?ked|t2ekked|t?akk?ed)(?: (?:que|si|that|if|whether|wach|on|s il y a|s il|il y a|there are|there is|mn|men))*', '(?:تحقق|تحققي|تاكد|تاكدي|راجع|راجعي|شوف واش)(?: (?:من|ان|اذا|واش))*');
 const WRONG = M('(?:il )?(?:y a|ya) (?:une |des |un )?(?:erreurs?|problemes?|soucis?) (?:sur|dans|avec|de|du)|(?:kay(?:n|na|en) )?(?:chi )?gha?la?te?\\w* (?:f|fi|dyal)|(?:there is |there s )?(?:an? )?(?:error|mistake|problem) (?:on|in|with)', '(?:كاين |كاينه |هناك |يوجد )?(?:شي )?(?:غلط|خطا|غلطه|مشكل) (?:ف|في|على|علي|ديال)');

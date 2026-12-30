@@ -15,6 +15,7 @@ import { understand } from '../assets/kiwi-ai/core/intent.mjs';
 import { words } from '../assets/kiwi-ai/core/known.mjs';
 import { answer } from '../assets/kiwi-ai/core/brain.mjs';
 import { say } from '../assets/kiwi-ai/core/say.mjs';
+import { lead } from '../assets/kiwi-ai/core/lead.mjs';
 
 const { ask, chain, read, L, test, done } = await desk(['atlas', 'nour']);
 const is = (r, name, a, why) => { assert.equal(r.call && r.call.name, name, `${why} ${JSON.stringify(r.call)}`); for (const [k, v] of Object.entries(a)) assert.deepEqual(r.call.args[k], v === null ? undefined : v, `${why} · ${k} ${JSON.stringify(r.call.args)}`); };
@@ -93,6 +94,37 @@ await test('la carte passée en revue : une partie vide ne cache pas les autres 
   for (const [q, lang] of [['quels prix je dois augmenter ?', 'fr'], ['which prices should I raise?', 'en'], ['أي ثمن أرفع؟', 'ar'], ['شنو الثمن اللي نزيد فيه؟', 'dj'], ['chno taman li nzid fih ?', 'az']]) {
     const r = await ask('nour', q); is(r, 'menu_review', { what: 'reprice' }, q); assert.deepEqual([r.card.reprice.length, r.card.remove.length > 0, r.card.push.length > 0], [0, true, true], q);
     assert.ok(r.text.startsWith(NONE[lang].reprice), `${q} · ${r.text}`); for (const x of [...r.card.remove, ...r.card.push.slice(0, 3)]) assert.ok(r.text.includes(x.name), `${q} · ${x.name} · ${r.text}`);
+  }
+});
+/* « Quels prix augmenter ? » puis « et ça me rapporte combien ? » : Kiwi donnait ce qu'on perd à retirer trois plats. Chaque suite chiffre
+ * la partie dont on parle, et les chiffres d'un prix sont ceux de la fiche de l'article, recalculés ici. */
+await test('« et ça me rapporte combien ? » après la carte : le prix, le plat à pousser ou celui à retirer, jamais l’un pour l’autre', async () => {
+  const plain = (t) => t.replace(/[\u202f\u00a0]/g, ' '), num = (t) => plain(t).replace(/(\d)[ ,](?=\d{3})/g, '$1'), then = async (who, q, next) => { const a = await ask(who, q); return { ...await ask(who, next, a.memory), was: a }; };
+  const M = (await ask('atlas', 'analyse ma carte')).p.facts, lost = String(M.remove_all_cost_per_month), total = M.reprice.reduce((t, x) => t + x.gain_per_month_if_same_quantity, 0), first = M.reprice[0]; assert.ok(M.reprice.length > 1 && total > 0 && M.remove.length > 1);
+  for (const x of M.reprice) { const w = (await lookup(await openShop(L.env, L.shops.atlas.merchant, { now: NOW }), 'item', { item: x.name, price: x.price_idea }, 'fr', { owner: true })).facts.what_if; assert.equal(x.can_lose_up_to_sales_pct, w.can_lose_up_to_sales_pct, x.name); assert.ok(Math.abs(x.gain_per_month_if_same_quantity - w.effect_per_month_if_same_quantity) <= 1, x.name); }
+  /* Un prix : ce qu'il ajoute ; perdre, ou vendre moins : la baisse qu'il supporte. */
+  const PRICES = ['quels prix je dois augmenter ?', 'which prices should I raise?', 'ما الأسعار التي يجب أن أرفعها', 'شنو الثمن اللي نزيد فيه؟', 'chno taman li nzid fih ?'];
+  const WIN = [['et ça me rapporte combien ?', 'et je gagne combien ?', 'combien ?', 'et si je le fais ?', 'ça change quoi pour mon bénéfice ?'], ['how much would that bring me?', 'how much more would I make?', 'and if I do it?'], ['وكم سأربح؟', 'كم سيجلب لي ذلك؟'], ['وشحال غادي نربح؟', 'شحال غنربح؟', 'شحال غادي يدخل ليا؟'], ['w ch7al ghadi nrbe7 ?', 'ch7al ghadi ydkhel liya ?']];
+  const LOSE = [['et je perds combien ?', 'et si je vends moins ?', 'et si les clients partent ?'], ['how much would I lose?'], ['وكم سأخسر؟'], ['وشحال غادي نخسر؟'], ['w ch7al ghadi nkhser ?']];
+  for (let i = 0; i < 5; i++) {
+    for (const q of WIN[i]) { const r = await then('atlas', PRICES[i], q); is(r, 'menu_review', { what: 'reprice' }, q); assert.ok(num(r.text).includes(`+${total}`), `${q} · ${r.text}`); for (const x of M.reprice) assert.ok(r.text.includes(`**${x.name}**`), `${q} · ${r.text}`); assert.ok(!num(r.text).includes(lost), `${q} · ${r.text}`); }
+    for (const q of LOSE[i]) { const r = await then('atlas', PRICES[i], q); assert.ok(plain(r.text).replace(',', '.').includes(String(first.can_lose_up_to_sales_pct)), `${q} · ${r.text}`); assert.ok(r.text.includes(`**${first.name}**`) && !M.remove.some((x) => r.text.includes(x.name)), `${q} · ${r.text}`); }
+  }
+  /* À pousser : une vente de plus, et le double. À retirer : ce que ça coûte. La revue entière : gagner, les prix ; perdre, les plats retirés. */
+  const push = await then('atlas', 'quoi mettre en avant ?', 'et ça me rapporte combien ?'), top = M.push_more[0]; assert.ok(push.text.includes(`**${top.name}**`) && num(push.text).replace(',', '.').includes(`**${top.margin_per_unit} MAD**`) && num(push.text).includes(`+${top.margin_per_month} MAD`), push.text);
+  for (const q of ['et je perds combien ?', 'et ça me rapporte combien ?', 'et si je le fais ?']) assert.match(plain((await then('atlas', 'quel plat retirer de la carte ?', q)).text), new RegExp(`^Les retirer vous coûte au plus \\*\\*${lost} MAD`), q);
+  assert.ok(num((await then('atlas', 'review my menu', 'how much would that bring me?')).text).includes(`+${total}`)); assert.match(plain((await then('atlas', 'review my menu', 'how much would I lose?')).text), new RegExp(`Removing them costs you at most \\*\\*${lost} MAD`));
+  /* Aucun prix à revoir : ce que la revue a trouvé d'autre. Et ce que la revue ne sait pas chiffrer part à l'IA. */
+  assert.match((await then('nour', PRICES[0], 'et ça me rapporte combien ?')).text, /\*\*Ceinture tressée\*\*/); assert.equal((await then('nour', PRICES[0], 'et je perds combien ?')).text, 'Les retirer ne vous coûte rien : ils ne se vendent plus.');
+  for (const q of ['quoi mettre en avant ?', 'quel plat retirer de la carte ?', 'analyse ma carte']) assert.ok(!read('atlas', 'et si je vends moins ?', (await ask('atlas', q)).memory).sure, q);
+  /* « bring me the sales » reste « montre-moi ». */
+  is(await ask('atlas', 'bring me the sales of yesterday'), 'sales', { period: 'yesterday' }, 'bring me');
+  /* Un coût qui n'est pas noté : on ne dit ni « rien », ni « au plus ». Rien à chiffrer : la phrase de la revue. Jamais de tiret long. */
+  const told = (f, focus, lang, what) => (lead('menu_review', { facts: { remove: [], reprice: [], push_more: [], ...f }, args: what ? { what } : {} }, focus, lang) || {}).text;
+  for (const lang of ['fr', 'en', 'ar', 'dj', 'az']) {
+    const known = { name: 'Flan', sold: 4, margin_per_month: 12 }, blind = { name: 'Harira', sold: 3 }, dust = { name: 'Thé', sold: 1, margin_per_month: 0 }, gone = { name: 'Soupe', sold: 0, margin_per_month: 0 }, off = (...R) => told({ remove: R, remove_all_cost_per_month: R.reduce((t, x) => t + (x.margin_per_month || 0), 0) }, 'loss', lang, 'remove');
+    const T = [off(known), off(known, blind), off(blind), off(dust), off(gone), off(gone, gone)]; assert.equal(new Set(T).size, 6, `${lang} ${T.join(' | ')}`); assert.ok(T[1].includes('**Harira**') && T[1].includes('12') && T[2].includes('**Harira**') && !T[2].includes('12'), T.join(' | '));
+    for (const focus of ['gain', 'loss']) assert.equal(told({}, focus, lang, 'reprice'), undefined, lang); assert.doesNotMatch(T.join(' '), /\u2014|undefined|NaN/);
   }
 });
 await test('une boutique toute neuve : une vraie réponse, jamais un fichier vide', async () => {

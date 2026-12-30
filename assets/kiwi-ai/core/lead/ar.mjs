@@ -5,6 +5,7 @@ import { average } from '../say/spent.mjs';
 import { going, hoursName } from '../clock.mjs';
 import { rhythm } from '../say/rhythm.mjs';
 import { paying, pricing } from '../say/price.mjs';
+import { weighed } from '../say/review.mjs';
 export default (u, by) => {
   const { m, e, n, p, d, name, list } = u, { s, when, by0, tickets, days, hr, late, due, row } = by;
   const P = (f) => `${when(f.period.name)}${f.period.hours ? `، ${hoursName(f.period.hours, 'ar')}` : going(f.period) ? ' إلى الآن' : ''}`, vat = (f) => (f.vat_included_pct ? ' بعد خصم الضريبة' : ''), visits = (k) => s(k, 'زيارة واحدة', 'زيارتان', 'زيارات', 'زيارة'), months = (k) => s(k, 'شهر واحد', 'شهرين', 'أشهر', 'شهرا'), sold = (k) => s(k, 'وحدة واحدة', 'وحدتين', 'وحدات', 'وحدة');
@@ -38,7 +39,7 @@ export default (u, by) => {
       margin: (f) => (typeof f.cost !== 'number' ? '' : `يبقى لك من **${f.item}** **${m(f.margin_per_unit)}** في كل وحدة، أي ${p(f.margin_pct)}${vat(f)}. تبيعه بـ ${m(f.price)} ويكلفك ${m(f.cost)}.${f.last_30_days.sold ? ` بعت منه ${n(f.last_30_days.sold)} في 30 يوما، أي حوالي **${m(f.last_30_days.sold * f.margin_per_unit)}** ربحا.` : ''}`),
       clearance: (f) => { const x = f.clearance_idea ? null : promo(f); return !x ? '' : x.then <= 0 ? `لا: مع تخفيض ${p(x.pct)} ستبيع **${f.item}** بخسارة. فهو يكلفك ${m(f.cost)}.` : `مع تخفيض ${p(x.pct)}، يبقى لك من **${f.item}** ${m(x.then)} بدل ${m(x.now)}: عليك أن تبيع **${p(x.need)} أكثر** لتربح نفس المبلغ. بعت منه ${n(f.last_30_days.sold)} في 30 يوما.`; },
     },
-    menu_review: { loss: (f) => (f.remove_all_cost_per_month ? `على الأكثر **${m(f.remove_all_cost_per_month)} من الربح في الشهر**، وربما أقل: أغلب الزبائن سيطلبون شيئا آخر.` : 'لا شيء: لم تعد تباع.') },
+    menu_review: weighed(u, 'ar'),
     profit: {
       ...beat.profit,
       break_even: (f) => { const b = f.break_even_sales_per_day_with_vat, a = f.average_sales_per_day_with_vat; return b ? `تبدأ في الربح ابتداء من **${m(b)} من المبيعات في اليوم**. ${when(f.period)}، بعت بمعدل ${m(a)} في اليوم: ${a >= b ? `أنت فوق هذا الحد بـ ${m(a - b)}` : `ينقصك **${m(b - a)} في اليوم**`}.` : ''; },

@@ -5,6 +5,7 @@ import { average } from '../say/spent.mjs';
 import { going, hoursName } from '../clock.mjs';
 import { rhythm } from '../say/rhythm.mjs';
 import { paying, pricing } from '../say/price.mjs';
+import { weighed } from '../say/review.mjs';
 const de = (x) => (/^(?:[aeiouyàâéèêëîïôöùûœ]|hu[iî]|herb)/i.test(x) ? 'd’' : 'de ') + x;
 export default (u, by) => {
   const { m, e, n, p, d, name, list } = u, { s, when, ref, left, late, due, row } = by, low = (t) => (/^(TVA|CNSS|Kiwi)/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
@@ -40,7 +41,7 @@ export default (u, by) => {
       margin: (f) => (typeof f.cost !== 'number' ? '' : `**${f.item}** vous laisse **${m(f.margin_per_unit)}** par vente, soit ${p(f.margin_pct)}${vat(f)}. Vendu ${m(f.price)}, il vous coûte ${m(f.cost)}.${f.last_30_days.sold ? ` Avec ${s(f.last_30_days.sold, 'vente', 'ventes')} en 30 jours, ça fait environ **${m(f.last_30_days.sold * f.margin_per_unit)}**.` : ''}`),
       clearance: (f) => { const x = f.clearance_idea ? null : promo(f); return !x ? '' : x.then <= 0 ? `Non : avec ${p(x.pct)} de remise, **${f.item}** se vendrait à perte. Il vous coûte ${m(f.cost)}.` : `Avec ${p(x.pct)} de remise, **${f.item}** vous laisserait ${m(x.then)} au lieu de ${m(x.now)} : il faudrait en vendre **${p(x.need)} de plus** pour gagner autant. Vous en avez vendu ${n(f.last_30_days.sold)} en 30 jours.`; },
     },
-    menu_review: { loss: (f) => (f.remove_all_cost_per_month ? `Au plus **${m(f.remove_all_cost_per_month)} de marge par mois**, et sans doute moins : la plupart des clients prendront autre chose à la place.` : 'Rien : ils ne se vendent plus.') },
+    menu_review: weighed(u, 'fr'),
     profit: {
       ...beat.profit,
       break_even: (f) => { const b = f.break_even_sales_per_day_with_vat, a = f.average_sales_per_day_with_vat; return b ? `Vous gagnez de l’argent à partir de **${m(b)} de ventes par jour**. ${when(f.period)}, vous en avez fait ${m(a)} en moyenne : ${a >= b ? `${m(a - b)} au-dessus` : `il vous manque **${m(b - a)} par jour**`}.` : ''; },

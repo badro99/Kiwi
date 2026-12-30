@@ -874,6 +874,7 @@ function nearer(found, s, prev, today) {
   const last = prev && prev.calls && prev.calls[prev.calls.length - 1], p = ((last && last.args) || {}).period || '', monday = new Date(Date.parse(today + 'T00:00:00Z') - ((new Date(today + 'T12:00:00Z').getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10);
   if (BEFORE.test(s) && (/^(?:this_week|today|yesterday)$/.test(p) || (/^20\d\d-/.test(p) && p.slice(0, 10) >= monday))) L = L.map((x) => (x.earlier ? { ...x, key: 'last_week', earlier: false } : x)); return L;
 }
+const WINS = M('rapport\\w*|gagn\\w*|gain\\w*|benef\\w*|bring\\w*|earn\\w*|make|profits?|[a-z]{0,4}rbe?7\\w*|zayd\\w*|y?dd?kh[eo]?l\\w*|yjib\\w*', '\\S{0,3}ربح\\S*|\\S{0,2}يجلب|\\S{0,2}يدخل\\S*|\\S{0,2}يجيب\\S*|زايد\\S*'), FEWER = M('moins|baiss\\w*|diminu\\w*|part(?:ent|ir|iront|aient)|s en vont|fui\\w*|less|fewer|drops?|leav\\w*|na9s\\w*|n9es\\w*|9ell|ymchiw|mchaw|yhrbou', '\\S{0,3}خسر\\S*|اقل|قل|\\S{0,2}نقص\\S*|يمشيو|مشاو|يهربو|\\S{0,2}غادر\\S*');
 function followUp(c) {
   const { prev, P, has, say, rest, W, periods, dh, any, pc, iff } = c; if (!prev || !prev.calls || !prev.calls.length) return null;
   const last = prev.calls[prev.calls.length - 1], a = last.args || {}, n = last.name, bare = strangers(c).length === 0, put = (args, focus = prev.focus, conf = 0.88) => ({ calls: [{ name: n, args: Object.fromEntries(Object.entries({ ...a, ...args }).filter(([, v]) => v != null)) }], ...(focus && focus !== 'sure' ? { focus } : {}), conf });
@@ -894,7 +895,11 @@ function followUp(c) {
   if (n === 'why_changed' && say(AGAIN)) return sure([{ name: 'stock', args: { what: 'order' } }], 'prevent');
   if (n === 'cancellations' && stay && (say(GRAVE) || has('theft'))) return sure([last], 'serious');
   if (n === 'team' && stay && say(LAWQ)) return sure([{ name: 'tax_rule', args: { topics: ['overtime'] } }, last], 'law');
-  if (n === 'menu_review' && stay && (has('howmuch', 'cost', 'profit', 'loss') || iff)) return sure([last], 'loss');
+  /* « et ça me rapporte combien ? » après un prix à augmenter : ce prix-là, pas les plats à retirer. « et si je vends moins ? » : ce qu'il supporte. */
+  if (n === 'menu_review' && stay && (has('howmuch', 'cost', 'profit', 'loss') || iff)) {
+    const down = has('loss') || say(FEWER), priced = a.what === 'reprice'; if (iff && down && !priced && !has('howmuch', 'loss')) return null;
+    return { ...sure([last], !down && (priced || a.what === 'push' || say(BROUGHT) || say(WINS)) ? 'gain' : 'loss'), heard: String(c.s0).split(' ').filter((w) => WINS.test(` ${w} `) || FEWER.test(` ${w} `)) };
+  }
   if (n === 'goal' && stay && (c.flags.perDay || has('day'))) return sure([last], 'per_day');
   if (n === 'stock' && stay && has('loss')) return sure([last], 'loss');
   /* « ça tient jusqu'à quand ? », « et ça m'a rapporté combien ? » : la réponse d'avant le dit, on la redonne avec ce chiffre devant. */

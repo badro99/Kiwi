@@ -6,6 +6,7 @@ import { average } from '../say/spent.mjs';
 import { going, hoursName } from '../clock.mjs';
 import { rhythm } from '../say/rhythm.mjs';
 import { paying, pricing } from '../say/price.mjs';
+import { weighed } from '../say/review.mjs';
 const DAYS_AZ = { lundi: 'tnin', mardi: 'tlat', mercredi: 'larb3', jeudi: 'lkhmis', vendredi: 'jem3a', samedi: 'sebt', dimanche: 'l7edd' };
 const make = (az) => (u, by) => {
   const { m, e, n, p, d, cap, name, list } = u, { t, when: W, per, by0, T, D, Mo, late, due, row, tidy } = by, low = (x) => (az ? x.charAt(0).toLowerCase() + x.slice(1) : x), when = W, at = (x) => low(W(x));
@@ -41,7 +42,7 @@ const make = (az) => (u, by) => {
       margin: (f) => (typeof f.cost !== 'number' ? '' : `**${f.item}** ${t('كيبقى ليك فيه', 'kayb9a lik fih')} **${m(f.margin_per_unit)}** ${t('ف كل وحدة', 'f kol we7da')}, ${t('يعني', 'ya3ni')} ${p(f.margin_pct)}${vat(f)}. ${t('كتبيعو بـ', 'Katbi3ou b')} ${m(f.price)} ${t('وكيتقام عليك بـ', 'w kayt9am 3lik b')} ${m(f.cost)}.${f.last_30_days.sold ? ` ${t('بعتي منو', 'B3ti mennou')} ${n(f.last_30_days.sold)} ${t('ف 30 يوم، يعني تقريبا', 'f 30 youm, ya3ni ta9riban')} **${m(f.last_30_days.sold * f.margin_per_unit)}** ${t('ديال الربح', 'dyal rbe7')}.` : ''}`),
       clearance: (f) => { const x = f.clearance_idea ? null : promo(f); return !x ? '' : x.then <= 0 ? `${t('لا: إلا درتي', 'La: ila derti')} ${p(x.pct)} ${t('ديال الروميز غادي تبيع', 'dyal remise ghadi tbi3')} **${f.item}** ${t('بالخسارة. كيتقام عليك بـ', 'b lkhsara. Kayt9am 3lik b')} ${m(f.cost)}.` : `${t('إلا درتي', 'Ila derti')} ${p(x.pct)} ${t('ديال الروميز ف', 'dyal remise f')} **${f.item}**, ${t('كيبقى ليك', 'kayb9a lik')} ${m(x.then)} ${t('ف بلاصة', 'f blassa d')} ${m(x.now)}: ${t('خاصك تبيع', 'khassek tbi3')} **${p(x.need)} ${t('كتر', 'kter')}** ${t('باش تربح نفس الشي. بعتي منو', 'bach terbe7 nefs chi. B3ti mennou')} ${n(f.last_30_days.sold)} ${t('ف 30 يوم', 'f 30 youm')}.`; },
     },
-    menu_review: { loss: (f) => (f.remove_all_cost_per_month ? `${t('على الأكتر', '3la l akter')} **${m(f.remove_all_cost_per_month)} ${t('ديال الربح ف الشهر', 'dyal rbe7 f chher')}**, ${t('ويمكن قل: بزاف د الكليان غادي ياخدو حاجة أخرى', 'w ymken 9ell: bezzaf d les clients ghadi yakhdou 7aja khra')}.` : t('والو: ما بقاوش كيتباعو.', 'Walou: ma b9awch kaytba3ou.')) },
+    menu_review: weighed(u, t('dj', 'az')),
     profit: {
       ...beat.profit,
       break_even: (f) => { const b = f.break_even_sales_per_day_with_vat, a = f.average_sales_per_day_with_vat; return b ? `${t('كتبدا تربح ملي كتبيع بـ', 'Katbda terbe7 melli katbi3 b')} **${m(b)} ${t('ف النهار', 'f nhar')}**. ${when(f.period)} ${t('كنتي كتبيع بـ', 'konti katbi3 b')} ${m(a)} ${t('ف النهار ف المتوسط', 'f nhar f lmoyenne')}: ${a >= b ? `${t('يعني فايت هاد الحد بـ', 'ya3ni fayt had l7ed b')} ${m(a - b)}` : `${t('كينقصك', 'kayn9sek')} **${m(b - a)} ${t('ف النهار', 'f nhar')}**`}.` : ''; },
