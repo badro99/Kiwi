@@ -89,6 +89,8 @@
   /* ── the calendars of the booking sites ── */
   F.add('.hx-list>.hx-arr>.who>.sub', { w: 620, main: '.atlas', on: [['.hx-list', (e, a) => ({ k: 'rows', el: e, rows: a.$$('.hx-arr', e).map((r) => ({ t: a.tx(a.$('b', r)), s: [a.tx(a.$('.sub', r)).replace(/\s*[→←]\s*/g, ' › ')] })) })]] });
   F.add('[data-hx-channel-url]', { w: 600, main: '[data-action=hx-channel-save]', on: [NAMED] });
+  /* the price of one night: more, or less */
+  F.add('[data-hx-rate]', { w: 460, main: '[data-action=hx-rate-save]', title: (d, a) => easy(a.tx(a.$('h1,h2,h3', d))), on: [['div:has(>[data-hx-rate])', (e, a) => { const v = a.esc(a.tx(a.$('[data-hx-rate]', e))), B = a.$$('button', e), b = (n, i) => `<button type="button" class="fm-ib" data-b="${n}" aria-label="${a.esc(a.tx(B[n]))}">${a.ic(i)}</button>`; return { k: 'own', el: e, cls: 'fm-st wide', btns: B, html: `<div>${b(0, 'minus')}<p><b data-roll="${v}">${v}</b><em>MAD</em></p>${b(1, 'plus')}</div>` }; }]] });
   /* what each till of the hotel sells */
   F.add('[data-hx-outlet-menu]', { w: 560, main: '[data-action=hx-outlet-edit-menu]', on: [['.hx-outlet-menu', (e, a) => ({ k: 'facts', el: e, rows: [...e.children].map((r) => [a.tx(r.children[0]), a.tx(r.children[1])]) })]] });
   F.add('[data-hx-account-stays]', { w: 640, on: [['.hx-commercial-grid', (e, a) => ({ k: 'rows', el: e, rows: a.$$('.hx-commercial-card', e).map((c) => { const p = a.$('.hx-commercial-price', c); return { t: a.tx(a.$('h3', c)), s: [a.$('.hx-kicker', c), a.$('p:not(.hx-commercial-price)', c), a.$('small', c)].map((q) => (q ? easy(a.tx(q)) : '')).filter(Boolean), end: p ? a.tx(p) : '' }; }) })]] });

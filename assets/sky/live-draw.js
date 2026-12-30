@@ -16,11 +16,12 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), ic = (k) => `<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="${I[k]}"/></svg>`;
   const ar = (x) => /[\u0600-\u06ff]/.test(x), fig = (x) => `<bdi dir="${ar(x) ? 'auto' : 'ltr'}">${esc(x)}</bdi>`;
   /* « 3 500,00 MAD » is 3 500 and its currency; cents that say something stay */
-  const plain = (t) => String(t).replace(/([\d\u00a0 ])([.,]00)(?!\d)/g, '$1').replace(/(\d) (?=(\d{3}|MAD|DH|درهم|%)(?![\d\p{L}]))/gu, '$1\u00a0'), money = (t) => { const m = /^(.*\d)\s*(MAD|DH|درهم)(.*)$/.exec(plain(t)); return m ? `${fig(m[1])}<em>${esc(m[2] + m[3])}</em>` : fig(plain(t)); };
-  const say = (t) => esc(plain(t)).replace(/ · /g, root.lang === 'ar' ? '، ' : ', '), tip = (t) => (t ? ` data-tip="${esc(t)}"` : '');
+  const plain = (t) => String(t).replace(/([\d\u00a0 ])([.,]00)(?!\d)/g, '$1').replace(/(\d) (?=(\d{3}|MAD|DH|درهم|%)(?![\d\p{L}]))/gu, '$1\u00a0').replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»'), money = (t) => { const m = /^(.*\d)\s*(MAD|DH|درهم)(.*)$/.exec(plain(t)); return m ? `${fig(m[1])}<em>${esc(m[2] + m[3])}</em>` : fig(plain(t)); };
+  /* several short things on one line: a comma between two, none after a full stop; in Arabic each keeps its own way of being read */
+  const cm = () => (root.lang === 'ar' ? '، ' : ', '), iso = (h) => (root.dir === 'rtl' && h ? `<bdi>${h}</bdi>` : h), /* words that are not Arabic keep their own comma, and are read their own way */ line1 = (L) => { const own = !L.some(ar), h = L.map(own ? (x) => x : iso).join(own ? ', ' : cm()).replace(/([.!?…](?:<\/\w+>)*)[,،] /g, '$1 '); return own ? iso(h) : h; }, say = (t) => { const h = esc(plain(t)).replace(/ · /g, ar(String(t)) ? cm() : ', ').replace(/ → /g, ' › '); return root.dir === 'rtl' && h && !ar(h) ? `<bdi dir="ltr">${h}</bdi>` : h; }, tip = (t) => (t ? ` data-tip="${esc(t)}"` : '');
 
   /* ── each thing, once ── */
-  const SP = '&nbsp;<i class="sp">·</i> ', A = (a, c = '') => (a.sw !== undefined ? sw(a) : `<button type="button" class="ns-l${a.k ? ' k' : ''}${a.ic ? '' : ' w'}${a.bad ? ' dn' : ''}${a.only ? ' o' : ''}${c}" data-i="${a.i}"${a.off ? ' disabled' : ''}${a.tg || a.on ? ` aria-pressed="${!!a.on}"` : ''}${a.only ? ` aria-label="${esc(a.t)}" title="${esc(a.t)}"` : ''}>${a.ic || ''}${a.only && a.ic ? '' : `<span>${esc(a.t)}</span>`}${a.n ? `<small>${fig(plain(a.n))}</small>` : ''}</button>`);
+  const SP = '&nbsp;<i class="sp">·</i> ', A = (a, c = '') => (a.sw !== undefined ? sw(a) : `<button type="button" class="ns-l${a.k ? ' k' : ''}${a.ic ? '' : ' w'}${a.bad ? ' dn' : ''}${a.only ? ' o' : ''}${c}" data-i="${a.i}"${a.off ? ' disabled' : ''}${a.tg || a.on ? ` aria-pressed="${!!a.on}"` : ''}${a.only ? ` aria-label="${esc(a.t)}" title="${esc(a.t)}"` : ''}>${a.ic || ''}${a.only && a.ic ? '' : `<span>${say(a.t)}</span>`}${a.n ? `<small>${fig(plain(a.n))}</small>` : ''}</button>`);
   /* a line shows two things to do; the others are under one button */
   const AL = (L) => { if (L.some((a) => a.tg)) return L.map((a) => A(a)).join(''); const t = L.filter((a) => !a.only && a.sw === undefined); if (t.length < 3) return L.map((a) => A(a)).join(''); const keep = L.filter((a) => a.only || a.sw !== undefined || a === t[0]), rest = t.slice(1); return keep.map((a) => A(a)).join('') + `<button type="button" class="ns-l o" data-list="${esc(JSON.stringify(rest.map((a) => [a.t, a.i, a.off ? 1 : 0])))}" aria-haspopup="menu" aria-label="${w('more')}">${ic('more')}</button>`; };
   const sw = (a) => `<button type="button" role="switch" class="lv-sw" aria-checked="${!!(a.sw || a.on)}" aria-label="${esc(a.t || a.l || '')}" data-i="${a.i}"${a.off ? ' disabled' : ''}><i></i></button>`, Bd = (b) => `<span class="lv-b ${b.c || ''}">${say(b.t)}</span>`;
@@ -45,7 +46,7 @@
     tools: (b) => `<div class="lv-tools">${b.L.map((x) => D[x.k](x)).join('')}</div>`,
     acts: (b) => `<div class="lv-acts">${b.L.map((x) => A(x)).join('')}</div>`, act: (b) => A(b), chips: (b) => `<div class="lv-acts lv-wrap">${b.L.map((x) => A(x)).join('')}</div>`, tags: (b) => `<div class="lv-acts">${b.L.map(Bd).join('')}</div>`,
     notice: (b) => `<div class="lv-note ${b.c}">${b.ic || ''}<div>${b.t ? `<b>${say(b.t)}</b>` : ''}${b.s ? `<p>${say(b.s)}</p>` : ''}</div>${b.acts.map((x) => A(x)).join('')}</div>`,
-    /* two sentences in one title: the first is the title */ empty: (b) => { const q = b.t && !b.s && /^(.{4,64}?)[.]\s+(\S[\s\S]*)$/.exec(b.t), t = q ? q[1] : b.t || b.s, s = q ? q[2] : b.t && b.s; return `<div class="lv-nil"><h3>${say(t)}</h3>${s ? `<p>${say(s)}</p>` : ''}${b.acts.length ? `<div class="lv-acts">${b.acts.map((x) => A(x, ' b')).join('')}</div>` : ''}</div>`; },
+    /* two sentences in one title: the first is the title */ empty: (b) => { const q = b.t && !b.s && /^(.{4,64}?)[.]\s+(\S[\s\S]*)$/.exec(b.t), t = (q ? q[1] : b.t || b.s).replace(/^([^.]*)\.$/, '$1'), s = q ? q[2] : b.t && b.s; return `<div class="lv-nil"><h3>${say(t)}</h3>${s ? `<p>${say(s)}</p>` : ''}${b.acts.length ? `<div class="lv-acts">${b.acts.map((x) => A(x, ' b')).join('')}</div>` : ''}</div>`; },
     figs: (b) => `<div class="rp-figs lv-figs${b.L.length > 4 ? ' g' : ''}${b.L.some((x) => plain(x.v || '').length > 9) ? ' xl' : ''}">${b.L.map(figure).join('')}</div>`,
     note: (b) => (b.big ? `<p class="lv-say">${say(b.t)}</p>` : `<p class="rs-note ${b.c === 'bad' ? 'dn' : ''}">${say(b.t)}</p>`), none: () => '', says: (b) => `<ul class="rs-says">${b.L.map((t) => `<li>${say(t)}</li>`).join('')}</ul>`, steps: (b) => `<div class="rs-steps">${b.L.map((x) => `<div><span>${say(x.l)}</span><b>${money(x.v)}</b></div>`).join('')}</div>`,
     more: (b) => `<details class="rs-d"${b.open ? ' open' : ''}><summary class="ns-l">${b.ic || ''}<span>${say(b.t)}</span></summary><div>${b.L.map(block).join('')}</div></details>`,
@@ -54,11 +55,11 @@
     rows: (b) => `<div class="lv-rows${b.bars ? ' bars' : ''}">${b.L.map((x) => line(x)).join('')}</div>${next(b)}`,
     table, svg: (b) => (b.html ? `<div class="rs-raw">${b.html}</div>` : ''), img: (b) => `<img class="lv-img" src="${esc(b.src)}" alt="${esc(b.alt)}" loading="lazy">`
   };
-  const block = (b) => (b.h && b.k !== 'card' ? h3(b, '', ' in') : '') + (D[b.k] ? D[b.k](b) : '');
+  const block = (b) => (b.h && b.k !== 'card' ? h3({ h: b.h }, '', ' in') : '') + (D[b.k] ? D[b.k](b) : '');
   /* a figure that does not exist yet says so, a dot says nothing */
-  const figure = (x) => { const nil = /^[·.…\-–—\s]*$/.test(x.v || ''), s = `<span>${say(x.l)}</span><p>${nil ? `<b class="nil">${w('nil')}</b>` : `<b data-roll="${esc(plain(x.v))}"></b><i>${esc(x.u)}</i>`}</p><small class="${x.c === 'bad' ? 'dn' : x.c === 'good' ? 'up' : ''}">${say(x.d) || '&nbsp;'}</small>`; const lg = plain(x.v).length > 7 ? ' class="lg"' : ''; return x.i ? `<button type="button"${lg} data-i="${x.i}">${s}</button>` : `<div${lg}>${s}</div>`; };
+  const figure = (x) => { const nil = /^[·.…\-–—\s]*$/.test(x.v || ''), s = `<span>${say(x.l)}</span><p>${nil ? `<b class="nil">${w('nil')}</b>` : `<b data-roll="${esc(plain(x.v))}"></b><i>${say(x.u || '')}</i>`}</p><small class="${x.c === 'bad' ? 'dn' : x.c === 'good' ? 'up' : ''}">${say(x.d) || '&nbsp;'}</small>`; const lg = plain(x.v).length > 7 ? ' class="lg"' : ''; return x.i ? `<button type="button"${lg} data-i="${x.i}">${s}</button>` : `<div${lg}>${s}</div>`; };
   function line(x) {
-    const P = `${lead(x, true)}<span class="lv-w${x.t.length > 64 ? ' long' : ''}"><b>${say(x.t)}</b>${x.s.length || x.b.length ? `<small>${x.s.map((s) => (typeof s === 'string' ? say(s) : `<u class="${s.c === 'bad' ? 'dn' : s.c}">${say(s.t)}</u>`)).join(SP)}</small>` : ''}</span>${x.b.length ? `<span class="lv-bs">${x.b.map(Bd).join('')}</span>` : ''}${x.p != null ? `<i class="lv-bar ${x.pc || ''}"><i style="--p:${Math.max(0, Math.min(1, x.p))}"></i></i>` : ''}${x.n.length ? `<span class="lv-n"><b>${money(x.n[0])}</b>${x.n.slice(1).map((n) => `<small>${money(n)}</small>`).join('')}</span>` : ''}`;
+    const P = `${lead(x, true)}<span class="lv-w${x.t.length > 64 ? ' long' : ''}"><b>${say(x.t)}</b>${x.s.length || x.b.length ? `<small>${line1(x.s.map((s) => (typeof s === 'string' ? say(s) : `<u class="${s.c === 'bad' ? 'dn' : s.c}">${say(s.t)}</u>`)))}</small>` : ''}</span>${x.b.length ? `<span class="lv-bs">${x.b.map(Bd).join('')}</span>` : ''}${x.p != null ? `<i class="lv-bar ${x.pc || ''}"><i style="--p:${Math.max(0, Math.min(1, x.p))}"></i></i>` : ''}${x.n.length ? `<span class="lv-n"><b>${money(x.n[0])}</b>${x.n.slice(1).map((n) => `<small>${money(n)}</small>`).join('')}</span>` : ''}`;
     const tail = x.f.length || x.acts.length ? `<span class="lv-do" data-stop>${x.f.map(F).join('')}${AL(x.acts)}</span>` : '';
     return `<div class="lv-row${!x.acts.length && x.f.length === 1 && x.f[0].k === 'check' || !x.f.length && x.acts.length === 1 && x.acts[0].sw !== undefined ? ' one' : ''}${x.dim ? ' dim' : ''}${x.on ? ' is' : ''}" data-key="${esc(x.t)}"${x.i ? ` data-i="${x.i}" role="button" tabindex="0"` : ''}${x.o !== undefined ? ` aria-expanded="${!!x.o}"` : ''}>${P}${tail}${x.o !== undefined ? `<span class="lv-tw">${ic('down')}</span>` : ''}</div>${x.o ? `<div class="lv-open" data-key="o:${esc(x.t)}">${x.o.map(block).join('')}</div>` : ''}`;
   }
@@ -85,10 +86,14 @@
   /* the title has the first word: what does not fit beside it goes under one button */
   const many = (M) => { const T0 = M.shown || M.title, room = .94 - T0.length / 46, need = M.acts.reduce((n, a) => n + (a.only ? 4 : a.t.length + 7), 0) / 105; return M.acts.length > 1 && (need > room || M.acts.length > 3) ? (T0.length > 21 || M.acts.length < 3 ? 1 : 2) : 0; };
   /* ── a page: its line of facts, its tools, its great figure, what it holds ── */
+  /* what a control of the page already says (the month between two arrows) is not said again under the title */
   function parts(M, P, api) {
+    const O = compose(M, P, api), rest = O.map((o) => (o && o[0] !== 'facts' ? o[3] : '')).join(''), F0 = M.facts.length > 1 ? M.facts.slice(1) : M.facts; O.find((o) => o && o[0] === 'facts')[3] = F0.map(say).filter((f) => f && !rest.includes(`>${f.replace(/<\/?bdi[^>]*>/g, '')}<`)).map(iso).join(SP); return O;
+  }
+  function compose(M, P, api) {
     const O = []; const cut = many(M), top = cut ? M.acts.slice(-cut) : M.acts, rest = cut ? M.acts.slice(0, -cut) : [];
     O.push(['top', 'div', 'op-top lv-top', `${rest.length ? `<button type="button" class="ns-l o" data-rest aria-haspopup="menu" aria-label="${w('more')}">${ic('more')}</button>` : ''}${top.map((a, i) => A({ ...a, k: a.k && !top.slice(i + 1).some((z) => z.k) || top.length === 1 && !a.only })).join('')}`]);
-    const shop = M.facts.slice(1); O.push(['facts', 'p', 'lv-facts', shop.length ? shop.map(say).join(SP) : say(M.facts[0] || '')]);
+    const said = ['facts', 'p', 'lv-facts', '']; O.push(said);
     if (M.two) O.push(['two', 'div', 'op-bar lv-tabs lv-two', `<div class="sk-mode op-per" data-lens-demo role="group">${M.two.map((x) => `<button type="button" data-lens-item class="${x.on ? 'on' : ''}" data-half="${esc(x.nav)}" aria-pressed="${x.on}">${esc(x.t)}</button>`).join('')}</div>`]);
     const bar = M.bar.filter((b) => D[b.k]), tabs = bar.filter((b) => b.tabs), tools = bar.filter((b) => !b.tabs); if (tabs.length) O.push(['tabs', 'div', 'op-bar lv-tabs', tabs.map((b) => D.track(b)).join('')]); if (tools.length && !P.bar) O.push(['bar', 'div', 'lv-tools lv-main', tools.map((b) => D[b.k](b)).join('')]);
     M.L.forEach((b) => { if (b.k === 'card' && b.t && b.t === M.title) { b.t = ''; b.a = ''; } });
@@ -127,15 +132,15 @@
     const box = $('.lv', cur.host); if (!box) return; const O = parts(M, P, api), sig = O.map((x) => x[0] + x[2] + x[3]); if (box._nav === M.nav && box._sig && box._lang === root.lang && sig.join('\n') === box._sig) return; box._sig = sig.join('\n'); box._lang = root.lang; box._nav = M.nav; const have = new Map([...box.children].map((e) => [e.dataset.b, e])), born = [];
     let prev = null; O.forEach(([k, tag, cls, html]) => { let e = have.get(k); if (e && e.localName !== tag) { e.remove(); e = null; } if (!e) { e = document.createElement(tag); e.dataset.b = k; e.className = cls; e.innerHTML = html; e._h = html; rolls(e); born.push(e); } else { have.delete(k); if (e.className !== cls) e.className = cls; if (e._h !== html) { const t = document.createElement(tag); t.innerHTML = html; for (const n of ['_h']) e[n] = html; morphIn(e, t); } } const at = prev ? prev.nextSibling : box.firstChild; if (at !== e) box.insertBefore(e, at); prev = e; });
     have.forEach((e) => e.remove()); if (P.after) P.after(box, M, api); box.dispatchEvent(new Event('kw:drawn', { bubbles: true }));
-    if (cur.on && born.length && g() && !calm.matches && !first0) { g().fromTo(born, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .75, stagger: .05, ease: 'expo.out', clearProps: 'transform,opacity' }); born.forEach(grow); }
+    if (cur.on && !cur.go && born.length && g() && !calm.matches && !first0) { g().fromTo(born, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .75, stagger: .05, ease: 'expo.out', clearProps: 'transform,opacity' }); born.forEach(grow); }
   }
   /* the block itself keeps its name and its class: only what it holds is corrected */
   function morphIn(e, t) { t.dataset.b = e.dataset.b; t.className = e.className; morph(e, t); }
   function grow(e) { if (calm.matches || !g()) return; const u = $$('[data-up]', e).slice(0, 120), q = $$('.lv-bar>i,[data-grow]', e).slice(0, 40); if (u.length) g().fromTo(u, { scaleY: 0 }, { scaleY: 1, duration: 1, stagger: { amount: .34 }, ease: 'elastic.out(1,.74)', clearProps: 'transform' }); if (q.length) g().fromTo(q, { scaleX: 0 }, { scaleX: 1, duration: .95, stagger: .02, ease: 'expo.out', clearProps: 'transform' }); }
   function enter(cur, P, from) {
     const box = $('.lv', cur.host); if (!g() || calm.matches || !box) return;
-    /* the other half of the same page: the lens slides across from the tab that was read */
-    if (from) { const B = $$('.lv-two button', box), set = (n) => B.forEach((b) => b.classList.toggle('on', b.dataset.half === n)); if (B.some((b) => b.dataset.half === from)) { set(from); requestAnimationFrame(() => requestAnimationFrame(() => set(cur.nav))); } }
+    /* the other half of the same page: its tabs came with it, and settle in their place from where they were */
+    if (from) { const w = $('.lv-two', box); if (w && w._y != null) { const y = w._y - (w.getBoundingClientRect().top - (g().getProperty(w, 'y') || 0)); w._y = null; g().fromTo(w, { y }, { y: 0, duration: .6, ease: 'expo.out', clearProps: 'transform' }); } }
     const near = [...box.children].filter((e) => !(from && e.matches('.lv-two'))).slice(0, 9); g().fromTo(near.flatMap((e) => (e.matches('.lv-hero') ? [...$$('.lv-one>*,.lv-side,.lv-hero>.lv-figs', e)] : [e])), { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: .85, stagger: .045, ease: 'expo.out', clearProps: 'transform,opacity' });
     $$('.lv-one [data-roll]', box).forEach((b) => Hm().roll(b, b.dataset.roll, { force: true })); setTimeout(() => { if (cur.on) near.forEach(grow); if (cur.on && P.enter) P.enter(box); }, 160);
   }
@@ -144,5 +149,5 @@
     /* what is under the hand is said in the title's own line */
     h.addEventListener('pointerover', (e) => { const c = e.target.closest('[data-tip]'), s = c && c.closest('[data-says]') || c && c.closest('section,.lv-side'), p = s && ($('.lv-tip', s) || $('.ns-h p', s)); if (mount.p && mount.p !== p) { mount.p.textContent = mount.p._t; mount.p = null; } if (!p) return; if (mount.p !== p) { p._t = p.textContent; mount.p = p; } p.textContent = c.dataset.tip; });
   }
-  window.KiwiSkyDrawing = { morph, SP, AL, mount, draw, enter, busy, kinds: (o) => Object.assign(D, o), D };
+  window.KiwiSkyDrawing = { morph, get CM() { return cm(); }, say, money, SP, AL, mount, draw, enter, busy, kinds: (o) => Object.assign(D, o), D };
 })();
