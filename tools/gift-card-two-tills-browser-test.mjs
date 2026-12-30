@@ -9,8 +9,9 @@
  * disait la même chose, alors que personne n'avait pu vérifier. */
 import assert from 'node:assert/strict';
 import { openShop, sleep } from './shop-world.mjs';
+import { scannerBurst } from './scanner-burst.mjs';
 
-const scan = async (d, code) => { for (const c of code) await d.page.keyboard.press(c, { delay: 1 }); await d.page.keyboard.press('Enter'); await sleep(900); };
+const scan = async (d, code) => { await scannerBurst(d.page, code); await sleep(900); };
 const opened = async (d, float) => { await d.hit('^Ouvrir la caisse$'); await d.keys(String(float)); await d.hit('.', { sel: '[data-w=commit]' }); await d.until(() => !document.querySelector('k-cash-count')); await sleep(700); };
 const toCard = async (d, id) => {
   await d.hit('.', { sel: `[data-bq-item=${id}]` }); await sleep(400); if (await d.see('#bq-sheet-add')) await d.hit('.', { sel: '#bq-sheet-add' }); await sleep(400);

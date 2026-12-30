@@ -14,10 +14,11 @@
  *   · un mot de la caisse (« enregistré », « refusé ») se posait sur les boutons de la fenêtre ouverte. */
 import assert from 'node:assert/strict';
 import { openShop, sleep } from './shop-world.mjs';
+import { scannerBurst } from './scanner-burst.mjs';
 
 const flat = (t) => String(t || '').replace(/[\s\u00a0\u202f]+/g, ' ').trim();
 /* la douchette : le code très vite, puis Entrée */
-const scan = async (d, code) => { for (const c of code) await d.page.keyboard.press(c, { delay: 1 }); await d.page.keyboard.press('Enter'); await sleep(900); };
+const scan = async (d, code) => { await scannerBurst(d.page, code); await sleep(900); };
 const opened = async (d) => { await d.hit('^Ouvrir la caisse$'); await d.keys('300'); await d.hit('.', { sel: '[data-w=commit]' }); await d.until(() => !document.querySelector('k-cash-count')); await sleep(700); };
 const total = (d) => d.page.evaluate(() => ((document.querySelector('#bq-validate, #mz-validate') || {}).innerText || '').replace(/[\s\u00a0\u202f]+/g, ' ').trim());
 const said = async (d) => flat(await d.text('#toast-stack'));

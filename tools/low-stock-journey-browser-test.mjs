@@ -9,6 +9,7 @@
  * ici, les vrais gestes : le patron au bureau, la vendeuse à la caisse, un téléphone jamais ouvert. */
 import assert from 'node:assert/strict';
 import { openShop, sleep } from './shop-world.mjs';
+import { scannerBurst } from './scanner-burst.mjs';
 
 const flat = (t) => String(t || '').replace(/[\s\u00a0\u202f]+/g, ' ').trim();
 const quiet = (d) => d.errors.filter((e) => !/WebSocket/.test(e));
@@ -37,7 +38,7 @@ try {
   /* Sans socket ici : le bureau relit le catalogue comme au retour sur la page, puis la cloche fait sa lecture, celle qu'elle refait chaque minute. */
   const arrives = async (pid, n) => { assert.ok(await desk.until(([p, want]) => { if (!window.__relit || Date.now() - window.__relit > 1500) { window.__relit = Date.now(); window.KiwiCloudDoc.pullAll(); } return window.KiwiBoutiqueCatalog.productStock(p) === want; }, [pid, n], 45000), 'la vente arrive au bureau'); await desk.page.evaluate(() => window.KiwiNotifFeed.tick()); };
   const sell = async (...ids) => {
-    for (const id of ids) { for (const c of code(id)) await till.page.keyboard.press(c, { delay: 1 }); await till.page.keyboard.press('Enter'); await sleep(500); }
+    for (const id of ids) { await scannerBurst(till.page, code(id)); await sleep(500); }
     await till.hit('^Encaisser'); await till.hit('.', { sel: '[data-bq-m=especes]' }); await sleep(700); await till.hit('.', { sel: '#bq-cash-ok' }); await sleep(900);
   };
 
