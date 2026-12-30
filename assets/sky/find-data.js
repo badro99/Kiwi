@@ -74,8 +74,12 @@ window.KiwiSkyFindData = (function () {
     for (const [k, x] of who) { L.push(make('who', k, k, { w: 6, n: x.n, v: x.v, role: '' })); if (++n % 400 === 0) yield; }
     for (const m of tryIt(() => window.KiwiTeam.roster(), [])) { if (m && m.name && !who.has(m.name)) L.push(make('who', m.name, String(m.name).trim(), { s: String(m.role || ''), n: 0, v: 0 })); if (++n % 400 === 0) yield; }
     for (const [k, x] of chan) L.push(make('chan', k, names[k], { w: 7, n: x.n, v: x.v })); for (const [k, x] of pay) { const e = make('pay', k, wayName[k][root.lang] || wayName[k].fr, { w: 3, n: x.n, v: x.v, x: Object.values(wayName[k]).join(' ') }); S.payments.set(k, e); L.push(e); }
-    for (const [k, x] of cust) { L.push(make('client', k, k, { n: x.n, v: x.v })); if (++n % 400 === 0) yield; }
-    for (const c of tryIt(() => window.KiwiClients.list(), [])) { const t = c && (String(c.name || '').trim() || c.phone); if (t) L.push(make('client', 'c' + c.id, t, { s: [c.phone, c.city].filter(Boolean).join(', '), x: [c.email, String(c.phone || '').replace(/\D/g, '')].join(' '), rec: c })); if (++n % 400 === 0) yield; }
+    /* the same customers as the Clients page, the sample shop's too (assets/clients-directory.js) */
+    let book = null; tryIt(() => document.dispatchEvent(new CustomEvent('kiwi-clients-ask', { detail: { take: (r) => { book = r || []; } } }))); /* that page is not there yet: the book itself */ if (!book) book = tryIt(() => window.KiwiClients.list(), []);
+    /* somebody who has tickets and a card is one person, not two; two people with one name keep their own cards */
+    const same = new Map(); for (const c of book) { const t = String((c && c.name) || '').trim(); same.set(t, (same.get(t) || 0) + 1); }
+    const met = new Set(); for (const c of book) { const t = c && (String(c.name || '').trim() || c.phone), k = t && same.get(t) === 1 && cust.get(t); if (k) met.add(t); if (t) L.push(make('client', k ? t : 'c' + c.id, t, { ...(k ? { n: k.n, v: k.v } : {}), s: [c.phone, c.city].filter(Boolean).join(', '), x: [c.email, String(c.phone || '').replace(/\D/g, '')].join(' '), rec: c })); if (++n % 400 === 0) yield; }
+    for (const [k, x] of cust) { if (!met.has(k)) L.push(make('client', k, k, { n: x.n, v: x.v })); if (++n % 400 === 0) yield; }
     for (const r of tryIt(() => window.KiwiRestaurantStock.rows(), [])) { if (r && r.name) L.push(make('stock', String(r.id || r.name), String(r.name), { rec: r })); if (++n % 400 === 0) yield; }
   }
   function open() { S = { list: [], sales: [], ids: new Set(), payments: new Map(), rows: [], rank: [], names: {}, all: 0, day: R().today() }; gen = read(); return S; }

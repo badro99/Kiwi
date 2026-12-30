@@ -435,6 +435,7 @@
       if (!view) return; if (!g() || calm.matches) return; g().fromTo([$('.op-top', host), ...$('.op-bar', host).children, ...el.figs.children, $('.op-rb', host)], { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: .8, stagger: .05, ease: 'expo.out', clearProps: 'transform,opacity' }); g().fromTo([...el.list.children].slice(0, 14).flatMap((n) => [...n.children]), { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .8, stagger: .022, delay: .16, ease: 'expo.out', clearProps: 'transform,opacity' }); if (wide() && shown) { g().fromTo($('.op-slot', host), { scaleX: .2, opacity: 0 }, { scaleX: 1, opacity: 1, duration: .6, delay: .1, ease: 'expo.out', clearProps: 'transform,opacity' }); print(.42); } },
     /* Home sends the receipt key. Only older callers need a time and amount. */
     ask(x) {
+      /* one kind of line, on the period that is chosen: what was given back, asked by the home page */ if (typeof x === 'string') { /* none of that kind in these books: everything is shown, never an empty page */ F = { kind: M && !model.kinds[x] ? 'all' : x, pay: '', q: '' }; el.find.value = ''; if (M) { cancelChoice(); chips(); sift(); } return; }
       cancelChoice(); if (!on || !M) return; const id = x.id != null && x.id !== '' ? String(x.id) : '';
       if (!id && (x.q || x.pay)) { F = { kind: 'all', pay: x.pay && M.methods.some((m) => m.id === x.pay) ? x.pay : '', q: x.q || '' }; el.find.value = F.q; chips(); sift(); return; }
       let o;

@@ -84,6 +84,8 @@
 
   /* ── what each one is made of ── */
   const whole = () => { if (kept && kept.of === here()) return kept.c; weigh(); return null; };
+  /* what was given back over the period: how many, how much, and the last one */
+  const backs = () => { const [a, z] = bounds(); let F = []; try { F = (window.KiwiRefunds.list(Bk().venue()) || []).filter((r) => +r.ts >= a && +r.ts < z); } catch (_) { /* no record on this device */ } return { n: F.length, v: F.reduce((n, r) => n + Math.abs(+r.amount || 0), 0), last: F.reduce((m, r) => (!m || +r.ts > +m.ts ? r : m), null) }; };
   const bounds = () => { const [a, z] = window.KiwiDateRange.bounds(range()); return [a, Math.min(z, Date.now() + 1)]; }, order = (h) => (h + 19) % 24;
   const named = (id) => { const x = window.KiwiHomeChannels.names().find((c) => c.id === id); if (x) return x.label; try { return window.KiwiCharges.channelLabel(id) || id; } catch (_) { return id; } };
   function ways(c, f) { const M = new Map(); (c.steps.byChannel || []).forEach((x) => { const n = named(x.channel), m = M.get(n) || { n, k: 0, v: 0 }; m.k += x.n; m.v += x.salesTTC; M.set(n, m); }); return [...M.values()].filter((m) => m.k > 0).sort((a, b) => f(b) - f(a)); }
@@ -97,8 +99,8 @@
       return { say: f.net < 0 ? w('per0', { v: mad(-f.net) }) : w('per100', { p: num(Math.round(f.net / Math.max(1, f.sold) * 100)) }), sub, rows: R, go: f.part || f.bare ? ['expenses', w('toExp')] : ['marge', w('toMarge')], fall: true };
     },
     orders() {
-      const c = whole(); if (!c) return null; const H = c.hours.slice().sort((a, b) => b.n - a.n)[0], [a, z] = bounds(); let F = []; try { F = (window.KiwiRefunds.list(Bk().venue()) || []).filter((r) => +r.ts >= a && +r.ts < z); } catch (_) {} const back = F.reduce((n, r) => n + Math.abs(+r.amount || 0), 0), all = ways(c, (m) => m.k), n = all.reduce((q, m) => q + m.k, 0);
-      return { say: H ? one(range()) ? w('peak', { h: H.key, n: num(H.n) }) : w('peakN', { h: H.key }) : '', sub: F.length ? w(F.length > 1 ? 'ref' : 'ref1', { n: num(F.length), v: mad(back) }) : tile('tauxRetour') ? '' : w('ref0'), rows: plain(all.map((m) => ({ n: m.n, s: num(Math.round(m.k / n * 100)) + (lang() === 'fr' ? '\u00a0%' : '%'), v: num(m.k), q: m.k }))), go: ['transactions', w('toOrders')] };
+      const c = whole(); if (!c) return null; const H = c.hours.slice().sort((a, b) => b.n - a.n)[0], B = backs(), all = ways(c, (m) => m.k), n = all.reduce((q, m) => q + m.k, 0);
+      return { say: H ? one(range()) ? w('peak', { h: H.key, n: num(H.n) }) : w('peakN', { h: H.key }) : '', sub: B.n ? w(B.n > 1 ? 'ref' : 'ref1', { n: num(B.n), v: mad(B.v) }) : tile('tauxRetour') ? '' : w('ref0'), rows: plain(all.map((m) => ({ n: m.n, s: num(Math.round(m.k / n * 100)) + (lang() === 'fr' ? '\u00a0%' : '%'), v: num(m.k), q: m.k }))), go: ['transactions', w('toOrders')] };
     },
     avg() {
       const c = whole(); if (!c) return null; const T = Bk().tickets(...bounds()), top = T.reduce((m, r) => (!m || r.amount > m.amount ? r : m), null), it = T.filter((r) => Array.isArray(r.lines) && r.lines.length), k = it.reduce((n, r) => n + r.lines.reduce((q, l) => q + (+l.qty || 1), 0), 0);
@@ -174,5 +176,5 @@
   document.addEventListener('pointerover', (e) => { const b = e.target.closest && e.target.closest('.ns-f[data-fig]'); if (!b) return; weigh(); if (kind(b.dataset.fig) === 'margin' && Bk().peek('products') === undefined) Bk().ask('products').then(refresh); }, { passive: true });
   /* what the sheet cannot see change by itself: the two figures it does not hold */
   const mark = () => [role(), kept && kept.of === here() ? kept.t : '', ((Bk().peek('kitchen') || {}).totals || { cur: {} }).cur.avg || ''].join();
-  addEventListener('kiwi:sheet', (e) => { sheet = e.detail; sheet.take({ tiles, settle, press, mark, opens: (k) => k === 'ratio' || !!kind(k) }); });
+  addEventListener('kiwi:sheet', (e) => { sheet = e.detail; sheet.take({ tiles, settle, press, mark, backs, opens: (k) => k === 'ratio' || !!kind(k) }); });
 })();

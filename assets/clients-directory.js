@@ -122,7 +122,7 @@
     return false;
   }
   // Returns { rows:[…], real:bool }. Rows carry a uniform shape for the table.
-  function load() {
+  function load(light) {
     var KCl = window.KiwiClients;
     /* A real tenant with no book is an empty address book, not permission to
        fall through to Salma/Nawal and their phone numbers. */
@@ -130,7 +130,7 @@
       return { rows: [], real: true };
     }
     if (KCl && KCl.hasBook && KCl.hasBook() && (KCl.count() > 0 || isRealTenant())) {
-      var rows = KCl.list().map(function (c) {
+      var rows = KCl.list().map(light ? function (c) { var d = daysSince(c.lastSeen); return { id: c.id, name: c.name, phone: c.phone, email: c.email, city: c.city, visits: c.visits, spend: c.spend, last: d === Infinity ? null : d }; } : function (c) {
         return { id: c.id, name: c.name, phone: c.phone, email: c.email, city: c.city, address: c.address,
           birthday: c.birthday, gender: c.gender, notes: c.notes, hospitality: c.hospitality || {}, visits: c.visits, spend: c.spend,
           points: c.points, stamps: c.stamps || 0, lastSeen: c.lastSeen || 0, consent: c.consent, consentEmail: c.consentEmail, seg: KCl.segment(c),
@@ -148,6 +148,11 @@
       });
       return Object.assign({ id: 'demo' + i, address: '', notes: '', history:history }, c); }), real: false };
   }
+
+  /* La page d'accueil (assets/sky/regulars.js) et la recherche lisent le même carnet, en plus court, et savent quand il change. */
+  document.addEventListener('kiwi-clients-ask', function (e) { e.detail.take(load(true).rows); });
+  var changed = function () { document.dispatchEvent(new CustomEvent('kiwi:clients-changed')); };
+  if (window.KiwiClients && KiwiClients.subscribe) KiwiClients.subscribe(changed); changed();
 
   var CSS = [
     '.cd{display:block;min-width:0;}',
