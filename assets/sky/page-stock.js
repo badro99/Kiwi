@@ -127,6 +127,9 @@
     tune(M) {
       if (!kitchen(M)) return; adopt(); const t = place(M), B = M.bar.find((b) => b.tabs); if (!B) return; const badge = (B.L.find((x) => x.b) || {}).b || '';
       B.L = ['overview', 'orders', 'suppliers', 'waste', 'counts', 'forecast'].map((k) => ({ t: w(k), on: k === t, n: '', b: k === 'forecast' ? badge : '', at: `data-sk="tab" data-k="${k}"` }));
+      /* no supplier yet: no zero to read, only how to begin */
+      M.facts = M.facts.filter((f) => !/^0\s|:\s*0$/.test(String(f).replace(/[\u2066-\u2069]/g, '')));
+      if (t === 'suppliers' && M.L.length && M.L[0].k === 'empty' && (!M.hero || M.hero.L.every((x) => !/[1-9]/.test(x.v)))) { M.hero = null; M.L = M.L.slice(0, 1); }
       const sub = $$('[data-action="stock-subview"]', M.el).map((b) => L.api.T(b)); if (sub.length) M.bar = M.bar.filter((b) => b.tabs || b.k !== 'track' || !b.L.length || b.L[0].t !== sub[0]);
       /* nothing noted yet, and nothing was being looked for: what it is for, and the one thing to do */
       if ((t === 'waste' || t === 'counts') && M.L.length === 1 && M.L[0].k === 'empty' && !M.bar.some((b) => b.k === 'find' && b.v)) { const S1 = $$('[data-action="stock-waste-range"],[data-action="stock-count-range"]', M.el).map((b) => L.api.T(b)), F = M.bar.filter((b) => b.k === 'track' && !b.tabs && !S1.includes(b.L[0].t)); if (F.every((b) => b.L[0].on)) { M.nil = t; M.bar = M.bar.filter((b) => b.tabs || b.k === 'track' && S1.includes(b.L[0].t)); } }
