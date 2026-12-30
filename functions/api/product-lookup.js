@@ -45,6 +45,7 @@ export function productName(p) {
 }
 
 /* Le rayon probable, en un mot-clé que l'écran traduit (assets/market-stock.js). */
+/** @type {[string, RegExp][]} */
 const AISLES = [
   ['frozen', /frozen|surgel/], ['baby', /baby|infant|diaper|bebe/], ['drinks', /beverages|waters|sodas|juices|drinks|boissons/],
   ['dairy', /dairies|milk|yogurt|cheese|butter|fromage|lait/], ['breakfast', /coffee|teas|breakfast|cereals-and-their|spreads|honey|jams|chocolate-powder/],
@@ -58,6 +59,7 @@ export function aisleOf(host, tags) {
   return hit ? hit[0] : host.includes('products') ? 'cleaning' : '';
 }
 
+/** @returns {Promise<{ sure: boolean, name?: string, aisle?: string }>} */
 async function ask(host, code) {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), WAIT_MS);
   try {

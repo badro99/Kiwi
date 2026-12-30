@@ -1,11 +1,12 @@
 /* Supermarché · l'inventaire du tableau de bord.
  *
  * Les gestes d'un petit supermarché, en tête de page : Réception, Comptage,
- * Nouvel article. Chaque ligne porte son − N + et ne parle ni de couleur ni de
- * taille. L'écran de scan est celui de la caisse (assets/market-stock.js).
+ * Nouvel article. Une ligne montre son stock et ne parle ni de couleur ni de
+ * taille ; le stock se change dans la fiche de l'article, jamais d'un appui sur
+ * la liste (propriétaire, 30 décembre 2026), pour que chaque mouvement soit voulu. L'écran de scan est celui de la caisse (assets/market-stock.js).
  * Chargé par pages-pro-boutique.js pour le métier « epicerie » seulement. */
-import { openStockScan, pendingStock, stepHtml, wireSteps, flushSteps, heldOf } from './market-stock.js?v=2';
-import { groceryPhoto, perWord } from './market-form.js?v=28';
+import { openStockScan, pendingStock, heldOf } from './market-stock.js?v=13';
+import { groceryPhoto, perWord } from './market-form.js?v=35';
 import { camSupported, camScanner } from './retail-cam-scan.js?v=2';
 
 const W = {
@@ -22,7 +23,7 @@ const SCAN = '<svg width="18" height="18" viewBox="0 -960 960 960" fill="current
 const COUNT = '<svg width="18" height="18" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M222-200 80-342l56-56 85 85 170-170 56 57-225 226Zm0-320L80-662l56-56 85 85 170-170 56 57-225 226Zm298 240v-80h360v80H520Zm0-320v-80h360v80H520Z"/></svg>';
 
 export function open(o) {
-  css(); flushSteps();
+  css();
   const toast = (m) => window.Kiwi && window.Kiwi.toast && window.Kiwi.toast(m);
   openStockScan({ ...o, photo: groceryPhoto, mayCreate: true, mayCount: true,
     money: (n) => o.price(n) + ' ' + o.cur,
@@ -44,10 +45,10 @@ export function empty(lang) {
 }
 export const coded = (lang, cat) => w(lang).coded(cat.listProducts({}).filter((p) => cat.getProduct(p.id).variants.some((v) => (v.barcodes || []).length)).length);
 export function head(lang) { const t = w(lang); css(); return `<div class="bqx-lhead mkd-r" aria-hidden="true"><span></span><span>${esc(t.item)}</span><span class="r">${esc(t.price)}</span><span class="r">${esc(t.stock)}</span></div>`; }
-/* Le stock d'un article : − N +, ou le chiffre quand il a plusieurs déclinaisons. */
-export function stock(p, data, lang, off) {
-  const one = data.variants.length === 1 ? data.variants[0] : null, u = p.soldBy === 'kg' ? 'kg' : p.soldBy === 'l' ? 'L' : '';
-  return `<span class="mkd-s">${one && !off && !p.archived ? stepHtml(one, p.name, lang) : `<b>${data.variants.reduce((s, v) => s + heldOf(v), 0)}</b>`}<small>${u}</small></span>`;
+/* Le stock d'un article, à lire. */
+export function stock(p, data) {
+  const u = p.soldBy === 'kg' ? 'kg' : p.soldBy === 'l' ? 'L' : '';
+  return `<span class="mkd-s"><b>${data.variants.reduce((s, v) => s + heldOf(v), 0)}</b><small>${u}</small></span>`;
 }
 export function note(p, data, low, lang) {
   const n = data.variants.reduce((s, v) => s + heldOf(v), 0), t = w(lang);
@@ -58,16 +59,14 @@ export function row(p, data, low, lang, x) {
   const t = w(lang);
   return `<div ${x.attrs} style="${x.style}"><span class="bqx-rlead">${x.lead}</span>
       <span class="bqx-rname"><b>${esc(p.name)}</b><small><span class="bqx-dot"></span>${esc(p.archived ? t.arch : data.category ? data.category.name : t.none)}${note(p, data, low, lang)}</small></span>
-      <span class="bqx-rnum bqx-rprice">${x.price}${perWord(p)}</span>${stock(p, data, lang, x.off)}</div>`;
+      <span class="bqx-rnum bqx-rprice">${x.price}${perWord(p)}</span>${stock(p, data)}</div>`;
 }
-export function wire(grid, cat) { css(); wireSteps(grid, { cat }); }
 
 function css() {
   if (document.getElementById('mkd-css')) return;
   const s = document.createElement('style'); s.id = 'mkd-css';
-  s.textContent = `.bqx-lhead.mkd-r,.bqx-row.mkd-r{grid-template-columns:40px minmax(0,1fr) 130px 196px}.bqx-lhead.mkd-r>:nth-child(3){display:block}
+  s.textContent = `.bqx-lhead.mkd-r,.bqx-row.mkd-r{grid-template-columns:40px minmax(0,1fr) 130px 120px}.bqx-lhead.mkd-r>:nth-child(3){display:block}
   .mkd-s{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;justify-self:end;font-variant-numeric:tabular-nums}.mkd-s small{width:18px;font-size:12.5px;color:var(--n-500,#77807b)}.mkd-s>b{font-weight:600}
-  .bqx-inv .mks-step{padding:2px}.bqx-inv .mks-step button{width:40px;height:38px}.bqx-inv .mks-step input{height:38px;width:50px;font-size:16px}
   .mkd-out{color:var(--danger,#B4452E);font-weight:600}.mkd-low{color:var(--warn-ink,#8A5A0B);font-weight:600}html[data-theme="dark"] .mkd-out{color:#F08F78}html[data-theme="dark"] .mkd-low{color:#E6B84D}
   .mkd-n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:color-mix(in srgb,currentColor 16%,transparent);font-size:12px;font-variant-numeric:tabular-nums}
   @media (max-width:640px){.bqx-row.mkd-r{grid-template-columns:40px minmax(0,1fr) auto}.bqx-row.mkd-r .bqx-rname{grid-row:1}.bqx-row.mkd-r .bqx-rlead{grid-row:1/3}.bqx-row.mkd-r .mkd-s{grid-column:2/-1;grid-row:2}}

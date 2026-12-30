@@ -1,13 +1,13 @@
-import { isMarket } from './market.js?v=2'; import { marketInventory } from './market-inv.js?v=27'; import { soldByHtml, soldByOf, noReturnOf, wireSoldBy, marketWords } from '../market-form.js?v=28';
-import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, bqMoney, switchView, rebuildCatalog, pruneTicket, STAFF, promoFor, variantStock, bqKitSkin, pvReal } from '../pos-boutique.js?v=654';
-import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, artOf, variantColor, colorDot, variantSource, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=543';
-import { openStockMoves } from './stock-move.js?v=216';
-import * as SZ from '../boutique-sizes.js?v=74';
-import { openLabelPicker } from './label-picker.js?v=51';
+import { isMarket } from './market.js?v=14'; import { marketInventory } from './market-inv.js?v=39'; import { soldByHtml, soldByOf, noReturnOf, wireSoldBy, marketWords } from '../market-form.js?v=35';
+import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, bqMoney, switchView, rebuildCatalog, pruneTicket, STAFF, promoFor, variantStock, bqKitSkin, pvReal } from '../pos-boutique.js?v=666';
+import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, artOf, variantColor, colorDot, variantSource, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=555';
+import { openStockMoves } from './stock-move.js?v=228';
+import * as SZ from '../boutique-sizes.js?v=80';
+import { openLabelPicker } from './label-picker.js?v=57';
 import { tillInventoryAllowed, tillInventoryRefusal } from '../till-inventory-access.js?v=22'; import { shown, stockList } from '../retail-pages.js?v=1';
-import { invSearch, invUnseenCount, invMarkSeen, invCountAsks, invPaint, lowAt } from './inv-tools.js?v=72';
+import { invSearch, invUnseenCount, invMarkSeen, invCountAsks, invPaint, lowAt } from './inv-tools.js?v=84';
 import { sisterStock } from './sister-stock.js?v=2'; import { fieldErr } from '../field-error.js?v=2'; import { invProducts, recountPill, gapLabel } from './oversell.js?v=5';
-import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normScan, openScannerTest } from './checkout.js?v=543';
+import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normScan, openScannerTest } from './checkout.js?v=555';
 
 
   /* ═══════════════════════ PROMOTIONS ═══════════════════════
@@ -752,7 +752,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
     const ib = $('#bqi-intake', panel); if (ib) ib.onclick = () => openIntake();
     const nb = $('#bqi-new', panel); if (nb) nb.onclick = () => openNewProduct();
     const mv = $('#bqi-moves', panel); if (mv) mv.onclick = () => openStockMoves(moveKit());   // consulter (inv-moves.js) ou faire (stock-move.js)
-    if (!mk) import('./avance-restock.js?v=302').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   // avances expirées : scanner, remettre en stock, avoir (avance-restock.js)
+    if (!mk) import('./avance-restock.js?v=314').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   // avances expirées : scanner, remettre en stock, avoir (avance-restock.js)
     if (mk) mkInv.wire(panel);
     const pills = $('#bqi-pills', panel);
     if (pills) pills.addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { state.invFilter = b.dataset.f; renderInventaire(); } });
@@ -832,7 +832,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
       ${movements.length ? `<div class="bqi-movements" style="padding:12px 20px;">
         <b>Mouvements de stock</b>
         ${movements.map(m => `<div class="bqi-movement" style="display:grid;grid-template-columns:minmax(0,1fr) 132px 40px;gap:10px;padding:6px 0;border-bottom:1px solid var(--n-100);">
-          <span>${esc(m.typeLabel)}${m.variant ? ' · ' + esc(m.variant) : ''}</span><span>${esc(new Date(m.at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }))}${m.ref ? ` · <span>${/^\d+$/.test(m.ref) ? 'Ticket ' : ''}${esc(m.ref)}</span>` : ''}</span><strong style="text-align:end"><bdi dir="ltr">${m.qty > 0 ? '+' : '−'}${Math.abs(m.qty)}</bdi></strong>
+          <span>${esc(m.typeLabel)}${m.variant && !(isMarket() && /^TU\b/.test(m.variant)) ? ' · ' + esc(m.variant) : ''}</span><span>${esc(new Date(m.at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }))}${m.ref ? ` · <span>${/^\d+$/.test(m.ref) ? 'Ticket ' : ''}${esc(m.ref)}</span>` : ''}</span><strong style="text-align:end"><bdi dir="ltr">${m.qty > 0 ? '+' : '−'}${Math.abs(m.qty)}</bdi></strong>
         </div>`).join('')}
       </div>` : ''}
       <div class="bqi-modfoot">

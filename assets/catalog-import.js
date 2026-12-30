@@ -328,8 +328,8 @@
         if (isFinite(p)) g.priceMAD = p;
         else issues.push({ line, level: 'warn', code: 'prix', msg: tx('prix illisible (« ' + rawPrice + ' ») · ignoré', 'unreadable price ("' + rawPrice + '") · ignored', 'سعر غير مقروء ("' + rawPrice + '") · تم تجاهله') });
       }
-      if (g.soldBy == null && idx.vendu_par != null) g.soldBy = soldByOf(cell(row, idx.vendu_par));
-      if (g.noReturn == null && idx.repris != null) g.noReturn = noReturnOf(cell(row, idx.repris));
+      if (market() && g.soldBy == null && idx.vendu_par != null) g.soldBy = soldByOf(cell(row, idx.vendu_par));
+      if (market() && g.noReturn == null && idx.repris != null) g.noReturn = noReturnOf(cell(row, idx.repris));
       const rawCost = cell(row, idx.cout);
       if (rawCost && !isFinite(g.cost)) {
         const c = num(rawCost);

@@ -1,15 +1,15 @@
-import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=543';
-import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=460';
-import { printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=543';
-import { intake, invUnseen, openGros, renderInventaire } from './pos-boutique/inventory.js?v=543';
-import { ticketOwner } from './pos-boutique/ticket-owner.js?v=10'; import { rewardFits, dropEmptyReward } from './retail-reward.js?v=4'; import { sayGone } from './retail-open-tickets.js?v=9'; import { isOddPid, oddInject, mountOddBox } from './pos-boutique/odd-box.js?v=36'; import { isWeighed, basePid, weighedPromo, wireLine, unwireLine, moveKilos } from './pos-boutique/by-weight.js?v=2'; import { isMarket, noDelivery, walkIn, saySize } from './pos-boutique/market.js?v=2';
-import { tillNow, tillDate } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3'; import { undoCancelledReturns } from './pos-boutique/avoir-undo.js?v=29';
+import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=555';
+import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=472';
+import { printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=555';
+import { intake, invUnseen, openGros, renderInventaire } from './pos-boutique/inventory.js?v=555';
+import { ticketOwner } from './pos-boutique/ticket-owner.js?v=10'; import { rewardFits, dropEmptyReward } from './retail-reward.js?v=4'; import { sayGone } from './retail-open-tickets.js?v=9'; import { isOddPid, oddInject, mountOddBox } from './pos-boutique/odd-box.js?v=42'; import { isWeighed, basePid, weighedPromo, wireLine, unwireLine, moveKilos } from './pos-boutique/by-weight.js?v=8'; import { isMarket, noDelivery, walkIn, saySize } from './pos-boutique/market.js?v=14';
+import { tillNow, tillDate } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3'; import { undoCancelledReturns } from './pos-boutique/avoir-undo.js?v=35';
 import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=35';
 import { readDayRows } from './pos-boutique/old-sales.js?v=2'; import { mzCashMoveFor, mzMoveTotals, mzReportMoves } from './pos-maison/cash-moves.js?v=14'; import { mzSaleDiscount } from './pos-maison/sale-discount.js?v=3';
 import { prepareNumber, releaseNumber } from './pos-boutique/ticket-number.js?v=9'; import { tillPriceList as tpl } from './pos-boutique/price-list.js?v=7';
 import { bqKitRail, bqKitRailPaint, bqKitOpenSheet, bqKitCloseSheet } from './pos-boutique/kit-2027.js?v=43'; import { mountSellerDay } from './pos-boutique/seller-day.js?v=3'; import { cardCheckHtml, cardCheckWire, cardCheckValue } from './pos-boutique/card-check.js?v=2'; import { mountSellerPick, sellerPickOn } from './pos-boutique/seller-pick.js?v=2'; import { giftTicket } from './pos-boutique/gift-ticket.js?v=6'; import { payOffered, OFFERED_PART } from './pos-boutique/offered.js?v=2';
 import { zFresh, zElsewhere, zFloorFrom, zWholeDay, zCounted, zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zDrawerCash, zDrawerMoves, zDrawerRows, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals, zHoldsStock } from './pos-boutique/z-split.js?v=12'; import { bqLivraisons } from './pos-boutique/livraisons.js?v=31'; import { webOrdersWatch } from './pos-boutique/web-orders.js?v=4'; import { relancesView } from './pos-boutique/relances.js?v=20'; import { retainDays, outsideWindow } from './pos-boutique/return-window.js?v=30'; import { bqTransfers } from './pos-boutique/transfers.js?v=10'; import { applySaleMethods } from './pos-boutique/method-fix.js?v=2';
-import * as mkRefund from './pos-boutique/market-refund.js?v=18'; import { bqRegister } from './pos-boutique/register.js?v=38'; import { packOut } from './pos-boutique/pack-out.js?v=2';
+import * as mkRefund from './pos-boutique/market-refund.js?v=24'; import { bqRegister } from './pos-boutique/register.js?v=38'; import { packOut } from './pos-boutique/pack-out.js?v=2';
 
   'use strict';
   /* ── real-store detection ── a REAL merchant has paired their boutique (or the
@@ -1908,7 +1908,7 @@ import * as mkRefund from './pos-boutique/market-refund.js?v=18'; import { bqReg
         };
       }),
     };
-    const RS = window.KiwiRepeatSale, repeatSig = RS ? RS.signature(frozen.lines, total) : ''; // même panier qu'il y a < 2 min
+    const RS = window.KiwiRepeatSale, repeatSig = RS && !(isMarket() && frozen.lines.length < 3) ? RS.signature(frozen.lines, total) : ''; // même panier qu'il y a < 2 min ; au supermarché, deux clients de suite prennent la même baguette
     const beginPay = () => (total > 0 || !(tot.remise > 0) ? openPay : (o) => payOffered(o, { print: printReceiptNow, toast }))({   // tout offert : rien à encaisser (pos-boutique/offered.js)
       amount: total, syncId: frozen.syncId,   // l'avoir consommé porte l'id de la vente à venir (sale/refund.js le relit)
       customerId: c ? c.id : null, priceList: frozen.priceList,

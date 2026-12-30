@@ -1077,7 +1077,7 @@ function _renderInventory() {
     import(new URL('assets/boutique-cost-nudge.js?v=2', document.baseURI).href).then((m) => m.mountCostNudge(document.querySelector('.dash-genpage .bqx-inv') || document.querySelector('.bqx-inv'), CAT(), _bqxPfLang(), _renderInventory)).catch(() => {});   // produits sans coût d'achat
     // Une carte s'ouvre (ou se coche, en mode sélection) au clavier comme au
     // clic : Espace ou Entrée.
-    const grid = document.getElementById('bqx-grid'); if (grid && mkt && _bqxMkD) _bqxMkD.wire(grid, CAT());
+    const grid = document.getElementById('bqx-grid');
     if (grid && !grid.__bqxKeys) {
       grid.__bqxKeys = true;
       grid.addEventListener('keydown', (ev) => {
@@ -1684,7 +1684,7 @@ function _variantRow(v, kind) {
       <div class="bqx-vact">
         ${first}
         <button type="button" class="bqx-vr-act" data-action="bqx-var-reg" data-arg="${id}">${_bqxIc('barcode_scanner')}<span>${_esc(t.actReg)}</span></button>
-        <button type="button" class="bqx-vr-act is-del" data-action="bqx-var-del" data-arg="${id}" aria-label="${_esc(_bqxPfFill(t.actDelOf, { v: label }))}" title="${_esc(t.actDel)}">${_bqxIc('trash-2')}</button>
+        <button type="button" class="bqx-vr-act is-del" data-action="bqx-var-del" data-arg="${id}" aria-label="${_esc(_bqxPfFill(t.actDelOf, { v: label }))}" title="${_esc(t.actDel)}">${_bqxIc('delete')}</button>
       </div>
     </div>
     <div class="bqx-vr-err" data-var-err="${id}" role="alert" hidden></div>
@@ -1794,14 +1794,14 @@ function _bqxSheetSub(data) {
   return `${data.category ? data.category.name : t.noCat} · ${_bqxPrice(data.product.priceMAD)} ${t.cur}${_bqxMk ? _bqxMk.perWord(data.product) : ''} · ${_bqxPfFill(t.inStock, { n: data.stock })} · ${_bqxPfFill(t.lowAt, { n: CAT().lowAt(data.product) })}`;
 }
 
-let _bqxMk = null, _bqxMkD = null; /* market-form.js et market-dash.js, la fiche et l'inventaire d'un supermarché */ let _bqxSzMod = null, _bqxSzView = null; const _bqxSz = () => (_bqxSzMod ? Promise.resolve(_bqxSzMod) : import(new URL('assets/boutique-sizes.js?v=74', document.baseURI).href).then((m) => (_bqxCopy().market ? Promise.all([import(new URL('assets/market-form.js?v=28', document.baseURI).href), import(new URL('assets/market-dash.js?v=25', document.baseURI).href)]).then(([k, d]) => { _bqxMk = k; _bqxMkD = d; d.serve((arg) => ({ cat: CAT(), merchant: _bqxVenue(), mode: arg, lang: _bqxPfLang(), price: _bqxPrice, cur: _bqxInvT().cur, onClose: () => { if (_bqxOnInv()) _renderInventory(); } })); }) : Promise.resolve()).then(() => (_bqxSzMod = m))));
+let _bqxMk = null, _bqxMkD = null; /* market-form.js et market-dash.js, la fiche et l'inventaire d'un supermarché */ let _bqxSzMod = null, _bqxSzView = null; const _bqxSz = () => (_bqxSzMod ? Promise.resolve(_bqxSzMod) : import(new URL('assets/boutique-sizes.js?v=80', document.baseURI).href).then((m) => (_bqxCopy().market ? Promise.all([import(new URL('assets/market-form.js?v=35', document.baseURI).href), import(new URL('assets/market-dash.js?v=42', document.baseURI).href)]).then(([k, d]) => { _bqxMk = k; _bqxMkD = d; d.serve((arg) => ({ cat: CAT(), merchant: _bqxVenue(), mode: arg, lang: _bqxPfLang(), price: _bqxPrice, cur: _bqxInvT().cur, onClose: () => { if (_bqxOnInv()) _renderInventory(); } })); }) : Promise.resolve()).then(() => (_bqxSzMod = m))));
 function _bqxOpenProduct(pid, target, drawerOnly) {
   const t = _bqxShT();
   const data = CAT().getProduct(pid);
   if (!data) { toast(t.notFound, { type: 'warn' }); return; }
   _bqxCss();
   _bqxShCss();
-  const foot = `<button class="kb ghost" data-dismiss>${_esc(t.close)}</button><button class="kb ghost danger-text" data-action="bqx-prod-del" data-arg="${_esc(pid)}">${_bqxIc('trash-2')}${_esc(t.delete)}</button><button data-activation=write class="kb ghost" data-action="bqx-stock-fix" data-arg="${_esc(pid)}">${_bqxIc('tune')}${_esc(t.fixStock)}</button><button data-activation=write class="kb atlas" data-action="bqx-prod-edit" data-arg="${_esc(pid)}">${_bqxIc('edit')}${_esc(t.edit)}</button>`;
+  const foot = `<button class="kb ghost" data-dismiss>${_esc(t.close)}</button><button class="kb ghost danger-text" data-action="bqx-prod-del" data-arg="${_esc(pid)}">${_bqxIc('delete')}${_esc(t.delete)}</button><button data-activation=write class="kb ghost" data-action="bqx-stock-fix" data-arg="${_esc(pid)}">${_bqxIc('tune')}${_esc(t.fixStock)}</button><button data-activation=write class="kb atlas" data-action="bqx-prod-edit" data-arg="${_esc(pid)}">${_bqxIc('edit')}${_esc(t.edit)}</button>`;
   if (!drawerOnly && /^(boutique|epicerie)$/.test(_bqxCopy().trade)) {   // boutique : au centre, sur ses tailles (assets/boutique-sizes.js, comme à la caisse) ; les autres métiers gardent le tiroir
     _bqxSz().then((S) => { _bqxPfCss(); _bqxDrawerPid = pid; _bqxSzView = S.openDashboard({ modal, modalClass: 'bqx-pf-modal', foot, extraHtml: _bqxSrcHtml(pid) + _bqxHistoryHtml(pid), heading: () => { const d = CAT().getProduct(pid); return d && [d.product.name, _bqxSheetSub(d)]; },
       onClose: (v) => { if (_bqxSzView === v) { _bqxSzView = null; _bqxDrawerPid = null; } if (_bqxOnInv()) _renderInventory(); },
@@ -2399,7 +2399,7 @@ handlers['bqx-var-del'] = (_el, arg) => {
     desc: _esc(_bqxVarName(v)),
     width: 460,
     body: `<div class="kx-warn-box danger"><div class="hd">${_esc(t.irreversible)}</div><ul>${items.map((x) => `<li>${_esc(x)}</li>`).join('')}</ul></div>`,
-    foot: `<button class="kb ghost" data-dismiss>${_esc(t.cancel)}</button><button class="kb danger" data-action="bqx-var-del-ok" data-arg="${_esc(arg)}">${_bqxIc('trash-2')}${_esc(t.delVarOk)}</button>`,
+    foot: `<button class="kb ghost" data-dismiss>${_esc(t.cancel)}</button><button class="kb danger" data-action="bqx-var-del-ok" data-arg="${_esc(arg)}">${_bqxIc('delete')}${_esc(t.delVarOk)}</button>`,
   });
 };
 handlers['bqx-var-del-ok'] = (_el, arg) => {
@@ -3457,7 +3457,7 @@ handlers['bqx-prod-del'] = (_el, arg) => {
     title: t.delProdTitle, tag: data.product.name, width: 460,
     desc: _esc(n ? _bqxPfFill(t.delProdDesc, { name: data.product.name, n: t.variants(n) }) : _bqxPfFill(t.delProdDesc0, { name: data.product.name })),
     body: `<div class="kx-warn-box danger"><div class="hd">${_esc(t.irreversible)}</div><ul>${items.map((x) => `<li>${_esc(x)}</li>`).join('')}</ul></div>`,
-    foot: `<button class="kb ghost" data-dismiss>${_esc(t.cancel)}</button><button class="kb danger" data-action="bqx-prod-del-ok" data-arg="${_esc(arg)}">${_bqxIc('trash-2')}${_esc(t.delProdOk)}</button>`,
+    foot: `<button class="kb ghost" data-dismiss>${_esc(t.cancel)}</button><button class="kb danger" data-action="bqx-prod-del-ok" data-arg="${_esc(arg)}">${_bqxIc('delete')}${_esc(t.delProdOk)}</button>`,
   });
 };
 handlers['bqx-prod-del-ok'] = (_el, arg) => {

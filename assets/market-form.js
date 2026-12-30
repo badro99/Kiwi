@@ -36,14 +36,14 @@ export function marketShop() {
 }
 /* Les mots de la fiche stock (boutique-sizes.js) pour un article sans taille. */
 const SHEET = {
-  fr: { size: 'Vendu', tu: ['À la pièce', 'Au kilo', 'Au litre'], got: 'Écrivez la quantité reçue.' },
-  en: { size: 'Sold', tu: ['By the piece', 'By the kilo', 'By the litre'], got: 'Type the quantity received.' },
-  ar: { size: 'يباع', tu: ['بالقطعة', 'بالكيلو', 'باللتر'], got: 'اكتب الكمية المستلمة.' },
+  fr: { size: 'Vendu', tu: ['À la pièce', 'Au kilo', 'Au litre'], got: 'Écrivez la quantité reçue.', add: 'à ajouter', cut: 'à retirer' },
+  en: { size: 'Sold', tu: ['By the piece', 'By the kilo', 'By the litre'], got: 'Type the quantity received.', add: 'to add', cut: 'to remove' },
+  ar: { size: 'يباع', tu: ['بالقطعة', 'بالكيلو', 'باللتر'], got: 'اكتب الكمية المستلمة.', add: 'للإضافة', cut: 'للسحب' },
 };
 export function sheetWords(t, lang, p) {
   if (!marketShop() || !p || (p.kind && p.kind !== 'tu')) return t;
-  const s = SHEET[lang] || SHEET.fr, u = unitOf(p);
-  return { ...t, noSizes: true, size: s.size, tu: s.tu[u === 'kg' ? 1 : u === 'l' ? 2 : 0], received: (n, one) => (n ? t.received(n, one) : s.got) };
+  const s = SHEET[lang] || SHEET.fr, u = unitOf(p), by = u === 'l' ? 'L' : u;
+  return { ...t, noSizes: true, size: s.size, tu: s.tu[u === 'kg' ? 1 : u === 'l' ? 2 : 0], received: (n, one) => (!n ? s.got : by ? `${n} ${by} ${s.add}` : t.received(n, one)), removed: (n) => (by ? `${n} ${by} ${s.cut}` : t.removed(n)) };
 }
 export const perWord = (p) => (unitOf(p) ? ' / ' + (unitOf(p) === 'l' ? 'L' : 'kg') : '');
 

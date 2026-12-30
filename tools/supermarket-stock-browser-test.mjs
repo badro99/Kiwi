@@ -2,7 +2,7 @@
 /* Kiwi · supermarket-stock-browser-test · l'inventaire d'un supermarché, en vrai.
  *
  * Le tableau de bord du propriétaire, une douchette, un vrai serveur :
- *   · − et + changent le stock d'une ligne, tout de suite ;
+ *   · la liste ne change rien ; la fiche dit « 3 → 6 », et le mouvement est noté ;
  *   · Réception : on scanne, on ajoute, les cartons se comptent d'un geste ;
  *   · un code inconnu se crée sur place, ou se rattache à un article déjà là ;
  *   · une réception commencée survit à un rechargement ;
@@ -47,10 +47,19 @@ try {
   }, OIL);
   await sleep(1800);
 
-  const mint = await d.page.evaluate(() => { const r = [...document.querySelectorAll('.bqx-row')].find((e) => e.innerText.includes('Menthe')); return r ? r.querySelector('[data-mks-row]').dataset.mksRow : ''; });
-  for (let i = 0; i < 4; i++) await d.page.click(`[data-mks-row="${mint}"] [data-mks-rs="1"]`);
-  await d.page.click(`[data-mks-row="${mint}"] [data-mks-rs="-1"]`); await sleep(1600); await shot('1-list');
-  let st = await stock(); ok(st.Menthe === 6, 'four times + and once −: 3 becomes 6', st);
+  await shot('1-list');
+  const inList = await d.page.$$eval('.bqx-row', (a) => ({ n: a.length, touch: a.reduce((s, r) => s + r.querySelectorAll('button, input').length, 0) }));
+  ok(inList.n >= 3 && inList.touch === 0, 'no stock button on the list', inList);
+  const press = async (sign, times) => { for (let i = 0; i < times; i++) await d.hit('.', { sel: `[data-kbs-step="${sign}"]`, after: 120 }); };
+  await d.hit('Menthe', { sel: '.bqx-row' }); await sleep(1200); await press('1', 4); await press('-1', 1); await sleep(300); await shot('1b-page');
+  const says = flat(await d.page.$eval('[data-kbs-have]', (x) => x.textContent)); let st = await stock();
+  ok(/^3 → 6/.test(says) && st.Menthe === 3, 'the page says « 3 → 6 » and nothing has moved yet', [says, st.Menthe]);
+  await d.page.click('[data-kbs-save]'); await sleep(900); await press('-1', 1);
+  const down = flat(await d.page.$eval('[data-kbs-have]', (x) => x.textContent)); ok(/^6 → 5/.test(down), 'down is said too', down);
+  await d.page.click('[data-kbs-save]'); await sleep(900); await press('1', 1); await d.page.click('[data-kbs-save]'); await sleep(1500); await shot('1c-history');
+  st = await stock(); ok(st.Menthe === 6, 'saved: 3, 6, 5, then 6', st);
+  const hist = flat(await d.page.$eval('.mzs-hist', (x) => x.innerText)); ok(/3 → 6/.test(hist) && /6 → 5/.test(hist), 'the history keeps every change, before and after', hist);
+  await d.page.keyboard.press('Escape'); await sleep(700);
 
   await d.hit('Réception', { sel: '[data-action="bqx-mk"]' }); await sleep(700);
   await scan(OIL); await scan(OIL); await d.hit('12', { sel: '.mks-chips button' }); await sleep(300);

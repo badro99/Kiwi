@@ -128,10 +128,8 @@ const TRADES = [
      * the first deposit is 30 % (562,50), rounded to the dirham by design. */
     sales: [{ deposit: true, items: ['TEST Pastilla volaille'], tender: 'cash', cents: Math.round(1875 * 30 / 100) * 100 }] },
 
-  { vertical: 'epicerie', type: 'epicerie', base: 'boutique', part: 'retail',
-    catalogue: RETAIL([{ name: 'TEST Huile olive 1L', price: 64.9 }, { name: 'TEST Lait 1L', price: 7.25 }]),
-    sales: [{ items: ['TEST Huile olive 1L', 'TEST Lait 1L'], tender: 'cash', cents: 6490 + 725 },
-      { items: ['TEST Lait 1L'], tender: 'card', cents: 725 }] },
+  /* L'épicerie se vend sur la caisse boutique depuis le 30 décembre 2026 : ses espèces, sa carte, son
+     tiroir et son Z se vérifient dans supermarket-till-, supermarket-two-tills- et supermarket-clients-browser-test. */
   { vertical: 'pharmacie', type: 'pharmacie', base: 'boutique', part: 'retail',
     catalogue: RETAIL([{ name: 'TEST Doliprane 1g', price: 19.6 }, { name: 'TEST Sirop toux', price: 42.35 }]),
     sales: [{ items: ['TEST Doliprane 1g', 'TEST Sirop toux'], tender: 'cash', cents: 1960 + 4235 },
@@ -568,12 +566,6 @@ const RING = {
     if (sale.tender === 'cash') { await clickSel(page, '#ft-pay-cash'); await clickSel(page, '#ft-cash-ok'); }
     else { await clickSel(page, '#ft-pay-card'); await cardConfirm(page); }
   },
-  async epicerie(page, sale) {
-    await tapItems(page, '[data-ep-item]', sale.items);
-    await clickSel(page, '#ep-pay'); await sleep(500);
-    if (sale.tender === 'cash') { await clickSel(page, '[data-ep-m="especes"]'); await clickSel(page, '#ep-cash-ok'); }
-    else { await clickSel(page, '[data-ep-m="carte"]'); await cardConfirm(page); }
-  },
   async pharmacie(page, sale) {
     for (const name of sale.items) {
       await clickText(page, '[data-ph-item]', new RegExp(reEsc(name))); await clickSel(page, '#ph-sheet-add'); await sleep(400);
@@ -637,7 +629,7 @@ const RING = {
 /* Where each till shows the catalogue, to wait for it before the first tap. */
 const TILES = {
   pizzeria: '[data-pz-pizza], [data-pz-drink]', boulangerie: '[data-bl-prod]', fastfood: '[data-ff-item]',
-  foodtruck: '[data-ft-item]', traiteur: '[data-tr-dish]', epicerie: '[data-ep-item]', pharmacie: '[data-ph-item]',
+  foodtruck: '[data-ft-item]', traiteur: '[data-tr-dish]', pharmacie: '[data-ph-item]',
   librairie: '[data-lb-item]', fleuriste: '[data-fl-stem]', coiffure: '[data-cf-item]', spa: '[data-sp-svc]', gym: '[data-gy-pass]',
 };
 const BEFORE_TILES = {

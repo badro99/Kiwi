@@ -6,7 +6,10 @@
  * (odd-box.js) : « Tomates · 0,750 kg » à 6,00. Les totaux, la remise, le reçu
  * et le Z la lisent donc sans un seul chemin d'argent neuf.
  *
- * Son identifiant dit tout : `kg~<grammes>~<centimes du kilo>~<article>`. Une
+ * Son identifiant dit tout : `kg~<grammes>~<centimes du kilo>~<article>`, et
+ * `<centimes du kilo>=<centimes de la ligne>` quand le client a demandé une
+ * somme (« pour 20 dirhams ») ou que la balance l'a imprimée : le gramme rond
+ * tombait à côté, 20,04 au lieu de 20,00. Une
  * resynchro du catalogue, un ticket en attente ou un rechargement la refont
  * donc à partir de lui seul, au prix du moment où elle a été pesée.
  *
@@ -15,18 +18,18 @@
  * s'additionnent sur la caisse et sortent par kilos ronds (moveKilos).
  *
  * Aucun DOM ici : des règles, lues par tools/supermarket-till-test.mjs. */
-const RE = /^(kg|l)~(\d{1,7})~(\d{1,9})~(.+)$/;
+const RE = /^(kg|l)~(\d{1,7})~(\d{1,9})(?:=(\d{1,9}))?~(.+)$/;
 export const isWeighed = (pid) => RE.test(String(pid || ''));
 export function parseWeighed(pid) {
   const m = RE.exec(String(pid || ''));
-  return m ? { unit: m[1], grams: +m[2], kg: +m[2] / 1000, perCents: +m[3], per: +m[3] / 100, of: m[4] } : null;
+  return m ? { unit: m[1], grams: +m[2], kg: +m[2] / 1000, perCents: +m[3], per: +m[3] / 100, asked: m[4] ? +m[4] : 0, total: m[4] ? +m[4] / 100 : weighedTotal(+m[3], +m[2]), of: m[5] } : null;
 }
 /* L'article du catalogue derrière une ligne, pesée ou non. */
 export const basePid = (pid) => { const k = parseWeighed(pid); return k ? k.of : pid; };
 export const sellsByWeight = (p) => !!p && (p.soldBy === 'kg' || p.soldBy === 'l');
 
-export const weighedPid = (pid, unit, grams, per) =>
-  `${unit === 'l' ? 'l' : 'kg'}~${Math.max(1, Math.round(grams))}~${Math.max(0, Math.round((+per || 0) * 100))}~${pid}`;
+export const weighedPid = (pid, unit, grams, per, asked) =>
+  `${unit === 'l' ? 'l' : 'kg'}~${Math.max(1, Math.round(grams))}~${Math.max(0, Math.round((+per || 0) * 100))}${asked > 0 ? '=' + Math.round(asked * 100) : ''}~${pid}`;
 /* Le prix d'une pesée, au centime, sans erreur de flottant. */
 export const weighedTotal = (perCents, grams) => Math.round((Math.round(perCents) * Math.round(grams)) / 1000 + 1e-9) / 100;
 /* Combien de grammes pour « 20 dirhams d'olives ». */
@@ -42,7 +45,7 @@ export function weighedProduct(pid, base) {
   if (!k || !base) return null;
   const { sizes, sizeList, _variants, ...rest } = base;
   return { ...rest, id: pid, of: k.of, weighed: true, name: `${base.name} · ${weightLabel(k.grams, k.unit)}`,
-    price: weighedTotal(k.perCents, k.grams), cost: Math.round((+base.cost || 0) * k.grams / 10) / 100,
+    price: k.total, cost: Math.round((+base.cost || 0) * k.grams / 10) / 100,
     sizes: {}, _variants: [] };
 }
 /* Repose dans P les pesées d'un ticket après une reconstruction du catalogue. */
@@ -82,7 +85,7 @@ export function unwireLine(line, item) {
   if (!item || !(unit === 'kg' || unit === 'l')) return null;
   const qty = Number(line.qty) || 0, total = Number(line.total) || 0;
   if (!(qty > 0)) return null;
-  const pid = weighedPid(item.id, unit, qty * 1000, total / qty);
+  const pid = weighedPid(item.id, unit, qty * 1000, total / qty, total);
   return { pid, unit: total, name: `${item.name} · ${weightLabel(qty * 1000, unit)}` };
 }
 

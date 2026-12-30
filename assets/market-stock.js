@@ -18,7 +18,7 @@
  * Un comptage retient l'écart au moment où l'article est compté, pas à la
  * validation : une vente encaissée entre les deux reste déduite. */
 
-import { scaleLabel, scaleKeys } from './pos-boutique/by-weight.js?v=2';
+import { scaleLabel, scaleKeys } from './pos-boutique/by-weight.js?v=8';
 
 const W = {
   fr: { stock: 'Stock', in: 'Réception', count: 'Comptage', scan: 'Scannez, ou tapez un nom', cam: 'Scanner avec l’appareil photo', close: 'Fermer',
@@ -455,42 +455,6 @@ export function openStockScan(o) {
   return { close, take };
 }
 
-/* ───────────── − N + sur une ligne d'inventaire ─────────────
-   Les touches se regroupent : dix appuis font un mouvement de +10, écrit un peu
-   après le dernier. La liste peut se repeindre entre-temps, l'attente survit. */
-const wait = new Map(); let timer = 0, sink = null;
-export const waiting = (vid) => (wait.get(vid) || 0);
-export function flushSteps() {
-  clearTimeout(timer); if (!wait.size || !sink) return;
-  const todo = [...wait.entries()].filter(([, d]) => d); wait.clear();
-  const cat = sink.cat; cat.batch(() => todo.forEach(([v, d]) => cat.adjustStock(v, d, d > 0 ? 'corr+' : 'corr-', { actor: sink.actor || '' })));
-}
-/* Le contrôle, pour un article d'une seule déclinaison. `n` : le stock connu. */
-export function stepHtml(v, name, lang) {
-  css(); const t = W[lang] || W.fr, n = heldOf(v) + waiting(v.id);
-  return `<span class="mks-step is-row${n <= 0 ? ' is-out' : ''}" data-mks-row="${esc(v.id)}"><button type="button" data-mks-rs="-1" aria-label="${esc(t.less)} · ${esc(name)}">${icon('remove')}</button><input data-mks-rn inputmode="numeric" value="${n}" aria-label="${esc(t.qty)} · ${esc(name)}"><button type="button" data-mks-rs="1" aria-label="${esc(t.more)} · ${esc(name)}">${icon('add')}</button></span>`;
-}
-/* Branche une liste. Les gestes ne remontent pas : la ligne, elle, ouvre la fiche. */
-export function wireSteps(host, o) {
-  if (!host || host.__mksSteps) { if (host) sink = o; return; }
-  host.__mksSteps = true; sink = o;
-  const at = (e) => e.target.closest && e.target.closest('[data-mks-row]');
-  const put = (box, d) => {
-    const vid = box.dataset.mksRow, i = box.querySelector('[data-mks-rn]'), was = Number(i.dataset.now || i.defaultValue) || 0;
-    if (!d) { i.value = was; return; }
-    wait.set(vid, waiting(vid) + d); i.value = was + d; i.dataset.now = was + d; box.classList.toggle('is-out', was + d <= 0);
-    clearTimeout(timer); timer = setTimeout(flushSteps, 1200);
-  };
-  /* Le doigt posé retient l'écriture : la liste ne se repeint pas sous un appui. */
-  host.addEventListener('pointerdown', (e) => { if (!at(e)) return; clearTimeout(timer); const up = () => { removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); if (wait.size) { clearTimeout(timer); timer = setTimeout(flushSteps, 1200); } }; addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true); }, true);
-  host.addEventListener('click', (e) => { const box = at(e); if (!box) return; e.stopPropagation(); e.preventDefault(); const b = e.target.closest('[data-mks-rs]'); if (b) put(box, Number(b.dataset.mksRs)); }, true);
-  const typed = (e) => { const box = at(e); if (!box || !('mksRn' in e.target.dataset)) return; const i = e.target, was = Number(i.dataset.now || i.defaultValue) || 0, raw = String(i.value).replace('−', '-').trim(); if (raw === '' || !/^-?\d+$/.test(raw)) { i.value = was; return; } put(box, Math.max(-99999, Math.min(99999, Number(raw))) - was); };
-  host.addEventListener('change', typed, true);
-  host.addEventListener('focusin', (e) => { if (at(e) && 'mksRn' in e.target.dataset) pick(e.target); });
-  host.addEventListener('keydown', (e) => { if (!at(e)) return; if (e.key === 'Enter' && 'mksRn' in e.target.dataset) { e.preventDefault(); e.stopPropagation(); e.target.blur(); } }, true);
-}
-if (typeof window !== 'undefined') { window.addEventListener('pagehide', flushSteps); document.addEventListener('visibilitychange', () => { if (document.hidden) flushSteps(); }); }
-
 export function css() {
   if (document.getElementById('mks-css')) return;
   const s = document.createElement('style'); s.id = 'mks-css';
@@ -542,7 +506,6 @@ body > .bq-cam, .mksc-cam { z-index: 8600 !important; }
 .mks-step button:active { background: var(--m-tint); }
 .mks-step input { width: 58px; height: 44px; padding: 0; border: 0; border-radius: 8px; outline: 0; background: none !important; box-shadow: none; text-align: center; color: var(--m-ink); font: 600 19px var(--sans, inherit); font-variant-numeric: tabular-nums; }
 .mks-step input:focus { box-shadow: inset 0 0 0 2px var(--m-act); }
-.mks-step.is-row input { width: 52px; font-size: 17px; } .mks-step.is-out input { color: var(--m-bad); }
 .mks-del { display: grid; place-items: center; width: 40px; height: 44px; padding: 0; border: 0; background: none; } .mks .mks-del { color: var(--m-ink2); }
 .mks-chips { grid-column: 2 / -1; display: flex; justify-content: flex-end; gap: 8px; padding-inline-end: 40px; } .mks-chips button { min-width: 68px; min-height: 44px; border: 1px solid var(--m-line); border-radius: 12px; background: var(--m-card); font-weight: 600; font-variant-numeric: tabular-nums; } .mks-chips button:active { background: var(--m-tint); }
 .mks-whole { grid-column: 2 / -1; }

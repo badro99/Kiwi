@@ -20,7 +20,7 @@ function readDone() {
   try { const v = JSON.parse(localStorage.getItem(DONE_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; }
 }
 
-import { basePid, parseWeighed } from './by-weight.js?v=2';
+import { basePid, parseWeighed } from './by-weight.js?v=8';
 export function undoCancelledReturns({ credits, SALES, lineReturnedQty, persistDay }) {
   if (!Array.isArray(credits) || !Array.isArray(SALES)) return 0;
   const done = readDone();

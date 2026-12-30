@@ -14,7 +14,7 @@
  * on ne sait pas quelle variante est partie (pos-boutique.js › persistStock,
  * variantStock). Le nom reçu dit « sans étiquette » : la patronne les voit dans
  * ses ventes. Aucun code gérante (pas de blocage au comptoir). */
-import { weighedInject } from './by-weight.js?v=2';
+import { weighedInject } from './by-weight.js?v=8';
 const PREFIX = 'odd-';
 export const isOddPid = (pid) => String(pid || '').startsWith(PREFIX);
 

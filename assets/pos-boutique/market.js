@@ -12,8 +12,8 @@
  *   · une photo de rayon quand l'article n'en a pas (assets/stock-pics.js).
  *
  * Les règles d'argent et de stock vivent dans by-weight.js. */
-import { lookupProduct } from '../market-stock.js?v=2';
-import { basePid, gramsFor, isWeighed, parseWeighed, plainSize, scaleKeys, scaleLabel, sellsByWeight, weighedPid, weighedProduct, weighedPromo, weighedTotal, weightLabel } from './by-weight.js?v=2';
+import { lookupProduct } from '../market-stock.js?v=13';
+import { basePid, gramsFor, isWeighed, parseWeighed, plainSize, scaleKeys, scaleLabel, sellsByWeight, weighedPid, weighedProduct, weighedPromo, weighedTotal, weightLabel } from './by-weight.js?v=8';
 
 const tr = (s) => (globalThis.window?.KiwiCaisseLang ? window.KiwiCaisseLang.tr(s) : s);
 let seen = { at: 0, on: false };
@@ -118,8 +118,8 @@ export function marketDesk(d) {
   }
 
   /* Pose une pesée sur le ticket (ou à la place de la ligne `edit`). */
-  function putWeighed(p, grams, size, color, edit) {
-    const pid = weighedPid(p.id, p.soldBy, grams, p.price), P = d.P();
+  function putWeighed(p, grams, size, color, edit, asked) {
+    const pid = weighedPid(p.id, p.soldBy, grams, p.price, asked), P = d.P();
     P[pid] = weighedProduct(pid, p);
     const t = d.state.ticket, old = edit == null ? null : t.lines[edit];
     const line = { pid, size: size || d.sizesOf(p)[0] || 'TU', color: color || (p.colors || [])[0] || 'unique', qty: old ? old.qty : 1, remise: old ? old.remise : 0, promo: null };
@@ -172,8 +172,9 @@ export function marketDesk(d) {
     /* « 750 » se lit en grammes ; « 1,5 » et tout nombre à virgule, en kilos. */
     const num = () => Number(typed.replace(',', '.')) || 0;
     const grams = () => Math.min(9999999, mode === 'm' ? gramsFor(num(), per) : Math.round(typed.includes(',') ? num() * 1000 : num()));
+    const asked = () => (mode === 'm' && !promo ? num() : 0);   // la somme demandée se paie telle quelle
     const paint = () => {
-      const g = typed ? grams() : 0, sum = weighedTotal(per * 100, g);
+      const g = typed ? grams() : 0, sum = g ? asked() || weighedTotal(per * 100, g) : 0;
       s.q('#mk-val').textContent = typed || '0';
       s.q('#mk-unit').textContent = mode === 'm' ? fmtMAD(0).split(' ').pop() : typed.includes(',') ? unit : SMALL[unit];
       s.q('#mk-eq').textContent = g ? `${weightLabel(g, p.soldBy)} · ${fmtMAD(sum)}` : '';
@@ -201,7 +202,7 @@ export function marketDesk(d) {
       else if (b.dataset.mkSet) { typed = b.dataset.mkSet; fresh = true; paint(); }
       else if (b.dataset.mkMode) { mode = b.dataset.mkMode; typed = ''; fresh = false; s.el.querySelectorAll('[data-mk-mode]').forEach((x) => x.classList.toggle('on', x === b)); paint(); }
       else if (b.id === 'mk-relearn') { setScaleMode(''); b.remove(); d.toast(tr('La prochaine étiquette de balance vous demandera comment la lire')); }
-      else if (b.id === 'mk-add') { const g = grams(); if (!(g > 0)) return; s.close(); putWeighed(p, g, size, color, edit); }
+      else if (b.id === 'mk-add') { const g = grams(), sum = asked(); if (!(g > 0)) return; s.close(); putWeighed(p, g, size, color, edit, sum); }
     };
     paint();
     try { s.q('.odd-pad button').focus({ preventScroll: true }); } catch (_) {}
@@ -221,14 +222,15 @@ export function marketDesk(d) {
       for (const k of scaleKeys(lab)) { hit = cat.resolveScan(k) || cat.listProducts({}).map((p) => (p.sku && p.sku === k ? { pid: p.id } : null)).find(Boolean); if (hit) break; }
       const p = hit && d.P()[hit.pid];
       if (p && sellsByWeight(p) && lab.value > 0) {
-        const grams = (m) => (m === 'price' ? gramsFor(lab.value / 100, p.price) : lab.value);
+        const grams = (m) => (m === 'price' ? gramsFor(lab.value / 100, p.price) : lab.value), printed = (m) => (m === 'price' ? lab.value / 100 : 0);
+        const put = (m) => putWeighed(p, grams(m), hit.size, null, null, printed(m));
         const m = scaleMode();
-        if (m) { putWeighed(p, grams(m), hit.size, null, null); return true; }
-        const choice = (m2) => `<button type="button" class="mk-pick" data-mk-scale="${m2}"><b>${weightLabel(grams(m2), p.soldBy)}</b><span>${d.fmtMAD(weighedTotal(p.price * 100, grams(m2)))}</span></button>`;
+        if (m) { put(m); return true; }
+        const choice = (m2) => `<button type="button" class="mk-pick" data-mk-scale="${m2}"><b>${weightLabel(grams(m2), p.soldBy)}</b><span>${d.fmtMAD(printed(m2) || weighedTotal(p.price * 100, grams(m2)))}</span></button>`;
         const s = sheet(`<div class="odd-head"><span class="odd-ic"><i data-icon="scale"></i></span><div><h3 class="modal-title">${d.esc(p.name)}</h3>
           <p class="odd-sub">${d.esc(tr('Première étiquette de cette balance. Touchez la ligne qui correspond à l’étiquette, la caisse s’en souviendra.'))}</p></div></div>
           <div class="mk-picks">${choice('weight')}${choice('price')}</div>`);
-        if (s) s.q('.mk-picks').onclick = (e) => { const b = e.target.closest('[data-mk-scale]'); if (!b) return; setScaleMode(b.dataset.mkScale); s.close(); putWeighed(p, grams(b.dataset.mkScale), hit.size, null, null); };
+        if (s) s.q('.mk-picks').onclick = (e) => { const b = e.target.closest('[data-mk-scale]'); if (!b) return; setScaleMode(b.dataset.mkScale); s.close(); put(b.dataset.mkScale); };
         return true;
       }
     }
@@ -279,7 +281,7 @@ export function marketDesk(d) {
         ok = !!(r && r.ok);
       });
       s.close();
-      if (!ok) { d.toast(tr('Article créé, code-barres refusé'), 6000, 'warn', tr('Vérifiez le code dans l’inventaire.')); tap(p.id); return; }
+      if (!ok) { d.toast(tr('Article créé, code-barres refusé'), 6000, 'warn', tr('Vérifiez le code dans l’inventaire.')); if (p) tap(p.id); return; }
       d.normal(code);
     };
     sync();

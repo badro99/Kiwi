@@ -88,6 +88,28 @@ it('a name found outside is plain text', () => {
   const name = String(L.productName({ product_name_fr: '<img src=x onerror=alert(1)>Eau', brands: 'Sidi "Ali"' }) || '');
   assert.ok(!/[<>]/.test(name), name);
 });
+it('« pour 20 dirhams » charges 20 dirhams, to the centime, and stays 20 after a reload', () => {
+  for (const per of [3.5, 8, 12.95, 24.9, 60, 119.99, 120, 349]) for (let want = 100; want <= 20000; want += 37) {
+    const pid = W.weighedPid('tom', 'kg', W.gramsFor(want / 100, per), per, want / 100), P = { tom: { id: 'tom', name: 'Tomates', price: per, cost: 1, soldBy: 'kg' } };
+    W.weighedInject(P, { lines: [{ pid }] });
+    assert.equal(Math.round(P[pid].price * 100), want); assert.equal(W.parseWeighed(pid).per, per); assert.equal(W.basePid(pid), 'tom');
+    const wire = W.wireLine({ pid, qty: 1 }, P), back = W.unwireLine({ unit: 'kg', qty: wire.qty, total: want / 100 }, P.tom);
+    assert.equal(Math.round(W.parseWeighed(back.pid).total * 100), want);
+  }
+});
+it('a refund id fits the server and the Z check, even for the longest sale id', () => {
+  const lines = [{ pid: 'huile', qty: 2 }], q = new Map([[0, 1]]);
+  const id = R.refundIdFor('sale-' + 'a1b2c3d4-'.repeat(6) + 'zzzz', lines, q, () => 0, 2150);
+  assert.match(id, /^[A-Za-z0-9:_-]{1,64}$/); assert.notEqual(id, R.refundIdFor('sale-' + 'a1b2c3d4-'.repeat(6) + 'zzzz', lines, q, () => 1, 2150));
+});
+it('a sale read back learns what was already given back', () => {
+  const wire = (ln, n) => W.wireLine(ln, { huile: { id: 'huile', name: 'Huile' }, tom: { id: 'tom', name: 'Tomates' } }, n), back = (ln) => ln.returnedQty || 0;
+  const mark = (ln, n) => { ln.returnedQty = back(ln) + n; };
+  const sale = { lines: [{ pid: 'huile', qty: 3 }, { pid: W.weighedPid('tom', 'kg', 750, 8), qty: 1 }, { pid: W.weighedPid('tom', 'kg', 1200, 8), qty: 1 }] };
+  const said = [{ i: 'huile', n: 'Huile', q: 2 }, { i: 'tom', n: 'Tomates', q: 0.75 }];
+  R.applyRefunded(sale, said, wire, back, mark); assert.deepEqual(sale.lines.map(back), [2, 1, 0]);
+  R.applyRefunded(sale, said, wire, back, mark); assert.deepEqual(sale.lines.map(back), [2, 1, 0]);
+});
 const { ownTag } = await import('../functions/api/_catalog-family.js');
 it('two supermarkets never give two articles the same id, and a boutique keeps its own', () => {
   const [x, y] = [ownTag('epicerie', 'supermarche-un'), ownTag('epicerie', 'supermarche-deux')];

@@ -24,6 +24,7 @@ const { readFileSync } = coreTestSource;
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { soldByHtml } from '../assets/market-form.js';
 
 const ROOT = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const rd = (p) => readFileSync(path.join(ROOT, p), 'utf8');
@@ -321,7 +322,9 @@ ok('Accueil : en anglais et en arabe aussi', () => {
 /* ── 7. Tableau de bord : navigation, copie ──────────────────────────────────── */
 ok('les destinations pharmacie / épicerie existent dans le profil de chaque métier', () => {
   ['drugs', 'payers'].forEach((n) => assert.ok(VENUES.includes("nav: '" + n + "'"), n));
-  assert.ok(VENUES.includes("nav: 'weighed'"));
+  /* Depuis le 30 décembre 2026 l'épicerie est un vrai supermarché : le poids se dit sur la fiche article, plus sur une page à part. */
+  const form = soldByHtml('fr', { soldBy: 'kg' });
+  assert.equal(form.split('data-mk-sold').length - 1, 3); assert.ok(form.includes('value="kg" checked'));
 });
 
 ok('copie : pas de tiret cadratin, pas d’italique, pas de couleur hors palette dans les fichiers touchés', () => {
