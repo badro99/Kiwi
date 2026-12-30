@@ -1,6 +1,7 @@
 // POST /api/suppliers/entry
 //   { merchant, supplierId, type: 'payment'|'bill'|'opening', amount | amountCents,
-//     method, date, note, idemKey, po?, owed?: 'merchant'|'party' }
+//     method, date, note, idemKey, po?, owed?: 'merchant'|'party', due? }
+//   `due` (AAAA-MM-JJ) = le jour où cette facture se paie ; absent, le délai de la fiche.
 //   payment = nous payons le fournisseur (out) ; bill = une facture ou un achat
 //   à crédit hors bon de commande (in) ; opening = la dette d'avant Kiwi,
 //   dans un sens ou dans l'autre (`owed`).
@@ -26,7 +27,7 @@
 // Patron et opérateur Kiwi seulement (./_access.js).
 import { json } from '../../auth/_lib.js';
 import { ledgerActor, readBody, centsFrom } from './_access.js';
-import { postLedgerEntry, archiveLedgerEntry, approveLedgerEntry, approvePending, partyBalance } from '../_ledger.js';
+import { dueRef, postLedgerEntry, archiveLedgerEntry, approveLedgerEntry, approvePending, partyBalance } from '../_ledger.js';
 import { getSupplier, attachUnlinked } from '../_suppliers.js';
 
 const TYPES = {
@@ -87,7 +88,7 @@ export async function onRequestPost({ request, env }) {
   const direction = body.type === 'opening' && body.owed === 'party' ? 'out' : type.direction;
   const res = await postLedgerEntry(env, merchant, {
     idemKey: 'sup:' + String(body.idemKey || ''), amountCents: cents, direction, partyType: 'supplier', partyId: supplier.id,
-    date: body.date || '', kind: type.kind, method: body.method, note: body.note, ref: poNumber, purchaseOrderId: poId, createdBy: actor.name,
+    date: body.date || '', kind: type.kind, method: body.method, note: body.note, ref: poNumber || (body.type === 'bill' ? dueRef(body.due) : ''), purchaseOrderId: poId, createdBy: actor.name,
   });
   if (!res.ok) {
     const status = res.error === 'idempotency-conflict' ? 409 : res.error === 'unmigrated' || res.error === 'no-db' ? 503 : 400;

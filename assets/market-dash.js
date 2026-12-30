@@ -5,8 +5,10 @@
  * taille ; le stock se change dans la fiche de l'article, jamais d'un appui sur
  * la liste (propriétaire, 30 décembre 2026), pour que chaque mouvement soit voulu. L'écran de scan est celui de la caisse (assets/market-stock.js).
  * Chargé par pages-pro-boutique.js pour le métier « epicerie » seulement. */
-import { openStockScan, pendingStock, heldOf } from './market-stock.js?v=13';
-import { groceryPhoto, perWord } from './market-form.js?v=72';
+import { openStockScan, pendingStock, heldOf } from './market-stock.js?v=27';
+import { groceryPhoto, perWord } from './market-form.js?v=108';
+import { shelfLine, placeHtml, wirePlace, readPlace, tops, kids, countOf, usualSubs, ensureSub, shelfWords, shelfPath, subPills, topId } from './market-shelf.js?v=2';
+export * from './market-shelf.js?v=2';
 import { camSupported, camScanner } from './retail-cam-scan.js?v=2';
 
 const W = {
@@ -26,11 +28,12 @@ export function open(o) {
   css();
   const toast = (m) => window.Kiwi && window.Kiwi.toast && window.Kiwi.toast(m);
   openStockScan({ ...o, photo: groceryPhoto, mayCreate: true, mayCount: true,
-    money: (n) => o.price(n) + ' ' + o.cur,
+    money: (n) => o.price(n) + ' ' + o.cur, bill: true,
+    onPay: (supplier, amount) => window.Kiwi.handlers['sup-bill'](null, [supplier.id, Math.round(amount * 100), supplier.name].join('|')),
     camera: camSupported() ? camScanner({ prefix: 'mksc', toast, say: (s) => s }) : null });
 }
 /* Le clic « Réception » / « Comptage » : la page donne son contexte, l'action vit ici. */
-export function serve(ctx) { if (window.Kiwi && window.Kiwi.handlers) window.Kiwi.handlers['bqx-mk'] = (_el, arg) => open(ctx(arg)); }
+export function serve(ctx) { if (window.Kiwi && window.Kiwi.handlers) { window.Kiwi.handlers['bqx-mk'] = (_el, arg) => open(ctx(arg)); shelfActions(() => ctx('in')); } }
 const left = (merchant, m) => { const n = pendingStock(merchant, m); return n ? ` <span class="mkd-n">${n}</span>` : ''; };
 /* Les boutons d'en-tête : le plein, toujours le dernier. */
 export function actions(lang, merchant, plus, more) {
@@ -58,14 +61,65 @@ export function note(p, data, low, lang) {
 export function row(p, data, low, lang, x) {
   const t = w(lang);
   return `<div ${x.attrs} style="${x.style}"><span class="bqx-rlead">${x.lead}</span>
-      <span class="bqx-rname"><b>${esc(p.name)}</b><small><span class="bqx-dot"></span>${esc(p.archived ? t.arch : data.category ? data.category.name : t.none)}${note(p, data, low, lang)}</small></span>
+      <span class="bqx-rname"><b>${esc(p.name)}</b><small><span class="bqx-dot"></span>${esc(p.archived ? t.arch : shelfLine(window.KiwiBoutiqueCatalog, p, lang))}${note(p, data, low, lang)}</small></span>
       <span class="bqx-rnum bqx-rprice">${x.price}${perWord(p)}</span>${stock(p, data)}</div>`;
+}
+
+/* ───────────── rayons et sous-catégories ───────────── */
+const P = {
+  fr: { move: 'Ranger la sélection', moveSub: (n) => `${n} article${n > 1 ? 's' : ''}. Changez le rayon, le fournisseur, ou les deux.`, save: 'Enregistrer', cancel: 'Annuler', moved: 'Articles rangés', subs: 'Sous-catégories', addSub: 'Sous-catégorie', newSub: 'Nouvelle sous-catégorie', editSub: 'Modifier la sous-catégorie', name: 'Nom', under: 'Dans le rayon', usual: 'Souvent utilisées', needs: 'Écrivez un nom.', made: 'Sous-catégorie créée', saved: 'Sous-catégorie enregistrée', del: 'Supprimer', gone: 'Sous-catégorie supprimée', goneSub: (n, a) => (n ? `${n} article${n > 1 ? 's sont restés' : ' est resté'} dans ${a}.` : ''), count: (n) => `${n} sous-catégorie${n > 1 ? 's' : ''}`, delSub: (n, a) => (n ? `La supprimer n'efface aucun article : ${n} reste${n > 1 ? 'nt' : ''} dans ${a}.` : '') },
+  en: { move: 'Sort the selection', moveSub: (n) => `${n} item${n === 1 ? '' : 's'}. Change the aisle, the supplier, or both.`, save: 'Save', cancel: 'Cancel', moved: 'Items sorted', subs: 'Subcategories', addSub: 'Subcategory', newSub: 'New subcategory', editSub: 'Edit subcategory', name: 'Name', under: 'In the aisle', usual: 'Often used', needs: 'Type a name.', made: 'Subcategory created', saved: 'Subcategory saved', del: 'Delete', gone: 'Subcategory deleted', goneSub: (n, a) => (n ? `${n} item${n === 1 ? '' : 's'} stayed in ${a}.` : ''), count: (n) => `${n} subcategor${n === 1 ? 'y' : 'ies'}`, delSub: (n, a) => (n ? `Deleting it removes no item: ${n} stay${n === 1 ? 's' : ''} in ${a}.` : '') },
+  ar: { move: 'ترتيب المحدد', moveSub: (n) => `${n} سلعة. غيّر الرف أو المورد أو كليهما.`, save: 'حفظ', cancel: 'إلغاء', moved: 'تم ترتيب السلع', subs: 'الفئات الفرعية', addSub: 'فئة فرعية', newSub: 'فئة فرعية جديدة', editSub: 'تعديل الفئة الفرعية', name: 'الاسم', under: 'في الرف', usual: 'الأكثر استعمالا', needs: 'اكتب اسما.', made: 'تم إنشاء الفئة الفرعية', saved: 'تم حفظ الفئة الفرعية', del: 'حذف', gone: 'تم حذف الفئة الفرعية', goneSub: (n, a) => (n ? `بقيت ${n} سلعة في ${a}.` : ''), count: (n) => `${n} فئة فرعية`, delSub: (n, a) => (n ? `الحذف لا يمسح أي سلعة: ${n} تبقى في ${a}.` : '') },
+};
+const p18 = (lang) => P[lang] || P.fr;
+/* Plusieurs articles d'un coup : leur rayon, leur sous-catégorie, leur fournisseur. */
+export function bulkPlace(o) {
+  const t = p18(o.lang), f = { cat: o.cat, lang: o.lang, ui: 'pf', keep: true };
+  const m = o.modal({ title: t.move, desc: esc(t.moveSub(o.ids.length)), width: 520, body: `<div class="bqx-pf msf-dlg" data-msf-bulk>${placeHtml(f)}</div>`,
+    foot: `<button class="kb ghost" data-dismiss>${esc(t.cancel)}</button><button data-activation=write class="kb atlas" data-msf-bulk-ok>${esc(t.save)}</button>` });
+  wirePlace(m.el, f);
+  m.el.querySelector('[data-msf-bulk-ok]').addEventListener('click', () => {
+    let set = null;
+    o.cat.batch(() => { set = readPlace(m.el, f); if (Object.keys(set).length) o.ids.forEach((id) => o.cat.updateProduct(id, set)); });
+    m.close(); o.done(Object.keys(set).length ? t.moved : '');
+  });
+  return m;
+}
+/* Sous la carte d'un rayon : ses sous-catégories, et de quoi en ajouter une. */
+export const subsHtml = (cat, id, lang) => { css(); const t = p18(lang), add = '<svg width="16" height="16" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg>';
+  return `<div class="mkd-subs" role="group" aria-label="${esc(t.subs)}">${kids(cat, id).map((k) => `<button type="button" class="mkd-sub" data-action="bqx-sub-edit" data-arg="${esc(k.id)}">${esc(k.name)} <span>${cat.categoryCount(k.id)}</span></button>`).join('')}<button type="button" data-activation=write class="mkd-sub is-add" data-action="bqx-sub-new" data-arg="${esc(id)}">${add}${esc(t.addSub)}</button></div>`; };
+export const subsCount = (cat, lang) => { const n = tops(cat).reduce((s, c) => s + kids(cat, c.id).length, 0); return n ? p18(lang).count(n) : ''; };
+function shelfActions(ctx) {
+  const H = window.Kiwi.handlers, note = (m, d) => window.Kiwi.toast(m, { type: 'success', duration: 2200, ...(d ? { desc: d } : {}) });
+  const sheet = (o, id) => {
+    const cat = o.cat, t = p18(o.lang), cur = id && cat.listCategories().find((c) => c.id === id), up = cur ? cur.parentId : o.parent, more = cur ? [] : usualSubs(cat, up, o.lang), n = cur ? cat.categoryCount(id) : 0, upName = shelfPath(cat, up);
+    const m = window.Kiwi.modal({ title: cur ? t.editSub : t.newSub, tag: cur ? undefined : upName, width: 480,
+      body: `<form data-mkd-sub><div class="kf-group"><label class="kf-label" for="mkd-sn">${esc(t.name)}</label><input class="kf-input" id="mkd-sn" maxlength="40" autocomplete="off" value="${esc(cur ? cur.name : '')}"></div>
+        ${more.length ? `<div class="kf-group"><span class="kf-label">${esc(t.usual)}</span><div class="mkd-subs is-in">${more.map((x) => `<button type="button" class="mkd-sub" data-mkd-use="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>` : ''}
+        ${cur ? `<div class="kf-group"><label class="kf-label" for="mkd-su">${esc(t.under)}</label><select class="kf-input" id="mkd-su">${tops(cat).map((c) => `<option value="${esc(c.id)}"${c.id === up ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>${n ? `<p class="mkd-help">${esc(t.delSub(n, upName))}</p>` : ''}` : ''}</form>`,
+      foot: `${cur ? `<button data-activation=write class="kb ghost danger-text" data-mkd-del>${esc(t.del)}</button>` : ''}<button class="kb ghost" data-dismiss>${esc(t.cancel)}</button><button data-activation=write class="kb atlas" data-mkd-ok>${esc(t.save)}</button>` });
+    const q = (s) => m.el.querySelector(s), name = q('#mkd-sn');
+    const save = () => {
+      const v = name.value.replace(/\s+/g, ' ').trim(); if (!v) { name.setAttribute('aria-invalid', 'true'); name.focus(); window.Kiwi.toast(t.needs, { type: 'warn' }); return; }
+      cat.batch(() => { if (!cur) ensureSub(cat, up, v); else { if (v !== cur.name) cat.renameCategory(id, v); if (q('#mkd-su').value !== up) cat.setCategoryParent(id, q('#mkd-su').value); } });
+      m.close(); note(cur ? t.saved : t.made, cur ? '' : `${upName} › ${v}`);
+    };
+    q('[data-mkd-ok]').addEventListener('click', save);
+    q('[data-mkd-sub]').addEventListener('submit', (e) => { e.preventDefault(); save(); });
+    m.el.querySelectorAll('[data-mkd-use]').forEach((b) => b.addEventListener('click', () => { name.value = b.dataset.mkdUse; save(); }));
+    const del = q('[data-mkd-del]'); if (del) del.addEventListener('click', () => { cat.deleteCategory(id, { reassignTo: up }); m.close(); note(t.gone, t.goneSub(n, upName)); });   // ses articles restent dans le rayon
+    setTimeout(() => { if (!more.length || cur) name.focus(); }, 60);
+  };
+  H['bqx-sub-new'] = (_el, arg) => sheet({ ...ctx(), parent: arg });
+  H['bqx-sub-edit'] = (_el, arg) => sheet(ctx(), arg);
 }
 
 function css() {
   if (document.getElementById('mkd-css')) return;
   const s = document.createElement('style'); s.id = 'mkd-css';
-  s.textContent = `.bqx-lhead.mkd-r,.bqx-row.mkd-r{grid-template-columns:40px minmax(0,1fr) 130px 120px}.bqx-lhead.mkd-r>:nth-child(3){display:block}
+  s.textContent = `.bqcv-card:has(.mkd-subs){align-content:start}.bqcv-card .mkd-subs{grid-column:1/-1}.mkd-subs{display:flex;flex-wrap:wrap;gap:8px}.mkd-sub{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid var(--n-200,#E2DED5);border-radius:18px;background:transparent;color:var(--ink,#0A0F0D);font:500 13.5px var(--sans,inherit);cursor:pointer}.mkd-sub:hover{border-color:var(--atlas,#0B6E4F)}.mkd-sub:focus-visible{outline:2px solid var(--atlas,#0B6E4F);outline-offset:2px}.mkd-sub span{color:var(--n-500,#77807b);font-variant-numeric:tabular-nums}.mkd-sub.is-add{border-style:dashed;color:var(--atlas,#0B6E4F)}
+  .mkd-help{margin:0;font-size:13.5px;line-height:1.5;color:var(--n-600,#56605B)}.bqx-subcats{flex-basis:100%}[data-kbs-top]:not(:empty){margin:0 0 16px}
+  .bqx-lhead.mkd-r,.bqx-row.mkd-r{grid-template-columns:40px minmax(0,1fr) 130px 120px}.bqx-lhead.mkd-r>:nth-child(3){display:block}
   .mkd-s{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;justify-self:end;font-variant-numeric:tabular-nums}.mkd-s small{width:18px;font-size:12.5px;color:var(--n-500,#77807b)}.mkd-s>b{font-weight:600}
   .mkd-out{color:var(--danger,#B4452E);font-weight:600}.mkd-low{color:var(--warn-ink,#8A5A0B);font-weight:600}html[data-theme="dark"] .mkd-out{color:#F08F78}html[data-theme="dark"] .mkd-low{color:#E6B84D}
   .mkd-n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:color-mix(in srgb,currentColor 16%,transparent);font-size:12px;font-variant-numeric:tabular-nums}

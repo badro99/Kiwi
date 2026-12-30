@@ -22,9 +22,11 @@
 import { addBusinessDays, businessBoundary, businessDate, DEFAULT_CUTOFF, DEFAULT_ZONE, merchantCutoff, merchantZone } from './_business-day.js';
 import { postLedgerEntry } from './_ledger.js';
 import { createSupplier, findSupplierByName, getSupplier, listSuppliers } from './_suppliers.js';
+import { GOODS_CATEGORIES, supplierFor } from './_till-paid.js';
 
 /* La catégorie de la sortie décide du genre de bénéficiaire possible. */
 export const PAYEE_FOR_CATEGORY = { staff: 'staff', supplier: 'supplier' };
+const payeeKindFor = (category) => PAYEE_FOR_CATEGORY[category] || (GOODS_CATEGORIES.has(category) ? 'supplier' : '');   // un supermarché nomme le fournisseur de ses boissons
 const MEMBER_ID = /^[A-Za-z0-9._-]{1,80}$/;
 const SUPPLIER_ID = /^[A-Za-z0-9_-]{3,80}$/;
 /* Quelqu'un qui n'est pas (encore) dans la liste : la caisse tape son nom,
@@ -49,7 +51,7 @@ export function readPayee(value, { eventType, movementKind, movementCategory } =
   const kind = at > 0 ? text.slice(0, at) : '';
   const id = at > 0 ? text.slice(at + 1) : '';
   if (eventType !== 'movement' || movementKind !== 'out') return { error: 'payee-on-non-sortie' };
-  if (!kind || PAYEE_FOR_CATEGORY[movementCategory] !== kind) return { error: 'payee-category' };
+  if (!kind || payeeKindFor(movementCategory) !== kind) return { error: 'payee-category' };
   if (!(kind === 'staff' ? MEMBER_ID : SUPPLIER_ID).test(id)) return { error: 'payee-id' };
   return { kind, id };
 }
@@ -65,16 +67,18 @@ async function clockOf(env, merchant) {
  * bloquante : une fiche inconnue, une base sans 0031 ou un rejeu laissent la
  * sortie telle quelle (le tiroir a déjà bougé). La clé « cash:<id de la
  * sortie> » rend un renvoi de la caisse sans effet. */
-export async function postSupplierCash(env, merchant, { eventId, supplierId, amountCents, reason, occurredAt, by }) {
+/* `goods` : ces espèces paient la livraison du jour. Sa facture s'inscrit avec le
+ * paiement, liée à lui, sinon le relevé annoncerait une avance. `name` : une fiche
+ * que la caisse vient de nommer et que le serveur ne connaît pas encore. */
+export async function postSupplierCash(env, merchant, { eventId, supplierId, amountCents, reason, occurredAt, by, goods = false, name = '', owner = false }) {
   try {
-    const supplier = await getSupplier(env, merchant, supplierId);
+    const supplier = name ? await supplierFor(env, merchant, { id: supplierId, name }) : await getSupplier(env, merchant, supplierId);
     if (!supplier || Number(supplier.archived) === 1) return { ok: false, error: 'unknown-supplier' };
     const { zone, cutoff } = await clockOf(env, merchant);
-    return await postLedgerEntry(env, merchant, {
-      idemKey: 'cash:' + eventId, amountCents, direction: 'out', partyType: 'supplier', partyId: String(supplier.id),
-      kind: 'payment', method: 'cash', note: String(reason || '').slice(0, 280), pending: true,
-      createdBy: ('Caisse' + (by ? ' · ' + by : '')).slice(0, 100), date: businessDate(occurredAt, cutoff, zone),
-    });
+    const line = { amountCents, partyType: 'supplier', partyId: String(supplier.id), note: String(reason || '').slice(0, 280), pending: !owner,
+      createdBy: ('Caisse' + (by ? ' · ' + by : '')).slice(0, 100), date: businessDate(occurredAt, cutoff, zone), ...(goods ? { expenseId: 'cash-' + eventId } : {}) };
+    if (goods) await postLedgerEntry(env, merchant, { ...line, idemKey: 'cash:' + eventId + ':bill', direction: 'in', kind: 'bill', method: 'other', note: '' });
+    return await postLedgerEntry(env, merchant, { ...line, idemKey: 'cash:' + eventId, direction: 'out', kind: 'payment', method: 'cash' });
   } catch (_) { return { ok: false, error: 'ledger-unavailable' }; }
 }
 

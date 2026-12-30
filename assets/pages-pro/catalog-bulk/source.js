@@ -43,10 +43,22 @@
   }
 
   /* ── reading ──────────────────────────────────────────────────────────── */
+  /* Supermarché : une sous-catégorie se lit et s'écrit « Boissons › Eau ». */
+  const market = () => { try { return window.KiwiVenue.getCurrentVenueData().subtype === 'epicerie'; } catch (_) { return false; } };
+  let shelfMod = null;
+  const shelfName = (C, c) => { const up = market() && c.parentId ? C.listCategories().find((x) => x.id === c.parentId) : null; return up ? up.name + ' › ' + c.name : c.name; };
+  function makeCategory(name) {
+    const C = CAT(), cut = market() && /^(.+?)\s*[›>]\s*(.+)$/.exec(String(name || '').trim());
+    if (!cut) return C.addCategory(name);
+    const same = (a, b) => String(a).trim().toLowerCase() === b.trim().toLowerCase();
+    const top = C.listCategories().find((c) => !c.parentId && same(c.name, cut[1])) || C.addCategory(cut[1]);
+    const has = C.listCategories().find((c) => c.parentId === top.id && same(c.name, cut[2])); if (has) return has;
+    const made = C.addCategory(cut[2], top.color); C.setCategoryParent(made.id, top.id); return made;
+  }
   function boutiqueRows() {
     const C = CAT(); if (!C) return null;
     C.load();
-    const categories = C.listCategories().map((c) => ({ id: c.id, name: c.name }));
+    const categories = C.listCategories().map((c) => ({ id: c.id, name: shelfName(C, c) }));
     const rows = C.listProducts({ includeArchived: true }).map((p) => {
       const vs = C.listVariants(p.id);
       const codes = vs.reduce((n, v) => n + ((v.barcodes || []).length), 0);
@@ -95,6 +107,7 @@
   }
 
   async function load(kind) {
+    if (market() && !shelfMod) shelfMod = await import(new URL('assets/market-shelf.js?v=2', document.baseURI).href).catch(() => null);
     const base = kind === 'boutique' ? boutiqueRows() : menuRows();
     if (!base) return null;
     const lists = await priceLists(base.rows);
@@ -227,7 +240,7 @@
 
   /* The boutique CSV export, unchanged (assets/boutique-catalog.js · exportCsv):
      its columns are the ones the CSV importer reads back. */
-  const legacyCsv = (kind) => (kind === 'boutique' && CAT() && CAT().exportCsv ? CAT().exportCsv() : null);
+  const legacyCsv = (kind) => (kind === 'boutique' && CAT() && CAT().exportCsv ? CAT().exportCsv(shelfMod && market() ? shelfMod.shelfColumns(CAT()) : null) : null);
 
-  window.KiwiBulkSource = { load, save, cloud, merchantFor, applyLocal, legacyCsv };
+  window.KiwiBulkSource = { load, save, cloud, merchantFor, applyLocal, legacyCsv, makeCategory, shelfName: (c) => shelfName(CAT(), c), market };
 })();

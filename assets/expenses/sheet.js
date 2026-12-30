@@ -7,9 +7,9 @@
  * Ce que la lecture remplit est marqué « à vérifier » ; elle ne réécrit jamais
  * un champ que le patron a déjà tapé. Un ticket illisible ou un quota épuisé
  * laisse la fiche vide avec une phrase simple, et la photo reste jointe. */
-import { CATEGORIES, METHODS, catsFor, classifyReason, parseAmount, completionId, nextStamp } from './engine.js?v=14';
-import { tr, lang } from './strings.js?v=7';
-import { CAT_ICON, esc, catLabel, dayLabel } from './view.js?v=13';
+import { CATEGORIES, METHODS, methodsFor, catsFor, classifyReason, parseAmount, completionId, nextStamp } from './engine.js?v=19';
+import { tr, lang } from './strings.js?v=12';
+import { CAT_ICON, esc, catLabel, dayLabel } from './view.js?v=21';
 
 /* Les catégories de la lecture de tickets (functions/api/ai/expense-ocr.js). */
 export const OCR_CATEGORY = {
@@ -91,7 +91,7 @@ export function openSheet(opts, cb) {
     <datalist id="xp-sups">${sups.map((s) => `<option value="${esc(s)}"></option>`).join('')}</datalist>
     ${till ? '' : `<div>
       <span class="xp-lbl">${esc(tr('paidWith'))}</span>
-      <div class="xp-seg" data-lens-demo role="group" aria-label="${esc(tr('paidWith'))}">${METHODS.map((m) => `<button type="button" data-lens-item data-method="${m}" class="${m === method ? 'on' : ''}" aria-pressed="${m === method}">${esc(tr('m.' + m))}</button>`).join('')}</div>
+      <div class="xp-seg" data-lens-demo role="group" aria-label="${esc(tr('paidWith'))}">${methodsFor(o.shopType, method).map((m) => `<button type="button" data-lens-item data-method="${m}" class="${m === method ? 'on' : ''}" aria-pressed="${m === method}">${esc(tr('m.' + m))}</button>`).join('')}</div>
     </div>`}
     <div><label for="xp-note">${esc(tr('note'))}</label><input id="xp-note" name="note" type="text" maxlength="200" autocomplete="off" value="${esc(row.note || '')}" placeholder="${esc(tr('notePh'))}"></div>
     ${o.receiptUrl ? `<p class="xp-soft-note">${icon('receipt')} <a href="${esc(o.receiptUrl)}" target="_blank" rel="noopener">${esc(tr('seeTicket'))}</a></p>` : ''}

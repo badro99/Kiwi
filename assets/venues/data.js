@@ -670,6 +670,7 @@
         { nav: 'inventory',  tag: 'LIVE', label: { fr: 'Inventaire & rayons', en: 'Inventory & aisles', ar: 'المخزون والأرفف' } },
         { nav: 'stock', label: { fr: 'Stock & approvisionnement', en: 'Stock & procurement', ar: 'المخزون والتموين' } },
         { nav: 'categories', label: { fr: 'Rayons & familles', en: 'Aisles & families', ar: 'الأرفف والعائلات' } },
+        { nav: 'fournisseurs', icon: 'truck', label: { fr: 'Fournisseurs', en: 'Suppliers', ar: 'الموردون' } },
         { nav: 'promos',     label: { fr: 'Promotions & paniers', en: 'Promos & bundles', ar: 'العروض والسلال' } },
         { nav: 'returns',    label: { fr: 'Retours & avoirs', en: 'Returns & store credit', ar: 'المرتجعات والأرصدة' } },
         { nav: 'credit',      icon: ICONS.card, label: { fr: 'Carnet de crédit', en: 'Credit ledger', ar: 'دفتر الديون' } },

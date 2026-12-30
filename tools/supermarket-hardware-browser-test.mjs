@@ -99,9 +99,14 @@ try {
     ok(await t.page.evaluate(() => window.__opened) === 0, 'no system window opens');
   }
 
-  const move = async () => { await menu('act:3'); await t.page.click('#mzcm-amount'); await t.type('20'); await sleep(200); await t.page.evaluate(() => { const b = document.querySelector('.cm-reasons button'); if (b) b.click(); }); await sleep(300); await t.page.click('[data-mzcm-confirm]'); await sleep(900); await pad(shop.codes.owner); await sleep(2500); };
+  let tiles = '';
+  const move = async () => { await menu('act:3'); tiles = (await t.page.$$eval('#mz-cash-move-sheet [data-till-cat]', (l) => l.map((x) => x.dataset.tillCat))).join(); await shot('5-cash'); await t.page.click('#mzcm-amount'); await t.type('20'); await sleep(200); await t.page.evaluate(() => { const b = document.querySelector('.cm-reasons button'); if (b) b.click(); }); await sleep(300); await t.page.click('[data-mzcm-confirm]'); await sleep(900); await pad(shop.codes.owner); await sleep(2500); };
   await move(); p = await paper();
   ok(shop.sql("SELECT COUNT(*) AS n FROM cash_session_events WHERE event_type = 'movement'")[0].n === 1, 'the cash movement is saved');
+  ok(market ? /^supplier,produce,meat,grocery,drinks,/.test(tiles) && !/social|marketing/.test(tiles) && tiles.split(',').length === 16 : !/meat|produce/.test(tiles) && /social/.test(tiles), market ? 'a supermarket is asked which goods it paid for' : 'a boutique keeps its own payment types', tiles);
+  if (market) { await menu('act:3'); await t.page.type('#mzcm-amount', '35'); await t.hit('.', { sel: '#mz-cash-move-sheet [data-till-cat=produce]' }); await t.page.click('[data-mzcm-confirm]'); await sleep(900); await pad(shop.codes.owner); await sleep(2500); await paper();
+    const last = shop.sql("SELECT movement_category AS c, movement_amount_cents AS a FROM cash_session_events WHERE event_type = 'movement' ORDER BY occurred_ts DESC")[0];
+    ok(last.c === 'produce' && last.a === 3500, 'vegetables paid in cash reach the server as vegetables', last); await move(); p = await paper(); }
   ok(market ? p.kick >= 1 : p.kick === 0, market ? 'taking cash out opens the drawer' : 'a boutique keeps its habit: the movement does not open the drawer', p);
   await menu('act:4'); await t.hit('.', { sel: '[data-gc-preset="100"]' }); await t.hit('.', { sel: '[data-gc-method=cash]' }); await t.hit('.', { sel: '[data-gc-sell]' }); await sleep(1000); await pad(shop.codes.manager); await sleep(3500);
   p = await paper(); ok(market ? p.kick >= 1 : p.kick === 0, market ? 'a gift card paid in cash opens it too' : 'nor does the gift card', p);

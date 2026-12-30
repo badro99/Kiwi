@@ -17,7 +17,7 @@
 // Patron et opérateur Kiwi seulement (./_access.js).
 import { json } from '../../auth/_lib.js';
 import { ledgerActor, readBody } from './_access.js';
-import { partyBalances, ageBuckets, todayYmd, LIVE, pendingEntries, ledgerReady } from '../_ledger.js';
+import { partyBalances, ageBuckets, openDebts, todayYmd, LIVE, pendingEntries, ledgerReady } from '../_ledger.js';
 import { listSuppliers, supplierView, createSupplier, updateSupplier, syncProcurement, unlinkedReceipts } from '../_suppliers.js';
 
 export async function onRequestGet({ request, env }) {
@@ -36,7 +36,7 @@ export async function onRequestGet({ request, env }) {
   let ledgerRows = [];
   try {
     const got = await env.DB.prepare(
-      `SELECT party_id, entry_date, created_at, direction, kind, amount_cents, purchase_order_id, expense_id FROM money_ledger
+      `SELECT party_id, entry_date, created_at, direction, kind, amount_cents, purchase_order_id, expense_id, ref FROM money_ledger
         WHERE merchant = ? AND party_type = 'supplier' AND ${LIVE} ORDER BY party_id, entry_date, created_at, rowid LIMIT 20000`
     ).bind(merchant).all();
     ledgerRows = (got && got.results) || [];
@@ -62,10 +62,14 @@ export async function onRequestGet({ request, env }) {
     return { ...v, balanceCents: b.balanceCents, inCents: b.inCents, outCents: b.outCents, lines: b.count,
       lastDate: b.lastDate, pending: pendingBy.get(v.id) || 0, ageing: ageBuckets(byParty.get(v.id) || [], 'supplier', today, { termsFor }) };
   });
+  /* L'échéancier : chaque facture encore ouverte, avec le jour où elle se paie. */
+  const due = suppliers.filter((s) => s.balanceCents > 0)
+    .flatMap((s) => openDebts(byParty.get(s.id) || [], 'supplier', s.termsDays).map((d) => ({ ...d, supplierId: s.id, supplierName: s.name })))
+    .sort((a, b) => a.due.localeCompare(b.due)).slice(0, 200);
   const unlinked = await unlinkedReceipts(env, merchant);
   const inbox = pend.filter((p) => !p.partyId.startsWith('po:')).map((p) => ({ ...p, supplierName: names.get(p.partyId) || '' }));
   return json({
-    ok: true, merchant, today, migrated: true, suppliers, inbox, unlinked,
+    ok: true, merchant, today, migrated: true, suppliers, due, inbox, unlinked,
     totals: { weOweCents: weOwe, theyOweCents: theyOwe, count: suppliers.length, pending: inbox.length, unlinked: unlinked.length,
       ageing: ageBuckets(ledgerRows.filter((r) => listed.has(String(r.party_id))), 'supplier', today, { termsFor }) },
     imported: sync && !sync.skipped ? { suppliers: sync.imported } : null,

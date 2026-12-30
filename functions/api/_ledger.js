@@ -74,7 +74,12 @@
 
 export const DIRECTIONS = new Set(['in', 'out']);
 export const PARTY_TYPES = new Set(['customer', 'supplier', 'cashbook']);
-export const METHODS = ['cash', 'card', 'transfer', 'cheque', 'other'];
+/* safe : le coffre du commerce ; own : l'argent du patron. Comme les autres, sans toucher au tiroir. */
+export const METHODS = ['cash', 'card', 'transfer', 'cheque', 'safe', 'own', 'other'];
+/* La date à laquelle une facture se paie, dans sa référence structurée : la fiche
+ * du fournisseur donne le délai habituel, cette date-là vaut pour cette facture. */
+export const dueRef = (ymd) => (validYmd(ymd) ? 'due:' + ymd : '');
+export const dueOf = (ref) => { const m = /^due:(\d{4}-\d{2}-\d{2})$/.exec(String(ref || '')); return m && validYmd(m[1]) ? m[1] : ''; };
 export const KINDS = ['purchase', 'payment', 'bill', 'return', 'expense', 'expense-payment', 'sale-credit', 'repayment', 'opening', 'adjustment', 'manual', 'cheque-rejected'];
 export const LIVE = "archived = 0 AND deleted_ts IS NULL AND internal = 0 AND status = 'posted'";
 
@@ -401,7 +406,7 @@ export function settleDebts(rows, partyType) {
   for (const r of list) {
     if (String(r.direction) !== debtDir) continue;
     const amount = Number(r.amount_cents != null ? r.amount_cents : r.amountCents) || 0;
-    const d = { date: String(r.entry_date || r.date), po: pick(r, 'purchase_order_id', 'purchaseOrderId'), exp: pick(r, 'expense_id', 'expenseId'), amount, left: amount, paid: 0, returned: 0 };
+    const d = { date: String(r.entry_date || r.date), po: pick(r, 'purchase_order_id', 'purchaseOrderId'), exp: pick(r, 'expense_id', 'expenseId'), due: dueOf(r.ref), amount, left: amount, paid: 0, returned: 0 };
     debts.push(d);
     for (const k of [d.po && 'po:' + d.po, d.exp && 'exp:' + d.exp]) if (k) { if (!byLink.has(k)) byLink.set(k, []); byLink.get(k).push(d); }
   }
@@ -417,6 +422,15 @@ export function settleDebts(rows, partyType) {
   }
   for (const c of pool) for (const d of debts) { if (!c.cents) break; c.cents -= take(d, c.cents, c.kind); }
   return debts;
+}
+
+/* Quand une dette se paie : sa propre date, sinon celle de sa livraison plus le délai du tiers. */
+const dueDate = (d, terms) => d.due || new Date(Date.parse(d.date + 'T00:00:00Z') + terms * DAY).toISOString().slice(0, 10);
+/* Ce qui reste à payer à un tiers, facture par facture, la plus pressée d'abord. */
+export function openDebts(rows, partyType, terms) {
+  return settleDebts(rows, partyType).filter((d) => d.left > 0)
+    .map((d) => ({ date: d.date, due: dueDate(d, Math.max(0, Math.round(Number(terms) || 0))), amountCents: d.amount, leftCents: d.left }))
+    .sort((a, b) => a.due.localeCompare(b.due));
 }
 
 export function ageBuckets(rows, partyType, today, opts) {
@@ -439,7 +453,8 @@ export function ageBuckets(rows, partyType, today, opts) {
       cents[ageIndex(days)] += d.left;
       if (days > oldest) oldest = days;
       /* Échue le lendemain de sa date + délai : le jour même, elle est encore à temps. */
-      if (days > terms) { overdue += d.left; oldestOverdue = Math.max(oldestOverdue, days - terms); } else notDue += d.left;
+      const late = Math.floor((ref - Date.parse(dueDate(d, terms) + 'T00:00:00Z')) / DAY);
+      if (late > 0) { overdue += d.left; oldestOverdue = Math.max(oldestOverdue, late); } else notDue += d.left;
     }
   }
   return {
@@ -455,7 +470,7 @@ export async function ledgerAgeing(env, merchant, partyType, partyId, opts) {
   try {
     const one = partyId != null && partyId !== '';
     const rows = await env.DB.prepare(
-      `SELECT party_id, entry_date, created_at, direction, kind, amount_cents, purchase_order_id, expense_id FROM money_ledger
+      `SELECT party_id, entry_date, created_at, direction, kind, amount_cents, purchase_order_id, expense_id, ref FROM money_ledger
         WHERE merchant = ? AND party_type = ?${one ? ' AND party_id = ?' : ''} AND ${LIVE}
         ORDER BY party_id, entry_date, created_at, rowid LIMIT 20000`
     ).bind(...(one ? [merchant, partyType, clean(partyId, 80)] : [merchant, partyType])).all();

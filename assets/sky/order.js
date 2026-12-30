@@ -20,7 +20,7 @@
 
   /* ── the pictures: the kit that knows them is asked for once ── */
   let pics = null, asked = false; document.addEventListener('kiwi-stock-pics', (e) => { pics = e.detail; });
-  const wake = () => { if (asked || pics) return; asked = true; const s = document.createElement('script'); s.src = 'assets/stock-pics.js?v=8'; s.onerror = () => { asked = false; s.remove(); }; document.head.appendChild(s); };
+  const wake = () => { if (asked || pics) return; asked = true; const s = document.createElement('script'); s.src = 'assets/stock-pics.js?v=15'; s.onerror = () => { asked = false; s.remove(); }; document.head.appendChild(s); };
   const keyOf = (it) => (pics && pics.photoKey(it)) || '', face = (it) => { const k = keyOf(it), u = k ? pics.src(k) : ''; return u ? `<img src="${esc(u)}" alt="" loading="lazy" decoding="async">` : `<u>${pics ? esc([...nm(it.name)][0] || '') : ''}</u>`; };
   /* « Marché de gros · Inezgane » on an article is « Marché de gros Inezgane » among the suppliers: one name, the one that has a number */
   const bare = (t) => flat(t).replace(/[^\p{L}\p{N}]/gu, ''), sellers = () => { const L = Day().suppliers() || [], by = new Map(); L.forEach((s) => [String(s.id), bare(s.name), bare(s.name + (s.location || ''))].forEach((k) => { if (k && !by.has(k)) by.set(k, s.name); })); return (it, was) => by.get(String(it.supplierId || '')) || by.get(bare(it.supplier || '')) || by.get(bare(was || '')) || was || ''; };

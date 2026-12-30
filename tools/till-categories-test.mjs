@@ -41,6 +41,14 @@ const ok = (msg) => { n++; console.log('✓ ' + msg); };
   assert.deepEqual(E.catsFor('boutique'), E.CATEGORIES.filter((c) => !E.FOOD_CATS.includes(c)));
   assert.ok(E.catsFor('maison', 'meat').includes('meat'), 'a row already filed under Viande keeps its tile when it is edited');
   for (const c of ['supplier', 'packaging', 'transport', 'staff', 'rent']) assert.ok(E.catsFor('boutique').includes(c), c + ' stays offered to a boutique');
+  /* Un supermarché (Supermarket Amira, 30 déc. 2026) : la marchandise d'abord, rien qui se range ailleurs au tableau de bord. */
+  const market = T.tilesFor({ shop: true, market: true });
+  assert.deepEqual(market.slice(0, 5), ['supplier', 'produce', 'meat', 'grocery', 'drinks'], 'a supermarket pays its goods first');
+  assert.ok(!market.includes('social') && !market.includes('marketing'), 'and is not asked about social media');
+  assert.ok(new Set(market).size === 15 && market.every((c) => E.catsFor('epicerie').includes(c)), 'every tile exists in its Dépenses page');
+  for (const c of T.FOOD_CATS) assert.ok(E.GOODS_CATS.includes(c), c + ' paid at the till is goods: reports never take it off twice');
+  assert.deepEqual(T.tilesFor({ shop: true }), E.catsFor('boutique'), 'a boutique keeps its tiles');
+  assert.deepEqual(T.tilesFor(), E.CATEGORIES, 'a restaurant keeps them all');
   ok('one list of sixteen categories: till grid, expenses engine, cash route, dashboard labels and icons');
 }
 

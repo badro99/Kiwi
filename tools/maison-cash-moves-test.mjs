@@ -78,7 +78,7 @@ ok(/cashMovements: only === 'delivery' \? \[\] : mzReportMoves\(bqShift\)/.test(
 const BQ = retailSource.inlineRegister(fs.readFileSync(path.join(ROOT, 'assets/pos-boutique.js'), 'utf8'));
 const KIT = fs.readFileSync(path.join(ROOT, 'assets/pos-boutique/kit-2027.js'), 'utf8');
 ok(BQ.includes(`from './pos-maison/cash-moves.js?v=${RAW.match(/pos-maison\/cash-moves\.js\?v=(\d+)/)[1]}'`), 'pos-boutique imports the module at the same stamp as Maison');
-ok(/IS_DEMO \? '' : '<button class="bq-lock" id="bq-cash-move"/.test(BQ) && /\$\('#bq-cash-move', root\); if \(cashMove\) cashMove\.addEventListener\('click', \(\) => \{ if \(bqShift\) mzCashMoveFor\(\{ shift: \(\) => bqShift, save: bqShiftPersist, cashToday: \(\) => bqDayTotals\('store'\)\.cashHere \+ zDrawerCash\(salesToday\(\)\), real: pvReal, emit: bqCashEvent/.test(BQ),
+ok(/IS_DEMO \? '' : '<button class="bq-lock" id="bq-cash-move"/.test(BQ) && /\$\('#bq-cash-move', root\); if \(cashMove\) \['click', 'kiwi:pay'\]\.forEach\(\(n\) => cashMove\.addEventListener\(n, \(ev\) => \{ if \(bqShift\) mzCashMoveFor\(\{ shift: \(\) => bqShift, save: bqShiftPersist, cashToday: \(\) => bqDayTotals\('store'\)\.cashHere \+ zDrawerCash\(salesToday\(\)\), real: pvReal, emit: bqCashEvent/.test(BQ),
   'boutique: a real store has the button, wired with the shift, the cash of this drawer (courier cash included) and the reconciliation channel');
 ok(/dayAt: \+s\.dayAt \|\| 0, moves: Array\.isArray\(s\.moves\) \? s\.moves : \[\]/.test(BQ), 'boutique: a reload keeps the movements of the open shift');
 ok(/cashMovements: zDrawerMoves\(salesToday\(\), only\)\.concat\(only === 'delivery' \? \[\] : mzReportMoves\(bqShift\)\)/.test(BQ),

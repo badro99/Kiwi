@@ -55,7 +55,7 @@ export function soldByHtml(lang, p) {
       <span class="bqx-pf-l" id="mk-sold-l">${w.how}</span>
       <div class="bqx-pf-choices" role="radiogroup" aria-labelledby="mk-sold-l">${card('', w.piece, w.pieceSub)}${card('kg', w.kg, w.kgSub)}${card('l', w.l, w.lSub)}</div>
     </div>
-    <label class="bqx-pf-choice" style="display:flex;flex-direction:column"><input type="checkbox" data-mk-nr${noReturn(p) ? ' checked' : ''} /><b>${w.nr}</b><small>${w.nrSub}</small></label>`;
+    <label class="bqx-pf-choice" style="display:flex;flex-direction:column;margin-bottom:14px"><input type="checkbox" data-mk-nr${noReturn(p) ? ' checked' : ''} /><b>${w.nr}</b><small>${w.nrSub}</small></label>`;
 }
 /* undefined : la fiche ne pose pas la question (une boutique), rien à écrire. */
 export function soldByOf(root) {
@@ -97,7 +97,7 @@ export function groceryPhoto(p, onReady) {
   if (K) { const key = K.match(p && p.name); return key ? K.src(key) : ''; }
   if (!asked) {
     asked = true;
-    import(new URL('assets/stock-pics.js?v=8', document.baseURI).href).then(() => { if (onReady) onReady(); }).catch(() => {});
+    import(new URL('assets/stock-pics.js?v=15', document.baseURI).href).then(() => { if (onReady) onReady(); }).catch(() => {});
   }
   return '';
 }

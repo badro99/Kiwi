@@ -735,7 +735,7 @@ window.KiwiStockInternal.install('purchasing', (S) => {
       let kit = null;
       const take = (e) => { kit = e.detail; };
       document.addEventListener('kiwi-stock-pics', take, { once: true });
-      el.src = 'assets/stock-pics.js?v=8';
+      el.src = 'assets/stock-pics.js?v=15';
       el.onload = () => (kit ? ok(kit) : ko(new Error('stock-pics')));
       el.onerror = () => { document.removeEventListener('kiwi-stock-pics', take); stockPicsLoad = null; el.remove(); ko(new Error('stock-pics')); };
       document.head.appendChild(el);

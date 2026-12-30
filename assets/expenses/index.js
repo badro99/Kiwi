@@ -18,10 +18,10 @@
  * Kiwi.handlers['nav-expenses'], rendu par Kiwi.appPage comme les autres
  * pages pleines. Logique pure dans engine.js, rendu dans view.js, fiche dans
  * sheet.js, mots dans strings.js, style dans style.js. */
-import * as E from './engine.js?v=14';
-import { tr } from './strings.js?v=7';
-import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel, lineOf } from './view.js?v=13';
-import { openSheet, shrinkPhoto } from './sheet.js?v=22';
+import * as E from './engine.js?v=19';
+import { tr } from './strings.js?v=12';
+import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel, lineOf } from './view.js?v=21';
+import { openSheet, shrinkPhoto } from './sheet.js?v=36';
 import { ensureStyle } from './style.js?v=8';
 
 const ZONE = 'Africa/Casablanca';
@@ -232,7 +232,8 @@ function render(opts) {
   }
 }
 
-const shopType = () => window.KiwiVenue?.getVenueType?.() || '';
+/* Un supermarché vit sous le type « boutique », sous-métier « epicerie » : ses achats de marchandise gardent leurs catégories. */
+const shopType = () => (window.KiwiVenue?.getCurrentVenueData?.()?.subtype === 'epicerie' ? 'epicerie' : window.KiwiVenue?.getVenueType?.() || '');
 /* L'établissement, puis le mois et ce qu'il contient : des faits, pas une devise. */
 function contextLine(view) {
   const n = view.rows.length;
