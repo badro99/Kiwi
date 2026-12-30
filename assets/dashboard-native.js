@@ -46,7 +46,16 @@
   (function ptr() {
     var startY = 0, pulling = false, dist = 0, ready = false, busy = false, el = null, arc = null;
     var THRESH = 64, MAX = 96, R = 8, C = 2 * Math.PI * R;
-    function atTop() { return (window.scrollY || document.documentElement.scrollTop || 0) <= 0; }
+    /* The page is not always what scrolls: a sheet, a list or a window may be
+     * halfway down under the finger, and a finger that holds something
+     * (touch-action: none) is moving it. Neither is a pull. */
+    function atTop(node) {
+      if ((window.scrollY || document.documentElement.scrollTop || 0) > 0) return false;
+      for (var n = node; n && n.nodeType === 1 && n !== document.body; n = n.parentElement) {
+        if (n.scrollTop > 0 || n.getAttribute('role') === 'dialog' || getComputedStyle(n).touchAction === 'none') return false;
+      }
+      return true;
+    }
     function damp(d) { return MAX * (1 - Math.exp(-d / (MAX * 1.6))); }
     function ensure() {
       if (el) return el;
@@ -81,7 +90,7 @@
       ready = false; busy = false;
     }
     window.addEventListener('touchstart', function (e) {
-      if (busy || !phone() || !atTop() || e.touches.length !== 1) { pulling = false; return; }
+      if (busy || !phone() || e.touches.length !== 1 || !atTop(e.target)) { pulling = false; return; }
       startY = e.touches[0].clientY; pulling = true; dist = 0; ready = false;
     }, { passive: true });
     window.addEventListener('touchmove', function (e) {

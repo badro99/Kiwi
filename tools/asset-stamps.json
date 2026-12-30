@@ -780,8 +780,8 @@
     "sha": "72e4b276c1a55154"
   },
   "assets/dashboard-native.js": {
-    "v": "6",
-    "sha": "8beacae2cd5ab8d8"
+    "v": "7",
+    "sha": "1322aa28a04c5bfa"
   },
   "assets/dashboard-pin-vault.js": {
     "v": "7",
@@ -3571,6 +3571,10 @@
     "v": "4",
     "sha": "7d1b0e8e98488f91"
   },
+  "assets/sky/forms-room.js": {
+    "v": "2",
+    "sha": "f0916c0c384309df"
+  },
   "assets/sky/forms-set.js": {
     "v": "5",
     "sha": "ccca0425d0fd967c"
@@ -3739,13 +3743,17 @@
     "v": "3",
     "sha": "3b36a10179b3d0cf"
   },
+  "assets/sky/room-edit.js": {
+    "v": "2",
+    "sha": "18efa2402814d06c"
+  },
   "assets/sky/room.css": {
-    "v": "7",
-    "sha": "c0f8f2fa48bf785b"
+    "v": "10",
+    "sha": "4fcdfdc059a07e2e"
   },
   "assets/sky/room.js": {
-    "v": "6",
-    "sha": "1307b1754804a72b"
+    "v": "7",
+    "sha": "307a5f419769f7cf"
   },
   "assets/sky/rows.js": {
     "v": "6",
@@ -3780,8 +3788,8 @@
     "sha": "968d9e9362c86cf5"
   },
   "assets/sky/words.js": {
-    "v": "5",
-    "sha": "ad06194fdd1433dc"
+    "v": "6",
+    "sha": "d2be4e142aa0dda0"
   },
   "assets/smart-inventory.js": {
     "v": "2",

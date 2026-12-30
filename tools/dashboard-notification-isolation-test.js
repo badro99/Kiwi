@@ -7,13 +7,13 @@ const path = require('path');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'assets', 'dashboard-native.js'), 'utf8');
 
-function boot(custom) {
+function boot(custom, sky) {
   let timers = 0;
   const listeners = [];
   const document = {
     hidden: false,
     body: { classList: { add() {}, remove() {} }, appendChild() {} },
-    documentElement: { scrollTop: 0, classList: { contains: () => false } },
+    documentElement: { scrollTop: 0, classList: { contains: () => false }, hasAttribute: (name) => !!sky && name === 'data-sky' },
     addEventListener(type) { listeners.push(type); },
     querySelector() { return null; },
     createElement() { throw new Error('merchant notification simulator created UI'); }
@@ -43,4 +43,7 @@ const demo = boot(false);
 if (demo.timers !== 1) throw new Error('demo venue no longer schedules its showcase notification');
 if (!demo.listeners.includes('visibilitychange')) throw new Error('demo venue lost its notification visibility listener');
 
-console.log('dashboard notification isolation: 4 controls passed');
+/* Under the living sky every amount on screen is one of the shop's own tickets. */
+if (boot(false, true).timers !== 0) throw new Error('the living sky scheduled a simulated sale notification');
+
+console.log('dashboard notification isolation: 5 controls passed');
