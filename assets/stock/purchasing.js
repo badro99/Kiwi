@@ -231,11 +231,20 @@ window.KiwiStockInternal.install('purchasing', (S) => {
       </tr>`;
   }
 
+  const poTotal = (row) => (row.lines || []).reduce((sum, line) => sum + (+line.qty || 0) * (+line.unitCost || 0), 0);
+  const poPile = (title, hint, rows, nameOf) => kit().card(`${title} · ${rows.length}`, '', (hint ? `<p class="st-hint">${esc(hint)}</p>` : '') + rows.map((o) => poCard(o, nameOf(o.supplierId), poTotal(o))).join(''));
+  /* La démo qui prête ses livraisons montre aussi les commandes que l'on y prépare, avec leurs vrais gestes. */
+  function lentMade() {
+    if (!lent()) return { n: 0, html: '' };
+    const d = retailProcurementDoc(), names = new Map((d.suppliers || []).map((s) => [String(s.id), s.name])), nameOf = (id) => names.get(String(id)) || t('supplier');
+    const rows = (d.orders || []).filter((o) => ['draft', 'sent', 'partial'].includes(o.status)), todo = rows.filter((o) => o.status === 'draft'), gone = rows.filter((o) => o.status !== 'draft');
+    return { n: rows.length, html: (todo.length ? poPile(L().todo, L().todoHint, todo, nameOf) : '') + (gone.length ? poPile(L().gone, '', gone, nameOf) : '') };
+  }
   function renderOrders() {
     if (stShowReal()) {
       const d = retailProcurementDoc();
       const suppliers = new Map((d.suppliers || []).map((s) => [String(s.id), s]));
-      const total = (row) => (row.lines || []).reduce((sum, line) => sum + (+line.qty || 0) * (+line.unitCost || 0), 0);
+      const total = poTotal;
       const statusLabel = (status) => ({ draft: t('ordDraft'), sent: t('ordSent'), partial: t('stPartial'), received: t('stReceived'), cancelled: t('stCancelled') }[status] || status || '·');
       const active = (d.orders || []).filter((o) => !['received', 'cancelled'].includes(o.status));
       const history = [
@@ -251,7 +260,7 @@ window.KiwiStockInternal.install('purchasing', (S) => {
       /* Deux tas : ce qui attend le patron, puis ce qui est parti et qu'on attend. */
       const byDate = (a, b) => (+b.createdAt || 0) - (+a.createdAt || 0);
       const todo = active.filter((o) => o.status === 'draft').sort(byDate), gone = active.filter((o) => o.status !== 'draft').sort(byDate);
-      const pile = (title, hint, rows) => kit().card(`${title} · ${rows.length}`, '', (hint ? `<p class="st-hint">${esc(hint)}</p>` : '') + rows.map((o) => poCard(o, nameOf(o.supplierId), total(o))).join(''));
+      const pile = (title, hint, rows) => poPile(title, hint, rows, nameOf);
       return `<div data-zone="content">
         ${todo.length ? pile(L().todo, L().todoHint, todo) : ''}
         ${gone.length ? pile(L().gone, '', gone) : ''}
@@ -259,11 +268,13 @@ window.KiwiStockInternal.install('purchasing', (S) => {
         ${history.length ? historyCard(history.map((h) => ({ date: fmtDateShort(new Date(h.at || Date.now()).toISOString()), sup: nameOf(h.supplierId), ref: h.number || h.id, total: h.total, status: h.status, tone: h.tone }))) : ''}
       </div>`;
     }
+    const made = lentMade();
     return kit().figures([
-      [t('ordStatActive'), '4', ''],
+      [t('ordStatActive'), String(4 + made.n), ''],
       [t('ordStatPending'), kit().amount(fmtMad(lent() ? lent().due() : 12458)), ''],
       [t('ordStatMonth'), lent() ? String(lent().month()) : '47', ''],
     ]) + `<div data-zone="content">
+        ${made.html}
         ${kit().card(t('ordTitle'), '', renderActiveOrders())}
         ${renderSuggestedOrder()}
         ${renderHistoryTable()}
@@ -392,7 +403,7 @@ window.KiwiStockInternal.install('purchasing', (S) => {
     const it = getInv().find(x => x.id === itemId);
     if (!it) return;
     const L = QO_COPY[lang()] || QO_COPY.fr;
-    const suggested = Math.max(1, Math.round((it.parLevel * 1.2 - currentStockFor(it)) * 10) / 10);
+    const buy = S.stockOrders?.article(it), suggested = buy?.want > 0 ? buy.want * buy.factor : Math.max(1, Math.round((it.parLevel * 1.2 - currentStockFor(it)) * 10) / 10);   // la même quantité que « Proposer les quantités »
     const sups = getSup();
     const sup = sups.find(s => it.supplierId && s.id === it.supplierId) || sups.find(s => s.name === String(it.supplier || '').split(' · ')[0]) || sups[0] || null;
     const supOptions = sups.map(s => `<option value="${esc(s.id || s.name)}" ${sup && s === sup ? 'selected' : ''}>${esc(s.name)}${s.location ? ' · ' + esc(s.location) : ''}</option>`).join('');

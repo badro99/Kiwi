@@ -95,6 +95,14 @@ window.KiwiStockInternal.install('orders', (S) => {
   /* La commande rapide d'une alerte (un article, un fournisseur) rejoint le même onglet que les autres. */
   const quick = (it, supplier, qty, note) => write(supplier.name, supplier.contact || '', '', [{ itemId: String(it.id), name: it.name, qty, unit: it.unit, packText: it.unit, factor: 1, stockUnit: it.unit, unitCost: +it.costPerUnit || 0, photo: '', receivedQty: 0 }], note);
 
+  const lineOf = (a, q, price, agreed) => ({ itemId: a.id, name: a.name, qty: q, unit: a.pu, packText: a.pack, factor: a.factor, stockUnit: a.unit, unitCost: price, ...(agreed ? { priceAgreed: true } : {}), photo: a.photo, receivedQty: 0 });
+  /* Une commande préparée ailleurs que dans cette fenêtre (assets/sky/order.js) : les mêmes lignes, la même fiche fournisseur. */
+  function make(name, date, picks) {
+    const shelf = new Map(getInv().map((it) => [String(it.id), it]));
+    const lines = picks.filter((p) => shelf.has(String(p.id)) && num(p.qty) > 0).map((p) => { const a = article(shelf.get(String(p.id))); a.photo = p.photo || ''; return lineOf(a, num(p.qty), a.price); });
+    return name && lines.length ? write(name, '', date || '', lines) : null;
+  }
+
   function open(date) {
     const T = L(), all = getInv().map(article), cart = new Map(), prices = new Map();
     if (!all.length) { window.Kiwi.toast(T.empty, { type: 'info' }); return; }
@@ -156,7 +164,7 @@ window.KiwiStockInternal.install('orders', (S) => {
       if (e.target.closest('[data-or-fill]')) { needs(supplier.value.trim()).forEach((a) => { if (!cart.get(a.id)) put(a.id, a.want); }); return; }
       if (!e.target.closest('[data-or-save]')) return;
       const name = supplier.value.trim(), lines = [];
-      cart.forEach((q, id) => { const a = byId.get(id); lines.push({ itemId: a.id, name: a.name, qty: q, unit: a.pu, packText: a.pack, factor: a.factor, stockUnit: a.unit, unitCost: priceOf(a), ...(prices.get(id) > 0 ? { priceAgreed: true } : {}), photo: a.photo, receivedQty: 0 }); });
+      cart.forEach((q, id) => { const a = byId.get(id); lines.push(lineOf(a, q, priceOf(a), prices.get(id) > 0)); });
       if (!lines.length) { window.Kiwi.toast(T.needItem, { type: 'warning' }); return; }
       if (!name) { window.Kiwi.toast(T.needSup, { type: 'warning' }); supplier.focus(); return; }
       let order = null; try { order = write(name, tel.hidden ? '' : el.querySelector('[data-or-phone]').value.trim(), el.querySelector('[data-or-date]').value || '', lines); } catch (_) {}
@@ -247,5 +255,5 @@ window.KiwiStockInternal.install('orders', (S) => {
     }
   }
 
-  return { open, quick, onDay, note, next, day, payChoice, payLater, owe, forRestaurant: () => stShowReal() && !isRetailStock() };
+  return { open, quick, article, make, onDay, note, next, day, payChoice, payLater, owe, forRestaurant: () => stShowReal() && !isRetailStock() };
 });

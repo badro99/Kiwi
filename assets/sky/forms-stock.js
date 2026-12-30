@@ -3,6 +3,8 @@
   'use strict';
   const F = window.KiwiSkyForm, K = F && F.kit; if (!K) return;
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const nice = (t) => t.replace(/\s·\s/g, ', ').replace(/^[·\s,]+|[·\s,]+$/g, '');
+  const nm = (t) => (window.KiwiSkyWords ? window.KiwiSkyWords(t) : t), win = (e) => e.closest('.kiwi-modal,.kiwi-drawer,[role=dialog]'), kept = (e) => !!win(e).querySelector('[data-stock-detail-move]');
   /* the tools: four places to go */
   const TOOL = { 'stock-scan-invoice': 'document_scanner', 'stock-count-sheet': 'print', 'stock-physical-count': 'checklist', 'stock-import-list': 'upload' };
   F.add('.catalog-sheet', { w: 480, on: [['.catalog-sheet', (e, a) => K.go(a.$$('button', e).map((b) => ({ el: b, t: a.tx(b), ic: a.mi(TOOL[b.dataset.catalogStock] || 'chevron_right') })))]] });
@@ -18,8 +20,15 @@
     ['[data-stock-scan-manual]', (e, a) => ({ k: 'act', el: e, t: a.tx(e), ic: a.mi('edit') })]] });
   /* a new item: its name first */
   /* an ingredient is missing: the dishes that wait for it, the ones whose recipe needs it already chosen */
-  F.add('[data-m86-dish]', { w: 640, main: '[data-m86-apply]', title: (d, a) => a.tx(a.$('h1,h2,h3', d)).replace(/\s*:[^:]*$/, '').replace(/^Plus de (?=[aeiouyhâàéèêîôœ])/i, 'Plus d’') });
+  F.add('[data-m86-dish]', { w: 640, main: '[data-m86-apply]', title: (d, a) => a.tx(a.$('h1,h2,h3', d)).replace(/\s*:[^:]*$/, '').replace(/^(Plus de |Out of |نفد )(.+)$/, (m, p, n) => p + nm(n)).replace(/^Plus de (?=[aeiouyhâàéèêîôœ])/i, 'Plus d’') });
   F.add('.st-if', { w: 660, lead: '[data-stock-add-name]', ask: { fr: 'Nom de l’article', en: 'Item name', ar: 'اسم المادة' } });
+  /* what went in or out, by hand; another supplier for the same item */
+  F.add('[data-stock-move-qty]', { w: 560, main: '[data-stock-move-save]', title: (d, a) => { const [m, n] = a.tx(a.$('h1,h2,h3', d)).split(' · '); return n ? `${m}${document.documentElement.lang === 'ar' ? '، ' : ', '}${nm(n)}` : m; }, on: [['.st-mb-field:has([data-stock-move-qty])', (e, a) => ({ ...a.field(a.$('[data-stock-move-qty]', e)), label: a.tx(a.$('label', e)).replace(/\s*\(.*\)$/, ''), wide: true })]] });
+  F.add('[data-stock-backup-sup]', { w: 520 });
+  const GONE = { fr: 'Si vous la supprimez, ses articles ({n}) iront dans', en: 'If you delete it, its items ({n}) will go to', ar: 'إذا حذفتها، تنتقل موادها ({n}) إلى' };
+  /* a category: its name first, then what becomes of its items if it goes */
+  F.add('[data-stock-cat-rename]', { w: 520, lead: '[data-stock-cat-rename]', ask: { fr: 'Nom de la catégorie', en: 'Category name', ar: 'اسم الفئة' }, base: '.kiwi-modal-body', main: '[data-stock-cat-rename-confirm]', on: [
+    ['.st-mb-field:has([data-stock-cat-replacement])', (e, a) => ({ ...a.field(a.$('select', e), a.$('label', e)), label: (GONE[document.documentElement.lang] || GONE.fr).replace('{n}', (/\d+/.exec(a.tx(a.$('label', e))) || [''])[0]), wide: true })]] });
   /* a supplier */
   F.add('form.sp-form', { w: 620, lead: '[name=name]', ask: { fr: 'Nom du fournisseur', en: 'Supplier’s name', ar: 'اسم المورد' } });
   /* an order: what is lowest comes first */
@@ -47,7 +56,18 @@
     ['.st-pc-blindrow', (e, a) => ({ k: 'switch', el: a.$('input', e), on: a.$('input', e).checked, label: a.tx(a.$('b', e)), hint: cap(a.tx(e, 'b').replace(/^[\s·:]+/, '')) })],
     ['.st-pc-wrap', (e, a) => { const T = a.$$('th', e).map((t) => a.tx(t).toLowerCase()), blind = e.classList.contains('st-pc-blind'); return a.$$('tr[data-stock-pc-row]', e).map((r) => { const q = a.$('[data-pc-real]', r), v = a.tx(a.$('[data-pc-var]', r)), c = a.tx(a.$('[data-pc-cost-out]', r)), th = a.$('[data-pc-theo]', r); return K.line(a, q, a.tx(a.$('b', r)), { unit: q.dataset.pcUnit || '', sub: v && q.value ? [v, c].filter(Boolean).join(', ') : !blind && th ? `${a.tx(th)}, ${T[1] || ''}` : '', tone: /^[−-]/.test(v) ? 'neg' : '' }); }); }]] });
   /* what is known of an article or of a supplier: the figures first, then each part under its name */
-  const nice = (t) => t.replace(/\s·\s/g, ', ').replace(/^[·\s,]+|[·\s,]+$/g, '');
+  const SELL = { fr: 'Fournisseur', en: 'Supplier', ar: 'المورّد' };
+  /* An item: how much is left and what it is worth, who sells it and at what price, what came in and went out. The sample
+     shop has no such history: the prices and the rivals the shipped window makes up for it are not shown. */
+  F.add('.st-md-2col', { w: 640, main: '[data-stock-reorder]', title: (d, a) => nm(a.tx(a.$('h1,h2,h3', d))), on: [
+    ['.st-md-2col', (e, a) => { const [A, B] = [...e.children].map((c) => a.$$('.st-md-pair', c).map((p) => [a.tx(a.$('.l', p)), a.tx(a.$('.v', p))]).filter((r) => /\d/.test(r[1]))), big = A.filter((r, i) => !i || /MAD|درهم/.test(r[1]) && !/\//.test(r[1])).slice(0, 2), b = win(e).querySelector('[data-stock-reorder]'), D = window.KiwiStockOperatingDay, it = b && !kept(e) && D && D.catalogue().find((x) => String(x.id) === b.dataset.itemId), none = a.$('.st-notice.warn', e);
+      return [{ k: 'stats', el: e.children[0], rows: big }, { k: 'facts', el: a.$('.st-md-pair', e), rows: A.filter((r) => !big.includes(r)).concat(it && it.supplier ? [[SELL[document.documentElement.lang] || SELL.fr, nice(it.supplier)]] : []) }, (B || []).length && !none ? { k: 'head', el: a.$('.st-md-col-t', e.children[1]), t: a.tx(a.$('.st-md-col-t', e.children[1])) } : null, (B || []).length && !none ? { k: 'facts', el: e.children[1], rows: B } : null].filter(Boolean); }],
+    ['.st-notice.info:not(.st-src-gap)', (e, a) => { const b = a.$('button', e); return [{ k: 'text', el: e, t: nice(a.tx(a.$('div div', e) || e, 'button')) }, b && a.press(b, { ic: '' })].filter(Boolean); }],
+    ['.st-md-section', (e, a) => { if (!kept(e)) return []; const h = a.$('.st-md-section-t', e), hs = h && a.$('span', h), out = [{ k: 'head', el: h, t: nice(a.tx(hs || h)) }], L = a.$$('.st-md-list-row', e), gap = a.$('.st-src-gap', e), add = a.$('[data-stock-add-backup-supplier]', e), sub = (r) => a.$$('.d,.st-src-sub,.status-ok,.status-warn,.st-src-badge', r).filter((x) => !x.closest('[data-src-pack]')).map((x) => nice(a.tx(x))).filter(Boolean);
+      if (gap) { const b = a.$('button', gap); out.push({ k: 'text', el: a.$('span', gap), t: a.tx(a.$('span', gap)) }); if (b) out.push(a.press(b, { ic: '' })); }
+      let R = []; const flush = () => { if (R.length) out.push({ k: 'rows', el: R[0].el, rows: R }); R = []; };
+      L.forEach((r) => { const v = a.$('.v', r), n = a.$('.n,.st-src-link', r), undo = a.$('[data-action=stock-cancel-waste]', r), pack = a.$('[data-src-pack]', r), T = { el: r, t: nm(a.tx(n)), s: [[...new Set(sub(r))].map((x, i) => (i ? x.charAt(0).toLowerCase() + x.slice(1) : x)).join(document.documentElement.lang === 'ar' ? '، ' : ', ')].filter(Boolean), end: a.tx(v, '.st-src-tail,.st-src-sub') }; if (undo) { flush(); out.push({ k: 'took', el: r, t: `${T.t}, ${T.end}`, s: T.s.join(', '), btns: [K.btn(undo, a.tx(undo), '')] }); } else R.push(T); if (pack) { flush(); out.push(...a.walk(pack)); } }); flush();
+      if (!L.length) { const o = a.$('.st-md-list > div', e) || [...e.children].find((x) => x.matches('.st-src-sub')); if (o) out.push({ k: 'text', el: o, t: a.tx(o) }); } if (add) out.push(a.press(add, { ic: a.mi('add') })); return out; }]] });
   const PRICE = { fr: 'Prix sur 30 jours', en: 'Prices over 30 days', ar: 'الأسعار خلال 30 يومًا' };
   F.add('.catalog-supplier-actions', { w: 640, sky: true, face: (d, a) => K.face(a.tx(a.$('h1,h2,h3', d))), main: '[data-catalog-profile=stock-edit-supplier]', on: [
     ['.st-md-stats', (e, a) => ({ k: 'stats', el: e, rows: a.$$('.st-md-stat', e).map((q) => { const v = a.tx(a.$('.v', q)); return [/%/.test(v) ? PRICE[document.documentElement.lang] || PRICE.fr : a.tx(a.$('.l', q)), v]; }).filter((r) => /\d/.test(r[1])) })],

@@ -416,8 +416,8 @@
     "sha": "9a026843c2f56b01"
   },
   "assets/caisse-pwa.js": {
-    "v": "721",
-    "sha": "22ff667cc8fbec22"
+    "v": "722",
+    "sha": "d5d3290778eead64"
   },
   "assets/caisse-refresh.js": {
     "v": "18",
@@ -800,8 +800,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "694",
-    "sha": "9260549fa10ab387"
+    "v": "695",
+    "sha": "78dfab7b0ad5af51"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -1016,8 +1016,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "731",
-    "sha": "52f4699d4a085a24"
+    "v": "732",
+    "sha": "264afdc1746572a1"
   },
   "assets/employee-planning.js": {
     "v": "39",
@@ -2172,8 +2172,8 @@
     "sha": "376785e1aec4822f"
   },
   "assets/pages-pro.js": {
-    "v": "2357",
-    "sha": "1e933403eade6611"
+    "v": "2358",
+    "sha": "c05b010be9109061"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
     "v": "39",
@@ -2292,8 +2292,8 @@
     "sha": "d1615567941f7eca"
   },
   "assets/pages-pro/suppliers.js": {
-    "v": "17",
-    "sha": "439e99fa44998aee"
+    "v": "18",
+    "sha": "a1c5ea603e3c1736"
   },
   "assets/pages.js": {
     "v": "21",
@@ -2304,8 +2304,8 @@
     "sha": "ddf2977941c8224f"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "810",
-    "sha": "19b799df7f28ba68"
+    "v": "811",
+    "sha": "eb4668f6ccf6b953"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3612,8 +3612,8 @@
     "sha": "1491ebf15c61c1ab"
   },
   "assets/sky/forms-stock.js": {
-    "v": "7",
-    "sha": "748704e68173ec88"
+    "v": "8",
+    "sha": "ae9513b3c96eb14c"
   },
   "assets/sky/forms-team.js": {
     "v": "2",
@@ -3648,16 +3648,16 @@
     "sha": "6a20de7872fafc55"
   },
   "assets/sky/live-draw.js": {
-    "v": "41",
-    "sha": "cb450c993c4d59df"
+    "v": "42",
+    "sha": "0a416d8dcd0da0b6"
   },
   "assets/sky/live.css": {
-    "v": "21",
-    "sha": "56ec0751d70f76ff"
+    "v": "22",
+    "sha": "6447445a26e76e59"
   },
   "assets/sky/live.js": {
-    "v": "21",
-    "sha": "d5363eaedd669049"
+    "v": "22",
+    "sha": "622b9af08a7cb391"
   },
   "assets/sky/look.js": {
     "v": "4",
@@ -3678,6 +3678,10 @@
   "assets/sky/menu.css": {
     "v": "3",
     "sha": "405f53dfba8bcf35"
+  },
+  "assets/sky/order.js": {
+    "v": "2",
+    "sha": "a7c27ea20fa45a11"
   },
   "assets/sky/orders.css": {
     "v": "12",
@@ -3734,6 +3738,10 @@
   "assets/sky/page-spend.js": {
     "v": "8",
     "sha": "a42cb57f5159b064"
+  },
+  "assets/sky/page-stock.js": {
+    "v": "2",
+    "sha": "013a2202a26b5d20"
   },
   "assets/sky/page-trades.js": {
     "v": "7",
@@ -3808,16 +3816,16 @@
     "sha": "3b4316149a465dba"
   },
   "assets/sky/sample-recipes.js": {
-    "v": "2",
-    "sha": "82aa095a0c53d2e1"
+    "v": "3",
+    "sha": "8a9dd86f51a6e7dc"
   },
   "assets/sky/sample-room.js": {
     "v": "3",
     "sha": "d0b98cfd9767c89b"
   },
   "assets/sky/sample-week.js": {
-    "v": "18",
-    "sha": "c59b0260465e84eb"
+    "v": "19",
+    "sha": "2fe917ade19d6453"
   },
   "assets/sky/sample.js": {
     "v": "10",
@@ -3838,6 +3846,10 @@
   "assets/sky/spend.js": {
     "v": "2",
     "sha": "a879fe90ac72bbaf"
+  },
+  "assets/sky/stock.css": {
+    "v": "2",
+    "sha": "fdac404a1a018278"
   },
   "assets/sky/trip.js": {
     "v": "32",
@@ -3888,16 +3900,16 @@
     "sha": "71b2de664f6bf92e"
   },
   "assets/stock.js": {
-    "v": "210",
-    "sha": "b469a8c64adee9f4"
+    "v": "211",
+    "sha": "631ead1e1ed8e623"
   },
   "assets/stock/alerts.js": {
     "v": "13",
     "sha": "c6dcafa97ffcdfa5"
   },
   "assets/stock/catalog.js": {
-    "v": "19",
-    "sha": "fd040d2f8fe2433f"
+    "v": "20",
+    "sha": "988396b9c1f5039f"
   },
   "assets/stock/counts.js": {
     "v": "16",
@@ -3928,8 +3940,8 @@
     "sha": "02eefea495c12b61"
   },
   "assets/stock/orders.js": {
-    "v": "4",
-    "sha": "8e092da1534f2ffd"
+    "v": "5",
+    "sha": "7aac062a5067fa2c"
   },
   "assets/stock/overview.js": {
     "v": "11",
@@ -3940,8 +3952,8 @@
     "sha": "ac383672fe16c958"
   },
   "assets/stock/purchasing.js": {
-    "v": "30",
-    "sha": "df95eba73d333460"
+    "v": "31",
+    "sha": "0b4dab3ecb41c810"
   },
   "assets/stock/sourcing.js": {
     "v": "11",

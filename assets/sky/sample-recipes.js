@@ -38,5 +38,7 @@
       if (rest > 0) B.save(it.id, { itemName: it.name, portions: 1, prepMinutes: r[0], ingredients: [...L, { name: r[2][lang()], qty: 1, unit: '', price: rest }], steps: [] }, SHOP);
     });
   }
+  /* the storeroom of the sample uses what these recipes take (sample-week.js) */
+  window.addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'recipes') e.detail.take(R); });
   put(); document.addEventListener('kiwi:dashboard-owners-ready', put, { once: true }); window.addEventListener('kiwi:venuechange', put);
 })();

@@ -353,7 +353,7 @@ window.KiwiStockInternal.install('catalog', (S) => {
     // Generate 14 days of mock data around the daily average
     const actual = Array.from({ length: 14 }, (_, i) => daily * (0.85 + Math.random() * 0.3));
     const theo = Array.from({ length: 14 }, () => theoDaily);
-    const max = Math.max(...actual, ...theo) * 1.15;
+    const max = Math.max(...actual, ...theo) * 1.15 || 1;
     const xAt = (i) => PAD.l + (i / 13) * innerW;
     const yAt = (v) => PAD.t + innerH - (v / max) * innerH;
     const pathActual = actual.map((v, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i)} ${yAt(v)}`).join(' ');

@@ -183,8 +183,12 @@
   const DEMO = (() => {
     let seeded = null;
     const day = (n) => { const d = new Date(Date.now() - n * 86400000); return d.toISOString().slice(0, 10); };
+    /* Le café d'exemple prête ses propres achats (assets/sky/sample-week.js) : il ne doit rien à un atelier de couture. */
+    let from = '';
+    const lent = () => { let f = null; window.dispatchEvent(new CustomEvent('kiwi:sample', { detail: { page: 'owed', take: (x) => { f = x; } } })); return f; };
     function seed() {
-      if (seeded) return seeded;
+      const own = lent(), who = own ? own.key : ''; if (seeded && from === who) return seeded;
+      from = who;
       const sup = (id, name, phone, ice, terms) => ({ id, name, phone, email: '', ice, rib: '', bank: '', address: 'Casablanca', notes: '', termsDays: terms, archived: false });
       const l = (sid, n, dir, cents, kind, method, ref, extra) => ({ id: 'd' + Math.random().toString(36).slice(2, 9), partyId: sid, date: day(n), direction: dir, amountCents: cents, kind, method, ref: ref || '', poNumber: /^BC-/.test(ref || '') ? ref : '', note: '', createdAt: Date.now() - n * 86400000, ...(extra || {}) });
       seeded = {
@@ -208,6 +212,7 @@
       };
       seeded.cash[0].note = L('Apport du patron', "Owner's contribution", 'مساهمة مول المحل');
       seeded.cash[1].note = L('Réparation frigo', 'Fridge repair', 'إصلاح الثلاجة');
+      if (own) Object.assign(seeded, own.make({ sup, l }));
       return seeded;
     }
     const live = (sid) => seed().lines.filter((x) => x.partyId === sid);

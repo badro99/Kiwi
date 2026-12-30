@@ -713,7 +713,7 @@
     suppliers: () => getSup(),
     categories: () => allCategories(),
     overviewAlerts: (items) => overviewAlertRows(items),
-    lastDelivery: actualLastDelivery,
+    lastDelivery: actualLastDelivery, buy: (it) => stockParts.orders?.article(it), order: (name, date, picks) => stockParts.orders?.make(name, date, picks),
   };
   const variance = (it) => {
     const theoretical = theoreticalUsageFor(it);
@@ -2205,12 +2205,12 @@
     'assets/stock/loss.js?v=9',
     'assets/stock/loss-form.js?v=6',
     'assets/stock/counts.js?v=16',
-    'assets/stock/purchasing.js?v=30',
+    'assets/stock/purchasing.js?v=31',
     'assets/stock/intake.js?v=25',
     'assets/stock/photo.js?v=2',
     'assets/stock/sourcing.js?v=11',
-    'assets/stock/orders.js?v=4',
-    'assets/stock/catalog.js?v=19',
+    'assets/stock/orders.js?v=5',
+    'assets/stock/catalog.js?v=20',
     'assets/stock/suppliers.js?v=8',
     'assets/stock/forecast.js?v=3',
   ];
