@@ -7,7 +7,7 @@
  * Comptage (assets/market-stock.js, le même écran qu'au tableau de bord).
  * Rien de ceci ne s'allume pour une boutique (market.js › isMarket). */
 import { openStockScan, pendingStock } from '../market-stock.js?v=13';
-import { groceryPhoto } from '../market-form.js?v=35';
+import { groceryPhoto } from '../market-form.js?v=47';
 
 const tr = (s) => (globalThis.window?.KiwiCaisseLang ? window.KiwiCaisseLang.tr(s) : s);
 const lang = () => { try { const l = window.KiwiCaisseLang.get(); return l === 'en' || l === 'ar' ? l : 'fr'; } catch (_) { return 'fr'; } };

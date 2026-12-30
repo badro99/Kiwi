@@ -72,7 +72,7 @@
   function kitRail() { return document.documentElement.hasAttribute('data-k-till'); }
   function shouldShow() { return !tillLocked() && !integrationHost() && !kitRail() && !!KC.bookId() && (paired() || KC.count() > 0); }
   function toast(msg, desc) {
-    if (window.KiwiCaisseLang) { msg = window.KiwiCaisseLang.tr(msg); if (desc) desc = window.KiwiCaisseLang.tr(desc); }
+    if (KC.ui && KC.ui.say(msg, desc)) return; if (window.KiwiCaisseLang) { msg = window.KiwiCaisseLang.tr(msg); if (desc) desc = window.KiwiCaisseLang.tr(desc); }
     try {
       var stack = document.getElementById('toast-stack');
       if (stack) {
@@ -317,7 +317,7 @@
       ':is(html[data-theme="dark"],html[data-caisse-theme="dark"]) #kcb-root .kcb-searchwrap svg{color:#7e9489;}',
       ':is(html[data-theme="dark"],html[data-caisse-theme="dark"]) #kcb-root .kcb-cols{color:#9cb1a6;}',
       ':is(html[data-theme="dark"],html[data-caisse-theme="dark"]) #kcb-root .kcb-empty{color:#a3b8ad;}',
-      ':is(html[data-theme="dark"],html[data-caisse-theme="dark"]) .kcb-record .rl{color:#c0d1c7;}',
+      ':is(html[data-theme="dark"],html[data-caisse-theme="dark"]) .kcb-note :is(.rl,.txt.muted),:is(html[data-theme="dark"],html[data-caisse-theme="dark"]) .kcb-record .rl{color:#c0d1c7;}',
       ':is(html[data-theme="dark"],html[data-caisse-theme="dark"]) .kcb-pts small{color:#a3b8ad;}',
       ':is(html[data-theme="dark"],html[data-caisse-theme="dark"]) .kcb-num small{color:#9cb1a6;}',
       ':is(html[data-theme="dark"],html[data-caisse-theme="dark"]) .kcb-muted{color:#9cb1a6;}',

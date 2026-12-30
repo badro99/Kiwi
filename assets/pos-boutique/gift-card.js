@@ -183,6 +183,7 @@ export function bqGiftCardFor(t) {
     try { t.refresh(); } catch (_) {}
     t.toast(tr('Carte cadeau vendue') + ' · ' + credit.code);
     paintDone();
+    if (t.drawer && method === 'cash') t.drawer();
   };
   const print = () => {
     const K = globalThis.window?.KiwiReceipt;

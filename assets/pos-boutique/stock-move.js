@@ -23,7 +23,8 @@
  * registre : c'est une vente. Mêmes articles et quantités, un prix de gros par
  * pièce, et « Mettre sur le ticket » les pose sur le ticket de la caisse
  * (wholesale.js), qui encaisse, imprime et compte comme toute vente. */
-import { openMoves } from './inv-moves.js?v=10';
+import { sayVariant } from './market.js?v=26';
+import { openMoves } from './inv-moves.js?v=22';
 import { shipChoices, startTransfer } from './transfers.js?v=10';
 
 const MODULE = 'boutique';
@@ -158,7 +159,7 @@ const mad = (n) => { const r = Math.round(n * 100) / 100; return r.toLocaleStrin
 const grosUnit = (raw, base) => { const n = typeof raw === 'number' ? raw : parseFloat(String(raw == null ? '' : raw).replace(/\s/g, '').replace(',', '.')); return n >= 0 && Number.isFinite(n) ? Math.min(base, Math.round(n * 100) / 100) : base; };
 const unitOf = (l) => grosUnit(l.unit == null ? l.base : l.unit, l.base);
 const grosTotal = () => st.lines.reduce((s, l) => s + l.qty * unitOf(l), 0);
-const variantName = (v) => [v.size, v.colorLabel || v.colorFamily || ''].filter(Boolean).join(' · ');
+const variantName = (v) => sayVariant([v.size, v.colorLabel || v.colorFamily || ''].filter(Boolean).join(' · '));
 const pieces = () => st.lines.reduce((s, l) => s + l.qty, 0);
 const piecesWord = (n) => (n > 1 ? tr('{p} pièces', { p: n }) : n ? tr('1 pièce') : tr('Aucune pièce'));
 
@@ -267,7 +268,7 @@ function chooser(d) {
   const rows = (MZ && MZ.list) ? MZ.list({ module: MODULE, shared: true }) : [];
   const recent = rows.slice(0, 3).map((m) => {
     const io = m.dir > 0 ? 'in' : 'out';
-    return '<div class="bsm-rrow"><span><b>' + esc(m.product || '·') + '</b><small>' + esc(tr(m.typeLabel || 'Mouvement')) + (m.variant ? ' · ' + esc(m.variant) : '') + '</small></span>'
+    return '<div class="bsm-rrow"><span><b>' + esc(m.product || '·') + '</b><small>' + esc(tr(m.typeLabel || 'Mouvement')) + (sayVariant(m.variant) ? ' · ' + esc(sayVariant(m.variant)) : '') + '</small></span>'
       + '<span class="bsm-q ' + io + '"><bdi dir="ltr">' + (m.dir > 0 ? '+' : '−') + Math.abs(m.qty) + '</bdi></span><em>' + esc(when(m.at)) + '</em></div>';
   }).join('');
   const html = closeBtn(esc)
@@ -616,7 +617,7 @@ function saveGros(el, d) {
   if (!st.lines.length || st.busy) return;
   st.busy = true; paintSum(el, d);
   /* Chargé à la demande : wholesale.js lit le ticket de la caisse (pos-boutique.js), qui charge ce module-ci. */
-  import('./wholesale.js?v=226').then((m) => { st.busy = false; grosDone(el, d, m); }, () => { st.busy = false; paintSum(el, d); d.toast(tr('Article introuvable. Rechargez la caisse.'), 5000, LEVEL.warn); });
+  import('./wholesale.js?v=238').then((m) => { st.busy = false; grosDone(el, d, m); }, () => { st.busy = false; paintSum(el, d); d.toast(tr('Article introuvable. Rechargez la caisse.'), 5000, LEVEL.warn); });
 }
 function grosDone(el, d, m) {
   const res = m.grosToTicket(st.lines.map((l) => ({ pid: l.pid, size: l.size, colorId: l.colorId, colorFamily: l.colorFamily, qty: l.qty, unit: unitOf(l), name: l.name })));

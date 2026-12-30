@@ -129,6 +129,7 @@ export function openMzCashMove(ctx) {
       try { ctx.emit(type, cents(amount), move.reason, who, category, payee); } catch (_) {}
       ctx.toast(`${tr(type === 'in' ? 'Entrée' : 'Sortie')} · ${ctx.fmt(amount)} · ${move.reason}`);
       close();
+      if (ctx.drawer) ctx.drawer();   /* le supermarché : l'argent bouge, le tiroir s'ouvre */
     });
     if (asked === false) ctx.toast(tr('Code manager ou propriétaire requis'));
   };
@@ -174,7 +175,7 @@ export function mzCashMoveFor(t) {
   const off = () => { try { const C = window.KiwiConfig; return !!(C && typeof C.off === 'function' && (C.off('cash-move') || C.off('cashMove'))); } catch (_) { return false; } };
   const expected = () => { const s = t.shift(), mv = mzMoveTotals(s); return Math.round(((s ? +s.float || 0 : 0) + (+t.cashToday() || 0) + mv.movesIn - mv.movesOut) * 100) / 100; };
   openMzCashMove({
-    shift: t.shift, save: t.save, off, expected, fmt: t.fmt, toast: t.toast, actor: t.name,
+    shift: t.shift, save: t.save, off, expected, fmt: t.fmt, toast: t.toast, actor: t.name, drawer: t.drawer,
     approve: (label, kind, go) => {
       if (!t.real()) { go(null); return true; }
       if (typeof window.requireManager !== 'function') return false;

@@ -19,7 +19,7 @@ function receiptPrinterReady(KP) {
    de la caissière (STAFF.caissiere), lu par l'appelant. */
 function receiptDocInput(opts, parts, cashier, owed) {   /* owed : { merchant, clById } pour le « Total dû » (retail-balances.js › receiptCustomer) */
   return {
-    ref: opts.ref || '',
+    ref: opts.ref || '', kind: opts.kind, of: opts.of, reason: opts.reason,   /* un remboursement dit son nom, son ticket et son motif */
     /* Le tarif quand ce n'est pas le principal (« Tarif · Gros ») : la cliente lit pourquoi ses prix diffèrent du rayon. */
     label: (opts.priceList && opts.priceList.label) || '',
     ts: (opts.sale && opts.sale.at) || Date.now(),

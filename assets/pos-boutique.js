@@ -1,15 +1,15 @@
-import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=555';
-import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=472';
-import { printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=555';
-import { intake, invUnseen, openGros, renderInventaire } from './pos-boutique/inventory.js?v=555';
-import { ticketOwner } from './pos-boutique/ticket-owner.js?v=10'; import { rewardFits, dropEmptyReward } from './retail-reward.js?v=4'; import { sayGone } from './retail-open-tickets.js?v=9'; import { isOddPid, oddInject, mountOddBox } from './pos-boutique/odd-box.js?v=42'; import { isWeighed, basePid, weighedPromo, wireLine, unwireLine, moveKilos } from './pos-boutique/by-weight.js?v=8'; import { isMarket, noDelivery, walkIn, saySize } from './pos-boutique/market.js?v=14';
+import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=567';
+import { mzKickForCash } from './pos-maison/drawer.js?v=5'; import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=484';
+import { printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=567';
+import { intake, invUnseen, openGros, renderInventaire } from './pos-boutique/inventory.js?v=567';
+import { ticketOwner } from './pos-boutique/ticket-owner.js?v=10'; import { rewardFits, dropEmptyReward } from './retail-reward.js?v=4'; import { sayGone } from './retail-open-tickets.js?v=9'; import { isOddPid, oddInject, mountOddBox } from './pos-boutique/odd-box.js?v=54'; import { isWeighed, basePid, weighedPromo, wireLine, unwireLine, moveKilos } from './pos-boutique/by-weight.js?v=8'; import { isMarket, noDelivery, walkIn, saySize, holdsScan } from './pos-boutique/market.js?v=26';
 import { tillNow, tillDate } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3'; import { undoCancelledReturns } from './pos-boutique/avoir-undo.js?v=35';
 import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=35';
-import { readDayRows } from './pos-boutique/old-sales.js?v=2'; import { mzCashMoveFor, mzMoveTotals, mzReportMoves } from './pos-maison/cash-moves.js?v=14'; import { mzSaleDiscount } from './pos-maison/sale-discount.js?v=3';
+import { readDayRows } from './pos-boutique/old-sales.js?v=2'; import { mzCashMoveFor, mzMoveTotals, mzReportMoves } from './pos-maison/cash-moves.js?v=21'; import { mzSaleDiscount } from './pos-maison/sale-discount.js?v=3';
 import { prepareNumber, releaseNumber } from './pos-boutique/ticket-number.js?v=9'; import { tillPriceList as tpl } from './pos-boutique/price-list.js?v=7';
 import { bqKitRail, bqKitRailPaint, bqKitOpenSheet, bqKitCloseSheet } from './pos-boutique/kit-2027.js?v=43'; import { mountSellerDay } from './pos-boutique/seller-day.js?v=3'; import { cardCheckHtml, cardCheckWire, cardCheckValue } from './pos-boutique/card-check.js?v=2'; import { mountSellerPick, sellerPickOn } from './pos-boutique/seller-pick.js?v=2'; import { giftTicket } from './pos-boutique/gift-ticket.js?v=6'; import { payOffered, OFFERED_PART } from './pos-boutique/offered.js?v=2';
 import { zFresh, zElsewhere, zFloorFrom, zWholeDay, zCounted, zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zDrawerCash, zDrawerMoves, zDrawerRows, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals, zHoldsStock } from './pos-boutique/z-split.js?v=12'; import { bqLivraisons } from './pos-boutique/livraisons.js?v=31'; import { webOrdersWatch } from './pos-boutique/web-orders.js?v=4'; import { relancesView } from './pos-boutique/relances.js?v=20'; import { retainDays, outsideWindow } from './pos-boutique/return-window.js?v=30'; import { bqTransfers } from './pos-boutique/transfers.js?v=10'; import { applySaleMethods } from './pos-boutique/method-fix.js?v=2';
-import * as mkRefund from './pos-boutique/market-refund.js?v=24'; import { bqRegister } from './pos-boutique/register.js?v=38'; import { packOut } from './pos-boutique/pack-out.js?v=2';
+import * as mkRefund from './pos-boutique/market-refund.js?v=36'; import { bqRegister } from './pos-boutique/register.js?v=38'; import { packOut } from './pos-boutique/pack-out.js?v=2';
 
   'use strict';
   /* ── real-store detection ── a REAL merchant has paired their boutique (or the
@@ -1518,7 +1518,7 @@ import * as mkRefund from './pos-boutique/market-refund.js?v=24'; import { bqReg
     const closeDay = $('#bq-close-day', root);
     if (closeDay) closeDay.addEventListener('click', bqOpenCloture); $('#bq-gros', root).addEventListener('click', openGros); $('#bq-open-drawer', root).addEventListener('click', () => openDrawerNoSale((m) => bqCashEvent('movement', m)));
     /* Mouvement de caisse : la feuille de la caisse maison (pos-maison/cash-moves.js), même poste, mêmes règles. */
-    const cashMove = $('#bq-cash-move', root); if (cashMove) cashMove.addEventListener('click', () => { if (bqShift) mzCashMoveFor({ shift: () => bqShift, save: bqShiftPersist, cashToday: () => bqDayTotals('store').cashHere + zDrawerCash(salesToday()), real: pvReal, emit: bqCashEvent, name: () => (STAFF.caissiere && STAFF.caissiere.name) || '', fmt: fmtMAD, toast }); }); const giftCard = $('#bq-gift-card', root); if (giftCard) giftCard.addEventListener('click', () => import('./pos-boutique/gift-card.js?v=5').then((m) => m.bqGiftCardFor({ shift: () => bqShift, real: () => !IS_DEMO && pvReal(), name: () => (STAFF.caissiere && STAFF.caissiere.name) || '', now: tillNow, sold: giftSold, fmt: fmtMAD, toast, request: creditRequest, intent: creditIntent, refresh: refreshRemoteAvoirs })));   /* carte cadeau : une dette au registre des avoirs, son argent au journal du jour (pos-boutique/gift-card.js) */ bqTransfers(root, { slug: merchantSlug, demo: IS_DEMO, toast, icons, armScanCapture, disarmScanCapture, normScan, by: () => (STAFF.caissiere && STAFF.caissiere.name) || '' });
+    const cashMove = $('#bq-cash-move', root); if (cashMove) cashMove.addEventListener('click', () => { if (bqShift) mzCashMoveFor({ shift: () => bqShift, save: bqShiftPersist, cashToday: () => bqDayTotals('store').cashHere + zDrawerCash(salesToday()), real: pvReal, emit: bqCashEvent, name: () => (STAFF.caissiere && STAFF.caissiere.name) || '', fmt: fmtMAD, toast, drawer: moneyDrawer() }); }); const giftCard = $('#bq-gift-card', root); if (giftCard) giftCard.addEventListener('click', () => import('./pos-boutique/gift-card.js?v=12').then((m) => m.bqGiftCardFor({ shift: () => bqShift, real: () => !IS_DEMO && pvReal(), name: () => (STAFF.caissiere && STAFF.caissiere.name) || '', now: tillNow, sold: giftSold, fmt: fmtMAD, toast, request: creditRequest, intent: creditIntent, refresh: refreshRemoteAvoirs, drawer: moneyDrawer() })));   /* carte cadeau : une dette au registre des avoirs, son argent au journal du jour (pos-boutique/gift-card.js) */ bqTransfers(root, { slug: merchantSlug, demo: IS_DEMO, toast, icons, armScanCapture, disarmScanCapture, normScan, by: () => (STAFF.caissiere && STAFF.caissiere.name) || '' });
     if (window.KiwiShiftNudge) window.KiwiShiftNudge.check({ host: root, scope: 'boutique@' + merchantSlug(),
       openedAt: () => bqShift && bqShift.openedAt, open: bqOpenCloture, isBusy: () => state.checkoutBusy });
     $('#bq-net', root).addEventListener('click', toggleOffline);
@@ -1563,7 +1563,7 @@ import * as mkRefund from './pos-boutique/market-refund.js?v=24'; import { bqReg
        et le dépose ici tant que la barre de vente est à l'écran. */
     if (window.KiwiScanWedge) window.KiwiScanWedge.attach({
       id: 'boutique',
-      active: () => { const i = $('#bq-sell-ean', root); return !!(i && i.isConnected && i.offsetParent !== null); },
+      active: () => { const i = $('#bq-sell-ean', root); return !!(i && i.isConnected && i.offsetParent !== null) && !holdsScan(); },
       onScan: (code) => commitEan(String(code).trim()),
     });
 
@@ -1757,6 +1757,8 @@ import * as mkRefund from './pos-boutique/market-refund.js?v=24'; import { bqReg
     repaintCalm(viewPanel(), () => { renderView(state.view); icons(); });
   }
 
+  /* Supermarché : un mouvement de caisse ou une carte cadeau payée en espèces ouvre le tiroir ; ailleurs, comme avant. */
+  const moneyDrawer = () => (isMarket() ? () => mzKickForCash([{ m: 'espèces', amount: 1 }], toast) : null);
   function openVeil(id) { const v = $(id, root); if (!v.classList.contains('is-open')) v.__opener = document.activeElement; v.classList.add('is-open'); return v; }   /* r22 boutiquetill#A1: a closed window gives focus back to what opened it */
   function closeVeil(v) { const veil = typeof v === 'string' ? $(v, root) : v, back = veil.__opener, here = document.activeElement; veil.classList.remove('is-open'); veil.__opener = null; if (back && back !== document.body && back.isConnected && (!here || here === document.body || veil.contains(here))) try { back.focus({ preventScroll: true }); } catch (_) {} }
 
@@ -2310,7 +2312,7 @@ import * as mkRefund from './pos-boutique/market-refund.js?v=24'; import { bqReg
           ref: s.id, saleId: reprintSaleId(s), phone: who.phone || '', who: who.name || '',   // l'id serveur : pos-reprint.js fusionne sur lui, jamais sur un numéro court qu'il prendrait pour une table
           label: !head ? ({ 'carte-cadeau': 'Carte cadeau', 'acompte-reglement': 'Règlement acompte' }[s.kind] || 'Vente')
             : (lines.length > 1 ? head.name + ' +' + (pieces - head.qty) + ' art.' : head.name),
-          raw: s.methods,
+          raw: s.methods, onAccount: isMarket() && s.methods === 'compte' ? (s.parts || []).reduce((n, p) => n + (+(p && p.amount) || 0), 0) : 0,   // rien d'encaissé, mais le client repart avec son ticket
           discount: s.kind === 'acompte' ? 0 : s.discount, promo: s.kind === 'acompte' ? 0 : s.promoOff, rc: s.rc || null,
           lines: lines,
         };

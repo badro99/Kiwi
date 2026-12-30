@@ -14,7 +14,7 @@
  * Ce que CE tiroir a rendu est gardé ici, à part du registre partagé des
  * retours : une relecture du serveur ne doit jamais changer un tiroir. */
 import '../refund-split.js?v=2';
-import { noReturn } from '../market-form.js?v=35';
+import { noReturn } from '../market-form.js?v=47';
 import { basePid } from './by-weight.js?v=8';
 
 const tr = (s) => (globalThis.window?.KiwiCaisseLang ? window.KiwiCaisseLang.tr(s) : s);
@@ -285,7 +285,8 @@ export function marketReturns(d) {
         s.ret = null; s.retBusy = false; d.refreshOps(); d.render();
         const parts = out.filter((a) => a.amountCents > 0).map((a) => (FR[a.method] ? { m: FR[a.method], amount: a.amountCents / 100 } : { m: 'avoir', code: a.code || a.creditId || '', amount: a.amountCents / 100 }));
         d.kick(parts);
-        d.print({ ref: `REM-${sale.id}`, title: 'Remboursement', amount: cents / 100, lines, customer: d.client(sale) }, parts);
+        const slip = d.print({ kind: 'refund', of: sale.id, reason: tr(why), queueId: 'refund:' + id, ref: `REM-${sale.id}`, title: 'Remboursement', amount: cents / 100, lines, customer: d.client(sale) }, parts, { auto: true });
+        if (slip === false) d.toast(tr('Ticket non imprimé · aucune imprimante'), 4000, 'warn');
         d.toast(tr('Argent à rendre'), 6000, 'success', parts.map((p) => `${d.fmtMAD(p.amount)} · ${tr(p.m === 'avoir' ? 'Avoir' : OUT[SRV[p.m]])}`).join(', '));
       } catch (e) { s.retBusy = false; d.render(); stop(e && e.code); }
     }, { kind: 'refund', refundId: id, originalSaleId: original, amountCents: cents, refundMethod: method, windowOverride: d.late(sale) }, { needsServer: !d.demo });

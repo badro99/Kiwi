@@ -28,7 +28,7 @@ import * as CODES from './boutique-size-codes.js?v=4';
 const plainWord = (x) => String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 import * as COLORS from './boutique-size-colors.js?v=8';
 import * as DRAFT from './boutique-drafts.js?v=4';
-import { sheetWords } from './market-form.js?v=35';
+import { sheetWords } from './market-form.js?v=47';
 /* Le formulaire « Nouveau produit » garde sa saisie (caisse et tableau de bord). */
 export const rememberForm = DRAFT.rememberForm;
 
@@ -222,6 +222,7 @@ html[data-theme="dark"] .kbs, body[data-vexel-mode="dark"] .kbs { --kbs-card: #1
 .kbs-have.is-out { color: var(--danger, #cb5238); font-weight: 600; }
 .kbs-code { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
 .kbs-code svg { height: 20px; width: auto; max-width: 120px; }
+:is(html[data-theme="dark"], html[data-caisse-theme="dark"]) .kbs-code svg { height: 26px; padding: 3px 6px; border-radius: 5px; background: #F7F5F0; box-sizing: border-box; }
 .kbs-code code { font-family: var(--mono, 'JetBrains Mono', ui-monospace, monospace); font-size: 11.5px; color: var(--n-700, #3E4642); }
 .kbs-code .kbs-pending { color: var(--n-500, #77807B); }
 .kbs-bc { box-sizing: border-box; width: 100%; max-width: 240px; height: 38px; padding: 0 10px; border: 1px solid var(--kbs-line); border-radius: 10px; background: var(--kbs-field);

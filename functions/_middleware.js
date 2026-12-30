@@ -72,7 +72,7 @@ export const TILL_PATHS = new Set([
   '/api/store-credits', '/api/receivables', '/api/retail-balances', '/api/invoice',
   '/api/pin/verify', '/api/pair/state', '/api/pair/create', '/api/pairs', '/api/print/bridges', '/api/print/jobs',
   '/api/hotel/room-charges', '/api/sister-stock', '/api/bestsellers', '/api/price-lists/snapshot', '/api/credit/till', '/api/cheques', '/api/channel/glovo/till',
-  '/api/till-payees',
+  '/api/till-payees', '/api/product-lookup',
 ]);
 /* Routes que la caisse appelle elle-même mais que le tableau de bord du patron
  * modifie aussi (droits, réglages d'accord) : une caisse appairée y passe, une

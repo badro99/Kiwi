@@ -1,18 +1,18 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, isToday, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=666'; import { tillPriceList as tpl } from './price-list.js?v=7';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, isToday, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=678'; import { tillPriceList as tpl } from './price-list.js?v=7';
 import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
-import { bqBon, bqReal, openExchSummary, openVoucher, openScannerTest, normScan, paidAmount } from './checkout.js?v=555'; import { bonCode } from './ticket-scan.js?v=3';
-import { offerRegister } from './inventory.js?v=555';
+import { armScanCapture, disarmScanCapture, handleWedge, bqBon, bqReal, openExchSummary, openVoucher, openScannerTest, normScan, paidAmount } from './checkout.js?v=567'; import { bonCode } from './ticket-scan.js?v=3';
+import { offerRegister } from './inventory.js?v=567';
 import { ticketOwner } from './ticket-owner.js?v=10'; import { keptPrice } from '../exchange-queue.js?v=2';
-import { ticketRemise } from './ticket-remise.js?v=39';
+import { ticketRemise } from './ticket-remise.js?v=51';
 import { agreedUnit, maxPct } from './bargain.js?v=3';
 import { mountBargain } from './bargain-ui.js?v=4';
-import { bqKitTicketFoot } from './kit-2027.js?v=43'; import { openTickets } from '../retail-open-tickets.js?v=9'; import { lineGestures } from './line-gestures.js?v=39';
-import { sellSearch } from './search.js?v=79'; import { isLowStock } from './inv-tools.js?v=84';
+import { bqKitTicketFoot } from './kit-2027.js?v=43'; import { openTickets } from '../retail-open-tickets.js?v=9'; import { lineGestures } from './line-gestures.js?v=51';
+import { sellSearch } from './search.js?v=91'; import { isLowStock } from './inv-tools.js?v=96';
 import '../money-cents.js?v=8'; import { cardLine, clientReward, rewardHint, rewardCost, toggleReward } from '../retail-reward.js?v=4';
 import { photoImg } from '../retail-photos.js?v=8'; import { PAGE, shown, shelf as pageShelf, shelfHtml, shelfAdd, follow } from '../retail-pages.js?v=1'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
-import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=35'; import { oversellOk } from './oversell.js?v=5'; import { oddInject } from './odd-box.js?v=42'; import { isMarket, walkIn, marketArt, marketDesk, perUnit, saySize, basePid } from './market.js?v=14';
+import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=35'; import { oversellOk } from './oversell.js?v=5'; import { oddInject } from './odd-box.js?v=54'; import { isMarket, walkIn, marketArt, marketDesk, perUnit, saySize, basePid } from './market.js?v=26';
 let CX_NOTE = null;   // l'échange groupé, chargé à part (pas d'import statique : cycle)
-import('./exch-combined.js?v=317').then((m) => { CX_NOTE = m; }).catch(() => {});
+import('./exch-combined.js?v=329').then((m) => { CX_NOTE = m; }).catch(() => {});
 
 
   /* ───────────────────────── helpers ───────────────────────── */
@@ -140,7 +140,7 @@ import('./exch-combined.js?v=317').then((m) => { CX_NOTE = m; }).catch(() => {})
      un produit = une couleur, déjà dans son nom. Elle ne s'écrit ni ne se
      dessine nulle part, sinon le ticket dirait « M Gris » d'un hoodie blanc. */
   const NO_COLOR = 'unique';
-  function colorLabel(id) { if (String(id) === NO_COLOR) return ''; const c = colorOf(id); const k = KC(); return (c.custom && k && k.nameOf) ? k.nameOf(c) : c.label; }
+  function colorLabel(id) { if (String(id) === NO_COLOR || isMarket()) return ''; const c = colorOf(id); const k = KC(); return (c.custom && k && k.nameOf) ? k.nameOf(c) : c.label; }
   function colorHex(id) { return colorOf(id).hex; }
   // Une pastille non cliquable (ligne de ticket, retour, tableau) — même dessin
   // que dans le tableau de bord, nom porté par title/aria plutôt qu'écrit.
@@ -369,7 +369,7 @@ import('./exch-combined.js?v=317').then((m) => { CX_NOTE = m; }).catch(() => {})
      numéro), sa réserve d'articles rendue ; la reprise la reprend. */
   let mk = null;   /* supermarché : un toucher vend, la pesée, le code inconnu (market.js) */
   const mkDesk = () => mk || (mk = marketDesk({ root, $, esc, fmtMAD, icons, toast, openVeil, closeVeil, state, P: () => P, RAYONS: () => RAYONS, merchantSlug, promoFor, sizesOf, ticketOwner, addToTicket,
-    render: () => { renderTicket(); renderGrid(); renderBadges(); icons(); }, attach: (code) => offerRegister(code, commitEan), normal: (code) => commitEan(code) }));
+    render: () => { renderTicket(); renderGrid(); renderBadges(); icons(); }, attach: (code) => offerRegister(code, commitEan), normal: (code) => commitEan(code), scan: { on: armScanCapture, off: disarmScanCapture, next: handleWedge } }));
   let otkDesk = null, lgDesk = null;   /* glisser une ligne la duplique, la toucher la rouvre (line-gestures.js) */
   const lineDesk = () => lgDesk || (lgDesk = lineGestures({ state, product: (pid) => P[pid], ticketOwner, stockAdd, availableStock, firstFreeFor, oversellOk, colorLabel, openSheet, weighLine: (i) => mkDesk().tapLine(i), toast, tr, render: () => { renderTicket(); renderGrid(); renderBadges(); icons(); } }));
   const holdDesk = () => otkDesk || (otkDesk = openTickets({

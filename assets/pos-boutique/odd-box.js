@@ -15,6 +15,7 @@
  * variantStock). Le nom reçu dit « sans étiquette » : la patronne les voit dans
  * ses ventes. Aucun code gérante (pas de blocage au comptoir). */
 import { weighedInject } from './by-weight.js?v=8';
+import { isMarket } from './market.js?v=26';
 const PREFIX = 'odd-';
 export const isOddPid = (pid) => String(pid || '').startsWith(PREFIX);
 
@@ -73,9 +74,9 @@ function open(d, tr) {
         <p class="odd-sub">${esc(tr('Tapez le prix convenu. La pièce passe sur le ticket, le stock ne bouge pas.'))}</p></div></div>
       <div class="odd-amount" aria-live="polite"><b id="odd-val">0</b><span>${esc(unit)}</span></div>
       <div class="odd-pad" role="group" aria-label="${esc(tr('Prix'))}">
-        ${['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', 'del'].map((k) => `<button type="button" data-odd-key="${k}"${k === 'del' ? ` aria-label="${esc(tr('Effacer'))}"` : ''}>${k === 'del' ? '<i data-icon="backspace"></i>' : k}</button>`).join('')}
+        ${['1', '2', '3', '4', '5', '6', '7', '8', '9', isMarket() ? ',' : '00', '0', 'del'].map((k) => `<button type="button" data-odd-key="${k}"${k === 'del' ? ` aria-label="${esc(tr('Effacer'))}"` : ''}>${k === 'del' ? '<i data-icon="backspace"></i>' : k}</button>`).join('')}
       </div>
-      <input class="odd-name" id="odd-name" maxlength="40" autocomplete="off" placeholder="${esc(tr('Nom (facultatif), ex. pull noir'))}">
+      <input class="odd-name" id="odd-name" maxlength="40" autocomplete="off" placeholder="${esc(tr(isMarket() ? 'Nom (facultatif), ex. pain maison' : 'Nom (facultatif), ex. pull noir'))}">
       ${rayons.length ? `<div class="odd-rayons" role="group" aria-label="${esc(tr('Rayon'))}">${rayons.map((r) => `<button type="button" class="odd-chip" data-odd-rayon="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : ''}
       <button type="button" class="bq-btn primary odd-add" id="odd-add" data-tap-once disabled></button>
     </div>`;

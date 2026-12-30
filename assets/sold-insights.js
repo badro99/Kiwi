@@ -152,15 +152,33 @@
       return low === n || low.indexOf(n + ' ') === 0;
     }).sort(function (a, b) { return String(b.name || '').length - String(a.name || '').length; })[0] || null;
   }
+  /* Un règlement d'acompte porte le numéro du ticket qu'il solde. La caisse
+     l'écrit « 1003-P… », le serveur « 1003 » : le même encaissement comptait
+     deux fois, ou se perdait derrière le ticket d'origine déjà vu. On le
+     reconnaît donc à l'identifiant de la vente, le même des deux côtés. */
+  function isSettlement(raw) { return String(raw && raw.kind || '') === 'acompte-reglement' || /^Règlement acompte/i.test(String(raw && raw.label || '')); }
+  function serverId(raw) {
+    var id = String(raw && (raw.serverId || (raw.syncId ? '' : raw.id)) || '');
+    try { if (!id && raw.syncId && window.KiwiLive && KiwiLive.saleIdFor) id = String(KiwiLive.saleIdFor({ id:raw.syncId }, slug()) || ''); } catch (_) {}
+    return id || String(raw && raw.syncId || '');
+  }
+  function ticketKey(raw) {
+    var ref = String(raw && (raw.ref || raw.receiptRef || raw.id) || '');
+    return isSettlement(raw) ? 'reglement:' + (serverId(raw) || ref) : ref;
+  }
+  /* Une pesée de la caisse : `kg~<grammes>~<centimes>~<article>` (by-weight.js). */
+  var WEIGHED = /^(kg|l)~(\d+)~[^~]+~(.+)$/;
   function normalize(raw, cat) {
     var ts = Number(raw && (raw.ts || raw.at)) || new Date(raw && raw.at || 0).getTime() || 0;
     var lines = Array.isArray(raw && raw.lines) ? raw.lines.map(function (l) {
-      var p = productById(l && (l.pid || l.ref), cat) || productFor(l && l.name, cat);
+      var w = WEIGHED.exec(String(l && l.pid || ''));
+      var p = productById(w ? w[3] : l && (l.pid || l.ref), cat) || productFor(l && l.name, cat);
       var qty = (Number.isFinite(Number(l && l.qty)) && Number(l && l.qty) > 0 ? Number(l.qty) : 1);
       var total = Number(l && l.total);
       if (!Number.isFinite(total)) total = (Number(l && (l.unit || l.unitPrice)) || 0) * qty;
       var cid = String((l && (l.cat || l.category || l.categoryId)) || (p && p.categoryId) || '');
-      var by = String(l && l.unit != null && isNaN(l.unit) ? l.unit : (l && l.u) || '').toLowerCase(), kilo = by === 'kg' ? ' (kg)' : by === 'l' ? ' (L)' : '';   // une pesée est une pièce, ses kilos restent à sa ligne
+      if (w) qty = Math.round(Number(w[2]) * qty) / 1000;   // le prix de la ligne est déjà lu, celui de la pesée entière
+      var by = w ? w[1] : String(l && l.unit != null && isNaN(l.unit) ? l.unit : (l && l.u) || '').toLowerCase(), kilo = by === 'kg' ? ' (kg)' : by === 'l' ? ' (L)' : '';   // une pesée est une pièce, ses kilos restent à sa ligne
       return { name: String((p && p.name) || (l && l.name) || L('Article', 'Item', 'صنف')) + kilo, qty: qty, pieces: kilo ? 1 : qty, total: Math.max(0, total || 0), cat: cat.cats[cid] || String((l && (l.cat || l.category)) || L('Divers', 'Other', 'متفرقات')), stock: p && p._soldStock };
     }).filter(function (l) { return l.name; }) : [];
     return { ts: ts, amount: Math.max(0, Number(raw && (raw.amount || raw.total)) || 0), ref: String(raw && (raw.ref || raw.id) || ''), lines: lines };
@@ -207,8 +225,9 @@
     });
     function take(r) {
       if (isCollection(r)) return;
-      var ref = String(r.ref || r.receiptRef || r.id || '');
-      if (!ref || tickets[ref]) return;
+      var key = ticketKey(r), ref = String(r.ref || r.receiptRef || r.id || '');
+      if (isSettlement(r)) ref = ref.replace(/-P\d+$/, '');
+      if (!key || tickets[key]) return;
       var parts = partsOf(r), owed = 0, cash = 0;
       if (parts) parts.forEach(function (p) { if (COURIER_M.test(p.m)) owed += Math.max(0, p.c); else if (!CREDIT_M.test(p.m)) cash += p.c; });
       if (r.amountCents != null) cash = Math.round(Number(r.amountCents)) || 0;
@@ -217,7 +236,7 @@
       if (!owed && COURIER_M.test(String(r.method || '')) && Array.isArray(r.lines)) {
         owed = r.lines.reduce(function (n, l) { return n + Math.max(0, cts(l && l.total)); }, 0);
       }
-      tickets[ref] = 1;
+      tickets[key] = 1;
       var lines = linesOf(r); if (lines.length) basket[ref] = lines;
       if (!inSpan(tsOf(r))) return;
       var ts = tsOf(r), goods = lines.reduce(function (n, l) { return n + cts(l.total); }, 0);
@@ -424,7 +443,7 @@
   function body(a, owner) {
     if (!a.sales.length) return '<div class="ksold-full">' + emptyState(a) + '</div>';
     var max = a.products[0] ? a.products[0].qty : 1;
-    var productRows = a.products.slice(0, owner ? 20 : 12).map(function (p) { return '<div class="ksold-row"><div><div class="ksold-name">'+esc(p.name)+'</div><div class="ksold-meta">'+esc(p.category)+' · '+L('dernière vente','last sale','آخر بيع')+' '+new Date(p.last).toLocaleDateString(document.documentElement.lang === 'ar' ? 'ar-MA' : document.documentElement.lang === 'en' ? 'en-GB' : 'fr-FR',{day:'numeric',month:'short'})+(Number.isFinite(p.stock)?' · '+L(p.stock+' en stock',p.stock+' in stock','في المخزون: '+p.stock):'')+'</div><div class="ksold-bar"><i style="width:'+Math.max(4,Math.round(p.qty/max*100))+'%"></i></div></div><div class="ksold-val">'+L(p.qty+' pce'+(p.qty>1?'s':''),enItems(p.qty),arItems(p.qty,true))+'<div class="ksold-meta">'+fmt(p.revenue)+' MAD</div></div></div>'; }).join('');
+    var productRows = a.products.slice(0, owner ? 20 : 12).map(function (p) { return '<div class="ksold-row"><div><div class="ksold-name">'+esc(p.name)+'</div><div class="ksold-meta">'+esc(p.category)+' · '+L('dernière vente','last sale','آخر بيع')+' '+new Date(p.last).toLocaleDateString(document.documentElement.lang === 'ar' ? 'ar-MA' : document.documentElement.lang === 'en' ? 'en-GB' : 'fr-FR',{day:'numeric',month:'short'})+(Number.isFinite(p.stock)?' · '+L(p.stock+' en stock',p.stock+' in stock','في المخزون: '+p.stock):'')+'</div><div class="ksold-bar"><i style="width:'+Math.max(4,Math.round(p.qty/max*100))+'%"></i></div></div><div class="ksold-val">'+(/ \((kg|L)\)$/.test(p.name)?fmt(p.qty)+' '+p.name.slice(p.name.lastIndexOf('(')+1,-1):L(p.qty+' pce'+(p.qty>1?'s':''),enItems(p.qty),arItems(p.qty,true)))+'<div class="ksold-meta">'+fmt(p.revenue)+' MAD</div></div></div>'; }).join('');
     var catRows = a.categories.map(function(c){return '<div class="ksold-row"><div><div class="ksold-name">'+esc(c.name)+'</div><div class="ksold-meta">'+L(c.qty+' pièce'+(c.qty>1?'s':''),enItems(c.qty),arItems(c.qty,true))+'</div></div><div class="ksold-val">'+fmt(c.revenue)+' MAD</div></div>';}).join('');
     var pairRows = a.pairs.slice(0,8).map(function(p){return '<div class="ksold-row"><div><div class="ksold-name">'+esc(p.a)+' + '+esc(p.b)+'</div><div class="ksold-meta">'+L('Même ticket','Same receipt','نفس الإيصال')+'</div></div><div class="ksold-val">'+p.count+'×</div></div>';}).join('') || '<div class="ksold-note">'+L('Aucune association répétée pour l’instant.','No repeated pairings yet.','لا توجد ارتباطات متكررة حتى الآن.')+'</div>';
     var timeline = a.sales.slice(0,20).map(function(s){return '<div class="ksold-row"><div><div class="ksold-name">'+s.lines.map(function(l){return l.qty+'× '+esc(l.name);}).join(' · ')+'</div><div class="ksold-meta">'+esc(s.ref || L('Ticket','Receipt','إيصال'))+'</div></div><div><div class="ksold-val">'+fmt(s.lines.reduce(function(n,l){return n+l.total;},0))+' MAD</div><div class="ksold-time">'+new Date(s.ts).toLocaleString(document.documentElement.lang === 'ar' ? 'ar-MA' : document.documentElement.lang === 'en' ? 'en-GB' : 'fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</div></div></div>';}).join('');

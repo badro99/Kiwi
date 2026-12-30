@@ -29,6 +29,8 @@ export function isMarket() {
 }
 /* Ce qu'on écrit d'une taille : rien pour « TU » au supermarché. */
 export const saySize = (size) => (isMarket() ? plainSize(size) : size);
+/* « TU » ou « TU · Sans couleur » dans un mouvement : rien à dire non plus. */
+export const sayVariant = (v) => (isMarket() && /^TU\b/.test(String(v || '')) ? '' : v);
 /* « Cliente de passage » est un mot de boutique. */
 export const walkIn = () => (isMarket() ? 'Client de passage' : 'Cliente de passage');
 /* La caisse boutique parle d'une cliente. Un supermarché sert tout le monde : ses
@@ -45,7 +47,13 @@ const HE = [[/^Acomptes$/g, 'Crédit clients'], [/^Paiements échelonnés$/g, 'C
   [/\b(t|T)outes les clientes\b/g, '$1ous les clients'], [/\b(a|A)ucune cliente choisie\b/g, '$1ucun client choisi'], [/\b(a|A)ucune cliente\b/g, '$1ucun client'], [/\b([cC])liente(s?)\b/g, '$1lient$2']];
 export const sayClient = (s) => (/[cC]liente|Acomptes|échelonnés|qu’elle |Elle ne doit/.test(s) ? HE.reduce((t, [a, b]) => t.replace(a, b), s) : s);
 let words = null;
+/* Le carnet de clients (assets/clients-book) parle comme la caisse : son message, au
+   même endroit et de la même couleur ; et sa note ne demande pas la « table habituelle ». */
+const bookUi = { note: 'Préférences, ce que l’équipe doit savoir…',
+  say: (msg, desc) => { const L = window.KiwiCaisseLang, t = (s) => (L && s ? L.tr(s) : s); if (!isMarket() || typeof window.KiwiCaisseToast !== 'function') return false;
+    window.KiwiCaisseToast(t(msg), 2600, /requis|invalide|impossible|refus|au moins/i.test(msg) ? 'warn' : undefined, t(desc)); return true; } };
 function startWords() {
+  if (isMarket() && window.KiwiClients && !window.KiwiClients.ui) window.KiwiClients.ui = bookUi;
   if (words || typeof MutationObserver === 'undefined' || !document.body) return;
   const was = new Map(), french = () => !window.KiwiCaisseLang || window.KiwiCaisseLang.get() === 'fr';
   const text = (n) => { const v = n.nodeValue, w = sayClient(v); if (w !== v && !n.parentElement?.closest('[data-nolang]')) { was.set(n, { v, w }); n.nodeValue = w; } };
@@ -66,6 +74,8 @@ function startWords() {
 }
 const SOLD_IN = { l: 'L', kg: 'kg' };
 const SMALL = { L: 'ml', kg: 'g' };
+/* Au-delà, ce n'est plus une pesée ni un prix de petit supermarché : une douchette sans « Entrée » a tapé son code dans la case. */
+const MAX_GRAMS = 500000, MAX_PRICE = 100000;
 export const perUnit = (p) => (sellsByWeight(p) ? `<small class="mk-per"> / ${p.soldBy === 'l' ? 'L' : 'kg'}</small>` : '');
 
 /* ───────────── la photo du rayon ───────────── */
@@ -98,7 +108,10 @@ export function marketArt(p, esc, onReady) {
 
 /* ───────────── la vente ─────────────
    d : { root, $, esc, fmtMAD, icons, toast, openVeil, closeVeil, state, P(), RAYONS(), merchantSlug,
-         promoFor, sizesOf, ticketOwner, addToTicket, openSheet, render, attach(code), normal(code) } */
+         promoFor, sizesOf, ticketOwner, addToTicket, openSheet, render, attach(code), normal(code), scan: { on(fn), off(fn), next(code) } } */
+let held = null;
+/* Une fenêtre du supermarché est ouverte : assets/scan-wedge.js, l'autre écoute, lui laisse le scan. */
+export const holdsScan = () => !!(held && held.isConnected && held.closest('.modal-veil.is-open'));
 export function marketDesk(d) {
   startWords();
   const one = (p) => (p.colors || []).length <= 1 && d.sizesOf(p).length <= 1;
@@ -139,12 +152,23 @@ export function marketDesk(d) {
     return true;
   }
 
-  function sheet(html) {
+  /* Tant qu'une de ces fenêtres est ouverte, la douchette est à elle : l'article
+     suivant scanné trop tôt s'écrivait dans le prix (« Pain » à 26 milliards) ou
+     dans le poids. `undo` efface ce que la rafale a laissé. Fermée d'ailleurs que
+     par sa croix, la fenêtre rend le code à la vente. */
+  function sheet(html, undo) {
     injectCss();
     const el = d.$('#bq-approvem', d.root);
     if (!el) return null;
     el.innerHTML = `<button class="bq-modal-x" data-bq-close aria-label="${d.esc(tr('Fermer'))}"><i data-icon="close"></i></button><div class="odd-box mk-box">${html}</div>`;
-    const close = () => { el.onkeydown = null; d.closeVeil('#bq-approve-veil'); };
+    const box = el.querySelector('.mk-box');
+    const scan = (code) => {
+      if (held !== box || !holdsScan()) { d.scan.off(scan); d.scan.next(code); return; }
+      if (undo) undo();
+      d.toast(tr('Terminez la fenêtre ouverte avant de scanner'), undefined, 'warn');
+    };
+    held = box; d.scan.on(scan);
+    const close = () => { d.scan.off(scan); el.onkeydown = null; d.closeVeil('#bq-approve-veil'); };
     el.querySelectorAll('[data-bq-close]').forEach((b) => { b.onclick = close; });
     d.openVeil('#bq-approve-veil');
     d.icons();
@@ -155,7 +179,7 @@ export function marketDesk(d) {
   function weigh(p, size, color, o) {
     const { esc, fmtMAD } = d, unit = SOLD_IN[p.soldBy] || SOLD_IN.kg, edit = o && o.edit != null ? o.edit : null;
     const promo = d.promoFor(p.id), per = promo ? promo.price : p.price;
-    let mode = 'w', typed = o && o.grams ? String(o.grams) : '';
+    let mode = 'w', typed = o && o.grams ? String(o.grams) : '', keyAt = 0, before = null;
     const s = sheet(`
       <div class="odd-head"><span class="odd-ic"><i data-icon="scale"></i></span>
         <div><h3 class="modal-title">${esc(p.name)}</h3><p class="odd-sub">${fmtMAD(per)} / ${unit}</p></div></div>
@@ -167,7 +191,7 @@ export function marketDesk(d) {
       <div class="mk-quick" id="mk-quick"></div>
       <div class="odd-pad" role="group" aria-label="${esc(tr('Pavé'))}">${['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'del'].map((k) => `<button type="button" data-mk-key="${k}"${k === 'del' ? ` aria-label="${esc(tr('Effacer'))}"` : ''}>${k === 'del' ? '<i data-icon="backspace"></i>' : k}</button>`).join('')}</div>
       ${edit != null && scaleMode() ? `<button type="button" class="mk-link" id="mk-relearn">${esc(tr('Changer la lecture des étiquettes de balance'))}</button>` : ''}
-      <button type="button" class="bq-btn primary odd-add" id="mk-add" data-tap-once disabled></button>`);
+      <button type="button" class="bq-btn primary odd-add" id="mk-add" data-tap-once disabled></button>`, () => { if (before) { [typed, fresh] = before; paint(); } });
     if (!s) return;
     /* « 750 » se lit en grammes ; « 1,5 » et tout nombre à virgule, en kilos. */
     const num = () => Number(typed.replace(',', '.')) || 0;
@@ -178,8 +202,8 @@ export function marketDesk(d) {
       s.q('#mk-val').textContent = typed || '0';
       s.q('#mk-unit').textContent = mode === 'm' ? fmtMAD(0).split(' ').pop() : typed.includes(',') ? unit : SMALL[unit];
       s.q('#mk-eq').textContent = g ? `${weightLabel(g, p.soldBy)} · ${fmtMAD(sum)}` : '';
-      const add = s.q('#mk-add'); add.disabled = !(g > 0 && sum > 0);
-      add.textContent = g > 0 && sum > 0 ? `${tr(edit == null ? 'Ajouter au ticket' : 'Mettre à jour')} · ${fmtMAD(sum)}` : tr(mode === 'm' ? 'Tapez un montant' : 'Tapez un poids');
+      const ok = g > 0 && sum > 0 && g <= MAX_GRAMS, add = s.q('#mk-add'); add.disabled = !ok;
+      add.textContent = ok ? `${tr(edit == null ? 'Ajouter au ticket' : 'Mettre à jour')} · ${fmtMAD(sum)}` : tr(mode === 'm' ? 'Tapez un montant' : 'Tapez un poids');
       s.q('#mk-quick').innerHTML = (mode === 'm' ? ['5', '10', '20', '50'] : ['250', '500', '1000', '2000']).map((v) =>
         `<button type="button" class="odd-chip${typed === v ? ' on' : ''}" data-mk-set="${v}">${mode === 'm' ? fmtMAD(+v) : +v < 1000 ? `${v} ${unit === 'L' ? 'ml' : 'g'}` : `${+v / 1000} ${unit}`}</button>`).join('');
     };
@@ -192,6 +216,8 @@ export function marketDesk(d) {
     let fresh = !!typed;   // une correction : le premier chiffre remplace l'ancien poids
     const press = (k) => { if (fresh && k !== 'del') typed = ''; fresh = false; type(k); };
     s.el.onkeydown = (e) => {
+      if (e.defaultPrevented) return;   // la fin d'un scan, déjà pris
+      if (e.key.length === 1) { const now = Date.now(); if (now - keyAt > 120) before = [typed, fresh]; keyAt = now; }
       if (/^\d$/.test(e.key) || e.key === ',' || e.key === '.') { press(e.key === '.' ? ',' : e.key); e.preventDefault(); }
       else if (e.key === 'Backspace') { press('del'); e.preventDefault(); }
       else if (e.key === 'Enter') { e.preventDefault(); if (!s.q('#mk-add').disabled) s.q('#mk-add').click(); }
@@ -255,17 +281,17 @@ export function marketDesk(d) {
         <label class="mk-f"><span>${esc(tr('Prix d’achat (facultatif)'))}</span><input class="odd-name" id="mk-cost" inputmode="decimal" autocomplete="off"></label></div>
       ${cats.length ? `<label class="mk-f"><span>${esc(tr('Rayon'))}</span><select class="odd-name" id="mk-cat"><option value="">${esc(tr('Sans rayon'))}</option>${cats.map((r) => `<option value="${esc(r.id)}">${esc(r.label)}</option>`).join('')}</select></label>` : ''}
       <button type="button" class="bq-btn primary odd-add" id="mk-save" data-tap-once disabled>${esc(tr('Enregistrer et vendre'))}</button>
-      <button type="button" class="mk-link" id="mk-attach">${esc(tr('C’est un article déjà dans l’inventaire'))}</button>`);
+      <button type="button" class="mk-link" id="mk-attach">${esc(tr('C’est un article déjà dans l’inventaire'))}</button>`, () => sync());
     if (!s) return;
     let by = lab ? 'kg' : '';
     const money = (id) => { const v = s.q(id).value.replace(/[\s\u00a0\u202f]/g, '').replace(',', '.'); return /^\d+(\.\d{1,2})?$/.test(v) ? Number(v) : v === '' ? 0 : NaN; };
     const sync = () => {
       s.q('#mk-pl').textContent = tr(by ? 'Prix du kilo' : 'Prix de vente');
-      s.q('#mk-save').disabled = !(s.q('#mk-name').value.trim() && money('#mk-price') > 0 && money('#mk-cost') >= 0);
+      s.q('#mk-save').disabled = !(s.q('#mk-name').value.trim() && money('#mk-price') > 0 && money('#mk-price') < MAX_PRICE && money('#mk-cost') >= 0 && money('#mk-cost') < MAX_PRICE);
     };
     s.q('.mk-box').addEventListener('input', sync);
     s.el.onkeydown = (e) => {
-      if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+      if (e.defaultPrevented || e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
       e.preventDefault();
       if (e.target.id === 'mk-name') s.q('#mk-price').focus(); else if (!s.q('#mk-save').disabled) s.q('#mk-save').click();
     };
@@ -302,6 +328,7 @@ function injectCss() {
   const s = document.createElement('style');
   s.id = 'bq-market-css';
   s.textContent = `
+  #kpr-kitchen:not(:has(:checked)){display:none}   /* imprimantes : pas de cuisine ici, sauf si ce poste en imprimait déjà */
   .mk-pic{object-fit:contain}
   .mk-ini{display:grid;place-items:center;width:100%;height:100%;min-height:36px;border-radius:14px;background:var(--k-accent-tint,#E2EFE8);color:var(--k-accent-ink,#0B6E4F);font:600 clamp(14px,1.5vw,22px)/1 var(--sans,inherit)}
   .mk-ret-say{flex:1 0 100%;margin:0;font-size:14px;line-height:1.4;color:var(--k-ink-2,#454B47)}

@@ -53,7 +53,7 @@ export const tr = (s, vars) => {
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mad = (cents) => {
   const n = (Number(cents) || 0) / 100;
-  try { return new Intl.NumberFormat(lang() === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits: 2 }).format(n) + ' MAD'; } catch (_) { return n.toFixed(2) + ' MAD'; }
+  try { return new Intl.NumberFormat(lang() === 'en' ? 'en-GB' : 'fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(n) + ' MAD'; } catch (_) { return n.toFixed(2) + ' MAD'; }
 };
 const fmtDay = (day) => {
   try { return new Intl.DateTimeFormat(lang() === 'ar' ? 'ar-MA-u-nu-latn' : lang() === 'en' ? 'en-GB' : 'fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(day + 'T00:00:00Z')); } catch (_) { return day; }

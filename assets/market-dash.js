@@ -6,7 +6,7 @@
  * la liste (propriétaire, 30 décembre 2026), pour que chaque mouvement soit voulu. L'écran de scan est celui de la caisse (assets/market-stock.js).
  * Chargé par pages-pro-boutique.js pour le métier « epicerie » seulement. */
 import { openStockScan, pendingStock, heldOf } from './market-stock.js?v=13';
-import { groceryPhoto, perWord } from './market-form.js?v=35';
+import { groceryPhoto, perWord } from './market-form.js?v=47';
 import { camSupported, camScanner } from './retail-cam-scan.js?v=2';
 
 const W = {
