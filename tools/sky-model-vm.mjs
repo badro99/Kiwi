@@ -86,10 +86,10 @@ export function sky(file, { width = 1280, reduce = true, rounded = true } = {}) 
     MutationObserver: Observer, ResizeObserver: Observer, IntersectionObserver: Observer,
     requestAnimationFrame(fn) { frames.set(++serial, fn); return serial; }, cancelAnimationFrame: id => frames.delete(id),
     setTimeout(fn) { timers.set(++serial, fn); return serial; }, clearTimeout: id => timers.delete(id),
-    KiwiSkyPages: {}, KiwiSky: { ripple: noop }, KiwiSkyDrawing: { comma: s => s }, KiwiHomeChannels: { demo: () => false },
+    KiwiSkyPages: {}, KiwiSky: { ripple: noop }, KiwiSkyDrawing: { comma: s => s, first: s => s }, KiwiHomeChannels: { demo: () => false },
     KiwiDateRange: { getDateRange: () => range, home: () => ({}), subscribe: f => subs.push(f),
       setDateRange(r) { range = r; subs.filter(f => f.page).forEach(f => f(r)); } },
-    KiwiSkyHome: { num: String, unit: () => 'MAD', roll(n, s) { n.textContent = s; } }, Kiwi: { handlers: {} } };
+    KiwiSkyHome: { first: s => s, num: String, unit: () => 'MAD', roll(n, s) { n.textContent = s; } }, Kiwi: { handlers: {} } };
   w.window = w; vm.createContext(w); vm.runInContext(fs.readFileSync(new URL('../assets/sky/' + file + '.js', import.meta.url), 'utf8'), w, { filename: file + '.js' });
   function flush(tasks) { for (const [i, f] of [...tasks]) if (tasks.delete(i)) f(performance.now()); }
   return { w, document, host, sc, root, observers, frames, timers, tick: () => flush(timers), frame: () => flush(frames),

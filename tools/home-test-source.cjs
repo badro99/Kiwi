@@ -23,6 +23,19 @@ function live() { return metadata().parts.map(p => read(p.file)).join('\n') + '\
 /* 24 déc. 2026 · le jour de chaque vente, sans relire le fuseau et l'heure de bascule à chacune
  * (home-sale-days-test.mjs) : [maintenant, à la découpe]. */
 const SINCE = [
+  /* 31 déc. 2026 · l'exemple : une période en cours n'est plus comparée à des journées entières (home-demo-fair-test.mjs) ; en premier, car il touche des lignes déjà changées plus bas. */
+  [`    /* Une période en cours s'arrête à cette heure : celle d'avant aussi, dans sa dernière journée. */
+    const last = dr.shiftDay(day,-days), cut = day === dr.today() ? dr.dayBounds(last).from + (Date.now() - dr.dayBounds(day).from) : Infinity;
+    let prior = soldOn(last).filter(r=>r.ts<=cut);
+    for (let i = days + 1; i < days * 2; i++) prior = prior.concat(soldOn(dr.shiftDay(day,-i)));
+`,
+   `    let prior = [];
+    for (let i = days; i < days * 2; i++) prior = prior.concat(soldOn(dr.shiftDay(day,-i)));
+`],
+  [`      revPrev = keys.map(key=>{ const was = dr.shiftDay(key,-days), all = soldOn(was); return sum(key === today ? all.filter(r=>r.ts<=dr.dayBounds(was).from + (Date.now() - dr.dayBounds(key).from)) : all); });
+`,
+   `      revPrev = keys.map(key=>sum(soldOn(dr.shiftDay(key,-days))));
+`],
   ["hier: 'Dernières du service d’hier'", "hier: 'Dernières du service de hier'"],
   /* 30 déc. 2026 · les meilleures ventes rangées par montant, pour la page du ciel : les cinq plus vendus à l'unité cachaient un plat qui rapporte. */
   [`    const top = [...by.values()].sort((a, b) => b.revenue - a.revenue || b.qty - a.qty).slice(0, 6);   // les mêmes comptes, rangés par montant (assets/sky/sheet.js)

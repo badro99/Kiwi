@@ -10,7 +10,7 @@
     ar: { fix: 'المصاريف والأجور', now: 'إلى اليوم', due: 'ما يجب تغطيته كل شهر', even: 'عتبة المردودية', on: 'تم بلوغها يوم {d}', today: 'تم بلوغها اليوم', onS: 'كان يلزم بيع {n} لتغطية الشهر. منذ ذلك الحين، هامش كل عملية بيع لك.', left: 'بقي بيع {v}', leftS: 'يلزم بيع {n} لتغطية الشهر، {p}.', open: 'أي {v} لكل يوم عمل', civil: 'أي {v} في اليوم', need: 'العتبة', sold: 'المبيعات', pace: 'نهاية الشهر بهذه الوتيرة', who: 'لمن تدفع', whoS: 'أكبر مورديك هذا الشهر', buy: 'عملية شراء واحدة', buys: '{n} عمليات شراء', last: 'آخرها {d}', and1: ' وواحد آخر', andn: ' و{n} آخرون', every: 'الكل', rest: 'عرض الأيام الأخرى ({n})', rest1: 'عرض اليوم الآخر', noT: 'بدون إيصال', how: 'كيف يُحسب' }
   };
   const w = (k, o) => { let t = (W[root.lang] || W.fr)[k]; Object.keys(o || {}).forEach((x) => { t = t.replace('{' + x + '}', o[x]); }); return t; };
-  const tag = () => (root.lang === 'ar' ? 'ar-MA-u-nu-latn' : root.lang === 'en' ? 'en-GB' : 'fr-FR'), noon = (d) => new Date(d + 'T12:00:00'), date = (d) => noon(d).toLocaleDateString(tag(), { day: 'numeric', month: 'long' }), D = () => window.KiwiSkyDrawing.D;
+  const tag = () => (root.lang === 'ar' ? 'ar-MA-u-nu-latn' : root.lang === 'en' ? 'en-GB' : 'fr-FR'), noon = (d) => new Date(d + 'T12:00:00'), date = (d) => window.KiwiSkyDrawing.first(noon(d).toLocaleDateString(tag(), { day: 'numeric', month: 'long' })), D = () => window.KiwiSkyDrawing.D;
   const unit = () => (root.lang === 'ar' ? 'درهم' : 'MAD'), mad = (n) => window.KiwiSkyDrawing.comma(Math.round(n).toLocaleString(tag()).replace(/\u202f/g, '\u00a0')) + '\u00a0' + unit(), many = (one1, n1, n) => (n === 1 ? w(one1) : w(n1, { n }));
 
   const box0 = () => $('.dash-genpage .xp') || document;

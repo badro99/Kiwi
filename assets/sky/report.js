@@ -34,7 +34,7 @@
     const empty = $('.kx-empty', b); if (empty) out.empty = { wait: empty.getAttribute('role') === 'status', t: one('h3', empty), s: one('p', empty), go: $('[data-day]', empty) && { d: $('[data-day]', empty).dataset.day, t: T($('[data-day]', empty)) } };
     cards.forEach((c) => {
       const h = $(HEAD, c), title = h ? one('h2,span', h) : '', aside = h ? T($('h2', h) ? $('span', h) : $('em', h)) : '';
-      if (c.classList.contains('kdr-days')) { out.days = { t: title, a: aside, L: $$('.kdr-sd', c).map((x) => { const q = x.getAttribute('aria-label').split(' · '); return { d: x.dataset.day, n: one('.kdr-sd-n', x), p: parseFloat($('.kdr-sd-b', x).style.height) / 100 || 0, name: q[0], v: q[1] || '', k: q[2] || '', is: x.classList.contains('is-sel'), no: x.classList.contains('is-void') }; }) }; return; }
+      if (c.classList.contains('kdr-days')) { out.days = { t: title, a: aside, L: $$('.kdr-sd', c).map((x) => { const q = first(x.getAttribute('aria-label')).split(' · '); return { d: x.dataset.day, n: one('.kdr-sd-n', x), p: parseFloat($('.kdr-sd-b', x).style.height) / 100 || 0, name: q[0], v: q[1] || '', k: q[2] || '', is: x.classList.contains('is-sel'), no: x.classList.contains('is-void') }; }) }; return; }
       if ($('.kdr-hrs', c)) { out.hours = { t: title, a: aside, s: one('.kdr-idl', c), L: $$('.kdr-hr', c).map((x) => { const q = x.title.split(' · '); return { h: q[0], v: x.classList.contains('is-void') ? '' : q[1] || '', k: q[2] || '', p: x.classList.contains('is-void') ? 0 : parseFloat($('.kdr-hr-b', x).style.height) / 100 || 0, top: x.classList.contains('is-peak') }; }) }; return; }
       if ($('.kdr-top-i', c)) { out.top = $$('.kdr-top-i', c).map((x) => { const s = one('.kdr-top-s', x).split(' · '); return { n: one('.kdr-top-n', x), k: s[0], v: s[1] || '' }; }); return; }
       if ($('.kdr-grp', c)) { out.cats = { t: title, L: $$('.kdr-grp', c).map((x) => ({ n: one('.kdr-cat-n', x), v: one('.kdr-cat-v', x), k: one('.kdr-cat-f span:last-child', x).split(' · ')[0], P: $$('.kdr-p', x).map((y) => ({ q: one('.kdr-p-q', y).replace('×', ''), n: one('.kdr-p-n', y), v: one('.kdr-p-t', y) })) })), rows: rows(c, '.kdr-grp') }; return; }
@@ -59,7 +59,8 @@
     if (D && D.days && !o.first && to && to !== day && D.days.L.some((x) => x.d === to)) n.days = { ...D.days, L: D.days.L.map((x) => ({ ...x, is: x.d === to })) };
     const s = lang() + JSON.stringify(n); src = p; if (s === sig && !o.force) return; const was = D; sig = s; D = n; const sel = D.days && D.days.L.find((x) => x.is); day = sel ? sel.d : way && to || d || day; draw(was, o);
   }
-  const dateText = () => { const t = (D.days && D.days.L.find((x) => x.is) || {}).name || D.sub.split(' · ').pop().replace(/ \d{4}$/, ''); return t[0].toUpperCase() + t.slice(1); };
+  /* « vendredi 1er janvier » */ const first = (t) => window.KiwiSkyDrawing.first(t);
+  const dateText = () => { const t = (D.days && D.days.L.find((x) => x.is) || {}).name || first(D.sub.split(' · ').pop().replace(/ \d{4}$/, '')); return t[0].toUpperCase() + t.slice(1); };
   const h3 = (t, s = '', tip = false) => `<header class="ns-h" data-r><div><h3>${esc(t)}</h3>${s || tip ? `<p>${esc(s)}</p>` : ''}</div></header>`;
   /* a day that is not over is not compared with a whole one */
   const running = () => day === Dr().today() && !(D.badge && /cl[oô]tur|closed|مُ?قفل/i.test(D.badge.t));

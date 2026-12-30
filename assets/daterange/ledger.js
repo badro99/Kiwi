@@ -99,8 +99,10 @@ function priorLedgerRows(range, selected, days, day) {
       const cut = range === 'aujourdhui' ? o.from + (Date.now() - b.from) : o.to;
       return soldOn(before).filter(r=>r.ts<=cut);
     }
-    let prior = [];
-    for (let i = days; i < days * 2; i++) prior = prior.concat(soldOn(dr.shiftDay(day,-i)));
+    /* Une période en cours s'arrête à cette heure : celle d'avant aussi, dans sa dernière journée. */
+    const last = dr.shiftDay(day,-days), cut = day === dr.today() ? dr.dayBounds(last).from + (Date.now() - dr.dayBounds(day).from) : Infinity;
+    let prior = soldOn(last).filter(r=>r.ts<=cut);
+    for (let i = days + 1; i < days * 2; i++) prior = prior.concat(soldOn(dr.shiftDay(day,-i)));
     return prior;
   }
 
@@ -165,7 +167,7 @@ function demoLedgerProjection(table, range, shape, pick) {
     if (days > 1) {
       const keys = Array.from({length:days},(_,i)=>dr.shiftDay(day,i-days+1));
       rev = keys.map(key=>sum(soldOn(key)));
-      revPrev = keys.map(key=>sum(soldOn(dr.shiftDay(key,-days))));
+      revPrev = keys.map(key=>{ const was = dr.shiftDay(key,-days), all = soldOn(was); return sum(key === today ? all.filter(r=>r.ts<=dr.dayBounds(was).from + (Date.now() - dr.dayBounds(key).from)) : all); });
       xLabels = keys.map(key=>new Date(key+'T12:00:00').toLocaleDateString(__state.getLang()==='ar'?'ar-MA':__state.getLang()==='en'?'en-GB':'fr-FR',{weekday:'short',day:'numeric'}));
       const step = days <= 10 ? 1 : days <= 31 ? 5 : Math.ceil(days / 7);
       visibleXIdx = keys.map((_,i)=>i).filter(i=>i%step===0 || i===days-1);

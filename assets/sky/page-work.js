@@ -26,7 +26,7 @@
 
   /* ── a date as one says it ── */
   const loc = () => ({ fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA-u-nu-latn' }[lang()]), noon = (k) => new Date(k + 'T12:00:00'), today = () => SC().dateKey(Date.now()), apart = (k) => Math.round((noon(k) - noon(today())) / 864e5);
-  const dayName = (k) => { const n = apart(k); return n === 0 ? w('today') : n === 1 ? w('tom') : n === -1 ? w('yest') : ''; }, date = (k, o) => noon(k).toLocaleDateString(loc(), { ...(o || { day: 'numeric', month: 'short' }), ...(k.slice(0, 4) === today().slice(0, 4) ? {} : { year: 'numeric' }) });
+  const dayName = (k) => { const n = apart(k); return n === 0 ? w('today') : n === 1 ? w('tom') : n === -1 ? w('yest') : ''; }, date = (k, o) => window.KiwiSkyHome.first(noon(k).toLocaleDateString(loc(), { ...(o || { day: 'numeric', month: 'short' }), ...(k.slice(0, 4) === today().slice(0, 4) ? {} : { year: 'numeric' }) }));
   const long = (k) => { const t = date(k, { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); };
   const when = (v) => { const k = String(v || '').slice(0, 10), h = String(v || '').slice(11, 16); return /^\d{4}-\d\d-\d\d$/.test(k) ? [dayName(k) || date(k), h].filter(Boolean).join(', ') : ''; };
 

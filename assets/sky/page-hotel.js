@@ -8,7 +8,7 @@
     en: { free: (n, s) => `${n} free of ${s}`, day: 'Free that day', nil: 'Full', to: '{a} to {b}' },
     ar: { free: (n, s) => `${n} شاغرة من ${s}`, day: 'الشاغر في ذلك اليوم', nil: 'ممتلئ', to: 'من {a} إلى {b}' }
   }, w = (k) => (W[root.lang] || W.fr)[k], loc = () => (root.lang === 'ar' ? 'ar-MA-u-nu-latn' : root.lang === 'en' ? 'en-GB' : 'fr-FR');
-  const soft = (t) => t.replace(/\s·\s/g, ', ').replace(/^\+\s*/, ''), day = (s) => { const d = new Date(s + 'T12:00:00'); return isNaN(d) ? s : d.toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' }); };
+  const soft = (t) => t.replace(/\s·\s/g, ', ').replace(/^\+\s*/, ''), day = (s) => { const d = new Date(s + 'T12:00:00'); return isNaN(d) ? s : window.KiwiSkyDrawing.first(d.toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric' })); };
 
   /* ── a month of nights: each day says how many rooms are left, and fills as they go ── */
   let sel = 0, month = '';

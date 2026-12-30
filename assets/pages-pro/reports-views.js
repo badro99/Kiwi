@@ -33,7 +33,7 @@
     catch (_) { return day; }
   };
   const rangeTxt = (p) => (p.fromDay === p.toDay ? dayTxt(p.fromDay, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
-    : dayTxt(p.fromDay) + ' – ' + dayTxt(p.toDay, { day: 'numeric', month: 'short', year: 'numeric' })).replace(' – ', ' – ');
+    : dayTxt(p.fromDay, p.fromDay.slice(0, 4) === p.toDay.slice(0, 4) ? null : { day: 'numeric', month: 'short', year: 'numeric' }) + ' – ' + dayTxt(p.toDay, { day: 'numeric', month: 'short', year: 'numeric' })).replace(' – ', ' – ');
 
   /* Material Symbols, Outlined 400 (assets/icons/material/). */
   const P = {

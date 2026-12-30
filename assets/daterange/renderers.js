@@ -11,7 +11,7 @@
     'assets/daterange/activity.js?v=14',
     'assets/daterange/date-picker.js?v=13',
     'assets/daterange/cards.js?v=18',
-    'assets/daterange/ledger.js?v=18',
+    'assets/daterange/ledger.js?v=19',
     'assets/daterange/presentation.js?v=9',
   ];
   if (typeof document !== 'undefined' && document.readyState === 'loading' && typeof document.write === 'function' && !window.__kiwiHomeRenderers) {

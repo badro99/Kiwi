@@ -11,7 +11,7 @@ function open(lang = 'fr', shop = {}) {
   const menu = shop.menu || ['reservations', 'equipe', 'cheques', 'stock', 'menu', 'expenses'];
   const document = { documentElement: root, body: { dataset: { venueType: 'restaurant' } }, hidden: false, addEventListener() {}, querySelector: (s) => (menu.some((m) => s.includes(`"${m}"`)) ? {} : null) };
   class Clock extends Date { constructor(...a) { if (a.length) super(...a); else super(now); } static now() { return now; } }
-  const window = { KiwiSkyHome: { num: (v, d) => v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }), unit: () => 'MAD' }, KiwiVenue: { getVenue: () => 'shop', isCustom: () => false }, KiwiEnv: { isReal: () => false },
+  const window = { KiwiSkyHome: { first: (t) => t, num: (v, d) => v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }), unit: () => 'MAD' }, KiwiVenue: { getVenue: () => 'shop', isCustom: () => false }, KiwiEnv: { isReal: () => false },
     KiwiDayReport: { today: () => today }, KiwiReservations: { get: () => ({ bookings: shop.bookings || [] }) }, KiwiStore: { get: () => ({ list: shop.expenses || [] }) } };
   vm.runInNewContext(readFileSync(new URL('../assets/sky/due.js', import.meta.url), 'utf8'), { window, document, Date: Clock, Intl, Map, CustomEvent, Event, MutationObserver: class { observe() {} }, setInterval() {}, addEventListener() {}, dispatchEvent: (e) => { if (e.type === 'kiwi:sample' && shop.cheques) e.detail.take(shop.cheques); if (e.type === 'kiwi:kitchen' && shop.kitchen) e.detail.take(shop.kitchen); } }, { filename: 'due.js' });
   return window.KiwiSkyDue;

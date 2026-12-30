@@ -95,6 +95,6 @@
   addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('.sk-own[data-own="expenses"] :is(.pg-days button,[data-seek])'), d = b && now(); if (!d || !window.KiwiSkyPop) return; e.preventDefault(); e.stopImmediatePropagation();
     if (b.dataset.seek) { peek(b, e, b.dataset.seek, rows().filter((r) => !r.raw && r.title === b.dataset.seek), false); return; } if (b.classList.contains('no')) return;
-    const day = d.month + '-' + (b.dataset.key || '').slice(1).padStart(2, '0'), n = new Date(day + 'T12:00:00').toLocaleDateString(tag(), { weekday: 'long', day: 'numeric', month: 'long' }); peek(b, e, n[0].toUpperCase() + n.slice(1), rows().filter((r) => r.date === day), true);
+    const day = d.month + '-' + (b.dataset.key || '').slice(1).padStart(2, '0'), n = window.KiwiSkyDrawing.first(new Date(day + 'T12:00:00').toLocaleDateString(tag(), { weekday: 'long', day: 'numeric', month: 'long' })); peek(b, e, n[0].toUpperCase() + n.slice(1), rows().filter((r) => r.date === day), true);
   }, true);
 })();

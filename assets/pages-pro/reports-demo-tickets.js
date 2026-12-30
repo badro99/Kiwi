@@ -57,8 +57,9 @@
     const C = window.KiwiDemoClock, R = window.KiwiDayReport; if (!C || !C.ledger || !R || !R.today) return null;
     const { Words, SITES } = kit, p = kit.period(st, now); if (p.today !== R.today()) return null;
     const anchor = SITES.find((s) => s.merchant === st.anchor) || SITES[0], chosen = st.report === 'sites' || st.site === 'all' ? SITES : [SITES.find((s) => s.merchant === st.site) || anchor];
-    const span = (shop, from, n, back) => Array.from({ length: n }, (_, i) => { const d = add(from, i), last = p.live && i === n - 1; return tally(shop, d, last ? now - (back ? DAY : 0) : d === p.today ? now : Infinity); });
-    const per = chosen.map((s) => { const c = span(s.merchant, p.fromDay, p.days), q = span(s.merchant, p.prev.fromDay, p.prev.days, true); return { site: s, c, q, cur: totals(c), prev: totals(q) }; });
+    /* une période en cours s'arrête à cette heure ; celle d'avant aussi, dans sa propre dernière journée (comme functions/api/_reports-period.js) */
+    const span = (shop, from, n) => Array.from({ length: n }, (_, i) => { const d = add(from, i), last = p.live && i === n - 1; return tally(shop, d, last ? now - Math.round((Date.parse(p.toDay) - Date.parse(d)) / DAY) * DAY : d === p.today ? now : Infinity); });
+    const per = chosen.map((s) => { const c = span(s.merchant, p.fromDay, p.days), q = span(s.merchant, p.prev.fromDay, p.prev.days); return { site: s, c, q, cur: totals(c), prev: totals(q) }; });
     if (!per.some((x) => x.cur.tickets || x.prev.tickets)) return null;
     const cd = per.flatMap((x) => x.c), qd = per.flatMap((x) => x.q), cur = totals(cd), prev = totals(qd), change = Words.deltaPct;
     const env = { report: st.report, merchant: anchor.merchant, scope: chosen.length > 1 ? 'all' : 'site', site: chosen.length > 1 ? 'all' : chosen[0].merchant, sites: SITES.map((s) => ({ merchant: s.merchant, name: s.name })), demo: true, showCost: true, generatedAt: now,

@@ -553,7 +553,7 @@
     const today = new Date(now - CUT * 3600000).toISOString().slice(0, 10);
     let f = today, t = today, pf, pt, live = false, cutH = 24;
     switch (st.preset) {
-      case 'aujourdhui': live = true; cutH = Math.max(1, Math.ceil((now - ms(today) - CUT * 3600000) / 3600000)); pf = pt = add(today, -1); break;
+      case 'aujourdhui': pf = pt = add(today, -1); break;
       case 'hier': f = t = add(today, -1); pf = pt = add(today, -2); break;
       case 'trenteJours': f = add(today, -29); break;
       case 'moisDernier': f = month(today, -1); t = add(month(today, 0), -1); pf = month(today, -2); pt = add(f, -1); break;
@@ -563,6 +563,8 @@
       default: f = add(today, -6);
     }
     const days = span(f, t);
+    /* Ce qui finit aujourd'hui est en cours, quel que soit son nom : comme le serveur, et le 1er janvier l'année n'a que quelques heures. */
+    if (t === today) { live = true; if (days === 1) cutH = Math.max(1, Math.ceil((now - ms(today) - CUT * 3600000) / 3600000)); }
     if (!pf) { pf = add(f, -days); pt = add(f, -1); }
     return { preset: st.preset, fromDay: f, toDay: t, days, live, today, cutH,
       prev: { fromDay: pf, toDay: pt, days: span(pf, pt) } };

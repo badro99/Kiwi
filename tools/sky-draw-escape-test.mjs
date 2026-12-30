@@ -29,6 +29,14 @@ test('read from right to left, a sign stays with its number and a phone number k
   for (const t of ['2026-12-30', '10-12', 'T-shirt', '14 460 MAD', 'Coca-Cola 33cl', '−', '12 : 30', '3 + 2']) assert.equal(k(t), t, t);
 });
 
+test('a missing amount wears a minus, not a hyphen, and a date or a name keeps its own', () => {
+  const { plain } = window.KiwiSkyDrawing; root.lang = 'fr';
+  assert.equal(plain('-6 003'), '−6\u00a0003'); assert.equal(plain('-2 %'), '−2\u00a0%'); assert.equal(plain('−285 MAD'), '−285\u00a0MAD');
+  root.lang = 'ar'; assert.equal(plain((-6003).toLocaleString('ar-MA-u-nu-latn')), '\u200e−6\u00a0003', 'the Arabic browser puts a mark before the sign'); root.lang = 'fr';
+  for (const t of ['2026-12-30', '10-12', 'T-shirt', '-', 'demi-journée']) assert.equal(plain(t), t);
+  assert.equal(plain('Vendredi 1 janvier'), 'Vendredi 1er janvier'); assert.equal(plain('1 plat'), '1 plat');
+});
+
 test('a trade word is said plainly, whole label only', () => {
   const { plain } = window.KiwiSkyDrawing; root.lang = 'fr';
   assert.equal(plain('CA HT'), 'Ventes hors TVA'); assert.equal(plain('Prime cost'), 'Matière et personnel');

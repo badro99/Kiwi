@@ -60,7 +60,7 @@
   } });
 
   /* ── deliveries: seven days side by side ── */
-  L.kind('.st-days', (e) => ({ k: 'trucks', L: $$('.st-day', e).map((d) => { const S = $$(':scope>span', d).map((s) => { const z = one('small', s).split(' · '); return { n: own(s), h: z.length > 1 ? z[0] : '', v: z.length > 1 ? z.slice(1).join(' ') : z[0] }; }).filter((s) => s.n); return { d: one(':scope>b', d), m: one(':scope>small', d), on: d.classList.contains('on'), i: at(d), L: S, nil: S.length ? '' : [...new Set([...d.children].slice(2).map(T))].join(' ') || own(d) }; }) }), {
+  L.kind('.st-days', (e) => ({ k: 'trucks', L: $$('.st-day', e).map((d) => { const S = $$(':scope>span', d).map((s) => { const z = one('small', s).split(' · '); return { n: own(s), h: z.length > 1 ? z[0] : '', v: z.length > 1 ? z.slice(1).join(' ') : z[0] }; }).filter((s) => s.n); return { d: one(':scope>b', d), m: window.KiwiSkyDrawing.plain(one(':scope>small', d)), on: d.classList.contains('on'), i: at(d), L: S, nil: S.length ? '' : [...new Set([...d.children].slice(2).map(T))].join(' ') || own(d) }; }) }), {
     trucks: (b) => `<div class="pg-trucks${b.L.every((d) => !d.L.length) ? ' none' : ''}" style="--n:${b.L.length}">${b.L.map((d) => `<button type="button" class="${d.on ? 'is' : ''}${d.L.some((x) => x.v || x.h) ? '' : ' nil'}" data-key="${esc(d.m)}" data-i="${d.i}"><b>${esc(d.d)}</b><small>${esc(d.m)}</small><span class="l">${d.L.map((x) => `<span class="v"><b>${esc(x.n)}</b><small>${x.h ? `${fig(x.h)}&nbsp;<i class="sp">·</i> ` : ''}<span>${cut(x.v)}</span></small></span>`).join('')}${d.nil ? `<small>${esc(d.nil)}</small>` : ''}</span></button>`).join('')}</div>`
   });
 
