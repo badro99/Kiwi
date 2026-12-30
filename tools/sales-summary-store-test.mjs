@@ -141,4 +141,24 @@ const cached = JSON.parse(long.storage.get('kiwiSalesSummary:v1:alpha'));
 assert.ok(cached.every(r => r.day.to <= boundary(199))); assert.ok(cached.length <= 800);
 const missing = setup(); delete missing.c.window.KiwiSalesSummary;
 equal(missing.c.realWindowStats(boundary(0), Infinity), missing.math.statsFromSales(sales, refunds, boundary(0), Infinity));
+// Ten tiles ask the same question of the same sales: a frozen ledger is counted once, and any change is another ledger.
+{
+  const once = setup(), from = boundary(3), to = boundary(9), reads = { n: 0 };
+  const ledger = (list) => { const rows = [...list]; Object.defineProperty(rows, 'forEach', { value(fn) { reads.n++; Array.prototype.forEach.call(this, fn); } }); return Object.freeze(rows); };
+  const ask = (a = from, b = to) => once.c.realWindowStats(a, b), truth = (a = from, b = to) => once.math.statsFromSales([...once.c.localSales], [...once.c.localRefunds], a, b);
+  once.c.localSales = ledger(sales); once.c.localRefunds = ledger(refunds);
+  const first = ask(); equal(first, truth()); const counted = reads.n; assert.ok(counted > 0);
+  for (let i = 0; i < 9; i++) equal(ask(from, to + i), first);
+  assert.equal(reads.n, counted, 'the same question is counted once');
+  first.revenue = -1; assert.notEqual(ask().revenue, -1, 'an answer handed out is a copy');
+  equal(ask(boundary(4)), truth(boundary(4))); assert.ok(reads.n > counted, 'another window is counted');
+  for (const change of [
+    () => { once.c.localSales = ledger(sales.map((e, i) => (i === 8 ? { ...e, amount: e.amount + 50, paymentParts: null } : e))); },
+    () => { once.c.localSales = ledger([...once.c.localSales, { ts: from + 5, amount: 77, method: 'cash' }]); },
+    () => { once.c.localRefunds = ledger([...refunds, { ts: from + 6, amount: 7, method: 'cash' }]); },
+    () => { once.c.window.KiwiVenue = { revenueAtSale: () => true }; },
+  ]) { const was = JSON.stringify(ask()); change(); equal(ask(), truth()); assert.notEqual(JSON.stringify(ask()), was, 'a changed ledger gives a new answer'); }
+  delete once.c.window.KiwiVenue; const open = [...sales]; once.c.localSales = open; const before = ask().revenue; open.push({ ts: from + 7, amount: 5, method: 'cash' });
+  assert.ok(Math.abs(ask().revenue - before - 5) < 1e-6, 'a list that can still change is always counted again');
+}
 console.log(`PASS sales summary store: 400 sales, 40 refunds, 200 business days, 100 unchanged windows, 5 trimmed windows; ${assertions} field comparisons, dedupe, offline, isolation, persistence, chunks, missing module`);

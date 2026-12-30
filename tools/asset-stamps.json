@@ -420,8 +420,8 @@
     "sha": "9a026843c2f56b01"
   },
   "assets/caisse-pwa.js": {
-    "v": "766",
-    "sha": "0c0189b2a2f8dd59"
+    "v": "767",
+    "sha": "1d95c6a22198c8f0"
   },
   "assets/caisse-refresh.js": {
     "v": "18",
@@ -804,8 +804,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "739",
-    "sha": "e6e106a209a2adb5"
+    "v": "740",
+    "sha": "36985e82cc7f38bf"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -844,8 +844,8 @@
     "sha": "66ffc0473aec4d93"
   },
   "assets/dateRange.js": {
-    "v": "203",
-    "sha": "f55371aae0d3d27c"
+    "v": "204",
+    "sha": "a6a6068cf716ba4b"
   },
   "assets/daterange/activity.js": {
     "v": "14",
@@ -868,16 +868,16 @@
     "sha": "a4ab8ffea22bb563"
   },
   "assets/daterange/ledger.js": {
-    "v": "16",
-    "sha": "2a78ff26ba9f57ff"
+    "v": "17",
+    "sha": "e9ca184bba0ae40d"
   },
   "assets/daterange/presentation.js": {
-    "v": "8",
-    "sha": "7ba1f364112ef475"
+    "v": "9",
+    "sha": "4143d7ea52563069"
   },
   "assets/daterange/renderers.js": {
-    "v": "92",
-    "sha": "808e604db918123c"
+    "v": "93",
+    "sha": "19754fb18b35f5a3"
   },
   "assets/daterange/revenue.js": {
     "v": "13",
@@ -944,8 +944,8 @@
     "sha": "5e164bf93013953b"
   },
   "assets/demoClock.js": {
-    "v": "19",
-    "sha": "ba95bf5d7b0a1a82"
+    "v": "20",
+    "sha": "478a5cd8aa5f7d49"
   },
   "assets/depenses.js": {
     "v": "13",
@@ -972,8 +972,8 @@
     "sha": "65aa80dadf795f18"
   },
   "assets/design-vexel-layout.js": {
-    "v": "2120",
-    "sha": "24c79fafa0e5ffd3"
+    "v": "2121",
+    "sha": "913b59b507461440"
   },
   "assets/design-vexel-light.css": {
     "v": "4",
@@ -1020,8 +1020,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "776",
-    "sha": "016b7c8bc38d825e"
+    "v": "777",
+    "sha": "420a6b856ef4149c"
   },
   "assets/employee-planning.js": {
     "v": "39",
@@ -1876,8 +1876,8 @@
     "sha": "3af95dfe98aaf3f8"
   },
   "assets/marge-reelle.js": {
-    "v": "14",
-    "sha": "395fda8c0b59e749"
+    "v": "15",
+    "sha": "59dcacf0e3c0de19"
   },
   "assets/margin-steps-view.js": {
     "v": "10",
@@ -2320,12 +2320,12 @@
     "sha": "05ea086287b95af9"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "319",
-    "sha": "6051ff130cae5940"
+    "v": "320",
+    "sha": "add5480f5928ad26"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "985",
-    "sha": "7306e6aad21625dc"
+    "v": "986",
+    "sha": "8b3176e55c6f4f9f"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3380,8 +3380,8 @@
     "sha": "690e16543e44c717"
   },
   "assets/sales-history.js": {
-    "v": "27",
-    "sha": "5cf8e79dd21d957c"
+    "v": "28",
+    "sha": "d9d2f92f3ce0ffa3"
   },
   "assets/salle-scan.js": {
     "v": "16",
@@ -3548,12 +3548,12 @@
     "sha": "6a0a704c5167e25f"
   },
   "assets/sky/books.js": {
-    "v": "3",
-    "sha": "9e4684d25108834d"
+    "v": "4",
+    "sha": "fac0ea199b51933c"
   },
   "assets/sky/channels.js": {
-    "v": "4",
-    "sha": "a4e60b53a7e2f668"
+    "v": "5",
+    "sha": "5c4595a816edcdfd"
   },
   "assets/sky/dialog.css": {
     "v": "9",
@@ -3584,8 +3584,8 @@
     "sha": "681f970a273a744d"
   },
   "assets/sky/figures.js": {
-    "v": "6",
-    "sha": "c216e3dc33caaac8"
+    "v": "7",
+    "sha": "cbe06587e180d545"
   },
   "assets/sky/find-data.js": {
     "v": "7",
@@ -3704,8 +3704,8 @@
     "sha": "90471e1da36c7ccd"
   },
   "assets/sky/home.js": {
-    "v": "18",
-    "sha": "801d63fc6447a7c3"
+    "v": "19",
+    "sha": "692491cb8cebff61"
   },
   "assets/sky/kitchen.js": {
     "v": "2",
@@ -3920,8 +3920,8 @@
     "sha": "140ebba84229dfa0"
   },
   "assets/sky/sheet.js": {
-    "v": "25",
-    "sha": "940553cef142997c"
+    "v": "26",
+    "sha": "ba245927c7efdb90"
   },
   "assets/sky/shops.js": {
     "v": "2",

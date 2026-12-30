@@ -41,16 +41,18 @@
   const ic = { x: 'm256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z', go: 'M647-440H160v-80h487L423-744l57-56 320 320-320 320-57-56 224-224Z' }, svg = (k) => `<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="${ic[k]}"/></svg>`;
 
   /* ── what is left ── */
-  let kept = null, busy = false, cost = 0, later = 0;
+  let kept = null, busy = false, cost = 0, later = 0; const seen = new Map();
   /* what is left once wages and rent are paid is the owner's alone, as Marge réelle is: the figure, what it is made of, and
      every other figure that would open it (« Seuil de rentabilité »). What was read for one role is never shown to another. */
   const role = () => window.__kiwiRole || 'owner', mayKeep = () => role() === 'owner' && !!window.KiwiCost && !!window.KiwiCharges;
-  const sold = () => [Bk().venue(), range(), (home().hero || {}).amountText, unit()].join('|'), here = () => [Bk().venue(), range(), role()].join('|');
+  const sold = () => [Bk().venue(), range(), (home().hero || {}).amountText, unit()].join('|'), here = () => [Bk().shop(), range(), range() === 'personnalise' ? window.KiwiDateRange.bounds(range()).join() : '', role()].join('|');
   /* the page « Marge réelle » is asked, once it is there, when nothing moves; a shop whose books are long to read is asked less often */
   function weigh() {
+    /* a period seen a moment ago, and sold as much since: its figure is there at once */
+    if (!kept || kept.of !== here()) { const old = seen.get(here()); if (old && old.at === sold()) kept = old; }
     if (busy || !window.KiwiCost || !window.KiwiCharges) return; const since = kept ? Date.now() - kept.t : 1e9, rest = Math.max(12e3, cost * 60); if (kept && kept.of === here() && since < rest) { if (kept.at !== sold() && !later) later = setTimeout(() => { later = 0; weigh(); }, rest - since + 50); return; } if (kept && kept.at === sold() && since < 60e3) return; busy = true;
     Bk().later().then(() => window.KiwiDashboardLoader.load('marge')).then(Bk().later).then(() => {
-      const t0 = performance.now(), at = sold(), of = here(), c = window.KiwiMarge.collect(range()); cost = performance.now() - t0; kept = { at, of, t: Date.now(), c: c && c.engine ? c : null };
+      const t0 = performance.now(), at = sold(), of = here(), c = window.KiwiMarge.collect(range()); cost = performance.now() - t0; kept = { at, of, t: Date.now(), c: c && c.engine ? c : null }; seen.delete(of); seen.set(of, kept); if (seen.size > 8) seen.delete(seen.keys().next().value);
     }).catch(() => { kept = { at: sold(), of: here(), t: Date.now(), c: null }; }).then(() => { busy = false; again(); refresh(); });
   }
   /* the cascade of Marge réelle, in whole dirhams that add up to the last one */

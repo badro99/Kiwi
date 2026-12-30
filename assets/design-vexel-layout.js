@@ -1103,8 +1103,16 @@
     renderClientRing(read, noneSeen);
   }
 
-  function scheduleRefresh() {
-    if (!state.raf) state.raf = requestAnimationFrame(refresh);
+  function scheduleRefresh(changes) {
+    if (state.raf || (Array.isArray(changes) && changes.every(ofTheSky))) return;
+    state.raf = requestAnimationFrame(refresh);
+  }
+
+  /* L'accueil sous le ciel (assets/sky/) est posé dans cette même page et bouge à chaque image :
+     ses mouvements ne changent rien à ce qui est relu ici. */
+  function ofTheSky(change) {
+    var node = change.target.nodeType === 1 ? change.target : change.target.parentElement;
+    return !!(node && node.closest && node.closest('.sk-top, .sk-rule, .ns'));
   }
 
   function enable() {

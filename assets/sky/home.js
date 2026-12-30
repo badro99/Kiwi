@@ -148,7 +148,7 @@
   let due = 0, opt = {}, wait = 0, rs = 0, clock = 0, move = 0;
   const paint = (o = {}) => { if (!active()) return; Object.assign(opt, o); if (!due) due = requestAnimationFrame(() => { due = 0; const x = opt; opt = {}; run(x); }); };
   function run(o) {
-    if (!active()) return; const s = series(); if (!s || !top) return; const was = S && S.key, id = [s.range, s.by, ...window.KiwiDateRange.bounds(window.KiwiDateRange.getDateRange())].join(), moved = was != null && run.id !== id; if (moved && plate) { const left = plate.at + 360 - performance.now(); if (left > 0) { clearTimeout(wait); wait = setTimeout(() => paint(o), left); return; } } if (moved && !plate) trail.length = 0; run.id = id;
+    if (!active()) return; const s = series(); if (!s || !top) return; const was = S && S.key, id = [s.range, s.by, ...window.KiwiDateRange.bounds(window.KiwiDateRange.getDateRange())].join(), moved = was != null && run.id !== id; if (moved && plate) { const left = plate.at + 360 - performance.now(); if (left > 0) { clearTimeout(wait); wait = setTimeout(() => paint(o), left); return; } } if (moved && !plate) trail.length = 0; run.id = id; if (moved) document.dispatchEvent(new CustomEvent('kiwi:sky-turn'));
     const C = window.KiwiHomeChannels.read(4);
     if (C.busy) { paint(o); if (S && !moved) return; }
     S = only && !C.busy ? share(s, C) : s; if (S.by === 'h') trim(S); chips(C); modes(); way(); bars.draw(look(), { ...o, turn: moved, plate: moved ? plate : null });

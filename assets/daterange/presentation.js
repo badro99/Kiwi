@@ -51,7 +51,9 @@ function animateNumber(el, from, to, { duration = 800, format } = {}) {
     if (pendingFor(el)) { el.textContent = '…'; return; }
     // Hidden tabs freeze requestAnimationFrame — set the final value at once
     // so a background re-render never leaves a tile blank.
-    if (document.hidden || duration === 0 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { el['inner' + 'HTML'] = format(to); return; }
+    // Under the sky (assets/sky/) these figures are only read, never seen: rolling them, picture after
+    // picture, woke every observer of the page while the bars were on their way.
+    if (document.hidden || duration === 0 || document.documentElement.hasAttribute?.('data-sky') || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { el['inner' + 'HTML'] = format(to); return; }
     const start = performance.now();
     const ease = t => 1 - Math.pow(1 - t, 3);
     function tick(now) {

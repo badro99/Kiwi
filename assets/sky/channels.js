@@ -6,7 +6,7 @@
  *
  * Nothing is estimated in a real shop: a sale without a channel stays out of every
  * chip. The sample shop has a channel on each of its tickets: its chips add those up.
- * rows(from, to)   : the sample shop's tickets between two moments. */
+ * rows(from, to)   : the sample shop's tickets between two moments, to read and never to change. */
 window.KiwiHomeChannels = (function () {
   'use strict';
   const tryIt = (f, d) => { try { const v = f(); return v == null ? d : v; } catch (_) { return d; } };
@@ -24,7 +24,7 @@ window.KiwiHomeChannels = (function () {
     if (!C || !C.rings) return list; if (!real()) { const D = window.KiwiDemoClock, own = D && D.ways ? D.ways(venue()) : []; return own.length ? own.map(name) : list; }
     return C.rings(list.map((c) => c.id), ledger, document.documentElement.getAttribute('data-kiwi-country') || '', T, t).map(name);
   }
-  function rows(a, z) { const R = window.KiwiDayReport, C = window.KiwiDemoClock, end = Math.min(z, Date.now() + 1), out = []; if (!R || !C || !(end > a)) return out; for (let d = R.businessDay(a), n = 0; n < 400 && R.dayBounds(d).from < end; d = R.shiftDay(d, 1), n++) out.push(...C.getDaySales(d).filter((r) => r.ts >= a && r.ts < end)); return out; }
+  function rows(a, z) { const R = window.KiwiDayReport, C = window.KiwiDemoClock, end = Math.min(z, Date.now() + 1), out = []; if (!R || !C || !(end > a)) return out; for (let d = R.businessDay(a), n = 0; n < 400 && R.dayBounds(d).from < end; d = R.shiftDay(d, 1), n++) for (const r of C.peek(d)) if (r.ts >= a && r.ts < end) out.push(r); return out; }
   const cents = (v) => Math.round(v * 100);
   /* A moving cutoff changes just one lookup. Never round a subtotal or run the ring
      calculation on refunds: a ring cannot represent a negative balance. */

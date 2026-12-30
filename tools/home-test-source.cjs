@@ -23,6 +23,32 @@ function live() { return metadata().parts.map(p => read(p.file)).join('\n') + '\
 /* 24 déc. 2026 · le jour de chaque vente, sans relire le fuseau et l'heure de bascule à chacune
  * (home-sale-days-test.mjs) : [maintenant, à la découpe]. */
 const SINCE = [
+  /* 30 déc. 2026 · changer de période sans à-coup : les tickets de la démo lus sur place,
+     et les chiffres cachés sous le ciel ne défilent plus. */
+  [`/* Les tickets d'un jour, lus sur place : ici on ne fait que les additionner. */
+const soldOn = (day) => { const clock = window.KiwiDemoClock; return clock.peek ? clock.peek(day) : clock.getDaySales(day); };
+
+`, ``],
+  [`function priorLedgerRows(range, selected, days, day) {
+    const dr = window.KiwiDayReport;`,
+   `function priorLedgerRows(range, selected, days, day) {
+    const clock = window.KiwiDemoClock, dr = window.KiwiDayReport;`],
+  [`      return soldOn(before).filter(r=>r.ts<=cut);`,
+   `      return clock.getDaySales(before).filter(r=>r.ts<=cut);`],
+  [`prior = prior.concat(soldOn(dr.shiftDay(day,-i)));`,
+   `prior = prior.concat(clock.getDaySales(dr.shiftDay(day,-i)));`],
+  [`const rows = days === 1 ? soldOn(selected) : Array.from({length:days},(_,i)=>soldOn(dr.shiftDay(day,-i))).flat();`,
+   `const rows = days === 1 ? clock.getDaySales(selected) : pick ? Array.from({length:days},(_,i)=>clock.getDaySales(dr.shiftDay(day,-i))).flat() : clock.getSales(days);`],
+  [`rev = keys.map(key=>sum(soldOn(key)));`,
+   `rev = keys.map(key=>sum(clock.getDaySales(key)));`],
+  [`revPrev = keys.map(key=>sum(soldOn(dr.shiftDay(key,-days))));`,
+   `revPrev = keys.map(key=>sum(clock.getDaySales(dr.shiftDay(key,-days))));`],
+  [`prior=soldOn(before), old=`,
+   `prior=clock.getDaySales(before), old=`],
+  [`    // Under the sky (assets/sky/) these figures are only read, never seen: rolling them, picture after
+    // picture, woke every observer of the page while the bars were on their way.
+    if (document.hidden || duration === 0 || document.documentElement.hasAttribute?.('data-sky') || window.matchMedia`,
+   `    if (document.hidden || duration === 0 || window.matchMedia`],
   /* 29 déc. 2026 · la marge brute de la démo vient des tickets, comme dans Rapports. */
   [`      /* La marge des tickets eux-mêmes, celle que Rapports calcule : (HT moins le coût) sur le HT. */
       const worth = entries => { let ht = 0, cost = 0; entries.forEach(entry => (entry.lines || []).forEach(line => { ht += line.total / (1 + (line.taxRate || 0) / 100); cost += line.cost || 0; })); return {left:ht - cost, cost, pct:ht ? (ht - cost) / ht * 100 : null}; };

@@ -137,9 +137,13 @@
     const list = id === 'live' && was && was.rows.length && d.rows.length && !(d.back && d.back.n) && !(was.back && was.back.n) && $('.ns-list', e); if (list && was.rows[0].id !== d.rows[0].id && was.rows[0].id === (d.rows[1] || {}).id) { const o = $('.ns-h p', e); if (o) o.textContent = told(d); list.insertAdjacentHTML('afterbegin', row(d.rows[0], 0)); [...list.children].forEach((x, i) => { x.dataset.go = i; if (i >= d.rows.length) x.remove(); }); const x = list.firstElementChild; if (!calm.matches && window.gsap) window.gsap.from(x, { height: 0, opacity: 0, duration: .8, ease: 'elastic.out(1,.8)', clearProps: 'all' }); return true; }
     e.innerHTML = DRAW[id](d); if (!first && !e.classList.contains('ns-wait') && !calm.matches && window.gsap && id !== 'figs') window.gsap.fromTo($$('[data-r]', e), { opacity: .25 }, { opacity: 1, duration: .4, ease: 'power1.out', clearProps: 'opacity' }); if (id === 'figs' && Figs) Figs.settle(); return true;
   }
-  let due = 0; const all = ['first', 'figs', 'due', 'live', 'night', 'tom', 'stock', 'money', 'hours', 'prod', 'team', 'reg', 'ask', 'you', 'foot'];
-  /* one part per picture: a day with 40 000 sales never holds the page */
-  function refresh() { if (due) return; due = 1; const q = all.slice(); let moved = false; const f = () => { const t = performance.now(); while (q.length && performance.now() - t < 5) moved = draw(q.shift()) || moved; if (q.length) requestAnimationFrame(f); else { due = 0; if (moved) lay(); } }; requestAnimationFrame(f); }
+  let due = 0, more = false, drawing = false; const all = ['first', 'figs', 'due', 'live', 'night', 'tom', 'stock', 'money', 'hours', 'prod', 'team', 'reg', 'ask', 'you', 'foot'];
+  /* one part per picture: a day with 40 000 sales never holds the page. What arrives while the parts are being written (what is
+     left, counted a moment later) may concern one already written: they are gone through once more, or it would never be seen */
+  function refresh() {
+    if (due) { if (!drawing) more = true; return; } due = 1; more = false; const q = all.slice(); let moved = false;
+    const f = () => { const t = performance.now(); drawing = true; try { while (q.length && performance.now() - t < 5) moved = draw(q.shift()) || moved; } finally { drawing = false; } if (q.length) requestAnimationFrame(f); else { due = 0; if (moved) lay(); if (more) refresh(); } }; requestAnimationFrame(f);
+  }
 
   /* ── each part arrives once, when it is reached ── */
   function reveal(e) {

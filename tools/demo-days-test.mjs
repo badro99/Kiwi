@@ -22,6 +22,9 @@ for (const [shop, rate] of [['cafeAtlas', 10], ['maisonMansour', 20], ['spaBahia
   assert.deepEqual(days(clock(shop)).map(sum), T, shop + ': a past day keeps its figures');
   for (const lang of ['en', 'ar']) assert.deepEqual(days(clock(shop, { lang })).map(sum), T, shop + ': the language never changes an amount');
   assert.equal(clock(shop, { real: true }).getDaySales(day(3)).length, 0, 'a real shop never sees a sample sale');
+  /* who only adds them up reads the same tickets, where they are */
+  const c = clock(shop); for (let i = 0; i < 14; i++) assert.equal(JSON.stringify(c.peek(day(i))), JSON.stringify(c.getDaySales(day(i))), shop + ': the same tickets, read or copied');
+  assert.equal(c.peek(day(3)), c.peek(day(3))); assert.notEqual(c.getDaySales(day(3))[0], c.getDaySales(day(3))[0]); assert.equal(clock(shop, { real: true }).peek(day(3)).length, 0);
 }
 /* The café is one team: whoever takes a sale is on the planning at that hour, and each seller of the planning sells. */
 {

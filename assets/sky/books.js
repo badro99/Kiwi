@@ -10,8 +10,10 @@
   const real = () => { try { return window.KiwiEnv.isReal(); } catch (_) { return false; } }, venue = () => { try { return window.KiwiVenue.getVenue(); } catch (_) { return ''; } }, slug = () => (window.KiwiCloudDoc && window.KiwiCloudDoc.currentSlug && window.KiwiCloudDoc.currentSlug()) || '';
   function span(range) { const r = range || Dr().getDateRange(); if (PER.includes(r)) return { preset: r }; const [a, z] = Dr().bounds(r); return { preset: 'personnalise', from: R().businessDay(a), to: R().businessDay(Math.min(z, Date.now()) - 1) }; }
   const name = (report, p) => [venue(), slug(), report, p.preset, p.from, p.to, root.lang].join('|');
-  /* nothing is read while the page is arriving: once it stands, at a moment when nothing moves */
-  const later = () => (root.hasAttribute('data-kiwi-later') ? new Promise((r) => document.addEventListener('kiwi:dashboard-owners-ready', r, { once: true })) : Promise.resolve()).then(() => new Promise((r) => { const f = () => (root.classList.contains('sk-ready') ? (window.requestIdleCallback || setTimeout)(r, { timeout: 1200 }) : setTimeout(f, 120)); f(); }));
+  /* nothing is read while the page is arriving: once it stands, at a moment when nothing moves; and when the period has just
+     changed (home.js says so), once the bars have reached their new places */
+  let turned = -1e9; document.addEventListener('kiwi:sky-turn', () => { turned = performance.now(); });
+  const later = () => (root.hasAttribute('data-kiwi-later') ? new Promise((r) => document.addEventListener('kiwi:dashboard-owners-ready', r, { once: true })) : Promise.resolve()).then(() => new Promise((r) => { const f = () => (root.classList.contains('sk-ready') ? (window.requestIdleCallback || setTimeout)(() => { const left = turned + 720 - performance.now(); if (left > 0) setTimeout(f, left); else r(); }, { timeout: 1200 }) : setTimeout(f, 120)); f(); }));
   /* the sample reports arrive with the first use of Rapports: they are asked for, unseen */
   let coming = null; const sample = () => coming || (coming = window.KiwiReportDemo ? Promise.resolve() : (async () => { const hush = (e) => { if (!e.detail.take) e.detail.take = () => {}; }; for (let i = 0; i < 60 && !(window.Kiwi && window.Kiwi.handlers['rp-refresh']); i++) await new Promise((r) => setTimeout(r, 150)); document.addEventListener('kiwi-reports-ask', hush); try { await window.Kiwi.handlers['rp-refresh'](); } catch (_) { coming = null; } finally { document.removeEventListener('kiwi-reports-ask', hush); } })());
   async function read(report, p) {

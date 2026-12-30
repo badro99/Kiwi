@@ -89,15 +89,18 @@ function vData(table, range) {
 
   }
 
+/* Les tickets d'un jour, lus sur place : ici on ne fait que les additionner. */
+const soldOn = (day) => { const clock = window.KiwiDemoClock; return clock.peek ? clock.peek(day) : clock.getDaySales(day); };
+
 function priorLedgerRows(range, selected, days, day) {
-    const clock = window.KiwiDemoClock, dr = window.KiwiDayReport;
+    const dr = window.KiwiDayReport;
     if (days === 1) {
       const before = dr.shiftDay(selected,-1), b = dr.dayBounds(selected), o = dr.dayBounds(before);
       const cut = range === 'aujourdhui' ? o.from + (Date.now() - b.from) : o.to;
-      return clock.getDaySales(before).filter(r=>r.ts<=cut);
+      return soldOn(before).filter(r=>r.ts<=cut);
     }
     let prior = [];
-    for (let i = days; i < days * 2; i++) prior = prior.concat(clock.getDaySales(dr.shiftDay(day,-i)));
+    for (let i = days; i < days * 2; i++) prior = prior.concat(soldOn(dr.shiftDay(day,-i)));
     return prior;
   }
 
@@ -110,7 +113,7 @@ function demoLedgerProjection(table, range, shape, pick) {
     const days = pick ? __state.RANGE_DAYS.personnalise : base;
     if (pick && days === 1) range = day === today ? 'aujourdhui' : 'hier';
     const selected = range === 'hier' && !pick ? dr.shiftDay(day,-1) : day;
-    const rows = days === 1 ? clock.getDaySales(selected) : pick ? Array.from({length:days},(_,i)=>clock.getDaySales(dr.shiftDay(day,-i))).flat() : clock.getSales(days);
+    const rows = days === 1 ? soldOn(selected) : Array.from({length:days},(_,i)=>soldOn(dr.shiftDay(day,-i))).flat();
     const sum = __state.ledgerSum;
     const total = sum(rows), count = rows.length;
     if (table === __state.heroDataByVenue) return {...shape,amount:total,netAfterKiwi:total,deltaHier:null,deltaSemaine:null,deltaMois:null};
@@ -161,14 +164,14 @@ function demoLedgerProjection(table, range, shape, pick) {
     let rev, revPrev, xLabels, visibleXIdx, cursor = {};
     if (days > 1) {
       const keys = Array.from({length:days},(_,i)=>dr.shiftDay(day,i-days+1));
-      rev = keys.map(key=>sum(clock.getDaySales(key)));
-      revPrev = keys.map(key=>sum(clock.getDaySales(dr.shiftDay(key,-days))));
+      rev = keys.map(key=>sum(soldOn(key)));
+      revPrev = keys.map(key=>sum(soldOn(dr.shiftDay(key,-days))));
       xLabels = keys.map(key=>new Date(key+'T12:00:00').toLocaleDateString(__state.getLang()==='ar'?'ar-MA':__state.getLang()==='en'?'en-GB':'fr-FR',{weekday:'short',day:'numeric'}));
       const step = days <= 10 ? 1 : days <= 31 ? 5 : Math.ceil(days / 7);
       visibleXIdx = keys.map((_,i)=>i).filter(i=>i%step===0 || i===days-1);
       if (pick) cursor = {dayKeys:keys};
     } else {
-      const bounds=dr.dayBounds(selected), before=dr.shiftDay(selected,-1), prior=clock.getDaySales(before), old=dr.dayBounds(before);
+      const bounds=dr.dayBounds(selected), before=dr.shiftDay(selected,-1), prior=soldOn(before), old=dr.dayBounds(before);
       const progress = range==='aujourdhui' ? Math.min(24,(Date.now()-bounds.from)/(bounds.to-bounds.from)*24) : 24;
       const index=Math.min(23,Math.floor(progress));
       rev = Array.from({length:25},(_,i)=>i>Math.ceil(progress)?null:sum(rows.filter(r=>r.ts<=bounds.from+Math.min(i,progress)/24*(bounds.to-bounds.from))));

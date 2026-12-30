@@ -149,6 +149,12 @@
     }
     return ledgerCache.get(key);
   }
+  /* Les mêmes tickets pour qui ne fait que les additionner : rien n'est recopié, rien ne doit y être changé.
+     Trente jours, c'est 6 500 tickets ; les recopier pour chaque chiffre de l'accueil coûtait des images. */
+  function peek(day) {
+    const rows = ledger(day), now = Date.now();
+    return !rows.length || rows[rows.length - 1].ts <= now ? rows : rows.filter(row => row.ts <= now);
+  }
   function getDaySales(day) {
     return ledger(day).filter(row => row.ts <= Date.now()).map(row => ({...row, lines: row.lines.map(line => ({...line}))}));
   }
@@ -292,7 +298,7 @@
 
   window.KiwiDemoClock = {
     getSimState,
-    getDaySales, getSales, between, ledger, ways: (shop) => (WAYS[shop] || []).map((x) => x[0]),
+    getDaySales, getSales, peek, between, ledger, ways: (shop) => (WAYS[shop] || []).map((x) => x[0]),
     rota: (shop) => (shop === 'cafeAtlas' ? ROTA : []), serving: (table, hour) => serving(areaOf(String(table)), hour),
     /* la carte d'un commerce de la démo, vendue ou non */
     card: (shop) => (CARD[shop] && simulationAllowed() ? Object.values(CARD[shop]).flat().map((x) => ({ name: x[LANGS[demoLang()]], category: x[6][LANGS[demoLang()]], all: x.slice(0, 3), under: x[6], price: x[3], cost: COST[x[0]] || 0, photo: x[4] ? 'assets/' + x[4] + '.webp' : '' })) : []),

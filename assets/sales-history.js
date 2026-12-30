@@ -299,16 +299,33 @@
     if (!summary) return null;
     try { return window.KiwiSalesMath.statsFromSummary(summary.days, summary.splits, from, end); } catch (_) { return null; }
   }
+  /* La bande de chiffres pose dix fois la même question aux mêmes ventes : la réponse est gardée avec la liste.
+     Un registre est figé (venues/helpers.js, cachedLedger) : une vente ajoutée, corrigée ou annulée en donne un
+     autre, et la réponse part avec l'ancien. Une liste qui peut encore changer est toujours recomptée. À la seconde
+     près : « jusqu'à maintenant » se redemande dix fois en quelques millisecondes. */
+  const answers = new WeakMap();
+  function counted(sales, refunds, from, to) {
+    const M = window.KiwiSalesMath, fixed = (list) => Array.isArray(list) && Object.isFrozen(list);
+    if (!fixed(sales) || !fixed(refunds)) return M.statsFromSales(sales, refunds, from, to);
+    const key = [Math.round(from / 1000), Math.round(to / 1000), !!(M.atSale && M.atSale())].join('|');
+    let kept = answers.get(sales);
+    if (!kept || kept.refunds !== refunds) answers.set(sales, kept = { refunds, got: new Map() });
+    if (!kept.got.has(key)) {
+      if (kept.got.size > 11) kept.got.delete(kept.got.keys().next().value);
+      kept.got.set(key, M.statsFromSales(sales, refunds, from, to));
+    }
+    return { ...kept.got.get(key) };
+  }
   function stats(sales, refunds, from, to, venueId) {
     const M = window.KiwiSalesMath, boundary = coverageStart(venueId);
     if (boundary === null) { const served = early(merchant(), from, to); if (served) return served; }
-    if (boundary === null || from >= boundary) return M.statsFromSales(sales, refunds, from, to);
+    if (boundary === null || from >= boundary) return counted(sales, refunds, from, to);
     const end = Math.min(to, boundary), summary = get(from, end);
-    const fallback = () => Object.assign(M.statsFromSales(sales, refunds, from, to), { partial: true });
+    const fallback = () => Object.assign(counted(sales, refunds, from, to), { partial: true });
     if (!summary || window.KiwiSalesReconcile?.proof(venueId)?.pending > 0) return fallback();
     try {
       const old = M.statsFromSummary(summary.days, summary.splits, from, end);
-      const recent = M.statsFromSales(sales, refunds, Math.max(from, boundary), to);
+      const recent = counted(sales, refunds, Math.max(from, boundary), to);
       Object.keys(old).forEach(k => { if (k !== 'basket') recent[k] += old[k]; });
       recent.basket = recent.count ? recent.revenue / recent.count : 0;
       return recent;
