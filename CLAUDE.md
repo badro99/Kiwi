@@ -61,6 +61,8 @@ Resuming work? Read `docs/handoffs/HANDOFF.md` first. All other documents live u
 - Ratchets (file size, `!important`, coupling, suite CPU, a11y): **never raise a
   baseline to make a red go away.** New features go in their own file.
 - The `tools/agent-e2e/` pilot is parked (paid tokens). Don't run it.
+- A screen behind a code: `npm run shop` opens an invented shop on `localhost` whose codes
+  you may type. Read its codes in the file it names.
 - Verifying locally: unregister the service worker and delete all caches first.
   `curl` on kiwi-os.com only sees the account gate.
 

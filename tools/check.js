@@ -1658,7 +1658,7 @@ section('Whole-project regressions');
     // Le prix de l'option elle-même, une fois par plat, le même sur chaque écran (Browse, 20 déc. 2026).
     'option-price-everywhere-test.mjs', 'option-menu-item-test.mjs', 'menu-section-stations-test.mjs', 'packs-till-server-test.mjs', 'packs-serveur-test.mjs', 'packs-orderpro-test.mjs', 'packs-dashboard-test.mjs', 'combos-test.mjs',   // + les packs (21 déc.)
     'day-report-model-parity-test.mjs', 'dayreport-history-guard-test.mjs',
-    'shared-pricing-parity-test.mjs',
+    'shared-pricing-parity-test.mjs', 'test-shop-test.mjs',
     'order-pricing-properties-test.mjs',
     'menu-properties-test.mjs',
     'menu-formula-properties-test.mjs',

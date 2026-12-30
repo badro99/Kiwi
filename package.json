@@ -14,6 +14,7 @@
     "stamp": "node tools/bump-stamp.js",
     "dev": "npx wrangler pages dev .",
     "stack": "node tools/kiwi-local-stack.mjs --seed",
+    "shop": "node tools/test-shop.mjs",
     "db:check": "node tools/d1-migrations.mjs",
     "db:draft": "node tools/d1-migrations.mjs --draft",
     "db:status": "npx wrangler d1 migrations list kiwi-sales --remote -c wrangler.d1.toml",

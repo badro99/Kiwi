@@ -86,8 +86,8 @@ function copySite(dest) {
 import { createRequire } from 'node:module';
 const require_ = createRequire(import.meta.url);
 
-export async function startNight({ tables = 12, verbose = false, clockOffsetMs = 0, copy = true } = {}) {
-  const port = await freePort();
+export async function startNight({ tables = 12, verbose = false, clockOffsetMs = 0, copy = true, port: wanted = 0 } = {}) {
+  const port = wanted || await freePort();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kiwi-service-night-'));
   const dbFile = path.join(dir, 'd1.sqlite');
   const site = copy ? copySite(path.join(dir, 'site')) : ROOT;

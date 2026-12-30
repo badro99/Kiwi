@@ -147,14 +147,9 @@ async function startNet(port) {
   return N;
 }
 
-export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop-world', headless = true, internet = false } = {}) {
-  let puppeteer;
-  try { puppeteer = createRequire(path.join(ROOT, 'app/package.json'))('puppeteer-core'); }
-  catch { console.log('○ skip: puppeteer-core unavailable, browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
-  const bin = process.env.KIWI_CHROMIUM_BIN || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
-  if (!bin) { console.log('○ skip: Chromium unavailable, browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
-  const { startNight } = await import('./service-night/stack.mjs');
-  const night = await startNight({ copy: false }), { db, merchant, accountId } = night, wire = internet ? await startNet(night.port) : null, base = wire ? wire.base : night.base, now = Date.now();
+/* Le commerce lui-même, posé dans la base : son nom, sa formule, son équipe avec un code par personne, son stock.
+ * Les épreuves (openShop) et la copie d'essai (tools/test-shop.mjs) partent du même. */
+export function stockShop({ db, merchant, accountId }, { type = 'restaurant', plan = 'pro', now = Date.now() } = {}) {
   const doc = (feature, data) => db.prepare('INSERT OR REPLACE INTO store_docs (merchant, feature, data, rev, updated_ts) VALUES (?, ?, ?, 1, ?)').run(merchant, feature, JSON.stringify(data), now);
   /* Le nom donne le même identifiant que le commerce, comme chez un vrai client. */
   const label = merchant.replace(/-/g, ' ').replace(/^test kiwi/, 'TEST KIWI');
@@ -169,6 +164,18 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
   doc('team', { members: [...roster, { id: 'st_manager', firstName: 'Karim', lastName: 'Test', function: 'manager', department: 'Management', pinCode: codes.manager }, { id: 'st_cashier', firstName: 'Sara', lastName: 'Test', function: 'cashier', department: 'Caisse', pinCode: codes.cashier }] });
   if (type === 'restaurant') doc('stock', larder());
   else db.prepare('INSERT OR REPLACE INTO catalogs(merchant, data, rev, updated_ts) VALUES(?,?,1,?)').run(merchant, JSON.stringify(shelf(now)), now);
+  return { doc, label, codes };
+}
+
+export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop-world', headless = true, internet = false } = {}) {
+  let puppeteer;
+  try { puppeteer = createRequire(path.join(ROOT, 'app/package.json'))('puppeteer-core'); }
+  catch { console.log('○ skip: puppeteer-core unavailable, browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
+  const bin = process.env.KIWI_CHROMIUM_BIN || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(fs.existsSync);
+  if (!bin) { console.log('○ skip: Chromium unavailable, browser assertions not executed'); process.exit(process.env.CI ? 1 : 0); }
+  const { startNight } = await import('./service-night/stack.mjs');
+  const night = await startNight({ copy: false }), { db, merchant } = night, wire = internet ? await startNet(night.port) : null, base = wire ? wire.base : night.base, now = Date.now();
+  const { doc, label, codes } = stockShop(night, { type, plan, now });
 
   const browser = await puppeteer.launch({ executablePath: bin, headless, args: ['--no-sandbox', '--lang=fr-FR', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost'] });
   const S = suite(name, { browser }), stops = [];
