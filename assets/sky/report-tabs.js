@@ -19,7 +19,7 @@
 
   function light(k) { lit = k; [...nav.children].forEach((b) => { const is = b.dataset.kind === k; b.classList.toggle('on', is); b.setAttribute('aria-pressed', is); }); }
   function draw(list) {
-    const L = [...(two() ? [{ id: 'day', t: w('day'), icon: 'receipt_long' }] : []), ...list.map((r) => (r.id === 'margin' ? { ...r, t: w('margin') } : r))], k = L.map((r) => r.id + r.t).join(); if (k === key) return;
+    const L = [...(two() ? [{ id: 'day', t: w('day'), icon: 'receipt_long' }] : []), ...list.filter((r) => r.id !== 'margin' || !window.KiwiSkyRole.no('marge')).map((r) => (r.id === 'margin' ? { ...r, t: w('margin') } : r))], k = L.map((r) => r.id + r.t).join(); if (k === key) return;
     const late = 'wait' in head.dataset && at === 'rapport' && head.checkVisibility(); key = k; delete head.dataset.wait; nav.setAttribute('aria-label', w('kinds')); nav.innerHTML = L.map((r) => `<button type="button" data-kind="${esc(r.id)}">${window.KiwiReportViews.ic(r.icon)}<span>${esc(r.t)}</span></button>`).join(''); light(lit);
     /* the names were still on their way when the page came in: they take the room kept for them */
     if (late && !calm.matches) [...nav.children].forEach((b, i) => b.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 18, fill: 'backwards', easing: 'cubic-bezier(.16,1,.3,1)' }));

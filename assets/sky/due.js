@@ -121,7 +121,7 @@
     return F;
   }
 
-  const shown = (p) => !!document.querySelector(`.sidebar :is([data-nav="${p}"],[data-action="nav-${p}"])`), PAGE = { cheques: ['cheques', 'expenses'], wash: ['pressing-orders', 'transactions'], ready: ['pressing-pickup', 'pressing-orders'] };
+  const shown = (p) => { const e = document.querySelector(`.sidebar :is([data-nav="${p}"],[data-action="nav-${p}"])`); return !!e && !e.hidden; }, PAGE = { cheques: ['cheques', 'expenses'], wash: ['pressing-orders', 'transactions'], ready: ['pressing-pickup', 'pressing-orders'] };
   /* a line leads somewhere or is not said: the page must be in this shop's own menu */
   function read() { const F = facts(), L = weigh(F).map((x) => { const to = (PAGE[x.page] || [x.page]).find(shown); if (!to) return null; const [t, s, a] = SAY[x.k](x, F); return { k: x.k, i: I[ICON[x.k] || x.k], t, s, a, to }; }).filter(Boolean); return L.length ? { t: w('t'), L, more: L.length - 3 === 1 ? w('more1') : w('more', { n: L.length - 3 }), less: w('less') } : null; }
 

@@ -119,3 +119,7 @@ html[data-sky] .sk-top .sk-r1.dash-date-range{justify-content:flex-start;gap:12p
 html[data-sky]:not(.sk-ready) .app{opacity:0;pointer-events:none;transition:none}html[data-sky] .app{filter:none;transform:none}
 /* on a phone an odd channel takes the whole line: no hole beside it */
 @media(max-width:480px){.sk-ch button:last-child:nth-child(odd){grid-column:1/-1}}
+/* a code that is not the owner's: the bar says so in its own words and colours */
+html[data-sky] body.design-vexel .topbar .role-badge{height:40px;padding:0 14px;border-radius:99px;background:var(--sk-gls);color:var(--sk-fg);font-size:13px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}html[data-sky] body.design-vexel .topbar .role-badge svg{display:none}
+html[data-sky][data-sk-role=staff] body.design-vexel .vexel-report-btn{display:none}html[data-sky] body.design-vexel .sidebar nav a[data-sk-shut]{display:none!important}
+@media(max-width:900px){html[data-sky] body.design-vexel .topbar .role-badge{display:none}}
