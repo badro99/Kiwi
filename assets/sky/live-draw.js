@@ -59,7 +59,8 @@
   };
   /* one drawing that fails is told to the console and leaves its place empty; it never keeps the whole page from opening */
   const safe = (f, or) => { try { return f(); } catch (e) { setTimeout(() => { throw e; }); return or; } };
-  const block = (b) => safe(() => (b.h && b.k !== 'card' ? h3({ h: b.h }, '', ' in') : '') + (D[b.k] ? D[b.k](b) : ''), '');
+  /* a search alone in its row stands where it stood beside the letters: they go away while one types, it does not cross the page */
+  const block = (b) => safe(() => (b.h && b.k !== 'card' ? h3({ h: b.h }, '', ' in') : '') + (b.k === 'find' ? D.tools({ L: [b] }) : D[b.k] ? D[b.k](b) : ''), '');
   /* a figure that does not exist yet says so, a dot says nothing */
   const figure = (x) => { const nil = /^[·.…\-–—\s]*$/.test(x.v || ''), s = `<span>${say(x.l)}</span><p>${nil ? /* the line keeps the height of a figure: the words under it stay level with their neighbours */ `<b class="nil"><span>${w('nil')}</span></b>` : `<b data-roll="${esc(plain(x.v))}"></b><i>${say(x.u || '')}</i>`}</p><small class="${x.c === 'bad' ? 'dn' : x.c === 'good' ? 'up' : ''}">${say(x.d) || '&nbsp;'}</small>`; const lg = plain(x.v).length > 7 ? ' class="lg"' : ''; return x.i ? `<button type="button"${lg} data-i="${x.i}">${s}</button>` : `<div${lg}>${s}</div>`; };
   function line(x) {
@@ -123,10 +124,14 @@
   function morph(a, b) {
     if (a.nodeType === 3) { if (a.data !== b.data) a.data = b.data; return; } if (a.nodeType !== 1) return; const was = a.dataset.roll; attrs(a, b); if (b.dataset.roll != null) { if (was !== b.dataset.roll) Hm().roll(a, b.dataset.roll, {}); return; } if (a.localName === 'svg') { if (a.innerHTML !== b.innerHTML) a.innerHTML = b.innerHTML; return; } if (a.localName === 'textarea' || a.hasAttribute('data-alive')) return;
     const old = [...a.childNodes].filter((n) => !(n.nodeType === 1 && n.matches(KEEP))), byKey = new Map(); old.forEach((n) => { const k = keyOf(n); if (k && !byKey.has(k)) byKey.set(k, n); }); const used = new Set(); let i = 0, spot = null;
-    for (const n of [...b.childNodes]) { const k = keyOf(n); let m = k ? byKey.get(k) : null; if (m && used.has(m)) m = null; if (!m && !k) { while (i < old.length && (used.has(old[i]) || keyOf(old[i]))) i++; const c = old[i]; if (c && c.nodeType === n.nodeType && c.nodeName === n.nodeName && (c.nodeType !== 1 || kin(c, n))) { m = c; i++; } }
-      if (m && m.nodeType === n.nodeType && m.nodeName === n.nodeName) { used.add(m); morph(m, n); } else { m = n; if (m.nodeType === 1) rolls(m); used.add(m); }
-      const next = spot ? spot.nextSibling : a.firstChild; let q = next; while (q && q.nodeType === 1 && q.matches(KEEP)) q = q.nextSibling; if (q !== m && next !== m) a.insertBefore(m, q); spot = m; }
+    /* what holds a field is looked for further on too: the hand may be in it, whatever went away before it */
+    const plan = [...b.childNodes].map((n) => { const k = keyOf(n), same = (c) => c && c.nodeType === n.nodeType && c.nodeName === n.nodeName && (c.nodeType !== 1 || kin(c, n)); let m = k ? byKey.get(k) : null; if (m && used.has(m)) m = null;
+      if (!m && !k) { while (i < old.length && (used.has(old[i]) || keyOf(old[i]))) i++; if (same(old[i])) m = old[i++]; else if (n.nodeType === 1 && (n.matches('input,textarea') || $('input,textarea', n))) m = old.find((c, j) => j > i && !used.has(c) && !keyOf(c) && same(c)) || null; }
+      if (m && !(m.nodeType === n.nodeType && m.nodeName === n.nodeName)) m = null; if (m) used.add(m); return [m, n]; });
+    /* what is gone leaves first: nothing that stays is ever moved, for a field that moves drops the hand */
     old.forEach((n) => { if (!used.has(n)) n.remove(); });
+    for (const [had, n] of plan) { const m = had || n; if (had) morph(m, n); else if (m.nodeType === 1) rolls(m);
+      const next = spot ? spot.nextSibling : a.firstChild; let q = next; while (q && q.nodeType === 1 && q.matches(KEEP)) q = q.nextSibling; if (q !== m && next !== m) a.insertBefore(m, q); spot = m; }
   }
   const first = (e) => (typeof e.className === 'string' ? e.className.split(' ')[0] : ''), kin = (a, b) => first(a) === first(b);
   const rolls = (e) => { [...(e.matches('[data-roll]') ? [e] : []), ...$$('[data-roll]', e)].forEach((b) => { b.textContent = b._t = b.dataset.roll; b.setAttribute('aria-label', b.dataset.roll); }); };
@@ -134,9 +139,22 @@
   let first0 = false; const busy = () => root.dataset.sky === 'trip' && !!(window.KiwiSkyLive.model);
   function draw(cur, M, P, api) {
     const box = $('.lv', cur.host); if (!box) return; const O = parts(M, P, api), sig = O.map((x) => x[0] + x[2] + x[3]); if (box._nav === M.nav && box._sig && box._lang === root.lang && sig.join('\n') === box._sig) return; box._sig = sig.join('\n'); box._lang = root.lang; box._nav = M.nav; const have = new Map([...box.children].map((e) => [e.dataset.b, e])), born = [];
+    const hand = held(box), want = new Set(O.map((x) => x[0])); have.forEach((e, k) => { if (!want.has(k)) { e.remove(); have.delete(k); } });
     let prev = null; O.forEach(([k, tag, cls, html]) => { let e = have.get(k); if (e && e.localName !== tag) { e.remove(); e = null; } if (!e) { e = document.createElement(tag); e.dataset.b = k; e.className = cls; e.innerHTML = html; e._h = html; rolls(e); born.push(e); } else { have.delete(k); if (e.className !== cls) e.className = cls; if (e._h !== html) { const t = document.createElement(tag); t.innerHTML = html; for (const n of ['_h']) e[n] = html; morphIn(e, t); } } const at = prev ? prev.nextSibling : box.firstChild; if (at !== e) box.insertBefore(e, at); prev = e; });
-    have.forEach((e) => e.remove()); if (P.after) P.after(box, M, api); box.dispatchEvent(new Event('kw:drawn', { bubbles: true }));
+    have.forEach((e) => e.remove()); hand(); ease(box); if (P.after) P.after(box, M, api); box.dispatchEvent(new Event('kw:drawn', { bubbles: true }));
     if (cur.on && !cur.go && born.length && g() && !calm.matches && !first0) { /* what is under the screen is simply there when it is reached: a long page never keeps anyone waiting for its end */ const B = born.slice(0, 9); g().fromTo(B, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .75, stagger: .05, ease: 'expo.out', clearProps: 'transform,opacity' }); B.forEach(grow); }
+  }
+  /* someone is typing: whatever is redrawn around the field, the hand and the letters stay in it */
+  function held(box) {
+    const a = document.activeElement; if (!a || !box.contains(a) || !a.matches('input,textarea')) return () => {}; const v = a.value, from = a.selectionStart, to = a.selectionEnd, name = (x) => [x.localName, x.type, x.placeholder, x.getAttribute('aria-label')].join('|'), n = name(a);
+    /* fewer lines are found: the page does not get shorter under the hand (nor when it goes to press one of them) */
+    const tall = Math.max(box.offsetHeight, parseFloat(box.style.minHeight) || 0); box.style.minHeight = tall + 'px';
+    return () => { if (document.activeElement === a) return; const f = a.isConnected ? a : $$('input,textarea', box).find((x) => name(x) === n); if (!f) return; if (f.value !== v) f.value = v; f.focus({ preventScroll: true }); try { f.setSelectionRange(from, to); } catch (_) { /* a number has no place in it */ } };
+  }
+  /* … and takes its own height back once nothing is looked for, or once it is as tall again */
+  function ease(box) {
+    if (!box.style.minHeight) return; const a = document.activeElement, z = box.lastElementChild; if (a && box.contains(a) && a.matches('input,textarea') && a.value) return;
+    if (!z || !$$('.lv-find input', box).some((x) => x.value) || z.getBoundingClientRect().bottom - box.getBoundingClientRect().top >= parseFloat(box.style.minHeight) - 2) box.style.minHeight = '';
   }
   /* the block itself keeps its name and its class: only what it holds is corrected */
   function morphIn(e, t) { t.dataset.b = e.dataset.b; t.className = e.className; morph(e, t); }

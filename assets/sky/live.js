@@ -185,7 +185,8 @@
   let by = null;
   function press(i, m) { const o = alive(typeof i === 'string' ? orig(i) : i); if (!o) return; by = m || null; if (m) o.getBoundingClientRect = () => (m.isConnected ? m : host()).getBoundingClientRect(); hold = false; o.click(); soon(30); }
   const host = () => cur && cur.host;
-  function type(m, ev) { const o = alive(orig(m.dataset.i)); if (!o) return; if (o.value !== m.value) o.value = m.value; o.dispatchEvent(new Event(ev, { bubbles: true })); }
+  /* today's page may write its field again and take the hand for itself: it stays where one types */
+  function type(m, ev) { const o = alive(orig(m.dataset.i)); if (!o) return; const mine = document.activeElement === m, at = mine ? m.selectionStart : null; if (o.value !== m.value) o.value = m.value; o.dispatchEvent(new Event(ev, { bubbles: true })); if (mine && m.isConnected && document.activeElement !== m) { m.focus({ preventScroll: true }); try { m.setSelectionRange(at, at); } catch (_) { /* a number has no place in it */ } } }
   function choose(m) { const s = alive(orig(m.dataset.i)); if (!s) return; window.Kiwi.menu(m, [...s.options].map((x) => ({ label: x.textContent.trim(), active: x.selected, onClick: () => { const o = alive(s); if (!o) return; o.value = x.value; o.dispatchEvent(new Event('input', { bubbles: true })); o.dispatchEvent(new Event('change', { bubbles: true })); soon(30); } }))); }
   const soon = (t = 60) => { clearTimeout(due); due = setTimeout(() => refresh(), t); };
   /* the page one leaves may still be there while the next one is fetched: it is not drawn under the new name */
