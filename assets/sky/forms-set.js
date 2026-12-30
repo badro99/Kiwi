@@ -5,6 +5,7 @@
   const F = window.KiwiSkyForm, K = F && F.kit; if (!K) return; const { esc, ic, box, under } = F;
   const HOW = { fr: 'Touchez un chiffre, puis la place qu’il doit prendre. Touchez deux places pour les échanger.', en: 'Tap a figure, then the place it should take. Tap two places to swap them.', ar: 'اضغط على رقم ثم على المكان الذي سيأخذه. اضغط على مكانين لتبديلهما.' };
   const ticks = (L) => `<ul class="fm-tks">${L.map((t) => `<li>${ic('tick')}<span>${esc(t)}</span></li>`).join('')}</ul>`, calm = (t) => (t === t.toUpperCase() ? t.toLowerCase().replace(/(^|\s)\p{L}/gu, (m) => m.toUpperCase()) : t);
+  const tr = (o) => o[document.documentElement.lang] || o.fr;
   F.kinds({
     /* a day: its name, when the door opens and closes, and the same thing drawn over twenty-four hours */
     day: (x) => box(x, 'fm-day wide' + (x.on ? ' on' : ''), `<div class="n"><b>${esc(x.label)}</b>${x.now ? `<small>${esc(x.now)}</small>` : ''}</div><div class="p">${x.on ? x.rows.map((r) => `<div class="r">${F.draw(r.from)}<span>${esc(r.to0)}</span>${F.draw(r.to)}${r.del == null ? '' : `<button type="button" class="fm-ib" data-b="${r.del}" aria-label="${esc(x.btns[r.del].as.t)}">${ic('minus')}</button>`}${r.night ? `<em>${esc(r.night)}</em>` : ''}</div>`).join('') : `<span class="no">${esc(x.shut)}</span>`}</div><button type="button" class="s" role="switch" data-b="0" aria-checked="${x.on}" aria-label="${esc(x.label)}"><i class="pp-sw"><i></i></i></button>${x.on ? `<div class="t" aria-hidden="true">${x.bars.map(([a, b]) => `<i style="inset-inline-start:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`).join('')}</div>${x.more.length ? `<div class="m">${x.more.map((n) => `<button type="button" data-b="${n}">${esc(x.btns[n].as.t)}</button>`).join('')}</div>` : ''}` : ''}`),
@@ -49,6 +50,32 @@
 
   /* ── the plans ── */
   F.add('.kup-grid', { w: 1120, tall: true, on: [['.kup-grid', (e, a) => { const btns = [], L = a.$$('.kup-card', e).map((c) => { const b = a.$('.kup-cta', c), v = a.$('.kup-price', c), u = v && a.$('span', v), g = a.$('.kup-badge', c); if (b && !b.disabled) btns.push(K.btn(b, a.tx(b))); return { t: calm(a.tx(a.$('.kup-name', c))), v: v ? a.tx(v, 'span') : '', u: u ? a.tx(u) : '', s: a.tx(a.$('.kup-tagline', c)), tag: g ? a.tx(g).charAt(0) + a.tx(g).slice(1).toLowerCase() : '', L: a.$$('li', c).map((x) => a.tx(x)), now: c.matches('.is-current'), tip: c.matches('.is-reco'), n: b && !b.disabled ? btns.length - 1 : null }; }); return { k: 'plans', el: e, L, btns }; }]] });
+
+  /* ── the target of a day ── */
+  F.add('[data-f=goal]', { w: 520, lead: '[data-f=goal]', drop: '.kiwi-modal-body>label', title: () => tr({ fr: 'Objectif par jour', en: 'Daily goal', ar: 'الهدف اليومي' }), ask: { fr: 'Ventes visées', en: 'Sales to reach', ar: 'المبيعات المستهدفة' }, on: [['[data-f=goal]', (e, a) => ({ ...a.field(e), k: 'field', label: tr({ fr: 'Ventes visées', en: 'Sales to reach', ar: 'المبيعات المستهدفة' }), unit: 'MAD' })]] });
+
+  /* ── the orders that come from elsewhere ──
+     Only what Kiwi can truly connect: a row of today's list without a channel behind it, and the ones said to be
+     « connected » in the sample, promise what nobody does. Glovo is opened by us, with their team: it starts a
+     request that is already written. In the sample nothing can be connected, and it says so. */
+  const CH = {
+    fr: { t: 'Canaux de vente', s: 'Les commandes prises ailleurs arrivent à la caisse, en attente. Votre équipe les accepte.', demo: 'Dans votre propre établissement, chaque canal se relie d’ici.', glovo: 'On l’active avec leur équipe. Donnez-nous le nom de votre magasin sur Glovo.', say: 'Activer Glovo. Nom du magasin sur Glovo : ', yassir: 'Par leur équipe, ou par un relais', shopify: 'Votre boutique en ligne et son stock', ozon: 'Colis, suivi et paiement à la livraison', generic: 'Votre site, un relais, un autre livreur', other: 'Un autre canal', fmt: 'Pour la personne qui fait le branchement' },
+    en: { t: 'Sales channels', s: 'Orders taken elsewhere reach the till, waiting. Your team accepts them.', demo: 'In your own shop, each channel is connected from here.', glovo: 'We switch it on with their team. Give us your store name on Glovo.', say: 'Switch on Glovo. Store name on Glovo: ', yassir: 'Through their team, or a relay', shopify: 'Your online store and its stock', ozon: 'Parcels, tracking and cash on delivery', generic: 'Your website, a relay, another courier', other: 'Another channel', fmt: 'For the person who does the connection' },
+    ar: { t: 'قنوات البيع', s: 'الطلبات القادمة من خارج المحل تصل إلى الصندوق في الانتظار، وفريقك يقبلها.', demo: 'في منشأتك الخاصة، تُربط كل قناة من هنا.', glovo: 'نفعّلها مع فريقهم. أعطنا اسم متجرك على Glovo.', say: 'تفعيل Glovo. اسم المتجر على Glovo: ', yassir: 'عبر فريقهم أو عبر وسيط', shopify: 'متجرك الإلكتروني ومخزونه', ozon: 'الطرود والتتبع والدفع عند التسليم', generic: 'موقعك أو وسيط أو شركة توصيل أخرى', other: 'قناة أخرى', fmt: 'للشخص الذي يقوم بالربط' }
+  }, ch = (k) => (CH[document.documentElement.lang] || CH.fr)[k], LOGO = { glovo: 'glovo', yassir: 'yassir' }, sample = () => document.documentElement.classList.contains('kiwi-local-demo') && !window.KiwiEnv.isReal();
+  const help = (say) => { const T = window.KiwiSkyTrip, N = window.KiwiSkyLive; N.add('account-help', () => tr({ fr: 'Centre d’aide', en: 'Help centre', ar: 'مركز المساعدة' })); T.open('account-help', { say }, document.querySelector('#sk-h1')); };
+  F.add('[data-action="integration-connect"]', { w: 560, title: () => ch('t'), sub: () => ch('s'), on: [
+    ['.p-hero', (e, a) => {
+      const B = a.$$('button[data-action="integration-connect"][data-channel]', e.parentElement).filter((b) => b.dataset.channel), eat = ((window.KiwiVenue && window.KiwiVenue.getVenueType && window.KiwiVenue.getVenueType()) || 'restaurant') === 'restaurant', rank = eat ? ['glovo', 'yassir', 'generic', 'shopify'] : ['shopify', 'ozon', 'generic', 'glovo', 'yassir'];
+      const L = B.filter((b) => rank.includes(b.dataset.channel)).sort((x, y) => rank.indexOf(x.dataset.channel) - rank.indexOf(y.dataset.channel)).map((b) => { const c = b.dataset.channel; return { el: b, t: c === 'generic' ? ch('other') : b.dataset.arg, s: ch(c), ic: LOGO[c] ? `<img src="assets/brands/delivery/${LOGO[c]}.png" alt="">` : a.mi({ shopify: 'storefront', ozon: 'local_shipping', generic: 'link' }[c]), off: sample(), ...(c === 'glovo' && !sample() ? { set: () => help(ch('say')) } : {}) }; });
+      return [K.go(L, { cls: sample() ? 'ch still' : 'ch', find: false }), ...(sample() ? [{ k: 'text', el: e, t: ch('demo') }] : [])];
+    }], ['.kiwi-drawer-body>*', () => null]] });
+  /* one of them: what to copy, and what to do with it */
+  F.add('.chl', { w: 620, title: (d, a) => a.tx(a.$('h3', d)).split(' · ').pop(), on: [
+    ['.chl-once', (e, a) => ({ k: 'text', el: e, t: a.tx(e), err: true })], ['.chl-h', (e, a) => (e.nextElementSibling && e.nextElementSibling.matches('.chl-pre') ? null : { k: 'head', el: e, t: a.tx(e) })],
+    ['.chl-f', (e, a) => { const v = a.$('.chl-f-v', e), b = a.$('.chl-copy', e), t = a.tx(a.$('.chl-f-l', e)); return v.localName === 'input' ? [{ ...a.field(v), label: t }, a.press(b)] : { k: 'took', el: e, label: t, t: a.tx(v), btns: [K.btn(b, a.tx(b), a.mi('content_copy'))] }; }],
+    ['.chl-steps,.oz-how', (e, a) => ({ k: 'own', el: e, cls: 'fm-ol', html: `<ol>${[...e.children].map((x) => `<li>${esc(a.tx(x))}</li>`).join('')}</ol>` })],
+    ['.chl-pre', (e) => ({ k: 'own', el: e, cls: 'fm-pre', html: `<details><summary>${esc(ch('fmt'))}</summary><pre dir="ltr">${esc(e.textContent)}</pre></details>` })]] });
 
   /* ── who may read the books, and the page of the shop in the directory ── */
   F.add('[data-acc-form]', { w: 600, main: '[data-acc-create]', on: [

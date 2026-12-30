@@ -78,8 +78,8 @@ window.KiwiSkyPop = (function () {
   /* ── the short list ── */
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const TICK = '<svg class="tk" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></svg>';
-  function menu(b, items) {
-    const L = items.filter((i) => !i.sep && !i.head), a = open({ from: b, nest: !!(up && up.el.contains(b)), w: Math.max(230, Math.min(360, b.getBoundingClientRect().width + 28)), cls: 'mn', role: 'menu', x: false, small: true, quiet: true, clear: true, html: L.map((it, i) => `<button type="button" role="menuitem" data-n="${i}" class="${it.active ? 'on' : ''}${it.danger ? ' no' : ''}"${it.disabled ? ' disabled' : ''}>${it.sky || ''}<span>${esc(it.label)}</span>${it.n ? `<em>${esc(it.n)}</em>` : ''}${it.active ? TICK : ''}</button>`).join('') }); if (!a) return () => {};
+  function menu(b, items, closed) {
+    const L = items.filter((i) => !i.sep && !i.head), a = open({ from: b, nest: !!(up && up.el.contains(b)), w: Math.max(230, Math.min(360, b.getBoundingClientRect().width + 28)), cls: 'mn', role: 'menu', x: false, small: true, quiet: true, clear: true, closed, html: L.map((it, i) => `<button type="button" role="menuitem" data-n="${i}" class="${it.active ? 'on' : ''}${it.danger ? ' no' : ''}"${it.disabled ? ' disabled' : ''}>${it.sky || ''}<span>${esc(it.label)}</span>${it.n ? `<em>${esc(it.n)}</em>` : ''}${it.active ? TICK : ''}</button>`).join('') }); if (!a) return () => {};
     const F = $$('button', a.el), go = (n) => F[(n + F.length) % F.length].focus(), i0 = Math.max(0, L.findIndex((i) => i.active)); F[i0].focus({ preventScroll: true }); F[i0].scrollIntoView({ block: 'nearest' });
     a.el.addEventListener('click', (e) => { const q = e.target.closest('[data-n]'); if (q) { const f = L[+q.dataset.n].onClick; a.close(() => { if (f) f(); }); } }); a.el.addEventListener('keydown', (e) => { const i = F.indexOf(document.activeElement); if (e.key === 'ArrowDown') go(i + 1); else if (e.key === 'ArrowUp') go(i - 1); else if (e.key === 'Home') go(0); else if (e.key === 'End') go(F.length - 1); else return; e.preventDefault(); }); return a.close;
   }
@@ -94,8 +94,13 @@ window.KiwiSkyPop = (function () {
   function refuse(n, from) { /* in the demo: the page that says it is coming. In a real shop: today's window, as it is */
     if (!trial) return; n.style.setProperty('display', 'none', 'important'); const t = named(n); setTimeout(() => { const c = n.__kiwiClose || (() => { const b = n.querySelector('.kiwi-modal-close,.kiwi-drawer-close,[data-dismiss]'); if (b) b.click(); else n.remove(); }); try { c(); } catch (_) { n.remove(); } setTimeout(() => n.remove(), 320); if (window.KiwiSkyTrip) window.KiwiSkyTrip.missing(t, from); }, 0);
   }
+  /* a list of choices a page of today's opens by itself (interactive.js keeps its own): the same choices, drawn here. Its lines still do what they did; left without a choice, it is told to go away */
+  function borrow(n, from) {
+    n.style.setProperty('display', 'none', 'important'); const L = $$('.kiwi-menu-item', n).map((x) => ({ label: (x.querySelector('span') || x).textContent.trim(), active: x.classList.contains('active'), danger: x.classList.contains('danger'), onClick: () => x.click() })), off = () => { /* out of the page first: nobody else hears this Escape */ n.remove(); n.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); };
+    if (!L.length || !from || !from.isConnected) { off(); refuse(n, from); return; } /* a whole line was pressed: the list grows from the value it changes */ menu(from.querySelector('[data-at]') || from, L, off);
+  }
   function rule() {
-    new MutationObserver((L) => { if (!root.hasAttribute('data-sky')) return; for (const m of L) for (const n of m.addedNodes) if (isOld(n)) { const F = window.KiwiSkyForm, from = origin(pressed); if (!F || !F.take(n, from)) refuse(n, from); } }).observe(document.body, { childList: true });
+    new MutationObserver((L) => { if (!root.hasAttribute('data-sky')) return; for (const m of L) for (const n of m.addedNodes) if (isOld(n)) { const F = window.KiwiSkyForm, from = origin(pressed); if (n.matches('.kiwi-menu')) borrow(n, from); else if (!F || !F.take(n, from)) refuse(n, from); } }).observe(document.body, { childList: true });
   }
   if (document.body) rule(); else addEventListener('DOMContentLoaded', rule, { once: true });
   /* a list of choices asked for by any page is drawn here */
