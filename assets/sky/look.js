@@ -1,7 +1,7 @@
 /* Kiwi · theme and colours, under the living sky. Inert unless <html data-sky>.
  *
  * The drop of colour in the top bar shows the sky of the moment and opens this: light, dark or the
- * device's own; the sky that follows the day, or one of twelve kept for good. Each tile is the real
+ * device's own; the sky that follows the day, or one of twenty kept for good. Each tile is the real
  * sky, drawn by the same card (engine.js › swatch), in the theme that is on. A choice is seen at once,
  * behind the panel, and stays on this device (kiwiSkyPick, kiwiSkyMode, kiwiSkyMove). */
 (function () {
@@ -10,11 +10,11 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], S = () => window.KiwiSky, esc = P.esc, calm = matchMedia('(prefers-reduced-motion: reduce)');
   const W = {
     fr: { t: 'Thème et couleurs', light: 'Clair', dark: 'Sombre', auto: 'Auto', day: 'Suit la journée', dayS: 'Sept ciels, du lever à la nuit. En ce moment : {n}.', move: 'Ciel animé', moveS: 'Les couleurs glissent doucement.', moveN: 'Le ciel reste immobile.', mode: 'Clair ou sombre', sky: 'Le ciel',
-      n: { aube: 'Aube', matin: 'Matin', midi: 'Midi', aprem: 'Après-midi', coucher: 'Coucher', soir: 'Soir', nuit: 'Nuit', majorelle: 'Majorelle', menthe: 'Menthe', rose: 'Rose', grenade: 'Grenade', perle: 'Perle' } },
+      n: { aube: 'Aube', matin: 'Matin', midi: 'Midi', aprem: 'Après-midi', coucher: 'Coucher', soir: 'Soir', nuit: 'Nuit', majorelle: 'Majorelle', menthe: 'Menthe', rose: 'Rose', grenade: 'Grenade', perle: 'Perle', kiwi: 'Kiwi', soie: 'Soie', fondu: 'Soleil fondu', merzouga: 'Merzouga', vague: 'Vague', sorbet: 'Sorbet', taghazout: 'Taghazout', encre: 'Encre' } },
     en: { t: 'Theme and colours', light: 'Light', dark: 'Dark', auto: 'Auto', day: 'Follows the day', dayS: 'Seven skies, from sunrise to night. Right now: {n}.', move: 'Moving sky', moveS: 'The colours drift slowly.', moveN: 'The sky stays still.', mode: 'Light or dark', sky: 'The sky',
-      n: { aube: 'Dawn', matin: 'Morning', midi: 'Noon', aprem: 'Afternoon', coucher: 'Sunset', soir: 'Evening', nuit: 'Night', majorelle: 'Majorelle', menthe: 'Mint', rose: 'Rose', grenade: 'Pomegranate', perle: 'Pearl' } },
+      n: { aube: 'Dawn', matin: 'Morning', midi: 'Noon', aprem: 'Afternoon', coucher: 'Sunset', soir: 'Evening', nuit: 'Night', majorelle: 'Majorelle', menthe: 'Mint', rose: 'Rose', grenade: 'Pomegranate', perle: 'Pearl', kiwi: 'Kiwi', soie: 'Silk', fondu: 'Melting sun', merzouga: 'Merzouga', vague: 'Wave', sorbet: 'Sorbet', taghazout: 'Taghazout', encre: 'Ink' } },
     ar: { t: 'المظهر والألوان', light: 'فاتح', dark: 'داكن', auto: 'تلقائي', day: 'يتبع اليوم', dayS: 'سبع سماوات، من الشروق إلى الليل. الآن: {n}.', move: 'سماء متحركة', moveS: 'تنساب الألوان بهدوء.', moveN: 'السماء ثابتة.', mode: 'فاتح أو داكن', sky: 'السماء',
-      n: { aube: 'الفجر', matin: 'الصباح', midi: 'الظهيرة', aprem: 'العصر', coucher: 'الغروب', soir: 'المساء', nuit: 'الليل', majorelle: 'ماجوريل', menthe: 'النعناع', rose: 'الورد', grenade: 'الرمان', perle: 'اللؤلؤ' } }
+      n: { aube: 'الفجر', matin: 'الصباح', midi: 'الظهيرة', aprem: 'العصر', coucher: 'الغروب', soir: 'المساء', nuit: 'الليل', majorelle: 'ماجوريل', menthe: 'النعناع', rose: 'الورد', grenade: 'الرمان', perle: 'اللؤلؤ', kiwi: 'كيوي', soie: 'الحرير', fondu: 'شمس ذائبة', merzouga: 'مرزوكة', vague: 'الموج', sorbet: 'المثلجات', taghazout: 'تغازوت', encre: 'الحبر' } }
   }, w = (k) => (W[root.lang] || W.fr)[k];
   const keep = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (_) { /* this visit only */ } }, kept = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
   const os = matchMedia('(prefers-color-scheme: dark)'), mode = () => (kept('kiwiSkyMode') === 'auto' ? 'auto' : window.KiwiDashTheme.get());
