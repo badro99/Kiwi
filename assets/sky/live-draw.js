@@ -88,7 +88,7 @@
   }
 
   /* the title has the first word: what does not fit beside it goes under one button */
-  const many = (M) => { const T0 = M.shown || M.title, room = .94 - T0.length / 46, need = M.acts.reduce((n, a) => n + (a.only ? 4 : a.t.length + 7), 0) / 105; return M.acts.length > 1 && (need > room || M.acts.length > 3) ? (T0.length > 21 || M.acts.length < 3 ? 1 : 2) : 0; };
+  const many = (M) => { const T0 = M.shown || M.title, room = .94 - T0.length / 46, need = M.acts.reduce((n, a) => n + (a.only ? 4 : a.t.length + 7), 0) / 105; /* what the page itself keeps under « … » is what goes there first */ const own = M.acts.filter((a) => !a.fold).length; return M.acts.length > 1 && (need > room || M.acts.length > 3) ? (T0.length > 21 || M.acts.length < 3 || own === 1 ? 1 : 2) : 0; };
   /* ── a page: its line of facts, its tools, its great figure, what it holds ── */
   /* what a control of the page already says (the month between two arrows) is not said again under the title */
   function parts(M, P, api) {

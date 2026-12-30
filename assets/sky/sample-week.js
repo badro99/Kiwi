@@ -36,6 +36,15 @@
     const now = today(), first = new Date(now.getFullYear(), now.getMonth() - 1, 1, 12), L = []; for (let d = first; d <= now; d = plus(d, 1)) BUYS.forEach(([supplier, category, on, sum, method, vat], i) => { if (!on.includes(d.getDay()) || (iso(d) === iso(now) && Date.now() < at(now, 9))) return; const day = iso(d), cents = Math.round(sum * (.9 + roll(day + supplier) * .2) / 5) * 500; L.push({ id: `smp-${day}-${i}`, date: day, amountCents: cents, category, method, supplier, note: '', vatCents: Math.round(cents * vat / (100 + vat)), source: 'manual', createdAt: at(d, 8.5 + i / 4), updatedAt: at(d, 8.5 + i / 4) }); });
     const doc = store().get('expenses', SHOP) || {}; store().set('expenses', SHOP, { ...doc, list: [...theirs(doc.list), ...L] });
   }
+  /* The cheques: the very purchases paid that way, cashed ten days after they are signed, and three companies that ate here
+     and paid by cheque. Kept while the page is open, so one that is deposited stays deposited. */
+  let slips = null; const slip = (o) => { const x = { kind: 'cheque', direction: 'received', status: 'received', bank: '', drawerBank: '', drawerName: o.partyName, depositDate: '', settleDate: '', depositSlip: '', partyType: 'customer', partyId: 'n:' + bare(o.partyName), note: '', source: 'dashboard', debtOpen: false, createdBy: 'Rachid', ...o }; x.history = [{ action: 'create', from: '', to: x.direction === 'issued' ? 'issued' : 'received', date: x.receptionDate, actor: x.createdBy, reason: '' }]; if (x.depositDate) x.history.push({ action: 'move', from: 'received', to: 'deposited', date: x.depositDate, actor: x.createdBy, reason: '' }); if (x.settleDate) x.history.push({ action: 'move', from: x.direction === 'issued' ? 'issued' : 'deposited', to: x.status, date: x.settleDate, actor: x.createdBy, reason: '' }); return x; };
+  function cheques() {
+    if (slips) return slips; const now = today(), day = (k) => iso(plus(now, k)), num7 = (s) => String(1e6 + Math.floor(roll(s) * 9e6)).slice(0, 7);
+    const paid = ((store().get('expenses', SHOP) || {}).list || []).filter((x) => mine(x) && x.method === 'cheque').map((x) => { const due = iso(plus(new Date(x.date + 'T12:00:00'), 10)), gone = due < day(0); return slip({ id: 'smp-chq-' + x.id.slice(4), direction: 'issued', status: gone ? 'debited' : 'issued', amountCents: x.amountCents, number: num7(x.id), partyType: 'supplier', partyName: x.supplier, drawerName: '', bank: 'Attijariwafa bank', receptionDate: x.date, dueDate: due, settleDate: gone ? due : '' }); });
+    const got = [['Agence Zellige', 184000, -9, -1, 'CIH Bank'], ['Cabinet Bennis', 236000, -4, 6, 'Banque Populaire'], ['Studio Medina', 142500, -21, -12, 'Bank of Africa']].map(([partyName, amountCents, a, d, drawerBank], i) => slip({ id: 'smp-chq-in-' + i, partyName, amountCents, number: num7(partyName), drawerBank, receptionDate: day(a), dueDate: day(d), ...(i === 2 ? { status: 'collected', bank: 'Attijariwafa bank', depositDate: day(-12), settleDate: day(-10), depositSlip: 'BR-' + day(-12).replace(/-/g, '') } : {}) }));
+    return (slips = [...got, ...paid.sort((a, b) => (a.dueDate < b.dueDate ? 1 : -1))]);
+  }
   /* what comes back every month: named by its family, in the language on screen */
   const RENT = { rent: 55000, utilities: 19500, telecom: 900, insurance: 3200, accounting: 3500, financing: 24000, software: 399, maintenance: 2500, marketing: 4000 };
   function charges() {
@@ -81,7 +90,7 @@
     if (!here()) return; if (W.KiwiTeam && W.KiwiTeam.ready) W.KiwiTeam.ready(); if (shop() !== SHOP) return; pantry(); const day = iso(today()); let last = ''; try { last = localStorage.getItem(KEY); } catch (_) { return; }
     if (last !== day) { try { localStorage.setItem(KEY, day); } catch (_) { return; } [hours, expenses, charges, tables].forEach((f) => { try { f(); } catch (_) { /* that page stays as it is */ } }); } follow();
   };
-  addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'team') e.detail.take(team); if (e.detail.page === 'stock' && here() && shop() === SHOP) { pantry(); e.detail.take(LENT); } });
+  addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'team') e.detail.take(team); if (e.detail.page === 'cheques' && here() && shop() === SHOP) e.detail.take(cheques()); if (e.detail.page === 'stock' && here() && shop() === SHOP) { pantry(); e.detail.take(LENT); } });
   if (root.hasAttribute('data-kiwi-later')) document.addEventListener('kiwi:dashboard-owners-ready', go, { once: true }); else go();
   addEventListener('kiwi:venuechange', () => setTimeout(go)); addEventListener('kiwi:langchange', () => setTimeout(follow));
 })();

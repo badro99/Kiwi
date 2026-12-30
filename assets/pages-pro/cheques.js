@@ -312,6 +312,8 @@
     let rows = null;
     const T = () => localYmd(new Date());
     function seed() {
+      /* le café d'exemple a ses propres chèques : ceux de ses achats (assets/sky/sample-week.js) */
+      let lent = null; window.dispatchEvent(new CustomEvent('kiwi:sample', { detail: { page: 'cheques', take: (L) => { lent = L; } } })); if (lent) return lent;
       if (rows) return rows;
       const t = T();
       let i = 0;
