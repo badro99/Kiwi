@@ -60,7 +60,8 @@ function whole(r, sales, where) {
   const build = (till, sales, closedAt) => DR.build({ day, store, source: 'caisse',
     sales: sales.filter((s) => s.ts >= till.openedAt).map((s) => ({ id: s.id, ts: s.ts, amount: s.cents / 100, method: s.method, ref: s.id, ...(s.cents < 0 ? { kind: 'refund' } : {}), otherTill: s.till !== till.n, lines: line(s) })),
     session: { sessionId: till.id, terminalId: 't' + till.n, openedAt: till.openedAt, closedAt: closedAt || 0, openingFloat: 0, terminalCardTotal: till.typed == null ? null : till.typed, discounts: till.off, discountsCount: till.off ? 1 : 0,
-      otherTillCash: sum(sales.filter((s) => s.ts >= till.openedAt && s.till !== till.n && s.method === 'cash').map((s) => s.cents)) / 100 } });
+      otherTillCash: sum(sales.filter((s) => s.ts >= till.openedAt && s.till !== till.n && s.method === 'cash').map((s) => s.cents)) / 100,
+      otherTillCard: till.own ? sum(sales.filter((s) => s.ts >= till.openedAt && s.till !== till.n && s.method === 'card').map((s) => s.cents)) / 100 : 0 } });
 
   await check(`restaurant · ${RUNS} journées à trois caisses : la journée classée vaut toutes les ventes`, () => {
     for (let seed = 1; seed <= RUNS; seed++) {
@@ -109,6 +110,26 @@ function whole(r, sales, where) {
     const kept = closeWith(b, sales, 10800000, 80);
     assert.deepEqual([kept.kiwi, kept.terminal, kept.status], [180, 180, 'matched'], 'la journée est juste elle aussi');
     assert.equal(closeWith(b, sales, 10800000, 75).gap, -5, 'un vrai écart de 5 reste un écart de 5');
+  });
+
+  await check('restaurant · chaque caisse tape le Z de SON terminal : la journée additionne les deux', () => {
+    const sales = [['m1', 1800000, 0, 10000], ['n1', 7800000, 1, 5000], ['n2', 9900000, 1, 3000], ['n3', 10200000, 0, 700]].map(([id, after, till, cents]) => ({ id, ts: start + after, till, cents, method: 'card', item: 1 }));
+    const close = (till, known, after, typed) => { const r = build({ ...till, typed, own: true }, known, start + after); r.closed = true; DR.save(r, { by: 'Test' }); return DR.load(day, store.slug).cardReconciliation; };
+    for (const late of [false, true]) {
+      wipe();
+      const a = { n: 0, id: 'A', openedAt: start, off: 0 }, b = { n: 1, id: 'B', openedAt: start + 7200000, off: 0 }, all = late ? sales : sales.slice(0, 3);
+      if (late) {   /* la seconde ferme d'abord, la première, ouverte depuis le matin, ferme la dernière */
+        const first = close(b, all.slice(1), 9950000, 80);
+        assert.deepEqual([first.kiwi, first.status], [80, 'matched']);
+        assert.equal(close(a, all, 10800000, 107).gap, 0);
+        continue;
+      }
+      assert.deepEqual([close(a, all.slice(0, 2), 9000000, 100).kiwi], [100], 'la première ne répond que de ses 100');
+      const kept = close(b, all, 10800000, 80);
+      assert.deepEqual([kept.kiwi, kept.terminal, kept.status], [180, 180, 'matched']);
+      whole(DR.load(day, store.slug), all, 'la journée reste entière');
+      assert.equal(close(b, all, 10800000, 75).gap, -5, 'un vrai écart reste un écart');
+    }
   });
 
   await check('restaurant · une vente annulée quitte la journée, et une remise ne compte jamais deux fois', () => {
@@ -175,6 +196,12 @@ for (const vertical of ['boutique', 'maison']) {
           const mine = sales.filter((s) => s.till === t.n && s.ts >= c.bqShift.openedAt && s.method === 'cash');
           const r = c.bqBuildReport(null, now); r.closed = true; DR.save(r, { by: 'Test' });
           assert.equal(C(r.cash.sales), sum(mine.map((s) => s.cents)), where + ' · tiroir');
+          /* Ce que la caisse montre et imprime : ses ventes à elle, rien d'une autre. */
+          const own = sales.filter((s) => s.till === t.n && s.ts >= c.bqShift.openedAt), z = c.bqBuildReport(null, now, 'store');
+          assert.equal(C(z.net), sum(own.map((s) => s.cents)), where + ' · le Z de cette caisse seule');
+          assert.equal(z.txns, own.length, where + ' · ses tickets seuls');
+          assert.equal(C(z.methods.card || 0), sum(own.filter((s) => s.method === 'card').map((s) => s.cents)), where + ' · ses cartes seules');
+          assert.equal(C(c.caToday()), C(z.net), where + ' · l\'en-tête dit le même chiffre');
           c.bqMarkClosed(now); c.bqShift = null;
         } else {
           const cash = roll(2), s = { id: 'v' + sales.length, ts: now, till: t.n, cents: 100 + roll(90000), method: cash ? 'cash' : 'card', m: cash ? 'espèces' : 'carte' };

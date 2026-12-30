@@ -96,7 +96,7 @@
         return { ledgerFigures, reportFigures, expectedCash, expectedCashCents };
       })();
       /* GENERATED SHARED KiwiDrawerReportModel END */
-      const t = journalTotals(); if (typeof otherTillCashCents === 'function') t.cashC -= otherTillCashCents();   // l'argent d'une autre caisse est dans son tiroir (two-tills.js)
+      const t = journalTotals();   // les ventes de cette caisse seule (two-tills.js › ownJournal)
       /* Once a signed handover has counted the physical drawer, its gap is no
          longer the incoming cashier's responsibility. Carry every signed gap
          into the final expected amount so the passation slips and Z reconcile
@@ -139,7 +139,7 @@
       ).join('');
       updateCmCustomVisibility();
       /* Une sortie se classe à la caisse, même grille que Dépenses (assets/till-categories.js) ; sans le module (hors ligne, jamais chargé), les motifs d'avant. */
-      renderCmReasons.cats = null; if (cmType === 'out') (renderCmReasons.mod || (renderCmReasons.mod = import('./till-categories.js?v=7').catch(() => null))).then((m) => { if (m && cmType === 'out' && $('#cash-move-modal').classList.contains('is-open')) { renderCmReasons.cats = m.mountPicker($('#cm-reasons'), { idPrefix: 'cm', amountInput: $('#cm-amount') }); cmReason = ''; updateCmCustomVisibility(); } });
+      renderCmReasons.cats = null; if (cmType === 'out') (renderCmReasons.mod || (renderCmReasons.mod = import('./till-categories.js?v=14').catch(() => null))).then((m) => { if (m && cmType === 'out' && $('#cash-move-modal').classList.contains('is-open')) { renderCmReasons.cats = m.mountPicker($('#cm-reasons'), { idPrefix: 'cm', amountInput: $('#cm-amount') }); cmReason = ''; updateCmCustomVisibility(); } });
     }
     function renderCmList() {
       const list = $('#cm-list');

@@ -652,64 +652,42 @@ export async function onRequestGet({ request, env }) {
       });
     } catch (_) { /* Optional order metadata never hides the financial feed. */ }
   }
-  /* UN TIROIR PAR CAISSE. Deux caisses ouvrent chacune leur service, avec leur
-   * fond : chacune compte son tiroir. Le journal d'une caisse reçoit pourtant
-   * toutes les ventes du magasin (le rapport du jour reste celui du magasin), et
-   * son « espèces attendues » comptait aussi l'argent rangé dans l'AUTRE tiroir.
-   * Une caisse qui lit le flux apprend ici quelles ventes une autre caisse a
+  /* CHAQUE CAISSE EST À PART (propriétaire, 30 décembre 2026 : « whatever I sell
+   * on one till is what gets registered », le tableau de bord seul réunit tout).
+   * Une caisse qui lit le flux apprend ici quelles ventes une AUTRE caisse a
    * encaissées (sales.written_by 'till:<appareil>' ou 'shared:<appareil>',
    * functions/api/sale.js), sans que l'identifiant d'un appareil quitte le
-   * serveur. Seulement quand cet appareil tenait LUI-MÊME un service de caisse
-   * ouvert à l'heure de la vente (cash_session_events) : sinon son argent ne
-   * serait rapproché par aucun Z, et un second appareil sans service suffirait
-   * à sortir des espèces du tiroir compté. Les ventes de l'app serveur et
-   * d'OrderPro restent à toutes. */
+   * serveur. Jusque-là, seulement si l'autre avait ouvert un service : Santos
+   * Store n'en ouvre aucun, et ses livraisons de l'étage s'affichaient sur la
+   * caisse du magasin. Les ventes de l'app serveur et d'OrderPro, faites sur
+   * aucune caisse, ne portent pas de marque. */
   if (rows.length) {
     try {
       const reader = await tillVerification(request, env, merchant);
       const own = reader && reader.ok && reader.deviceId ? String(reader.deviceId) : '';
+      const away = new Map(), note = (id, writer) => { const m = /^(?:till|shared):(.+)$/.exec(String(writer || '')); if (m && m[1] !== own) away.set(String(id), m[1]); };
+      if (own && inline) rows.forEach((r) => { if (r && r.id) note(r.id, writers.get(String(r.id))); });
       const ids = own && !inline ? rows.filter((r) => r && r.id).map((r) => String(r.id)) : [];
-      const byOther = new Map();   // sale id → { device, ts }
-      if (own && inline) rows.forEach((r) => { const m = /^(?:till|shared):(.+)$/.exec(writers.get(String(r.id)) || ''); if (m && m[1] !== own) byOther.set(String(r.id), { device: m[1], ts: Number(r.ts) || 0 }); });
       for (let offset = 0; offset < ids.length; offset += 75) {
         const batch = ids.slice(offset, offset + 75);
-        const rs = await env.DB.prepare(`SELECT id, ts, written_by FROM sales WHERE merchant IN (?, ?) AND id IN (${batch.map(() => '?').join(',')})`)
+        const rs = await env.DB.prepare(`SELECT id, written_by FROM sales WHERE merchant IN (?, ?) AND id IN (${batch.map(() => '?').join(',')})`)
           .bind(merchant, legacy || merchant, ...batch).all();
-        (rs.results || []).forEach((r) => { const m = /^(?:till|shared):(.+)$/.exec(String(r.written_by || '')); if (m && m[1] !== own) byOther.set(String(r.id), { device: m[1], ts: Number(r.ts) || 0 }); });
+        (rs.results || []).forEach((r) => note(r.id, r.written_by));
       }
-      const devices = [...new Set([...byOther.values()].map((v) => v.device))].slice(0, 50);
-      if (devices.length) {
-        const times = [...byOther.values()].map((v) => v.ts);
-        const SKEW = 600000;   // deux horloges de tablette ; la nuit simulée en décale une de 4 min
-        const spans = new Map();   // device → [{ from, to }]
-        const held = (o) => (spans.get(o.device) || []).some((x) => o.ts >= x.from - SKEW && o.ts <= x.to + SKEW);
-        /* Deux jours suffisent à une caisse fermée chaque soir. Une boutique
-           laisse la sienne ouverte des semaines (27 jours vus en décembre 2026) :
-           son ouverture était hors de vue, et ses espèces restaient attendues
-           dans le tiroir de l'autre. On ne remonte plus loin que pour ces
-           appareils-là. */
-        for (const back of [2, 60]) {
-          const left = back === 2 ? devices : [...new Set([...byOther.values()].filter((o) => !held(o)).map((o) => o.device))].slice(0, 50);
-          if (!left.length) break;
-          const ev = await env.DB.prepare(`SELECT terminal_id, session_id, event_type, occurred_ts FROM cash_session_events
-              WHERE merchant = ? AND event_type IN ('open', 'close') AND terminal_id IN (${left.map(() => '?').join(',')})
-                AND occurred_ts BETWEEN ? AND ?`)
-            .bind(merchant, ...left, Math.min(...times) - back * 86400000, Math.max(...times) + SKEW).all();
-          const open = new Map();
-          (ev.results || []).sort((a, b) => Number(a.occurred_ts) - Number(b.occurred_ts)).forEach((e) => {
-            const key = e.terminal_id + '\u0000' + e.session_id;
-            if (e.event_type === 'open') open.set(key, { device: e.terminal_id, from: Number(e.occurred_ts), to: Infinity });
-            else if (open.has(key)) open.get(key).to = Number(e.occurred_ts);
-          });
-          left.forEach((device) => spans.delete(device));
-          for (const span of open.values()) (spans.get(span.device) || spans.set(span.device, []).get(span.device)).push(span);
-        }
-        rows.forEach((sale) => {
-          const o = sale && byOther.get(String(sale.id));
-          if (o && held(o)) sale.otherTill = true;
-        });
+      /* Un appareil remplacé n'est pas une autre caisse : parti avant que
+       * celui-ci ne soit appairé, ses jours PASSÉS restent dans l'historique du
+       * comptoir (retours, « Vendus »). Jamais ceux des dernières 24 heures :
+       * eux feraient un total et un tiroir. */
+      const gone = new Set(), old = Date.now() - 86400000;
+      if (away.size && rows.some((r) => r && away.has(String(r.id)) && Number(r.ts) < old)) {
+        try {
+          const rs = await env.DB.prepare('SELECT device_id, paired_ts, last_seen_ts FROM till_devices WHERE merchant = ?').bind(merchant).all();
+          const list = rs.results || [], me = list.find((d) => String(d.device_id) === own), since = me ? Number(me.paired_ts) || 0 : 0;
+          list.forEach((d) => { if (since && Number(d.last_seen_ts) > 0 && Number(d.last_seen_ts) <= since) gone.add(String(d.device_id)); });
+        } catch (_) { /* sans le registre des appareils, la règle stricte */ }
       }
-    } catch (_) { /* Sans l'auteur, la caisse garde l'ancien compte : tout le magasin. */ }
+      rows.forEach((r) => { const d = r && away.get(String(r.id)); if (d && !(gone.has(d) && Number(r.ts) < old)) r.otherTill = true; });
+    } catch (_) { /* Sans l'auteur, aucune marque : la caisse garde ce qu'elle sait. */ }
   }
   rows.forEach((sale) => {
     if (!sale) return;

@@ -647,8 +647,8 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
    * `terminal` est le total recopié depuis le Z du TPE ; `kiwi` est la somme
    * des règlements carte du rapport. Plus tard, un ECR pourra remplir le même
    * champ automatiquement sans changer le contrôle de clôture ni l'archive. */
-  function cardReconciliation(methods, terminal, source) {
-    var kiwi = round2(num(methods && methods.card));
+  function cardReconciliation(methods, terminal, source, elsewhere) {   /* elsewhere : les cartes passées sur le TPE d'une autre caisse ; ce Z ne porte que la caisse qui clôture */
+    var away = round2(num(elsewhere)), kiwi = round2(num(methods && methods.card) - away);
     var hasTerminal = terminal !== null && terminal !== undefined && terminal !== ''
       && isFinite(Number(terminal)) && Number(terminal) >= 0;
     var tpe = hasTerminal ? round2(Number(terminal)) : null;
@@ -658,13 +658,13 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
       terminal: tpe,
       gap: gap,
       status: gap == null ? 'unverified' : (Math.abs(gap) < 0.005 ? 'matched' : 'gap'),
-      source: String(source || 'manual-z'),
+      source: String(source || 'manual-z'), ...(away ? { elsewhere: away } : {}),
     };
   }
   function refreshCardReconciliation(report) {
     if (!report) return report;
     var prior = report.cardReconciliation || {};
-    report.cardReconciliation = cardReconciliation(report.methods, prior.terminal, prior.source);
+    report.cardReconciliation = cardReconciliation(report.methods, prior.terminal, prior.source, prior.elsewhere);
     return report;
   }
 
@@ -901,7 +901,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
       } : null,
       cancels: cancels,
       methods: methods,
-      cardReconciliation: cardReconciliation(methods, sess.terminalCardTotal, sess.cardReconciliationSource),
+      cardReconciliation: cardReconciliation(methods, sess.terminalCardTotal, sess.cardReconciliationSource, sess.otherTillCard),
       tips: round2(tips),
       categories: categories,
       hours: hours.map(function (H) { return { h: H.h, net: round2(H.net), txns: H.txns }; }).filter(Boolean),
@@ -1235,7 +1235,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
       firstSaleAt: num(r.firstSaleAt), lastSaleAt: num(r.lastSaleAt),
       closedAt: num(r.closedAt),
       txns: num(r.txns), gross: round2(r.gross), receivable: round2(r.receivable), net: round2(r.net), tips: round2(r.tips), terminal: r.cardReconciliation && r.cardReconciliation.terminal != null ? round2(r.cardReconciliation.terminal) : null,   // terminal : le Z du TPE de CE service (clôture absolue)
-      refunds: { count: num(r.refunds && r.refunds.count), amount: round2(r.refunds && r.refunds.amount) },
+      cardKiwi: round2(r.cardReconciliation ? r.cardReconciliation.kiwi : r.methods && r.methods.card), cardAway: round2(r.cardReconciliation && r.cardReconciliation.elsewhere), refunds: { count: num(r.refunds && r.refunds.count), amount: round2(r.refunds && r.refunds.amount) },
       discounts: { count: num(r.discounts && r.discounts.count), amount: round2(r.discounts && r.discounts.amount) },
       acomptes: r.acomptes ? { received: round2(r.acomptes.received), outstanding: round2(r.acomptes.outstanding) } : null,
       cancels: num(r.cancels), items: round2(r.items), itemsReturned: num(r.itemsReturned), avoirs: r.avoirs || null,
@@ -1268,7 +1268,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
     report.methods = methods; if (carried.deliveries || own.deliveries) report.deliveries = (function (d) { try { document.dispatchEvent(new CustomEvent('kiwi-delivery-z', { detail: d })); } catch (_) {} return d.out || null; })({ op: 'merge', a: carried.deliveries, b: own.deliveries }) || own.deliveries || null;   /* les livraisons du service précédent aussi */
     /* Chaque clôture saisit le Z TPE de SON service (Browse, 7 déc. 2026 : clôture absolue) ; la journée compare
        la somme des Z TPE à la somme carte, un service sans Z la laisse non vérifiée. */ if (report.cardReconciliation) report.cardReconciliation.terminal = carried.terminal == null || own.terminal == null ? null : round2(carried.terminal + own.terminal);
-    refreshCardReconciliation(report);
+    if (report.cardReconciliation && (own.cardAway || carried.cardAway)) report.cardReconciliation.elsewhere = round2(num(report.methods.card) - (carried.cardKiwi == null ? num(carried.methods.card) : carried.cardKiwi) - own.cardKiwi); refreshCardReconciliation(report);   /* deux caisses : chaque Z TPE contre les cartes de SA caisse, puis la somme */
     var cats = Object.create(null), order = [];
     carried.categories.concat(own.categories).forEach(function (c) {
       var C = cats[c.name];
@@ -1323,7 +1323,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
     if (!part || (old && [mine, num(report.openedAt)].some(function (t) { return t && t <= old; })) || (!old && !(num(part.closedAt) && num(report.openedAt) >= num(part.closedAt)))) return report;
     var overlap = mine && mine <= num(part.lastSaleAt), had = part.sessionIds.indexOf(report.sessionId) !== -1;
     if (overlap && !after) return report;
-    if (overlap) { var full = num(report.methods.card), card; Object.assign(report, after(num(part.lastSaleAt)), { cash: report.cash }); card = report.cardReconciliation; if (card && card.terminal != null) card.terminal = round2(card.terminal - full + num(report.methods.card)); }   /* l'écart carte du service entier, reporté sur ce qui suit */
+    if (overlap) { var full = num(report.methods.card), card, mineCard = report.cardReconciliation; Object.assign(report, after(num(part.lastSaleAt)), { cash: report.cash }); card = report.cardReconciliation; if (mineCard && (mineCard.elsewhere || part.cardAway)) report.cardReconciliation = mineCard; else if (card && card.terminal != null) card.terminal = round2(card.terminal - full + num(report.methods.card)); }   /* l'écart carte du service entier, reporté sur ce qui suit */
     /* Ce que la part compte déjà ne s'ajoute pas deux fois : les remises de ce poste, les retours, avoirs et acomptes du magasin. */
     var more = function (o, seen) { Object.keys(o || {}).forEach(function (k) { o[k] = round2(Math.max(0, num(o[k]) - num(seen && seen[k]))); }); return o; };
     if (had) { more(report.discounts, part.discounts); report.cancels = Math.max(0, num(report.cancels) - num(part.cancels)); }

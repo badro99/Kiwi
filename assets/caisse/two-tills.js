@@ -95,18 +95,25 @@
       return b;
     }
 
-    /* 3 · ONE DRAWER PER TILL. Each till opens its own service with its own
-       float, so each counts its own drawer. Its journal still holds the whole
-       store's sales (the day report stays the store's), and its expected cash
-       used to count the cash the OTHER till put in the other drawer: both Z
-       showed a surplus the size of the other till's takings. /api/feed marks a
-       sale another till took (`otherTill`, functions/api/feed.js); this is the
-       cash and cash tip of those sales, which drawerExpected leaves out.
-       Waiter-app and OrderPro cash stays in every drawer, as before. */
+    /* 3 · EACH TILL IS ITS OWN (owner, 30 Dec 2026). /api/feed marks a sale
+       another till took (`otherTill`, functions/api/feed.js). The journal keeps
+       it for one reader only: the day report filed for the dashboard, which is
+       the whole store's. Every list, total, drawer and printed Z of this till
+       reads ownJournal() and never shows it. otherTillCashCents is the cash and
+       cash tip of those sales, for that same filed report. Waiter-app and
+       OrderPro sales, made on no till, stay in every journal, as before. */
+    function ownJournal() {
+      return (Array.isArray(journal) ? journal : []).filter((e) => e && e.otherTill !== true);
+    }
     function otherTillCashCents() {
       const minor = (n) => Math.round(((Number(n) || 0) + Number.EPSILON) * 100);
       return (Array.isArray(journal) ? journal : []).reduce((sum, e) => sum
         + (e && e.otherTill === true && !e.voided && e.method === 'cash' ? minor(e.amount) + minor(e.tip) : 0), 0);
+    }
+    /* Their card sales went through the other till's terminal, not this one's. */
+    function otherTillCard() {
+      return (Array.isArray(journal) ? journal : []).reduce((sum, e) => sum
+        + (e && e.otherTill === true && !e.voided && e.method === 'card' ? Math.round(((Number(e.amount) || 0) + Number.EPSILON) * 100) : 0), 0) / 100;
     }
 
 /* `served` dit « payé » ou « remis », jamais « à cuire ». L'heure où la cuisine

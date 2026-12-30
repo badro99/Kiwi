@@ -1113,7 +1113,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
              laquelle (Browse, 25 nov. 2026 : le patron voulait le ticket d'une
              autre table). Il ouvre maintenant le journal du jour : chaque vente
              porte son icône imprimante, qui ressort SON ticket en duplicata. */
-          if (journal.some((e) => e && e.kind !== 'refund' && e.amount > 0)) { openJournal('journal'); toast(tr('Choisissez le ticket à réimprimer')); }
+          if (ownJournal().some((e) => e.kind !== 'refund' && e.amount > 0)) { openJournal('journal'); toast(tr('Choisissez le ticket à réimprimer')); }
           else if (window.__lastTicket) printHardwareTicket(window.__lastTicket);
           else toast(tr('Aucun ticket à réimprimer'));
         }
@@ -1218,8 +1218,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
         if (a === 'cash-move' && (isFeatureOff('cash-move') || isFeatureOff('cashMove'))) return;
         if (a === 'passation' && isFeatureOff('passation')) return;
         if (a === 'cancel-sale') {
-          window.KiwiPosReprint?.provide?.('restaurant', () => journal.filter(entry => entry
-            && entry.kind !== 'refund' && entry.amount > 0).map(entry => ({
+          window.KiwiPosReprint?.provide?.('restaurant', () => ownJournal().filter(entry => entry.kind !== 'refund' && entry.amount > 0).map(entry => ({
               saleId: String(entry.serverSaleId || window.KiwiLive?.saleIdFor?.(entry, currentMerchantSlug()) || entry.id || ''),
               ts: entry.time instanceof Date ? entry.time.getTime() : new Date(entry.time).getTime(),
               total: money(Number(entry.amount || 0) + Number(entry.tip || 0)), tip: money(Number(entry.tip || 0)),
@@ -2014,7 +2013,7 @@ const tr = (s) => (typeof s === 'string' && window.KiwiCaisseLang ? window.KiwiC
       const cardValue = cardRaw === '' ? NaN : Number(cardRaw);
       terminalCardTotal = Number.isFinite(cardValue) && cardValue >= 0 ? money(cardValue) : null;
       const raw = $('#clo-count') ? $('#clo-count').value : '';
-      const r = buildDayReport((raw === '' || raw == null) ? null : parseFloat(raw), 0);
+      const r = buildDayReport((raw === '' || raw == null) ? null : parseFloat(raw), 0, true);   // ce service de cette caisse, comme l'écran
       if (!r) { toast(tr('Rapport indisponible')); return; }
       doPrintDayReport(r, 'AVANT CLÔTURE');
     });

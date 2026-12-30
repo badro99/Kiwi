@@ -116,7 +116,8 @@
         return { ledgerFigures, reportFigures, expectedCash, expectedCashCents };
       })();
       /* GENERATED SHARED KiwiDayReportModel END */
-      return KiwiDayReportModel.ledgerFigures(journal, cashMovements, sinceMs);
+      /* Les ventes de CETTE caisse seule (caisse/two-tills.js) ; le magasin entier est au tableau de bord. */
+      return KiwiDayReportModel.ledgerFigures(typeof ownJournal === 'function' ? ownJournal() : journal, cashMovements, sinceMs);
     }
 
     /* Roll up the ledger · single source of truth for revenue / tenders */

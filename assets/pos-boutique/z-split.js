@@ -143,6 +143,20 @@ const zMarkDay = (shift, isToday, now) => {
  * compté dans le fond. Le 24 décembre 2026, la seconde caisse d'une boutique
  * attendait les 569,50 MAD de la première et annonçait un manque. */
 const zElsewhere = (s, shift) => !!s && !!s.remote && (s.otherTill === true || (!!shift && +new Date(s.at) < +shift.openedAt));
+/* Une vente d'une AUTRE caisse. Le journal la garde pour deux usages : le rapport
+ * du jour envoyé au tableau de bord, qui est celui du magasin, et un retour
+ * demandé avec son numéro exact. Aucune liste, aucun total, aucun Z de cette
+ * caisse ne la montre (propriétaire, 30 décembre 2026 : une caisse ne compte que
+ * ce qu'elle a vendu, le tableau de bord seul réunit tout). */
+const zOther = (s) => !!s && s.remote === true && s.otherTill === true;
+const zMine = (sales) => (sales || []).filter((s) => s && !zOther(s));
+/* Ce que montre Échanges : les tickets de cette caisse, ou celui dont on a tapé
+ * ou scanné le numéro exact. */
+const zShown = (s, q) => !zOther(s) || (!!String(q || '').trim() && String(s.id).toLowerCase() === String(q).trim().toLowerCase());
+/* La caisse d'un retour, en six signes, et les retours qui ne sont pas d'ici. Un
+ * retour noté avant cette règle n'a pas de caisse : il reste compté. */
+const zTill = () => { try { return String(window.KiwiCashSessions.terminalId() || '').slice(-6); } catch (_) { return ''; } };
+const zElseReturn = (r) => { const t = zTill(); return !!(r && r.till && t && r.till !== t); };
 /* Une autre caisse a clôturé la journée AVANT que celle-ci n'ouvre : ce service
  * part de cette clôture, comme après la sienne. Le rapport du jour porte déjà
  * ces ventes et les additionne (day-report.js › carried) ; relues ensuite du
@@ -179,4 +193,4 @@ const zFresh = (read, every = 15000) => {
     return wait ? Promise.race([asked, new Promise((done) => setTimeout(done, wait, 0))]) : asked;
   };
 };
-export { zFresh, zElsewhere, zFloorFrom, zWholeDay, zCounted, zServiceStart, zMarkDay, zIsDelivery, zIsCollection, zRowKind, zAway, zCollected, zDrawerCash, zDrawerMoves, zDrawerRows, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals, zHoldsStock };
+export { zFresh, zOther, zMine, zShown, zTill, zElseReturn, zElsewhere, zFloorFrom, zWholeDay, zCounted, zServiceStart, zMarkDay, zIsDelivery, zIsCollection, zRowKind, zAway, zCollected, zDrawerCash, zDrawerMoves, zDrawerRows, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals, zHoldsStock };

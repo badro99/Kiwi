@@ -14,7 +14,7 @@
 // Aucune donnée de code ne sort : de la fiche Équipe on ne lit que le nom, l'id
 // et le taux.
 
-import { json, entitledMerchant } from '../auth/_lib.js';
+import { json, entitledMerchant, tillVerification } from '../auth/_lib.js';
 import { legacyBucketFor } from './_sales-scope.js';
 import { businessBoundary, businessDate, addBusinessDays, merchantZone, merchantCutoff } from './_business-day.js';
 import { commissionsReport } from './_commissions.js';
@@ -64,7 +64,10 @@ export async function onRequestGet({ request, env }) {
   /* Une option posée par commerce dans kiwi-admin (« Commissions vendeurs »),
      éteinte tant qu'elle ne vaut pas explicitement true. */
   if (!await featureOn(env, merchant)) return json({ merchant, error: 'feature-off', sellers: [] }, 403);
-  const out = await periodReport(request, env, merchant, fromDay, toDay);
+  /* La clôture d'une caisse (`till=1`) montre les ventes de CETTE caisse, jamais
+     celles d'une autre ; le tableau de bord, lui, lit tout le magasin. */
+  const reader = url.searchParams.get('till') === '1' ? await tillVerification(request, env, merchant) : null;
+  const out = await periodReport(request, env, merchant, fromDay, toDay, reader && reader.ok && reader.deviceId ? String(reader.deviceId) : '');
   if (out.error) return json({ merchant, from: fromDay, to: toDay, error: out.error, sellers: [] }, 503);
   const { zone, cutoff, report } = out;
   return json({ merchant, zone, cutoff, from: fromDay, to: toDay, ...report, generatedAt: Date.now() });
@@ -73,7 +76,9 @@ export async function onRequestGet({ request, env }) {
 /* Le rapport d'une période, tel que le voit le propriétaire. Aussi lu par l'app
    employé (« Mes ventes », functions/api/employee/_commission.js), qui n'en
    montre que la ligne du vendeur connecté : mêmes chiffres des deux côtés. */
-export async function periodReport(request, env, merchant, fromDay, toDay) {
+export async function periodReport(request, env, merchant, fromDay, toDay, device = '') {
+  const here = (col) => (device ? ` AND (${col} IS NULL OR ${col} IN (?, ?) OR (${col} NOT LIKE 'till:%' AND ${col} NOT LIKE 'shared:%'))` : '');
+  const mine = device ? ['till:' + device, 'shared:' + device] : [];
   const legacy = await legacyBucketFor(request, env, merchant);
   const [zone, cutoff] = await Promise.all([merchantZone(env, merchant), merchantCutoff(env, merchant)]);
   const from = businessBoundary(fromDay, cutoff, zone);
@@ -95,16 +100,16 @@ export async function periodReport(request, env, merchant, fromDay, toDay) {
     [sales, refunds] = await Promise.all([
       env.DB.prepare(
         `SELECT ${rank('ts')} AS mo, seller_id, seller_name, COUNT(*) AS n, SUM(${MONEY}) AS cents FROM sales
-          WHERE merchant IN (?, ?) AND ts >= ? AND ts < ? AND void_ts IS NULL AND ${MONEY} > 0
+          WHERE merchant IN (?, ?) AND ts >= ? AND ts < ? AND void_ts IS NULL AND ${MONEY} > 0${here('written_by')}
           GROUP BY mo, seller_id, seller_name`
-      ).bind(...starts, ...scope, from, to).all(),
+      ).bind(...starts, ...scope, from, to, ...mine).all(),
       /* Le remboursement compte le jour où il est fait, sur le vendeur de la vente d'origine. */
       env.DB.prepare(
         `SELECT ${rank('a.ts')} AS mo, s.seller_id, s.seller_name, SUM(COALESCE(a.amount_cents, a.amount * 100)) AS cents
            FROM sale_audit a JOIN sales s ON s.merchant = a.merchant AND s.id = a.sale_id
-          WHERE a.merchant IN (?, ?) AND a.action = 'refund' AND a.ts >= ? AND a.ts < ? AND s.void_ts IS NULL
+          WHERE a.merchant IN (?, ?) AND a.action = 'refund' AND a.ts >= ? AND a.ts < ? AND s.void_ts IS NULL${here('s.written_by')}
           GROUP BY mo, s.seller_id, s.seller_name`
-      ).bind(...starts, ...scope, from, to).all(),
+      ).bind(...starts, ...scope, from, to, ...mine).all(),
     ]);
   } catch (_) {
     /* Une base d'avant les colonnes vendeur : il n'y a rien à attribuer. */

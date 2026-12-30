@@ -647,7 +647,7 @@
       if (b && b.m && slug() && b.m !== slug()) return [];
       /* Une vente sortie des livres (God mode) reste dans le journal, marquée
          `voided` : la caisse en a rendu le stock, « Vendus » ne la compte plus. */
-      return (Array.isArray(b) ? b : (b && Array.isArray(b.s) ? b.s : [])).filter(function (s) { return s && !s.voided; });
+      return (Array.isArray(b) ? b : (b && Array.isArray(b.s) ? b.s : [])).filter(function (s) { return s && !s.voided && s.otherTill !== true; });
     } catch (_) { return []; }
   }
   var tillPanel = null;
@@ -665,7 +665,7 @@
     if (tillFetched && tillLoadedFrom <= from) return;
     tillLoading = true; renderTillNoFetch(panel);
     (window.KiwiPosSale&&window.KiwiPosSale.feedDay||function(u,o){return fetch(u,o).then(function(r){return r.ok?r.json():null;});})('/api/feed?merchant='+encodeURIComponent(m)+'&from='+from,{credentials:'same-origin',headers:{Accept:'application/json'}})
-      .then(function(j){tillSales=(j&&j.sales)||[];tillLoadedFrom=from;tillFetched=true;})
+      .then(function(j){tillSales=((j&&j.sales)||[]).filter(function(s){return s&&s.otherTill!==true;});tillLoadedFrom=from;tillFetched=true;})
       .catch(function(){}).finally(function(){tillLoading=false;renderTillNoFetch(panel);});
   }
   function renderTillNoFetch(panel){ if(!panel)return;panel.innerHTML=shell(analyze(localTill().concat(tillSales),tillRange || tillDays),false,tillLoading);wire(panel,true); }

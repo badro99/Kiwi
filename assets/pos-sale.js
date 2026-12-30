@@ -868,17 +868,16 @@
 
   /* ─── serveur → caisse : une seule journée, un seul livre ────────────────
    * record() above already makes every specialist till WRITE the canonical
-   * server ledger. Reading only kiwi:posDay:<métier> nevertheless left a
-   * second till, an employee checkout or an OrderPro payment invisible in the
-   * first till's « aujourd'hui » counters. The dashboard was right while the
-   * counter beside the cash drawer was lower — exactly the discrepancy a
-   * shared ledger is supposed to prevent.
+   * server ledger. Reading only kiwi:posDay:<métier> nevertheless left an
+   * employee checkout or an OrderPro payment invisible in the till's
+   * « aujourd'hui » counters. Another TILL's sales never come in (owner,
+   * 30 December 2026): each till counts what it sold, the dashboard merges.
    *
    * Reconcile by immutable receipt identity (server id/cursor, then printed
    * reference). Never replace the local journal wholesale: an offline taking
    * may still be waiting in KiwiLive's outbox and must remain visible locally.
-   * The union is therefore safe in both directions: server rows repair other
-   * devices; unsent local rows survive until their idempotent POST lands. */
+   * The union is therefore safe in both directions: server rows repair this
+   * till; unsent local rows survive until their idempotent POST lands. */
   var syncing = {};
   var activeVertical = '';
   var activeTimer = null;
@@ -919,7 +918,13 @@
     if (!isReal() || !who || who !== tenant() || !Array.isArray(sales)) return { changed: 0, added: 0 };
     noteTenant(who);
     var rows = read(vertical), changed = 0, added = 0;
+    /* Une vente d'une autre caisse, reçue avant le 30 décembre 2026, ressort. */
+    var away = {};
+    sales.forEach(function (sale) { if (sale && sale.otherTill === true && sale.id) away[String(sale.id)] = 1; });
+    var mine = rows.filter(function (r) { return !(r && r.saleId && away[String(r.saleId)]); });
+    changed = rows.length - mine.length; rows = mine;
     sales.forEach(function (sale) {
+      if (sale && sale.otherTill === true) return;
       var incoming = fromServer(sale, who);
       if (!incoming || !isToday(incoming.ts)) return;
       var at = -1;

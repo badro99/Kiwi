@@ -79,6 +79,7 @@ export function refundTotals(t, rows, inDay, inService) {
     const v = r.cents / 100;
     t[FIELD[r.method]] -= v; t.moneyIn -= v; t.refunds += v;
     if (r.method === 'cash') { t.refundCash += v; if (r.here && inService(r.ts)) t.cashHere -= v; }
+    if (r.method === 'card' && r.here) t.cardHere -= v;
   });
   ['refunds', 'refundCash'].forEach((k) => { t[k] = Math.round(t[k] * 100) / 100; });
   return t;

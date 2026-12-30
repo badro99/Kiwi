@@ -45,10 +45,12 @@ export function bqRegister(ctx) {
     return methods.some((part) => part.method === 'delivery') ? 'delivery' : 'credit';
   }
 
+  /* `only` : ce que CETTE caisse montre et imprime, donc ses ventes à elle. Sans lui, le rapport classé au
+     tableau de bord, qui reste celui du magasin entier (z-split.js › zOther). */
   function bqDayTotals(only, day) {   // day : toutes les ventes du jour (z-split.js › zWholeDay), sinon celles du service
-    const t = { moneyIn: 0, cash: 0, cashHere: 0, card: 0, transfer: 0, cheque: 0, delivery: 0, other: 0, txns: 0, paidTxns: 0, items: 0, itemsReturned: 0, discounts: 0, discountsN: 0, promoOff: 0, avoirUsed: 0, avoirUsedN: 0, avoirIssued: 0, avoirIssuedN: 0, giftSold: 0, giftSoldN: 0, acompteReceived: 0, outstanding: 0 };
+    const t = { moneyIn: 0, cash: 0, cashHere: 0, card: 0, cardHere: 0, transfer: 0, cheque: 0, delivery: 0, other: 0, txns: 0, paidTxns: 0, items: 0, itemsReturned: 0, discounts: 0, discountsN: 0, promoOff: 0, avoirUsed: 0, avoirUsedN: 0, avoirIssued: 0, avoirIssuedN: 0, giftSold: 0, giftSoldN: 0, acompteReceived: 0, outstanding: 0 };
     const inDay = day ? ctx.isToday : ctx.inService;
-    ctx.zSalesFor(day || ctx.salesToday(), only).forEach((s) => {
+    ctx.zSalesFor(day || (only ? ctx.salesToday() : ctx.shopToday()), only).forEach((s) => {
       let took = 0; const away = ctx.zAway(s, only);   /* livraison vue du Z magasin : l'argent du comptoir seul */
       /* L'avoir consommé, compté À PART du reste. bqMoneyParts l'écarte — à
          raison, ce n'est pas de l'argent qui rentre — mais l'écarter du total
@@ -61,7 +63,7 @@ export function bqRegister(ctx) {
       ctx.zSplitParts(s, bqMoneyParts(s), only).forEach((p) => {
         if (p.m !== 'livraison') took += p.amount;
         if (p.m === 'espèces') { t.cash += p.amount; if (ctx.inService(s.at) && !ctx.zElsewhere(s, ctx.bqShift)) t.cashHere += p.amount; }   /* celles de CE tiroir */
-        else if (p.m === 'carte') t.card += p.amount;
+        else if (p.m === 'carte') { t.card += p.amount; if (!ctx.zOther(s)) t.cardHere += p.amount; }
         else if (p.m === 'virement') t.transfer += p.amount;
         else if (p.m === 'chèque') t.cheque += p.amount;
         else if (p.m === 'livraison') t.delivery += p.amount;
@@ -92,6 +94,7 @@ export function bqRegister(ctx) {
        contresens ; les taire l'était aussi. Une carte cadeau n'est pas un avoir
        émis : elle a sa ligne, et son argent est dans le total. */
     if (only !== 'delivery') ctx.AVOIRS.forEach((a) => {
+      if (only && ctx.RETURN_LOG.some((r) => r && a && r.reference === a.code && ctx.zElseReturn(r))) return;   // émis à une autre caisse
       if (!a || !a.at || !inDay(a.at) || a.status === 'cancelled' || /^CC-/.test(a.code)) return;   // un avoir annulé n'est plus une dette émise
       const v = +a.amount || 0;
       if (v > 0) { t.avoirIssued += v; t.avoirIssuedN++; }
@@ -100,14 +103,14 @@ export function bqRegister(ctx) {
        le registre des retours le sait, les lignes des ventes du jour non. Un
        avoir annulé a rendu sa pièce à la vente (avoir-undo.js) : il ne compte
        plus. La démo n'écrit pas ce registre, ses lignes répondent. */
-    ctx.mkRefund.refundTotals(t, only === 'delivery' ? [] : ctx.mkRefund.refundRows(ctx.RETURN_LOG, ctx.merchantSlug()), inDay, ctx.inService);   /* l'argent rendu au comptoir (market-refund.js) */
+    ctx.mkRefund.refundTotals(t, only === 'delivery' ? [] : ctx.mkRefund.refundRows(ctx.RETURN_LOG, ctx.merchantSlug()).filter((r) => !only || r.here), inDay, ctx.inService);   /* l'argent rendu au comptoir (market-refund.js) */
     const undone = new Set(ctx.AVOIRS.filter((a) => a && a.status === 'cancelled').map((a) => a.code));
     const sent = (r) => ctx.SALES.some((s) => s && s.id === r.saleRef && ctx.zAway(s, 'store'));
-    const back = ctx.RETURN_LOG.filter((r) => r && inDay(r.ts) && !(r.reference && undone.has(r.reference)) && (!only || sent(r) === (only === 'delivery')))
+    const back = ctx.RETURN_LOG.filter((r) => r && inDay(r.ts) && !(only && ctx.zElseReturn(r)) && !(r.reference && undone.has(r.reference)) && (!only || sent(r) === (only === 'delivery')))
       .reduce((n, r) => n + (r.items || []).reduce((q, i) => q + (+i.qty || 1), 0), 0);
     t.itemsReturned = Math.max(t.itemsReturned, back);
     t.outstanding = only === 'delivery' ? 0 : ctx.bqOutstandingCents / 100;
-    ['moneyIn', 'cash', 'cashHere', 'card', 'transfer', 'cheque', 'delivery', 'other', 'discounts', 'promoOff', 'avoirUsed', 'avoirIssued', 'giftSold', 'acompteReceived'].forEach((k) => { t[k] = Math.round(t[k] * 100) / 100; });
+    ['moneyIn', 'cash', 'cashHere', 'card', 'cardHere', 'transfer', 'cheque', 'delivery', 'other', 'discounts', 'promoOff', 'avoirUsed', 'avoirIssued', 'giftSold', 'acompteReceived'].forEach((k) => { t[k] = Math.round(t[k] * 100) / 100; });
     return t;
   }
 
@@ -122,7 +125,7 @@ export function bqRegister(ctx) {
     const saleLabel = (s) => ctx.zIsCollection(s) ? 'Livraison reçue'
       : ({ echange: 'Différence échange', acompte: 'Acompte', 'acompte-reglement': 'Règlement acompte', 'carte-cadeau': 'Carte cadeau ' + s.id }[s.kind] || 'Vente');
     const weighed = (ln) => { const w = ctx.wireLine(ln, ctx.P, +ln.qty); return { qty: w.qty, ...(w.unit === 'piece' ? {} : { unit: w.unit }) }; };
-    ctx.zSalesFor(day || ctx.salesToday(), only).forEach((s) => {
+    ctx.zSalesFor(day || (only ? ctx.salesToday() : ctx.shopToday()), only).forEach((s) => {
       const at = (s.at instanceof Date ? s.at : new Date(s.at)).getTime(), away = ctx.zAway(s, only);
       const lines = (away ? [] : s.lines || []).filter((ln) => (+ln.qty || 0) > 0).map((ln) => ({
         name: ctx.wireLine(ln, ctx.P).name || ((ctx.P[ln.pid] && ctx.P[ln.pid].name) || ln.name || 'Article') + (ctx.saySize(ln.size) ? ' ' + ctx.saySize(ln.size) : ''),
@@ -155,7 +158,7 @@ export function bqRegister(ctx) {
         first = false;
       });
     });
-    return only === 'delivery' ? out : out.concat(ctx.mkRefund.refundReportRows(ctx.mkRefund.refundRows(ctx.RETURN_LOG, ctx.merchantSlug()), day ? ctx.isToday : ctx.inService));
+    return only === 'delivery' ? out : out.concat(ctx.mkRefund.refundReportRows(ctx.mkRefund.refundRows(ctx.RETURN_LOG, ctx.merchantSlug()).filter((r) => !only || r.here), day ? ctx.isToday : ctx.inService));
   }
 
   function bqReportSession(counted, only, day) {
@@ -172,7 +175,7 @@ export function bqRegister(ctx) {
          clôture et disparaît du Z imprimé — le seul document qui reste. */
       avoirs: { issued: t.avoirIssued, issuedCount: t.avoirIssuedN, used: t.avoirUsed, usedCount: t.avoirUsedN, gifts: t.giftSold, giftsCount: t.giftSoldN },
       acomptes: { received: t.acompteReceived, outstanding: t.outstanding },
-      countedCash: only === 'delivery' ? null : counted, otherTillCash: only === 'delivery' ? 0 : t.cash - t.cashHere, terminalCardTotal: only === 'delivery' ? null : ctx.bqCardZ,
+      countedCash: only === 'delivery' ? null : counted, otherTillCash: only === 'delivery' ? 0 : t.cash - t.cashHere, terminalCardTotal: only === 'delivery' ? null : ctx.bqCardZ, otherTillCard: only ? 0 : t.card - t.cardHere,
     };
   }
   /* La journée commerciale d'un service est celle de son OUVERTURE (même règle
@@ -570,7 +573,7 @@ export function bqRegister(ctx) {
     const pv = ctx.pvPaired() || {};
     const DR = window.KiwiDayReport;
     const V = DR ? DR.vocab() : { items: 'articles', cats: 'rayons', cat: 'rayon' };
-    ctx.bqCardZ = null; const cardKiwi = (() => { try { const c = bqBuildReport(null, null)?.methods?.card; return Number.isFinite(c) ? c : t.card; } catch (_) { return t.card; } })();   /* le chiffre que le rapport comparera au TPE */
+    ctx.bqCardZ = null; const cardKiwi = (() => { try { const c = bqBuildReport(null, null, 'store')?.methods?.card; return Number.isFinite(c) ? c : t.card; } catch (_) { return t.card; } })();   /* le chiffre que le rapport comparera au TPE */
 
     const rows = [
       ['Service ouvert à', ctx.fmtHM(openedAt), false, ''],
@@ -605,7 +608,7 @@ export function bqRegister(ctx) {
     const mv = ctx.mzMoveTotals(ctx.bqShift); ctx.bqCloExpected = Math.round(((ctx.bqShift ? ctx.bqShift.float : 0) + t.cashHere + ctx.zDrawerCash(ctx.salesToday()) + mv.movesIn - mv.movesOut) * 100) / 100;   /* + les espèces qu'un livreur a laissées au comptoir */
     const dLines = [
       ["Fond d'ouverture", ctx.fmtMAD(ctx.bqShift ? ctx.bqShift.float : 0), ''],
-      ['Espèces encaissées', '+ ' + ctx.fmtMAD(t.cash + (t.refundCash || 0)), ''], ...(t.refundCash ? [['Remboursé en espèces', '− ' + ctx.fmtMAD(t.refundCash), '']] : []), ...(t.cash > t.cashHere ? [["Espèces de l'autre caisse (son tiroir)", '− ' + ctx.fmtMAD(t.cash - t.cashHere), '']] : []), ...ctx.zDrawerRows(ctx.salesToday(), ctx.fmtMAD),
+      ['Espèces encaissées', '+ ' + ctx.fmtMAD(t.cash + (t.refundCash || 0)), ''], ...(t.refundCash ? [['Remboursé en espèces', '− ' + ctx.fmtMAD(t.refundCash), '']] : []), ...(t.cash > t.cashHere ? [["Espèces d'avant l'ouverture (déjà dans le fond)", '− ' + ctx.fmtMAD(t.cash - t.cashHere), '']] : []), ...ctx.zDrawerRows(ctx.salesToday(), ctx.fmtMAD),
       ['Attendu en caisse', ctx.fmtMAD(ctx.bqCloExpected), 'is-total'],
     ]; if (mv.movesIn > 0) dLines.splice(dLines.length - 1, 0, ['Entrées de caisse', '+ ' + ctx.fmtMAD(mv.movesIn), '']); if (mv.movesOut > 0) dLines.splice(dLines.length - 1, 0, ['Sorties de caisse', '− ' + ctx.fmtMAD(mv.movesOut), '']);
     const dayCash = Math.round((ctx.bqCloExpected - (ctx.bqShift ? ctx.bqShift.float : 0)) * 100) / 100; dLines.splice(dLines.length - 1, 0, ['Espèces du jour', (dayCash < 0 ? '− ' : '') + ctx.fmtMAD(Math.abs(dayCash)), '']);   /* sans le fond : ventes − frais + entrées (comme le Z) */
@@ -737,17 +740,18 @@ export function bqRegister(ctx) {
     const d = pair && pair.delivery, paper = (again) => (pair ? ctx.zPrintPair(bqPrintReport, pair, again ? 'DUPLICATA' : '') : bqPrintReport(report, again ? 'DUPLICATA' : ''));
     if (bqKitSkin() && window.KiwiTillZ && window.KiwiTillZ.open({
       report: pair ? pair.store : report, n: bqZNumber(), onPrint: paper, onDone: bqFinishClose, mount: bqSellerDay,
-      delivery: d ? { sold: d.txns, due: d.receivable, got: ctx.zCollected(ctx.SALES.filter((s) => s && !s.voided && ctx.isToday(s.at))) } : null,
+      delivery: d ? { sold: d.txns, due: d.receivable, got: ctx.zCollected(ctx.salesToday()) } : null,
     })) return;
     const L = window.KiwiCaisseLang || { t: s => s };
     const DR = window.KiwiDayReport;
     const V = DR ? DR.vocab() : { items: 'articles', cats: 'rayons', cat: 'rayon' };
-    const nCat = (report.categories || []).length;
-    const nItems = (report.categories || []).reduce((s, c) => s + (c.qty || 0), 0);
-    const bits = [L.t(report.txns > 1 ? '{n} transactions' : '{n} transaction').replace('{n}', report.txns)];
+    const mine = pair ? [pair.store, pair.delivery] : [report], cash = mine[0].cash, txns = mine.reduce((n, r) => n + (+r.txns || 0), 0);   /* cette caisse, pas la journée du magasin */
+    const cats = mine.flatMap((r) => r.categories || []), nCat = new Set(cats.map((c) => c.name)).size;
+    const nItems = cats.reduce((s, c) => s + (c.qty || 0), 0);
+    const bits = [L.t(txns > 1 ? '{n} transactions' : '{n} transaction').replace('{n}', txns)];
     if (nCat) bits.push(`${nItems} ${V.items} · ${nCat} ${nCat > 1 ? V.cats : V.cat}`);
-    if (report.cash && report.cash.ecart != null && Math.abs(report.cash.ecart) > 0.5) {
-      bits.push(L.t(report.cash.ecart > 0 ? 'écart + {n} MAD' : 'écart − {n} MAD').replace('{n}', ctx.fmtMAD(Math.abs(report.cash.ecart)).replace(/\s*MAD$/, '')));
+    if (cash && cash.ecart != null && Math.abs(cash.ecart) > 0.5) {
+      bits.push(L.t(cash.ecart > 0 ? 'écart + {n} MAD' : 'écart − {n} MAD').replace('{n}', ctx.fmtMAD(Math.abs(cash.ecart)).replace(/\s*MAD$/, '')));
     }
     const z = document.createElement('div');
     z.className = 'cloture-veil is-open';

@@ -137,9 +137,13 @@
     }
 
     function refundableJournal() {
-      // Newest first · only real sales (positive, not already refunded).
+      /* Newest first · only real sales (positive, not already refunded), and only
+         this till's. A customer who bought at the other till brings a receipt:
+         its exact number, typed or scanned, finds that one sale. */
+      const asked = String(refundState.search || '').trim().toLowerCase();
       return journal.slice().reverse()
-        .filter(e => !e.voided && e.kind !== 'refund' && e.amount > 0);
+        .filter(e => !e.voided && e.kind !== 'refund' && e.amount > 0
+          && (e.otherTill !== true || (asked.length > 1 && String(e.ref || '').trim().toLowerCase() === asked)));
     }
     function renderRefundList() {
       const q    = refundState.search.trim().toLowerCase();

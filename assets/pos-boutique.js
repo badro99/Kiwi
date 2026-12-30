@@ -1,15 +1,15 @@
-import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=620';
-import { mzKickForCash } from './pos-maison/drawer.js?v=5'; import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=537';
-import { scanTaken, printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=620';
-import { intake, invUnseen, openGros, renderInventaire } from './pos-boutique/inventory.js?v=620';
+import { $, colorLabel, isDemoStore, shelf, MIN, clById, fmtMAD, rayonOf, fmtHM, DAYS, icons, renderTicket, camSupported, $$, commitEan, openCamScan, wireSellSearch, renderCats, renderClientes, renderGrid, renderExchNote, renderScan, fmtDT, esc, useKiwiCl, pad2, fmtDay, openClientModal } from './pos-boutique/sales.js?v=621';
+import { mzKickForCash } from './pos-maison/drawer.js?v=5'; import { openDrawerNoSale, tillOperatorView } from './pos-boutique/drawer.js?v=538';
+import { scanTaken, printReceiptNow, lineAvailableQty, lineReturnedQty, renderEchanges, renderNet, toggleOffline, syncNetworkState, injectInvCss, installWedgeScanner, renderAcomptes, openPay, armScanCapture, disarmScanCapture, normScan } from './pos-boutique/checkout.js?v=621';
+import { intake, invUnseen, openGros, renderInventaire } from './pos-boutique/inventory.js?v=621';
 import { guardAmounts } from './pos-boutique/scan-guard.js?v=24'; import { ticketOwner } from './pos-boutique/ticket-owner.js?v=10'; import { rewardFits, dropEmptyReward } from './retail-reward.js?v=4'; import { sayGone } from './retail-open-tickets.js?v=9'; import { isOddPid, oddInject, mountOddBox } from './pos-boutique/odd-box.js?v=72'; import { isWeighed, basePid, weighedPromo, wireLine, unwireLine, moveKilos } from './pos-boutique/by-weight.js?v=8'; import { shelfStock } from './market-shelf.js?v=2'; import { isMarket, noDelivery, walkIn, saySize, holdsScan } from './pos-boutique/market.js?v=44';
 import { tillNow, tillDate } from './pos-boutique/till-clock.js?v=2'; import { repaintCalm } from './pos-boutique/calm-typing.js?v=1'; import { settleBalances } from './retail-settle.js?v=3'; import { undoCancelledReturns } from './pos-boutique/avoir-undo.js?v=35';
 import { avoirExpiryBody, localAvoirUntil, avanceExpiresAt, heldLines, askAvoirHolder } from './retail-avance.js?v=35';
 import { readDayRows } from './pos-boutique/old-sales.js?v=2'; import { mzCashMoveFor, mzMoveTotals, mzReportMoves } from './pos-maison/cash-moves.js?v=29'; import { mzSaleDiscount } from './pos-maison/sale-discount.js?v=3';
 import { prepareNumber, releaseNumber } from './pos-boutique/ticket-number.js?v=9'; import { tillPriceList as tpl } from './pos-boutique/price-list.js?v=7';
-import { bqKitRail, bqKitRailPaint, bqKitOpenSheet, bqKitCloseSheet } from './pos-boutique/kit-2027.js?v=43'; import { mountSellerDay } from './pos-boutique/seller-day.js?v=3'; import { cardCheckHtml, cardCheckWire, cardCheckValue } from './pos-boutique/card-check.js?v=2'; import { mountSellerPick, sellerPickOn } from './pos-boutique/seller-pick.js?v=2'; import { giftTicket } from './pos-boutique/gift-ticket.js?v=6'; import { payOffered, OFFERED_PART } from './pos-boutique/offered.js?v=2';
-import { zFresh, zElsewhere, zFloorFrom, zWholeDay, zCounted, zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zDrawerCash, zDrawerMoves, zDrawerRows, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals, zHoldsStock } from './pos-boutique/z-split.js?v=12'; import { bqLivraisons } from './pos-boutique/livraisons.js?v=31'; import { webOrdersWatch } from './pos-boutique/web-orders.js?v=4'; import { relancesView } from './pos-boutique/relances.js?v=20'; import { retainDays, outsideWindow } from './pos-boutique/return-window.js?v=30'; import { bqTransfers } from './pos-boutique/transfers.js?v=10'; import { applySaleMethods } from './pos-boutique/method-fix.js?v=2';
-import * as mkRefund from './pos-boutique/market-refund.js?v=85'; import { bqRegister } from './pos-boutique/register.js?v=38'; import { packOut } from './pos-boutique/pack-out.js?v=2';
+import { bqKitRail, bqKitRailPaint, bqKitOpenSheet, bqKitCloseSheet } from './pos-boutique/kit-2027.js?v=43'; import { mountSellerDay } from './pos-boutique/seller-day.js?v=4'; import { cardCheckHtml, cardCheckWire, cardCheckValue } from './pos-boutique/card-check.js?v=2'; import { mountSellerPick, sellerPickOn } from './pos-boutique/seller-pick.js?v=2'; import { giftTicket } from './pos-boutique/gift-ticket.js?v=6'; import { payOffered, OFFERED_PART } from './pos-boutique/offered.js?v=2';
+import { zFresh, zOther, zMine, zShown, zTill, zElseReturn, zElsewhere, zFloorFrom, zWholeDay, zCounted, zServiceStart, zMarkDay, zIsCollection, zRowKind, zAway, zCollected, zDrawerCash, zDrawerMoves, zDrawerRows, zSplitParts, zSalesFor, zSentParts, zTicketOpts, zPair, zPrintPair, zStoreHead, zDeliveryRows, zCloseTotals, zHoldsStock } from './pos-boutique/z-split.js?v=13'; import { bqLivraisons } from './pos-boutique/livraisons.js?v=31'; import { webOrdersWatch } from './pos-boutique/web-orders.js?v=4'; import { relancesView } from './pos-boutique/relances.js?v=20'; import { retainDays, outsideWindow } from './pos-boutique/return-window.js?v=30'; import { bqTransfers } from './pos-boutique/transfers.js?v=10'; import { applySaleMethods } from './pos-boutique/method-fix.js?v=2';
+import * as mkRefund from './pos-boutique/market-refund.js?v=86'; import { bqRegister } from './pos-boutique/register.js?v=39'; import { packOut } from './pos-boutique/pack-out.js?v=2';
 
   'use strict';
   /* ── real-store detection ── a REAL merchant has paired their boutique (or the
@@ -649,7 +649,8 @@ import * as mkRefund from './pos-boutique/market-refund.js?v=85'; import { bqReg
   const bqClosedFloor = () => { try { const c = JSON.parse(localStorage.getItem(BQ_CLOSED_KEY) || 'null'); return c && c.slug === merchantSlug() && +c.at > 0 && isToday(+c.at) ? +c.at : 0; } catch (_) { return 0; } };
   const bqMarkClosed = (at) => { try { localStorage.setItem(BQ_CLOSED_KEY, JSON.stringify({ slug: merchantSlug(), at: +new Date(at) || Date.now() })); return true; } catch (_) { return false; } };
   const inService = (at) => isToday(at) && +new Date(at) > bqClosedFloor();
-  const salesToday = () => SALES.filter((s) => s && !s.voided && inService(s.at));
+  const shopToday = () => SALES.filter((s) => s && !s.voided && inService(s.at));   /* tout le magasin : pour le rapport du tableau de bord, jamais à l'écran */
+  const salesToday = () => zMine(shopToday());   /* cette caisse seule (z-split.js › zOther) */
 
   /* Quand une vente a-t-elle eu lieu ? Le journal couvrant maintenant la semaine,
      un libellé « auj. » écrit en dur mentirait sur une vente de mardi. Sur sept
@@ -858,7 +859,7 @@ import * as mkRefund from './pos-boutique/market-refund.js?v=85'; import { bqReg
       return added;
     }).catch(() => 0);
   }
-  const freshSales = zFresh(() => syncReturnSales());   /* ce que l'autre caisse vient de vendre */
+  const freshSales = zFresh(() => syncReturnSales());   /* ce que l'autre caisse vient de vendre : pour le rapport du magasin et un retour demandé par son numéro */
   const state = {
     view: 'vente',
     rayon: 'tous',
@@ -926,7 +927,7 @@ import * as mkRefund from './pos-boutique/market-refund.js?v=85'; import { bqReg
     const now = tillNow();
     const client = saleClient(sale);
     RETURN_LOG.unshift({
-      id: `RET-${sale.id}-${now}`, ts: now, saleRef: sale.id, kind: kind || 'avoir',
+      id: `RET-${sale.id}-${now}`, ts: now, till: zTill(), saleRef: sale.id, kind: kind || 'avoir',
       reason: reason || '', amount: bqMoney(Number(amount) || 0, true), reference: reference || '',
       actor: (STAFF.caissiere && STAFF.caissiere.name) || 'Caisse',
       client: (client && client.name) || walkIn(), items, ...(extra || {}),
@@ -1365,7 +1366,7 @@ import * as mkRefund from './pos-boutique/market-refund.js?v=85'; import { bqReg
      (créance) et le Z la range sous « Livraisons · à recevoir ». */
   const notCashedOf = (x) => (Array.isArray(x.parts) ? x.parts : [])
     .reduce((s, p) => s + (p && (p.m === 'avoir' || p.m === 'livraison') ? (+p.amount || 0) : 0), 0);
-  const caToday = () => salesToday().reduce((s, x) => s + (x.remote && Number.isFinite(x.received) ? x.received : Math.max(0, (+x.total || 0) - notCashedOf(x))), 0) - mkRefund.refundedSum(mkRefund.refundRows(RETURN_LOG, merchantSlug()), inService);
+  const caToday = () => salesToday().reduce((s, x) => s + (x.remote && Number.isFinite(x.received) ? x.received : Math.max(0, (+x.total || 0) - notCashedOf(x))), 0) - mkRefund.refundedSum(mkRefund.refundRows(RETURN_LOG, merchantSlug()).filter((r) => r.here), inService);
   /* Le libellé s'écrit « Vente · MM-1208 » : le mot et le numéro restent deux
      morceaux, que la caisse en arabe et en anglais sait lire séparément. */
   function queueIfOffline(label) {
@@ -2257,7 +2258,7 @@ import * as mkRefund from './pos-boutique/market-refund.js?v=85'; import { bqReg
     get pvPaired() { return pvPaired; }, get rayonOf() { return rayonOf; }, get retDayKey() { return retDayKey; }, get salesToday() { return salesToday; },
     get mkRefund() { return mkRefund; }, get tillNow() { return tillNow; }, get tillOperatorView() { return tillOperatorView; }, get toast() { return toast; }, get zAway() { return zAway; },
     get zCloseTotals() { return zCloseTotals; }, get zCollected() { return zCollected; }, get zDeliveryRows() { return zDeliveryRows; },
-    get freshSales() { return freshSales; }, get zElsewhere() { return zElsewhere; }, get zFloorFrom() { return zFloorFrom; }, get zWholeDay() { return zWholeDay; }, get zCounted() { return zCounted; }, get zDrawerCash() { return zDrawerCash; }, get zDrawerMoves() { return zDrawerMoves; }, get zDrawerRows() { return zDrawerRows; },
+    get freshSales() { return freshSales; }, get zElsewhere() { return zElsewhere; }, get shopToday() { return shopToday; }, get zOther() { return zOther; }, get zElseReturn() { return zElseReturn; }, get zFloorFrom() { return zFloorFrom; }, get zWholeDay() { return zWholeDay; }, get zCounted() { return zCounted; }, get zDrawerCash() { return zDrawerCash; }, get zDrawerMoves() { return zDrawerMoves; }, get zDrawerRows() { return zDrawerRows; },
     get zIsCollection() { return zIsCollection; }, get zPair() { return zPair; }, get zPrintPair() { return zPrintPair; },
     get zSalesFor() { return zSalesFor; }, get zSentParts() { return zSentParts; }, get zServiceStart() { return zServiceStart; },
     get zSplitParts() { return zSplitParts; }, get zStoreHead() { return zStoreHead; }, get zTicketOpts() { return zTicketOpts; },
@@ -2298,7 +2299,7 @@ import * as mkRefund from './pos-boutique/market-refund.js?v=85'; import { bqReg
          C'est pos-reprint.js qui tranche ensuite : au-delà du jour, il n'accepte
          que les ventes portant ce ticket figé. Lui passer la fenêtre entière
          évite de refaire ici un filtre qui vit là-bas. */
-      const salesWeek = () => SALES.filter((s) => s && !s.voided && withinRetention(s.at)); const reprintSaleId = (s) => { try { return s.serverId ? String(s.serverId) : (s.syncId && window.KiwiLive && window.KiwiLive.saleIdFor ? String(window.KiwiLive.saleIdFor({ id: s.syncId }, merchantSlug()) || '') : ''); } catch (_) { return ''; } };   // le même id que le Z (bqZJournal)
+      const salesWeek = () => zMine(SALES).filter((s) => !s.voided && withinRetention(s.at)); const reprintSaleId = (s) => { try { return s.serverId ? String(s.serverId) : (s.syncId && window.KiwiLive && window.KiwiLive.saleIdFor ? String(window.KiwiLive.saleIdFor({ id: s.syncId }, merchantSlug()) || '') : ''); } catch (_) { return ''; } };   // le même id que le Z (bqZJournal)
       window.KiwiPosReprint.provide('boutique', () => salesWeek().map((s) => {
         const lines = (s.lines || []).map((ln) => ({
           name: lineName(ln),
@@ -2334,4 +2335,4 @@ import * as mkRefund from './pos-boutique/market-refund.js?v=85'; import { bqReg
     idle: () => !(state.ticket && ((state.ticket.lines || []).length || (state.ticket.client && state.ticket.client !== 'passage'))) && !state.exchange && !state.ret,
   });
 
-export { AVOIRS, BY_EAN, CL, CLIENTES, IS_DEMO, P, RAYONS, RETAIN_DAYS, SALES, STAFF, _bqKey, activeAvoirs, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, availableStock, avoirExpired, bqActorId, bqKitSkin, bqMoney, bqPaymentMethod, bqPaymentParts, bqPost, bqSaveProvisional, checkout, closeVeil, colorKey, creditErrorDetail, creditFromServer, creditIntent, creditRequest, ensureOriginalSale, findSale, firstFree, firstFreeFor, firstName, freshSales, freshTicket, headSubVente, initials, isToday, issueAvoir, linePromo, lineUnit, merchantSlug, newSaleId, nextStandaloneTicketNumber, openVeil, payExistingBalance, persistAvoirs, persistDay, persistStock, promoFor, pruneTicket, pvPaired, pvReal, queueIfOffline, rebuildCatalog, recordReturn, refreshOps, refreshRemoteAvoirs, renderAll, renderBadges, retDayKey, retShiftDay, root, saleClient, salesToday, syncReturnSales, showStockIssue, sizeWord, sizesOf, stableCreditIssueId, state, stockAdd, stockOf, switchView, ticketClient, ticketCount, ticketTotals, toast, variantStock, whenLabel };
+export { zOther, zShown, AVOIRS, BY_EAN, CL, CLIENTES, IS_DEMO, P, RAYONS, RETAIN_DAYS, SALES, STAFF, _bqKey, activeAvoirs, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, availableStock, avoirExpired, bqActorId, bqKitSkin, bqMoney, bqPaymentMethod, bqPaymentParts, bqPost, bqSaveProvisional, checkout, closeVeil, colorKey, creditErrorDetail, creditFromServer, creditIntent, creditRequest, ensureOriginalSale, findSale, firstFree, firstFreeFor, firstName, freshSales, freshTicket, headSubVente, initials, isToday, issueAvoir, linePromo, lineUnit, merchantSlug, newSaleId, nextStandaloneTicketNumber, openVeil, payExistingBalance, persistAvoirs, persistDay, persistStock, promoFor, pruneTicket, pvPaired, pvReal, queueIfOffline, rebuildCatalog, recordReturn, refreshOps, refreshRemoteAvoirs, renderAll, renderBadges, retDayKey, retShiftDay, root, saleClient, salesToday, syncReturnSales, showStockIssue, sizeWord, sizesOf, stableCreditIssueId, state, stockAdd, stockOf, switchView, ticketClient, ticketCount, ticketTotals, toast, variantStock, whenLabel };

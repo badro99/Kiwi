@@ -1061,7 +1061,7 @@
       let q = {};
       try { q = (L && L.queueStatus && L.queueStatus()) || {}; } catch (_) { q = {}; }
       const slug = on && L.merchant ? (L.merchant() || '') : '';
-      const sales = (Array.isArray(journal) ? journal : []).filter((e) => e && e.kind !== 'refund' && !e.origin);
+      const sales = ownJournal().filter((e) => e.kind !== 'refund' && !e.origin);
       const online = navigator.onLine !== false;
       const rows = [];
       const add = (n, key, icon, tone, count) => rows.push({ n, key, icon, tone, count: count || 0,

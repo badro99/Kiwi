@@ -39,7 +39,7 @@ export function mountSellerDay(host, { slug, day, esc, fmtMAD, fetchImpl, skin }
   host.innerHTML = box(`<div class="clo-drawer-line"><span>${esc(tr('Calcul en cours…'))}</span><span></span></div>`);
   const get = fetchImpl || globalThis.fetch;
   return Promise.resolve()
-    .then(() => get('/api/commissions?merchant=' + encodeURIComponent(merchant) + '&from=' + day + '&to=' + day,
+    .then(() => get('/api/commissions?merchant=' + encodeURIComponent(merchant) + '&from=' + day + '&to=' + day + '&till=1',
       { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } }))
     .then((r) => (r && r.ok ? r.json() : null))
     .then((data) => {
