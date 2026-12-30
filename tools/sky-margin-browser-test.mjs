@@ -43,7 +43,7 @@ const wide = h.S.run('café wide fr', async (t) => {
   const ways = await page.evaluate(() => [...document.querySelectorAll('.rs-sec.table')][0].innerText.replace(/[\s\u00a0\u202f]/g, '')); Y.groups.forEach((g) => assert.ok(ways.includes(Math.round(g.left) + 'MAD'), `${g.k}: ${Math.round(g.left)} in Rapports too`));
   await page.evaluate(() => document.querySelector('.rs-all').click()); await until((n) => { const e = document.querySelector('.sk-own.is[data-own="marge"] .rp-big [data-roll]'); return e && Math.abs(+e.dataset.roll.replace(/[^\d]/g, '') - n) <= 1; }, Math.round(Y.V.net)); assert.ok(await page.evaluate(() => document.querySelector('[data-mr-period="hier"]').classList.contains('on')));
   /* what is not counted yet is one press away, on the very shelf */
-  await page.evaluate(() => document.querySelector('.mg-no [data-key="losses"]').click()); await until(() => { const o = document.querySelector('.sk-own.is'); return o && o.dataset.own === 'stock' && [...o.querySelectorAll('.on,[aria-pressed="true"]')].some((e) => /Historique des inventaires/.test(e.textContent)); });
+  await page.evaluate(() => document.querySelector('.mg-no [data-key="losses"]').click()); await until(() => { const o = document.querySelector('.sk-own.is'); return o && o.dataset.own === 'stock' && [...o.querySelectorAll('.on,[aria-pressed="true"]')].some((e) => /^Inventaires$/.test(e.textContent)); });
 });
 
 const phone = h.S.run('café phone ar', async (t) => {

@@ -11,7 +11,7 @@ const shop = async (t, store, size, lang) => { const { ctx, page } = await openS
 /* what leaves is a copy nobody can press: the row is looked for on the page that is there */
 const live = (s) => (s.startsWith('.rs-nav') ? '.sk-own.is[data-own] ' + s : s), press = (page, s) => page.evaluate((s) => document.querySelector(s).click(), live(s)), until = (page, f, ...a) => page.waitForFunction(f, { timeout: 15000 }, ...a);
 /* the menu as it is read: from top to bottom, names and headings, whatever the order in the page */
-const menu = (page) => page.evaluate(() => [...document.querySelectorAll('.sidebar nav a, .sidebar nav .sk-gr, .sidebar nav .sect')].filter((e) => e.checkVisibility()).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map((e) => (e.localName === 'a' ? '' : '# ') + [...e.querySelectorAll('span')].concat(e.localName === 'a' ? [] : [e]).filter((s) => s.checkVisibility() && !s.matches('.count,.tag')).map((s) => s.textContent.trim())[0]));
+const menu = (page) => page.evaluate(() => [...document.querySelectorAll('.sidebar nav a, .sidebar nav .sk-gr, .sidebar nav .sect')].filter((e) => e.checkVisibility()).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map((e) => (e.localName === 'a' ? '' : '# ') + [...e.querySelectorAll('span')].concat(e.localName === 'a' ? [] : [e]).filter((s) => s.checkVisibility() && !s.matches('.count,.tag')).map((s) => s.textContent.trim()).join(' | ')));
 /* what is seen, picture by picture, after a press */
 const film = (page, s, ms = 900) => page.evaluate((s, ms) => new Promise((done) => {
   const F = [], t0 = performance.now(); document.querySelector(s).click(); (function look() {
@@ -41,7 +41,7 @@ try {
       t.step('the names follow the language'); await page.evaluate(() => window.KiwiI18n.setLang('en')); await until(page, () => document.querySelector('.rs-nav').textContent.startsWith('DaySummaryMargin')); const en = await menu(page); assert.deepEqual([en.length, en[3], en[7], en[11], en[12]], [16, '# Restaurant', '# Team and customers', '# Growth', 'Reports']);
     }),
     h.S.run('a shop that has only one of the two', async (t) => {
-      const page = await shop(t, 'cafe', 'wide', 'fr'); await page.evaluate(() => { document.querySelector('.sidebar [data-nav=reports]').hidden = true; }); await until(page, () => !document.querySelector('.sidebar [data-nav=rapport]').classList.contains('sk-half')); assert.ok((await menu(page)).includes('Rapport journalier'), 'it keeps its own name');
+      const page = await shop(t, 'pressing', 'wide', 'fr'); assert.ok((await menu(page)).includes('Stock'), 'a trade’s own entry says its short name, and only that'); await page.evaluate(() => { document.querySelector('.sidebar [data-nav=reports]').hidden = true; }); await until(page, () => !document.querySelector('.sidebar [data-nav=rapport]').classList.contains('sk-half')); assert.ok((await menu(page)).includes('Rapport journalier'), 'it keeps its own name');
       await press(page, '.sidebar [data-nav=rapport]'); await until(page, () => window.KiwiSkyTrip.page === 'rapport' && window.KiwiSkyPages.rapport.state.D); await sleep(900); assert.deepEqual(await page.evaluate(() => [document.querySelector('#sk-h1').textContent, document.querySelectorAll('.sk-own.is .rs-nav button').length]), ['Rapport journalier', 0]);
     }),
     h.S.run('other trades, on a phone', async (t) => {
