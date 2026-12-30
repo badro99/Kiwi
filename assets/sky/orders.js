@@ -316,13 +316,17 @@
   }
   /* a reason written by a person is shown as written; a code of the program is said in words, or not at all */
   const why = (r) => { const t = String(r || '').trim(); return t === 'dashboard-cancel' ? w('desk') : /^[a-z]+(?:[-_][a-z]+)*$/.test(t) && !/\s/.test(t) ? '' : t; };
-  let shown = null, modal = false, opener = null, confirming = 0, resetDrag;
+  let shown = null, inked = '', coming = false, modal = false, opener = null, confirming = 0, resetDrag;
   function ticket(o, k = {}) {
-    if (asking() || o === shown && !k.force) return; const was = shown; shown = o; const p = el.paper; if (!o) { el.t.classList.toggle('none', true); if (!wide()) drop(); return; } el.t.classList.remove('none');
-    if (k.scrub || k.quiet && was || calm.matches || !g() || !wide()) { g() && g().killTweensOf(p); p.style.transform = ''; p.innerHTML = paper(o); return; }
+    if (asking() || o === shown && !k.force) return; const was = shown; shown = o; const p = el.paper, ink = o ? paper(o) : '', same = !!(was && o && was.id === o.id), put = () => { if (k.force || !same || ink !== inked || !p.firstChild) p.innerHTML = ink; inked = ink; }; if (!o) { el.t.classList.toggle('none', true); if (!wide()) drop(); return; } el.t.classList.remove('none');
+    /* the page is arriving: enter() prints it, once. The same receipt said again never stops a paper on its way out. */
+    if (coming) { put(); return; }
+    if (k.scrub || k.quiet && was || calm.matches || !g() || !wide()) { if (g() && !(k.quiet && same)) { g().killTweensOf(p); p.style.transform = ''; } put(); return; }
     /* the last one falls, the next one prints */
-    if (was) { const q = p.cloneNode(true); q.classList.add('off'); q.inert = true; p.after(q); g().to(q, { yPercent: 108, rotation: root.dir === 'rtl' ? -3 : 3, opacity: 0, duration: .5, ease: 'power2.in', onComplete: () => q.remove() }); } p.innerHTML = paper(o); g().killTweensOf(p); g().fromTo(p, { yPercent: -103 }, { yPercent: 0, duration: .85, ease: 'expo.out', clearProps: 'transform' }); g().fromTo($$('li,.op-fx>div,nav button', p), { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: .5, stagger: .022, delay: .12, ease: 'expo.out', clearProps: 'transform,opacity' });
+    if (was) { const q = p.cloneNode(true); q.classList.add('off'); q.inert = true; p.after(q); g().to(q, { yPercent: 108, rotation: root.dir === 'rtl' ? -3 : 3, opacity: 0, duration: .5, ease: 'power2.in', onComplete: () => q.remove() }); } put(); print();
   }
+  /* one sheet, one movement: it comes out of the slot already written */
+  function print(late = 0) { const p = el.paper; g().killTweensOf(p); g().fromTo(p, { yPercent: -103, force3D: true }, { yPercent: 0, duration: .9, delay: late, ease: 'power3.out', clearProps: 'transform' }); }
   function choose(o, k = {}) { if (!on || !o || asking() || !view.where.has(o)) return; cancelChoice(); sel = cur = o; mark(); ribbon.kick(); if (k.from === 'ribbon' || k.go) reveal(o, true); if (wide()) ticket(o); else lift(o); }
   /* on a phone it rises from the bottom and follows the finger down */
   function contain(e) {
@@ -427,8 +431,8 @@
     title: () => { const v = window.KiwiVenue && window.KiwiVenue.getVocab && window.KiwiVenue.getVocab('navOrders'); return v || ($('.sidebar [data-nav="transactions"] span') || {}).textContent || w(food() ? 't' : 'ts'); },
     mount,
     /* the sheet has risen: the page draws itself, all at once, in the order it is read */
-    enter(arg) { visit++; on = true; sig = ''; model = view = M = null; resize.observe(sc); ribbon.start(); fresh = true; opened.clear(); cur = null; F = { kind: 'all', pay: '', q: '' }; el.find.value = ''; sel = null; shown = null; sc.scrollTop = 0; load(); if (arg) this.ask(arg);
-      if (!view) return; if (!g() || calm.matches) return; g().fromTo([$('.op-top', host), ...$('.op-bar', host).children, ...el.figs.children, $('.op-rb', host)], { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: .8, stagger: .05, ease: 'expo.out', clearProps: 'transform,opacity' }); g().fromTo([...el.list.children].slice(0, 14).flatMap((n) => [...n.children]).concat($('.op-slot', host)), { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .8, stagger: .022, delay: .16, ease: 'expo.out', clearProps: 'transform,opacity' }); if (wide() && shown) g().fromTo(el.paper, { yPercent: -103 }, { yPercent: 0, duration: 1.1, delay: .34, ease: 'expo.out', clearProps: 'transform' }); },
+    enter(arg) { visit++; on = true; sig = ''; model = view = M = null; resize.observe(sc); ribbon.start(); fresh = true; opened.clear(); cur = null; F = { kind: 'all', pay: '', q: '' }; el.find.value = ''; sel = null; shown = null; sc.scrollTop = 0; coming = true; try { load(); } finally { coming = false; } if (arg) this.ask(arg);
+      if (!view) return; if (!g() || calm.matches) return; g().fromTo([$('.op-top', host), ...$('.op-bar', host).children, ...el.figs.children, $('.op-rb', host)], { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: .8, stagger: .05, ease: 'expo.out', clearProps: 'transform,opacity' }); g().fromTo([...el.list.children].slice(0, 14).flatMap((n) => [...n.children]), { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: .8, stagger: .022, delay: .16, ease: 'expo.out', clearProps: 'transform,opacity' }); if (wide() && shown) { g().fromTo($('.op-slot', host), { scaleX: .2, opacity: 0 }, { scaleX: 1, opacity: 1, duration: .6, delay: .1, ease: 'expo.out', clearProps: 'transform,opacity' }); print(.42); } },
     /* Home sends the receipt key. Only older callers need a time and amount. */
     ask(x) {
       cancelChoice(); if (!on || !M) return; const id = x.id != null && x.id !== '' ? String(x.id) : '';

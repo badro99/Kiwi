@@ -416,8 +416,8 @@
     "sha": "9a026843c2f56b01"
   },
   "assets/caisse-pwa.js": {
-    "v": "680",
-    "sha": "77f322d70d53dc37"
+    "v": "681",
+    "sha": "c7a833051f08202e"
   },
   "assets/caisse-refresh.js": {
     "v": "18",
@@ -788,8 +788,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "648",
-    "sha": "2696d4ef7800f91e"
+    "v": "649",
+    "sha": "b2ea00bdbde678df"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -1004,8 +1004,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "685",
-    "sha": "89dc81b23fb33967"
+    "v": "686",
+    "sha": "3c45fb0719b1d21e"
   },
   "assets/employee-planning.js": {
     "v": "39",
@@ -3648,8 +3648,8 @@
     "sha": "b9b3670bbb31386a"
   },
   "assets/sky/orders.js": {
-    "v": "9",
-    "sha": "bca101ab9b1270ee"
+    "v": "10",
+    "sha": "58bf8a4ad77f69ed"
   },
   "assets/sky/page-book.js": {
     "v": "2",
