@@ -45,13 +45,8 @@ window.KiwiSkyAIShop = (function () {
       for (const l of (r.fixed && r.fixed.lines) || []) put(CHARGE_CAT[l.cat] || 'other', cents(l.amount)); const team = r.staff ? cents(r.staff.total) : 0; put('staff', team); const L = [...by].map(([cat, c]) => ({ cat, cents: c })).sort((x, y) => y.cents - x.cents);
       return { list: L, total: L.reduce((n, x) => n + x.cents, 0), goods: paid(a, b).filter((x) => GOODS_CATS.includes(x.category)).reduce((n, x) => n + x.amountCents, 0), fixed: r.fixed ? cents(r.fixed.total) : 0, staff: team, extras: { total: 0 } };
     };
-    /* the invoices still to be paid: the sample register of the Invoicing page, read by its own module and never written */
-    const unpaid = async () => {
-      const [{ createTransport }, { owing }] = await Promise.all([import(new URL('assets/invoicing/transport.js', document.baseURI).href), core('owing')]), get = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, shift = (n, from) => move(from || today, n);
-      const computeTotals = (L) => { const by = new Map(); let ht = 0; for (const l of L) { const v = Math.round(num(l.qty) * num(l.unitHT) * (1 - num(l.discountPct) / 100)); ht += v; by.set(l.vatRate, (by.get(l.vatRate) || 0) + v); } const vat = [...by].reduce((n, [rate, v]) => n + Math.round(v * rate / 100), 0); return { htCents: ht, vatCents: vat, ttcCents: ht + vat }; };
-      const T = createTransport({ TYPES: ['invoice', 'quote', 'credit_note'], computeTotals, getSeller: () => ({ name: V.name || '' }), iceProblem: () => '', lsGet: get, lsSet: () => true, merchantSlug: () => '', ownData: () => false, shift, today: () => today, venueId: () => String(window.KiwiVenue.getVenue() || 'demo') });
-      const r = await T.api('GET', { type: 'invoice' }); return owing((r.docs || []).filter((d) => d.status === 'issued' && d.balanceCents > 0).map((d) => ({ source: 'invoice', key: 'facture:' + d.id, name: d.customer.name || '', phone: d.customer.phone || '', owedCents: d.balanceCents, pieces: [{ cents: d.balanceCents, day: d.issueDate }] })));
-    };
+    /* the invoices still to be paid: the sample register of the Invoicing page (late.js) */
+    const unpaid = async () => { const [{ owing }, L] = await Promise.all([core('owing'), lent('register')]); return owing((L || []).filter((d) => d.status === 'issued' && d.balanceCents > 0).map((d) => ({ source: 'invoice', key: 'facture:' + d.id, name: d.customer.name || '', phone: d.customer.phone || '', owedCents: d.balanceCents, pieces: [{ cents: d.balanceCents, day: d.issueDate }] }))); };
     const none = async () => [], holiday = (d) => { try { return window.KiwiMoroccoCalendar.isHoliday(d); } catch (_) { return false; } };
 
     const shop = {

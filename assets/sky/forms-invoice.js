@@ -80,7 +80,7 @@
 
   F.add('.inv-overlay[data-sk-view=detail]', {
     w: 1080, cls: 'iv', sky: true, drop: shut, base: '.none', main: '.inv-detail-actions .primary', face: () => mi('receipt_long'), wait: (o) => !one('.inv-detail-grid', box(o)),
-    title: (d) => (people(of(d))[1] || [''])[0] || nameOf(of(d)), sub: (d) => { const o = of(d), t = kind(o); return [one('.is-draft', box(o)) ? `${word(t)} (${low(w('draft'))})` : nameOf(o), ...meta(o).map(([a, b]) => low(`${a} ${b}`))].join(D().CM); }, side: (d) => printed(of(d)),
+    title: (d) => (people(of(d))[1] || [''])[0] || nameOf(of(d)), sub: (d) => { const o = of(d), t = kind(o); return [one('.is-draft', box(o)) ? `${word(t)} (${low(w('draft'))})` : nameOf(o), ...meta(o).map(([a, b]) => low(`${a} ${/\d/.test(b) ? /* a date is never cut in two */ b.replace(/ /g, '\u00a0') : b}`))].join(D().CM); }, side: (d) => printed(of(d)),
     on: [['[data-inv-detail]', (e, a) => {
       const o = of(e), id = one('.inv-preview', e).dataset.docId, ID = (k) => `iv${k}${id}`, t = kind(o), ds = state(o), S = sums(o), /* what this window is about */ _no = seen = t === 'invoice' ? nameOf(o).split(' ').pop() : seen, i = S.findIndex((x) => x.total), total = S[i] ? S[i].v : '', paid = S[i + 1], left = S[i + 2], out = [], sp = big;
       /* the one figure that matters, then what is known about it */

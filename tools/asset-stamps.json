@@ -3532,8 +3532,8 @@
     "sha": "f55528119752c288"
   },
   "assets/sky/ai-shop.js": {
-    "v": "7",
-    "sha": "c743ff185dfcdbbe"
+    "v": "8",
+    "sha": "12decbd5ffb47191"
   },
   "assets/sky/ai.css": {
     "v": "5",
@@ -3576,8 +3576,8 @@
     "sha": "e6cac53c9b5c19f9"
   },
   "assets/sky/due.js": {
-    "v": "9",
-    "sha": "1154ba0fd45ba0a1"
+    "v": "10",
+    "sha": "d27010f2bebca491"
   },
   "assets/sky/engine.js": {
     "v": "7",
@@ -3620,8 +3620,8 @@
     "sha": "b22970cf5cecea62"
   },
   "assets/sky/form.js": {
-    "v": "39",
-    "sha": "7ea2b539fb42b6c2"
+    "v": "40",
+    "sha": "e806756438935722"
   },
   "assets/sky/forms-all.js": {
     "v": "6",
@@ -3632,8 +3632,8 @@
     "sha": "662affb91cc00fde"
   },
   "assets/sky/forms-invoice.js": {
-    "v": "3",
-    "sha": "9233820e890e79dc"
+    "v": "4",
+    "sha": "6d21ad7357a88562"
   },
   "assets/sky/forms-link.js": {
     "v": "6",
@@ -3731,6 +3731,10 @@
     "v": "4",
     "sha": "3147c1aacc398f00"
   },
+  "assets/sky/late.js": {
+    "v": "1",
+    "sha": "15c24b25f3dddd5a"
+  },
   "assets/sky/live-draw.js": {
     "v": "59",
     "sha": "cc031647d2d420ac"
@@ -3804,8 +3808,8 @@
     "sha": "0545b2e91f55689b"
   },
   "assets/sky/page-invoices.js": {
-    "v": "2",
-    "sha": "b36b6a5447ceaa00"
+    "v": "3",
+    "sha": "301e1b518bc2cd8e"
   },
   "assets/sky/page-margin.js": {
     "v": "8",
@@ -3948,8 +3952,8 @@
     "sha": "9938f751f13a7fd8"
   },
   "assets/sky/sheet.js": {
-    "v": "38",
-    "sha": "ef50616c0576df5a"
+    "v": "39",
+    "sha": "77cfe5e0c222369e"
   },
   "assets/sky/shops.js": {
     "v": "2",

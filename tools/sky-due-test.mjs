@@ -13,7 +13,7 @@ function open(lang = 'fr', shop = {}) {
   class Clock extends Date { constructor(...a) { if (a.length) super(...a); else super(now); } static now() { return now; } }
   const window = { KiwiSkyHome: { first: (t) => t, num: (v, d) => v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }), unit: () => 'MAD' }, KiwiVenue: { getVenue: () => 'shop', isCustom: () => false }, KiwiEnv: { isReal: () => false },
     KiwiDayReport: { today: () => today }, KiwiReservations: { get: () => ({ bookings: shop.bookings || [] }) }, KiwiStore: { get: () => ({ list: shop.expenses || [] }) } };
-  vm.runInNewContext(readFileSync(new URL('../assets/sky/due.js', import.meta.url), 'utf8'), { window, document, Date: Clock, Intl, Map, CustomEvent, Event, MutationObserver: class { observe() {} }, setInterval() {}, addEventListener() {}, dispatchEvent: (e) => { if (e.type === 'kiwi:sample' && shop.cheques) e.detail.take(shop.cheques); if (e.type === 'kiwi:kitchen' && shop.kitchen) e.detail.take(shop.kitchen); } }, { filename: 'due.js' });
+  vm.runInNewContext(readFileSync(new URL('../assets/sky/due.js', import.meta.url), 'utf8'), { window, document, Date: Clock, Intl, Map, CustomEvent, Event, MutationObserver: class { observe() {} }, setInterval() {}, addEventListener() {}, dispatchEvent: (e) => { if (e.type === 'kiwi:late') e.detail.take(shop.owe || null); if (e.type === 'kiwi:sample' && shop.cheques) e.detail.take(shop.cheques); if (e.type === 'kiwi:kitchen' && shop.kitchen) e.detail.take(shop.kitchen); } }, { filename: 'due.js' });
   return window.KiwiSkyDue;
 }
 const D = open(), weigh = (F) => D.weigh({ now, today, ...F }).map((x) => x.k), at = (h) => now + h * H, table = (o) => ({ status: 'confirmed', startAt: at(1), endAt: at(3), size: 4, who: 'Leïla', ...o });
@@ -56,4 +56,12 @@ test('several payments to come: the last day is said as each language says it', 
   assert.deepEqual(['2026-12-30', '2026-12-31', '2027-01-02'].map((d) => pay('en', d)), ['2 payments will be presented today', '2 payments will be presented by tomorrow', '2 payments will be presented by 2 January']);
   assert.deepEqual(['2026-12-30', '2026-12-31', '2027-01-02'].map((d) => pay('fr', d)), ['2 paiements seront présentés aujourd’hui', '2 paiements seront présentés d’ici demain', '2 paiements seront présentés d’ici le 2 janvier']);
   assert.match(pay('ar', '2026-12-30'), /ستُقدَّم اليوم: 2$/); assert.match(pay('ar', '2026-12-31'), /حتى الغد: 2$/); assert.match(pay('ar', '2027-01-02'), /حتى يوم 2 يناير: 2$/);
+});
+test('an invoice the customer should have paid: after the bank and the people, before what can wait, and it opens itself', () => {
+  const owe = { n: 1, cents: 835200, name: 'Atelier Nomade', due: '2026-12-13' }, c = { kind: 'cheque', amountCents: 340000, partyName: 'Volailles Atlas', direction: 'issued', status: 'issued', dueDate: '2026-12-31' };
+  assert.equal(weigh({ owe, cheques: [c], off: ['Tajine'] }).join(), 'keep,owe,off'); assert.equal(weigh({ owe: null }).length, 0);
+  const said = (lang, o) => { const x = open(lang, { owe: { ...owe, ...o } }).read().L[0]; return [x.t, x.s, x.a, x.to, x.ask].join(' | ').replace(/[\u00a0\u202f]/g, ' '); };
+  assert.equal(said('fr'), '8 352 MAD impayés | Facture d’Atelier Nomade, échue depuis le 13 décembre | Voir la facture | invoicing | late');
+  assert.equal(said('fr', { n: 3, name: 'Riad' }), '8 352 MAD impayés | 3 factures échues, la plus ancienne depuis le 13 décembre | Voir les factures | invoicing | owe');
+  assert.equal(said('en'), '8 352 MAD unpaid | Invoice to Atelier Nomade, due since 13 December | See the invoice | invoicing | late'); assert.match(said('fr', { name: '' }), /Une facture échue depuis le 13 décembre/); assert.match(said('ar'), /فاتورة Atelier Nomade، حل أجلها منذ/);
 });

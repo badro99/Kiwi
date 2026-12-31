@@ -6,13 +6,16 @@ export async function registerSummary(ctx, today) {
     COALESCE((SELECT SUM(c.ttc_cents) FROM invoice_docs c WHERE c.merchant=d.merchant AND c.original_id=d.id AND c.type='credit_note' AND c.number IS NOT NULL),0) credited
     FROM invoice_docs d WHERE d.merchant=?`).bind(ctx.merchant).all();
   const s = {outstanding:0, late:0, paidMonth:0, waiting:0, lateCount:0, total:rows.results.length};
+  let oldest = '';
   for (const r of rows.results) {
     const status = displayStatus(r, r.paid, r.credited, today);
     if (r.type !== 'invoice' || !['issued','partial','overdue'].includes(status)) continue;
     const balance = balanceOf(r, r.paid, r.credited);
     s.outstanding += balance; s.waiting++;
-    if (status === 'overdue') { s.late += balance; s.lateCount++; }
+    if (status === 'overdue') { s.late += balance; s.lateCount++; if (!s.oldest || r.due_date < s.oldest.due) { s.oldest = {due: r.due_date}; oldest = r.id; } }
   }
+  /* celle qui attend depuis le plus longtemps, avec le nom de son client : l'accueil la nomme */
+  if (s.oldest) { const c = await ctx.db.prepare('SELECT customer FROM invoice_docs WHERE merchant=? AND id=?').bind(ctx.merchant, oldest).first(); try { s.oldest.name = String(JSON.parse(c.customer).name || ''); } catch (_) { s.oldest.name = ''; } }
   const paid = await ctx.db.prepare("SELECT COALESCE(SUM(amount_cents),0) amount FROM invoice_payments WHERE merchant=? AND substr(date,1,7)=?").bind(ctx.merchant, today.slice(0,7)).first();
   s.paidMonth = Number(paid.amount);
   const sales = await ctx.db.prepare('SELECT COUNT(*) n FROM sale_invoices WHERE merchant=?').bind(ctx.merchant).first();
