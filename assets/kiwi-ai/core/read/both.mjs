@@ -48,7 +48,7 @@ export function complete(R, today) {
     if (focus === 'weekday' || focus === 'two_days') { a.by = 'weekday'; if (!a.period || ONEDAY.test(a.period)) a.period = 'last_3_months'; }
     if (focus === 'open_day') { a.by = 'weekday'; a.period = 'last_90_days'; }
     if (focus === 'season') { a.by = 'month'; if (!LONG.test(a.period || '')) a.period = 'last_12_months'; }
-    if (focus === 'cash' || focus === 'card') or({ by: 'method' });
+    if (/^(?:cash|card|transfer|cheque)$/.test(focus || '')) or({ by: 'method' });
     if (focus === 'ramadan') { a.period = 'ramadan'; a.compare = 'before_ramadan'; }
     if (focus === 'units' && !named) { or({ by: 'item', order: 'quantity' }); focus = null; }
     if (focus === 'compare' || a.compare) { or({ period: 'this_month', compare: 'previous' }); if (!a.by) focus = 'compare'; }

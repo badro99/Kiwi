@@ -1724,8 +1724,8 @@
     "sha": "9eb78d1b03733361"
   },
   "assets/kiwi-ai/host.js": {
-    "v": "75",
-    "sha": "ad5d9e16f119e224"
+    "v": "76",
+    "sha": "3025c5b222b1a273"
   },
   "assets/kiwi-chime.js": {
     "v": "7",
@@ -2324,8 +2324,8 @@
     "sha": "bb2174b2462718d0"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "1018",
-    "sha": "36b9a86d9a5d8b8d"
+    "v": "1019",
+    "sha": "7cb96ad7c7e74bba"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3532,8 +3532,8 @@
     "sha": "f55528119752c288"
   },
   "assets/sky/ai-shop.js": {
-    "v": "9",
-    "sha": "9ea62f08e76ba736"
+    "v": "10",
+    "sha": "de688d2b05475576"
   },
   "assets/sky/ai.css": {
     "v": "5",
@@ -3940,8 +3940,8 @@
     "sha": "53a0e111827eccfa"
   },
   "assets/sky/sample-week.js": {
-    "v": "29",
-    "sha": "3914791a630a624c"
+    "v": "30",
+    "sha": "0fd3fcc01e762a07"
   },
   "assets/sky/sample.js": {
     "v": "14",
@@ -3952,8 +3952,8 @@
     "sha": "9938f751f13a7fd8"
   },
   "assets/sky/sheet.js": {
-    "v": "39",
-    "sha": "77cfe5e0c222369e"
+    "v": "40",
+    "sha": "135cd24c135cc905"
   },
   "assets/sky/shops.js": {
     "v": "2",

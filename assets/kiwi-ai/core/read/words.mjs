@@ -31,7 +31,7 @@ const V = {
   day: ['jours?|jr|days?|weekdays?|nhar|nharat|iyam|ayam|youm|date', 'نهار|النهار|يوم|اليوم|ايام|الايام|نهارات'],
   hour: ['heures? sup\\w*|heures?|hours?|time of day|times?|time|moments?|sa3a|sa3at|rush|affluence|h|swa3e3|swaye3|swaya3', 'ساعه|الساعه|ساعات|الساعات|وقت|الوقت|توقيت|السوايع|سوايع'],
   month: ['mois|months?|chh?er|chhar|chhour', 'شهر|الشهر|شهور|اشهر'],
-  method: ['(?:payment |pay )?methods?|cash|cashed|cashing|kash|kach|especes?|liquide|cartes?(?: bancaires?)?|cards?|paiements?|payments?|paid by|virements?|transfers?|tpe|naqd|naqdan|carta|carte bleue|cheques?|modes? de (?:paiement|reglement)|kaydir', 'كاش|الكاش|نقد\\S*|النقد|الكارط|الكارت|كارط|بطاقه|البطاقه|بالبطاقه|الاداء|الدفع|طرق الدفع|المدفوعات|شيك\\S*|تحويل'],
+  method: ['(?:payment |pay )?methods?|cash|cashed|cashing|kash|kach|especes?|liquide|cartes?(?: bancaires?)?|cards?|paiements?|payments?|paid by|virements?|transfers?|tpe|naqd|naqdan|carta|carte bleue|cheques?|modes? de (?:paiement|reglement)|kaydir', 'كاش|الكاش|نقد\\S*|النقد|الكارط|الكارت|كارط|بطاقه|البطاقه|بالبطاقه|الاداء|الدفع|طرق الدفع|المدفوعات|شيك\\S*|(?:ب|بال|ال)?تحويل|(?:ب|بال|ال)?(?:فيرمون|فيرمان)'],
   cash: ['cash|especes?|liquide|naqd|naqdan|flous kach|kach|kash', 'كاش|الكاش|نقد(?!ر)\\S*|النقد|نيشان'],
   card: ['cartes?(?: bancaires?| bleue)?|cards?|tpe|carta|cb', 'الكارط|الكارت|كارط|كارت|بطاقه|البطاقه|بالبطاقه'],
   drawer: ['caisse|lkissa|lkiss|till|drawer|register|tiroir|fond de caisse|cash box|lcaisse|lkissa|l?kaysa|sendo9|sndo9|s?sendou9', 'الكيسا|كيسا|كيسه|الكاسه|الصندوق|صندوق|درج|الدرج|لاكيس'],

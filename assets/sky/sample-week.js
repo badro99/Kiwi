@@ -168,6 +168,13 @@
     return d === R.today() ? o : { ...o, closedAt: S[S.length - 1].ts + 14 * 6e4, closedBy: late[k % late.length][0], terminalCardTotal: sum('card'), countedCash: 1000 + sum('cash') - out.reduce((n, m) => n + m.amount, 0) + GAP[k % GAP.length] };
   };
   addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'day' && here() && shop() === SHOP) e.detail.take(till(e.detail.day)); });
+  /* What to prepare tomorrow: what the tickets of the last eight same weekdays sold of each dish, the usual count and the span between a quiet one and a busy one. Same shape as the saved forecast of a real shop (functions/api/forecast.js): the home and Kiwi AI read the same list. */
+  let soon = null; const ahead = () => {
+    const d = plus(today(), 1), key = iso(d); if (soon && soon.day === key && soon.of === shop()) return soon; const by = new Map(), C = W.KiwiDemoClock, N = 8; if (!C) return null;
+    for (let k = 1; k <= N; k++) for (const s of C.getDaySales(iso(plus(d, -7 * k)))) for (const l of s.amount > 0 ? s.lines || [] : []) { const x = by.get(l.name) || by.set(l.name, Array(N).fill(0)).get(l.name); x[k - 1] += +l.qty || 1; }
+    const items = [...by].map(([name, L]) => { const S = [...L].sort((a, b) => a - b); return { name, qty: Math.round(L.reduce((a, b) => a + b, 0) / N), lo: S[1], hi: S[N - 2] }; }).filter((x) => x.qty > 0).sort((a, b) => b.qty - a.qty).slice(0, 10); return items.length < 3 ? null : (soon = { ready: true, of: shop(), day: key, to: key, items });
+  };
+  addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'forecast' && here()) e.detail.take(ahead()); });
   /* who sells, on the planning and on the tickets alike */
   const crew = () => { const T = W.KiwiTeam, C = W.KiwiDemoClock, on = new Set((C && C.rota ? C.rota(SHOP) : []).map((r) => r[0])), L = (T && T.roster ? T.roster() : []).filter((m) => on.has(m.name)); return L.length ? L.map((m) => ({ name: m.name, role: m.role, i: m.name.split(' ').map((q) => q[0]).join('').slice(0, 2) })) : null; };
   addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'crew' && here() && shop() === SHOP) e.detail.take(crew()); if (e.detail.page === 'need' && here() && shop() === SHOP) e.detail.take(need()); if (e.detail.page === 'team') e.detail.take(team); if (e.detail.page === 'staff' && here()) e.detail.take(staff()); if (e.detail.page === 'cheques' && here() && shop() === SHOP) e.detail.take(cheques()); if (e.detail.page === 'purse' && here() && shop() === SHOP) e.detail.take(books()); if (e.detail.page === 'owed' && here() && shop() === SHOP) e.detail.take(owed()); if (e.detail.page === 'debts' && here() && shop() === SHOP) e.detail.take(debts()); if (e.detail.page === 'stock' && here() && shop() === SHOP) { pantry(); e.detail.take(LENT); } });

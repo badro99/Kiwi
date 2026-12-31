@@ -50,6 +50,12 @@ export const HOW = {
     'مخطط القاعة يعرض طاولاتك مباشرة: فارغة، مشغولة، محجوزة، أو تنتظر الحساب.',
     'مخطط القاعة كيبين الطبالي ديالك ديركت: خاويين، عامرين، محجوزين، ولا كيتسناو الحساب.',
     'Le plan de salle kaybeyyen les tables dyalek direct: khawyin, 3amrin, m7jouzin, wla kaytsnaw l addition.'],
+  bookings: ['nav-reservations',
+    'Ouvrez Réservations, puis « Nouvelle réservation » : le client, l’heure, le nombre de personnes. « Lien de réservation » laisse vos clients réserver eux-mêmes.',
+    'Open Bookings, then “New booking”: the customer, the time, the number of people. “Booking link” lets your customers book by themselves.',
+    'افتح الحجوزات، ثم «حجز جديد»: الزبون، الساعة، عدد الأشخاص. «رابط الحجز» يسمح لزبنائك بالحجز بأنفسهم.',
+    'حل الحجوزات، ومن بعد «حجز جديد»: الكليان، الساعة، وشحال دالناس. «رابط الحجز» كيخلي الكليان يحجزو بوحدهم.',
+    '7ell Réservations, w men be3d « Nouvelle réservation » : lklian, sa3a, ch7al dyal nas. « Lien de réservation » kaykhelli lklian y7ejzo b w7edhom.'],
   expiry: ['nav-stock',
     'Dans Stock, « Dates limites proches » montre ce qui va périmer. Pour qu’un produit y apparaisse, remplissez sa date limite quand vous recevez la livraison.',
     'In Stock, “Use-by dates coming up” shows what is about to expire. For a product to appear there, fill in its expiry date when you receive the delivery.',
@@ -229,8 +235,12 @@ export const HOW = {
 /* {café|boutique} */
 const pick = (t, retail) => t.replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, a, b) => (retail ? b : a));
 export const isRetail = async (shop) => !(await shop.menu()) && !!(await shop.catalog());
+/* Une page que ce Kiwi n'a pas (réglée par nous, functions/api/config.js) : son bouton ne ferait rien. On le dit, sans bouton. */
+const KEY = { loyalty: ['loyalty'], 'clients-directory': ['crm'], 'nav-tables': ['tables', 'salle'] }, NOTON = [
+  'Cette page n’est pas activée dans votre Kiwi. Écrivez-nous et nous l’ajoutons.', 'This page is not switched on in your Kiwi. Write to us and we will add it.', 'هذه الصفحة غير مفعلة في Kiwi عندك. راسلنا ونضيفها لك.', 'هاد الصفحة ما مفعلاش فـ Kiwi ديالك. كتب لينا ونزيدوها.', 'Had page ma m activach f Kiwi dyalek. Kteb lina w nzidoha.'];
 export async function howTo(shop, a = {}, lang = 'fr') {
   const h = HOW[a.topic]; if (!h) throw new Ask('howto-unknown', { topics: Object.keys(HOW) });
-  const retail = await isRetail(shop), steps = pick(h[1 + Math.max(0, LANG.indexOf(lang))], retail), page = pick(h[0], retail);
+  const retail = await isRetail(shop), steps = pick(h[1 + Math.max(0, LANG.indexOf(lang))], retail), page = pick(h[0], retail), F = shop.flags || {};
+  if (page && (KEY[page] || (page.startsWith('nav-') ? [page.slice(4)] : [])).some((k) => F[k] === false)) return { facts: { not_switched_on: true, steps: NOTON[Math.max(0, LANG.indexOf(lang))] }, card: null };
   return { facts: { ...(page ? { page: page.replace(/^nav-/, ''), button: 'the card has a button that opens the page' } : {}), steps }, card: page ? { type: 'open', page, topic: a.topic, text: steps } : null };
 }

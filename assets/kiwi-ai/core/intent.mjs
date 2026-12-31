@@ -47,6 +47,7 @@ import { inThose } from './read/weekdays.mjs';
 import { specificRequest } from './read/coverage.mjs';
 import { unmet, HEARD, HUES, SWAPIT, WHICHHUE, ONTICKET } from './read/unmet.mjs';
 import { evident, lapsed, onDuty, stillAsk } from './read/still.mjs';
+import { booked } from './read/booked.mjs';
 import { rhythmOf } from './read/rhythm.mjs';
 import { atSupplier, costSaid, pricingOf, seeksPrice } from './read/pricing.mjs';
 import { enoughAsk, owingAsk, owingDo, owingNext, OWING } from './read/owing.mjs';
@@ -215,7 +216,7 @@ function topic(c, past = false) {
   const kept = memoryOf(c, go, last, reply) || elsewhere(c, go); if (kept) return kept;
   /* « c'était quel article ? » après un remboursement : celui de la réponse, pas la meilleure vente. */
   if (c.prev && say(WHICHONE)) return null;
-  const due = onDuty(c, go) || stillAsk(c, go) || lapsed(c, go) || owesUs(c, go, strangers(c).length > 0) || ranked(c, go); if (due) return due;
+  const due = booked(c, go) || onDuty(c, go) || stillAsk(c, go) || lapsed(c, go) || owesUs(c, go, strangers(c).length > 0) || ranked(c, go); if (due) return due;
   if (has('codes') && it && !c.person() && !has('team')) return go('how_to', { free: 1, topic: 'barcode' }, null, 0.86);
   if (has('codes') && !say(M('code ?barres?|barcodes?|code promo|code postal|code article|code couleur', 'باركود|الباركود')) && !(has('how') && has('add', 'set'))) return reply('codes');
   if (has('illicit') && !coloured(c) && !(say(HIDING) && !has('vat', 'tax', 'cnss', 'declare', 'sale') && !say(M('au noir|f ?noir', 'النوار|نوار')))) return reply(has('cnss', 'team', 'hire', 'salary') || has('paid') && c.person() ? 'offbooks' : 'fraud');
@@ -327,6 +328,8 @@ function topic(c, past = false) {
   if (has('runway') && !has('hire', 'fire')) return go('profit', { period: 'last_month' }, 'runway', 0.78);
   if (has('worthshop') && !it && !((dh[0] ?? any[0]) < 1000)) return go('profit', { period: 'last_month' }, 'worth', 0.78);
   if (has('expand') && !has('hire', 'fire')) return go('profit', { free: 1, period: 'last_month' }, 'expand', 0.8);
+  /* « how much by bank transfer yesterday? » : la banque n'y est que le chemin de l'argent. */
+  if (has('loan') && has('howmuch', 'sale', 'did') && say(BYBANK) && !has('expense', 'bill', 'supplier', 'paid', 'debt', 'salary')) return go('sales', { period: P || 'this_month', by: 'method' }, 'transfer', 0.88);
   if (has('loan') && !(has('debt') && has('client')) && !say(COUNTEDIN) && !has('salary', 'cancel', 'hire', 'fire')) return go('profit', { period: 'last_month' }, 'loan', 0.78);
   { const x = losing(c, go, { it, cat: c.cat(), ahead: ahead(P, W.today) }); if (x) return x; }
   if (has('breakeven') || say(NOLOSS) && !has('client', 'team', 'stock', 'why') && !it) return go('profit', { free: 1, period: 'last_month' }, 'break_even');
@@ -717,8 +720,8 @@ function salesTopic(c, go, it, items, one, month, MONTH, pn, pa) {
   if (has('tip') && !has('advice')) return go('sales', { period: month, ...last2 }, 'tips');
   if (has('cash') && has('drawer') && !has('compare') && !say(M('carte|card', 'كارط|بطاقه'))) return go('shop_info', { what: 'drawer' }, null, 0.85);
   if (has('drawer') && has('howmuch', 'which') && !has('sale', 'ticket')) return go('shop_info', { what: 'drawer' }, null, 0.8);
-  if (has('method') && !(say(CATALOG) && has('best', 'worst') && !say(PAYCARD))) return by('method', month, last2, has('card') && !has('cash') ? 'card' : has('cash') && !has('card') ? 'cash' : null);
-  const ch = channelsOf(c); if (ch.length && !has('stock')) { return ch.length === 1 ? go('sales', { period: month, channel: ch[0], by: say(SHAREQ) && !it && !cat ? 'channel' : undefined, item: it ? (items.length > 1 && !it.full ? common(it) : one) : undefined, category: !it && cat ? cat.names[0] : undefined, ...last2 }) : by('channel', month, last2); }
+  if (has('method') && !(say(CATALOG) && has('best', 'worst') && !say(PAYCARD))) return by('method', month, last2, has('card') && !has('cash') ? 'card' : has('cash') && !has('card') ? 'cash' : has('card') || has('cash') ? null : say(M('virements?|(?:bank |wire )?transfers?', '(?:ال|ب|بال)?(?:تحويل\\S*|فيرمون|فيرمان)')) ? 'transfer' : say(M('cheques?|checks?', '(?:ال|ب|بال)?شيك\\S*')) ? 'cheque' : null);
+  const ch = channelsOf(c); if (!ch.length && !it && !cat && !has('stock', 'how', 'add', 'set') && say(ANYCHANNEL)) return { ...by('channel', month, last2), heard: c.s0.split(' ').filter((w) => /^(?:canal|canaux|channels?|rapport\w*|brings?|قن\S*)$/.test(w)) }; if (ch.length && !has('stock')) { return ch.length === 1 ? go('sales', { period: month, channel: ch[0], by: say(SHAREQ) && !it && !cat ? 'channel' : undefined, item: it ? (items.length > 1 && !it.full ? common(it) : one) : undefined, category: !it && cat ? cat.names[0] : undefined, ...last2 }) : by('channel', month, last2); }
   if (it && !(cat && cat.score > it.score)) return go('sales', { period: P || (flags.perMonth ? 'last_month' : MONTH), item: items.length > 1 && !it.full ? common(it) : one, ...last2 }, null, has('sale', 'units', 'howmuch', 'ticket') || P ? 0.9 : 0.6);
   if (say(BIGT) && !has('supplier', 'expense', 'purchase')) return by('ticket', month, last2);
   const hourQ = has('hour') && (has('best', 'worst', 'which', 'when') || say(M('quelle heure|what time|a quelle|per hour|par heure|by hour', 'اي ساعه|شمن ساعه'))), dayQ = has('day') && (has('best', 'worst') || say(M('par jour|quels? jours?|which days?|what days?|chmen nhar|ach?men nhar|achmen iyam', 'شمن نهار|اشمن نهار|اي يوم|اي ايام')) || flags.perDay);
@@ -836,6 +839,9 @@ function asked(c) {
 }
 const KNOWN = Object.values(WORDS).concat(OWING, DUTY, NOWW, HEADS, WEEKQ, PAGEW, REPORTW, BILAN, HANDOVER, KIWIP, PLANQ, EARN, MONEYGO, JOBW, HELLO, THANKS, IF, PLACE, EMPTY, GRAVE, AGAIN, LAWQ, PLANW, TOOLQ, FORME, RULES, PEAK, CALM, DOIT, MAYI, HOWDAY, NOLOSS, PRICEY, LOYAL, CAMEBACK, SHAREQ, WINBACK, POPULAR, REGULAR, ANYONE, EXPORTS, AIMS);
 const unknownWord = (w) => w.length > 2 && !/^\d/.test(w) && !FILLER.has(w) && !KNOWN.some((r) => { const m = r.exec(w); return m && m[0].trim().length >= w.length; });
+/* « quel canal rapporte le plus ? » : sur place, à emporter, livraison, côte à côte. */
+const ANYCHANNEL = M('(?:quels?|which|what|meilleure?s?|best|top|par|by|mes|my|les|the|chaque|each|achmn|ina|chaque) (?:\\S+ )?(?:canal|canaux|channels?)', '(?:اي|اشمن|افضل|احسن|حسب) (?:ال)?(?:قناه|قنوات)');
+const BYBANK = M('(?:by|in|via|through|with) (?:a )?(?:bank|wire) transfers?|(?:par|en|b) virements? bancaires?', 'ب(?:ال)?تحويل(?: ال)?بنكي');
 const BYCARD = M('(?:par|b|bla|en|with|by|via|avec|f) (?:la |l )?(?:carte|card|carta|tpe)(?: cb| bancaire| bleue)?(?= ?$| (?:ch7al|chhal|combien|how much|lyoum|lyouma|aujourd|today|et |w |ce |cette |had ))', 'ب(?:ال)?(?:كارط|كارت|بطاقه)');
 const WHICHONE = M('^(?:et )?c (?:est|etait) (?:quel|quelle|lequel|laquelle)(?: (?:article|produit|plat|client|facture|piece|jour))?$|^which (?:one|item) (?:was|is) (?:it|that)$|^kan(?:t|et)? (?:ina|achmen|chmen|anhi)(?: \\w+)?$', '^(?:شمن|اشمن|اما|اي) (?:واحد|منتوج|سلعه)(?: كان| كانت)?$');
 /* Les mots que rien n'explique : ni une date, ni un nom du commerce, ni un sujet, ni un mot de liaison. */

@@ -15,6 +15,11 @@ const KIND = {
     const t = HOUR[x.lang] || HOUR.fr;
     return box(x.w('tablesT'), { x }, h('div', { class: 'big' }, x.u.n(c.hero), h('span', { class: 'unit' }, x.w('tablesU', { n: c.hero }))), few(c.tables.map((r) => row({ ic: h('span', { class: 'ini' }, /\d/.test(r.table) && r.table.length < 4 ? r.table : initials(r.table)), name: /^\d/.test(r.table) ? x.w('tableN', { n: r.table }) : r.table, sub: x.w('sinceH', { h: t(r.since) }), val: r.ordered ? x.u.m(r.ordered) : null })), x, 8));
   },
+  /* Les réservations : l'heure d'abord, puis qui, combien, à quelle table. */
+  bookings(c, x) {
+    const t = HOUR[x.lang] || HOUR.fr, G = (k) => x.w('peopleU', { k: x.u.n(k), n: k });
+    return box(x.w({ tonight: 'bookedTonight', today: 'bookedToday' }[c.when] || (c.day ? 'bookedOn' : c.when === 'past' ? 'bookedPast' : 'bookedT'), { d: c.day ? x.u.d(c.day) : '' }), { x }, h('div', { class: 'big' }, x.u.n(c.hero), h('span', { class: 'unit' }, x.w('bookedU', { n: c.hero }))), few(c.booked.map((r) => row({ ic: r.client ? face(r.client) : null, name: r.client || G(r.guests), sub: [r.day ? x.u.d(r.day) : '', r.client ? G(r.guests) : '', r.table, r.wait ? x.w('bookedWait') : ''].filter(Boolean).join(x.lang === 'ar' ? '، ' : ', '), val: t(r.at) })), x, 8));
+  },
   menu: (c, x) => box(x.w(c.retail ? 'catalogueT' : 'menuTitle'), { x }, h('div', { class: 'big' }, x.u.n(c.hero), h('span', { class: 'unit' }, x.w('itemsU', { n: c.hero }))), h('div', { class: 'fold' }, c.cats.map((g, i) => h('details', { open: i === 0 || c.cats.length === 1 }, h('summary', null, h('b', null, g.name || x.w('allItems')), h('span', null, x.u.n(g.items.length))), h('div', { class: 'rows' }, g.items.map((r) => row({ name: r.name, sub: r.on ? null : x.w('offSale'), val: x.u.mx(r.price), cls: r.on ? null : 'dim' }))))))),
   hours(c, x) {
     const t = HOUR[x.lang] || HOUR.fr;

@@ -4,10 +4,11 @@ import { add, dow, span, DAYS, periodName } from './period.mjs';
 import { mad, oneOf, readPeriod, Ask, fold } from './sales.mjs';
 import { crew } from './crew.mjs';
 import { goods } from './items.mjs';
+import { bookings } from './bookings.mjs';
 
 const WD = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], HM = /^([01]\d|2[0-4]):[0-5]\d$/;
 export const PLANS = { basic: 'Kiwi Basic', plus: 'Kiwi Plus', pro: 'Kiwi Pro', ultra: 'Kiwi Ultra', ultimate: 'Kiwi Ultimate' };
-export const INFO = ['staff', 'on_shift', 'menu', 'hours', 'plan', 'drawer', 'tables'];
+export const INFO = ['staff', 'on_shift', 'menu', 'hours', 'plan', 'drawer', 'tables', 'bookings'];
 
 /* Les horaires d'un jour, comme la page publique les lit (functions/api/booking.js › periodsFor). */
 export function openOn(H, day) {
@@ -39,7 +40,7 @@ async function seated(shop, card) {
 export async function shopInfo(shop, a = {}, lang = 'fr') {
   const what = INFO.includes(a.what) ? a.what : 'staff', card = (x) => ({ type: 'shop', kind: what, ...x });
   if (what === 'plan') { const p = PLANS[String(shop.plan || '').toLowerCase()] || PLANS.basic; return { facts: { plan: p }, card: null }; }
-  if (what === 'tables') return seated(shop, card);
+  if (what === 'tables') return seated(shop, card); if (what === 'bookings') return bookings(shop, a, card, lang);
   if (what === 'staff' || what === 'on_shift') {
     const T = await shop.team(), M = T.members.filter((m) => live(m, shop.today)); if (!M.length) throw new Ask('no-team-yet');
     if (what === 'staff') { const rows = M.map((m) => ({ name: m.name, job: m.job })); return { facts: { people: M.length, team: rows }, card: card({ hero: M.length, rows: rows.map((r) => ({ name: r.name, sub: r.job })) }) }; }
