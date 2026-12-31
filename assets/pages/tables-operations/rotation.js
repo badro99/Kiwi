@@ -11,7 +11,7 @@ function pdsRotationKey(period, now) {
     const y0 = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
     return `${d.getUTCFullYear()}-W${String(Math.ceil(((d - y0) / 86400000 + 1) / 7)).padStart(2, '0')}`;
   }
-  const h = new Date(now).getHours();
+  const h = +pdsClock(now).slice(0, 2); /* l'heure du commerce : sinon, vu d'un autre pays, deux appareils se rendaient la rotation */
   return day + ((h >= 16 || h < 5) ? '-soir' : '-midi');
 }
 

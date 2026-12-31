@@ -13,9 +13,9 @@
   'use strict';
   const root = document.documentElement; if (!root.hasAttribute('data-sky')) return;
   const W = {
-    fr: { d0: 'Caisse du jour', d1: 'Caisse d’hier', dN: 'Caisse de {d}', ok: '{c}, rien ne manque', less: '{c}, il manque {a}', more: '{c}, {a} de trop', both: '{c}, il manque {a} et {b} de trop', nc: '{c}, tiroir non compté', ncN: '{c}, {n} tiroirs non comptés', open: '{c}, pas encore fermée', end: 'Fermée à {h}', endN: '{n} tiroirs, le dernier fermé à {h}', from: 'Ouverte à {h}', by: ' par {n}', left: ', {n} non compté', leftN: ', {n} non comptés' },
-    en: { d0: 'Today’s till', d1: 'Yesterday’s till', dN: '{d}’s till', ok: '{c}, nothing missing', less: '{c}, {a} short', more: '{c}, {a} over', both: '{c}, {a} short and {b} over', nc: '{c}, drawer not counted', ncN: '{c}, {n} drawers not counted', open: '{c}, not closed yet', end: 'Closed at {h}', endN: '{n} drawers, the last closed at {h}', from: 'Opened at {h}', by: ' by {n}', left: ', {n} not counted', leftN: ', {n} not counted' },
-    ar: { d0: 'صندوق اليوم', d1: 'صندوق الأمس', dN: 'صندوق {d}', ok: '{c}، لا ينقص شيء', less: '{c}، ينقص {a}', more: '{c}، زيادة {a}', both: '{c}، ينقص {a} وزيادة {b}', nc: '{c}، لم يُعدّ', ncN: '{c}، صناديق لم تُعدّ: {n}', open: '{c}، لم يُغلق بعد', end: 'أُغلق على {h}', endN: 'عدد الصناديق {n}، أُغلق آخرها على {h}', from: 'فُتح على {h}', by: ' من طرف {n}', left: '، لم يُعدّ منها {n}', leftN: '، لم يُعدّ منها {n}' }
+    fr: { d0: 'Caisse du jour', d1: 'Caisse d’hier', dN: 'Caisse de {d}', ok: '{c}, rien ne manque', less: '{c}, il manque {a}', more: '{c}, {a} de trop', both: '{c}, il manque {a} et {b} de trop', nc: '{c}, tiroir non compté', ncN: '{c}, {n} tiroirs non comptés', open: '{c}, pas encore fermée', end: 'Fermée à {h}', endN: '{n} tiroirs, le dernier fermé à {h}', from: 'Ouverte à {h}', by: ' par {n}', left: ', {n} non compté', leftN: ', {n} non comptés', hand: ', dont {a} à la passation' },
+    en: { d0: 'Today’s till', d1: 'Yesterday’s till', dN: '{d}’s till', ok: '{c}, nothing missing', less: '{c}, {a} short', more: '{c}, {a} over', both: '{c}, {a} short and {b} over', nc: '{c}, drawer not counted', ncN: '{c}, {n} drawers not counted', open: '{c}, not closed yet', end: 'Closed at {h}', endN: '{n} drawers, the last closed at {h}', from: 'Opened at {h}', by: ' by {n}', left: ', {n} not counted', leftN: ', {n} not counted', hand: ', {a} of it at the handover' },
+    ar: { d0: 'صندوق اليوم', d1: 'صندوق الأمس', dN: 'صندوق {d}', ok: '{c}، لا ينقص شيء', less: '{c}، ينقص {a}', more: '{c}، زيادة {a}', both: '{c}، ينقص {a} وزيادة {b}', nc: '{c}، لم يُعدّ', ncN: '{c}، صناديق لم تُعدّ: {n}', open: '{c}، لم يُغلق بعد', end: 'أُغلق على {h}', endN: 'عدد الصناديق {n}، أُغلق آخرها على {h}', from: 'فُتح على {h}', by: ' من طرف {n}', left: '، لم يُعدّ منها {n}', leftN: '، لم يُعدّ منها {n}', hand: '، منها {a} عند تسليم الصندوق' }
   }, lang = () => (W[root.lang] ? root.lang : 'fr'), w = (k, o = {}) => W[lang()][k].replace(/\{(\w+)\}/g, (_, x) => o[x]);
   const D = () => window.KiwiDayReport, H = () => window.KiwiSkyHome, cents = (v) => Math.round((+v || 0) * 100);
 
@@ -27,8 +27,8 @@
     for (let i = 0; i < 7; i++) {
       const day = R.shiftDay(now, -i), r = real ? kept.get(day) : lent(day), S = r ? R.drawerSessions(r) : [], shut = S.filter((s) => s.closedAt); if (!S.length || !i && shut.length < S.length) continue;
       if (!shut.length) return { day, ago: i, open: 1, at: S[S.length - 1].openedAt, who: S[S.length - 1].openedBy || '' };
-      const last = shut.reduce((a, b) => (b.closedAt > a.closedAt ? b : a)), G = shut.filter((s) => s.cash.counted != null).map((s) => cents(s.cash.ecart) + cents(R.drawerGap(s.cash)));
-      return { day, ago: i, n: shut.length, none: shut.length - G.length, less: -G.reduce((n, g) => n + Math.min(0, g), 0), more: G.reduce((n, g) => n + Math.max(0, g), 0), at: last.closedAt, who: last.closedBy || '' };
+      const last = shut.reduce((a, b) => (b.closedAt > a.closedAt ? b : a)), counted = shut.filter((s) => s.cash.counted != null), hand = shut.map((s) => cents(R.drawerGap(s.cash))), G = counted.map((s) => cents(s.cash.ecart)).concat(hand);
+      return { day, ago: i, n: shut.length, none: shut.length - counted.length, hand: hand.reduce((n, g) => n + g, 0), less: -G.reduce((n, g) => n + Math.min(0, g), 0), more: G.reduce((n, g) => n + Math.max(0, g), 0), at: last.closedAt, who: last.closedBy || '' };
     }
     return null;
   }
@@ -42,7 +42,8 @@
     if (!D() || (window.__kiwiRole || 'owner') !== 'owner') return null; const x = last(); if (!x) return null;
     const c = name(x), h = hour(x.at), by = x.who ? w('by', { n: /* a short name is never cut in two */ x.who.length < 24 ? x.who.replace(/ /g, '\u00a0') : x.who }) : ''; if (x.open) return { day: x.day, t: w('open', { c }), s: w('from', { h }) + by };
     const gap = x.less || x.more, t = x.less && x.more ? w('both', { c, a: mad(x.less), b: mad(x.more) }) : gap ? w(x.less ? 'less' : 'more', { c, a: mad(gap) }) : x.none ? w(x.none > 1 ? 'ncN' : 'nc', { c, n: x.none }) : w('ok', { c });
-    return { day: x.day, t, s: (x.n > 1 ? w('endN', { n: x.n, h }) : w('end', { h })) + by + (gap && x.none ? w(x.none > 1 ? 'leftN' : 'left', { n: x.none }) : '') };
+    const sign = x.hand && '\u2066' + (x.hand < 0 ? '−' : '+') + mad(Math.abs(x.hand)) + '\u2069';
+    return { day: x.day, t, s: (x.n > 1 ? w('endN', { n: x.n, h }) : w('end', { h })) + by + (gap && x.none ? w(x.none > 1 ? 'leftN' : 'left', { n: x.none }) : '') + (sign ? w('hand', { a: sign }) : '') };
   }
   addEventListener('kiwi:sheet', (e) => { e.detail.till(read); if (D() && D().subscribe) D().subscribe(() => { memo = null; e.detail.refresh(); }); });
 })();

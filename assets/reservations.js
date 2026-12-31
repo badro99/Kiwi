@@ -717,6 +717,6 @@
   window.addEventListener('load',function(){setTimeout(function(){S();install();},420);window.KiwiVenue&&window.KiwiVenue.subscribe&&window.KiwiVenue.subscribe(function(){store=null;open=false;setTimeout(install,0);});window.addEventListener('kiwi:langchange',function(){var root=document.querySelector('[data-kr-root]');if(open&&root&&root.isConnected&&document.body.classList.contains('page-genpage'))render();});});
   /* La première lecture des séjours de l'hôtel remplace le « · » de l'occupation, uniquement si la page est à l'écran. */
   window.addEventListener('kiwi-hotel-stays-loaded',function(){try{var root=document.querySelector('[data-kr-root]');if(root&&root.isConnected&&root.offsetParent&&hotelMode())render();}catch(_){}});
-  window.KiwiReservations={blank:blank,normalize:normalize,merge:merge,validate:validate,resourceFree:resourceFree,chooseResource:chooseResource,staffingAllows:staffingAllows,restaurantTemplates:restaurantTemplates,floorPlanTemplateFrom:floorPlanTemplateFrom,templateSeats:templateSeats,get:get,set:set,render:render,businessDayBounds:businessDayBounds};
+  window.KiwiReservations={blank:blank,normalize:normalize,merge:merge,validate:validate,resourceFree:resourceFree,chooseResource:chooseResource,staffingAllows:staffingAllows,restaurantTemplates:restaurantTemplates,floorPlanTemplateFrom:floorPlanTemplateFrom,templateSeats:templateSeats,get:get,set:set,render:render,businessDayBounds:businessDayBounds,wall:venueWall};
   try { window.dispatchEvent(new CustomEvent('kiwi-reservations-ready')); } catch (_) {}
 }());

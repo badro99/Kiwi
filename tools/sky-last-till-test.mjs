@@ -19,7 +19,7 @@ function open({ lang = 'fr', role = 'owner', real = true, lend = null } = {}) {
   vm.runInContext(read('day-report.js'), env); vm.runInContext(read('sky/last-till.js'), env);
   let say = null, again = 0; tell({ type: 'kiwi:sheet', detail: { till(f) { say = f; }, refresh() { again++; } } }); const R = window.KiwiDayReport;
   /* one drawer of one day: what was sold in cash, what was counted (null = nobody counted), who closed, when */
-  const drawer = (day, { id = 's1', sold = 200, counted, by = 'Salma', from = '08:00', to = '23:40', moves = [] } = {}) => { const at = (h) => Date.parse(`${day}T${h}:00Z`), r = R.build({ day, store: { slug: 'qa', name: 'QA' }, sales: [{ id: day + id, amount: sold, ts: at(from) + 6e5, method: 'cash' }], session: { sessionId: id, openedAt: at(from), openedBy: 'Omar', closedAt: to ? at(to) : 0, closedBy: to ? by : '', openingFloat: 500, countedCash: counted, cashMovements: moves } }); R.save(r, to ? {} : { reopen: false, note: 'en cours' }); };
+  const drawer = (day, { id = 's1', sold = 200, counted, by = 'Salma', from = '08:00', to = '23:40', moves = [], hands = [] } = {}) => { const at = (h) => Date.parse(`${day}T${h}:00Z`), r = R.build({ day, store: { slug: 'qa', name: 'QA' }, sales: [{ id: day + id, amount: sold, ts: at(from) + 6e5, method: 'cash' }], session: { sessionId: id, openedAt: at(from), openedBy: 'Omar', closedAt: to ? at(to) : 0, closedBy: to ? by : '', openingFloat: 500, countedCash: counted, cashMovements: moves, handovers: hands } }); R.save(r, to ? {} : { reopen: false, note: 'en cours' }); };
   return { R, drawer, line: () => { const x = say(); return x && { day: x.day, t: x.t.replace(/\u00a0/g, ' '), s: x.s.replace(/\u00a0/g, ' ') }; }, get again() { return again; } };
 }
 const Y = '2026-12-29', said = (o, L) => { const s = open(o); L.forEach(([d, x]) => s.drawer(d, x)); const l = s.line(); return l && l.t + ' | ' + l.s; };
@@ -33,6 +33,10 @@ test('a drawer nobody counted is never said to be right', () => assert.equal(sai
 test('two drawers that make up for each other are two gaps, not none', () => {
   assert.equal(said({}, [[Y, { counted: 650, to: '15:00' }], [Y, { id: 's2', from: '15:30', counted: 750, by: 'Nawal' }]]), 'Caisse d’hier, il manque 50 MAD et 50 MAD de trop | 2 tiroirs, le dernier fermé à 23:40 par Nawal');
   assert.equal(said({}, [[Y, { counted: 650, to: '15:00' }], [Y, { id: 's2', from: '15:30', counted: null, by: 'Nawal' }]]), 'Caisse d’hier, il manque 50 MAD | 2 tiroirs, le dernier fermé à 23:40 par Nawal, 1 non compté');
+});
+test('what was missing when one person handed the till to another is missing at night too', () => {
+  const l = said({}, [[Y, { counted: 650, hands: [{ ecart: -50, ts: Date.parse(Y + 'T15:00:00Z') }] }]]); assert.equal(l.replace(/[\u2066\u2069]/g, ''), 'Caisse d’hier, il manque 50 MAD | Fermée à 23:40 par Salma, dont −50 MAD à la passation');
+  assert.match(said({}, [[Y, { counted: 700, hands: [{ ecart: -50, ts: Date.parse(Y + 'T15:00:00Z') }] }]]), /il manque 50 MAD et 50 MAD de trop/, 'found again at night, but nobody knows it is the same money');
 });
 test('today is spoken of once its till is closed; until then, last night', () => {
   assert.equal(said({}, [[Y, { counted: 700 }], [TODAY, { to: '' }]]), 'Caisse d’hier, rien ne manque | Fermée à 23:40 par Salma');

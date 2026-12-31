@@ -151,10 +151,6 @@ function pdsSince(ts) {
   const min = Math.max(0, Math.round((Date.now() - ts) / 60000));
   return { minutes: min, label: min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`, check: min >= 240 };
 }
-function pdsClock(ts) {
-  const d = new Date(ts);
-  return `${String(d.getHours()).padStart(2, '0')}h${String(d.getMinutes()).padStart(2, '0')}`;
-}
 function pdsFiltered(st) { return PDS_FILTER.size > 0 && !PDS_FILTER.has(st); }
 function pdsStatsOf(t) {
   if (!PDS_LIVE || !PDS_LIVE.live || !PDS_LIVE.stats) return null;

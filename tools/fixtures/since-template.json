@@ -1513,6 +1513,10 @@
 "  pdsSetSubtitle(dr.el, pdsSubtitle(state, T, v));\n"
 ],
 [
+"/* un instant lu à l'horloge du commerce, pas à celle de l'appareil : un patron en voyage lit l'heure de sa salle */\nfunction pdsClock(ts) {\n  const d = globalThis.KiwiReservations?.wall?.(ts) || new Date(ts);\n  return `${String(d.getHours()).padStart(2, '0')}h${String(d.getMinutes()).padStart(2, '0')}`;\n}\n",
+""
+],
+[
 "    <div class=\"kx-kpi-strip\" data-zone=\"figures\" data-pds-kpis>\n",
 "    <div class=\"kx-kpi-strip pds-kpis\" data-pds-kpis>\n"
 ],
@@ -1619,6 +1623,10 @@
 [
 "    html += `<p class=\"salle-note wide\">${pdsEsc(pdsClock(eff.booking.startAt))} · ${pdsEsc(eff.booking.name)}${eff.booking.partySize ? ' · ' + eff.booking.partySize + 'p' : ''}</p>`;\n",
 "    html += `<div class=\"pds-group-info\">${pdsEsc(pdsClock(eff.booking.startAt))} · ${pdsEsc(eff.booking.name)}${eff.booking.partySize ? ' · ' + eff.booking.partySize + 'p' : ''}</div>`;\n"
+],
+[
+"  return { minutes: min, label: min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`, check: min >= 240 };\n",
+"  return { minutes: min, label: min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`, check: min >= 240 };\n}\nfunction pdsClock(ts) {\n  const d = new Date(ts);\n  return `${String(d.getHours()).padStart(2, '0')}h${String(d.getMinutes()).padStart(2, '0')}`;\n"
 ],
 [
 "  if (r.strategy === 'pairs' ? !(r.pairs || []).length : state.staff.length < 2) return [];   // nothing to rotate yet\n",
@@ -2053,6 +2061,10 @@
 [
 "      <div class=\"salle-acts\">\n        ${act('bulk-align-h', T.bulkAlignH)}${act('bulk-align-v', T.bulkAlignV)}${act('bulk-dist-h', T.bulkDistH)}${act('bulk-dist-v', T.bulkDistV)}\n        ${act('bulk-group', T.bulkGroup)}${act('bulk-clear', T.bulkClear)}${act('bulk-delete', T.bulkDelete, ' salle-danger')}\n      </div>\n    </section>\n  `;\n}\n\nfunction pdsSyncGroupService(state, gid, anchor) {\n",
 "      <div class=\"pds-inspect-actions\" style=\"margin-top:6px;\">\n        <button class=\"kb ghost\" data-pds-action=\"bulk-align-h\">${T.bulkAlignH}</button>\n        <button class=\"kb ghost\" data-pds-action=\"bulk-align-v\">${T.bulkAlignV}</button>\n        <button class=\"kb ghost\" data-pds-action=\"bulk-dist-h\">${T.bulkDistH}</button>\n        <button class=\"kb ghost\" data-pds-action=\"bulk-dist-v\">${T.bulkDistV}</button>\n      </div>\n      <div class=\"pds-inspect-actions\">\n        <button class=\"kb ghost\" data-pds-action=\"bulk-group\">${T.bulkGroup}</button>\n        <button class=\"kb ghost\" data-pds-action=\"bulk-clear\">${T.bulkClear}</button>\n        <button data-activation=write class=\"kb ghost pds-rail-danger\" data-pds-action=\"bulk-delete\" style=\"grid-column:1 / -1;\">${T.bulkDelete}</button>\n      </div>\n    </div>\n  `;\n}\n\nfunction pdsSyncGroupService(state, gid, anchor) {\n"
+],
+[
+"  const h = +pdsClock(now).slice(0, 2); /* l'heure du commerce : sinon, vu d'un autre pays, deux appareils se rendaient la rotation */\n",
+"  const h = new Date(now).getHours();\n"
 ],
 [
 "  const preview = pdsRotationPreview(state, 3), enough = preview.length > 0;\n",

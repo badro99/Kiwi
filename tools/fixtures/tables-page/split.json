@@ -141,6 +141,7 @@
           ],
           "declares": [
             "pdsSubtitle",
+            "pdsClock",
             "pdsIndexBookings",
             "pdsOnShift",
             "pdsKpis",
@@ -237,7 +238,6 @@
             "pdsStatusLabel",
             "pdsEff",
             "pdsSince",
-            "pdsClock",
             "pdsFiltered",
             "pdsStatsOf",
             "pdsHeat",

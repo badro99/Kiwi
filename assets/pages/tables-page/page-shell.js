@@ -51,6 +51,11 @@ function pdsSubtitle() { return tableDrawing().pdsSubtitle.apply(this, arguments
 
 /* Today's bookings onto plan tables. Cheap, recomputed on open and whenever
    Réservations changes (kiwi-reservations-changed). */
+/* un instant lu à l'horloge du commerce, pas à celle de l'appareil : un patron en voyage lit l'heure de sa salle */
+function pdsClock(ts) {
+  const d = globalThis.KiwiReservations?.wall?.(ts) || new Date(ts);
+  return `${String(d.getHours()).padStart(2, '0')}h${String(d.getMinutes()).padStart(2, '0')}`;
+}
 function pdsIndexBookings(state) {
   try {
     const doc = window.KiwiReservations && window.KiwiReservations.get ? window.KiwiReservations.get() : null;

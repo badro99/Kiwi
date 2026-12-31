@@ -248,6 +248,18 @@ ok(!/Lettre par zone|pdsZoneLetter/.test(PRO), 'renumber · no letter prefixes t
   ok(/kpg-badge good/.test(badge({ live: true, stale: false, at, skew: 60000, tillSeen: at + 60000 - 5000 })), 'badge · clock skew is taken from the server, not the browser');
 }
 
+/* Rotation « par service » seen from two countries: at 15:30 in the shop it is 16:30 in Berlin. The owner's screen used to
+   say « soir » while the shop's said « midi », and each gave the servers' tables back in turn for an hour. */
+{
+  const was = process.env.TZ, src = fs.readFileSync(new URL('../assets/pages/tables-operations/rotation.js', import.meta.url), 'utf8'), body = src.slice(src.indexOf('function pdsRotationKey('), src.indexOf('function pdsRotateStep('));
+  const key = (zone, iso) => {
+    process.env.TZ = zone; const c = vm.createContext({ KiwiReservations: { wall: (ts) => new Date(new Date(ts).toLocaleString('en-US', { timeZone: 'Atlantic/Reykjavik' })) }, pdsBusinessDayStart: (now) => { const d = new Date(now), s = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 5); if (d.getHours() < 5) s.setDate(s.getDate() - 1); return +s; } });
+    vm.runInContext(grab('pdsClock') + '\n' + body + '\nthis.k = pdsRotationKey;', c); return c.k('service', Date.parse(iso));
+  };
+  for (const [iso, want] of [['2026-12-31T15:30:00Z', '2026-12-31-midi'], ['2026-12-31T16:10:00Z', '2026-12-31-soir'], ['2026-12-31T23:30:00Z', '2026-12-31-soir']]) ok(key('Europe/Berlin', iso) === want && key('Atlantic/Reykjavik', iso) === want, `rotation · ${iso}: the same service in the shop and in Berlin`);
+  if (was === undefined) delete process.env.TZ; else process.env.TZ = was;
+}
+
 if (fails.length) {
   console.error(`\x1b[31m✗ floor-live: ${fails.length} échec(s)\x1b[0m`);
   fails.forEach((f) => console.error('  · ' + f));
