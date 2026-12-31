@@ -56,7 +56,8 @@
   function sync() {
     if (restoring) return;
     const h = current();
-    if (h === location.hash || (!h && !location.hash)) return;
+    /* L'adresse peut déjà être la bonne (retour à l'accueil par l'historique) : le bouton, lui, suit toujours la page. */
+    if (h === location.hash || (!h && !location.hash)) { if (button) button.hidden = !h; return; }
     try { history.replaceState(history.state, '', urlFor(h)); } catch (_) {}
     paintButton();
   }

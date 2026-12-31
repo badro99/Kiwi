@@ -21,6 +21,8 @@ window.KiwiSkyPop = (function () {
   const SP = (t) => (t >= 1 ? 1 : (1 - (1 + 9.2 * t) * Math.exp(-9.2 * t)) / .99897);
   let up = null; const doors = [], home = new WeakMap(); /* home: the button a surface came from */
 
+  /* a passing notice stands above the foot of an open window, never on its buttons; it goes up with the window that opens, and down with the one that leaves */
+  const lift = (c) => { const f = up && $('.fm-foot', up.el), b = up && up.box, hit = b && (document.dir === 'rtl' || root.dir === 'rtl' ? b.l < 414 : b.l + b.w > innerWidth - 414), y = f && !f.hidden && innerWidth > 820 && hit ? innerHeight - b.t - f.offsetTop - 14 : 0; c.style.translate = y > 0 ? `0 ${-y}px` : ''; }, lifts = () => $$('body>.kiwi-toasts').forEach(lift);
   /* where it stands: its corner on the button, as large as the window allows */
   function place(p) {
     /* the button may have left with the window it stood in: this one stays where it is */ const r = p.r && !(p.from.isConnected && p.from.checkVisibility()) ? p.r : p.from.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, m = vw < 640 ? 8 : 14, W0 = Math.min(p.o.w || 440, vw - m * 2), end = r.left + r.width / 2 > vw / 2, mid = p.o.mid, over = !mid && p.o.over, low = !mid && !over && r.top > vh * .6, e = p.el;
@@ -28,6 +30,7 @@ window.KiwiSkyPop = (function () {
     e.style.width = W0 + 'px'; e.style.left = left + 'px'; e.style.maxHeight = ''; let top = Math.round(Math.max(m, r.top - pad)), max = vh - top - m; if (low) max = Math.min(vh - m * 2, r.bottom + pad - m); max = Math.min(max, p.o.h || 1e4); e.style.maxHeight = max + 'px';
     let h = p.o.fix ? max : Math.min(max, e.offsetHeight); if (p.o.fix) e.style.height = h + 'px'; /* a tall one takes the height it needs, wherever its button is: with no room below it moves up, with too little above it comes down over it */ if (p.o.tall && !over) { e.style.maxHeight = vh - m * 2 + 'px'; h = Math.min(vh - m * 2, e.offsetHeight); top = Math.round(Math.max(m, Math.min(low ? r.bottom + pad - h : top, vh - m - h))); } else if (low) top = Math.round(Math.max(m, Math.min(vh - m, r.bottom + pad) - h)); if (mid) top = Math.round(Math.max(m, (vh - h) * .42)); e.style.top = top + 'px'; Object.assign(p.sh.style, { left: left + 'px', top: top + 'px', width: W0 + 'px', height: h + 'px' });
     p.box = { l: left, t: top, w: W0, h }; p.r = r; const x = $('.pp-x', e); if (x && !p.o.x && !p.o.tall && Math.abs(r.width - r.height) < 6 && !low) { /* the button becomes the cross; too far from the corner, the cross goes there from it */ x.style.insetInlineEnd = x.style.left = x.style.top = ''; const bx = r.left + r.width / 2 - left - 22, by = r.top + r.height / 2 - top - 22, dx = bx - x.offsetLeft; p.dx = Math.abs(dx) > 26 ? dx : 0; if (!p.dx) { x.style.insetInlineEnd = 'auto'; x.style.left = bx + 'px'; x.style.top = by + 'px'; } }
+    if (up === p) lifts();
   }
   const shut = (p) => { const r = p.from.isConnected && p.from.checkVisibility() ? p.from.getBoundingClientRect() : p.r, b = p.box; return { t: Math.max(0, r.top - b.t), r: Math.max(0, b.l + b.w - r.right), b: Math.max(0, b.t + b.h - r.bottom), l: Math.max(0, r.left - b.l), k: Math.min(r.height / 2, 40) }; };
   const cut = (p) => { const c = p.c; p.el.style.clipPath = `inset(${c.t}px ${c.r}px ${c.b}px ${c.l}px round ${c.k}px)`; };
@@ -63,7 +66,7 @@ window.KiwiSkyPop = (function () {
   }
   /* melt: what was chosen opens a page. The surface does not go back to its button, it stays white where it is and the page grows from it (trip.js) */
   function close(p, then, fast, melt) {
-    if (p.gone) return; if (up !== p && up && up.under === p) up.api.close(null, true); p.gone = true; if (up === p) up = p.under && !p.under.gone ? p.under : null; if (p.o.leave) p.o.leave(); removeEventListener('keydown', p.key, true); removeEventListener('resize', p.size); const { el, sh, veil, from, o } = p, G = g(); from.setAttribute('aria-expanded', 'false'); el.inert = true; veil.style.pointerEvents = 'none';
+    if (p.gone) return; if (up !== p && up && up.under === p) up.api.close(null, true); p.gone = true; if (up === p) { up = p.under && !p.under.gone ? p.under : null; lifts(); } if (p.o.leave) p.o.leave(); removeEventListener('keydown', p.key, true); removeEventListener('resize', p.size); const { el, sh, veil, from, o } = p, G = g(); from.setAttribute('aria-expanded', 'false'); el.inert = true; veil.style.pointerEvents = 'none';
     const end = () => { el.remove(); sh.remove(); veil.remove(); if (o.closed) o.closed(); }; if ((!up || p.under) && el.contains(document.activeElement)) { const f = from.matches('button,a,input,[tabindex]') ? from : null; /* opened by hand: the button takes its place back without a sign; from the keyboard, it shows where it is */ if (f) f.focus({ preventScroll: true, focusVisible: !(o.at && o.at.detail > 0) }); } if (then) then();
     if (fast || calm.matches || !G) return end(); if (p.tl) p.tl.kill(); G.killTweensOf([el, sh, veil, ...$$('[data-r]', el)]); const z = p.c = p.tl && p.c ? p.c : { t: 0, r: 0, b: 0, l: 0, k: 36 }, to = shut(p), D = .4;
     if (melt) { G.timeline({ onUpdate: () => cut(p), onComplete: end }).to([$('.pp-in', el), $('.pp-x', el)].filter(Boolean), { opacity: 0, duration: .2, ease: 'power1.out' }, 0).to([sh, veil], { opacity: 0, duration: .3, ease: 'none' }, 0).to(el, { opacity: 0, duration: .16, ease: 'none' }, .2); return; }
@@ -101,7 +104,7 @@ window.KiwiSkyPop = (function () {
   }
   function rule() {
     /* a passing notice never stands on the button one is about to press: it goes above the foot of the window that is up */
-    const lift = (c) => { const f = up && $('.fm-foot', up.el), b = up && up.box; c.style.bottom = f && !f.hidden && innerWidth > 820 && b.l + b.w > innerWidth - 24 - 390 ? innerHeight - b.t - f.offsetTop + 10 + 'px' : ''; }, notices = (c) => { lift(c); new MutationObserver((L) => { if (L.some((m) => m.addedNodes.length)) lift(c); }).observe(c, { childList: true }); }; $$('body>.kiwi-toasts').forEach(notices);
+    const notices = (c) => { lift(c); new MutationObserver((L) => { if (L.some((m) => m.addedNodes.length)) lift(c); }).observe(c, { childList: true }); }; $$('body>.kiwi-toasts').forEach(notices);
     new MutationObserver((L) => { if (!root.hasAttribute('data-sky')) return; for (const m of L) for (const n of m.addedNodes) if (n.nodeType === 1 && n.matches('.kiwi-toasts')) notices(n); else if (isOld(n)) { const F = window.KiwiSkyForm, from = origin(pressed); if (n.matches('.kiwi-menu')) borrow(n, from); else if (!F || !F.take(n, from)) refuse(n, from); } }).observe(document.body, { childList: true });
   }
   if (document.body) rule(); else addEventListener('DOMContentLoaded', rule, { once: true });

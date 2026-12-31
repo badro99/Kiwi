@@ -12,7 +12,7 @@
     /* the plans side by side: what each costs, what each adds */
     plans: (x) => box(x, 'fm-pls wide', x.L.map((p) => `<article class="${p.now ? 'now' : p.tip ? 'adv' : ''}"><header><h3>${esc(p.t)}</h3>${p.tag ? `<em>${esc(p.tag)}</em>` : ''}</header><p class="v"><b>${esc(p.v)}</b><small>${esc(p.u)}</small></p><p class="s">${esc(p.s)}</p>${p.n == null ? '' : `<button type="button" data-b="${p.n}">${esc(x.btns[p.n].as.t)}</button>`}${ticks(p.L)}</article>`).join('')),
     /* the five figures of the home page, in their order: press one, then where it goes */
-    five: (x) => box(x, 'fm-five wide' + (x.ask ? ' ask' : ''), `<ol>${x.L.map((q) => `<li class="${q.on ? 'on' : ''}${q.free ? ' free' : ''}"><button type="button" data-b="${q.b}" aria-label="${esc(x.btns[q.b].as.t)}"><i>${q.n}</i><b>${esc(q.t)}</b></button></li>`).join('')}</ol><p>${esc(x.s)}${x.no == null ? '' : ` <button type="button" data-b="${x.no}">${esc(x.btns[x.no].as.t)}</button>`}</p>`),
+    five: (x) => box(x, 'fm-five wide' + (x.ask ? ' ask' : '') + (x.L.length === 4 ? ' four' : ''), `<ol>${x.L.map((q) => `<li class="${q.on ? 'on' : ''}${q.free ? ' free' : ''}"><button type="button" data-b="${q.b}" aria-label="${esc(x.btns[q.b].as.t)}"><i>${q.n}</i><b>${esc(q.t)}</b></button></li>`).join('')}</ol><p>${esc(x.s)}${x.no == null ? '' : ` <button type="button" data-b="${x.no}">${esc(x.btns[x.no].as.t)}</button>`}</p>`),
     tiles: (x) => box(x, 'fm-tis wide', x.opts.map((q, n) => `<button type="button" data-n="${n}" aria-pressed="${q.on}" class="${q.on ? 'on' : ''}${q.wait ? ' wait' : ''}"><span>${esc(q.t)}</span>${q.n ? `<i>${esc(q.n)}</i>` : ''}<b>${esc(q.v)}${q.u ? `<small>${esc(q.u)}</small>` : ''}</b>${q.d ? `<em>${esc(q.d)}</em>` : ''}</button>`).join(''))
   });
 
@@ -48,7 +48,7 @@
   F.add('[data-dark-upgrade]', { w: 520, on: [['.kiwi-modal-body>div', (e, a) => ({ k: 'own', el: e, html: ticks([...e.children].map((d) => a.tx(d)).filter(Boolean)) })]] });
 
   /* ── the figures of the home page ── */
-  F.add('.kc.kq', { w: 860, sub: (d, a) => a.tx(a.$('[data-kp-count]', d)).replace(/\s*\/\s*/, ' / '), on: [
+  F.add('.kc.kq', { w: 860, on: [
     ['.kq-head', (e, a) => { const btns = [], add = (b, t) => { btns.push(K.btn(b, t)); return btns.length - 1; }, L = a.$$('.kq-slot', e).map((q) => { const b = a.$('.b', q); return { n: a.tx(a.$('.n', q)), t: a.tx(a.$('.t', q)), on: q.matches('.on'), free: q.matches('.free'), b: add(b, b.getAttribute('aria-label')) }; }), h = a.$('.kq-hint span', e), c = a.$('[data-kp-cancel]', e); return { k: 'five', el: e, L, s: !c && !L.some((q) => q.free) ? HOW[document.documentElement.lang] || HOW.fr : h ? a.tx(h) : '', no: c ? add(c, a.tx(c)) : null, ask: a.$('.kq-slots', e).matches('.ask'), btns }; }],
     ['.kq-list', () => null],
     ['div:has(>.kpi-pick)', (e, a) => ({ k: 'tiles', el: e, opts: a.$$('.kpi-pick', e).filter((b) => b.dataset.kc !== 'success').map((b) => { const v = a.$('.v', b), u = v && a.$('.u', v), d = a.$('.d', b); return { el: b, t: a.tx(a.$('.l', b)), v: v ? a.tx(v, '.u') : '', u: u ? a.tx(u) : '', d: d ? a.tx(d) : '', on: b.getAttribute('aria-pressed') === 'true', wait: b.matches('.pend'), n: a.tx(a.$('.kc-badge', b)) }; }) })]] });

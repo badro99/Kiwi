@@ -59,12 +59,14 @@
     clients: (k) => { const C = window.KiwiClients; return C && C.syncable() ? C.count() > 0 || once(k, (yes, no) => C.pull((_, e) => (e ? no() : yes()))) : null; },
   }, doc = (f) => { const C = window.KiwiCloudDoc, L = C && C.status ? C.status().filter((x) => x.feature === f && x.enabled) : []; return L.length ? L.some((x) => x.read) : null; };
   const known = new Set(), since = new Map(); let look = 0;
+  /* it is there: said to everybody, whoever noticed it first. The one who asks a moment before the others used to keep it to itself, and the home of a new shop read its sales for ever */
+  const tell = (what) => setTimeout(() => document.dispatchEvent(new CustomEvent('kiwi:arrived', { bubbles: true, detail: { what } })), 0);
   function way(what) {
     if (!real()) return ''; const k = slug() + '|' + what; if (known.has(k)) return ''; const s = since.get(k) || { what, t: performance.now() }; let has = null; try { has = venue() === 'own' /* a stand-in: the shop has not said its name yet */ ? false : HAS[what] ? HAS[what](k) : doc(what); } catch (_) {}
     /* its copy is asked for a moment after the page: until then it is not known to be missing */ if (has == null && !HAS[what]) { if (performance.now() - s.t < 3e3) has = false; else known.add(k); }
-    if (has !== false) { if (has) known.add(k); since.delete(k); return ''; }
+    if (has !== false) { if (has) known.add(k); if (since.delete(k)) tell(what); return ''; }
     since.set(k, s); s.is = navigator.onLine === false || performance.now() - s.t > 12e3 ? 'off' : 'read';
-    if (!look) look = setInterval(() => { [...since].forEach(([k1, x]) => { const is = x.is, moved = !k1.startsWith(slug() + '|'); /* the shop itself is known a moment later: whoever waits asks again, of that one */ if (moved) since.delete(k1); if (moved || way(x.what) !== is) document.dispatchEvent(new CustomEvent('kiwi:arrived', { bubbles: true, detail: { what: x.what } })); }); if (!since.size) look = clearInterval(look) || 0; }, 250);
+    if (!look) look = setInterval(() => { [...since].forEach(([k1, x]) => { const is = x.is, moved = !k1.startsWith(slug() + '|'); /* the shop itself is known a moment later: whoever waits asks again, of that one */ if (moved) { since.delete(k1); tell(x.what); } else if (way(x.what) !== is && since.has(k1)) tell(x.what); }); if (!since.size) look = clearInterval(look) || 0; }, 250);
     return s.is;
   }
   way.say = (what) => { const w = W[root.lang] || W.fr; return way(what) === 'off' ? { t: navigator.onLine === false ? w.off : w.late, s: w.s } : { t: w[what], s: '' }; };

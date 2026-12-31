@@ -83,8 +83,11 @@
   function fold(b, keep, nums, C, body) {
     const O = []; for (const i of [...keep].reverse()) { if (keep.length - O.length <= 5) break; const h = b.hs[i] || {}; if (!i || nums.has(i) || h.i || body.some((r) => { const c = C(r, i); return c.b.length || c.f.length || c.n.length || c.p != null || c.dots || /^\d/.test(c.v); })) continue; O.unshift(i); } return O;
   }
+  /* « 01 ven. » is « ven. 1 »: a day of the week is said before its number */
+  const DAY = /^0?(\d{1,2})\s+((?:lun|mar|mer|jeu|ven|sam|dim)\.|Mon|Tue|Wed|Thu|Fri|Sat|Sun|ال\p{L}+)$/u;
   const VOID = /^([·–—-]|0|)$/, dead = (c, n) => (n > 5 ? VOID : /^([·–—-]|)$/).test(c.v);
   function table(b) {
+    b.hs.forEach((h) => { if (DAY.test(h.t)) h.t = h.t.replace(DAY, '$2\u00a0$1'); });
     const n = Math.max(...b.rows.map((r) => r.cells.length), b.hs.length, 1), body = b.rows.filter((r) => r.m !== 'group'), C = (r, i) => r.cells[i] || { v: '', s: [], b: [], n: [], f: [] }; let keep = [...Array(n).keys()].filter((i) => !i || body.some((r) => { const c = C(r, i); return !c.gone && (!dead(c, n) || c.b.length || c.f.length || c.n.length || c.dots || c.p != null); }));
     const nums = new Set(keep.filter((i) => i && ((b.hs[i] || {}).n && !body.some((r) => C(r, i).f.length) || body.some((r) => C(r, i).v) && body.filter((r) => C(r, i).v).every((r) => /^[−–+=-]?\s*[\d]/.test(C(r, i).v) && C(r, i).v.length < 18 && !/^(\+|0\d)[\d\s]{6,}$/.test(C(r, i).v))))), acts = body.some((r) => r.acts.length), under = fold(b, keep, nums, C, body); keep = keep.filter((i) => !under.includes(i)); const hs = b.hs.length ? `<div class="lv-th">${keep.map((i) => { const h = b.hs[i] || { t: '' }; return h.i ? `<button type="button" class="${nums.has(i) ? 'e' : ''}" data-i="${h.i}">${say(h.t)}</button>` : `<span class="${nums.has(i) ? 'e' : ''}">${say(h.t)}</span>`; }).join('')}${acts ? '<span></span>' : ''}</div>` : '';
     const cell = (r, i) => { const c = C(r, i), t = c.v ? (nums.has(i) || /MAD|DH|درهم/.test(c.v) ? money(c.v) : ar(c.v) || !/\d/.test(c.v) ? say(c.v) : fig(plain(c.v))) : ''; if (!i) return `<span class="n">${lead({ ...c, t: c.v }, true)}<span class="lv-w"><b>${say(c.v)}${c.b.map(Bd).join('')}</b>${c.s.length || r.more || under.length ? `<small>${[...c.s, ...under.map((k) => C(r, k).v), r.more].filter((q) => q && !VOID.test(q)).map(say).join(SP)}</small>` : ''}</span></span>`;

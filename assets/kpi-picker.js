@@ -145,6 +145,8 @@
   function open(opts) {
     const Kiwi = opts.Kiwi || K;
     if (!Kiwi || !Kiwi.drawer) return null;
+    /* L'accueil qui montre la rangée à sa façon dit ici ce qu'il sait montrer (assets/sky/figures.js) ; sans réponse, rien ne change. */
+    const said = { opts }; document.dispatchEvent(new CustomEvent('kiwi:kpi-picker', { detail: said })); opts = said.opts;
     injectCss();
     const L = T[opts.lang] || T.fr;
     const max = opts.max || 5;

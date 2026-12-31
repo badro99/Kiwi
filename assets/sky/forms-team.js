@@ -54,6 +54,9 @@
   /* someone of the team, as they are known */
   F.add('.kt-pv', { w: 620, sky: true, drop: '.kt-pv-head', title: (d, a) => a.tx(a.$('.kt-pv-name', d)), face: (d, a) => K.face(a.tx(a.$('.kt-pv-name', d))), sub: (d, a) => [a.tx(a.$('.kt-pv-role', d)), ...a.$$('.kt-pv-tag', d).map((x) => a.tx(x))].filter(Boolean).join(', '), on: [
     ['.kt-pv-code-row', (e, a) => { const b = a.$('button', e); return { k: 'took', el: e, t: a.$('b', e).textContent.trim(), btns: [K.btn(b, a.tx(b), a.glyph(b))] }; }]] });
+  /* someone who leaves: their last day, and what it changes for their code and their pay. Added by mistake: everything goes. The same frame asks since when a new rate counts */
+  F.add('.kt-lv', { w: 520, sky: true, main: '[data-action=kt-confirm-delete],[data-action=kt-confirm-erase],[data-kt-rate-save]', drop: 'style,.kt-lv-who', face: (d, a) => K.face(a.tx(a.$('.kt-lv-who b', d))), sub: (d, a) => { const n = a.tx(a.$('.kt-lv-who b', d)), r = a.tx(a.$('.kt-lv-who small', d)); return d.querySelector('[data-kt-last]') && r || [n, r].filter(Boolean).join(', '); }, on: [
+    ['.kt-lv-erase', (e, a) => ({ ...a.press(e), no: true })]] });
   /* a customer: what they are worth first, then how to reach them, then what they bought */
   F.add('.cd-contact', { w: 620, sky: true, tag: false, face: (d, a) => K.face(a.tx(a.$('h3', d))), sub: (d, a) => { const r = a.$$('.cd-drow', d).map((x) => [a.tx(a.$('.k', x)), a.tx(a.$('.v', x))]), s = r.find((x) => x[0].split(' · ').length > 1 && !/\d/.test(x[1].split(' · ').pop())), v = r.find((x) => /^(ville|city|المدينة)/i.test(x[0])); return [s && s[1].split(' · ').pop(), v && v[1]].filter((x) => x && x !== '—').join(', '); }, on: [
     ['.cd-contact', (e, a) => a.$$('a', e).map((b) => ({ ...a.press(b), ic: a.mi(/^tel:/.test(b.href) ? 'call' : /wa\.me/.test(b.href) ? 'chat' : 'send') }))],

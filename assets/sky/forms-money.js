@@ -7,7 +7,7 @@
   F.add('.xp-sheet', { w: 620, lead: '[name=amount]' });
   /* a cheque or a bill of exchange */
   F.add('[data-cq-new]', { w: 600, lead: '[name=amount]' });
-  F.add('[data-cq-slip]', { w: 620, on: [['.cq-total', (e, a) => ({ k: 'own', el: e, cls: 'fm-sum wide', html: `<b>${a.esc(a.tx(a.$('[data-cq-sum]', e)))}</b><small>${a.esc(a.tx(a.$('[data-cq-count]', e)))}</small>` })]] });
+  F.add('[data-cq-slip]', { w: 620, on: [['.cq-total', (e, a) => ({ k: 'own', el: e, cls: 'fm-sum wide', html: `<b>${a.esc(a.tx(a.$('[data-cq-sum]', e)))}</b><small>${a.esc(a.tx(a.$('[data-cq-count]', e)).replace(/ /g, '\u00a0'))}</small>` })]] });
   F.add('.cq-sheet', { w: 580, sky: true, tag: true, drop: '.cq-top', main: '.cq-acts .atlas,.cq-acts button',
     art: (d, V, a) => { const t = a.tx(a.$('.cq-big', d)), m = /^(.*\d)\s*(\D*)$/.exec(t) || [0, t, ''], u = a.$('.cq-due', d), l = u && a.$('small', u), g = a.$('.kpg-badge', d); return `<div class="fm-big"><b>${a.esc(m[1].replace(/[,.]00$/, ''))}<small>${a.esc(m[2])}</small></b><p>${a.esc([g && a.tx(g), u && a.tx(a.$('b', u)).toLowerCase()].filter(Boolean).join(', '))}${l ? `<small>${a.esc(a.tx(l))}</small>` : ''}</p></div>`; } });
   /* what becomes of it, or what was written wrong */

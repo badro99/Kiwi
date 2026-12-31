@@ -36,7 +36,7 @@ const shop = await openShop({ type: 'boutique', name: 'premier-jour' });
 try {
   await shop.S.run('a boutique on its first day', async (t) => {
     const o = await shop.dashboard(t, 'desktop', { lang: 'fr', storage: { kiwiSky: '1' } }), page = o.page; await ready(page);
-    t.step('its steps, and the hour its first sale will stand on'); let r = await soon(async () => { const r = await see(page); first(r, 2, 'day one'); return r; }); assert.equal(r.big, '0');
+    t.step('its steps, and the hour its first sale will stand on'); let r = await soon(async () => { const r = await see(page); first(r, 2, 'day one'); assert.equal(r.big, '0'); return r; });
     t.step('a step opens its page, and Accueil comes back to the list'); const s = await open(page, 0, back); assert.ok(s.to && s.page === s.to, `the page of the step (${s.to}) is the one drawn (${s.page})`); await soon(async () => first(await see(page), 2, 'back home'));
     t.step('the first sale, rung up on the till, turns the page over'); const d = await shop.till(null, 'tablet', { printer: true }); t.defer(() => d.ctx.close().catch(() => {}));
     await d.hit('^Ouvrir la caisse$'); await d.keys('300'); await d.hit('.', { sel: '[data-w=commit]' }); await d.until(() => !document.querySelector('k-cash-count')); await sleep(700); await d.hit('.', { sel: '[data-bq-item=p_foulard]' }); await sleep(400); if (await d.see('#bq-sheet-add')) await d.hit('.', { sel: '#bq-sheet-add' }); await sleep(400);

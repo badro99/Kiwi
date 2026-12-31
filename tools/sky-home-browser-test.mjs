@@ -79,9 +79,10 @@ try {
     t.step('no ring, no outline, no oval, no cut word');
     await page.evaluate(() => { document.querySelectorAll('.ns-wait').forEach((e) => e.classList.remove('ns-wait')); }); await soon(async () => assert.deepEqual(await flaws(page), []));
     t.step('a press opens the next page, Escape comes back to the same day');
+    const bar = () => page.evaluate(() => [...document.querySelectorAll('.topbar button')].filter((e) => e.checkVisibility()).map((e) => e.className.split(' ')[0])), top = await bar();
     const before = (await read(page)).shown; await page.evaluate(() => document.querySelector('.vexel-report-btn').click());
     await page.waitForFunction(() => document.documentElement.dataset.sky === 'page', { timeout: 25000 }); assert.equal(await page.$eval('.sk-own.is', (e) => e.dataset.own), 'rapport');
-    await page.keyboard.press('Escape'); await page.waitForFunction(() => document.documentElement.dataset.sky === 'home', { timeout: 25000 }); assert.equal((await read(page)).shown, before);
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => document.documentElement.dataset.sky === 'home', { timeout: 25000 }); assert.equal((await read(page)).shown, before); await soon(async () => assert.deepEqual(await bar(), top, 'the top bar is the one of the home again'));
     t.step('the same page in English and in Arabic: same hours, same orders, same amounts');
     const facts = () => page.evaluate(() => { document.querySelectorAll('.ns-wait').forEach((e) => e.classList.remove('ns-wait')); return { hours: [...document.querySelectorAll('.ns-o i')].map((e) => e.style.getPropertyValue('--s')), at: [...document.querySelectorAll('.ns-row')].map((e) => e.dataset.at) }; }), say = async (l) => { await page.evaluate((l) => window.KiwiI18n.setLang(l), l); await sleep(1500); return facts(); };
     /* in Arabic the sign keeps to its number: it would be drawn at the far end of it */

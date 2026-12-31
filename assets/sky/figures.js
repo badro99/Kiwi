@@ -78,9 +78,32 @@
       /* its place is kept while it is read, where it was there the last time: nothing moves aside when it arrives */
       if (t && t.avg) { const q = p && p.avg ? t.avg - p.avg : 0, [v, u] = clock(t.avg), big = Math.abs(q) >= 15; L.push({ k: 'kitchen', l: w('kit'), v, u, d: big ? (q < 0 ? '−' : '+') + time(Math.abs(q)) : '', c: big ? (q < 0 ? 'up' : 'dn') : '' }); } else if (K === undefined && !gone(Bk().venue())) L.push({ k: 'kitchen', l: w('kit'), v: '', u: '', d: '', c: '' }); if (K !== undefined) gone(Bk().venue(), !(t && t.avg));
     }
-    /* what was sold is the great number of the sky, never said twice; how it was paid is drawn whole a little lower, and leaves its place when the row is full */
-    [['revenue', 2], ['ratio', 4]].forEach(([k, n]) => { const i = L.findIndex((t) => t.k === k); if (i >= 0 && L.length > n) L.splice(i, 1); }); if (L.length % 2 && L[0] && L[0].k === 'kept') L[0].w = true; return { ...d, L, rest };
+    /* the shop's own choice is shown as it was made; without one, the rule below */
+    const M = mine(), K = d.L.map((t) => t.k); more = L.length - K.length; const see = M ? M.show : fits(K, more), R = L.filter((t) => mayRead(t.k) && (!K.includes(t.k) || see.includes(t.k))).map((t) => ({ ...t, l: called(t.k, t.l), d: lang() === 'en' ? String(t.d || '').replace(/(\d)[ \u00a0\u202f]+%/g, '$1%') : t.d })).map((t) => (/\d{4}/.test(t.u) ? { ...t, u: t.u.replace(/\d{4,}/g, (n) => num(+n)) } : t));
+    if (R.length % 2 && R[0] && R[0].k === 'kept') R[0].w = true; return { ...d, L: R, rest };
   }
+
+  /* ── which figures ──
+     « Choisir les chiffres » was written for a band of five. Here the goal, what is left and the kitchen have their own places,
+     what was sold is the great number of the sky (never said twice), and how it was paid is drawn whole a little lower (it leaves
+     when the row is full). So the window offers what this row can show, as many places as it has, and what is chosen is what shows. */
+  let more = 0; const OWN = 'kiwiSkyFigures', read = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (_) { return {}; } }, trade = () => { try { return window.KiwiVenue.getVenueType() || 'restaurant'; } catch (_) { return 'restaurant'; } };
+  const mine = () => { const m = read(OWN)[trade()], a = read('kiwiKpiLayout')[trade()]; return m && Array.isArray(a) && a.join() === m.of ? m : null; };
+  /* what a month must bring in is worked out from the rent and the wages: the owner's alone */ const mayRead = (k) => k !== 'seuil' || role() === 'owner';
+  function fits(K, n) { K = K.filter((k) => k !== 'success' /* no till measures it */); [['revenue', 2], ['ratio', 4]].forEach(([k, max]) => { if (K.includes(k) && K.length + n > max) K = K.filter((x) => x !== k); }); return K; }
+  /* two of them had the same name: the money of a day, and the number of a day */
+  const NAME = { revPerDay: { fr: 'Montant vendu par jour', en: 'Amount sold per day', ar: 'المبلغ المبيع في اليوم' }, txPerDay: { fr: 'Commandes par jour', en: 'Orders per day', ar: 'الطلبات في اليوم' }, txShop: { fr: 'Nombre de ventes par jour', en: 'Number of sales per day', ar: 'عدد المبيعات في اليوم' }, cogsShop: { fr: 'Coût d’achat', en: 'Purchase cost', ar: 'تكلفة الشراء' } }, called = (k, own) => { const n = NAME[food() ? k : { txPerDay: 'txShop', cogs: 'cogsShop' }[k] || k]; return n ? n[lang()] : own; };
+  const PICK = { fr: ['Choisir les chiffres', 'L’objectif', 'ce qu’il vous reste', 'le temps en cuisine', ' et ', ' reste toujours affiché.', ' restent toujours affichés.'], en: ['Choose the figures', 'The goal', 'what you keep', 'the time in the kitchen', ' and ', ' always stays.', ' always stay.'], ar: ['اختيار الأرقام', 'الهدف', 'ما يبقى لك', 'الوقت في المطبخ', ' و', ' يظهر دائمًا.', ' تظهر دائمًا.'] };
+  document.addEventListener('kiwi:kpi-picker', (e) => {
+    const o = e.detail.opts, P = PICK[lang()], T = trade(), std = fits(o.defaults, more), can = o.items.filter((i) => i.key !== 'success' && mayRead(i.key) && (i.key !== 'revenue' || std.includes('revenue'))).map((i) => ({ ...i, label: called(i.key, i.label), html: i.html.replace(`<span>${i.label}</span>`, `<span>${called(i.key, i.label)}</span>`) })), M = mine(), max = std.length || Math.min(3, can.length); if (!max) return;
+    const F = [P[1], tile('kept') && P[2], tile('kitchen') && P[3]].filter(Boolean), said = F.length > 1 ? F.slice(0, -1).join(root.lang === 'ar' ? '، ' : ', ') + P[4] + F[F.length - 1] + P[6] : F[0] + P[5];
+    /* the shared list keeps its five: what is chosen first, then what this row does not show */
+    const keep = (keys) => { const all = [...new Set([...keys, 'success', 'revenue', ...o.selected, ...o.defaults, 'ratio', 'tx', 'panier'])].slice(0, o.max || 5), L = read(OWN); L[T] = { show: keys, of: all.join() }; try { localStorage.setItem(OWN, JSON.stringify(L)); } catch (_) { /* no room on this device */ } o.onSave(all); look(); };
+    const back = () => { const L = read(OWN); delete L[T]; try { localStorage.setItem(OWN, JSON.stringify(L)); } catch (_) { /* no room on this device */ } o.onDefaults(); look(); };
+    e.detail.opts = { ...o, title: P[0], subtitle: said, items: can, max, selected: M ? M.show : fits(o.selected, more), defaults: std, onSave: keep, onDefaults: back };
+  });
+  /* the button is at the foot of the page, the figures at its head: the page goes to them, so that the change is seen */
+  const look = () => setTimeout(() => { const r = row(), said = $('.kiwi-toasts'); if (r && said && said.lastElementChild) said.lastElementChild.remove(); /* the page itself says it */ if (r) r.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); }, 60);
   let asked = 0, put = ''; const gone = (v, is) => { try { if (is === undefined) return localStorage.getItem('kiwiSkyKitchen:' + v) === '0'; localStorage.setItem('kiwiSkyKitchen:' + v, is ? '0' : '1'); } catch (_) {} return false; };
   const kitchen = () => { try { return Bk().real() ? window.KiwiRestaurantMenuWorkspace.isRestaurant() : Bk().venue() === 'cafeAtlas'; } catch (_) { return false; } };
 
