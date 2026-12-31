@@ -27,6 +27,16 @@ try {
       for (let k = 0; k < 3 && await page.$('.pp:not([inert]),.sk-cal,.kw-pop'); k++) { await page.keyboard.press('Escape'); await sleep(260); }
       if (await page.evaluate(() => document.documentElement.dataset.sky !== 'home')) { await page.evaluate(() => document.querySelector('.sidebar [data-nav="accueil"]').click()); await page.waitForFunction(() => document.documentElement.dataset.sky === 'home', { timeout: 6000 }); await sleep(380); }
     }
+    /* the buttons around the page belong to every page: pressed with a true click on the home, then on a page. A name the sky does not know led to « not built » there (the cross of the app's card, the link to copy) */
+    for (const on of ['', 'stock']) {
+      const F = '.topbar button,.topbar a,.sidebar button,.sidebar a:not(nav a),.kw-tabbar button', back = async () => { for (let k = 0; k < 3 && await page.$('.pp:not([inert]),.sk-cal,.kw-pop'); k++) { await page.keyboard.press('Escape'); await sleep(260); } if (await page.evaluate(() => { const ai = document.documentElement.classList.contains('kiwi-ai-open'); if (ai) document.querySelector('kiwi-ai').close(); return ai; })) await sleep(500); await page.evaluate((v) => { const here = document.documentElement.dataset.sky === 'home' ? '' : window.KiwiSkyTrip.page || '?'; if (v !== here) document.querySelector(`.sidebar [data-nav="${v || 'accueil'}"]`).click(); }, on); await sleep(1100); };
+      await back(); let tried = 0; const many = await page.evaluate((q) => document.querySelectorAll(q).length, F);
+      for (let i = 0; i < many; i++) {
+        const spot = await page.evaluate((q, i) => { const b = document.querySelectorAll(q)[i]; if (!b || b.disabled || b.closest('nav') || b.matches('.merchant-logout,[data-action="logout"],[href],.kw-hamburger,[data-kw-tab="menu"]') || !b.checkVisibility({ visibilityProperty: true })) return null; const r = b.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, e = document.elementFromPoint(x, y); return e && b.contains(e) ? [x, y, (b.getAttribute('aria-label') || b.innerText || b.className).replace(/\s+/g, ' ').trim().slice(0, 40)] : null; }, F, i); if (!spot) continue;
+        await page.mouse.click(spot[0], spot[1]); await sleep(520); tried++; if (await page.evaluate(() => document.documentElement.dataset.sky === 'page' && !window.KiwiSkyTrip.page && !document.documentElement.classList.contains('kiwi-ai-open'))) lost.push((on || 'accueil') + ' · ' + spot[2]); await back();
+      }
+      assert.ok(tried > (size === 'phone' ? 2 : 4), `${on || 'accueil'}: ${tried} buttons around the page`);
+    }
     assert.ok(gone > 12, `${gone} of ${n} doors lead somewhere`); assert.deepEqual(lost, [], 'not built'); assert.deepEqual(old, [], 'the former look');
   })));
 } finally { await h.close(); }

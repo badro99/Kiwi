@@ -57,5 +57,14 @@ try {
     }
     assert.ok(all >= 15, `only ${all} buttons were tried in windows`);
   });
+  await h.S.run('a line of the home pressed as a hand does, further down', async (t) => {
+    /* the button stays down a fifth of a second. The page it leads to is made ready behind meanwhile, and it used to send the window back to its top: the line slid away, the click fell beside it, nothing opened */
+    const { ctx, page } = await openStore(h, 'cafe', { size: 'wide', data: { storage: { kiwiSky: '1', kiwiDemos: '1' } } }); t.defer(() => ctx.close()); t.watch(page); await page.waitForFunction(() => window.KiwiSkyHome && window.KiwiSkyHome.up, { timeout: 25000 }); await sleep(2200);
+    const seen = () => page.evaluate(() => [document.documentElement.dataset.sky, window.KiwiSkyTrip.page || '', Math.round(scrollY)]), find = async () => { assert.ok(await page.evaluate(() => { const b = [...document.querySelectorAll('.ns button')].find((x) => /en banque/.test(x.innerText)); if (!b) return false; window.__b = b; b.scrollIntoView({ block: 'center', behavior: 'instant' }); return true; }), 'the cheques to bank have their line'); await sleep(1900); return page.evaluate(() => { const r = window.__b.getBoundingClientRect(); return [r.x + 60, r.y + r.height / 2]; }); };
+    let at = await find(), was = await seen(); assert.ok(was[2] > 200, 'the home is scrolled');
+    t.step('held, then let go beside it'); await page.mouse.move(...at); await page.mouse.down(); await sleep(200); assert.deepEqual(await seen(), was, 'the home does not move under the hand'); await page.mouse.move(at[0], at[1] + 260, { steps: 6 }); await page.mouse.up(); await sleep(900); assert.deepEqual(await seen(), was, 'nothing opens');
+    t.step('held, then let go on it'); at = await find(); was = await seen(); await page.mouse.move(...at); await page.mouse.down(); await sleep(200); await page.mouse.up(); await sleep(1500); assert.deepEqual((await seen()).slice(0, 2), ['page', 'cheques'], 'its page opens');
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => document.documentElement.dataset.sky === 'home', { timeout: 6000 }); await sleep(900); assert.equal((await seen())[2], was[2], 'and the home is found again where it was left');
+  });
 } finally { await h.close(); }
 await h.S.finish();

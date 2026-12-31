@@ -209,7 +209,12 @@
   }
   document.addEventListener('kiwi:arrived', (e) => { if (cur && (NEED[cur.nav] === e.detail.what || e.detail.what === 'sales')) soon(); });
   function refresh(now) { if (!cur) return; if (late()) { soon(40); return; } signs(); if (left()) return; if (!now && window.KiwiSkyDrawing.busy()) { soon(120); return; } const M = read(); if (!M) return; if (!cur.base) cur.base = M.title; if (!cur.key) cur.key = window.Kiwi.activePage; const two = mates(cur.nav); M.two = two && M.title === cur.base ? two.map((n) => ({ nav: n, t: name(n), on: n === cur.nav })) : null; cur.M = M; const P = PAGES[cur.nav]; /* an entry of the menu that opens a part of another page is called by its own name */ M.shown = M.two || P && P.named && M.title === cur.base && P.named(M) ? title(cur.nav) : M.title; if (P && P.tune) P.tune(M); still(M); window.KiwiSkyDrawing.draw(cur, M, PAGES[cur.nav] || {}, api); if (cur.go) { const f = cur.go; cur.go = null; f(); } if (cur.on && M.title) cur.say(M.title === cur.base && mates(cur.nav) ? title(cur.nav) : M.shown); }
-  function watch() { if (obs) obs.disconnect(); obs = new MutationObserver((L) => { if (L.some((m) => !(m.type === 'attributes' && m.target.matches('.kw-lens,[class*="toast"]')))) soon(); }); obs.observe($('#kw-main > .container'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'disabled', 'aria-pressed', 'aria-selected', 'aria-checked', 'open'] }); }
+  /* today's pages send the window back to its top each time they write themselves, some of them once more when their
+     answer comes: the home is still what one sees then, its line would slip away from under the finger and the press fall beside it */
+  const stay = () => { if (cur && cur.y != null && root.dataset.sky !== 'page' && scrollY !== cur.y) window.scroll({ top: cur.y, behavior: 'instant' }); };
+  /* not all of them do it while they write: a scroll nobody made is undone before it is painted. A wheel, or a finger that slides, is somebody */
+  addEventListener('scroll', stay, { passive: true }); for (const k of ['wheel', 'touchmove', 'keydown']) addEventListener(k, () => { if (cur) cur.y = null; }, { capture: true, passive: true });
+  function watch() { if (obs) obs.disconnect(); obs = new MutationObserver((L) => { stay(); if (L.some((m) => !(m.type === 'attributes' && m.target.matches('.kw-lens,[class*="toast"]')))) soon(); }); obs.observe($('#kw-main > .container'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'disabled', 'aria-pressed', 'aria-selected', 'aria-checked', 'open'] }); }
 
   /* what opens it: the same function the menu calls today */
   const opener = (nav) => { const h = H(), f = h['nav-' + nav] || h[nav], p = window.KiwiPressingDashboard; return f ? f.shipped || f : /^pressing-/.test(nav) && p && p.isActive() ? () => p.showPage(nav) : null; };
@@ -217,8 +222,8 @@
   /* Menu opens without saying it is the open page: it would still be the one before, and going back there would read Menu under its name */
   function signs() { const w = cur.was, e = w && shell(); if (!e || e === w.e) return; cur.was = null; if (window.Kiwi.activePage === w.n && w.n !== cur.nav) window.Kiwi.setActivePage(cur.nav); }
   function start(nav) {
-    const h = $(`.sk-own[data-own="${nav}"]`); if (cur && cur.nav === nav) { cur.host = h; return; } stop(); cur = { nav, host: h, on: false, say() {} }; lim = 60; watch();
-    if (!isOpen(nav)) { const f = opener(nav), y = scrollY, o = shell(); if (o) { cur.old = { e: o, t: named(o), end: performance.now() + 1200 }; cur.was = { e: o, n: window.Kiwi.activePage }; } try { if (f) f($(`.sidebar nav :is([data-nav="${nav}"],[data-action="${nav}"])`), nav); } finally { if (scrollY !== y) window.scroll({ top: y, behavior: 'instant' }); } } if (shell() && window.Kiwi.activePage === 'accueil') window.Kiwi.setActivePage(nav); signs(); if (shell() && !cur.old) cur.key = window.Kiwi.activePage; refresh(true);
+    const h = $(`.sk-own[data-own="${nav}"]`); if (cur && cur.nav === nav) { cur.host = h; return; } stop(); cur = { nav, host: h, on: false, y: scrollY, say() {} }; lim = 60; watch();
+    if (!isOpen(nav)) { const f = opener(nav), o = shell(); if (o) { cur.old = { e: o, t: named(o), end: performance.now() + 1200 }; cur.was = { e: o, n: window.Kiwi.activePage }; } try { if (f) f($(`.sidebar nav :is([data-nav="${nav}"],[data-action="${nav}"])`), nav); } finally { stay(); } } if (shell() && window.Kiwi.activePage === 'accueil') window.Kiwi.setActivePage(nav); signs(); if (shell() && !cur.old) cur.key = window.Kiwi.activePage; refresh(true);
   }
   function stop() { clearTimeout(due); due = 0; if (obs) obs.disconnect(); obs = null; if (cur && PAGES[cur.nav] && PAGES[cur.nav].leave) PAGES[cur.nav].leave(); cur = null; R.clear(); }
   /* the shop's own page is put away with its class: home is home again */
