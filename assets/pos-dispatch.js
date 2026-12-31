@@ -56,9 +56,9 @@
      * vertical ordinaire, en tête de liste, et non plus une branche codée en
      * dur dans kiwi-caisse.html. */
     '0000': { id: 'pressing',    file: 'pressing-caisse', rev: '145', module: true, deps: [{ file: 'pressing-numbering', rev: '12' }], label: 'Pressing · Pressing Marshan' },
-    '0002': { id: 'boutique',    file: 'pos-boutique',    rev: '747', module: true, label: 'Boutique · Maison Mansour' },
+    '0002': { id: 'boutique',    file: 'pos-boutique',    rev: '748', module: true, label: 'Boutique · Maison Mansour' },
     '0003': { id: 'spa',         file: 'pos-spa',         rev: '23', label: 'Spa · Spa Bahia' },
-    '0004': { id: 'hotel',       file: 'pos-hotel',       rev: '55', deps: [{ file: 'pos-hotel/stays-board', rev: '11' }], label: 'Hôtel / Riad' },
+    '0004': { id: 'hotel',       file: 'pos-hotel',       rev: '56', deps: [{ file: 'pos-hotel/stays-board', rev: '12' }], label: 'Hôtel / Riad' },
     '0005': { id: 'fastfood',    file: 'pos-fastfood',    rev: '20', label: 'Fast-food · Snack Chamal' },
     '0006': { id: 'boulangerie', file: 'pos-boulangerie', rev: '16', label: 'Boulangerie · Bab Kasbah' },
     '0007': { id: 'pizzeria',    file: 'pos-pizzeria',    rev: '12', label: 'Pizzeria · La Marsa' },
@@ -71,7 +71,7 @@
     '0014': { id: 'coiffure',    file: 'pos-coiffure',    rev: '15', label: 'Coiffure · Salon Yasmine' },
     '0015': { id: 'gym',         file: 'pos-gym',         rev: '16', label: 'Salle de sport · Atlas Fitness' },
     '0016': { id: 'autre',       file: 'pos-autre',       rev: '19', label: 'Autre activité · caisse polyvalente' },
-    '0017': { id: 'maison',      file: 'pos-maison',      rev: '477', module: true, label: 'Maison · Vogue Home' },
+    '0017': { id: 'maison',      file: 'pos-maison',      rev: '478', module: true, label: 'Maison · Vogue Home' },
   };
 
   const apps = {};       /* id → registered spec */
@@ -226,8 +226,11 @@
     ask(`assets/${entry.file}.css${rev}`, 'style');
     ask(`assets/${entry.file}.js${rev}`, entry.module ? '' : 'script');
   }
+  /* « Espèces reçues » : ce qu'on tape remplace le montant proposé, dans tous les métiers. */
+  const EVERY_TILL = { deps: [{ file: 'caisse/cash-typing', rev: '2' }] };
   function ensureLoaded(entry) {
     if (apps[entry.id]) return Promise.resolve();
+    EVERY_TILL.deps.forEach((dep) => loadDep(dep).catch(() => {}));
     if (loading[entry.file]) return loading[entry.file];
     let sc = null, link = null;
     const start = () => new Promise((resolve, reject) => {

@@ -12,6 +12,8 @@
  * L'Inventaire de la caisse regroupe ces articles sous « À recompter » ; un
  * comptage physique repose le socle et l'écart disparaît. */
 
+import { webReserved } from './web-orders.js?v=5';
+
 const ARM_MS = 15000;   // Mabs, 23 nov. : 4 s ne laissait pas le temps de lire l'avertissement puis de retoucher
 let armed = { key: '', at: 0 };
 const tr = (s) => { try { return (globalThis.window?.KiwiCaisseLang || { tr: (x) => x }).tr(s); } catch (_) { return s; } };
@@ -27,6 +29,20 @@ export function oversellOk(key, label, have, toast, scanned) {
   armed = { key: '', at: 0 };
   toast(`${label}, ${tr('vendu hors stock')}`, 4200, 'warn', tr('Le compte est à vérifier : voir « À recompter » dans Inventaire'));
   return true;
+}
+
+/* La dernière pièce est promise à une commande en ligne confirmée : elle est encore au magasin, et Kiwi la
+   compte encore (elle sort du stock au règlement). La vendre au comptoir la vendait deux fois. Même geste
+   que hors stock : un premier appui prévient, un second vend. Le scan aussi prévient : la pièce tenue en
+   main est justement celle qu'on a mise de côté. `left` : ce qui resterait après cette vente. */
+export function reservedOk(key, pid, size, color, left, label, toast) {
+  const held = left >= 0 ? webReserved(pid, size, color) : { q: 0, ref: '', say: '' };
+  if (left >= held.q) return true;
+  const now = Date.now(), k = 'web|' + key;
+  if (armed.key === k && now - armed.at <= ARM_MS) { armed = { key: '', at: 0 }; return true; }
+  armed = { key: k, at: now };
+  toast(`${label}, ${held.say}`, 8000, 'warn', `${held.ref ? held.ref + ' · ' : ''}${tr('Touchez encore pour vendre quand même')}`);
+  return false;
 }
 
 /* L'écart d'un article : la somme des négatifs que le registre garde sous le 0 affiché. */

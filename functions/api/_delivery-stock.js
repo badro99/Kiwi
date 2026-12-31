@@ -27,9 +27,9 @@ import { catalogFamily } from './_catalog-family.js';
 import { poke } from './_live.js';
 import { writeStockLines } from './_stock-lines.js';
 
-const HELD = 'delivery-stock-held';
-const TAKEN = 'delivery-stock-taken';
-const colorMatch = (v, color) => String(v.colorId || '') === String(color || '')
+export const HELD = 'delivery-stock-held';
+export const TAKEN = 'delivery-stock-taken';
+export const colorMatch = (v, color) => String(v.colorId || '') === String(color || '')
   || String(v.colorFamily || '') === String(color || '');
 
 /* `from` : la boutique d'où part le colis (« Envoyé de », Santos 19 nov. 2026),

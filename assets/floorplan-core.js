@@ -1232,8 +1232,8 @@ function pdsMergePlans(mine, theirs, union) {
     if (Math.max(...horizons) > 0) out.goneHorizon = Math.max(...horizons);
     const gone = pdsGoneOf(mine, theirs);
     const keep = x => !(x && x.id != null && gone[String(x.id)]);
-    if (Array.isArray(out.tables)) out.tables = out.tables.filter(keep);
-    if (Array.isArray(out.elements)) out.elements = out.elements.filter(keep);
+    /* `staff` : un serveur ajouté à la main, « Retiré du service » (le serveur fait pareil : cleanStoredFloorplan). */
+    ['tables', 'elements', 'staff'].forEach(key => { if (Array.isArray(out[key])) out[key] = out[key].filter(keep); });
     out.gone = gone;
   }
   ['mode', 'snap', 'zone', 'zoneId'].forEach(k => {

@@ -18,6 +18,7 @@ import { giftCardOfSale, giftRefusal, giftVoid } from '../_gift-cards.js';
 import { decide, dashboardMay, permissionDenied } from '../_permissions.js';
 import { approvedFor, markUsed, codeMayAct } from '../_owner-approvals.js';
 import { reverseSaleStock } from '../_sale-stock-reversal.js';
+import { cancelVoidedTakeaway, takeawayCents } from '../order/_voided-takeaway.js';
 import { poke } from '../_live.js';
 
 /* Une vente déjà remboursée, ou transformée en avoir, ne s'annule plus : le
@@ -435,7 +436,7 @@ export async function onRequestPost(ctx) {
   /* Seuls le patron (ou l'opérateur Kiwi) au tableau de bord et un accord valide
      échappent à la règle ; un gérant au tableau de bord y est soumis. */
   if (!approval && !dashboardOwner) {
-    const may = await codeMayAct(env, merchant, 'cancel-sale', saleAmountCents);
+    const may = await codeMayAct(env, merchant, 'cancel-sale', Math.max(saleAmountCents, await takeawayCents(env, merchant, sale)));
     if (may === null) return json({ error: 'approval-unavailable' }, 503);
     if (!may) return json({ error: 'owner-approval-required' }, 403);
   }
@@ -527,6 +528,7 @@ export async function onRequestPost(ctx) {
      annule et quel que soit le jour (_sale-stock-reversal.js). */
   const stockBack = reverseSaleStock(env, merchant, { id, ref: sale.ref || '', ts: sale.ts, amount: sale.amount }, { now: ts, actor, source });
   if (waitUntil) waitUntil(stockBack); else await stockBack;
+  await cancelVoidedTakeaway(env, merchant, sale, { now: ts, actor, actorId });   // avant le signal plus bas : la cuisine relit
 
   /* The canonical void and its required audit row are committed above. This
      secondary index is analytics only; a missing migration must not turn an

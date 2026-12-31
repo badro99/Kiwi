@@ -100,6 +100,8 @@ const allWeek = Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 's
 
 store('parity-browse', 'Café Sans Commande', { orderpro: false, data: menu() });
 store('parity-table', 'Table Simple', { orderpro: true, data: menu() });
+/* Never a word about allergens: nobody knows what these dishes hold. */
+store('parity-unknown', 'Dar Sans Fiche', { orderpro: true, data: { ...menu(), items: [{ id: 'couscous', catId: 'plats', price: 70, name: 'Couscous sept légumes', desc: '' }, { id: 'pastilla', catId: 'plats', price: 80, name: 'Pastilla au poulet', desc: '', allergens: [] }] } });
 sql.prepare('INSERT INTO merchant_config (merchant, features, name, updated_ts) VALUES (?, ?, ?, ?)').run('parity-shop', JSON.stringify({ orderpro: true }), 'Boutique Test', Date.now());
 sql.prepare('INSERT INTO menus (merchant, name, type, data, updated_ts) VALUES (?, ?, ?, ?, ?)').run('parity-shop', 'Boutique Test', 'boutique', JSON.stringify({
   categories: [{ id: 'c1', name: 'Chemises' }],
@@ -232,6 +234,28 @@ try {
     check(!page.seen.includes('/api/order/session'), 'no visit is opened');
     const lazy = ['/assets/hours.js', '/assets/menu-i18n.js', '/assets/order-ui-langs.js'];
     check(!lazy.some((p) => page.seen.includes(p)), 'a store without hours or extra languages loads none of their helpers');
+    check(page.errors.length === 0, 'no page error' + (page.errors.length ? ': ' + page.errors.join(' | ') : ''));
+  });
+
+  await S.run('« Sans gluten » never shows a dish nobody described', async (tr) => {
+    const ctx = await browser.createBrowserContext(); tr.defer(() => ctx.close());
+    // coverage: surface=orderpro locale=fr viewport=phone
+    let page = await open(tr, ctx, 's=parity-table');
+    await page.waitForSelector('#screen-mode.is-active', { timeout: 15000 }); await page.tap('.mode-card[data-mode="takeout"]');
+    await page.waitForSelector('#screen-menu.is-active [data-card="tajine"]', { timeout: 8000 }); await sleep(700);
+    const cards = () => page.$$eval('#screen-menu [data-card]', (L) => [...new Set(L.filter((e) => e.getClientRects().length).map((e) => e.dataset.card))].sort());
+    check((await cards()).length === 4, 'before any filter the four dishes are there');
+    await page.evaluate(() => document.getElementById('gx-diet-pill').click()); await sleep(300);
+    await page.evaluate(() => document.querySelector('[data-gx-diet="gluten"]').click()); await sleep(500);
+    check((await cards()).length === 0, `no dish is said to be without gluten when its record says so, or was never written (${(await cards()).join(' ')})`);
+    check(/3 plats sans fiche sont masqués/.test(await page.$eval('#gx-diet-note', (e) => e.textContent)), 'the page says that three dishes have no record');
+    await page.evaluate(() => { document.querySelector('[data-gx-diet="gluten"]').click(); document.querySelector('[data-gx-diet="sesame"]').click(); }); await sleep(500);
+    check((await cards()).join() === 'tajine', 'a described dish without sesame is shown, alone');
+    await page.close();
+    page = await open(tr, ctx, 's=parity-unknown');
+    await page.waitForSelector('#screen-mode.is-active', { timeout: 15000 }); await page.tap('.mode-card[data-mode="takeout"]');
+    await page.waitForSelector('#screen-menu.is-active [data-card="couscous"]', { timeout: 8000 }); await sleep(500);
+    check(!(await visible(page, '#gx-diet-pill')) && !(await visible(page, '#gx-diet')), 'a restaurant that described no dish offers no such filter at all');
     check(page.errors.length === 0, 'no page error' + (page.errors.length ? ': ' + page.errors.join(' | ') : ''));
   });
 

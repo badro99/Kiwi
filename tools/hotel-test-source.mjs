@@ -39,6 +39,9 @@ export function hotelCoreSource() {
   }
   return core;
 }
+/* Les règles de la note vivent hors de la découpe : un test qui déplace un client ou solde un départ les charge avant le cœur. */
+/* Le texte d'avant la découpe n'a pas le passage vers les sections (hotel-core/bridge.js) : ces épreuves le reçoivent avec la règle. */
+export const hotelBills = () => liveRead('assets/hotel/bills.js') + "\nvar hotelSection = (name) => (hotelSection.made ||= {})[name] ||= window.__kiwiHotelSections[name] ? window.__kiwiHotelSections[name]() : new Proxy({}, { get: () => () => '' });\n";
 export function hotelTestSource() {
   /* Modules d'appoint chargés à la demande (hors chaîne de découpe) : le mode runtime les lit tels quels. */
   if (process.env.KIWI_HOTEL_TEST_RUNTIME === '1') return [...hotelFiles.slice(0, -1), 'assets/hotel/page-actions.js', 'assets/hotel/demo-cards.js', 'assets/hotel/head-actions.js', 'assets/hotel/rack-toolbar.js', 'assets/hotel.js'].map(liveRead).join('\n');

@@ -87,5 +87,9 @@ export function cleanStoredFloorplan(doc) {
   if (record !== undefined) delete doc.fieldEdits;
   cleanFloorplan(doc);
   if (record !== undefined) { const kept = cleanFieldEdits(record); if (kept) doc.fieldEdits = kept; }
+  /* A waiter added by hand, then taken off the floor (« Retirer du service »), leaves a tombstone in
+   * `gone`. A till on an older version still sends its copy back: the row stops here, the plan is
+   * then the same as the stored one, and samePlan() wakes nobody. Twin of pdsMergePlans. */
+  if (plan && Array.isArray(doc.staff) && doc.gone && typeof doc.gone === 'object') doc.staff = doc.staff.filter((s) => !(s && s.from !== 'team' && doc.gone[s.id]));
   return doc;
 }

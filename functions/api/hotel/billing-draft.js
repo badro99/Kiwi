@@ -2,9 +2,10 @@ import { json } from '../../auth/_lib.js';
 import { authorize } from './commercial.js';
 import { readCommercial } from './_commercial.js';
 import { hotelReservationsTableExists, hydrateReservation, resolveStayActor } from './_stay-events.js';
-import { draftIdOK, digest, draftSource, draftRooms, buildDraft, PAYMENT_METHODS, paidByPayer } from './_billing-draft.js';
+import { draftIdOK, digest, draftSource, draftRooms, buildDraft, folioPrint, PAYMENT_METHODS, paidByPayer } from './_billing-draft.js';
 import { dateOK, text } from './_commercial.js';
 import { DEFAULT_SETTINGS, normSettings, issueStayInvoices, dossierInvoices } from './_stay-invoice.js';
+import { paidParts } from './_stay-paid.js';
 import { storeOperationalState } from '../_private.js';
 const reply=(b,s=200)=>json(b,s,{'Cache-Control':'no-store'});
 // The identical ordered snapshot is compared inside the single CAS write.
@@ -59,10 +60,11 @@ async function load(env,merchant,id){
   // attribute to a stay. They inform paymentStatus, not the CAS digest: a
   // payment never makes a saved draft's lines stale. Unreadable → null, and
   // the draft says so instead of calling the stay unpaid.
-  let folios=null;
+  let folios=null, roomNo=new Map();
   try {
     const roomsRow=await env.DB.prepare("SELECT data FROM store_docs WHERE merchant=? AND feature='rooms'").bind(merchant).first();
     const roomsDoc=roomsRow?.data ? JSON.parse(roomsRow.data) : {};
+    for (const r of Array.isArray(roomsDoc?.rooms)?roomsDoc.rooms:[]) if (r?.id && r.n!=null) roomNo.set(String(r.id),String(r.n));
     folios=Array.isArray(roomsDoc?.folios) ? roomsDoc.folios : (roomsDoc?.folios == null ? [] : null);
   } catch(_) { folios=null; }
   // B34 · the agency's payments against this dossier (own document, own CAS).
@@ -73,7 +75,7 @@ async function load(env,merchant,id){
   let source, billingError=directoryError;
   try { source=draftSource(stays,directory.accounts,roomCharges,folios,payments); }
   catch(e) { source=draftRooms(stays,directory.accounts); billingError=billingError||e.code||'billing-source-invalid'; }
-  return {raw,chargeRaw,ledger,source,accounts:directory.accounts||[],feature,payFeature,payments,payRev:payRow?Number(payRow.rev):0,stays,rev:stored?Number(stored.rev):0,saved,savedWarning,sourceDigest:await digest(raw+'\n'+chargeRaw),directoryRev:directory.rev,billingError};
+  return {raw,chargeRaw,ledger,source,accounts:directory.accounts||[],feature,payFeature,payments,payRev:payRow?Number(payRow.rev):0,stays,rev:stored?Number(stored.rev):0,saved,savedWarning,folios,roomNo,sourceDigest:await digest(raw+'\n'+chargeRaw+(folioPrint(source)?'\n'+folioPrint(source):'')),directoryRev:directory.rev,billingError};
 }
 export function carryInput(input, source) {
   const payers=new Set(source.payers.map(p=>p.id)), lines=new Map(source.lines.map(l=>[l.id,l.amountCents]));
@@ -211,7 +213,8 @@ async function issueInvoices(request,env,merchant,b){
   // The account's legal identity is read from the directory now: an ICE corrected there reaches the invoice.
   const identities=new Map(d.accounts.filter(a=>a&&!a.archived).map(a=>['account:'+a.id,{name:a.legalName||a.name,address:a.address,ice:a.ice,taxId:a.taxId}]));
   const taxInfo=new Map(d.stays.filter(Boolean).map(s=>[s.id,{typeId:s.serviceId,exempt:Number(s.hotel?.taxExempt)||0}]));
-  const invoices=await issueStayInvoices(ctx,{dossierId:b.dossierId,draft:d.saved.draft,note,settings,identities,taxInfo,payers:Array.isArray(b.payers)?b.payers.map(String):null});
+  const paid=await paidParts(env,merchant,d);
+  const invoices=await issueStayInvoices(ctx,{roomNo:d.roomNo,paid,dossierId:b.dossierId,draft:d.saved.draft,note,settings,identities,taxInfo,payers:Array.isArray(b.payers)?b.payers.map(String):null});
   if(invoices.some(i=>'number' in i&&i.number&&!i.existing)){
     const now=Date.now();
     await env.DB.prepare('INSERT INTO store_docs(merchant,feature,data,rev,updated_ts) VALUES (?,?,?,1,?) ON CONFLICT(merchant,feature) DO UPDATE SET data=excluded.data,rev=store_docs.rev+1,updated_ts=excluded.updated_ts')

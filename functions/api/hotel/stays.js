@@ -181,7 +181,8 @@ function safeRooms(raw) {
     id: str(x?.id, 64), n: num(x?.n, 1, 9999, 0), typeId: str(x?.typeId, 64), status: ['libre', 'sale', 'hs', 'occ', 'depart', 'arrivee'].includes(x?.status) ? x.status : 'libre', updatedAt: +x?.updatedAt || 0,
     dirty: x?.status === 'sale' || x?.hk === 'dirty',
   })).filter((x) => x.id && x.n && ids.has(x.typeId));
-  const folios = (Array.isArray(d.folios) ? d.folios : []).slice(0, 1000).map((x) => ({ room: num(x?.room, 1, 9999, 0), nights: num(x?.nights, 1, 365, 1), updatedAt: +x?.updatedAt || 0 })).filter((x) => x.room);
+  // A closed bill says nothing about who is in the room tonight.
+  const folios = (Array.isArray(d.folios) ? d.folios : []).filter((x) => !x?.closedAt).slice(0, 1000).map((x) => ({ room: num(x?.room, 1, 9999, 0), nights: num(x?.nights, 1, 365, 1), updatedAt: +x?.updatedAt || 0 })).filter((x) => x.room);
   return { baseRate: d.baseRate == null ? null : num(d.baseRate, 0, 1000000, null), types, rooms, folios };
 }
 function dateParts(epoch, zone = TZ) {
@@ -416,7 +417,7 @@ async function rowsFor(env, merchant) {
 // contact, les autres voyageurs, la note, le lien de gestion, le contrat et le
 // détail des prix restent à la réception (revue CodeRabbit des 9 et 10 déc.).
 function tillStay(s) {
-  return { id: s.id, resourceId: s.resourceId, startAt: s.startAt, endAt: s.endAt, status: s.status, serviceId: s.serviceId, partySize: s.partySize, customer: { name: s.customer?.name || '' }, hotel: { checkIn: s.hotel?.checkIn, checkOut: s.hotel?.checkOut, nights: s.hotel?.nights, ...(s.hotel?.taxExempt ? { taxExempt: s.hotel.taxExempt } : {}) } };
+  return { id: s.id, resourceId: s.resourceId, startAt: s.startAt, endAt: s.endAt, status: s.status, serviceId: s.serviceId, partySize: s.partySize, customer: { name: s.customer?.name || '' }, hotel: { channel: s.hotel?.channel, checkIn: s.hotel?.checkIn, checkOut: s.hotel?.checkOut, nights: s.hotel?.nights, ...(s.hotel?.taxExempt ? { taxExempt: s.hotel.taxExempt } : {}) } };
 }
 
 export async function onRequestGet({ request, env }) {

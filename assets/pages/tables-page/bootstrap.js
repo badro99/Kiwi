@@ -82,3 +82,4 @@ function tableDrawing() {
     get pdsRenderTable() { return pdsRenderTable; },
   }));
 }
+const tableUndo = () => window.__kiwiPagesTables.undo;

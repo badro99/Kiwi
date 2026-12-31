@@ -20,13 +20,13 @@ try {
       });
       await nav.open(t,'dashboard-tables',locale,'desktop');
       assert.deepEqual(await resources(page),[
-        '/assets/pages/tables-data.js','/assets/pages/tables-drawing.js','/assets/pages/tables-operations.js','/assets/pages/tables.js',
+        '/assets/pages/tables-data.js','/assets/pages/tables-drawing.js','/assets/pages/tables-operations.js','/assets/pages/tables-undo.js','/assets/pages/tables.js',
       ],'exact prerequisite order on first open');
       assert.equal(await page.evaluate(() => window.__tableGuardCalls),2,'captured guard runs before loading and rechecks after loading');
       assert.equal(await page.$eval('.dash-genpage',el => !!el.querySelector('.pds-page')),true,'real table workflow rendered');
       await nav.open(t,'dashboard-transactions',locale,'desktop');
       await nav.open(t,'dashboard-tables',locale,'desktop');
-      assert.equal((await resources(page)).length,4,'reopen reuses loaded owner');
+      assert.equal((await resources(page)).length,5,'reopen reuses loaded owner');
       assert.equal(await page.evaluate(() => window.__tableGuardCalls),4,'captured guard remains installed on reopen');
     });
   }

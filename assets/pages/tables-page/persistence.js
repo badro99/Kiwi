@@ -94,6 +94,7 @@ function pdsCloud() {
        * l'objet lui-même, puis on repeint par son propre `_refresh`. */
       if (!pdsLive) return;
       try {
+        PDS_UNDO.theirs = tableUndo().note(PDS_UNDO.theirs, pdsLive, d);
         Object.keys(d).forEach(function (k) { if (k.charAt(0) !== '_') pdsLive[k] = d[k]; });
         if (pdsLive._refresh) pdsLive._refresh();
       } catch (e) {}

@@ -702,10 +702,7 @@
       };
       if (oldN !== n) {
         delete st.rooms[oldN];
-        if (st.folios[oldN]) {
-          st.folios[n] = { ...st.folios[oldN], room: n, updatedAt: now };
-          delete st.folios[oldN];
-        }
+        if (st.folios[oldN]) hotelSection('bills').move(st, oldN, n, () => now);
       }
       st.rooms[n] = room;
       cuSetConnectingRooms(st, room, connectingRoomIds);
@@ -1391,7 +1388,7 @@
           return;
         }
         if (payOnly) {
-          open.forEach((l) => { l.paid = true; });
+          open.forEach((l) => { l.paid = true; l.paidBy = method; l.paidAt = cuStamp(); });
           f.updatedAt = Math.max(cuStamp(), (+f.updatedAt || 0) + 1);
           cuSave();
           const body = el && el.closest ? el.closest('.kiwi-modal')?.querySelector('.kiwi-modal-body') : null;
@@ -1399,9 +1396,7 @@
           return;
         }
         const closedAt = Math.max(cuStamp(), (+f.updatedAt || 0) + 1);
-        const st = cuState();
-        st.closedFolios = (st.closedFolios || []).filter((x) => +x.room !== room);
-        st.closedFolios.push({ ...f, closedAt, updatedAt: closedAt, settlementAmount: due, settlementMethod: due > 0 ? method : null, settlementState: due > 0 ? 'queued' : 'previously-recorded' });
+        hotelSection('bills').close(cuState(), room, f, { settlementAmount: due, settlementMethod: due > 0 ? method : null, settlementState: due > 0 ? 'queued' : 'previously-recorded' }, () => closedAt);
         /* le walk-in inscrit au registre y termine son séjour, comme une réservation.
            Le solde vient d'être encaissé ici même : le départ est confirmé (force),
            le serveur ne connaît pas encore le folio réglé et demanderait sinon

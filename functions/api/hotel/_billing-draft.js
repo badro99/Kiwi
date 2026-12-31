@@ -4,6 +4,7 @@ import { DateTimeFormat } from '../_zone-law.js';
 // and what the server knows of the payments. It still issues nothing.
 import { dateOK, text, problem } from './_commercial.js';
 import { VAT_RATES } from '../invoices.js';
+import { ownFolios } from './_stay-balance.js';
 export const draftIdOK = v => typeof v === 'string' && /^[A-Za-z0-9:_-]{8,64}$/.test(v);
 const cents = v => Number.isSafeInteger(v) && v >= 0 && v <= 10000000000;
 export async function digest(value) {
@@ -36,20 +37,38 @@ export function draftSource(stays, accounts = [], roomCharges = [], folios = nul
     }
     if (q && q.rows.reduce((s,r)=>s+r.amountCents,0)!==total) problem('billing-quote-mismatch');
   }
+  /* What the reception posted on the guest's bill (dinner, spa, laundry) is owed like a till charge.
+   * It was left out of the invoice (28 Dec 2026). The tourist tax has its own invoice line, and a
+   * discount has none: both stay named in paymentIssues. */
+  for (const b of stays) {
+    if (!['confirmed','checked_in','completed'].includes(b.status)) continue;
+    let n=0;
+    for (const f of ownFolios(Array.isArray(folios)?folios:[],b.id)) for (const l of Array.isArray(f.lines)?f.lines:[]) {
+      const amount=folioCharge(l), i=n++;
+      if (amount) lines.push({id:'folio:'+b.id+':'+i,stayId:b.id,date:+l.serviceAt>0?moroccoDay(+l.serviceAt):'',roomId:b.resourceId,occupants:0,label:text(l.label,120)||'Consommation chambre',quantity:1,amountCents:amount,kind:'folio',payer:payerFor(payers,b)});
+    }
+  }
   const staysById = new Map(stays.map(b => [b.id, b]));
   const reversed = new Set(roomCharges.filter(c => c?.kind === 'room-charge-reversal' && c.reversalOf).map(c => c.reversalOf));
   for (const c of roomCharges) {
     if (!c || c.kind !== 'room-charge' || reversed.has(c.id)) continue;
     const b = staysById.get(c.stayId), amount = Number(c.amountCents), occurredTs = Number(c.occurredTs);
-    if (!b || !c.id || c.roomId !== b.resourceId || !cents(amount) || amount < 1 || !Number.isSafeInteger(occurredTs) || occurredTs < 1) problem('billing-bad-room-charge');
+    if (!b || !c.id || !sleptIn(b, c.roomId) || !cents(amount) || amount < 1 || !Number.isSafeInteger(occurredTs) || occurredTs < 1) problem('billing-bad-room-charge');
     const payer = payerFor(payers, b);
-    const date = new DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(occurredTs));
+    const date = moroccoDay(occurredTs);
     lines.push({ id:'charge:'+c.id, stayId:b.id, date, roomId:b.resourceId, occupants:0,
       label:text(c.label, 120)||'Consommation chambre', quantity:1, amountCents:amount, kind:'room_charge', payer });
   }
   if(lines.length>2000) problem('billing-limit');
   return {lines,payers:[...payers.values()],rooms,payments:paymentFacts(stays,folios,accountPayments),accountPayments:livePayments(accountPayments)};
 }
+const moroccoDay = ts => new DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ts));
+/* A guest who changed room keeps what was charged to the first one. */
+const sleptIn = (b, roomId) => roomId === b.resourceId || [...(b.hotel?.roomSegments || []), ...(b.roomSegments || [])].some(s => s && s.roomId === roomId);
+const FOLIO_CHARGES = new Set(['resto','spa','fee']);
+function folioCharge(l) { const n=Math.round(Number(l?.amt)*100); return l && FOLIO_CHARGES.has(l.src) && cents(n) ? n : 0; }
+/* The bill's own lines belong to the dossier's fingerprint: a dinner added after the pre-invoice was saved makes it stale. */
+export const folioPrint = source => (source?.lines||[]).filter(l=>l.kind==='folio').map(l=>[l.id,l.amountCents,l.label].join('|')).join('\n');
 /* B34 · What an agency or company paid against the dossier (bank transfer,
  * cheque, cash at the desk). Recorded on the dossier, never on a folio: the
  * agency pays the whole group in one go. A voided entry stays listed, out
@@ -73,7 +92,7 @@ function paymentFacts(stays, folios, accountPayments = []) {
   const money=v=>{const n=Math.round(Number(v)*100);return Number.isSafeInteger(n)?n:null;};
   for (const b of stays) {
     if (!['confirmed','checked_in','completed'].includes(b.status)) continue;
-    const own=folios.filter(f=>f && f.stayId===b.id);
+    const own=ownFolios(folios,b.id);
     if (!own.length) { if (!b.commercial?.billTo) issues.push({stayId:b.id,issue:'no-linked-folio'}); continue; }
     let outside=0, outsideLines=0, unconfirmed=0, unreadable=false;
     for (const f of own) {
@@ -81,7 +100,7 @@ function paymentFacts(stays, folios, accountPayments = []) {
         const amount=money(l?.amt);
         if (amount===null) { unreadable=true; continue; }
         if (l.paid===true) paidCents+=amount;
-        if (l.src!=='room') { outside+=amount; outsideLines++; }
+        if (l.src!=='room' && !folioCharge(l)) { outside+=amount; outsideLines++; }
       }
       // A closed folio's departure balance went through the client's sale
       // queue under an id the server cannot rebuild: real, but unconfirmed.

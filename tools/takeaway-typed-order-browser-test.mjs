@@ -8,7 +8,8 @@
  *   · envoyée en cuisine sans être payée puis rouverte, la commande avait perdu sa remise ;
  *   · le passage de la personne suivante allait à la cliente de la commande d'avant ;
  *   · ouvrir une table, ou une autre commande du tableau, effaçait la commande tapée tout entière ;
- *   · la cliente attachée à une table disparaissait dès qu'on regardait ailleurs. */
+ *   · la cliente attachée à une table disparaissait dès qu'on regardait ailleurs.
+ * Et du 28 : payée, puis sa vente annulée, elle restait « Commencer » en cuisine et « Payée » à l'historique. */
 import assert from 'node:assert/strict';
 import { openShop, sleep } from './shop-world.mjs';
 
@@ -84,6 +85,27 @@ try {
     assert.equal(await note(d), ` · 68 · ${NAME}`, 'après un regard ailleurs et un rechargement');
     await d.hit('.', { sel: '#pri' }); await cash(d); await settles(() => visits(d), 2, 'le passage est pour elle');
     assert.equal(await d.page.evaluate(() => JSON.stringify(tables['4'].client || null)), 'null', 'la table suivante commence sans elle');
+  });
+
+  await shop.S.run('payée, puis sa vente annulée : la cuisine la perd, un bon ANNULÉ sort, l’historique ne la dit plus payée', async (t) => {
+    const d = await openTill(t), k = await shop.device(t, 'tablet', 'fr', [shop.ownerCookie], { kiwiLiveMerchant: shop.merchant, kiwiPaired: '1', kiwiCuisineLang: 'fr' });
+    // coverage: surface=kitchen locale=fr viewport=tablet
+    await k.page.goto(shop.base + '/kiwi-cuisine.html', { waitUntil: 'domcontentloaded' });
+    const cooks = () => k.page.evaluate(() => Number((/Nouvelles\s+(\d+)/.exec(document.body.innerText) || [])[1] || 0));   // les bons à commencer, repliés compris
+    const wake = (feature) => k.page.evaluate((f) => document.dispatchEvent(new CustomEvent('kiwi:request-wake', { detail: { features: [f] } })), feature);   // ce que dit la ligne directe, absente ici
+    await rail(d, 'takeaway'); if (await d.see('#vrap-new-order')) await d.tap('#vrap-new-order'); await dish(d, 'p_pastilla'); await d.hit('.', { sel: '#pri' });
+    await k.page.waitForFunction(() => /En ligne/.test(document.body.innerText)); await wake('order'); await sleep(900); const had = await cooks();
+    let n = (await d.papers()).length; await cash(d); assert.match((await papers(d, n, 2)).join(' '), /1× Pastilla/, 'le bon part en cuisine');
+    await settles(async () => { await wake('order'); return cooks(); }, had + 1, 'la cuisine a le plat'); const [o] = shop.sql('SELECT id, number FROM orders ORDER BY created_ts DESC LIMIT 1');
+    const history = () => d.page.evaluate(() => [...document.querySelectorAll('.vrap-hrow')].map((e) => e.innerText).filter((x) => /Pastilla/.test(x)).length); assert.equal(await history(), 1, 'l’historique la dit payée');
+
+    n = (await d.papers()).length; await d.hit('^Plus$'); await sleep(700); await d.hit('^Annuler une vente$'); await sleep(1200);
+    await d.hit(`^À emporter #${o.number}\\b`, { sel: '.kx-rp-row' }); await sleep(900); await d.hit('^Annuler la vente$'); await sleep(900); await d.hit('^Annuler définitivement$');
+    await settles(async () => { await wake('sale-void'); return cooks(); }, had, 'le plat quitte l’écran de la cuisine');
+    const slips = await papers(d, n); await sleep(2500); const all = (await d.papers()).slice(n).map((p) => flat(p.text));
+    assert.equal(all.length, 1, 'un seul papier : ' + all.join(' | ')); assert.match(slips[0], /ANNULÉ .*1× Pastilla/);
+    assert.equal(await history(), 0, 'elle quitte l’historique'); assert.equal(shop.sql('SELECT status s FROM orders WHERE id = ?', o.id)[0].s, 'rejected');
+    assert.deepEqual([d.errors, k.errors], [[], []], 'aucune erreur de page');
   });
 } finally { await shop.stop(); }
 shop.S.finish();

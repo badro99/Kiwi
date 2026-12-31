@@ -45,6 +45,14 @@
     try { document.dispatchEvent(new CustomEvent('kiwi-hotel-queue-unsaved', { detail: { count: unsaved } })); } catch (_) {}
     return !MEM[key];
   };
+  /* Les canaux que la réception enregistre (functions/api/hotel/stays.js) ; un autre se dit « Autre canal ». */
+  const CHANNELS = ['direct', 'booking', 'airbnb', 'expedia', 'walkin'];
+  /* Les chambres où quelqu'un dort, d'où que vienne son arrivée : la réception les lit au séjour, la caisse aussi. */
+  function held(stays, rooms) {
+    const out = {};
+    stays.forEach((s) => { const room = s && s.status === 'checked_in' && Object.values(rooms).find((r) => r.id === s.resourceId); if (room) out[room.n] = { id: s.id, guest: s.customer?.name || '' }; });
+    return out;
+  }
   function map(stays, day, rooms, slug) {
     const arrivals = [], departures = [];
     stays.forEach((s) => {
@@ -52,7 +60,7 @@
       const room = Object.values(rooms).find((r) => r.id === s.resourceId);
       const h = s.hotel || {};
       const time = (ts) => hm(ts, slug);
-      const row = { id: s.id, room: room ? room.n : '', guest: s.customer?.name || '' };
+      const row = { id: s.id, room: room ? room.n : '', guest: s.customer?.name || '', src: CHANNELS.includes(h.channel) ? h.channel : 'other' };
       /* Le check-in à la caisse construit le séjour avec ces nombres : sans eux, nuits et taxe valaient NaN. adults = les personnes taxées (le groupe moins les exonérés). */
       const pax = Math.max(1, +s.partySize || 1), nights = h.dayUse ? 0 : Math.max(1, +h.nights || Math.round((Date.parse(h.checkOut) - Date.parse(h.checkIn)) / 864e5) || 1);
       if (h.checkIn === day) arrivals.push({ ...row, t: time(s.startAt), pax, adults: Math.max(0, pax - (+h.taxExempt || 0)), nights, done: ['checked_in', 'completed'].includes(s.status) });
@@ -131,6 +139,7 @@
     if (d.paid) await settle(slug, { stayId: d.id, saleId: String(d.paid) }, 4); // le solde d'abord : sans lui le départ serait « impayé »
     const r = await arrive(slug, d.id, 'completed');
     if (!r.ok && r.why === 'offline') keepLeft(slug, [...new Set([...queuedLeft(slug), d.id])]);
+    if (r.ok && board && board.held) for (const n of Object.keys(board.held)) if (board.held[n].id === d.id) delete board.held[n];
     done(r.ok, r.why);
   });
   document.addEventListener('kiwi-hotel-checked-in', async (event) => {
@@ -153,10 +162,11 @@
       if (j && j.rates) { meta.tax = j.rates; meta.taxAt = Date.now(); try { localStorage.setItem(taxKey(slug), JSON.stringify(j.rates)); } catch (_) {} }
     } catch (_) { /* hors ligne : le dernier taux lu */ }
   }
+  let board = null;
   async function refresh(opts) {
     if (opts.demo) return;
     if (opts.meta) opts.meta.fresh = fresh;
-    const meta = opts.meta;
+    const meta = board = opts.meta;
     const failed = () => { if (meta && !meta.failing) { meta.failing = true; opts.onChange(); } };
     try {
       const slug = window.KiwiCloudDoc?.currentSlug?.();
@@ -165,7 +175,9 @@
       const day = clock.businessDay(Date.now(), slug);
       await flush(slug);
       if (meta) await rates(slug, meta);
-      const response = await call('/api/hotel/stays?merchant=' + encodeURIComponent(slug) + '&from=' + day + '&to=' + day, { credentials: 'same-origin', cache: 'no-store' });
+      const read = (q) => call('/api/hotel/stays?merchant=' + encodeURIComponent(slug) + q, { credentials: 'same-origin', cache: 'no-store' });
+      /* Un client resté après son jour de départ n'est plus dans la fenêtre du jour : la liste « en maison » le garde. */
+      const [response, house] = await Promise.all([read('&from=' + day + '&to=' + day), read('&status=checked_in').then((r) => (r.ok ? r.json() : null)).catch(() => null)]);
       if (!response.ok) return failed();
       const data = await response.json();
       if (!Array.isArray(data.stays) || data.capped) return failed();
@@ -173,7 +185,7 @@
       const rows = map(data.stays, day, opts.rooms, slug);
       opts.arrivals.splice(0, opts.arrivals.length, ...rows.arrivals);
       opts.departures.splice(0, opts.departures.length, ...rows.departures);
-      if (meta) { meta.at = Date.now(); meta.failing = false; meta.slug = slug; }
+      if (meta) { meta.at = Date.now(); meta.failing = false; meta.slug = slug; meta.held = held([...(Array.isArray(house?.stays) ? house.stays : []), ...data.stays], opts.rooms); }
       opts.onChange();
     } catch (_) { failed(); /* offline: keep the board */ }
   }

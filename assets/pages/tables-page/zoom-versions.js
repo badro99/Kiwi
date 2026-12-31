@@ -93,10 +93,9 @@ function pdsSaveVersion() { return tableOperations().pdsSaveVersion.apply(this, 
 function pdsApplyVersion(state, v, T) {
   pdsSaveVersion(state, T.versionBefore(v.name));
   const now = new Set(state.tables.map(t => t.id).concat(state.elements.map(e => e.id)));
-  const incoming = JSON.parse(JSON.stringify({ zones: v.zones, tables: v.tables, elements: v.elements || [] }));
+  const incoming = tableUndo().revive(state, JSON.parse(JSON.stringify({ zones: v.zones, tables: v.tables, elements: v.elements || [] })));
   const keep = new Set(incoming.tables.map(t => t.id).concat(incoming.elements.map(e => e.id)));
   if (typeof pdsBury === 'function') pdsBury(state, [...now].filter(id => !keep.has(id)));
-  if (typeof pdsUnbury === 'function') pdsUnbury(state, [...keep]);
   state.zones = incoming.zones; state.tables = incoming.tables; state.elements = incoming.elements;
   if (!state.zones.some(z => z.id === state.activeZone)) state.activeZone = state.zones[0] && state.zones[0].id;
   pdsSyncStaff(state);

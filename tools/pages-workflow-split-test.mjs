@@ -87,7 +87,7 @@ for (const file of ['assets/pages/tables.js','assets/pages/tables-data.js','asse
 const noop = () => {};
 const window = { Kiwi: { handlers: {}, drawer:noop, fullpage:noop, modal:noop, toast:noop, menu:noop, confetti:noop }, addEventListener:noop };
 const context = vm.createContext({ window, document: { documentElement:{dataset:{},lang:'fr'}, addEventListener:noop }, localStorage:{removeItem:noop,getItem:()=>null}, setTimeout:noop, setInterval:noop, clearInterval:noop, clearTimeout:noop, console });
-for (const file of ['assets/pages/tables-data.js','assets/pages/tables-drawing.js','assets/pages/tables-operations.js','assets/pages/tables.js']) vm.runInContext(read(file),context,{filename:file});
+for (const file of ['assets/pages/tables-data.js','assets/pages/tables-drawing.js','assets/pages/tables-operations.js','assets/pages/tables-undo.js','assets/pages/tables.js']) vm.runInContext(read(file),context,{filename:file});
 assert.equal(typeof window.Kiwi.handlers['nav-tables'],'function','actual owner registers tables');
 const drawing = window.__kiwiPagesTables.drawing(Object.fromEntries(dependencies.map(name => [name, undefined])));
 const reworked = [];
@@ -96,7 +96,8 @@ for (const f of map.fragments.filter(f => f.file.endsWith('tables-drawing.js')))
   if (String(drawing[name]) !== tableBody.slice(f.start, f.end)) reworked.push(name);
 }
 // pdsWriteLocal, 24 Dec 2026: its name-to-slug rule called a function this page never had.
-assert.deepEqual(reworked.sort(), ['pdsPhoneBody', 'pdsRenderBody', 'pdsWriteLocal'], 'actual extracted function sources unchanged, the two frames of the page template and the slug rule aside');
+// pdsApplySnap, 31 Dec 2026: an undo keeps what the other screen did (tables-undo.js, floorplan-two-screens-test).
+assert.deepEqual(reworked.sort(), ['pdsApplySnap', 'pdsPhoneBody', 'pdsRenderBody', 'pdsWriteLocal'], 'actual extracted function sources unchanged, the two frames of the page template, the slug rule and the undo aside');
 
 assert.equal(window.__kiwiPagesTables.createData({PDS_CANVAS_W:880,PDS_CANVAS_H:540}).PDS_STR.fr.title,'Plan de salle');
 const registry = read('assets/pages-pro.js').slice(read('assets/pages-pro.js').indexOf('/* First-use sections.'));
@@ -108,7 +109,7 @@ const first=stub(),concurrent=stub();
 await Promise.resolve(); await Promise.resolve();
 assert.equal(tags.length,1,'one prerequisite request for concurrent opens');
 assert.match(tags[0].src,/tables-data.js/);
-assert.deepEqual(hints.map(h=>h.href.replace(/.*\/|\?.*/g,'')),['tables-drawing.js','tables-operations.js','tables.js'],'the other files are asked for at once');
+assert.deepEqual(hints.map(h=>h.href.replace(/.*\/|\?.*/g,'')),['tables-drawing.js','tables-operations.js','tables-undo.js','tables.js'],'the other files are asked for at once');
 tags[0].onerror(); await Promise.all([first,concurrent]);
 assert.equal(toasts.length,2,'each failed open receives the existing error toast');
 const self={},args=[{},'arg'];let calls=0;
@@ -122,11 +123,13 @@ assert.match(tags[2].src,/tables-drawing.js/); tags[2].onload();
 for(let i=0;i<8 && tags.length<4;i++)await Promise.resolve();
 assert.match(tags[3].src,/tables-operations.js/); tags[3].onload();
 for(let i=0;i<8 && tags.length<5;i++)await Promise.resolve();
-assert.match(tags[4].src,/tables.js/);
-document.currentScript={src:new URL(tags[4].src,document.baseURI).href};
+assert.match(tags[4].src,/tables-undo.js/); tags[4].onload();
+for(let i=0;i<8 && tags.length<6;i++)await Promise.resolve();
+assert.match(tags[5].src,/tables.js/);
+document.currentScript={src:new URL(tags[5].src,document.baseURI).href};
 handlers['nav-tables']=function(...received){calls++;assert.equal(this,self);assert.deepEqual(received,args);return 'real';};
 document.currentScript=null;
 assert.equal(handlers['nav-tables'],wrapped,'late registration retains role/production guards');
-tags[4].onload();assert.equal(await retry,'real');assert.equal(calls,1);
-assert.equal(wrapped.apply(self,args),'real');assert.equal(tags.length,5,'loaded section reused');
+tags[5].onload();assert.equal(await retry,'real');assert.equal(calls,1);
+assert.equal(wrapped.apply(self,args),'real');assert.equal(tags.length,6,'loaded section reused');
 console.log('✓ pages workflow split: exact bodies, actual owner boot, ordered prerequisites, concurrent opens, retry and captured guard parity');

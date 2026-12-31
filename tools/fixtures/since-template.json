@@ -1333,8 +1333,16 @@
 "    get pdsPhoneLive() { return pdsPhoneLive; },\n    get pdsRenderActions() { return pdsRenderActions; },\n"
 ],
 [
+"const tableUndo = () => window.__kiwiPagesTables.undo;\n",
+""
+],
+[
 " * du plan bascule le thème du dashboard lui-même. */\n",
 " * du plan bascule le thème du dashboard lui-même. En nuit, la page peint\n * son fond (body.pds-dark-page) pour que la salle soit posée sur du noir. */\n"
+],
+[
+"        PDS_UNDO.theirs = tableUndo().note(PDS_UNDO.theirs, pdsLive, d);\n",
+""
 ],
 [
 "  fr: { title: 'Affectation des tables', sub: (n, u) => `${n} table${n > 1 ? 's' : ''} · ${u} sans serveur`,\n        note: 'Le plan de salle se dessine sur ordinateur ou tablette. Ici, touchez un serveur, puis ses tables.',\n        noStaff: 'Aucun serveur dans l’équipe. Ajoutez-en un depuis Équipe, avec le rôle Serveur.',\n        noTables: 'Aucune table sur le plan. Dessinez la salle depuis un ordinateur.', reading: 'Lecture du plan de salle…',\n        count: (n, c) => `${n} table${n > 1 ? 's' : ''} · ${c} couverts`, none: 'Aucune table',\n        pick: 'Touchez les tables de ce serveur. Une table peut avoir jusqu’à 3 serveurs.',\n        full: 'Cette table a déjà 3 serveurs', unassigned: 'Sans serveur' },\n  en: { title: 'Table assignment', sub: (n, u) => `${n} table${n === 1 ? '' : 's'} · ${u} unassigned`,\n        note: 'The floor plan is drawn on a computer or tablet. Here, tap a server, then their tables.',\n        noStaff: 'No servers in the team yet. Add one from Team with the Server role.',\n        noTables: 'No tables on the plan yet. Draw the room from a computer.', reading: 'Reading the floor plan…',\n        count: (n, c) => `${n} table${n === 1 ? '' : 's'} · ${c} covers`, none: 'No tables',\n        pick: 'Tap this server’s tables. A table can have up to 3 servers.',\n        full: 'This table already has 3 servers', unassigned: 'Unassigned' },\n  ar: { title: 'توزيع الطاولات', sub: (n, u) => `${n} طاولة · ${u} بدون نادل`,\n        note: 'يُرسم مخطط القاعة من الحاسوب أو اللوحة. هنا اختر نادلاً ثم طاولاته.',\n        noStaff: 'لا يوجد نُدُل في الفريق بعد. أضف واحداً من صفحة الفريق بدور نادل.',\n        noTables: 'لا توجد طاولات في المخطط بعد. ارسم القاعة من الحاسوب.', reading: 'جارٍ قراءة مخطط القاعة…',\n        count: (n, c) => `${n} طاولة · ${c} مقعد`, none: 'لا طاولات',\n        pick: 'اختر طاولات هذا النادل. يمكن أن يكون للطاولة حتى 3 نُدُل.',\n        full: 'لهذه الطاولة 3 نُدُل بالفعل', unassigned: 'بدون نادل' },\n",
@@ -1379,6 +1387,18 @@
 [
 "    if (seen && serverNow - seen < PDS_TILL_FRESH_MS) { tone = 'good'; txt = T.liveOn; }\n    else if (seen) { tone = 'warn'; txt = T.liveTillAway(pdsClock(seen - (L.skew || 0)).replace('h', ':')); }\n    else txt = T.liveNoTill;\n  }\n  else if (L && L.live && L.stale) { tone = 'warn'; txt = T.liveStale(pdsClock(L.at).replace('h', ':')); }\n  else if (L && L.reason === 'offline') { tone = 'warn'; txt = T.liveOffline; }\n  return `<span class=\"kpg-badge ${tone}\" data-pds-live-badge>${pdsEsc(txt)}</span>`;\n",
 "    if (seen && serverNow - seen < PDS_TILL_FRESH_MS) { cls = 'is-live'; txt = T.liveOn; }\n    else if (seen) { cls = 'is-stale'; txt = T.liveTillAway(pdsClock(seen - (L.skew || 0)).replace('h', ':')); }\n    else { cls = 'is-demo'; txt = T.liveNoTill; }\n  }\n  else if (L && L.live && L.stale) { cls = 'is-stale'; txt = T.liveStale(pdsClock(L.at).replace('h', ':')); }\n  else if (L && L.reason === 'offline') { cls = 'is-stale'; txt = T.liveOffline; }\n  return `<span class=\"pds-live-badge ${cls}\" data-pds-live-badge><i aria-hidden=\"true\"></i>${pdsEsc(txt)}</span>`;\n"
+],
+[
+"    sessionStorage.setItem(k, JSON.stringify({ tip: pdsSnap(pdsLive), stack: PDS_UNDO.stack.slice(-40), redo: PDS_UNDO.redo.slice(-40), theirs: PDS_UNDO.theirs || {} }));\n",
+"    sessionStorage.setItem(k, JSON.stringify({ tip: pdsSnap(pdsLive), stack: PDS_UNDO.stack.slice(-40), redo: PDS_UNDO.redo.slice(-40) }));\n"
+],
+[
+"  PDS_UNDO.redo.length = 0; PDS_UNDO.theirs = {};\n",
+"  PDS_UNDO.redo.length = 0;\n"
+],
+[
+"      PDS_UNDO.redo.push(...(Array.isArray(d.redo) ? d.redo.slice(-40) : [])); PDS_UNDO.theirs = d.theirs || {};\n",
+"      PDS_UNDO.redo.push(...(Array.isArray(d.redo) ? d.redo.slice(-40) : []));\n"
 ],
 [
 "    <div class=\"salle-grid\" data-mode=\"${state.mode}\">\n      <div class=\"salle-rail\" data-pds-rail>\n        ${state.mode === 'layout' ? pdsRenderLayoutRail(state, T) : pdsRenderAssignRail(state, T)}\n      </div>\n      <div class=\"salle-plan\">\n        <div class=\"kpg-toolbar salle-bar\" data-pds-bar>\n          ${pdsRenderHeatSwitch(T)}\n          <div class=\"salle-tools\">\n            <span class=\"salle-tools\" role=\"group\" aria-label=\"Zoom\">\n              <button class=\"kb kb-icon sm\" data-pds-action=\"zoom-out\" title=\"${pdsEsc(T.zoomOut)}\" aria-label=\"${pdsEsc(T.zoomOut)}\">${pdsIcon('remove')}</button>\n              <button class=\"kb sm\" data-pds-action=\"zoom-fit\" title=\"${pdsEsc(T.zoomFitHint)}\">${PDS_ZOOM ? Math.round(PDS_ZOOM * 100) + ' %' : pdsEsc(T.zoomFit)}</button>\n              <button class=\"kb kb-icon sm\" data-pds-action=\"zoom-in\" title=\"${pdsEsc(T.zoomIn)}\" aria-label=\"${pdsEsc(T.zoomIn)}\">${pdsIcon('add')}</button>\n            </span>\n            ${state.mode === 'layout' ? `\n              <button class=\"kb kb-icon sm\" data-pds-action=\"undo\" title=\"${pdsEsc(T.undo)} (⌘Z)\" aria-label=\"${pdsEsc(T.undo)}\"${PDS_UNDO.stack.length ? '' : ' disabled'}>${pdsIcon('undo')}</button>\n              <button class=\"kb kb-icon sm\" data-pds-action=\"redo\" title=\"${pdsEsc(T.redo)} (⇧⌘Z)\" aria-label=\"${pdsEsc(T.redo)}\"${PDS_UNDO.redo.length ? '' : ' disabled'}>${pdsIcon('redo')}</button>` : ''}\n            <button class=\"kb kb-icon sm\" data-pds-action=\"toggle-view\"\n",
@@ -1473,6 +1493,26 @@
 "    html += `<div class=\"pds-group-info\">${pdsEsc(pdsClock(eff.booking.startAt))} · ${pdsEsc(eff.booking.name)}${eff.booking.partySize ? ' · ' + eff.booking.partySize + 'p' : ''}</div>`;\n"
 ],
 [
+"/* Rend les identifiants remis : une table supprimée revient sous un nouveau. */\n",
+""
+],
+[
+"  const ids = [];\n",
+""
+],
+[
+"    const at = state.tables.findIndex(t => t.id === s.value.id);\n    const value = tableUndo().revive(state, { tables: [JSON.parse(JSON.stringify(s.value))] }).tables[0];\n",
+"    const value = JSON.parse(JSON.stringify(s.value));\n    const at = state.tables.findIndex(t => t.id === value.id);\n"
+],
+[
+"    ids.push(value.id);\n",
+"    if (typeof pdsUnbury === 'function') pdsUnbury(state, value.id);\n"
+],
+[
+"  return ids;\n",
+""
+],
+[
 "  if (r.strategy === 'pairs' ? !(r.pairs || []).length : state.staff.length < 2) return [];   // nothing to rotate yet\n",
 ""
 ],
@@ -1535,6 +1575,14 @@
 [
 "  const chrome = top + h('[data-pds-bar]') + h('[data-pds-foot]') + 38;\n",
 "  const chrome = top + h('.pds-canvas-bar') + h('.pds-plan-footer') + 48;\n"
+],
+[
+"  const incoming = tableUndo().revive(state, JSON.parse(JSON.stringify({ zones: v.zones, tables: v.tables, elements: v.elements || [] })));\n",
+"  const incoming = JSON.parse(JSON.stringify({ zones: v.zones, tables: v.tables, elements: v.elements || [] }));\n"
+],
+[
+"  if (typeof pdsBury === 'function') pdsBury(state, [...now].filter(id => !keep.has(id)));\n",
+"  if (typeof pdsBury === 'function') pdsBury(state, [...now].filter(id => !keep.has(id)));\n  if (typeof pdsUnbury === 'function') pdsUnbury(state, [...keep]);\n"
 ]
 ],
 "assets/pages/tables-data.js": [
@@ -1815,6 +1863,14 @@
 [
 "        `).join('')}\n      </div>\n      ${pdsLiveBadge(T)}\n    </div>`;\n  return `\n    <div class=\"kpg-tabs\" data-zone=\"tabs\" data-kpg-lens role=\"tablist\" aria-label=\"${pdsEsc(T.title)}\" data-pds-modes>\n      ${mode('layout', T.modeLayout)}${mode('assign', T.modeAssign)}${mode('rotate', T.modeRotate)}\n    </div>\n    ${zones}\n    ${dups.length ? `<div class=\"kpg-notice warn\" data-zone=\"notice\" role=\"status\">\n      <div>${pdsEsc(T.dupNums(dups.join(', ')))}</div>\n      <button class=\"kb sm\" data-pds-action=\"renumber\">${pdsEsc(T.renumber)}</button>\n    </div>` : ''}\n    ${pdsKpis(state, T)}\n    <div data-zone=\"content\" data-pds-stage>\n",
 "        `).join('')}\n        <button data-activation=write class=\"pds-zone pds-zone-add\" data-pds-action=\"add-zone\" title=\"${pdsEsc(T.addZone)}\" aria-label=\"${pdsEsc(T.addZone)}\">+</button>\n      </div>\n      <span class=\"pds-toolbar-gap\" aria-hidden=\"true\"></span>\n      ${pdsLiveBadge(T)}\n      ${pdsRenderActions(state, T)}\n    </div>\n\n    <div class=\"pds-stage\" data-pds-stage>\n"
+],
+[
+"  const d = window.__kiwiPagesTables.undo.apply(state, JSON.parse(s), PDS_UNDO.theirs || {}, typeof pdsBury === 'function' ? pdsBury : null);\n",
+"  const d = JSON.parse(s);\n"
+],
+[
+"  if (d.staff) state.staff = d.staff;\n",
+"  if (d.staff) state.staff = d.staff;\n  state.gone = (d.gone && typeof d.gone === 'object') ? d.gone : {};\n"
 ]
 ],
 "assets/pages/tables-operations.js": [
@@ -1907,6 +1963,10 @@
 "      <div class=\"pds-inspect-actions\" style=\"margin-top:6px;\">\n        <button class=\"kb ghost\" data-pds-action=\"bulk-align-h\">${T.bulkAlignH}</button>\n        <button class=\"kb ghost\" data-pds-action=\"bulk-align-v\">${T.bulkAlignV}</button>\n        <button class=\"kb ghost\" data-pds-action=\"bulk-dist-h\">${T.bulkDistH}</button>\n        <button class=\"kb ghost\" data-pds-action=\"bulk-dist-v\">${T.bulkDistV}</button>\n      </div>\n      <div class=\"pds-inspect-actions\">\n        <button class=\"kb ghost\" data-pds-action=\"bulk-group\">${T.bulkGroup}</button>\n        <button class=\"kb ghost\" data-pds-action=\"bulk-clear\">${T.bulkClear}</button>\n        <button data-activation=write class=\"kb ghost pds-rail-danger\" data-pds-action=\"bulk-delete\" style=\"grid-column:1 / -1;\">${T.bulkDelete}</button>\n      </div>\n    </div>\n  `;\n}\n\nfunction pdsSyncGroupService(state, gid, anchor) {\n"
 ],
 [
+"        const back = pdsRestoreTableSnapshot(state, snapshot);\n        if (selectId && back.length === 1) selectId = back[0];\n",
+"        pdsRestoreTableSnapshot(state, snapshot);\n"
+],
+[
 "  const preview = pdsRotationPreview(state, 3), enough = preview.length > 0;\n",
 "  const enough = rot.strategy === 'pairs' ? (rot.pairs || []).length > 0 : state.staff.length >= 2;\n  const preview = enough ? pdsRotationPreview(state, 3) : [];\n"
 ],
@@ -1929,6 +1989,10 @@
 [
 "    try { chip.setPointerCapture(ev.pointerId); } catch (_) { dragging = false; return; }\n",
 "    chip.setPointerCapture(ev.pointerId);\n"
+],
+[
+"      if (typeof pdsBury === 'function') pdsBury(state, sid);   // sans trace, la copie d'une caisse le ramenait\n",
+""
 ]
 ],
 "assets/stock/state.js": [

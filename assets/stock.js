@@ -2198,7 +2198,7 @@
   };
   /* URLs littérales : tools/stamps.js les découvre et remonte au chargeur. */
   const stockUrls = [
-    'assets/stock/import.js?v=5',
+    'assets/stock/import.js?v=6',
     'assets/stock/movements.js?v=8',
     'assets/stock/overview.js?v=7',
     'assets/stock/alerts.js?v=14',
@@ -2210,7 +2210,7 @@
     'assets/stock/photo.js?v=2',
     'assets/stock/sourcing.js?v=11',
     'assets/stock/orders.js?v=4',
-    'assets/stock/catalog.js?v=19',
+    'assets/stock/catalog.js?v=20',
     'assets/stock/suppliers.js?v=8',
     'assets/stock/forecast.js?v=3',
   ];

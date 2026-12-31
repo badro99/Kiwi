@@ -1723,7 +1723,7 @@
 
   }
   }
-  const scripts = ["assets/orderpro/money.js?v=4","assets/orderpro/draft.js?v=9","assets/orderpro/transport.js?v=18","assets/orderpro/session.js?v=6","assets/orderpro/table.js?v=8","assets/orderpro/menu.js?v=20","assets/orderpro/cart.js?v=8","assets/orderpro/payment.js?v=26"];
+  const scripts = ["assets/orderpro/money.js?v=4","assets/orderpro/draft.js?v=9","assets/orderpro/transport.js?v=18","assets/orderpro/session.js?v=6","assets/orderpro/table.js?v=8","assets/orderpro/menu.js?v=21","assets/orderpro/cart.js?v=8","assets/orderpro/payment.js?v=26"];
   for (const src of scripts) {
     const script = document.createElement('script');
     script.async = false;

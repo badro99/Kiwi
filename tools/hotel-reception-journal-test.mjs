@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { hotelTestSource } from './hotel-test-source.mjs';
+import { hotelBills, hotelTestSource } from './hotel-test-source.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -99,6 +99,7 @@ function boot({ venue = 'scoped', merchant = 'journal-alpha' } = {}) {
   // Load the real shared transport into the same VM fetch fixture.
   vm.createContext(context);
   vm.runInContext(transportSource, context);
+  vm.runInContext(hotelBills(), context);
   // The real departure loop (checkout-proof.mjs) with its two sheets answered by the fixture.
   vm.runInContext(proofSource + `
     checkoutProof = async (kit, tx, amount, opts) => { window.__proofAsked = amount; window.__proofOpts = opts; return window.__proofCode ?? null; };
@@ -879,6 +880,56 @@ test('B30 · a stay moved while in house takes its folio to the new room', () =>
   f.api.cuStaysChanged();
   assert.equal(st.folios[from.n].guest, 'Walk-in');
   assert.equal(st.folios[to.n].stayId, 'bk-move');
+});
+
+/* 28 Dec 2026 · played: 101 → 102, then out. The server's copy brought the bill of 101 back: « Vente walk-in · 1 200 MAD », with its cash and card buttons. */
+test('a moved bill never comes back in the old room, before or after the departure', () => {
+  const f = boot(), api = f.api;
+  const st = api.cuState(), [ka, kb] = Object.keys(st.rooms), from = st.rooms[ka], to = st.rooms[kb], merge = f.window.__kiwiHotelSections.bills().merge;
+  st.folios[from.n] = { room: from.n, guest: 'Salma', stayId: 'bk-away', nights: 2, pax: 2, updatedAt: 50, lines: [{ t: '20:10', label: 'Dîner', amt: 1200, src: 'resto' }] };
+  const server = clone(api.cuDocument(st));           // what the server still holds
+  f.tick(1000);
+  f.setDoc([stay('bk-away', 'checked_in', TODAY, '2026-09-10', { resourceId: to.id, updatedAt: 200 })]);
+  api.cuStaysChanged();
+  const after = api.cuHydrate(clone(merge(api.cuMerge, clone(api.cuDocument(st)), server)));
+  assert.equal(after.folios[from.n], undefined, 'the server copy does not bring the bill back');
+  assert.equal(after.folios[to.n].lines[0].amt, 1200, 'the bill is in the new room');
+
+  // A shop that already carries the ghost: the guest left and paid in the new room, the old copy is still open.
+  st.folios[from.n] = clone(server.folios.find((x) => +x.room === +from.n));
+  f.tick(1000);
+  f.window.__kiwiHotelSections.bills().close(st, to.n, st.folios[to.n], { settlementAmount: 1200, settlementMethod: 'cash', settlementState: 'queued' }, () => f.tick(1));
+  f.setDoc([stay('bk-away', 'completed', TODAY, '2026-09-10', { resourceId: to.id, updatedAt: 300, checkout: { at: 300, owedCents: 120000, forced: true } })]);
+  api.cuStaysChanged();
+  assert.equal(st.folios[from.n], undefined, 'nothing left to collect in the old room');
+  assert.doesNotMatch(api.cuFoliosBody(), /Salma/, 'and nothing on the bills page');
+  const paid = st.closedFolios.filter((x) => x.stayId === 'bk-away' && x.lines.length);
+  assert.equal(paid.length, 1); assert.equal(paid[0].settlementAmount, 1200, 'the paid bill itself is kept');
+
+  // The room is sold again: the paid bill of the first guest stays on record for the invoice.
+  f.tick(1000);
+  f.window.__kiwiHotelSections.bills().close(st, to.n, { room: to.n, guest: 'Next', stayId: 'bk-next', lines: [], updatedAt: 1 }, { settlementAmount: 0 }, () => f.tick(1));
+  const kept = merge(api.cuMerge, clone(api.cuDocument(st)), clone(api.cuDocument(st))).folios.filter((x) => x.stayId === 'bk-away' && x.lines.length);
+  assert.equal(kept.length, 1, 'kept through a save, though another guest used the room since');
+});
+
+test('a charge or a payment posted on the old room follows the guest, and an owed bill is never dropped', () => {
+  const f = boot(), st = f.api.cuState(), [ka, kb] = Object.keys(st.rooms), from = st.rooms[ka], to = st.rooms[kb];
+  const dinner = { t: '20:10', label: 'Dîner', amt: 300, src: 'resto' };
+  st.folios[to.n] = { room: to.n, guest: 'Omar', stayId: 'bk-two', updatedAt: 100, lines: [clone(dinner)] };
+  st.folios[from.n] = { room: from.n, guest: 'Omar', stayId: 'bk-two', updatedAt: 150, lines: [{ ...dinner, paid: true, paidBy: 'card', paidAt: 140 }, { t: '09:00', label: 'Spa', amt: 80, src: 'spa' }] };
+  f.setDoc([stay('bk-two', 'checked_in', TODAY, '2026-09-10', { resourceId: to.id, updatedAt: 200 })]);
+  f.api.cuStaysChanged();
+  assert.equal(st.folios[from.n], undefined);
+  assert.deepEqual(clone(st.folios[to.n].lines.map((l) => [l.label, l.amt, l.paid === true])), [['Dîner', 300, true], ['Spa', 80, false]]);
+  // Forced out with money owed: the bill stays, someone still has to collect it.
+  f.setDoc([stay('bk-two', 'completed', TODAY, '2026-09-10', { resourceId: to.id, updatedAt: 300, checkout: { at: 300, owedCents: 8000, forced: true } })]);
+  f.api.cuStaysChanged();
+  assert.ok(st.folios[to.n], 'an owed bill is still there');
+  // Settled at the hotel till: nothing to collect here any more.
+  f.setDoc([stay('bk-two', 'completed', TODAY, '2026-09-10', { resourceId: to.id, updatedAt: 400, checkout: { at: 400, owedCents: 0, forced: false } })]);
+  f.api.cuStaysChanged();
+  assert.equal(st.folios[to.n], undefined, 'paid elsewhere: the bill closes by itself');
 });
 
 /* B31 · « Terminée » in the dossier with 600 MAD unpaid: a 409, then « Enregistrement indisponible ». */

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { hotelTestSource } from './hotel-test-source.mjs';
+import { hotelBills, hotelTestSource } from './hotel-test-source.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -58,7 +58,7 @@ function boot(saved) {
     setTimeout() { return 0; }, clearTimeout() {},
     Date, Math, JSON, Object, Array, String, Number, Map, Set,
   };
-  vm.runInNewContext(source, context, { filename: 'assets/hotel.js' });
+  vm.runInNewContext(hotelBills() + '\n' + source, context, { filename: 'assets/hotel.js' });
   return { data, window, handlers };
 }
 

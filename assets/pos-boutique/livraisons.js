@@ -21,7 +21,7 @@
 import { ozonParcels, ozonLine, ozonNote, ozonOpenSend, ozonMakeNote, ozonLabel as translate, ozonBoard } from './ozon.js?v=17';
 import { exchButton, exchHtml, exchHistory, exchClick, exchInput, exchClose, exchOpenFor, exchCss } from './exchange.js?v=10';
 /* Les commandes de la boutique en ligne, en tête de page : l'équipe du magasin les confirme et les prépare. */
-import { WEB_ORDERS_CSS, webOrdersLoad, webOrdersHtml, webOrdersClick } from './web-orders.js?v=4';
+import { WEB_ORDERS_CSS, webOrdersLoad, webOrdersHtml, webOrdersClick } from './web-orders.js?v=5';
 /* translate : les phrases Ozon (ozon.js), en français, anglais ou arabe. */
 const DAY = 86400000;
 const OZON_EVERY = 15 * 60 * 1000;   // la caisse reste ouverte : le suivi Ozon se relit tout seul

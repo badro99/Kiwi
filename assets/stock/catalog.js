@@ -896,6 +896,10 @@ window.KiwiStockInternal.install('catalog', (S) => {
 
         if (isEdit) {
           const before = currentStockFor(existing);
+          /* The saved `currentStock` is the STARTING stock the ledger opens with. An article created at 0 has no
+             opening line, so today's stock written there was added on top of its own movements (10 received, only
+             the alert changed: 20). When the ledger keeps the stock, only countStock() below moves it. */
+          const level = stShowReal() && window.KiwiInventory?.isReal?.() ? {} : { currentStock };
           // Edit path: update overlay (or user item directly)
           if (existing.id.startsWith('usr-')) {
             const i = S.stUserItems.findIndex(x => x.id === existing.id);
@@ -903,7 +907,7 @@ window.KiwiStockInternal.install('catalog', (S) => {
               S.stUserItems[i] = {
                 ...S.stUserItems[i],
                 name, category, unit, supplier,
-                parLevel, reorderLevel, costPerUnit, currentStock, ...nutritionPatch, updatedAt: Date.now(),
+                parLevel, reorderLevel, costPerUnit, ...level, ...nutritionPatch, updatedAt: Date.now(),
               };
               stItemOverrides[existing.id] = {
                 ...(stItemOverrides[existing.id] || {}),
@@ -916,10 +920,10 @@ window.KiwiStockInternal.install('catalog', (S) => {
             stItemOverrides[existing.id] = {
               ...(stItemOverrides[existing.id] || {}),
               name, category, unit, supplier,
-              parLevel, reorderLevel, costPerUnit, currentStock, ...nutritionPatch, updatedAt: Date.now(),
+              parLevel, reorderLevel, costPerUnit, ...level, ...nutritionPatch, updatedAt: Date.now(),
             };
             // Reflect current stock in stStockOverrides so statusOf/daysOfStock pick it up.
-            stStockOverrides[existing.id] = currentStock;
+            if ('currentStock' in level) stStockOverrides[existing.id] = currentStock;
             stSaveOverlay();
           }
           if (Math.abs(currentStock - before) > 0.0005) {
