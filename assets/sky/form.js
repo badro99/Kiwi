@@ -153,12 +153,12 @@ window.KiwiSkyForm = (function () {
   function snug(m) { const n = m && m.closest('.fm-n'), b = m && (n ? m.closest('label') : m.closest('.fm-t')); if (!b) return; b.style.fontSize = ''; const c = getComputedStyle(m), u = n && $('em', b), room = b.clientWidth - 3 - (u ? u.offsetWidth + 14 : 0), full = parseFloat(c.fontSize); if (room < 40) return; const w = span(m.value || m.placeholder, c); if (w > room) b.style.fontSize = Math.max(17, Math.floor(full * room / w)) + 'px'; }
   /* a hint longer than its field says its first idea only: whole words, or fewer of them */
   /* what an empty field means is said, it is not an example: « Utiliser le tarif général » stays in sight */
-  const TOLD = /^(Par défaut|Utiliser |Default|Use |افتراضي|استخدام )/;
+  const TOLD = /^(Par défaut|Utiliser |Sans limite|pas vendu|Default|Use |No limit|not sold|افتراضي|استخدام |بلا حد|غير معروض|Comme en français|Same as French|كما بالفرنسية)/;
   function hints(host) {
     const L = $$('.fm-g input[placeholder]', host).map((m) => { const p = m.__p || (m.__p = m.placeholder), W = p ? m.clientWidth : 0; if (!W) return null; const c = getComputedStyle(m), room = W - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight), end = /…$/.test(p) ? '…' : ''; return [m, [p, p.replace(/\s*\([^)]*\)/g, ''), p.split(/\s*[(,،]| ou | or | أو /)[0].replace(/…$/, '') + end].find((t) => span(t, c) <= room) || '']; });
     /* all of them are measured, then all of them are written */ L.forEach((x) => { if (x && x[0].placeholder !== x[1]) x[0].placeholder = x[1]; });
   }
-  function fit(m) { snug(m); if (m.closest('.fm-n')) { if (!SELF) m.style.width = Math.max(1, m.value.length) + 'ch'; return; } const l = m.closest('label'); if (l) l.classList.toggle('em', !m.value && !TOLD.test(m.placeholder) && m !== document.activeElement && (!!m.placeholder || m.type === 'time') && $('span', l).textContent !== ''); }
+  function fit(m) { snug(m); if (m.closest('.fm-n')) { if (!SELF) m.style.width = Math.max(1, m.value.length) + 'ch'; return; } const l = m.closest('label'); if (l) l.classList.toggle('em', !m.value && !TOLD.test(m.placeholder) && m !== document.activeElement && (!!(m.__p || m.placeholder) || m.type === 'time') && $('span', l).textContent !== ''); }
 
   /* the window behind has changed: only what differs is drawn again, the field being typed in is left alone */
   function sync() {

@@ -31,7 +31,7 @@
         out.push({ ...K.line(a, q, a.tx(r.cells[0]), { sub: `${price.placeholder} MAD` }), id: 'pq' + id });
         if (q.value) out.push({ ...K.line(a, price, w('was'), { unit: 'MAD', cls: 'sub' }), id: 'pp' + id });
       }
-      if (f.length) { const n = f[0].dataset.kpsFree; out.push({ k: 'set', id: 'pf' + n, el: r, label: n === '0' ? w('free') : '', cols: 3, list: f.map((e) => ({ ...a.field(e), label: e.placeholder || e.getAttribute('aria-label') })) }); }
+      if (f.length) { const n = f[0].dataset.kpsFree; out.push({ k: 'set', id: 'pf' + n, el: r, label: n === '0' ? w('free') : '', cls: 'hd', cols: 'minmax(0,1fr) 130px 130px', cp: 'repeat(2,minmax(0,1fr))', list: f.map((e) => ({ ...a.field(e), label: e.placeholder || e.getAttribute('aria-label') })) }); }
     }
     const left = all.length - shown;
     if (left > 0) out.push({ k: 'act', id: 'pmore', el: button(() => { st.rows += PAGE; }), t: w('more', Math.min(left, PAGE)), ic: '', s: '' });
