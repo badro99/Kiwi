@@ -789,12 +789,12 @@
     if (opts.format && opts.format !== 'all') list = list.filter((p) => (p.format || 'piece') === opts.format);
     if (opts.fragile !== undefined) list = list.filter((p) => !!p.fragile === !!opts.fragile);
     if (opts.q) {
-      const q = opts.q.toLowerCase();
+      const fold = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/gi, 'oe').toLowerCase(), q = fold(opts.q); /* « creme » trouve « Crème » */
       const byProd = groupVariants();   // une fois, pas une fois par produit
-      list = list.filter((p) => p.name.toLowerCase().includes(q)
-        || (p.marque && p.marque.toLowerCase().includes(q))
-        || (p.motif && p.motif.toLowerCase().includes(q))
-        || (catById(p.categoryId) && catById(p.categoryId).name.toLowerCase().includes(q))
+      list = list.filter((p) => fold(p.name).includes(q)
+        || (p.marque && fold(p.marque).includes(q))
+        || (p.motif && fold(p.motif).includes(q))
+        || (catById(p.categoryId) && fold(catById(p.categoryId).name).includes(q))
         || (byProd[p.id] || []).some((v) => (v.barcodes || []).some((b) => String(b.code).toLowerCase().includes(q)) || (v.sku || '').toLowerCase().includes(q)));
     }
     return list;
@@ -1074,12 +1074,12 @@
    * références. */
   function listCodeless(opts) {
     opts = opts || {};
-    const q = String(opts.q || '').trim().toLowerCase();
+    const fold = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/gi, 'oe').toLowerCase(), q = fold(String(opts.q || '').trim());
     const byProd = index().byProduct;
     const out = [];
     for (const p of db.products) {
       if (!p || p.archived) continue;
-      if (q && !p.name.toLowerCase().includes(q)) continue;
+      if (q && !fold(p.name).includes(q)) continue;
       const vs = byProd[p.id] || [];
       const bare = vs.filter((v) => !(v.barcodes && v.barcodes.length));
       if (!bare.length) continue;

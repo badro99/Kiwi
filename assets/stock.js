@@ -1340,14 +1340,15 @@
   }
 
   function filterItems(items) {
+    const fold = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/gi, 'oe').toLowerCase(); /* « creme » finds « Crème » */
     return items.filter(it => {
       if (stCatFilter !== 'all' && it.category !== stCatFilter) return false;
       if (stStatusFilter !== 'all' && statusOf(it) !== stStatusFilter) return false;
       if (stSearch) {
-        const q = stSearch;
-        if (!it.name.toLowerCase().includes(q) &&
-            !it.supplier.toLowerCase().includes(q) &&
-            !catLabel(it.category).toLowerCase().includes(q)) return false;
+        const q = fold(stSearch);
+        if (!fold(it.name).includes(q) &&
+            !fold(it.supplier).includes(q) &&
+            !fold(catLabel(it.category)).includes(q)) return false;
       }
       return true;
     });
@@ -2204,16 +2205,16 @@
     'assets/stock/movements.js?v=8',
     'assets/stock/overview.js?v=13',
     'assets/stock/alerts.js?v=15',
-    'assets/stock/loss.js?v=9',
-    'assets/stock/loss-form.js?v=6',
-    'assets/stock/counts.js?v=16',
+    'assets/stock/loss.js?v=10',
+    'assets/stock/loss-form.js?v=7',
+    'assets/stock/counts.js?v=17',
     'assets/stock/purchasing.js?v=37',
     'assets/stock/intake.js?v=25',
     'assets/stock/photo.js?v=2',
     'assets/stock/sourcing.js?v=11',
-    'assets/stock/orders.js?v=6',
+    'assets/stock/orders.js?v=7',
     'assets/stock/catalog.js?v=20',
-    'assets/stock/suppliers.js?v=9',
+    'assets/stock/suppliers.js?v=10',
     'assets/stock/forecast.js?v=3',
   ];
   const stockLoads = new Map();

@@ -15,7 +15,7 @@ window.KiwiSkyFindData = (function () {
   const root = document.documentElement, tryIt = (f, d) => { try { const v = f(); return v == null ? d : v; } catch (_) { return d; } };
   const R = () => window.KiwiDayReport, C = () => window.KiwiHomeChannels, whole = () => tryIt(() => C().demo(), false), LAST = 30;
   /* « Thé » is found with « the », « أمس » with « امس » */
-  const flat = (s) => String(s == null ? '' : s).replace(/[٠-٩۰-۹]/g, (d) => d.charCodeAt(0) & 15).replace(/[\u061c\u200e\u200f]/g, '').normalize('NFD').replace(/[\u0300-\u036f\u0610-\u061a\u0640\u064b-\u065f\u0670]/g, '').toLowerCase().replace(/[\u2018\u2019\u02bc`]/g, "'").replace(/\u0649/g, '\u064a').replace(/\u0629/g, '\u0647').replace(/\s+/g, ' ').trim();
+  const flat = (s) => String(s == null ? '' : s).replace(/[٠-٩۰-۹]/g, (d) => d.charCodeAt(0) & 15).replace(/[\u061c\u200e\u200f]/g, '').normalize('NFD').replace(/[\u0300-\u036f\u0610-\u061a\u0640\u064b-\u065f\u0670]/g, '').toLowerCase().replace(/œ/g, 'oe').replace(/[\u2018\u2019\u02bc`]/g, "'").replace(/\u0649/g, '\u064a').replace(/\u0629/g, '\u0647').replace(/\s+/g, ' ').trim();
 
   /* ── when ── */
   const DAYS = [['dimanche', 'sunday', 'الاحد'], ['lundi', 'monday', 'الاثنين'], ['mardi', 'tuesday', 'الثلاثاء'], ['mercredi', 'wednesday', 'الاربعاء'], ['jeudi', 'thursday', 'الخميس'], ['vendredi', 'friday', 'الجمعه'], ['samedi', 'saturday', 'السبت']].map((l) => l.map(flat));

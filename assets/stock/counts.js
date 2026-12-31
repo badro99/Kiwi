@@ -77,11 +77,11 @@ window.KiwiStockInternal.install('counts', (S) => {
     }
 
     if (S.stCountSearch) {
-      const q = S.stCountSearch.toLowerCase();
+      const fold = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/gi, 'oe').toLowerCase(), q = fold(S.stCountSearch);
       rows = rows.filter(r => {
-        const emp = `${r.employeeName || ''} ${ctWho(r.employeeName)}`.toLowerCase();
-        const stn = `${r.storeName || ''} ${ctStore(r.storeName)}`.toLowerCase();
-        const cid = (r.id || '').toLowerCase();
+        const emp = fold(`${r.employeeName || ''} ${ctWho(r.employeeName)}`);
+        const stn = fold(`${r.storeName || ''} ${ctStore(r.storeName)}`);
+        const cid = fold(r.id);
         return emp.includes(q) || stn.includes(q) || cid.includes(q);
       });
     }

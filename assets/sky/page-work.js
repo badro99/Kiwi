@@ -18,7 +18,7 @@
     ar: { open: 'ملفات قيد المتابعة', kept: 'ملفات نشطة', watch: 'تحتاج متابعة', draft: 'مسودات: {n}', drafts: 'مسودات: {n}', arch: 'مؤرشفة: {n}', archs: 'مؤرشفة: {n}', late: 'متأخر', lateN: 'متأخرة: {n}', expN: 'منتهية: {n}', expNs: 'منتهية: {n}', soonN: 'تنتهي قريباً: {n}', lowN: 'تحت الحد: {n}', failN: 'غير مطابقة: {n}', failNs: 'غير مطابقة: {n}', oweN: 'للتسديد: {n}', today: 'اليوم', tom: 'غداً', yest: 'أمس', find: 'ابحث في الملفات', rest: 'عرض الباقي ({n})', none: 'لا يوجد ملف مطابق', to: 'الانتقال إلى: {s}', keeps: 'يحفظ كل ملف', off: 'غير نشط', of: 'من {v}', paid: 'مؤدى', del: 'حذف', full: 'مكتمل', past: 'أيام سابقة', nodate: 'بدون موعد', all: 'الكل', shelve: 'أرشفة', use: 'تفعيل' }
   };
   const lang = () => (W[root.lang] ? root.lang : 'fr'), w = (k, o) => (o ? W[lang()][k].replace(/\{(\w+)\}/g, (_, x) => o[x]) : W[lang()][k]), pick = (o) => (o ? o[lang()] || o.fr || '' : ''), many = (k, n) => w(n > 1 ? k + 's' : k, { n });
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), say = (t) => Dr().say(t), fold = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), say = (t) => Dr().say(t), fold = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe');
   const MI = (n) => `<i class="lv-mi" style="--m:url(${new URL(`assets/icons/material/${n}.svg`, document.baseURI).href})"></i>`;
 
   /* what the hand chose on this page: a word, only what needs attention, a list opened to its end */

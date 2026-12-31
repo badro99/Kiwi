@@ -46,12 +46,12 @@ window.KiwiStockInternal.install('loss', (S) => {
 
     // Search filter
     if (S.stWasteSearch) {
-      const q = S.stWasteSearch.toLowerCase();
+      const fold = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/gi, 'oe').toLowerCase(), q = fold(S.stWasteSearch);
       wasteRows = wasteRows.filter(r => {
         const it = getInv().find(x => x.id === r.itemId);
-        const name = (it ? it.name : r.itemId).toLowerCase();
-        const actor = `${r.actor || ''} ${ctWho(r.actor || '')}`.toLowerCase();
-        const note = `${r.note || ''} ${ctWasteNote(r.note || '')}`.toLowerCase();
+        const name = fold(it ? it.name : r.itemId);
+        const actor = fold(`${r.actor || ''} ${ctWho(r.actor || '')}`);
+        const note = fold(`${r.note || ''} ${ctWasteNote(r.note || '')}`);
         return name.includes(q) || actor.includes(q) || note.includes(q);
       });
     }

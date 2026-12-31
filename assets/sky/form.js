@@ -248,7 +248,7 @@ window.KiwiSkyForm = (function () {
     a.el.addEventListener('click', (e) => { const c = e.target.closest('[data-v]'); if (!c) return; const y = x.many()[+c.dataset.v]; if (y.set) y.set(); else y.el.click(); x.many().forEach((z, i) => { const d = F()[i]; if (d) { d.classList.toggle('on', !!z.on); d.setAttribute('aria-checked', !!z.on); } }); soon(0, 60, 300); });
     a.el.addEventListener('keydown', (e) => { const V = F().filter((c) => !c.hidden && !c.disabled), i = V.indexOf(document.activeElement); if (e.key === 'ArrowDown') V[(i + 1) % V.length].focus(); else if (e.key === 'ArrowUp') V[(i - 1 + V.length) % V.length].focus(); else return; e.preventDefault(); });
   }
-  const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe');
 
   /* ── one day, or one month ── */
   function calendar(x, b) {

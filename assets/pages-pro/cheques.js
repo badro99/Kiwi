@@ -445,7 +445,8 @@
     const d = S.data;
     if (!d || !d.cheques) return [];
     const f = FILTERS().find((x) => x[0] === S.filter) || FILTERS()[0];
-    const q = S.q.trim().toLowerCase();
+    const fold = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/gi, 'oe').toLowerCase(); /* « creme » finds « Crème » */
+    const q = fold(S.q.trim());
     return d.cheques.filter((c) => {
       if (S.filter === 'issued') { if (c.direction !== 'issued') return false; }
       else if (f[2]) { if (c.direction !== 'received' && S.filter !== 'done') return false; if (!f[2].includes(c.status)) return false; }
@@ -453,7 +454,7 @@
       const when = c.dueDate || c.depositDate || c.receptionDate;
       if (S.from && when < S.from) return false;
       if (S.to && when > S.to) return false;
-      if (q && ![c.number, c.drawerName, c.partyName, c.bank, c.drawerBank].some((v) => String(v || '').toLowerCase().includes(q))) return false;
+      if (q && ![c.number, c.drawerName, c.partyName, c.bank, c.drawerBank].some((v) => fold(v).includes(q))) return false;
       return true;
     });
   }

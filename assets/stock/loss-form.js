@@ -58,7 +58,7 @@ window.KiwiStockInternal.install('lossForm', (S) => {
   const reasonsFor = (retail) => (retail ? ['casse', 'vol', 'offert', 'autre'] : ['perime', 'casse', 'avarie', 'offert', 'repas-equipe', 'vol', 'autre']);
   const reasonOf = (r) => ({ expiry: 'perime', 'Péremption': 'perime', 'staff-meal': 'repas-equipe', gift: 'offert' }[r] || r || '');
 
-  const fold = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const fold = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe');
   const signed = (n) => (n < 0 ? '−' : '') + ctNum(Math.abs(n));
   const round = (n) => Math.round(n * 1000) / 1000;
   const typed = (n) => (lang() === 'en' ? String(n) : String(n).replace('.', ','));

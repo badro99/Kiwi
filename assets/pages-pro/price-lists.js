@@ -56,7 +56,7 @@
       apiLoading = new Promise((resolve) => {
         try {
           const tag = document.createElement('script');
-          tag.src = 'assets/price-lists.js?v=7';
+          tag.src = 'assets/price-lists.js?v=8';
           tag.onload = tag.onerror = () => resolve();
           document.head.appendChild(tag);
         } catch (_) { resolve(); }
@@ -80,6 +80,7 @@
   const STEPS = [[0, () => L('Sans arrondi', 'No rounding', 'بلا تقريب')], [50, () => '0,50 MAD'], [100, () => '1 MAD'], [500, () => '5 MAD']];
   const TABS = ['lists', 'items', 'clients', 'sales'];
 
+  const fold = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/gi, 'oe').toLowerCase(); /* « creme » finds « Crème » */
   const state = { tab: 'lists', lists: [], loaded: false, error: '', open: null, prices: null, draft: {}, invalid: new Set(), query: '', item: '', itemData: null, clients: [], clientQuery: '', sales: null };
 
   /* Material Symbols, Outlined 400 (assets/icons/material/). */
@@ -198,8 +199,8 @@
     const l = state.lists.find((x) => x.id === state.open);
     if (!l) return listsBody();
     const prods = products();
-    const q = state.query.trim().toLowerCase();
-    const rows = prods.filter((p) => !q || String(p.name || '').toLowerCase().includes(q) || String(p.sku || '').toLowerCase().includes(q)).slice(0, 400);
+    const q = fold(state.query.trim());
+    const rows = prods.filter((p) => !q || fold(p.name).includes(q) || fold(p.sku).includes(q)).slice(0, 400);
     const priced = state.prices || new Map();
     const body = !CAT() ? empty(L('Le catalogue n’est pas chargé sur cet appareil.', 'The catalogue is not loaded on this device.', 'الكتالوج غير محمّل على هذا الجهاز.'))
       : !rows.length ? empty(L('Aucun article ne correspond.', 'No item matches.', 'لا توجد سلعة مطابقة.'))
@@ -231,8 +232,8 @@
 
   function itemsBody() {
     const prods = products();
-    const q = state.query.trim().toLowerCase();
-    const hits = q ? prods.filter((p) => String(p.name || '').toLowerCase().includes(q)).slice(0, 12) : [];
+    const q = fold(state.query.trim());
+    const hits = q ? prods.filter((p) => fold(p.name).includes(q)).slice(0, 12) : [];
     const pick = hits.map((p) => `<button class="kb sm" data-action="pl-item" data-arg="${esc(p.id)}">${esc(p.name)}</button>`).join('');
     const d = state.itemData;
     const table = d ? `<section class="kpg-card"><header class="kpg-card-head"><h2>${esc(d.item.name || d.item.itemKey)}</h2></header><table class="kpg-rows pl-rows"><thead><tr>${TH(lbl.list())}${TH(lbl.chan())}${TH(L('Prix', 'Price', 'الثمن'), 'k')}</tr></thead><tbody>${d.lists.map((x) => `<tr><td data-l="${esc(lbl.list())}">${esc(listName(x.id) || x.name)}</td><td data-l="${esc(lbl.chan())}"${x.isMain ? ' class="z"' : ''}>${x.isMain ? '' : (x.channels || []).map((c) => badge(chanLabel(c))).join('')}</td><td class="k" data-l="${esc(L('Prix', 'Price', 'الثمن'))}">${esc(mad(x.cents))}${!x.isMain && x.source === 'main' ? `<div class="pl-fb">${esc(L('repli sur le principal', 'falls back to main', 'يرجع للأساسي'))}</div>` : ''}${marginHtml(x.cents, d.item.costCents)}</td></tr>`).join('')}</tbody></table></section>` : '';
@@ -251,9 +252,9 @@
       const c = byId.get(r.clientId) || {};
       return `<tr><td data-l="${esc(L('Client', 'Customer', 'الزبون'))}">${esc(c.name || L('Client supprimé', 'Deleted customer', 'زبون محذوف'))}</td><td class="${c.phone ? '' : 'z'}" data-l="${esc(L('Téléphone', 'Phone', 'الهاتف'))}"><span class="kpg-ltr">${esc(c.phone || '')}</span></td><td data-l="${esc(lbl.list())}">${esc(listName(r.listId))}</td><td class="pl-end"><button class="kb sm" data-action="pl-client-del" data-arg="${esc(r.clientId)}">${esc(L('Retirer', 'Remove', 'إزالة'))}</button></td></tr>`;
     }).join('');
-    const q = state.clientQuery.trim().toLowerCase();
+    const q = fold(state.clientQuery.trim());
     const assigned = new Set(state.clients.map((r) => r.clientId));
-    const hits = q ? all.filter((c) => !assigned.has(c.id) && (String(c.name || '').toLowerCase().includes(q) || String(c.phone || '').replace(/\s/g, '').includes(q.replace(/\s/g, '')))).slice(0, 8) : [];
+    const hits = q ? all.filter((c) => !assigned.has(c.id) && (fold(c.name).includes(q) || String(c.phone || '').replace(/\s/g, '').includes(q.replace(/\s/g, '')))).slice(0, 8) : [];
     const sel = `<select data-pl-client-list>${choices.map((l) => `<option value="${esc(l.id)}">${esc(nm(l))}</option>`).join('')}</select>`;
     const note = L('Un client attaché à un tarif le reçoit à la caisse dès qu’on l’ajoute au ticket (avec le code d’un responsable si le tarif baisse les prix), et sur ses factures.', 'A customer attached to a list gets it at the till as soon as they are added to the ticket (with a manager code when the list lowers prices), and on their invoices.', 'الزبون المرتبط بتسعيرة يحصل عليها في الصندوق بمجرد إضافته إلى التذكرة (برمز المسؤول إذا كانت التسعيرة تخفض الأثمان)، وفي فواتيره.');
     return { pre: '', note, main: `<section class="kpg-card pl-form"><div class="pl-row2"><label>${esc(L('Client', 'Customer', 'الزبون'))}<input type="text" data-pl-client-q value="${esc(state.clientQuery)}" placeholder="${esc(L('Nom ou téléphone', 'Name or phone', 'الاسم أو الهاتف'))}"></label><label>${esc(L('Tarif', 'Price list', 'التسعيرة'))}${sel}</label></div>

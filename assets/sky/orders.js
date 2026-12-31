@@ -78,7 +78,7 @@
   const clock = (ts) => fmt({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ts), dayOf = (ts) => { const A = M.days; if (!A) return Dr().businessDay(ts); let a = 0, b = A.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (A[m].f <= ts) a = m; else b = m - 1; } return A[a].d; }, dayText = (d) => { const x = window.KiwiSkyHome.first(fmt({ weekday: innerWidth < 480 ? 'short' : 'long', day: 'numeric', month: 'long' }).format(Dr().dayBounds(d).from + 432e5)); return x[0].toUpperCase() + x.slice(1); };
   const WAY = { takeaway: 'bag', delivery: 'moto', glovo: 'moto', orderpro: 'qr' };
   const PAY = (k) => (/cash/.test(k) ? 'cash' : /qr|tap/.test(k) ? 'qr' : /transfer|wallet/.test(k) ? 'bank' : /cheque/.test(k) ? 'cheque' : 'card');
-  const flat = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const flat = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe');
   /* a menu can hold a hundred thousand dishes: their photos are gathered between two pictures */
   let photos = null, gathering = 0, photoRevision = 0;
   function gather() { photos = new Map(); const mine = photos; let A = []; try { A = window.KiwiMenuStore.items() || []; } catch (_) {} let i = 0; const go = () => { if (mine !== photos) return; const t = performance.now(); while (i < A.length && performance.now() - t < 4) for (let n = 0; n < 200 && i < A.length; n++, i++) { const x = A[i], u = x.photo || x.image || x.img; if (u && typeof u === 'string') mine.set(flat(x.name), u); } if (i < A.length) gathering = setTimeout(go, 12); else { gathering = 0; photoRevision++; if (mine.size && on && L.length) redraw(); } }; gathering = setTimeout(go, 0); }

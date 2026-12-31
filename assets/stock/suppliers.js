@@ -544,6 +544,7 @@ window.KiwiStockInternal.install('suppliers', (S) => {
   }
 
   /* ─── Ranger les articles sans fournisseur ─── */
+  const fold = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/gi, 'oe').toLowerCase();
   function tagHtml() {
     const T = L(), C = catalog(), P = procurement();
     const items = untaggedLocal();
@@ -555,7 +556,7 @@ window.KiwiStockInternal.install('suppliers', (S) => {
       <div class="sr-filters"><input type="search" data-sr-q placeholder="${esc(T.search)}" aria-label="${esc(T.search)}">
         <select data-sr-cat aria-label="${esc(T.allCats)}"><option value="">${esc(T.allCats)}</option>${cats.map((c) => `<option value="${esc(c.id)}">${esc(c.name || '')}</option>`).join('')}</select></div>
       <label class="sr-all"><input type="checkbox" data-sr-all> ${esc(T.all)}</label>
-      <div class="sr-pick">${items.map((p) => `<label data-sr-item data-cat="${esc(p.categoryId || '')}" data-name="${esc(String(p.name || '').toLowerCase())}"><input type="checkbox" value="${esc(p.id)}"><span>${esc(p.name || p.id)}</span><small>${esc(catName.get(String(p.categoryId)) || '')}</small></label>`).join('')}</div>
+      <div class="sr-pick">${items.map((p) => `<label data-sr-item data-cat="${esc(p.categoryId || '')}" data-name="${esc(fold(p.name))}"><input type="checkbox" value="${esc(p.id)}"><span>${esc(p.name || p.id)}</span><small>${esc(catName.get(String(p.categoryId)) || '')}</small></label>`).join('')}</div>
       <div class="sr-actions"><select data-sr-sup aria-label="${esc(T.pick)}"><option value="">${esc(T.pick)}</option>${sups.map((s) => `<option value="${esc(s.id)}">${esc(s.name || s.id)}</option>`).join('')}<option value="__new">${esc(T.newSup)}</option></select>
         <input type="text" data-sr-newname placeholder="${esc(T.newName)}" aria-label="${esc(T.newName)}" hidden maxlength="120">
         <button type="button" class="st-btn primary" data-activation="write" data-sr-apply disabled>${esc(T.apply(0))}</button></div>
@@ -568,7 +569,7 @@ window.KiwiStockInternal.install('suppliers', (S) => {
     const picked = () => boxes().filter((l) => l.querySelector('input').checked).map((l) => l.querySelector('input').value);
     const count = () => { const b = root.querySelector('[data-sr-apply]'); if (b) { const n = picked().length; b.textContent = T.apply(n); b.disabled = !n; } };
     const filter = () => {
-      const q = (root.querySelector('[data-sr-q]').value || '').trim().toLowerCase(), cat = root.querySelector('[data-sr-cat]').value;
+      const q = fold((root.querySelector('[data-sr-q]').value || '').trim()), cat = root.querySelector('[data-sr-cat]').value;
       boxes().forEach((l) => { l.hidden = (!!q && !l.dataset.name.includes(q)) || (!!cat && l.dataset.cat !== cat); });
     };
     root.querySelector('[data-sr-q]')?.addEventListener('input', filter);

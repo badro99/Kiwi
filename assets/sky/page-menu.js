@@ -69,7 +69,7 @@
     if (Z0.length > 3 && !say) { const n = every || Z0.length < 10 ? Z0.length : 6; O.push(['goods', 'section', 'rs-sec', `<header class="ns-h"><div><h3>${w('goodsH')}</h3><p>${w('goodsS')}</p></div></header><div class="ds-s">${a.D.rows({ bars: true, L: Z0.slice(0, n).map((g) => ({ t: nm(g.n), s: [w(g.D.size > 1 ? 'inN' : 'in1', { n: g.D.size })], b: [], n: [K.mad(g.v)], p: g.v / Z0[0].v, acts: [], f: [] })) })}</div>${Z0.length > n ? `<div class="ns-c"><button type="button" class="ns-l" data-mn="every"><span>${w('more', { n: Z0.length - n })}</span></button></div>` : ''}`]); }
     return O;
   }
-  const flat = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const flat = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe');
   /* the search field of today's page, wherever it was put */
   const find = (M) => { const go = (L0) => { for (const b of L0 || []) { if (b.k === 'find') return b; const x = go(b.L) || go(b.tools); if (x) return x; } return null; }; return go(M.L.filter((b) => b && typeof b === 'object')); };
 

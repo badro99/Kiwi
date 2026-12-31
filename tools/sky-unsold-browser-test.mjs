@@ -27,10 +27,10 @@ const card = (page, i) => page.evaluate((i) => document.querySelectorAll('.un-c'
 try {
   await Promise.all([['wide', 'fr'], ['phone', 'ar']].map(([size, lang]) => h.S.run(['café', size, lang].join(' '), async (t) => {
     const { ctx, page } = await openStore(h, 'cafe', { size, lang, locale: lang, data: { storage: { kiwiSky: '1' } } }); t.defer(() => ctx.close()); t.watch(page); await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
-    await page.waitForFunction(() => document.documentElement.classList.contains('sk-ready') && window.KiwiSkyHome.data, { timeout: 25000 }); await page.waitForSelector('.ns-still', { timeout: 15000 });
+    await page.waitForFunction(() => document.documentElement.classList.contains('sk-ready') && window.KiwiSkyHome.data, { timeout: 25000 }); await page.waitForSelector('.ns-prod .ns-still', { timeout: 15000 });
 
     t.step('the home page says how many, and leads to them'); const B = await books(page), never = B.menu.filter((x) => !x.archived && !x.combo && !B.sold[x.n]); assert.ok(never.length > 0 && never.length < 6, `${never.length}`); assert.ok(Object.keys(B.sold).length > 8, 'the rest did sell');
-    await page.evaluate(() => document.querySelector('.ns-still').click()); const s = await soon(async () => { const s = await seen(page); assert.equal(s.page, 'products'); assert.equal(s.panels, 1); assert.ok(s.ideas.length > 1); return s; });
+    await page.evaluate(() => document.querySelector('.ns-prod .ns-still').click()); const s = await soon(async () => { const s = await seen(page); assert.equal(s.page, 'products'); assert.equal(s.panels, 1); assert.ok(s.ideas.length > 1); return s; });
     assert.deepEqual(s.cards.map((c) => c.n).sort(), never.map((x) => x.n).sort(), 'exactly the dishes without one ticket'); assert.deepEqual(s.cards.map((c) => c.open), s.cards.map((_, i) => !i), 'the first one is open'); assert.ok(s.spill <= 1); assert.ok(lang === 'ar' || s.say.startsWith(String(never.length)), s.say); assert.equal(s.ideas.filter((x) => x.best).length, 1, 'one of them is advised');
 
     t.step('every amount comes from the prices, the costs and the VAT of the shop');
@@ -52,7 +52,7 @@ try {
     t.step('presses in a row leave one panel; Escape closes it, then goes home'); await page.evaluate(async () => { for (const i of [1, 0, 1, 1, 0]) { document.querySelectorAll('.un-c')[i].click(); await new Promise((r) => setTimeout(r, 60)); } }); await soon(async () => { const q = await seen(page); assert.equal(q.panels, 1); assert.equal(await page.evaluate(() => document.querySelectorAll('.un-p').length), 1); assert.equal(q.cards[0].open, true); });
     await page.keyboard.press('Escape'); await soon(async () => { const q = await seen(page); assert.equal(q.panels, 0); assert.equal(q.page, 'products'); }); await page.keyboard.press('Escape'); await soon(async () => assert.equal(await page.evaluate(() => document.documentElement.dataset.sky), 'home'));
 
-    t.step('someone who may not change the menu reads it and changes nothing'); await page.evaluate(() => { window.__kiwiRole = 'staff'; window.KiwiDateRange.setDateRange(window.KiwiDateRange.getDateRange()); }); await sleep(1500); const line = await page.$('.ns-still'); if (line) { await page.evaluate(() => document.querySelector('.ns-still').click()); await soon(async () => assert.equal((await seen(page)).page, 'products')); await sleep(1500); assert.equal(await page.evaluate(() => document.querySelectorAll('[data-un-do]').length), 0); }
+    t.step('someone who may not change the menu reads it and changes nothing'); await page.evaluate(() => { window.__kiwiRole = 'staff'; window.KiwiDateRange.setDateRange(window.KiwiDateRange.getDateRange()); }); await sleep(1500); const line = await page.$('.ns-prod .ns-still'); if (line) { await page.evaluate(() => document.querySelector('.ns-prod .ns-still').click()); await soon(async () => assert.equal((await seen(page)).page, 'products')); await sleep(1500); assert.equal(await page.evaluate(() => document.querySelectorAll('[data-un-do]').length), 0); }
   })));
 } finally { await h.close(); }
 await h.S.finish();

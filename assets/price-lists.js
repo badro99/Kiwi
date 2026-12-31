@@ -183,11 +183,12 @@
   }
   function autoOption() { return '<option value="">' + esc(L('Selon la fiche client', 'As on the customer record', 'حسب بطاقة الزبون')) + '</option>'; }
   function paintCard(card) {
-    var q = (card.querySelector('[data-plinv-q]').value || '').trim().toLowerCase();
+    var fold = function (v) { return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/gi, 'oe').toLowerCase(); }; /* « creme » finds « Crème » */
+    var q = fold((card.querySelector('[data-plinv-q]').value || '').trim());
     var out = card.querySelector('[data-plinv-hits]');
     var C = window.KiwiBoutiqueCatalog, prods = [];
     try { prods = C ? C.listProducts().filter(function (p) { return p && !p.archived; }) : []; } catch (_) {}
-    var hits = q ? prods.filter(function (p) { return String(p.name || '').toLowerCase().indexOf(q) >= 0 || String(p.sku || '').toLowerCase().indexOf(q) >= 0; }).slice(0, 8) : [];
+    var hits = q ? prods.filter(function (p) { return fold(p.name).indexOf(q) >= 0 || fold(p.sku).indexOf(q) >= 0; }).slice(0, 8) : [];
     out.innerHTML = hits.map(function (p) { return '<button type="button" class="inv-btn small" data-plinv-add="' + esc(p.id) + '">' + esc(p.name) + '</button>'; }).join(' ');
   }
   function mountInvoiceCard() {

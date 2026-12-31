@@ -345,8 +345,9 @@
             <table class="kpg-rows cb-table"><thead><tr>${TH(k.cust)}${TH(k.state)}${TH(k.due, 1)}<th>${esc(L('Rappel', 'Reminder', 'التذكير'))}</th></tr></thead><tbody>${due.map(dueCard).join('')}</tbody></table></section>`
           : `<div class="kx-empty"><h3>${esc(L('Personne à relancer aujourd’hui.', 'Nobody to remind today.', 'لا أحد للتذكير اليوم.'))}</h3></div>`;
       } else {
-        const q = state.query.trim().toLowerCase();
-        const rows = b.customers.filter((c) => c.owedCents > 0 || c.limitCents != null).filter((c) => !q || c.name.toLowerCase().includes(q) || String(c.phone).includes(q))
+        const fold = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/gi, 'oe').toLowerCase(); /* « creme » finds « Crème » */
+        const q = fold(state.query.trim());
+        const rows = b.customers.filter((c) => c.owedCents > 0 || c.limitCents != null).filter((c) => !q || fold(c.name).includes(q) || String(c.phone).includes(q))
           .sort(state.sort === 'amount' ? (x, y) => y.owedCents - x.owedCents : (x, y) => y.daysLate - x.daysLate || y.owedCents - x.owedCents);
         tools = `<div class="kpg-toolbar" data-zone="toolbar"><label class="kpg-search"><svg class="cb-i" viewBox="0 -960 960 960" aria-hidden="true" fill="currentColor"><path d="${P.search}"/></svg><input type="search" data-cb-search value="${esc(state.query)}" placeholder="${esc(L('Chercher un client', 'Search a customer', 'ابحث عن زبون'))}" aria-label="${esc(L('Chercher un client', 'Search a customer', 'ابحث عن زبون'))}"></label>
           <div class="cb-sort" data-kpg-lens role="group" aria-label="${esc(L('Trier', 'Sort', 'ترتيب'))}">${sortB('late', L('Par retard', 'By lateness', 'حسب التأخر'))}${sortB('amount', L('Par montant', 'By amount', 'حسب المبلغ'))}</div></div>`;

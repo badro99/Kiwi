@@ -217,10 +217,11 @@
 
     const matchSearch = (it) => {
       if (!searchTerm) return true;
-      const q = searchTerm.toLowerCase();
-      return it.n.toLowerCase().includes(q)
-        || it.d.toLowerCase().includes(q)
-        || it.stations.some((sid) => (findStation(sid)?.name || '').toLowerCase().includes(q));
+      const fold = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/gi, 'oe').toLowerCase(); /* « creme » finds « Crème » */
+      const q = fold(searchTerm);
+      return fold(it.n).includes(q)
+        || fold(it.d).includes(q)
+        || it.stations.some((sid) => fold(findStation(sid)?.name).includes(q));
     };
 
     /* ── rail · category cards ───────────────────────────────────────────── */

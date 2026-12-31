@@ -1044,7 +1044,7 @@
   let giftsReady = null;
   const loadGifts = () => giftsReady || (giftsReady = new Promise((resolve) => {
     const script = document.createElement('script');
-    script.src = new URL('assets/loyalty-gifts.js?v=3', document.baseURI).href;
+    script.src = new URL('assets/loyalty-gifts.js?v=4', document.baseURI).href;
     script.async = true;
     script.onload = () => resolve(true);
     script.onerror = () => { giftsReady = null; resolve(false); };

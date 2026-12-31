@@ -154,7 +154,7 @@
     return false;
   }
   function analysisActive(){return !!(window.KiwiFinance?.isActive?.());}
-  function shownItems(){const q=query.trim().toLowerCase();return D().items.filter(x=>(filter==='all'||x.catId===filter)&&(filter==='all'||!subFilter||(subFilter==='__none'?!x.subId:x.subId===subFilter))&&(!q||`${t(x.name)} ${x.name} ${x.desc||''}`.toLowerCase().includes(q)));}
+  function shownItems(){const fold=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/gi,'oe').toLowerCase()/* « creme » finds « Crème », « boissons » the drinks */,q=fold(query.trim());return D().items.filter(x=>(filter==='all'||x.catId===filter)&&(filter==='all'||!subFilter||(subFilter==='__none'?!x.subId:x.subId===subFilter))&&(!q||fold(`${t(x.name)} ${x.name} ${x.desc||''} ${t(cat(x.catId)?.name)||''}`).includes(q)));}
   const subsOf=(cid)=>cat(cid)?.sub||[];
   function subChips(){
     if(filter==='all')return '';

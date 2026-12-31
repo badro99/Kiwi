@@ -326,8 +326,9 @@
   }
 
   function sorted(list) {
-    const q = S.q.trim().toLowerCase();
-    const rows = list.filter((s) => !q || [s.name, s.phone, s.ice, s.email].some((v) => String(v || '').toLowerCase().includes(q)));
+    const fold = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/gi, 'oe').toLowerCase(); /* « creme » finds « Crème » */
+    const q = fold(S.q.trim());
+    const rows = list.filter((s) => !q || [s.name, s.phone, s.ice, s.email].some((v) => fold(v).includes(q)));
     if (S.sort === 'name') rows.sort((a, b) => a.name.localeCompare(b.name));
     else if (S.sort === 'recent') rows.sort((a, b) => String(b.lastDate || '').localeCompare(String(a.lastDate || '')));
     else if (S.sort === 'late') rows.sort((a, b) => ((b.ageing && b.ageing.overdueCents) || 0) - ((a.ageing && a.ageing.overdueCents) || 0) || b.balanceCents - a.balanceCents);

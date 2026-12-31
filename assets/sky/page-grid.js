@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const L = window.KiwiSkyLive; if (!L) return; const { $, $$, T, own, act, track, field } = L.api, esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const D = () => window.KiwiSkyDrawing, kept = new WeakMap(), fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); let n = 0;
+  const D = () => window.KiwiSkyDrawing, kept = new WeakMap(), fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe'); let n = 0;
   const machine = (e) => { let m = kept.get(e); if (!m) { const g = $('[data-cgp-grid]>.cbg', e); if (g) kept.set(e, m = { g, id: 'g' + ++n }); } return m; };
   const plain = (b) => { const a = act(b); a.ic = ''; return a; };
 

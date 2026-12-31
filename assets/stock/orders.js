@@ -50,7 +50,7 @@ window.KiwiStockInternal.install('orders', (S) => {
   };
   const L = () => COPY[lang()] || COPY.fr;
   const P = () => window.KiwiProcurement;
-  const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/œ/g, 'oe').trim();
   const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/[\s  ]/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 1000) / 1000 : 0; };
   const shown = (n) => String(Math.round((+n || 0) * 1000) / 1000).replace('.', lang() === 'en' ? '.' : ',');
 

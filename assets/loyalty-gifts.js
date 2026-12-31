@@ -204,13 +204,13 @@
     function rowHtml(s, i) {
       var menu = '';
       if (open === i) {
-        var list = '', q = query.trim().toLowerCase();
+        var list = '', fold = function (v) { return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/gi, 'oe').toLowerCase(); }, /* « creme » finds « Crème » */ q = fold(query.trim());
         if (!groups.length) {
           list = '<div class="lg-note" style="margin:4px 0 8px">' + esc(T.empty) + '</div><input class="kf-input" data-gift-typed placeholder="' + esc(T.typed) + '" value="' + esc(s.kind === 'item' && !s.names.length ? s.label : '') + '">';
         } else {
           var shown = groups.filter(function (g) { return !chip || g.id === chip; });
           shown.forEach(function (g) {
-            var items = g.items.filter(function (it) { return !q || it.name.toLowerCase().indexOf(q) !== -1; });
+            var items = g.items.filter(function (it) { return !q || fold(it.name).indexOf(q) !== -1; });
             if (!items.length) return;
             if (!q && chip && g.name) list += '<button type="button" class="lg-opt any" data-gift-cat="' + esc(g.id) + '"><span class="lg-ic">' + icon('restaurant') + '</span>' + esc(fill(T.anyRow, 'c', g.name)) + '<span class="p">' + esc(fill(T.items, 'n', g.items.length)) + '</span></button>';
             items.forEach(function (it) { list += '<button type="button" class="lg-opt" data-gift-item="' + esc(g.id) + '|' + esc(it.id) + '|' + esc(it.name) + '"><span class="lg-ic">' + icon('redeem') + '</span>' + esc(it.name) + (it.price ? '<span class="p">' + esc(it.price) + ' MAD</span>' : '') + '</button>'; });

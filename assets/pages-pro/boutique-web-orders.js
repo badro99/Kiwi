@@ -661,8 +661,9 @@
   function productsBody() {
     const C = CAT();
     if (!C || !C.listProducts) return `<p class="wo-note">${esc(L('Le catalogue de la boutique n’est pas encore chargé.', 'The shop catalogue is not loaded yet.', 'لم يتم تحميل كتالوج المتجر بعد.'))}</p>`;
-    const q = state.query.trim().toLowerCase();
-    const list = (C.listProducts({ includeArchived: false }) || []).filter((p) => !q || String(p.name || '').toLowerCase().includes(q));
+    const fold = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/gi, 'oe').toLowerCase(); /* « creme » finds « Crème » */
+    const q = fold(state.query.trim());
+    const list = (C.listProducts({ includeArchived: false }) || []).filter((p) => !q || fold(p.name).includes(q));
     const on = list.filter((p) => p.online !== false).length;
     const texts = (state.settings && state.settings.pieces) || {};
     const rows = list.map((p) => {
