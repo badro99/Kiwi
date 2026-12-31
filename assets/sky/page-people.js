@@ -66,10 +66,15 @@
   /* the state of the plan is the section's title; how it works is said under the week, not before it */
   /* eight people on the same holiday are one thing to know, not eight lines */
   const FEST = [/^est planifié pendant (.+?) ; vérifiez la compensation$/, /^is scheduled on (.+?); review compensation$/, /^مجدول خلال (.+?)؛ راجع التعويض$/];
+  /* « ven. 01/01 » in a sentence is said whole; its year is the one that puts it nearest to today */
+  function whole(t) {
+    const m = /(\d{1,2})\/(\d{1,2})/.exec(t); if (!m) return t; const n = new Date(), at = (y) => new Date(y, m[2] - 1, +m[1], 12), d = [-1, 0, 1].map((i) => at(n.getFullYear() + i)).sort((x, y) => Math.abs(x - n) - Math.abs(y - n))[0];
+    return d.toLocaleDateString({ en: 'en-GB', ar: 'ar-MA-u-nu-latn' }[root.lang] || 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/ 1 /, root.lang === 'fr' ? ' 1er ' : ' 1 ');
+  }
   function festive(c) {
-    const N = c.L.filter((x) => x.k === 'note'), G = new Map(); N.forEach((x) => { const [who, day, what] = String(x.t).split(' · '), m = what && FEST.map((r) => r.exec(what)).find(Boolean); if (m) { const k = day + '|' + m[1]; G.set(k, [...(G.get(k) || []), x]); } });
+    const N = c.L.filter((x) => x.k === 'note'); /* « +1 Un service marqué +1 … »: its picture is said by the sentence itself, and is not « +1 autre » */ N.forEach((x) => { x.t = String(x.t).replace(/^\+1\s+(?=.{28})/, ''); }); const G = new Map(); N.forEach((x) => { const [who, day, what] = String(x.t).split(' · '), m = what && FEST.map((r) => r.exec(what)).find(Boolean); if (m) { const k = day + '|' + m[1]; G.set(k, [...(G.get(k) || []), x]); } });
     const cut = N.filter((x) => /^\+\s?\d+\s/.test(x.t)); if (![...G.values()].some((L) => L.length > 1)) return; let left = G.size === 1 && cut.length === 1 && N.indexOf(cut[0]) > N.indexOf([...G.values()][0][0]) ? +/\d+/.exec(cut[0].t)[0] : 0;
-    G.forEach((L, k) => { const [d, h] = k.split('|'), n = L.length + left; if (n < 2) return; L[0].t = w('fest', n).replace('{d}', d).replace('{h}', h); const drop = new Set(L.slice(1)); if (left) drop.add(cut[0]); c.L = c.L.filter((x) => !drop.has(x)); });
+    G.forEach((L, k) => { const [d, h] = k.split('|'), n = L.length + left; if (n < 2) return; L[0].t = w('fest', n).replace('{d}', whole(d)).replace('{h}', h); const drop = new Set(L.slice(1)); if (left) drop.add(cut[0]); c.L = c.L.filter((x) => !drop.has(x)); });
   }
   /* once the schedule is out there is nothing left to do: its button stays, it no longer calls */
   L.page('payroll', { tune(M) { if (M.L.some((b) => b.L && b.L.some((x) => x.k === 'week') && (b.b || []).some((q) => q.c === 'good'))) M.acts.forEach((x) => { x.k = false; x.calm = true; }); }, compose(M, a) {

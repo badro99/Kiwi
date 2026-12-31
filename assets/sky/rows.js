@@ -48,7 +48,8 @@ window.KiwiSkyRows = (function () {
     let t = full; while (pen.measureText(t).width > room - 1 && /[\s,،]/.test(t)) { const k = Math.max(t.lastIndexOf(','), t.lastIndexOf('،')), z = k > 0 ? k : t.lastIndexOf(' '); if (z < 1) break; t = t.slice(0, z).replace(/\s+(ou|or|et|and|un|une|a|an|le|la|les|the|par|by|أو|عن)$/i, '') + (k > 0 ? '…' : ''); }
     if (t !== now) set(t); whole.set(e, { full, shown: t });
   }
-  const field = (q) => { const c = getComputedStyle(q); hint(q, q.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight), () => q.placeholder, (t) => { q.placeholder = t; }); };
+  /* from its whole width: `clientWidth` of a field has its padding in Chrome 158, and no longer in 159 */
+  const field = (q) => { const c = getComputedStyle(q); hint(q, ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((n, k) => n - parseFloat(c[k]), q.offsetWidth), () => q.placeholder, (t) => { q.placeholder = t; }); };
   function pill() { const p = document.querySelector('.topbar .search-big .ph'); if (p && p.offsetWidth) { const b = p.parentElement, k = b.querySelector('.k'), c = getComputedStyle(b), s = b.querySelector('svg'), gap = parseFloat(c.columnGap) || 0; hint(p, b.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - (s ? s.getBoundingClientRect().width + gap : 0) - (k && k.offsetWidth ? k.offsetWidth + gap : 0), () => p.textContent, (t) => { p.textContent = t; }); } }
   const see = () => { const b = document.querySelector('.topbar .search-big'); if (b && window.ResizeObserver) new ResizeObserver(pill).observe(b); else pill(); }; if (document.readyState === 'loading') addEventListener('DOMContentLoaded', see, { once: true }); else see();
 
