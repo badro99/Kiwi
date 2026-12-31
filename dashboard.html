@@ -1074,7 +1074,7 @@
 <script src="assets/dateRange.js?v=209" defer></script>
 <script src="assets/mobile-nav.js?v=15" defer></script>
 <script defer src="assets/pwa-update.js?v=371"></script>
-<script defer src="assets/dashboard-pwa.js?v=770"></script>
+<script defer src="assets/dashboard-pwa.js?v=771"></script>
 <script defer src="assets/dashboard-native.js?v=7"></script>
 <!-- Same durable outbox as the tills. It also lets this surface report the
      real device sync state instead of inferring it from navigator.onLine. -->
@@ -1153,7 +1153,7 @@
      le rayon (gros catalogues) en UN fichier, assets/boutique-catalog-till.js
      (cat boutique-catalog-parts.js boutique-catalog-shelf.js, comme la caisse :
      aucune balise de plus), AVANT le fichier principal qui les appelle. -->
-<script type="kiwi/later" data-src="assets/boutique-catalog-till.js?v=55"></script>
+<script type="kiwi/later" data-src="assets/boutique-catalog-till.js?v=57"></script>
 <script type="kiwi/later" data-src="assets/boutique-catalog.js?v=101"></script>
 <!-- Les rayons tout prêts proposés à un magasin qui démarre (Maison / arts de
      la table). APRÈS boutique-catalog.js, dont il écrit les catégories et les
@@ -1218,7 +1218,7 @@
 
 <script type="kiwi/later" data-src="assets/clients-directory.js?v=79"></script>
 <script type="kiwi/later" data-src="assets/customer-retention.js?v=28"></script>
-<script src="assets/pages/dashboard-startup.js?v=1021" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=1023" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1245,7 +1245,7 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=1021"></script>
+<script src="assets/pages/dashboard-startup.js?v=1023"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=30">
 <link rel="stylesheet" href="assets/briefing-items.css?v=1">
 <link rel="stylesheet" href="assets/help-centre.css?v=9">

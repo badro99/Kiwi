@@ -934,14 +934,13 @@ window.__kiwiBoutiqueCatalogParts.sync = function (core, ledger) {
     if (cloud.busy) { cloud.again = true; return; }
     const sentDirty = dirtyToken(slug);
     cloud.busy = true;
-    import('./request-deadline.mjs').then((net) => net.deadlineFetch('/api/catalog', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ merchant: slug, baseRev: cloud.rev, data: core.db }),
-      // L'onglet peut se fermer juste après une vente : keepalive laisse la
-      // requête partir quand même.
-      keepalive: !!(opts && opts.keepalive),
-    }))
+    const body = JSON.stringify({ merchant: slug, baseRev: cloud.rev, data: core.db }), leaving = !!(opts && opts.keepalive);
+    import('./request-deadline.mjs').then((net) => {
+      // L'onglet peut se fermer juste après une vente : keepalive laisse la requête partir quand même.
+      const plain = () => net.deadlineFetch('/api/catalog', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: leaving });
+      // Un supermarché (4,9 Mo) part compressé, sinon il n'arrivait jamais sur une ligne lente (big-body.mjs).
+      return leaving || body.length < 200000 ? plain() : import('./big-body.mjs?v=1').then((big) => () => big.postBig(net.deadlineFetch, '/api/catalog', body), () => plain).then((go) => go());
+    })
       .then((r) => r.json().then((j) => ({ status: r.status, j })).catch(() => ({ status: r.status, j: null })))
       .then((res) => {
         if (slug !== core.VENUE) return;

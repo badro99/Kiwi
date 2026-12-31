@@ -1,4 +1,4 @@
-import { saySize } from './market.js?v=45';
+import { saySize } from './market.js?v=48';
 import { bqKitScanBar, bqKitSellScroll } from './kit-2027.js?v=43';
 /* La recherche de la barre de vente (peau 2027). Un code se lit de gauche à
  * droite : on répond par PRÉFIXE de code-barres d'abord, puis par fragment,

@@ -65,6 +65,7 @@ moduleClosure('assets/hotel.js');
 fs.readdirSync(path.join(ROOT, 'assets/hotel')).filter((f) => /\.m?js$/.test(f) && !/ \d+\.m?js$/.test(f)).sort().forEach((f) => moduleClosure('assets/hotel/' + f));
 moduleClosure('assets/invoicing.js'); moduleClosure('assets/pages-pro-office.js');
 moduleClosure('assets/team-hours.js'); moduleClosure('assets/pages-pro/boutique-promos-returns.js'); moduleClosure('assets/pressing-dashboard.js');
+moduleClosure('assets/boutique-catalog-till.js');   // big-body.mjs, l'envoi compressé d'un gros catalogue
 moduleClosure('assets/oppo-cards.js');   // lazy « Meilleurs vendeurs » home card (home-top-sellers.js)
 moduleClosure('assets/team.js'); moduleClosure('assets/channel-link.js'); moduleClosure('assets/expenses/index.js');
 

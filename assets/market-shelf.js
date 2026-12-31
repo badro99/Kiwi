@@ -131,6 +131,15 @@ function subOptions(cat, aisle, sel, lang) {
 }
 /* o : { cat, lang, categoryId, supplierId, ui, attr: { aisle, newaisle }, only: 'aisle' | 'supplier', keep }
    keep : plusieurs articles à la fois, « Ne pas changer » d'abord. */
+/* L'icône d'un article emballé, par son code-barres (market-icons.js), ou ''.
+   La liste se charge une fois, au premier article sans photo ; onReady redessine. */
+let icons = null, iconsAsked = false;
+export function ourIcon(p, onReady) {
+  if (icons) return icons.iconOf(p);
+  if (!iconsAsked) { iconsAsked = true; import('./market-icons.js?v=2').then((m) => { icons = m; if (onReady) onReady(); }, () => { iconsAsked = false; }); }
+  return '';
+}
+
 export function placeHtml(o) {
   shelfCss();
   const { cat, lang } = o, w = shelfWords(lang), u = UI[o.ui] || UI.pf, at = o.attr || {}, top = topId(cat, o.categoryId), child = parentOf(cat, o.categoryId) ? o.categoryId : '';
