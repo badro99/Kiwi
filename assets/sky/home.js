@@ -173,7 +173,14 @@
   /* top bar: the greeting and the date, then the day's figure once the sheet has covered the big one */
   /* the shop card of the menu speaks like the rest: no capitals, one line */
   function card() { $$('.merchant .avatar').forEach((e) => e.classList.toggle('sk-who', e.textContent.trim() === '·')); /* nobody has said their name yet: the role stands alone, not under a dot */ $$('.sidebar .merchant .n').forEach((e) => e.parentElement.classList.toggle('sk-anon', /^[·\s]*$/.test(e.textContent))); const n = $('.sidebar .loc-switch .badge span'), m = $('.sidebar .loc-switch .meta'), t = n && n.textContent.trim(); if (t && /\p{Lu}{2}/u.test(t) && t === t.toUpperCase()) n.textContent = t[0] + t.slice(1).toLowerCase(); if (m && !m.children.length && m.textContent.includes(' · ')) m.textContent = m.textContent.split(' · ')[0]; }
-  function hello() { card(); const h = $('.sk-hi'), g = $('.greet-text'); if (!h) return; const said = g ? g.textContent.replace(/[,،\s]+$/, '') : '', K = window.__kiwiLock, t = (g && g.hasAttribute('data-i18n') && K && K.helloText ? K.helloText(said.split(' ').pop()) : said).replace(/[,،\s]+$/, ''), d = new Intl.DateTimeFormat({ fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[lang()], { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()), v = S && !hold() ? num(S.value) + ' ' + unit() : ''; [h.children[0], h.children[1], h.children[2]].forEach((e, i) => { const x = [t, first(d[0].toUpperCase() + d.slice(1)), v][i]; if (e.textContent !== x) e.textContent = x; }); }
+  /* Kiwi's day turns at 5 in the morning: until then the calendar says the 31st and every « Aujourd’hui » of the pages the 30th. The night says both */
+  function today(t = Date.now()) {
+    const R = window.KiwiDayReport, H = window.KiwiHours, now = new Date(H && H.wall ? +H.wall(t) : t), say = (d, o) => new Intl.DateTimeFormat({ fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA-u-nu-latn' }[lang()], o).format(d), dm = { day: 'numeric', month: 'long' };
+    let k = ''; try { k = R && R.today ? R.today() : ''; } catch (_) { k = ''; } const a = /^\d{4}-\d\d-\d\d$/.test(k) ? new Date(k + 'T12:00') : now, gone = Math.round((new Date(now).setHours(12, 0, 0, 0) - a) / 864e5);
+    if (gone !== 1) return say(now, { weekday: 'long', ...dm }); const from = say(a, a.getMonth() === now.getMonth() ? { day: 'numeric' } : dm), to = say(now, dm);
+    return { fr: `Nuit du ${from.replace(/^1$/, '1er')} au ${to}`, en: `Night of ${from} to ${to}`, ar: `ليلة ${from} إلى ${to}` }[lang()];
+  }
+  function hello() { card(); const h = $('.sk-hi'), g = $('.greet-text'); if (!h) return; const said = g ? g.textContent.replace(/[,،\s]+$/, '') : '', K = window.__kiwiLock, t = (g && g.hasAttribute('data-i18n') && K && K.helloText ? K.helloText(said.split(' ').pop()) : said).replace(/[,،\s]+$/, ''), d = today(), v = S && !hold() ? num(S.value) + ' ' + unit() : ''; [h.children[0], h.children[1], h.children[2]].forEach((e, i) => { const x = [t, first(d[0].toUpperCase() + d.slice(1)), v][i]; if (e.textContent !== x) e.textContent = x; }); }
   function place() {
     if (!active() || !S || !window.KiwiSky.mounted || !root.classList.contains('sk-ready')) return; const c = $('.sk-ch', top).getBoundingClientRect(), p = $('.sk-plot', top).getBoundingClientRect(), t = S.now >= 0 && bars.tip(S.now), x = t ? t[0] : p.left + p.width * .82, d = new Date(), side = $('.sidebar').getBoundingClientRect(), wide = innerWidth > 900, y = c.height ? c.top + c.height / 2 : p.top;
     if (scrollY < 40 && root.dataset.sky === 'home') place.line = y / innerHeight; window.KiwiSky.show(place.at != null ? place.at : d.getHours() * 60 + d.getMinutes(), { sun: root.dir === 'rtl' ? x / innerWidth : x / innerWidth, line: place.line || .45, left: wide ? side.width / innerWidth : 0 });
@@ -242,7 +249,7 @@
   function start() {
     let tries = 0; const go = () => { if (build()) { root.classList.add('sk-on'); run({ instant: true }); window.KiwiSkyHome.up = true; dispatchEvent(new Event('kiwi:sky-up')); window.KiwiSkyDoor ? window.KiwiSkyDoor.then(() => quiet(intro)) : quiet(intro); } else if (tries++ < 200) setTimeout(go, 50); }; go();
   }
-  window.KiwiSkyHome = {
+  window.KiwiSkyHome = {today, 
     first,
     /* an amount as it is written, back to a number: in English the comma parts the thousands */
     val: (t) => { const s = String(t).replace(/[^\d,.-]/g, ''); return parseFloat(root.lang === 'en' ? s.replace(/,/g, '') : s.replace(',', '.')) || 0; },

@@ -84,7 +84,7 @@
 
   /* ── presses ── */
   document.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('[data-mn]'), h = b && b.closest('.sk-own[data-own="menu"]'); if (!h || !K) return; const k = b.dataset.mnp, id = b.dataset.id, now = L.now;
+    const b = e.target.closest && e.target.closest('[data-mn]'), h = b && b.closest('.sk-own[data-own="menu"]'); if (!h || !K) return; const k = b.dataset.mn, id = b.dataset.id, now = L.now;
     if (k === 'row') { const r = b.parentElement; S.unfold(r, () => { if (!open.delete(id)) open.add(id); now(); }); if (open.has(id)) S.within(r); }
     else if (k === 'by') { if (by !== b.dataset.by) S.glide(h, '.ds-r', () => { by = b.dataset.by; now(); }); }
     else if (k === 'rest') S.glide(h, '.ds-r', () => { all = true; now(); });

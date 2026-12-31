@@ -38,7 +38,7 @@ function home(chart) {
     setInterval(f) { intervals.add(f); return f; }, clearInterval(f) { intervals.delete(f); }, clearTimeout() {}, setTimeout() {} });
   function flush() { while (frames.size) { const batch = [...frames.values()]; frames.clear(); batch.forEach((f) => f(performance.now())); } }
   flush();
-  return { data: () => window.KiwiSkyHome.data, slices, events, flush, count: () => [reads, draws, intervals.size],
+  return { lang(l) { root.lang = l; }, today: (t) => window.KiwiSkyHome.today(t), data: () => window.KiwiSkyHome.data, slices, events, flush, count: () => [reads, draws, intervals.size],
     page(p) { root.dataset.sky = p; for (const [f, o] of observers) if (o.attributeFilter.includes('data-sky')) f([{ attributeName: 'data-sky' }]); },
     click(d) { const b = el(); b.dataset = d; top.click({ target: { closest: () => b } }); flush(); },
     read(i, j = i) { on.read({ i, j, many: i !== j }); return Number(get('.sk-num')['aria-label'].replace(',', '.')); } };
@@ -46,6 +46,15 @@ function home(chart) {
 const hourly = () => ({ range: 'hier', hourly: true, own: true, rev: [100.10, 79.85, ...Array(23).fill(79.85)], value: 79.85, labels: Array.from({ length: 25 }, (_, i) => i + 'h') });
 /* the shop itself has a period before this one: without it, none of its channels has one */
 const daily = () => ({ range: 'septJours', rev: [100, -20], labels: keys, dayKeys: keys, value: 80, prevValue: 60 });
+test('until the day of the shop turns, the top says the night and its two dates', () => {
+  const h = home(hourly()), at = (m, d, hh) => new Date(2026 + (m > 11 ? 1 : 0), m % 12, d, hh, 40).getTime(), was = days.today, say = (l, key, t) => { h.lang(l); days.today = () => key; return h.today(t); };
+  try {
+    assert.equal(say('fr', '2026-12-30', at(11, 31, 3)), 'Nuit du 30 au 31 décembre'); assert.equal(say('en', '2026-12-30', at(11, 31, 3)), 'Night of 30 to 31 December'); assert.match(say('ar', '2026-12-30', at(11, 31, 3)), /^ليلة 30 إلى 31 \S+$/);
+    assert.equal(say('fr', '2026-12-31', at(12, 1, 1)), 'Nuit du 31 décembre au 1 janvier'); assert.equal(say('fr', '2027-01-01', at(12, 2, 1)), 'Nuit du 1er au 2 janvier');
+    assert.equal(say('fr', '2026-12-31', at(11, 31, 6)), 'jeudi 31 décembre'); assert.equal(say('en', '2026-12-31', at(11, 31, 6)), 'Thursday 31 December');
+    days.today = () => { throw new Error('no books yet'); }; h.lang('fr'); assert.equal(h.today(at(11, 31, 3)), 'jeudi 31 décembre', 'nothing known of the shop: the calendar');
+  } finally { days.today = was; }
+});
 test('8 custom channel uses actual shop days and the preceding calendar days', () => {
   const h = home(daily()); h.click({ sk: 'dining' });
   assert.deepEqual(h.slices[0], [start, start + 25 * hour, start + 49 * hour]);

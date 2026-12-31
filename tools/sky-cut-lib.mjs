@@ -27,3 +27,19 @@ export const cutText = () => {
   const h1 = [...document.querySelectorAll('.sk-in h1')].find((x) => x.checkVisibility({ visibilityProperty: true })), top = document.querySelector('.sk-own.is .op-top'); if (h1 && top && document.documentElement.dataset.sky === 'page') { const a = h1.getBoundingClientRect(), b = top.getBoundingClientRect(); if (b.width && a.right > b.left && a.left < b.right && a.bottom - 8 > b.top && a.top < b.bottom) say('OVER', h1, h1.textContent, Math.min(a.right - b.left, b.right - a.left)); if (a.right > innerWidth - 8 || a.left < 8) say('SCREEN', h1, h1.textContent, a.right - innerWidth); }
   return [...out.entries()].map(([k, o]) => `${k} · « ${o.t} » ${o.by}px${o.n > 1 ? ' ×' + o.n : ''}`);
 };
+
+/* every button on screen, under a finger: is it whole, or does another piece lie on it? Runs in the page. */
+export const covered = () => {
+  const out = [], P = [...document.querySelectorAll('.pp:not([inert])')], root = P.pop() || document.querySelector('.sk-own.is') || document.querySelector('.dash-standard'); if (!root) return out;
+  for (const b of root.querySelectorAll('button,a[href],[role=button],[role=switch]')) {
+    if (!b.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || b.closest('[inert],.ghost,[data-sk-src]')) continue; const r = b.getBoundingClientRect(); if (r.width < 14 || r.height < 14) continue;
+    /* only what is wholly on screen and inside the boxes that scroll or clip it */
+    let box = { l: 0, t: 0, r: innerWidth, b: innerHeight }; for (let x = b.parentElement; x; x = x.parentElement) { const c = getComputedStyle(x); if (/auto|scroll|hidden|clip/.test(c.overflowX + c.overflowY)) { const q = x.getBoundingClientRect(); box = { l: Math.max(box.l, q.left), t: Math.max(box.t, q.top), r: Math.min(box.r, q.right), b: Math.min(box.b, q.bottom) }; } if (c.position === 'fixed') break; }
+    if (r.left < box.l - 1 || r.top < box.t - 1 || r.right > box.r + 1 || r.bottom > box.b + 1) continue;
+    const k = parseFloat(getComputedStyle(b).borderTopLeftRadius) || 0, i = Math.min(k * .3, Math.min(r.width, r.height) * .15) + 2, pts = [[r.left + i, r.top + i], [r.right - i, r.top + i], [r.left + i, r.bottom - i], [r.right - i, r.bottom - i], [(r.left + r.right) / 2, (r.top + r.bottom) / 2]];
+    const by = pts.map(([x, y]) => { const e = document.elementFromPoint(x, y); return !e || b.contains(e) || e.contains(b) ? null : e; }).filter(Boolean); if (!by.length) continue;
+    const e = by[0]; if (e.closest('.pp-x,.fm-foot,.sk-bar,.kb-tab,.tabbar,nav,.lv-dock,.rm-dock') || root.contains(e) === false) continue;
+    out.push(`COVERED ${b.className.toString().split(' ').slice(0, 2).join('.') || b.localName} « ${(b.getAttribute('aria-label') || b.textContent).trim().replace(/\s+/g, ' ').slice(0, 30)} » by ${e.localName}.${String(e.className.baseVal ?? e.className).split(' ').slice(0, 2).join('.')} (${by.length}/5)`);
+  }
+  return [...new Set(out)];
+};

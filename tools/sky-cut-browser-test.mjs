@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { harness, sleep } from './surface-matrix-lib.mjs';
 import { openStore } from './page-template-lib.mjs';
-import { cutText } from './sky-cut-lib.mjs';
+import { cutText, covered } from './sky-cut-lib.mjs';
 
 const h = await harness('sky-cut'), PAGES = ['transactions', 'payroll', 'reports', 'stock', 'equipe', 'clients-directory', 'menu', 'finance', 'rapport'];
 const shop = async (t, store, size, lang, width, demo) => {
@@ -30,6 +30,22 @@ try {
     h.S.run('the measure itself sees a cut', async (t) => {
       const page = await shop(t, 'cafe', 'wide', 'fr'); await go(page, 'payroll'); await page.addStyleTag({ content: '.sk-in h1{overflow:hidden}' }); assert.ok((await page.evaluate(cutText)).some((x) => /^LOW .*Planning/.test(x)), 'the tail of the « g » is missed');
       await page.addStyleTag({ content: '.sk-in h1{overflow:visible}.sk-own .op-top .ns-l span{display:block;width:20px;overflow:hidden;text-overflow:ellipsis}' }); assert.ok((await page.evaluate(cutText)).some((x) => /^SHORT/.test(x)), 'a shortened name is missed');
+    }),
+    ...['phone', 'portrait', 'wide'].map((size) => h.S.run('no button lies under another piece, in a recipe, ' + size, async (t) => {
+      const page = await shop(t, 'cafe', size, 'fr', 0, true), top = (f, x) => page.evaluate(f, x);
+      t.step('a dish, its recipe, each of its steps'); await go(page, 'finance'); await page.waitForFunction(() => [...document.querySelectorAll('.sk-own.is button')].some((b) => /Msemen/.test(b.textContent)), { timeout: 15000 }); await sleep(500);
+      await top(() => [...document.querySelectorAll('.sk-own.is button')].find((b) => /Msemen/.test(b.textContent)).click()); await page.waitForFunction(() => [...document.querySelectorAll('.pp:not([inert]) button')].some((b) => /recette/i.test(b.textContent)), { timeout: 8000 }); await sleep(700);
+      await top(() => [...document.querySelectorAll('.pp:not([inert]) button')].filter((b) => /recette/i.test(b.textContent)).pop().click()); await page.waitForFunction(() => document.querySelector('.pp:not([inert]) .fm-cook'), { timeout: 8000 }); await sleep(1200);
+      t.step('the measure itself sees what lies on a button'); await top(() => { const c = document.querySelector('.pp:not([inert]) .fm-cook'); c.scrollIntoView({ block: 'center' }); const i = document.createElement('i'); i.id = 'zz'; i.style.cssText = 'position:absolute;inset:0;z-index:9'; c.querySelector('.bt').append(i); });
+      await sleep(300); const seen = await top(covered); assert.ok(seen.some((x) => /by i\./.test(x)), 'nothing seen: ' + JSON.stringify(seen)); await top(() => document.getElementById('zz').remove());
+      const n = await top(() => document.querySelectorAll('.pp:not([inert]) .fm-card').length); assert.ok(n > 2, 'cards: ' + n);
+      for (let i = 0; i < n; i++) { await top((k) => document.querySelectorAll('.pp:not([inert]) .fm-card')[k].scrollIntoView({ block: 'center' }), i); await sleep(450); assert.deepEqual(await top(covered), [], `card ${i + 1} of ${n}`); }
+      t.step('the order window keeps its × above its own head'); await top(() => { while (window.KiwiSkyPop.up) window.KiwiSkyPop.close(null, true); }); await sleep(500); await go(page, 'stock'); await page.waitForFunction(() => document.querySelector('.sk-own.is .sk-n .k, .sk-own.is .rp-hero .k'), { timeout: 15000 }); await sleep(500);
+      await top(() => document.querySelector('.sk-own.is .sk-n .k, .sk-own.is .rp-hero .k').click()); await page.waitForSelector('.pp.od .pp-x', { timeout: 8000 }); await sleep(900); assert.deepEqual((await top(covered)).filter((x) => /pp-x/.test(x)), []); await page.click('.pp.od .pp-x'); await page.waitForFunction(() => !document.querySelector('.pp.od'), { timeout: 4000 });
+    })),
+    h.S.run('the team page has the date of the day of the shop, not of the calendar', async (t) => {
+      const page = await shop(t, 'cafe', 'wide', 'fr'), day = await page.evaluate(() => { const R = window.KiwiDayReport, k = R.shiftDay(R.today(), -1); R.today = () => k; return new Date(k + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); });
+      await go(page, 'equipe'); await page.waitForFunction((d) => document.querySelector('.sk-own.is[data-own]').innerText.replace(/\s+/g, ' ').includes('Service du ' + d), { timeout: 8000 }, day);
     }),
     h.S.run('a row that does not fit is one button', async (t) => {
       const page = await shop(t, 'cafe', 'phone', 'fr'); await go(page, 'reports'); await page.waitForFunction(() => document.querySelectorAll('.rs-nav button').length > 9); await sleep(300); assert.deepEqual(await row(page), { one: true, seen: 0, says: 'Journée' });
