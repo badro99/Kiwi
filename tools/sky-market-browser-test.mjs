@@ -45,7 +45,7 @@ try {
     assert.match(await text('.pg-pick.low'), /^2 produits/); assert.equal(await page.evaluate(() => document.querySelectorAll('.sk-own.is [role=checkbox][aria-checked=true]').length), 2); assert.ok(await press('Rayon ou fournisseur', '.pg-pick.low')); await until('the window did not open', () => /Ranger la sélection/.test((document.querySelector('.pp') || {}).innerText || '')); await sleep(700); await page.keyboard.press('Escape'); await until('the window stayed', () => !document.querySelector('.pp')); await press('Terminer'); await until('the selection stayed', () => !document.querySelector('.pg-pick.low'));
 
     t.step('a delivery scanned in'); await sleep(400); assert.ok(await press('Réception')); await until('the scanner did not open', () => document.querySelector('.pp.fm input')); await sleep(900);
-    for (let i = 0; i < 2; i++) { await page.keyboard.type(GOODS[1][7], { delay: 5 }); await page.keyboard.press('Enter'); await sleep(700); }
+    for (let i = 0; i < 2; i++) { /* a scanner strikes every 5 ms and never waits for the page to answer */ const keys = []; for (const k of GOODS[1][7]) { keys.push(page.keyboard.press(k)); await sleep(5); } keys.push(page.keyboard.press('Enter')); await Promise.all(keys); await sleep(700); }
     assert.match(await text('.pp.fm'), /Soda 1 L/, 'the scanned article is written'); assert.ok(await press('Ajouter au stock', '.pp.fm')); await until('the stock did not move', () => { const C = window.KiwiBoutiqueCatalog, p = C.listProducts({}).find((x) => x.name === 'Soda 1 L'); return C.getProduct(p.id).variants.reduce((s, v) => s + (+v.stock || 0), 0) === 4; });
     for (let i = 0; i < 3 && await page.$('.pp'); i++) { await page.keyboard.press('Escape'); await sleep(500); }
 

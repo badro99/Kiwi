@@ -57,6 +57,16 @@ try {
     }
     assert.ok(all >= 15, `only ${all} buttons were tried in windows`);
   });
+  await h.S.run('a part of the home that changes under the finger', async (t) => {
+    /* the name of the plan arrives while « Facturation », on the same line, is being held: the line used to be written again at once, and the press did nothing */
+    const page = await start(t, 'cafe'), foot = '.ns > [data-ns="foot"]'; await page.evaluate((f) => document.querySelector(f).scrollIntoView({ block: 'center', behavior: 'instant' }), foot); await sleep(1500);
+    const change = (n) => page.evaluate((x) => { const e = document.querySelector('.dash-standard [data-mix-plan-name]'); e.textContent = x; }, n), says = () => page.evaluate((f) => document.querySelector(f).innerText.replace(/\s+/g, ' '), foot);
+    t.step('held while it changes, then let go'); const at = await page.evaluate((f) => { const b = document.querySelector(f + ' [data-to="invoicing"]'), r = b.getBoundingClientRect(); window.__b = b; return [r.x + r.width / 2, r.y + r.height / 2]; }, foot);
+    await page.mouse.move(...at); await page.mouse.down(); await change('Kiwi Essai'); await sleep(420); assert.equal(await page.evaluate(() => window.__b.isConnected), true, 'the button is still the one being held'); await page.mouse.up();
+    await page.waitForFunction(() => window.KiwiSkyTrip.page === 'invoicing', { timeout: 6000 }).catch(() => assert.fail('the press was lost')); await sleep(900); await page.keyboard.press('Escape'); await page.waitForFunction(() => document.documentElement.dataset.sky === 'home', { timeout: 6000 }); await sleep(900);
+    assert.match(await says(), /Kiwi Essai/, 'what arrived meanwhile is written'); t.step('a finger that is never lifted does not hold the home for ever'); await page.evaluate((f) => { document.querySelector(f).scrollIntoView({ block: 'center', behavior: 'instant' }); document.querySelector(f).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }, foot);
+    await change('Kiwi Reprise'); await sleep(900); assert.doesNotMatch(await says(), /Reprise/); await sleep(2900); assert.match(await says(), /Kiwi Reprise/, 'it is written in the end');
+  });
   await h.S.run('a line of the home pressed as a hand does, further down', async (t) => {
     /* the button stays down a fifth of a second. The page it leads to is made ready behind meanwhile, and it used to send the window back to its top: the line slid away, the click fell beside it, nothing opened */
     const { ctx, page } = await openStore(h, 'cafe', { size: 'wide', data: { storage: { kiwiSky: '1', kiwiDemos: '1' } } }); t.defer(() => ctx.close()); t.watch(page); await page.waitForFunction(() => window.KiwiSkyHome && window.KiwiSkyHome.up, { timeout: 25000 }); await sleep(2200);

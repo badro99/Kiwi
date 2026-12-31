@@ -148,12 +148,16 @@
      left, counted a moment later) may concern one already written: they are gone through once more, or it would never be seen */
   /* another page covers this one: nothing is written under it while someone uses that page. What is owed is written once nothing
      has changed for a moment, or as soon as the way back begins */
+  /* nothing here is written while a finger is down: the button being held would be gone, or have slid away, and the press lost with
+     it. It is written once the press has been heard, and after three seconds whatever happens */
+  let under = false, kept = false, off = 0; const free = (ms) => { clearTimeout(off); off = setTimeout(() => { under = false; if (kept) { kept = false; refresh(); } }, ms); };
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { if (under) free(120); }, { capture: true, passive: true });
   let owed = false, rest = 0; const covered = () => !/^(home|trip)$/.test(root.dataset.sky || '');
   new MutationObserver(() => { if (owed && !covered()) refresh(true); }).observe(root, { attributes: true, attributeFilter: ['data-sky'] });
   function refresh(now) {
     if (now !== true && covered()) { owed = true; clearTimeout(rest); rest = setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { if (owed) refresh(true); }), 1500); return; } owed = false; clearTimeout(rest);
     if (due) { if (!drawing) more = true; return; } due = 1; more = false; const q = all.slice(); let moved = false;
-    const f = () => { const t = performance.now(); drawing = true; try { while (q.length && performance.now() - t < 5) moved = draw(q.shift()) || moved; } finally { drawing = false; } if (q.length) requestAnimationFrame(f); else { due = 0; if (moved) lay(); if (more) refresh(true); } }; requestAnimationFrame(f);
+    const f = () => { if (under) { kept = true; due = 0; if (moved) lay(); return; } const t = performance.now(); drawing = true; try { while (q.length && performance.now() - t < 5) moved = draw(q.shift()) || moved; } finally { drawing = false; } if (q.length) requestAnimationFrame(f); else { due = 0; if (moved) lay(); if (more) refresh(true); } }; requestAnimationFrame(f);
   }
 
   /* ── each part arrives once, when it is reached ── */
@@ -185,6 +189,7 @@
   function build() {
     std = $('#kw-main .dash-standard'); if (!std || !$('.sk-rule', std)) return; host = document.createElement('div'); host.className = 'ns'; V = { el: {}, sig: {} }; dispatchEvent(new CustomEvent('kiwi:sheet', { detail: { refresh, money: () => V.el.money, take(x) { Figs = x; }, also(x) { Still = x; }, who(x) { Who = x; }, till(x) { Till = x; } } }));
     all.forEach((k) => { const e = document.createElement(k === 'foot' ? 'footer' : 'section'); e.className = 'ns-' + k + (k === 'figs' || k === 'first' ? '' : ' ns-wait'); e.dataset.ns = k; V.el[k] = e; host.append(e); }); $('.sk-rule', std).after(host); V.width = host.clientWidth || 1000; all.forEach((k) => draw(k)); lay();
+    host.addEventListener('pointerdown', () => { under = true; free(3000); }, { capture: true, passive: true });
     host.addEventListener('click', (e) => { if (e.target.closest('[data-ns-more]')) return unfold(); const fig = e.target.closest('[data-fig]'); if (fig) return Figs && Figs.press(fig.dataset.fig); const x = e.target.closest('[data-ns-x]'); if (x) { const c = x.closest('article'), o = $(`[data-oppo-dismiss="${x.dataset.nsX}"]`, std), end = () => put(o, !e.detail); if (calm.matches || !window.gsap) end(); else window.gsap.to(c, { scale: .92, opacity: 0, duration: .2, ease: 'power2.in', onComplete: end }); return; } const b = e.target.closest('[data-go]'), s = b && b.closest('[data-ns]'), o = s && from(s.dataset.ns, b.dataset.go); if (o) { e.preventDefault(); o.click(); } });
     host.addEventListener('submit', (e) => { e.preventDefault(); const i = $('.hai-input [data-hai-input]', std), v = $('input', e.target).value; if (i) { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); $('.hai-send', std).click(); } });
     /* an hour says what it sells: under the hand, or one key after the other */
