@@ -45,5 +45,8 @@
   /* the forecast of the sample names its dishes in French only: here they carry the name the menu gives them, in the language on screen */
   const called = (t) => { const x = window.KiwiDemoClock.card(SHOP).find((c) => c.all[0] === t || c.all[0].startsWith(t + ' ') || t.toLowerCase().endsWith(c.all[0].toLowerCase())); return x ? x.all[lang()] : t; };
   addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'names' && here()) e.detail.take(called); if (e.detail.page === 'marge') e.detail.take(lend); if (e.detail.page === 'expenses') e.detail.take(month); });
+  /* why the sample boutique's articles came back, in the language read */
+  const WHY = { 'Taille': ['Size', 'المقاس'], 'Défaut · couture': ['Fault, stitching', 'عيب في الخياطة'], 'Cadeau non désiré': ['Unwanted gift', 'هدية غير مرغوبة'], 'N\'a pas plu': ['Did not like it', 'لم يعجبه'], 'Défaut · tache': ['Fault, stain', 'عيب، بقعة'] };
+  if (window.KiwiSkyWords) ['en', 'ar'].forEach((l, i) => window.KiwiSkyWords.more({ [l]: Object.entries(WHY).flatMap(([k, v]) => [k, k.replace(' · ', ', '), k.replace(' · ', '، '), k.replace('\'', '’')].map((x) => [x, v[i]])) }));
   go(); document.addEventListener('kiwi:dashboard-owners-ready', go, { once: true }); window.addEventListener('kiwi:venuechange', () => { put(); follow(); }); window.addEventListener('kiwi:langchange', () => setTimeout(follow));
 })();

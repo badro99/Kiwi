@@ -31,7 +31,7 @@ test('read from right to left, a sign stays with its number and a phone number k
 
 test('Arabic counts two, a few and many each in its own way', () => {
   const g = window.KiwiSkyWords.agree;
-  for (const [t, want] of [['8 طلبات', '8 طلبات'], ['25 طلبات', '25 طلبًا'], ['11 طلبات', '11 طلبًا'], ['103 طلبات', '103 طلبات'], ['100 طلبات', '100 طلب'], ['2 طلبات', 'طلبين'], ['1\u00a0225 مبيعات', '1\u00a0225 مبيعة'], ['45 أيام', '45 يومًا'], ['14 حجوزات أخرى', '14 حجزًا آخر']]) { assert.equal(g(t), want); assert.equal(g(g(t)), want, 'once is enough: ' + t); }
+  for (const [t, want] of [['8 طلبات', '8 طلبات'], ['Casablanca، منذ 3 ي', 'Casablanca، منذ 3 أيام'], ['منذ 1 ي', 'منذ يوم'], ['منذ 2 ي', 'منذ يومين'], ['منذ 15 ي', 'منذ 15 يومًا'], ['منذ 400 ي', 'منذ 400 يوم'], ['منذ 3 يونيو', 'منذ 3 يونيو'], ['25 طلبات', '25 طلبًا'], ['11 طلبات', '11 طلبًا'], ['103 طلبات', '103 طلبات'], ['100 طلبات', '100 طلب'], ['2 طلبات', 'طلبين'], ['1\u00a0225 مبيعات', '1\u00a0225 مبيعة'], ['45 أيام', '45 يومًا'], ['14 حجوزات أخرى', '14 حجزًا آخر']]) { assert.equal(g(t), want); assert.equal(g(g(t)), want, 'once is enough: ' + t); }
   for (const t of ['12,5 أيام', 'الطلبات', '25 طلباتي', '25 درهم', '2026-12-25 أيام']) assert.equal(g(t), t, t);
 });
 

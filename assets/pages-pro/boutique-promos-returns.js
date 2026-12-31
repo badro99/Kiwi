@@ -394,7 +394,7 @@
           <div class="kx-kpi"><div class="l">${_rL('Solde des avoirs', 'Store credit balance', 'رصيد المتجر')}</div><div class="v">${fmtAmt(creditBalance)}<span class="u">MAD</span></div><div class="d">${_rL('Encore utilisable en caisse', 'Still usable at the till', 'لا يزال قابلًا للاستخدام في الصندوق')}</div></div>` : `
           <div class="kx-kpi warn"><div class="l">${_rL('En attente', 'Pending', 'قيد الانتظار')}</div><div class="v">${nPend}</div><div class="d">${_rL('Fenêtre de retour 14 jours', '14-day return window', 'مهلة الإرجاع 14 يومًا')}</div></div>
           <div class="kx-kpi"><div class="l">${_rL('Montant concerné', 'Amount concerned', 'المبلغ المعني')}</div><div class="v">${fmtAmt(sumAmt)}<span class="u">MAD</span></div><div class="d">${plural(pending.length, 'demande')}</div></div>
-          <div class="kx-kpi"><div class="l">${_rL('Taux de retour 30 j', '30-day return rate', 'معدل الإرجاع خلال 30 يومًا')}</div><div class="v">4,8 %</div><div class="d">${_rL('Taux d\'échange', 'Exchange rate', 'معدل الاستبدال')} 12,1 %</div></div>
+          <div class="kx-kpi"><div class="l">${_rL('Taux de retour 30 j', '30-day return rate', 'معدل الإرجاع خلال 30 يومًا')}</div><div class="v">${_rL('4,8 %', '4.8%', '4,8 %')}</div><div class="d">${_rL('Taux d\'échange', 'Exchange rate', 'معدل الاستبدال')} ${_rL('12,1 %', '12.1%', '12,1 %')}</div></div>
           <div class="kx-kpi"><div class="l">${_rL('Clients signalés', 'Flagged customers', 'زبائن مُبلَّغ عنهم')}</div><div class="v">${flagged.length}</div><div class="d">${_rL('3 retours ou plus en 30 jours', '3 or more returns in 30 days', '3 مرتجعات أو أكثر خلال 30 يومًا')}</div></div>`}
         </div>
 
