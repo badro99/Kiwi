@@ -61,5 +61,12 @@ try {
 } finally { await clean.stop(); }
 
 const h = await harness('sky-first');
+await Promise.all([['restaurant', 'fr', 'Commandes', 'Aucune vente'], ['boutique', 'fr', 'Ventes', 'Aucune vente'], ['restaurant', 'ar', 'الطلبات', 'لا مبيعات']].map(([type, lang, tx, none]) => h.S.run(`no sale yet, ${type} ${lang}: the average of nothing is not zero`, async (t) => {
+  const v = { id: 'day-one', name: 'Table du Port', fullDisplay: 'Table du Port', slug: 'day-one', type, custom: true, location: 'Casablanca', siblings: '', status: '', txCount: 0, staffCount: 0, hours: '', methods: '', goal: 0 };
+  const { ctx, page } = await openStore(h, 'cafe', { size: 'phone', lang, locale: lang, data: { storage: { kiwiSky: '1', kiwiLang: lang, kiwiCustomVenues: JSON.stringify([v]), kiwiVenue: v.id } } }); t.defer(() => ctx.close()); t.watch(page);
+  await page.waitForFunction(() => window.KiwiSkyHome && window.KiwiSkyHome.up && /\S/.test((document.querySelector('.ns-f[data-fig="panier"] .v') || {}).textContent || ''), { timeout: 25000 });
+  const f = await page.evaluate(() => { const g = (k) => { const e = document.querySelector(`.ns-f[data-fig="${k}"]`), n = e.querySelector('.v'), r = n.getBoundingClientRect(); return { l: e.querySelector('.l').textContent.trim(), v: n.textContent.trim(), at: r.top + r.height / 2, px: parseFloat(getComputedStyle(n).fontSize) }; }; return { tx: g('tx'), avg: g('panier') }; });
+  assert.equal(f.tx.l, tx); assert.equal(f.tx.v, '0'); assert.equal(f.avg.v, none); assert.ok(Math.abs(f.tx.at - f.avg.at) < 1.5, 'on one level: ' + JSON.stringify(f)); assert.ok(f.tx.px > 33, 'the words do not make the figures small: ' + f.tx.px);
+})));
 await h.S.run('a shop that sells', async (t) => { const { ctx, page } = await openStore(h, 'cafe', { size: 'wide', data: { storage: { kiwiSky: '1' } } }); t.defer(() => ctx.close()); t.watch(page); await ready(page); await sleep(1500); const r = await see(page); assert.equal(r.promise, ''); assert.ok(!r.parts.includes('first') && r.parts.includes('figs'), 'its figures, and no list for beginners'); });
 const ends = [await shop.S.finish({ exit: false }), await clean.S.finish({ exit: false }), await h.S.finish({ exit: false })]; await h.close(); process.exit(ends.includes(1) ? 1 : Math.max(...ends)); // a failure in any of the three is a failure

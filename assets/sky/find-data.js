@@ -80,7 +80,7 @@ window.KiwiSkyFindData = (function () {
     const same = new Map(); for (const c of book) { const t = String((c && c.name) || '').trim(); same.set(t, (same.get(t) || 0) + 1); }
     const met = new Set(); for (const c of book) { const t = c && (String(c.name || '').trim() || c.phone), k = t && same.get(t) === 1 && cust.get(t); if (k) met.add(t); if (t) L.push(make('client', k ? t : 'c' + c.id, t, { ...(k ? { n: k.n, v: k.v } : {}), s: [c.phone, c.city].filter(Boolean).join(', '), x: [c.email, String(c.phone || '').replace(/\D/g, '')].join(' '), rec: c })); if (++n % 400 === 0) yield; }
     for (const [k, x] of cust) { if (!met.has(k)) L.push(make('client', k, k, { n: x.n, v: x.v })); if (++n % 400 === 0) yield; }
-    for (const r of tryIt(() => window.KiwiRestaurantStock.rows(), [])) { if (r && r.name) L.push(make('stock', String(r.id || r.name), String(r.name), { rec: r })); if (++n % 400 === 0) yield; }
+    /* what an article is now comes from its level, as on its page (page-stock.js answers) */ let shelf = null; tryIt(() => document.dispatchEvent(new CustomEvent('kiwi:levels', { detail: { take: (R) => { shelf = R; } } }))); if (!shelf) shelf = tryIt(() => window.KiwiRestaurantStock.rows(), []); for (const r of shelf) { if (r && r.name) L.push(make('stock', String(r.id || r.name), String(r.name), { rec: r })); if (++n % 400 === 0) yield; }
   }
   function open() { S = { list: [], sales: [], ids: new Set(), payments: new Map(), rows: [], rank: [], names: {}, all: 0, day: R().today() }; gen = read(); return S; }
   function more(ms) { if (!gen) return false; const t = performance.now(); do { if (gen.next().done) { gen = null; return false; } } while (performance.now() - t < ms); return true; }

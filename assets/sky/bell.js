@@ -25,7 +25,7 @@
   function sample() {
     const now = Date.now(), L = [], H = window.Kiwi.handlers, shop = $('.sidebar nav');
     if (shop && H['nav-terminaux']) L.push({ id: 'till', kind: 'till-offline', severity: 'action', n: 1, ...quiet(), nav: { action: 'nav-terminaux' } });
-    let S = []; try { if (H['nav-stock'] && $('.sidebar nav :is([data-nav="stock"],[data-action="nav-stock"])')) S = window.KiwiRestaurantStock.rows().filter((r) => r.status === 'out' || r.status === 'low'); } catch (_) { /* a shop without a stock says nothing about it */ }
+    let S = []; try { if (H['nav-stock'] && $('.sidebar nav :is([data-nav="stock"],[data-action="nav-stock"])')) document.dispatchEvent(new CustomEvent('kiwi:levels', { detail: { take: (L) => { S = L.filter((r) => r.status === 'out' || r.status === 'low' && !r.hushed); } } })); } catch (_) { /* a shop without a stock says nothing about it */ }
     if (S.length) { const q = (r) => r.currentStock / r.parLevel; S.sort((a, b) => (a.status === 'out' ? 0 : 1) - (b.status === 'out' ? 0 : 1) || q(a) - q(b)); L.push({ id: 'stock', kind: 'stock-low', severity: 'action', n: S.length, at: once('kiwiSkyLow', now), nav: { action: 'nav-stock' }, items: S.slice(0, 4).map((r) => ({ name: r.name, status: r.status, left: num(r.currentStock, r.currentStock % 1 ? 1 : 0), have: r.currentStock, want: r.parLevel, unit: r.unit })) }); }
     return L.sort((a, b) => b.at - a.at);
   }
