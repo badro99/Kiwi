@@ -97,4 +97,9 @@
     if (b.dataset.seek) { peek(b, e, b.dataset.seek, rows().filter((r) => !r.raw && r.title === b.dataset.seek), false); return; } if (b.classList.contains('no')) return;
     const day = d.month + '-' + (b.dataset.key || '').slice(1).padStart(2, '0'), n = window.KiwiSkyDrawing.first(new Date(day + 'T12:00:00').toLocaleDateString(tag(), { weekday: 'long', day: 'numeric', month: 'long' })); peek(b, e, n[0].toUpperCase() + n.slice(1), rows().filter((r) => r.date === day), true);
   }, true);
+  /* The page's own file comes while nobody is touching anything: its first opening then begins with the press, instead of
+     being written in the middle of the movement (half a second without a frame on a slow phone, 31 December 2026). */
+  const near = () => { const a = $('.sidebar [data-nav="expenses"]'), D = window.KiwiDashboardLoader; if (a && !a.hidden && D && (window.__kiwiRole || 'owner') === 'owner') D.load('expenses').catch(() => {}); };
+  const soon = () => setTimeout(() => (window.requestIdleCallback ? window.requestIdleCallback(near, { timeout: 5000 }) : near()), 3000);
+  if ((window.KiwiSkyHome || {}).up) soon(); else addEventListener('kiwi:sky-up', soon, { once: true });
 })();

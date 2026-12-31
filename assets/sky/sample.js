@@ -37,7 +37,8 @@
   /* A month of sales, day by day, the day starting at five, as Dépenses reads it. */
   const month = (m) => {
     if (window.KiwiEnv.isReal()) return null; const [y, k] = m.split('-').map(Number), D = window.KiwiDayReport, day = new Map(), first = (a, b) => D.dayBounds(new Date(Date.UTC(a, b, 1)).toISOString().slice(0, 10)).from; /* the days of the shop, not those of this screen */
-    rows(first(y, k - 1), Math.min(Date.now(), first(y, k))).forEach((r) => { const q = D.businessDay(r.ts); day.set(q, (day.get(q) || 0) + Math.round(r.amount * 100)); });
+    let q = '', b = { from: 0, to: 0 }; /* a day's bounds are asked once, not once a ticket */
+    rows(first(y, k - 1), Math.min(Date.now(), first(y, k))).forEach((r) => { if (r.ts < b.from || r.ts >= b.to) b = D.dayBounds(q = D.businessDay(r.ts)); day.set(q, (day.get(q) || 0) + Math.round(r.amount * 100)); });
     return { salesDays: [...day].map(([d, salesCents]) => ({ day: d, salesCents })), cashOuts: [], stockPayments: [], staff: [] };
   };
   /* Two pages come only when they are opened: they ask as they arrive. */

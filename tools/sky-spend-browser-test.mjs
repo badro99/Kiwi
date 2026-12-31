@@ -23,7 +23,10 @@ const press = (page, sel, at = 0) => page.evaluate((s, i) => { const e = documen
 try {
   await Promise.all([['wide', 'fr'], ['phone', 'ar']].map(([size, lang]) => h.S.run(['café', size, lang].join(' '), async (t) => {
     const { ctx, page } = await openStore(h, 'cafe', { size, lang, locale: lang, data: { storage: { kiwiSky: '1' } } }); t.defer(() => ctx.close()); t.watch(page); await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
-    await page.waitForFunction(() => document.documentElement.classList.contains('sk-ready') && window.KiwiSkyHome.data, { timeout: 25000 }); await page.evaluate(() => document.querySelector('.sidebar [data-nav="expenses"], .sidebar [data-action="nav-expenses"]').click()); await page.waitForFunction(() => document.querySelector('.sk-own.is .pg-share .hd'), { timeout: 15000 }); await sleep(900);
+    await page.waitForFunction(() => document.documentElement.classList.contains('sk-ready') && window.KiwiSkyHome.data, { timeout: 25000 });
+    /* on the phone one stays a moment on the home: the page's file has come by itself, and the press writes the page at once; on the computer one is quicker than it */
+    if (size === 'phone') { t.step('its file comes while nobody touches anything'); await page.waitForFunction(() => document.querySelector('script[src*="expenses/index.js"]') && !/load\(/.test(String(window.Kiwi.handlers['nav-expenses'])), { timeout: 15000 }); assert.equal(await page.evaluate(() => document.documentElement.dataset.sky), 'home'); }
+    await page.evaluate(() => document.querySelector('.sidebar [data-nav="expenses"], .sidebar [data-action="nav-expenses"]').click()); if (size === 'phone') assert.equal(await page.evaluate(() => window.Kiwi.activePage), 'expenses', 'written with the press'); await page.waitForFunction(() => document.querySelector('.sk-own.is .pg-share .hd'), { timeout: 15000 }); await sleep(900);
     const M = await books(page), key = (name) => M.cats.find((c) => c[1] === name)[0], of = (k) => M.rows.filter((r) => r.cat === k), total = (R) => R.reduce((a, r) => a + r.cents, 0) / 100, names = await page.evaluate(() => [...document.querySelectorAll('.pg-share .hd')].map((b) => b.dataset.cut)); assert.equal(names.length, M.cats.length);
 
     for (const [i, name] of names.entries()) {
