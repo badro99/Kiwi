@@ -957,7 +957,7 @@
         .then(function (res) {
           // Le commerçant a changé de magasin pendant l'aller-retour : cette
           // réponse concerne un autre établissement, on la jette.
-          if (!res && askedLocked && slug === slugOf()) rereadOpen(slug);   // refusée sous le verrou (charges, paie, dépenses) : elle se redemande après le code
+          if (!res && (slug === slugOf() ? askedLocked : !st.read[slugOf()])) rereadOpen(slugOf());   // refusée sous le verrou (charges, paie, dépenses), ou sous le nom d'attente alors que le vrai commerce est connu : elle se redemande
           if (!res || slug !== slugOf()) return false;
           st.read[slug] = 1;
           st.last = Date.now();
