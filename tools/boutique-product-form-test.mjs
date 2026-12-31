@@ -39,6 +39,7 @@ const between = (a, b) => { const i = src.indexOf(a); return i < 0 ? '' : src.sl
 const dictSrc = between('const _BQX_PF = {', '\nfunction _bqxPfLang()') ;
 function boot(lang) {
   const f = new Function('window', `
+    const _bqxMkD = null;   // le supermarché a sa fiche (assets/market-shelf.js)
     const _mad = (n) => 'R' + n;
     const _mad2 = (n) => 'D' + n.toFixed(2);
     ${dictSrc}

@@ -1099,7 +1099,6 @@
   ],
   "epicerie/credit/wide/fr/light": [
    "credit-lang",
-   "credit-ledger",
    "credit-open",
    "credit-refresh",
    "credit-sort",
@@ -1141,10 +1140,6 @@
    "sup-new",
    "sup-tab"
   ],
-  "epicerie/suppliers+data/wide/fr/light": [],
-  "epicerie/suppliers/wide/fr/light": [],
-  "epicerie/weighed+data/wide/fr/light": [],
-  "epicerie/weighed/wide/fr/light": [],
   "fastfood/channels+data/wide/fr/light": [],
   "fastfood/channels/wide/fr/light": [],
   "fastfood/finance+data.1/wide/fr/light": [

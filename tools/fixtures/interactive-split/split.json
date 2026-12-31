@@ -1,6 +1,6 @@
 {
   "file": "assets/interactive.js",
-  "sha256": "3486f9dfd102a7c9154784aedd4153e5216c0de97c67d9186d4e8e2c1c4ebef6",
+  "sha256": "f805fc28e749ea668544e55e4972da9a64a197252a224f7730316df37ed5e6be",
   "parts": [
     "assets/interactive/handlers.js",
     "assets/interactive/helpers.js"

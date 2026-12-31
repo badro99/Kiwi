@@ -219,7 +219,7 @@
     "Traiteur": ["Catering", "تموين الحفلات"],
     "Food truck": ["Food truck", "عربة طعام"],
     "Boutique": ["Retail store", "متجر"],
-    "Épicerie / Superette": ["Grocery / Mini market", "بقالة / متجر صغير"],
+    "Épicerie / Supermarché": ["Grocery / Supermarket", "بقالة / سوبرماركت"],
     "Pharmacie": ["Pharmacy", "صيدلية"],
     "Librairie / Papeterie": ["Bookshop / Stationery", "مكتبة / قرطاسية"],
     "Fleuriste": ["Florist", "محل زهور"],

@@ -46,7 +46,7 @@
     'assets/menu-i18n.js?v=12',
     'assets/kiwi-select.js?v=5',
     'assets/food-trade-settings.js?v=4',
-    'assets/menu-promos.js?v=31',
+    'assets/menu-promos.js?v=32',
     'assets/menu-promos-dashboard.js?v=14',
     'assets/menu-promos-studio.js?v=7',
     'assets/restaurant-menu/strings.js?v=46',

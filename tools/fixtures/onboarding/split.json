@@ -1,58 +1,58 @@
 {
-  "sha256": "19cd0ebd64645a0bd86cc0d1a3a4c3d3db5d8156a862924a732dd558e928ddf9",
+  "sha256": "2ddd91d141a0de18831210547352715bba3752b2fc0e70db3be6e4f2488e58a8",
   "dataSha256": "a6b59346352290d5219d1f6a39f38840def939cf13204dd77ebd97f3aad66426",
   "fragments": [
     {
-      "start": 17679,
-      "end": 18180,
+      "start": 17707,
+      "end": 18208,
       "replacement": "  const session = window.KiwiOnboardingData.createSession({ TYPES, tr });\n  const S = session.state;",
       "offset": 22566
     },
     {
-      "start": 16983,
-      "end": 17066,
+      "start": 17011,
+      "end": 17094,
       "replacement": "  const RESERVED = session.reserved;",
       "offset": 23069
     },
     {
-      "start": 26059,
-      "end": 26219,
+      "start": 26087,
+      "end": 26247,
       "replacement": "  const TYPE_HINT = session.typeHint;",
       "offset": 23154
     },
     {
-      "start": 34253,
-      "end": 34817,
+      "start": 34281,
+      "end": 34845,
       "replacement": "  const fitPinsToTeam = session.fitPinsToTeam;",
       "offset": 23316
     },
     {
-      "start": 40439,
-      "end": 40802,
+      "start": 40467,
+      "end": 40830,
       "replacement": "  const parsedDailyGoal = session.parsedDailyGoal;",
       "offset": 23882
     },
     {
-      "start": 40883,
-      "end": 42668,
+      "start": 40911,
+      "end": 42696,
       "replacement": "  const validate = session.validate;",
       "offset": 24247
     },
     {
-      "start": 68056,
-      "end": 68548,
+      "start": 68084,
+      "end": 68576,
       "replacement": "  const kitCodeProblem = session.kitCodeProblem;",
       "offset": 26034
     },
     {
-      "start": 68549,
-      "end": 68940,
+      "start": 68577,
+      "end": 68968,
       "replacement": "  const kitProblem = session.kitProblem;",
       "offset": 26528
     },
     {
-      "start": 45049,
-      "end": 45073,
+      "start": 45077,
+      "end": 45101,
       "replacement": "  // Submission activity belongs to the session owner.",
       "offset": 26921
     }

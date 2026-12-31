@@ -262,6 +262,7 @@
       "Une impression est en cours. La recherche démarrera une fois la file au repos.": "A print is in progress. The search will start once the queue is idle.",
       "Utiliser": "Use",
       "Utiliser cette imprimante": "Use this printer",
+      "Vendu": "Sold",
       "Vendus": "Sold",
       "Vente": "Sale",
       "Ventes": "Sales",
@@ -328,6 +329,7 @@
       "relancez Kiwi Printer Bridge puis réessayez.": "restart Kiwi Printer Bridge, then try again.",
       "relancez le test depuis ce poste": "run the test again from this station",
       "remboursé": "refunded",
+      "rendu": "returned",
       "rendu {n} MAD": "change {n} MAD",
       "reste": "left",
       "reste {n}": "{n} left",
@@ -386,6 +388,7 @@
       "Étiquette": "Label",
       "à jour": "up to date",
       "à régler": "due",
+      "échangé": "exchanged",
       "étiquette": "label",
       "étiquettes": "labels"
     },
@@ -636,6 +639,7 @@
       "Une impression est en cours. La recherche démarrera une fois la file au repos.": "هناك طباعة جارية. سيبدأ البحث عندما تفرغ قائمة الانتظار.",
       "Utiliser": "استعمال",
       "Utiliser cette imprimante": "استخدام هذه الطابعة",
+      "Vendu": "يباع",
       "Vendus": "المبيعات",
       "Vente": "بيع",
       "Ventes": "المبيعات",
@@ -702,6 +706,7 @@
       "relancez Kiwi Printer Bridge puis réessayez.": "أعد تشغيل Kiwi Printer Bridge ثم أعد المحاولة.",
       "relancez le test depuis ce poste": "أعد الاختبار من هذا الجهاز",
       "remboursé": "مُسترد",
+      "rendu": "مُرجَع",
       "rendu {n} MAD": "الباقي {n} MAD",
       "reste": "الباقي",
       "reste {n}": "الباقي {n}",
@@ -760,6 +765,7 @@
       "Étiquette": "الملصق",
       "à jour": "مسدَّد",
       "à régler": "مستحق",
+      "échangé": "تم الاستبدال",
       "étiquette": "ملصق",
       "étiquettes": "ملصقات"
     }

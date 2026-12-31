@@ -47,9 +47,9 @@ check('CAISSE_ACTIONS includes passation (Bouton Passation caisse)', /key:'passa
 check('CAISSE_ACTIONS includes openDrawer (Bouton Ouvrir le tiroir)', /key:'openDrawer'/.test(ADMIN));
 check('Maison full inventory control is an explicit God Mode opt-in',
   /key:'caisseInventoryAdmin'[\s\S]{0,120}off:true/.test(ADMIN));
-check('Maison treats only boolean true as inventory-admin authorization',
+check('Maison treats only boolean true as inventory-admin authorization, the supermarket is open until switched off',
   MAISON.includes('const catalogueAdminEnabled = tillInventoryAllowed;')
-  && fs.readFileSync(path.join(ROOT, 'assets/till-inventory-access.js'), 'utf8').includes('features.caisseInventoryAdmin === true'));
+  && fs.readFileSync(path.join(ROOT, 'assets/till-inventory-access.js'), 'utf8').includes("return on === true || (on !== false && String((c && c.type) || '') === 'epicerie' && !!c.features);"));   // ailleurs qu'au supermarché, il faut un vrai « true »
 check('Maison exposes product, category and variant tools only behind the authorization',
   MAISON.includes("id=\"mzi-category\"") && MAISON.includes("id=\"mzi-new\"") &&
   MAISON.includes('data-inv-addvar') && MAISON.includes('data-vdelete'));

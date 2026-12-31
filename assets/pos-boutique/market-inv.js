@@ -77,7 +77,7 @@ function css() {
   s.textContent = `
   #pos-boutique .mki-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto 84px;gap:12px;align-items:center;padding:8px 14px}
   #pos-boutique .mki-row .bqi-price{min-width:96px;text-align:end;white-space:nowrap}#pos-boutique .mki-row .bqi-price small{font-size:.82em;opacity:.75}
-  #pos-boutique .mki-row .bqi-art{display:grid;place-items:center;overflow:hidden}#pos-boutique .mki-row .bqi-art :is(img,svg){position:static!important;inset:auto!important;width:40px!important;height:40px!important;margin:0!important;object-fit:contain!important;object-position:center!important;transform:none!important}
+  #pos-boutique .mki-row .bqi-art{display:grid;place-items:center;overflow:hidden}#pos-boutique .mki-row .bqi-art img,#pos-boutique .mki-row .bqi-art svg{position:static!important;inset:auto!important;width:40px!important;height:40px!important;margin:0!important;object-fit:contain!important;object-position:center!important;transform:none!important}
   #pos-boutique .mki-row em{font-style:normal;font-weight:600}.mki-out{color:var(--danger,#B4452E)}.mki-low{color:var(--k-warn-ink,#8A5A0B)}
   #pos-boutique .mki-row .mki-only{text-align:end;white-space:nowrap}.mki-n{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-inline-start:4px;padding:0 6px;border-radius:11px;background:rgba(255,255,255,.22);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
   #pos-boutique .bqi-kpi[role=button]{cursor:pointer}#pos-boutique .bqi-kpi[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--k-accent,#0B6E4F)}

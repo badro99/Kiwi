@@ -198,8 +198,7 @@ ok('une promotion sur « Divers » vise les articles sans catégorie', () => {
 });
 
 ok('la page Promotions décide sur le métier, pas sur le type de base', () => {
-  const body = grab(BPD, 'function tillApplies(');
-  assert.match(body, /currentTrade/);
+  const body = grab(BPD, 'function tradeNow(') + '\n' + grab(BPD, 'function tillApplies(');
   assert.ok(!/getVenueType/.test(body.replace(/\/\*[\s\S]*?\*\//g, '')));
   for (const [trade, expected] of [['boutique', true], ['maison', true], ['', true], ['epicerie', true], ['pharmacie', false]]) {
     const ctx = vm.createContext({ window: { KiwiStoreTemplates: { currentTrade: () => trade } }, String });

@@ -90,7 +90,7 @@ export const TRADES = [
   ['traiteur', 'traiteur', 'Traiteur', 'Caterer', 'خدمات تقديم الطعام', 'FoodEstablishment', 'room_service'],
   ['foodtruck', 'food-truck', 'Food truck', 'Food truck', 'شاحنة طعام', 'FoodEstablishment', 'local_shipping'],
   ['boutique', 'boutique', 'Boutique', 'Shop', 'متجر', 'Store', 'storefront'],
-  ['epicerie', 'epicerie', 'Épicerie / Superette', 'Grocery', 'بقالة', 'GroceryStore', 'local_grocery_store'],
+  ['epicerie', 'epicerie', 'Épicerie / Supermarché', 'Grocery / Supermarket', 'بقالة / سوبرماركت', 'GroceryStore', 'local_grocery_store'],
   ['pharmacie', 'pharmacie', 'Pharmacie', 'Pharmacy', 'صيدلية', 'Pharmacy', 'local_pharmacy'],
   ['librairie', 'librairie', 'Librairie / Papeterie', 'Bookshop', 'مكتبة', 'BookStore', 'menu_book'],
   ['fleuriste', 'fleuriste', 'Fleuriste', 'Florist', 'محل أزهار', 'Florist', 'local_florist'],
