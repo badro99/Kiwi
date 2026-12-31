@@ -93,7 +93,7 @@ ok(/state\.checkoutBusy \|\| \(root && \$\$\('\.modal-veil\.is-open'/.test(pos),
   'la douchette ne peut pas modifier un ticket derrière le paiement');
 
 /* Bornes du document : refus explicite (413), jamais une troncature muette.
- * sanitize() coupait à 200 catégories, 5 000 produits, 20 000 déclinaisons et
+ * sanitize() coupait à 200 catégories, 7 000 produits, 20 000 déclinaisons et
  * le serveur répondait « ok » : l'article 5 001 n'atteignait jamais l'autre
  * appareil. */
 {
@@ -110,7 +110,7 @@ ok(/state\.checkoutBusy \|\| \(root && \$\$\('\.modal-veil\.is-open'/.test(pos),
       products: Array.from({ length: n.p || 0 }, (_, i) => ({ id: 'p' + i, name: 'P' + i, priceMAD: 10 })),
       variants: Array.from({ length: n.v || 0 }, (_, i) => ({ id: 'v' + i, productId: 'p0', colorId: 'noir', size: 'S', stock: 1 })) });
     const rows = () => f.sql.prepare('SELECT COUNT(*) AS n FROM catalogs WHERE merchant = ?').get(f.merchant).n;
-    for (const [field, key, max] of [['products', 'p', 5000], ['variants', 'v', 20000], ['categories', 'c', 200]]) {
+    for (const [field, key, max] of [['products', 'p', 7000], ['variants', 'v', 20000], ['categories', 'c', 200]]) {
       const r = await post(doc({ p: 1, [key]: max + 1 }));
       ok(r.status === 413 && r.j.error === 'catalog-too-large' && r.j.field === field && r.j.max === max && r.j.count === max + 1,
         `${max + 1} ${field} : refus 413 explicite (catalog-too-large), pas de troncature — obtenu ${r.status} ${JSON.stringify(r.j).slice(0, 120)}`);
@@ -133,8 +133,8 @@ ok(/state\.checkoutBusy \|\| \(root && \$\$\('\.modal-veil\.is-open'/.test(pos),
     }, now);
     ok(!fracReserve.ok && fracReserve.error === 'fractional-quantity' && fracReserve.status === 400,
       'une réservation de 0,5 pièce est refusée, pas arrondie à 1');
-    const atMax = await post(doc({ p: 5000, v: 1, c: 200 }));
-    ok(atMax.status === 200 && atMax.j.products === 5000, 'exactement 5 000 produits et 200 catégories passent, entiers');
+    const atMax = await post(doc({ p: 7000, v: 1, c: 200 }));
+    ok(atMax.status === 200 && atMax.j.products === 7000, 'exactement 7 000 produits et 200 catégories passent, entiers');
   } finally { f.close(); }
 }
 

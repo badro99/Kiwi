@@ -44,9 +44,11 @@ function writeSeen(k, ids) { try { localStorage.setItem(seenKey(k), JSON.stringi
 export function invUnseenCount(k, list) {
   const now = alerts(list);
   const seen = readSeen(k);
-  const kept = seen.filter((id) => now.indexOf(id) >= 0);
+  /* Des ensembles, pas des listes : un supermarché de 5 000 articles non encore
+     comptés comparait 4 300 alertes à 4 300 autres à chaque scan (31 déc. 2026). */
+  const live = new Set(now), kept = seen.filter((id) => live.has(id)), known = new Set(kept);
   if (kept.length !== seen.length) writeSeen(k, kept);   // réassorti : il pourra avertir de nouveau
-  return now.filter((id) => kept.indexOf(id) < 0).length;
+  return now.filter((id) => !known.has(id)).length;
 }
 export function invMarkSeen(k, list) { writeSeen(k, alerts(list)); }
 

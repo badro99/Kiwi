@@ -39,6 +39,20 @@ t('a restocked item that drops again alerts again', () => {
   assert.equal(unseen(K, [['a', 20], ['b', 0], ['c', 4]]), 0);   // réassorti : sort de la liste vue
   assert.equal(unseen(K, [['a', 2], ['b', 0], ['c', 4]]), 1);
 });
+/* Un supermarché qui n'a pas encore compté : 5 000 articles, presque tous à zéro. La pastille est
+   relue à chaque scan ; elle cherchait chaque alerte dans la liste entière (1,7 s par scan sur un PC
+   lent, 31 déc. 2026). Même compte qu'avant, sans parcourir une liste par article. */
+t('5,000 uncounted products: same count, without one list scan per product', () => {
+  const shelf = (from, n, stock) => Array.from({ length: n }, (_, i) => ['p' + (from + i), stock(i)]);
+  const before = shelf(0, 5000, (i) => (i % 7 ? 0 : 3)), after = shelf(200, 5000, (i) => (i % 5 ? 0 : i % 3 ? 2 : 40));
+  seen('grand', before);
+  const known = new Set(before.map(([id, n]) => id + n)), fresh = after.filter(([id, n]) => n <= 5 && !known.has(id + (n ? 3 : 0))).length;
+  const real = Array.prototype.indexOf; let scans = 0, n;
+  Array.prototype.indexOf = function (...a) { scans++; return real.apply(this, a); };
+  try { n = unseen('grand', after); } finally { Array.prototype.indexOf = real; }
+  assert.equal(n, fresh); assert.ok(n > 200 && n < 5000);
+  assert.ok(scans < 20, scans + ' list scans');
+});
 t('two stores never share what was seen', () => {
   assert.equal(unseen('amira', [['a', 2]]), 1);
 });
