@@ -118,6 +118,8 @@
     if (M.two) O.push(['two', 'div', 'op-bar lv-tabs lv-two', `<div class="sk-mode op-per" data-lens-demo role="group">${M.two.map((x) => `<button type="button" data-lens-item class="${x.on ? 'on' : ''}" data-half="${esc(x.nav)}" aria-pressed="${x.on}">${esc(plain(x.t))}</button>`).join('')}</div>`]);
     const bar = M.bar.filter((b) => D[b.k]), tabs = bar.filter((b) => b.tabs), tools = bar.filter((b) => !b.tabs); if (tabs.length && P.bar !== 'own') O.push(['tabs', 'div', 'op-bar lv-tabs', tabs.map((b) => D.track(b)).join('')]); if (tools.length && !P.bar) O.push(['bar', 'div', 'lv-tools lv-main', tools.map((b) => D[b.k](b)).join('')]);
     M.L.forEach((b) => { if (b.k === 'card' && b.t && b.t === M.title) { b.t = ''; b.a = ''; } });
+    /* « Commandes en cours, 4 », then its list: the great figure has just said what stands under it */
+    const lead0 = M.hero && M.hero.L[0], next0 = M.L[0]; if (lead0 && next0 && next0.k === 'card' && next0.t && next0.t === lead0.l && !next0.a && !next0.acts.length) next0.t = '';
     if (P.compose && !M.way) { const r = safe(() => P.compose(M, { ...api, D, A, F, h3, block, line, money, fig, say, esc, figure, Bd, lead, photo, hero, plain, ic, table, sec }), null); if (r) { O.push(...r.filter(Boolean)); return O; } }
     if (M.hero) O.push(hero(M.hero)); M.L.forEach((b) => O.push(sec(b))); return O;
   }

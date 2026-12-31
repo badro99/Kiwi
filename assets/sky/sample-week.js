@@ -95,7 +95,7 @@
   /* an order names an article, counts it and says its hour as the pages do: « Vendredi, 9 h », « 30 bunches of fresh coriander » is « Fresh coriander 30 bunches » */
   const wares = (t) => {
     const m = /^(.+?) (\d[\d.,]*) (kg|bottes)$/.exec(t), K = W.KiwiSkyWords || ((x) => x); if (!m) return /^Liste type, 14 articles$/.test(t) ? [t, 'Usual list, 14 items', 'القائمة المعتادة، 14 مادة'][n()] : t;
-    const it = (W.KiwiVenue.getInventory(SHOP) || []).find((x) => bare(x.name).startsWith(bare(m[1]))), q = +m[2].replace(',', '.'), u = m[3].replace('bottes', 'botte'), R = W.KiwiRestaurantStock; return `${K(it ? it.name : m[1])} ${R && R.text ? W.KiwiSkyDrawing.plain(R.text(q, u)) : m[2] + ' ' + m[3]}`;
+    const it = (W.KiwiVenue.getInventory(SHOP) || []).find((x) => bare(x.name).startsWith(bare(m[1]))), q = +m[2].replace(',', '.'), u = m[3].replace('bottes', 'botte'), R = W.KiwiRestaurantStock; return `${K(it ? it.name : m[1])} ${R && R.text ? W.KiwiSkyDrawing.plain(R.text(q, u)).replace(/ /g, '\u00a0') : m[2] + ' ' + m[3]}`;
   }, clock1 = (t) => t.replace(/\s(\d\d?)(h|pm|س)$/, (_, h, k) => { const v = k === 'pm' ? +h % 12 + 12 : +h; return (n() === 2 ? '، ' : ', ') + v + (n() ? ':00' : '\u00a0h'); });
   const LENT = {
     day: (dow) => BUYS.filter((b) => b[6] && b[2].includes(dow)).sort((a, b) => (a[6] < b[6] ? -1 : 1)).map((b) => ({ name: b[0], /* « 6 h », « 6:00 » */ time: +b[6].slice(0, 2) + (/^(en|ar)/.test(document.documentElement.lang) ? ':00' : '\u00a0h'), cost: b[3] })),
