@@ -19,17 +19,26 @@
   /* ── the team: early, middle or late, and one day of rest each ── */
   const TURNS = [['09:00', '16:00'], ['10:00', '17:00'], ['17:00', '00:00'], ['11:00', '18:00'], ['08:00', '15:00'], ['17:00', '00:00'], ['16:00', '23:00'], ['07:00', '14:00']], hour = (t) => +t.slice(0, 2) + t.slice(3) / 60;
   /* asked each time a team is first met: assets/team/member-state.js */
+  let met = null;
   function team(R, key) {
-    const P = W.KiwiPlanningCore, M = R.byVenue[key]; if (!P || !M || !M.length || !here()) return;
+    met = { R, key }; const P = W.KiwiPlanningCore, M = R.byVenue[key]; if (!P || !M || !M.length || !here()) return;
     const now = today(), monday = plus(now, -((now.getDay() + 6) % 7)), S = R.shiftsByVenue[key] = {}, H = R.hoursByVenue[key] = {}, clock = (Date.now() - shopAt(now, 0)) / 36e5;
     M.forEach((m) => { if (m.endDate && m.endDate < iso(plus(now, 60))) m.endDate = iso(plus(now, 150)); });
     /* who sells is on the planning at those very hours, and rests on a day that is neither today nor yesterday */
     const rota = W.KiwiDemoClock && W.KiwiDemoClock.rota ? W.KiwiDemoClock.rota(shop()) : [], hh = (h) => String(h % 24).padStart(2, '0') + ':00', wd = (now.getDay() + 6) % 7;
+    /* all of last month too: its hours are asked for as often as this one's */ const back = Math.round((monday - new Date(now.getFullYear(), now.getMonth() - 1, 1, 12)) / DAY);
     M.forEach((m, i) => { const r = rota.findIndex((x) => x[0] === `${m.firstName} ${m.lastName}`), t = r < 0 ? TURNS[i % TURNS.length] : [hh(rota[r][1]), hh(rota[r][2])], rest = r < 0 ? [0, 1, 2, 3, 1, 0, 2, 3][i % 8] : (wd + 1 + r) % 7, long = (hour(t[1]) || 24) - hour(t[0]); S[m.id] = {}; H[m.id] = {};
-      for (let k = -35; k < 14; k++) { const d = plus(monday, k), day = iso(d), off = (d.getDay() + 6) % 7 === rest; S[m.id][day] = off ? { off: true } : { start: t[0], end: t[1] };
+      for (let k = -Math.max(35, back); k < 14; k++) { const d = plus(monday, k), day = iso(d), off = (d.getDay() + 6) % 7 === rest; S[m.id][day] = off ? { off: true } : { start: t[0], end: t[1] };
         if (d <= now) H[m.id][day] = off ? 0 : day === iso(now) ? Math.max(0, Math.min(long, Math.round((clock - hour(t[0])) * 2) / 2)) : long + [0, 0, 0, .5, -.5][Math.floor(roll(day + i) * 5)]; } });
     const week = [0, 1, 2, 3, 4, 5, 6].map((k) => iso(plus(monday, k))); try { const r = P.publish(R.planningByVenue[key] || P.blank(), S, week, M, new Date(+shopAt(plus(monday, -4), 18)).toISOString()); if (r && r.planning && r.ok !== false) R.planningByVenue[key] = r.planning; } catch (_) { /* stays a draft */ }
   }
+
+  /* the same people for whoever counts them on their own (Kiwi AI): a name, a trade, a pay, their hours. Never a code nor a number to call */
+  const staff = () => {
+    try { W.KiwiTeam.ready(); } catch (_) { return null; } const R = met && met.R, now = W.KiwiTeam.roster(), key = R && now.length && Object.keys(R.byVenue).find((k) => (R.byVenue[k] || []).some((m) => m.id === now[0].id)); if (!key) return null;
+    const on = new Map(now.map((x) => [x.id, x.status])), full = (m) => `${m.firstName || ''} ${m.lastName || ''}`.trim(), by = (T) => Object.fromEntries(R.byVenue[key].map((m) => [full(m), (T || {})[m.id] || {}]));
+    return { members: R.byVenue[key].map((m) => ({ id: full(m), first: m.firstName || '', name: full(m), job: m.function || '', contract: m.contract || '', from: m.startDate || '', until: m.endDate || '', pay: +m.baseSalary || 0, hourly: +m.hourlyRate || 0, week: +m.contractHours || 44, past: [], on: /^on-/.test(on.get(m.id) || '') })), hours: by(R.hoursByVenue[key]), shifts: by(R.shiftsByVenue[key]) };
+  };
 
   /* ── what the café buys: who comes on which day (0 is Sunday), what it costs, how it is paid ── */
   /* a week of deliveries is what the dishes of a week take, supplier by supplier: the storeroom below is counted from the very recipes */
@@ -44,13 +53,15 @@
   let slips = null; const slip = (o) => { const x = { kind: 'cheque', direction: 'received', status: 'received', bank: '', drawerBank: '', drawerName: o.partyName, depositDate: '', settleDate: '', depositSlip: '', partyType: 'customer', partyId: 'n:' + bare(o.partyName), note: '', source: 'dashboard', debtOpen: false, createdBy: 'Rachid', ...o }; x.history = [{ action: 'create', from: '', to: x.direction === 'issued' ? 'issued' : 'received', date: x.receptionDate, actor: x.createdBy, reason: '' }]; if (x.depositDate) x.history.push({ action: 'move', from: 'received', to: 'deposited', date: x.depositDate, actor: x.createdBy, reason: '' }); if (x.settleDate) x.history.push({ action: 'move', from: x.direction === 'issued' ? 'issued' : 'deposited', to: x.status, date: x.settleDate, actor: x.createdBy, reason: '' }); return x; };
   function cheques() {
     if (slips) return slips; const now = today(), day = (k) => iso(plus(now, k)), num7 = (s) => String(1e6 + Math.floor(roll(s) * 9e6)).slice(0, 7);
-    const paid = ((store().get('expenses', SHOP) || {}).list || []).filter((x) => mine(x) && x.method === 'cheque').map((x) => { const due = iso(plus(new Date(x.date + 'T12:00:00'), 10)), gone = due < day(0); return slip({ id: 'smp-chq-' + x.id.slice(4), direction: 'issued', status: gone ? 'debited' : 'issued', amountCents: x.amountCents, number: num7(x.id), partyType: 'supplier', partyName: x.supplier, drawerName: '', bank: 'Attijariwafa bank', receptionDate: x.date, dueDate: due, settleDate: gone ? due : '' }); });
+    /* a delivery still owed has no cheque yet */ const open = new Set(TERMS.flatMap((t) => unpaid(t).map((x) => x.id)));
+    const paid = ((store().get('expenses', SHOP) || {}).list || []).filter((x) => mine(x) && x.method === 'cheque' && !open.has(x.id)).map((x) => { const due = iso(plus(new Date(x.date + 'T12:00:00'), 10)), gone = due < day(0); return slip({ id: 'smp-chq-' + x.id.slice(4), direction: 'issued', status: gone ? 'debited' : 'issued', amountCents: x.amountCents, number: num7(x.id), partyType: 'supplier', partyName: x.supplier, drawerName: '', bank: 'Attijariwafa bank', receptionDate: x.date, dueDate: due, settleDate: gone ? due : '' }); });
     const got = [['Agence Zellige', 184000, -9, -1, 'CIH Bank'], ['Cabinet Bennis', 236000, -4, 6, 'Banque Populaire'], ['Studio Medina', 142500, -21, -12, 'Bank of Africa']].map(([partyName, amountCents, a, d, drawerBank], i) => slip({ id: 'smp-chq-in-' + i, partyName, amountCents, number: num7(partyName), drawerBank, receptionDate: day(a), dueDate: day(d), ...(i === 2 ? { status: 'collected', bank: 'Attijariwafa bank', depositDate: day(-12), settleDate: day(-10), depositSlip: 'BR-' + day(-12).replace(/-/g, '') } : {}) }));
     const all = [...got, ...paid.sort((a, b) => (a.dueDate < b.dueDate ? 1 : -1))]; /* asked before the purchases are there: not the whole list yet */ if (paid.length) slips = all; return all;
   }
   /* What is still owed: those very deliveries, for the suppliers one pays later. The last ones are not paid yet, and one
      bill of drinks is a week late, as in life. */
   const TERMS = [['Boucherie Errazi', 15, 3], ['Métro Casablanca', 30, 2], ['Huileries Sefrioui', 30, 1], ['NABC', 7, 2]];
+  const unpaid = ([name, , late]) => bought().filter((x) => x.supplier === name).sort((a, b) => (a.date < b.date ? -1 : 1)).slice(-late);
   const owed = () => {
     const B = bought(), now = today(), ago = (d) => Math.round((at(now, 12) - Date.parse(d + 'T12:00:00')) / DAY), card = (name) => W.KiwiVenue.getSuppliers(SHOP).find((s) => from(s.name) === from(name)) || {}, slipNo = (x) => 'BL-' + String(1000 + Math.floor(roll(x.id) * 9000));
     return { key: SHOP + B.length + (B[0] || {}).id, make({ sup, l }) {
@@ -58,6 +69,12 @@
       const fruit = B.filter((x) => x.supplier === 'Fruits Premium').pop(); if (fruit) { suppliers.push(sup('smp-sup-9', 'Fruits Premium', card('Fruits Premium').contact || '', '', 0)); pending.push(l('smp-sup-9', ago(fruit.date), 'in', fruit.amountCents, 'purchase', 'other', slipNo(fruit), { pending: true, createdBy: (W.KiwiDemoClock.rota(SHOP)[0] || [''])[0].split(' ')[0] })); }
       return { suppliers, lines, pending, unlinked: [], orders: {} };
     } };
+  };
+  /* the same debts, delivery by delivery, for whoever counts them on their own (Kiwi AI): the page and the assistant say one figure */
+  const debts = () => {
+    const card = (name) => W.KiwiVenue.getSuppliers(SHOP).find((s) => from(s.name) === from(name)) || {};
+    const list = TERMS.map(([name, terms, late], i) => { const D = unpaid([name, terms, late]).map((x) => ({ id: x.id, date: x.date, cents: x.amountCents, total: x.amountCents, kind: 'purchase', ref: 'BL-' + String(1000 + Math.floor(roll(x.id) * 9000)), note: '', vat: () => 0 })); return { id: 'smp-sup-' + i, name, phone: card(name).contact || '', terms, cents: D.reduce((n, x) => n + x.cents, 0), debts: D }; }).filter((x) => x.cents > 0);
+    return { list, waiting: bought().some((x) => x.supplier === 'Fruits Premium') ? 1 : 0 };
   };
   /* what comes back every month: named by its family, in the language on screen */
   const RENT = { rent: 55000, utilities: 19500, telecom: 900, insurance: 3200, accounting: 3500, financing: 24000, software: 399, maintenance: 2500, marketing: 4000 };
@@ -153,7 +170,7 @@
   addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'day' && here() && shop() === SHOP) e.detail.take(till(e.detail.day)); });
   /* who sells, on the planning and on the tickets alike */
   const crew = () => { const T = W.KiwiTeam, C = W.KiwiDemoClock, on = new Set((C && C.rota ? C.rota(SHOP) : []).map((r) => r[0])), L = (T && T.roster ? T.roster() : []).filter((m) => on.has(m.name)); return L.length ? L.map((m) => ({ name: m.name, role: m.role, i: m.name.split(' ').map((q) => q[0]).join('').slice(0, 2) })) : null; };
-  addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'crew' && here() && shop() === SHOP) e.detail.take(crew()); if (e.detail.page === 'need' && here() && shop() === SHOP) e.detail.take(need()); if (e.detail.page === 'team') e.detail.take(team); if (e.detail.page === 'cheques' && here() && shop() === SHOP) e.detail.take(cheques()); if (e.detail.page === 'purse' && here() && shop() === SHOP) e.detail.take(books()); if (e.detail.page === 'owed' && here() && shop() === SHOP) e.detail.take(owed()); if (e.detail.page === 'stock' && here() && shop() === SHOP) { pantry(); e.detail.take(LENT); } });
+  addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'crew' && here() && shop() === SHOP) e.detail.take(crew()); if (e.detail.page === 'need' && here() && shop() === SHOP) e.detail.take(need()); if (e.detail.page === 'team') e.detail.take(team); if (e.detail.page === 'staff' && here()) e.detail.take(staff()); if (e.detail.page === 'cheques' && here() && shop() === SHOP) e.detail.take(cheques()); if (e.detail.page === 'purse' && here() && shop() === SHOP) e.detail.take(books()); if (e.detail.page === 'owed' && here() && shop() === SHOP) e.detail.take(owed()); if (e.detail.page === 'debts' && here() && shop() === SHOP) e.detail.take(debts()); if (e.detail.page === 'stock' && here() && shop() === SHOP) { pantry(); e.detail.take(LENT); } });
   if (root.hasAttribute('data-kiwi-later')) document.addEventListener('kiwi:dashboard-owners-ready', go, { once: true }); else go();
   addEventListener('kiwi:venuechange', () => setTimeout(go)); setInterval(arrive, 30000); addEventListener('kiwi:langchange', () => setTimeout(follow));
 })();

@@ -79,7 +79,8 @@ export const qtyText = (q) => String(Math.max(1, Math.round(Number(q) || 0)));
 export function dayLabel(iso, lang) {
   try {
     const d = new Date(iso + 'T12:00:00Z');
-    return d.toLocaleDateString(lang === 'ar' ? 'ar-MA' : lang === 'en' ? 'en-GB' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+    const t = d.toLocaleDateString(lang === 'ar' ? 'ar-MA' : lang === 'en' ? 'en-GB' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+    return lang === 'ar' || lang === 'en' ? t : t.replace(/ 1 /, ' 1er ');
   } catch (_) { return iso; }
 }
 

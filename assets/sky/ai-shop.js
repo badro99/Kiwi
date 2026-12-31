@@ -3,8 +3,9 @@
  *
  * Kiwi AI asks a shop the questions of functions/api/agent/_shop-data.js. Here the answers are added up
  * from the very tickets the sample pages draw (KiwiHomeChannels.rows) and from the sample stock list, so
- * the assistant and the pages can never disagree. What the sample shop does not hold (salaries, bills,
- * cheques, clients) is answered as « nothing yet », never made up.
+ * the assistant and the pages can never disagree. The team and its pay, the spending, the fixed charges, what
+ * is owed, the cheques and the customers are those the pages show, read where the pages read them. What the
+ * sample shop does not hold (who clocked in late, voided tickets) is answered as « nothing yet », never made up.
  *
  * What the visitor teaches it (a goal, a note, the tax questions) lives in this page and dies with it. */
 window.KiwiSkyAIShop = (function () {
@@ -31,8 +32,19 @@ window.KiwiSkyAIShop = (function () {
     const KEY = { seller: (r) => r.who, channel: (r) => r.chan, client: () => '', method: (r) => r.method };
     const dishes = () => { const by = new Map(); walk(move(today, -90), today, null, (r) => { for (const l of r.lines) { const x = by.get(l.name) || { id: 'sky-' + by.size, name: l.name, cat: l.cat || '', price: 0, cost: null }; x.price = num(l.price); if (l.qty && l.cost != null) x.cost = Math.round(l.cost / l.qty * 100) / 100; by.set(l.name, x); } }); return [...by.values()]; };
     let menu = null; const all = () => menu || (menu = dishes()), cats = () => [...new Set(all().map((x) => x.cat))].filter(Boolean).map((name, i) => ({ id: 'c' + i, name }));
+    const lent = (page) => { let x = null; dispatchEvent(new CustomEvent('kiwi:sample', { detail: { page, take: (v) => { x = v; } } })); return x; };
     const larder = () => { try { return window.KiwiRestaurantStock.rows() || []; } catch (_) { return []; } }, dealer = (s) => String(s || '').split(' · ')[0], shelf = () => larder().map((x) => ({ id: x.id, name: x.name, unit: x.unit, currentStock: num(x.currentStock), parLevel: num(x.parLevel), reorderLevel: num(x.reorderLevel), costPerUnit: num(x.costPerUnit) }));
     const crew = () => { const S = new Set(); walk(move(today, -30), today, null, (r) => r.who && S.add(r.who)); return [...S].map((n) => ({ id: n, first: n.split(' ')[0], name: n, job: '', contract: '', from: '', until: '', pay: 0, hourly: 0, week: 44, past: [] })); };
+    /* the sellers of the tickets, and everybody the Team page knows with their pay and their hours */
+    const folk = () => { const T = lent('staff'); return T && T.members.length ? T : { members: crew(), hours: {}, shifts: {} }; };
+    const book = (k) => { try { return window.KiwiStore.get(k, id) || null; } catch (_) { return null; } }, paid = (a, b) => ((book('expenses') || {}).list || []).filter((x) => x && !x.deleted && x.date >= a && x.date <= b);
+    const people = () => { let L = null; document.dispatchEvent(new CustomEvent('kiwi-clients-ask', { detail: { take: (v) => { L = v; } } })); return (L || []).map((c) => ({ id: String(c.id), name: c.name || '', phone: c.phone || '', visits: num(c.visits), cents: cents(c.spend), first: c.firstSeen == null ? null : now - num(c.firstSeen) * D, last: c.last == null ? null : now - num(c.last) * D, consent: c.consent === false ? 0 : 1, points: num(c.points) })); };
+    /* what the shop costs to run over these days: the very count of the Margins page */
+    const running = async (a, b) => {
+      const { CHARGE_CAT, GOODS_CATS } = await import(new URL('assets/expenses/engine.js', document.baseURI).href), born1 = await shop.firstDay(), r = window.KiwiCharges.result({ days: list(a, b), now, sold: born1 ? [{ ts: at(born1), amount: 1 }] : [] }), by = new Map(), put = (k, v) => { if (v > 0) by.set(k, (by.get(k) || 0) + v); };
+      for (const l of (r.fixed && r.fixed.lines) || []) put(CHARGE_CAT[l.cat] || 'other', cents(l.amount)); const team = r.staff ? cents(r.staff.total) : 0; put('staff', team); const L = [...by].map(([cat, c]) => ({ cat, cents: c })).sort((x, y) => y.cents - x.cents);
+      return { list: L, total: L.reduce((n, x) => n + x.cents, 0), goods: paid(a, b).filter((x) => GOODS_CATS.includes(x.category)).reduce((n, x) => n + x.amountCents, 0), fixed: r.fixed ? cents(r.fixed.total) : 0, staff: team, extras: { total: 0 } };
+    };
     const none = async () => [], holiday = (d) => { try { return window.KiwiMoroccoCalendar.isHoliday(d); } catch (_) { return false; } };
 
     const shop = {
@@ -57,15 +69,19 @@ window.KiwiSkyAIShop = (function () {
       async methods({ from, to, time = false, filter }) { const M = new Map(); walk(from, to, filter, (r, day, hour) => { const key = r.method + (time ? day + hour : ''), x = M.get(key) || { k: r.method, ...(time ? { day, hour } : {}), cents: 0, n: 0, back: 0 }; if (r.c < 0) x.back -= r.c; else { x.cents += r.c; x.n++; } M.set(key, x); }); return [...M.values()].sort((a, b) => b.cents - a.cents); },
       /* the day of its first ticket: a shop that has sold nothing has no past, and nothing is forecast for it */
       firstDay: async () => { if (born === undefined) { born = null; for (let d = first; d <= today; d = move(d, 1)) if (dayOf(d, now).length) { born = d; break; } } return born; }, voids: none, sellers: async () => crew().map((x) => x.name),
-      doc: async (f) => (f === 'stock' ? { items: shelf() } : f === 'costs' ? { recipes: {} } : null),
+      doc: async (f) => (f === 'stock' ? { items: shelf() } : f === 'costs' ? { recipes: {} } : f === 'charges' ? book('charges') : null),
       menu: async () => ({ cats: cats(), items: all().map((x) => ({ id: x.id, name: x.name, catId: (cats().find((c) => c.name === x.cat) || {}).id, price: x.price, avail: true })), old: [] }), catalog: async () => null,
       unitCosts: async () => ({ id: {}, name: Object.fromEntries(all().filter((x) => x.cost != null).map((x) => [low(x.name), x.cost])) }), vat: async () => ({ rate: 10, included: true, periods: [] }),
-      team: async () => ({ members: crew(), left: [], hours: {}, shifts: {} }), payRule: () => ({ rows: [], total: 0 }), onShift: async () => ({ used: false, rows: [] }), punches: async () => null, tables: async () => null, drawer: none,
+      team: async () => ({ ...folk(), left: [] }), payRule: (...a) => window.KiwiPayRule.payrollFigures(...a), onShift: async () => { const T = folk(), S = (m) => (T.shifts[m.id] || {})[today] || {}; return { used: true, rows: T.members.filter((m) => m.on && S(m).start).map((m) => ({ id: m.id, since: at(today) + ((+S(m).start.slice(0, 2) + 24 - cutoff) % 24 * 60 + +S(m).start.slice(3)) * 6e4, paused: false })) }; }, punches: async () => null, tables: async () => null, drawer: none,
       cashSince: async (ts) => { let sales = 0, tips = 0; walk(R().businessDay(ts), today, { method: 'cash' }, (r) => { if (r.ts >= ts) { sales += r.c; tips += r.tip; } }); return { sales, refunds: 0, tips }; },
-      spent: none, overheads: async () => ({ list: [], total: 0, goods: 0, fixed: 0, staff: 0, extras: { total: 0 } }), bills: none, byCheque: none, owed: async () => ({ list: [], waiting: 0 }), cheques: none, charges: none,
+      spent: async (a, b) => paid(a, b), bills: async (a, b) => paid(a, b), byCheque: none, overheads: running,
+      charges: async (month) => { const E = window.KiwiChargesEngine; return E.normalize(book('charges') || {}).lines.map((l) => ({ name: l.label || '', cat: l.cat, freq: l.freq, cents: Math.round(E.monthlyOf(l, month) * 100) })).filter((l) => l.cents > 0); },
+      /* what the pages show as owed and as still to be cashed is what the assistant counts */
+      owed: async () => lent('debts') || { list: [], waiting: 0 },
+      cheques: async () => (lent('cheques') || []).filter((c) => /^(received|deposited|issued|rejected|in_litigation)$/.test(c.status)).map((c) => ({ id: c.id, given: c.direction === 'issued', cents: c.amountCents, date: c.dueDate || c.receptionDate, status: c.status, lcn: c.kind === 'lcn', number: c.number, bank: c.direction === 'issued' ? c.bank : c.drawerBank, name: c.partyName || c.drawerName })).filter((c) => c.cents > 0 && c.date).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : b.cents - a.cents)),
       suppliers: async () => [...new Set(larder().map((x) => dealer(x.supplier)))].filter(Boolean).map((name) => ({ id: name, name, phone: '', ice: '', terms_days: 0 })),
       purchases: async () => larder().filter((x) => x.supplier).map((x) => ({ item_id: x.id, label: x.name, unit: x.unit, supplier: dealer(x.supplier), supplier_id: dealer(x.supplier), unit_cents: cents(x.costPerUnit), qty: 0, ts: at(move(today, -1)), day: move(today, -1) })),
-      clients: none, carnets: () => [], debtorNames: none, debtors: none, written: async () => new Map(), memo: async () => memo,
+      clients: async () => people(), carnets: () => [], debtorNames: none, debtors: none, written: async () => new Map(), memo: async () => memo,
     };
     return shop;
   }

@@ -80,7 +80,7 @@
           if (oldChip) oldChip.remove();
         }
         /* « À préparer demain » (assets/prep-forecast.js) : la ligne de Plus presse son contrôle caché. */
-        import('../prep-forecast.js?v=2').then((m) => m.mountTill(window)).catch(() => {});
+        import('../prep-forecast.js?v=3').then((m) => m.mountTill(window)).catch(() => {});
       }
       return tillKit;
     }

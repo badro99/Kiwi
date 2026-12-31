@@ -29,6 +29,14 @@ const wide = h.S.run('café wide fr', async (t) => {
     assert.ok(Math.abs(P.hero - V.net) <= 1, `${range}: ${P.hero} is what the calculation leaves, ${V.net}`); assert.equal(sum(P.bar), 100, `${range}: 100 MAD are shared out`); assert.ok(Math.abs(P.bar.left - V.net / V.ttc * 100) < 1);
     assert.equal(Math.round(V.ttc) + P.each + P.any, P.hero, `${range}: sold, less the two lists, is what is left`); assert.equal((P.lines.goods || 0) + P.lines.vat + P.lines.com + P.lines.pack, -P.each); assert.equal(P.lines.fixed + P.lines.labour, -P.any);
   }
+  t.step('a past month and a quarter carry the wages of every one of their months');
+  for (const [range, back] of [['moisDernier', [1]], ['trimestre', null]]) {
+    await page.evaluate((r) => document.querySelector(`[data-mr-period="${r}"]`).click(), range); await zz(1600); const P = await page.evaluate(read);
+    /* counted here from the team itself, month by month: base pay due, and the charges on it */
+    const due = await page.evaluate((back) => { const D = window.KiwiDayReport, today = D.today(), [y, m] = today.split('-').map(Number), of = back || [0, 1, 2].filter((k) => Math.floor((m - 1 - k) / 3) === Math.floor((m - 1) / 3) && m - k > 0), rate = window.KiwiCharges.doc().social.rate; let sum = 0; for (const k of of) { const a = new Date(Date.UTC(y, m - 1 - k, 1)), n = new Date(Date.UTC(y, m - k, 0)).getUTCDate(), days = Array.from({ length: n }, (_, i) => new Date(+a + i * 864e5).toISOString().slice(0, 10)); sum += window.KiwiTeam.labour(days).baseDue * (1 + rate / 100); } return Math.round(sum); }, back);
+    assert.ok(due > 40000, 'the sample team is paid'); const said = P.lines.labour; assert.ok(back ? Math.abs(said - due) <= 2 : said > due * .6 && said <= due + 2, `${range}: ${said} of wages, the team costs ${due}`);
+  }
+  await page.evaluate(() => document.querySelector('[data-mr-period="trenteJours"]').click()); await zz(900);
   for (const k of ['goods', 'fixed', 'labour', 'com', 'w:p:glovo']) await press(page, k);
   const P = await page.evaluate(read), of = (k) => P.open.find((o) => o.k === k); assert.equal(P.open.length, 5, 'a press on the bar or on a line opens the line');
   for (const k of ['fixed', 'labour', 'com']) assert.equal(of(k).dl.reduce((a, b) => a + b, 0), P.lines[k], `${k}: its parts add up to it`);

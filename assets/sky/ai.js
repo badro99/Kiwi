@@ -129,7 +129,7 @@ window.KiwiSkyAI = (function () {
     const S = window.KiwiSkyAIShop; if (!S) return; door = from || door; let K; try { K = await load(); } catch (_) { return; } const V = window.KiwiVenue.getCurrentVenueData() || {}, own = 'kiwi-sky-sample';
     /* no AI answers for a shop that does not exist: its own private mode says so, on its own switch */
     try { localStorage.setItem('kiwiAiCloud:' + own, 'off'); } catch (_) { /* memory only */ }
-    const fresh = !root.classList.contains('kiwi-ai-open'), who = ($('.sk-hi b') || { textContent: '' }).textContent.trim().split(/\s+/).slice(1).join(' ')
+    const fresh = !root.classList.contains('kiwi-ai-open'), /* « صباح الخير رشيد », « Good evening Rachid »: the greeting is two words there, the name is what comes after it */ who = ($('.sk-hi b') || { textContent: '' }).textContent.trim().replace(/^(?:bonjour|bonsoir|bonne nuit|hello|good \S+|(?:صباح|مساء) \S+|\S+)[\s,،]*/i, '')
     live = K.open({ merchant: String(V.id || 'demo'), account: own, person: '', lang: (root.lang || 'fr').slice(0, 2), dark: root.dataset.theme === 'dark', who, from: rect, call: S.call, fetch: S.fetch, host: { save: () => { throw Object.assign(new Error('nohost'), { code: 'nohost' }); }, page: visit }, onclose: shut, ...(ask ? { ask } : {}) });
     if (fresh) { root.style.overflow = 'hidden'; history.pushState({ ...(history.state || {}), skai: 1 }, ''); }
   }

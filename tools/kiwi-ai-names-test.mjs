@@ -8,6 +8,10 @@
 import assert from 'node:assert/strict';
 import { desk } from './kiwi-ai/desk.mjs';
 import { NOW } from './kiwi-ai/world.mjs';
+import fs from 'node:fs';
+import { METHODS } from '../assets/expenses/engine.js';
+import { nameOf } from '../assets/kiwi-ai/core/names.mjs';
+import { writer } from '../assets/kiwi-ai/core/say/writer.mjs';
 
 const { L, ask, chain, read, test, done } = await desk(['atlas', 'nour']);
 const flat = (t) => String(t).replace(/[\u202f\u00a0]/g, ' '), spaced = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ' '), near = (a, b, why) => assert.ok(Math.abs(a - b) < 1, `${why} : ${a} au lieu de ${b}`);
@@ -69,6 +73,11 @@ await test('« combien je dépense par mois ? » : factures, équipe et loyer, r
 await test('un montant qui manque se demande, puis se donne d’un chiffre', async () => {
   const [a, b] = await chain('atlas', 'j’ai payé le plombier', '450 dh'); assert.equal(a.p.ask, 'which-amount'); assert.match(a.text, /plombier/); assert.equal(b.card.row.amountCents, 45000); assert.equal(b.card.row.category, 'repairs');
   const [, d] = await chain('atlas', 'khellest Bricoma', '1200'); assert.deepEqual([d.card.row.amountCents, d.card.row.supplier], [120000, 'Bricoma']);
+});
+await test('chaque façon de payer une dépense a son nom, et une quantité son accord', async () => {
+  for (const lang of ['fr', 'en', 'ar', 'dj', 'az']) for (const k of METHODS) assert.notEqual(nameOf('pay', k, lang), k, `${k} en ${lang}`);
+  const w = writer('fr'); assert.equal(flat(w.qty('40 botte')), '40 bottes'); assert.equal(flat(w.qty('1 botte')), '1 botte'); assert.equal(flat(w.qty('81.4 kg')), '81,4 kg');
+  const cards = fs.readFileSync(new URL('../assets/kiwi-ai/ui/cards.mjs', import.meta.url), 'utf8'); assert.doesNotMatch(cards, /x\.u\.n\([rs]\.(?:have|order|need)\)/, 'la carte écrit ses quantités comme la phrase');
 });
 await test('ce qu’on approuve est écrit au centime, partout', async () => {
   for (const [q, re] of [['j’ai payé 1200,50 dh à Torréfaction Médina par virement', /1 200,50 MAD[^]*1 679,50 MAD/], ['ajoute une dépense de 349,90 dh chez Bricoma', /349,90 MAD/], ['je dois 1499,95 dh à Bricoma', /1 499,95 MAD/], ['mets le café noir à 13,50', /13,50 MAD/]]) assert.match(flat((await ask('atlas', q)).text), re, q);

@@ -561,7 +561,7 @@
     const b0 = bounds('aujourdhui');
     const days = model.periodDays({ range, daysFor: K.daysFor, today: K.today && K.today(), addDays: E.days && E.days.addDays, t0: b0 ? b0[0] : from, from, to: rawTo, now: Date.now() });
     let res = null;
-    try { res = K.result({ days, cov: null, ledger: null, pack: steps.packaging && steps.packaging.total > 0 }); } catch (_) { res = null; }
+    try { res = K.result({ days, cov: null, ledger: null, sold: L.sales, pack: steps.packaging && steps.packaging.total > 0 }); } catch (_) { res = null; }
     const cv = costVariance(days);
     const losses = model.lossesFrom(cv.site, cv.state === 'ok' ? '' : cv.state);
     const wf = model.waterfall({ steps, losses, staff: res && res.staff, fixed: res && res.fixed, extras: res && res.extras });

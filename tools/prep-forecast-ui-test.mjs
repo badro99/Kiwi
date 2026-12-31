@@ -4,7 +4,7 @@
  * ligne de Plus que quand il y a quelque chose à montrer. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { STR, bodyHtml, demoData, shows, noteText, qtyText, mountTill } from '../assets/prep-forecast.js';
+import { STR, bodyHtml, dayLabel, demoData, shows, noteText, qtyText, mountTill } from '../assets/prep-forecast.js';
 
 let pass = 0;
 const ok = async (name, fn) => { await fn(); pass += 1; console.log('  ✓ ' + name); };
@@ -22,6 +22,12 @@ await ok('liste prête : articles, fourchette, preuve chiffrée, notes du calend
   assert.match(h, /65 % d’écart moyen, contre 85 %/);
   assert.match(h, /jour férié que vos ventes n’ont pas encore connu : vérifiez la liste · Fête nationale/);
   assert.match(h, /Fin de mois, jour de paie/);
+});
+
+await ok('le jour annoncé se dit comme on le dit : « vendredi 1er janvier »', () => {
+  assert.equal(dayLabel('2027-01-01', 'fr'), 'vendredi 1er janvier');
+  assert.equal(dayLabel('2027-01-11', 'fr'), 'lundi 11 janvier');
+  assert.match(dayLabel('2027-01-01', 'en'), /1 January/);
 });
 
 await ok('pas de liste : la raison et les chiffres, jamais une liste inventée', () => {

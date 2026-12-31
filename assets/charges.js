@@ -402,8 +402,9 @@
    * comme un loyer saisi (startNew, plus bas) : « Cette année » d'un commerce
    * arrivé en octobre ne porte pas neuf mois de salaires sans une vente en face.
    * La même règle au serveur : functions/api/_overheads.js › o.first. */
-  function labourSinceOpening() {
-    const first = (firstSaleMonth(knownSales()) || E.days.monthOf(today())) + '-01';
+  function labourSinceOpening(inHand) {
+    /* Les ventes que la page tient déjà comptent aussi : un trimestre qu'elle affiche a bien été travaillé. */
+    const first = ([firstSaleMonth(knownSales()), firstSaleMonth(inHand)].filter(Boolean).sort()[0] || E.days.monthOf(today())) + '-01';
     return (days) => labour(days.filter((d) => d >= first));
   }
   const netOfFor = (basis) => (x) => {
@@ -480,7 +481,7 @@
     const cov = o.cov || null;
     const t = today();
     const share = days.indexOf(t) >= 0 ? elapsedShare(t, o.now) : null;
-    const weights = E.dayWeights(days, isOpen, t, share), paid = labourSinceOpening();
+    const weights = E.dayWeights(days, isOpen, t, share), paid = labourSinceOpening(o.sold || (o.ledger && o.ledger.sales));
     const r = E.result(doc(), {
       cov, L: o.ledger || null, sales: (o.ledger && o.ledger.sales) || [], days, weights,
       labour: E.labourOn(paid, days, weights, t, share), netOf: netOfFor(cov && cov.basis),
