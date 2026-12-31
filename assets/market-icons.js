@@ -23,10 +23,12 @@ const FILE = new Map(OWN.split(' ').filter(Boolean).map((c) => [bare(c), c]));
 for (const pair of ALSO.split(' ').filter(Boolean)) { const [c, own] = pair.split(':'); if (!FILE.has(c)) FILE.set(c, own); }
 
 export const COUNT = FILE.size;
-/* L'adresse de l'icône d'un code-barres, ou ''. */
+/* L'adresse de l'icône d'un code-barres, ou ''. L'app ne les emporte pas (elles
+ * pèseraient un quart du téléchargement, pour les seuls supermarchés) : elle les
+ * demande au site, qui les lui laisse garder un an. */
 export function iconFor(code) {
-  const own = FILE.get(bare(code));
-  return own ? `/assets/market-icons/${own}.webp?v=${V}` : '';
+  const own = FILE.get(bare(code)), app = globalThis.window?.KiwiApiBase;
+  return own ? `${app && app.native ? app.base : ''}/assets/market-icons/${own}.webp?v=${V}` : '';
 }
 /* Celle d'un article : le premier de ses codes-barres que nous connaissons. */
 export function iconOf(product, cat = globalThis.window?.KiwiBoutiqueCatalog) {

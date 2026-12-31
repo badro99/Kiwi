@@ -26,7 +26,7 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { build, LEFT_OUT, leftOut, namesLeftOut, PAGES, API_BASE_TAG, NATIVE_RUNTIME_TAGS, transformPage, localRefs, ROOT } from './build-app-www.mjs';
+import { build, LEFT_OUT, leftOut, namesLeftOut, FROM_SITE, fromSite, forgetsSite, PAGES, API_BASE_TAG, NATIVE_RUNTIME_TAGS, transformPage, localRefs, ROOT } from './build-app-www.mjs';
 
 let failures = 0;
 const ok = (m) => console.log(`  ✓ ${m}`);
@@ -70,6 +70,10 @@ if (first) {
   const every = fs.readdirSync(path.join(ROOT, 'assets'), { recursive: true }).map((f) => 'assets/' + f.split(path.sep).join('/'));
   const idle = Object.keys(LEFT_OUT).filter((rule) => !every.some((f) => f.startsWith(rule)));
   assert(idle.length === 0, `chaque exclusion vise un fichier qui existe${idle.length ? ' — ' + idle.join(', ') : ''}`);
+  /* Les icônes du supermarché (31 déc. 2026 : 13,4 Mo, 53 Mo le paquet) : l'app les demande au site. */
+  assert(!first.manifest.files.some((f) => fromSite(f.path)) && first.manifest.files.some((f) => f.path === 'assets/market-icons.js') && first.manifest.files.some((f) => f.path === 'assets/market-icon-lost.js'), 'les images demandées au site ne partent pas dans l\'app, la liste des codes-barres et la photo de secours oui');
+  assert(Object.keys(FROM_SITE).every((dir) => every.some((f) => f.startsWith(dir) && f !== dir)), 'chaque dossier demandé au site existe');
+  assert(forgetsSite("i.src = '/assets/market-icons/1.webp';").length === 1 && forgetsSite("const a = window.KiwiApiBase; i.src = a.base + '/assets/market-icons/1.webp';").length === 0 && forgetsSite('/* assets/market-icons/ */').length === 0, 'un script qui les nommerait sans KiwiApiBase est refusé');
   assert(first.manifest.bytes < 40 * 1048576, `le bundle pèse ${(first.manifest.bytes / 1048576).toFixed(1)} Mo (40 au plus)`);
   assert(JSON.stringify(namesLeftOut('assets/pages/x.js', "i.src = '/assets/site/a.webp?v=2'; import('../live-link/parts/feed.js'); f(`assets/features/${n}.webp`);")) === JSON.stringify(['assets/features/', 'assets/live-link/parts/feed.js', 'assets/site/a.webp']), 'un script qui nomme un fichier laissé dehors est refusé, chemin absolu, relatif ou à trou');
   assert(namesLeftOut('assets/x.js', "/* voir assets/site/a.webp */\n// ./site/b.js\ni.src = 'assets/icons/x.svg';").length === 0, 'un commentaire ne compte pas');

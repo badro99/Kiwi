@@ -3,7 +3,8 @@
  *   1 · la liste et les fichiers disent la même chose, et chaque icône est légère ;
  *   2 · un code-barres trouve la sienne, avec ou sans zéro devant, et celle du même paquet dans une autre taille ;
  *   3 · la caisse et le tableau de bord la mettent avant la photo devinée d'après le nom, après la photo du commerçant ;
- *   4 · une boutique qui n'est pas un supermarché ne charge jamais la liste. */
+ *   4 · une boutique qui n'est pas un supermarché ne charge jamais la liste ;
+ *   5 · l'app, qui ne les emporte pas, les demande au site ; celle qui n'arrive pas laisse sa place, jamais une image cassée. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { iconFor, iconOf, COUNT } from '../assets/market-icons.js';
@@ -60,5 +61,20 @@ await t('the till: our icon before the guess, the merchant’s own photo before 
 await t('the dashboard shows the same one', async () => {
   const v = fs.readFileSync(at('assets/market-dash.js'), 'utf8').match(/market-form\.js\?v=\d+/)[0], { groceryPhoto } = await import('../assets/' + v);
   groceryPhoto(milk); await wait(); assert.equal(groceryPhoto(milk), iconFor(OWN[5])); assert.match(groceryPhoto({ id: 'none', name: 'Lait' }), /stock-photos\/lait/);
+});
+/* Le même écran, sans Internet : l'erreur de l'image est celle du navigateur. */
+await t('the app asks the site for them, the web asks itself', () => {
+  window.KiwiApiBase = { native: true, base: 'https://kiwi-os.com' }; const inApp = new URL(iconFor('3017620429484'), 'capacitor://localhost'); assert.equal(inApp.host + inApp.pathname, 'kiwi-os.com/assets/market-icons/3017620429484.webp');
+  window.KiwiApiBase = { native: false, base: '' }; assert.equal(new URL(iconFor('3017620429484'), 'https://kiwi.test').host, 'kiwi.test'); delete window.KiwiApiBase;
+});
+await t('an icon that cannot arrive gives way to the usual picture, then to the initials, and is asked again once online', async () => {
+  const heard = {}; document.addEventListener = (k, fn) => { heard[k] = fn; }; window.addEventListener = (k, fn) => { heard[k] = fn; };
+  const { orElse } = await import('../assets/market-icon-lost.js'), A = '/assets/market-icons/a.webp?v=2', B = '/assets/market-icons/b.webp?v=2';
+  const img = (address, cls) => ({ tagName: 'IMG', style: {}, classList: { contains: (c) => c === cls }, getAttribute: () => address, replaceWith(x) { this.now = x; } });
+  assert.equal(orElse('', null), ''); assert.equal(orElse(A, { name: 'Lait Centrale' }), A); assert.equal(orElse(B, { name: 'Sidi Ali' }), B);
+  const a = img(A, 'mk-pic'); heard.error({ target: a }); assert.equal(a.src, guess.src('lait')); assert.equal(orElse(A, { name: 'Lait Centrale' }), '', 'not asked again at the next drawing');
+  guess.match = () => ''; const water = img(B, 'mk-pic'); heard.error({ target: water }); assert.equal(water.now.className, 'mk-ini'); assert.equal(water.now.textContent, 'SA');
+  const c = img(B, ''); heard.error({ target: c }); assert.equal(c.style.visibility, 'hidden'); const other = img('/assets/x.webp', 'mk-pic'); heard.error({ target: other }); assert.equal(other.now, undefined, 'only our icons');
+  heard.online(); assert.equal(orElse(A, { name: 'Lait Centrale' }), A); guess.match = () => 'lait';
 });
 console.log(`\n✓ market-icons : ${pass} vérifications, ${OWN.length} icônes, ${COUNT} codes-barres`);

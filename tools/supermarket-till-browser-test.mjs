@@ -9,7 +9,8 @@
  *   · une étiquette de balance demande une fois comment la lire, puis s'en souvient ;
  *   · un code inconnu se crée en trois champs et part au ticket ;
  *   · la vente arrive au serveur en kilos, sous l'article vrai ; le stock baisse.
- *   · un retour rend l'argent (serveur, tiroir, Z) ; le périmé part en perte.
+ *   · un retour rend l'argent (serveur, tiroir, Z) ; le périmé part en perte ;
+ *   · une icône qui n'arrive pas (hors ligne) laisse sa place, jamais une image cassée.
  *   node tools/supermarket-till-browser-test.mjs      (SHOT=dossier pour les images)
  */
 import { openShop, sleep } from './shop-world.mjs';
@@ -49,6 +50,19 @@ try {
   const grid = await d.page.$$eval('.bq-card', (a) => a.map((x) => x.innerText.replace(/\s+/g, ' ')));
   ok(grid.some((x) => /Tomates.*8.*\/ kg/.test(x)), 'the card says the price per kilo', grid);
   ok((await d.page.$$eval('.bq-card img.mk-pic', (a) => a.filter((i) => i.naturalWidth > 0).length)) >= 3, 'groceries show a grocery photo');
+
+  /* Deux articles emballés dont l'icône ne peut pas arriver : la photo du nom, sinon les initiales. */
+  const cdp = await d.page.createCDPSession(); await cdp.send('Network.enable'); await cdp.send('Network.setBlockedURLs', { urls: ['*market-icons/*.webp*'] });
+  const two = await d.page.evaluate(() => {
+    const C = window.KiwiBoutiqueCatalog, ids = [];
+    C.batch(() => { const cat = C.addCategory('Emballés'); [['Lait Centrale 1 L', '3017620429484'], ['Zyx Qor', '5449000000996']].forEach(([name, code]) => { const p = C.addProduct({ kind: 'tu', name, categoryId: cat.id, priceMAD: 9, cost: 7 }); C.attachBarcode(C.ensureVariant({ productId: p.id, colorId: 'unique', size: 'TU', stock: 5 }).variant.id, code); ids.push(p.id); }); });
+    return ids.length;
+  });
+  await sleep(2500); await shot('1-offline');
+  const seen = await d.page.$$eval('.bq-card', (a) => a.map((x) => { const i = x.querySelector('img'); return { t: x.innerText.replace(/\s+/g, ' '), img: i ? i.getAttribute('src') : '', broken: !!i && i.complete && !i.naturalWidth, ini: (x.querySelector('.mk-ini') || {}).textContent || '' }; }));
+  ok(two === 2 && seen.length >= 5 && !seen.some((x) => x.broken), 'no broken picture when an icon cannot arrive', seen);
+  ok(/stock-photos/.test((seen.find((x) => /Lait/.test(x.t)) || {}).img) && (seen.find((x) => /Zyx/.test(x.t)) || {}).ini === 'ZQ', 'the picture of its name takes its place, else its initials', seen);
+  await cdp.send('Network.setBlockedURLs', { urls: [] }); await cdp.detach();
 
   await d.hit('Menthe', { sel: '.bq-card' });
   let l = await lines();

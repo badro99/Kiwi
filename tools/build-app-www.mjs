@@ -25,7 +25,8 @@
  * site public, console, morceaux déjà joints dans un autre fichier), et le build
  * ÉCHOUE si un fichier embarqué nomme l'un d'eux. Les scripts et les feuilles
  * partent sans commentaires ni blancs, par les règles de tools/minify-deploy.mjs :
- * aucun nom ne change (23 déc. 2026 : 82 Mo → 36 Mo).
+ * aucun nom ne change (23 déc. 2026 : 82 Mo → 36 Mo). Un dossier d'images qui ne sert
+ * qu'à un métier (› fromSite) n'est pas emporté non plus : l'app le demande au site.
  *
  *   node tools/build-app-www.mjs                 → app/www
  *   node tools/build-app-www.mjs --out <dir>     → ailleurs (tests)
@@ -83,8 +84,13 @@ const NATIVE_HARDWARE_IMAGES = new Set([
 /** Le motif de app-bundle-manifest.json › leftOut qui laisse ce fichier dehors, ou ''. */
 export const LEFT_OUT = BUNDLE_MANIFEST.leftOut;
 export const leftOut = (rel) => Object.keys(LEFT_OUT).find((prefix) => rel.startsWith(prefix)) || '';
+/** Les dossiers que l'app demande au site au lieu de les emporter (app-bundle-manifest.json › fromSite). */
+export const FROM_SITE = BUNDLE_MANIFEST.fromSite;
+export const fromSite = (rel) => Object.keys(FROM_SITE).find((prefix) => rel.startsWith(prefix)) || '';
+/** Un script qui nomme un tel dossier sans passer par KiwiApiBase le chercherait dans l'app, où il n'est pas. */
+export const forgetsSite = (text) => { const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, ''); return /\bKiwiApiBase\b/.test(code) ? [] : Object.keys(FROM_SITE).filter((dir) => code.includes(dir)); };
 function excluded(rel) {
-  if (leftOut(rel)) return true;
+  if (leftOut(rel) || fromSite(rel)) return true;
   if (/(^|\/)[^/]* \d+\.[^/]+$/.test(rel)) return true;           // "fichier 2.js"
   if (rel.startsWith('assets/media/')) return !NATIVE_HARDWARE_IMAGES.has(rel);
   if (rel.startsWith('assets/landing/')) {
@@ -199,6 +205,7 @@ export function build(options) {
     if (!/\.(js|mjs|css|json)$/.test(rel)) { fs.copyFileSync(path.join(ROOT, rel), dst); continue; }
     const source = fs.readFileSync(path.join(ROOT, rel), 'utf8');
     for (const name of namesLeftOut(rel, source)) errors.push(`${rel} nomme ${name}, laissé hors de l'app (${LEFT_OUT[leftOut(name)]})`);
+    for (const dir of forgetsSite(source)) errors.push(`${rel} nomme ${dir} sans KiwiApiBase : l'app ne l'emporte pas (${FROM_SITE[dir]})`);
     fs.writeFileSync(dst, shrink && shrinkable(rel) ? shrink(rel, source) : source);
   }
   if (!assetFiles.includes('assets/api-base.js')) errors.push('assets/api-base.js manque — le bundle ne peut pas joindre l\'API');

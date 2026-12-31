@@ -12,6 +12,7 @@
  * Les fournisseurs sont ceux du document d'achats (KiwiProcurement), les mêmes
  * que la page Fournisseurs. Aucune autre activité ne charge ces champs.
  * Test : tools/supermarket-shelf-test.mjs et supermarket-shelf-browser-test.mjs. */
+import { orElse } from './market-icon-lost.js?v=2';
 
 const W = {
   fr: { aisle: 'Rayon', sub: 'Sous-catégorie', sup: 'Fournisseur', none: 'Sans rayon', noSub: 'Aucune', noSup: 'Aucun pour le moment', unset: 'Non renseigné', pick: 'Choisir', usual: 'Souvent utilisés',
@@ -135,9 +136,9 @@ function subOptions(cat, aisle, sel, lang) {
    La liste se charge une fois, au premier article sans photo ; onReady redessine. */
 let icons = null, iconsAsked = false, onIcons = null;
 export function ourIcon(p, onReady) {
-  if (icons) return icons.iconOf(p);
+  if (icons) return orElse(icons.iconOf(p), p);
   if (onReady && !onIcons) onIcons = onReady;   // la caisse demande la liste d'avance : l'écran qui l'attend se redessine, une fois
-  if (!iconsAsked) { iconsAsked = true; import('./market-icons.js?v=5').then((m) => { icons = m; if (onIcons) onIcons(); }, () => { iconsAsked = false; }); }
+  if (!iconsAsked) { iconsAsked = true; import('./market-icons.js?v=6').then((m) => { icons = m; if (onIcons) onIcons(); }, () => { iconsAsked = false; }); }
   return '';
 }
 
