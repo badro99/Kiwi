@@ -24,7 +24,7 @@
       breadcrumb: 'Stock & approvisionnement',
       title: 'Stock & approvisionnement',
       /* Gabarit de page (16 déc. 2026) : les mots que la page écrivait en dur, en français seulement. */
-      buyL: 'Achats sur 30 jours', buySub: (n) => `${n} ${n > 1 ? 'réceptions enregistrées' : 'réception enregistrée'}`, todoT: 'À corriger', expT: 'Dates limites proches', expDone: (d) => `Périmé depuis le ${d}`, expToday: 'Périme aujourd’hui', expIn: (n, d) => `Expire dans ${n} j · ${d}`, expLeft: (q) => `${q} restant`, expValue: 'Valeur', expWaste: 'Déclarer en perte', ordDate: 'Date', ordNo: 'Commande', ordAmount: 'Montant', ordItems: 'Articles', aiT: 'Conseils de Kiwi', ordQty: 'Quantité', ordDraft: 'Brouillon', ordSent: 'Envoyée', ordTill: 'Caisse', dayShort: (n) => `${n} j`,
+      buyL: 'Achats sur 30 jours', buySub: (n) => `${n} ${n > 1 ? 'réceptions enregistrées' : 'réception enregistrée'}`, todoT: 'À corriger', expT: 'Dates limites proches', expDone: (d) => `Périmé depuis le ${d}`, expToday: 'Périme aujourd’hui', expIn: (n, d) => `Expire dans ${n} j · ${d}`, expLeft: (q) => `Reste ${q}`, expValue: 'Valeur', expWaste: 'Déclarer en perte', ordDate: 'Date', ordNo: 'Commande', ordAmount: 'Montant', ordItems: 'Articles', aiT: 'Conseils de Kiwi', ordQty: 'Quantité', ordDraft: 'Brouillon', ordSent: 'Envoyée', ordTill: 'Caisse', dayShort: (n) => `${n} j`,
       sub: (n, sup) => `${n} ${n > 1 ? 'articles suivis' : 'article suivi'} · ${sup} ${sup > 1 ? 'fournisseurs actifs' : 'fournisseur actif'}`,
       btnScan: 'Scanner un bon ou une facture',
       btnCount: 'Inventaire physique',

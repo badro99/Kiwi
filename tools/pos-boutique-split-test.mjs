@@ -90,7 +90,7 @@ const dispatch = read('assets/pos-dispatch.js');
 const loader = dispatch.slice(dispatch.indexOf('  function ensureLoaded('), dispatch.indexOf('  function rootFor('));
 for (const module of [false, true]) {
   const tags = [], apps = {}, loading = {};
-  const context = vm.createContext({ apps, loading, Promise, Error, encodeURIComponent,
+  const context = vm.createContext({ apps, loading, EVERY_TILL: { deps: [] }, loadDep: () => Promise.resolve(), Promise, Error, encodeURIComponent,
     document: { createElement: tag => ({ tag }), head: { appendChild: el => tags.push(el) } } });
   vm.runInContext(loader + '\nthis.load = ensureLoaded;', context);
   const entry = { id: 'boutique', file: 'pos-boutique', rev: retailCoreUrl('boutique').searchParams.get('v'), module };
@@ -109,7 +109,7 @@ for (const module of [false, true]) {
   const hints = [], run = [], apps = {}, loading = {};
   const context = vm.createContext({ apps, loading, Promise, Error, encodeURIComponent,
     document: { createElement: tag => ({ tag }), head: { appendChild: el => (/preload/.test(el.rel || '') ? hints : run).push(el) } } });
-  vm.runInContext(withDeps + '\nthis.load = ensureLoaded;', context);
+  vm.runInContext(withDeps + '\nEVERY_TILL.deps.length = 0; this.load = ensureLoaded;', context);   // les fichiers communs à toutes les caisses se jouent à part
   const pending = context.load({ id: 'x', file: 'pos-x', rev: '7', module, deps: [{ file: 'a', rev: '1' }, { file: 'b', rev: '2' }, { file: 'c', rev: '3' }] });
   await Promise.resolve();
   assert.deepEqual(hints.map(h => [h.rel, h.as, h.href]), [['preload', 'script', 'assets/b.js?v=2'], ['preload', 'script', 'assets/c.js?v=3'],

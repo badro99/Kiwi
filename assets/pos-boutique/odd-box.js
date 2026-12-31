@@ -15,7 +15,7 @@
  * variantStock). Le nom reçu dit « sans étiquette » : la patronne les voit dans
  * ses ventes. Aucun code gérante (pas de blocage au comptoir). */
 import { weighedInject } from './by-weight.js?v=8';
-import { isMarket } from './market.js?v=54';
+import { isMarket } from './market.js?v=55';
 const PREFIX = 'odd-';
 export const isOddPid = (pid) => String(pid || '').startsWith(PREFIX);
 

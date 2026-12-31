@@ -106,7 +106,7 @@ function renderStock(){
       const dlcSection = (function(){
         if (!storeIsReal()) return '';
         let lots = [];
-        try { lots = (window.KiwiInventoryConsumption?.expiring && window.KiwiInventoryConsumption.expiring({ horizonDays: 7 })) || []; } catch (_) { lots = []; }
+        try { lots = (window.KiwiInventoryConsumption?.expiring && window.KiwiInventoryConsumption.expiring({ horizonDays: 7, items: stockItems })) || []; } catch (_) { lots = []; }
         if (!lots.length) return '';
         const expired = lots.filter(l => l.status === 'expired').length;
         return `<div class="ss-section">

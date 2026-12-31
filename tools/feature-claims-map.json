@@ -286,6 +286,14 @@
         {
           "file": "tools/inventory-expiry-test.mjs",
           "assertion": "le premier lot de saumon est identifié comme périmé"
+        },
+        {
+          "file": "tools/stock-expiry-browser-test.mjs",
+          "assertion": "la page Stock nomme le lot périmé"
+        },
+        {
+          "file": "tools/market-expiry-browser-test.mjs",
+          "assertion": "la pastille « Dates limites » est là"
         }
       ]
     },

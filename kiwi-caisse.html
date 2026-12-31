@@ -141,7 +141,7 @@
   <script src="assets/color-palette.js?v=10" defer></script>
   <!-- Le catalogue boutique tient en deux fichiers : le journal du stock et
        les échanges avec le serveur, AVANT le fichier principal qui les appelle. -->
-  <script src="assets/boutique-catalog-till.js?v=57" defer></script> <script src="assets/boutique-catalog.js?v=99" defer></script>
+  <script src="assets/boutique-catalog-till.js?v=58" defer></script> <script src="assets/boutique-catalog.js?v=99" defer></script>
   <script src="assets/sold-insights.js?v=52" defer></script>
   <!-- Les promotions. Après le catalogue, dont elles lisent les articles pour
        savoir qui elles visent ; avant la caisse boutique, qui les interroge
@@ -245,7 +245,7 @@
        each (assets/pos-<id>.{js,css}, assets/pressing-caisse.{js,css} pour le
        pressing). Tap the pin-foot note for the code legend.
        Any unlisted code still opens the restaurant caisse below. -->
-  <script src="assets/pos-dispatch.js?v=941" defer></script>
+  <script src="assets/pos-dispatch.js?v=942" defer></script>
   <link rel="stylesheet" href="assets/caisse-dna.css?v=11" />
   <link rel="stylesheet" href="assets/print-paper.css?v=3" />
   <script src="assets/caisse-dna.js?v=3" defer></script>
@@ -311,8 +311,8 @@
   <script src="assets/menu-promos.js?v=32" defer></script>
   <script src="assets/vertical-state.js?v=16" defer></script>
   <script src="assets/image-proof.js?v=3" defer></script>
-  <script src="assets/inventory-ledger.js?v=31" defer></script>
-  <script src="assets/maison-stock-movements.js?v=47" defer></script>
+  <script src="assets/inventory-ledger.js?v=32" defer></script>
+  <script src="assets/maison-stock-movements.js?v=48" defer></script>
   <!-- Catalogue, seuils, coûts et quantités : exactement le même stock que le
        tableau de bord. Les quantités passent par le registre append-only ; ce
        pont ne maintient jamais un second snapshot propre à la caisse. -->
@@ -335,8 +335,8 @@
   <!-- Coûts privés + recettes : nécessaires pour transformer une vente de
        produit en sorties d'ingrédients sans exposer les prix d'achat. -->
   <script src="assets/cost.js?v=29" defer></script>
-  <script src="assets/inventory-consumption.js?v=32" defer></script>
-  <script src="assets/procurement.js?v=11" defer></script>
+  <script src="assets/inventory-consumption.js?v=33" defer></script>
+  <script src="assets/procurement.js?v=12" defer></script>
   <!-- Tenant-scoped operational outbox: receipt delivery and device health are
        server-confirmed or explicitly blocked, never presentation-only. -->
   <script src="assets/operations.js?v=21" defer></script>
@@ -1955,8 +1955,8 @@
   <link rel="preload" as="script" href="assets/caisse/returns.js?v=10" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse/handover.js?v=15" data-caisse-script>
   <link href="assets/caisse-loyalty-reward.js?v=13" data-caisse-lazy="loyalty-reward"><link href="assets/card-scan.js?v=4" data-caisse-lazy="card-scan"><link href="assets/vendor/zxing-browser.min.js?v=1" data-caisse-lazy="qr-decoder">
-  <link href="assets/caisse/inventory.js?v=16" data-caisse-lazy="inventory">
-  <link href="assets/caisse/stock-pictures.js?v=8" data-caisse-lazy="stock-pictures"><link href="assets/stock-pics.js?v=15" data-caisse-lazy="stock-pics">
+  <link href="assets/caisse/inventory.js?v=17" data-caisse-lazy="inventory">
+  <link href="assets/caisse/stock-pictures.js?v=9" data-caisse-lazy="stock-pictures"><link href="assets/stock-pics.js?v=15" data-caisse-lazy="stock-pics">
   <link rel="preload" as="script" href="assets/caisse/offline.js?v=27" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse/receipts.js?v=14" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse/closing.js?v=9" data-caisse-script><link rel="preload" as="script" href="assets/caisse/delivery.js?v=37" data-caisse-script><link rel="preload" as="script" href="assets/caisse/counter-flow.js?v=15" data-caisse-script><link rel="preload" as="script" href="assets/kds-pair.js?v=5" data-caisse-script><link rel="preload" as="script" href="assets/caisse/courses.js?v=8" data-caisse-script><link rel="preload" as="script" href="assets/caisse/packs.js?v=1" data-caisse-script><link rel="preload" as="script" href="assets/caisse/combos.js?v=2" data-caisse-script><link rel="preload" as="script" href="assets/kitchen-table-void.js?v=9" data-caisse-script><link rel="preload" as="script" href="assets/caisse/paid-stay.js?v=9" data-caisse-script><link rel="preload" as="script" href="assets/caisse/till-lock.js?v=6" data-caisse-script><link rel="preload" as="script" href="assets/caisse/blind-count.js?v=2" data-caisse-script><link rel="preload" as="script" href="assets/caisse-takeaway-more.js?v=9" data-caisse-script><link rel="preload" as="script" href="assets/clients-book/whatsapp-tab.js?v=10" data-caisse-script><link rel="preload" as="script" href="assets/loyalty-gift-steps.js?v=1" data-caisse-script><link rel="preload" as="script" href="assets/caisse-cash-recovery.js?v=1" data-caisse-script><link rel="preload" as="script" href="assets/caisse-cash-refund.js?v=4" data-caisse-script><link rel="preload" as="script" href="assets/caisse-reservations.js?v=5" data-caisse-script><link rel="preload" as="script" href="assets/caisse-waitlist-sync.js?v=2" data-caisse-script><link rel="preload" as="script" href="assets/caisse/two-tills.js?v=8" data-caisse-script>

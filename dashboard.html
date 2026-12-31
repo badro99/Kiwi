@@ -1143,7 +1143,7 @@
      le rayon (gros catalogues) en UN fichier, assets/boutique-catalog-till.js
      (cat boutique-catalog-parts.js boutique-catalog-shelf.js, comme la caisse :
      aucune balise de plus), AVANT le fichier principal qui les appelle. -->
-<script type="kiwi/later" data-src="assets/boutique-catalog-till.js?v=57"></script>
+<script type="kiwi/later" data-src="assets/boutique-catalog-till.js?v=58"></script>
 <script type="kiwi/later" data-src="assets/boutique-catalog.js?v=99"></script>
 <!-- Les rayons tout prêts proposés à un magasin qui démarre (Maison / arts de
      la table). APRÈS boutique-catalog.js, dont il écrit les catégories et les
@@ -1166,8 +1166,8 @@
 <!-- Registre de stock append-only : mouvements locaux immédiats, synchronisés
      et dédupliqués en D1. Avant stock.js, qui remplace ses anciens snapshots
      par des réceptions et ajustements traçables chez un vrai commerçant. -->
-<script src="assets/inventory-ledger.js?v=31" defer fetchpriority="low"></script>
-<script type="kiwi/later" data-src="assets/maison-stock-movements.js?v=47"></script>
+<script src="assets/inventory-ledger.js?v=32" defer fetchpriority="low"></script>
+<script type="kiwi/later" data-src="assets/maison-stock-movements.js?v=48"></script>
 <!-- Heures d'ouverture · LA source unique des horaires d'un établissement, et
      l'écran qui les saisit. Tout ce qui a besoin de savoir si le commerce est
      ouvert (caisse, réservations, Order Pro, page client, rapport journalier,
@@ -1198,8 +1198,8 @@
      ils lisent le registre ; AVANT finance.js, qui affiche le résultat. -->
 <script type="kiwi/later" data-src="assets/charges-engine.js?v=12"></script>
 <script type="kiwi/later" data-src="assets/charges.js?v=23"></script>
-<script type="kiwi/later" data-src="assets/inventory-consumption.js?v=32"></script>
-<script type="kiwi/later" data-src="assets/procurement.js?v=11"></script>
+<script type="kiwi/later" data-src="assets/inventory-consumption.js?v=33"></script>
+<script type="kiwi/later" data-src="assets/procurement.js?v=12"></script>
 <!-- Fidélité · client book read live into the Clients & Marketing surface (clients-directory.js). -->
 <script src="assets/clients-store.js?v=80" defer fetchpriority="low"></script>
 <!-- Tarifs · window.KiwiPriceLists (contrat du tableau en masse) et KiwiPriceListsApi (écran Tarifs, factures). -->
@@ -1208,7 +1208,7 @@
 
 <script type="kiwi/later" data-src="assets/clients-directory.js?v=74"></script>
 <script type="kiwi/later" data-src="assets/customer-retention.js?v=28"></script>
-<script src="assets/pages/dashboard-startup.js?v=1010" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=1012" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1235,7 +1235,7 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=1010"></script>
+<script src="assets/pages/dashboard-startup.js?v=1012"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=30">
 <link rel="stylesheet" href="assets/briefing-items.css?v=1">
 <link rel="stylesheet" href="assets/help-centre.css?v=9">

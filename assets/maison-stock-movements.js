@@ -218,6 +218,7 @@
     if (entry.color) meta.color = String(entry.color).slice(0, 40);
     if (entry.supplier) meta.supplier = String(entry.supplier).slice(0, 80);
     if (entry.wasteReason) meta.wasteReason = String(entry.wasteReason).slice(0, 24);
+    if (+entry.expiresAt > 0) meta.expiresAt = Math.round(+entry.expiresAt);   // la date limite du lot reçu
     return meta;
   }
 
@@ -257,7 +258,7 @@
         type: t.id, before: change.before, after: change.after,
         source: change.source || (onDashboard() ? 'dashboard' : 'caisse'),
         product: p ? p.name : '', categoryId: p ? p.categoryId : '', category: c ? c.name : '',
-        variant: variantLabel(v), size: v.size, color: v.colorLabel, supplier: change.supplier,
+        variant: variantLabel(v), size: v.size, color: v.colorLabel, supplier: change.supplier, expiresAt: change.until,
       }),
     };
     if (gathered) { gathered.push(row); return row; }

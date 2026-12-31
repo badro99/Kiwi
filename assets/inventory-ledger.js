@@ -277,8 +277,11 @@
     if (!Array.isArray(d.opened)) d.opened = [];
     var tail = new Set(d.rows.slice(-keep).map(function (r) { return r.id; }));
     var out = [];
+    var live = Date.now() - 30 * 86400000;
     d.rows.forEach(function (r) {
-      if (tail.has(r.id) || !(+r.cursor > 0)) { out.push(r); return; }
+      /* Un lot daté d'un commerce se garde tant que sa date compte : trois jours de ventes d'une épicerie
+       * suffisaient à fondre la livraison de yaourts, et sa date avec. */
+      if (tail.has(r.id) || !(+r.cursor > 0) || (r.meta && r.meta.module && +r.meta.expiresAt > live)) { out.push(r); return; }
       /* Un solde initial fondu doit rester connu par son id : sans cela,
        * ensureOpening le réécrivait au prochain rendu (stock compté deux fois,
        * puis 409 au serveur qui l'avait déjà sous un autre horodatage). */

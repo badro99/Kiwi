@@ -360,6 +360,18 @@
     return lots.filter(function (l) { return l.remainingQty > 0; });
   }
 
+  /* Un commerce tient son compte au catalogue, et ce registre ne porte pas toutes ses ventes : ce qui reste en rayon,
+     ce sont les derniers reçus, jamais plus que le stock. */
+  function lastReceived(it, rows) {
+    var left = Math.max(0, +it.currentStock || 0);
+    return rows.filter(function (m) { return m.reason === 'receipt' && +m.qty > 0; })
+      .sort(function (a, b) { return (+b.occurredTs || 0) - (+a.occurredTs || 0); })
+      .map(function (m) {
+        var q = Math.min(left, +m.qty), meta = m.meta || {}; left -= q;
+        return { id: m.id, remainingQty: q, unitCost: m.unitCost > 0 ? +m.unitCost : null, ts: +m.occurredTs || 0, expiresAt: +meta.expiresAt || null, supplierName: meta.supplier || meta.supplierName || '' };
+      });
+  }
+
   function expiring(opts) {
     opts = opts || {};
     var horizonDays = opts.horizonDays != null ? Number(opts.horizonDays) : 7;
@@ -367,12 +379,21 @@
     var horizonMs = now + (horizonDays * 86400000);
     var I = window.KiwiInventory;
     if (!I) return [];
-    var items = opts.items || (I.listItems ? I.listItems() : []);
-    var results = [];
-    
+    /* Les articles viennent de l'écran qui demande. La liste était demandée au registre, qui n'en tient pas : elle
+       revenait vide, et aucune date limite saisie n'a jamais alerté personne (28 déc. 2026). Le registre est lu une
+       seule fois, et seuls les articles dont une entrée porte une date ou une durée sont recomptés. */
+    var results = [], byItem = {}, dated = {};
+    (I.history ? I.history(null, opts.locationId ? { locationId: opts.locationId } : undefined) || [] : []).forEach(function (m) {
+      if (!m || !m.itemId) return;
+      (byItem[m.itemId] = byItem[m.itemId] || []).push(m);
+      if (m.meta && (m.meta.expiresAt != null || Number(m.meta.shelfLifeDays) > 0)) dated[m.itemId] = true;
+    });
+    /* `opts.item(id)` : un grand rayon ne donne que les articles datés, pas ses vingt mille fiches. */
+    var items = opts.item ? Object.keys(dated).map(opts.item).filter(Boolean) : opts.items || (doc().ingredients || []);
+
     items.forEach(function (it) {
-      if (!it || !it.id) return;
-      var lots = deriveLots(it.id, opts.locationId ? { locationId: opts.locationId } : undefined) || [];
+      if (!it || !it.id || !(dated[it.id] || Number(it.shelfLifeDays) > 0)) return;
+      var lots = (it.retail ? lastReceived(it, byItem[it.id] || []) : deriveLots(it.id, { rows: byItem[it.id] || [] })) || [], price = it.cost != null ? it.cost : it.costPerUnit;
       lots.forEach(function (lot) {
         if (!(lot.remainingQty > 0)) return;
         var exp = lot.expiresAt;
@@ -390,8 +411,8 @@
             lotId: lot.id,
             batchNum: lot.batchNum || '',
             remainingQty: lot.remainingQty,
-            unitCost: lot.unitCost != null ? lot.unitCost : (it.cost || null),
-            totalCostMAD: lot.unitCost != null ? Math.round(lot.remainingQty * lot.unitCost * 100) / 100 : (it.cost ? Math.round(lot.remainingQty * it.cost * 100) / 100 : null),
+            unitCost: lot.unitCost != null ? lot.unitCost : (price || null),
+            totalCostMAD: lot.unitCost != null ? Math.round(lot.remainingQty * lot.unitCost * 100) / 100 : (price ? Math.round(lot.remainingQty * price * 100) / 100 : null),
             expiresAt: exp,
             daysLeft: daysLeft,
             status: status,

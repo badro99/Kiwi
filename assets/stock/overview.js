@@ -17,7 +17,7 @@ window.KiwiStockInternal.install('overview', (S) => {
         [t('kpiAlertL'), String(totalAlertCount), esc(totalAlertCount ? t('kpiAlertSub', out.length, low.length + tierLow.length) : t('kpiAlertOk')), { warn: totalAlertCount > 0 }],
         [t('buyL'), kit().amount(fmtMad(spend)), esc(t('buySub', (d.receipts || []).length))],
         [t('ordStatActive'), String(activeOrders), esc(t('supSub', getSup().length))],
-      ]) + `<div data-zone="content">${alertsCard(items, alerts)}</div>`;
+      ]) + `<div data-zone="content">${alertsCard(items, alerts, expiringCard())}</div>`;
     }
     const totalVal = totalValue(items);
     const costMonth = foodCostMonth(items);
@@ -41,8 +41,7 @@ window.KiwiStockInternal.install('overview', (S) => {
       ${setupNotices()}
       ${renderKpiCards({ totalVal, items, out, low, tierLow, costWeek, ratio })}
       <div data-zone="content">
-        ${expiringCard()}
-        ${alertsCard(items, alerts)}
+        ${alertsCard(items, alerts, expiringCard())}
         ${setupList()}
         ${kit().card(t('calT'), `<span>${esc(nextDelivery.cost == null ? `${nextDelivery.when}. ${nextDelivery.supplier}` : `${t('kpiDelivL')} : ${nextDelivery.when} · ${nextDelivery.supplier} · ${fmtMad(nextDelivery.cost)}`)}</span>`, renderDeliveryStrip())}
         ${stShowReal() ? '' : kit().card(t('aiT'), '', renderAiCard(t('aiVarianceT'), t('aiVarianceB'), t('aiVarianceA')) + renderAiCard(t('aiPriceT'), t('aiPriceB'), t('aiPriceA')))}
@@ -50,13 +49,15 @@ window.KiwiStockInternal.install('overview', (S) => {
   }
 
   /* À traiter maintenant : une carte, une ligne par article. */
-  function alertsCard(items, alerts) {
-    return kit().card(t('alertsT'), '', alerts.length ? alerts.map(renderAlertCard).join('')
+  /* Un lot périmé au-dessus de « Aucune alerte » se contredirait : la carte se tait alors. */
+  function alertsCard(items, alerts, dated = '') {
+    if (dated && !alerts.length) return dated;
+    return dated + kit().card(t('alertsT'), '', alerts.length ? alerts.map(renderAlertCard).join('')
       : `<p class="st-calm">${kit().ic('check')}<span>${esc(t(items.length ? 'alertsEmpty' : 'alertsNone'))}</span></p>`);
   }
 
   function expiringCard() {
-    const lots = (window.KiwiInventoryConsumption?.expiring && window.KiwiInventoryConsumption.expiring({ horizonDays: 7 })) || [];
+    const lots = (window.KiwiInventoryConsumption?.expiring && window.KiwiInventoryConsumption.expiring({ horizonDays: 7, items: getInv() })) || [];
     if (!lots.length) return '';
     return kit().card(t('expT'), '', lots.map(l => {
       const day = fmtDateShort(l.expiresAt);
