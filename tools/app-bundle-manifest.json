@@ -35,6 +35,8 @@
     "assets/booking-hotel": "page de réservation publique",
     "assets/booking-recover": "page de réservation publique",
     "assets/order-ui-langs": "menu client OrderPro, page publique",
+    "assets/orderpro-page": "menu client OrderPro, page publique",
+    "assets/orderpro-guest.": "menu client OrderPro, page publique",
     "assets/material-icons.ordering": "menu client OrderPro, page publique",
     "assets/live-link/parts/": "déjà joint dans assets/live-link.js",
     "assets/caisse-accounting/": "déjà joint dans assets/caisse-accounting.js",

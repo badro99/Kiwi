@@ -181,7 +181,7 @@
   P.door(PILL + ',[data-action="search"]', (b, e) => { open(b, e); });
   /* from anywhere, by the keyboard; never while the code screen is up */
   addEventListener('keydown', (e) => {
-    if (!root.hasAttribute('data-sky') || !H() || !H().up) return; const k = (e.key || '').toLowerCase(), f = e.target && e.target.matches && e.target.matches('input,textarea,select,[contenteditable=""],[contenteditable=true]'), key = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (k === 'k' || k === 'j') || k === '/' && !f && !e.metaKey && !e.ctrlKey; if (!key) return; const lock = $('[data-kiwi-lock]'); if (visible(lock)) return; e.preventDefault(); e.stopImmediatePropagation(); open($(PILL));
+    if (!root.hasAttribute('data-sky') || !H() || !H().up) return; const k = (e.key || '').toLowerCase(), f = e.target && e.target.matches && e.target.matches('input,textarea,select,[contenteditable=""],[contenteditable=true]'), key = (e.metaKey || e.ctrlKey) && /* with Shift or Alt too: today's search answers to those as well */ (k === 'k' || k === 'j') || k === '/' && !f && !e.metaKey && !e.ctrlKey; if (!key) return; const lock = $('[data-kiwi-lock]'); if (visible(lock)) return; e.preventDefault(); e.stopImmediatePropagation(); open($(PILL));
   }, true);
   /* another shop, another language: what was just viewed is no longer the same thing */
   const forget = () => { seen.length = 0; }; addEventListener('kiwi:langchange', forget); if (V() && V().subscribe) V().subscribe(forget);
