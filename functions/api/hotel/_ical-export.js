@@ -32,8 +32,13 @@ export async function linkVersion(env, merchant, platform) {
 }
 export const linkAlive = async (env, scope) => { const p = parseFor(scope.feedId); return !!p && p.version === await linkVersion(env, scope.merchant, p.platform) && (await liveRooms(env, scope.merchant)).includes(scope.roomId); };
 export const platformFeed = async (env, merchant, platform) => `for:${platform}:${await linkVersion(env, merchant, platform)}`;
+/* Le lien d'un calendrier connecté : le numéro de la connexion, suivi de sa version dès qu'il a été remplacé. */
+export const connectedFeed = (id, cfg) => (Number(cfg?.linkV) > 1 ? `${id}:${Number(cfg.linkV)}` : String(id));
+export const connectedId = (feedId) => String(feedId).replace(/:\d+$/, '');
+/* « Remplacer les liens » : tous ceux donnés à cette plateforme, qu'un calendrier y soit connecté ou non. */
 export async function replaceLinks(env, merchant, platform) {
   if (!PLATFORMS.includes(platform)) return;
+  await env.DB.prepare("UPDATE channel_links SET config=json_set(config, '$.linkV', COALESCE(json_extract(config, '$.linkV'), 1) + 1) WHERE merchant=? AND channel=?").bind(merchant, platform).run();
   await env.DB.prepare(`INSERT INTO store_docs (merchant, feature, data, rev, updated_ts) VALUES (?1, ?2, json_object(?3, 2), 1, ?4)
     ON CONFLICT (merchant, feature) DO UPDATE SET data=json_set(store_docs.data, '$.' || ?3, COALESCE(json_extract(store_docs.data, '$.' || ?3), 1) + 1), rev=store_docs.rev+1, updated_ts=?4`).bind(merchant, LINKS_FEATURE, platform, Date.now()).run();
 }

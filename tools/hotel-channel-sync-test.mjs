@@ -46,6 +46,11 @@ sql.prepare("UPDATE store_docs SET data=? WHERE feature='rooms'").run(JSON.strin
 await syncHotelChannels(env,{merchant:'riad-sync'});doc=JSON.parse(sql.prepare("SELECT data FROM store_docs WHERE feature='reservations'").get().data);
 ok(doc.bookings.length===1&&doc.bookings[0].hotel.rate===750&&sql.prepare("SELECT rev FROM store_docs WHERE feature='reservations'").get().rev===stableRev,'unchanged polling preserves the booked rate and does not rewrite the reservation document');
 ok(sql.prepare("SELECT COUNT(*) AS n FROM hotel_stay_events WHERE merchant='riad-sync'").get().n===1,'unchanged OTA polling does not duplicate the shadow event');
+{ // « Remplacer les liens » pressed while a sync is reading the feed: the sync's own write must not bring the old link back.
+  const {replaceLinks}=await import('../functions/api/hotel/_ical-export.js'),version=()=>JSON.parse(sql.prepare('SELECT config FROM channel_links').get().config).linkV;
+  await syncHotelChannels({...env,HOTEL_FEED_FETCH:async()=>{await replaceLinks(env,'riad-sync','airbnb');return new Response(calendar,{headers:{'Content-Type':'text/calendar'}})}},{merchant:'riad-sync'});
+  ok(version()===2,'a link replaced during a sync stays replaced');
+}
 doc.bookings[0].status='checked_in';doc.bookings[0].customer={name:'Fatima Zahra',phone:'0600000000',email:''};
 sql.prepare("UPDATE store_docs SET data=?,rev=rev+1 WHERE feature='reservations'").run(JSON.stringify(doc));
 await syncHotelChannels(env,{merchant:'riad-sync'});doc=JSON.parse(sql.prepare("SELECT data FROM store_docs WHERE feature='reservations'").get().data);

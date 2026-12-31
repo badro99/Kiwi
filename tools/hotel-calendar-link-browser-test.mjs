@@ -40,11 +40,15 @@ try {
       await d.page.evaluate(() => { navigator.clipboard.writeText = async (x) => { window.__copied = x; }; }); await d.tap('.hx-hotel-modal [data-hx-channel-copy]'); await sleep(200);
       assert.equal(await d.page.evaluate(() => window.__copied), seen.links[0]);
       const airbnb = await d.page.evaluate(async (m) => (await (await fetch('/api/hotel/channels', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'links', merchant: m, channel: 'airbnb' }) })).json()).links[0].url, shop.merchant);
+      /* Un calendrier déjà connecté a donné son propre lien : il s'arrête avec les autres. */
+      shop.db.prepare("INSERT OR REPLACE INTO channel_links (id,merchant,channel,label,hash,config,status,created_ts,last_err) VALUES ('chl-played',?,'booking','Joué','h',?,'paused',?,'')").run(shop.merchant, JSON.stringify({ v: 1, roomId: 'room:t:101' }), Date.now());
+      const linked = () => d.page.evaluate(async (m) => (await (await fetch('/api/hotel/channels?merchant=' + m)).json()).channels.find((c) => c.id === 'chl-played').exportUrl, shop.merchant), before = await linked();
+      assert.equal((await fetch(before)).status, 200);
       await d.tap('[data-hx-link-replace]'); await sleep(200); assert.equal((await fetch(url)).status, 200, 'un seul appui prévient et n’arrête rien'); assert.match(await d.text('[data-hx-link-note]'), /s’arrêtent aussitôt/);
       if (PIC) await d.page.screenshot({ path: `${PIC}/cal-sure-${size}.png` });
       await d.tap('[data-hx-link-replace]'); assert.ok(await d.until(() => !document.querySelector('[data-hx-link-replace]'), null, 12000));
       const fresh = await d.page.evaluate(() => document.querySelector('.hx-hotel-modal input').value);
-      assert.equal((await fetch(url)).status, 404, 'le lien remplacé ne lit plus rien'); assert.equal((await fetch(fresh)).status, 200, 'le nouveau marche'); assert.equal((await fetch(airbnb)).status, 200, 'ceux d’Airbnb ne bougent pas');
+      assert.equal((await fetch(url)).status, 404, 'le lien remplacé ne lit plus rien'); assert.equal((await fetch(fresh)).status, 200, 'le nouveau marche'); assert.equal((await fetch(before)).status, 404, 'celui du calendrier connecté aussi'); assert.equal((await fetch(await linked())).status, 200); assert.equal((await fetch(airbnb)).status, 200, 'ceux d’Airbnb ne bougent pas');
       assert.deepEqual(d.errors.filter((e) => !/WebSocket/.test(e)), []);
     }
   });

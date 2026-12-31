@@ -2,7 +2,7 @@
 import { json, readSession, readCookie, SESS_COOKIE } from '../../auth/_lib.js';
 import { tenantFor } from '../_private.js';
 import { encryptFeed, normalizeFeedUrl, syncHotelChannels } from './_channels.js';
-import { exportToken, liveRooms, platformFeed, replaceLinks, PLATFORMS } from './_ical-export.js';
+import { exportToken, connectedFeed, liveRooms, platformFeed, replaceLinks, PLATFORMS } from './_ical-export.js';
 
 const PROVIDERS = new Set(PLATFORMS);
 const str = (v, n=200) => String(v == null ? '' : v).trim().slice(0,n);
@@ -21,7 +21,7 @@ async function rows(env, merchant, origin) {
     return {
       id:x.id, channel:x.channel, label:x.label || '', status:x.status, roomId:str(cfg.roomId,64),
       createdAt:+x.created_ts||0, lastSyncAt, lastError, hasFeed:!!cfg.feedEnc, health,
-      exportUrl: cfg.roomId ? origin + '/api/hotel/ical?token=' + await exportToken(env.AUTH_SECRET, merchant, String(cfg.roomId), String(x.id)) : '',
+      exportUrl: cfg.roomId ? origin + '/api/hotel/ical?token=' + await exportToken(env.AUTH_SECRET, merchant, String(cfg.roomId), connectedFeed(x.id, cfg)) : '',
       syncMode:'ical-import', capabilities:{ importsReservations:true, pushesAvailability:false, pushesRates:false },
     };
   }));
