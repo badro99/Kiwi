@@ -368,12 +368,12 @@
     "sha": "52bf31cbf151393b"
   },
   "assets/caisse-lang-words.js": {
-    "v": "106",
-    "sha": "7c159cd112e82f77"
+    "v": "107",
+    "sha": "9442da8720449b70"
   },
   "assets/caisse-lang.js": {
-    "v": "452",
-    "sha": "45f28090fdafe896"
+    "v": "453",
+    "sha": "39bc6bbd23f1fc12"
   },
   "assets/caisse-link.js": {
     "v": "32",
@@ -3160,16 +3160,16 @@
     "sha": "7a261ea17ba2f9c2"
   },
   "assets/printer-bridge.js": {
-    "v": "137",
-    "sha": "5168d5e89ee3977c"
+    "v": "138",
+    "sha": "89f1232ad57c7536"
   },
   "assets/printer-health.js": {
     "v": "5",
     "sha": "a70226c28443f990"
   },
   "assets/printer/pairing-lang.js": {
-    "v": "40",
-    "sha": "e37d79c46f60e048"
+    "v": "41",
+    "sha": "53986c997a43007f"
   },
   "assets/printer/pairing-ui.js": {
     "v": "22",
