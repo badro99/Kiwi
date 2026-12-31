@@ -27,8 +27,8 @@ assert.equal(calendar.match(/UID:([^\r]+)/)[1], buildCalendar([changed], 'room-a
   const from = (channel, feedId) => { const s = stay(channel + feedId, 'confirmed', feedId); s.hotel.channel = channel; return s; };
   const bookings = [from('booking', 'feed-1'), from('booking', 'feed-2'), from('airbnb', 'feed-3'), from('booking', ''), stay('direct', 'confirmed', '')];
   const count = (id) => (buildCalendar(bookings, 'room-a', id, '2026-11-29', '2028-05-30').match(/BEGIN:VEVENT/g) || []).length;
-  assert.equal(count('for:booking'), 3, 'Airbnb, the direct stay and a Booking stay typed by hand close the room on Booking; its two imported ones do not come back');
-  assert.equal(count('for:airbnb'), 4); assert.equal(count('for:expedia'), 5); assert.equal(count('feed-1'), 4, 'a link given before this day still answers the same');
-  assert.deepEqual(['for:booking', 'for:agoda', 'for:evil', 'feed-a', '', null].map(platformOf), ['booking', 'agoda', '', '', '', '']);
+  assert.equal(count('for:booking:1'), 3, 'Airbnb, the direct stay and a Booking stay typed by hand close the room on Booking; its two imported ones do not come back');
+  assert.equal(count('for:airbnb:1'), 4); assert.equal(count('for:expedia:7'), 5); assert.equal(count('feed-1'), 4, 'a link given before this day still answers the same');
+  assert.deepEqual(['for:booking:1', 'for:agoda:12', 'for:evil:1', 'for:booking', 'for:booking:0', 'feed-a', '', null].map(platformOf), ['booking', 'agoda', '', '', '', '', '', '']);
 }
 console.log('hotel iCal export tests passed');

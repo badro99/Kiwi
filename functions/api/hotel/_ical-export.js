@@ -19,9 +19,24 @@ export async function verifyExportToken(secret, token, merchant) {
     return { merchant:value[0], roomId:value[1], feedId:value[2] };
   } catch (_) { return null; }
 }
-/* Un lien donné à une plateforme sans calendrier entrant : « for:booking » à la place d'un numéro de connexion. */
+/* Un lien donné à une plateforme sans calendrier entrant : « for:booking:1 » à la place d'un numéro de connexion.
+ * Le chiffre est la version tenue par le serveur : « Remplacer les liens » la monte, et ceux d'avant ne lisent plus rien.
+ * Le document n'est pas dans les FEATURES de store.js : aucun appareil ne le lit ni ne l'écrit. */
 export const PLATFORMS = ['booking', 'airbnb', 'expedia', 'agoda'];
-export const platformOf = (feedId) => { const p = /^for:([a-z]+)$/.exec(feedId || ''); return p && PLATFORMS.includes(p[1]) ? p[1] : ''; };
+const LINKS_FEATURE = 'hotel-calendar-links';
+const parseFor = (feedId) => { const p = /^for:([a-z]+):([1-9]\d{0,8})$/.exec(feedId || ''); return p && PLATFORMS.includes(p[1]) ? { platform: p[1], version: +p[2] } : null; };
+export const platformOf = (feedId) => parseFor(feedId)?.platform || '';
+export async function linkVersion(env, merchant, platform) {
+  const row = await env.DB.prepare('SELECT data FROM store_docs WHERE merchant=? AND feature=?').bind(merchant, LINKS_FEATURE).first();
+  return Number(row ? JSON.parse(row.data)[platform] : 1) || 1;
+}
+export const linkAlive = async (env, scope) => { const p = parseFor(scope.feedId); return !!p && p.version === await linkVersion(env, scope.merchant, p.platform) && (await liveRooms(env, scope.merchant)).includes(scope.roomId); };
+export const platformFeed = async (env, merchant, platform) => `for:${platform}:${await linkVersion(env, merchant, platform)}`;
+export async function replaceLinks(env, merchant, platform) {
+  if (!PLATFORMS.includes(platform)) return;
+  await env.DB.prepare(`INSERT INTO store_docs (merchant, feature, data, rev, updated_ts) VALUES (?1, ?2, json_object(?3, 2), 1, ?4)
+    ON CONFLICT (merchant, feature) DO UPDATE SET data=json_set(store_docs.data, '$.' || ?3, COALESCE(json_extract(store_docs.data, '$.' || ?3), 1) + 1), rev=store_docs.rev+1, updated_ts=?4`).bind(merchant, LINKS_FEATURE, platform, Date.now()).run();
+}
 export async function liveRooms(env, merchant) {
   const row = await env.DB.prepare("SELECT data FROM store_docs WHERE merchant=? AND feature='rooms'").bind(merchant).first();
   let doc; try { doc = JSON.parse(row?.data || '{}'); } catch (_) { doc = {}; }

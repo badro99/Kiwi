@@ -38,7 +38,7 @@ export default {
         body: 'Retour, échange, avoir ou carte cadeau : chaque cas a son bouton, et le ticket garde la trace de tout.',
         alt: 'L’écran Échanges et avoirs : les tickets du jour, prêts à être repris.',
         points: [
-          ['caisse.returns', '<b>Retours, échanges et bons d’achat (avoirs),</b> remboursement partiel compris.'],
+          ['caisse.returns', '<b>Retours, échanges et bons d’achat (avoirs),</b> même pour une partie du ticket.'],
           ['boutique.exchangecut', '<b>Un geste sur l’échange</b> reste écrit sur le ticket, avec qui l’a accordé.'],
           ['boutique.giftcard', '<b>Carte cadeau</b> vendue à la caisse, avec l’accord d’un responsable.'],
         ],
@@ -110,7 +110,7 @@ export default {
         body: 'Return, exchange, store credit or gift card: each case has its button, and the ticket keeps track of everything.',
         alt: 'The Returns and credit screen: today’s tickets, ready to be taken back.',
         points: [
-          ['caisse.returns', '<b>Returns, exchanges and store credit,</b> partial refunds included.'],
+          ['caisse.returns', '<b>Returns, exchanges and store credit,</b> even for part of the ticket.'],
           ['boutique.exchangecut', '<b>A discount on an exchange</b> stays on the ticket, with who gave it.'],
           ['boutique.giftcard', '<b>Gift cards</b> sold at the till, with a manager’s approval.'],
         ],
@@ -182,7 +182,7 @@ export default {
         body: 'إرجاع، تبديل، رصيد أو بطاقة هدية: لكل حالة زرّها، والتذكرة تحفظ أثر كل شيء.',
         alt: 'شاشة التبديل وبونات الشراء: تذاكر اليوم جاهزة للاسترجاع.',
         points: [
-          ['caisse.returns', '<b>الإرجاع والتبديل وبونات الشراء (avoir)،</b> بما فيها الاسترداد الجزئي.'],
+          ['caisse.returns', '<b>الإرجاع والتبديل وبونات الشراء (avoir)،</b> حتى لجزء من التذكرة.'],
           ['boutique.exchangecut', '<b>تخفيض عند التبديل</b> يبقى مكتوبا في التذكرة، مع اسم من منحه.'],
           ['boutique.giftcard', '<b>بطاقة هدية</b> تُباع في الكاشير بموافقة المسؤول.'],
         ],

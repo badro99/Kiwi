@@ -137,21 +137,35 @@ window.__kiwiHotelInternal.define('channels', (scope) => {
      avant de montrer le sien. Un lien par chambre et par plateforme : ses propres séjours n'y sont pas, sinon ils
      lui reviendraient comme des dates bloquées que plus personne ne libère. */
   const text = (fr, en, ar) => ({ en, ar })[hxLang()] || fr;
+  const quiet = 'min-height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--n-100);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer';
+  async function readLinks(channel, replace) {
+    const { deadlineFetch } = await import('./request-deadline.mjs');
+    const res = await deadlineFetch('/api/hotel/channels', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: replace ? 'replace-links' : 'links', merchant: cuMerchantSlug(), channel }) }, 12000), body = await res.json();
+    if (!res.ok || !Array.isArray(body.links)) throw new Error('unavailable');
+    const order = new Map(Object.values(cuState().rooms || {}).map((r) => [r.id, r.n]));
+    return body.links.filter((l) => order.has(l.roomId)).sort((a, b) => order.get(a.roomId) - order.get(b.roomId));
+  }
+  const linkRows = (links) => links.map((l) => `<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:10px 0"><b style="white-space:nowrap;font-weight:600" data-hx-link-room>${esc(cuChannelRoomLabel(l.roomId))}</b><input readonly dir="ltr" value="${esc(l.url)}" aria-label="${esc(cuChannelRoomLabel(l.roomId))}" style="min-width:0;width:100%;border:0;background:none;font:inherit;font-size:13px;color:var(--n-500);text-overflow:ellipsis"><button type="button" data-hx-channel-copy style="${quiet}">${text('Copier', 'Copy', 'نسخ')}</button></div>`).join('');
+  const failed = () => toast(text('Lien indisponible', 'Link unavailable', 'الرابط غير متاح'), { type: 'error', desc: text('Réessayez dans un instant.', 'Try again in a moment.', 'حاول مرة أخرى بعد لحظات.') });
   async function kiwiLinks(button) {
-    const channel = button.dataset.hxKiwiLinks, name = site(channel), merchant = cuMerchantSlug();
+    const channel = button.dataset.hxKiwiLinks, name = site(channel);
     button.disabled = true;
     try {
-      const { deadlineFetch } = await import('./request-deadline.mjs');
-      const res = await deadlineFetch('/api/hotel/channels', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'links', merchant, channel }) }, 12000);
-      const body = await res.json();
-      if (!res.ok || !Array.isArray(body.links)) throw new Error('unavailable');
-      const order = new Map(Object.values(cuState().rooms || {}).map((r) => [r.id, r.n])), links = body.links.filter((l) => order.has(l.roomId)).sort((a, b) => order.get(a.roomId) - order.get(b.roomId));
+      const links = await readLinks(channel);
       if (!links.length) { toast(text('Ajoutez d’abord vos chambres', 'Add your rooms first', 'أضف غرفك أولاً'), { type: 'warn' }); return; }
       const m = scope.K().modal({ tag: tx('CALENDRIER OTA'), width: 600, title: text(`Le calendrier Kiwi pour ${name}`, `The Kiwi calendar for ${name}`, `تقويم Kiwi لـ ${name}`),
         desc: text(`${name} y lit les dates déjà prises et ferme la chambre. Un lien par chambre : collez-le dans ${name} › Calendrier › Synchroniser.`, `${name} reads the dates already taken and closes the room. One link per room: paste it into ${name} › Calendar › Sync.`, `يقرأ ${name} التواريخ المحجوزة ويغلق الغرفة. رابط لكل غرفة: الصقه في ${name} › التقويم › المزامنة.`),
-        body: `<div>${links.map((l) => `<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:10px 0"><b style="white-space:nowrap;font-weight:600" data-hx-link-room>${esc(cuChannelRoomLabel(l.roomId))}</b><input readonly dir="ltr" value="${esc(l.url)}" aria-label="${esc(cuChannelRoomLabel(l.roomId))}" style="min-width:0;width:100%;border:0;background:none;font:inherit;font-size:13px;color:var(--n-500);text-overflow:ellipsis"><button type="button" data-hx-channel-copy style="min-height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--n-100);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer">${text('Copier', 'Copy', 'نسخ')}</button></div>`).join('')}</div>` });
-      m.el.querySelector('.kiwi-modal')?.classList.add('hx-hotel-modal');
-    } catch (_) { toast(text('Lien indisponible', 'Link unavailable', 'الرابط غير متاح'), { type: 'error', desc: text('Réessayez dans un instant.', 'Try again in a moment.', 'حاول مرة أخرى بعد لحظات.') }); }
+        body: `<div data-hx-link-list>${linkRows(links)}</div><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-top:18px"><span style="flex:1 1 240px;font-size:13px;color:var(--n-500)" data-hx-link-note role="status">${text('Un lien a circulé ? Remplacez-les tous.', 'Has a link been passed around? Replace them all.', 'هل انتشر رابط؟ استبدلها كلها.')}</span><button type="button" data-hx-link-replace style="${quiet}">${text('Remplacer les liens', 'Replace the links', 'استبدال الروابط')}</button></div>` });
+      const box = m.el.querySelector('.kiwi-modal'), note = m.el.querySelector('[data-hx-link-note]'), swap = m.el.querySelector('[data-hx-link-replace]');
+      box?.classList.add('hx-hotel-modal');
+      /* Deux appuis : le premier dit ce qui s'arrête, le second le fait. */
+      swap.addEventListener('click', async () => {
+        if (!swap.dataset.sure) { swap.dataset.sure = '1'; note.textContent = text(`Les liens déjà donnés à ${name} s’arrêtent aussitôt. Il faudra y coller les nouveaux.`, `The links already given to ${name} stop at once. You will need to paste the new ones there.`, `تتوقف فوراً الروابط المعطاة لـ ${name}، ويجب لصق الجديدة هناك.`); swap.textContent = text('Oui, les remplacer', 'Yes, replace them', 'نعم، استبدلها'); return; }
+        swap.disabled = true;
+        try { m.el.querySelector('[data-hx-link-list]').innerHTML = linkRows(await readLinks(channel, true)); note.textContent = text(`Nouveaux liens prêts. Collez-les dans ${name}.`, `New links ready. Paste them into ${name}.`, `الروابط الجديدة جاهزة. الصقها في ${name}.`); swap.remove(); }
+        catch (_) { failed(); swap.disabled = false; }
+      });
+    } catch (_) { failed(); }
     finally { button.disabled = false; }
   }
   if (typeof document !== 'undefined') document.addEventListener('click', (event) => { const b = event.target.closest('[data-hx-kiwi-links]'); if (b) kiwiLinks(b); });

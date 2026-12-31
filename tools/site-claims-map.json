@@ -1,12 +1,16 @@
 {
   "_doc": "Promesses des pages tools/build-site.mjs : chaque data-claim pointe ici ou dans tools/feature-claims-map.json. Chaque contrat nomme un test lancé par tools/check.js et une assertion qui y figure une seule fois.",
   "claims": {
-    "home.approvals": {
-      "fr": "Annulation ou sortie d’espèces : la caisse demande, le propriétaire accepte depuis son téléphone, au montant relu sur la vente.",
+    "home.bell": {
+      "fr": "Ticket non imprimé, écart de clôture, vente annulée, remise hors des règles : la cloche du tableau de bord les annonce, sur téléphone comme sur ordinateur.",
       "contracts": [
         {
-          "file": "tools/owner-approvals-test.mjs",
-          "assertion": "C2 le montant est celui de la vente (2 000 MAD), pas celui annoncé par la caisse"
+          "file": "tools/notifications-feed-test.mjs",
+          "assertion": "two sales outside the owner’s rules today, each counted once"
+        },
+        {
+          "file": "tools/notifications-feed-test.mjs",
+          "assertion": "failed and expired, not done, not older, not the other shop"
         }
       ]
     },

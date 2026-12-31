@@ -210,7 +210,7 @@
     },
     "caisse.returns": {
       "page": "caisse",
-      "fr": "À partir de Kiwi Plus : retours, échanges et bons d’achat (avoirs), remboursement partiel compris.",
+      "fr": "À partir de Kiwi Plus : retours, échanges et bons d’achat (avoirs), même pour une partie du ticket.",
       "plan": "plus",
       "contracts": [
         {

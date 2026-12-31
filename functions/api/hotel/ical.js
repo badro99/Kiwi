@@ -1,4 +1,4 @@
-import { verifyExportToken, buildCalendar, liveRooms, platformOf } from './_ical-export.js';
+import { verifyExportToken, buildCalendar, linkAlive, platformOf } from './_ical-export.js';
 import { hydrateReservation, hotelReservationsTableExists } from './_stay-events.js';
 
 export async function onRequestGet({ request, env }) {
@@ -6,7 +6,7 @@ export async function onRequestGet({ request, env }) {
   if (!env.DB || !env.AUTH_SECRET) return missing();
   const scope = await verifyExportToken(env.AUTH_SECRET, new URL(request.url).searchParams.get('token'));
   if (!scope) return missing();
-  if (platformOf(scope.feedId)) { if (!(await liveRooms(env, scope.merchant)).includes(scope.roomId)) return missing(); }
+  if (platformOf(scope.feedId)) { if (!(await linkAlive(env, scope).catch(() => false))) return missing(); }
   else {
   const link = await env.DB.prepare("SELECT config FROM channel_links WHERE merchant=? AND id=? AND channel IN ('booking','airbnb','expedia','agoda')").bind(scope.merchant, scope.feedId).first();
   let config; try { config = JSON.parse(link?.config || '{}'); } catch (_) { return missing(); }

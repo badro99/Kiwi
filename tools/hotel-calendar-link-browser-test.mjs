@@ -39,6 +39,12 @@ try {
       assert.equal((await fetch(url.href.slice(0, -2) + 'xx')).status, 404, 'un lien modifié ne lit rien');
       await d.page.evaluate(() => { navigator.clipboard.writeText = async (x) => { window.__copied = x; }; }); await d.tap('.hx-hotel-modal [data-hx-channel-copy]'); await sleep(200);
       assert.equal(await d.page.evaluate(() => window.__copied), seen.links[0]);
+      const airbnb = await d.page.evaluate(async (m) => (await (await fetch('/api/hotel/channels', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'links', merchant: m, channel: 'airbnb' }) })).json()).links[0].url, shop.merchant);
+      await d.tap('[data-hx-link-replace]'); await sleep(200); assert.equal((await fetch(url)).status, 200, 'un seul appui prévient et n’arrête rien'); assert.match(await d.text('[data-hx-link-note]'), /s’arrêtent aussitôt/);
+      if (PIC) await d.page.screenshot({ path: `${PIC}/cal-sure-${size}.png` });
+      await d.tap('[data-hx-link-replace]'); assert.ok(await d.until(() => !document.querySelector('[data-hx-link-replace]'), null, 12000));
+      const fresh = await d.page.evaluate(() => document.querySelector('.hx-hotel-modal input').value);
+      assert.equal((await fetch(url)).status, 404, 'le lien remplacé ne lit plus rien'); assert.equal((await fetch(fresh)).status, 200, 'le nouveau marche'); assert.equal((await fetch(airbnb)).status, 200, 'ceux d’Airbnb ne bougent pas');
       assert.deepEqual(d.errors.filter((e) => !/WebSocket/.test(e)), []);
     }
   });

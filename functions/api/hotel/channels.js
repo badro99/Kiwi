@@ -2,7 +2,7 @@
 import { json, readSession, readCookie, SESS_COOKIE } from '../../auth/_lib.js';
 import { tenantFor } from '../_private.js';
 import { encryptFeed, normalizeFeedUrl, syncHotelChannels } from './_channels.js';
-import { exportToken, liveRooms, PLATFORMS } from './_ical-export.js';
+import { exportToken, liveRooms, platformFeed, replaceLinks, PLATFORMS } from './_ical-export.js';
 
 const PROVIDERS = new Set(PLATFORMS);
 const str = (v, n=200) => String(v == null ? '' : v).trim().slice(0,n);
@@ -47,10 +47,11 @@ export async function onRequestPost({ request, env }) {
     await env.DB.prepare("UPDATE channel_links SET status=? WHERE id=? AND merchant=? AND channel IN ('booking','airbnb','expedia','agoda')").bind(status,id,merchant).run();
     return json({ok:true,channels:await rows(env,merchant,new URL(request.url).origin)});
   }
-  if (action === 'links') {
+  if (action === 'links' || action === 'replace-links') {
     const platform = str(body?.channel, 20); if (!PROVIDERS.has(platform)) return json({ error:'invalid' }, 400);
-    const base = new URL(request.url).origin + '/api/hotel/ical?token=';
-    const links = await Promise.all((await liveRooms(env, merchant)).slice(0, 600).map(async (roomId) => ({ roomId, url: base + await exportToken(env.AUTH_SECRET, merchant, roomId, 'for:' + platform) })));
+    if (action === 'replace-links') await replaceLinks(env, merchant, platform);
+    const base = new URL(request.url).origin + '/api/hotel/ical?token=', feed = await platformFeed(env, merchant, platform);
+    const links = await Promise.all((await liveRooms(env, merchant)).slice(0, 600).map(async (roomId) => ({ roomId, url: base + await exportToken(env.AUTH_SECRET, merchant, roomId, feed) })));
     return json({ ok:true, channel:platform, links }, 200, { 'Cache-Control':'no-store' });
   }
   if(action!=='save')return json({error:'bad-action'},400);
