@@ -45,5 +45,8 @@
     const sign = x.hand && '\u2066' + (x.hand < 0 ? '−' : '+') + mad(Math.abs(x.hand)) + '\u2069';
     return { day: x.day, t, s: (x.n > 1 ? w('endN', { n: x.n, h }) : w('end', { h })) + by + (gap && x.none ? w(x.none > 1 ? 'leftN' : 'left', { n: x.none }) : '') + (sign ? w('hand', { a: sign }) : '') };
   }
-  addEventListener('kiwi:sheet', (e) => { e.detail.till(read); if (D() && D().subscribe) D().subscribe(() => { memo = null; e.detail.refresh(); }); });
+  /* the reports' own file may come after the home is first written: whichever is last signs up for what the till sends, or
+     an early « nothing » would stay there until the page is loaded again */
+  let sheet = null, heard = false; const again = () => { memo = null; sheet.refresh(); }, hear = () => { if (heard || !sheet || !D() || !D().subscribe) return false; heard = true; D().subscribe(again); return true; };
+  addEventListener('kiwi:sheet', (e) => { sheet = e.detail; sheet.till(read); hear(); }); addEventListener('kiwi-day-report-ready', () => { if (hear()) again(); });
 })();

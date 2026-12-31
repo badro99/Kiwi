@@ -50,8 +50,8 @@
     return [...G.values()].sort((a, b) => b.v - a.v);
   }
   /* a unit is written as the shop writes it; the pieces of a dish are counted, not named */
-  const UNIT = { 'unité': { fr: ['pièce', 'pièces'], en: ['piece', 'pieces'], ar: ['قطعة', 'قطع'] }, botte: { fr: ['botte', 'bottes'], en: ['bunch', 'bunches'], ar: ['ربطة', 'ربطات'] }, paquet: { fr: ['paquet', 'paquets'], en: ['pack', 'packs'], ar: ['علبة', 'علب'] } };
-  const unit = (u, n) => { const x = UNIT[u]; return x ? (x[root.lang] || x.fr)[n >= 2 ? 1 : 0] : u; };
+  const UNIT = { 'unité': { fr: ['pièce', 'pièces'], en: ['piece', 'pieces'], ar: ['قطعة', 'قطع'] }, botte: { fr: ['botte', 'bottes'], en: ['bunch', 'bunches'], ar: ['حزمة', 'حزم'] }, paquet: { fr: ['paquet', 'paquets'], en: ['pack', 'packs'], ar: ['رزمة', 'رزم'] } };
+  /* the others as the stock page writes them (« غ », « كغ » in Arabic) */ const unit = (u, n) => { const x = UNIT[u], R = window.KiwiRestaurantStock; return x ? (x[root.lang] || x.fr)[n >= 2 ? 1 : 0] : R && R.text ? R.text(n, u).replace(/^[^\p{L}]+/u, '') : u; };
   const sub = (x) => (x.r && x.r.ingredients.length ? [w(x.r.ingredients.length > 1 ? 'ing' : 'ing1', { n: x.r.ingredients.length }), x.r.prepMinutes ? w('min', { n: x.r.prepMinutes }) : ''].filter(Boolean).join(S.CM) : w('typed'));
   function row(x) {
     const on = open.has(x.id), full = x.r && x.r.ingredients.length;

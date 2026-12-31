@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 
 const read = (f) => readFileSync(new URL('../assets/' + f, import.meta.url), 'utf8'), TODAY = '2026-12-30';
-function open({ lang = 'fr', role = 'owner', real = true, lend = null } = {}) {
+function open({ lang = 'fr', role = 'owner', real = true, lend = null, late = false } = {}) {
   const kept = new Map(), heard = {}, node = () => ({ dataset: {}, style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {}, appendChild() {}, remove() {}, setAttribute() {}, removeAttribute() {}, getAttribute: () => null, querySelector: () => null, querySelectorAll: () => [], click() {} });
   const root = Object.assign(node(), { lang, hasAttribute: () => true }), document = { head: node(), body: node(), documentElement: root, createElement: node, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} };
   const localStorage = { getItem: (k) => kept.get(k) || null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) }, now = Date.parse(TODAY + 'T11:00:00Z');
@@ -16,8 +16,8 @@ function open({ lang = 'fr', role = 'owner', real = true, lend = null } = {}) {
     KiwiSkyHome: { num: (v, d) => v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }), unit: () => 'MAD' }, KiwiSkyBooks: { shop: () => 'v-qa|qa' }, KiwiDemoClock: { getDaySales: () => [] } };
   const env = vm.createContext({ window, document, localStorage, console, Date: Clock, Intl, Map, Set, setTimeout() {}, clearTimeout() {}, addEventListener: listen, dispatchEvent: tell, CustomEvent: class { constructor(type, o = {}) { this.type = type; this.detail = o.detail; } }, Event: class { constructor(type) { this.type = type; } } });
   if (lend) listen('kiwi:sample', (e) => e.detail.take(lend(e.detail.day)));
-  vm.runInContext(read('day-report.js'), env); vm.runInContext(read('sky/last-till.js'), env);
-  let say = null, again = 0; tell({ type: 'kiwi:sheet', detail: { till(f) { say = f; }, refresh() { again++; } } }); const R = window.KiwiDayReport;
+  let say = null, again = 0; const reports = () => vm.runInContext(read('day-report.js'), env), sheet = () => tell({ type: 'kiwi:sheet', detail: { till(f) { say = f; }, refresh() { again++; } } });
+  if (!late) reports(); vm.runInContext(read('sky/last-till.js'), env); sheet(); /* the home is asked before the file of the reports is there */ if (late) { assert.equal(say(), null); reports(); } const R = window.KiwiDayReport;
   /* one drawer of one day: what was sold in cash, what was counted (null = nobody counted), who closed, when */
   const drawer = (day, { id = 's1', sold = 200, counted, by = 'Salma', from = '08:00', to = '23:40', moves = [], hands = [] } = {}) => { const at = (h) => Date.parse(`${day}T${h}:00Z`), r = R.build({ day, store: { slug: 'qa', name: 'QA' }, sales: [{ id: day + id, amount: sold, ts: at(from) + 6e5, method: 'cash' }], session: { sessionId: id, openedAt: at(from), openedBy: 'Omar', closedAt: to ? at(to) : 0, closedBy: to ? by : '', openingFloat: 500, countedCash: counted, cashMovements: moves, handovers: hands } }); R.save(r, to ? {} : { reopen: false, note: 'en cours' }); };
   return { R, drawer, line: () => { const x = say(); return x && { day: x.day, t: x.t.replace(/\u00a0/g, ' '), s: x.s.replace(/\u00a0/g, ' ') }; }, get again() { return again; } };
@@ -56,4 +56,10 @@ test('a till closed while the page is open is heard', () => { const s = open(); 
 test('the sample shop lends its own till, asked again until it has arrived', () => {
   let ready = false; const at = (h) => Date.parse(`${Y}T${h}:00Z`), s = open({ real: false, lend: (d) => (ready && d === Y ? { openedAt: at('07:00'), openedBy: 'Omar', closedAt: at('23:00'), closedBy: 'Salma', openingFloat: 1000, countedCash: 1005, cashMovements: [] } : null) });
   assert.equal(s.line(), null); ready = true; assert.equal(s.line().t, 'Caisse d’hier, 5 MAD de trop');
+});
+test('the reports arrive after the home: the line signs up all the same, and an early « nothing » is not kept', () => {
+  for (const late of [false, true]) {
+    const s = open({ late }), first = s.again; assert.equal(s.line(), null, 'nothing is known yet'); s.drawer(Y, { counted: 690 });
+    assert.ok(s.again > first, 'the home is written again when the till sends its day'); assert.equal((s.line() || {}).t, 'Caisse d’hier, il manque 10 MAD');
+  }
 });

@@ -48,14 +48,14 @@
   }
 
   /* ── what a line can show ── */
-  const unit = (u, n) => (root.lang !== 'ar' && n > 1 && /^[a-zéèêç]{4,}$/i.test(u) && !/[sx]$/.test(u) ? u + 's' : u);
+  /* a quantity is written as the stock page writes it: « 134 bottes », « 134 bunches » */ const much = (n, u) => { const R = window.KiwiRestaurantStock; return R && R.text ? R.text(n, u) : num(n, n % 1 ? 1 : 0) + ' ' + u; };
   const bars = (L) => `<div class="bl-b">${L.map((x) => `<div><span>${esc(x.t)}</span><b class="${x.bad ? 'no' : ''}">${esc(x.v)}</b><i><u style="width:${Math.max(x.p > 0 ? 2.5 : 0, Math.min(100, x.p * 100)).toFixed(1)}%" class="${x.on ? 'on' : ''}"></u></i></div>`).join('')}</div>`;
   function fig(l) {
     const r = l.raw; if (!r) return '';
     if (l.kind === 'till-offline' && r.at && r.n < 2) { const now = Date.now(), a = wall(r.at), off = a - r.at; a.setHours(5, 0, 0, 0); const p = Math.max(6, Math.min(88, (r.at - (a - off)) / (now - (a - off)) * 100)); return `<div class="bl-t" style="--p:${p.toFixed(1)}%"><i></i><span><b>${hm(r.at)}</b>${esc(w('last'))}</span><span><b>${hm(now)}</b>${esc(w('now'))}</span></div>`; }
     if (l.kind === 'stock-low' && r.items && r.items.length) {
       let K = []; try { K = window.KiwiStockBriefing.items(); } catch (_) { /* levels unknown: names and what is left only */ }
-      const L = r.items.map((x) => { const k = x.want ? x : (() => { const q = K.find((i) => i.name === x.name); return q ? { have: q.balance, want: q.threshold } : {}; })(), out = x.status === 'out'; return { t: x.name, v: out ? w('out') : x.left + (x.want ? ' ' + w('of') + ' ' + num(x.want, x.want % 1 ? 1 : 0) + ' ' + unit(x.unit, x.want) : ''), bad: out, p: k.want ? k.have / k.want : 0 }; }), more = r.n - r.items.length;
+      const L = r.items.map((x) => { const k = x.want ? x : (() => { const q = K.find((i) => i.name === x.name); return q ? { have: q.balance, want: q.threshold } : {}; })(), out = x.status === 'out'; return { t: /* the sample's articles are called in the language read (words.js) */ window.KiwiSkyWords ? window.KiwiSkyWords(x.name) : x.name, v: out ? w('out') : x.left + (x.want ? ' ' + w('of') + ' ' + much(x.want, x.unit) : ''), bad: out, p: k.want ? k.have / k.want : 0 }; }), more = r.n - r.items.length;
       return bars(L) + (more > 0 ? `<small>${esc(more === 1 ? w('more1') : w('more').replace('{n}', more))}</small>` : '');
     }
     const c = (v) => num(v / 100, v % 100 ? 2 : 0) + ' MAD';

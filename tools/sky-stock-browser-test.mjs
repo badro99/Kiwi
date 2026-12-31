@@ -63,6 +63,16 @@ await h.S.run('the bell and the search say of an article what its page says, not
   t.step('a shop of its own: empty is empty, delivered is no longer empty'); const it = (id, name, currentStock, status) => ({ id, name, category: 'Épicerie', unit: 'kg', currentStock, parLevel: 20, reorderLevel: 4, costPerUnit: 10, supplier: '', status });
   page = await open(t, 'cafe', shop([it('zz-one', 'Semoule Test', 0, 'ok'), it('zz-two', 'Farine Test', 12, 'out')])); await zz(1200); assert.match(await find(page, 'Semoule Test'), /épuisé/i); const two = await find(page, 'Farine Test'); assert.ok(/12/.test(two) && !/épuisé/i.test(two), two);
 });
+await h.S.run('in English and in Arabic the home and the bell call an article, and count it, as the stock page does', async (t) => {
+  for (const [lang, name, unit, wrong] of [['en', 'Fresh mint', /^\d+ bunches$/, /botte|fraîche/], ['ar', 'نعناع طري', /^\d+ حزمة$/, /botte|kg|fraîche/]]) {
+    const { ctx, page } = await L.openStore(h, 'cafe', { size: 'wide', locale: lang, data: { storage: { kiwiSky: '1', kiwiDemos: '1', kiwiLang: lang } } }); t.defer(() => ctx.close()); t.watch(page); const flat = (x) => x.replace(/[\u00a0\u202f]/g, ' ').replace(/[\u200e\u2066-\u2069]/g, '');
+    await page.waitForFunction(() => window.KiwiSkyHome && window.KiwiSkyHome.up && document.querySelector('.ns-stock .ns-s li'), { timeout: 25000 }); await zz(900);
+    const home = await page.evaluate(() => [...document.querySelectorAll('.ns-stock .ns-s li')].map((e) => [e.querySelector('b').textContent, e.querySelector('.ns-e b').textContent])), it = home.find((x) => x[0] === name); assert.ok(it, name + ' is on the home: ' + home.join(' | ')); assert.match(flat(it[1]), unit);
+    await page.evaluate(() => document.querySelector('.topbar [data-action="notifications"]').click()); await page.waitForSelector('.pp.bl .bl-b div', { timeout: 15000 }); await zz(500);
+    const bell = await page.evaluate(() => [...document.querySelectorAll('.pp.bl .bl-b div')].map((e) => [e.querySelector('span').textContent, e.querySelector('b').textContent])), its = bell.find((x) => x[0] === name); assert.ok(its, name + ' is in the bell: ' + bell.join(' | ')); assert.doesNotMatch(bell.join(' '), wrong);
+  }
+});
+
 await h.S.run('an empty stock, and one without minimums', async (t) => {
   let page = await open(t, 'cafe', shop([])); await go(page, '[data-sk="new"]'); assert.equal(await page.evaluate((s) => document.querySelectorAll(s + '.rp-figs, ' + s + '.sk-h').length, PAGE), 0, 'no zero is shown as a figure');
   await press(page, PAGE + '[data-sk="new"]'); await page.waitForSelector('.pp.fm');
