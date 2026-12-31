@@ -19,7 +19,7 @@
  * validation : une vente encaissée entre les deux reste déduite. */
 
 import { scaleLabel, scaleKeys } from './pos-boutique/by-weight.js?v=8';
-import { AISLES, plain, placeHtml, wirePlace, readPlace, ensureSupplier, supplierName, shelfPath, tops } from './market-shelf.js?v=4';
+import { AISLES, plain, placeHtml, wirePlace, readPlace, ensureSupplier, supplierName, shelfPath, tops } from './market-shelf.js?v=5';
 export { AISLES, plain };
 
 const W = {

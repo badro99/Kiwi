@@ -136,7 +136,7 @@ function subOptions(cat, aisle, sel, lang) {
 let icons = null, iconsAsked = false;
 export function ourIcon(p, onReady) {
   if (icons) return icons.iconOf(p);
-  if (!iconsAsked) { iconsAsked = true; import('./market-icons.js?v=2').then((m) => { icons = m; if (onReady) onReady(); }, () => { iconsAsked = false; }); }
+  if (!iconsAsked) { iconsAsked = true; import('./market-icons.js?v=3').then((m) => { icons = m; if (onReady) onReady(); }, () => { iconsAsked = false; }); }
   return '';
 }
 
