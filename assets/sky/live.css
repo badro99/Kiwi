@@ -66,3 +66,5 @@ html[data-sky] body.design-vexel .lv .lv-in{width:260px;max-width:100%;min-width
 @media(min-width:641px) and (max-width:1180px){.rs-sec>.ns-h{flex-wrap:wrap}.rs-sec>.ns-h>div:first-child{flex:1 1 0;min-width:min-content}.rs-sec>.ns-h>div:first-child:not(:last-child) h3{white-space:nowrap}}
 /* the button of a fold standing in a row of buttons has their height */
 .lv-acts .rs-d .ns-l,.lv-acts+.rs-d>.ns-l,.rs-d.b>.ns-l{height:44px;padding:0 18px}
+/* a table left with its names only: what can be done stays on their line, and one column needs no heading */
+@media(min-width:721px){.lv-t.one:not(_){grid-template-columns:minmax(0,1fr) var(--a,)}.lv-t.one .lv-th{display:none}}

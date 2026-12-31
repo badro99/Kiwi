@@ -78,7 +78,7 @@
   }
   /* once the schedule is out there is nothing left to do: its button stays, it no longer calls */
   L.page('payroll', { tune(M) { if (M.L.some((b) => b.L && b.L.some((x) => x.k === 'week') && (b.b || []).some((q) => q.c === 'good'))) M.acts.forEach((x) => { x.k = false; x.calm = true; }); }, compose(M, a) {
-    const O = [], c = M.L.find((b) => b.k === 'card' && b.L.some((x) => x.k === 'week')); M.L.forEach((b) => { if (b.k === 'card') festive(b); }); /* « 0 règles », « 0 conflits » : nothing to say is not said */ const nil = (t) => /^0\s/.test(String(t || '')); if (M.hero) { M.hero.L.forEach((x) => { if (nil(x.d)) x.d = ''; }); O.push(a.hero(M.hero)); }
+    const O = [], c = M.L.find((b) => b.k === 'card' && b.L.some((x) => x.k === 'week')); M.L.forEach((b) => { if (b.k === 'card') festive(b); }); /* « 0 règles », « 0 conflits » : nothing to say is not said */ const nil = (t) => /^0\s/.test(String(t || '')); if (M.hero) { M.hero.L.forEach((x) => { if (nil(x.d)) x.d = ''; }); /* nothing is planned: no gap and no alert can be counted, so none is said to be « 0 » */ if (M.hero.L.length > 1 && M.hero.L.every((x) => !/[1-9]/.test(window.KiwiSkyDrawing.plain(x.v)))) M.hero.L.length = 1; O.push(a.hero(M.hero)); }
     if (c) { const N = c.L.filter((x) => x.k === 'note'), wk = c.L.filter((x) => x.k === 'week'), st = N.shift(), S = st ? st.t.split(' · ') : []; c.t = S.shift() || ''; if ((c.b || []).some((q) => q.c === 'good')) { c.t = w('done'); c.b = c.b.filter((q) => q.c !== 'good'); } c.a = S.filter((t) => !nil(t)).join(', '); c.L = [...c.L.filter((x) => x.k !== 'note' && x.k !== 'week'), ...wk, ...N]; }
     M.L.forEach((b) => O.push(a.sec(b))); return O;
   } });

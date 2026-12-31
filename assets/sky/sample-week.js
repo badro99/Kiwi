@@ -73,7 +73,7 @@
   /* how many days its supplier leaves between two visits, and the last one */
   const every = (b) => (b ? Math.max(...b[2].map((d, i, L) => (L[(i + 1) % L.length] - d + 7) % 7 || 7)) : 7), came = (b) => { let d = today(); for (let i = 0; b && i < 8; i++, d = plus(d, -1)) if (b[2].includes(d.getDay()) && (i || Date.now() >= at(d, +b[6].slice(0, 2)))) return iso(d); return iso(plus(today(), -4)); };
   function pantry() {
-    const V = W.KiwiVenue, L = V.getInventory(SHOP); if (k || !L || !L.length || !W.KiwiHomeChannels) return; const now = Date.now(), U = {}, by = {}, since = iso(plus(today(), -30)); let spent = 0, R = {};
+    const V = W.KiwiVenue, L = V.getInventory(SHOP); if (k || !L || !L.length || !W.KiwiHomeChannels) return; const now = Date.now(), U = {}, by = {}; let spent = 0, R = {};
     /* the recipes of the sample (sample-recipes.js), under each name of the dish */
     dispatchEvent(new CustomEvent('kiwi:sample', { detail: { page: 'recipes', take: (x) => { R = x; } } })); W.KiwiDemoClock.card(SHOP).forEach((c) => c.all.forEach((t) => { by[t] = (R[c.all[0]] || [0, []])[1]; }));
     const X = Object.fromEntries(L.map((x) => [x.id, x])); Object.values(by).forEach((r) => r.forEach(([id]) => { U['inv' + id] = 0; }));
@@ -83,7 +83,7 @@
     L.forEach((x) => { const b = from(x.supplier), week = U[x.id] == null ? (+x.usageThisWeek || 0) * c : U[x.id], par = +x.parLevel || 1, now = SHORT[x.id] == null ? (+x.currentStock || 0) / par : SHORT[x.id], min = (+x.reorderLevel || 0) / par, goal = week ? week / 7 * (every(b) + 1.5) : par * c;
       x.usageThisWeek = x.theoreticalUsage = few(week, x.unit); x.parLevel = few(goal, x.unit) || 1; x.reorderLevel = few(goal * min, x.unit); x.currentStock = few(goal * now, x.unit); x.lastDelivery = came(b); });
     if (tom > 0) k = X.inv08.usageThisWeek / tom;
-    V.getSuppliers().forEach((x) => { const b = from(x.name); if (!b) return; x.avgInvoice = b[3]; x.deliverySchedule = b[7]; x.monthlySpend = Math.round(bought().filter((e) => e.supplier === b[0] && e.date > since).reduce((q, e) => q + e.amountCents, 0) / 100); });
+    V.getSuppliers().forEach((x) => { const b = from(x.name); if (!b) return; x.avgInvoice = b[3]; x.deliverySchedule = b[7]; /* asked when it is read: on a first visit the purchases are written after the storeroom */ Object.defineProperty(x, 'monthlySpend', { configurable: true, enumerable: true, get: () => Math.round(bought().filter((e) => e.supplier === b[0] && e.date > iso(plus(today(), -30))).reduce((q, e) => q + e.amountCents, 0) / 100) }); });
   }
   /* what a supplier has raised: the change its own card tells, on each article the kitchen uses */
   function dearer() {

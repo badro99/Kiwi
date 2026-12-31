@@ -43,7 +43,7 @@
       acc: 'مصطلحات محاسبك', ht: 'المبيعات دون ضريبة', theo: 'كلفة المواد النظرية', real: 'كلفة المواد الفعلية', prime: 'المواد والمستخدمون', contrib: 'هامش المساهمة', net: 'النتيجة الصافية قبل الضرائب', pcHT: '{p} من المبيعات دون ضريبة', un: 'لم تُقَس بعد' }
   };
   const lang = () => (W[root.lang] ? root.lang : 'fr'), w = (k, o) => W[lang()][k].replace(/\{(\w+)\}/g, (_, x) => (o && o[x] != null ? o[x] : '')).replace(/(\d) (?=h\b)/g, '$1\u00a0');
-  const num = (v, d = 0) => new Intl.NumberFormat(lang() === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits: d }).format(v || 0).replace(/\u202f/g, '\u00a0').replace('-', '−'), unit = () => (lang() === 'ar' ? 'درهم' : 'MAD'), mad = (v) => num(v) + '\u00a0' + unit(), pc = (v) => num(v, 1) + (lang() === 'fr' ? '\u00a0%' : '%');
+  const num = (v, d = 0) => new Intl.NumberFormat(lang() === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits: d }).format(v || 0).replace(/\u202f/g, '\u00a0').replace('-', '−'), unit = () => (lang() === 'ar' ? 'درهم' : 'MAD'), mad = (v) => num(v) + '\u00a0' + unit(), pc = (v) => num(v, 1) + (lang() === 'en' ? '%' : '\u00a0%');
   /* an amount inside an Arabic sentence is read on its own */
   const at = (t) => (lang() === 'ar' ? `\u2068${t}\u2069` : t), sum = (A, f) => A.reduce((n, x) => n + f(x), 0), tickets = (n) => w(n === 1 ? 't1' : 'tn', { n: num(n) }), clock = (h) => (h + 19) % 24;
   const EACH = ['goods', 'vat', 'com', 'pack', 'losses'], ANY = ['fixed', 'labour', 'other'], to = (k) => { const [f, x] = GO[k][0].split('/'); return x ? `data-half="${f}" data-ask="${x}"` : `data-go="${f}"`; }, GO = { goods: ['menu/recipes', 'toGoods'], com: ['charges-open', 'toCom'], pack: ['margin-charges', 'toPack'], losses: ['stock/counts', 'toLoss'], labour: ['nav-payroll', 'toPay'], fixed: ['nav-expenses', 'toExp'], other: ['nav-expenses', 'toExp'] };
@@ -66,7 +66,7 @@
     const k = d.kp, F = []; if (m.sold > 0) F.push({ l: w('p100'), v: num(Math.abs(m.net < 0 ? m.gone - 100 : m.h.left)), u: unit(), d: w(m.net < 0 ? 'p100N' : 'p100S') });
     if (k.tickets && m.net > 0) F.push({ l: w('tick'), v: num(m.raw / k.tickets), u: unit(), d: w('tickS', { v: at(mad(k.basket)) }) });
     const p = m.one && !m.part && !m.bare ? paid(d) : null; if (p && (p.h != null ? m.net >= 0 : now)) F.push(p.h != null ? { l: w('pay'), v: w('paid'), d: w(now ? 'since' : 'by', { h: num(p.h) }), c: 'good' } : { l: w('pay'), v: w('soon'), d: w('soonS', { v: at(mad(p.lack)) }) }); else if (!m.one && m.net > 0) F.push({ l: w('day'), v: num(m.raw / d.days.length), u: unit(), d: w('dayS', { n: num(d.days.length) }) });
-    const b = k.breakEven; if (b && b.need != null) F.push(b.progress >= 100 ? { l: w('even'), v: w('on'), d: w('onS', { v: at(mad(b.need)) }), c: 'good' } : { l: w('even'), v: num(Math.floor(b.progress)), u: '%', d: w('offS', { v: at(mad(b.need)) }) });
+    const b = k.breakEven; if (b && b.need != null) F.push(b.progress >= 100 ? { l: w('even'), v: w('on'), d: w('onS', { v: at(mad(b.need)) }), c: 'good' } : { l: w('even'), v: pc(Math.floor(b.progress)), d: w('offS', { v: at(mad(b.need)) }) });
     return F;
   }
   /* what a line is made of, how it is counted, and where it is changed */
@@ -109,7 +109,7 @@
   }
 
   /* ── what a change would leave: the same sales, other prices ── a price that moves takes its VAT and its commissions with it */
-  const would = (m) => { const x = (k) => (m.V[k] && m.V[k].value) || 0; return m.raw + up / 100 * (x('ttc') - x('vat') - x('com')) - dn / 100 * x('goods'); }, signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n)) + (lang() === 'fr' ? '\u00a0%' : '%');
+  const would = (m) => { const x = (k) => (m.V[k] && m.V[k].value) || 0; return m.raw + up / 100 * (x('ttc') - x('vat') - x('com')) - dn / 100 * x('goods'); }, signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n)) + (lang() === 'en' ? '%' : '\u00a0%');
   const gain = (m) => { const g = Math.round(would(m)) - m.net; return g ? w(g > 0 ? 'more' : 'less', { v: at(mad(Math.abs(g))) }) : w('same'); };
   const slide = (id, v) => `<label class="mg-sl" data-key="${id}"><span>${w(id)}</span><b data-of="${id}" dir="ltr">${signed(v)}</b><input type="range" min="-20" max="20" step="1" value="${v}" data-if="${id}" data-alive style="--v:${(v + 20) / 40}" aria-label="${w(id)}"></label>`;
   const what = (m) => { const v = would(m); return ['if', 'section', 'rs-sec mg-if', `<div class="l"><h3>${w('if')}</h3><p>${w('ifS')}</p>${slide('ifP', up)}${slide('ifG', dn)}</div><div class="r"><p data-ifl>${w(v < 0 ? 'ifM' : 'ifR')}</p><b><span data-ifv>${num(Math.abs(v))}</span><i>${unit()}</i></b><small data-ifg class="${v > m.net ? 'up' : ''}">${esc(gain(m))}</small></div>`]; };

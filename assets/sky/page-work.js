@@ -32,7 +32,7 @@
 
   /* ── one record: its name, who it is about, when, how much, how far ── */
   const UNIT = /^(.+?)\s*\((min|minutes|jours|days|دقائق|دقيقة|د|أيام|%)\)$/i, bare = (t) => t.replace(/\s*\([^)]*\)\s*$/, ''), cash = (n) => window.KiwiSkyHome.num(n) + ' MAD', /* a rate, a weight or a duration is not an amount: 85,5 % stays 85,5 % */ num = (n) => window.KiwiSkyHome.num(n, (String(Math.round(n * 100) / 100).split('.')[1] || '').length);
-  const with1 = (n, u) => (u === '%' ? num(n) + (lang() === 'fr' ? ' %' : '%') : /^(min|د)/i.test(u) ? `${num(n)} ${lang() === 'ar' ? 'دقيقة' : 'min'}` : `${num(n)} ${lang() === 'ar' ? (n > 2 && n < 11 ? 'أيام' : 'يوماً') : lang() === 'en' ? (n === 1 ? 'day' : 'days') : n > 1 ? 'jours' : 'jour'}`);
+  const with1 = (n, u) => (u === '%' ? num(n) + (lang() === 'en' ? '%' : '\u00a0%') : /^(min|د)/i.test(u) ? `${num(n)} ${lang() === 'ar' ? 'دقيقة' : 'min'}` : `${num(n)} ${lang() === 'ar' ? (n > 2 && n < 11 ? 'أيام' : 'يوماً') : lang() === 'en' ? (n === 1 ? 'day' : 'days') : n > 1 ? 'jours' : 'jour'}`);
   function read(sc, all, r, tr) {
     const x = SC().derived(sc, r), v = x.values, d = x.derived || {}, F = Object.fromEntries(sc.fields.map((f) => [f.id, f])), cell = {}, calc = Object.keys(sc.calc || {})[0], known = new Set(sc.fields.map((f) => pick(f.label)));
     $$('td[data-l]', tr).forEach((c) => { cell[c.dataset.l] = T(c); }); const text = (id) => (F[id] ? cell[pick(F[id].label)] || '' : cell[Object.keys(cell).find((l) => !known.has(l) && Object.keys(cell).indexOf(l) > 1)] || '');

@@ -125,7 +125,7 @@
     },
     orders() {
       const c = whole(); if (!c) return null; const H = c.hours.slice().sort((a, b) => b.n - a.n)[0], B = backs(), all = ways(c, (m) => m.k), n = all.reduce((q, m) => q + m.k, 0);
-      return { say: H ? one(range()) ? w('peak', { h: H.key, n: num(H.n) }) : w('peakN', { h: H.key }) : '', sub: B.n ? w(B.n > 1 ? 'ref' : 'ref1', { n: num(B.n), v: mad(B.v) }) : tile('tauxRetour') ? '' : w('ref0'), rows: plain(all.map((m) => ({ n: m.n, s: num(Math.round(m.k / n * 100)) + (lang() === 'fr' ? '\u00a0%' : '%'), v: num(m.k), q: m.k }))), go: ['transactions', w('toOrders')] };
+      return { say: H ? one(range()) ? w('peak', { h: H.key, n: num(H.n) }) : w('peakN', { h: H.key }) : '', sub: B.n ? w(B.n > 1 ? 'ref' : 'ref1', { n: num(B.n), v: mad(B.v) }) : tile('tauxRetour') ? '' : w('ref0'), rows: plain(all.map((m) => ({ n: m.n, s: num(Math.round(m.k / n * 100)) + (lang() === 'en' ? '%' : '\u00a0%'), v: num(m.k), q: m.k }))), go: ['transactions', w('toOrders')] };
     },
     avg() {
       const c = whole(); if (!c) return null; const T = Bk().tickets(...bounds()), top = T.reduce((m, r) => (!m || r.amount > m.amount ? r : m), null), it = T.filter((r) => Array.isArray(r.lines) && r.lines.length), k = it.reduce((n, r) => n + r.lines.reduce((q, l) => q + (+l.qty || 1), 0), 0);
@@ -133,7 +133,7 @@
     },
     margin() {
       const c = whole(), P = Bk().peek('products'); if (P === undefined) Bk().ask('products').then(() => refresh()); if (!c) return null; const g = c.wf.rows.find((r) => r.key === 'goods').value, R = ((P && P.rows) || []).filter((r) => r.margin > 0).sort((a, b) => b.margin - a.margin).slice(0, 5);
-      return { say: g == null ? w('fewS') : w('m100', { p: num(Math.round(g / Math.max(1, c.wf.ht) * 100)) }), sub: R.length ? w('best') : '', wait: P === undefined, rows: plain(R.map((r) => ({ n: r.name, s: r.marginPct == null ? '' : num(Math.round(r.marginPct)) + (lang() === 'fr' ? '\u00a0%' : '%'), v: mad(r.margin / 100), q: r.margin }))), go: food() ? ['finance', w('toMenuA')] : ['products', w('toGoods')] };
+      return { say: g == null ? w('fewS') : w('m100', { p: num(Math.round(g / Math.max(1, c.wf.ht) * 100)) }), sub: R.length ? w('best') : '', wait: P === undefined, rows: plain(R.map((r) => ({ n: r.name, s: r.marginPct == null ? '' : num(Math.round(r.marginPct)) + (lang() === 'en' ? '%' : '\u00a0%'), v: mad(r.margin / 100), q: r.margin }))), go: food() ? ['finance', w('toMenuA')] : ['products', w('toGoods')] };
     },
     kitchen() {
       const K = Bk().peek('kitchen'); if (!K || !K.totals) return null; const t = K.totals.cur, S = (K.hours || []).filter((h) => h.avg && h.n >= Math.max(2, t.measured / 40)).sort((a, b) => b.avg - a.avg)[0], C = (K.channels || []).filter((c) => c.prep), top = Math.max(1, ...C.map((c) => c.prep + (c.wait || 0)));
