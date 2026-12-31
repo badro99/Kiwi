@@ -91,7 +91,7 @@ assert.ok(plain.discount == null && plain.subtotal == null && plain.promo == nul
 // Et la boutique lui passe la remise et les promotions de la vente, sauf sur
 // un acompte, dont le total n'est que la part encaissée.
 const bq = fs.readFileSync('assets/pos-boutique.js', 'utf8');
-const prov = bq.slice(bq.indexOf("provide('boutique'"), bq.indexOf("provide('boutique'") + 1400);
+const prov = bq.slice(bq.indexOf("provide('boutique'"), bq.indexOf("provide('boutique'") + 2200);
 assert.match(prov, /discount: s\.kind === 'acompte' \? 0 : s\.discount, promo: s\.kind === 'acompte' \? 0 : s\.promoOff/, 'le fournisseur boutique passe remise et promotions');
 
 console.log('✓ boutique-wa-receipt-test · le reçu WhatsApp et le duplicata recomposé portent sous-total, promotion et remise avant le TOTAL');

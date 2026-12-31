@@ -25,6 +25,7 @@ const NOT_A_PAGE = {
   accueil: 'the home page, outside the template by decision', assistant: 'full-screen panel',
   orders: 'opens the home page', terminals: 'opens the home page', 'transactions-day': 'opens the home page',
   hotes: 'opens clients-directory', conformite: 'opens the daily report', reglements: 'opens the daily report', fournisseurs: 'a tab of the stock page',
+  suppliers: 'the old grocery sheet: the supermarket uses fournisseurs', weighed: 'the old grocery sheet: the supermarket weighs from the product page',
 };
 const offered = new Set(), opened = new Set();
 

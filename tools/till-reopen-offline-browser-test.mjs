@@ -73,6 +73,7 @@ try {
     await sleep(6000); assert.equal(await d.see('#cp-pin-screen'), false, 'le pavé ne revient pas sur une caisse ouverte'); shop.internet.slow = null;
 
     t.step('la caisse ne se verrouille pas seule quand son code n’est pas connu ici');
+    assert.ok(await d.until(() => window.KiwiConfig && window.KiwiConfig.features && window.KiwiConfig.features.tillLock === true, null, 20000), 'les réglages, demandés pendant la lenteur, sont arrivés');
     const idle = () => d.page.evaluate(() => { tillLockLast -= 6 * 60000; return tillLockCheck(); });
     await d.page.evaluate(() => { window.__pins = Object.entries(localStorage).filter(([k]) => k.startsWith('kiwi:caisse:offline-pins')); window.__pins.forEach(([k]) => localStorage.removeItem(k)); });
     shop.internet.set('hang'); assert.equal(await idle(), 'no-way-back'); await sleep(4800);

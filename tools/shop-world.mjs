@@ -135,7 +135,7 @@ async function startNet(port, host = 'localhost') {
     if (N.mode === 'down') { a.writeHead(503, { 'Content-Type': 'text/plain' }); return a.end('panne'); }
     const page = q.url.match(/^\/(kiwi-[a-z-]+|dashboard|booking)\.html(\?.*)?$/);
     if (page) { a.writeHead(308, { Location: '/' + page[1] + (page[2] || '') }); return a.end(); }
-    const b = http.request({ port, host: '127.0.0.1', method: q.method, path: q.url, headers: host === 'localhost' ? q.headers : { ...q.headers, host: 'localhost:' + port, ...(q.headers.origin ? { origin: 'http://localhost:' + port } : {}) } }, (r) => {
+    const b = http.request({ port, host: 'localhost', method: q.method, path: q.url, headers: host === 'localhost' ? q.headers : { ...q.headers, host: 'localhost:' + port, ...(q.headers.origin ? { origin: 'http://localhost:' + port } : {}) } }, (r) => {
       setTimeout(() => { if (N.mode !== 'ok') return; a.writeHead(r.statusCode, r.headers); r.pipe(a); }, N.slow && N.slow[0].test(q.url) ? N.slow[1] : 0); });   // N.slow = [/adresse/, ms] : une seule réponse lente
     b.on('error', () => q.socket.destroy()); q.pipe(b);
   });

@@ -1074,7 +1074,7 @@
 <script src="assets/dateRange.js?v=209" defer></script>
 <script src="assets/mobile-nav.js?v=15" defer></script>
 <script defer src="assets/pwa-update.js?v=371"></script>
-<script defer src="assets/dashboard-pwa.js?v=762"></script>
+<script defer src="assets/dashboard-pwa.js?v=764"></script>
 <script defer src="assets/dashboard-native.js?v=7"></script>
 <!-- Same durable outbox as the tills. It also lets this surface report the
      real device sync state instead of inferring it from navigator.onLine. -->
@@ -1148,7 +1148,7 @@
      client, so inventory can print barcode étiquettes to a thermal printer. -->
 <script type="kiwi/later" data-src="assets/escpos.js?v=42"></script>
 <script type="kiwi/later" data-src="assets/printer/transports.js?v=26"></script>
-<script type="kiwi/later" data-src="assets/printer-bridge.js?v=135"></script>
+<script type="kiwi/later" data-src="assets/printer-bridge.js?v=136"></script>
 <!-- Le catalogue boutique : le journal du stock, les échanges avec le serveur et
      le rayon (gros catalogues) en UN fichier, assets/boutique-catalog-till.js
      (cat boutique-catalog-parts.js boutique-catalog-shelf.js, comme la caisse :
@@ -1167,7 +1167,7 @@
 <script type="kiwi/later" data-src="assets/agent-action-center.js?v=4"></script>
 <!-- Promotions use the same per-boutique catalogue key. The owner edits them
      here; the caisse only consumes the resulting prices. -->
-<script type="kiwi/later" data-src="assets/promo-rules.js?v=26"></script>
+<script type="kiwi/later" data-src="assets/promo-rules.js?v=27"></script>
 <script type="kiwi/later" data-src="assets/promos.js?v=47"></script>
 <script src="assets/venue-store.js?v=11" defer fetchpriority="low"></script>
 <script type="kiwi/later" data-src="assets/discount-policy.js?v=7"></script>
@@ -1218,7 +1218,7 @@
 
 <script type="kiwi/later" data-src="assets/clients-directory.js?v=79"></script>
 <script type="kiwi/later" data-src="assets/customer-retention.js?v=28"></script>
-<script src="assets/pages/dashboard-startup.js?v=1000" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=1001" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1245,7 +1245,7 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=1000"></script>
+<script src="assets/pages/dashboard-startup.js?v=1001"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=30">
 <link rel="stylesheet" href="assets/briefing-items.css?v=1">
 <link rel="stylesheet" href="assets/help-centre.css?v=9">

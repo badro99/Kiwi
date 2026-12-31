@@ -48,7 +48,7 @@ function inventoryHtml() {
   let html;
   const panel = { querySelectorAll: () => [] };
   shippedFunction(inventorySource, 'renderInventaire', {
-    isMarket: () => false, saySize: (x) => x, catDB: () => ({ stats: () => ({ products: 0, variants: 0, totalStock: 91, low: 7, ruptures: 3, sizesOut: 5 }), listCategories: () => [], listProducts: () => [] }),
+    lowAt: () => 5, mkInv: { only: (list) => list }, isMarket: () => false, saySize: (x) => x, catDB: () => ({ stats: () => ({ products: 0, variants: 0, totalStock: 91, low: 7, ruptures: 3, sizesOut: 5 }), listCategories: () => [], listProducts: () => [] }),
     $: (q) => q.startsWith('[data-bq-panel') ? panel : null, root: {}, state: {},
     invPaint: (_, value) => { html = value; }, invSearch() {}, invCountAsks() {}, sisterStock() {},
     bqKitSkin() {}, pvReal: () => false, _bqKey: K, fmtMAD: String, esc: String, icons() {}, artOf() {}, tillInventoryAllowed: () => false,
@@ -71,7 +71,7 @@ t('the till « Mouvements de stock » screen only reads, and only boutique rows'
   for (const w of ['enable(', 'attach(', 'record(', 'requestManual', 'adjustStock', 'setStock', 'adjustVariantStock', 'receiveStock', '.add(']) assert.ok(!mv.includes(w), 'inv-moves.js must not call ' + w);
   let query, facet;
   const ctx = { window: { KiwiMaisonStock: { list: (q) => { query = q; return []; }, facets: (m) => { facet = m; return { types: [] }; }, types: () => [], totals: () => ({ entries: 0, exits: 0, count: 0 }) } }, document: { getElementById: () => true } };
-  vm.runInNewContext(mv.replace(/export /g, '') + '\nopenMoves({esc: String, icons(){}, setModal(html, wire){ wire({style:{}, querySelector(){return {addEventListener(){}};}}); }});', ctx);
+  vm.runInNewContext('const sayVariant = String;' + mv.replace(/^import .*$/gm, '').replace(/export /g, '') + '\nopenMoves({esc: String, icons(){}, setModal(html, wire){ wire({style:{}, querySelector(){return {addEventListener(){}};}}); }});', ctx);
   assert.equal(query.module, 'boutique');
   assert.equal(query.shared, true, 'the till reads the rows the dashboard sees too (mirror)');
   assert.equal(facet, 'boutique');
@@ -79,7 +79,7 @@ t('the till « Mouvements de stock » screen only reads, and only boutique rows'
   assert.ok(/id="bqi-count"[\s\S]{0,260}id="bqi-moves"/.test(renderedInventory), 'the button sits right after « Inventaire physique »');
   let historyArgs;
   shippedFunction(inventorySource, 'openInvProduct', {
-    isMarket: () => false, saySize: (x) => x, catDB: () => ({ getProduct: () => ({ product: {}, variants: [] }) }),
+    lowAt: () => 5, mkInv: { only: (list) => list }, isMarket: () => false, saySize: (x) => x, catDB: () => ({ getProduct: () => ({ product: {}, variants: [] }) }),
     window: { KiwiMaisonStock: { list: (q) => { historyArgs = q; return []; } } },
     esc: String, fmtMAD: String, artOf: String, invSetModal() {}, tillInventoryAllowed: () => false, invSub: () => '', szLang: () => 'fr',
   })('product-7');

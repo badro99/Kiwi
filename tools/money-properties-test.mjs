@@ -75,6 +75,7 @@ function grabStatement(re) {
   if (!m) throw new Error(re + ' not found in assets/pos-boutique.js');
   return m[0];
 }
+const bare = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '');
 function tillContext(globals) {
   const ctx = vm.createContext({ Math, Number, Array, Date, String, Object, JSON, ...globals });
   vm.runInContext([
@@ -88,6 +89,10 @@ function tillContext(globals) {
     grabFn('function bqLineTotals('), grabFn('function bqFoldBasket('),
     /* la remise envoyée avec la vente, la vraie (pos-maison/sale-discount.js, partagée avec la boutique) */
     fs.readFileSync(path.join(ROOT, 'assets/pos-maison/sale-discount.js'), 'utf8').replace('export function', 'function'),
+    /* la ligne envoyée et l'argent rendu : les vrais modules du supermarché */
+    'const localStorage = { getItem: () => null }; const RETURN_LOG = [], inService = () => true;',
+    bare('assets/pos-boutique/by-weight.js'),
+    'const mkRefund = (() => {' + bare('assets/pos-boutique/market-refund.js') + '\nreturn { refundRows, refundedSum }; })();',
     grabFn('function originalSalePayload('),
     /* le correctif « argent qui rentre » peut avoir ajouté une aide à caToday */
     (SRC.match(/const notCashedOf = [\s\S]*?;\n/) || [''])[0],

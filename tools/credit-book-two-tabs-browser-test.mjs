@@ -69,7 +69,10 @@ const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
 const server = http.createServer((req, res) => {
   const p = path.resolve(root, '.' + decodeURIComponent(new URL(req.url, 'http://local').pathname));
   if (!p.startsWith(root + path.sep)) { res.writeHead(403); res.end(); return; }
-  fs.readFile(p, (err, data) => { res.writeHead(err ? 404 : 200, { 'Content-Type': mime[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(err ? '' : data); });
+  fs.readFile(p, (err, data) => {
+    /* Une épicerie ouvre la caisse supermarché depuis le 30 déc. 2026 ; ce livre à deux caisses vit dans l'ancienne, on la garde ici. */
+    if (!err && /\/caisse-pairing(\/pairing-state)?\.js$/.test(p)) data = Buffer.from(data.toString().replace("epicerie: 'boutique'", "epicerie: 'epicerie'"));
+    res.writeHead(err ? 404 : 200, { 'Content-Type': mime[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(err ? '' : data); });
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
