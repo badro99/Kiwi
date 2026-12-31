@@ -34,7 +34,8 @@
     try { return new Intl.NumberFormat(lang() === 'ar' ? 'ar-MA' : lang() === 'en' ? 'en-US' : 'fr-FR', { numberingSystem: 'latn' }).format(n); } catch (_) { return String(n); }
   };
   const fill = (text, c) => String(text)
-    .replace(/\{n\}/g, num(Number(c.n) || 0))
+    /* a shop that also opened on its day off: never « 30 days out of 26 » */
+    .replace(/\{n\}/g, num(/\{of\}/.test(text) && Number(c.of) > 0 ? Math.min(Number(c.n) || 0, Number(c.of)) : Number(c.n) || 0))
     .replace(/\{of\}/g, num(Number(c.of) || 0));
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const icon = (name, size) => (window.KiwiIcon && window.KiwiIcon.svg ? window.KiwiIcon.svg(name, size || 18) : '');

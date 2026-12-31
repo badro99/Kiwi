@@ -23,6 +23,10 @@
   F.add('[data-2fa-body]', { w: 520, on: [
     ['[data-2fa-qr]', (e, a) => ({ k: 'own', el: e, cls: 'fm-qr wide', html: e.innerHTML })],
     ['[data-2fa-body] ol', (e, a) => ({ k: 'own', el: e, cls: 'fm-keys wide', html: `<ol dir="ltr">${a.$$('li', e).map((l) => `<li>${a.esc(a.tx(l))}</li>`).join('')}</ol>` })]] });
+  /* what of Kiwi is in use: by subject, what is left to do first and one press away, then what is done */
+  F.add('.mhc-drawer', { w: 560, sky: true, face: () => F.mi('favorite'), on: [
+    ['.mhc-group', (e, a) => { const R = a.$$('.mhc-row', e).map((r) => ({ go: a.$('.mhc-go', r), t: a.tx(a.$('strong', r)), s: a.tx(a.$('.mhc-row-text>span', r)), end: a.tx(a.$('.mhc-badge', r)) })).map((r) => ({ ...r, end: r.end === r.s ? '' : r.end })), G = R.filter((r) => r.go), D = R.filter((r) => !r.go), n = a.$('.mhc-note', e);
+      return [{ k: 'head', el: e, t: a.tx(a.$('h4', e)), s: n ? a.tx(n) : '' }, G.length && K.go(G.map((r) => ({ el: r.go, t: r.t, s: r.s, end: r.end })), { el: a.$('ul,ol', e), find: false }), D.length && { k: 'rows', el: a.$('ul,ol', e), id: 'done-' + a.tx(a.$('h4', e)), rows: D.map((r) => ({ t: r.t, s: r.s ? [r.s] : [], end: r.end })) }].filter(Boolean); }]] });
   /* asking the team */
   F.add('[data-kh-form]', { w: 620, on: [
     ['.kh-diag', (e, a) => ({ k: 'text', el: e, t: `${a.tx(a.$('summary', e))}. ${a.tx(a.$('p', e))}` })],

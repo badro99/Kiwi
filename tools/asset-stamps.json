@@ -1984,8 +1984,8 @@
     "sha": "9f00058a9dddf78f"
   },
   "assets/merchant-health.js": {
-    "v": "6",
-    "sha": "2309729ecdbb3eae"
+    "v": "7",
+    "sha": "65b5622ec851eeda"
   },
   "assets/merchant-policies.js": {
     "v": "4",
@@ -3632,8 +3632,8 @@
     "sha": "ca9f7e7b18338ba5"
   },
   "assets/sky/forms-me.js": {
-    "v": "5",
-    "sha": "de9fff222df3f69f"
+    "v": "6",
+    "sha": "5dd13fc08565acb5"
   },
   "assets/sky/forms-menu.js": {
     "v": "5",
@@ -3920,8 +3920,8 @@
     "sha": "140ebba84229dfa0"
   },
   "assets/sky/sheet.js": {
-    "v": "32",
-    "sha": "7235a462fab768fb"
+    "v": "33",
+    "sha": "46423896a0a51911"
   },
   "assets/sky/shops.js": {
     "v": "2",
@@ -3940,8 +3940,8 @@
     "sha": "74cd11ef8b91569d"
   },
   "assets/sky/trip.js": {
-    "v": "45",
-    "sha": "904f46a4df10c992"
+    "v": "46",
+    "sha": "7bde779133286803"
   },
   "assets/sky/unsold.css": {
     "v": "3",
