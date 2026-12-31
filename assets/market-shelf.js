@@ -137,7 +137,7 @@ let icons = null, iconsAsked = false, onIcons = null;
 export function ourIcon(p, onReady) {
   if (icons) return icons.iconOf(p);
   if (onReady && !onIcons) onIcons = onReady;   // la caisse demande la liste d'avance : l'écran qui l'attend se redessine, une fois
-  if (!iconsAsked) { iconsAsked = true; import('./market-icons.js?v=5').then((m) => { icons = m; if (onIcons) onIcons(); }, () => { iconsAsked = false; }); }
+  if (!iconsAsked) { iconsAsked = true; import('./market-icons.js?v=6').then((m) => { icons = m; if (onIcons) onIcons(); }, () => { iconsAsked = false; }); }
   return '';
 }
 
