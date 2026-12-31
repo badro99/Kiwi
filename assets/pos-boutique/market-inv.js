@@ -6,7 +6,7 @@
  * liste), et les deux gestes du métier sont en tête, Réception et
  * Comptage (assets/market-stock.js, le même écran qu'au tableau de bord).
  * Rien de ceci ne s'allume pour une boutique (market.js › isMarket). */
-import { openStockScan, pendingStock } from '../market-stock.js?v=27';
+import { openStockScan, pendingStock } from '../market-stock.js?v=28';
 import { tops, topId, countOf, shelfProducts, shelfLine, subPills } from '../market-shelf.js?v=2';
 export * from '../market-shelf.js?v=2';
 import { groceryPhoto } from '../market-form.js?v=108';

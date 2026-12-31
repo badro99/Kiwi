@@ -110,7 +110,7 @@ function figuresHtml(v) {
   const top = v.byCategory[0];
   const unit = `<span class="u">${esc(tr('cur'))}</span>`;
   const share = v.inCents <= 0 ? esc(tr('insightNoIn')) : k.note ? esc(tr(k.note)) : '';
-  const where = top && v.outCents > 0 ? tr('insightTop', { cat: esc(catLabel(top.category)), pct: Math.round((top.cents / v.outCents) * 100) }) : '';
+  /* une seule catégorie : « 100 % » n'apprend rien */ const where = top && v.outCents > 0 && top.cents < v.outCents ? tr('insightTop', { cat: esc(catLabel(top.category)), pct: Math.round((top.cents / v.outCents) * 100) }) : '';
   return `<div class="kx-kpi-strip cols-3" data-zone="figures">
     <div class="kx-kpi${over ? ' warn' : ''}"><div class="l">${esc(tr(over ? 'short' : 'left'))}</div><div class="v" data-xp="left" data-cents="${k.cents == null ? '' : k.cents}">${k.cents == null ? '…' : money(Math.abs(k.cents)) + unit}</div><div class="d">${share}</div></div>
     <div class="kx-kpi"><div class="l">${esc(tr('in'))}</div><div class="v" data-xp="in" data-cents="${v.inCents}">${money(v.inCents)}${unit}</div></div>

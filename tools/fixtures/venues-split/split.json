@@ -1,6 +1,6 @@
 {
   "file": "assets/venues.js",
-  "sha256": "9a526a338d644046885dc6baa52eafcbabae1ca1438c7dcbe1d06dfe36d13965",
+  "sha256": "b1a7342492fad5e4aaaaefebb6a7e230d554a2bcad795410e0f52c96614d120f",
   "parts": [
     "assets/venues/data.js",
     "assets/venues/helpers.js"
@@ -89,8 +89,8 @@
         "REAL_VENUES",
         "STAFF"
       ],
-      "start": 290621,
-      "end": 338085,
+      "start": 290643,
+      "end": 338107,
       "bridge": "\n  /* <<split:bridge:recipes>> */\n  const { INVENTORY, SUPPLIERS, PLACEHOLDER_COSTS, RECIPES, RECIPES_SESSION, STAFF_DISH_RESPONSIBILITY, recFindInventoryItem, recResolveIngredient, recPortionCost, recFindMenuItem, recGetRecipe, recSetRecipe, recListRecipes, recRecipeStats, recTheoreticalConsumption, recActualConsumption, recComputeVariance, recVarianceByRecipe, recVarianceByCategory, recVariancePerStaffMember } = window.__kiwiVenueParts.recipes.call(this, { EQ_MONTH_WEEKS, MENU, REAL_VENUES, STAFF });\n  /* <</split:bridge:recipes>> */"
     },
     {

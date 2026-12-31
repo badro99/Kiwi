@@ -683,7 +683,8 @@
   var sample = null;
   function dashboardSales(period) {
     var b = sample && bounds(period), rows = b && sample(b.previousFrom, b.to); if (rows) return rows;
-    try { return (window.KiwiSales && KiwiSales.list && KiwiSales.list()) || []; } catch (_) { return []; }
+    /* le tableau de bord garde les remboursements à part (KiwiRefunds) : sans eux, l'argent rendu restait « dans la caisse », et l'accueil disait un autre montant */
+    try { return ((window.KiwiSales && KiwiSales.list && KiwiSales.list()) || []).concat(((KiwiSales.refunds && KiwiSales.refunds()) || []).map(function (r) { return Object.assign({}, r, { amount:-Math.abs(Number(r.amount) || 0), ref:'refund:' + (r.cursor || r.saleId || r.ts) }); })); } catch (_) { return []; }
   }
   function renderDashboard() {
     dashStyle(); var p = (!dashboardPicked && sharedPeriod()) || dashboardRange || dashboardDays, a = analyze(dashboardSales(p), p);

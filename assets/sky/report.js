@@ -28,6 +28,10 @@
   }
   const HEAD = '.kpg-card-head,.kdr-h', amount = (t) => t.replace(/\s*(MAD|درهم|DH)\s*$/, '');
   /* on this page, and on this page only, the gap is the drawer's */ const till = (t) => (/^(Écart|Difference|الفرق)$/.test(t) ? w('gap') : t);
+  /* what is weighed is said by its weight: « Olives vertes, 2,4 kg », not « Olives vertes (kg), 2.4 articles » */
+  const heavy = (x, k) => { const m = /^(.+) \((kg|L)\)$/.exec(x.n); if (m) { x.n = m[1]; x[k] = String(x[k]).replace(/^([\d.,]+).*$/, (z, a) => (lang() === 'en' ? a : a.replace('.', ',')) + '\u00a0' + m[2]); } return x; };
+  /* no rate is known for any sale: how much of it is VAT is not known either, and « 0 MAD » would say it is */
+  const taxed = (p) => { const u = p.rows.find((r) => /^(Taux non renseigné|Rate not set|النسبة غير محددة)/.test(r.l || '')); if (u && p.rows.some((r) => /^(TTC|Incl|شامل|المجموع)/i.test(r.l || '') && r.v === u.v)) { p.a = ''; p.rows = p.rows.filter((r) => r.note || r === u); } return p; };
   function read(p) {
     const b = $('main', p.el), cards = $$('.kpg-card', b), F = $$('.kx-kpi', b).map((k) => ({ l: till(one('.l', k)), v: [...$('.v', k).childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim(), u: one('.v .u', k), d: one('.d b', k), dt: one('.d', k), warn: k.classList.contains('warn') }));
     const out = { sub: p.subtitle, figs: F, badge: $('.kpg-badge', b) && { t: one('.kpg-badge', b), ok: $('.kpg-badge', b).classList.contains('good') }, days: null, hours: null, top: null, cats: null, parts: [], can: { print: !!$('[data-kdr=print]', p.el), csv: !!$('[data-kdr=csv]', p.el), month: !!$('[data-kdr=month]', p.el) } };
@@ -36,9 +40,9 @@
       const h = $(HEAD, c), title = h ? one('h2,span', h) : '', aside = h ? T($('h2', h) ? $('span', h) : $('em', h)) : '';
       if (c.classList.contains('kdr-days')) { out.days = { t: title, a: aside, L: $$('.kdr-sd', c).map((x) => { const q = first(x.getAttribute('aria-label')).split(' · '); return { d: x.dataset.day, n: one('.kdr-sd-n', x), p: parseFloat($('.kdr-sd-b', x).style.height) / 100 || 0, name: q[0], v: q[1] || '', k: q[2] || '', is: x.classList.contains('is-sel'), no: x.classList.contains('is-void') }; }) }; return; }
       if ($('.kdr-hrs', c)) { out.hours = { t: title, a: aside, s: one('.kdr-idl', c), L: $$('.kdr-hr', c).map((x) => { const q = x.title.split(' · '); return { h: q[0], v: x.classList.contains('is-void') ? '' : q[1] || '', k: q[2] || '', p: x.classList.contains('is-void') ? 0 : parseFloat($('.kdr-hr-b', x).style.height) / 100 || 0, top: x.classList.contains('is-peak') }; }) }; return; }
-      if ($('.kdr-top-i', c)) { out.top = $$('.kdr-top-i', c).map((x) => { const s = one('.kdr-top-s', x).split(' · '); return { n: one('.kdr-top-n', x), k: s[0], v: s[1] || '' }; }); return; }
-      if ($('.kdr-grp', c)) { out.cats = { t: title, L: $$('.kdr-grp', c).map((x) => ({ n: one('.kdr-cat-n', x), v: one('.kdr-cat-v', x), k: one('.kdr-cat-f span:last-child', x).split(' · ')[0], P: $$('.kdr-p', x).map((y) => ({ q: one('.kdr-p-q', y).replace('×', ''), n: one('.kdr-p-n', y), v: one('.kdr-p-t', y) })) })), rows: rows(c, '.kdr-grp') }; return; }
-      out.parts.push({ t: title, a: aside, rows: rows(c) });
+      if ($('.kdr-top-i', c)) { out.top = $$('.kdr-top-i', c).map((x) => { const s = one('.kdr-top-s', x).split(' · '); return heavy({ n: one('.kdr-top-n', x), k: s[0], v: s[1] || '' }, 'k'); }); return; }
+      if ($('.kdr-grp', c)) { out.cats = { t: title, L: $$('.kdr-grp', c).map((x) => ({ n: one('.kdr-cat-n', x), v: one('.kdr-cat-v', x), k: one('.kdr-cat-f span:last-child', x).split(' · ')[0], P: $$('.kdr-p', x).map((y) => heavy({ q: one('.kdr-p-q', y).replace('×', ''), n: one('.kdr-p-n', y), v: one('.kdr-p-t', y) }, 'q')) })), rows: rows(c, '.kdr-grp') }; return; }
+      out.parts.push(taxed({ t: title, a: aside, rows: rows(c) }));
     }); return out;
   }
   /* any other section: its lines in order, whatever they are */

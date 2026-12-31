@@ -1142,7 +1142,7 @@
       'sidebar.boutique.categories':'الفئات',
       'sidebar.boutique.promos':    'الترويج',
       'sidebar.boutique.returns':   'المرتجعات والتبادل',
-      'sidebar.boutique.sold':      'المبيعات',
+      'sidebar.boutique.sold':      'المباع',
       'sidebar.boutique.weborders': 'المتجر الإلكتروني', 'sidebar.boutique.pricelists': 'التسعيرات', 'sidebar.boutique.credit': 'دفتر الديون',
       'sidebar.spa.appointments':   'تقويم المواعيد',
       'sidebar.spa.services':       'الخدمات والباقات',

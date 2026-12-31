@@ -108,5 +108,4 @@
     ['.kr-logo-box', (e, a) => { const b = a.$$('button', e).filter(a.live), n = a.$('.kr-note', e), im = a.$('img', e); return { k: 'drop', slim: true, el: e, ic: im ? `<img src="${esc(im.src)}" alt="">` : a.mi('image'), t: a.tx(b[0]), s: n ? a.tx(n) : '', btns: b.map((q) => K.btn(q, a.tx(q), '')) }; }]] });
 
   /* ── a new product of a shop ── */
-  F.add('.bqx-pf', { w: 660, lead: '[data-bqx-name]', ask: { fr: 'Nom du produit', en: 'Product name', ar: 'اسم المنتج' }, drop: '.bqx-pf-pn,.bqx-pf-pm,.bqx-pf-pp' });
 })();

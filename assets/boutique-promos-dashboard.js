@@ -123,6 +123,14 @@
       all.forEach(function (x) { var m = x.parentId && all.find(function (y) { return y.id === x.parentId; }); if (m) up[x.id] = m; });
       (c.RAYONS || []).forEach(function (r) { if (up[r.id]) r.label = up[r.id].name + ' › ' + r.label; });
       Object.keys(c.P || {}).forEach(function (id) { var p = c.P[id]; if (p && up[p.rayon]) p.rayonUp = up[p.rayon].id; });
+      /* un rayon dont tous les articles sont en sous-catégories manquait à la liste ; il se choisit en entier, avec le compte de tout ce que la promotion touchera */
+      var own = c.RAYONS || [], tree = [];
+      all.filter(function (x) { return !up[x.id]; }).forEach(function (x) {
+        var me = own.find(function (r) { return r.id === x.id; }), kids = own.filter(function (r) { return up[r.id] && up[r.id].id === x.id; });
+        if (me || kids.length) tree.push({ id: x.id, label: x.name, items: kids.reduce(function (n, r) { return n.concat(r.items); }, me ? me.items : []) });
+        kids.forEach(function (r) { tree.push(r); });
+      });
+      c.RAYONS = tree.concat(own.filter(function (r) { return tree.every(function (q) { return q.id !== r.id; }); }));
     }
     return { cat: cat, key: key, rayons: c.RAYONS || [], products: c.P || {}, byEan: c.BY_EAN || {} };
   }

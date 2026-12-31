@@ -39,7 +39,7 @@
   L.kind('.kdl-err', (e, a) => (a.shown(e) && T(e) ? { k: 'note', t: T(e), c: 'bad' } : null));
 
   /* ── what is owed, by how long ── */
-  L.kind('.sp-age', (e) => { const g = e.nextElementSibling, S = g && g.matches('.sp-legend') ? $$('span', g) : []; return { k: 'split', acc: true, L: S.map((s) => { const c = ($('b', s) || {}).className || '', bar = c && $('.' + c, e), z = T(s).split(' · '); return { l: z[0], v: z.slice(1).join(' · '), p: bar ? pct(bar) || 0 : 0 }; }) }; });
+  L.kind('.sp-age', (e) => { const g = e.nextElementSibling, S = g && g.matches('.sp-legend') ? $$('span', g) : []; if (!S.length) return null; return { k: 'split', acc: true, L: S.map((s) => { const c = ($('b', s) || {}).className || '', bar = c && $('.' + c, e), z = T(s).split(' · '); return { l: z[0], v: z.slice(1).join(' · '), p: bar ? pct(bar) || 0 : 0 }; }) }; });
   L.kind('.sp-legend', (e) => { const p = e.previousElementSibling; return p && p.matches('.sp-age') ? null : { k: 'note', t: $$(':scope>span', e).map(T).join(', ') }; });
 
   /* ── the forecast: a line for each article, a bar for each day, the figure written on it ── */

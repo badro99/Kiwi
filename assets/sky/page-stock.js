@@ -52,6 +52,9 @@
     let all = 0; T.rows.forEach((r) => { const v = by.get(r.cells[0].v) || 0, c = r.cells[at]; all += v; if (v) { c.v = mad(v); c.n = []; } else { c.v = ''; c.n = []; c.z = true; } /* the call is greyed for want of a number: so is the message */ if ((r.acts || []).some((x) => x.off)) r.acts.forEach((x) => { if (/WhatsApp|واتساب/.test(x.t)) x.off = true; }); r.cells.forEach((q) => { q.v = String(q.v || '').replace(/^[·\s]+/, ''); q.s = (q.s || []).map((z) => String(z).replace(/^[·\s]+/, '')).filter(Boolean); }); });
     const L = M.hero && M.hero.L, k = L ? L.findIndex((x) => /^(Dépenses? |Spen[dt]|إنفاق|الإنفاق|مصاريف)/.test(x.l)) : -1, h = T.hs[at], name = typeof h === 'string' ? h : h.t || h.v;
     if (!all) { T.hs.splice(at, 1); T.rows.forEach((r) => r.cells.splice(at, 1)); } if (k >= 0) { if (all) Object.assign(L[k], { l: name, v: num(all) }); else L.splice(k, 1); }
+    /* nothing was ever received: how prices move is not known, « stable » and « 0 % » would say it is */
+    const doc = window.KiwiProcurement && window.KiwiProcurement.doc && window.KiwiProcurement.doc() || {}; if ((doc.receipts || []).length || !(window.KiwiSkyBooks && window.KiwiSkyBooks.real())) return;
+    const p = T.hs.findIndex((h) => /^(Dernier prix|Latest price|آخر سعر)/.test(typeof h === 'string' ? h : h.t || h.v || '')), j = L ? L.findIndex((x) => /^(Évolution moyenne|Average price|متوسط)/.test(x.l)) : -1; if (p >= 0) { T.hs.splice(p, 1); T.rows.forEach((r) => r.cells.splice(p, 1)); } if (j >= 0) L.splice(j, 1);
   }
   const read = () => { const D = Day(); return D && D.pass ? D.pass(count) : count(); };
   function count() {
@@ -134,16 +137,18 @@
   /* a press that only looks (a line, a sort, a search) counts nothing again */
   const look = () => { kept = true; try { L.now(); } finally { kept = false; } };
   const go = (k) => { const H = window.Kiwi.handlers, sub = k === 'waste' || k === 'counts'; if (sub) H['stock-subview']({ dataset: { subview: k } }); H['stock-tab']({ dataset: { tab: sub ? 'items' : k } }); L.now(); };
+  /* where the supplier's card is made, its account is not offered beside it under a second name: one button, the name it has on the other tabs */
+  const spent = (M) => { const S1 = (Day() && Day().suppliers()) || []; M.L.filter((b) => b.k === 'table' || (b.L || []).some((x) => x && x.k === 'table')).forEach((b) => spends(M, b.k === 'table' ? b : b.L.find((x) => x.k === 'table'), S1)); };
+  const dup = (M) => { const card = M.acts.filter((x) => /^(Ajouter un fournisseur|Add supplier|زيد مورد|إضافة مورد)$/.test(x.t)); if (card.length) { M.acts = M.acts.filter((x) => !/^(Nouveau fournisseur|New supplier|مورد جديد)$/.test(x.t)); card.forEach((x) => { x.t = w('newSup'); }); } };
   L.page('stock', {
     ask(x) { if (x === 'items' || x === 'overview') { go('overview'); spot = x === 'items'; if (spot) land(); } else if (/^(suppliers|orders|forecast|waste|counts)$/.test(x)) go(x); },
     leave() { K = null; open.clear(); shown = 0; wide = false; long.todo = long.way = 0; fam = say = ''; },
     tune(M) {
-      /* where the supplier's card is made, its account is not offered beside it under a second name: one button, the name it has on the other tabs */
-      const card = M.acts.filter((x) => /^(Ajouter un fournisseur|Add supplier|زيد مورد|إضافة مورد)$/.test(x.t)); if (card.length) { M.acts = M.acts.filter((x) => !/^(Nouveau fournisseur|New supplier|مورد جديد)$/.test(x.t)); card.forEach((x) => { x.t = w('newSup'); }); }
-      if (!kitchen(M)) return; adopt(); const t = place(M), B = M.bar.find((b) => b.tabs); if (!B) return; const badge = (B.L.find((x) => x.b) || {}).b || '';
+      dup(M);
+      if (!kitchen(M)) { if (place(M) === 'suppliers') spent(M); /* no level to come back to was ever chosen: that is not a target of nothing */ const aim = (o) => { if (!o || typeof o !== 'object') return; if (Array.isArray(o.s)) o.s = o.s.filter((x) => typeof x !== 'string' || !/^(Cible|Target|Par|المستهدف) ?: 0(?![\d.,])/.test(x)); if (Array.isArray(o.L)) o.L.forEach(aim); }; M.L.forEach(aim); return; } adopt(); const t = place(M), B = M.bar.find((b) => b.tabs); if (!B) return; const badge = (B.L.find((x) => x.b) || {}).b || '';
       B.L = ['overview', 'orders', 'suppliers', 'waste', 'counts', 'forecast'].map((k) => ({ t: w(k), on: k === t, n: '', b: k === 'forecast' ? badge : '', at: `data-sk="tab" data-k="${k}"` }));
       /* the lines and the cards that carry a supplier's name say it as everywhere else */
-      const S1 = (Day() && Day().suppliers()) || [], N = new Set(S1.map((x) => String(x.name || '')).filter((x) => /\s·\s/.test(x))), one = (o) => { if (!o || typeof o !== 'object') return; if (N.has(o.t)) o.t = shop(o.t); if (o.k === 'table') o.rows.forEach((r) => { const c = r.cells[0]; if (c && N.has(c.v)) c.v = shop(c.v); }); if (Array.isArray(o.L)) o.L.forEach(one); }; if (t === 'suppliers') M.L.filter((b) => b.k === 'table' || (b.L || []).some((x) => x && x.k === 'table')).forEach((b) => spends(M, b.k === 'table' ? b : b.L.find((x) => x.k === 'table'), S1)); if (N.size) M.L.forEach(one);
+      const S1 = (Day() && Day().suppliers()) || [], N = new Set(S1.map((x) => String(x.name || '')).filter((x) => /\s·\s/.test(x))), one = (o) => { if (!o || typeof o !== 'object') return; if (N.has(o.t)) o.t = shop(o.t); if (o.k === 'table') o.rows.forEach((r) => { const c = r.cells[0]; if (c && N.has(c.v)) c.v = shop(c.v); }); if (Array.isArray(o.L)) o.L.forEach(one); }; if (t === 'suppliers') spent(M); if (N.size) M.L.forEach(one);
       /* no supplier yet: no zero to read, only how to begin */
       M.facts = M.facts.filter((f) => !/^0\s|:\s*0$/.test(String(f).replace(/[\u2066-\u2069]/g, '')));
       if (t === 'suppliers' && M.L.length && M.L[0].k === 'empty' && (!M.hero || M.hero.L.every((x) => !/[1-9]/.test(x.v)))) { M.hero = null; M.L = M.L.slice(0, 1); }
@@ -162,6 +167,8 @@
       return [['first', 'div', 'lv-hero sk-nil', `<p class="rp-big s3"><b>${w('first')}</b></p><p class="rp-vs">${w('firstS')}</p><p class="sk-go">${[['stock-add-item', 'add', ' k b'], ['stock-scan-invoice', 'scan', ' b'], ['stock-import-list', 'imp', ' b']].map(([h, t, c]) => `<button type="button" class="ns-l${c}" data-sk="new" data-h="${h}" data-activation="write"><span>${w(t)}</span></button>`).join('')}</p>`]];
     }
   });
+  /* a shop whose menu says « Fournisseurs »: that tab, as a page of its own. The rest of the stock is where the menu says « Stock » */
+  L.page('fournisseurs', { named: () => on('stock-tab') === 'suppliers', tune(M) { if (on('stock-tab', M.el) !== 'suppliers') return; dup(M); /* nothing was ever ordered from this one: no average of it, and no « 0 » beside what its bills add up to */ if (M.hero) M.hero.L.forEach((x) => { if (/^0\s*(bons?|orders?|طلب|أمر)/.test(x.d || '')) x.d = ''; }); if (M.hero) M.hero.L = M.hero.L.filter((x) => !(/^(Panier moyen|Average order|Average basket|متوسط)/.test(x.l) && /^0([.,]0+)?$/.test(x.v))); spent(M); M.bar = M.bar.filter((b) => !b.tabs); M.facts = M.facts.filter((f) => /fourniss|supplier|مورد/i.test(f) && !/^0\s/.test(f)); /* no supplier yet: no zero to read, only how to begin */ if (M.L.length && M.L[0].k === 'empty' && (!M.hero || M.hero.L.every((x) => !/[1-9]/.test(x.v)))) { M.hero = null; M.L = M.L.slice(0, 1); } } });
   /* asked for its articles from another page: the list is what comes to the eye */
   const land = (n = 0) => { const e = $('.sk-own[data-own="stock"] .sk-all'), s = e && e.closest('.sk-in'); if (!e || root.dataset.sky === 'trip') { if (n < 40) setTimeout(land, 60, n + 1); return; } spot = false; s.scrollTo({ top: Math.max(0, e.getBoundingClientRect().top - s.getBoundingClientRect().top + s.scrollTop - 24), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 

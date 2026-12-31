@@ -2282,7 +2282,7 @@
     list: salesList,
     remove: salesRemove,
     retainCursors: salesRetainCursors,
-    totals: salesTotals,
+    totals: salesTotals, refunds: refundsList,
     subscribe: fn => { salesSubs.add(fn); return () => salesSubs.delete(fn); },
   };
   /* Un remboursement annulé sur le serveur quitte le journal local tout de

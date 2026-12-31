@@ -338,6 +338,7 @@ export function openStockScan(o) {
     return st.mode === 'count' ? `<small>${esc(t.theory)}</small><b>${l.seen || 0}${u}</b>${n ? `<i class="${n < 0 ? 'is-down' : 'is-up'}">${n > 0 ? '+' : '−'}${Math.abs(n)}</i>` : ''}` : `<small>${esc(t.have)}</small><b>${have}${u}${n ? ` <em>${to}${u}</em>` : ''}</b>`;
   }
   const totals = () => { let pieces = 0; lines().forEach((l) => { const r = index().get(l.v); if (r) pieces += r.p.soldBy ? 0 : l.q; }); return { n: lines().length, pieces }; };
+  const sumHtml = (T) => (T.n ? `<b>${esc(nItems(T.n))}</b> ${T.pieces ? esc(nPieces(T.pieces)) : ''} <button type="button" class="mks-link is-in" data-mks-clear>${esc(t.clear)}</button>` : '');
   const nItems = (n) => `${n} ${n > 1 ? t.items : t.item}`, nPieces = (n) => `${n} ${n > 1 ? t.pieces : t.piece}`;
   function gapsHtml() {
     const rows = lines().map((l) => ({ l, r: index().get(l.v) })).filter((x) => x.r).map((x) => ({ ...x, d: x.l.q - (x.l.seen || 0) })), off = rows.filter((x) => x.d), same = rows.length - off.length;
@@ -362,7 +363,7 @@ export function openStockScan(o) {
     const list = T.n ? `<ul class="mks-list">${lines().slice(0, 200).map(row).join('')}</ul>` : st.form ? '' : `<div class="mks-empty"><span>${icon('barcode_scanner')}</span><b>${esc(st.mode === 'count' ? t.countEmpty : t.inEmpty)}</b><p>${esc(st.mode === 'count' ? t.countHelp : t.inHelp)}</p></div>`;
     if (keep && keep.dataset.a === String(st.form.attach) && keep.dataset.c === st.form.code) { while (keep.nextSibling) keep.nextSibling.remove(); keep.insertAdjacentHTML('afterend', list); }
     else { body.innerHTML = (st.form ? formHtml() : '') + list; const f = q('[data-mks-form]'); if (f) { f.dataset.a = String(st.form.attach); f.dataset.c = st.form.code; } }
-    foot.innerHTML = `<span class="mks-sum">${T.n ? `<b>${esc(nItems(T.n))}</b> ${T.pieces ? esc(nPieces(T.pieces)) : ''} <button type="button" class="mks-link is-in" data-mks-clear>${esc(t.clear)}</button>` : ''}</span>
+    foot.innerHTML = `<span class="mks-sum">${sumHtml(T)}</span>
       <button type="button" class="mks-b is-main" data-mks-go${T.n && !st.form ? '' : ' disabled'}>${esc(st.mode === 'count' ? t.doCount : t.doIn)}</button>`;
   }
   /* Qui livre : choisi une fois pour toute la livraison, gardé avec elle. */
@@ -428,7 +429,7 @@ export function openStockScan(o) {
     else if ('mksQty' in d) {
       const l = lineOf(i); if (!l) return; setQty(l, wholeQty(i.value));
       const r = index().get(l.v), have = heldOf(r.v), n = st.mode === 'count' ? l.q - (l.seen || 0) : l.q; i.closest('[data-mks-v]').querySelector('[data-mks-to]').innerHTML = after(r.p, have, l, n, have + n);
-      const T = totals(), s = q('.mks-sum'); if (s) s.innerHTML = `<b>${esc(nItems(T.n))}</b> ${T.pieces ? esc(nPieces(T.pieces)) : ''}`;
+      const s = q('.mks-sum'); if (s) s.innerHTML = sumHtml(totals());   // « Tout effacer » reste là pendant qu'on tape une quantité
     } else if ('mksAttach' in d) q('[data-mks-att]').innerHTML = search(i.value).map((r) => `<button type="button" data-mks-att="${esc(r.v.id)}"><b>${esc(r.p.name)}</b><small>${esc([variant(r), o.money(r.p.priceMAD)].filter(Boolean).join(' · '))}</small></button>`).join('');
     else if (d.mksF) check();
   });

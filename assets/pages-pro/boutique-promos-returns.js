@@ -214,7 +214,7 @@
         liveCreditsLoadedSlug = slug;
         liveCreditsChanged = first || JSON.stringify(liveCredits) !== before;
         liveCreditsShown = true;
-      }).catch(() => { if (currentSlug() === slug) toast(_rL('Avoirs indisponibles. Réessayez dans quelques instants.', 'Credits unavailable. Try again shortly.', 'الأرصدة غير متاحة. أعد المحاولة بعد قليل.')); }).finally(() => {
+      }).catch(() => { if (currentSlug() === slug) toast(_rL('Avoirs indisponibles. Réessayez dans quelques instants.', 'Credits unavailable. Try again shortly.', 'الأرصدة غير متاحة. أعد المحاولة بعد قليل.'), { type: 'warn' }); }).finally(() => {
         liveCreditsLoading = false;
         clearTimeout(liveCreditsTimer);
         liveCreditsTimer = setTimeout(() => {
@@ -411,7 +411,7 @@ ${real && returnsState === 'ready' && liveReturns.truncated ? `<p role="status" 
 
         ${real ? `<section class="kpg-card" data-credit-register>
           <header class="kpg-card-head"><h2>${_rL('Registre des avoirs', 'Store credit register', 'سجل أرصدة المتجر')}</h2></header><p class="rx-note">${_rL('Émission, utilisation, solde, échéance et employé, conservés dans le registre serveur.', 'Issue, use, balance, expiry and employee, kept in the server register.', 'الإصدار والاستخدام والرصيد وتاريخ الانتهاء والموظف، محفوظة في سجل الخادم.')}</p>
-          ${creditRows.length ? '<div class="kpg-toolbar"><label class="kpg-search">' + SVG.search + '<input id="ret-credit-search" placeholder="' + _rL('Code, cliente ou vente d’origine…', 'Code, customer or original sale…', 'الرمز أو الزبون أو عملية البيع الأصلية…') + '" aria-label="' + _rL('Rechercher un avoir', 'Search store credits', 'البحث في أرصدة المتجر') + '" /></label></div>' : ''}
+          ${creditRows.length ? '<div class="kpg-toolbar"><label class="kpg-search">' + SVG.search + '<input id="ret-credit-search" placeholder="' + _rL('Code, client ou vente d’origine…', 'Code, customer or original sale…', 'الرمز أو الزبون أو عملية البيع الأصلية…') + '" aria-label="' + _rL('Rechercher un avoir', 'Search store credits', 'البحث في أرصدة المتجر') + '" /></label></div>' : ''}
 
           <div id="ret-credit-rows" class="rx-credit-rows">
             ${creditRows.length ? `<table class="kpg-rows rx-table"><thead><tr><th>${_rL('Client', 'Customer', 'الزبون')}</th><th class="k">${_rL('Solde', 'Balance', 'الرصيد')}</th><th>${_rL('Bon', 'Voucher', 'القسيمة')}</th><th>${_rL('Émis par', 'Issued by', 'صادرة عن')}</th><th class="rx-state">${_rL('Statut', 'Status', 'الحالة')}</th></tr></thead><tbody>${creditRows.map(creditRow).join('')}</tbody></table>`

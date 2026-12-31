@@ -20,8 +20,8 @@
  * sheet.js, mots dans strings.js, style dans style.js. */
 import * as E from './engine.js?v=19';
 import { tr } from './strings.js?v=13';
-import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel, lineOf } from './view.js?v=22';
-import { openSheet, shrinkPhoto } from './sheet.js?v=38';
+import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel, lineOf } from './view.js?v=23';
+import { openSheet, shrinkPhoto } from './sheet.js?v=39';
 import { ensureStyle } from './style.js?v=8';
 
 const ZONE = 'Africa/Casablanca';

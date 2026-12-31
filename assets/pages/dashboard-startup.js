@@ -29,8 +29,8 @@
   }
   const scripts = [
     'assets/pages-pro-office.js?v=63',
-    'assets/pages-pro.js?v=2370',
-    'assets/pages-pro-boutique.js?v=288',
+    'assets/pages-pro.js?v=2371',
+    'assets/pages-pro-boutique.js?v=290',
     'assets/inventory-scan.js?v=1',
     'assets/owner-approvals.js?v=6',
     'assets/boutique-stock-correct.js?v=5',
@@ -55,8 +55,8 @@
     'assets/restaurant-menu/fiche.js?v=5',
     'assets/restaurant-menu/packs.js?v=2',
     'assets/restaurant-menu-workspace.js?v=178',
-    'assets/sold-insights.js?v=53',
-    'assets/boutique-promos-dashboard.js?v=73',
+    'assets/sold-insights.js?v=54',
+    'assets/boutique-promos-dashboard.js?v=74',
     'assets/day-report.js?v=115',
     'assets/day-report-archive.js?v=7',
     'assets/plan-request.js?v=2',
