@@ -108,7 +108,7 @@ window.KiwiSkyPop = (function () {
   }
   function rule() {
     /* a passing notice never stands on the button one is about to press: it goes above the foot of the window that is up */
-    const notices = (c) => { lift(c); new MutationObserver((L) => { if (L.some((m) => m.addedNodes.length)) lift(c); }).observe(c, { childList: true }); }; $$('body>.kiwi-toasts').forEach(notices);
+    const notices = (c) => { const said = () => { if (window.KiwiSkyWords && root.hasAttribute('data-sky')) window.KiwiSkyWords.house(c); lift(c); }; said(); new MutationObserver((L) => { if (L.some((m) => m.addedNodes.length)) said(); }).observe(c, { childList: true }); }; $$('body>.kiwi-toasts').forEach(notices);
     new MutationObserver((L) => { if (!root.hasAttribute('data-sky')) return; for (const m of L) for (const n of m.addedNodes) if (n.nodeType === 1 && n.matches('.kiwi-toasts')) notices(n); else if (isOld(n)) { const F = window.KiwiSkyForm, from = origin(pressed); if (n.matches('.kiwi-menu')) borrow(n, from); else if (!F || !F.take(n, from)) refuse(n, from); } }).observe(document.body, { childList: true });
   }
   if (document.body) rule(); else addEventListener('DOMContentLoaded', rule, { once: true });

@@ -9,7 +9,7 @@ const KIND = {
   staff: (c, x) => box(x.w('teamT'), { x }, h('div', { class: 'big' }, x.u.n(c.hero), h('span', { class: 'unit' }, x.w('staffU', { n: c.hero }))), h('div', { class: 'rows' }, c.rows.slice(0, 14).map((r) => row({ ic: face(r.name), name: r.name, sub: r.sub })))),
   on_shift(c, x) {
     const t = HOUR[x.lang] || HOUR.fr, planned = c.rows.some((r) => r.from); if (!c.rows.length) return null;
-    return box(x.w(planned ? 'plannedT' : 'onShiftT'), { x }, h('div', { class: 'rows' }, c.rows.map((r) => row({ ic: face(r.name), name: r.name, sub: r.paused ? x.w('onBreak') : r.sub, val: r.from ? `${t(r.from)} \u2013 ${t(r.to)}` : x.w('sinceH', { h: t(r.since) }) }))));
+    return box(x.w(planned ? (c.day ? 'plannedDay' : 'plannedT') : 'onShiftT', { d: c.day ? x.u.d(c.day) : '' }), { x }, h('div', { class: 'rows' }, c.rows.map((r) => row({ ic: face(r.name), name: r.name, sub: r.paused ? x.w('onBreak') : r.sub, val: r.from ? `${t(r.from)} \u2013 ${t(r.to)}` : x.w('sinceH', { h: t(r.since) }) }))));
   },
   tables(c, x) {
     const t = HOUR[x.lang] || HOUR.fr;

@@ -104,7 +104,7 @@
   }
   /* what a supplier has raised: the change its own card tells, on each article the kitchen uses */
   function dearer() {
-    const V = W.KiwiVenue, L = V.getInventory(SHOP) || []; return V.getSuppliers().filter((s) => s.priceChangeLast30d > 5).flatMap((s) => L.filter((x) => x.usageThisWeek > 0 && String(x.supplier || '').startsWith(s.name)).map((x) => ({ itemId: x.id, supplierName: s.name, after: x.costPerUnit, before: Math.round(x.costPerUnit / (1 + s.priceChangeLast30d / 100) * 100) / 100, pct: s.priceChangeLast30d })));
+    const V = W.KiwiVenue, L = V.getInventory(SHOP) || []; return V.getSuppliers().filter((s) => s.priceChangeLast30d > 5).flatMap((s) => L.filter((x) => x.usageThisWeek > 0 && String(x.supplier || '').startsWith(s.name)).map((x) => ({ itemId: x.id, supplierName: s.name, after: x.costPerUnit, before: x.costPerUnit / (1 + s.priceChangeLast30d / 100), pct: s.priceChangeLast30d })));
   }
   addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'prices' && here() && shop() === SHOP) e.detail.take(dearer()); });
   /* what the storeroom's page asks for: who comes that day, who came, what is on order, and a sentence whose weights follow */

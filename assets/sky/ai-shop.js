@@ -87,7 +87,8 @@ window.KiwiSkyAIShop = (function () {
       owed: async () => lent('debts') || { list: [], waiting: 0 },
       cheques: async () => (lent('cheques') || []).filter((c) => /^(received|deposited|issued|rejected|in_litigation)$/.test(c.status)).map((c) => ({ id: c.id, given: c.direction === 'issued', cents: c.amountCents, date: c.dueDate || c.receptionDate, status: c.status, lcn: c.kind === 'lcn', number: c.number, bank: c.direction === 'issued' ? c.bank : c.drawerBank, name: c.partyName || c.drawerName })).filter((c) => c.cents > 0 && c.date).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : b.cents - a.cents)),
       suppliers: async () => [...new Set(larder().map((x) => dealer(x.supplier)))].filter(Boolean).map((name) => ({ id: name, name, phone: '', ice: '', terms_days: 0 })),
-      purchases: async () => larder().filter((x) => x.supplier).map((x) => ({ item_id: x.id, label: x.name, unit: x.unit, supplier: dealer(x.supplier), supplier_id: dealer(x.supplier), unit_cents: cents(x.costPerUnit), qty: 0, ts: at(move(today, -1)), day: move(today, -1) })),
+      /* the deliveries of the last thirty days, six days of use at a time, at the price the Stock page says was paid before and now */
+      purchases: async (from) => { const up = new Map((lent('prices') || []).map((r) => [String(r.itemId), r])); return [-29, -22, -15, -8, -1].flatMap((n) => larder().filter((x) => x.supplier).map((x) => { const u = up.get(String(x.id)), day = move(today, n); return { item_id: x.id, label: x.name, unit: x.unit, supplier: dealer(x.supplier), supplier_id: dealer(x.supplier), unit_cents: u && n < -15 ? u.before * 100 : cents(x.costPerUnit), qty: num(x.usageThisWeek) / 7 * 6, ts: at(day), day }; })).filter((l) => !from || l.day >= from); },
       clients: async () => people(), carnets: () => [], debtorNames: none, debtors: () => unpaid(), written: async () => new Map(), memo: async () => memo,
     };
     return shop;
