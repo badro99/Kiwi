@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { exportToken, verifyExportToken, buildCalendar, foldLine } from '../functions/api/hotel/_ical-export.js';
+import { exportToken, verifyExportToken, buildCalendar, foldLine, platformOf } from '../functions/api/hotel/_ical-export.js';
 const secret = 'fixture-secret-for-test-only';
 const token = await exportToken(secret, 'merchant-a', 'room-a', 'feed-a');
 assert.deepEqual(await verifyExportToken(secret, token, 'merchant-a'), {merchant:'merchant-a',roomId:'room-a',feedId:'feed-a'});
@@ -22,4 +22,13 @@ for (const line of calendar.split('\r\n')) assert.ok(Buffer.byteLength(line) <= 
 assert.equal(calendar, buildCalendar([stay('direct','confirmed',''), stay('other','confirmed','feed-b')], 'room-a','feed-a','2026-11-29','2028-05-30'));
 const changed = stay('direct','confirmed',''); changed.hotel.checkIn = '2026-12-02';
 assert.equal(calendar.match(/UID:([^\r]+)/)[1], buildCalendar([changed], 'room-a','feed-a','2026-11-29','2028-05-30').match(/UID:([^\r]+)/)[1]);
+/* Le lien donné à une plateforme sans calendrier entrant (31 déc. 2026) : ses propres séjours n'y reviennent pas, même après une nouvelle connexion. */
+{
+  const from = (channel, feedId) => { const s = stay(channel + feedId, 'confirmed', feedId); s.hotel.channel = channel; return s; };
+  const bookings = [from('booking', 'feed-1'), from('booking', 'feed-2'), from('airbnb', 'feed-3'), from('booking', ''), stay('direct', 'confirmed', '')];
+  const count = (id) => (buildCalendar(bookings, 'room-a', id, '2026-11-29', '2028-05-30').match(/BEGIN:VEVENT/g) || []).length;
+  assert.equal(count('for:booking:1'), 3, 'Airbnb, the direct stay and a Booking stay typed by hand close the room on Booking; its two imported ones do not come back');
+  assert.equal(count('for:airbnb:1'), 4); assert.equal(count('for:expedia:7'), 5); assert.equal(count('feed-1'), 4, 'a link given before this day still answers the same');
+  assert.deepEqual(['for:booking:1', 'for:agoda:12', 'for:evil:1', 'for:booking', 'for:booking:0', 'feed-a', '', null].map(platformOf), ['booking', 'agoda', '', '', '', '', '', '']);
+}
 console.log('hotel iCal export tests passed');

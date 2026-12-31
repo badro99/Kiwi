@@ -247,9 +247,11 @@ window.KiwiStockInternal.install('purchasing', (S) => {
       const total = poTotal;
       const statusLabel = (status) => ({ draft: t('ordDraft'), sent: t('ordSent'), partial: t('stPartial'), received: t('stReceived'), cancelled: t('stCancelled') }[status] || status || '·');
       const active = (d.orders || []).filter((o) => !['received', 'cancelled'].includes(o.status));
+      /* Une commande reçue vaut ce qui est arrivé, au prix du bon : 330 dus et « 300 » ici se contredisaient. */
+      const arrived = new Map(); (d.receipts || []).forEach((r) => { if (r.orderId) arrived.set(r.orderId, (arrived.get(r.orderId) || 0) + total(r)); });
       const history = [
         ...(d.orders || []).filter((o) => ['received', 'cancelled'].includes(o.status)).map((o) => ({
-          id: o.id, at: o.updatedAt || o.createdAt, supplierId: o.supplierId, total: total(o), tone: o.status === 'cancelled' ? 'bad' : 'good', status: statusLabel(o.status), number: o.number,
+          id: o.id, at: o.updatedAt || o.createdAt, supplierId: o.supplierId, total: arrived.get(o.id) || total(o), tone: o.status === 'cancelled' ? 'bad' : 'good', status: statusLabel(o.status), number: o.number,
         })),
         ...(d.receipts || []).filter((r) => !r.orderId).map((r) => ({
           id: r.id, at: r.receivedAt || r.createdAt, supplierId: r.supplierId, total: total(r), tone: 'good', status: t('stReceived'), number: r.number,
@@ -402,6 +404,7 @@ window.KiwiStockInternal.install('purchasing', (S) => {
   function openQuickOrder(itemId, opts = {}) {
     const it = getInv().find(x => x.id === itemId);
     if (!it) return;
+    if (it.retail && S.stockOrders?.real()) { S.stockOrders.open('', it.id); return; }   /* tailles, pièces entières, fournisseur : la vraie fenêtre */
     const L = QO_COPY[lang()] || QO_COPY.fr;
     const buy = S.stockOrders?.article(it), suggested = buy?.want > 0 ? buy.want * buy.factor : Math.max(1, Math.round((it.parLevel * 1.2 - currentStockFor(it)) * 10) / 10);   // la même quantité que « Proposer les quantités »
     const sups = getSup();
@@ -517,7 +520,7 @@ window.KiwiStockInternal.install('purchasing', (S) => {
 
   function recordQuickOrder(it, supplier, qty, note) {
     const P = window.KiwiProcurement;
-    if (supplier?.name && S.stockOrders?.forRestaurant()) return S.stockOrders.quick(it, supplier, qty, note);
+    if (supplier?.name && S.stockOrders?.real()) return S.stockOrders.quick(it, supplier, qty, note);
     if (!P?.createOrder || !it.retail || !supplier?.id || !(P.isUltra?.())) return null;
     const row = P.createOrder({ supplierId: supplier.id, note, lines: [{ itemId: it.id, name: it.name, qty, unit: it.unit, unitCost: it.costPerUnit }] });
     return row && !row.error ? row : null;
@@ -765,7 +768,7 @@ window.KiwiStockInternal.install('purchasing', (S) => {
       wa: 'Envoyer sur WhatsApp', again: 'Renvoyer', markSent: 'Marquer envoyée', edit: 'Modifier', cancel: 'Annuler', receive: 'Marquer reçue', receiveRest: 'Recevoir le reste', closeRest: 'Le reste ne viendra pas',
       noPhoneYet: 'Aucun numéro sur la fiche de ce fournisseur. Ajoutez-le dans l’onglet Fournisseurs pour envoyer sur WhatsApp.',
       sentOk: 'Commande marquée envoyée.', cancelT: 'Annuler cette commande ?', cancelB: 'Elle passe dans l’historique. Si elle est déjà partie, prévenez aussi le fournisseur.', cancelYes: 'Annuler la commande', keep: 'Garder', cancelOk: 'Commande annulée.', closeOk: 'Commande terminée.',
-      recvT: 'Recevoir la commande', recvB: 'Corrigez les quantités et les prix avec le bon de livraison. Un nouveau prix change le coût et les marges.', recvGo: 'Ajouter au stock', recvOk: 'Réception enregistrée, stock à jour.', recvNone: 'Indiquez au moins une quantité.', recvFail: 'La réception n’a pas pu être enregistrée.', price: 'Prix', per: 'par', ordered: 'commandé',
+      recvT: 'Recevoir la commande', useBy: 'Date limite (facultative)', recvB: 'Corrigez les quantités et les prix avec le bon de livraison. Un nouveau prix change le coût et les marges.', recvGo: 'Ajouter au stock', recvOk: 'Réception enregistrée, stock à jour.', recvNone: 'Indiquez au moins une quantité.', recvFail: 'La réception n’a pas pu être enregistrée.', price: 'Prix', per: 'par', ordered: 'commandé',
       editT: 'Modifier la commande', editB: 'Mettez 0 pour retirer un article.', editGo: 'Enregistrer', editOk: 'Commande modifiée.', qty: 'Quantité' },
     en: { noPhone: 'No WhatsApp number · edit the supplier', waOff: 'WhatsApp is unavailable', pdfFail: 'The PDF could not be created',
       todo: 'To send to the supplier', todoHint: 'Prepared at the till or here. Send them, or mark them as sent if you called.', gone: 'Sent, waiting for delivery', calm: 'No open order.',
@@ -773,7 +776,7 @@ window.KiwiStockInternal.install('purchasing', (S) => {
       wa: 'Send on WhatsApp', again: 'Send again', markSent: 'Mark as sent', edit: 'Edit', cancel: 'Cancel', receive: 'Mark as received', receiveRest: 'Receive the rest', closeRest: 'The rest will not come',
       noPhoneYet: 'No number on this supplier’s card. Add it in the Suppliers tab to send on WhatsApp.',
       sentOk: 'Order marked as sent.', cancelT: 'Cancel this order?', cancelB: 'It moves to the history. If it has already gone out, tell the supplier too.', cancelYes: 'Cancel the order', keep: 'Keep it', cancelOk: 'Order cancelled.', closeOk: 'Order closed.',
-      recvT: 'Receive the order', recvB: 'Correct quantities and prices with the delivery note. A new price changes the cost and the margins.', recvGo: 'Add to stock', recvOk: 'Receipt saved, stock updated.', recvNone: 'Enter at least one quantity.', recvFail: 'The receipt could not be saved.', price: 'Price', per: 'per', ordered: 'ordered',
+      recvT: 'Receive the order', useBy: 'Expiry date (optional)', recvB: 'Correct quantities and prices with the delivery note. A new price changes the cost and the margins.', recvGo: 'Add to stock', recvOk: 'Receipt saved, stock updated.', recvNone: 'Enter at least one quantity.', recvFail: 'The receipt could not be saved.', price: 'Price', per: 'per', ordered: 'ordered',
       editT: 'Edit the order', editB: 'Set 0 to remove an item.', editGo: 'Save', editOk: 'Order updated.', qty: 'Quantity' },
     ar: { noPhone: 'لا يوجد رقم واتساب · عدّل المورّد', waOff: 'واتساب غير متاح', pdfFail: 'تعذّر إنشاء ملف PDF',
       todo: 'للإرسال إلى المورّد', todoHint: 'أُعدّت في الصندوق أو هنا. أرسلها، أو علّمها كمرسلة إذا اتصلت.', gone: 'أُرسلت، في انتظار التسليم', calm: 'لا توجد طلبيات جارية.',
@@ -781,7 +784,7 @@ window.KiwiStockInternal.install('purchasing', (S) => {
       wa: 'إرسال عبر واتساب', again: 'إعادة الإرسال', markSent: 'تعليم كمرسلة', edit: 'تعديل', cancel: 'إلغاء', receive: 'تعليم كمستلمة', receiveRest: 'استلام الباقي', closeRest: 'الباقي لن يصل',
       noPhoneYet: 'لا يوجد رقم في بطاقة هذا المورّد. أضفه في تبويب الموردين للإرسال عبر واتساب.',
       sentOk: 'عُلّمت الطلبية كمرسلة.', cancelT: 'إلغاء هذه الطلبية؟', cancelB: 'تنتقل إلى السجل. إذا أُرسلت من قبل، أخبر المورّد أيضا.', cancelYes: 'إلغاء الطلبية', keep: 'احتفظ بها', cancelOk: 'أُلغيت الطلبية.', closeOk: 'انتهت الطلبية.',
-      recvT: 'استلام الطلبية', recvB: 'صحّح الكميات والأثمان حسب وصل التسليم. الثمن الجديد يغيّر التكلفة والهوامش.', recvGo: 'إضافة إلى المخزون', recvOk: 'سُجّل الاستلام وتحدّث المخزون.', recvNone: 'أدخل كمية واحدة على الأقل.', recvFail: 'تعذّر تسجيل الاستلام.', price: 'الثمن', per: 'لكل', ordered: 'المطلوب',
+      recvT: 'استلام الطلبية', useBy: 'تاريخ الصلاحية (اختياري)', recvB: 'صحّح الكميات والأثمان حسب وصل التسليم. الثمن الجديد يغيّر التكلفة والهوامش.', recvGo: 'إضافة إلى المخزون', recvOk: 'سُجّل الاستلام وتحدّث المخزون.', recvNone: 'أدخل كمية واحدة على الأقل.', recvFail: 'تعذّر تسجيل الاستلام.', price: 'الثمن', per: 'لكل', ordered: 'المطلوب',
       editT: 'تعديل الطلبية', editB: 'ضع 0 لحذف مادة.', editGo: 'حفظ', editOk: 'عُدّلت الطلبية.', qty: 'الكمية' },
   };
   const L = () => PO_SEND_COPY[lang()] || PO_SEND_COPY.fr;
@@ -794,14 +797,14 @@ window.KiwiStockInternal.install('purchasing', (S) => {
   }
   /* Une seule fenêtre de lignes : corriger la commande, ou dire ce qui est arrivé. */
   function poLines(o, receive) {
-    const W = L(), rows = (o.lines || []).map((l) => ({ l, left: Math.max(0, Math.round(((+l.qty || 0) - (+l.receivedQty || 0)) * 1000) / 1000) }));
+    const W = L(), dated = !S.stockOrders || S.stockOrders.dated(), rows = (o.lines || []).map((l) => ({ l, left: Math.max(0, Math.round(((+l.qty || 0) - (+l.receivedQty || 0)) * 1000) / 1000) }));
     /* Le prix convenu, tapé à la commande ; sinon le dernier prix reçu (coût de l'article), pas celui du jour où la commande a été écrite. */
     if (receive) { const inv = new Map(getInv().map((it) => [String(it.id), it])); rows.forEach((x) => { const c = +(inv.get(String(x.l.itemId)) || {}).costPerUnit || 0; x.price = Math.round((x.l.priceAgreed && !(+x.l.receivedQty > 0) ? +x.l.unitCost || 0 : c > 0 ? c * (+x.l.factor > 0 ? +x.l.factor : 1) : +x.l.unitCost || 0) * 100) / 100; }); }
     const m = window.Kiwi.modal({ title: receive ? W.recvT : W.editT, desc: esc(o.number || ''), width: 620,
       body: `<p class="st-hint">${esc(receive ? W.recvB : W.editB)}</p>${rows.map(({ l, left, price }, i) => `<div class="st-line" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--n-100);">${poPhoto(l, 44)}
           <div style="flex:1 1 150px;min-width:0;"><b>${esc(l.name || l.itemId)}</b><small style="display:block;color:var(--n-500);">${receive ? `${esc(W.ordered)} ${esc(poNum(left))} · ` : ''}${esc(l.packText || l.unit || '')}</small></div>
           <div class="st-qo-qty"><button type="button" data-po-step="-1" data-i="${i}" aria-label="${esc(l.name || '')} −" style="width:44px;height:44px;">−</button><input class="st-mb-input" type="text" inputmode="decimal" data-po-qty="${i}" value="${esc(poNum(receive ? left : l.qty))}" aria-label="${esc(W.qty)} ${esc(l.name || '')}" style="width:76px;min-height:44px;text-align:center;font-size:16px;"><button type="button" data-po-step="1" data-i="${i}" aria-label="${esc(l.name || '')} +" style="width:44px;height:44px;">+</button></div>
-          ${receive ? `<label style="font-size:12px;color:var(--n-500);">${esc(W.price)} ${esc(W.per)} ${esc(ctUnit(l.unit || ''))}<input class="st-mb-input" type="text" inputmode="decimal" data-po-price="${i}" value="${price > 0 ? esc(poNum(price)) : ''}" style="display:block;width:110px;min-height:44px;margin-top:2px;text-align:end;font-size:15px;"></label>` : ''}</div>`).join('')}${receive && S.stockOrders ? S.stockOrders.payChoice(o) : ''}`,
+          ${receive ? `<label style="font-size:12px;color:var(--n-500);">${esc(W.price)} ${esc(W.per)} ${esc(ctUnit(l.unit || ''))}<input class="st-mb-input" type="text" inputmode="decimal" data-po-price="${i}" value="${price > 0 ? esc(poNum(price)) : ''}" style="display:block;width:110px;min-height:44px;margin-top:2px;text-align:end;font-size:15px;"></label>${dated ? `<label style="font-size:12px;color:var(--n-500);">${esc(W.useBy)}<input class="st-mb-input" type="date" data-po-dlc="${i}" style="display:block;width:150px;min-height:44px;margin-top:2px;font-size:15px;"></label>` : ''}` : ''}</div>`).join('')}${receive && S.stockOrders ? S.stockOrders.payChoice(o) : ''}`,
       foot: `<button class="st-btn" data-dismiss-modal>${esc(STR[lang()].btnCancel || 'Annuler')}</button><button data-activation=write class="st-btn primary" data-po-go>${esc(receive ? W.recvGo : W.editGo)}</button>` });
     requestAnimationFrame(() => {
       const scope = m?.el || topBackdrop(); if (!scope) return; wireDismiss(scope); scope.classList.add('st-or-win');
@@ -809,15 +812,16 @@ window.KiwiStockInternal.install('purchasing', (S) => {
       scope.querySelectorAll('[data-po-step]').forEach((btn) => btn.addEventListener('click', () => { const el = q(btn.dataset.i); el.value = poNum(Math.max(0, poValue(el) + Number(btn.dataset.poStep))); }));
       scope.querySelectorAll('[data-po-qty]').forEach((el) => el.addEventListener('focus', () => setTimeout(() => el.select(), 0)));
       scope.querySelector('[data-po-go]')?.addEventListener('click', (ev) => {
-        const picked = rows.map(({ l }, i) => ({ itemId: l.itemId, qty: poValue(q(i)), price: receive ? poValue(scope.querySelector(`[data-po-price="${i}"]`)) : 0 }));
+        const picked = rows.map(({ l }, i) => ({ itemId: l.itemId, variantId: l.variantId || '', qty: poValue(q(i)), price: receive ? poValue(scope.querySelector(`[data-po-price="${i}"]`)) : 0, dlc: receive ? (scope.querySelector(`[data-po-dlc="${i}"]`) || {}).value || '' : '' }));
         if (!picked.some((x) => x.qty > 0)) { window.Kiwi.toast(W.recvNone, { type: 'warn' }); return; }
         ev.currentTarget.disabled = true;
         if (receive) {
-          const later = !!S.stockOrders?.payLater(scope), out = window.KiwiProcurement?.receivePurchase?.(o.id, { lines: picked }), ok = !!(out && !out.error);
+          const later = !!S.stockOrders?.payLater(scope), out = S.stockOrders ? S.stockOrders.receive(o, picked) : window.KiwiProcurement?.receivePurchase?.(o.id, { lines: picked }), ok = !!(out && !out.error);
+          if (out && out.error === 'whole') { ev.currentTarget.disabled = false; return; }   /* une demi-robe : la fenêtre reste ouverte, le catalogue l'a dit */
           closeTopModal(); window.Kiwi.toast(ok ? W.recvOk : W.recvFail, { type: ok ? 'success' : 'warn' });
           if (ok && later) S.stockOrders.owe(out, (retailProcurementDoc().suppliers || []).find((x) => String(x.id) === String(o.supplierId)));
         } else {
-          poPatch(o.id, (row) => { row.lines = (row.lines || []).map((l) => { const hit = picked.find((x) => x.itemId === l.itemId); return hit ? { ...l, qty: hit.qty } : l; }).filter((l) => +l.qty > 0); row.editedAt = Date.now(); });
+          poPatch(o.id, (row) => { row.lines = (row.lines || []).map((l) => { const hit = picked.find((x) => x.itemId === l.itemId && x.variantId === (l.variantId || '')); return hit ? { ...l, qty: hit.qty } : l; }).filter((l) => +l.qty > 0); row.editedAt = Date.now(); });
           closeTopModal(); window.Kiwi.toast(W.editOk, { type: 'success' });
         }
         rerenderTabBody();

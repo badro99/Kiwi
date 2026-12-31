@@ -2,12 +2,13 @@
  * below and live presentation bindings; no sibling module or private window state.
  * Browser reads: KiwiApiBase, KiwiCaisseLang, KiwiCaissePairing, KiwiPressingOps, KiwiStaff, open.
  */
-import { ITEMS, root } from './custody.js?v=65';
+import { ITEMS, root } from './custody.js?v=66';
 export function create(owner) {
   'use strict';
   const { $, $$, COLOR, ORDERS, STATUS, afterStatusChange, catalogLabel, closeVeil, custOf, dataText, effectiveStatus, esc, findOrder, fmtDT, fmtDay, fmtMAD, garmentIcon, icons, isLate, isLiveOrder, moveCaretEnd, openPay, openScan, openTags, openVeil, orderStatus, orderTotals, pad2, pressingScope, publicOrderNo, publicPieceNo, pvName, queueIfOffline, refreshOps, releaseSlot, searchDigits, setSelectedReady, setWholeOrderStatus, state, svcCodes, switchView, syncOwnerOps, toast, whatsappPhone } = owner.workshopContext();
 function payPill(o) {
     const { total } = orderTotals(o);
+    if (orderStatus(o) === 'annule') return o.pay.paid > 0 ? `<span class="px-pill warn">Déjà payé · ${fmtMAD(o.pay.paid)}</span>` : '';
     if (o.pay.mode === 'compte') return '<span class="px-pill ok">Compte B2B</span>';
     const due = Math.max(0, total - o.pay.paid);
     if (due <= 0) return '<span class="px-pill ok">Payé</span>';
@@ -155,9 +156,10 @@ function openDetail(orderId) {
     const el = $('#px-detailm', root);
     const c = custOf(o);
     const { total } = orderTotals(o);
-    const due = o.pay.mode === 'compte' ? 0 : Math.max(0, total - o.pay.paid);
-    const st = orderStatus(o);
-    const delivered = st === 'livre';
+    const st = orderStatus(o), cancelled = st === 'annule';
+    /* Annulée : plus rien à encaisser, à étiqueter ni à annuler ; on dit qui et quand. */
+    const due = cancelled || o.pay.mode === 'compte' ? 0 : Math.max(0, total - o.pay.paid);
+    const delivered = st === 'livre' || cancelled;
     const notification = window.KiwiPressingOps.notification(o);
     const notifyTr = s => window.KiwiCaisseLang ? window.KiwiCaisseLang.tr(s) : s;
     const notificationDetail = notification ? [notifyTr('Marqué prévenu'), notification.by && notification.by.name, notification.at && new Date(notification.at).toLocaleString(document.documentElement.lang === 'ar' ? 'ar-MA-u-nu-latn' : document.documentElement.lang === 'en' ? 'en-GB' : 'fr-FR'), notifyTr(({call:'Appel',sms:'Par SMS',whatsapp:'Par WhatsApp','in-person':'En personne'})[notification.channel] || '')].filter(Boolean).map(esc).join(' · ') : '';
@@ -173,9 +175,9 @@ function openDetail(orderId) {
             <span class="px-pill ${st === 'pret' ? 'ok' : st === 'trait' ? 'warn' : ''}">${STATUS[st].label}</span>
             ${isLate(o) ? '<span class="px-pill due">En attente de retrait</span>' : ''}
             ${payPill(o)}
-            ${o.rack ? `<span class="px-pill rack">${esc(o.rack)}</span>` : ''}
+            ${o.rack && !cancelled ? `<span class="px-pill rack">${esc(o.rack)}</span>` : ''}
           </div>
-          <div class="px-dt-sub" style="margin-top:5px;"><span>Déposé ${fmtDT(o.droppedAt)}</span> · <span>promis ${fmtDT(o.readyAt)}</span>${o.collectedAt ? ` · <span>retiré ${fmtDT(o.collectedAt)}</span>` : ''}</div>
+          <div class="px-dt-sub" style="margin-top:5px;"><span>Déposé ${fmtDT(o.droppedAt)}</span> · <span>promis ${fmtDT(o.readyAt)}</span>${o.collectedAt ? ` · <span>retiré ${fmtDT(o.collectedAt)}</span>` : ''}${cancelled ? ` · <span>annulée ${fmtDT(o.cancelledAt)}${o.cancelledBy && o.cancelledBy.name ? ` · ${esc(o.cancelledBy.name)}` : ''}</span>` : ''}</div>
         </div>
       </div>
       ${notificationDetail ? `<p class="px-dt-notification">${notificationDetail}</p>` : ''}
@@ -195,7 +197,7 @@ function openDetail(orderId) {
               ${care.length ? `<span class="px-piece-care"><i data-icon="warning"></i>${care.map(esc).join(' · ')}</span>` : ''}
             </span>
             ${delivered || p.status === 'livre'
-              ? '<span class="px-pill">Livré</span>'
+              ? `<span class="px-pill">${cancelled ? STATUS.annule.label : 'Livré'}</span>`
               : `<span class="px-pstatus">
                   ${['recu', 'trait', 'pret'].map((s) => `<button class="px-pstep ${p.status === s ? 'on ' + s : ''}" data-px-piece="${i}" data-px-st="${s}">${s === 'recu' ? 'Reçu' : s === 'trait' ? 'Trait.' : 'Prêt'}</button>`).join('')}
                 </span>`}
@@ -205,7 +207,7 @@ function openDetail(orderId) {
       <div class="px-dt-actions">
         ${delivered ? '' : `
           ${st === 'recu' ? '<button class="px-btn ghost" data-px-all="trait"><i data-icon="progress_activity"></i>Noter en cours</button>' : ''}`}
-        <button class="px-btn secondary" id="px-dt-tags"><i data-icon="print"></i>Étiquettes</button>
+        ${cancelled ? '' : '<button class="px-btn secondary" id="px-dt-tags"><i data-icon="print"></i>Étiquettes</button>'}
         ${due > 0 && !delivered ? `<button class="px-btn secondary" id="px-dt-pay"><i data-icon="payments"></i>Solde · ${fmtMAD(due)}</button>` : ''}
         ${st === 'pret' ? `<button class="px-btn ${o.notified ? 'secondary' : 'primary'}" id="px-dt-wa"><i data-icon="chat_bubble"></i>${o.notified ? 'Marqué prévenu' : 'Marquer prévenu'}</button>` : ''}
         ${st === 'pret' && o.draftOpenedAt && !o.notified ? '<button class="px-btn primary" id="px-dt-wa-confirm"><i data-icon="done_all"></i>Marquer prévenu</button>' : ''}
@@ -239,7 +241,8 @@ function openDetail(orderId) {
     if (readyB) readyB.onclick = () => setWholeOrderStatus(o, 'pret', 'Commande prête');
     /* tags/pay veils precede the detail veil in the DOM — close detail first
        so they don't paint underneath it */
-    $('#px-dt-tags', el).onclick = () => { closeVeil('#px-detail-veil'); openTags(o, { fresh: false }); };
+    const tagsB = $('#px-dt-tags', el);
+    if (tagsB) tagsB.onclick = () => { closeVeil('#px-detail-veil'); openTags(o, { fresh: false }); };
     const payB = $('#px-dt-pay', el);
     if (payB) payB.onclick = () => {
       closeVeil('#px-detail-veil');

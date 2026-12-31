@@ -49,7 +49,7 @@ export default {
         alt: 'Le vase revient dans sa boîte cadeau, un plateau en laiton repart ; le stock suit, et le propriétaire voit l’échange.',
         points: [
           ['maison.gift', '<b>Le cadeau remonte en stock,</b> la nouvelle pièce sort.'],
-          ['caisse.returns', '<b>Retours, échanges et bons d’achat (avoirs),</b> remboursement partiel compris.'],
+          ['caisse.returns', '<b>Retours, échanges et bons d’achat (avoirs),</b> même pour une partie du ticket.'],
           ['stock.moves', '<b>Chaque correction de stock</b> est datée, avec son auteur.'],
         ],
       },
@@ -122,7 +122,7 @@ export default {
         alt: 'The vase comes back in its gift box and a brass tray leaves; stock follows, and the owner sees the exchange.',
         points: [
           ['maison.gift', '<b>The gift goes back into stock,</b> the new piece goes out.'],
-          ['caisse.returns', '<b>Returns, exchanges and store credit,</b> partial refunds included.'],
+          ['caisse.returns', '<b>Returns, exchanges and store credit,</b> even for part of the ticket.'],
           ['stock.moves', '<b>Every stock correction</b> is dated, with its author.'],
         ],
       },
@@ -195,7 +195,7 @@ export default {
         alt: 'المزهرية ترجع في علبة الهدية وصينية نحاسية تخرج، والمخزون يتبع، والمالك يرى التبديل.',
         points: [
           ['maison.gift', '<b>الهدية ترجع إلى المخزون،</b> والقطعة الجديدة تخرج.'],
-          ['caisse.returns', '<b>الإرجاع والتبديل وبونات الشراء (avoir)،</b> بما فيها الاسترداد الجزئي.'],
+          ['caisse.returns', '<b>الإرجاع والتبديل وبونات الشراء (avoir)،</b> حتى لجزء من التذكرة.'],
           ['stock.moves', '<b>كل تصحيح في المخزون</b> مؤرَّخ ومعه اسم صاحبه.'],
         ],
       },

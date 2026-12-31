@@ -87,7 +87,7 @@ export default {
         ],
         points: [
           { claim: 'caisse.carnet' },
-          { claim: 'caisse.returns', text: 'À partir de Kiwi Plus : retours, échanges et bons d’achat (avoirs), remboursement partiel compris.' },
+          { claim: 'caisse.returns', text: 'À partir de Kiwi Plus : retours, échanges et bons d’achat (avoirs), même pour une partie du ticket.' },
         ],
         shot: { name: 'caisse-carnet', alt: 'Le carnet de crédit de l’épicerie de démonstration : chaque voisin avec ce qu’il doit et la date de son dernier mouvement.' },
       },
@@ -189,7 +189,7 @@ export default {
         ],
         points: [
           { claim: 'caisse.carnet' },
-          { claim: 'caisse.returns', text: 'From Kiwi Plus: returns, exchanges and credit notes, partial refunds included.' },
+          { claim: 'caisse.returns', text: 'From Kiwi Plus: returns, exchanges and credit notes, even for part of the ticket.' },
         ],
         shot: { name: 'caisse-carnet', alt: 'The demo grocery’s credit book: each neighbour with what they owe and the date of their last movement.' },
       },
@@ -291,7 +291,7 @@ export default {
         ],
         points: [
           { claim: 'caisse.carnet' },
-          { claim: 'caisse.returns', text: 'ابتداء من Kiwi Plus: الإرجاع والتبديل وبونات الشراء (avoir)، بما فيها الاسترداد الجزئي.' },
+          { claim: 'caisse.returns', text: 'ابتداء من Kiwi Plus: الإرجاع والتبديل وبونات الشراء (avoir)، حتى لجزء من التذكرة.' },
         ],
         shot: { name: 'caisse-carnet', alt: 'كناش الكريدي في البقالة التجريبية: كل جار وما عليه وتاريخ آخر حركة.' },
       },

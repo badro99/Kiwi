@@ -1,0 +1,9 @@
+/* Le rappel WhatsApp sur la page du client (credit-book/remind.js). */
+.krb-remind{display:grid;gap:12px;justify-items:start;margin:4px 0 8px}
+.krb-remind-open{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--k-accent-tint,#E6F3EC);color:var(--k-accent-ink,var(--forest));font:inherit;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation}
+.krb-remind-open svg{width:18px;height:18px}
+.krb-remind-box{display:grid;gap:12px;width:min(100%,560px)}
+.krb-remind-langs{display:flex;flex-wrap:wrap;gap:8px}
+.krb-remind-langs button{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--k-surface-1,var(--surface));color:var(--ink-2);font:inherit;font-size:14px;cursor:pointer;touch-action:manipulation}
+.krb-remind-langs button[aria-pressed=true]{background:var(--k-accent-tint,#E6F3EC);color:var(--k-accent-ink,var(--forest));font-weight:600}
+.krb-remind textarea{box-sizing:border-box;width:100%;min-height:128px;padding:14px 16px;border:0;border-radius:14px;background:var(--k-surface-1,var(--surface));color:var(--ink);font:inherit;font-size:15px;line-height:1.5;resize:vertical}

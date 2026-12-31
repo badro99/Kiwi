@@ -154,7 +154,19 @@ ok(sqlite.prepare("SELECT COUNT(*) AS n FROM sale_audit WHERE merchant = ? AND s
 const twice = await act(owner, { id: id1, action: 'confirm' });
 ok(twice.status === 200 && twice.body.duplicate && sqlite.prepare('SELECT COUNT(*) AS n FROM sales WHERE merchant = ?').get(SHOP).n === 1, 'confirmer deux fois n’écrit pas deux ventes');
 
+/* 28 déc. 2026 : une pièce commandée ET confirmée restait en vente, sur le site et au comptoir, jusqu'au règlement du livreur. */
+const forSale = async () => (await (await liveCatalog({ request: new Request('https://kiwi.test/api/shop/catalog', { headers: { Authorization: 'Bearer ' + STORE } }), env })).json()).shop.variants.find((v) => v.id === 'var_r').stock;
+ok(await forSale() === 1, 'deux robes sur trois sont promises : le site n’en propose plus qu’une');
+await post(STORE, order('ref-10', [robe(2)]));
+const id4 = sqlite.prepare('SELECT id FROM web_orders WHERE client_ref = ?').get('ref-10').id;
+const promised = await act(owner, { id: id4, action: 'confirm' });
+ok(promised.status === 409 && promised.body.error === 'short' && promised.body.short[0].inStock === 1, 'une autre commande de deux robes prévient la boutique au lieu de les vendre deux fois');
+const atTill = await (await getOrders({ request: new Request(`https://kiwi.test/api/shop/orders?merchant=${SHOP}&status=pending`, { headers: { cookie: till } }), env })).json();
+ok(JSON.stringify(atTill.reserved) === JSON.stringify([['prod_r', 'M', 'noir', 2, read.body.orders[0].number]]), 'la caisse sait ce qui est promis, et pour quelle commande');
+await act(till, { id: id4, action: 'decline' });
+
 const taken = await takeHeldStock(env, SHOP, 'web-' + id1);
+ok(await forSale() === 1, 'réglée, elle sort du stock une seule fois : il en reste une');
 ok(taken.applied === 1 && taken.short === 0, 'au règlement, 2 robes sortent du stock et la ligne de livraison n’est pas comptée comme manquante');
 
 const warn = await act(owner, { id: id2, action: 'confirm' });
@@ -278,7 +290,7 @@ const cityCard = sqlite.prepare("SELECT impact FROM sale_audit WHERE merchant = 
 ok(cityYes.status === 200 && cityCard && JSON.parse(cityCard.impact).cityId === 42, 'à la confirmation, la fiche de livraison porte la ville Ozon (le colis peut partir seul)');
 const wrongCity = await post(STORE, { ...order('ref-city3', [robe()]), customer: { ...customer, city: 'Rabat', cityId: 7 } });
 const wrongRow = sqlite.prepare('SELECT id FROM web_orders WHERE client_ref = ?').get('ref-city3');
-ok(wrongCity.status === 200 && (await act(owner, { id: wrongRow.id, action: 'confirm' })).status === 200, 'une ville Ozon qui ne correspond pas : la commande se confirme quand même');
+ok(wrongCity.status === 200 && (await act(owner, { id: wrongRow.id, action: 'confirm', force: true })).status === 200, 'une ville Ozon qui ne correspond pas : la commande se confirme quand même');
 const wrongCard = sqlite.prepare("SELECT impact FROM sale_audit WHERE merchant = ? AND sale_id = ? AND action = 'delivery-card'").get(SHOP, 'web-' + wrongRow.id);
 ok(wrongCard && JSON.parse(wrongCard.impact).cityId === undefined, 'un identifiant de ville qui ne nomme pas la ville de la commande ne part pas chez Ozon');
 ok((await post(STORE, { ...order('ref-city2', [robe()]), customer: { ...customer, cityId: 'x' } })).status === 200

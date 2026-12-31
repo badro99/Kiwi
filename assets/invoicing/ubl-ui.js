@@ -18,7 +18,7 @@
  * La note dit ce qui est publié et ce qui ne l'est pas, avec ses sources. Elle
  * n'annonce ni date d'obligation ni amende : aucun texte publié n'en fixe au
  * jour de sa vérification (VERIFIED). À relire avant de changer cette date. */
-import { ublDocument, ublFileName } from './ubl.mjs?v=1';
+import { ublDocument, ublFileName, saleInvoiceDoc } from './ubl.mjs?v=2';
 
 const VERIFIED = '2026-12-05';
 const SOURCES = {
@@ -204,6 +204,17 @@ export async function run(what, ctx) {
     return;
   }
   if (what === 'ubl-info') return openInfo(ctx, t);
+  /* La facture faite depuis une vente : sa ligne ouvre le PDF, ce bouton donne le fichier. */
+  if (what === 'ubl-sale') {
+    const r = ctx.sale;
+    if (!r || !r.rawDoc) return;
+    try {
+      if (!ctx.ownData()) { const doc = saleInvoiceDoc(r.rawDoc, r.issueDate); saveBlob(new Blob([ublDocument(doc)], { type: 'application/xml' }), ublFileName(doc)); }
+      else { const file = await fetchFile({ sale: r.rawDoc.saleId }, ctx.merchantSlug(), t); saveBlob(file.blob, file.name); }
+      ctx.toast(t.ready);
+    } catch (err) { ctx.toast(err && err.__text ? err.message : t.failed); }
+    return;
+  }
   if (what === 'ubl-doc') {
     const doc = ctx.detail && ctx.detail.doc;
     if (!issuedExportable(doc)) return;

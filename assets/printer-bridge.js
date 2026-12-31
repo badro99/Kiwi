@@ -1049,7 +1049,7 @@
     if (langLoad) return langLoad;
     langLoad = new Promise(function (resolve) {
       var script = document.createElement('script');
-      script.src = '/assets/printer/pairing-lang.js?v=40';
+      script.src = '/assets/printer/pairing-lang.js?v=41';
       script.onload = function () { resolve(); };
       script.onerror = function () { langLoad = null; script.remove(); resolve(); };
       document.head.appendChild(script);
@@ -1131,7 +1131,7 @@
       else if (name === 'kiwi:kitchen-print-status') { if (!event.detail.uncertain && !event.detail.waiting) return; }
       else if (!(event.detail.count || event.detail.recoverable)) return;
       if (!loading) loading = new Promise(function (resolve) {
-        var script = document.createElement('script'); script.src = '/assets/caisse-print-recovery.js?v=15';
+        var script = document.createElement('script'); script.src = '/assets/caisse-print-recovery.js?v=16';
         script.onload = function () { script.id = 'caisse-print-recovery-script'; resolve(); };
         script.onerror = function () { loading = null; script.remove(); };
         document.head.appendChild(script);

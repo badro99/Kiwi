@@ -13,7 +13,7 @@ import { json } from '../auth/_lib.js';
 import { iceCompact, iceProblem, ICE_DETAIL } from './_ice.js';
 import { businessDate, merchantZone } from './_business-day.js';
 import { allocateNumber } from './_invoice-series.js';
-import { reconcileInvoiceSnapshot } from './_invoice-reconcile.js';
+import { reconcileInvoiceSnapshot, sealSeller } from './_invoice-reconcile.js';
 
 export function validateCustomer(raw) {
   if (!raw || typeof raw !== 'object') return null;
@@ -145,6 +145,7 @@ export async function getOrCreateSaleInvoice(env, merchant, saleId, customerData
    * de différent est remplacé et noté dans `snapshot.reconciled`
    * (functions/api/_invoice-reconcile.js). */
   reconcileInvoiceSnapshot(snap, saleRow);
+  await sealSeller(env, merchant, snap);
 
   /* Le numéro vient de l'allocateur commun (functions/api/_invoice-series.js) :
    * la série F est PARTAGÉE avec les factures saisies au tableau de bord

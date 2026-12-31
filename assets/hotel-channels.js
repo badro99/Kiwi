@@ -97,14 +97,14 @@ window.__kiwiHotelInternal.define('channels', (scope) => {
     const text = (fr, en, ar) => lang === 'ar' ? ar : lang === 'en' ? en : fr;
     const connected = cuChannelState.rows.map((c) => `<div class="hx-arr">
       <span class="tm">${({ airbnb: 'Airbnb', expedia: 'Expedia', agoda: 'Agoda' })[c.channel] || 'Booking'}</span>
-      <div class="who"><b>${esc(c.label)}</b><div class="sub">${esc(cuChannelRoomLabel(c.roomId))} · ${c.lastError ? `<span class="kpg-badge warn">${tx('Synchronisation en échec')}</span> ${tx(/40[13]|refus|denied|forbidden/i.test(String(c.lastError)) ? 'le fournisseur a refusé le lien, vérifiez le lien iCal' : 'le calendrier n’a pas pu être lu, réessayez plus tard')}` : c.lastSyncAt ? tx('actualisé {when}', { when: new Date(c.lastSyncAt).toLocaleString(hxLocale()) }) : tx('première synchronisation en attente')}</div>${c.exportUrl ? `<div style="margin-top:8px"><b>${text('Exporter le calendrier Kiwi','Export the Kiwi calendar','تصدير تقويم Kiwi')}</b><div class="sub">${text('Collez ce lien dans Booking.com › Calendrier › Synchroniser','Paste this link into Booking.com › Calendar › Sync','الصق هذا الرابط في Booking.com › التقويم › المزامنة')}</div><input readonly dir="ltr" value="${esc(c.exportUrl)}" aria-label="${text('Lien du calendrier','Calendar link','رابط التقويم')}" style="max-width:100%;width:400px"><button class="kb" data-hx-channel-copy>${text('Copier','Copy','نسخ')}</button></div>` : ''}</div>
+      <div class="who"><b>${esc(c.label)}</b><div class="sub">${esc(cuChannelRoomLabel(c.roomId))} · ${c.lastError ? `<span class="kpg-badge warn">${tx('Synchronisation en échec')}</span> ${tx(/40[13]|refus|denied|forbidden/i.test(String(c.lastError)) ? 'le fournisseur a refusé le lien, vérifiez le lien iCal' : 'le calendrier n’a pas pu être lu, réessayez plus tard')}` : c.lastSyncAt ? tx('actualisé {when}', { when: new Date(c.lastSyncAt).toLocaleString(hxLocale()) }) : tx('première synchronisation en attente')}</div>${c.exportUrl ? `<div style="margin-top:8px"><b>${text('Exporter le calendrier Kiwi','Export the Kiwi calendar','تصدير تقويم Kiwi')}</b><div class="sub">${text(`Collez ce lien dans ${site(c.channel)} › Calendrier › Synchroniser`,`Paste this link into ${site(c.channel)} › Calendar › Sync`,`الصق هذا الرابط في ${site(c.channel)} › التقويم › المزامنة`)}</div><input readonly dir="ltr" value="${esc(c.exportUrl)}" aria-label="${text('Lien du calendrier','Calendar link','رابط التقويم')}" style="max-width:100%;width:400px"><button class="kb" data-hx-channel-copy>${text('Copier','Copy','نسخ')}</button></div>` : ''}</div>
 <div class="hx-row-acts">
       <button data-activation=write class="kb sm" data-action="hx-channel-status" data-arg="${esc(c.id)}:${c.status === 'paused' ? 'active' : 'paused'}">${c.status === 'paused' ? tx('Réactiver') : tx('Pause')}</button>
       <button data-activation=write class="kb sm" data-action="hx-channel-delete" data-arg="${esc(c.id)}">${tx('Retirer')}</button>
       </div>
     </div>`).join('');
     const failed = cuChannelState.rows.filter((x) => x.lastError).length;
-    const choices = [{id:'booking',name:'Booking.com'},{id:'airbnb',name:'Airbnb'},{id:'expedia',name:'Expedia'},{id:'agoda',name:'Agoda'}].map((c)=>`<div class="hx-arr"><span class="tm">iCal</span><div class="who"><b>${c.name}</b><div class="sub">${tx('Import des dates bloquées, chambre par chambre, si le fournisseur propose un lien iCal')}</div></div><div class="hx-row-acts"><button data-activation=write class="kb sm" data-action="hx-cb-connect" data-arg="${c.id}">${tx('Importer un calendrier')}</button></div></div>`).join('');
+    const choices = [{id:'booking',name:'Booking.com'},{id:'airbnb',name:'Airbnb'},{id:'expedia',name:'Expedia'},{id:'agoda',name:'Agoda'}].map((c)=>`<div class="hx-arr"><span class="tm">iCal</span><div class="who"><b>${c.name}</b><div class="sub">${tx('Import des dates bloquées, chambre par chambre, si le fournisseur propose un lien iCal')}</div></div><div class="hx-row-acts"><button data-activation=write class="kb sm" data-action="hx-cb-connect" data-arg="${c.id}">${tx('Importer un calendrier')}</button><button type="button" class="kb sm" data-hx-kiwi-links="${c.id}">${text('Donner le calendrier Kiwi', 'Give the Kiwi calendar', 'إعطاء تقويم Kiwi')}</button></div></div>`).join('');
     return `<div class="hx-page">
       ${cuDirectOpen() ? '' : `<div class="kpg-notice" data-zone="notice"><i data-icon="event_available" aria-hidden="true"></i><div><b>${tx('Réservation directe fermée')}</b><p>${tx('Le lien de réservation est fermé : ouvrez-le dans Réservations & RDV pour recevoir les arrivées dans la Réception.')}</p></div></div>`}
       ${failed ? `<div class="kpg-notice warn" data-zone="notice"><i data-icon="warning" aria-hidden="true"></i><div><b>${tx(failed === 1 ? '{n} calendrier n’a pas pu se synchroniser' : '{n} calendriers n’ont pas pu se synchroniser', { n: failed })}</b><p>${tx('Vérifiez le lien iCal de la plateforme concernée, puis actualisez.')}</p></div><button class="kb sm" type="button" data-action="hx-channel-sync">${tx('Actualiser maintenant')}</button></div>` : ''}
@@ -123,6 +123,7 @@ window.__kiwiHotelInternal.define('channels', (scope) => {
 
   /* after the moved bodies, so the split proof (tools/fixtures/hotel/split-2.json) keeps its offsets */
   const { hxLang } = scope;
+  const site = (channel) => ({ airbnb: 'Airbnb', expedia: 'Expedia', agoda: 'Agoda' })[channel] || 'Booking.com';
   const COPIED = { fr: 'Lien copié', en: 'Copied', ar: 'تم النسخ' };
   if (typeof document !== 'undefined') document.addEventListener('click', async (event) => {
     const button = event.target.closest('[data-hx-channel-copy]');
@@ -131,6 +132,43 @@ window.__kiwiHotelInternal.define('channels', (scope) => {
     try { await navigator.clipboard.writeText(input.value); toast(COPIED[hxLang()] || COPIED.fr, {type:'success'}); }
     catch (_) { input.focus(); input.select(); }
   });
+
+  /* Le calendrier Kiwi se donne sans rien connecter d'abord (31 déc. 2026) : la plateforme demande souvent ce lien
+     avant de montrer le sien. Un lien par chambre et par plateforme : ses propres séjours n'y sont pas, sinon ils
+     lui reviendraient comme des dates bloquées que plus personne ne libère. */
+  const text = (fr, en, ar) => ({ en, ar })[hxLang()] || fr;
+  const quiet = 'min-height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--n-100);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer';
+  async function readLinks(channel, replace) {
+    const { deadlineFetch } = await import('./request-deadline.mjs');
+    const res = await deadlineFetch('/api/hotel/channels', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: replace ? 'replace-links' : 'links', merchant: cuMerchantSlug(), channel }) }, 12000), body = await res.json();
+    if (!res.ok || !Array.isArray(body.links)) throw new Error('unavailable');
+    const order = new Map(Object.values(cuState().rooms || {}).map((r) => [r.id, r.n]));
+    return body.links.filter((l) => order.has(l.roomId)).sort((a, b) => order.get(a.roomId) - order.get(b.roomId));
+  }
+  const linkRows = (links) => links.map((l) => `<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:10px 0"><b style="white-space:nowrap;font-weight:600" data-hx-link-room>${esc(cuChannelRoomLabel(l.roomId))}</b><input readonly dir="ltr" value="${esc(l.url)}" aria-label="${esc(cuChannelRoomLabel(l.roomId))}" style="min-width:0;width:100%;border:0;background:none;font:inherit;font-size:13px;color:var(--n-500);text-overflow:ellipsis"><button type="button" data-hx-channel-copy style="${quiet}">${text('Copier', 'Copy', 'نسخ')}</button></div>`).join('');
+  const failed = () => toast(text('Lien indisponible', 'Link unavailable', 'الرابط غير متاح'), { type: 'error', desc: text('Réessayez dans un instant.', 'Try again in a moment.', 'حاول مرة أخرى بعد لحظات.') });
+  async function kiwiLinks(button) {
+    const channel = button.dataset.hxKiwiLinks, name = site(channel);
+    button.disabled = true;
+    try {
+      const links = await readLinks(channel);
+      if (!links.length) { toast(text('Ajoutez d’abord vos chambres', 'Add your rooms first', 'أضف غرفك أولاً'), { type: 'warn' }); return; }
+      const m = scope.K().modal({ tag: tx('CALENDRIER OTA'), width: 600, title: text(`Le calendrier Kiwi pour ${name}`, `The Kiwi calendar for ${name}`, `تقويم Kiwi لـ ${name}`),
+        desc: text(`${name} y lit les dates déjà prises et ferme la chambre. Un lien par chambre : collez-le dans ${name} › Calendrier › Synchroniser.`, `${name} reads the dates already taken and closes the room. One link per room: paste it into ${name} › Calendar › Sync.`, `يقرأ ${name} التواريخ المحجوزة ويغلق الغرفة. رابط لكل غرفة: الصقه في ${name} › التقويم › المزامنة.`),
+        body: `<div data-hx-link-list>${linkRows(links)}</div><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-top:18px"><span style="flex:1 1 240px;font-size:13px;color:var(--n-500)" data-hx-link-note role="status">${text('Un lien a circulé ? Remplacez-les tous.', 'Has a link been passed around? Replace them all.', 'هل انتشر رابط؟ استبدلها كلها.')}</span><button type="button" data-hx-link-replace style="${quiet}">${text('Remplacer les liens', 'Replace the links', 'استبدال الروابط')}</button></div>` });
+      const box = m.el.querySelector('.kiwi-modal'), note = m.el.querySelector('[data-hx-link-note]'), swap = m.el.querySelector('[data-hx-link-replace]');
+      box?.classList.add('hx-hotel-modal');
+      /* Deux appuis : le premier dit ce qui s'arrête, le second le fait. */
+      swap.addEventListener('click', async () => {
+        if (!swap.dataset.sure) { swap.dataset.sure = '1'; note.textContent = text(`Les liens déjà donnés à ${name} s’arrêtent aussitôt. Il faudra y coller les nouveaux.`, `The links already given to ${name} stop at once. You will need to paste the new ones there.`, `تتوقف فوراً الروابط المعطاة لـ ${name}، ويجب لصق الجديدة هناك.`); swap.textContent = text('Oui, les remplacer', 'Yes, replace them', 'نعم، استبدلها'); return; }
+        swap.disabled = true;
+        try { m.el.querySelector('[data-hx-link-list]').innerHTML = linkRows(await readLinks(channel, true)); note.textContent = text(`Nouveaux liens prêts. Collez-les dans ${name}.`, `New links ready. Paste them into ${name}.`, `الروابط الجديدة جاهزة. الصقها في ${name}.`); swap.remove(); }
+        catch (_) { failed(); swap.disabled = false; }
+      });
+    } catch (_) { failed(); }
+    finally { button.disabled = false; }
+  }
+  if (typeof document !== 'undefined') document.addEventListener('click', (event) => { const b = event.target.closest('[data-hx-kiwi-links]'); if (b) kiwiLinks(b); });
 
   return Object.freeze({ canauxBody, cuChannelMerchant, cuLoadChannels, cuChannelRoomLabel, cuDirectOpen, cuCanauxBody });
 });

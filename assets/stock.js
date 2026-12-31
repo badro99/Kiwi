@@ -2016,9 +2016,9 @@
     H['stock-delete-supplier'] = (el) => confirmDeleteSupplier(el.dataset.supplierId);
 
     // Orders
-    /* « Nouvelle commande » : un restaurant choisit parmi ses articles, tous fournisseurs (stock/orders.js) ;
-       une boutique garde le choix d'un article puis la commande rapide des alertes. */
-    H['stock-new-order'] = () => (stockParts.orders?.forRestaurant() ? stockParts.orders.open() : openOrderPicker());
+    /* « Nouvelle commande » : on choisit parmi ses articles, tous fournisseurs (stock/orders.js) ;
+       la démo garde le choix d'un article puis la commande rapide des alertes. */
+    H['stock-new-order'] = () => (stockParts.orders?.real() ? stockParts.orders.open() : openOrderPicker());
     H['stock-ord-detail'] = (el) => window.Kiwi.toast(t('ordDetailToast', el.dataset.orderId), { type: 'info', desc: t('ordDetailDesc') });
     H['stock-ord-edit'] = (el) => window.Kiwi.toast(t('ordEditToast', el.dataset.orderId), { type: 'info' });
     H['stock-ord-cancel'] = (el) => window.Kiwi.toast(t('ordCancelToast', el.dataset.orderId), { type: 'warn' });
@@ -2201,19 +2201,19 @@
   };
   /* URLs littérales : tools/stamps.js les découvre et remonte au chargeur. */
   const stockUrls = [
-    'assets/stock/import.js?v=5',
+    'assets/stock/import.js?v=6',
     'assets/stock/movements.js?v=8',
-    'assets/stock/overview.js?v=13',
+    'assets/stock/overview.js?v=14',
     'assets/stock/alerts.js?v=15',
     'assets/stock/loss.js?v=10',
     'assets/stock/loss-form.js?v=7',
     'assets/stock/counts.js?v=17',
-    'assets/stock/purchasing.js?v=37',
+    'assets/stock/purchasing.js?v=38',
     'assets/stock/intake.js?v=25',
     'assets/stock/photo.js?v=2',
     'assets/stock/sourcing.js?v=11',
-    'assets/stock/orders.js?v=7',
-    'assets/stock/catalog.js?v=20',
+    'assets/stock/orders.js?v=8',
+    'assets/stock/catalog.js?v=21',
     'assets/stock/suppliers.js?v=10',
     'assets/stock/forecast.js?v=3',
   ];

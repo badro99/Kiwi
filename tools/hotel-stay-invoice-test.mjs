@@ -9,6 +9,7 @@
  *  - the agency and the guest each get an F-AAAA-NNNN number; a replay returns the same
  *    invoices, never a second number; an agency with a wrong ICE does not stop the guest;
  *  - a full credit note cancels the invoice, and only then does a new one open;
+ *  - a guest who changed room and left all paid: the real room number, the dinner once, nothing left to pay;
  *  - the dossier lists its invoices; the panel's words read in English and Arabic. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -170,6 +171,43 @@ assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.invoice
 assert.equal(r.body.invoices[0].number, 'F-' + year + '-0003'); assert.notEqual(r.body.invoices[0].id, guestInv.id);
 d = await dossier(); assert.equal(d.body.invoices.length, 3); ok('a credited invoice stays cancelled; the corrected one takes F-…-0003');
 
+
+/* ── a guest who changed room, dined, and left all paid (played on 28 Dec 2026) ── */
+const MOVED = 'bk-moved', night = quoteRows(-3, 2);
+const moved = { ...stay(MOVED, 'H-S1', 'room:my7rwqpe:102', false, 'completed'), pricing: night };
+moved.hotel = { ...moved.hotel, dossierId: '', groupName: '', roomSegments: [{ roomId: 'room:my7rwqpe:101', fromDate: zoneDay(-3), toDate: zoneDay(-2), movedAt: now }, { roomId: 'room:my7rwqpe:102', fromDate: zoneDay(-2), toDate: zoneDay(-1) }] };
+putStay.run(moved.id, moved.code, moved.resourceId, moved.startAt, moved.endAt, moved.hotel.checkIn, moved.hotel.checkOut, moved.status, moved.customer.name, 500, 1000, JSON.stringify(moved), moved.createdAt, moved.updatedAt);
+const dinner = { t: '20:40', serviceAt: at(-2, '20:40'), label: 'Dîner au restaurant', qty: '', amt: 180, src: 'resto' };
+const bill = [{ t: '15:00', label: 'Nuitées', amt: 1000, src: 'room', paid: true, paidBy: 'card', paidAt: at(-2, '09:00') }, dinner, { t: '15:00', label: 'Taxe de séjour', amt: 100, src: 'taxe' }];
+const setRooms = (folios) => sql.prepare("UPDATE store_docs SET data = ?, rev = rev + 1 WHERE merchant = 'riad-test' AND feature = 'rooms'").run(JSON.stringify({ v: 4, baseRate: 500, roomTypes: [{ id: 'type-dbl', name: 'Double', rate: 500, maxGuests: 2 }], rooms: [101, 102].map((n) => ({ id: 'room:my7rwqpe:' + n, n, typeId: 'type-dbl', status: 'libre' })), folios }));
+// The copy left in 101 by the room change, still open; the real bill, closed at the departure with 200 MAD taken in cash.
+setRooms([{ room: 101, stayId: MOVED, updatedAt: 10, lines: [dinner] }, { room: 102, stayId: MOVED, updatedAt: 20, closedAt: now - 5000, settlementAmount: 200, settlementMethod: 'cash', lines: bill }]);
+// The minibar, charged to the first room before the move; 80 MAD paid at the hotel till.
+const event = sql.prepare('INSERT INTO hotel_room_charge_events (merchant,id,kind,sale_id,outlet_id,shift_id,cashier_id,stay_id,room_id,amount_cents,occurred_ts) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
+const sale = sql.prepare('INSERT INTO sales (id,merchant,amount,amount_cents,method,label,ts) VALUES (?,?,?,?,?,?,?)');
+sale.run('sale-minibar', 'riad-test', 80, 8000, 'room', 'Minibar', at(-3, '22:00')); event.run('riad-test', 'charge:minibar', 'room-charge', 'sale-minibar', 'bar', 'sh1', 'c1', MOVED, 'room:my7rwqpe:101', 8000, at(-3, '22:00'));
+sale.run('sale-till', 'riad-test', 80, 8000, 'card', 'Séjour', at(-1, '10:00')); event.run('riad-test', 'stay-payment:sale-till', 'stay-payment', 'sale-till', 'bar', 'sh1', 'c1', MOVED, 'room:my7rwqpe:102', 8000, at(-1, '10:00'));
+const one = async () => { const x = await draftGet({ env, request: new Request('https://kiwi.test/api/hotel/billing-draft?merchant=riad-test&dossierId=' + MOVED, { headers: { Cookie: cookie } }) }); return { status: x.status, body: await x.json() }; };
+let m = await one(); assert.equal(m.status, 200, JSON.stringify(m.body));
+const dinners = m.body.source.lines.filter((l) => l.label === 'Dîner au restaurant');
+assert.equal(dinners.length, 1); assert.equal(dinners[0].amountCents, 18000); assert.equal(dinners[0].date, zoneDay(-2)); ok('the dinner is on the pre-invoice once, though the room change left a copy of the bill');
+const saveMoved = (rev, cmd) => post(draftPost, '/api/hotel/billing-draft', { action: 'save-draft', dossierId: MOVED, rev, sourceDigest: m.body.sourceDigest, directoryRev: m.body.directoryRev, commandId: cmd, input: { extras: [], allocations: [], note: '' } });
+r = await saveMoved(m.body.rev, 'draft-cmd-moved1'); assert.equal(r.status, 200, JSON.stringify(r.body)); m = await one();
+const issueMoved = () => post(draftPost, '/api/hotel/billing-draft', { action: 'issue-invoices', dossierId: MOVED, rev: m.body.rev, settings: { stayVat: 10, serviceVat: 10, touristTaxCents: 2500 } });
+r = await issueMoved(); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.ok, true, JSON.stringify(r.body));
+const [inv] = r.body.invoices, doc = sql.prepare('SELECT * FROM invoice_docs WHERE id = ?').get(inv.id), said = JSON.parse(doc.lines).map((l) => l.description);
+assert.ok(said.some((x) => /· Ch\. 102 ·/.test(x)), said.join(' | ')); assert.ok(!said.some((x) => /my7rwqpe/.test(x)), said.join(' | ')); ok('the invoice says « Ch. 102 », never the code of the room');
+assert.equal(said.filter((x) => /Dîner au restaurant/.test(x)).length, 1); assert.equal(doc.ttc_cents, 100000 + 18000 + 8000 + 10000); ok('nights, dinner, minibar and tourist tax: 1 360 MAD');
+const paidRows = () => sql.prepare('SELECT method, amount_cents AS c, date FROM invoice_payments WHERE doc_id = ? ORDER BY amount_cents DESC').all(inv.id).map((x) => ({ ...x }));
+assert.deepEqual(paidRows().map((x) => [x.method, x.c]), [['card', 100000], ['cash', 20000], ['card', 8000]]); assert.equal(paidRows()[0].date, zoneDay(-2));
+assert.equal(inv.balanceCents, 136000 - 128000); ok('what the guest gave is on the invoice, by its own method and day; the 80 MAD nobody recorded stay to pay');
+r = await issueMoved(); assert.equal(r.body.invoices[0].existing, true); assert.equal(paidRows().length, 3); ok('issuing again adds no payment');
+sql.prepare('DELETE FROM invoice_payments WHERE doc_id = ?').run(inv.id); sql.prepare("INSERT INTO invoice_payments (id,merchant,doc_id,amount_cents,date,method,created_ts) VALUES ('pay_by_hand','riad-test',?,50000,?,'cash',?)").run(inv.id, zoneDay(-1), now);
+r = await issueMoved(); assert.equal(paidRows().length, 1); assert.equal(r.body.invoices[0].balanceCents, 86000); ok('a payment typed by hand is never counted a second time');
+// A line added to the bill after the pre-invoice was saved makes it stale; a payment alone does not.
+const digest = (await one()).body.sourceDigest;
+setRooms([{ room: 102, stayId: MOVED, updatedAt: 30, closedAt: now - 5000, settlementAmount: 200, settlementMethod: 'cash', lines: bill.map((l) => ({ ...l, paid: true })) }]); assert.equal((await one()).body.sourceDigest, digest);
+setRooms([{ room: 102, stayId: MOVED, updatedAt: 40, lines: [...bill, { label: 'Spa', amt: 90, src: 'spa', serviceAt: now }] }]); assert.notEqual((await one()).body.sourceDigest, digest); ok('a spa added later asks to save the pre-invoice again');
 
 /* ── the panel ── */
 const paint = (data) => panelHtml({ data, tx: (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => v?.[k] ?? ''), lang: () => 'fr', money: (c) => (c / 100).toFixed(2) });

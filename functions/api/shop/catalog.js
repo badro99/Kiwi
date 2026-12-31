@@ -22,6 +22,7 @@ import { storefrontLink, commerceEnabled, readCatalog, str } from './_lib.js';
 import { readStorefrontSettings } from './_settings.js';
 import { readWebLinks, resolveLinks } from './_links.js';
 import { photoList } from '../_rules-photos.js';
+import { lessReserved, reservedPieces } from '../_delivery-reserved.js';
 
 const media = (v) => { const s = str(v, 300); return s.indexOf('/api/media/') === 0 ? s : ''; };
 
@@ -83,6 +84,7 @@ export async function onRequestGet({ request, env }) {
   let catalog = null;
   try { catalog = await readCatalog(env, merchant); } catch (_) { catalog = null; }
   if (!catalog) return json({ error: 'no-catalog' }, 503);
+  lessReserved(catalog, await reservedPieces(env, merchant));   // une pièce promise à un client ne se vend pas une seconde fois
   let published = null;
   try {
     const row = await env.DB.prepare('SELECT data FROM menus WHERE merchant = ?').bind(merchant).first();

@@ -46,7 +46,7 @@ export default {
       ['qr_code_2', 'Les commandes en ligne', 'Un QR par table ou un lien à emporter. Le client commande depuis son téléphone, sans application, et la commande arrive à la caisse.', 'op.qr'],
       ['receipt_long', 'Factures ICE et TVA', 'Les factures portent l’ICE, l’IF et le RC du commerce. La TVA est celle du ticket, au centime près.', 'caisse.invoice'],
       ['print', 'Votre imprimante, telle quelle', 'Bluetooth ou USB depuis le navigateur, le petit programme Kiwi sur l’ordinateur du comptoir, ou l’iPad qui envoie le ticket à l’imprimante du comptoir.', 'caisse.cloudprint'],
-      ['smartphone', 'Les accords sur votre téléphone', 'Une annulation ou une sortie d’espèces peut attendre votre accord, depuis votre téléphone. Le montant affiché est celui de la vente.', 'home.approvals'],
+      ['smartphone', 'Les alertes sur votre téléphone', 'Ticket non imprimé, écart de clôture, vente annulée, remise hors de vos règles : tout arrive dans la cloche de votre tableau de bord, sur téléphone comme sur ordinateur.', 'home.bell'],
       ['chat', 'WhatsApp, sans copier-coller', 'Le rappel du carnet de crédit se prépare pour WhatsApp, déjà écrit dans la langue du client. Rien à recopier.', 'epicerie.wa'],
     ],
     proof: {
@@ -161,7 +161,7 @@ export default {
       ['qr_code_2', 'Online orders', 'A QR per table or a takeaway link. Customers order from their phone, no app needed, and the order lands at the till.', 'op.qr'],
       ['receipt_long', 'ICE and VAT invoices', 'Invoices carry the business’s ICE, IF and RC. The invoice VAT matches the receipt to the cent.', 'caisse.invoice'],
       ['print', 'Your printer, as it is', 'Bluetooth or USB from the browser, the small Kiwi program on the counter computer, or an iPad that sends the ticket to the counter printer.', 'caisse.cloudprint'],
-      ['smartphone', 'Approvals on your phone', 'A cancellation or a cash withdrawal can wait for your OK, from your phone. The amount shown is the sale’s own.', 'home.approvals'],
+      ['smartphone', 'Alerts on your phone', 'A ticket that did not print, a closing gap, a cancelled sale, a discount outside your rules: it all lands in your dashboard’s bell, on phone and computer.', 'home.bell'],
       ['chat', 'WhatsApp, without copy and paste', 'The credit book reminder is drafted for WhatsApp, already written in the customer’s language. Nothing to retype.', 'epicerie.wa'],
     ],
     proof: {
@@ -274,7 +274,7 @@ export default {
       ['qr_code_2', 'الطلبات عبر الإنترنت', 'رمز QR لكل طاولة أو رابط للطلبات المحمولة. يطلب الزبون من هاتفه دون تطبيق، ويصل الطلب إلى الكاشير.', 'op.qr'],
       ['receipt_long', 'فواتير بالـICE والضريبة', 'تحمل الفواتير الـICE والتعريف الضريبي والسجل التجاري. والضريبة على القيمة المضافة هي نفسها التي في التذكرة، بالسنتيم.', 'caisse.invoice'],
       ['print', 'طابعتك كما هي', 'عبر البلوتوث أو USB من المتصفح، أو برنامج Kiwi الصغير على حاسوب الكونطوار، أو الآيباد الذي يرسل التذكرة إلى طابعة الكونطوار.', 'caisse.cloudprint'],
-      ['smartphone', 'موافقتك من هاتفك', 'يمكن أن ينتظر إلغاء بيعة أو إخراج نقود موافقتك من هاتفك. والمبلغ المعروض هو مبلغ البيعة نفسها.', 'home.approvals'],
+      ['smartphone', 'التنبيهات على هاتفك', 'تذكرة لم تُطبع، فارق عند الإقفال، بيعة ملغاة، تخفيض خارج قواعدك: كل ذلك يصل إلى جرس لوحة القيادة، على الهاتف والحاسوب.', 'home.bell'],
       ['chat', 'واتساب دون نسخ ولصق', 'تذكير كناش الكريدي يُحضَّر لواتساب مكتوبا بلغة الزبون. لا شيء تعيد كتابته.', 'epicerie.wa'],
     ],
     proof: {

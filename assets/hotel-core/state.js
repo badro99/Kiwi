@@ -188,7 +188,7 @@
       localKey: () => cuStoreKey(),
       read: () => cuDocument(cuState()),
       write: cuCloudWrite,
-      merge: cuMerge,
+      merge: (mine, theirs) => hotelSection('bills').merge(cuMerge, mine, theirs),
       isEmpty: (d) => !d || (!d.rooms?.length && !d.floors?.length && !d.roomTypes?.length),
       onPulled: () => { if (openDrawer && isCustomHotel()) rerender(); },
     });

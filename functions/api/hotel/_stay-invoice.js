@@ -18,6 +18,7 @@ import { issue } from '../invoices/_lifecycle.js';
 import { draftRow, insertStatement, getRow } from '../invoices/_documents.js';
 import { keyedId, Fail } from '../invoices/_shared.js';
 import { computeTotals } from '../invoices/_tax.js';
+import { recordPaid } from './_stay-paid.js';
 import { normRates, rateCents, taxablePersons } from '../_rules-tourist-tax.js';
 
 export const STAY_VAT_RATES = [10, 20, 14, 7];
@@ -56,7 +57,8 @@ export function htBase(ttcCents, rate) {
 
 const dmy = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '';
 const nextDay = (d) => new Date(Date.parse(d + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
-const roomName = (id) => /^room:/.test(id || '') ? 'Ch. ' + String(id).slice(5) : '';
+/* The number on the door comes from the hotel's rooms; an id reads « room:<code>:102 », its code is for the machine. */
+const roomName = (id, roomNo) => { const n = (roomNo && roomNo.get(String(id || ''))) || (/^room:(?:[^:]+:)?([^:]+)$/.exec(id || '') || [])[1]; return n ? 'Ch. ' + n : ''; };
 const shareOf = (line, payer) => {
   const parts = Array.isArray(line.parts) ? line.parts : [{ payer: line.payer, amountCents: line.amountCents }];
   return parts.filter((p) => p.payer === payer).reduce((s, p) => s + p.amountCents, 0);
@@ -71,7 +73,7 @@ const mainPayer = (line) => {
  * one stay are grouped (« 3 nuits du … au … »), every other item keeps its
  * own line. Returns lines in invoicing v2's shape (unitHT in cents, qty 1)
  * and the mention that a 0 % line requires. */
-export function stayInvoiceLines(draft, payerId, settings, taxInfo) {
+export function stayInvoiceLines(draft, payerId, settings, taxInfo, roomNo) {
   const s = normSettings(settings), rates = { defaultCents: s.touristTaxCents, byType: s.touristTaxByType };
   const groups = new Map(), taxNights = new Map();
   for (const l of draft?.lines || []) {
@@ -98,7 +100,7 @@ export function stayInvoiceLines(draft, payerId, settings, taxInfo) {
     if (items.length > MAX_INVOICE_LINES) problem('invoice-too-long');
   }
   const describe = (g) => {
-    const dates = g.dates.filter(Boolean).sort(), room = roomName(g.roomId);
+    const dates = g.dates.filter(Boolean).sort(), room = roomName(g.roomId, roomNo);
     if (g.kind === 'lodging') {
       const n = dates.length;
       return [g.label || 'Hébergement', room, n + (n > 1 ? ' nuits' : ' nuit') + ' du ' + dmy(dates[0]) + ' au ' + dmy(nextDay(dates[n - 1]))].filter(Boolean).join(' · ');
@@ -158,13 +160,15 @@ export async function dossierInvoices(env, merchant, dossierId, payerIds) {
 
 /* Issues (or returns) the live invoice of each payer. Errors stay per payer:
  * a company whose ICE is wrong does not stop the guest's invoice. */
-export async function issueStayInvoices(ctx, { dossierId, draft, note, settings, payers, identities, taxInfo }) {
+export async function issueStayInvoices(ctx, { dossierId, draft, note, settings, payers, identities, taxInfo, roomNo, paid }) {
   const s = normSettings(settings), results = [];
   const wanted = (draft.payers || []).filter((p) => p.amountCents > 0 && (!Array.isArray(payers) || payers.includes(p.id)));
   if (!wanted.length) problem('invoice-empty');
   for (const payer of wanted) {
     try {
-      results.push(await issueOne(ctx, dossierId, draft, payer, s, note, identities?.get(payer.id), taxInfo));
+      const one = await issueOne(ctx, dossierId, draft, payer, s, note, identities?.get(payer.id), taxInfo, roomNo);
+      // What this payer already gave is on the invoice from its first printing.
+      results.push({ ...one, balanceCents: await recordPaid(ctx, one.id, paid?.get(payer.id)) });
     } catch (err) {
       results.push({ payer: payer.id, error: err instanceof Fail ? err.code : (err?.code || 'invoice-unavailable') });
     }
@@ -172,13 +176,13 @@ export async function issueStayInvoices(ctx, { dossierId, draft, note, settings,
   return results;
 }
 
-async function issueOne(ctx, dossierId, draft, payer, settings, note, identity, taxInfo) {
+async function issueOne(ctx, dossierId, draft, payer, settings, note, identity, taxInfo, roomNo) {
   for (let n = 1; n <= MAX_SLOTS; n++) {
     const id = await slotId(ctx.merchant, dossierId, payer.id, n);
     const row = await ctx.db.prepare('SELECT id, status, number FROM invoice_docs WHERE id = ? AND merchant = ?').bind(id, ctx.merchant).first();
     if (row && row.status === 'cancelled') continue;
     if (row && row.number) return present(payer, await getRow(ctx, id), true);
-    const built = stayInvoiceLines(draft, payer.id, settings, taxInfo);
+    const built = stayInvoiceLines(draft, payer.id, settings, taxInfo, roomNo);
     const totals = computeTotals(built.lines), customer = invoiceCustomer({ ...payer, ...(identity || {}) });
     const fields = { customer: JSON.stringify(customer), lines: JSON.stringify(built.lines), totals: JSON.stringify(totals), ttc_cents: totals.ttcCents,
       note: String(note || '').slice(0, 1000), exemption_mention: built.mention };

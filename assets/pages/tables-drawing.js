@@ -814,12 +814,11 @@ function pdsSnap(state) {
 }
 
 function pdsApplySnap(state, s) {
-  const d = JSON.parse(s);
+  const d = window.__kiwiPagesTables.undo.apply(state, JSON.parse(s), PDS_UNDO.theirs || {}, typeof pdsBury === 'function' ? pdsBury : null);
   state.zones = d.zones; state.tables = d.tables; state.elements = d.elements;
   /* Le roster fait partie de l'instantané : sans lui, annuler le retrait d'un
      serveur rendrait ses tables à un identifiant qui n'existe plus. */
   if (d.staff) state.staff = d.staff;
-  state.gone = (d.gone && typeof d.gone === 'object') ? d.gone : {};
   if (!state.zones.some(z => z.id === state.activeZone)) state.activeZone = state.zones[0]?.id;
 }
 

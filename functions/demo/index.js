@@ -39,7 +39,7 @@ export function demoPage(lang, trade) {
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="/assets/kiwi-favicon-new.svg?v=3" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/fonts/legacy-faces.css">
-  <link rel="stylesheet" href="/assets/site/demo.css?v=1">
+  <link rel="stylesheet" href="/assets/site/demo.css?v=2">
 </head>
 <body>
   <header>
@@ -53,10 +53,10 @@ export function demoPage(lang, trade) {
     <a class="start" href="/dashboard.html?plan=${DEMO_TRADES[trade]}&amp;period=monthly" data-track="trial">${esc(c.start)}</a>
   </header>
   <main>
-    <p class="wait" role="status">${esc(c.wait)}</p>
+    <p class="wait" role="status"><img src="/images/kiwi-logo.svg" width="855" height="455" alt=""><span>${esc(c.wait)}</span><i aria-hidden="true"></i></p>
     <iframe src="/demo/till?trade=${trade}&amp;lang=${lang}" title="${esc(c.frame)}" allow="fullscreen"></iframe>
   </main>
-  <script>document.querySelector('form').addEventListener('change',function(){this.submit()});document.querySelector('iframe').addEventListener('load',function(){document.querySelector('.wait').hidden=true});(function(n){if(n.globalPrivacyControl||n.doNotTrack==='1'||!n.sendBeacon||!/(^|\\.)kiwi-os\\.com$/.test(location.hostname))return;var c=function(e){n.sendBeacon('/api/site-event',JSON.stringify({e:e,p:'/demo'}))};c('view');document.querySelector('.start').addEventListener('click',function(){c('trial')})})(navigator)</script>
+  <script>document.querySelector('form').addEventListener('change',function(){this.submit()});(function(f){f.className='opening';var show=function(){if(f.className){f.className='';setTimeout(function(){document.querySelector('.wait').hidden=true},400)}};addEventListener('message',function(e){if(e.source===f.contentWindow&&e.data==='kiwi-demo-ready')show()});f.addEventListener('load',function(){setTimeout(show,8000)})})(document.querySelector('iframe'));(function(n){if(n.globalPrivacyControl||n.doNotTrack==='1'||!n.sendBeacon||!/(^|\\.)kiwi-os\\.com$/.test(location.hostname))return;var c=function(e){n.sendBeacon('/api/site-event',JSON.stringify({e:e,p:'/demo'}))};c('view');document.querySelector('.start').addEventListener('click',function(){c('trial')})})(navigator)</script>
 </body>
 </html>`;
 }

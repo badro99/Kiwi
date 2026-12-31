@@ -359,6 +359,18 @@ ok('promise date from the till: one row, idempotent');
   const card = r.body.customers.find((c) => c.key === 'k-rkia');
   assert.equal(card.unapproved, 1, 'the owner sees the customer flagged');
   assert.equal(r.body.summary.unapproved, 1);
+  /* 149,50 dont 100 payés en espèces : l'accord demandé, et donné, porte sur les 49,50 qui restent (28 déc. 2026). */
+  const flagged = () => sql.prepare("SELECT COUNT(*) n FROM credit_events WHERE merchant = ? AND kind = 'limit-unapproved'").get(merchant).n, was = flagged();
+  r = await call(tillRoute, 'POST', till, { action: 'approve', source: 'carnet', customer: 'k-rkia', addCents: 4950, pin: code });
+  assert.equal(r.body.approved, true, JSON.stringify(r.body));
+  const split = (n, ms) => { const at = Date.now() + n * 60000; carnet[0].hist.push({ id: 'hs' + n, type: 'debt', label: 'Courses', amt: 149.5, at: new Date(at).toISOString() },
+    { id: 'hp' + n, type: 'pay', label: 'Règlement partiel', amt: 100, at: new Date(at + ms).toISOString() }); };
+  split(1, 3); w = await commitBook(env, merchant, null, clone(carnet));
+  assert.equal(flagged(), was, 'part cash, part credit, approved: not flagged');
+  split(2, 3); w = await commitBook(env, merchant, null, clone(carnet));
+  assert.equal(flagged(), was + 1, 'the next one, without an approval, is');
+  assert.equal(sql.prepare("SELECT amount_cents FROM credit_events WHERE merchant = ? AND kind = 'limit-unapproved' ORDER BY rowid DESC LIMIT 1").get(merchant).amount_cents, 4950, 'for what stayed on the tab');
+  carnet[0].hist.splice(-4); /* ces quatre lignes ne comptent plus dans la suite */
   /* La boutique : une note « compte client » de 400 MAD au-delà d'un plafond de 100 MAD. */
   r = await call(book, 'POST', owner, { action: 'limit', source: 'client', customer: 'client-fixture', limitCents: 10000 });
   assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -509,5 +521,18 @@ rkia = r.body.customers.find((c) => c.key === 'k-rkia');
 assert.equal(rkia.lang, 'darija');
 assert.ok(rkia.remindedTs > 0, 'reminded today is remembered');
 ok('reminder language and "reminded" timestamp');
+
+/* La même langue à la caisse (31 déc. 2026) : lue avec les plafonds, écrite d'un appui, l'anglais compris. */
+{
+  let t = await call(tillRoute, 'GET', till, null, '&merchant=' + merchant);
+  assert.equal(t.status, 200, JSON.stringify(t.body)); assert.equal(t.body.langs['carnet:k-rkia'], 'darija', 'the till reads the owner choice'); assert.ok(t.body.limits, 'and still the limits');
+  t = await call(tillRoute, 'POST', till, { merchant, action: 'lang', source: 'carnet', customer: 'k-rkia', lang: 'en' });
+  assert.equal(t.status, 200, JSON.stringify(t.body));
+  const back = (await call(book, 'GET', owner)).body.customers.find((c) => c.key === 'k-rkia');
+  assert.equal(back.lang, 'en', 'and the owner reads the till choice'); assert.ok(back.remindedTs > 0, 'without losing « reminded »');
+  assert.equal((await call(tillRoute, 'POST', till, { merchant, action: 'lang', source: 'carnet', customer: 'k-rkia', lang: 'klingon' })).status, 400);
+  assert.equal((await call(tillRoute, 'POST', till, { merchant: 'other-shop', action: 'lang', source: 'carnet', customer: 'k-rkia', lang: 'fr' })).status >= 400, true, 'never for another shop');
+  ok('the language is one choice, on the till and in the owner book');
+}
 
 console.log(`credit-schedule-test: ${n} checks passed`);

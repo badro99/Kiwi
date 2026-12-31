@@ -77,6 +77,9 @@ function lineHT(line) {
   return Number((num * 2n + den) / (2n * den));
 }
 
+/* Montant HT d'une ligne : figé (`netCents`, facture faite depuis une vente) ou calculé (HT saisi). */
+const netOf = (line) => (line.netCents == null ? lineHT(line) : Math.round(Number(line.netCents) || 0));
+
 const el = (name, value, attrs) => {
   if (value == null || value === '') return '';
   const a = attrs ? Object.entries(attrs).filter(([, v]) => v != null && v !== '').map(([k, v]) => ` ${k}="${xmlText(v)}"`).join('') : '';
@@ -126,6 +129,12 @@ function party(p, role) {
 }
 
 function priceOf(line) {
+  /* Vente TTC : le prix HT d'une unité est le montant figé divisé par la quantité, à six décimales. */
+  if (line.netCents != null) {
+    const milli = BigInt(Math.max(1, Math.round((Number(line.qty) || 0) * 1000)));
+    const exact = (BigInt(netOf(line)) * 10000000n + milli / 2n) / milli;   // centimes × 10^4
+    return `<cac:Price><cbc:PriceAmount currencyID="${CURRENCY}">${decimalOf(exact, 6)}</cbc:PriceAmount></cac:Price>`;
+  }
   const unit = Math.round(Number(line.unitHT) || 0);
   const pct = Math.round((Number(line.discountPct) || 0) * 100); // centièmes de %
   if (!pct) return `<cac:Price>${money('cbc:PriceAmount', unit)}</cac:Price>`;
@@ -147,7 +156,7 @@ function lineXml(line, index, credit, exemption) {
   return `<cac:${tag}>`
     + el('cbc:ID', String(index + 1))
     + `<cbc:${qtyTag} unitCode="C62">${qtyOf(line.qty)}</cbc:${qtyTag}>`
-    + money('cbc:LineExtensionAmount', lineHT(line))
+    + money('cbc:LineExtensionAmount', netOf(line))
     + '<cac:Item>'
     + el('cbc:Name', line.description || ('Ligne ' + (index + 1)))
     + taxCategory('ClassifiedTaxCategory', line.vatRate, exemption)
@@ -174,13 +183,16 @@ export function ublDocument(doc) {
   const totals = doc.totals || {};
   const byRate = Array.isArray(totals.byRate) ? totals.byRate : [];
   const exemption = doc.exemptionMention || '';
-  const sumLines = lines.reduce((s, l) => s + lineHT(l), 0);
+  const sumLines = lines.reduce((s, l) => s + netOf(l), 0);
+  /* Remise sur le ticket entier : UBL la porte sur le document, jamais en ligne négative. */
+  const allowances = (Array.isArray(doc.allowances) ? doc.allowances : []).filter((a) => a && Number(a.netCents) > 0);
+  const off = allowances.reduce((s, a) => s + Math.round(Number(a.netCents)), 0), net = sumLines - off;
   const ht = Number(totals.htCents);
   /* Le total HT figé doit être la somme des lignes : c'est la même formule des
      deux côtés. Un écart veut dire un document altéré, on refuse d'exporter. */
-  if (Number.isFinite(ht) && ht !== sumLines) throw new Error('ubl-total-mismatch');
+  if (Number.isFinite(ht) && ht !== net) throw new Error('ubl-total-mismatch');
   const vat = Number(totals.vatCents) || 0;
-  const ttc = Number(totals.ttcCents) || (sumLines + vat);
+  const ttc = Number(totals.ttcCents) || (net + vat);
 
   const notes = [doc.note, exemption].filter(Boolean).map((n) => el('cbc:Note', n)).join('');
   const head = el('cbc:UBLVersionID', '2.1')
@@ -201,7 +213,9 @@ export function ublDocument(doc) {
   const terms = !credit && Number(doc.termsDays) > 0
     ? `<cac:PaymentTerms>${el('cbc:Note', Number(doc.termsDays) + ' jours')}</cac:PaymentTerms>`
     : '';
-  const groups = byRate.length ? byRate : [{ rate: lines[0].vatRate, baseCents: sumLines, vatCents: vat }];
+  const groups = byRate.length ? byRate : [{ rate: lines[0].vatRate, baseCents: net, vatCents: vat }];
+  const allowance = allowances.map((a) => '<cac:AllowanceCharge><cbc:ChargeIndicator>false</cbc:ChargeIndicator>'
+    + el('cbc:AllowanceChargeReason', a.reason) + money('cbc:Amount', Math.round(Number(a.netCents))) + taxCategory('TaxCategory', groups[0].rate, exemption) + '</cac:AllowanceCharge>').join('');
   const taxTotal = '<cac:TaxTotal>' + money('cbc:TaxAmount', vat)
     + groups.map((g) => '<cac:TaxSubtotal>'
       + money('cbc:TaxableAmount', g.baseCents)
@@ -211,16 +225,47 @@ export function ublDocument(doc) {
     + '</cac:TaxTotal>';
   const monetary = '<cac:LegalMonetaryTotal>'
     + money('cbc:LineExtensionAmount', sumLines)
-    + money('cbc:TaxExclusiveAmount', sumLines)
+    + money('cbc:TaxExclusiveAmount', net)
     + money('cbc:TaxInclusiveAmount', ttc)
+    + (off ? money('cbc:AllowanceTotalAmount', off) : '')
     + money('cbc:PayableAmount', ttc)
     + '</cac:LegalMonetaryTotal>';
   const body = lines.map((l, i) => lineXml(l, i, credit, exemption)).join('');
   const root = credit ? 'CreditNote' : 'Invoice';
   return '<?xml version="1.0" encoding="UTF-8"?>\n'
     + `<${root} xmlns="${credit ? NS_CREDIT : NS_INVOICE}" xmlns:cac="${NS_CAC}" xmlns:cbc="${NS_CBC}">`
-    + head + billing + parties + payment + terms + taxTotal + monetary + body
+    + head + billing + parties + payment + terms + allowance + taxTotal + monetary + body
     + `</${root}>\n`;
 }
 
-export default { ublDocument, ublFileName, amountOf, xmlText };
+/* La facture faite depuis une vente (functions/api/invoice.js, assets/invoice.js) : prix TTC, un seul taux,
+ * une ligne « Remise » négative quand le ticket a été remisé. Le HT de chaque ligne est la différence de deux
+ * cumuls arrondis : la somme des lignes retombe au centime sur le HT figé, sans ligne d'écart. */
+const SALE_METHODS = { cash: 'cash', card: 'card', tpe: 'card', transfer: 'transfer', virement: 'transfer', cheque: 'cheque', check: 'cheque' };
+export function saleInvoiceDoc(snapshot, issueDate) {
+  const s = snapshot && typeof snapshot === 'object' ? snapshot : {};
+  const rate = Number(s.tvaRate) || 0, cents = (n) => Math.round((Number(n) || 0) * 100);
+  const htOf = (ttc) => (rate > 0 ? Math.floor((ttc * 100 + (100 + rate) / 2) / (100 + rate)) : ttc);
+  const lines = [], allowances = [];
+  let run = 0;
+  /* Les remises en dernier : le cumul ne passe jamais sous zéro. */
+  [...(Array.isArray(s.lines) ? s.lines : [])].filter(Boolean).sort((a, b) => (cents(a.totalTTC) < 0) - (cents(b.totalTTC) < 0)).forEach((l) => {
+    const ttc = cents(l.totalTTC), before = htOf(run);
+    run += ttc;
+    const net = htOf(run) - before;
+    if (ttc < 0) allowances.push({ reason: l.name || 'Remise', netCents: -net });
+    else lines.push({ description: l.name || 'Article', qty: Number(l.qty) || 1, netCents: net, vatRate: rate });
+  });
+  const totals = s.totals || {}, own = s.seller && typeof s.seller === 'object' ? s.seller : {}, legal = own.legal && typeof own.legal === 'object' ? own.legal : {};
+  const of = (k) => own[k] || legal[k] || '';
+  const htCents = cents(totals.ht), vatCents = cents(totals.tva);
+  return {
+    type: 'invoice', status: 'paid', number: s.number || '', issueDate, dueDate: null, termsDays: null,
+    seller: { name: own.name || own.display || '', legalName: of('legalName'), ice: of('ice'), if: of('if') || of('fiscal'), rc: of('rc'), patente: of('patente'), address: of('address'), city: of('city'), phone: of('phone'), email: of('email') },
+    customer: s.customer && typeof s.customer === 'object' ? s.customer : {},
+    lines, allowances, totals: { htCents, vatCents, ttcCents: cents(totals.ttc), byRate: [{ rate, baseCents: htCents, vatCents }] },
+    paymentMethod: SALE_METHODS[String(s.method || '').toLowerCase()] || null, note: s.saleRef ? 'Vente ' + s.saleRef : '', exemptionMention: s.exemptionMention || '',
+  };
+}
+
+export default { ublDocument, ublFileName, saleInvoiceDoc, amountOf, xmlText };

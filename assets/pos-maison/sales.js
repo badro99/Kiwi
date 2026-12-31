@@ -1,12 +1,12 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, isConsignedProduct, findSale, P, toast, ticketTotals, ticketCount, isOfflineRef, STAFF, assignTicketNumber, freshTicket, renderBadges, checkout, lineUnit, linePromo, merchantSlug, stockAdd, sizesOf, pieceUnitPrice, promoForLine, ticketClient, firstFree, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, IS_DEMO, AVOIRS, creditRequest, creditFromServer, SALES, isToday, switchView, firstName, ensureStockJournal, rebuildCatalog, renderAll, BY_EAN } from '../pos-maison.js?v=477';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, isConsignedProduct, findSale, P, toast, ticketTotals, ticketCount, isOfflineRef, STAFF, assignTicketNumber, freshTicket, renderBadges, checkout, lineUnit, linePromo, merchantSlug, stockAdd, sizesOf, pieceUnitPrice, promoForLine, ticketClient, firstFree, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, IS_DEMO, AVOIRS, creditRequest, creditFromServer, SALES, isToday, switchView, firstName, ensureStockJournal, rebuildCatalog, renderAll, BY_EAN } from '../pos-maison.js?v=483';
 import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
-import { bqReal, openExchSummary, openVoucher, catDB, openScannerTest, normScan } from './checkout.js?v=387';
-import { invSetModal, offerRegister } from './inventory.js?v=387';
+import { bqReal, openExchSummary, openVoucher, catDB, openScannerTest, normScan } from './checkout.js?v=393';
+import { invSetModal, offerRegister } from './inventory.js?v=393';
 import '../money-cents.js?v=8'; import { cardLine, clientReward, rewardHint, rewardCost, toggleReward } from '../retail-reward.js?v=4';
 import { photoImg } from '../retail-photos.js?v=8'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
 import { mzKitTicketFoot, mzSellSearch, mzSkinOn, mzClientLabel } from './kit-2027.js?v=28'; import { openTickets } from '../retail-open-tickets.js?v=9';
 import { mzTicketRemise, mzItemBargain, mzTr as tr, ensureCss as mzRemCss } from './ticket-remise.js?v=11';
-import { mzPageGrid } from './grid-pager.js?v=1'; import { mzOpenFiche } from './client-fiche.js?v=38'; import { oversellOk } from '../pos-boutique/oversell.js?v=5';
+import { mzPageGrid } from './grid-pager.js?v=1'; import { mzOpenFiche } from './client-fiche.js?v=38'; import { oversellOk, reservedOk } from '../pos-boutique/oversell.js?v=6';
 import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsEmpty } from './client-view.js?v=6';
 
 
@@ -534,6 +534,7 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
       if (idx < 0) return;
       const ln = t.lines[idx];
       if (plus) {
+        if (!sellsLoose(P[ln.pid], ln.isPiece) && !reservedOk(`${ln.pid}|${ln.size}`, ln.pid, ln.size, ln.color, stockAvailable(ln.pid, ln.size, ln.isPiece) - 1, `${P[ln.pid].name} · ${ln.size}`, toast)) return;
         let u = holdStock(ln.pid, ln.size, 1, ln.isPiece);   // hors stock : un second appui vend quand même (pos-boutique/oversell.js), le dépareillé reste compté
         if (u === false && !sellsLoose(P[ln.pid], ln.isPiece)) u = oversellOk(`${ln.pid}|${ln.size}`, `${P[ln.pid].name} · ${ln.size}`, 0, toast) ? 1 : null;
         if (u === false) toast(`${P[ln.pid].name} · ${ln.size}, plus de stock, dernière pièce déjà sur le ticket`);
@@ -723,6 +724,7 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
     const format = cfg.format || p.format || 'piece';
     const customPrice = cfg.customPrice != null ? shelf(cfg.customPrice) : (isPiece ? pieceUnitPrice(p) : null);
 
+    if (!sellsLoose(p, isPiece) && !reservedOk(`${pid}|${size}`, pid, size, color, stockAvailable(pid, size, isPiece) - qty, `${p.name} · ${size}`, toast)) return false;
     let heldUnits = holdStock(pid, size, qty, isPiece);
     if (heldUnits === false && !sellsLoose(p, isPiece)) heldUnits = oversellOk(`${pid}|${size}`, `${p.name} · ${size}`, stockAvailable(pid, size, isPiece), toast, opts && opts.scanned) ? (stockAdd(pid, size, -qty), qty) : null;
     if (heldUnits === false) toast(`${p.name} · ${size}, stock insuffisant`);

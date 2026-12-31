@@ -105,6 +105,15 @@ try {
       if (await click('#ep-pay')) {
         await click('[data-ep-m="especes"]');
         check(await page.$eval('#ep-cash-ard', (b) => b.hidden && !b.offsetWidth), `${lang} ${width}: enough cash, no tab button`);
+        /* 28 déc. 2026 : « 100 » tapé sur le montant proposé donnait 150100, et 149 950 MAD à rendre. */
+        const cash = () => page.evaluate(() => [document.querySelector('#ep-cash-in').value, Number(document.querySelector('#ep-cash-rendu').textContent.replace(/[^\d,.]/g, '').replace(',', '.'))]);
+        const [due] = await cash();
+        await page.click('#ep-cash-in'); await sleep(120); await page.click('#ep-cash-in'); await page.keyboard.type('500'); await sleep(200);
+        const [now500, back] = await cash();
+        check(now500 === '500' && back > 0 && back <= 500 && 500 - back <= +due, `${lang} ${width}: 500 typed over the ${due} proposed reads 500, change ${back}`);
+        await page.keyboard.press('Backspace'); check((await cash())[0] === '50', `${lang} ${width}: erasing one digit keeps the rest`);
+        await page.click('.cash-preset[data-add="50"]'); await page.click('#ep-cash-in'); await page.keyboard.type('200'); await sleep(200);
+        check((await cash())[0] === '200', `${lang} ${width}: after « +50 », typing starts a new amount`);
         await page.click('#ep-cash-in', { count: 3 }); await page.keyboard.type('1'); await sleep(300);
         check(await page.$eval('#ep-cash-ard', (b) => !b.hidden && b.offsetWidth > 0 && b.getBoundingClientRect().bottom <= innerHeight + 1), `${lang} ${width}: short cash offers « le reste à l'ardoise », on screen`);
         await look('cash short');

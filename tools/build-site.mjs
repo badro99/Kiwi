@@ -546,7 +546,7 @@ function renderHome(locale) {
   /* Les piliers en bento : trois portent leur figure dessinée (carnet, stock,
    * caisse hors ligne), les autres forment une liste réglée. */
   const PILLAR_LAYOUT = { 'caisse.carnet': ['span-7 pillar--shot', 'carnet'], 'stock.sale': ['span-5 pillar--shot', 'rayon'], 'caisse.offline': ['span-4 pillar--shot pillar--tall', 'horsligne'] };
-  const PILLAR_ORDER = ['caisse.carnet', 'stock.sale', 'caisse.offline', 'caisse.manager', 'caisse.invoice', 'op.qr', 'caisse.cloudprint', 'home.approvals', 'epicerie.wa'];
+  const PILLAR_ORDER = ['caisse.carnet', 'stock.sale', 'caisse.offline', 'caisse.manager', 'caisse.invoice', 'op.qr', 'caisse.cloudprint', 'home.bell', 'epicerie.wa'];
   const byClaim = Object.fromEntries(h.pillars.map((p) => [p[3], p]));
   // Les piliers sans capture ne refont pas une grille de cartes : ils forment
   // une seule carte en liste réglée, à côté de la carte hors ligne.

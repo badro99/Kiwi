@@ -1,15 +1,18 @@
-import { ublDocument, ublFileName } from '../../../assets/invoicing/ubl.mjs';
+import { ublDocument, ublFileName, saleInvoiceDoc } from '../../../assets/invoicing/ubl.mjs';
 import { storeZip } from '../wallet/_zip.js';
 import { fail, parseJson, validDay } from './_shared.js';
-import { getRow, presentFull } from './_documents.js';
+import { getRow, presentFull, sellerSnapshot } from './_documents.js';
+import { businessBoundary, addBusinessDays, businessDate, merchantZone } from '../_business-day.js';
 // Contrat interne : reçoit ctx authentifié { env, db, merchant } et l'URL de GET /api/invoices ;
 // rend une Response (XML ou zip), ou lève Fail. Lecture seule : rien n'est écrit, rien n'est journalisé.
 
 /* Export UBL 2.1 des documents ÉMIS (factures et avoirs numérotés).
  *   GET /api/invoices?merchant=…&format=ubl&id=…           → un fichier .xml
+ *   GET /api/invoices?merchant=…&format=ubl&sale=…         → la facture faite depuis cette vente
  *   GET /api/invoices?merchant=…&format=ubl&from=…&to=…    → un .zip de la période
  * Les montants, le numéro et l'identité du vendeur viennent de la ligne D1 figée
- * à l'émission : le navigateur n'envoie rien qui entre dans le XML. */
+ * à l'émission. Pour une facture de vente, le serveur y a recalculé les montants et
+ * posé l'identité légale de la fiche (functions/api/invoice.js) avant de la figer. */
 
 const MAX_PERIOD_DOCS = 2000;
 const MAX_PERIOD_DAYS = 400;
@@ -29,7 +32,30 @@ const REASONS = {
   'ubl-negative-amount': 'montant négatif',
 };
 
+/* La facture faite depuis une vente vit dans sale_invoices, figée comme la caisse l'a imprimée ; elle porte un
+ * numéro de la même série F. Elle manquait ici, à l'unité comme dans l'export du mois (28 déc. 2026). Sa date est
+ * le jour civil du commerce ; une identité incomplète se lit dans la fiche, comme sur la feuille. */
+async function saleDocs(ctx, rows) {
+  if (!rows.length) return [];
+  const zone = await merchantZone(ctx.env, ctx.merchant), live = await sellerSnapshot(ctx, {});
+  return rows.map((r) => {
+    const snap = parseJson(r.snapshot, {}) || {}, doc = saleInvoiceDoc(snap, businessDate(Number(snap.issuedTs) || Number(r.created_ts), 0, zone));
+    doc.number = r.number;
+    for (const k of Object.keys(live)) if (!doc.seller[k]) doc.seller[k] = live[k];
+    return doc;
+  });
+}
+
 export async function ublExport(ctx, url) {
+  const sale = url.searchParams.get('sale');
+  if (sale) {
+    const row = await ctx.db.prepare('SELECT number, snapshot, created_ts FROM sale_invoices WHERE merchant = ? AND sale_id = ?').bind(ctx.merchant, String(sale).slice(0, 120)).first();
+    if (!row) throw fail(404, 'not-found', 'Document introuvable.');
+    const [doc] = await saleDocs(ctx, [row]);
+    let xml;
+    try { xml = ublDocument(doc); } catch (err) { throw fail(409, 'ubl-invalid', REASONS[err && err.message] || 'Export impossible.'); }
+    return new Response(xml, { status: 200, headers: headers('application/xml; charset=utf-8', ublFileName(doc)) });
+  }
   const id = url.searchParams.get('id');
   if (id) {
     const row = await getRow(ctx, id);
@@ -57,30 +83,37 @@ export async function ublExport(ctx, url) {
       ORDER BY d.type DESC, d.issue_date, d.seq LIMIT ${MAX_PERIOD_DOCS + 1}`
   ).bind(ctx.merchant, from, to).all();
   const list = (rows && rows.results) || [];
-  if (list.length > MAX_PERIOD_DOCS) throw fail(413, 'period-too-large', 'Trop de documents sur cette période : exportez-la en plusieurs fois.');
+  const zone = await merchantZone(ctx.env, ctx.merchant), start = businessBoundary(from, 0, zone), end = businessBoundary(addBusinessDays(to, 1), 0, zone);
+  const sold = await ctx.db.prepare(
+    `SELECT number, seq, snapshot, created_ts FROM sale_invoices
+      WHERE merchant = ? AND created_ts >= ? AND COALESCE(json_extract(snapshot, '$.issuedTs'), created_ts) >= ? AND COALESCE(json_extract(snapshot, '$.issuedTs'), created_ts) < ?
+      ORDER BY seq LIMIT ${MAX_PERIOD_DOCS + 1}`
+  ).bind(ctx.merchant, start, start, end).all();
+  const fromSales = await saleDocs(ctx, (sold && sold.results) || []);
+  if (list.length + fromSales.length > MAX_PERIOD_DOCS) throw fail(413, 'period-too-large', 'Trop de documents sur cette période : exportez-la en plusieurs fois.');
 
   const enc = new TextEncoder();
   const files = [];
   const skipped = [];
   const names = new Set();
-  for (const r of list) {
-    const doc = {
-      type: r.type, status: r.status, number: r.number, issueDate: r.issue_date, dueDate: r.due_date,
-      termsDays: r.terms_days == null ? null : Number(r.terms_days),
-      customer: parseJson(r.customer, {}), seller: parseJson(r.seller, null),
-      lines: parseJson(r.lines, []), totals: parseJson(r.totals, {}),
-      paymentMethod: r.payment_method || null, note: r.note || '', exemptionMention: r.exemption_mention || '',
-      originalNumber: r.original_number || null,
-    };
+  const docs = list.map((r) => ({
+    type: r.type, status: r.status, number: r.number, issueDate: r.issue_date, dueDate: r.due_date,
+    termsDays: r.terms_days == null ? null : Number(r.terms_days),
+    customer: parseJson(r.customer, {}), seller: parseJson(r.seller, null),
+    lines: parseJson(r.lines, []), totals: parseJson(r.totals, {}),
+    paymentMethod: r.payment_method || null, note: r.note || '', exemptionMention: r.exemption_mention || '',
+    originalNumber: r.original_number || null,
+  }));
+  for (const doc of docs.concat(fromSales)) {
     try {
       const xml = ublDocument(doc);
-      const folder = r.type === 'credit_note' ? 'avoirs/' : 'factures/';
+      const folder = doc.type === 'credit_note' ? 'avoirs/' : 'factures/';
       let name = folder + ublFileName(doc);
       for (let n = 2; names.has(name); n++) name = folder + ublFileName(doc).replace(/\.xml$/, `-${n}.xml`);
       names.add(name);
       files.push({ name, data: enc.encode(xml) });
     } catch (err) {
-      skipped.push(`${r.number} : ${REASONS[err && err.message] || 'export impossible'}`);
+      skipped.push(`${doc.number} : ${REASONS[err && err.message] || 'export impossible'}`);
     }
   }
   const invoices = files.filter((f) => f.name.startsWith('factures/')).length;

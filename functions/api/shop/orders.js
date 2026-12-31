@@ -25,6 +25,7 @@ import {
 } from './_lib.js';
 import { readWebLinks, resolveLinks } from './_links.js';
 import { readStorefrontSettings, deliveryFor } from './_settings.js';
+import { reservedPieces } from '../_delivery-reserved.js';
 
 const MAX_BODY = 64 * 1024;
 const ERRORS = {
@@ -150,5 +151,8 @@ export async function onRequestGet({ request, env }) {
   const rs = await env.DB.prepare(
     `SELECT * FROM web_orders WHERE merchant = ? ${one ? 'AND status = ?' : ''} ORDER BY created_ts DESC LIMIT 200`
   ).bind(...(one ? [merchant, one] : [merchant])).all();
-  return json({ ok: true, enabled: await commerceEnabled(env, merchant), orders: (rs.results || []).map(shapeOrder) });
+  const enabled = await commerceEnabled(env, merchant);
+  /* La caisse lit la file chaque minute : elle apprend aussi ce qui est promis, pour prévenir avant de le vendre. */
+  const reserved = enabled && one === 'pending' ? (await reservedPieces(env, merchant)).map((p) => [p.productId, p.size, p.color, p.q, p.ref]) : undefined;
+  return json({ ok: true, enabled, orders: (rs.results || []).map(shapeOrder), ...(reserved ? { reserved } : {}) });
 }

@@ -160,4 +160,63 @@ const shopTill = await till(SHOP);
   check(refused.status === 503 && (await refused.json()).error === 'atomic-cancel-unavailable' && !plain.row('sale-42').void_ts, 'a database adapter without transactions is refused before anything is written');
 }
 
+/* 5 · La vente d'un emporter annulée annule sa commande (28 déc. 2026) : l'argent revenait, la cuisine gardait « Commencer ». */
+{
+  const { APPROVAL_SHOPS, trustedRequest } = await import(pathToFileURL(path.join(ROOT, 'functions/api/_owner-approvals.js')).href);
+  const { onRequestGet: activity } = await import(pathToFileURL(path.join(ROOT, 'functions/api/order/activity.js')).href);
+  const now = Date.now(), ID = 'ord-my7pjimi-bsm4bk9', paidAt = now - 60000;
+  const shop = (orders, sales) => {
+    const w = world();
+    for (const [k, o] of Object.entries({ a: {}, ...orders })) {
+      const f = { mode: 'takeout', status: 'served', channel: 'caisse', created: paidAt - 25, paid: paidAt, served: paidAt, table: '', ...o };
+      w.sql.prepare(`INSERT INTO orders (id, merchant, number, mode, table_no, total, lines, status, created_ts, updated_ts, paid_ts, channel) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`)
+        .run(ID + k, SHOP, 7, f.mode, f.table, 72.5, '[{"name":"Tajine","qty":1,"unitPrice":72.5}]', f.status, f.created, f.paid || f.created, f.paid, f.channel);
+      w.sql.prepare('INSERT INTO order_course (merchant, order_id, sent_ts, served_ts, created_ts, updated_ts) VALUES (?,?,?,?,?,?)').run(SHOP, ID + k, f.created, f.served, f.created, f.created);
+    }
+    for (const id of sales) w.sql.prepare(`INSERT INTO sales (id, merchant, amount, amount_cents, method, label, ref, ts, lines) VALUES (?,?,?,?,?,?,?,?,?)`).run(id, SHOP, 73, 7250, 'cash', 'À emporter #7', '7', paidAt, '[]');
+    w.order = (k = 'a') => w.sql.prepare('SELECT status, cancel_ts, cancel_actor_name, paid_ts FROM orders WHERE id = ?').get(ID + k);
+    w.void = async (id) => (await cancel(w, { merchant: SHOP, id, pin: CODES.manager }, shopTill)).status;
+    return w;
+  };
+  const SALE = 'sale-ref-eaf8af06-sale-' + ID;
+  let w = shop({}, [SALE + 'a']);
+  check(await w.void(SALE + 'a') === 200 && w.order().status === 'rejected' && w.order().cancel_ts > 0 && w.order().cancel_actor_name === 'Sara', 'the sale of a paid takeaway is voided: its order is cancelled with it, by the same person');
+  const log = await (await activity({ env: w.env, request: new Request(`https://banc.invalid/api/order/activity?merchant=${SHOP}&from=${now - H}&to=${now + H}`, { headers: { Cookie: await owner('acc-banc') } }) })).json();
+  check(log.events.filter((e) => e.amountCents === 7250).length === 1 && log.events[0].kind === 'void', 'and the cancellations log counts it once: the sale, not the order a second time');
+
+  for (const [why, o] of [['handed over by hand', { served: paidAt + 1000 }], ['a table: the guests are eating', { mode: 'table', table: '4', status: 'accepted', served: null }],
+    ['a Glovo order', { channel: 'glovo', status: 'accepted', served: null }], ['two days old', { created: now - 48 * H }]]) {
+    w = shop({ a: o }, [SALE + 'a']); const before = w.order().status;
+    check(await w.void(SALE + 'a') === 200 && w.order().status === before && !w.order().cancel_ts, 'the order does not move: ' + why);
+  }
+  w = shop({ a: { status: 'ready', served: null }, b: {} }, [SALE + 'a', SALE + 'b']);
+  check(await w.void(SALE + 'a') === 200 && w.order().status === 'rejected' && w.order('b').status === 'served', 'a paid order still waiting on the counter is cancelled too, and the next one is left alone');
+  w = shop({}, [0, 1].map((i) => `sale-ref-1f${i}-le-${ID}a-split-${i}`));
+  check(await w.void(`sale-ref-1f0-le-${ID}a-split-0`) === 200 && w.order().status === 'served', 'one share of a split bill voided: the other is paid, the kitchen goes on');
+  check(await w.void(`sale-ref-1f1-le-${ID}a-split-1`) === 200 && w.order().status === 'rejected', 'the last share voided: the order is cancelled');
+  /* Le numéro d'une vente vient de la caisse : une petite vente qui nomme la commande ne l'annule pas sans l'accord du patron. */
+  const journal = async () => (await (await activity({ env: w.env, request: new Request(`https://banc.invalid/api/order/activity?merchant=${SHOP}&from=${now - H}&to=${now + H}`, { headers: { Cookie: await owner('acc-banc') } }) })).json()).events;
+  w = shop({ a: { status: 'accepted', served: null, paid: null } }, [SALE + 'a']);
+  check(await w.void(SALE + 'a') === 200 && w.order().status === 'accepted' && w.order().paid_ts === null, 'an order nobody paid does not follow a sale that names it: it keeps its own approval step');
+  w = shop({}, [SALE + 'a']); w.sql.prepare('UPDATE sales SET amount = 1, amount_cents = 100 WHERE id = ?').run(SALE + 'a');
+  check(await w.void(SALE + 'a') === 200 && w.order().status === 'served', 'a 1 MAD sale that names a 72.50 MAD order does not cancel it');
+  w = shop({}, [SALE + 'a']); w.sql.prepare('UPDATE sales SET amount = 60, amount_cents = 6000, gross_amount_cents = 7250, discount_amount_cents = 1250 WHERE id = ?').run(SALE + 'a');
+  check(await w.void(SALE + 'a') === 200 && w.order().status === 'rejected', 'a discounted sale still covers its order: it is cancelled with it');
+  /* Le patron veut son accord dès 50 MAD : la caisse envoie le montant avant remise, la commande vaut 72,50. */
+  APPROVAL_SHOPS.add(SHOP);
+  const strict = (from) => { w = shop({}, [SALE + 'a']); w.sql.prepare('INSERT OR REPLACE INTO owner_approval_settings (merchant, cash_out, cancel, manager_fallback, min_cents, updated_ts) VALUES (?,0,1,0,?,?)').run(SHOP, from, now);
+    w.sql.prepare('UPDATE sales SET amount = 1, amount_cents = 100, gross_amount_cents = 7250, discount_amount_cents = 7150 WHERE id = ?').run(SALE + 'a'); };
+  strict(5000);
+  check(await w.void(SALE + 'a') === 403 && !w.row(SALE + 'a').void_ts && w.order().status === 'served', 'a discount cannot slip an order past the approval of the owner: the order is judged on what it is worth');
+  const asked = await trustedRequest(w.env, SHOP, { kind: 'cancel-sale', ref: SALE + 'a', amountCents: 100 });
+  check(asked.amountCents === 7250, 'and the owner reads what the order is worth, not the 1 MAD left after the discount');
+  strict(9000);
+  check(await w.void(SALE + 'a') === 200 && w.order().status === 'rejected', 'below the threshold the code is still enough');
+  APPROVAL_SHOPS.delete(SHOP);
+  w = shop({ a: { mode: 'table', table: '4', status: 'rejected', served: null } }, []); w.sql.prepare('UPDATE orders SET cancel_ts = ?, cancel_actor_name = ? WHERE id = ?').run(now - 1000, 'Sara', ID + 'a');
+  check((await journal()).filter((e) => e.kind === 'order-cancel').length === 1, 'an order cancelled during a visit stays in the log once the table has paid (the payment stamps every order of the visit)');
+  w = shop({}, [SALE + 'a']); w.sql.exec('ALTER TABLE orders RENAME TO orders_gone');
+  check(await w.void(SALE + 'a') === 200 && w.row(SALE + 'a').void_ts > 0, 'an order that cannot be written never blocks the void');
+}
+
 console.log(`\ncashier-cancel: ${checks} passed, 0 failed`);

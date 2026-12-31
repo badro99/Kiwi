@@ -71,7 +71,7 @@
       empty: 'Aucun article. Le patron les ajoute dans le tableau de bord, page Stock.', none: 'Aucun article ne correspond.', search: 'Chercher un article', clear: 'Effacer',
       value: 'Valeur du stock', tracked: (n) => s(n, 'article suivi', 'articles suivis'), ok: 'En stock', low: 'Stock bas', out: 'Rupture',
       nextDeliv: 'Prochaine livraison', noDeliv: 'Aucune date prévue', running: 'Commandes en cours', alerts: 'À commander', allGood: 'Tout est au niveau, aucune alerte.',
-      dlc: 'Dates limites', expired: 'Périmé', days: (n) => 'J-' + n, losses: 'Dernières pertes', noLoss: 'Aucune perte déclarée.',
+      dlc: 'Dates limites', useBy: 'Date limite', expired: 'Périmé', days: (n) => 'J-' + n, losses: 'Dernières pertes', noLoss: 'Aucune perte déclarée.',
       left: 'Reste', min: 'Alerte à', target: 'Niveau visé', per: 'par', addOrder: 'Commander', inCart: 'Dans la commande', lossShort: 'Perte', lastPrice: 'Dernier prix',
       items: (n) => s(n, 'article', 'articles'), resumeOrder: 'Commande commencée', resumeRecv: 'Réception commencée', replaceAsk: 'Effacer la réception déjà commencée ?', replaceYes: 'Oui, effacer', resumeCount: 'Inventaire commencé', resume: 'Reprendre', empties: 'Vider', emptied: 'Commande vidée.',
       unsent: (n) => n > 1 ? n + ' commandes ne sont pas encore envoyées' : 'Une commande n’est pas encore envoyée', see: 'Voir',
@@ -100,7 +100,7 @@
       empty: 'No items yet. The owner adds them on the dashboard, Stock page.', none: 'No matching item.', search: 'Search an item', clear: 'Clear',
       value: 'Stock value', tracked: (n) => s(n, 'item tracked', 'items tracked'), ok: 'In stock', low: 'Low', out: 'Out of stock',
       nextDeliv: 'Next delivery', noDeliv: 'No date planned', running: 'Open orders', alerts: 'To order', allGood: 'Everything is at level, no alert.',
-      dlc: 'Use-by dates', expired: 'Expired', days: (n) => 'D-' + n, losses: 'Latest losses', noLoss: 'No loss recorded.',
+      dlc: 'Use-by dates', useBy: 'Use by', expired: 'Expired', days: (n) => 'D-' + n, losses: 'Latest losses', noLoss: 'No loss recorded.',
       left: 'Left', min: 'Alert at', target: 'Target level', per: 'per', addOrder: 'Order', inCart: 'In the order', lossShort: 'Loss', lastPrice: 'Last price',
       items: (n) => s(n, 'item', 'items'), resumeOrder: 'Order in progress', resumeRecv: 'Receipt in progress', replaceAsk: 'Clear the receipt already started?', replaceYes: 'Yes, clear it', resumeCount: 'Count in progress', resume: 'Continue', empties: 'Empty', emptied: 'Order emptied.',
       unsent: (n) => n > 1 ? n + ' orders are not sent yet' : 'One order is not sent yet', see: 'View',
@@ -129,7 +129,7 @@
       empty: 'لا توجد مواد. يضيفها المالك من لوحة التحكم، صفحة المخزون.', none: 'لا توجد مادة مطابقة.', search: 'ابحث عن مادة', clear: 'مسح',
       value: 'قيمة المخزون', tracked: (n) => n + ' مادة متابعة', ok: 'متوفر', low: 'منخفض', out: 'نفد',
       nextDeliv: 'التسليم القادم', noDeliv: 'لا يوجد تاريخ', running: 'الطلبات الجارية', alerts: 'يجب طلبها', allGood: 'كل شيء في المستوى، لا تنبيه.',
-      dlc: 'تواريخ الصلاحية', expired: 'منتهي', days: (n) => 'باقي ' + n + ' يوم', losses: 'آخر الخسائر', noLoss: 'لا توجد خسائر.',
+      dlc: 'تواريخ الصلاحية', useBy: 'تاريخ الصلاحية', expired: 'منتهي', days: (n) => 'باقي ' + n + ' يوم', losses: 'آخر الخسائر', noLoss: 'لا توجد خسائر.',
       left: 'الباقي', min: 'تنبيه عند', target: 'المستوى المطلوب', per: 'لكل', addOrder: 'اطلب', inCart: 'في الطلب', lossShort: 'خسارة', lastPrice: 'آخر ثمن',
       items: (n) => n + ' مادة', resumeOrder: 'طلب لم يكتمل', resumeRecv: 'استلام لم يكتمل', replaceAsk: 'مسح الاستلام الذي بدأ؟', replaceYes: 'نعم، امسح', resumeCount: 'جرد لم يكتمل', resume: 'متابعة', empties: 'إفراغ', emptied: 'تم إفراغ الطلب.',
       unsent: (n) => n > 1 ? n + ' طلبات لم تُرسل بعد' : 'طلب لم يُرسل بعد', see: 'عرض',
@@ -413,6 +413,8 @@ button.skp-card{cursor:pointer;}
 .skp-row .txt{flex:1;min-width:150px;}
 .skp-row .txt b{display:block;font-size:17px;}
 .skp-row .txt small{display:block;font-size:14px;color:var(--skp-dim);margin-top:2px;}
+.skp-dlc{flex:none;font-size:14px;color:var(--skp-dim);}
+.skp-dlc input{display:block;width:158px;min-height:44px;margin-top:2px;border-radius:15px;border:1px solid var(--skp-line);padding:0 12px;font-size:15px;color:var(--skp-fg);background:var(--skp-bg);}
 .skp-row .lvl{width:170px;}
 .skp-row .skp-step{width:182px;flex:none;}
 .skp-acts{display:flex;flex-wrap:wrap;gap:10px;}
@@ -546,7 +548,7 @@ button.skp-card{cursor:pointer;}
     const alerts = out.concat(low);
     const alertBox = `<div class="skp-sec"><h3>${tt('alerts')}<span class="end">${alerts.length || ''}</span></h3>${alerts.length ? alerts.map((a) => `<div class="skp-row">${pic(a, 1)}<div class="txt"><b>${esc(a.name)}</b><small>${esc([a.catName, a.supplierName].filter(Boolean).join(' · '))}</small></div>${tag(a.level, t(a.level))}<div class="lvl">${have(a)}${bar(a)}</div><div class="skp-acts">${btn('loss-item', 'delete', tt('lossShort'), 'sm', ` data-skp-item="${esc(a.id)}"`)}${st.cart[a.id] > 0 ? btn('resume-order', 'check', `${tt('inCart')} · ${esc(qty(st.cart[a.id]))}`, 'sm') : btn('add-suggest', 'shopping_cart', tt('addOrder'), 'sm primary', ` data-skp-item="${esc(a.id)}"`)}</div></div>`).join('') : `<p class="skp-hint skp-line">${ic('check_circle')}${tt('allGood')}</p>`}</div>`;
     let lots = [];
-    try { lots = (window.KiwiInventoryConsumption && window.KiwiInventoryConsumption.expiring && window.KiwiInventoryConsumption.expiring({ horizonDays: 7 })) || []; } catch (_) {}
+    try { lots = (window.KiwiInventoryConsumption && window.KiwiInventoryConsumption.expiring && window.KiwiInventoryConsumption.expiring({ horizonDays: 7, items: [...map.values()] })) || []; } catch (_) {}
     const dlc = lots.length ? `<div class="skp-sec"><h3>${tt('dlc')}<span class="end">${lots.length}</span></h3>${lots.slice(0, 12).map((l) => { const a = map.get(String(l.itemId)) || { name: l.name, unit: l.unit }; return `<div class="skp-row">${pic(a, 1)}<div class="txt"><b>${esc(a.name)}</b><small>${esc(qty(l.remainingQty) + ' ' + (l.unit || a.unit) + ' · ' + day(l.expiresAt))}</small></div>${tag(l.status === 'expired' ? 'out' : 'low', l.status === 'expired' ? t('expired') : t('days', Math.max(0, l.daysLeft)))}${btn('loss-item', 'delete', tt('lossShort'), 'sm', ` data-skp-item="${esc(l.itemId)}" data-skp-lot="${esc(l.lotId || '')}" data-skp-lotq="${esc(l.remainingQty)}"`)}</div>`; }).join('')}</div>` : '';
     const lost = losses(map);
     const lossBox = `<div class="skp-sec"><h3>${tt('losses')}${lost.length ? `<span class="end">${esc(mad(lost.reduce((sum, l) => sum + l.value, 0)))}</span>` : ''}</h3>${lost.length ? lost.map((l) => `<div class="skp-row">${pic(l.a, 1)}<div class="txt"><b>${esc(l.a.name)}</b><small>${esc([day(l.ts) + ' ' + new Date(l.ts).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }), l.who, l.note].filter(Boolean).join(' · '))}</small></div>${tag('', l.why)}<span class="skp-have"><b>−${esc(qty(l.q))}</b> ${esc(units(l.a.unit, l.q))}</span><span class="skp-have">${esc(mad(l.value))}</span></div>`).join('') : `<p class="skp-hint">${tt('noLoss')}</p>`}</div>`;
@@ -611,7 +613,7 @@ button.skp-card{cursor:pointer;}
   }
   function bodyRecv() {
     const r = st.recv, sups = suppliersAll();
-    return `<div class="skp-wrap narrow"><div class="skp-sec">${r.orderId ? `<p class="skp-hint">${tt('checkQty')}</p>` : ''}${r.rows.map((x, i) => `<div class="skp-row">${pic(x, 1)}<div class="txt"><b>${esc(x.name)}</b><small>${x.ordered != null ? tt('ordered') + ' ' + esc(qty(x.ordered)) + ' · ' : ''}${esc(x.packText)}</small></div>${stepper('recv', i, x.name)}</div>`).join('')}<div class="skp-fields">${r.orderId ? '' : `<label class="skp-field">${tt('supplier')}<select data-skp-r="supplier"><option value="">${tt('noSupplier')}</option>${sups.map((x) => `<option${x.name === r.supplier ? ' selected' : ''} value="${esc(x.name)}">${esc(x.name)}</option>`).join('')}</select></label>`}<label class="skp-field">${tt('date')}<input type="date" data-skp-r="date" value="${esc(r.date)}" max="${esc(todayIso())}"></label></div></div></div>`;
+    return `<div class="skp-wrap narrow"><div class="skp-sec">${r.orderId ? `<p class="skp-hint">${tt('checkQty')}</p>` : ''}${r.rows.map((x, i) => `<div class="skp-row">${pic(x, 1)}<div class="txt"><b>${esc(x.name)}</b><small>${x.ordered != null ? tt('ordered') + ' ' + esc(qty(x.ordered)) + ' · ' : ''}${esc(x.packText)}</small></div><label class="skp-dlc">${tt('useBy')}<input type="date" data-skp-dlc="${i}" value="${esc(x.dlc || '')}" aria-label="${tt('useBy')} ${esc(x.name)}"></label>${stepper('recv', i, x.name)}</div>`).join('')}<div class="skp-fields">${r.orderId ? '' : `<label class="skp-field">${tt('supplier')}<select data-skp-r="supplier"><option value="">${tt('noSupplier')}</option>${sups.map((x) => `<option${x.name === r.supplier ? ' selected' : ''} value="${esc(x.name)}">${esc(x.name)}</option>`).join('')}</select></label>`}<label class="skp-field">${tt('date')}<input type="date" data-skp-r="date" value="${esc(r.date)}" max="${esc(todayIso())}"></label></div></div></div>`;
   }
   const priceUp = (x) => x.last > 0 && num(x.price) > x.last * 1.2;
   /* Les prix, l'un après l'autre : le dernier prix est proposé, jamais recopié en silence. Chaque
@@ -923,6 +925,7 @@ button.skp-card{cursor:pointer;}
       const price = num(x.price), f = x.factor || 1, stockQty = round(x.q * f), unitCost = price > 0 ? round(price / f, 4) : null, lineSup = supName || x.supplierName || '';
       const meta = { supplierId: supId, supplierName: lineSup, receiptRef: op, operationId: op + ':line:' + i, receivedAt: at, purchaseQty: x.q, purchaseUnit: x.purchaseUnit, factor: f, origin: 'stock-pictures' };
       if (order) meta.orderId = order.id;
+      if (x.dlc) meta.expiresAt = new Date(x.dlc + 'T23:59:59').getTime();   // la date limite du lot : KiwiInventoryConsumption.expiring()
       if (priceUp(x)) { const pct = round((price - x.last) / x.last * 100, 1); alerts.push({ itemId: x.id, name: x.name, prev: x.last, price, pct, unit: x.purchaseUnit }); meta.priceJump = { prev: x.last, price, pct }; }
       const mv = S.move(x.id, stockQty, 'receipt', op + ':line:' + i, unitCost, meta, who.name ? who : undefined);
       if (!mv) { failed = true; return; }
@@ -1052,6 +1055,7 @@ button.skp-card{cursor:pointer;}
     const el = e.target, get = (a) => el.getAttribute(a), is = (a) => el.hasAttribute(a);
     if (is('data-skp-q')) { const key = get('data-skp-q'), at = key.indexOf('|'), raw = el.value.trim(); if (raw && !/^[\d\s]*[.,]?\d*$/.test(raw)) { el.value = raw.replace(/[^\d.,]/g, ''); } writeQ(key.slice(0, at), key.slice(at + 1), el.value.trim() === '' ? null : num(el.value)); return; }
     if (is('data-skp-find')) { st.q = el.value; put('body', view().body); parts.body.scrollTop = 0; return; }
+    if (is('data-skp-dlc')) { const x = st.recv && st.recv.rows[+get('data-skp-dlc')]; if (x) { x.dlc = el.value; saveDraft(); last.body += ' '; } return; }
     if (is('data-skp-r')) { if (st.recv) { st.recv[get('data-skp-r')] = el.value; saveDraft(); last.body += ' '; } return; }
     if (is('data-skp-g')) { const g = st.groups[+get('data-i')]; if (g) { g[get('data-skp-g')] = el.value; saveDraft(); last.body += ' '; } return; }
     if (is('data-skp-lnote') && st.sheet) { st.sheet.note = el.value; last.sheet += ' '; return; }

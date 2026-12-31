@@ -26,7 +26,7 @@ const W = {
   fr: { stock: 'Stock', in: 'Réception', count: 'Comptage', scan: 'Scannez, ou tapez un nom', cam: 'Scanner avec l’appareil photo', close: 'Fermer',
     inEmpty: 'Scannez le premier article', inHelp: 'Chaque scan ajoute une pièce. Pour un carton, scannez une fois puis touchez +12, ou tapez la quantité.',
     countEmpty: 'Scannez un rayon, article par article', countHelp: 'Chaque scan compte une pièce. Vous pouvez aussi taper la quantité. Les articles que vous ne scannez pas ne changent pas.',
-    have: 'En stock', after: 'Après', theory: 'Kiwi en compte', less: 'Un de moins', more: 'Un de plus', qty: 'Quantité', drop: 'Retirer de la liste', price: 'Prix de vente', perKg: 'Prix du kilo', perL: 'Prix du litre', cost: 'Prix d’achat', fix: 'Modifier le prix',
+    have: 'En stock', after: 'Après', theory: 'Kiwi en compte', less: 'Un de moins', more: 'Un de plus', qty: 'Quantité', dlc: 'Date limite', until: (d) => `À vendre avant le ${d}`, drop: 'Retirer de la liste', price: 'Prix de vente', perKg: 'Prix du kilo', perL: 'Prix du litre', cost: 'Prix d’achat', fix: 'Modifier le prix',
     piece: 'pièce', pieces: 'pièces', item: 'article', items: 'articles', doIn: 'Ajouter au stock', doCount: 'Voir les écarts', apply: 'Mettre le stock à jour', back: 'Continuer le comptage',
     gaps: 'Avant de valider', gapsHelp: 'Le stock prendra la quantité comptée.', same: (n) => (n > 1 ? `${n} articles sont justes.` : '1 article est juste.'), all: 'Tout est juste. Aucun écart.', cols: ['Article', 'Kiwi', 'Compté', 'Écart'],
     doneIn: (n, q) => `${q} ajoutées au stock, ${n}`, doneCount: 'Stock mis à jour', again: 'Continuer', newItem: 'Nouvel article', unknown: 'Ce code n’est pas encore dans l’inventaire.', nocode: 'Sans code-barres. Il se vend en touchant sa case à la caisse.',
@@ -37,7 +37,7 @@ const W = {
   en: { stock: 'Stock', in: 'Delivery', count: 'Count', scan: 'Scan, or type a name', cam: 'Scan with the camera', close: 'Close',
     inEmpty: 'Scan the first item', inHelp: 'Each scan adds one. For a box, scan once then tap +12, or type the quantity.',
     countEmpty: 'Scan an aisle, item by item', countHelp: 'Each scan counts one. You can also type the quantity. Items you do not scan stay as they are.',
-    have: 'In stock', after: 'After', theory: 'Kiwi has', less: 'One less', more: 'One more', qty: 'Quantity', drop: 'Remove from the list', price: 'Selling price', perKg: 'Price per kilo', perL: 'Price per litre', cost: 'Cost', fix: 'Change the price',
+    have: 'In stock', after: 'After', theory: 'Kiwi has', less: 'One less', more: 'One more', qty: 'Quantity', dlc: 'Use-by date', until: (d) => `Sell before ${d}`, drop: 'Remove from the list', price: 'Selling price', perKg: 'Price per kilo', perL: 'Price per litre', cost: 'Cost', fix: 'Change the price',
     piece: 'piece', pieces: 'pieces', item: 'item', items: 'items', doIn: 'Add to stock', doCount: 'See the differences', apply: 'Update the stock', back: 'Keep counting',
     gaps: 'Before you confirm', gapsHelp: 'Stock will take the counted quantity.', same: (n) => (n > 1 ? `${n} items are right.` : '1 item is right.'), all: 'Everything is right. No difference.', cols: ['Item', 'Kiwi', 'Counted', 'Difference'],
     doneIn: (n, q) => `${q} added to stock, ${n}`, doneCount: 'Stock updated', again: 'Continue', newItem: 'New item', unknown: 'This code is not in the inventory yet.', nocode: 'No barcode. It is sold by tapping its tile on the till.',
@@ -48,7 +48,7 @@ const W = {
   ar: { stock: 'المخزون', in: 'استلام', count: 'جرد', scan: 'امسح الرمز أو اكتب الاسم', cam: 'المسح بالكاميرا', close: 'إغلاق',
     inEmpty: 'امسح أول سلعة', inHelp: 'كل مسح يضيف قطعة. للكرتونة، امسح مرة ثم اضغط +12 أو اكتب الكمية.',
     countEmpty: 'امسح الرف سلعة بسلعة', countHelp: 'كل مسح يحسب قطعة. يمكنك أيضا كتابة الكمية. السلع التي لا تمسحها لا تتغير.',
-    have: 'في المخزون', after: 'بعد', theory: 'عند Kiwi', less: 'ناقص واحد', more: 'زائد واحد', qty: 'الكمية', drop: 'حذف من القائمة', price: 'ثمن البيع', perKg: 'ثمن الكيلو', perL: 'ثمن اللتر', cost: 'ثمن الشراء', fix: 'تغيير الثمن',
+    have: 'في المخزون', after: 'بعد', theory: 'عند Kiwi', less: 'ناقص واحد', more: 'زائد واحد', qty: 'الكمية', dlc: 'تاريخ الصلاحية', until: (d) => `يباع قبل ${d}`, drop: 'حذف من القائمة', price: 'ثمن البيع', perKg: 'ثمن الكيلو', perL: 'ثمن اللتر', cost: 'ثمن الشراء', fix: 'تغيير الثمن',
     piece: 'قطعة', pieces: 'قطع', item: 'سلعة', items: 'سلع', doIn: 'إضافة إلى المخزون', doCount: 'عرض الفروق', apply: 'تحديث المخزون', back: 'متابعة الجرد',
     gaps: 'قبل التأكيد', gapsHelp: 'سيأخذ المخزون الكمية المحسوبة.', same: (n) => `${n} سلع مطابقة.`, all: 'كل شيء مطابق. لا فرق.', cols: ['السلعة', 'Kiwi', 'المحسوب', 'الفرق'],
     doneIn: (n, q) => `أضيفت ${q} إلى المخزون، ${n}`, doneCount: 'تم تحديث المخزون', again: 'متابعة', newItem: 'سلعة جديدة', unknown: 'هذا الرمز غير موجود في المخزون بعد.', nocode: 'بدون رمز. تباع بالضغط على خانتها في الصندوق.',
@@ -96,6 +96,8 @@ export function money(raw) {
 }
 /* Une quantité tapée : entière, jamais négative, bornée. */
 export const wholeQty = (raw) => { const n = Math.round(Number(String(raw == null ? '' : raw).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.'))); return Number.isFinite(n) ? Math.max(0, Math.min(99999, n)) : 0; };
+/* Une date limite plausible, ou rien : « 0202-… » est une année en train d'être tapée. */
+export const goodDay = (iso, now = Date.now()) => { const at = /^\d{4}-\d\d-\d\d$/.test(iso || '') ? new Date(iso + 'T12:00:00').getTime() : NaN; return at > now - 366 * 864e5 && at < now + 15 * 366 * 864e5 ? iso : ''; };
 /* Ajoute `d` à la ligne de `vid`, et la met en tête. Un comptage note le stock vu. */
 export function bump(lines, vid, d, seen) {
   const at = lines.findIndex((l) => l.v === vid), l = at < 0 ? { v: vid, q: 0 } : lines[at];
@@ -107,14 +109,14 @@ export function bump(lines, vid, d, seen) {
 }
 /* Ce que la validation écrira : un mouvement par article, rien pour un zéro. */
 export function plan(mode, lines) {
-  return lines.map((l) => ({ v: l.v, d: mode === 'count' ? l.q - (l.seen || 0) : l.q })).filter((m) => m.d);
+  return lines.map((l) => ({ v: l.v, d: mode === 'count' ? l.q - (l.seen || 0) : l.q, ...(mode !== 'count' && goodDay(l.dlc) ? { until: new Date(l.dlc + 'T23:59:59').getTime() } : {}) })).filter((m) => m.d);
 }
 export function applyPlan(cat, mode, lines, actor, supplierId) {
   const known = new Map(); cat.listProducts({ includeArchived: true }).forEach((p) => { const d = cat.getProduct(p.id); if (d) d.variants.forEach((v) => known.set(v.id, v)); });
   const todo = plan(mode, lines), done = [], from = supplierId ? supplierName(supplierId) : '', fed = new Set(); let skipped = 0;
   cat.batch(() => todo.forEach((m) => {
     if (!known.has(m.v)) { skipped++; return; }
-    if (cat.adjustStock(m.v, m.d, mode === 'count' ? 'comptage' : 'reception', { actor: actor || '', ...(from ? { supplier: from } : {}) })) { done.push(m); if (from) fed.add(known.get(m.v).productId); } else skipped++;
+    if (cat.adjustStock(m.v, m.d, mode === 'count' ? 'comptage' : 'reception', { actor: actor || '', ...(from ? { supplier: from } : {}), ...(m.until ? { until: m.until } : {}) })) { done.push(m); if (from) fed.add(known.get(m.v).productId); } else skipped++;
   }));
   /* Qui livre l'article devient son fournisseur, s'il n'en avait pas. */
   if (from) cat.batch(() => fed.forEach((pid) => { const d = cat.getProduct(pid); if (d && !d.product.supplierId) cat.updateProduct(pid, { supplierId }); }));
@@ -192,7 +194,7 @@ export function openStockScan(o) {
   if (live) { live.close(); }
   css();
   const t = W[o.lang] || W.fr, cat = o.cat, draft = readDraft(o.merchant);
-  const st = { mode: o.mode === 'count' ? 'count' : 'in', form: null, edit: '', step: 'list', say: '', bad: false, hits: [] };
+  const st = { mode: o.mode === 'count' ? 'count' : 'in', form: null, edit: '', dlc: '', step: 'list', say: '', bad: false, hits: [] };
   const lines = () => draft[st.mode];
   const save = () => writeDraft(o.merchant, draft);
   const veil = document.createElement('div');
@@ -242,7 +244,7 @@ export function openStockScan(o) {
     seenDb = null;
     const r = index().get(vid); if (!r) return;
     bump(lines(), vid, d, st.mode === 'count' ? heldOf(r.v) : null);
-    save(); say(''); st.edit = ''; paint();
+    save(); say(''); st.edit = st.dlc = ''; paint();
     if (!d) { const i = q('[data-mks-qty]'); if (i) { i.focus(); i.select(); } }   // au poids : la quantité se tape
     q('[data-mks-body]').scrollTop = 0;
   }
@@ -328,11 +330,12 @@ export function openStockScan(o) {
     const chips = i || p.soldBy ? '' : `<div class="mks-chips">${[6, 12, 24].map((c) => `<button type="button" data-mks-add="${c}">+${c}</button>`).join('')}</div>`;
     const edit = st.edit === l.v ? `<div class="mks-3 mks-ed"><label class="mks-f"><span>${esc(p.soldBy === 'kg' ? t.perKg : p.soldBy === 'l' ? t.perL : t.price)}</span><input data-mks-e="priceMAD" inputmode="decimal" value="${esc(String(p.priceMAD).replace('.', ','))}"></label><label class="mks-f"><span>${esc(t.cost)}</span><input data-mks-e="cost" inputmode="decimal" value="${p.cost ? esc(String(p.cost).replace('.', ',')) : ''}"></label></div>` : '';
     return `<li class="mks-row${i ? '' : ' is-top'}" data-mks-v="${esc(l.v)}"><span class="mks-pic">${pic(p)}</span>
-      <span class="mks-n"><b>${esc(p.name)}</b><small>${esc(sub)}${o.mayCreate ? ` <button type="button" class="mks-link is-in" data-mks-edit>${esc(t.fix)}</button>` : ''}</small></span>
+      <span class="mks-n"><b>${esc(p.name)}</b><small>${esc(sub)}${o.mayCreate ? ` <button type="button" class="mks-link is-in" data-mks-edit>${esc(t.fix)}</button>` : ''}${st.mode === 'in' ? ` <button type="button" class="mks-link is-in" data-mks-dlc>${esc(l.dlc ? t.until(day(l.dlc)) : t.dlc)}</button>` : ''}</small></span>
       <span class="mks-to" data-mks-to>${after(p, have, l, n, to)}</span>
       <span class="mks-step"><button type="button" data-mks-add="-1" aria-label="${esc(t.less)}">${icon('remove')}</button><input data-mks-qty inputmode="numeric" value="${l.q}" aria-label="${esc(t.qty)} · ${esc(p.name)}"><button type="button" data-mks-add="1" aria-label="${esc(t.more)}">${icon('add')}</button></span>
-      <button type="button" class="mks-del" data-mks-del aria-label="${esc(t.drop)}">${icon('delete')}</button>${chips}${edit}${!i && p.soldBy ? `<small class="mks-whole">${esc(p.soldBy === 'l' ? t.wholeL : t.whole)}</small>` : ''}</li>`;
+      <button type="button" class="mks-del" data-mks-del aria-label="${esc(t.drop)}">${icon('delete')}</button>${chips}${edit}${st.mode === 'in' && st.dlc === l.v ? `<div class="mks-3 mks-ed"><label class="mks-f"><span>${esc(t.dlc)}</span><input type="date" data-mks-until value="${esc(l.dlc || '')}"></label></div>` : ''}${!i && p.soldBy ? `<small class="mks-whole">${esc(p.soldBy === 'l' ? t.wholeL : t.whole)}</small>` : ''}</li>`;
   }
+  const day = (iso) => { const at = new Date(iso + 'T12:00:00'); return new Intl.DateTimeFormat({ en: 'en-GB', ar: 'ar-MA' }[o.lang] || 'fr-FR', { day: 'numeric', month: 'short', ...(Math.abs(at - Date.now()) > 300 * 864e5 ? { year: 'numeric' } : {}) }).format(at); };
   function after(p, have, l, n, to) {
     const u = unit(p) ? ' ' + unit(p) : '';
     return st.mode === 'count' ? `<small>${esc(t.theory)}</small><b>${l.seen || 0}${u}</b>${n ? `<i class="${n < 0 ? 'is-down' : 'is-up'}">${n > 0 ? '+' : '−'}${Math.abs(n)}</i>` : ''}` : `<small>${esc(t.have)}</small><b>${have}${u}${n ? ` <em>${to}${u}</em>` : ''}</b>`;
@@ -411,6 +414,7 @@ export function openStockScan(o) {
     else if (d.mksAdd) { const l = lineOf(b); if (l) { setQty(l, l.q + Number(d.mksAdd)); paint(); } }
     else if ('mksDel' in d) { const l = lineOf(b); if (l) { draft[st.mode] = lines().filter((x) => x !== l); save(); paint(); } }
     else if ('mksEdit' in d) { const l = lineOf(b); if (l) { st.edit = st.edit === l.v ? '' : l.v; paint(); const i = q('[data-mks-e]'); if (i) { i.focus(); i.select(); } } }
+    else if ('mksDlc' in d) { const l = lineOf(b); if (l) { st.dlc = st.dlc === l.v ? '' : l.v; paint(); const i = q('[data-mks-until]'); if (i) i.focus(); } }
     else if ('mksBy' in d) { st.form.by = d.mksBy; veil.querySelectorAll('[data-mks-by]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }); q('[data-mks-l="price"]').textContent = d.mksBy === 'kg' ? t.perKg : d.mksBy === 'l' ? t.perL : t.price; }
     else if ('mksSkip' in d) { st.form = null; say(''); paint(); refocus(); }
     else if ('mksToattach' in d) { const typed = (q('[data-mks-f=name]') || {}).value || ''; st.form.attach = true; paint(); const a = q('[data-mks-attach]'); a.value = typed.trim(); a.focus(); if (a.value) a.dispatchEvent(new Event('input', { bubbles: true })); }
@@ -430,6 +434,8 @@ export function openStockScan(o) {
       const l = lineOf(i); if (!l) return; setQty(l, wholeQty(i.value));
       const r = index().get(l.v), have = heldOf(r.v), n = st.mode === 'count' ? l.q - (l.seen || 0) : l.q; i.closest('[data-mks-v]').querySelector('[data-mks-to]').innerHTML = after(r.p, have, l, n, have + n);
       const s = q('.mks-sum'); if (s) s.innerHTML = sumHtml(totals());   // « Tout effacer » reste là pendant qu'on tape une quantité
+    } else if ('mksUntil' in d) {   // « input », pas « change » : la douchette qui tape dans ce champ lui rend sa valeur par là
+      const l = lineOf(i); if (!l) return; l.dlc = goodDay(i.value); save(); i.closest('[data-mks-v]').querySelector('[data-mks-dlc]').textContent = l.dlc ? t.until(day(l.dlc)) : t.dlc;
     } else if ('mksAttach' in d) q('[data-mks-att]').innerHTML = search(i.value).map((r) => `<button type="button" data-mks-att="${esc(r.v.id)}"><b>${esc(r.p.name)}</b><small>${esc([variant(r), o.money(r.p.priceMAD)].filter(Boolean).join(' · '))}</small></button>`).join('');
     else if (d.mksF) check();
   });
@@ -444,12 +450,13 @@ export function openStockScan(o) {
   veil.addEventListener('keydown', (e) => {
     e.stopPropagation();   // les raccourcis de la caisse et du tableau de bord ne voient pas cette saisie
     if (document.querySelector('.bq-cam,.mksc-cam')) return;
-    if (e.key === 'Escape') { if (!q('[data-mks-hits]').hidden) hideHits(); else if (st.edit) { st.edit = ''; paint(); } else close(); return; }
+    if (e.key === 'Escape') { if (!q('[data-mks-hits]').hidden) hideHits(); else if (st.edit || st.dlc) { st.edit = st.dlc = ''; paint(); } else close(); return; }
     if (e.key === 'Tab') { const all = [...veil.querySelectorAll('button:not([disabled]),input,select')].filter((x) => x.offsetParent); const a = all[0], z = all[all.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } return; }
     if (e.key !== 'Enter' || e.isComposing) return;
     const i = e.target, d = i.dataset || {};
     if (i === find) { e.preventDefault(); const v = i.value.trim(); if (!v) return; if (/^[0-9][0-9A-Za-z-]{3,}$/.test(v) || cat.findByBarcode(v)) take(v); else if (st.hits.length === 1) { const r = st.hits[0]; hideHits(); i.value = ''; add(r.v.id, r.p.soldBy ? 0 : 1); } else showHits(); }
     else if ('mksQty' in d) { e.preventDefault(); paint(); refocus(); }
+    else if ('mksUntil' in d) { e.preventDefault(); st.dlc = ''; paint(); refocus(); }
     else if (d.mksE) { e.preventDefault(); i.dispatchEvent(new Event('change', { bubbles: true })); if (d.mksE === 'priceMAD') q('[data-mks-e="cost"]').focus(); else { st.edit = ''; paint(); refocus(); } }
     else if (d.mksF === 'name' || d.mksF === 'price' || d.mksF === 'cost') { e.preventDefault(); q(`[data-mks-f="${{ name: 'price', price: 'cost', cost: 'qty' }[d.mksF]}"]`).focus(); }
   });

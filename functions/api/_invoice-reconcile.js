@@ -10,6 +10,7 @@
 // a real invoice over a rounding. Only a rate nobody can invoice with, or a
 // TTC that is not the sale's, is refused.
 import { VAT_RATES } from './invoices/_shared.js';
+import { sellerSnapshot } from './invoices/_documents.js';
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
@@ -77,4 +78,16 @@ export function reconcileInvoiceSnapshot(snap, sale) {
   }
   if (corrected.length) snap.reconciled = corrected;
   return snap;
+}
+
+/* L'identité légale du vendeur est celle de la fiche du commerce, tenue par le serveur : ce que l'appareil envoie ne
+ * sert qu'à compléter ce que la fiche ne dit pas (nom d'usage, logo, téléphone). Elle entre dans le fichier XML. */
+export async function sealSeller(env, merchant, snap) {
+  const own = await sellerSnapshot({ env, db: env.DB, merchant }, {}), seller = snap.seller && typeof snap.seller === 'object' ? { ...snap.seller } : {};
+  const legal = seller.legal && typeof seller.legal === 'object' ? { ...seller.legal } : null;
+  const put = (k, v) => { if (v) { seller[k] = v; if (legal && k in legal) legal[k] = v; } };
+  for (const k of ['legalName', 'address', 'city', 'ice', 'rc', 'patente']) put(k, own[k]);
+  put('if', own.if); put('fiscal', own.if);
+  if (legal) seller.legal = legal;
+  if (Object.keys(seller).length) snap.seller = seller;
 }

@@ -102,9 +102,9 @@ const dispatch = read('assets/pos-dispatch.js');
 const loader = dispatch.slice(dispatch.indexOf('  function ensureLoaded('), dispatch.indexOf('  function rootFor('));
 for (const module of [false, true]) {
   const tags = [], apps = {}, loading = {};
-  const context = vm.createContext({ apps, loading, Promise, Error, encodeURIComponent,
+  const context = vm.createContext({ apps, loading, EVERY_TILL: { deps: [] }, loadDep: () => Promise.resolve(), Promise, Error, encodeURIComponent,
     document: { createElement: tag => ({ tag }), head: { appendChild: el => tags.push(el) } } });
-  vm.runInContext(loader + '\nthis.load = ensureLoaded;', context);
+  vm.runInContext(loader + '\nEVERY_TILL.deps.length = 0; this.load = ensureLoaded;', context);   // les fichiers communs à toutes les caisses se jouent à part
   const entry = { id: 'maison', file: 'pos-maison', rev: retailCoreUrl('maison').searchParams.get('v'), module };
   const pending = context.load(entry);
   assert.equal(context.load(entry), pending, 'deduplicated load');

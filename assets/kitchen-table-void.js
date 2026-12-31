@@ -51,7 +51,7 @@
        orderpro-ingest.js avant retireRejectedKitchenTicket. */
     function printRemoteVoid(ticket, order) {
       try {
-        if (!ticket || ticket.status === 'held' || ticket.paid || ticket.pickedUp) return;
+        if (!ticket || ticket.status === 'held' || ((ticket.paid || ticket.pickedUp) && !stillCooking(ticket, order))) return;
         if (!Array.isArray(ticket.items) || !ticket.items.length) return;
         const session = String(ticket.session || (order && order.session) || ''), id = String(ticket.opId || (order && order.id) || '');
         if (session && voidedSessions().has('till:' + session)) return;
@@ -65,6 +65,14 @@
         printKitchenTickets(Object.assign({}, ticket, { sentAt: at }), ticket.items,
           { remote: !here, sourceId: 'void-' + id, voided: true, createdAt: at.getTime() });
       } catch (_) {}
+    }
+
+    /* Un emporter payé dont la vente vient d'être annulée (functions/api/order/_voided-takeaway.js) :
+       au comptoir, payer remet, mais le plat est encore au feu. Prêt, ou vieux de deux heures, il
+       n'y a plus rien à arrêter, et le papier ne ferait que chercher un plat déjà sorti. */
+    function stillCooking(ticket, order) {
+      return !!(order && order.cancelled) && ticket.type === 'takeaway' && ticket.status !== 'ready'
+        && Date.now() - new Date(ticket.sentAt || 0).getTime() < 2 * 3600000;
     }
 
     /* Le premier bon de ce ticket est-il sorti d'ici ? */
@@ -174,13 +182,13 @@
        ailleurs (serveur, autre caisse), son bon ANNULÉ sort d'ici : cette liste passe avant la
        ligne « rejected », et la cuisine au papier n'apprenait rien (24 déc. 2026). */
     function buryRejected(expired) {
-      const dead = new Set((expired || []).map((e) => e && String(e.id || '')));
+      const dead = new Map((expired || []).filter(Boolean).map((e) => [String(e.id || ''), e]));
       let touched = false;
       for (let i = kdsOrders.length - 1; i >= 0 && dead.size; i--) {
         const t = kdsOrders[i];
         if (!t || !t.opId || !dead.has(String(t.opId))) continue;
-        retireRejectedKitchenTicket(t, { id: t.opId });
-        try { toast(tr(`${ticketNo(t)} refusée ou annulée · retirée de la cuisine`)); } catch (_) {}
+        retireRejectedKitchenTicket(t, { id: t.opId, cancelled: dead.get(String(t.opId)).cancelled });
+        try { toast(tr(`Commande ${ticketNo(t)} refusée ou annulée · retirée de la cuisine`)); } catch (_) {}
         touched = true;
       }
       return touched;

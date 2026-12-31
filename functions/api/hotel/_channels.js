@@ -229,9 +229,10 @@ export async function syncHotelChannel(env, row) {
     try { hasResTable = await hotelReservationsTableExists(env); } catch (_) { continue; }
     if (hasResTable) pruneReservationsDoc(doc, now);
     if (changed && !(await writeReservationWithEvents(env, { merchant, doc, rev:+rows.reservations?.rev||0, now, actor:{id:`channel:${feedId}`,role:'system'}, events:stayEvents }))) continue;
+    /* La version des liens (linkV) se relit à l'écriture : « Remplacer les liens » pressé pendant la lecture ne se perd pas. */
     const nextConfig = { ...cfg };
     if (Object.keys(nextMissing).length) nextConfig.missingEvents = nextMissing; else delete nextConfig.missingEvents;
-    await env.DB.prepare("UPDATE channel_links SET config=?,last_ts=?,last_err='' WHERE id=? AND merchant=?").bind(JSON.stringify(nextConfig), now, feedId, merchant).run();
+    await env.DB.prepare("UPDATE channel_links SET config=CASE WHEN json_extract(config,'$.linkV') IS NULL THEN ?1 ELSE json_set(?1,'$.linkV',json_extract(config,'$.linkV')) END,last_ts=?2,last_err='' WHERE id=?3 AND merchant=?4").bind(JSON.stringify(nextConfig), now, feedId, merchant).run();
     return { ok:true, merchant, id:feedId, provider, imported:imported.length, changed, cancelled, pendingCancellation:Object.keys(nextMissing).length, conflicts:conflicts.length };
   }
   throw new Error('write-conflict');

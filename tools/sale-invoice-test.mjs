@@ -197,7 +197,7 @@ if (custValMatch && fmtNumMatch && schemaMatch && getOrCreateMatch) {
   /* validateCustomer lit la règle ICE partagée (functions/api/_ice.js). */
   /* …et l'allocateur de numéros commun à la caisse et à la saisie
    * (functions/api/_invoice-series.js). */
-  const helpers = new Function('iceCompact', 'iceProblem', 'ICE_DETAIL', 'allocateNumber', 'businessDate', 'merchantZone', 'reconcileInvoiceSnapshot', code)(ICE.iceCompact, ICE.iceProblem, ICE.ICE_DETAIL, SERIES.allocateNumber, businessDate, merchantZone, RECONCILE.reconcileInvoiceSnapshot);
+  const helpers = new Function('iceCompact', 'iceProblem', 'ICE_DETAIL', 'allocateNumber', 'businessDate', 'merchantZone', 'reconcileInvoiceSnapshot', 'sealSeller', code)(ICE.iceCompact, ICE.iceProblem, ICE.ICE_DETAIL, SERIES.allocateNumber, businessDate, merchantZone, RECONCILE.reconcileInvoiceSnapshot, RECONCILE.sealSeller);
   validateCustomer = helpers.validateCustomer;
   formatInvoiceNumber = helpers.formatInvoiceNumber;
   getOrCreateSaleInvoice = helpers.getOrCreateSaleInvoice;

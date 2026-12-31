@@ -22,7 +22,9 @@ const LANGS = new Set(['fr', 'en', 'ar']);
 const TRADES = { restaurant: null, boutique: 'boutique', epicerie: 'epicerie', maison: 'maison', hotel: 'hotel', pressing: 'pressing' };
 
 /* Le visiteur arrive sur une caisse déjà ouverte, sur son métier : ni code, ni
- * fond de caisse à compter. Les fonctions appelées sont celles de la caisse. */
+ * fond de caisse à compter. Les fonctions appelées sont celles de la caisse. La page
+ * autour (index.js) garde « La caisse s'ouvre… » jusqu'à ce signal : sans lui, on voyait
+ * passer un écran noir, un pavé qui demandait un code, puis deux saluts. */
 function start(trade) {
   return `<script>(function(){
 if(!window.__kiwiPublicDemo)return;
@@ -31,6 +33,11 @@ var trade=${JSON.stringify(TRADES[trade])},tries=0;
 if(!(window.KiwiPosDispatch&&typeof doOpenService==='function')){if(tries++<200)setTimeout(go,50);return}
 doOpenService();
 if(trade)window.KiwiPosDispatch.unlockById(trade);
+var calm=0;(function ready(){
+var greet=document.querySelector('.kiwi-greet');
+calm=document.body.classList.contains('is-unlocked')&&!(greet&&greet.classList.contains('is-visible'))?calm+1:0;
+if(calm>5)parent.postMessage('kiwi-demo-ready','*');else setTimeout(ready,60);
+})();
 })();
 })();</script>`;
 }

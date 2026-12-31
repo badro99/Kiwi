@@ -44,7 +44,6 @@ const items = [
 const mockKiwiInventory = {
   isReal: () => true,
   merchant: () => 'dar-tajine',
-  listItems: () => items,
   listMovements: () => movements,
   history: () => movements,
   add: (m) => {
@@ -60,6 +59,8 @@ const mockKiwiInventoryDoc = {
 const globalWin = {
   KiwiInventory: mockKiwiInventory,
   KiwiInventoryDoc: mockKiwiInventoryDoc,
+  /* Les articles, là où la boutique les range vraiment (28 déc. 2026 : cette épreuve fournissait au registre une liste qu'il n'a jamais eue, et restait verte sur une alerte morte). */
+  KiwiCost: { doc: () => ({ ingredients: items.map(({ cost, ...it }) => ({ ...it, costPerUnit: cost })) }) },
 };
 
 // Évaluation du code de inventory-consumption.js
@@ -171,5 +172,5 @@ ok((stockSrc.match(/data-stock-receive-dlc/g) || []).length >= 3, 'tableau de bo
 ok(/expiresAt:\s*line\.dlc/.test(stockSrc), 'tableau de bord · la DLC de réception est écrite dans meta.expiresAt du mouvement receipt');
 ok(/data-stock-move-dlc/.test(stockSrc) && /why === 'receipt' \? \(scope\.querySelector\('\[data-stock-move-dlc\]'\)/.test(stockSrc), 'tableau de bord · le mouvement manuel « Réception fournisseur » accepte une DLC');
 ok(/data-sk-rl-dlc/.test(caisseSrc) && /expiresAt:\s*l\.dlc/.test(caisseSrc), 'caisse · la réception de livraison saisit une DLC par ligne et l\'écrit dans meta.expiresAt');
-ok(/KiwiInventoryConsumption\.expiring\(\{ horizonDays: 7 \}\)/.test(caisseSrc) && /data-sk-dlc-waste/.test(caisseSrc), 'caisse · l\'aperçu stock affiche les lots proches de la DLC avec « Déclarer en perte »');
+ok(/KiwiInventoryConsumption\.expiring\(\{ horizonDays: 7, items: /.test(caisseSrc) && /data-sk-dlc-waste/.test(caisseSrc), 'caisse · l\'aperçu stock affiche les lots proches de la DLC avec « Déclarer en perte »');
 console.log(`\n✓ ${pass} controls green\n`);

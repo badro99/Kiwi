@@ -122,6 +122,12 @@
     var inventory = window.KiwiInventory;
     return String(inventory && inventory.locationId && inventory.locationId() || 'principal').slice(0, 80);
   }
+  /* Une boutique commande « Robe, M » et « Robe, L » : même article, deux lignes. Sans taille, la clé reste l'article. */
+  function lineKey(x) { return String((x && x.itemId) || '') + (x && x.variantId ? '|' + x.variantId : ''); }
+  function lineOf(list, x) {
+    list = list || []; var key = lineKey(x);
+    return list.find(function (l) { return lineKey(l) === key; }) || list.find(function (l) { return !l.variantId && String(l.itemId) === String(x.itemId); }) || null;
+  }
   function writeReceipt(input, order) {
     input = input || {};
     var lines = (input.lines || []).map(cleanLine).filter(function (x) { return x.itemId && x.qty > 0; });
@@ -145,7 +151,7 @@
       var now = Date.now(); row = { id: fixedId || nextId(d, 'grn'), number: 'BR-' + String(d.seq).padStart(5, '0'), orderId: liveOrder?.id || '', supplierId: String(input.supplierId || liveOrder?.supplierId || ''), externalRef: String(input.externalRef || '').slice(0, 100), lines: lines, receivedAt: +input.receivedAt || now, receivedBy: String(input.receivedBy || '').slice(0, 100), createdAt: now, updatedAt: now };
       d.receipts.unshift(row);
       if (liveOrder) {
-        lines.forEach(function (line) { var ol = liveOrder.lines.find(function (x) { return x.itemId === line.itemId; }); var got = input.orderQty && input.orderQty[line.itemId] != null ? +input.orderQty[line.itemId] : line.qty; if (ol) ol.receivedQty = Math.round(((+ol.receivedQty || 0) + got) * 1000) / 1000; });
+        lines.forEach(function (line) { var ol = lineOf(liveOrder.lines, line); var key = lineKey(line); var got = input.orderQty && input.orderQty[key] != null ? +input.orderQty[key] : line.qty; if (ol) ol.receivedQty = Math.round(((+ol.receivedQty || 0) + got) * 1000) / 1000; });
         var complete = liveOrder.lines.every(function (x) { return +x.receivedQty >= +x.qty; });
         liveOrder.status = complete ? 'received' : 'partial'; liveOrder.updatedAt = now;
       }
@@ -155,7 +161,8 @@
       /* skipMovements : l'appelant est le seul propriétaire des mouvements
        * (guichet unique — le registre déduplique sur l'id du mouvement). */
       if (!input.skipMovements) {
-        window.KiwiInventory?.add?.({ id: `inv-${row.id}-${idx}`, itemId: line.itemId, variantId: line.variantId, locationId: economatReceiptLocation(), qty: line.qty, reason: 'receipt', unitCost: line.unitCost || (input.orderQty ? null : 0), refType: 'receipt', refId: row.id, occurredTs: row.receivedAt, note: row.externalRef || row.number });
+        window.KiwiInventory?.add?.({ id: `inv-${row.id}-${idx}`, itemId: line.itemId, variantId: line.variantId, locationId: economatReceiptLocation(), qty: line.qty, reason: 'receipt', unitCost: line.unitCost || (input.orderQty ? null : 0), refType: 'receipt', refId: row.id, occurredTs: row.receivedAt, note: row.externalRef || row.number,
+          meta: input.useBy && input.useBy[lineKey(line)] ? { expiresAt: input.useBy[lineKey(line)] } : null });   // la date limite du lot reçu
       }
       /* skipCosts : l'appelant applique ses propres règles (cases à cocher). */
       if (!input.skipCosts && line.unitCost > 0 && (!gate || gate[line.itemId])) window.KiwiCost?.setItemCost?.(line.itemId, line.unitCost, row.supplierId);
@@ -182,14 +189,14 @@
     input = input || {};
     var order = store.get().orders.find(function (x) { return x.id === orderId; });
     if (!order || ['cancelled', 'received'].includes(order.status)) return { error: 'invalid-order-state' };
-    var orderQty = {};
+    var orderQty = {}, useBy = {};
     var lines = (input.lines || []).map(function (l) {
-      var ol = (order.lines || []).find(function (x) { return String(x.itemId) === String(l && l.itemId); }), qty = +(l && l.qty) || 0;
+      var ol = l ? lineOf(order.lines, l) : null, qty = +(l && l.qty) || 0;
       if (!ol || !(qty > 0)) return null;
-      var f = +ol.factor > 0 ? +ol.factor : 1; orderQty[ol.itemId] = qty;
+      var f = +ol.factor > 0 ? +ol.factor : 1; orderQty[lineKey(ol)] = qty; if (/^\d{4}-\d\d-\d\d$/.test(l.dlc || '')) useBy[lineKey(ol)] = new Date(l.dlc + 'T23:59:59').getTime();
       return { itemId: ol.itemId, variantId: ol.variantId, name: ol.name, qty: qty * f, unit: ol.stockUnit || ol.unit, unitCost: (+l.price || 0) / f };
     }).filter(Boolean);
-    return writeReceipt({ supplierId: order.supplierId, lines: lines, orderQty: orderQty, receivedAt: input.receivedAt, receivedBy: input.receivedBy }, order);
+    return writeReceipt({ supplierId: order.supplierId, lines: lines, orderQty: orderQty, useBy: useBy, receivedAt: input.receivedAt, receivedBy: input.receivedBy, skipMovements: input.skipMovements, skipCosts: input.skipCosts }, order);
   }
   function returnToSupplier(input) {
     input = input || {};
@@ -251,5 +258,5 @@
     return [`Bonjour ${s?.name || ''},`, `Commande ${o.number}`, ...o.lines.map(function (x) { return `• ${x.name || x.itemId} · ${x.qty} ${x.unit}`; }), o.expectedDate ? `Livraison souhaitée : ${o.expectedDate}` : '', 'Merci.'].filter(Boolean).join('\n');
   }
 
-  window.KiwiProcurement = { store: store, isUltra: ultra, addSupplier: addSupplier, updateSupplier: updateSupplier, setQuote: setQuote, createOrder: createOrder, markSent: markSent, cancelOrder: cancelOrder, receiveDirect: receiveDirect, receiveOrder: receiveOrder, receivePurchase: receivePurchase, returnToSupplier: returnToSupplier, attachInvoice: attachInvoice, matchInvoice: matchInvoice, message: message, doc: function () { return store.get(); } };
+  window.KiwiProcurement = { store: store, lineKey: lineKey, isUltra: ultra, addSupplier: addSupplier, updateSupplier: updateSupplier, setQuote: setQuote, createOrder: createOrder, markSent: markSent, cancelOrder: cancelOrder, receiveDirect: receiveDirect, receiveOrder: receiveOrder, receivePurchase: receivePurchase, returnToSupplier: returnToSupplier, attachInvoice: attachInvoice, matchInvoice: matchInvoice, message: message, doc: function () { return store.get(); } };
 })();

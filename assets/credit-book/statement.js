@@ -27,6 +27,19 @@ const WORDS = {
     rest: 'باقي عليك', clear: 'الحساب ديالك خالص، الله يبارك!', next: 'الموعد الجاي', thanks: 'شكرا على الثقة.' },
 };
 
+/* Le rappel du comptoir : très poli, c'est un voisin ou une cliente fidèle. Mêmes langues que le relevé, jamais
+ * celle de la caisse. `note` : une boutique (« à régler »), sinon le carnet du quartier. */
+const REMIND = {
+  fr: (n, s, m, note) => `Bonjour ${n}, j'espère que vous allez bien.\nPetit rappel de ${s || (note ? 'votre boutique' : 'votre épicerie')} : il reste ${m} ${note ? 'à régler' : 'sur le carnet'}, quand ça vous arrange, aucune urgence.\n${note ? 'Merci' : 'Baraka Allah o fik'}, et bonne journée.`,
+  ar: (n, s, m) => `السلام عليكم ${n}، أتمنى أن تكونوا بخير.\nتذكير لطيف من ${s || 'المحل'}: بقي ${m} في حسابكم. عندما يناسبكم، لا استعجال.\nبارك الله فيكم، ونتمنى لكم يومًا سعيدًا.`,
+  darija: (n, s, m) => `السلام ${n}، لاباس عليك؟\nغير تذكير صغير من ${s || 'المحل'}: باقي ${m} فالكريدي. وقتما تيسر ليك، ما كاين زربة.\nالله يبارك فيك، ونهارك مبروك.`,
+  en: (n, s, m, note) => `Hello ${n}, I hope you are well.\nA gentle reminder from ${s || (note ? 'your shop' : 'your grocery')}: ${m} ${note ? 'is still to pay' : 'remains on your tab'}. Whenever convenient, there is no rush.\nThank you, and have a lovely day.`,
+};
+export function reminderText(opts) {
+  const o = opts || {};
+  return (REMIND[o.lang] || REMIND.fr)(String(o.name || ''), String(o.shop || ''), String(o.money || ''), o.note === true);
+}
+
 const LOCALE = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA-u-nu-latn', darija: 'ar-MA-u-nu-latn' };
 
 const defaultMoney = (cents) => {
@@ -95,4 +108,4 @@ export function statementText(opts) {
   return lang === 'fr' ? text : text.replace(/ : /g, ': ');  /* l'anglais non plus */
 }
 
-export default { statementText, waNumber, firstName };
+export default { statementText, reminderText, waNumber, firstName };

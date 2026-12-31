@@ -120,8 +120,11 @@
     booking: { label: 'Booking.com', cls: 'booking' },
     airbnb:  { label: 'Airbnb',      cls: 'airbnb' },
     direct:  { label: 'Direct',      cls: 'direct' },
-    walkin:  { label: 'Walk-in',     cls: 'direct' },
+    walkin:  { label: 'Walk-in',     cls: 'direct' }, expedia: { label: 'Expedia', cls: 'direct' }, other: { label: 'Autre canal', cls: 'direct' },
   };
+  const srcOf = (src) => SRC[src] || SRC.other;   // un canal inconnu arrêtait le check-in et vidait le plan des chambres (28 déc. 2026)
+  /* Une chambre où dort un client arrivé par le tableau de bord n'est pas libre, même si sa note n'est pas sur cette caisse (BOARD_READ.held, pos-hotel/stays-board.js). */
+  const heldIn = (r) => (r && r.status === 'libre' && !STAYS[r.n] && BOARD_READ.held && BOARD_READ.held[r.n]) || null, stOf = (r) => (heldIn(r) ? 'occ' : r.status);
   const ONLINE_SRC = { booking: 'Booking.com', airbnb: 'Airbnb' };
   const HOUSEKEEPERS = pvReal() ? ['l’équipe', 'l’équipe'] : ['Naima Bouziane', 'Fatiha Zerouali'];
 
@@ -627,11 +630,11 @@
   }
 
   /* ═══════════════════════ RÉCEPTION ═══════════════════════ */
-  function srcPill(src) { return `<span class="ht-src ${SRC[src].cls}">${SRC[src].label}</span>`; }
+  function srcPill(src) { return `<span class="ht-src ${srcOf(src).cls}">${srcOf(src).label}</span>`; }
 
   function arrivalRow(a, i) {
     const r = ROOMS[a.room];
-    const blocked = !r || r.status !== 'libre';
+    const blocked = !r || stOf(r) !== 'libre';
     return `<div class="ht-arr ${a.done ? 'is-done' : ''}" style="--i:${i}">
       <div class="ht-arr-time"><b>${a.t}</b><span>${a.done ? 'arrivé' : 'ETA'}</span></div>
       <div class="ht-arr-mid">
@@ -692,14 +695,14 @@
       return `Ch. ${n} encore occupée, départ de ${st ? st.guest : 'l’occupant'} à encaisser`;
     }
     if (r.status === 'menage') return `Ch. ${n} en remise, ménage en cours`;
-    if (r.status === 'occ') return `Ch. ${n} occupée`;
+    if (stOf(r) === 'occ') return `Ch. ${n} occupée`;
     if (r.status === 'hs') return `Ch. ${n} hors service`;
     return '';
   }
 
   function renderReception() {
     const panel = $('[data-ht-panel="reception"]', root);
-    const inHouse = Object.values(ROOMS).filter((r) => r.status === 'occ' || r.status === 'depart').length;
+    const inHouse = Object.values(ROOMS).filter((r) => stOf(r) === 'occ' || r.status === 'depart').length;
     const arrLeft = ARRIVALS.filter((a) => !a.done).length;
     const depLeft = DEPARTURES.filter((d) => !d.done).length;
     panel.innerHTML = `
@@ -743,13 +746,14 @@
 
   function roomCard(n, i) {
     const r = ROOMS[n];
-    const st = STAYS[n];
+    const st = STAYS[n], held = heldIn(r), s = stOf(r);
     const arr = arrivalForRoom(n);
     const t = st ? stayTotals(st) : null;
     let guest = '', meta = '';
     if (st) {
       guest = st.guest;
-      meta = `${SRC[st.src].label} · ${st.nights} nuit${st.nights > 1 ? 's' : ''} · j${st.day}`;
+      meta = `${srcOf(st.src).label} · ${st.nights} nuit${st.nights > 1 ? 's' : ''} · j${st.day}`;
+    } else if (held) { guest = held.guest; meta = 'Séjour ouvert à la réception';
     } else if (r.status === 'menage') {
       guest = `Ménage, ${HOUSEKEEPERS[n % HOUSEKEEPERS.length]}`;
       meta = r.note;
@@ -758,12 +762,12 @@
       meta = r.note;
     } else {
       guest = arr ? `Réservée, ${arr.guest}` : 'Libre ce soir';
-      meta = arr ? `Arrivée ${arr.t} · ${SRC[arr.src].label}` : 'Propre · prête à vendre';
+      meta = arr ? `Arrivée ${arr.t} · ${srcOf(arr.src).label}` : 'Propre · prête à vendre';
     }
-    return `<button class="ht-room st-${r.status}" data-ht-room="${n}" style="--i:${i}">
+    return `<button class="ht-room st-${s}" data-ht-room="${n}" style="--i:${i}">
       <div class="ht-room-top">
         <span class="ht-room-num">Ch. ${n} <small>${esc(roomName(n))}</small></span>
-        <span class="ht-pill ${ST_META[r.status].pill}">${ST_META[r.status].label}</span>
+        <span class="ht-pill ${ST_META[s].pill}">${ST_META[s].label}</span>
       </div>
       <div class="ht-room-guest">${esc(guest)}</div>
       <div class="ht-room-meta">${esc(meta)}</div>
@@ -777,7 +781,7 @@
   function renderRooms() {
     const panel = $('[data-ht-panel="chambres"]', root);
     const counts = {};
-    Object.values(ROOMS).forEach((r) => { counts[r.status] = (counts[r.status] || 0) + 1; });
+    Object.values(ROOMS).forEach((r) => { const s = stOf(r); counts[s] = (counts[s] || 0) + 1; });
     let i = 0;
     panel.innerHTML = `
       <header class="ht-head">
@@ -812,7 +816,8 @@
     const arr = arrivalForRoom(n);
     const el = $('#ht-roomm', root);
     let info = '', actions = '';
-    if (r.status === 'menage') {
+    if (heldIn(r)) info = `<div class="ht-rs-info mint"><b>Occupée</b>, ${dataText(heldIn(r).guest)}.<br>Séjour ouvert à la réception : la note et le départ s’y font.</div>`;
+    else if (r.status === 'menage') {
       info = `<div class="ht-rs-info warn"><b>Ménage en cours</b>, ${esc(HOUSEKEEPERS[n % HOUSEKEEPERS.length])}.${arr ? `<br>${dataText(arr.guest)} attendu·e à ${arr.t}.` : ''}</div>`;
       actions = `
         <button class="ht-btn primary" data-ht-rs="clean"><i data-icon="auto_awesome"></i>Ménage terminé, chambre propre</button>
@@ -822,7 +827,7 @@
       actions = `<button class="ht-btn primary" data-ht-rs="enable"><i data-icon="check"></i>Remettre en service</button>`;
     } else { /* libre */
       info = arr
-        ? `<div class="ht-rs-info mint"><b>Réservée ce soir</b>, ${dataText(arr.guest)} · arrivée ${arr.t} · ${SRC[arr.src].label} · ${arr.nights} nuit${arr.nights > 1 ? 's' : ''}.</div>`
+        ? `<div class="ht-rs-info mint"><b>Réservée ce soir</b>, ${dataText(arr.guest)} · arrivée ${arr.t} · ${srcOf(arr.src).label} · ${arr.nights} nuit${arr.nights > 1 ? 's' : ''}.</div>`
         : `<div class="ht-rs-info">Libre ce soir, propre, prête à vendre. ${fmtMAD(roomRate(n))} / nuit.</div>`;
       actions = `
         ${arr ? `<button class="ht-btn primary" data-ht-rs="checkin"><i data-icon="how_to_reg"></i>Check-in maintenant, ${esc(arr.guest.split(' ')[0])}</button>` : ''}
@@ -833,7 +838,7 @@
       <button class="ht-modal-x" data-ht-close aria-label="Fermer"><i data-icon="close"></i></button>
       <div class="ht-rs-head">
         <span class="ht-rs-art">${ART.porte}</span>
-        <span class="ht-rs-title"><h3>Ch. ${n} · ${esc(roomName(n))}</h3><span class="sub">${fmtMAD(roomRate(n))} / nuit · ${ST_META[r.status].label.toLowerCase()}</span></span>
+        <span class="ht-rs-title"><h3>Ch. ${n} · ${esc(roomName(n))}</h3><span class="sub">${fmtMAD(roomRate(n))} / nuit · ${ST_META[stOf(r)].label.toLowerCase()}</span></span>
       </div>
       ${info}
       <div class="ht-rs-actions">${actions}</div>`;
@@ -881,7 +886,7 @@
     const a = ARRIVALS.find((x) => x.id === arrId);
     if (!a || a.done) return;
     const r = ROOMS[a.room];
-    if (!r) { toast(KiwiPosSale.offer.tr('Chambre inconnue sur cette caisse : check-in depuis la réception')); return; } if (r.status !== 'libre') {
+    if (!r) { toast(KiwiPosSale.offer.tr('Chambre inconnue sur cette caisse : check-in depuis la réception')); return; } if (stOf(r) !== 'libre') {
       if (r.status === 'depart') toast(`${blockReason(a.room)}, passez par Départs`);
       else if (r.status === 'menage') toast(`${blockReason(a.room)}, marquez le ménage terminé (Chambres)`);
       else toast(blockReason(a.room));
@@ -923,7 +928,7 @@
         <span class="ava">${esc(initialsOf(a.guest))}</span>
         <span class="mid">
           <span class="nm">${dataText(a.guest)} ${a.repeat ? '<span class="ht-pill mint"><i data-icon="favorite"></i>fidèle ×2</span>' : ''}</span>
-          <span class="sb">Ch. ${a.room} · ${a.room ? esc(roomName(a.room)) : ''} · ${a.nights} nuit${a.nights > 1 ? 's' : ''} · ${a.pax} pers. · ${SRC[a.src].label}${a.acompte ? ` · acompte ${fmtMAD(a.acompte)} réglé` : ''}</span>
+          <span class="sb">Ch. ${a.room} · ${a.room ? esc(roomName(a.room)) : ''} · ${a.nights} nuit${a.nights > 1 ? 's' : ''} · ${a.pax} pers. · ${srcOf(a.src).label}${a.acompte ? ` · acompte ${fmtMAD(a.acompte)} réglé` : ''}</span>
         </span>
       </div>`;
 
@@ -937,7 +942,7 @@
       el.innerHTML = `
         <button class="ht-modal-x" data-ht-close aria-label="Fermer"><i data-icon="close"></i></button>
         <h3 class="modal-title">Check-in, Ch. ${a.room}</h3>
-        <p class="modal-subtle">Arrivée ${a.t} · ${SRC[a.src].label} · la fiche de police est obligatoire, le scan la pré-remplit.</p>
+        <p class="modal-subtle">Arrivée ${a.t} · ${srcOf(a.src).label} · la fiche de police est obligatoire, le scan la pré-remplit.</p>
         ${steps(1)}
         ${guestCard()}
         ${a.note ? `<div class="ht-arr-note" style="margin:-4px 0 10px;"><i data-icon="sticky_note_2"></i>${dataText(a.note)}</div>` : ''}
@@ -1125,7 +1130,7 @@
             </div>
             <div>
               <div class="ht-focard-guest" data-nolang>${dataText(st.guest)}</div>
-              <div class="ht-focard-sub">${SRC[st.src].label} · ${st.pax} pers. · ${fmtDay(st.inAt)} → ${fmtDay(st.outAt)}</div>
+              <div class="ht-focard-sub">${srcOf(st.src).label} · ${st.pax} pers. · ${fmtDay(st.inAt)} → ${fmtDay(st.outAt)}</div>
             </div>
             <div class="ht-focard-foot">
               <span class="ht-focard-total">${fmtMAD(t.total)} <small>dont taxe ${fmtMAD(t.taxe)}</small></span>
@@ -1559,7 +1564,7 @@
       <div class="row"><span>${provisional ? 'Note provisoire' : 'Facture'}</span><span class="b">${num}</span></div>
       <div class="row"><span>Chambre</span><span>Ch. ${st.room} · ${esc(roomName(st.room))}</span></div>
       <div class="row"><span>Client</span><span>${dataText(st.guest)}</span></div>
-      <div class="row"><span>Canal</span><span>${SRC[st.src].label}</span></div>
+      <div class="row"><span>Canal</span><span>${srcOf(st.src).label}</span></div>
       <div class="row"><span>Arrivée</span><span>${fmtDay(st.inAt)}</span></div>
       <div class="row"><span>Départ</span><span>${fmtDay(st.outAt)} · ${st.nights} nuit${st.nights > 1 ? 's' : ''} · ${st.pax} pers.</span></div>
       ${st.police ? `<div class="row"><span>Fiche police</span><span>${st.police}</span></div>` : ''}

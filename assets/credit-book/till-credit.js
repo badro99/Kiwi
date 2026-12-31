@@ -25,6 +25,7 @@ const PHRASES = {
   'Entrez le code responsable à 4 chiffres.': ['Enter the 4-digit manager code.', 'أدخل رمز المسؤول المكوّن من 4 أرقام.'],
   'Code responsable': ['Manager code', 'رمز المسؤول'],
   'Accordé par {n}': ['Approved by {n}', 'وافق عليه {n}'],
+  '{n} doit maintenant {b}, pour un plafond de {c}. Accordé par {m}.': ['{n} now owes {b}, against a limit of {c}. Approved by {m}.', '{n} عليه الآن {b}، والسقف {c}. وافق عليه {m}.'],
   'Code refusé': ['Code refused', 'الرمز مرفوض'],
   'Seul un responsable peut dépasser le plafond': ['Only a manager can go over the limit', 'وحده المسؤول يمكنه تجاوز السقف'],
   'Hors ligne : dépasser le plafond demande la connexion': ['Offline: going over the limit needs a connection', 'دون اتصال: تجاوز السقف يحتاج إلى الإنترنت'],
@@ -93,8 +94,31 @@ export async function refreshLimits(merchant) {
     const res = await fetch('/api/credit/till?merchant=' + encodeURIComponent(merchant), { credentials: 'same-origin', signal: ctl?.signal });
     const j = await res.json();
     if (res.ok && j && j.limits) { store.set(limitsKey(merchant), j.limits); store.set(limitsAtKey(merchant), Date.now()); }
+    if (res.ok && j && j.langs) { store.set(langsKey(merchant), { ...j.langs, ...store.get(langsOutKey(merchant), {}) }); await flushLangs(merchant); }
   } catch (_) { /* hors ligne : on garde le dernier connu, avec son heure */ }
   finally { clearTimeout(timer); }
+}
+/* ── la langue du client ──
+   Choisie une fois, au comptoir ou au carnet du patron, elle vaut pour tous ses messages. Le serveur la garde ;
+   hors ligne, le choix attend ici et part à la connexion suivante. */
+const langsKey = (m) => 'kiwiCreditLangs:' + m;
+const langsOutKey = (m) => 'kiwiCreditLangsOut:' + m;
+export const langOf = (merchant, source, customer) => String(store.get(langsKey(merchant), {})[source + ':' + customer] || '');
+async function flushLangs(merchant) {
+  for (const [k, l] of Object.entries(store.get(langsOutKey(merchant), {}))) {
+    const at = k.indexOf(':');
+    let status = 0;
+    try { status = (await post({ merchant, action: 'lang', source: k.slice(0, at), customer: k.slice(at + 1), lang: l })).status; } catch (_) {}
+    if (retryable(status) || status === 404) continue;   // 404 : sa fiche n'est pas encore au serveur
+    const left = store.get(langsOutKey(merchant), {}); if (left[k] === l) { delete left[k]; store.set(langsOutKey(merchant), left); }
+  }
+}
+export function saveLang(merchant, source, customer, value) {
+  const k = source + ':' + customer;
+  store.set(langsKey(merchant), { ...store.get(langsKey(merchant), {}), [k]: value });
+  if (!merchant || !tillIsReal()) return Promise.resolve();
+  store.set(langsOutKey(merchant), { ...store.get(langsOutKey(merchant), {}), [k]: value });
+  return flushLangs(merchant);
 }
 /* L'âge du plafond connu, dit en clair ; null s'il a moins d'une heure. */
 export function limitsAge(merchant, now = Date.now()) {
@@ -303,7 +327,8 @@ async function gateOnce({ merchant = tillMerchant(), source, customer, name = ''
   const text = { phrase: '{n} doit déjà {a}. Avec cette vente : {b}, pour un plafond de {c}.', vars: { n: name || '·', a: mad(owed), b: mad(decision.afterCents), c: mad(decision.limitCents) } };
   const approved = await askManager({ merchant, base, text });
   if (!approved) { toast(tr('Vente à crédit non enregistrée'), ''); return { ok: false, reason: 'cancelled' }; }
-  if (approved.approvedBy) toast(tr('Accordé par {n}', { n: approved.approvedBy.name || '' }), '');
+  /* Un gérant connecté accorde sans pavé : le dépassement se dit quand même, avec ses chiffres. */
+  if (approved.approvedBy) toast(tr('Plafond de crédit dépassé'), tr('{n} doit maintenant {b}, pour un plafond de {c}. Accordé par {m}.', { ...text.vars, m: approved.approvedBy.name || '·' }));
   return { ok: true, approvedBy: approved.approvedBy || null };
 }
 

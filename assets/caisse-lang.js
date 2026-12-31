@@ -512,7 +512,7 @@
       try { localStorage.setItem(KEY, id); } catch (_) {}
       if (!asked) asked = new Promise(function (done) {
         var tag = document.createElement('script');
-        tag.src = 'assets/caisse-lang-words.js?v=102';
+        tag.src = 'assets/caisse-lang-words.js?v=107';
         tag.onload = tag.onerror = function () { asked = true; set(wanted); asked = null; done(); };
         document.head.appendChild(tag);
       });

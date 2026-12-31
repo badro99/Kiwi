@@ -372,9 +372,12 @@ export async function limitCheck(env, merchant, source, key, addCents, localOwed
   return limitDecision({ owedCents: owed, addCents, limitCents: acct ? acct.limitCents : null });
 }
 
-export async function tillLimits(env, merchant) {
-  const res = await env.DB.prepare('SELECT source, customer_key, limit_cents FROM credit_accounts WHERE merchant = ? AND limit_cents IS NOT NULL').bind(merchant).all();
-  return Object.fromEntries((res.results || []).map((r) => [r.source + ':' + r.customer_key, Number(r.limit_cents)]));
+/* Ce que la caisse garde sous la main : les plafonds, et la langue de chaque client pour ses messages. */
+export async function tillAccounts(env, merchant) {
+  const res = await env.DB.prepare("SELECT source, customer_key, limit_cents, lang FROM credit_accounts WHERE merchant = ? AND (limit_cents IS NOT NULL OR COALESCE(lang, '') <> '')").bind(merchant).all();
+  const rows = (res.results || []).map((r) => ({ ...r, k: r.source + ':' + r.customer_key }));
+  return { limits: Object.fromEntries(rows.filter((r) => r.limit_cents != null).map((r) => [r.k, Number(r.limit_cents)])),
+    langs: Object.fromEntries(rows.filter((r) => LANGS.includes(r.lang)).map((r) => [r.k, r.lang])) };
 }
 
 /* « Paiera le … » : une ligne d'échéancier posée au comptoir avec la vente.

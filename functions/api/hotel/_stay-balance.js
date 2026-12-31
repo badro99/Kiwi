@@ -3,6 +3,16 @@
 // `linked` says whether a dashboard folio belongs to this stay. Without one the
 // server does not know what was paid: the hotel till keeps its own payments, so
 // an absent folio is not an unpaid stay, and the checkout guard stays silent.
+/* One bill per stay. A guest moved to another room used to leave a copy of the bill in the old
+ * one (28 Dec 2026): a copy whose every line is in the other bill counts once. */
+export function ownFolios(folios, stayId) {
+  const own = folios.filter(f => f && f.stayId === stayId);
+  if (own.length < 2) return own;
+  const lines = f => (Array.isArray(f.lines) ? f.lines : []).map(l => [l?.t, l?.label, l?.amt, l?.src].join('|'));
+  const holds = (a, b) => { const left = lines(a); return lines(b).every(x => { const i = left.indexOf(x); if (i < 0) return false; left.splice(i, 1); return true; }); };
+  const weight = f => (f.closedAt ? 1e15 : 0) + (+f.updatedAt || 0);
+  return own.filter((f, i) => !own.some((g, j) => j !== i && holds(g, f) && (!holds(f, g) || weight(g) > weight(f) || (weight(g) === weight(f) && j < i))));
+}
 export function stayBalance(stay, folios = [], charges = []) {
   const cents = value => {
     const n = Math.round(Number(value) * 100);
@@ -10,7 +20,7 @@ export function stayBalance(stay, folios = [], charges = []) {
     return n;
   };
   let total = cents(stay.hotel.total), paid = 0;
-  const own = folios.filter(f => f.stayId === stay.id);
+  const own = ownFolios(folios, stay.id);
   for (const f of own) {
     for (const line of f.lines || []) {
       const amount = cents(line.amt);

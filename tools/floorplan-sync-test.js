@@ -586,8 +586,8 @@ function run(opts) {
   ok('suppression d’élément : pdsBury', /state\.elements\.splice\(state\.elements\.findIndex\(o => o\.id === id\), 1\);\s*if \(typeof pdsBury === 'function'\) pdsBury\(state, id\);/.test(PAGES));
   ok('suppression groupée : pdsBury des retirés', /pdsBury\(state, state\.tables\.filter\(t => selection\.has\(t\.id\)\)\.map\(t => t\.id\)\)/.test(PAGES));
   ok('suppression de zone : pdsBury de son contenu', /pdsBury\(state, state\.tables\.filter\(t => t\.zone === z\.id\)\.map\(t => t\.id\)/.test(PAGES));
-  ok('annuler : pdsUnbury', /pdsUnbury\(state, value\.id\)/.test(PAGES));
-  ok('Ctrl+Z : le registre fait partie de l’instantané', /gone: state\.gone \|\| \{\}/.test(PAGES) && /state\.gone = \(d\.gone && typeof d\.gone === 'object'\) \? d\.gone : \{\};/.test(PAGES));
+  /* « Annuler » remet une table supprimée sous un nouvel identifiant (la pierre tombale des autres écrans l'emporte
+     toujours) : joué à deux écrans dans tools/floorplan-two-screens-test.mjs. */
 }
 
 /* ── Verdict ──────────────────────────────────────────────────────────────── */

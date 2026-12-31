@@ -119,7 +119,7 @@ function run(parts, lang) {
     constructor(...args) { super(...(args.length ? args : [1792710000000])); }
     static now() { return 1792710000000; }
   }
-  const realm = vm.createContext({ console, vm, Date: Clock });
+  const realm = vm.createContext({ console, vm, Date: Clock, hotelBills: () => read('assets/hotel/bills.js') });
   vm.runInContext(`const source = ${JSON.stringify(parts.join('\n'))};\n${boot}\nglobalThis.result = boot();`, realm);
   const { window, data, handlers } = realm.result;
   const state = JSON.stringify(window.KiwiHotelRooms.current());
@@ -137,7 +137,8 @@ for (const lang of ['fr', 'en', 'ar']) {
   assert.equal(after.state, before.state);
   assert.equal(after.effects, before.effects);
   assert.deepEqual(after.functions, before.functions);
-  assert.deepEqual(Object.keys(after.window).filter(k => k !== '__kiwiHotelInternal' && k !== '__kiwiHotelSections'), Object.keys(before.window));
+  const own = w => Object.keys(w).filter(k => k !== '__kiwiHotelInternal' && k !== '__kiwiHotelSections');
+  assert.deepEqual(own(after.window), own(before.window));
   assert.ok(Object.isFrozen(after.window.__kiwiHotelInternal));
   assert.deepEqual(Object.keys(after.window.__kiwiHotelInternal), ['define', 'bind', 'part', 'language']);
   for (const part of hotelParts.parts) {

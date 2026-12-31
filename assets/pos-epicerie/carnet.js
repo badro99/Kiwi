@@ -311,10 +311,10 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
 
   /* Carnet du patron (assets/credit-book/till-credit.js) : plafond avant la
      vente, « paiera le … » après. Chargé à la première vente à crédit. */
-  const creditTill = () => import('../credit-book/till-credit.js?v=36').catch(() => null);
+  const creditTill = () => import('../credit-book/till-credit.js?v=38').catch(() => null);
   /* Le relevé partagé avec le carnet du patron (assets/credit-book/statement.js). */
   let STMT = null;
-  const statement = () => (STMT ? Promise.resolve(STMT) : import('../credit-book/statement.js?v=2').then((m) => (STMT = m)));
+  const statement = () => (STMT ? Promise.resolve(STMT) : import('../credit-book/statement.js?v=3').then((m) => (STMT = m)));
   /* Un double appui pendant la question au serveur n'ouvre ni deux codes ni
      deux paniers sur l'ardoise : un seul passage à la fois. */
   let charging = false;
@@ -500,10 +500,10 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
     const settle = $('#ep-ard-settle', el);
     if (settle) settle.onclick = () => { closeVeil('#ep-ard-veil'); openSettle(c); };
     const wa = $('#ep-ard-wa', el);
-    if (wa) wa.onclick = () => openWa(c);
+    if (wa) wa.onclick = () => ready().then(() => openWa(c));
     const releve = $('#ep-ard-releve', el);
     /* Module introuvable (hors ligne, cache vide) : le rappel court s'ouvre à la place. */
-    if (releve) releve.onclick = () => statement().catch(() => null).then(() => openWa(c, undefined, 'releve'));
+    if (releve) releve.onclick = () => ready().then(() => openWa(c, undefined, 'releve'));
     $('#ep-ard-add', el).onclick = () => quickDebt(c);
   }
 
@@ -686,16 +686,22 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
   function waMessage(c) {
     const bal = balanceOf(c);
     const first = politeName(c.name);
+    if (STMT) return STMT.reminderText({ lang: langFor(c), name: first, shop: pvReal() ? pvName('') : '', money: fmtMAD(bal) });
     return phrase("Bonjour {x}, j'espère que vous allez bien.", first)
       + '\n' + phrase('Petit rappel de {x} : il reste {x} sur le carnet, quand ça vous arrange, aucune urgence.', pvName(tr('votre épicerie')) || tr('votre épicerie'), fmtMAD(bal))
       + '\n' + tr('Baraka Allah o fik, et bonne journée.');
   }
   /* Le relevé : derniers achats et règlements, le reste à régler en gras, dans
      la langue du voisin. Le texte vient du module partagé ; le plafond n'y est
-     jamais. Langue choisie ici, gardée pour la séance. */
+     jamais. La langue choisie ici reste sur sa fiche, pour le rappel comme pour
+     le relevé, sur toutes les caisses et au carnet du patron. */
   const STMT_LANGS = [['fr', 'Français'], ['darija', 'الدارجة'], ['ar', 'العربية'], ['en', 'English']];
   const stmtLang = {};
-  const langFor = (c) => stmtLang[c.id] || ({ ar: 'darija', en: 'en' })[window.KiwiCaisseLang?.get()] || 'fr';
+  let BOOK = null;
+  const slug = () => (BOOK ? BOOK.tillMerchant() : '');
+  /* Les textes et la langue connue. Hors ligne sans cache : le rappel court de la caisse s'ouvre quand même. */
+  const ready = () => Promise.all([statement().catch(() => null), creditTill().then((C) => { if (!C) return null; const first = !BOOK; BOOK = C; return C.tillIsReal() && slug() ? Promise.race([C.refreshLimits(slug()), new Promise((go) => setTimeout(go, first ? 900 : 300))]) : null; }).catch(() => null)]);
+  const langFor = (c) => stmtLang[c.id] || (BOOK && BOOK.tillIsReal() && BOOK.langOf(slug(), 'carnet', c.id)) || ({ ar: 'darija', en: 'en' })[window.KiwiCaisseLang?.get()] || 'fr';
   function releveText(c) {
     const d = new Date(Date.now() - 5 * 3600000); /* journée du commerce, 5 h */
     return STMT.statementText({
@@ -720,9 +726,9 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
       <button class="ep-modal-x" data-ep-close aria-label="Fermer"><i data-icon="close"></i></button>
       <h3 class="modal-title">${releve ? 'Relevé WhatsApp' : 'Rappel WhatsApp'}</h3>
       <p class="modal-subtle">${esc(c.name)} · ${esc(c.phone)} · solde ${fmtMAD(bal)}</p>
-      ${releve
-        ? `<div class="ep-wa-langs" role="group" aria-label="Langue du relevé">${STMT_LANGS.map(([k, label]) => `<button type="button" class="ep-btn ${k === lang ? 'primary' : 'ghost'}" data-ep-stmt-lang="${k}" aria-pressed="${k === lang}" lang="${k === 'darija' ? 'ar' : k}">${label}</button>`).join('')}</div>`
-        : `<div class="ep-wa-tone"><i data-icon="favorite"></i>Ton volontairement très poli, c'est un voisin, pas un débiteur.</div>`}
+      ${STMT
+        ? `<div class="ep-wa-langs" role="group" aria-label="${releve ? 'Langue du relevé' : 'Langue du rappel'}">${STMT_LANGS.map(([k, label]) => `<button type="button" class="ep-btn ${k === lang ? 'primary' : 'ghost'}" data-ep-stmt-lang="${k}" aria-pressed="${k === lang}" lang="${k === 'darija' ? 'ar' : k}">${label}</button>`).join('')}</div>` : ''}
+      ${releve ? '' : `<div class="ep-wa-tone"><i data-icon="favorite"></i>Ton volontairement très poli, c'est un voisin, pas un débiteur.</div>`}
       <div class="ep-wa-bubblewrap">
         <div class="ep-wa-bubble">
           <textarea id="ep-wa-text"></textarea>
@@ -739,7 +745,7 @@ window.KiwiPosDispatch.createEpicerieCarnet = function (ctx) {
     openVeil('#ep-wa-veil');
     icons();
     $$('[data-ep-close]', el).forEach((b) => { b.onclick = () => closeVeil('#ep-wa-veil'); });
-    $$('[data-ep-stmt-lang]', el).forEach((b) => { b.onclick = () => { stmtLang[c.id] = b.dataset.epStmtLang; openWa(c, undefined, 'releve'); }; });
+    $$('[data-ep-stmt-lang]', el).forEach((b) => { b.onclick = () => { stmtLang[c.id] = b.dataset.epStmtLang; if (BOOK) BOOK.saveLang(slug(), 'carnet', c.id, b.dataset.epStmtLang); openWa(c, undefined, kind); }; });
     $('#ep-wa-send', el).onclick = () => {
       const text = $('#ep-wa-text', el)?.value || generated;
       /* wa.me veut le numéro international : 0661… s'ouvre sur 212661… (assets/phone.js). */

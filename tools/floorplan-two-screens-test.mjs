@@ -57,6 +57,7 @@ const TILL = read('assets/caisse-app.js');
 const DRAWING = read('assets/pages/tables-drawing.js');
 const DESK = read('assets/pages/tables-page/persistence.js');
 const SCENE = read('assets/pages/tables-page/staff-scene.js');
+const SERVICE = read('assets/pages/tables-operations/actions-service.js');
 const tillAnchor = TILL.indexOf("const slugMirror = (slug) => 'kiwiPlanDeSalle:slug:' + slug;");
 const TILL_BLOCK = cut(TILL, '(function () {', TILL.lastIndexOf('(function () {', tillAnchor)) + ')();';
 const DESK_CODE = [
@@ -65,6 +66,15 @@ const DESK_CODE = [
   ...['pdsTenant', 'pdsKey', 'pdsStaffColor', 'pdsServerIds', 'pdsSetServerIds', 'pdsIsFloorRole', 'pdsTeamStaff', 'pdsIsRealStore',
     'pdsSyncStaff', 'pdsSerialize', 'pdsWriteLocal', 'pdsRawState', 'pdsMerge', 'pdsSave'].map((n) => cut(DRAWING, 'function ' + n + '(')),
   cut(DESK, 'function pdsCloud('),
+  'const PDS_UNDO = { stack: [], redo: [] };', 'window.__kiwiPagesTables = {}; const tableUndo = () => window.__kiwiPagesTables.undo;', read('assets/pages/tables-undo.js'),
+  ...['pdsSnap', 'pdsApplySnap', 'pdsPush', 'pdsUndo', 'pdsRedo', 'pdsHasServer'].map((n) => cut(DRAWING, 'function ' + n + '(')),
+  /* Le vrai geste « Retirer du service », tel qu'il est livré. */
+  'function deskRemove(state, sid) { const btn = { getAttribute: () => sid }, T = { rosterRemoveDone: () => "", rosterRemoveDoneDesc: () => "" }, toast = () => {}, refresh = () => pdsSave(state); switch ("del-server") { '
+    + cut(SERVICE, "case 'del-server': {") + ' } }',
+  'function deskDelete(state, id) { pdsPush(state); state.tables = state.tables.filter((t) => t.id !== id); pdsBury(state, id); pdsSave(state); }',
+  'function deskMove(state, id, x) { pdsPush(state); state.tables.find((t) => t.id === id).x = x; pdsSave(state); }',
+  'function deskAdd(state, id) { pdsPush(state); state.tables.push({ id, zone: "z1", type: "round2", x: 300, y: 300, num: "9", status: "free", servers: [] }); pdsSave(state); }',
+  'function deskUndo(state) { pdsUndo(state); pdsSave(state); }', 'function deskRedo(state) { pdsRedo(state); pdsSave(state); }',
 ].join('\n');
 
 const plan = (extra) => Object.assign({
@@ -134,7 +144,7 @@ function realServer(doc) {
 }
 
 /* ── Un écran : son navigateur, le code livré, la même attache qu'en boutique. ── */
-function screen(server, kind, team) {
+function screen(server, kind, team, core = CORE) {
   const store = new Map();
   const localStorage = {
     getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => { store.set(k, String(v)); },
@@ -161,7 +171,7 @@ function screen(server, kind, team) {
   }
   vm.createContext(ctx);
   vm.runInContext(FIELDS, ctx, { filename: 'field-merge.js' });
-  vm.runInContext(CORE, ctx, { filename: 'floorplan-core.js' });
+  vm.runInContext(core, ctx, { filename: 'floorplan-core.js' });
   vm.runInContext(CLOUD, ctx, { filename: 'cloud-doc.js' });
   const attach = ctx.KiwiCloudDoc.attach;
   ctx.KiwiCloudDoc.attach = (opts) => { me.opts = opts; me.doc = attach(opts); return me.doc; };
@@ -172,6 +182,8 @@ function screen(server, kind, team) {
   me.look = (view) => localStorage.setItem(key, JSON.stringify(Object.assign(me.plan(), view)));
   /* Une vraie modification du propriétaire : le vrai pdsSave, envoyé tout de suite. */
   me.edit = (change) => { const next = me.plan(); change(next); ctx.__next = next; vm.runInContext('pdsSave(__next)', ctx); me.doc.push(0); };
+  /* Un geste du plan ouvert à l'écran : l'état vivant, que les copies reçues mettent à jour. */
+  me.tap = (name, ...args) => { ctx.__args = args; vm.runInContext('if (!pdsLive) pdsLive = pdsRawState(); ' + name + '(pdsLive, ...__args)', ctx); me.doc.push(0); };
   server.screens.push(me);
   return me;
 }
@@ -227,6 +239,63 @@ for (const [name, make] of [['serveur de la veille', yesterdayServer], ['serveur
     const extra = await settle(srv);
     ok('le roulement activé au bureau le reste', srv.stored().rotation.enabled === true && till.plan().rotation.enabled === true && srv.saves === 1 && extra === 0,
       { online: srv.stored().rotation, saves: srv.saves, extra });
+  }
+  /* 4 bis · Un serveur ajouté à la main, retiré du service au bureau : aucune caisse éveillée ne le
+     ramène, sa table reste libre, et « Annuler » le rend à tout le monde. */
+  {
+    const extra1 = { id: 'sv-extra', name: 'Extra du samedi', color: '#0B6E4F', from: 'local' };
+    const srv = make(plan({ staff: plan().staff.concat([extra1]), tables: plan().tables.map((t, i) => (i ? t : Object.assign({}, t, { servers: ['sv-extra'], server: 'sv-extra' }))) }));
+    const one = screen(srv, 'till'), two = screen(srv, 'till'), desk = screen(srv, 'desk', FR);
+    await one.doc.pull(true); await two.doc.pull(true); await desk.doc.pull(true);
+    two.look({ activeZone: 'z2', mode: 'assign' });
+    const who = () => [srv.stored(), one.plan(), two.plan(), desk.plan()].map((p) => p.staff.map((x) => x.id).join('+'));
+    const all = (v) => who().every((x) => x === v);
+    desk.tap('deskRemove', 'sv-extra'); await wait(250);
+    /* La caisse touche à une table : c'est là que son ancienne copie repartait. */
+    one.look({ tables: one.plan().tables.map((t) => (t.id === 't2' ? Object.assign({}, t, { x: 77, updatedAt: Date.now() }) : t)) }); one.doc.push(0); await wait(250);
+    ok('un serveur retiré du service ne revient sur aucun écran', all('tm-m1+tm-m2'), who());
+    ok('sa table reste libre', srv.stored().tables[0].servers.length === 0 && one.plan().tables[0].servers.length === 0, srv.stored().tables[0].servers);
+    desk.tap('deskUndo'); const extra = await settle(srv, 300);
+    const again = [srv.stored(), one.plan(), two.plan(), desk.plan()].map((p) => (p.staff.find((x) => x.id === p.tables[0].servers[0]) || {}).name + ' / ' + p.staff.length);
+    ok('« Annuler » le rend à tous les écrans, sur sa table', again.every((x) => x === 'Extra du samedi / 3'), again);
+    ok('puis plus aucun enregistrement', extra === 0, extra);
+  }
+  /* 4 ter · La même chose avec un iPad resté sur l'ancienne version : il garde sa copie à lui, mais ni
+     le serveur ni les autres écrans ne la reprennent, et le plan ne fait pas d'aller-retour. */
+  {
+    const OLD = CORE.replace("['tables', 'elements', 'staff'].forEach(key => { if", "['tables', 'elements'].forEach(key => { if");
+    const srv = make(plan({ staff: plan().staff.concat([{ id: 'sv-extra', name: 'Extra', color: '#0B6E4F', from: 'local' }]) }));
+    const old = screen(srv, 'till', null, OLD), desk = screen(srv, 'desk', FR);
+    await old.doc.pull(true); await desk.doc.pull(true);
+    desk.tap('deskRemove', 'sv-extra'); const extra = await settle(srv, 500);
+    ok('ancienne caisse éveillée : le serveur retiré le reste en ligne et au bureau, sans aller-retour', OLD !== CORE && extra === 0
+      && [srv.stored(), desk.plan()].every((p) => p.staff.length === 2), [extra, srv.stored().staff.length, desk.plan().staff.length]);
+  }
+  /* 4 quater · Une table supprimée par erreur, puis « Annuler » : la pierre tombale déjà reçue par
+     les caisses l'effaçait de nouveau, pour de bon. */
+  {
+    const srv = make(plan());
+    const one = screen(srv, 'till'), two = screen(srv, 'till'), desk = screen(srv, 'desk', FR);
+    await one.doc.pull(true); await two.doc.pull(true); await desk.doc.pull(true);
+    const nums = () => [srv.stored(), one.plan(), two.plan(), desk.plan()].map((p) => p.tables.map((t) => t.num + '@' + t.x).sort().join('+'));
+    const all = (v) => nums().every((x) => x === v);
+    desk.tap('deskMove', 't1', 120); await wait(200);
+    desk.tap('deskDelete', 't1'); await wait(250);
+    ok('une table supprimée part de tous les écrans', all('2@40'), nums());
+    desk.tap('deskUndo'); await wait(300);
+    ok('« Annuler » la rend à tous les écrans, à sa place, avec sa serveuse', all('1@120+2@40') && srv.stored().tables.find((t) => t.num === '1').servers[0] === 'tm-m1', nums());
+    desk.tap('deskUndo'); await wait(300);
+    ok('un deuxième « Annuler » défait le geste d’avant, sans la doubler', all('1@80+2@40'), nums());
+    desk.tap('deskRedo'); await wait(250); desk.tap('deskRedo'); await wait(300);
+    ok('« Rétablir » deux fois la déplace, puis la supprime', all('2@40'), nums());
+    desk.tap('deskAdd', 'tblnew'); await wait(250); const added = all('2@40+9@300'); desk.tap('deskUndo'); await wait(300);
+    ok('une table ajoutée puis annulée ne revient pas des caisses', added && all('2@40'), nums());
+    /* Une caisse ajoute une table pendant que le patron travaille : son « Annuler » ne l'emporte pas. */
+    desk.tap('deskMove', 't2', 90); await wait(200);
+    one.look({ tables: one.plan().tables.concat([{ id: 'tbltill', zone: 'z1', type: 'round2', x: 10, y: 10, num: '7', status: 'free', servers: [], updatedAt: Date.now() }]) }); one.doc.push(0); await wait(300);
+    desk.tap('deskUndo'); const extra = await settle(srv, 300);
+    ok('« Annuler » ne touche pas la table ajoutée ailleurs', all('2@40+7@10'), nums());
+    ok('puis plus aucun enregistrement', extra === 0, extra);
   }
   /* 5 · Deux bureaux, l'un en français, l'autre en anglais. */
   {

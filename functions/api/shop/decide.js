@@ -16,6 +16,7 @@ import { json, entitledMerchant, readCookie, TILL_COOKIE } from '../../auth/_lib
 import { onRequestPost as recordSale } from '../sale.js';
 import { readCatalog, shapeOrder, shortLines, saleLines, str } from './_lib.js';
 import { cities as ozonCities } from '../ozon/_lib.js';
+import { lessReserved, reservedPieces } from '../_delivery-reserved.js';
 
 /* The city id comes from the shopper's form. It only reaches the delivery
  * card (and so the automatic Ozon parcel) when Ozon's own list names that id
@@ -67,6 +68,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   if (b.force !== true) {
     let catalog = null;
     try { catalog = await readCatalog(env, merchant); } catch (_) {}
+    if (catalog) lessReserved(catalog, await reservedPieces(env, merchant), 'web-' + id);   // déjà promise à une autre commande
     const short = catalog ? shortLines(catalog, order.lines) : [];
     if (short.length) return json({ error: 'short', short }, 409);
   }

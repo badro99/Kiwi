@@ -150,19 +150,19 @@ function pdsUndoPersist() {
   const k = pdsUndoKey();
   if (!k || !pdsLive) return;
   try {
-    sessionStorage.setItem(k, JSON.stringify({ tip: pdsSnap(pdsLive), stack: PDS_UNDO.stack.slice(-40), redo: PDS_UNDO.redo.slice(-40) }));
+    sessionStorage.setItem(k, JSON.stringify({ tip: pdsSnap(pdsLive), stack: PDS_UNDO.stack.slice(-40), redo: PDS_UNDO.redo.slice(-40), theirs: PDS_UNDO.theirs || {} }));
   } catch (_) {}
 }
 function pdsUndoRestore() {
   PDS_UNDO.stack.length = 0;
-  PDS_UNDO.redo.length = 0;
+  PDS_UNDO.redo.length = 0; PDS_UNDO.theirs = {};
   const k = pdsUndoKey();
   if (!k || !pdsLive) return;
   try {
     const d = JSON.parse(sessionStorage.getItem(k) || 'null');
     if (d && d.tip === pdsSnap(pdsLive) && Array.isArray(d.stack)) {
       PDS_UNDO.stack.push(...d.stack.slice(-40));
-      PDS_UNDO.redo.push(...(Array.isArray(d.redo) ? d.redo.slice(-40) : []));
+      PDS_UNDO.redo.push(...(Array.isArray(d.redo) ? d.redo.slice(-40) : [])); PDS_UNDO.theirs = d.theirs || {};
     }
   } catch (_) {}
 }

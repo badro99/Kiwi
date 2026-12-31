@@ -136,4 +136,57 @@ ok('le seuil dit à partir de quand Kiwi prévient, vide compris', () => {
   f.type('par', ''); f.type('reorder', ''); assert.equal(hint.textContent, 'alerte à 5 pièce', 'la règle de la boutique');
 });
 
+/* 28 déc. 2026. Le VRAI registre, l'état du stock, la fiche et l'import ensemble. Un article créé à 0 n'a pas de solde
+ * initial au registre ; la fiche rangeait pourtant le stock du moment dans le champ qui sert de solde initial, et la
+ * lecture suivante l'ajoutait : 10 reçus, un seuil changé, 20 affichés. */
+function kitchen() {
+  const memory = new Map(), localStorage = { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, String(v)), removeItem: (k) => memory.delete(k) };
+  const sheets = [], parts = {}, w = { localStorage, KiwiEnv: { isReal: () => true }, KiwiCloudDoc: { currentSlug: () => 'essai' }, addEventListener() {},
+    KiwiStockInternal: { install: (name, f) => { parts[name] = f; } }, Kiwi: { handlers: {}, toast() {}, modal: (o) => { const el = page(o.body + o.foot); sheets.push(el); return { el }; } } };
+  w.window = w;
+  const ctx = vm.createContext({ window: w, localStorage, document, navigator: { onLine: false }, fetch: async () => { throw Error('hors ligne'); }, crypto: globalThis.crypto, console, Date, Math, JSON, Map, Set, Promise, setTimeout: () => 0, setInterval: () => 0, clearTimeout() {}, Event: class { constructor(type) { this.type = type; } } });
+  for (const f of ['assets/inventory-ledger.js', 'assets/stock/state.js', process.env.STOCK_FORM || 'assets/stock/catalog.js', process.env.STOCK_IMPORT || 'assets/stock/import.js']) vm.runInContext(fs.readFileSync(f, 'utf8'), ctx);
+  const I = w.KiwiInventory, key = [...memory.keys()].find((k) => /inventory/i.test(k));
+  I.add({ id: 'autre', itemId: 'autre', qty: 1, reason: 'receipt' });          // le registre existe, puis la première synchro est faite
+  const at = key || [...memory.keys()][0]; memory.set(at, JSON.stringify({ ...JSON.parse(memory.get(at)), synced: 1 })); assert.ok(I.synced(), 'registre synchronisé');
+  const own = { stUserItems: [], stUserCategories: [], stItemOverrides: {}, stPageActive: false };
+  let state; const stock = (it) => state.ledgerOpeningFor(it);
+  const inv = () => own.stUserItems.map((it) => ({ ...it, ...(own.stItemOverrides[it.id] || {}) }));
+  state = w.KiwiStockState(() => ({ currentStockFor: stock, retailCatalog: () => null, stShowReal: () => true, stockLocationId: () => I.locationId() || 'principal', stockUnitId: () => '' }));
+  const S = new Proxy(Object.assign(own, {
+    STR: { fr: {} }, lang: () => 'fr', esc: (s) => String(s ?? '').replace(/"/g, '&quot;'), svg: () => '', t: (k) => k, fmtUnit: (q, u) => `${q} ${u}`, ctUnit: (u) => u, fmtMad: (q) => q + ' MAD', catLabel: (c) => c,
+    allCategories: () => [{ id: 'epicerie', label: 'Épicerie' }], allergenKeys: () => [], nutritionKeys: [], getSup: () => [], getInv: inv, currentStockFor: stock, countStock: state.countStock, moveStock: state.moveStock,
+    stockUnit: (u) => u, stockUnitOptions: (u) => `<option value="${u}" selected>${u}</option>`, retailCatalog: () => null, stStockOverrides: state.stStockOverrides, stDeletedItems: new Set(), stDeletedCategories: new Set(), stCategoryOverrides: {},
+    stSaveOverlay() {}, stOverlayScope: () => 'essai', stOverlayRaw: () => null, stDemoNote: () => '', stShowReal: () => true, stockLocationId: () => I.locationId() || 'principal', stockMovements: { itemHistory: () => [] }, stockSourcing: null,
+  }), { get: (o, k) => (k in o ? o[k] : () => '') });
+  const form = parts.catalog(S), sheet = parts.import(S), row = (name) => inv().find((x) => x.name === name);
+  const fill = (values) => { const el = sheets.at(-1); for (const [k, v] of Object.entries(values)) { const f = el.querySelector(`[data-stock-add-${k}]`); f.value = v; f.dispatchEvent({ type: 'input' }); } el.querySelector('[data-stock-add-confirm]').click(); };
+  return { I, sheet, row,
+    create: (name, current) => { form.openItemForm(); fill({ name, current, unit: 'kg' }); assert.ok(row(name), name + ' créé'); },
+    edit: (name, values) => { form.openItemForm(row(name)); fill(values); },
+    receive: (name, q) => state.moveStock(row(name), q, 'receipt', 'receipt', 'bon-' + q),
+    file: (csv) => sheet.apply(sheet.analyse(csv)),
+    /* Trois lectures : l'écran se redessine, la caisse lit, un autre appareil ouvre la page. */
+    shown: (name) => { stock(row(name)); stock(row(name)); return stock(row(name)); } };
+}
+console.log('restaurant, vrai registre');
+ok('créé à 0, 10 reçus, seul le seuil change : 10, pas 20', () => {
+  const k = kitchen(); k.create('Beurre', '0'); k.receive('Beurre', 10); assert.equal(k.shown('Beurre'), 10);
+  k.edit('Beurre', { reorder: '4' }); assert.equal(k.row('Beurre').reorderLevel, 4); assert.equal(k.shown('Beurre'), 10);
+  k.edit('Beurre', { reorder: '5' }); assert.equal(k.shown('Beurre'), 10, 'une seconde fois non plus');
+});
+ok('un stock écrit à la main reste ce qui est écrit, quel que soit le départ', () => {
+  for (const [start, typed] of [['0', 12], ['5', 8], ['18', 10], ['7', 0]]) {
+    const k = kitchen(); k.create('Farine', start); assert.equal(k.shown('Farine'), +start);
+    k.edit('Farine', { current: String(typed) }); assert.equal(k.shown('Farine'), typed, `${start} → ${typed}`);
+    k.edit('Farine', { reorder: '3' }); assert.equal(k.shown('Farine'), typed, `${start} → ${typed}, puis le seuil`);
+  }
+});
+ok('une liste importée sur un article créé à 0 pose le stock du fichier, une fois', () => {
+  const k = kitchen(); k.create('Sucre', '0'); k.receive('Sucre', 10);
+  k.file('article,stock,seuil\nSucre,12,3'); assert.equal(k.shown('Sucre'), 12);
+  k.file('article,seuil\nSucre,6'); assert.equal(k.shown('Sucre'), 12, 'sans colonne stock, rien ne bouge'); assert.equal(k.row('Sucre').reorderLevel, 6);
+  k.file('article,stock\nLevure,0'); k.receive('Levure', 4); k.file('article,stock\nLevure,9'); assert.equal(k.shown('Levure'), 9);
+});
+
 console.log(`stock-form-untouched: ${n} passed`);

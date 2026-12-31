@@ -389,7 +389,8 @@ function pdsOfferTableUndo(state, T, snapshot, refresh, selection, title, restor
         if (restored) return;
         restored = true;
         pdsPush(state);
-        pdsRestoreTableSnapshot(state, snapshot);
+        const back = pdsRestoreTableSnapshot(state, snapshot);
+        if (selectId && back.length === 1) selectId = back[0];
         selection.clear();
         if (selectId && state.tables.some(t => t.id === selectId)) selection.add(selectId);
         refresh();

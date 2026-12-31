@@ -6,7 +6,7 @@
  * liste), et les deux gestes du métier sont en tête, Réception et
  * Comptage (assets/market-stock.js, le même écran qu'au tableau de bord).
  * Rien de ceci ne s'allume pour une boutique (market.js › isMarket). */
-import { openStockScan, pendingStock } from '../market-stock.js?v=34';
+import { openStockScan, pendingStock } from '../market-stock.js?v=35';
 import { tops, topId, countOf, shelfProducts, shelfLine, subPills } from '../market-shelf.js?v=11';
 export * from '../market-shelf.js?v=11';
 import { groceryPhoto } from '../market-form.js?v=117';
@@ -14,6 +14,12 @@ import { groceryPhoto } from '../market-form.js?v=117';
 const tr = (s) => (globalThis.window?.KiwiCaisseLang ? window.KiwiCaisseLang.tr(s) : s);
 const lang = () => { try { const l = window.KiwiCaisseLang.get(); return l === 'en' || l === 'ar' ? l : 'fr'; } catch (_) { return 'fr'; } };
 
+/* Les dates limites notées à la réception (assets/market-stock.js) : ce qui est périmé, ou le sera sous sept jours. */
+const DATES = {
+  fr: { pill: 'Dates limites', gone: 'Périmé', till: (d) => `À vendre avant le ${d}`, day: 'fr-FR' },
+  en: { pill: 'Use-by dates', gone: 'Expired', till: (d) => `Sell before ${d}`, day: 'en-GB' },
+  ar: { pill: 'تواريخ الصلاحية', gone: 'منتهي الصلاحية', till: (d) => `يباع قبل ${d}`, day: 'ar-MA' },
+};
 const byName = new Intl.Collator('fr', { numeric: true, sensitivity: 'base' });
 /* d : { cat(), merchant(), actor(), money, allowed(), camera(), blind(), art(p), esc, repaint() } */
 export function marketInventory(d) {
@@ -35,23 +41,35 @@ export function marketInventory(d) {
   }
   /* Les pastilles : les rayons, puis les sous-catégories de celui qui est ouvert. */
   function pills(cat, filter, all, before) {
-    const e = d.esc, one = (id, label, n, on) => `<button class="bqi-pill ${on ? 'on' : ''}" data-f="${e(id)}">${e(label)} · ${n}</button>`, open = topId(cat, filter), subs = subPills(cat, filter, lang(), one);
-    return one('all', tr('Tous'), all, filter === 'all') + before + tops(cat).map((c) => one(c.id, c.name, countOf(cat, c.id), open === c.id)).join('') + (subs ? `<span class="mki-subs">${subs}</span>` : '');
+    const e = d.esc, one = (id, label, n, on) => `<button class="bqi-pill ${on ? 'on' : ''}" data-f="${e(id)}">${e(label)} · ${n}</button>`, open = topId(cat, filter), subs = subPills(cat, filter, lang(), one), late = soon.size;
+    return one('all', tr('Tous'), all, filter === 'all') + before + (late || filter === 'mk-dlc' ? one('mk-dlc', DATES[lang()].pill, late, filter === 'mk-dlc') : '') + tops(cat).map((c) => one(c.id, c.name, countOf(cat, c.id), open === c.id)).join('') + (subs ? `<span class="mki-subs">${subs}</span>` : '');
   }
   const list = (cat, filter, q) => shelfProducts(cat, filter, q).sort((a, b) => byName.compare(String(a.name || ''), String(b.name || '')));
+  let soon = new Map();   // article → son lot le plus pressé
+  function dates() {
+    const cat = d.cat(), lots = window.KiwiInventoryConsumption?.expiring?.({ horizonDays: 7, item: (id) => { const p = cat.getProduct(id); return p ? { id, name: p.product.name, retail: true, currentStock: p.stock } : null; } }) || [];
+    soon = new Map(); lots.forEach((l) => { const was = soon.get(l.itemId); if (!was || l.expiresAt < was.expiresAt) soon.set(l.itemId, l); });
+    return soon.size;
+  }
+  function dated(p, by) {
+    const l = soon.get(p.id), w = DATES[lang()]; if (!l) return '';
+    const say = l.status === 'expired' ? w.gone : w.till(new Intl.DateTimeFormat(w.day, { day: 'numeric', month: 'short' }).format(l.expiresAt));
+    return ` · <em class="mki-${l.status === 'expired' ? 'out' : 'low'}">${d.esc(say)} (${l.remainingQty}${by ? ' ' + by : ''})</em>`;
+  }
   const left = (p) => (d.cat().getProduct(p.id)?.variants || []).reduce((s, v) => s + (Number(v.ledgerStock ?? v.stock) || 0), 0);
   /* « Stock bas » et « Épuisés » se touchent : la liste ne montre plus que ce qu'il faut racheter. */
   function only(list, filter, lowAt) {
     if (filter === 'mk-low') return list.filter((p) => { const n = left(p); return n > 0 && n <= lowAt(p); });
+    if (filter === 'mk-dlc') return list.filter((p) => soon.has(p.id));
     return filter === 'mk-out' ? list.filter((p) => left(p) <= 0) : list;
   }
-  const tally = (list, lowAt) => ({ low: only(list, 'mk-low', lowAt).length, sizesOut: only(list, 'mk-out', lowAt).length });   // des articles, comme la liste
+  const tally = (list, lowAt) => ({ dates: dates(), low: only(list, 'mk-low', lowAt).length, sizesOut: only(list, 'mk-out', lowAt).length });   // des articles, comme la liste
   function row(p, det, low) {
     const e = d.esc, by = p.soldBy === 'kg' ? 'kg' : p.soldBy === 'l' ? 'L' : '';
     const n = det.variants.reduce((s, v) => s + (Number(v.ledgerStock ?? v.stock) || 0), 0);
     const state = n <= 0 ? ['out', tr('Épuisé')] : n <= low ? ['low', tr('Stock bas')] : null;
     return `<div class="bqi-row mki-row" data-inv-open="${e(p.id)}"><span class="bqi-art">${d.art(p)}</span>
-      <span class="bqi-info"><b>${e(p.name)}</b><span>${e(shelfLine(d.cat(), p, lang()))}${state ? ` · <em class="mki-${state[0]}">${e(state[1])}</em>` : ''}</span></span>
+      <span class="bqi-info"><b>${e(p.name)}</b><span>${e(shelfLine(d.cat(), p, lang()))}${state ? ` · <em class="mki-${state[0]}">${e(state[1])}</em>` : ''}${dated(p, by)}</span></span>
       <span class="bqi-price">${d.money(p.priceMAD)}${by ? `<small> / ${by}</small>` : ''}</span>
       <span class="bqi-stock mki-only">${n}${by ? ' ' + by : ''}</span></div>`;
   }

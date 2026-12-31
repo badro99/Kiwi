@@ -38,6 +38,7 @@ const PHRASES = {
   'en stock': ['in stock', 'في المخزون'],
   'demandé(s)': ['ordered', 'مطلوب'],
   'Confirmez seulement si la pièce est bien en boutique.': ['Confirm only if the piece really is in the shop.', 'أكّد فقط إذا كانت القطعة موجودة فعلًا في المحل.'],
+  'pièce réservée pour une livraison': ['piece set aside for a delivery', 'قطعة محجوزة لتوصيل'],
   'Nouvelle commande en ligne': ['New online order', 'طلب جديد من المتجر الإلكتروني'],
   'Ouvrez Livraisons pour la confirmer.': ['Open Deliveries to confirm it.', 'افتح التوصيلات لتأكيده.'],
 };
@@ -71,7 +72,7 @@ export const WEB_ORDERS_CSS = [
   '#pos-boutique .bqw-warn{font-size:13px;color:var(--k-warning,#8A5A00);line-height:1.45;}',
 ].join('\n');
 
-const st = { orders: [], enabled: false, slug: '', busy: '', decline: '', force: '', short: null };
+const st = { reserved: [], orders: [], enabled: false, slug: '', busy: '', decline: '', force: '', short: null };
 const mad = (cents, d) => d.fmtMAD((Number(cents) || 0) / 100);
 
 export async function webOrdersLoad(slug) {
@@ -81,9 +82,19 @@ export async function webOrdersLoad(slug) {
     const r = await fetch('/api/shop/orders?status=pending&merchant=' + encodeURIComponent(slug), { credentials: 'same-origin', headers: { Accept: 'application/json' } });
     const j = r.ok ? await r.json() : null;
     st.enabled = !!(j && j.ok && j.enabled !== false);
+    if (j) st.reserved = st.enabled && Array.isArray(j.reserved) ? j.reserved : [];
     st.orders = st.enabled && Array.isArray(j.orders) ? j.orders.filter((o) => o.status === 'pending') : [];
   } catch (_) { /* hors ligne : la liste d'avant reste affichée */ }
   return st.orders;
+}
+
+/* Ce que cette taille doit à une livraison confirmée (functions/api/_delivery-reserved.js) :
+   { q, ref, say }. La caisse vend une famille de couleur, la commande nomme la teinte exacte. */
+export function webReserved(pid, size, color) {
+  const cat = window.KiwiBoutiqueCatalog;
+  const family = (c) => { try { const v = (cat.listVariants(pid) || []).find((x) => String(x.colorId) === String(c)); return String(v ? cat.colorFamily(v) : c); } catch (_) { return String(c); } };
+  const mine = st.reserved.filter((r) => r[0] === pid && String(r[1]) === String(size) && (!color || !r[2] || family(r[2]) === family(color)));
+  return { q: mine.reduce((n, r) => n + (Number(r[3]) || 0), 0), ref: String((mine[0] || [])[4] || ''), say: tr('pièce réservée pour une livraison') };
 }
 
 export function webOrdersHtml(d) {

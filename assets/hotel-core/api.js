@@ -5,7 +5,7 @@
     tonight: () => { if (!isCustomHotel()) return null; cuWarmStays(); return cuTonight(); },
     warm: () => cuWarmStays(),
     current: () => cuDocument(cuState()),
-    merge: (mine, theirs) => cuMerge(mine, theirs),
+    merge: (mine, theirs) => hotelSection('bills').merge(cuMerge, mine, theirs),
     hydrate: (doc) => {
       const id = cuStateId();
       if (id) {

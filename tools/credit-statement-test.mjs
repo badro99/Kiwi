@@ -18,7 +18,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
-const { statementText, waNumber } = await import(pathToFileURL(path.join(ROOT, 'assets/credit-book/statement.js')).href);
+const { statementText, reminderText, waNumber } = await import(pathToFileURL(path.join(ROOT, 'assets/credit-book/statement.js')).href);
 let n = 0;
 const ok = (name) => { n++; console.log('  ✓ ' + name); };
 
@@ -97,6 +97,12 @@ const base = {
   assert.match(statementText({ ...base, lang: 'xx' }), /^\*Relevé de compte/);
   assert.match(statementText({ lang: 'fr', owedCents: 500 }), /\*Reste à régler : 5 MAD\*/, 'sans historique ni commerce');
   ok('pas de tiret cadratin ; langue inconnue → français ; tient sans historique');
+  const say = (lang, note) => reminderText({ lang, name: 'Hassan', shop: 'Épicerie Atlas', money: '43 MAD', note });
+  assert.match(say('fr'), /43 MAD sur le carnet/); assert.match(say('fr', true), /43 MAD à régler/, 'une boutique ne parle pas de carnet');
+  assert.match(say('ar'), /^السلام عليكم Hassan/); assert.match(say('darija'), /فالكريدي/); assert.match(say('en'), /^Hello Hassan/);
+  assert.equal(new Set(['fr', 'ar', 'darija', 'en'].map((l) => say(l))).size, 4); assert.equal(say('xx'), say('fr'));
+  for (const l of ['fr', 'ar', 'darija', 'en']) for (const shop of [true, false]) { const t = say(l, shop); assert.ok(t.includes('Hassan') && t.includes('Épicerie Atlas') && t.includes('43 MAD') && !t.includes('—') && !/undefined/.test(t)); }
+  ok('le rappel : quatre langues, le nom, le commerce et le montant dans chacune');
 }
 {
   assert.equal(waNumber('06 12 34 56 78'), '212612345678');
@@ -171,7 +177,7 @@ const base = {
   const ep = read('assets/pos-epicerie/carnet.js');
   assert.match(ep, /id="ep-ard-releve"/);
   assert.match(ep, /owedCents: Math\.round\(balanceOf\(c\) \* 100\)/, 'le solde de la fiche, pas la somme des lignes listées');
-  assert.match(ep, /statement\(\)\.catch\(\(\) => null\)\.then/, 'module introuvable : le rappel s’ouvre à la place');
+  assert.match(ep, /const ready = \(\) => Promise\.all\(\[statement\(\)\.catch\(\(\) => null\)/, 'module introuvable : le rappel s’ouvre à la place');
   ok('épicerie : bouton relevé, solde de la fiche, repli sans module (empreintes : credit-statement-wiring-test)');
 }
 

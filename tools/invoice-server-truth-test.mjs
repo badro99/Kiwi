@@ -99,4 +99,17 @@ assert.equal(res.snapshot.lines[0].totalTTC, 50);
 assert.ok(res.snapshot.reconciled.includes('lines'));
 // All invoices went through the shared series, in order.
 assert.deepEqual(sqlite.prepare('SELECT seq FROM sale_invoices ORDER BY seq').all().map(r => r.seq), [1, 2, 3, 4]);
+// The seller's legal identity is the shop's own record, never the device's (31 Dec 2026: it goes into the XML file).
+{
+  ins.run('s9', 'm', 50, 5000, 'cash', 'R9', ts, null); ins.run('s10', 'm', 50, 5000, 'cash', 'R10', ts, null);
+  const lie = () => ({ totals: { ttc: 50 }, tvaRate: 20, seller: { name: 'Café Atlas', phone: '0522000000', legalName: 'Someone Else SARL', ice: '002345678000031', fiscal: '666', legal: { ice: '002345678000031', fiscal: '666' } } });
+  const bare = (await make('s9', lie())).snapshot.seller;
+  assert.equal(bare.legalName, 'Someone Else SARL', 'a shop without a record keeps what its till printed');
+  sqlite.prepare("INSERT INTO store_docs (merchant, feature, data, rev, updated_ts) VALUES ('m', 'business', ?, 1, ?)").run(JSON.stringify({ name: 'Atlas', legal: { legalName: 'Atlas SARL', ice: '001234567000062', fiscal: '1234', city: 'Rabat' } }), ts);
+  const seller = (await make('s10', lie())).snapshot.seller;
+  assert.deepEqual([seller.legalName, seller.fiscal, seller.city, seller.legal.fiscal], ['Atlas SARL', '1234', 'Rabat', '1234']);
+  assert.equal(seller.ice, '001234567000062'); assert.equal(seller.legal.ice, seller.ice);
+  assert.deepEqual([seller.name, seller.phone], ['Café Atlas', '0522000000'], 'the trade name and phone of the till stay');
+}
+
 console.log('✓ invoice server truth: TTC, rate, HT/TVA and lines come from the sale, corrections are recorded');

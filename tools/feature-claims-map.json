@@ -210,7 +210,7 @@
     },
     "caisse.returns": {
       "page": "caisse",
-      "fr": "À partir de Kiwi Plus : retours, échanges et bons d’achat (avoirs), remboursement partiel compris.",
+      "fr": "À partir de Kiwi Plus : retours, échanges et bons d’achat (avoirs), même pour une partie du ticket.",
       "plan": "plus",
       "contracts": [
         {
@@ -286,6 +286,14 @@
         {
           "file": "tools/inventory-expiry-test.mjs",
           "assertion": "le premier lot de saumon est identifié comme périmé"
+        },
+        {
+          "file": "tools/stock-expiry-browser-test.mjs",
+          "assertion": "la page Stock nomme le lot périmé"
+        },
+        {
+          "file": "tools/market-expiry-browser-test.mjs",
+          "assertion": "la pastille « Dates limites » est là"
         }
       ]
     },

@@ -624,7 +624,7 @@ window.__kiwiBoutiqueCatalogParts.ledger = function (core) {
     journal({
       id: entry.id, variant: v, at: entry.at, delta: d,
       before: before, after: held(v),
-      why: entry.why, actor: entry.actor || '', ref: entry.ref || '', note: (extra && extra.note) || '', supplier: (extra && extra.supplier) || '',
+      why: entry.why, actor: entry.actor || '', ref: entry.ref || '', note: (extra && extra.note) || '', supplier: (extra && extra.supplier) || '', until: (extra && +extra.until) || 0,
     });
     return v;
   }
