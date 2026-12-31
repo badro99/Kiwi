@@ -54,6 +54,8 @@ try {
     assert.deepEqual([sale.channel, sale.method, Number(sale.amount)], ['glovo', 'platform', 125]);
     assert.deepEqual(said, [`Glovo · commande #${sale.ref} envoyée en cuisine`], 'one message, with the number');
     assert.equal((await pane(d)).page, 'À emporter· vente au comptoir', 'back on the board');
+    const out = await d.papers();
+    assert.equal(out.length, 1, 'a platform order prints the kitchen ticket and nothing else'); assert.match(out[0].text, /CUISINE/);
     assert.deepEqual(d.errors, []);
   });
 
@@ -73,6 +75,29 @@ try {
     assert.equal(p.page, 'Livraison maison'); assert.equal(p.bill, 'Livraison maison');
     assert.ok(p.main.startsWith('Encaisser ' + (a.price + 15).toFixed(2).replace('.', ',')), p.main);
     assert.deepEqual(p.others, ['Diviser', 'Remise', 'Envoyer en cuisine']);
+  });
+
+  await w.S.run('house delivery sent before it is paid leaves with its bill', async (t) => {
+    const d = await open(t, { printer: true });
+    const flat = async () => (await d.papers()).map((x) => x.text.replace(/\s+/g, ' ')), bills = (l) => l.filter((x) => /N.EST PAS UN RE/.test(x)), due = (n) => new RegExp(n.toFixed(2).replace('.', ','));
+    const wait = async (n) => { for (let i = 0; i < 40 && bills(await flat()).length < n; i++) await sleep(200); await sleep(900); return flat(); };
+    t.step('sent, not paid: the kitchen ticket and the bill, its fee included');
+    await go(d, 'livraison'); await dish(d, a.id); await d.hit('^Envoyer en cuisine$', { after: 400 });
+    let out = await wait(1);
+    assert.equal(out.length, 2, 'the kitchen ticket and one bill'); assert.match(out.find((x) => /CUISINE/.test(x)), /LIVRAISON MAISON/);
+    const bill = bills(out)[0];
+    assert.match(bill, /Livraison maison #\d+/); assert.match(bill, /Frais de livraison/); assert.match(bill, due(a.price + 15));
+    t.step('a dish added later: the bill comes out again with the new total');
+    await d.page.evaluate(() => { const o = kdsOrders.filter((x) => x.delivery).pop(); openVrapOrder(o.num); }); await sleep(900);
+    await dish(d, b.id); await d.hit('^Envoyer', { after: 400 });
+    out = await wait(2); assert.equal(bills(out).length, 2); assert.match(bills(out)[1], due(a.price + b.price + 15));
+    t.step('paid when the rider is back: one receipt');
+    const before = out.length;
+    await d.page.evaluate(() => { const o = kdsOrders.filter((x) => x.delivery).pop(); openVrapOrder(o.num); }); await sleep(900);
+    await d.hit('^Encaisser', { after: 900 }); await d.hit('^Espèces'); await d.hit('^Exact$'); await d.hit('.', { sel: '[data-w=confirm]', after: 2500 });
+    out = (await flat()).slice(before).filter((x) => x.trim());
+    assert.equal(out.length, 1, 'the receipt, and no third bill'); assert.equal(bills(out).length, 0); assert.match(out[0], /N° \d+/);
+    assert.deepEqual(d.errors, []);
   });
 
   await w.S.run('the same in Arabic', async (t) => {

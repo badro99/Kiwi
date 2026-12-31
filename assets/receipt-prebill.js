@@ -156,10 +156,10 @@
     return out.join('\n');
   }
 
-  function print(doc, label) {
+  function print(doc, label, how) {
     var d = of(doc, label);
     if (!d) return Promise.resolve({ ok: false, reason: 'addition introuvable' });
-    return Promise.resolve(K.print(d));
+    return Promise.resolve(K.print(d, how));
   }
 
   K.ext.prebill = { of: of, print: print, escpos: escpos, html: html, text: text, WORDS: WORDS };
@@ -177,5 +177,5 @@ export function printPreBill(a) {
   var total = isFinite(shown) && shown > 0 && shown <= sum + 0.005 ? shown : sum;
   var discount = Math.max(0, Math.round((sum - total) * 100) / 100);
   var doc = K.build({ lines: lines, subtotal: sum, total: total, discount: discount, ts: Date.now() }, a.opts || {});
-  return K.ext.prebill.print(doc, a.label);
+  return K.ext.prebill.print(doc, a.label, a.how);
 }

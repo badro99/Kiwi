@@ -77,6 +77,15 @@ try {
     await page.goto(base + '/', { waitUntil: 'load' });
     await page.waitForSelector('#pos-maison .mz-view.is-on', { visible: true, timeout: 15000 });
 
+    t.step('an update lands while the till is open: nothing left to fetch');
+    /* Ces deux fichiers importent la caisse. Lus au premier geste après une mise en ligne, ils
+       en amenaient une deuxième dans la page et till-repair.js rechargeait devant le client. */
+    const early = await page.waitForFunction(() => ['gift-exchange.js', 'avance-restock.js'].every((f) => performance.getEntriesByType('resource').some((r) => r.name.includes('/pos-maison/' + f) && r.responseEnd > 0)), { timeout: 5000 }).then(() => true, () => false);
+    check(early, 'l’échange sans ticket et les avances expirées sont lus dès l’ouverture');
+    const net = await page.createCDPSession();
+    await net.send('Network.enable');
+    await net.send('Network.setBlockedURLs', { urls: ['*/pos-maison/gift-exchange.js*', '*/pos-maison/avance-restock.js*'] });
+
     t.step('three whole demo items: a cheap gift, its same-price twin, a dearer one');
     const ids = await page.evaluate(async (rev) => {
       const m = await import('/assets/pos-maison.js?v=' + rev);
