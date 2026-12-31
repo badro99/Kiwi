@@ -56,7 +56,7 @@
       apiLoading = new Promise((resolve) => {
         try {
           const tag = document.createElement('script');
-          tag.src = 'assets/price-lists.js?v=6';
+          tag.src = 'assets/price-lists.js?v=7';
           tag.onload = tag.onerror = () => resolve();
           document.head.appendChild(tag);
         } catch (_) { resolve(); }

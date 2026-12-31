@@ -90,6 +90,14 @@
   /* nothing there yet: no zero to read, only what it is for and how to begin */
   const bare = (M) => { const z = M.L.find((b) => b.k === 'empty'); if (!z || M.hero && M.hero.L.some((x) => /[1-9]/.test(x.v))) return false; M.hero = null; M.L = [z]; return true; };
   L.page('categories', { tune: bare });
+  /* price lists: once one is open, its prices come first, for they are what one came for; its name and its places after, the calculator last */
+  const TF = { fr: ['Un prix laissé vide reste le prix principal.', 'Tout est vendu au prix principal', 'Sur les 30 derniers jours, aucune vente à un autre tarif.', 'Nom et canaux'], en: ['A price left empty stays the main price.', 'Everything is sold at the main price', 'Over the last 30 days, no sale at another list.', 'Name and channels'], ar: ['الثمن المتروك فارغًا يبقى هو الثمن الأساسي.', 'كل شيء يُباع بالثمن الأساسي', 'خلال آخر 30 يومًا، لا بيع بتسعيرة أخرى.', 'الاسم والقنوات'] };
+  L.page('pricelists', { tune(M) {
+    const w = TF[document.documentElement.lang] || TF.fr, T0 = (b) => (b.L || []).find((x) => x.k === 'table'), first = M.L.map(T0).find(Boolean) || M.L.find((b) => b.k === 'table');
+    if ($('[data-pl-name]', M.el)) { const i = M.L.findIndex((b) => T0(b)), c = i > 0 && M.L.splice(i, 1)[0]; if (c) { T0(c).cls = 'lv-wr'; c.t = c.t || M.L[0].t; c.L.forEach((x) => { if (x.k === 'note') x.t = w[0]; }); M.L[0].t = w[3]; M.L.unshift(c); } return; }
+    /* « Prix principal » is not said again by a badge beside it */ if (first) first.rows.forEach((r) => { const z = r.cells[0]; if (z && z.b.length && /^(Prix principal|Main price|الثمن الأساسي)$/.test(z.v)) z.b = []; });
+    const s = $('[data-action="pl-tab"][data-arg="sales"].on', M.el), z = s && !first && M.L.find((b) => b.k === 'empty'); if (z && !$('.kx-empty button', M.el) && !$('[data-pl-unattributed]', M.el) && !/…$/.test(z.t)) { z.t = w[1]; z.s = w[2]; M.L = [z]; }
+  } });
   L.page('sold', { tune(M) { if (bare(M)) { M.facts = []; return; }
     deep(M.L, heavy); const c = M.L.find((b) => b.k === 'card' && (b.L || []).some((x) => x.k === 'figs' && x.L.some((f) => /déjà déduits|already deducted|وقد خُصم/.test(f.d || '')))); if (c) M.facts = M.facts.map((f) => ({ fr: 'Articles comptés avant retours, argent rendu déjà déduit', en: 'Items counted before returns, money given back already deducted', ar: 'الأصناف قبل المرتجعات، والمال المُعاد مخصوم' }[document.documentElement.lang] || f)).slice(0, 1);
     /* one place where the money is: its amount is not said twice, one under the other */

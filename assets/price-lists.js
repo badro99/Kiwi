@@ -31,7 +31,25 @@
     return '';
   }
   function fail(code, status) { var e = new Error(code || 'unavailable'); e.code = code || 'unavailable'; e.status = status || 0; return e; }
+  /* La boutique d'exemple n'a pas de serveur : assets/price-lists-demo.js répond à sa place, avec les mêmes règles. */
+  var sample = null;
+  function asked(path, body) {
+    if (!sample) {
+      sample = new Promise(function (ok) {
+        var tag = document.createElement('script'); tag.src = 'assets/price-lists-demo.js?v=2'; tag.onload = tag.onerror = ok; document.head.appendChild(tag);
+      });
+    }
+    return sample.then(function () {
+      return new Promise(function (take, no) {
+        var said = false, end = function (f) { return function (x) { said = true; f(x); }; };
+        document.dispatchEvent(new CustomEvent('kiwi:sample-prices', { detail: { path: path, body: body, take: end(take), no: end(no) } }));
+        if (!said) no(fail('unavailable'));
+      });
+    });
+  }
   function call(path, body) {
+    var html = typeof document !== 'undefined' && document.documentElement;
+    if (html && html.classList && html.classList.contains('kiwi-local-demo')) return asked(path, body);
     var m = slug();
     if (!m) return Promise.reject(fail('no-merchant'));
     var url = '/api/price-lists' + path;

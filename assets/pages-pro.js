@@ -692,7 +692,7 @@ handlers['menu-publish'] = () => {
   const later = typeof requestIdleCallback === 'function' ? requestIdleCallback : ((fn) => setTimeout(fn, 1500));
   later(() => {   // price-lists.js ne s'installe qu'une fois, même chargé deux fois
     const tag = document.createElement('script');
-    tag.src = 'assets/price-lists.js?v=6';
+    tag.src = 'assets/price-lists.js?v=7';
     document.head.appendChild(tag);
   });
 })();
@@ -709,7 +709,7 @@ handlers['menu-publish'] = () => {
     { url: 'assets/pages-pro/boutique-web-orders.js?v=23', handlers: ["nav-weborders", "wo-tab", "wo-filter", "wo-confirm", "wo-decline", "wo-refresh", "wo-online", "wo-connect", "wo-copy-link", "wo-share-wa", "wo-qr-download", "wo-coupon-add", "wo-coupon-del", "wo-settings-reset", "wo-settings-save", "wo-piece", "wo-trk-all", "wo-trk-copy", "wl-site-save", "wl-filter", "wl-go", "wl-step", "wl-pick", "wl-link", "wl-skip", "wl-unlink", "wl-change", "wl-retry"] },
     { url: 'assets/pages-pro/cost-variance.js?v=15', handlers: ["costvar-open", "costvar-mount", "costvar-period", "costvar-scope", "costvar-retry", "costvar-go", "costvar-item", "costvar-wa", "costvar-csv", "costvar-target"] },
     { url: 'assets/pages-pro/reports-hub.js?v=14', dependencies: ['assets/pages-pro/reports-views.js?v=27', 'assets/pages-pro/reports-money.js?v=16', 'assets/pages-pro/reports-capital.js?v=7', 'assets/pages-pro/reports-kitchen.js?v=5', 'assets/pages-pro/reports-demo-tickets.js?v=6', 'assets/pages-pro/reports-demo.js?v=17'], handlers: ["nav-reports", "reports-sites", "rp-tab", "rp-range", "rp-custom", "rp-page", "rp-refresh", "rp-since", "rp-csv", "rp-print", "rp-open", "rp-fx", "rp-kt"] },
-    { url: 'assets/pages-pro/price-lists.js?v=12', handlers: ["nav-pricelists", "pl-tab", "pl-open", "pl-back", "pl-new", "pl-rename-main", "pl-save-meta", "pl-save-prices", "pl-derive", "pl-remove", "pl-item", "pl-client-add", "pl-client-del"] },
+    { url: 'assets/pages-pro/price-lists.js?v=13', handlers: ["nav-pricelists", "pl-tab", "pl-open", "pl-back", "pl-new", "pl-rename-main", "pl-save-meta", "pl-save-prices", "pl-derive", "pl-remove", "pl-item", "pl-client-add", "pl-client-del"] },
     { url: 'assets/pages-pro/catalog-bulk/page.js?v=24', dependencies: ['assets/pages-pro/catalog-bulk/rules.js?v=9', 'assets/pages-pro/catalog-bulk/xlsx.js?v=3', 'assets/pages-pro/catalog-bulk/grid.js?v=8', 'assets/pages-pro/catalog-bulk/source.js?v=16', 'assets/pages-pro/catalog-bulk/reprice.js?v=5', 'assets/pages-pro/catalog-bulk/import.js?v=15'], handlers: ["catalog-grid", "menu-mass", "cg-back", "cg-filter", "cg-save", "cg-discard", "cg-undo-save", "cg-bulk-edit", "cg-unselect", "cg-reprice", "cg-import", "cg-export"] },
     { url: 'assets/pages-pro/suppliers.js?v=33', handlers: ["nav-fournisseurs", "sup-mount", "sup-open", "sup-back", "sup-tab", "sup-sort", "sup-new", "sup-edit", "sup-archive", "sup-restore", "sup-pay", "sup-due-all", "sup-pay-po", "sup-bill", "sup-void", "sup-approve", "sup-approve-all", "sup-attach", "sup-rank-open", "sup-make-po", "sup-statement", "sup-owed", "sup-cashbook", "sup-cash-add"] },
     { url: 'assets/pages-pro/credit-book.js?v=14', handlers: ["nav-credit", "credit-refresh", "credit-tab", "credit-sort", "credit-lang", "credit-wa", "credit-statement", "credit-open", "credit-seed", "credit-row-add", "credit-row-del", "credit-save", "credit-limit-save", "credit-ledger", "credit-term-save"] },
