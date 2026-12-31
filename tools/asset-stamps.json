@@ -2192,12 +2192,12 @@
     "sha": "376785e1aec4822f"
   },
   "assets/pages-pro.js": {
-    "v": "2375",
-    "sha": "72de2bd744eb99d8"
+    "v": "2376",
+    "sha": "c8606438c0f6aed5"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
-    "v": "49",
-    "sha": "3e0af740fe175064"
+    "v": "50",
+    "sha": "c70c6d232497182b"
   },
   "assets/pages-pro/boutique-web-link.js": {
     "v": "8",
@@ -2256,8 +2256,8 @@
     "sha": "2fdd7c9d0a8ad767"
   },
   "assets/pages-pro/price-lists.js": {
-    "v": "13",
-    "sha": "bf1a0be1e6a206a0"
+    "v": "14",
+    "sha": "66114301d3833286"
   },
   "assets/pages-pro/product-media.js": {
     "v": "7",
@@ -2324,8 +2324,8 @@
     "sha": "86fa1e345a9a6967"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "1010",
-    "sha": "bc03a8cc2b943958"
+    "v": "1011",
+    "sha": "50db8e684764d97f"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3840,8 +3840,8 @@
     "sha": "ef22cd91806db3d5"
   },
   "assets/sky/page-trades.js": {
-    "v": "10",
-    "sha": "1457c1f7229427e9"
+    "v": "11",
+    "sha": "6a8930a612e5bae4"
   },
   "assets/sky/page-web.js": {
     "v": "3",

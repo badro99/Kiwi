@@ -30,6 +30,9 @@ try {
     await page.waitForFunction(() => !document.querySelector('.pp') && /Gros/.test(document.querySelector('.sk-own.is').innerText), { timeout: 6000 }).catch(() => assert.fail('the new list opens')); await sleep(700); await press('Retirer ce tarif'); await drawn('the question before a list goes'); await says('Retirer « Gros »', 'it names what goes'); await press('Retirer', '.pp');
     await page.waitForFunction(() => !document.querySelector('.pp') && !/Gros/.test(document.querySelector('.sk-own.is').innerText), { timeout: 6000 }).catch(() => assert.fail('it is gone'));
 
+    t.step('one article in every list'); await press('Par article'); await says('Choisissez un article', 'it says how to begin'); await page.focus('.sk-own.is input'); await page.keyboard.type(shelf[0][0].slice(0, 3).toLowerCase(), { delay: 110 }); await says(shelf[0][0], 'the name typed finds it (nobody was listening to that field)'); await press(shelf[0][0]); await says('Prix principal.*Revendeurs', 'its price in both lists');
+    await page.evaluate(() => document.activeElement.blur()); await sleep(400); await page.focus('.sk-own.is input'); await page.evaluate(() => document.querySelector('.sk-own.is input').select()); await page.keyboard.type('zorro', { delay: 110 }); await says('Aucun article ne correspond', 'a name nothing carries is said so');
+
     t.step('what was sold'); await press('Ventes'); await says('Tout est vendu au prix principal', 'nothing is invented');
   });
 } finally { await h.close(); }

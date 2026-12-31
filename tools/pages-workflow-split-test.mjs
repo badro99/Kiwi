@@ -55,7 +55,9 @@ function asMovedSource(src, withData = true) {
   return out.slice(0, at) + addThen + out.slice(at + addNow.length);
 }
 const asMoved = asMovedSource(reconstructed(undefined, sinceTemplate.undo));
-assert.equal(asMoved.slice(0, boundary), original.slice(0, boundary), 'all original table/menu/KDS bodies rebuild byte for byte');
+/* le numéro de version d'un fichier qu'on demande n'est pas du code : il monte chaque fois que ce fichier change */
+const unstamped = (src) => src.replace(/(tag\.src = 'assets\/price-lists\.js\?v=)\d+'/, "$1N'");
+assert.equal(unstamped(asMoved.slice(0, asMoved.indexOf('/* First-use sections.'))), unstamped(original.slice(0, boundary)), 'all original table/menu/KDS bodies rebuild byte for byte');
 const tableBody = original.slice(map.begin + map.pre.length, map.end);
 let expected = tableBody;
 for (const f of [...map.fragments].sort((a,b) => b.start - a.start)) expected = expected.slice(0,f.start) + f.replacement + expected.slice(f.end);

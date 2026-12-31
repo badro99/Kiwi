@@ -332,7 +332,8 @@
       const n = Object.keys(state.draft).length;
       if (btn) { btn.disabled = !n || state.invalid.size > 0; btn.textContent = saveLabel(); }
     }));
-    const search = page.querySelector('[data-pl-search]');
+    /* « Par article » la porte au-dessus du bloc de la page : cherchée dedans, elle n'écoutait personne */
+    const search = document.querySelector('[data-pl-search]');
     if (search) search.addEventListener('input', () => {
       state.query = search.value;
       const at = search.selectionStart;

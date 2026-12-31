@@ -493,7 +493,7 @@ ${real && returnsState === 'ready' && liveReturns.truncated ? `<p role="status" 
     { id: 'R-7826', d: '21/04', name: 'Bracelet argent berbère',       amt: 1200,  reason: 'Taille',                client: 'Karima O. (MA)',   status: 'neutral', emoji: 'BR' },
   ];
   /* sous le nouveau dessin, l'exemple se lit aujourd'hui : la plus récente date d'hier, dans la fenêtre de 14 jours annoncée au-dessus */
-  if ((document.documentElement.dataset || {}).sky) demoRets.forEach((r) => { const day = new Date(Date.now() - (25 - parseInt(r.d, 10)) * 864e5); r.d = String(day.getDate()).padStart(2, '0') + '/' + String(day.getMonth() + 1).padStart(2, '0'); });
+  if (((document.documentElement || {}).dataset || {}).sky) demoRets.forEach((r) => { const day = new Date(Date.now() - (25 - parseInt(r.d, 10)) * 864e5); r.d = String(day.getDate()).padStart(2, '0') + '/' + String(day.getMonth() + 1).padStart(2, '0'); });
   const demoRet = (id) => demoRets.find((r) => r.id === id) || demoRets[0];
   const retMad = (n) => fmtMAD(n, 0) + ' MAD';
   const retDone = (id, status) => { demoRet(id).status = status; document.querySelectorAll('.kiwi-backdrop .kiwi-modal-close').forEach((b) => b.click()); if (onReturns()) handlers['nav-returns'](); };
