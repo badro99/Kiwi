@@ -9,10 +9,12 @@
  *   · un article au kilo ouvre la pesée (en poids, ou « pour 20 dirhams ») ;
  *   · l'étiquette d'une balance se lit comme un code-barres ;
  *   · un code inconnu se crée sur place, en trois champs, et se vend ;
- *   · une photo de rayon quand l'article n'en a pas (assets/stock-pics.js).
+ *   · une photo quand l'article n'en a pas : notre icône par son code-barres
+ *     (assets/market-icons.js), sinon une photo de rayon (assets/stock-pics.js).
  *
  * Les règles d'argent et de stock vivent dans by-weight.js. */
-import { lookupProduct } from '../market-stock.js?v=27';
+import { lookupProduct } from '../market-stock.js?v=28';
+import { ourIcon } from '../market-shelf.js?v=4';
 import { basePid, gramsFor, isWeighed, parseWeighed, plainSize, scaleKeys, scaleLabel, sellsByWeight, weighedPid, weighedProduct, weighedPromo, weighedTotal, weightLabel } from './by-weight.js?v=8';
 
 export const tr = (s) => (globalThis.window?.KiwiCaisseLang ? window.KiwiCaisseLang.tr(s) : s);
@@ -100,6 +102,7 @@ export function marketArt(p, esc, onReady) {
   startWords();
   if (!p || typeof p !== 'object' || p.photo) return null;
   injectCss();
+  const own = ourIcon(p, onReady); if (own) return `<img class="bq-product-photo mk-pic" src="${esc(own)}" alt="" loading="lazy" decoding="async">`;
   const K = pics(onReady), key = K && !/^(biscuit|savon|nectar)/i.test(p.name || '') ? K.photoKey(p) : '';   // un paquet de biscuits au chocolat n'est pas une tablette
   if (key) return `<img class="bq-product-photo mk-pic" src="${esc(K.src(key))}" alt="" loading="lazy" decoding="async">`;
   const w = String(p.name || '').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/);

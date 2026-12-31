@@ -1,0 +1,56 @@
+#!/usr/bin/env node
+/* Kiwi · l'icône d'un article de supermarché se trouve par son code-barres (assets/market-icons.js).
+ *   1 · la liste et les fichiers disent la même chose, et chaque icône est légère ;
+ *   2 · un code-barres trouve la sienne, avec ou sans zéro devant, et celle du même paquet dans une autre taille ;
+ *   3 · la caisse et le tableau de bord la mettent avant la photo devinée d'après le nom, après la photo du commerçant ;
+ *   4 · une boutique qui n'est pas un supermarché ne charge jamais la liste. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { iconFor, iconOf, COUNT } from '../assets/market-icons.js';
+
+const at = (f) => new URL('../' + f, import.meta.url), src = fs.readFileSync(at('assets/market-icons.js'), 'utf8');
+let pass = 0; const t = async (name, fn) => { await fn(); pass++; console.log('  ✓ ' + name); };
+const OWN = src.match(/const OWN = '([^']*)'/)[1].split(' '), ALSO = src.match(/const ALSO = '([^']*)'/)[1].split(' ').map((x) => x.split(':'));
+const files = fs.readdirSync(at('assets/market-icons/')).filter((f) => f.endsWith('.webp')).map((f) => f.slice(0, -5));
+
+await t('every listed icon has its file, and no file is left over', () => {
+  assert.ok(OWN.length > 700); assert.deepEqual([...files].sort(), [...OWN].sort()); assert.equal(new Set(OWN).size, OWN.length);
+  for (const [c, own] of ALSO) { assert.match(c, /^\d{7,14}$/); assert.ok(OWN.includes(own), c); }
+  assert.equal(COUNT, OWN.length + ALSO.length, 'no barcode listed twice');
+});
+await t('each icon is a small WebP', () => { for (const f of files) { const b = fs.readFileSync(at(`assets/market-icons/${f}.webp`)); assert.equal(b.toString('latin1', 8, 12), 'WEBP', f); assert.ok(b.length < 40000, f + ' ' + b.length); } });
+await t('a barcode finds its icon, with or without the leading zeros', () => {
+  const zero = OWN.find((c) => c.startsWith('0'));
+  assert.match(iconFor(zero), new RegExp(`^/assets/market-icons/${zero}\\.webp\\?v=\\d+$`)); assert.equal(iconFor(zero.replace(/^0+/, '')), iconFor(zero)); assert.equal(iconFor('0' + zero), iconFor(zero));
+  assert.equal(iconFor(ALSO[0][0]), iconFor(ALSO[0][1]));
+});
+await t('an unknown, short or empty code finds nothing', () => { for (const c of ['', null, undefined, '0', '250', '2000000000001', 'MK-12']) assert.equal(iconFor(c), ''); });
+const cat = { listVariants: (id) => ({ two: [{ barcodes: [] }, { barcodes: [{ code: '2000000000001' }, { code: OWN[5] }] }], none: [{}] })[id] || [] };
+await t('a product shows the first of its barcodes we know', () => {
+  assert.equal(iconOf({ id: 'two' }, cat), iconFor(OWN[5])); assert.equal(iconOf({ id: 'none' }, cat), ''); assert.equal(iconOf({ id: 'gone' }, cat), ''); assert.equal(iconOf(null, cat), ''); assert.equal(iconOf({ id: 'two' }, undefined), '');
+});
+
+/* La vraie caisse et le vrai tableau de bord, avec le catalogue ci-dessus. */
+const wait = () => new Promise((r) => setTimeout(r, 60));
+const guess = { photoKey: () => 'lait', match: () => 'lait', src: (k) => '/assets/stock-photos/' + k + '.webp' };
+const el = () => ({ setAttribute() {}, appendChild() {}, style: {} });
+let trade = 'pap';
+globalThis.localStorage = { getItem: (k) => (k === 'kiwiPairedVenue' ? JSON.stringify({ type: trade }) : null), setItem() {}, removeItem() {} };
+globalThis.document = { getElementById: () => el(), createElement: el, head: el(), body: el(), querySelector: () => null, documentElement: { lang: 'en' }, baseURI: 'https://kiwi.test/', addEventListener() {} };
+globalThis.window = { KiwiStockPics: guess, KiwiBoutiqueCatalog: cat, addEventListener() {}, KiwiI18n: { getLang: () => 'en' } };
+globalThis.MutationObserver = class { observe() {} }; globalThis.NodeFilter = { SHOW_TEXT: 4 };
+const load = (f, re) => { const m = fs.readFileSync(at(f), 'utf8').match(re); return import('../assets/' + m[1]); };
+const till = await load('assets/pos-boutique/sales.js', /from '\.\/(market\.js\?v=\d+)'/).catch(() => null) || await import('../assets/pos-boutique/market.js');
+const esc = (s) => String(s), milk = { id: 'two', name: 'Lait' };
+await t('an ordinary boutique never asks for the list', async () => { assert.equal(till.marketArt(milk, esc), null); await wait(); });
+await t('the till: our icon before the guess, the merchant’s own photo before both', async () => {
+  trade = 'epicerie'; await new Promise((r) => setTimeout(r, 1050)); let ready = 0;
+  assert.match(till.marketArt(milk, esc, () => ready++), /stock-photos\/lait/, 'the guess while the list loads'); await wait(); assert.equal(ready, 1);
+  assert.ok(till.marketArt(milk, esc).includes(iconFor(OWN[5]))); assert.match(till.marketArt({ id: 'none', name: 'Lait' }, esc), /stock-photos\/lait/);
+  assert.equal(till.marketArt({ ...milk, photo: 'https://x.test/p.webp' }, esc), null);
+});
+await t('the dashboard shows the same one', async () => {
+  const v = fs.readFileSync(at('assets/market-dash.js'), 'utf8').match(/market-form\.js\?v=\d+/)[0], { groceryPhoto } = await import('../assets/' + v);
+  groceryPhoto(milk); await wait(); assert.equal(groceryPhoto(milk), iconFor(OWN[5])); assert.match(groceryPhoto({ id: 'none', name: 'Lait' }), /stock-photos\/lait/);
+});
+console.log(`\n✓ market-icons : ${pass} vérifications, ${OWN.length} icônes, ${COUNT} codes-barres`);
