@@ -107,6 +107,11 @@ await Promise.all([['restaurant', 'epicerie', 'maison'], ['hotel', 'pressing']].
     t.watch(own); t.defer(() => own.close());
     const f = await opened(`?trade=${trade}`, own);
     await f.waitForFunction((want) => window.KiwiPosDispatch.current() === want, { timeout: 20000 }, id);
+    /* Un seul écran d'attente, puis la caisse : ni noir, ni pavé à code, ni salut entre les deux. */
+    const cover = () => own.evaluate(() => ({ hidden: document.querySelector('iframe').className === 'opening', wait: !document.querySelector('.wait').hidden }));
+    for (let i = 0; i < 200; i++) { const now = await cover(); if (!now.hidden) break; assert.equal(now.wait, true, 'l’attente reste dite tant que la caisse n’est pas là'); await new Promise((r) => setTimeout(r, 60)); }
+    assert.equal((await cover()).hidden, false, 'la caisse finit par apparaître');
+    assert.deepEqual(await f.evaluate(() => [document.body.classList.contains('is-unlocked'), !!document.querySelector('.kiwi-greet.is-visible')]), [true, false], 'elle apparaît ouverte, salut passé');
     // tillKitOn() ne parle que de la salle ; la peinture 2027 est sur <html> pour tous les métiers.
     assert.equal(await f.evaluate(() => document.documentElement.getAttribute('data-skin-2027')), 'till');
   });
