@@ -51,3 +51,9 @@ test('a customer who is waiting right now comes before money, and only what the 
   assert.equal(said('fr', [{ k: 'cook', age: 26, where: 'Table 7' }]), 'Une commande tarde en cuisine | Table 7, depuis 26 min | Voir la commande | transactions'); assert.equal(said('en', [{ k: 'ask', age: 5, where: 'Takeaway' }, { k: 'ask', age: 4, where: 'Table 2' }]), '2 orders are waiting to be accepted | Takeaway, for 5 min | See the orders | transactions');
 });
 test('a line whose page is not in this shop’s menu is not said', () => { const x = [{ date: '2026-12-10', amountCents: 5000 }]; assert.equal(open('fr', { expenses: x, menu: ['stock'] }).read(), null); });
+test('several payments to come: the last day is said as each language says it', () => {
+  const pay = (lang, last) => open(lang, { cheques: ['2026-12-30', last].map((dueDate) => ({ kind: 'cheque', direction: 'issued', status: 'issued', amountCents: 100000, dueDate, partyName: 'Volailles Atlas' })) }).read().L[0].s.replace(/[\u00a0\u2066-\u2069]/g, (c) => (c === '\u00a0' ? ' ' : ''));
+  assert.deepEqual(['2026-12-30', '2026-12-31', '2027-01-02'].map((d) => pay('en', d)), ['2 payments will be presented today', '2 payments will be presented by tomorrow', '2 payments will be presented by 2 January']);
+  assert.deepEqual(['2026-12-30', '2026-12-31', '2027-01-02'].map((d) => pay('fr', d)), ['2 paiements seront présentés aujourd’hui', '2 paiements seront présentés d’ici demain', '2 paiements seront présentés d’ici le 2 janvier']);
+  assert.match(pay('ar', '2026-12-30'), /ستُقدَّم اليوم: 2$/); assert.match(pay('ar', '2026-12-31'), /حتى الغد: 2$/); assert.match(pay('ar', '2027-01-02'), /حتى يوم 2 يناير: 2$/);
+});
