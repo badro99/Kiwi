@@ -12,6 +12,7 @@ import { lookup } from '../functions/api/agent/_door.js';
 import { understand } from '../assets/kiwi-ai/core/intent.mjs';
 import { compose } from '../assets/kiwi-ai/core/brain.mjs';
 import { called } from '../assets/kiwi-ai/core/read/called.mjs';
+import { clock, lasted } from '../assets/kiwi-ai/core/say/hours.mjs';
 
 const L = await localShops({ fresh: true }), m = L.shops.atlas.merchant, OWNER = { owner: true }, LANGS = ['fr', 'en', 'ar', 'dj', 'az'], ask = async (name, args) => lookup(await openShop(L.env, m, { now: NOW }), name, args, 'fr', OWNER);
 const W = (team, clients = []) => ({ items: ['Tajine kefta', 'Café noir'], cats: ['Boissons'], stock: ['Lait'], suppliers: ['Volailles Atlas'], clients, team, regime: 'is', today: '2026-12-24' }), TEAM = W(['Lina Saidi', 'Dima Alaoui', 'Karim Berrada', 'Hamid Jelloul']), read = (q, w = TEAM) => { const u = understand(q, w, null), c = u.calls[0] || {}; return { ...u, name: c.name, args: c.args || {} }; };
@@ -41,5 +42,11 @@ await test('« qui est en congé demain ? » : ceux que le planning du jour ne p
   for (const l of LANGS) assert.ok(now.facts.not_planned.every((x) => compose('shop_info', now, l, 'off').includes(x)), l);
   /* demain, le planning n'est pas rempli : on ne dit de personne qu'il est en repos */
   const blank = await ask('shop_info', some({ day: 'tomorrow' })); assert.equal(blank.facts.not_planned, undefined); assert.match(compose('shop_info', blank, 'fr', 'off'), /pas encore rempli/);
+});
+await test('une durée se dit « 25 h 30 », jamais « 25,50 h »', async () => {
+  const flat = (t) => t.replace(/[\u00a0\u2066\u2069]/g, (x) => (x === '\u00a0' ? ' ' : ''));
+  assert.deepEqual(['a travaillé 25,50 h', '**1 000,25 h**', '7.999 h', '9,99 h', '25,50 ساعة', '12,5 % et 7,20 MAD', 'à 15 h 30'].map((t) => flat(clock(t))), ['a travaillé 25 h 30', '**1 000 h 15**', '7.999 h', '9 h 59', '25 ساعة و30 دقيقة', '12,5 % et 7,20 MAD', 'à 15 h 30']);
+  assert.deepEqual([25.5, 25, 7.999, 0.75].map((v) => flat(lasted(v))), ['25 h 30', '25 h', '8 h', '0 h 45']);
+  const r = await ask('team', { period: 'this_week' }), f = structuredClone(r.facts); f.total_hours = 103.25; f.people.forEach((x) => { x.hours += 0.5; }); for (const l of LANGS) assert.doesNotMatch(compose('team', { ...r, facts: f }, l), /\d[.,]\d+\**\s?(?:h|ساعة|sa3a)/, l);
 });
 console.log(`quelqu’un de l’équipe : ${n} groupes, tout est juste.`); process.exit(0);

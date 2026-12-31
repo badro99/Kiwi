@@ -1,6 +1,6 @@
 /* Kiwi AI · la conversation. Une question à droite, la réponse à gauche : ce que Kiwi a regardé, la
  * phrase, la fiche, et deux ou trois suites. Le K s'éclaire tant qu'il travaille. */
-import { h, icon, mark, mirror, rich } from './dom.mjs';
+import { h, icon, mark, mirror, rich, reads } from './dom.mjs';
 import { cardFor } from './cards.mjs';
 import { btn } from './parts.mjs';
 import { shotButton } from './scan.mjs';
@@ -14,7 +14,7 @@ export function talkView(x, old = null, shop = null) {
   /* Une page vide accueille : quoi demander, et de quoi commencer d'un doigt. */
   let blank = old ? null : h('div', { class: 'blank' }, mark('xl'), h('h2', null, x.w('askWhat')), h('div', { class: 'asks' }, h('div', null, starters(shop || {}, x.lang).map((s) => h('button', { type: 'button', onclick: () => x.run(s.name, s.args, s.label) }, icon(s.icon), h('span', null, s.label)))))); if (blank) list.append(blank);
   /* pics : combien de photos partent avec. Une conversation rouverte n'a plus les images : elle garde le mot. */
-  function user(text, pics = 0) { if (blank) { blank.remove(); blank = null; } const shots = Array.from({ length: pics }, () => shotButton(x)), b = h('div', { class: 'me' }, pics ? h('div', { class: ['shots', pics > 1 && 'many'] }, shots.map((s) => s.el)) : h('div', { class: 'bubble', dir: 'auto' }, String(text).replace(/ ([?!:;»])/g, '\u00a0$1'))); b.shots = shots; list.append(b); return b; }
+  function user(text, pics = 0) { if (blank) { blank.remove(); blank = null; } const shots = Array.from({ length: pics }, () => shotButton(x)), b = h('div', { class: 'me' }, pics ? h('div', { class: ['shots', pics > 1 && 'many'] }, shots.map((s) => s.el)) : h('div', { class: 'bubble', dir: reads(text) }, String(text).replace(/ ([?!:;»])/g, '\u00a0$1'))); b.shots = shots; list.append(b); return b; }
   /* Ce qu'on garde d'un échange : de quoi comprendre « et hier ? », de quoi rouvrir la conversation demain. */
   function keep(t) { T.turns.push(t); if (t.calls.length) T.prev = { calls: t.calls, focus: t.focus || null, about: t.about ?? null, lang: t.lang, held: t.held || null }; else if (t.general) T.prev = null; }
   /* Les trois derniers échanges, pour l'IA. */
@@ -28,7 +28,7 @@ export function talkView(x, old = null, shop = null) {
     const chips = (L) => { if (!L.length) return; const row = h('div', { class: 'next' }, L.map((s) => h('button', { type: 'button', class: s.cls, onclick: s.go }, s.label))); if (last) last.before(row); else body.append(row); };
     const me = {
       box, get x() { return x; }, speak(l) { const y = base.as(l); if (y !== x) { x = y; turn(); } return me; }, step(name) { me.tell(stepName(name, x)); }, tell(t) { if (box.classList.contains('ok')) return; step.replaceChildren(h('span', null, t)); },
-      say(t) { if (!text) { if (!t) return; text = h('div', { class: 'say', dir: 'auto' }); body.prepend(text); } text.hidden = !t; text.replaceChildren(...build(() => rich(t))); },
+      say(t) { if (!text) { if (!t) return; text = h('div', { class: 'say' }); body.prepend(text); } text.hidden = !t; text.dir = reads(t); text.replaceChildren(...build(() => rich(t))); },
       card(c) { const k = build(() => cardFor(c, x)); if (k) { k.classList.add('in'); body.append(k); /* Un montant corrigé sur la fiche : la phrase au-dessus ne dit plus l'ancien. */
         k.addEventListener('retold', (e) => { const t = T.turns.find((z) => (z.cards || []).includes(c)); if (t && t.cards.length > 1) return; me.say(e.detail); if (t) { t.text = e.detail; x.keep(); } }); } return k; },
       note(n) { body.append(n); }, chips,

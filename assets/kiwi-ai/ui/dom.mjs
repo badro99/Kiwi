@@ -17,6 +17,8 @@ export function h(tag, props, ...kids) {
 }
 /* En arabe, le signe d'un écart passait derrière son nombre (« 21,4%+ ») et la flèche allait du nouveau prix vers l'ancien. */
 let rtl = false; export const mirror = (on) => { rtl = !!on; };
+/* « Lina Saidi من 28 دجنبر : 25 ساعة » se lit de droite à gauche : le navigateur (dir=auto) suivait le premier mot, un nom en lettres latines. Les mots comptent, pas les noms : un nom porte une majuscule. */
+export const reads = (t) => { const s = String(t || ''); return (s.match(/[\u0621-\u064a]+/g) || []).length > (s.match(/(?<!\p{L})\p{Ll}[\p{L}’']+/gu) || []).filter((w) => !/[\u0621-\u064a]/.test(w)).length ? 'rtl' : 'ltr'; };
 const SIGNED = /(^|[\s(«:،])([+\u2212]\d(?:[\d\u00a0\u202f.,]*\d)?%?)/g, sided = (s) => (rtl ? s.replace(/\u2192/g, '\u2190') : s).replace(SIGNED, '$1\u2066$2\u2069');
 /* Un signe de ponctuation ne commence jamais une ligne, et « 5 000 » reste d'un bloc : en arabe, l'espace ordinaire le retournait en « 000 5 ». */
 const groups = (s) => s.replace(/(^|\D)(\d{1,3}(?: \d{3})+)(?!\d)/g, (m, a, n) => a + n.replace(/ /g, '\u202f'));

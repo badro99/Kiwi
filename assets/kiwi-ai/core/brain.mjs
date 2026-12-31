@@ -10,9 +10,11 @@ import { understand } from './intent.mjs';
 import { say } from './say.mjs';
 import { lead, talk } from './lead.mjs';
 import { duelWords, gapWords, shareWords, sumWords } from './say/duel.mjs';
+import { clock } from './say/hours.mjs';
 
 /* Le texte d'une recherche : la phrase qui répond à ce qui était demandé, puis la phrase de la fiche. */
-export function compose(name, r, lang, focus, about) {
+export const compose = (name, r, lang, focus, about) => clock(composed(name, r, lang, focus, about));
+function composed(name, r, lang, focus, about) {
   if (r.ask) return say(name, r, lang);
   const L = focus ? lead(name, r, focus, lang, about) : null; if (L && L.only) return L.text;
   const base = say(name, r, lang); return L && L.text ? (L.keep === false ? L.text : `${L.text} ${base}`.trim()) : base;
