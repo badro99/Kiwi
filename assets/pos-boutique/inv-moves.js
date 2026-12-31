@@ -21,7 +21,7 @@
 const MODULE = 'boutique';
 const MAX_ROWS = 300;
 /* Ce que caisse-lang ne traduit pas encore (même forme que livraisons.js). */
-import { sayVariant } from './market.js?v=58';
+import { sayVariant } from './market.js?v=60';
 const PHRASES = {
   "Produit": ["Product","المنتج"],
   "Qté": ["Qty","الكمية"],
