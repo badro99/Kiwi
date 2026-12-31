@@ -10,7 +10,7 @@
  * Un champ fait pour un code (avoir, carte, recherche, réception) garde son scan : on
  * ne garde que les montants, les quantités, les téléphones et « sans étiquette ».
  * Une pesée ou « Nouvel article » se gardent seuls (market.js › sheet). */
-import { isMarket, holdsScan, tr } from './market.js?v=57';
+import { isMarket, holdsScan, tr } from './market.js?v=59';
 
 const GAP = 50, MIN = 8;
 const AMOUNT = 'input[type="number"],input[type="tel"],input[inputmode="decimal"],input[inputmode="numeric"],input[inputmode="tel"],.odd-box input';

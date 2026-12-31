@@ -28,7 +28,7 @@ export const COUNT = FILE.size;
  * demande au site, qui les lui laisse garder un an. */
 export function iconFor(code) {
   const own = FILE.get(bare(code)), app = globalThis.window?.KiwiApiBase;
-  return own ? `${app && app.native ? app.base : ''}/assets/market-icons/${own}.webp?v=${V}` : '';
+  return own ? `${(app && app.base) || ''}/assets/market-icons/${own}.webp?v=${V}` : '';
 }
 /* Celle d'un article : le premier de ses codes-barres que nous connaissons. */
 export function iconOf(product, cat = globalThis.window?.KiwiBoutiqueCatalog) {

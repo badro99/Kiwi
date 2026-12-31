@@ -65,7 +65,7 @@ await t('the dashboard shows the same one', async () => {
 /* Le même écran, sans Internet : l'erreur de l'image est celle du navigateur. */
 await t('the app asks the site for them, the web asks itself', () => {
   window.KiwiApiBase = { native: true, base: 'https://kiwi-os.com' }; const inApp = new URL(iconFor('3017620429484'), 'capacitor://localhost'); assert.equal(inApp.host + inApp.pathname, 'kiwi-os.com/assets/market-icons/3017620429484.webp');
-  window.KiwiApiBase = { native: false, base: '' }; assert.equal(new URL(iconFor('3017620429484'), 'https://kiwi.test').host, 'kiwi.test'); delete window.KiwiApiBase;
+  window.KiwiApiBase = { native: false, base: 'https://essai.test' }; assert.equal(new URL(iconFor('3017620429484'), 'http://localhost').host, 'essai.test', 'the package tried in a browser'); window.KiwiApiBase = { native: false, base: '' }; assert.equal(new URL(iconFor('3017620429484'), 'https://kiwi.test').host, 'kiwi.test'); delete window.KiwiApiBase;
 });
 await t('an icon that cannot arrive gives way to the usual picture, then to the initials, and is asked again once online', async () => {
   const heard = {}; document.addEventListener = (k, fn) => { heard[k] = fn; }; window.addEventListener = (k, fn) => { heard[k] = fn; };
