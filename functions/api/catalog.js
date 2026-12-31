@@ -82,8 +82,12 @@ function fractionalQuantity(raw) {
  * forme dans onRequestPost, qui refuse un document qui n'est pas un catalogue. */
 /* Les bornes du document, partagées par sanitize() (garde-fou en lecture) et
  * onRequestPost (refus explicite en écriture). */
+/* 7 000 produits : un supermarché arrivait à 4 998 le jour de son installation
+ * (31 déc. 2026). La borne protège la mémoire d'une requête (128 Mo) : un
+ * enregistrement en demande ~60 Mo à 5 000 produits, ~90 Mo à 8 000. Plus haut,
+ * il faut d'abord relire le document moins de fois dans onRequestPost. */
 /** @type {[string, number][]} */
-const CATALOG_LIMITS = [['categories', 200], ['products', 5000], ['variants', 20000]];
+const CATALOG_LIMITS = [['categories', 200], ['products', 7000], ['variants', 20000]];
 const LIMIT = Object.fromEntries(CATALOG_LIMITS);
 
 function sanitize(raw) {
@@ -515,8 +519,8 @@ export async function onRequestPost(context) {
     return json({ error: 'moves-uncompacted', max: 12000 }, 413);
   }
   /* Même règle pour les bornes du catalogue lui-même : sanitize() coupait en
-   * silence au-delà de 200 catégories, 5 000 produits et 20 000 déclinaisons, et
-   * le serveur répondait « ok » — l'article 5 001 disparaissait des autres
+   * silence au-delà de 200 catégories, 7 000 produits et 20 000 déclinaisons, et
+   * le serveur répondait « ok » — l'article de trop disparaissait des autres
    * appareils sans un mot. On refuse, en nommant la borne : le client garde sa
    * copie locale et le dit au commerçant. */
   for (const [field, max] of CATALOG_LIMITS) {
