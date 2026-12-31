@@ -180,10 +180,10 @@ function keep(view) {
 let sample = null;
 window.dispatchEvent(new CustomEvent('kiwi:sample', { detail: { page: 'expenses', take: (f) => { sample = f; } } }));
 
-async function loadSummary(month) {
+async function loadSummary(month, quiet) {
   loadKept(month);
   const lent = sample && sample(month);
-  if (lent) { S.summaries.set(month, { status: 'ok', data: lent }); if (S.month === month && onPage()) render(); return; }
+  if (lent) { S.summaries.set(month, { status: 'ok', data: lent }); if (!quiet && S.month === month && onPage()) render(); return; }
   const slug = merchant();
   if (!slug) { S.summaries.set(month, { status: 'none', data: null }); return; }
   const prev = S.summaries.get(month);
@@ -484,8 +484,10 @@ function show() {
   if (!S.month) S.month = businessToday().slice(0, 7);
   S.filter = { cat: '', day: '', q: '' };
   since = Date.now();
+  /* ce qui est déjà connu est lu d'abord : la page ne se dessine pas deux fois de suite */
+  if (sample) loadSummary(S.month, true);
   render({ enter: true });
-  loadSummary(S.month);
+  if (!sample) loadSummary(S.month);
 }
 
 /* « Ajouter aux dépenses » sur une facture lue par l'assistant (agent-voice.js) :

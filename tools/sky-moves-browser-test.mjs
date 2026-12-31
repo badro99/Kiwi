@@ -55,5 +55,16 @@ try {
       t.step('pressed faster than it moves: still whole'); for (const v of ['tax', 'home', 'tax', 'home']) { await page.evaluate((c) => (0, eval)('(' + c + ')')(), tab(v)); await sleep(90); } await sleep(1600); const r = await whole(); assert.ok(r.seen.every((o) => o === 1), JSON.stringify(r)); assert.deepEqual([r.pages, r.bar], [1, first.bar]);
     }))
   ]);
+  /* To move something hidden, the engine first carries it to the root of the document and back, and the whole page is styled again both
+     times. A page change paid that up to a hundred times over (31 December 2026): nothing hidden is moved, even by a hand that does not wait. */
+  await h.S.run('what is hidden is never moved', async (t) => {
+    const page = await shop(t, 'wide', 'fr');
+    await page.evaluate(() => { const r = document.documentElement, was = r.appendChild; window.carried = []; r.appendChild = function (e) { window.carried.push(e.className || e.localName); return was.call(this, e); }; });
+    const road = async (ms) => { for (const id of ['transactions', 'expenses', 'stock', 'accueil', 'stock', 'menu', 'accueil']) { await page.evaluate((f) => (0, eval)('(' + f + ')')(), to(id)); await sleep(ms); } };
+    t.step('calmly'); await road(1700); assert.deepEqual(await page.evaluate(() => window.carried.splice(0)), []);
+    t.step('before anything has finished arriving'); await road(420); await sleep(1500); assert.deepEqual(await page.evaluate(() => window.carried.splice(0)), []);
+    t.step('and a page left halfway is whole when one comes back to it'); await page.evaluate((f) => (0, eval)('(' + f + ')')(), to('stock')); await sleep(300); await page.evaluate((f) => (0, eval)('(' + f + ')')(), to('menu')); await sleep(300); await page.evaluate((f) => (0, eval)('(' + f + ')')(), to('stock')); await sleep(2600);
+    const faint = await page.evaluate(() => [...document.querySelectorAll('.sk-own.is[data-own="stock"] .lv>*')].filter((e) => e.checkVisibility() && (+getComputedStyle(e).opacity < 1 || !/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(getComputedStyle(e).transform))).map((e) => e.className)); assert.deepEqual(faint, []);
+  });
 } finally { await h.close(); }
 await h.S.finish();

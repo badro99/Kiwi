@@ -225,7 +225,7 @@
     const h = $(`.sk-own[data-own="${nav}"]`); if (cur && cur.nav === nav) { cur.host = h; return; } stop(); cur = { nav, host: h, on: false, y: scrollY, say() {} }; lim = 60; watch();
     if (!isOpen(nav)) { const f = opener(nav), o = shell(); if (o) { cur.old = { e: o, t: named(o), end: performance.now() + 1200 }; cur.was = { e: o, n: window.Kiwi.activePage }; } try { if (f) f($(`.sidebar nav :is([data-nav="${nav}"],[data-action="${nav}"])`), nav); } finally { stay(); } } if (shell() && window.Kiwi.activePage === 'accueil') window.Kiwi.setActivePage(nav); signs(); if (shell() && !cur.old) cur.key = window.Kiwi.activePage; refresh(true);
   }
-  function stop() { clearTimeout(due); due = 0; if (obs) obs.disconnect(); obs = null; if (cur && PAGES[cur.nav] && PAGES[cur.nav].leave) PAGES[cur.nav].leave(); cur = null; R.clear(); }
+  function stop() { clearTimeout(due); due = 0; if (obs) obs.disconnect(); obs = null; if (cur && PAGES[cur.nav] && PAGES[cur.nav].leave) PAGES[cur.nav].leave(); if (cur) cur.on = false; cur = null; R.clear(); }
   /* the shop's own page is put away with its class: home is home again */
   function shut() { stop(); if ([...document.body.classList].some((c) => c.startsWith('page-'))) { window.Kiwi.pageShell(); window.Kiwi.setActivePage('accueil'); } }
 

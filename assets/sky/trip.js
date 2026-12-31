@@ -38,6 +38,17 @@
   const tidy = (id) => setTimeout(() => { if (cur !== id) return; if (tl && tl.isActive()) return tidy(id); if (Lv().opened()) Lv().shut(); }, 900);
   const enter = (id, arg) => { const h = $(`.sk-own[data-own="${id}"]`, page); if (cur !== id || !h) return; h.style.visibility = ''; P()[id].enter(arg, retitle); if (!P()[id].live) tidy(id); h.dispatchEvent(new Event('kw:drawn', { bubbles: true })); }, quit = () => { if (cur) P()[cur].leave(); cur = ''; };
   const g = () => window.gsap;
+  /* the pieces of the 404, while it is the page on screen. Moving what is hidden is not free: to measure it, the engine carries it to the root of
+     the document and back, and the whole page is styled again both times (ten times over in the first instant of every turn, 31 December 2026) */
+  const lost = (s) => (page.dataset.p ? [] : $$(s, page));
+  /* what is left is at rest before it is hidden: its bars and its sections would go on arriving out of sight, at the same price */
+  const still = (h) => {
+    if (!h) return;
+    for (const t of g().globalTimeline.getChildren(true, true, false)) {
+      if (!t.targets().some((e) => e && e.nodeType === 1 && e !== h && h.contains(e))) continue;
+      if (t.repeat() < 0) t.kill(); else t.totalProgress(1);
+    }
+  };
   /* a page whose own title changes (a customer's card, a tab) says it in the same place */
   /* a long title is set smaller, not cut */
   const put = (t) => { h1.textContent = t; /* a name in our letters is read our way on a page read from the right */ if (root.dir === 'rtl' && t && !/[\u0600-\u06ff]/.test(t)) { const b = document.createElement('bdi'); b.textContent = t; h1.replaceChildren(b); } h1.style.setProperty('--n', Math.max(String(t || '').length, 9)); };
@@ -105,27 +116,27 @@
   /* two halves of one page: the title stays where it is, and the tabs are the same tabs. They go from one half to
      the other, and what was pressed is lit at once, even when what it leads to is still being fetched */
   function swap(id, arg) {
-    const was = cur, gone = $(`.sk-own[data-own="${was}"]`, page), two = gone && $('.lv-two,.rs-head', gone), y = two && two.getBoundingClientRect().top; quit(); cur = id; if (gone && !calm.matches) ghost(gone, true); const h = own(id), box = $('.lv', h); h.style.visibility = ''; $('.sk-in', page).scrollTop = 0;
+    const was = cur, gone = $(`.sk-own[data-own="${was}"]`, page), two = gone && $('.lv-two,.rs-head', gone), y = two && two.getBoundingClientRect().top; quit(); cur = id; if (gone && !calm.matches) { ghost(gone, true); still(gone); } const h = own(id), box = $('.lv', h); h.style.visibility = ''; $('.sk-in', page).scrollTop = 0;
     if (two && !box) two._y = y; if (two && box) { two.parentElement._sig = ''; box.replaceChildren(two); box._sig = ''; $$('button', two).forEach((b) => { b.classList.toggle('on', b.dataset.half === id); b.setAttribute('aria-pressed', b.dataset.half === id); }); two._y = y; if (!calm.matches) g().set(two, { y: y - two.getBoundingClientRect().top }); }
     P()[id].enter(arg, retitle, was);
   }
   function turn(e, ev, ask, as) {
     const id = as || pageOf(e); ready(id); const arg = ask || argOf(e), t = id ? P()[id].title() : words(e); if (t === here) { const o = id && id === cur && P()[id]; if (id && id !== cur) swap(id, arg); else if (!(o && o.top && o.top())) shake(); return; } const src = source(e, t), r = src.getBoundingClientRect(), cs = getComputedStyle(src), nav = e.closest('.sidebar nav a'); if (!as && !called && nav && nav.dataset.nav === 'accueil') return back();
     menu(lit(nav, id)); const was = cur, gone = was && $(`.sk-own[data-own="${was}"]`, page), top0 = $('.sk-in', page).scrollTop; quit(); here = t; cur = id; history.replaceState({ sky: t }, ''); const b = e.getBoundingClientRect(); window.KiwiSky.ripple(ev && ev.clientX || b.left, ev && ev.clientY || b.top, 1); const k = parseFloat(cs.fontSize) / parseFloat(getComputedStyle(h1).fontSize), G = g(); if (calm.matches) { text(t); own(id); if (id) enter(id, arg); return; }
-    if (gone) ghost(gone);
+    if (gone) { ghost(gone); still(gone); }
     own(id); $('.sk-in', page).scrollTop = 0;
     const old = fly.cloneNode(false), q = h1.getBoundingClientRect(), f = getComputedStyle(h1); old.textContent = h1.textContent; Object.assign(old.style, { display: 'block', font: f.font, letterSpacing: f.letterSpacing, left: q.left + 'px', top: q.top + 'px', width: q.width + 'px', color: f.color }); document.body.append(old); G.to(old, { y: -40, opacity: 0, duration: .3, ease: 'power2.in', onComplete: () => old.remove() });
-    tl = G.timeline({ onComplete: () => { h1.style.visibility = ''; G.set(fly, { display: 'none' }); named(); } }); tl.to($$('.sk-404 i', page), { yPercent: 112, duration: .26, stagger: .03, ease: 'power2.in' }, 0).to($$('.sk-say > *', page), { y: -16, opacity: 0, duration: .2 }, 0).add(() => { $('.sk-say b', page).textContent = w('t'); }, .3); text(t); flyFrom(src, r, cs, h1.getBoundingClientRect(), k, .68); if (id) tl.add(() => enter(id, arg), .33).to({}, { duration: .5 }, .33); else arrive(tl, .44);
+    tl = G.timeline({ onComplete: () => { h1.style.visibility = ''; G.set(fly, { display: 'none' }); named(); } }); if (!id) tl.to(lost('.sk-404 i'), { yPercent: 112, duration: .26, stagger: .03, ease: 'power2.in' }, 0).to(lost('.sk-say > *'), { y: -16, opacity: 0, duration: .2 }, 0); tl.add(() => { $('.sk-say b', page).textContent = w('t'); }, .3); text(t); flyFrom(src, r, cs, h1.getBoundingClientRect(), k, .68); if (id) tl.add(() => enter(id, arg), .33).to({}, { duration: .5 }, .33); else arrive(tl, .44);
   }
   /* a new step in the browser's history. The shipped page has already written its address on the entry we are leaving, and that entry is home: it is given back its own, or « Accueil » would open again the page just left */
   function step(t) { const { sky, ...rest } = history.state || {}, url = location.href; history.replaceState(rest, '', location.pathname + location.search); history.pushState({ sky: t }, '', url); }
   const shake = () => g().fromTo(h1, { x: -7 }, { x: 0, duration: .6, ease: 'elastic.out(1.4,.3)' });
   function back() {
     if (!here) return; prev = null; if (tl) { tl.progress(1); tl = null; } const G = g(), left = cur && $('.sk-own.is[data-own]', page); here = null; quit(); Lv().shut(); menu($('.sidebar nav a[data-nav="accueil"]')); const front = [$('.sk-top'), $('.sk-rule')]; root.dataset.sky = 'trip'; scrollTo(0, home0); if (left) { pin(left, left); left.style.position = 'relative'; }
-    const done = () => { own(''); if (left) { G.set(left, { clearProps: 'transform,opacity' }); ['--up', '--si', 'position'].forEach((x) => left.style.removeProperty(x)); } page.inert = true; root.dataset.sky = 'home'; G.set(front, { clearProps: 'all' }); G.set(sheet, { y: 0, opacity: 1 }); window.KiwiSkyHome.place(); bar(); }; if (calm.matches) return done();
+    const done = () => { still(left); own(''); if (left) { G.set(left, { clearProps: 'transform,opacity' }); ['--up', '--si', 'position'].forEach((x) => left.style.removeProperty(x)); } page.inert = true; root.dataset.sky = 'home'; G.set(front, { clearProps: 'all' }); G.set(sheet, { y: 0, opacity: 1 }); window.KiwiSkyHome.place(); bar(); }; if (calm.matches) return done();
     const pr = page.getBoundingClientRect(), to = Math.min(pr.height, Math.max(0, homeTop() - pr.top)); window.KiwiSky.ripple(innerWidth * .6, innerHeight * .5, .8);
-    tl = G.timeline({ onComplete: done }); tl.to($$('.sk-404 i', page), { yPercent: 112, duration: .32, stagger: { each: .03, from: 'end' }, ease: 'power2.in' }, 0).to([h1, left, ...$$('.sk-say > *', page)].filter(Boolean), { y: 22, opacity: 0, duration: .24, ease: 'power2.in', stagger: .02 }, 0)
-      .to(sheet, { y: to, duration: .74, ease: 'expo.inOut' }, .1).fromTo(front, { opacity: 0, y: -46 }, { opacity: 1, y: 0, duration: .62, ease: 'expo.out' }, .46).add(() => window.KiwiSkyHome.again(), .42).to(sheet, { opacity: 0, duration: .3, ease: 'none' }, .66).set([h1, ...$$('.sk-say > *', page)], { clearProps: 'transform,opacity' });
+    const says = lost('.sk-say > *'), nums = lost('.sk-404 i'); tl = G.timeline({ onComplete: done }); if (nums.length) tl.to(nums, { yPercent: 112, duration: .32, stagger: { each: .03, from: 'end' }, ease: 'power2.in' }, 0); tl.to([h1, left, ...says].filter(Boolean), { y: 22, opacity: 0, duration: .24, ease: 'power2.in', stagger: .02 }, 0)
+      .to(sheet, { y: to, duration: .74, ease: 'expo.inOut' }, .1).fromTo(front, { opacity: 0, y: -46 }, { opacity: 1, y: 0, duration: .62, ease: 'expo.out' }, .46).add(() => window.KiwiSkyHome.again(), .42).to(sheet, { opacity: 0, duration: .3, ease: 'none' }, .66).set([h1, ...says], { clearProps: 'transform,opacity' });
   }
   /* the search, the bell and the assistant open pages too, by name: they take the same road */
   const link = (x) => { const id = Lv().main(x); return $(`.sidebar nav a:is([data-nav="${id}"],[data-action="${id}"])`); };
