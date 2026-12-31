@@ -16,7 +16,8 @@
 /* who comes next */
 .sk-n{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.sk-n.n2{grid-template-columns:repeat(2,minmax(0,1fr))}.sk-n.n1{grid-template-columns:minmax(0,1fr)}.sk-n button{display:flex;align-items:center;gap:16px;min-width:0;padding:16px 20px;border-radius:30px;background:var(--sh-fill);color:var(--sh-fg);text-align:start;transition:background-color .16s}
 .sk-n img,.sk-n u{flex:none;width:68px;height:68px;object-fit:contain}.sk-n span{min-width:0}.sk-n b{display:block;font-size:18px;font-weight:600;line-height:1.2;letter-spacing:-.03em;text-wrap:balance}.sk-n small{display:block;margin-top:4px;color:var(--sh-fg2);font-size:15px;font-weight:500;letter-spacing:-.01em;text-wrap:balance}.sk-n button em{display:block;margin:4px 0 0;font-size:15px;font-style:normal;font-weight:600;letter-spacing:-.012em}
-.sk-n u,.od-i u,.od-m u{display:grid;place-items:center;border-radius:30%;background:var(--sh-sep);color:var(--sh-fg2);font-size:22px;font-weight:600;text-decoration:none}
+.sk-n u,.od-i u,.od-m u,.lv-row.pc>u{display:grid;place-items:center;border-radius:30%;background:var(--sh-sep);color:var(--sh-fg2);font-size:22px;font-weight:600;text-decoration:none}
+.lv-row.pc>img,.lv-row.pc>u{flex:none;width:56px;height:56px;object-fit:contain}
 @media(hover:hover){.sk-n button:hover{background:var(--sh-sep)}}
 /* every article: what the stock is worth, by family, and the families one looks at */
 .sk-all>.ns-h{align-items:center}.sk-v{display:flex;gap:4px;height:34px;margin-bottom:18px}.sk-v>i{flex:var(--g) 1 0;min-width:6px;border-radius:11px;background:color-mix(in oklab,var(--ac) var(--t),var(--sh));transition:opacity .3s}.sk-v>i.q{opacity:.28}

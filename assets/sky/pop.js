@@ -115,5 +115,5 @@ window.KiwiSkyPop = (function () {
   /* a list of choices asked for by any page is drawn here */
   function lend() { const K = window.Kiwi; if (!K || !K.menu) return void setTimeout(lend, 200); const was = K.menu; K.menu = (b, items) => (root.hasAttribute('data-sky') ? menu(window.KiwiSkyForm && window.KiwiSkyForm.twin(b) || b, items) : was(b, items)); }
   lend();
-  return { open, door, menu, refuse, esc, get up() { return !!up; }, get keyed() { return keyed; }, close: () => { if (up) up.api.close(); } };
+  return { open, door, menu, refuse, esc, get up() { return !!up; }, get keyed() { return keyed; }, close: () => { if (up) up.api.close(); }, /* what it holds came in late, and taller */ grow: () => { if (up) up.api.grow(); } };
 })();

@@ -461,11 +461,12 @@
   /* ── la fiche d'un client : échéancier, plafond, historique ── */
   const toCents = (v) => { const n = Number(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) ? Math.round(n * 100) : NaN; };
   const draftTotal = () => (state.draft || []).reduce((n, r) => n + (toCents(r.amount) || 0), 0);
+  const sig = (rows) => (rows || []).map((r) => [r.amount, r.dueDate, r.note].join('|')).join('\n');
   function drawerBody() {
     const d = state.detail, c = d.customer;
     const rows = state.draft;
     const over = draftTotal() - c.owedCents;
-    const editor = rows ? `<div class="cb-ed" data-cb-editor>
+    const editor = rows ? `<div class="cb-ed" data-cb-editor data-was="${esc(sig(draftFrom(c)))}">
         ${rows.map((r, i) => `<div class="cb-ed-row">
           <input inputmode="decimal" data-cb-f="amount" data-i="${i}" value="${esc(r.amount)}" aria-label="${esc(L('Montant (MAD)', 'Amount (MAD)', 'المبلغ (درهم)'))}">
           <input type="date" data-cb-f="dueDate" data-i="${i}" value="${esc(r.dueDate)}" aria-label="${esc(L('Date', 'Date', 'التاريخ'))}">
@@ -481,7 +482,7 @@
     const hist = (d.history || []).map((h) => ({ ts: h.ts, label: h.kind === 'debt' ? (h.label || L('Achat à crédit', 'Credit purchase', 'شراء بالكريدي')) : L('Règlement', 'Payment', 'دفعة'), cents: h.kind === 'debt' ? h.cents : -h.cents }))
       .concat((d.events || []).filter((e) => !['collected', 'schedule', 'limit-used', 'settings'].includes(e.kind)).map((e) => ({ ts: e.ts, label: { 'limit-override': L('Plafond dépassé, accord de ', 'Limit passed, approved by ', 'تجاوز السقف بموافقة ') + (e.actor || ''), 'limit-unapproved': L('Vente au-delà du plafond, sans accord', 'Sale past the limit, no approval', 'بيع فوق السقف دون موافقة'), reminded: L('Rappel WhatsApp', 'WhatsApp reminder', 'تذكير واتساب'), promise: L('Promesse prise à la caisse', 'Promise taken at the till', 'وعد سُجّل في الصندوق'), limit: L('Plafond modifié', 'Limit changed', 'تغيير السقف') }[e.kind] || e.kind, cents: null })))
       .sort((a, b) => b.ts - a.ts).slice(0, 30);
-    return `<div class="cb-sum">
+    return `<div class="cb-sum" data-owed="${Number(c.owedCents) || 0}" data-late="${Number(c.daysLate) || 0}" data-last="${c.lastPayTs ? localDay(c.lastPayTs) : ''}" data-next="${esc(c.nextDue || '')}">
         <div><small>${esc(L('Doit', 'Owes', 'عليه'))}</small><b>${esc(mad(c.owedCents))}</b></div>
         <div><small>${esc(L('En retard', 'Overdue', 'متأخر'))}</small><b class="${c.daysLate > 0 ? 'cb-late' : ''}">${esc(c.daysLate > 0 ? L(c.daysLate + ' j', c.daysLate + ' d', arDays(c.daysLate)) : L('Non', 'No', 'لا'))}</b></div>
         <div><small>${esc(L('Dernier règlement', 'Last payment', 'آخر دفعة'))}</small><b>${esc(c.lastPayTs ? fmtShort(localDay(c.lastPayTs)) : '·')}</b></div>
@@ -492,18 +493,20 @@
       <h4 class="cb-sec">${esc(L('Échéancier', 'Payment schedule', 'جدول الدفع'))}</h4>${editor}
       ${(d.collected || []).length ? `<p class="cb-note">${esc(L('Déjà encaissé', 'Already collected', 'تم تحصيله'))} : ${d.collected.slice(0, 4).map((r) => esc(mad(r.originalCents) + ' · ' + fmtShort(r.dueDate))).join(', ')}</p>` : ''}
       <h4 class="cb-sec">${esc(L('Plafond de crédit', 'Credit limit', 'سقف الكريدي'))}</h4>
-      <div class="cb-limit"><input inputmode="decimal" data-cb-limit value="${c.limitCents == null ? '' : esc(c.limitCents / 100)}" placeholder="${esc(L('Aucun', 'None', 'بدون'))}" aria-label="${esc(L('Plafond en MAD', 'Limit in MAD', 'السقف بالدرهم'))}">
+      <div class="cb-limit"><input inputmode="decimal" data-cb-limit value="${c.limitCents == null ? '' : esc(typed(c.limitCents))}" placeholder="${esc(L('Aucun', 'None', 'بدون'))}" aria-label="${esc(L('Plafond en MAD', 'Limit in MAD', 'السقف بالدرهم'))}">
         <button type="button" class="cb-btn" data-action="credit-limit-save">${esc(L('Enregistrer', 'Save', 'حفظ'))}</button></div>
       <p class="cb-note">${esc(L('Au-delà, la caisse demande le code d’un responsable.', 'Beyond it, the till asks for a manager code.', 'بعده، يطلب الصندوق رمز المسؤول.'))}</p>
       <h4 class="cb-sec">${esc(L('Historique', 'History', 'السجل'))}</h4>
-      <ul class="cb-hist">${hist.map((h) => `<li><span>${esc(fmtWhen(h.ts))} · ${esc(h.label)}</span><span class="${h.cents != null && h.cents < 0 ? 'pay' : ''}">${h.cents == null ? '' : esc((h.cents < 0 ? '− ' : '+ ') + mad(Math.abs(h.cents)))}</span></li>`).join('') || `<li><span>${esc(L('Rien pour l’instant', 'Nothing yet', 'لا شيء بعد'))}</span><span></span></li>`}</ul>`;
+      <ul class="cb-hist">${hist.map((h) => `<li data-ts="${Number(h.ts) || 0}" data-cents="${h.cents == null ? '' : h.cents}" data-t="${esc(h.label)}"><span>${esc(fmtWhen(h.ts))} · ${esc(h.label)}</span><span class="${h.cents != null && h.cents < 0 ? 'pay' : ''}">${h.cents == null ? '' : esc((h.cents < 0 ? '− ' : '+ ') + mad(Math.abs(h.cents)))}</span></li>`).join('') || `<li><span>${esc(L('Rien pour l’instant', 'Nothing yet', 'لا شيء بعد'))}</span><span></span></li>`}</ul>`;
   }
   function paintDrawer() {
     const host = state.drawer?.el?.querySelector('.kiwi-drawer-body');
     if (host) host.innerHTML = drawerBody();
   }
+  /* « 11,50 », jamais « 11.5 » : ce qu'on relit dans une case s'écrit comme partout. */
+  const typed = (cents) => { const n = (Number(cents) || 0) / 100; return n % 1 ? n.toFixed(2).replace('.', L(',', '.', ',')) : String(n); };
   function draftFrom(customer) {
-    return customer.pending.length ? customer.pending.map((r) => ({ id: r.id, amount: String(r.amountCents / 100), dueDate: r.dueDate, note: r.note || '' })) : null;
+    return customer.pending.length ? customer.pending.map((r) => ({ id: r.id, amount: typed(r.amountCents), dueDate: r.dueDate, note: r.note || '' })) : null;
   }
   handlers['credit-open'] = async (el, arg) => {
     const c = findCustomer(typeof el === 'string' ? el : arg);
@@ -531,14 +534,14 @@
     const d = state.detail;
     if (!d) return;
     const seed = (d.seed && d.seed[0]) || { amountCents: d.customer.owedCents, dueDate: plusDays(state.book.today, 7) };
-    state.draft = [{ id: '', amount: String(seed.amountCents / 100), dueDate: seed.dueDate, note: '' }];
+    state.draft = [{ id: '', amount: typed(seed.amountCents), dueDate: seed.dueDate, note: '' }];
     paintDrawer();
   };
   handlers['credit-row-add'] = () => {
     if (!state.draft) return;
     const rest = Math.max(0, state.detail.customer.owedCents - draftTotal());
     const last = state.draft.reduce((m, r) => (r.dueDate > m ? r.dueDate : m), state.book.today);
-    state.draft.push({ id: '', amount: rest ? String(rest / 100) : '', dueDate: plusDays(last, last === state.book.today ? 7 : 30), note: '' });
+    state.draft.push({ id: '', amount: rest ? typed(rest) : '', dueDate: plusDays(last, last === state.book.today ? 7 : 30), note: '' });
     paintDrawer();
   };
   handlers['credit-row-del'] = (el, arg) => {

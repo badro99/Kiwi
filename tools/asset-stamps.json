@@ -2220,8 +2220,8 @@
     "sha": "376785e1aec4822f"
   },
   "assets/pages-pro.js": {
-    "v": "2387",
-    "sha": "c53273356347ffbb"
+    "v": "2388",
+    "sha": "809e0d2809356ad9"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
     "v": "51",
@@ -2276,8 +2276,8 @@
     "sha": "0e8ff7413c56c85a"
   },
   "assets/pages-pro/credit-book.js": {
-    "v": "17",
-    "sha": "5196712e8f2d6f0b"
+    "v": "18",
+    "sha": "14190505ffe9450c"
   },
   "assets/pages-pro/photo-editor.js": {
     "v": "3",
@@ -2352,8 +2352,8 @@
     "sha": "cf996fdd6a876f53"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "1031",
-    "sha": "def9dc0dbd20b576"
+    "v": "1032",
+    "sha": "8f2526fabb59d4dc"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3648,16 +3648,20 @@
     "sha": "545fff6d6f86ac2d"
   },
   "assets/sky/form.css": {
-    "v": "36",
-    "sha": "b22970cf5cecea62"
+    "v": "38",
+    "sha": "cb1323de929dd29d"
   },
   "assets/sky/form.js": {
-    "v": "41",
-    "sha": "88d24a322f83cb0d"
+    "v": "42",
+    "sha": "81a8332da9a1da42"
   },
   "assets/sky/forms-all.js": {
-    "v": "6",
-    "sha": "11dfb615780e69a2"
+    "v": "7",
+    "sha": "79a9b9834cd98766"
+  },
+  "assets/sky/forms-credit.js": {
+    "v": "2",
+    "sha": "b64ed9d9eb9d5630"
   },
   "assets/sky/forms-hotel.js": {
     "v": "6",
@@ -3708,8 +3712,8 @@
     "sha": "35e291b666bc7dc3"
   },
   "assets/sky/forms-stock.js": {
-    "v": "14",
-    "sha": "ddf94ca56b31846d"
+    "v": "15",
+    "sha": "e1abd1b070bed9b6"
   },
   "assets/sky/forms-team.js": {
     "v": "11",
@@ -3776,8 +3780,8 @@
     "sha": "053d671277ec4d73"
   },
   "assets/sky/live.js": {
-    "v": "41",
-    "sha": "850ca8bf06776a0d"
+    "v": "42",
+    "sha": "81a379fcd8300562"
   },
   "assets/sky/look.js": {
     "v": "4",
@@ -3876,8 +3880,8 @@
     "sha": "980546b6cd4bf94c"
   },
   "assets/sky/page-stock.js": {
-    "v": "19",
-    "sha": "d9dfbe3bcb8c67f5"
+    "v": "20",
+    "sha": "f64f69ee481fcfb9"
   },
   "assets/sky/page-trades.js": {
     "v": "11",
@@ -3900,8 +3904,8 @@
     "sha": "af63c6816e79b44a"
   },
   "assets/sky/pop.js": {
-    "v": "26",
-    "sha": "44c80faa7d35d213"
+    "v": "27",
+    "sha": "fe1a5a15b5e00d9d"
   },
   "assets/sky/products.css": {
     "v": "5",
@@ -4000,8 +4004,8 @@
     "sha": "a708f27ecae90c0f"
   },
   "assets/sky/stock.css": {
-    "v": "6",
-    "sha": "04beca6d3b927cae"
+    "v": "7",
+    "sha": "be49e7bd438a6d94"
   },
   "assets/sky/trip.js": {
     "v": "50",

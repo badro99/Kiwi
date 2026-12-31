@@ -61,9 +61,11 @@
     ['.st-or-day', (e, a) => { const b = a.$('button', e), [n, v] = a.$$('b', e); return { k: 'took', el: e, t: nm(a.tx(n)), s: [a.tx(v), nice(a.tx(a.$('small', e)))].filter(Boolean).join(', '), btns: [K.btn(b, a.tx(b))] }; }]] });
   /* an order corrected, or what has arrived of it: one card per article */
   F.add('[data-po-qty]', { w: 600, main: '[data-po-go]', on: [
-    ['.st-line', (e, a) => { const q = a.$('[data-po-qty]', e), p = a.$('[data-po-price]', e), S = a.tx(a.$('small', e)).split(/\s·\s/), pack = S.pop() || '', unit = pack.replace(/\s*\(.*\)$/, ''), name = nm(a.tx(a.$('b', e))), st = { k: 'step', el: q, label: '', say: name, unit, btns: a.$$('[data-po-step]', e) };
+    ['.st-line', (e, a) => { const q = a.$('[data-po-qty]', e), p = a.$('[data-po-price]', e), S = a.tx(a.$('small', e)).split(/\s·\s/), ar = (u) => (document.documentElement.lang === 'ar' && window.KiwiRestaurantStock ? window.KiwiRestaurantStock.text(3, u).replace(/^[^\p{L}]+/u, '').replace(/[\u2066-\u2069]/g, '') : u), pack = ((u) => (/[()]/.test(u) ? u : ar(u)))(S.pop() || ''), unit = pack.replace(/\s*\(.*\)$/, ''), name = nm(a.tx(a.$('b', e))), st = { k: 'step', el: q, label: '', say: name, unit, btns: a.$$('[data-po-step]', e) };
       /* what was asked for, in the pack it was asked in */
-      return { k: 'card', el: e, label: name, hint: S[0] ? `${cap(S[0])}\u00a0${pack}` : pack === unit ? '' : cap(pack), list: p ? [{ ...st, span: 3 }, { ...a.field(p, p.parentElement), unit: 'MAD', span: 3 }] : [st] }; }]] });
+      const said = S[0] ? `${cap(S[0])}\u00a0${pack}` : pack === unit ? '' : cap(pack), until = a.$('[data-po-dlc]', e), L = p ? [{ ...st, span: 3 }, { ...a.field(p, p.parentElement), unit: 'MAD', span: 3 }] : [st];
+      /* what does not keep: its last day, on the same line as what was ordered, for whoever has one to write */
+      return until ? { k: 'card', cls: 'dt', el: e, label: name, list: [...L, { k: 'text', t: said, span: 3 }, { ...a.field(until, until.parentElement), label: a.tx(until.parentElement).replace(/\s*[(（].*$/, ''), span: 3 }] } : { k: 'card', el: e, label: name, hint: said, list: L }; }]] });
   /* what one day brings: who comes, at what time, for how much */
   F.add('.kiwi-modal-body > .st-md-list:has(> .st-md-list-row > .status-ok)', { w: 520, base: '.kiwi-modal-foot', on: [['.st-md-list', (e, a) => ({ k: 'rows', el: e, rows: a.$$('.st-md-list-row', e).map((r) => ({ t: a.tx(a.$('.n', r)), s: [a.tx(a.$('.d', r))].filter(Boolean), end: a.tx(a.$('.v', r)) })) })]] });
   /* a supplier, as the sales judge them */

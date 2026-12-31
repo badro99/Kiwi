@@ -5,9 +5,9 @@
   'use strict';
   const F = window.KiwiSkyForm, D = document, root = D.documentElement; if (!F) return; const esc = F.esc;
   const W = {
-    fr: { keys: 'Raccourcis clavier', find: 'Rechercher', ai: 'Demander à Kiwi', sale: 'Encaisser un montant', exp: 'Générer le rapport', out: 'Fermer', help: 'Revoir cette liste', go: 'Aller à une page', then: 'puis', type: 'Vous pouvez aussi le taper au clavier' },
-    en: { keys: 'Keyboard shortcuts', find: 'Search', ai: 'Ask Kiwi', sale: 'Take an amount', exp: 'Generate the report', out: 'Close', help: 'See this list again', go: 'Go to a page', then: 'then', type: 'You can type it on the keyboard too' },
-    ar: { keys: 'اختصارات لوحة المفاتيح', find: 'بحث', ai: 'اسأل Kiwi', sale: 'تحصيل مبلغ', exp: 'إنشاء التقرير', out: 'إغلاق', help: 'عرض هذه القائمة', go: 'الانتقال إلى صفحة', then: 'ثم', type: 'يمكنك أيضًا كتابته بلوحة المفاتيح' }
+    fr: { xml: 'Fichier XML', xmlS: 'Le format de la facture électronique', keys: 'Raccourcis clavier', find: 'Rechercher', ai: 'Demander à Kiwi', sale: 'Encaisser un montant', exp: 'Générer le rapport', out: 'Fermer', help: 'Revoir cette liste', go: 'Aller à une page', then: 'puis', type: 'Vous pouvez aussi le taper au clavier' },
+    en: { xml: 'XML file', xmlS: 'The format of electronic invoicing', keys: 'Keyboard shortcuts', find: 'Search', ai: 'Ask Kiwi', sale: 'Take an amount', exp: 'Generate the report', out: 'Close', help: 'See this list again', go: 'Go to a page', then: 'then', type: 'You can type it on the keyboard too' },
+    ar: { xml: 'ملف XML', xmlS: 'صيغة الفوترة الإلكترونية', keys: 'اختصارات لوحة المفاتيح', find: 'بحث', ai: 'اسأل Kiwi', sale: 'تحصيل مبلغ', exp: 'إنشاء التقرير', out: 'إغلاق', help: 'عرض هذه القائمة', go: 'الانتقال إلى صفحة', then: 'ثم', type: 'يمكنك أيضًا كتابته بلوحة المفاتيح' }
   }, w = (k) => (W[root.lang] || W.fr)[k];
 
   /* ── an amount, taken here ── */
@@ -60,9 +60,14 @@
     ['h3,h3+p', () => null], ['div:has(>[data-inv-cust-name])', (e, a) => ({ ...a.field(a.$('input', e)), wide: true })], ['[data-inv-ice-error]', (e, a) => ({ k: 'text', el: e, t: a.tx(e), err: true })]] });
 
   /* the invoice itself, when the browser would not open it beside: the same page, on the sheet */
-  F.add('.kiwi-invoice-preview', { w: 860, tag: false, sub: false, base: '.none', main: 'button', title: (d, a) => a.tx(a.$('strong', d)), on: [
-    ['iframe', (e) => ({ k: 'own', id: 'doc', el: e, cls: 'wide fm-doc', html: `<iframe title="${esc(e.title)}" sandbox="${esc(e.getAttribute('sandbox') || '')}" srcdoc="${esc(e.srcdoc)}"></iframe>` })],
-    ['.kiwi-invoice-preview>div', (e, a) => a.press(a.$('button', e))]] });
+  /* a legal paper: its words and its currency are its own, whatever the language around it. Its whole height, down to the total: the foot of the sheet follows the last line instead of covering it, and on a phone each amount stays on one line */
+  const PAPER = '<style>html{overflow:hidden}body{padding:0 0 12px!important}.footer{position:static!important;margin-top:26px}.footer-legal{max-width:none!important;white-space:normal!important}em,i{font-style:normal}td.r{white-space:nowrap}html.dk body{padding:24px 22px 20px!important}@media(max-width:560px){.brand-wrap{max-width:46%!important}.parties{gap:18px!important}th,td{padding-inline:4px!important}th{font-size:10px!important;letter-spacing:0!important}th:first-child,td:first-child{width:auto!important;padding-inline-start:0!important}th.r{width:1%!important}th:last-child,td:last-child{padding-inline-end:0!important}.totals-wrap{flex-direction:column-reverse;gap:16px}.totals{width:100%!important}.payment-info{max-width:none!important}}</style>';
+  const fit = (f) => { const d = f.contentDocument, r = d && d.documentElement; if (!r || !d.body) return; r.classList.toggle('dk', root.dataset.theme === 'dark'); f.style.height = `${Math.ceil(d.body.getBoundingClientRect().height)}px`; f.classList.add('up'); window.KiwiSkyPop.grow(); };
+  D.addEventListener('load', (e) => { if (e.target.matches && e.target.matches('.fm-doc iframe')) fit(e.target); }, true); addEventListener('resize', () => D.querySelectorAll('.fm-doc iframe').forEach(fit), { passive: true });
+  F.add('.kiwi-invoice-preview', { w: 860, tag: false, sub: false, base: '.none', main: 'button', title: (d, a) => a.tx(a.$('strong', d)), order: (L) => [...L.filter((x) => x.id === 'doc'), ...L.filter((x) => x.id !== 'doc')], on: [
+    ['iframe', (e) => ({ k: 'own', id: 'doc', el: e, cls: 'wide fm-doc', html: `<iframe title="${esc(e.title)}" sandbox="${esc(e.getAttribute('sandbox') || '')}" srcdoc="${window.KiwiSkyPop.esc(e.srcdoc.replace('</head>', PAPER + '</head>'))}"></iframe>` })],
+    /* the invoice of a sale, opened from « Facturation »: its electronic file is taken here, where one reads it */
+    ['.kiwi-invoice-preview>div', (e, a) => { const no = a.tx(a.$('strong', e)), x = [...document.querySelectorAll('.inv-overlay [data-inv-act="ubl-sale"]')].find((b) => b.dataset.id === no); return [x ? { k: 'go', id: 'xml', el: x, opts: [{ el: x, t: w('xml'), s: w('xmlS'), ic: F.mi('download'), now: true }] } : null, a.press(a.$('button', e))]; }]] });
 
   /* ── what the device says about itself ──
      Today's bars come one by one, each with its own colours, over whatever is there. They are gathered at the foot of the
