@@ -37,6 +37,12 @@ try {
       t.step('a page that is left takes its window with it'); await nav(page, 'clients-directory'); await nothing(page);
       t.step('the loyalty card fills with what is written'); await press(page, 'Fidélité'); await shown(page); await press(page, 'Un produit'); await write(page, 'Quantité', '6'); await page.waitForFunction(() => document.querySelectorAll('.pp.fm .fm-loy .dots>i').length === 6, { timeout: 4000 }); assert.ok(/^6 /.test(await page.evaluate(() => document.querySelector('.pp.fm .fm-loy b').textContent)));
     }),
+    h.S.run('the costs of every month: each line says what it is, its example text is fitted without laying the page out field by field', async (t) => {
+      const { ctx, page } = await start('cafe', { size: 'phone' }); t.defer(() => ctx.close()); t.watch(page); await nav(page, 'expenses'); await sleep(1500);
+      const laid = async () => (await page.metrics()).LayoutCount, before = await laid(); await page.evaluate(() => window.Kiwi.handlers['charges-open']()); await shown(page); await page.waitForFunction(() => [...document.querySelectorAll('.pp.fm input[placeholder]')].some((m) => m.__p)); await sleep(500);
+      const N = await page.evaluate(() => [...document.querySelectorAll('.pp.fm input')].filter((m) => m.__p).map((m) => (m.closest('label') || m).textContent.trim())), n = await laid() - before;
+      t.step(`${N.length} fields, ${n} layouts`); assert.ok(N.length > 8, 'the lines are there'); assert.ok(N.includes('Loyer') && !N.includes('Libellé'), N.join(', ')); assert.ok(n < 2.5 * N.length, `${n} layouts for ${N.length} fields`);
+    }),
     h.S.run('a week that is proposed, and one more shop', async (t) => {
       const { ctx, page } = await start('cafe'); t.defer(() => ctx.close()); t.watch(page); await nav(page, 'payroll');
       const shifts = () => page.evaluate(() => { const S = window.__kiwiTeamV2.shiftsByVenue.restaurant; return Object.values(S).reduce((n, d) => n + Object.keys(d).length, 0); }), main = () => page.evaluate(() => { const b = [...document.querySelectorAll('.pp.fm .fm-foot .k')].map((e) => (e.localName === 'button' ? e : e.querySelector('button'))).filter(Boolean).pop(); b.click(); return b.textContent.trim(); }), text = () => page.evaluate(() => document.querySelector('.pp.fm').innerText);
