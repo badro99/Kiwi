@@ -84,9 +84,9 @@ let chargesBound = false;
    Ce qui a été lu reste affiché pendant qu'on le relit à la visite suivante. */
 const read = new Map();
 let since = 0, reading = false;
-/* Une longue période (six mois) est lue mois par mois, une lecture par temps libre, puis recollée : les listes à la suite,
+/* Une longue période (six mois) est lue par tranches de huit jours (un mois d'un trait coûtait trois images à un téléphone lent), une par temps libre, puis recollée : les listes à la suite,
    les montants ajoutés. Chaque vente y retrouve ses lignes (l0). */
-const MONTH = 31 * 864e5;
+const SLICE = 8 * 864e5;
 function joined(a, b) {
   if (!a || !b) return a || b;
   const at = a.lines.length, out = { ...a, to: b.to };
@@ -107,7 +107,7 @@ function ledgers(K) {
     const L = [...want], idle = window.requestIdleCallback ? (f) => window.requestIdleCallback(f, { timeout: 1200 }) : (f) => setTimeout(f, 40);
     const step = () => {
       if (!onPage() || !L.length) { reading = false; if (onPage()) swap(K); return; }
-      const [k, [from, to], had] = L.shift(), end = Math.min(to, from + MONTH); let out = null;
+      const [k, [from, to], had] = L.shift(), end = Math.min(to, from + SLICE); let out = null;
       try { out = joined(had, K.ledger(from, end)); } catch (_) {}
       if (out && end < to) { L.unshift([k, [end, to], out]); idle(step); return; }
       read.set(k, { L: out, at: Date.now() });

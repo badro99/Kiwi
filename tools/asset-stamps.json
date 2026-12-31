@@ -944,8 +944,8 @@
     "sha": "5e164bf93013953b"
   },
   "assets/demoClock.js": {
-    "v": "20",
-    "sha": "478a5cd8aa5f7d49"
+    "v": "21",
+    "sha": "83183a236ec7a5af"
   },
   "assets/depenses.js": {
     "v": "13",
@@ -1068,8 +1068,8 @@
     "sha": "57f6aaa58f5a5d7c"
   },
   "assets/expenses/index.js": {
-    "v": "64",
-    "sha": "030bc9d1ea296514"
+    "v": "65",
+    "sha": "b5aaf530775b4263"
   },
   "assets/expenses/sheet.js": {
     "v": "38",
@@ -2320,8 +2320,8 @@
     "sha": "05ea086287b95af9"
   },
   "assets/pages/dashboard-loader.js": {
-    "v": "323",
-    "sha": "7286460a69d5b041"
+    "v": "324",
+    "sha": "c8993a71662a1122"
   },
   "assets/pages/dashboard-startup.js": {
     "v": "1000",
@@ -3616,8 +3616,8 @@
     "sha": "fda63d085296ce68"
   },
   "assets/sky/form.js": {
-    "v": "27",
-    "sha": "3eeb2c9d07169a40"
+    "v": "28",
+    "sha": "01e2d9a0d1531567"
   },
   "assets/sky/forms-all.js": {
     "v": "5",

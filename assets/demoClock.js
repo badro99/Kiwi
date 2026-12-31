@@ -289,7 +289,11 @@
     requestAnimationFrame(() => {
       lastFraction = getRealFraction();
       tick();
-      setInterval(tick, TICK_MS);
+      /* Someone has just pressed something and it is moving: the sample waits for the next beat
+       * (on a phone this one costs four frames, in the middle of the bars or of a window opening). */
+      let pressed = -1e4;
+      ['pointerdown', 'click', 'keydown'].forEach((t) => window.addEventListener(t, () => { pressed = performance.now(); }, { capture: true, passive: true }));
+      setInterval(() => { if (performance.now() - pressed > 1500) tick(); }, TICK_MS);
     });
   }
 
