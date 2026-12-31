@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   const root = document.documentElement; if (!root.hasAttribute('data-sky')) return;
-  const OWNER = ['marge', 'finance', 'expenses', 'depenses', 'promos'], NO = { manager: OWNER, staff: [...OWNER, 'cheques', 'reports', 'rapport', 'payroll', 'equipe', 'conformite'] };
+  const OWNER = ['marge', 'finance', 'expenses', 'depenses', 'promos', 'invoicing'], NO = { manager: OWNER, staff: [...OWNER, 'cheques', 'reports', 'rapport', 'payroll', 'equipe', 'conformite'] };
   const W = {
     fr: { no: 'Cette page est réservée au propriétaire', manager: 'Gérance', staff: 'Équipe' },
     en: { no: 'This page is for the owner only', manager: 'Manager', staff: 'Team' },

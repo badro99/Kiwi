@@ -20,7 +20,7 @@
   L.kind('.cq-legend', () => null);
 
   /* ── a fall from sales to what is left: each cost starts where the last one stopped ── */
-  const num = (t) => { const s = t.replace(/[^\d,.-]/g, ''), m = /[.,](\d{1,2})$/.exec(s); return parseFloat(s.slice(0, m ? m.index : s.length).replace(/[.,]/g, '') + (m ? '.' + m[1] : '')) || 0; };
+  const num = (t) => window.KiwiSkyDrawing.count(t);
   L.kind('.mr-wf', (e) => ({ k: 'fall', L: $$('.mr-row', e).map((r) => { const W = r.nextElementSibling, s = $('.l small', r); return { l: T($('.l', r)).replace(T(s), '').trim(), s: T(s), v: one('.v', r), c: one('.p', r), p: pct($('.st-bar i', r)) || 0, sum: r.matches('.is-start,.is-total,.is-end,.is-sub'), i: at(r), open: r.getAttribute('aria-expanded') === 'true', why: W && W.matches('.mr-why') && !W.hidden ? $$('p', W).map(T) : null, acts: W && W.matches('.mr-why') && !W.hidden ? $$('button', W).map(L.api.act) : [] }; }) }), { fall });
   L.kind('.fin-lines', (e) => { const R = $$('tr', e).map((r) => { const c = [...r.children].map(T), v = $('td.k', r); const q = r.children[0], z = $('small', q); return { l: c[0], of: !!z && T(z) === c[0], c: c[1], s: one('.kpg-badge', r), v: v ? T(v) : c[c.length - 1], cls: r.className }; }), top = num(R[0].v) || 1; return { k: 'fall', L: R.map((r) => { const of = r.of; /* a part of the line above, already counted in it */ return { l: of ? D2(r.l.replace(/^·\s*/, '')) : r.l, of, s: r.s, v: r.v, c: r.c, p: Math.min(1, Math.abs(num(r.v)) / top), sum: !of && !/^[−-]/.test(r.l), acts: [] }; }) }; });
   const D2 = (t) => ({ en: 'of which ', ar: 'منها ' }[document.documentElement.lang] || 'dont ') + t;

@@ -8,7 +8,7 @@
     en: { size: 'The more a customer has spent, the bigger the circle', on: 'On shift now', add: 'Add a shift', off: 'Day off', day: 'Today, hour by hour', p: '{n} people', done: 'Schedule published', fest: '{n} people work on {d}, {h}. Check their compensation.' },
     ar: { size: 'كلما أنفق الزبون أكثر كبرت دائرته', on: 'في الخدمة الآن', add: 'إضافة دوام', off: 'راحة', day: 'اليوم ساعة بساعة', p: '{n} أشخاص', done: 'تم نشر الجدول', fest: '{n} أشخاص يعملون يوم {d}، {h}. راجع التعويض.' }
   }, w = (k, n) => (W[root.lang] || W.fr)[k].replace('{n}', n);
-  const num = (t) => parseFloat(String(t).replace(/[^\d,.-]/g, '').replace(',', '.')) || 0, D = () => window.KiwiSkyDrawing.D, first = (n) => n.split(' ')[0], tip = (...a) => ` data-tip="${esc(a.filter(Boolean).join(', '))}"`, rowsOf = (M, k) => M.L.flatMap((b) => (b.k === 'card' ? b.L : [b])).find((b) => b.k === k);
+  const num = (t) => window.KiwiSkyDrawing.count(t), D = () => window.KiwiSkyDrawing.D, first = (n) => n.split(' ')[0], tip = (...a) => ` data-tip="${esc(a.filter(Boolean).join(', '))}"`, rowsOf = (M, k) => M.L.flatMap((b) => (b.k === 'card' ? b.L : [b])).find((b) => b.k === k);
   /* a drawing of everybody, taken from a list one can search: it stays the drawing of everybody while a name is looked for */
   const all = new Map(), looked = (M, chips) => { const go = (L0) => (L0 || []).some((b) => b && typeof b === 'object' && (b.k === 'find' ? !!b.v : b.k === 'track' && !b.tabs ? chips && b.L.findIndex((x) => x.on) > 0 : go(b.L) || go(b.tools))); return go(M.bar) || go(M.L); };
   function everybody(key, some, narrowed) {

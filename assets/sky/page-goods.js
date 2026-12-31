@@ -9,7 +9,7 @@
   /* ── the menu: its sections above, a card for each dish ── */
   /* a dish that says nothing about itself says what it leaves, when its cost is known */
   const LEFT = { fr: '{p} % de marge', en: '{p}% margin', ar: 'هامش {p}٪' };
-  function margin(r) { try { const C = window.KiwiCost, c = C && C.of({ id: r.dataset.rmwRow }), v = parseFloat(one('.rmw-row-price', r).replace(/[^\d,.]/g, '').replace(',', '.')), g = c && c.mad > 0 ? C.marginOf(v, c.mad) : null; return g ? (LEFT[document.documentElement.lang] || LEFT.fr).replace('{p}', Math.round(g.pct)) : ''; } catch (_) { return ''; } }
+  function margin(r) { try { const C = window.KiwiCost, c = C && C.of({ id: r.dataset.rmwRow }), v = window.KiwiSkyDrawing.count(one('.rmw-row-price', r)), g = c && c.mad > 0 ? C.marginOf(v, c.mad) : null; return g ? (LEFT[document.documentElement.lang] || LEFT.fr).replace('{p}', Math.round(g.pct)) : ''; } catch (_) { return ''; } }
   L.kind('.rmw-rail', (e, a) => { const o = [{ k: 'track', L: $$('.rmw-cats button', e).map((b) => ({ t: one('.rmw-cat-name', b) || T(b), n: one('small', b), on: b.classList.contains('on'), i: at(b) })) }], x = $$('.rmw-rail-add,.rmw-rail-head button', e).filter(a.shown).map(act); return x.length ? [...o, { k: 'acts', L: x }] : o; });
   L.kind('.rmw-list-head', () => null);
   function dish(r) {

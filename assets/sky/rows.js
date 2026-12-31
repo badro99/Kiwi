@@ -34,7 +34,7 @@ window.KiwiSkyRows = (function () {
   }
   /* the title and the buttons share a line; when they would touch, the buttons take the next one */
   function head(pg) {
-    const t = pg.querySelector('.op-top'), h = pg.closest('.sk-in') && pg.closest('.sk-in').querySelector('h1'); if (!t || !h || !t.childElementCount) return; const sig = innerWidth + h.textContent + t.textContent + t.childElementCount; if (said.get(t) === sig || !t.offsetWidth) return; said.set(t, sig);
+    const t = pg.querySelector('.op-top'), h = pg.closest('.sk-in') && pg.closest('.sk-in').querySelector('h1'); if (!t || !h || !t.childElementCount) return; const sig = innerWidth + h.textContent + t.textContent + [...t.children].filter((c) => !c.hidden).length; if (said.get(t) === sig || !t.offsetWidth) return; said.set(t, sig);
     t.removeAttribute('data-kw-low'); if (getComputedStyle(t).position !== 'absolute') return; const a = h.getBoundingClientRect(), b = t.getBoundingClientRect(); if (a.left < b.left ? a.right + 26 > b.left : a.left - 26 < b.right) t.setAttribute('data-kw-low', '');
   }
   /* a table keeps all its columns in the page: they stand closer when the page is narrow */

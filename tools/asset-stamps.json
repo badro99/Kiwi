@@ -3596,8 +3596,8 @@
     "sha": "5db2c338471b24c5"
   },
   "assets/sky/find.js": {
-    "v": "13",
-    "sha": "1d4ecd28fb643009"
+    "v": "14",
+    "sha": "ab81ae4558714fcf"
   },
   "assets/sky/first.js": {
     "v": "9",
@@ -3612,12 +3612,12 @@
     "sha": "63b6163dd82d7e88"
   },
   "assets/sky/form.css": {
-    "v": "31",
-    "sha": "ab9dc898e695c983"
+    "v": "32",
+    "sha": "ca2df4c1985736a9"
   },
   "assets/sky/form.js": {
-    "v": "30",
-    "sha": "7be8aa4044dad58f"
+    "v": "31",
+    "sha": "d8d7f7cba4809355"
   },
   "assets/sky/forms-all.js": {
     "v": "5",
@@ -3626,6 +3626,10 @@
   "assets/sky/forms-hotel.js": {
     "v": "6",
     "sha": "662affb91cc00fde"
+  },
+  "assets/sky/forms-invoice.js": {
+    "v": "2",
+    "sha": "e388ae508cb7af06"
   },
   "assets/sky/forms-link.js": {
     "v": "6",
@@ -3707,13 +3711,17 @@
     "v": "26",
     "sha": "8d35d12a1a1886fa"
   },
+  "assets/sky/invoices.css": {
+    "v": "2",
+    "sha": "2219e7bce4d8c8a9"
+  },
   "assets/sky/kitchen.js": {
     "v": "4",
     "sha": "4de73ea559bf5538"
   },
   "assets/sky/live-draw.js": {
-    "v": "50",
-    "sha": "dd4622f8178a6293"
+    "v": "51",
+    "sha": "79bf52f3073b8301"
   },
   "assets/sky/live.css": {
     "v": "26",
@@ -3748,8 +3756,8 @@
     "sha": "683c8b4ca1efb1b2"
   },
   "assets/sky/orders.css": {
-    "v": "13",
-    "sha": "ace620f78c385b5b"
+    "v": "14",
+    "sha": "9b53528bb748e469"
   },
   "assets/sky/orders.js": {
     "v": "18",
@@ -3764,8 +3772,8 @@
     "sha": "60344b43d6ab0602"
   },
   "assets/sky/page-goods.js": {
-    "v": "17",
-    "sha": "26c9c73a12a4d176"
+    "v": "18",
+    "sha": "06cb7090e668a9b0"
   },
   "assets/sky/page-grid.js": {
     "v": "4",
@@ -3778,6 +3786,10 @@
   "assets/sky/page-hotel.js": {
     "v": "5",
     "sha": "0545b2e91f55689b"
+  },
+  "assets/sky/page-invoices.js": {
+    "v": "2",
+    "sha": "b36b6a5447ceaa00"
   },
   "assets/sky/page-margin.js": {
     "v": "6",
@@ -3792,12 +3804,12 @@
     "sha": "3428970a2aad5899"
   },
   "assets/sky/page-money.js": {
-    "v": "16",
-    "sha": "293e644dd5f4c0b2"
+    "v": "17",
+    "sha": "b355c25433f7bf38"
   },
   "assets/sky/page-people.js": {
-    "v": "16",
-    "sha": "81fcdd7c481743d9"
+    "v": "17",
+    "sha": "d5edea4675be74a5"
   },
   "assets/sky/page-riad.js": {
     "v": "6",
@@ -3836,8 +3848,8 @@
     "sha": "fadb5d3acc298738"
   },
   "assets/sky/pop.js": {
-    "v": "21",
-    "sha": "f0c9edb0744dd3af"
+    "v": "22",
+    "sha": "502addf8c9254d69"
   },
   "assets/sky/products.css": {
     "v": "5",
@@ -3876,8 +3888,8 @@
     "sha": "3b421e2b6b42faa3"
   },
   "assets/sky/role.js": {
-    "v": "2",
-    "sha": "c4ee214a13cf77ad"
+    "v": "3",
+    "sha": "70f79603c62aa803"
   },
   "assets/sky/room-draw.js": {
     "v": "4",
@@ -3896,8 +3908,8 @@
     "sha": "8ce3a95d869288a3"
   },
   "assets/sky/rows.js": {
-    "v": "6",
-    "sha": "3b4316149a465dba"
+    "v": "7",
+    "sha": "ab39ba77e77c813e"
   },
   "assets/sky/sample-recipes.js": {
     "v": "3",
@@ -3920,8 +3932,8 @@
     "sha": "140ebba84229dfa0"
   },
   "assets/sky/sheet.js": {
-    "v": "33",
-    "sha": "46423896a0a51911"
+    "v": "34",
+    "sha": "6ca2a8ae119375e9"
   },
   "assets/sky/shops.js": {
     "v": "2",
@@ -3940,8 +3952,8 @@
     "sha": "74cd11ef8b91569d"
   },
   "assets/sky/trip.js": {
-    "v": "46",
-    "sha": "7bde779133286803"
+    "v": "47",
+    "sha": "cebea7b487b77246"
   },
   "assets/sky/unsold.css": {
     "v": "3",
