@@ -25,7 +25,7 @@ try {
         const r = await page.evaluate(async () => {
           const L = window.KiwiSkyLive, sel = '.sk-own.is[data-own] button[data-i]', words = (e) => e.textContent.replace(/\s+/g, ' ').trim(), total = document.querySelectorAll(sel).length, lost = []; let n = 0;
           for (let k = 0; k < Math.min(total, 40); k++) {
-            const b = document.querySelectorAll(sel)[k], o = b && L.orig(b.dataset.i); if (!o || !o.isConnected) continue;
+            let b, o; /* the page may be drawing itself again after the press before: it is waited for, never skipped */ for (let w = 0; w < 40; w++) { b = document.querySelectorAll(sel)[k]; o = b && L.orig(b.dataset.i); if (o && o.isConnected) break; await new Promise((q) => setTimeout(q, 25)); } if (!o || !o.isConnected) continue;
             const root = [...document.querySelectorAll('#kw-main > .container > *')].find((x) => x.contains(o)); if (!root || root.matches('.sk-own')) continue; n++;
             const place = [...root.querySelectorAll('*')].indexOf(o), put = root.innerHTML, before = document.createDocumentFragment(); before.append(...root.childNodes); root.innerHTML = put; const want = [...root.querySelectorAll('*')][place];
             const got = window.__reach(() => L.press(b.dataset.i, b)); if (got !== want) lost.push([words(o).slice(0, 40), o.dataset.action || '', got ? 'reached ' + words(got).slice(0, 40) : 'nothing']);
