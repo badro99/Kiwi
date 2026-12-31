@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+/* « Kiwi publie le calendrier de l'établissement en iCal. »
+ *
+ *   node tools/hotel-calendar-link-browser-test.mjs
+ *
+ * Avant le 31 décembre 2026, le lien à donner à Booking ou Airbnb n'existait qu'après avoir connecté leur calendrier :
+ * un hôtel sans calendrier entrant n'en trouvait aucun. Joué ici : un hôtel neuf, le lien d'une chambre copié depuis
+ * le tableau de bord, puis lu comme Booking le lirait, sans être connecté. */
+import assert from 'node:assert/strict';
+import { openShop, sleep } from './shop-world.mjs';
+
+const DAY = 864e5, day = (n) => new Date(Date.now() - 5 * 3600e3 + n * DAY).toISOString().slice(0, 10), PIC = process.env.PICS;
+const shop = await openShop({ type: 'hotel', name: 'lien-calendrier' });
+const book = (id, n, channel, feedId, from, to) => {
+  const now = Date.now(), b = { id, code: 'H-' + id, customer: { name: 'Client ' + id, phone: '', email: '' }, serviceId: 'rt_double', resourceId: 'room:t:' + n, startAt: Date.parse(day(from) + 'T15:00Z'), endAt: Date.parse(day(to) + 'T11:00Z'), partySize: 2, status: 'confirmed', source: 'staff', note: '', createdAt: now, updatedAt: now,
+    hotel: { roomTypeName: 'Double', checkIn: day(from), checkOut: day(to), nights: to - from, rate: 600, total: 600 * (to - from), channel, feedId, dossierId: '', groupName: '' } };
+  shop.db.prepare(`INSERT OR REPLACE INTO hotel_reservations (merchant,id,code,room_id,room_type_id,start_at,end_at,check_in,check_out,status,channel,external_ref,customer_name,customer_phone,customer_email,party_size,rate,total,raw_json,created_ts,updated_ts)
+    VALUES (?,?,?,?,'rt_double',?,?,?,?,'confirmed',?,'',?,'','',2,600,?,?,?,?)`).run(shop.merchant, id, b.code, b.resourceId, b.startAt, b.endAt, b.hotel.checkIn, b.hotel.checkOut, channel, b.customer.name, b.hotel.total, JSON.stringify(b), now, now);
+  return b;
+};
+shop.doc('rooms', { v: 4, baseRate: 600, roomTypes: [{ id: 'rt_double', name: 'Double', rate: 600, maxGuests: 2, updatedAt: 1 }], floors: [{ id: 'fl_1', name: '1er étage', updatedAt: 1 }],
+  rooms: [102, 101].map((n) => ({ id: 'room:t:' + n, n, typeId: 'rt_double', typeName: 'Double', floorId: 'fl_1', floor: '1er étage', rate: null, status: 'libre', hk: 'clean', updatedAt: 1 })), folios: [] });
+shop.doc('reservations', { v: 1, settings: {}, services: [], resources: [], blocked: [], bookings: [book('direct', 101, 'direct', '', 3, 5), book('imported', 101, 'booking', 'chl-old', 8, 9), book('next-door', 102, 'direct', '', 3, 4)] });
+
+try {
+  await shop.S.run('un hôtel sans calendrier connecté donne le sien à Booking', async (t) => {
+    for (const size of ['desktop', 'phone']) {
+      const d = await shop.dashboard(t, size, { nav: 'canaux' });
+      assert.ok(await d.until(() => !!document.querySelector('[data-hx-kiwi-links=booking]'), null, 20000), 'le bouton est là sans rien connecter'); await sleep(900);
+      if (PIC) await d.page.screenshot({ path: `${PIC}/cal-${size}.png`, fullPage: false });
+      await d.tap('[data-hx-kiwi-links=booking]'); assert.ok(await d.until(() => document.querySelectorAll('.hx-hotel-modal [data-hx-channel-copy]').length === 2, null, 12000), 'un lien par chambre'); await sleep(500);
+      const seen = await d.page.evaluate(() => { const m = document.querySelector('.hx-hotel-modal'); return { rooms: [...m.querySelectorAll('[data-hx-link-room]')].map((e) => e.textContent.trim()), links: [...m.querySelectorAll('input')].map((e) => e.value), wide: m.scrollWidth > m.clientWidth + 1, title: m.innerText.split('\n').slice(0, 3).join(' | ') }; });
+      if (PIC) await d.page.screenshot({ path: `${PIC}/cal-open-${size}.png` });
+      assert.deepEqual(seen.rooms, ['Chambre 101', 'Chambre 102']); assert.match(seen.title, /Booking\.com/); assert.equal(seen.wide, false, 'rien ne dépasse');
+      const url = new URL(seen.links[0]), res = await fetch(url), ics = await res.text();
+      assert.equal(res.status, 200); assert.match(res.headers.get('content-type'), /text\/calendar/);
+      assert.deepEqual([...ics.matchAll(/DTSTART;VALUE=DATE:(\d+)/g)].map((m) => m[1]), [day(3).replace(/-/g, '')], 'la réservation directe ferme la chambre ; celle venue de Booking ne lui revient pas');
+      assert.doesNotMatch(ics, /Client/, 'aucun nom de client');
+      assert.equal((await fetch(url.href.slice(0, -2) + 'xx')).status, 404, 'un lien modifié ne lit rien');
+      await d.page.evaluate(() => { navigator.clipboard.writeText = async (x) => { window.__copied = x; }; }); await d.tap('.hx-hotel-modal [data-hx-channel-copy]'); await sleep(200);
+      assert.equal(await d.page.evaluate(() => window.__copied), seen.links[0]);
+      assert.deepEqual(d.errors.filter((e) => !/WebSocket/.test(e)), []);
+    }
+  });
+} finally { process.exit(await shop.S.finish({ exit: false })); }

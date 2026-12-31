@@ -23,7 +23,7 @@
       'assets/hotel/rate-actions.js?v=6',
       'assets/hotel-rates.js?v=2',
       'assets/hotel-folio.js?v=15',
-      'assets/hotel-channels.js?v=11',
+      'assets/hotel-channels.js?v=15',
       'assets/hotel/views.js?v=19',
       'assets/hotel/forecast.js?v=2',
       'assets/hotel/rack-toolbar.js?v=1',

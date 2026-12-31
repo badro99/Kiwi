@@ -19,6 +19,14 @@ export async function verifyExportToken(secret, token, merchant) {
     return { merchant:value[0], roomId:value[1], feedId:value[2] };
   } catch (_) { return null; }
 }
+/* Un lien donné à une plateforme sans calendrier entrant : « for:booking » à la place d'un numéro de connexion. */
+export const PLATFORMS = ['booking', 'airbnb', 'expedia', 'agoda'];
+export const platformOf = (feedId) => { const p = /^for:([a-z]+)$/.exec(feedId || ''); return p && PLATFORMS.includes(p[1]) ? p[1] : ''; };
+export async function liveRooms(env, merchant) {
+  const row = await env.DB.prepare("SELECT data FROM store_docs WHERE merchant=? AND feature='rooms'").bind(merchant).first();
+  let doc; try { doc = JSON.parse(row?.data || '{}'); } catch (_) { doc = {}; }
+  return (Array.isArray(doc.rooms) ? doc.rooms : []).filter((x) => x && !x.deletedAt && x.id).map((x) => String(x.id));
+}
 export function foldLine(line) {
   const lines = []; let part = '', size = 0;
   for (const char of line) {
@@ -32,8 +40,10 @@ const escapeText = (s) => String(s).replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g
 const date = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s.replace(/-/g, '') : '';
 export function buildCalendar(stays, roomId, feedId, from, until) {
   const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Kiwi//Hotel calendar//FR','CALSCALE:GREGORIAN'];
+  const platform = platformOf(feedId);
   for (const stay of stays) {
     if (!['requested','confirmed','checked_in'].includes(stay.status) || stay.hotel?.feedId === feedId) continue;
+    if (platform && stay.hotel?.feedId && stay.hotel.channel === platform) continue;   // ses propres séjours ne lui reviennent pas
     const segments = Array.isArray(stay.hotel?.roomSegments) && stay.hotel.roomSegments.length ? stay.hotel.roomSegments : [{roomId:stay.resourceId, fromDate:stay.hotel?.checkIn, toDate:stay.hotel?.checkOut}];
     for (const [index, segment] of segments.entries()) {
       const start = segment.fromDate, end = segment.toDate;

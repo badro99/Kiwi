@@ -11,7 +11,8 @@ import { businessBoundary, addBusinessDays, businessDate, merchantZone } from '.
  *   GET /api/invoices?merchant=…&format=ubl&sale=…         → la facture faite depuis cette vente
  *   GET /api/invoices?merchant=…&format=ubl&from=…&to=…    → un .zip de la période
  * Les montants, le numéro et l'identité du vendeur viennent de la ligne D1 figée
- * à l'émission : le navigateur n'envoie rien qui entre dans le XML. */
+ * à l'émission. Pour une facture de vente, le serveur y a recalculé les montants et
+ * posé l'identité légale de la fiche (functions/api/invoice.js) avant de la figer. */
 
 const MAX_PERIOD_DOCS = 2000;
 const MAX_PERIOD_DAYS = 400;

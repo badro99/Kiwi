@@ -195,6 +195,10 @@
         {
           "file": "tools/hotel-ical-export-test.mjs",
           "assertion": "assert.ok(calendar.startsWith('BEGIN:VCALENDAR"
+        },
+        {
+          "file": "tools/hotel-calendar-link-browser-test.mjs",
+          "assertion": "le bouton est là sans rien connecter"
         }
       ]
     },

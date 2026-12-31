@@ -2,20 +2,16 @@
 import { json, readSession, readCookie, SESS_COOKIE } from '../../auth/_lib.js';
 import { tenantFor } from '../_private.js';
 import { encryptFeed, normalizeFeedUrl, syncHotelChannels } from './_channels.js';
-import { exportToken } from './_ical-export.js';
+import { exportToken, liveRooms, PLATFORMS } from './_ical-export.js';
 
-const PROVIDERS = new Set(['booking', 'airbnb', 'expedia', 'agoda']);
+const PROVIDERS = new Set(PLATFORMS);
 const str = (v, n=200) => String(v == null ? '' : v).trim().slice(0,n);
 async function merchantFor(request, env, asked) {
   const session = await readSession(readCookie(request, SESS_COOKIE), env.AUTH_SECRET).catch(() => null);
   if (!session?.aid) return '';
   return tenantFor(request, env, asked, { strict:true });
 }
-async function roomExists(env, merchant, roomId) {
-  const row = await env.DB.prepare("SELECT data FROM store_docs WHERE merchant=? AND feature='rooms'").bind(merchant).first();
-  let doc; try { doc = JSON.parse(row?.data || '{}'); } catch (_) { doc = {}; }
-  return (Array.isArray(doc.rooms) ? doc.rooms : []).some((x) => x && !x.deletedAt && String(x.id) === roomId);
-}
+const roomExists = async (env, merchant, roomId) => (await liveRooms(env, merchant)).includes(roomId);
 async function rows(env, merchant, origin) {
   const result = await env.DB.prepare("SELECT id,channel,label,status,config,created_ts,last_ts,last_err FROM channel_links WHERE merchant=? AND channel IN ('booking','airbnb','expedia','agoda') ORDER BY created_ts DESC").bind(merchant).all();
   return Promise.all((result.results || []).map(async (x) => {
@@ -50,6 +46,12 @@ export async function onRequestPost({ request, env }) {
     const id=str(body?.id,64), status=body?.status==='paused'?'paused':'active';
     await env.DB.prepare("UPDATE channel_links SET status=? WHERE id=? AND merchant=? AND channel IN ('booking','airbnb','expedia','agoda')").bind(status,id,merchant).run();
     return json({ok:true,channels:await rows(env,merchant,new URL(request.url).origin)});
+  }
+  if (action === 'links') {
+    const platform = str(body?.channel, 20); if (!PROVIDERS.has(platform)) return json({ error:'invalid' }, 400);
+    const base = new URL(request.url).origin + '/api/hotel/ical?token=';
+    const links = await Promise.all((await liveRooms(env, merchant)).slice(0, 600).map(async (roomId) => ({ roomId, url: base + await exportToken(env.AUTH_SECRET, merchant, roomId, 'for:' + platform) })));
+    return json({ ok:true, channel:platform, links }, 200, { 'Cache-Control':'no-store' });
   }
   if(action!=='save')return json({error:'bad-action'},400);
   const channel=str(body?.channel,20), roomId=str(body?.roomId,64), label=str(body?.label,80);
