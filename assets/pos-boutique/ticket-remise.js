@@ -5,7 +5,7 @@
 import { spreadTicket, maxPct, floorUnit } from './bargain.js?v=3';
 import { mountBargain } from './bargain-ui.js?v=4';
 
-import { walkIn } from './market.js?v=48';
+import { walkIn } from './market.js?v=54';
 export function ticketRemise(d) {
   const { state, root, $, $$, tr, icons, toast, clById, firstName, ticketOwner,
     renderTicket, renderGrid, renderBadges, openVeil, closeVeil, openApprove } = d;

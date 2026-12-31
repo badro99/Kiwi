@@ -133,10 +133,11 @@ function subOptions(cat, aisle, sel, lang) {
    keep : plusieurs articles à la fois, « Ne pas changer » d'abord. */
 /* L'icône d'un article emballé, par son code-barres (market-icons.js), ou ''.
    La liste se charge une fois, au premier article sans photo ; onReady redessine. */
-let icons = null, iconsAsked = false;
+let icons = null, iconsAsked = false, onIcons = null;
 export function ourIcon(p, onReady) {
   if (icons) return icons.iconOf(p);
-  if (!iconsAsked) { iconsAsked = true; import('./market-icons.js?v=2').then((m) => { icons = m; if (onReady) onReady(); }, () => { iconsAsked = false; }); }
+  if (onReady && !onIcons) onIcons = onReady;   // la caisse demande la liste d'avance : l'écran qui l'attend se redessine, une fois
+  if (!iconsAsked) { iconsAsked = true; import('./market-icons.js?v=5').then((m) => { icons = m; if (onIcons) onIcons(); }, () => { iconsAsked = false; }); }
   return '';
 }
 
