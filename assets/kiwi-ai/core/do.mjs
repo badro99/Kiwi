@@ -150,7 +150,7 @@ export async function message(shop, a = {}, lang = 'fr') {
     const D = await shop.debtors(); if (!D.length) throw new Ask('nobody-owes'); const n = a.to ? oneOf(a.to, D.map((x) => x.name), 'to', () => new Ask('client-unknown', { asked: String(a.to).slice(0, 60), who_owes: D.slice(0, 8).map((x) => x.name) })) : null;
     /* Le numéro vient de la fiche de cette dette. À défaut, d'un client du même nom, s'il est seul à le porter, et la fiche demande de vérifier. */
     const phoneOf = (x) => { if (x.phone) return { phone: x.phone }; const own_ = x.source === 'client' && all.find((y) => y.id === x.key); if (own_) return { phone: own_.phone || '' }; const same = fold(x.name) ? all.filter((y) => fold(y.name) === fold(x.name)) : []; return same.length === 1 && same[0].phone ? { phone: same[0].phone, check: true } : { phone: '' }; };
-    const list = D.filter((x) => !n || x.name === n).slice(0, 12).map((x) => ({ name: x.name, owes: mad(x.owedCents), ...phoneOf(x), text: own && n ? own : TXT.debt[L](shop.name, first(x.name), String(mad(x.owedCents))) }));
+    const list = D.filter((x) => !n || x.name === n).slice(0, 12).map((x) => ({ name: x.name, owes: mad(x.owedCents), ...phoneOf(x), text: own && n ? own : TXT.debt[L](shop.name, /* une facture va souvent à une société : son nom entier, pas « Atelier » */ x.source === 'invoice' ? x.name : first(x.name), String(mad(x.owedCents))) }));
     return { facts: { to: list.map((x) => ({ name: x.name, owes: x.owes, phone_known: !!x.phone })), message: list[0].text, status: 'ready on the card; the owner taps to open WhatsApp and sends it' }, card: { type: 'message', kind: 'debt', list } };
   }
   if (a.kind === 'win_back' || a.kind === 'client') {

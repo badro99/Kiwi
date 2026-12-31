@@ -266,7 +266,8 @@ export async function openShop(env, merchant, /** @type {any} */ { now = Date.no
     clients: () => once('cl', () => rows('SELECT id, name, phone, visits, COALESCE(spend_cents, spend * 100) AS cents, first_seen AS first, last_seen AS last, consent, points FROM clients WHERE merchant = ? AND COALESCE(deleted, 0) = 0 LIMIT 20000', merchant)),
     carnets: () => [once('debt1', () => carnetDebtors(env, merchant, shop.businessDay)), once('debt2', () => clientDebtors(env, merchant, shop.businessDay)), once('debt3', () => invoiceDebtors(env, merchant))],
     /* Leurs noms, pour les cacher au modèle : ici un carnet qui ne se lit pas est une erreur, jamais une liste vide. */
-    debtorNames: async () => (await Promise.all(shop.carnets())).flat().map((d) => str(d && d.name)).filter(Boolean),
+    /* Pour les cacher au modèle : le nom entier, si long soit-il, sinon sa fin partirait. */
+    debtorNames: async () => (await Promise.all(shop.carnets())).flat().map((d) => String((d && d.name) || '').trim()).filter(Boolean),
     debtors: () => once('debt', async () => owing((await Promise.all(shop.carnets().map((p) => p.catch(() => [])))).flat())),
     /* Le registre des factures est au patron seul : un gérant n'a que les carnets de crédit. */
     creditors: () => once('debtc', async () => owing((await Promise.all(shop.carnets().slice(0, 2).map((p) => p.catch(() => [])))).flat())),
