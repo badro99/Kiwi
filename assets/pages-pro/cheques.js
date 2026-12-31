@@ -464,7 +464,7 @@
   function dueHint(c) {
     if (!['received', 'issued'].includes(c.status)) return c.status === 'deposited' && c.depositDate ? `<small>${esc(L('remis le', 'deposited', 'تدفع'))} ${esc(shortDate(c.depositDate))}</small>` : '';
     const due = c.dueDate || c.receptionDate, d = dayDiff(due, todayYmd());
-    if (d < 0) return `<small class="late">${esc(L('en retard de', 'late by', 'متأخر ب'))} ${esc(daysTxt(-d))}</small>`;
+    if (d < 0) return `<small class="late">${esc(L('en retard de ', 'late by ', d > -3 ? 'متأخر ب' : 'متأخر بـ ') + daysTxt(-d))}</small>`;
     if (d === 0) return `<small class="soon">${esc(L("aujourd'hui", 'today', 'اليوم'))}</small>`;
     return `<small class="${d <= 6 ? 'soon' : ''}">${esc(L('dans', 'in', 'بعد'))} ${esc(daysTxt(d))}</small>`;
   }

@@ -715,7 +715,7 @@
     suppliers: () => getSup(),
     categories: () => allCategories(),
     overviewAlerts: (items) => overviewAlertRows(items), hushed: (it) => isAlertIgnored(it.name),
-    pass: inPass, rises: () => stockParts.purchasing?.priceTrend30d().articles || [], lastDelivery: actualLastDelivery, buy: (it) => stockParts.orders?.article(it), order: (name, date, picks) => stockParts.orders?.make(name, date, picks),
+    pass: inPass, rises: () => stockParts.purchasing?.priceTrend30d().articles || [], lastDelivery: actualLastDelivery, buy: (it) => stockParts.orders?.article(it), order: (name, date, picks) => stockParts.orders?.make(name, date, picks), plans: () => stockParts.forecast?.plans() || [],
   };
   const variance = (it) => {
     const theoretical = theoreticalUsageFor(it);
@@ -1470,8 +1470,8 @@
       return `<div data-zone="content">${kit().empty('auto_awesome', t('lockedT'), t('lockedB'), `<button class="kb atlas st-locked-cta" type="button" data-action="stock-upgrade-ultra">${esc(t('lockedCta'))}</button>`)}</div>`;
     }
 
-    // Unlocked and real: the forecast computed from the store's own journal.
-    if (stShowReal()) {
+    // Unlocked and real: the forecast computed from the store's own journal. The sample under the living sky counts too, from its recipes.
+    if (stShowReal() || (document.documentElement?.dataset || {}).sky) {
       if (stockParts.forecast) return stockParts.forecast.renderReal();
       loadStockParts().then(() => rerenderTabBody(), () => {});
       return '<div data-zone="content"></div>';

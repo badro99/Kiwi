@@ -92,10 +92,15 @@
   addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'prices' && here() && shop() === SHOP) e.detail.take(dearer()); });
   /* what the storeroom's page asks for: who comes that day, who came, what is on order, and a sentence whose weights follow */
   const swell = (t, f) => t.replace(/(\d+(?:[.,]\d+)?)(?=\s*(?:kg|bottes|MAD|كغ|درهم))/g, (q) => { const v = +q.replace(',', '.') * f; return /[.,]/.test(q) ? v.toFixed(1).replace('.', q.includes(',') ? ',' : '.') : String(Math.round(v)); });
+  /* an order names an article, counts it and says its hour as the pages do: « Vendredi, 9 h », « 30 bunches of fresh coriander » is « Fresh coriander 30 bunches » */
+  const wares = (t) => {
+    const m = /^(.+?) (\d[\d.,]*) (kg|bottes)$/.exec(t), K = W.KiwiSkyWords || ((x) => x); if (!m) return /^Liste type, 14 articles$/.test(t) ? [t, 'Usual list, 14 items', 'القائمة المعتادة، 14 مادة'][n()] : t;
+    const it = (W.KiwiVenue.getInventory(SHOP) || []).find((x) => bare(x.name).startsWith(bare(m[1]))), q = +m[2].replace(',', '.'), u = m[3].replace('bottes', 'botte'), R = W.KiwiRestaurantStock; return `${K(it ? it.name : m[1])} ${R && R.text ? W.KiwiSkyDrawing.plain(R.text(q, u)) : m[2] + ' ' + m[3]}`;
+  }, clock1 = (t) => t.replace(/\s(\d\d?)(h|pm|س)$/, (_, h, k) => { const v = k === 'pm' ? +h % 12 + 12 : +h; return (n() === 2 ? '، ' : ', ') + v + (n() ? ':00' : '\u00a0h'); });
   const LENT = {
     day: (dow) => BUYS.filter((b) => b[6] && b[2].includes(dow)).sort((a, b) => (a[6] < b[6] ? -1 : 1)).map((b) => ({ name: b[0], /* « 6 h », « 6:00 » */ time: +b[6].slice(0, 2) + (/^(en|ar)/.test(document.documentElement.lang) ? ':00' : '\u00a0h'), cost: b[3] })),
     past: () => bought().slice(-9).reverse().map((x) => ({ date: x.date, sup: x.supplier, total: x.amountCents / 100 })),
-    orders: (L) => L.map((o) => { const b = from(o.sup); return b ? { ...o, total: b[3], items: swell(o.items, b[3] / o.total) } : o; }),
+    orders: (L) => L.map((o) => { const b = from(o.sup), x = b ? { ...o, total: b[3], items: swell(o.items, b[3] / o.total) } : o; return { ...x, sup: x.sup.replace(' (récurrente)', ''), /* what comes back every week says so on its own mark */ when: clock1(x.when), items: x.items.split(' · ').map(wares).join(' · ') }; }),
     tell: (t) => swell(t, k || 1), get week() { return sold; },
     due: () => { let q = 0; for (let d = today(), i = 0; i < 7; i++, d = plus(d, 1)) if (i) q += LENT.day(d.getDay()).reduce((s, x) => s + x.cost, 0); return q; }, month: () => bought().filter((x) => x.date.slice(0, 7) === iso(today()).slice(0, 7)).length,
   };

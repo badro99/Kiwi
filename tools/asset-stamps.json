@@ -2192,8 +2192,8 @@
     "sha": "376785e1aec4822f"
   },
   "assets/pages-pro.js": {
-    "v": "2379",
-    "sha": "06e247328b7828a1"
+    "v": "2380",
+    "sha": "cecd74867f677856"
   },
   "assets/pages-pro/boutique-promos-returns.js": {
     "v": "50",
@@ -2240,8 +2240,8 @@
     "sha": "298908cf6367b714"
   },
   "assets/pages-pro/cheques.js": {
-    "v": "10",
-    "sha": "d9d9c67c1197da29"
+    "v": "11",
+    "sha": "d4f3f216b179947a"
   },
   "assets/pages-pro/cost-variance.js": {
     "v": "15",
@@ -2324,8 +2324,8 @@
     "sha": "86fa1e345a9a6967"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "1014",
-    "sha": "3deccc9065186577"
+    "v": "1015",
+    "sha": "7b439e20eaea6097"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3840,8 +3840,8 @@
     "sha": "980546b6cd4bf94c"
   },
   "assets/sky/page-stock.js": {
-    "v": "17",
-    "sha": "c823ae62eb2b5ca8"
+    "v": "18",
+    "sha": "c4df2a6087f63e74"
   },
   "assets/sky/page-trades.js": {
     "v": "11",
@@ -3936,8 +3936,8 @@
     "sha": "53a0e111827eccfa"
   },
   "assets/sky/sample-week.js": {
-    "v": "25",
-    "sha": "030e02eb2a2bc4e5"
+    "v": "26",
+    "sha": "2582b8ab9cf73c45"
   },
   "assets/sky/sample.js": {
     "v": "13",
@@ -4016,8 +4016,8 @@
     "sha": "e8a604c454a6bee4"
   },
   "assets/stock.js": {
-    "v": "246",
-    "sha": "4394b8beeb50f705"
+    "v": "247",
+    "sha": "15f3cabc2eb418a3"
   },
   "assets/stock/alerts.js": {
     "v": "15",
