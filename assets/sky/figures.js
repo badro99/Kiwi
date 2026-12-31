@@ -64,8 +64,9 @@
   }
 
   /* ── the tiles ── */
+  const unread = () => !((home().chart || {}).restingVal > 0) && !!Bk().way('sales');
   function tiles(d) {
-    /* nothing of its sales has been read yet: each figure keeps its place, and says nothing */ const g = home(), rest = !((g.chart || {}).restingVal > 0) && Bk().way('sales'), L = d.L.map((x) => (rest ? { ...x, v: '', u: '', d: '', c: '' } : /* the average of nothing is not zero */ x.k === 'panier' && !/[1-9]/.test(x.v) ? { ...x, v: w('noSold'), u: '', d: '', c: '', z: true } : x)), rep = $('.vexel-report-btn'), r = range();
+    /* nothing of its sales has been read yet: each figure keeps its place, and says nothing */ const g = home(), rest = unread(), L = d.L.map((x) => (rest ? { ...x, v: '', u: '', d: '', c: '' } : /* the average of nothing is not zero */ x.k === 'panier' && !/[1-9]/.test(x.v) ? { ...x, v: w('noSold'), u: '', d: '', c: '', z: true } : x)), rep = $('.vexel-report-btn'), r = range();
     /* « Générer le rapport »: that day's report, or the reports of the same period */
     if (rep) { rep.dataset.to = one(r) ? 'rapport' : 'reports'; if (one(r)) rep.dataset.day = window.KiwiDayReport.shiftDay(window.KiwiDayReport.today(), r === 'hier' ? -1 : 0); else delete rep.dataset.day; }
     if (mayKeep() && g.hero) {
@@ -200,6 +201,7 @@
   addEventListener('kw:trip', () => { if (open) setTimeout(() => { if (open && root.dataset.sky !== 'home') { open = ''; stand(); } }, 900); });
   document.addEventListener('pointerover', (e) => { const b = e.target.closest && e.target.closest('.ns-f[data-fig]'); if (!b) return; weigh(); if (kind(b.dataset.fig) === 'margin' && Bk().peek('products') === undefined) Bk().ask('products').then(refresh); }, { passive: true });
   /* what the sheet cannot see change by itself: the two figures it does not hold */
-  const mark = () => [role(), kept && kept.of === here() ? kept.t : '', ((Bk().peek('kitchen') || {}).totals || { cur: {} }).cur.avg || ''].join();
+  /* all that decides what the row says besides today's own figures: « it has been read » counts as much as a figure, or the row stays empty beside a great number that is there */
+  const mark = () => { const K = Bk().peek('kitchen'); return [role(), kept && kept.of === here() ? kept.t : '', K === undefined ? '?' : ((K && K.totals) || { cur: {} }).cur.avg || '', unread()].join(); };
   addEventListener('kiwi:sheet', (e) => { sheet = e.detail; sheet.take({ tiles, settle, press, mark, backs, opens: (k) => k === 'ratio' || !!kind(k) }); });
 })();

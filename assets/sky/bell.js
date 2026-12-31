@@ -16,11 +16,11 @@
     en: { t: 'Notifications', a: 'to look at', i: 'new', is: 'new', all: 'All is well', day: 'Last 24 hours', last: 'Last sign', now: 'Now', out: 'out', more: 'and\u00a0{n}\u00a0others', more1: 'and 1 other', exp: 'Expected', got: 'Counted', reg: 'In Kiwi', term: 'Terrace', sep: ', ', of: 'of' },
     ar: { t: 'الإشعارات', a: 'للمعالجة', i: 'جديد', is: 'جديدة', all: 'كل شيء على ما يرام', day: 'آخر 24 ساعة', last: 'آخر إشارة', now: 'الآن', out: 'نفد', more: 'و{n} أخرى', more1: 'وواحد آخر', exp: 'المتوقع', got: 'المعدود', reg: 'في Kiwi', term: 'التراس', sep: '، ', of: 'من' }
   }, w = (k) => (W[root.lang] || W.fr)[k];
-  const real = () => { try { return window.KiwiEnv.isReal() || window.KiwiVenue.isCustom(); } catch (_) { return false; } }, num = (v, d) => window.KiwiNumber.number(v, d).replace(/\u202f/g, '\u00a0'), hm = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const real = () => { try { return window.KiwiEnv.isReal() || window.KiwiVenue.isCustom(); } catch (_) { return false; } }, num = (v, d) => window.KiwiNumber.number(v, d).replace(/\u202f/g, '\u00a0'), wall = (t) => window.KiwiSkyDrawing.wall(t), hm = (t) => wall(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
   /* ── the sample shop: what is true there ── */
   const once = (k, v) => { try { return +sessionStorage.getItem(k) || (sessionStorage.setItem(k, v), v); } catch (_) { return v; } };
-  const quiet = () => { const now = Date.now(), d = new Date(now), V = window.KiwiVenue; d.setHours(9, 18, 0, 0); if (d.getTime() > now - 6e5) d.setDate(d.getDate() - 1); return { label: 'KiwiPad pro' + (V.getVenueType() === 'restaurant' ? w('sep') + w('term') : ''), at: d.getTime() }; };
+  const quiet = () => { const now = Date.now(), d = wall(now), off = d - now, V = window.KiwiVenue; d.setHours(9, 18, 0, 0); if (d - off > now - 6e5) d.setDate(d.getDate() - 1); return { label: 'KiwiPad pro' + (V.getVenueType() === 'restaurant' ? w('sep') + w('term') : ''), at: d - off }; };
   addEventListener('kiwi:sample-till', (e) => { if (!real() && e.detail && e.detail.take) e.detail.take(quiet()); });
   function sample() {
     const now = Date.now(), L = [], H = window.Kiwi.handlers, shop = $('.sidebar nav');
@@ -52,7 +52,7 @@
   const bars = (L) => `<div class="bl-b">${L.map((x) => `<div><span>${esc(x.t)}</span><b class="${x.bad ? 'no' : ''}">${esc(x.v)}</b><i><u style="width:${Math.max(x.p > 0 ? 2.5 : 0, Math.min(100, x.p * 100)).toFixed(1)}%" class="${x.on ? 'on' : ''}"></u></i></div>`).join('')}</div>`;
   function fig(l) {
     const r = l.raw; if (!r) return '';
-    if (l.kind === 'till-offline' && r.at && r.n < 2) { const now = Date.now(), a = new Date(r.at); a.setHours(5, 0, 0, 0); const p = Math.max(6, Math.min(88, (r.at - a) / (now - a) * 100)); return `<div class="bl-t" style="--p:${p.toFixed(1)}%"><i></i><span><b>${hm(r.at)}</b>${esc(w('last'))}</span><span><b>${hm(now)}</b>${esc(w('now'))}</span></div>`; }
+    if (l.kind === 'till-offline' && r.at && r.n < 2) { const now = Date.now(), a = wall(r.at), off = a - r.at; a.setHours(5, 0, 0, 0); const p = Math.max(6, Math.min(88, (r.at - (a - off)) / (now - (a - off)) * 100)); return `<div class="bl-t" style="--p:${p.toFixed(1)}%"><i></i><span><b>${hm(r.at)}</b>${esc(w('last'))}</span><span><b>${hm(now)}</b>${esc(w('now'))}</span></div>`; }
     if (l.kind === 'stock-low' && r.items && r.items.length) {
       let K = []; try { K = window.KiwiStockBriefing.items(); } catch (_) { /* levels unknown: names and what is left only */ }
       const L = r.items.map((x) => { const k = x.want ? x : (() => { const q = K.find((i) => i.name === x.name); return q ? { have: q.balance, want: q.threshold } : {}; })(), out = x.status === 'out'; return { t: x.name, v: out ? w('out') : x.left + (x.want ? ' ' + w('of') + ' ' + num(x.want, x.want % 1 ? 1 : 0) + ' ' + unit(x.unit, x.want) : ''), bad: out, p: k.want ? k.have / k.want : 0 }; }), more = r.n - r.items.length;

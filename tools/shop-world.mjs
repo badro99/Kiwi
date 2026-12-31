@@ -182,12 +182,12 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
   const S = suite(name, { browser }), stops = [];
   const [cookieName, ...cookieValue] = night.cookies.owner.split('='), ownerCookie = { name: cookieName, value: cookieValue.join('=') };
 
-  async function device(t, view, lang, cookies = [], storage = {}, printer = false, offlineCopy = false) {
+  async function device(t, view, lang, cookies = [], storage = {}, printer = false, offlineCopy = false, zone = 'Africa/Casablanca') {
     const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), size = typeof view === 'string' ? VIEWS[view] : view;
     if (t) { t.watch(page); t.defer(() => ctx.close().catch(() => {})); }
     const d = { page, ctx, taps: 0, errors: [], refused: [] };
     for (const c of cookies) await page.setCookie({ ...c, domain: host, path: '/' });
-    await page.setViewport(size); if (!offlineCopy) await page.setBypassServiceWorker(true); await page.emulateTimezone('Africa/Casablanca');
+    await page.setViewport(size); if (!offlineCopy) await page.setBypassServiceWorker(true); await page.emulateTimezone(zone);
     await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
     page.setDefaultTimeout(20000); page.setDefaultNavigationTimeout(60000);
     page.on('pageerror', (e) => d.errors.push(String(e.stack || e).split('\n').slice(0, 3).join(' < ').slice(0, 300)));
@@ -231,8 +231,8 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
   }
 
   /* Le tableau de bord du propriétaire : session ouverte, code tapé à chaque ouverture, comme en vrai. */
-  async function dashboard(t, view = 'desktop', { lang = 'fr', nav = '', who = 'owner', storage = {} } = {}) {
-    const d = await device(t, view, lang, [ownerCookie], storage);
+  async function dashboard(t, view = 'desktop', { lang = 'fr', nav = '', who = 'owner', storage = {}, zone } = {}) {
+    const d = await device(t, view, lang, [ownerCookie], storage, false, false, zone);
     const locked = () => { const l = document.querySelector('[data-kiwi-lock]'); return !l || l.classList.contains('is-unlocking') || getComputedStyle(l).display === 'none'; };
     d.nav = async (id) => { await page0(id); if (!(await d.until((x) => window.Kiwi && window.Kiwi.activePage === x, id))) throw new Error('la page « ' + id + ' » ne s’est pas ouverte'); await sleep(700); };
     const page0 = (id) => d.page.evaluate((x) => { const el = document.querySelector(`[data-nav="${x}"]`); if (el) el.click(); else window.Kiwi.handlers.nav?.(null, x); }, id);

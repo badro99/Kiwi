@@ -2324,8 +2324,8 @@
     "sha": "6ef395f3379c5c50"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "1002",
-    "sha": "8c4cdcc51a339800"
+    "v": "1003",
+    "sha": "58e4b1b4115b665f"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3544,8 +3544,8 @@
     "sha": "ea8d59a0dd2e8a14"
   },
   "assets/sky/bell.js": {
-    "v": "8",
-    "sha": "d9840c1b646668a4"
+    "v": "9",
+    "sha": "e589037f8bfb798e"
   },
   "assets/sky/books.js": {
     "v": "9",
@@ -3584,8 +3584,8 @@
     "sha": "681f970a273a744d"
   },
   "assets/sky/figures.js": {
-    "v": "14",
-    "sha": "0f0be7eb58ef0cd2"
+    "v": "15",
+    "sha": "f68359194554abee"
   },
   "assets/sky/find-data.js": {
     "v": "8",
@@ -3676,8 +3676,8 @@
     "sha": "1660475ed81877ab"
   },
   "assets/sky/forms-till.js": {
-    "v": "10",
-    "sha": "42d8009d0387025e"
+    "v": "11",
+    "sha": "4d15be12d6ffde70"
   },
   "assets/sky/forms-trades.js": {
     "v": "6",
@@ -3716,12 +3716,12 @@
     "sha": "2219e7bce4d8c8a9"
   },
   "assets/sky/kitchen.js": {
-    "v": "4",
-    "sha": "4de73ea559bf5538"
+    "v": "5",
+    "sha": "ccb1026b6c002177"
   },
   "assets/sky/live-draw.js": {
-    "v": "53",
-    "sha": "eba014dc42cbc8a5"
+    "v": "54",
+    "sha": "727b0710be963046"
   },
   "assets/sky/live.css": {
     "v": "30",
@@ -3824,8 +3824,8 @@
     "sha": "66dd55f1ede99da8"
   },
   "assets/sky/page-stock.js": {
-    "v": "12",
-    "sha": "b0db797469037468"
+    "v": "13",
+    "sha": "213c152c579116fb"
   },
   "assets/sky/page-trades.js": {
     "v": "7",
@@ -3920,12 +3920,12 @@
     "sha": "53a0e111827eccfa"
   },
   "assets/sky/sample-week.js": {
-    "v": "23",
-    "sha": "9e530f19220dca5c"
+    "v": "24",
+    "sha": "6195babc5a8c3eed"
   },
   "assets/sky/sample.js": {
-    "v": "11",
-    "sha": "e9217d20ddb4bad7"
+    "v": "12",
+    "sha": "411226b5c9a3596b"
   },
   "assets/sky/sheet.css": {
     "v": "41",
@@ -4000,8 +4000,8 @@
     "sha": "e8a604c454a6bee4"
   },
   "assets/stock.js": {
-    "v": "242",
-    "sha": "6339b2c791ccd46a"
+    "v": "243",
+    "sha": "2edd0069dee3c329"
   },
   "assets/stock/alerts.js": {
     "v": "15",

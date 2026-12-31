@@ -16,7 +16,7 @@
 
   /* ── how the till is: what it says of itself (its button in the menu), else what this browser remembers ── */
   const state = (d) => { const c = document.getElementById('kcl-chip'), s = c && c.dataset.state; const t = s || (d.querySelector('.kcl-status.on') ? 'on' : 'off'); /* some tills give no sign between two sales: they are known, and that is all that is said */ return t === 'off' && d.querySelector('.kcl-dev:not(.off)') ? 'known' : t; };
-  const when = (t) => { const d = new Date(t), n = Math.round((new Date().setHours(12, 0, 0, 0) - new Date(t).setHours(12, 0, 0, 0)) / 864e5), l = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[root.lang] || 'fr-FR', h = d.toLocaleTimeString(l, { hour: '2-digit', minute: '2-digit' }); return (n ? w('le', { d: window.KiwiSkyDrawing.first(d.toLocaleDateString(l, { day: 'numeric', month: 'long' })) }) : '') + w('at') + '\u00a0' + h; };
+  const when = (t) => { const at = window.KiwiSkyDrawing.wall, d = at(t), n = Math.round((at().setHours(12, 0, 0, 0) - at(t).setHours(12, 0, 0, 0)) / 864e5), l = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[root.lang] || 'fr-FR', h = d.toLocaleTimeString(l, { hour: '2-digit', minute: '2-digit' }); return (n ? w('le', { d: window.KiwiSkyDrawing.first(d.toLocaleDateString(l, { day: 'numeric', month: 'long' })) }) : '') + w('at') + '\u00a0' + h; };
   const last = () => { const p = window.KiwiTillPresence; return p && p.seen ? ' ' + w('seen', { d: when(p.seen) }) : ''; };
 
   F.add('.kcl-status', { w: 560, main: '#kcl-open', title: (d) => w(sample() || state(d) === 'known' ? 'name' : state(d)), sub: (d) => { if (sample()) return w('demo'); const s = state(d); return w((s === 'known' ? 'on' : s) + 'S') + (s === 'away' ? last() : ''); }, on: [

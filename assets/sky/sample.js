@@ -36,7 +36,8 @@
   const go = () => { if (here()) add(); put(); follow(); if (window.KiwiSoldInsights) window.KiwiSoldInsights.sampleFrom(lend); if (desk()) desk().sampleFrom((shop, w) => (shop === SHOP ? lend(w.from || 0, w.to || Date.now()) : null)); };
   /* A month of sales, day by day, the day starting at five, as Dépenses reads it. */
   const month = (m) => {
-    if (window.KiwiEnv.isReal()) return null; const [y, k] = m.split('-').map(Number), day = new Map(); rows(+new Date(y, k - 1, 1, 5), Math.min(Date.now(), +new Date(y, k, 1, 5))).forEach((r) => { const d = new Date(r.ts - 5 * 36e5), q = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; day.set(q, (day.get(q) || 0) + Math.round(r.amount * 100)); });
+    if (window.KiwiEnv.isReal()) return null; const [y, k] = m.split('-').map(Number), D = window.KiwiDayReport, day = new Map(), first = (a, b) => D.dayBounds(new Date(Date.UTC(a, b, 1)).toISOString().slice(0, 10)).from; /* the days of the shop, not those of this screen */
+    rows(first(y, k - 1), Math.min(Date.now(), first(y, k))).forEach((r) => { const q = D.businessDay(r.ts); day.set(q, (day.get(q) || 0) + Math.round(r.amount * 100)); });
     return { salesDays: [...day].map(([d, salesCents]) => ({ day: d, salesCents })), cashOuts: [], stockPayments: [], staff: [] };
   };
   /* Two pages come only when they are opened: they ask as they arrive. */

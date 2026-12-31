@@ -197,5 +197,7 @@
   }
   /* what a line has just opened is brought into sight, and the line that was pressed never leaves it */
   function within(r) { const sc = r.closest('.sk-in'), low = r.getBoundingClientRect().bottom + (innerWidth <= 860 ? 120 : 28) - innerHeight, up = r.getBoundingClientRect().top - sc.getBoundingClientRect().top - 90; if (low > 0) sc.scrollBy({ top: Math.min(low, Math.max(0, up)), behavior: calm.matches ? 'auto' : 'smooth' }); }
-  window.KiwiSkyDrawing = { unfold, glide, within, first: first1, esc, ic, nil: () => w('nil'), morph, get CM() { return cm(); }, say, comma, plain, count, money, SP, AL, mount, draw, enter, busy, kinds: (o) => Object.assign(D, o), D };
+  /* a moment read on the clock of the shop, wherever this screen is: an owner abroad reads the hour of the till */
+  const wall = (t = Date.now()) => { const H = window.KiwiHours; return new Date(H && H.wall ? +H.wall(+t) : +t); };
+  window.KiwiSkyDrawing = { wall, unfold, glide, within, first: first1, esc, ic, nil: () => w('nil'), morph, get CM() { return cm(); }, say, comma, plain, count, money, SP, AL, mount, draw, enter, busy, kinds: (o) => Object.assign(D, o), D };
 })();
