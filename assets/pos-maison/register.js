@@ -122,7 +122,7 @@ export function mzRegister(ctx) {
           amount: taken.reduce((sum, part) => sum + part.amount, 0),
           method: bqPaymentMethod(ctx.zSentParts(s, only)),
           parts: bqPaymentParts(taken),
-          label: s.kind === 'echange' ? 'Différence échange' : s.kind === 'acompte' ? 'Acompte' : s.kind === 'acompte-reglement' ? 'Règlement acompte' : 'Vente',
+          label: ctx.zIsCollection(s) ? 'Livraison reçue' : s.kind === 'echange' ? 'Différence échange' : s.kind === 'acompte' ? 'Acompte' : s.kind === 'acompte-reglement' ? 'Règlement acompte' : 'Vente',
           ref: s.id, cashier: s.by || '', lines: lines.length ? lines : null });
         return;
       }
@@ -133,7 +133,7 @@ export function mzRegister(ctx) {
           ts: at,
           amount: p.amount,
           method: BQ_SRV_METHOD[p.m] || 'wallet',
-          label: s.kind === 'echange' ? 'Différence échange' : s.kind === 'acompte' ? 'Acompte' : s.kind === 'acompte-reglement' ? 'Règlement acompte' : 'Vente',
+          label: ctx.zIsCollection(s) ? 'Livraison reçue' : s.kind === 'echange' ? 'Différence échange' : s.kind === 'acompte' ? 'Acompte' : s.kind === 'acompte-reglement' ? 'Règlement acompte' : 'Vente',
           ref: s.id,
           cashier: s.by || '',
           lines: first && lines.length ? lines : null,
@@ -152,7 +152,7 @@ export function mzRegister(ctx) {
       openedBy: ctx.bqShift ? ctx.bqShift.openedBy : '',
       closedBy: (ctx.STAFF.caissiere && ctx.STAFF.caissiere.name) || '',
       openingFloat: only !== 'delivery' && ctx.bqShift ? ctx.bqShift.float : 0,
-      cashMovements: only === 'delivery' ? [] : ctx.mzReportMoves(ctx.bqShift), handovers: [],
+      cashMovements: ctx.zDrawerMoves(ctx.salesToday(), only).concat(only === 'delivery' ? [] : ctx.mzReportMoves(ctx.bqShift)), handovers: [],
       discounts: t.discounts, discountsCount: t.discountsN, cancels: 0,
       /* L'avoir voyage jusqu'au rapport, sinon il ne sort que sur l'écran de
          clôture et disparaît du Z imprimé — le seul document qui reste. */
@@ -572,14 +572,14 @@ export function mzRegister(ctx) {
     /* Réglé en avoir : la contrepartie du « Total encaissé ». Ces tickets ont
        vidé des rayons sans faire sonner le tiroir — les compter nulle part
        revenait à imprimer un Z où la marchandise partie ne figure pas. */
-    if (t.avoirUsed > 0) rows.push([`Réglé en avoir (${t.avoirUsedN})`, ctx.fmtMAD(t.avoirUsed), true, '']); rows.push(...ctx.zDeliveryRows(td, ctx.fmtMAD));
+    if (t.avoirUsed > 0) rows.push([`Réglé en avoir (${t.avoirUsedN})`, ctx.fmtMAD(t.avoirUsed), true, '']); rows.push(...ctx.zDeliveryRows(td, ctx.fmtMAD, ctx.zCollected(ctx.salesToday())));
 
     /* Tiroir : fond + espèces. La boutique n'a ni pourboires ni mouvements de
        caisse — les lignes qui n'existent pas ne s'affichent pas. */
-    const mv = ctx.mzMoveTotals(ctx.bqShift); ctx.bqCloExpected = Math.round(((ctx.bqShift ? ctx.bqShift.float : 0) + t.cashHere + mv.movesIn - mv.movesOut) * 100) / 100;
+    const mv = ctx.mzMoveTotals(ctx.bqShift); ctx.bqCloExpected = Math.round(((ctx.bqShift ? ctx.bqShift.float : 0) + t.cashHere + ctx.zDrawerCash(ctx.salesToday()) + mv.movesIn - mv.movesOut) * 100) / 100;
     const dLines = [
       ["Fond d'ouverture", ctx.fmtMAD(ctx.bqShift ? ctx.bqShift.float : 0), ''],
-      ['Espèces encaissées', '+ ' + ctx.fmtMAD(t.cash), ''], ...(t.cash > t.cashHere ? [["Espèces d'avant l'ouverture (déjà dans le fond)", '− ' + ctx.fmtMAD(t.cash - t.cashHere), '']] : []),
+      ['Espèces encaissées', '+ ' + ctx.fmtMAD(t.cash), ''], ...(t.cash > t.cashHere ? [["Espèces d'avant l'ouverture (déjà dans le fond)", '− ' + ctx.fmtMAD(t.cash - t.cashHere), '']] : []), ...ctx.zDrawerRows(ctx.salesToday(), ctx.fmtMAD),
       ['Attendu en caisse', ctx.fmtMAD(ctx.bqCloExpected), 'is-total'],
     ]; if (mv.movesIn > 0) dLines.splice(2, 0, ['Entrées de caisse', '+ ' + ctx.fmtMAD(mv.movesIn), '']); if (mv.movesOut > 0) dLines.splice(dLines.length - 1, 0, ['Sorties de caisse', '− ' + ctx.fmtMAD(mv.movesOut), '']);
 

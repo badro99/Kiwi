@@ -65,11 +65,11 @@ eq(report.cash.ecart, 0, 'a drawer that paid its expenses closes without a gap')
 /* ── le câblage de la caisse maison ── */
 const RAW = fs.readFileSync(path.join(ROOT, 'assets/pos-maison.js'), 'utf8');
 const MAISON = maisonSource(RAW);
-ok(/IS_DEMO \? '' : '<button class="mz-lock" id="mz-cash-move"/.test(MAISON) && /\$\('#mz-cash-move', root\)[^;]*;\s*if \(cashMove\) cashMove\.addEventListener\('click', \(\) => \{ if \(bqShift\) mzCashMoveFor\(\{ shift: \(\) => bqShift, save: bqShiftPersist, cashToday: \(\) => bqDayTotals\('store'\)\.cashHere, real: pvReal, emit: bqCashEvent/.test(MAISON),
+ok(/IS_DEMO \? '' : '<button class="mz-lock" id="mz-cash-move"/.test(MAISON) && /\$\('#mz-cash-move', root\)[^;]*;\s*if \(cashMove\) cashMove\.addEventListener\('click', \(\) => \{ if \(bqShift\) mzCashMoveFor\(\{ shift: \(\) => bqShift, save: bqShiftPersist, cashToday: \(\) => bqDayTotals\('store'\)\.cashHere \+ zDrawerCash\(salesToday\(\)\), real: pvReal, emit: bqCashEvent/.test(MAISON),
   'a real store has a « Mouvement de caisse » button (the demo till has no drawer, so none) wired to the sheet, with the shift, the cash of THIS drawer and the reconciliation channel');
 ok(/moves: Array\.isArray\(s\.moves\) \? s\.moves : \[\]/.test(MAISON), 'a reload keeps the movements of the open shift');
-ok(/cashMovements: only === 'delivery' \? \[\] : mzReportMoves\(bqShift\)/.test(MAISON)
-  && /bqCloExpected = Math\.round\(\(\(bqShift \? bqShift\.float : 0\) \+ t\.cashHere \+ mv\.movesIn - mv\.movesOut\) \* 100\) \/ 100/.test(MAISON)
+ok(/cashMovements: zDrawerMoves\(salesToday\(\), only\)\.concat\(only === 'delivery' \? \[\] : mzReportMoves\(bqShift\)\)/.test(MAISON)
+  && /bqCloExpected = Math\.round\(\(\(bqShift \? bqShift\.float : 0\) \+ t\.cashHere \+ zDrawerCash\(salesToday\(\)\) \+ mv\.movesIn - mv\.movesOut\) \* 100\) \/ 100/.test(MAISON)
   && /'Sorties de caisse', '− ' \+ fmtMAD\(mv\.movesOut\)/.test(MAISON),
   'the store Z carries the movements (the delivery Z has no drawer) and the closing sheet expects float + the cash of this drawer + in − out, like the Z, with a cash-outs line');
 /* ── la caisse boutique, branchée sur la même feuille (26 nov. 2026) ──

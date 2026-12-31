@@ -36,6 +36,7 @@ const BY = { all: 'all', name: 'name', city: 'city', phone: 'phone' };
    dictionnaire de la caisse. */
 const PHRASES = {
   'Livraisons': ['Deliveries', 'التوصيلات'],
+  'Le livreur m’a payé': ['The courier paid me', 'دفع لي الموصّل'],
   'Livraisons · retours': ['Deliveries · returns', 'التوصيلات · المرتجعات'],
   'Aucune commande retournée.': ['No returned orders.', 'لا توجد طلبات مرتجعة.'],
   'Aucune livraison confirmée récemment.': ['No recently confirmed deliveries.', 'لا توجد توصيلات مؤكدة مؤخراً.'],
@@ -104,7 +105,7 @@ let watched = null;
 
 function madC(cents, d) { return d.fmtMAD((Number(cents) || 0) / 100); }
 function when(ts) {
-  try { return new Date(ts).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }); } catch (_) { return ''; }
+  try { return new Date(ts).toLocaleDateString({ en: 'en-GB', ar: 'ar-MA-u-nu-latn' }[window.KiwiCaisseLang?.get?.()] || 'fr-FR', { day: '2-digit', month: 'short' }); } catch (_) { return ''; }
 }
 function retId() {
   try { if (crypto && crypto.randomUUID) return 'ret-' + crypto.randomUUID(); } catch (_) {}
@@ -154,7 +155,7 @@ function css() {
   const s = document.createElement('style');
   s.id = 'bqd-css';
   s.textContent = [
-    '#pos-boutique .bqd{padding:22px 24px 24px;display:flex;flex-direction:column;gap:14px;min-width:0;overflow:auto;max-height:100%;}',
+    '#pos-boutique .bqd{width:100%;box-sizing:border-box;padding:22px 24px 24px;display:flex;flex-direction:column;gap:14px;min-width:0;overflow:auto;max-height:100%;}',
     '#pos-boutique .bqd-head h3{margin:0;font-size:var(--k-fs-title,28px);font-weight:600;letter-spacing:-.02em;}',
     '#pos-boutique .bqd-head span{display:block;margin-top:4px;font-size:13px;color:var(--ink-3,#6F6C65);}',
     '#pos-boutique .bqd-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}',
@@ -251,7 +252,7 @@ function loadOzon(panel, d, force) {
     const box = panel.querySelector('[data-bqd-oz]');
     if (!box) { paint(panel, d); return; }
     box.innerHTML = ozonHead(d.esc);
-    paintResults(panel, d);
+    if (!panel.querySelector('.kdc-form')) paintResults(panel, d);
   }).catch(() => { /* Ozon absent ou hors ligne : la page reste celle d'avant */ });
 }
 function ozonOf(saleId) { return st.ozon && st.ozon.bySale ? st.ozon.bySale.get(saleId) : null; }
@@ -319,6 +320,7 @@ function rowOpen(x, d, esc) {
     + (isOpen || exchOpenFor(x.saleId) ? '' : '<div class="bqd-acts bqd-foot">'
       + (!parcel && st.ozon && st.ozon.connected ? '<button type="button" class="bqd-btn sm" data-bqd-ozon="' + esc(x.saleId) + '"><i data-icon="local_shipping"></i>' + esc(translate('Envoyer avec Ozon')) + '</button>' : '')
       + exchButton(x, esc, canExch(d))
+      + (!parcel && d.collected && window.KiwiDeliveryCollect ? '<button type="button" class="bqd-btn sm" data-bqd-paid="' + esc(x.saleId) + '"><i data-icon="payments"></i>' + esc(tr('Le livreur m’a payé')) + '</button>' : '')
       + '<button type="button" class="bqd-btn sm" data-bqd-open="' + esc(x.saleId) + '"><i data-icon="undo"></i>' + esc(tr('Enregistrer un retour')) + '</button></div>')
     + ret + exchHtml(x, exchTools(d), esc, who(x)) + '</div>';
 }
@@ -505,6 +507,12 @@ export function bqLivraisons(panel, d) {
         if (x && exchClick(e.target, x, exchTools(d), repaint, () => load(panel, d))) return;
       }
       if (t('[data-bqd-reload]')) { load(panel, d); return; }
+      /* Son propre livreur rapporte l'argent le soir : les espèces entrent dans ce tiroir, aujourd'hui, sans attendre le quinzième jour. */
+      if ((b = t('[data-bqd-paid]'))) {
+        const x = ((st.data && st.data.open) || []).find((r) => r.saleId === b.dataset.bqdPaid);
+        if (x) window.KiwiDeliveryCollect.collect(b.closest('[data-bqd-row]'), x, { merchant: d.slug(), toast: d.toast, staff: () => st.unlocked || {}, onCollected: d.collected, trigger: b.closest('.bqd-foot'), after: () => load(panel, d) });
+        return;
+      }
       if (t('[data-bqd-ozon-refresh]')) { loadOzon(panel, d, true); return; }
       if (t('[data-bqd-ozon-note]')) { ozonMakeNote(d.slug(), d.toast).then(() => loadOzon(panel, d, false)); return; }
       if ((b = t('[data-bqd-ozon]'))) {
@@ -555,6 +563,7 @@ export function bqLivraisons(panel, d) {
       paintResults(panel, d);
     });
   }
+  if (st.unlocked && panel.querySelector('.kdc-form')) return;   /* un montant en cours de saisie ne s'efface pas quand la caisse se redessine */
   paint(panel, d);
   if (d.demo) return;
   if (!st.unlocked && !st.asked) { st.asked = true; unlock(panel, d); return; }
