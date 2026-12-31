@@ -38,7 +38,7 @@
     if (e.localName === 'select') return { k: 'select', v: e.selectedOptions[0] ? e.selectedOptions[0].textContent.trim() : '', l: e.getAttribute('aria-label') || '', off: e.disabled || undefined, i: at(e) };
     if (/^(checkbox|radio)$/.test(e.type)) return { k: 'check', on: e.checked, radio: e.type === 'radio' || undefined, off: e.disabled || undefined, i: at(e) };
     if (e.type === 'file') return { k: 'file', i: at(e) };
-    return { k: 'input', type: e.localName === 'textarea' ? 'area' : e.type, v: e.value, ph: e.placeholder, l: e.getAttribute('aria-label') || '', mode: e.inputMode || (e.type === 'number' ? 'decimal' : ''), mx: e.maxLength > 0 ? e.maxLength : undefined, off: e.disabled || e.readOnly || undefined, i: at(e) };
+    /* a field in a table is named by its line and its column */ const c = e.closest('td[data-l]'), c0 = c && c.parentElement.cells[0]; return { k: 'input', type: e.localName === 'textarea' ? 'area' : e.type, v: e.value, ph: e.placeholder, l: e.getAttribute('aria-label') || (c ? [c0 !== c && T(c0), c.dataset.l].filter(Boolean).join(', ') : ''), mode: e.inputMode || (e.type === 'number' ? 'decimal' : ''), mx: e.maxLength > 0 ? e.maxLength : undefined, off: e.disabled || e.readOnly || undefined, i: at(e) };
   }
   const FIELD = 'input:not([type=hidden]),textarea,select', TRACK = '[data-kpg-lens],[data-kw-lens],.kpg-tabs,[role=tablist],[role=radiogroup]';
   /* the enhanced select hides the native one: it is there as long as its line is */
