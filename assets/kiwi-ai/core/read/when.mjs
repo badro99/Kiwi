@@ -143,7 +143,7 @@ export function when(text, today, { future = false } = {}) {
   take(re(`(?:cette|l|cet) an(?:nee)?(?: ci| la| en cours)?|this year|had l ?3am|(?:هاد|هذا|هذه) (?:العام|السنه)|${AP}(?:عام|سنه) (?:الحاليه?|الجاريه?|هذه|هادي|هادا)|end of the year|fin d ?e? ?(?:l )?annee|(?:اخر|نهايه) (?:العام|السنه)`), (g) => ({ key: 'this_year', year: true, ...(/end of|^fin |اخر|نهايه/.test(g) ? { end: true } : {}) }));
   take(re('(?:en |in |pour |for |annee |عام |سنه |ف|في |l ?3am )?(20[12]\\d)'), (_, yy) => ({ key: yy, year: true }));
   take(re('(?:depuis )?(?:toujours|le debut|l ouverture)|all time|since (?:the )?(?:beginning|start|opening)|en tout(?! *cas)|au total|in total|b ?total|بالمجموع|من البدايه|منذ البدايه|المجموع'), () => ({ key: 'all', soft: true }));
-  take(re('en ce moment|ces (?:derniers )?(?:temps|jours)(?: ci)?|recemment|lately|recently|these days|had liyam|هاد الايام|مؤخرا|dernierement'), () => ({ key: 'last_30_days', soft: true }));
+  take(re('(?<!(?:qui|who) (?:travaille|bosse|sert) )en ce moment|ces (?:derniers )?(?:temps|jours)(?: ci)?|recemment|lately|recently|these days|had liyam|هاد الايام|مؤخرا|dernierement'), () => ({ key: 'last_30_days', soft: true }));
   found.sort((a, b) => a.at - b.at);
   /* « janvier cette année et janvier dernier » : le même mois deux fois, le second est celui de l'an passé. */
   for (const f of found) if (f.last && /^\d{4}-\d{2}$/.test(f.key) && found.some((g) => g !== f && !g.last && g.key === f.key)) f.key = `${+f.key.slice(0, 4) - 1}${f.key.slice(4)}`;

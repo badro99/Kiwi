@@ -15,6 +15,8 @@ import { period } from '../period.mjs';
 import { second } from './second.mjs';
 import { beyond } from './beyond.mjs';
 import { lone } from './twofold.mjs';
+/* « mon heure de pointe ? » est entière ; « et le rush ? » continue la phrase d'avant */
+const WHATHOUR = /(?<![a-z])(?:heures?|hours?|time|when|quand|sa3a|wa9t|we9t)(?![a-z])|ساعه|وقت|فوقاش/;
 
 const VS = M('par rapport (?:a|au|aux|l|la|b|m3a)|compar\\w*|versus|vs|contre|compared (?:to|with)|against|mo9aran\\w*|m9arn\\w*|mou?9arana|than', '(?:ب|بال|ال)?مقارنه|قارن\\S*|بالمقارنه|مقابل');
 /* « إلا زدت 2 درهم » veut dire « si », « sans vider ma caisse » et « what's not moving » n'écartent rien. */
@@ -99,7 +101,7 @@ export function strict(r, c, prev) {
     const L = prev.calls[prev.calls.length - 1], b = L.args || {}, had = NAMED.filter((x) => b[x] != null), has2 = NAMED.some((x) => a[x] != null) || a.name, words = tokens(c.rest).filter((w) => !FILLER.has(w) && w.length > 1).length;
     /* après un fichier préparé, « qu'est-ce qu'il manque ? » ; après une dépense, « pas en espèces » */
     if (L.name === 'file' && k.name !== 'file' && (ABOUTFILE.test(s) || words < 3 && !c.ps.length)) return 'thread'; if (L.name === 'change' && k.name !== 'change' && NOTTHAT.test(s)) return 'thread';
-    if (had.length && !has2 && words < 5 && !(k.name === L.name && values(b).some((v) => said.includes(v) && !/^\d|_/.test(v))) && TOTALS.test(k.name)) return 'thread';
+    if (had.length && !has2 && words < 5 && !/^(?:weekday|houses|fees)$/.test(r.focus || '') && !(r.focus === 'hour' && WHATHOUR.test(s)) && !(a.by === 'day' && /^(?:best|worst)$/.test(r.focus || '')) && !(k.name === L.name && values(b).some((v) => said.includes(v) && !/^\d|_/.test(v))) && TOTALS.test(k.name)) return 'thread';
   }
   return null;
 }

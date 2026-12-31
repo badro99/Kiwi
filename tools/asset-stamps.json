@@ -1724,8 +1724,8 @@
     "sha": "9eb78d1b03733361"
   },
   "assets/kiwi-ai/host.js": {
-    "v": "76",
-    "sha": "3025c5b222b1a273"
+    "v": "77",
+    "sha": "7d78c95d91997d0f"
   },
   "assets/kiwi-chime.js": {
     "v": "7",
@@ -2324,8 +2324,8 @@
     "sha": "bb2174b2462718d0"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "1019",
-    "sha": "7cb96ad7c7e74bba"
+    "v": "1020",
+    "sha": "91dd1f4bd01a296f"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3532,8 +3532,8 @@
     "sha": "f55528119752c288"
   },
   "assets/sky/ai-shop.js": {
-    "v": "10",
-    "sha": "de688d2b05475576"
+    "v": "11",
+    "sha": "e7debff9c24404c1"
   },
   "assets/sky/ai.css": {
     "v": "5",
@@ -3620,8 +3620,8 @@
     "sha": "b22970cf5cecea62"
   },
   "assets/sky/form.js": {
-    "v": "40",
-    "sha": "e806756438935722"
+    "v": "41",
+    "sha": "88d24a322f83cb0d"
   },
   "assets/sky/forms-all.js": {
     "v": "6",

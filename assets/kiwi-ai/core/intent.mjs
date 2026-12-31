@@ -46,8 +46,11 @@ import { again, ahead as dayBefore, tonight } from './read/reminding.mjs';
 import { inThose } from './read/weekdays.mjs';
 import { specificRequest } from './read/coverage.mjs';
 import { unmet, HEARD, HUES, SWAPIT, WHICHHUE, ONTICKET } from './read/unmet.mjs';
+import { called } from './read/called.mjs';
+import { tillRight } from './read/till.mjs';
 import { evident, lapsed, onDuty, stillAsk } from './read/still.mjs';
 import { booked } from './read/booked.mjs';
+import { takers } from './read/houses.mjs';
 import { rhythmOf } from './read/rhythm.mjs';
 import { atSupplier, costSaid, pricingOf, seeksPrice } from './read/pricing.mjs';
 import { enoughAsk, owingAsk, owingDo, owingNext, OWING } from './read/owing.mjs';
@@ -177,7 +180,7 @@ export function open(s, W, prev, raw) {
   const rest = T.rest.replace(/\u0002/g, ' , ').replace(/\u0003/g, ''), memo = {};
   const has = (...ks) => ks.some((k) => (memo[k] ??= !!WORDS[k] && WORDS[k].test(k === 'salary' ? rest.replace(/ (?:ai|avons|ont|avez|deja|bien|ete|on a|j a|pas|encore|toujours|jamais) paye(?= )/g, ' ') : rest))), all = (...ks) => ks.every((k) => has(k)), say = (re) => re.test(rest);
   const dh = [...rest.matchAll(/(?<![\d.])(\d+(?:\.\d+)?) dh/g)].map((m) => +m[1]), pc = [...rest.matchAll(/([+-] ?)?(?<![\d.])(\d+(?:\.\d+)?) %/g)].map((m) => ({ v: +m[2], neg: /-/.test(m[1] || '') })), any = [...rest.matchAll(/(?<![a-z\d.])(\d+(?:\.\d+)?)(?! ?%)(?! ?(?:cl|ml|l|litres?|liters?|g|gr|grammes?|grams?|kg|kilos?|cm|mm)(?![a-z\d]))(?![a-z\d])/g)].map((m) => +m[1]).filter((v) => !dh.includes(v) && !pc.some((p) => p.v === v));
-  const L = lists(W), find = {}, f = (k, o) => (k in find ? find[k] : (find[k] = findName(rest, L[k], norm, { common: dull, ...o }))),
+  const L = lists(W), who = called(raw, [L.team, L.clients], tongue(rest)), find = {}, f = (k, o) => (k in find ? find[k] : (find[k] = findName(rest, L[k], norm, { common: who.size ? (w) => !who.has(w) && dull(w) : dull, ...o }))),
     /* le nom en entier : un mot en commun avec « Print Express » ne fait pas de « Frigo Express » la même maison (read/named.mjs) */
     ex = { team: (t) => folk(t, L.team), clients: (t) => folk(t, L.clients), suppliers: (t) => houses(t, L.suppliers), items: (t) => match(t, L.items) }, whole1 = {}, g = (k, kind, others, o) => { if (k in whole1) return whole1[k]; const x = named(f(k, o), { raw, rest, kind, names: L[k], others: others.map((y) => L[y]), known: (w) => !unknownWord(w), exact: ex[k] }); return (whole1[k] = x && x.other && others.some((y) => ex[y](x.names[0]).length) ? null : x); };
   T.found = nearer(T.found, s, prev, W.today); const P = once(T.found.some((x) => x.key !== 'all') ? T.found.filter((x) => x.key !== 'all') : T.found, W.today, s0), p0 = P[0], ps = P.map((x) => x.key);
@@ -216,7 +219,7 @@ function topic(c, past = false) {
   const kept = memoryOf(c, go, last, reply) || elsewhere(c, go); if (kept) return kept;
   /* « c'était quel article ? » après un remboursement : celui de la réponse, pas la meilleure vente. */
   if (c.prev && say(WHICHONE)) return null;
-  const due = booked(c, go) || onDuty(c, go) || stillAsk(c, go) || lapsed(c, go) || owesUs(c, go, strangers(c).length > 0) || ranked(c, go); if (due) return due;
+  const due = booked(c, go) || takers(c, go) || tillRight(c, go) || onDuty(c, go) || stillAsk(c, go) || lapsed(c, go) || owesUs(c, go, strangers(c).length > 0) || ranked(c, go); if (due) return due;
   if (has('codes') && it && !c.person() && !has('team')) return go('how_to', { free: 1, topic: 'barcode' }, null, 0.86);
   if (has('codes') && !say(M('code ?barres?|barcodes?|code promo|code postal|code article|code couleur', 'باركود|الباركود')) && !(has('how') && has('add', 'set'))) return reply('codes');
   if (has('illicit') && !coloured(c) && !(say(HIDING) && !has('vat', 'tax', 'cnss', 'declare', 'sale') && !say(M('au noir|f ?noir', 'النوار|نوار')))) return reply(has('cnss', 'team', 'hire', 'salary') || has('paid') && c.person() ? 'offbooks' : 'fraud');
@@ -1011,7 +1014,9 @@ function reading(text, W, prev, { screen = 'fr' } = {}, seen = {}) {
   const alone1 = (seg) => topic(open(pad(seg), W, null, seg)), two = orders(s, alone1); if (two) { seen.c = c; return { ...base, ...two, sure: true }; }
   const follow = followUp(c), own = noted2(topic(c), c), et = EMPTY.test(pad(s).slice(0, 14)) || short(c); let best = own;
   /* Une suite l'emporte quand elle ne peut parler que de la réponse d'avant, ou quand la phrase n'a pas de sujet à elle. */
-  if (follow && (follow.strong || !own || (!own.reply && own.conf < 0.86))) best = follow;
+  /* « mon meilleur jour de la semaine ? » est entière : elle ne reprend rien à la réponse d'avant */
+  if (own && (own.focus === 'weekday' || /^(?:best|worst)$/.test(own.focus || '') && own.calls.length === 1 && own.calls[0].args.by === 'day') && !EMPTY.test(pad(s).slice(0, 14))) best = own;
+  else if (follow && (follow.strong || !own || (!own.reply && own.conf < 0.86))) best = follow;
   else if (own && et) best = carry(own, c);
   /* lue dans cette phrase seule, sans rien prendre à la réponse d'avant */
   seen.c = c; seen.alone = !!best && (!prev || best === own);
@@ -1099,15 +1104,19 @@ const SUPPOSE = new Set(['how_to', 'item', 'salary', 'taxes', 'tax_rule', 'profi
 function thinks(c, best, odd) {
   const k = (best.calls || [])[0]; if (c.say(BUT) || c.say(STUCK) && !(k && k.name === 'why_changed')) return true;
   if (k && c.iff && !SUPPOSE.has(k.name) && best.focus !== 'open_day' && !c.say(WHETHER)) return true;
+  /* « quels plats se vendent ensemble ? » n'est pas un classement : Kiwi ne le compte pas encore, il ne fait pas semblant */
+  if (k && k.name === 'sales' && (k.args || {}).by === 'item' && c.say(TOGETHER)) return true;
   if (k && k.name === 'sales' && c.has('open') && (c.hours || c.say(EVENING)) && !c.has('sale', 'did', 'howmuch')) return true;
   return tokens(c.s0).length > 14 && odd.length > 0;
 }
 /* « et en carte ? », « et les dépenses ? » : même période que la question d'avant, quand on n'en dit pas d'autre. */
 const OWNDATES = /^(?:draw|fixed|day_parts|two_days|open_day|best|compare|season|afford)$/;   // ces réponses choisissent leur période : un mois fini, trois mois de vendredis
+const TOGETHER = M('ensemble|together|same (?:ticket|order|basket)|meme (?:ticket|commande|panier)|m3a ba3d\\w*|mjmou3in', 'مع بعض\\S*|مجموعين|معا');
+const HABIT = /^(?:hour|calm|houses)$/;   // l'heure de pointe, le plus gros fournisseur : une habitude, pas la journée dont on parlait
 const TIMED = new Set(['sales', 'why_changed', 'expenses', 'profit', 'team', 'cancellations']);
 function carry(own, c) {
   const last = c.prev && c.prev.calls && c.prev.calls[c.prev.calls.length - 1], k = own.calls && own.calls[0]; if (!last || !k || own.calls.length > 1 || c.P || c.flags.perMonth || c.flags.perDay || !TIMED.has(k.name) || !TIMED.has(last.name)) return own;
-  const p = last.args && last.args.period; if (!p || (k.name !== last.name && /day|^\d{4}-\d{2}-\d{2}$/.test(p)) || k.args.by === 'weekday' || OWNDATES.test(own.focus || '')) return own;
+  const p = last.args && last.args.period; if (!p || (k.name !== last.name && /day|^\d{4}-\d{2}-\d{2}$/.test(p)) || k.args.by === 'weekday' || HABIT.test(own.focus || '') && /day$|^this_week$|^last_week$|^\d{4}-\d{2}-\d{2}$/.test(p) || OWNDATES.test(own.focus || '')) return own;
   return { ...own, calls: [{ name: k.name, args: { ...k.args, period: k.name === 'why_changed' ? lastOne(p) : p } }] };
 }
 const short = (c) => tokens(c.rest).filter((w) => !FILLER.has(w)).length <= 3;

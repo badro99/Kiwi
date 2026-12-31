@@ -55,7 +55,7 @@ export async function profitTax(shop, a = {}, lang = 'fr') {
   return { facts, card: { type: 'income', id, filed, checks, company: P.company, of: y, title: String(y), hero: mad(paid ? left : T.dueCents), date: due.day, live: !Y.past, since: Y.since, profit: facts.profit, sales: facts.sales_without_vat, tax: mad(T.taxCents), min: T.onMinimum ? mad(MA.roundPay(T.minimumCents)) : 0, paid: paid ? mad(paid.cents) : null, steps: steps(P, F, Y.end), free: P.company ? 0 : mad(MA.rule('ir.bareme', Y.end).value[0][0]), off: P.company ? 0 : mad(MA.irYear({ taxableCents: F.profit, dependents: P.dependents, day: Y.end }).reliefCents), twin: twin == null ? null : mad(twin), sure: !F.gaps.length, costs: costRows(F), mine: mad(F.mineCents), from: Y.from, to: Y.to } };
 }
 /* Du chiffre d'affaires au bénéfice, ligne par ligne, sur l'année. */
-const costRows = ({ R, k, mine }) => [{ k: 'goods', v: mad(R.cogs * k) }, { k: 'staff_pay', v: mad((R.staff - mine.pay) * k) }, { k: 'employer_social_charges_estimate', v: mad((R.extra - mine.social) * k) }, ...R.other.map((x) => ({ k: x.cat, v: mad(x.cents * k) }))].filter((x) => x.v >= 1);
+const costRows = ({ R, k, mine }) => [{ k: 'goods', v: mad(R.cogs * k) }, { k: 'staff_pay', v: mad((R.staff - mine.pay) * k) }, { k: 'employer_social_charges_estimate', v: mad((R.extra - mine.social) * k) }, ...[...R.fees.list, ...R.other].map((x) => ({ k: x.cat, v: mad(x.cents * k) }))].filter((x) => x.v >= 1);
 
 /* ── la cotisation minimale ── */
 export async function minimum(shop, a = {}, lang = 'fr') {

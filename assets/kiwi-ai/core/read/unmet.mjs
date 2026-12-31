@@ -160,7 +160,7 @@ function withScope(r, c, prev) {
   if (k.name === 'stock' && a.item && !a.size && (SIZEW.test(s) || WHICHHUE.test(s)) && c.W.shelves) return put({}, 'sizes');
   if (k.name === 'message' && a.kind === 'debt' && !a.to && prev && say(HISONE)) return prev.held?.debt ? put({ to: prev.held.who }) : less(r);
   if (k.name === 'customers' && a.what === 'debts' && !a.name && say(RANKEDDEBT) && !c.any.length && !c.dh.length) return put({}, 'largest_debt');
-  if (k.name === 'shop_info' && a.what === 'drawer' && c.P && c.P !== 'today') return less(r);
+  if (k.name === 'shop_info' && a.what === 'drawer' && !a.day && c.P && c.P !== 'today') return less(r);
   if (k.name === 'how_to' && a.topic === 'expiry' && say(RIGHTS)) return less(r);
   if (k.name === 'how_to' && /^(?:refund|cancelled)$/.test(a.topic || '') && say(CLOSED)) return less(r);
   /* « gain par pièce après remise 15 » : une question sur la marge, surtout pas un prix à changer */

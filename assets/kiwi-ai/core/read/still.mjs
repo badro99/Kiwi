@@ -37,7 +37,22 @@ export function dutyDay(c) {
   if (c.P) return soon(c.P, T) || shiftDay(c.s0, c.P, T); const m = NTH.exec(c.s0.trim()), n = m ? +m[1] : 0; if (!m) return ''; if (n < 1 || n > 31) return null;
   for (let i = 0; i < 3; i++) { const d = new Date(Date.UTC(y, +T.slice(5, 7) - 1 + i, n)); if (d.getUTCDate() === n && d.toISOString().slice(0, 10) >= T) return `${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(n)}`; } return null;
 }
+/* « qui est en congé demain ? » : ceux de l'équipe que le planning du jour ne porte pas. */
+const WHOSOFF = M("(?:^|(?<= ))(?:qui|who|whos|who s|chkoun|chkon|chkoune) (?:est ce qui |is |s |are |est |sont |sera |seront |li |lli |ghadi |will be )?(?:(?:en |de |f |f l)?(?:conges?|repos|vacances|l?conge|repos|l?3otla)|off|on leave|on holiday|day off|not (?:working|in|here|on shift)|(?:isn t|aren t|ne|n) (?:working|in|here|travaill\\w*|bosse\\w*|est pas (?:la|prevue?)|sont pas (?:la|prevue?s?))(?: pas)?|ma ?(?:khdam\\w*|kh?edd?am\\w*|kaykhd[ae]m\\w*|(?:y|n)khdem\\w*|kayn\\w*|jay\\w*)|repose)(?= |$)", '(?:^|(?<= ))(?:شكون|من|شكون اللي|شكون لي) (?:اللي |لي |الذي |هو |هم )?(?:(?:في |ف|فال|ف ال)?(?:عطله|العطله|اجازه|الاجازه|ريبو|الروبو|كونجي|الكونجي|راحه|الراحه)|(?:ما|لا|لن) ?(?:خدام\\S*|غاديش يخدم|يخدم\\S*|كيخدم\\S*|يعمل\\S*|سيعمل\\S*|جاي\\S*|كاين\\S*))');
+/* « Karim travaille demain ? », « à quelle heure est arrivée Lina ? » : une personne, un jour. « A travaillé 0 h demain » n'est pas une réponse. */
+const ARRIVED = M("(?:est|es|s est|etait) (?:arrivee?|venue?|pointee?)|arrive(?:e|es)?|arrived?|a (?:pointe|commence|embauche)|(?:did|does|will) .{2,24}(?:arrive|come|start|clock)|came in|clocked in|started|jat?|ja|wsel\\w*|wsal\\w*|bdat?", 'جا|جات|وصل\\S*|بدا|بدات|حضر\\S*|بوانطا\\S*'), PRESENT = M("(?:est|sera|est il|est elle) (?:bien )?(?:la|present\\w*|de service|prevue?|au travail|en poste)|(?:is|will be) .{0,24}(?:in|here|on shift|on duty|scheduled|working)|vient|viendra|travaill\\w*|bosse\\w*|works?|working|ka?yna?|kh?edd?ama?|khdd?ama?|(?:y|t)khdem", 'كاين\\S*|خدام\\S*|يخدم|تخدم|كيخدم|كتخدم|غيخدم|غتخدم|يعمل|تعمل|حاضر\\S*');
+const WHATTIME = /(?:الساعه|ساعه|مع|ف|في) (?:ل)?شحال|شحال (?:ف |في |فال)?(?:ال)?ساعه|(?:m3a|f|sa3a|lwa9t) (?:ch7al|chhal|ch7el)|what time/;
+/* « Salma Bennani » est une cliente, même si une Salma travaille ici. */
+const guest = (c, who) => { const x = c.client(); return !!(x && (x.full && !who.full || (x.said || []).length > (who.said || []).length)); };
+function oneThatDay(c, go) {
+  const { has, say } = c, who = c.person(), day = who && dutyDay(c); if (!who || day == null || c.iff || has('sale', 'salary', 'cost', 'client', 'best', 'worst', 'cancel', 'expense', 'debt', 'late') || has('howmuch') && !WHATTIME.test(c.s0) || /(?<![a-z])(?:depuis|since|combien|how (?:many|long)|heures? (?:sup|de travail)|(?:derniere?|last) (?:fois|time|visite?)|akh[ie]r (?:mera|mrra|marra))(?![a-z])|اخر (?:مره|زياره)/.test(c.s0) || guest(c, who)) return null;
+  const came = say(ARRIVED), here = say(PRESENT); if (!came && !(here && (c.P || say(HERENOW)))) return null;
+  return go('shop_info', { free: 1, what: 'on_shift', person: who.names[0], day: day || (c.P === 'today' ? 'today' : undefined) }, null, 0.93, { whole: true, exact: true, heard: ['arrivee', 'arrive', 'arrivees', 'venue', 'hour', 'mot:hour', 'when', 'mot:when', 'work', 'mot:work', 'open', 'mot:open'] });
+}
+const HERENOW = M('la|here|in|daba|maintenant|en ce moment|now|kayna?|presente?', 'هنا|دابا|الان|كاين\\S*|حاضر\\S*');
 export function onDuty(c, go) {
+  const one = oneThatDay(c, go); if (one) return one;
+  if (c.say(WHOSOFF) && !c.iff && !c.has('sale', 'salary', 'howmuch', 'late', 'client', 'cost') && !c.person()) { const day = dutyDay(c); return day == null ? null : go('shop_info', { free: 1, what: 'on_shift', day: day || undefined }, 'off', 0.92, { whole: true, exact: true, heard: ['leave', 'mot:leave', 'conge', 'repos', 'off', 'vacances', 'holiday'] }); }
   const { has, say } = c; if (!say(WHOWORKS) || c.iff || has('sale', 'best', 'worst', 'salary', 'howmuch', 'late', 'client', 'cost') || c.person()) return null;
   const day = dutyDay(c); return day == null ? null : go('shop_info', { free: 1, what: 'on_shift', day: day || undefined }, null, 0.92, { whole: true, exact: true });
 }

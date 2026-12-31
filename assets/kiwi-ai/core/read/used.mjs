@@ -33,7 +33,7 @@ export function arrange(best, c) {
     if (a.by === 'item' && !a.item && !a.category && it && !it.full && it.said.some((w) => goodsWord(w) || !c.known(w)) && !(cat && cat.full)) set('item', it.said.join(' '));
     const ch = channelsOf(c); if (ch.length === 1 && !a.channel && a.by !== 'channel') set('channel', ch[0]);
     const g = c.group || (ask && !who && say(WHO) && !has('client') ? 'seller' : say(HOURQ) ? 'hour' : say(DAYQ) ? 'weekday' : null);
-    if (g && !a.per && g !== a.by && (!a.by || a.by === 'day' && !c.group) && a.order == null) {
+    if (g && !a.per && g !== a.by && !(g === 'weekday' && a.by === 'day' && /^(?:best|worst)$/.test(best.focus || '')) && (!a.by || a.by === 'day' && !c.group) && a.order == null) {
       set('by', g); if (!c.P) { const d = { hour: 'last_30_days', weekday: 'last_3_months', month: 'last_12_months', week: 'last_8_weeks' }[g] || (/^(?:item|category|seller|channel|method|size)$/.test(g) && (a.period || 'today') === 'today' ? 'this_month' : null) || (g === 'day' && /^(?:today|yesterday)$/.test(a.period || '') ? 'this_month' : null); if (d) set('period', d); }
     }
   }

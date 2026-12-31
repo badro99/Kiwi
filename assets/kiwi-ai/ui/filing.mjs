@@ -25,7 +25,7 @@ const CHECK = {
   nopay: (k, c, x) => (k.ok ? [x.w('k_pay')] : [x.w('k_nopay', { a: x.u.list(k.names) }), ...(x.host && x.host.page ? [x.w('openTeam'), () => x.openPage('team')] : [])]),
 };
 /* « avant le 30 novembre · 6 jours ». */
-export const before = (date, x, today) => { if (!date) return null; const n = Math.round((Date.parse(date) - Date.parse(today || x.today)) / 864e5); return h('span', { class: ['when', n <= 10 && 'soon'] }, icon('schedule'), x.w('payBefore', { d: n > 100 ? x.u.dy(date) : x.u.d(date) }), n >= 0 && n < 100 ? ' · ' + x.w('inDays', { n: x.u.n(n) }) : ''); };
+export const before = (date, x, today) => { if (!date) return null; const n = Math.round((Date.parse(date) - Date.parse(today || x.today)) / 864e5); return h('span', { class: ['when', n <= 10 && 'soon'] }, icon('schedule'), x.w('payBefore', { d: n > 100 ? x.u.dy(date) : x.u.d(date) }), n === 0 ? ' · ' + x.w('dueToday') : n > 0 && n < 100 ? ' · ' + x.w('inDays', { n: x.u.n(n) }) : ''); };
 /* Déposée, une fiche ne presse plus : la date limite et la liste d'avant le dépôt s'effacent, sauf ce qui a bougé depuis (filing.css). */
 const done = (c) => (c.state ? c.state.s === 'done' : !!c.filed);
 export const dressed = (c) => 'tax' + (done(c) ? ' isfiled' : '');

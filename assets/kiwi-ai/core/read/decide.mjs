@@ -4,6 +4,7 @@
  * être (un ordre, un réglage, une dépense passée). Ces règles passent après les refus et avant les règles par sujet de intent.mjs ; ce
  * qu'elles rendent est sûr (`decided`), donc tout ce qu'une réponse ne dirait pas (un nom, un client) la fait renoncer ici même.
  * Les phrases : core/say/decide.mjs. */
+import { askedFee } from './houses.mjs';
 import { motif as M, norm, tongue } from './norm.mjs';
 import { findName, goodsWord } from './names.mjs';
 import { channelOf } from '../channel.mjs';
@@ -167,7 +168,7 @@ function decision(c, go, x = {}) {
   }
 
   /* ── les applications de livraison ── */
-  if (say(APPS) && !it && !courier && !say(PRICEW) && !(say(UPV) && (channelOf(c) || 'delivery') === 'delivery') && P !== 'today' && P !== 'yesterday' && !/(?<![a-z])(?:delivery of|livraison (?:de|du|des) (?!plats?|repas|commandes?))/.test(S) && !sup && !say(SUPW) && !has('stock', 'client') && (judge || cani && (say(STARTV) || say(STOPV)) || say(PAYSOFF) && has('is')) && (say(STARTV) || say(STOPV) || say(PAYSOFF) || judge) && !(has('sale') && has('howmuch'))) {
+  if (say(APPS) && !askedFee(c.s0) && !it && !courier && !say(PRICEW) && !(say(UPV) && (channelOf(c) || 'delivery') === 'delivery') && P !== 'today' && P !== 'yesterday' && !/(?<![a-z])(?:delivery of|livraison (?:de|du|des) (?!plats?|repas|commandes?))/.test(S) && !sup && !say(SUPW) && !has('stock', 'client') && (judge || cani && (say(STARTV) || say(STOPV)) || say(PAYSOFF) && has('is')) && (say(STARTV) || say(STOPV) || say(PAYSOFF) || judge) && !(has('sale') && has('howmuch'))) {
     const channel = channelOf(c) || 'delivery', kind = say(STOPV) ? 'stop' : say(STARTV) ? 'start' : 'worth', L = [go('sales', { period: per, channel }), go('profit', { period: full })];
     return { calls: L.flatMap((y) => y.calls), focus: 'delivery_decide', focuses: ['delivery_decide', 'commission'], whole: true, conf: 0.93, strong: true, decided: true, about: { kind, channel, pct } };
   }
