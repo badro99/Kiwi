@@ -60,6 +60,11 @@
 /assets/icons/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000
+# Supermarket product icons: always asked for with ?v= (V in assets/market-icons.js),
+# so a device downloads each one once. The SW store is emptied at every release.
+/assets/market-icons/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000
 
 # HTML keeps Pages default max-age=0, must-revalidate.
 # The worker script must discover new deployments.

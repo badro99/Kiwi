@@ -12,7 +12,7 @@
  *
  * Le type de déclinaison reste « taille unique », porté par une case cachée :
  * boutique-sizes.js lit ce même nom pour la quantité et le code-barres. */
-import { ourIcon } from './market-shelf.js?v=6';
+import { ourIcon } from './market-shelf.js?v=8';
 
 const W = {
   fr: { nr: 'Non repris', nrSub: 'Le client ne peut pas le rendre : légumes, pain, viande, surgelé', how: 'Vendu', piece: 'À la pièce', pieceSub: 'Un code-barres, une pièce', kg: 'Au kilo', kgSub: 'La caisse demande le poids', l: 'Au litre', lSub: 'La caisse demande le volume',

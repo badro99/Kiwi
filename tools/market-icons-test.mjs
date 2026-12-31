@@ -18,7 +18,15 @@ await t('every listed icon has its file, and no file is left over', () => {
   for (const [c, own] of ALSO) { assert.match(c, /^\d{7,14}$/); assert.ok(OWN.includes(own), c); }
   assert.equal(COUNT, OWN.length + ALSO.length, 'no barcode listed twice');
 });
-await t('each icon is a small WebP', () => { for (const f of files) { const b = fs.readFileSync(at(`assets/market-icons/${f}.webp`)); assert.equal(b.toString('latin1', 8, 12), 'WEBP', f); assert.ok(b.length < 40000, f + ' ' + b.length); } });
+await t('each icon is a small WebP, light enough for a slow line', () => {
+  let all = 0;
+  for (const f of files) { const b = fs.readFileSync(at(`assets/market-icons/${f}.webp`)); assert.equal(b.toString('latin1', 8, 12), 'WEBP', f); assert.ok(b.length < 20000, f + ' ' + b.length); all += b.length; }
+  assert.ok(all / files.length < 9000, 'average ' + Math.round(all / files.length));
+});
+await t('a device downloads an icon once, and sales go before pictures', () => {
+  assert.match(fs.readFileSync(at('_headers'), 'utf8'), /\n\/assets\/market-icons\/\*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000\n/);
+  assert.match(iconFor(OWN[0]), /\?v=\d+$/, 'a year in the cache needs a version in the address');
+});
 await t('a barcode finds its icon, with or without the leading zeros', () => {
   const zero = OWN.find((c) => c.startsWith('0'));
   assert.match(iconFor(zero), new RegExp(`^/assets/market-icons/${zero}\\.webp\\?v=\\d+$`)); assert.equal(iconFor(zero.replace(/^0+/, '')), iconFor(zero)); assert.equal(iconFor('0' + zero), iconFor(zero));
@@ -46,7 +54,7 @@ await t('an ordinary boutique never asks for the list', async () => { assert.equ
 await t('the till: our icon before the guess, the merchant’s own photo before both', async () => {
   trade = 'epicerie'; await new Promise((r) => setTimeout(r, 1050)); let ready = 0;
   assert.match(till.marketArt(milk, esc, () => ready++), /stock-photos\/lait/, 'the guess while the list loads'); await wait(); assert.equal(ready, 1);
-  assert.ok(till.marketArt(milk, esc).includes(iconFor(OWN[5]))); assert.match(till.marketArt({ id: 'none', name: 'Lait' }, esc), /stock-photos\/lait/);
+  assert.ok(till.marketArt(milk, esc).includes(iconFor(OWN[5]))); assert.match(till.marketArt(milk, esc), /loading="lazy" decoding="async" fetchpriority="low"/); assert.match(till.marketArt({ id: 'none', name: 'Lait' }, esc), /stock-photos\/lait/);
   assert.equal(till.marketArt({ ...milk, photo: 'https://x.test/p.webp' }, esc), null);
 });
 await t('the dashboard shows the same one', async () => {

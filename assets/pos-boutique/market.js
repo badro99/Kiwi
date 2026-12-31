@@ -13,8 +13,8 @@
  *     (assets/market-icons.js), sinon une photo de rayon (assets/stock-pics.js).
  *
  * Les règles d'argent et de stock vivent dans by-weight.js. */
-import { lookupProduct } from '../market-stock.js?v=30';
-import { ourIcon } from '../market-shelf.js?v=6';
+import { lookupProduct } from '../market-stock.js?v=31';
+import { ourIcon } from '../market-shelf.js?v=8';
 import { basePid, gramsFor, isWeighed, parseWeighed, plainSize, scaleKeys, scaleLabel, sellsByWeight, weighedPid, weighedProduct, weighedPromo, weighedTotal, weightLabel } from './by-weight.js?v=8';
 
 export const tr = (s) => (globalThis.window?.KiwiCaisseLang ? window.KiwiCaisseLang.tr(s) : s);
@@ -29,6 +29,10 @@ export function isMarket() {
   seen = { at: now, on: String((v && (v.subtype || v.type)) || '').toLowerCase() === 'epicerie' };
   return seen.on;
 }
+/* La liste des icônes part dès le chargement : prête avant la première grille, elle évite de la dessiner deux fois.
+   La réponse n'est pas gardée : le magasin peut s'appairer dans la seconde. */
+if (isMarket()) ourIcon(null);
+seen.at = 0;
 /* Ce qu'on écrit d'une taille : rien pour « TU » au supermarché. */
 export const saySize = (size) => (isMarket() ? plainSize(size) : size);
 /* « TU » ou « TU · Sans couleur » dans un mouvement : rien à dire non plus. */
@@ -102,9 +106,9 @@ export function marketArt(p, esc, onReady) {
   startWords();
   if (!p || typeof p !== 'object' || p.photo) return null;
   injectCss();
-  const own = ourIcon(p, onReady); if (own) return `<img class="bq-product-photo mk-pic" src="${esc(own)}" alt="" loading="lazy" decoding="async">`;
+  const own = ourIcon(p, onReady); if (own) return `<img class="bq-product-photo mk-pic" src="${esc(own)}" alt="" loading="lazy" decoding="async" fetchpriority="low">`;
   const K = pics(onReady), key = K && !/^(biscuit|savon|nectar)/i.test(p.name || '') ? K.photoKey(p) : '';   // un paquet de biscuits au chocolat n'est pas une tablette
-  if (key) return `<img class="bq-product-photo mk-pic" src="${esc(K.src(key))}" alt="" loading="lazy" decoding="async">`;
+  if (key) return `<img class="bq-product-photo mk-pic" src="${esc(K.src(key))}" alt="" loading="lazy" decoding="async" fetchpriority="low">`;
   const w = String(p.name || '').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/);
   return `<span class="mk-ini" aria-hidden="true">${esc(((w[0] || '?')[0] + ((w[1] || '')[0] || '')).toUpperCase())}</span>`;
 }

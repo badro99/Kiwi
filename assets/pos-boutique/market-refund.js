@@ -14,7 +14,7 @@
  * Ce que CE tiroir a rendu est gardé ici, à part du registre partagé des
  * retours : une relecture du serveur ne doit jamais changer un tiroir. */
 import '../refund-split.js?v=2';
-import { noReturn } from '../market-form.js?v=112';
+import { noReturn } from '../market-form.js?v=114';
 import { basePid } from './by-weight.js?v=8';
 
 const tr = (s) => (globalThis.window?.KiwiCaisseLang ? window.KiwiCaisseLang.tr(s) : s);
