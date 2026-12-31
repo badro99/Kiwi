@@ -6,7 +6,7 @@
   const nice = (t) => t.replace(/\s·\s/g, ', ').replace(/^[·\s,]+|[·\s,]+$/g, '');
   const nm = (t) => (window.KiwiSkyWords ? window.KiwiSkyWords(t) : t), win = (e) => e.closest('.kiwi-modal,.kiwi-drawer,[role=dialog]'), kept = (e) => !!win(e).querySelector('[data-stock-detail-move]');
   /* the tools: four places to go */
-  const TOOL = { 'stock-scan-invoice': 'document_scanner', 'stock-count-sheet': 'print', 'stock-physical-count': 'checklist', 'stock-import-list': 'upload' };
+  const TOOL = { 'stock-scan-invoice': 'document_scanner', 'stock-count-sheet': 'print', 'stock-physical-count': 'checklist', 'stock-import-list': 'upload', 'stock-supplier-ranking': 'bar_chart' };
   /* what may be done with a dish or with the sections: each action has its own picture, a group its name, and the dish its price and its state */
   const tile = (e) => (/material\/([\w-]+)\.svg/.exec(e ? e.getAttribute('style') || '' : '') || [])[1];
   F.add('.rmw-sheet', { w: 480, sub: (d, a) => { const h = a.$('.rmw-sheet-facts', d); return h ? [...h.children].map((x) => (x.matches('.rmw-chip') ? a.tx(x).replace(/^./, (m) => m.toLowerCase()) : a.tx(x))).filter(Boolean).join(', ') : ''; }, on: [

@@ -96,6 +96,18 @@ try {
     const list = fs.readFileSync(new URL('../dashboard.html', import.meta.url), 'utf8').match(/\['assets\/sky\/gsap[^\]]*\]/)[0].match(/assets\/sky\/[\w.-]+/g), sealed = fs.readFileSync(new URL('./asset-stamps.json', import.meta.url), 'utf8');
     for (const f of fs.readdirSync(new URL('../assets/sky/', import.meta.url)).filter((x) => /\.(js|css)$/.test(x))) { assert.ok(sealed.includes('"assets/sky/' + f + '"'), f + ' is watched by bump-stamp'); if (f.endsWith('.js')) assert.ok(list.includes('assets/sky/' + f), f + ' is loaded'); }
   });
+  await h.S.run('a card put away: one stays at home, the others slide to its place, and no promise takes it', async (t) => {
+    const { ctx, page } = await openStore(h, 'cafe', { size: 'wide', data: { storage: { kiwiSky: '1', kiwiDemos: '1' } } }); t.defer(() => ctx.close()); t.watch(page); await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
+    await page.waitForFunction(() => window.KiwiSkyHome && window.KiwiSkyHome.up && document.querySelector('[data-ns-x]')); const cards = () => page.evaluate(() => [...document.querySelectorAll('.ns-y article')].filter((e) => e.checkVisibility()).map((e) => e.querySelector('[data-ns-x]').dataset.nsX));
+    await page.evaluate(() => document.querySelector('[data-ns-x]').scrollIntoView({ block: 'center' })); await sleep(1600); const all = await cards(); assert.ok(all.length > 1, 'cards to put away: ' + all);
+    await page.evaluate(() => { const o = Element.prototype.animate; window.__slid = []; Element.prototype.animate = function (k, ...a) { if (this.matches('.ns-y article')) window.__slid.push(k[0].transform); return o.call(this, k, ...a); }; });
+    for (let i = 1; i <= all.length; i++) {
+      t.step('put away ' + all[i - 1]); await page.click('[data-ns-x]'); await soon(async () => assert.deepEqual(await cards(), all.slice(i))); await sleep(700);
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.sky), 'home', 'still at home'); assert.deepEqual(await cards(), all.slice(i), 'nothing comes to take its place');
+      if (i < all.length) { const S = await page.evaluate(() => window.__slid.splice(0)); assert.equal(S.length, all.length - i); assert.ok(S.some((x) => !/translate\(0px, ?0px\)/.test(x)), 'they slide: ' + S); assert.equal(await page.evaluate(() => [...document.querySelectorAll('.ns-y,.ns-y h4,.ns-y p')].filter((e) => e.getAttribute('style')).length), 0, 'and nothing is left of the move'); }
+    }
+    assert.equal(await page.evaluate(() => document.querySelector('.ns-you').checkVisibility()), false, 'the part leaves with its last card');
+  });
   await h.S.run('the code screen', async (t) => {
     const { ctx, page } = await openStore(h, 'cafe', { data: { storage: { kiwiSky: '1' } } }); t.defer(() => ctx.close()); t.watch(page);
     await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForSelector('.sk-pad button', { timeout: 20000 }); await page.waitForFunction(() => window.__kiwiLock && window.KiwiSkyHome && window.KiwiSkyHome.up, { timeout: 20000 });
