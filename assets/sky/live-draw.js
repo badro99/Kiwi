@@ -147,7 +147,7 @@
       if (!m && !k) { while (i < old.length && (used.has(old[i]) || keyOf(old[i]))) i++; if (same(old[i])) m = old[i++]; else if (n.nodeType === 1 && (n.matches('input,textarea') || $('input,textarea', n))) m = old.find((c, j) => j > i && !used.has(c) && !keyOf(c) && same(c)) || null; }
       if (m && !(m.nodeType === n.nodeType && m.nodeName === n.nodeName)) m = null; if (m) used.add(m); return [m, n]; });
     /* what is gone leaves first: nothing that stays is ever moved, for a field that moves drops the hand */
-    old.forEach((n) => { if (!used.has(n)) n.remove(); });
+    old.forEach((n) => { if (used.has(n)) return; if (n.nodeType === 1) putOff(n); else n.remove(); });
     for (const [had, n] of plan) { const m = had || n; if (had) morph(m, n); else if (m.nodeType === 1) rolls(m);
       const next = spot ? spot.nextSibling : a.firstChild; let q = next; while (q && q.nodeType === 1 && q.matches(KEEP)) q = q.nextSibling; if (q !== m && next !== m) a.insertBefore(m, q); spot = m; }
   }
@@ -155,11 +155,13 @@
   const rolls = (e) => { [...(e.matches('[data-roll]') ? [e] : []), ...$$('[data-roll]', e)].forEach((b) => { b.textContent = b._t = b.dataset.roll; b.setAttribute('aria-label', b.dataset.roll); }); };
 
   let first0 = false; const busy = () => root.dataset.sky === 'trip' && !!(window.KiwiSkyLive.model);
+  /* a block that goes takes its movement with it: one that goes on after it is gone has the whole page styled again */
+  const putOff = (e) => { if (g()) g().killTweensOf([e, ...$$('*', e)].filter((x) => x._gsap)); e.remove(); };
   function draw(cur, M, P, api) {
     const box = $('.lv', cur.host); if (!box) return; const O = parts(M, P, api), sig = O.map((x) => x[0] + x[2] + x[3]); if (box._nav === M.nav && box._sig && box._lang === root.lang && sig.join('\n') === box._sig) return; box._sig = sig.join('\n'); box._lang = root.lang; box._nav = M.nav; const have = new Map([...box.children].map((e) => [e.dataset.b, e])), born = [];
-    const hand = held(box), want = new Set(O.map((x) => x[0])); have.forEach((e, k) => { if (!want.has(k)) { e.remove(); have.delete(k); } });
-    let prev = null; O.forEach(([k, tag, cls, html]) => { let e = have.get(k); if (e && e.localName !== tag) { e.remove(); e = null; } if (!e) { e = document.createElement(tag); e.dataset.b = k; e.className = cls; e.innerHTML = html; e._h = html; rolls(e); born.push(e); } else { have.delete(k); if (e.className !== cls) e.className = cls; if (e._h !== html) { const t = document.createElement(tag); t.innerHTML = html; for (const n of ['_h']) e[n] = html; morphIn(e, t); } } const at = prev ? prev.nextSibling : box.firstChild; if (at !== e) box.insertBefore(e, at); prev = e; });
-    have.forEach((e) => e.remove()); hand(); ease(box); if (P.after) P.after(box, M, api); box.dispatchEvent(new Event('kw:drawn', { bubbles: true }));
+    const hand = held(box), want = new Set(O.map((x) => x[0])); have.forEach((e, k) => { if (!want.has(k)) { putOff(e); have.delete(k); } });
+    let prev = null; O.forEach(([k, tag, cls, html]) => { let e = have.get(k); if (e && e.localName !== tag) { putOff(e); e = null; } if (!e) { e = document.createElement(tag); e.dataset.b = k; e.className = cls; e.innerHTML = html; e._h = html; rolls(e); born.push(e); } else { have.delete(k); if (e.className !== cls) e.className = cls; if (e._h !== html) { const t = document.createElement(tag); t.innerHTML = html; for (const n of ['_h']) e[n] = html; morphIn(e, t); } } const at = prev ? prev.nextSibling : box.firstChild; if (at !== e) box.insertBefore(e, at); prev = e; });
+    have.forEach(putOff); hand(); ease(box); if (P.after) P.after(box, M, api); box.dispatchEvent(new Event('kw:drawn', { bubbles: true }));
     if (cur.on && !cur.go && born.length && g() && !calm.matches && !first0) { /* what is under the screen is simply there when it is reached: a long page never keeps anyone waiting for its end */ const B = born.slice(0, 9); g().fromTo(B, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .75, stagger: .05, ease: 'expo.out', clearProps: 'transform,opacity' }); B.forEach(grow); }
   }
   /* someone is typing: whatever is redrawn around the field, the hand and the letters stay in it */
@@ -176,7 +178,7 @@
   }
   /* the block itself keeps its name and its class: only what it holds is corrected */
   function morphIn(e, t) { t.dataset.b = e.dataset.b; t.className = e.className; morph(e, t); }
-  function grow(e) { if (calm.matches || !g()) return; const u = $$('[data-up]', e).slice(0, 120), q = $$('.lv-bar>i,[data-grow]', e).slice(0, 40); if (u.length) g().fromTo(u, { scaleY: 0 }, { scaleY: 1, duration: 1, stagger: { amount: .34 }, ease: 'elastic.out(1,.74)', clearProps: 'transform' }); if (q.length) g().fromTo(q, { scaleX: 0 }, { scaleX: 1, duration: .95, stagger: .02, ease: 'expo.out', clearProps: 'transform' }); }
+  function grow(e) { if (calm.matches || !g()) return; /* a phone does not show every bar */ const seen = (x) => x.offsetHeight || x.offsetWidth, u = $$('[data-up]', e).slice(0, 120).filter(seen), q = $$('.lv-bar>i,[data-grow]', e).slice(0, 40).filter(seen); if (u.length) g().fromTo(u, { scaleY: 0 }, { scaleY: 1, duration: 1, stagger: { amount: .34 }, ease: 'elastic.out(1,.74)', clearProps: 'transform' }); if (q.length) g().fromTo(q, { scaleX: 0 }, { scaleX: 1, duration: .95, stagger: .02, ease: 'expo.out', clearProps: 'transform' }); }
   function enter(cur, P, from) {
     const box = $('.lv', cur.host); if (!g() || calm.matches || !box) return;
     /* the other half of the same page: its tabs came with it, and settle in their place from where they were */
