@@ -37,7 +37,7 @@ export function oversellOk(key, label, have, toast, scanned) {
    main est justement celle qu'on a mise de côté. `left` : ce qui resterait après cette vente. */
 export function reservedOk(key, pid, size, color, left, label, toast) {
   const held = left >= 0 ? webReserved(pid, size, color) : { q: 0, ref: '', say: '' };
-  if (left >= held.q) return true;
+  if (!held.q || left >= held.q) return true;   // rien de promis : une pièce comptée à zéro est l'affaire d'oversellOk, pas la nôtre
   const now = Date.now(), k = 'web|' + key;
   if (armed.key === k && now - armed.at <= ARM_MS) { armed = { key: '', at: 0 }; return true; }
   armed = { key: k, at: now };
