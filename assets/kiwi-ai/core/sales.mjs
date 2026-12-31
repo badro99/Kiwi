@@ -142,9 +142,10 @@ export async function sales(shop, a, lang = 'fr') {
   if (t.disc) facts.discounts = mad(t.disc);
   if (t.tips) facts.tips = mad(t.tips);
   /* Une journée en cours se compare à la même heure, sinon elle « baisse » tous les matins. */
-  const cut = p.live ? { before: shop.start(cmp.to) + shop.now - shop.start(shop.today) } : {}, set = inDays(cmp), wasRows = whole ? when((await shop.tickets({ from: cmp.from, to: cmp.to, filter: { ...filter, ...cut } })).filter((r) => !set || set.has(r.day))) : [];
+  /* Le 31, le mois d'avant est déjà fini : il compte en entier, pas « jusqu'à la même heure » de son dernier jour, qui lui en ôterait un. */
+  const ended = p.live && !p.days && !cmp.days && span(cmp.from, cmp.to) < span(p.from, p.to), cut = p.live && !ended ? { before: shop.start(cmp.to) + shop.now - shop.start(shop.today) } : {}, set = inDays(cmp), wasRows = whole ? when((await shop.tickets({ from: cmp.from, to: cmp.to, filter: { ...filter, ...cut } })).filter((r) => !set || set.has(r.day))) : [];
   const w = sumT(wasRows);
-  if (w.n) facts.before = { period: periodName(cmp, shop.today, lang), ...(facts.period.in_progress ? { counted_until_same_hour: true } : H ? { same_hours: true } : {}), total: mad(net(w)), tickets: w.n, average_ticket: mad(net(w) / w.n), change: mad(T - net(w)), change_pct: rise(T, net(w)) };
+  if (w.n) facts.before = { period: periodName(cmp, shop.today, lang), ...(facts.period.in_progress && !ended ? { counted_until_same_hour: true } : H ? { same_hours: true } : {}), total: mad(net(w)), tickets: w.n, average_ticket: mad(net(w) / w.n), change: mad(T - net(w)), change_pct: rise(T, net(w)) };
   else if (!whole) facts.before = none;
   Object.assign(card, { hero: mad(T), sub: { tickets: t.n, avg: facts.average_ticket }, change: w.n ? rise(T, net(w)) : null, was: w.n ? mad(net(w)) : null, against: periodName(cmp, shop.today, lang) });
 

@@ -18,6 +18,8 @@ import { businessBoundary, addBusinessDays, businessDate, validZone, DEFAULT_CUT
 import { firstSaleTs, rowsFor, overheadsOf } from '../_overheads.js';
 import { payrollFigures } from '../_payroll-rule.js';
 import { carnetDebtors, clientDebtors } from '../_credit-accounts.js';
+import { invoiceDebtors } from '../invoices/_summary.js';
+import { owing } from '../../../assets/kiwi-ai/core/owing.mjs';
 import { calendarFeatures, nextRamadan } from '../_forecast-calendar.js';
 import { loadParts } from '../_catalog-parts.js';
 import { Countries } from '../_country.js';
@@ -262,10 +264,12 @@ export async function openShop(env, merchant, /** @type {any} */ { now = Date.no
         WHERE o.merchant = ? AND o.created_ts >= ? AND o.created_ts < ? AND o.status <> 'cancelled' ORDER BY o.created_ts LIMIT 20000`, merchant, start(from), start(addBusinessDays(to, 1)))).map((r) => ({ ...r, day: businessDate(r.ts, cutoff, zone) })), [])),
     /* Le carnet : assez pour reconnaître et écrire à quelqu'un. Les numéros restent sur la fiche affichée, le modèle ne les voit pas. */
     clients: () => once('cl', () => rows('SELECT id, name, phone, visits, COALESCE(spend_cents, spend * 100) AS cents, first_seen AS first, last_seen AS last, consent, points FROM clients WHERE merchant = ? AND COALESCE(deleted, 0) = 0 LIMIT 20000', merchant)),
-    carnets: () => [once('debt1', () => carnetDebtors(env, merchant, shop.businessDay)), once('debt2', () => clientDebtors(env, merchant, shop.businessDay))],
+    carnets: () => [once('debt1', () => carnetDebtors(env, merchant, shop.businessDay)), once('debt2', () => clientDebtors(env, merchant, shop.businessDay)), once('debt3', () => invoiceDebtors(env, merchant))],
     /* Leurs noms, pour les cacher au modèle : ici un carnet qui ne se lit pas est une erreur, jamais une liste vide. */
     debtorNames: async () => (await Promise.all(shop.carnets())).flat().map((d) => str(d && d.name)).filter(Boolean),
-    debtors: () => once('debt', async () => (await Promise.all(shop.carnets().map((p) => p.catch(() => [])))).flat().filter((d) => d.owedCents > 0).map((d) => ({ ...d, since: (d.pieces || []).map((p) => p.day).filter(Boolean).sort()[0] })).sort((a, b) => b.owedCents - a.owedCents)),
+    debtors: () => once('debt', async () => owing((await Promise.all(shop.carnets().map((p) => p.catch(() => [])))).flat())),
+    /* Le registre des factures est au patron seul : un gérant n'a que les carnets de crédit. */
+    creditors: () => once('debtc', async () => owing((await Promise.all(shop.carnets().slice(0, 2).map((p) => p.catch(() => [])))).flat())),
     /* Ce que le patron a dit à Kiwi AI : son régime d'impôt, son objectif, ses notes. */
     /* Le journal des messages envoyés, celui des relances de la caisse (assets/pos-boutique/relances.js) : « sorte:client:offre » → l'heure. Rend le dernier envoi de chaque client : { ts, day }. */
     written: () => once('written', async () => { const out = new Map(); for (const [k, ts] of Object.entries(((await shop.doc('outreach')) || {}).sent || {})) { const id = k.split(':')[1], t = num(ts); if (id && t <= now && t > (out.get(id) || { ts: 0 }).ts) out.set(id, { ts: t, day: businessDate(t, cutoff, zone) }); } return out; }),

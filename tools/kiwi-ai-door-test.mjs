@@ -6,7 +6,7 @@
  * gérant, à travers la vraie recherche (functions/api/agent/_door.js). */
 import assert from 'node:assert/strict';
 import { localShops } from './kiwi-ai/shop-local.mjs';
-import { NOW } from './kiwi-ai/world.mjs';
+import { NOW, at } from './kiwi-ai/world.mjs';
 import { openShop } from '../functions/api/agent/_shop-data.js';
 import { lookup } from '../functions/api/agent/_door.js';
 import { TOOLS } from '../assets/kiwi-ai/core/tools.mjs';
@@ -114,5 +114,30 @@ await test('la veille dit partout le même pourcentage ; un mois presque vide ne
   const shop = await openShop(B.env, m, { now: NOW }), ask = (name, args) => lookup(shop, name, args, 'fr', OWNER), month = await ask('sales', { period: 'this_month', by: 'item' }), sold = Object.fromEntries(month.facts.rows.map((r) => [r.name, r.sold]));
   assert.equal(month.card.change, null); assert.doesNotMatch(say('sales', month, 'fr'), /%/); assert.equal((await ask('home', {})).card.tiles.find((t) => t.id === 'month').change_pct ?? null, null); assert.equal(sold['Œufs'], 60, 'un tiers de ticket rendu : des œufs entiers'); assert.equal(sold.Olives, 14.8, 'au poids, la décimale reste');
   const why = await ask('why_changed', { period: 'yesterday' }), few = (lang) => say('why_changed', { facts: { ...why.facts, main_causes: [{ kind: 'fewer_tickets', now: 1, usual: 1.3 }] } }, lang); assert.match(few('fr'), /1 ticket au lieu de 1,3/); assert.match(few('en'), /1 ticket, usually 1\.3/); assert.match(few('ar'), /تذكرة واحدة بدل/);
+});
+await test('la tuile « Ce mois » donne le chiffre de la réponse, aujourd’hui compris ; le 31, le mois d’avant compte en entier', async () => {
+  const cents = (v) => Math.round(v * 100); let seen = 0;
+  for (const k of ['atlas', 'nour']) for (const [day, over] of [['2026-05-31', true], ['2026-03-30', true], ['2026-07-31', true], ['2026-10-31', true], ['2026-08-31', false], ['2026-07-15', false], ['2026-11-04', false], ['2026-12-24', false]]) {
+    const now = at(day, 14.4), shop = await openShop(L.env, L.shops[k].merchant, { now }), tile = (await lookup(shop, 'home', {}, 'fr', OWNER)).card.tiles.find((t) => t.id === 'month'), a = await lookup(shop, 'sales', { period: 'this_month' }, 'fr', OWNER), prev = day.slice(0, 5) + String(+day.slice(5, 7) - 1).padStart(2, '0');
+    assert.equal(cents(tile.total), cents(a.card.hero), `${k}, ${day} : le total`); assert.equal(tile.change_pct, a.card.change, `${k}, ${day} : l’écart`); assert.equal(!a.facts.before.counted_until_same_hour, over, `${k}, ${day}`);
+    if (over) { const whole = await lookup(await openShop(L.env, L.shops[k].merchant, { now: NOW }), 'sales', { period: prev }, 'fr', OWNER); assert.equal(cents(a.facts.before.total), cents(whole.facts.total), `${k}, ${day} : ${prev} en entier`); assert.doesNotMatch(say('sales', a, 'fr'), /même heure/); } seen++;
+  }
+  assert.equal(seen, 16);
+});
+await test('ce qu’on doit au patron : carnets et factures impayées ensemble, une seule fois par client ; un gérant ne voit pas les factures', async () => {
+  const B = await localShops({ fresh: true }), m = B.shops.nour.merchant, ask = async (args, who) => lookup(await openShop(B.env, m, { now: NOW }), 'customers', args, 'fr', who), before = await ask({ what: 'debts' }, OWNER), someone = before.card.rows[0], manager = { owner: false, may: async () => true };
+  const doc = (id, name, cents, more = {}) => B.db.prepare('INSERT INTO invoice_docs(id,merchant,type,status,number,issue_date,due_date,customer,lines,totals,ttc_cents,original_id,created_ts,updated_ts) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, more.merchant || m, more.type || 'invoice', more.status || 'issued', id, more.day || '2026-12-10', '2026-12-20', JSON.stringify({ name, phone: '0600000000' }), '[]', '{}', cents, more.of || null, 1, 1);
+  const pay = (id, cents) => B.db.prepare('INSERT INTO invoice_payments(id,merchant,doc_id,amount_cents,date,created_ts) VALUES(?,?,?,?,?,?)').run('p' + id + cents, m, id, cents, '2026-12-12', 1);
+  doc('F1', 'Riad Essai', 500000); pay('F1', 200000); doc('F2', 'Riad Essai', 100000, { day: '2026-12-01' }); doc('F3', 'Soldé', 90000); pay('F3', 90000); doc('F4', 'Brouillon', 70000, { status: 'draft' }); doc('F5', 'Annulé', 60000, { status: 'cancelled' }); doc('F6', 'Avec avoir', 80000); doc('AV1', 'Avec avoir', 80000, { type: 'credit_note', of: 'F6' }); doc('F7', ` ${someone.name.toUpperCase()} `, 25000); doc('F8', 'Voisin', 990000, { merchant: 'une-autre' });
+  const after = await ask({ what: 'debts' }, OWNER), of = (n) => after.card.rows.filter((x) => x.name.trim().toLowerCase() === n.toLowerCase());
+  assert.equal(after.card.total, before.card.total + 3000 + 1000 + 250); assert.equal(after.facts.people, before.facts.people + 1); assert.deepEqual(of('Riad Essai').map((x) => [x.owes, x.since]), [[4000, '2026-12-01']]); assert.deepEqual(of(someone.name).map((x) => x.owes), [someone.owes + 250]);
+  for (const n of ['Soldé', 'Brouillon', 'Annulé', 'Avec avoir', 'Voisin']) assert.equal(of(n).length, 0, n); assert.equal((await ask({ what: 'debts', name: 'Riad Essai' }, OWNER)).facts.owes, 4000);
+  const seen = await ask({ what: 'debts' }, manager); assert.equal(seen.card.total, before.card.total); assert.doesNotMatch(JSON.stringify(seen), /Riad Essai/); const names = await lookup(await openShop(B.env, m, { now: NOW }), 'words', {}, 'fr', manager); assert.doesNotMatch(JSON.stringify(names), /Riad Essai/);
+  assert.ok((await (await openShop(B.env, m, { now: NOW })).debtorNames()).includes('Riad Essai'), 'un nom sur une facture se code comme les autres avant de partir');
+  B.db.exec('DROP TABLE invoice_docs'); assert.equal((await ask({ what: 'debts' }, OWNER)).card.total, before.card.total, 'sans registre, les carnets répondent');
+});
+await test('on ne propose un plat à retirer qu’à qui a une cuisine', async () => {
+  const shop = await openShop(L.env, L.shops.atlas.merchant, { now: NOW }), kitchen = async (type) => { shop.type = type; return (await lookup(shop, 'home', {}, 'fr', OWNER)).card.kitchen; };
+  for (const t of ['restaurant', 'cafe', 'salon de thé', 'hotel', '', 'traiteur']) assert.equal(await kitchen(t), true, t); for (const t of ['spa', 'boutique', 'Salon de coiffure', 'pressing', 'pharmacie']) assert.equal(await kitchen(t), false, t);
 });
 console.log(`porte : ${n} groupes, tout est juste`);

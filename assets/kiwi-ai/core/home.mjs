@@ -9,6 +9,8 @@ import { dates, profileOf } from './tax.mjs';
 const soft = async (fn) => { try { return await fn(); } catch (_) { return null; } };
 /* Avant la première vente : ce qui rend Kiwi utile dès le premier jour, ce qui est déjà fait, et les dates d'impôts si le statut est connu. */
 const FOOD = /restau|caf|snack|fast|traiteur|boulang|p[aâ]tiss|glac|pizz|burger|tacos|sushi|food|brasserie|salon de th/i;
+/* Une liste de prestations ou d'articles n'est pas une carte : on ne demande pas à un spa quel plat retirer. */
+const SHOP = /boutique|maison|spa|hammam|beaut|esth[eé]t|coiff|barb|ongl|salon|pressing|laverie|sport|gym|fitness|pharma|librair|papeter|fleur|bijou|optic/i, cooks = (type) => FOOD.test(type || '') || !SHOP.test(type || '');
 async function before(shop, T, lang) {
   const [m, c, crew, spent, D, P] = await Promise.all([soft(() => shop.menu()), soft(() => shop.catalog()), soft(() => shop.team()), soft(() => shop.spent(add(T, -365), T)), soft(() => dates(shop, { days: 75 }, lang)), soft(() => profileOf(shop))]), size = (o, k) => ((o && o[k]) || []).length, regime = P && P.regime ? P.regime : null;
   return { type: 'home', empty: true, today: T, kitchen: size(m, 'items') > 0 || (!size(c, 'products') && FOOD.test(shop.type || '')), shelves: size(c, 'products') > 0, regime, due: regime && D && D.card ? D.card.rows.slice(0, 5) : [], begin: { goods: size(m, 'items') + size(c, 'products') > 0, tax: !!regime, bill: (spent || []).length > 0, team: size(crew, 'members') > 1 } };
@@ -29,6 +31,6 @@ export async function home(shop, lang = 'fr') {
     facts: { today: T },
     card: { type: 'home', today: T, weekday: dow(T), name: memo.name || '', total: mad(t.c), tickets: t.n, avg: t.n ? mad(t.c / t.n) : 0, usual: open ? Math.round(mad(same)) : null, change: open && same > 0 && t.c ? rise(t.c, same) : null, hours, now: now % 24,
       expected: F ? { total: F.facts.total, lo: F.facts.range[0], hi: F.facts.range[1] } : null, tiles: ['yesterday', 'month', 'tomorrow', 'goal'].map(pick).filter(Boolean),
-      rows: L.filter((x) => !['month', 'tomorrow', 'tax'].includes(x.id) && x.level !== 'good').slice(0, 7), due, regime: P && P.regime ? P.regime : null, kitchen: !!(await shop.menu()), shelves: !!(await shop.catalog()) },
+      rows: L.filter((x) => !['month', 'tomorrow', 'tax'].includes(x.id) && x.level !== 'good').slice(0, 7), due, regime: P && P.regime ? P.regime : null, kitchen: cooks(shop.type) && !!(await shop.menu()), shelves: !!(await shop.catalog()) },
   };
 }

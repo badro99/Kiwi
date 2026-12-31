@@ -68,6 +68,7 @@ const pick = (v, allow) => (Array.isArray(v) ? v.filter(signal).map((x) => pick(
 export async function lookup(shop, name, raw, lang, who) {
   /* L'écran relit un prix avant de l'appliquer. Ce n'est pas un outil du modèle : il n'est pas dans TOOLS. */
   if (name === 'now') return who && (who.owner || (who.may && (await who.may('catalog.price') || await who.may('catalog.edit')))) ? now(shop, raw && raw.ids) : { ask: 'owner-only' };
+  if (!who || !who.owner) shop = Object.assign(Object.create(shop), { debtors: shop.creditors || shop.debtors });
   /* Les lignes d'un fichier ; le navigateur en fait le PDF ou l'Excel. Salaires, clients, factures : au patron seul, et jamais au modèle. */
   if (name === 'file_data') { if (!who || !who.owner) return { ask: 'owner-only' }; try { return { file: await fileData(shop, raw || {}, lang) }; } catch (e) { if (!(e instanceof Ask)) throw e; return { ask: e.code, info: e.info }; } }
   const args = cleanArgs(name, raw);

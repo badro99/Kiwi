@@ -11,7 +11,7 @@ export async function daily(shop, back = 420) { const first = await shop.firstDa
 
 /* Le modèle : rend, pour une journée, { v, lo, hi } en centimes. */
 export async function model(shop) {
-  const /** @type {any} */ { day, from } = await daily(shop), F = shop.calendar.features, past = list(from, add(shop.today, -1)).filter((d) => (day.get(d) || 0) > 0), plain = past.filter((d) => { const f = F(d); return !f.ramadan && !f.eid; }), open = Array(7).fill(0), seen = Array(7).fill(0);
+  const /** @type {any} */ { day, from, first } = await daily(shop), F = shop.calendar.features, past = list(from, add(shop.today, -1)).filter((d) => (day.get(d) || 0) > 0), plain = past.filter((d) => { const f = F(d); return !f.ramadan && !f.eid; }), open = Array(7).fill(0), seen = Array(7).fill(0);
   for (const d of list([add(shop.today, -56), from].sort().pop(), add(shop.today, -1))) { seen[dow(d)]++; if (day.get(d) > 0) open[dow(d)]++; }
   const same = (w, n = 8) => plain.filter((d) => dow(d) === w).slice(-n), base = [0, 1, 2, 3, 4, 5, 6].map((w) => med(same(w).map((d) => day.get(d))));
   const sum = (a, b) => plain.filter((d) => d >= add(shop.today, -a) && d < add(shop.today, -b)).map((d) => day.get(d) / (base[dow(d)] || 1)), trend = Math.max(0.85, Math.min(1.15, med(sum(21, 0)) || 1));
@@ -20,7 +20,7 @@ export async function model(shop) {
   const eid = past.filter((d) => F(d).eid), hol = past.filter((d) => F(d).holiday && !F(d).eid && base[dow(d)]), holF = hol.length >= 3 ? Math.max(0.5, Math.min(1.5, med(hol.map((d) => day.get(d) / base[dow(d)])))) : 1;
   /* la saison : le même mois de l'an dernier contre la période équivalente, quand on l'a */
   const at = (d) => { const w = dow(d), f = F(d), shut = seen[w] >= 3 && open[w] === 0; let v = shut ? 0 : base[w] * trend, why = []; if (f.ramadan) { v *= ramF; why.push('ramadan'); } else if (f.eid) { v *= eid.length ? 0.6 : 0.5; why.push('eid'); } else if (f.holiday) { v *= holF; why.push('public_holiday'); } return { v, lo: v * (1 - err[w]), hi: v * (1 + err[w]), why, shut }; };
-  return { at, day, trend, from, base };
+  return { at, day, trend, from, first, base };
 }
 export async function forecast(shop, a = {}, lang = 'fr') {
   const p = readPeriod(shop, a.period, 'tomorrow', { whole: true }), M = await model(shop), days = (p.days || list(p.from, p.to)).filter((d) => d >= shop.today), done = p.from < shop.today ? list(p.from, add(shop.today, -1)).reduce((t, d) => t + (M.day.get(d) || 0), 0) : 0; if (!days.length) throw new Ask('past-period', { hint: 'use the sales tool' });
