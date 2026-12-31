@@ -230,7 +230,7 @@
         if (o) {
           saveVrapEdits();
           if (o.status === 'held') {
-            dispatchHeldTakeaway(o, false, true);
+            dispatchHeldTakeaway(o, false, true); if (typeof dlvBillPaper === 'function') dlvBillPaper(o);
             currentOrder().setEditing(null); clearCart();   /* posée : le plat qu'un autre poste y ajoute ne tombe plus sur une note vide (25 déc. 2026) */
             setVrapView('board');
             toast(`Commande ${ticketNo(o)} envoyée en cuisine · paiement en attente`);
@@ -240,7 +240,7 @@
           try { persistShift(); } catch (_) { toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr('Journal caisse non enregistré · stockage local à vérifier, gardez cette page ouverte'), 6500); }
           updateKdsCount();
           if (kdsEl.classList.contains('is-open')) kdsPaint();
-          currentOrder().setEditing(null); clearCart();
+          if (typeof dlvBillPaper === 'function') dlvBillPaper(o); currentOrder().setEditing(null); clearCart();
           setVrapView('board');
           toast(`Commande ${ticketNo(o)} mise à jour en cuisine`);
           return;
@@ -248,7 +248,7 @@
       }
 
       const order = createTakeawayKitchenOrder(cart);
-      if (!order) return;
+      if (!order) return; if (typeof dlvBillPaper === 'function') dlvBillPaper(order);   /* livraison maison : l'addition part avec le livreur */
       const count = list.reduce((s, l) => s + l.qty, 0);
       clearCart();
       setVrapView('board');

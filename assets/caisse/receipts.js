@@ -50,7 +50,7 @@
       if (!lines.length) { printHardwareTicket(ticket); return; }
       const say = (k) => toast((globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr(k));
       const total = parseFloat(String((ticket && ticket.total) || '').replace(/[^\d.,-]/g, '').replace(',', '.'));
-      import(new URL('assets/receipt-prebill.js?v=3', document.baseURI).href)
+      import(new URL('assets/receipt-prebill.js?v=4', document.baseURI).href)
         .then((m) => m.printPreBill({ lines, total, opts: {}, label: ticket && ticket.title }))
         .then((r) => {
           if (!r || !r.ok) { say('Impression échouée'); return; }

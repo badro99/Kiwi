@@ -360,8 +360,8 @@
     "sha": "833b9fcb328b1d2a"
   },
   "assets/caisse-kitchen.js": {
-    "v": "97",
-    "sha": "a2545286af60a3c0"
+    "v": "98",
+    "sha": "52bf31cbf151393b"
   },
   "assets/caisse-lang-words.js": {
     "v": "102",
@@ -516,8 +516,8 @@
     "sha": "82efa04bc1115927"
   },
   "assets/caisse/delivery.js": {
-    "v": "35",
-    "sha": "75a1ba53ffca0100"
+    "v": "37",
+    "sha": "e92fa71a4c8aa487"
   },
   "assets/caisse/discounts.js": {
     "v": "20",
@@ -568,8 +568,8 @@
     "sha": "5b8fa0458aae5fdb"
   },
   "assets/caisse/receipts.js": {
-    "v": "13",
-    "sha": "3dec1b18bcfd338e"
+    "v": "14",
+    "sha": "bca4ce00ba50da6e"
   },
   "assets/caisse/returns.js": {
     "v": "10",
@@ -3212,8 +3212,8 @@
     "sha": "e609988415c783fd"
   },
   "assets/receipt-prebill.js": {
-    "v": "3",
-    "sha": "b74099b9bbefa01d"
+    "v": "4",
+    "sha": "9d18d4f1b6dd631d"
   },
   "assets/receipt-social.js": {
     "v": "7",
