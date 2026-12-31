@@ -1,8 +1,8 @@
-import { zOther, zShown, saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=478';
+import { zOther, zShown, saleClient, root, state, businessDateKey, shiftDateKey, RETAIN_DAYS, SALES, activeAvoirs, AVOIRS, findSale, toast, whenLabel, P, ensureOriginalSale, stableRefundId, IS_DEMO, merchantSlug, recordReturn, refreshOps, switchView, issueAvoir, stableCreditIssueId, creditErrorDetail, persistStock, persistDay, openVeil, closeVeil, lineDeal, pieceUnitPrice, queueIfOffline, renderBadges, nextStandaloneTicketNumber, firstName, newSaleId, STAFF, bqSaveProvisional, bqPaymentMethod, bqPost, bqPaymentParts, headSubVente, pvPaired, payExistingBalance, creditIntent, creditRequest, creditFromServer, persistAvoirs, avoirExpired, refreshRemoteAvoirs, BY_EAN , originalSalePayload } from '../pos-maison.js?v=479';
 import { exchangeQueue, nextExchange, exchStartToast } from '../exchange-queue.js?v=2';
-import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=388';
-import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=388';
-import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=219';
+import { $, esc, fmtMAD, icons, moveCaretEnd, artOf, colorDot, useKiwiCl, releaseStock, fmtDayY, fmtValidUntil, barcode, $$, colorLabel, holdStock, renderExchNote, renderGrid, canHoldStock, rayonOf, fmtDT, clById, clientList, printDeliveryNoteNow, lookupScan, commitEan } from './sales.js?v=389';
+import { invSetModal, openInvProduct, intake, intakeReset, intakeTake } from './inventory.js?v=389';
+import '../refund-split.js?v=2'; import { gxLabel } from './gift-exchange-entry.js?v=220';
 import { paidCents } from '../pos-boutique/paid-share.js?v=2'; import { bonCode, useBon } from '../pos-boutique/ticket-scan.js?v=3'; import { maisonDocInput } from '../pos-boutique/receipt-doc.js?v=18';
 import '../money-cents.js?v=8';
 import { mzDeliveryCard } from './delivery.js?v=39';
@@ -961,7 +961,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
     if (!R) { panel.textContent = 'Registre des acomptes indisponible'; return; }
     void R.render(panel, {
       merchant: merchantSlug(), prefix: 'mz', customerId: (() => { const id = state.acompteFor || ''; state.acompteFor = ''; return id; })(),   // « Encaisser » depuis la fiche cliente
-      customerName: id => (clById(id) || {}).name || id,
+      customerName: id => (clById(id) || {}).name || id, customerPhone: id => (clById(id) || {}).phone || '',
       customerIdForName: query => (clientList().find(c => c.name.toLowerCase().includes(query.toLowerCase())) || {}).id,
       onSettle: payExistingBalance, onSelect: payExistingBalance, tr: (text) => (globalThis.window?.KiwiCaisseLang || { tr: (t) => t }).tr(text),
     });
@@ -1315,7 +1315,7 @@ import('../pos-boutique/cheque-sheet.js?v=2').then((m) => { CQ = m; }).catch(() 
       icons(); closeBtns();
       $('#mz-account-back', el).onclick = stepMethods;
       /* Plafond, note, « paiera le … », garde du double appui : assets/credit-book/till-credit.js accountCheckout. */
-      $('#mz-account-ok', el).onclick = (e) => { const btn = e.currentTarget; import('../credit-book/till-credit.js?v=36').then((C) => C.accountCheckout(btn, { merchant: merchantSlug(), source: 'client', customer: opts.customerId, name: who ? who.name : '', amountCents: Math.round(opts.amount * 100), toast: (t, d) => toast(t, undefined, undefined, d || undefined), demo: IS_DEMO }, async () => { await commit('account'); return committed; }), () => commit('account')); };
+      $('#mz-account-ok', el).onclick = (e) => { const btn = e.currentTarget; import('../credit-book/till-credit.js?v=37').then((C) => C.accountCheckout(btn, { merchant: merchantSlug(), source: 'client', customer: opts.customerId, name: who ? who.name : '', amountCents: Math.round(opts.amount * 100), toast: (t, d) => toast(t, undefined, undefined, d || undefined), demo: IS_DEMO }, async () => { await commit('account'); return committed; }), () => commit('account')); };
     };
 
     const commit = async (partial) => {

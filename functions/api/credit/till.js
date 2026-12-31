@@ -1,14 +1,15 @@
 /* Le carnet de crédit au comptoir (caisse appairée, ou le patron lui-même).
- * GET  /api/credit/till?merchant=…   les plafonds, { "carnet:k1": 50000, … }
+ * GET  /api/credit/till?merchant=…   les plafonds { "carnet:k1": 50000, … } et les langues { "carnet:k1": "ar", … }
  * POST /api/credit/till { merchant, action, source, customer, … }
  *   'check'   { addCents, localOwedCents }  la vente à crédit dépasse-t-elle le plafond ?
  *   'approve' { addCents, localOwedCents, pin }  l'accord d'un responsable pour la dépasser :
  *             le code est comparé par verifyStaffPin (functions/auth/_lib.js), jamais ici,
  *             et seul un rôle qui ouvre le tableau de bord accorde. L'accord est journalisé.
- *   'promise' { id, amountCents, dueDate, note }  « paiera le … », une ligne d'échéancier. */
+ *   'promise' { id, amountCents, dueDate, note }  « paiera le … », une ligne d'échéancier.
+ *   'lang'    { lang }  la langue du client, pour ses rappels et ses relevés (la même qu'au carnet du patron). */
 import { entitledMerchant, employeeRoleOpensDashboard, json } from '../../auth/_lib.js';
 import { verifyStaffCredential } from '../../auth/_till-shift.js';
-import { addPromise, limitCheck, logEvent, tillLimits, validTarget } from '../_credit-accounts.js';
+import { addPromise, limitCheck, logEvent, setPrefs, tillAccounts, validTarget } from '../_credit-accounts.js';
 
 const fail = () => json({ error: 'credit-unavailable' }, 503);
 const noStore = { 'Cache-Control': 'no-store' };
@@ -19,7 +20,7 @@ export async function onRequestGet({ request, env }) {
   const asked = String(new URL(request.url).searchParams.get('merchant') || '').slice(0, 64);
   const merchant = asked && await entitledMerchant(request, env, asked, { allowTill: true });
   if (!merchant || merchant !== asked) return json({ error: 'forbidden-merchant' }, 403);
-  try { return json({ ok: true, limits: await tillLimits(env, merchant) }, 200, noStore); } catch (_) { return fail(); }
+  try { return json({ ok: true, ...await tillAccounts(env, merchant) }, 200, noStore); } catch (_) { return fail(); }
 }
 
 export async function onRequestPost({ request, env }) {
@@ -50,6 +51,10 @@ export async function onRequestPost({ request, env }) {
     if (action === 'promise') {
       const out = await addPromise(env, merchant, source, key, body, 'till');
       return out.error ? json({ error: out.error }, out.status || 409) : json(out, 200, noStore);
+    }
+    if (action === 'lang') {
+      const out = await setPrefs(env, merchant, source, key, { lang: String(body.lang || '') }, 'till');
+      return out.error ? json({ error: out.error }, out.status || 409) : json({ ok: true }, 200, noStore);
     }
     return json({ error: 'bad-action' }, 400);
   } catch (_) { return fail(); }

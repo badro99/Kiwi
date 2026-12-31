@@ -522,4 +522,17 @@ assert.equal(rkia.lang, 'darija');
 assert.ok(rkia.remindedTs > 0, 'reminded today is remembered');
 ok('reminder language and "reminded" timestamp');
 
+/* La même langue à la caisse (31 déc. 2026) : lue avec les plafonds, écrite d'un appui, l'anglais compris. */
+{
+  let t = await call(tillRoute, 'GET', till, null, '&merchant=' + merchant);
+  assert.equal(t.status, 200, JSON.stringify(t.body)); assert.equal(t.body.langs['carnet:k-rkia'], 'darija', 'the till reads the owner choice'); assert.ok(t.body.limits, 'and still the limits');
+  t = await call(tillRoute, 'POST', till, { merchant, action: 'lang', source: 'carnet', customer: 'k-rkia', lang: 'en' });
+  assert.equal(t.status, 200, JSON.stringify(t.body));
+  const back = (await call(book, 'GET', owner)).body.customers.find((c) => c.key === 'k-rkia');
+  assert.equal(back.lang, 'en', 'and the owner reads the till choice'); assert.ok(back.remindedTs > 0, 'without losing « reminded »');
+  assert.equal((await call(tillRoute, 'POST', till, { merchant, action: 'lang', source: 'carnet', customer: 'k-rkia', lang: 'klingon' })).status, 400);
+  assert.equal((await call(tillRoute, 'POST', till, { merchant: 'other-shop', action: 'lang', source: 'carnet', customer: 'k-rkia', lang: 'fr' })).status >= 400, true, 'never for another shop');
+  ok('the language is one choice, on the till and in the owner book');
+}
+
 console.log(`credit-schedule-test: ${n} checks passed`);

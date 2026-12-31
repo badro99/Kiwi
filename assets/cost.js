@@ -949,7 +949,7 @@
     packaging: PACK,
     useCharges: (p) => { charges = p || null; notify(); },
     setItemCost, removeRecipe, itemCost, listMissing,
-    doc: () => store.get(),
+    doc: () => store.get(), onShelf: (id) => { try { return !!(id && window.KiwiBoutiqueCatalog && window.KiwiBoutiqueCatalog.getProduct(String(id))); } catch (_) { return false; } },
     store,
     subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },
   };

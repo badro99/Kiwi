@@ -2327,7 +2327,7 @@
       'Historique du carnet': ['Book history', 'سجل الدفتر'],
       'Règlement': ['Repayment', 'أداء'],
       'Règlement (soldé)': ['Repayment (settled)', 'أداء (مسدَّد)'], 'Règlement par carte (soldé)': ['Card repayment (settled)', 'أداء بالبطاقة (مسدَّد)'],
-      'Rappel WhatsApp': ['WhatsApp reminder', 'تذكير واتساب'], 'Relevé WhatsApp': ['WhatsApp statement', 'كشف الحساب عبر واتساب'], 'Langue du relevé': ['Statement language', 'لغة الكشف'],
+      'Rappel WhatsApp': ['WhatsApp reminder', 'تذكير واتساب'], 'Relevé WhatsApp': ['WhatsApp statement', 'كشف الحساب عبر واتساب'], 'Langue du relevé': ['Statement language', 'لغة الكشف'], 'Langue du rappel': ['Reminder language', 'لغة التذكير'],
       'Ajouter une dette': ['Add a debt', 'إضافة دين'],
       'Règlement, {x}': ['Repayment, {x}', 'أداء، {x}'],
       'Solde de l\'ardoise': ['Tab balance', 'رصيد الحساب'],

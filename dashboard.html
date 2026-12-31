@@ -117,7 +117,7 @@
      glow if this never loads. -->
 <script src="assets/vexel-neon.js?v=2049" defer></script>
 <!-- Facturation · loaded after skins so its dialog cannot inherit page-section spacing. -->
-<link rel="stylesheet" href="assets/invoicing.css?v=27" />
+<link rel="stylesheet" href="assets/invoicing.css?v=28" />
 <!-- Read the persisted Vexel climate while the document is still in <head>.
      The first line after <body> applies it before any visible markup exists. -->
 <script src="assets/dashboard-startup-gate.js?v=12"></script>
@@ -1021,7 +1021,7 @@
 
 
 <script type="kiwi/later" data-src="assets/invoice.js?v=32"></script>
-<script type="kiwi/later" data-src="assets/invoicing.js?v=83"></script>
+<script type="kiwi/later" data-src="assets/invoicing.js?v=85"></script>
 <script type="kiwi/later" data-src="assets/depenses.js?v=13"></script>
 <script src="assets/oppo-cards.js?v=22" defer></script>
 <script src="assets/merchant-health.js?v=6" defer></script>
@@ -1192,13 +1192,13 @@
      de l'établissement) ; AVANT menu-catalog.js, qui saisit les coûts, et lu au
      rendu par dateRange.js pour les tuiles Marge brute / Bénéfice / Coût matière. -->
 <script type="kiwi/later" data-src="assets/receipt-ui.js?v=7"></script>
-<script src="assets/cost.js?v=29" defer fetchpriority="low"></script>
+<script src="assets/cost.js?v=31" defer fetchpriority="low"></script>
 <!-- Charges fixes, commissions et résultat net (assets/charges.js) : le calcul
      pur d'abord, puis le document `charges` et son éditeur. APRÈS cost.js, dont
      ils lisent le registre ; AVANT finance.js, qui affiche le résultat. -->
 <script type="kiwi/later" data-src="assets/charges-engine.js?v=12"></script>
 <script type="kiwi/later" data-src="assets/charges.js?v=23"></script>
-<script type="kiwi/later" data-src="assets/inventory-consumption.js?v=33"></script>
+<script type="kiwi/later" data-src="assets/inventory-consumption.js?v=36"></script>
 <script type="kiwi/later" data-src="assets/procurement.js?v=12"></script>
 <!-- Fidélité · client book read live into the Clients & Marketing surface (clients-directory.js). -->
 <script src="assets/clients-store.js?v=80" defer fetchpriority="low"></script>
@@ -1208,7 +1208,7 @@
 
 <script type="kiwi/later" data-src="assets/clients-directory.js?v=74"></script>
 <script type="kiwi/later" data-src="assets/customer-retention.js?v=28"></script>
-<script src="assets/pages/dashboard-startup.js?v=1012" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=1014" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1235,7 +1235,7 @@
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=1012"></script>
+<script src="assets/pages/dashboard-startup.js?v=1014"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=30">
 <link rel="stylesheet" href="assets/briefing-items.css?v=1">
 <link rel="stylesheet" href="assets/help-centre.css?v=9">

@@ -65,6 +65,7 @@ moduleClosure('assets/hotel.js');
 fs.readdirSync(path.join(ROOT, 'assets/hotel')).filter((f) => /\.m?js$/.test(f) && !/ \d+\.m?js$/.test(f)).sort().forEach((f) => moduleClosure('assets/hotel/' + f));
 moduleClosure('assets/invoicing.js'); moduleClosure('assets/pages-pro-office.js');
 moduleClosure('assets/team-hours.js'); moduleClosure('assets/pages-pro/boutique-promos-returns.js'); moduleClosure('assets/pressing-dashboard.js');
+moduleClosure('assets/retail-balances.js');   // le rappel WhatsApp du crédit client
 moduleClosure('assets/boutique-catalog-till.js');   // big-body.mjs, l'envoi compressé d'un gros catalogue
 moduleClosure('assets/oppo-cards.js');   // lazy « Meilleurs vendeurs » home card (home-top-sellers.js)
 moduleClosure('assets/team.js'); moduleClosure('assets/channel-link.js'); moduleClosure('assets/expenses/index.js');
@@ -95,7 +96,7 @@ const docs = ['dashboard.html', 'kiwi-caisse.html', 'kiwi-serveur.html', 'kiwi-c
   .map(read).join('\n');
 /* Files a shell script loads only when needed (the iPhone barcode decoder,
    fetched by retail-scan.js when the camera opens) keep their stamp there. */
-const onDemand = ['assets/caisse-pwa.js', 'assets/employee-planning.js', 'assets/hotel-economat.js', 'assets/reservations.js', 'assets/retail-scan.js', 'assets/pressing-ops.js', 'assets/stock.js', 'assets/printer-bridge.js', 'assets/pages-pro.js', 'assets/pages/dashboard-loader.js', 'assets/pages/dashboard-startup.js', 'assets/live-socket.js', 'assets/daterange/renderers.js', 'assets/dateRange.js', 'assets/agent.js', 'assets/booking.js', 'assets/orderpro-page.js', 'assets/pages-pro-boutique.js', 'assets/kit/haptics.js', 'assets/caisse/receipts.js', 'assets/kitchen-print-queue.js', 'assets/service-requests.js', 'assets/delivery.js', 'assets/restaurant-menu-workspace.js', 'assets/caisse-link.js', 'assets/employee-live.js'].map(read).join('\n');
+const onDemand = ['assets/caisse-pwa.js', 'assets/credit-book/remind.js', 'assets/employee-planning.js', 'assets/hotel-economat.js', 'assets/reservations.js', 'assets/retail-scan.js', 'assets/pressing-ops.js', 'assets/stock.js', 'assets/printer-bridge.js', 'assets/pages-pro.js', 'assets/pages/dashboard-loader.js', 'assets/pages/dashboard-startup.js', 'assets/live-socket.js', 'assets/daterange/renderers.js', 'assets/dateRange.js', 'assets/agent.js', 'assets/booking.js', 'assets/orderpro-page.js', 'assets/pages-pro-boutique.js', 'assets/kit/haptics.js', 'assets/caisse/receipts.js', 'assets/kitchen-print-queue.js', 'assets/service-requests.js', 'assets/delivery.js', 'assets/restaurant-menu-workspace.js', 'assets/caisse-link.js', 'assets/employee-live.js'].map(read).join('\n');
 // Public booking modules share their import URL with the offline shell.
 for (const m of read('assets/booking.js').matchAll(/import\('(\/assets\/booking-[a-z]+\.js\?v=\d+)'\)/g)) {
   ok(m[1] + ' is pre-cached', shell.includes(m[1]));

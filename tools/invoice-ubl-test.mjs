@@ -9,11 +9,12 @@ import { migrated } from './fixtures/migrated-tables.cjs';
  *   · l'export d'une période est un zip lisible : LISEZMOI, factures/, avoirs/, brouillons exclus. */
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { ublDocument, amountOf, xmlText } from '../assets/invoicing/ubl.mjs';
+import { ublDocument, saleInvoiceDoc, amountOf, xmlText } from '../assets/invoicing/ubl.mjs';
 import { __test as ui } from '../assets/invoicing/ubl-ui.js';
 
 const lib = await import('../functions/auth/_lib.js');
 const invoices = await import('../functions/api/invoices.js');
+const { getOrCreateSaleInvoice } = await import('../functions/api/invoice.js');
 
 /* ── un lecteur XML minimal : éléments, attributs, texte ── */
 function parseXml(xml) {
@@ -43,7 +44,7 @@ const unesc = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quo
  * CommonAggregateComponents-2.1.xsd). Seuls les éléments qu'on peut émettre
  * comptent ; leur ordre relatif doit être celui-ci. ── */
 const SEQ = {
-  Invoice: ['cbc:UBLVersionID', 'cbc:CustomizationID', 'cbc:ProfileID', 'cbc:ID', 'cbc:IssueDate', 'cbc:DueDate', 'cbc:InvoiceTypeCode', 'cbc:Note', 'cbc:DocumentCurrencyCode', 'cac:BillingReference', 'cac:AccountingSupplierParty', 'cac:AccountingCustomerParty', 'cac:PaymentMeans', 'cac:PaymentTerms', 'cac:TaxTotal', 'cac:LegalMonetaryTotal', 'cac:InvoiceLine'],
+  Invoice: ['cbc:UBLVersionID', 'cbc:CustomizationID', 'cbc:ProfileID', 'cbc:ID', 'cbc:IssueDate', 'cbc:DueDate', 'cbc:InvoiceTypeCode', 'cbc:Note', 'cbc:DocumentCurrencyCode', 'cac:BillingReference', 'cac:AccountingSupplierParty', 'cac:AccountingCustomerParty', 'cac:PaymentMeans', 'cac:PaymentTerms', 'cac:AllowanceCharge', 'cac:TaxTotal', 'cac:LegalMonetaryTotal', 'cac:InvoiceLine'],
   CreditNote: ['cbc:UBLVersionID', 'cbc:CustomizationID', 'cbc:ProfileID', 'cbc:ID', 'cbc:IssueDate', 'cbc:CreditNoteTypeCode', 'cbc:Note', 'cbc:DocumentCurrencyCode', 'cac:BillingReference', 'cac:AccountingSupplierParty', 'cac:AccountingCustomerParty', 'cac:PaymentMeans', 'cac:PaymentTerms', 'cac:TaxTotal', 'cac:LegalMonetaryTotal', 'cac:CreditNoteLine'],
   'cac:Party': ['cac:PartyIdentification', 'cac:PartyName', 'cac:PostalAddress', 'cac:PartyTaxScheme', 'cac:PartyLegalEntity', 'cac:Contact'],
   'cac:PostalAddress': ['cbc:StreetName', 'cbc:CityName', 'cac:Country'],
@@ -55,12 +56,12 @@ const SEQ = {
   'cac:TaxSubtotal': ['cbc:TaxableAmount', 'cbc:TaxAmount', 'cac:TaxCategory'],
   'cac:TaxCategory': ['cbc:ID', 'cbc:Percent', 'cbc:TaxExemptionReason', 'cac:TaxScheme'],
   'cac:ClassifiedTaxCategory': ['cbc:ID', 'cbc:Percent', 'cbc:TaxExemptionReason', 'cac:TaxScheme'],
-  'cac:LegalMonetaryTotal': ['cbc:LineExtensionAmount', 'cbc:TaxExclusiveAmount', 'cbc:TaxInclusiveAmount', 'cbc:PayableAmount'],
+  'cac:LegalMonetaryTotal': ['cbc:LineExtensionAmount', 'cbc:TaxExclusiveAmount', 'cbc:TaxInclusiveAmount', 'cbc:AllowanceTotalAmount', 'cbc:PayableAmount'],
   'cac:InvoiceLine': ['cbc:ID', 'cbc:InvoicedQuantity', 'cbc:LineExtensionAmount', 'cac:Item', 'cac:Price'],
   'cac:CreditNoteLine': ['cbc:ID', 'cbc:CreditedQuantity', 'cbc:LineExtensionAmount', 'cac:Item', 'cac:Price'],
   'cac:Item': ['cbc:Name', 'cac:ClassifiedTaxCategory'],
   'cac:Price': ['cbc:PriceAmount', 'cac:AllowanceCharge'],
-  'cac:AllowanceCharge': ['cbc:ChargeIndicator', 'cbc:MultiplierFactorNumeric', 'cbc:Amount', 'cbc:BaseAmount'],
+  'cac:AllowanceCharge': ['cbc:ChargeIndicator', 'cbc:AllowanceChargeReason', 'cbc:MultiplierFactorNumeric', 'cbc:Amount', 'cbc:BaseAmount', 'cac:TaxCategory'],
   'cac:BillingReference': ['cac:InvoiceDocumentReference'],
   'cac:InvoiceDocumentReference': ['cbc:ID'],
 };
@@ -83,13 +84,15 @@ function checkXml(xml) {
   const cents = (s) => Math.round(Number(s) * 100);
   const lineTag = doc.name === 'Invoice' ? 'cac:InvoiceLine' : 'cac:CreditNoteLine';
   const lines = kids(doc, lineTag).reduce((s, l) => s + cents(textOf(l, 'cbc:LineExtensionAmount')), 0);
+  const off = kids(doc, 'cac:AllowanceCharge').reduce((s, a) => s + cents(textOf(a, 'cbc:Amount')), 0);
   const tax = kid(doc, 'cac:TaxTotal');
   const subs = kids(tax, 'cac:TaxSubtotal');
   assert.equal(subs.reduce((s, x) => s + cents(textOf(x, 'cbc:TaxAmount')), 0), cents(textOf(tax, 'cbc:TaxAmount')), 'TVA = somme des sous-totaux');
-  assert.equal(subs.reduce((s, x) => s + cents(textOf(x, 'cbc:TaxableAmount')), 0), lines, 'bases = somme des lignes');
+  assert.equal(subs.reduce((s, x) => s + cents(textOf(x, 'cbc:TaxableAmount')), 0), lines - off, 'bases = somme des lignes, moins les remises du ticket');
   const total = kid(doc, 'cac:LegalMonetaryTotal');
   assert.equal(cents(textOf(total, 'cbc:LineExtensionAmount')), lines, 'total HT = somme des lignes');
-  assert.equal(cents(textOf(total, 'cbc:TaxInclusiveAmount')), lines + cents(textOf(tax, 'cbc:TaxAmount')), 'TTC = HT + TVA');
+  assert.equal(cents(textOf(total, 'cbc:TaxInclusiveAmount')), lines - off + cents(textOf(tax, 'cbc:TaxAmount')), 'TTC = HT + TVA');
+  assert.equal(cents(textOf(total, 'cbc:TaxExclusiveAmount')), lines - off, 'HT = lignes moins remises');
   for (const el of [kid(tax, 'cbc:TaxAmount'), kid(total, 'cbc:PayableAmount')]) assert.equal(el.attrs.currencyID, 'MAD');
   return doc;
 }
@@ -268,5 +271,39 @@ assert.match(zip.get('LISEZMOI.txt'), /n’est pas un dépôt auprès de la DGI/
 res = await get({ from: '2020-01-01', to: '2020-01-31' });
 assert.deepEqual([...readZip(new Uint8Array(await res.arrayBuffer())).keys()], ['LISEZMOI.txt'], 'période vide : la note seule');
 assert.equal(db.prepare('SELECT COUNT(*) n FROM invoice_docs WHERE merchant = ?').get(SHOP).n, 4, 'l’export n’écrit rien : facture, avoir, devis, brouillon');
+
+/* ── la facture faite depuis une vente (sale_invoices, prix TTC) : absente de l'export avant le 31 décembre 2026 ── */
+const sold = (id, amount, lines, method = 'card') => db.prepare(`INSERT INTO sales (merchant,id,ts,amount,amount_cents,method,ref,lines) VALUES (?,?,?,?,?,?,?,?)`).run(SHOP, id, now - 60000, Math.round(amount / 100), amount, method, '#' + id, JSON.stringify(lines));
+sold('s1', 16283, [{ n: 'Tajine <poulet>', q: 2, t: 145 }, { n: 'Thé', q: 3, t: 35.92 }]);
+const made = await getOrCreateSaleInvoice(env, SHOP, 's1', { name: 'Riad & Co', ice: '001234567000062' }, { tvaRate: 20, method: 'card', saleRef: '#s1', seller: { name: 'UBL Shop' } });
+assert.ok(made.snapshot.lines.at(-1).totalTTC < 0, 'le ticket portait une remise');
+res = await get({ sale: 's1' });
+assert.equal(res.status, 200);
+assert.match(res.headers.get('content-disposition'), new RegExp(`filename="${made.number}\\.xml"`));
+const saleXml = await res.text(), sdoc = checkXml(saleXml);
+assert.equal(textOf(sdoc, 'cbc:ID'), made.number);
+assert.equal(textOf(sdoc, 'cac:LegalMonetaryTotal', 'cbc:PayableAmount'), '162.83', 'le TTC encaissé, au centime');
+assert.equal(textOf(sdoc, 'cac:LegalMonetaryTotal', 'cbc:TaxExclusiveAmount'), amountOf(Math.round(made.snapshot.totals.ht * 100)), 'le HT imprimé');
+assert.equal(textOf(kid(sdoc, 'cac:AllowanceCharge'), 'cbc:AllowanceChargeReason'), 'Remise', 'la remise est sur le document, jamais une ligne négative');
+assert.deepEqual(kids(sdoc, 'cac:InvoiceLine').map((l) => [unesc(textOf(l, 'cac:Item', 'cbc:Name')), textOf(l, 'cbc:InvoicedQuantity')]), [['Tajine <poulet>', '2'], ['Thé', '3']]);
+for (const l of kids(sdoc, 'cac:InvoiceLine')) assert.ok(Math.abs(Number(textOf(l, 'cac:Price', 'cbc:PriceAmount')) * Number(textOf(l, 'cbc:InvoicedQuantity')) - Number(textOf(l, 'cbc:LineExtensionAmount'))) < 0.005, 'prix × quantité = ligne');
+const ssell = kid(kid(sdoc, 'cac:AccountingSupplierParty'), 'cac:Party');
+assert.deepEqual(kids(ssell, 'cac:PartyIdentification').map((p) => kid(p, 'cbc:ID').attrs.schemeName), ['ICE', 'IF', 'RC', 'TP'], 'l’identité que la caisse n’avait pas vient de la fiche');
+assert.equal(textOf(sdoc, 'cac:PaymentMeans', 'cbc:PaymentMeansCode'), '48');
+sold('s2', 1000, [{ n: 'Café', q: 1, t: 10 }], 'cash');
+const zero = await getOrCreateSaleInvoice(env, SHOP, 's2', null, { tvaRate: 0, method: 'cash' });
+assert.equal(textOf(checkXml(await (await get({ sale: 's2' })).text()), 'cac:TaxTotal', 'cac:TaxSubtotal', 'cac:TaxCategory', 'cbc:ID'), 'E');
+assert.equal((await get({ sale: 'nope' })).status, 404); assert.equal((await get({ sale: 's1' }, stranger)).status, 403);
+const month = readZip(new Uint8Array(await (await get({ from: day, to: day })).arrayBuffer()));
+assert.deepEqual([...month.keys()].sort(), ['LISEZMOI.txt', `avoirs/${cn.number}.xml`, ...[inv.number, made.number, zero.number].map((x) => `factures/${x}.xml`)].sort(), 'chaque facture émise, d’où qu’elle vienne');
+assert.equal(month.get(`factures/${made.number}.xml`), saleXml); assert.match(month.get('LISEZMOI.txt'), /3 facture\(s\), 1 avoir\(s\)/);
+/* Au centime, sur mille paniers : les lignes, la remise et la TVA retombent toujours sur la feuille. */
+for (let i = 0, x = 7; i < 1000; i++) {
+  const next = (m) => { x = (x * 48271) % 2147483647; return x % m; }, rate = [0, 7, 10, 14, 20][next(5)];
+  const basket = Array.from({ length: 1 + next(9) }, (_, k) => ({ name: 'a' + k, qty: 1 + next(4), totalTTC: (1 + next(90000)) / 100 }));
+  const sum = basket.reduce((t, l) => t + Math.round(l.totalTTC * 100), 0), cut = next(3) ? 0 : next(sum); if (cut) basket.push({ name: 'Remise', qty: 1, totalTTC: -cut / 100 });
+  const ttc = sum - cut, ht = rate ? Math.floor((ttc * 100 + (100 + rate) / 2) / (100 + rate)) : ttc;
+  checkXml(ublDocument(saleInvoiceDoc({ number: 'F-2026-1', tvaRate: rate, lines: basket, totals: { ht: ht / 100, tva: (ttc - ht) / 100, ttc: ttc / 100 } }, '2026-12-31')));
+}
 
 console.log('✓ invoice UBL · factures et avoirs émis en XML UBL 2.1 (ordre des schémas, montants figés, avoir lié), période en zip, brouillons, devis et étrangers refusés');

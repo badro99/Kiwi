@@ -137,6 +137,10 @@
         {
           "file": "tools/epicerie-carnet-test.mjs",
           "assertion": "WhatsApp draft is translated"
+        },
+        {
+          "file": "tools/credit-reminder-browser-test.mjs",
+          "assertion": "la langue choisie à la caisse"
         }
       ]
     },
@@ -455,6 +459,10 @@
         {
           "file": "tools/invoice-ubl-test.mjs",
           "assertion": "textOf(doc, 'cbc:UBLVersionID'), '2.1'"
+        },
+        {
+          "file": "tools/sale-invoice-xml-browser-test.mjs",
+          "assertion": "le bouton est sur la ligne"
         }
       ]
     }

@@ -522,6 +522,64 @@
     } catch (_) { return true; }
   }
 
+  /* ── UNE FICHE QUI ARRIVE APRÈS LA VENTE ─────────────────────────────────
+   * Une fiche technique enregistrée au tableau de bord met jusqu'à deux minutes à atteindre une caisse
+   * ouverte quand le signal en direct manque. Les plats vendus entre-temps ne sortaient jamais leurs
+   * ingrédients, et rien ne le disait (28 déc. 2026). La caisse garde ces lignes, et les sort dès que la
+   * fiche est là, si le plat a été vendu après elle. Les clés de mouvement sont celles de la vente :
+   * rejouer ne sort rien deux fois. */
+  var LATE_MAX = 200, LATE_KEEP = 48 * 3600000, LATE_SKEW = 60000;   // deux appareils ne sont jamais à la même seconde
+  function lateKey() { return 'kiwi:stockLate:v1:' + ((window.KiwiInventory && window.KiwiInventory.merchant?.()) || 'local'); }
+  function readLate() { try { var l = JSON.parse(localStorage.getItem(lateKey()) || '[]'); return Array.isArray(l) ? l : []; } catch (_) { return []; } }
+  function writeLate(list) { try { if (list.length) localStorage.setItem(lateKey(), JSON.stringify(list.slice(-LATE_MAX))); else localStorage.removeItem(lateKey()); } catch (_) {} }
+  function keepLate(sale, saleKey, ref, locationId, late) {
+    var shelf = window.KiwiCost && window.KiwiCost.onShelf;   // un article de rayon n'a pas de fiche à attendre
+    late = late.filter(function (x) { return !shelf || !shelf(x[1].itemId || x[1].id); });
+    if (!late.length) return;
+    var ts = n(sale.ts || (sale.time && new Date(sale.time).getTime())) || Date.now();
+    if (Date.now() - ts > LATE_KEEP) return;
+    var list = readLate(), has = new Set(list.map(function (e) { return e.k + '|' + e.i; })), added = false;
+    late.forEach(function (x) {
+      if (has.has(saleKey + '|' + x[0])) return;
+      added = true; list.push({ k: saleKey, r: ref, t: ts, o: locationId, i: x[0], l: JSON.parse(JSON.stringify(x[1], function (_, v) { return typeof v === 'string' && v.length > 300 ? undefined : v; })) });
+    });
+    if (added) writeLate(list);
+  }
+  /* Quand la fiche de cette ligne est née. 0 : toujours pas de fiche. */
+  function recipeBorn(line, d) {
+    var ids = String(line.kind || '').toLowerCase() === 'formula' ? (line.formulaChoices || []).map(function (c) { return String((c && c.itemId) || '') || recipeByName(c && c.name, d); })
+      : [String(line.itemId || line.id || '') || recipeByName(line.name, d)];
+    return ids.reduce(function (at, id) { var rec = id && d.recipes && d.recipes[id]; return rec ? Math.max(at, n(rec.since) || n(rec.at) || 1) : at; }, 0);
+  }
+  function catchUp() {
+    var I = window.KiwiInventory, list = I && I.isReal?.() ? readLate() : [];
+    if (!list.length) return 0;
+    var d = doc(), now = Date.now(), wait = [], due = new Map(), written = 0;
+    list.forEach(function (e) {
+      if (!e || !e.l || now - n(e.t) > LATE_KEEP) return;
+      var born = recipeBorn(e.l, d);
+      if (!born) { wait.push(e); return; }
+      if (born > n(e.t) + LATE_SKEW) return;   // vendu avant que la fiche existe : rien à sortir
+      if (!due.has(e.k)) due.set(e.k, []); due.get(e.k).push(e);
+    });
+    due.forEach(function (es, k) {
+      var lines = []; es.forEach(function (e) { lines[e.i] = e.l; });
+      var out = record({ id: k, stockKey: k, ref: es[0].r, ts: es[0].t, locationId: es[0].o, lines: Array.from(lines, function (x) { return x || null; }), late: true });
+      if (out && out.written) written += out.written; else wait = wait.concat(es);
+    });
+    if (wait.length !== list.length) writeLate(wait);
+    return written;
+  }
+  /* Une vente sortie des livres n'a plus rien à sortir. */
+  function dropLate(ref, ids) {
+    var list = readLate(), left = list.filter(function (e) { return !(ids.indexOf(e.k) >= 0 || (!ids.length && ref && e.r === String(ref))); });
+    if (left.length !== list.length) writeLate(left);
+  }
+  var catchSoon = 0;
+  function catchUpSoon() { if (!catchSoon && typeof setTimeout === 'function') catchSoon = setTimeout(function () { catchSoon = 0; try { catchUp(); } catch (_) {} }, 400) || 1; }
+  function followCosts() { try { if (window.KiwiCost && window.KiwiCost.subscribe) { window.KiwiCost.subscribe(catchUpSoon); catchUpSoon(); return true; } } catch (_) {} return false; }
+  if (!followCosts() && typeof document !== 'undefined' && document.addEventListener) document.addEventListener('DOMContentLoaded', followCosts, { once: true });
+
   function record(sale, single, batch) {
     var I = window.KiwiInventory;
     if (!I || !I.isReal?.() || !sale || !Array.isArray(sale.lines)) return { written: 0, skipped: 0 };
@@ -554,9 +612,9 @@
     /* L'emballage d'une commande qui sort (KiwiCost.packaging, réglé au
        tableau de bord) part avec ses plats, sous la même clé de vente : une
        ligne de plus, « pk », que l'annulation rend comme les autres. */
-    var pack = null;
+    var pack = null, late = [];
     try {
-      var P = window.KiwiCost && window.KiwiCost.packaging, pr = P && P.rules();
+      var P = !sale.late && window.KiwiCost && window.KiwiCost.packaging, pr = P && P.rules();
       /* `all` : règles d'une boutique, que pos-boutique.js sort du catalogue. */
       if (pr && pr.on && !pr.all) {
         var f = P.forSale(pr, sale), all = new Map();
@@ -573,7 +631,7 @@
       var qty = Math.max(0, n(line.qty || line.quantity));
       if (!(qty > 0)) { skipped++; return; }
       var extras = (kind === 'formula' ? formulaTargets(line, d) : []).concat(optionTargets(line, qty, d));
-      if (kind === 'formula' && !extras.length) { skipped++; return; }
+      if (kind === 'formula' && !extras.length) { skipped++; late.push([idx, line]); return; }
       var ingredients = kind === 'formula' ? [] : (itemId ? recipeLines(itemId, qty, d, 0, []) : null);
       if (!itemId && kind !== 'formula') {
         /* Ligne sans identifiant : on n'accepte que le repêchage par nom, et
@@ -581,14 +639,14 @@
          * "Tajine poulet citron" lui-même ne voudrait rien dire. */
         var alias = recipeByName(line.name, d);
         ingredients = alias ? recipeLines(alias, qty, d, 0, []) : null;
-        if (!ingredients) { skipped++; return; }
+        if (!ingredients) { skipped++; late.push([idx, line]); return; }
         itemId = alias;
       }
       /* Le plat d'abord, ses options ensuite : les mouvements déjà écrits
          gardent leur numéro de part, une vente rejouée ne sort rien deux fois. */
       var dish = ingredients || (ledgerKnows(itemId) ? [{ itemId: itemId, qty: qty, direct: true }] : []);
       var targets = dish.concat(extras);
-      if (!targets.length) { skipped++; return; }
+      if (!targets.length) { skipped++; late.push([idx, line]); return; }
       emit(line, idx, targets, itemId);
     });
     function emit(line, idx, targets, itemId) {
@@ -663,6 +721,7 @@
         } else raws.forEach(function (raw) { if (I.add(raw)) written++; });
       });
     }
+    if (!sale.late) keepLate(sale, saleKey, ref, locationId, late);
     return { written: written, skipped: skipped };
   }
 
@@ -674,6 +733,7 @@
   function reverse(ref, note, saleId) {
     var ids = (Array.isArray(saleId) ? saleId : [saleId]).map(function (v) { return v ? String(v) : ''; }).filter(Boolean);
     var I = window.KiwiInventory; if (!I || (!ref && !ids.length)) return 0;
+    dropLate(ref, ids);
     var history = I.history() || [];
     var rows = history.filter(function (r) {
       if (r.reason !== 'sale') return false;
@@ -896,5 +956,5 @@
       try { Promise.resolve(reverseVoid(e && e.detail)).catch(function () {}); } catch (_) {}
     });
   } catch (_) {}
-  window.KiwiInventoryConsumption = { record: record, recordFeed: recordFeed, reverse: reverse, reverseVoid: reverseVoid, recipeLines: recipeLines, deriveLots: deriveLots, allocateCost: allocateCost, expiring: expiring };
+  window.KiwiInventoryConsumption = { record: record, recordFeed: recordFeed, reverse: reverse, reverseVoid: reverseVoid, recipeLines: recipeLines, deriveLots: deriveLots, allocateCost: allocateCost, expiring: expiring, catchUp: catchUp };
 })();

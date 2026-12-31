@@ -520,3 +520,7 @@ html[data-theme="dark"] .inv-banner.warn { color: #f0a89e; }
 html[data-theme="dark"] .inv-sheet-warn { color: #e6c27a; }
 html[data-theme="dark"] .inv-field-msg.err, html[data-theme="dark"] .inv-sheet-err { color: #f0a89e; }
 html[data-theme="dark"] .inv-field-msg.warn { color: #e6c27a; }
+/* Le fichier XML d'une facture faite depuis une vente : sa ligne ouvre le PDF. */
+.inv-sale-xml { display: block; margin: 6px 0 0; margin-inline-start: auto; min-height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: color-mix(in srgb, currentColor 7%, transparent); color: var(--inv-muted); font-family: inherit; font-size: 12px; font-weight: 500; line-height: 1; cursor: pointer; }
+.inv-sale-xml:hover, .inv-sale-xml:focus-visible { background: color-mix(in srgb, currentColor 14%, transparent); }
+@media (pointer: coarse) { .inv-sale-xml { min-height: 44px; padding: 0 16px; } }

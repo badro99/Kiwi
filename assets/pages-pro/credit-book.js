@@ -79,7 +79,7 @@
   /* Le relevé WhatsApp (assets/credit-book/statement.js), chargé dès
      l'ouverture de la page : wa.me doit s'ouvrir dans le geste du clic. */
   let STMT = null;
-  import('../credit-book/statement.js?v=2').then((m) => { STMT = m; }).catch(() => {});
+  import('../credit-book/statement.js?v=3').then((m) => { STMT = m; }).catch(() => {});
 
   const state = { tab: 'due', sort: 'late', query: '', loaded: false, error: '', book: null, demo: false, open: null, detail: null, draft: null, saving: false, drawer: null };
 
@@ -124,6 +124,7 @@
 .cb-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.16));background:transparent;font:inherit;font-size:14px;color:inherit;cursor:pointer}
 .cb-btn.go{background:var(--atlas,#0B6E4F);border-color:var(--atlas,#0B6E4F);color:var(--paper,#F7F5F0)}
 .cb-limit{display:flex;gap:8px;align-items:center}
+.cb-langs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.cb-langs .cb-btn{min-height:44px;border-color:transparent}.cb-langs .cb-btn[aria-pressed=true]{background:var(--surface-2,rgba(10,15,13,.07));font-weight:600}
 .cb-limit input{min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.16));font:inherit;width:140px;background:var(--paper,#F7F5F0);color:inherit}
 .kpg .cb-name{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;min-height:36px;padding:0 10px;margin-inline-start:-10px;border-radius:10px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:500;line-height:1.2;color:var(--ink,#0A0F0D)}.kpg .cb-name:hover{background:var(--n-100)}
 .kpg .cb-name:focus-visible{outline:2px solid var(--atlas,#0B6E4F);outline-offset:2px}
@@ -235,22 +236,25 @@
      fin, la darija reste en darija. Les deux prochaines échéances suivent le
      montant dû, quand il y en a. */
   function waText(c, lang) {
-    const shop = shopName() || (lang === 'fr' ? 'votre commerce' : 'المحل');
+    const latin = lang === 'fr' || lang === 'en', shop = shopName() || (lang === 'fr' ? 'votre commerce' : lang === 'en' ? 'your shop' : 'المحل');
     const amount = mad(c.dueCents || c.owedCents);
     const name = firstName(c.name);
     const date = c.dueDate || '';
     /* Une date convenue (une échéance) ou seulement le délai du commerce
        (dette sans échéance) : on ne dit pas « convenu » de ce qui ne l'a pas été. */
     const agreed = !!date && (c.pending || []).some((r) => r.dueDate === date);
-    const loc = lang === 'fr' ? 'fr-FR' : 'ar-MA-u-nu-latn';
+    const loc = lang === 'fr' ? 'fr-FR' : lang === 'en' ? 'en-GB' : 'ar-MA-u-nu-latn';
     const coming = (c.pending || []).filter((r) => r.dueDate > ((state.book && state.book.today) || '')).slice(0, 2);
-    const next = coming.map((r) => fmtDay(r.dueDate, loc) + ' · ' + mad(r.amountCents)).join(lang === 'fr' ? ', ' : '، ');
+    const next = coming.map((r) => fmtDay(r.dueDate, loc) + ' · ' + mad(r.amountCents)).join(latin ? ', ' : '، ');
     const two = coming.length === 2;
     if (lang === 'ar') {
       return `السلام عليكم ${name}، نرجو أن تكونوا بخير. نذكّركم بلطف من ${shop} بأن مبلغ ${amount} ما زال مستحقًا${date ? (agreed ? `، وكان موعده المتفق عليه ${fmtDay(date, loc)}` : `، وهو مستحق منذ ${fmtDay(date, loc)}`) : ''}.${next ? ` ${two ? 'الموعدان القادمان' : 'الموعد القادم'}: ${next}.` : ''} مع خالص الشكر والتقدير.`;
     }
     if (lang === 'darija') {
       return `السلام ${name}، لاباس عليك؟ غير تذكير صغير من ${shop}: باقي ${amount} فالكريدي${date ? (agreed ? `، كنا متافقين على ${fmtDay(date, loc)}` : `، خاصو يتخلص من ${fmtDay(date, loc)}`) : ''}.${next ? ` ${two ? 'الموعدين الجايين' : 'الموعد الجاي'}: ${next}.` : ''} ملي تقدر الله يخليك، وشكرا بزاف.`;
+    }
+    if (lang === 'en') {
+      return `Hello ${name}, I hope you are well. A gentle reminder from ${shop}: ${amount} is still to pay${date ? (agreed ? `, planned for ${fmtDay(date, loc)}` : `, since ${fmtDay(date, loc)}`) : ''}.${next ? ` Next payment${two ? 's' : ''}: ${next}.` : ''} Thank you, and have a lovely day.`;
     }
     return `Bonjour ${name}, j’espère que vous allez bien. Petit rappel de ${shop} : ${amount} reste${date ? (agreed ? ` à régler, prévu le ${fmtDay(date, loc)}` : ` à régler depuis le ${fmtDay(date, loc)}`) : ' à régler'}.${next ? ` ${two ? 'Prochaines échéances' : 'Prochaine échéance'} : ${next}.` : ''} Merci beaucoup et bonne journée.`;
   }
@@ -276,8 +280,11 @@
   function langSeg(c) {
     const l = langOf(c);
     const b = (k, t) => `<button type="button" data-kpg-item class="${l === k ? 'on' : ''}" aria-pressed="${l === k}" data-action="credit-lang" data-arg="${esc(idOf(c) + '|' + k)}">${esc(t)}</button>`;
-    return `<div class="cb-lang" data-kpg-lens role="group" aria-label="${esc(L('Langue du rappel', 'Reminder language', 'لغة التذكير'))}">${b('fr', 'FR')}${b('ar', 'عربي')}${b('darija', 'Darija')}</div>`;
+    return `<div class="cb-lang" data-kpg-lens role="group" aria-label="${esc(L('Langue du rappel', 'Reminder language', 'لغة التذكير'))}">${b('fr', 'FR')}${b('ar', 'عربي')}${b('darija', 'Darija')}${b('en', 'EN')}</div>`;
   }
+  /* La même langue sur la fiche : un client sans échéance n'a pas de ligne « À relancer », et son relevé part d'ici. */
+  const sheetLangs = (c) => `<div class="cb-langs" role="group" aria-label="${esc(L('Langue de ses messages', 'Language of their messages', 'لغة رسائله'))}">${[['fr', 'Français'], ['darija', 'الدارجة'], ['ar', 'العربية'], ['en', 'English']]
+    .map(([k, t]) => `<button type="button" class="cb-btn" aria-pressed="${langOf(c) === k}" lang="${k === 'darija' ? 'ar' : k}" data-action="credit-lang" data-arg="${esc(idOf(c) + '|' + k)}">${t}</button>`).join('')}</div>`;
   const unapprovedPill = (c) => (c.unapproved > 0 ? `<span class="kpg-badge warn">${esc(L('Plafond dépassé sans accord', 'Limit passed without approval', 'تجاوز السقف دون موافقة'))}</span>` : '');
   const TH = (t, k) => `<th${k ? ' class="k"' : ''}>${esc(t)}</th>`;
   const cl = () => ({ cust: L('Client', 'Customer', 'زبون'), state: L('État', 'Status', 'الحالة'), due: L('À relancer', 'To remind', 'للتذكير'), lang: L('Langue', 'Language', 'اللغة'), owed: L('Total dû', 'Total owed', 'مجموع الديون'), limit: L('Plafond', 'Limit', 'السقف') });
@@ -414,9 +421,11 @@
     const raw = typeof el === 'string' ? el : arg;
     const [id, lang] = String(raw || '').split('|');
     const c = findCustomer(id);
-    if (!c || !['fr', 'ar', 'darija'].includes(lang)) return;
+    if (!c || !['fr', 'ar', 'darija', 'en'].includes(lang)) return;
     c.lang = lang;
     render();
+    /* La fiche garde ce qui y est déjà tapé : seuls les quatre boutons changent. */
+    state.drawer?.el?.querySelectorAll('.cb-langs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.arg === id + '|' + lang)));
     if (!await savePrefs(c, { lang })) toast(L('Langue non enregistrée', 'Language not saved', 'لم تُحفظ اللغة'), '', true);
   };
   handlers['credit-wa'] = async (el, arg) => {
@@ -478,6 +487,7 @@
         <div><small>${esc(L('Sans date', 'Without a date', 'بدون تاريخ'))}</small><b>${esc(mad(c.unscheduledCents))}</b></div>
       </div>
       <div class="cb-acts"><button type="button" class="cb-wa" data-action="credit-statement"${waNumber(c.phone) ? '' : ' disabled'} title="${esc(waNumber(c.phone) ? '' : L('Aucun numéro sur la fiche', 'No number on file', 'لا يوجد رقم'))}">${ic('chat')}${esc(L('Envoyer le relevé', 'Send the statement', 'إرسال كشف الحساب'))}</button></div>
+      ${waNumber(c.phone) ? sheetLangs(findCustomer(state.open) || c) : ''}
       <h4 class="cb-sec">${esc(L('Échéancier', 'Payment schedule', 'جدول الدفع'))}</h4>${editor}
       ${(d.collected || []).length ? `<p class="cb-note">${esc(L('Déjà encaissé', 'Already collected', 'تم تحصيله'))} : ${d.collected.slice(0, 4).map((r) => esc(mad(r.originalCents) + ' · ' + fmtShort(r.dueDate))).join(', ')}</p>` : ''}
       <h4 class="cb-sec">${esc(L('Plafond de crédit', 'Credit limit', 'سقف الكريدي'))}</h4>

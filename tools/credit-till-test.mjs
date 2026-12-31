@@ -238,4 +238,20 @@ const sheets = () => body.children.filter((c) => c.tagName === 'K-SHEET' || c.cl
   ok('épicerie: the sidebar « Carnet de crédit » reaches the owner credit book, the ledger stays one link away');
 }
 
+/* ── la langue du client, choisie hors ligne ── */
+{
+  answer = () => ({ status: 503, body: {} }); calls.length = 0;
+  await C.saveLang('till-fixture', 'client', 'k9', 'ar');
+  assert.equal(C.langOf('till-fixture', 'client', 'k9'), 'ar', 'the choice holds at once');
+  answer = (url, body) => (body ? { status: 200, body: { ok: true } } : { status: 200, body: { ok: true, limits: {}, langs: { 'client:k9': 'fr', 'client:k2': 'darija' } } });
+  await C.refreshLimits('till-fixture');
+  assert.equal(C.langOf('till-fixture', 'client', 'k9'), 'ar', 'an older server answer does not undo it');
+  assert.equal(C.langOf('till-fixture', 'client', 'k2'), 'darija');
+  const sent = calls.filter((c) => c.body && c.body.action === 'lang').pop().body;
+  assert.deepEqual([sent.source, sent.customer, sent.lang], ['client', 'k9', 'ar'], 'and it leaves with the next connection');
+  calls.length = 0; await C.refreshLimits('till-fixture');
+  assert.equal(calls.filter((c) => c.body).length, 0, 'once');
+  ok('la langue choisie hors ligne tient, puis part une fois');
+}
+
 console.log(`credit-till-test: ${n} checks passed`);

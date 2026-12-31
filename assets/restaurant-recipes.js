@@ -426,7 +426,8 @@
       if (pos >= 0) d.ingredients[pos] = row; else d.ingredients.push(row);
     });
     const gone = d.removed && d.removed.recipes && +d.removed.recipes[itemId];
-    d.recipes[itemId] = { ...m.record, at: Math.max(now, gone ? gone + 1 : 0) };
+    const was = d.recipes[itemId], at = Math.max(now, gone ? gone + 1 : 0);
+    d.recipes[itemId] = { ...m.record, at, since: (was && (+was.since || +was.at)) || at };   // `since` : la caisse sort les plats vendus depuis (inventory-consumption.js, catchUp)
     if (gone) delete d.removed.recipes[itemId];
     return d;
   }

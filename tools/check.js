@@ -705,7 +705,7 @@ for (const test of [
   'wave-n-caps-test.mjs',
   'employee-timezone-browser-test.mjs',
   'table-visit-reuse-test.mjs',
-  'recipe-heal-test.js', 'recipe-cost-summary-test.mjs', 'recipe-setup-test.js', 'stock-setup-notices-test.mjs',
+  'recipe-heal-test.js', 'late-recipe-test.mjs', 'recipe-cost-summary-test.mjs', 'recipe-setup-test.js', 'stock-setup-notices-test.mjs',
   'sale-line-v2-test.mjs',
   'sales-centime-precision-test.mjs',
   'pin-hardening-test.mjs', 'till-shift-proof-test.mjs', 'shared-team-test.mjs', 'drawer-always-pin-test.mjs', 'management-discount-test.mjs', 'staff-codes-seal-test.mjs', 'staff-codes-round2-test.mjs', 'admin-pin-change-test.mjs', 'country-of-operations-test.mjs', 'country-display-test.mjs', 'shopify-operator-scope-test.mjs', 'shopify-disconnect-test.mjs', 'channel-sales-import-test.mjs', 'online-store-channel-test.mjs',
@@ -2540,7 +2540,7 @@ section('Whole-project regressions');
     'credit-book-refund-browser-test.mjs', 'credit-book-double-settlement-browser-test.mjs',
     'credit-book-two-tabs-browser-test.mjs',
     'credit-book-refund-ui-test.mjs', 'credit-book-test.mjs', 'credit-issue-zone-test.mjs', 'epicerie-carnet-test.mjs', 'epicerie-split-pay-test.mjs', 'workspace-breakage-stock-test.mjs', 'payroll-contract-window-test.mjs', 'payroll-months-test.mjs', 'epicerie-day-margin-test.mjs', 'team-message-sender-test.mjs', 'team-live-parity-test.mjs', 'pay-statement-history-test.mjs', 'epicerie-net-flush-test.mjs', 'epicerie-material-icons-test.mjs', 'legacy-micro-interactions-retired-test.mjs', 'cafe-atlas-poster-retired-test.mjs', 'boutique-low-stock-rule-test.mjs', 'first-sale-celebration-test.mjs', 'liquid-glass-power-test.mjs', 'quick-sale-tenders-test.mjs', 'trial-lifecycle-test.mjs', 'trial-countdown-ui-test.mjs', 'plan-request-test.mjs', 'till-theme-follow-device-test.mjs', 'gift-card-test.mjs', 'avoir-approval-single-use-test.mjs', 'settlements-real-session-test.mjs', 'gift-card-sheet-browser-test.mjs', 'boutique-gift-card-browser-test.mjs', 'reception-shift-test.mjs', 'reception-shift-browser-test.mjs', 'tourist-tax-card-browser-test.mjs',
-    'credit-book-dashboard-browser-test.mjs', 'supermarket-till-browser-test.mjs', 'supermarket-stock-browser-test.mjs', 'market-expiry-browser-test.mjs', 'stock-expiry-browser-test.mjs', 'shop-orders-browser-test.mjs', 'supermarket-clients-browser-test.mjs', 'supermarket-counter-browser-test.mjs', 'supermarket-hardware-browser-test.mjs', 'supermarket-paid-browser-test.mjs', 'supermarket-shelf-browser-test.mjs', 'supermarket-two-tills-browser-test.mjs',
+    'credit-book-dashboard-browser-test.mjs', 'supermarket-till-browser-test.mjs', 'supermarket-stock-browser-test.mjs', 'market-expiry-browser-test.mjs', 'stock-expiry-browser-test.mjs', 'shop-orders-browser-test.mjs', 'late-recipe-browser-test.mjs', 'sale-invoice-xml-browser-test.mjs', 'credit-reminder-browser-test.mjs', 'supermarket-clients-browser-test.mjs', 'supermarket-counter-browser-test.mjs', 'supermarket-hardware-browser-test.mjs', 'supermarket-paid-browser-test.mjs', 'supermarket-shelf-browser-test.mjs', 'supermarket-two-tills-browser-test.mjs',
     'receivables-test.mjs', 'delivery-returns-test.mjs', 'delivery-stock-test.mjs', 'delivery-card-test.mjs', 'web-orders-test.mjs', 'web-order-last-piece-browser-test.mjs', 'web-links-test.mjs', 'web-parcels-test.mjs', 'z-two-tickets-test.mjs',
     'vexel-insights-card-dna-test.mjs',
   ];

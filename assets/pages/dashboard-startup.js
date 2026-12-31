@@ -29,7 +29,7 @@
   }
   const scripts = [
     'assets/pages-pro-office.js?v=61',
-    'assets/pages-pro.js?v=2372',
+    'assets/pages-pro.js?v=2374',
     'assets/pages-pro-boutique.js?v=305',
     'assets/inventory-scan.js?v=1',
     'assets/owner-approvals.js?v=6',
@@ -41,7 +41,7 @@
     'assets/restaurant-units.js?v=2',
     'assets/stock-identity.js?v=4',
     'assets/menu-nutrition.js?v=4',
-    'assets/restaurant-recipes.js?v=36',
+    'assets/restaurant-recipes.js?v=37',
     'assets/menu-option-stock.js?v=4',
     'assets/menu-i18n.js?v=12',
     'assets/kiwi-select.js?v=5',

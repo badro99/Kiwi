@@ -295,6 +295,11 @@
       head.append(el('strong', '', name(group.customerId)), el('span', 'krb-amount', tr(`Reste ${mad(group.dueCents)} MAD`)),
         el('p', '', tr('Cochez les notes qu’elle règle, ou tapez le montant qu’elle donne : il couvre d’abord les plus anciennes.')));
       target.append(back, head);
+      const phone = opts.customerPhone ? opts.customerPhone(group.customerId) : '';
+      if (phone && group.dueCents > 0) {
+        const host = el('div'); target.appendChild(host);
+        import('./credit-book/remind.js?v=7').then(m => m.mount(host, { merchant: opts.merchant, customer: group.customerId, name: name(group.customerId), phone, money: mad(group.dueCents) + ' MAD', note: opts.point !== ',', tr })).catch(() => {});
+      }
       const lines = new Map();
       for (const row of group.rows) {
         const locked = !payable.includes(row);
