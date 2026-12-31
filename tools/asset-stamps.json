@@ -199,6 +199,10 @@
     "v": "7",
     "sha": "00fd19c289e9af2b"
   },
+  "assets/big-body.mjs": {
+    "v": "1",
+    "sha": "9b6d3027557788b8"
+  },
   "assets/booking-hotel.js": {
     "v": "5",
     "sha": "30c6e1e92bd5908f"
@@ -236,8 +240,8 @@
     "sha": "a9d8cec7b8694178"
   },
   "assets/boutique-catalog-till.js": {
-    "v": "55",
-    "sha": "1598014531a14755"
+    "v": "57",
+    "sha": "7782e8e1c96dc91f"
   },
   "assets/boutique-catalog.js": {
     "v": "99",

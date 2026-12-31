@@ -18,6 +18,7 @@
 'use strict';
 var CACHE = 'kiwi-app-v731';
 var SHELL = [
+  '/assets/big-body.mjs?v=1',
   '/assets/market-shelf.js?v=2',
   '/assets/till-paid.js?v=2',
   '/assets/pos-boutique/scan-guard.js?v=24',
@@ -573,7 +574,7 @@ var SHELL = [
   '/assets/barcode.js?v=7',
   '/assets/scan-wedge.js?v=1',
   '/assets/color-palette.js?v=10',
-  '/assets/boutique-catalog-till.js?v=55',
+  '/assets/boutique-catalog-till.js?v=57',
   '/assets/boutique-catalog.js?v=99',
   '/assets/store-templates.js?v=4',
   /* Les promotions. Dans la coquille avec le catalogue : hors ligne, une caisse
@@ -1172,6 +1173,7 @@ self.addEventListener('fetch', function (e) {
 
 /* SUMS:begin · généré par tools/bump-stamp.js depuis tools/asset-stamps.json, ne pas éditer à la main */
 var SUMS = {
+  "assets/big-body.mjs": "1 9b6d3027557788b8",
   "assets/market-shelf.js": "2 daac94e1d1d0ce68",
   "assets/till-paid.js": "2 a1b201f167c9b9fe",
   "assets/pos-boutique/scan-guard.js": "24 b3eddea93f560388",
@@ -1707,7 +1709,7 @@ var SUMS = {
   "assets/barcode.js": "7 00fd19c289e9af2b",
   "assets/scan-wedge.js": "1 f5b140fee5f04dc7",
   "assets/color-palette.js": "10 0f8666e7f8025517",
-  "assets/boutique-catalog-till.js": "55 1598014531a14755",
+  "assets/boutique-catalog-till.js": "57 7782e8e1c96dc91f",
   "assets/boutique-catalog.js": "99 72289115c1fe2089",
   "assets/store-templates.js": "4 3cb977732d0c9fb3",
   "assets/promo-rules.js": "27 9851fb27796853f8",

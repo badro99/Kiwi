@@ -31,6 +31,7 @@
 // écriture. Le client garde alors sa copie locale et retentera : il ne doit
 // jamais perdre de stock parce que le serveur tousse.
 
+import { readJson } from './_big-body.js';
 import { photoList } from './_rules-photos.js';
 import { materialize, compactForWrite } from './_rules-catalog.js';
 import { json, entitledMerchant } from '../auth/_lib.js';
@@ -480,7 +481,7 @@ export async function onRequestPost(context) {
   if (!env.DB || !env.AUTH_SECRET) return json({ error: 'not-configured' }, 503);
 
   let body;
-  try { body = await request.json(); } catch (_) { return json({ error: 'bad-json' }, 400); }
+  try { body = await readJson(request); } catch (_) { return json({ error: 'bad-json' }, 400); }
 
   let merchant = await tenantFor(request, env, body && body.merchant, { strict: true });
   /* Un magasin EN ATTENTE d'activation monte son catalogue avant d'ouvrir,
