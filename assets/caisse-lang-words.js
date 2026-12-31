@@ -3558,7 +3558,7 @@
       "retiré {x}": ["picked up {x}", "تم الاستلام {x}"],
       "promis {x}": ["promised {x}", "الموعد المتفق عليه {x}"],
       "Prêt le {x}": ["Ready {x}", "جاهز يوم {x}"],
-      "Déposé {x}": ["Dropped off {x}", "تم الإيداع {x}"],
+      "Déposé {x}": ["Dropped off {x}", "تم الإيداع {x}"], "annulée {x}": ["cancelled {x}", "أُلغيت {x}"], "Déjà payé · {x}": ["Already paid · {x}", "مدفوع مسبقاً · {x}"],
       "déposé {x}": ["dropped off {x}", "تم الإيداع {x}"],
       "déposé {x}": ["dropped off {x}", "أُودع {x}"],
       "cintre {x}": ["hanger {x}", "العلاقة {x}"],

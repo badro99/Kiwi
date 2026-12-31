@@ -272,72 +272,72 @@
       "fragments": [
         {
           "start": 141192,
-          "end": 141629,
+          "end": 141766,
           "offset": 892,
-          "length": 437,
+          "length": 574,
           "replacement": "function payPill(...args) { return ui.workshop.payPill.apply(this, args); }",
           "name": "payPill"
         },
         {
-          "start": 141633,
-          "end": 142358,
-          "offset": 1330,
+          "start": 141770,
+          "end": 142495,
+          "offset": 1467,
           "length": 725,
           "replacement": "function matchesQuery(...args) { return ui.workshop.matchesQuery.apply(this, args); }",
           "name": "matchesQuery"
         },
         {
-          "start": 142362,
-          "end": 142541,
-          "offset": 2056,
+          "start": 142499,
+          "end": 142678,
+          "offset": 2193,
           "length": 179,
           "replacement": "function boardBucket(...args) { return ui.workshop.boardBucket.apply(this, args); }",
           "name": "boardBucket"
         },
         {
-          "start": 142545,
-          "end": 142910,
-          "offset": 2236,
+          "start": 142682,
+          "end": 143047,
+          "offset": 2373,
           "length": 365,
           "replacement": "function boardPriority(...args) { return ui.workshop.boardPriority.apply(this, args); }",
           "name": "boardPriority"
         },
         {
-          "start": 143842,
-          "end": 146591,
-          "offset": 2602,
+          "start": 143979,
+          "end": 146728,
+          "offset": 2739,
           "length": 2749,
           "replacement": "function orderCard(...args) { return ui.workshop.orderCard.apply(this, args); }",
           "name": "orderCard"
         },
         {
-          "start": 146595,
-          "end": 151347,
-          "offset": 5352,
+          "start": 146732,
+          "end": 151484,
+          "offset": 5489,
           "length": 4752,
           "replacement": "function renderBoard(...args) { return ui.workshop.renderBoard.apply(this, args); }",
           "name": "renderBoard"
         },
         {
-          "start": 151417,
-          "end": 163912,
-          "offset": 10105,
-          "length": 12495,
+          "start": 151554,
+          "end": 164452,
+          "offset": 10242,
+          "length": 12898,
           "replacement": "function openDetail(...args) { return ui.workshop.openDetail.apply(this, args); }",
           "name": "openDetail"
         },
         {
-          "start": 165196,
-          "end": 165815,
-          "offset": 22601,
+          "start": 165736,
+          "end": 166355,
+          "offset": 23141,
           "length": 619,
           "replacement": "function waMessage(...args) { return ui.workshop.waMessage.apply(this, args); }",
           "name": "waMessage"
         },
         {
-          "start": 165819,
-          "end": 169872,
-          "offset": 23221,
+          "start": 166359,
+          "end": 170412,
+          "offset": 23761,
           "length": 4053,
           "replacement": "function openWa(...args) { return ui.workshop.openWa.apply(this, args); }",
           "name": "openWa"
@@ -420,56 +420,56 @@
       "suffix": "  return Object.freeze({ renderRetrait, rtCard, stopScanner, acceptScan, startCameraScan, openScan });\n}\n",
       "fragments": [
         {
-          "start": 169940,
-          "end": 174893,
+          "start": 170480,
+          "end": 175433,
           "offset": 753,
           "length": 4953,
           "replacement": "function renderRetrait(...args) { return ui.pickup.renderRetrait.apply(this, args); }",
           "name": "renderRetrait"
         },
         {
-          "start": 174897,
-          "end": 177340,
+          "start": 175437,
+          "end": 177880,
           "offset": 5707,
           "length": 2443,
           "replacement": "function rtCard(...args) { return ui.pickup.rtCard.apply(this, args); }",
           "name": "rtCard"
         },
         {
-          "start": 177992,
-          "end": 178015,
+          "start": 178532,
+          "end": 178555,
           "offset": 8151,
           "length": 23,
           "replacement": "/* pressing-private:scannerStop */",
           "name": "scannerStop"
         },
         {
-          "start": 178018,
-          "end": 178159,
+          "start": 178558,
+          "end": 178699,
           "offset": 8175,
           "length": 141,
           "replacement": "function stopScanner(...args) { return ui.pickup.stopScanner.apply(this, args); }",
           "name": "stopScanner"
         },
         {
-          "start": 179120,
-          "end": 180082,
+          "start": 179660,
+          "end": 180622,
           "offset": 8317,
           "length": 962,
           "replacement": "function acceptScan(...args) { return ui.pickup.acceptScan.apply(this, args); }",
           "name": "acceptScan"
         },
         {
-          "start": 180085,
-          "end": 182624,
+          "start": 180625,
+          "end": 183164,
           "offset": 9280,
           "length": 2539,
           "replacement": "function startCameraScan(...args) { return ui.pickup.startCameraScan.apply(this, args); }",
           "name": "startCameraScan"
         },
         {
-          "start": 182627,
-          "end": 184511,
+          "start": 183167,
+          "end": 185051,
           "offset": 11820,
           "length": 1884,
           "replacement": "function openScan(...args) { return ui.pickup.openScan.apply(this, args); }",
@@ -539,8 +539,8 @@
       "suffix": "  return Object.freeze({ renderRack });\n}\n",
       "fragments": [
         {
-          "start": 185069,
-          "end": 188189,
+          "start": 185609,
+          "end": 188729,
           "offset": 506,
           "length": 3120,
           "replacement": "function renderRack(...args) { return ui.rack.renderRack.apply(this, args); }",

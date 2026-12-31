@@ -60,6 +60,8 @@
     return L(key, fallback);
   }
 
+  const NO_VAT = 'Cette facture partira avec une TVA à 0 % : la vôtre n’est pas réglée. Si vous êtes assujetti, réglez-la d’abord dans Paramètres, Ticket de caisse.';
+
   function round2(n) {
     return Math.round((+n || 0) * 100) / 100;
   }
@@ -727,7 +729,7 @@
 
   /* ── 4. Sheet Client léger & Mémorisation ────────────────────────────────────
    * Demande Nom, ICE (15 chiffres), IF avant la première émission. */
-  function promptCustomer(saleRef, beforeResolve) {
+  function promptCustomer(saleRef, beforeResolve, noVat) {
     return new Promise((resolve) => {
       const overlay = document.createElement('div');
       overlay.className = 'modal-veil is-open';
@@ -736,6 +738,7 @@
         <div class="modal" role="dialog" style="background:#fff;border-radius:12px;max-width:380px;width:100%;padding:20px;box-shadow:0 20px 25px -5px rgba(0,0,0,0.2);color:#0f172a;font-family:inherit;">
           <h3 style="margin:0 0 6px;font-size:16px;font-weight:700;">${esc(L('forSale', 'Facture pour la vente'))} ${esc(saleRef || '')}</h3>
           <p style="margin:0 0 14px;font-size:12.5px;color:#64748b;line-height:1.45;">${esc(L('custHint', 'Renseignez les informations de facturation du client (facultatif).'))}</p>
+          ${noVat ? `<p data-inv-novat role="note" style="margin:0 0 14px;padding:10px 12px;border-radius:10px;background:#FBF3E2;color:#6B4A12;font-size:12.5px;line-height:1.45;">${esc(L('noVat', NO_VAT))}</p>` : ''}
           <div style="display:flex;flex-direction:column;gap:10px;">
             <div>
               <label for="inv-cust-name" style="display:block;font-size:11px;font-weight:600;color:#475569;margin-bottom:4px;">${esc(L('custName', 'Nom ou Raison sociale'))}</label>
@@ -861,12 +864,15 @@
     const abandon = () => { try { if (reserved && !reserved.closed) reserved.close(); } catch (_) {} };
 
     // 2. Si non connue, demander les infos client (optionnel)
+    /* Une TVA jamais réglée part à 0 % : on le dit avant de prendre un numéro, sans bloquer (un commerce peut n'y être pas assujetti). */
+    const noVat = getTvaRate(sale.venue || sale.venueId || sale.store || null) === 0;
     let customer = null;
     if (!sale.customer) {
-      customer = await promptCustomer(saleRef, () => { reserved = reserveWindow(); });
+      customer = await promptCustomer(saleRef, () => { reserved = reserveWindow(); }, noVat);
     } else {
       customer = sale.customer;
       reserved = reserveWindow();
+      if (noVat) toast(L('noVat', NO_VAT), TOAST.warning);
     }
 
     if (cacheKey() !== INVOICE_CACHE_KEY + ':' + (m || 'local')) { abandon(); return null; }

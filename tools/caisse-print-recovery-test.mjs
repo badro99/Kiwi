@@ -100,7 +100,7 @@ console.log('PASS caisse failure entry is translated, counted and opens existing
   const window = { KiwiCaisseLang: { tr: s => 'translated:' + s }, KiwiPrinter: { openSetup() {} },
     addEventListener(name, fn) { (callbacks[name] ||= []).push(fn); },
     dispatchEvent(event) { for (const fn of callbacks[event.type] || []) fn(event); } };
-  const context = vm.createContext({ window, document, Promise, CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } } });
+  const context = vm.createContext({ window, document, setTimeout: () => 0, Promise, CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } } });
   vm.runInContext(bridge.slice(marker), context);
   window.dispatchEvent({ type: 'kiwi:toast', detail: { title: 'translated:Impression échouée' } });
   assert.equal(scripts.length, 0, 'a toast title alone no longer loads the entry: the outcome is data, not copy');
@@ -116,7 +116,7 @@ console.log('PASS caisse failure entry is translated, counted and opens existing
   const st = { appendChild(el) { nodes2.set(el.id, el); } };
   const doc = { body: st, getElementById: id => id === 'toast-stack' ? st : nodes2.get(id), createElement: () => fakeEl((el) => nodes2.delete(el.id)) };
   const win = { addEventListener: (n, fn) => { lis[n] = fn; }, KiwiCaisseLang: { tr: s => s }, KiwiPrinter: { openSetup() {} } };
-  vm.runInNewContext(source, { window: win, document: doc });
+  vm.runInNewContext(source, { window: win, document: doc, setTimeout: () => 0 });
   assert.equal(lis['kiwi:toast'], undefined, 'no toast-title listener left');
   lis['kiwi:receipt-print']({ detail: { ok: false } });
   assert.match(view(nodes2.get('caisse-print-recovery')).textContent, /\(1\)$/, 'a failed receipt adds one entry');

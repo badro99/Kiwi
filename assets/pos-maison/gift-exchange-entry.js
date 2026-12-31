@@ -13,9 +13,9 @@ export const gxLabel = () => phrase('Échange sans ticket', tillLang()).replace(
 if (typeof document !== 'undefined') {
   /* Lue dès l'ouverture : après une mise en ligne, la chercher au premier geste amenait
      une deuxième caisse dans la page, et la réparation rechargeait devant le client. */
-  import('./gift-exchange.js?v=223').catch(() => {});
+  import('./gift-exchange.js?v=224').catch(() => {});
   document.addEventListener('click', (e) => {
     if (!(e.target && e.target.closest && e.target.closest('[data-mz-gift-exch]'))) return;
-    import('./gift-exchange.js?v=223').then((m) => m.openGiftExchange()).catch(() => {});
+    import('./gift-exchange.js?v=224').then((m) => m.openGiftExchange()).catch(() => {});
   });
 }

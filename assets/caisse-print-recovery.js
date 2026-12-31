@@ -35,13 +35,39 @@
     if (cssHost && !document.getElementById('caisse-print-recovery-css')) {
       var hideCss = document.createElement('style');
       hideCss.id = 'caisse-print-recovery-css';
-      hideCss.textContent = 'body:has(.modal-veil.is-open) #caisse-print-recovery{display:none}';
+      hideCss.textContent = 'body:has(.modal-veil.is-open) #caisse-print-recovery,body:has(k-sheet[open]) #caisse-print-recovery.is-folded,body:has(.vx-ticket-open) #caisse-print-recovery.is-folded,body.ticket-open #caisse-print-recovery.is-folded{display:none}'
+        + '#caisse-print-recovery.is-folded{position:fixed;z-index:120;display:flex;align-items:center;gap:8px;width:auto;max-width:calc(100vw - 24px);min-height:44px;padding:0 16px 0 10px;border-radius:22px;cursor:pointer;inset-inline-start:100px;bottom:calc(12px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)))}'
+        + '#caisse-print-recovery.is-folded .toast-desc{display:none!important}#caisse-print-recovery.is-folded .toast-title{margin:0;white-space:nowrap}'
+        + '@media (max-width:767.98px){#caisse-print-recovery.is-folded{inset-inline-start:auto;inset-inline-end:12px;bottom:calc(84px + var(--kiwi-safe-bottom, env(safe-area-inset-bottom, 0px)))}}';
       cssHost.appendChild(hideCss);
     }
   } catch (_) {}
   /* Une seule alerte à la fois, la plus pressante : « ask » (le papier est-il sorti ?), « wait » (l'imprimante
      est éteinte ou sans papier, la file réessaie), « lost » (il faut le réimprimer). */
   var mode = '', modeAt = 0, trying = false;
+  /* Un reçu qui attend n'empêche pas de vendre : dite, l'alerte se range en une étiquette qu'on touche pour la
+     rouvrir (sur téléphone elle couvrait le menu et la recherche jusqu'au retour de l'imprimante). Un bon de
+     cuisine qui manque, ou une question, reste ouvert : personne ne prépare le plat. */
+  var folded = false, foldKey = '', foldTimer = 0, FOLD_MS = 8000;
+  function fold(entry, may, key) {
+    if (!may || key !== foldKey) { clearFold(); if (folded) place(entry, false); }
+    if (may && !folded && !foldTimer) foldTimer = setTimeout(function () { foldTimer = 0; var e = document.getElementById('caisse-print-recovery'); if (e) place(e, true); }, FOLD_MS);
+    foldKey = key;
+  }
+  function clearFold() { if (foldTimer) clearTimeout(foldTimer); foldTimer = 0; }
+  function place(entry, small) {
+    folded = small;
+    entry.className = 'toast is-warn' + (small ? ' is-folded' : '');
+    entry.setAttribute('role', small ? 'button' : 'alert');
+    entry.setAttribute('tabindex', small ? '0' : '-1');
+    ((!small && document.getElementById('toast-stack')) || document.body).appendChild(entry);
+  }
+  function reopen(entry, event) {
+    if (!folded) return false;
+    event.preventDefault(); event.stopPropagation();
+    modeAt = Date.now(); place(entry, false); foldKey = ''; paint();
+    return true;
+  }
   function setup(opts) {
     if (!window.KiwiPrinter) return;
     open = true; paint();
@@ -78,7 +104,7 @@
     var now = open ? '' : asks.length ? 'ask' : waits.length ? 'wait' : count || reprintNote ? 'lost' : '';
     if (now !== mode) { mode = now; modeAt = Date.now(); }
     var entry = document.getElementById('caisse-print-recovery');
-    if (!mode) { if (entry) entry.remove(); return; }
+    if (!mode) { clearFold(); folded = false; foldKey = ''; if (entry) entry.remove(); return; }
     if (!entry) {
       entry = document.createElement('div');
       entry.id = 'caisse-print-recovery'; entry.className = 'toast is-warn'; entry.style.pointerEvents = 'auto';
@@ -99,6 +125,9 @@
       copy.appendChild(part('span', 'data-note', 'toast-desc'));
       copy.appendChild(row);
       entry.appendChild(copy);
+      folded = false;
+      entry.addEventListener('click', function (e) { reopen(entry, e); });
+      entry.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') reopen(entry, e); });
       entry.querySelector('[data-reprint]').addEventListener('click', function () { press(true); });
       entry.querySelector('[data-view]').addEventListener('click', function () { press(false); });
       (document.getElementById('toast-stack') || document.body).appendChild(entry);
@@ -118,6 +147,7 @@
     act.disabled = mode === 'lost' ? reprinting : mode === 'wait' && trying;
     act.textContent = tr(mode === 'ask' ? 'Oui, il est sorti' : mode === 'wait' ? (trying ? 'Nouvel essai…' : 'Réessayer') : reprinting ? 'Réimpression…' : 'Réimprimer');
     view.hidden = mode === 'lost' && !count;
+    fold(entry, mode !== 'ask' && !localCount && !relayCount && !reprintNote && !trying && waits.every(function (p) { return p.type === 'receipt'; }), mode + ':' + waits.length + ':' + count);
     view.textContent = mode === 'ask' ? tr('Non, réimprimer') : mode === 'wait' ? tr('Régler l’imprimante') : tr('Voir les tickets non imprimés') + ' (' + count + ')';
   }
   if (window.KiwiCaisseLang && window.KiwiCaisseLang.subscribe) window.KiwiCaisseLang.subscribe(paint);

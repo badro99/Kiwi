@@ -104,7 +104,7 @@ await test('print#1 · un reçu imprimé efface l\'entrée « tickets non imprim
     createElement: () => { const parts = {}; return { style: {}, setAttribute() {}, appendChild(c) { return c; }, addEventListener(name, fn) { this[name] = fn; },
       querySelector: (sel) => parts[sel] || (parts[sel] = { style: {}, addEventListener() {} }), remove() { nodes.delete(this.id); } }; } };
   const window = { addEventListener: (name, fn) => { listeners[name] = fn; }, KiwiCaisseLang: { tr: (s) => 'tr:' + s }, KiwiPrinter: { openSetup() {} } };
-  vm.runInNewContext(read('assets/caisse-print-recovery.js'), { window, document });
+  vm.runInNewContext(read('assets/caisse-print-recovery.js'), { window, document, setTimeout: () => 0 });
   const label = () => nodes.get('caisse-print-recovery').querySelector('[data-view]');
   listeners['kiwi:receipt-print']({ detail: { ok: false } });
   assert.equal(label().textContent, 'tr:Voir les tickets non imprimés (1)');

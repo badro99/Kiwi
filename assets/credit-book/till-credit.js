@@ -25,6 +25,7 @@ const PHRASES = {
   'Entrez le code responsable à 4 chiffres.': ['Enter the 4-digit manager code.', 'أدخل رمز المسؤول المكوّن من 4 أرقام.'],
   'Code responsable': ['Manager code', 'رمز المسؤول'],
   'Accordé par {n}': ['Approved by {n}', 'وافق عليه {n}'],
+  '{n} doit maintenant {b}, pour un plafond de {c}. Accordé par {m}.': ['{n} now owes {b}, against a limit of {c}. Approved by {m}.', '{n} عليه الآن {b}، والسقف {c}. وافق عليه {m}.'],
   'Code refusé': ['Code refused', 'الرمز مرفوض'],
   'Seul un responsable peut dépasser le plafond': ['Only a manager can go over the limit', 'وحده المسؤول يمكنه تجاوز السقف'],
   'Hors ligne : dépasser le plafond demande la connexion': ['Offline: going over the limit needs a connection', 'دون اتصال: تجاوز السقف يحتاج إلى الإنترنت'],
@@ -326,7 +327,8 @@ async function gateOnce({ merchant = tillMerchant(), source, customer, name = ''
   const text = { phrase: '{n} doit déjà {a}. Avec cette vente : {b}, pour un plafond de {c}.', vars: { n: name || '·', a: mad(owed), b: mad(decision.afterCents), c: mad(decision.limitCents) } };
   const approved = await askManager({ merchant, base, text });
   if (!approved) { toast(tr('Vente à crédit non enregistrée'), ''); return { ok: false, reason: 'cancelled' }; }
-  if (approved.approvedBy) toast(tr('Accordé par {n}', { n: approved.approvedBy.name || '' }), '');
+  /* Un gérant connecté accorde sans pavé : le dépassement se dit quand même, avec ses chiffres. */
+  if (approved.approvedBy) toast(tr('Plafond de crédit dépassé'), tr('{n} doit maintenant {b}, pour un plafond de {c}. Accordé par {m}.', { ...text.vars, m: approved.approvedBy.name || '·' }));
   return { ok: true, approvedBy: approved.approvedBy || null };
 }
 

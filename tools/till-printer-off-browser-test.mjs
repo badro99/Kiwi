@@ -66,6 +66,11 @@ try {
     assert.match(said, /Vérifiez qu’elle est allumée et qu’il reste du papier\./);
     await d.hit('^Réessayer$'); await sleep(1500);
     assert.match(await d.text(ALERT), /Reçu en attente.*Réessayer/, 'toujours éteinte : l’alerte reste');
+    /* Dite, elle se range : une étiquette au-dessus de la vente, qui ne prend plus la place des articles. */
+    assert.ok(await d.until((s) => document.querySelector(s + '.is-folded')?.getBoundingClientRect().height < 60, ALERT, 12000), 'elle se range en une étiquette');
+    assert.equal(await d.page.evaluate((s) => { const e = document.querySelector(s), r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }, ALERT), true, 'visible par-dessus la caisse');
+    await d.tap(ALERT); assert.ok(await d.until((s) => /Réessayer/.test(document.querySelector(s + ':not(.is-folded)')?.innerText || ''), ALERT, 2000), 'touchée, elle se rouvre');
+    await sleep(600);
     await d.printer(COUNTER, 'ok'); const before = (await d.papers()).length;
     await d.hit('^Réessayer$');
     assert.equal(await d.until((s) => !document.querySelector(s), ALERT, 6000), true, 'imprimé : l’alerte s’en va');
