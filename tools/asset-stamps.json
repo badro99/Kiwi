@@ -3727,6 +3727,10 @@
     "v": "5",
     "sha": "ccb1026b6c002177"
   },
+  "assets/sky/last-till.js": {
+    "v": "2",
+    "sha": "056ba8f4c0514e51"
+  },
   "assets/sky/live-draw.js": {
     "v": "57",
     "sha": "30654af4d0a8bccb"
@@ -3940,12 +3944,12 @@
     "sha": "411226b5c9a3596b"
   },
   "assets/sky/sheet.css": {
-    "v": "41",
-    "sha": "5e26d0dc3f590b1b"
+    "v": "42",
+    "sha": "9938f751f13a7fd8"
   },
   "assets/sky/sheet.js": {
-    "v": "37",
-    "sha": "e4f1e9ede314c5c8"
+    "v": "38",
+    "sha": "ef50616c0576df5a"
   },
   "assets/sky/shops.js": {
     "v": "2",
