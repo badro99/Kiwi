@@ -141,8 +141,8 @@ ok('valeur du stock : trois cas, jamais coût et prix mélangés', () => {
   const full = JSON.parse(JSON.stringify(run(c, `_bqxStockKPI(${JSON.stringify({ ...base, costed: 4 })})`)));
   assert.equal(full.amount, 700);
   assert.match(full.note, /potentiel 1000 MAD/);
-  // La démo garde le prix de vente, comme avant.
-  assert.equal(run(pagesCtx({ real: false }), `_bqxStockKPI(${JSON.stringify({ ...base, costed: 4 })})`).amount, 1000);
+  // La démo suit la même règle : sa page Stock compte au coût, l'inventaire ne peut pas dire un autre montant sous le même nom.
+  assert.equal(run(pagesCtx({ real: false }), `_bqxStockKPI(${JSON.stringify({ ...base, costed: 4 })})`).amount, 700);
 });
 
 ok('valeur du stock : les centimes restent affichés, comme sur les prix', () => {
@@ -154,7 +154,7 @@ ok('valeur du stock : les centimes restent affichés, comme sur les prix', () =>
   assert.equal(kpi(4).shown, '749,70');
   assert.match(kpi(4).note, /potentiel 1234,50 MAD/);
   assert.equal(kpi(4).amount, 749.7, 'le montant reste le nombre exact');
-  assert.equal(run(pagesCtx({ real: false }), `_bqxStockKPI(${JSON.stringify({ ...frac, costed: 4 })})`).shown, '1234,50');
+  assert.equal(run(pagesCtx({ real: false }), `_bqxStockKPI(${JSON.stringify({ ...frac, costed: 4 })})`).shown, '749,70');
   // Un stock entier reste entier : pas de « ,00 » ajouté.
   assert.equal(run(c, `_bqxStockKPI(${JSON.stringify({ products: 2, stockValue: 500, stockCost: 500, stockCostKnown: 500, costed: 2 })})`).shown, '500');
 });

@@ -745,6 +745,10 @@
 ""
 ],
 [
+"    if (stShowReal() || isRetailStock()) { /* un commerce de l'exemple n'achète pas la viande du café : ses commandes sont celles qu'on y passe */\n",
+"    if (stShowReal()) {\n"
+],
+[
 "      const total = poTotal;\n      const statusLabel = (status) => ({ draft: t('ordDraft'), sent: t('ordSent'), partial: t('stPartial'), received: t('stReceived'), cancelled: t('stCancelled') }[status] || status || '·');\n",
 "      const total = (row) => (row.lines || []).reduce((sum, line) => sum + (+line.qty || 0) * (+line.unitCost || 0), 0);\n      const statusLabel = (status) => ({ draft: 'Brouillon', sent: 'Envoyée', partial: 'Partielle', received: 'Reçue', cancelled: 'Annulée' }[status] || status || '·');\n"
 ],

@@ -66,7 +66,7 @@
   /* what a supplier's score is made of: one sentence, not a list of four words */
   L.kind('.sr-legend', (e, a) => { const S = $$(':scope>span', e), W = S.map(T).filter(Boolean); return [...a.blocks([...e.children].filter((c) => !S.includes(c) && !c.matches('.kb'))), ...(W.length ? [{ k: 'note', t: { fr: 'Le score, sur 100 : ', en: 'The score, out of 100: ', ar: 'النقاط من 100: ' }[document.documentElement.lang] + W.map((x) => x.charAt(0).toLowerCase() + x.slice(1)).join(', ') }] : []), ...a.blocks([...e.children].filter((c) => c.matches('.kb')))]; });
   L.kind('.ksp-money', (e) => ({ k: 'figs', L: $$('.ksp-blk', e).map((q) => { const v = $('.v', q), u = one('small', v); return { l: one('.k', q), v: own(v) || T(v), u, d: $$('.s', q).map(T).filter(Boolean).join(', '), c: '' }; }) }));
-  L.kind('.rx-fraud', (e, a) => { const x = $('.tx', e), p = (x.innerText || x.textContent).split('\n').map((s) => s.trim()).filter(Boolean), n = one('b', x), f = $('input', e); return { k: 'rows', L: [{ t: n, s: [T(x).replace(n, '').trim()].filter(Boolean), n: [], b: [], acts: [], f: f ? [{ ...a.field(f), l: n }] : [], _: p.length && undefined }] }; });
+  L.kind('.rx-fraud', (e, a) => { const x = $('.tx', e), p = [...x.childNodes].map((q) => (q.nodeName === 'BR' ? '\n' : q.nodeName === 'B' ? '' : q.textContent.replace(/\s+/g, ' '))).join('').split('\n').map((s) => s.trim()).filter(Boolean), n = one('b', x), f = $('input', e); return { k: 'rows', L: [{ t: n, s: p.map((t, i) => { t = t.replace(/ : /, '\u00a0: ').replace(/ · (.)/g, (z, c) => ' · ' + c.toLowerCase()).replace(/(Risque|Risk|risque|risk) (\S)/, (z, q, c) => q.toLowerCase() + ' ' + c.toLowerCase()); return i ? t.charAt(0).toLowerCase() + t.slice(1) : t; }), n: [], b: [], acts: [], f: f ? [{ ...a.field(f), l: n }] : [] }] }; });
 
   /* ── the pressing: what the counter takes in, and the rounds ── */
   L.kind('.pce-resultbar', () => null);
@@ -86,7 +86,7 @@
     pick: (b) => `<p aria-live="polite">${says(b.t)}</p><div>${b.L.map((x) => `<button type="button" data-i="${x.i}"${x.off ? ' disabled' : ''} aria-label="${esc(x.t)}">${MI(x.m)}<b>${esc(x.t)}</b><small>${esc(x.s)}</small></button>`).join('')}</div>` });
   /* what was sold: a weighing is said by its weight (« 0,8 kg Olives vertes », not « 0.8× Olives vertes (kg) »), and money given back is out of the
      till while the goods stay counted: said when there is some, for the page's own line says that returns are never deducted */
-  const heavy = (t) => t.replace(/(\d+(?:[.,]\d+)?)× ([^·]+?) \((kg|L)\)/g, (m, q, n, u) => (document.documentElement.lang === 'en' ? q : q.replace('.', ',')) + '\u00a0' + u + ' ' + n).replace(/ \((kg|L)\)(?=$|[\s,.])/g, ''), deep = (o, f) => { if (o && typeof o === 'object') Object.keys(o).forEach((k) => { if (typeof o[k] === 'string') { if (/\((kg|L)\)/.test(o[k]) && !/^(i|ic|html|img|src)$/.test(k)) o[k] = f(o[k]); } else deep(o[k], f); }); };
+  const heavy = (t) => t.replace(/(\d+(?:[.,]\d+)?)× ([^·]+?) \((kg|L)\)/g, (m, q, n, u) => (document.documentElement.lang === 'en' ? q : q.replace('.', ',')) + '\u00a0' + u + ' ' + n).replace(/ \((kg|L)\)(?=$|[\s,.])/g, ''), deep = (o, f, re = /\((kg|L)\)/) => { if (o && typeof o === 'object') Object.keys(o).forEach((k) => { if (typeof o[k] === 'string') { if (re.test(o[k]) && !/^(i|ic|html|img|src)$/.test(k)) o[k] = f(o[k]); } else deep(o[k], f, re); }); };
   /* nothing there yet: no zero to read, only what it is for and how to begin */
   const bare = (M) => { const z = M.L.find((b) => b.k === 'empty'); if (!z || M.hero && M.hero.L.some((x) => /[1-9]/.test(x.v))) return false; M.hero = null; M.L = [z]; return true; };
   L.page('categories', { tune: bare });
@@ -103,6 +103,8 @@
   };
   let since = 0; /* no answer after a while: said, instead of reading for ever */
   L.page('returns', { tune(M) {
+    /* « 28/12 » is said « 28 déc. », as everywhere */ const now = new Date(), said = (t) => { const [d, m] = t.split('/'), y = now.getFullYear() - (new Date(now.getFullYear(), m - 1, +d) > now ? 1 : 0); return window.KiwiSkyWords.first(`${d}/${m}/${y}`); }; deep(M.L, said, /^\d{2}\/\d{2}$/);
+    /* the rule of the house is not an alarm */ if (M.hero) M.hero.L.forEach((x) => { if (/^(Fenêtre de retour|\d+-day return|مهلة الإرجاع)/.test(x.d || '')) x.c = ''; });
     const reg = $('[data-credit-register]', M.el), P = window.KiwiDateRange; if (!reg || !P) return; const w = RT[document.documentElement.lang] || RT.fr, r = P.getDateRange(), S = Object.keys(w).slice(0, 5), wait = $('.kpg-card [role=status]:not([data-returns-truncated])', M.el), off = !!wait && (/indisponible|unavailable|غير متاح/.test(T(wait)) || navigator.onLine === false || since && performance.now() - since > 12e3), list = $('tbody', reg.previousElementSibling || M.el), some = $('tbody', reg), slow = !some && /^(Chargement|Loading|جارٍ)/.test(T($('#ret-credit-rows', reg)));
     M.L.forEach((b) => (b.L || []).forEach((x) => { if (x.k === 'note' && /serveur|server|الخادم/.test(x.t) && b.L.some((y) => y.k === 'field')) x.t = w.rule; }));
     M.facts = [w.from]; M.bar.unshift({ k: 'track', L: S.map((k) => ({ t: w[k], on: k === r || k === 'personnalise' && !S.includes(r), at: `data-rt="${k}"` })) });
@@ -112,6 +114,8 @@
     if (!list && !some) { M.hero = null; const p = M.L.filter((b, i) => i !== a && i !== c); M.L = [{ k: 'empty', id: 'none', ic: '', t: w.none, s: w.noneS, chips: [], acts: [] }, ...p]; return; }
     if (a >= 0) note(M.L[a], off ? w.part : list ? '' : w.nil); if (c >= 0) { note(M.L[c]); if (!some) M.L.splice(c, 1); }
   } });
+  /* the policy stands further down: its button goes there, and says nothing over the page */
+  addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.sk-own[data-own="returns"] button[data-i]'), o = b && L.orig(b.dataset.i), c = o && o.dataset && o.dataset.action === 'ret-policy-jump' && $('#retPolicy'); if (!c) return; e.stopPropagation(); e.preventDefault(); const t = one('h2', c.closest('.kpg-card')), h = $$('h3', b.closest('.sk-own')).find((x) => T(x).startsWith(t)), s = b.closest('.sk-in'); if (h) s.scrollTo({ top: s.scrollTop + h.getBoundingClientRect().top - s.getBoundingClientRect().top - 34, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, true);
   addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.sk-own[data-own="returns"] [data-rt]'); if (!b) return; if (b.dataset.rt === 'personnalise') window.KiwiSkyHome.calendar(b); else window.KiwiDateRange.setDateRange(b.dataset.rt); });
   /* the shop's colours stand with its other choices */
   const PIC = { 'bqx-new': 'add', 'bqx-sel-mode': 'checklist', 'bqx-scan': 'photo_camera', 'catalog-grid': 'grid_view', 'bqx-import': 'upload', 'bqx-export': 'download', 'bqx-templates': 'auto_awesome', 'orderpro-tags': 'nfc', 'nav-stock-movements': 'swap_vert', 'bqx-mk': 'barcode_scanner' };

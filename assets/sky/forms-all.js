@@ -27,6 +27,12 @@
   addEventListener('keydown', (e) => { const p = D.querySelector('.pp.fm:not([inert]) .fm-pad'), d = p && D.querySelector('.kiwi-backdrop:has([data-amt])'); if (!d || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key === 'Backspace' ? '⌫' : e.key === '.' ? ',' : e.key; if (!/^[\d,⌫]$/.test(k)) return; e.preventDefault(); e.stopPropagation(); hit(d, k); const n = [...d.querySelectorAll('[data-key]')].findIndex((q) => q.dataset.key === k), b = p.querySelector(`[data-b="${n}"]`); if (b) { b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 130); } }, true);
 
   /* ── what the till sent and the server would not take: the owner says what really happened ── */
+  /* the staff entrance: a Kiwi logo held down, and the code of the operator console. It keeps the doorman's words */
+  const DOOR = { en: ['Who goes there?', 'For the Kiwi team only', 'Enter', 'Welcome in.', 'That code does not open this door.', 'A little short, that code.', 'The door does not answer from here.'], ar: ['من هناك؟', 'خاص بفريق Kiwi', 'دخول', 'مرحبًا بك.', 'هذا الرمز لا يفتح الباب.', 'هذا الرمز قصير.', 'الباب لا يستجيب من هنا.'] }, said = (i, t) => (DOOR[document.documentElement.lang] ? DOOR[document.documentElement.lang][i] : t);
+  F.add('.kop-card', { w: 460, sky: true, base: '.kop-row', main: '.kop-go', drop: '.kop-lock,.kop-eyebrow,.kop-title,.kop-sub', lead: '.kop-field input', ask: { fr: 'Votre code', en: 'Your code', ar: 'رمزك' }, title: (d, a) => said(0, a.tx(a.$('.kop-title', d))), sub: (d, a) => said(1, a.tx(a.$('.kop-sub', d))), on: [
+    ['.kop-field', (e, a) => ({ ...a.field(a.$('input', e)), type: 'password' })],
+    ['.kop-go', (e, a) => ({ ...a.press(e), t: said(2, a.tx(e)) })], ['.kop-cancel', () => null],
+    ['.kop-msg', (e, a) => { const t = a.tx(e), bad = e.matches('.is-bad'); return t ? { k: 'text', el: e, near: true, err: bad || undefined, t: said(!bad ? 3 : /court/.test(t) ? 5 : /porte ne répond/.test(t) ? 6 : 4, t) } : null; }]] });
   F.add('[data-quarantine-list]', { w: 560, base: '.none', main: '.none', on: [
     /* the list keeps itself up to date: the button is only for when it could not */
     ['[data-quarantine-list]>button', (e, a) => (a.$('[role=status]', e.parentElement) ? undefined : null)],

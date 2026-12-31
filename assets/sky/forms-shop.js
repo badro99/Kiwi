@@ -5,14 +5,19 @@
   const F = window.KiwiSkyForm, K = F && F.kit; if (!K) return; const { esc } = F;
   const num = (t) => parseFloat(String(t).replace(/[\s\u202f\u00a0]/g, '').replace(',', '.')) || 0;
 
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1), cm = () => (document.documentElement.lang === 'ar' ? '، ' : ', '), IM = { fr: ['Mis à jour', 'variantes', 'Masqué'], en: ['Updated', 'variants', 'Hidden'], ar: ['تحديث', 'متغيّرات', 'مخفي'] }, im = () => IM[document.documentElement.lang] || IM.fr;
   /* ── the menu ── */
   F.add('.rmw-views', { w: 620, on: [['.rmw-views', (e, a) => { const I = ['restaurant', 'translate', 'soup_kitchen', 'menu_book', 'nutrition', 'percent', 'block', 'nfc', 'two_wheeler']; return K.go(a.$$('[data-pick]', e).map((b) => ({ el: b, t: a.tx(b), on: b.getAttribute('aria-current') === 'page', ic: a.mi(I[+b.dataset.pick] || 'menu_book') })), { grid: true, find: false }); }]] });
   F.add('[data-kms-stage]', { w: 560, stay: '[data-kms-stage] *', on: [
     ['[data-kms-drop]', (e, a) => ({ k: 'drop', el: e, ic: a.mi('document_scanner'), t: a.tx(a.$('.st-dropzone-t', e)), s: a.tx(a.$('.st-dropzone-s', e)), btns: a.$$('button', e).filter(a.live).map((b) => K.btn(b, a.tx(b), b.matches('[data-kms-cam]') ? a.mi('photo_camera') : a.mi('attach_file'))) })],
     ['.kms-or', () => null],
     ['.kms-url', (e, a) => { const q = a.$('input', e), b = a.$('button', e); return { k: 'set', el: e, cols: 'minmax(0,1fr) auto', list: [{ k: 'field', el: q, type: 'url', label: q.getAttribute('aria-label') || '' }, { ...a.press(b), k: 'act' }] }; }]] });
-  F.add('[data-kci-body]', { w: 580, on: [
+  F.add('[data-kci-body]', { w: 580, /* no file yet: the button says « choose a file », so it does */ feet: (foot, L, d, a) => { const x = a.$('[data-kci-drop]', d); return x ? foot.map((b) => (b.el.matches('[data-kci-go]') && b.el.disabled ? { ...b, el: x, off: false } : b)) : foot; }, on: [
     ['[data-kci-drop]', (e, a) => ({ k: 'drop', el: e, ic: a.mi('upload'), t: a.tx(a.$('h4', e)), s: '', btns: [] })],
+    /* what the file holds, before anything is written: how much of each, then each article on its line, then what is wrong */
+    ['.kci-sum', (e, a) => { const one = a.$$('.kci-tbl tbody tr', e.parentElement).every((r) => /^(1|\D+)$/.test(r.lastElementChild.textContent.trim())); return { k: 'facts', el: e, rows: a.$$('.kci-kpi', e).filter((q) => a.tx(a.$('b', q)) !== '0' && !(one && /^(variante|variant|متغيّر)/.test(a.tx(a.$('span', q))))).map((q) => [cap(a.tx(a.$('span', q))), a.tx(a.$('b', q))]) }; }],
+    ['.kci-scroll', (e, a) => ({ k: 'rows', el: e, rows: a.$$('tbody tr', e).map((r) => { const C = [...r.children].map((c) => a.tx(c, '.kci-tag')), n = C.length, off = a.$('.kci-tag.warn', r), v = C[n - 1], w = im(); return { t: C[0], s: [[off ? cap(a.tx(off).replace(' · ', cm())) : '', !a.$('.kci-tag.new', r) ? w[0] : '', ...C.slice(1, n - 2), /^\d+$/.test(v) ? (+v > 1 ? v + '\u00a0' + w[1] : '') : /^(non|no|لا)$/.test(v) ? w[2] : ''].filter((q) => /[\p{L}\d]/u.test(q)).join(cm())].filter(Boolean), end: /\d/.test(C[n - 2]) ? C[n - 2] : '' }; }) })],
+    ['.kci-iss:has(li)', (e, a) => [{ k: 'head', el: a.$('b', e), t: a.tx(a.$('b', e)) }, { k: 'rows', el: a.$('ul', e), rows: a.$$('li', e).map((q) => { const [n, ...m] = a.tx(q).split(' · '); return { t: cap(m.join(cm())), s: [n] }; }) }, ...a.$$('p', e).map((q) => ({ k: 'text', el: q, t: cap(a.tx(q)) }))]],
     ['.kci-hint', (e, a) => [{ k: 'text', el: e, t: a.tx(e, 'button') }, ...a.$$('button', e).map((b) => ({ ...a.press(b), ic: a.mi('download') }))]]] });
   F.add('#rmw-section-name', { w: 520, lead: '#rmw-section-name', ask: { fr: 'Nom de la section', en: 'Section name', ar: 'اسم القسم' } });
   /* a group of options: its choices, one line each */

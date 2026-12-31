@@ -241,7 +241,7 @@ window.KiwiStockInternal.install('purchasing', (S) => {
     return { n: rows.length, html: (todo.length ? poPile(L().todo, L().todoHint, todo, nameOf) : '') + (gone.length ? poPile(L().gone, '', gone, nameOf) : '') };
   }
   function renderOrders() {
-    if (stShowReal()) {
+    if (stShowReal() || isRetailStock()) { /* un commerce de l'exemple n'achète pas la viande du café : ses commandes sont celles qu'on y passe */
       const d = retailProcurementDoc();
       const suppliers = new Map((d.suppliers || []).map((s) => [String(s.id), s]));
       const total = poTotal;

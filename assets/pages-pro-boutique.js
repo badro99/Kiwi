@@ -987,8 +987,6 @@ function _bqxStockKPI(st) {
   /* `shown` : le chiffre tel qu'on l'affiche. Les prix gardent leurs centimes,
      la valeur de stock aussi (3 × 249,90 ne devient pas 750). */
   const out = (amount, note) => ({ amount, shown: _bqxPrice(amount), note });
-  const real = !!(window.KiwiVenue?.isCustom?.() || window.KiwiEnv?.isReal?.());
-  if (!real) return out(st.stockValue, '');
   /* Trois cas, jamais un mélange sous le même libellé : aucun coût saisi (on le
      dit, le chiffre est au prix de vente), coûts partiels (le coût des seuls
      produits chiffrés, la part est annoncée), coûts complets (potentiel rappelé). */

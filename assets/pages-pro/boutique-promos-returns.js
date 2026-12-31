@@ -330,7 +330,7 @@
 
     const flagged = real ? [] : [
       { name: 'Diana K. (US)',  reason: _rL('4 retours en 28 j · 2 sur articles soldés', '4 returns in 28 days · 2 on sale items', '4 مرتجعات في 28 يومًا · 2 منها على أصناف مخفّضة'), amt: '4 280 MAD', risk: _rL('Élevé', 'High', 'مرتفعة') },
-      { name: 'Sofia A. (FR)',  reason: _rL('3 retours en 30 j · pattern post-Instagram', '3 returns in 30 days · after Instagram posts', '3 مرتجعات في 30 يومًا · بعد منشورات إنستغرام'), amt: '2 940 MAD', risk: _rL('Modéré', 'Moderate', 'متوسطة') },
+      { name: 'Sofia A. (FR)',  reason: _rL('3 retours en 30 j · après des publications Instagram', '3 returns in 30 days · after Instagram posts', '3 مرتجعات في 30 يومًا · بعد منشورات إنستغرام'), amt: '2 940 MAD', risk: _rL('Modéré', 'Moderate', 'متوسطة') },
     ];
     const creditRows = real ? liveCredits : [];
 
@@ -426,7 +426,7 @@ ${real && returnsState === 'ready' && liveReturns.truncated ? `<p role="status" 
             <p class="rx-note">${_rL('Affichée sur le ticket et la fiche produit. Toute modification s\'applique aux nouvelles ventes uniquement.', 'Shown on the receipt and the product page. Any change applies to new sales only.', 'تظهر على الإيصال وصفحة المنتج. يسري أي تعديل على المبيعات الجديدة فقط.')}</p>
             <div class="rx-fields" id="retPolicy">
               <div><label for="ret-win">${_rL('Fenêtre de retour', 'Return window', 'مهلة الإرجاع')}</label><input id="ret-win" type="number" value="14" min="0" max="90" step="1"/><small>${_rL('jours après l\'achat', 'days after purchase', 'أيام بعد الشراء')}</small></div>
-              <div><label for="ret-fee">${_rL('Frais de restocking', 'Restocking fee', 'رسوم إعادة التخزين')}</label><input id="ret-fee" type="number" value="0" min="0" max="50" step="1"/><small>${_rL('pourcentage retenu', 'percentage withheld', 'النسبة المقتطعة')}</small></div>
+              <div><label for="ret-fee">${_rL('Frais de remise en stock', 'Restocking fee', 'رسوم إعادة التخزين')}</label><input id="ret-fee" type="number" value="0" min="0" max="50" step="1"/><small>${_rL('pourcentage retenu', 'percentage withheld', 'النسبة المقتطعة')}</small></div>
             </div>
             <p class="rx-note"><b>${_rL('Règles de condition', 'Condition rules', 'قواعد الحالة')}</b></p>
             <ul class="rx-rules"><li><span>${SVG.check}</span><span>${_rL('Article non porté, non lavé, étiquette d\'origine présente', 'Item unworn, unwashed, original tag attached', 'منتج غير مرتدى وغير مغسول والبطاقة الأصلية موجودة')}</span></li><li><span>${SVG.check}</span><span>${_rL('Emballage et coffret-cadeau intacts', 'Packaging and gift box intact', 'التغليف وعلبة الهدية سليمان')}</span></li><li><span>${SVG.check}</span><span>${_rL('Articles soldés > 30 % : crédit boutique uniquement', 'Items on sale over 30% off: store credit only', 'منتجات مخفّضة بأكثر من 30 %: رصيد المتجر فقط')}</span></li><li><span>${SVG.check}</span><span>${_rL('Articles personnalisés (broderie, gravure) : non-retournables', 'Personalised items (embroidery, engraving): non-returnable', 'منتجات مخصّصة (تطريز أو نقش): غير قابلة للإرجاع')}</span></li><li><span>${SVG.check}</span><span>${_rL('Bijoux : sceau anti-fraude non rompu', 'Jewellery: anti-tamper seal unbroken', 'المجوهرات: ختم مكافحة التلاعب سليم')}</span></li></ul>
@@ -434,7 +434,7 @@ ${real && returnsState === 'ready' && liveReturns.truncated ? `<p role="status" 
           </section>
 
           <section class="kpg-card">
-            <header class="kpg-card-head"><h2>${_rL('Veille fraude', 'Fraud watch', 'مراقبة الاحتيال')}</h2><span>${flagged.length} ${_rL('Clients flaggés', 'Flagged customers', 'زبائن مُبلَّغ عنهم')}</span></header>
+            <header class="kpg-card-head"><h2>${_rL('Veille fraude', 'Fraud watch', 'مراقبة الاحتيال')}</h2><span>${flagged.length} ${_rL('clients signalés', 'flagged customers', 'زبائن مُبلَّغ عنهم')}</span></header>
             <p class="rx-note">${_rL('3 retours ou plus sur 30 jours glissants. Vous pouvez bloquer leurs futures demandes de retour.', '3 or more returns over a rolling 30 days. You can block their future return requests.', '3 مرتجعات أو أكثر خلال 30 يومًا متتالية. يمكنك حظر طلبات الإرجاع القادمة منهم.')}</p>
             ${flagged.map((f) => `
               <div class="rx-fraud">
@@ -492,6 +492,8 @@ ${real && returnsState === 'ready' && liveReturns.truncated ? `<p role="status" 
     { id: 'R-7825', d: '22/04', name: 'Coussin tissé Kilim',            amt: 290,   reason: 'Défaut · tache',        client: 'Hassan J. (MA)',   status: 'pend',  emoji: 'CO' },
     { id: 'R-7826', d: '21/04', name: 'Bracelet argent berbère',       amt: 1200,  reason: 'Taille',                client: 'Karima O. (MA)',   status: 'neutral', emoji: 'BR' },
   ];
+  /* l'exemple se lit aujourd'hui : la plus récente date d'hier, dans la fenêtre de 14 jours annoncée au-dessus */
+  demoRets.forEach((r) => { const day = new Date(Date.now() - (25 - parseInt(r.d, 10)) * 864e5); r.d = String(day.getDate()).padStart(2, '0') + '/' + String(day.getMonth() + 1).padStart(2, '0'); });
   const demoRet = (id) => demoRets.find((r) => r.id === id) || demoRets[0];
   const retMad = (n) => fmtMAD(n, 0) + ' MAD';
   const retDone = (id, status) => { demoRet(id).status = status; document.querySelectorAll('.kiwi-backdrop .kiwi-modal-close').forEach((b) => b.click()); if (onReturns()) handlers['nav-returns'](); };

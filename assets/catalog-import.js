@@ -457,6 +457,7 @@
       g.variants.forEach((v) => {
         const found = have.find((x) => x.colorId === v.colorId && keyName(x.size) === keyName(v.size));
         v.isNew = !found;
+        if (!g.existing && !isFinite(g.priceMAD)) return; // refusé : rien de lui ne sera écrit, rien de lui n'est annoncé
         if (found) updatedVariants++; else newVariants++;
         v.barcodes.forEach((b) => { if (!b.already) newCodes++; });
         const willHaveCode = v.barcodes.length || (found && found.barcodes && found.barcodes.length);
@@ -898,8 +899,8 @@
           + '</b><ul>' + issues.map((x) => '<li>' + tx('Ligne ', 'Row ', 'السطر ') + x.line + ' · ' + esc(x.msg) + '</li>').join('')
           + '</ul>' + (p.issues.length > issues.length ? '<p style="margin:6px 0 0;">' + tx('et ' + (p.issues.length - issues.length) + ' autres.', 'and ' + (p.issues.length - issues.length) + ' more.', 'و' + (p.issues.length - issues.length) + ' أخرى.') + '</p>' : '') + '</div>' : '',
         kind === 'boutique' && c.missingCodes
-          ? '<label class="kci-check"><input type="checkbox" data-kci-gen /><span>' + tx('Générer un code-barres Kiwi pour les ' + c.missingCodes + ' variantes qui n\'en ont pas, pour pouvoir imprimer leurs étiquettes tout de suite.',
-              'Generate a Kiwi barcode for the ' + c.missingCodes + ' variants that have none, so you can print their labels straight away.',
+          ? '<label class="kci-check"><input type="checkbox" data-kci-gen /><span>' + tx(c.missingCodes === 1 ? 'Générer un code-barres Kiwi pour celui qui n\'en a pas, pour pouvoir imprimer son étiquette tout de suite.' : 'Générer un code-barres Kiwi pour les ' + c.missingCodes + ' variantes qui n\'en ont pas, pour pouvoir imprimer leurs étiquettes tout de suite.',
+              c.missingCodes === 1 ? 'Generate a Kiwi barcode for the one that has none, so you can print its label straight away.' : 'Generate a Kiwi barcode for the ' + c.missingCodes + ' variants that have none, so you can print their labels straight away.',
               'إنشاء رمز شريطي من Kiwi للمتغيّرات التي لا تملك رمزاً وعددها ' + c.missingCodes + '، لتتمكن من طباعة ملصقاتها فوراً.') + '</span></label>'
           : '',
         '<p class="kci-hint">' + tx('Rien n\'est encore enregistré. Les articles déjà présents sont mis à jour, jamais dupliqués.', 'Nothing is saved yet. Items already in Kiwi are updated, never duplicated.', 'لم يُحفظ أي شيء بعد. تُحدَّث الأصناف الموجودة ولا تُكرَّر أبداً.') + '</p>',

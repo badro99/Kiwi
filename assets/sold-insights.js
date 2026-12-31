@@ -213,7 +213,7 @@
     try { v = tillPanel ? window.KiwiPlatform.pairedVenue() : window.KiwiVenue.getCurrentVenueData(); } catch (_) {}
     return !!v && (v.subtype || v.type) === 'epicerie';
   }
-  function refundNote(m) { return m.refunded ? L(fmt(m.refunded / 100) + ' MAD rendus aux clients, déjà déduits', fmt(m.refunded / 100) + ' MAD given back to clients, already deducted', 'أُعيد إلى الزبائن ' + fmt(m.refunded / 100) + ' درهم، وقد خُصم') : ''; }
+  function refundNote(m) { return m.refunded ? L(fmt(m.refunded / 100) + ' MAD rendus aux clients, déjà déduits', fmt(m.refunded / 100) + ' MAD given back to customers, already deducted', 'أُعيد إلى الزبائن ' + fmt(m.refunded / 100) + ' درهم، وقد خُصم') : ''; }
   function moneySplit(source, span, cat) {
     var inSpan = function (ts) { return ts >= span.from && ts < span.to; };
     var rows = (source || []).filter(function (r) { return r && !r.voided; });

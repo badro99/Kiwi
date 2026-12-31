@@ -373,7 +373,7 @@
         { nav: 'categories', label: { fr: 'Rayons & matières', en: 'Departments & materials', ar: 'الأقسام والمواد' } },
         { nav: 'promos', label: { fr: 'Offres & coffrets', en: 'Offers & gift sets', ar: 'العروض ومجموعات الهدايا' } },
         { nav: 'returns', label: { fr: 'Retours & échanges', en: 'Returns & exchanges', ar: 'المرتجعات والاستبدالات' } },
-        { nav: 'sold', label: { fr: 'Pièces vendues', en: 'Pieces sold', ar: 'القطع المباعة' } },
+        { nav: 'sold', label: { fr: 'Vendus', en: 'Sold', ar: 'المباع' } },
       ],
       kpis: [
         { key: 'tx', label: { fr: 'Ventes', en: 'Sales', ar: 'المبيعات' } },

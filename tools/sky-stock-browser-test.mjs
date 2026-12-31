@@ -70,5 +70,11 @@ await h.S.run('an empty stock, and one without minimums', async (t) => {
   await go(page, '.sk-todo .ds-r'); assert.deepEqual(await page.evaluate((s) => [...document.querySelectorAll(s + '.sk-todo .ds-r strong')].map((e) => e.textContent), PAGE), ['', ''], 'no quantity is invented'); assert.ok(await page.evaluate((s) => /minimum/.test(document.querySelector(s + '.sk-h .rp-vs').textContent), PAGE));
 });
 
-await h.S.run('a boutique keeps its own page', async (t) => { const page = await open(t, 'boutique'); await go(page, '*'); await zz(1200); assert.equal(await page.evaluate((s) => document.querySelectorAll(s + '[data-sk]').length, PAGE), 0); });
+await h.S.run('a boutique keeps its own page', async (t) => { const page = await open(t, 'boutique'); await go(page, '*'); await zz(1200); assert.equal(await page.evaluate((s) => document.querySelectorAll(s + '[data-sk]').length, PAGE), 0);
+  /* the same words, the same amount: what the stock is worth, on its page and on that of the articles; and an article is a card, with its picture */
+  const own = '.sk-own.is[data-own]', worth = () => page.evaluate((q) => { const m = /Valeur du stock\s*([\d\s\u00a0\u202f]+)\s*MAD/.exec(document.querySelector(q).innerText); return m ? +m[1].replace(/\D/g, '') : null; }, own), a = await worth(); assert.ok(a > 0, 'the stock says what it is worth');
+  assert.doesNotMatch(await page.evaluate((q) => document.querySelector(q).innerText, own), /Cible\s*:\s*0(?!\d)/, 'no target of nothing');
+  await page.evaluate(() => document.querySelector('.sidebar nav [data-nav="inventory"]').click()); await page.waitForFunction((q) => { const e = document.querySelector(q); return e && e.dataset.own === 'inventory' && /Valeur du stock/.test(e.innerText); }, { timeout: 12000 }, own); await zz(900); assert.equal(await worth(), a, 'one stock, one value');
+  await page.evaluate((q) => [...document.querySelectorAll(q + ' button')].find((b) => b.textContent.trim() === 'Grille').click(), own); await page.waitForFunction((q) => document.querySelectorAll(q + ' .lv-tile.pic h4').length > 8, { timeout: 12000 }, own);
+  const card = await page.evaluate((q) => { const e = document.querySelector(q + ' .lv-tile.pic'); return { p: !!e.querySelector('header img'), m: /\d/.test(e.querySelector('strong').textContent), t: e.innerText }; }, own); assert.ok(card.p && card.m, 'its picture and its price'); assert.match(card.t, /en stock|restant|puisé/); });
 await h.S.finish();
