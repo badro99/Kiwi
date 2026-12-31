@@ -2213,7 +2213,7 @@
     'assets/stock/sourcing.js?v=11',
     'assets/stock/orders.js?v=6',
     'assets/stock/catalog.js?v=20',
-    'assets/stock/suppliers.js?v=8',
+    'assets/stock/suppliers.js?v=9',
     'assets/stock/forecast.js?v=3',
   ];
   const stockLoads = new Map();

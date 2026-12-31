@@ -36,10 +36,20 @@
     ['.st-mb-field:has([data-stock-cat-replacement])', (e, a) => ({ ...a.field(a.$('select', e), a.$('label', e)), label: (GONE[document.documentElement.lang] || GONE.fr).replace('{n}', (/\d+/.exec(a.tx(a.$('label', e))) || [''])[0]), wide: true })]] });
   /* a supplier: how long one has to pay, and right under it any other number of days */
   const OTHER = { fr: 'Ou un autre nombre de jours', en: 'Or another number of days', ar: 'أو عدد آخر من الأيام' };
-  F.add('form.sp-form', { w: 620, lead: '[name=name]', ask: { fr: 'Nom du fournisseur', en: 'Supplier’s name', ar: 'اسم المورد' }, order: (L) => {
-    const is = (x, n) => x.el && x.el.name === n, days = L.find((x) => is(x, 'termsDays')), at = L.findIndex((x) => x.k === 'choice'); if (!days || at < 0) return L;
+  const NAMED = { fr: 'Nom du fournisseur', en: 'Supplier’s name', ar: 'اسم المورد' }, DUE = { fr: ['À payer le', 'Date de la facture'], en: ['To pay on', 'Date of the bill'], ar: ['تاريخ الأداء', 'تاريخ الفاتورة'] };
+  F.add('form.sp-form', { w: 620, lead: '[name=name],[name=amount]', ask: (x) => x.el.name === 'name' && NAMED, order: (L) => {
+    const is = (x, n) => x.el && x.el.name === n, due = L.find((x) => is(x, 'due'));
+    /* a bill has two dates: each says which one it is. What one rarely needs comes last */
+    if (due) { const w = DUE[document.documentElement.lang] || DUE.fr, day = L.find((x) => is(x, 'date')), note = L.find((x) => is(x, 'note')), old = L.find((x) => is(x, 'opening')), say = L.filter((x) => x.k === 'text'), rest = L.filter((x) => ![due, day, note, old, ...say].includes(x)); return [...rest, { ...due, label: w[0] }, day && { ...day, label: w[1] }, note && { ...note, wide: true }, old, ...say].filter(Boolean); }
+    const days = L.find((x) => is(x, 'termsDays')), at = L.findIndex((x) => x.k === 'choice'); if (!days || at < 0) return L;
     const R = L.filter((x) => x !== days).map((x) => (is(x, 'ice') ? { ...x, wide: true } : x)); R.splice(at + 1, 0, { ...days, wide: true, label: OTHER[document.documentElement.lang] || OTHER.fr }); return R;
   } });
+  /* articles without a supplier: a search only when there are enough of them to look for one, and each choice under its own name */
+  const TAG = { fr: ['Catégorie', 'Fournisseur'], en: ['Category', 'Supplier'], ar: ['الفئة', 'المورد'] }, tagW = (i) => (TAG[document.documentElement.lang] || TAG.fr)[i];
+  F.add('.sr-tag', { w: 580, on: [
+    ['.sr-filters', (e, a) => (a.$$('[data-sr-item]', e.parentElement).length < 8 ? null : [a.field(a.$('input', e)), { ...a.field(a.$('select', e)), label: tagW(0) }])],
+    ['.sr-all', (e, a) => (a.$$('[data-sr-item]', e.parentElement).length < 2 ? null : a.field(a.$('input', e)))],
+    ['[data-sr-sup]', (e, a) => ({ ...a.field(e), label: tagW(1), wide: true, ...(e.value ? {} : { v: '' }) })]] });
   /* an order: what is lowest comes first */
   F.add('[data-pick-item]', { w: 560, on: [['div:has(> [data-pick-item])', (e, a) => K.go(a.$$('[data-pick-item]', e).map((b) => { const [n, s] = a.$$('span', b); return { el: b, t: a.tx(n), end: s ? a.tx(s) : '' }; }))]] });
   F.add('[data-stock-qo-qty]', { w: 560, on: [

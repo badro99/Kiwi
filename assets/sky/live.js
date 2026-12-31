@@ -180,8 +180,15 @@
   const orig = (i) => { const [k, n] = i.split('.'); return (R.get(k) || [])[+n]; };
   /* the real control answers where its drawing stands: a menu opens in the right place */
   const LINE = 'tr,li,article,[class*="row"],[class*="card"],[class*="item"],[class*="line"],[data-id],[data-arg]', data = (e) => (e ? JSON.stringify(Object.entries(e.dataset).filter(([k]) => !/^(kw|kpgLens|lens|kb)/.test(k)).sort()) : ''), called = (e) => (e ? T(e.matches('tr') ? e.children[0] : $('b,strong,h3,h4', e)) : '');
-  const who = (o) => { const l = o.parentElement && o.parentElement.closest(LINE); return [o.localName, data(o), o.getAttribute('aria-label') || T(o), data(l), called(l)].join('|'); };
-  function alive(o) { if (!o || o.isConnected) return o || null; const id = who(o); refresh(true); const L = [...new Set([...R.values()].flat())].filter((x) => x.isConnected && x.localName === o.localName && who(x) === id); return L.length === 1 ? L[0] : null; }
+  /* what is around a button is its line, never the whole page: `body` and Menu's own page have classes that speak of cards */
+  const lineOf = (o) => { const l = o.parentElement && o.parentElement.closest(LINE); return l && !l.matches('body,html,' + SHELL) ? l : null; }, lineId = (o) => { const l = lineOf(o); return l ? data(l) + '|' + called(l) : ''; };
+  const self = (o) => [o.localName, data(o), o.getAttribute('aria-label') || T(o)].join('|'), seat = (o) => (o.parentElement ? [...o.parentElement.children].indexOf(o) : -1) + o.className;
+  /* today's page was written again just before the press: the same button is looked for in the new one. In a list it must be the same line; two that cannot be told apart are left alone, unless they stand in no line and do the same thing */
+  function alive(o) {
+    if (!o || o.isConnected) return o || null; const me = self(o), ln = lineId(o), at0 = seat(o); refresh(true);
+    const L = [...new Set([...R.values()].flat())].filter((x) => x.isConnected && x.localName === o.localName && self(x) === me), only = (S) => { if (S.length > 1) S = S.filter((x) => seat(x) === at0); /* two arrows without a name: the one that stands in the same place */ return S.length === 1 ? S[0] : null; }; if (ln) return only(L.filter((x) => lineId(x) === ln));
+    const free = L.filter((x) => !lineOf(x)); return only(free) || (T(o) || o.getAttribute('aria-label')) && free[0] || (L.length === 1 && !lineOf(L[0]).matches('tr,li,[data-id],[data-arg]') ? L[0] : null);
+  }
   let by = null;
   function press(i, m) { const o = alive(typeof i === 'string' ? orig(i) : i); if (!o) return; by = m || null; if (m) o.getBoundingClientRect = () => (m.isConnected ? m : host()).getBoundingClientRect(); hold = false; o.click(); soon(30); }
   const host = () => cur && cur.host;

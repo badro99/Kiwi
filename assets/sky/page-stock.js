@@ -146,13 +146,18 @@
   const look = () => { kept = true; try { L.now(); } finally { kept = false; } };
   const go = (k) => { const H = window.Kiwi.handlers, sub = k === 'waste' || k === 'counts'; if (sub) H['stock-subview']({ dataset: { subview: k } }); H['stock-tab']({ dataset: { tab: sub ? 'items' : k } }); L.now(); };
   /* no supplier has a card yet: that is not « 0 active supplier » above what one owes them */
-  const NONE = /^0\s(fournisseur|active supplier|supplier|مورد)/, none = (M) => { M.facts = (M.facts || []).filter((f) => !NONE.test(typeof f === 'string' ? f : f.t || '')); if (M.hero) (M.hero.L || []).forEach((x) => { if (NONE.test(x.d || '')) x.d = ''; }); };
+  const NONE = /^0\s(fournisseur|active supplier|supplier|مورد)/, none = (M) => { M.facts = (M.facts || []).filter((f) => !NONE.test(typeof f === 'string' ? f : f.t || '')); if (M.hero) (M.hero.L || []).forEach((x) => { if (NONE.test(x.d || '')) x.d = ''; });
+    /* one supplier's account: goods came without an order, so there is no « 0 bons », and no average of them */
+    acct = (M.acts || []).some((x) => { const o = L.orig(x.i); return o && o.dataset && o.dataset.action === 'sup-back'; }) || !!$('[data-action="sup-back"]', M.el);
+    const got = acct && M.hero && M.hero.L.find((x) => /^(Commandé|Ordered|اللي طلبتي)$/.test(x.l || '')); if (got && /^0[\s\u00a0]*(bons?|orders?|طلب|أمر)/.test(got.d || '')) { got.d = ''; got.l = { fr: 'Acheté en tout', en: 'Bought in all', ar: 'مجموع المشتريات' }[document.documentElement.lang] || got.l; M.hero.L = M.hero.L.filter((x) => !/^(Panier moyen|Average order|متوسط الطلب)$/.test(x.l || '') && (x !== got || /[1-9]/.test(x.v || ''))); } };
+  let acct = false; /* one comes back to all the suppliers, not to the last one read */
+  const quit = () => { if (!acct) return; acct = false; setTimeout(() => { const T = window.KiwiSkyTrip, f = window.Kiwi && window.Kiwi.handlers['sup-back']; if (f && T && !/^(stock|fournisseurs)$/.test(T.page || '')) f(); }, 700); };
   /* where the supplier's card is made, its account is not offered beside it under a second name: one button, the name it has on the other tabs */
   const spent = (M) => { const S1 = (Day() && Day().suppliers()) || []; none(M); M.L.filter((b) => b.k === 'table' || (b.L || []).some((x) => x && x.k === 'table')).forEach((b) => spends(M, b.k === 'table' ? b : b.L.find((x) => x.k === 'table'), S1)); };
   const dup = (M) => { const card = M.acts.filter((x) => /^(Ajouter un fournisseur|Add supplier|زيد مورد|إضافة مورد)$/.test(x.t)); if (card.length) { M.acts = M.acts.filter((x) => !/^(Nouveau fournisseur|New supplier|مورد جديد)$/.test(x.t)); card.forEach((x) => { x.t = w('newSup'); }); } };
   L.page('stock', {
     ask(x) { if (x === 'items' || x === 'overview') { go('overview'); spot = x === 'items'; if (spot) land(); } else if (/^(suppliers|orders|forecast|waste|counts)$/.test(x)) go(x); },
-    leave() { K = null; open.clear(); shown = 0; wide = false; long.todo = long.way = 0; fam = say = ''; },
+    leave() { quit(); K = null; open.clear(); shown = 0; wide = false; long.todo = long.way = 0; fam = say = ''; },
     tune(M) {
       dup(M);
       if (!kitchen(M)) { none(M); if (place(M) === 'suppliers') spent(M); /* no level to come back to was ever chosen: that is not a target of nothing */ const aim = (o) => { if (!o || typeof o !== 'object') return; if (Array.isArray(o.s)) o.s = o.s.map((x) => (typeof x === 'string' ? x.split(' · ').filter((q) => !/^(Cible|Target|Par|المستهدف)[\s\u00a0]?: ?0(?![\d.,])/.test(q)).join(' · ') : x)).filter((x) => x !== ''); if (Array.isArray(o.L)) o.L.forEach(aim); }; M.L.forEach(aim); return; } adopt(); const t = place(M), B = M.bar.find((b) => b.tabs); if (!B) return; const badge = (B.L.find((x) => x.b) || {}).b || '';
@@ -178,7 +183,7 @@
     }
   });
   /* a shop whose menu says « Fournisseurs »: that tab, as a page of its own. The rest of the stock is where the menu says « Stock » */
-  L.page('fournisseurs', { named: () => on('stock-tab') === 'suppliers', tune(M) { if (on('stock-tab', M.el) !== 'suppliers') return; dup(M); /* nothing was ever ordered from this one: no average of it, and no « 0 » beside what its bills add up to */ if (M.hero) M.hero.L.forEach((x) => { if (/^0\s*(bons?|orders?|طلب|أمر)/.test(x.d || '')) x.d = ''; }); if (M.hero) M.hero.L = M.hero.L.filter((x) => !(/^(Panier moyen|Average order|Average basket|متوسط)/.test(x.l) && /^0([.,]0+)?$/.test(x.v))); spent(M); M.bar = M.bar.filter((b) => !b.tabs); M.facts = M.facts.filter((f) => /fourniss|supplier|مورد/i.test(f) && !/^0\s/.test(f)); /* no supplier yet: no zero to read, only how to begin */ if (M.L.length && M.L[0].k === 'empty' && (!M.hero || M.hero.L.every((x) => !/[1-9]/.test(x.v)))) { M.hero = null; M.L = M.L.slice(0, 1); } } });
+  L.page('fournisseurs', { leave: () => quit(), named: () => on('stock-tab') === 'suppliers', tune(M) { if (on('stock-tab', M.el) !== 'suppliers') return; dup(M); spent(M); M.bar = M.bar.filter((b) => !b.tabs); M.facts = M.facts.filter((f) => /fourniss|supplier|مورد/i.test(f) && !/^0\s/.test(f)); /* no supplier yet: no zero to read, only how to begin */ if (M.L.length && M.L[0].k === 'empty' && (!M.hero || M.hero.L.every((x) => !/[1-9]/.test(x.v)))) { M.hero = null; M.L = M.L.slice(0, 1); } } });
   /* asked for its articles from another page: the list is what comes to the eye */
   const land = (n = 0) => { const e = $('.sk-own[data-own="stock"] .sk-all'), s = e && e.closest('.sk-in'); if (!e || root.dataset.sky === 'trip') { if (n < 40) setTimeout(land, 60, n + 1); return; } spot = false; s.scrollTo({ top: Math.max(0, e.getBoundingClientRect().top - s.getBoundingClientRect().top + s.scrollTop - 24), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 
