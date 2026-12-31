@@ -496,7 +496,7 @@
     var check = venueParts(guess);
     return check.y === y && check.m === m && check.d === d && check.h === (h || 0) && check.mi === (mi || 0) ? guess : 0;
   }
-  function dateLabel(ts, withDate) { var o = withDate ? { weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' } : { hour:'2-digit', minute:'2-digit' }, l = lang() === 'ar' ? 'ar-MA' : lang(); try { return new Date(ts).toLocaleString(l, Object.assign({ timeZone: (globalThis.KiwiZoneLaw?.effectiveZone(venueZone(), ts) || venueZone()) }, o)); } catch (_) { try { return new Date(ts).toLocaleString(l, o); } catch (__) { return ''; } } }
+  function dateLabel(ts, withDate) { var o = withDate ? { weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' } : { hour:'2-digit', minute:'2-digit' }, l = lang() === 'ar' ? 'ar-MA' : lang() === 'en' ? 'en-GB' : lang(); try { return new Date(ts).toLocaleString(l, Object.assign({ timeZone: (globalThis.KiwiZoneLaw?.effectiveZone(venueZone(), ts) || venueZone()) }, o)); } catch (_) { try { return new Date(ts).toLocaleString(l, o); } catch (__) { return ''; } } }
   function money(n) { try { return Number(n || 0).toLocaleString(lang() === 'ar' ? 'ar-MA' : 'fr-FR') + ' MAD'; } catch (_) { return n + ' MAD'; } }
   /* Le « jour » d'un agenda est la JOURNÉE COMMERCIALE (bascule à 5 h par
      défaut), pas le jour civil : une table réservée à 23 h 30 ou à 00 h 30

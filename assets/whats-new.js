@@ -36,6 +36,9 @@
     return STR[l] ? l : 'fr';
   };
   const S = () => STR[lang()];
+  /* Un film montre les écrans de son époque : le nouveau tableau de bord ne passe que ceux tournés chez lui (`sky: true` sur la campagne).
+     L'envoi reste dû : il se montrera si le commerce rouvre l'ancien. */
+  const fits = (c) => !!c.sky || !document.documentElement?.hasAttribute?.('data-sky');
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const real = () => { try { return !!window.KiwiEnv?.isReal?.(); } catch (_) { return false; } };
   function slug() {
@@ -245,12 +248,12 @@
     const f = document.activeElement;
     return document.visibilityState === 'visible' && !box && performance.now() - moved >= CALM_MS
       && !(f && f.matches && f.matches('input,textarea,select,[contenteditable]'))
-      && ![...document.querySelectorAll('dialog[open],[aria-modal="true"],.kiwi-backdrop,.kiwi-drawer-backdrop,[data-kiwi-lock],[data-kiwi-greet],.dash-genpage')].some(seen);
+      && ![...document.querySelectorAll('dialog[open],[aria-modal="true"],.kiwi-backdrop,.kiwi-drawer-backdrop,[data-kiwi-lock],[data-kiwi-greet],.dash-genpage,html[data-sky=page]')].some(seen);
   }
   async function morning() {
     const st = await read();
     if (!st || st.operator) return;
-    const c = st.campaigns.find((x) => x.due);
+    const c = st.campaigns.find((x) => x.due && fits(x));
     if (!c || navigator.connection?.saveData) return;
     const move = () => { moved = performance.now(); }, kinds = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchmove'];
     move();
@@ -269,7 +272,7 @@
   function bellHtml() {
     const st = state;
     if (!st || st.merchant !== slug()) { read().catch(() => {}); return ''; }   // autre commerce : prêt au prochain rendu
-    const list = st.campaigns.filter((c) => !c.off);
+    const list = st.campaigns.filter((c) => !c.off && fits(c));
     if (!list.length) return '';
     return `<div class="kp-sect" role="heading" aria-level="3" style="padding:14px 4px 4px">${esc(S().head)}</div>` + list.map((c) => {
       const w = words(c), pic = c.kind === 'image';

@@ -7,7 +7,7 @@
   'use strict';
   const L = window.KiwiSkyLive; if (!L) return; const { $, $$ } = L.api, S = window.KiwiSkyDrawing, esc = S.esc, root = document.documentElement;
   const W = {
-    fr: { on: 'En vente', onU: 'articles', secs: '{n} sections', sec1: '1 section', out: '{n} épuisés', out1: '1 épuisé', best: 'Rapporte le plus', bestS: '{n}, sur 30 jours', avg: 'Marge moyenne', avgS: 'une fois les ingrédients payés', cold: 'Ne se vendent pas', coldU: 'articles', cold1U: 'article', and: '{a} et {n} autres', no: 'Ne se vend pas', none: 'Tout se vend', noneS: 'rien n’est resté sans vente en 30 jours',
+    fr: { on: 'En vente', onU: 'articles', secs: '{n} sections', sec1: '1 section', out: '{n} épuisés', out1: '1 épuisé', best: 'Rapporte le plus', bestS: '{n}, sur 30 jours', avg: 'Marge moyenne', avgS: 'une fois les ingrédients payés', cold: 'Ne se vendent pas', coldU: 'articles', cold1U: 'article', and: '{a} et\u00a0{n}\u00a0autres', no: 'Ne se vend pas', none: 'Tout se vend', noneS: 'rien n’est resté sans vente en 30 jours',
       h: 'Sur 100 MAD vendus, vos ingrédients prennent', hS: 'sur les ventes des 30 derniers jours', done: 'Plats chiffrés', doneU: 'sur {n}', doneA: 'toute la carte', doneN: '{n} à compléter', keep: 'Vous laisse le plus', keepS: '{n}, à chaque vente', keepO: '{n}, parmi ceux qui se vendent', dear: 'Le plus cher à faire', dearS: '{n}, au prix de {p}', buy: 'Votre plus gros achat', buyS: '{n}, en 30 jours', goodsH: 'Où part l’argent de vos ingrédients', goodsS: 'Vos recettes, multipliées par 30 jours de ventes', inN: 'dans {n} plats', in1: 'dans 1 plat', todo: 'À compléter', todoS: 'Avec leur recette, Kiwi vous dit ce que ces plats vous laissent', no0: 'Pas encore de recette', no1: 'Il manque un prix ou une quantité', fill: 'Compléter',
       all: 'Ce que coûte chaque plat', sort: 'Classer', byCost: 'Coût', byLeft: 'Vous laisse', byMenu: 'Ordre de la carte', cost: 'Coûte', left: 'Vous laisse', goods: 'Ingrédients', vat: 'TVA', ing: '{n} ingrédients', ing1: '1 ingrédient', min: '{n} min', typed: 'Coût saisi, sans ingrédients', more: 'Voir {n} autres', nil: 'Aucun plat à ce nom', half: '{n} fait {p} du coût', half2: '{a} et {b} font {p} du coût', per: 'Pour une portion', sum: 'Coût de la portion', edit: 'Modifier la recette', add: 'Ajouter la recette', see: 'Prix et ventes', miss: 'prix manquant', prep: 'préparation', loss: 'Vous perdez' },
     en: { on: 'On sale', onU: 'items', secs: '{n} sections', sec1: '1 section', out: '{n} sold out', out1: '1 sold out', best: 'Brings in the most', bestS: '{n}, over 30 days', avg: 'Average margin', avgS: 'once the ingredients are paid', cold: 'Not selling', coldU: 'items', cold1U: 'item', and: '{a} and {n} more', no: 'Not selling', none: 'Everything sells', noneS: 'nothing went unsold in 30 days',
@@ -79,12 +79,12 @@
     if (K && t === 'recipes' && Rec() && Rec().reading) { const i = M.L.findIndex((b) => b.k === 'card'), O = recipes(M, a); if (O) return [...O, ...M.L.slice(i + 1).map((b) => a.sec(b))]; }
     const D = M.L.flatMap((b) => (b.k === 'card' ? b.L.filter((x) => x.k === 'dishes') : [])), f = K && t === 'menu' && D.length && told(K.q) ? figures(M, window.KiwiMenuStore.categories ? window.KiwiMenuStore.categories().filter((c) => K.q.on.some((x) => x.item.catId === c.id)) : D) : null;
     if (f) { const no = new Set(f.cold.map((x) => x.id)); D.forEach((s) => s.L.forEach((x) => { if (no.has(x.id)) x.tag = { t: w('no'), c: 'warn' }; else if (x.id === f.top.id) x.tag = { t: w('best'), c: 'good' }; })); }
-    const O = was.compose(M, a); return f && O ? [['figs', 'div', 'mn', f.H], ...O] : O;
+    const O = was.compose(M, a); return f && O ? [['figs', 'div', 'mnp', f.H], ...O] : O;
   } });
 
   /* ── presses ── */
   document.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('[data-mn]'), h = b && b.closest('.sk-own[data-own="menu"]'); if (!h || !K) return; const k = b.dataset.mn, id = b.dataset.id, now = L.now;
+    const b = e.target.closest && e.target.closest('[data-mn]'), h = b && b.closest('.sk-own[data-own="menu"]'); if (!h || !K) return; const k = b.dataset.mnp, id = b.dataset.id, now = L.now;
     if (k === 'row') { const r = b.parentElement; S.unfold(r, () => { if (!open.delete(id)) open.add(id); now(); }); if (open.has(id)) S.within(r); }
     else if (k === 'by') { if (by !== b.dataset.by) S.glide(h, '.ds-r', () => { by = b.dataset.by; now(); }); }
     else if (k === 'rest') S.glide(h, '.ds-r', () => { all = true; now(); });

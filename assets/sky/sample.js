@@ -40,6 +40,8 @@
     return { salesDays: [...day].map(([d, salesCents]) => ({ day: d, salesCents })), cashOuts: [], stockPayments: [], staff: [] };
   };
   /* Two pages come only when they are opened: they ask as they arrive. */
-  addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'marge') e.detail.take(lend); if (e.detail.page === 'expenses') e.detail.take(month); });
+  /* the forecast of the sample names its dishes in French only: here they carry the name the menu gives them, in the language on screen */
+  const called = (t) => { const x = window.KiwiDemoClock.card(SHOP).find((c) => c.all[0] === t || c.all[0].startsWith(t + ' ') || t.toLowerCase().endsWith(c.all[0].toLowerCase())); return x ? x.all[lang()] : t; };
+  addEventListener('kiwi:sample', (e) => { if (e.detail.page === 'names' && here()) e.detail.take(called); if (e.detail.page === 'marge') e.detail.take(lend); if (e.detail.page === 'expenses') e.detail.take(month); });
   go(); document.addEventListener('kiwi:dashboard-owners-ready', go, { once: true }); window.addEventListener('kiwi:venuechange', () => { put(); follow(); }); window.addEventListener('kiwi:langchange', () => setTimeout(follow));
 })();

@@ -46,10 +46,10 @@ await ok('a shop with the page switched off never gets the window', () => {
 });
 
 /* ── navigateur ─────────────────────────────────────────────────────────── */
-function load({ lang = 'fr', fetch = async () => ({ ok: false }) } = {}) {
+function load({ lang = 'fr', sky = false, fetch = async () => ({ ok: false }) } = {}) {
   const store = new Map(), handlers = {};
   const window = { Kiwi: { handlers }, KiwiI18n: { getLang: () => lang }, KiwiEnv: { isReal: () => true }, KiwiMe: { merchant: 'shop' } };
-  vm.runInNewContext(src, { window, document: { documentElement: { lang } }, fetch, setTimeout, clearTimeout, URLSearchParams, Date, Map, console,
+  vm.runInNewContext(src, { window, document: { documentElement: { lang, hasAttribute: (k) => sky && k === 'data-sky' } }, fetch, setTimeout, clearTimeout, URLSearchParams, Date, Map, console,
     localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) } });
   return { api: window.KiwiWhatsNew, handlers };
 }
@@ -65,6 +65,14 @@ await ok('the bell keeps what was sent, in three languages, and nothing else', a
       assert.equal(h.includes(head) && h.includes(`data-notif-arg="${ID}"`), there, lang);
       assert.ok(!/—|undefined|<em|<i>/.test(h));
     }
+  }
+});
+await ok('a shop on the new dashboard is never shown a film of the old one, and gets those made for it', async () => {
+  const pub = { id: ID, v: C.v, kind: C.kind, go: C.go, fr: C.fr, en: C.en, ar: C.ar, due: true, off: false };
+  for (const [sky, film, there] of [[true, pub, false], [true, { ...pub, sky: true }, true], [false, pub, true]]) {
+    const { api } = load({ sky, fetch: async () => ({ ok: true, json: async () => ({ ok: true, operator: false, campaigns: [film] }) }) });
+    api.bellHtml(); await new Promise((r) => setTimeout(r, 5));
+    assert.equal(api.bellHtml().includes(`data-notif-arg="${ID}"`), there, `${sky} ${film.sky}`);
   }
 });
 await ok('the window: a small cross, top right in every language; a light dim that fades; a file served as octet-stream still plays', () => {

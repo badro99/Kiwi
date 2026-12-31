@@ -7,7 +7,7 @@
 /* the lines */
 .sk-k{grid-template-columns:60px minmax(170px,1.25fr) minmax(0,1fr) 124px 124px 22px}.sk-a>.f{grid-template-columns:60px minmax(170px,1.25fr) minmax(0,1fr) 124px 124px 22px}
 .sk-k.a{grid-template-columns:60px minmax(170px,1.15fr) minmax(0,1.25fr) 124px 22px}.sk-k>.p{text-align:start}.sk-k>.p i{display:inline-block;width:3px;height:15px;margin-inline:0 8px;border-radius:3px;background:var(--sh-fg);vertical-align:-2px}.sk-k.a>.p i{margin-inline-start:18px}.sk-all .sk-a>.f{grid-template-columns:60px minmax(170px,1.15fr) minmax(0,1.25fr) 124px 22px}
-.sk-a .n small.dn{color:var(--sh-neg)}.sk-a .l{display:block;min-width:0}.sk-a .l>b{font-size:16.5px;font-weight:600;letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums}.sk-a .l>small{margin-inline-start:.3em;color:var(--sh-fg2);font-size:14.5px;font-weight:500;white-space:nowrap}.sk-a .l>b~.sk-g{margin-top:9px}
+.sk-a .n small.dn{color:var(--sh-neg)}.sk-a .l{display:block;min-width:0}.sk-a .l>b{font-size:16.5px;font-weight:600;letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums}.sk-a .l>small{color:var(--sh-fg2);font-size:14.5px;font-weight:500;white-space:nowrap}.sk-a .l>b~.sk-g{margin-top:9px}
 /* opened: its level in full, what it feeds, what is known of it */
 .sk-a .g .sk-g{height:18px}.sk-a .g .sk-g>i{min-width:18px}.sk-a .g dl{margin:18px 0 30px}.sk-a .g .r{--c:var(--ac)}.sk-a .g .r.low{--c:var(--sh-neg)}.sk-a .g .m{--c:var(--sh-fg)}.sk-a .g .t{--c:var(--sh-sep)}
 .sk-d{display:flex;flex-wrap:wrap;gap:8px}.sk-d span{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 16px 4px 6px;border-radius:99px;background:var(--sh);font-size:15px;font-weight:500;letter-spacing:-.012em}.sk-d img{width:36px;height:36px;object-fit:contain}.sk-d span.np{padding-inline-start:16px}.sk-d span>b{font-weight:600;color:var(--sh-fg2);white-space:nowrap;font-variant-numeric:tabular-nums}.sk-up .sk-a .l>b{display:inline-block}
@@ -15,7 +15,7 @@
 .sk-a .in footer .ns-l.k{background:var(--sh-fg);color:var(--sh)}.sk-a .in footer .ns-l.k:hover{background:var(--sh-fg)}
 /* who comes next */
 .sk-n{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.sk-n.n2{grid-template-columns:repeat(2,minmax(0,1fr))}.sk-n.n1{grid-template-columns:minmax(0,1fr)}.sk-n button{display:flex;align-items:center;gap:16px;min-width:0;padding:16px 20px;border-radius:30px;background:var(--sh-fill);color:var(--sh-fg);text-align:start;transition:background-color .16s}
-.sk-n img,.sk-n u{flex:none;width:68px;height:68px;object-fit:contain}.sk-n span{min-width:0}.sk-n b{display:block;font-size:18px;font-weight:600;line-height:1.2;letter-spacing:-.03em;text-wrap:balance}.sk-n small{display:block;margin-top:4px;color:var(--sh-fg2);font-size:15px;font-weight:500;letter-spacing:-.01em;text-wrap:balance}.sk-n button em{display:block;margin-top:4px;font-size:15px;font-style:normal;font-weight:600;letter-spacing:-.012em}
+.sk-n img,.sk-n u{flex:none;width:68px;height:68px;object-fit:contain}.sk-n span{min-width:0}.sk-n b{display:block;font-size:18px;font-weight:600;line-height:1.2;letter-spacing:-.03em;text-wrap:balance}.sk-n small{display:block;margin-top:4px;color:var(--sh-fg2);font-size:15px;font-weight:500;letter-spacing:-.01em;text-wrap:balance}.sk-n button em{display:block;margin:4px 0 0;font-size:15px;font-style:normal;font-weight:600;letter-spacing:-.012em}
 .sk-n u,.od-i u,.od-m u{display:grid;place-items:center;border-radius:30%;background:var(--sh-sep);color:var(--sh-fg2);font-size:22px;font-weight:600;text-decoration:none}
 @media(hover:hover){.sk-n button:hover{background:var(--sh-sep)}}
 /* every article: what the stock is worth, by family, and the families one looks at */
@@ -41,4 +41,4 @@ html[data-sky][dir=rtl] .sk-nil .rp-big b{direction:rtl;letter-spacing:0;line-he
 @media(prefers-reduced-motion:reduce){.sk-v>i,.od .st button{transition:none}}
 /* a tablet: the title, then its tools on one line */
 @media(max-width:1080px){.sk-all>.ns-h{flex-direction:column;align-items:stretch;gap:16px}.sk-all .lv-tools{flex-wrap:nowrap}.sk-all .lv-tools .lv-find{flex:1}}
-@media(max-width:620px){.sk-all .lv-tools{flex-wrap:wrap}.sk-all .lv-tools .lv-find{flex:1 1 100%}}
+@media(max-width:620px){.sk-all .lv-tools{flex-wrap:wrap}.sk-all .lv-tools .lv-find{flex:1 1 calc(100% - 64px)}.sk-all .lv-tools .ns-l.o{order:1}.sk-all .lv-tools .op-per{order:2}}

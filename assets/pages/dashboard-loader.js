@@ -62,7 +62,7 @@
     /* La ligne directe : une vente ou un mouvement de stock s'affiche en une seconde. Attend le code, se tait en démo. */
     live: { dependencies: [], scripts: ['assets/live-socket.js?v=12', 'assets/dashboard-live.js?v=2', 'assets/keep-typing.js?v=2'] },
     /* « Nouveautés » : quinze secondes de vidéo au patron, une fois ; se tait hors d'une vraie session. */
-    whatsNew: { dependencies: [], scripts: ['assets/whats-new.js?v=7'] },
+    whatsNew: { dependencies: [], scripts: ['assets/whats-new.js?v=9'] },
     /* PIN 0505 on the demo gate: the keynote-style preview, fetched only when asked for. */
     tease: { dependencies: [], scripts: ['assets/marketing-suite-tease.js?v=2'] },
   });

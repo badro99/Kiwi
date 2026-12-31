@@ -29,6 +29,12 @@ test('read from right to left, a sign stays with its number and a phone number k
   for (const t of ['2026-12-30', '10-12', 'T-shirt', '14 460 MAD', 'Coca-Cola 33cl', '−', '12 : 30', '3 + 2']) assert.equal(k(t), t, t);
 });
 
+test('Arabic counts two, a few and many each in its own way', () => {
+  const g = window.KiwiSkyWords.agree;
+  for (const [t, want] of [['8 طلبات', '8 طلبات'], ['25 طلبات', '25 طلبًا'], ['11 طلبات', '11 طلبًا'], ['103 طلبات', '103 طلبات'], ['100 طلبات', '100 طلب'], ['2 طلبات', 'طلبين'], ['1\u00a0225 مبيعات', '1\u00a0225 مبيعة'], ['45 أيام', '45 يومًا'], ['14 حجوزات أخرى', '14 حجزًا آخر']]) { assert.equal(g(t), want); assert.equal(g(g(t)), want, 'once is enough: ' + t); }
+  for (const t of ['12,5 أيام', 'الطلبات', '25 طلباتي', '25 درهم', '2026-12-25 أيام']) assert.equal(g(t), t, t);
+});
+
 test('a missing amount wears a minus, not a hyphen, and a date or a name keeps its own', () => {
   const { plain } = window.KiwiSkyDrawing; root.lang = 'fr';
   assert.equal(plain('-6 003'), '−6\u00a0003'); assert.equal(plain('-2 %'), '−2\u00a0%'); assert.equal(plain('−285 MAD'), '−285\u00a0MAD');

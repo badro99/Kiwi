@@ -12,7 +12,7 @@
   'use strict';
   const root = document.documentElement; if (!root.hasAttribute('data-sky') || root.classList.contains('kiwi-native')) return;
   const MIN = 6e4, HOUR = 36e5, DAY = 864e5, W = {
-    fr: { t: 'Ce qui vous attend', more: 'Et {n} autres', more1: 'Et 1 autre', less: 'Réduire', and: ' et ', oth: '{a} et {n} autres', p: '{n} personnes', p1: '1 personne', today: 'aujourd’hui à {h}', tomorrow: 'demain à {h}', on: '{d} à {h}', tdy: 'aujourd’hui', tmr: 'demain', since: 'depuis le {d}', the: 'le {d}',
+    fr: { t: 'Ce qui vous attend', more: 'Et\u00a0{n}\u00a0autres', more1: 'Et 1 autre', less: 'Réduire', and: ' et ', oth: '{a} et\u00a0{n}\u00a0autres', p: '{n} personnes', p1: '1 personne', today: 'aujourd’hui à {h}', tomorrow: 'demain à {h}', on: '{d} à {h}', tdy: 'aujourd’hui', tmr: 'demain', since: 'depuis le {d}', the: 'le {d}',
       asks1: 'Une réservation à confirmer', asks: '{n} réservations à confirmer', asksF: 'La première : {x}', asksA: 'Répondre',
       late1: '{who} n’est pas encore là', late: '{n} tables ne sont pas encore là', lateS: 'Table de {p} prévue à {h}', lateA: 'Voir la table', lateAs: 'Voir les tables',
       crew1: '{who} n’a pas encore pointé', crew: '{n} personnes n’ont pas encore pointé', crewS: 'Prise de service prévue à {h}', crewA: 'Voir l’équipe',
@@ -23,7 +23,7 @@
       wait1: 'Une commande attend d’être acceptée', wait: '{n} commandes attendent d’être acceptées', waitS: '{where}, depuis {m} min', waitA: 'Voir la commande', waitAs: 'Voir les commandes', fire1: 'Une commande tarde en cuisine', fire: '{n} commandes tardent en cuisine',
       off1: 'Un plat retiré de la vente', off: '{n} plats retirés de la vente', offA: 'Voir la carte',
       bare1: 'Une dépense sans ticket ce mois-ci', bare: '{n} dépenses sans ticket ce mois-ci', bareS: '{v} à justifier avant la clôture du mois', bareA: 'Retrouver les tickets' },
-    en: { t: 'What needs you', more: 'And {n} more', more1: 'And 1 more', less: 'Show less', and: ' and ', oth: '{a} and {n} others', p: '{n} people', p1: '1 person', today: 'today at {h}', tomorrow: 'tomorrow at {h}', on: '{d} at {h}', tdy: 'today', tmr: 'tomorrow', since: 'since {d}', the: 'on {d}',
+    en: { t: 'What needs you', more: 'And {n} more', more1: 'And 1 more', less: 'Show less', and: ' and ', oth: '{a} and\u00a0{n}\u00a0others', p: '{n} people', p1: '1 person', today: 'today at {h}', tomorrow: 'tomorrow at {h}', on: '{d} at {h}', tdy: 'today', tmr: 'tomorrow', since: 'since {d}', the: 'on {d}',
       asks1: 'A booking to confirm', asks: '{n} bookings to confirm', asksF: 'First: {x}', asksA: 'Answer',
       late1: '{who} has not arrived yet', late: '{n} tables have not arrived yet', lateS: 'Table for {p}, booked at {h}', lateA: 'See the table', lateAs: 'See the tables',
       crew1: '{who} has not clocked in yet', crew: '{n} people have not clocked in yet', crewS: 'Due to start at {h}', crewA: 'See the team',

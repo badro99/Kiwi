@@ -116,6 +116,7 @@ html[data-sky] #kw-main .kpi-band{grid-template-columns:1fr 1fr!important;gap:26
 html[data-sky] #kw-main .oppo-grid{gap:12px}}
 @container (max-width:960px){.sk-r2{flex-wrap:wrap;row-gap:10px}.sk-ch{flex:1 0 100%}.sk-r2>.sk-sp{display:none}.sk-top [data-rev-compare-btn]{margin-inline-start:auto}}
 @media(min-width:861px) and (max-width:1100px){[data-sky]{--sk-fl:max(540px,calc(100svh - var(--sk-bar) - 176px))}.sk-big{font-size:min(calc(88cqw/(var(--k,9)*.503)),19svh);}.sk-top{--sk-g:clamp(36px,4.6svh,44px)}}
+/* an English figure has a comma, and its tail hangs below the line: the sentence under it stands clear of it */html[lang=en] .sk-big{margin-bottom:calc(var(--sk-g) + .11em)}
 html[data-sky] .sk-top .sk-r1.dash-date-range{justify-content:flex-start;gap:12px;margin:0;padding:0;border:0;background:none;box-shadow:none}
 html[data-sky]:not(.sk-ready) .app{opacity:0;pointer-events:none;transition:none}html[data-sky] .app{filter:none;transform:none}
 /* on a phone an odd channel takes the whole line: no hole beside it */

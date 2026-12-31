@@ -42,3 +42,7 @@ html[data-sky] body.design-vexel .kiwi-modal.kiwi-modal{display:flex;flex-direct
 html[data-sky][data-theme=dark] .sk-cal, html[data-sky][data-theme=dark] .kiwi-modal, html[data-sky][data-theme=dark] .kiwi-drawer, html[data-sky][data-theme=dark] .kiwi-menu, html[data-sky][data-theme=dark] .kp, html[data-sky][data-theme=dark] .venue-dropdown{--sh:#181A21;--sh-fill:#262932;--sh-sep:#30343F}
 /* a new version is ready: the same notice, in the colours of the sky */
 html[data-sky]{--up-line:transparent;--up-bg:var(--sh-acc);--up-ink:color-mix(in srgb,var(--sh-acci) 68%,transparent);--up-go:var(--sh-acci);--up-shade:0 26px 60px -24px rgba(5,8,20,.6)}
+/* Kiwi's own film (assets/whats-new.js): its frame and its buttons are those of every other window */
+html[data-sky] .kw-news .nw-box{border-radius:36px;box-shadow:0 40px 120px -30px rgba(0,0,0,.5)}html[data-sky] .kw-news.tall .nw-box{border-radius:32px}
+html[data-sky] .kw-news button{height:50px;padding:0 24px;border:0;background:#eceef1;color:#0a0b0d}html[data-sky] .kw-news button.go{background:#0a0b0d;color:#fff}html[data-sky] .kw-news button.nw-x{width:44px;height:44px;padding:0;background:rgba(255,255,255,.86);color:#0a0b0d}html[data-sky] .kw-news button.nw-x::before{content:none}
+html[data-sky] .kw-news .nw-tag{top:16px;left:16px;height:34px;padding:0 14px;box-shadow:none}html[data-sky] .kw-news .nw-tag span{padding:0;border:0}html[data-sky] .kw-news .nw-end{padding:18px 24px;border:0}html[data-sky] .kw-news .nw-bar{background:rgba(10,11,13,.1)}html[data-sky] .kw-news .nw-bar i{background:#0a0b0d}
