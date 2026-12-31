@@ -7,6 +7,11 @@
   const nm = (t) => (window.KiwiSkyWords ? window.KiwiSkyWords(t) : t), win = (e) => e.closest('.kiwi-modal,.kiwi-drawer,[role=dialog]'), kept = (e) => !!win(e).querySelector('[data-stock-detail-move]');
   /* the tools: four places to go */
   const TOOL = { 'stock-scan-invoice': 'document_scanner', 'stock-count-sheet': 'print', 'stock-physical-count': 'checklist', 'stock-import-list': 'upload' };
+  /* what may be done with a dish or with the sections: each action has its own picture, a group its name, and the dish its price and its state */
+  const tile = (e) => (/material\/([\w-]+)\.svg/.exec(e ? e.getAttribute('style') || '' : '') || [])[1];
+  F.add('.rmw-sheet', { w: 480, sub: (d, a) => { const h = a.$('.rmw-sheet-facts', d); return h ? [...h.children].map((x) => (x.matches('.rmw-chip') ? a.tx(x).replace(/^./, (m) => m.toLowerCase()) : a.tx(x))).filter(Boolean).join(', ') : ''; }, on: [
+    ['.rmw-sheet-hero', () => null], ['.rmw-sheet-label', (e, a) => ({ k: 'head', el: e, t: a.tx(e) })],
+    ['.rmw-sheet-group', (e, a) => K.go(a.$$('button', e).map((b) => ({ el: b, t: a.tx(a.$('.rmw-sheet-text', b)), ic: a.mi(tile(a.$('.rmw-ico', b)) || 'menu'), no: b.matches('.danger'), now: !a.$('.rmw-sheet-go', b) })))]] });
   F.add('.catalog-sheet', { w: 480, on: [['.catalog-sheet', (e, a) => K.go(a.$$('button', e).map((b) => ({ el: b, t: a.tx(b), ic: a.mi(TOOL[b.dataset.catalogStock] || 'chevron_right') })))]] });
   /* what a supplier brought: one card per item received */
   F.add('[data-stock-receive-rows]', { w: 640, main: '[data-stock-scan-confirm]', on: [

@@ -13,6 +13,8 @@
 /* what goes into a dish */
 .ds-k.rc-k,.ds-r.rc>.f{grid-template-columns:60px minmax(150px,1.2fr) minmax(0,1.2fr) 116px 116px 22px}.ds-r.rc strong.dn{color:var(--sh-neg)}.ds-r.rc h5{margin:22px 0 6px}.ds-r.rc .in footer .ns-l.k{background:var(--sh-fg);color:var(--sh)}
 .pg-dishes .tp{position:absolute;top:15px;inset-inline-end:15px}
+/* on a phone the corner belongs to « ⋮ »: what is said of the dish stands right above its name */
+@media(max-width:640px){.pg-dishes .tp{position:static;order:1;align-self:flex-start;margin:8px 0 -5px -3px}.pg-dishes h4, .pg-dishes p, .pg-dishes .bs, .pg-dishes footer{order:2}}
 .rc-i{display:grid;gap:0}.rc-i>div{display:grid;grid-template-columns:minmax(120px,1.3fr) minmax(90px,.7fr) minmax(0,1.3fr) 104px;align-items:center;gap:20px;min-height:46px}.rc-i b{font-size:16.5px;font-weight:600;line-height:1.2;letter-spacing:-.025em}.rc-i small{color:var(--sh-fg2);font-size:15px;font-weight:500;letter-spacing:-.012em}
 .rc-i>div>i{height:12px;border-radius:6px;overflow:hidden}.rc-i>div>i>i{display:block;width:calc(var(--p)*100%);min-width:12px;height:100%;border-radius:6px;background:color-mix(in oklab,var(--ac) 72%,var(--sh))}.ds-r .rc-i strong{font-size:16.5px}.rc-i em{color:var(--sh-neg);font-size:15px;font-style:normal;font-weight:500;text-align:end}
 .rc-t img,.rc-t u{flex:none;width:54px;height:54px;object-fit:contain}.rc-t u{display:grid;place-items:center;border-radius:30%;background:var(--sh-sep);color:var(--sh-fg2);font-size:20px;font-weight:600;text-decoration:none}
