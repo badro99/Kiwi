@@ -123,6 +123,22 @@ const host = (page) => page.evaluate(() => window.__host || {});
 const go = async (page, id) => { await page.evaluate((i) => window.KiwiNativeHostAction({ action: 'navigate', id: i }), id); await sleep(1400); };
 
 try {
+  /* ── Amira's account (the one Apple's reviewer signs in with) has the new dashboard on the web only. In the app its
+     scripts stand aside, so its styles must too: on 1 Jan 2027 build 100 would have shown that account a black screen. */
+  for (const real of [false, true]) {
+    const { page, ctx, errors } = await phone('en', 'dashboard');
+    await page.evaluateOnNewDocument((r) => { localStorage.setItem('kiwiLiveMerchant', 'amira-cafe'); if (r) localStorage.setItem('kiwiNativeMerchant', '1'); else localStorage.setItem('kiwiSky', '1'); }, real);
+    await page.goto(`${BASE}/dashboard.html`, { waitUntil: 'domcontentloaded' });
+    const look = await page.evaluate(() => ({ asked: window.KiwiSkyFor('amira-cafe'), on: document.documentElement.hasAttribute('data-sky'), sheets: [...document.querySelectorAll('link[rel=stylesheet]')].filter((l) => /assets\/sky\//.test(l.href)).length }));
+    check(look.asked === false && !look.on && look.sheets === 0, `Amira's account in the app keeps the app's dashboard (${real ? 'signed in' : 'demo, new look asked'})`);
+    if (!real) {
+      await sleep(900); await click(page, '.kob-root [data-explore]'); await sleep(900); await click(page, '[data-kiwi-skip]'); await sleep(2500);
+      const seen = await page.evaluate(() => { const e = document.querySelector('.hero-today'), r = e && e.getBoundingClientRect(); return !!r && r.width > 200 && r.height > 40 && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }); });
+      check(seen, 'and its home is drawn, not black');
+    }
+    check(errors.length === 0, 'without a script error'); await ctx.close();
+  }
+
   /* ── owner home, French ─────────────────────────────────────────────── */
   {
     const { page, ctx, errors } = await phone('fr', 'dashboard');

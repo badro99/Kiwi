@@ -50,11 +50,13 @@
       try { nativeReal = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) && !!(localStorage.getItem('kiwiAccountKey') || localStorage.getItem('kiwiNativeMerchant') === '1'); } catch (_) {}
       var demosAllowed = isLocal && (forced !== false) && !nativeReal;
       /* Le ciel (assets/sky/). Sur cet ordinateur (démo) : ?sky=1 l'allume, ?sky=0 l'éteint. En ligne : les six commerces du
-         compte d'Amira, et eux seuls (oui du propriétaire, 30 déc. 2026 pour le café, 1er janv. 2027 pour tout le compte) ; ?sky=0 l'éteint sur l'appareil. Le magasin affiché n'est parfois
+         compte d'Amira, et eux seuls (oui du propriétaire, 30 déc. 2026 pour le café, 1er janv. 2027 pour tout le compte) ; ?sky=0 l'éteint sur l'appareil. Jamais dans l'app Kiwi Pro :
+         ses écrans ne sont pas dessinés pour elle, tout y serait noir. Le magasin affiché n'est parfois
          connu qu'après /api/me, ou change : la page se recharge alors dans le dessin qui est le sien (loader, en bas). */
       var here = isLocal && !nativeReal, asked = new URLSearchParams(location.search), sky = asked.get('sky'), shops = ['amira-cafe', 'amira-boutique', 'pressing-amira', 'art-de-table-by-amira', 'hotel-amira', 'supermarket-amira-try'];
       if (sky === '1' || sky === '0') { if (sky === (here ? '1' : '0')) localStorage.setItem('kiwiSky', sky); else localStorage.removeItem('kiwiSky'); }
-      var skyFor = window.KiwiSkyFor = function (m) { return document.documentElement.classList.contains('design-vexel') && !!window.CSS && CSS.supports('color', 'color-mix(in srgb, red, red)') && CSS.supports('width', '1cqw') && (here ? localStorage.getItem('kiwiSky') === '1' : shops.indexOf(m) >= 0 && localStorage.getItem('kiwiSky') !== '0' && sessionStorage.getItem('kiwiSkyOff') !== '1'); };
+      var inApp = false; try { inApp = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (_) {}
+      var skyFor = window.KiwiSkyFor = function (m) { return !inApp && document.documentElement.classList.contains('design-vexel') && !!window.CSS && CSS.supports('color', 'color-mix(in srgb, red, red)') && CSS.supports('width', '1cqw') && (here ? localStorage.getItem('kiwiSky') === '1' : shops.indexOf(m) >= 0 && localStorage.getItem('kiwiSky') !== '0' && sessionStorage.getItem('kiwiSkyOff') !== '1'); };
       if (skyFor(asked.get('merchant') || localStorage.getItem('kiwiLiveMerchant'))) { var sh = new Date(), sm = sh.getHours() * 60 + sh.getMinutes(); document.documentElement.setAttribute('data-sky', 'home'); document.documentElement.setAttribute('data-lum', isDark ? 'lit' : (localStorage.getItem('kiwiSkyPick') || '').split(':')[1] || (sm < 510 || sm >= 1080 ? 'lit' : 'ink')); var sp = (localStorage.getItem('kiwiSkyLast') || '').split('|'); if (/^data:image\/jpeg;base64,[\w+/=]+$/.test(sp[1] || '') && sp[0].split(':')[1] === document.documentElement.getAttribute('data-lum')) document.documentElement.style.setProperty('--sky0', 'url(' + sp[1] + ')'); }
       if (!demosAllowed) {
         document.documentElement.classList.add('kiwi-hosted');
@@ -1076,7 +1078,7 @@
 <script src="assets/dateRange.js?v=209" defer></script>
 <script src="assets/mobile-nav.js?v=15" defer></script>
 <script defer src="assets/pwa-update.js?v=371"></script>
-<script defer src="assets/dashboard-pwa.js?v=783"></script>
+<script defer src="assets/dashboard-pwa.js?v=784"></script>
 <script defer src="assets/dashboard-native.js?v=7"></script>
 <!-- Same durable outbox as the tills. It also lets this surface report the
      real device sync state instead of inferring it from navigator.onLine. -->
