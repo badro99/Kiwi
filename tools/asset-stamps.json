@@ -420,8 +420,8 @@
     "sha": "6e26ff3df7e02f55"
   },
   "assets/caisse-pwa.js": {
-    "v": "711",
-    "sha": "e8b471f088d41400"
+    "v": "712",
+    "sha": "14f3460a67da3e7e"
   },
   "assets/caisse-refresh.js": {
     "v": "18",
@@ -816,8 +816,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "684",
-    "sha": "187070dc47434a9b"
+    "v": "685",
+    "sha": "993ba62e7934d0e8"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -1032,8 +1032,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "721",
-    "sha": "3eb8b0a14a5fafe7"
+    "v": "722",
+    "sha": "f2094c71d277392e"
   },
   "assets/employee-planning.js": {
     "v": "39",
@@ -1280,8 +1280,8 @@
     "sha": "059c639c25299f04"
   },
   "assets/hotel/bills.js": {
-    "v": "3",
-    "sha": "b757163f615b7716"
+    "v": "4",
+    "sha": "ccb3e5ff0a498000"
   },
   "assets/hotel/checkout-proof.mjs": {
     "v": "1",
@@ -1448,8 +1448,8 @@
     "sha": "c1cc956607940807"
   },
   "assets/invoice.js": {
-    "v": "33",
-    "sha": "f23e28d201c1d99d"
+    "v": "35",
+    "sha": "fae818db48f66806"
   },
   "assets/invoicing.css": {
     "v": "28",
@@ -2340,8 +2340,8 @@
     "sha": "caf56f5f900ae728"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "1014",
-    "sha": "ff1393fb847287da"
+    "v": "1015",
+    "sha": "e0ba8d83414acf45"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3256,8 +3256,8 @@
     "sha": "f09a64ecf98506ec"
   },
   "assets/receipt.js": {
-    "v": "72",
-    "sha": "e6f35570e29140c7"
+    "v": "73",
+    "sha": "17a0f8c0a3f0f445"
   },
   "assets/reception-view.js": {
     "v": "4",

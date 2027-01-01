@@ -143,20 +143,24 @@
     return arreteFr('invoice', Math.round(round2(ttc) * 100));
   }
 
+  /* Le jour et l'heure du commerce, jamais ceux de l'appareil : une vente du 31 décembre à 23 h 30
+     portait un numéro F-2026 et la date du 1er janvier sur un ordinateur en avance d'une heure. */
+  function shopClock(ts) {
+    const t = ts ? +new Date(ts) : NaN;
+    if (!Number.isFinite(t)) return null;
+    const own = window.KiwiReceipt?.zone?.() || 'Africa/Casablanca';
+    const parts = new (globalThis.KiwiZoneLaw?.DateTimeFormat || Intl.DateTimeFormat)('fr-FR', { timeZone: own, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(t);
+    return Object.fromEntries(parts.map((x) => [x.type, x.value]));
+  }
+
   function fmtDate(ts) {
-    if (!ts) return '·';
-    const d = new Date(ts);
-    if (isNaN(d.getTime())) return '·';
-    return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const c = shopClock(ts);
+    return c ? `${c.day}/${c.month}/${c.year}` : '·';
   }
 
   function fmtDateTime(ts) {
-    if (!ts) return '·';
-    const d = new Date(ts);
-    if (isNaN(d.getTime())) return '·';
-    const dateStr = d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-    const timeStr = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-    return `${dateStr} à ${timeStr}`;
+    const c = shopClock(ts);
+    return c ? `${fmtDate(ts)} à ${c.hour}:${c.minute}` : '·';
   }
 
   function validIce(v) {

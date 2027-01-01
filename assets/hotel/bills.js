@@ -6,7 +6,11 @@
  * qui s'en va laisse donc une note close (sans ligne) dans l'ancienne chambre : plus récente, elle gagne.
  *
  * Une note close d'un séjour se garde un mois : la facture du client y lit son dîner et ce qu'il a réglé,
- * même quand un autre client dort déjà dans la chambre. */
+ * même quand un autre client dort déjà dans la chambre.
+ *
+ * Trouvé le 1er janvier 2027 par des soirées tirées au hasard : une vieille tablette ajoute un café à un
+ * client déjà parti de la 101 ; sa note, plus récente, prenait la place de celle du client suivant, qui
+ * disparaissait. La note évincée est mise de côté (`displaced`), puis `follow` la rend à son client. */
 (window.__kiwiHotelSections ||= {}).bills = () => {
   'use strict';
   const MONTH = 31 * 864e5, ROOM = 100000;   // le document des chambres tient en 400 000 signes : les notes closes en prennent un quart au plus
@@ -31,7 +35,7 @@
     const by = new Map();
     closed.forEach((f) => { if (f && f.closedAt && f.room && (!by.has(key(f)) || at(f) >= at(by.get(key(f))))) by.set(key(f), f); });
     let size = 0;
-    return [...by.values()].filter((f) => !f.stayId || now - f.closedAt < MONTH).sort((a, b) => b.closedAt - a.closedAt).filter((f) => (size += JSON.stringify(f).length) <= ROOM);
+    return [...by.values()].filter((f) => !f.stayId || f.displaced || now - f.closedAt < MONTH).sort((a, b) => b.closedAt - a.closedAt).filter((f) => (size += JSON.stringify(f).length) <= ROOM);
   }
 
   function close(st, room, f, extra, stamp) {
@@ -43,10 +47,21 @@
 
   /* Deux copies du document des chambres : une note ouverte par chambre, la plus récente, et les notes closes de chaque séjour. */
   function merge(base, mine, theirs) {
-    const out = base(mine, theirs), won = list(out && out.folios), ended = won.filter((f) => f.closedAt), has = new Set(ended.map(key));
-    const older = keep(list(mine && mine.folios).concat(list(theirs && theirs.folios)).filter((f) => f.stayId), Date.now()).filter((f) => !has.has(key(f)));
+    const out = base(mine, theirs), won = list(out && out.folios), ended = won.filter((f) => f.closedAt), has = new Set(won.map(key));
+    const all = list(mine && mine.folios).concat(list(theirs && theirs.folios)).filter((f) => f.stayId);
+    const lost = all.filter((f) => !f.closedAt && !has.has(key(f))).map((f) => ({ ...f, closedAt: at(f) || 1, displaced: true }));
+    const older = keep(all.concat(lost), Date.now()).filter((f) => !has.has(key(f)) || (!f.displaced && !ended.some((x) => key(x) === key(f))));
     out.folios = older.concat(ended, won.filter((f) => !f.closedAt));
     return out;
+  }
+
+  /* Ce que `f` a de plus passe sur `open`, la note du même séjour. */
+  function gather(open, f, stamp) {
+    const { more, paid } = news(open, f);
+    if (!more.length && !paid.length) return;
+    open.lines = list(open.lines).concat(more);
+    paid.forEach(([same, l]) => Object.assign(same, { paid: true, ...(l.paidBy ? { paidBy: l.paidBy } : {}), ...(l.paidAt ? { paidAt: l.paidAt } : {}) }));
+    open.updatedAt = Math.max(stamp(), at(open) + 1);
   }
 
   /* La note d'une chambre renumérotée, ou d'un client qui change de chambre. */
@@ -66,12 +81,8 @@
       if (to && String(to.n) !== n) {
         const open = st.folios[to.n], mine = !!open && open.stayId === f.stayId;
         const twin = mine ? open : list(st.closedFolios).find((x) => x.stayId === f.stayId && +x.room !== +n && !x.movedTo);
-        const { more, paid } = twin ? news(twin, f) : { more: [], paid: [] };
-        if (mine && (more.length || paid.length)) {
-          open.lines = list(open.lines).concat(more);
-          paid.forEach(([same, l]) => Object.assign(same, { paid: true, ...(l.paidBy ? { paidBy: l.paidBy } : {}), ...(l.paidAt ? { paidAt: l.paidAt } : {}) }));
-          open.updatedAt = Math.max(stamp(), at(open) + 1);
-        }
+        const { more } = twin ? news(twin, f) : { more: [] };
+        if (mine) gather(open, f, stamp);
         if (twin && (mine || !more.length)) { close(st, n, f, { lines: [], movedTo: +to.n }, stamp); moved = true; continue; }
         if (b.status === 'checked_in' && !open) { move(st, n, to.n, stamp); moved = true; continue; }
       }
@@ -79,6 +90,17 @@
       if (left && +b.checkout.at > 0 && b.checkout.forced !== true && (+b.checkout.owedCents <= 0 || b.checkout.settlement === 'account')) {
         close(st, n, f, { settlementAmount: 0, settlementMethod: null, settlementState: 'settled-elsewhere' }, stamp); moved = true;
       }
+    }
+    /* Une note évincée retourne à son client, dans la chambre où il dort. Chambre encore prise par une autre note : elle attend. */
+    for (const f of list(st.closedFolios).filter((x) => x.displaced)) {
+      const b = stays.get(f.stayId), to = b && b.status === 'checked_in' && rooms.find((r) => r.id === b.resourceId), open = to && st.folios[to.n];
+      if (b && b.status === 'completed') { delete f.displaced; f.updatedAt = Math.max(stamp(), at(f) + 1); moved = true; continue; }   // parti : une note close comme une autre, gardée un mois
+      if (!to || (open && open.stayId !== f.stayId)) continue;
+      const { closedAt, displaced, ...note } = f;
+      if (open) gather(open, note, stamp); else st.folios[to.n] = { ...note, room: +to.n, updatedAt: Math.max(stamp(), at(f) + 1) };
+      st.closedFolios = list(st.closedFolios).filter((x) => x !== f);
+      if (+f.room !== +to.n) st.closedFolios = keep(st.closedFolios.concat({ ...note, lines: [], movedTo: +to.n, closedAt: Math.max(stamp(), at(f) + 1), updatedAt: at(f) + 1 }), stamp());
+      moved = true;
     }
     return moved;
   }

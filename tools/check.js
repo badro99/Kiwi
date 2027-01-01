@@ -573,7 +573,7 @@ for (const test of [
   'booking-boundary-test.mjs',
   'booking-properties-test.mjs',
   'booking-read-order-test.mjs',
-  'hotel-properties-test.mjs',
+  'hotel-properties-test.mjs', 'recent-money-properties-test.mjs',
   'hotel-reconnect-journey-test.mjs',
   'till-lock-wait-test.mjs',
   'stockqueue-ruling-test.mjs', 'stock-retail-move-test.mjs', 'held-split-lines-test.mjs', 'recipe-caps-test.mjs', 'recipe-import-test.mjs', 'ios-zoom-test.mjs', 'menu-missing-price-test.mjs', 'boutique-retention-day-test.mjs', 'stock-money-properties-test.mjs', 'stock-forecast-test.mjs', 'sales-forecast-test.mjs', 'prep-forecast-ui-test.mjs', 'loyalty-stats-test.mjs', 'whats-new-test.mjs', 'notifications-feed-test.mjs', 'search-api-test.mjs', 'kiwi-chime-test.mjs', 'stock-overlay-quota-test.mjs', 'serveur-loyalty-evidence-test.mjs', 'clients-evidence-test.mjs', 'kitchen-queue-evidence-test.mjs', 'queue-recovery-evidence-test.mjs', 'sale-aliases-test.mjs', 'stock-count-history-evidence-test.mjs', 'cx-money-behavior-test.mjs',

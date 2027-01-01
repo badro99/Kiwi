@@ -1596,6 +1596,7 @@
     /* fiche reçu */
     config: getConfig, saveConfig: setConfig, blankConfig: blankConfig,
     normalizeConfig: normalizeConfig, isConfigured: isConfigured,
+    zone: function () { var d = window.KiwiDayReport; return (d && d.timezone && d.timezone()) || 'Africa/Casablanca'; }, // l'heure du commerce, pour ses papiers
     /* construire / rendre */
     build: build, buildSummary: buildSummary, voucher: voucher, printVoucher: printVoucher,
     html: html, escpos: escpos, text: text, print: print,
