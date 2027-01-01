@@ -120,8 +120,8 @@ export default {
 
   en: {
     meta: {
-      title: 'Kiwi · POS and management software for businesses in Morocco',
-      description: 'Restaurant, boutique, grocery, décor, hotel or dry cleaner: Kiwi sells offline and tracks stock, staff and customers, in three languages. From 150 MAD/month.',
+      title: 'Kiwi POS software for restaurants and shops in Morocco',
+      description: 'Record sales offline and track stock, staff and customer credit with Kiwi POS. Available in English, French and Arabic from 150 MAD/month.',
     },
     hero: {
       eyebrow: 'Point of sale and management · Morocco',

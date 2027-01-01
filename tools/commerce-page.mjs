@@ -13,7 +13,8 @@ import { createHash } from 'node:crypto';
 import { imageSize } from './image-size.mjs';
 import { TEXT, CHAT_ANSWER } from '../content/site/commerce-page.mjs';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+import { fileURLToPath } from 'node:url';
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const DIR = '/assets/site/commerce/';
 const LOCALES = ['fr', 'en', 'ar'];
 

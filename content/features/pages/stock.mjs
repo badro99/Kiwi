@@ -6,7 +6,7 @@ export default {
     card: 'Un stock qui suit les ventes, des inventaires qui montrent les écarts, un catalogue par tailles et couleurs.',
     eyebrow: 'Stock et catalogue · dès Kiwi Basic',
     h1: ['Gestion de stock pour commerce et restaurant,', 'reliée à la caisse.'],
-    deck: 'Dans Kiwi, chaque vente fait bouger le stock et chaque correction garde son auteur. L’inventaire vous montre où sont les écarts. Pour une boutique, le catalogue se gère par tailles et couleurs. Pour un restaurant, les recettes sortent les ingrédients.',
+    deck: 'Vous vendez une chemise bleue en taille M ? Kiwi retire une unité de cette taille et de cette couleur. Au restaurant, chaque plat vendu déduit les ingrédients de sa recette. À l’inventaire, comparez le stock attendu aux quantités comptées.',
     hero: { shot: 'stock-inventaire', alt: 'L’inventaire de la caisse boutique de démonstration : chaque modèle avec ses couleurs, ses tailles, son stock et son prix.' },
     facts: [
       { claim: 'stock.sale', text: 'Chaque vente sort le stock de l’article vendu. Au restaurant, elle sort aussi les ingrédients de la recette.' },
@@ -94,7 +94,7 @@ export default {
     card: 'Stock that follows sales, counts that show the variances, a catalogue by size and colour.',
     eyebrow: 'Inventory and catalogue · from Kiwi Basic',
     h1: ['Inventory management for shops and restaurants,', 'linked to the till.'],
-    deck: 'In Kiwi, every sale moves the stock and every correction keeps its author. A count shows you where the variances are. For a boutique, the catalogue works by size and colour. For a restaurant, recipes draw down the ingredients.',
+    deck: 'Sell a blue shirt in medium and Kiwi deducts one from that size and colour. In a restaurant, selling a dish deducts its ingredients using your recipe. At stocktake, compare the expected quantity with what you counted.',
     hero: { shot: 'stock-inventaire', alt: 'The demo boutique till inventory: each model with its colours, sizes, stock and price.' },
     facts: [
       { claim: 'stock.sale', text: 'Every sale takes the item out of stock. In a restaurant, it also takes out the recipe’s ingredients.' },
@@ -182,7 +182,7 @@ export default {
     card: 'مخزون يتبع المبيعات، وجرد يُظهر الفوارق، وكتالوج بالمقاسات والألوان.',
     eyebrow: 'المخزون والكتالوج · ابتداء من Kiwi Basic',
     h1: ['تسيير المخزون للمتاجر والمطاعم،', 'مرتبط بالكاشير.'],
-    deck: 'في Kiwi، المخزون ليس جدولا تملؤه في المساء. كل عملية بيع تحركه، وكل تصحيح يحفظ اسم صاحبه، والجرد يريك أين توجد الفوارق. في البوتيك، يُدار الكتالوج بالمقاسات والألوان. وفي المطعم، تُنقص الوصفات المكونات.',
+    deck: 'بعت قميصا أزرق بمقاس متوسط؟ يخصم Kiwi قطعة واحدة من مخزون هذا اللون والمقاس. وفي المطعم، يخصم مكونات كل طبق حسب وصفته. عند الجرد، قارن الكميات الفعلية بما سجّله الكاشير.',
     hero: { shot: 'stock-inventaire', alt: 'جرد كاشير البوتيك التجريبي: كل موديل بألوانه ومقاساته ومخزونه وثمنه.' },
     facts: [
       { claim: 'stock.sale', text: 'كل عملية بيع تُنقص مخزون السلعة المبيعة. وفي المطعم، تُنقص أيضا مكونات الوصفة.' },

@@ -8,7 +8,7 @@ export default {
     card: 'Encaisser sans Internet, scanner, imprimer en arabe, fermer la caisse et tenir le carnet de crédit.',
     eyebrow: 'Caisse · dès Kiwi Basic',
     h1: ['Logiciel de caisse pour commerce au Maroc,', 'même sans Internet.'],
-    deck: 'Kiwi est une caisse qui tourne dans le navigateur, sur PC, tablette ou iPad. Elle continue d’encaisser quand le réseau coupe, lit les codes-barres, imprime des tickets en français et en arabe, et vous rend une journée qui tombe juste. À partir de 150 MAD par mois.',
+    deck: 'À partir de 150 MAD par mois, utilisez votre PC, votre tablette ou votre iPad comme caisse enregistreuse. Scannez les codes-barres, imprimez les tickets en français ou en arabe et continuez à vendre si Internet coupe.',
     hero: { shot: 'caisse-restaurant', alt: 'La caisse Kiwi d’un restaurant de démonstration : la carte en tuiles, un ticket à emporter et le bouton Encaisser.' },
     facts: [
       { claim: 'caisse.offline', text: 'Sans Internet, la caisse continue d’encaisser. Les ventes attendent dans l’appareil et partent dès que le réseau revient, sans doublon.' },
@@ -110,7 +110,7 @@ export default {
     card: 'Sell offline, scan barcodes, print in Arabic, close the till and keep the credit book.',
     eyebrow: 'Point of sale · from Kiwi Basic',
     h1: ['Point of sale software for shops in Morocco,', 'even offline.'],
-    deck: 'Kiwi is a till that runs in the browser, on a PC, a tablet or an iPad. It keeps selling when the network drops, reads barcodes, prints receipts in French and Arabic, and gives you a day that adds up. From 150 MAD a month.',
+    deck: 'Turn your PC, tablet or iPad into a cash register from 150 MAD a month. Scan barcodes, print receipts in French or Arabic and keep recording sales when the internet drops.',
     hero: { shot: 'caisse-restaurant', alt: 'The Kiwi till in a demo restaurant: the menu as tiles, a takeaway ticket and the Charge button.' },
     facts: [
       { claim: 'caisse.offline', text: 'Without internet, the till keeps taking payments. Sales wait on the device and go out as soon as the network is back, with no duplicates.' },

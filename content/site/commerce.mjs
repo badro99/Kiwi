@@ -21,7 +21,7 @@ export default {
   fr: {
     meta: {
       title: 'Création de site e-commerce au Maroc · Kiwi Commerce',
-      description: 'Création de site e-commerce au Maroc, relié à votre stock et payé à la livraison. Branding, contenu, SEO, GEO et Ads par la même équipe.',
+      description: 'Lancez votre boutique en ligne au Maroc avec paiement à la livraison. Kiwi crée votre site et le relie au stock de votre magasin.',
     },
     name: 'Kiwi Commerce',
     serviceType: 'Création et hébergement de site e-commerce',
@@ -64,7 +64,7 @@ export default {
   en: {
     meta: {
       title: 'Ecommerce website design in Morocco · Kiwi Commerce',
-      description: 'Ecommerce websites in Morocco, linked to your stock, with cash on delivery. Branding, content, SEO, GEO and ads by the same team. No subscription.',
+      description: 'Launch an online store in Morocco with cash on delivery. Kiwi builds your ecommerce website and connects it to your shop’s inventory.',
     },
     name: 'Kiwi Commerce',
     serviceType: 'Ecommerce website design and hosting',

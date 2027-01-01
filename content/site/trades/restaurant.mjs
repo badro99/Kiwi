@@ -11,14 +11,14 @@ export default {
   shots: { dash: 'dashboard', hero: 'resto-ticket', rows: [['resto-salle', '0% 20%', 1.45], ['resto-cuisine', '0% 27.5%', 1.84, 'gutter'], 'orderpro-sheet'] },
   fr: {
     meta: {
-      title: 'Caisse restaurant au Maroc : salle, cuisine, QR · Kiwi',
+      title: 'Logiciel de caisse pour restaurant et café au Maroc · Kiwi',
       description: 'Caisse restaurant et café : plan de salle, commandes serveurs, bons cuisine par poste, carte QR, addition partagée. Hors ligne. Kiwi Pro, 399 MAD/mois.',
     },
     name: 'Restaurants et cafés',
     card: 'Plan de salle, serveurs, cuisine, carte QR et recettes au coût matière.',
     eyebrow: 'Caisse restaurant et café',
-    h1: 'La caisse restaurant qui tient la salle et la cuisine.',
-    deck: 'Le plan de salle sous les yeux, les commandes des serveurs qui arrivent au bon poste, la carte QR sur le téléphone du client et l’addition qui se partage sans calcul. Même quand Internet coupe en plein service.',
+    h1: 'Une caisse pour la salle et la cuisine.',
+    deck: 'Avec le logiciel de caisse Kiwi, les serveurs prennent les commandes à table et chaque poste en cuisine reçoit son bon. Partagez l’addition entre les clients, même sans Internet.',
     dashAlt: 'Le tableau de bord Kiwi : commandes, panier moyen, marge et revenu du jour, heure par heure.',
     heroAlt: 'La caisse Kiwi en vente à emporter : la carte par catégories et le ticket en cours, prêt à partir en cuisine.',
     dayTitle: 'Un service, du fond de caisse à la clôture.',
@@ -84,13 +84,13 @@ export default {
   },
   en: {
     meta: {
-      title: 'Restaurant POS in Morocco: floor plan, kitchen, QR · Kiwi',
+      title: 'POS software for restaurants and cafés in Morocco · Kiwi',
       description: 'Restaurant and café till: floor plan, waiter orders, kitchen tickets by station, QR menu and split bills. Works offline. Kiwi Pro, 399 MAD a month.',
     },
     name: 'Restaurants and cafés',
     card: 'Floor plan, waiters, kitchen, QR menu and recipes at food cost.',
     eyebrow: 'Restaurant and café POS',
-    h1: 'The restaurant till that runs the floor and the kitchen.',
+    h1: 'Restaurant POS for table service and kitchen orders.',
     deck: 'The floor plan in front of you, waiter orders reaching the right station, the QR menu on the guest’s phone and bills that split without maths. Even when the internet drops mid-service.',
     dashAlt: 'The Kiwi dashboard: orders, average basket, margin and today’s revenue, hour by hour.',
     heroAlt: 'The Kiwi till on a takeaway sale: the menu by category and the open ticket, ready to go to the kitchen.',
@@ -157,8 +157,8 @@ export default {
   },
   ar: {
     meta: {
-      title: 'كاشير المطاعم في المغرب: القاعة، المطبخ، قائمة QR · Kiwi',
-      description: 'كاشير للمطاعم والمقاهي: مخطط القاعة، طلبات النوادل، أوراق المطبخ حسب القسم، قائمة QR وتقسيم الحساب. يشتغل حتى دون إنترنت. Kiwi Pro بـ399 درهم في الشهر.',
+      title: 'برنامج كاشير للمطاعم والمقاهي في المغرب · Kiwi',
+      description: 'مع Kiwi Pro بـ399 درهم في الشهر، أرسل الطلبات من الطاولة إلى المطبخ وقسّم الحساب بين الزبائن. الكاشير يعمل حتى عند انقطاع الإنترنت.',
     },
     name: 'المطاعم والمقاهي',
     card: 'مخطط القاعة، النوادل، المطبخ، قائمة QR والوصفات بتكلفتها.',

@@ -269,8 +269,8 @@ export const TOPICS = Object.freeze([
     },
     pages: {
       fr: article(
-        'Ouvrir un restaurant au Maroc : 9 vérifications · Kiwi',
-        'Ouvrir un restaurant au Maroc : local, autorisations, création, hygiène, budget et plan d’ouverture. Checklist vérifiable et exemple en MAD.',
+        'Ouvrir un restaurant au Maroc : budget et démarches · Kiwi',
+        'Avant de signer le bail, vérifiez le local, les autorisations et les règles d’hygiène. Estimez votre budget avec un exemple détaillé en MAD.',
         'Ouvrir un restaurant au Maroc : 9 vérifications avant de signer le bail',
         'Validez le projet, le local et les démarches applicables avant d’engager les travaux, puis testez le service complet.',
         'assets/articles/ouvrir-restaurant-maroc.png',
