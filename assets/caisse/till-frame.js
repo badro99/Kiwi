@@ -92,7 +92,7 @@
       try { return menuArtSrc(m.id, m.cat, m.name, m.subLabel, m.photo); } catch (_) { return { src: '' }; }
     }
     function tillKitSections() {
-      const inView = (m) => activeCat === 'all' || (m.cat === activeCat && (!activeSub || m.subId === activeSub));
+      const mine = typeof dlvMine === 'function' ? dlvMine() : null, inView = (m) => (!mine || mine(m.cat)) && (activeCat === 'all' || (m.cat === activeCat && (!activeSub || m.subId === activeSub)));
       const source = (mode !== 'vrap' && selectedId) ? (tableOrders[selectedId] || []) : cart;
       const soldOut = Array.isArray(carteState.soldOut) ? carteState.soldOut : [];
       const secs = [], byCat = {};

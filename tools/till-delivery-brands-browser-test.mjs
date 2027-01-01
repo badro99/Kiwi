@@ -7,7 +7,8 @@
  *   3 · sans marque réglée, rien ne change ; la livraison maison n'en demande jamais ;
  *   4 · le tableau de bord, dessin d'aujourd'hui et nouveau : ajouter, retirer, et la caisse suit ;
  *   5 · toucher la lettre d'une marque met son logo : réglages, caisse, et ticket de cuisine, en points noirs ;
- *   6 · un appareil d'avant les marques qui enregistre ses prix ne les efface pas. */
+ *   6 · chaque marque a sa carte : ses sections, et celles que personne n'a prises ;
+ *   7 · un appareil d'avant les marques qui enregistre ses prix ne les efface pas. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -114,6 +115,33 @@ try {
     const raw = await k.page.evaluate(() => window.__printer.sent.map((x) => x.b64)); assert.equal(raw.length, 1); const bytes = Buffer.from(raw[0], 'base64'), ink = list.find((x) => x.name === 'Smashlab').ink, first = Buffer.from(ink.d, 'base64').subarray(0, ink.w * 3);
     const at = bytes.indexOf(Buffer.concat([Buffer.from([0x1b, 0x2a, 33, ink.w & 255, ink.w >> 8]), first])); assert.ok(at > 0, 'the logo is on the kitchen ticket'); assert.ok(at < bytes.indexOf('SMASHLAB'), 'above its name');
     if (shots) fs.writeFileSync(`${shots}/ticket.bin`, bytes); assert.deepEqual(k.errors, []);
+  });
+
+  const CATS = JSON.parse(w.db.prepare('SELECT data FROM menus WHERE merchant = ?').get(w.merchant).data), cid = (n) => CATS.cats.find((c) => c.name === n).id, of = (...n) => CATS.items.filter((i) => n.map(cid).includes(i.catId)).map((i) => String(i.id)).sort();
+  const shown = (d) => d.page.evaluate(() => { const all = (r) => [...r.querySelectorAll('.tile[data-item]'), ...[...r.querySelectorAll('*')].filter((e) => e.shadowRoot).flatMap((e) => all(e.shadowRoot))]; return all(document).filter((x) => x.getClientRects().length).map((x) => x.dataset.item).sort(); });
+  const pills = (d) => d.page.evaluate(() => [...document.querySelectorAll('#cat-pills .cat-pill')].map((x) => x.textContent.replace(/\s+/g, '').replace(/(\d+)$/, ' $1')));
+  await run('own menu: each brand opens its sections, and what is shared', async (t) => {
+    settings([{ name: 'Blue Tacos', cats: [cid('Plats')] }, { name: 'Smashlab', cats: [cid('Entrées')] }, { name: 'Roi de Frite' }]);
+    const d = await open(t), take = async (n) => { await go(d, 'glovo'); await d.tap(`[data-kdl-brand="${n}"]`, { after: 900 }); };
+    await take('Blue Tacos'); assert.deepEqual(await shown(d), of('Plats', 'Boissons')); assert.deepEqual(await pills(d), ['Tout 8', 'Plats 4', 'Boissons 4']); await shot(d, '12-own-menu');
+    t.step('the brand is corrected on a section the other one does not have'); await d.tap(`#cat-pills [data-cat="${cid('Plats')}"]`, { after: 600 }); await dish(d, a.id);
+    await d.tap('.kdl-band-brand', { after: 700 }); await d.tap('[data-kdl-brand="Smashlab"]', { after: 900 });
+    assert.deepEqual(await shown(d), of('Entrées', 'Boissons')); assert.deepEqual(await pills(d), ['Tout 6', 'Entrées 2', 'Boissons 4']); assert.equal(await d.page.evaluate(() => cart.filter((l) => l.kind !== 'fee').length), 1, 'the dish already entered stays');
+    t.step('a brand that chose nothing has the whole menu'); await d.tap('.kdl-band-brand', { after: 700 }); await d.tap('[data-kdl-brand="Roi de Frite"]', { after: 900 }); assert.equal((await shown(d)).length, 10);
+    await d.tap('.kdl-band-brand', { after: 700 }); await d.tap('[data-kdl-brand="Smashlab"]', { after: 900 });
+    t.step('sent, then the counter: the whole menu is back'); await d.hit('^Envoyer · Glovo$', { after: 2600 }); await d.hit('^Nouvelle commande$', { after: 1200 });
+    assert.equal((await shown(d)).length, 10); assert.deepEqual(await pills(d), ['Tout 10', 'Plats 4', 'Entrées 2', 'Boissons 4']); assert.deepEqual(d.errors, []);
+  });
+  for (const sky of [false, true]) await run(`own menu in the settings (${sky ? 'own new look' : 'own today’s look'})`, async (t) => {
+    settings(['Blue Tacos', 'Smashlab']);
+    const d = await w.dashboard(t, 'laptop', { nav: 'menu', ...(sky ? { storage: { kiwiSky: '1' } } : {}) }); await sleep(2500); await d.hit('^\\s*Livraison\\s*$', { after: 1500 });
+    const press = async (label, text) => { const find = () => d.page.evaluate(([l, x]) => { const e = [...document.querySelectorAll('button')].filter((b) => (l ? b.getAttribute('aria-label') === l : b.textContent.trim() === x && b.hasAttribute('aria-pressed') && b.closest('.kdl-brand-menu,.pg-own')) && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden').pop(); if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, [label, text]); await find(); await sleep(500); const at = await find(); assert.ok(at, (label || text) + ' is there'); await d.page.mouse.click(at.x, at.y); await sleep(900); };
+    await press('La carte de Blue Tacos'); await press('', 'Plats'); await press('', 'Boissons'); await press('', 'Boissons'); await shot(d, '13-own' + (sky ? '-sky' : ''));
+    assert.match(await d.page.evaluate(() => document.body.innerText), /Plats et le commun/);
+    t.step('two quick presses both count'); const two = await d.page.evaluate(() => ['Entrées', 'Boissons'].map((x) => { const e = [...document.querySelectorAll('button[aria-pressed]')].filter((b) => b.textContent.trim() === x && b.closest('.kdl-brand-menu,.pg-own') && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden').pop(), r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }));
+    for (const again of [0, 1]) { for (const q of two) await d.page.mouse.click(q.x, q.y); await sleep(900); assert.equal(/Plats, Entrées, Boissons/.test(await d.page.evaluate(() => document.body.innerText)), !again, again ? 'both are left' : 'both are taken'); }
+    await press('La carte de Smashlab'); await press('', 'Entrées'); await d.hit('^Enregistrer$', { after: 2500 });
+    assert.deepEqual(w.docOf('delivery').brands.list, [{ name: 'Blue Tacos', cats: [cid('Plats')] }, { name: 'Smashlab', cats: [cid('Entrées')] }]); assert.deepEqual(d.errors, []);
   });
 
   await run('a device from before the brands saves its prices: the brands stay', async () => {

@@ -46,6 +46,7 @@
   /* Les couleurs qu'une « autre plateforme » peut prendre : franches, lisibles
    * sous une lettre blanche, et aucune n'est le vert de Kiwi. */
   const COLORS = ['#E4572E', '#2B7BD6', '#8E44AD', '#D81B60', '#00897B', '#6D4C41'];
+  const ICON_DOWN = '<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z"/></svg>';   /* keyboard_arrow_down */
   const ICON_PHOTO = '<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M480-480ZM200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h320v80H200v560h560v-320h80v320q0 33-23.5 56.5T760-120H200Zm40-160h480L570-480 450-320l-90-120-120 160Zm440-320v-80h-80v-80h80v-80h80v80h80v80h-80v80h-80Z"/></svg>';
   const ICON_MOTO = '<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M200-160q-66 0-113-47T40-320q0-66 47-113t113-47q51 0 92 29t59 77h75l-60-178h-84q-17 0-28.5-11.5T242-592q0-17 11.5-28.5T282-632h84q26 0 46 14t28 38l66 196 132-130-30-80h-50q-17 0-28.5-11.5T518-634q0-17 11.5-28.5T558-674h52q25 0 45.5 14t28.5 38l38 104h38q66 0 113 47t47 113q0 66-47 113t-113 47q-66 0-113-47t-47-113q0-27 8-51.5t24-44.5l-10-25-122 122q-11 11-25.5 17t-30.5 6h-77q-18 48-59 77t-92 29Zm0-80q38 0 63-25.5t25-54.5h-88q-17 0-28.5-11.5T160-360q0-17 11.5-28.5T200-400h88q0-29-25-54.5T200-480q-33 0-56.5 23.5T120-400q0 33 23.5 56.5T200-320Zm560 0q33 0 56.5-23.5T840-400q0-33-23.5-56.5T760-480q-33 0-56.5 23.5T680-400q0 33 23.5 56.5T760-320Z"/></svg>';
 
@@ -161,8 +162,10 @@
   /* ── LES MARQUES (Jon's Burgers, 1 janv. 2027) ──
    * Une cuisine qui vend sur Glovo sous plusieurs noms : la caisse demande la marque après la plateforme, et elle sort
    * sur le bon de cuisine. Une liste datée, { at, list } ; aucune : rien n'est demandé. Jon's Burgers a donné ses quatre
-   * noms par écrit : ils valent tant que le patron n'a pas enregistré sa propre liste. */
-  const BRANDS_OF = { 'jon-s-burgers-blue-tacos': ['Jon’s Burgers', 'Blue Tacos', 'Roi de Frite', 'Smashlab'] };
+   * noms par écrit : ils valent tant que le patron n'a pas enregistré sa propre liste.
+   * Chaque marque a SA carte : `cats`, les sections du menu qui sont à elle. Une section que personne n'a prise (boissons,
+   * jus, entrées) se vend sous toutes : rien ne disparaît en silence. Sans `cats`, la marque montre toute la carte. */
+  const BRANDS_OF = { 'jon-s-burgers-blue-tacos': [{ name: 'Jon’s Burgers', cats: ['cat_20'] }, { name: 'Blue Tacos', cats: ['cat_1'] }, { name: 'Roi de Frite', cats: ['cat_398'] }, { name: 'Smashlab', cats: ['cat_369'] }] };
   const brandName = (v) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
   const PIC = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]{40,20000}$/;
   /* { name, pic, ink } : pic, le logo pour les écrans ; ink, le même en points noirs pour le ticket (voir brandMark). */
@@ -175,6 +178,7 @@
       const o = x && typeof x === 'object' ? x : { name: x }, k = o.ink, out = { name: brandName(o.name) };
       if (PIC.test(o.pic || '')) out.pic = o.pic;
       if (k && k.w > 0 && k.w <= 264 && /^[A-Za-z0-9+/=]{4,8000}$/.test(k.d || '')) out.ink = { w: Math.round(k.w), d: k.d };
+      const own = (Array.isArray(o.cats) ? o.cats : []).filter((c) => typeof c === 'string' && c && c.length <= 60).slice(0, 80); if (own.length) out.cats = own;
       return out;
     }).filter((o) => { const k = o.name.toLowerCase(); return k && !once.has(k) && once.add(k); }).slice(0, 12);
   }
@@ -184,6 +188,12 @@
   const brandOf = (n) => { const k = brandName(n).toLowerCase(); return (k && brandShelf().find((o) => o.name.toLowerCase() === k)) || {}; };
   /* Ce que le ticket de cuisine imprime au-dessus du nom : { w, d }, ou rien. */
   const brandInk = (n) => brandOf(n).ink || null;
+  /* La carte d'une marque : une question par section, posée une fois pour toute la peinture. */
+  function brandMenu(n) {
+    const own = brandOf(n).cats; if (!own) return null;
+    const mine = new Set(own), taken = new Set(brandShelf().flatMap((o) => o.cats || []));
+    return (cat) => mine.has(String(cat)) || !taken.has(String(cat));
+  }
   function brandLogoHTML(n, px, letter) {
     const o = typeof n === 'string' ? brandOf(n) : n, name = typeof n === 'string' ? n : n.name, st = `width:${px}px;height:${px}px;border-radius:${Math.round(px * 0.26)}px`;
     return o.pic ? `<img class="kdl-tile" src="${o.pic}" width="${px}" height="${px}" style="${st}" alt="">`
@@ -568,9 +578,13 @@
     lede: { fr: 'Allumez les plateformes avec lesquelles vous travaillez. La caisse propose alors «\u00a0Livraison\u00a0», avec les prix de chaque plateforme, et le rapport Z les compte chacune sous son nom.', en: 'Turn on the platforms you work with. The till then offers «\u00a0Delivery\u00a0» with each platform\'s prices, and the Z report counts each one under its own name.', ar: 'فعّل المنصات التي تعمل معها. يعرض الصندوق عندها «\u00a0التوصيل\u00a0» بأسعار كل منصة، ويحسب تقرير Z كل منصة باسمها.' },
     platforms: { fr: 'Plateformes', en: 'Platforms', ar: 'المنصات' },
     brands: { fr: 'Marques', en: 'Brands', ar: 'العلامات' },
-    brandsP: { fr: 'Votre cuisine vend sous plusieurs noms ? Ajoutez-les. La caisse demande la marque après la plateforme, et elle s’imprime en grand sur le ticket de cuisine. Touchez la lettre d’une marque pour mettre son logo.', en: 'Does your kitchen sell under several names? Add them. The till asks for the brand after the platform, and prints it large on the kitchen ticket. Press a brand’s letter to add its logo.', ar: 'هل يبيع مطبخك بعدة أسماء؟ أضفها. يسأل الصندوق عن العلامة بعد المنصة، وتُطبع بخط كبير على تذكرة المطبخ. اضغط على حرف العلامة لإضافة شعارها.' },
+    brandsP: { fr: 'Votre cuisine vend sous plusieurs noms ? Ajoutez-les. La caisse demande la marque après la plateforme, et elle s’imprime en grand sur le ticket de cuisine. Touchez sa lettre pour mettre son logo, et la ligne sous son nom pour choisir sa carte.', en: 'Does your kitchen sell under several names? Add them. The till asks for the brand after the platform, and prints it large on the kitchen ticket. Press its letter to add its logo, and the line under its name to choose its menu.', ar: 'هل يبيع مطبخك بعدة أسماء؟ أضفها. يسأل الصندوق عن العلامة بعد المنصة، وتُطبع بخط كبير على تذكرة المطبخ. اضغط على حرفها لإضافة شعارها، وعلى السطر تحت اسمها لاختيار قائمتها.' },
     brandNew: { fr: 'Nom de la marque', en: 'Brand name', ar: 'اسم العلامة' },
     brandPic: { fr: 'Choisir le logo de {n}', en: 'Choose the logo of {n}', ar: 'اختيار شعار {n}' },
+    brandAll: { fr: 'Toute la carte', en: 'The whole menu', ar: 'القائمة كاملة' },
+    brandShared: { fr: '{s} et le commun', en: '{s}, and what is shared', ar: '{s}، وما هو مشترك' },
+    brandCats: { fr: 'La carte de {n}', en: 'The menu of {n}', ar: 'قائمة {n}' },
+    brandCatsP: { fr: 'Touchez les sections qui sont à cette marque. Une section qu’aucune marque n’a prise se vend sous toutes.', en: 'Press the sections that belong to this brand. A section no brand has taken is sold under all of them.', ar: 'اضغط على الأقسام الخاصة بهذه العلامة. القسم الذي لم تأخذه أي علامة يُباع تحت كل العلامات.' },
     brandBare: { fr: 'Sans logo', en: 'No logo', ar: 'بدون شعار' },
     brandBad: { fr: 'Cette image ne s’ouvre pas. Essayez en PNG ou en JPEG.', en: 'This image cannot be opened. Try a PNG or a JPEG.', ar: 'تعذر فتح هذه الصورة. جرّب PNG أو JPEG.' },
     brandOff: { fr: 'Retirer {n}', en: 'Remove {n}', ar: 'إزالة {n}' },
@@ -658,15 +672,32 @@
         </div>
       </div>`;
     };
-    const marks = new Map(brandBook(d).map((o) => [o.name, { ...(o.pic ? { pic: o.pic } : {}), ...(o.ink ? { ink: o.ink } : {}) }]));
-    let marking = '';
-    const remark = (n, m) => { marks.set(n, m); const r = [].slice.call(root.querySelectorAll('[data-kdl-brand]')).find((x) => x.getAttribute('data-kdl-brand') === n); if (r) r.outerHTML = brandRow(n); };
-    const brandRow = (n) => `<div class="kdl-brand" data-kdl-brand="${esc(n)}"><button type="button" class="kdl-brand-ic" data-kdl-brand-pic aria-label="${esc(tr(S.brandPic).replace('{n}', n))}">${brandLogoHTML({ name: n, ...marks.get(n) }, 44, true)}<i>${ICON_PHOTO}</i></button><b><bdi>${esc(n)}</bdi></b>${(marks.get(n) || {}).pic ? `<button type="button" class="${host ? 'kb sm' : 'kdl-link'}" data-kdl-brand-bare>${esc(tr(S.brandBare))}</button>` : ''}<button type="button" class="${host ? 'kb sm' : 'kdl-link'}" data-kdl-brand-del aria-label="${esc(tr(S.brandOff).replace('{n}', n))}">${esc(tr(S.remove))}</button></div>`;
+    const marks = new Map(brandBook(d).map((o) => [o.name, { ...(o.pic ? { pic: o.pic } : {}), ...(o.ink ? { ink: o.ink } : {}), ...(o.cats ? { cats: o.cats } : {}) }]));
+    let marking = '', spread = '';
+    const remark = (n, m) => { const own = (marks.get(n) || {}).cats; marks.set(n, { ...m, ...(own ? { cats: own } : {}) }); brandsPaint(); };
+    /* Sa carte : une ligne sous le nom ; touchée, les sections du menu à prendre ou à laisser. */
+    const brandCard = (n) => {
+      const all = menuCats().filter((c) => c && c.id); if (!all.length) return ['', ''];
+      const own = new Set((marks.get(n) || {}).cats || []), mine = all.filter((c) => own.has(String(c.id))), names = mine.map((c) => String(c.name || '')).join(', '), on = spread === n;
+      const taken = new Set(brandList().flatMap((x) => (marks.get(x) || {}).cats || [])), rest = all.some((c) => !taken.has(String(c.id)));
+      return [`<button type="button" class="kdl-brand-sum" data-kdl-brand-cats aria-expanded="${on}" aria-label="${esc(tr(S.brandCats).replace('{n}', n))}"><span>${esc(!mine.length ? tr(S.brandAll) : rest ? tr(S.brandShared).replace('{s}', names) : names)}</span>${ICON_DOWN}</button>`,
+        on ? `<div class="kdl-brand-menu"><div>${all.map((c) => `<button type="button" class="kdl-chip" data-kdl-brand-cat="${esc(c.id)}" aria-pressed="${own.has(String(c.id))}">${esc(c.name || '')}</button>`).join('')}</div><p>${esc(tr(S.brandCatsP))}</p></div>` : ''];
+    };
+    /* Chaque ligne se met à jour sur place : rebâtie, elle perdait un second toucher rapide, et le curseur du clavier. */
+    const settle = (a, b) => {
+      if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b); return; }
+      if (a.nodeType !== 1) { if (a.data !== b.data) a.data = b.data; return; }
+      [...a.attributes].forEach((x) => { if (!b.hasAttribute(x.name)) a.removeAttribute(x.name); });
+      [...b.attributes].forEach((x) => { if (a.getAttribute(x.name) !== x.value) a.setAttribute(x.name, x.value); });
+      const A = [...a.childNodes], B = [...b.childNodes]; B.forEach((x, i) => (A[i] ? settle(A[i], x) : a.append(x))); A.slice(B.length).forEach((x) => x.remove());
+    };
+    const brandsPaint = () => [].slice.call(root.querySelectorAll('[data-kdl-brand]')).forEach((r) => { const t = document.createElement('template'); t.innerHTML = brandRow(r.getAttribute('data-kdl-brand')); settle(r, t.content.firstElementChild); });
+    const brandRow = (n) => `<div class="kdl-brand" data-kdl-brand="${esc(n)}"><button type="button" class="kdl-brand-ic" data-kdl-brand-pic aria-label="${esc(tr(S.brandPic).replace('{n}', n))}">${brandLogoHTML({ name: n, ...marks.get(n) }, 44, true)}<i>${ICON_PHOTO}</i></button><b><bdi>${esc(n)}</bdi>${brandCard(n)[0]}</b><button type="button" class="${host ? 'kb sm' : 'kdl-link'}" data-kdl-brand-bare${(marks.get(n) || {}).pic ? '' : ' hidden'}>${esc(tr(S.brandBare))}</button><button type="button" class="${host ? 'kb sm' : 'kdl-link'}" data-kdl-brand-del aria-label="${esc(tr(S.brandOff).replace('{n}', n))}">${esc(tr(S.remove))}</button>${brandCard(n)[1]}</div>`;
     const brandList = () => [].slice.call(root.querySelectorAll('[data-kdl-brand]')).map((r) => r.getAttribute('data-kdl-brand'));
     /* Un nom tapé sans toucher « Ajouter » compte aussi : « Enregistrer » ne le perd pas. */
     const brandTake = () => {
       const inp = q('[data-kdl-brand-new]'), n = brandName(inp.value);
-      if (n && !brandList().some((x) => x.toLowerCase() === n.toLowerCase())) q('[data-kdl-brands]').insertAdjacentHTML('beforeend', brandRow(n));
+      if (n && !brandList().some((x) => x.toLowerCase() === n.toLowerCase())) q('[data-kdl-brands]').insertAdjacentHTML('beforeend', brandRow(n)), brandsPaint();
       inp.value = '';
     };
     // Les trois de série apparaissent toujours, allumées ou non.
@@ -696,7 +727,7 @@
         ${sec(tr(S.platforms), `<div class="kdl-list" data-kdl-list>${shown.map(rowFor).join('')}</div>
         <div class="kdl-add"><input class="kf-input" type="text" maxlength="30" data-kdl-newname placeholder="${esc(tr(S.otherName))}" aria-label="${esc(tr(S.otherAdd))}"><button type="button" class="${ghost}" data-kdl-add>${esc(tr(S.add))}</button></div>
         <div class="kdl-err" data-kdl-err hidden></div>`)}
-        ${sec(tr(S.brands), `<p class="kdl-pane-p">${esc(tr(S.brandsP))}</p><div class="kdl-brands" data-kdl-brands>${brands(d).map(brandRow).join('')}</div><input type="file" accept="image/*" hidden data-kdl-brand-file>
+        ${sec(tr(S.brands), `<p class="kdl-pane-p">${esc(tr(S.brandsP))}</p><div class="kdl-brands" data-kdl-brands>${brands(d).map((n) => `<i data-kdl-brand="${esc(n)}"></i>`).join('')}</div><input type="file" accept="image/*" hidden data-kdl-brand-file>
         <div class="kdl-add"><input class="kf-input" type="text" maxlength="24" data-kdl-brand-new placeholder="${esc(tr(S.brandNew))}" aria-label="${esc(tr(S.brandNew))}"><button type="button" class="${ghost}" data-kdl-brand-add>${esc(tr(S.add))}</button></div>`)}
         ${sec(tr(S.house), `<div class="kdl-card${h.on ? ' is-on' : ''}" data-house>
           <div class="kdl-head">${logoHTML(HOUSE, 36)}<b>${esc(tr(S.house))}</b>
@@ -778,7 +809,7 @@
       }).join('')).join(''));
     }
     function paintAll() { paintProducts(); paintFormulas(); paintChoices(); }
-    paintAll();
+    paintAll(); brandsPaint();
     /* La barre de recherche (assets/find-bar.mjs) se pose d'elle-même. */
     if (q('[data-find]')) import('/assets/find-bar.mjs?v=2').catch(() => {});
     root.addEventListener('change', (e) => {
@@ -833,7 +864,13 @@
       if (ic) { marking = ic.closest('[data-kdl-brand]').getAttribute('data-kdl-brand'); q('[data-kdl-brand-file]').click(); return; }
       if (bare) { remark(bare.closest('[data-kdl-brand]').getAttribute('data-kdl-brand'), {}); return; }
       const off = e.target.closest('[data-kdl-brand-del]');
-      if (off) { off.closest('[data-kdl-brand]').remove(); return; }
+      if (off) { off.closest('[data-kdl-brand]').remove(); brandsPaint(); return; }
+      const sum = e.target.closest('[data-kdl-brand-cats]'), cat = e.target.closest('[data-kdl-brand-cat]'), whose = (sum || cat) && (sum || cat).closest('[data-kdl-brand]').getAttribute('data-kdl-brand');
+      if (sum) { spread = spread === whose ? '' : whose; brandsPaint(); return; }
+      if (cat) {
+        const key = cat.getAttribute('data-kdl-brand-cat'), m = { ...marks.get(whose) }, own = (m.cats || []).filter((x) => x !== key); if (cat.getAttribute('aria-pressed') !== 'true') own.push(key);
+        delete m.cats; if (own.length) m.cats = own; marks.set(whose, m); brandsPaint(); return;
+      }
       const del = e.target.closest('[data-kdl-del]');
       if (del) { const row = del.closest('[data-pid]'); removed.add(row.getAttribute('data-pid')); row.remove(); keepTyped(); paintAll(); return; }
       const fill = e.target.closest('[data-kdl-fill]');
@@ -949,7 +986,9 @@
       + '.kdl-sw.on::after{transform:translateX(14px)}[dir="rtl"] .kdl-sw.on::after{transform:translateX(-14px)}.kdl-sw:focus-visible{outline:2px solid var(--atlas);outline-offset:2px}'
       + '.kdl-brands{display:grid}.kdl-brand{display:flex;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--n-100,var(--n-200))}.kdl-brand:first-child{border-top:0}.kdl-brand b{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}'
       + '.kdl-brand{min-height:64px}.kdl-brand-ic{position:relative;flex:none;width:48px;height:48px;padding:2px;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}.kdl-brand-ic i{position:absolute;inset-inline-end:-4px;bottom:-4px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--paper,#F7F5F0);color:var(--n-600);box-shadow:0 0 0 1px var(--n-200)}.kdl-brand-ic i svg{width:13px;height:13px}.kdl-brand-ic:focus-visible{outline:2px solid var(--atlas);outline-offset:2px;border-radius:12px}'
-      + '@media (max-width:640px){.kdl-brand:has([data-kdl-brand-bare]){flex-wrap:wrap;row-gap:8px;padding-block:10px}.kdl-brand:has([data-kdl-brand-bare]) b{flex:1 1 calc(100% - 60px)}.kdl-brand [data-kdl-brand-bare]{margin-inline-start:60px}}'
+      + '@media (max-width:640px){.kdl-brand:has([data-kdl-brand-bare]:not([hidden])){flex-wrap:wrap;row-gap:8px;padding-block:10px}.kdl-brand:has([data-kdl-brand-bare]:not([hidden])) b{flex:1 1 calc(100% - 60px)}.kdl-brand [data-kdl-brand-bare]{margin-inline-start:60px}}'
+      + '.kdl-brand>button[data-kdl-brand-bare][hidden]{display:none}.kdl-brand{flex-wrap:wrap}.kdl-brand b{display:grid;justify-items:start;padding:6px 0}.kdl-brand-sum{display:inline-flex;align-items:center;gap:4px;min-height:32px;margin:0;padding:0;border:0;background:none;color:var(--n-500);font:inherit;font-size:13px;font-weight:400;text-align:start;cursor:pointer}.kdl-brand-sum:hover,.kdl-brand-sum:focus-visible{color:var(--ink)}.kdl-brand-sum svg{flex:none;width:18px;height:18px;transition:transform .2s}.kdl-brand-sum[aria-expanded="true"] svg{transform:rotate(180deg)}'
+      + '.kdl-brand-menu{flex:1 1 100%;padding:2px 0 16px 60px}[dir="rtl"] .kdl-brand-menu{padding:2px 60px 16px 0}.kdl-brand-menu>div{display:flex;flex-wrap:wrap;gap:8px}.kdl-brand-menu p{margin:10px 0 0;font-size:13px;color:var(--n-500)}.kdl-chip{min-height:40px;padding:0 14px;border:0;border-radius:999px;background:var(--n-100,rgba(0,0,0,.06));color:var(--ink);font:inherit;font-size:14px;cursor:pointer}.kdl-chip[aria-pressed="true"]{background:var(--atlas);color:var(--paper,#F7F5F0)}.kdl-chip:focus-visible{outline:2px solid var(--atlas);outline-offset:2px}@media (max-width:640px){.kdl-brand-menu,[dir="rtl"] .kdl-brand-menu{padding-inline:0}}'
       + '.kdl-link{background:none;border:0;padding:4px 6px;font:inherit;font-size:13px;color:var(--n-500);cursor:pointer}.kdl-link:hover{color:var(--ink)}'
       + '.kdl-add{display:flex;gap:8px;align-items:center}.kdl-add .kf-input{flex:1}.kdl-err{color:var(--danger,#B42318);font-size:13px}'
       /* Les prix : trois onglets, une feuille par onglet. Une ligne = le nom, le
@@ -1237,7 +1276,7 @@
   window.KiwiDelivery = {
     HOUSE, PRESETS, COLORS,
     doc, store, merge, blank,
-    brands, brandInk, brandLogoHTML, options, option, enabled, platforms, house, labelOf, isChannel,
+    brands, brandMenu, brandInk, brandLogoHTML, options, option, enabled, platforms, house, labelOf, isChannel,
     priceOf, priced, choicePriceOf, slotKey, formulaExtraOf, setItemPrices, setChoicePrices, bulkFill,
     logoHTML, badgeHTML, ensureCSS,
     commissionOf, setCommissions, openSettings,

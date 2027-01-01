@@ -504,8 +504,8 @@
     "sha": "2cb227b9911be0bd"
   },
   "assets/caisse/catalogue.js": {
-    "v": "71",
-    "sha": "a79c2cbd881f5a76"
+    "v": "73",
+    "sha": "ccaaaceeedb7aa52"
   },
   "assets/caisse/closing.js": {
     "v": "9",
@@ -528,8 +528,8 @@
     "sha": "82efa04bc1115927"
   },
   "assets/caisse/delivery.js": {
-    "v": "41",
-    "sha": "1af24340251b2efa"
+    "v": "44",
+    "sha": "74550b6a990dd764"
   },
   "assets/caisse/discounts.js": {
     "v": "20",
@@ -608,8 +608,8 @@
     "sha": "4e87a6fa79ae9f90"
   },
   "assets/caisse/till-frame.js": {
-    "v": "89",
-    "sha": "9f08585f455f3381"
+    "v": "90",
+    "sha": "46e3b6130c3d270d"
   },
   "assets/caisse/till-lock.js": {
     "v": "6",
@@ -940,8 +940,8 @@
     "sha": "588f776036317544"
   },
   "assets/delivery.js": {
-    "v": "33",
-    "sha": "0eddc73f65e4c671"
+    "v": "35",
+    "sha": "9a37534ff476ea61"
   },
   "assets/demo-banking/blue.css": {
     "v": "1",
@@ -2364,8 +2364,8 @@
     "sha": "cf996fdd6a876f53"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "1043",
-    "sha": "38317f59cbb54b4c"
+    "v": "1045",
+    "sha": "8bfd5a6f13ae04db"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3848,8 +3848,8 @@
     "sha": "551d4c5094bcfaf3"
   },
   "assets/sky/page-goods.js": {
-    "v": "22",
-    "sha": "5eefba16f33ac6d8"
+    "v": "24",
+    "sha": "51a78682cea93a72"
   },
   "assets/sky/page-grid.js": {
     "v": "5",
@@ -3916,8 +3916,8 @@
     "sha": "d07d5178cd77fc15"
   },
   "assets/sky/pages.css": {
-    "v": "41",
-    "sha": "22e60a826810fe54"
+    "v": "42",
+    "sha": "9e7cb7fc90f279c3"
   },
   "assets/sky/pop.css": {
     "v": "15",

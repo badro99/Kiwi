@@ -423,9 +423,9 @@
     }
 
     function renderCatPills() {
-      const counts = { all: menuItems.length };
-      menuItems.forEach(m => { counts[m.cat] = (counts[m.cat] || 0) + 1; });
-      const cats = catOrder;
+      const mine = typeof dlvMine === 'function' ? dlvMine() : null, list = mine ? menuItems.filter(m => mine(m.cat)) : menuItems;   /* la carte de la marque (caisse/delivery.js) */
+      const counts = { all: list.length }, cats = mine ? catOrder.filter(c => c === 'all' || mine(c)) : catOrder;
+      list.forEach(m => { counts[m.cat] = (counts[m.cat] || 0) + 1; });
       $('#cat-pills').innerHTML = cats.map(c => `
         <button type="button" role="tab" aria-selected="${c === activeCat}" class="cat-pill ${c === activeCat ? 'is-active' : ''}" data-cat="${c}">
           ${escTeam(catLabelL(c))}<span class="count mono">${counts[c] || 0}</span>
@@ -454,7 +454,7 @@
       window.CaisseFx && window.CaisseFx.lens();
 
       // French: 0 and 1 take the singular.
-      $('#vrap-item-count').textContent = `${menuItems.length} ${menuItems.length > 1 ? 'articles' : 'article'}`;
+      $('#vrap-item-count').textContent = `${list.length} ${list.length > 1 ? 'articles' : 'article'}`;
       $('#vrap-cat-count').textContent = `${cats.length - 1} ${cats.length - 1 > 1 ? 'catégories' : 'catégorie'}`;
     }
 
@@ -631,8 +631,8 @@
         if (window.lucide) try { window.lucide.createIcons(); } catch (_) {}
         return;
       }
-      const inView = (m) => activeCat === 'all' || (m.cat === activeCat && (!activeSub || m.subId === activeSub));
-      const items = (typeof dlvList === 'function' ? dlvList : (x) => x)(activeCat === 'all' ? menuItems : menuItems.filter(inView));
+      const mine = typeof dlvMine === 'function' ? dlvMine() : null, inView = (m) => (!mine || mine(m.cat)) && (activeCat === 'all' || (m.cat === activeCat && (!activeSub || m.subId === activeSub)));
+      const items = (typeof dlvList === 'function' ? dlvList : (x) => x)(activeCat === 'all' && !mine ? menuItems : menuItems.filter(inView));
       const soldOutTiles = soldOutAll.filter(inView).map(m => `
           <div class="menu-item is-86" data-86="${escTeam(String(m.id))}" data-cat="${m.cat}" style="--cat:${catColor[m.cat] || 'var(--forest)'}" role="button" tabindex="-1" aria-disabled="true">
             <span class="menu-item-86">Épuisé</span>
@@ -1164,8 +1164,8 @@
        d'ajout normal : options, formule et plat épuisé y sont traités. */
     function pairSellable(id) {
       const m = menuItems.find(x => String(x.id) === String(id));
-      if (!m || m.archived || m.formulaOnly || m.avail === false) return false;
-      return !(carteState.soldOut || []).some(x => String(x.id) === String(id));
+      if (!m || m.archived || m.formulaOnly || m.avail === false) return false; const mine = typeof dlvMine === 'function' ? dlvMine() : null;   /* jamais le plat d'une autre marque */
+      return (!mine || mine(m.cat)) && !(carteState.soldOut || []).some(x => String(x.id) === String(id));
     }
     function pairSuggestHtml(order, scope, asData) {   /* asData: the 2027 bill draws it (kit/till.js) */
       const no = asData ? null : '';

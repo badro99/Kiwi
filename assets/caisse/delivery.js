@@ -81,6 +81,20 @@ function dlvName(id) { const D = dlvApi(); return (D && D.labelOf(id)) || id; }
 /* « Glovo · Smashlab » : la plateforme, puis la marque choisie. */
 function dlvHead(c) { return [dlvName(c.id), c.brand].filter(Boolean).join(' · '); }
 
+/* ── la carte de la marque (Jon's Burgers, 1 janv. 2027) ──
+   Blue Tacos ouvre les tacos, Smashlab ses burgers ; ce qui n'est à personne (boissons, jus) reste sous toutes.
+   Rien à trier : null. */
+function dlvMine() { const c = dlvCur(), D = dlvApi(); return c && c.brand && D && D.brandMenu ? D.brandMenu(c.brand) : null; }
+/* Les pastilles suivent la marque, et reviennent entières en sortant. */
+let dlvMenuOf = '';
+function dlvMenuSync() {
+  const f = dlvMine(), key = f ? catOrder.filter((c) => c !== 'all' && f(c)).join('|') + '|' : '';
+  if (key === dlvMenuOf) return;
+  dlvMenuOf = key;
+  if (f && activeCat !== 'all' && !f(activeCat)) { activeCat = 'all'; activeSub = null; }
+  renderCatPills(); renderMenu();
+}
+
 /* ── les prix ── */
 function dlvPriceFor(m) {
   const c = dlvCur(), D = dlvApi();
@@ -249,6 +263,7 @@ function dlvEnd(quiet) {
   if (was) takeawayWiped(was);
 }
 function dlvRepaint() {
+  try { dlvMenuSync(); } catch (_) {}
   try { renderMenu(); } catch (_) {}
   try { renderCart(); } catch (_) {}
   dlvPaint();
@@ -585,6 +600,7 @@ function dlvPaint() {
     if (vrap && c) vrap.setAttribute('aria-pressed', 'false');
     else if (vrap && mode === 'vrap') vrap.setAttribute('aria-pressed', 'true');
   }
+  try { dlvMenuSync(); } catch (_) {}
   dlvBand();
   dlvTitle();
   const platform = dlvIsPlatform();
@@ -629,7 +645,7 @@ function dlvBoot() {
 document.addEventListener('DOMContentLoaded', () => {
   if (dlvApi()) { dlvBoot(); return; }
   const s = document.createElement('script');
-  s.src = 'assets/delivery.js?v=33';
+  s.src = 'assets/delivery.js?v=35';
   s.onload = dlvBoot;
   document.head.appendChild(s);
 });
