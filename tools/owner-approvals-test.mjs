@@ -273,6 +273,22 @@ let saleApproval, lineApproval;
   ok('J7 l\'annulation de vente consulte la règle pour tout acteur sauf le patron au tableau de bord et un accord', /if \(!approval && !dashboardOwner\)/.test(cancelSrc) && /dashboardOwner = isOp \|\| \(!!may\.ok && may\.tier == null && !may\.staff\);/.test(cancelSrc) && /const isOp = !!\(op && op\.id\);/.test(cancelSrc));   // un gérant au tableau de bord n'est pas le patron (comportement : sale-method-test 3c)
   const broken = { DB: { prepare() { throw new Error('d1 down'); } }, AUTH_SECRET: SECRET };
   ok('J8 réglages illisibles : la règle ne laisse pas passer (null, 503 chez l\'appelant)', (await LIB.codeMayAct(broken, SHOP, 'cancel-sale', 5000)) === null);
+  /* L'emporter d'une vente, illisible un instant : ni « 0 », ni une annulation qui passe sous le seuil. */
+  const noOrders = { ...env, DB: new Proxy(env.DB, { get: (db, k) => k === 'prepare' ? (q) => { if (/^SELECT total FROM orders/.test(q)) throw new Error('d1 busy'); return db.prepare(q); } : typeof db[k] === 'function' ? db[k].bind(db) : db[k] }) };
+  const TAKE = await mod('functions/api/order/_voided-takeaway.js'), takeId = 'sale-ref-9-sale-ord-abcdef1-abcdef2';
+  ok('J9 commande illisible : null, jamais 0 ; pas de commande : 0', (await TAKE.takeawayCents(noOrders, SHOP, { id: takeId })) === null && (await TAKE.takeawayCents(env, SHOP, { id: 'sale-plain' })) === 0);
+  await env.DB.prepare("INSERT INTO sales (id, merchant, ts, amount, amount_cents, method) VALUES (?, ?, ?, 1, 100, 'cash')").bind(takeId, SHOP, Date.now()).run();
+  const shown = await LIB.trustedRequest(noOrders, SHOP, { kind: 'cancel-sale', ref: takeId });
+  ok('J10 le patron ne lit jamais un montant amoindri', shown.error === 'approvals-unavailable' && shown.amountCents === undefined, JSON.stringify(shown));
+  const code = String(1000 + Math.floor(Math.random() * 9000)); // tiré au hasard, jamais écrit
+  sqlite.prepare("INSERT INTO staff_pins (id, merchant, pin, name, role, created_ts) VALUES ('pin-j11', ?, ?, 'Nour', 'Manager', ?)").run(SHOP, code, Date.now());
+  const asManager = (e) => CANCEL.onRequestPost({ request: req('/api/sale/cancel', tillCookie, { merchant: SHOP, id: takeId, pin: code }), env: e });
+  const stop = await asManager(noOrders);
+  const still = await env.DB.prepare('SELECT void_ts FROM sales WHERE id = ?').bind(takeId).first();
+  ok('J11 l\'annulation répond 503 et n\'écrit rien', stop.status === 503 && still.void_ts == null, String(stop.status));
+  const fine = await asManager(env);
+  ok('J12 la lecture revenue, la même annulation passe sous le seuil', fine.status === 200, String(fine.status));
+  sqlite.prepare("DELETE FROM staff_pins WHERE id = 'pin-j11'").run();
 }
 
 /* ── K · le téléphone du serveur et la table entière (« cover them too », 25 nov.) ──

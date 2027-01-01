@@ -148,7 +148,7 @@ export async function onRequestPost({ request, env }) {
       asked.requestedBy = waiter.name; asked.requestedById = waiter.id; asked.terminal = '';
     }
     const req = await trustedRequest(env, merchant, asked);
-    if (req.error) return json({ error: req.error }, req.error === 'bad-ref' ? 400 : req.error === 'already-void' || req.error === 'ambiguous-line' ? 409 : 404);
+    if (req.error) return json({ error: req.error }, req.error === 'approvals-unavailable' ? 503 : req.error === 'bad-ref' ? 400 : req.error === 'already-void' || req.error === 'ambiguous-line' ? 409 : 404);
     const settings = await readSettings(env, merchant);
     if (!needsApproval(settings, req.kind, req.amountCents)) return json({ error: 'approval-off', settings }, 409);
     const load = await env.DB.prepare(
