@@ -562,7 +562,7 @@
 
   /* Les mots d'une étiquette sont ceux de la fiche (boutique-sizes.js) : « Unique · TU » n'en est pas un. */
   var SIZES = null;
-  function sizeWords() { if (!SIZES && typeof document !== 'undefined' && document.baseURI) import(new URL('assets/boutique-sizes.js?v=156', document.baseURI).href).then(function (m) { SIZES = m; }).catch(function () {}); }
+  function sizeWords() { if (!SIZES && typeof document !== 'undefined' && document.baseURI) import(new URL('assets/boutique-sizes.js?v=157', document.baseURI).href).then(function (m) { SIZES = m; }).catch(function () {}); }
   /* Comme à la caisse : 21,50 et non 21.5. */
   function labelMAD(n) { return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: Math.round(n * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(n || 0); }
   /* Le prix en promotion d'un article, pour l'étiquette imprimée depuis sa fiche ; null sans promotion en cours. */

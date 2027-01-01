@@ -61,7 +61,7 @@ const T = {
     print: (n) => (n ? `Imprimer ${n} étiquette${n > 1 ? 's' : ''}` : 'Aucune étiquette à imprimer'),
     printDirty: 'Enregistrez avant d’imprimer.',
     printN: (n) => ['Imprimer', n > 1 ? 'étiquettes' : 'étiquette'], fresh: 'nouvelles pièces',
-    printAll: (n) => `Tout le stock · ${n}`, lastIn: (n) => `Dernière réception : +${n} pièce${n > 1 ? 's' : ''}`,
+    printAsk: 'Imprimer des étiquettes', printAll: (n) => `Tout le stock · ${n}`, lastIn: (n) => `Dernière réception : +${n} pièce${n > 1 ? 's' : ''}`,
     addSize: 'Ajouter une taille', sizeEx: '3XL, ou 38, 40, 42', newCode: 'Code créé à l’enregistrement', noCode: 'Aucun code', reg: 'Lier un code existant', del: 'Supprimer',
     out: 'Épuisée', empty: 'Aucune taille pour l’instant.',
     colors: 'Couleurs', addColor: 'Couleur', addColors: 'Plusieurs couleurs ?', noColor: 'Sans couleur', removeColor: (c) => `Retirer ${c}`,
@@ -89,7 +89,7 @@ const T = {
     print: (n) => (n ? `Print ${n} label${n > 1 ? 's' : ''}` : 'No labels to print'),
     printDirty: 'Save before printing.',
     printN: (n) => ['Print', n > 1 ? 'labels' : 'label'], fresh: 'new pieces',
-    printAll: (n) => `Whole stock · ${n}`, lastIn: (n) => `Last delivery: +${n} piece${n > 1 ? 's' : ''}`,
+    printAsk: 'Print labels', printAll: (n) => `Whole stock · ${n}`, lastIn: (n) => `Last delivery: +${n} piece${n > 1 ? 's' : ''}`,
     addSize: 'Add a size', sizeEx: '3XL, or 38, 40, 42', newCode: 'Code created on save', noCode: 'No code', reg: 'Link an existing code', del: 'Delete',
     out: 'Sold out', empty: 'No sizes yet.',
     colors: 'Colours', addColor: 'Colour', addColors: 'Several colours?', noColor: 'No colour', removeColor: (c) => `Remove ${c}`,
@@ -117,7 +117,7 @@ const T = {
     print: (n) => (n ? `طباعة ${n} ملصق` : 'لا ملصقات للطباعة'),
     printDirty: 'احفظ قبل الطباعة.',
     printN: () => ['طباعة', 'ملصق'], fresh: 'القطع الجديدة',
-    printAll: (n) => `كل المخزون · ${n}`, lastIn: (n) => `آخر استلام: +${n} قطعة`,
+    printAsk: 'طباعة الملصقات', printAll: (n) => `كل المخزون · ${n}`, lastIn: (n) => `آخر استلام: +${n} قطعة`,
     addSize: 'إضافة مقاس', sizeEx: '3XL أو 38، 40، 42', newCode: 'يُنشأ الرمز عند الحفظ', noCode: 'بلا رمز', reg: 'ربط رمز موجود', del: 'حذف',
     out: 'نفد', empty: 'لا مقاسات بعد.',
     colors: 'الألوان', addColor: 'لون', addColors: 'عدة ألوان؟', noColor: 'بلا لون', removeColor: (c) => `إزالة ${c}`,
@@ -663,7 +663,8 @@ export function mount(host, o) {
     return labelCounts(colourOrder(d.variants, d.product.kind), rec && rec.got).filter(([v, n]) => n > 0 && o.primary(v));
   };
   function printCount(all) { return labelPlan(all).reduce((s, [, n]) => s + n, 0); }
-  const printHtml = (n, fresh) => printLabelHtml(t, n, fresh);
+  /* Au supermarché le nombre se choisit après le bouton, à la caisse comme au tableau de bord : il n'en annonce aucun. */
+  const printHtml = (n, fresh) => (n && t.noSizes && o.pick ? esc(t.printAsk) : printLabelHtml(t, n, fresh));
 
   /* Réassort : le − descend sous zéro et retire du stock d'une taille qui en
      a (propriétaire, 25 nov. : « que le moins puisse enlever l'ancien stock
@@ -886,7 +887,7 @@ export function mount(host, o) {
       if (dirty()) { say(t.printDirty, true); return; }
       /* La caisse boutique choisit couleur × taille avant d'imprimer
          (pos-boutique/label-picker.js) ; ailleurs, l'impression directe. */
-      if (o.pick) { o.pick(all); return; }
+      if (o.pick) { o.pick(all, all ? printCount(true) : 1); return; }
       const labels = [];
       labelPlan(all).forEach(([v, n]) => { const l = o.label(pid, v); if (l) for (let k = 0; k < n; k++) labels.push(l); });
       if (labels.length && o.print) { o.print(labels); if (!all) markReceiptPrinted(pid); }

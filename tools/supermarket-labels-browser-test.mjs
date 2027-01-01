@@ -58,10 +58,16 @@ try {
   const out = async () => { await p.waitForFunction(() => window.__out.length, { timeout: 12000 }); await sleep(300); return p.evaluate(() => window.__out.splice(0)); };
   const shut = async () => { for (let i = 0; i < 3; i++) { await p.keyboard.press('Escape'); await sleep(250); } };
   /* La fiche, « Imprimer », « Enregistrer en PDF ». */
-  const label = async (name) => {
+  const label = async (name, copies) => {
     await p.evaluate((id) => window.Kiwi.handlers['bqx-open'](null, id), await idOf(name)); await sleep(900);
     if (market) { const card = await p.evaluate(() => [...document.querySelectorAll('.kiwi-modal')].pop().innerText), hit = card.match(NO_SIZE); if (hit) ok(false, 'the card names a size', card.slice(Math.max(0, hit.index - 60), hit.index + 40)); }
-    await tap('[data-kbs-print]'); await sleep(500); if (SHOT) await p.screenshot({ path: `${SHOT}/lab-${market ? 'm' : 'b'}-${GOODS.findIndex((g) => g.name === name)}.png` });
+    await tap('[data-kbs-print]'); await sleep(500);
+    if (market) { /* le nombre se choisit : 1 proposé, et on tape celui qu'on veut */
+      const at = await p.$eval('[data-bqx-copies]', (i) => i.value); if (at !== '1') ok(false, 'the number starts at 1', at);
+      if (copies) { await p.evaluate((v) => { const i = document.querySelector('[data-bqx-copies]'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }, copies); await sleep(200); }
+      if (SHOT && copies) await p.screenshot({ path: `${SHOT}/ask.png` });
+      await tap('[data-action="bqx-print-go"]'); await sleep(700);
+    } if (SHOT) await p.screenshot({ path: `${SHOT}/lab-${market ? 'm' : 'b'}-${GOODS.findIndex((g) => g.name === name)}.png` });
     await tap('#kpr-savepdf'); const o = (await out())[0]; await shut(); return o;
   };
   const said = (o) => (o.pdf || [o.page]).join(' | ').replace(/\s+/g, ' ');
@@ -70,6 +76,16 @@ try {
   const one = await label(GOODS[0].name), t1 = said(one);
   ok((market ? t1.includes(GOODS[0].name) : /^Gaufrettes/.test(t1)) && /\b4 MAD/.test(t1), 'the label carries the name and the price', t1);
   ok(market ? !NO_SIZE.test(t1) && one.pdf.length === 3 : /Taille unique/.test(t1), market ? 'a supermarket prints one shelf label, without a size: name, price, number' : 'a boutique keeps « Taille unique »', one);
+  if (market) {
+    const seven = await label(GOODS[0].name, '7'); ok(seven.pdf.filter((x) => x === GOODS[0].name).length === 7, 'typing 7 prints 7 labels, whatever the stock', seven);
+    await p.evaluate((id) => window.Kiwi.handlers['bqx-open'](null, id), await idOf(GOODS[0].name)); await sleep(900);
+    const words = await p.$eval('[data-kbs-print]', (b) => b.textContent.trim()); await tap('[data-kbs-print-all]'); await sleep(500);
+    ok(words === 'Imprimer des étiquettes' && await p.$eval('[data-bqx-copies]', (i) => i.value) === '2', 'the button announces no number; « Tout le stock » fills in the stock', words); await shut();
+    /* Un vêtement vendu au supermarché a des tailles : pas de fenêtre, une étiquette par pièce, toutes tailles. */
+    const wear = await p.evaluate(() => { const C = window.KiwiBoutiqueCatalog, g = C.listProducts({}).find((x) => C.getProduct(x.id).variants.length > 1); window.Kiwi.handlers['bqx-open'](null, g.id); return C.getProduct(g.id).variants.length; }); await sleep(900);
+    await tap('[data-kbs-print]'); await sleep(500); await tap('#kpr-savepdf'); const sizes = new Set((await out())[0].pdf.filter((x) => / · /.test(x)));
+    ok(sizes.size > 1, 'a garment sold there still prints every size', [wear, ...sizes]); await shut();
+  }
   const long = said(await label(GOODS[1].name));
   if (market) ok(long.replace(/ \| /g, ' ').includes(GOODS[1].name) && /21,50 MAD/.test(long), 'a long name is written in full, on two lines', long);
   const dear = said(await label(GOODS[2].name));
