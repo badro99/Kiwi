@@ -124,7 +124,9 @@ export async function trustedRequest(env, merchant, req) {
     if (!sale) return { error: 'sale-not-found' };
     if (sale.void_ts != null) return { error: 'already-void' };
     /* Un emporter part avec sa vente : le patron lit ce que vaut la commande, pas la somme après remise. */
-    const cents = Math.max(sale.amount_cents != null ? Number(sale.amount_cents) : Math.round(Number(sale.amount) * 100), await takeawayCents(env, merchant, { id: req.ref }));
+    const order = await takeawayCents(env, merchant, { id: req.ref });
+    if (order === null) return { error: 'approvals-unavailable' }; // jamais un montant amoindri sous les yeux du patron
+    const cents = Math.max(sale.amount_cents != null ? Number(sale.amount_cents) : Math.round(Number(sale.amount) * 100), order);
     const label = [String(sale.label || sale.ref || 'Ticket'), METHOD[sale.method] || String(sale.method || '')].filter(Boolean).join(' · ');
     return { ...req, amountCents: Number.isFinite(cents) && cents > 0 ? Math.round(cents) : 0, label: label.replace(/\s+/g, ' ').slice(0, 120) };
   }

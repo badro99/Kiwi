@@ -97,10 +97,21 @@ export async function auditCreditDebt(db, merchant, { source, key, addCents, owe
  * (carnet.js › attachBasket). La caisse demande l'accord pour le RESTE : c'est le reste qu'on juge, sinon
  * 149,50 dont 100 payés passait « sans accord » alors que le responsable avait accordé les 49,50. */
 const SAME_SALE_MS = 5000;
-const paidWith = (c, debt) => {
-  const at = Date.parse(debt.at);
-  const pay = (c.hist || []).find((h) => h && h.type === 'pay' && Date.parse(h.at) - at >= 0 && Date.parse(h.at) - at <= SAME_SALE_MS);
-  return pay ? Math.min(entryCents(pay), entryCents(debt)) : 0;
+/* Ce que `debts` laisse vraiment dû. Seul un versement arrivé dans la MÊME écriture compte, et chaque
+ * centime une seule fois : sinon un versement effaçait deux dettes voisines, ou un ancien versement une
+ * dette neuve, et la dette sans accord n'était pas signalée. */
+const stillOwed = (debts, pays) => {
+  const left = pays.map((p) => ({ at: Date.parse(p.at), cents: Math.max(0, entryCents(p)) }));
+  return debts.reduce((sum, debt) => {
+    const at = Date.parse(debt.at);
+    let due = entryCents(debt);
+    for (const p of left) {
+      if (!(p.at - at >= 0 && p.at - at <= SAME_SALE_MS)) continue;
+      const used = Math.min(due, p.cents);
+      due -= used; p.cents -= used;
+    }
+    return sum + due;
+  }, 0);
 };
 
 /* L'ardoise vient d'être écrite. `appended` est EXACTEMENT ce que l'union a
@@ -125,8 +136,10 @@ export async function auditCarnetWrite(db, merchant, appended, after, now = Date
     }
     const out = [];
     for (const [clientId, list] of groups) {
+      const hist = byId.get(clientId).hist || [];
+      const pays = appended.filter((a) => a && a.clientId === clientId && a.entry && a.entry.type === 'pay' && hist.includes(a.entry)).map((a) => a.entry);
       const verdict = await auditCreditDebt(db, merchant, { source: 'carnet', key: clientId, limitCents: limits.get(clientId),
-        addCents: list.reduce((n, a) => n + entryCents(a.entry) - paidWith(byId.get(clientId), a.entry), 0), owedAfterCents: owedOf(byId.get(clientId)),
+        addCents: stillOwed(list.map((a) => a.entry), pays), owedAfterCents: owedOf(byId.get(clientId)),
         ref: list.map((a) => a.key).join('\n') }, now);
       if (verdict) out.push({ key: clientId, verdict });
     }

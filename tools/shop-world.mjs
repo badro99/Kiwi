@@ -20,6 +20,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { suite } from './browser-trace.mjs';
+import { pinPage } from './clock-page.mjs';
 import { waitCodePad, typeCode } from './till-code-pad.mjs';
 
 export const ROOT = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -194,6 +195,7 @@ export async function openShop({ type = 'restaurant', plan = 'pro', name = 'shop
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_NAME_NOT_RESOLVED|^WebSocket connection to /.test(m.text())) d.errors.push('console: ' + m.text().slice(0, 200)); });
     page.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(base)) d.refused.push(`${r.status()} ${r.request().method()} ${r.url().slice(base.length).split('?')[0]}`); });
     page.on('dialog', (x) => { d.errors.push('boîte native : ' + x.message().slice(0, 120)); x.accept().catch(() => {}); });
+    await pinPage(page);   // une épreuve jouée à une autre date (tools/clock-dates.mjs)
     await page.evaluateOnNewDocument((entries) => {
       /* Une fois par appareil : la page consomme kiwiPairHandoff, le reposer à chaque rechargement rejouait l'ouverture depuis le tableau de bord. */
       try { if (!localStorage.getItem('shopWorldSeeded')) { for (const [k, v] of Object.entries(entries)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); localStorage.setItem('shopWorldSeeded', '1'); } } catch (_) {}

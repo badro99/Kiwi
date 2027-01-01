@@ -149,7 +149,7 @@
         return;
       }
       list.innerHTML = cashMovements.slice().reverse().map(m => {
-        const hh = String(m.time.getHours()).padStart(2, '0');
+        const hh = String((globalThis.window?.KiwiDayReport?.wall?.(m.time) || m.time).getHours()).padStart(2, '0');
         const mm = String(m.time.getMinutes()).padStart(2, '0');
         const icon = m.type === 'in' ? 'arrow-down-to-line' : 'arrow-up-from-line';
         const sign = m.type === 'in' ? '+ ' : '− ';

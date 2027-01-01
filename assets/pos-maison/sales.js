@@ -1,12 +1,12 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, isConsignedProduct, findSale, P, toast, ticketTotals, ticketCount, isOfflineRef, STAFF, assignTicketNumber, freshTicket, renderBadges, checkout, lineUnit, linePromo, merchantSlug, stockAdd, sizesOf, pieceUnitPrice, promoForLine, ticketClient, firstFree, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, IS_DEMO, AVOIRS, creditRequest, creditFromServer, SALES, isToday, switchView, firstName, ensureStockJournal, rebuildCatalog, renderAll, BY_EAN } from '../pos-maison.js?v=483';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, isConsignedProduct, findSale, P, toast, ticketTotals, ticketCount, isOfflineRef, STAFF, assignTicketNumber, freshTicket, renderBadges, checkout, lineUnit, linePromo, merchantSlug, stockAdd, sizesOf, pieceUnitPrice, promoForLine, ticketClient, firstFree, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, IS_DEMO, AVOIRS, creditRequest, creditFromServer, SALES, isToday, switchView, firstName, ensureStockJournal, rebuildCatalog, renderAll, BY_EAN } from '../pos-maison.js?v=487';
 import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
-import { bqReal, openExchSummary, openVoucher, catDB, openScannerTest, normScan } from './checkout.js?v=393';
-import { invSetModal, offerRegister } from './inventory.js?v=393';
+import { bqReal, openExchSummary, openVoucher, catDB, openScannerTest, normScan } from './checkout.js?v=397';
+import { invSetModal, offerRegister } from './inventory.js?v=397';
 import '../money-cents.js?v=8'; import { cardLine, clientReward, rewardHint, rewardCost, toggleReward } from '../retail-reward.js?v=4';
-import { photoImg } from '../retail-photos.js?v=8'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
+import { photoImg } from '../retail-photos.js?v=8'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=3';
 import { mzKitTicketFoot, mzSellSearch, mzSkinOn, mzClientLabel } from './kit-2027.js?v=28'; import { openTickets } from '../retail-open-tickets.js?v=9';
 import { mzTicketRemise, mzItemBargain, mzTr as tr, ensureCss as mzRemCss } from './ticket-remise.js?v=11';
-import { mzPageGrid } from './grid-pager.js?v=1'; import { mzOpenFiche } from './client-fiche.js?v=38'; import { oversellOk, reservedOk } from '../pos-boutique/oversell.js?v=6';
+import { mzPageGrid } from './grid-pager.js?v=1'; import { mzOpenFiche } from './client-fiche.js?v=38'; import { oversellOk, reservedOk } from '../pos-boutique/oversell.js?v=7';
 import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsEmpty } from './client-view.js?v=6';
 
 
@@ -30,7 +30,8 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
   const DAYS   = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
   const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   const pad2   = (n) => String(n).padStart(2, '0');
-  const fmtDT  = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} · ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  const wall   = (d) => globalThis.window?.KiwiDayReport?.wall?.(d) || d;   // l'heure du magasin, pas celle de l'appareil (KiwiDayReport.wall)
+  const fmtDT  = (at, d = wall(at)) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} · ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
   const fmtDay = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
   /* Un avoir vit six mois : son échéance tombe presque toujours l'année suivante.
      Sans millésime, « sam. 14 févr. » sur un bon papier ne dit pas si c'est celui
@@ -52,7 +53,7 @@ import { mzClientsView, mzClientsBar, mzClientsMoney, mzClientsEvent, mzClientsE
   /* Un avoir sans date limite (Reçu · Validité des bons vide) porte l'an 2999. */
   const fmtValidUntil = (until) => new Date(until).getFullYear() >= 2900
     ? (globalThis.window?.KiwiCaisseLang || { tr: (s) => s }).tr('sans date limite') : fmtDayY(creditLastDay(until));
-  const fmtHM  = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  const fmtHM  = (at, d = wall(at)) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
   const MIN = 60 * 1000;
 
   /* Deterministic pseudo-barcode (Code-39 lookalike) from any id. */

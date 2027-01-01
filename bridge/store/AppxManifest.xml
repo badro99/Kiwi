@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- « Kiwi Imprimante » for the Microsoft Store. KIWI_* words are filled in by
+     .github/workflows/printer-app.yml: the three identity values are given by
+     Partner Center when the name is reserved, the version comes from Cargo.toml. -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap5 rescap">
+  <Identity Name="KIWI_NAME" Publisher="KIWI_PUBLISHER" Version="KIWI_VERSION.0" ProcessorArchitecture="KIWI_ARCH"/>
+  <Properties>
+    <DisplayName>Kiwi Imprimante</DisplayName>
+    <PublisherDisplayName>KIWI_DISPLAY</PublisherDisplayName>
+    <Logo>images\50.png</Logo>
+  </Properties>
+  <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0"/></Dependencies>
+  <Resources><Resource Language="fr-FR"/><Resource Language="en-US"/><Resource Language="ar-MA"/></Resources>
+  <Applications>
+    <Application Id="Kiwi" Executable="kiwi-imprimante.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Kiwi Imprimante" Description="Imprime les tickets de la caisse Kiwi." BackgroundColor="transparent" Square150x150Logo="images\150.png" Square44x44Logo="images\44.png"/>
+      <Extensions>
+        <uap5:Extension Category="windows.startupTask" Executable="kiwi-demarrage.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:StartupTask TaskId="KiwiImprimante" Enabled="true" DisplayName="Kiwi Imprimante"/>
+        </uap5:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities><Capability Name="internetClient"/><rescap:Capability Name="runFullTrust"/></Capabilities>
+</Package>

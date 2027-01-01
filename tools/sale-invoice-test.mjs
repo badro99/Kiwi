@@ -452,19 +452,19 @@ ok(passed + 1 === EXPECTED_COUNT, `exact control count verified (${passed + 1}/$
       catch (e) { sqlite.exec('ROLLBACK'); throw e; }
     },
   } };
-  const M = 'shop-serie';
+  const M = 'shop-serie', Y = new Date().getUTCFullYear(); /* the series restarts each year, and a till sale is invoiced today (Morocco is on UTC) */
   const oldInv = sqlite.prepare('INSERT INTO sale_invoices (merchant, seq, number, sale_id, customer, snapshot, created_ts) VALUES (?,?,?,?,?,?,?)');
-  for (let i = 1; i <= 3; i++) oldInv.run(M, i, `F-2026-000${i}`, `hist-${i}`, null, '{}', 1771488000000);
+  for (let i = 1; i <= 3; i++) oldInv.run(M, i, `F-${Y}-000${i}`, `hist-${i}`, null, '{}', Date.now() - 5000);
   ok(sqlite.prepare('SELECT COUNT(*) n FROM invoice_series').get().n === 0, 'v2: invoice_series starts empty for a merchant with till history');
 
-  const manual = (docRef) => SERIES.allocateNumber(env, M, 'F', 2026, { docRef });
+  const manual = (docRef) => SERIES.allocateNumber(env, M, 'F', Y, { docRef });
   const sale = (id, cents) => {
     sqlite.prepare('INSERT OR IGNORE INTO sales (id, merchant, amount, amount_cents, method, ref, ts) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .run(id, M, cents / 100, cents, 'cash', 'R-' + id, Date.now() - 1000);
     return getOrCreateSaleInvoice(env, M, id, null, { issuedTs: Date.now(), totals: { ttc: cents / 100 } });
   };
   const m1 = await manual('doc-1');
-  ok(m1.seq === 4 && m1.number === 'F-2026-0004', 'v2: a manual invoice continues after the till history (F-2026-0004)');
+  ok(m1.seq === 4 && m1.number === `F-${Y}-0004`, 'v2: a manual invoice continues after the till history (F-2026-0004)');
   const t1 = await sale('s-1', 5000);
   ok(t1.seq === 5 && t1.number.endsWith('-0005'), 'v2: the next till invoice takes the following number');
   const m2 = await manual('doc-2');
@@ -476,9 +476,9 @@ ok(passed + 1 === EXPECTED_COUNT, `exact control count verified (${passed + 1}/$
   ok(sqlite.prepare("SELECT COUNT(*) n FROM invoice_series WHERE doc_ref IN ('s-1', 's-2')").get().n === 2, 'v2: the till reserves its number in invoice_series in the same batch');
   const again = await sale('s-1', 5000);
   ok(again.existing === true && again.seq === 5 && sqlite.prepare("SELECT COUNT(*) n FROM invoice_series WHERE doc_ref = 's-1'").get().n === 1, 'v2: re-invoicing a sale keeps its number and reserves nothing more');
-  const av = await SERIES.allocateNumber(env, M, 'AV', 2026, { docRef: 'cn-1' });
-  const dv = await SERIES.allocateNumber(env, M, 'D', 2026, { docRef: 'q-1' });
-  ok(av.number === 'AV-2026-0001' && dv.number === 'D-2026-0001', 'v2: credit notes and quotes have their own series');
+  const av = await SERIES.allocateNumber(env, M, 'AV', Y, { docRef: 'cn-1' });
+  const dv = await SERIES.allocateNumber(env, M, 'D', Y, { docRef: 'q-1' });
+  ok(av.number === `AV-${Y}-0001` && dv.number === `D-${Y}-0001`, 'v2: credit notes and quotes have their own series');
 }
 
 // ── 10. La langue du tableau de bord habille l'aperçu et les messages ─────────

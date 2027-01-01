@@ -106,6 +106,16 @@ zone, or Node's pre-2026c data at +01) and the store's clock disagree. On
 and `orderpro-guest-api-test` red every day before iftar; both now read the
 law. Not part of the gate: a few minutes per hour swept.
 
+`node tools/clock-dates.mjs [suites…]` moves the DATE instead of the hour: the end
+of a month, the night after 28 February, Europe's clock change, New Year's Eve and
+morning, 29 February. It runs only the suites named (by default the dated money
+ones, in about twenty seconds), never the gate, and it reaches the browser:
+`tools/shop-world.mjs` and the invoicing suite pin their pages through
+`tools/clock-page.mjs`. A suite that is also red on the « now » line is not about
+the date. On 2027-01-01 it was written because two suites had gone red that very
+morning (`sale-invoice-test`, `invoicing-v2-browser-test`): both took « 2026 » for
+the current year of the invoice series.
+
 
 `tools/zone-law-test.mjs` checks exact twin drift, unconditional bundle tags,
 simulated stale/current ICU, both Moroccan zones, pre/post cutover and the fold,

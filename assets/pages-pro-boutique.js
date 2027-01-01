@@ -710,17 +710,18 @@ function _bqxGridHtml() {
         : _bqxQuery ? t.noResult
         : (_bqxTillReads() ? _bqxPfFill(t.createTill, { hint: _bqxTillHint() }) : t.createFirst));
   }
+  const rows = (one) => { const d = { products, one, filters: [_bqxView, _bqxFilter, _bqxQuery, _bqxColorFilter, _bqxLowOnly] }; document.dispatchEvent(new CustomEvent('kiwi:inventory-rows', { detail: d })); return d.html ?? products.map(one).join(''); };   // inventory-rows.js : 80 à la fois
   if (_bqxView === 'list') {
-    if (_bqxMkD && _bqxCopy().market) return `<div class="bqx-list kpg-card">${_bqxMkD.head(_bqxPfLang())}${products.map(_bqxRowHtml).join('')}</div>`; return `<div class="bqx-list kpg-card">
+    if (_bqxMkD && _bqxCopy().market) return `<div class="bqx-list kpg-card">${_bqxMkD.head(_bqxPfLang())}${rows(_bqxRowHtml)}</div>`; return `<div class="bqx-list kpg-card">
       <div class="bqx-lhead" aria-hidden="true"><span></span><span>${_esc(t.hProduct)}</span><span>${_esc(t.hColors)}</span><span class="r">${_esc(t.hVariants)}</span><span>${_esc(t.hCodes)}</span><span class="r">${_esc(t.hPrice)}</span><span class="r">${_esc(t.hStock)}</span></div>
-      ${products.map(_bqxRowHtml).join('')}
+      ${rows(_bqxRowHtml)}
     </div>`;
   }
   // Dès qu'un seul produit a sa photo, la grille passe en vignettes : les
   // autres gardent leurs initiales sur la teinte de leur rayon. Sans aucune
   // photo, la carte reste compacte plutôt que d'aligner des aplats vides.
   const media = products.some((p) => _bqxPhotoSrc(p));
-  return `<div class="bqx-grid ${media ? 'is-media' : 'is-compact'}">${products.map(_bqxCardHtml).join('')}</div>`;
+  return `<div class="bqx-grid ${media ? 'is-media' : 'is-compact'}">${rows(_bqxCardHtml)}</div>`;
 }
 
 /* Une carte, ou une ligne, qui s'ouvre au toucher, ou se coche en mode
@@ -1793,7 +1794,7 @@ function _bqxSheetSub(data) {
   return `${_bqxShelf() ? '' : (data.category ? data.category.name : t.noCat) + ' · '} ${_bqxPrice(data.product.priceMAD)} ${t.cur}${_bqxMk ? _bqxMk.perWord(data.product) : ''} · ${_bqxPfFill(t.inStock, { n: data.stock })} · ${_bqxPfFill(t.lowAt, { n: CAT().lowAt(data.product) })}`;
 }
 
-let _bqxMk = null, _bqxMkD = null; const _bqxShelf = () => !!_bqxMkD && !!_bqxCopy().market; /* market-form.js et market-dash.js, la fiche et l'inventaire d'un supermarché */ let _bqxSzMod = null, _bqxSzView = null; const _bqxSz = () => (_bqxSzMod ? Promise.resolve(_bqxSzMod) : import(new URL('assets/boutique-sizes.js?v=150', document.baseURI).href).then((m) => (_bqxCopy().market ? Promise.all([import(new URL('assets/market-form.js?v=117', document.baseURI).href), import(new URL('assets/market-dash.js?v=165', document.baseURI).href)]).then(([k, d]) => { _bqxMk = k; _bqxMkD = d; d.serve((arg) => ({ cat: CAT(), merchant: _bqxVenue(), mode: arg, lang: _bqxPfLang(), price: _bqxPrice, cur: _bqxInvT().cur, onClose: () => { if (_bqxOnInv()) _renderInventory(); } })); }) : Promise.resolve()).then(() => (_bqxSzMod = m))));
+let _bqxMk = null, _bqxMkD = null; const _bqxShelf = () => !!_bqxMkD && !!_bqxCopy().market; /* market-form.js et market-dash.js, la fiche et l'inventaire d'un supermarché */ let _bqxSzMod = null, _bqxSzView = null; const _bqxSz = () => (_bqxSzMod ? Promise.resolve(_bqxSzMod) : import(new URL('assets/boutique-sizes.js?v=154', document.baseURI).href).then((m) => (_bqxCopy().market ? Promise.all([import(new URL('assets/market-form.js?v=121', document.baseURI).href), import(new URL('assets/market-dash.js?v=174', document.baseURI).href)]).then(([k, d]) => { _bqxMk = k; _bqxMkD = d; d.serve((arg) => ({ cat: CAT(), merchant: _bqxVenue(), mode: arg, lang: _bqxPfLang(), price: _bqxPrice, cur: _bqxInvT().cur, onClose: () => { if (_bqxOnInv()) _renderInventory(); } })); }) : Promise.resolve()).then(() => (_bqxSzMod = m))));
 function _bqxOpenProduct(pid, target, drawerOnly) {
   const t = _bqxShT();
   const data = CAT().getProduct(pid);

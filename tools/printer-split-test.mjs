@@ -40,7 +40,8 @@ function realm(source = core, lang = 'fr', idleCallback = true) {
   const context = vm.createContext({ console, Promise, Uint8Array, AbortController,
     localStorage: { getItem: k => storage.get(k) || null, setItem: (k,v) => storage.set(k,String(v)), removeItem: k => storage.delete(k) },
     navigator: {}, document: { createElement: element, getElementById: () => null,
-      head: { appendChild: el => { if (el.tag === 'script') scripts.push(el); } },
+      // The guide (setup-guide.js) cannot load in this realm: the window must open exactly as before it existed.
+      head: { appendChild: el => { if (/setup-guide/.test(el.src)) Promise.resolve().then(() => el.onerror()); else if (el.tag === 'script') scripts.push(el); } },
       body: { appendChild: el => nodes.push(el) }, addEventListener: (name, fn) => listeners.set(name,fn) },
     setTimeout: fn => { timers.push(fn); return 1; }, clearTimeout() {},
     addEventListener() {}, dispatchEvent() {}, CustomEvent: class {},

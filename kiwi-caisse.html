@@ -115,7 +115,7 @@
        KiwiHardware.print routes receipts through them when a printer is paired. -->
   <script src="assets/escpos.js?v=42" defer></script>
   <script src="assets/printer/transports.js?v=26" defer></script>
-  <script src="assets/printer-bridge.js?v=138" defer></script>
+  <script src="assets/printer-bridge.js?v=143" defer></script>
   <script src="assets/caisse-hardware.js?v=23" defer></script>
   <!-- Canal de poussée facultatif : quand le concentrateur temps réel est
        déployé, la caisse relit l'état des tables à l'instant où un serveur le
@@ -245,7 +245,7 @@
        each (assets/pos-<id>.{js,css}, assets/pressing-caisse.{js,css} pour le
        pressing). Tap the pin-foot note for the code legend.
        Any unlisted code still opens the restaurant caisse below. -->
-  <script src="assets/pos-dispatch.js?v=948" defer></script>
+  <script src="assets/pos-dispatch.js?v=963" defer></script>
   <link rel="stylesheet" href="assets/caisse-dna.css?v=11" />
   <link rel="stylesheet" href="assets/print-paper.css?v=3" />
   <script src="assets/caisse-dna.js?v=3" defer></script>
@@ -270,10 +270,10 @@
   <meta name="apple-mobile-web-app-title" content="Caisse" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/kiwi-employee-180.png?v=2" />
   <script src="assets/pwa-update.js?v=371" defer></script>
-  <script src="assets/caisse-pwa.js?v=801" defer></script>
+  <script src="assets/caisse-pwa.js?v=804" defer></script>
   <link rel="modulepreload" href="assets/live-link/queue-store.js?v=39">
   <script type="module" src="assets/live-link.js?v=172" defer></script>
-  <script src="assets/retail-balances.js?v=45" defer></script>
+  <script src="assets/retail-balances.js?v=46" defer></script>
   <script src="assets/retail-sale-hold.js?v=10" defer></script>
   <script src="assets/repeat-sale-guard.js?v=7" defer></script>
   <script src="assets/delivery-collect.js?v=7" defer></script>
@@ -303,7 +303,7 @@
        avec le tableau de bord. Après cloud-doc.js, dont il tient sa copie
        serveur · c'est ce qui fait qu'un Z clôturé sur l'iPad du comptoir
        s'ouvre le lendemain sur le téléphone du patron. -->
-  <script src="assets/day-report.js?v=115" defer></script> <script src="assets/z-reconciliation.js?v=48" defer></script>
+  <script src="assets/day-report.js?v=116" defer></script> <script src="assets/z-reconciliation.js?v=48" defer></script>
   <!-- Fidélité · Carnet clients: the shared client book (KiwiStore), captured on
        the till, read live on the owner's dashboard. venue-store → clients-store → book. -->
   <script src="assets/venue-store.js?v=11" defer></script>
@@ -317,7 +317,7 @@
        tableau de bord. Les quantités passent par le registre append-only ; ce
        pont ne maintient jamais un second snapshot propre à la caisse. -->
   <script src="assets/caisse-stock-sync.js?v=12" defer></script>
-  <script src="assets/pos-inventory-count.js?v=58" defer></script>
+  <script src="assets/pos-inventory-count.js?v=69" defer></script>
   <!-- Les horaires de l'établissement, réglés une seule fois côté tableau de
        bord. La caisse les LIT : ouvrir un service hors horaires demande une
        dérogation nommée, et la journée commerciale du Z suit l'heure de
@@ -331,7 +331,7 @@
        (receipt-ui.js) n'est PAS chargé ici : un réglage à deux endroits, ce sont
        deux vérités. Après venue-store.js, dont il tient sa fiche par
        établissement. -->
-  <script src="assets/receipt.js?v=72" defer></script>
+  <script src="assets/receipt.js?v=74" defer></script>
   <!-- Coûts privés + recettes : nécessaires pour transformer une vente de
        produit en sorties d'ingrédients sans exposer les prix d'achat. -->
   <script src="assets/cost.js?v=31" defer></script>
@@ -367,7 +367,7 @@
        les seize métiers, pas seulement au restaurant. Ressort un ticket de la
        journée avec son numéro d'origine et la mention de duplicata, sans jamais
        réencaisser. Après receipt.js, dont il compose les documents. -->
-  <script src="assets/invoice.js?v=33" defer></script> <script src="assets/pos-reprint.js?v=54" defer></script>
+  <script src="assets/invoice.js?v=34" defer></script> <script src="assets/pos-reprint.js?v=54" defer></script>
   <!-- Global operator access · long-press any Kiwi logo to open the console. -->
   <script src="assets/operator-access.js?v=5" defer></script>
   <!-- Auth guard: redirects to the auth page the moment the server signals
@@ -1940,11 +1940,11 @@
 
   <!-- Caisse declarations: parser-ordered classic scripts, before shared state. -->
   <link rel="preload" as="script" href="assets/caisse-strings.js?v=8" data-caisse-script><link rel="preload" as="script" href="assets/day-report-archive.js?v=7" data-caisse-script><link rel="preload" as="script" href="assets/wallet-till.js?v=8" data-caisse-script><link rel="preload" as="script" href="assets/caisse/dish-words.js?v=1" data-caisse-script><link rel="preload" as="script" href="assets/caisse/table-settlement.js?v=6" data-caisse-script><link rel="preload" as="script" href="assets/staff-perms-till.js?v=22" data-caisse-script><link rel="preload" as="script" href="assets/owner-approval.js?v=1" data-caisse-script><link rel="preload" as="script" href="assets/caisse/deals.js?v=10" data-caisse-script>
-  <link rel="preload" as="script" href="assets/caisse-accounting.js?v=139" data-caisse-script>
+  <link rel="preload" as="script" href="assets/caisse-accounting.js?v=140" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse-floor.js?v=62" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse-kitchen.js?v=98" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse/catalogue.js?v=70" data-caisse-script>
-  <link rel="preload" as="script" href="assets/caisse/till-frame.js?v=88" data-caisse-script>
+  <link rel="preload" as="script" href="assets/caisse/till-frame.js?v=89" data-caisse-script>
   <link href="assets/caisse/orders.js?v=4" data-caisse-lazy="orders">
   <link rel="preload" as="script" href="assets/caisse/payment.js?v=23" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse/split-tender.js?v=22" data-caisse-script>
@@ -1952,8 +1952,8 @@
   <link rel="preload" as="script" href="assets/caisse/settings.js?v=11" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse/held-sales.js?v=10" data-caisse-script>
   <link rel="preload" as="script" href="assets/caisse/discounts.js?v=20" data-caisse-script>
-  <link rel="preload" as="script" href="assets/caisse/returns.js?v=10" data-caisse-script>
-  <link rel="preload" as="script" href="assets/caisse/handover.js?v=15" data-caisse-script>
+  <link rel="preload" as="script" href="assets/caisse/returns.js?v=11" data-caisse-script>
+  <link rel="preload" as="script" href="assets/caisse/handover.js?v=16" data-caisse-script>
   <link href="assets/caisse-loyalty-reward.js?v=13" data-caisse-lazy="loyalty-reward"><link href="assets/card-scan.js?v=4" data-caisse-lazy="card-scan"><link href="assets/vendor/zxing-browser.min.js?v=1" data-caisse-lazy="qr-decoder">
   <link href="assets/caisse/inventory.js?v=17" data-caisse-lazy="inventory">
   <link href="assets/caisse/stock-pictures.js?v=9" data-caisse-lazy="stock-pictures"><link href="assets/stock-pics.js?v=15" data-caisse-lazy="stock-pics">

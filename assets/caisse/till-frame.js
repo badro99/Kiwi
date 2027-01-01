@@ -123,7 +123,7 @@
         editOptions: !sent && tillKitCanEditOptions(l), offer: tillKitOffer(l),
         comment: sent || l.kind === 'formula-part' ? null : { label: (globalThis.window?.KiwiCaisseLang || { tr: s => s }).tr((l.note || '').trim() ? 'Modifier le commentaire' : 'Commentaire du plat') } };   /* imprimé sous ce plat (counter-flow.js) */
     }
-    const tillKitClock = (v) => { const d = v ? new Date(v) : null; return d && !isNaN(d) ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : ''; };
+    const tillKitClock = (v) => { const at = v ? new Date(v) : null, d = at && !isNaN(at) ? (globalThis.window?.KiwiDayReport?.wall?.(at) || at) : null; return d && !isNaN(d) ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : ''; };
     /* « À suivre » sur une ligne pas encore envoyée (caisse-kitchen.js, toggleLineHold) ; au service par plats, la ligne choisit son service à la place (courses.js). */
     function tillKitHold(l, order) {
       if (!l || !l.uid || l.sent || courseMenuOn()) return {};

@@ -19,7 +19,7 @@ import tillLanguage from './caisse-lang-source.cjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 export const TARGET = 'assets/printer/pairing-lang.js';
-export const SOURCES = ['assets/printer/pairing-ui.js', 'assets/printer-bridge.js'];
+export const SOURCES = ['assets/printer/pairing-ui.js', 'assets/printer/setup-guide.js', 'assets/printer-bridge.js'];
 const BEGIN = '  /* GENERATED PRINTER WORDS BEGIN */\n';
 const END = '  /* GENERATED PRINTER WORDS END */\n';
 

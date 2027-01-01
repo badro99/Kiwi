@@ -2915,7 +2915,7 @@
   "excludedHtml": [
     {
       "path": "bridge/rust/src/local-page.html",
-      "reason": "page compiled into the Rust printer bridge; byte-identical to LOCAL_PAGE in bridge/server.js, checked by bridge-rust-parity-test.mjs; not a deployed product shell"
+      "reason": "page compiled into the Rust printer bridge; its words are checked by bridge-rust-parity-test.mjs; not a deployed product shell"
     },
     {
       "path": "content/guides/pages/breakEven/ar.html",

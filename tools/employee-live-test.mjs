@@ -1118,7 +1118,7 @@ ok(/if\s*\(!SV_DEMO\s*&&\s*\(!merchant\s*\|\|\s*!session\)\)[\s\S]{0,180}Session
     const app = boot(lang); await app.live.refresh(); await app.live.flushPunches();
     const panel = app.body.children[0];
     const date = new Date(oldAt).toLocaleString(lang === 'ar' ? 'ar-MA' : lang === 'en' ? 'en-GB' : 'fr-FR',
-      { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      { timeZone: 'Africa/Casablanca', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); // the shop's hour, not this computer's
     ok(panel && text(panel).includes(title) && text(panel).includes(date),
       'Wave S ' + lang + ' : après réouverture, pointage de 13 h listé avec jour et heure');
     ok(posts.filter(p => p.opId === 'expired').length === 1 && posts.filter(p => p.opId === 'expired')[0].attendanceCode === '' && posts.filter(p => p.opId === 'recent').length === 1,

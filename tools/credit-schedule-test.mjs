@@ -418,6 +418,19 @@ ok('promise date from the till: one row, idempotent');
   assert.ok(flags().every((x) => /^unapproved-[0-9a-f]{40}$/.test(x.id)), 'event ids come from a SHA-256 of the full key, not a slice');
   await commitBook(env, merchant, null, clone(carnet));
   assert.equal(flags().length, 3, 'a resent book appends nothing and flags nothing');
+  /* Un versement ne compte qu'une fois : deux dettes de 30 et un seul versement de 30 laissent 30 dus. */
+  const t = Date.now() + 3600000, when = (ms) => new Date(t + ms).toISOString();
+  audit.hist.push({ id: 'two-1', type: 'debt', label: 'Courses', amt: 30, at: when(0) }, { id: 'two-2', type: 'debt', label: 'Courses', amt: 30, at: when(1000) },
+    { id: 'two-p', type: 'pay', label: 'Règlement partiel', amt: 30, at: when(2000) });
+  await commitBook(env, merchant, null, clone(carnet));
+  assert.equal(flags().length, 4, 'one payment never hides two debts');
+  assert.equal(flags()[3].amount_cents, 3000, 'each centime paid counts once');
+  /* Un versement déjà au carnet ne paie pas une dette arrivée après lui, même à la même seconde. */
+  audit.hist.push({ id: 'late-1', type: 'debt', label: 'Courses', amt: 30, at: when(1500) });
+  await commitBook(env, merchant, null, clone(carnet));
+  assert.equal(flags().length, 5, 'an older payment does not hide a new debt');
+  assert.equal(flags()[4].amount_cents, 3000);
+  audit.hist.splice(-4); writeBook(carnet);
   carnet.pop();
   writeBook(carnet);
   ok('limit audit follows the union exactly: long ids sharing a prefix, twins, label-only differences, hashed event ids');

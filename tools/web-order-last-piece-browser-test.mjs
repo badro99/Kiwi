@@ -40,6 +40,10 @@ try {
     assert.equal(await lines(), 1, 'un second appui vend quand même : le vendeur décide');
     await sell(other.size);
     assert.equal(await lines(), 2, 'une autre taille se vend du premier coup');
+    /* une pièce que Kiwi compte à zéro et que personne n'a commandée : la douchette la vend du premier coup */
+    await d.page.evaluate(() => { const C = window.KiwiBoutiqueCatalog, p = C.addProduct({ name: 'Foulard Zéro', categoryId: C.listCategories()[0].id, priceMAD: 90, cost: 30 }); C.attachBarcode(C.ensureVariant({ productId: p.id, colorId: 'unique', size: 'TU', stock: 0 }).variant.id, '6111000000994'); });
+    await sleep(600); await d.page.keyboard.type('6111000000994', { delay: 4 }); await d.page.keyboard.press('Enter');
+    assert.ok(await d.until(() => document.querySelectorAll('#bq-tk-lines [data-bq-minus]').length === 3), 'le scan d’une pièce comptée à zéro, promise à personne, l’ajoute au ticket');
     assert.deepEqual(d.errors, []);
   });
 } finally { await shop.stop(); }

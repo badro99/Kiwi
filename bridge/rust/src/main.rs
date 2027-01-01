@@ -1,5 +1,6 @@
 //! Synchronous port of bridge/server.js. Config mutations are serialized; printer
 //! queues have independent locks so an offline printer cannot stall another one.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 use serde_json::{Value, json};
 use std::{
     collections::HashMap,
@@ -10,16 +11,18 @@ use std::{
     process::{Command, Stdio},
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
     },
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
+mod desktop;
+#[cfg(windows)]
+mod winspool;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const RELAY_MAX_RESPONSE_BYTES: u64 = 8 * 1024 * 1024;
 const NAME: &str = "kiwi-printer-bridge";
 const PAGE: &str = include_str!("local-page.html");
-const WIN_RAW_PS: &str = include_str!("win-raw.ps1");
 const ORIGINS: [&str; 4] = [
     "https://kiwi-maroc.pages.dev",
     "https://kiwi-os.com",
@@ -327,7 +330,11 @@ struct App {
     keep: u64,
     window: u64,
     persisted: Mutex<u64>,
-    win_query: Mutex<Option<usize>>,
+    /// Tickets being written right now, and when the last one went out (an update waits for quiet).
+    busy: AtomicUsize,
+    last_print: AtomicU64,
+    /// Installed as the « Kiwi Imprimante » app, not started by hand.
+    desktop: bool,
 }
 impl App {
     fn status(&self) -> Value {
@@ -617,14 +624,19 @@ impl App {
         if !allowed(&self.cfg.read(), &t) {
             return Err("printer-target-not-saved".into());
         }
-        self.print(&t, &b)
+        Ok(self.print(&t, &b, false)?.0)
     }
-    fn print(&self, t: &Value, b: &[u8]) -> Result<usize, PrintErr> {
-        if let Some(n) = t["osPrinter"].as_str() {
-            Ok(self.os_print(n, b)?)
+    /// Bytes written, and with `check` what the system spooler says became of them.
+    fn print(&self, t: &Value, b: &[u8], check: bool) -> Result<(usize, &'static str), PrintErr> {
+        self.busy.fetch_add(1, Ordering::SeqCst);
+        let result = if let Some(n) = t["osPrinter"].as_str() {
+            self.os_print(n, b, check).map_err(PrintErr::from)
         } else {
-            self.tcp(t, b)
-        }
+            self.tcp(t, b).map(|n| (n, ""))
+        };
+        self.last_print.store(now(), Ordering::SeqCst);
+        self.busy.fetch_sub(1, Ordering::SeqCst);
+        result
     }
 }
 fn err(s: &str) -> Value {
@@ -742,81 +754,54 @@ fn run_input(cmd: &mut Command, input: Option<&str>) -> (bool, String, String) {
         b.join().unwrap_or_default(),
     )
 }
-fn ps(script: &str) -> (bool, String, String) {
-    run(Command::new("powershell").args([
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-Command",
-        script,
-    ]))
-}
 impl App {
-    fn printers(&self) -> Vec<String> {
-        if cfg!(windows) {
-            let attempts = [
-                "Get-Printer | ForEach-Object { $_.Name }",
-                "Get-CimInstance -ClassName Win32_Printer | ForEach-Object { $_.Name }",
-                "Get-WmiObject -Class Win32_Printer | ForEach-Object { $_.Name }",
-            ];
-            let mut memo = self.win_query.lock().unwrap();
-            let mut order = vec![0, 1, 2];
-            if let Some(i) = *memo {
-                order.retain(|x| *x != i);
-                order.insert(0, i)
-            }
-            for i in order {
-                let names: Vec<_> = ps(attempts[i])
-                    .1
-                    .lines()
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                    .map(str::to_string)
-                    .collect();
-                if !names.is_empty() {
-                    *memo = Some(i);
-                    return names;
-                }
-            }
-            *memo = None;
-            vec![]
-        } else {
-            run(Command::new("lpstat").arg("-p"))
-                .1
-                .lines()
-                .filter_map(|s| {
-                    let mut p = s.split_whitespace();
-                    if p.next() == Some("printer") {
-                        p.next().map(str::to_string)
-                    } else {
-                        None
-                    }
-                })
-                .collect()
+    /// Name, port and driver of every printer this computer knows. `receipt` is a
+    /// guess used to put the till's printer first, never to hide another one.
+    #[cfg(windows)]
+    fn details(&self) -> Vec<Value> {
+        winspool::list()
+            .into_iter()
+            .map(|p| json!({"name":p.name,"port":p.port,"driver":p.driver,"offline":p.offline,"virtual":is_virtual(&p.name,&p.port),"receipt":looks_receipt(&p.name,&p.driver)}))
+            .collect()
+    }
+    #[cfg(not(windows))]
+    fn details(&self) -> Vec<Value> {
+        // `lpstat -e` prints bare names whatever the system language; `-v` adds the ports.
+        let ports = lpstat("-v");
+        let mut names: Vec<String> = lpstat("-p")
+            .lines()
+            .filter_map(|s| s.strip_prefix("printer ")?.split_whitespace().next().map(str::to_string))
+            .collect();
+        if names.is_empty() {
+            names = lpstat("-e").lines().map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect();
         }
+        names
+            .into_iter()
+            .map(|n| {
+                let port = ports
+                    .lines()
+                    .find(|l| l.contains(&format!(" {n}:")))
+                    .and_then(|l| l.split_once(&format!(" {n}:")))
+                    .map(|(_, p)| p.trim().to_string())
+                    .unwrap_or_default();
+                json!({"name":n,"port":port,"driver":"","offline":false,"virtual":is_virtual(&n,&port),"receipt":looks_receipt(&n,&port)})
+            })
+            .collect()
+    }
+    fn printers(&self) -> Vec<String> {
+        self.details().iter().map(|p| string(&p["name"])).collect()
     }
     fn default_printer(&self) -> String {
-        if cfg!(windows) {
-            for s in [
-                "(Get-CimInstance -ClassName Win32_Printer -Filter \"Default=True\").Name",
-                "(Get-WmiObject -Class Win32_Printer -Filter \"Default=True\").Name",
-            ] {
-                if let Some(n) = ps(s).1.lines().map(str::trim).find(|s| !s.is_empty()) {
-                    return n.into();
-                }
-            }
-            String::new()
-        } else {
-            run(Command::new("lpstat").arg("-d"))
-                .1
-                .split_once(':')
-                .and_then(|(_, s)| s.split_whitespace().next())
-                .unwrap_or("")
-                .into()
-        }
+        #[cfg(windows)]
+        return winspool::default_name();
+        #[cfg(not(windows))]
+        lpstat("-d")
+            .split_once(':')
+            .and_then(|(_, s)| s.split_whitespace().next())
+            .unwrap_or("")
+            .into()
     }
-    fn os_print(&self, n: &str, b: &[u8]) -> Result<usize, String> {
+    fn os_print(&self, n: &str, b: &[u8], check: bool) -> Result<(usize, &'static str), String> {
         let installed = self.printers();
         if installed.is_empty() {
             return Err("aucune imprimante installée sur cet ordinateur".into());
@@ -827,64 +812,40 @@ impl App {
                 installed.join(", ")
             ));
         }
-        let stamp = format!("kiwi-{}-{}.bin", now(), &random()[..6]);
-        let mut file = None;
-        for dir in [
-            env::temp_dir(),
-            env::current_exe()
-                .ok()
-                .and_then(|p| p.parent().map(|p| p.to_path_buf()))
-                .unwrap_or_default(),
-            env::current_dir().unwrap_or_default(),
-        ] {
-            if dir.to_string_lossy().starts_with("undefined") {
-                continue;
-            }
-            let p = dir.join(&stamp);
-            if fs::write(&p, b).is_ok() {
-                file = Some(p);
-                break;
-            }
-        }
-        let file = file
-            .ok_or("impossible d'écrire le ticket dans un dossier temporaire sur cet ordinateur")?;
-        let result = if cfg!(windows) {
-            let mut cmd = Command::new("powershell");
-            cmd.args([
-                "-NoProfile",
-                "-NonInteractive",
-                "-ExecutionPolicy",
-                "Bypass",
-                "-Command",
-                "-",
-            ])
-            .env("KIWI_PRINTER", n)
-            .env("KIWI_DATA", &file)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
-            let (ok, out, e) = run_input(&mut cmd, Some(WIN_RAW_PS));
+        #[cfg(windows)]
+        return winspool::send(n, b, check);
+        #[cfg(not(windows))]
+        {
+            let _ = check;
+            let mut file = tempfile::NamedTempFile::new().map_err(|e| e.to_string())?;
+            file.write_all(b).map_err(|e| e.to_string())?;
+            let (ok, _, e) =
+                run(Command::new("/usr/bin/lp").args(["-d", n, "-o", "raw"]).arg(file.path()));
             if ok {
-                Ok(out
-                    .split("KIWI_WROTE=")
-                    .nth(1)
-                    .and_then(|s| s.lines().next())
-                    .and_then(|s| s.trim().parse().ok())
-                    .unwrap_or(0))
-            } else {
-                Err(e.trim().lines().next().unwrap_or(out.trim()).to_string())
-            }
-        } else {
-            let (ok, _, e) = run(Command::new("lp").args(["-d", n, "-o", "raw"]).arg(&file));
-            if ok {
-                Ok(b.len())
+                Ok((b.len(), ""))
             } else {
                 Err(e.trim().lines().next().unwrap_or("").into())
             }
-        };
-        let _ = fs::remove_file(file);
-        result
+        }
     }
+}
+#[cfg(not(windows))]
+fn lpstat(arg: &str) -> String {
+    run(Command::new("/usr/bin/lpstat").arg(arg).env("LC_ALL", "C").env("LANG", "C")).1
+}
+fn is_virtual(name: &str, port: &str) -> bool {
+    let (n, p) = (name.to_lowercase(), port.to_lowercase());
+    ["pdf", "xps", "onenote", "fax", "anydesk", "teamviewer", "remote desktop"].iter().any(|w| n.contains(w))
+        || ["portprompt:", "nul:", "shrfax:", "file:"].iter().any(|w| p.starts_with(w))
+}
+fn looks_receipt(name: &str, driver: &str) -> bool {
+    let s = format!("{name} {driver}").to_lowercase();
+    [
+        "pos", "receipt", "thermal", "ticket", "esc/p", "tm-", "xprinter", "xp-", "rongta", "rpp", "star ", "tsp",
+        "bixolon", "srp-", "citizen", "ct-", "epson tm", "80mm", "58mm", "80c", "generic / text", "wd8", "gprinter", "zj-",
+    ]
+    .iter()
+    .any(|w| s.contains(w))
 }
 fn scan_hosts(addresses: &[String]) -> Vec<String> {
     let mut bases = Vec::new();
@@ -1179,7 +1140,7 @@ fn handle(a: Arc<App>, mut req: tiny_http::Request, p: u16) {
         send(
             req,
             200,
-            json!({"ok":true,"name":NAME,"version":VERSION,"capabilityRequired":true,"capability":if trust{a.cfg.capability()}else{String::new()},"lastTiming":*a.timing.lock().unwrap(),"relay":{"paired":r["paired"],"online":r["online"],"merchant":r["merchant"],"name":r["name"],"bridgeId":r["bridgeId"]}}),
+            json!({"ok":true,"name":NAME,"version":VERSION,"desktop":a.desktop,"platform":platform(),"capabilityRequired":true,"capability":if trust{a.cfg.capability()}else{String::new()},"lastTiming":*a.timing.lock().unwrap(),"relay":{"paired":r["paired"],"online":r["online"],"merchant":r["merchant"],"name":r["name"],"bridgeId":r["bridgeId"]}}),
         );
         return;
     }
@@ -1195,6 +1156,8 @@ fn handle(a: Arc<App>, mut req: tiny_http::Request, p: u16) {
             "/kiwi/print",
             "/kiwi/wake",
             "/kiwi/targets",
+            "/kiwi/quit",
+            "/kiwi/uninstall",
         ]
         .contains(&path.as_str());
     if protected {
@@ -1211,7 +1174,7 @@ fn handle(a: Arc<App>, mut req: tiny_http::Request, p: u16) {
             "/kiwi/printers" => send(
                 req,
                 200,
-                json!({"ok":true,"platform":platform(),"printers":a.printers(),"default":a.default_printer()}),
+                json!({"ok":true,"platform":platform(),"printers":a.printers(),"details":a.details(),"default":a.default_printer()}),
             ),
             "/kiwi/scan" => {
                 if a.scan.swap(true, Ordering::SeqCst) {
@@ -1234,6 +1197,21 @@ fn handle(a: Arc<App>, mut req: tiny_http::Request, p: u16) {
         a.unpair();
         send(req, 200, json!({"ok":true}));
         return;
+    }
+    // Only the installed app stops or removes itself; a bridge started by hand belongs to its window.
+    if a.desktop && (path == "/kiwi/quit" || path == "/kiwi/uninstall") {
+        send(req, 200, json!({"ok":true}));
+        if path == "/kiwi/uninstall" {
+            desktop::uninstall_from_page();
+        }
+        for _ in 0..50 {
+            if a.busy.load(Ordering::SeqCst) == 0 {
+                break;
+            }
+            thread::sleep(ms(200));
+        }
+        thread::sleep(ms(150));
+        std::process::exit(0);
     }
     if ![
         "/kiwi/targets",
@@ -1349,11 +1327,11 @@ fn handle(a: Arc<App>, mut req: tiny_http::Request, p: u16) {
                 );
                 return;
             }
-            match a.print(&t, &decode(&data)) {
-                Ok(bytes) => send(
+            match a.print(&t, &decode(&data), truth(&b["check"])) {
+                Ok((bytes, state)) => send(
                     req,
                     200,
-                    json!({"ok":true,"bytes":bytes,"via":if name.is_empty(){"tcp"}else{"os"},"timing":*a.timing.lock().unwrap()}),
+                    json!({"ok":true,"bytes":bytes,"via":if name.is_empty(){"tcp"}else{"os"},"state":state,"timing":*a.timing.lock().unwrap()}),
                 ),
                 Err(e) => {
                     let mut body = err(&e.msg);
@@ -1374,9 +1352,14 @@ fn hold_open() -> ! {
     std::process::exit(1)
 }
 fn main() {
+    desktop::secure_loading();
     let args: Vec<_> = env::args().collect();
     if args.iter().any(|s| s == "--version") {
         println!("{VERSION}");
+        return;
+    }
+    let mode = desktop::dispatch(&args);
+    if mode == desktop::Mode::Done {
         return;
     }
     let path = env::var_os("KIWI_BRIDGE_CONFIG")
@@ -1423,7 +1406,9 @@ fn main() {
             .trim_end_matches('/')
             .into(),
         persisted: Mutex::new(0),
-        win_query: Mutex::new(None),
+        busy: AtomicUsize::new(0),
+        last_print: AtomicU64::new(0),
+        desktop: mode == desktop::Mode::Service,
     });
     if args.iter().any(|s| s == "--unpair") {
         a.unpair()
@@ -1487,6 +1472,10 @@ fn main() {
     thread::spawn(move || relay_loop(app));
     let app = a.clone();
     thread::spawn(move || warm_loop(app));
+    if a.desktop {
+        let app = a.clone();
+        thread::spawn(move || desktop::update_loop(app));
+    }
     for req in server.incoming_requests() {
         let app = a.clone();
         thread::spawn(move || handle(app, req, p));

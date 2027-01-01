@@ -274,7 +274,7 @@
         return;
       }
 
-      const d   = entry.time instanceof Date ? entry.time : new Date(entry.time);
+      const at  = entry.time instanceof Date ? entry.time : new Date(entry.time), d = (globalThis.window?.KiwiDayReport?.wall?.(at) || at);
       const dd  = String(d.getDate()).padStart(2, '0');
       const mo  = String(d.getMonth() + 1).padStart(2, '0');
       const yy  = d.getFullYear();

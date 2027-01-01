@@ -16,7 +16,7 @@ import { voidSaleLoyalty } from '../clients.js';
 import { planSaleVoid, saleVoidStatements } from '../_cheque-debt.js';
 import { giftCardOfSale, giftRefusal, giftVoid } from '../_gift-cards.js';
 import { decide, dashboardMay, permissionDenied } from '../_permissions.js';
-import { approvedFor, markUsed, codeMayAct } from '../_owner-approvals.js';
+import { approvedFor, markUsed, codeMayAct, approvalsEnabled } from '../_owner-approvals.js';
 import { reverseSaleStock } from '../_sale-stock-reversal.js';
 import { cancelVoidedTakeaway, takeawayCents } from '../order/_voided-takeaway.js';
 import { poke } from '../_live.js';
@@ -436,8 +436,9 @@ export async function onRequestPost(ctx) {
   /* Seuls le patron (ou l'opérateur Kiwi) au tableau de bord et un accord valide
      échappent à la règle ; un gérant au tableau de bord y est soumis. */
   if (!approval && !dashboardOwner) {
-    const may = await codeMayAct(env, merchant, 'cancel-sale', Math.max(saleAmountCents, await takeawayCents(env, merchant, sale)));
-    if (may === null) return json({ error: 'approval-unavailable' }, 503);
+    const order = await takeawayCents(env, merchant, sale);
+    const may = await codeMayAct(env, merchant, 'cancel-sale', Math.max(saleAmountCents, order || 0));
+    if (may === null || (order === null && approvalsEnabled(merchant))) return json({ error: 'approval-unavailable' }, 503);
     if (!may) return json({ error: 'owner-approval-required' }, 403);
   }
 

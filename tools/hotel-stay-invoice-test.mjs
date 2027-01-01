@@ -21,6 +21,7 @@ import { computeTotals } from '../functions/api/invoices/_tax.js';
 import { htBase, stayInvoiceLines, MENTIONS } from '../functions/api/hotel/_stay-invoice.js';
 import { resetTableStateCacheForTests } from '../functions/api/hotel/_stay-events.js';
 import { T, panelHtml } from '../assets/hotel/stay-invoice.mjs';
+import { DateTimeFormat } from '../functions/api/_zone-law.js'; // Morocco as the law has it, not as this Node's table does
 
 let checks = 0; const ok = (msg) => { checks++; console.log('  ✓ ' + msg); };
 
@@ -62,7 +63,7 @@ sql.exec(fs.readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
 const now = Date.now(), secret = 'hotel-stay-invoice-test-secret-0001';
 sql.prepare('INSERT INTO accounts (id,email,name,business,salt,hash,created_ts) VALUES (?,?,?,?,?,?,?)').run('acc-hotel', 'owner@test.ma', 'Owner', 'Riad Test', 's', 'h', now);
 sql.prepare('INSERT INTO merchant_config (merchant,features,type,account_id,name,status,updated_ts) VALUES (?,?,?,?,?,?,?)').run('riad-test', '{}', 'hotel', 'acc-hotel', 'Riad Test', 'active', now);
-const zoneDay = (n) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now + n * 86400000));
+const zoneDay = (n) => new DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now + n * 86400000));
 const at = (n, hh) => Date.parse(zoneDay(n) + 'T' + hh + ':00Z');
 const DOSSIER = 'grp_test_invoice_0001';
 const agency = { id: 'acc-agency', name: 'Atlas Voyages', legalName: 'Atlas Voyages SARL', kind: 'agency', address: '12 rue Test, Rabat', ice: '123' };

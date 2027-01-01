@@ -40,7 +40,8 @@ export const VOIDS_COVER_ORDER = `(o.paid_ts IS NOT NULL AND o.mode <> 'table' A
 
 /* Ce que vaut l'emporter que la vente emporterait avec elle : c'est là-dessus que se juge l'accord du patron.
  * Le montant avant remise vient de la caisse : une vente « 72,50, remise 71,50 » coûte 1 MAD et annulait une
- * commande de 72,50 sous le seuil. Illisible : 0, et la commande ne pourra pas être annulée non plus. */
+ * commande de 72,50 sous le seuil. Pas de commande : 0. Illisible : null, jamais 0 :
+ * l'appelant refuse, sinon une panne d'un instant ferait passer l'annulation sous le seuil. */
 export async function takeawayCents(env, merchant, sale) {
   const id = orderOfSale(sale && sale.id);
   if (!id) return 0;
@@ -48,7 +49,7 @@ export async function takeawayCents(env, merchant, sale) {
     const row = await env.DB.prepare("SELECT total FROM orders WHERE id = ? AND merchant = ? AND mode <> 'table' AND paid_ts IS NOT NULL AND created_ts > ?")
       .bind(id, merchant, Date.now() - DAY_MS).first();
     return row ? Math.max(0, Math.round((Number(row.total) || 0) * 100)) : 0;
-  } catch (_) { return 0; }
+  } catch (_) { return null; }
 }
 
 /* Rend la commande annulée, ou null. Ne lève jamais : la vente est déjà annulée. */

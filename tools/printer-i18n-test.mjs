@@ -19,7 +19,8 @@ function boot(query = '', stored = {}, browser = '', blocked = false) {
   return { context, document, api: context.PrinterI18n };
 }
 const copy = boot().api.copy;
-const plain = (value) => value.replace(/<[^>]+>/g, '').replace(/\{\w+\}/g, '').trim();
+// « Kiwi Imprimante » is the app's name, the same in every language.
+const plain = (value) => value.replaceAll('Kiwi Imprimante', 'Kiwi').replace(/<[^>]+>/g, '').replace(/\{\w+\}/g, '').trim();
 for (const lang of ['fr', 'en', 'ar']) {
   assert.deepEqual(Object.keys(copy[lang]).sort(), Object.keys(copy.fr).sort());
   for (const [key, value] of Object.entries(copy[lang])) {

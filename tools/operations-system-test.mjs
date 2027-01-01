@@ -590,7 +590,7 @@ ok(db.prepare("SELECT [unique] FROM pragma_index_list('purchase_orders') WHERE n
    commerçant taperait le numéro et la référence de mémoire.  Le livre des achats
    se relit donc, ligne par ligne, avec le reste dû. */
 const book = await get(ownerCookie, `?merchant=${MERCHANT}&view=purchase-orders&limit=25`);
-ok(book.status === 200 && book.data.orders.map((o) => o.number).join(',') === 'BC-2026-000003,BC-2026-000002,BC-2026-000001',
+ok(book.status === 200 && book.data.orders.map((o) => o.number).join(',') === cancelNumber + ',BC-2026-000002,BC-2026-000001' && /^BC-\d{4}-000003$/.test(cancelNumber) /* commandé aujourd'hui, sans date : l'année en cours */,
   'the purchase book reads back, most recent order first');
 const closed = book.data.orders.find((o) => o.number === 'BC-2026-000002');
 const closedLine = closed.lines.find((l) => l.sku === 'BEURRE-500');

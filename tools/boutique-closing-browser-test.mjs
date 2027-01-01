@@ -45,26 +45,29 @@ const paper = async (d, from) => { for (let i = 0; i < 60; i++) { const all = (a
 const closings = () => shop.sql("SELECT expected_cents e, counted_cents c, gap_cents g, gap_reason r FROM cash_session_events WHERE event_type = 'close' ORDER BY occurred_ts");
 
 try {
-  await shop.S.run('deux caisses le même jour · chacune compte son tiroir, le magasin compte sa journée', async (t) => {
+  await shop.S.run('deux caisses le même jour · chacune compte son tiroir, le tableau de bord réunit la journée', async (t) => {
     const a = await shop.till(t, 'tablet', { printer: true }); await open(a, 500);
     const b = await shop.till(t, 'phone', { printer: true }); await open(b, 300);
     await sell(a, 'p_foulard', 'especes');
     const [scarf] = shop.sql("SELECT ref FROM sales WHERE amount_cents = 14950");
 
-    /* la seconde caisse, chargée avant la vente, la retrouve sans être rechargée */
+    /* la seconde caisse, chargée avant la vente, la retrouve par son numéro sans être rechargée */
     await sleep(15000);
-    await menu(b, 'echanges', true);
-    assert.ok(await b.until((ref) => (document.querySelector('[data-bq-panel="echanges"]')?.innerText || '').includes(ref), String(scarf.ref), 9000), `la vente ${scarf.ref} de la première caisse est dans « Échanges » de la seconde`);
+    await menu(b, 'echanges', true); await sleep(1500);
+    const shown = () => b.page.evaluate(() => document.querySelector('[data-bq-panel="echanges"]')?.innerText || '');
+    assert.ok(!(await shown()).includes(scarf.ref), 'la vente de la caisse voisine n’est pas dans la liste de celle-ci (règle du 30 déc.)');
+    await b.page.click('#bq-ret-q'); await b.type(String(scarf.ref));
+    assert.ok(await b.until((ref) => !!document.querySelector(`[data-bq-pick^="${ref}:"]`), String(scarf.ref), 9000), `son numéro exact, ${scarf.ref}, la retrouve : l’article peut se rapporter à n’importe quelle caisse`);
     await menu(b, 'vente', true); await sell(b, 'p_ceinture', 'especes', true);
 
     /* le téléphone ferme sans compter */
     const second = await closing(b, true);
     assert.deepEqual([second.opening, second.cashSales], [300, 120], 'le tiroir du téléphone n’attend que sa vente');
     await b.hit('^Clôturer sans compter$'); let sheet = await z(b);
-    assert.match(sheet, /Espèces 269,50 MAD Total 269,50 MAD/, 'le jour est celui du magasin : ' + sheet);
-    assert.match(sheet, /Ventes en espèces \+ 120,00 MAD 149,50 MAD encaissés hors de ce service Attendu 420,00 MAD Compté Non compté/, 'et le tiroir le dit : ' + sheet);
+    assert.match(sheet, /Espèces 120,00 MAD Total 120,00 MAD/, 'le Z est celui de cette caisse, le tableau de bord réunit les deux : ' + sheet);
+    assert.match(sheet, /Ventes en espèces \+ 120,00 MAD Attendu 420,00 MAD Compté Non compté/, 'et le tiroir n’attend que cela : ' + sheet); assert.doesNotMatch(sheet, /149,50/);
     await b.hit('^Imprimer le rapport Z$'); let out = await paper(b, 0);
-    assert.match(out, /149,50 MAD hors de ce service/); assert.match(out, /ATTENDU EN CAISSE 420 MAD Compté non compté/, 'le papier ne promet pas un comptage : ' + out);
+    assert.doesNotMatch(out, /149,50/, 'le papier ne parle pas de la caisse voisine'); assert.match(out, /ATTENDU EN CAISSE 420 MAD Compté non compté/, 'le papier ne promet pas un comptage : ' + out);
     assert.doesNotMatch(out, /RAPPROCHEMENT CARTE/, 'aucune vente par carte : rien à rapprocher');
     await b.hit('^Terminé$');
 
