@@ -161,6 +161,8 @@ jobs:
       - run: |
           curl -fsSL -o c.zip https://storage.googleapis.com/chromium-browser-snapshots/Linux_x64/1070081/chrome-linux.zip
           unzip -q c.zip -d "$RUNNER_TEMP" && "$RUNNER_TEMP/chrome-linux/chrome" --version
+      # Le puppeteer d'aujourd'hui ne sait plus piloter ce Chrome : celui de son époque.
+      - run: npm --prefix app i --no-save --ignore-scripts --no-audit --no-fund puppeteer-core@19.4.0
       - run: KIWI_GUIDE_OS=win7 KIWI_SHOTS=$PWD/shots KIWI_CHROMIUM_BIN="$RUNNER_TEMP/chrome-linux/chrome" node tools/printer-guide-browser-test.mjs
       - uses: actions/upload-artifact@v4
         if: always()

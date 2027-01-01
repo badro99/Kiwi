@@ -432,6 +432,12 @@ mod win {
         fn GetSystemDirectoryW(b: *mut u16, n: u32) -> u32;
         #[cfg(target_vendor = "win7")]
         fn LoadLibraryExW(name: Wide, file: isize, how: u32) -> isize;
+        #[cfg(target_vendor = "win7")]
+        fn GetModuleHandleW(name: Wide) -> isize;
+        #[cfg(target_vendor = "win7")]
+        fn GetProcAddress(module: isize, name: *const u8) -> *const core::ffi::c_void;
+        #[cfg(target_vendor = "win7")]
+        fn SetDllDirectoryW(folder: Wide) -> i32;
     }
     pub fn system_dir() -> std::path::PathBuf {
         let mut b = [0u16; 260];
@@ -446,7 +452,27 @@ mod win {
     /// nothing planted beside the downloaded file can take its place.
     #[cfg(target_vendor = "win7")]
     pub fn load_system_libraries() {
-        for dll in include_str!("../late-dlls.txt").split_whitespace() {
+        unsafe {
+            SetDllDirectoryW(wide("").as_ptr()); // never the current folder
+            // Windows 7 has this one since its 2011 update KB2533623: System32 and nowhere else.
+            let only = GetProcAddress(
+                GetModuleHandleW(wide("kernel32.dll").as_ptr()),
+                c"SetDefaultDllDirectories".as_ptr().cast(),
+            );
+            if !only.is_null() {
+                let only: extern "system" fn(u32) -> i32 = core::mem::transmute(only);
+                only(0x800);
+            }
+        }
+        // Ours, then those Windows itself looks for by name while we run. One that this
+        // Windows does not have is simply not loaded.
+        let later = "cryptbase.dll uxtheme.dll dwmapi.dll propsys.dll ntmarta.dll apphelp.dll \
+                     profapi.dll version.dll mswsock.dll dnsapi.dll rasadhlp.dll linkinfo.dll \
+                     ntshrui.dll srvcli.dll cscapi.dll slc.dll netutils.dll wkscli.dll dhcpcsvc.dll";
+        for dll in include_str!("../late-dlls.txt")
+            .split_whitespace()
+            .chain(later.split_whitespace())
+        {
             let path = wide(&system_dir().join(dll).to_string_lossy());
             unsafe { LoadLibraryExW(path.as_ptr(), 0, 8) }; // 8: its own needs come from System32 too
         }

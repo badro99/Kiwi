@@ -61,7 +61,7 @@ let tills = 0;
 /* One till, and the computer's printing app as `pc` describes it (pc.app null: not installed). */
 async function till(t, ua, pc) {
   const name = (ua === UA.ipad ? 'ipad' : 'win') + (++tills);
-  const ctx = await browser.createBrowserContext(); t.defer(() => ctx.close());
+  const ctx = await (browser.createBrowserContext ? browser.createBrowserContext() : browser.createIncognitoBrowserContext()); t.defer(() => ctx.close());
   const page = t.watch(await ctx.newPage());
   await page.setUserAgent(ua);
   await page.setViewport({ width: W, height: H });
