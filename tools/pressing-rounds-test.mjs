@@ -24,6 +24,7 @@ console.log('pressing-rounds-test');
 
 /* ── 1 · rules ── */
 const now = Date.parse('2026-12-02T10:00:00Z');
+Date.now = () => now; // mergeDocs oublie une suppression de plus de 30 jours : l'horloge de l'épreuve, pas celle du jour
 const stop = (id, o) => ({ id, kind: 'collecte', name: 'N' + id, phone: '', address: 'Rue ' + id, day: '2026-12-02', slot: 'matin', createdAt: now, updatedAt: now, ...o });
 const old = now - 40 * 86400000;
 const doc = M.safeDoc({ stops: [stop('a'), stop('b', { done: old, updatedAt: old }), stop('c', { deleted: now }), { nope: 1 }] }, now);

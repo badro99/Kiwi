@@ -1033,7 +1033,7 @@
 
 
 <script type="kiwi/later" data-src="assets/invoice.js?v=34"></script>
-<script type="kiwi/later" data-src="assets/invoicing.js?v=85"></script>
+<script type="kiwi/later" data-src="assets/invoicing.js?v=86"></script>
 <script type="kiwi/later" data-src="assets/depenses.js?v=13"></script>
 <script src="assets/oppo-cards.js?v=23" defer></script>
 <script src="assets/merchant-health.js?v=7" defer></script>
@@ -1150,7 +1150,7 @@
      client, so inventory can print barcode étiquettes to a thermal printer. -->
 <script type="kiwi/later" data-src="assets/escpos.js?v=42"></script>
 <script type="kiwi/later" data-src="assets/printer/transports.js?v=26"></script>
-<script type="kiwi/later" data-src="assets/printer-bridge.js?v=143"></script>
+<script type="kiwi/later" data-src="assets/printer-bridge.js?v=144"></script>
 <!-- Le catalogue boutique : le journal du stock, les échanges avec le serveur et
      le rayon (gros catalogues) en UN fichier, assets/boutique-catalog-till.js
      (cat boutique-catalog-parts.js boutique-catalog-shelf.js, comme la caisse :
@@ -1220,7 +1220,7 @@
 
 <script type="kiwi/later" data-src="assets/clients-directory.js?v=79"></script>
 <script type="kiwi/later" data-src="assets/customer-retention.js?v=28"></script>
-<script src="assets/pages/dashboard-startup.js?v=1035" data-startup="menu"></script>
+<script src="assets/pages/dashboard-startup.js?v=1038" data-startup="menu"></script>
 <!-- La voie d'entrée : reprendre le fichier d'articles de l'ancienne caisse au
      lieu de le retaper. Sert l'inventaire boutique ET la carte restaurant, donc
      APRÈS boutique-catalog.js et menu-catalog.js dont il écrit les données. -->
@@ -1241,13 +1241,12 @@
 <!-- The till's live room for the Plan de salle (KiwiFloorLive). Read-only
      poller of /api/floor/live; pages-pro.js reads it at open time. -->
 <script type="kiwi/later" data-src="assets/floorplan-live.js?v=29"></script>
-<script type="kiwi/later" data-src="assets/starter-copy.js?v=3"></script>
 
 
 <!-- Startup owners retain their classic deferred order before DOMContentLoaded.
      The explicit record also preserves critical priorities and offline URLs.
      Optional QR, channel and import/scan tools stay behind the first-use loader. -->
-<script src="assets/pages/dashboard-startup.js?v=1035"></script>
+<script src="assets/pages/dashboard-startup.js?v=1038"></script>
 <link rel="stylesheet" href="assets/planning-ui.css?v=30">
 <link rel="stylesheet" href="assets/briefing-items.css?v=1">
 <link rel="stylesheet" href="assets/help-centre.css?v=9">

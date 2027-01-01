@@ -18,7 +18,7 @@
  * La note dit ce qui est publié et ce qui ne l'est pas, avec ses sources. Elle
  * n'annonce ni date d'obligation ni amende : aucun texte publié n'en fixe au
  * jour de sa vérification (VERIFIED). À relire avant de changer cette date. */
-import { ublDocument, ublFileName, saleInvoiceDoc } from './ubl.mjs?v=2';
+import { ublDocument, ublFileName, saleInvoiceDoc } from './ubl.mjs?v=3';
 
 const VERIFIED = '2026-12-05';
 const SOURCES = {

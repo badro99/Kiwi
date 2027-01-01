@@ -28,7 +28,8 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const src = stockTestSource(ROOT);
+/* lineName est née dans la partie livrée, après le découpage : la source reconstruite ne la porte pas. */
+const src = stockTestSource(ROOT) + '\n' + (/\n {2}function lineName\([\s\S]*?\n {2}\}\n/.exec(readFileSync(path.join(ROOT, 'assets/stock/counts.js'), 'utf8')) || [''])[0];
 
 let passed = 0, failed = 0;
 async function ok(label, fn) {
@@ -83,7 +84,7 @@ try {
     ...['getWasteMovements', 'renderWasteJournal', 'exportWasteCsv'].map(fn),
     line('  const ctRef ='),
     ...['getAllCounts', 'filterCounts', 'renderCountsHistory', 'renderCountsRollup', 'exportCountsCsv'].map(fn),
-    asyncFn('openCountDetailModal'),
+    fn('lineName'), asyncFn('openCountDetailModal'),
     ...['stReviewBusyTake', 'stReviewBusyRelease', 'stReviewCountErr', 'stReviewCountPlan'].map(fn),
     asyncFn('stReviewCountSend'),
     asyncFn('reviewCount'),

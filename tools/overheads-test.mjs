@@ -61,6 +61,7 @@ const move = (id, day, cents, reason, category) => {
 const ledger = (id, o) => sql.prepare(`INSERT INTO money_ledger (id, merchant, idem_key, entry_date, amount_cents, direction, party_type, party_id, kind, method, cheque_id, archived, status, internal, created_at)
   VALUES (?, ?, ?, ?, ?, ?, 'supplier', 's1', ?, ?, ?, ?, ?, 0, ?)`).run(id, M, o.idem || id, o.day, o.cents, o.dir || 'out', o.kind || 'payment', o.method || 'transfer', o.cheque || null, o.archived || 0, o.status || 'posted', o.at || t0);
 const NOW = Date.parse('2026-12-15T12:00:00Z');
+Date.now = () => NOW; // la route lit l'horloge : sans vente, les salaires partent du mois en cours (rouge dès le 1er janvier sinon)
 const run = (from, to, o) => overheadsOf(env, M, from, to, { now: NOW, ...o });
 const cents = (r, cat) => (r.list.find((x) => x.cat === cat) || { cents: 0 }).cents;
 

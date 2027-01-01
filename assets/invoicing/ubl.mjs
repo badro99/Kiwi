@@ -249,7 +249,7 @@ export function saleInvoiceDoc(snapshot, issueDate) {
   const lines = [], allowances = [];
   let run = 0;
   /* Les remises en dernier : le cumul ne passe jamais sous zéro. */
-  [...(Array.isArray(s.lines) ? s.lines : [])].filter(Boolean).sort((a, b) => (cents(a.totalTTC) < 0) - (cents(b.totalTTC) < 0)).forEach((l) => {
+  [...(Array.isArray(s.lines) ? s.lines : [])].filter(Boolean).sort((a, b) => Number(cents(a.totalTTC) < 0) - Number(cents(b.totalTTC) < 0)).forEach((l) => {
     const ttc = cents(l.totalTTC), before = htOf(run);
     run += ttc;
     const net = htOf(run) - before;

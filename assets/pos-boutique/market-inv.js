@@ -6,10 +6,10 @@
  * liste), et les deux gestes du métier sont en tête, Réception et
  * Comptage (assets/market-stock.js, le même écran qu'au tableau de bord).
  * Rien de ceci ne s'allume pour une boutique (market.js › isMarket). */
-import { openStockScan, pendingStock } from '../market-stock.js?v=38';
-import { tops, topId, countOf, shelfProducts, shelfLine, subPills } from '../market-shelf.js?v=16';
-export * from '../market-shelf.js?v=16';
-import { groceryPhoto } from '../market-form.js?v=121';
+import { openStockScan, pendingStock } from '../market-stock.js?v=39';
+import { tops, topId, countOf, shelfProducts, shelfLine, subPills } from '../market-shelf.js?v=17';
+export * from '../market-shelf.js?v=17';
+import { groceryPhoto } from '../market-form.js?v=122';
 
 const tr = (s) => (globalThis.window?.KiwiCaisseLang ? window.KiwiCaisseLang.tr(s) : s);
 const lang = () => { try { const l = window.KiwiCaisseLang.get(); return l === 'en' || l === 'ar' ? l : 'fr'; } catch (_) { return 'fr'; } };

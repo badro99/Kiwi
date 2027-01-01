@@ -32,16 +32,13 @@ const NAME = new Map(NAMED.split(';').filter(Boolean).map((x) => x.split('=')).m
 /* L'adresse de l'icône d'un code-barres, ou ''. L'app ne les emporte pas (elles
  * pèseraient un quart du téléchargement, pour les seuls supermarchés) : elle les
  * demande au site, qui les lui laisse garder un an. */
-export function iconFor(code) {
-  const own = FILE.get(bare(code)), app = globalThis.window?.KiwiApiBase;
-  return own ? `${(app && app.base) || ''}/assets/market-icons/${own}.webp?v=${V}` : '';
-}
+const at = (own) => { const app = globalThis.window?.KiwiApiBase; return own ? `${(app && app.base) || ''}/assets/market-icons/${own}.webp?v=${V}` : ''; };
+export const iconFor = (code) => at(FILE.get(bare(code)));
 /* Celle d'un article : le premier de ses codes-barres que nous connaissons. */
 export function iconOf(product, cat = globalThis.window?.KiwiBoutiqueCatalog) {
   if (!product || !product.id || !cat || !cat.listVariants) return '';
   for (const v of cat.listVariants(product.id) || []) {
     for (const b of v.barcodes || []) { const src = iconFor(b && b.code); if (src) return src; }
   }
-  const named = NAME.get(fold(product.name));
-  return named ? `/assets/market-icons/${named}.webp?v=${V}` : '';
+  return at(NAME.get(fold(product.name)));
 }

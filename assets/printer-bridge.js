@@ -1043,7 +1043,7 @@
         document.head.appendChild(script);
       });
     }
-    guideLoad = Promise.all([load('/assets/printer/setup-guide-words.js?v=2'), load('/assets/printer/setup-guide.js?v=5')])
+    guideLoad = Promise.all([load('/assets/printer/setup-guide-words.js?v=2'), load('/assets/printer/setup-guide.js?v=6')])
       .then(function () {}, function () { guideLoad = null; });
     return guideLoad;
   }

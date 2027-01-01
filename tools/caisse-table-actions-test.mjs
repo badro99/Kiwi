@@ -58,7 +58,7 @@ assert.ok(journalListSource.includes('function renderJournalList'));
       method: 'cash', ref: 'Table 3' },
   ];
   const screen = vm.createContext({
-    journal: entries, journalSearch: '', journalFilter: 'all', lastSaleId: null,
+    journal: entries, ownJournal: () => entries, journalSearch: '', journalFilter: 'all', lastSaleId: null,
     $: () => body, window: {}, rpEsc: (value) => value, escTeam: (value) => String(value), fmtMAD: (value) => `${value} MAD`,
     String, Math,
   });

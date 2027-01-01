@@ -568,7 +568,7 @@
     overlay.remove(); overlay = null; document.body.style.overflow = '';
     priorFocus?.focus?.(); priorFocus = null; refreshToken++;
   }
-  const ubl = (what, sale) => import('./invoicing/ubl-ui.js?v=4').then(m => m.run(what, {sale, overlay, detail, ownData, merchantSlug, toast, openSheet, textError, lang, today, esc, ICON})).catch(() => toast(T().errLoad)); // export XML UBL 2.1 et note DGI : un module qui ne charge pas le dit
+  const ubl = (what, sale) => import('./invoicing/ubl-ui.js?v=5').then(m => m.run(what, {sale, overlay, detail, ownData, merchantSlug, toast, openSheet, textError, lang, today, esc, ICON})).catch(() => toast(T().errLoad)); // export XML UBL 2.1 et note DGI : un module qui ne charge pas le dit
   function show(name) {
     if (currentView === 'compose' && name !== 'compose') flushAutosave();
     currentView = name; if (name === 'list' || name === 'detail') ubl('view:' + name);

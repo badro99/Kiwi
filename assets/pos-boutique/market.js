@@ -13,8 +13,8 @@
  *     (assets/market-icons.js), sinon une photo de rayon (assets/stock-pics.js).
  *
  * Les règles d'argent et de stock vivent dans by-weight.js. */
-import { lookupProduct } from '../market-stock.js?v=38';
-import { ourIcon, guessKey } from '../market-shelf.js?v=16';
+import { lookupProduct } from '../market-stock.js?v=39';
+import { ourIcon, guessKey } from '../market-shelf.js?v=17';
 import { basePid, gramsFor, isWeighed, parseWeighed, plainSize, scaleKeys, scaleLabel, sellsByWeight, weighedPid, weighedProduct, weighedPromo, weighedTotal, weightLabel } from './by-weight.js?v=8';
 
 export const tr = (s) => (globalThis.window?.KiwiCaisseLang ? window.KiwiCaisseLang.tr(s) : s);
