@@ -43,10 +43,11 @@ const S = suite('printer-guide', { browser });
 const shop = { merchant: 'guide-boutique', type: 'boutique', name: 'Guide Boutique', location: 'Tanger' };
 const SHOTS = process.env.KIWI_SHOTS || '', LANG = process.env.KIWI_GUIDE_LANG || 'fr', THEME = process.env.KIWI_GUIDE_THEME || 'light';
 const [W, H] = (process.env.KIWI_GUIDE_SIZE || '1180x820').split('x').map(Number);
-/* KIWI_GUIDE_OS=win7: the last Chrome Windows 7 can have. */
+/* KIWI_GUIDE_OS=win7: the last Chrome Windows 7 can have, with the name it really
+ * gives itself there: « Windows NT 10.0 » (seen at the first client, 1 Jan 2027). */
 const WIN7 = process.env.KIWI_GUIDE_OS === 'win7';
 const UA = {
-  win: WIN7 ? 'Mozilla/5.0 (Windows NT 6.1; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36' : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
+  win: WIN7 ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36' : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
   ipad: 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
 };
 const CAP = 'kbc_' + 'a'.repeat(64);

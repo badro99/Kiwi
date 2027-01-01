@@ -16,10 +16,10 @@
  * waiting for every tab to close; it does NOT force a reload, so a caisse sale in
  * progress is never interrupted · fresh assets are simply served on the next load. */
 'use strict';
-var CACHE = 'kiwi-app-v735';
+var CACHE = 'kiwi-app-v736';
 var SHELL = [
   '/assets/printer/setup-guide-words.js?v=2',
-  '/assets/printer/setup-guide.js?v=3',
+  '/assets/printer/setup-guide.js?v=4',
   '/assets/market-icons.js?v=8',
   '/assets/big-body.mjs?v=1',
   '/assets/market-shelf.js?v=11',
@@ -491,7 +491,7 @@ var SHELL = [
   '/assets/prep-forecast.js?v=2',
   '/assets/merchant-health.js?v=6',
   '/assets/merchant-health.css?v=5',
-  '/assets/dashboard-pwa.js?v=685',
+  '/assets/dashboard-pwa.js?v=686',
   '/assets/dashboard-native.js?v=5',
   '/assets/pwa-update.js?v=370',
   '/assets/caisse-skin.css?v=12',
@@ -500,7 +500,7 @@ var SHELL = [
   '/assets/caisse/menu-pills.css?v=2',
   '/assets/pos-mobile.css?v=20',
   '/assets/caisse-motion.js?v=9',
-  '/assets/caisse-pwa.js?v=712',
+  '/assets/caisse-pwa.js?v=713',
   '/assets/vendor/dexie.min.js?v=1',
   '/assets/offline-db.js?v=15',
   '/assets/platform-kernel.js?v=7',
@@ -572,7 +572,7 @@ var SHELL = [
   '/assets/live-socket.js?v=12',
   '/assets/escpos.js?v=42',
   '/assets/printer/transports.js?v=26',
-  '/assets/printer-bridge.js?v=139',
+  '/assets/printer-bridge.js?v=140',
   '/assets/printer/pairing-ui.js?v=22',
   '/assets/barcode.js?v=7',
   '/assets/scan-wedge.js?v=1',
@@ -645,7 +645,7 @@ var SHELL = [
   '/assets/restaurant-recipes.js?v=36',
   '/assets/menu-option-stock.js?v=4',
   '/assets/restaurant-units.js?v=2',
-  '/assets/employee-live.js?v=722',
+  '/assets/employee-live.js?v=723',
   '/assets/serveur/my-commission.js?v=1',
   '/assets/employee-planning.js?v=39',
   '/assets/employee-trade-shell.css?v=4',
@@ -1179,7 +1179,7 @@ self.addEventListener('fetch', function (e) {
 /* SUMS:begin · généré par tools/bump-stamp.js depuis tools/asset-stamps.json, ne pas éditer à la main */
 var SUMS = {
   "assets/printer/setup-guide-words.js": "2 8c4d99673ba846b7",
-  "assets/printer/setup-guide.js": "3 7129d83f814b4c59",
+  "assets/printer/setup-guide.js": "4 82bf42e2b9169c01",
   "assets/market-icons.js": "8 7a1e008f37481380",
   "assets/big-body.mjs": "1 9b6d3027557788b8",
   "assets/market-shelf.js": "11 4bdda1af40f60abd",
@@ -1647,7 +1647,7 @@ var SUMS = {
   "assets/prep-forecast.js": "2 3b22505619fca12c",
   "assets/merchant-health.js": "6 2309729ecdbb3eae",
   "assets/merchant-health.css": "5 9f00058a9dddf78f",
-  "assets/dashboard-pwa.js": "685 993ba62e7934d0e8",
+  "assets/dashboard-pwa.js": "686 555a9527248844bc",
   "assets/dashboard-native.js": "5 52cdd8ad3877070e",
   "assets/pwa-update.js": "370 ffdf577cb9ef546f",
   "assets/caisse-skin.css": "12 a6298238843f7298",
@@ -1655,7 +1655,7 @@ var SUMS = {
   "assets/caisse/menu-pills.css": "2 6fcbea938a34ec02",
   "assets/pos-mobile.css": "20 5052aa0cb5ea1863",
   "assets/caisse-motion.js": "9 bc4e39b2ec83412d",
-  "assets/caisse-pwa.js": "712 14f3460a67da3e7e",
+  "assets/caisse-pwa.js": "713 5e9f4be9dfb1c7a5",
   "assets/vendor/dexie.min.js": "1 2694f0f0758f6871",
   "assets/offline-db.js": "15 3455560cb7ec77b7",
   "assets/platform-kernel.js": "7 6cd6f61c374d9efd",
@@ -1712,7 +1712,7 @@ var SUMS = {
   "assets/live-socket.js": "12 cad799d3fce07bd7",
   "assets/escpos.js": "42 6142dcf3e251dd9c",
   "assets/printer/transports.js": "26 d5438c242bf255e1",
-  "assets/printer-bridge.js": "139 dec352f3d2af408b",
+  "assets/printer-bridge.js": "140 7a2114055b708031",
   "assets/printer/pairing-ui.js": "22 c1622f39d07b1a21",
   "assets/barcode.js": "7 00fd19c289e9af2b",
   "assets/scan-wedge.js": "1 f5b140fee5f04dc7",
@@ -1774,7 +1774,7 @@ var SUMS = {
   "assets/restaurant-recipes.js": "36 bac4471adee44aea",
   "assets/menu-option-stock.js": "4 6501135912e67931",
   "assets/restaurant-units.js": "2 03a4739910a8c154",
-  "assets/employee-live.js": "722 f2094c71d277392e",
+  "assets/employee-live.js": "723 04c42da4c77f28b1",
   "assets/serveur/my-commission.js": "1 d8e9cb7fea38589b",
   "assets/employee-planning.js": "39 e1b72ae2e8a598aa",
   "assets/employee-trade-shell.css": "4 6bd542196b531d17",

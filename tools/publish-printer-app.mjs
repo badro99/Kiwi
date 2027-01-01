@@ -41,14 +41,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (publicHex(pem) !== fs.readFileSync(PUBLIC, 'utf8').trim()) throw new Error('this key is not the one the apps trust');
     const version = fs.readFileSync(path.join(ROOT, 'bridge/rust/Cargo.toml'), 'utf8').match(/^version = "(.*)"/m)[1];
     const files = {};
-    for (const [key, from, updates] of [
+    for (const [key, from, updates, as] of [
       ['win-x64', 'win-x64/Kiwi-Imprimante.exe', true],
-      ['win-x86', 'win-x86/Kiwi-Imprimante-32.exe', true],
+      /* Chrome hides Windows 7 from the till: whoever takes the 32-bit file may be on it. */
+      ['win-x86', 'win7/Kiwi-Imprimante-Windows-7.exe', true, 'Kiwi-Imprimante-32.exe'],
       ['win7', 'win7/Kiwi-Imprimante-Windows-7.exe', true],
       ['mac', 'mac/kiwi-imprimante-mac', true],
       ['', 'mac/Kiwi-Imprimante-Mac.zip', false],
     ]) {
-      const body = fs.readFileSync(path.join(what, from)), name = path.basename(from);
+      const body = fs.readFileSync(path.join(what, from)), name = as || path.basename(from);
       fs.writeFileSync(path.join(ROOT, 'downloads', name), body);
       if (updates) files[key] = { path: '/downloads/' + name, sha256: createHash('sha256').update(body).digest('hex'), size: body.length };
       console.log(name + ' · ' + (body.length / 1e6).toFixed(1) + ' MB');

@@ -359,7 +359,7 @@ em, i, cite, dfn, var { font-style: normal; }
       el.innerHTML = t(el.getAttribute('data-printer-i18n'), parts);
     });
     var BASE = 'https://github.com/badro99/Kiwi/releases/latest/download/';
-    var FILES = { win: '/downloads/Kiwi-Imprimante.exe', win32: '/downloads/Kiwi-Imprimante-32.exe', win7: '/downloads/Kiwi-Imprimante-Windows-7.exe', mac: '/downloads/Kiwi-Imprimante-Mac.zip', linux: BASE + 'kiwi-printer-bridge-linux', android: '/downloads/kiwi-print-bridge.apk' };
+    var FILES = { win: '/downloads/Kiwi-Imprimante.exe', win7: '/downloads/Kiwi-Imprimante-Windows-7.exe', mac: '/downloads/Kiwi-Imprimante-Mac.zip', linux: BASE + 'kiwi-printer-bridge-linux', android: '/downloads/kiwi-print-bridge.apk' };
     var LABEL = { win: 'Windows', mac: 'macOS', linux: 'Linux', android: 'Android' };
     function $(s){ return document.querySelector(s); }
 
@@ -391,17 +391,27 @@ em, i, cite, dfn, var { font-style: normal; }
       prim.setAttribute('download', '');
       prim.textContent = t('android');
     } else {
-      /* Windows 7 and 8 need their own build. A 32-bit Windows 10 only says so when asked. */
-      var old = os === 'win' && /Windows NT 6\./.test(navigator.userAgent || '');
-      if (old) { // its own file first, and none of the steps it never meets
+      /* Windows 7 and 8 need their own build. Chrome says « Windows NT 10.0 » even there, but
+         their last Chrome is 109. That build is 32-bit and runs on every Windows, so whoever
+         may need it gets it. */
+      var ua = navigator.userAgent || '';
+      prim.setAttribute('download', '');
+      prim.href = FILES[os];
+      prim.textContent = t('download', { os: LABEL[os] });
+      var oldWindows = function () { // its own file first, and none of the steps it never meets
         var step = function (k) { return document.querySelector('[data-printer-i18n="' + k + '"]'); };
         if (step('s18') && step('s15') && step('s15').parentNode) { step('s15').parentNode.insertBefore(step('s18'), step('s15')); step('s15').hidden = step('s16').hidden = true; }
-      }
-      prim.href = old ? FILES.win7 : FILES[os];
-      prim.setAttribute('download', '');
-      prim.textContent = t('download', { os: old ? 'Windows 7' : LABEL[os] });
-      if (os === 'win' && !old && navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
-        navigator.userAgentData.getHighEntropyValues(['bitness']).then(function (v) { if (v.bitness === '32') prim.href = FILES.win32; }, function () {});
+        prim.href = FILES.win7;
+        prim.textContent = t('download', { os: 'Windows 7' });
+      };
+      if (os === 'win') {
+        if (/Windows NT 6\./.test(ua) || +(/Chrome\/(\d+)/.exec(ua) || [0, 999])[1] <= 109) oldWindows();
+        else if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+          navigator.userAgentData.getHighEntropyValues(['bitness', 'platformVersion']).then(function (v) {
+            if (/^0\./.test(v.platformVersion || '')) oldWindows(); // 0.1 Windows 7, 0.2 and 0.3 Windows 8
+            else if (v.bitness === '32') prim.href = FILES.win7;
+          }, function () {});
+        }
       }
     }
 

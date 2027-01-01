@@ -23,11 +23,16 @@
     : /Windows NT 6\./.test(UA) ? 'oldwin' : /Windows/.test(UA) ? 'win'
     : /Macintosh/.test(UA) ? 'mac' : 'linux';
   var DESKTOP = OS === 'win' || OS === 'mac' || OS === 'oldwin' || OS === 'linux';
-  var FILES = { win: '/downloads/Kiwi-Imprimante.exe', win32: '/downloads/Kiwi-Imprimante-32.exe', oldwin: '/downloads/Kiwi-Imprimante-Windows-7.exe', mac: '/downloads/Kiwi-Imprimante-Mac.zip' };
-  var bits32 = false;
+  var FILES = { win: '/downloads/Kiwi-Imprimante.exe', oldwin: '/downloads/Kiwi-Imprimante-Windows-7.exe', mac: '/downloads/Kiwi-Imprimante-Mac.zip' };
+  /* Chrome says « Windows NT 10.0 » even on Windows 7, whose last Chrome is 109. The file
+   * for Windows 7 is 32-bit and runs on every Windows: whoever may need it gets it. */
+  if (OS === 'win' && +(/Chrome\/(\d+)/.exec(UA) || [0, 999])[1] <= 109) OS = 'oldwin';
   try {
-    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
-      navigator.userAgentData.getHighEntropyValues(['bitness']).then(function (v) { bits32 = v.bitness === '32'; }, function () {});
+    if (OS === 'win' && navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+      navigator.userAgentData.getHighEntropyValues(['bitness', 'platformVersion']).then(function (v) {
+        if (/^0\./.test(v.platformVersion || '')) OS = 'oldwin'; // 0.1 Windows 7, 0.2 and 0.3 Windows 8
+        else if (v.bitness === '32') FILES.win = FILES.oldwin;
+      }, function () {});
     }
   } catch (_) {}
 
@@ -310,7 +315,6 @@
           h('p', { 'class': 'kpg-wait', text: 'En attente de l’installation…' }), back());
       } else {
         var file = h('a', { 'class': 'kpg-b kpg-go', href: FILES[OS], download: true, text: 'Télécharger Kiwi Imprimante' });
-        file.addEventListener('click', function () { if (OS === 'win' && bits32) file.setAttribute('href', FILES.win32); });
         /* Windows 7 knows nothing of the SmartScreen screen: one plain question. Its last Chrome keeps downloads at the bottom. */
         var second = /Windows NT 6\.[01]/.test(UA)
           ? h('li', {}, h('b', { text: 'Ouvrez le fichier téléchargé' }),

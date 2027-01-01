@@ -95,6 +95,13 @@ const win = run({ userAgent: UA.win, platform: 'Win32', maxTouchPoints: 0 });
 check(/^\/downloads\/Kiwi-Imprimante\.exe$/.test(win.prim.href), 'Windows reçoit le .exe');
 const w7 = run({ userAgent: 'Mozilla/5.0 (Windows NT 6.1; Win64; x64) AppleWebKit/537.36 Chrome/109.0.0.0 Safari/537.36', platform: 'Win32', maxTouchPoints: 0 });
 check(w7.prim.href === '/downloads/Kiwi-Imprimante-Windows-7.exe' && w7.prim.textContent.includes('Windows 7'), 'Windows 7 reçoit sa propre version');
+const w7real = run({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36', platform: 'Win32', maxTouchPoints: 0 });
+check(w7real.prim.href === '/downloads/Kiwi-Imprimante-Windows-7.exe', 'même quand son Chrome 109 se dit sous Windows 10');
+for (const [v, file] of [[{ bitness: '32', platformVersion: '0.1.0' }, 'Windows-7.exe'], [{ bitness: '32', platformVersion: '10.0.0' }, 'Windows-7.exe'], [{ bitness: '64', platformVersion: '15.0.0' }, 'Kiwi-Imprimante.exe']]) {
+  const r = run({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/142.0.0.0 Safari/537.36', platform: 'Win32', maxTouchPoints: 0, userAgentData: { platform: 'Windows', getHighEntropyValues: async () => v } });
+  await new Promise((ok) => setTimeout(ok, 0));
+  check(r.prim.href.endsWith(file), `Windows ${v.platformVersion}, ${v.bitness} bits reçoit ${file}`);
+}
 const droid = run({ userAgent: UA.android, platform: 'Linux armv81', maxTouchPoints: 5 });
 check(droid.prim.href === '/downloads/kiwi-print-bridge.apk', 'une tablette Android reçoit l’APK');
 
