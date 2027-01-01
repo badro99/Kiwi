@@ -11,7 +11,7 @@ import {
 } from './site-chrome.mjs';
 import { paintFirst } from './site-critical.mjs';
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_PAGES, FEATURES_MODIFIED } from '../content/features/manifest.mjs';
-import { SITE_LOCALES, SITE_MODIFIED, TRADES, COMMERCE } from '../content/site/manifest.mjs';
+import { SITE_LOCALES, SITE_MODIFIED, TRADES, COMMERCE, FEATURE_LINKS } from '../content/site/manifest.mjs';
 import { TOPICS as SITE_TOPICS, topicDates } from '../content/site/topics/manifest.mjs';
 import TRADE_GUIDES from '../content/site/topics/guides.mjs';
 import { prices as PRICES } from './landing-pricing.mjs';
@@ -503,6 +503,15 @@ function syncRelatedCards(fragment, locale) {
     .replace(LIBRARY_COUNT, (_, word) => `<strong>${TOPICS.length} ${word}</strong>`);
 }
 
+const restaurant = TRADES.find((trade) => trade.id === 'restaurant');
+const productLinks = {
+  restaurant: [restaurant.routes, { fr: 'Découvrir la caisse restaurant Kiwi', en: 'Explore Kiwi’s restaurant POS', ar: 'تعرّف على كاشير المطاعم من Kiwi' }],
+  stock: [FEATURE_LINKS.stock, { fr: 'Voir comment Kiwi suit les stocks', en: 'See how Kiwi tracks inventory', ar: 'اكتشف كيف يتابع Kiwi المخزون' }],
+  menu: [FEATURE_LINKS.orderpro, { fr: 'Découvrir la commande à table par QR code', en: 'Explore QR code ordering at the table', ar: 'تعرّف على الطلب من الطاولة برمز QR' }],
+  cost: [SITE_TOPICS.find((topic) => topic.id === 'cost').routes, { fr: 'Calculer le coût de la caisse sur deux ans', en: 'Calculate your two-year POS cost', ar: 'احسب تكلفة الكاشير لسنتين' }],
+};
+const articleLinks = { pos: 'restaurant', openRestaurant: 'restaurant', food: 'stock', stock: 'stock', menu: 'menu', breakEven: 'cost' };
+
 function enrichArticle(cluster, locale, fragment) {
   const lib = LIB[locale];
   const minutes = readingMinutes(fragment, locale);
@@ -515,6 +524,12 @@ function enrichArticle(cluster, locale, fragment) {
       + '<span class="byline-separator" aria-hidden="true"></span>'
       + `<span>${lib.minutes(minutes)}</span>$1</div>`);
   if (rebuilt === byline[0]) throw new Error(`${cluster.id}/${locale}: la durée de lecture est introuvable dans la signature`);
+  const link = productLinks[articleLinks[cluster.id]];
+  if (link) {
+    const [routes, labels] = link;
+    fragment = fragment.replace(/(<div class="cta-copy">[\s\S]*?<p>[\s\S]*?)<\/p>/,
+      `$1 <a href="${esc(routes[locale])}">${esc(labels[locale])}</a>.</p>`);
+  }
   return readableTables(syncRelatedCards(fragment, locale)
     .replace(byline[0], rebuilt)
     .replace(/<\/main>$/, articleSequence(cluster, locale) + '</main>'));
@@ -561,9 +576,10 @@ function readableTables(fragment) {
 
 /* Les guides des autres métiers (tools/site-topic-pages.mjs), sous la
  * bibliothèque du restaurant : les mêmes liens que sur les pages du site. */
+const tradeTopics = SITE_TOPICS.filter((topic) => topic.guide);
 const TRADE_GUIDES_TITLE = { fr: 'Pour les autres commerces', en: 'For other businesses', ar: 'لباقي المحلات' };
 function tradeGuides(locale) {
-  const items = SITE_TOPICS.filter((t) => t.guide).map((t) => `<li><a href="${esc(t.routes[locale])}">${icon('arrow_forward', 'flip')}${esc(TRADE_GUIDES[t.id][locale].h1)}</a></li>`).join('');
+  const items = tradeTopics.map((t) => `<li><a href="${esc(t.routes[locale])}">${icon('arrow_forward', 'flip')}${esc(TRADE_GUIDES[t.id][locale].h1)}</a></li>`).join('');
   return `\n<section class="section" aria-labelledby="trade-guides"><h2 class="title" id="trade-guides">${esc(TRADE_GUIDES_TITLE[locale])}</h2><div class="links"><ul>${items}</ul></div></section>`;
 }
 
@@ -632,12 +648,13 @@ function structuredData(cluster, locale) {
           publisher: { '@id': `${SITE}/#organization` },
           about: CATEGORIES.map((category) => ({ '@type': 'Thing', name: category.labels[locale] })),
           mainEntity: {
-            '@type': 'ItemList', numberOfItems: TOPICS.length,
+            '@type': 'ItemList', numberOfItems: TOPICS.length + tradeTopics.length,
             itemListOrder: 'https://schema.org/ItemListOrderAscending',
-            itemListElement: TOPICS.map((topic, index) => ({
+            itemListElement: [...TOPICS, ...tradeTopics].map((topic, index) => ({
               '@type': 'ListItem', position: index + 1,
-              url: absolute(topic.routes[locale]), name: topic.pages[locale].ogTitle,
-              description: TOPIC_CARDS[topic.id][locale],
+              url: absolute(topic.routes[locale]),
+              name: topic.guide ? TRADE_GUIDES[topic.id][locale].h1 : topic.pages[locale].ogTitle,
+              description: topic.guide ? TRADE_GUIDES[topic.id][locale].meta.description : TOPIC_CARDS[topic.id][locale],
             })),
           },
         },

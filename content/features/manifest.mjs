@@ -64,14 +64,14 @@ export const FEATURE_PAGES = Object.freeze([
     pages: {
       fr: meta(
         'Logiciel de caisse au Maroc, même hors ligne · Kiwi',
-        'Caisse Kiwi : ventes sans Internet, codes-barres, tickets en français et en arabe, clôture, rapport journalier et carnet de crédit. Dès 150 MAD par mois.',
+        'Encaissez sans Internet sur PC, tablette ou iPad. Scannez les codes-barres et imprimez vos tickets en français ou en arabe dès 150 MAD par mois.',
         'Logiciel de caisse pour commerce au Maroc',
         'Une caisse qui encaisse sans Internet, imprime en arabe et tient votre carnet de crédit. Dès 150 MAD par mois.',
         'assets/features/og-caisse-fr.png',
         'La caisse Kiwi en restaurant : la carte à gauche, le ticket à droite.',
       ),
       en: meta(
-        'POS software in Morocco that works offline · Kiwi',
+        'Offline cash register software for shops in Morocco · Kiwi',
         'Kiwi POS: sell without internet, scan barcodes, receipts in French and Arabic, till closing, daily report and customer credit book. From 150 MAD a month.',
         'Point of sale software for shops in Morocco',
         'A till that keeps selling offline, prints in Arabic and keeps your credit book. From 150 MAD a month.',
@@ -103,7 +103,7 @@ export const FEATURE_PAGES = Object.freeze([
     pages: {
       fr: meta(
         'Logiciel de gestion de stock au Maroc · Kiwi',
-        'Stock Kiwi : chaque vente sort le stock, inventaires et écarts, alertes de seuil, tailles et couleurs, recettes et coût matière. Dès 150 MAD par mois.',
+        'Suivez le stock de votre magasin dès 150 MAD par mois. Gérez les tailles et couleurs avec Kiwi Plus ou les ingrédients de vos recettes avec Kiwi Pro.',
         'Gestion de stock et catalogue pour commerce et restaurant',
         'Le stock suit les ventes, l’inventaire montre les écarts et chaque correction garde son auteur.',
         'assets/features/og-stock-catalogue-fr.png',
@@ -111,15 +111,15 @@ export const FEATURE_PAGES = Object.freeze([
       ),
       en: meta(
         'Inventory management software in Morocco · Kiwi',
-        'Kiwi inventory: every sale updates stock, counts and variances, low-stock alerts, sizes and colours, recipes and food cost. From 150 MAD a month.',
+        'Track shop inventory from 150 MAD a month. Manage sizes and colours with Kiwi Plus or track ingredient use and food costs with Kiwi Pro.',
         'Inventory and catalogue for shops and restaurants',
         'Stock follows every sale, counts show the variances and every correction keeps its author.',
         'assets/features/og-inventory-catalog-en.png',
         'The Kiwi boutique till inventory: each model with its sizes, colours and stock.',
       ),
       ar: meta(
-        'برنامج تسيير المخزون للمتاجر والمطاعم في المغرب · Kiwi',
-        'مخزون Kiwi: كل بيع يُنقص المخزون، جرد يُظهر الفوارق، حركات مسجلة، تنبيهات النفاد، كتالوج بالمقاسات والألوان، وصفات وتكلفة المواد. ابتداء من 150 درهما في الشهر.',
+        'برنامج إدارة المخزون للمتاجر والمطاعم في المغرب · Kiwi',
+        'تابع مخزون متجرك ابتداء من 150 درهما في الشهر. مع Kiwi Plus تتبع المقاسات والألوان، ومع Kiwi Pro تحسب تكلفة المكونات في مطعمك.',
         'المخزون والكتالوج للمتاجر والمطاعم',
         'المخزون يتبع كل بيع، والجرد يُظهر الفوارق، وكل تصحيح يحفظ اسم صاحبه.',
         'assets/features/og-inventory-catalog-ar.png',

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { CATEGORIES, FEATURED, GOALS, HUBS, PATHS, PUBLISHED_LOCALES, TOPIC_CARDS, TOPIC_CATEGORY, TOPICS } from '../content/guides/manifest.mjs';
 import { FEATURE_HUB, FEATURE_LOCALES, FEATURE_PAGES } from '../content/features/manifest.mjs';
-import { SITE_LOCALES, TRADES, COMMERCE } from '../content/site/manifest.mjs';
+import { SITE_LOCALES, TRADES, COMMERCE, FEATURE_LINKS } from '../content/site/manifest.mjs';
 import { TOPICS as SITE_TOPICS } from '../content/site/topics/manifest.mjs';
 import { subpageFooter, contentStamp } from './subpage-chrome.mjs';
 
@@ -255,13 +255,28 @@ for (const locale of PUBLISHED_LOCALES) {
   for (const card of cards) {
     const topic = TOPICS.find((entry) => entry.id === card[1]);
     const articleSource = read(topic.routes[locale].slice(1) + 'index.html');
+    const target = {
+      pos: TRADES.find((t) => t.id === 'restaurant').routes,
+      openRestaurant: TRADES.find((t) => t.id === 'restaurant').routes,
+      stock: FEATURE_LINKS.stock, food: FEATURE_LINKS.stock, menu: FEATURE_LINKS.orderpro,
+      breakEven: SITE_TOPICS.find((t) => t.id === 'cost').routes,
+    }[topic.id];
+    if (target) {
+      const cta = articleSource.match(/<aside class="article-cta"[\s\S]*?<\/aside>/)?.[0];
+      ok(cta?.includes(`href="${target[locale]}"`), `${label} ${topic.id} links to its local product or calculator`);
+    }
     const byline = articleSource.match(/<div class="byline">[\s\S]*?<\/div>/)?.[0] || '';
     ok(new RegExp(`\\b${card[3]}\\b`).test(byline.replace(/<[^>]+>/g, ' ')), `${label} ${topic.id} card and article agree on the reading time (${card[3]} min)`);
   }
 
   const collection = JSON.parse(hub.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/)[1])['@graph'];
   const itemList = collection.find((node) => node['@type'] === 'CollectionPage')?.mainEntity;
-  ok(itemList?.['@type'] === 'ItemList' && itemList.numberOfItems === TOPICS.length && itemList.itemListElement.length === TOPICS.length, `${label} library publishes CollectionPage and ItemList structured data`);
+  const guides = [...TOPICS, ...SITE_TOPICS.filter((t) => t.guide)];
+  ok(itemList?.['@type'] === 'ItemList' && itemList.numberOfItems === guides.length &&
+    itemList.itemListElement.length === guides.length && guides.every((guide, i) => {
+      const item = itemList.itemListElement[i];
+      return item.position === i + 1 && item.url === SITE + guide.routes[locale] && item.name && item.description;
+    }), `${label} ItemList covers every restaurant and trade guide in this language`);
   ok(collection.some((node) => node['@type'] === 'Organization' && node.knowsAbout?.length === CATEGORIES.length), `${label} library states Kiwi's operational expertise`);
 }
 const sitemapGuideRows = (sitemap.match(/<url>[\s\S]*?<\/url>/g) || []).filter((row) => /<loc>https:\/\/kiwi-os\.com\/(?:fr|en|ar)\/guides\//.test(row));
