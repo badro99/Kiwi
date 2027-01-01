@@ -30,7 +30,7 @@ for (const locale of ['fr', 'en', 'ar']) {
  await test('invoice known/refused codes ' + locale, async () => {
    for (const code of ['invalid-ice', 'invalid-customer', 'forbidden-merchant', 'invoice-creation-failed']) {
      const messages = [];
-     const ctx = vm.createContext({ window: {}, localStorage: { getItem: () => '' }, getCachedInvoices: () => ({}), reserveWindow: () => null,
+     const ctx = vm.createContext({ window: {}, localStorage: { getItem: () => '' }, getCachedInvoices: () => ({}), getTvaRate: () => 20, reserveWindow: () => null,
        cacheKey: () => 'cache:local', INVOICE_CACHE_KEY: 'cache', build: () => ({}), TOAST: { error: 'error' }, toast: text => messages.push(text),
        L: (key, fr) => T[locale]?.['invoice.' + key] || fr,
        requestInvoice: async () => ({ res: { ok: false, status: 400 }, data: { error: code, detail: 'Détail serveur synthétique' } }) });

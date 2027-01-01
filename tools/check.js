@@ -683,7 +683,7 @@ for (const test of [
   'till-data-guards-test.mjs',
   'z-reconciliation-browser-test.mjs',
   'caisse-winter-clock-test.mjs',
-  'device-timezone-test.mjs',
+  'device-timezone-test.mjs', 'receipt-shop-hour-test.mjs',
   /* Une caisse appairée s'ouvre sur sa propre preuve, sans le mot de passe du
      patron : page et API de la caisse seulement, jamais le tableau de bord. */
   'till-gate-test.mjs', 'live-socket-ticket-test.mjs', 'live-dashboard-test.mjs', 'kitchen-proof-test.mjs', 'sister-stock-test.mjs', 'bestsellers-test.mjs', 'boutique-card-check-test.mjs',
@@ -2137,7 +2137,7 @@ section('Whole-project regressions');
     'print-relay-test.mjs',
     'bridge-rust-parity-test.mjs',
     'android-print-bridge-test.mjs', 'android-bridge-wiring-test.mjs', 'android-bridge-jvm-test.mjs', 'printer-socket-jvm-test.mjs', 'printer-socket-swift-test.mjs', 'print-watch-test.mjs', 'print-heartbeat-test.mjs', 'bridge-self-update-test.mjs', 'printer-relay-banner-test.mjs',
-    'printer-page-test.mjs',
+    'printer-page-test.mjs', 'printer-guide-browser-test.mjs', 'bridge-desktop-app-test.mjs', 'printer-store-test.mjs',
     /* beaucoup de comptoirs tournent encore sur Windows 7 : le binaire du pont
        et ses appels PowerShell doivent y démarrer. */
     'bridge-win7-test.mjs',
@@ -2540,8 +2540,8 @@ section('Whole-project regressions');
     'credit-book-refund-browser-test.mjs', 'credit-book-double-settlement-browser-test.mjs',
     'credit-book-two-tabs-browser-test.mjs',
     'credit-book-refund-ui-test.mjs', 'credit-book-test.mjs', 'credit-issue-zone-test.mjs', 'epicerie-carnet-test.mjs', 'epicerie-split-pay-test.mjs', 'workspace-breakage-stock-test.mjs', 'payroll-contract-window-test.mjs', 'payroll-months-test.mjs', 'epicerie-day-margin-test.mjs', 'team-message-sender-test.mjs', 'team-live-parity-test.mjs', 'pay-statement-history-test.mjs', 'epicerie-net-flush-test.mjs', 'epicerie-material-icons-test.mjs', 'legacy-micro-interactions-retired-test.mjs', 'cafe-atlas-poster-retired-test.mjs', 'boutique-low-stock-rule-test.mjs', 'first-sale-celebration-test.mjs', 'liquid-glass-power-test.mjs', 'quick-sale-tenders-test.mjs', 'trial-lifecycle-test.mjs', 'trial-countdown-ui-test.mjs', 'plan-request-test.mjs', 'till-theme-follow-device-test.mjs', 'gift-card-test.mjs', 'avoir-approval-single-use-test.mjs', 'settlements-real-session-test.mjs', 'gift-card-sheet-browser-test.mjs', 'boutique-gift-card-browser-test.mjs', 'reception-shift-test.mjs', 'reception-shift-browser-test.mjs', 'tourist-tax-card-browser-test.mjs',
-    'credit-book-dashboard-browser-test.mjs', 'supermarket-till-browser-test.mjs', 'supermarket-stock-browser-test.mjs', 'market-expiry-browser-test.mjs', 'stock-expiry-browser-test.mjs', 'shop-orders-browser-test.mjs', 'late-recipe-browser-test.mjs', 'sale-invoice-xml-browser-test.mjs', 'credit-reminder-browser-test.mjs', 'hotel-calendar-link-browser-test.mjs', 'courier-paid-browser-test.mjs', 'till-notices-browser-test.mjs', 'boutique-stock-language-browser-test.mjs', 'supermarket-clients-browser-test.mjs', 'supermarket-counter-browser-test.mjs', 'supermarket-hardware-browser-test.mjs', 'supermarket-paid-browser-test.mjs', 'supermarket-shelf-browser-test.mjs', 'supermarket-two-tills-browser-test.mjs',
-    'receivables-test.mjs', 'delivery-returns-test.mjs', 'delivery-stock-test.mjs', 'delivery-card-test.mjs', 'web-orders-test.mjs', 'web-order-last-piece-browser-test.mjs', 'web-links-test.mjs', 'web-parcels-test.mjs', 'z-two-tickets-test.mjs',
+    'credit-book-dashboard-browser-test.mjs', 'supermarket-till-browser-test.mjs', 'slow-pc-dashboard-browser-test.mjs', 'supermarket-stock-browser-test.mjs', 'supermarket-count-browser-test.mjs', 'supermarket-best-browser-test.mjs', 'supermarket-clients-browser-test.mjs', 'supermarket-counter-browser-test.mjs', 'supermarket-hardware-browser-test.mjs', 'supermarket-paid-browser-test.mjs', 'supermarket-shelf-browser-test.mjs', 'supermarket-two-tills-browser-test.mjs', 'market-expiry-browser-test.mjs', 'stock-expiry-browser-test.mjs', 'shop-orders-browser-test.mjs', 'late-recipe-browser-test.mjs', 'sale-invoice-xml-browser-test.mjs', 'credit-reminder-browser-test.mjs', 'hotel-calendar-link-browser-test.mjs', 'courier-paid-browser-test.mjs', 'till-notices-browser-test.mjs', 'boutique-stock-language-browser-test.mjs',
+    'receivables-test.mjs', 'delivery-returns-test.mjs', 'delivery-stock-test.mjs', 'delivery-card-test.mjs', 'web-orders-test.mjs', 'web-links-test.mjs', 'web-parcels-test.mjs', 'z-two-tickets-test.mjs', 'web-order-last-piece-browser-test.mjs',
     'vexel-insights-card-dna-test.mjs',
   ];
   suites.forEach((name) => {

@@ -91,7 +91,7 @@
         drawerHolder() === currentCashier ? `${currentCashier.name} termine son poste et compte le tiroir.` : 'Le caissier sortant compte le tiroir.';
 
       const recap = [
-        ['Poste ouvert à', `${pad2HO(openedAt.getHours())}:${pad2HO(openedAt.getMinutes())}`],
+        ['Poste ouvert à', `${pad2HO((globalThis.window?.KiwiDayReport?.wall?.(openedAt) || openedAt).getHours())}:${pad2HO(openedAt.getMinutes())}`],
         ['Durée du poste', durHO(durMin)],
         ['Transactions',   String(r.txns)],
         ...(blind ? [] : [['Encaissé',       fmtMAD(r.revenue)]]),
@@ -256,8 +256,9 @@
 
     /* Step 3 · the printable handover slip. */
     function renderHandoverSlip(rec) {
-      const d        = new Date(rec.time);
-      const opened   = new Date(rec.posteOpenedAt);
+      const shop     = (at) => globalThis.window?.KiwiDayReport?.wall?.(at) || at;   // l'heure du magasin, pas celle de l'appareil
+      const d        = shop(new Date(rec.time));
+      const opened   = shop(new Date(rec.posteOpenedAt));
       const ecartCls = Math.abs(rec.ecart) <= 5 ? 'is-ok' : 'is-off', blind = typeof blindCountOn === 'function' && blindCountOn();   // le bon ne dit que le compté
       $('#ho-done-sub').textContent =
         `${rec.toName} reprend la caisse, ${rec.fromName} est dégagé de toute responsabilité sur la suite.`;

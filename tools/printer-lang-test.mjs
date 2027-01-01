@@ -119,7 +119,7 @@ function realm({ till = false, lang = 'en' } = {}) {
   const context = vm.createContext({ console, Promise, Uint8Array, AbortController,
     localStorage: { getItem: (k) => storage.get(k) || null, setItem: (k, v) => storage.set(k, String(v)), removeItem: (k) => storage.delete(k) },
     navigator: {}, document: { createElement: element, getElementById: (id) => nodes.get(id) || null,
-      head: { appendChild: (el) => { if (el.tag === 'script') scripts.push(el); } }, body: { appendChild() {} }, addEventListener() {} },
+      head: { appendChild: (el) => { if (/setup-guide/.test(el.src)) Promise.resolve().then(() => el.onerror()); /* the window alone is tested here */ else if (el.tag === 'script') scripts.push(el); } }, body: { appendChild() {} }, addEventListener() {} },
     setTimeout: () => 1, clearTimeout() {}, addEventListener() {}, dispatchEvent() {}, CustomEvent: class {},
     fetch: () => Promise.resolve({ ok: false, status: 503, json: () => Promise.resolve(null) }),
     Kiwi: { toast() {} }, KiwiI18n: { getLang: () => lang },

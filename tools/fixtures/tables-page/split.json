@@ -28,7 +28,8 @@
             "operations",
             "tableOperations",
             "drawing",
-            "tableDrawing"
+            "tableDrawing",
+            "tableUndo"
           ]
         },
         {

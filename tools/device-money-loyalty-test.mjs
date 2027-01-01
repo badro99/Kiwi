@@ -185,7 +185,7 @@ await ok('the dispatcher really loads deps first, in order, and a failed dep is 
   const tags = [], apps = {}, loading = {};
   const context = vm.createContext({ apps, loading, Promise, Error, encodeURIComponent,
     document: { createElement: (tag) => ({ tag, remove() {} }), head: { appendChild: (el) => { if (!/preload/.test(el.rel || '')) tags.push(el); } } } }); // files asked for ahead of their turn do not count as run
-  vm.runInContext(loader + '\nthis.load = ensureLoaded;', context);
+  vm.runInContext(loader + '\nEVERY_TILL.deps.length = 0;\nthis.load = ensureLoaded;', context); // what every till loads has its own suite; here, the order of one trade
   const entry = { id: 'librairie', file: 'pos-librairie', rev: '1', deps: [{ file: 'money-cents', rev: '1' }, { file: 'librairie-loyalty', rev: '1' }] };
   const pending = context.load(entry);
   assert.equal(context.load(entry), pending, 'deduplicated');

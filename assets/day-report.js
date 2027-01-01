@@ -1471,7 +1471,7 @@ if (typeof module === 'object' && typeof require === 'function') require('./kit/
     businessDay: businessDay, dayBounds: dayBounds, today: today, now: nowMs, hourOf: hourOf,
     lastClosedDay: lastClosedDay, shiftDay: shiftDay,
     cutoff: cutoff, setCutoff: setCutoff,
-    timezone: merchantTimezone, civilParts: civilParts,
+    timezone: merchantTimezone, civilParts: civilParts, wall: (at) => { if (!isFinite(+at)) return at; const p = civilParts(+at, merchantTimezone()); return new Date(+p.year, p.month - 1, +p.day, +p.hour, +p.minute, +p.second); },   /* l'heure du magasin dans une Date à écrire avec getHours() : Chrome 109 (Windows 7) garde l'ancienne heure du Maroc et imprimait 09:39 à 08:39 · pour AFFICHER seulement, jamais pour calculer ni enregistrer */
     /* langue du métier */
     vocab: vocab, businessType: businessType,
     /* calcul · model is the single browser copy of the shared figures */

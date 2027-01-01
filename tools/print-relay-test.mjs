@@ -352,7 +352,7 @@ if (DatabaseSync) {
     const ping = await bget('/kiwi/ping');
     ok(ping.j.version === BRIDGE_VERSION && ping.j.relay && ping.j.relay.paired === false, 'B1 · /kiwi/ping v' + BRIDGE_VERSION + ' annonce relay.paired=false');
     const page = await bget('/');
-    ok(page.status === 200 && /Kiwi Printer Bridge/.test(page.text) && /Associer ce pont/.test(page.text), 'B1 · la page locale du pont se sert sur /');
+    ok(page.status === 200 && (BRIDGE_BIN ? /<title>Kiwi Imprimante/ : /Kiwi Printer Bridge[^]*Associer ce pont/).test(page.text), 'B1 · la page locale du pont se sert sur /');
     const bad = await bpost('/kiwi/relay/pair', { code: wrongCode });
     ok(bad.status === 422 && bad.j.ok === false, 'B2 · un mauvais code est refusé par le faux serveur et remonté tel quel');
     const good = await bpost('/kiwi/relay/pair', { code: fakeCode });

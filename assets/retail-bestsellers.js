@@ -13,6 +13,10 @@
  * les 30 minutes. Hors ligne, la caisse garde le dernier classement ; sans
  * classement, rien ne change.
  *
+ * Un supermarché (`early`) n'attend pas une semaine : le pain et les œufs n'ont pas de code-barres et se
+ * cherchent à la main dès le premier matin (Guelmim, 1er janvier 2027). Dès quelques ventes l'onglet est là,
+ * et byBest range par ventes chaque rayon et la recherche.
+ *
  * Les articles sont pris dans les rayons de la caisse, donc dans le catalogue
  * d'aujourd'hui : un article supprimé ne revient pas par l'historique, et la
  * caisse écarte ce qu'elle ne peut pas vendre (épuisé).
@@ -34,29 +38,29 @@ function read(m) {
   return null;
 }
 
-function refresh(m, redraw) {
+function refresh(m, redraw, early) {
   const d = read(m);
   if (pending[m] || typeof fetch !== 'function') return;
-  if (d && Date.now() - d.at < (d.failed ? RETRY : FRESH)) return;
-  pending[m] = fetch('/api/bestsellers?merchant=' + encodeURIComponent(m), { credentials: 'same-origin', cache: 'no-store' })
+  if (d && !(early && !d.ready && !d.early) && Date.now() - d.at < (d.failed || (early && !d.ready) ? RETRY : FRESH)) return;
+  pending[m] = fetch('/api/bestsellers?merchant=' + encodeURIComponent(m) + (early ? '&early=1' : ''), { credentials: 'same-origin', cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : null))
     .then((j) => {
-      if (!j || !j.ok) { mem[m] = { ...(d || { ready: false, ids: [] }), at: Date.now(), failed: true }; return; }
-      const next = { at: Date.now(), ready: !!j.ready, ids: (Array.isArray(j.items) ? j.items : []).map((x) => String(x && x.i)).filter(Boolean).slice(0, 60) };
+      if (!j || !j.ok) { mem[m] = { ...(d || { ready: false, ids: [] }), at: Date.now(), early: !!early, failed: true }; return; }
+      const next = { at: Date.now(), early: !!early, ready: !!j.ready, ids: (Array.isArray(j.items) ? j.items : []).map((x) => String(x && x.i)).filter(Boolean).slice(0, 60) };
       const changed = !d || d.ready !== next.ready || d.ids.join('|') !== next.ids.join('|');
       mem[m] = next;
       try { localStorage.setItem(KEY + m, JSON.stringify(next)); } catch (_) {}
       if (changed && typeof redraw === 'function') try { redraw(); } catch (_) {}
     })
-    .catch(() => { mem[m] = { ...(d || { ready: false, ids: [] }), at: Date.now(), failed: true }; })
+    .catch(() => { mem[m] = { ...(d || { ready: false, ids: [] }), at: Date.now(), early: !!early, failed: true }; })
     .finally(() => { delete pending[m]; });
 }
 
 /* Les meilleures ventes encore vendables, dans l'ordre du classement, ou null
  * tant que le magasin n'a pas sa première semaine (ou hors d'un vrai magasin). */
-export function bestItems(merchant, rayons, keep, redraw) {
+export function bestItems(merchant, rayons, keep, redraw, early) {
   if (!merchant) return null;
-  refresh(merchant, redraw);
+  refresh(merchant, redraw, early);
   const d = read(merchant);
   if (!d || !d.ready || !d.ids.length) return null;
   const byId = new Map();
@@ -65,9 +69,17 @@ export function bestItems(merchant, rayons, keep, redraw) {
   for (const id of d.ids) {
     const p = byId.get(id);
     if (p && (!keep || keep(p))) out.push(p);
-    if (out.length >= MAX) break;
+    if (out.length >= (early ? 60 : MAX)) break;
   }
   return out.length ? out : null;
+}
+
+/* Ce qui se vend le plus d'abord, le reste dans son ordre. `idOf` dit l'article d'un élément. */
+export function byBest(merchant, list, idOf = (p) => p && p.id) {
+  const d = merchant && read(merchant);
+  if (!d || !d.ready || !d.ids.length) return list;
+  const at = new Map(d.ids.map((id, i) => [id, i])), rank = (x) => at.get(String(idOf(x))) ?? d.ids.length;
+  return list.some((x) => at.has(String(idOf(x)))) ? list.slice().sort((a, b) => rank(a) - rank(b)) : list;
 }
 
 /* L'onglet d'ouverture. « Meilleures ventes » remplace « Tous » une fois que le

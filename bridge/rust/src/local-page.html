@@ -1,67 +1,71 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kiwi Printer Bridge</title>
+<title>Kiwi Imprimante</title>
 <style>
-body{margin:0;font:15px/1.5 -apple-system,"Segoe UI",Inter,system-ui,sans-serif;background:#F7F5F0;color:#0A0F0D}
-main{max-width:560px;margin:40px auto;padding:0 20px}
-h1{font-size:22px;font-weight:600;letter-spacing:-.02em;margin:0 0 4px}
-.sub{color:#5b6660;margin:0 0 22px}
-.card{background:#fff;border:1px solid #e4e1da;border-radius:14px;padding:18px 20px;margin-bottom:14px}
-.row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #f0ede6}.row:last-child{border-bottom:0}
-.k{color:#5b6660}.v{font-weight:600;text-align:right}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#c9c4ba;margin-right:7px;vertical-align:middle}.on .dot{background:#0B6E4F;box-shadow:0 0 0 4px rgba(11,110,79,.15)}
-input{font:inherit;font-size:22px;letter-spacing:.25em;width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d6d2c9;border-radius:10px;text-align:center}
-button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 16px;cursor:pointer}
-.p{background:#0B6E4F;color:#F7F5F0}.g{background:#e9e6df;color:#0A0F0D;margin-left:8px}
-.note{font-size:13px;color:#5b6660;margin:10px 0 0}.err{color:#9b2c2c}.ok{color:#0B6E4F}
-code{background:#efece5;padding:1px 6px;border-radius:6px}
+:root{--bg:#F7F5F0;--card:#FFFDF9;--ink:#0A0F0D;--soft:#56625C;--line:#E4E0D6;--green:#0B6E4F;--on:#F7F5F0;--tint:#E4F1EA;--bad:#9B2C2C;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0C1211;--card:#151C1A;--ink:#EEF1EC;--soft:#A3AFA8;--line:#26302C;--green:#7DF2B0;--on:#06231A;--tint:#14302A;--bad:#FFB4A8;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.45 "Inter Tight",-apple-system,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:560px;margin:0 auto;padding:48px 20px 64px}
+h1{font-size:30px;line-height:1.15;font-weight:600;letter-spacing:-.01em;margin:0 0 8px;text-align:center;text-wrap:balance}
+h2{font-size:20px;font-weight:600;margin:0 0 12px}
+p{margin:0}.lede{color:var(--soft);text-align:center;margin-bottom:28px;text-wrap:balance}
+.mark{width:72px;height:72px;margin:0 auto 20px;border-radius:50%;background:var(--tint);color:var(--green);display:grid;place-items:center}
+.mark svg{width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+section,details{background:var(--card);border-radius:20px;padding:20px;margin:0 0 12px}
+.go{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:28px;background:var(--green);color:var(--on);font-weight:600;text-decoration:none;margin-bottom:28px;padding:0 24px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:12px;min-height:60px;border-top:1px solid var(--line)}li:first-child{border-top:0}
+li div{flex:1;min-width:0}li b{display:block;font-weight:600;overflow-wrap:anywhere}li small,.note{font-size:15px;color:var(--soft)}
+button{font:inherit;font-weight:600;font-size:15px;min-height:44px;border:0;border-radius:22px;padding:0 18px;cursor:pointer;background:var(--tint);color:var(--green);flex:none}
+button:disabled{opacity:.55;cursor:default}button.plain{background:none;padding:0;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+summary{cursor:pointer;font-weight:600;min-height:28px}details[open] summary{margin-bottom:12px}
+input{font:inherit;font-size:26px;letter-spacing:.25em;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;text-align:center;background:var(--bg);color:var(--ink);margin:12px 0;direction:ltr}
+.err{color:var(--bad)}.ok{color:var(--green)}.foot{text-align:center;font-size:15px;color:var(--soft);margin-top:24px}
+[hidden]{display:none!important}
 </style>
 <main>
-<h1>Kiwi Printer Bridge</h1>
-<p class="sub">Ce pont relaie les impressions Kiwi vers votre imprimante. Laissez-le tourner.</p>
-<div class="card" id="st">
- <div class="row"><span class="k">Pont local</span><span class="v"><span class="dot"></span><span id="v-local">actif</span></span></div>
- <div class="row"><span class="k">Relais cloud</span><span class="v" id="v-relay-wrap"><span class="dot"></span><span id="v-relay">·</span></span></div>
- <div class="row"><span class="k">Commerce</span><span class="v" id="v-merchant">·</span></div>
- <div class="row"><span class="k">Tickets imprimés</span><span class="v" id="v-printed">0</span></div>
- <div class="row"><span class="k">Dernier contact</span><span class="v" id="v-last">·</span></div>
- <p class="note err" id="v-err" hidden></p>
-</div>
-<div class="card" id="pairbox">
- <b>Imprimer depuis un iPad ou une tablette</b>
- <p class="note">Dans Kiwi, ouvrez <b>Imprimantes → Relais Kiwi → Associer un pont</b> : un code à 6 chiffres s’affiche. Tapez-le ici.</p>
- <form id="f"><input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" autocomplete="off" aria-label="Code d’appairage">
- <p style="margin:12px 0 0"><button class="p" type="submit">Associer ce pont</button><button class="g" type="button" id="unpair" hidden>Dissocier</button></p></form>
- <p class="note" id="msg"></p>
-</div>
-<p class="note">Imprimantes réseau ou déjà installées sur cet ordinateur. Version <span id="v-ver"></span> · <code id="v-url"></code></p>
+<div class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+<h1 data-t="ready"></h1>
+<p class="lede" data-t="lede"></p>
+<a class="go" id="go" href="https://kiwi-os.com/" data-t="back"></a>
+<section><h2 data-t="printers"></h2><ul id="list"></ul><p class="note" id="none" hidden></p></section>
+<details id="pair"><summary data-t="ipad"></summary>
+<p class="note" id="shop"></p>
+<form id="f"><p class="note" data-t="ipadHow"></p>
+<input id="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off"><button type="submit" data-t="link"></button></form>
+<p class="note" id="msg" role="status" aria-live="polite"></p><button class="plain" id="unpair" type="button" data-t="unlink" hidden></button></details>
+<p class="foot"><span id="v"></span> <button class="plain" id="remove" type="button" data-t="remove" hidden></button></p>
 </main>
 <script>
 (function(){
- var $=function(id){return document.getElementById(id)};
- var capability='';
- function headers(extra){var h=extra||{};if(capability)h['X-Kiwi-Bridge-Capability']=capability;return h}
- function ago(ts){if(!ts)return'·';var s=Math.round((Date.now()-ts)/1000);return s<2?'à l’instant':s<60?'il y a '+s+' s':'il y a '+Math.round(s/60)+' min'}
- function paint(j){
-  $('v-ver').textContent=j.version||'';$('v-url').textContent=j.url||'';
-  $('v-merchant').textContent=j.merchant||'·';$('v-printed').textContent=String(j.printed||0);
-  $('v-last').textContent=ago(j.lastPollTs);
-  var w=$('v-relay-wrap');w.className='v'+(j.paired&&j.online?' on':'');
-  $('v-relay').textContent=!j.paired?'non appairé':(j.online?'connecté':'en attente de kiwi-os.com…');
-  $('v-err').hidden=!j.lastError;$('v-err').textContent=j.lastError||'';
-  $('unpair').hidden=!j.paired;$('code').disabled=!!j.paired;
-  $('f').querySelector('button.p').hidden=!!j.paired;
-  $('st').className='card'+(j.paired&&j.online?' on':'');
- }
- function refresh(){fetch('/kiwi/ping',{cache:'no-store'}).then(function(r){return r.json()}).then(function(p){capability=p.capability||'';return fetch('/kiwi/relay',{cache:'no-store',headers:headers({})}).then(function(r){return r.json()})}).then(paint).catch(function(){})}
- $('f').addEventListener('submit',function(e){e.preventDefault();var c=$('code').value.replace(/\D/g,'');if(c.length!==6){$('msg').textContent='Le code fait 6 chiffres.';return}
-  $('msg').className='note';$('msg').textContent='Vérification…';
-  fetch('/kiwi/relay/pair',{method:'POST',headers:headers({'Content-Type':'application/json'}),body:JSON.stringify({code:c})}).then(function(r){return r.json()}).then(function(j){
-   if(j.ok){$('msg').className='note ok';$('msg').textContent='Pont associé au commerce « '+(j.merchant||'')+' ». Les tickets de l’iPad sortiront ici.';$('code').value=''}
-   else{$('msg').className='note err';$('msg').textContent=j.error==='invalid_or_expired'?'Code invalide ou expiré · regénérez-le dans Kiwi.':j.error==='too_many_attempts'?'Trop d’essais · patientez quelques minutes.':j.error==='relay-not-provisioned'?'Le relais n’est pas encore activé côté Kiwi.':'Échec : '+(j.error||'inconnu')}
-   refresh();
-  }).catch(function(){$('msg').className='note err';$('msg').textContent='Le pont ne répond pas.'});
- });
- $('unpair').addEventListener('click',function(){if(!confirm('Dissocier ce pont du relais Kiwi ?'))return;fetch('/kiwi/relay/unpair',{method:'POST',headers:headers({})}).then(refresh)});
- refresh();setInterval(refresh,2000);
+var W={fr:{ready:'Kiwi Imprimante est prête',lede:'Elle démarre toute seule avec cet ordinateur. Vous pouvez fermer cette page.',back:'Retourner dans Kiwi',printers:'Imprimantes de cet ordinateur',test:'Imprimer un test',sending:'Envoi…',sent:'Ticket envoyé. Il est sorti ?',looking:'Recherche des imprimantes…',none:'Aucune imprimante trouvée. Branchez-la, allumez-la, puis installez son pilote : Windows la montrera ici.',noneMac:'Aucune imprimante trouvée. Branchez-la, allumez-la, puis ajoutez-la dans Réglages Système, Imprimantes et scanners.',usb:'Câble USB',net:'Réseau',off:'Éteinte ou débranchée',paper:'Plus de papier',offline:'L’imprimante ne répond pas. Vérifiez le câble et le bouton marche.',waiting:'Le ticket attend dans l’ordinateur. Vérifiez que l’imprimante est allumée.',blocked:'L’ordinateur a mis cette imprimante en pause. Ouvrez sa file d’attente et reprenez l’impression.',fail:'Le ticket n’est pas parti : ',ipad:'Imprimer depuis un iPad ou une tablette',ipadHow:'Dans Kiwi sur la tablette, ouvrez Imprimantes, puis « Associer un pont ». Tapez ici le code à 6 chiffres.',code:'Code à 6 chiffres',link:'Associer',unlink:'Dissocier les tablettes',linked:'Les tablettes de « {x} » impriment ici.',bad:'Le code fait 6 chiffres.',expired:'Ce code n’est plus valable. Créez-en un nouveau dans Kiwi.',many:'Trop d’essais. Patientez quelques minutes.',down:'Kiwi Imprimante ne répond plus. Rouvrez-la depuis le menu Démarrer.',remove:'Désinstaller',sure:'Désinstaller Kiwi Imprimante ? Kiwi ne pourra plus imprimer depuis cet ordinateur.',gone:'Kiwi Imprimante est désinstallée',goneLede:'Vous pouvez la télécharger à nouveau sur kiwi-os.com/printer.',version:'Version'},
+en:{ready:'Kiwi Imprimante is ready',lede:'It starts by itself with this computer. You can close this page.',back:'Go back to Kiwi',printers:'Printers on this computer',test:'Print a test',sending:'Sending…',sent:'Ticket sent. Did it come out?',looking:'Looking for printers…',none:'No printer found. Plug it in, switch it on, then install its driver: Windows will show it here.',noneMac:'No printer found. Plug it in, switch it on, then add it in System Settings, Printers & Scanners.',usb:'USB cable',net:'Network',off:'Switched off or unplugged',paper:'Out of paper',offline:'The printer is not answering. Check the cable and the power button.',waiting:'The ticket is waiting in the computer. Check that the printer is on.',blocked:'The computer has paused this printer. Open its queue and resume printing.',fail:'The ticket did not leave: ',ipad:'Print from an iPad or a tablet',ipadHow:'In Kiwi on the tablet, open Printers, then “Pair a bridge”. Type the 6-digit code here.',code:'6-digit code',link:'Pair',unlink:'Unpair the tablets',linked:'The tablets of “{x}” print here.',bad:'The code has 6 digits.',expired:'This code is no longer valid. Create a new one in Kiwi.',many:'Too many tries. Wait a few minutes.',down:'Kiwi Imprimante stopped answering. Open it again from the Start menu.',remove:'Uninstall',sure:'Uninstall Kiwi Imprimante? Kiwi will no longer print from this computer.',gone:'Kiwi Imprimante is uninstalled',goneLede:'You can download it again at kiwi-os.com/printer.',version:'Version'},
+ar:{ready:'Kiwi Imprimante جاهز',lede:'يشتغل وحده مع هذا الحاسوب. يمكنك إغلاق هذه الصفحة.',back:'الرجوع إلى Kiwi',printers:'طابعات هذا الحاسوب',test:'اطبع تجربة',sending:'جار الإرسال…',sent:'أُرسلت التذكرة. هل خرجت؟',looking:'جار البحث عن الطابعات…',none:'لم نجد أي طابعة. وصّلها وشغّلها ثم ثبّت برنامجها، وستظهر هنا.',noneMac:'لم نجد أي طابعة. وصّلها وشغّلها ثم أضفها من إعدادات النظام، الطابعات والماسحات.',usb:'كابل USB',net:'الشبكة',off:'مطفأة أو غير موصولة',paper:'نفد الورق',offline:'الطابعة لا تجيب. تحقق من الكابل وزر التشغيل.',waiting:'التذكرة تنتظر في الحاسوب. تحقق من أن الطابعة مشغّلة.',blocked:'أوقف الحاسوب هذه الطابعة مؤقتا. افتح قائمة انتظارها واستأنف الطباعة.',fail:'لم تُرسل التذكرة: ',ipad:'الطباعة من آيباد أو لوحة',ipadHow:'في Kiwi على اللوحة، افتح الطابعات ثم «ربط جسر». اكتب هنا الرمز المكوّن من 6 أرقام.',code:'رمز من 6 أرقام',link:'ربط',unlink:'فصل اللوحات',linked:'لوحات «{x}» تطبع هنا.',bad:'الرمز من 6 أرقام.',expired:'انتهت صلاحية هذا الرمز. أنشئ رمزا جديدا في Kiwi.',many:'محاولات كثيرة. انتظر بضع دقائق.',down:'توقف Kiwi Imprimante عن الإجابة. افتحه من جديد من قائمة ابدأ.',remove:'إزالة التثبيت',sure:'إزالة Kiwi Imprimante؟ لن يستطيع Kiwi الطباعة من هذا الحاسوب.',gone:'أُزيل Kiwi Imprimante',goneLede:'يمكنك تنزيله من جديد من kiwi-os.com/printer.',version:'الإصدار'}};
+var lang=(navigator.language||'fr').slice(0,2);if(!W[lang])lang='fr';var t=W[lang];
+document.documentElement.lang=lang;if(lang==='ar')document.documentElement.dir='rtl';
+var $=function(id){return document.getElementById(id)};
+document.querySelectorAll('[data-t]').forEach(function(e){e.textContent=t[e.dataset.t]});$('code').setAttribute('aria-label',t.code);document.title=t.ready;
+var cap='',plat='',removed=false;
+function call(path,body){return fetch(path,{method:body?'POST':'GET',cache:'no-store',headers:Object.assign({'X-Kiwi-Bridge-Capability':cap},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined}).then(function(r){return r.json()})}
+function slip(name){var s='\x1b@\x1ba\x01\x1b!\x10KIWI\x1b!\x00\n\n'+name.normalize('NFD').replace(/[^\x20-\x7e]/g,'')+'\n\nTest OK\n\n\n\n\n\x1dVB\x00';return btoa(s)}
+function why(j){return j.state==='paper-out'?t.paper:j.state==='offline'?t.offline:j.state==='waiting'?t.waiting:j.state==='blocked'?t.blocked:t.sent}
+function rows(j){var l=(j.details||[]).filter(function(p){return!p.virtual}).sort(function(a,b){return(b.receipt-a.receipt)||((b.name===j.default)-(a.name===j.default))});
+ $('list').textContent='';$('none').hidden=!!l.length;$('none').textContent=plat==='darwin'?t.noneMac:t.none;
+ l.forEach(function(p){var li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small'),k=document.createElement('button');
+  b.textContent=p.name;s.textContent=p.offline?t.off:/^usb|^dot4/i.test(p.port)?t.usb:/^(ip_|\d+\.|wsd|socket|ipp|dnssd|lpd)/i.test(p.port)?t.net:'';s.setAttribute('role','status');k.type='button';k.textContent=t.test;
+  k.onclick=function(){k.disabled=true;s.className='';s.textContent=t.sending;call('/kiwi/targets',{action:'save',target:{osPrinter:p.name}}).then(function(){return call('/kiwi/print',{printerName:p.name,dataB64:slip(p.name),check:true})}).then(function(r){k.disabled=false;s.className=r.ok&&(!r.state||r.state==='printed')?'ok':'err';s.textContent=r.ok?why(r):t.fail+(r.error||'')}).catch(function(){k.disabled=false;s.className='err';s.textContent=t.down})};
+  d.append(b,s);li.append(d,k);$('list').append(li)})}
+function relay(j){$('shop').hidden=!j.paired;$('shop').textContent=j.paired?t.linked.replace('{x}',j.merchant||''):'';$('f').hidden=!!j.paired;$('unpair').hidden=!j.paired}
+function ping(){return fetch('/kiwi/ping',{cache:'no-store'}).then(function(r){return r.json()}).then(function(p){cap=p.capability||'';plat=p.platform||'';$('v').textContent=t.version+' '+p.version;$('remove').hidden=!p.desktop;relay(p.relay||{});return p})}
+$('none').hidden=false;$('none').textContent=t.looking;
+ping().then(function(){return call('/kiwi/printers')}).then(rows).catch(function(){$('none').textContent=t.down});
+setInterval(function(){if(!removed&&!document.hidden)ping().catch(function(){})},5000);
+document.addEventListener('visibilitychange',function(){if(!removed&&!document.hidden&&!document.querySelector('#list button:disabled'))call('/kiwi/printers').then(rows).catch(function(){})});
+$('f').onsubmit=function(e){e.preventDefault();var c=$('code').value.replace(/\D/g,''),m=$('msg');m.className='note err';if(c.length!==6){m.textContent=t.bad;return}
+ m.className='note';m.textContent=t.sending;call('/kiwi/relay/pair',{code:c}).then(function(j){m.className='note'+(j.ok?'':' err');m.textContent=j.ok?'':j.error==='invalid_or_expired'?t.expired:j.error==='too_many_attempts'?t.many:t.fail+(j.error||'');if(j.ok)$('code').value='';ping()}).catch(function(){m.className='note err';m.textContent=t.down})};
+$('unpair').onclick=function(){call('/kiwi/relay/unpair',{}).then(ping)};
+$('remove').onclick=function(){if(!confirm(t.sure))return;call('/kiwi/uninstall',{}).then(function(){removed=true;document.querySelectorAll('section,details,#go,.foot,.mark').forEach(function(e){e.hidden=true});document.querySelector('h1').textContent=t.gone;document.querySelector('.lede').textContent=t.goneLede})};
+if(location.search)history.replaceState(null,'','/');
 })();
 </script></html>

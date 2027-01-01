@@ -334,7 +334,7 @@ export function bqRegister(ctx) {
     }
     const DR = window.KiwiDayReport;
     const V = DR ? DR.vocab() : { items: 'articles', item: 'article', cat: 'rayon' };
-    const hm = (ms) => { if (!ms) return ''; const d = new Date(ms); return ctx.pad2(d.getHours()) + ':' + ctx.pad2(d.getMinutes()); };
+    const hm = (ms) => { return ms ? ctx.fmtHM(new Date(ms)) : ''; };
     const p = String(report.day || '').split('-');
     const pv = ctx.pvPaired() || {};
     return window.KiwiPrinter.printDayReport({
@@ -490,7 +490,7 @@ export function bqRegister(ctx) {
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); input.blur(); } });
 
     const tick = () => {
-      const n = new Date();
+      const at = new Date(), n = globalThis.window?.KiwiDayReport?.wall?.(at) || at;
       const tEl = el.querySelector('#bqci-time'), dEl = el.querySelector('#bqci-date');
       if (tEl) tEl.textContent = ctx.pad2(n.getHours()) + ':' + ctx.pad2(n.getMinutes());
       if (dEl) dEl.textContent = DDAYS[n.getDay()] + ' ' + n.getDate() + ' ' + DMONTHS[n.getMonth()];

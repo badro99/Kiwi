@@ -94,7 +94,7 @@ window.KiwiStockInternal.install('orders', (S) => {
   let art = null;
   function shopArt(C) {
     const own = (p) => (/^(https?:\/\/|\/)/.test(String((p && p.photo) || '')) ? p.photo : ''), at = (url) => new URL(url, document.baseURI).href;
-    if (!art) art = String(window.KiwiConfig?.type || '') === 'epicerie' ? import(at('assets/market-form.js?v=114')).then((m) => (p, ready) => m.groceryPhoto(p, ready) || '')
+    if (!art) art = String(window.KiwiConfig?.type || '') === 'epicerie' ? import(at('assets/market-form.js?v=121')).then((m) => (p, ready) => m.groceryPhoto(p, ready) || '')
       : import(at('assets/retail-photos.js?v=8')).then((m) => (p) => m.photoSrc(m.photoFile(p, 'cintre')));
     return art.then((draw) => (id, ready) => { const p = (C.getProduct(id) || {}).product; return p ? own(p) || draw(p, ready) : ''; });
   }

@@ -160,7 +160,7 @@
         return;
       }
       body.innerHTML = list.map(e => {
-        const hh = String(e.time.getHours()).padStart(2, '0');
+        const hh = String((globalThis.window?.KiwiDayReport?.wall?.(e.time) || e.time).getHours()).padStart(2, '0');
         const mm = String(e.time.getMinutes()).padStart(2, '0');
         const icon   = e.method === 'cash' ? 'banknote' : 'credit-card';
         const mLabel = e.method === 'cash' ? 'Espèces'  : 'Carte';
@@ -337,7 +337,7 @@
       refundState.amount = refundableLeft(orig);  // default · remaining refundable amount
       refundState.items  = {};
       refundState.reason = 'Erreur de saisie';
-      const hh = String(orig.time.getHours()).padStart(2, '0');
+      const hh = String((globalThis.window?.KiwiDayReport?.wall?.(orig.time) || orig.time).getHours()).padStart(2, '0');
       const mm = String(orig.time.getMinutes()).padStart(2, '0');
       const icon   = orig.method === 'cash' ? 'banknote' : 'credit-card';
       const mLabel = orig.method === 'cash' ? 'Espèces'  : 'Carte';

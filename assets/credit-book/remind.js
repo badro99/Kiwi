@@ -5,7 +5,7 @@
  * la fiche du client : même choix au carnet du patron et sur les autres caisses. Rien ne part tout seul :
  * WhatsApp s'ouvre avec le texte, la personne appuie. */
 import { reminderText, firstName, waNumber } from './statement.js?v=3';
-import { langOf, saveLang, refreshLimits, tillIsReal } from './till-credit.js?v=38';
+import { langOf, saveLang, refreshLimits, tillIsReal } from './till-credit.js?v=37';
 
 const LANGS = [['fr', 'Français'], ['darija', 'الدارجة'], ['ar', 'العربية'], ['en', 'English']];
 

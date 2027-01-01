@@ -664,8 +664,9 @@
     var rows = list.map(function (s) {
       var at = new Date(s && s.ts != null ? s.ts : Date.now());
       if (isNaN(at.getTime())) at = new Date();
+      var clock = (window.KiwiDayReport?.wall?.(at) || at);
       return {
-        time: pad2(at.getHours()) + ':' + pad2(at.getMinutes()),
+        time: pad2(clock.getHours()) + ':' + pad2(clock.getMinutes()),
         ts: at.getTime(),
         ref: str(s && s.ref, 40),
         label: str(s && s.label, 60) || T.article,
@@ -687,6 +688,7 @@
 
     var from = opts.from != null ? new Date(opts.from) : (rows.length ? new Date(rows[rows.length - 1].ts) : new Date());
     var to = opts.to != null ? new Date(opts.to) : (rows.length ? new Date(rows[0].ts) : new Date());
+    var f = (window.KiwiDayReport?.wall?.(from) || from), u = (window.KiwiDayReport?.wall?.(to) || to);
 
     return {
       v: VER,
@@ -699,8 +701,8 @@
       welcome: '',
       meta: {
         ref: '',
-        date: pad2(to.getDate()) + '/' + pad2(to.getMonth() + 1) + '/' + to.getFullYear(),
-        time: pad2(from.getHours()) + ':' + pad2(from.getMinutes()) + ' · ' + pad2(to.getHours()) + ':' + pad2(to.getMinutes()),
+        date: pad2(u.getDate()) + '/' + pad2(u.getMonth() + 1) + '/' + u.getFullYear(),
+        time: pad2(f.getHours()) + ':' + pad2(f.getMinutes()) + ' · ' + pad2(u.getHours()) + ':' + pad2(u.getMinutes()),
         ts: to.getTime(),
         label: '',
       },
@@ -771,10 +773,11 @@
        dit dans la langue du papier au moment de l'imprimer. */
     var shown = str(sale.label, 60), part = T.__lang === 'fr' ? null : /^(.*?)\s*·\s*part\s*(\d+)$/i.exec(shown);
     if (part) shown = (part[1] ? part[1].replace(/^À emporter(?=$|\s)/, T.takeaway) + ' · ' : '') + T.share + ' ' + part[2];
+    var clock = (window.KiwiDayReport?.wall?.(at) || at);
     var m = {
       ref: str(sale.ref, 40),
-      date: pad2(at.getDate()) + '/' + pad2(at.getMonth() + 1) + '/' + at.getFullYear(),
-      time: pad2(at.getHours()) + ':' + pad2(at.getMinutes()),
+      date: pad2(clock.getDate()) + '/' + pad2(clock.getMonth() + 1) + '/' + clock.getFullYear(),
+      time: pad2(clock.getHours()) + ':' + pad2(clock.getMinutes()),
       ts: at.getTime(),
       label: shown,
     };
@@ -868,7 +871,7 @@
     doc.voucher = {
       V: V, code: str(v.code, 40), balance: balance, amount: amount,
       holder: str(v.holderName, 60), reason: str(v.motif, 80), origin: str(v.from, 40),
-      issued: day(at), until: forever ? V.noLimit : v.untilText ? str(v.untilText, 40) : day(until),
+      issued: day((window.KiwiDayReport?.wall?.(at) || at)), until: forever ? V.noLimit : v.untilText ? str(v.untilText, 40) : day(until),
       untilLabel: forever ? V.validity : V.until,
     };
     return doc;

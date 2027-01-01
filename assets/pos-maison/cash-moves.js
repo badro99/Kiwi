@@ -98,7 +98,7 @@ export function openMzCashMove(ctx) {
           <div class="cm-list-label">${escHtml(tr('Mouvements ce service'))}</div>
           <div class="cm-list">${list.length ? list.map((m) => {
             const d = new Date(+m.ts);
-            const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+            const hm = ((w) => String(w.getHours()).padStart(2, '0') + ':' + String(w.getMinutes()).padStart(2, '0'))(globalThis.window?.KiwiDayReport?.wall?.(d) || d);
             return `<div class="cm-row"><span class="cm-row-reason">${escHtml(m.reason)}${m.by ? ` · <span style="opacity:0.8">${escHtml(m.by)}</span>` : ''}${m.source ? ` · <span style="opacity:0.8" data-nolang>${escHtml([pt(m.source, L()), pt(paidState('', m.id) || 'off', L())].join(' · '))}</span>` : ''}</span>`
               + `<span class="cm-row-time">${hm}</span><span class="cm-row-amt cm-row-amt--${m.type}">${m.type === 'in' ? '+ ' : '− '}${escHtml(ctx.fmt(m.amount))}</span></div>`;
           }).join('') : `<div class="cm-empty">${escHtml(tr('Aucun mouvement enregistré.'))}</div>`}</div>

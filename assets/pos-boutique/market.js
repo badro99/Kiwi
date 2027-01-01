@@ -13,8 +13,8 @@
  *     (assets/market-icons.js), sinon une photo de rayon (assets/stock-pics.js).
  *
  * Les règles d'argent et de stock vivent dans by-weight.js. */
-import { lookupProduct } from '../market-stock.js?v=32';
-import { ourIcon } from '../market-shelf.js?v=8';
+import { lookupProduct } from '../market-stock.js?v=38';
+import { ourIcon, guessKey } from '../market-shelf.js?v=16';
 import { basePid, gramsFor, isWeighed, parseWeighed, plainSize, scaleKeys, scaleLabel, sellsByWeight, weighedPid, weighedProduct, weighedPromo, weighedTotal, weightLabel } from './by-weight.js?v=8';
 
 export const tr = (s) => (globalThis.window?.KiwiCaisseLang ? window.KiwiCaisseLang.tr(s) : s);
@@ -107,7 +107,7 @@ export function marketArt(p, esc, onReady) {
   if (!p || typeof p !== 'object' || p.photo) return null;
   injectCss();
   const own = ourIcon(p, onReady); if (own) return `<img class="bq-product-photo mk-pic" src="${esc(own)}" alt="" loading="lazy" decoding="async" fetchpriority="low">`;
-  const K = pics(onReady), key = K && !/^(biscuit|savon|nectar)/i.test(p.name || '') ? K.photoKey(p) : '';   // un paquet de biscuits au chocolat n'est pas une tablette
+  const K = pics(onReady), key = K ? guessKey(K, p) : '';
   if (key) return `<img class="bq-product-photo mk-pic" src="${esc(K.src(key))}" alt="" loading="lazy" decoding="async" fetchpriority="low">`;
   const w = String(p.name || '').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/);
   return `<span class="mk-ini" aria-hidden="true">${esc(((w[0] || '?')[0] + ((w[1] || '')[0] || '')).toUpperCase())}</span>`;

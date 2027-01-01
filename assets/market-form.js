@@ -12,7 +12,7 @@
  *
  * Le type de déclinaison reste « taille unique », porté par une case cachée :
  * boutique-sizes.js lit ce même nom pour la quantité et le code-barres. */
-import { ourIcon } from './market-shelf.js?v=8';
+import { ourIcon, guessKey } from './market-shelf.js?v=16';
 
 const W = {
   fr: { nr: 'Non repris', nrSub: 'Le client ne peut pas le rendre : légumes, pain, viande, surgelé', how: 'Vendu', piece: 'À la pièce', pieceSub: 'Un code-barres, une pièce', kg: 'Au kilo', kgSub: 'La caisse demande le poids', l: 'Au litre', lSub: 'La caisse demande le volume',
@@ -97,7 +97,7 @@ let asked = false;
 export function groceryPhoto(p, onReady) {
   const own = ourIcon(p, onReady); if (own) return own;
   const K = window.KiwiStockPics;
-  if (K) { const key = K.match(p && p.name); return key ? K.src(key) : ''; }
+  if (K) { const key = guessKey(K, { name: p && p.name }); return key ? K.src(key) : ''; }
   if (!asked) {
     asked = true;
     import(new URL('assets/stock-pics.js?v=15', document.baseURI).href).then(() => { if (onReady) onReady(); }).catch(() => {});

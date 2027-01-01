@@ -69,7 +69,7 @@ function till(PR, item) {
   const ctx = vm.createContext({
     Math, Number, Array, Date, String, Object, JSON, P, state, clock,
     promoFor: (pid) => PR.priceFor(P[pid], { now: clock.now }),
-    availableStock: () => 99, stockAdd: () => {}, colorLabel: () => '', toast: () => {},
+    availableStock: () => 99, reservedOk: () => true, stockAdd: () => {}, colorLabel: () => '', toast: () => {},
     renderTicket: () => {}, renderGrid: () => {}, renderBadges: () => {}, icons: () => {},
     ticketOwner: { addLine: (t, line) => { t.lines.push(line); } },
   });

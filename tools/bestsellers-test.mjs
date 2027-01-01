@@ -81,6 +81,12 @@ check(r.status === 200 && r.body.ready === false && r.body.items.length === 0, '
 check(route.shape(0, [], now).ready === false, 'un magasin sans aucune vente n’est pas prêt');
 check(route.shape(now - 7 * DAY, [], now).ready === true && route.shape(now - 7 * DAY + 1000, [], now).ready === false, 'prêt à 7 jours pleins, pas une seconde avant');
 
+sale('neuve', now - 2 * DAY, [L('prod_y', 31), L('prod_z', 1)]);
+r = await get('merchant=neuve&early=1', await till('neuve'));
+check(r.body.ready === true && r.body.items.map((x) => x.i).join() === 'prod_y,prod_x,prod_z', 'un supermarché classe dès trois articles vendus, sans attendre une semaine', JSON.stringify(r.body));
+check((await get('merchant=neuve', await till('neuve'))).body.ready === false, 'sans `early`, la règle de la boutique ne change pas');
+check(route.shape(now - DAY, [{ i: 'a', q: 2 }, { i: 'b', q: 1 }], now, true).ready === false, 'deux articles vendus ne font pas un classement');
+
 console.log('\nLa caisse');
 const store = {};
 globalThis.localStorage = { getItem: (key) => (key in store ? store[key] : null), setItem: (key, v) => { store[key] = String(v); } };
@@ -112,6 +118,9 @@ check(other.rayon === 'r2', 'un rayon choisi n’est jamais remplacé');
 served = { ok: true, ready: false, items: [] };
 check(mod.bestItems('neuve', RAY) === null, 'un magasin pas encore prêt garde « Tous »');
 check(mod.bestItems('', RAY) === null, 'hors d’un vrai magasin, rien');
+
+check(mod.byBest('shop', [{ id: 'z' }, { id: 'p1' }, { id: 'p3' }, { id: 'p2' }, { id: 'a' }]).map((p) => p.id).join() === 'p2,p3,p1,z,a', 'byBest : les ventes d’abord, le reste dans son ordre');
+check(mod.byBest('inconnu', RAY) === RAY, 'byBest sans classement ne touche à rien');
 
 console.log('\nBranché sur les deux caisses');
 for (const f of ['assets/pos-boutique/sales.js', 'assets/pos-maison/sales.js']) {

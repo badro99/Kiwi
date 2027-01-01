@@ -1,18 +1,18 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, isToday, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=754'; import { tillPriceList as tpl } from './price-list.js?v=7';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, isToday, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=767'; import { tillPriceList as tpl } from './price-list.js?v=7';
 import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
-import { armScanCapture, disarmScanCapture, handleWedge, bqBon, bqReal, openExchSummary, openVoucher, openScannerTest, normScan, paidAmount } from './checkout.js?v=643'; import { bonCode } from './ticket-scan.js?v=3';
-import { offerRegister } from './inventory.js?v=643';
+import { armScanCapture, disarmScanCapture, handleWedge, bqBon, bqReal, openExchSummary, openVoucher, openScannerTest, normScan, paidAmount } from './checkout.js?v=656'; import { bonCode } from './ticket-scan.js?v=3';
+import { offerRegister } from './inventory.js?v=656';
 import { ticketOwner } from './ticket-owner.js?v=10'; import { keptPrice } from '../exchange-queue.js?v=2';
-import { ticketRemise } from './ticket-remise.js?v=80';
+import { ticketRemise } from './ticket-remise.js?v=94';
 import { agreedUnit, maxPct } from './bargain.js?v=3';
 import { mountBargain } from './bargain-ui.js?v=4';
-import { bqKitTicketFoot } from './kit-2027.js?v=43'; import { openTickets } from '../retail-open-tickets.js?v=9'; import { lineGestures } from './line-gestures.js?v=80';
-import { shelfTabs, shelfSubs, inShelfOrder } from '../market-shelf.js?v=8'; import { sellSearch } from './search.js?v=120'; import { isLowStock } from './inv-tools.js?v=126';
+import { bqKitTicketFoot } from './kit-2027.js?v=43'; import { openTickets } from '../retail-open-tickets.js?v=9'; import { lineGestures } from './line-gestures.js?v=94';
+import { shelfTabs, shelfSubs, inShelfOrder } from '../market-shelf.js?v=16'; import { sellSearch } from './search.js?v=135'; import { isLowStock } from './inv-tools.js?v=141';
 import '../money-cents.js?v=8'; import { cardLine, clientReward, rewardHint, rewardCost, toggleReward } from '../retail-reward.js?v=4';
-import { photoImg } from '../retail-photos.js?v=8'; import { PAGE, shown, shelf as pageShelf, shelfHtml, shelfAdd, follow } from '../retail-pages.js?v=1'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
-import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=35'; import { oversellOk, reservedOk } from './oversell.js?v=7'; import { oddInject } from './odd-box.js?v=83'; import { isMarket, walkIn, marketArt, marketDesk, perUnit, saySize, basePid } from './market.js?v=55';
+import { photoImg } from '../retail-photos.js?v=8'; import { PAGE, shown, shelf as pageShelf, shelfHtml, shelfAdd, follow } from '../retail-pages.js?v=1'; import { bestItems, byBest, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=3';
+import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=35'; import { oversellOk, reservedOk } from './oversell.js?v=6'; import { oddInject } from './odd-box.js?v=97'; import { isMarket, walkIn, marketArt, marketDesk, perUnit, saySize, basePid } from './market.js?v=69';
 let CX_NOTE = null;   // l'échange groupé, chargé à part (pas d'import statique : cycle)
-import('./exch-combined.js?v=405').then((m) => { CX_NOTE = m; }).catch(() => {});
+import('./exch-combined.js?v=418').then((m) => { CX_NOTE = m; }).catch(() => {});
 
 
   /* ───────────────────────── helpers ───────────────────────── */
@@ -31,7 +31,8 @@ import('./exch-combined.js?v=405').then((m) => { CX_NOTE = m; }).catch(() => {})
   const DAYS   = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
   const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   const pad2   = (n) => String(n).padStart(2, '0');
-  const fmtDT  = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} · ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  const wall   = (d) => globalThis.window?.KiwiDayReport?.wall?.(d) || d;   // l'heure du magasin, pas celle de l'appareil (KiwiDayReport.wall)
+  const fmtDT  = (at, d = wall(at)) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} · ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
   const fmtDay = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
   /* Un avoir vit six mois : son échéance tombe presque toujours l'année suivante.
      Sans millésime, « sam. 14 févr. » sur un bon papier ne dit pas si c'est celui
@@ -51,7 +52,7 @@ import('./exch-combined.js?v=405').then((m) => { CX_NOTE = m; }).catch(() => {})
     return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : new Date(t - 5 * 3600000 - 1);
   };
   const fmtValidUntil = (until) => isNoExpiry(until) ? tr('sans date limite') : fmtDayY(creditLastDay(until));   // Validité des bons vide : l'an 2999
-  const fmtHM  = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  const fmtHM  = (at, d = wall(at)) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
   const MIN = 60 * 1000;
 
   /* Deterministic pseudo-barcode (Code-39 lookalike) from any id. */
@@ -196,8 +197,10 @@ import('./exch-combined.js?v=405').then((m) => { CX_NOTE = m; }).catch(() => {})
   function clReward(id) { return isDemoStore() ? null : clientReward(id); }
 
   /* ═══════════════════════ VENTE — grille par rayon ═══════════════════════ */
+  /* Au supermarché, dès les premières ventes, et le pain à 0 reste : la caisse le vend quand même. */
+  const bestShelf = (redraw) => bestItems(merchantSlug(), RAYONS, (p) => isMarket() || stockOf(p) > 0, redraw, isMarket());
   function renderCats() {
-    const all = RAYONS.reduce((s, r) => s + r.items.length, 0), best = bestItems(merchantSlug(), RAYONS, (p) => stockOf(p) > 0, () => { if ($('#bq-cats', root)) { renderCats(); renderGrid(); icons(); } });   /* en tête après la 1re semaine de ventes (retail-bestsellers.js) */
+    const all = RAYONS.reduce((s, r) => s + r.items.length, 0), best = bestShelf(() => { if ($('#bq-cats', root)) { renderCats(); renderGrid(); icons(); } });   /* en tête après la 1re semaine de ventes (retail-bestsellers.js) */
     /* « C'est en promo ? » est LA question du comptoir un jour de soldes, et
        jusqu'ici la caissière n'avait aucun moyen d'y répondre autrement qu'en
        parcourant la grille à l'œil. Le filtre n'apparaît que s'il a quelque
@@ -251,8 +254,9 @@ import('./exch-combined.js?v=405').then((m) => { CX_NOTE = m; }).catch(() => {})
       const ids = promoedIds();
       rayons = RAYONS.map((r) => ({ ...r, items: r.items.filter((it) => ids.has(it.id)) })).filter((r) => r.items.length);
     } else {
-      rayons = state.rayon === '_best' ? [{ id: '_best', label: tr(BEST_LABEL), items: bestItems(merchantSlug(), RAYONS, (p) => stockOf(p) > 0) || [] }] : state.rayon === 'tous' ? (isMarket() ? inShelfOrder(RAYONS) : RAYONS) : RAYONS.filter((r) => r.id === state.rayon || (r.parent && r.parent === state.rayon));
+      rayons = state.rayon === '_best' ? [{ id: '_best', label: tr(BEST_LABEL), items: bestShelf() || [] }] : state.rayon === 'tous' ? (isMarket() ? inShelfOrder(RAYONS) : RAYONS) : RAYONS.filter((r) => r.id === state.rayon || (r.parent && r.parent === state.rayon));
     }
+    if (isMarket() && state.rayon !== '_best') rayons = rayons.map((r) => ({ ...r, items: byBest(merchantSlug(), r.items) }));
     const wrap = $('#bq-gridwrap', root);
     const head = (r) => `<div class="bq-cat-head">${esc(r.label)}</div>`;
     const card = (p, i) => {
@@ -818,7 +822,7 @@ import('./exch-combined.js?v=405').then((m) => { CX_NOTE = m; }).catch(() => {})
     commit: commitEan, money: fmtMAD, esc, icons, artOf,
     open: (pid) => { if (!mkDesk().tap(pid)) openSheet(pid, state.exchange ? { exchange: true } : null); },
     pick: (r) => mkDesk().tap(r.pid, r.size, r.colorId || r.color) || openSheet(r.pid, { exchange: !!state.exchange, size: r.size, color: r.colorId || r.color, alt: r.color }),
-    catalog: () => ({ P, BY_EAN, promoFor, shelf, stockOf, availableStock, colorLabel }),
+    catalog: () => ({ P, BY_EAN, promoFor, shelf, stockOf, availableStock, colorLabel, best: isMarket() ? (l, id) => byBest(merchantSlug(), l, id) : null }),
   });
 
   /* ═══════════════════════ CLIENTE — phone & name search (modal du ticket) ═══════ */
