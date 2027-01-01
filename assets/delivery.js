@@ -163,9 +163,10 @@
    * Une cuisine qui vend sur Glovo sous plusieurs noms : la caisse demande la marque après la plateforme, et elle sort
    * sur le bon de cuisine. Une liste datée, { at, list } ; aucune : rien n'est demandé. Jon's Burgers a donné ses quatre
    * noms par écrit : ils valent tant que le patron n'a pas enregistré sa propre liste.
-   * Chaque marque a SA carte : `cats`, les sections du menu qui sont à elle. Une section que personne n'a prise (boissons,
+   * Jon's veut toute la carte sous chaque marque (1 janv. 2027) : pas de `cats` ici.
+   * Une marque PEUT avoir sa carte : `cats`, les sections du menu qui sont à elle. Une section que personne n'a prise (boissons,
    * jus, entrées) se vend sous toutes : rien ne disparaît en silence. Sans `cats`, la marque montre toute la carte. */
-  const BRANDS_OF = { 'jon-s-burgers-blue-tacos': [{ name: 'Jon’s Burgers', cats: ['cat_20'] }, { name: 'Blue Tacos', cats: ['cat_1'] }, { name: 'Roi de Frite', cats: ['cat_398'] }, { name: 'Smashlab', cats: ['cat_369'] }] };
+  const BRANDS_OF = { 'jon-s-burgers-blue-tacos': ['Jon’s Burgers', 'Blue Tacos', 'Roi de Frite', 'Smashlab'] };
   const brandName = (v) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
   const PIC = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]{40,20000}$/;
   /* { name, pic, ink } : pic, le logo pour les écrans ; ink, le même en points noirs pour le ticket (voir brandMark). */

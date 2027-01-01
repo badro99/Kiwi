@@ -54,6 +54,11 @@ const newer = D.blank(); newer.prices = { a: { by: { glovo: 2 }, at: 2 } };
 ok(D.merge(older, newer).prices.a.by.glovo === 2 && D.merge(newer, older).prices.a.by.glovo === 2, 'merge keeps the newest price per item');
 ok(D.isChannel('glovo') && D.isChannel('livraison') && !D.isChannel('takeaway'), 'isChannel knows the delivery channels');
 
+/* 2a ── Jon's Burgers : quatre marques, et toute la carte sous chacune (leur demande, 1 janv. 2027) */
+ctx.localStorage = { getItem: (k) => (k === 'kiwiLiveMerchant' ? 'jon-s-burgers-blue-tacos' : null), setItem() {} };
+ok(D.brands().length === 4 && D.brands().every((n) => D.brandMenu(n) === null), 'Jon’s: each of the four brands opens the whole menu');
+delete ctx.localStorage;
+
 /* 2b ── formula supplements per platform (Pasta Corner, 27 nov. 2026: « Crema
    di Fromaggi +15 » stayed +15 on Glovo because nothing could price it) */
 D.setChoicePrices({ [D.slotKey('f1', 'sl_2', 's2')]: { glovo: 18 } });
