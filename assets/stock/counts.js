@@ -137,6 +137,10 @@ window.KiwiStockInternal.install('counts', (S) => {
       </table><p class="st-foot">${esc(ct('countsFoot', filtered.length))}</p></section>`}</div>`}`;
   }
 
+  /* « Robe · Noir · M ». « Sans couleur » et « TU » ne se disent pas : un article sans choix n'a que son nom. */
+  function lineName(l) {
+    return [l.productName, /^(sans[ -]couleur|unique)$/i.test(l.color || '') ? '' : l.color, /^(TU|U|UNI|UNIQUE)$/i.test(l.size || '') ? '' : l.size].filter(Boolean).join(' · ');
+  }
   function renderCountsRollup(counts) {
     const variantMap = new Map();
     const employeeMap = new Map();
@@ -146,7 +150,7 @@ window.KiwiStockInternal.install('counts', (S) => {
       const lines = Array.isArray(c.lines) ? c.lines : [];
       lines.forEach(l => {
         const vKey = l.variantId || l.itemId || l.key;
-        const vLabel = l.productName ? `${l.productName}${l.color ? ' · ' + l.color : ''}${l.size ? ' · ' + l.size : ''}` : (l.name || vKey);
+        const vLabel = l.productName ? `${lineName(l)}` : (l.name || vKey);
         const curV = variantMap.get(vKey) || { key: vKey, label: vLabel, sku: l.sku || '', countTimes: 0, absDiffSum: 0, absCostSum: 0, netDiffSum: 0, unit: l.unit || 'unité' };
         curV.countTimes++;
         curV.absDiffSum += Math.abs(Number(l.diff) || 0);
@@ -262,7 +266,7 @@ window.KiwiStockInternal.install('counts', (S) => {
             </thead>
             <tbody>
               ${lines.length ? lines.map(l => {
-                const label = l.productName ? `${l.productName}${l.color ? ' · ' + l.color : ''}${l.size ? ' · ' + l.size : ''}` : (l.name || l.itemId);
+                const label = l.productName ? `${lineName(l)}` : (l.name || l.itemId);
                 const diff = Number(l.diff) || 0;
                 const cost = Number(l.varianceCost) || 0;
                 const diffColor = diff < 0 ? '#b91c1c' : diff > 0 ? 'var(--atlas)' : 'inherit';

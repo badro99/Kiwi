@@ -107,7 +107,7 @@
   }
 
   async function load(kind) {
-    if (market() && !shelfMod) shelfMod = await import(new URL('assets/market-shelf.js?v=11', document.baseURI).href).catch(() => null);
+    if (market() && !shelfMod) shelfMod = await import(new URL('assets/market-shelf.js?v=13', document.baseURI).href).catch(() => null);
     const base = kind === 'boutique' ? boutiqueRows() : menuRows();
     if (!base) return null;
     const lists = await priceLists(base.rows);

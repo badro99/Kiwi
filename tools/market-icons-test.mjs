@@ -5,7 +5,7 @@
  *   3 · la caisse et le tableau de bord la mettent avant la photo devinée d'après le nom, après la photo du commerçant ;
  *   4 · une boutique qui n'est pas un supermarché ne charge jamais la liste. */
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
+import fs from 'node:fs'; import vm from 'node:vm';
 import { iconFor, iconOf, COUNT } from '../assets/market-icons.js';
 
 const at = (f) => new URL('../' + f, import.meta.url), src = fs.readFileSync(at('assets/market-icons.js'), 'utf8');
@@ -36,6 +36,19 @@ await t('an unknown, short or empty code finds nothing', () => { for (const c of
 const cat = { listVariants: (id) => ({ two: [{ barcodes: [] }, { barcodes: [{ code: '2000000000001' }, { code: OWN[5] }] }], none: [{}] })[id] || [] };
 await t('a product shows the first of its barcodes we know', () => {
   assert.equal(iconOf({ id: 'two' }, cat), iconFor(OWN[5])); assert.equal(iconOf({ id: 'none' }, cat), ''); assert.equal(iconOf({ id: 'gone' }, cat), ''); assert.equal(iconOf(null, cat), ''); assert.equal(iconOf({ id: 'two' }, undefined), '');
+});
+
+/* Sans code-barres connu, la photo vient du nom. Des Pringles au paprika ont eu un tas de paprika (Guelmim,
+   1er janvier 2027) : un goût, un parfum ou un usage n'est pas l'article. Sans certitude, ses initiales. */
+await t('a flavour, a scent or a use never chooses the picture', async () => {
+  const w = { document: { currentScript: null, addEventListener() {}, querySelector: () => null }, location: { href: 'https://kiwi.test/' }, localStorage: { getItem: () => null }, console, Intl }; w.window = w;
+  vm.runInNewContext(fs.readFileSync(at('assets/stock-pics.js'), 'utf8'), w); const K = w.KiwiStockPics;
+  const { guessKey } = await import('../assets/' + fs.readFileSync(at('assets/market-form.js'), 'utf8').match(/market-shelf\.js\?v=\d+/)[0]), see = (name) => guessKey(K, { name });
+  for (const n of ['Pringles Paprika 165g', 'ACE 2.5L CITRON', 'Crème mains Nutrition', 'COLORATION CREME GLOSS 600', 'Lait corps réparateur', 'CHIPS FROMAGE 85G', 'Petit beurre bio', 'Dentifrice menthe', 'Serviettes hygiéniques', 'Shampoing amande', 'ASPIRATEUR SANS SAC 2,5L',
+    'The Original Protein', 'Masque cheveux au miel', 'Biere pils 50cl canette', 'CHAUFFE-EAU 30L', 'ASSOUPLISSANT CONCENTRE 1L', 'Huile essentielle de citron', 'Lasagnes au fromage goût crème', 'بسكوت بالحليب']) assert.equal(see(n), '', n);
+  for (const [n, key] of [['Tomates', 'tomate'], ['Botte de menthe', 'menthe'], ['Petits pois', 'petits_pois'], ['Pomme de terre', 'pomme_de_terre'], ['LAIT UHT ECREME 1L PRESIDENT', 'lait'], ['viva Emmental en tranches', 'emmental'], ['BEURRE MOULE DOUX 200G', 'beurre'], ['Crème fraîche 20cl', 'creme'],
+    ['THON ENTIER A L’HUILE 80G', 'thon_conserve'], ['Sardines à la sauce tomate', 'sardines'], ['Chocolat au lait', 'chocolat'], ['Coca Cola 1L', 'canette_cola'], ['THE VERT EN GRAINS 200G', 'the_vert'], ['Œufs frais', 'oeufs'], ['Pain de mie nature', 'pain_mie'], ['طماطم', 'tomate'], ['حليب', 'lait']]) assert.equal(see(n), key, n);
+  assert.equal(guessKey(K, { name: 'Crème mains', photoKey: 'creme' }), 'creme', 'the owner’s own choice always wins');
 });
 
 /* La vraie caisse et le vrai tableau de bord, avec le catalogue ci-dessus. */

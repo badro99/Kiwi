@@ -322,7 +322,7 @@
     if (countState.search || !bringUp(it)) { countState.search = ''; countState.top = true; renderModal(); }
     if (field && at === field) document.getElementById('pos-cnt-search-input')?.focus();
     /* La carte en tête suffit : des messages empilés par un lecteur rapide la cachaient. */
-    if (!cardOf(it)) say(`+1 ${[it.productName, it.color, it.size].filter(Boolean).join(' · ')}`);
+    if (!cardOf(it)) say(`+1 ${[it.productName, variantOf(it)].filter(Boolean).join(' · ')}`);
   }
 
   /* L'article scanné passe en tête, sa quantité à jour : c'est la confirmation. */
@@ -396,17 +396,22 @@
      des grilles boutique et maison). Le comptage est un script classique :
      il le charge à la demande et se redessine quand il arrive. */
   let photoMod = null;
+  let marketMod = null;   // l'image d'un article de supermarché, celle de sa grille de vente
   let photoAsked = false;
   function kitPhotos() {
     if (photoMod || photoAsked) return;
     photoAsked = true;
-    import('/assets/retail-photos.js?v=8').then((m) => {
-      photoMod = m;
+    Promise.all([import('/assets/retail-photos.js?v=8'), import('/assets/pos-boutique/market.js?v=63').catch(() => null)]).then(([m, market]) => {
+      photoMod = m; marketMod = market;
       if (countState.isOpen && countState.step !== 'submitted' && kitOn()) renderModal();
     }).catch(() => {});
   }
   function kitThumb(it) {
     if (it.photo) return `<img src="${esc(it.photo)}" alt="" loading="lazy" decoding="async" draggable="false">`;
+    /* Un supermarché : l'icône de l'article, sa photo de rayon ou ses initiales. Jamais un cintre
+       (des Pringles sur un cintre, 1er janvier 2027). */
+    const shelf = marketMod && countState.engine === 'boutique' && marketMod.marketArt({ id: it.itemId, name: it.productName }, esc, () => { if (onScreen()) renderModal(); });
+    if (shelf) return shelf.replace('bq-product-photo', 'kcnt-auto');
     if (photoMod && usesCatalog(countState.engine)) {
       /* La couleur passe par le produit, pas en force : le nom (« Hoodie noir »)
          l'emporte, et le gris que le catalogue met d'office ne compte pas — la
@@ -423,8 +428,18 @@
   }
   /* « C91F2B », comme dans la liste du propriétaire (stock/counts.js › ctRef). */
   function refOf(id) { return window.KiwiInventory?.shortRef?.(id) || String(id || ''); }
+  /* « Noir · M ». Un article sans couleur ni taille n'a rien à dire : ni « Sans couleur », ni « TU ». */
+  function variantOf(it) {
+    const color = /^(unique|sans-couleur)$/i.test(it.colorId || '') || /^sans couleur$/i.test(it.color || '') ? '' : it.color;
+    return [color, /^(TU|U|UNI|UNIQUE)$/i.test(it.size || '') ? '' : it.size].filter(Boolean).join(' · ');
+  }
+  /* L'heure du magasin : Chrome 109, le dernier de Windows 7, avance d'une heure au Maroc. */
+  function savedAt() {
+    const at = new Date(countState.draftSavedAt);
+    return (globalThis.window?.KiwiDayReport?.wall?.(at) || at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  }
   function kitMeta(it) {
-    const variant = [it.color, it.size].filter(Boolean).join(' · ');
+    const variant = variantOf(it);
     return `${variant ? `<span class="kcnt-chip">${esc(variant)}</span>` : ''}${it.sku ? `<span class="kcnt-code">${esc(it.sku)}</span>` : ''}`;
   }
   function kitCard(it) {
@@ -499,7 +514,7 @@
       }).join('');
     const cards = v.filtered.length ? v.filtered.slice(0, countState.shown).map(kitCard).join('') + (v.filtered.length > countState.shown ? '<div data-cnt-more aria-hidden="true" style="height:1px"></div>' : '') : `<div class="kcnt-empty"><i data-icon="search"></i><b>Aucun article</b><span>${countState.search ? 'Rien ne correspond à cette recherche.' : countState.filter === 'counted' ? 'Rien n’est encore compté.' : 'Tout est compté.'}</span></div>`;
     const saved = countState.draftSavedAt
-      ? `Brouillon sauvé à ${new Date(countState.draftSavedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+      ? `Brouillon sauvé à ${savedAt()}`
       : 'Le brouillon reste sur cette caisse, même hors ligne';
     return `<div class="kcnt">${head}${ask}
       <div class="kcnt-tools">
@@ -708,7 +723,7 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
               </thead>
               <tbody>
                 ${items.filter(i => i.counted).map(it => {
-                  const label = `${it.productName}${it.color ? ' · ' + it.color : ''}${it.size ? ' · ' + it.size : ''}`;
+                  const label = [it.productName, variantOf(it)].filter(Boolean).join(' · ');
                   return `
                     <tr>
                       <td>
@@ -790,12 +805,12 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
               </thead>
               <tbody>
                 ${filtered.length ? filtered.map(it => {
-                  const label = `${it.productName}${it.color ? ' · ' + it.color : ''}${it.size ? ' · ' + it.size : ''}`;
+                  const label = [it.productName, variantOf(it)].filter(Boolean).join(' · ');
                   return `
                     <tr style="${it.counted ? 'background:rgba(16,185,129,0.04);' : ''}">
                       <td><b>${esc(it.productName)}</b></td>
                       <td>
-                        ${it.color || it.size ? `<span class="sk-badge" style="font-size:11px;background:var(--n-100);">${esc([it.color, it.size].filter(Boolean).join(' · '))}</span>` : ''}
+                        ${variantOf(it) ? `<span class="sk-badge" style="font-size:11px;background:var(--n-100);">${esc(variantOf(it))}</span>` : ''}
                         ${it.sku ? `<span style="font-size:11px;color:var(--n-500);margin-left:4px;">${esc(it.sku)}</span>` : ''}
                       </td>
                       <td style="text-align:center;">
@@ -819,7 +834,7 @@ ${S} .kcnt-done-card span{font-size:var(--k-fs-footnote);color:var(--k-ink-3)}
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;">
             <div style="display:flex;align-items:center;gap:8px;">
               <button class="ma-btn secondary" id="pos-cnt-save-btn" style="padding:10px 18px;">Enregistrer le brouillon</button>
-              <span style="font-size:11px;color:var(--n-500);">${countState.draftSavedAt ? `Sauvé à ${new Date(countState.draftSavedAt).toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' })}` : 'Sauvegarde locale hors ligne'}</span>
+              <span style="font-size:11px;color:var(--n-500);">${countState.draftSavedAt ? `Sauvé à ${savedAt()}` : 'Sauvegarde locale hors ligne'}</span>
             </div>
             <button class="ma-btn primary" id="pos-cnt-review-btn" style="padding:10px 24px;background:var(--atlas,#0B6E4F);border-color:var(--riad,#053B2C);" ${countedCount === 0 ? 'disabled' : ''}>
               Vérifier et transmettre (${countedCount})

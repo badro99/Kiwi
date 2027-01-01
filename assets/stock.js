@@ -2204,7 +2204,7 @@
     'assets/stock/alerts.js?v=14',
     'assets/stock/loss.js?v=9',
     'assets/stock/loss-form.js?v=6',
-    'assets/stock/counts.js?v=16',
+    'assets/stock/counts.js?v=17',
     'assets/stock/purchasing.js?v=36',
     'assets/stock/intake.js?v=25',
     'assets/stock/photo.js?v=2',
