@@ -44,6 +44,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     for (const [key, from, updates] of [
       ['win-x64', 'win-x64/Kiwi-Imprimante.exe', true],
       ['win-x86', 'win-x86/Kiwi-Imprimante-32.exe', true],
+      ['win7', 'win7/Kiwi-Imprimante-Windows-7.exe', true],
       ['mac', 'mac/kiwi-imprimante-mac', true],
       ['', 'mac/Kiwi-Imprimante-Mac.zip', false],
     ]) {

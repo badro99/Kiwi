@@ -12,7 +12,11 @@ on:
   push:
     paths:
       - 'bridge/rust/**'
+      - 'bridge/store/**'
+      - 'assets/printer/**'
       - 'tools/bridge-desktop-app-test.mjs'
+      - 'tools/pe-imports.mjs'
+      - 'tools/printer-guide-browser-test.mjs'
       - '.github/workflows/printer-app.yml'
 
 permissions:
@@ -21,7 +25,7 @@ permissions:
 jobs:
   windows:
     if: github.repository == 'zaka33333-hash/Kiwi'
-    runs-on: windows-latest
+    runs-on: ${{ matrix.os || 'windows-latest' }}
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -29,28 +33,44 @@ jobs:
         include:
           - { target: x86_64-pc-windows-msvc, key: win-x64, name: Kiwi-Imprimante.exe }
           - { target: i686-pc-windows-msvc, key: win-x86, name: Kiwi-Imprimante-32.exe }
+          # Windows 7 et 8 : une seule version, 32 bits, qui va aussi sur les 64 bits. Rust n'en livre
+          # pas la bibliothèque, on la construit ; Visual Studio 2022 est le dernier à viser Windows 7.
+          - { target: i686-win7-windows-msvc, key: win7, name: Kiwi-Imprimante-Windows-7.exe, os: windows-2022, std: '-Zbuild-std=std,panic_abort' }
     defaults: { run: { shell: bash } }
     env:
       RUSTFLAGS: -C target-feature=+crt-static
+      RUSTC_BOOTSTRAP: ${{ matrix.std && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install stable --profile minimal --target ${{ matrix.target }} && rustup default stable
+      - run: rustup toolchain install stable --profile minimal ${{ matrix.std && '--component rust-src' || format('--target {0}', matrix.target) }} && rustup default stable
       - name: Construire
         run: |
           cd bridge/rust
-          cargo test --locked --target ${{ matrix.target }}
-          cargo build --release --locked --target ${{ matrix.target }}
+          ${{ matrix.std && 'true' || 'cargo test --locked' }} --target ${{ matrix.target }}
+          cargo build --release --locked --target ${{ matrix.target }} ${{ matrix.std }}
           mkdir -p dist/next && cp target/${{ matrix.target }}/release/kiwi-printer-bridge.exe dist/${{ matrix.name }}
+      - run: node tools/pe-imports.mjs bridge/rust/dist/${{ matrix.name }} ${{ matrix.std && '--windows-7' || '' }}
       # Avant tout essai : ce qu'on publie sort d'une machine qui n'a encore rien exécuté d'autre.
       - uses: actions/upload-artifact@v4
         with: { name: '${{ matrix.key }}', path: 'bridge/rust/dist/${{ matrix.name }}', if-no-files-found: error }
+      # Ce que Microsoft Defender dit du fichier, avec ses définitions du jour.
+      - name: Analyse par Microsoft Defender
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          & $mp -SignatureUpdate | Select-Object -Last 2
+          & $mp -Scan -ScanType 3 -DisableRemediation -File "$PWD\bridge\rust\dist\${{ matrix.name }}"
+          "DEFENDER exit $LASTEXITCODE"
+          Get-MpComputerStatus | Format-List AMServiceEnabled,AntivirusSignatureVersion,AntivirusSignatureLastUpdated
+          if ($LASTEXITCODE -eq 2) { exit 1 } else { exit 0 }
       - name: Deux versions d'essai, signées par une clé jetable
         run: |
           node tools/publish-printer-app.mjs --test-key "$RUNNER_TEMP/test.pem" > "$RUNNER_TEMP/key"
           cd bridge/rust
           for v in 7.0.0 9.0.0; do
             sed -i '0,/^version = .*/s//version = "'$v'"/' Cargo.toml
-            KIWI_UPDATE_KEY=$(cat "$RUNNER_TEMP/key") cargo build --release --target ${{ matrix.target }}
+            KIWI_UPDATE_KEY=$(cat "$RUNNER_TEMP/key") cargo build --release --target ${{ matrix.target }} ${{ matrix.std }}
             cp target/${{ matrix.target }}/release/kiwi-printer-bridge.exe dist/next/$v.exe
           done
           git checkout Cargo.toml Cargo.lock
@@ -96,3 +116,52 @@ jobs:
           codesign --force --sign - "dist/next/Kiwi Imprimante.app"
       - name: Installer, imprimer, planter, mettre à jour, désinstaller
         run: node tools/bridge-desktop-app-test.mjs "bridge/rust/dist/Kiwi Imprimante.app/Contents/MacOS/kiwi-imprimante" "bridge/rust/dist/next/Kiwi Imprimante.app/Contents/MacOS/kiwi-imprimante" bridge/rust/dist/next/9.0.0 "$RUNNER_TEMP/test.pem"
+
+  # Le paquet du Microsoft Store : signé par Microsoft une fois publié, donc sans
+  # l'écran « Windows a protégé votre ordinateur ». Ici une signature jetable, sur
+  # une machine jetable, pour prouver qu'il s'installe, imprime et se retire.
+  store:
+    if: github.repository == 'zaka33333-hash/Kiwi'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --target x86_64-pc-windows-msvc && rustup default stable
+      - name: Construire le paquet
+        env: { RUSTFLAGS: -C target-feature=+crt-static }
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo build --release --locked --manifest-path bridge/rust/Cargo.toml --target x86_64-pc-windows-msvc
+          $version = (Select-String -Path bridge/rust/Cargo.toml -Pattern '^version = "(.*)"').Matches[0].Groups[1].Value
+          New-Item -ItemType Directory -Force pkg/images | Out-Null
+          $exe = 'bridge/rust/target/x86_64-pc-windows-msvc/release/kiwi-printer-bridge.exe'
+          Copy-Item $exe pkg/kiwi-imprimante.exe; Copy-Item $exe pkg/kiwi-demarrage.exe
+          Copy-Item bridge/store/images/* pkg/images/
+          $m = Get-Content -Raw -Encoding utf8 bridge/store/AppxManifest.xml
+          $m = $m.Replace('KIWI_NAME','KiwiEssai.Imprimante').Replace('KIWI_PUBLISHER','CN=KiwiEssai').Replace('KIWI_DISPLAY','Kiwi').Replace('KIWI_VERSION',$version).Replace('KIWI_ARCH','x64')
+          [IO.File]::WriteAllText("$PWD/pkg/AppxManifest.xml", $m)
+          $kit = Get-ChildItem 'C:/Program Files (x86)/Windows Kits/10/bin/*/x64/makeappx.exe' | Sort-Object FullName | Select-Object -Last 1
+          & $kit.FullName pack /d pkg /p kiwi.msix /o; if ($LASTEXITCODE) { exit 1 }
+          $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=KiwiEssai' -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3','2.5.29.19={text}')
+          Export-Certificate -Cert $cert -FilePath essai.cer | Out-Null
+          Import-Certificate -FilePath essai.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          & (Join-Path $kit.DirectoryName signtool.exe) sign /fd SHA256 /sha1 $cert.Thumbprint kiwi.msix; if ($LASTEXITCODE) { exit 1 }
+      - name: Installer, ouvrir, imprimer, retirer
+        timeout-minutes: 5
+        run: node tools/printer-store-test.mjs kiwi.msix
+
+  # Windows 7 s'arrête à Chrome 109 : la caisse et son écran d'imprimante dans ce navigateur-là.
+  chrome-109:
+    if: github.repository == 'zaka33333-hash/Kiwi'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm --prefix app ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          curl -fsSL -o c.zip https://storage.googleapis.com/chromium-browser-snapshots/Linux_x64/1070081/chrome-linux.zip
+          unzip -q c.zip -d "$RUNNER_TEMP" && "$RUNNER_TEMP/chrome-linux/chrome" --version
+      - run: KIWI_GUIDE_OS=win7 KIWI_SHOTS=$PWD/shots KIWI_CHROMIUM_BIN="$RUNNER_TEMP/chrome-linux/chrome" node tools/printer-guide-browser-test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: chrome-109, path: shots, if-no-files-found: ignore }

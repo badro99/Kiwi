@@ -21,6 +21,8 @@ const TITLE: &str = "Kiwi Imprimante";
 const PORTS: std::ops::RangeInclusive<u16> = 9110..=9114;
 /// Left by a process that replaced its own file: whoever supervises it starts the new one.
 pub const RESTART: i32 = 75;
+/// The same program inside the Microsoft Store package, started with the session.
+const STARTUP: &str = "kiwi-demarrage";
 #[cfg(target_os = "macos")]
 const LABEL: &str = "com.kiwi.printer-bridge";
 
@@ -37,7 +39,9 @@ pub fn dispatch(args: &[String]) -> Mode {
         uninstall();
         return Mode::Done;
     }
-    if has("--background") {
+    // The Store starts us with the session under this name: its start-up task takes no option.
+    let at_startup = env::current_exe().is_ok_and(|p| p.file_stem().is_some_and(|s| s == STARTUP));
+    if has("--background") || (at_startup && args.len() == 1) {
         supervise();
         return Mode::Done;
     }
@@ -51,12 +55,18 @@ pub fn dispatch(args: &[String]) -> Mode {
         return Mode::Service;
     }
     let custom = args.len() > 1
-        || ["KIWI_BRIDGE_PORT", "KIWI_BRIDGE_CONFIG", "KIWI_RELAY_URL", "KIWI_RELAY_CODE"]
-            .iter()
-            .any(|k| env::var_os(k).is_some());
+        || [
+            "KIWI_BRIDGE_PORT",
+            "KIWI_BRIDGE_CONFIG",
+            "KIWI_RELAY_URL",
+            "KIWI_RELAY_CODE",
+        ]
+        .iter()
+        .any(|k| env::var_os(k).is_some());
     let packaged = cfg!(windows)
         || (cfg!(target_os = "macos")
-            && env::current_exe().is_ok_and(|p| p.to_string_lossy().contains(".app/Contents/MacOS/")));
+            && env::current_exe()
+                .is_ok_and(|p| p.to_string_lossy().contains(".app/Contents/MacOS/")));
     if custom || !packaged {
         return Mode::Plain;
     }
@@ -81,7 +91,21 @@ fn root() -> PathBuf {
         home().join("Applications").join(format!("{TITLE}.app"))
     }
 }
+/// Installed from the Microsoft Store: Windows owns the folder, the start-up entry,
+/// the updates and the removal. We only print.
+fn from_store() -> bool {
+    cfg!(windows)
+        && env::current_exe().is_ok_and(|p| {
+            p.components()
+                .any(|c| c.as_os_str().eq_ignore_ascii_case("WindowsApps"))
+        })
+}
 fn installed() -> PathBuf {
+    if from_store()
+        && let Ok(exe) = env::current_exe()
+    {
+        return exe.with_file_name("kiwi-imprimante.exe");
+    }
     if cfg!(windows) {
         root().join(format!("{TITLE}.exe"))
     } else {
@@ -89,20 +113,33 @@ fn installed() -> PathBuf {
     }
 }
 fn at_home() -> bool {
+    if from_store() {
+        return true;
+    }
     let same = |p: &Path| fs::canonicalize(p).ok();
-    env::current_exe().ok().and_then(|p| same(&p)).is_some_and(|p| Some(p) == same(&installed()))
+    env::current_exe()
+        .ok()
+        .and_then(|p| same(&p))
+        .is_some_and(|p| Some(p) == same(&installed()))
 }
 
 // ── the bridge already running on this computer, if any ─────────────────────
 pub fn newer(a: &str, b: &str) -> bool {
     let n = |s: &str| {
         let mut it = s.split('.').map(|p| p.parse::<u32>().unwrap_or(0));
-        [it.next().unwrap_or(0), it.next().unwrap_or(0), it.next().unwrap_or(0)]
+        [
+            it.next().unwrap_or(0),
+            it.next().unwrap_or(0),
+            it.next().unwrap_or(0),
+        ]
     };
     n(a) > n(b)
 }
 fn agent(timeout: u64) -> ureq::Agent {
-    ureq::AgentBuilder::new().timeout(ms(timeout)).redirects(0).build()
+    ureq::AgentBuilder::new()
+        .timeout(ms(timeout))
+        .redirects(0)
+        .build()
 }
 /// All ports at once: Windows takes a second to say that a local port is closed.
 fn running() -> Option<(u16, String)> {
@@ -123,7 +160,10 @@ fn running() -> Option<(u16, String)> {
             })
         })
         .collect();
-    asked.into_iter().filter_map(|t| t.join().ok().flatten()).next()
+    asked
+        .into_iter()
+        .filter_map(|t| t.join().ok().flatten())
+        .next()
 }
 /// Asks a desktop bridge to stop once its current ticket is out. Older bridges do not know how.
 fn ask_to_quit(port: u16) -> bool {
@@ -165,7 +205,11 @@ fn system_tool(name: &str) -> PathBuf {
 /// The Node bridge (1.0 to 1.4) people launched from their downloads, by its own file name.
 fn stop_legacy() {
     if cfg!(windows) {
-        run(Command::new(system_tool("taskkill.exe")).args(["/F", "/IM", "kiwi-printer-bridge-win*"]));
+        run(Command::new(system_tool("taskkill.exe")).args([
+            "/F",
+            "/IM",
+            "kiwi-printer-bridge-win*",
+        ]));
     } else {
         run(Command::new("/usr/bin/pkill").args(["-f", "kiwi-printer-bridge-macos"]));
     }
@@ -267,7 +311,9 @@ fn supervise() {
     let mut wait = 1000;
     loop {
         let born = now();
-        let Ok(mut child) = detached(&exe, "--service") else { return };
+        let Ok(mut child) = detached(&exe, "--service") else {
+            return;
+        };
         let code = child.wait().ok().and_then(|s| s.code());
         match code {
             Some(0) => return,
@@ -287,7 +333,10 @@ fn supervise() {
 }
 fn detached(exe: &Path, arg: &str) -> std::io::Result<std::process::Child> {
     let mut c = Command::new(exe);
-    c.arg(arg).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    c.arg(arg)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -303,7 +352,9 @@ fn start() {
 #[cfg(target_os = "macos")]
 fn start() {
     let domain = format!("gui/{}", uid());
-    run(Command::new("/bin/launchctl").args(["bootstrap", &domain]).arg(plist()));
+    run(Command::new("/bin/launchctl")
+        .args(["bootstrap", &domain])
+        .arg(plist()));
     run(Command::new("/bin/launchctl").args(["kickstart", &format!("{domain}/{LABEL}")]));
 }
 #[cfg(not(any(windows, target_os = "macos")))]
@@ -311,11 +362,16 @@ fn start() {}
 
 #[cfg(target_os = "macos")]
 fn uid() -> String {
-    run(Command::new("/usr/bin/id").arg("-u")).1.trim().to_string()
+    run(Command::new("/usr/bin/id").arg("-u"))
+        .1
+        .trim()
+        .to_string()
 }
 #[cfg(target_os = "macos")]
 fn plist() -> PathBuf {
-    home().join("Library/LaunchAgents").join(format!("{LABEL}.plist"))
+    home()
+        .join("Library/LaunchAgents")
+        .join(format!("{LABEL}.plist"))
 }
 #[cfg(target_os = "macos")]
 fn bootout() {
@@ -323,7 +379,10 @@ fn bootout() {
 }
 #[cfg(target_os = "macos")]
 fn register() {
-    let exe = installed().to_string_lossy().replace('&', "&amp;").replace('<', "&lt;");
+    let exe = installed()
+        .to_string_lossy()
+        .replace('&', "&amp;")
+        .replace('<', "&lt;");
     let text = format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -352,7 +411,14 @@ mod win {
     type Wide = *const u16;
     #[link(name = "advapi32")]
     unsafe extern "system" {
-        fn RegSetKeyValueW(k: isize, sub: Wide, name: Wide, kind: u32, data: *const c_void, n: u32) -> i32;
+        fn RegSetKeyValueW(
+            k: isize,
+            sub: Wide,
+            name: Wide,
+            kind: u32,
+            data: *const c_void,
+            n: u32,
+        ) -> i32;
         fn RegDeleteKeyValueW(k: isize, sub: Wide, name: Wide) -> i32;
         fn RegDeleteTreeW(k: isize, sub: Wide) -> i32;
     }
@@ -363,11 +429,22 @@ mod win {
     pub fn system_dir() -> std::path::PathBuf {
         let mut b = [0u16; 260];
         let n = unsafe { GetSystemDirectoryW(b.as_mut_ptr(), 260) } as usize;
-        if n == 0 || n >= 260 { "C:\\Windows\\System32".into() } else { String::from_utf16_lossy(&b[..n]).into() }
+        if n == 0 || n >= 260 {
+            "C:\\Windows\\System32".into()
+        } else {
+            String::from_utf16_lossy(&b[..n]).into()
+        }
     }
     #[link(name = "shell32")]
     unsafe extern "system" {
-        fn ShellExecuteW(w: isize, verb: Wide, file: Wide, args: Wide, dir: Wide, show: i32) -> isize;
+        fn ShellExecuteW(
+            w: isize,
+            verb: Wide,
+            file: Wide,
+            args: Wide,
+            dir: Wide,
+            show: i32,
+        ) -> isize;
     }
     #[link(name = "user32")]
     unsafe extern "system" {
@@ -379,10 +456,28 @@ mod win {
     }
     pub fn set(key: &str, name: &str, value: &str) {
         let v = wide(value);
-        unsafe { RegSetKeyValueW(USER, wide(key).as_ptr(), wide(name).as_ptr(), 1, v.as_ptr().cast(), v.len() as u32 * 2) };
+        unsafe {
+            RegSetKeyValueW(
+                USER,
+                wide(key).as_ptr(),
+                wide(name).as_ptr(),
+                1,
+                v.as_ptr().cast(),
+                v.len() as u32 * 2,
+            )
+        };
     }
     pub fn set_number(key: &str, name: &str, value: u32) {
-        unsafe { RegSetKeyValueW(USER, wide(key).as_ptr(), wide(name).as_ptr(), 4, (&raw const value).cast(), 4) };
+        unsafe {
+            RegSetKeyValueW(
+                USER,
+                wide(key).as_ptr(),
+                wide(name).as_ptr(),
+                4,
+                (&raw const value).cast(),
+                4,
+            )
+        };
     }
     pub fn unset(key: &str, name: &str) {
         unsafe { RegDeleteKeyValueW(USER, wide(key).as_ptr(), wide(name).as_ptr()) };
@@ -391,7 +486,82 @@ mod win {
         unsafe { RegDeleteTreeW(USER, wide(key).as_ptr()) };
     }
     pub fn open(what: &str) {
-        unsafe { ShellExecuteW(0, wide("open").as_ptr(), wide(what).as_ptr(), std::ptr::null(), std::ptr::null(), 1) };
+        unsafe {
+            ShellExecuteW(
+                0,
+                wide("open").as_ptr(),
+                wide(what).as_ptr(),
+                std::ptr::null(),
+                std::ptr::null(),
+                1,
+            )
+        };
+    }
+    // ── a Start menu shortcut, by Windows' own objects (an unknown program that starts
+    // PowerShell is what antiviruses look for, and it took seconds) ──
+    #[repr(C)]
+    struct Guid(u32, u16, u16, [u8; 8]);
+    const fn com(a: u32) -> Guid {
+        Guid(a, 0, 0, [0xC0, 0, 0, 0, 0, 0, 0, 0x46])
+    }
+    #[link(name = "ole32")]
+    unsafe extern "system" {
+        fn CoInitializeEx(r: *mut c_void, kind: u32) -> i32;
+        fn CoUninitialize();
+        fn CoCreateInstance(
+            c: *const Guid,
+            o: *mut c_void,
+            ctx: u32,
+            i: *const Guid,
+            out: *mut *mut c_void,
+        ) -> i32;
+    }
+    /// Entry `n` of a COM object's table of functions.
+    unsafe fn entry(o: *mut c_void, n: usize) -> *const c_void {
+        unsafe { *(*(o as *const *const *const c_void)).add(n) }
+    }
+    pub fn shortcut(link: &std::path::Path, exe: &std::path::Path) {
+        type Query = unsafe extern "system" fn(*mut c_void, *const Guid, *mut *mut c_void) -> i32;
+        type Release = unsafe extern "system" fn(*mut c_void) -> u32;
+        type SetPath = unsafe extern "system" fn(*mut c_void, Wide) -> i32;
+        type Save = unsafe extern "system" fn(*mut c_void, Wide, i32) -> i32;
+        let (link, exe) = (wide(&link.to_string_lossy()), wide(&exe.to_string_lossy()));
+        unsafe {
+            if CoInitializeEx(std::ptr::null_mut(), 2) < 0 {
+                return;
+            }
+            let mut shell = std::ptr::null_mut();
+            // ShellLink, as IShellLinkW (SetPath is its 21st function), then as IPersistFile (Save, 7th).
+            if CoCreateInstance(
+                &com(0x21401),
+                std::ptr::null_mut(),
+                1,
+                &com(0x214F9),
+                &mut shell,
+            ) >= 0
+            {
+                let mut file = std::ptr::null_mut();
+                std::mem::transmute::<*const c_void, SetPath>(entry(shell, 20))(
+                    shell,
+                    exe.as_ptr(),
+                );
+                if std::mem::transmute::<*const c_void, Query>(entry(shell, 0))(
+                    shell,
+                    &com(0x10B),
+                    &mut file,
+                ) >= 0
+                {
+                    std::mem::transmute::<*const c_void, Save>(entry(file, 6))(
+                        file,
+                        link.as_ptr(),
+                        1,
+                    );
+                    std::mem::transmute::<*const c_void, Release>(entry(file, 2))(file);
+                }
+                std::mem::transmute::<*const c_void, Release>(entry(shell, 2))(shell);
+            }
+            CoUninitialize();
+        }
     }
     pub fn message(text: &str, title: &str) {
         unsafe { MessageBoxW(0, wide(text).as_ptr(), wide(title).as_ptr(), 0x40 | 0x10000) };
@@ -404,6 +574,9 @@ const APP_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\
 /// Starts with the session, and appears in Windows' own list of installed apps.
 #[cfg(windows)]
 fn register() {
+    if from_store() {
+        return;
+    }
     let exe = installed().to_string_lossy().to_string();
     win::set(RUN_KEY, TITLE, &format!("\"{exe}\" --background"));
     win::set(APP_KEY, "DisplayName", TITLE);
@@ -411,32 +584,30 @@ fn register() {
     win::set(APP_KEY, "Publisher", "Kiwi");
     win::set(APP_KEY, "DisplayIcon", &exe);
     win::set(APP_KEY, "InstallLocation", &root().to_string_lossy());
-    win::set(APP_KEY, "UninstallString", &format!("\"{exe}\" --uninstall"));
+    win::set(
+        APP_KEY,
+        "UninstallString",
+        &format!("\"{exe}\" --uninstall"),
+    );
     win::set_number(APP_KEY, "NoModify", 1);
     win::set_number(APP_KEY, "NoRepair", 1);
 }
 #[cfg(windows)]
 fn menu_link() -> Option<PathBuf> {
     env::var_os("APPDATA").map(|d| {
-        PathBuf::from(d).join("Microsoft\\Windows\\Start Menu\\Programs").join(format!("{TITLE}.lnk"))
+        PathBuf::from(d)
+            .join("Microsoft\\Windows\\Start Menu\\Programs")
+            .join(format!("{TITLE}.lnk"))
     })
 }
 /// A Start menu entry, so the page can be found again. Nice to have: a failure is ignored.
 #[cfg(windows)]
 fn shortcut() {
     let Some(link) = menu_link() else { return };
-    if link.exists() {
+    if from_store() || link.exists() {
         return;
     }
-    run(Command::new(system_tool("WindowsPowerShell\\v1.0\\powershell.exe"))
-        .args([
-            "-NoProfile",
-            "-NonInteractive",
-            "-Command",
-            "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:KIWI_LINK);$s.TargetPath=$env:KIWI_EXE;$s.Save()",
-        ])
-        .env("KIWI_LINK", link)
-        .env("KIWI_EXE", installed()));
+    win::shortcut(&link, &installed());
 }
 
 fn open(what: &str) {
@@ -465,6 +636,9 @@ fn alert(text: &str) {
 /// Removes the app and its start-up entry. The pairing file stays, so a
 /// reinstallation finds its shop and its printers again.
 pub fn uninstall() {
+    if from_store() {
+        return;
+    }
     #[cfg(windows)]
     {
         win::unset(RUN_KEY, TITLE);
@@ -503,7 +677,11 @@ pub fn uninstall() {
 /// process does the work, since this one must be gone before its file can be.
 pub fn uninstall_from_page() {
     #[cfg(windows)]
-    let _ = detached(&installed(), "--uninstall");
+    if from_store() {
+        win::open("ms-settings:appsfeatures"); // only Windows can remove a Store app
+    } else {
+        let _ = detached(&installed(), "--uninstall");
+    }
     #[cfg(not(windows))]
     uninstall();
 }
@@ -519,6 +697,8 @@ pub struct Offer {
 fn build_key() -> &'static str {
     if cfg!(target_os = "macos") {
         "mac"
+    } else if cfg!(target_vendor = "win7") {
+        "win7"
     } else if cfg!(target_arch = "x86") {
         "win-x86"
     } else {
@@ -534,8 +714,12 @@ const UPDATE_KEY: &str = match option_env!("KIWI_UPDATE_KEY") {
 };
 fn unhex(s: &str) -> Option<Vec<u8>> {
     let s = s.trim();
-    (s.len() % 2 == 0 && s.is_ascii())
-        .then(|| (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).ok()).collect())?
+    (s.len() % 2 == 0 && s.is_ascii()).then(|| {
+        (0..s.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&s[i..i + 2], 16).ok())
+            .collect()
+    })?
 }
 /// /downloads/kiwi-imprimante.json is {"signed": "<the manifest, as text>", "signature": "<hex>"}.
 pub fn signed(envelope: &[u8], key: &str) -> Option<Value> {
@@ -550,34 +734,70 @@ pub fn signed(envelope: &[u8], key: &str) -> Option<Value> {
 pub fn offer(manifest: &Value, key: &str, current: &str) -> Option<Offer> {
     let version = manifest["version"].as_str()?;
     let digits = |s: &str| !s.is_empty() && s.len() < 4 && s.bytes().all(|b| b.is_ascii_digit());
-    if version.split('.').count() != 3 || !version.split('.').all(digits) || !newer(version, current) {
+    if version.split('.').count() != 3
+        || !version.split('.').all(digits)
+        || !newer(version, current)
+    {
         return None;
     }
     let f = &manifest["files"][key];
     let path = f["path"].as_str()?;
     let name = path.strip_prefix("/downloads/")?;
-    if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b)) || name.contains("..") {
+    if name.is_empty()
+        || !name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+        || name.contains("..")
+    {
         return None;
     }
     let sha = f["sha256"].as_str()?;
-    if sha.len() != 64 || !sha.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+    if sha.len() != 64
+        || !sha
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
         return None;
     }
-    let size = f["size"].as_u64().filter(|n| *n > 100_000 && *n < 25_000_000)?;
-    Some(Offer { version: version.into(), path: path.into(), sha256: sha.into(), size })
+    let size = f["size"]
+        .as_u64()
+        .filter(|n| *n > 100_000 && *n < 25_000_000)?;
+    Some(Offer {
+        version: version.into(),
+        path: path.into(),
+        sha256: sha.into(),
+        size,
+    })
 }
 pub fn matches(body: &[u8], o: &Offer) -> bool {
     let sum = ring::digest::digest(&ring::digest::SHA256, body);
-    body.len() as u64 == o.size && sum.as_ref().iter().map(|b| format!("{b:02x}")).collect::<String>() == o.sha256
+    body.len() as u64 == o.size
+        && sum
+            .as_ref()
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>()
+            == o.sha256
 }
 fn fetch(url: &str, max: u64, timeout: u64) -> Option<Vec<u8>> {
     use std::io::Read;
     let mut body = Vec::new();
-    agent(timeout).get(url).call().ok()?.into_reader().take(max + 1).read_to_end(&mut body).ok()?;
+    agent(timeout)
+        .get(url)
+        .call()
+        .ok()?
+        .into_reader()
+        .take(max + 1)
+        .read_to_end(&mut body)
+        .ok()?;
     (body.len() as u64 <= max).then_some(body)
 }
 fn update(a: &App) -> Option<()> {
-    let manifest = fetch(&format!("{}/downloads/kiwi-imprimante.json", a.url), 20_000, 15_000)?;
+    let manifest = fetch(
+        &format!("{}/downloads/kiwi-imprimante.json", a.url),
+        20_000,
+        15_000,
+    )?;
     let o = offer(&signed(&manifest, UPDATE_KEY)?, build_key(), VERSION)?;
     let body = fetch(&format!("{}{}", a.url, o.path), o.size, 180_000)?;
     if !matches(&body, &o) {
@@ -605,14 +825,19 @@ fn update(a: &App) -> Option<()> {
     }
     swap(&fresh, &target).ok()?;
     #[cfg(target_os = "macos")]
-    run(Command::new("/usr/bin/codesign").args(["--force", "--sign", "-"]).arg(root()));
+    run(Command::new("/usr/bin/codesign")
+        .args(["--force", "--sign", "-"])
+        .arg(root()));
     std::process::exit(RESTART)
 }
 fn setting(name: &str, default: u64) -> u64 {
-    env::var(name).ok().and_then(|s| s.parse().ok()).unwrap_or(default)
+    env::var(name)
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(default)
 }
 pub fn update_loop(a: Arc<App>) {
-    if !at_home() {
+    if !at_home() || from_store() {
         return;
     }
     let _ = fs::remove_file(installed().with_extension("old"));
@@ -638,7 +863,10 @@ mod tests {
     fn offers() {
         assert_eq!(offer(&good(), "mac", "1.6.0").unwrap().version, "9.0.1");
         assert!(offer(&good(), "mac", "9.0.1").is_none(), "same version");
-        assert!(offer(&good(), "win-x64", "1.6.0").is_none(), "no file for this system");
+        assert!(
+            offer(&good(), "win-x64", "1.6.0").is_none(),
+            "no file for this system"
+        );
         for (field, bad) in [
             ("path", json!("https://elsewhere.example/x")),
             ("path", json!("/downloads/../api/x")),
@@ -665,21 +893,40 @@ mod tests {
         let pair = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
         let key = hex(pair.public_key().as_ref());
         let text = good().to_string();
-        let wrap = |t: &str, sig: &str| json!({"signed":t,"signature":sig}).to_string().into_bytes();
+        let wrap =
+            |t: &str, sig: &str| json!({"signed":t,"signature":sig}).to_string().into_bytes();
         let sig = hex(pair.sign(text.as_bytes()).as_ref());
         assert_eq!(signed(&wrap(&text, &sig), &key).unwrap(), good());
-        assert!(signed(&wrap(&text.replace("9.0.1", "9.0.2"), &sig), &key).is_none(), "changed text");
+        assert!(
+            signed(&wrap(&text.replace("9.0.1", "9.0.2"), &sig), &key).is_none(),
+            "changed text"
+        );
         assert!(signed(&wrap(&text, ""), &key).is_none(), "no signature");
-        assert!(signed(good().to_string().as_bytes(), &key).is_none(), "bare manifest");
-        assert!(signed(&wrap(&text, &sig), UPDATE_KEY).is_none(), "another key");
-        assert_eq!(unhex(UPDATE_KEY).unwrap().len(), 32, "the built-in key is an Ed25519 key");
+        assert!(
+            signed(good().to_string().as_bytes(), &key).is_none(),
+            "bare manifest"
+        );
+        assert!(
+            signed(&wrap(&text, &sig), UPDATE_KEY).is_none(),
+            "another key"
+        );
+        assert_eq!(
+            unhex(UPDATE_KEY).unwrap().len(),
+            32,
+            "the built-in key is an Ed25519 key"
+        );
     }
     #[test]
     fn digest() {
         let body = b"kiwi";
         let sum = ring::digest::digest(&ring::digest::SHA256, body);
         let sha: String = sum.as_ref().iter().map(|b| format!("{b:02x}")).collect();
-        let o = |sha: &str, size| Offer { version: "9.0.0".into(), path: "/downloads/x".into(), sha256: sha.into(), size };
+        let o = |sha: &str, size| Offer {
+            version: "9.0.0".into(),
+            path: "/downloads/x".into(),
+            sha256: sha.into(),
+            size,
+        };
         assert!(matches(body, &o(&sha, 4)));
         assert!(!matches(body, &o(&sha, 5)) && !matches(b"kiwo", &o(&sha, 4)));
     }
@@ -693,6 +940,10 @@ mod tests {
         swap(&b, &a).unwrap();
         assert_eq!(fs::read_to_string(&a).unwrap(), "2");
         assert!(swap(&d.path().join("missing"), &a).is_err());
-        assert_eq!(fs::read_to_string(&a).unwrap(), "2", "a failed swap puts the old file back");
+        assert_eq!(
+            fs::read_to_string(&a).unwrap(),
+            "2",
+            "a failed swap puts the old file back"
+        );
     }
 }
