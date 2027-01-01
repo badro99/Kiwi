@@ -48,7 +48,7 @@ try {
     const o = orders()[0];
     assert.deepEqual(o.lines.map((l) => [l.itemId, l.variantId, l.qty]).sort(), [[ids.robe, ids.M, 2], [ids.robe, ids.L, 1]].sort());
     assert.equal(o.supplierId, ids.sup, 'la fiche du grand livre, pas une deuxième du même nom');
-    assert.ok(await d.until(() => /Robe Test · M · Noir/.test(document.querySelector('[data-stock-po]')?.innerText || '')), 'elle reste dans l’onglet Commandes');
+    assert.ok(await d.until(() => /Robe Test M Noir 2 pièces/.test((document.querySelector('[data-stock-po]')?.innerText || '').replace(/\s+/g, ' '))), 'elle reste dans l’onglet Commandes');
     await d.tap('[data-action="stock-po-sent"]'); await d.tap('[data-action="stock-po-receive"]', { after: 700 });
     assert.equal(await d.page.$('[data-po-dlc]'), null, 'une robe n’a pas de date limite');
     await put(d, '[data-po-qty="0"]', '1,5'); await d.tap('[data-po-go]', { after: 500 });

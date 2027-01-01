@@ -2352,8 +2352,8 @@
     "sha": "cf996fdd6a876f53"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "1032",
-    "sha": "8f2526fabb59d4dc"
+    "v": "1033",
+    "sha": "ed45be8323b2e5cb"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3652,8 +3652,8 @@
     "sha": "cb1323de929dd29d"
   },
   "assets/sky/form.js": {
-    "v": "42",
-    "sha": "81a8332da9a1da42"
+    "v": "43",
+    "sha": "af1ba40650efb2ee"
   },
   "assets/sky/forms-all.js": {
     "v": "7",
@@ -3712,8 +3712,8 @@
     "sha": "35e291b666bc7dc3"
   },
   "assets/sky/forms-stock.js": {
-    "v": "15",
-    "sha": "e1abd1b070bed9b6"
+    "v": "16",
+    "sha": "c7f4c95e25eb057d"
   },
   "assets/sky/forms-team.js": {
     "v": "11",
@@ -3808,8 +3808,8 @@
     "sha": "6996bfe82bfb2509"
   },
   "assets/sky/order.js": {
-    "v": "8",
-    "sha": "027398e15c9dbed0"
+    "v": "9",
+    "sha": "b6fb4b4ac2feddc2"
   },
   "assets/sky/orders.css": {
     "v": "14",
@@ -3904,8 +3904,8 @@
     "sha": "af63c6816e79b44a"
   },
   "assets/sky/pop.js": {
-    "v": "27",
-    "sha": "fe1a5a15b5e00d9d"
+    "v": "28",
+    "sha": "372bbda524ecd954"
   },
   "assets/sky/products.css": {
     "v": "5",
@@ -4004,8 +4004,8 @@
     "sha": "a708f27ecae90c0f"
   },
   "assets/sky/stock.css": {
-    "v": "7",
-    "sha": "be49e7bd438a6d94"
+    "v": "8",
+    "sha": "1bb832f1f97147b9"
   },
   "assets/sky/trip.js": {
     "v": "50",
@@ -4020,8 +4020,8 @@
     "sha": "6d48cc491d392d3d"
   },
   "assets/sky/words.js": {
-    "v": "18",
-    "sha": "5fb2a93f3d9cecc5"
+    "v": "19",
+    "sha": "41da06e17b284e8c"
   },
   "assets/smart-inventory.js": {
     "v": "2",
@@ -4056,8 +4056,8 @@
     "sha": "e8a604c454a6bee4"
   },
   "assets/stock.js": {
-    "v": "248",
-    "sha": "ac31987bdc297780"
+    "v": "249",
+    "sha": "6e181773e8cec1e2"
   },
   "assets/stock/alerts.js": {
     "v": "15",
@@ -4096,8 +4096,8 @@
     "sha": "02eefea495c12b61"
   },
   "assets/stock/orders.js": {
-    "v": "8",
-    "sha": "7be23b0951c21ada"
+    "v": "9",
+    "sha": "f3d5f9546d11710d"
   },
   "assets/stock/overview.js": {
     "v": "14",
@@ -4108,8 +4108,8 @@
     "sha": "ac383672fe16c958"
   },
   "assets/stock/purchasing.js": {
-    "v": "38",
-    "sha": "800fc2d5db042639"
+    "v": "39",
+    "sha": "93a48a35593ecab7"
   },
   "assets/stock/sourcing.js": {
     "v": "11",

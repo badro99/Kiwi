@@ -294,7 +294,7 @@ window.KiwiStockInternal.install('purchasing', (S) => {
     const badge = draft ? kit().badge('warn', W.toSend) : o.status === 'partial' ? kit().badge('warn', t('stPartial')) : kit().badge('good', t('ordSent'));
     const who = [o.number || o.id, `${till ? W.askedTill : W.created}${o.by ? ` ${W.by} ${o.by}` : ''}, ${poWhen(o.createdAt)}`, o.expectedDate ? `${W.wanted} ${fmtDateShort(o.expectedDate)}` : ''].filter(Boolean).join(' · ');
     const sent = !draft && o.sentAt ? `${W.sentOn} ${poWhen(o.sentAt)}${o.sentBy ? ` ${W.by} ${o.sentBy}` : ''}${W.via[o.sentVia] ? ` · ${W.via[o.sentVia]}` : ''}` : '';
-    const lines = (o.lines || []).map((l) => `<span style="display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 6px;border:1px solid var(--n-200);border-radius:12px;font-size:13.5px;">${poPhoto(l, 36)}<span>${esc(l.name || l.itemId)} <b style="font-size:13.5px;">${esc(poNum(l.qty))}</b> ${esc(l.packText || l.unit || '')}${+l.receivedQty > 0 ? ` · ${esc(W.got)} ${esc(poNum(l.receivedQty))}` : ''}</span></span>`).join('');
+    const lines = (o.lines || []).map((l) => `<span style="display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 6px;border:1px solid var(--n-200);border-radius:12px;font-size:13.5px;">${poPhoto(l, 36)}<span>${esc(String(l.name || l.itemId).replace(/ · /g, ' '))} <b style="font-size:13.5px;">${esc(fmtUnit(l.qty, l.packText || l.unit || ''))}</b>${+l.receivedQty > 0 ? ` · ${esc(W.got)} ${esc(poNum(l.receivedQty))}` : ''}</span></span>`).join('');
     const acts = draft
       ? (phone ? b('stock-po-wa', W.wa, 'chat', 'go') : '') + b('stock-po-sent', W.markSent, 'check', phone ? '' : 'go') + b('stock-po-pdf', 'PDF', 'description') + b('stock-po-edit', W.edit, 'edit') + b('stock-po-cancel', W.cancel, 'close')
       : b('stock-po-receive', o.status === 'partial' ? W.receiveRest : W.receive, 'local_shipping', 'go') + (phone ? b('stock-po-wa', W.again, 'chat') : '') + b('stock-po-pdf', 'PDF', 'description') + (o.status === 'partial' ? b('stock-po-close', W.closeRest, 'check') : b('stock-po-cancel', W.cancel, 'close'));
@@ -806,7 +806,8 @@ window.KiwiStockInternal.install('purchasing', (S) => {
           <div class="st-qo-qty"><button type="button" data-po-step="-1" data-i="${i}" aria-label="${esc(l.name || '')} −" style="width:44px;height:44px;">−</button><input class="st-mb-input" type="text" inputmode="decimal" data-po-qty="${i}" value="${esc(poNum(receive ? left : l.qty))}" aria-label="${esc(W.qty)} ${esc(l.name || '')}" style="width:76px;min-height:44px;text-align:center;font-size:16px;"><button type="button" data-po-step="1" data-i="${i}" aria-label="${esc(l.name || '')} +" style="width:44px;height:44px;">+</button></div>
           ${receive ? `<label style="font-size:12px;color:var(--n-500);">${esc(W.price)} ${esc(W.per)} ${esc(ctUnit(l.unit || ''))}<input class="st-mb-input" type="text" inputmode="decimal" data-po-price="${i}" value="${price > 0 ? esc(poNum(price)) : ''}" style="display:block;width:110px;min-height:44px;margin-top:2px;text-align:end;font-size:15px;"></label>${dated ? `<label style="font-size:12px;color:var(--n-500);">${esc(W.useBy)}<input class="st-mb-input" type="date" data-po-dlc="${i}" style="display:block;width:150px;min-height:44px;margin-top:2px;font-size:15px;"></label>` : ''}` : ''}</div>`).join('')}${receive && S.stockOrders ? S.stockOrders.payChoice(o) : ''}`,
       foot: `<button class="st-btn" data-dismiss-modal>${esc(STR[lang()].btnCancel || 'Annuler')}</button><button data-activation=write class="st-btn primary" data-po-go>${esc(receive ? W.recvGo : W.editGo)}</button>` });
-    requestAnimationFrame(() => {
+    /* Posé tout de suite : attendre l'image suivante laissait un appui sans effet sur une machine qui peine. */
+    const wire = () => {
       const scope = m?.el || topBackdrop(); if (!scope) return; wireDismiss(scope); scope.classList.add('st-or-win');
       const q = (i) => scope.querySelector(`[data-po-qty="${i}"]`);
       scope.querySelectorAll('[data-po-step]').forEach((btn) => btn.addEventListener('click', () => { const el = q(btn.dataset.i); el.value = poNum(Math.max(0, poValue(el) + Number(btn.dataset.poStep))); }));
@@ -826,7 +827,8 @@ window.KiwiStockInternal.install('purchasing', (S) => {
         }
         rerenderTabBody();
       });
-    });
+    };
+    if (m?.el) wire(); else requestAnimationFrame(wire);
   }
   if (HP) {
     HP['stock-po-sent'] = (el) => { const o = poOf(el); if (!o) return; poMarkSent(o.id, 'manuel'); window.Kiwi.toast(L().sentOk, { type: 'success' }); rerenderTabBody(); };

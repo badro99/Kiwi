@@ -715,7 +715,7 @@
     suppliers: () => getSup(),
     categories: () => allCategories(),
     overviewAlerts: (items) => overviewAlertRows(items), hushed: (it) => isAlertIgnored(it.name),
-    pass: inPass, rises: () => stockParts.purchasing?.priceTrend30d().articles || [], lastDelivery: actualLastDelivery, buy: (it) => stockParts.orders?.article(it), order: (name, date, picks) => stockParts.orders?.make(name, date, picks), plans: () => stockParts.forecast?.plans() || [],
+    pass: inPass, rises: () => stockParts.purchasing?.priceTrend30d().articles || [], lastDelivery: actualLastDelivery, buy: (it) => stockParts.orders?.article(it), order: (...a) => stockParts.orders?.make(...a), rack: () => stockParts.orders?.rack(), plans: () => stockParts.forecast?.plans() || [],
   };
   const variance = (it) => {
     const theoretical = theoreticalUsageFor(it);
@@ -2208,11 +2208,11 @@
     'assets/stock/loss.js?v=10',
     'assets/stock/loss-form.js?v=7',
     'assets/stock/counts.js?v=17',
-    'assets/stock/purchasing.js?v=38',
+    'assets/stock/purchasing.js?v=39',
     'assets/stock/intake.js?v=25',
     'assets/stock/photo.js?v=2',
     'assets/stock/sourcing.js?v=11',
-    'assets/stock/orders.js?v=8',
+    'assets/stock/orders.js?v=9',
     'assets/stock/catalog.js?v=21',
     'assets/stock/suppliers.js?v=10',
     'assets/stock/forecast.js?v=3',

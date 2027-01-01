@@ -76,7 +76,7 @@ window.KiwiStockInternal.install('orders', (S) => {
      pour remonter va d'abord aux tailles les plus vides. */
   const shop = () => (isRetailStock() ? S.retailCatalog() : null);
   const heldOf = (v) => Math.round(+(v && (v.ledgerStock ?? v.stock)) || 0);
-  const sizeOf = (v) => [/^tu$/i.test(v.size || '') ? '' : v.size, /^(unique|sans-couleur)$/.test(v.colorId || '') ? '' : v.colorLabel].filter(Boolean).join(' · ');
+  const partsOf = (v) => [/^tu$/i.test(v.size || '') ? '' : v.size || '', /^(unique|sans-couleur)$/.test(v.colorId || '') ? '' : v.colorLabel || ''];
   function pieces(C, it) {
     const vs = C.listVariants(it.id) || [], total = +it.currentStock || 0, par = +it.parLevel || 0, min = +it.reorderLevel || 0, at = +it.lowAt || 0;
     const low = (min > 0 && total < min) || (at > 0 && total <= at), give = new Map(), rows = vs.length ? vs : [null];
@@ -85,9 +85,9 @@ window.KiwiStockInternal.install('orders', (S) => {
       give.set(v, (give.get(v) || 0) + 1);
     }
     return rows.map((v) => {
-      const left = v ? heldOf(v) : 0, size = v ? sizeOf(v) : '';
-      return { id: it.id + '|' + (v ? v.id : ''), itemId: String(it.id), variantId: v ? v.id : '', name: [it.name, size].filter(Boolean).join(' · '), unit: it.unit, pu: it.unit, factor: 1, pack: it.unit, left, par: rows.length > 1 ? 0 : par,
-        level: left <= 0 ? 'out' : low ? 'low' : 'ok', want: give.get(v) || 0, price: +it.costPerUnit || 0, supplier: it.supplier || '', sold: +it.usageThisWeek || 0, photo: '', src: '' };
+      const left = v ? heldOf(v) : 0, [size, colour] = v ? partsOf(v) : ['', ''];
+      return { id: it.id + '|' + (v ? v.id : ''), itemId: String(it.id), variantId: v ? v.id : '', name: [it.name, size, colour].filter(Boolean).join(' · '), of: it.name, size, colour, unit: it.unit, pu: it.unit, factor: 1, pack: it.unit, left, par: rows.length > 1 ? 0 : par,
+        level: left <= 0 ? 'out' : low ? 'low' : 'ok', want: give.get(v) || 0, price: +it.costPerUnit || 0, supplier: it.supplier || '', supplierId: it.supplierId || '', sold: +it.usageThisWeek || 0, photo: '', src: '' };
     });
   }
   /* La photo de l'article, sinon le dessin que sa caisse montre. Seules les lignes à l'écran en demandent une. */
@@ -137,11 +137,13 @@ window.KiwiStockInternal.install('orders', (S) => {
   /* Tout ce qui se commande : une ligne par article, ou par taille et par couleur dans une boutique. */
   const shelf = () => { const C = shop(); return C ? getInv().flatMap((it) => pieces(C, it)) : getInv().map(article); };
   /* Une commande préparée ailleurs que dans cette fenêtre (assets/sky/order.js) : les mêmes lignes, la même fiche fournisseur. */
-  function make(name, date, picks) {
+  function make(name, date, picks, phone) {
     const have = new Map(shelf().map((a) => [String(a.id), a]));
     const lines = picks.filter((p) => have.has(String(p.id)) && num(p.qty) > 0).map((p) => { const a = have.get(String(p.id)); a.photo = p.photo || ''; return lineOf(a, num(p.qty), a.price); });
-    return name && lines.length ? write(name, '', date || '', lines) : null;
+    return name && lines.length ? write(name, phone || '', date || '', lines) : null;
   }
+  /* Ce que cette autre fenêtre lit ici : le rayon d'une boutique, ses dessins, ses codes-barres, et les fournisseurs du grand livre. */
+  const rack = () => { const C = shop(); return { all: C ? shelf() : null, art: C ? shopArt(C) : null, scan: (q) => (C && C.findByBarcode?.(q)?.variant?.id) || '', owed: real() ? readLedger() : Promise.resolve([]), phone: (name) => known(name).phone }; };
 
   const FIRST = 80;   /* un grand rayon : on dessine les premières lignes, la recherche porte sur toutes */
   function open(date, pick) {
@@ -149,7 +151,8 @@ window.KiwiStockInternal.install('orders', (S) => {
     let query = '', cap = FIRST;
     if (!all.length) { window.Kiwi.toast(T.empty, { type: 'info' }); return; }
     /* Le ciel a sa propre fenêtre de commande (assets/sky/order.js), avec le même jour déjà choisi. */
-    const sky = { day: typeof date === 'string' ? date : '', done: rerenderTabBody }; document.dispatchEvent(new CustomEvent('kiwi:order', { detail: sky })); if (sky.taken) return;
+    const asked = pick ? all.filter((a) => a.itemId === String(pick)) : [], short = asked.filter((a) => a.want > 0), start = short.length ? short : asked.filter((a) => a.level === 'out');
+    const sky = { day: typeof date === 'string' ? date : '', done: () => window.Kiwi.handlers['nav-stock'](null, 'orders'), ...(pick ? { of: String(pick), ids: start.map((a) => a.id) } : {}) }; document.dispatchEvent(new CustomEvent('kiwi:order', { detail: sky })); if (sky.taken) return;
     const rank = { out: 0, low: 1, ok: 2 };
     const order = new Intl.Collator('fr'), mine = (a) => (pick && a.itemId === String(pick) ? 0 : 1);
     all.forEach((a) => { a.find = fold(a.name); });
@@ -214,7 +217,7 @@ window.KiwiStockInternal.install('orders', (S) => {
     /* Le fournisseur habituel des articles choisis se propose tout seul, tant que rien n'est écrit. */
     const guess = () => { if (supplier.dataset.typed) return; const c = {}; cart.forEach((q, id) => { const n = q > 0 && byId.get(id).supplier; if (n) c[n] = (c[n] || 0) + 1; }); supplier.value = Object.keys(c).sort((a, b) => c[b] - c[a])[0] || ''; askTel(); };
     const put = (id, q, typing) => { if (q > 0) cart.set(id, q); else cart.delete(id); paint(id, typing); guess(); };
-    if (pick) all.filter((a) => !mine(a) && (a.want > 0 || (a.level === 'out' && !all.some((b) => !mine(b) && b.want > 0)))).forEach((a) => put(a.id, a.want || 1));
+    start.forEach((a) => put(a.id, a.want || 1));
     el.addEventListener('click', (e) => {
       if (e.target.closest('[data-or-next]')) { cap += FIRST; redraw(); return; }
       const step = e.target.closest('[data-or-step]');
@@ -332,5 +335,5 @@ window.KiwiStockInternal.install('orders', (S) => {
   }
 
   function real() { return stShowReal(); }
-  return { open, quick, article, shelf, make, onDay, note, next, day, payChoice, payLater, owe, receive, dated, real };
+  return { open, quick, article, shelf, make, rack, onDay, note, next, day, payChoice, payLater, owe, receive, dated, real };
 });
