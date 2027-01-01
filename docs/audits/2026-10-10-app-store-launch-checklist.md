@@ -509,6 +509,16 @@ Each closed line gets its evidence here: commit, test, query, or screenshot.
   simulator up to the sign-in screen. What's New in French, English and Arabic, automatic release to all users at once,
   keep the existing rating. Submitted 19:38 local: "Waiting for Review". App Store Connect asks for the new age rating answers (location sharing, dating) by 15 January
   2027, and for two declarations by 31 January 2027 to stay on the App Store of mainland China.
+- **Build 101 submitted for review, version 1.0.20** (`f73bfd912`, uploaded 1 Jan 2027, 17:49 local; submitted 17:54 local: "Waiting for Review").
+  Everything on `main` since build 99: brands asked after the delivery platform and printed large on the kitchen ticket with
+  their logo, the supermarket till (best sellers first, product pictures, big catalogues), stock expiry alerts, what is given
+  at 100 % at its real value, hotel calendars for booking platforms, each till counting only its own sales, and for Jon's
+  tables and menu kept for Management and Direction in the team app. What's New in French, English and Arabic, automatic
+  release to all users at once, keep the existing rating. Steps of `tools/app-archive.sh` without its gate (owner: « asap »):
+  the 42 app, native and printing tests and the 191 quick tests around delivery and the till pass.
+- **Build 100 of 1.0.20** (`60753bd95`, uploaded 1 Jan 2027, 17:33): TestFlight only, **never submit it**. Signed in to an
+  Amira shop, the account App Review uses, its dashboard is black: the new web dashboard loaded its styles in the app while
+  its scripts stood aside. Fixed in 101 (`KiwiSkyFor` is always false in the app; `native-owner-home-browser-test`).
 - **Build 99 submitted for review, version 1.0.19** (`716349c00`, uploaded 30 Dec 2026, 07:49 local; submitted 07:53 local).
   Everything both owners had pushed to `main` by then (75 commits since build 98): the code screen no longer comes back in the
   middle of a sale when the internet drops, « Encaisser » stays whole on screen, combos (for how many people, questions
