@@ -3280,20 +3280,20 @@
     "sha": "9d18d4f1b6dd631d"
   },
   "assets/receipt-social.js": {
-    "v": "7",
-    "sha": "3f7b74a8ab2e1c45"
+    "v": "8",
+    "sha": "3478f272f3cbe842"
   },
   "assets/receipt-ui.js": {
-    "v": "7",
-    "sha": "f766fadc700734b9"
+    "v": "8",
+    "sha": "8a650460ea3f3f6f"
   },
   "assets/receipt-whatsapp.js": {
     "v": "2",
     "sha": "f09a64ecf98506ec"
   },
   "assets/receipt.js": {
-    "v": "74",
-    "sha": "afd98172d1f3da4d"
+    "v": "76",
+    "sha": "f38dfcb66590ea66"
   },
   "assets/reception-view.js": {
     "v": "4",

@@ -105,6 +105,30 @@
       if (list.length) out.push(0x20, 0x20);
       return out;
     },
+    /* La même ligne, dessinée d'un bloc (mise en page « épurée »). L'imprimante de Vogue
+       Home laisse en blanc un logo posé sur une ligne de texte (ticket 12771), mais sort
+       très bien le grand logo : des bandes ESC * 33 seules sur leur ligne. null sans toile
+       ou si le @compte déborde : receipt.js revient à lead(). */
+    leadRaster: function (names, handle, dots) {
+      try {
+        var list = (names || []).filter(function (k) { return PATHS[k]; }), H = 48, I = 32;
+        if (!list.length || typeof document === 'undefined' || typeof Path2D === 'undefined') return null;
+        var c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), F = '700 27px "Inter Tight", Arial, sans-serif';
+        if (!x) return null;
+        x.font = F; var W = Math.ceil(list.length * (I + 10) + x.measureText(handle).width) + 2;
+        if (!(W > I && W <= (dots || 576) - 16)) return null;
+        c.width = W; c.height = H; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#000';
+        list.forEach(function (k, n) { x.save(); x.translate(n * (I + 10), (H - I) / 2); x.scale(I / 24, I / 24); x.fill(new Path2D(PATHS[k])); x.restore(); });
+        x.font = F; x.textBaseline = 'middle'; x.fillText(handle, list.length * (I + 10), H / 2 + 1);
+        var px = x.getImageData(0, 0, W, H).data, out = [0x1B, 0x33, 24];
+        for (var y = 0; y < H; y += 24) {
+          out.push(0x1B, 0x2A, 33, W & 255, (W >> 8) & 255);
+          for (var i = 0; i < W; i++) for (var s = 0; s < 3; s++) { var b = 0; for (var q = 0; q < 8; q++) if (px[((y + s * 8 + q) * W + i) * 4] < 150) b |= 0x80 >> q; out.push(b); }
+          out.push(0x0A);
+        }
+        return out.concat([0x1B, 0x32]);
+      } catch (_) { return null; }
+    },
     leadHtml: function (names, handle) {
       var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
       return '<div class="kr-c kr-sm" style="display:flex;justify-content:center;align-items:center;gap:1.2mm;font-weight:700;margin:.4mm 0 .8mm">' + (names || []).filter(function (k) { return PATHS[k]; }).map(function (k) {

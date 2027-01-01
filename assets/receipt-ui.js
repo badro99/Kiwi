@@ -61,7 +61,7 @@
       header: 'En-tête', headerPh: 'Par défaut : le nom de l’établissement',
       tagline: 'Sous-titre', taglinePh: 'Ex. Prêt-à-porter femme',
       contact: 'Adresse & contact', cFull: 'Sur plusieurs lignes', cCompact: 'Sur une ligne', cOff: 'Ne pas afficher',
-      density: 'Densité', dCompact: 'Serrée', dNormal: 'Normale', dAiry: 'Aérée',
+      layout: 'Mise en page', lClassic: 'Classique', lClean: 'Épurée : logo seul, total en premier', density: 'Densité', dCompact: 'Serrée', dNormal: 'Normale', dAiry: 'Aérée',
       showCashier: 'Caissier', showTerminal: 'Terminal', showCustomer: 'Client',
       showLoyalty: 'Fidélité & points', showRef: 'Référence article', showBarcode: 'Code-barres article',
       legalShow: 'Mentions légales imprimées',
@@ -104,7 +104,7 @@
       header: 'Header', headerPh: 'Default: the business name',
       tagline: 'Subtitle', taglinePh: 'e.g. Womenswear',
       contact: 'Address & contact', cFull: 'On several lines', cCompact: 'On one line', cOff: 'Do not show',
-      density: 'Density', dCompact: 'Tight', dNormal: 'Normal', dAiry: 'Airy',
+      layout: 'Layout', lClassic: 'Classic', lClean: 'Clean: logo only, total first', density: 'Density', dCompact: 'Tight', dNormal: 'Normal', dAiry: 'Airy',
       showCashier: 'Cashier', showTerminal: 'Terminal', showCustomer: 'Customer',
       showLoyalty: 'Loyalty & points', showRef: 'Product reference', showBarcode: 'Product barcode',
       legalShow: 'Legal details printed',
@@ -147,7 +147,7 @@
       header: 'العنوان', headerPh: 'افتراضياً: اسم المؤسسة',
       tagline: 'عنوان فرعي', taglinePh: 'مثال: ملابس نسائية',
       contact: 'العنوان والاتصال', cFull: 'على عدة أسطر', cCompact: 'على سطر واحد', cOff: 'عدم العرض',
-      density: 'الكثافة', dCompact: 'ضيقة', dNormal: 'عادية', dAiry: 'واسعة',
+      layout: 'التصميم', lClassic: 'كلاسيكي', lClean: 'مبسّط: الشعار وحده والمجموع أولاً', density: 'الكثافة', dCompact: 'ضيقة', dNormal: 'عادية', dAiry: 'واسعة',
       showCashier: 'الصندوقي', showTerminal: 'الجهاز', showCustomer: 'الزبون',
       showLoyalty: 'الوفاء والنقاط', showRef: 'مرجع المنتج', showBarcode: 'الباركود',
       legalShow: 'البيانات القانونية المطبوعة',
@@ -367,7 +367,7 @@
         '<div class="kr-2">' +
         select(L.contact, 'look.contact', cfg.look.contact, [['full', L.cFull], ['compact', L.cCompact], ['off', L.cOff]]) +
         select(L.density, 'print.density', cfg.print.density, [['compact', L.dCompact], ['normal', L.dNormal], ['airy', L.dAiry]]) +
-        '</div></div></div>';
+        '</div>' + select(L.layout, 'look.layout', cfg.look.layout || '', [['', L.lClassic], ['clean', L.lClean]]) + '</div></div>';
 
       /* 3 · par vente */
       h += '<div class="kr-g"><div class="kr-g-h">' + esc(L.gSale) + '</div><div class="kr-card">' +

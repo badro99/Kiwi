@@ -30,6 +30,18 @@ const tranche = txt({ ...base, total: 500, acompte: { total: 1650, paid: 500, re
 ok(/Total de la note/.test(tranche) && /Reste à régler\s+1 150 MAD/.test(tranche), 'versement : détail complet (ancien figé compris)');
 const bottom = K.build({ ...base, total: 360 }, { config: { ...config, msg: { ...config.msg, socialAt: '' } } });
 ok(bottom.foot.socialAt === '' && K.normalizeConfig({ msg: { socialAt: 'top' } }).msg.socialAt === 'top', 'socialAt normalisé');
+/* Mise en page « épurée » (Vogue Home, 1er janv. 2027) : total, règlement, TVA, HT ; le logo d'Instagram tient lieu de @ ; le nom cède au logo imprimé, jamais sans lui. */
+vm.runInContext(fs.readFileSync('assets/receipt-social.js', 'utf8'), ctx);   // les logos, chargés après receipt.js comme à la caisse
+const vat = { mode: 'rate', rate: 20, included: true }, vente = { ...base, customer: null, discount: 0, subtotal: 640, total: 640, pay: [{ label: 'Espèces', amount: 640 }] };
+const raw = (look, o) => Buffer.from(K.escpos(K.build(vente, { config: { ...config, vat, look: { ...config.look, ...look } }, business: { name: 'x' } }), o)).toString('latin1');
+const clean = raw({ layout: 'clean' }), logo = raw({ layout: 'clean' }, { logoRaster: [0x1B, 0x32] }), usual = raw({});
+const order = (t, ...w) => w.map((x) => t.indexOf(x)).every((x, i, a) => x > 0 && (!i || x > a[i - 1]));
+ok(order(clean, 'TOTAL', 'Esp', 'TVA 20 %', 'Total HT'), 'épurée : le total d’abord, puis le règlement, la TVA et le HT');
+ok(order(usual, 'Total HT', 'TVA 20 %', 'TOTAL', 'Esp') && usual.includes('@voguehome_tangier'), 'les autres tickets gardent leur ordre et leur @');
+ok(!clean.includes('@voguehome') && clean.includes('voguehome_tangier'), 'épurée : le logo à la place du @');
+ok(clean.includes('Vogue Home') && !logo.includes('Vogue Home'), 'le nom ne disparaît que si le logo s’imprime');
+ok(/\x1bM\x01Powered by/.test(clean) && !/\x1bM\x01Powered by/.test(usual), 'épurée : « Powered by » en petit');
+ok(K.fromSnapshot(K.snapshot(K.build(vente, { config: { ...config, look: { layout: 'clean' } } }))).layout === 'clean', 'un duplicata garde la mise en page de la vente');
 const src = fs.readFileSync('assets/pos-boutique/receipt-doc.js', 'utf8');   // maisonDocInput
 ok(/'Règlement par avoir '/.test(src) && /'Réglé par avoir '/.test(src) && /'Règlement par acompte'/.test(src), 'maison : libellés de règlement');
 ok(/opts\.acompte && !opts\.balanceExisting \? opts\.acompte\.total : opts\.amount/.test(src), 'maison : TOTAL de la vente');
