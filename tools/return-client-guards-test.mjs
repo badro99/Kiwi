@@ -159,8 +159,12 @@ const caCtx = vm.createContext({ salesToday: () => [
 ], mkRefund: await marketRefund(), RETURN_LOG: [], merchantSlug: () => 'santos', inService: () => true });
 vm.runInContext(slice(boutique, 'const notCashedOf =', 'function queueIfOffline') + ';globalThis.out = caToday();', caCtx);
 ok(caCtx.out === 640, 'boutique : la recette du jour compte l\'argent encaissé, pas la part réglée en avoir');
+/* Depuis le 30 décembre 2026 une caisse ne compte que ce qu'elle a fait : le remboursement d'une autre caisse est au journal, pas ici. */
 caCtx.RETURN_LOG.push({ ts: 1, saleRef: '1000', refund: { id: 'rb-1', method: 'cash', cents: 9000 } });
-ok(vm.runInContext('caToday()', caCtx) === 550, 'supermarché : un remboursement en espèces sort de la recette du jour');
+ok(vm.runInContext('caToday()', caCtx) === 640, 'supermarché : un remboursement fait à une autre caisse ne touche pas la recette d\'ici');
+globalThis.localStorage = { getItem: (k) => (k === 'kiwi:mkRefunds' ? JSON.stringify({ m: 'santos', list: [{ id: 'rb-1', ts: 1, method: 'cash', cents: 9000, saleRef: '1000' }] }) : null), setItem() {} };
+ok(vm.runInContext('caToday()', caCtx) === 550, 'supermarché : un remboursement en espèces fait ici sort de la recette du jour, une seule fois');
+delete globalThis.localStorage;
 ok(/requireManager\(`Avoir \$\{fmtMAD\(amount\)\} · ticket \$\{ticketRef \|\| originalSaleId\}/.test(boutique)
   && /avoirApproval\(amount, requestId, fromSaleId, context && context\.originalRef\)/.test(boutique),
   'boutique : l\'accord du responsable nomme le numéro du ticket');

@@ -98,6 +98,8 @@ console.log('■ Coût théorique et réel (tools/cost-variance-test.mjs)');
 /* ── Base de test ──────────────────────────────────────────────────────────── */
 const SECRET = 'cost-variance-secret-0123456789ab';
 const SHOP = 'resto-cv', SHOP2 = 'resto-cv-2', OTHER = 'autre-cv';
+/* The story is played in November 2026 and some reads look back ninety days: the clock stays just after it, or this goes red in February 2027. */
+const back = Date.now() - Date.UTC(2026, 10, 20, 12), realNow = Date.now; if (back > 0) Date.now = () => realNow() - back;
 const now = Date.now();
 const T = (day, h, m = 0) => Date.UTC(2026, 10, day, h, m);
 const sqlite = new DatabaseSync(':memory:');

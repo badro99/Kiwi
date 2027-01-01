@@ -25,6 +25,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { suite } from './browser-trace.mjs';
+import { pinPage } from './clock-page.mjs';
 
 const root = process.env.KIWI_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let puppeteer;
@@ -38,7 +39,7 @@ let checks = 0;
 const check = (yes, msg) => { assert.ok(yes, msg); checks++; console.log('  ✓ ' + msg); };
 const eq = (got, want, msg) => { assert.deepEqual(got, want, `${msg}\n      reçu : ${JSON.stringify(got)}\n      voulu : ${JSON.stringify(want)}`); checks++; console.log('  ✓ ' + msg); };
 const flat = (s) => String(s || '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
-const YEAR = new Date().getFullYear();
+const YEAR = new Date().getUTCFullYear(); // the shop's year: Morocco is on UTC
 
 /* ── le vrai serveur : mêmes appels, le handler de production ─────────────
  * Même interface que fakeServer() (handle, st.docs, st.calls, st.offline) pour
@@ -241,7 +242,7 @@ const S = suite('invoicing-v2', { browser });
 async function dashboard(tr, { lang = 'fr', real = false, fake = null, width = 1280, tz = null, at = null } = {}) {
   const ctx = await browser.createBrowserContext();
   tr.defer(() => ctx.close());
-  const page = tr.watch(await ctx.newPage());
+  const page = tr.watch(await ctx.newPage()); await pinPage(page);
   /* tz + at : l'appareil dans un autre fuseau, à une heure fixée (l'horloge
      continue de tourner à partir de là). */
   if (tz) await page.emulateTimezone(tz);
@@ -617,12 +618,15 @@ try {
     await openInvoicing(page);
     check((await page.$$('[data-inv-table] tbody tr')).length >= 3, 'la démo montre des factures d’exemple');
     check(!(await page.$('[data-inv-legacy]')), 'pas de bannière d’import en démo');
+    /* La série repart à 1 chaque année : le premier janvier, les exemples de décembre ne comptent plus. */
+    const made = await page.$$eval('[data-inv-table] tbody tr', (L) => L.map((r) => (r.textContent.match(/F-(\d{4})-(\d{4})/) || []).slice(1).map(Number)).filter((x) => x.length));
     await click(page, '[data-inv-act="new"]');
     await page.type('[data-f="name"]', 'Client Démo');
     await page.type(L(1, 'desc'), 'Prestation'); await setVal(page, L(1, 'unit'), '100');
     await click(page, '[data-inv-act="issue-composer"]'); await waitSheet(page); await click(page, '.inv-sheet [data-sheet-ok]');
     await page.waitForFunction(() => /F-\d{4}-\d{4}/.test(document.querySelector('[data-doc-number]')?.textContent || ''), { timeout: 6000 });
-    check(/F-\d{4}-0004/.test(await text(page, '[data-doc-number]')), 'le moteur local numérote à la suite de la série d’exemple');
+    const [, year, nth] = /F-(\d{4})-(\d{4})/.exec(await text(page, '[data-doc-number]')).map(Number);
+    check(made.length >= 3 && nth === Math.max(0, ...made.filter((x) => x[0] === year).map((x) => x[1])) + 1, 'le moteur local numérote à la suite de la série d’exemple');
     check(!(await page.$('[data-inv-act="edit"]')), 'en démo aussi, une facture émise n’est plus modifiable');
     /* Le carnet clients : choisir un client remplit le bloc client. */
     await click(page, '[data-inv-act="back"]');

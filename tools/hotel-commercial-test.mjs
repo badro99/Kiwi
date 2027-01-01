@@ -16,6 +16,9 @@ import { monthWindow, monthlyProduction } from '../functions/api/hotel/_producti
 import { onRequestGet as draftGet,onRequestPost as draftPost } from '../functions/api/hotel/billing-draft.js';
 import { draftSource,buildDraft } from '../functions/api/hotel/_billing-draft.js';
 
+/* The bookings are for the summer of 2027: the clock stays before them, or this goes red that summer. */
+const late = Date.now() - Date.UTC(2027, 0, 15, 12), realNow = Date.now; if (late > 0) Date.now = () => realNow() - late;
+
 const agency = { id: 'account-agency', kind: 'agency', name: 'Synthetic agency', legalName: 'Synthetic Agency SARL', paymentDays: 30, ice: 'SYNTHETIC' };
 const low = { id: 'contract-low', name: 'Basse saison', accountId: agency.id, roomTypeId: 'standard', from: '2027-01-01', to: '2027-06-30', occupancy: 2, board: 'bb', unit: 'room', amountCents: 50035, taxBasis: 'inclusive' };
 const high = { ...low, id: 'contract-high', name: 'Haute saison', from: '2027-07-01', to: '2027-08-31', amountCents: 80045 };

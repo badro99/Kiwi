@@ -226,6 +226,9 @@ function renderMarges(o) {
   const now = Date.now();
   const menu = [{ id: 'p1', name: 'Pain', price: 5 }, { id: 'p2', name: 'Msemen', price: 10 }];
   const sales = [0, 1, 2].map((i) => ({ id: `s${i}`, ts: now - (i + 1) * 3600e3, amount: 5, method: 'card', lines: [{ itemId: 'p1', name: 'Pain', qty: 1, unitPrice: 5, total: 5 }] }));
+  /* Le commerce vend depuis deux mois : la paie part du mois de sa première vente, et les six premiers jours
+     d'un mois les sept derniers jours en touchent deux (rouge chaque 1er du mois, trouvé le 1er janvier 2027). */
+  sales.push({ ...sales[0], id: 'old', ts: now - 60 * 864e5 });
   const costs = { items: { p1: { cost: 2, at: 1 } }, ingredients: [], recipes: {}, charges: [], targets: {} };
   const charges = { v: 1, lines: [{ id: 'rent', label: 'Loyer', cat: 'rent', freq: 'month', versions: [{ from: '2025-01', amount: 3100 }], until: null }],
     social: { rate: 20 }, commissions: { methods: { card: 2 }, channels: {} } };
