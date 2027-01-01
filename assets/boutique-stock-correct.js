@@ -25,17 +25,17 @@
 
 const W = {
   fr: { title: 'Corriger le stock', desc: 'Saisissez la quantité réellement en rayon. Chaque écart est noté au journal des mouvements.',
-    now: (n) => `Actuellement ${n}`, tu: 'Taille unique', zero: 'Tout à 0', cancel: 'Annuler', save: 'Enregistrer',
+    now: (n) => `Actuellement ${n}`, tu: 'Taille unique', shelf: 'En rayon', zero: 'Tout à 0', cancel: 'Annuler', save: 'Enregistrer',
     bad: 'Un nombre entier, 0 ou plus.', none: 'Aucune quantité n’a changé.', done: 'Stock corrigé',
     doneDesc: (n, d) => `${n} ${n > 1 ? 'tailles' : 'taille'} · ${d > 0 ? '+' : ''}${d} ${Math.abs(d) > 1 ? 'pièces' : 'pièce'}`,
     empty: 'Cet article n’a encore aucune taille en stock.' },
   en: { title: 'Correct the stock', desc: 'Enter the quantity actually on the shelf. Every difference is logged in the stock movements.',
-    now: (n) => `Now ${n}`, tu: 'One size', zero: 'All to 0', cancel: 'Cancel', save: 'Save',
+    now: (n) => `Now ${n}`, tu: 'One size', shelf: 'On the shelf', zero: 'All to 0', cancel: 'Cancel', save: 'Save',
     bad: 'A whole number, 0 or more.', none: 'No quantity changed.', done: 'Stock corrected',
     doneDesc: (n, d) => `${n} ${n > 1 ? 'sizes' : 'size'} · ${d > 0 ? '+' : ''}${d} ${Math.abs(d) === 1 ? 'piece' : 'pieces'}`,
     empty: 'This item has no size in stock yet.' },
   ar: { title: 'تصحيح المخزون', desc: 'أدخل الكمية الموجودة فعلاً على الرف. يُسجَّل كل فرق في سجل حركات المخزون.',
-    now: (n) => `حالياً ${n}`, tu: 'مقاس واحد', zero: 'الكل إلى 0', cancel: 'إلغاء', save: 'حفظ',
+    now: (n) => `حالياً ${n}`, tu: 'مقاس واحد', shelf: 'في الرف', zero: 'الكل إلى 0', cancel: 'إلغاء', save: 'حفظ',
     bad: 'عدد صحيح، 0 أو أكثر.', none: 'لم تتغير أي كمية.', done: 'تم تصحيح المخزون',
     doneDesc: (n, d) => `${n} · ${d > 0 ? '+' : ''}${d}`,
     empty: 'لا يوجد لهذا الصنف أي مقاس بعد.' },
@@ -43,6 +43,9 @@ const W = {
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const have = (v) => Math.round(Number(v && (v.ledgerStock ?? v.stock)) || 0);
 const whole = (raw) => { const s = String(raw == null ? '' : raw).trim(); return /^\d{1,6}$/.test(s) ? Number(s) : null; };
+
+/* Un article de supermarché n'a pas de taille : sa ligne dit « En rayon », et le message compte sans « 1 taille ». */
+const market = () => { try { return window.KiwiStoreTemplates.currentTrade() === 'epicerie'; } catch (_) { return false; } };
 
 let cssDone = false;
 function css() {
@@ -79,7 +82,7 @@ function openCorrect(o) {
   css();
   const vars = d.variants.slice();
   const multiColor = new Set(vars.map((v) => String(v.colorId || ''))).size > 1;
-  const label = (v) => (v.size === 'TU' ? t.tu : v.size);
+  const label = (v) => (v.size === 'TU' ? (market() ? t.shelf : t.tu) : v.size);
   const rows = vars.map((v) => {
     const n = have(v), st = n < 0 ? '' : n;
     return `<label class="ksc-row" data-ksc-row="${esc(v.id)}">
@@ -135,7 +138,7 @@ function openCorrect(o) {
     if (cat.batch) cat.batch(run); else run();
     m.close();
     const total = plan.reduce((s, x) => s + x[1], 0);
-    if (o.toast) o.toast(t.done, t.doneDesc(plan.length, total));
+    const said = t.doneDesc(plan.length, total); if (o.toast) o.toast(t.done, market() ? said.split(' · ').pop() : said);
     if (o.onDone) o.onDone();
   });
   const first = el.querySelector('[data-ksc-in]');

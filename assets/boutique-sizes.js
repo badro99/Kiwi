@@ -28,7 +28,7 @@ import * as CODES from './boutique-size-codes.js?v=4';
 const plainWord = (x) => String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 import * as COLORS from './boutique-size-colors.js?v=8';
 import * as DRAFT from './boutique-drafts.js?v=4';
-import { sheetWords } from './market-form.js?v=122';
+import { sheetWords, marketShop, shelfWord } from './market-form.js?v=123';
 /* Le formulaire « Nouveau produit » garde sa saisie (caisse et tableau de bord). */
 export const rememberForm = DRAFT.rememberForm;
 
@@ -140,9 +140,13 @@ export function pieces(raw) {
 }
 
 /* Ce qu'une étiquette ou un ticket dit d'une déclinaison : la taille seule
-   quand elle porte la couleur neutre, « Couleur · Taille » sinon. */
-export function variantWords(v, lang) {
+   quand elle porte la couleur neutre, « Couleur · Taille » sinon. Au
+   supermarché, un article n'a pas de taille : rien, ou « Prix du kilo »
+   (propriétaire, 1er janv. 2027 : « pourquoi tout est en taille unique ? »). */
+export { marketShop };
+export function variantWords(v, lang, p) {
   if (!v) return '';
+  if (/^(TU)?$/.test(String(v.size || '')) && marketShop()) return shelfWord(lang, p);
   if (String(v.colorId || '') !== ONE_COLOR) return `${v.colorLabel} · ${v.size}`;   // un ancien produit : comme avant
   return String(v.size || '') === 'TU' ? words(lang).tu : String(v.size || '');
 }
@@ -544,7 +548,7 @@ export function mount(host, o) {
     const printable = printCount();
     const rec = lastReceipt(pid);
     const fresh = rec ? Object.keys(rec.got).reduce((s, k) => s + (rec.got[k] || 0), 0) : 0;
-    const allN = rec ? printCount(true) : 0;
+    const allN = rec || t.noSizes ? printCount(true) : 0;
     /* Un carton à répartir : la bande de boutique-size-split.js sous les cases. */
     const splitOn = rich && shown.length > 1;
     /* Le stock total est déjà sous le nom de l'article, sur les deux écrans : il ne se redit pas ici. */
@@ -561,8 +565,8 @@ export function mount(host, o) {
       ${typing() ? `<p class="kbs-msg" data-kbs-bc-hint>${esc(ow.hint)}</p>` : ''}
       <p class="kbs-msg" data-kbs-msg>${creating && list.length > 1 ? esc(t.hintCreate) : ''}</p>
       <div class="kbs-acts">
-        ${rec && allN && allN !== printable ? `<button type="button" class="kbs-btn" data-kbs-print-all>${esc(t.printAll(allN))}</button>` : ''}
-        <button type="button" class="kbs-btn" data-kbs-print${printable ? '' : ' disabled'}>${PRINT_SVG}<span>${printHtml(printable, !!rec)}</span></button>
+        ${allN && allN !== printable ? `<button type="button" class="kbs-btn" data-kbs-print-all>${esc(t.printAll(allN))}</button>` : ''}
+        <button type="button" class="kbs-btn" data-kbs-print${printable ? '' : ' disabled'}>${PRINT_SVG}<span>${printHtml(printable, !!rec && !t.noSizes)}</span></button>
         ${ro ? '' : `<button type="button" class="kbs-btn is-main" data-kbs-save>${esc(t.save)}</button>`}
       </div>
     </div>`;
@@ -653,6 +657,8 @@ export function mount(host, o) {
   const labelPlan = (all) => {
     const d = cat.getProduct(pid);
     if (!d) return [];
+    /* Au supermarché, l'étiquette est celle du rayon : une par article, comme à la caisse, même à 0 en stock. */
+    if (t.noSizes && !all) return d.variants.filter((v) => o.primary(v)).map((v) => [v, 1]);
     const rec = all ? null : lastReceipt(pid);
     return labelCounts(colourOrder(d.variants, d.product.kind), rec && rec.got).filter(([v, n]) => n > 0 && o.primary(v));
   };

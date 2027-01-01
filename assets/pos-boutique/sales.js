@@ -1,7 +1,7 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, isToday, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=772'; import { tillPriceList as tpl } from './price-list.js?v=7';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, isToday, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=773'; import { tillPriceList as tpl } from './price-list.js?v=7';
 import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
-import { armScanCapture, disarmScanCapture, handleWedge, bqBon, bqReal, openExchSummary, openVoucher, openScannerTest, normScan, paidAmount } from './checkout.js?v=661'; import { bonCode } from './ticket-scan.js?v=3';
-import { offerRegister } from './inventory.js?v=661';
+import { armScanCapture, disarmScanCapture, handleWedge, bqBon, bqReal, openExchSummary, openVoucher, openScannerTest, normScan, paidAmount } from './checkout.js?v=662'; import { bonCode } from './ticket-scan.js?v=3';
+import { offerRegister } from './inventory.js?v=662';
 import { ticketOwner } from './ticket-owner.js?v=10'; import { keptPrice } from '../exchange-queue.js?v=2';
 import { ticketRemise } from './ticket-remise.js?v=99';
 import { agreedUnit, maxPct } from './bargain.js?v=3';
@@ -12,7 +12,7 @@ import '../money-cents.js?v=8'; import { cardLine, clientReward, rewardHint, rew
 import { photoImg } from '../retail-photos.js?v=8'; import { PAGE, shown, shelf as pageShelf, shelfHtml, shelfAdd, follow } from '../retail-pages.js?v=1'; import { bestItems, byBest, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=3';
 import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=35'; import { oversellOk, reservedOk } from './oversell.js?v=7'; import { oddInject } from './odd-box.js?v=102'; import { isMarket, walkIn, marketArt, marketDesk, perUnit, saySize, basePid } from './market.js?v=73';
 let CX_NOTE = null;   // l'échange groupé, chargé à part (pas d'import statique : cycle)
-import('./exch-combined.js?v=423').then((m) => { CX_NOTE = m; }).catch(() => {});
+import('./exch-combined.js?v=424').then((m) => { CX_NOTE = m; }).catch(() => {});
 
 
   /* ───────────────────────── helpers ───────────────────────── */
@@ -1143,7 +1143,7 @@ import('./exch-combined.js?v=423').then((m) => { CX_NOTE = m; }).catch(() => {})
             <span class="bq-look-status ${status.cls}">${esc(status.label)}</span>
             <span class="bq-look-tot">${tot} pièce${tot > 1 ? 's' : ''} en stock</span>
           </div>
-          <div class="bq-look-sizes">${sizes || '<span class="bq-look-empty">Taille unique</span>'}</div>
+          <div class="bq-look-sizes">${isMarket() ? '' : sizes || '<span class="bq-look-empty">Taille unique</span>'}</div>
           ${colors ? `<div class="bq-look-colors">${colors}</div>` : ''}
         </div>
         <button class="bq-btn secondary bq-look-sell" id="bq-look-sell" ${tot === 0 ? 'disabled' : ''}>
@@ -1257,7 +1257,7 @@ import('./exch-combined.js?v=423').then((m) => { CX_NOTE = m; }).catch(() => {})
     panel.innerHTML = `
       <div class="bq-scan">
         <header class="bq-head">
-          <div><h1>Scan produit</h1><div class="bq-head-sub">Scannez un article pour voir son prix, ses tailles et son stock. Rien n'est ajouté au ticket.</div></div>
+          <div><h1>Scan produit</h1><div class="bq-head-sub">Scannez un article pour voir son prix${isMarket() ? '' : ', ses tailles'} et son stock. Rien n'est ajouté au ticket.</div></div>
         </header>
         <div class="bq-scan-inner">
           <div class="bq-ean-in"><i data-lucide="scan-line"></i>

@@ -422,15 +422,19 @@
     o = o || {}; var paper = o.paper || '80';
     var b = new Builder(paper).init().align('center');
     var compact = o.label && Number(o.label.h) <= 24;
+    /* L'espace fine des milliers n'existe pas en CP1252 : « 1 250 » partait en image. */
+    var price = String(o.price == null ? '' : o.price).replace(/\s+/g, ' ').trim();
+    /* Un nom long garde sa hauteur mais pas sa double largeur : deux fois plus de lettres avant la coupe. */
+    var wide = cell(o.title).length * 2 <= cols(paper) ? 2 : 1;
     // A 50 × 20 mm label has room for one dominant identifier and two compact
     // operational lines. Retail labels keep their barcode; pressing labels can
     // explicitly trade it for a large customer name while retaining the piece
     // reference in plain text. Compact stock still cuts after a few dots.
     if (compact) {
-      if (o.title) b.bold(true).size(2, 2).line(fit(o.title, paper, 2)).size(1, 1).bold(false);
+      if (o.title) b.bold(true).size(wide, 2).line(fit(o.title, paper, wide)).size(1, 1).bold(false);
       if (o.sub) b.bold(true).line(fit(o.sub, paper)).bold(false);
       if (o.detail) b.line(fit(o.detail, paper));
-      if (o.price != null && o.price !== '') b.bold(true).size(2, 2).line(fit(String(o.price) + ' ' + cur(), paper, 2)).size(1, 1).bold(false);
+      if (price) b.bold(true).size(2, 2).line(fit(price + ' ' + cur(), paper, 2)).size(1, 1).bold(false);
       if (!o.hideBarcode) b.barcode(o.code, { format: o.format || 'ean13', height: 32, module: 2 });
       if (o.footer) b.line(fit(o.footer, paper));
       b.feedDots(4).cutNow();
@@ -439,7 +443,7 @@
     if (o.title) b.bold(true).line(fit(o.title, paper)).bold(false);
     if (o.sub) b.line(fit(o.sub, paper));
     if (o.detail) b.line(fit(o.detail, paper));
-    if (o.price != null && o.price !== '') b.bold(true).size(1, 2).line(fit(String(o.price) + ' ' + cur(), paper)).size(1, 1).bold(false);
+    if (price) b.bold(true).size(1, 2).line(fit(price + ' ' + cur(), paper)).size(1, 1).bold(false);
     if (!o.hideBarcode) b.feed(1).barcode(o.code, { format: o.format || 'ean13', height: 60 });
     if (o.footer) b.line(fit(o.footer, paper));
     b.feed(1).cut();

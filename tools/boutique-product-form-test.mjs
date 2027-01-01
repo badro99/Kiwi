@@ -156,7 +156,7 @@ ok('the grid, the list, the sheet and the shelf label print the price and the co
   assert.ok(!src.includes('_mad(p.priceMAD)') && !src.includes('_mad(data.product.priceMAD)'));
   assert.ok(!src.includes('_mad(cost)') && !src.includes('_mad(cost * '), 'the sheet printed a 12,50 cost as 13');
   assert.match(src, /<span class="bqx-price">\$\{_bqxPrice\(p\.priceMAD\)\}<small>\$\{_esc\(t\.cur\)\}(?:\$\{_bqxMk \? _bqxMk\.perWord\(p\) : ''\})?<\/small><\/span>/);
-  assert.match(src, /price: _bqxPrice\(p\.priceMAD\), code, format: fmt \};/);
+  assert.match(src, /price: _bqxPrice\(pr \? pr\.price : p\.priceMAD\), was: pr \? _bqxPrice\(pr\.was\) : null, code, format: fmt \};/);
 });
 ok('the edit tag is the product name, escaped once by modal()', () => {
   assert.match(src, /tag: p \? p\.name : t\.tagInv \+ ' · ' \+ _bqxTag\(\),/);

@@ -14,7 +14,7 @@
  * Couleur par couleur (propriétaire, 25 nov.) : les lignes et le tirage
  * suivent boutique-sizes.js › colourOrder, et chaque couleur a son bouton
  * « Imprimer cette couleur » qui laisse la fenêtre ouverte pour la suivante. */
-import * as SZ from '../boutique-sizes.js?v=155';
+import * as SZ from '../boutique-sizes.js?v=156';
 
 const MAX = 999;
 const PHRASES = {
@@ -81,7 +81,8 @@ export function openLabelPicker(o) {
   veil.className = 'blp-veil';
   veil.setAttribute('data-blp', '');
   const total = () => ok.reduce((n, r) => n + (count.get(r.v.id) || 0), 0);
-  const sizeWord = (v) => (String(v.colorId) === SZ.ONE_COLOR ? SZ.variantWords(v, o.lang) : String(v.size || ''));
+  const market = SZ.marketShop();   /* un article de supermarché n'a pas de taille : la ligne porte son nom */
+  const sizeWord = (v) => (market ? String((d.product && d.product.name) || '') : String(v.colorId) === SZ.ONE_COLOR ? SZ.variantWords(v, o.lang) : String(v.size || ''));
   const row = (r) => {
     const n = count.get(r.v.id) || 0;
     const id = esc(r.v.id);

@@ -463,6 +463,30 @@
     } catch (_) { return LABEL_DEFAULT; }
   }
 
+  /* Ce que les trois imprimés d'une étiquette partagent (page, PDF, et le même
+   * soin dans escpos.js). Intl sépare les milliers par une espace fine : le PDF
+   * ne la connaît pas et imprimait « 1?250 MAD », et parseFloat s'y arrêtait,
+   * donc un ancien prix de 1 250 ne se barrait pas devant 900. */
+  const priceText = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+  const priceNum = (v) => (v == null ? NaN : parseFloat(String(v).replace(/\s+/g, '').replace(',', '.')));
+  // Largeur Helvetica-Bold approchée, par famille de glyphes (en em).
+  const boldWidth = (str, sz) => String(str).split('').reduce((n, c) => n + (/[ ·.,:;'’!|I]/.test(c) ? 0.28 : /[MW]/.test(c) ? 0.9 : /[mw]/.test(c) ? 0.86 : /[0-9aceskvxyzéèêàâçJ]/.test(c) ? 0.56 : /[EFLPSTVXYZÉÈ]/.test(c) ? 0.67 : /[A-ZÀ-Þ]/.test(c) ? 0.76 : /[iljft()-]/.test(c) ? 0.33 : c === 'r' ? 0.39 : 0.61), 0) * sz;
+  const fitSize = (str, room, max, min) => Math.max(min, Math.min(max, Math.floor(room / Math.max(0.01, boldWidth(str, 1)) * 10) / 10));
+  /* Un nom de supermarché est long (« Huile de table Lesieur 1 L bouteille ») et
+   * l'étiquette n'a plus de taille à montrer : il rétrécit d'abord, puis passe
+   * sur deux petites lignes, et ne se coupe qu'au-delà. */
+  function fitTitle(title, room, max) {
+    title = priceText(title);
+    const one = fitSize(title, room, max, 8);
+    if (boldWidth(title, one) <= room) return { size: one, lines: [title] };
+    const size = 6.5, words = title.split(' ');
+    let first = words.shift();
+    while (words.length && boldWidth(first + ' ' + words[0], size) <= room) first += ' ' + words.shift();
+    const cutTo = (s) => { if (boldWidth(s, size) <= room) return s; while (s.length > 1 && boldWidth(s + '…', size) > room) s = s.slice(0, -1); return s.trim() + '…'; };
+    return { size, lines: [cutTo(first), cutTo(words.join(' '))].filter(Boolean) };
+  }
+  const PT_PER_MM = 72 / 25.4;
+
   function labelHTML(l) {
     l = l || {};
     // Bars only — the number is rendered as HTML below (see ensurePrintCss for
@@ -478,15 +502,18 @@
     const svg = bars + (num ? `<div class="kbl-n">${escapeXml(num)}</div>` : '');
     // Show a price only when it's a real, positive amount — a "0 MAD" on a shelf
     // label is noise, and it's exactly what read as broken on the empty sheet.
-    const hasPrice = l.price != null && String(l.price).trim() !== '' && parseFloat(String(l.price).replace(',', '.')) > 0;
-    const priceStr = hasPrice ? `<b>${escapeXml(String(l.price))} MAD</b>` : '';
+    const price = priceText(l.price), hasPrice = priceNum(price) > 0;
     // `was` = l'ancien prix, barré, quand l'article est en promotion. On ne le
     // pose que s'il est RÉELLEMENT plus haut que le prix imprimé : une étiquette
     // qui barre un prix identique, ou plus bas, annonce une remise qui n'existe
     // pas — et sur une vitrine, c'est un problème d'affichage des prix.
-    const wasNum = l.was == null ? NaN : parseFloat(String(l.was).replace(',', '.'));
-    const hasWas = hasPrice && Number.isFinite(wasNum) && wasNum > parseFloat(String(l.price).replace(',', '.'));
-    const wasStr = hasWas ? `<s>${escapeXml(String(l.was))}</s>` : '';
+    const hasWas = hasPrice && priceNum(l.was) > priceNum(price), was = priceText(l.was);
+    const wasStr = hasWas ? `<s>${escapeXml(was)}</s>` : '';
+    /* « 1 250 » barré puis « 990,50 MAD » débordait, et c'est le prix à payer qui était coupé : les deux rétrécissent. */
+    const L = labelSize(), short = L.h <= 24, room = (L.w - (short ? 1.5 : 5.5)) * PT_PER_MM, top = short ? 22 : 10.5;
+    const em = boldWidth(price + ' MAD', 1) + (hasWas ? boldWidth(was, 0.5) + 0.1 : 0), pt = Math.min(top, Math.floor(room / em * 10) / 10);
+    const small = pt < top ? ` style="font-size:${pt}pt"` : '';
+    const priceStr = hasPrice ? `<b${small}>${escapeXml(price)} MAD</b>` : '';
     /* `sub` vaut « Couleur · Taille », ou la taille seule (variantWords). La
        taille passe sur la ligne du nom, encadrée ; le prix reste seul. */
     const subStr = String(l.sub || '');
@@ -494,19 +521,26 @@
     const withVar = !!(subStr && hasPrice);
     /* Une couleur coupée en deux (« N… ») n'aide personne : si nom + couleur
        ne tiennent pas, la note de couleur saute, puis la couleur. */
-    const nameMax = labelSize().h <= 24 ? 19 : 26;
+    const nameMax = short ? 19 : 26;
     const colour = cut > 0 ? subStr.slice(0, cut) : '';
     const nameStr = [colour, colour.replace(/\s*\([^)]*\)/g, ''), '']
       .map((c) => (l.title || '') + (c ? ' · ' + c : ''))
       .find((t, i, all) => t.length <= nameMax || i === all.length - 1);
     const head = withVar
       ? `<div class="kbl-t has-var"><span class="kbl-tn">${escapeXml(nameStr)}</span><span class="kbl-z">${escapeXml(cut > 0 ? subStr.slice(cut + 3) : subStr)}</span></div>`
-      : `<div class="kbl-t">${escapeXml(l.title || '')}</div>`;
+      : titleHTML(l.title, short, room);
     const meta = (subStr || hasPrice) ? `<div class="kbl-m${hasPrice ? ' has-price' : ''}">${withVar ? '' : `<span class="kbl-s">${escapeXml(subStr)}</span>`}${wasStr}${priceStr}</div>` : '';
     return `<div class="kbl">` +
              `<div class="kbl-head">${head}${meta}</div>` +
              `<div class="kbl-bc">${svg}</div>` +
            `</div>`;
+  }
+
+  /* Étiquette courte sans taille : le nom entier, quitte à l'écrire plus petit. Plus haute, elle a déjà ses deux lignes. */
+  function titleHTML(title, short, room) {
+    const fit = short ? fitTitle(title, room, 12) : null;
+    if (!fit || (fit.size === 12 && fit.lines.length === 1)) return `<div class="kbl-t">${escapeXml(title || '')}</div>`;
+    return `<div class="kbl-t" style="font-size:${fit.size}pt;-webkit-line-clamp:${fit.lines.length}">${fit.lines.map(escapeXml).join('<br>')}</div>`;
   }
 
   // Browser fallback: paint a hidden print root and open the OS print sheet.
@@ -549,56 +583,53 @@
     // WinAnsi-safe text: map common typographic chars to their WinAnsi byte, drop
     // anything else >255, escape PDF string metacharacters. (é/è/à… are ≤255 and
     // pass straight through since Latin-1 aligns with WinAnsi for them.)
-    const WA = { '–': '\x96', '‘': '\x91', '’': '\x92', '“': '\x93', '”': '\x94', '…': '\x85', '•': '\x95', '€': '\x80' };
+    const WA = { 'Œ': '\x8C', 'œ': '\x9C', 'Š': '\x8A', 'š': '\x9A', 'Ž': '\x8E', 'ž': '\x9E', 'Ÿ': '\x9F', '™': '\x99', '\u2014': '\x97', '–': '\x96', '‘': '\x91', '’': '\x92', '“': '\x93', '”': '\x94', '…': '\x85', '•': '\x95', '€': '\x80' };
     const tx = (s) => String(s == null ? '' : s).split('').map((c) => WA[c] || (c.charCodeAt(0) > 255 ? '?' : c)).join('').replace(/[\\()]/g, '\\$&');
-    const clip = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '.' : s; };
-    const wid = (s, sz, bold) => s.length * sz * (bold ? 0.56 : 0.52);   // rough Helvetica width
-    const cx = (s, sz, bold) => Math.max(4, (PW - wid(s, sz, bold)) / 2);
+    const cx = (s, sz, bold) => Math.max(4, (PW - (bold ? boldWidth(s, sz) : String(s).length * sz * 0.52)) / 2);
     const pageRefs = [];
     flat.forEach((l) => {
       let enc = null; try { enc = encode(l.code, l.format); } catch (e) { enc = null; }
       let s = '';
       const short = L.h <= 24;
-      const title = clip(l.title || '', short ? 20 : 22);
       const titleSize = short ? 12 : 11;
-      const metaSize = short ? 22 : 9;
+      const price = priceText(l.price);
       const numberSize = short ? 6.5 : 7;
-      const hasPrice = l.price != null && String(l.price).trim() !== '' && parseFloat(String(l.price).replace(',', '.')) > 0;
+      const hasPrice = priceNum(price) > 0;
       /* Pas de barré possible ici (texte PDF nu), donc on l'écrit en toutes
          lettres — et seulement sur les grandes étiquettes. Sur une 20 mm il n'y
          a la place que d'UN nombre, et ce nombre doit être le prix à payer :
          imprimer l'ancien à côté sans pouvoir le barrer serait pire que de ne
          pas le mentionner du tout. */
-      const wasNum2 = l.was == null ? NaN : parseFloat(String(l.was).replace(',', '.'));
-      const hasWas2 = hasPrice && Number.isFinite(wasNum2) && wasNum2 > parseFloat(String(l.price).replace(',', '.'));
+      const hasWas2 = hasPrice && priceNum(l.was) > priceNum(price);
       /* La ligne du nom porte la taille dans un cadre (voir la feuille de style
          plus haut) : jamais à côté du prix. Trop long : la note de couleur, puis
          la couleur, puis la fin du nom cèdent ; la taille reste. */
       const sub = String(l.sub || ''), cut = sub.lastIndexOf(' · ');
       const withVar = !!(sub && hasPrice);
       const ty = (PH - (short ? (withVar ? 10.5 : 9.5) : 13)).toFixed(1);
-      // Largeurs Helvetica-Bold approchées par famille de glyphes (en em).
-      const wB = (str, sz) => String(str).split('').reduce((n, c) => n + (c === ' ' || c === '·' || c === '.' ? 0.28 : /[MW]/.test(c) ? 0.9 : /[mw]/.test(c) ? 0.86 : /[0-9]/.test(c) ? 0.56 : /[A-Z]/.test(c) ? 0.74 : /[iljft]/.test(c) ? 0.33 : 0.59), 0) * sz;
       if (withVar) {
         const size = cut > 0 ? sub.slice(cut + 3) : sub;
         const colour = cut > 0 ? sub.slice(0, cut) : '';
         const room = PW - 8;
         const top = short ? 11 : titleSize;
-        const total = (name, sz) => wB(name, sz) + 5 + wB(size, sz) + 5;
+        const total = (name, sz) => boldWidth(name, sz) + 5 + boldWidth(size, sz) + 5;
         const tries = [colour, colour.replace(/\s*\([^)]*\)/g, ''), ''].map((c) => (l.title || '') + (c ? ' · ' + c : ''));
         let name = tries[2], ts = 9;
-        for (const t of tries) { const z = Math.floor(Math.min(top, (room - 10) / (wB(t, 1) + wB(size, 1))) * 10) / 10; if (z >= 9) { name = t; ts = z; break; } }
+        for (const t of tries) { const z = Math.floor(Math.min(top, (room - 10) / (boldWidth(t, 1) + boldWidth(size, 1))) * 10) / 10; if (z >= 9) { name = t; ts = z; break; } }
         while (name.length > 3 && total(name, ts) > room) name = name.slice(0, -2) + '.';
         const x0 = Math.max(4, (PW - total(name, ts)) / 2);
-        const bx = x0 + wB(name, ts) + 5, bw = wB(size, ts) + 5;
+        const bx = x0 + boldWidth(name, ts) + 5, bw = boldWidth(size, ts) + 5;
         s += 'BT /F2 ' + ts + ' Tf ' + x0.toFixed(1) + ' ' + ty + ' Td (' + tx(name) + ') Tj ET\n';
         s += '0.7 w ' + bx.toFixed(1) + ' ' + (+ty - 1.6).toFixed(1) + ' ' + bw.toFixed(1) + ' ' + (ts * 0.72 + 3).toFixed(1) + ' re S\n';
         s += 'BT /F2 ' + ts + ' Tf ' + (bx + 2.5).toFixed(1) + ' ' + ty + ' Td (' + tx(size) + ') Tj ET\n';
-      } else if (title) s += 'BT /F2 ' + titleSize + ' Tf ' + cx(title, titleSize, true).toFixed(1) + ' ' + ty + ' Td (' + tx(title) + ') Tj ET\n';
-      let meta = short && hasPrice ? (l.price + ' MAD') : (withVar ? '' : sub);
-      const mSize = metaSize;
-      if (!short && hasPrice) meta = meta ? (meta + '   ' + l.price + ' MAD') : (l.price + ' MAD');
-      if (!short && hasWas2) meta += ' (au lieu de ' + l.was + ')';
+      } else if (l.title) {
+        const fit = fitTitle(l.title, PW - 8, titleSize), two = fit.lines.length > 1;
+        fit.lines.forEach((line, i) => { s += 'BT /F2 ' + fit.size + ' Tf ' + cx(line, fit.size, true).toFixed(1) + ' ' + (two ? PH - 5.7 - i * 6.2 : +ty).toFixed(1) + ' Td (' + tx(line) + ') Tj ET\n'; });
+      }
+      let meta = short && hasPrice ? (price + ' MAD') : (withVar ? '' : sub);
+      if (!short && hasPrice) meta = meta ? (meta + '   ' + price + ' MAD') : (price + ' MAD');
+      if (!short && hasWas2) meta += ' (au lieu de ' + priceText(l.was) + ')';
+      const mSize = fitSize(meta, PW - 8, short ? 22 : 9, 6);
       if (meta) s += 'BT /F2 ' + mSize + ' Tf ' + cx(meta, mSize, true).toFixed(1) + ' ' + (PH - (short ? 30 : 25)).toFixed(1) + ' Td (' + tx(meta) + ') Tj ET\n';
       if (enc && enc.modules) {
         // Bars take whatever height the text leaves: a fixed 30 pt bar block
@@ -632,7 +663,12 @@
     return new Blob([bytes], { type: 'application/pdf' });
   }
 
+  /* Le PDF est écrit avec les polices de base, qui n'ont pas l'arabe : un nom en
+     arabe y devenait « ???? ». Ces étiquettes passent par la boîte d'impression,
+     qui les écrit juste et sait aussi enregistrer en PDF. */
+  const pdfCanWrite = (flat) => flat.every((l) => !/[\u0250-\u1FFF\u2C00-\uFFFF]/.test([l.title, l.sub].join(' ')));
   function downloadPdf(flat) {
+    if (!pdfCanWrite(flat)) { browserPrint(flat); return false; }
     try {
       const url = URL.createObjectURL(buildLabelPdf(flat));
       const a = document.createElement('a');

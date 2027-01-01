@@ -215,7 +215,7 @@ ok('le bouton des mouvements s\'affiche pour les deux métiers qui ont un regist
   const box = {
     window: w2, handlers: {}, setTimeout() {}, Promise, Object, Math, Date, String, parseInt,
     _esc: (x) => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;'), _ICN: {}, CAT: () => c2,
-    _bqxShop: () => 'Boutique', _bqxReady: () => true, toast() {}, dt: (k, f) => f, localStorage: w2.localStorage,
+    _bqxShop: () => 'Boutique', _bqxCopy: () => ({ trade: 'boutique' }), _bqxReady: () => true, toast() {}, dt: (k, f) => f, localStorage: w2.localStorage,
     document: { getElementById: () => null, activeElement: null, querySelector: () => null },
   };
   vm.runInNewContext(mzHelpers + block + '\nglobalThis.__words = _MZ_PG;', box);

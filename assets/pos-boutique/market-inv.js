@@ -9,7 +9,7 @@
 import { openStockScan, pendingStock } from '../market-stock.js?v=40';
 import { tops, topId, countOf, shelfProducts, shelfLine, subPills } from '../market-shelf.js?v=17';
 export * from '../market-shelf.js?v=17';
-import { groceryPhoto } from '../market-form.js?v=122';
+import { groceryPhoto } from '../market-form.js?v=123';
 
 const tr = (s) => (globalThis.window?.KiwiCaisseLang ? window.KiwiCaisseLang.tr(s) : s);
 const lang = () => { try { const l = window.KiwiCaisseLang.get(); return l === 'en' || l === 'ar' ? l : 'fr'; } catch (_) { return 'fr'; } };

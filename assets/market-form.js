@@ -35,6 +35,8 @@ export function marketShop() {
   try { const T = window.KiwiStoreTemplates; if (T && T.currentTrade && T.currentTrade()) return String(T.currentTrade()) === 'epicerie'; } catch (_) { /* caisse */ }
   try { return String((window.KiwiConfig || {}).type || '') === 'epicerie'; } catch (_) { return false; }
 }
+/* Ce qu'une étiquette de rayon dit à côté du nom : rien à la pièce, « Prix du kilo » au poids. Jamais une taille. */
+export const shelfWord = (lang, p) => { const w = marketWords(lang), u = unitOf(p); return u === 'kg' ? w.priceKg : u === 'l' ? w.priceL : ''; };
 /* Les mots de la fiche stock (boutique-sizes.js) pour un article sans taille. */
 const SHEET = {
   fr: { size: 'Vendu', tu: ['À la pièce', 'Au kilo', 'Au litre'], got: 'Écrivez la quantité reçue.', add: 'à ajouter', cut: 'à retirer' },
