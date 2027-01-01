@@ -91,4 +91,6 @@ tools/agent-e2e/.e2e/
 
 # Native bridge build and local Cargo cache
 bridge/rust/target/
+bridge/rust/target-win/
+bridge/rust/dist/
 .cargo-home/

@@ -48,20 +48,29 @@ try {
     try { page = await (await fetch(`http://127.0.0.1:${port}/`)).text(); break; }
     catch { await new Promise(r => setTimeout(r, 50)); }
   }
-  const source = fs.readFileSync(path.join(root, 'bridge/server.js'), 'utf8');
-  const literal = source.match(/const LOCAL_PAGE = (`[^]*?`);/)[1];
-  assert.equal(page, vm.runInNewContext(literal), 'LOCAL_PAGE bytes equal the Node template');
+  /* Since 1.6.0 the app has its own page (people see it right after installing):
+     the same routes as the Node page, its words in the three languages. */
+  assert.equal(page, fs.readFileSync(path.join(root, 'bridge/rust/src/local-page.html'), 'utf8'), 'the page is served as written');
+  for (const route of ['/kiwi/ping', '/kiwi/printers', '/kiwi/relay/pair', '/kiwi/relay/unpair']) assert.ok(page.includes(route), 'the page uses ' + route);
+  const words = vm.runInNewContext('(' + page.match(/var W=(\{[^]*?\}\});/)[1] + ')');
+  for (const lang of ['en', 'ar']) assert.deepEqual(Object.keys(words[lang]), Object.keys(words.fr), lang + ' has every word of the page');
+  assert.ok(!page.includes('\u2014'), 'no em dash on the page');
   const request = (url, options = {}) => fetch(`http://127.0.0.1:${port}` + url, options);
   let r = await request('/kiwi/ping');
   assert.equal((await r.json()).capability, '', 'untrusted CLI cannot obtain capability');
   r = await request('/kiwi/ping', { headers: { Origin: 'https://kiwi-os.com' } });
   const ping = await r.json();
   assert.equal(r.headers.get('Access-Control-Allow-Private-Network'), 'true');
-  assert.equal(ping.version, '1.5.1');
+  assert.equal(ping.version, fs.readFileSync(path.join(root, 'bridge/rust/Cargo.toml'), 'utf8').match(/^version = "(.*)"/m)[1]);
+  assert.equal(ping.desktop, false, 'started by hand, it is not the installed app');
   const headers = { Origin: 'https://kiwi-os.com', 'X-Kiwi-Bridge-Capability': ping.capability, 'Content-Type': 'application/json' };
   for (const endpoint of ['/kiwi/relay', '/kiwi/printers', '/kiwi/scan', '/kiwi/print', '/kiwi/wake', '/kiwi/targets']) {
     r = await request(endpoint, { headers: { ...headers, 'X-Kiwi-Bridge-Capability': 'wrong' } });
     assert.equal(r.status, 401, endpoint);
+  }
+  for (const own of ['/kiwi/quit', '/kiwi/uninstall']) {
+    assert.equal((await request(own, { method: 'POST', body: '{}' })).status, 401, own + ' needs the capability');
+    assert.equal((await request(own, { method: 'POST', headers, body: '{}' })).status, 404, own + ' only exists in the installed app');
   }
   r = await request('/kiwi/print', { method: 'POST', headers, body: '{' });
   assert.deepEqual(await r.json(), { ok: false, error: 'bad-json' });
@@ -111,7 +120,7 @@ try {
   for (let i = 0; i < 180 && JSON.parse(fs.readFileSync(cfgPath)).relay; i++) await sleep(30);
   assert.equal(refusals, 3, 'exactly three refusals before forgetting token');
   assert.equal(JSON.parse(fs.readFileSync(cfgPath)).relay, undefined);
-  console.log('bridge-rust-parity-test: page bytes, HTTP boundary, crash recovery and three-refusal revocation ✓');
+  console.log('bridge-rust-parity-test: page words, HTTP boundary, crash recovery and three-refusal revocation ✓');
 } finally {
   await stop();
   if (fake) await new Promise(resolve => fake.close(resolve));

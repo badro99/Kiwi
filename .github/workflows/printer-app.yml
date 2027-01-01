@@ -1,0 +1,81 @@
+# Kiwi Imprimante · l'app d'impression construite et essayée sur un vrai Windows et un vrai Mac
+#
+# Une machine de développement ne dit rien de Windows : ni l'installation par
+# double-clic, ni le spouleur, ni le démarrage avec la session. Ce workflow
+# construit l'app puis fait vivre à une machine jetable ce que vit un commerce
+# (tools/bridge-desktop-app-test.mjs). Les fichiers produits sont ceux qu'on
+# publie dans downloads/ (tools/publish-printer-app.mjs).
+name: Kiwi Imprimante
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'bridge/rust/**'
+      - 'tools/bridge-desktop-app-test.mjs'
+      - '.github/workflows/printer-app.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    if: github.repository == 'zaka33333-hash/Kiwi'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-pc-windows-msvc, key: win-x64, name: Kiwi-Imprimante.exe }
+          - { target: i686-pc-windows-msvc, key: win-x86, name: Kiwi-Imprimante-32.exe }
+    defaults: { run: { shell: bash } }
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --target ${{ matrix.target }} && rustup default stable
+      - name: Construire
+        run: |
+          cd bridge/rust
+          cargo test --locked --target ${{ matrix.target }}
+          cargo build --release --locked --target ${{ matrix.target }}
+          mkdir -p dist/next && cp target/${{ matrix.target }}/release/kiwi-printer-bridge.exe dist/${{ matrix.name }}
+          sed -i '0,/^version = .*/s//version = "9.0.0"/' Cargo.toml
+          cargo build --release --target ${{ matrix.target }}
+          cp target/${{ matrix.target }}/release/kiwi-printer-bridge.exe dist/next/next.exe
+          git checkout Cargo.toml Cargo.lock
+      - name: Le pont que les commerces ont aujourd'hui
+        run: curl -fsSL -o "$RUNNER_TEMP/kiwi-printer-bridge-win.exe" https://github.com/badro99/Kiwi/releases/download/bridge-v1.4.0/kiwi-printer-bridge-win.exe
+      - name: Installer, imprimer, planter, mettre à jour, désinstaller
+        run: OLD_BRIDGE="$RUNNER_TEMP/kiwi-printer-bridge-win.exe" APP_KEY=${{ matrix.key }} node tools/bridge-desktop-app-test.mjs bridge/rust/dist/${{ matrix.name }} bridge/rust/dist/next/next.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: '${{ matrix.key }}', path: 'bridge/rust/dist/${{ matrix.name }}', if-no-files-found: error }
+
+  mac:
+    if: github.repository == 'zaka33333-hash/Kiwi'
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --target aarch64-apple-darwin,x86_64-apple-darwin && rustup default stable
+      - name: Construire
+        run: |
+          cd bridge/rust
+          cargo test --locked
+          ./package-mac.sh
+          sed -i '' '1,/^version = .*/s/^version = .*/version = "9.0.0"/' Cargo.toml
+          cargo build --release
+          mkdir -p dist/next && cp target/release/kiwi-printer-bridge dist/next/next
+          git checkout Cargo.toml Cargo.lock
+      - name: Installer, imprimer, planter, mettre à jour, désinstaller
+        run: node tools/bridge-desktop-app-test.mjs "bridge/rust/dist/Kiwi Imprimante.app/Contents/MacOS/kiwi-imprimante" bridge/rust/dist/next/next
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac
+          path: |
+            bridge/rust/dist/Kiwi-Imprimante-Mac.zip
+            bridge/rust/dist/kiwi-imprimante-mac
+          if-no-files-found: error
