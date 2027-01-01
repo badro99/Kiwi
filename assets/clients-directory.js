@@ -234,6 +234,10 @@
   /* Customer retention (assets/customer-retention.js) reads the same rows,
      with the same real-or-demo rule, rather than a second guess of its own. */
   window.KiwiClientsDirectory = { load: load };
+  /* Ce qui a été offert à chaque client, à sa vraie valeur (assets/client-gifts.js). */
+  var giftsLib = null, gifts = new Map();
+  function giftMoney(v) { return fmt(v) + ' ' + ((STR[lang()] || STR.fr).currency || 'MAD'); }
+  function giftOfClient(c) { return giftsLib && gifts.get(String(c.id)); }
 
   window.Kiwi.handlers['clients-directory'] = function (_el, openId) {
     var T = STR[lang()] || STR.fr;
@@ -307,7 +311,7 @@
         whoCell(c, c.city) +
         td(T.th.contact, '', '<span class="kpg-ltr">' + esc(c.phone || T.none) + '</span>' + (c.email ? '<span class="cd-sub"><span class="kpg-ltr">' + esc(c.email) + '</span></span>' : '')) +
         td(T.th.visits, '', String(c.visits || 0) + '<span class="cd-sub">' + esc(T.th.points) + ' ' + fmt(c.points) + '</span>') +
-        td(T.th.spend, 'k', fmt(c.spend) + ' ' + T.currency) +
+        td(T.th.spend, 'k', fmt(c.spend) + ' ' + T.currency + (giftOfClient(c) ? '<span class="cd-sub">' + esc(giftsLib.giftLine(giftOfClient(c), lang(), giftMoney)) + '</span>' : '')) +
         td(T.th.seg, '', '<span class="cd-tag kpg-badge ' + (TAG[c.seg] || 'neutral') + '">' + SEG_LBL(T, c.seg) + '</span>' + moneyTags(c)) +
         td(T.th.last, 'cd-muted', lastCell(c.last)) + '</tr>';
     }
@@ -418,6 +422,11 @@
       money = m; rerenderSegs();
       if (m.owes.size || m.avoir.size) rerenderTable();
     }).catch(function () { /* hors ligne : les deux puces restent à zéro */ });
+    gifts = new Map();
+    if (bookMerchant) import('./client-gifts.js?v=2').then(function (lib) { giftsLib = lib; return lib.loadGifts(bookMerchant); }).then(function (m) {
+      if (!root.isConnected) return;
+      gifts = m; if (m.size) rerenderTable();
+    }).catch(function () { /* hors ligne : la page reste celle d'avant */ });
     root.addEventListener('click', function (e) {
       var sg = e.target.closest('[data-cd-seg]');
       if (sg) { state.seg = sg.getAttribute('data-cd-seg'); rerenderSegs(); rerenderTable(); return; }
@@ -616,6 +625,7 @@
           : { cash: 'Espèces', 'espèces': 'Espèces', card: 'Carte', carte: 'Carte', wallet: 'Portefeuille', delivery: 'Livraison', livraison: 'Livraison', compte: 'Compte client' };
       return labels[key] || value || T.unknownPayment;
     };
+    var gift = giftOfClient(c);
     var purchaseHistory = (Array.isArray(c.history) ? c.history : []).slice().sort(function (a, b) {
       return Number((b && (b.ts || b.createdAt)) || 0) - Number((a && (a.ts || a.createdAt)) || 0);
     });
@@ -628,9 +638,10 @@
       var items = Array.isArray(entry.items) && entry.items.length ? entry.items.map(function (item) {
         return window.KiwiClientNumbers.quantity(item.qty ?? 1, lang()) + '× ' + (item.name || T.purchase);
       }).join(' · ') : T.purchase;
-      return '<div class="cd-history-row"><span class="cd-history-date">' + esc(when) + '<span class="cd-history-method">' + esc(payment(entry.method)) + '</span></span>' +
+      var paidBy = payment(entry.method), given = gift && giftsLib.giftTicket(gift, entry, lang(), giftMoney, paidBy);
+      return '<div class="cd-history-row"><span class="cd-history-date">' + esc(when) + '<span class="cd-history-method">' + esc(given ? given.method : paidBy) + '</span></span>' +
         '<span class="cd-history-items">' + esc(items) + (entry.ref ? '<span class="cd-history-meta">' + esc(T.ticket + ' ' + entry.ref) + '</span>' : '') + '</span>' +
-        '<span class="cd-history-amount">' + fmt(entry.amount || entry.amt || 0) + ' ' + (T.currency || 'MAD') + '</span></div>';
+        '<span class="cd-history-amount">' + fmt(given ? given.amount : entry.amount || entry.amt || 0) + ' ' + (T.currency || 'MAD') + '</span></div>';
     }).join('') : '<div class="cd-history-empty"><b>' + esc(T.noHistory) + '</b>' + esc(T.noHistorySub) + '</div>';
     return historyBody + (total > 50 ? '<div><button type="button" class="cd-act" data-history-page="' + (page - 1) + '"' + (page === 0 ? ' disabled' : '') + '>' + esc(T.previousPage) + '</button> <span aria-live="polite">' + (start + 1) + '–' + Math.min(start + 50, total) + ' / ' + total + '</span> <button type="button" class="cd-act" data-history-page="' + (page + 1) + '"' + (start + 50 >= total ? ' disabled' : '') + '>' + esc(T.nextPage) + '</button></div>' : '');
     }
@@ -662,6 +673,7 @@
       row(T.birthday, birthday) + row(T.gender, genderLabel(c.gender)) +
       hospitalityRows +
       '<div class="cd-drow"><span class="k">' + T.th.visits + ' · ' + T.th.spend + '</span><span class="v">' + (c.visits || 0) + ' · ' + fmt(c.spend) + ' ' + (T.currency || 'MAD') + '</span></div>' +
+      (gift ? giftsLib.giftRows(gift, lang(), giftMoney).map(function (r) { return row(r[0], r[1]); }).join('') : '') +
       '<div class="cd-drow"><span class="k">' + T.th.points + ' · ' + T.th.seg + '</span><span class="v">' + fmt(c.points) + ' · ' + SEG_LBL(T, c.seg) + '</span></div>' +
       /* Le compte client et l'avoir, lus sur le serveur comme les puces de la
          liste : une vente « Compte client » s'inscrit à 0 MAD dans l'historique

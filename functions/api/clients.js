@@ -47,6 +47,7 @@ import { phoneKey } from './_phone.js';
 import { readsIdentityDocuments, withoutDocumentNumber, keepStoredDocument } from './_client-identity.js';
 import { mayMergeClients, mergeClients } from './_client-merge.js';
 import { spendCentsOf, toCents } from './_spend-cents.js';
+import { clientGifts, dressHistory, giftsAnswer, giftsUnseen, GIFTS_FROM } from './_client-gifts.js';
 import { sessionGuard } from './_permissions.js';
 import { notifyClientChanged, cardsTold } from './wallet/_notify.js';
 import { revokeClientCards } from './wallet/_store.js';
@@ -210,15 +211,16 @@ export async function onRequestGet(context) {
 
   try {
     if (url.searchParams.has('auditClient')) return await clientAudit(request, env, merchant, await resolveClientId(env, merchant, str(url.searchParams.get('auditClient'), 64)));
+    if (url.searchParams.has('gifts')) return json(await giftsAnswer(env, merchant)); const unseen = await giftsUnseen(env, merchant, since).catch(() => null);
     const readPage = (tags, cents = true) => env.DB.prepare(
       `SELECT id, name, phone, email, birthday, gender, city, address, notes, hospitality,${tags ? ' tags,' : ''}
               points, stamps, visits, spend,${cents ? ' spend_cents,' : ''} consent, consent_email, source,
               first_seen, last_seen, updated_ts, srv_ts, deleted
          FROM clients
-        WHERE merchant = ? AND srv_ts > ?
+        WHERE merchant = ? AND (srv_ts > ?${unseen && unseen.length ? ' OR id IN (SELECT value FROM json_each(?))' : ''})
         ORDER BY srv_ts ASC
         LIMIT ?`
-    ).bind(merchant, since, PAGE).all();
+    ).bind(...[merchant, since].concat(unseen && unseen.length ? [JSON.stringify(unseen)] : [], PAGE)).all();
     let res;
     try { res = await readPage(true); }
     catch (error) {
@@ -232,6 +234,7 @@ export async function onRequestGet(context) {
     const rows = (res && res.results) || [];
     let cursor = since;
     rows.forEach((r) => { if (r.srv_ts > cursor) cursor = r.srv_ts; });
+    if (unseen && rows.length < PAGE) cursor = Math.max(cursor, GIFTS_FROM); /* read once, never again */ const gifts = rows.length ? await clientGifts(env, merchant, rows.map((r) => String(r.id))).catch(() => new Map()) : new Map();
 
     const pageEventRefs = async (table) => {
       if (!rows.length) return [];
@@ -334,7 +337,7 @@ export async function onRequestGet(context) {
         purchase_refs: refsByClient.get(row.id) || [],
         reward_refs: rewardRefsByClient.get(row.id) || [],
         gift_refs: giftRefsByClient.get(row.id) || [],
-        purchase_history: historyByClient.get(row.id) || [],
+        purchase_history: dressHistory(historyByClient.get(row.id) || [], gifts.get(String(row.id))),
         loyalty_sales: ledgerByClient.get(row.id) || {},
       })),
       cursor,

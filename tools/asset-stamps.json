@@ -424,8 +424,8 @@
     "sha": "6e26ff3df7e02f55"
   },
   "assets/caisse-pwa.js": {
-    "v": "806",
-    "sha": "dc94ba4ada0a8d64"
+    "v": "807",
+    "sha": "f9a71930a1f3e0b0"
   },
   "assets/caisse-refresh.js": {
     "v": "18",
@@ -691,6 +691,10 @@
     "v": "6",
     "sha": "35d6d0f189b60695"
   },
+  "assets/client-gifts.js": {
+    "v": "2",
+    "sha": "a1754742e9727a4f"
+  },
   "assets/client-merge.js": {
     "v": "1",
     "sha": "6341e5b913c4a394"
@@ -724,8 +728,8 @@
     "sha": "37a2aef46e6a64d5"
   },
   "assets/clients-directory.js": {
-    "v": "79",
-    "sha": "5e3c0500df974b73"
+    "v": "81",
+    "sha": "99efb357808f2dd6"
   },
   "assets/clients-store-vault.js": {
     "v": "40",
@@ -820,8 +824,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "779",
-    "sha": "0e4ca583dfda88f6"
+    "v": "780",
+    "sha": "5c10859b420aa8f4"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -1036,8 +1040,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "816",
-    "sha": "2d46c714722efbd9"
+    "v": "817",
+    "sha": "e51ab99ff2d6ac6b"
   },
   "assets/employee-planning.js": {
     "v": "39",
