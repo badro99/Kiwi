@@ -11,10 +11,11 @@ import { iconFor, iconOf, COUNT } from '../assets/market-icons.js';
 const at = (f) => new URL('../' + f, import.meta.url), src = fs.readFileSync(at('assets/market-icons.js'), 'utf8');
 let pass = 0; const t = async (name, fn) => { await fn(); pass++; console.log('  ✓ ' + name); };
 const OWN = src.match(/const OWN = '([^']*)'/)[1].split(' '), ALSO = src.match(/const ALSO = '([^']*)'/)[1].split(' ').map((x) => x.split(':'));
+const NAMED = src.match(/const NAMED = '([^']*)'/)[1].split(';').map((x) => x.split('=')), LOOSE = [...new Set(NAMED.map((x) => x[1]))];
 const files = fs.readdirSync(at('assets/market-icons/')).filter((f) => f.endsWith('.webp')).map((f) => f.slice(0, -5));
 
 await t('every listed icon has its file, and no file is left over', () => {
-  assert.ok(OWN.length > 700); assert.deepEqual([...files].sort(), [...OWN].sort()); assert.equal(new Set(OWN).size, OWN.length);
+  assert.ok(OWN.length > 700); assert.deepEqual([...files].sort(), [...OWN, ...LOOSE].sort()); assert.equal(new Set(OWN).size, OWN.length);
   for (const [c, own] of ALSO) { assert.match(c, /^\d{7,14}$/); assert.ok(OWN.includes(own), c); }
   assert.equal(COUNT, OWN.length + ALSO.length, 'no barcode listed twice');
 });
@@ -34,6 +35,14 @@ await t('a barcode finds its icon, with or without the leading zeros', () => {
 });
 await t('an unknown, short or empty code finds nothing', () => { for (const c of ['', null, undefined, '0', '250', '2000000000001', 'MK-12']) assert.equal(iconFor(c), ''); });
 const cat = { listVariants: (id) => ({ two: [{ barcodes: [] }, { barcodes: [{ code: '2000000000001' }, { code: OWN[5] }] }], none: [{}] })[id] || [] };
+await t('what has no barcode finds its picture by its exact name, in every spelling, and only then', () => {
+  const see = (name, id = 'none') => iconOf({ id, name }, cat);
+  for (const [n, f] of [['PAIN SEMOULE', 'n-pain-semoule'], ['pain petit', 'n-pain-petit'], ['OUEF', 'n-oeuf'], ['Œuf', 'n-oeuf'], ['  Oeuf  beldi ', 'n-oeuf-beldi'], ['BOUTA SRIRA', 'n-bouta-petite'], ['Halwa 0,5 dhs', 'n-halwa-petit']]) assert.match(see(n), new RegExp(`/${f}\\.webp\\?v=\\d+$`), n);
+  for (const n of ['', 'PAIN SEMOULE CHOCOLAT', 'Oeuf en chocolat', 'Sel de bain']) assert.equal(see(n), '', n);
+  assert.equal(see('OUEF', 'two'), iconFor(OWN[5]), 'a known barcode wins over the name');
+  for (const [n, f] of NAMED) { assert.match(f, /^n-[a-z0-9-]+$/); assert.ok(n.length > 2, f); }
+  assert.equal(new Set(NAMED.map((x) => x[0])).size, NAMED.length, 'no name listed twice');
+});
 await t('a product shows the first of its barcodes we know', () => {
   assert.equal(iconOf({ id: 'two' }, cat), iconFor(OWN[5])); assert.equal(iconOf({ id: 'none' }, cat), ''); assert.equal(iconOf({ id: 'gone' }, cat), ''); assert.equal(iconOf(null, cat), ''); assert.equal(iconOf({ id: 'two' }, undefined), '');
 });
@@ -44,9 +53,9 @@ await t('a flavour, a scent or a use never chooses the picture', async () => {
   const w = { document: { currentScript: null, addEventListener() {}, querySelector: () => null }, location: { href: 'https://kiwi.test/' }, localStorage: { getItem: () => null }, console, Intl }; w.window = w;
   vm.runInNewContext(fs.readFileSync(at('assets/stock-pics.js'), 'utf8'), w); const K = w.KiwiStockPics;
   const { guessKey } = await import('../assets/' + fs.readFileSync(at('assets/market-form.js'), 'utf8').match(/market-shelf\.js\?v=\d+/)[0]), see = (name) => guessKey(K, { name });
-  for (const n of ['Pringles Paprika 165g', 'ACE 2.5L CITRON', 'Crème mains Nutrition', 'COLORATION CREME GLOSS 600', 'Lait corps réparateur', 'CHIPS FROMAGE 85G', 'Petit beurre bio', 'Dentifrice menthe', 'Serviettes hygiéniques', 'Shampoing amande', 'ASPIRATEUR SANS SAC 2,5L',
+  for (const n of ['Balbitos ketchup', 'my fakyat fromage', 'Fakiat fromage', 'COCA CAR', 'CORNET POULET ET CHILI', 'Pringles Paprika 165g', 'ACE 2.5L CITRON', 'Crème mains Nutrition', 'COLORATION CREME GLOSS 600', 'Lait corps réparateur', 'CHIPS FROMAGE 85G', 'Petit beurre bio', 'Dentifrice menthe', 'Serviettes hygiéniques', 'Shampoing amande', 'ASPIRATEUR SANS SAC 2,5L',
     'The Original Protein', 'Masque cheveux au miel', 'Biere pils 50cl canette', 'CHAUFFE-EAU 30L', 'ASSOUPLISSANT CONCENTRE 1L', 'Huile essentielle de citron', 'Lasagnes au fromage goût crème', 'بسكوت بالحليب']) assert.equal(see(n), '', n);
-  for (const [n, key] of [['Tomates', 'tomate'], ['Botte de menthe', 'menthe'], ['Petits pois', 'petits_pois'], ['Pomme de terre', 'pomme_de_terre'], ['LAIT UHT ECREME 1L PRESIDENT', 'lait'], ['viva Emmental en tranches', 'emmental'], ['BEURRE MOULE DOUX 200G', 'beurre'], ['Crème fraîche 20cl', 'creme'],
+  for (const [n, key] of [['PAIN SEMOULE', 'pain_rond'], ['Semoule fine 1kg', 'semoule'], ['Tomates', 'tomate'], ['Botte de menthe', 'menthe'], ['Petits pois', 'petits_pois'], ['Pomme de terre', 'pomme_de_terre'], ['LAIT UHT ECREME 1L PRESIDENT', 'lait'], ['viva Emmental en tranches', 'emmental'], ['BEURRE MOULE DOUX 200G', 'beurre'], ['Crème fraîche 20cl', 'creme'],
     ['THON ENTIER A L’HUILE 80G', 'thon_conserve'], ['Sardines à la sauce tomate', 'sardines'], ['Chocolat au lait', 'chocolat'], ['Coca Cola 1L', 'canette_cola'], ['THE VERT EN GRAINS 200G', 'the_vert'], ['Œufs frais', 'oeufs'], ['Pain de mie nature', 'pain_mie'], ['طماطم', 'tomate'], ['حليب', 'lait']]) assert.equal(see(n), key, n);
   assert.equal(guessKey(K, { name: 'Crème mains', photoKey: 'creme' }), 'creme', 'the owner’s own choice always wins');
 });

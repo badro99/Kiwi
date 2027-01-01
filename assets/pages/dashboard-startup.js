@@ -29,9 +29,9 @@
   }
   const scripts = [
     'assets/pages-pro-office.js?v=61',
-    'assets/pages-pro.js?v=2373',
+    'assets/pages-pro.js?v=2374',
     'assets/inventory-rows.js?v=1',
-    'assets/pages-pro-boutique.js?v=320',
+    'assets/pages-pro-boutique.js?v=322',
     'assets/inventory-scan.js?v=1',
     'assets/owner-approvals.js?v=6',
     'assets/boutique-stock-correct.js?v=5',

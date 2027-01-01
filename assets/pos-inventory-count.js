@@ -401,7 +401,7 @@
   function kitPhotos() {
     if (photoMod || photoAsked) return;
     photoAsked = true;
-    Promise.all([import('/assets/retail-photos.js?v=8'), import('/assets/pos-boutique/market.js?v=63').catch(() => null)]).then(([m, market]) => {
+    Promise.all([import('/assets/retail-photos.js?v=8'), import('/assets/pos-boutique/market.js?v=66').catch(() => null)]).then(([m, market]) => {
       photoMod = m; marketMod = market;
       if (countState.isOpen && countState.step !== 'submitted' && kitOn()) renderModal();
     }).catch(() => {});

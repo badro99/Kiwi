@@ -5,10 +5,10 @@
  * taille ; le stock se change dans la fiche de l'article, jamais d'un appui sur
  * la liste (propriétaire, 30 décembre 2026), pour que chaque mouvement soit voulu. L'écran de scan est celui de la caisse (assets/market-stock.js).
  * Chargé par pages-pro-boutique.js pour le métier « epicerie » seulement. */
-import { openStockScan, pendingStock, heldOf } from './market-stock.js?v=35';
-import { groceryPhoto, perWord } from './market-form.js?v=119';
-import { shelfLine, placeHtml, wirePlace, readPlace, tops, kids, countOf, usualSubs, ensureSub, shelfWords, shelfPath, subPills, topId } from './market-shelf.js?v=13';
-export * from './market-shelf.js?v=13';
+import { openStockScan, pendingStock, heldOf } from './market-stock.js?v=36';
+import { groceryPhoto, perWord } from './market-form.js?v=120';
+import { shelfLine, placeHtml, wirePlace, readPlace, tops, kids, countOf, usualSubs, ensureSub, shelfWords, shelfPath, subPills, topId } from './market-shelf.js?v=15';
+export * from './market-shelf.js?v=15';
 import { camSupported, camScanner } from './retail-cam-scan.js?v=2';
 
 const W = {
