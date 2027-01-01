@@ -63,6 +63,8 @@ async function till(t, ua, pc) {
   const name = (ua === UA.ipad ? 'ipad' : 'win') + (++tills);
   const ctx = await (browser.createBrowserContext ? browser.createBrowserContext() : browser.createIncognitoBrowserContext()); t.defer(() => ctx.close());
   const page = t.watch(await ctx.newPage());
+  /* The driver of Chrome 109 knows no locator: wait for it, then a real click. */
+  page.locator ||= (sel) => { let ms = 15000; const l = { setTimeout: (x) => { ms = x; return l; }, wait: () => page.waitForSelector(sel, { visible: true, timeout: ms }), click: async () => (await l.wait()).click() }; return l; };
   await page.setUserAgent(ua);
   await page.setViewport({ width: W, height: H });
   await page.setBypassServiceWorker?.(true); // the driver of Chrome 109 has no such call; none registers here anyway

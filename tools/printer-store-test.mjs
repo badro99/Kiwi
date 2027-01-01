@@ -39,7 +39,7 @@ const a = await post('/kiwi/print', { printerName: 'Kiwi Test POS-80', dataB64: 
 console.log('    answer: ' + JSON.stringify(a));
 await until('the paper', () => got.includes(bytes));
 ok(true, 'the printer received exactly the bytes Kiwi sent');
-ok(!ps("(Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run').'Kiwi Imprimante'"), 'no start-up entry of its own');
+ok(!ps("(Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -ErrorAction SilentlyContinue).'Kiwi Imprimante'"), 'no start-up entry of its own');
 ps("Get-AppxPackage KiwiEssai.Imprimante | Remove-AppxPackage");
 await until('the app to stop', async () => !(await ping()));
 ok(true, 'removed by Windows, nothing runs');
