@@ -18,7 +18,7 @@ var PrinterI18n = (function () {
     "s6": "Sur l'ordinateur du comptoir, ouvrez cette page ({0}), téléchargez le pont et lancez-le. Il faut la version 1.4.0 ou plus récente.",
     "s7": "Dans Kiwi, sur l'iPad : <b>Imprimantes → Relais Kiwi → Associer un pont</b>, puis générez le code à 6 chiffres.",
     "s8": "Saisissez ce code dans le pont, sur l'ordinateur du comptoir. L'association se fait une seule fois.",
-    "s9": "Recherche du pont sur cet ordinateur…",
+    "s9": "Recherche de Kiwi Imprimante sur cet ordinateur…",
     "s10": "Qu'est-ce que c'est ?",
     "s11": "Un petit programme à installer sur l'ordinateur de la caisse. Kiwi lui envoie les impressions et il les transmet à votre imprimante. Il tourne discrètement en arrière-plan et n'écoute que sur cet ordinateur · aucune donnée ne sort de votre machine.",
     "s12": "1 · Télécharger",
@@ -49,8 +49,8 @@ var PrinterI18n = (function () {
     "others": "Autres plateformes ·",
     "download": "Télécharger pour {os}",
     "android": "Télécharger Kiwi Print Bridge pour Android",
-    "connected": "Pont connecté sur cet ordinateur · v{version}. Tout est prêt.",
-    "idle": "Le pont n'est pas encore installé sur cet ordinateur. Téléchargez-le ci-dessous, puis lancez-le · ce voyant passe au vert une fois lancé.",
+    "connected": "C'est prêt. Kiwi Imprimante fonctionne sur cet ordinateur · v{version}.",
+    "idle": "Kiwi Imprimante n'est pas encore installé ici. Téléchargez le fichier, puis ouvrez-le · ce voyant passera au vert.",
     "recheck": "Revérifier",
     "checking": "Nouvelle vérification…"
   },
@@ -64,7 +64,7 @@ var PrinterI18n = (function () {
     "s6": "On the counter computer, open this page ({0}), download the bridge and launch it. Version 1.4.0 or later is required.",
     "s7": "In Kiwi on the iPad, go to <b>Printers → Kiwi relay → Pair a bridge</b>, then generate the 6-digit code.",
     "s8": "Enter that code in the bridge on the counter computer. You only need to pair it once.",
-    "s9": "Looking for the bridge on this computer…",
+    "s9": "Looking for Kiwi Imprimante on this computer…",
     "s10": "What is it?",
     "s11": "A small program installed on the till computer. Kiwi sends it print jobs, which it forwards to your printer. It runs quietly in the background and only listens on this computer · no data leaves your machine.",
     "s12": "1 · Download",
@@ -95,8 +95,8 @@ var PrinterI18n = (function () {
     "others": "Other platforms ·",
     "download": "Download for {os}",
     "android": "Download Kiwi Print Bridge for Android",
-    "connected": "Bridge connected on this computer · v{version}. Everything is ready.",
-    "idle": "The bridge is not installed on this computer yet. Download it below, then launch it · this indicator turns green once it is running.",
+    "connected": "All set. Kiwi Imprimante is running on this computer · v{version}.",
+    "idle": "Kiwi Imprimante is not installed here yet. Download the file, then open it · this light will turn green.",
     "recheck": "Check again",
     "checking": "Checking again…"
   },
@@ -110,8 +110,8 @@ var PrinterI18n = (function () {
     "s6": "افتح هذه الصفحة ({0}) على حاسوب نقطة البيع، ثم نزّل الجسر وشغّله. يلزم الإصدار 1.4.0 أو أحدث.",
     "s7": "في Kiwi على iPad، انتقل إلى <b>الطابعات ← وسيط Kiwi ← إقران جسر</b>، ثم أنشئ رمزًا من 6 أرقام.",
     "s8": "أدخل هذا الرمز في الجسر على حاسوب نقطة البيع. يكفي إجراء الإقران مرة واحدة.",
-    "s9": "جارٍ البحث عن الجسر على هذا الحاسوب…",
-    "s10": "ما هو جسر الطباعة؟",
+    "s9": "جارٍ البحث عن Kiwi Imprimante على هذا الحاسوب…",
+    "s10": "ما هو Kiwi Imprimante؟",
     "s11": "برنامج صغير يُثبّت على حاسوب نقطة البيع. يرسل إليه Kiwi مهام الطباعة ليوصلها إلى طابعتك. يعمل في الخلفية ولا يستقبل الاتصالات إلا على هذا الحاسوب · لا تغادر أي بيانات جهازك.",
     "s12": "1 · التنزيل",
     "s13": "تنزيل لنظام Windows",
@@ -141,8 +141,8 @@ var PrinterI18n = (function () {
     "others": "أنظمة أخرى ·",
     "download": "تنزيل لنظام {os}",
     "android": "تنزيل Kiwi Print Bridge لنظام Android",
-    "connected": "الجسر متصل على هذا الحاسوب · الإصدار {version}. كل شيء جاهز.",
-    "idle": "لم يُثبّت الجسر على هذا الحاسوب بعد. نزّله أدناه ثم شغّله · سيتحول هذا المؤشر إلى اللون الأخضر عند تشغيله.",
+    "connected": "كل شيء جاهز. Kiwi Imprimante يعمل على هذا الحاسوب · الإصدار {version}.",
+    "idle": "لم يُثبَّت Kiwi Imprimante هنا بعد. نزّل الملف ثم افتحه · سيتحول هذا الضوء إلى الأخضر.",
     "recheck": "إعادة التحقق",
     "checking": "جارٍ التحقق مجددًا…"
   }
@@ -274,7 +274,7 @@ em, i, cite, dfn, var { font-style: normal; }
     </div>
 
     <div class="card not-ios">
-      <div class="status idle" id="status"><span class="dot"></span><span id="status-t" data-printer-i18n="s9">Recherche du pont sur cet ordinateur…</span></div>
+      <div class="status idle" id="status"><span class="dot"></span><span id="status-t" data-printer-i18n="s9">Recherche de Kiwi Imprimante sur cet ordinateur…</span></div>
     </div>
 
     <div class="card not-ios">

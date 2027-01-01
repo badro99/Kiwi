@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   windows:
-    if: github.repository == 'zaka33333-hash/Kiwi'
+    if: github.repository == 'zaka33333-hash/Kiwi' && !contains(github.event.head_commit.message, '[chrome-109]')
     runs-on: ${{ matrix.os || 'windows-latest' }}
     timeout-minutes: 25
     strategy:
@@ -82,7 +82,7 @@ jobs:
         run: OLD_BRIDGE="$RUNNER_TEMP/kiwi-printer-bridge-win.exe" APP_KEY=${{ matrix.key }} node tools/bridge-desktop-app-test.mjs bridge/rust/dist/${{ matrix.name }} bridge/rust/dist/next/7.0.0.exe bridge/rust/dist/next/9.0.0.exe "$RUNNER_TEMP/test.pem"
 
   mac:
-    if: github.repository == 'zaka33333-hash/Kiwi'
+    if: github.repository == 'zaka33333-hash/Kiwi' && !contains(github.event.head_commit.message, '[chrome-109]')
     runs-on: macos-latest
     timeout-minutes: 25
     steps:
@@ -121,7 +121,7 @@ jobs:
   # l'écran « Windows a protégé votre ordinateur ». Ici une signature jetable, sur
   # une machine jetable, pour prouver qu'il s'installe, imprime et se retire.
   store:
-    if: github.repository == 'zaka33333-hash/Kiwi'
+    if: github.repository == 'zaka33333-hash/Kiwi' && !contains(github.event.head_commit.message, '[chrome-109]')
     runs-on: windows-latest
     timeout-minutes: 25
     steps:

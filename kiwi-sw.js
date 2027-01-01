@@ -1052,6 +1052,8 @@ self.addEventListener('fetch', function (e) {
   // Les vidéos « Nouveautés » (assets/whats-new.js) : 3 à 4 Mo vus une fois ou deux,
   // jamais gardés ici ni relus en arrière-plan.
   if (url.pathname.indexOf('/assets/media/nouveautes/') === 0) return;
+  // Les applications à installer : toujours celles du site, jamais une copie gardée par la caisse.
+  if (url.pathname.indexOf('/downloads/') === 0) return;
 
   // NAVIGATIONS: NETWORK-FIRST. Always fetch the live document; fall back to the
   // cached shell only when the network fails. A cached HTML document must never be

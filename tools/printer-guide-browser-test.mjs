@@ -65,7 +65,7 @@ async function till(t, ua, pc) {
   const page = t.watch(await ctx.newPage());
   await page.setUserAgent(ua);
   await page.setViewport({ width: W, height: H });
-  await page.setBypassServiceWorker(true);
+  await page.setBypassServiceWorker?.(true); // the driver of Chrome 109 has no such call; none registers here anyway
   await page.setRequestInterception(true);
   page.on('request', (r) => {
     const url = new URL(r.url());
