@@ -1,18 +1,18 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, isToday, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=771'; import { tillPriceList as tpl } from './price-list.js?v=7';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, isToday, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=772'; import { tillPriceList as tpl } from './price-list.js?v=7';
 import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
-import { armScanCapture, disarmScanCapture, handleWedge, bqBon, bqReal, openExchSummary, openVoucher, openScannerTest, normScan, paidAmount } from './checkout.js?v=660'; import { bonCode } from './ticket-scan.js?v=3';
-import { offerRegister } from './inventory.js?v=660';
+import { armScanCapture, disarmScanCapture, handleWedge, bqBon, bqReal, openExchSummary, openVoucher, openScannerTest, normScan, paidAmount } from './checkout.js?v=661'; import { bonCode } from './ticket-scan.js?v=3';
+import { offerRegister } from './inventory.js?v=661';
 import { ticketOwner } from './ticket-owner.js?v=10'; import { keptPrice } from '../exchange-queue.js?v=2';
-import { ticketRemise } from './ticket-remise.js?v=98';
+import { ticketRemise } from './ticket-remise.js?v=99';
 import { agreedUnit, maxPct } from './bargain.js?v=3';
 import { mountBargain } from './bargain-ui.js?v=4';
-import { bqKitTicketFoot } from './kit-2027.js?v=43'; import { openTickets } from '../retail-open-tickets.js?v=9'; import { lineGestures } from './line-gestures.js?v=98';
-import { shelfTabs, shelfSubs, inShelfOrder } from '../market-shelf.js?v=17'; import { sellSearch } from './search.js?v=139'; import { isLowStock } from './inv-tools.js?v=145';
+import { bqKitTicketFoot } from './kit-2027.js?v=43'; import { openTickets } from '../retail-open-tickets.js?v=9'; import { lineGestures } from './line-gestures.js?v=99';
+import { shelfTabs, shelfSubs, inShelfOrder } from '../market-shelf.js?v=17'; import { sellSearch } from './search.js?v=140'; import { isLowStock } from './inv-tools.js?v=146';
 import '../money-cents.js?v=8'; import { cardLine, clientReward, rewardHint, rewardCost, toggleReward } from '../retail-reward.js?v=4';
 import { photoImg } from '../retail-photos.js?v=8'; import { PAGE, shown, shelf as pageShelf, shelfHtml, shelfAdd, follow } from '../retail-pages.js?v=1'; import { bestItems, byBest, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=3';
-import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=35'; import { oversellOk, reservedOk } from './oversell.js?v=7'; import { oddInject } from './odd-box.js?v=101'; import { isMarket, walkIn, marketArt, marketDesk, perUnit, saySize, basePid } from './market.js?v=72';
+import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=35'; import { oversellOk, reservedOk } from './oversell.js?v=7'; import { oddInject } from './odd-box.js?v=102'; import { isMarket, walkIn, marketArt, marketDesk, perUnit, saySize, basePid } from './market.js?v=73';
 let CX_NOTE = null;   // l'échange groupé, chargé à part (pas d'import statique : cycle)
-import('./exch-combined.js?v=422').then((m) => { CX_NOTE = m; }).catch(() => {});
+import('./exch-combined.js?v=423').then((m) => { CX_NOTE = m; }).catch(() => {});
 
 
   /* ───────────────────────── helpers ───────────────────────── */

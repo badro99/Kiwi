@@ -46,7 +46,14 @@ try {
 
     t.step('a delivery scanned in'); await sleep(400); assert.ok(await press('Réception')); await until('the scanner did not open', () => document.querySelector('.pp.fm input')); await sleep(900);
     for (let i = 0; i < 2; i++) { /* a scanner strikes every 5 ms and never waits for the page to answer */ const keys = []; for (const k of GOODS[1][7]) { keys.push(page.keyboard.press(k)); await sleep(5); } keys.push(page.keyboard.press('Enter')); await Promise.all(keys); await sleep(700); }
-    assert.match(await text('.pp.fm'), /Soda 1 L/, 'the scanned article is written'); assert.ok(await press('Ajouter au stock', '.pp.fm')); await until('the stock did not move', () => { const C = window.KiwiBoutiqueCatalog, p = C.listProducts({}).find((x) => x.name === 'Soda 1 L'); return C.getProduct(p.id).variants.reduce((s, v) => s + (+v.stock || 0), 0) === 4; });
+    assert.match(await text('.pp.fm'), /Soda 1 L/, 'the scanned article is written');
+    /* its use-by date: asked under the article, in our calendar, and said there once it is known */
+    assert.ok(await press('Date limite', '.pp.fm'), 'the use-by date can be given'); await until('the date is not asked', () => [...document.querySelectorAll('.pp.fm .fm-s [data-o]')].some((q) => /Date limite/.test(q.innerText)));
+    assert.doesNotMatch(await page.evaluate(() => [...document.querySelectorAll('.pp.fm .fm-s')].filter((l) => /Date limite/.test(l.innerText)).map((l) => l.innerText).join()), /MAD/, 'a date is not a price');
+    if (process.env.OUT) await page.screenshot({ path: process.env.OUT + '/mk-dlc.png' });
+    await page.evaluate(() => { const i = document.querySelector('[data-mks-until]'); i.value = new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10); i.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(300); assert.ok(await page.evaluate(() => { const b = [...document.querySelectorAll('.pp.fm button')].find((x) => /^À vendre avant le \d/.test(x.getAttribute('aria-label') || '')); if (b) b.click(); return !!b; }), 'the button says the date'); await until('the date is not said under the article', () => /à vendre avant le \d/.test(document.querySelector('.pp.fm .fm-ty').innerText));
+    if (process.env.OUT) await page.screenshot({ path: process.env.OUT + '/mk-dlc2.png' });
+    assert.ok(await press('Ajouter au stock', '.pp.fm')); await until('the stock did not move', () => { const C = window.KiwiBoutiqueCatalog, p = C.listProducts({}).find((x) => x.name === 'Soda 1 L'); return C.getProduct(p.id).variants.reduce((s, v) => s + (+v.stock || 0), 0) === 4; });
     for (let i = 0; i < 3 && await page.$('.pp'); i++) { await page.keyboard.press('Escape'); await sleep(500); }
 
     t.step('sold, money given back taken off'); await go('sold'); const sold = await text(); assert.match(sold, /61,20/, '45,20 + 24 − 8 is what is in the till'); assert.match(sold, /8 MAD/, 'what was given back is named'); assert.match(sold, /0,8 kg/, 'what is weighed is said by its weight'); assert.doesNotMatch(sold, /0[.,]8×|ne sont pas déduits/);

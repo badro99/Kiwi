@@ -32,7 +32,7 @@
     'assets/pages-pro-office.js?v=63',
     'assets/pages-pro.js?v=2390',
     'assets/inventory-rows.js?v=1',
-    'assets/pages-pro-boutique.js?v=327',
+    'assets/pages-pro-boutique.js?v=328',
     'assets/inventory-scan.js?v=1',
     'assets/owner-approvals.js?v=6',
     'assets/boutique-stock-correct.js?v=5',

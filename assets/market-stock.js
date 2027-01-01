@@ -330,7 +330,7 @@ export function openStockScan(o) {
     const chips = i || p.soldBy ? '' : `<div class="mks-chips">${[6, 12, 24].map((c) => `<button type="button" data-mks-add="${c}">+${c}</button>`).join('')}</div>`;
     const edit = st.edit === l.v ? `<div class="mks-3 mks-ed"><label class="mks-f"><span>${esc(p.soldBy === 'kg' ? t.perKg : p.soldBy === 'l' ? t.perL : t.price)}</span><input data-mks-e="priceMAD" inputmode="decimal" value="${esc(String(p.priceMAD).replace('.', ','))}"></label><label class="mks-f"><span>${esc(t.cost)}</span><input data-mks-e="cost" inputmode="decimal" value="${p.cost ? esc(String(p.cost).replace('.', ',')) : ''}"></label></div>` : '';
     return `<li class="mks-row${i ? '' : ' is-top'}" data-mks-v="${esc(l.v)}"><span class="mks-pic">${pic(p)}</span>
-      <span class="mks-n"><b>${esc(p.name)}</b><small>${esc(sub)}${o.mayCreate ? ` <button type="button" class="mks-link is-in" data-mks-edit>${esc(t.fix)}</button>` : ''}${st.mode === 'in' ? ` <button type="button" class="mks-link is-in" data-mks-dlc>${esc(l.dlc ? t.until(day(l.dlc)) : t.dlc)}</button>` : ''}</small></span>
+      <span class="mks-n"><b>${esc(p.name)}</b><small>${esc(sub)}${o.mayCreate ? ` <button type="button" class="mks-link is-in" data-mks-edit>${esc(t.fix)}</button>` : ''}${st.mode === 'in' ? ` <button type="button" class="mks-link is-in" data-mks-dlc="${esc(l.dlc || '')}">${esc(l.dlc ? t.until(day(l.dlc)) : t.dlc)}</button>` : ''}</small></span>
       <span class="mks-to" data-mks-to>${after(p, have, l, n, to)}</span>
       <span class="mks-step"><button type="button" data-mks-add="-1" aria-label="${esc(t.less)}">${icon('remove')}</button><input data-mks-qty inputmode="numeric" value="${l.q}" aria-label="${esc(t.qty)} · ${esc(p.name)}"><button type="button" data-mks-add="1" aria-label="${esc(t.more)}">${icon('add')}</button></span>
       <button type="button" class="mks-del" data-mks-del aria-label="${esc(t.drop)}">${icon('delete')}</button>${chips}${edit}${st.mode === 'in' && st.dlc === l.v ? `<div class="mks-3 mks-ed"><label class="mks-f"><span>${esc(t.dlc)}</span><input type="date" data-mks-until value="${esc(l.dlc || '')}"></label></div>` : ''}${!i && p.soldBy ? `<small class="mks-whole">${esc(p.soldBy === 'l' ? t.wholeL : t.whole)}</small>` : ''}</li>`;
@@ -435,7 +435,7 @@ export function openStockScan(o) {
       const r = index().get(l.v), have = heldOf(r.v), n = st.mode === 'count' ? l.q - (l.seen || 0) : l.q; i.closest('[data-mks-v]').querySelector('[data-mks-to]').innerHTML = after(r.p, have, l, n, have + n);
       const s = q('.mks-sum'); if (s) s.innerHTML = sumHtml(totals());   // « Tout effacer » reste là pendant qu'on tape une quantité
     } else if ('mksUntil' in d) {   // « input », pas « change » : la douchette qui tape dans ce champ lui rend sa valeur par là
-      const l = lineOf(i); if (!l) return; l.dlc = goodDay(i.value); save(); i.closest('[data-mks-v]').querySelector('[data-mks-dlc]').textContent = l.dlc ? t.until(day(l.dlc)) : t.dlc;
+      const l = lineOf(i); if (!l) return; l.dlc = goodDay(i.value); save(); const b = i.closest('[data-mks-v]').querySelector('[data-mks-dlc]'); b.textContent = l.dlc ? t.until(day(l.dlc)) : t.dlc; b.dataset.mksDlc = l.dlc || '';
     } else if ('mksAttach' in d) q('[data-mks-att]').innerHTML = search(i.value).map((r) => `<button type="button" data-mks-att="${esc(r.v.id)}"><b>${esc(r.p.name)}</b><small>${esc([variant(r), o.money(r.p.priceMAD)].filter(Boolean).join(' · '))}</small></button>`).join('');
     else if (d.mksF) check();
   });

@@ -7,7 +7,9 @@ import { openStore } from './page-template-lib.mjs';
 import { cutText } from './sky-cut-lib.mjs';
 
 const h = await harness('sky-book');
-const start = async (size, lang) => { const r = await openStore(h, 'cafe', { size, lang, data: { storage: { kiwiSky: '1', kiwiLang: lang } } }); await r.page.waitForFunction(() => window.KiwiSkyDue && window.KiwiSkyHome && window.KiwiSkyHome.up, { timeout: 25000 }); return r; };
+/* missing receipts are asked for from the 25th on (due.js): before that day the page lives on the 27th, at the same hour */
+const mid = () => { const d = new Date().getDate(); if (d >= 25) return; const R = Date, off = (27 - d) * 864e5; window.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } }; };
+const start = async (size, lang, before) => { const r = await openStore(h, 'cafe', { size, lang, data: { before, storage: { kiwiSky: '1', kiwiLang: lang } } }); await r.page.waitForFunction(() => window.KiwiSkyDue && window.KiwiSkyHome && window.KiwiSkyHome.up, { timeout: 25000 }); return r; };
 const nav = async (page, id) => { await page.evaluate((x) => document.querySelector(`.sidebar nav [data-nav="${x}"]`).click(), id); await page.waitForFunction((x) => window.KiwiSkyTrip.page === x && document.querySelector('.sk-own.is [data-b]'), { timeout: 15000 }, id); await sleep(600); };
 const asks = (page) => page.evaluate(() => [...document.querySelectorAll('.sk-own.is [data-b=asks] .bk')].map((e) => e.dataset.key.slice(2)));
 const kept = (page, id) => page.evaluate((id) => window.KiwiReservations.get().bookings.find((b) => b.id === id).status, id);
@@ -28,7 +30,7 @@ try {
     t.step('no word is cut'); assert.deepEqual(await page.evaluate(cutText), []);
   });
   await h.S.run('a line of the home page leads to what it speaks of', async (t) => {
-    const { ctx, page } = await start('wide', 'fr'); t.defer(() => ctx.close()); t.watch(page);
+    const { ctx, page } = await start('wide', 'fr', mid); t.defer(() => ctx.close()); t.watch(page);
     const n = await page.evaluate(() => { const d = window.KiwiStore.get('expenses', 'cafeAtlas'), m = window.KiwiDayReport.today().slice(0, 7); return d.list.filter((x) => String(x.date).startsWith(m) && !x.receiptKey && !x.deleted).length; }); assert.ok(n > 0 && n < 12, 'a few purchases of the month have no receipt: ' + n);
     t.step('the cheques the shop has signed are in the list it is shown'); assert.ok(await page.evaluate(() => { let L = []; dispatchEvent(new CustomEvent('kiwi:sample', { detail: { page: 'cheques', take: (x) => { L = x; } } })); return L.filter((c) => c.direction === 'issued').length; }) > 5);
     t.step('the lines past the third are folded, and unfold where they are'); const due = () => page.evaluate(() => [...document.querySelectorAll('[data-ns=due] [data-to]')].map((b) => b.dataset.ask)); await page.waitForSelector('[data-ns=due] [data-ns-more]', { timeout: 15000 }); assert.equal((await due()).length, 3);

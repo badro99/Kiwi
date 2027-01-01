@@ -52,4 +52,14 @@ try {
       assert.deepEqual(d.errors.filter((e) => !/WebSocket/.test(e)), []);
     }
   });
+  await shop.S.run('le nouveau tableau de bord donne le même lien, sans montrer son jeton', async (t) => {
+    const d = await shop.dashboard(t, 'phone', { nav: 'canaux', storage: { kiwiSky: '1' } }), page = d.page;
+    await page.evaluate(() => { navigator.clipboard.writeText = async (x) => { window.__copied = x; }; });
+    const press = (re, where) => page.waitForFunction((re, where) => { const b = [...document.querySelectorAll(where + ' button')].find((x) => x.checkVisibility() && new RegExp(re).test(x.innerText)); if (b) b.click(); return !!b; }, { timeout: 20000 }, re, where);
+    await press('^Donner le calendrier Kiwi', '.sk-own.is'); await page.waitForFunction(() => document.querySelectorAll('.pp.fm .fm-tk').length === 2, { timeout: 12000 }); await sleep(600);
+    const win = () => page.evaluate(() => { const e = [...document.querySelectorAll('.pp.fm')].pop(); return e ? { t: e.innerText.replace(/\s+/g, ' '), wide: e.scrollWidth > e.clientWidth + 1 } : { t: '' }; });
+    const w = await win(); assert.match(w.t, /Le calendrier Kiwi pour Booking\.com.*Chambre 101 Copier Chambre 102 Copier/); assert.doesNotMatch(w.t, /token=|http/); assert.equal(w.wide, false);
+    await press('^Copier', '.pp.fm'); await sleep(300); assert.match(await page.evaluate(() => window.__copied || ''), /^https?:\/\/.+\/api\/hotel\/ical\?token=/);
+    await press('^Remplacer les liens', '.pp.fm'); await sleep(500); assert.match((await win()).t, /s’arrêtent aussitôt.*Oui, les remplacer/, 'remplacer se confirme');
+  });
 } finally { process.exit(await shop.S.finish({ exit: false })); }

@@ -88,6 +88,11 @@
 
   /* ── the calendars of the booking sites ── */
   F.add('.hx-list>.hx-arr>.who>.sub', { w: 620, main: '.atlas', on: [['.hx-list', (e, a) => ({ k: 'rows', el: e, rows: a.$$('.hx-arr', e).map((r) => ({ t: a.tx(a.$('b', r)), s: [a.tx(a.$('.sub', r)).replace(/\s*[→←]\s*/g, ' › ')] })) })]] });
+  /* Kiwi's own calendar, to give to a booking site: one link per room, copied, never read. To replace them all asks twice, in its own words */
+  F.add('[data-hx-link-list]', { w: 620, main: '.none', on: [
+    ['[data-hx-link-list]', (e, a) => a.$$(':scope>div', e).map((r, n) => { const b = a.$('[data-hx-channel-copy]', r); return { k: 'took', id: 'hx-ln' + n, el: r, t: a.tx(a.$('[data-hx-link-room]', r)), btns: [K.btn(b, a.tx(b), a.mi('content_copy'))] }; })],
+    ['[data-hx-link-note]', (e, a) => ({ k: 'text', el: e, t: a.tx(e), near: true })],
+    ['[data-hx-link-replace]', (e, a) => a.press(e)]] });
   F.add('[data-hx-channel-url]', { w: 600, main: '[data-action=hx-channel-save]', on: [NAMED] });
   /* the price of one night: more, or less */
   F.add('[data-hx-rate]', { w: 460, main: '[data-action=hx-rate-save]', title: (d, a) => easy(a.tx(a.$('h1,h2,h3', d))), on: [['div:has(>[data-hx-rate])', (e, a) => { const v = a.esc(a.tx(a.$('[data-hx-rate]', e))), B = a.$$('button', e), b = (n, i) => `<button type="button" class="fm-ib" data-b="${n}" aria-label="${a.esc(a.tx(B[n]))}">${a.ic(i)}</button>`; return { k: 'own', el: e, cls: 'fm-st wide', btns: B, html: `<div>${b(0, 'minus')}<p><b data-roll="${v}">${v}</b><em>MAD</em></p>${b(1, 'plus')}</div>` }; }]] });
