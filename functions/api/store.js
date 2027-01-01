@@ -149,7 +149,7 @@ const FEATURES = {
   retailcredit: { keys: ['entries', 'seq'],                        max: 600000 },
   returns:      { keys: ['list'],                                  max: 400000 }, opentickets: { keys: ['list'], max: 400000 },   // opentickets : tickets en attente des caisses boutique et maison (assets/retail-open-tickets.js)
   rooms:        { keys: ['list', 'rooms'],                         max: 400000 }, receptionshifts: { keys: ['open', 'log'], max: 200000 },   // le poste de réception et sa passation (assets/hotel/reception-shift.js), hôtel seulement
-  kds:          { keys: ['stations', 'list'],                      max: 200000 }, delivery: { keys: ['platforms', 'house', 'prices', 'choices'], max: 400000 }, // livraison : prix par plateforme hors de la carte publique (assets/delivery.js)
+  kds:          { keys: ['stations', 'list'],                      max: 200000 }, delivery: { keys: ['platforms', 'house', 'prices', 'choices', 'brands'], maxStr: 20100, max: 400000 }, // livraison : prix par plateforme hors de la carte publique (assets/delivery.js)
   payroll:      { keys: ['periods', 'list'],                       max: 400000 },
   suppliers:    { keys: ['list'],                                  max: 200000 },
   procurement:  { keys: ['suppliers', 'orders', 'receipts', 'returns', 'invoices', 'seq'], max: 900000 },
@@ -963,6 +963,7 @@ export async function onRequestPost(context) {
     const latest = feature === 'verticalops' && bookSaved?.exists ? withBook(mine, bookSaved.carnet) : mine;
     return json({ error: 'stale', feature, rev: serverRev, ...view(latest) }, 409);
   }
+  if (feature === 'delivery' && mine && mine.brands && !('brands' in clean.value)) { clean.value.brands = mine.brands; text = JSON.stringify(clean.value); }   // un appareil d'avant les marques ne les connaît pas : il ne les efface pas
   // A closed Z only gains history: a rebuild that lost a closure is answered as stale, and the till merges.
   if (feature === 'dayreports' && mine && dayreportHistoryLost(mine, clean.value)) return json({ error: 'stale', feature, rev: serverRev, ...view(mine) }, 409); if (feature === 'receptionshifts') { const g = await guardReceptionShifts(env, merchant, mine, clean.value, now); if (!g.ok) return json(g.status === 409 ? { error: 'stale', feature, rev: serverRev, ...view(mine) } : { error: g.error, feature }, g.status); clean.value = g.value; text = JSON.stringify(clean.value); } // passations : historique gardé, clôture refaite et recomptée par le serveur (hotel/_reception-shifts.js)
 

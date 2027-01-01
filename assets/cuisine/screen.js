@@ -1333,7 +1333,7 @@
     /* Glovo, Yassir, la livraison maison : le nom et le numéro de la plateforme,
        et son logo (assets/brands/delivery), là où la salle écrit sa table. */
     var dl = o.customer && o.customer.delivery;
-    var source = dl && dl.id ? { kind: 'delivery', label: [dl.name || dl.id, dl.ref].filter(Boolean).join(' '), logo: /^(glovo|kooul|yassir)$/.test(dl.id) ? 'assets/brands/delivery/' + dl.id + '.png' : '' }
+    var source = dl && dl.id ? { kind: 'delivery', label: [dl.name || dl.id, dl.brand, dl.ref].filter(Boolean).join(' '), logo: /^(glovo|kooul|yassir)$/.test(dl.id) ? 'assets/brands/delivery/' + dl.id + '.png' : '' }
       : o.mode === 'table' && o.table ? { kind: 'table', label: kt('kds.source.table', { table: String(o.table) }) }
       : o.mode === 'delivery' ? { kind: 'delivery', label: kt('kds.source.delivery') }
         : { kind: 'takeaway', label: kt('kds.source.takeaway') };

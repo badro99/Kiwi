@@ -27,6 +27,7 @@ import { jobNamer } from './_job-names.js';
 import { readDoc as readStoredDoc, mutateDoc } from './_doc-cas.js';
 import { cardFor, myCommission } from './employee/_commission.js';
 import { crossSite } from '../auth/_cross-site.js';
+import { floorClosedTo } from '../auth/_floor.js';
 async function readDoc(env, merchant, feature, fallback) {
   const row = await readStoredDoc(env, merchant, feature, fallback);
   return { ...row, data: await codeDocument(env, merchant, feature, row.data) };
@@ -248,6 +249,7 @@ async function payloadFor(request, env) {
   if (cfg && String(cfg.status || '') === 'suspended') return { suspended: true };
   const member = memberFor(teamRow.data, auth.pin);
   const me = safeMember(member, auth.pin);
+  const closed = floorClosedTo(cfg && cfg.features, merchant, me.role, me.department);   // tables et menu : direction seulement
   const planning = planningState(teamRow.data, me.id, me.role || me.department, zone);
   const gone = teamRemovedIds(teamRow.data), members = (Array.isArray(teamRow.data.members) ? teamRow.data.members : []).filter((m) => m && !gone.has(String(m.id || '')));
   const entries = Array.isArray(attendanceRow.data.entries) ? attendanceRow.data.entries : [];
@@ -272,7 +274,7 @@ async function payloadFor(request, env) {
   ).bind(merchant, String(auth.session.staffId), Number(shiftOpen.inTs), Date.now()).first() : {amountCents:0,receipts:0};
   return {
     ok: true, merchant, store: { name: String((cfg && cfg.name) || merchant), type: String((cfg && cfg.type) || ''), timezone: zone, serverPayments: serverPaymentsOn(cfg), tablesStayPaid: tablesStayPaidOn(cfg, merchant) },
-    employee: withNames(me, namer),
+    employee: { ...withNames(me, namer), ...(closed ? { floorAccess: false } : {}) },
     shiftPayments,
     sellerCommission: cardFor(cfg, member, businessDate(Date.now(), cutoff, zone).slice(0, 7)),
     schedule: planning.schedule,
@@ -296,7 +298,7 @@ async function payloadFor(request, env) {
         // d'aujourd'hui, le jour où l'employé rouvre l'app.
         && Date.now() - (Number(message.ts) || 0) < MESSAGE_WINDOW_MS)
       .slice(-100),
-    floor: sanitizedFloor(floorRow.data, members),
+    floor: sanitizedFloor(closed ? {} : floorRow.data, members),
   };
 }
 

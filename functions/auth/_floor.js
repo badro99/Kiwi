@@ -22,3 +22,17 @@ export function employeeWorksFloor(fn, department) {
   if (role === 'commis') return ['bar', 'salle', 'service', 'barman', 'serveur'].includes(norm(department));
   return FLOOR_ROLES.has(role);
 }
+
+/* « Tables et menu : direction seulement » (God mode › floorLeaders). Jon's Burgers, 1 Jan 2027: nobody waits tables
+ * there, so the team app gives tables and menu to the Management and Direction departments only; everybody else has
+ * Notifications and Profile. Off everywhere else. The server decides: the app reads `employee.floorAccess`
+ * (functions/api/employee.js) and the order routes refuse the same people (activeServiceEmployee). */
+export const FLOOR_LEADERS_SHOPS = ['jon-s-burgers-blue-tacos'];
+export function floorLeadersOnly(features, merchant) {
+  let f = features;
+  if (typeof f === 'string') { try { f = JSON.parse(f); } catch (_) { f = null; } }
+  return f && typeof f.floorLeaders === 'boolean' ? f.floorLeaders : FLOOR_LEADERS_SHOPS.includes(String(merchant || ''));
+}
+const LEADERS = new Set(['management', 'manager', 'direction', 'directeur', 'directrice', 'proprietaire', 'owner', 'gerant', 'gerante', 'responsable', 'admin']);
+export const leadsTheShop = (fn, department) => LEADERS.has(norm(department)) || LEADERS.has(norm(fn));
+export const floorClosedTo = (features, merchant, fn, department) => floorLeadersOnly(features, merchant) && !leadsTheShop(fn, department);

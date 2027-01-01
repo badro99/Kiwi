@@ -174,6 +174,20 @@
      Les codes de contrôle C0 et DEL deviennent des espaces ; les commandes
      passent par raw(), jamais par text(). */
   function plain(s) { return String(s == null ? '' : s).replace(/[\u0000-\u001F\u007F]/g, ' '); }
+  /* Un logo déjà tramé : { w, d }, des bandes de 24 points, 3 octets par colonne, en base64. Jamais plus large que le papier. */
+  Builder.prototype.mark = function (m) {
+    var w = Math.round(m.w), n = w * 3, d;
+    try { d = atob(m.d); } catch (_) { return this; }
+    if (!(w > 0) || w > this._st.dots || !d.length || d.length % n) return this;
+    var st = this._st, a = st.w, c = st.h;
+    this.size(1, 1).raw([ESC, 0x4A, 16, ESC, 0x33, 24]);
+    for (var at = 0; at < d.length; at += n) {
+      this.raw([ESC, 0x2A, 33, w & 255, (w >> 8) & 255]);
+      for (var i = at; i < at + n; i++) this._.push(d.charCodeAt(i));
+      this._.push(0x0A);
+    }
+    return this.raw([ESC, 0x32, ESC, 0x4A, 10]).size(a, c);
+  };
   Builder.prototype.text = function (s) { return this.raw(encodeCp1252(plain(s))); };
   Builder.prototype.line = function (s) {
     s = plain(s);
@@ -359,7 +373,10 @@
     b.align('center').size(2, 2).line(fit(o.title || 'CUISINE', paper, 2));
     if (o.table || o.order) b.line(fit([o.table, o.order].filter(Boolean).join('  ·  '), paper, 2));
     /* Sur place / à emporter, demandé à l'encaissement : lu de loin. */
-    if (o.service) b.line(fit(o.service, paper, 2));
+    /* Le logo de la marque : assets/delivery.js dépose la question ici (marks) ; lu au moment d'imprimer, il ne voyage pas dans chaque bon. */
+    var ink = o.mark || (o.brand && window.KiwiEscPos.marks && window.KiwiEscPos.marks(o.brand));
+    if (ink) b.mark(ink);
+    if (o.service) wrap(o.service, paper, 2).forEach(function (l) { b.line(l); });
     /* « RÉIMPRIMÉ 16:40 » : le même bon, ressorti à la main. Pas « DUPLICATA » : le
      * premier papier n'est peut-être jamais sorti (bourrage), il ne faut pas jeter celui-ci. */
     if (o.reprint) b.line(fit(o.reprint, paper, 2));

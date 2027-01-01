@@ -352,7 +352,7 @@
         lines: lines,
         /* Une commande Glovo / livraison maison saisie au comptoir : la tablette
          * cuisine affiche le logo et le numéro de la plateforme. */
-        delivery: ticket.delivery && ticket.delivery.id ? { id: ticket.delivery.id, ref: ticket.delivery.ref || '', name: ticket.delivery.name || '' } : undefined,
+        delivery: ticket.delivery && ticket.delivery.id ? { id: ticket.delivery.id, ref: ticket.delivery.ref || '', name: ticket.delivery.name || '', brand: ticket.delivery.brand || undefined } : undefined,
         /* Visites de cette table que la caisse a déjà encaissées : le serveur
          * les ferme avant d'y rattacher le bon (voir createTicket, queue.js). */
         settledSessions: Array.isArray(ticket.settledSessions) ? ticket.settledSessions.slice(0, 20) : undefined,

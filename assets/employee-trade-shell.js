@@ -281,7 +281,8 @@
       first.title = 'Tables';
       first.innerHTML = '<i data-icon="restaurant"></i>';
     }
-    if (menu) menu.hidden = false;
+    /* Un cuisinier n'a ni tables ni menu (serveur/session.js › applyRoleToMain) : chaque relecture du serveur lui rendait le bouton Menu. */
+    if (menu && !document.body.classList.contains('is-role-restricted')) menu.hidden = false;
     drawIcons();
   }
   function mount(data) {

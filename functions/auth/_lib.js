@@ -1,5 +1,5 @@
 import { employeeRoleOpensReceptionView } from './_reception.js';
-import { employeeWorksFloor } from './_floor.js';
+import { employeeWorksFloor, floorClosedTo } from './_floor.js';
 export { employeeWorksFloor };
 import { deadlineFetch } from '../../assets/request-deadline.mjs';
 import { codeDocument, matchingStaffCodes, accountStaffCodes, endedStaff, hashStaffCode } from './_staff-codes.js'; import { guestOf } from './_shared-team.js'; import { keepDashboardDepartments } from './_dashboard-door.js';   // Manager · Caisse : la caisse, pas le tableau de bord
@@ -1683,8 +1683,9 @@ export async function activeServiceEmployee(request, env, asked) {
   if (!employee) return null;
   if (!employeeWorksFloor(employee.member.function, employee.member.department)) return null;
   try {
-    const row = await env.DB.prepare("SELECT data FROM store_docs WHERE merchant = ? AND feature = 'attendance'")
+    const row = await env.DB.prepare("SELECT data, (SELECT features FROM merchant_config WHERE merchant = store_docs.merchant) AS features FROM store_docs WHERE merchant = ? AND feature = 'attendance'")
       .bind(employee.merchant).first();
+    if (floorClosedTo(row && row.features, employee.merchant, employee.member.function, employee.member.department)) return null;
     const doc = JSON.parse((row && row.data) || '{}');
     const open = (Array.isArray(doc.entries) ? doc.entries : []).find((entry) =>
       entry && !entry.outTs

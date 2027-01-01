@@ -387,10 +387,11 @@ export function cleanDelivery(d) {
   if (!d || typeof d !== 'object') return null;
   const id = String(d.id || '').toLowerCase();
   if (!/^[a-z]{2,24}$/.test(id)) return null;
+  const words = (v, max) => String(v || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, max), brand = words(d.brand, 24);
   return {
     id,
     ref: String(d.ref || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16),
-    name: String(d.name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 30),
+    name: words(d.name, 30), ...(brand ? { brand } : {}),
   };
 }
 

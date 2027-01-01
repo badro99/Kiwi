@@ -46,6 +46,7 @@
   /* Les couleurs qu'une « autre plateforme » peut prendre : franches, lisibles
    * sous une lettre blanche, et aucune n'est le vert de Kiwi. */
   const COLORS = ['#E4572E', '#2B7BD6', '#8E44AD', '#D81B60', '#00897B', '#6D4C41'];
+  const ICON_PHOTO = '<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M480-480ZM200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h320v80H200v560h560v-320h80v320q0 33-23.5 56.5T760-120H200Zm40-160h480L570-480 450-320l-90-120-120 160Zm440-320v-80h-80v-80h80v-80h80v80h80v80h-80v80h-80Z"/></svg>';
   const ICON_MOTO = '<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M200-160q-66 0-113-47T40-320q0-66 47-113t113-47q51 0 92 29t59 77h75l-60-178h-84q-17 0-28.5-11.5T242-592q0-17 11.5-28.5T282-632h84q26 0 46 14t28 38l66 196 132-130-30-80h-50q-17 0-28.5-11.5T518-634q0-17 11.5-28.5T558-674h52q25 0 45.5 14t28.5 38l38 104h38q66 0 113 47t47 113q0 66-47 113t-113 47q-66 0-113-47t-47-113q0-27 8-51.5t24-44.5l-10-25-122 122q-11 11-25.5 17t-30.5 6h-77q-18 48-59 77t-92 29Zm0-80q38 0 63-25.5t25-54.5h-88q-17 0-28.5-11.5T160-360q0-17 11.5-28.5T200-400h88q0-29-25-54.5T200-480q-33 0-56.5 23.5T120-400q0 33 23.5 56.5T200-320Zm560 0q33 0 56.5-23.5T840-400q0-33-23.5-56.5T760-480q-33 0-56.5 23.5T680-400q0 33 23.5 56.5T760-320Z"/></svg>';
 
   const num = (v) => {
@@ -62,7 +63,7 @@
   const newer = (a, b) => (!a ? b : !b ? a : (stamp(a) >= stamp(b) ? a : b));
   const isId = (id) => typeof id === 'string' && /^[a-z]{2,24}$/.test(id);
 
-  function blank() { return { v: 1, platforms: {}, house: { on: false, fee: null, at: 0 }, prices: {}, choices: {}, updatedAt: 0 }; }
+  function blank() { return { v: 1, platforms: {}, house: { on: false, fee: null, at: 0 }, prices: {}, choices: {}, brands: null, updatedAt: 0 }; }
 
   /* Deux appareils qui règlent en même temps : chaque plateforme, chaque prix
    * d'article et chaque prix de supplément garde sa saisie la plus récente. */
@@ -82,6 +83,7 @@
       house: newer(a.house, b.house) || blank().house,
       prices: mergeMap(a.prices, b.prices),
       choices: mergeMap(a.choices, b.choices),
+      brands: newer(a.brands, b.brands) || null,
       updatedAt: Math.max(+a.updatedAt || 0, +b.updatedAt || 0),
     };
   }
@@ -89,7 +91,7 @@
   const store = window.KiwiStore && window.KiwiStore.define
     ? window.KiwiStore.define('delivery', {
         cloud: 'delivery', blank,
-        isEmpty: (d) => !d || (!Object.keys(d.platforms || {}).length && !(d.house && d.house.at) && !Object.keys(d.prices || {}).length),
+        isEmpty: (d) => !d || (!Object.keys(d.platforms || {}).length && !(d.house && d.house.at) && !(d.brands && d.brands.at) && !Object.keys(d.prices || {}).length),
         merge: (mine, theirs) => merge(mine, theirs),
       })
     : null;
@@ -155,6 +157,79 @@
     if (id === HOUSE) { const h = house(); return h.on ? h : null; }
     const p = platformOf(id);
     return p && p.on ? p : null;
+  }
+  /* ── LES MARQUES (Jon's Burgers, 1 janv. 2027) ──
+   * Une cuisine qui vend sur Glovo sous plusieurs noms : la caisse demande la marque après la plateforme, et elle sort
+   * sur le bon de cuisine. Une liste datée, { at, list } ; aucune : rien n'est demandé. Jon's Burgers a donné ses quatre
+   * noms par écrit : ils valent tant que le patron n'a pas enregistré sa propre liste. */
+  const BRANDS_OF = { 'jon-s-burgers-blue-tacos': ['Jon’s Burgers', 'Blue Tacos', 'Roi de Frite', 'Smashlab'] };
+  const brandName = (v) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
+  const PIC = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]{40,20000}$/;
+  /* { name, pic, ink } : pic, le logo pour les écrans ; ink, le même en points noirs pour le ticket (voir brandMark). */
+  function brandBook(d) {
+    const b = (d || look()).brands;
+    let list = b && b.at && Array.isArray(b.list) ? b.list : null;
+    if (!list) { try { list = BRANDS_OF[localStorage.getItem('kiwiLiveMerchant')]; } catch (_) {} }
+    const once = new Set();
+    return (list || []).map((x) => {
+      const o = x && typeof x === 'object' ? x : { name: x }, k = o.ink, out = { name: brandName(o.name) };
+      if (PIC.test(o.pic || '')) out.pic = o.pic;
+      if (k && k.w > 0 && k.w <= 264 && /^[A-Za-z0-9+/=]{4,8000}$/.test(k.d || '')) out.ink = { w: Math.round(k.w), d: k.d };
+      return out;
+    }).filter((o) => { const k = o.name.toLowerCase(); return k && !once.has(k) && once.add(k); }).slice(0, 12);
+  }
+  const brands = (d) => brandBook(d).map((o) => o.name);
+  let shelf = null, shelfKey = '';   /* le tableau des commandes la demande à chaque carte : relue quand elle change */
+  const brandShelf = () => { const b = look().brands, k = ((b && b.at) || 0) + '|' + ((b && b.list && b.list.length) || 0); if (!shelf || k !== shelfKey) { shelf = brandBook(); shelfKey = k; } return shelf; };
+  const brandOf = (n) => { const k = brandName(n).toLowerCase(); return (k && brandShelf().find((o) => o.name.toLowerCase() === k)) || {}; };
+  /* Ce que le ticket de cuisine imprime au-dessus du nom : { w, d }, ou rien. */
+  const brandInk = (n) => brandOf(n).ink || null;
+  function brandLogoHTML(n, px, letter) {
+    const o = typeof n === 'string' ? brandOf(n) : n, name = typeof n === 'string' ? n : n.name, st = `width:${px}px;height:${px}px;border-radius:${Math.round(px * 0.26)}px`;
+    return o.pic ? `<img class="kdl-tile" src="${o.pic}" width="${px}" height="${px}" style="${st}" alt="">`
+      : letter ? `<span class="kdl-tile kdl-mono" style="${st};font-size:${Math.round(px * 0.44)}px">${esc(name.charAt(0).toUpperCase())}</span>` : '';
+  }
+  /* L'image choisie devient deux choses, une fois pour toutes : un carré de 128 points pour les écrans, et des bandes
+   * ESC * 33 (celles du logo des reçus) que l'imprimante reçoit telles quelles. Les marges vides partent ; un logo
+   * blanc sur fond transparent se pose sur du noir à l'écran et s'imprime en noir ; un fond sombre s'imprime inversé. */
+  async function brandMark(file) {
+    const img = new Image(), url = URL.createObjectURL(file);
+    try { img.src = url; await img.decode(); } finally { URL.revokeObjectURL(url); }
+    const W0 = img.naturalWidth || 512, H0 = img.naturalHeight || 512, k = Math.min(1, 640 / Math.max(W0, H0));
+    const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; return [c, g]; };
+    const [c0, g0] = sheet(W0 * k, H0 * k), W = c0.width, H = c0.height;
+    g0.drawImage(img, 0, 0, W, H);
+    const px = g0.getImageData(0, 0, W, H).data, bg = [px[0], px[1], px[2], px[3]];
+    let x0 = W, y0 = H, x1 = -1, y1 = -1, light = 0, full = 0;
+    for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) {
+      const same = bg[3] < 20 ? px[i + 3] < 20 : Math.abs(px[i] - bg[0]) + Math.abs(px[i + 1] - bg[1]) + Math.abs(px[i + 2] - bg[2]) + Math.abs(px[i + 3] - bg[3]) < 36;
+      if (px[i + 3] > 127) { full++; light += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; }
+      if (!same) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    if (!full || x1 < x0) throw new Error('empty');
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, clear = bg[3] < 128, pale = clear && light / full > 200;
+    const back = pale ? '#0A0F0D' : clear ? '#fff' : `rgb(${bg[0]},${bg[1]},${bg[2]})`;
+    /* L'écran : tout le logo, un peu d'air autour, sur sa propre couleur de fond. */
+    const [c1, g1] = sheet(128, 128), a = (clear || w / h > 1.1 || h / w > 1.1 || w < W * 0.98 ? 104 : 128) / Math.max(w, h);
+    g1.fillStyle = back; g1.fillRect(0, 0, 128, 128); g1.drawImage(c0, x0, y0, w, h, 64 - w * a / 2, 64 - h * a / 2, w * a, h * a);
+    let pic = c1.toDataURL('image/webp', 0.9);
+    if (!/^data:image\/webp/.test(pic) || pic.length > 20000) { pic = c1.toDataURL('image/png'); for (let v = 0.9; pic.length > 20000 && v > 0.3; v -= 0.15) pic = c1.toDataURL('image/jpeg', v); }
+    /* Le papier : 264 × 144 points au plus (33 × 18 mm). */
+    const s = Math.min(264 / w, 144 / h), iw = Math.max(1, Math.round(w * s)), ih = Math.max(1, Math.round(h * s)), rows = Math.ceil(ih / 24) * 24, [, g2] = sheet(iw, ih);
+    g2.fillStyle = back; g2.fillRect(0, 0, iw, ih); g2.drawImage(c0, x0, y0, w, h, 0, 0, iw, ih);
+    const p2 = g2.getImageData(0, 0, iw, ih).data, lum = new Float32Array(iw * ih);
+    let sum = 0;
+    for (let i = 0; i < lum.length; i++) { lum[i] = 0.299 * p2[i * 4] + 0.587 * p2[i * 4 + 1] + 0.114 * p2[i * 4 + 2]; sum += lum[i]; }
+    if (sum / lum.length < 110) for (let i = 0; i < lum.length; i++) lum[i] = 255 - lum[i];
+    const order = Float32Array.from(lum).sort(), lo = order[Math.floor(order.length * 0.02)], hi = order[Math.floor(order.length * 0.98)], span = Math.max(1, hi - lo), out = new Uint8Array(iw * rows / 8);
+    for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) {
+      const i = y * iw + x, v = hi - lo < 1 ? lum[i] : (lum[i] < lo ? 0 : lum[i] > hi ? 255 : lum[i]), n = hi - lo < 1 ? v : (v === 0 || v === 255 ? v : Math.max(0, Math.min(255, ((v - lo) / span * 255 - 64) * 2))), black = n < 128, e = n - (black ? 0 : 255);
+      if (black) out[Math.floor(y / 24) * iw * 3 + x * 3 + ((y % 24) >> 3)] |= 0x80 >> (y & 7);
+      if (x + 1 < iw) lum[i + 1] += e * span / 255 * 7 / 16;
+      if (y + 1 < ih) { if (x) lum[i + iw - 1] += e * span / 255 * 3 / 16; lum[i + iw] += e * span / 255 * 5 / 16; if (x + 1 < iw) lum[i + iw + 1] += e * span / 255 / 16; }
+    }
+    let bin = ''; for (let i = 0; i < out.length; i++) bin += String.fromCharCode(out[i]);
+    return { pic, ink: { w: iw, d: btoa(bin) } };
   }
   /* Le nom d'un canal de vente, même éteint (une vente d'hier reste « Glovo »). */
   function labelOf(ch) {
@@ -233,9 +308,9 @@
     const name = (o && o.name) || '?';
     return `<span class="kdl-tile kdl-letter" style="width:${s}px;height:${s}px;border-radius:${r}px;background:${esc((o && o.color) || COLORS[0])};font-size:${Math.round(s * 0.55)}px">${esc(name.charAt(0).toUpperCase())}</span>`;
   }
-  function badgeHTML(id, ref, px) {
-    const name = labelOf(id) || id;
-    return `<span class="kdl-badge">${logoHTML(id, px || 20)}<b>${esc(name)}</b>${ref ? `<span class="kdl-ref">${esc(ref)}</span>` : ''}</span>`;
+  function badgeHTML(id, ref, px, brand) {
+    const name = labelOf(id) || id, mark = brand ? brandLogoHTML(brand, px || 20) : '';
+    return `<span class="kdl-badge">${logoHTML(id, px || 20)}<b>${esc(name)}${brand ? (mark ? `</b>${mark}<b>` : ' · ') + esc(brand) : ''}</b>${ref ? `<span class="kdl-ref">${esc(ref)}</span>` : ''}</span>`;
   }
   /* Les styles des badges, une fois par page. Ils ne lisent que des jetons
    * partagés (encre, ligne, surface) : le logo porte sa propre couleur, le
@@ -246,6 +321,7 @@
     s.id = 'kdl-css';
     s.textContent = '.kdl-tile{display:inline-grid;place-items:center;flex:none;object-fit:cover;vertical-align:middle}'
       + '.kdl-house{background:var(--k-surface-3,var(--line,#E4E0D6));color:var(--k-ink-1,var(--ink,#0A0F0D))}.kdl-house svg{width:70%;height:70%}'
+      + '.kdl-mono{background:var(--k-surface-3,var(--n-100,rgba(10,15,13,.06)));color:inherit;font-weight:600;line-height:1}'
       + '.kdl-letter{color:#fff;font-weight:600;line-height:1}'
       + '.kdl-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px 3px 3px;border:1px solid var(--k-line,var(--line,rgba(0,0,0,.12)));border-radius:999px;background:var(--k-surface-1,var(--surface,transparent));color:inherit;font-size:13px;line-height:1.2;white-space:nowrap;vertical-align:middle}'
       + '.kdl-badge b{font-weight:600}.kdl-ref{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;opacity:.75}';
@@ -491,6 +567,13 @@
     dineIn: { fr: 'Salle', en: 'Dine-in', ar: 'القاعة' },
     lede: { fr: 'Allumez les plateformes avec lesquelles vous travaillez. La caisse propose alors «\u00a0Livraison\u00a0», avec les prix de chaque plateforme, et le rapport Z les compte chacune sous son nom.', en: 'Turn on the platforms you work with. The till then offers «\u00a0Delivery\u00a0» with each platform\'s prices, and the Z report counts each one under its own name.', ar: 'فعّل المنصات التي تعمل معها. يعرض الصندوق عندها «\u00a0التوصيل\u00a0» بأسعار كل منصة، ويحسب تقرير Z كل منصة باسمها.' },
     platforms: { fr: 'Plateformes', en: 'Platforms', ar: 'المنصات' },
+    brands: { fr: 'Marques', en: 'Brands', ar: 'العلامات' },
+    brandsP: { fr: 'Votre cuisine vend sous plusieurs noms ? Ajoutez-les. La caisse demande la marque après la plateforme, et elle s’imprime en grand sur le ticket de cuisine. Touchez la lettre d’une marque pour mettre son logo.', en: 'Does your kitchen sell under several names? Add them. The till asks for the brand after the platform, and prints it large on the kitchen ticket. Press a brand’s letter to add its logo.', ar: 'هل يبيع مطبخك بعدة أسماء؟ أضفها. يسأل الصندوق عن العلامة بعد المنصة، وتُطبع بخط كبير على تذكرة المطبخ. اضغط على حرف العلامة لإضافة شعارها.' },
+    brandNew: { fr: 'Nom de la marque', en: 'Brand name', ar: 'اسم العلامة' },
+    brandPic: { fr: 'Choisir le logo de {n}', en: 'Choose the logo of {n}', ar: 'اختيار شعار {n}' },
+    brandBare: { fr: 'Sans logo', en: 'No logo', ar: 'بدون شعار' },
+    brandBad: { fr: 'Cette image ne s’ouvre pas. Essayez en PNG ou en JPEG.', en: 'This image cannot be opened. Try a PNG or a JPEG.', ar: 'تعذر فتح هذه الصورة. جرّب PNG أو JPEG.' },
+    brandOff: { fr: 'Retirer {n}', en: 'Remove {n}', ar: 'إزالة {n}' },
     rate: { fr: 'Commission %', en: 'Commission %', ar: 'العمولة %' },
     fee: { fr: 'Frais par commande (MAD)', en: 'Fee per order (MAD)', ar: 'رسوم لكل طلب (درهم)' },
     fillLbl: { fr: 'Prix livraison depuis la salle', en: 'Delivery prices from dine-in', ar: 'أسعار التوصيل من أسعار القاعة' },
@@ -575,6 +658,17 @@
         </div>
       </div>`;
     };
+    const marks = new Map(brandBook(d).map((o) => [o.name, { ...(o.pic ? { pic: o.pic } : {}), ...(o.ink ? { ink: o.ink } : {}) }]));
+    let marking = '';
+    const remark = (n, m) => { marks.set(n, m); const r = [].slice.call(root.querySelectorAll('[data-kdl-brand]')).find((x) => x.getAttribute('data-kdl-brand') === n); if (r) r.outerHTML = brandRow(n); };
+    const brandRow = (n) => `<div class="kdl-brand" data-kdl-brand="${esc(n)}"><button type="button" class="kdl-brand-ic" data-kdl-brand-pic aria-label="${esc(tr(S.brandPic).replace('{n}', n))}">${brandLogoHTML({ name: n, ...marks.get(n) }, 44, true)}<i>${ICON_PHOTO}</i></button><b><bdi>${esc(n)}</bdi></b>${(marks.get(n) || {}).pic ? `<button type="button" class="${host ? 'kb sm' : 'kdl-link'}" data-kdl-brand-bare>${esc(tr(S.brandBare))}</button>` : ''}<button type="button" class="${host ? 'kb sm' : 'kdl-link'}" data-kdl-brand-del aria-label="${esc(tr(S.brandOff).replace('{n}', n))}">${esc(tr(S.remove))}</button></div>`;
+    const brandList = () => [].slice.call(root.querySelectorAll('[data-kdl-brand]')).map((r) => r.getAttribute('data-kdl-brand'));
+    /* Un nom tapé sans toucher « Ajouter » compte aussi : « Enregistrer » ne le perd pas. */
+    const brandTake = () => {
+      const inp = q('[data-kdl-brand-new]'), n = brandName(inp.value);
+      if (n && !brandList().some((x) => x.toLowerCase() === n.toLowerCase())) q('[data-kdl-brands]').insertAdjacentHTML('beforeend', brandRow(n));
+      inp.value = '';
+    };
     // Les trois de série apparaissent toujours, allumées ou non.
     const shown = Object.keys(PRESETS).map((id) => plats.find((p) => p.id === id) || { id, kind: 'platform', on: false, preset: true, name: PRESETS[id].name, color: PRESETS[id].color, logo: PRESETS[id].logo })
       .concat(plats.filter((p) => !p.preset));
@@ -602,6 +696,8 @@
         ${sec(tr(S.platforms), `<div class="kdl-list" data-kdl-list>${shown.map(rowFor).join('')}</div>
         <div class="kdl-add"><input class="kf-input" type="text" maxlength="30" data-kdl-newname placeholder="${esc(tr(S.otherName))}" aria-label="${esc(tr(S.otherAdd))}"><button type="button" class="${ghost}" data-kdl-add>${esc(tr(S.add))}</button></div>
         <div class="kdl-err" data-kdl-err hidden></div>`)}
+        ${sec(tr(S.brands), `<p class="kdl-pane-p">${esc(tr(S.brandsP))}</p><div class="kdl-brands" data-kdl-brands>${brands(d).map(brandRow).join('')}</div><input type="file" accept="image/*" hidden data-kdl-brand-file>
+        <div class="kdl-add"><input class="kf-input" type="text" maxlength="24" data-kdl-brand-new placeholder="${esc(tr(S.brandNew))}" aria-label="${esc(tr(S.brandNew))}"><button type="button" class="${ghost}" data-kdl-brand-add>${esc(tr(S.add))}</button></div>`)}
         ${sec(tr(S.house), `<div class="kdl-card${h.on ? ' is-on' : ''}" data-house>
           <div class="kdl-head">${logoHTML(HOUSE, 36)}<b>${esc(tr(S.house))}</b>
             <button type="button" class="kdl-sw${h.on ? ' on' : ''}" role="switch" aria-checked="${h.on}" aria-label="${esc(tr(S.house))}" data-kdl-house></button></div>
@@ -685,6 +781,12 @@
     paintAll();
     /* La barre de recherche (assets/find-bar.mjs) se pose d'elle-même. */
     if (q('[data-find]')) import('/assets/find-bar.mjs?v=2').catch(() => {});
+    root.addEventListener('change', (e) => {
+      const f = e.target.matches('[data-kdl-brand-file]') && e.target.files[0], n = marking;
+      if (!f) return;
+      e.target.value = '';
+      brandMark(f).then((m) => remark(n, m), () => { try { K.toast(tr(S.brandBad), { type: 'warn' }); } catch (_) {} });
+    });
     root.addEventListener('input', (e) => {
       const lab = e.target.closest && e.target.closest('.kdl-money');
       if (lab) lab.classList.toggle('is-empty', num(e.target.value) == null);
@@ -726,6 +828,12 @@
         keepTyped(); paintAll();
         return;
       }
+      if (e.target.closest('[data-kdl-brand-add]')) { brandTake(); q('[data-kdl-brand-new]').focus(); return; }
+      const ic = e.target.closest('[data-kdl-brand-pic]'), bare = e.target.closest('[data-kdl-brand-bare]');
+      if (ic) { marking = ic.closest('[data-kdl-brand]').getAttribute('data-kdl-brand'); q('[data-kdl-brand-file]').click(); return; }
+      if (bare) { remark(bare.closest('[data-kdl-brand]').getAttribute('data-kdl-brand'), {}); return; }
+      const off = e.target.closest('[data-kdl-brand-del]');
+      if (off) { off.closest('[data-kdl-brand]').remove(); return; }
       const del = e.target.closest('[data-kdl-del]');
       if (del) { const row = del.closest('[data-pid]'); removed.add(row.getAttribute('data-pid')); row.remove(); keepTyped(); paintAll(); return; }
       const fill = e.target.closest('[data-kdl-fill]');
@@ -797,6 +905,9 @@
       if (bad) { err.textContent = tr(bad === 'pay' ? SP.errPay : S.errRate); err.hidden = false; return false; }
       const hOn = isOn(q('[data-kdl-house]')), hFee = num(q('[data-kdl-housefee]').value);
       if (!!next.house.on !== hOn || num(next.house.fee) !== hFee) next.house = { on: hOn, fee: hFee, at: now };
+      if (final) brandTake();
+      const list = brandList().map((n) => ({ name: n, ...marks.get(n) }));
+      if (JSON.stringify(list) !== JSON.stringify(brandBook(next))) next.brands = { at: now, list };
       const ch = {};
       root.querySelectorAll('[data-kdl-choice]').forEach((inp) => {
         const cid = inp.getAttribute('data-kdl-choice');
@@ -836,6 +947,9 @@
       + '.kdl-sw::before{content:"";position:absolute;top:12px;inset-inline-start:5px;width:34px;height:20px;border-radius:999px;background:var(--n-300);transition:background 160ms}'
       + '.kdl-sw.on::before{background:var(--atlas)}.kdl-sw::after{content:"";position:absolute;top:14px;inset-inline-start:7px;width:16px;height:16px;border-radius:50%;background:var(--surface);transition:transform 160ms}'
       + '.kdl-sw.on::after{transform:translateX(14px)}[dir="rtl"] .kdl-sw.on::after{transform:translateX(-14px)}.kdl-sw:focus-visible{outline:2px solid var(--atlas);outline-offset:2px}'
+      + '.kdl-brands{display:grid}.kdl-brand{display:flex;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--n-100,var(--n-200))}.kdl-brand:first-child{border-top:0}.kdl-brand b{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}'
+      + '.kdl-brand{min-height:64px}.kdl-brand-ic{position:relative;flex:none;width:48px;height:48px;padding:2px;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}.kdl-brand-ic i{position:absolute;inset-inline-end:-4px;bottom:-4px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--paper,#F7F5F0);color:var(--n-600);box-shadow:0 0 0 1px var(--n-200)}.kdl-brand-ic i svg{width:13px;height:13px}.kdl-brand-ic:focus-visible{outline:2px solid var(--atlas);outline-offset:2px;border-radius:12px}'
+      + '@media (max-width:640px){.kdl-brand:has([data-kdl-brand-bare]){flex-wrap:wrap;row-gap:8px;padding-block:10px}.kdl-brand:has([data-kdl-brand-bare]) b{flex:1 1 calc(100% - 60px)}.kdl-brand [data-kdl-brand-bare]{margin-inline-start:60px}}'
       + '.kdl-link{background:none;border:0;padding:4px 6px;font:inherit;font-size:13px;color:var(--n-500);cursor:pointer}.kdl-link:hover{color:var(--ink)}'
       + '.kdl-add{display:flex;gap:8px;align-items:center}.kdl-add .kf-input{flex:1}.kdl-err{color:var(--danger,#B42318);font-size:13px}'
       /* Les prix : trois onglets, une feuille par onglet. Une ligne = le nom, le
@@ -1119,10 +1233,11 @@
   subs.add(announce);
   if (typeof setTimeout === 'function') setTimeout(announce, 0);
 
+  if (window.KiwiEscPos) window.KiwiEscPos.marks = brandInk;   /* le ticket de cuisine demande le logo au moment d'imprimer */
   window.KiwiDelivery = {
     HOUSE, PRESETS, COLORS,
     doc, store, merge, blank,
-    options, option, enabled, platforms, house, labelOf, isChannel,
+    brands, brandInk, brandLogoHTML, options, option, enabled, platforms, house, labelOf, isChannel,
     priceOf, priced, choicePriceOf, slotKey, formulaExtraOf, setItemPrices, setChoicePrices, bulkFill,
     logoHTML, badgeHTML, ensureCSS,
     commissionOf, setCommissions, openSettings,

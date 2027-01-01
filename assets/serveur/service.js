@@ -429,6 +429,7 @@ function pollServiceSync() {
           applyEmployeeLive(data);
           activeRole = resolveRole('');
           applyRoleToMain();
+          if (!activeRole.tabs.includes(currentTab)) setTab(activeRole.defaultTab);   // un poste changé au tableau de bord pendant le service
           svWhenIdle('all', () => { try { renderAll(); } catch (_) {} });
           /* Un rôle sans plan de salle n'a que cette lecture pour savoir s'il
              est à jour. */

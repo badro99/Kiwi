@@ -21,13 +21,16 @@
 let dlvCtx = null;        // { id, ref } : la commande de livraison en cours de saisie
 let dlvPayLabel = null;   // le libellé livré de « Encaisser », rendu en sortant
 let dlvSending = false;
+let dlvRebrand = false;   // la marque se change sur la commande en cours, au lieu d'en ouvrir une
 let dlvCashPay = false;   // le livreur de la plateforme a payé en espèces : la vente entre au tiroir
 
 const DLV_T = {
   pill: { fr: 'Livraison', en: 'Delivery', ar: 'توصيل' },
   pick: { fr: 'Quelle livraison ?', en: 'Which delivery?', ar: 'أي توصيل؟' },
+  brand: { fr: 'Quelle marque ?', en: 'Which brand?', ar: 'أي علامة؟' },
+  rebrand: { fr: 'Changer la marque, {n}', en: 'Change the brand, {n}', ar: 'تغيير العلامة، {n}' },
   cancel: { fr: 'Annuler', en: 'Cancel', ar: 'إلغاء' },
-  ref: { fr: 'N° de commande {n} (facultatif)', en: '{n} order no. (optional)', ar: 'رقم طلب {n} (اختياري)' },
+  ref: { fr: 'N° {n} (facultatif)', en: '{n} no. (optional)', ar: 'رقم {n} (اختياري)' },
   dup: { fr: 'Déjà saisie à {t} · #{n}', en: 'Already entered at {t} · #{n}', ar: 'سبق إدخالها على {t} · #{n}' },
   off: { fr: 'Pas vendu sur {n}', en: 'Not sold on {n}', ar: 'غير معروض على {n}' },
   send: { fr: 'Envoyer · {n}', en: 'Send · {n}', ar: 'إرسال · {n}' },
@@ -75,6 +78,8 @@ function dlvCur() {
 const dlvIsHouse = (c) => !!c && c.id === 'livraison';
 function dlvIsPlatform() { const c = dlvCur(); return !!c && !dlvIsHouse(c); }
 function dlvName(id) { const D = dlvApi(); return (D && D.labelOf(id)) || id; }
+/* « Glovo · Smashlab » : la plateforme, puis la marque choisie. */
+function dlvHead(c) { return [dlvName(c.id), c.brand].filter(Boolean).join(' · '); }
 
 /* ── les prix ── */
 function dlvPriceFor(m) {
@@ -137,6 +142,7 @@ function dlvNoPromo() { return dlvIsPlatform(); }
 function dlvTag() {
   if (!dlvCtx || typeof mode === 'undefined' || mode !== 'vrap') return undefined;
   const tag = { id: dlvCtx.id, ref: String(dlvCtx.ref || '').slice(0, 16), name: dlvName(dlvCtx.id) };
+  if (dlvCtx.brand) tag.brand = dlvCtx.brand;
   if (dlvIsHouse(dlvCtx)) {
     const fee = (cart || []).filter((l) => l && l.kind === 'fee').reduce((s, l) => s + (+l.price || 0) * (+l.qty || 0), 0);
     if (fee > 0) tag.fee = Math.round(fee * 100) / 100;
@@ -171,8 +177,8 @@ function dlvSaleTag(entry, order) {
   const d = (order && order.delivery) || dlvTag();
   if (!entry || !d || !/^[a-z]{2,24}$/.test(String(d.id || ''))) return;
   entry.channel = d.id;
-  entry.delivery = { id: d.id, ref: String(d.ref || '') };
-  const head = [d.name || dlvName(d.id), d.ref].filter(Boolean).join(' ');
+  entry.delivery = { id: d.id, ref: String(d.ref || ''), ...(d.brand ? { brand: d.brand } : {}) };
+  const head = [d.name || dlvName(d.id), d.brand, d.ref].filter(Boolean).join(' ');
   entry.label = (head + (entry.ref ? ' #' + entry.ref : '')).slice(0, 80);
 }
 /* Le Z imprimé nomme chaque plateforme, y compris celles que le patron a
@@ -192,19 +198,19 @@ function dlvTicketHead(order) {
 function dlvBadge(o) {
   const d = o && o.delivery, D = dlvApi();
   if (!d) return '';
-  if (D) { D.ensureCSS(); return ' ' + D.badgeHTML(d.id, d.ref, 20); }
+  if (D) { D.ensureCSS(); return ' ' + D.badgeHTML(d.id, d.ref, 20, d.brand); }
   return ' <span class="kdl-badge"><b>' + dlvEsc(d.name || d.id) + '</b>' + (d.ref ? ' ' + dlvEsc(d.ref) : '') + '</span>';
 }
 const DLV_LOGOS = { glovo: 1, kooul: 1, yassir: 1 };
 function dlvSource(o) {
   const d = o.delivery;
-  return { kind: 'delivery', label: [d.name || dlvName(d.id), d.ref].filter(Boolean).join(' '),
+  return { kind: 'delivery', label: [d.name || dlvName(d.id), d.brand, d.ref].filter(Boolean).join(' '),
     logo: DLV_LOGOS[d.id] ? 'assets/brands/delivery/' + d.id + '.png' : '' };
 }
 function dlvHandoverLabel(o) { return o && o.delivery ? dlvT('handover') : 'Remettre au client'; }
 
 /* ── entrer, sortir ── */
-function dlvStart(id) {
+function dlvStart(id, brand) {
   const D = dlvApi(), opt = D && D.option(id);
   if (!opt) return;
   if (typeof isFeatureOff === 'function' && isFeatureOff('vrap')) return;
@@ -219,7 +225,7 @@ function dlvStart(id) {
   currentOrder().setEditing(null);
   dlvCtx = null;
   clearCart();
-  dlvCtx = { id, ref: '' };
+  dlvCtx = { id, ref: '', ...(brand ? { brand } : {}) };
   setVrapView('builder');
   if (opt.kind === 'house' && opt.fee > 0) {
     currentOrder().append(cart, { uid: newLineUid(), id: 'dlv-fee', kind: 'fee', name: dlvT('fee'), price: opt.fee, qty: 1, note: '', opts: [], optSig: '' });
@@ -326,7 +332,7 @@ function dlvTitle() {
   const c = vrapView === 'builder' && !dlvOpenOrder() && dlvCur();
   const el = c && document.querySelector('.main-head[data-mode-section="vrap"] .main-title');
   if (!el) return;
-  const words = dlvIsHouse(c) ? [dlvName(c.id), ''] : [dlvT('pill'), '· ' + dlvName(c.id)];
+  const words = dlvIsHouse(c) ? [dlvName(c.id), ''] : [dlvT('pill'), '· ' + dlvHead(c)];
   if (el.textContent !== words.join('')) el.innerHTML = dlvEsc(words[0]) + (words[1] ? '<em>' + dlvEsc(words[1]) + '</em>' : '');
 }
 /* Le kit 2027 : son « Encaisser » passe par ici. Vrai = c'est réglé. */
@@ -347,17 +353,41 @@ function dlvVeilEl() {
   document.body.appendChild(dlvVeil);
   dlvVeil.addEventListener('click', (e) => {
     const b = e.target.closest('[data-kdl-pick]'), paid = e.target.closest('[data-kdl-paid]');
-    if (b) { dlvVeil.classList.remove('is-open'); dlvStart(b.getAttribute('data-kdl-pick')); return; }
+    if (b) { dlvChoose(b.getAttribute('data-kdl-pick')); return; }
+    const brand = e.target.closest('[data-kdl-brand]');
+    if (brand) { dlvVeil.classList.remove('is-open'); dlvBranded(brand.getAttribute('data-p'), brand.getAttribute('data-kdl-brand')); return; }
     if (paid) { dlvVeil.classList.remove('is-open'); dlvSend(paid.getAttribute('data-kdl-paid')); return; }
     if (e.target === dlvVeil || e.target.closest('[data-kdl-cancel]')) dlvVeil.classList.remove('is-open');
   });
   return dlvVeil;
 }
+/* Une cuisine, plusieurs marques (Jon's Burgers, 1 janv. 2027) : la plateforme, puis la marque, puis la carte. Une
+   seule marque, ou aucune : rien à demander. La livraison maison n'en a pas. */
+function dlvChoose(id) {
+  const D = dlvApi(), names = id !== 'livraison' && D && D.brands ? D.brands() : [];
+  if (names.length < 2) { if (dlvVeil) dlvVeil.classList.remove('is-open'); dlvStart(id, names[0]); return; }
+  dlvAskBrand(id, names);
+}
+function dlvAskBrand(id, names) {
+  const D = dlvApi(), v = dlvVeilEl(), pics = names.some((n) => D.brandLogoHTML(n, 52));   /* un logo sur l'une : une lettre sur les autres */
+  D.ensureCSS();
+  v.innerHTML = '<div class="cloture-card kdl-pick-card"><div class="clo-title kdl-brand-t">' + D.logoHTML(id, 32) + '<span>' + dlvEsc(dlvT('brand')) + '</span></div>'
+    + '<div class="kdl-pick kdl-pick-b' + (names.length % 3 ? ' two' : '') + '">' + names.map((n) => '<button type="button" class="kdl-pick-btn" data-p="' + dlvEsc(id) + '" data-kdl-brand="' + dlvEsc(n) + '">' + D.brandLogoHTML(n, 52, pics) + '<bdi>' + dlvEsc(n) + '</bdi></button>').join('') + '</div>'
+    + '<div class="clo-foot"><button type="button" data-kdl-cancel>' + dlvEsc(dlvT('cancel')) + '</button></div></div>';
+  v.classList.add('is-open');
+}
+/* Changer de marque en cours de saisie garde les plats et le numéro. */
+function dlvBranded(id, name) {
+  if (!dlvCtx || dlvCtx.id !== id || !dlvRebrand) { dlvStart(id, name); return; }
+  dlvCtx.brand = name;
+  dlvRepaint();
+}
 function dlvOpen() {
   const D = dlvApi();
   if (!D || !dlvOn()) return;
   const opts = D.options();
-  if (opts.length === 1) { dlvStart(opts[0].id); return; }
+  dlvRebrand = false;
+  if (opts.length === 1) { dlvChoose(opts[0].id); return; }
   dlvVeilEl();
   D.ensureCSS();
   dlvVeil.innerHTML = '<div class="cloture-card kdl-pick-card"><div class="clo-title">' + dlvEsc(dlvT('pick')) + '</div>'
@@ -375,6 +405,8 @@ function dlvCSS() {
   s.id = 'kdl-till-css';
   s.textContent = '.kdl-band{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:8px 10px 8px 12px;border:1px solid var(--k-line,var(--line,rgba(0,0,0,.12)));border-inline-start:5px solid var(--kdl-c,#0B6E4F);border-radius:12px;background:var(--k-surface-1,var(--paper,#F7F5F0))}'
     + '.kdl-band-name{font-weight:600;font-size:15px;white-space:nowrap}'
+    + '.kdl-band-brand{display:flex;align-items:center;gap:8px;flex:none;max-width:14em;height:44px;margin:-4px 0;padding:0 14px;border:0;border-radius:10px;background:color-mix(in srgb,currentColor 9%,transparent);color:inherit;font:inherit;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;touch-action:manipulation}'
+    + '.kdl-pick-b.two{grid-template-columns:repeat(2,minmax(0,1fr))}.kdl-brand-t{display:flex;align-items:center;gap:12px}.kdl-pick-b .kdl-pick-btn{justify-content:center;min-height:84px;font-size:17px;overflow-wrap:anywhere;text-align:center}'
     + '.kdl-band input{flex:1;min-width:0;height:36px;padding:0 10px;border:1px solid var(--k-line,var(--line,rgba(0,0,0,.15)));border-radius:8px;background:transparent;color:inherit;font:inherit;font-family:"JetBrains Mono",ui-monospace,monospace;text-transform:uppercase}'
     + '.kdl-band input::placeholder{text-transform:none;font-family:inherit;opacity:.6}'
     + '.kdl-fee{flex:1;display:flex;align-items:center;justify-content:flex-end;gap:12px;min-width:0}'
@@ -457,16 +489,20 @@ function dlvBand() {
     });
     band.addEventListener('click', (e) => {
       if (e.target.closest('.kdl-band-x')) { dlvEnd(false); return; }
+      if (e.target.closest('.kdl-band-brand')) { dlvRebrand = true; dlvAskBrand(dlvCtx.id, dlvApi().brands()); return; }
       const step = e.target.closest('[data-kdl-step]');
       if (step) dlvSetFee(dlvFeeNow() + (+step.getAttribute('data-kdl-step') || 0));
     });
     /* Un champ de frais vidé puis quitté repart sur le montant de la note. */
     band.addEventListener('focusout', (e) => { if (e.target.matches('.kdl-fee-in')) dlvFeeSync(band, true); });
   }
-  if (band.getAttribute('data-id') !== c.id) {
-    band.setAttribute('data-id', c.id);
+  const key = c.id + (c.brand ? '|' + c.brand : '');
+  if (band.getAttribute('data-id') !== key) {
+    band.setAttribute('data-id', key);
     band.style.setProperty('--kdl-c', opt.color || 'var(--k-ink-2,#5b635f)');
     band.innerHTML = D.logoHTML(c.id, 28) + '<span class="kdl-band-name">' + dlvEsc(opt.name) + '</span>'
+      + (!c.brand ? '' : dlvOpenOrder() || D.brands().length < 2 ? '<span class="kdl-band-name"><bdi>' + dlvEsc(c.brand) + '</bdi></span>'
+        : '<button type="button" class="kdl-band-brand" aria-label="' + dlvEsc(dlvT('rebrand', { n: c.brand })) + '">' + D.brandLogoHTML(c.brand, 28) + '<bdi>' + dlvEsc(c.brand) + '</bdi></button>')
       + (dlvIsHouse(c) ? dlvFeeHTML() : '<input type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="16" aria-label="' + dlvEsc(dlvT('ref', { n: opt.name })) + '" placeholder="' + dlvEsc(dlvT('ref', { n: opt.name })) + '">')
       + '<span class="kdl-band-dup" hidden></span>'
       + (dlvOpenOrder() ? '' : '<button type="button" class="kdl-band-x" aria-label="' + dlvEsc(dlvT('leave')) + '" title="' + dlvEsc(dlvT('leave')) + '">' + DLV_X + '</button>');
@@ -593,7 +629,7 @@ function dlvBoot() {
 document.addEventListener('DOMContentLoaded', () => {
   if (dlvApi()) { dlvBoot(); return; }
   const s = document.createElement('script');
-  s.src = 'assets/delivery.js?v=30';
+  s.src = 'assets/delivery.js?v=33';
   s.onload = dlvBoot;
   document.head.appendChild(s);
 });

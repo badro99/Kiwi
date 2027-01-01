@@ -310,7 +310,8 @@ function counterStampOrder(order) {
 /* The ticket's head: SUR PLACE / À EMPORTER, and the comment. */
 function counterTicketFields(order) {
   const out = {};
-  if (order && order.service) out.service = order.service === 'surplace' ? 'SUR PLACE' : 'À EMPORTER';
+  if (order && order.delivery && order.delivery.brand) { out.brand = String(order.delivery.brand); out.service = out.brand.toUpperCase(); }   /* la marque, sur sa ligne : celle de la plateforme est déjà pleine */
+  else if (order && order.service) out.service = order.service === 'surplace' ? 'SUR PLACE' : 'À EMPORTER';
   /* Not asked at payment: with a dining room, an order without a table leaves with the
      customer, and the kitchen must know to pack it. A counter without tables serves
      both, so its ticket stays silent rather than guess. */
