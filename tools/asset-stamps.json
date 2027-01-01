@@ -268,8 +268,8 @@
     "sha": "bccf3e7011bee958"
   },
   "assets/boutique-promos-dashboard.js": {
-    "v": "78",
-    "sha": "898c3bc98ada7eaa"
+    "v": "79",
+    "sha": "59fbb8391a04e82a"
   },
   "assets/boutique-size-codes.js": {
     "v": "4",
@@ -1916,8 +1916,8 @@
     "sha": "225b19a5b8810b14"
   },
   "assets/market-dash.js": {
-    "v": "178",
-    "sha": "6ce572ebdc50db2a"
+    "v": "179",
+    "sha": "feade1d602d72aa8"
   },
   "assets/market-form.js": {
     "v": "123",
@@ -2208,8 +2208,8 @@
     "sha": "977c96c1585c1e94"
   },
   "assets/pages-pro-boutique.js": {
-    "v": "332",
-    "sha": "272105ffac835477"
+    "v": "333",
+    "sha": "64908739abd17e3d"
   },
   "assets/pages-pro-menu.css": {
     "v": "1",
@@ -2364,8 +2364,8 @@
     "sha": "cf996fdd6a876f53"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "1052",
-    "sha": "d8294615f124ddf2"
+    "v": "1053",
+    "sha": "c2f4ac6f94383dd6"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -3280,8 +3280,8 @@
     "sha": "9d18d4f1b6dd631d"
   },
   "assets/receipt-social.js": {
-    "v": "8",
-    "sha": "3478f272f3cbe842"
+    "v": "9",
+    "sha": "5ae7e512459fc34b"
   },
   "assets/receipt-ui.js": {
     "v": "8",
@@ -3292,8 +3292,8 @@
     "sha": "f09a64ecf98506ec"
   },
   "assets/receipt.js": {
-    "v": "76",
-    "sha": "f38dfcb66590ea66"
+    "v": "78",
+    "sha": "8cd56dada42ef373"
   },
   "assets/reception-view.js": {
     "v": "4",

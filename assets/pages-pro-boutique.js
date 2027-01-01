@@ -1554,8 +1554,7 @@ function _bqxPieces(raw) {
   if (!/^\d{1,6}$/.test(s)) return { bad: true };
   return { n: parseInt(s, 10) };
 }
-/* Un article de supermarché n'a ni taille ni couleur à nommer. */
-const _bqxPlain = (v) => !!v && /^(TU)?$/.test(String(v.size || '')) && !!_bqxCopy().market;
+const _bqxPlain = (v) => !!v && /^(TU)?$/.test(String(v.size || '')) && !!_bqxCopy().market;   // un article de supermarché n'a ni taille ni couleur à nommer
 function _bqxVarLabel(v) { return _bqxPlain(v) ? '' : [_bqxShownColor(v).label, v && v.size].filter(Boolean).join(' · '); }
 /* Le même, pour l'écran ; _bqxVarLabel reste celui qu'on imprime. */
 function _bqxVarName(v) { return _bqxPlain(v) ? '' : [_bqxColorName(_bqxShownColor(v)), v && v.size].filter(Boolean).join(' · '); }
@@ -1796,7 +1795,7 @@ function _bqxSheetSub(data) {
   return `${_bqxShelf() ? '' : (data.category ? data.category.name : t.noCat) + ' · '} ${_bqxPrice(data.product.priceMAD)} ${t.cur}${_bqxMk ? _bqxMk.perWord(data.product) : ''} · ${_bqxPfFill(t.inStock, { n: data.stock })} · ${_bqxPfFill(t.lowAt, { n: CAT().lowAt(data.product) })}`;
 }
 
-let _bqxMk = null, _bqxMkD = null; const _bqxShelf = () => !!_bqxMkD && !!_bqxCopy().market; /* market-form.js et market-dash.js, la fiche et l'inventaire d'un supermarché */ let _bqxSzMod = null, _bqxSzView = null; const _bqxSz = () => (_bqxSzMod ? Promise.resolve(_bqxSzMod) : import(new URL('assets/boutique-sizes.js?v=157', document.baseURI).href).then((m) => (_bqxCopy().market ? Promise.all([import(new URL('assets/market-form.js?v=123', document.baseURI).href), import(new URL('assets/market-dash.js?v=178', document.baseURI).href)]).then(([k, d]) => { _bqxMk = k; _bqxMkD = d; d.serve((arg) => ({ cat: CAT(), merchant: _bqxVenue(), mode: arg, lang: _bqxPfLang(), price: _bqxPrice, cur: _bqxInvT().cur, onClose: () => { if (_bqxOnInv()) _renderInventory(); } })); }) : Promise.resolve()).then(() => (_bqxSzMod = m))));
+let _bqxMk = null, _bqxMkD = null; const _bqxShelf = () => !!_bqxMkD && !!_bqxCopy().market; /* market-form.js et market-dash.js, la fiche et l'inventaire d'un supermarché */ let _bqxSzMod = null, _bqxSzView = null; const _bqxSz = () => (_bqxSzMod ? Promise.resolve(_bqxSzMod) : import(new URL('assets/boutique-sizes.js?v=157', document.baseURI).href).then((m) => (_bqxCopy().market ? Promise.all([import(new URL('assets/market-form.js?v=123', document.baseURI).href), import(new URL('assets/market-dash.js?v=179', document.baseURI).href)]).then(([k, d]) => { _bqxMk = k; _bqxMkD = d; d.serve((arg) => ({ cat: CAT(), merchant: _bqxVenue(), mode: arg, lang: _bqxPfLang(), price: _bqxPrice, cur: _bqxInvT().cur, onClose: () => { if (_bqxOnInv()) _renderInventory(); } })); }) : Promise.resolve()).then(() => (_bqxSzMod = m))));
 function _bqxOpenProduct(pid, target, drawerOnly) {
   const t = _bqxShT();
   const data = CAT().getProduct(pid);
@@ -1807,7 +1806,7 @@ function _bqxOpenProduct(pid, target, drawerOnly) {
   if (!drawerOnly && /^(boutique|epicerie)$/.test(_bqxCopy().trade)) {   // boutique : au centre, sur ses tailles (assets/boutique-sizes.js, comme à la caisse) ; les autres métiers gardent le tiroir
     _bqxSz().then((S) => { _bqxPfCss(); _bqxDrawerPid = pid; _bqxSzView = S.openDashboard({ modal, modalClass: 'bqx-pf-modal', foot, topHtml: _bqxShelf() ? () => { const d = CAT().getProduct(pid); return d ? _bqxMkD.factsHtml(CAT(), d.product, _bqxPfLang(), `data-action="bqx-prod-edit" data-arg="${_esc(pid)}"`) : ''; } : null, extraHtml: _bqxSrcHtml(pid) + _bqxHistoryHtml(pid), heading: () => { const d = CAT().getProduct(pid); return d && [d.product.name, _bqxSheetSub(d)]; },
       onClose: (v) => { if (_bqxSzView === v) { _bqxSzView = null; _bqxDrawerPid = null; } if (_bqxOnInv()) _renderInventory(); },
-      mount: { cat: CAT(), pid, lang: _bqxPfLang(), target, label: _bqxLabelFor, pick: _bqxShelf() && data.variants.every(_bqxPlain) ? (_all, n) => _bqxPickLabels(pid, n) : null, register: (vid) => handlers['bqx-var-reg'](null, vid), toast: (title, desc) => toast(title, { desc, type: 'success' }) } }); }).catch(() => _bqxOpenProduct(pid, 0, true)); return;
+      mount: { cat: CAT(), pid, lang: _bqxPfLang(), target, label: _bqxLabelFor, pick: _bqxShelf() && data.variants.every(_bqxPlain) ? (_all, n) => _bqxMkD.pickLabels({ cat: CAT(), pid, n, label: _bqxLabelFor, ask: _bqxAskCopies, print: (l, copies) => BC().printLabels([l], { copies }), none: () => toast(t.noCode, { desc: t.noCodeProd, type: 'warn' }) }) : null, register: (vid) => handlers['bqx-var-reg'](null, vid), toast: (title, desc) => toast(title, { desc, type: 'success' }) } }); }).catch(() => _bqxOpenProduct(pid, 0, true)); return;
   }
   _bqxDrawerPid = pid;
   const p = data.product;
@@ -1942,9 +1941,7 @@ function _mzRows() {
   return M.list(f);
 }
 
-/* « TU · Unique » n'apprend rien au supermarché : ni la ligne ni la colonne de la fiche. */
-const _mzVariant = (m) => (_bqxCopy().market && /^(TU|Unique)\b/i.test(String(m.variant || '')) ? '' : m.variant || '');
-
+const _mzVariant = (m) => (_bqxCopy().market && /^(TU|Unique)\b/i.test(String(m.variant || '')) ? '' : m.variant || '');   // « TU · Unique » n'apprend rien au supermarché
 function _mzTableHtml(rows, opts) {
   opts = opts || {};
   const t = _mzT();
@@ -2438,16 +2435,8 @@ function _bqxLabelFor(pid, v) {
   const code = CAT().primaryBarcode(v);
   if (!code) return null;
   const fmt = BC().isValidEan13(code) ? 'ean13' : 'code128';
-  /* Le prix qu'on encaisse, comme à la caisse : une promotion en cours s'imprime, l'ancien prix barré. */
-  const pr = window.KiwiPromosDesk ? window.KiwiPromosDesk.priceOf(pid) : null;
+  const pr = handlers['bpd-price'] ? handlers['bpd-price'](null, pid) : null;   // une promotion en cours s'imprime, l'ancien prix barré (boutique-promos-dashboard.js)
   return { title: p.name, sub: _bqxSzMod ? _bqxSzMod.variantWords(v, _bqxPfLang(), p) : _bqxPlain(v) ? '' : `${v.colorLabel} · ${v.size}`, price: _bqxPrice(pr ? pr.price : p.priceMAD), was: pr ? _bqxPrice(pr.was) : null, code, format: fmt };
-}
-/* Supermarché : combien d'étiquettes de cet article ? 1 proposé, ou tout le stock ; le nombre se tape. */
-function _bqxPickLabels(pid, n) {
-  const t = _bqxShT(), d = CAT().getProduct(pid);
-  const label = d && d.variants.map((v) => _bqxLabelFor(pid, v)).find(Boolean);
-  if (!label) { toast(t.noCode, { desc: t.noCodeProd, type: 'warn' }); return; }
-  _bqxAskCopies((copies) => { BC().printLabels([label], { copies }); }, label.title, 1, n, 999);
 }
 function _bqxPrintVariant(vid) {
   const t = _bqxShT();
@@ -2498,15 +2487,13 @@ function _bqxAskCopies(cb, note, count, start, max) {
       <div class="bqx-pf-hint">${_esc(t.printHint)}</div></div></div>`,
     foot: `<button class="kb ghost" data-dismiss>${_esc(t.cancel)}</button><button data-activation=write class="kb atlas" data-action="bqx-print-go">${_bqxIc('print')}${_esc(t.print)}</button>`,
   });
-  _bqxPrintCb = cb;
-  const b = _bqxModal && _bqxModal.el;
+  _bqxPrintCb = cb; const b = _bqxModal && _bqxModal.el;
   if (!b) return;
   b.classList.add('bqx-pf-modal');
   const inp = b.querySelector('[data-bqx-copies]');
   const total = b.querySelector('[data-bqx-copies-total]');
   const err = b.querySelector('[data-bqx-copies-err]');
-  const per = count || 1;
-  const sync = () => {
+  const per = count || 1, sync = () => {
     const r = _bqxPieces(inp.value);
     total.textContent = r.n > 0 ? t.totalLabels(r.n * per) : '';
     err.hidden = true; inp.setAttribute('aria-invalid', 'false');
@@ -2521,8 +2508,7 @@ handlers['bqx-print-go'] = () => {
   const t = _bqxShT();
   const b = _bqxModal && _bqxModal.el;
   const inp = b && b.querySelector('[data-bqx-copies]');
-  const r = _bqxPieces(inp ? inp.value : '1');
-  const max = Number(inp && inp.getAttribute('data-max')) || 99;
+  const r = _bqxPieces(inp ? inp.value : '1'), max = Number(inp && inp.getAttribute('data-max')) || 99;
   if (!(r.n >= 1 && r.n <= max)) {
     const err = b && b.querySelector('[data-bqx-copies-err]');
     if (err) { err.textContent = t.copiesBad.replace('99', max); err.hidden = false; }

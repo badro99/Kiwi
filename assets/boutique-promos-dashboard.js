@@ -567,13 +567,13 @@
   function labelMAD(n) { return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: Math.round(n * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(n || 0); }
   /* Le prix en promotion d'un article, pour l'étiquette imprimée depuis sa fiche ; null sans promotion en cours. */
   var asked = { pid: null, at: 0, deal: null };   // un article à vingt tailles : une seule lecture du catalogue
-  window.KiwiPromosDesk = { priceOf: function (pid) {
+  H['bpd-price'] = function (_el, pid) {
     if (asked.pid === pid && Date.now() - asked.at < 1000) return asked.deal;
     var deal = null;
     try { if (ready() && tillApplies()) { var item = context().products[pid]; deal = item ? PRM().priceFor(item, { stock: stockOf(item) }) : null; } } catch (_) { deal = null; }
     asked = { pid: pid, at: Date.now(), deal: deal };
     return deal;
-  } };
+  };
   function labelFor(ctx, pid, variant) {
     var item = ctx.products[pid]; if (!item) return null;
     var code = ctx.cat.primaryBarcode(variant); if (!code) return null;

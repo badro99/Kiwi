@@ -85,7 +85,7 @@
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function clone(o) { try { return JSON.parse(JSON.stringify(o)); } catch (_) { return o; } }
   function str(v, max) { return String(v == null ? '' : v).trim().slice(0, max || 120); }
-  function num(v) { var n = +v; return isFinite(n) ? n : 0; }  var ext = {};  try { if (document.head) { var rs = document.createElement('script'); rs.src = 'assets/receipt-social.js?v=8'; rs.async = true; document.head.appendChild(rs); } } catch (_) {}   // les logos des réseaux (receipt-social.js), chargés ici : les pages sont à leur plafond de balises. KiwiReceipt.ext : rendus posés par un autre fichier (doc.gift → receipt-gift.js, doc.prebill → receipt-prebill.js, ce fichier étant à son plafond)
+  function num(v) { var n = +v; return isFinite(n) ? n : 0; }  var ext = {};  try { if (document.head) { var rs = document.createElement('script'); rs.src = 'assets/receipt-social.js?v=9'; rs.async = true; document.head.appendChild(rs); } } catch (_) {}   // les logos des réseaux (receipt-social.js), chargés ici : les pages sont à leur plafond de balises. KiwiReceipt.ext : rendus posés par un autre fichier (doc.gift → receipt-gift.js, doc.prebill → receipt-prebill.js, ce fichier étant à son plafond)
   var QR_SVG = /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="\d{1,4}" height="\d{1,4}" viewBox="0 0 \d{1,3} \d{1,3}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="\d{1,3}" height="\d{1,3}" fill="#[0-9a-fA-F]{3,8}"\/><path fill="#[0-9a-fA-F]{3,8}" d="[Mhvz0-9,\-]*"\/><\/svg>$/;   /* le seul dessin admis sur le ticket : celui de qrcode.js, rien d'autre */ function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
@@ -934,7 +934,7 @@
     /* — l'enseigne — */
     b.align('center');
     if (o.logoRaster && o.logoRaster.length) b.raw(o.logoRaster);   /* le nom juste sous le logo, sans ligne vide */
-    var clean = doc.layout === 'clean', gap = function (n) { b.raw([0x1B, 0x4A, n]); }, credit = function () { b.feed(1); if (clean) b.raw([0x1B, 0x4D, 1]); b.line(PLATFORM_CREDIT); if (clean) b.raw([0x1B, 0x4D, 0]); }; if (clean && o.logoRaster && o.logoRaster.length) gap(6); else if (doc.shop.name) b.size(2, 2).line(doc.shop.name).size(1, 1); var soTop = doc.foot && doc.foot.socialAt === 'top' ? socialOf(doc.foot.social, T, doc.foot.icons) : null; var drawn = clean && soTop && ext.social && ext.social.leadRaster ? ext.social.leadRaster(soTop.names, handleOf(soTop, doc), cols * 12) : null; if (drawn) b.raw(drawn); else if (soTop && ext.social && ext.social.lead) b.raw(ext.social.lead(soTop.names)).line(handleOf(soTop, doc)).raw([0x1B, 0x32]); else if (soTop) b.line(soTop.handle || doc.foot.social); else if (soTop === null && doc.foot && doc.foot.socialAt === 'top' && doc.foot.social) b.line(doc.foot.social);   /* les réseaux sous le nom, quand la propriétaire l'a choisi */
+    var clean = doc.layout === 'clean', gap = function (n) { b.raw([0x1B, 0x4A, n]); }, credit = function () { b.feed(1); if (clean) b.raw([0x1B, 0x4D, 1]); b.line(PLATFORM_CREDIT); if (clean) b.raw([0x1B, 0x4D, 0]); }; if (clean && o.logoRaster && o.logoRaster.length) gap(6); else if (doc.shop.name) b.size(2, 2).line(doc.shop.name).size(1, 1); var soTop = doc.foot && doc.foot.socialAt === 'top' ? socialOf(doc.foot.social, T, doc.foot.icons) : null; var drawn = clean && soTop && ext.social && ext.social.leadRaster ? ext.social.leadRaster(soTop.names, ext.social.handle(soTop, doc), cols * 12) : null; if (drawn) b.raw(drawn); else if (soTop && ext.social && ext.social.lead) b.raw(ext.social.lead(soTop.names)).line(ext.social.handle(soTop, doc)).raw([0x1B, 0x32]); else if (soTop) b.line(soTop.handle || doc.foot.social); else if (soTop === null && doc.foot && doc.foot.socialAt === 'top' && doc.foot.social) b.line(doc.foot.social);   /* les réseaux sous le nom, quand la propriétaire l'a choisi */
     if (doc.shop.legalName) b.line(doc.shop.legalName);
     if (doc.shop.tagline) b.line(doc.shop.tagline);
     doc.shop.contact.forEach(function (c) { wrapText(c, cols - 2).forEach(function (l) { b.line(l); }); });   /* coupé entre deux mots, jamais « Tan / ger » */
@@ -1079,7 +1079,7 @@
     b.line(doc.foot.thanks || T2.thanks);
   }
 
-  function handleOf(so, doc) { var h = so.handle || doc.foot.social; return doc.layout === 'clean' && so.names && so.names.length ? h.replace(/^@/, '') : h; }   /* le logo d'Instagram tient lieu de @ */  function wrapText(s, cols) {
+  function wrapText(s, cols) {
     var out = [];   /* un retour à la ligne tapé dans l'éditeur reste un retour à la ligne (Vogue Home, 4 déc.) */
     String(s || '').split(/\r?\n/).forEach(function (para) { var cur = ''; para.split(/\s+/).forEach(function (w) {
       if (!w) return; if (!cur) { cur = w; return; }
@@ -1121,7 +1121,7 @@
 
     out.push('<div class="kr-ticket kr-d-' + esc(doc.density || 'normal') + (doc.lang === 'ar' ? ' kr-rtl' : '') + (doc.layout === 'clean' ? ' kr-clean' : '') + '" dir="' + (doc.lang === 'ar' ? 'rtl' : 'ltr') + '">');
     if (doc.shop.logo) out.push('<div class="kr-logo"><img alt="" src="' + esc(doc.shop.logo) + '"/></div>');
-    if (doc.shop.name && !(doc.layout === 'clean' && doc.shop.logo)) P('kr-shop', doc.shop.name); var soTopH = doc.foot && doc.foot.socialAt === 'top' ? socialOf(doc.foot.social, T, doc.foot.icons) : null; if (soTopH && ext.social && ext.social.leadHtml) out.push(ext.social.leadHtml(soTopH.names, handleOf(soTopH, doc))); else if (soTopH) P('kr-c kr-sm', soTopH.handle || doc.foot.social); else if (doc.foot && doc.foot.socialAt === 'top' && doc.foot.social) P('kr-c kr-sm', doc.foot.social);
+    if (doc.shop.name && !(doc.layout === 'clean' && doc.shop.logo)) P('kr-shop', doc.shop.name); var soTopH = doc.foot && doc.foot.socialAt === 'top' ? socialOf(doc.foot.social, T, doc.foot.icons) : null; if (soTopH && ext.social && ext.social.leadHtml) out.push(ext.social.leadHtml(soTopH.names, ext.social.handle(soTopH, doc))); else if (soTopH) P('kr-c kr-sm', soTopH.handle || doc.foot.social); else if (doc.foot && doc.foot.socialAt === 'top' && doc.foot.social) P('kr-c kr-sm', doc.foot.social);
     if (doc.shop.legalName) P('kr-c kr-sm', doc.shop.legalName);
     if (doc.shop.tagline) P('kr-c kr-sm', doc.shop.tagline);
     doc.shop.contact.forEach(function (c) { P('kr-c kr-sm', c); });

@@ -129,6 +129,8 @@
         return out.concat([0x1B, 0x32]);
       } catch (_) { return null; }
     },
+    /* Le @compte à écrire sous le nom ; en mise en page « épurée », le logo tient lieu de @. */
+    handle: function (so, doc) { var h = so.handle || doc.foot.social; return doc.layout === 'clean' && so.names && so.names.length ? h.replace(/^@/, '') : h; },
     leadHtml: function (names, handle) {
       var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
       return '<div class="kr-c kr-sm" style="display:flex;justify-content:center;align-items:center;gap:1.2mm;font-weight:700;margin:.4mm 0 .8mm">' + (names || []).filter(function (k) { return PATHS[k]; }).map(function (k) {

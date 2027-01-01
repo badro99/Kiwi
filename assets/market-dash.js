@@ -128,3 +128,11 @@ function css() {
   @media (prefers-reduced-motion:reduce){.mksc-cam,.mksc-cam-laser{animation:none}}`;
   document.head.appendChild(s);
 }
+
+/* Combien d'étiquettes de cet article ? 1 proposé, ou tout le stock ; le nombre se tape.
+   La fenêtre est celle du tableau de bord (_bqxAskCopies, pages-pro-boutique.js). */
+export function pickLabels(o) {
+  const d = o.cat.getProduct(o.pid), label = d && d.variants.map((v) => o.label(o.pid, v)).find(Boolean);
+  if (!label) { o.none(); return; }
+  o.ask((copies) => o.print(label, copies), label.title, 1, o.n, 999);
+}
