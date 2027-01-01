@@ -1640,7 +1640,7 @@
         return;
       }
 
-      const d   = entry.time instanceof Date ? entry.time : new Date(entry.time);
+      const at  = entry.time instanceof Date ? entry.time : new Date(entry.time), d = (globalThis.window?.KiwiDayReport?.wall?.(at) || at);
       const dd  = String(d.getDate()).padStart(2, '0');
       const mo  = String(d.getMonth() + 1).padStart(2, '0');
       const yy  = d.getFullYear();
@@ -2057,7 +2057,7 @@
       let cardReport = null; try { if (typeof buildDayReport === 'function') cardReport = buildDayReport(null, 0, true); } catch (_) {}
       const DZ = cardReport && cardReport.deliveries ? (function (d) { try { document.dispatchEvent(new CustomEvent('kiwi-delivery-z', { detail: d })); } catch (_) {} return d.out || null; })({ op: 'view', report: cardReport, lang: String(document.documentElement.lang || '').slice(0, 2) }) : null;
       const rows = [
-        ['Service ouvert à', `${pad2(openedAt.getHours())}:${pad2(openedAt.getMinutes())}`, false, ''],
+        ['Service ouvert à', `${pad2((globalThis.window?.KiwiDayReport?.wall?.(openedAt) || openedAt).getHours())}:${pad2(openedAt.getMinutes())}`, false, ''],
         ['Durée du service', fmtDur(durMin),                                               false, ''],
         ['Transactions',     String(tot.txns),                                             false, ''],
         ['Tables réglées',   String(shift.tablesPaid),                                      false, ''],
@@ -2073,7 +2073,7 @@
       if (handovers.length > 0) {
         rows.push(['Passations de caisse', String(handovers.length), false, '']);
         handovers.forEach(h => {
-          const ht = new Date(h.time);
+          const ht0 = new Date(h.time), ht = (globalThis.window?.KiwiDayReport?.wall?.(ht0) || ht0);
           rows.push([`${pad2(ht.getHours())}:${pad2(ht.getMinutes())} · ${h.fromName} → ${h.toName}`,
                      fmtEcart(h.ecart), true, 'sub']);
         });
@@ -2321,7 +2321,7 @@
     function dayReportPrintOpts(report, copyLabel) {
       const DR = window.KiwiDayReport;
       const V = DR ? DR.vocab() : { items: 'articles' };
-      const hm = (ms) => { if (!ms) return ''; const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+      const hm = (ms) => { if (!ms) return ''; const at = new Date(ms), d = (globalThis.window?.KiwiDayReport?.wall?.(at) || at); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
       const p = String(report.day || '').split('-');
       return {
         report: report,
@@ -2708,7 +2708,7 @@
         return;
       }
       body.innerHTML = list.map(e => {
-        const hh = String(e.time.getHours()).padStart(2, '0');
+        const hh = String((globalThis.window?.KiwiDayReport?.wall?.(e.time) || e.time).getHours()).padStart(2, '0');
         const mm = String(e.time.getMinutes()).padStart(2, '0');
         const isRefund = e.kind === 'refund';
         const isComplimentary = e.kind === 'complimentary' || e.settlementKind === 'complimentary' || e.method === 'complimentary';
@@ -2998,7 +2998,7 @@
         return;
       }
       list.innerHTML = cashMovements.slice().reverse().map(m => {
-        const hh = String(m.time.getHours()).padStart(2, '0');
+        const hh = String((globalThis.window?.KiwiDayReport?.wall?.(m.time) || m.time).getHours()).padStart(2, '0');
         const mm = String(m.time.getMinutes()).padStart(2, '0');
         const icon = m.type === 'in' ? 'arrow-down-to-line' : 'arrow-up-from-line';
         const sign = m.type === 'in' ? '+ ' : '− ';

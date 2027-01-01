@@ -7,7 +7,8 @@
  * whose computer is played by a stand-in for « Kiwi Imprimante » (127.0.0.1:9110):
  *   A. Windows, nothing installed: one question, the download, the screen moves on
  *      by itself once the app answers, the till printer comes first, PDF and fax do
- *      not show, no paper is said as such, and nothing is saved before « Oui ».
+ *      not show, no paper is said as such, and the first printer is kept as soon
+ *      as its test is out, even if the window is closed before « Oui ».
  *   B. « Non » gives advice and saves nothing; the old settings are all still there.
  *   C. The 1.4.0 bridge shops have today keeps printing, and offers the new app.
  *   D. An iPad is told the counter computer prints for it. */
@@ -155,16 +156,21 @@ try {
     await k.tap('Imprimer un ticket test');
     await k.sees('Le ticket est-il sorti ?');
     await k.shot('did-it-print');
-    check(!(await k.config()).osPrinter, 'still nothing saved before the answer');
+    check((await k.config()).osPrinter === 'XP-80C', 'the ticket is out: the printer is already kept');
+    await k.close(); await k.open();
+    await k.sees('Changer d’imprimante');
+    check((await k.config()).osPrinter === 'XP-80C', 'closing the window without answering loses nothing');
+    await k.tap('Imprimer un ticket test');
+    await k.sees('Le ticket est-il sorti ?');
     await k.tap('Oui');
     await k.sees('XP-80C'); await k.sees('Prête');
     await k.shot('ready');
     const cfg = await k.config();
     check(cfg.osPrinter === 'XP-80C' && cfg.ip === '' && cfg.paper === '80', '« Oui » saves the printer');
-    check(pc.printed.length === 2 && pc.printed.every((p) => p.to === 'XP-80C' && p.bytes.includes('Kiwi')), 'two test tickets went to it');
+    check(pc.printed.length === 3 && pc.printed.every((p) => p.to === 'XP-80C' && p.bytes.includes('Kiwi') && p.bytes.includes('XP-80C')), 'three test tickets went to it, with its name on them');
     await k.tap('Ouvrir le tiroir-caisse');
     await sleep(500);
-    check(pc.printed.length === 3 && pc.printed[2].bytes.includes(Buffer.from([0x1b, 0x70])), 'the drawer button opens the drawer');
+    check(pc.printed.length === 4 && pc.printed[3].bytes.includes(Buffer.from([0x1b, 0x70])), 'the drawer button opens the drawer');
     await k.close(); await k.open();
     await k.sees('Changer d’imprimante');
     check(!/branchée \?/.test(await k.text()), 'next time the window opens on the printer, not on the question');
@@ -181,7 +187,7 @@ try {
     await k.sees('Réessayer');
     await k.shot('advice');
     const c = await k.config();
-    check(!c.osPrinter && c.paper === '80', '« Non » saves nothing');
+    check(!c.osPrinter && c.paper === '80', '« Non » takes the printer back');
     await k.page.click('.kpg-adv > summary');
     await k.page.waitForSelector('#kpr-stations-box', { visible: true });
     await k.shot('advanced');

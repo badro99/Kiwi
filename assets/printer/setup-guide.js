@@ -494,12 +494,17 @@
     };
     CURE.waiting = CURE.offline;
     function run(t, btn, again) {
-      var mine = turn;
+      var mine = turn, was = Object.assign({}, core.getConfig()), first = !current();
       btn.disabled = true; btn.textContent = tr('Impression…');
-      deliver(t, window.KiwiEscPos.testSlip({ paper: paper, ip: t.ip })).then(function (r) { return r; }, function () { return { ok: false }; }).then(function (r) {
+      deliver(t, window.KiwiEscPos.testSlip({ paper: paper, ip: String(t.ip || t.name || '').slice(0, 28) })).then(function (r) { return r; }, function () { return { ok: false }; }).then(function (r) {
+        /* The first printer of a till is kept as soon as its test is out: on 1 January
+           2027 a shop closed this window before « Oui », and two sales printed nothing.
+           « Non » takes it back. Replacing a working printer still waits for « Oui ». */
+        var shut = !card.isConnected, out = r.ok && !WHY[r.state];
+        var kept = first && out && (shut || live(mine)) && keep(t, paper);
         if (!live(mine)) return;
         var why = r.ok ? WHY[r.state] : WHY[r.reason] || (t.kind === 'ip' ? 'L’imprimante ne répond pas à cette adresse.' : 'Le ticket n’est pas parti.');
-        if (why) failed(t, again, why, CURE[r.ok ? r.state : r.reason]); else asked(t, again);
+        if (why) failed(t, again, why, CURE[r.ok ? r.state : r.reason]); else asked(t, again, kept ? function () { core.setConfig({ osPrinter: was.osPrinter || '', ip: was.ip || '', port: was.port || '9100', paper: was.paper || paper }); } : null);
       });
     }
     function list(tag, lines) {
@@ -507,13 +512,13 @@
       lines.forEach(function (x) { el.appendChild(h('li', { text: x })); });
       return el;
     }
-    function asked(t, again) {
+    function asked(t, again, undo) {
       var yes = button('Oui', function () {
         if (!keep(t, paper)) return;   // the window already says why it could not be stored
         home(t, true);
       }, 'kpg-go');
       show(h('div', { 'class': 'kpg-c' }, icon('receipt_long'), h('div', {}, h('b', { text: 'Le ticket est-il sorti ?' }), h('small', { text: 'Regardez l’imprimante.' }))),
-        h('div', { 'class': 'kpg-two' }, button('Non', function () { failed(t, again); }), yes));
+        h('div', { 'class': 'kpg-two' }, button('Non', function () { if (undo) undo(); failed(t, again); }), yes));
       yes.focus({ preventScroll: true });
     }
     function failed(t, again, why, cure) {

@@ -683,7 +683,7 @@ for (const test of [
   'till-data-guards-test.mjs',
   'z-reconciliation-browser-test.mjs',
   'caisse-winter-clock-test.mjs',
-  'device-timezone-test.mjs',
+  'device-timezone-test.mjs', 'receipt-shop-hour-test.mjs',
   /* Une caisse appairée s'ouvre sur sa propre preuve, sans le mot de passe du
      patron : page et API de la caisse seulement, jamais le tableau de bord. */
   'till-gate-test.mjs', 'live-socket-ticket-test.mjs', 'live-dashboard-test.mjs', 'kitchen-proof-test.mjs', 'sister-stock-test.mjs', 'bestsellers-test.mjs', 'boutique-card-check-test.mjs',

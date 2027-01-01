@@ -1,7 +1,7 @@
-import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, isToday, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=756'; import { tillPriceList as tpl } from './price-list.js?v=7';
+import { CLIENTES, CL, RAYONS, state, root, stockOf, promoFor, findSale, P, toast, ticketTotals, ticketCount, STAFF, bqKitSkin, assignTicketNumber, prepareTicketNumber, releaseTicketNumber, stockAdd, freshTicket, renderBadges, checkout, availableStock, lineUnit, linePromo, firstFreeFor, ticketClient, sizesOf, openVeil, sizeWord, _bqKey, closeVeil, pvReal, initials, activeAvoirs, queueIfOffline, whenLabel, SALES, isToday, switchView, firstName, firstFree, variantStock, BY_EAN , merchantSlug } from '../pos-boutique.js?v=757'; import { tillPriceList as tpl } from './price-list.js?v=7';
 import { camSupported, camScanner } from '../retail-cam-scan.js?v=2';
-import { armScanCapture, disarmScanCapture, handleWedge, bqBon, bqReal, openExchSummary, openVoucher, openScannerTest, normScan, paidAmount } from './checkout.js?v=645'; import { bonCode } from './ticket-scan.js?v=3';
-import { offerRegister } from './inventory.js?v=645';
+import { armScanCapture, disarmScanCapture, handleWedge, bqBon, bqReal, openExchSummary, openVoucher, openScannerTest, normScan, paidAmount } from './checkout.js?v=646'; import { bonCode } from './ticket-scan.js?v=3';
+import { offerRegister } from './inventory.js?v=646';
 import { ticketOwner } from './ticket-owner.js?v=10'; import { keptPrice } from '../exchange-queue.js?v=2';
 import { ticketRemise } from './ticket-remise.js?v=85';
 import { agreedUnit, maxPct } from './bargain.js?v=3';
@@ -12,7 +12,7 @@ import '../money-cents.js?v=8'; import { cardLine, clientReward, rewardHint, rew
 import { photoImg } from '../retail-photos.js?v=8'; import { PAGE, shown, shelf as pageShelf, shelfHtml, shelfAdd, follow } from '../retail-pages.js?v=1'; import { bestItems, bestOpen, bestTouched, BEST_LABEL } from '../retail-bestsellers.js?v=2';
 import { paintClientNotes, isNoExpiry } from '../retail-avance.js?v=35'; import { oversellOk } from './oversell.js?v=5'; import { oddInject } from './odd-box.js?v=88'; import { isMarket, walkIn, marketArt, marketDesk, perUnit, saySize, basePid } from './market.js?v=60';
 let CX_NOTE = null;   // l'échange groupé, chargé à part (pas d'import statique : cycle)
-import('./exch-combined.js?v=407').then((m) => { CX_NOTE = m; }).catch(() => {});
+import('./exch-combined.js?v=408').then((m) => { CX_NOTE = m; }).catch(() => {});
 
 
   /* ───────────────────────── helpers ───────────────────────── */
@@ -31,7 +31,8 @@ import('./exch-combined.js?v=407').then((m) => { CX_NOTE = m; }).catch(() => {})
   const DAYS   = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
   const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   const pad2   = (n) => String(n).padStart(2, '0');
-  const fmtDT  = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} · ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  const wall   = (d) => globalThis.window?.KiwiDayReport?.wall?.(d) || d;   // l'heure du magasin, pas celle de l'appareil (KiwiDayReport.wall)
+  const fmtDT  = (at, d = wall(at)) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} · ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
   const fmtDay = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
   /* Un avoir vit six mois : son échéance tombe presque toujours l'année suivante.
      Sans millésime, « sam. 14 févr. » sur un bon papier ne dit pas si c'est celui
@@ -51,7 +52,7 @@ import('./exch-combined.js?v=407').then((m) => { CX_NOTE = m; }).catch(() => {})
     return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : new Date(t - 5 * 3600000 - 1);
   };
   const fmtValidUntil = (until) => isNoExpiry(until) ? tr('sans date limite') : fmtDayY(creditLastDay(until));   // Validité des bons vide : l'an 2999
-  const fmtHM  = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  const fmtHM  = (at, d = wall(at)) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
   const MIN = 60 * 1000;
 
   /* Deterministic pseudo-barcode (Code-39 lookalike) from any id. */

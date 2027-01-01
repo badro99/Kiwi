@@ -151,7 +151,7 @@
         return;
       }
       body.innerHTML = list.map(e => {
-        const hh = String(e.time.getHours()).padStart(2, '0');
+        const hh = String((globalThis.window?.KiwiDayReport?.wall?.(e.time) || e.time).getHours()).padStart(2, '0');
         const mm = String(e.time.getMinutes()).padStart(2, '0');
         const isRefund = e.kind === 'refund';
         const isComplimentary = e.kind === 'complimentary' || e.settlementKind === 'complimentary' || e.method === 'complimentary';
