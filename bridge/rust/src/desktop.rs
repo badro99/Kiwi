@@ -144,12 +144,20 @@ fn take_over() -> bool {
     }
     true // it would not stop: serve on the next port rather than not at all
 }
+/// Windows looks for a bare program name next to the calling program first, and ours is
+/// first opened from a downloads folder: always name the system's own copy in full.
+fn system_tool(name: &str) -> PathBuf {
+    #[cfg(windows)]
+    return win::system_dir().join(name);
+    #[cfg(not(windows))]
+    PathBuf::from(name)
+}
 /// The Node bridge (1.0 to 1.4) people launched from their downloads, by its own file name.
 fn stop_legacy() {
     if cfg!(windows) {
-        run(Command::new("taskkill").args(["/F", "/IM", "kiwi-printer-bridge-win*"]));
+        run(Command::new(system_tool("taskkill.exe")).args(["/F", "/IM", "kiwi-printer-bridge-win*"]));
     } else {
-        run(Command::new("pkill").args(["-f", "kiwi-printer-bridge-macos"]));
+        run(Command::new("/usr/bin/pkill").args(["-f", "kiwi-printer-bridge-macos"]));
     }
 }
 
@@ -284,15 +292,15 @@ fn start() {
 #[cfg(target_os = "macos")]
 fn start() {
     let domain = format!("gui/{}", uid());
-    run(Command::new("launchctl").args(["bootstrap", &domain]).arg(plist()));
-    run(Command::new("launchctl").args(["kickstart", &format!("{domain}/{LABEL}")]));
+    run(Command::new("/bin/launchctl").args(["bootstrap", &domain]).arg(plist()));
+    run(Command::new("/bin/launchctl").args(["kickstart", &format!("{domain}/{LABEL}")]));
 }
 #[cfg(not(any(windows, target_os = "macos")))]
 fn start() {}
 
 #[cfg(target_os = "macos")]
 fn uid() -> String {
-    run(Command::new("id").arg("-u")).1.trim().to_string()
+    run(Command::new("/usr/bin/id").arg("-u")).1.trim().to_string()
 }
 #[cfg(target_os = "macos")]
 fn plist() -> PathBuf {
@@ -300,7 +308,7 @@ fn plist() -> PathBuf {
 }
 #[cfg(target_os = "macos")]
 fn bootout() {
-    run(Command::new("launchctl").args(["bootout", &format!("gui/{}/{LABEL}", uid())]));
+    run(Command::new("/bin/launchctl").args(["bootout", &format!("gui/{}/{LABEL}", uid())]));
 }
 #[cfg(target_os = "macos")]
 fn register() {
@@ -336,6 +344,15 @@ mod win {
         fn RegSetKeyValueW(k: isize, sub: Wide, name: Wide, kind: u32, data: *const c_void, n: u32) -> i32;
         fn RegDeleteKeyValueW(k: isize, sub: Wide, name: Wide) -> i32;
         fn RegDeleteTreeW(k: isize, sub: Wide) -> i32;
+    }
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetSystemDirectoryW(b: *mut u16, n: u32) -> u32;
+    }
+    pub fn system_dir() -> std::path::PathBuf {
+        let mut b = [0u16; 260];
+        let n = unsafe { GetSystemDirectoryW(b.as_mut_ptr(), 260) } as usize;
+        if n == 0 || n >= 260 { "C:\\Windows\\System32".into() } else { String::from_utf16_lossy(&b[..n]).into() }
     }
     #[link(name = "shell32")]
     unsafe extern "system" {
@@ -397,7 +414,7 @@ fn menu_link() -> Option<PathBuf> {
 #[cfg(windows)]
 fn shortcut() {
     let Some(link) = menu_link() else { return };
-    run(Command::new("powershell")
+    run(Command::new(system_tool("WindowsPowerShell\\v1.0\\powershell.exe"))
         .args([
             "-NoProfile",
             "-NonInteractive",
@@ -412,13 +429,13 @@ fn open(what: &str) {
     #[cfg(windows)]
     win::open(what);
     #[cfg(not(windows))]
-    run(Command::new("open").arg(what));
+    run(Command::new("/usr/bin/open").arg(what));
 }
 fn alert(text: &str) {
     #[cfg(windows)]
     win::message(text, TITLE);
     #[cfg(not(windows))]
-    run(Command::new("osascript").args([
+    run(Command::new("/usr/bin/osascript").args([
         "-e",
         "on run argv",
         "-e",
@@ -452,9 +469,10 @@ pub fn uninstall() {
         win::drop_tree(APP_KEY);
         // A running program cannot delete its own file: hand the last step to cmd, after we exit.
         use std::os::windows::process::CommandExt;
-        let _ = Command::new("cmd")
-            .raw_arg("/c ping -n 3 127.0.0.1 >nul & del /q \"%KIWI_DIR%\\Kiwi Imprimante.*\" & rd \"%KIWI_DIR%\"")
+        let _ = Command::new(system_tool("cmd.exe"))
+            .raw_arg("/c %KIWI_PING% -n 3 127.0.0.1 >nul & del /q \"%KIWI_DIR%\\Kiwi Imprimante.*\" & rd \"%KIWI_DIR%\"")
             .env("KIWI_DIR", root())
+            .env("KIWI_PING", system_tool("ping.exe"))
             .current_dir(env::temp_dir())
             .creation_flags(0x08000000)
             .spawn();
@@ -493,7 +511,28 @@ fn build_key() -> &'static str {
         "win-x64"
     }
 }
-/// Reads /downloads/kiwi-imprimante.json. Anything odd is no offer at all.
+/// Only the holder of the signing key (never on the website) can offer an update:
+/// a hijacked site or network can at worst stop updates, not push a program.
+/// A CI build replaces the key to rehearse an update.
+const UPDATE_KEY: &str = match option_env!("KIWI_UPDATE_KEY") {
+    Some(k) => k,
+    None => include_str!("../update-key.txt"),
+};
+fn unhex(s: &str) -> Option<Vec<u8>> {
+    let s = s.trim();
+    (s.len() % 2 == 0 && s.is_ascii())
+        .then(|| (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).ok()).collect())?
+}
+/// /downloads/kiwi-imprimante.json is {"signed": "<the manifest, as text>", "signature": "<hex>"}.
+pub fn signed(envelope: &[u8], key: &str) -> Option<Value> {
+    let e: Value = serde_json::from_slice(envelope).ok()?;
+    let text = e["signed"].as_str()?;
+    ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, unhex(key)?)
+        .verify(text.as_bytes(), &unhex(e["signature"].as_str()?)?)
+        .ok()?;
+    serde_json::from_str(text).ok()
+}
+/// Anything odd in the manifest is no offer at all.
 pub fn offer(manifest: &Value, key: &str, current: &str) -> Option<Offer> {
     let version = manifest["version"].as_str()?;
     let digits = |s: &str| !s.is_empty() && s.len() < 4 && s.bytes().all(|b| b.is_ascii_digit());
@@ -525,7 +564,7 @@ fn fetch(url: &str, max: u64, timeout: u64) -> Option<Vec<u8>> {
 }
 fn update(a: &App) -> Option<()> {
     let manifest = fetch(&format!("{}/downloads/kiwi-imprimante.json", a.url), 20_000, 15_000)?;
-    let o = offer(&serde_json::from_slice(&manifest).ok()?, build_key(), VERSION)?;
+    let o = offer(&signed(&manifest, UPDATE_KEY)?, build_key(), VERSION)?;
     let body = fetch(&format!("{}{}", a.url, o.path), o.size, 180_000)?;
     if !matches(&body, &o) {
         return None;
@@ -552,7 +591,7 @@ fn update(a: &App) -> Option<()> {
     }
     swap(&fresh, &target).ok()?;
     #[cfg(target_os = "macos")]
-    run(Command::new("codesign").args(["--force", "--sign", "-"]).arg(root()));
+    run(Command::new("/usr/bin/codesign").args(["--force", "--sign", "-"]).arg(root()));
     std::process::exit(RESTART)
 }
 fn setting(name: &str, default: u64) -> u64 {
@@ -604,6 +643,22 @@ mod tests {
             m["version"] = json!(v);
             assert!(offer(&m, "mac", "1.6.0").is_none(), "version {v}");
         }
+    }
+    #[test]
+    fn signatures() {
+        use ring::signature::{Ed25519KeyPair, KeyPair};
+        let hex = |b: &[u8]| b.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        let pair = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
+        let key = hex(pair.public_key().as_ref());
+        let text = good().to_string();
+        let wrap = |t: &str, sig: &str| json!({"signed":t,"signature":sig}).to_string().into_bytes();
+        let sig = hex(pair.sign(text.as_bytes()).as_ref());
+        assert_eq!(signed(&wrap(&text, &sig), &key).unwrap(), good());
+        assert!(signed(&wrap(&text.replace("9.0.1", "9.0.2"), &sig), &key).is_none(), "changed text");
+        assert!(signed(&wrap(&text, ""), &key).is_none(), "no signature");
+        assert!(signed(good().to_string().as_bytes(), &key).is_none(), "bare manifest");
+        assert!(signed(&wrap(&text, &sig), UPDATE_KEY).is_none(), "another key");
+        assert_eq!(unhex(UPDATE_KEY).unwrap().len(), 32, "the built-in key is an Ed25519 key");
     }
     #[test]
     fn digest() {

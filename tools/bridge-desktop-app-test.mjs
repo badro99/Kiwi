@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /* bridge-desktop-app-test · « Kiwi Imprimante » on a real Windows or Mac, as a shop lives it.
  *
- *   node tools/bridge-desktop-app-test.mjs <app> <same app built as 9.0.0>
+ *   node tools/bridge-desktop-app-test.mjs <app> <7.0.0> <9.0.0> <test key>
+ *
+ * 7.0.0 and 9.0.0 are the same app, built to trust a throwaway update key.
  *
  * It installs, prints, crashes, updates and removes the app on the machine that
  * runs it, so it only runs on a throwaway CI machine (.github/workflows/
@@ -11,7 +13,7 @@
  * its hand-made start-up file; the app starts with the session; a second double
  * click never makes a second bridge; raw bytes reach an installed printer
  * unchanged; a crash repairs itself; an update is taken only when its digest is
- * right; uninstalling leaves nothing running. */
+ * right and its signature ours; uninstalling leaves nothing running. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -19,6 +21,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { envelope } from './publish-printer-app.mjs';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 
 const WIN = process.platform === 'win32', MAC = process.platform === 'darwin';
@@ -26,8 +29,9 @@ if (!process.env.CI || !(WIN || MAC) || !process.argv[2]) {
   console.log('○ bridge-desktop-app not run: it installs the app on this machine, so it only runs in .github/workflows/printer-app.yml');
   process.exit(0);
 }
-const [app, next] = process.argv.slice(2).map((p) => path.resolve(p));
+const [app, trial, next, keyFile] = process.argv.slice(2).map((p) => path.resolve(p));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+setTimeout(() => { console.error('✗ stuck for 6 minutes'); process.exit(1); }, 360000).unref();
 let n = 0;
 const ok = (v, what) => { assert.ok(v, what); n++; console.log('  ✓ ' + what); };
 const ORIGIN = { Origin: 'https://kiwi-os.com' };
@@ -37,7 +41,8 @@ async function until(what, test, seconds = 40) {
   const end = Date.now() + seconds * 1000;
   for (;;) { const v = await test(); if (v) return v; if (Date.now() > end) throw new Error('timeout: ' + what + ' · ' + JSON.stringify(await bridges())); await sleep(400); }
 }
-const ps = (script) => execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', "$ErrorActionPreference='Stop';" + script], { encoding: 'utf8' }).trim();
+const ps = (script) => execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', "$ErrorActionPreference='Stop';" + script], { encoding: 'utf8', timeout: 90000 }).trim();
+const windows = () => (WIN ? ps("Get-Process | Where-Object { $_.MainWindowTitle -or $_.ProcessName -match 'kiwi' } | ForEach-Object { $_.ProcessName + ' [' + $_.MainWindowTitle + '] ' + $_.Path } | Out-String") : '');
 const home = os.homedir();
 const root = WIN ? path.join(process.env.LOCALAPPDATA, 'Kiwi Imprimante') : path.join(home, 'Applications/Kiwi Imprimante.app');
 const installed = WIN ? path.join(root, 'Kiwi Imprimante.exe') : path.join(root, 'Contents/MacOS/kiwi-imprimante');
@@ -47,16 +52,17 @@ const version = spawnSync(app, ['--version'], { encoding: 'utf8' }).stdout.trim(
 ok(/^\d+\.\d+\.\d+$/.test(version), 'the app says its version: ' + version);
 
 /* Where updates come from in this test; the app inherits it from our environment. */
-let manifest = { version };
+const good = (m) => envelope(m, fs.readFileSync(keyFile));
+let offered = '{}';
 const site = http.createServer((req, res) => {
-  if (req.url === '/downloads/kiwi-imprimante.json') { res.end(JSON.stringify(manifest)); return; }
+  if (req.url === '/downloads/kiwi-imprimante.json') { res.end(offered); return; }
   if (req.url === '/downloads/next') { res.end(fs.readFileSync(next)); return; }
   res.statusCode = 404; res.end('{}');
 });
 await new Promise((r) => site.listen(0, '127.0.0.1', r));
 const clean = { ...process.env };
 for (const k of Object.keys(clean)) if (k.startsWith('KIWI_')) delete clean[k];
-const doubleClick = (file) => { const c = spawn(file, [], { env: clean, stdio: 'ignore', detached: true }); c.unref(); return new Promise((r) => c.once('exit', r)); };
+const doubleClick = (file) => { const c = spawn(file, [], { env: clean, stdio: 'ignore', detached: true }); c.unref(); return new Promise((r, no) => { const t = setTimeout(() => no(new Error('still open after 60 s, probably a message on screen: ' + windows())), 60000); c.once('exit', () => { clearTimeout(t); r(); }); }); };
 
 // 1 · the bridge shops have today, started from their downloads
 if (WIN && process.env.OLD_BRIDGE) {
@@ -98,7 +104,7 @@ if (WIN) {
 } else {
   tcp = net.createServer((s) => { s.on('data', (d) => { received = Buffer.concat([received, d]); }); s.on('error', () => {}); });
   await new Promise((r) => tcp.listen(19100, '127.0.0.1', r));
-  execFileSync('sudo', ['lpadmin', '-p', printerName, '-E', '-v', 'socket://127.0.0.1:19100', '-m', 'raw'], { stdio: 'inherit' });
+  execFileSync('sudo', ['lpadmin', '-p', printerName, '-E', '-v', 'socket://127.0.0.1:19100', '-m', 'drv:///sample.drv/generic.ppd'], { stdio: 'inherit' });
 }
 const seen = await call('/kiwi/printers');
 console.log('    printers: ' + JSON.stringify(seen.details));
@@ -135,7 +141,7 @@ if (WIN) {
 }
 ok(true, 'killed, it comes back by itself');
 
-// 5 · an update: refused when its digest is wrong, taken when it is right
+// 5 · updates: only ours, only intact
 const body = fs.readFileSync(next), key = MAC ? 'mac' : process.env.APP_KEY || 'win-x64';
 const sha256 = createHash('sha256').update(body).digest('hex');
 const restartWithTestSite = async () => {
@@ -145,11 +151,20 @@ const restartWithTestSite = async () => {
   spawn(installed, [WIN ? '--background' : '--service'], { env, stdio: 'ignore', detached: true }).unref();
   await until('the start', async () => (await bridges()).length === 1);
 };
-manifest = { version: '9.0.0', files: { [key]: { path: '/downloads/next', sha256: sha256.replace(/^./, (c) => (c === '0' ? '1' : '0')), size: body.length } } };
-await restartWithTestSite();
-await sleep(5000);
-ok((await bridges())[0].p.version === version, 'a file with the wrong digest is refused');
-manifest.files[key].sha256 = sha256;
+const refuses = async (offer, still, what) => {
+  offered = offer;
+  await restartWithTestSite();
+  await sleep(4000);
+  ok((await bridges())[0].p.version === still, what);
+};
+const manifest = { version: '9.0.0', files: { [key]: { path: '/downloads/next', sha256, size: body.length } } };
+await refuses(good(manifest), version, 'the published app refuses an update signed by someone else');
+await doubleClick(trial);
+await until('version 7.0.0', async () => { const b = await bridges(); return b.length === 1 && b[0].p.version === '7.0.0'; });
+ok(true, 'a newer download replaces the installed app');
+await refuses(JSON.stringify(manifest), '7.0.0', 'an unsigned update is refused');
+await refuses(good({ ...manifest, files: { [key]: { ...manifest.files[key], sha256: sha256.replace(/^./, (c) => (c === '0' ? '1' : '0')) } } }), '7.0.0', 'a file with the wrong digest is refused');
+offered = good(manifest);
 await restartWithTestSite();
 if (MAC) {
   /* Started by hand here, so launchd does not restart it: start it once, as launchd would. */
@@ -157,7 +172,7 @@ if (MAC) {
   spawn(installed, ['--service'], { env: clean, stdio: 'ignore', detached: true }).unref();
 }
 const updated = await until('version 9.0.0', async () => (await bridges()).find((b) => b.p.version === '9.0.0'));
-ok(updated.port === 9110 && updated.p.capability === cap, 'the right file replaces the app, and the till stays recognised');
+ok(updated.port === 9110 && updated.p.capability === cap, 'a signed, intact update is taken, and the till stays recognised');
 
 // 6 · removal
 if (WIN) execFileSync(installed, ['--uninstall'], { stdio: 'ignore' }); else await call('/kiwi/uninstall', {});

@@ -41,17 +41,25 @@ jobs:
           cargo test --locked --target ${{ matrix.target }}
           cargo build --release --locked --target ${{ matrix.target }}
           mkdir -p dist/next && cp target/${{ matrix.target }}/release/kiwi-printer-bridge.exe dist/${{ matrix.name }}
-          sed -i '0,/^version = .*/s//version = "9.0.0"/' Cargo.toml
-          cargo build --release --target ${{ matrix.target }}
-          cp target/${{ matrix.target }}/release/kiwi-printer-bridge.exe dist/next/next.exe
+      # Avant tout essai : ce qu'on publie sort d'une machine qui n'a encore rien exécuté d'autre.
+      - uses: actions/upload-artifact@v4
+        with: { name: '${{ matrix.key }}', path: 'bridge/rust/dist/${{ matrix.name }}', if-no-files-found: error }
+      - name: Deux versions d'essai, signées par une clé jetable
+        run: |
+          node tools/publish-printer-app.mjs --test-key "$RUNNER_TEMP/test.pem" > "$RUNNER_TEMP/key"
+          cd bridge/rust
+          for v in 7.0.0 9.0.0; do
+            sed -i '0,/^version = .*/s//version = "'$v'"/' Cargo.toml
+            KIWI_UPDATE_KEY=$(cat "$RUNNER_TEMP/key") cargo build --release --target ${{ matrix.target }}
+            cp target/${{ matrix.target }}/release/kiwi-printer-bridge.exe dist/next/$v.exe
+          done
           git checkout Cargo.toml Cargo.lock
       - name: Le pont que les commerces ont aujourd'hui
-        run: curl -fsSL -o "$RUNNER_TEMP/kiwi-printer-bridge-win.exe" https://github.com/badro99/Kiwi/releases/download/bridge-v1.4.0/kiwi-printer-bridge-win.exe
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/kiwi-printer-bridge-win.exe" https://github.com/badro99/Kiwi/releases/download/bridge-v1.4.0/kiwi-printer-bridge-win.exe
+          echo "d2d06ee38cc75f1234a234d5b38b1d75e1489e3d4065f9d891e39ae09075e408 *$RUNNER_TEMP/kiwi-printer-bridge-win.exe" | sha256sum -c -
       - name: Installer, imprimer, planter, mettre à jour, désinstaller
-        run: OLD_BRIDGE="$RUNNER_TEMP/kiwi-printer-bridge-win.exe" APP_KEY=${{ matrix.key }} node tools/bridge-desktop-app-test.mjs bridge/rust/dist/${{ matrix.name }} bridge/rust/dist/next/next.exe
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: '${{ matrix.key }}', path: 'bridge/rust/dist/${{ matrix.name }}', if-no-files-found: error }
+        run: OLD_BRIDGE="$RUNNER_TEMP/kiwi-printer-bridge-win.exe" APP_KEY=${{ matrix.key }} node tools/bridge-desktop-app-test.mjs bridge/rust/dist/${{ matrix.name }} bridge/rust/dist/next/7.0.0.exe bridge/rust/dist/next/9.0.0.exe "$RUNNER_TEMP/test.pem"
 
   mac:
     if: github.repository == 'zaka33333-hash/Kiwi'
@@ -65,17 +73,26 @@ jobs:
           cd bridge/rust
           cargo test --locked
           ./package-mac.sh
-          sed -i '' '1,/^version = .*/s/^version = .*/version = "9.0.0"/' Cargo.toml
-          cargo build --release
-          mkdir -p dist/next && cp target/release/kiwi-printer-bridge dist/next/next
-          git checkout Cargo.toml Cargo.lock
-      - name: Installer, imprimer, planter, mettre à jour, désinstaller
-        run: node tools/bridge-desktop-app-test.mjs "bridge/rust/dist/Kiwi Imprimante.app/Contents/MacOS/kiwi-imprimante" bridge/rust/dist/next/next
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: mac
           path: |
             bridge/rust/dist/Kiwi-Imprimante-Mac.zip
             bridge/rust/dist/kiwi-imprimante-mac
           if-no-files-found: error
+      - name: Deux versions d'essai, signées par une clé jetable
+        run: |
+          node tools/publish-printer-app.mjs --test-key "$RUNNER_TEMP/test.pem" > "$RUNNER_TEMP/key"
+          cd bridge/rust
+          mkdir -p dist/next
+          for v in 7.0.0 9.0.0; do
+            sed -i '' '1,/^version = .*/s/^version = .*/version = "'$v'"/' Cargo.toml
+            KIWI_UPDATE_KEY=$(cat "$RUNNER_TEMP/key") cargo build --release
+            cp target/release/kiwi-printer-bridge dist/next/$v
+          done
+          git checkout Cargo.toml Cargo.lock
+          cp -R "dist/Kiwi Imprimante.app" "dist/next/Kiwi Imprimante.app"
+          cp dist/next/7.0.0 "dist/next/Kiwi Imprimante.app/Contents/MacOS/kiwi-imprimante"
+          codesign --force --sign - "dist/next/Kiwi Imprimante.app"
+      - name: Installer, imprimer, planter, mettre à jour, désinstaller
+        run: node tools/bridge-desktop-app-test.mjs "bridge/rust/dist/Kiwi Imprimante.app/Contents/MacOS/kiwi-imprimante" "bridge/rust/dist/next/Kiwi Imprimante.app/Contents/MacOS/kiwi-imprimante" bridge/rust/dist/next/9.0.0 "$RUNNER_TEMP/test.pem"

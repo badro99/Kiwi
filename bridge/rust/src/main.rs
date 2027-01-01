@@ -820,7 +820,7 @@ impl App {
             let mut file = tempfile::NamedTempFile::new().map_err(|e| e.to_string())?;
             file.write_all(b).map_err(|e| e.to_string())?;
             let (ok, _, e) =
-                run(Command::new("lp").args(["-d", n, "-o", "raw"]).arg(file.path()));
+                run(Command::new("/usr/bin/lp").args(["-d", n, "-o", "raw"]).arg(file.path()));
             if ok {
                 Ok((b.len(), ""))
             } else {
@@ -831,7 +831,7 @@ impl App {
 }
 #[cfg(not(windows))]
 fn lpstat(arg: &str) -> String {
-    run(Command::new("lpstat").arg(arg).env("LC_ALL", "C").env("LANG", "C")).1
+    run(Command::new("/usr/bin/lpstat").arg(arg).env("LC_ALL", "C").env("LANG", "C")).1
 }
 fn is_virtual(name: &str, port: &str) -> bool {
     let (n, p) = (name.to_lowercase(), port.to_lowercase());
