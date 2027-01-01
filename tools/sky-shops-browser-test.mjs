@@ -21,6 +21,8 @@ try {
 
     t.step('a shop that is not named, even with the setting or the link'); clear(); await page.goto(url + '?sky=1', { waitUntil: 'load' }); await settled(false); await sleep(2500);
     assert.deepEqual([(await look(page)).sky, asked, loads], ['', [], 1], 'today’s look, nothing of the sky asked for, no reload');
+    t.step('every shop of Amira’s account is named, no other');
+    assert.deepEqual(await page.evaluate((L) => L.map((m) => !!window.KiwiSkyFor(m)), ['amira-cafe', 'amira-boutique', 'pressing-amira', 'art-de-table-by-amira', 'hotel-amira', 'supermarket-amira-try', 'jon-s-burgers-blue-tacos', 'amira', '']), [true, true, true, true, true, true, false, false, false]);
     t.step('the named one: the page comes back in its look'); clear(); await d.open(''); await pick(true); await page.waitForFunction(() => document.documentElement.hasAttribute('data-sky'), { timeout: 20000 }); await settled(true); assert.equal((await look(page)).shop, NAMED); assert.equal(loads, 2, 'opened once, reloaded once'); assert.ok(asked.length > 40);
     /* the bookings page is the real one from the first instant a page can be pressed, never the « add a booking » list kept for a page not built yet */
     await page.evaluateOnNewDocument(() => { const n = window.__book = { right: 0, wrong: 0 }, look = () => { const H = window.Kiwi && window.Kiwi.handlers; if (H && Object.keys(H).some((k) => H[k] && H[k].__kiwiStarter)) n[(H['nav-reservations'] || {}).__kiwiReservations ? 'right' : 'wrong']++; if (performance.now() < 9000) setTimeout(look, 15); }; look(); });

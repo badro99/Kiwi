@@ -424,8 +424,8 @@
     "sha": "6e26ff3df7e02f55"
   },
   "assets/caisse-pwa.js": {
-    "v": "807",
-    "sha": "f9a71930a1f3e0b0"
+    "v": "808",
+    "sha": "35c625dd37b324f8"
   },
   "assets/caisse-refresh.js": {
     "v": "18",
@@ -824,8 +824,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "780",
-    "sha": "5c10859b420aa8f4"
+    "v": "781",
+    "sha": "e62e7832c10fd1dd"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -1040,8 +1040,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "817",
-    "sha": "e51ab99ff2d6ac6b"
+    "v": "818",
+    "sha": "f70105eaec60687d"
   },
   "assets/employee-planning.js": {
     "v": "39",
@@ -4400,8 +4400,8 @@
     "sha": "a2501a6450f7a3c4"
   },
   "assets/which-look.js": {
-    "v": "2",
-    "sha": "eb9de4058a4a4060"
+    "v": "3",
+    "sha": "d0528067ed983fbd"
   },
   "assets/z-reconciliation.js": {
     "v": "48",
