@@ -5,6 +5,15 @@ fn main() {
     // Opened from a downloads folder: load system libraries from System32 only.
     if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
         println!("cargo:rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800");
+        // Windows 7 ignores that flag. There, whatever it does not already guard as a
+        // « known » library waits until main has loaded the System32 copy by its full path.
+        if std::env::var("CARGO_CFG_TARGET_VENDOR").as_deref() == Ok("win7") {
+            for dll in include_str!("late-dlls.txt").split_whitespace() {
+                println!("cargo:rustc-link-arg-bins=/DELAYLOAD:{dll}");
+            }
+            println!("cargo:rustc-link-arg-bins=delayimp.lib");
+            println!("cargo:rustc-link-arg-bins=/IGNORE:4199");
+        }
     }
     #[cfg(windows)]
     {

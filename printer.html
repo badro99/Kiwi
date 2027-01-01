@@ -4,13 +4,13 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow" />
-<title>Kiwi · Pont d'impression</title>
+<title>Kiwi · Imprimante</title>
 <script id="printer-i18n">
 var PrinterI18n = (function () {
   var COPY = {
   "fr": {
-    "s0": "Pont d'impression",
-    "s1": "Imprimez reçus, tickets cuisine et étiquettes code-barres sur votre imprimante thermique réseau, directement depuis Kiwi.",
+    "s0": "Imprimer avec Kiwi",
+    "s1": "Installez Kiwi Imprimante une seule fois sur l'ordinateur branché à l'imprimante. Ensuite, les tickets sortent tout seuls.",
     "s2": "Cet appareil ne fait pas tourner le pont",
     "s3": "Le pont s'installe sur l'ordinateur du comptoir",
     "s4": "Un iPhone ou un iPad ne peut pas faire tourner le pont d'impression, et il n'y a rien à télécharger ici pour lui. Le pont vit sur l'ordinateur (ou la tablette Android) qui est branché à l'imprimante.",
@@ -23,16 +23,16 @@ var PrinterI18n = (function () {
     "s11": "Un petit programme à installer sur l'ordinateur de la caisse. Kiwi lui envoie les impressions et il les transmet à votre imprimante. Il tourne discrètement en arrière-plan et n'écoute que sur cet ordinateur · aucune donnée ne sort de votre machine.",
     "s12": "1 · Télécharger",
     "s13": "Télécharger pour Windows",
-    "s14": "2 · Lancer",
-    "s15": "Double-cliquez le fichier téléchargé {0}.",
-    "s16": "Si « <b>Windows a protégé votre PC</b> » apparaît : <b>Informations complémentaires</b> → <b>Exécuter quand même</b>. Cette version n'est pas encore signée numériquement, et c'est la seule raison de cet avertissement : Windows ne peut pas vérifier l'éditeur. Ne continuez que si vous avez téléchargé le fichier depuis cette page Kiwi.",
-    "s17": "Laissez la fenêtre ouverte. Si vous la fermez, l'impression s'arrête.",
-    "s18": "<b>Démarrage automatique (recommandé en boutique).</b> Sinon il faut relancer le pont à chaque redémarrage du PC. {0} → {1} → dans le dossier qui s'ouvre, créez un fichier {2} contenant : <br>{3} Adaptez le chemin si vous avez déplacé le {4}. Le pont démarrera seul, en fenêtre réduite.",
-    "s19": "<b>Si le pont ne démarre pas</b> (la fenêtre s'ouvre puis se referme aussitôt) : le port 9110 est déjà pris par un autre logiciel. Dans le {0} ci-dessus, remplacez {1} par {2} (ou 9112 / 9113 / 9114) · Kiwi cherche automatiquement sur cette plage.",
-    "s20": "Double-cliquez le fichier téléchargé · il se décompresse en <b>Kiwi Printer</b>. Glissez-le dans votre dossier <b>Applications</b>.",
-    "s21": "Double-cliquez <b>Kiwi Printer</b>. macOS affiche « développeur non identifié » ou « Apple ne peut pas vérifier ». Cette version du pont n'est pas encore notariée par Apple, donc macOS ne peut pas la valider à votre place, et nous ne pouvons pas vous demander de lui faire confiance sans réserve : ne passez à la suite que si vous l'avez téléchargée depuis cette page Kiwi. Cliquez <b>OK</b>.",
-    "s22": "Ouvrez <b>Réglages Système → Confidentialité et sécurité</b>. Descendez tout en bas : à côté de « <i>Kiwi Printer a été bloqué…</i> », cliquez <b>Ouvrir quand même</b>, puis <b>Ouvrir</b>. C'est nécessaire une seule fois.",
-    "s23": "<b>Aucune fenêtre ne s'ouvre · c'est normal.</b> Kiwi Printer tourne discrètement en arrière-plan. (Sur un Mac Apple Silicon, macOS proposera d'<b>installer Rosetta</b> au premier lancement · cliquez <b>Installer</b>.)",
+    "s14": "2 · Ouvrir",
+    "s15": "Ouvrez le fichier téléchargé {0}. Il s'installe tout seul, sans mot de passe.",
+    "s16": "Si « <b>Windows a protégé votre ordinateur</b> » apparaît : <b>Informations complémentaires</b> → <b>Exécuter quand même</b>. Cette version n'est pas encore signée, donc Windows ne connaît pas l'éditeur. Continuez uniquement si le fichier vient de cette page.",
+    "s17": "C'est fini. Kiwi Imprimante démarre avec l'ordinateur et se met à jour toute seule.",
+    "s18": "<b>Windows 7 ou 8 :</b> prenez le fichier {0}. Si Windows pose une question, cliquez <b>Exécuter</b>.",
+    "s19": "Dans Kiwi, ouvrez <b>Imprimante</b>, choisissez la vôtre et imprimez un ticket test.",
+    "s20": "Ouvrez le fichier téléchargé, puis ouvrez <b>Kiwi Imprimante</b>.",
+    "s21": "Le Mac refuse la première fois : cette version n'est pas encore notariée par Apple. Cliquez <b>OK</b>, et continuez uniquement si le fichier vient de cette page.",
+    "s22": "Ouvrez <b>Réglages Système → Confidentialité et sécurité</b>. Tout en bas, cliquez <b>Ouvrir quand même</b>, puis <b>Ouvrir</b>. Une seule fois.",
+    "s23": "C'est fini. Kiwi Imprimante démarre avec le Mac et se met à jour toute seule.",
     "s24": "<b>Empêcher la veille (pour relayer les iPad) :</b> dans un terminal, lancez {0} ou dans <i>Réglages Système → Batterie / Écran</i>, empêchez la suspension automatique. Laissez le capot ouvert.",
     "s25": "Option avancée · installation en ligne de commande",
     "s26": "Pour les personnes à l'aise avec le terminal : ce script installe le pont comme service (LaunchAgent) qui survit aux redémarrages. Il s'exécute avec vos droits, lisez-le avant de le lancer : {0}.",
@@ -44,8 +44,8 @@ var PrinterI18n = (function () {
     "s32": "Dans Kiwi → <b>Imprimantes → Relais Kiwi → Associer un pont</b>, générez le code à 6 chiffres, puis saisissez-le dans Kiwi Print Bridge.",
     "s33": "Dans <b>Paramètres Samsung → Applications → Kiwi Print Bridge → Batterie</b>, choisissez <b>Sans restriction</b>. Le pont redémarrera automatiquement avec la tablette.",
     "s34": "Configurez l'adresse IP de chaque imprimante dans Kiwi. Pour vérifier le réseau immédiatement, saisissez aussi l'IP dans l'application et imprimez un ticket test.",
-    "s35": "Une fois lancé, revenez dans Kiwi → « Connecter une imprimante » → saisissez l'adresse IP de votre imprimante et lancez un ticket test. Le voyant passe au vert.",
-    "title": "Kiwi · Pont d'impression",
+    "s35": "Ensuite, revenez dans Kiwi, ouvrez « Imprimante » et imprimez un ticket test.",
+    "title": "Kiwi · Imprimante",
     "others": "Autres plateformes ·",
     "download": "Télécharger pour {os}",
     "android": "Télécharger Kiwi Print Bridge pour Android",
@@ -55,8 +55,8 @@ var PrinterI18n = (function () {
     "checking": "Nouvelle vérification…"
   },
   "en": {
-    "s0": "Printer bridge",
-    "s1": "Print receipts, kitchen tickets and barcode labels on your network thermal printer, directly from Kiwi.",
+    "s0": "Print with Kiwi",
+    "s1": "Install Kiwi Imprimante once, on the computer connected to the printer. After that, receipts print by themselves.",
     "s2": "This device cannot run the bridge",
     "s3": "Install the bridge on the counter computer",
     "s4": "An iPhone or iPad cannot run the printer bridge, so there is nothing to download on this device. Install the bridge on the computer or Android tablet connected to the printer.",
@@ -69,16 +69,16 @@ var PrinterI18n = (function () {
     "s11": "A small program installed on the till computer. Kiwi sends it print jobs, which it forwards to your printer. It runs quietly in the background and only listens on this computer · no data leaves your machine.",
     "s12": "1 · Download",
     "s13": "Download for Windows",
-    "s14": "2 · Launch",
-    "s15": "Double-click the downloaded file {0}.",
-    "s16": "If <b>Windows protected your PC</b> appears, click <b>More info</b> → <b>Run anyway</b>. This version is not digitally signed yet, which is why Windows cannot verify the publisher. Only continue if you downloaded the file from this Kiwi page.",
-    "s17": "Leave the window open. Closing it stops printing.",
-    "s18": "<b>Start automatically (recommended for shops).</b> Otherwise, you must launch the bridge again whenever the PC restarts. {0} → {1} → in the folder that opens, create a file named {2} containing: <br>{3} Adjust the path if you moved the {4} file. The bridge will start automatically in a minimized window.",
-    "s19": "<b>If the bridge does not start</b> (the window opens and immediately closes), another program is already using port 9110. In the {0} file above, replace {1} with {2} (or 9112 / 9113 / 9114) · Kiwi automatically checks this range.",
-    "s20": "Double-click the downloaded file to extract <b>Kiwi Printer</b>. Drag it into your <b>Applications</b> folder.",
-    "s21": "Double-click <b>Kiwi Printer</b>. macOS displays “unidentified developer” or “Apple cannot verify”. This version of the bridge has not been notarized by Apple, so macOS cannot validate it for you. Only continue if you downloaded it from this Kiwi page. Click <b>OK</b>.",
-    "s22": "Open <b>System Settings → Privacy & Security</b>. Scroll to the bottom: next to “<i>Kiwi Printer was blocked…</i>”, click <b>Open Anyway</b>, then <b>Open</b>. You only need to do this once.",
-    "s23": "<b>No window opens · this is normal.</b> Kiwi Printer runs quietly in the background. (On an Apple Silicon Mac, macOS will offer to <b>install Rosetta</b> on first launch · click <b>Install</b>.)",
+    "s14": "2 · Open",
+    "s15": "Open the downloaded file {0}. It installs by itself, with no password.",
+    "s16": "If <b>Windows protected your PC</b> appears: <b>More info</b> → <b>Run anyway</b>. This version is not signed yet, so Windows does not know the publisher. Only continue if the file came from this page.",
+    "s17": "That's it. Kiwi Imprimante starts with the computer and keeps itself up to date.",
+    "s18": "<b>Windows 7 or 8:</b> take the file {0}. If Windows asks a question, click <b>Run</b>.",
+    "s19": "In Kiwi, open <b>Printer</b>, choose yours and print a test receipt.",
+    "s20": "Open the downloaded file, then open <b>Kiwi Imprimante</b>.",
+    "s21": "The Mac refuses the first time: this version is not notarized by Apple yet. Click <b>OK</b>, and only continue if the file came from this page.",
+    "s22": "Open <b>System Settings → Privacy & Security</b>. At the very bottom, click <b>Open Anyway</b>, then <b>Open</b>. Only once.",
+    "s23": "That's it. Kiwi Imprimante starts with the Mac and keeps itself up to date.",
     "s24": "<b>Prevent sleep (to relay iPad print jobs):</b> run {0} in a terminal, or disable automatic sleep in <i>System Settings → Battery / Display</i>. Keep the lid open.",
     "s25": "Advanced option · command-line installation",
     "s26": "For users comfortable with the terminal: this script installs the bridge as a service (LaunchAgent) that survives restarts. It runs with your permissions. Read it before running it: {0}.",
@@ -90,8 +90,8 @@ var PrinterI18n = (function () {
     "s32": "In Kiwi → <b>Printers → Kiwi relay → Pair a bridge</b>, generate the 6-digit code, then enter it in Kiwi Print Bridge.",
     "s33": "In <b>Samsung Settings → Apps → Kiwi Print Bridge → Battery</b>, choose <b>Unrestricted</b>. The bridge will restart automatically with the tablet.",
     "s34": "Set each printer’s IP address in Kiwi. To check the network straight away, also enter the IP address in the app and print a test receipt.",
-    "s35": "Once it is running, return to Kiwi → “Connect a printer” → enter your printer’s IP address and print a test receipt. The indicator turns green.",
-    "title": "Kiwi · Printer bridge",
+    "s35": "Then return to Kiwi, open “Printer” and print a test receipt.",
+    "title": "Kiwi · Printer",
     "others": "Other platforms ·",
     "download": "Download for {os}",
     "android": "Download Kiwi Print Bridge for Android",
@@ -101,8 +101,8 @@ var PrinterI18n = (function () {
     "checking": "Checking again…"
   },
   "ar": {
-    "s0": "جسر الطباعة",
-    "s1": "اطبع الإيصالات وتذاكر المطبخ وملصقات الباركود على طابعتك الحرارية المتصلة بالشبكة، مباشرة من Kiwi.",
+    "s0": "الطباعة مع Kiwi",
+    "s1": "ثبّت Kiwi Imprimante مرة واحدة على الحاسوب الموصول بالطابعة. بعد ذلك تخرج التذاكر وحدها.",
     "s2": "لا يمكن تشغيل الجسر على هذا الجهاز",
     "s3": "ثبّت الجسر على حاسوب نقطة البيع",
     "s4": "لا يمكن تشغيل جسر الطباعة على iPhone أو iPad، لذلك لا يوجد ما يمكنك تنزيله لهذا الجهاز هنا. ثبّت الجسر على الحاسوب أو جهاز Android اللوحي المتصل بالطابعة.",
@@ -115,16 +115,16 @@ var PrinterI18n = (function () {
     "s11": "برنامج صغير يُثبّت على حاسوب نقطة البيع. يرسل إليه Kiwi مهام الطباعة ليوصلها إلى طابعتك. يعمل في الخلفية ولا يستقبل الاتصالات إلا على هذا الحاسوب · لا تغادر أي بيانات جهازك.",
     "s12": "1 · التنزيل",
     "s13": "تنزيل لنظام Windows",
-    "s14": "2 · التشغيل",
-    "s15": "انقر مرتين على الملف الذي نزّلته {0}.",
-    "s16": "إذا ظهرت رسالة <b>قام Windows بحماية الكمبيوتر</b>، اضغط على <b>معلومات إضافية</b> ← <b>تشغيل على أي حال</b>. هذا الإصدار غير موقّع رقميًا بعد، ولذلك يتعذر على Windows التحقق من الناشر. لا تتابع إلا إذا نزّلت الملف من صفحة Kiwi هذه.",
-    "s17": "اترك النافذة مفتوحة. إغلاقها يوقف الطباعة.",
-    "s18": "<b>التشغيل التلقائي (موصى به في المتجر).</b> بدونه، ستحتاج إلى تشغيل الجسر بعد كل إعادة تشغيل للحاسوب. {0} ← {1} ← في المجلد الذي يفتح، أنشئ ملفًا باسم {2} يحتوي على: <br>{3} عدّل المسار إذا نقلت ملف {4}. سيبدأ الجسر تلقائيًا في نافذة مصغّرة.",
-    "s19": "<b>إذا لم يبدأ الجسر</b> (تفتح النافذة ثم تُغلق فورًا)، فهناك برنامج آخر يستخدم المنفذ 9110. في ملف {0} أعلاه، استبدل {1} بالقيمة {2} (أو 9112 / 9113 / 9114) · يبحث Kiwi تلقائيًا ضمن هذا النطاق.",
-    "s20": "انقر مرتين على الملف الذي نزّلته لفك ضغط <b>Kiwi Printer</b>. اسحبه إلى مجلد <b>التطبيقات</b>.",
-    "s21": "انقر مرتين على <b>Kiwi Printer</b>. يعرض macOS رسالة «مطور غير معروف» أو «يتعذر على Apple التحقق». لم يخضع هذا الإصدار من الجسر للتوثيق لدى Apple بعد، لذا لا يستطيع macOS التحقق منه نيابةً عنك. لا تتابع إلا إذا نزّلته من صفحة Kiwi هذه. اضغط على <b>موافق</b>.",
-    "s22": "افتح <b>إعدادات النظام ← الخصوصية والأمن</b>. انتقل إلى أسفل الصفحة، وبجانب «<i>تم حظر Kiwi Printer…</i>»، اضغط على <b>فتح على أي حال</b> ثم <b>فتح</b>. يلزم ذلك مرة واحدة فقط.",
-    "s23": "<b>عدم ظهور نافذة أمر طبيعي.</b> يعمل Kiwi Printer في الخلفية. (على أجهزة Mac المزودة بمعالج Apple Silicon، سيقترح macOS <b>تثبيت Rosetta</b> عند التشغيل الأول · اضغط على <b>تثبيت</b>.)",
+    "s14": "2 · الفتح",
+    "s15": "افتح الملف الذي نزّلته {0}. يُثبَّت وحده دون كلمة مرور.",
+    "s16": "إذا ظهرت رسالة <b>قام Windows بحماية الكمبيوتر</b>: اضغط <b>معلومات إضافية</b> ← <b>تشغيل على أي حال</b>. هذا الإصدار غير موقّع بعد، لذلك لا يعرف Windows الناشر. تابع فقط إذا كان الملف من هذه الصفحة.",
+    "s17": "انتهى الأمر. يشتغل Kiwi Imprimante مع الحاسوب ويُحدَّث وحده.",
+    "s18": "<b>Windows 7 أو 8:</b> خذ الملف {0}. إذا طرح Windows سؤالا، اضغط <b>تشغيل</b>.",
+    "s19": "في Kiwi، افتح <b>الطابعة</b>، اختر طابعتك واطبع تذكرة تجريبية.",
+    "s20": "افتح الملف الذي نزّلته، ثم افتح <b>Kiwi Imprimante</b>.",
+    "s21": "يرفض Mac في المرة الأولى: هذا الإصدار غير موثّق لدى Apple بعد. اضغط <b>موافق</b>، وتابع فقط إذا كان الملف من هذه الصفحة.",
+    "s22": "افتح <b>إعدادات النظام ← الخصوصية والأمن</b>. في أسفل الصفحة اضغط <b>فتح على أي حال</b> ثم <b>فتح</b>. مرة واحدة فقط.",
+    "s23": "انتهى الأمر. يشتغل Kiwi Imprimante مع Mac ويُحدَّث وحده.",
     "s24": "<b>منع السكون (لتمرير مهام الطباعة من iPad):</b> شغّل {0} في الطرفية، أو عطّل السكون التلقائي من <i>إعدادات النظام ← البطارية / الشاشة</i>. اترك غطاء الحاسوب مفتوحًا.",
     "s25": "خيار متقدم · التثبيت من سطر الأوامر",
     "s26": "لمن يجيد استخدام الطرفية: يثبّت هذا البرنامج النصي الجسر كخدمة (LaunchAgent) تستمر بعد إعادة التشغيل. يعمل بصلاحيات حسابك. اقرأه قبل تشغيله: {0}.",
@@ -136,8 +136,8 @@ var PrinterI18n = (function () {
     "s32": "في Kiwi ← <b>الطابعات ← وسيط Kiwi ← إقران جسر</b>، أنشئ رمزًا من 6 أرقام، ثم أدخله في Kiwi Print Bridge.",
     "s33": "في <b>إعدادات Samsung ← التطبيقات ← Kiwi Print Bridge ← البطارية</b>، اختر <b>غير مقيّد</b>. سيعمل الجسر تلقائيًا عند إعادة تشغيل الجهاز اللوحي.",
     "s34": "اضبط عنوان IP لكل طابعة في Kiwi. للتحقق من الشبكة فورًا، أدخل عنوان IP في التطبيق أيضًا واطبع إيصالًا تجريبيًا.",
-    "s35": "بعد تشغيله، ارجع إلى Kiwi ← «توصيل طابعة» ← أدخل عنوان IP للطابعة واطبع إيصالًا تجريبيًا. سيتحول المؤشر إلى اللون الأخضر.",
-    "title": "Kiwi · جسر الطباعة",
+    "s35": "بعد ذلك، ارجع إلى Kiwi، افتح «الطابعة» واطبع تذكرة تجريبية.",
+    "title": "Kiwi · الطابعة",
     "others": "أنظمة أخرى ·",
     "download": "تنزيل لنظام {os}",
     "android": "تنزيل Kiwi Print Bridge لنظام Android",
@@ -256,8 +256,8 @@ em, i, cite, dfn, var { font-style: normal; }
 <body>
   <main class="wrap">
     <div class="brand"><img src="assets/kiwi-newlogo.svg" alt="Kiwi"></div>
-    <h1 data-printer-i18n="s0">Pont d'impression</h1>
-    <p class="lede" data-printer-i18n="s1">Imprimez reçus, tickets cuisine et étiquettes code-barres sur votre imprimante thermique réseau, directement depuis Kiwi.</p>
+    <h1 data-printer-i18n="s0">Imprimer avec Kiwi</h1>
+    <p class="lede" data-printer-i18n="s1">Installez Kiwi Imprimante une seule fois sur l'ordinateur branché à l'imprimante. Ensuite, les tickets sortent tout seuls.</p>
 
     <div class="card ios-only" id="ios-card">
       <div class="step" data-printer-i18n="s2">Cet appareil ne fait pas tourner le pont</div>
@@ -273,9 +273,6 @@ em, i, cite, dfn, var { font-style: normal; }
 
     <div class="card not-ios">
       <div class="status idle" id="status"><span class="dot"></span><span id="status-t" data-printer-i18n="s9">Recherche du pont sur cet ordinateur…</span></div>
-
-      <div class="step" data-printer-i18n="s10">Qu'est-ce que c'est ?</div>
-      <p class="muted" data-printer-i18n="s11">Un petit programme à installer sur l'ordinateur de la caisse. Kiwi lui envoie les impressions et il les transmet à votre imprimante. Il tourne discrètement en arrière-plan et n'écoute que sur cet ordinateur · aucune donnée ne sort de votre machine.</p>
     </div>
 
     <div class="card not-ios">
@@ -284,13 +281,14 @@ em, i, cite, dfn, var { font-style: normal; }
       <p class="others"><span data-printer-i18n="others">Autres plateformes ·</span>
         <a id="dl-android" href="/downloads/kiwi-print-bridge.apk" download>Android</a> ·
         <a id="dl-win"   href="#" download>Windows</a> ·
+        <a id="dl-win7"  href="#" download>Windows 7</a> ·
         <a id="dl-mac"   href="#" download>macOS</a> ·
         <a id="dl-linux" href="#" download>Linux</a>
       </p>
     </div>
 
     <div class="card not-ios">
-      <div class="step" data-printer-i18n="s14">2 · Lancer</div>
+      <div class="step" data-printer-i18n="s14">2 · Ouvrir</div>
       <div class="os-tabs">
         <button class="os-tab" data-os="win">Windows</button>
         <button class="os-tab" data-os="mac">macOS</button>
@@ -299,25 +297,19 @@ em, i, cite, dfn, var { font-style: normal; }
       </div>
       <div class="os-body" data-os="win">
         <ol class="run">
-          <li data-printer-i18n="s15">Double-cliquez le fichier téléchargé <code>kiwi-printer-bridge-win.exe</code>.</li>
-          <li data-printer-i18n="s16">Si « <b>Windows a protégé votre PC</b> » apparaît : <b>Informations complémentaires</b> → <b>Exécuter quand même</b>. Cette version n'est pas encore signée numériquement, et c'est la seule raison de cet avertissement : Windows ne peut pas vérifier l'éditeur. Ne continuez que si vous avez téléchargé le fichier depuis cette page Kiwi.</li>
-          <li data-printer-i18n="s17">Laissez la fenêtre ouverte. Si vous la fermez, l'impression s'arrête.</li>
-          <li data-printer-i18n="s18"><b>Démarrage automatique (recommandé en boutique).</b> Sinon il faut relancer le pont à chaque redémarrage du PC.
-            <span class="mono">Win + R</span> → <code>shell:startup</code> → dans le dossier qui s'ouvre, créez un fichier
-            <code>kiwi-printer.cmd</code> contenant :
-            <br><code class="code-block">@echo off
-set KIWI_BRIDGE_PORT=9110
-start "" /min "%USERPROFILE%\Downloads\kiwi-printer-bridge-win.exe"</code>
-            Adaptez le chemin si vous avez déplacé le <code>.exe</code>. Le pont démarrera seul, en fenêtre réduite.</li>
-          <li data-printer-i18n="s19"><b>Si le pont ne démarre pas</b> (la fenêtre s'ouvre puis se referme aussitôt) : le port 9110 est déjà pris par un autre logiciel. Dans le <code>.cmd</code> ci-dessus, remplacez <code>9110</code> par <code>9111</code> (ou 9112 / 9113 / 9114) · Kiwi cherche automatiquement sur cette plage.</li>
+          <li data-printer-i18n="s15">Ouvrez le fichier téléchargé <code>Kiwi-Imprimante.exe</code>. Il s'installe tout seul, sans mot de passe.</li>
+          <li data-printer-i18n="s16">Si « <b>Windows a protégé votre ordinateur</b> » apparaît : <b>Informations complémentaires</b> → <b>Exécuter quand même</b>. Cette version n'est pas encore signée, donc Windows ne connaît pas l'éditeur. Continuez uniquement si le fichier vient de cette page.</li>
+          <li data-printer-i18n="s17">C'est fini. Kiwi Imprimante démarre avec l'ordinateur et se met à jour toute seule.</li>
+          <li data-printer-i18n="s18"><b>Windows 7 ou 8 :</b> prenez le fichier <code>Kiwi-Imprimante-Windows-7.exe</code>. Si Windows pose une question, cliquez <b>Exécuter</b>.</li>
+          <li data-printer-i18n="s19">Dans Kiwi, ouvrez <b>Imprimante</b>, choisissez la vôtre et imprimez un ticket test.</li>
         </ol>
       </div>
       <div class="os-body" data-os="mac">
         <ol class="run">
-          <li data-printer-i18n="s20">Double-cliquez le fichier téléchargé · il se décompresse en <b>Kiwi Printer</b>. Glissez-le dans votre dossier <b>Applications</b>.</li>
-          <li data-printer-i18n="s21">Double-cliquez <b>Kiwi Printer</b>. macOS affiche « développeur non identifié » ou « Apple ne peut pas vérifier ». Cette version du pont n'est pas encore notariée par Apple, donc macOS ne peut pas la valider à votre place, et nous ne pouvons pas vous demander de lui faire confiance sans réserve : ne passez à la suite que si vous l'avez téléchargée depuis cette page Kiwi. Cliquez <b>OK</b>.</li>
-          <li data-printer-i18n="s22">Ouvrez <b>Réglages Système → Confidentialité et sécurité</b>. Descendez tout en bas : à côté de « <i>Kiwi Printer a été bloqué…</i> », cliquez <b>Ouvrir quand même</b>, puis <b>Ouvrir</b>. C'est nécessaire une seule fois.</li>
-          <li data-printer-i18n="s23"><b>Aucune fenêtre ne s'ouvre · c'est normal.</b> Kiwi Printer tourne discrètement en arrière-plan. (Sur un Mac Apple Silicon, macOS proposera d'<b>installer Rosetta</b> au premier lancement · cliquez <b>Installer</b>.)</li>
+          <li data-printer-i18n="s20">Ouvrez le fichier téléchargé, puis ouvrez <b>Kiwi Imprimante</b>.</li>
+          <li data-printer-i18n="s21">Le Mac refuse la première fois : cette version n'est pas encore notariée par Apple. Cliquez <b>OK</b>, et continuez uniquement si le fichier vient de cette page.</li>
+          <li data-printer-i18n="s22">Ouvrez <b>Réglages Système → Confidentialité et sécurité</b>. Tout en bas, cliquez <b>Ouvrir quand même</b>, puis <b>Ouvrir</b>. Une seule fois.</li>
+          <li data-printer-i18n="s23">C'est fini. Kiwi Imprimante démarre avec le Mac et se met à jour toute seule.</li>
           <li data-printer-i18n="s24"><b>Empêcher la veille (pour relayer les iPad) :</b> dans un terminal, lancez <code>caffeinate -s &</code> ou dans <i>Réglages Système → Batterie / Écran</i>, empêchez la suspension automatique. Laissez le capot ouvert.</li>
         </ol>
         <details class="adv">
@@ -347,7 +339,12 @@ start "" /min "%USERPROFILE%\Downloads\kiwi-printer-bridge-win.exe"</code>
       </div>
     </div>
 
-    <p class="foot not-ios" data-printer-i18n="s35">Une fois lancé, revenez dans Kiwi → « Connecter une imprimante » → saisissez l'adresse IP de votre imprimante et lancez un ticket test. Le voyant passe au vert.</p>
+    <div class="card not-ios">
+      <div class="step" data-printer-i18n="s10">Qu'est-ce que c'est ?</div>
+      <p class="muted" data-printer-i18n="s11">Un petit programme à installer sur l'ordinateur de la caisse. Kiwi lui envoie les impressions et il les transmet à votre imprimante. Il tourne discrètement en arrière-plan et n'écoute que sur cet ordinateur · aucune donnée ne sort de votre machine.</p>
+    </div>
+
+    <p class="foot not-ios" data-printer-i18n="s35">Ensuite, revenez dans Kiwi, ouvrez « Imprimante » et imprimez un ticket test.</p>
   </main>
 
   <script>
@@ -360,13 +357,14 @@ start "" /min "%USERPROFILE%\Downloads\kiwi-printer-bridge-win.exe"</code>
       el.innerHTML = t(el.getAttribute('data-printer-i18n'), parts);
     });
     var BASE = 'https://github.com/badro99/Kiwi/releases/latest/download/';
-    var FILES = { win: 'kiwi-printer-bridge-win.exe', mac: 'kiwi-printer-bridge-macos.zip', linux: 'kiwi-printer-bridge-linux', android: '/downloads/kiwi-print-bridge.apk' };
+    var FILES = { win: '/downloads/Kiwi-Imprimante.exe', win32: '/downloads/Kiwi-Imprimante-32.exe', win7: '/downloads/Kiwi-Imprimante-Windows-7.exe', mac: '/downloads/Kiwi-Imprimante-Mac.zip', linux: BASE + 'kiwi-printer-bridge-linux', android: '/downloads/kiwi-print-bridge.apk' };
     var LABEL = { win: 'Windows', mac: 'macOS', linux: 'Linux', android: 'Android' };
     function $(s){ return document.querySelector(s); }
 
-    document.getElementById('dl-win').href   = BASE + FILES.win;
-    document.getElementById('dl-mac').href   = BASE + FILES.mac;
-    document.getElementById('dl-linux').href = BASE + FILES.linux;
+    document.getElementById('dl-win').href   = FILES.win;
+    document.getElementById('dl-win7').href  = FILES.win7;
+    document.getElementById('dl-mac').href   = FILES.mac;
+    document.getElementById('dl-linux').href = FILES.linux;
     document.getElementById('dl-android').href = FILES.android;
 
     function detectOS(){
@@ -391,9 +389,14 @@ start "" /min "%USERPROFILE%\Downloads\kiwi-printer-bridge-win.exe"</code>
       prim.setAttribute('download', '');
       prim.textContent = t('android');
     } else {
-      prim.href = BASE + FILES[os];
+      /* Windows 7 and 8 need their own build. A 32-bit Windows 10 only says so when asked. */
+      var old = os === 'win' && /Windows NT 6\./.test(navigator.userAgent || '');
+      prim.href = old ? FILES.win7 : FILES[os];
       prim.setAttribute('download', '');
-      prim.textContent = t('download', { os: LABEL[os] });
+      prim.textContent = t('download', { os: old ? 'Windows 7' : LABEL[os] });
+      if (os === 'win' && !old && navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+        navigator.userAgentData.getHighEntropyValues(['bitness']).then(function (v) { if (v.bitness === '32') prim.href = FILES.win32; }, function () {});
+      }
     }
 
     // OS tabs for the "Lancer" instructions
@@ -407,7 +410,7 @@ start "" /min "%USERPROFILE%\Downloads\kiwi-printer-bridge-win.exe"</code>
     // Live bridge detection — turns the status card green once the bridge is up.
     // Scan the same small range assets/printer-bridge.js does: 9110 is the
     // default, but a till where that port is taken runs the bridge on the next
-    // one up (see the .cmd above). A refused loopback port fails in about a
+    // one up. A refused loopback port fails in about a
     // millisecond, so trying five is imperceptible.
     var PORTS = [9110, 9111, 9112, 9113, 9114];
     function pingPort(p){

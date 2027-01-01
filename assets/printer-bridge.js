@@ -1023,9 +1023,32 @@
     bridgeState: function () { return { mode: transports.bridgeMode, capability: transports.bridgeCapability }; },
     onBridgeState: function (fn) { bridgeStateListeners.push(fn); },
     install: function (ui) { pairingUi = ui; },
+    guide: function (mount) { guideMount = mount; },
+    guideWords: function (words) { if (words) guideWords = words; return guideWords; },
+    lang: function () { return window.KiwiCaisseLang ? window.KiwiCaisseLang.get() : window.KiwiPrinterLang ? window.KiwiPrinterLang.lang() : 'fr'; },
   });
+  var guideMount = null, guideWords = {};
+  /* The guide stands in front of the window (assets/printer/setup-guide.js). It
+   * arrives with it; without it the window opens as it always did. */
+  var guideLoad = null;
+  function loadGuide() {
+    if (guideMount) return Promise.resolve();
+    if (guideLoad) return guideLoad;
+    function load(src) {
+      return new Promise(function (resolve, reject) {
+        var script = document.createElement('script');
+        script.src = src;
+        script.onload = function () { resolve(); };
+        script.onerror = function () { script.remove(); reject(new Error(src)); };
+        document.head.appendChild(script);
+      });
+    }
+    guideLoad = Promise.all([load('/assets/printer/setup-guide-words.js?v=2'), load('/assets/printer/setup-guide.js?v=3')])
+      .then(function () {}, function () { guideLoad = null; });
+    return guideLoad;
+  }
   function loadPairingUi() {
-    if (pairingUi) return Promise.resolve();
+    if (pairingUi) return loadGuide();
     if (pairingLoad) return pairingLoad;
     pairingLoad = new Promise(function (resolve, reject) {
       var script = document.createElement('script');
@@ -1039,6 +1062,7 @@
       script.onerror = failed;
       document.head.appendChild(script);
     });
+    pairingLoad = Promise.all([pairingLoad, loadGuide()]).then(function () {});
     return pairingLoad;
   }
   /* Sans caisse-lang.js (le tableau de bord), les mots de la fenêtre arrivent
@@ -1049,22 +1073,24 @@
     if (langLoad) return langLoad;
     langLoad = new Promise(function (resolve) {
       var script = document.createElement('script');
-      script.src = '/assets/printer/pairing-lang.js?v=40';
+      script.src = '/assets/printer/pairing-lang.js?v=41';
       script.onload = function () { resolve(); };
       script.onerror = function () { langLoad = null; script.remove(); resolve(); };
       document.head.appendChild(script);
     });
     return langLoad;
   }
-  function translateSetup(result) {
+  function translateSetup(result, context) {
+    try { if (guideMount) guideMount(context); }
+    catch (err) { setTimeout(function () { throw err; }, 0); } // reported as any page error; the window stays open
     try {
       if (!window.KiwiCaisseLang && window.KiwiPrinterLang) window.KiwiPrinterLang.watch(document.getElementById('kpr-ov'));
     } catch (_) {}
     return result;
   }
   function openSetup(context) {
-    if (pairingUi && (window.KiwiCaisseLang || window.KiwiPrinterLang)) return translateSetup(pairingUi.openSetup(context));
-    return Promise.all([loadPairingUi(), loadPrinterLang()]).then(function () { return translateSetup(pairingUi.openSetup(context)); }, function () {
+    if (pairingUi && (window.KiwiCaisseLang || window.KiwiPrinterLang)) return translateSetup(pairingUi.openSetup(context), context);
+    return Promise.all([loadPairingUi(), loadPrinterLang()]).then(function () { return translateSetup(pairingUi.openSetup(context), context); }, function () {
       fallbackNotice(say('Impossible de charger les réglages de l’imprimante. Réessayez.'));
     });
   }

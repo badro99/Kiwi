@@ -420,8 +420,8 @@
     "sha": "9a026843c2f56b01"
   },
   "assets/caisse-pwa.js": {
-    "v": "711",
-    "sha": "e8b471f088d41400"
+    "v": "712",
+    "sha": "14f3460a67da3e7e"
   },
   "assets/caisse-refresh.js": {
     "v": "18",
@@ -804,8 +804,8 @@
     "sha": "c65ff3684a189b46"
   },
   "assets/dashboard-pwa.js": {
-    "v": "684",
-    "sha": "187070dc47434a9b"
+    "v": "685",
+    "sha": "993ba62e7934d0e8"
   },
   "assets/dashboard-shell-fusion.css": {
     "v": "1",
@@ -1020,8 +1020,8 @@
     "sha": "66740f6f271e92d8"
   },
   "assets/employee-live.js": {
-    "v": "721",
-    "sha": "3eb8b0a14a5fafe7"
+    "v": "722",
+    "sha": "f2094c71d277392e"
   },
   "assets/employee-planning.js": {
     "v": "39",
@@ -3140,16 +3140,16 @@
     "sha": "7a261ea17ba2f9c2"
   },
   "assets/printer-bridge.js": {
-    "v": "136",
-    "sha": "0acab3c0fc193e57"
+    "v": "139",
+    "sha": "dec352f3d2af408b"
   },
   "assets/printer-health.js": {
     "v": "5",
     "sha": "a70226c28443f990"
   },
   "assets/printer/pairing-lang.js": {
-    "v": "40",
-    "sha": "e37d79c46f60e048"
+    "v": "41",
+    "sha": "d41b2a5fb2d28848"
   },
   "assets/printer/pairing-ui.js": {
     "v": "22",
@@ -3158,6 +3158,14 @@
   "assets/printer/print-diag.js": {
     "v": "5",
     "sha": "ea7814fcba502944"
+  },
+  "assets/printer/setup-guide-words.js": {
+    "v": "2",
+    "sha": "8c4d99673ba846b7"
+  },
+  "assets/printer/setup-guide.js": {
+    "v": "3",
+    "sha": "7129d83f814b4c59"
   },
   "assets/printer/station-backup.js": {
     "v": "7",

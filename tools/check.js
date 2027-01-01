@@ -2137,7 +2137,7 @@ section('Whole-project regressions');
     'print-relay-test.mjs',
     'bridge-rust-parity-test.mjs',
     'android-print-bridge-test.mjs', 'android-bridge-wiring-test.mjs', 'android-bridge-jvm-test.mjs', 'printer-socket-jvm-test.mjs', 'printer-socket-swift-test.mjs', 'print-watch-test.mjs', 'print-heartbeat-test.mjs', 'bridge-self-update-test.mjs', 'printer-relay-banner-test.mjs',
-    'printer-page-test.mjs',
+    'printer-page-test.mjs', 'printer-guide-browser-test.mjs', 'bridge-desktop-app-test.mjs', 'printer-store-test.mjs',
     /* beaucoup de comptoirs tournent encore sur Windows 7 : le binaire du pont
        et ses appels PowerShell doivent y démarrer. */
     'bridge-win7-test.mjs',

@@ -33,6 +33,11 @@ pub enum Mode {
     Done,
 }
 
+/// First line of main, before anything touches the network, the spooler or random numbers.
+pub fn secure_loading() {
+    #[cfg(all(windows, target_vendor = "win7"))]
+    win::load_system_libraries();
+}
 pub fn dispatch(args: &[String]) -> Mode {
     let has = |s: &str| args.iter().any(|a| a == s);
     if has("--uninstall") {
@@ -425,6 +430,8 @@ mod win {
     #[link(name = "kernel32")]
     unsafe extern "system" {
         fn GetSystemDirectoryW(b: *mut u16, n: u32) -> u32;
+        #[cfg(target_vendor = "win7")]
+        fn LoadLibraryExW(name: Wide, file: isize, how: u32) -> isize;
     }
     pub fn system_dir() -> std::path::PathBuf {
         let mut b = [0u16; 260];
@@ -433,6 +440,15 @@ mod win {
             "C:\\Windows\\System32".into()
         } else {
             String::from_utf16_lossy(&b[..n]).into()
+        }
+    }
+    /// Once loaded from its full path, a library is found by name without a search:
+    /// nothing planted beside the downloaded file can take its place.
+    #[cfg(target_vendor = "win7")]
+    pub fn load_system_libraries() {
+        for dll in include_str!("../late-dlls.txt").split_whitespace() {
+            let path = wide(&system_dir().join(dll).to_string_lossy());
+            unsafe { LoadLibraryExW(path.as_ptr(), 0, 8) }; // 8: its own needs come from System32 too
         }
     }
     #[link(name = "shell32")]

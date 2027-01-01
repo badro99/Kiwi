@@ -89,10 +89,12 @@ check(ipad.body.classList.contains('is-ios'), 'un iPad affiche l’explication �
 check(!/macos|\.zip/i.test(ipad.prim.href), 'un iPad ne se voit proposer aucun téléchargement macOS');
 check(ipad.fetched.length === 0, 'et la page ne cherche pas un pont sur 127.0.0.1 depuis un iPad');
 const mac = run({ userAgent: UA.mac, platform: 'MacIntel', maxTouchPoints: 0 });
-check(/kiwi-printer-bridge-macos\.zip$/.test(mac.prim.href) && !mac.body.classList.contains('is-ios'), 'un vrai Mac reçoit toujours le téléchargement macOS');
+check(/^\/downloads\/Kiwi-Imprimante-Mac\.zip$/.test(mac.prim.href) && !mac.body.classList.contains('is-ios'), 'un vrai Mac reçoit toujours le téléchargement macOS');
 check(mac.fetched.some((u) => u.includes('127.0.0.1:9110')), 'et la détection du pont reste active sur un ordinateur');
 const win = run({ userAgent: UA.win, platform: 'Win32', maxTouchPoints: 0 });
-check(/kiwi-printer-bridge-win\.exe$/.test(win.prim.href), 'Windows reçoit le .exe');
+check(/^\/downloads\/Kiwi-Imprimante\.exe$/.test(win.prim.href), 'Windows reçoit le .exe');
+const w7 = run({ userAgent: 'Mozilla/5.0 (Windows NT 6.1; Win64; x64) AppleWebKit/537.36 Chrome/109.0.0.0 Safari/537.36', platform: 'Win32', maxTouchPoints: 0 });
+check(w7.prim.href === '/downloads/Kiwi-Imprimante-Windows-7.exe' && w7.prim.textContent.includes('Windows 7'), 'Windows 7 reçoit sa propre version');
 const droid = run({ userAgent: UA.android, platform: 'Linux armv81', maxTouchPoints: 5 });
 check(droid.prim.href === '/downloads/kiwi-print-bridge.apk', 'une tablette Android reçoit l’APK');
 

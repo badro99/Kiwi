@@ -1352,6 +1352,7 @@ fn hold_open() -> ! {
     std::process::exit(1)
 }
 fn main() {
+    desktop::secure_loading();
     let args: Vec<_> = env::args().collect();
     if args.iter().any(|s| s == "--version") {
         println!("{VERSION}");

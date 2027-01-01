@@ -21,6 +21,12 @@
     "/sitemap.xml",
     "/llms.txt",
     "/kiwi-os-indexnow-9d41c7e2b8.txt",
-    "/downloads/kiwi-print-bridge.apk"
+    "/downloads/kiwi-print-bridge.apk",
+    "/downloads/Kiwi-Imprimante.exe",
+    "/downloads/Kiwi-Imprimante-32.exe",
+    "/downloads/Kiwi-Imprimante-Windows-7.exe",
+    "/downloads/Kiwi-Imprimante-Mac.zip",
+    "/downloads/kiwi-imprimante-mac",
+    "/downloads/kiwi-imprimante.json"
   ]
 }

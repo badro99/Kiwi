@@ -99,7 +99,7 @@ async function till(t, ua, pc) {
   await sleep(800);
   await page.evaluate((th) => { if (th === 'dark') document.documentElement.setAttribute('data-caisse-theme', 'dark'); }, THEME);
   let n = 0;
-  const tr = (s) => page.evaluate((x) => (window.KiwiCaisseLang.tr ? window.KiwiCaisseLang.tr(x) : x).replace(/[\u200e\u200f\u2066-\u2069]/g, ''), s);
+  const tr = (s) => page.evaluate((x) => ((window.KiwiPrinter.__core.guideWords()[x] || {})[{ en: 0, ar: 1 }[window.KiwiCaisseLang.get()]] || window.KiwiCaisseLang.tr(x)).replace(/[\u200e\u200f\u2066-\u2069]/g, ''), s);
   const api = {
     page,
     open: async () => { await page.evaluate(() => window.KiwiPrinter.openSetup()); await page.waitForSelector('#kpr-card.kpg .kpg-v', { visible: true }); },

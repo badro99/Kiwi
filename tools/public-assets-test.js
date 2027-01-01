@@ -108,6 +108,7 @@ for (const locale of ['fr', 'en', 'ar', 'de', 'it', 'nl', 'es']) {
 }
 
 ok("l'APK signé du pont Android est téléchargeable sans cookie", publiclyReadable('/downloads/kiwi-print-bridge.apk'));
+for (const f of ['Kiwi-Imprimante.exe', 'Kiwi-Imprimante-32.exe', 'Kiwi-Imprimante-Windows-7.exe', 'Kiwi-Imprimante-Mac.zip', 'kiwi-imprimante-mac', 'kiwi-imprimante.json']) ok('Kiwi Imprimante : ' + f + ' se télécharge sans cookie', publiclyReadable('/downloads/' + f));
 ok('/api/order/queue reste privé', !publiclyReadable('/api/order/queue'));
 ok('/api/channel/keys reste privé', !publiclyReadable('/api/channel/keys'));
 ok('/dashboard.html reste privé', !publiclyReadable('/dashboard.html'));
