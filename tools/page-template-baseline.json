@@ -245,8 +245,9 @@
    "pl-tab"
   ],
   "boutique/pricelists/wide/fr/light": [
-   "nav-pricelists",
    "pl-new",
+   "pl-open",
+   "pl-rename-main",
    "pl-tab"
   ],
   "boutique/promos+data/wide/fr/light": [
@@ -299,21 +300,12 @@
    "stock-add-cat",
    "stock-add-item",
    "stock-cat-filter",
-   "stock-confirm-order",
    "stock-delete-item",
    "stock-edit-item",
-   "stock-edit-suggested",
    "stock-item-detail",
    "stock-new-order",
-   "stock-ord-cancel",
-   "stock-ord-contact",
-   "stock-ord-detail",
-   "stock-ord-edit",
-   "stock-ord-pause",
-   "stock-ord-track",
    "stock-reorder",
    "stock-scan-invoice",
-   "stock-send-suggested",
    "stock-sort",
    "stock-status-filter",
    "stock-subview",

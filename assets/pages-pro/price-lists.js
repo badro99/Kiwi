@@ -106,7 +106,7 @@
 .pl-form{display:grid;gap:12px}
 .pl-form label{display:grid;gap:6px;font-size:13px;color:var(--ink-2,#3a4440)}
 .pl-form input[type=text],.pl-form input[type=number],.pl-form select{font:inherit;font-size:14px;padding:9px 11px;min-height:44px;box-sizing:border-box;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.16));background:#FDFCF9;color:var(--ink,#0A0F0D);min-width:0}
-.pl-form .pl-sub{margin-bottom:8px}.pl-rows td .kpg-badge{margin-inline-start:8px}.pl-rows td .kpg-badge:first-child{margin-inline-start:0}.pl-checks{display:flex;flex-wrap:wrap;gap:8px}
+.pl-form .pl-sub{margin-bottom:8px}.pl-rows td .kpg-badge{margin-inline-start:8px}.pl-rows td:not(:first-child) .kpg-badge:first-child{margin-inline-start:0}.pl-checks{display:flex;flex-wrap:wrap;gap:8px}
 .pl-checks label{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;border:1px solid var(--line,rgba(10,15,13,.12));font-size:13px}
 .pl-checks label.pl-soon{opacity:.62;cursor:not-allowed}
 .pl-row2{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
