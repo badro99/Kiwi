@@ -104,16 +104,26 @@ pub fn newer(a: &str, b: &str) -> bool {
 fn agent(timeout: u64) -> ureq::Agent {
     ureq::AgentBuilder::new().timeout(ms(timeout)).redirects(0).build()
 }
+/// All ports at once: Windows takes a second to say that a local port is closed.
 fn running() -> Option<(u16, String)> {
-    PORTS.into_iter().find_map(|p| {
-        let j: Value = agent(900)
-            .get(&format!("http://127.0.0.1:{p}/kiwi/ping"))
-            .call()
-            .ok()?
-            .into_json()
-            .ok()?;
-        (truth(&j["ok"]) && j["name"] == NAME).then(|| (p, string(&j["version"])))
-    })
+    let asked: Vec<_> = PORTS
+        .map(|p| {
+            thread::spawn(move || {
+                let j: Value = ureq::AgentBuilder::new()
+                    .timeout_connect(ms(400))
+                    .timeout(ms(1200))
+                    .redirects(0)
+                    .build()
+                    .get(&format!("http://127.0.0.1:{p}/kiwi/ping"))
+                    .call()
+                    .ok()?
+                    .into_json()
+                    .ok()?;
+                (truth(&j["ok"]) && j["name"] == NAME).then(|| (p, string(&j["version"])))
+            })
+        })
+        .collect();
+    asked.into_iter().filter_map(|t| t.join().ok().flatten()).next()
 }
 /// Asks a desktop bridge to stop once its current ticket is out. Older bridges do not know how.
 fn ask_to_quit(port: u16) -> bool {
@@ -182,9 +192,11 @@ fn launch() {
             && !newer(VERSION, &version)
         {
             open(&format!("http://127.0.0.1:{port}/?installed=1"));
+            #[cfg(windows)]
+            shortcut();
             return;
         }
-        thread::sleep(ms(400));
+        thread::sleep(ms(200));
     }
     alert(
         "Kiwi Imprimante est installée mais n'a pas démarré.\n\nRedémarrez cet ordinateur. Si le message revient, un antivirus la bloque peut-être : autorisez « Kiwi Imprimante ».",
@@ -224,7 +236,6 @@ fn install() -> Result<(), String> {
             let _ = fs::remove_file(cmd);
         }
     }
-    shortcut();
     Ok(())
 }
 #[cfg(target_os = "macos")]
@@ -414,6 +425,9 @@ fn menu_link() -> Option<PathBuf> {
 #[cfg(windows)]
 fn shortcut() {
     let Some(link) = menu_link() else { return };
+    if link.exists() {
+        return;
+    }
     run(Command::new(system_tool("WindowsPowerShell\\v1.0\\powershell.exe"))
         .args([
             "-NoProfile",

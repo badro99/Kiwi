@@ -32,7 +32,7 @@ if (!process.env.CI || !(WIN || MAC) || !process.argv[2]) {
 const [app, trial, next, keyFile] = process.argv.slice(2).map((p) => path.resolve(p));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 setTimeout(() => { console.error('✗ stuck for 6 minutes'); process.exit(1); }, 360000).unref();
-let n = 0;
+let n = 0, t0 = 0;
 const ok = (v, what) => { assert.ok(v, what); n++; console.log('  ✓ ' + what); };
 const ORIGIN = { Origin: 'https://kiwi-os.com' };
 const ping = async (port) => { try { return await (await fetch(`http://127.0.0.1:${port}/kiwi/ping`, { headers: ORIGIN, signal: AbortSignal.timeout(1500) })).json(); } catch { return null; } };
@@ -74,10 +74,12 @@ if (WIN && process.env.OLD_BRIDGE) {
 }
 
 // 2 · one double click
-const t0 = Date.now();
-await doubleClick(app);
+t0 = Date.now();
+const clicked = doubleClick(app);
 const first = await until('the installed app', async () => (await bridges()).find((b) => b.p.version === version));
-console.log('    ready in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
+const took = (Date.now() - t0) / 1000;
+await clicked;
+ok(took < 15, 'installed and answering in ' + took.toFixed(1) + ' s');
 ok(first.p.desktop === true && first.port === 9110, 'one double click: installed, running, on the usual port');
 ok(fs.existsSync(installed), 'it lives in the user\'s own folder');
 ok((await bridges()).length === 1, 'the old bridge is gone, one bridge left');
@@ -97,13 +99,12 @@ const cap = first.p.capability;
 const call = async (url, body) => { const r = await fetch('http://127.0.0.1:9110' + url, { method: body ? 'POST' : 'GET', headers: { ...ORIGIN, 'X-Kiwi-Bridge-Capability': cap, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }); return r.json(); };
 const bytes = Buffer.concat([Buffer.from([0x1b, 0x40, 0x1b, 0x70, 0, 25, 250, 0, 0xff, 0x80, 0x0c]), Buffer.from('KIWI TEST\n'), Buffer.from([0x1d, 0x56, 0])]);
 const printerName = WIN ? 'Kiwi Test POS-80' : 'Kiwi_Test_POS80';
-let received = Buffer.alloc(0), tcp, out;
+let received = Buffer.alloc(0);
+const tcp = net.createServer((s) => { s.on('data', (d) => { received = Buffer.concat([received, d]); }); s.on('error', () => {}); });
+await new Promise((r) => tcp.listen(19100, '127.0.0.1', r));
 if (WIN) {
-  out = path.join(os.tmpdir(), 'kiwi-out.prn');
-  ps(`Add-PrinterDriver -Name 'Generic / Text Only'; Add-PrinterPort -Name '${out}'; Add-Printer -Name '${printerName}' -DriverName 'Generic / Text Only' -PortName '${out}'`);
+  ps(`Add-PrinterDriver -Name 'Generic / Text Only'; Add-PrinterPort -Name 'KIWITEST' -PrinterHostAddress '127.0.0.1' -PortNumber 19100; Add-Printer -Name '${printerName}' -DriverName 'Generic / Text Only' -PortName 'KIWITEST'`);
 } else {
-  tcp = net.createServer((s) => { s.on('data', (d) => { received = Buffer.concat([received, d]); }); s.on('error', () => {}); });
-  await new Promise((r) => tcp.listen(19100, '127.0.0.1', r));
   execFileSync('sudo', ['lpadmin', '-p', printerName, '-E', '-v', 'socket://127.0.0.1:19100', '-m', 'drv:///sample.drv/generic.ppd'], { stdio: 'inherit' });
 }
 const seen = await call('/kiwi/printers');
@@ -116,7 +117,7 @@ await call('/kiwi/targets', { action: 'save', target: { osPrinter: printerName }
 const sent = await call('/kiwi/print', { printerName, dataB64: bytes.toString('base64'), check: true });
 console.log('    answer: ' + JSON.stringify(sent));
 ok(sent.ok && sent.bytes === bytes.length, 'the ticket is accepted');
-await until('the paper', () => (WIN ? fs.existsSync(out) && fs.readFileSync(out).includes(bytes) : received.includes(bytes)));
+await until('the paper', () => received.includes(bytes));
 ok(true, 'the printer received exactly the bytes Kiwi sent (drawer, text, cut)');
 if (WIN) ok(sent.state === 'printed', 'and the app knows it came out');
 const times = [];
@@ -182,6 +183,6 @@ if (WIN) {
   ok(ps("(Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run').'Kiwi Imprimante'") === '', 'it no longer starts with Windows');
   ok(!fs.existsSync(path.join(process.env.APPDATA, 'Microsoft/Windows/Start Menu/Programs/Kiwi Imprimante.lnk')), 'and left the Start menu');
 } else ok(!fs.existsSync(plist), 'it no longer starts with the Mac');
-site.close(); if (tcp) tcp.close();
+site.close(); tcp.close();
 console.log(`bridge-desktop-app-test: ${n} checks ✓`);
 process.exit(0);
