@@ -710,17 +710,18 @@ function _bqxGridHtml() {
         : _bqxQuery ? t.noResult
         : (_bqxTillReads() ? _bqxPfFill(t.createTill, { hint: _bqxTillHint() }) : t.createFirst));
   }
+  const rows = (one) => { const d = { products, one, filters: [_bqxView, _bqxFilter, _bqxQuery, _bqxColorFilter, _bqxLowOnly] }; document.dispatchEvent(new CustomEvent('kiwi:inventory-rows', { detail: d })); return d.html ?? products.map(one).join(''); };   // inventory-rows.js : 80 à la fois
   if (_bqxView === 'list') {
-    if (_bqxMkD && _bqxCopy().market) return `<div class="bqx-list kpg-card">${_bqxMkD.head(_bqxPfLang())}${products.map(_bqxRowHtml).join('')}</div>`; return `<div class="bqx-list kpg-card">
+    if (_bqxMkD && _bqxCopy().market) return `<div class="bqx-list kpg-card">${_bqxMkD.head(_bqxPfLang())}${rows(_bqxRowHtml)}</div>`; return `<div class="bqx-list kpg-card">
       <div class="bqx-lhead" aria-hidden="true"><span></span><span>${_esc(t.hProduct)}</span><span>${_esc(t.hColors)}</span><span class="r">${_esc(t.hVariants)}</span><span>${_esc(t.hCodes)}</span><span class="r">${_esc(t.hPrice)}</span><span class="r">${_esc(t.hStock)}</span></div>
-      ${products.map(_bqxRowHtml).join('')}
+      ${rows(_bqxRowHtml)}
     </div>`;
   }
   // Dès qu'un seul produit a sa photo, la grille passe en vignettes : les
   // autres gardent leurs initiales sur la teinte de leur rayon. Sans aucune
   // photo, la carte reste compacte plutôt que d'aligner des aplats vides.
   const media = products.some((p) => _bqxPhotoSrc(p));
-  return `<div class="bqx-grid ${media ? 'is-media' : 'is-compact'}">${products.map(_bqxCardHtml).join('')}</div>`;
+  return `<div class="bqx-grid ${media ? 'is-media' : 'is-compact'}">${rows(_bqxCardHtml)}</div>`;
 }
 
 /* Une carte, ou une ligne, qui s'ouvre au toucher, ou se coche en mode
