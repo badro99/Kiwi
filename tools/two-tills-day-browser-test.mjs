@@ -54,7 +54,8 @@ try {
 
     const first = await close(a, '597,5', '72,5');
     assert.deepEqual([first.count.opening, first.count.cashSales], [500, 97.5], 'la première caisse n’attend que ce qu’elle a pris');
-    assert.match(first.z, /25,00 MAD encaissés hors de ce service/, first.z);
+    /* depuis le 30 décembre une caisse ne dit que ses propres ventes : celle de l'autre n'est ni comptée, ni citée */
+    assert.match(first.z, /Total 170,00 MAD/, first.z); assert.doesNotMatch(first.z, /hors de ce service|195,00/, first.z);
     await sell(b, ['p_tajine'], 'cash');
     const last = await close(b, '297,5');
     assert.deepEqual([last.count.opening, last.count.cashSales], [200, 97.5], 'la seconde non plus');

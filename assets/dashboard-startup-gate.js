@@ -236,6 +236,11 @@
      __kiwiLock.show() : la porte est retirée du DOM une fois ouverte.) */
   var RELOAD_KEY = 'kiwiDashLockReloadAt';
   var RELOAD_GAP = 60000;
+  /* On part déjà vers une autre adresse : le serveur verrouille dès qu'il la sert, et cette page,
+     qui vit encore un instant, l'apprenait et se rechargeait par-dessus le départ (1er janv. 2027).
+     Si le départ n'a pas lieu (un fichier téléchargé), elle se recharge cinq secondes après. */
+  var leftAt = 0, LEAVING = 5000;
+  w.addEventListener('beforeunload', function () { leftAt = Date.now(); });
   function relock() {
     if (reloading) return;
     reloading = true;
@@ -245,7 +250,9 @@
       var since = Date.now() - last;
       if (since >= 0 && since < RELOAD_GAP) wait = RELOAD_GAP - since;
     } catch (_) {}
-    setTimeout(function () {
+    setTimeout(function again() {
+      var since = Date.now() - leftAt;
+      if (since >= 0 && since < LEAVING) { setTimeout(again, LEAVING - since); return; }
       try { sessionStorage.setItem(RELOAD_KEY, String(Date.now())); } catch (_) {}
       try { location.reload(); } catch (_) {}
     }, wait);

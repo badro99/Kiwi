@@ -1,11 +1,13 @@
 {
   "version": "2026-07",
-  "reviewed": "2026-10-26",
-  "reviewBy": "2027-01-01",
+  "reviewed": "2027-01-01",
+  "reviewBy": "2027-04-01",
   "provenance": "Documentation-shaped, anonymised examples, not captured live merchant responses.",
   "sources": [
     "https://shopify.dev/docs/api/admin-graphql/2026-07/mutations/inventorySetQuantities",
-    "https://shopify.dev/docs/api/admin-graphql/2026-07"
+    "https://shopify.dev/docs/api/admin-graphql/2026-07",
+    "https://shopify.dev/docs/api/admin-graphql/2026-07/enums/InventorySetQuantitiesUserErrorCode",
+    "https://shopify.dev/docs/api/usage/versioning"
   ],
   "cases": [
     {
@@ -258,6 +260,44 @@
       "failed": 1,
       "queue": "failed",
       "link": "active"
+    },
+    {
+      "id": "idempotency-previous-attempt-failed",
+      "status": 200,
+      "headers": {
+        "X-Shopify-API-Version": "2026-07",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "data": {
+          "inventorySetQuantities": {
+            "inventoryAdjustmentGroup": null,
+            "userErrors": [
+              {
+                "code": "IDEMPOTENCY_PREVIOUS_ATTEMPT_FAILED",
+                "field": null,
+                "message": "A previous request with this idempotency key failed. Retry with a new idempotency key."
+              }
+            ]
+          }
+        },
+        "extensions": {
+          "cost": {
+            "requestedQueryCost": 10,
+            "actualQueryCost": 10,
+            "throttleStatus": {
+              "maximumAvailable": 1000,
+              "currentlyAvailable": 990,
+              "restoreRate": 50
+            }
+          }
+        }
+      },
+      "processed": 0,
+      "failed": 1,
+      "queue": "failed",
+      "link": "active",
+      "freshKey": true
     }
   ]
 }

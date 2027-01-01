@@ -1658,6 +1658,7 @@ var SUMS = {
   "assets/production-action-guard.js": "13 7a54b8dab14497c4",
   "assets/floorplan-core.js": "2063 c9bceee761b84c4b",
   "assets/floorplan-live.js": "29 342bf611456833c7",
+  "assets/starter-copy.js": "3 526cd8f9e093aad1",
   "assets/oppo-cards.js": "23 e5b64f0efad1c9dd",
   "assets/home-top-sellers.js": "5 997e02875a89fa65",
   "assets/prep-forecast.js": "3 2ca9b9acf64b4d0d",

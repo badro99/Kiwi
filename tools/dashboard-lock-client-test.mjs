@@ -152,6 +152,18 @@ function page({ href = 'https://kiwi-os.com/dashboard.html', native = false, ses
   ok('deuxième reverrouillage dans la minute : pas de rechargement immédiat', q.reloads() === 0, String(q.reloads()));
   ok('… il est remis à la fin de la minute', q.delays.length === 1 && q.delays[0] > 50000 && q.delays[0] <= 60000, JSON.stringify(q.delays));
   ok('… et la requête attend dans la file', q.window.KiwiDashLock.pending() === 1);
+
+  /* On part vers une autre adresse : le serveur se verrouille en la servant, et la page qui s'en va
+     ne se recharge pas par-dessus le départ. Si le départ n'a pas lieu, elle se recharge ensuite. */
+  const r = page();
+  await r.fetch('/api/pin/verify', { method: 'POST', body: JSON.stringify({ pin: '4821' }) });
+  r.window.dispatchEvent({ type: 'kiwi:dashboard-unlocked' });
+  r.window.dispatchEvent({ type: 'beforeunload' });
+  r.relockServer();
+  r.fetch('/api/reports');
+  await settle();
+  ok('une page qui s’en va ne se recharge pas', r.reloads() === 0, String(r.reloads()));
+  ok('… elle regarde de nouveau cinq secondes après, au plus', r.delays.length === 1 && r.delays[0] > 0 && r.delays[0] <= 5000, JSON.stringify(r.delays));
 }
 
 /* ── C · la signature ──────────────────────────────────────────────────── */

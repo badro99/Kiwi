@@ -73,21 +73,22 @@ assert.ok(corpus.cases.length>=6);
 for(const c of corpus.cases){
  reset(11);
  await enqueueStockChanges(f.env,merchant,doc(),{variants:[{id:'v',stock:10}]},2);
- let seen=0;
+ let seen=0,sent='';
  globalThis.fetch=async(url,opts)=>{
   seen++;assert.match(String(url),/\/admin\/api\/2026-07\/graphql.json$/);
   const req=JSON.parse(opts.body),input=req.variables.input;
   assert.match(req.query,/@idempotent\(key: \$key\)/);
   assert.equal(input.quantities[0].changeFromQuantity,11);
   assert.equal(input.quantities[0].quantity,10);
-  assert.ok(req.variables.key);
+  assert.ok(req.variables.key);sent=req.variables.key;
   return Response.json(c.body,{status:c.status,headers:c.headers});
  };
  const result=await flushShopifyOutbox(f.env,merchant);
  assert.equal(seen,1,c.id);
  assert.equal(result.processed,c.processed,c.id);
  assert.equal(result.failed,c.failed,c.id);
- const row=f.sql.prepare('SELECT status,attempts,next_attempt_ts FROM shopify_sync_outbox').get();
+ const row=f.sql.prepare('SELECT id,status,attempts,next_attempt_ts FROM shopify_sync_outbox').get();
+ if(c.freshKey)assert.notEqual(row.id,sent,'the next try carries a new idempotency key');
  assert.equal(row?.status||'deleted',c.queue,c.id);
  if(c.queue==='failed'){assert.equal(row.attempts,1);assert.ok(row.next_attempt_ts>Date.now());}
  assert.equal(f.sql.prepare("SELECT status FROM shopify_variant_links WHERE merchant=? AND kiwi_variant_id='v'").get(merchant).status,c.link,c.id);
