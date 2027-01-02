@@ -200,8 +200,8 @@
     "sha": "b6a202bb800986aa"
   },
   "assets/barcode.js": {
-    "v": "8",
-    "sha": "ac6b38ae6c6869c6"
+    "v": "9",
+    "sha": "9a188ae3497bc2f2"
   },
   "assets/big-body.mjs": {
     "v": "1",
@@ -268,8 +268,8 @@
     "sha": "bccf3e7011bee958"
   },
   "assets/boutique-promos-dashboard.js": {
-    "v": "79",
-    "sha": "59fbb8391a04e82a"
+    "v": "81",
+    "sha": "9e75333201a57294"
   },
   "assets/boutique-size-codes.js": {
     "v": "4",
@@ -284,8 +284,8 @@
     "sha": "deacaedc2f4f3a90"
   },
   "assets/boutique-sizes.js": {
-    "v": "157",
-    "sha": "8a5b52f5fd6502bb"
+    "v": "158",
+    "sha": "6e5afe2aeaff6870"
   },
   "assets/boutique-sourcing.js": {
     "v": "3",
@@ -1080,8 +1080,8 @@
     "sha": "43d0c87422fc61c2"
   },
   "assets/escpos.js": {
-    "v": "45",
-    "sha": "cd86049f1cc7f996"
+    "v": "46",
+    "sha": "419c80b3960e990c"
   },
   "assets/exchange-queue.js": {
     "v": "2",
@@ -2220,8 +2220,8 @@
     "sha": "977c96c1585c1e94"
   },
   "assets/pages-pro-boutique.js": {
-    "v": "336",
-    "sha": "a8ac898cb7fdbf87"
+    "v": "337",
+    "sha": "41889f534f240e33"
   },
   "assets/pages-pro-menu.css": {
     "v": "1",
@@ -2376,8 +2376,8 @@
     "sha": "088a0325700577b6"
   },
   "assets/pages/dashboard-startup.js": {
-    "v": "1058",
-    "sha": "47569220c2f62531"
+    "v": "1060",
+    "sha": "a0a4c9e03930a3cd"
   },
   "assets/pages/tables-data.js": {
     "v": "7",
@@ -2516,16 +2516,16 @@
     "sha": "2adeb4d40864f195"
   },
   "assets/pos-boutique.css": {
-    "v": "776",
+    "v": "777",
     "sha": "cda34fa8ebdf55a4"
   },
   "assets/pos-boutique.js": {
-    "v": "776",
-    "sha": "279fda3f64dba072"
+    "v": "777",
+    "sha": "988ec02645a2097e"
   },
   "assets/pos-boutique/avance-restock.js": {
-    "v": "424",
-    "sha": "492d746f81058260"
+    "v": "425",
+    "sha": "b2a1f0d849a4ba1e"
   },
   "assets/pos-boutique/avoir-edit.js": {
     "v": "3",
@@ -2556,8 +2556,8 @@
     "sha": "93437a9d9afb508c"
   },
   "assets/pos-boutique/checkout.js": {
-    "v": "665",
-    "sha": "992325a5bb94e4b0"
+    "v": "666",
+    "sha": "2a9625b53ac352b8"
   },
   "assets/pos-boutique/cheque-sheet.js": {
     "v": "2",
@@ -2568,12 +2568,12 @@
     "sha": "e4519e9cf8aa5ae9"
   },
   "assets/pos-boutique/drawer.js": {
-    "v": "582",
-    "sha": "6ef919e4226db72d"
+    "v": "583",
+    "sha": "40751bedb5a31879"
   },
   "assets/pos-boutique/exch-combined.js": {
-    "v": "427",
-    "sha": "68b57e0a6340e4cb"
+    "v": "428",
+    "sha": "1875d90a4fde3446"
   },
   "assets/pos-boutique/exch-cut.js": {
     "v": "7",
@@ -2600,16 +2600,16 @@
     "sha": "7556a3d0c544bfdd"
   },
   "assets/pos-boutique/inventory.js": {
-    "v": "665",
-    "sha": "d8c78b013179eb57"
+    "v": "666",
+    "sha": "8aec9eb95331e636"
   },
   "assets/pos-boutique/kit-2027.js": {
     "v": "43",
     "sha": "a3c21c9147ebc8ec"
   },
   "assets/pos-boutique/label-picker.js": {
-    "v": "134",
-    "sha": "ceb8bab440bd739a"
+    "v": "135",
+    "sha": "a2f19ea693b298af"
   },
   "assets/pos-boutique/line-gestures.js": {
     "v": "101",
@@ -2692,8 +2692,8 @@
     "sha": "d63f2bea7b5307f0"
   },
   "assets/pos-boutique/sales.js": {
-    "v": "665",
-    "sha": "e128305620cff2c5"
+    "v": "666",
+    "sha": "fd7907188c89f643"
   },
   "assets/pos-boutique/scan-guard.js": {
     "v": "56",
@@ -2716,8 +2716,8 @@
     "sha": "13ee8e72091c7ecd"
   },
   "assets/pos-boutique/stock-move.js": {
-    "v": "339",
-    "sha": "62b7e458fdf64fae"
+    "v": "340",
+    "sha": "afbb7b83111eeb2f"
   },
   "assets/pos-boutique/ticket-number.js": {
     "v": "9",
@@ -2748,8 +2748,8 @@
     "sha": "8c294e56b0671e0b"
   },
   "assets/pos-boutique/wholesale.js": {
-    "v": "336",
-    "sha": "1f24f4aa50b7ddc5"
+    "v": "337",
+    "sha": "d482db0b4296ba5c"
   },
   "assets/pos-boutique/z-split.js": {
     "v": "13",
@@ -2764,8 +2764,8 @@
     "sha": "db380d7c160b27c8"
   },
   "assets/pos-dispatch.js": {
-    "v": "970",
-    "sha": "826357a043da39b3"
+    "v": "971",
+    "sha": "9226b9c07855473c"
   },
   "assets/pos-epicerie-2027.css": {
     "v": "3",

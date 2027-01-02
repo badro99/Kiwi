@@ -437,7 +437,9 @@
       if (price) b.bold(true).size(2, 2).line(fit(price + ' ' + cur(), paper, 2)).size(1, 1).bold(false);
       if (!o.hideBarcode) b.barcode(o.code, { format: o.format || 'ean13', height: 32, module: 2 });
       if (o.footer) b.line(fit(o.footer, paper));
-      b.feedDots(4).cutNow();
+      /* Rouleau de tickets (supermarché) : la lame est plus haut que la tête d'impression. Sans avance, elle tombe
+         dans le code-barres ; une vraie imprimante à étiquettes, elle, perdrait une étiquette à chaque avance. */
+      if (o.roll) b.cut(); else b.feedDots(4).cutNow();
       return b.bytes();
     }
     if (o.title) b.bold(true).line(fit(o.title, paper)).bold(false);

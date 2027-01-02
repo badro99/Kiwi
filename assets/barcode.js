@@ -762,7 +762,15 @@
     return Promise.resolve({ ok: true, connect: true });
   }
 
+  /* L'étiquette part-elle toute seule ? { on, name } : la fenêtre du tableau de bord dit ce qui va se passer. */
+  function direct() {
+    const KP = window.KiwiPrinter;
+    const on = !!(KP && KP.isConnected && KP.isConnected());
+    return { on, name: on && KP.getConfig ? String(KP.getConfig().osPrinter || '') : '' };
+  }
+
   const api = {
+    direct,
     ean13CheckDigit,
     isValidEan13,
     ean13,

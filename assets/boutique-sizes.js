@@ -62,7 +62,7 @@ const T = {
     printDirty: 'Enregistrez avant d’imprimer.',
     printN: (n) => ['Imprimer', n > 1 ? 'étiquettes' : 'étiquette'], fresh: 'nouvelles pièces',
     printAsk: 'Imprimer des étiquettes', printAll: (n) => `Tout le stock · ${n}`, lastIn: (n) => `Dernière réception : +${n} pièce${n > 1 ? 's' : ''}`,
-    addSize: 'Ajouter une taille', sizeEx: '3XL, ou 38, 40, 42', newCode: 'Code créé à l’enregistrement', noCode: 'Aucun code', reg: 'Lier un code existant', del: 'Supprimer',
+    addSize: 'Ajouter une taille', sizeEx: '3XL, ou 38, 40, 42', newCode: 'Code créé à l’enregistrement', noCode: 'Aucun code', makeCode: 'Créer le code-barres', reg: 'Lier un code existant', del: 'Supprimer',
     out: 'Épuisée', empty: 'Aucune taille pour l’instant.',
     colors: 'Couleurs', addColor: 'Couleur', addColors: 'Plusieurs couleurs ?', noColor: 'Sans couleur', removeColor: (c) => `Retirer ${c}`,
     shopColors: 'Vos couleurs', findColor: 'Chercher : 05, fuchsia…', families: 'Familles', exact: 'Couleur exacte', exactName: 'Nom, ex. 05 Fuchsia', exactHex: 'Teinte', exactAdd: 'Ajouter', exactNone: 'Aucune couleur trouvée',
@@ -90,7 +90,7 @@ const T = {
     printDirty: 'Save before printing.',
     printN: (n) => ['Print', n > 1 ? 'labels' : 'label'], fresh: 'new pieces',
     printAsk: 'Print labels', printAll: (n) => `Whole stock · ${n}`, lastIn: (n) => `Last delivery: +${n} piece${n > 1 ? 's' : ''}`,
-    addSize: 'Add a size', sizeEx: '3XL, or 38, 40, 42', newCode: 'Code created on save', noCode: 'No code', reg: 'Link an existing code', del: 'Delete',
+    addSize: 'Add a size', sizeEx: '3XL, or 38, 40, 42', newCode: 'Code created on save', noCode: 'No code', makeCode: 'Create the barcode', reg: 'Link an existing code', del: 'Delete',
     out: 'Sold out', empty: 'No sizes yet.',
     colors: 'Colours', addColor: 'Colour', addColors: 'Several colours?', noColor: 'No colour', removeColor: (c) => `Remove ${c}`,
     shopColors: 'Your colours', findColor: 'Search: 05, fuchsia…', families: 'Families', exact: 'Exact colour', exactName: 'Name, e.g. 05 Fuchsia', exactHex: 'Shade', exactAdd: 'Add', exactNone: 'No colour found',
@@ -118,7 +118,7 @@ const T = {
     printDirty: 'احفظ قبل الطباعة.',
     printN: () => ['طباعة', 'ملصق'], fresh: 'القطع الجديدة',
     printAsk: 'طباعة الملصقات', printAll: (n) => `كل المخزون · ${n}`, lastIn: (n) => `آخر استلام: +${n} قطعة`,
-    addSize: 'إضافة مقاس', sizeEx: '3XL أو 38، 40، 42', newCode: 'يُنشأ الرمز عند الحفظ', noCode: 'بلا رمز', reg: 'ربط رمز موجود', del: 'حذف',
+    addSize: 'إضافة مقاس', sizeEx: '3XL أو 38، 40، 42', newCode: 'يُنشأ الرمز عند الحفظ', noCode: 'بلا رمز', makeCode: 'إنشاء الرمز الشريطي', reg: 'ربط رمز موجود', del: 'حذف',
     out: 'نفد', empty: 'لا مقاسات بعد.',
     colors: 'الألوان', addColor: 'لون', addColors: 'عدة ألوان؟', noColor: 'بلا لون', removeColor: (c) => `إزالة ${c}`,
     shopColors: 'ألوانك', findColor: 'ابحث: 05، فوشيا…', families: 'العائلات', exact: 'لون بالضبط', exactName: 'الاسم، مثلا 05 فوشيا', exactHex: 'الدرجة', exactAdd: 'أضف', exactNone: 'لا يوجد لون بهذا الاسم',
@@ -547,6 +547,8 @@ export function mount(host, o) {
     </div>`;
     const printable = printCount();
     const rec = lastReceipt(pid);
+    /* Aucun code : rien à imprimer, et le bouton gris ne disait pas pourquoi. On propose de créer le code. */
+    const bare = !creating && !ro && !!o.makeCodes && shown.some((r) => r.variant) && shown.every((r) => !r.variant || !o.primary(r.variant));
     const fresh = rec ? Object.keys(rec.got).reduce((s, k) => s + (rec.got[k] || 0), 0) : 0;
     const allN = rec || t.noSizes ? printCount(true) : 0;
     /* Un carton à répartir : la bande de boutique-size-split.js sous les cases. */
@@ -566,7 +568,7 @@ export function mount(host, o) {
       <p class="kbs-msg" data-kbs-msg>${creating && list.length > 1 ? esc(t.hintCreate) : ''}</p>
       <div class="kbs-acts">
         ${allN && allN !== printable ? `<button type="button" class="kbs-btn" data-kbs-print-all>${esc(t.printAll(allN))}</button>` : ''}
-        <button type="button" class="kbs-btn" data-kbs-print${printable ? '' : ' disabled'}>${PRINT_SVG}<span>${printHtml(printable, !!rec && !t.noSizes)}</span></button>
+        ${bare ? `<button type="button" class="kbs-btn" data-kbs-make>${PLUS_SVG}<span>${esc(t.makeCode)}</span></button>` : `<button type="button" class="kbs-btn" data-kbs-print${printable ? '' : ' disabled'}>${PRINT_SVG}<span>${printHtml(printable, !!rec && !t.noSizes)}</span></button>`}
         ${ro ? '' : `<button type="button" class="kbs-btn is-main" data-kbs-save>${esc(t.save)}</button>`}
       </div>
     </div>`;
@@ -894,6 +896,8 @@ export function mount(host, o) {
     };
     const pb = host.querySelector('[data-kbs-print]');
     if (pb) pb.addEventListener('click', () => printPlan(false));
+    const mk = host.querySelector('[data-kbs-make]');
+    if (mk) mk.addEventListener('click', () => { if (dirty()) { say(t.printDirty, true); return; } o.makeCodes(); });
     const pa = host.querySelector('[data-kbs-print-all]');
     if (pa) pa.addEventListener('click', () => printPlan(true));
     const mb = host.querySelector('[data-kbs-more]');

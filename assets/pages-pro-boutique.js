@@ -1345,7 +1345,7 @@ const _BQX_SH = {
     printDesc: 'Choisissez le nombre de copies, puis lancez l’impression.',
     copies: 'Copies par variante', copiesOne: 'Nombre d’étiquettes', copiesBad: 'Entre 1 et 99 copies.',
     totalLabels: (n) => (n > 1 ? `${n} étiquettes au total` : '1 étiquette au total'),
-    printHint: 'L’aperçu d’impression s’ouvre : envoyez-le vers l’imprimante à étiquettes.', print: 'Imprimer',
+    printHint: 'Ensuite, choisissez « Imprimer » ou « Enregistrer en PDF ».', printDirect: 'L’étiquette sort directement sur l’imprimante{n}.', printSent: (n) => (n > 1 ? `${n} étiquettes envoyées à l’imprimante` : 'Étiquette envoyée à l’imprimante'), print: 'Imprimer',
     regTitle: 'Enregistrer un code existant',
     regDesc: 'Scannez ou saisissez le code déjà présent sur l’article. Il est gardé tel quel, sans réimpression.',
     regLabel: 'Code-barres', regPh: 'Scannez ou tapez le code',
@@ -1421,7 +1421,7 @@ const _BQX_SH = {
     printDesc: 'Choose the number of copies, then start printing.',
     copies: 'Copies per variant', copiesOne: 'Number of labels', copiesBad: 'Between 1 and 99 copies.',
     totalLabels: (n) => (n === 1 ? '1 label in total' : `${n} labels in total`),
-    printHint: 'The print preview opens: send it to the label printer.', print: 'Print',
+    printHint: 'Next, choose “Print” or “Save as PDF”.', printDirect: 'The label comes straight out of the printer{n}.', printSent: (n) => (n > 1 ? `${n} labels sent to the printer` : 'Label sent to the printer'), print: 'Print',
     regTitle: 'Register an existing code',
     regDesc: 'Scan or type the code already on the item. It is kept as it is, with no reprint.',
     regLabel: 'Barcode', regPh: 'Scan or type the code',
@@ -1497,7 +1497,7 @@ const _BQX_SH = {
     printDesc: 'اختر عدد النسخ، ثم ابدأ الطباعة.',
     copies: 'النسخ لكل متغيّر', copiesOne: 'عدد الملصقات', copiesBad: 'من 1 إلى 99 نسخة.',
     totalLabels: (n) => `مجموع الملصقات: ${n}`,
-    printHint: 'تُفتح معاينة الطباعة: أرسلها إلى طابعة الملصقات.', print: 'طباعة',
+    printHint: 'بعد ذلك اختر الطباعة أو الحفظ بصيغة PDF.', printDirect: 'يخرج الملصق مباشرة من الطابعة{n}.', printSent: (n) => `أُرسلت الملصقات إلى الطابعة: ${n}`, print: 'طباعة',
     regTitle: 'تسجيل رمز موجود',
     regDesc: 'امسح أو أدخل الرمز الموجود على السلعة. يُحفظ كما هو، دون إعادة طباعة.',
     regLabel: 'الرمز الشريطي', regPh: 'امسح الرمز أو اكتبه',
@@ -1795,7 +1795,7 @@ function _bqxSheetSub(data) {
   return `${_bqxShelf() ? '' : (data.category ? data.category.name : t.noCat) + ' · '} ${_bqxPrice(data.product.priceMAD)} ${t.cur}${_bqxMk ? _bqxMk.perWord(data.product) : ''} · ${_bqxPfFill(t.inStock, { n: data.stock })} · ${_bqxPfFill(t.lowAt, { n: CAT().lowAt(data.product) })}`;
 }
 
-let _bqxMk = null, _bqxMkD = null; const _bqxShelf = () => !!_bqxMkD && !!_bqxCopy().market; /* market-form.js et market-dash.js, la fiche et l'inventaire d'un supermarché */ let _bqxSzMod = null, _bqxSzView = null; const _bqxSz = () => (_bqxSzMod ? Promise.resolve(_bqxSzMod) : import(new URL('assets/boutique-sizes.js?v=157', document.baseURI).href).then((m) => (_bqxCopy().market ? Promise.all([import(new URL('assets/market-form.js?v=123', document.baseURI).href), import(new URL('assets/market-dash.js?v=182', document.baseURI).href)]).then(([k, d]) => { _bqxMk = k; _bqxMkD = d; d.serve((arg) => ({ cat: CAT(), merchant: _bqxVenue(), mode: arg, lang: _bqxPfLang(), price: _bqxPrice, cur: _bqxInvT().cur, onClose: () => { if (_bqxOnInv()) _renderInventory(); } })); }) : Promise.resolve()).then(() => (_bqxSzMod = m))));
+let _bqxMk = null, _bqxMkD = null; const _bqxShelf = () => !!_bqxMkD && !!_bqxCopy().market; /* market-form.js et market-dash.js, la fiche et l'inventaire d'un supermarché */ let _bqxSzMod = null, _bqxSzView = null; const _bqxSz = () => (_bqxSzMod ? Promise.resolve(_bqxSzMod) : import(new URL('assets/boutique-sizes.js?v=158', document.baseURI).href).then((m) => (_bqxCopy().market ? Promise.all([import(new URL('assets/market-form.js?v=123', document.baseURI).href), import(new URL('assets/market-dash.js?v=182', document.baseURI).href)]).then(([k, d]) => { _bqxMk = k; _bqxMkD = d; d.serve((arg) => ({ cat: CAT(), merchant: _bqxVenue(), mode: arg, lang: _bqxPfLang(), price: _bqxPrice, cur: _bqxInvT().cur, onClose: () => { if (_bqxOnInv()) _renderInventory(); } })); }) : Promise.resolve()).then(() => (_bqxSzMod = m))));
 function _bqxOpenProduct(pid, target, drawerOnly) {
   const t = _bqxShT();
   const data = CAT().getProduct(pid);
@@ -1806,7 +1806,7 @@ function _bqxOpenProduct(pid, target, drawerOnly) {
   if (!drawerOnly && /^(boutique|epicerie)$/.test(_bqxCopy().trade)) {   // boutique : au centre, sur ses tailles (assets/boutique-sizes.js, comme à la caisse) ; les autres métiers gardent le tiroir
     _bqxSz().then((S) => { _bqxPfCss(); _bqxDrawerPid = pid; _bqxSzView = S.openDashboard({ modal, modalClass: 'bqx-pf-modal', foot, topHtml: _bqxShelf() ? () => { const d = CAT().getProduct(pid); return d ? _bqxMkD.factsHtml(CAT(), d.product, _bqxPfLang(), `data-action="bqx-prod-edit" data-arg="${_esc(pid)}"`) : ''; } : null, extraHtml: _bqxSrcHtml(pid) + _bqxHistoryHtml(pid), heading: () => { const d = CAT().getProduct(pid); return d && [d.product.name, _bqxSheetSub(d)]; },
       onClose: (v) => { if (_bqxSzView === v) { _bqxSzView = null; _bqxDrawerPid = null; } if (_bqxOnInv()) _renderInventory(); },
-      mount: { cat: CAT(), pid, lang: _bqxPfLang(), target, label: _bqxLabelFor, pick: _bqxShelf() && data.variants.every(_bqxPlain) ? (_all, n) => _bqxMkD.pickLabels({ cat: CAT(), pid, n, label: _bqxLabelFor, ask: _bqxAskCopies, print: (l, copies) => BC().printLabels([l], { copies }), none: () => toast(t.noCode, { desc: t.noCodeProd, type: 'warn' }) }) : null, register: (vid) => handlers['bqx-var-reg'](null, vid), toast: (title, desc) => toast(title, { desc, type: 'success' }) } }); }).catch(() => _bqxOpenProduct(pid, 0, true)); return;
+      mount: { cat: CAT(), pid, lang: _bqxPfLang(), target, label: _bqxLabelFor, print: (l) => _bqxSend(l, 1), makeCodes: () => handlers['bqx-var-gen-all'](null, pid), pick: _bqxShelf() && data.variants.every(_bqxPlain) ? (_all, n) => _bqxMkD.pickLabels({ cat: CAT(), pid, n, label: _bqxLabelFor, ask: _bqxAskCopies, print: (l, copies) => _bqxSend([l], copies), none: () => toast(t.noCode, { desc: t.noCodeProd, type: 'warn' }) }) : null, register: (vid) => handlers['bqx-var-reg'](null, vid), toast: (title, desc) => toast(title, { desc, type: 'success' }) } }); }).catch(() => _bqxOpenProduct(pid, 0, true)); return;
   }
   _bqxDrawerPid = pid;
   const p = data.product;
@@ -2436,15 +2436,15 @@ function _bqxLabelFor(pid, v) {
   if (!code) return null;
   const fmt = BC().isValidEan13(code) ? 'ean13' : 'code128';
   const pr = handlers['bpd-price'] ? handlers['bpd-price'](null, pid) : null;   // une promotion en cours s'imprime, l'ancien prix barré (boutique-promos-dashboard.js)
-  return { title: p.name, sub: _bqxSzMod ? _bqxSzMod.variantWords(v, _bqxPfLang(), p) : _bqxPlain(v) ? '' : `${v.colorLabel} · ${v.size}`, price: _bqxPrice(pr ? pr.price : p.priceMAD), was: pr ? _bqxPrice(pr.was) : null, code, format: fmt };
-}
+  return { title: p.name, sub: _bqxSzMod ? _bqxSzMod.variantWords(v, _bqxPfLang(), p) : _bqxPlain(v) ? '' : `${v.colorLabel} · ${v.size}`, price: _bqxPrice(pr ? pr.price : p.priceMAD), was: pr ? _bqxPrice(pr.was) : null, code, format: fmt, roll: _bqxShelf() };
+} const _bqxSend = (labels, copies) => BC().printLabels(labels, { copies }).then((r) => { if (r && r.ok && r.via) toast(_bqxShT().printSent(labels.length * copies), { type: 'success', duration: 2600 }); });   // dit seulement ce qui est parti : sans imprimante reliée, la fenêtre d'impression parle d'elle-même
 function _bqxPrintVariant(vid) {
   const t = _bqxShT();
   const hit = _bqxVarById(vid);
   if (!hit) return;
   const label = _bqxLabelFor(hit.pid, hit.v);
   if (!label) { toast(t.noCode, { desc: t.noCodeVar, type: 'warn' }); return; }
-  _bqxAskCopies((copies) => { BC().printLabels([label], { copies }); }, _bqxVarLabel(hit.v), 1);
+  _bqxAskCopies((copies) => _bqxSend([label], copies), _bqxVarLabel(hit.v), 1);
 }
 handlers['bqx-prod-print'] = (_el, arg) => {
   const t = _bqxShT();
@@ -2452,7 +2452,7 @@ handlers['bqx-prod-print'] = (_el, arg) => {
   if (!data) return;
   const labels = (_bqxSzMod && _bqxSzMod.colourOrder ? _bqxSzMod.colourOrder(data.variants, data.product.kind) : data.variants).map((v) => _bqxLabelFor(arg, v)).filter(Boolean);   // couleur par couleur
   if (!labels.length) { toast(t.noCode, { desc: t.noCodeProd, type: 'warn' }); return; }
-  _bqxAskCopies((copies) => { BC().printLabels(labels, { copies }); }, t.withCode(labels.length), labels.length);
+  _bqxAskCopies((copies) => _bqxSend(labels, copies), t.withCode(labels.length), labels.length);
 };
 
 /* A − / + stepper over a whole-number field, kept between lo and hi. */
@@ -2484,7 +2484,7 @@ function _bqxAskCopies(cb, note, count, start, max) {
         <div class="bqx-pf-hint" data-bqx-copies-total></div>
         <div class="bqx-pf-err" data-bqx-copies-err role="alert" hidden></div>
       </div>
-      <div class="bqx-pf-hint">${_esc(t.printHint)}</div></div></div>`,
+      <div class="bqx-pf-hint">${_esc(BC().direct().on ? t.printDirect.replace('{n}', () => (BC().direct().name ? ` (${BC().direct().name})` : '')) : t.printHint)}</div></div></div>`,
     foot: `<button class="kb ghost" data-dismiss>${_esc(t.cancel)}</button><button data-activation=write class="kb atlas" data-action="bqx-print-go">${_bqxIc('print')}${_esc(t.print)}</button>`,
   });
   _bqxPrintCb = cb; const b = _bqxModal && _bqxModal.el;

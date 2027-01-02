@@ -108,6 +108,30 @@ try {
     }
   }
 
+  /* 2 janv. 2027 : « les clients n'y arrivent pas ». L'imprimante de la caisse reliée au même ordinateur : l'étiquette
+     sort seule, l'écran le dit avant et après, et la lame tombe sous le code-barres. Un article sans code le crée ici. */
+  if (market && part !== 'pages') {
+    await p.evaluate(() => {
+      window.__jobs = []; const real = window.fetch;
+      window.fetch = function (u, o) { const s = String((u && u.url) || u); if (!/127\.0\.0\.1:911/.test(s)) return real.apply(this, arguments);
+        if (/print$/.test(s)) window.__jobs.push(atob(JSON.parse(o.body).dataB64));
+        return Promise.resolve(new Response(JSON.stringify({ ok: true, name: 'kiwi-printer-bridge', version: '1.4.2' }), { headers: { 'Content-Type': 'application/json' } })); };
+      window.KiwiPrinter.setConfig({ osPrinter: 'TP805', paper: '80' });
+      const C = window.KiwiBoutiqueCatalog, x = C.addProduct({ kind: 'tu', name: 'Menthe', categoryId: C.listProducts({})[0].categoryId, priceMAD: 3 }); C.ensureVariant({ productId: x.id, colorId: 'unique', size: 'TU', stock: 1 });
+    }); await sleep(900);
+    await p.evaluate((id) => window.Kiwi.handlers['bqx-open'](null, id), await idOf('Menthe')); await sleep(900);
+    ok(await p.evaluate(() => !document.querySelector('[data-kbs-print]') && !!document.querySelector('[data-kbs-make]')), 'without a barcode the card offers to create one');
+    await tap('[data-kbs-make]'); await sleep(700); await tap('[data-kbs-print]'); await sleep(500);
+    const before = await p.$eval('[data-bqx-copies]', (i) => i.closest('.kiwi-modal').innerText); ok(/directement sur l’imprimante \(TP805\)/.test(before), 'the window names the printer the label goes to', before);
+    await p.$eval('[data-bqx-copies]', (i) => { i.value = '2'; i.dispatchEvent(new Event('input', { bubbles: true })); }); await tap('[data-action="bqx-print-go"]');
+    await p.waitForFunction(() => window.__jobs.length, { timeout: 12000 }); await sleep(600);
+    const sent = await p.evaluate(() => ({ jobs: window.__jobs, said: document.body.innerText.includes('2 étiquettes envoyées à l’imprimante'), setup: !!document.querySelector('#kpr-browser') }));
+    ok(sent.jobs.length === 1 && sent.jobs[0].split('Menthe').length === 3 && !sent.setup, 'two labels leave in one go, without another window', sent.jobs.length);
+    ok(sent.said, 'and the page says they were sent');
+    ok(sent.jobs[0].split('\x1dV\x00').slice(0, -1).every((x) => /\x1b(d\x05|J[\x50-\xff])$|\n{5}$/.test(x)), 'the paper moves past the blade before each cut', JSON.stringify(sent.jobs[0].slice(-14)));
+    await p.evaluate(() => window.KiwiPrinter.setConfig({ osPrinter: '' })); await shut();
+  }
+
   /* Une promotion en cours : la fiche et la page Promotions impriment le prix que la caisse prend. */
   await p.evaluate(() => { const P = window.KiwiPromos; P.use(window.KiwiBoutiqueVenueKey()); window.__promo = P.save({ name: 'Soldes', kind: 'percent', value: 50, scope: { type: 'tout' } }).id; });
   await sleep(1200); if (part !== 'pages') { const sale = said(await label(GOODS[0].name)); ok(/\b2 MAD/.test(sale) && !/\b4 MAD/.test(sale), 'a running promotion prints the price the till takes', sale); }

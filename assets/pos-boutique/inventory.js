@@ -1,13 +1,13 @@
 import { isMarket } from './market.js?v=75'; import { marketInventory, placeHtml, wirePlace, readPlace, factsHtml } from './market-inv.js?v=140'; import { soldByHtml, soldByOf, noReturnOf, wireSoldBy, marketWords } from '../market-form.js?v=123';
-import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, bqMoney, switchView, rebuildCatalog, pruneTicket, STAFF, promoFor, variantStock, bqKitSkin, pvReal } from '../pos-boutique.js?v=776';
-import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, artOf, variantColor, colorDot, variantSource, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=665';
-import { openStockMoves } from './stock-move.js?v=339';
-import * as SZ from '../boutique-sizes.js?v=157';
-import { openLabelPicker } from './label-picker.js?v=134';
+import { RAYONS, P, stockOf, root, salesToday, toast, renderBadges, openVeil, closeVeil, _bqKey, BY_EAN, state, bqMoney, switchView, rebuildCatalog, pruneTicket, STAFF, promoFor, variantStock, bqKitSkin, pvReal } from '../pos-boutique.js?v=777';
+import { fmtDay, fmtHM, $, icons, fmtMAD, esc, $$, renderGrid, lens, pad2, shelf, artOf, variantColor, colorDot, variantSource, KC, camSupported, openCamScan, colorLabel } from './sales.js?v=666';
+import { openStockMoves } from './stock-move.js?v=340';
+import * as SZ from '../boutique-sizes.js?v=158';
+import { openLabelPicker } from './label-picker.js?v=135';
 import { tillInventoryAllowed, tillInventoryRefusal } from '../till-inventory-access.js?v=22'; import { shown, stockList } from '../retail-pages.js?v=1';
 import { invSearch, invUnseenCount, invMarkSeen, invCountAsks, invPaint, lowAt } from './inv-tools.js?v=148';
 import { sisterStock } from './sister-stock.js?v=2'; import { fieldErr } from '../field-error.js?v=2'; import { invProducts, recountPill, gapLabel } from './oversell.js?v=7';
-import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normScan, openScannerTest } from './checkout.js?v=665';
+import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normScan, openScannerTest } from './checkout.js?v=666';
 
 
   /* ═══════════════════════ PROMOTIONS ═══════════════════════
@@ -752,7 +752,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
     const ib = $('#bqi-intake', panel); if (ib) ib.onclick = () => openIntake();
     const nb = $('#bqi-new', panel); if (nb) nb.onclick = () => openNewProduct();
     const mv = $('#bqi-moves', panel); if (mv) mv.onclick = () => openStockMoves(moveKit());   // consulter (inv-moves.js) ou faire (stock-move.js)
-    if (!mk) import('./avance-restock.js?v=424').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   // avances expirées : scanner, remettre en stock, avoir (avance-restock.js)
+    if (!mk) import('./avance-restock.js?v=425').then((m) => m.mountAvanceButton(panel, () => renderInventaire())).catch(() => {});   // avances expirées : scanner, remettre en stock, avoir (avance-restock.js)
     if (mk) mkInv.wire(panel, filter, (f) => { state.invFilter = f; renderInventaire(); });
     const pills = $('#bqi-pills', panel);
     if (pills) pills.addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { state.invFilter = b.dataset.f; renderInventaire(); } });
@@ -1920,7 +1920,7 @@ import { catDB, fmtNum, invScanHandle, disarmScanCapture, armScanCapture, normSc
       title: p.name, sub: isMarket() ? SZ.variantWords(v, szLang(), p) : String(v.colorId) === SZ.ONE_COLOR ? SZ.variantWords(v, szLang()) : `${v.colorLabel}${extra ? ` (${extra})` : ''} · ${v.size}`,
       price: labelMAD(pr ? pr.price : p.priceMAD),   /* au centime : 21,50 s'imprimait « 22 » */
       was: pr ? labelMAD(pr.was) : null,
-      code, format: window.KiwiBarcode.isValidEan13(code) ? 'ean13' : 'code128',
+      code, format: window.KiwiBarcode.isValidEan13(code) ? 'ean13' : 'code128', roll: isMarket(),
     };
   }
   /* Le choix des étiquettes (pos-boutique/label-picker.js, Santos 2 nov.) :
