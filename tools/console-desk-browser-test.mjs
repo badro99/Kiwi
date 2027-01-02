@@ -79,6 +79,23 @@ async function open(t, locale, viewport) {
 }
 
 try {
+  await h.S.run('Téléphone · navigation opérateur', async (t) => {
+    const { page } = await open(t, 'fr', 'phone');
+    await page.setViewport({ width: 360, height: 640, isMobile: true, hasTouch: true });
+    const direct = () => page.$$eval('.op-navigation > a', links => links.map(a => a.dataset.opRoute));
+    assert.deepEqual(await direct(), ['today', 'support', 'clients', 'directory']);
+    await page.tap('[data-op-route="directory"]');
+    await page.waitForSelector('body[data-workspace="directory"]');
+    await page.tap('#op-more');
+    await page.waitForSelector('.op-more-open');
+    if (shots) await page.screenshot({path: shots + '/more.png'});
+    assert.equal(await page.$$eval('.op-navigation a[data-op-route]', links => new Set(links.filter(a => a.offsetHeight).map(a => a.hash)).size), 14);
+    await page.tap('[data-op-route="demos"]');
+    await page.waitForSelector('body[data-workspace="demos"]:not(.op-more-open)');
+    await page.setViewport({ width: 1280, height: 800 });
+    await page.waitForSelector('.op-navigation > a[data-op-route="demos"]');
+    assert.deepEqual(await direct(), ['today', 'support', 'demos', 'clients']);
+  });
   for (const locale of forLocales(['fr', 'en', 'ar'])) for (const viewport of ['desktop', 'tablet', 'phone']) await h.S.run(`${locale} · ${viewport} · les neuf pages`, async (t) => {
     const { page, go } = await open(t, locale, viewport);
     for (const route of PAGES) {

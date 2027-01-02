@@ -147,6 +147,14 @@
     "v": "5",
     "sha": "66ca19870881d402"
   },
+  "assets/admin/phone.css": {
+    "v": "2",
+    "sha": "426b093c49232f90"
+  },
+  "assets/admin/phone.js": {
+    "v": "2",
+    "sha": "a308fbeb2dfd15f0"
+  },
   "assets/agent-action-center.js": {
     "v": "4",
     "sha": "9f2e1a16520debe9"

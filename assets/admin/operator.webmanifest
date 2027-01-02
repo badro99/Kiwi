@@ -1,0 +1,21 @@
+{
+  "id": "/kiwi-admin",
+  "name": "Kiwi · Console opérateur",
+  "short_name": "Kiwi Ops",
+  "lang": "fr",
+  "start_url": "/kiwi-admin",
+  "scope": "/kiwi-admin",
+  "display": "standalone",
+  "background_color": "#fafaf8",
+  "theme_color": "#053b2c",
+  "icons": [
+    {"src": "ops-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "ops-512.png", "sizes": "512x512", "type": "image/png"}
+  ],
+  "shortcuts": [
+    {"name":"Clients","url":"/kiwi-admin#clients"},
+    {"name":"Annuaire","url":"/kiwi-admin#directory"},
+    {"name":"Support","url":"/kiwi-admin#support"},
+    {"name":"Revenus","url":"/kiwi-admin#revenue"}
+  ]
+}

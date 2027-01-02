@@ -1,0 +1,64 @@
+.op-shade { display:none }
+@media (max-width:720px) {
+  html { scroll-padding-block: 88px calc(80px + env(safe-area-inset-bottom)) }
+  .operator-workspace .top {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) repeat(3,44px);
+    grid-template-rows:auto auto;
+    gap:0 4px;
+    padding:calc(10px + env(safe-area-inset-top)) 12px 10px 16px;
+  }
+  .operator-workspace .top h1 {
+    grid-area:1/1; font-size:18px; line-height:1.2; overflow-wrap:anywhere; white-space:normal;
+  }
+  .operator-workspace .top .op-freshness {
+    grid-area:2/1; margin:3px 0 0; font-size:12px; line-height:1.3; white-space:normal;
+  }
+  .operator-workspace .top #refresh, .operator-workspace .top #op-search-shortcut,
+  .operator-workspace .top .top-actions {
+    grid-row:1/3; display:flex; align-items:center; justify-content:center;
+    width:44px; min-height:44px; padding:0; margin:0; border-radius:14px;
+  }
+  .operator-workspace .top #op-new-task { border-radius:14px }
+  .operator-workspace :is(input,textarea,select):focus { font-size:16px }
+  .op-sidebar { background:var(--surface); box-shadow:0 -4px 24px #00000006 }
+  .op-navigation > :is(a,button) {
+    min-width:0; min-height:66px; gap:5px; font-size:clamp(10px,2.85vw,12px);
+    position:relative; isolation:isolate; touch-action:manipulation;
+  }
+  .op-navigation > :is(a,button) img { width:22px; height:22px }
+  .op-navigation > a[aria-current], body[data-workspace=merchant] .op-navigation > [data-op-route=clients],
+  .op-navigation:has(.op-more-links [aria-current]) #op-more, #op-more[aria-expanded=true] {
+    color:var(--accent-lit); font-weight:650;
+  }
+  .op-navigation > a[aria-current]::before, body[data-workspace=merchant] .op-navigation > [data-op-route=clients]::before,
+  .op-navigation:has(.op-more-links [aria-current]) #op-more::before, #op-more[aria-expanded=true]::before {
+    content:""; position:absolute; inset:5px 3px; z-index:-1;
+    background:color-mix(in srgb,var(--accent-lit) 10%,transparent); border-radius:16px;
+  }
+  .op-navigation > :is(a,button):active, .op-more-links a:active { background:var(--wash) }
+  .op-more-open .op-shade { display:block; position:absolute; inset:auto 0 100%; height:100dvh; background:#05181155 }
+  .op-more-open .op-more-links {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px;
+    max-height:calc(100dvh - 100px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+    overscroll-behavior:contain; padding:10px; border-radius:22px;
+  }
+  .op-more-links a, .op-more-links #quit {
+    min-height:58px; gap:7px; padding:8px; border-radius:13px;
+    background:var(--paper); color:var(--ink); font-size:14px; overflow-wrap:anywhere;
+  }
+  .op-more-links a[aria-current] { color:var(--accent-lit); background:var(--wash) }
+  .op-more-links #quit { grid-column:1/-1; justify-content:center; min-height:44px }
+  .op-more-links img { flex:none }
+  .op-more-links a {
+    flex-direction:column; justify-content:center; text-align:center;
+    position:relative; gap:5px; font-size:clamp(12px,3.6vw,14px);
+  }
+  .op-more-links a .op-n { position:absolute; inset-inline-end:8px; top:6px }
+  .op-navigation :is(a,button) { -webkit-tap-highlight-color:transparent }
+  .op-more-open .op-navigation #op-more { background:var(--wash) }
+  @media (prefers-reduced-motion:no-preference) {
+    .op-more-open .op-more-links { animation:op-rise .18s ease-out }
+    @keyframes op-rise { from { opacity:0; transform:translateY(12px) } }
+  }
+}
