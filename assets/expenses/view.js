@@ -95,22 +95,23 @@ export function actionsHtml() {
     <button type="button" class="kb atlas" data-xp-act="scan">${icon('document_scanner')}<span>${esc(tr('scan'))}</span></button>`;
 }
 
+/* m.period : le choix de la période, chez un supermarché (range.js). Ailleurs, le mois seul, comme avant. */
 function barHtml(m) {
-  return `<div class="kpg-toolbar" data-zone="toolbar">
+  return `<div class="kpg-toolbar" data-zone="toolbar">${m.period || ''}${m.range ? '</div>' : `
     <div class="kpg-step">
       <button type="button" class="kb-icon sm" data-xp-act="prev" aria-label="${esc(tr('prevMonth'))}">${icon('chevron_left')}</button>
       <b>${esc(monthLabel(m.month))}</b>
       <button type="button" class="kb-icon sm" data-xp-act="next" aria-label="${esc(tr('nextMonth'))}"${m.canNext ? '' : ' disabled'}>${icon('chevron_right')}</button>
     </div>
-  </div>`;
+  </div>`}`;
 }
 
 function figuresHtml(v) {
   const k = v.keep || { cents: v.leftCents, note: '' }, over = k.cents != null && k.cents < 0;
   const top = v.byCategory[0];
   const unit = `<span class="u">${esc(tr('cur'))}</span>`;
-  const share = v.inCents <= 0 ? esc(tr('insightNoIn')) : k.note ? esc(tr(k.note)) : '';
-  /* une seule catégorie : « 100 % » n'apprend rien */ const where = top && v.outCents > 0 && top.cents < v.outCents ? tr('insightTop', { cat: esc(catLabel(top.category)), pct: Math.round((top.cents / v.outCents) * 100) }) : '';
+  const share = v.inCents <= 0 ? esc(v.words ? v.words.noIn : tr('insightNoIn')) : k.note ? esc(tr(k.note)) : '';
+  /* une seule catégorie : « 100 % » n'apprend rien */ const where = top && v.outCents > 0 && top.cents < v.outCents ? (v.words ? v.words.top : tr('insightTop')).replace('{cat}', () => esc(catLabel(top.category))).replace('{pct}', Math.round((top.cents / v.outCents) * 100)) : '';
   return `<div class="kx-kpi-strip cols-3" data-zone="figures">
     <div class="kx-kpi${over ? ' warn' : ''}"><div class="l">${esc(tr(over ? 'short' : 'left'))}</div><div class="v" data-xp="left" data-cents="${k.cents == null ? '' : k.cents}">${k.cents == null ? '…' : money(Math.abs(k.cents)) + unit}</div><div class="d">${share}</div></div>
     <div class="kx-kpi"><div class="l">${esc(tr('in'))}</div><div class="v" data-xp="in" data-cents="${v.inCents}">${money(v.inCents)}${unit}</div></div>
@@ -159,6 +160,7 @@ function catsHtml(v, filter) {
 }
 
 function daysHtml(v, m) {
+  if (m.range && (v.byDay.length < 2 || v.byDay.length > 62)) return '';   // un seul jour, ou trop pour se lire
   const max = Math.max(1, ...v.byDay.map((d) => d.outCents));
   const last = v.byDay.length;
   return `<section class="kpg-card">
@@ -168,7 +170,7 @@ function daysHtml(v, m) {
       const h = d.outCents > 0 ? Math.max(4, (d.outCents / max) * 100) : 0;
       return `<button type="button" class="${cls}" data-xp-day="${d.day}" aria-pressed="${m.filter.day === d.day}" aria-label="${esc(dayLabel(d.day, { day: 'numeric', month: 'long' }) + ' · ' + plain(d.outCents))}" style="--h:${h.toFixed(1)}%;--i:${i}"${d.day > m.today ? ' disabled' : ''}><i></i></button>`;
     }).join('')}</div>
-    <div class="xp-days-axis"><span>1</span><span>${Math.ceil(last / 2)}</span><span>${last}</span></div>
+    <div class="xp-days-axis">${(m.axis || [1, Math.ceil(last / 2), last]).map((x) => `<span>${esc(x)}</span>`).join('')}</div>
   </section>`;
 }
 

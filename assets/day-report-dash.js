@@ -862,7 +862,7 @@
       + (av.used ? row(T({fr:'Réglé en avoir',en:'Paid with credit note',ar:'مدفوع بسند استرجاع'}) + ' (' + (av.usedCount || 0) + ')', money(av.used) + ' ' + CUR()) : '') + '</div>';
 
     /* ── le tiroir ── */
-    var cashBlock = '';
+    var cashBlock = '', SP = d.spend;   /* supermarché : le total sorti du tiroir, et les dépenses du jour (day-report-spend.js) */
     var cash = r.cash || {};
     if (r.live) {
       cashBlock = '<div class="kdr-sec"><div class="kdr-h"><span>' + esc(T(L.drawer)) + '</span></div>'
@@ -877,7 +877,7 @@
       if (cash.tips) cr += row(T(L.cashTips), '+ ' + money(cash.tips) + ' ' + CUR());
       (cash.movements || []).forEach(function (m) {
         cr += row(m.reason || (m.type === 'in' ? '↑' : '↓'), (m.type === 'in' ? '+ ' : '− ') + money(m.amount) + ' ' + CUR(), 'sub');
-      });
+      }); if (SP) cr += SP.outTotal(cash, { LANG: LANG, money: money, CUR: CUR, row: row });
       var hg = d.drawerGap ? d.drawerGap(cash) : 0;   /* dans l'attendu : sans sa ligne, le tiroir ne s'additionne pas (Jon's Burgers, 27 déc. 2026) */
       if (hg) cr += row(T(L.handGap), (hg > 0 ? '+ ' : '− ') + money(Math.abs(hg)) + ' ' + CUR()); cr += row(T(L.expected), money(cash.expected) + ' ' + CUR(), 'total');
       cr += cash.counted != null
@@ -973,7 +973,7 @@
       body: nav + kpis + '<div class="kdr-body" data-zone="content">' + asCards(
         strip +
         hourlyHtml(r, idLine)
-        + two(payBlock, cashBlock) + acompteBlock
+        + two(payBlock, cashBlock) + (SP ? SP.html(r.day || current, { LANG: LANG, esc: esc, money: money, CUR: CUR, row: row }) : '') + acompteBlock
         + (r.deliverySplit && !apartHere() ? deliveryHtml(r.deliverySplit) : '')
         + topHtml(r, V)
         + catBlock

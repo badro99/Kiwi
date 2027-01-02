@@ -5,7 +5,8 @@
  * taille ; le stock se change dans la fiche de l'article, jamais d'un appui sur
  * la liste (propriétaire, 30 décembre 2026), pour que chaque mouvement soit voulu. L'écran de scan est celui de la caisse (assets/market-stock.js).
  * Chargé par pages-pro-boutique.js pour le métier « epicerie » seulement. */
-import { openStockScan, pendingStock, heldOf } from './market-stock.js?v=40';
+import { openStockScan, pendingStock, heldOf } from './market-stock.js?v=42';
+import { outWords } from './market-out.js?v=1';
 import { groceryPhoto, perWord } from './market-form.js?v=123';
 import { shelfLine, placeHtml, wirePlace, readPlace, tops, kids, countOf, usualSubs, ensureSub, shelfWords, shelfPath, subPills, topId } from './market-shelf.js?v=17';
 export * from './market-shelf.js?v=17';
@@ -22,6 +23,7 @@ const W = {
 const w = (lang) => W[lang] || W.fr;
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SCAN = '<svg width="18" height="18" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M40-120v-200h80v120h120v80H40Zm680 0v-80h120v-120h80v200H720ZM160-240v-480h80v480h-80Zm120 0v-480h40v480h-40Zm120 0v-480h80v480h-80Zm120 0v-480h120v480H520Zm160 0v-480h40v480h-40Zm80 0v-480h40v480h-40ZM40-640v-200h200v80H120v120H40Zm800 0v-120H720v-80h200v200h-80Z"/></svg>';
+const OUT = '<svg width="18" height="18" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M440-160v-487L216-423l-56-57 320-320 320 320-56 57-224-224v487h-80Z"/></svg>';
 const COUNT = '<svg width="18" height="18" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M222-200 80-342l56-56 85 85 170-170 56 57-225 226Zm0-320L80-662l56-56 85 85 170-170 56 57-225 226Zm298 240v-80h360v80H520Zm0-320v-80h360v80H520Z"/></svg>';
 
 export function open(o) {
@@ -40,6 +42,7 @@ export function actions(lang, merchant, plus, more) {
   const t = w(lang);
   return `<button class="kb" data-action="bqx-new">${plus}${esc(t.add)}</button>
     <button class="kb" data-action="bqx-mk" data-arg="count">${COUNT}${esc(t.count)}${left(merchant, 'count')}</button>
+    <button class="kb" data-action="bqx-mk" data-arg="out">${OUT}${esc(outWords(lang).outAsk)}${left(merchant, 'out')}</button>
     ${more}<button class="kb atlas" data-action="bqx-mk" data-arg="in">${SCAN}${esc(t.in)}${left(merchant, 'in')}</button>`;
 }
 export function empty(lang) {

@@ -8,6 +8,8 @@
  *     quantité tapée. Le stock monte à la validation.
  *   · Comptage : chaque scan compte une pièce. À la validation, l'écran montre
  *     les écarts, puis le stock prend la quantité comptée.
+ *   · Sortie : périmé, abîmé, rendu au fournisseur. Un motif pour la liste, et le
+ *     stock baisse à la validation (assets/market-out.js).
  *   · Un code inconnu ouvre une fiche courte, sur place : le nom est proposé
  *     (functions/api/product-lookup.js), on met le prix, Entrée, article suivant.
  *
@@ -20,6 +22,7 @@
 
 import { scaleLabel, scaleKeys } from './pos-boutique/by-weight.js?v=8';
 import { AISLES, plain, placeHtml, wirePlace, readPlace, ensureSupplier, supplierName, shelfPath, tops } from './market-shelf.js?v=17';
+import { WHY, goodWhy, outWords, whyHtml } from './market-out.js?v=1';
 export { AISLES, plain };
 
 const W = {
@@ -109,23 +112,25 @@ export function bump(lines, vid, d, seen) {
 }
 /* Ce que la validation écrira : un mouvement par article, rien pour un zéro. */
 export function plan(mode, lines) {
-  return lines.map((l) => ({ v: l.v, d: mode === 'count' ? l.q - (l.seen || 0) : l.q, ...(mode !== 'count' && goodDay(l.dlc) ? { until: new Date(l.dlc + 'T23:59:59').getTime() } : {}) })).filter((m) => m.d);
+  return lines.map((l) => ({ v: l.v, d: mode === 'count' ? l.q - (l.seen || 0) : mode === 'out' ? -l.q : l.q, ...(mode === 'in' && goodDay(l.dlc) ? { until: new Date(l.dlc + 'T23:59:59').getTime() } : {}) })).filter((m) => m.d);
 }
-export function applyPlan(cat, mode, lines, actor, supplierId) {
+/* `why` : le motif d'une sortie (market-out.js), écrit en note avec ses mots. */
+export function applyPlan(cat, mode, lines, actor, supplierId, why) {
+  const out = mode === 'out' ? WHY[goodWhy(why)] : null, note = out ? outWords('fr').why[goodWhy(why)] : '';
   const known = new Map(); cat.listProducts({ includeArchived: true }).forEach((p) => { const d = cat.getProduct(p.id); if (d) d.variants.forEach((v) => known.set(v.id, v)); });
   const todo = plan(mode, lines), done = [], from = supplierId ? supplierName(supplierId) : '', fed = new Set(); let skipped = 0;
   cat.batch(() => todo.forEach((m) => {
     if (!known.has(m.v)) { skipped++; return; }
-    if (cat.adjustStock(m.v, m.d, mode === 'count' ? 'comptage' : 'reception', { actor: actor || '', ...(from ? { supplier: from } : {}), ...(m.until ? { until: m.until } : {}) })) { done.push(m); if (from) fed.add(known.get(m.v).productId); } else skipped++;
+    if (cat.adjustStock(m.v, m.d, out ? out.why : mode === 'count' ? 'comptage' : 'reception', { actor: actor || '', ...(note ? { note } : {}), ...(from ? { supplier: from } : {}), ...(m.until ? { until: m.until } : {}) })) { done.push(m); if (from) fed.add(known.get(m.v).productId); } else skipped++;
   }));
   /* Qui livre l'article devient son fournisseur, s'il n'en avait pas. */
-  if (from) cat.batch(() => fed.forEach((pid) => { const d = cat.getProduct(pid); if (d && !d.product.supplierId) cat.updateProduct(pid, { supplierId }); }));
+  if (from && !out) cat.batch(() => fed.forEach((pid) => { const d = cat.getProduct(pid); if (d && !d.product.supplierId) cat.updateProduct(pid, { supplierId }); }));
   return { done, skipped };
 }
 /* Ce que vaut une livraison, au prix d'achat. `blank` : les articles sans prix d'achat. */
 export function worth(cat, done) {
   let cents = 0, blank = 0; const by = new Map(); cat.listProducts({ includeArchived: true }).forEach((p) => { const d = cat.getProduct(p.id); if (d) d.variants.forEach((v) => by.set(v.id, p)); });
-  done.forEach((m) => { const p = by.get(m.v), c = Number(p && p.cost) || 0; if (c > 0) cents += Math.round(c * 100) * m.d; else blank++; });
+  done.forEach((m) => { const p = by.get(m.v), c = Number(p && p.cost) || 0; if (c > 0) cents += Math.round(c * 100) * Math.abs(m.d); else blank++; });
   return { amount: cents / 100, blank };
 }
 
@@ -140,12 +145,12 @@ export function readDraft(merchant) {
   try {
     const d = JSON.parse(localStorage.getItem(KEY(merchant)) || 'null');
     const ok = (a) => (Array.isArray(a) ? a : []).filter((l) => l && typeof l.v === 'string' && Number.isFinite(l.q)).slice(0, 2000);
-    return { in: ok(d && d.in), count: ok(d && d.count), aisle: (d && d.aisle) || '', supplier: (d && typeof d.supplier === 'string' && d.supplier) || '' };
-  } catch (_) { return { in: [], count: [], aisle: '', supplier: '' }; }
+    return { in: ok(d && d.in), count: ok(d && d.count), out: ok(d && d.out), why: goodWhy(d && d.why), outSupplier: (d && typeof d.outSupplier === 'string' && d.outSupplier) || '', aisle: (d && d.aisle) || '', supplier: (d && typeof d.supplier === 'string' && d.supplier) || '' };
+  } catch (_) { return { in: [], count: [], out: [], why: goodWhy(), outSupplier: '', aisle: '', supplier: '' }; }
 }
 function writeDraft(merchant, d) { try { localStorage.setItem(KEY(merchant), JSON.stringify(d)); } catch (_) { /* mémoire pleine : la saisie reste à l'écran */ } }
 /* Le nombre d'articles d'une saisie laissée en route, pour le bouton de l'inventaire. */
-export const pendingStock = (merchant, mode) => readDraft(merchant)[mode === 'count' ? 'count' : 'in'].length;
+export const pendingStock = (merchant, mode) => readDraft(merchant)[mode === 'count' || mode === 'out' ? mode : 'in'].length;
 
 /* ───────────── la douchette ───────────── */
 /* Une rafale tapée au clavier, où que soit le curseur. Les chiffres se lisent à
@@ -189,19 +194,19 @@ function buzz() {
 let live = null;   // un seul écran à la fois
 export const stockScanOpen = () => !!live;
 
-/* o : { cat, merchant, mode, code, lang, money(n), actor, photo(p, ready), camera(cb) | null, mayCreate, mayCount, blindCount(), onClose } */
+/* o : { cat, merchant, mode, code, lang, money(n), actor, photo(p, ready), camera(cb) | null, mayCreate, mayCount, blindCount(), mayOut, askOut(), onClose } */
 export function openStockScan(o) {
   if (live) { live.close(); }
   css();
-  const t = W[o.lang] || W.fr, cat = o.cat, draft = readDraft(o.merchant);
-  const st = { mode: o.mode === 'count' ? 'count' : 'in', form: null, edit: '', dlc: '', step: 'list', say: '', bad: false, hits: [] };
+  const t = { ...(W[o.lang] || W.fr), ...outWords(o.lang) }, cat = o.cat, draft = readDraft(o.merchant);
+  const st = { mode: o.mode === 'count' || o.mode === 'out' ? o.mode : 'in', form: null, edit: '', dlc: '', step: 'list', say: '', bad: false, hits: [] };
   const lines = () => draft[st.mode];
   const save = () => writeDraft(o.merchant, draft);
   const veil = document.createElement('div');
   veil.className = 'mks-veil';
   veil.innerHTML = `<section class="mks" role="dialog" aria-modal="true" aria-label="${esc(t.stock)}" ${o.lang === 'ar' ? 'dir="rtl"' : ''}>
       <header class="mks-head"><h2>${esc(t.stock)}</h2>
-        <div class="mks-seg" data-lens-demo role="group" aria-label="${esc(t.stock)}">${['in', 'count'].map((m) => `<button type="button" data-lens-item data-mks-mode="${m}">${esc(t[m])}</button>`).join('')}</div>
+        <div class="mks-seg" data-lens-demo role="group" aria-label="${esc(t.stock)}">${['in', 'count', 'out'].map((m) => `<button type="button" data-lens-item data-mks-mode="${m}">${esc(t[m])}</button>`).join('')}</div>
         <button type="button" class="mks-x" data-mks-close aria-label="${esc(t.close)}">${icon('close')}</button></header>
       <div class="mks-find"><label class="mks-scan">${icon('barcode_scanner')}<input data-mks-find autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="${esc(t.scan)}" aria-label="${esc(t.scan)}"></label>
         ${o.camera ? `<button type="button" class="mks-cam" data-mks-cam aria-label="${esc(t.cam)}">${icon('photo_camera')}</button>` : ''}<div class="mks-hits" data-mks-hits hidden></div></div>
@@ -250,6 +255,7 @@ export function openStockScan(o) {
   }
   function unknown(code) {
     buzz();
+    if (st.mode === 'out') { say(`${code} · ${t.outUnknown}`, true); return; }
     if (!o.mayCreate) { say(`${code} · ${t.unknown} ${t.ask}`, true); return; }
     openForm(code, '');
   }
@@ -324,13 +330,14 @@ export function openStockScan(o) {
   }
 
   /* ── l'écran ── */
+  const delta = (l) => (st.mode === 'count' ? l.q - (l.seen || 0) : st.mode === 'out' ? -l.q : l.q);
   function row(l, i) {
     const r = index().get(l.v); if (!r) return '';
-    const p = r.p, have = heldOf(r.v), n = st.mode === 'count' ? l.q - (l.seen || 0) : l.q, to = have + n, sub = [r.aisle, variant(r), `${o.money(p.priceMAD)}${p.soldBy ? ' / ' + unit(p) : ''}`].filter(Boolean).join(' · ');
+    const p = r.p, have = heldOf(r.v), n = delta(l), to = have + n, sub = [r.aisle, variant(r), `${o.money(p.priceMAD)}${p.soldBy ? ' / ' + unit(p) : ''}`].filter(Boolean).join(' · ');
     const chips = i || p.soldBy ? '' : `<div class="mks-chips">${[6, 12, 24].map((c) => `<button type="button" data-mks-add="${c}">+${c}</button>`).join('')}</div>`;
     const edit = st.edit === l.v ? `<div class="mks-3 mks-ed"><label class="mks-f"><span>${esc(p.soldBy === 'kg' ? t.perKg : p.soldBy === 'l' ? t.perL : t.price)}</span><input data-mks-e="priceMAD" inputmode="decimal" value="${esc(String(p.priceMAD).replace('.', ','))}"></label><label class="mks-f"><span>${esc(t.cost)}</span><input data-mks-e="cost" inputmode="decimal" value="${p.cost ? esc(String(p.cost).replace('.', ',')) : ''}"></label></div>` : '';
     return `<li class="mks-row${i ? '' : ' is-top'}" data-mks-v="${esc(l.v)}"><span class="mks-pic">${pic(p)}</span>
-      <span class="mks-n"><b>${esc(p.name)}</b><small>${esc(sub)}${o.mayCreate ? ` <button type="button" class="mks-link is-in" data-mks-edit>${esc(t.fix)}</button>` : ''}${st.mode === 'in' ? ` <button type="button" class="mks-link is-in" data-mks-dlc="${esc(l.dlc || '')}">${esc(l.dlc ? t.until(day(l.dlc)) : t.dlc)}</button>` : ''}</small></span>
+      <span class="mks-n"><b>${esc(p.name)}</b><small>${esc(sub)}${o.mayCreate && st.mode !== 'out' ? ` <button type="button" class="mks-link is-in" data-mks-edit>${esc(t.fix)}</button>` : ''}${st.mode === 'in' ? ` <button type="button" class="mks-link is-in" data-mks-dlc="${esc(l.dlc || '')}">${esc(l.dlc ? t.until(day(l.dlc)) : t.dlc)}</button>` : ''}</small></span>
       <span class="mks-to" data-mks-to>${after(p, have, l, n, to)}</span>
       <span class="mks-step"><button type="button" data-mks-add="-1" aria-label="${esc(t.less)}">${icon('remove')}</button><input data-mks-qty inputmode="numeric" value="${l.q}" aria-label="${esc(t.qty)} · ${esc(p.name)}"><button type="button" data-mks-add="1" aria-label="${esc(t.more)}">${icon('add')}</button></span>
       <button type="button" class="mks-del" data-mks-del aria-label="${esc(t.drop)}">${icon('delete')}</button>${chips}${edit}${st.mode === 'in' && st.dlc === l.v ? `<div class="mks-3 mks-ed"><label class="mks-f"><span>${esc(t.dlc)}</span><input type="date" data-mks-until value="${esc(l.dlc || '')}"></label></div>` : ''}${!i && p.soldBy ? `<small class="mks-whole">${esc(p.soldBy === 'l' ? t.wholeL : t.whole)}</small>` : ''}</li>`;
@@ -359,22 +366,24 @@ export function openStockScan(o) {
       return;
     }
     if (st.step === 'done') {
-      body.innerHTML = `<div class="mks-empty"><span class="mks-ok">${icon('check_circle')}</span><b>${esc(st.say)}</b>${st.bad ? `<p>${esc(t.wiped)}</p>` : ''}${st.due ? `<p class="mks-due"><span>${esc(t.worth)} · ${esc(st.due.supplier.name)}</span><strong>${esc(o.money(st.due.amount))}</strong></p>${st.due.blank ? `<p>${esc(t.noCostN(st.due.blank))}</p>` : ''}` : ''}</div>`;
+      body.innerHTML = `<div class="mks-empty"><span class="mks-ok">${icon('check_circle')}</span><b>${esc(st.say)}</b>${st.bad ? `<p>${esc(t.wiped)}</p>` : ''}${st.due ? `<p class="mks-due"><span>${esc(t.worth)} · ${esc(st.due.supplier.name)}</span><strong>${esc(o.money(st.due.amount))}</strong></p>${st.due.blank ? `<p>${esc(t.noCostN(st.due.blank))}</p>` : ''}` : ''}${st.lost ? `<p>${esc(t.outWorth)} · ${esc(o.money(st.lost.amount))}</p>${st.lost.blank ? `<p>${esc(t.noCostN(st.lost.blank))}</p>` : ''}` : ''}</div>`;
       foot.innerHTML = `<button type="button" class="mks-b" data-mks-again>${esc(t.again)}</button>${st.due ? `<button type="button" class="mks-b" data-mks-close>${esc(t.close)}</button><button type="button" class="mks-b is-main" data-mks-pay>${esc(o.bill ? t.bill : t.pay)}</button>` : `<button type="button" class="mks-b is-main" data-mks-close>${esc(t.close)}</button>`}`;
       return;
     }
-    const list = T.n ? `<ul class="mks-list">${lines().slice(0, 200).map(row).join('')}</ul>` : st.form ? '' : `<div class="mks-empty"><span>${icon('barcode_scanner')}</span><b>${esc(st.mode === 'count' ? t.countEmpty : t.inEmpty)}</b><p>${esc(st.mode === 'count' ? t.countHelp : t.inHelp)}</p></div>`;
+    const list = T.n ? `<ul class="mks-list">${lines().slice(0, 200).map(row).join('')}</ul>` : st.form ? '' : `<div class="mks-empty"><span>${icon('barcode_scanner')}</span><b>${esc(t[st.mode + 'Empty'])}</b><p>${esc(t[st.mode + 'Help'])}</p></div>`;
     if (keep && keep.dataset.a === String(st.form.attach) && keep.dataset.c === st.form.code) { while (keep.nextSibling) keep.nextSibling.remove(); keep.insertAdjacentHTML('afterend', list); }
     else { body.innerHTML = (st.form ? formHtml() : '') + list; const f = q('[data-mks-form]'); if (f) { f.dataset.a = String(st.form.attach); f.dataset.c = st.form.code; } }
     foot.innerHTML = `<span class="mks-sum">${sumHtml(T)}</span>
-      <button type="button" class="mks-b is-main" data-mks-go${T.n && !st.form ? '' : ' disabled'}>${esc(st.mode === 'count' ? t.doCount : t.doIn)}</button>`;
+      <button type="button" class="mks-b is-main" data-mks-go${T.n && !st.form ? '' : ' disabled'}>${esc(st.mode === 'count' ? t.doCount : st.mode === 'out' ? t.doOut : t.doIn)}</button>`;
   }
-  /* Qui livre : choisi une fois pour toute la livraison, gardé avec elle. */
+  /* Qui livre, ou pourquoi ça sort et chez qui ça repart : choisi une fois pour toute la liste, gardé avec elle. */
+  const supKey = () => (st.mode === 'out' ? 'outSupplier' : 'supplier'), asks = () => st.mode === 'in' || (st.mode === 'out' && !!WHY[draft.why].sup);
   function from() {
-    const box = q('[data-mks-from]'), on = st.mode === 'in' && st.step === 'list'; box.hidden = !on;
-    if (on && box.dataset.of !== draft.supplier) { box.dataset.of = draft.supplier; box.innerHTML = placeHtml({ cat, lang: o.lang, supplierId: draft.supplier, ui: 'mks', only: 'supplier', noNew: !o.mayCreate }); }
+    const box = q('[data-mks-from]'), on = st.mode !== 'count' && st.step === 'list', out = st.mode === 'out', id = draft[supKey()]; box.hidden = !on;
+    const sig = [st.mode, out ? draft.why : '', asks() ? id : ''].join('|');
+    if (on && box.dataset.of !== sig) { box.dataset.of = sig; box.innerHTML = (out ? whyHtml(o.lang, draft.why, esc) : '') + (asks() ? placeHtml({ cat, lang: o.lang, supplierId: id, ui: 'mks', only: 'supplier', noNew: !o.mayCreate }) : ''); }
   }
-  function setFrom(id) { draft.supplier = id || ''; save(); from(); }
+  function setFrom(id) { draft[supKey()] = id || ''; save(); from(); }
   function say(text, bad) { const s = q('[data-mks-say]'); s.hidden = !text; s.textContent = text || ''; s.classList.toggle('is-bad', !!bad); }
   const coarse = () => { try { return matchMedia('(pointer: coarse)').matches; } catch (_) { return false; } };
   const refocus = () => { if (!coarse()) find.focus({ preventScroll: true }); else if (document.activeElement && veil.contains(document.activeElement)) document.activeElement.blur(); };
@@ -384,18 +393,19 @@ export function openStockScan(o) {
     if (v.length < 2 || /^\d+$/.test(v)) { hideHits(); return; }
     st.hits = search(v);
     h.innerHTML = st.hits.map((r) => `<button type="button" data-mks-hit="${esc(r.v.id)}"><span class="mks-pic">${pic(r.p)}</span><span class="mks-n"><b>${esc(r.p.name)}</b><small>${esc([variant(r), o.money(r.p.priceMAD)].filter(Boolean).join(' · '))}</small></span><span>${heldOf(r.v)}</span></button>`).join('')
-      + (o.mayCreate ? `<button type="button" class="is-new" data-mks-new>${icon('add')}<span>${esc(t.create(v))}</span></button>` : st.hits.length ? '' : `<p>${esc(t.none)}</p>`);
+      + (o.mayCreate && st.mode !== 'out' ? `<button type="button" class="is-new" data-mks-new>${icon('add')}<span>${esc(t.create(v))}</span></button>` : st.hits.length ? '' : `<p>${esc(t.none)}</p>`);
     h.hidden = false;
   }
 
   function validate() {
-    const typed = q('[data-msf-newsup]'); if (st.mode === 'in' && typed && !typed.closest('[hidden]') && typed.value.trim()) setFrom(ensureSupplier(typed.value));
-    const by = st.mode === 'in' ? draft.supplier : '', res = applyPlan(cat, st.mode, lines(), o.actor, by);
+    const typed = q('[data-msf-newsup]'); if (asks() && typed && !typed.closest('[hidden]') && typed.value.trim()) setFrom(ensureSupplier(typed.value));
+    const by = asks() ? draft[supKey()] : '', out = st.mode === 'out', res = applyPlan(cat, st.mode, lines(), o.actor, by, draft.why);
     if (!res.done.length && plan(st.mode, lines()).length) { say(t.failed, true); return; }
     const T = totals();
-    st.say = st.mode === 'count' ? t.doneCount : t.doneIn(nItems(T.n), T.pieces ? nPieces(T.pieces) : nItems(T.n)); st.bad = !!res.skipped;
-    const w = by && o.onPay && res.done.length ? worth(cat, res.done) : null; st.due = w && w.amount > 0 ? { ...w, supplier: { id: by, name: supplierName(by) } } : null;
-    draft[st.mode] = []; if (st.mode === 'in') setFrom(''); save(); seenDb = null; st.step = 'done'; say(''); paint();
+    st.say = st.mode === 'count' ? t.doneCount : out ? t.doneOut(T.pieces ? nPieces(T.pieces) : nItems(T.n)) : t.doneIn(nItems(T.n), T.pieces ? nPieces(T.pieces) : nItems(T.n)); st.bad = !!res.skipped;
+    st.lost = out && res.done.length ? worth(cat, res.done) : null; if (st.lost && !(st.lost.amount > 0)) st.lost = null;
+    const w = by && !out && o.onPay && res.done.length ? worth(cat, res.done) : null; st.due = w && w.amount > 0 ? { ...w, supplier: { id: by, name: supplierName(by) } } : null;
+    draft[st.mode] = []; if (out) draft.why = goodWhy(); if (st.mode !== 'count') setFrom(''); save(); seenDb = null; st.step = 'done'; say(''); paint();
   }
   const lineOf = (el) => { const r = el.closest('[data-mks-v]'); return r && lines().find((l) => l.v === r.dataset.mksV); };
   function setQty(l, n) { l.q = Math.max(0, Math.min(99999, n)); if (st.mode === 'count') { const r = index().get(l.v); if (r) l.seen = heldOf(r.v); } save(); }
@@ -406,6 +416,7 @@ export function openStockScan(o) {
     if ('mksClose' in d) close();
     else if (d.mksMode) {
       if (d.mksMode === 'count' && o.mayCount === false && o.blindCount) { close(); o.blindCount(); return; }
+      if (d.mksMode === 'out' && o.mayOut === false && o.askOut) { close(); o.askOut(); return; }
       if (st.form && d.mksMode !== st.mode) { say(t.finish, true); return; }
       st.mode = d.mksMode; st.step = 'list'; st.edit = ''; say(''); paint(); refocus();
     } else if ('mksCam' in d) o.camera((c) => take(c));
@@ -432,7 +443,7 @@ export function openStockScan(o) {
     if (i === find) showHits();
     else if ('mksQty' in d) {
       const l = lineOf(i); if (!l) return; setQty(l, wholeQty(i.value));
-      const r = index().get(l.v), have = heldOf(r.v), n = st.mode === 'count' ? l.q - (l.seen || 0) : l.q; i.closest('[data-mks-v]').querySelector('[data-mks-to]').innerHTML = after(r.p, have, l, n, have + n);
+      const r = index().get(l.v), have = heldOf(r.v), n = delta(l); i.closest('[data-mks-v]').querySelector('[data-mks-to]').innerHTML = after(r.p, have, l, n, have + n);
       const s = q('.mks-sum'); if (s) s.innerHTML = sumHtml(totals());   // « Tout effacer » reste là pendant qu'on tape une quantité
     } else if ('mksUntil' in d) {   // « input », pas « change » : la douchette qui tape dans ce champ lui rend sa valeur par là
       const l = lineOf(i); if (!l) return; l.dlc = goodDay(i.value); save(); const b = i.closest('[data-mks-v]').querySelector('[data-mks-dlc]'); b.textContent = l.dlc ? t.until(day(l.dlc)) : t.dlc; b.dataset.mksDlc = l.dlc || '';
@@ -442,6 +453,7 @@ export function openStockScan(o) {
   veil.addEventListener('change', (e) => {
     const i = e.target, d = i.dataset;
     if (d.mksF === 'aisle') i.dataset.touched = '1';
+    else if ('mksWhy' in d) { draft.why = goodWhy(i.value); save(); from(); refocus(); }
     else if ('msfSup' in d) { if (i.value !== 'new') setFrom(i.value); }
     else if ('msfNewsup' in d) { const id = ensureSupplier(i.value); if (id) setFrom(id); }
     else if (d.mksE) { const l = lineOf(i), r = l && index().get(l.v), n = money(i.value); if (!r) return; if (!(n >= 0) || (d.mksE === 'priceMAD' && !(n > 0))) { i.setAttribute('aria-invalid', 'true'); return; } i.setAttribute('aria-invalid', 'false'); if (n !== Number(r.p[d.mksE] || 0)) { cat.updateProduct(r.p.id, { [d.mksE]: n }); seenDb = null; } }

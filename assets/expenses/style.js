@@ -13,6 +13,8 @@ const CSS = `
 .xp-content,.xp-col{display:grid;gap:16px;min-width:0;}
 .xp > .kpg-toolbar,.xp .kx-kpi-strip{margin:0;}
 .xp .kpg-card + .kpg-card{margin:0;}
+.xp-date{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--xp-soft);}
+.xp-date input{height:40px;padding:0 12px;border:1px solid var(--xp-line);border-radius:999px;background:var(--surface);color:var(--ink);font:500 14px var(--sans,inherit);}
 .xp-actions{display:flex;gap:8px;flex-wrap:wrap;}
 .xp-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;font-weight:500;font-size:14px;border:1px solid var(--xp-line);background:var(--surface);transition:background-color .18s,border-color .18s;}
 .xp-btn:hover{border-color:var(--n-300);}

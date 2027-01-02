@@ -20,15 +20,17 @@
  * sheet.js, mots dans strings.js, style dans style.js. */
 import * as E from './engine.js?v=19';
 import { tr } from './strings.js?v=13';
-import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel, lineOf } from './view.js?v=23';
-import { openSheet, shrinkPhoto } from './sheet.js?v=39';
-import { ensureStyle } from './style.js?v=8';
+import { pageHtml, emptyHtml, loadingHtml, listHtml, actionsHtml, monthLabel, lineOf } from './view.js?v=24';
+import { openSheet, shrinkPhoto } from './sheet.js?v=40';
+import * as R from './range.js?v=1';
+import { ensureStyle } from './style.js?v=9';
 
 const ZONE = 'Africa/Casablanca';
 const CUTOFF_H = 5;
 
 const S = {
   month: '',
+  range: null,              // supermarché : { kind, from, to } ; null = le mois. Jamais gardé d'une visite à l'autre
   filter: { cat: '', day: '', q: '' },
   kept: new Map(),          // établissement|mois → { at, off, cents } : ce qui reste, lu dans le rapport
   summaries: new Map(),     // mois → { status: 'loading' | 'ok' | 'error' | 'none', data }
@@ -46,7 +48,7 @@ function getStore() {
       merge: E.mergeDocs,
       isEmpty: (d) => !(d && Array.isArray(d.list) && d.list.length),
     });
-    try { store.subscribe(() => schedule()); } catch (_) { /* pas d'abonnement : rendu explicite */ }
+    try { store.subscribe(() => { schedule(); window.dispatchEvent(new CustomEvent('kiwi:expenses-changed')); }); } catch (_) { /* pas d'abonnement : rendu explicite */ }
   }
   return store;
 }
@@ -143,32 +145,34 @@ function chargesPanel(view) {
 /* « Il vous reste » vient du rapport du mois : lui seul connaît le coût de ce
    qui a été vendu. Encaissé moins les dépenses saisies annonçait trop (29 déc.
    2026). Sans prix d'achat, loyer et salaires sont retirés et la page le dit. */
-const keptKey = (month) => merchant() + '|' + month;
+const period = () => (S.range ? S.range.from + '/' + S.range.to : S.month);
+const inView = (month) => (S.range ? R.monthsOf(S.range).includes(month) : S.month === month);
+const keptKey = (span) => merchant() + '|' + span;
 async function loadKept(month) {
-  const slug = merchant(), key = keptKey(month), today = businessToday();
+  const slug = merchant(), key = keptKey(month), today = businessToday(), two = month.includes('/') ? month.split('/') : null;
   if (!slug) return;
   const had = S.kept.get(key);
   if (had && had.at && Date.now() - had.at < 60000) return;
   S.kept.set(key, { ...(had || { wait: true }), at: Date.now() });
-  const end = month === today.slice(0, 7) ? today : new Date(Date.UTC(+month.slice(0, 4), +month.slice(5), 0)).toISOString().slice(0, 10);
+  const end = two ? two[1] : month === today.slice(0, 7) ? today : new Date(Date.UTC(+month.slice(0, 4), +month.slice(5), 0)).toISOString().slice(0, 10);
   let d = null;
   try {
-    const r = await fetch('/api/reports?' + new URLSearchParams({ merchant: slug, report: 'summary', site: slug, from: month + '-01', to: end }),
+    const r = await fetch('/api/reports?' + new URLSearchParams({ merchant: slug, report: 'summary', site: slug, from: two ? two[0] : month + '-01', to: end }),
       { credentials: 'same-origin', headers: { Accept: 'application/json' } });
     d = r.ok ? await r.json() : null;
   } catch (_) { /* sans réseau : le repli ci-dessous */ }
   const cents = E.keptCents(d);
   S.kept.set(key, { at: Date.now(), cents: cents == null && !d && had ? had.cents : cents, note: d && d.money && Number(d.money.fixed) > 0 ? 'keptAll' : 'keptNoRent' });
-  if (S.month === month && onPage()) schedule();
+  if (period() === month && onPage()) schedule();
 }
 /* Une dépense ou une charge vient de changer : on relit une fois le document parti. */
 let rereading = 0;
 function rereadKept() {
   clearTimeout(rereading);
-  rereading = setTimeout(() => { const had = S.kept.get(keptKey(S.month)); if (had) had.at = 0; if (onPage()) loadKept(S.month); }, 2500);
+  rereading = setTimeout(() => { const had = S.kept.get(keptKey(period())); if (had) had.at = 0; if (onPage()) loadKept(period()); }, 2500);
 }
 function keep(view) {
-  const k = S.kept.get(keptKey(S.month));
+  const k = S.kept.get(keptKey(period()));
   if (merchant() && (!k || k.wait)) return { cents: null, note: '' };
   if (k && k.cents != null) return { cents: k.cents, note: k.note };
   /* Des achats saisis en dépenses sont déjà retirés : dire « sans la marchandise » serait faux (30 déc. 2026). */
@@ -181,9 +185,9 @@ let sample = null;
 window.dispatchEvent(new CustomEvent('kiwi:sample', { detail: { page: 'expenses', take: (f) => { sample = f; } } }));
 
 async function loadSummary(month, quiet) {
-  loadKept(month);
+  if (!S.range) loadKept(month);
   const lent = sample && sample(month);
-  if (lent) { S.summaries.set(month, { status: 'ok', data: lent }); if (!quiet && S.month === month && onPage()) render(); return; }
+  if (lent) { S.summaries.set(month, { status: 'ok', data: lent }); if (!quiet && inView(month) && onPage()) render(); return; }
   const slug = merchant();
   if (!slug) { S.summaries.set(month, { status: 'none', data: null }); return; }
   const prev = S.summaries.get(month);
@@ -200,7 +204,19 @@ async function loadSummary(month, quiet) {
     const had = S.summaries.get(month);
     S.summaries.set(month, { status: 'error', data: had ? had.data : null });
   }
-  if (S.month === month && onPage()) render();
+  if (inView(month) && onPage()) render();
+}
+
+/* Une période relit chaque mois qu'elle touche ; ce qui est déjà là s'affiche tout de suite. */
+function setRange(r) {
+  S.range = r; S.filter.day = '';
+  if (r) { loadKept(period()); R.monthsOf(r).forEach((m) => loadSummary(m)); } else loadSummary(S.month);
+  render({ enter: true });
+}
+const summaryOf = (m) => S.summaries.get(m) || { status: merchant() ? 'loading' : 'none', data: null };
+function rangeSummary(r) {
+  const L = R.monthsOf(r).map(summaryOf), has = (s) => L.some((x) => x.status === s);
+  return { status: L.some((x) => x.status === 'loading' && !x.data) ? 'loading' : has('error') ? 'error' : L[0].status, parts: L.map((x) => x.data), data: { cashOuts: L.flatMap((x) => (x.data && x.data.cashOuts) || []) } };
 }
 
 let queued = false;
@@ -216,22 +232,24 @@ function render(opts) {
   ensureStyle();
   const today = businessToday();
   if (!S.month) S.month = today.slice(0, 7);
-  const sum = S.summaries.get(S.month) || { status: merchant() ? 'loading' : 'none', data: null };
+  if (S.range && shopType() !== 'epicerie') S.range = null;
+  const rg = S.range, sum = rg ? rangeSummary(rg) : summaryOf(S.month);
   const data = sum.data || { salesDays: [], cashOuts: [] };
   const list = doc().list;
-  const view = E.monthView({
+  const view = rg ? R.rangeView(rg, { expenses: list, parts: sum.parts }) : E.monthView({
     month: S.month, today, expenses: list, cashOuts: data.cashOuts, stockPayments: data.stockPayments, salesDays: data.salesDays, staff: data.staff,
     ...(S.month === today.slice(0, 7) ? fixedInputs() : {}),
   });
   view.keep = keep(view);
   S.view = view;
-  const uncounted = E.uncountedCashOuts(data.cashOuts).filter((e) => e.date.slice(0, 7) === S.month);
-  const firstUse = sum.status !== 'loading' && !view.rows.length && !list.some((r) => !r.deleted)
+  const uncounted = E.uncountedCashOuts(data.cashOuts).filter((e) => (rg ? e.date >= rg.from && e.date <= rg.to : e.date.slice(0, 7) === S.month));
+  const firstUse = !rg && sum.status !== 'loading' && !view.rows.length && !list.some((r) => !r.deleted)
     && !uncounted.length && view.inCents <= 0;
   const m = {
     month: S.month, today, view, uncounted, status: sum.status, filter: S.filter,
     enter: !!(opts && opts.enter), canNext: S.month < today.slice(0, 7),
-    charges: S.month === today.slice(0, 7) ? chargesPanel(view) : '',
+    range: rg, period: shopType() === 'epicerie' ? R.barHtml(rg, today) : '', axis: rg ? R.axis(rg) : null,
+    charges: !rg && S.month === today.slice(0, 7) ? chargesPanel(view) : '',
   };
   /* Un rafraîchissement (copie d'un autre appareil, caisse relue) ne doit
      pas arracher la recherche des doigts de celui qui tape. */
@@ -251,7 +269,7 @@ const shopType = () => (window.KiwiVenue?.getCurrentVenueData?.()?.subtype === '
 function contextLine(view) {
   const n = view.rows.length;
   const where = window.KiwiVenue?.getCurrentVenueData?.()?.name || '';
-  return [where, monthLabel(S.month), n ? (n === 1 ? tr('count1') : tr('countN', { n })) : ''].filter(Boolean).join(' · ');
+  return [where, S.range ? R.label(S.range) : monthLabel(S.month), n ? (n === 1 ? tr('count1') : tr('countN', { n })) : ''].filter(Boolean).join(' · ');
 }
 
 function shiftMonth(month, by) {
@@ -361,11 +379,26 @@ function openRow(id) {
 window.addEventListener('kiwi:expense-month', (e) => {
   const d = e.detail, prev = S.month && shiftMonth(S.month, -1);
   if (!d || !S.view) return;
-  Object.assign(d, { month: S.month, today: businessToday(), open: openRow, rows: () => S.view.rows.map(lineOf), async before(take) {
+  Object.assign(d, { month: period(), days: S.range ? R.daysOf(S.range) : null, today: businessToday(), open: openRow, rows: () => S.view.rows.map(lineOf), async before(take) {
+    if (S.range) { take(null, prev); return; }   // des dates choisies ne se comparent pas à un mois
     if (!S.summaries.get(prev)?.data) await loadSummary(prev);
     const sum = S.summaries.get(prev) || {};
     take(sum.status === 'error' ? null : E.spentRows({ expenses: doc().list, ...(sum.data || {}) }).filter((r) => String(r.date).slice(0, 7) === prev), prev);
   } });
+});
+
+/* Les dépenses d'UNE journée commerciale, pour le Rapport journalier d'un supermarché
+   (assets/day-report-spend.js) : les mêmes lignes que cette page, relues au serveur. */
+window.addEventListener('kiwi:expense-day', async (e) => {
+  const d = e.detail;
+  if (!d || !d.day || (window.__kiwiRole || 'owner') !== 'owner') return;
+  const month = d.day.slice(0, 7), slug = merchant();
+  getStore();
+  await loadSummary(month, true);
+  if (slug !== merchant()) return;
+  const sum = summaryOf(month);
+  if (sum.status !== 'ok' || !sum.data) return;
+  d.take(E.spentRows({ expenses: doc().list, ...sum.data }).filter((r) => r.date === d.day).map(lineOf), slug);
 });
 
 /* « Garder les catégories devinées » : chaque retrait que le motif a classé
@@ -398,7 +431,7 @@ function exportCsv() {
   const blob = new Blob(['﻿' + E.toCsv(rows)], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `depenses-${merchant() || 'kiwi'}-${S.month}.csv`;
+  a.download = `depenses-${merchant() || 'kiwi'}-${S.range ? S.range.from + '_' + S.range.to : S.month}.csv`;
   document.body.appendChild(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -449,11 +482,17 @@ function bind(host) {
       }
       return;
     }
+    const per = e.target.closest('[data-xp-period]');
+    if (per) { setRange(R.pick(per.dataset.xpPeriod, businessToday(), S.month)); return; }
     const f = e.target.closest('[data-xp-filter]');
     if (f) { S.filter.cat = S.filter.cat === f.dataset.xpFilter ? '' : f.dataset.xpFilter; render(); return; }
     const d = e.target.closest('[data-xp-day]');
     if (d && !d.disabled) { S.filter.day = S.filter.day === d.dataset.xpDay ? '' : d.dataset.xpDay; render(); }
   });
+  host.querySelectorAll('[data-xp-from],[data-xp-to]').forEach((i) => i.addEventListener('change', () => {
+    const v = (k) => (host.querySelector(`[data-xp-${k}]`) || {}).value;
+    if (i.value && S.range) setRange({ kind: 'dates', ...R.clean(v('from'), v('to'), businessToday()) });
+  }));
   const search = host.querySelector('[data-xp-search]');
   if (search) {
     search.addEventListener('input', () => {
@@ -483,6 +522,9 @@ function show() {
   getStore();
   if (!S.month) S.month = businessToday().slice(0, 7);
   S.filter = { cat: '', day: '', q: '' };
+  /* Un supermarché retrouve toujours le mois en cours en revenant ici. */
+  S.range = null;
+  if (shopType() === 'epicerie') S.month = businessToday().slice(0, 7);
   since = Date.now();
   /* ce qui est déjà connu est lu d'abord : la page ne se dessine pas deux fois de suite */
   if (sample) loadSummary(S.month, true);

@@ -6,7 +6,8 @@
  * liste), et les deux gestes du métier sont en tête, Réception et
  * Comptage (assets/market-stock.js, le même écran qu'au tableau de bord).
  * Rien de ceci ne s'allume pour une boutique (market.js › isMarket). */
-import { openStockScan, pendingStock } from '../market-stock.js?v=40';
+import { openStockScan, pendingStock } from '../market-stock.js?v=42';
+import { outWords } from '../market-out.js?v=1';
 import { tops, topId, countOf, shelfProducts, shelfLine, subPills } from '../market-shelf.js?v=17';
 export * from '../market-shelf.js?v=17';
 import { groceryPhoto } from '../market-form.js?v=123';
@@ -23,20 +24,27 @@ const DATES = {
 const byName = new Intl.Collator('fr', { numeric: true, sensitivity: 'base' });
 /* d : { cat(), merchant(), actor(), money, allowed(), camera(), blind(), art(p), esc, repaint() } */
 export function marketInventory(d) {
-  function open(mode, code) {
+  function open(mode, code, okOut) {
     const cat = d.cat(); if (!cat) return;
     const may = d.allowed();
+    if (mode === 'out' && !may && !okOut) { askOut(); return; }
     openStockScan({
       cat, merchant: d.merchant(), mode, code, lang: lang(), money: d.money, actor: d.actor(), photo: groceryPhoto, camera: d.camera(),
-      mayCreate: may, mayCount: may, blindCount: () => d.blind(),
+      mayCreate: may, mayCount: may, blindCount: () => d.blind(), mayOut: may || !!okOut, askOut,
       onClose: () => d.repaint(), ...(d.pay && mode !== 'count' ? { onPay: (supplier, amount) => d.pay(supplier, amount) } : {}),
     });
+  }
+  /* Sortir de la marchandise sans la vendre : la personne au comptoir demande le code du responsable. */
+  function askOut() {
+    const go = () => open('out', '', true);
+    if (typeof window.requireManager === 'function') window.requireManager(outWords(lang()).outAsk, go); else go();
   }
   /* La rangée des gestes. Une saisie laissée en route se dit sur son bouton. */
   function tools() {
     const left = (m) => { const n = pendingStock(d.merchant(), m); return n ? ` <span class="mki-n">${n}</span>` : ''; };
     return `<button class="bq-btn primary" id="mki-in"><i data-icon="barcode_scanner"></i>${tr('Réception')}${left('in')}</button>
       <button class="bq-btn" id="mki-count"><i data-icon="checklist"></i>${tr('Comptage')}${d.allowed() ? left('count') : ''}</button>
+      <button class="bq-btn" id="mki-out"><i data-icon="arrow_upward"></i>${d.esc(outWords(lang()).outAsk)}${left('out')}</button>
       <button class="bq-btn" id="bqi-moves"><i data-icon="history"></i>${tr('Mouvements')}</button>`;
   }
   /* Les pastilles : les rayons, puis les sous-catégories de celui qui est ouvert. */
@@ -84,7 +92,7 @@ export function marketInventory(d) {
       el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } };
     });
     const on = (id, fn) => { const b = panel.querySelector(id); if (b) b.onclick = fn; };
-    on('#mki-in', () => open('in')); on('#mki-count', () => (d.allowed() ? open('count') : d.blind()));
+    on('#mki-in', () => open('in')); on('#mki-out', () => open('out')); on('#mki-count', () => (d.allowed() ? open('count') : d.blind()));
   }
   return { open, tools, pills, list, only, tally, row, wire };
 }
